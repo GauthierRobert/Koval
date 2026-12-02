@@ -220,7 +220,22 @@ route('GET', '/api/zones/coach', () => state.zones);
 collection('/api/zones', 'zones');
 collection('/api/groups', 'groups');
 
-route('GET', '/api/notifications', () => ({ content: state.notifications, totalElements: state.notifications.length, unreadCount: state.notifications.filter((n) => !n.read).length }));
+route('GET', '/api/notifications', () => ({
+  notifications: state.notifications,
+  total: state.notifications.length,
+  page: 0,
+  size: 20,
+}));
+route('POST', '/api/notifications/read-all', () => {
+  const marked = state.notifications.filter((n) => !n.read).length;
+  state.notifications.forEach((n) => (n.read = true));
+  return { marked };
+});
+route('POST', '/api/notifications/:id/read', (req) => {
+  const n = state.notifications.find((x) => x.id === req.params.id);
+  if (n) n.read = true;
+  return null;
+});
 route('GET', '/api/notifications/unread-count', () => ({ count: state.notifications.filter((n) => !n.read).length }));
 
 route('GET', '/api/pacing/defaults', () => ({

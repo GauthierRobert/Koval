@@ -22,12 +22,7 @@ import { ClubSessionService } from '../../../services/club-session.service';
 import { ZoneService } from '../../../services/zone.service';
 import { ZoneSystem } from '../../../services/zone';
 import { TrainingService } from '../../../services/training.service';
-import {
-  Training,
-  TRAINING_TYPE_COLORS,
-  TRAINING_TYPE_LABELS,
-  TrainingType,
-} from '../../../models/training.model';
+import { Training, TRAINING_TYPE_COLORS, TrainingType } from '../../../models/training.model';
 import { SPORT_BANNER_COLORS } from '../../../models/plan.model';
 import { BehaviorSubject, combineLatest, map, Observable } from 'rxjs';
 import { CloseOnEscapeDirective } from '../close-on-escape/close-on-escape.directive';
@@ -265,10 +260,6 @@ export class CreateWithAiModalComponent implements OnChanges {
 
   getTypeColor(type: string): string {
     return TRAINING_TYPE_COLORS[type as TrainingType] || '#888';
-  }
-
-  getTypeLabel(type: string): string {
-    return TRAINING_TYPE_LABELS[type as TrainingType] || type;
   }
 
   private patchState(patch: Partial<ModalState>): void {

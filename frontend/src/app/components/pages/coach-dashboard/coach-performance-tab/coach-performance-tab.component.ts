@@ -1,15 +1,22 @@
-import {ChangeDetectionStrategy, Component, EventEmitter, inject, Input, Output} from '@angular/core';
-import {CommonModule} from '@angular/common';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
-import {Observable} from 'rxjs';
-import {User} from '../../../../services/auth.service';
-import {ScheduledWorkout} from '../../../../services/coach.service';
-import {Training, TRAINING_TYPE_COLORS, TRAINING_TYPE_LABELS, TrainingType} from '../../../../models/training.model';
-import {SportIconComponent} from '../../../shared/sport-icon/sport-icon.component';
-import {SessionData, SessionSummary} from '../../../../models/session-types.model';
-import {formatTimeHMS} from '../../../shared/format/format.utils';
-import {VolumeEntry} from '../../../../services/analytics.service';
-import {DashboardVolumeChartComponent} from '../../dashboard/dashboard-volume-chart/dashboard-volume-chart.component';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  EventEmitter,
+  inject,
+  Input,
+  Output,
+} from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { Observable } from 'rxjs';
+import { User } from '../../../../services/auth.service';
+import { ScheduledWorkout } from '../../../../services/coach.service';
+import { Training, TRAINING_TYPE_COLORS, TrainingType } from '../../../../models/training.model';
+import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
+import { SessionData, SessionSummary } from '../../../../models/session-types.model';
+import { formatTimeHMS } from '../../../shared/format/format.utils';
+import { VolumeEntry } from '../../../../services/analytics.service';
+import { DashboardVolumeChartComponent } from '../../dashboard/dashboard-volume-chart/dashboard-volume-chart.component';
 
 @Component({
   selector: 'app-coach-performance-tab',
@@ -67,16 +74,12 @@ export class CoachPerformanceTabComponent {
     const map = new Map<string, number>();
     for (const s of sessions) map.set(s.sportType, (map.get(s.sportType) ?? 0) + 1);
     return Array.from(map.entries())
-      .map(([sport, count]) => ({sport, count, pct: Math.round(count / sessions.length * 100)}))
+      .map(([sport, count]) => ({ sport, count, pct: Math.round((count / sessions.length) * 100) }))
       .sort((a, b) => b.count - a.count);
   }
 
   getTypeColor(type: string): string {
     return TRAINING_TYPE_COLORS[type as TrainingType] || '#888';
-  }
-
-  getTypeLabel(type: string): string {
-    return TRAINING_TYPE_LABELS[type as TrainingType] || type;
   }
 
   getFormCondition(tsb: number): string {
@@ -92,7 +95,13 @@ export class CoachPerformanceTabComponent {
     return `${y}-${m}-${day}`;
   }
 
-  trackScheduleById(workout: ScheduledWorkout): string { return workout.id; }
-  trackSessionById(s: SessionData): string { return s.id; }
-  trackDistBySport(d: { sport: string }): string { return d.sport; }
+  trackScheduleById(workout: ScheduledWorkout): string {
+    return workout.id;
+  }
+  trackSessionById(s: SessionData): string {
+    return s.id;
+  }
+  trackDistBySport(d: { sport: string }): string {
+    return d.sport;
+  }
 }

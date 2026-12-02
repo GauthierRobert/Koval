@@ -110,7 +110,7 @@
                 [style.background]="getTypeColor(workout.trainingType) + '20'"
                 [style.color]="getTypeColor(workout.trainingType)"
                 [style.border-color]="getTypeColor(workout.trainingType) + '40'"
-                >{{ getTypeLabel(workout.trainingType) }}</span
+                >{{ 'TRAINING_TYPE.' + workout.trainingType | translate }}</span
               >
             } @else {
               <span>-</span>

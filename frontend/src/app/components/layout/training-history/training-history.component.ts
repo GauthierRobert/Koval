@@ -11,7 +11,6 @@ import {
   hasDurationEstimate,
   Training,
   TRAINING_TYPE_COLORS,
-  TRAINING_TYPE_LABELS,
   TrainingType,
 } from '../../../models/training.model';
 import { map } from 'rxjs/operators';
@@ -137,9 +136,5 @@ export class TrainingHistoryComponent {
 
   getTypeColor(type: TrainingType): string {
     return TRAINING_TYPE_COLORS[type] || '#888';
-  }
-
-  getTypeLabel(type: TrainingType): string {
-    return TRAINING_TYPE_LABELS[type] || type;
   }
 }

@@ -157,6 +157,14 @@ export class AppNavComponent {
       .subscribe(() => this.shell.closeDrawer());
   }
 
+  /** Accessible name for the bell: "Notifications" or "Notifications, 3 unread". */
+  notificationsLabel(unread: number): string {
+    const base = this.translate.instant('NAV.NOTIFICATIONS');
+    return unread > 0
+      ? this.translate.instant('NAV.NOTIFICATIONS_UNREAD', { label: base, count: unread })
+      : base;
+  }
+
   initial(name: string | undefined | null): string {
     return (name || '?').trim().charAt(0).toUpperCase();
   }

@@ -30,11 +30,12 @@
                     '1px solid color-mix(in oklch, ' + getTrainingTypeColor() + ' 28%, transparent)'
                   "
                 >
-                  {{ getTrainingTypeLabel() }}
+                  {{ 'TRAINING_TYPE.' + training.trainingType | translate }}
                 </span>
               }
               <span class="sport-pill sport-pill--ghost" [style.color]="getSportColor()">
-                <span class="sport-pill-bullet">&#9670;</span> {{ getSportLabel() }}
+                <span class="sport-pill-bullet">&#9670;</span>
+                {{ 'SPORT.' + training.sportType | translate }}
               </span>
               @if (training.nolioSyncStatus && training.nolioSyncStatus !== 'NONE') {
                 <span

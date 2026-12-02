@@ -32,10 +32,8 @@ import {
   formatBlockDuration,
   formatTotalSeconds,
   sportColorFor,
-  sportLabelFor,
   sportUnitFor,
   trainingTypeColorFor,
-  trainingTypeLabelFor,
 } from './workout-visualization.utils';
 import { WorkoutExecutionService } from '../../../services/workout-execution.service';
 import { HttpClient } from '@angular/common/http';
@@ -205,14 +203,8 @@ export class WorkoutVisualizationComponent implements OnChanges {
     return formatBlockDuration(seconds);
   }
 
-  getSportLabel(): string {
-    return sportLabelFor(this.training);
-  }
   getSportColor(): string {
     return sportColorFor(this.training);
-  }
-  getTrainingTypeLabel(): string {
-    return trainingTypeLabelFor(this.training);
   }
   getTrainingTypeColor(): string {
     return trainingTypeColorFor(this.training);

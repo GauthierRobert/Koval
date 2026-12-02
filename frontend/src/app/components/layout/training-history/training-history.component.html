@@ -69,7 +69,7 @@
                   class="type-dot"
                   [style.background]="getTypeColor(training.trainingType)"
                 ></span>
-                {{ getTypeLabel(training.trainingType) }}
+                {{ 'TRAINING_TYPE.' + training.trainingType | translate }}
               </span>
             }
 

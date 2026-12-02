@@ -52,7 +52,9 @@
                             getTypeColor($any(group.entry).scheduled.trainingType)
                           "
                         >
-                          {{ getTypeLabel($any(group.entry).scheduled.trainingType) }}
+                          {{
+                            'TRAINING_TYPE.' + $any(group.entry).scheduled.trainingType | translate
+                          }}
                         </span>
                       }
                       @if ($any(group.entry).scheduled.status !== 'PENDING') {
@@ -230,7 +232,9 @@
                             getTypeColor($any(group.entry).scheduled.trainingType)
                           "
                         >
-                          {{ getTypeLabel($any(group.entry).scheduled.trainingType) }}
+                          {{
+                            'TRAINING_TYPE.' + $any(group.entry).scheduled.trainingType | translate
+                          }}
                         </span>
                       }
                       <span class="fused-badge"

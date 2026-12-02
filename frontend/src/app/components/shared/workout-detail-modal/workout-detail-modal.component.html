@@ -41,7 +41,7 @@
                 [class.completed]="workout.status === 'COMPLETED'"
                 [class.skipped]="workout.status === 'SKIPPED'"
               >
-                {{ workout.status }}
+                {{ 'CALENDAR_WEEK.STATUS_' + workout.status | translate }}
               </span>
             </div>
             @if (training.description) {
@@ -53,10 +53,9 @@
                 {{ workout.notes }}
               </p>
             }
-            @if (workout.assignedBy) {
-              <p class="assigned-by">
-                {{ 'WORKOUT_DETAIL.ASSIGNED_BY' | translate: { name: workout.assignedBy } }}
-              </p>
+            <!-- assignedBy is a user id: only say who assigned it when it was not self-scheduled. -->
+            @if (isAssignedByOther(workout)) {
+              <p class="assigned-by">{{ 'WORKOUT_DETAIL.ASSIGNED_BY_COACH' | translate }}</p>
             }
           </div>
 

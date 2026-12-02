@@ -1,10 +1,10 @@
-import {Component, ChangeDetectionStrategy, Input, Output, EventEmitter} from '@angular/core';
-import {CommonModule} from '@angular/common';
-import {FormsModule} from '@angular/forms';
-import {TranslateModule} from '@ngx-translate/core';
-import {Training, TRAINING_TYPE_COLORS, TRAINING_TYPE_LABELS, TrainingType} from '../../../../models/training.model';
-import {SPORT_BANNER_COLORS} from '../../../../models/plan.model';
-import {ClubGroup} from '../../../../services/club.service';
+import { Component, ChangeDetectionStrategy, Input, Output, EventEmitter } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { TranslateModule } from '@ngx-translate/core';
+import { Training, TRAINING_TYPE_COLORS, TrainingType } from '../../../../models/training.model';
+import { SPORT_BANNER_COLORS } from '../../../../models/plan.model';
+import { ClubGroup } from '../../../../services/club.service';
 
 @Component({
   selector: 'app-training-search-list',
@@ -33,9 +33,7 @@ export class TrainingSearchListComponent {
     if (!this.searchQuery.trim()) return this.trainings;
     const q = this.searchQuery.toLowerCase();
     return this.trainings.filter(
-      (t) =>
-        t.title?.toLowerCase().includes(q) ||
-        t.description?.toLowerCase().includes(q)
+      (t) => t.title?.toLowerCase().includes(q) || t.description?.toLowerCase().includes(q),
     );
   }
 
@@ -52,14 +50,16 @@ export class TrainingSearchListComponent {
   }
 
   sportColor(sport: string): { bg: string; border: string; text: string } {
-    return SPORT_BANNER_COLORS[sport] ?? { bg: 'rgba(255,157,0,0.15)', border: '#ff9d00', text: '#ff9d00' };
+    return (
+      SPORT_BANNER_COLORS[sport] ?? {
+        bg: 'rgba(255,157,0,0.15)',
+        border: '#ff9d00',
+        text: '#ff9d00',
+      }
+    );
   }
 
   getTypeColor(type: string): string {
     return TRAINING_TYPE_COLORS[type as TrainingType] || '#888';
-  }
-
-  getTypeLabel(type: string): string {
-    return TRAINING_TYPE_LABELS[type as TrainingType] || type;
   }
 }

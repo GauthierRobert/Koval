@@ -116,7 +116,8 @@
     "ACTION_TOGGLE_THEME": "Toggle light/dark theme",
     "SKIP_TO_CONTENT": "Skip to content",
     "TAB_FITNESS": "Fitness",
-    "PROFILE_PICTURE_ALT": "Profile"
+    "PROFILE_PICTURE_ALT": "Profile",
+    "NOTIFICATIONS_UNREAD": "{{label}}, {{count}} unread"
   },
   "SIDEBAR": {
     "WORKOUTS_TITLE": "Workouts",
@@ -534,7 +535,8 @@
     "STATUS_COMPLETED": "Done",
     "STATUS_SKIPPED": "Skipped",
     "STATUS_MISSED": "Missed",
-    "STATUS_MISSED_HINT": "Not completed yet — mark it done, link an activity or skip it"
+    "STATUS_MISSED_HINT": "Not completed yet — mark it done, link an activity or skip it",
+    "STATUS_PENDING": "Planned"
   },
   "CALENDAR_MONTH": {
     "DAY_MON": "MON",
@@ -1293,7 +1295,7 @@
     "FILTER_ZONES": "Zones",
     "FILTER_GRAPHS": "Graphs",
     "NO_FIT_DATA": "No FIT data stored for this session",
-    "NO_FIT_HINT": "Start a live session to auto-record time-series data, or import a .FIT file",
+    "NO_FIT_HINT": "Import the .FIT file or sync from Strava, Garmin, Polar or Suunto to see power, heart rate and cadence over time.",
     "LOADING_FIT": "Loading FIT data...",
     "FIT_LOAD_ERROR": "Could not load or parse the FIT file.",
     "ZONE_DISTRIBUTION": "Zone distribution",
@@ -2325,7 +2327,6 @@
     "ERROR_LOAD_FAILED": "Could not load workout details.",
     "BTN_CLOSE": "Close",
     "LABEL_NOTES": "Notes:",
-    "ASSIGNED_BY": "Assigned by {{name}}",
     "BTN_HIDE_DETAILS": "Hide details",
     "BTN_SHOW_DETAILS": "Show details",
     "BTN_SHOW_DETAILS_COUNT": "SHOW DETAILS ({{count}} blocks)",
@@ -2340,7 +2341,8 @@
     "BTN_VIEW_IN_LIBRARY": "View in Training Library",
     "BTN_VIEW_ANALYSIS": "See Analysis",
     "LABEL_SENDOFF": "Send-off",
-    "LABEL_SPM": "SPM"
+    "LABEL_SPM": "SPM",
+    "ASSIGNED_BY_COACH": "Assigned by your coach"
   },
   "STROKE": {
     "FREESTYLE": "Freestyle",

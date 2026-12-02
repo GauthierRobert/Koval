@@ -116,7 +116,8 @@
     "ACTION_TOGGLE_THEME": "Basculer thème clair/sombre",
     "SKIP_TO_CONTENT": "Aller au contenu",
     "TAB_FITNESS": "Forme",
-    "PROFILE_PICTURE_ALT": "Profil"
+    "PROFILE_PICTURE_ALT": "Profil",
+    "NOTIFICATIONS_UNREAD": "{{label}}, {{count}} non lues"
   },
   "SIDEBAR": {
     "WORKOUTS_TITLE": "Séances",
@@ -534,7 +535,8 @@
     "STATUS_COMPLETED": "Fait",
     "STATUS_SKIPPED": "Sauté",
     "STATUS_MISSED": "Manqué",
-    "STATUS_MISSED_HINT": "Pas encore réalisé — marquez-le comme fait, liez une activité ou passez-le"
+    "STATUS_MISSED_HINT": "Pas encore réalisé — marquez-le comme fait, liez une activité ou passez-le",
+    "STATUS_PENDING": "Planifié"
   },
   "CALENDAR_MONTH": {
     "DAY_MON": "LUN",
@@ -1293,7 +1295,7 @@
     "FILTER_ZONES": "Zones",
     "FILTER_GRAPHS": "Graphiques",
     "NO_FIT_DATA": "Aucune donnée FIT enregistrée pour cette session",
-    "NO_FIT_HINT": "Démarre une session en direct pour enregistrer automatiquement les données temporelles, ou importe un fichier .FIT",
+    "NO_FIT_HINT": "Importez le fichier .FIT ou synchronisez depuis Strava, Garmin, Polar ou Suunto pour voir la puissance, la fréquence cardiaque et la cadence dans le temps.",
     "LOADING_FIT": "Chargement des données FIT...",
     "FIT_LOAD_ERROR": "Impossible de charger ou lire le fichier FIT.",
     "ZONE_DISTRIBUTION": "Répartition des zones",
@@ -2325,7 +2327,6 @@
     "ERROR_LOAD_FAILED": "Impossible de charger les détails de la séance.",
     "BTN_CLOSE": "Fermer",
     "LABEL_NOTES": "Notes :",
-    "ASSIGNED_BY": "Assigné par {{name}}",
     "BTN_HIDE_DETAILS": "Masquer les détails",
     "BTN_SHOW_DETAILS": "Afficher les détails",
     "BTN_SHOW_DETAILS_COUNT": "AFFICHER LES DÉTAILS ({{count}} blocs)",
@@ -2340,7 +2341,8 @@
     "BTN_VIEW_IN_LIBRARY": "Voir dans la bibliothèque",
     "BTN_VIEW_ANALYSIS": "Voir l'analyse",
     "LABEL_SENDOFF": "Départ",
-    "LABEL_SPM": "cps/min"
+    "LABEL_SPM": "cps/min",
+    "ASSIGNED_BY_COACH": "Assigné par votre coach"
   },
   "STROKE": {
     "FREESTYLE": "Crawl",

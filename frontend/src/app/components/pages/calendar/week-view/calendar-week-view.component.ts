@@ -15,11 +15,7 @@ import { RouterModule } from '@angular/router';
 import { CalendarClubSession, CalendarService } from '../../../../services/calendar.service';
 import { ScheduledWorkout } from '../../../../services/coach.service';
 import { SavedSession } from '../../../../services/history.service';
-import {
-  TRAINING_TYPE_COLORS,
-  TRAINING_TYPE_LABELS,
-  TrainingType,
-} from '../../../../models/training.model';
+import { TRAINING_TYPE_COLORS, TrainingType } from '../../../../models/training.model';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import { TrainingLoadChartComponent } from '../../../layout/training-load-chart/training-load-chart.component';
 import {
@@ -180,10 +176,6 @@ export class CalendarWeekViewComponent {
 
   getTypeColor(type: string): string {
     return TRAINING_TYPE_COLORS[type as TrainingType] || '#888';
-  }
-
-  getTypeLabel(type: string): string {
-    return TRAINING_TYPE_LABELS[type as TrainingType] || type;
   }
 
   trackByDay(day: CalendarDay): string {

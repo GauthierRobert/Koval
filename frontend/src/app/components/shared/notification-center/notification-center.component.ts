@@ -13,17 +13,24 @@ import {
   NotificationCenterService,
   PersistedNotification,
 } from '../../../services/notification-center.service';
+import { CloseOnEscapeDirective } from '../close-on-escape/close-on-escape.directive';
 
 @Component({
   selector: 'app-notification-center',
   standalone: true,
-  imports: [CommonModule, TranslateModule],
+  imports: [CommonModule, TranslateModule, CloseOnEscapeDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="notif-center-overlay" (click)="closed.emit()">
-      <div class="notif-center-panel glass" (click)="$event.stopPropagation()">
+    <div class="notif-center-overlay" (click)="closed.emit()" (appCloseOnEscape)="closed.emit()">
+      <div
+        class="notif-center-panel glass"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="notif-center-title"
+        (click)="$event.stopPropagation()"
+      >
         <div class="notif-center-header">
-          <h3>{{ 'NOTIFICATION_CENTER.TITLE' | translate }}</h3>
+          <h3 id="notif-center-title">{{ 'NOTIFICATION_CENTER.TITLE' | translate }}</h3>
           <div class="notif-center-actions">
             @if ((center.unreadCount$ | async) ?? 0; as unread) {
               @if (unread > 0) {
@@ -55,7 +62,14 @@ import {
                 />
               </svg>
             </button>
-            <button class="close-btn" (click)="closed.emit()">&times;</button>
+            <button
+              class="close-btn"
+              type="button"
+              (click)="closed.emit()"
+              [attr.aria-label]="'COMMON.CLOSE' | translate"
+            >
+              &times;
+            </button>
           </div>
         </div>
 

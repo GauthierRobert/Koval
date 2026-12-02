@@ -21,12 +21,7 @@ import {
   PlanWeekAnalytics,
   TrainingPlan,
 } from '../../../../models/plan.model';
-import {
-  Training,
-  TRAINING_TYPE_COLORS,
-  TRAINING_TYPE_LABELS,
-  TrainingType,
-} from '../../../../models/training.model';
+import { Training, TRAINING_TYPE_COLORS, TrainingType } from '../../../../models/training.model';
 import { map, Observable, of, shareReplay } from 'rxjs';
 import { toDateKey } from '../../../../utils/date.utils';
 import { uiLocale } from '../../../../utils/locale.util';
@@ -365,10 +360,6 @@ export class PlanDetailPageComponent implements OnInit {
 
   getTypeColor(type: TrainingType | undefined): string {
     return type ? TRAINING_TYPE_COLORS[type] : '#888';
-  }
-
-  getTypeLabel(type: TrainingType | undefined): string {
-    return type ? TRAINING_TYPE_LABELS[type] : '';
   }
 
   computeDate(startDate: string, weekNumber: number, day: DayOfWeek): string {

@@ -119,3 +119,67 @@ test.describe('command palette', () => {
     expect(problems.errors).toEqual([]);
   });
 });
+
+test.describe('scheduling from the calendar', () => {
+  test.beforeEach(() => resetMockApi());
+
+  test('the day "+" opens on existing workouts and schedules one', async ({
+    page,
+    problems,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'week grid assertions target the desktop layout');
+    await page.goto('/calendar');
+    await page.locator('.add-btn').nth(5).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.locator('[data-testid="tab-select"]')).toHaveClass(/active/);
+    await dialog.getByText('Recovery spin').first().click();
+    await dialog.getByRole('button', { name: 'Schedule', exact: true }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.locator('.workout-card', { hasText: 'Recovery spin' })).toHaveCount(2);
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('the workout detail never shows a raw user id', async ({ page, problems, isMobile }) => {
+    test.skip(isMobile, 'week grid assertions target the desktop layout');
+    await page.goto('/calendar');
+    await page.locator('.workout-card', { hasText: 'Sweet spot' }).first().click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toContainText('Planned');
+    await expect(dialog).not.toContainText('u-me');
+    expect(problems.errors).toEqual([]);
+  });
+});
+
+test.describe('notifications', () => {
+  test.beforeEach(() => resetMockApi());
+
+  test('the panel lists notifications and closes on Escape', async ({ page, problems, isMobile }) => {
+    await page.goto('/dashboard');
+    await expect(page.locator('#main-content')).toBeVisible();
+    const name = 'Notifications, 1 unread';
+    const trigger = page.getByRole('button', { name, exact: true });
+    await (isMobile ? trigger.last() : trigger.first()).click();
+    const panel = page.getByRole('dialog', { name: 'Notifications' });
+    await expect(panel).toContainText('New workout assigned');
+    await page.keyboard.press('Escape');
+    await expect(panel).toHaveCount(0);
+    expect(problems.errors).toEqual([]);
+  });
+});
+
+test.describe('French locale', () => {
+  test.beforeEach(() => resetMockApi());
+
+  test('workout types and sports are translated', async ({ page, problems, isMobile }) => {
+    await page.addInitScript(() => localStorage.setItem('lang', 'fr'));
+    await page.goto('/trainings');
+    if (!isMobile) {
+      await expect(page.getByRole('button', { name: 'Seuil', exact: true })).toBeVisible();
+    }
+    await expect(page.locator('.history-item', { hasText: 'Recovery spin' })).toContainText(
+      /récupération/i,
+    );
+    expect(problems.errors).toEqual([]);
+  });
+});

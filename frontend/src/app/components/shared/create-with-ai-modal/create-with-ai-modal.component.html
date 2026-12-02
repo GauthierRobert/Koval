@@ -173,7 +173,7 @@
                               [style.background]="getTypeColor(t.trainingType) + '22'"
                               [style.color]="getTypeColor(t.trainingType)"
                               [style.border-color]="getTypeColor(t.trainingType) + '55'"
-                              >{{ getTypeLabel(t.trainingType) }}</span
+                              >{{ 'TRAINING_TYPE.' + t.trainingType | translate }}</span
                             >
                           }
                         </div>

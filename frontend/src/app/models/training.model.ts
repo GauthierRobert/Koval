@@ -43,17 +43,6 @@ export const TRAINING_TYPE_COLORS: Record<TrainingType, string> = {
   TEST: '#ec4899',
 };
 
-export const TRAINING_TYPE_LABELS: Record<TrainingType, string> = {
-  VO2MAX: 'VO2max',
-  THRESHOLD: 'Threshold',
-  SWEET_SPOT: 'Sweet Spot',
-  ENDURANCE: 'Endurance',
-  SPRINT: 'Sprint',
-  RECOVERY: 'Recovery',
-  MIXED: 'Mixed',
-  TEST: 'Test',
-};
-
 export type StrokeType =
   | 'FREESTYLE'
   | 'BACKSTROKE'

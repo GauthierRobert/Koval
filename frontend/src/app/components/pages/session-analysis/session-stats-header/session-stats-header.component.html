@@ -186,7 +186,9 @@
   </div>
   <div data-testid="stat-card" class="stat-cell">
     <span class="stat-label">IF</span>
-    <span class="stat-value">{{ intensityFactor | number: '1.2-2' }}</span>
+    <span class="stat-value">{{
+      intensityFactor ? (intensityFactor | number: '1.2-2') : '—'
+    }}</span>
   </div>
   <div data-testid="stat-card" class="stat-cell">
     <span class="stat-label">{{ 'SESSION_ANALYSIS.STAT_DURATION' | translate }}</span>
@@ -222,7 +224,10 @@
   @if (session.sportType !== 'SWIMMING') {
     <div class="stat-cell">
       <span class="stat-label">{{ 'SESSION_ANALYSIS.STAT_AVG_CADENCE' | translate }}</span>
-      <span class="stat-value">{{ session.avgCadence }}<span class="stat-unit">rpm</span></span>
+      <span class="stat-value"
+        >{{ session.avgCadence
+        }}<span class="stat-unit">{{ session.sportType === 'RUNNING' ? 'spm' : 'rpm' }}</span></span
+      >
     </div>
   }
 </div>
