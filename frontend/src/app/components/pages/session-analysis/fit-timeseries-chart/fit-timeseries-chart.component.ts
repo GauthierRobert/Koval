@@ -895,6 +895,12 @@ export class FitTimeseriesChartComponent
         driftCurves: this._driftCurves,
         hoverIdx: this.hoverIdx ?? this._externalHoverIdx,
         theme: this.theme,
+        labels: {
+          baseline: this.translate.instant('SESSION_ANALYSIS.CHART_BASELINE'),
+          hrPct: this.translate.instant('SESSION_ANALYSIS.CHART_HR_PCT'),
+          powerPct: this.translate.instant('SESSION_ANALYSIS.CHART_POWER_PCT'),
+          speedPct: this.translate.instant('SESSION_ANALYSIS.CHART_SPEED_PCT'),
+        },
         viewStartSec: this.viewStartSec,
         viewEndSec: this.viewEndSec,
       },

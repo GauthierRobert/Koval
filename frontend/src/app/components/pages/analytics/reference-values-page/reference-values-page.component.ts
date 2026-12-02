@@ -19,9 +19,7 @@ import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.compon
 
 interface PaceField {
   key: string;
-  label: string;
   labelKey: string;
-  hint: string;
   hintKey: string;
   minutes: number | null;
   seconds: number | null;
@@ -61,18 +59,14 @@ export class ReferenceValuesPageComponent implements OnInit {
   primaryRunFields: PaceField[] = [
     {
       key: 'functionalThresholdPace',
-      label: 'Threshold Pace',
       labelKey: 'SETTINGS.FIELD_THRESHOLD_PACE_LABEL',
-      hint: 'Lactate threshold pace',
       hintKey: 'SETTINGS.FIELD_THRESHOLD_PACE_HINT',
       minutes: null,
       seconds: null,
     },
     {
       key: 'vo2maxPace',
-      label: 'VO2max Pace',
       labelKey: 'SETTINGS.FIELD_VO2MAX_PACE_LABEL',
-      hint: 'VO2max intensity pace',
       hintKey: 'SETTINGS.FIELD_VO2MAX_PACE_HINT',
       minutes: null,
       seconds: null,
@@ -82,36 +76,28 @@ export class ReferenceValuesPageComponent implements OnInit {
   secondaryRunFields: PaceField[] = [
     {
       key: 'pace5k',
-      label: '5K Pace',
       labelKey: 'SETTINGS.FIELD_5K_PACE_LABEL',
-      hint: 'Current 5K race pace',
       hintKey: 'SETTINGS.FIELD_5K_PACE_HINT',
       minutes: null,
       seconds: null,
     },
     {
       key: 'pace10k',
-      label: '10K Pace',
       labelKey: 'SETTINGS.FIELD_10K_PACE_LABEL',
-      hint: 'Current 10K race pace',
       hintKey: 'SETTINGS.FIELD_10K_PACE_HINT',
       minutes: null,
       seconds: null,
     },
     {
       key: 'paceHalfMarathon',
-      label: 'Half Marathon Pace',
       labelKey: 'SETTINGS.FIELD_HALF_MARATHON_PACE_LABEL',
-      hint: 'Current half marathon race pace',
       hintKey: 'SETTINGS.FIELD_HALF_MARATHON_PACE_HINT',
       minutes: null,
       seconds: null,
     },
     {
       key: 'paceMarathon',
-      label: 'Marathon Pace',
       labelKey: 'SETTINGS.FIELD_MARATHON_PACE_LABEL',
-      hint: 'Current marathon race pace',
       hintKey: 'SETTINGS.FIELD_MARATHON_PACE_HINT',
       minutes: null,
       seconds: null,
@@ -121,9 +107,7 @@ export class ReferenceValuesPageComponent implements OnInit {
   swimFields: PaceField[] = [
     {
       key: 'criticalSwimSpeed',
-      label: 'Critical Swim Speed',
       labelKey: 'SETTINGS.FIELD_CRITICAL_SWIM_SPEED_LABEL',
-      hint: 'Threshold pace per 100m',
       hintKey: 'SETTINGS.FIELD_CRITICAL_SWIM_SPEED_HINT',
       minutes: null,
       seconds: null,

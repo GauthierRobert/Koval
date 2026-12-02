@@ -32,7 +32,7 @@
     <!-- Sticky filter bar (acts as tabs row) -->
     <div class="filter-bar">
       <!-- Source selector: My Trainings | Clubs | Groups -->
-      <div class="filter-group">
+      <div class="filter-group filter-group--source">
         <app-filter-pills
           [options]="(sourceOptions$ | async) ?? []"
           [selected]="(filterService.activeContext$ | async) ?? 'mine'"
@@ -115,7 +115,7 @@
       }
 
       <!-- Sport filter -->
-      <div class="filter-group">
+      <div class="filter-group filter-group--sport">
         <app-filter-pills
           [options]="sportOptions"
           [selected]="(filterService.activeSportFilter$ | async) ?? null"

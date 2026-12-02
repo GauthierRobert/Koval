@@ -452,6 +452,26 @@
   .filter-group {
     flex-shrink: 0;
     flex-wrap: nowrap;
+    order: 2;
+  }
+
+  /* One scrolling row on phones: keep the most useful filters (source, sport) up front
+     and fade the trailing edge so it reads as scrollable. */
+  .filter-group--source {
+    order: 0;
+  }
+
+  .filter-group--sport {
+    order: 1;
+  }
+
+  .filter-sep {
+    display: none;
+  }
+
+  .filter-bar {
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    padding-right: 28px;
   }
 
   .lib-tophd-actions {

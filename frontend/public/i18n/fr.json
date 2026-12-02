@@ -1457,7 +1457,11 @@
     "TT_HR_VS_BASE": "FC vs référence",
     "TT_POWER_VS_BASE": "Puissance vs référence",
     "TT_SPEED_VS_BASE": "Vitesse vs référence",
-    "TT_DRIFT": "Dérive"
+    "TT_DRIFT": "Dérive",
+    "CHART_BASELINE": "référence",
+    "CHART_HR_PCT": "FC%",
+    "CHART_POWER_PCT": "Puiss.%",
+    "CHART_SPEED_PCT": "Vit.%"
   },
   "SESSION_COMPARE": {
     "BTN_COMPARE": "Comparer",

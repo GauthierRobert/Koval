@@ -1457,7 +1457,11 @@
     "TT_HR_VS_BASE": "HR vs baseline",
     "TT_POWER_VS_BASE": "Power vs baseline",
     "TT_SPEED_VS_BASE": "Speed vs baseline",
-    "TT_DRIFT": "Drift"
+    "TT_DRIFT": "Drift",
+    "CHART_BASELINE": "baseline",
+    "CHART_HR_PCT": "HR%",
+    "CHART_POWER_PCT": "Pwr%",
+    "CHART_SPEED_PCT": "Spd%"
   },
   "SESSION_COMPARE": {
     "BTN_COMPARE": "Compare",
