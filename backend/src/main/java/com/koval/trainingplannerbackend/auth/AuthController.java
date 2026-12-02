@@ -110,7 +110,7 @@ public class AuthController {
         } catch (RuntimeException e) {
             log.warn("Strava authentication failed ({}): {}", e.getClass().getSimpleName(), e.getMessage(), e);
             Map<String, Object> error = new HashMap<>();
-            error.put("error", "Authentication failed: " + e.getMessage());
+            error.put("error", "Authentication failed");  // details are logged, not returned
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);
         }
     }
@@ -148,7 +148,7 @@ public class AuthController {
         } catch (RuntimeException e) {
             log.warn("Google authentication failed ({}): {}", e.getClass().getSimpleName(), e.getMessage(), e);
             Map<String, Object> error = new HashMap<>();
-            error.put("error", "Authentication failed: " + e.getMessage());
+            error.put("error", "Authentication failed");  // details are logged, not returned
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);
         }
     }
@@ -178,9 +178,8 @@ public class AuthController {
                     .build();
         } catch (RuntimeException e) {
             log.warn("Google mobile authentication failed ({}): {}", e.getClass().getSimpleName(), e.getMessage(), e);
-            String message = e.getMessage() != null ? e.getMessage() : "authentication_failed";
-            String errorLink = "koval://auth/callback?error=" +
-                    java.net.URLEncoder.encode(message, StandardCharsets.UTF_8);
+            // Generic code only: exception messages can carry provider/internal details.
+            String errorLink = "koval://auth/callback?error=authentication_failed";
             return ResponseEntity.status(HttpStatus.FOUND)
                     .header("Location", errorLink)
                     .build();
@@ -228,7 +227,7 @@ public class AuthController {
         } catch (RuntimeException e) {
             log.warn("Polar authentication failed ({}): {}", e.getClass().getSimpleName(), e.getMessage(), e);
             Map<String, Object> error = new HashMap<>();
-            error.put("error", "Authentication failed: " + e.getMessage());
+            error.put("error", "Authentication failed");  // details are logged, not returned
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);
         }
     }
@@ -271,7 +270,7 @@ public class AuthController {
         } catch (RuntimeException e) {
             log.warn("Suunto authentication failed ({}): {}", e.getClass().getSimpleName(), e.getMessage(), e);
             Map<String, Object> error = new HashMap<>();
-            error.put("error", "Authentication failed: " + e.getMessage());
+            error.put("error", "Authentication failed");  // details are logged, not returned
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);
         }
     }
