@@ -589,7 +589,7 @@
     "TITLE_SUCCESS": "You're in!",
     "MSG_SUCCESS": "You've successfully joined the club. Redirecting...",
     "BTN_GO_TO_CLUB": "Go to club",
-    "TITLE_ALREADY_MEMBER": "Already A member",
+    "TITLE_ALREADY_MEMBER": "Already a member",
     "MSG_ALREADY_MEMBER": "You're already a member of this club.",
     "BTN_VIEW_CLUBS": "View my clubs",
     "TITLE_ERROR": "Couldn't join",
@@ -2250,12 +2250,12 @@
     "HEADING_INVITE": "Invite",
     "HEADING_CODES": "Codes",
     "SECTION_GENERATE": "Generate new code",
-    "LABEL_TAGS": "Tags (athletes will receive these)",
-    "PLACEHOLDER_TAG_NAME": "Tag name, then Enter...",
+    "LABEL_TAGS": "Group (athletes who join are added to it)",
+    "PLACEHOLDER_TAG_NAME": "New group name, then Enter…",
     "LABEL_MAX_USES": "Max uses (0 = unlimited)",
     "BTN_GENERATE": "Generate code",
     "BTN_GENERATING": "Generating...",
-    "SHARE_CODE_LABEL": "Share this code with your athletes",
+    "SHARE_CODE_LABEL": "Share this link or code with your athletes",
     "BTN_COPY": "Copy",
     "BTN_COPIED": "Copied!",
     "SECTION_EXISTING_CODES": "Existing codes",
@@ -2264,7 +2264,9 @@
     "NO_GROUPS": "No groups",
     "USES_DISPLAY": "{{current}} / {{max}} uses",
     "BTN_DEACTIVATE_TITLE": "Deactivate",
-    "BADGE_INACTIVE": "Inactive"
+    "BADGE_INACTIVE": "Inactive",
+    "BTN_COPY_LINK": "Copy invite link",
+    "HINT_PICK_GROUP": "Choose a group, or type a new group name, so athletes who join appear on your roster."
   },
   "MEMBERSHIPS": {
     "HEADING_MY_MEMBERSHIPS": "My memberships",
@@ -2919,5 +2921,22 @@
     "RECOVERY": "Recovery",
     "MIXED": "Mixed",
     "TEST": "Test"
+  },
+  "JOIN": {
+    "TITLE_CONFIRM": "Join your coach",
+    "MSG_CONFIRM": "You've been invited with code {{code}}. Joining lets your coach see your training and plan workouts for you.",
+    "BTN_JOIN": "Join",
+    "BTN_NOT_NOW": "Not now",
+    "TITLE_JOINING": "Joining…",
+    "TITLE_JOINED": "You're in!",
+    "MSG_JOINED_COACH": "Your coach can now plan workouts for you. They'll appear on your calendar.",
+    "MSG_JOINED_CLUB": "You've joined the club.",
+    "BTN_GO_TO_CALENDAR": "Open my calendar",
+    "BTN_GO_TO_CLUBS": "View my clubs",
+    "TITLE_ERROR": "Couldn't join",
+    "ERROR_NO_CODE": "This link has no invite code.",
+    "ERROR_INVALID": "This invite code doesn't exist. Check the link with your coach.",
+    "ERROR_UNUSABLE": "This invite can't be used anymore: it may have expired, been turned off, or reached its limit. Ask your coach for a new one.",
+    "BTN_DASHBOARD": "Go to dashboard"
   }
 }

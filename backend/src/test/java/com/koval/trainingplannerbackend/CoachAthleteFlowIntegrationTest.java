@@ -279,12 +279,23 @@ class CoachAthleteFlowIntegrationTest extends BaseIntegrationTest {
     @Test
     @DisplayName("Coach deactivates invite code")
     void coachDeactivatesInviteCode() throws Exception {
+        MvcResult groupResult = mockMvc.perform(post("/api/groups")
+                        .header("Authorization", bearer(coachToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name": "Deactivation group", "maxAthletes": 20}
+                                """))
+                .andReturn();
+        String groupId = objectMapper.readTree(
+                groupResult.getResponse().getContentAsString()).get("id").asText();
+
         MvcResult result = mockMvc.perform(post("/api/coach/invite-codes")
                         .header("Authorization", bearer(coachToken))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"groups": [], "maxUses": 10}
-                                """))
+                                {"groups": ["%s"], "maxUses": 10}
+                                """.formatted(groupId)))
+                .andExpect(status().isOk())
                 .andReturn();
 
         String codeId = objectMapper.readTree(
@@ -293,6 +304,19 @@ class CoachAthleteFlowIntegrationTest extends BaseIntegrationTest {
         mockMvc.perform(delete("/api/coach/invite-codes/" + codeId)
                         .header("Authorization", bearer(coachToken)))
                 .andExpect(status().isNoContent());
+    }
+
+    @Test
+    @DisplayName("Invite code without a group is rejected")
+    void inviteCodeWithoutGroup_returns400() throws Exception {
+        mockMvc.perform(post("/api/coach/invite-codes")
+                        .header("Authorization", bearer(coachToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"groups": [], "maxUses": 10}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVITE_GROUP_REQUIRED"));
     }
 
     // --- Helpers ---

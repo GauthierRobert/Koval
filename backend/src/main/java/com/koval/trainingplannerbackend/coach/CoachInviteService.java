@@ -84,13 +84,26 @@ public class CoachInviteService {
             throw new ForbiddenOperationException("User is not a coach: " + coachId);
         }
 
-        InviteCode inviteCode = new InviteCode();
-        inviteCode.setCode(Optional.ofNullable(customCode)
+        // Athletes are linked to a coach through groups: a code without one would let athletes
+        // "join" without ever appearing on the coach's roster.
+        if (groupIds == null || groupIds.isEmpty()) {
+            throw new ValidationException("Choose at least one group for this invite code", "INVITE_GROUP_REQUIRED");
+        }
+
+        String code = Optional.ofNullable(customCode)
                 .filter(c -> !c.isBlank())
                 .map(c -> c.toUpperCase().trim())
-                .orElseGet(this::generateUniqueCode));
+                .orElseGet(this::generateUniqueCode);
+        // Codes are looked up globally: a custom code shared by two coaches would make
+        // redemption ambiguous for both.
+        if (customCode != null && !customCode.isBlank() && inviteCodeRepository.findByCode(code).isPresent()) {
+            throw new ValidationException("This invite code is already in use", "INVITE_CODE_TAKEN");
+        }
+
+        InviteCode inviteCode = new InviteCode();
+        inviteCode.setCode(code);
         inviteCode.setCoachId(coachId);
-        inviteCode.setGroupIds(Optional.ofNullable(groupIds).orElseGet(ArrayList::new));
+        inviteCode.setGroupIds(new ArrayList<>(groupIds));
         inviteCode.setMaxUses(maxUses);
         inviteCode.setExpiresAt(expiresAt);
         inviteCode.setType("GROUP");
@@ -119,6 +132,12 @@ public class CoachInviteService {
 
         if (inviteCode.getMaxUses() > 0 && inviteCode.getCurrentUses() >= inviteCode.getMaxUses()) {
             throw new ValidationException("Invite code has reached maximum uses");
+        }
+
+        // Legacy codes created without a group cannot link the athlete to anyone: fail loudly
+        // instead of reporting a successful join.
+        if (inviteCode.getGroupIds() == null || inviteCode.getGroupIds().isEmpty()) {
+            throw new ValidationException("Invite code is not linked to any group", "INVITE_HAS_NO_GROUP");
         }
 
         // Add athlete to each Group referenced by the invite code

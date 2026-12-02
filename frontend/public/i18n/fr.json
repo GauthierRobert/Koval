@@ -589,7 +589,7 @@
     "TITLE_SUCCESS": "Bienvenue !",
     "MSG_SUCCESS": "Vous avez rejoint le club avec succes. Redirection...",
     "BTN_GO_TO_CLUB": "Aller au club",
-    "TITLE_ALREADY_MEMBER": "Deja membre",
+    "TITLE_ALREADY_MEMBER": "Déjà membre",
     "MSG_ALREADY_MEMBER": "Vous etes deja membre de ce club.",
     "BTN_VIEW_CLUBS": "Voir mes clubs",
     "TITLE_ERROR": "Impossible de rejoindre",
@@ -2250,12 +2250,12 @@
     "HEADING_INVITE": "Codes",
     "HEADING_CODES": "D'invitation",
     "SECTION_GENERATE": "Générer un nouveau code",
-    "LABEL_TAGS": "Étiquettes (les athlètes les recevront)",
-    "PLACEHOLDER_TAG_NAME": "Nom de l'étiquette, puis Entrée...",
+    "LABEL_TAGS": "Groupe (les athlètes qui rejoignent y sont ajoutés)",
+    "PLACEHOLDER_TAG_NAME": "Nom du nouveau groupe, puis Entrée…",
     "LABEL_MAX_USES": "Utilisations max (0 = illimité)",
     "BTN_GENERATE": "Générer le code",
     "BTN_GENERATING": "Génération...",
-    "SHARE_CODE_LABEL": "Partage ce code avec tes athlètes",
+    "SHARE_CODE_LABEL": "Partage ce lien ou ce code avec tes athlètes",
     "BTN_COPY": "Copier",
     "BTN_COPIED": "Copié !",
     "SECTION_EXISTING_CODES": "Codes existants",
@@ -2264,7 +2264,9 @@
     "NO_GROUPS": "Aucun groupe",
     "USES_DISPLAY": "{{current}} / {{max}} utilisations",
     "BTN_DEACTIVATE_TITLE": "Désactiver",
-    "BADGE_INACTIVE": "Inactif"
+    "BADGE_INACTIVE": "Inactif",
+    "BTN_COPY_LINK": "Copier le lien d'invitation",
+    "HINT_PICK_GROUP": "Choisis un groupe, ou saisis le nom d'un nouveau groupe, pour que les athlètes qui rejoignent apparaissent dans ta liste."
   },
   "MEMBERSHIPS": {
     "HEADING_MY_MEMBERSHIPS": "Mes abonnements",
@@ -2919,5 +2921,22 @@
     "RECOVERY": "Récupération",
     "MIXED": "Mixte",
     "TEST": "Test"
+  },
+  "JOIN": {
+    "TITLE_CONFIRM": "Rejoindre ton coach",
+    "MSG_CONFIRM": "Tu as été invité avec le code {{code}}. En rejoignant, ton coach pourra voir tes entraînements et te planifier des séances.",
+    "BTN_JOIN": "Rejoindre",
+    "BTN_NOT_NOW": "Pas maintenant",
+    "TITLE_JOINING": "Connexion…",
+    "TITLE_JOINED": "C'est fait !",
+    "MSG_JOINED_COACH": "Ton coach peut maintenant te planifier des séances. Elles apparaîtront dans ton calendrier.",
+    "MSG_JOINED_CLUB": "Tu as rejoint le club.",
+    "BTN_GO_TO_CALENDAR": "Ouvrir mon calendrier",
+    "BTN_GO_TO_CLUBS": "Voir mes clubs",
+    "TITLE_ERROR": "Impossible de rejoindre",
+    "ERROR_NO_CODE": "Ce lien ne contient pas de code d'invitation.",
+    "ERROR_INVALID": "Ce code d'invitation n'existe pas. Vérifie le lien avec ton coach.",
+    "ERROR_UNUSABLE": "Cette invitation n'est plus utilisable : elle a peut-être expiré, été désactivée ou atteint sa limite. Demande-en une nouvelle à ton coach.",
+    "BTN_DASHBOARD": "Aller au tableau de bord"
   }
 }

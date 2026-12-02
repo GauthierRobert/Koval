@@ -281,6 +281,12 @@ export const routes: Routes = [
     canActivate: [authGuard],
   },
   {
+    path: 'join/:code',
+    loadComponent: () =>
+      import('./components/pages/join-page/join-page.component').then((m) => m.JoinPageComponent),
+    canActivate: [authGuard],
+  },
+  {
     path: 'clubs/join/:code',
     loadComponent: () =>
       import('./components/pages/clubs/club-join-page/club-join-page.component').then(

@@ -274,6 +274,10 @@ route('GET', '/api/pacing/defaults', () => ({
   swimCssSec: state.user.criticalSwimSpeed,
 }));
 route('GET', '/api/coach/athletes', () => state.athletes);
+route('POST', '/api/coach/redeem-invite', (req) => {
+  if (req.body?.code === 'EXPIRED') throw new HttpError(400, 'Invite code has expired');
+  return { type: 'GROUP', message: 'Joined training group' };
+});
 route('GET', '/api/coach/invite-codes', () => []);
 
 function volume(groupBy) {

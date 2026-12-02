@@ -273,3 +273,30 @@ test.describe('race catalog', () => {
     expect(problems.errors).toEqual([]);
   });
 });
+
+test.describe('coach invite link', () => {
+  test.beforeEach(() => resetMockApi());
+
+  test('asks before joining, then points to the calendar', async ({ page, problems }) => {
+    await page.goto('/join/ABC123');
+    await expect(page.getByRole('heading', { name: 'Join your coach' })).toBeVisible();
+    await expect(page.getByText('ABC123')).toBeVisible();
+    await page.getByRole('button', { name: 'Join', exact: true }).click();
+    await expect(page.getByRole('heading', { name: "You're in!" })).toBeVisible();
+    await page.getByRole('button', { name: 'Open my calendar' }).click();
+    await expect(page).toHaveURL(/\/calendar$/);
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('explains an invite that can no longer be used', async ({ page, problems }) => {
+    await page.goto('/join/EXPIRED');
+    await page.getByRole('button', { name: 'Join', exact: true }).click();
+    await expect(page.locator('.join-card [role="alert"]')).toContainText(
+      "This invite can't be used anymore",
+    );
+    // The rejected redemption is the scenario under test, not a problem.
+    const unexpected = problems.errors.filter((e) => !e.includes('/api/coach/redeem-invite'));
+    expect(unexpected).toEqual([]);
+    problems.errors.length = 0;
+  });
+});
