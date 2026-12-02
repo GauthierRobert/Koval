@@ -241,6 +241,7 @@
 @if (showNotifCenter) {
   @defer {
     <app-notification-center
+      [class.nc-rail]="collapsed$ | async"
       (closed)="showNotifCenter = false"
       (openPrefs)="showNotifCenter = false; showNotifPrefs = true"
     />

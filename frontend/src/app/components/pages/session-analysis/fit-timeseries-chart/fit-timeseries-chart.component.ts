@@ -1,4 +1,4 @@
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import {
   AfterViewChecked,
   AfterViewInit,
@@ -32,7 +32,7 @@ import {
 } from './fit-timeseries-chart.utils';
 import {
   buildTooltipContent,
-  HoverContext,
+  TooltipContext,
   hoverPrimaryValue,
 } from './fit-timeseries-chart-tooltip';
 import { drawAll } from './fit-timeseries-chart-renderer';
@@ -168,6 +168,7 @@ export class FitTimeseriesChartComponent
   private ready = false;
   private readonly zone = inject(NgZone);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly translate = inject(TranslateService);
   private resizeObserver: ResizeObserver | null = null;
   private observedCanvases = new Set<HTMLCanvasElement>();
 
@@ -178,11 +179,6 @@ export class FitTimeseriesChartComponent
   }
   get isCycling(): boolean {
     return this.sportType === 'CYCLING';
-  }
-  get primaryLabel(): string {
-    if (this.sportType === 'CYCLING') return 'Power';
-    if (this.isSwimming) return 'Pace';
-    return 'Speed';
   }
   /** Show a dedicated speed sub-chart below the primary panel — cycling only. */
   get showSpeedPanel(): boolean {
@@ -909,7 +905,7 @@ export class FitTimeseriesChartComponent
 
   // ── Tooltip / hover delegates ─────────────────────────────────────────
 
-  private hoverContext(): HoverContext | null {
+  private hoverContext(): TooltipContext | null {
     if (this.hoverIdx === null) return null;
     return {
       records: this.records,
@@ -927,6 +923,7 @@ export class FitTimeseriesChartComponent
       driftCurves: this._driftCurves,
       accentHex: this.theme.accentHex,
       hoverIdx: this.hoverIdx,
+      translate: (key) => this.translate.instant(key),
     };
   }
 

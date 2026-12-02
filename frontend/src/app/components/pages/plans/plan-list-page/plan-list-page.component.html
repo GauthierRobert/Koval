@@ -5,26 +5,38 @@
       <h1>{{ 'PLANS.PAGE_TITLE' | translate }}</h1>
       <p class="subtitle">{{ 'PLANS.PAGE_SUBTITLE' | translate }}</p>
     </div>
-    <button class="btn-create" (click)="toggleCreateForm()">
-      <span class="plus">+</span>
-      {{ 'PLANS.BTN_NEW_PLAN' | translate }}
-    </button>
+    @if (!showCreateForm) {
+      <button class="btn-create" (click)="toggleCreateForm()">
+        <span class="plus">+</span>
+        {{ 'PLANS.BTN_NEW_PLAN' | translate }}
+      </button>
+    }
   </div>
 
   @if (showCreateForm) {
-    <div class="create-form glass">
-      <h3>{{ 'PLANS.CREATE_TITLE' | translate }}</h3>
+    <form
+      class="create-form glass"
+      aria-labelledby="plan-create-heading"
+      (ngSubmit)="createPlan()"
+      (appCloseOnEscape)="showCreateForm = false"
+    >
+      <h3 id="plan-create-heading">{{ 'PLANS.CREATE_TITLE' | translate }}</h3>
       <div class="form-row">
-        <label>{{ 'PLANS.FIELD_TITLE' | translate }}</label>
+        <label for="plan-title">{{ 'PLANS.FIELD_TITLE' | translate }}</label>
         <input
+          id="plan-title"
+          name="title"
           type="text"
+          #planTitle
           [(ngModel)]="newTitle"
           [placeholder]="'PLANS.PLACEHOLDER_TITLE' | translate"
         />
       </div>
       <div class="form-row">
-        <label>{{ 'PLANS.FIELD_DESCRIPTION' | translate }}</label>
+        <label for="plan-description">{{ 'PLANS.FIELD_DESCRIPTION' | translate }}</label>
         <textarea
+          id="plan-description"
+          name="description"
           [(ngModel)]="newDescription"
           rows="2"
           [placeholder]="'PLANS.PLACEHOLDER_DESCRIPTION' | translate"
@@ -32,8 +44,8 @@
       </div>
       <div class="form-grid">
         <div class="form-row">
-          <label>{{ 'PLANS.FIELD_SPORT' | translate }}</label>
-          <select [(ngModel)]="newSport">
+          <label for="plan-sport">{{ 'PLANS.FIELD_SPORT' | translate }}</label>
+          <select id="plan-sport" name="sport" [(ngModel)]="newSport">
             <option value="CYCLING">{{ 'COMMON.CYCLING' | translate }}</option>
             <option value="RUNNING">{{ 'COMMON.RUNNING' | translate }}</option>
             <option value="SWIMMING">{{ 'COMMON.SWIMMING' | translate }}</option>
@@ -41,19 +53,36 @@
           </select>
         </div>
         <div class="form-row">
-          <label>{{ 'PLANS.FIELD_DURATION' | translate }}</label>
-          <input type="number" [(ngModel)]="newDurationWeeks" min="1" max="52" />
+          <label for="plan-duration">{{ 'PLANS.FIELD_DURATION' | translate }}</label>
+          <input
+            id="plan-duration"
+            name="durationWeeks"
+            type="number"
+            [(ngModel)]="newDurationWeeks"
+            min="1"
+            max="52"
+          />
         </div>
       </div>
       <div class="form-actions">
-        <button class="btn-secondary" (click)="showCreateForm = false">
+        @if (!newTitle.trim()) {
+          <span id="plan-create-hint" class="create-hint">
+            {{ 'PLANS.CREATE_HINT_TITLE' | translate }}
+          </span>
+        }
+        <button type="button" class="btn-secondary" (click)="showCreateForm = false">
           {{ 'COMMON.CANCEL' | translate }}
         </button>
-        <button class="btn-primary" (click)="createPlan()" [disabled]="!newTitle.trim()">
+        <button
+          type="submit"
+          class="btn-primary"
+          [disabled]="!newTitle.trim()"
+          [attr.aria-describedby]="newTitle.trim() ? null : 'plan-create-hint'"
+        >
           {{ 'COMMON.CREATE' | translate }}
         </button>
       </div>
-    </div>
+    </form>
   }
 
   <div class="plans-grid">

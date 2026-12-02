@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, inject, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -29,6 +29,11 @@ export class PlanListPageComponent {
   newDescription = '';
   newSport: PlanSportType = 'CYCLING';
   newDurationWeeks = 4;
+
+  /** Focus the title as soon as the create form renders. */
+  @ViewChild('planTitle') set planTitleInput(el: ElementRef<HTMLInputElement> | undefined) {
+    el?.nativeElement.focus();
+  }
 
   // Delete confirmation
   planToDelete: TrainingPlan | null = null;

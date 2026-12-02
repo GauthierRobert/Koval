@@ -102,15 +102,27 @@ import { CloseOnEscapeDirective } from '../close-on-escape/close-on-escape.direc
   `,
   styles: [
     `
+      /* Mobile: the bell lives in the top header, so the panel drops from the top-right. */
       .notif-center-overlay {
         position: fixed;
         inset: 0;
-        background: rgba(0, 0, 0, 0.45);
+        background: color-mix(in srgb, var(--overlay-backdrop) 55%, transparent);
         display: flex;
         justify-content: flex-end;
         align-items: flex-start;
         padding: 70px 16px 16px;
         z-index: 1000;
+      }
+      /* Desktop: the bell sits at the foot of the sidebar, so open the panel right beside it. */
+      @media (min-width: 769px) {
+        .notif-center-overlay {
+          justify-content: flex-start;
+          align-items: flex-end;
+          padding: 16px 16px 16px calc(var(--sidebar-width) + 12px);
+        }
+        :host(.nc-rail) .notif-center-overlay {
+          padding-left: 80px;
+        }
       }
       .notif-center-panel {
         width: 380px;
@@ -126,7 +138,7 @@ import { CloseOnEscapeDirective } from '../close-on-escape/close-on-escape.direc
         align-items: center;
         justify-content: space-between;
         padding: 14px 16px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        border-bottom: 1px solid var(--overlay-10);
       }
       .notif-center-header h3 {
         margin: 0;
@@ -161,7 +173,7 @@ import { CloseOnEscapeDirective } from '../close-on-escape/close-on-escape.direc
       }
       .icon-btn:hover {
         opacity: 1;
-        background: rgba(255, 255, 255, 0.06);
+        background: var(--overlay-5);
       }
       .close-btn {
         background: none;
@@ -188,15 +200,15 @@ import { CloseOnEscapeDirective } from '../close-on-escape/close-on-escape.direc
         align-items: flex-start;
         gap: 8px;
         padding: 12px 16px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        border-bottom: 1px solid var(--overlay-5);
         cursor: pointer;
         transition: background 0.15s;
       }
       .notif-item:hover {
-        background: rgba(255, 255, 255, 0.04);
+        background: var(--overlay-5);
       }
       .notif-item.unread {
-        background: rgba(94, 177, 255, 0.06);
+        background: color-mix(in srgb, var(--info-color) 8%, transparent);
       }
       .notif-item.unread .notif-title {
         font-weight: 600;

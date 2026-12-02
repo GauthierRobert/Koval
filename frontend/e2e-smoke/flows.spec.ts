@@ -183,3 +183,26 @@ test.describe('French locale', () => {
     expect(problems.errors).toEqual([]);
   });
 });
+
+test.describe('training plans', () => {
+  test.beforeEach(() => resetMockApi());
+
+  test('the create form explains its disabled button and cancels on Escape', async ({
+    page,
+    problems,
+  }) => {
+    await page.goto('/plans');
+    await page.getByRole('button', { name: /New plan/ }).first().click();
+    const form = page.getByRole('form', { name: 'Create training plan' });
+    await expect(page.getByLabel('Title')).toBeFocused();
+    await expect(page.getByRole('button', { name: /New plan/ })).toHaveCount(0);
+    const create = form.getByRole('button', { name: 'Create', exact: true });
+    await expect(create).toBeDisabled();
+    await expect(form).toContainText('Add a title to create the plan');
+    await page.getByLabel('Title').fill('Base block');
+    await expect(create).toBeEnabled();
+    await page.keyboard.press('Escape');
+    await expect(form).toHaveCount(0);
+    expect(problems.errors).toEqual([]);
+  });
+});

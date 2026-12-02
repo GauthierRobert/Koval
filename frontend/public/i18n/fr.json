@@ -1438,7 +1438,26 @@
     "RESET_ZOOM": "Réinitialiser le zoom",
     "RESET_ZOOM_TITLE": "Réinitialiser le zoom (Ctrl/⌘ + molette ou pincer pour zoomer)",
     "BLOCK_OVERLAY_MODE": "Mode de superposition des blocs",
-    "SYNCED_WITH_NOLIO": "Synchronisé avec Nolio"
+    "SYNCED_WITH_NOLIO": "Synchronisé avec Nolio",
+    "TT_TIME": "Temps",
+    "TT_DURATION": "Durée",
+    "TT_AVG_POWER": "Puissance moy.",
+    "TT_MAX_POWER": "Puissance max",
+    "TT_AVG_SPEED": "Vitesse moy.",
+    "TT_AVG_PACE": "Allure moy.",
+    "TT_BEST_PACE": "Meilleure allure",
+    "TT_POWER": "Puissance",
+    "TT_SPEED": "Vitesse",
+    "TT_PACE": "Allure",
+    "TT_AVG_HR": "FC moy.",
+    "TT_HR": "FC",
+    "TT_AVG_CADENCE": "Cadence moy.",
+    "TT_CADENCE": "Cadence",
+    "TT_ELEVATION": "Altitude",
+    "TT_HR_VS_BASE": "FC vs référence",
+    "TT_POWER_VS_BASE": "Puissance vs référence",
+    "TT_SPEED_VS_BASE": "Vitesse vs référence",
+    "TT_DRIFT": "Dérive"
   },
   "SESSION_COMPARE": {
     "BTN_COMPARE": "Comparer",
@@ -1911,7 +1930,8 @@
     "ACTIVATE_DIALOG_NO_ATHLETES": "Aucun athlète dans votre liste",
     "EYEBROW": "Entraînement · Plans",
     "SAVE_FAILED_REVERTED": "Les modifications du plan n'ont pas pu être enregistrées et ont été annulées.",
-    "UNKNOWN_TRAINING": "Séance inconnue"
+    "UNKNOWN_TRAINING": "Séance inconnue",
+    "CREATE_HINT_TITLE": "Ajoutez un titre pour créer le plan"
   },
   "GOALS": {
     "SIDEBAR_TITLE": "Objectifs",

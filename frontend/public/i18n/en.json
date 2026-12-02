@@ -1438,7 +1438,26 @@
     "RESET_ZOOM": "Reset zoom",
     "RESET_ZOOM_TITLE": "Reset zoom (Ctrl/⌘ + scroll or pinch to zoom)",
     "BLOCK_OVERLAY_MODE": "Block overlay mode",
-    "SYNCED_WITH_NOLIO": "Synced with Nolio"
+    "SYNCED_WITH_NOLIO": "Synced with Nolio",
+    "TT_TIME": "Time",
+    "TT_DURATION": "Duration",
+    "TT_AVG_POWER": "Avg power",
+    "TT_MAX_POWER": "Max power",
+    "TT_AVG_SPEED": "Avg speed",
+    "TT_AVG_PACE": "Avg pace",
+    "TT_BEST_PACE": "Best pace",
+    "TT_POWER": "Power",
+    "TT_SPEED": "Speed",
+    "TT_PACE": "Pace",
+    "TT_AVG_HR": "Avg HR",
+    "TT_HR": "HR",
+    "TT_AVG_CADENCE": "Avg cadence",
+    "TT_CADENCE": "Cadence",
+    "TT_ELEVATION": "Elevation",
+    "TT_HR_VS_BASE": "HR vs baseline",
+    "TT_POWER_VS_BASE": "Power vs baseline",
+    "TT_SPEED_VS_BASE": "Speed vs baseline",
+    "TT_DRIFT": "Drift"
   },
   "SESSION_COMPARE": {
     "BTN_COMPARE": "Compare",
@@ -1911,7 +1930,8 @@
     "ACTIVATE_DIALOG_NO_ATHLETES": "No athletes in your roster yet",
     "EYEBROW": "Training · Plans",
     "SAVE_FAILED_REVERTED": "Your plan changes couldn't be saved and have been reverted.",
-    "UNKNOWN_TRAINING": "Unknown workout"
+    "UNKNOWN_TRAINING": "Unknown workout",
+    "CREATE_HINT_TITLE": "Add a title to create the plan"
   },
   "GOALS": {
     "SIDEBAR_TITLE": "Goals",
