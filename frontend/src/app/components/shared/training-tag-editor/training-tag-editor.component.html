@@ -58,7 +58,8 @@
     }
   </div>
 
-  @if (editing && suggestions.length) {
+  @let suggestions = suggestions$ | async;
+  @if (editing && suggestions?.length) {
     <div class="suggestions" role="listbox">
       @for (s of suggestions; track s) {
         <button type="button" class="suggestion" (mousedown)="pickSuggestion(s)">#{{ s }}</button>

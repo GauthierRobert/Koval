@@ -3,6 +3,22 @@ import { PRIORITY_COLORS, RaceGoal } from '../../../services/race-goal.service';
 import { addDaysToDate, dateToDays, getSportColor, roundRect } from './pmc-chart.utils';
 import { toDateKey } from '../../../utils/date.utils';
 
+/** Translated text drawn on the canvas (resolved by the host component via TranslateService). */
+export interface PmcChartLabels {
+  noData: string;
+  fresh: string;
+  neutral: string;
+  fatigued: string;
+  form: string;
+  load: string;
+  today: string;
+  fitness: string;
+  fatigue: string;
+  legendForm: string;
+  legendFitness: string;
+  legendFatigue: string;
+}
+
 export interface PmcRenderInput {
   data: PmcDataPoint[];
   goals: RaceGoal[];
@@ -11,6 +27,9 @@ export interface PmcRenderInput {
   hoverIdx: number | null;
   marginLeft: number;
   marginRight: number;
+  labels: PmcChartLabels;
+  /** BCP 47 locale for axis / tooltip dates (the active UI language). */
+  locale: string;
 }
 
 const FONT = '11px Inter, system-ui, sans-serif';
@@ -25,6 +44,9 @@ const TSB_NEG_COLOR = '#f87171';
 // Axis/label ink adapts to the active theme so gridlines and scale numbers stay
 // legible in light mode (where pure-white text vanished against the pale canvas).
 let isLightTheme = false;
+// Set per draw from the render input, like the theme flag above.
+let labels: PmcChartLabels;
+let dateLocale = 'en';
 function ink(alpha: number): string {
   return isLightTheme ? `rgba(0,0,0,${alpha})` : `rgba(255,255,255,${alpha})`;
 }
@@ -164,6 +186,8 @@ export function drawPmcChart(canvas: HTMLCanvasElement, input: PmcRenderInput): 
   ctx.clearRect(0, 0, W, H);
 
   isLightTheme = document.documentElement.getAttribute('data-theme') === 'light';
+  labels = input.labels;
+  dateLocale = input.locale;
 
   const points = input.data ?? [];
   const mL = input.marginLeft,
@@ -178,7 +202,7 @@ export function drawPmcChart(canvas: HTMLCanvasElement, input: PmcRenderInput): 
     ctx.fillStyle = '#fff';
     ctx.font = FONT;
     ctx.textAlign = 'center';
-    ctx.fillText('No PMC data for this period', W / 2, H / 2);
+    ctx.fillText(labels.noData, W / 2, H / 2);
     ctx.globalAlpha = 1;
     return;
   }
@@ -274,11 +298,11 @@ function drawTsbPanel(
   ctx.textAlign = 'right';
   ctx.font = FONT_XS;
   ctx.fillStyle = 'rgba(59,130,246,0.4)';
-  ctx.fillText('FRESH', right - 6, top + 14);
+  ctx.fillText(labels.fresh.toUpperCase(), right - 6, top + 14);
   ctx.fillStyle = ink(0.32);
-  ctx.fillText('NEUTRAL', right - 6, zeroY - 6);
+  ctx.fillText(labels.neutral.toUpperCase(), right - 6, zeroY - 6);
   ctx.fillStyle = 'rgba(239,68,68,0.4)';
-  ctx.fillText('FATIGUED', right - 6, bot - 8);
+  ctx.fillText(labels.fatigued.toUpperCase(), right - 6, bot - 8);
 
   if (vis) {
     const { real, pred } = seriesPoints(points, vis, predStart, xOf, (p) => yTsb(p.tsb));
@@ -339,7 +363,7 @@ function drawTsbPanel(
   });
   ctx.fillStyle = 'rgba(59,130,246,0.7)';
   ctx.font = FONT_XS;
-  ctx.fillText('FORM', mL - 6, top - 6);
+  ctx.fillText(labels.form.toUpperCase(), mL - 6, top - 6);
 }
 
 function drawTsbNow(
@@ -425,7 +449,7 @@ function drawLoadPanel(
   ctx.fillStyle = CTL_COLOR + 'cc';
   ctx.font = FONT_XS;
   ctx.textAlign = 'right';
-  ctx.fillText('LOAD', mL - 6, top - 6);
+  ctx.fillText(labels.load.toUpperCase(), mL - 6, top - 6);
 
   if (!vis) return;
 
@@ -448,8 +472,8 @@ function drawLoadPanel(
   ctx.textAlign = 'left';
   let lx = left + 4;
   for (const [label, color] of [
-    ['Fitness', CTL_COLOR],
-    ['Fatigue', ATL_COLOR],
+    [labels.fitness, CTL_COLOR],
+    [labels.fatigue, ATL_COLOR],
   ] as [string, string][]) {
     ctx.strokeStyle = color;
     ctx.lineWidth = 2;
@@ -651,7 +675,7 @@ function drawXAxisTicks(
       const dateStr = addDaysToDate(viewStartDate, d);
       tick(
         dateStr,
-        new Date(dateStr + 'T12:00:00').toLocaleDateString('en', {
+        new Date(dateStr + 'T12:00:00').toLocaleDateString(dateLocale, {
           month: 'short',
           day: 'numeric',
         }),
@@ -662,7 +686,7 @@ function drawXAxisTicks(
       const dateStr = addDaysToDate(viewStartDate, d);
       const dt = new Date(dateStr + 'T12:00:00');
       if (dt.getDay() === 1)
-        tick(dateStr, dt.toLocaleDateString('en', { month: 'short', day: 'numeric' }));
+        tick(dateStr, dt.toLocaleDateString(dateLocale, { month: 'short', day: 'numeric' }));
     }
   } else {
     let lastMonth = '';
@@ -673,7 +697,7 @@ function drawXAxisTicks(
         lastMonth = month;
         tick(
           dateStr,
-          new Date(dateStr + 'T12:00:00').toLocaleDateString('en', {
+          new Date(dateStr + 'T12:00:00').toLocaleDateString(dateLocale, {
             month: 'short',
             year: '2-digit',
           }),
@@ -707,7 +731,7 @@ function drawTodayMarker(
   ctx.fillStyle = ink(0.85);
   ctx.font = `bold ${FONT_XS}`;
   ctx.textAlign = 'center';
-  ctx.fillText('TODAY', tx, mT - 4);
+  ctx.fillText(labels.today.toUpperCase(), tx, mT - 4);
 }
 
 function drawGoals(
@@ -785,7 +809,7 @@ function drawGoals(
     const title = goal.title.length > 21 ? goal.title.substring(0, 20) + '…' : goal.title;
     ctx.font = isA ? `bold ${FONT_SM}` : FONT_XS;
     const titleWidth = ctx.measureText(title).width;
-    const dateLabel = new Date(goalDate + 'T12:00:00').toLocaleDateString('en', {
+    const dateLabel = new Date(goalDate + 'T12:00:00').toLocaleDateString(dateLocale, {
       month: 'short',
       day: 'numeric',
     });
@@ -833,9 +857,9 @@ function drawGoals(
 
 function drawLegend(ctx: CanvasRenderingContext2D, mL: number): void {
   const items: Array<{ label: string; color: string }> = [
-    { label: 'Form (TSB)', color: TSB_COLOR },
-    { label: 'Fitness (CTL)', color: CTL_COLOR },
-    { label: 'Fatigue (ATL)', color: ATL_COLOR },
+    { label: labels.legendForm, color: TSB_COLOR },
+    { label: labels.legendFitness, color: CTL_COLOR },
+    { label: labels.legendFatigue, color: ATL_COLOR },
   ];
   let lx = mL + 4;
   const ly = 18;
@@ -911,7 +935,7 @@ function drawHover(
     rowH = 18,
     boxW = 130;
   const boxH = pad + 18 + rows.length * rowH + pad;
-  const dateStr = new Date(p.date + 'T12:00:00').toLocaleDateString('en', {
+  const dateStr = new Date(p.date + 'T12:00:00').toLocaleDateString(dateLocale, {
     month: 'short',
     day: 'numeric',
     year: 'numeric',

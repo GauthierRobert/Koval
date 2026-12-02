@@ -1,3 +1,4 @@
+@let linkedRace = linkedRace$ | async;
 <div class="pacing-page" [class.results-active]="pacingPlan$ | async">
   <!-- Initial Form (no results yet) -->
   @if ((pacingPlan$ | async) === null) {
@@ -269,8 +270,8 @@
         }
         <button
           class="generate-btn"
-          (click)="generate()"
-          [disabled]="(loading$ | async) || !canGenerate()"
+          (click)="generate(linkedRace)"
+          [disabled]="(loading$ | async) || !canGenerate(linkedRace)"
         >
           @if ((loading$ | async) !== true) {
             <svg
@@ -290,7 +291,7 @@
             <span>{{ 'PACING.BTN_GENERATING' | translate }}</span>
           }
         </button>
-        @if (getGenerateBlockedReason(); as reason) {
+        @if (getGenerateBlockedReason(linkedRace); as reason) {
           <span class="generate-hint">{{ reason }}</span>
         }
       </div>
@@ -518,10 +519,10 @@
     [computedPowerWatts]="computedPowerWatts()"
     [computedPaceDisplay]="computedPaceDisplay()"
     [loading]="!!(loading$ | async)"
-    [blockedReason]="getGenerateBlockedReason()"
+    [blockedReason]="getGenerateBlockedReason(linkedRace)"
     [error]="(localError$ | async) ?? null"
     (closed)="closeSettingsModal()"
-    (regenerate)="regenerate()"
+    (regenerate)="regenerate(linkedRace)"
     (disciplineChange)="onDisciplineChange($event)"
     (bikeTypeChange)="onBikeTypeChange($event)"
     (profileChange)="profile = $event"

@@ -91,6 +91,14 @@ export class PlanService {
     );
   }
 
+  /**
+   * Re-emit a plan snapshot as the selected plan, e.g. to roll back an optimistic in-place edit
+   * after a failed save.
+   */
+  restoreSelectedPlan(plan: TrainingPlan): void {
+    this.selectedPlanSubject.next(plan);
+  }
+
   updatePlan(id: string, updates: Partial<TrainingPlan>): Observable<TrainingPlan> {
     return this.http.put<TrainingPlan>(`${this.apiUrl}/${id}`, updates).pipe(
       tap((updated) => {

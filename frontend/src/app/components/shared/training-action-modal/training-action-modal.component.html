@@ -1,214 +1,216 @@
 @if (isOpen) {
-  <div class="modal-backdrop" (click)="close()">
-    <div
-      class="modal-panel"
-      (click)="$event.stopPropagation()"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="modal-title-training-action"
-      cdkTrapFocus
-      cdkTrapFocusAutoCapture
-      tabindex="-1"
-    >
-      <div class="modal-header">
-        <h2 class="modal-title" id="modal-title-training-action">
-          <span class="ai-icon">✨</span> {{ modalTitle }}
-        </h2>
-        <button
-          class="close-btn"
-          (click)="close()"
-          [disabled]="loading"
-          [attr.aria-label]="'COMMON.CLOSE' | translate"
-        >
-          &times;
-        </button>
-      </div>
-
-      <!-- Tab strip -->
-      @if (showTabs) {
-        <div class="mode-tabs" role="tablist">
+  @if (vm$ | async; as vm) {
+    <div class="modal-backdrop" (click)="close()">
+      <div
+        class="modal-panel"
+        (click)="$event.stopPropagation()"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-title-training-action"
+        cdkTrapFocus
+        cdkTrapFocusAutoCapture
+        tabindex="-1"
+      >
+        <div class="modal-header">
+          <h2 class="modal-title" id="modal-title-training-action">
+            <span class="ai-icon">✨</span> {{ modalTitle }}
+          </h2>
           <button
-            class="mode-tab"
-            role="tab"
-            [attr.aria-selected]="tab === 'ai'"
-            data-testid="tab-ai"
-            [class.active]="tab === 'ai'"
-            (click)="setTab('ai')"
+            class="close-btn"
+            (click)="close()"
+            [disabled]="loading"
+            [attr.aria-label]="'COMMON.CLOSE' | translate"
           >
-            {{ 'TRAINING_ACTION.TAB_CREATE_WITH_AI' | translate }}
-          </button>
-          <button
-            class="mode-tab"
-            role="tab"
-            [attr.aria-selected]="tab === 'select'"
-            data-testid="tab-select"
-            [class.active]="tab === 'select'"
-            (click)="setTab('select')"
-          >
-            {{ 'TRAINING_ACTION.TAB_SELECT_EXISTING' | translate }}
+            &times;
           </button>
         </div>
-      }
 
-      <div class="modal-body">
-        <!-- Session context banner -->
-        @if (showSessionBanner && sessionInfo) {
-          <div class="session-context">
-            <div class="context-label">
-              {{ 'TRAINING_ACTION.SESSION_BANNER_LABEL' | translate }}
-            </div>
-            <div class="context-details">
-              @if (sessionInfo.sport) {
-                <span class="context-badge">{{ sessionInfo.sport }}</span>
-              }
-              @if (sessionInfo.scheduledAt) {
-                <span class="context-item">&#x1f4c5; {{ sessionInfo.scheduledAt }}</span>
-              }
-              @if (sessionInfo.clubGroupName) {
-                <span class="context-item"
-                  ><svg
-                    class="icon-inline"
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                    <circle cx="9" cy="7" r="4" />
-                    <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-                    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                  </svg>
-                  {{ sessionInfo.clubGroupName }}</span
-                >
-              }
-            </div>
-          </div>
-        }
-
-        <!-- All groups linked message -->
-        @if (mode === 'session' && !canLinkTraining) {
-          <div class="status-message info">
-            {{ 'TRAINING_ACTION.MSG_ALL_GROUPS_LINKED' | translate }}
-          </div>
-        }
-
-        <!-- ===== AI TAB ===== -->
-        @if (tab === 'ai' && canLinkTraining) {
-          <app-ai-prompt-form
-            [prompt]="prompt"
-            [selectedSport]="selectedSport"
-            [sportOptions]="sportOptions"
-            [selectedZoneSystemId]="selectedZoneSystemId"
-            [filteredZoneSystems]="filteredZoneSystems"
-            [availableGroups]="availableGroups"
-            [selectedGroupId]="selectedGroupId"
-            [mode]="mode"
-            [clubId]="clubId"
-            [sessionAvailableGroups]="sessionAvailableGroups"
-            [sessionShowNoGroupOption]="sessionShowNoGroupOption"
-            [loading]="loading"
-            (promptChange)="prompt = $event"
-            (sportChange)="selectedSport = $event; onSportChange()"
-            (zoneSystemChange)="selectedZoneSystemId = $event"
-            (groupChange)="selectedGroupId = $event"
-          />
-        }
-
-        <!-- ===== SELECT EXISTING TAB ===== -->
-        @if (tab === 'select' && canLinkTraining) {
-          <app-training-search-list
-            [trainings]="availableTrainings"
-            [selectedTrainingId]="selectedTrainingId"
-            [searchQuery]="searchQuery"
-            [mode]="mode"
-            [selectedGroupId]="selectedGroupId"
-            [sessionAvailableGroups]="sessionAvailableGroups"
-            [sessionShowNoGroupOption]="sessionShowNoGroupOption"
-            [loading]="loading"
-            (searchChange)="searchQuery = $event"
-            (selectTraining)="selectTraining($event)"
-            (groupChange)="selectedGroupId = $event"
-          />
-        }
-
-        <!-- ===== SHARED FIELDS (shown on both tabs for non-session modes) ===== -->
-
-        <!-- Date picker -->
-        @if (showDatePicker) {
-          <div class="form-group">
-            <label class="field-label" for="ta-date">{{
-              'TRAINING_ACTION.LABEL_DATE' | translate
-            }}</label>
-            <input
-              id="ta-date"
-              type="date"
-              class="field-select"
-              [(ngModel)]="selectedDate"
-              [disabled]="loading"
-              data-testid="form-date-picker"
-            />
-          </div>
-        }
-
-        <!-- Athlete / Tag selection -->
-        <app-athlete-tag-selector
-          [preselectedAthletes]="preselectedAthletes ?? []"
-          [availableAthletes]="availableAthletes"
-          [availableTags]="availableTags"
-          [selectedAthleteIds]="selectedAthleteIds"
-          [activeTags]="activeTags"
-          [showAthleteChip]="showAthleteChip"
-          [showTagFilter]="showTagFilter"
-          [showAthleteSelect]="showAthleteSelect"
-          [loading]="loading"
-          (toggleAthlete)="toggleAthlete($event)"
-          (toggleTag)="toggleTag($event)"
-        />
-
-        <!-- Notes -->
-        @if (showNotes) {
-          <div class="form-group">
-            <label class="field-label"
-              >{{ 'TRAINING_ACTION.LABEL_NOTES' | translate }}
-              <span class="optional">{{
-                'TRAINING_ACTION.OPTIONAL_NOTES' | translate
-              }}</span></label
+        <!-- Tab strip -->
+        @if (showTabs) {
+          <div class="mode-tabs" role="tablist">
+            <button
+              class="mode-tab"
+              role="tab"
+              [attr.aria-selected]="tab === 'ai'"
+              data-testid="tab-ai"
+              [class.active]="tab === 'ai'"
+              (click)="setTab('ai')"
             >
-            <textarea
-              class="prompt-textarea"
-              [(ngModel)]="notes"
-              [placeholder]="'TRAINING_ACTION.PLACEHOLDER_NOTES' | translate"
-              rows="2"
-              [disabled]="loading"
-            ></textarea>
+              {{ 'TRAINING_ACTION.TAB_CREATE_WITH_AI' | translate }}
+            </button>
+            <button
+              class="mode-tab"
+              role="tab"
+              [attr.aria-selected]="tab === 'select'"
+              data-testid="tab-select"
+              [class.active]="tab === 'select'"
+              (click)="setTab('select')"
+            >
+              {{ 'TRAINING_ACTION.TAB_SELECT_EXISTING' | translate }}
+            </button>
           </div>
         }
 
-        @if (errorMessage) {
-          <div class="status-message error" role="alert">{{ errorMessage }}</div>
-        }
-        @if (successMessage) {
-          <div class="status-message success" role="status">{{ successMessage }}</div>
-        }
-      </div>
+        <div class="modal-body">
+          <!-- Session context banner -->
+          @if (showSessionBanner && sessionInfo) {
+            <div class="session-context">
+              <div class="context-label">
+                {{ 'TRAINING_ACTION.SESSION_BANNER_LABEL' | translate }}
+              </div>
+              <div class="context-details">
+                @if (sessionInfo.sport) {
+                  <span class="context-badge">{{ sessionInfo.sport }}</span>
+                }
+                @if (sessionInfo.scheduledAt) {
+                  <span class="context-item">&#x1f4c5; {{ sessionInfo.scheduledAt }}</span>
+                }
+                @if (sessionInfo.clubGroupName) {
+                  <span class="context-item"
+                    ><svg
+                      class="icon-inline"
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                      <circle cx="9" cy="7" r="4" />
+                      <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                    </svg>
+                    {{ sessionInfo.clubGroupName }}</span
+                  >
+                }
+              </div>
+            </div>
+          }
 
-      <div class="modal-footer">
-        <button class="btn-ghost" (click)="close()" [disabled]="loading">
-          {{ 'TRAINING_ACTION.BTN_CANCEL' | translate }}
-        </button>
-        <button class="btn-primary" (click)="submit()" [disabled]="!canSubmit">
-          @if (!loading) {
-            <span>{{ submitLabel }}</span>
+          <!-- All groups linked message -->
+          @if (mode === 'session' && !canLinkTraining(vm)) {
+            <div class="status-message info">
+              {{ 'TRAINING_ACTION.MSG_ALL_GROUPS_LINKED' | translate }}
+            </div>
           }
-          @if (loading) {
-            <span class="spinner">{{ loadingLabel }}</span>
+
+          <!-- ===== AI TAB ===== -->
+          @if (tab === 'ai' && canLinkTraining(vm)) {
+            <app-ai-prompt-form
+              [prompt]="prompt"
+              [selectedSport]="selectedSport"
+              [sportOptions]="sportOptions"
+              [selectedZoneSystemId]="vm.selectedZoneSystemId"
+              [filteredZoneSystems]="vm.zoneSystems"
+              [availableGroups]="vm.groups"
+              [selectedGroupId]="selectedGroupId"
+              [mode]="mode"
+              [clubId]="clubId"
+              [sessionAvailableGroups]="sessionAvailableGroups(vm)"
+              [sessionShowNoGroupOption]="sessionShowNoGroupOption"
+              [loading]="loading"
+              (promptChange)="prompt = $event"
+              (sportChange)="onSportChange($event)"
+              (zoneSystemChange)="onZoneSystemChange($event)"
+              (groupChange)="selectedGroupId = $event"
+            />
           }
-        </button>
+
+          <!-- ===== SELECT EXISTING TAB ===== -->
+          @if (tab === 'select' && canLinkTraining(vm)) {
+            <app-training-search-list
+              [trainings]="vm.trainings"
+              [selectedTrainingId]="selectedTrainingId"
+              [searchQuery]="searchQuery"
+              [mode]="mode"
+              [selectedGroupId]="selectedGroupId"
+              [sessionAvailableGroups]="sessionAvailableGroups(vm)"
+              [sessionShowNoGroupOption]="sessionShowNoGroupOption"
+              [loading]="loading"
+              (searchChange)="searchQuery = $event"
+              (selectTraining)="selectTraining($event)"
+              (groupChange)="selectedGroupId = $event"
+            />
+          }
+
+          <!-- ===== SHARED FIELDS (shown on both tabs for non-session modes) ===== -->
+
+          <!-- Date picker -->
+          @if (showDatePicker) {
+            <div class="form-group">
+              <label class="field-label" for="ta-date">{{
+                'TRAINING_ACTION.LABEL_DATE' | translate
+              }}</label>
+              <input
+                id="ta-date"
+                type="date"
+                class="field-select"
+                [(ngModel)]="selectedDate"
+                [disabled]="loading"
+                data-testid="form-date-picker"
+              />
+            </div>
+          }
+
+          <!-- Athlete / Tag selection -->
+          <app-athlete-tag-selector
+            [preselectedAthletes]="preselectedAthletes ?? []"
+            [availableAthletes]="vm.athletes"
+            [availableTags]="vm.tags"
+            [selectedAthleteIds]="selectedAthleteIds"
+            [activeTags]="activeTags"
+            [showAthleteChip]="showAthleteChip"
+            [showTagFilter]="showTagFilter(vm)"
+            [showAthleteSelect]="showAthleteSelect"
+            [loading]="loading"
+            (toggleAthlete)="toggleAthlete($event)"
+            (toggleTag)="toggleTag($event, vm.athletes)"
+          />
+
+          <!-- Notes -->
+          @if (showNotes) {
+            <div class="form-group">
+              <label class="field-label"
+                >{{ 'TRAINING_ACTION.LABEL_NOTES' | translate }}
+                <span class="optional">{{
+                  'TRAINING_ACTION.OPTIONAL_NOTES' | translate
+                }}</span></label
+              >
+              <textarea
+                class="prompt-textarea"
+                [(ngModel)]="notes"
+                [placeholder]="'TRAINING_ACTION.PLACEHOLDER_NOTES' | translate"
+                rows="2"
+                [disabled]="loading"
+              ></textarea>
+            </div>
+          }
+
+          @if (errorMessage) {
+            <div class="status-message error" role="alert">{{ errorMessage }}</div>
+          }
+          @if (successMessage) {
+            <div class="status-message success" role="status">{{ successMessage }}</div>
+          }
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn-ghost" (click)="close()" [disabled]="loading">
+            {{ 'TRAINING_ACTION.BTN_CANCEL' | translate }}
+          </button>
+          <button class="btn-primary" (click)="submit(vm)" [disabled]="!canSubmit(vm)">
+            @if (!loading) {
+              <span>{{ submitLabel }}</span>
+            }
+            @if (loading) {
+              <span class="spinner">{{ loadingLabel }}</span>
+            }
+          </button>
+        </div>
       </div>
     </div>
-  </div>
+  }
 }

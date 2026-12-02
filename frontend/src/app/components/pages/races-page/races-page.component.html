@@ -113,7 +113,7 @@
                 [class.active]="distanceFilters().has(d.value)"
                 (click)="toggleDistance(d.value)"
               >
-                {{ d.label }}
+                {{ d.label | translate }}
               </button>
             }
           </div>
@@ -659,7 +659,7 @@
                 >
                   <option value="">—</option>
                   @for (d of distancePresetsBySport[editForm().sport ?? '']; track d.value) {
-                    <option [value]="d.value">{{ d.label }}</option>
+                    <option [value]="d.value">{{ d.label | translate }}</option>
                   }
                 </select>
               </div>

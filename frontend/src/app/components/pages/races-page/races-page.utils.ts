@@ -11,42 +11,48 @@ export function replaceRaceInPage(page: PageResponse<Race>, updated: Race): Page
 
 export interface RacesDistancePreset {
   value: DistanceCategory;
+  /** i18n key of the display label (RACES.DISTANCE_<value>). */
   label: string;
 }
 
+const preset = (value: DistanceCategory): RacesDistancePreset => ({
+  value,
+  label: `RACES.DISTANCE_${value}`,
+});
+
 export const DISTANCE_PRESETS_BY_SPORT: Record<string, RacesDistancePreset[]> = {
   TRIATHLON: [
-    { value: 'TRI_PROMO', label: 'Promo' },
-    { value: 'TRI_SUPER_SPRINT', label: 'Super Sprint' },
-    { value: 'TRI_SPRINT', label: 'Sprint' },
-    { value: 'TRI_OLYMPIC', label: 'Olympic' },
-    { value: 'TRI_HALF', label: '70.3' },
-    { value: 'TRI_IRONMAN', label: 'Ironman' },
-    { value: 'TRI_ULTRA', label: 'Ultra' },
-    { value: 'TRI_AQUATHLON', label: 'Aquathlon' },
-    { value: 'TRI_DUATHLON', label: 'Duathlon' },
-    { value: 'TRI_AQUABIKE', label: 'Aquabike' },
-    { value: 'TRI_CROSS', label: 'Cross / XTERRA' },
+    preset('TRI_PROMO'),
+    preset('TRI_SUPER_SPRINT'),
+    preset('TRI_SPRINT'),
+    preset('TRI_OLYMPIC'),
+    preset('TRI_HALF'),
+    preset('TRI_IRONMAN'),
+    preset('TRI_ULTRA'),
+    preset('TRI_AQUATHLON'),
+    preset('TRI_DUATHLON'),
+    preset('TRI_AQUABIKE'),
+    preset('TRI_CROSS'),
   ],
   RUNNING: [
-    { value: 'RUN_5K', label: '5K' },
-    { value: 'RUN_10K', label: '10K' },
-    { value: 'RUN_HALF_MARATHON', label: 'Semi' },
-    { value: 'RUN_MARATHON', label: 'Marathon' },
-    { value: 'RUN_ULTRA', label: 'Ultra' },
+    preset('RUN_5K'),
+    preset('RUN_10K'),
+    preset('RUN_HALF_MARATHON'),
+    preset('RUN_MARATHON'),
+    preset('RUN_ULTRA'),
   ],
   CYCLING: [
-    { value: 'BIKE_GRAN_FONDO', label: 'Gran Fondo' },
-    { value: 'BIKE_MEDIO_FONDO', label: 'Medio' },
-    { value: 'BIKE_TT', label: 'TT' },
-    { value: 'BIKE_ULTRA', label: 'Ultra' },
+    preset('BIKE_GRAN_FONDO'),
+    preset('BIKE_MEDIO_FONDO'),
+    preset('BIKE_TT'),
+    preset('BIKE_ULTRA'),
   ],
   SWIMMING: [
-    { value: 'SWIM_1500M', label: '1.5K' },
-    { value: 'SWIM_5K', label: '5K' },
-    { value: 'SWIM_10K', label: '10K' },
-    { value: 'SWIM_MARATHON', label: 'Marathon' },
-    { value: 'SWIM_ULTRA', label: 'Ultra' },
+    preset('SWIM_1500M'),
+    preset('SWIM_5K'),
+    preset('SWIM_10K'),
+    preset('SWIM_MARATHON'),
+    preset('SWIM_ULTRA'),
   ],
   OTHER: [],
 };

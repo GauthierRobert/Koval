@@ -3,11 +3,12 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
-import { describe, expect, it, beforeEach } from 'vitest';
-import { of } from 'rxjs';
+import { describe, expect, it, beforeEach, vi } from 'vitest';
+import { of, throwError } from 'rxjs';
 
 import { PlanDetailPageComponent } from './plan-detail-page.component';
 import { PlanService } from '../../../../services/plan.service';
+import { ErrorToastService } from '../../../../services/error-toast.service';
 import { DayOfWeek, PlanDay, PlanWeek, TrainingPlan } from '../../../../models/plan.model';
 
 /**
@@ -199,5 +200,28 @@ describe('PlanDetailPageComponent — multi-workout days', () => {
     expect(component.pickerEditIndex).toBeNull();
     expect(component.pickerCurrentTrainingId).toBeUndefined();
     expect(component.pickerCurrentNotes).toBe('Existing');
+  });
+
+  it('rolls back the optimistic edit and shows a toast when saving fails', () => {
+    const plan = makePlan([
+      { dayOfWeek: 'MONDAY', trainingIds: ['swim-1'], scheduledWorkoutIds: [] },
+    ]);
+    const planService = TestBed.inject(PlanService) as unknown as {
+      updatePlan: () => unknown;
+      restoreSelectedPlan: (p: TrainingPlan) => void;
+    };
+    planService.updatePlan = () => throwError(() => new Error('boom'));
+    planService.restoreSelectedPlan = vi.fn();
+    const toastSpy = vi.spyOn(TestBed.inject(ErrorToastService), 'show');
+    component.pickerWeekNumber = 1;
+    component.pickerDayOfWeek = 'MONDAY' as DayOfWeek;
+    component.pickerEditIndex = null;
+
+    component.onPickerConfirmed(plan, { trainingId: 'bike-1', notes: '' });
+
+    expect(planService.restoreSelectedPlan).toHaveBeenCalledTimes(1);
+    const restored = vi.mocked(planService.restoreSelectedPlan).mock.calls[0][0];
+    expect(restored.weeks[0].days[0].trainingIds).toEqual(['swim-1']);
+    expect(toastSpy).toHaveBeenCalledWith('PLANS.SAVE_FAILED_REVERTED', 'warning');
   });
 });

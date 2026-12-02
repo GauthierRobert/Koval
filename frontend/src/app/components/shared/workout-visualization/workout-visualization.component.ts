@@ -2,37 +2,40 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  DestroyRef,
   inject,
   Input,
   OnChanges,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslateModule } from '@ngx-translate/core';
+import {
+  BehaviorSubject,
+  catchError,
+  combineLatest,
+  distinctUntilChanged,
+  map,
+  Observable,
+  of,
+  shareReplay,
+  switchMap,
+} from 'rxjs';
 import { TrainingService } from '../../../services/training.service';
 import {
   flattenElements,
   hasDurationEstimate,
-  isSet,
   Training,
   WorkoutBlock,
 } from '../../../models/training.model';
 import {
-  blockClipPath,
-  blockEstimateDisplay,
-  blockHeightPercent,
-  effectiveIntensity,
   formatBlockDuration,
-  formatDistanceMeters,
   formatTotalSeconds,
-  intensityValueFromUser,
-  maxFlatIntensity,
   sportColorFor,
   sportLabelFor,
   sportUnitFor,
   trainingTypeColorFor,
   trainingTypeLabelFor,
-  yAxisLabels,
 } from './workout-visualization.utils';
 import { WorkoutExecutionService } from '../../../services/workout-execution.service';
 import { HttpClient } from '@angular/common/http';
@@ -47,13 +50,23 @@ import { NolioSyncService } from '../../../services/nolio-sync.service';
 import { DurationEstimationService } from '../../../services/duration-estimation.service';
 import { ZoneService } from '../../../services/zone.service';
 import { ZoneSystem } from '../../../services/zone';
-import { formatPace as sharedFormatPace } from '../format/format.utils';
 import { environment } from '../../../../environments/environment';
-import {
-  getBlockColor as sharedGetBlockColor,
-  normalizeSport,
-} from '../block-helpers/block-helpers';
+import { normalizeSport } from '../block-helpers/block-helpers';
 import { ZoneClassificationService } from '../../../services/zone-classification.service';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+
+export interface ZoneRepartitionEntry {
+  label: string;
+  color: string;
+  seconds: number;
+  percentage: number;
+}
+
+/** Duration + zone-distribution summary, derived from the training and its zone system. */
+export interface WorkoutVizStats {
+  totalDuration: string;
+  zoneRepartition: ZoneRepartitionEntry[];
+}
 
 @Component({
   selector: 'app-workout-visualization',
@@ -83,25 +96,38 @@ export class WorkoutVisualizationComponent implements OnChanges {
   private zoneCls = inject(ZoneClassificationService);
 
   private router = inject(Router);
-  currentZoneSystem: ZoneSystem | null = null;
-  private translate = inject(TranslateService);
   private cdr = inject(ChangeDetectorRef);
+  private destroyRef = inject(DestroyRef);
+
+  private readonly training$ = new BehaviorSubject<Training | null>(null);
+
+  /** Zone system referenced by the training (null when none or when loading fails). */
+  readonly zoneSystem$: Observable<ZoneSystem | null> = this.training$.pipe(
+    map((t) => t?.zoneSystemId ?? null),
+    distinctUntilChanged(),
+    switchMap((id) =>
+      id
+        ? this.zoneService
+            .getZoneSystemById(id)
+            // HTTP errors are surfaced by the error interceptor; fall back to default zones.
+            .pipe(catchError(() => of(null)))
+        : of(null),
+    ),
+    shareReplay({ bufferSize: 1, refCount: true }),
+  );
+
+  readonly stats$: Observable<WorkoutVizStats> = combineLatest([
+    this.training$,
+    this.zoneSystem$,
+  ]).pipe(
+    map(([training, zoneSystem]) => ({
+      totalDuration: formatTotalSeconds(this.numericalTotalDuration(training, zoneSystem)),
+      zoneRepartition: this.zoneRepartition(training, zoneSystem),
+    })),
+  );
 
   ngOnChanges() {
-    if (this.training?.zoneSystemId) {
-      this.zoneService.getZoneSystemById(this.training.zoneSystemId).subscribe({
-        next: (zs) => {
-          this.currentZoneSystem = zs;
-          this.cdr.markForCheck();
-        },
-        error: () => {
-          this.currentZoneSystem = null;
-          this.cdr.markForCheck();
-        },
-      });
-    } else {
-      this.currentZoneSystem = null;
-    }
+    this.training$.next(this.training);
   }
   user$ = this.authService.user$;
   isExportDropdownOpen = false;
@@ -117,10 +143,6 @@ export class WorkoutVisualizationComponent implements OnChanges {
     return flattenElements(this.displayBlocks);
   }
 
-  isSetElement(block: WorkoutBlock): boolean {
-    return isSet(block);
-  }
-
   isOwner(): boolean {
     const user = this.authService.currentUser;
     return !!user && !!this.training && this.training.createdBy === user.id;
@@ -134,12 +156,18 @@ export class WorkoutVisualizationComponent implements OnChanges {
 
   onToggleFavorite(): void {
     if (!this.training?.id) return;
-    this.trainingService.toggleFavorite(this.training.id).subscribe({ error: () => {} });
+    this.trainingService
+      .toggleFavorite(this.training.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ error: () => undefined }); // errors surfaced by the error interceptor
   }
 
   onTagsChange(tags: string[]): void {
     if (!this.training?.id) return;
-    this.trainingService.updateTrainingTags(this.training.id, tags).subscribe({ error: () => {} });
+    this.trainingService
+      .updateTrainingTags(this.training.id, tags)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ error: () => undefined }); // errors surfaced by the error interceptor
   }
 
   hasReferenceValue(): boolean {
@@ -169,107 +197,12 @@ export class WorkoutVisualizationComponent implements OnChanges {
     }
   }
 
-  getBlockWidth(block: WorkoutBlock): number {
-    if (!this.training) return 0;
-    const totalDuration = this.getNumericalTotalDuration();
-    if (totalDuration === 0) return 0;
-    return (this.getEstimatedBlockDuration(block) / totalDuration) * 100;
-  }
-
-  getEffectiveIntensity(block: WorkoutBlock, type: 'TARGET' | 'START' | 'END' = 'TARGET'): number {
-    return effectiveIntensity(block, type);
-  }
-
-  getBlockHeight(block: WorkoutBlock): number {
-    return blockHeightPercent(block, this.getMaxIntensity());
-  }
-
-  getBlockClipPath(block: WorkoutBlock): string {
-    return blockClipPath(block, this.getMaxIntensity(), effectiveIntensity);
-  }
-
-  getBlockColor(block: WorkoutBlock): string {
-    return sharedGetBlockColor(block, this.training?.sportType);
-  }
-
-  getDisplayIntensity(block: WorkoutBlock): string {
-    if (block.type === 'PAUSE')
-      return this.translate.instant('WORKOUT_VIZ.INTENSITY_PAUSE').toUpperCase();
-    if (block.type === 'FREE')
-      return this.translate.instant('WORKOUT_VIZ.INTENSITY_FREE').toUpperCase();
-    if (block.type === 'TRANSITION') return block.transitionType ?? 'T';
-
-    const start = this.getEffectiveIntensity(block, 'START');
-    const end = this.getEffectiveIntensity(block, 'END');
-    const target = this.getEffectiveIntensity(block, 'TARGET');
-
-    if (this.displayUnit === 'ABSOLUTE') {
-      if (block.type === 'RAMP') {
-        return `${this.calculateIntensityValue(start)} - ${this.calculateIntensityValue(end)}`;
-      }
-      return this.calculateIntensityValue(target);
-    }
-
-    // PERCENT mode
-    if (block.type === 'RAMP') return `${Math.round(start)}%-${Math.round(end)}%`;
-    return `${Math.round(target)}%`;
-  }
-
-  getMaxIntensity(): number {
-    return this.training ? maxFlatIntensity(this.displayFlatBlocks) : 150;
-  }
-
-  getYAxisLabels(): number[] {
-    return yAxisLabels(this.getMaxIntensity());
-  }
-
-  getNumericalTotalDuration(): number {
-    if (!this.training) return 0;
-    if (this.training.estimatedDurationSeconds) return this.training.estimatedDurationSeconds;
-    return this.displayFlatBlocks.reduce((acc, b) => acc + this.getEstimatedBlockDuration(b), 0);
-  }
-
-  // Helper to centralize estimation
-  getEstimatedBlockDuration(block: WorkoutBlock): number {
-    if (!this.training) return 0;
-    return this.durationService.estimateDuration(block, this.training, this.currentZoneSystem);
-  }
-
   isDurationEstimated(): boolean {
     return this.training ? hasDurationEstimate(this.training) : false;
   }
 
-  getTotalDuration(): string {
-    return formatTotalSeconds(this.getNumericalTotalDuration());
-  }
-
-  formatDuration(seconds: number | undefined, block?: WorkoutBlock): string {
-    const resolved = seconds ?? (block ? this.getEstimatedBlockDuration(block) : undefined);
-    return formatBlockDuration(resolved);
-  }
-
-  formatBlockDurationOrDistance(block: WorkoutBlock): string {
-    if (!block.durationSeconds && block.distanceMeters) {
-      return formatDistanceMeters(block.distanceMeters);
-    }
-    return this.formatDuration(block.durationSeconds, block);
-  }
-
-  /**
-   * Returns true when the block is too narrow to display a horizontal label.
-   * Threshold is 5% of total width.
-   */
-  isNarrowBlock(block: WorkoutBlock): boolean {
-    return block.type === 'PAUSE' || this.getBlockWidth(block) < 5;
-  }
-
-  calculateIntensityValue(percent: number | undefined): string {
-    if (!this.training) return '-';
-    return intensityValueFromUser(percent, this.training, this.authService.currentUser);
-  }
-
-  formatPace(totalSeconds: number): string {
-    return sharedFormatPace(totalSeconds);
+  formatDuration(seconds: number | undefined): string {
+    return formatBlockDuration(seconds);
   }
 
   getSportLabel(): string {
@@ -322,25 +255,30 @@ export class WorkoutVisualizationComponent implements OnChanges {
     this.closeDropdownListener();
     this.http
       .post(`${environment.apiUrl}/api/integration/zwift/push-workout/${this.training.id}`, {})
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        error: () => {},
+        error: () => undefined, // errors surfaced by the error interceptor
       });
   }
 
   pushToNolio(): void {
     if (!this.training) return;
     this.closeDropdownListener();
-    this.nolioSync.pushTraining(this.training.id).subscribe({
-      next: (updated) => {
-        if (this.training) {
-          this.training.nolioWorkoutId = updated.nolioWorkoutId;
-          this.training.nolioSyncStatus = updated.nolioSyncStatus;
-          this.training.nolioLastSyncedAt = updated.nolioLastSyncedAt;
-          this.training.nolioSyncError = updated.nolioSyncError;
-        }
-      },
-      error: () => {},
-    });
+    this.nolioSync
+      .pushTraining(this.training.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (updated) => {
+          if (this.training) {
+            this.training.nolioWorkoutId = updated.nolioWorkoutId;
+            this.training.nolioSyncStatus = updated.nolioSyncStatus;
+            this.training.nolioLastSyncedAt = updated.nolioLastSyncedAt;
+            this.training.nolioSyncError = updated.nolioSyncError;
+            this.cdr.markForCheck();
+          }
+        },
+        error: () => undefined, // errors surfaced by the error interceptor
+      });
   }
 
   canPushToNolio(): boolean {
@@ -351,7 +289,28 @@ export class WorkoutVisualizationComponent implements OnChanges {
   private exportService = inject(ExportService);
   private http = inject(HttpClient);
 
-  getBlockZoneName(block: WorkoutBlock): string {
+  private estimatedBlockDuration(
+    block: WorkoutBlock,
+    training: Training,
+    zoneSystem: ZoneSystem | null,
+  ): number {
+    return this.durationService.estimateDuration(block, training, zoneSystem);
+  }
+
+  private numericalTotalDuration(training: Training | null, zoneSystem: ZoneSystem | null): number {
+    if (!training) return 0;
+    if (training.estimatedDurationSeconds) return training.estimatedDurationSeconds;
+    return flattenElements(training.blocks ?? []).reduce(
+      (acc, b) => acc + this.estimatedBlockDuration(b, training, zoneSystem),
+      0,
+    );
+  }
+
+  private blockZoneName(
+    block: WorkoutBlock,
+    training: Training,
+    zoneSystem: ZoneSystem | null,
+  ): string {
     if (block.zoneTarget) return block.zoneTarget.toUpperCase();
 
     const intensity =
@@ -359,31 +318,34 @@ export class WorkoutVisualizationComponent implements OnChanges {
         ? ((block.intensityStart || 0) + (block.intensityEnd || 0)) / 2
         : block.intensityTarget || 0;
 
-    if (this.currentZoneSystem) {
-      const zi = this.zoneCls.classifyZone(intensity, this.currentZoneSystem.zones);
-      const zone = this.currentZoneSystem.zones[zi];
+    if (zoneSystem) {
+      const zi = this.zoneCls.classifyZone(intensity, zoneSystem.zones);
+      const zone = zoneSystem.zones[zi];
       if (zone) return zone.label.toUpperCase();
     }
 
-    const sport = normalizeSport(this.training?.sportType);
+    const sport = normalizeSport(training.sportType);
     const defaultZones = this.zoneCls.defaultZonesBySport[sport];
     const zi = this.zoneCls.classifyZone(intensity, defaultZones);
     return defaultZones[zi]?.label.toUpperCase() ?? 'Z1';
   }
 
-  getZoneRepartition(): { label: string; color: string; seconds: number; percentage: number }[] {
-    if (!this.training) return [];
+  private zoneRepartition(
+    training: Training | null,
+    zoneSystem: ZoneSystem | null,
+  ): ZoneRepartitionEntry[] {
+    if (!training) return [];
 
-    const sport = normalizeSport(this.training.sportType);
-    const zones = this.currentZoneSystem?.zones ?? this.zoneCls.defaultZonesBySport[sport];
+    const sport = normalizeSport(training.sportType);
+    const zones = zoneSystem?.zones ?? this.zoneCls.defaultZonesBySport[sport];
     const zoneMap = new Map<string, number>();
     let totalSeconds = 0;
 
-    for (const block of this.displayFlatBlocks) {
+    for (const block of flattenElements(training.blocks ?? [])) {
       if (block.type === 'PAUSE' || block.type === 'TRANSITION') continue;
-      const dur = this.getEstimatedBlockDuration(block);
+      const dur = this.estimatedBlockDuration(block, training, zoneSystem);
       if (dur <= 0) continue;
-      const zone = this.getBlockZoneName(block);
+      const zone = this.blockZoneName(block, training, zoneSystem);
       zoneMap.set(zone, (zoneMap.get(zone) || 0) + dur);
       totalSeconds += dur;
     }
@@ -402,30 +364,5 @@ export class WorkoutVisualizationComponent implements OnChanges {
         percentage: Math.round((seconds / totalSeconds) * 100),
       };
     });
-  }
-
-  getEstimatedBlockDistance(block: WorkoutBlock): number {
-    if (!this.training) return 0;
-    return this.durationService.estimateDistance(block, this.training, this.currentZoneSystem);
-  }
-
-  formatBlockEstimates(block: WorkoutBlock) {
-    return blockEstimateDisplay(
-      block,
-      () => this.getEstimatedBlockDuration(block),
-      () => this.getEstimatedBlockDistance(block),
-    );
-  }
-
-  getBlockIntensityDisplay(block: WorkoutBlock): string {
-    if (block.zoneLabel) return block.zoneLabel;
-    if (block.zoneTarget) return block.zoneTarget;
-    if (block.type === 'PAUSE') return this.translate.instant('WORKOUT_VIZ.INTENSITY_PAUSE');
-    if (block.type === 'FREE') return this.translate.instant('WORKOUT_VIZ.INTENSITY_FREE');
-    if (block.type === 'TRANSITION') return block.transitionType ?? 'T';
-    if (block.type === 'RAMP') {
-      return `${block.intensityStart || 0}% → ${block.intensityEnd || 0}%`;
-    }
-    return block.intensityTarget ? `${block.intensityTarget}%` : '-';
   }
 }

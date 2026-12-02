@@ -1,7 +1,7 @@
 import {
   ChangeDetectionStrategy,
-  ChangeDetectorRef,
   Component,
+  DestroyRef,
   EventEmitter,
   HostListener,
   inject,
@@ -12,7 +12,8 @@ import { CommonModule } from '@angular/common';
 import { TranslateModule } from '@ngx-translate/core';
 import { Router, RouterModule } from '@angular/router';
 import { A11yModule } from '@angular/cdk/a11y';
-import { BehaviorSubject, of } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { BehaviorSubject, Observable, of } from 'rxjs';
 import { catchError, map, startWith, switchMap } from 'rxjs/operators';
 import { TrainingService } from '../../../services/training.service';
 import {
@@ -44,12 +45,19 @@ import {
 
 interface TrainingState {
   training: Training | null;
+  /** Zone system referenced by the training; null until loaded, when absent or on error. */
+  zoneSystem: ZoneSystem | null;
   loading: boolean;
   error: string | null;
 }
 
-const IDLE_STATE: TrainingState = { training: null, loading: false, error: null };
-const LOADING_STATE: TrainingState = { training: null, loading: true, error: null };
+const IDLE_STATE: TrainingState = { training: null, zoneSystem: null, loading: false, error: null };
+const LOADING_STATE: TrainingState = {
+  training: null,
+  zoneSystem: null,
+  loading: true,
+  error: null,
+};
 
 @Component({
   selector: 'app-workout-detail-modal',
@@ -62,28 +70,6 @@ const LOADING_STATE: TrainingState = { training: null, loading: true, error: nul
 export class WorkoutDetailModalComponent {
   @Input() set workout(value: ScheduledWorkout | null) {
     this.workout$.next(value);
-    if (value?.trainingId) {
-      this.trainingService.getTrainingById(value.trainingId).subscribe((training) => {
-        if (training?.zoneSystemId) {
-          this.zoneService.getZoneSystemById(training.zoneSystemId).subscribe({
-            next: (zs) => {
-              this.currentZoneSystem = zs;
-              this.cdr.markForCheck();
-            },
-            error: () => {
-              this.currentZoneSystem = null;
-              this.cdr.markForCheck();
-            },
-          });
-        } else {
-          this.currentZoneSystem = null;
-          this.cdr.markForCheck();
-        }
-      });
-    } else {
-      // Don't keep the previous workout's zone system around.
-      this.currentZoneSystem = null;
-    }
   }
   @Output() closed = new EventEmitter<void>();
   @Output() started = new EventEmitter<void>();
@@ -96,8 +82,7 @@ export class WorkoutDetailModalComponent {
   private durationService = inject(DurationEstimationService);
   private zoneService = inject(ZoneService);
   private router = inject(Router);
-  private cdr = inject(ChangeDetectorRef);
-  private currentZoneSystem: ZoneSystem | null = null;
+  private destroyRef = inject(DestroyRef);
 
   showBlockDetails = false;
 
@@ -107,10 +92,17 @@ export class WorkoutDetailModalComponent {
     switchMap((w) => {
       if (!w) return of(IDLE_STATE);
       return this.trainingService.getTrainingById(w.trainingId).pipe(
-        map((t): TrainingState => ({ training: t, loading: false, error: null })),
+        switchMap((t) =>
+          this.loadZoneSystem(t).pipe(
+            map(
+              (zs): TrainingState => ({ training: t, zoneSystem: zs, loading: false, error: null }),
+            ),
+          ),
+        ),
         catchError(() =>
           of<TrainingState>({
             training: null,
+            zoneSystem: null,
             loading: false,
             error: 'WORKOUT_DETAIL.ERROR_LOAD_FAILED',
           }),
@@ -119,6 +111,16 @@ export class WorkoutDetailModalComponent {
       );
     }),
   );
+
+  /** Emits null first so the training renders immediately, then the loaded zone system. */
+  private loadZoneSystem(training: Training | null): Observable<ZoneSystem | null> {
+    if (!training?.zoneSystemId) return of(null);
+    return this.zoneService.getZoneSystemById(training.zoneSystemId).pipe(
+      // HTTP errors are surfaced by the error interceptor; fall back to default zones.
+      catchError(() => of(null)),
+      startWith<ZoneSystem | null>(null),
+    );
+  }
 
   close(): void {
     this.closed.emit();
@@ -146,19 +148,31 @@ export class WorkoutDetailModalComponent {
   markComplete(): void {
     const workout = this.workout$.value;
     if (!workout) return;
-    this.calendarService.markCompleted(workout.id).subscribe(() => {
-      this.statusChanged.emit();
-      this.close();
-    });
+    this.calendarService
+      .markCompleted(workout.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.statusChanged.emit();
+          this.close();
+        },
+        error: () => undefined, // errors surfaced by the error interceptor
+      });
   }
 
   markSkipped(): void {
     const workout = this.workout$.value;
     if (!workout) return;
-    this.calendarService.markSkipped(workout.id).subscribe(() => {
-      this.statusChanged.emit();
-      this.close();
-    });
+    this.calendarService
+      .markSkipped(workout.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.statusChanged.emit();
+          this.close();
+        },
+        error: () => undefined, // errors surfaced by the error interceptor
+      });
   }
 
   toggleBlockDetails(): void {
@@ -176,10 +190,10 @@ export class WorkoutDetailModalComponent {
     return blocks;
   }
 
-  getBlockWidth(block: WorkoutBlock, training: Training): number {
-    const total = this.getNumericalTotalDuration(training);
+  getBlockWidth(block: WorkoutBlock, training: Training, zoneSystem: ZoneSystem | null): number {
+    const total = this.getNumericalTotalDuration(training, zoneSystem);
     if (total === 0) return 0;
-    return (this.getEstimatedBlockDuration(block, training) / total) * 100;
+    return (this.getEstimatedBlockDuration(block, training, zoneSystem) / total) * 100;
   }
 
   getBlockHeight(block: WorkoutBlock, training: Training): number {
@@ -198,26 +212,30 @@ export class WorkoutDetailModalComponent {
     return flattenElements(training.blocks ?? []);
   }
 
-  getNumericalTotalDuration(training: Training): number {
+  getNumericalTotalDuration(training: Training, zoneSystem: ZoneSystem | null): number {
     if (training.estimatedDurationSeconds) return training.estimatedDurationSeconds;
     if (!training.blocks) return 0;
     return this.getFlatBlocks(training).reduce(
-      (acc, b) => acc + this.getEstimatedBlockDuration(b, training),
+      (acc, b) => acc + this.getEstimatedBlockDuration(b, training, zoneSystem),
       0,
     );
   }
 
   // Helper
-  getEstimatedBlockDuration(block: WorkoutBlock, training: Training): number {
-    return this.durationService.estimateDuration(block, training, this.currentZoneSystem);
+  getEstimatedBlockDuration(
+    block: WorkoutBlock,
+    training: Training,
+    zoneSystem: ZoneSystem | null,
+  ): number {
+    return this.durationService.estimateDuration(block, training, zoneSystem);
   }
 
   isDurationEstimated(training: Training): boolean {
     return hasDurationEstimate(training);
   }
 
-  getTotalDuration(training: Training): string {
-    const totalSec = this.getNumericalTotalDuration(training);
+  getTotalDuration(training: Training, zoneSystem: ZoneSystem | null): string {
+    const totalSec = this.getNumericalTotalDuration(training, zoneSystem);
     if (totalSec === 0) return '0m';
     const h = Math.floor(totalSec / 3600);
     const m = Math.floor((totalSec % 3600) / 60);
@@ -241,8 +259,12 @@ export class WorkoutDetailModalComponent {
     return getMaxIntensity(training);
   }
 
-  formatBlockDuration(block: WorkoutBlock, training: Training): string {
-    const sec = this.getEstimatedBlockDuration(block, training);
+  formatBlockDuration(
+    block: WorkoutBlock,
+    training: Training,
+    zoneSystem: ZoneSystem | null,
+  ): string {
+    const sec = this.getEstimatedBlockDuration(block, training, zoneSystem);
     if (sec <= 0) return '—';
     const m = Math.floor(sec / 60);
     const s = sec % 60;
@@ -254,8 +276,12 @@ export class WorkoutDetailModalComponent {
     return s > 0 ? `${m}:${s.toString().padStart(2, '0')}` : `${m}m`;
   }
 
-  formatBlockDistance(block: WorkoutBlock, training: Training): string {
-    const meters = this.durationService.estimateDistance(block, training, this.currentZoneSystem);
+  formatBlockDistance(
+    block: WorkoutBlock,
+    training: Training,
+    zoneSystem: ZoneSystem | null,
+  ): string {
+    const meters = this.durationService.estimateDistance(block, training, zoneSystem);
     if (meters <= 0) return '—';
     if (meters >= 1000) return (meters / 1000).toFixed(2) + ' km';
     return Math.round(meters) + ' m';

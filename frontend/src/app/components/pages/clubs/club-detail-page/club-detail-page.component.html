@@ -1,3 +1,4 @@
+@let activeTab = activeTab$ | async;
 <div class="page-layout" [class.is-chat-fullscreen]="activeTab === 'chat' && chatView === 'chat'">
   @if (selectedClub$ | async; as club) {
     <!-- Ambient depth -->
@@ -176,7 +177,7 @@
             [attr.tabindex]="activeTab === tab.id ? 0 : -1"
             [attr.data-testid]="'tab-' + tab.id"
             [class.active]="activeTab === tab.id"
-            (click)="selectTab(tab.id)"
+            (click)="selectTab(tab.id, activeTab)"
           >
             <span class="tab-label-full">{{ tab.label | translate }}</span>
             <span class="tab-label-short">{{ tab.shortLabel | translate }}</span>

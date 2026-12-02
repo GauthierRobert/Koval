@@ -3,13 +3,14 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  inject,
   Input,
   OnChanges,
   SimpleChanges,
   ViewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ComparisonSessionEntry } from '../../../../services/session-comparison.service';
 import {
   CURVE_MARGINS_Y,
@@ -49,6 +50,7 @@ export class ComparisonPowerCurveComponent implements AfterViewInit, OnChanges {
   @Input() colors: string[] = [];
 
   @ViewChild('canvas') canvasRef!: ElementRef<HTMLCanvasElement>;
+  private readonly translate = inject(TranslateService);
 
   private resizeObserver: ResizeObserver | null = null;
 
@@ -96,7 +98,7 @@ export class ComparisonPowerCurveComponent implements AfterViewInit, OnChanges {
       ctx.fillStyle = theme.textColor;
       ctx.font = '12px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('No power curve data', cssW / 2, cssH / 2);
+      ctx.fillText(this.translate.instant('SESSION_COMPARE.POWER_CURVE_EMPTY'), cssW / 2, cssH / 2);
       return;
     }
 

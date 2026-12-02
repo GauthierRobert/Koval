@@ -2,8 +2,10 @@ import {
   AfterViewInit,
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   EventEmitter,
+  inject,
   Input,
   OnChanges,
   OnDestroy,
@@ -14,7 +16,9 @@ import {
 import { PmcDataPoint } from '../../../services/metrics.service';
 import { RaceGoal } from '../../../services/race-goal.service';
 import { addDaysToDate, dateToDays, daysToDate } from './pmc-chart.utils';
-import { drawPmcChart } from './pmc-chart-renderer';
+import { drawPmcChart, PmcChartLabels } from './pmc-chart-renderer';
+import { TranslateService } from '@ngx-translate/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { toDateKey } from '../../../utils/date.utils';
 
 @Component({
@@ -67,6 +71,7 @@ export class PmcChartComponent implements OnChanges, AfterViewInit, OnDestroy {
   @Output() viewRangeChange = new EventEmitter<{ start: string; end: string }>();
 
   @ViewChild('canvas') private canvasRef!: ElementRef<HTMLCanvasElement>;
+  private readonly translate = inject(TranslateService);
   private ready = false;
   private hoverIdx: number | null = null;
 
@@ -110,6 +115,13 @@ export class PmcChartComponent implements OnChanges, AfterViewInit, OnDestroy {
     let e = pts.length - 1;
     while (e > s && pts[e].date > this.viewEndDate) e--;
     return s <= e ? { start: s, end: e } : null;
+  }
+
+  constructor() {
+    // Canvas text is drawn imperatively, so redraw when the UI language changes.
+    this.translate.onLangChange
+      .pipe(takeUntilDestroyed(inject(DestroyRef)))
+      .subscribe(() => this.ready && this.draw());
   }
 
   ngAfterViewInit(): void {
@@ -387,6 +399,26 @@ export class PmcChartComponent implements OnChanges, AfterViewInit, OnDestroy {
       hoverIdx: this.hoverIdx,
       marginLeft: this.ML,
       marginRight: this.MR,
+      labels: this.chartLabels(),
+      locale: this.translate.currentLang || 'en',
     });
+  }
+
+  private chartLabels(): PmcChartLabels {
+    const t = (key: string) => this.translate.instant(`PMC.${key}`);
+    return {
+      noData: t('CHART_NO_DATA'),
+      fresh: t('CHART_FRESH'),
+      neutral: t('CHART_NEUTRAL'),
+      fatigued: t('CHART_FATIGUED'),
+      form: t('CHART_FORM'),
+      load: t('CHART_LOAD'),
+      today: t('CHART_TODAY'),
+      fitness: t('CHART_FITNESS'),
+      fatigue: t('CHART_FATIGUE'),
+      legendForm: t('CHART_LEGEND_FORM'),
+      legendFitness: t('CHART_LEGEND_FITNESS'),
+      legendFatigue: t('CHART_LEGEND_FATIGUE'),
+    };
   }
 }

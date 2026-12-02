@@ -1,12 +1,14 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { PlanService } from '../../../../services/plan.service';
 import { TrainingService } from '../../../../services/training.service';
 import { AuthService } from '../../../../services/auth.service';
 import { CoachService } from '../../../../services/coach.service';
+import { ErrorToastService } from '../../../../services/error-toast.service';
 import { User } from '../../../../models/user.model';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import { WorkoutPickerModalComponent } from '../workout-picker-modal/workout-picker-modal.component';
@@ -25,7 +27,7 @@ import {
   TRAINING_TYPE_LABELS,
   TrainingType,
 } from '../../../../models/training.model';
-import { map } from 'rxjs';
+import { map, Observable, of, shareReplay } from 'rxjs';
 import { toDateKey } from '../../../../utils/date.utils';
 
 @Component({
@@ -50,6 +52,9 @@ export class PlanDetailPageComponent implements OnInit {
   private trainingService = inject(TrainingService);
   private authService = inject(AuthService);
   private coachService = inject(CoachService);
+  private toast = inject(ErrorToastService);
+  private translate = inject(TranslateService);
+  private destroyRef = inject(DestroyRef);
 
   plan$ = this.planService.selectedPlan$;
   progress$ = this.planService.progress$;
@@ -101,7 +106,7 @@ export class PlanDetailPageComponent implements OnInit {
 
   // Coach athlete assignment
   isCoach = false;
-  athletes: User[] = [];
+  athletes$: Observable<User[]> = of([]);
   selectedAthleteIds: string[] = [];
 
   ngOnInit(): void {
@@ -114,9 +119,8 @@ export class PlanDetailPageComponent implements OnInit {
     this.trainingService.loadTrainings();
     this.isCoach = this.authService.isCoach();
     if (this.isCoach) {
-      this.coachService.getAthletes().subscribe((athletes) => {
-        this.athletes = athletes;
-      });
+      // Cached so reopening the activation dialog doesn't refetch the roster.
+      this.athletes$ = this.coachService.getAthletes().pipe(shareReplay(1));
     }
   }
 
@@ -165,6 +169,7 @@ export class PlanDetailPageComponent implements OnInit {
   ): void {
     const week = plan.weeks.find((w) => w.weekNumber === this.pickerWeekNumber);
     if (!week) return;
+    const snapshot = structuredClone(plan);
 
     let day = this.getPlanDay(week, this.pickerDayOfWeek);
 
@@ -198,7 +203,7 @@ export class PlanDetailPageComponent implements OnInit {
       day.notes = result.notes || undefined;
     }
 
-    this.planService.updatePlan(plan.id, plan).subscribe();
+    this.persistPlan(plan, snapshot);
     this.pickerOpen = false;
   }
 
@@ -213,10 +218,11 @@ export class PlanDetailPageComponent implements OnInit {
   saveWeekEdit(plan: TrainingPlan): void {
     const week = plan.weeks.find((w) => w.weekNumber === this.editingWeek);
     if (!week) return;
+    const snapshot = structuredClone(plan);
     week.label = this.editWeekLabel.trim() || undefined;
     week.targetTss = this.editWeekTss ?? undefined;
     this.editingWeek = null;
-    this.planService.updatePlan(plan.id, plan).subscribe();
+    this.persistPlan(plan, snapshot);
   }
 
   cancelWeekEdit(): void {
@@ -232,10 +238,27 @@ export class PlanDetailPageComponent implements OnInit {
   }
 
   saveMetaEdit(plan: TrainingPlan): void {
+    const snapshot = structuredClone(plan);
     plan.title = this.editTitle.trim();
     plan.description = this.editDescription.trim() || undefined;
     this.editingMeta = false;
-    this.planService.updatePlan(plan.id, plan).subscribe();
+    this.persistPlan(plan, snapshot);
+  }
+
+  /**
+   * Save an optimistically edited plan. On failure the pre-edit snapshot is restored and the user
+   * is told the change was reverted (the HTTP error itself is toasted by the error interceptor).
+   */
+  private persistPlan(plan: TrainingPlan, snapshot: TrainingPlan): void {
+    this.planService
+      .updatePlan(plan.id, plan)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        error: () => {
+          this.planService.restoreSelectedPlan(snapshot);
+          this.toast.show(this.translate.instant('PLANS.SAVE_FAILED_REVERTED'), 'warning');
+        },
+      });
   }
 
   cancelMetaEdit(): void {
@@ -279,11 +302,14 @@ export class PlanDetailPageComponent implements OnInit {
   }
 
   executeConfirmedAction(plan: TrainingPlan): void {
+    // HTTP failures are toasted by the error interceptor; no optimistic state to roll back here.
+    const onError = () => undefined;
     switch (this.confirmAction) {
       case 'delete':
-        this.planService.deletePlan(plan.id).subscribe({
-          next: () => this.router.navigate(['/plans']),
-        });
+        this.planService
+          .deletePlan(plan.id)
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({ next: () => this.router.navigate(['/plans']), error: onError });
         break;
       case 'activate':
         this.planService
@@ -292,17 +318,20 @@ export class PlanDetailPageComponent implements OnInit {
             this.activationStartDate,
             this.selectedAthleteIds.length ? this.selectedAthleteIds : undefined,
           )
-          .subscribe({
-            next: () => this.planService.loadProgress(plan.id),
-          });
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({ next: () => this.planService.loadProgress(plan.id), error: onError });
         break;
       case 'pause':
-        this.planService.pausePlan(plan.id).subscribe({
-          next: () => this.planService.loadProgress(plan.id),
-        });
+        this.planService
+          .pausePlan(plan.id)
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({ next: () => this.planService.loadProgress(plan.id), error: onError });
         break;
       case 'complete':
-        this.planService.completePlan(plan.id).subscribe();
+        this.planService
+          .completePlan(plan.id)
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({ error: onError });
         break;
     }
     this.confirmAction = null;

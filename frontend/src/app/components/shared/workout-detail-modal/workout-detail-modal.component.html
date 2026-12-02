@@ -63,7 +63,10 @@
           <div class="chart-wrapper">
             <div class="chart-area">
               @for (block of getFlatBlocks(training); track $index) {
-                <div class="block-bar-wrapper" [style.width.%]="getBlockWidth(block, training)">
+                <div
+                  class="block-bar-wrapper"
+                  [style.width.%]="getBlockWidth(block, training, state.zoneSystem)"
+                >
                   <div class="bar-container" [style.height.%]="getBlockHeight(block, training)">
                     <div
                       class="block-bar"
@@ -103,12 +106,12 @@
                       }}</span>
                       @if (isEstimationRelevant(training) || block.durationSeconds) {
                         <span class="block-duration" [class.estimated]="!block.durationSeconds">
-                          {{ formatBlockDuration(block, training) }}
+                          {{ formatBlockDuration(block, training, state.zoneSystem) }}
                         </span>
                       }
                       @if (isEstimationRelevant(training) || block.distanceMeters) {
                         <span class="block-distance" [class.estimated]="!block.distanceMeters">
-                          {{ formatBlockDistance(block, training) }}
+                          {{ formatBlockDistance(block, training, state.zoneSystem) }}
                         </span>
                       }
                       @if (isSwim(training) && hasSwimMeta(block)) {
@@ -138,7 +141,7 @@
               <span
                 class="stat-value"
                 [style.font-style]="isDurationEstimated(training) ? 'italic' : ''"
-                >{{ getTotalDuration(training) }}</span
+                >{{ getTotalDuration(training, state.zoneSystem) }}</span
               >
               <span class="stat-label">{{ 'WORKOUT_DETAIL.STAT_DURATION' | translate }}</span>
             </div>

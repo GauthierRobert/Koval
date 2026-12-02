@@ -1,16 +1,17 @@
 <app-modal-shell [title]="title | translate" size="sm" (closed)="closed.emit()">
   <div class="align-modal-body">
     <!-- Deterministic estimate / planned-vs-actual suggestion -->
-    @if (estimateLoading) {
+    @let estimateState = estimateState$ | async;
+    @if (!estimateState || estimateState.loading) {
       <div class="skeleton skeleton-block skeleton-block--md"></div>
-    } @else if (estimate) {
+    } @else if (estimateState?.estimate; as estimate) {
       <div class="suggestion glass">
         <div class="suggestion-head">
           <div>
             <span class="section-label">{{ 'ALIGNMENT.SUGGESTED' | translate }}</span>
             <app-alignment-badge [score]="estimate.score" />
           </div>
-          <button type="button" class="btn-ghost-neutral btn-xs" (click)="useEstimate()">
+          <button type="button" class="btn-ghost-neutral btn-xs" (click)="useEstimate(estimate)">
             {{ 'ALIGNMENT.USE_SUGGESTION' | translate }}
           </button>
         </div>
