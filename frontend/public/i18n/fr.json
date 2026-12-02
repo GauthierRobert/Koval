@@ -249,7 +249,12 @@
     "BTN_UNFAVORITE_TITLE": "Retirer des favoris",
     "DELETE_CONFIRM": "Supprimer \"{{title}}\" ?",
     "EMPTY_NO_TRAININGS": "Aucun entraînement",
-    "EMPTY_HINT": "Créez votre premier pour commencer"
+    "EMPTY_HINT": "Créez votre premier pour commencer",
+    "SEARCH_PLACEHOLDER": "Rechercher un entraînement",
+    "BTN_NEW": "Nouveau",
+    "EMPTY_NO_MATCH": "Aucun entraînement ne correspond à vos filtres",
+    "EMPTY_NO_MATCH_HINT": "Essayez une autre recherche ou réinitialisez les filtres.",
+    "BTN_CLEAR_FILTERS": "Réinitialiser les filtres"
   },
   "TRAINING_TAGS": {
     "ADD": "Ajouter un tag",
@@ -412,7 +417,21 @@
     "VOLUME_SPORT_BIKE": "Vélo",
     "VOLUME_SPORT_RUN": "Course",
     "VOLUME_WEEK_SHORT": "S{{week}}",
-    "VOLUME_EMPTY": "Aucune donnée de volume"
+    "VOLUME_EMPTY": "Aucune donnée de volume",
+    "GS_TITLE": "Bien démarrer avec Koval",
+    "GS_PROGRESS": "{{done}} sur {{total}} terminées",
+    "GS_DISMISS": "Masquer cette liste",
+    "GS_DONE": "Fait",
+    "GS_REFERENCE": "Renseignez vos valeurs de référence",
+    "GS_REFERENCE_HINT": "FTP, allure seuil ou CSS — elles définissent vos zones et vos cibles.",
+    "GS_CONNECT": "Connectez Strava, Garmin ou une autre application",
+    "GS_CONNECT_HINT": "Vos activités sont importées automatiquement.",
+    "GS_WORKOUT": "Créez votre premier entraînement",
+    "GS_WORKOUT_HINT": "Construisez-le bloc par bloc dans l'éditeur.",
+    "GS_SCHEDULE": "Planifiez un entraînement",
+    "GS_SCHEDULE_HINT": "Ajoutez-le à un jour de votre calendrier.",
+    "GS_GOAL": "Fixez un objectif de course",
+    "GS_GOAL_HINT": "Choisissez une course cible pour organiser votre saison."
   },
   "AI_CHAT": {
     "SIDEBAR_SESSIONS_TITLE": "Sessions",
@@ -511,7 +530,11 @@
     "PLAN_WEEK": "Semaine",
     "MORE": "autres",
     "SHOW_LESS": "Réduire",
-    "PLAN_WEEK_PROGRESS": "S{{current}}/{{total}}"
+    "PLAN_WEEK_PROGRESS": "S{{current}}/{{total}}",
+    "STATUS_COMPLETED": "Fait",
+    "STATUS_SKIPPED": "Sauté",
+    "STATUS_MISSED": "Manqué",
+    "STATUS_MISSED_HINT": "Pas encore réalisé — marquez-le comme fait, liez une activité ou passez-le"
   },
   "CALENDAR_MONTH": {
     "DAY_MON": "LUN",
@@ -577,27 +600,16 @@
     "BTN_JOIN": "Rejoindre",
     "BTN_LEAVE": "Quitter",
     "TAB_FEED": "FIL",
-    "TAB_FEED_SHORT": "FIL",
     "TAB_SESSIONS": "Sessions",
-    "TAB_SESSIONS_SHORT": "Sess.",
     "TAB_RECURRING_SESSIONS": "Sessions hebdo",
-    "TAB_RECURRING_SESSIONS_SHORT": "Hebdo",
     "TAB_MEMBERS": "Membres",
-    "TAB_MEMBERS_SHORT": "Memb.",
     "TAB_STATS": "Stats",
-    "TAB_STATS_SHORT": "Stats",
     "TAB_LEADERBOARD": "Classement",
-    "TAB_LEADERBOARD_SHORT": "Class.",
     "TAB_OPEN_SESSIONS": "Sessions",
-    "TAB_OPEN_SESSIONS_SHORT": "Sess.",
     "TAB_RACE_GOALS": "Objectifs course",
-    "TAB_RACE_GOALS_SHORT": "Objs.",
     "TAB_TESTS": "Tests",
-    "TAB_TESTS_SHORT": "Tests",
     "TAB_GAZETTE": "Gazette",
-    "TAB_GAZETTE_SHORT": "Gaz.",
     "TAB_CHAT": "Chat",
-    "TAB_CHAT_SHORT": "Chat",
     "CHAT_BADGE_CLUB": "Club",
     "CHAT_BADGE_GROUP": "Groupe",
     "CHAT_BADGE_OBJECTIVE": "Objectif",
@@ -934,12 +946,11 @@
     "CLUBS_FILTER_LABEL": "Clubs",
     "ALL_FILTER": "Tous ({{count}})",
     "NO_ATHLETES_WITH_TAG": "Aucun athlète avec l'étiquette \"{{tag}}\"",
-    "NO_ATHLETES_YET": "Aucun athlète enregistré pour l'instant",
+    "NO_ATHLETES_YET": "Aucun athlète pour l'instant",
     "HEADER_TITLE": "Coach",
     "HEADER_TITLE_DIM": "Gestion",
     "HEADER_SUBTITLE": "Effectif des athlètes & suivi de la performance",
     "STAT_ROSTER": "Effectif",
-    "STAT_PENDING": "En attente",
     "CHIP_FITNESS": "C :",
     "CHIP_FATIGUE": "A :",
     "CHIP_FORM": "F :",
@@ -1027,8 +1038,10 @@
     "PLANS_WEEK_OF": "Semaine {{current}} sur {{total}}",
     "PLANS_ADHERENCE": "adhérence",
     "PLANS_EMPTY": "Aucun plan d'entraînement pour cet athlète.",
-    "PLACEHOLDER_SELECT_ATHLETE": "Sélectionner un athlète",
-    "PLACEHOLDER_SELECT_ATHLETE_DESC": "Choisis un athlète dans l'effectif pour voir les métriques de performance, gérer les charges d'entraînement et suivre la progression."
+    "PLACEHOLDER_SELECT_ATHLETE": "Sélectionnez un athlète",
+    "PLACEHOLDER_SELECT_ATHLETE_DESC": "Choisis un athlète dans l'effectif pour voir les métriques de performance, gérer les charges d'entraînement et suivre la progression.",
+    "BTN_INVITE_ATHLETES": "Inviter des athlètes",
+    "EMPTY_ROSTER_HINT": "Partagez un code d'invitation pour que vos athlètes rejoignent votre groupe."
   },
   "GROUP_MANAGEMENT": {
     "HEADER_TITLE": "Gestion",
@@ -1122,11 +1135,12 @@
     "SOURCE_MY_TRAININGS": "Mes entraînements",
     "TAG_MY_WORKOUTS": "Mes séances",
     "RESULTS_LABEL": "Résultats",
-    "EMPTY_STATE_HEADING": "Bibliothèque d'entraînements",
-    "EMPTY_STATE_DESC": "Sélectionne une séance dans la barre latérale pour voir ses détails, ou connecte Koval à Claude via MCP pour générer de nouveaux plans d'entraînement adaptés à ton profil depuis ton client IA.",
-    "BTN_CHAT_ASSISTANT": "Configurer la connexion MCP",
+    "EMPTY_STATE_HEADING": "Choisissez un entraînement",
+    "EMPTY_STATE_DESC": "Sélectionnez un entraînement dans la liste pour voir sa structure, le planifier ou le modifier — ou créez-en un nouveau.",
     "PAGE_TITLE_LEAD": "Parcourir & gérer",
-    "PAGE_TITLE_ACCENT": "vos séances"
+    "PAGE_TITLE_ACCENT": "vos séances",
+    "BTN_CREATE_WORKOUT": "Créer un entraînement",
+    "LINK_CONNECT_AI": "Ou générez des entraînements depuis Claude"
   },
   "WORKOUT_HISTORY": {
     "SIDEBAR_TITLE": "Activités",
@@ -1729,7 +1743,7 @@
     "TAB_RECORDS": "Records personnels",
     "TAB_ALIGNMENT": "Alignement au plan",
     "POWER_CURVE_TITLE": "Meilleure puissance par durée",
-    "VOLUME_TITLE": "Volume d'entraînement (TSS)",
+    "VOLUME_TITLE": "Volume d'entraînement",
     "BY_WEEK": "Par semaine",
     "BY_MONTH": "Par mois",
     "PERIOD": "Période",
@@ -1757,7 +1771,6 @@
   "BUILDER": {
     "CREATE_TITLE": "Créer un entraînement",
     "EDIT_TITLE": "Modifier l'entraînement",
-    "SUBTITLE": "constructeur",
     "METADATA": "Détails de l'entraînement",
     "METRICS": "Résumé",
     "PREVIEW": "Aperçu en direct",
@@ -1832,7 +1845,10 @@
     "SEC": "sec",
     "SET_PASSIVE_REST": "{{duration}} de repos passif",
     "SET_ACTIVE_REST": "{{duration}} de repos actif à {{intensity}} %",
-    "SET_LABEL_PLACEHOLDER": "ex. Série 3x"
+    "SET_LABEL_PLACEHOLDER": "ex. Série 3x",
+    "SAVE_HINT_TITLE_AND_BLOCKS": "Ajoutez un titre et au moins un bloc pour enregistrer",
+    "SAVE_HINT_TITLE": "Ajoutez un titre pour enregistrer",
+    "SAVE_HINT_BLOCKS": "Ajoutez au moins un bloc pour enregistrer"
   },
   "PLANS": {
     "PAGE_TITLE": "Plans d'entraînement",
@@ -2861,5 +2877,15 @@
     "FINAL_HOW_IT_WORKS": "Comment ça marche",
     "FOOTER_COPYRIGHT": "© {{year}} Koval Training",
     "FOOTER_LOGIN": "Se connecter"
+  },
+  "TRAINING_TYPE": {
+    "VO2MAX": "VO2max",
+    "THRESHOLD": "Seuil",
+    "SWEET_SPOT": "Sweet spot",
+    "ENDURANCE": "Endurance",
+    "SPRINT": "Sprint",
+    "RECOVERY": "Récupération",
+    "MIXED": "Mixte",
+    "TEST": "Test"
   }
 }

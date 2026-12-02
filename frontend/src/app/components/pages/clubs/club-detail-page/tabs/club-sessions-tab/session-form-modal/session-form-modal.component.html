@@ -1,6 +1,12 @@
 @if (isOpen && editingSession) {
-  <div class="modal-backdrop" (click)="close()">
-    <div class="modal glass" (click)="$event.stopPropagation()" data-testid="session-form-modal">
+  <div class="modal-backdrop" (click)="close()" (appCloseOnEscape)="close()">
+    <div
+      class="modal glass"
+      role="dialog"
+      aria-modal="true"
+      (click)="$event.stopPropagation()"
+      data-testid="session-form-modal"
+    >
       <div class="modal-header">
         <h3>{{ 'CLUB_SESSIONS.FORM_EDIT_TITLE' | translate }}</h3>
         <button class="close-btn" (click)="close()">&times;</button>

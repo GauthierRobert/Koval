@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AnalyticsService } from '../../../../services/analytics.service';
 import { DashboardVolumeChartComponent } from '../../dashboard/dashboard-volume-chart/dashboard-volume-chart.component';
 import { toDateKey } from '../../../../utils/date.utils';
+import { formatPeriodLabel } from './period-label';
 
 type VolumeMetric = 'time' | 'tss' | 'distance';
 
@@ -18,6 +19,7 @@ type VolumeMetric = 'time' | 'tss' | 'distance';
 })
 export class VolumePageComponent implements OnInit {
   private analyticsService = inject(AnalyticsService);
+  private translate = inject(TranslateService);
 
   volume$ = this.analyticsService.volume$;
   loading$ = this.analyticsService.loading$;
@@ -38,6 +40,10 @@ export class VolumePageComponent implements OnInit {
 
   loadData(): void {
     this.analyticsService.loadVolume(this.dateFrom, this.dateTo, this.volumeGroupBy);
+  }
+
+  periodLabel(period: string): string {
+    return formatPeriodLabel(period, this.translate.currentLang || 'en');
   }
 
   formatDuration(seconds: number): string {

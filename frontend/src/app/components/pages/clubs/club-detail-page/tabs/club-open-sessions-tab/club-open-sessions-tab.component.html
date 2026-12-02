@@ -31,8 +31,13 @@
 
   <!-- Create/Edit Form Modal -->
   @if (isFormOpen) {
-    <div class="form-overlay" (click)="closeForm()">
-      <div class="form-modal glass" (click)="$event.stopPropagation()">
+    <div class="form-overlay" (click)="closeForm()" (appCloseOnEscape)="closeForm()">
+      <div
+        class="form-modal glass"
+        role="dialog"
+        aria-modal="true"
+        (click)="$event.stopPropagation()"
+      >
         <h4>
           {{
             editingSession
@@ -194,8 +199,17 @@
 
 <!-- Cancel Session Confirmation Modal -->
 @if (showCancelConfirm && cancelTargetSession) {
-  <div class="form-overlay" (click)="closeCancelSessionModal()">
-    <div class="form-modal glass" (click)="$event.stopPropagation()">
+  <div
+    class="form-overlay"
+    (click)="closeCancelSessionModal()"
+    (appCloseOnEscape)="closeCancelSessionModal()"
+  >
+    <div
+      class="form-modal glass"
+      role="dialog"
+      aria-modal="true"
+      (click)="$event.stopPropagation()"
+    >
       <h4>{{ 'CLUB_SESSIONS.CANCEL_SESSION_DIALOG_TITLE' | translate }}</h4>
       <p class="cancel-text">
         {{ 'CLUB_SESSIONS.CANCEL_SINGLE_BODY' | translate: { title: cancelTargetSession.title } }}

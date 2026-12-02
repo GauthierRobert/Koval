@@ -6,11 +6,12 @@ import { TranslateModule } from '@ngx-translate/core';
 import { PlanService } from '../../../../services/plan.service';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import { PlanSportType, PlanStatus, TrainingPlan } from '../../../../models/plan.model';
+import { CloseOnEscapeDirective } from '../../../shared/close-on-escape/close-on-escape.directive';
 
 @Component({
   selector: 'app-plan-list-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, SportIconComponent],
+  imports: [CloseOnEscapeDirective, CommonModule, FormsModule, TranslateModule, SportIconComponent],
   templateUrl: './plan-list-page.component.html',
   styleUrl: './plan-list-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -87,5 +88,4 @@ export class PlanListPageComponent {
     this.planService.deletePlan(this.planToDelete.id).subscribe();
     this.planToDelete = null;
   }
-
 }

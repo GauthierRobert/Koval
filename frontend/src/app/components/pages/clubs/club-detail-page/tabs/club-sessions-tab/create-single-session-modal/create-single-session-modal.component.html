@@ -1,7 +1,9 @@
 @if (isOpen) {
-  <div class="modal-backdrop" (click)="close()">
+  <div class="modal-backdrop" (click)="close()" (appCloseOnEscape)="close()">
     <div
       class="modal glass"
+      role="dialog"
+      aria-modal="true"
       (click)="$event.stopPropagation()"
       data-testid="create-single-session-modal"
     >

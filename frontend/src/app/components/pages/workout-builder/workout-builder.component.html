@@ -2,7 +2,7 @@
   <!-- Banner header -->
   <div class="builder-banner glass">
     <div class="banner-left">
-      <a routerLink="/trainings" class="back-link">
+      <a routerLink="/trainings" class="back-link" [attr.aria-label]="'COMMON.BACK' | translate">
         <svg
           width="16"
           height="16"
@@ -23,17 +23,24 @@
           {{
             isEditing ? ('BUILDER.EDIT_TITLE' | translate) : ('BUILDER.CREATE_TITLE' | translate)
           }}
-          <span class="dim">{{ 'BUILDER.SUBTITLE' | translate }}</span>
         </span>
         <span class="banner-subtitle">
           {{ (blocks$ | async)?.length ?? 0 }} {{ 'BUILDER.BLOCKS' | translate }} &bull;
           {{ formattedDuration }} &bull; {{ estimatedTss }} TSS
+          @if (saveHintKey(); as hint) {
+            <span id="builder-save-hint" class="save-hint">&bull; {{ hint | translate }}</span>
+          }
         </span>
       </div>
     </div>
     <div class="banner-actions">
       <button class="btn-ghost" routerLink="/trainings">{{ 'COMMON.CANCEL' | translate }}</button>
-      <button class="btn-primary" (click)="save()" [disabled]="!canSave()">
+      <button
+        class="btn-primary"
+        (click)="save()"
+        [disabled]="!canSave()"
+        [attr.aria-describedby]="saveHintKey() ? 'builder-save-hint' : null"
+      >
         {{ isEditing ? ('COMMON.SAVE' | translate) : ('COMMON.CREATE' | translate) }}
       </button>
     </div>
@@ -46,8 +53,9 @@
         <h3>{{ 'BUILDER.METADATA' | translate }}</h3>
 
         <div class="form-field">
-          <label>{{ 'BUILDER.FIELD_TITLE' | translate }}</label>
+          <label for="builder-title">{{ 'BUILDER.FIELD_TITLE' | translate }}</label>
           <input
+            id="builder-title"
             type="text"
             [(ngModel)]="title"
             [placeholder]="'BUILDER.PLACEHOLDER_TITLE' | translate"
@@ -55,8 +63,9 @@
         </div>
 
         <div class="form-field">
-          <label>{{ 'BUILDER.FIELD_DESCRIPTION' | translate }}</label>
+          <label for="builder-description">{{ 'BUILDER.FIELD_DESCRIPTION' | translate }}</label>
           <textarea
+            id="builder-description"
             [(ngModel)]="description"
             rows="4"
             [placeholder]="'BUILDER.PLACEHOLDER_DESC' | translate"
@@ -65,18 +74,18 @@
 
         <div class="form-row-2">
           <div class="form-field">
-            <label>{{ 'BUILDER.FIELD_SPORT' | translate }}</label>
-            <select [(ngModel)]="sportType">
+            <label for="builder-sport">{{ 'BUILDER.FIELD_SPORT' | translate }}</label>
+            <select id="builder-sport" [(ngModel)]="sportType">
               @for (s of SPORT_TYPES; track s) {
-                <option [value]="s">{{ s }}</option>
+                <option [value]="s">{{ 'SPORT.' + s | translate }}</option>
               }
             </select>
           </div>
           <div class="form-field">
-            <label>{{ 'BUILDER.FIELD_TYPE' | translate }}</label>
-            <select [(ngModel)]="trainingType">
+            <label for="builder-type">{{ 'BUILDER.FIELD_TYPE' | translate }}</label>
+            <select id="builder-type" [(ngModel)]="trainingType">
               @for (t of TRAINING_TYPES; track t) {
-                <option [value]="t">{{ t }}</option>
+                <option [value]="t">{{ 'TRAINING_TYPE.' + t | translate }}</option>
               }
             </select>
           </div>

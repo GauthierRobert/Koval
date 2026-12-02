@@ -7,6 +7,8 @@ import {
   OnInit,
   signal,
   Signal,
+  ElementRef,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
@@ -72,6 +74,7 @@ export class RacesPageComponent implements OnInit {
   private router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private translate = inject(TranslateService);
+  private readonly detailPanel = viewChild<ElementRef<HTMLElement>>('detailPanel');
 
   // ───── Signals ─────
   readonly sportFacets = signal<SportFacet[]>([]);
@@ -268,6 +271,13 @@ export class RacesPageComponent implements OnInit {
     this.selectedRaceId.set(race.id);
     if (this.editingRaceId() && this.editingRaceId() !== race.id) {
       this.cancelEdit();
+    }
+    // Below 1024px the detail panel stacks under the list — bring it into view so the
+    // tap visibly does something.
+    if (typeof window !== 'undefined' && window.matchMedia('(max-width: 1024px)').matches) {
+      requestAnimationFrame(() =>
+        this.detailPanel()?.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+      );
     }
   }
 

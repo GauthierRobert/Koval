@@ -16,6 +16,7 @@ import {
   MeetingPointPickerComponent,
 } from '../../../../../../shared/meeting-point-picker/meeting-point-picker.component';
 import { SessionFormPayload } from '../session-form-mapper';
+import { CloseOnEscapeDirective } from '../../../../../../shared/close-on-escape/close-on-escape.directive';
 
 export interface RecurringTemplateCreateEvent {
   form: SessionFormPayload;
@@ -25,7 +26,13 @@ export interface RecurringTemplateCreateEvent {
 @Component({
   selector: 'app-create-recurring-template-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, MeetingPointPickerComponent],
+  imports: [
+    CloseOnEscapeDirective,
+    CommonModule,
+    FormsModule,
+    TranslateModule,
+    MeetingPointPickerComponent,
+  ],
   templateUrl: './create-recurring-template-modal.component.html',
   styleUrl: './create-recurring-template-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

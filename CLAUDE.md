@@ -60,7 +60,10 @@ npm run build                           # Production build → dist/
 npm test                                # Vitest (ng test)
 npm run e2e                             # Playwright headless
 npm run e2e:ui                          # Playwright UI mode
+npm run e2e:smoke                       # UI smoke suite against the in-repo mock API (no backend/Docker)
 ```
+
+`e2e-smoke/` runs the app against `e2e-smoke/mock-api/server.mjs` (fixture data, `--empty` for a brand-new account) and checks every page at desktop and mobile widths for console/API errors and horizontal overflow, plus key flows. When a page starts calling a new endpoint, add a route to the mock so the suite stays green. If the pre-installed Chromium differs from Playwright's pinned build, set `PW_CHROMIUM_PATH`.
 
 `scripts/set-env.js` reads `frontend/.env` (Firebase keys — see `.env.template`) and writes `src/environments/environment.ts` before build/serve.
 

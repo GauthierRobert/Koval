@@ -1,6 +1,11 @@
 @if (isOpen) {
-  <div class="modal-overlay" (click)="closed.emit()">
-    <div class="modal-content glass" (click)="$event.stopPropagation()">
+  <div class="modal-overlay" (click)="closed.emit()" (appCloseOnEscape)="closed.emit()">
+    <div
+      class="modal-content glass"
+      role="dialog"
+      aria-modal="true"
+      (click)="$event.stopPropagation()"
+    >
       <div class="modal-header">
         <h2 class="section-title">{{ 'PACING.MODAL_MODIFY_TITLE' | translate }}</h2>
         <button class="modal-close" (click)="closed.emit()">&times;</button>

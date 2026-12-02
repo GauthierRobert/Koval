@@ -296,8 +296,8 @@
 
 /* Hero */
 .hero-content {
-  padding: 60px;
-  max-width: 600px;
+  padding: var(--space-2xl);
+  max-width: 520px;
   text-align: center;
   border-radius: 32px;
   position: relative;
@@ -318,18 +318,30 @@
 }
 
 .hero-content h1 {
-  font-size: var(--text-4xl);
-  margin-bottom: 1.5rem;
+  font-size: var(--text-2xl);
+  margin-bottom: var(--space-md);
   font-family: var(--font-display);
   letter-spacing: -0.03em;
   color: var(--text-color);
 }
 
 .hero-content p {
-  font-size: 1.1rem;
+  font-size: var(--text-base);
   color: var(--text-muted);
   line-height: 1.6;
-  margin-bottom: 2rem;
+  margin-bottom: var(--space-lg);
+}
+
+.secondary-link {
+  display: block;
+  margin-top: var(--space-md);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.secondary-link:hover {
+  color: var(--accent-color);
 }
 
 .cta-btn {

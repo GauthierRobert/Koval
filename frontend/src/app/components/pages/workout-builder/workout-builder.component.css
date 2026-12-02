@@ -80,6 +80,10 @@
   font-weight: 500;
 }
 
+.save-hint {
+  color: var(--accent-color);
+}
+
 .banner-actions {
   display: flex;
   gap: 0.5rem;

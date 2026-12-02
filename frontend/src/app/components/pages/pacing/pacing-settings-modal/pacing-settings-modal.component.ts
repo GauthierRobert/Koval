@@ -5,11 +5,19 @@ import { TranslateModule } from '@ngx-translate/core';
 import { AthleteProfile } from '../../../../services/pacing.service';
 import { GpxUploadZoneComponent } from '../gpx-upload-zone/gpx-upload-zone.component';
 import { DisciplineSelectorComponent } from '../discipline-selector/discipline-selector.component';
+import { CloseOnEscapeDirective } from '../../../shared/close-on-escape/close-on-escape.directive';
 
 @Component({
   selector: 'app-pacing-settings-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, GpxUploadZoneComponent, DisciplineSelectorComponent],
+  imports: [
+    CloseOnEscapeDirective,
+    CommonModule,
+    FormsModule,
+    TranslateModule,
+    GpxUploadZoneComponent,
+    DisciplineSelectorComponent,
+  ],
   templateUrl: './pacing-settings-modal.component.html',
   styleUrl: './pacing-settings-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

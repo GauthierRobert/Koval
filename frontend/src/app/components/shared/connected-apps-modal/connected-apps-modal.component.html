@@ -1,8 +1,14 @@
 <div class="apps-backdrop" (click)="closed.emit()">
-  <div class="apps-modal glass" (click)="$event.stopPropagation()">
+  <div class="apps-modal glass" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
     <div class="header">
       <h3>{{ 'SETTINGS.SECTION_CONNECTED_APPS' | translate }}</h3>
-      <button class="close-btn" (click)="closed.emit()">&#10005;</button>
+      <button
+        class="close-btn"
+        (click)="closed.emit()"
+        [attr.aria-label]="'COMMON.CLOSE' | translate"
+      >
+        &#10005;
+      </button>
     </div>
     @if (user$ | async; as user) {
       <div class="apps-modal__body">

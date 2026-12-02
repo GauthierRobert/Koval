@@ -35,11 +35,13 @@ import { ClubSessionEntry } from '../calendar.utils';
 import { RaceGoalService } from '../../../../services/race-goal.service';
 import { formatTimeHMS } from '../../../shared/format/format.utils';
 import { SPORT_BANNER_COLORS } from '../../../../models/plan.model';
+import { CloseOnEscapeDirective } from '../../../shared/close-on-escape/close-on-escape.directive';
 
 @Component({
   selector: 'app-calendar-week-view',
   standalone: true,
   imports: [
+    CloseOnEscapeDirective,
     CommonModule,
     RouterModule,
     SportIconComponent,
@@ -161,6 +163,13 @@ export class CalendarWeekViewComponent {
 
   formatSessionDuration(session: SavedSession): string {
     return formatTimeHMS(session.totalDuration);
+  }
+
+  /** Strictly before today — a still-PENDING workout on such a day was missed. */
+  isPastDate(dateKey: string): boolean {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return new Date(dateKey + 'T00:00:00') < today;
   }
 
   isFutureDate(dateKey: string): boolean {

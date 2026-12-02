@@ -20,6 +20,7 @@ import {
   MeetingPointPickerComponent,
 } from '../../../../../../shared/meeting-point-picker/meeting-point-picker.component';
 import { SessionFormPayload } from '../session-form-mapper';
+import { CloseOnEscapeDirective } from '../../../../../../shared/close-on-escape/close-on-escape.directive';
 
 export interface SessionFormSaveEvent {
   form: SessionFormPayload;
@@ -31,7 +32,13 @@ export interface SessionFormSaveEvent {
 @Component({
   selector: 'app-session-form-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, MeetingPointPickerComponent],
+  imports: [
+    CloseOnEscapeDirective,
+    CommonModule,
+    FormsModule,
+    TranslateModule,
+    MeetingPointPickerComponent,
+  ],
   templateUrl: './session-form-modal.component.html',
   styleUrl: './session-form-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

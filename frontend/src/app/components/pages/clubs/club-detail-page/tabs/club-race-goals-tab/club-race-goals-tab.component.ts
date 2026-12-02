@@ -20,6 +20,7 @@ import {
   TimelinePriority,
 } from '../../../../../shared/goal-timeline/goal-timeline.component';
 import { uiLocale } from '../../../../../../utils/locale.util';
+import { CloseOnEscapeDirective } from '../../../../../shared/close-on-escape/close-on-escape.directive';
 
 type ViewMode = 'timeline' | 'list';
 type AddPriority = 'A' | 'B' | 'C';
@@ -27,7 +28,13 @@ type AddPriority = 'A' | 'B' | 'C';
 @Component({
   selector: 'app-club-race-goals-tab',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, GoalTimelineComponent],
+  imports: [
+    CloseOnEscapeDirective,
+    CommonModule,
+    FormsModule,
+    TranslateModule,
+    GoalTimelineComponent,
+  ],
   templateUrl: './club-race-goals-tab.component.html',
   styleUrl: './club-race-goals-tab.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,15 +1,15 @@
-import {ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit} from '@angular/core';
-import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {CommonModule} from '@angular/common';
-import {FormsModule} from '@angular/forms';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
-import {BehaviorSubject, combineLatest, forkJoin} from 'rxjs';
-import {map, switchMap} from 'rxjs/operators';
-import {Group, GroupService} from '../../../services/group.service';
-import {CoachService, InviteCode} from '../../../services/coach.service';
-import {User} from '../../../services/auth.service';
-import {Router} from '@angular/router';
-import {TrainingActionModalComponent} from '../../shared/training-action-modal/training-action-modal.component';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { BehaviorSubject, combineLatest, forkJoin } from 'rxjs';
+import { map, switchMap } from 'rxjs/operators';
+import { Group, GroupService } from '../../../services/group.service';
+import { CoachService, InviteCode } from '../../../services/coach.service';
+import { User } from '../../../services/auth.service';
+import { Router } from '@angular/router';
+import { TrainingActionModalComponent } from '../../shared/training-action-modal/training-action-modal.component';
 
 @Component({
   selector: 'app-group-management',
@@ -24,21 +24,28 @@ export class GroupManagementComponent implements OnInit {
   private athletesSubject = new BehaviorSubject<User[]>([]);
   private inviteCodesSubject = new BehaviorSubject<InviteCode[]>([]);
 
-  groupData$ = combineLatest([this.groupsSubject, this.athletesSubject, this.inviteCodesSubject]).pipe(
-    map(([groups, athletes, codes]) => groups.map(group => {
-      const matchingCode = codes.find(c => c.groupIds.includes(group.id) && c.active);
-      return {
-        ...group,
-        groupAthletes: athletes.filter(a => a.groups?.includes(group.name)),
-        inviteCode: matchingCode?.code,
-      };
-    }))
+  groupData$ = combineLatest([
+    this.groupsSubject,
+    this.athletesSubject,
+    this.inviteCodesSubject,
+  ]).pipe(
+    map(([groups, athletes, codes]) =>
+      groups.map((group) => {
+        const matchingCode = codes.find((c) => c.groupIds.includes(group.id) && c.active);
+        return {
+          ...group,
+          groupAthletes: athletes.filter((a) => a.groups?.includes(group.name)),
+          inviteCode: matchingCode?.code,
+        };
+      }),
+    ),
   );
 
   editingGrouId: string | null = null;
   editingName = '';
   newGroupName = '';
-  newGroupMaxAthletes = 0;
+  /** Empty means unlimited (sent as 0); the placeholder explains it. */
+  newGroupMaxAthletes: number | null = null;
 
   copiedCodeId: string | null = null;
 
@@ -53,7 +60,7 @@ export class GroupManagementComponent implements OnInit {
   constructor(
     private groupService: GroupService,
     private coachService: CoachService,
-    private router: Router
+    private router: Router,
   ) {}
 
   ngOnInit(): void {
@@ -61,22 +68,25 @@ export class GroupManagementComponent implements OnInit {
   }
 
   private loadGroups(): void {
-    this.groupService.getGroups().pipe(
-      switchMap((groups) => {
-        this.groupsSubject.next(groups);
-        return forkJoin({
-          athletes: this.coachService.getAthletes(),
-          codes: this.coachService.getInviteCodes(),
-        });
-      }),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe({
-      next: ({ athletes, codes }) => {
-        this.athletesSubject.next(athletes);
-        this.inviteCodesSubject.next(codes);
-      },
-      error: () => this.groupsSubject.next([]),
-    });
+    this.groupService
+      .getGroups()
+      .pipe(
+        switchMap((groups) => {
+          this.groupsSubject.next(groups);
+          return forkJoin({
+            athletes: this.coachService.getAthletes(),
+            codes: this.coachService.getInviteCodes(),
+          });
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: ({ athletes, codes }) => {
+          this.athletesSubject.next(athletes);
+          this.inviteCodesSubject.next(codes);
+        },
+        error: () => this.groupsSubject.next([]),
+      });
   }
 
   startEdit(group: Group): void {
@@ -94,7 +104,9 @@ export class GroupManagementComponent implements OnInit {
         this.editingGrouId = null;
         this.loadGroups();
       },
-      error: () => { this.editingGrouId = null; },
+      error: () => {
+        this.editingGrouId = null;
+      },
     });
   }
 
@@ -112,11 +124,11 @@ export class GroupManagementComponent implements OnInit {
   createGroup(): void {
     if (!this.newGroupName.trim()) return;
     const name = this.newGroupName.trim();
-    const maxAthletes = this.newGroupMaxAthletes;
+    const maxAthletes = this.newGroupMaxAthletes ?? 0;
     this.groupService.createGroup(name, maxAthletes).subscribe({
       next: (created) => {
         this.newGroupName = '';
-        this.newGroupMaxAthletes = 0;
+        this.newGroupMaxAthletes = null;
         // Auto-generate random invite code for the new group
         this.coachService.generateInviteCode([created.id], maxAthletes || 0).subscribe({
           next: () => this.loadGroups(),
@@ -128,7 +140,12 @@ export class GroupManagementComponent implements OnInit {
   }
 
   deleteGroup(group: Group): void {
-    if (!confirm(this.translate.instant('GROUP_MANAGEMENT.DELETE_GROUP_CONFIRM', { name: group.name }))) return;
+    if (
+      !confirm(
+        this.translate.instant('GROUP_MANAGEMENT.DELETE_GROUP_CONFIRM', { name: group.name }),
+      )
+    )
+      return;
     this.groupService.deleteGroup(group.id).subscribe({
       next: () => this.loadGroups(),
       error: () => {},

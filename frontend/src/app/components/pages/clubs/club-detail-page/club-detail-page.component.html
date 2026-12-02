@@ -179,8 +179,7 @@
             [class.active]="activeTab === tab.id"
             (click)="selectTab(tab.id, activeTab)"
           >
-            <span class="tab-label-full">{{ tab.label | translate }}</span>
-            <span class="tab-label-short">{{ tab.shortLabel | translate }}</span>
+            {{ tab.label | translate }}
           </button>
         }
       </div>

@@ -11,11 +11,12 @@ import {
   CreateClubData,
 } from '../../../../services/club.service';
 import { SkeletonComponent } from '../../../shared/skeleton/skeleton.component';
+import { CloseOnEscapeDirective } from '../../../shared/close-on-escape/close-on-escape.directive';
 
 @Component({
   selector: 'app-clubs-list-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, SkeletonComponent],
+  imports: [CloseOnEscapeDirective, CommonModule, FormsModule, TranslateModule, SkeletonComponent],
   templateUrl: './clubs-list-page.component.html',
   styleUrl: './clubs-list-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

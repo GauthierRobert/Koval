@@ -653,6 +653,10 @@ function drawXAxisTicks(
   H: number,
   mB: number,
 ): void {
+  // Right edge of the last drawn label: labels that would collide with it are skipped
+  // (the grid line is still drawn) so narrow screens never get overlapping dates.
+  let lastLabelRight = -Infinity;
+  const LABEL_GAP = 8;
   const tick = (dateStr: string, label: string) => {
     const x = xOf(dateStr);
     ctx.save();
@@ -664,8 +668,11 @@ function drawXAxisTicks(
     ctx.lineTo(x, H - mB);
     ctx.stroke();
     ctx.restore();
-    ctx.fillStyle = axisInk(0.45);
     ctx.font = FONT_SM;
+    const half = ctx.measureText(label).width / 2;
+    if (x - half < lastLabelRight + LABEL_GAP) return;
+    lastLabelRight = x + half;
+    ctx.fillStyle = axisInk(0.45);
     ctx.textAlign = 'center';
     ctx.fillText(label, x, H - 10);
   };

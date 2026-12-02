@@ -392,8 +392,13 @@
 
   <!-- Activation Dialog (specialized) -->
   @if (confirmAction === 'activate') {
-    <div class="modal-backdrop" (click)="closeConfirm()">
-      <div class="modal glass small-modal" (click)="$event.stopPropagation()">
+    <div class="modal-backdrop" (click)="closeConfirm()" (appCloseOnEscape)="closeConfirm()">
+      <div
+        class="modal glass small-modal"
+        role="dialog"
+        aria-modal="true"
+        (click)="$event.stopPropagation()"
+      >
         <div class="modal-header">
           <h3>{{ 'PLANS.ACTIVATE_DIALOG_TITLE' | translate }}</h3>
           <button class="close-btn" (click)="closeConfirm()">&times;</button>
@@ -446,8 +451,13 @@
 
   <!-- Generic Confirmation Dialog (delete/pause/complete) -->
   @if (confirmAction && confirmAction !== 'activate') {
-    <div class="modal-backdrop" (click)="closeConfirm()">
-      <div class="modal glass small-modal" (click)="$event.stopPropagation()">
+    <div class="modal-backdrop" (click)="closeConfirm()" (appCloseOnEscape)="closeConfirm()">
+      <div
+        class="modal glass small-modal"
+        role="dialog"
+        aria-modal="true"
+        (click)="$event.stopPropagation()"
+      >
         <div class="modal-header">
           @switch (confirmAction) {
             @case ('delete') {

@@ -194,8 +194,8 @@
 
 <!-- Goal Form Modal (preserved from previous design) -->
 @if (isFormOpen) {
-  <div class="modal-backdrop" (click)="closeForm()">
-    <div class="modal glass" (click)="$event.stopPropagation()">
+  <div class="modal-backdrop" (click)="closeForm()" (appCloseOnEscape)="closeForm()">
+    <div class="modal glass" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <h3>
           {{

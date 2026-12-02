@@ -3,11 +3,12 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
 import { ClubTrainingSession } from '../../../../../../../services/club.service';
+import { CloseOnEscapeDirective } from '../../../../../../shared/close-on-escape/close-on-escape.directive';
 
 @Component({
   selector: 'app-cancel-session-dialogs',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule],
+  imports: [CloseOnEscapeDirective, CommonModule, FormsModule, TranslateModule],
   templateUrl: './cancel-session-dialogs.component.html',
   styleUrl: './cancel-session-dialogs.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

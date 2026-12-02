@@ -117,31 +117,15 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
     map((codes) => codes.find((c) => c.active && !c.clubGroupId) ?? null),
   );
 
-  readonly tabs: Array<{ id: TabId; label: string; shortLabel: string }> = [
-    { id: 'feed', label: 'CLUB_DETAIL.TAB_FEED', shortLabel: 'CLUB_DETAIL.TAB_FEED_SHORT' },
-    {
-      id: 'sessions',
-      label: 'CLUB_DETAIL.TAB_SESSIONS',
-      shortLabel: 'CLUB_DETAIL.TAB_SESSIONS_SHORT',
-    },
-    {
-      id: 'members',
-      label: 'CLUB_DETAIL.TAB_MEMBERS',
-      shortLabel: 'CLUB_DETAIL.TAB_MEMBERS_SHORT',
-    },
-    { id: 'stats', label: 'CLUB_DETAIL.TAB_STATS', shortLabel: 'CLUB_DETAIL.TAB_STATS_SHORT' },
-    {
-      id: 'race-goals',
-      label: 'CLUB_DETAIL.TAB_RACE_GOALS',
-      shortLabel: 'CLUB_DETAIL.TAB_RACE_GOALS_SHORT',
-    },
-    { id: 'tests', label: 'CLUB_DETAIL.TAB_TESTS', shortLabel: 'CLUB_DETAIL.TAB_TESTS_SHORT' },
-    {
-      id: 'gazette',
-      label: 'CLUB_DETAIL.TAB_GAZETTE',
-      shortLabel: 'CLUB_DETAIL.TAB_GAZETTE_SHORT',
-    },
-    { id: 'chat', label: 'CLUB_DETAIL.TAB_CHAT', shortLabel: 'CLUB_DETAIL.TAB_CHAT_SHORT' },
+  readonly tabs: Array<{ id: TabId; label: string }> = [
+    { id: 'feed', label: 'CLUB_DETAIL.TAB_FEED' },
+    { id: 'sessions', label: 'CLUB_DETAIL.TAB_SESSIONS' },
+    { id: 'members', label: 'CLUB_DETAIL.TAB_MEMBERS' },
+    { id: 'stats', label: 'CLUB_DETAIL.TAB_STATS' },
+    { id: 'race-goals', label: 'CLUB_DETAIL.TAB_RACE_GOALS' },
+    { id: 'tests', label: 'CLUB_DETAIL.TAB_TESTS' },
+    { id: 'gazette', label: 'CLUB_DETAIL.TAB_GAZETTE' },
+    { id: 'chat', label: 'CLUB_DETAIL.TAB_CHAT' },
   ];
 
   ngOnInit(): void {

@@ -26,11 +26,13 @@ import {
   TimelineItem,
   TimelinePriority,
 } from '../../shared/goal-timeline/goal-timeline.component';
+import { CloseOnEscapeDirective } from '../../shared/close-on-escape/close-on-escape.directive';
 
 @Component({
   selector: 'app-goals-page',
   standalone: true,
   imports: [
+    CloseOnEscapeDirective,
     CommonModule,
     FormsModule,
     TranslateModule,

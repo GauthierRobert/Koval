@@ -22,6 +22,7 @@
 
 .rm-panel-hd {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -44,13 +45,15 @@
 
 .rm-legend {
   display: flex;
-  gap: 14px;
+  flex-wrap: wrap;
+  gap: 6px 14px;
   font-size: 0.7rem;
   color: var(--text-50);
 }
 
 .rm-legend span {
   display: inline-flex;
+  white-space: nowrap;
   align-items: center;
   gap: 5px;
 }

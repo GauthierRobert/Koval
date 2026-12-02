@@ -1,0 +1,153 @@
+.gs-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: 20px 22px;
+  border-radius: var(--radius-xl);
+}
+
+.gs-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.gs-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-color);
+}
+
+.gs-progress {
+  margin: 2px 0 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.gs-dismiss {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    background 0.15s ease;
+}
+
+.gs-dismiss:hover {
+  color: var(--text-color);
+  background: var(--overlay-5);
+}
+
+.gs-bar {
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--overlay-5);
+  overflow: hidden;
+}
+
+.gs-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent-color);
+  transition: width 0.2s ease;
+}
+
+.gs-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.gs-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.gs-check {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-top: 8px;
+  border-radius: 50%;
+  border: 1.5px solid var(--overlay-20);
+  color: var(--on-primary-color);
+}
+
+.gs-step.done .gs-check {
+  border-color: var(--success-color);
+  background: var(--success-color);
+}
+
+.gs-step-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  margin-left: -8px;
+  border-radius: var(--radius-md);
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  text-decoration: none;
+  background: none;
+  border: none;
+}
+
+.gs-step-link {
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.gs-step-link:hover {
+  background: var(--overlay-5);
+}
+
+.gs-step-link:hover .gs-step-label {
+  color: var(--accent-color);
+}
+
+.gs-step-label {
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--text-color);
+}
+
+.gs-step.done .gs-step-label {
+  color: var(--text-muted);
+  text-decoration: line-through;
+  text-decoration-color: var(--text-dim);
+}
+
+.gs-step-hint {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

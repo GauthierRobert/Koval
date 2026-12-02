@@ -22,6 +22,7 @@ import { DashboardFocusCardComponent } from './dashboard-focus-card/dashboard-fo
 import { DashboardClubCardsComponent } from './dashboard-club-cards/dashboard-club-cards.component';
 import { DashboardVolumeChartComponent } from './dashboard-volume-chart/dashboard-volume-chart.component';
 import { LastActivityCardComponent } from './last-activity-card/last-activity-card.component';
+import { DashboardGettingStartedComponent } from './dashboard-getting-started/dashboard-getting-started.component';
 
 function toDateKey(d: Date): string {
   const y = d.getFullYear();
@@ -96,6 +97,7 @@ function computeWeekMetrics(sessions: SavedSession[]): WeekMetrics {
     DashboardClubCardsComponent,
     DashboardVolumeChartComponent,
     LastActivityCardComponent,
+    DashboardGettingStartedComponent,
   ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.css',

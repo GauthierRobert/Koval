@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, Subject } from 'rxjs';
 
 const COLLAPSED_KEY = 'koval.sidebar.collapsed';
 const GROUPS_KEY = 'koval.sidebar.closedGroups';
@@ -40,6 +40,14 @@ export class ShellUiService {
 
   private readonly paletteSubject = new BehaviorSubject<boolean>(false);
   readonly paletteOpen$ = this.paletteSubject.asObservable();
+
+  private readonly connectedAppsRequestSubject = new Subject<void>();
+  /** Pages ask the shell to open the "Connected apps" dialog (it lives in the app nav). */
+  readonly connectedAppsRequests$ = this.connectedAppsRequestSubject.asObservable();
+
+  requestConnectedApps(): void {
+    this.connectedAppsRequestSubject.next();
+  }
 
   toggleSidebar(): void {
     const next = !this.collapsedSubject.value;

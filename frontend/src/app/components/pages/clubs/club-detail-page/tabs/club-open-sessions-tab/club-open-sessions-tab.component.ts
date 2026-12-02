@@ -34,11 +34,13 @@ import { MeetingPointPickerComponent } from '../../../../../shared/meeting-point
 import { SessionCardComponent } from '../../../../../shared/session-card/session-card.component';
 import { SessionFormPayload } from '../club-sessions-tab/session-form-mapper';
 import { uiLocale } from '../../../../../../utils/locale.util';
+import { CloseOnEscapeDirective } from '../../../../../shared/close-on-escape/close-on-escape.directive';
 
 @Component({
   selector: 'app-club-open-sessions-tab',
   standalone: true,
   imports: [
+    CloseOnEscapeDirective,
     CommonModule,
     FormsModule,
     TranslateModule,

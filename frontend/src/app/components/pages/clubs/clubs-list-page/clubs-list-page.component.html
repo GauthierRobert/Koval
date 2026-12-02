@@ -157,10 +157,12 @@
 </div>
 
 @if (isFormOpen) {
-  <div class="modal-backdrop" (click)="closeForm()">
+  <div class="modal-backdrop" (click)="closeForm()" (appCloseOnEscape)="closeForm()">
     <div
       class="modal-card glass"
       data-testid="create-club-modal"
+      role="dialog"
+      aria-modal="true"
       (click)="$event.stopPropagation()"
     >
       <div class="modal-header">

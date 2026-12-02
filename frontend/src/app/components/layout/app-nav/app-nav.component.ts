@@ -1,5 +1,6 @@
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   DestroyRef,
   HostListener,
@@ -69,6 +70,7 @@ export class AppNavComponent {
   private readonly authService = inject(AuthService);
   private readonly translate = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly cdr = inject(ChangeDetectorRef);
   private readonly clubService = inject(ClubService);
   private readonly notificationCenter = inject(NotificationCenterService);
   readonly shell = inject(ShellUiService);
@@ -140,6 +142,11 @@ export class AppNavComponent {
         this.shell.closeDrawer();
         this.userMenuOpen = false;
       });
+
+    this.shell.connectedAppsRequests$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.openConnectedApps();
+      this.cdr.markForCheck();
+    });
 
     // Leaving the mobile breakpoint must never leave the drawer open.
     inject(ResponsiveService)

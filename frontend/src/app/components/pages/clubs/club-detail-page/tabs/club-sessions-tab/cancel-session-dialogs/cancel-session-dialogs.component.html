@@ -1,8 +1,14 @@
 <!-- Cancel Recurring Choice Dialog -->
 @if (showCancelRecurringChoice) {
-  <div class="modal-backdrop" (click)="closeCancelRecurringChoice.emit()">
+  <div
+    class="modal-backdrop"
+    (click)="closeCancelRecurringChoice.emit()"
+    (appCloseOnEscape)="closeCancelRecurringChoice.emit()"
+  >
     <div
       class="modal glass small-modal"
+      role="dialog"
+      aria-modal="true"
       (click)="$event.stopPropagation()"
       data-testid="recurring-cancel-dialog"
     >
@@ -52,9 +58,15 @@
 
 <!-- Cancel Session Confirmation Modal -->
 @if (showCancelConfirm && cancelTargetSession) {
-  <div class="modal-backdrop" (click)="onCloseCancelConfirm()">
+  <div
+    class="modal-backdrop"
+    (click)="onCloseCancelConfirm()"
+    (appCloseOnEscape)="onCloseCancelConfirm()"
+  >
     <div
       class="modal glass small-modal"
+      role="dialog"
+      aria-modal="true"
       (click)="$event.stopPropagation()"
       data-testid="cancel-confirm-modal"
     >
@@ -127,9 +139,15 @@
 
 <!-- Delete Confirmation Modal -->
 @if (showDeleteConfirm && deleteTargetSession) {
-  <div class="modal-backdrop" (click)="closeDeleteConfirm.emit()">
+  <div
+    class="modal-backdrop"
+    (click)="closeDeleteConfirm.emit()"
+    (appCloseOnEscape)="closeDeleteConfirm.emit()"
+  >
     <div
       class="modal glass small-modal"
+      role="dialog"
+      aria-modal="true"
       (click)="$event.stopPropagation()"
       data-testid="delete-confirm-modal"
     >

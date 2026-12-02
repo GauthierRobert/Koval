@@ -1,0 +1,121 @@
+import { expect, resetMockApi, test } from './fixtures';
+
+test.describe('workout library', () => {
+  test.beforeEach(() => resetMockApi());
+
+  test('search narrows the list and clear filters restores it', async ({ page, problems }) => {
+    await page.goto('/trainings');
+    const items = page.locator('.history-item');
+    await expect(items).toHaveCount(6);
+
+    const search = page.getByPlaceholder('Search workouts');
+    await search.fill('vo2');
+    await expect(items).toHaveCount(1);
+
+    await search.fill('no such workout');
+    await expect(page.getByText('No workouts match your filters')).toBeVisible();
+    await page.getByRole('button', { name: 'Clear filters' }).click();
+    await expect(items).toHaveCount(6);
+    await expect(search).toHaveValue('');
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('a new workout can be built and saved', async ({ page, problems, isMobile }) => {
+    test.skip(isMobile, 'three-panel builder flow is exercised on desktop');
+    await page.goto('/trainings/new');
+    const create = page.getByRole('button', { name: 'Create', exact: true });
+    await expect(create).toBeDisabled();
+    await expect(page.getByText('Add a title and at least one block to save')).toBeVisible();
+
+    await page.getByLabel('Title', { exact: true }).fill('Smoke test tempo');
+    await expect(page.getByText('Add at least one block to save')).toBeVisible();
+    await page.getByRole('button', { name: 'Add Block' }).click();
+
+    await expect(create).toBeEnabled();
+    await create.click();
+    await expect(page).toHaveURL(/\/trainings(\/|$)/);
+    await page.goto('/trainings');
+    await expect(page.locator('.history-item', { hasText: 'Smoke test tempo' })).toBeVisible();
+    expect(problems.errors).toEqual([]);
+  });
+});
+
+test.describe('dashboard getting started', () => {
+  test.beforeEach(() => resetMockApi({ empty: true }));
+
+  test('guides a new account and can be dismissed', async ({ page, problems }) => {
+    await page.goto('/dashboard');
+    const card = page.getByRole('region', { name: 'Get started with Koval' });
+    await expect(card).toBeVisible();
+
+    await card.getByRole('button', { name: /Connect Strava/ }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    await card.getByRole('button', { name: 'Hide this checklist' }).click();
+    await expect(card).toHaveCount(0);
+    await page.reload();
+    await expect(page.locator('#main-content')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Get started with Koval' })).toHaveCount(0);
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('is hidden for an established account', async ({ page, problems }) => {
+    await resetMockApi();
+    await page.goto('/dashboard');
+    await expect(page.getByText('Sweet spot 3x12').first()).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Get started with Koval' })).toHaveCount(0);
+    expect(problems.errors).toEqual([]);
+  });
+});
+
+test.describe('dialogs', () => {
+  test.beforeEach(() => resetMockApi());
+
+  test('Escape closes the new goal dialog', async ({ page, problems }) => {
+    await page.goto('/goals');
+    await page.getByRole('button', { name: /New goal/ }).first().click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('Escape closes the create club dialog', async ({ page, problems }) => {
+    await page.goto('/clubs');
+    await page.getByRole('button', { name: /Create club/ }).first().click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(problems.errors).toEqual([]);
+  });
+});
+
+test.describe('calendar', () => {
+  test.beforeEach(() => resetMockApi());
+
+  test('flags yesterday’s unfinished workout as missed', async ({ page, problems, isMobile }) => {
+    test.skip(isMobile, 'week grid assertions target the desktop layout');
+    await page.goto('/calendar');
+    await expect(page.locator('.status-badge--missed')).toHaveCount(1);
+    await expect(page.locator('.status-badge--missed')).toHaveText(/missed/i);
+    expect(problems.errors).toEqual([]);
+  });
+});
+
+test.describe('command palette', () => {
+  test.beforeEach(() => resetMockApi());
+
+  test('navigates to a destination by keyword', async ({ page, problems, isMobile }) => {
+    test.skip(isMobile, 'keyboard shortcut is desktop-only');
+    await page.goto('/dashboard');
+    await expect(page.locator('#main-content')).toBeVisible();
+    await page.keyboard.press('Control+k');
+    const input = page.getByPlaceholder(/search/i).last();
+    await input.fill('volume');
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/analytics\/volume$/);
+    expect(problems.errors).toEqual([]);
+  });
+});

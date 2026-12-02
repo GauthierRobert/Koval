@@ -249,7 +249,12 @@
     "BTN_UNFAVORITE_TITLE": "Remove from favorites",
     "DELETE_CONFIRM": "Delete \"{{title}}\"?",
     "EMPTY_NO_TRAININGS": "No trainings yet",
-    "EMPTY_HINT": "Create your first one to get started"
+    "EMPTY_HINT": "Create your first one to get started",
+    "SEARCH_PLACEHOLDER": "Search workouts",
+    "BTN_NEW": "New",
+    "EMPTY_NO_MATCH": "No workouts match your filters",
+    "EMPTY_NO_MATCH_HINT": "Try another search or clear the filters.",
+    "BTN_CLEAR_FILTERS": "Clear filters"
   },
   "TRAINING_TAGS": {
     "ADD": "Add tag",
@@ -338,7 +343,7 @@
     "REMINDER_NO_TRAINING_LINKED": "No training linked",
     "BTN_LINK_TRAINING": "Link training",
     "CARD_TODAYS_FOCUS": "Today's focus",
-    "FOCUS_REST_DAY": "Rest Day",
+    "FOCUS_REST_DAY": "Rest day",
     "FOCUS_REST_SUB": "No workout scheduled. Recovery is training too.",
     "BTN_VIEW_WORKOUT": "View workout",
     "DEFAULT_WORKOUT_TITLE": "Workout",
@@ -412,7 +417,21 @@
     "VOLUME_SPORT_BIKE": "Bike",
     "VOLUME_SPORT_RUN": "Run",
     "VOLUME_WEEK_SHORT": "W{{week}}",
-    "VOLUME_EMPTY": "No volume data"
+    "VOLUME_EMPTY": "No volume data",
+    "GS_TITLE": "Get started with Koval",
+    "GS_PROGRESS": "{{done}} of {{total}} done",
+    "GS_DISMISS": "Hide this checklist",
+    "GS_DONE": "Done",
+    "GS_REFERENCE": "Set your reference values",
+    "GS_REFERENCE_HINT": "FTP, threshold pace or CSS — they drive your zones and targets.",
+    "GS_CONNECT": "Connect Strava, Garmin or another app",
+    "GS_CONNECT_HINT": "Your activities are imported automatically.",
+    "GS_WORKOUT": "Create your first workout",
+    "GS_WORKOUT_HINT": "Build it block by block in the workout builder.",
+    "GS_SCHEDULE": "Schedule a workout",
+    "GS_SCHEDULE_HINT": "Add it to a day on your calendar.",
+    "GS_GOAL": "Set a race goal",
+    "GS_GOAL_HINT": "Pick a target race to plan your season around."
   },
   "AI_CHAT": {
     "SIDEBAR_SESSIONS_TITLE": "Sessions",
@@ -511,7 +530,11 @@
     "PLAN_WEEK": "Week",
     "MORE": "more",
     "SHOW_LESS": "Show less",
-    "PLAN_WEEK_PROGRESS": "W{{current}}/{{total}}"
+    "PLAN_WEEK_PROGRESS": "W{{current}}/{{total}}",
+    "STATUS_COMPLETED": "Done",
+    "STATUS_SKIPPED": "Skipped",
+    "STATUS_MISSED": "Missed",
+    "STATUS_MISSED_HINT": "Not completed yet — mark it done, link an activity or skip it"
   },
   "CALENDAR_MONTH": {
     "DAY_MON": "MON",
@@ -577,27 +600,16 @@
     "BTN_JOIN": "Join",
     "BTN_LEAVE": "Leave",
     "TAB_FEED": "Feed",
-    "TAB_FEED_SHORT": "Feed",
     "TAB_SESSIONS": "Sessions",
-    "TAB_SESSIONS_SHORT": "Sess.",
     "TAB_RECURRING_SESSIONS": "Weekly sessions",
-    "TAB_RECURRING_SESSIONS_SHORT": "Weekly",
     "TAB_MEMBERS": "Members",
-    "TAB_MEMBERS_SHORT": "Mbrs.",
     "TAB_STATS": "Stats",
-    "TAB_STATS_SHORT": "Stats",
     "TAB_LEADERBOARD": "Leaderboard",
-    "TAB_LEADERBOARD_SHORT": "Ranks",
     "TAB_OPEN_SESSIONS": "Sessions",
-    "TAB_OPEN_SESSIONS_SHORT": "Sess.",
     "TAB_RACE_GOALS": "Race goals",
-    "TAB_RACE_GOALS_SHORT": "Goals",
     "TAB_TESTS": "Tests",
-    "TAB_TESTS_SHORT": "Tests",
     "TAB_GAZETTE": "Gazette",
-    "TAB_GAZETTE_SHORT": "Gaz.",
     "TAB_CHAT": "Chat",
-    "TAB_CHAT_SHORT": "Chat",
     "CHAT_BADGE_CLUB": "Club",
     "CHAT_BADGE_GROUP": "Group",
     "CHAT_BADGE_OBJECTIVE": "Objective",
@@ -934,12 +946,11 @@
     "IMPORT_CSV_REASON": "Reason",
     "IMPORT_CSV_RESULT": "Created {{created}}, skipped {{skipped}}, errors {{errors}}",
     "NO_ATHLETES_WITH_TAG": "No athletes with tag \"{{tag}}\"",
-    "NO_ATHLETES_YET": "No athletes registered yet",
+    "NO_ATHLETES_YET": "No athletes yet",
     "HEADER_TITLE": "Coach",
     "HEADER_TITLE_DIM": "Management",
     "HEADER_SUBTITLE": "Athlete roster & performance tracking",
     "STAT_ROSTER": "Roster",
-    "STAT_PENDING": "Pending",
     "CHIP_FITNESS": "C:",
     "CHIP_FATIGUE": "A:",
     "CHIP_FORM": "F:",
@@ -1027,8 +1038,10 @@
     "PLANS_WEEK_OF": "Week {{current}} of {{total}}",
     "PLANS_ADHERENCE": "adherence",
     "PLANS_EMPTY": "No training plans for this athlete.",
-    "PLACEHOLDER_SELECT_ATHLETE": "Select an Athlete",
-    "PLACEHOLDER_SELECT_ATHLETE_DESC": "Choose an athlete from the roster to view performance metrics, manage training loads, and track progression."
+    "PLACEHOLDER_SELECT_ATHLETE": "Select an athlete",
+    "PLACEHOLDER_SELECT_ATHLETE_DESC": "Choose an athlete from the roster to view performance metrics, manage training loads, and track progression.",
+    "BTN_INVITE_ATHLETES": "Invite athletes",
+    "EMPTY_ROSTER_HINT": "Share an invite code so athletes can join your roster."
   },
   "GROUP_MANAGEMENT": {
     "HEADER_TITLE": "Group",
@@ -1122,11 +1135,12 @@
     "SOURCE_MY_TRAININGS": "My Trainings",
     "TAG_MY_WORKOUTS": "My Workouts",
     "RESULTS_LABEL": "Results",
-    "EMPTY_STATE_HEADING": "Training Library",
-    "EMPTY_STATE_DESC": "Select a workout from the sidebar to view its details, or connect Koval to Claude via MCP to generate new training plans tailored to your profile from your AI client.",
-    "BTN_CHAT_ASSISTANT": "Configure MCP connection",
+    "EMPTY_STATE_HEADING": "Pick a workout",
+    "EMPTY_STATE_DESC": "Select a workout from the list to see its structure, schedule it or edit it — or build a new one from scratch.",
     "PAGE_TITLE_LEAD": "Browse & manage",
-    "PAGE_TITLE_ACCENT": "your workouts"
+    "PAGE_TITLE_ACCENT": "your workouts",
+    "BTN_CREATE_WORKOUT": "Create a workout",
+    "LINK_CONNECT_AI": "Or generate workouts from Claude"
   },
   "WORKOUT_HISTORY": {
     "SIDEBAR_TITLE": "Activities",
@@ -1729,7 +1743,7 @@
     "TAB_RECORDS": "Personal Records",
     "TAB_ALIGNMENT": "Plan Alignment",
     "POWER_CURVE_TITLE": "Best Power by Duration",
-    "VOLUME_TITLE": "Training Volume (TSS)",
+    "VOLUME_TITLE": "Training volume",
     "BY_WEEK": "By week",
     "BY_MONTH": "By month",
     "PERIOD": "Period",
@@ -1755,9 +1769,8 @@
     "VOLUME_TAB_TIME": "Time"
   },
   "BUILDER": {
-    "CREATE_TITLE": "Create Workout",
-    "EDIT_TITLE": "Edit Workout",
-    "SUBTITLE": "builder",
+    "CREATE_TITLE": "Create workout",
+    "EDIT_TITLE": "Edit workout",
     "METADATA": "Workout Details",
     "METRICS": "Summary",
     "PREVIEW": "Live Preview",
@@ -1832,7 +1845,10 @@
     "SEC": "sec",
     "SET_PASSIVE_REST": "{{duration}} passive rest",
     "SET_ACTIVE_REST": "{{duration}} active rest @ {{intensity}}%",
-    "SET_LABEL_PLACEHOLDER": "e.g. 3x Set"
+    "SET_LABEL_PLACEHOLDER": "e.g. 3x Set",
+    "SAVE_HINT_TITLE_AND_BLOCKS": "Add a title and at least one block to save",
+    "SAVE_HINT_TITLE": "Add a title to save",
+    "SAVE_HINT_BLOCKS": "Add at least one block to save"
   },
   "PLANS": {
     "PAGE_TITLE": "Training Plans",
@@ -2154,7 +2170,7 @@
     "LABEL_AI_NOTES": "AI notes",
     "PLACEHOLDER_AI_NOTES": "Describe your zone conventions for the AI (e.g., 'Z2 = conversational pace, Z4 intervals use 1:1 rest')",
     "HINT_AI_NOTES": "These notes help the AI understand your coaching conventions when creating workouts.",
-    "EMPTY_EDITOR_HEADING": "Select A zone system",
+    "EMPTY_EDITOR_HEADING": "Select a zone system",
     "EMPTY_EDITOR_DESC": "Choose from the list or create a new zone system to configure training intensity ranges.",
     "CREATE_ZONE_SYSTEM_LABEL": "Create Zone System with AI",
     "REF_FTP_LABEL": "FTP (% of Threshold Power)",
@@ -2861,5 +2877,15 @@
     "FINAL_HOW_IT_WORKS": "How it works",
     "FOOTER_COPYRIGHT": "© {{year}} Koval Training",
     "FOOTER_LOGIN": "Log in"
+  },
+  "TRAINING_TYPE": {
+    "VO2MAX": "VO2max",
+    "THRESHOLD": "Threshold",
+    "SWEET_SPOT": "Sweet spot",
+    "ENDURANCE": "Endurance",
+    "SPRINT": "Sprint",
+    "RECOVERY": "Recovery",
+    "MIXED": "Mixed",
+    "TEST": "Test"
   }
 }

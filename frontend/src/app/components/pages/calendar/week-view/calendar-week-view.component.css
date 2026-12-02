@@ -260,6 +260,11 @@
   color: var(--sport-text, var(--success-color));
 }
 
+.status-badge--missed {
+  background: color-mix(in srgb, var(--accent-color) 12%, transparent);
+  color: var(--accent-color);
+}
+
 .workout-card--skipped .status-badge {
   background: color-mix(in srgb, var(--danger-color) 12%, transparent);
   color: var(--danger-color);
@@ -446,22 +451,24 @@
 }
 
 .workout-title {
-  font-weight: 800;
-  font-size: 0.72rem;
+  font-weight: 700;
+  font-size: 0.78rem;
   line-height: 1.25;
   color: var(--text-color);
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-transform: uppercase;
-  letter-spacing: 0.2px;
+  /* Narrow day columns: show up to two lines instead of clipping to a few letters. */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
 }
 
 /* ── Metrics row — icon-style like reference ─────────────────────── */
 .metrics-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.55rem;
+  gap: 0.15rem 0.55rem;
   padding: 0.2rem 0 0;
 }
 
@@ -485,7 +492,9 @@
   font-weight: 700;
 }
 
+/* Dots dangle at line starts once the row wraps; the flex gap separates metrics. */
 .metric-sep {
+  display: none;
   width: 2px;
   height: 2px;
   border-radius: 50%;

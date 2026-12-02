@@ -66,11 +66,13 @@ import {
   submitEditSession,
   unlinkSessionTraining,
 } from './club-sessions-tab.helpers';
+import { CloseOnEscapeDirective } from '../../../../../shared/close-on-escape/close-on-escape.directive';
 
 @Component({
   selector: 'app-club-sessions-tab',
   standalone: true,
   imports: [
+    CloseOnEscapeDirective,
     CommonModule,
     RouterModule,
     TranslateModule,

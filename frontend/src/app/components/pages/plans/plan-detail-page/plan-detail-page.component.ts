@@ -30,11 +30,13 @@ import {
 import { map, Observable, of, shareReplay } from 'rxjs';
 import { toDateKey } from '../../../../utils/date.utils';
 import { uiLocale } from '../../../../utils/locale.util';
+import { CloseOnEscapeDirective } from '../../../shared/close-on-escape/close-on-escape.directive';
 
 @Component({
   selector: 'app-plan-detail-page',
   standalone: true,
   imports: [
+    CloseOnEscapeDirective,
     CommonModule,
     FormsModule,
     RouterLink,

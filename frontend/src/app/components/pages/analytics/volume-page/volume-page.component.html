@@ -61,7 +61,7 @@
           <tbody>
             @for (entry of entries; track entry.period) {
               <tr>
-                <td>{{ entry.period }}</td>
+                <td>{{ periodLabel(entry.period) }}</td>
                 <td>{{ entry.totalTss | number: '1.0-0' }}</td>
                 <td>{{ formatDuration(entry.totalDurationSeconds) }}</td>
                 <td>{{ formatDistance(entry.totalDistanceMeters) }}</td>

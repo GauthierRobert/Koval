@@ -16,6 +16,7 @@ import {
   MeetingPointPickerComponent,
 } from '../../../../../../shared/meeting-point-picker/meeting-point-picker.component';
 import { SessionFormPayload } from '../session-form-mapper';
+import { CloseOnEscapeDirective } from '../../../../../../shared/close-on-escape/close-on-escape.directive';
 
 export interface SingleSessionCreateEvent {
   form: SessionFormPayload;
@@ -25,7 +26,13 @@ export interface SingleSessionCreateEvent {
 @Component({
   selector: 'app-create-single-session-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, MeetingPointPickerComponent],
+  imports: [
+    CloseOnEscapeDirective,
+    CommonModule,
+    FormsModule,
+    TranslateModule,
+    MeetingPointPickerComponent,
+  ],
   templateUrl: './create-single-session-modal.component.html',
   styleUrl: './create-single-session-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

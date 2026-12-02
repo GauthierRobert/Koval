@@ -24,7 +24,10 @@ import { SetEditorFormComponent } from './set-editor-form/set-editor-form.compon
 import { BlockListItemComponent } from './block-list-item/block-list-item.component';
 import { SetBlockItemComponent } from './set-block-item/set-block-item.component';
 import { WorkoutChartBarComponent } from '../../shared/workout-visualization/workout-chart-bar/workout-chart-bar.component';
-import { getBlockColor as sharedGetBlockColor, formatBlockSize } from '../../shared/block-helpers/block-helpers';
+import {
+  getBlockColor as sharedGetBlockColor,
+  formatBlockSize,
+} from '../../shared/block-helpers/block-helpers';
 import {
   applySetEditToBlock,
   BlockEditFormState,
@@ -119,7 +122,16 @@ export class WorkoutBuilderComponent implements OnInit {
   editSetRestIntensity = 60;
   editSetPassiveRest = false;
 
-  readonly BLOCK_TYPES: BlockType[] = ['WARMUP', 'STEADY', 'INTERVAL', 'RAMP', 'COOLDOWN', 'FREE', 'PAUSE', 'TRANSITION'];
+  readonly BLOCK_TYPES: BlockType[] = [
+    'WARMUP',
+    'STEADY',
+    'INTERVAL',
+    'RAMP',
+    'COOLDOWN',
+    'FREE',
+    'PAUSE',
+    'TRANSITION',
+  ];
   readonly SPORT_TYPES: SportType[] = ['CYCLING', 'RUNNING', 'SWIMMING', 'BRICK'];
   readonly TRAINING_TYPES = TRAINING_TYPES;
 
@@ -207,7 +219,7 @@ export class WorkoutBuilderComponent implements OnInit {
         form,
         this.sportType,
       );
-      blocks[this.selectedBlockIndex] = {...current, elements};
+      blocks[this.selectedBlockIndex] = { ...current, elements };
     } else if (isSet(current)) {
       blocks[this.selectedBlockIndex] = applySetEditToBlock(current, {
         editSetReps: this.editSetReps,
@@ -400,7 +412,9 @@ export class WorkoutBuilderComponent implements OnInit {
     return computeBlockDuration(this.blocks);
   }
 
-  get formattedDuration(): string { return formatTotalDuration(this.estimatedDuration); }
+  get formattedDuration(): string {
+    return formatTotalDuration(this.estimatedDuration);
+  }
 
   // ── Save ──────────────────────────────────────────────────────────
 
@@ -414,9 +428,10 @@ export class WorkoutBuilderComponent implements OnInit {
       blocks: this.blocks,
     });
     this.saving = true;
-    const op$ = this.isEditing && this.trainingId
-      ? this.trainingService.updateTraining(this.trainingId, training)
-      : this.trainingService.createTraining(training);
+    const op$ =
+      this.isEditing && this.trainingId
+        ? this.trainingService.updateTraining(this.trainingId, training)
+        : this.trainingService.createTraining(training);
     op$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (result) => {
         this.saving = false;
@@ -424,13 +439,27 @@ export class WorkoutBuilderComponent implements OnInit {
       },
       error: (err) => {
         this.saving = false;
-        this.toast.show(err?.error?.message || err?.message || 'Failed to save training. Please try again.', 'error');
+        this.toast.show(
+          err?.error?.message || err?.message || 'Failed to save training. Please try again.',
+          'error',
+        );
       },
     });
   }
 
   canSave(): boolean {
     return !this.saving && this.title.trim().length > 0 && this.blocks.length > 0;
+  }
+
+  /** Explains why "Create"/"Save" is disabled, or null when the workout can be saved. */
+  saveHintKey(): string | null {
+    if (this.saving) return null;
+    const missingTitle = this.title.trim().length === 0;
+    const missingBlocks = this.blocks.length === 0;
+    if (missingTitle && missingBlocks) return 'BUILDER.SAVE_HINT_TITLE_AND_BLOCKS';
+    if (missingTitle) return 'BUILDER.SAVE_HINT_TITLE';
+    if (missingBlocks) return 'BUILDER.SAVE_HINT_BLOCKS';
+    return null;
   }
 
   // ── Helpers ───────────────────────────────────────────────────────
@@ -451,7 +480,9 @@ export class WorkoutBuilderComponent implements OnInit {
     return sharedGetBlockColor(block, this.sportType);
   }
 
-  formatSeconds(sec: number): string { return formatBlockSeconds(sec); }
+  formatSeconds(sec: number): string {
+    return formatBlockSeconds(sec);
+  }
 
   formatBlockDuration(block: WorkoutBlock): string {
     return formatBlockSize(block);

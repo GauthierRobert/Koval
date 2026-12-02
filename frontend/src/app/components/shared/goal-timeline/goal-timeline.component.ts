@@ -23,6 +23,7 @@ import {
   buildGridLines,
   buildMarkers,
   buildTicks,
+  thinTicks,
   clamp01,
   DAY_MS,
   formatDateShort,
@@ -130,7 +131,9 @@ export class GoalTimelineComponent<T = unknown> implements AfterViewInit, OnChan
   }
 
   get months(): AxisTick[] {
-    return buildTicks(this.windowStart, this.windowEndDate, this.spanMs);
+    // ~44px per label (uppercase mono month / short date) keeps neighbours apart.
+    const minGapPct = (44 / Math.max(this.trackWidthPx, 1)) * 100;
+    return thinTicks(buildTicks(this.windowStart, this.windowEndDate, this.spanMs), minGapPct);
   }
 
   get gridLines(): GridLine[] {

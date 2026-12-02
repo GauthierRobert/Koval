@@ -44,10 +44,6 @@
             <span class="value">{{ (athletes$ | async)?.length || 0 }}</span>
           }
         </div>
-        <div class="stat">
-          <span class="label">{{ 'COACH_DASHBOARD.STAT_PENDING' | translate }}</span>
-          <span class="value accent">4</span>
-        </div>
       </div>
     </div>
 
@@ -306,8 +302,16 @@
               <circle cx="12" cy="7" r="4" />
             </svg>
           </div>
-          <h3>{{ 'COACH_DASHBOARD.PLACEHOLDER_SELECT_ATHLETE' | translate }}</h3>
-          <p>{{ 'COACH_DASHBOARD.PLACEHOLDER_SELECT_ATHLETE_DESC' | translate }}</p>
+          @if (((athletes$ | async)?.length ?? 0) === 0 && (athletesLoading$ | async) === false) {
+            <h3>{{ 'COACH_DASHBOARD.NO_ATHLETES_YET' | translate }}</h3>
+            <p>{{ 'COACH_DASHBOARD.EMPTY_ROSTER_HINT' | translate }}</p>
+            <button type="button" class="btn-primary" (click)="addAthlete()">
+              {{ 'COACH_DASHBOARD.BTN_INVITE_ATHLETES' | translate }}
+            </button>
+          } @else {
+            <h3>{{ 'COACH_DASHBOARD.PLACEHOLDER_SELECT_ATHLETE' | translate }}</h3>
+            <p>{{ 'COACH_DASHBOARD.PLACEHOLDER_SELECT_ATHLETE_DESC' | translate }}</p>
+          }
         </div>
       </div>
     }

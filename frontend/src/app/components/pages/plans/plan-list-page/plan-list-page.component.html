@@ -162,8 +162,13 @@
 
 <!-- Delete Confirmation Modal -->
 @if (planToDelete) {
-  <div class="modal-backdrop" (click)="cancelDelete()">
-    <div class="modal glass small-modal" (click)="$event.stopPropagation()">
+  <div class="modal-backdrop" (click)="cancelDelete()" (appCloseOnEscape)="cancelDelete()">
+    <div
+      class="modal glass small-modal"
+      role="dialog"
+      aria-modal="true"
+      (click)="$event.stopPropagation()"
+    >
       <div class="modal-header">
         <h3>{{ 'PLANS.CONFIRM_DELETE_TITLE' | translate }}</h3>
         <button class="close-btn" (click)="cancelDelete()">&times;</button>

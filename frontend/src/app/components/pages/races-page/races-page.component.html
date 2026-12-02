@@ -375,7 +375,7 @@
     </section>
 
     <!-- ━━━ RIGHT — Detail panel ━━━ -->
-    <aside class="rp-detail">
+    <aside #detailPanel class="rp-detail" [class.rp-detail--empty]="!selectedRace()">
       @if (selectedRace(); as race) {
         @if (editingRaceId() !== race.id) {
           <!-- Hero -->
