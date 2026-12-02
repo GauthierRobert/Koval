@@ -74,7 +74,10 @@ export class AuthService {
 
   handleStravaCallback(code: string): Observable<{ token: string; user: User }> {
     return this.http
-      .get<{ token: string; user: User }>(`${this.apiUrl}/strava/callback?code=${code}`)
+      .get<{
+        token: string;
+        user: User;
+      }>(`${this.apiUrl}/strava/callback?code=${encodeURIComponent(code)}`)
       .pipe(
         tap((response) => {
           localStorage.setItem('token', response.token);
@@ -92,7 +95,10 @@ export class AuthService {
 
   handleGoogleCallback(code: string): Observable<{ token: string; user: User }> {
     return this.http
-      .get<{ token: string; user: User }>(`${this.apiUrl}/google/callback?code=${code}`)
+      .get<{
+        token: string;
+        user: User;
+      }>(`${this.apiUrl}/google/callback?code=${encodeURIComponent(code)}`)
       .pipe(
         tap((response) => {
           localStorage.setItem('token', response.token);
@@ -110,7 +116,10 @@ export class AuthService {
 
   handlePolarCallback(code: string): Observable<{ token: string; user: User }> {
     return this.http
-      .get<{ token: string; user: User }>(`${this.apiUrl}/polar/callback?code=${code}`)
+      .get<{
+        token: string;
+        user: User;
+      }>(`${this.apiUrl}/polar/callback?code=${encodeURIComponent(code)}`)
       .pipe(
         tap((response) => {
           localStorage.setItem('token', response.token);
@@ -128,7 +137,10 @@ export class AuthService {
 
   handleSuuntoCallback(code: string): Observable<{ token: string; user: User }> {
     return this.http
-      .get<{ token: string; user: User }>(`${this.apiUrl}/suunto/callback?code=${code}`)
+      .get<{
+        token: string;
+        user: User;
+      }>(`${this.apiUrl}/suunto/callback?code=${encodeURIComponent(code)}`)
       .pipe(
         tap((response) => {
           localStorage.setItem('token', response.token);
@@ -144,6 +156,17 @@ export class AuthService {
   getOAuthClientInfo(clientId: string): Observable<{ clientName: string }> {
     return this.http.get<{ clientName: string }>(
       `${environment.apiUrl}/oauth/client-info?client_id=${encodeURIComponent(clientId)}`,
+    );
+  }
+
+  /**
+   * Approves an MCP OAuth consent. The JWT travels in the Authorization header (added by the
+   * auth interceptor), never in the URL. Returns the client redirect URL carrying the auth code.
+   */
+  approveOAuthConsent(params: Record<string, string>): Observable<{ redirectUrl: string }> {
+    return this.http.post<{ redirectUrl: string }>(
+      `${environment.apiUrl}/oauth/authorize/consent`,
+      params,
     );
   }
 

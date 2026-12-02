@@ -2,16 +2,20 @@ import {
   AfterViewInit,
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
+  inject,
   Input,
   OnChanges,
   OnDestroy,
   ViewChild,
 } from '@angular/core';
+import { TranslateService } from '@ngx-translate/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { VolumeEntry } from '../../../../services/analytics.service';
 import {
   SPORT_COLORS,
-  SPORT_LABELS,
+  SPORT_LABEL_KEYS,
   SPORT_STACK,
   StackSegment,
   VolumeMetric,
@@ -77,6 +81,7 @@ export class DashboardVolumeChartComponent implements OnChanges, AfterViewInit, 
   @Input() metric: VolumeMetric = 'time';
 
   @ViewChild('canvas') private canvasRef!: ElementRef<HTMLCanvasElement>;
+  private readonly translate = inject(TranslateService);
   private ready = false;
   private ro: ResizeObserver | null = null;
   private themeObserver: MutationObserver | null = null;
@@ -89,6 +94,16 @@ export class DashboardVolumeChartComponent implements OnChanges, AfterViewInit, 
 
   private themeRgb: [number, number, number] = [255, 255, 255];
   private themeBgRgb: [number, number, number] = [16, 16, 22];
+
+  constructor() {
+    // Canvas text is drawn imperatively, so redraw when the UI language changes.
+    this.translate.onLangChange
+      .pipe(takeUntilDestroyed(inject(DestroyRef)))
+      .subscribe(() => this.ready && this.draw());
+  }
+
+  private weekLabel = (week: string): string =>
+    this.translate.instant('DASHBOARD.VOLUME_WEEK_SHORT', { week });
 
   ngAfterViewInit(): void {
     this.ready = true;
@@ -350,7 +365,7 @@ export class DashboardVolumeChartComponent implements OnChanges, AfterViewInit, 
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
     for (let i = 0; i < n; i++) {
-      ctx.fillText(formatWeekLabel(entries[i].period), toX(i), cssH - this.MB + 6);
+      ctx.fillText(formatWeekLabel(entries[i].period, this.weekLabel), toX(i), cssH - this.MB + 6);
     }
   }
 
@@ -400,7 +415,7 @@ export class DashboardVolumeChartComponent implements OnChanges, AfterViewInit, 
     const padding = 10;
     const lineH = 18;
     const dotR = 4;
-    const weekLabel = formatWeekLabel(entry.period);
+    const weekLabel = formatWeekLabel(entry.period, this.weekLabel);
     const totalVal = getTotalValue(entry, this.metric);
 
     const lines = [
@@ -409,7 +424,9 @@ export class DashboardVolumeChartComponent implements OnChanges, AfterViewInit, 
         .filter((s) => s.val > 0)
         .reverse()
         .map((s) => ({
-          label: SPORT_LABELS[s.sport] || s.sport,
+          label: SPORT_LABEL_KEYS[s.sport]
+            ? this.translate.instant(SPORT_LABEL_KEYS[s.sport])
+            : s.sport,
           value: formatTooltipValue(s.val, this.metric),
           color: SPORT_COLORS[s.sport],
         })),
@@ -458,6 +475,6 @@ export class DashboardVolumeChartComponent implements OnChanges, AfterViewInit, 
     ctx.font = '12px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('No volume data', w / 2, h / 2);
+    ctx.fillText(this.translate.instant('DASHBOARD.VOLUME_EMPTY'), w / 2, h / 2);
   }
 }

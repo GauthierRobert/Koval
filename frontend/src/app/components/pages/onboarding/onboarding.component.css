@@ -24,12 +24,10 @@
 }
 
 .logo-mark {
+  display: block;
   width: 48px;
   height: 48px;
-  background: var(--accent-color);
-  border-radius: var(--radius-lg);
   margin: 0 auto 1.2rem;
-  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
 }
 
 .onboarding-header h1 {
@@ -258,7 +256,7 @@
   gap: 0.5rem;
   font-size: 0.7rem;
   color: var(--text-muted);
-  background: var(--surface-raised);;
+  background: var(--surface-raised);
   border: 1px solid var(--glass-border);
   border-radius: var(--space-sm);
   padding: 0.75rem;
@@ -289,7 +287,7 @@
   color: var(--text-color, #ececf1);
 }
 
-.cgu-checkbox input[type="checkbox"] {
+.cgu-checkbox input[type='checkbox'] {
   accent-color: var(--accent-color, #ff9d00);
   width: 16px;
   height: 16px;

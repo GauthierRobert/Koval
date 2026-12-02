@@ -175,7 +175,11 @@
                 </div>
               }
               @if (lapsAvail || interpAvail) {
-                <div class="view-toggle" role="group" aria-label="Block overlay mode">
+                <div
+                  class="view-toggle"
+                  role="group"
+                  [attr.aria-label]="'SESSION_ANALYSIS.BLOCK_OVERLAY_MODE' | translate"
+                >
                   <button
                     class="toggle-pill"
                     [class.active]="blockMode === 'raw'"

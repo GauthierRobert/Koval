@@ -2,7 +2,6 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
-  DestroyRef,
   ElementRef,
   EventEmitter,
   Input,
@@ -10,12 +9,12 @@ import {
   ViewChild,
   inject,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { TrainingFilterService } from '../../../services/training-filter.service';
+import { TranslateModule } from '@ngx-translate/core';
+import { BehaviorSubject, combineLatest, Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
+import { TrainingFilterService } from '../../../services/training-filter.service';
 
 /**
  * Inline chip-style editor for user-defined training tags.
@@ -41,6 +40,7 @@ import { map } from 'rxjs/operators';
 export class TrainingTagEditorComponent {
   @Input() set tags(value: string[] | undefined | null) {
     this._tags = value ? [...value] : [];
+    this.syncSuggestions();
   }
   get tags(): string[] {
     return this._tags;
@@ -51,33 +51,35 @@ export class TrainingTagEditorComponent {
   @ViewChild('input') input?: ElementRef<HTMLInputElement>;
 
   private filterService = inject(TrainingFilterService);
-  private translate = inject(TranslateService);
-  private destroyRef = inject(DestroyRef);
   private cdr = inject(ChangeDetectorRef);
 
   _tags: string[] = [];
   editing = false;
   draft = '';
-  suggestions: string[] = [];
-  private vocabulary: string[] = [];
 
-  constructor() {
-    this.filterService.availableUserTags$
-      .pipe(
-        map((entries) => entries.map((e) => e.tag)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe((vocab) => {
-        this.vocabulary = vocab;
-        this.refreshSuggestions();
-      });
-  }
+  /** Current draft query and owned tags, pushed whenever either changes. */
+  private readonly suggestionInput$ = new BehaviorSubject<{ query: string; owned: string[] }>({
+    query: '',
+    owned: [],
+  });
+
+  /** Up to 6 tags from the user's vocabulary not yet on this training, matching the draft. */
+  readonly suggestions$: Observable<string[]> = combineLatest([
+    this.filterService.availableUserTags$.pipe(map((entries) => entries.map((e) => e.tag))),
+    this.suggestionInput$,
+  ]).pipe(
+    map(([vocabulary, { query, owned }]) => {
+      const ownedSet = new Set(owned);
+      const pool = vocabulary.filter((t) => !ownedSet.has(t));
+      return (query ? pool.filter((t) => t.includes(query)) : pool).slice(0, 6);
+    }),
+  );
 
   startEditing(): void {
     if (this.readonly) return;
     this.editing = true;
     this.draft = '';
-    this.refreshSuggestions();
+    this.syncSuggestions();
     queueMicrotask(() => this.input?.nativeElement.focus());
   }
 
@@ -99,7 +101,7 @@ export class TrainingTagEditorComponent {
   }
 
   onInput(): void {
-    this.refreshSuggestions();
+    this.syncSuggestions();
   }
 
   onKey(event: KeyboardEvent): void {
@@ -126,6 +128,7 @@ export class TrainingTagEditorComponent {
     const next = [...this._tags];
     next.splice(index, 1);
     this._tags = next;
+    this.syncSuggestions();
     this.tagsChange.emit(next);
   }
 
@@ -137,7 +140,7 @@ export class TrainingTagEditorComponent {
     }
     if (this._tags.includes(normalized)) {
       this.draft = '';
-      this.refreshSuggestions();
+      this.syncSuggestions();
       return;
     }
     if (this._tags.length >= 16) {
@@ -147,16 +150,12 @@ export class TrainingTagEditorComponent {
     const next = [...this._tags, normalized];
     this._tags = next;
     this.draft = '';
-    this.refreshSuggestions();
+    this.syncSuggestions();
     this.tagsChange.emit(next);
     this.cdr.markForCheck();
   }
 
-  private refreshSuggestions(): void {
-    const query = this.draft.trim().toLowerCase();
-    const owned = new Set(this._tags);
-    const pool = this.vocabulary.filter((t) => !owned.has(t));
-    this.suggestions = (query ? pool.filter((t) => t.includes(query)) : pool).slice(0, 6);
-    this.cdr.markForCheck();
+  private syncSuggestions(): void {
+    this.suggestionInput$.next({ query: this.draft.trim().toLowerCase(), owned: this._tags });
   }
 }

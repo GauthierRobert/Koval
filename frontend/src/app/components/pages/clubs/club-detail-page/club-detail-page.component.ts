@@ -23,7 +23,6 @@ import {
 } from '../../../../services/club.service';
 import { ClubSessionService } from '../../../../services/club-session.service';
 import { ClubFeedService } from '../../../../services/club-feed.service';
-import { AuthService } from '../../../../services/auth.service';
 import { ClubFeedTabComponent } from './tabs/club-feed-tab/club-feed-tab.component';
 import { ClubSessionsTabComponent } from './tabs/club-sessions-tab/club-sessions-tab.component';
 import { ClubMembersTabComponent } from './tabs/club-members-tab/club-members-tab.component';
@@ -37,7 +36,8 @@ import { ClubTestService } from '../../../../services/club-test.service';
 import { TrainingActionModalComponent } from '../../../shared/training-action-modal/training-action-modal.component';
 import { ChartPanelSkeletonComponent } from '../../../shared/skeleton/chart-panel-skeleton/chart-panel-skeleton.component';
 import { ActionContext } from '../../../../services/ai-action.service';
-import { BehaviorSubject, map, Observable } from 'rxjs';
+import { BehaviorSubject, distinctUntilChanged, map, Observable, shareReplay, take } from 'rxjs';
+import { uiLocale } from '../../../../utils/locale.util';
 
 type TabId =
   | 'feed'
@@ -80,14 +80,24 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
   private clubSessionService = inject(ClubSessionService);
   private clubFeedService = inject(ClubFeedService);
   private clubTestService = inject(ClubTestService);
-  private authService = inject(AuthService);
   private cdr = inject(ChangeDetectorRef);
   private translate = inject(TranslateService);
 
   selectedClub$ = this.clubService.selectedClub$;
-  currentUserId: string | null = null;
 
-  activeTab: TabId = 'sessions';
+  private readonly routeState$ = this.route.paramMap.pipe(
+    map((params) => ({
+      id: params.get('id') ?? '',
+      tab: this.parseTab(params.get('tab') ?? undefined),
+    })),
+    shareReplay({ bufferSize: 1, refCount: true }),
+  );
+
+  /** Tab selected by the `/clubs/:id/:tab` route. */
+  readonly activeTab$: Observable<TabId> = this.routeState$.pipe(
+    map((state) => state.tab),
+    distinctUntilChanged(),
+  );
   chatView: 'list' | 'chat' = 'list';
   loadedTabs = new Set<TabId>();
 
@@ -98,7 +108,6 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
   private aiSessionDate: string | undefined;
   aiExistingLinkedTrainings: GroupLinkedTraining[] = [];
   aiSessionGroupId?: string;
-  private clubGroups: ClubGroup[] = [];
   private destroyRef = inject(DestroyRef);
 
   copiedClubCodeId: string | null = null;
@@ -136,14 +145,9 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
   ];
 
   ngOnInit(): void {
-    this.authService.user$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((u) => {
-      this.currentUserId = u?.id ?? null;
-      this.cdr.markForCheck();
-    });
-
+    // Side effects of route changes: reset + load club data and lazily load the active tab's data.
     let prevId: string | null = null;
-    this.route.params.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
-      const id = params['id'] as string;
+    this.routeState$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(({ id, tab }) => {
       if (id !== prevId) {
         prevId = id;
         this.clubId = id;
@@ -154,7 +158,7 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
         this.clubFeedService.resetDetail();
         this.clubService.loadClubDetail(this.clubId);
       }
-      this.applyTab(this.parseTab(params['tab']));
+      this.applyTab(tab);
     });
 
     // Load invite codes early for header display (gated by role in template)
@@ -162,10 +166,6 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
       if (club && this.canManageInvites(club)) {
         this.clubService.loadInviteCodes(club.id);
       }
-    });
-
-    this.clubService.groups$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((groups) => {
-      this.clubGroups = groups;
     });
   }
 
@@ -176,8 +176,8 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
     this.clubTestService.resetDetail();
   }
 
-  selectTab(tab: TabId): void {
-    if (tab === this.activeTab) return;
+  selectTab(tab: TabId, activeTab: TabId | null): void {
+    if (tab === activeTab) return;
     this.router.navigate(['/clubs', this.clubId, tab]);
   }
 
@@ -187,7 +187,6 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
   }
 
   private applyTab(tab: TabId): void {
-    this.activeTab = tab;
     if (tab !== 'chat') this.chatView = 'list';
     if (this.loadedTabs.has(tab)) {
       this.cdr.markForCheck();
@@ -230,19 +229,25 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
 
   join(club: ClubDetail): void {
     this.isJoiningClub$.next(true);
-    this.clubService.joinClub(club.id).subscribe({
-      error: () => this.isJoiningClub$.next(false),
-      complete: () => this.isJoiningClub$.next(false),
-    });
+    this.clubService
+      .joinClub(club.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        error: () => this.isJoiningClub$.next(false),
+        complete: () => this.isJoiningClub$.next(false),
+      });
   }
 
   leave(club: ClubDetail): void {
     if (club.currentMemberRole === 'OWNER') return;
     this.isLeavingClub$.next(true);
-    this.clubService.leaveClub(club.id).subscribe({
-      error: () => this.isLeavingClub$.next(false),
-      complete: () => this.isLeavingClub$.next(false),
-    });
+    this.clubService
+      .leaveClub(club.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        error: () => this.isLeavingClub$.next(false),
+        complete: () => this.isLeavingClub$.next(false),
+      });
   }
 
   goBack(): void {
@@ -259,13 +264,20 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
   }
 
   openAiModalForSession(session: ClubTrainingSession): void {
+    // groups$ replays its latest value synchronously, so take(1) reads the current groups.
+    this.clubService.groups$
+      .pipe(take(1))
+      .subscribe((groups) => this.showAiModalForSession(session, groups));
+  }
+
+  private showAiModalForSession(session: ClubTrainingSession, groups: ClubGroup[]): void {
     this.aiContext = { clubId: this.clubId, sessionId: session.id };
     const groupName = session.clubGroupId
-      ? this.clubGroups.find((g) => g.id === session.clubGroupId)?.name
+      ? groups.find((g) => g.id === session.clubGroupId)?.name
       : undefined;
     this.aiSessionInfo = {
       scheduledAt: session.scheduledAt
-        ? new Date(session.scheduledAt).toLocaleString('en-US', {
+        ? new Date(session.scheduledAt).toLocaleString(uiLocale(), {
             weekday: 'short',
             month: 'short',
             day: 'numeric',

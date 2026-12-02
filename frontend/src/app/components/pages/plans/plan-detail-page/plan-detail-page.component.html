@@ -404,6 +404,7 @@
             <label>{{ 'PLANS.ACTIVATE_DIALOG_START_DATE' | translate }}</label>
             <input type="date" [(ngModel)]="activationStartDate" class="form-input" />
           </div>
+          @let athletes = (athletes$ | async) ?? [];
           @if (isCoach && athletes.length) {
             <div class="form-row">
               <label>{{ 'PLANS.ACTIVATE_DIALOG_ATHLETES' | translate }}</label>

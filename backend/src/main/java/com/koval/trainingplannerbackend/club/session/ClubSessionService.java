@@ -3,6 +3,7 @@ package com.koval.trainingplannerbackend.club.session;
 import com.koval.trainingplannerbackend.club.Club;
 import com.koval.trainingplannerbackend.club.ClubProperties;
 import com.koval.trainingplannerbackend.club.ClubRepository;
+import com.koval.trainingplannerbackend.club.ClubVisibility;
 import com.koval.trainingplannerbackend.club.activity.ClubActivityService;
 import com.koval.trainingplannerbackend.club.activity.ClubActivityType;
 import com.koval.trainingplannerbackend.club.dto.CalendarClubSessionResponse;
@@ -16,6 +17,8 @@ import com.koval.trainingplannerbackend.club.membership.ClubMembershipRepository
 import com.koval.trainingplannerbackend.club.recurring.RecurringSessionMaterializer;
 import com.koval.trainingplannerbackend.club.recurring.RecurringSessionTemplate;
 import com.koval.trainingplannerbackend.club.recurring.RecurringSessionTemplateRepository;
+import com.koval.trainingplannerbackend.config.exceptions.ForbiddenOperationException;
+import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
 import com.koval.trainingplannerbackend.notification.NotificationService;
 import org.springframework.stereotype.Service;
 
@@ -163,6 +166,7 @@ public class ClubSessionService {
     }
 
     public List<ClubTrainingSession> listSessions(String userId, String clubId, SessionCategory category) {
+        requireSessionReadAccess(userId, clubId);
         List<ClubTrainingSession> all = category != null
                 ? sessionRepository.findByClubIdAndCategoryOrderByScheduledAtDesc(clubId, category)
                 : sessionRepository.findByClubIdOrderByScheduledAtDesc(clubId);
@@ -179,6 +183,7 @@ public class ClubSessionService {
 
     public List<ClubTrainingSession> listSessions(String userId, String clubId, SessionCategory category,
                                                     LocalDateTime from, LocalDateTime to) {
+        requireSessionReadAccess(userId, clubId);
         List<ClubTrainingSession> materialized = category != null
                 ? sessionRepository.findByClubIdAndCategoryAndScheduledAtBetween(clubId, category, from, to)
                 : sessionRepository.findByClubIdAndScheduledAtBetween(clubId, from, to);
@@ -385,6 +390,22 @@ public class ClubSessionService {
                 Optional.ofNullable(resolved).map(GroupLinkedTraining::getTrainingDescription).orElse(null),
                 linkedTrainings,
                 s.getRecurringTemplateId());
+    }
+
+    /**
+     * Session lists (participants, locations, schedules) are visible to active members of the club,
+     * or to anyone for a PUBLIC club. Private clubs' sessions are not readable by outsiders.
+     */
+    private void requireSessionReadAccess(String userId, String clubId) {
+        boolean activeMember = membershipRepository.findByClubIdAndUserId(clubId, userId)
+                .map(m -> m.getStatus() == ClubMemberStatus.ACTIVE)
+                .orElse(false);
+        if (activeMember) return;
+        Club club = clubRepository.findById(clubId)
+                .orElseThrow(() -> new ResourceNotFoundException("Club not found"));
+        if (club.getVisibility() != ClubVisibility.PUBLIC) {
+            throw new ForbiddenOperationException("Not a member of this club", "CLUB_NOT_A_MEMBER");
+        }
     }
 
     private List<ClubTrainingSession> filterByGroupVisibility(String userId, String clubId,

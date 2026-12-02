@@ -1,0 +1,87 @@
+name: CI
+
+# Quality gate: runs the backend and frontend test suites on every pull
+# request, and gates every deploy (deploy.yml calls it on pushes to main).
+on:
+  pull_request:
+  # Pushes to main run this suite through deploy.yml, which deploys only if it passes.
+  workflow_call:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      # Integration tests use Testcontainers (Docker is available on GitHub runners)
+      # and the `test` profile stubs Anthropic, so no secrets are needed.
+      - name: Run tests
+        working-directory: backend
+        run: mvn -B -ntp test
+
+  frontend:
+    name: Frontend tests & build
+    runs-on: ubuntu-latest
+    env:
+      # set-env.js requires these; dummy values are enough to compile.
+      FIREBASE_API_KEY: ci
+      FIREBASE_AUTH_DOMAIN: ci
+      FIREBASE_PROJECT_ID: ci
+      FIREBASE_STORAGE_BUCKET: ci
+      FIREBASE_MESSAGING_SENDER_ID: ci
+      FIREBASE_APP_ID: ci
+      FIREBASE_VAPID_KEY: ci
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Generate environment
+        working-directory: frontend
+        run: node scripts/set-env.js
+
+      - name: Type-check
+        working-directory: frontend
+        run: npx tsc -p tsconfig.app.json --noEmit
+
+      - name: Unit tests
+        working-directory: frontend
+        run: npx ng test --watch=false
+
+      - name: i18n key parity
+        working-directory: frontend
+        run: |
+          node -e "
+          const en = require('./public/i18n/en.json');
+          const fr = require('./public/i18n/fr.json');
+          const flat = (o, p='') => Object.entries(o).flatMap(([k,v]) => typeof v === 'object' ? flat(v, p+k+'.') : [p+k]);
+          const e = new Set(flat(en)), f = new Set(flat(fr));
+          const diff = [...[...e].filter(k => !f.has(k)), ...[...f].filter(k => !e.has(k))];
+          if (diff.length) { console.error('i18n keys out of sync:', diff); process.exit(1); }
+          console.log('i18n in sync: ' + e.size + ' keys');
+          "
+
+      - name: Production build
+        working-directory: frontend
+        run: npx ng build --configuration production

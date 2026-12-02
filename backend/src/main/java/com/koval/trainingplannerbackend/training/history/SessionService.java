@@ -5,7 +5,9 @@ import com.koval.trainingplannerbackend.club.feed.SessionCompletedEvent;
 import com.koval.trainingplannerbackend.club.session.ClubTrainingSession;
 import com.koval.trainingplannerbackend.club.session.ClubTrainingSessionRepository;
 import com.koval.trainingplannerbackend.coach.CoachService;
+import com.koval.trainingplannerbackend.coach.ScheduledWorkout;
 import com.koval.trainingplannerbackend.coach.ScheduledWorkoutService;
+import com.koval.trainingplannerbackend.config.exceptions.ForbiddenOperationException;
 import com.koval.trainingplannerbackend.config.exceptions.ValidationException;
 import com.koval.trainingplannerbackend.goal.RaceGoalService;
 import com.koval.trainingplannerbackend.race.Race;
@@ -86,6 +88,7 @@ public class SessionService {
      * so the athlete is not pushed one notification per imported activity.
      */
     public CompletedSession saveSession(CompletedSession session, String userId, boolean notifyUser) {
+        guardForeignReferences(session, userId);
         prepareSession(session, userId);
         deleteSyntheticIfLinked(session);
 
@@ -103,6 +106,7 @@ public class SessionService {
     public CompletedSession linkSessionToSchedule(String sessionId, String scheduledWorkoutId, String userId) {
         CompletedSession session = findOwnedSession(sessionId, userId);
         if (session == null) return null;
+        requireOwnScheduledWorkout(scheduledWorkoutId, userId);
 
         clearPreviousLinkIfDifferent(session, scheduledWorkoutId);
 
@@ -398,6 +402,30 @@ public class SessionService {
             }
         }
         session.setGroupId(newGroupId);
+    }
+
+    /**
+     * Reject client-supplied ids that point at another user's data: an existing session id owned by
+     * someone else (save would otherwise overwrite it) or a scheduled workout that is not the caller's.
+     */
+    private void guardForeignReferences(CompletedSession session, String userId) {
+        if (session.getId() != null) {
+            repository.findById(session.getId())
+                    .filter(existing -> !userId.equals(existing.getUserId()))
+                    .ifPresent(existing -> {
+                        throw new ForbiddenOperationException("Not authorized to modify this session");
+                    });
+        }
+        if (session.getScheduledWorkoutId() != null) {
+            requireOwnScheduledWorkout(session.getScheduledWorkoutId(), userId);
+        }
+    }
+
+    private void requireOwnScheduledWorkout(String scheduledWorkoutId, String userId) {
+        ScheduledWorkout workout = scheduledWorkoutService.getScheduledWorkout(scheduledWorkoutId);
+        if (!userId.equals(workout.getAthleteId())) {
+            throw new ForbiddenOperationException("Not authorized to link this scheduled workout");
+        }
     }
 
     private CompletedSession findOwnedSession(String sessionId, String userId) {

@@ -1,0 +1,250 @@
+@if (vm$ | async; as vm) {
+  <!-- ───────── Sidebar (desktop) / drawer (mobile) ───────── -->
+  <aside
+    class="sidenav"
+    [class.is-collapsed]="vm.collapsed"
+    [class.is-open]="vm.drawerOpen"
+    [attr.aria-label]="'NAV.MAIN_LABEL' | translate"
+  >
+    <div class="sidenav-head">
+      <a class="brand" routerLink="/dashboard" [attr.aria-label]="'NAV.HOME_LABEL' | translate">
+        <img src="/assets/logo.svg" alt="" class="brand-logo" width="28" height="28" />
+        <span class="brand-name">Koval</span>
+      </a>
+      <button
+        type="button"
+        class="icon-btn collapse-btn"
+        (click)="shell.toggleSidebar()"
+        [attr.aria-label]="(vm.collapsed ? 'NAV.EXPAND' : 'NAV.COLLAPSE') | translate"
+        [attr.aria-expanded]="!vm.collapsed"
+      >
+        <app-nav-icon name="chevrons-left" [size]="16" />
+      </button>
+    </div>
+
+    <button type="button" class="search-btn" (click)="shell.openPalette()">
+      <app-nav-icon name="search" [size]="16" />
+      <span class="search-label">{{ 'NAV.SEARCH' | translate }}</span>
+      <kbd class="search-kbd">{{ isMac ? '⌘' : 'Ctrl' }} K</kbd>
+    </button>
+
+    <nav class="sidenav-scroll">
+      @for (group of vm.groups; track group.id) {
+        <div class="nav-group">
+          @if (group.labelKey) {
+            <button
+              type="button"
+              class="nav-group-label"
+              [attr.aria-expanded]="!vm.closedGroups.includes(group.id)"
+              (click)="shell.toggleGroup(group.id)"
+            >
+              <span>{{ group.labelKey | translate }}</span>
+              <app-nav-icon class="group-chevron" name="chevron-down" [size]="12" />
+            </button>
+          }
+          @for (item of group.items; track item.id) {
+            @if (vm.collapsed || !group.labelKey || !vm.closedGroups.includes(group.id)) {
+              <a
+                class="nav-item"
+                [routerLink]="item.route"
+                routerLinkActive="is-active"
+                ariaCurrentWhenActive="page"
+                [attr.title]="vm.collapsed ? (item.labelKey | translate) : null"
+              >
+                <app-nav-icon [name]="item.icon" />
+                <span class="nav-label">{{ item.labelKey | translate }}</span>
+              </a>
+              @if (item.id === 'clubs' && vm.clubs.length > 0) {
+                <div class="club-list">
+                  @for (club of vm.clubs; track club.id) {
+                    <a
+                      class="club-item"
+                      [routerLink]="['/clubs', club.id]"
+                      routerLinkActive="is-active"
+                      [attr.title]="club.name"
+                    >
+                      @if (club.logoUrl) {
+                        <img class="club-avatar" [src]="club.logoUrl" alt="" />
+                      } @else {
+                        <span class="club-avatar">{{ initial(club.name) }}</span>
+                      }
+                      <span class="nav-label">{{ club.name }}</span>
+                    </a>
+                  }
+                </div>
+              }
+            }
+          }
+        </div>
+      }
+    </nav>
+
+    <div class="sidenav-foot">
+      <button type="button" class="nav-item foot-btn" (click)="openNotifications()">
+        <span class="bell">
+          <app-nav-icon name="bell" />
+          @if ((unread$ | async) ?? 0; as unread) {
+            @if (unread > 0) {
+              <span class="badge" [attr.aria-label]="unread">{{
+                unread > 99 ? '99+' : unread
+              }}</span>
+            }
+          }
+        </span>
+        <span class="nav-label">{{ 'NAV.NOTIFICATIONS' | translate }}</span>
+      </button>
+
+      @if (user$ | async; as u) {
+        <div class="user-wrap">
+          <button
+            type="button"
+            class="user-btn"
+            (click)="toggleUserMenu($event)"
+            aria-haspopup="menu"
+            [attr.aria-expanded]="userMenuOpen"
+          >
+            <ng-container *ngTemplateOutlet="avatar; context: { $implicit: u }" />
+            <span class="user-meta">
+              <span class="user-name">{{ u.displayName || u.alias }}</span>
+              <span class="user-role">{{
+                (u.role === 'COACH' ? 'NAV.ROLE_COACH' : 'NAV.ROLE_ATHLETE') | translate
+              }}</span>
+            </span>
+            <app-nav-icon class="user-chevron" name="chevron-down" [size]="14" />
+          </button>
+
+          @if (userMenuOpen) {
+            <div class="menu-overlay" (click)="closeUserMenu()"></div>
+            <div class="user-menu" role="menu" (click)="$event.stopPropagation()">
+              <button type="button" role="menuitem" class="menu-item" (click)="openSettings()">
+                <app-nav-icon name="settings" [size]="16" />{{ 'NAV.SETTINGS' | translate }}
+              </button>
+              <button type="button" role="menuitem" class="menu-item" (click)="openMemberships()">
+                <app-nav-icon name="id-card" [size]="16" />{{ 'NAV.MEMBERSHIPS' | translate }}
+              </button>
+              <button type="button" role="menuitem" class="menu-item" (click)="openConnectedApps()">
+                <app-nav-icon name="link" [size]="16" />{{ 'NAV.CONNECTED_APPS' | translate }}
+              </button>
+              @for (item of accountItems; track item.id) {
+                <button type="button" role="menuitem" class="menu-item" (click)="goTo(item.route)">
+                  <app-nav-icon [name]="item.icon" [size]="16" />{{ item.labelKey | translate }}
+                </button>
+              }
+              <div class="menu-sep"></div>
+              <button type="button" role="menuitem" class="menu-item" (click)="toggleTheme()">
+                <app-nav-icon [name]="(scheme$ | async) === 'dark' ? 'sun' : 'moon'" [size]="16" />
+                {{
+                  ((scheme$ | async) === 'dark' ? 'NAV.LIGHT_MODE' : 'NAV.DARK_MODE') | translate
+                }}
+              </button>
+              <button type="button" role="menuitem" class="menu-item" (click)="toggleLanguage()">
+                <app-nav-icon name="globe" [size]="16" />{{ 'NAV.LANGUAGE' | translate }}
+                <span class="menu-trailing">{{ currentLang() }}</span>
+              </button>
+              <div class="menu-sep"></div>
+              <button
+                type="button"
+                role="menuitem"
+                class="menu-item menu-item--danger"
+                (click)="logout()"
+              >
+                <app-nav-icon name="logout" [size]="16" />{{ 'NAV.LOGOUT' | translate }}
+              </button>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </aside>
+
+  @if (vm.drawerOpen) {
+    <div class="drawer-backdrop" (click)="shell.closeDrawer()"></div>
+  }
+
+  <!-- ───────── Mobile header ───────── -->
+  <header class="mobile-header">
+    <a class="brand" routerLink="/dashboard" [attr.aria-label]="'NAV.HOME_LABEL' | translate">
+      <img src="/assets/logo.svg" alt="" class="brand-logo" width="26" height="26" />
+      <span class="brand-name">Koval</span>
+    </a>
+    <div class="mobile-actions">
+      <button
+        type="button"
+        class="icon-btn"
+        (click)="shell.openPalette()"
+        [attr.aria-label]="'NAV.SEARCH' | translate"
+      >
+        <app-nav-icon name="search" [size]="20" />
+      </button>
+      <button
+        type="button"
+        class="icon-btn bell"
+        (click)="openNotifications()"
+        [attr.aria-label]="'NAV.NOTIFICATIONS' | translate"
+      >
+        <app-nav-icon name="bell" [size]="20" />
+        @if (((unread$ | async) ?? 0) > 0) {
+          <span class="badge badge--dot"></span>
+        }
+      </button>
+    </div>
+  </header>
+
+  <!-- ───────── Mobile bottom tab bar ───────── -->
+  <nav class="tabbar" [attr.aria-label]="'NAV.MAIN_LABEL' | translate">
+    @for (tab of tabs$ | async; track tab.id) {
+      <a
+        class="tab"
+        [routerLink]="tab.route"
+        routerLinkActive="is-active"
+        ariaCurrentWhenActive="page"
+      >
+        <app-nav-icon [name]="tab.icon" [size]="22" />
+        <span>{{ tab.shortLabelKey ?? tab.labelKey | translate }}</span>
+      </a>
+    }
+    <button
+      type="button"
+      class="tab"
+      [class.is-active]="vm.drawerOpen"
+      (click)="shell.toggleDrawer()"
+    >
+      <app-nav-icon name="menu" [size]="22" />
+      <span>{{ 'NAV.MORE' | translate }}</span>
+    </button>
+  </nav>
+}
+
+<ng-template #avatar let-u>
+  @if (u.profilePicture) {
+    <img class="avatar" [src]="u.profilePicture" [alt]="'NAV.PROFILE_PICTURE_ALT' | translate" />
+  } @else {
+    <span class="avatar">{{ initial(u.displayName || u.alias) }}</span>
+  }
+</ng-template>
+
+<app-command-palette />
+
+@if (showMemberships) {
+  @defer {
+    <app-memberships-modal (closed)="showMemberships = false" />
+  }
+}
+@if (showNotifPrefs) {
+  @defer {
+    <app-notification-preferences (closed)="showNotifPrefs = false" />
+  }
+}
+@if (showNotifCenter) {
+  @defer {
+    <app-notification-center
+      (closed)="showNotifCenter = false"
+      (openPrefs)="showNotifCenter = false; showNotifPrefs = true"
+    />
+  }
+}
+@if (showConnectedApps) {
+  @defer {
+    <app-connected-apps-modal (closed)="showConnectedApps = false" />
+  }
+}

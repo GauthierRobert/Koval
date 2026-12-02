@@ -5,6 +5,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { ClubFeedEventResponse, ReactionEmoji } from '../../../../../../../services/club.service';
 import { FeedReactionBarComponent } from '../../../../../../shared/feed-reaction-bar/feed-reaction-bar.component';
 import { FeedCommentsSectionComponent } from './feed-comments-section.component';
+import { uiLocale } from '../../../../../../../utils/locale.util';
 
 @Component({
   selector: 'app-feed-race-completion-card',
@@ -290,7 +291,7 @@ export class FeedRaceCompletionCardComponent {
 
   formatDate(dateStr?: string): string {
     if (!dateStr) return '';
-    return new Date(dateStr).toLocaleDateString('en-US', {
+    return new Date(dateStr).toLocaleDateString(uiLocale(), {
       month: 'long',
       day: 'numeric',
       year: 'numeric',

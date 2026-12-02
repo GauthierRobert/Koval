@@ -149,7 +149,7 @@ For domain errors, let exceptions propagate — `GlobalExceptionHandler` returns
 1. Client calls `GET /.well-known/oauth-authorization-server` for endpoint discovery
 2. Client calls `POST /oauth/register` to get `client_id` + `client_secret`
 3. Client opens browser to `GET /oauth/authorize` with PKCE challenge
-4. User authenticates (auto-approved if already logged in)
+4. Backend 302s to the frontend consent page (`/oauth/authorize`); after login + approval the frontend calls `POST /oauth/authorize/consent` with the JWT in the `Authorization` header (never in a URL) and follows the returned `redirectUrl`
 5. Client exchanges auth code at `POST /oauth/token` for a JWT
 6. All MCP requests use `Authorization: Bearer <JWT>`
 

@@ -121,7 +121,7 @@ paths:
 
     get:
       operationId: listSimulationRequests
-      summary: List saved simulation requests
+      summary: List the caller's saved simulation requests (optionally filtered by goalId)
       parameters:
         - name: goalId
           in: query

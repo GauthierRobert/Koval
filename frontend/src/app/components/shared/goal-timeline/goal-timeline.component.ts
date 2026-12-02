@@ -1,3 +1,4 @@
+import { TranslateModule } from '@ngx-translate/core';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
@@ -54,7 +55,7 @@ const WHEEL_SENSITIVITY = 0.0015;
 @Component({
   selector: 'app-goal-timeline',
   standalone: true,
-  imports: [CommonModule, SportIconComponent],
+  imports: [TranslateModule, CommonModule, SportIconComponent],
   templateUrl: './goal-timeline.component.html',
   styleUrl: './goal-timeline.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -64,7 +65,7 @@ export class GoalTimelineComponent<T = unknown> implements AfterViewInit, OnChan
   @Input() panelTitle = 'Roadmap';
   @Input() showHeader = true;
   @Input() showLegend = true;
-  @Input() emptyLaneLabel = 'Aucun objectif sur cette voie';
+  @Input() emptyLaneLabel = 'GOALS.TIMELINE_EMPTY_LANE';
 
   /** Pin the visible window to a fixed range (e.g. a season). Both bounds must be set. */
   @Input() fixedStart?: Date | null;

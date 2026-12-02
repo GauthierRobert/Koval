@@ -134,6 +134,9 @@
   <!-- Sessions List -->
   @if (openSessions$ | async; as sessions) {
     @let filtered = filterActivities(sessions);
+    @let members = (members$ | async) ?? [];
+    @let clubGroups = (clubGroups$ | async) ?? [];
+    @let currentUserId = currentUserId$ | async;
 
     <div class="day-strip">
       @for (day of calendarDays; track day.toISOString()) {
@@ -161,12 +164,12 @@
         @for (session of daySessions; track session.id) {
           <app-session-card
             [session]="session"
-            [members]="allMembers"
+            [members]="members"
             [currentUserId]="currentUserId"
             [clubGroups]="clubGroups"
             [clubId]="club.id"
             [isCoach]="isCoach"
-            [canCreate]="canEditSession(session)"
+            [canCreate]="canEditSession(session, currentUserId)"
             (join)="joinSession($event)"
             (leave)="leaveSession($event)"
             (edit)="editSession($event)"

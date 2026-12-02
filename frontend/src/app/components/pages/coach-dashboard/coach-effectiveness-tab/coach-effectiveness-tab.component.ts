@@ -7,6 +7,7 @@ import {
   TrainingEffectivenessReport,
   TrainingEffectivenessService,
 } from '../../../../services/training-effectiveness.service';
+import { toDateKey } from '../../../../utils/date.utils';
 
 /**
  * Coach-dashboard tab: which workout families produced the most fitness return for this athlete
@@ -90,6 +91,6 @@ export class CoachEffectivenessTabComponent {
   }
 
   private toKey(d: Date): string {
-    return d.toISOString().split('T')[0];
+    return toDateKey(d);
   }
 }

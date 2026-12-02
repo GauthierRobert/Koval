@@ -12,7 +12,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, map, Observable } from 'rxjs';
 import { Router } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import {
@@ -33,6 +33,7 @@ import { SPORT_BANNER_COLORS } from '../../../../../../models/plan.model';
 import { MeetingPointPickerComponent } from '../../../../../shared/meeting-point-picker/meeting-point-picker.component';
 import { SessionCardComponent } from '../../../../../shared/session-card/session-card.component';
 import { SessionFormPayload } from '../club-sessions-tab/session-form-mapper';
+import { uiLocale } from '../../../../../../utils/locale.util';
 
 @Component({
   selector: 'app-club-open-sessions-tab',
@@ -62,9 +63,11 @@ export class ClubOpenSessionsTabComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
 
   openSessions$ = this.clubSessionService.openSessions$;
-  currentUserId: string | null = null;
-  allMembers: ClubMember[] = [];
-  clubGroups: ClubGroup[] = [];
+  readonly currentUserId$: Observable<string | null> = this.authService.user$.pipe(
+    map((u) => u?.id ?? null),
+  );
+  readonly members$: Observable<ClubMember[]> = this.clubService.members$;
+  readonly clubGroups$: Observable<ClubGroup[]> = this.clubService.groups$;
 
   calendarWeekStart: Date = ClubOpenSessionsTabComponent.getMonday(new Date());
   calendarDays: Date[] = [];
@@ -97,18 +100,6 @@ export class ClubOpenSessionsTabComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.authService.user$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((u) => {
-      this.currentUserId = u?.id ?? null;
-      this.cdr.markForCheck();
-    });
-    this.clubService.members$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((members) => {
-      this.allMembers = members;
-      this.cdr.markForCheck();
-    });
-    this.clubService.groups$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((groups) => {
-      this.clubGroups = groups;
-      this.cdr.markForCheck();
-    });
     this.buildCalendarDays();
     this.loadActivities();
   }
@@ -266,11 +257,12 @@ export class ClubOpenSessionsTabComponent implements OnInit {
       : this.clubSessionService.createSession(this.club.id, data);
 
     this.isSavingSession$.next(true);
-    save$.subscribe({
+    save$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (session) => {
         if (this.gpxFile) {
           this.clubSessionService
             .uploadSessionGpx(this.club.id, session.id, this.gpxFile)
+            .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe({
               next: () => this.afterSave(),
               error: () => this.afterSave(),
@@ -292,15 +284,17 @@ export class ClubOpenSessionsTabComponent implements OnInit {
   // --- Card actions ---
 
   joinSession(session: ClubTrainingSession): void {
-    this.clubSessionService.joinSession(this.club.id, session.id).subscribe({
-      next: () => this.loadActivities(),
-    });
+    this.clubSessionService
+      .joinSession(this.club.id, session.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: () => this.loadActivities(), error: () => undefined });
   }
 
   leaveSession(session: ClubTrainingSession): void {
-    this.clubSessionService.cancelSession(this.club.id, session.id).subscribe({
-      next: () => this.loadActivities(),
-    });
+    this.clubSessionService
+      .cancelSession(this.club.id, session.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: () => this.loadActivities(), error: () => undefined });
   }
 
   editSession(session: ClubTrainingSession): void {
@@ -314,6 +308,7 @@ export class ClubOpenSessionsTabComponent implements OnInit {
   unlinkTraining(event: { session: ClubTrainingSession; glt: GroupLinkedTraining }): void {
     this.clubSessionService
       .unlinkTrainingFromSession(this.club.id, event.session.id, event.glt.clubGroupId || undefined)
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
           this.loadActivities();
@@ -352,6 +347,7 @@ export class ClubOpenSessionsTabComponent implements OnInit {
         this.cancelTargetSession.id,
         this.cancelReason || undefined,
       )
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
           this.closeCancelSessionModal();
@@ -364,25 +360,30 @@ export class ClubOpenSessionsTabComponent implements OnInit {
 
   removeGpx(): void {
     if (this.editingSession) {
-      this.clubSessionService.deleteSessionGpx(this.club.id, this.editingSession.id).subscribe({
-        next: () => this.loadActivities(),
-      });
+      this.clubSessionService
+        .deleteSessionGpx(this.club.id, this.editingSession.id)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({ next: () => this.loadActivities(), error: () => undefined });
     }
   }
 
   // --- GPX actions ---
 
   downloadGpx(session: ClubTrainingSession): void {
-    this.clubSessionService.downloadSessionGpx(this.club.id, session.id).subscribe({
-      next: (blob) => {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = session.gpxFileName ?? 'route.gpx';
-        a.click();
-        URL.revokeObjectURL(url);
-      },
-    });
+    this.clubSessionService
+      .downloadSessionGpx(this.club.id, session.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        error: () => undefined,
+        next: (blob) => {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = session.gpxFileName ?? 'route.gpx';
+          a.click();
+          URL.revokeObjectURL(url);
+        },
+      });
   }
 
   async shareGpx(session: ClubTrainingSession): Promise<void> {
@@ -390,31 +391,36 @@ export class ClubOpenSessionsTabComponent implements OnInit {
       this.downloadGpx(session);
       return;
     }
-    this.clubSessionService.downloadSessionGpx(this.club.id, session.id).subscribe({
-      next: async (blob) => {
-        const file = new File([blob], session.gpxFileName ?? 'route.gpx', {
-          type: 'application/gpx+xml',
-        });
-        try {
-          await navigator.share({ title: session.title, files: [file] });
-        } catch {
-          // user cancelled share
-        }
-      },
-    });
+    this.clubSessionService
+      .downloadSessionGpx(this.club.id, session.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        error: () => undefined,
+        next: async (blob) => {
+          const file = new File([blob], session.gpxFileName ?? 'route.gpx', {
+            type: 'application/gpx+xml',
+          });
+          try {
+            await navigator.share({ title: session.title, files: [file] });
+          } catch {
+            // user cancelled share
+          }
+        },
+      });
   }
 
   // --- Helpers ---
+  // (HTTP errors in the handlers above are surfaced by the error interceptor.)
 
   weekLabel(): string {
     const end = new Date(this.calendarWeekStart.getTime() + 6 * 86400000);
     const opts: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' };
-    return `${this.calendarWeekStart.toLocaleDateString('en-US', opts)} - ${end.toLocaleDateString('en-US', opts)}`;
+    return `${this.calendarWeekStart.toLocaleDateString(uiLocale(), opts)} - ${end.toLocaleDateString(uiLocale(), opts)}`;
   }
 
   /** Check if user can edit/cancel this session (creator or coach/admin) */
-  canEditSession(session: ClubTrainingSession): boolean {
-    return (!!this.currentUserId && session.createdBy === this.currentUserId) || this.canManage;
+  canEditSession(session: ClubTrainingSession, currentUserId: string | null): boolean {
+    return (!!currentUserId && session.createdBy === currentUserId) || this.canManage;
   }
 
   private static getMonday(d: Date): Date {

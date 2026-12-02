@@ -2,6 +2,7 @@ package com.koval.trainingplannerbackend.notification;
 
 import com.koval.trainingplannerbackend.auth.User;
 import com.koval.trainingplannerbackend.auth.UserRepository;
+import com.koval.trainingplannerbackend.config.exceptions.ValidationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
@@ -221,6 +222,17 @@ public class NotificationService {
     }
 
     public void registerToken(String userId, String token) {
+        if (token == null || token.isBlank()) {
+            throw new ValidationException("FCM token is required");
+        }
+        // A device token identifies one physical device: when another account signs in on it,
+        // detach the token from the previous account so its pushes stop reaching this device.
+        for (User other : userRepository.findByFcmTokensContaining(token)) {
+            if (!userId.equals(other.getId()) && other.getFcmTokens() != null
+                    && other.getFcmTokens().remove(token)) {
+                userRepository.save(other);
+            }
+        }
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found: " + userId));
         if (user.getFcmTokens() == null) {

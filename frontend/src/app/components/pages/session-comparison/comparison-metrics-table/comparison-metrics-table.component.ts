@@ -4,6 +4,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { ComparisonSessionEntry } from '../../../../services/session-comparison.service';
 import { ColumnMetrics } from '../comparison-column/comparison-column.component';
 import { formatTimeText } from '../../../shared/format/format.utils';
+import { uiLocale } from '../../../../utils/locale.util';
 
 interface MetricRow {
   key: string;
@@ -128,7 +129,7 @@ export class ComparisonMetricsTableComponent {
   });
 
   formatDate(value: string): string {
-    return new Date(value).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+    return new Date(value).toLocaleDateString(uiLocale(), { day: 'numeric', month: 'short' });
   }
 
   formatCell(row: MetricRow, index: number): string {

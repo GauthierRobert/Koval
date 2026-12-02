@@ -5,6 +5,7 @@ import { OAuthClientItem, OAuthClientService } from '../../../services/oauth-cli
 import { SkillsService, SkillSummary } from '../../../services/skills.service';
 import { BehaviorSubject } from 'rxjs';
 import { environment } from '../../../../environments/environment';
+import { uiLocale } from '../../../utils/locale.util';
 
 @Component({
   selector: 'app-oauth-clients',
@@ -49,7 +50,7 @@ export class OAuthClientsComponent implements OnInit {
 
   formatDate(date: string | null): string {
     if (!date) return '-';
-    return new Date(date).toLocaleDateString(undefined, {
+    return new Date(date).toLocaleDateString(uiLocale(), {
       year: 'numeric',
       month: 'short',
       day: 'numeric',

@@ -18,6 +18,7 @@ import {
   RaceRole,
   SavedSession,
 } from '../../../../services/history.service';
+import { uiLocale } from '../../../../utils/locale.util';
 
 /** Which pending action the panel resolves. Mirrors the colored dot in the history list. */
 export type SessionActionKind = 'race' | 'link';
@@ -206,7 +207,7 @@ export class SessionActionPanelComponent implements OnChanges {
   }
 
   formatDate(iso: string): string {
-    return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    return new Date(iso).toLocaleDateString(uiLocale(), { month: 'short', day: 'numeric' });
   }
 
   formatDuration(seconds: number | null): string {

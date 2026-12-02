@@ -1,0 +1,276 @@
+/**
+ * Single source of truth for the app's navigation.
+ *
+ * Consumed by the desktop sidebar, the mobile tab bar and the ⌘K command
+ * palette so a destination only has to be declared once.
+ */
+export type NavIconName =
+  | 'home'
+  | 'calendar'
+  | 'dumbbell'
+  | 'layers'
+  | 'history'
+  | 'target'
+  | 'flag'
+  | 'gauge'
+  | 'sliders'
+  | 'trending'
+  | 'zap'
+  | 'bar-chart'
+  | 'trophy'
+  | 'heart'
+  | 'ruler'
+  | 'users'
+  | 'whistle'
+  | 'tag'
+  | 'zones'
+  | 'compass'
+  | 'sparkles'
+  | 'settings'
+  | 'link'
+  | 'id-card'
+  | 'bell'
+  | 'logout'
+  | 'sun'
+  | 'moon'
+  | 'search'
+  | 'plus'
+  | 'menu'
+  | 'chevrons-left'
+  | 'chevron-down'
+  | 'globe'
+  | 'more';
+
+export type NavGroupId = 'main' | 'training' | 'analytics' | 'community' | 'coaching';
+
+export interface NavItem {
+  id: string;
+  labelKey: string;
+  route: string;
+  icon: NavIconName;
+  group: NavGroupId;
+  /** Only shown to users with the COACH role. */
+  coachOnly?: boolean;
+  /** Extra words the command palette matches on (not translated, lowercase). */
+  keywords?: string;
+  /** Shorter label for the mobile tab bar. */
+  shortLabelKey?: string;
+}
+
+export interface NavGroup {
+  id: NavGroupId;
+  /** Null for the ungrouped top section. */
+  labelKey: string | null;
+  coachOnly?: boolean;
+}
+
+export const NAV_GROUPS: readonly NavGroup[] = [
+  { id: 'main', labelKey: null },
+  { id: 'training', labelKey: 'NAV.GROUP_TRAINING' },
+  { id: 'analytics', labelKey: 'NAV.GROUP_ANALYTICS' },
+  { id: 'community', labelKey: 'NAV.GROUP_COMMUNITY' },
+  { id: 'coaching', labelKey: 'NAV.GROUP_COACHING', coachOnly: true },
+];
+
+export const NAV_ITEMS: readonly NavItem[] = [
+  {
+    id: 'dashboard',
+    labelKey: 'NAV.DASHBOARD',
+    route: '/dashboard',
+    icon: 'home',
+    group: 'main',
+    keywords: 'home today overview',
+  },
+  {
+    id: 'calendar',
+    labelKey: 'NAV.CALENDAR',
+    route: '/calendar',
+    icon: 'calendar',
+    group: 'main',
+    keywords: 'schedule week month agenda',
+  },
+
+  {
+    id: 'trainings',
+    labelKey: 'NAV.WORKOUTS',
+    route: '/trainings',
+    icon: 'dumbbell',
+    group: 'training',
+    keywords: 'library workouts sessions trainings',
+  },
+  {
+    id: 'plans',
+    labelKey: 'NAV.PLANS',
+    route: '/plans',
+    icon: 'layers',
+    group: 'training',
+    keywords: 'program block periodization',
+  },
+  {
+    id: 'history',
+    labelKey: 'NAV.HISTORY',
+    route: '/history',
+    icon: 'history',
+    group: 'training',
+    keywords: 'activities completed fit strava',
+  },
+  {
+    id: 'goals',
+    labelKey: 'NAV.GOALS',
+    route: '/goals',
+    icon: 'target',
+    group: 'training',
+    keywords: 'objectives targets a race',
+  },
+  {
+    id: 'races',
+    labelKey: 'NAV.RACES',
+    route: '/races',
+    icon: 'flag',
+    group: 'training',
+    keywords: 'events catalog triathlon marathon',
+  },
+  {
+    id: 'pacing',
+    labelKey: 'NAV.PACING',
+    route: '/pacing',
+    icon: 'gauge',
+    group: 'training',
+    keywords: 'gpx strategy course',
+  },
+
+  {
+    id: 'pmc',
+    labelKey: 'NAV.PMC',
+    route: '/pmc',
+    icon: 'trending',
+    group: 'analytics',
+    shortLabelKey: 'NAV.TAB_FITNESS',
+    keywords: 'fitness fatigue form ctl atl tsb',
+  },
+  {
+    id: 'power-curve',
+    labelKey: 'NAV.POWER_CURVE',
+    route: '/analytics/power-curve',
+    icon: 'zap',
+    group: 'analytics',
+    keywords: 'watts best efforts mmp',
+  },
+  {
+    id: 'volume',
+    labelKey: 'NAV.VOLUME',
+    route: '/analytics/volume',
+    icon: 'bar-chart',
+    group: 'analytics',
+    keywords: 'hours distance load',
+  },
+  {
+    id: 'records',
+    labelKey: 'NAV.RECORDS',
+    route: '/analytics/records',
+    icon: 'trophy',
+    group: 'analytics',
+    keywords: 'personal bests pr',
+  },
+  {
+    id: 'physiology',
+    labelKey: 'NAV.PHYSIOLOGY',
+    route: '/physiology',
+    icon: 'heart',
+    group: 'analytics',
+    keywords: 'zones heart rate vo2',
+  },
+  {
+    id: 'reference-values',
+    labelKey: 'NAV.REFERENCE_VALUES',
+    route: '/analytics/reference-values',
+    icon: 'ruler',
+    group: 'analytics',
+    keywords: 'ftp threshold pace css weight',
+  },
+
+  {
+    id: 'clubs',
+    labelKey: 'NAV.CLUBS',
+    route: '/clubs',
+    icon: 'users',
+    group: 'community',
+    keywords: 'team group rides feed',
+  },
+
+  {
+    id: 'coach',
+    labelKey: 'NAV.ATHLETES',
+    route: '/coach',
+    icon: 'whistle',
+    group: 'coaching',
+    coachOnly: true,
+    keywords: 'coach dashboard athletes',
+  },
+  {
+    id: 'groups',
+    labelKey: 'NAV.GROUPS',
+    route: '/groups',
+    icon: 'tag',
+    group: 'coaching',
+    coachOnly: true,
+    keywords: 'tags invite codes',
+  },
+  {
+    id: 'zones',
+    labelKey: 'NAV.ZONES',
+    route: '/zones',
+    icon: 'zones',
+    group: 'coaching',
+    coachOnly: true,
+    keywords: 'zone systems',
+  },
+  {
+    id: 'coach-context',
+    labelKey: 'NAV.COACH_CONTEXT',
+    route: '/coach-context',
+    icon: 'sliders',
+    group: 'coaching',
+    coachOnly: true,
+    keywords: 'coaching philosophy',
+  },
+];
+
+/**
+ * Secondary destinations reached from the user menu (and the command palette)
+ * rather than the sidebar, to keep the primary navigation short.
+ */
+export const ACCOUNT_ITEMS: readonly NavItem[] = [
+  {
+    id: 'context',
+    labelKey: 'NAV.CONTEXT',
+    route: '/context',
+    icon: 'sliders',
+    group: 'training',
+    keywords: 'preferences availability ai context',
+  },
+  {
+    id: 'ai-assistants',
+    labelKey: 'NAV.AI_ASSISTANTS',
+    route: '/oauth-clients',
+    icon: 'sparkles',
+    group: 'main',
+    keywords: 'ai assistants mcp claude connector oauth',
+  },
+  {
+    id: 'discover',
+    labelKey: 'NAV.DISCOVER',
+    route: '/discover',
+    icon: 'compass',
+    group: 'community',
+    keywords: 'features about tour',
+  },
+];
+
+/** Destinations pinned to the mobile bottom tab bar (the rest live behind "More"). */
+export const MOBILE_TAB_IDS: readonly string[] = ['dashboard', 'calendar', 'trainings', 'pmc'];
+
+/** Sidebar destinations visible to the user. */
+export function navItemsFor(isCoach: boolean): NavItem[] {
+  return NAV_ITEMS.filter((i) => !i.coachOnly || isCoach);
+}

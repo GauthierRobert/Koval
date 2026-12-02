@@ -1,3 +1,4 @@
+import { uiLocale } from './locale.util';
 /**
  * Canonical date helpers for the calendar / scheduling feature surface.
  * Avoid re-implementing these in feature folders — extend this file instead.
@@ -53,20 +54,20 @@ export function isToday(day: Date): boolean {
 
 /** "Mon, Mar 5" — short weekday + short month + numeric day. */
 export function formatDayHeader(day: Date): string {
-  return day.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  return day.toLocaleDateString(uiLocale(), { weekday: 'short', month: 'short', day: 'numeric' });
 }
 
 /** "Mar 3 - Mar 9" given the Monday of the week. */
 export function formatWeekRange(weekStart: Date): string {
   const end = new Date(weekStart.getTime() + 6 * MS_PER_DAY);
   const opts: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' };
-  return `${weekStart.toLocaleDateString('en-US', opts)} - ${end.toLocaleDateString('en-US', opts)}`;
+  return `${weekStart.toLocaleDateString(uiLocale(), opts)} - ${end.toLocaleDateString(uiLocale(), opts)}`;
 }
 
 /** "Mar 3 – Mar 9" with en-dash separator (used in coach schedule labels). */
 export function formatWeekRangeDash(start: Date, end: Date): string {
   const opts: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' };
-  return `${start.toLocaleDateString('en-US', opts)} – ${end.toLocaleDateString('en-US', opts)}`;
+  return `${start.toLocaleDateString(uiLocale(), opts)} – ${end.toLocaleDateString(uiLocale(), opts)}`;
 }
 
 /** Add `weeks` to a week-start Date and return a new Date. */

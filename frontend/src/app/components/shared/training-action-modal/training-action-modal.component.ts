@@ -2,13 +2,11 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
-  DestroyRef,
   EventEmitter,
   inject,
   Input,
   NgZone,
   OnChanges,
-  OnInit,
   Output,
   SimpleChanges,
   HostListener,
@@ -17,7 +15,16 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { A11yModule } from '@angular/cdk/a11y';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import {
+  BehaviorSubject,
+  catchError,
+  combineLatest,
+  map,
+  Observable,
+  of,
+  startWith,
+  switchMap,
+} from 'rxjs';
 import { AIActionService } from '../../../services/ai-action.service';
 import { ClubGroup, ClubService, GroupLinkedTraining } from '../../../services/club.service';
 import { ClubSessionService } from '../../../services/club-session.service';
@@ -27,17 +34,17 @@ import { TrainingService } from '../../../services/training.service';
 import { Training, SPORT_OPTIONS, SportFilter } from '../../../models/training.model';
 import { CalendarService } from '../../../services/calendar.service';
 import { CoachService } from '../../../services/coach.service';
-import { AuthService, User } from '../../../services/auth.service';
+import { User } from '../../../services/auth.service';
 import { AiPromptFormComponent } from './ai-prompt-form/ai-prompt-form.component';
 import { TrainingSearchListComponent } from './training-search-list/training-search-list.component';
 import { AthleteTagSelectorComponent } from './athlete-tag-selector/athlete-tag-selector.component';
 import { TrainingActionMode } from './training-action-mode.type';
 import {
   canLinkTraining as canLinkTrainingFn,
-  enrichAthletesWithGroups,
   getLoadingLabel,
   getModalTitle,
   getSubmitLabel,
+  membersToAthletes,
   sessionAvailableGroups as sessionAvailableGroupsFn,
   sessionShowNoGroupOption as sessionShowNoGroupOptionFn,
   toggleTagSelection,
@@ -47,8 +54,24 @@ import {
   submitSelect as submitSelectFlow,
   SubmitDeps,
 } from './training-action-modal.submit';
+import { toDateKey } from '../../../utils/date.utils';
 
 export type { TrainingActionMode };
+
+/** Async data feeding the modal template, re-derived each time the modal opens. */
+export interface TrainingActionVm {
+  trainings: Training[];
+  groups: ClubGroup[];
+  athletes: User[];
+  tags: string[];
+  zoneSystems: ZoneSystem[];
+  selectedZoneSystemId: string;
+}
+
+interface OpenContext {
+  clubId?: string;
+  mode: TrainingActionMode;
+}
 
 @Component({
   selector: 'app-training-action-modal',
@@ -66,7 +89,7 @@ export type { TrainingActionMode };
   styleUrl: './training-action-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class TrainingActionModalComponent implements OnInit, OnChanges {
+export class TrainingActionModalComponent implements OnChanges {
   @Input() isOpen = false;
   @Input() mode: TrainingActionMode = 'session';
   @Input() preselectedDate?: string;
@@ -90,9 +113,7 @@ export class TrainingActionModalComponent implements OnInit, OnChanges {
   private trainingService = inject(TrainingService);
   private calendarService = inject(CalendarService);
   private coachService = inject(CoachService);
-  private authService = inject(AuthService);
   private ngZone = inject(NgZone);
-  private destroyRef = inject(DestroyRef);
   private translate = inject(TranslateService);
   private cdr = inject(ChangeDetectorRef);
 
@@ -102,16 +123,11 @@ export class TrainingActionModalComponent implements OnInit, OnChanges {
   // AI generation fields
   prompt = '';
   selectedSport: SportFilter = 'CYCLING';
-  selectedZoneSystemId = '';
-  allZoneSystems: ZoneSystem[] = [];
-  filteredZoneSystems: ZoneSystem[] = [];
-  availableGroups: ClubGroup[] = [];
   selectedGroupId = '';
   readonly sports = ['CYCLING', 'RUNNING', 'SWIMMING'];
   readonly sportOptions = SPORT_OPTIONS;
 
   // Select existing fields
-  availableTrainings: Training[] = [];
   selectedTrainingId: string | null = null;
   searchQuery = '';
 
@@ -119,16 +135,70 @@ export class TrainingActionModalComponent implements OnInit, OnChanges {
   selectedDate = '';
   notes = '';
   selectedAthleteIds: string[] = [];
-  availableAthletes: User[] = [];
-  availableTags: string[] = [];
   activeTags: Set<string> = new Set();
-  private clubGroups: { id: string; name: string; memberIds: string[] }[] = [];
 
   // State
   loading = false;
   errorMessage = '';
   successMessage = '';
-  private userId = '';
+
+  /** Emits the club context each time the modal opens; null while closed. */
+  private readonly openContext$ = new BehaviorSubject<OpenContext | null>(null);
+  private readonly sport$ = new BehaviorSubject<SportFilter>('CYCLING');
+  /** Zone system explicitly picked by the user; null falls back to the sport's default. */
+  private readonly zoneOverride$ = new BehaviorSubject<string | null>(null);
+
+  private readonly groups$: Observable<ClubGroup[]> = this.openContext$.pipe(
+    switchMap((ctx) => (ctx?.clubId ? this.clubService.groups$ : of([] as ClubGroup[]))),
+  );
+
+  private readonly athletes$: Observable<User[]> = this.openContext$.pipe(
+    switchMap((ctx) =>
+      ctx?.clubId && ctx.mode === 'group-assign'
+        ? combineLatest([this.clubService.members$, this.clubService.groups$]).pipe(
+            map(([members, groups]) => membersToAthletes(members, groups)),
+          )
+        : of([] as User[]),
+    ),
+  );
+
+  private readonly tags$: Observable<string[]> = this.openContext$.pipe(
+    switchMap((ctx) =>
+      ctx?.clubId && ctx.mode === 'group-assign'
+        ? this.clubService.groups$.pipe(map((groups) => groups.map((g) => g.name)))
+        : of([] as string[]),
+    ),
+  );
+
+  private readonly zoneState$ = combineLatest([
+    this.openContext$.pipe(
+      switchMap((ctx) =>
+        ctx
+          ? this.zoneService.getMyZoneSystems().pipe(
+              // HTTP errors are surfaced by the error interceptor; fall back to no zone systems.
+              catchError(() => of([] as ZoneSystem[])),
+              startWith([] as ZoneSystem[]),
+            )
+          : of([] as ZoneSystem[]),
+      ),
+    ),
+    this.sport$,
+    this.zoneOverride$,
+  ]).pipe(
+    map(([systems, sport, override]) => {
+      const zoneSystems = systems.filter((z) => z.sportType === sport);
+      const fallback = zoneSystems.find((z) => z.defaultForSport)?.id ?? '';
+      return { zoneSystems, selectedZoneSystemId: override ?? fallback };
+    }),
+  );
+
+  readonly vm$: Observable<TrainingActionVm> = combineLatest({
+    trainings: this.trainingService.trainings$,
+    groups: this.groups$,
+    athletes: this.athletes$,
+    tags: this.tags$,
+    zone: this.zoneState$,
+  }).pipe(map(({ zone, ...rest }) => ({ ...rest, ...zone })));
 
   get modalTitle(): string {
     return getModalTitle(this.mode, this.translate);
@@ -152,8 +222,8 @@ export class TrainingActionModalComponent implements OnInit, OnChanges {
   get showAthleteChip(): boolean {
     return this.mode === 'coach-assign' && !!this.preselectedAthletes?.length;
   }
-  get showTagFilter(): boolean {
-    return this.mode === 'group-assign' && this.availableTags.length > 0;
+  showTagFilter(vm: TrainingActionVm): boolean {
+    return this.mode === 'group-assign' && vm.tags.length > 0;
   }
   get showNotes(): boolean {
     return this.mode !== 'session';
@@ -162,10 +232,10 @@ export class TrainingActionModalComponent implements OnInit, OnChanges {
     return !this.preselectedTrainingId;
   }
 
-  get sessionAvailableGroups(): ClubGroup[] {
+  sessionAvailableGroups(vm: TrainingActionVm): ClubGroup[] {
     return sessionAvailableGroupsFn(
       this.mode,
-      this.availableGroups,
+      vm.groups,
       this.existingLinkedTrainings,
       this.sessionGroupId,
     );
@@ -175,18 +245,18 @@ export class TrainingActionModalComponent implements OnInit, OnChanges {
     return sessionShowNoGroupOptionFn(this.mode, this.existingLinkedTrainings);
   }
 
-  get canLinkTraining(): boolean {
+  canLinkTraining(vm: TrainingActionVm): boolean {
     return canLinkTrainingFn(
       this.mode,
-      this.availableGroups,
+      vm.groups,
       this.existingLinkedTrainings,
       this.sessionGroupId,
     );
   }
 
-  get canSubmit(): boolean {
+  canSubmit(vm: TrainingActionVm): boolean {
     if (this.loading) return false;
-    if (this.mode === 'session' && !this.canLinkTraining) return false;
+    if (this.mode === 'session' && !this.canLinkTraining(vm)) return false;
 
     if (this.tab === 'ai') {
       return !!this.prompt.trim() && !!this.selectedSport;
@@ -205,28 +275,19 @@ export class TrainingActionModalComponent implements OnInit, OnChanges {
     return !(this.mode === 'group-assign' && this.selectedAthleteIds.length === 0);
   }
 
-  ngOnInit(): void {
-    this.trainingService.trainings$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((t) => {
-      this.ngZone.run(() => {
-        this.availableTrainings = t;
-        this.cdr.markForCheck();
-      });
-    });
-    this.authService.user$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((u) => {
-      if (u) this.userId = u.id;
-    });
-  }
-
   ngOnChanges(changes: SimpleChanges): void {
+    if (changes['isOpen'] && !this.isOpen) {
+      this.openContext$.next(null);
+      return;
+    }
     if (changes['isOpen'] && this.isOpen) {
       this.resetState();
       this.trainingService.loadTrainings();
-      this.loadZoneSystems();
 
       if (this.preselectedDate) {
         this.selectedDate = this.preselectedDate;
       } else if (this.mode === 'self-schedule') {
-        this.selectedDate = new Date().toISOString().slice(0, 10);
+        this.selectedDate = toDateKey(new Date());
       }
       if (this.preselectedTrainingId) {
         this.selectedTrainingId = this.preselectedTrainingId;
@@ -241,55 +302,14 @@ export class TrainingActionModalComponent implements OnInit, OnChanges {
         this.selectedGroupId = this.sessionGroupId;
       }
 
-      // Load club groups for AI tag selector
+      // Load club groups (AI tag selector) and, for group-assign, members
       if (this.clubId) {
         this.clubService.loadGroups(this.clubId);
-        this.clubService.groups$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((groups) => {
-          this.ngZone.run(() => {
-            this.availableGroups = groups;
-            this.clubGroups = groups;
-            this.cdr.markForCheck();
-          });
-        });
+        if (this.mode === 'group-assign') {
+          this.clubService.loadMembers(this.clubId);
+        }
       }
-
-      // Load athletes for group-assign mode
-      if (this.mode === 'group-assign' && this.clubId) {
-        this.clubService.loadMembers(this.clubId);
-        this.clubService.members$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((members) => {
-          this.ngZone.run(() => {
-            this.availableAthletes = members
-              .map(
-                (m) =>
-                  ({
-                    id: m.userId,
-                    displayName: m.displayName || m.userId,
-                    profilePicture: m.profilePicture,
-                    groups: [] as string[],
-                  }) as unknown as User,
-              )
-              .sort((a, b) =>
-                (a.displayName || '').localeCompare(b.displayName || '', undefined, {
-                  sensitivity: 'base',
-                }),
-              );
-            this.enrichAthletesWithGroups();
-            // Restore preselected athletes after members load
-            if (this.preselectedAthletes?.length) {
-              this.selectedAthleteIds = this.preselectedAthletes.map((a) => a.id);
-            }
-            this.cdr.markForCheck();
-          });
-        });
-        this.clubService.groups$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((groups) => {
-          this.ngZone.run(() => {
-            this.availableTags = groups.map((g) => g.name);
-            this.clubGroups = groups;
-            this.enrichAthletesWithGroups();
-            this.cdr.markForCheck();
-          });
-        });
-      }
+      this.openContext$.next({ clubId: this.clubId, mode: this.mode });
     }
   }
 
@@ -303,12 +323,14 @@ export class TrainingActionModalComponent implements OnInit, OnChanges {
     this.selectedTrainingId = this.selectedTrainingId === t.id ? null : t.id;
   }
 
-  onSportChange(): void {
-    this.filteredZoneSystems = this.allZoneSystems.filter(
-      (z) => z.sportType === this.selectedSport,
-    );
-    const defaultSystem = this.filteredZoneSystems.find((z) => z.defaultForSport);
-    this.selectedZoneSystemId = defaultSystem?.id ?? '';
+  onSportChange(sport: SportFilter): void {
+    this.selectedSport = sport;
+    this.zoneOverride$.next(null);
+    this.sport$.next(sport);
+  }
+
+  onZoneSystemChange(id: string): void {
+    this.zoneOverride$.next(id);
   }
 
   // --- Athlete / Tag management (group-assign) ---
@@ -322,22 +344,22 @@ export class TrainingActionModalComponent implements OnInit, OnChanges {
     }
   }
 
-  toggleTag(tag: string): void {
+  toggleTag(tag: string, athletes: User[]): void {
     this.selectedAthleteIds = toggleTagSelection(
       tag,
       this.activeTags,
-      this.availableAthletes,
+      athletes,
       this.selectedAthleteIds,
     );
   }
 
   // --- Submit ---
 
-  submit(): void {
-    if (!this.canSubmit) return;
+  submit(vm: TrainingActionVm): void {
+    if (!this.canSubmit(vm)) return;
 
     if (this.tab === 'ai') {
-      this.submitAi();
+      this.submitAi(vm.selectedZoneSystemId);
     } else {
       this.submitSelect();
     }
@@ -387,7 +409,7 @@ export class TrainingActionModalComponent implements OnInit, OnChanges {
     };
   }
 
-  private submitAi(): void {
+  private submitAi(selectedZoneSystemId: string): void {
     submitAiFlow(
       this.submitDeps,
       {
@@ -407,7 +429,7 @@ export class TrainingActionModalComponent implements OnInit, OnChanges {
         groupId: this.groupId,
         selectedGroupId: this.selectedGroupId,
         selectedSport: this.selectedSport,
-        selectedZoneSystemId: this.selectedZoneSystemId,
+        selectedZoneSystemId,
       },
     );
   }
@@ -428,44 +450,19 @@ export class TrainingActionModalComponent implements OnInit, OnChanges {
     });
   }
 
-  private loadZoneSystems(): void {
-    this.zoneService.getMyZoneSystems().subscribe({
-      next: (systems) => {
-        this.ngZone.run(() => {
-          this.allZoneSystems = systems;
-          this.selectedSport = 'CYCLING';
-          this.onSportChange();
-        });
-      },
-      error: () => {
-        this.allZoneSystems = [];
-        this.selectedSport = 'CYCLING';
-      },
-    });
-  }
-
-  private enrichAthletesWithGroups(): void {
-    enrichAthletesWithGroups(this.availableAthletes, this.clubGroups as ClubGroup[]);
-  }
-
   private resetState(): void {
     this.tab = 'ai';
     this.prompt = '';
     this.selectedSport = 'CYCLING';
-    this.selectedZoneSystemId = '';
-    this.allZoneSystems = [];
-    this.filteredZoneSystems = [];
-    this.availableGroups = [];
+    this.sport$.next('CYCLING');
+    this.zoneOverride$.next(null);
     this.selectedGroupId = '';
     this.selectedTrainingId = null;
     this.searchQuery = '';
     this.selectedDate = '';
     this.notes = '';
     this.selectedAthleteIds = [];
-    this.availableAthletes = [];
-    this.availableTags = [];
     this.activeTags = new Set();
-    this.clubGroups = [];
     this.loading = false;
     this.errorMessage = '';
     this.successMessage = '';

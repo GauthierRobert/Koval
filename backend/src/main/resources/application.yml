@@ -102,6 +102,12 @@ storage:
       enabled: ${STORAGE_FIT_MIGRATION_ENABLED:false}
       batch-size: ${STORAGE_FIT_MIGRATION_BATCH_SIZE:50}
 
+# Creates @Indexed/@CompoundIndex indexes at startup (see MongoIndexInitializer). Failures are
+# logged per index and never block startup. spring.data.mongodb.auto-index-creation stays off.
+mongo:
+  index-initializer:
+    enabled: ${MONGO_INDEX_INITIALIZER_ENABLED:true}
+
 server:
   port: 8080
 
@@ -127,6 +133,9 @@ polar:
   client-id: ${POLAR_CLIENT_ID:}
   client-secret: ${POLAR_CLIENT_SECRET:}
   redirect-uri: ${POLAR_REDIRECT_URI:http://localhost:4200/auth/polar/callback}
+  # signature_secret_key returned by Polar when the webhook is created. Webhook events are
+  # HMAC-SHA256 signed with it (Polar-Webhook-Signature header). Empty = reject all events.
+  webhook-secret: ${POLAR_WEBHOOK_SECRET:}
 
 # Suunto Cloud API (OAuth 2.0). Register at https://www.suunto.com/suunto-app/cloudapi/
 suunto:
@@ -216,6 +225,13 @@ management:
     metrics:
       export:
         enabled: true
+
+auth:
+  mobile:
+    # token: JWT in the koval:// deep link (current app). code: single-use code the app
+    # exchanges via POST /api/auth/mobile/exchange — switch once the app supports it.
+    deep-link-mode: ${AUTH_MOBILE_DEEP_LINK_MODE:token}
+    code-ttl-seconds: 120
 
 oauth:
   issuer: ${OAUTH_ISSUER:http://localhost:8080}

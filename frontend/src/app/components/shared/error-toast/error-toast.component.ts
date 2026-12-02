@@ -1,11 +1,12 @@
-import {ChangeDetectionStrategy, Component, inject} from '@angular/core';
-import {AsyncPipe} from '@angular/common';
-import {ErrorToastService} from '../../../services/error-toast.service';
+import { TranslateModule } from '@ngx-translate/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { AsyncPipe } from '@angular/common';
+import { ErrorToastService } from '../../../services/error-toast.service';
 
 @Component({
   selector: 'app-error-toast',
   standalone: true,
-  imports: [AsyncPipe],
+  imports: [TranslateModule, AsyncPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="error-toast-container" aria-live="assertive" role="alert">
@@ -19,15 +20,17 @@ import {ErrorToastService} from '../../../services/error-toast.service';
         >
           <span class="error-toast-message">{{ toast.message }}</span>
           @if (toast.action) {
-            <button
-              class="error-toast-action"
-              type="button"
-              (click)="runAction(toast.id)"
-            >
+            <button class="error-toast-action" type="button" (click)="runAction(toast.id)">
               {{ toast.action.label }}
             </button>
           }
-          <button class="error-toast-close" (click)="dismiss(toast.id)" aria-label="Close notification">&times;</button>
+          <button
+            class="error-toast-close"
+            (click)="dismiss(toast.id)"
+            [attr.aria-label]="'NOTIFICATIONS.CLOSE_ARIA' | translate"
+          >
+            &times;
+          </button>
         </div>
       }
     </div>

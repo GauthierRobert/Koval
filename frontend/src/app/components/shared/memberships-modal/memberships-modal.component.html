@@ -1,8 +1,23 @@
 <div class="modal-backdrop" (click)="onBackdropClick()">
-  <div class="modal glass" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="modal-title-memberships" cdkTrapFocus cdkTrapFocusAutoCapture tabindex="-1">
+  <div
+    class="modal glass"
+    (click)="$event.stopPropagation()"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-title-memberships"
+    cdkTrapFocus
+    cdkTrapFocusAutoCapture
+    tabindex="-1"
+  >
     <div class="modal-header">
       <h3 id="modal-title-memberships">{{ 'MEMBERSHIPS.HEADING_MY_MEMBERSHIPS' | translate }}</h3>
-      <button class="close-btn" (click)="closed.emit()" aria-label="Close">&times;</button>
+      <button
+        class="close-btn"
+        (click)="closed.emit()"
+        [attr.aria-label]="'COMMON.CLOSE' | translate"
+      >
+        &times;
+      </button>
     </div>
 
     <div class="modal-body">
@@ -14,14 +29,19 @@
             class="form-input"
             [(ngModel)]="inviteCode"
             [placeholder]="'MEMBERSHIPS.PLACEHOLDER_INVITE_CODE' | translate"
-            (keydown.enter)="redeemCode()" />
-          <button class="btn-primary" (click)="redeemCode()" [disabled]="!inviteCode.trim()">{{ 'MEMBERSHIPS.BTN_JOIN' | translate }}</button>
+            (keydown.enter)="redeemCode()"
+          />
+          <button class="btn-primary" (click)="redeemCode()" [disabled]="!inviteCode.trim()">
+            {{ 'MEMBERSHIPS.BTN_JOIN' | translate }}
+          </button>
         </div>
         @if (message$ | async; as msg) {
           <div
-            class="message" aria-live="polite"
+            class="message"
+            aria-live="polite"
             [class.success]="(messageType$ | async) === 'success'"
-            [class.error]="(messageType$ | async) === 'error'">
+            [class.error]="(messageType$ | async) === 'error'"
+          >
             {{ msg }}
           </div>
         }
@@ -41,9 +61,7 @@
                       <span class="role-badge">{{ getRoleBadge(cwg.club) }}</span>
                     </div>
                     @if (!isOwner(cwg.club)) {
-                      <button
-                        class="btn-leave"
-                        (click)="leaveClub(cwg.club.id)">
+                      <button class="btn-leave" (click)="leaveClub(cwg.club.id)">
                         {{ 'MEMBERSHIPS.BTN_LEAVE' | translate }}
                       </button>
                     }
@@ -52,13 +70,25 @@
                     <div class="sub-item">
                       <div class="item-info">
                         <span class="sub-indent"></span>
-                        <span class="item-name sub" [class.not-member]="!gm.isMember">{{ gm.group.name }}</span>
+                        <span class="item-name sub" [class.not-member]="!gm.isMember">{{
+                          gm.group.name
+                        }}</span>
                       </div>
                       @if (gm.isMember) {
-                        <button class="btn-leave" (click)="leaveClubGroup(cwg.club.id, gm.group.id)">{{ 'MEMBERSHIPS.BTN_LEAVE' | translate }}</button>
+                        <button
+                          class="btn-leave"
+                          (click)="leaveClubGroup(cwg.club.id, gm.group.id)"
+                        >
+                          {{ 'MEMBERSHIPS.BTN_LEAVE' | translate }}
+                        </button>
                       }
                       @if (!gm.isMember) {
-                        <button class="btn-join-group" (click)="joinClubGroup(cwg.club.id, gm.group.id)">{{ 'MEMBERSHIPS.BTN_JOIN_GROUP' | translate }}</button>
+                        <button
+                          class="btn-join-group"
+                          (click)="joinClubGroup(cwg.club.id, gm.group.id)"
+                        >
+                          {{ 'MEMBERSHIPS.BTN_JOIN_GROUP' | translate }}
+                        </button>
                       }
                     </div>
                   }
@@ -82,7 +112,9 @@
                   <div class="item-info">
                     <span class="item-name">{{ group.name }}</span>
                   </div>
-                  <button class="btn-leave" (click)="leaveCoachGroup(group.id)">{{ 'MEMBERSHIPS.BTN_LEAVE' | translate }}</button>
+                  <button class="btn-leave" (click)="leaveCoachGroup(group.id)">
+                    {{ 'MEMBERSHIPS.BTN_LEAVE' | translate }}
+                  </button>
                 </div>
               }
             </div>

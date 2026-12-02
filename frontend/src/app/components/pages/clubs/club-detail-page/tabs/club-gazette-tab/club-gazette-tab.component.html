@@ -3,9 +3,9 @@
     <div class="gz-list">
       <header class="gz-list-hd">
         <div class="gz-list-hd-text">
-          <span class="section-label">Club gazette</span>
-          <h2 class="gz-list-title">Weekly editions</h2>
-          <p class="gz-list-sub">A snapshot of the week — sessions, milestones, member voices.</p>
+          <span class="section-label">{{ 'CLUB_GAZETTE.LIST_LABEL' | translate }}</span>
+          <h2 class="gz-list-title">{{ 'CLUB_GAZETTE.LIST_TITLE' | translate }}</h2>
+          <p class="gz-list-sub">{{ 'CLUB_GAZETTE.LIST_SUBTITLE' | translate }}</p>
         </div>
         @if (currentDraft(); as d) {
           <button class="btn-primary" (click)="openComposer()">
@@ -21,7 +21,7 @@
             >
               <path d="M12 5v14M5 12h14" />
             </svg>
-            Contribute to draft #{{ d.editionNumber }}
+            {{ 'CLUB_GAZETTE.BTN_CONTRIBUTE' | translate: { number: d.editionNumber } }}
           </button>
         }
       </header>
@@ -33,36 +33,38 @@
             <div class="gz-draft-left">
               <div class="gz-draft-tag">
                 <span class="dot"></span>
-                Open draft · auto-saving
+                {{ 'CLUB_GAZETTE.DRAFT_TAG' | translate }}
               </div>
-              <h3 class="gz-draft-title">Edition #{{ d.editionNumber }}</h3>
+              <h3 class="gz-draft-title">
+                {{ 'CLUB_GAZETTE.EDITION_NUMBER' | translate: { number: d.editionNumber } }}
+              </h3>
               <p class="gz-draft-period">
                 {{ d.periodStart | date: 'mediumDate' }} → {{ d.periodEnd | date: 'mediumDate' }}
               </p>
               <div class="gz-draft-actions">
                 <button class="gz-link-btn" (click)="$event.stopPropagation(); openComposer()">
-                  Add a post →
+                  {{ 'CLUB_GAZETTE.BTN_ADD_POST' | translate }}
                 </button>
                 <button
                   class="gz-link-btn ghost"
                   (click)="$event.stopPropagation(); openDraftPreview()"
                 >
-                  Preview draft
+                  {{ 'CLUB_GAZETTE.BTN_PREVIEW_DRAFT' | translate }}
                 </button>
               </div>
             </div>
             <div class="gz-draft-stats">
               <div class="gz-stat">
                 <span class="gz-stat-value">{{ d.statsSnapshot?.sessionCount ?? '—' }}</span>
-                <span class="gz-stat-label">Sessions</span>
+                <span class="gz-stat-label">{{ 'CLUB_GAZETTE.STAT_SESSIONS' | translate }}</span>
               </div>
               <div class="gz-stat">
                 <span class="gz-stat-value">{{ d.statsSnapshot?.totalHours ?? '—' }}</span>
-                <span class="gz-stat-label">Hours</span>
+                <span class="gz-stat-label">{{ 'CLUB_GAZETTE.STAT_HOURS' | translate }}</span>
               </div>
               <div class="gz-stat">
                 <span class="gz-stat-value">{{ d.viewCount }}</span>
-                <span class="gz-stat-label">Views</span>
+                <span class="gz-stat-label">{{ 'CLUB_GAZETTE.STAT_VIEWS' | translate }}</span>
               </div>
             </div>
           </div>
@@ -70,7 +72,7 @@
       }
 
       <div class="gz-section-hd">
-        <span class="section-label">Published editions</span>
+        <span class="section-label">{{ 'CLUB_GAZETTE.PUBLISHED_EDITIONS' | translate }}</span>
         @if (editions$ | async; as editions) {
           <span class="gz-count">{{ editions.length }}</span>
         }
@@ -79,7 +81,7 @@
       @if (editions$ | async; as editions) {
         @if (editions.length === 0) {
           <div class="empty-state">
-            No editions yet. The first one will be published at the end of the week.
+            {{ 'CLUB_GAZETTE.EDITIONS_EMPTY' | translate }}
           </div>
         } @else {
           <div class="gz-grid">
@@ -94,9 +96,9 @@
                   <span class="gz-edition-num">#{{ e.editionNumber }}</span>
                   <span class="gz-status" [class.draft]="e.status === 'DRAFT'">
                     @if (e.status === 'DRAFT') {
-                      <span class="dot"></span> Draft
+                      <span class="dot"></span> {{ 'CLUB_GAZETTE.STATUS_DRAFT' | translate }}
                     } @else if (e.status === 'PUBLISHED') {
-                      Published
+                      {{ 'CLUB_GAZETTE.STATUS_PUBLISHED' | translate }}
                     } @else {
                       {{ e.status }}
                     }
@@ -140,7 +142,7 @@
       >
         <polyline points="15 18 9 12 15 6" />
       </svg>
-      Back to editions
+      {{ 'CLUB_GAZETTE.BACK_TO_EDITIONS' | translate }}
     </button>
     <club-gazette-reader [clubId]="clubId" [editionId]="selectedEditionId()!" />
   }

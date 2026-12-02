@@ -40,12 +40,10 @@
 }
 
 .logo-mark {
+  display: block;
   width: 40px;
   height: 40px;
   margin: 0 auto;
-  border-radius: 10px;
-  background: var(--accent-subtle, rgba(255, 157, 0, 0.12));
-  border: 1px solid var(--accent-color, #ff9d00);
 }
 
 .cgu-content {

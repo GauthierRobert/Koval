@@ -1,12 +1,14 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   EventEmitter,
   Input,
   OnInit,
   Output,
   inject,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
@@ -67,6 +69,7 @@ export class TestFormModalComponent implements OnInit {
   @Output() save = new EventEmitter<CreateClubTestRequest>();
 
   private readonly testService = inject(ClubTestService);
+  private readonly destroyRef = inject(DestroyRef);
   readonly presets$ = this.testService.presets$;
   private cachedPresets: TestPreset[] = [];
 
@@ -92,7 +95,9 @@ export class TestFormModalComponent implements OnInit {
 
   ngOnInit(): void {
     this.testService.loadPresets(this.club.id);
-    this.presets$.subscribe((list) => (this.cachedPresets = list));
+    this.presets$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((list) => (this.cachedPresets = list));
     if (this.test) {
       this.isEdit = true;
       this.name = this.test.name;

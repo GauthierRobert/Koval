@@ -56,6 +56,7 @@ import { SessionPickerModalComponent } from '../../shared/session-picker-modal/s
 import { SessionActionKind } from '../session-analysis/session-action-panel/session-action-panel.component';
 import { goalDate, RaceGoalService } from '../../../services/race-goal.service';
 import { forkJoin, of } from 'rxjs';
+import { uiLocale } from '../../../utils/locale.util';
 
 export type { HistoryRow } from './workout-history-grouping';
 
@@ -715,7 +716,7 @@ export class WorkoutHistoryComponent implements OnInit {
   }
 
   formatDate(date: Date): string {
-    return new Date(date).toLocaleDateString('en-US', {
+    return new Date(date).toLocaleDateString(uiLocale(), {
       month: 'short',
       day: 'numeric',
       year: 'numeric',
@@ -726,7 +727,7 @@ export class WorkoutHistoryComponent implements OnInit {
 
   /** Short "May 12" date for the inline session-card meta row. */
   formatShortDate(date: Date): string {
-    return new Date(date).toLocaleDateString(undefined, {
+    return new Date(date).toLocaleDateString(uiLocale(), {
       month: 'short',
       day: 'numeric',
     });

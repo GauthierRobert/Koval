@@ -5,12 +5,12 @@ import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { map, startWith } from 'rxjs/operators';
 import { ActiveSessionState, WorkoutExecutionService } from './services/workout-execution.service';
 import { LiveDashboardComponent } from './components/pages/live-session/live-dashboard.component';
-import { TopBarComponent } from './components/layout/top-bar/top-bar.component';
+import { AppNavComponent } from './components/layout/app-nav/app-nav.component';
+import { InstallBannerComponent } from './components/shared/install-banner/install-banner.component';
 import { TrainingService } from './services/training.service';
 import { Training } from './models/training.model';
 import { Observable } from 'rxjs';
 import { filter } from 'rxjs/operators';
-// (NavigationEnd / map / startWith imported above)
 import { DeviceManagerComponent } from './components/shared/device-manager/device-manager.component';
 import { SettingsComponent } from './components/layout/settings/settings.component';
 import { BluetoothService } from './services/bluetooth.service';
@@ -20,6 +20,7 @@ import { NotificationToastComponent } from './components/shared/notification-toa
 import { ErrorToastComponent } from './components/shared/error-toast/error-toast.component';
 import { CguModalComponent } from './components/shared/cgu-modal/cgu-modal.component';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { initialLang } from './utils/locale.util';
 
 @Component({
   selector: 'app-root',
@@ -28,7 +29,8 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
     CommonModule,
     RouterOutlet,
     LiveDashboardComponent,
-    TopBarComponent,
+    AppNavComponent,
+    InstallBannerComponent,
     DeviceManagerComponent,
     SettingsComponent,
     NotificationToastComponent,
@@ -72,14 +74,14 @@ export class AppComponent {
     this.showDeviceManager$ = this.bluetoothService.showDeviceManager$;
     this.showSettings$ = this.authService.showSettings$;
 
-    const savedLang = localStorage.getItem('lang');
-    const browserLang = navigator.language?.split('-')[0];
-    const supportedLangs = ['en', 'fr'];
-    const lang =
-      (savedLang && supportedLangs.includes(savedLang) ? savedLang : null) ??
-      (browserLang && supportedLangs.includes(browserLang) ? browserLang : null) ??
-      'en';
+    // Same resolution as the LOCALE_ID provider in app.config.ts, so pipes and copy agree.
+    const lang = initialLang();
+    // Keep <html lang> in sync for screen readers and locale-aware formatting.
+    translate.onLangChange
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((e) => (document.documentElement.lang = e.lang));
     translate.use(lang);
+    document.documentElement.lang = lang;
 
     // Auto-register for push notifications when user logs in
     this.authService.user$

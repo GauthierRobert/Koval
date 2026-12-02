@@ -1,5 +1,17 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  EventEmitter,
+  Input,
+  OnChanges,
+  Output,
+  SimpleChanges,
+  DestroyRef,
+  inject,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
 import { ClubDetail } from '../../../../../../../models/club.model';
@@ -20,6 +32,8 @@ import { ApplyReferencesConfirmModalComponent } from '../apply-references-confir
 import { AuthService } from '../../../../../../../services/auth.service';
 import { TranslateService } from '@ngx-translate/core';
 import { sportLabelKey, targetLabelKey, unitLabelKey } from '../test-display.utils';
+import { toDateKey } from '../../../../../../../utils/date.utils';
+import { map, Observable } from 'rxjs';
 
 @Component({
   selector: 'app-test-detail',
@@ -45,13 +59,17 @@ export class TestDetailComponent implements OnChanges {
   private readonly testService = inject(ClubTestService);
   private readonly authService = inject(AuthService);
   private readonly translate = inject(TranslateService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   readonly test$ = this.testService.selectedTest$;
   readonly iterations$ = this.testService.iterations$;
   readonly selectedIterationId$ = this.testService.selectedIterationId$;
   readonly results$ = this.testService.results$;
 
-  currentUserId: string | null = null;
+  readonly currentUserId$: Observable<string | null> = this.authService.user$.pipe(
+    map((u) => u?.id ?? null),
+  );
 
   showEditModal = false;
   showResultModal = false;
@@ -60,10 +78,6 @@ export class TestDetailComponent implements OnChanges {
   resultModalRecordingFor: string | null = null;
   applyModalResult: ClubTestResult | null = null;
   newIterationLabel = '';
-
-  constructor() {
-    this.authService.user$.subscribe((u) => (this.currentUserId = u?.id ?? null));
-  }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['testId']) {
@@ -80,19 +94,28 @@ export class TestDetailComponent implements OnChanges {
     if (!this.newIterationLabel.trim()) return;
     const req: CreateIterationRequest = {
       label: this.newIterationLabel.trim(),
-      startDate: new Date().toISOString().substring(0, 10),
+      startDate: toDateKey(new Date()),
       endDate: null,
       closeCurrent: true,
     };
-    this.testService.startIteration(this.club.id, this.testId, req).subscribe({
-      next: () => (this.newIterationLabel = ''),
-    });
+    this.testService
+      .startIteration(this.club.id, this.testId, req)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => this.afterAction(() => (this.newIterationLabel = '')),
+        error: () => undefined,
+      });
   }
 
   closeIteration(iteration: ClubTestIteration): void {
-    const msg = this.translate.instant('CLUB_TESTS.CLOSE_ITERATION_CONFIRM', { label: iteration.label });
+    const msg = this.translate.instant('CLUB_TESTS.CLOSE_ITERATION_CONFIRM', {
+      label: iteration.label,
+    });
     if (!confirm(msg)) return;
-    this.testService.closeIteration(this.club.id, this.testId, iteration.id).subscribe();
+    this.testService
+      .closeIteration(this.club.id, this.testId, iteration.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ error: () => undefined });
   }
 
   openRecordOwn(): void {
@@ -114,9 +137,13 @@ export class TestDetailComponent implements OnChanges {
   }
 
   saveResult(req: RecordResultRequest, iterationId: string): void {
-    this.testService.recordResult(this.club.id, this.testId, iterationId, req).subscribe({
-      next: () => (this.showResultModal = false),
-    });
+    this.testService
+      .recordResult(this.club.id, this.testId, iterationId, req)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => this.afterAction(() => (this.showResultModal = false)),
+        error: () => undefined,
+      });
   }
 
   openApply(result: ClubTestResult): void {
@@ -128,25 +155,41 @@ export class TestDetailComponent implements OnChanges {
     if (!this.applyModalResult) return;
     this.testService
       .applyReferences(this.club.id, this.testId, iterationId, this.applyModalResult.id, ruleIds)
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => {
-          this.showApplyModal = false;
-          this.applyModalResult = null;
-        },
+        next: () =>
+          this.afterAction(() => {
+            this.showApplyModal = false;
+            this.applyModalResult = null;
+          }),
+        error: () => undefined,
       });
   }
 
   saveEdited(req: UpdateClubTestRequest): void {
-    this.testService.updateTest(this.club.id, this.testId, req).subscribe({
-      next: () => (this.showEditModal = false),
-    });
+    this.testService
+      .updateTest(this.club.id, this.testId, req)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => this.afterAction(() => (this.showEditModal = false)),
+        error: () => undefined,
+      });
   }
 
   archive(): void {
     if (!confirm(this.translate.instant('CLUB_TESTS.ARCHIVE_CONFIRM'))) return;
-    this.testService.archiveTest(this.club.id, this.testId).subscribe({
-      next: () => this.back.emit(),
-    });
+    this.testService
+      .archiveTest(this.club.id, this.testId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: () => this.back.emit(), error: () => undefined });
+  }
+
+  // HTTP errors in the handlers above are surfaced by the error interceptor.
+
+  /** Apply local UI state after an async save and re-render (OnPush). */
+  private afterAction(update: () => void): void {
+    update();
+    this.cdr.markForCheck();
   }
 
   sportLabelKey(s: string): string {
@@ -159,19 +202,26 @@ export class TestDetailComponent implements OnChanges {
     return targetLabelKey(t);
   }
 
-  ownResult(results: ClubTestResult[]): ClubTestResult | undefined {
-    if (!this.currentUserId) return undefined;
-    return results.find((r) => r.athleteId === this.currentUserId);
+  ownResult(results: ClubTestResult[], currentUserId: string | null): ClubTestResult | undefined {
+    if (!currentUserId) return undefined;
+    return results.find((r) => r.athleteId === currentUserId);
   }
 
-  visibleResults(test: ClubTestDetail | null, results: ClubTestResult[]): ClubTestResult[] {
+  visibleResults(
+    test: ClubTestDetail | null,
+    results: ClubTestResult[],
+    currentUserId: string | null,
+  ): ClubTestResult[] {
     if (!test) return [];
     if (this.isCoach || test.competitionMode) return results;
-    if (!this.currentUserId) return [];
-    return results.filter((r) => r.athleteId === this.currentUserId);
+    if (!currentUserId) return [];
+    return results.filter((r) => r.athleteId === currentUserId);
   }
 
-  selectedIteration(iterations: ClubTestIteration[], id: string | null): ClubTestIteration | undefined {
+  selectedIteration(
+    iterations: ClubTestIteration[],
+    id: string | null,
+  ): ClubTestIteration | undefined {
     return iterations.find((i) => i.id === id) ?? undefined;
   }
 
@@ -181,13 +231,21 @@ export class TestDetailComponent implements OnChanges {
 
   sportColor(sport: string): { bg: string; border: string; text: string } {
     return (
-      SPORT_BANNER_COLORS[sport] ?? { bg: 'rgba(255,157,0,0.15)', border: '#ff9d00', text: '#ff9d00' }
+      SPORT_BANNER_COLORS[sport] ?? {
+        bg: 'rgba(255,157,0,0.15)',
+        border: '#ff9d00',
+        text: '#ff9d00',
+      }
     );
   }
 
   formatSegmentValue(seg: TestSegment, value: number | undefined): string {
     if (value === undefined || value === null) return '—';
-    if (seg.resultUnit === 'SECONDS' || seg.resultUnit === 'PACE_S_PER_KM' || seg.resultUnit === 'PACE_S_PER_100M') {
+    if (
+      seg.resultUnit === 'SECONDS' ||
+      seg.resultUnit === 'PACE_S_PER_KM' ||
+      seg.resultUnit === 'PACE_S_PER_100M'
+    ) {
       return this.formatSeconds(value);
     }
     if (seg.resultUnit === 'WATTS') return `${Math.round(value)} W`;

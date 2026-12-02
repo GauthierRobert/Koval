@@ -88,6 +88,8 @@ public class TrainingService {
      * Create a new training workout.
      */
     public Training createTraining(Training training, String userId) {
+        // Never honour a client-supplied id on create: save() would overwrite that document.
+        training.setId(null);
         training.setCreatedBy(userId);
         training.setCreatedAt(LocalDateTime.now());
         metricsService.calculateTrainingMetrics(training, userId);

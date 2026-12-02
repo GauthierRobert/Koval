@@ -33,11 +33,21 @@
       </div>
       <span class="qa-profile" [attr.data-profile]="r.profile">
         @switch (r.profile) {
-          @case ('punchy') { {{ 'SESSION_ANALYSIS.QUADRANT_PROFILE_PUNCHY' | translate }} }
-          @case ('muscular') { {{ 'SESSION_ANALYSIS.QUADRANT_PROFILE_MUSCULAR' | translate }} }
-          @case ('spinner') { {{ 'SESSION_ANALYSIS.QUADRANT_PROFILE_SPINNER' | translate }} }
-          @case ('balanced') { {{ 'SESSION_ANALYSIS.QUADRANT_PROFILE_BALANCED' | translate }} }
-          @case ('easy') { {{ 'SESSION_ANALYSIS.QUADRANT_PROFILE_EASY' | translate }} }
+          @case ('punchy') {
+            {{ 'SESSION_ANALYSIS.QUADRANT_PROFILE_PUNCHY' | translate }}
+          }
+          @case ('muscular') {
+            {{ 'SESSION_ANALYSIS.QUADRANT_PROFILE_MUSCULAR' | translate }}
+          }
+          @case ('spinner') {
+            {{ 'SESSION_ANALYSIS.QUADRANT_PROFILE_SPINNER' | translate }}
+          }
+          @case ('balanced') {
+            {{ 'SESSION_ANALYSIS.QUADRANT_PROFILE_BALANCED' | translate }}
+          }
+          @case ('easy') {
+            {{ 'SESSION_ANALYSIS.QUADRANT_PROFILE_EASY' | translate }}
+          }
         }
       </span>
     </div>
@@ -48,7 +58,14 @@
         role="region"
         [attr.aria-label]="'SESSION_ANALYSIS.QUADRANT_HELP_TITLE' | translate"
       >
-        <button type="button" class="help-close" (click)="closeHelp()" aria-label="Close">×</button>
+        <button
+          type="button"
+          class="help-close"
+          (click)="closeHelp()"
+          [attr.aria-label]="'COMMON.CLOSE' | translate"
+        >
+          ×
+        </button>
         <div class="help-section">
           <h4>{{ 'SESSION_ANALYSIS.QUADRANT_HELP_WHAT_TITLE' | translate }}</h4>
           <p>{{ 'SESSION_ANALYSIS.QUADRANT_HELP_WHAT_BODY' | translate }}</p>

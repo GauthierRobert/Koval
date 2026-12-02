@@ -1,5 +1,6 @@
 package com.koval.trainingplannerbackend.race;
 
+import com.koval.trainingplannerbackend.config.exceptions.ForbiddenOperationException;
 import com.koval.trainingplannerbackend.pacing.dto.RouteCoordinate;
 import com.koval.trainingplannerbackend.pacing.gpx.GpxParseResult;
 import com.koval.trainingplannerbackend.pacing.gpx.GpxParser;
@@ -14,6 +15,9 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.aggregation.Aggregation;
 import org.springframework.data.mongodb.core.aggregation.AggregationResults;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
 
 import java.io.ByteArrayInputStream;
@@ -77,6 +81,8 @@ public class RaceService {
             @CacheEvict(value = "raceCountryFacets", allEntries = true)
     })
     public Race createRace(String userId, Race race) {
+        // Never honour a client-supplied id on create: save() would overwrite that document.
+        race.setId(null);
         race.setCreatedBy(userId);
         race.setCreatedAt(LocalDateTime.now());
         backfillDistanceCategory(race);
@@ -136,36 +142,65 @@ public class RaceService {
         }
     }
 
+    /**
+     * Stores the GPX for one discipline. Races are a shared catalog, so only the race creator may
+     * upload, replace or delete GPX files. Legacy/catalog races without a creator accept a first
+     * upload for an empty discipline from any user (the conditional update makes that a
+     * first-writer-wins operation), but an existing GPX can then never be replaced by others.
+     */
     @Caching(evict = {
         @CacheEvict(value = "races", key = "#raceId"),
         @CacheEvict(value = "raceRoutes", key = "#raceId + '_' + #discipline.toLowerCase()"),
         @CacheEvict(value = "raceSportFacets", allEntries = true),
         @CacheEvict(value = "raceCountryFacets", allEntries = true)
     })
-    public void uploadGpx(String raceId, String discipline, byte[] gpxBytes) {
+    public void uploadGpx(String userId, String raceId, String discipline, byte[] gpxBytes) {
+        String field = gpxField(discipline);
         Race race = getRaceById(raceId);
-        switch (discipline.toLowerCase()) {
-            case "swim" -> race.setSwimGpx(gpxBytes);
-            case "bike" -> race.setBikeGpx(gpxBytes);
-            case "run" -> race.setRunGpx(gpxBytes);
-            default -> throw new IllegalArgumentException("Discipline must be swim, bike, or run");
+        Criteria criteria = Criteria.where("_id").is(raceId);
+        if (!isCreator(userId, race)) {
+            if (race.getCreatedBy() != null) {
+                throw gpxForbidden();
+            }
+            criteria = criteria.and("createdBy").is(null).and(field).is(null);
         }
-        repository.save(race);
+        long matched = mongoTemplate.updateFirst(new Query(criteria), Update.update(field, gpxBytes), Race.class)
+                .getMatchedCount();
+        if (matched == 0) {
+            throw new ForbiddenOperationException(
+                    "A GPX already exists for this discipline; only the race creator can replace it",
+                    "RACE_GPX_FORBIDDEN");
+        }
     }
 
     @Caching(evict = {
         @CacheEvict(value = "races", key = "#raceId"),
         @CacheEvict(value = "raceRoutes", key = "#raceId + '_' + #discipline.toLowerCase()")
     })
-    public void deleteGpx(String raceId, String discipline) {
+    public void deleteGpx(String userId, String raceId, String discipline) {
+        String field = gpxField(discipline);
         Race race = getRaceById(raceId);
-        switch (discipline.toLowerCase()) {
-            case "swim" -> race.setSwimGpx(null);
-            case "bike" -> race.setBikeGpx(null);
-            case "run" -> race.setRunGpx(null);
-            default -> throw new IllegalArgumentException("Discipline must be swim, bike, or run");
+        if (!isCreator(userId, race)) {
+            throw gpxForbidden();
         }
-        repository.save(race);
+        mongoTemplate.updateFirst(new Query(Criteria.where("_id").is(raceId)), new Update().unset(field), Race.class);
+    }
+
+    private static boolean isCreator(String userId, Race race) {
+        return userId != null && userId.equals(race.getCreatedBy());
+    }
+
+    private static ForbiddenOperationException gpxForbidden() {
+        return new ForbiddenOperationException("Only the race creator can modify its GPX files", "RACE_GPX_FORBIDDEN");
+    }
+
+    private static String gpxField(String discipline) {
+        return switch (discipline.toLowerCase()) {
+            case "swim" -> "swimGpx";
+            case "bike" -> "bikeGpx";
+            case "run" -> "runGpx";
+            default -> throw new IllegalArgumentException("Discipline must be swim, bike, or run");
+        };
     }
 
     public byte[] getGpxBytes(String raceId, String discipline) {
@@ -182,7 +217,7 @@ public class RaceService {
         return gpx;
     }
 
-    @Cacheable(value = "raceRoutes", key = "#raceId + '_' + #discipline")
+    @Cacheable(value = "raceRoutes", key = "#raceId + '_' + #discipline.toLowerCase()")
     public List<RouteCoordinate> getRouteCoordinates(String raceId, String discipline) {
         byte[] gpxBytes = getGpxBytes(raceId, discipline);
         GpxParseResult result = gpxParser.parseWithCoordinates(new ByteArrayInputStream(gpxBytes));
@@ -218,7 +253,7 @@ public class RaceService {
     @Cacheable(value = "raceCountryFacets", key = "#sport")
     public List<RaceController.CountryFacet> getCountryFacets(String sport) {
         Aggregation agg = Aggregation.newAggregation(
-                Aggregation.match(org.springframework.data.mongodb.core.query.Criteria.where("sport").regex("^" + sport + "$", "i")),
+                Aggregation.match(org.springframework.data.mongodb.core.query.Criteria.where("sport").regex("^" + java.util.regex.Pattern.quote(sport) + "$", "i")),
                 Aggregation.group("country")
                         .count().as("raceCount"),
                 Aggregation.project("raceCount")
@@ -237,7 +272,7 @@ public class RaceService {
     public Page<Race> browse(String sport, String country, Pageable pageable) {
         Pageable sorted = PageRequest.of(
                 pageable.getPageNumber(),
-                pageable.getPageSize(),
+                Math.min(Math.max(pageable.getPageSize(), 1), MAX_SEARCH_PAGE_SIZE),
                 Sort.by(Sort.Direction.ASC, "scheduledDate"));
         return repository.findBySportIgnoreCaseAndCountryIgnoreCase(sport, country, sorted);
     }

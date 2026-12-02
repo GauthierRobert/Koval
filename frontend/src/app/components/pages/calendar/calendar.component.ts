@@ -157,21 +157,21 @@ export class CalendarComponent implements OnInit {
 
     const schedule$ = trigger$.pipe(
       switchMap(() => this.calendarService.getMySchedule(this.startDateKey(), this.endDateKey())),
-      shareReplay(1),
+      shareReplay({ bufferSize: 1, refCount: true }),
     );
 
     const sessions$ = trigger$.pipe(
       switchMap(() =>
         this.calendarService.getSessionsForCalendar(this.startDateKey(), this.endDateKey()),
       ),
-      shareReplay(1),
+      shareReplay({ bufferSize: 1, refCount: true }),
     );
 
     const rawClubSessions$ = trigger$.pipe(
       switchMap(() =>
         this.calendarService.getClubSessionsForCalendar(this.startDateKey(), this.endDateKey()),
       ),
-      shareReplay(1),
+      shareReplay({ bufferSize: 1, refCount: true }),
     );
 
     // Feed the prefs dropdown with whichever recurring series / one-off sessions are
@@ -184,7 +184,7 @@ export class CalendarComponent implements OnInit {
     const clubSessions$ = rawClubSessions$.pipe(
       map((sessions) => this.filterByPreferences(sessions)),
       startWith([] as CalendarClubSession[]),
-      shareReplay(1),
+      shareReplay({ bufferSize: 1, refCount: true }),
     );
 
     this.scheduleByDay$ = schedule$.pipe(map(groupByDay));

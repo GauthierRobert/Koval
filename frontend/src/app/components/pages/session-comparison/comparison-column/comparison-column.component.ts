@@ -30,6 +30,7 @@ import { FitTimeseriesChartComponent } from '../../session-analysis/fit-timeseri
 import { BlockSummary } from '../../../../services/workout-execution.service';
 import { ComparisonSessionEntry } from '../../../../services/session-comparison.service';
 import { stripPauses } from '../../session-analysis/session-analysis.utils';
+import { uiLocale } from '../../../../utils/locale.util';
 
 export interface ColumnMetrics {
   durationSec: number;
@@ -310,7 +311,7 @@ export class ComparisonColumnComponent implements OnChanges {
   }
 
   formatDate(iso: string): string {
-    return new Date(iso).toLocaleDateString(undefined, {
+    return new Date(iso).toLocaleDateString(uiLocale(), {
       day: 'numeric',
       month: 'short',
       year: 'numeric',

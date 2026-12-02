@@ -6,17 +6,31 @@
   align-items: start;
 }
 
-.rail { position: sticky; top: var(--space-md); }
-.rail-left { display: block; }
-.rail-right { display: block; }
+.rail {
+  position: sticky;
+  top: var(--space-md);
+}
+.rail-left {
+  display: block;
+}
+.rail-right {
+  display: block;
+}
 
 @media (max-width: 1280px) {
-  .gz-composer-shell { grid-template-columns: 220px minmax(0, 1fr) 280px; }
+  .gz-composer-shell {
+    grid-template-columns: 220px minmax(0, 1fr) 280px;
+  }
 }
 
 @media (max-width: 1024px) {
-  .gz-composer-shell { grid-template-columns: 1fr; gap: var(--space-md); }
-  .rail { position: static; }
+  .gz-composer-shell {
+    grid-template-columns: 1fr;
+    gap: var(--space-md);
+  }
+  .rail {
+    position: static;
+  }
 }
 
 /* ── Composer main panel ── */
@@ -55,11 +69,8 @@
   margin: 4px 0 0;
 }
 .composer-title b {
-  background: var(--accent-gradient);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
   font-weight: 800;
+  color: var(--accent-color);
 }
 
 .composer-status {
@@ -78,7 +89,8 @@
   font-weight: 700;
 }
 .composer-status .dot {
-  width: 7px; height: 7px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: var(--success-color);
   box-shadow: 0 0 8px var(--success-color);
@@ -113,12 +125,19 @@
 .type-tile.active {
   border-color: var(--accent-color);
   background: var(--accent-subtle);
-  box-shadow: 0 0 0 1px var(--accent-color), 0 0 24px var(--accent-subtle);
+  box-shadow:
+    0 0 0 1px var(--accent-color),
+    0 0 24px var(--accent-subtle);
 }
 
-.type-tile .top { display: flex; align-items: center; gap: 8px; }
+.type-tile .top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .type-tile .ico {
-  width: 26px; height: 26px;
+  width: 26px;
+  height: 26px;
   border-radius: var(--radius-sm);
   display: flex;
   align-items: center;
@@ -143,9 +162,17 @@
 }
 
 /* ── Form fields ── */
-.fields { display: flex; flex-direction: column; gap: var(--space-md); }
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
 
-.field { display: flex; flex-direction: column; gap: 6px; }
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
 
 .field-lbl {
   display: flex;
@@ -158,14 +185,21 @@
   color: var(--text-dim);
   font-weight: 700;
 }
-.field-lbl .opt { color: var(--text-dim); font-weight: 600; text-transform: none; letter-spacing: 0; }
+.field-lbl .opt {
+  color: var(--text-dim);
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+}
 .field-lbl .ct {
   font-family: var(--font-display);
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.04em;
   color: var(--text-dim);
 }
-.field-lbl .ct.warn { color: var(--accent-color); }
+.field-lbl .ct.warn {
+  color: var(--accent-color);
+}
 
 .gz-input {
   background: var(--surface-elevated);
@@ -175,11 +209,15 @@
   font-size: var(--text-sm);
   color: var(--text-color);
   font-family: inherit;
-  transition: border-color var(--transition-fast), background var(--transition-fast);
+  transition:
+    border-color var(--transition-fast),
+    background var(--transition-fast);
   width: 100%;
   box-sizing: border-box;
 }
-.gz-input::placeholder { color: var(--text-dim); }
+.gz-input::placeholder {
+  color: var(--text-dim);
+}
 .gz-input:focus {
   outline: none;
   border-color: var(--accent-color);
@@ -251,6 +289,12 @@
   align-items: center;
   gap: 6px;
 }
-.meta-item b { color: var(--text-color); font-weight: 600; }
+.meta-item b {
+  color: var(--text-color);
+  font-weight: 600;
+}
 
-.composer-foot .right { display: flex; gap: 8px; }
+.composer-foot .right {
+  display: flex;
+  gap: 8px;
+}

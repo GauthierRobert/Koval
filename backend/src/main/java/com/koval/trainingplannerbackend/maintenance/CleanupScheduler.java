@@ -18,7 +18,10 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 
 /**
  * Daily maintenance jobs that prune stale documents to keep the working set small.
@@ -28,6 +31,7 @@ import java.util.List;
 public class CleanupScheduler {
 
     private static final Logger log = LoggerFactory.getLogger(CleanupScheduler.class);
+    private static final int ID_BATCH_SIZE = 500;
 
     private final ChatHistoryRepository chatHistoryRepository;
     private final ScheduledWorkoutRepository scheduledWorkoutRepository;
@@ -67,10 +71,16 @@ public class CleanupScheduler {
     @Scheduled(cron = "${cleanup.scheduledWorkouts.cron:0 15 3 * * *}")
     @AuditLog(action = "CLEANUP_ORPHANED_SCHEDULED_WORKOUTS")
     public void cleanOrphanedScheduledWorkouts() {
-        // Walk all scheduled workouts and drop those whose training no longer exists.
-        List<ScheduledWorkout> all = scheduledWorkoutRepository.findAll();
+        // Walk all scheduled workouts (projected to id + trainingId) and drop those whose training
+        // no longer exists. Existence is checked in batches instead of one query per workout.
+        List<ScheduledWorkout> all = scheduledWorkoutRepository.findAllTrainingRefs();
+        Set<String> existingTrainingIds = findExistingTrainingIds(all.stream()
+                .map(ScheduledWorkout::getTrainingId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList());
         List<String> toDelete = all.stream()
-                .filter(sw -> sw.getTrainingId() == null || !trainingRepository.existsById(sw.getTrainingId()))
+                .filter(sw -> sw.getTrainingId() == null || !existingTrainingIds.contains(sw.getTrainingId()))
                 .map(ScheduledWorkout::getId)
                 .toList();
         if (!toDelete.isEmpty()) {
@@ -78,6 +88,15 @@ public class CleanupScheduler {
         }
         log.info("CleanupScheduler: deleted {} orphaned scheduled workouts (scanned {})",
                 toDelete.size(), all.size());
+    }
+
+    private Set<String> findExistingTrainingIds(List<String> trainingIds) {
+        Set<String> existing = new HashSet<>();
+        for (int from = 0; from < trainingIds.size(); from += ID_BATCH_SIZE) {
+            List<String> batch = trainingIds.subList(from, Math.min(from + ID_BATCH_SIZE, trainingIds.size()));
+            trainingRepository.findAllById(batch).forEach(t -> existing.add(t.getId()));
+        }
+        return existing;
     }
 
     @Scheduled(cron = "${cleanup.fcmToken.cron:0 30 3 * * *}")

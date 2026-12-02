@@ -1,17 +1,26 @@
-import {ChangeDetectionStrategy, Component, DestroyRef, inject, NgZone, OnDestroy, OnInit} from '@angular/core';
-import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {CommonModule} from '@angular/common';
-import {Router} from '@angular/router';
-import {BehaviorSubject} from 'rxjs';
-import {filter} from 'rxjs/operators';
-import {NotificationService} from '../../../services/notification.service';
-import {ClubSessionService} from '../../../services/club-session.service';
-import {MessagePayload} from 'firebase/messaging';
+import { TranslateModule } from '@ngx-translate/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  inject,
+  NgZone,
+  OnDestroy,
+  OnInit,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { CommonModule } from '@angular/common';
+import { Router } from '@angular/router';
+import { BehaviorSubject } from 'rxjs';
+import { filter } from 'rxjs/operators';
+import { NotificationService } from '../../../services/notification.service';
+import { ClubSessionService } from '../../../services/club-session.service';
+import { MessagePayload } from 'firebase/messaging';
 
 @Component({
   selector: 'app-notification-toast',
   standalone: true,
-  imports: [CommonModule],
+  imports: [TranslateModule, CommonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (visible$ | async) {
@@ -22,11 +31,19 @@ import {MessagePayload} from 'firebase/messaging';
             <span>{{ body }}</span>
             @if (data['type'] === 'WAITING_LIST_PROMOTED') {
               <div class="toast-actions">
-                <button class="toast-refuse-btn" (click)="onRefuse($event)">REFUSE SPOT</button>
+                <button class="toast-refuse-btn" (click)="onRefuse($event)">
+                  {{ 'NOTIFICATIONS.BTN_REFUSE_SPOT' | translate }}
+                </button>
               </div>
             }
           </div>
-          <button class="toast-close" (click)="dismiss($event)" aria-label="Dismiss notification">&times;</button>
+          <button
+            class="toast-close"
+            (click)="dismiss($event)"
+            [attr.aria-label]="'NOTIFICATIONS.DISMISS_ARIA' | translate"
+          >
+            &times;
+          </button>
         </div>
       </div>
     }
@@ -84,7 +101,7 @@ import {MessagePayload} from 'firebase/messaging';
       .toast-refuse-btn {
         background: var(--danger-subtle);
         color: var(--danger-color, #ef4444);
-        border: 1px solid var(--danger-border);;
+        border: 1px solid var(--danger-border);
         border-radius: 6px;
         padding: 4px 12px;
         font-size: 12px;
@@ -96,7 +113,7 @@ import {MessagePayload} from 'firebase/messaging';
         background: rgba(239, 68, 68, 0.25);
       }
       .toast-cancelled {
-        border-left-color:var(--danger-color, #ef4444);
+        border-left-color: var(--danger-color, #ef4444);
       }
       @keyframes slideIn {
         from {
@@ -140,7 +157,10 @@ export class NotificationToastComponent implements OnInit, OnDestroy {
 
         if (this.dismissTimer) clearTimeout(this.dismissTimer);
         const timeout = this.data['type'] === 'WAITING_LIST_PROMOTED' ? 15000 : 5000;
-        this.dismissTimer = setTimeout(() => this.ngZone.run(() => this.visible$.next(false)), timeout);
+        this.dismissTimer = setTimeout(
+          () => this.ngZone.run(() => this.visible$.next(false)),
+          timeout,
+        );
       });
   }
 

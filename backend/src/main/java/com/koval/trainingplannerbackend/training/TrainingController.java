@@ -75,7 +75,7 @@ public class TrainingController {
                                                    @RequestBody Training updates) {
         Training existing = trainingService.getTrainingById(id);
         String userId = SecurityUtils.getCurrentUserId();
-        trainingAccessService.verifyAccess(userId,existing);
+        trainingAccessService.verifyWriteAccess(userId,existing);
         Training updated = trainingService.updateTraining(id, updates);
         return ResponseEntity.ok(updated);
     }
@@ -85,7 +85,7 @@ public class TrainingController {
     public ResponseEntity<Void> deleteTraining(@PathVariable String id) {
         Training existing = trainingService.getTrainingById(id);
         String userId = SecurityUtils.getCurrentUserId();
-        trainingAccessService.verifyAccess(userId,existing);
+        trainingAccessService.verifyWriteAccess(userId,existing);
         trainingService.deleteTraining(id);
         return ResponseEntity.noContent().build();
     }
@@ -162,7 +162,7 @@ public class TrainingController {
                                             @RequestBody TagsRequest request) {
         Training existing = trainingService.getTrainingById(id);
         String userId = SecurityUtils.getCurrentUserId();
-        trainingAccessService.verifyAccess(userId, existing);
+        trainingAccessService.verifyWriteAccess(userId, existing);
         return ResponseEntity.ok(trainingService.setTags(id, request.tags()));
     }
 

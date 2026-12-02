@@ -134,7 +134,7 @@ public class McpPlanTools {
     @Tool(description = "Get the full structure of a training plan: title, description, sport, status, start date, weeks with their target TSS labels, and the planned workouts per day (training id, day of week, notes).")
     public PlanDetail getPlan(
             @ToolParam(description = "Plan ID") String planId) {
-        return PlanDetail.from(planService.getPlan(planId));
+        return PlanDetail.from(planService.getPlanForUser(planId, SecurityUtils.getCurrentUserId()));
     }
 
     @Tool(description = "Update a training plan's metadata. Only the fields you pass (non-null) are updated; pass null to leave a field unchanged. Cannot be used to mutate the per-week structure — use addDayToPlan / removeDayFromPlan for that.")

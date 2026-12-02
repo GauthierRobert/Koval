@@ -1,9 +1,11 @@
 package com.koval.trainingplannerbackend.integration.nolio.write;
 
+import com.koval.trainingplannerbackend.auth.OAuthStateSigner;
 import com.koval.trainingplannerbackend.auth.SecurityUtils;
 import com.koval.trainingplannerbackend.auth.User;
 import com.koval.trainingplannerbackend.auth.UserRepository;
 import com.koval.trainingplannerbackend.auth.UserService;
+import com.koval.trainingplannerbackend.config.exceptions.ValidationException;
 import com.koval.trainingplannerbackend.training.model.Training;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -34,12 +36,15 @@ public class NolioIntegrationController {
     private final NolioApiClient apiClient;
     private final UserService userService;
     private final UserRepository userRepository;
+    private final OAuthStateSigner stateSigner;
 
     public NolioIntegrationController(NolioOAuthService oauthService,
                                       NolioPushService pushService,
                                       NolioApiClient apiClient,
                                       UserService userService,
-                                      UserRepository userRepository) {
+                                      UserRepository userRepository,
+                                      OAuthStateSigner stateSigner) {
+        this.stateSigner = stateSigner;
         this.oauthService = oauthService;
         this.pushService = pushService;
         this.apiClient = apiClient;
@@ -49,18 +54,21 @@ public class NolioIntegrationController {
 
     @GetMapping("/authorize")
     public ResponseEntity<Map<String, String>> authorize() {
-        String state = SecurityUtils.getCurrentUserId();
+        String state = stateSigner.sign(SecurityUtils.getCurrentUserId());
         return ResponseEntity.ok(Map.of("authUrl", oauthService.getAuthorizationUrl(state)));
     }
 
     /**
-     * OAuth redirect target. {@code state} carries our userId (set in /authorize).
-     * This endpoint is unauthenticated - see SecurityConfig.
+     * OAuth redirect target. {@code state} carries our HMAC-signed userId (set in /authorize).
+     * This endpoint is unauthenticated - see SecurityConfig - so the state signature is what
+     * proves the flow was started by that user.
      */
     @GetMapping("/callback")
     public ResponseEntity<Map<String, Object>> callback(@RequestParam String code,
                                                         @RequestParam String state) {
-        User user = userService.getUserById(state);
+        String userId = stateSigner.verify(state)
+                .orElseThrow(() -> new ValidationException("Invalid or expired OAuth state", "INVALID_OAUTH_STATE"));
+        User user = userService.getUserById(userId);
         NolioOAuthService.NolioTokenResponse tokens = oauthService.exchangeCodeForToken(code);
         oauthService.applyTokens(user, tokens);
         resolveNolioUserId(user, tokens.accessToken());

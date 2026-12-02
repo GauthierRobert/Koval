@@ -47,7 +47,7 @@ export function projectPmc(
     ctl = ctl + (dailyTss - ctl) * kCTL;
     atl = atl + (dailyTss - atl) * kATL;
     const d = new Date(lastDate);
-    d.setDate(d.getDate() + i);
+    d.setUTCDate(d.getUTCDate() + i);
     result.push({
       date: d.toISOString().split('T')[0],
       ctl: Math.round(ctl * 10) / 10,
@@ -86,7 +86,7 @@ export function projectPmcFromSchedule(
 
   for (let i = 1; i <= days; i++) {
     const d = new Date(lastDate);
-    d.setDate(d.getDate() + i);
+    d.setUTCDate(d.getUTCDate() + i);
     const dateStr = d.toISOString().split('T')[0];
     const sportTss = scheduledTss.get(dateStr);
     const dayTss = sportTss ? Object.values(sportTss).reduce((s, v) => s + v, 0) : 0;

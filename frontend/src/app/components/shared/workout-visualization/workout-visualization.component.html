@@ -1,4 +1,6 @@
 @if (training) {
+  @let zoneSystem = zoneSystem$ | async;
+  @let stats = stats$ | async;
   <div class="viz-container" [class.compact]="compact">
     @if (!compact) {
       <app-training-action-modal
@@ -84,7 +86,7 @@
               <div class="s">
                 <small>{{ 'WORKOUT_VIZ.STAT_DURATION' | translate }}</small>
                 <b [style.font-style]="isDurationEstimated() ? 'italic' : ''">{{
-                  getTotalDuration()
+                  stats?.totalDuration
                 }}</b>
               </div>
               <div class="s">
@@ -130,7 +132,7 @@
               [ftp]="(user$ | async)?.ftp ?? 0"
               [sportType]="training.sportType"
               [training]="training"
-              [currentZoneSystem]="currentZoneSystem"
+              [currentZoneSystem]="zoneSystem"
             />
           </div>
         </div>
@@ -190,14 +192,14 @@
               [sportType]="training.sportType"
               [compact]="compact"
               [training]="training"
-              [currentZoneSystem]="currentZoneSystem"
+              [currentZoneSystem]="zoneSystem"
             />
 
             <div class="summary-row">
               <div class="s">
                 <small>{{ 'WORKOUT_VIZ.STAT_DURATION' | translate }}</small>
                 <b [style.font-style]="isDurationEstimated() ? 'italic' : ''">{{
-                  getTotalDuration()
+                  stats?.totalDuration
                 }}</b>
               </div>
               <div class="s">
@@ -214,11 +216,11 @@
               </div>
             </div>
 
-            @if (getZoneRepartition().length > 0) {
+            @if (stats?.zoneRepartition?.length) {
               <div class="zone-dist">
                 <h6>{{ 'WORKOUT_VIZ.ZONE_DISTRIBUTION_HEADING' | translate }}</h6>
                 <div class="zone-bars">
-                  @for (zone of getZoneRepartition(); track zone.label) {
+                  @for (zone of stats?.zoneRepartition ?? []; track zone.label) {
                     <div class="zd-row">
                       <div class="lbl" [style.color]="zone.color">{{ zone.label }}</div>
                       <div class="trk">
@@ -246,14 +248,14 @@
             [sportType]="training.sportType"
             [compact]="compact"
             [training]="training"
-            [currentZoneSystem]="currentZoneSystem"
+            [currentZoneSystem]="zoneSystem"
           />
 
           <div class="metrics-bar glass">
             <div class="stat">
               <span class="label">{{ 'WORKOUT_VIZ.STAT_DURATION' | translate }}</span>
               <span class="value" [style.font-style]="isDurationEstimated() ? 'italic' : ''">{{
-                getTotalDuration()
+                stats?.totalDuration
               }}</span>
             </div>
             <div class="stat">
@@ -270,13 +272,13 @@
             </div>
           </div>
 
-          @if (getZoneRepartition().length > 0) {
+          @if (stats?.zoneRepartition?.length) {
             <div class="zone-repartition glass">
               <div class="panel-header">
                 {{ 'WORKOUT_VIZ.ZONE_DISTRIBUTION_HEADING' | translate }}
               </div>
               <div class="zone-bars">
-                @for (zone of getZoneRepartition(); track zone.label) {
+                @for (zone of stats?.zoneRepartition ?? []; track zone.label) {
                   <div class="zone-row">
                     <span class="zone-label">{{ zone.label }}</span>
                     <div class="bar-track">

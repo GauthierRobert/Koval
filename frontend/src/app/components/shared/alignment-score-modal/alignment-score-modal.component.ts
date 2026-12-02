@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  DestroyRef,
   EventEmitter,
   inject,
   Input,
@@ -11,17 +12,21 @@ import {
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
-import { catchError, of } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError, map, Observable, of, startWith, tap } from 'rxjs';
 import { AlignmentService } from '../../../services/alignment.service';
-import {
-  AlignmentEstimate,
-  AlignmentScore,
-  alignmentZone,
-} from '../../../models/alignment.model';
+import { AlignmentEstimate, AlignmentScore, alignmentZone } from '../../../models/alignment.model';
 import { ModalShellComponent } from '../modal-shell/modal-shell.component';
 import { AlignmentBadgeComponent } from '../alignment-badge/alignment-badge.component';
 
 export type AlignmentMode = 'athlete' | 'coach';
+
+interface EstimateState {
+  loading: boolean;
+  estimate: AlignmentEstimate | null;
+}
+
+const ESTIMATE_LOADING: EstimateState = { loading: true, estimate: null };
 
 /**
  * Dialog for rating how a completed session matched its scheduled workout. On open it fetches the
@@ -32,7 +37,13 @@ export type AlignmentMode = 'athlete' | 'coach';
 @Component({
   selector: 'app-alignment-score-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, ModalShellComponent, AlignmentBadgeComponent],
+  imports: [
+    CommonModule,
+    FormsModule,
+    TranslateModule,
+    ModalShellComponent,
+    AlignmentBadgeComponent,
+  ],
   templateUrl: './alignment-score-modal.component.html',
   styleUrl: './alignment-score-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -47,14 +58,14 @@ export class AlignmentScoreModalComponent implements OnInit {
 
   private alignmentService = inject(AlignmentService);
   private cdr = inject(ChangeDetectorRef);
+  private destroyRef = inject(DestroyRef);
 
   readonly minScore = 0;
   readonly maxScore = 200;
 
   score = 100;
   note = '';
-  estimate: AlignmentEstimate | null = null;
-  estimateLoading = true;
+  estimateState$: Observable<EstimateState> = of(ESTIMATE_LOADING);
   saving = false;
   error = false;
 
@@ -66,16 +77,15 @@ export class AlignmentScoreModalComponent implements OnInit {
     if (existing != null) this.score = existing;
     if (existingNote) this.note = existingNote;
 
-    this.alignmentService
-      .getEstimate(this.sessionId)
-      .pipe(catchError(() => of(null)))
-      .subscribe((est) => {
-        this.estimate = est;
-        this.estimateLoading = false;
-        // Pre-fill from the estimate only when no rating exists yet for this role.
+    this.estimateState$ = this.alignmentService.getEstimate(this.sessionId).pipe(
+      catchError(() => of(null)),
+      // Pre-fill from the estimate only when no rating exists yet for this role.
+      tap((est) => {
         if (existing == null && est) this.score = est.score;
-        this.cdr.markForCheck();
-      });
+      }),
+      map((estimate): EstimateState => ({ loading: false, estimate })),
+      startWith(ESTIMATE_LOADING),
+    );
   }
 
   get athleteScore(): number | null {
@@ -90,8 +100,8 @@ export class AlignmentScoreModalComponent implements OnInit {
     return this.mode === 'coach' ? 'ALIGNMENT.RATE_TITLE_COACH' : 'ALIGNMENT.RATE_TITLE_ATHLETE';
   }
 
-  useEstimate(): void {
-    if (this.estimate) this.score = this.estimate.score;
+  useEstimate(estimate: AlignmentEstimate): void {
+    this.score = estimate.score;
   }
 
   useAthleteScore(): void {
@@ -128,9 +138,10 @@ export class AlignmentScoreModalComponent implements OnInit {
         ? this.alignmentService.setCoachScore(this.sessionId, this.score, note)
         : this.alignmentService.setAthleteScore(this.sessionId, this.score, note);
 
-    call$.subscribe({
+    call$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (result) => {
         this.saving = false;
+        this.cdr.markForCheck();
         this.saved.emit(result.alignmentScore ?? {});
       },
       error: () => {

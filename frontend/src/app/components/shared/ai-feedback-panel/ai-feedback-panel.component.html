@@ -2,23 +2,25 @@
   @if (state.items.length || state.loading) {
     <section class="feedback-panel glass">
       <header class="feedback-header">
-        <span class="feedback-title">AI analyses</span>
+        <span class="feedback-title">{{ 'AI_FEEDBACK.TITLE' | translate }}</span>
       </header>
 
       @if (state.loading) {
-        <div class="feedback-empty">Loading...</div>
+        <div class="feedback-empty">{{ 'AI_FEEDBACK.LOADING' | translate }}</div>
       } @else if (state.error) {
-        <div class="feedback-empty error">Could not load analyses.</div>
+        <div class="feedback-empty error">{{ 'AI_FEEDBACK.ERROR' | translate }}</div>
       } @else {
         <ul class="feedback-list">
           @for (item of state.items; track trackById($index, item)) {
             <li class="feedback-card">
               <header class="card-header">
-                <span class="card-kind">AI analysis</span>
+                <span class="card-kind">{{ 'AI_FEEDBACK.CARD_KIND' | translate }}</span>
                 @if (isMcpSourced(item)) {
-                  <span class="ai-badge" title="Published via an external AI client (MCP)">AI · MCP</span>
+                  <span class="ai-badge" [title]="'AI_FEEDBACK.MCP_BADGE_TITLE' | translate"
+                    >AI · MCP</span
+                  >
                 }
-                <time class="card-time">{{ item.createdAt | date:'short' }}</time>
+                <time class="card-time">{{ item.createdAt | date: 'short' }}</time>
               </header>
               <h4 class="card-summary">{{ item.summary }}</h4>
               <p class="card-body">{{ item.body }}</p>

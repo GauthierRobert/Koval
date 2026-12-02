@@ -1,4 +1,4 @@
-import {VolumeEntry} from '../../../../services/analytics.service';
+import { VolumeEntry } from '../../../../services/analytics.service';
 
 export type VolumeMetric = 'time' | 'tss' | 'distance';
 
@@ -11,10 +11,11 @@ export const SPORT_COLORS: Record<string, string> = {
   RUNNING: '#f87171',
 };
 
-export const SPORT_LABELS: Record<string, string> = {
-  SWIMMING: 'Swim',
-  CYCLING: 'Bike',
-  RUNNING: 'Run',
+/** i18n keys of the short sport labels shown in the tooltip. */
+export const SPORT_LABEL_KEYS: Record<string, string> = {
+  SWIMMING: 'DASHBOARD.VOLUME_SPORT_SWIM',
+  CYCLING: 'DASHBOARD.VOLUME_SPORT_BIKE',
+  RUNNING: 'DASHBOARD.VOLUME_SPORT_RUN',
 };
 
 export interface StackSegment {
@@ -74,16 +75,26 @@ export function formatTooltipValue(val: number, metric: VolumeMetric): string {
   }
 }
 
-export function formatWeekLabel(period: string): string {
+/**
+ * Short week label from an ISO period like `2026-W12`; `weekLabel` renders the localized form
+ * (e.g. W12 / S12) from the week number. Falls back to the raw period.
+ */
+export function formatWeekLabel(period: string, weekLabel: (week: string) => string): string {
   const match = period.match(/W(\d+)$/);
-  return match ? `W${match[1]}` : period;
+  return match ? weekLabel(match[1]) : period;
 }
 
 export function parseColor(raw: string): [number, number, number] | null {
   if (!raw) return null;
   const hex = raw.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
   if (hex) {
-    const h = hex[1].length === 3 ? hex[1].split('').map((c) => c + c).join('') : hex[1];
+    const h =
+      hex[1].length === 3
+        ? hex[1]
+            .split('')
+            .map((c) => c + c)
+            .join('')
+        : hex[1];
     return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
   }
   const rgb = raw.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
@@ -164,7 +175,7 @@ export function getLast10Weeks(data: VolumeEntry[] | null | undefined): VolumeEn
   }
   const dataMap = new Map<string, VolumeEntry>();
   for (const e of data ?? []) dataMap.set(e.period, e);
-  return weeks.map((w) => dataMap.get(w) ?? {...EMPTY_ENTRY, period: w});
+  return weeks.map((w) => dataMap.get(w) ?? { ...EMPTY_ENTRY, period: w });
 }
 
 export function buildStacks(entries: VolumeEntry[], metric: VolumeMetric): StackSegment[][] {
@@ -174,7 +185,7 @@ export function buildStacks(entries: VolumeEntry[], metric: VolumeMetric): Stack
       const val = getSportValue(e, sport, metric);
       const bottom = cum;
       cum += val;
-      return {sport, bottom, top: cum, val};
+      return { sport, bottom, top: cum, val };
     });
   });
 }

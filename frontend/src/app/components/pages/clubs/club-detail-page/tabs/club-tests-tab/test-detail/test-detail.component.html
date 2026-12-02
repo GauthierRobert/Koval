@@ -1,4 +1,5 @@
 @if (test$ | async; as test) {
+  @let currentUserId = currentUserId$ | async;
   <div class="test-detail">
     <header class="test-detail__head">
       <button
@@ -140,7 +141,7 @@
         <header class="section-head section-head--results">
           <h4 class="section-title">{{ 'CLUB_TESTS.RESULTS' | translate }}</h4>
           @let results = (results$ | async) ?? [];
-          @let myResult = ownResult(results);
+          @let myResult = ownResult(results, currentUserId);
           <div class="section-head__actions">
             @if (activeIter.status === 'OPEN') {
               <button class="btn-primary" (click)="openRecordOwn()" data-testid="btn-record-own">
@@ -163,7 +164,7 @@
           </div>
         </header>
 
-        @let visible = visibleResults(test, results);
+        @let visible = visibleResults(test, results, currentUserId);
         @if (visible.length === 0) {
           <div class="empty-tab">
             <svg
@@ -199,7 +200,7 @@
                       {{ r.label || (targetLabelKey(r.target) | translate) }}
                     </th>
                   }
-                  <th class="col-actions" aria-label="actions"></th>
+                  <th class="col-actions" [attr.aria-label]="'COMMON.ACTIONS' | translate"></th>
                 </tr>
               </thead>
               <tbody>

@@ -1,14 +1,29 @@
 package com.koval.trainingplannerbackend;
 
+import com.koval.trainingplannerbackend.club.session.ClubTrainingSession;
+import com.koval.trainingplannerbackend.club.session.ClubTrainingSessionRepository;
+import com.koval.trainingplannerbackend.club.session.SessionParticipationService;
+import com.koval.trainingplannerbackend.club.session.WaitingListEntry;
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
@@ -31,6 +46,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * - Cancelled sessions cannot be joined
  */
 class ClubSessionWaitingListIntegrationTest extends BaseIntegrationTest {
+
+    @Autowired
+    private SessionParticipationService participationService;
+
+    @Autowired
+    private ClubTrainingSessionRepository sessionRepository;
 
     private String ownerToken;
     private String member1Token;
@@ -167,6 +188,69 @@ class ClubSessionWaitingListIntegrationTest extends BaseIntegrationTest {
                 .andExpect(jsonPath("$.waitingList", hasSize(0)));
     }
 
+    @Test
+    @DisplayName("Concurrent joins never exceed capacity and never double-register a user")
+    void joinSession_givenConcurrentJoins_respectsCapacityAndUniqueness() throws Exception {
+        String sessionId = createSession(2);
+        List<String> userIds = IntStream.range(0, 8).mapToObj(i -> "racer" + i).toList();
+        enrollInClub(userIds);
+
+        runConcurrently(userIds.stream()
+                .map(u -> (Runnable) () -> participationService.joinSession(u, sessionId))
+                .toList());
+        // Same user hammering join: must stay registered exactly once.
+        runConcurrently(IntStream.range(0, 8)
+                .mapToObj(i -> (Runnable) () -> participationService.joinSession("racer0", sessionId))
+                .toList());
+
+        ClubTrainingSession session = sessionRepository.findById(sessionId).orElseThrow();
+        List<String> waitlisted = session.getWaitingList().stream().map(WaitingListEntry::userId).toList();
+        assertThat(session.getParticipantIds()).hasSize(2).doesNotHaveDuplicates();
+        assertThat(waitlisted).hasSize(6).doesNotHaveDuplicates();
+        assertThat(Stream.concat(session.getParticipantIds().stream(), waitlisted.stream()))
+                .containsExactlyInAnyOrderElementsOf(userIds);
+    }
+
+    @Test
+    @DisplayName("Concurrent cancellations promote waitlisted users without overbooking")
+    void cancelParticipation_givenConcurrentCancels_promotesWithinCapacity() throws Exception {
+        String sessionId = createSession(2);
+        List<String> userIds = IntStream.range(0, 6).mapToObj(i -> "racer" + i).toList();
+        enrollInClub(IntStream.range(0, 7).mapToObj(i -> "racer" + i).toList());
+        for (String u : userIds) {
+            participationService.joinSession(u, sessionId);
+        }
+
+        runConcurrently(List.of(
+                () -> participationService.cancelSessionParticipation("racer0", sessionId),
+                () -> participationService.cancelSessionParticipation("racer1", sessionId),
+                () -> participationService.joinSession("racer6", sessionId)));
+
+        ClubTrainingSession session = sessionRepository.findById(sessionId).orElseThrow();
+        assertThat(session.getParticipantIds()).hasSize(2).doesNotHaveDuplicates()
+                .doesNotContain("racer0", "racer1");
+        assertThat(session.getWaitingList().stream().map(WaitingListEntry::userId))
+                .doesNotHaveDuplicates()
+                .doesNotContainAnyElementsOf(session.getParticipantIds())
+                .doesNotContain("racer0", "racer1");
+        assertThat(session.getParticipantIds().size() + session.getWaitingList().size()).isEqualTo(5);
+    }
+
+    private static void runConcurrently(List<Runnable> tasks) throws Exception {
+        CountDownLatch start = new CountDownLatch(1);
+        try (ExecutorService executor = Executors.newFixedThreadPool(tasks.size())) {
+            List<Future<?>> futures = tasks.stream().map(t -> executor.submit(() -> {
+                start.await();
+                t.run();
+                return null;
+            })).collect(java.util.stream.Collectors.toList());
+            start.countDown();
+            for (Future<?> f : futures) {
+                f.get(30, TimeUnit.SECONDS);
+            }
+        }
+    }
+
     // ---------- helpers ----------
 
     private String createClub() throws Exception {
@@ -183,6 +267,13 @@ class ClubSessionWaitingListIntegrationTest extends BaseIntegrationTest {
                 .andExpect(status().isOk())
                 .andReturn();
         return objectMapper.readTree(result.getResponse().getContentAsString()).get("id").asText();
+    }
+
+    /** Session joins require active club membership, so concurrent-join users must be members first. */
+    private void enrollInClub(List<String> userIds) throws Exception {
+        for (String userId : userIds) {
+            joinClub(loginAthlete(userId));
+        }
     }
 
     private void joinClub(String token) throws Exception {

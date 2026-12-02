@@ -9,7 +9,7 @@
           <span><i class="leg-dot a"></i>A-Race</span>
           <span><i class="leg-dot b"></i>B-Race</span>
           <span><i class="leg-dot c"></i>C-Race</span>
-          <span><i class="leg-dot done"></i>Passé</span>
+          <span><i class="leg-dot done"></i>{{ 'GOALS.LEGEND_PAST' | translate }}</span>
         </div>
       }
     </div>
@@ -70,7 +70,7 @@
                 <div class="rm-card">
                   <div class="rm-card-tag">{{ m._short }}</div>
                   <div class="rm-card-name">{{ m.title }}</div>
-                  <div class="rm-card-date">{{ m._dateShort }}</div>
+                  <div class="rm-card-date">{{ m._dateShort | translate }}</div>
                   @if (cardFooterTpl(); as tpl) {
                     <ng-container *ngTemplateOutlet="tpl; context: { $implicit: m }" />
                   }
@@ -78,7 +78,7 @@
               </button>
             }
             @if (markersByLane[lane.key].length === 0) {
-              <span class="rm-lane-empty">{{ emptyLaneLabel }}</span>
+              <span class="rm-lane-empty">{{ emptyLaneLabel | translate }}</span>
             }
           </div>
         </div>
@@ -87,7 +87,7 @@
 
     @if (todayInWindow) {
       <div class="rm-today">
-        <div class="rm-today-pill">AUJ' · {{ todayShort }}</div>
+        <div class="rm-today-pill">{{ 'GOALS.TODAY_SHORT' | translate }} · {{ todayShort }}</div>
         <div class="rm-today-line"></div>
       </div>
     }

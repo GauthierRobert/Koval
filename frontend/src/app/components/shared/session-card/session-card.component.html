@@ -487,7 +487,7 @@
               <button
                 class="sc-icon-btn sc-icon-btn--danger"
                 (click)="onUnlinkTraining(glt, $event)"
-                aria-label="Unlink"
+                [attr.aria-label]="'CLUB_SESSIONS.UNLINK_TRAINING_ARIA' | translate"
               >
                 &times;
               </button>

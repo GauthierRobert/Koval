@@ -28,15 +28,18 @@ public class CoachScheduleController {
     private final ScheduledWorkoutEnrichmentService enrichmentService;
     private final ClubTrainingSessionRepository clubSessionRepository;
     private final PlanAnalyticsService planAnalyticsService;
+    private final ScheduledWorkoutAccessService accessService;
 
     public CoachScheduleController(ScheduledWorkoutService scheduledWorkoutService,
                                    ScheduledWorkoutEnrichmentService enrichmentService,
                                    ClubTrainingSessionRepository clubSessionRepository,
-                                   PlanAnalyticsService planAnalyticsService) {
+                                   PlanAnalyticsService planAnalyticsService,
+                                   ScheduledWorkoutAccessService accessService) {
         this.scheduledWorkoutService = scheduledWorkoutService;
         this.enrichmentService = enrichmentService;
         this.clubSessionRepository = clubSessionRepository;
         this.planAnalyticsService = planAnalyticsService;
+        this.accessService = accessService;
     }
 
     public record CompletionRequest(Integer tss, Double intensityFactor) {}
@@ -46,7 +49,7 @@ public class CoachScheduleController {
             @PathVariable String athleteId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate start,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate end) {
-
+        accessService.requireAthleteAccess(SecurityUtils.getCurrentUserId(), athleteId);
         List<ScheduledWorkout> workouts = (start != null && end != null)
                 ? scheduledWorkoutService.getAthleteSchedule(athleteId, start, end)
                 : scheduledWorkoutService.getAthleteSchedule(athleteId);
@@ -61,6 +64,7 @@ public class CoachScheduleController {
     public ResponseEntity<ScheduledWorkout> markCompleted(
             @PathVariable String id,
             @RequestBody(required = false) CompletionRequest request) {
+        accessService.requireAccessible(SecurityUtils.getCurrentUserId(), id);
         Optional<CompletionRequest> req = Optional.ofNullable(request);
         return ResponseEntity.ok(scheduledWorkoutService.markCompleted(id,
                 req.map(CompletionRequest::tss).orElse(null),
@@ -69,11 +73,13 @@ public class CoachScheduleController {
 
     @PostMapping("/schedule/{id}/skip")
     public ResponseEntity<ScheduledWorkout> markSkipped(@PathVariable String id) {
+        accessService.requireAccessible(SecurityUtils.getCurrentUserId(), id);
         return ResponseEntity.ok(scheduledWorkoutService.markSkipped(id));
     }
 
     @GetMapping("/athlete/{athleteId}/plans")
     public ResponseEntity<List<AthletePlanSummary>> getAthletePlans(@PathVariable String athleteId) {
+        accessService.requireAthleteAccess(SecurityUtils.getCurrentUserId(), athleteId);
         return ResponseEntity.ok(planAnalyticsService.listPlansByAthleteWithProgress(athleteId));
     }
 

@@ -45,7 +45,9 @@
           <span
             class="rc-gpx-dot"
             [class.rc-gpx-dot--ok]="hasGpx('swim')"
-            [title]="hasGpx('swim') ? 'GPX uploaded' : 'No GPX'"
+            [title]="
+              (hasGpx('swim') ? 'RACES.GPX_UPLOADED_TITLE' : 'RACES.NO_GPX_TITLE') | translate
+            "
           ></span>
         </span>
       }
@@ -55,7 +57,9 @@
           <span
             class="rc-gpx-dot"
             [class.rc-gpx-dot--ok]="hasGpx('bike')"
-            [title]="hasGpx('bike') ? 'GPX uploaded' : 'No GPX'"
+            [title]="
+              (hasGpx('bike') ? 'RACES.GPX_UPLOADED_TITLE' : 'RACES.NO_GPX_TITLE') | translate
+            "
           ></span>
         </span>
       }
@@ -65,7 +69,9 @@
           <span
             class="rc-gpx-dot"
             [class.rc-gpx-dot--ok]="hasGpx('run')"
-            [title]="hasGpx('run') ? 'GPX uploaded' : 'No GPX'"
+            [title]="
+              (hasGpx('run') ? 'RACES.GPX_UPLOADED_TITLE' : 'RACES.NO_GPX_TITLE') | translate
+            "
           ></span>
         </span>
       }

@@ -20,6 +20,7 @@ import {
 } from '../../../services/session-comparison.service';
 import { SavedSession } from '../../../services/history.service';
 import { formatTimeText } from '../format/format.utils';
+import { uiLocale } from '../../../utils/locale.util';
 
 interface PickerView {
   similar: SimilarSessionDto[];
@@ -105,7 +106,7 @@ export class SessionPickerModalComponent implements OnChanges {
   }
 
   formatDate(value: string): string {
-    return new Date(value).toLocaleDateString(undefined, {
+    return new Date(value).toLocaleDateString(uiLocale(), {
       day: 'numeric',
       month: 'short',
       year: 'numeric',

@@ -57,6 +57,8 @@ public class ZoneSystemService {
      */
     @CacheEvict(value = "coachZoneSystems", key = "#zoneSystem.coachId")
     public ZoneSystem createZoneSystem(ZoneSystem zoneSystem) {
+        // Never honour a client-supplied id on create: save() would overwrite that document.
+        zoneSystem.setId(null);
         zoneSystem.setCreatedAt(LocalDateTime.now());
         zoneSystem.setUpdatedAt(LocalDateTime.now());
         ZoneSystem saved = zoneSystemRepository.save(zoneSystem);

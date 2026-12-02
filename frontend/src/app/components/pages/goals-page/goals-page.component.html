@@ -4,23 +4,28 @@
   } @else if (allGoals$ | async; as allGoals) {
     <div class="rm-header">
       <div>
-        <span class="rm-eyebrow">ENTRAÎNEMENT · OBJECTIFS · ROADMAP</span>
-        <h1 class="rm-title">Roadmap <span class="accent">compétitive</span></h1>
+        <span class="rm-eyebrow">{{ 'GOALS.EYEBROW' | translate }}</span>
+        <h1 class="rm-title">
+          {{ 'GOALS.TITLE_LEAD' | translate }}
+          <span class="accent">{{ 'GOALS.TITLE_ACCENT' | translate }}</span>
+        </h1>
       </div>
       <div class="rm-actions">
         <div class="rm-seg">
-          <button type="button" disabled>Liste</button>
-          <button type="button" class="active">Roadmap</button>
-          <button type="button" disabled>Saisons</button>
+          <button type="button" disabled>{{ 'GOALS.VIEW_LIST' | translate }}</button>
+          <button type="button" class="active">{{ 'GOALS.VIEW_ROADMAP' | translate }}</button>
+          <button type="button" disabled>{{ 'GOALS.VIEW_SEASONS' | translate }}</button>
         </div>
-        <button class="btn-primary" (click)="openCreate()">+ Nouvel objectif</button>
+        <button class="btn-primary" (click)="openCreate()">
+          + {{ 'GOALS.BTN_NEW_GOAL' | translate }}
+        </button>
       </div>
     </div>
 
     <!-- Stats row -->
     <div class="rm-stats">
       <div class="rm-stat glass">
-        <small>OBJECTIFS ACTIFS</small>
+        <small>{{ 'GOALS.STAT_ACTIVE' | translate }}</small>
         <b>{{ countActive(allGoals) }}</b>
       </div>
 
@@ -29,9 +34,9 @@
           <small>A-RACE</small>
           <b class="accent">{{ primary.title | uppercase }}</b>
           @if (daysUntil(effectiveDate(primary)); as d) {
-            <span class="mono dim">{{ d }}j restants</span>
+            <span class="mono dim">{{ 'GOALS.DAYS_LEFT' | translate: { days: d } }}</span>
           } @else {
-            <span class="mono dim">date à définir</span>
+            <span class="mono dim">{{ 'GOALS.DATE_TBD' | translate }}</span>
           }
         </div>
       } @else {
@@ -42,17 +47,17 @@
       }
 
       <div class="rm-stat glass">
-        <small>FENÊTRE</small>
-        <b class="info">12 MOIS</b>
-        <span class="mono dim">12 prochains mois</span>
+        <small>{{ 'GOALS.STAT_WINDOW' | translate }}</small>
+        <b class="info">{{ 'GOALS.STAT_12_MONTHS' | translate }}</b>
+        <span class="mono dim">{{ 'GOALS.NEXT_12_MONTHS' | translate }}</span>
       </div>
 
       <div class="rm-stat glass">
-        <small>PROCHAIN B</small>
+        <small>{{ 'GOALS.STAT_NEXT_B' | translate }}</small>
         @if (findNextB(allGoals); as nextB) {
           <b>{{ nextB.title }}</b>
           @if (daysUntil(effectiveDate(nextB)); as d) {
-            <span class="mono dim">{{ d }}j</span>
+            <span class="mono dim">{{ 'GOALS.DAYS_SHORT' | translate: { days: d } }}</span>
           }
         } @else {
           <b class="dim">—</b>
@@ -60,9 +65,9 @@
       </div>
 
       <div class="rm-stat glass">
-        <small>HISTORIQUE</small>
+        <small>{{ 'GOALS.STAT_HISTORY' | translate }}</small>
         <b>{{ allGoals.length - countActive(allGoals) }}</b>
-        <span class="mono dim">course(s) passée(s)</span>
+        <span class="mono dim">{{ 'GOALS.STAT_PAST_RACES' | translate }}</span>
       </div>
     </div>
 
@@ -83,7 +88,7 @@
         @if (primaryGoal$ | async; as primary) {
           <div class="rm-focus-hd">
             <div>
-              <div class="eyebrow eyebrow-orange">★ A-Race · Focus principal</div>
+              <div class="eyebrow eyebrow-orange">★ {{ 'GOALS.FOCUS_EYEBROW' | translate }}</div>
               <h3 class="rm-focus-title">{{ primary.title }}</h3>
               <div class="rm-focus-sub">
                 @if (primary.location) {
@@ -98,53 +103,59 @@
               </div>
             </div>
             @if (daysUntil(effectiveDate(primary)); as d) {
-              <div class="rm-focus-days mono">{{ d }}<small>j</small></div>
+              <div class="rm-focus-days mono">
+                {{ d }}<small>{{ 'GOALS.DAYS_UNIT' | translate }}</small>
+              </div>
             }
           </div>
 
           <div class="rm-focus-kpis">
             <div class="rm-kpi">
-              <div class="lbl">DATE</div>
+              <div class="lbl">{{ 'GOALS.META_DATE' | translate }}</div>
               <div class="val mono">{{ formatDateShort(effectiveDate(primary)) }}</div>
             </div>
             <div class="rm-kpi">
-              <div class="lbl">SPORT</div>
+              <div class="lbl">{{ 'GOALS.META_SPORT' | translate }}</div>
               <div class="val">{{ primary.sport }}</div>
             </div>
             <div class="rm-kpi">
-              <div class="lbl">TEMPS CIBLE</div>
+              <div class="lbl">{{ 'GOALS.META_TARGET_TIME' | translate }}</div>
               <div class="val mono accent">{{ primary.targetTime || '—' }}</div>
             </div>
             <div class="rm-kpi">
-              <div class="lbl">PRIORITÉ</div>
+              <div class="lbl">{{ 'GOALS.META_PRIORITY' | translate }}</div>
               <div class="val accent">{{ primary.priority }}</div>
             </div>
           </div>
 
           <div class="rm-focus-actions">
-            <button class="btn-primary" (click)="openEdit(primary)">Modifier l'objectif →</button>
+            <button class="btn-primary" (click)="openEdit(primary)">
+              {{ 'GOALS.BTN_EDIT_GOAL' | translate }} →
+            </button>
             @if (primary.raceId) {
               <a
                 class="btn-ghost"
                 [routerLink]="['/pacing']"
                 [queryParams]="{ raceId: primary.raceId, goalId: primary.id }"
               >
-                Simuler la course
+                {{ 'GOALS.BTN_SIMULATE' | translate }}
               </a>
             }
           </div>
         } @else {
           <div class="rm-focus-empty">
-            <div class="eyebrow eyebrow-orange">★ A-Race · Focus principal</div>
-            <p>Aucune A-Race planifiée. Ajoute ton prochain objectif majeur.</p>
-            <button class="btn-primary" (click)="openCreate()">+ Nouvel objectif</button>
+            <div class="eyebrow eyebrow-orange">★ {{ 'GOALS.FOCUS_EYEBROW' | translate }}</div>
+            <p>{{ 'GOALS.FOCUS_EMPTY' | translate }}</p>
+            <button class="btn-primary" (click)="openCreate()">
+              + {{ 'GOALS.BTN_NEW_GOAL' | translate }}
+            </button>
           </div>
         }
       </div>
 
       <div class="rm-history glass">
         <div class="rm-hist-hd">
-          <div class="eyebrow eyebrow-orange">Historique · Records</div>
+          <div class="eyebrow eyebrow-orange">{{ 'GOALS.HISTORY_EYEBROW' | translate }}</div>
         </div>
         @if (pastGoals$ | async; as past) {
           @if (past.length > 0) {
@@ -173,7 +184,7 @@
               }
             </div>
           } @else {
-            <div class="rm-hist-empty">Aucune course passée pour l'instant.</div>
+            <div class="rm-hist-empty">{{ 'GOALS.HISTORY_EMPTY' | translate }}</div>
           }
         }
       </div>
@@ -299,7 +310,7 @@
           } @else if (selectedRace) {
             <div class="form-row">
               <label>{{ 'GOALS.FIELD_RACE_DATE_LABEL' | translate }}</label>
-              <div class="form-readonly dim">Aucune date dans le catalogue de la course</div>
+              <div class="form-readonly dim">{{ 'GOALS.RACE_NO_DATE' | translate }}</div>
             </div>
           }
           <div class="form-row two-col">

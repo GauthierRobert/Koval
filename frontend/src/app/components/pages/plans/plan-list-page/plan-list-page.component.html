@@ -34,10 +34,10 @@
         <div class="form-row">
           <label>{{ 'PLANS.FIELD_SPORT' | translate }}</label>
           <select [(ngModel)]="newSport">
-            <option value="CYCLING">Cycling</option>
-            <option value="RUNNING">Running</option>
-            <option value="SWIMMING">Swimming</option>
-            <option value="BRICK">Brick</option>
+            <option value="CYCLING">{{ 'COMMON.CYCLING' | translate }}</option>
+            <option value="RUNNING">{{ 'COMMON.RUNNING' | translate }}</option>
+            <option value="SWIMMING">{{ 'COMMON.SWIMMING' | translate }}</option>
+            <option value="BRICK">{{ 'COMMON.BRICK' | translate }}</option>
           </select>
         </div>
         <div class="form-row">
@@ -133,7 +133,7 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <polyline points="20 6 9 17 4 12" />
               </svg>
-              {{ workoutCount(plan) }} workouts
+              {{ workoutCount(plan) }} {{ 'PLANS.ANALYTICS_WORKOUTS' | translate }}
             </span>
           </div>
           <button

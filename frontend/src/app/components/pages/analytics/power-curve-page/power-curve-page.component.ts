@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
 import { AnalyticsService, DURATION_LABELS } from '../../../../services/analytics.service';
 import { PowerCurveChartComponent } from '../../session-analysis/power-curve-chart/power-curve-chart.component';
+import { toDateKey } from '../../../../utils/date.utils';
 
 @Component({
   selector: 'app-power-curve-page',
@@ -28,8 +29,8 @@ export class PowerCurvePageComponent implements OnInit {
     const to = new Date();
     const from = new Date();
     from.setDate(from.getDate() - 90);
-    this.dateTo = to.toISOString().split('T')[0];
-    this.dateFrom = from.toISOString().split('T')[0];
+    this.dateTo = toDateKey(to);
+    this.dateFrom = toDateKey(from);
     this.loadData();
   }
 
@@ -37,7 +38,9 @@ export class PowerCurvePageComponent implements OnInit {
     this.analyticsService.loadPowerCurve(this.dateFrom, this.dateTo);
   }
 
-  powerCurveEntries(data: Record<number, number>): { duration: number; label: string; power: number }[] {
+  powerCurveEntries(
+    data: Record<number, number>,
+  ): { duration: number; label: string; power: number }[] {
     return Object.entries(data)
       .map(([dur, power]) => ({
         duration: Number(dur),

@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslateModule } from '@ngx-translate/core';
-import { BehaviorSubject, combineLatest, from, Observable, of, Subject } from 'rxjs';
+import { BehaviorSubject, combineLatest, EMPTY, from, Observable, of, Subject } from 'rxjs';
 import {
   catchError,
   debounceTime,
@@ -134,7 +134,10 @@ export class SessionAnalysisComponent implements OnDestroy {
     this.rpeUpdate$
       .pipe(
         debounceTime(400),
-        switchMap(({ id, rpe }) => this.historyService.updateSession(id, { rpe })),
+        // Swallow per-request errors so one failed save doesn't end RPE autosave.
+        switchMap(({ id, rpe }) =>
+          this.historyService.updateSession(id, { rpe }).pipe(catchError(() => EMPTY)),
+        ),
       )
       .subscribe();
   }

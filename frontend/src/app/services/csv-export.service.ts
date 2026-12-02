@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { SavedSession } from './history.service';
 import { MetricsService } from './metrics.service';
+import { toDateKey } from '../utils/date.utils';
 
 const HEADERS = [
   'title',
@@ -70,7 +71,7 @@ export class CsvExportService {
   private toIsoDate(date: Date | string): string {
     const d = date instanceof Date ? date : new Date(date);
     if (isNaN(d.getTime())) return '';
-    return d.toISOString().slice(0, 10);
+    return toDateKey(d);
   }
 
   private numeric(value: number | null | undefined): string {

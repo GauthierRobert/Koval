@@ -3,6 +3,7 @@ package com.koval.trainingplannerbackend.mcp;
 import com.koval.trainingplannerbackend.auth.SecurityUtils;
 import com.koval.trainingplannerbackend.coach.CoachService;
 import com.koval.trainingplannerbackend.coach.ScheduledWorkout;
+import com.koval.trainingplannerbackend.coach.ScheduledWorkoutAccessService;
 import com.koval.trainingplannerbackend.coach.ScheduledWorkoutService;
 import com.koval.trainingplannerbackend.training.TrainingService;
 import com.koval.trainingplannerbackend.training.model.Training;
@@ -23,11 +24,14 @@ public class McpSchedulingTools {
     private final ScheduledWorkoutService scheduledWorkoutService;
     private final TrainingService trainingService;
     private final McpAccessResolver accessResolver;
+    private final ScheduledWorkoutAccessService scheduledWorkoutAccessService;
 
     public McpSchedulingTools(CoachService coachService,
                               ScheduledWorkoutService scheduledWorkoutService,
                               TrainingService trainingService,
-                              McpAccessResolver accessResolver) {
+                              McpAccessResolver accessResolver,
+                              ScheduledWorkoutAccessService scheduledWorkoutAccessService) {
+        this.scheduledWorkoutAccessService = scheduledWorkoutAccessService;
         this.coachService = coachService;
         this.scheduledWorkoutService = scheduledWorkoutService;
         this.trainingService = trainingService;
@@ -63,6 +67,7 @@ public class McpSchedulingTools {
             @ToolParam(description = "Scheduled workout ID") String scheduledWorkoutId,
             @ToolParam(description = "New date (YYYY-MM-DD)") LocalDate newDate) {
         if (newDate == null) return null;
+        scheduledWorkoutAccessService.requireAccessible(SecurityUtils.getCurrentUserId(), scheduledWorkoutId);
         ScheduledWorkout sw = scheduledWorkoutService.reschedule(scheduledWorkoutId, newDate);
         return ScheduleSummary.from(sw, resolveTitle(sw.getTrainingId()));
     }
@@ -70,14 +75,17 @@ public class McpSchedulingTools {
     @Tool(description = "Permanently delete a scheduled workout from the calendar (un-assign). Use this when the user wants to cancel a planned session entirely. To just record skipping it, use markSkipped instead.")
     public String unassignWorkout(
             @ToolParam(description = "Scheduled workout ID to remove") String scheduledWorkoutId) {
-        scheduledWorkoutService.deleteScheduledWorkout(scheduledWorkoutId);
+        scheduledWorkoutAccessService.requireAccessible(SecurityUtils.getCurrentUserId(), scheduledWorkoutId);
+        // Goes through CoachService so connected platforms (Garmin, Nolio, ...) get the cancel event.
+        coachService.unassignTraining(scheduledWorkoutId);
         return "Scheduled workout removed.";
     }
 
     @Tool(description = "Get full detail of a single scheduled workout: id, training id, resolved training title, scheduled date, status, notes.")
     public ScheduleSummary getScheduledWorkoutDetail(
             @ToolParam(description = "Scheduled workout ID") String scheduledWorkoutId) {
-        ScheduledWorkout sw = scheduledWorkoutService.getScheduledWorkout(scheduledWorkoutId);
+        ScheduledWorkout sw = scheduledWorkoutAccessService.requireAccessible(
+                SecurityUtils.getCurrentUserId(), scheduledWorkoutId);
         return ScheduleSummary.from(sw, resolveTitle(sw.getTrainingId()));
     }
 

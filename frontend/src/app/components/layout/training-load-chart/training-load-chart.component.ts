@@ -7,7 +7,9 @@ import {
   OnChanges,
   ViewChild,
 } from '@angular/core';
+import { TranslateModule } from '@ngx-translate/core';
 import { ScheduledWorkout } from '../../../services/coach.service';
+import { uiLocale } from '../../../utils/locale.util';
 
 interface DayInfo {
   date: Date;
@@ -32,11 +34,11 @@ function getSportColor(styles: CSSStyleDeclaration, sport?: string): string {
 @Component({
   selector: 'app-training-load-chart',
   standalone: true,
-  imports: [],
+  imports: [TranslateModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="load-chart-wrap">
-      <span class="load-chart-label">WEEKLY LOAD</span>
+      <span class="load-chart-label">{{ 'CALENDAR.WEEKLY_LOAD' | translate }}</span>
       <canvas #canvas class="load-canvas"></canvas>
     </div>
   `,
@@ -126,7 +128,11 @@ export class TrainingLoadChartComponent implements OnChanges, AfterViewInit {
     });
 
     const maxLoad = Math.max(...dailyData.map((d) => d.totalLoad), 1);
-    const DAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+    // Narrow weekday initials (Mon→Sun) in the UI language; 2024-01-01 is a Monday.
+    const weekdayFmt = new Intl.DateTimeFormat(uiLocale(), { weekday: 'narrow' });
+    const DAY_LABELS = Array.from({ length: 7 }, (_, i) =>
+      weekdayFmt.format(new Date(2024, 0, 1 + i)),
+    );
 
     dailyData.forEach((d, i) => {
       const x = i * barSlot + barSlot * 0.15;

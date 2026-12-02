@@ -1,6 +1,5 @@
 package com.koval.trainingplannerbackend.oauth;
 
-import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -24,17 +23,13 @@ class OAuthControllerTest {
         oAuthService = mock(OAuthService.class);
         controller = new OAuthController(oAuthService);
         ReflectionTestUtils.setField(controller, "issuer", "http://localhost:8080");
-        ReflectionTestUtils.setField(controller, "jwtSecret", "0123456789abcdef0123456789abcdef0123456789abcdef");
     }
 
     @Test
-    void authorize_withoutToken_redirectsToFrontendConsentPage() {
-        HttpServletRequest request = mock(HttpServletRequest.class);
-        when(request.getHeader("Authorization")).thenReturn(null);
-
+    void authorize_redirectsToFrontendConsentPage() {
         ResponseEntity<Void> response = controller.authorize(
                 "client-123", "https://claude.ai/callback", "code",
-                "challenge", "S256", "state-xyz", null, request);
+                "challenge", "S256", "state-xyz");
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FOUND);
         String location = response.getHeaders().getFirst("Location");

@@ -4,6 +4,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { ClubFeedEventResponse, ReactionEmoji } from '../../../../../../../services/club.service';
 import { SportIconComponent } from '../../../../../../shared/sport-icon/sport-icon.component';
 import { FeedReactionBarComponent } from '../../../../../../shared/feed-reaction-bar/feed-reaction-bar.component';
+import { uiLocale } from '../../../../../../../utils/locale.util';
 
 @Component({
   selector: 'app-feed-next-goal-card',
@@ -164,7 +165,7 @@ export class FeedNextGoalCardComponent {
   }
 
   formatDate(dateStr: string): string {
-    return new Date(dateStr).toLocaleDateString('en-US', {
+    return new Date(dateStr).toLocaleDateString(uiLocale(), {
       weekday: 'long',
       month: 'long',
       day: 'numeric',

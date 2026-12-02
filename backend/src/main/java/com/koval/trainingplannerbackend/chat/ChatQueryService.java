@@ -4,6 +4,8 @@ import com.koval.trainingplannerbackend.auth.User;
 import com.koval.trainingplannerbackend.auth.UserService;
 import com.koval.trainingplannerbackend.chat.dto.ChatRoomResponse;
 import com.koval.trainingplannerbackend.chat.dto.ChatRoomSummaryResponse;
+import com.koval.trainingplannerbackend.club.membership.ClubAuthorizationService;
+import com.koval.trainingplannerbackend.config.exceptions.ForbiddenOperationException;
 import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
 
@@ -27,11 +29,14 @@ public class ChatQueryService {
     private final ChatRoomMembershipRepository membershipRepository;
     private final ChatMessageCustomRepository messageCustomRepository;
     private final UserService userService;
+    private final ClubAuthorizationService clubAuthorizationService;
 
     public ChatQueryService(ChatRoomRepository roomRepository,
                             ChatRoomMembershipRepository membershipRepository,
                             ChatMessageCustomRepository messageCustomRepository,
-                            UserService userService) {
+                            UserService userService,
+                            ClubAuthorizationService clubAuthorizationService) {
+        this.clubAuthorizationService = clubAuthorizationService;
         this.roomRepository = roomRepository;
         this.membershipRepository = membershipRepository;
         this.messageCustomRepository = messageCustomRepository;
@@ -83,6 +88,14 @@ public class ChatQueryService {
         ChatRoom room = roomRepository.findById(roomId)
                 .orElseThrow(() -> new ResourceNotFoundException("Chat room not found"));
         Optional<ChatRoomMembership> maybe = membershipRepository.findByRoomIdAndUserId(roomId, userId);
+        if (maybe.isEmpty()) {
+            // Non-members may only see club rooms of clubs they actively belong to (to join them);
+            // direct-message rooms and foreign clubs' rooms are private.
+            if (room.getClubId() == null) {
+                throw new ForbiddenOperationException("Not a member of this chat room");
+            }
+            clubAuthorizationService.requireActiveMember(userId, room.getClubId());
+        }
         return buildRoomResponse(room, maybe.orElse(null), userId);
     }
 

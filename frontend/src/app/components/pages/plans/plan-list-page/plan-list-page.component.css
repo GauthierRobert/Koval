@@ -39,14 +39,7 @@
   letter-spacing: var(--tracking-tight);
   line-height: var(--leading-tight);
   margin: 0;
-  background: linear-gradient(
-    var(--gradient-angle),
-    var(--text-color) 30%,
-    var(--accent-color) 130%
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--text-color);
 }
 
 .subtitle {
@@ -150,7 +143,9 @@
   font-size: var(--text-base);
   font-family: inherit;
   box-sizing: border-box;
-  transition: border-color var(--transition-fast), background var(--transition-fast);
+  transition:
+    border-color var(--transition-fast),
+    background var(--transition-fast);
 }
 
 .form-row input:hover,
@@ -214,7 +209,9 @@
     color-mix(in oklch, var(--card-accent) 40%, transparent)
   );
   opacity: 0.7;
-  transition: opacity var(--transition-base), height var(--transition-base);
+  transition:
+    opacity var(--transition-base),
+    height var(--transition-base);
   z-index: 1;
 }
 
@@ -282,7 +279,9 @@
   background: color-mix(in oklch, var(--card-accent) 12%, transparent);
   color: var(--card-accent);
   flex-shrink: 0;
-  transition: transform var(--transition-base), background var(--transition-base);
+  transition:
+    transform var(--transition-base),
+    background var(--transition-base);
 }
 
 .plan-card:hover .sport-bubble {
@@ -345,8 +344,15 @@
 }
 
 @keyframes pulseDot {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.55; transform: scale(0.85); }
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(0.85);
+  }
 }
 
 .status-paused {
@@ -455,10 +461,18 @@
 }
 
 /* ── Sport accent — color per sport ──────────────────── */
-.plan-card[data-sport='CYCLING'] { --card-accent: var(--sport-cycling); }
-.plan-card[data-sport='RUNNING'] { --card-accent: var(--sport-running); }
-.plan-card[data-sport='SWIMMING'] { --card-accent: var(--sport-swimming); }
-.plan-card[data-sport='BRICK'] { --card-accent: var(--sport-triathlon); }
+.plan-card[data-sport='CYCLING'] {
+  --card-accent: var(--sport-cycling);
+}
+.plan-card[data-sport='RUNNING'] {
+  --card-accent: var(--sport-running);
+}
+.plan-card[data-sport='SWIMMING'] {
+  --card-accent: var(--sport-swimming);
+}
+.plan-card[data-sport='BRICK'] {
+  --card-accent: var(--sport-triathlon);
+}
 
 /* ── Empty & loading states ──────────────────────────── */
 .empty-state {
@@ -499,7 +513,9 @@
   background: var(--accent-subtle);
   color: var(--accent-color);
   margin-bottom: var(--space-md);
-  box-shadow: inset 0 0 0 1px var(--accent-border), 0 8px 24px var(--accent-glow-soft);
+  box-shadow:
+    inset 0 0 0 1px var(--accent-border),
+    0 8px 24px var(--accent-glow-soft);
 }
 
 .empty-state h3 {
@@ -533,7 +549,9 @@
   letter-spacing: var(--tracking-wide);
   cursor: pointer;
   box-shadow: 0 4px 16px var(--accent-glow);
-  transition: transform var(--transition-fast), box-shadow var(--transition-base);
+  transition:
+    transform var(--transition-fast),
+    box-shadow var(--transition-base);
 }
 
 .empty-cta:hover {
@@ -600,7 +618,9 @@
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-sm);
-  transition: background var(--transition-fast), color var(--transition-fast);
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast);
 }
 
 .close-btn:hover {
@@ -636,7 +656,9 @@
   letter-spacing: var(--tracking-wide);
   cursor: pointer;
   border: none;
-  transition: opacity var(--transition-fast), filter var(--transition-fast);
+  transition:
+    opacity var(--transition-fast),
+    filter var(--transition-fast);
 }
 
 .btn-secondary {
@@ -674,18 +696,34 @@
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes modalIn {
-  from { opacity: 0; transform: scale(0.96) translateY(8px); }
-  to { opacity: 1; transform: scale(1) translateY(0); }
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
 }
 
 @keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* ── Responsive ──────────────────────────────────────── */
@@ -732,4 +770,7 @@
   }
 }
 
-.skeleton-plan-card { height: 160px; border-radius: var(--radius-lg); }
+.skeleton-plan-card {
+  height: 160px;
+  border-radius: var(--radius-lg);
+}

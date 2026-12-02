@@ -8,7 +8,10 @@
   >
     <span class="week-banner-title">{{ vp.title }}</span>
     <span class="week-banner-meta"
-      >W{{ vp.currentWeek }}/{{ vp.totalWeeks }}
+      >{{
+        'CALENDAR_WEEK.PLAN_WEEK_PROGRESS'
+          | translate: { current: vp.currentWeek, total: vp.totalWeeks }
+      }}
       @if (vp.weekLabel) {
         &middot; {{ vp.weekLabel }}
       }

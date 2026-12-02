@@ -101,8 +101,8 @@ export class ManualSessionModalComponent implements OnChanges {
   onSubmit(): void {
     if (!this.canSubmit) {
       this.formError = !this.completedAt
-        ? 'A date is required'
-        : 'Duration must be greater than zero';
+        ? 'WORKOUT_HISTORY.MANUAL_ERR_DATE_REQUIRED'
+        : 'WORKOUT_HISTORY.MANUAL_ERR_DURATION';
       return;
     }
     this.formError = '';

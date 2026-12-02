@@ -13,12 +13,15 @@
   <main class="composer-main">
     <header class="composer-hd">
       <div>
-        <span class="crumb">Gazette · New post</span>
-        <h2 class="composer-title">Compose a <b>post</b></h2>
+        <span class="crumb">{{ 'CLUB_GAZETTE.COMPOSER_CRUMB' | translate }}</span>
+        <h2 class="composer-title">
+          {{ 'CLUB_GAZETTE.COMPOSER_TITLE_LEAD' | translate }}
+          <b>{{ 'CLUB_GAZETTE.COMPOSER_TITLE_ACCENT' | translate }}</b>
+        </h2>
       </div>
       <div class="composer-status">
         <span class="dot"></span>
-        <span>Draft · saves on publish</span>
+        <span>{{ 'CLUB_GAZETTE.COMPOSER_STATUS' | translate }}</span>
       </div>
     </header>
 
@@ -115,9 +118,9 @@
                 }
               }
             </div>
-            <div class="ttl">{{ t.label }}</div>
+            <div class="ttl">{{ t.label | translate }}</div>
           </div>
-          <div class="desc">{{ t.hint }}</div>
+          <div class="desc">{{ t.hint | translate }}</div>
         </button>
       }
     </div>
@@ -127,7 +130,10 @@
       <!-- TITLE -->
       <div class="field">
         <div class="field-lbl">
-          <span>Title <span class="opt">· optional</span></span>
+          <span
+            >{{ 'CLUB_GAZETTE.FIELD_TITLE' | translate }}
+            <span class="opt">{{ 'CLUB_GAZETTE.FIELD_OPTIONAL' | translate }}</span></span
+          >
           <span class="ct">{{ titleCount() }} / {{ titleMax }}</span>
         </div>
         <input
@@ -136,14 +142,14 @@
           [maxlength]="titleMax"
           [ngModel]="title()"
           (ngModelChange)="title.set($event)"
-          placeholder="Give your post a catchy title…"
+          [placeholder]="'CLUB_GAZETTE.FIELD_TITLE_PLACEHOLDER' | translate"
         />
       </div>
 
       <!-- CONTENT -->
       <div class="field">
         <div class="field-lbl">
-          <span>Content</span>
+          <span>{{ 'CLUB_GAZETTE.FIELD_CONTENT' | translate }}</span>
           <span class="ct" [class.warn]="contentCount() > contentMax * 0.9"
             >{{ contentCount() }} / {{ contentMax }}</span
           >
@@ -153,7 +159,7 @@
           [maxlength]="contentMax"
           [ngModel]="content()"
           (ngModelChange)="content.set($event)"
-          placeholder="Share your feeling, your week summary, your sensations from the sessions…"
+          [placeholder]="'CLUB_GAZETTE.FIELD_CONTENT_PLACEHOLDER' | translate"
           rows="9"
         ></textarea>
       </div>
@@ -162,7 +168,10 @@
       <div class="field">
         <div class="field-lbl">
           <span
-            >Photos <span class="opt">· up to {{ maxPhotos }}</span></span
+            >{{ 'CLUB_GAZETTE.FIELD_PHOTOS' | translate }}
+            <span class="opt">{{
+              'CLUB_GAZETTE.FIELD_PHOTOS_MAX' | translate: { max: maxPhotos }
+            }}</span></span
           >
           <span class="ct">{{ photoCount() }} / {{ maxPhotos }}</span>
         </div>
@@ -187,7 +196,7 @@
             >
               <polyline points="20 6 9 17 4 12" />
             </svg>
-            Maximum number of photos reached
+            {{ 'CLUB_GAZETTE.PHOTOS_LIMIT_REACHED' | translate }}
           </div>
         }
       </div>
@@ -198,12 +207,12 @@
           <div class="field-lbl">
             <span>
               @if (type() === 'SESSION_RECAP') {
-                Linked session ID
+                {{ 'CLUB_GAZETTE.FIELD_LINKED_SESSION' | translate }}
               }
               @if (type() === 'RACE_RESULT') {
-                Linked race goal ID
+                {{ 'CLUB_GAZETTE.FIELD_LINKED_RACE_GOAL' | translate }}
               }
-              <span class="opt">· optional</span>
+              <span class="opt">{{ 'CLUB_GAZETTE.FIELD_OPTIONAL' | translate }}</span>
             </span>
           </div>
           @if (type() === 'SESSION_RECAP') {
@@ -266,21 +275,24 @@
             <polyline points="12 6 12 12 16 14" />
           </svg>
           @if (draft(); as d) {
-            Target edition · <b>#{{ d.editionNumber }}</b>
+            {{ 'CLUB_GAZETTE.FOOTER_TARGET_EDITION' | translate }} <b>#{{ d.editionNumber }}</b>
           }
         </span>
-        <span class="meta-item">Visibility · <b>Club</b></span>
+        <span class="meta-item"
+          >{{ 'CLUB_GAZETTE.FOOTER_VISIBILITY' | translate }}
+          <b>{{ 'CLUB_GAZETTE.FOOTER_VISIBILITY_CLUB' | translate }}</b></span
+        >
       </div>
       <div class="right">
         <button class="btn-ghost" type="button" (click)="cancel()" [disabled]="submitting()">
-          Cancel
+          {{ 'CLUB_GAZETTE.BTN_CANCEL' | translate }}
         </button>
         <button class="btn-primary" type="button" (click)="submit()" [disabled]="!canSubmit()">
           @if (submitting()) {
             <span class="btn-spinner"></span>
-            Publishing…
+            {{ 'CLUB_GAZETTE.BTN_PUBLISHING' | translate }}
           } @else {
-            Publish
+            {{ 'CLUB_GAZETTE.BTN_PUBLISH' | translate }}
           }
         </button>
       </div>

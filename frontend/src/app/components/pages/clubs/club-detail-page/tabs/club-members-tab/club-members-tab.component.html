@@ -56,7 +56,11 @@
               @for (m of pending; track m.membershipId) {
                 <div class="member-row glass" data-testid="pending-member-row">
                   @if (m.profilePicture) {
-                    <img class="avatar" [src]="m.profilePicture" alt="avatar" />
+                    <img
+                      class="avatar"
+                      [src]="m.profilePicture"
+                      [alt]="'COMMON.AVATAR_ALT' | translate"
+                    />
                   }
                   @if (!m.profilePicture) {
                     <div class="avatar-placeholder">
@@ -93,7 +97,11 @@
           @for (m of members; track m.userId) {
             <div class="member-row glass" data-testid="member-row">
               @if (m.profilePicture) {
-                <img class="avatar" [src]="m.profilePicture" alt="avatar" />
+                <img
+                  class="avatar"
+                  [src]="m.profilePicture"
+                  [alt]="'COMMON.AVATAR_ALT' | translate"
+                />
               }
               @if (!m.profilePicture) {
                 <div class="avatar-placeholder">

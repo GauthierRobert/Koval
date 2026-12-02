@@ -1,0 +1,57 @@
+@if (open()) {
+  <div class="palette-backdrop" (click)="shell.closePalette()"></div>
+  <div
+    class="palette"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="'NAV.PALETTE_TITLE' | translate"
+    cdkTrapFocus
+  >
+    <div class="palette-search">
+      <app-nav-icon name="search" [size]="18" />
+      <input
+        #searchInput
+        type="text"
+        class="palette-input"
+        role="combobox"
+        aria-expanded="true"
+        aria-autocomplete="list"
+        aria-controls="palette-results"
+        [attr.aria-activedescendant]="results()[activeIndex()] ? 'pal-' + activeIndex() : null"
+        [attr.aria-label]="'NAV.PALETTE_PLACEHOLDER' | translate"
+        [placeholder]="'NAV.PALETTE_PLACEHOLDER' | translate"
+        [value]="query()"
+        (input)="onQuery($any($event.target).value)"
+        (keydown)="onKeydown($event)"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <kbd class="palette-kbd">Esc</kbd>
+    </div>
+
+    <ul class="palette-results" id="palette-results" role="listbox">
+      @for (entry of results(); track entry.id; let i = $index) {
+        <li
+          class="palette-item"
+          role="option"
+          [id]="'pal-' + i"
+          [class.is-active]="i === activeIndex()"
+          [attr.aria-selected]="i === activeIndex()"
+          (mouseenter)="activeIndex.set(i)"
+          (click)="select(entry)"
+        >
+          <span class="palette-item-icon"><app-nav-icon [name]="entry.icon" [size]="16" /></span>
+          <span class="palette-item-label">{{ entry.label }}</span>
+          <span class="palette-item-hint">{{ entry.hint }}</span>
+        </li>
+      } @empty {
+        <li class="palette-empty">{{ 'NAV.PALETTE_EMPTY' | translate }}</li>
+      }
+    </ul>
+
+    <div class="palette-foot">
+      <span><kbd>↑</kbd><kbd>↓</kbd> {{ 'NAV.PALETTE_NAVIGATE' | translate }}</span>
+      <span><kbd>↵</kbd> {{ 'NAV.PALETTE_OPEN' | translate }}</span>
+    </div>
+  </div>
+}

@@ -94,9 +94,7 @@
   margin: 0;
   font-size: 1.5rem;
   font-weight: 800;
-  background: var(--accent-gradient);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--text-color);
 }
 
 .meta-row {
@@ -196,11 +194,13 @@
 }
 
 .block-bar[data-type='PAUSE'] {
-  background: repeating-linear-gradient(45deg,
-      rgba(99, 110, 114, 0.2),
-      rgba(99, 110, 114, 0.2) 10px,
-      var(--overlay-10) 10px,
-      var(--overlay-10) 20px) !important;
+  background: repeating-linear-gradient(
+    45deg,
+    rgba(99, 110, 114, 0.2),
+    rgba(99, 110, 114, 0.2) 10px,
+    var(--overlay-10) 10px,
+    var(--overlay-10) 20px
+  ) !important;
   border: 1px dashed var(--overlay-20);
 }
 

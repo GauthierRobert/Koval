@@ -1,4 +1,4 @@
-/* Ã¢â€â‚¬Ã¢â€â‚¬ Feed Layout Ã¢â€â‚¬Ã¢â€â‚¬ */
+/* ── Feed Layout ── */
 .feed-layout {
   display: grid;
   grid-template-columns: 1fr 320px;
@@ -118,7 +118,7 @@
   opacity: 0.9;
 }
 
-/* Ã¢â€â‚¬Ã¢â€â‚¬ Sections Ã¢â€â‚¬Ã¢â€â‚¬ */
+/* ── Sections ── */
 .pinned-section {
   display: flex;
   flex-direction: column;
@@ -131,7 +131,7 @@
   gap: var(--space-md);
 }
 
-/* Ã¢â€â‚¬Ã¢â€â‚¬ Load More Ã¢â€â‚¬Ã¢â€â‚¬ */
+/* ── Load More ── */
 .load-more-btn {
   align-self: center;
   padding: 8px 24px;
@@ -150,7 +150,7 @@
   color: var(--accent-color);
 }
 
-/* Ã¢â€â‚¬Ã¢â€â‚¬ Empty State Ã¢â€â‚¬Ã¢â€â‚¬ */
+/* ── Empty State ── */
 .empty-feed {
   display: flex;
   flex-direction: column;
@@ -178,7 +178,7 @@
   margin: 0;
 }
 
-/* Ã¢â€â‚¬Ã¢â€â‚¬ Loading Ã¢â€â‚¬Ã¢â€â‚¬ */
+/* ── Loading ── */
 .loading-feed {
   display: flex;
   justify-content: center;
@@ -195,10 +195,12 @@
 }
 
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
-/* Ã¢â€â‚¬Ã¢â€â‚¬ Responsive Ã¢â€â‚¬Ã¢â€â‚¬ */
+/* ── Responsive ── */
 @media (max-width: 768px) {
   .feed-layout {
     grid-template-columns: 1fr;

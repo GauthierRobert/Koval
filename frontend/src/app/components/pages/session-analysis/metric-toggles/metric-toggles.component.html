@@ -40,8 +40,8 @@
       [class.active]="showSpeed"
       (click)="metricToggled.emit('showSpeed')"
       [attr.aria-pressed]="showSpeed"
-      aria-label="Speed"
-      title="Speed"
+      [attr.aria-label]="'SESSION_ANALYSIS.TOGGLE_SPEED' | translate"
+      [title]="'SESSION_ANALYSIS.TOGGLE_SPEED' | translate"
     >
       <svg
         class="t-ic speed"
@@ -65,8 +65,8 @@
     [class.active]="showHR"
     (click)="metricToggled.emit('showHR')"
     [attr.aria-pressed]="showHR"
-    aria-label="Heart Rate"
-    title="Heart Rate"
+    [attr.aria-label]="'SESSION_ANALYSIS.TOGGLE_HEART_RATE' | translate"
+    [title]="'SESSION_ANALYSIS.TOGGLE_HEART_RATE' | translate"
   >
     <svg class="t-ic hr" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
       <path
@@ -81,8 +81,8 @@
       [class.active]="showCadence"
       (click)="metricToggled.emit('showCadence')"
       [attr.aria-pressed]="showCadence"
-      aria-label="Cadence"
-      title="Cadence"
+      [attr.aria-label]="'SESSION_ANALYSIS.TOGGLE_CADENCE' | translate"
+      [title]="'SESSION_ANALYSIS.TOGGLE_CADENCE' | translate"
     >
       <svg
         class="t-ic cad"
@@ -109,8 +109,8 @@
         [class.active]="showDrift"
         (click)="metricToggled.emit('showDrift')"
         [attr.aria-pressed]="showDrift"
-        aria-label="Cardiac drift"
-        title="Cardiac drift"
+        [attr.aria-label]="'SESSION_ANALYSIS.TOGGLE_DRIFT' | translate"
+        [title]="'SESSION_ANALYSIS.TOGGLE_DRIFT' | translate"
       >
         <svg
           class="t-ic drift"
@@ -130,38 +130,40 @@
       <button
         type="button"
         class="info-pill"
-        aria-label="How to read the cardiac drift chart"
+        [attr.aria-label]="'SESSION_ANALYSIS.DRIFT_HELP_ARIA' | translate"
         aria-describedby="drift-help"
       >
         ?
         <span id="drift-help" class="info-pop" role="tooltip">
-          <strong>How to read it</strong>
+          <strong>{{ 'SESSION_ANALYSIS.DRIFT_HELP_TITLE' | translate }}</strong>
           <p>
-            Both lines are normalized to a stable baseline (100%) taken after a brief warmup —
-            roughly minutes 3 to 8 on a 30-min session, scaling up to ~15 min on long rides.
+            {{ 'SESSION_ANALYSIS.DRIFT_HELP_BASELINE' | translate }}
           </p>
           <ul>
             <li>
               <span class="info-key info-key-hr"></span>
-              <span><strong>HR%</strong> — heart rate vs baseline</span>
+              <span><strong>HR%</strong> {{ 'SESSION_ANALYSIS.DRIFT_HELP_HR' | translate }}</span>
             </li>
             <li>
               <span class="info-key info-key-out"></span>
-              <span><strong>Pwr% / Spd%</strong> — output vs baseline</span>
+              <span
+                ><strong>Pwr% / Spd%</strong>
+                {{ 'SESSION_ANALYSIS.DRIFT_HELP_OUTPUT' | translate }}</span
+              >
             </li>
           </ul>
           <p class="info-rule">
             <span class="info-swatch info-swatch-bad"></span>
-            When HR sits above output, the gap fills red — <em>cardiac drift</em> (fatigue, heat,
-            dehydration).
+            {{ 'SESSION_ANALYSIS.DRIFT_HELP_BAD_LEAD' | translate }}
+            <em>{{ 'SESSION_ANALYSIS.DRIFT_HELP_BAD_TERM' | translate }}</em>
+            {{ 'SESSION_ANALYSIS.DRIFT_HELP_BAD_REST' | translate }}
           </p>
           <p class="info-rule">
             <span class="info-swatch info-swatch-good"></span>
-            When output sits above HR, the gap fills green — efficiency rising (warmup, recovery).
+            {{ 'SESSION_ANALYSIS.DRIFT_HELP_GOOD' | translate }}
           </p>
           <p class="info-rule-of-thumb">
-            Rule of thumb: drift &lt;&nbsp;5% = strong aerobic durability, 5–10% = moderate,
-            &gt;&nbsp;10% = significant fade.
+            {{ 'SESSION_ANALYSIS.DRIFT_HELP_RULE' | translate }}
           </p>
         </span>
       </button>

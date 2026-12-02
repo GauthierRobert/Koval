@@ -2,7 +2,13 @@
   <div class="modal glass" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
     <header class="modal-header">
       <h3>{{ 'CLUB_TESTS.APPLY_REFS_TITLE' | translate }}</h3>
-      <button class="close-btn" (click)="cancelled.emit()" aria-label="close">×</button>
+      <button
+        class="close-btn"
+        (click)="cancelled.emit()"
+        [attr.aria-label]="'COMMON.CLOSE' | translate"
+      >
+        ×
+      </button>
     </header>
 
     <div class="modal-body">

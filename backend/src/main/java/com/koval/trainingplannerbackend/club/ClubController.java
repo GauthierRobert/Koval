@@ -53,7 +53,8 @@ public class ClubController {
     public ResponseEntity<List<Club>> browsePublicClubs(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return ResponseEntity.ok(clubService.browsePublicClubs(PageRequest.of(page, size)));
+        return ResponseEntity.ok(clubService.browsePublicClubs(
+                PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100))));
     }
 
     @GetMapping("/my-roles")

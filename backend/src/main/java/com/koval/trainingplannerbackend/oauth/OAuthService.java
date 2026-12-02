@@ -5,6 +5,10 @@ import com.koval.trainingplannerbackend.auth.User;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
@@ -24,6 +28,7 @@ public class OAuthService {
     private final OAuthClientRepository clientRepository;
     private final AuthorizationCodeRepository codeRepository;
     private final UserService userService;
+    private final MongoTemplate mongoTemplate;
 
     @Value("${jwt.secret}")
     private String jwtSecret;
@@ -36,10 +41,12 @@ public class OAuthService {
 
     public OAuthService(OAuthClientRepository clientRepository,
                         AuthorizationCodeRepository codeRepository,
-                        UserService userService) {
+                        UserService userService,
+                        MongoTemplate mongoTemplate) {
         this.clientRepository = clientRepository;
         this.codeRepository = codeRepository;
         this.userService = userService;
+        this.mongoTemplate = mongoTemplate;
     }
 
     // --- Client Registration ---
@@ -74,6 +81,10 @@ public class OAuthService {
 
         if (!client.getRedirectUris().contains(redirectUri)) {
             throw new IllegalArgumentException("Invalid redirect_uri");
+        }
+        if (codeChallenge != null && codeChallengeMethod != null && !"S256".equals(codeChallengeMethod)) {
+            // Only S256 is advertised (see /.well-known/oauth-authorization-server).
+            throw new IllegalArgumentException("Unsupported code_challenge_method");
         }
 
         if (client.getUserId() == null) {
@@ -128,15 +139,23 @@ public class OAuthService {
             throw new IllegalArgumentException("Redirect URI mismatch");
         }
 
-        if (authCode.getCodeChallenge() != null && codeVerifier != null) {
+        if (authCode.getCodeChallenge() != null) {
+            // A code bound to a PKCE challenge must never be redeemable without the verifier,
+            // otherwise an intercepted code could be exchanged by anyone holding the client secret.
+            if (codeVerifier == null || codeVerifier.isBlank()) {
+                throw new IllegalArgumentException("code_verifier is required");
+            }
             String computedChallenge = base64UrlEncode(sha256Bytes(codeVerifier));
-            if (!computedChallenge.equals(authCode.getCodeChallenge())) {
+            if (!MessageDigest.isEqual(computedChallenge.getBytes(StandardCharsets.US_ASCII),
+                    authCode.getCodeChallenge().getBytes(StandardCharsets.US_ASCII))) {
                 throw new IllegalArgumentException("PKCE verification failed");
             }
         }
 
-        authCode.setUsed(true);
-        codeRepository.save(authCode);
+        // Atomic single-use redemption: only one concurrent exchange can flip used=false→true.
+        if (!markCodeUsed(authCode.getId())) {
+            throw new IllegalArgumentException("Authorization code already used");
+        }
 
         client.setLastUsedAt(Instant.now());
         clientRepository.save(client);
@@ -145,6 +164,12 @@ public class OAuthService {
         String jwt = generateJwt(user);
 
         return new TokenResult(jwt, "Bearer", jwtExpiration / 1000);
+    }
+
+    private boolean markCodeUsed(String authCodeId) {
+        Query query = new Query(Criteria.where("_id").is(authCodeId).and("used").ne(true));
+        return mongoTemplate.updateFirst(query, Update.update("used", true), AuthorizationCode.class)
+                .getModifiedCount() == 1;
     }
 
     // --- Client Management ---

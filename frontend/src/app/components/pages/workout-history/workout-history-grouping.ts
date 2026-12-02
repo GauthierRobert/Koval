@@ -1,4 +1,5 @@
 import { SavedSession } from '../../../services/history.service';
+import { uiLocale } from '../../../utils/locale.util';
 
 export type WeekHeaderRow = {
   kind: 'week';
@@ -74,7 +75,7 @@ export function weekKeyOf(d: Date): string {
 
 export function formatWeekRange(start: Date, end: Date): string {
   const opts: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' };
-  return `${start.toLocaleDateString('en-US', opts)} – ${end.toLocaleDateString('en-US', opts)}`;
+  return `${start.toLocaleDateString(uiLocale(), opts)} – ${end.toLocaleDateString(uiLocale(), opts)}`;
 }
 
 function sessionStartEnd(s: SavedSession): { start: Date; end: Date } {

@@ -1,5 +1,6 @@
 package com.koval.trainingplannerbackend.plan;
 
+import com.koval.trainingplannerbackend.coach.CoachService;
 import com.koval.trainingplannerbackend.config.exceptions.ForbiddenOperationException;
 import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
 import com.koval.trainingplannerbackend.notification.NotificationService;
@@ -35,12 +36,15 @@ public class TrainingPlanService {
     private final NotificationService notificationService;
     private final ReceivedTrainingService receivedTrainingService;
     private final PlanScheduleSyncService scheduleSyncService;
+    private final CoachService coachService;
 
     public TrainingPlanService(TrainingPlanRepository planRepository,
                                TrainingRepository trainingRepository,
                                NotificationService notificationService,
                                ReceivedTrainingService receivedTrainingService,
-                               PlanScheduleSyncService scheduleSyncService) {
+                               PlanScheduleSyncService scheduleSyncService,
+                               CoachService coachService) {
+        this.coachService = coachService;
         this.planRepository = planRepository;
         this.trainingRepository = trainingRepository;
         this.notificationService = notificationService;
@@ -49,6 +53,8 @@ public class TrainingPlanService {
     }
 
     public TrainingPlan createPlan(TrainingPlan plan, String userId) {
+        // Never honour a client-supplied id on create: save() would overwrite that document.
+        plan.setId(null);
         plan.setCreatedBy(userId);
         plan.setStatus(PlanStatus.DRAFT);
         plan.setCreatedAt(LocalDateTime.now());
@@ -58,6 +64,21 @@ public class TrainingPlanService {
     public TrainingPlan getPlan(String planId) {
         return planRepository.findById(planId)
                 .orElseThrow(() -> new ResourceNotFoundException("TrainingPlan", planId));
+    }
+
+    /**
+     * Load a plan the caller may read: its creator or one of the athletes it is assigned to.
+     *
+     * @throws ForbiddenOperationException otherwise
+     */
+    public TrainingPlan getPlanForUser(String planId, String userId) {
+        TrainingPlan plan = getPlan(planId);
+        boolean owner = userId.equals(plan.getCreatedBy());
+        boolean assigned = plan.getAthleteIds() != null && plan.getAthleteIds().contains(userId);
+        if (!owner && !assigned) {
+            throw new ForbiddenOperationException("You do not have access to this training plan");
+        }
+        return plan;
     }
 
     public List<TrainingPlan> listPlans(String userId) {
@@ -88,7 +109,10 @@ public class TrainingPlanService {
         if (weeksChanged) existing.setWeeks(updates.getWeeks());
         if (updates.getGoalRaceId() != null) existing.setGoalRaceId(updates.getGoalRaceId());
         if (updates.getTargetFtp() != null) existing.setTargetFtp(updates.getTargetFtp());
-        if (updates.getAthleteIds() != null) existing.setAthleteIds(updates.getAthleteIds());
+        if (updates.getAthleteIds() != null) {
+            verifyAssignableAthletes(updates.getAthleteIds(), existing.getAthleteIds(), userId);
+            existing.setAthleteIds(updates.getAthleteIds());
+        }
 
         // For active plans, propagate day-level edits to the calendar by
         // rebuilding future PENDING scheduled workouts from the new structure.
@@ -122,6 +146,7 @@ public class TrainingPlanService {
             plan.setStartDate(startDate);
         }
         if (newAthleteIds != null && !newAthleteIds.isEmpty()) {
+            verifyAssignableAthletes(newAthleteIds, plan.getAthleteIds(), userId);
             plan.setAthleteIds(newAthleteIds);
         }
         if (plan.getStartDate() == null) {
@@ -205,7 +230,7 @@ public class TrainingPlanService {
      */
     @Transactional
     public TrainingPlan clonePlan(String planId, String newTitle, LocalDate newStartDate, String userId) {
-        TrainingPlan source = getPlan(planId);
+        TrainingPlan source = getPlanForUser(planId, userId);
         TrainingPlan copy = new TrainingPlan();
         copy.setTitle(newTitle != null && !newTitle.isBlank() ? newTitle : source.getTitle() + " (copy)");
         copy.setDescription(source.getDescription());
@@ -250,8 +275,8 @@ public class TrainingPlanService {
     /**
      * Returns a populated view of the plan with Training objects resolved from their IDs.
      */
-    public TrainingPlanPopulated populatePlan(String planId) {
-        TrainingPlan plan = getPlan(planId);
+    public TrainingPlanPopulated populatePlan(String planId, String userId) {
+        TrainingPlan plan = getPlanForUser(planId, userId);
         List<String> trainingIds = TrainingPlanPopulated.collectTrainingIds(plan);
 
         Map<String, Training> trainingsById = StreamSupport
@@ -262,8 +287,22 @@ public class TrainingPlanService {
     }
 
     private void verifyOwnership(TrainingPlan plan, String userId) {
-        if (!plan.getCreatedBy().equals(userId)) {
+        if (!userId.equals(plan.getCreatedBy())) {
             throw new ForbiddenOperationException("You do not own this training plan");
+        }
+    }
+
+    /**
+     * A plan's athletes receive scheduled workouts and notifications on activation, so newly added
+     * athletes must be the caller themself or athletes the caller coaches.
+     */
+    private void verifyAssignableAthletes(List<String> requested, List<String> current, String userId) {
+        for (String athleteId : requested) {
+            if (athleteId == null || athleteId.equals(userId)) continue;
+            if (current != null && current.contains(athleteId)) continue;
+            if (!coachService.isCoachOfAthlete(userId, athleteId)) {
+                throw new ForbiddenOperationException("Athlete " + athleteId + " is not coached by you");
+            }
         }
     }
 }

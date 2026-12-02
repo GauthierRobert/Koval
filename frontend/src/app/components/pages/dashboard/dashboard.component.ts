@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { BehaviorSubject, combineLatest } from 'rxjs';
-import { filter, map, shareReplay, startWith, switchMap } from 'rxjs/operators';
+import { BehaviorSubject, combineLatest, of } from 'rxjs';
+import { catchError, filter, map, shareReplay, startWith, switchMap } from 'rxjs/operators';
 import { AuthService } from '../../../services/auth.service';
 import { CalendarService } from '../../../services/calendar.service';
 import {
@@ -125,7 +125,7 @@ export class DashboardComponent {
     switchMap(() =>
       this.calendarService.getMySchedule(this.sevenDaysAgoKey, this.fourteenDaysAhead),
     ),
-    shareReplay(1),
+    shareReplay({ bufferSize: 1, refCount: true }),
   );
 
   upcomingWorkouts$ = this.schedule$.pipe(
@@ -146,13 +146,13 @@ export class DashboardComponent {
     switchMap(() => {
       const from = new Date();
       from.setMonth(from.getMonth() - 3);
-      return this.metricsService.getPmc(
-        from.toISOString().split('T')[0],
-        new Date().toISOString().split('T')[0],
-      );
+      // Catch inside switchMap: a PMC failure must not error out the whole dashboard vm$.
+      return this.metricsService
+        .getPmc(toDateKey(from), toDateKey(new Date()))
+        .pipe(catchError(() => of([] as PmcDataPoint[])));
     }),
     startWith([] as PmcDataPoint[]),
-    shareReplay(1),
+    shareReplay({ bufferSize: 1, refCount: true }),
   );
 
   sessionReminders$ = this.authService.user$.pipe(
@@ -163,7 +163,7 @@ export class DashboardComponent {
 
   formStats$ = combineLatest([this.pmcData$, this.authService.user$]).pipe(
     map(([pmcData, user]) => {
-      const today = new Date().toISOString().split('T')[0];
+      const today = toDateKey(new Date());
       const real = pmcData.filter((p) => !p.predicted);
       const point = real.find((p) => p.date === today) ?? real[real.length - 1] ?? null;
       return {
@@ -303,7 +303,7 @@ export class DashboardComponent {
     const real = pmc.filter((p) => !p.predicted);
     if (real.length < 2) return null;
     const latest = real[real.length - 1];
-    const sevenAgoDate = subDays(new Date(latest.date), 7).toISOString().split('T')[0];
+    const sevenAgoDate = toDateKey(subDays(new Date(latest.date + 'T00:00:00'), 7));
     const past = real.find((p) => p.date >= sevenAgoDate);
     if (!past) return null;
     return (latest[key] ?? 0) - (past[key] ?? 0);
