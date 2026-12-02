@@ -2,7 +2,13 @@
   <div class="modal glass" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
     <header class="modal-header">
       <h3>{{ (isEdit ? 'CLUB_TESTS.EDIT_TEST' : 'CLUB_TESTS.NEW_TEST') | translate }}</h3>
-      <button class="close-btn" (click)="cancelled.emit()" aria-label="close">×</button>
+      <button
+        class="close-btn"
+        (click)="cancelled.emit()"
+        [attr.aria-label]="'COMMON.CLOSE' | translate"
+      >
+        ×
+      </button>
     </header>
 
     <div class="modal-body">
@@ -135,7 +141,7 @@
               class="btn-remove"
               (click)="removeSegment($index)"
               [disabled]="hasResults"
-              aria-label="remove"
+              [attr.aria-label]="'COMMON.REMOVE' | translate"
             >
               ×
             </button>
@@ -297,7 +303,7 @@
                     class="btn-remove"
                     (click)="removeRule($index)"
                     [disabled]="hasResults"
-                    aria-label="remove"
+                    [attr.aria-label]="'COMMON.REMOVE' | translate"
                   >
                     ×
                   </button>

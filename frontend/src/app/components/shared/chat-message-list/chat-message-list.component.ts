@@ -1,3 +1,4 @@
+import { TranslateModule } from '@ngx-translate/core';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -27,7 +28,13 @@ import { isGroupStart, isNewDay, formatChatDate } from '../../../utils/chat-mess
 @Component({
   selector: 'app-chat-message-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, ScrollingModule, ExperimentalScrollingModule],
+  imports: [
+    TranslateModule,
+    CommonModule,
+    FormsModule,
+    ScrollingModule,
+    ExperimentalScrollingModule,
+  ],
   templateUrl: './chat-message-list.component.html',
   styleUrl: './chat-message-list.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

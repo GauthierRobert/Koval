@@ -23,7 +23,10 @@
       @if (user.ftp) {
         <div class="phys-stat">
           <span class="phys-label">{{ 'PHYSIOLOGY.LABEL_VO2MAX_EST' | translate }}</span>
-          <span class="phys-value">{{ getEstimatedVo2Max(user) }} <span class="phys-unit">{{ 'PHYSIOLOGY.UNIT_VO2MAX' | translate }}</span></span>
+          <span class="phys-value"
+            >{{ getEstimatedVo2Max(user) }}
+            <span class="phys-unit">{{ 'PHYSIOLOGY.UNIT_VO2MAX' | translate }}</span></span
+          >
           @if (!user.weightKg) {
             <span class="phys-note">{{ 'PHYSIOLOGY.VO2MAX_WEIGHT_NOTE' | translate }}</span>
           }
@@ -40,7 +43,10 @@
       @if (user.weightKg) {
         <div class="phys-stat">
           <span class="phys-label">{{ 'PHYSIOLOGY.LABEL_WEIGHT' | translate }}</span>
-          <span class="phys-value">{{ user.weightKg }}<span class="phys-unit">{{ 'PHYSIOLOGY.UNIT_WEIGHT' | translate }}</span></span>
+          <span class="phys-value"
+            >{{ user.weightKg
+            }}<span class="phys-unit">{{ 'PHYSIOLOGY.UNIT_WEIGHT' | translate }}</span></span
+          >
         </div>
       } @else {
         <div class="phys-stat phys-stat-unset">
@@ -52,7 +58,10 @@
       @if (user.functionalThresholdPace) {
         <div class="phys-stat">
           <span class="phys-label">{{ 'PHYSIOLOGY.LABEL_THRESHOLD_PACE' | translate }}</span>
-          <span class="phys-value">{{ formatPace(user.functionalThresholdPace) }}<span class="phys-unit">{{ 'PHYSIOLOGY.UNIT_PACE_KM' | translate }}</span></span>
+          <span class="phys-value"
+            >{{ formatPace(user.functionalThresholdPace)
+            }}<span class="phys-unit">{{ 'PHYSIOLOGY.UNIT_PACE_KM' | translate }}</span></span
+          >
         </div>
       } @else {
         <div class="phys-stat phys-stat-unset">
@@ -64,7 +73,10 @@
       @if (user.criticalSwimSpeed) {
         <div class="phys-stat">
           <span class="phys-label">{{ 'PHYSIOLOGY.LABEL_CSS' | translate }}</span>
-          <span class="phys-value">{{ formatPace(user.criticalSwimSpeed) }}<span class="phys-unit">{{ 'PHYSIOLOGY.UNIT_PACE_100M' | translate }}</span></span>
+          <span class="phys-value"
+            >{{ formatPace(user.criticalSwimSpeed)
+            }}<span class="phys-unit">{{ 'PHYSIOLOGY.UNIT_PACE_100M' | translate }}</span></span
+          >
         </div>
       } @else {
         <div class="phys-stat phys-stat-unset">
@@ -76,13 +88,25 @@
 
     <!-- Sport tab selector -->
     <div class="sport-tabs">
-      <button class="tab-btn" [class.active]="(activeSport) === 'CYCLING'" (click)="activeSport = 'CYCLING'">
+      <button
+        class="tab-btn"
+        [class.active]="activeSport === 'CYCLING'"
+        (click)="activeSport = 'CYCLING'"
+      >
         {{ 'PHYSIOLOGY.TAB_CYCLING' | translate }}
       </button>
-      <button class="tab-btn" [class.active]="(activeSport) === 'RUNNING'" (click)="activeSport = 'RUNNING'">
+      <button
+        class="tab-btn"
+        [class.active]="activeSport === 'RUNNING'"
+        (click)="activeSport = 'RUNNING'"
+      >
         {{ 'PHYSIOLOGY.TAB_RUNNING' | translate }}
       </button>
-      <button class="tab-btn" [class.active]="(activeSport) === 'SWIMMING'" (click)="activeSport = 'SWIMMING'">
+      <button
+        class="tab-btn"
+        [class.active]="activeSport === 'SWIMMING'"
+        (click)="activeSport = 'SWIMMING'"
+      >
         {{ 'PHYSIOLOGY.TAB_SWIMMING' | translate }}
       </button>
     </div>
@@ -98,8 +122,17 @@
     <!-- No reference value banner -->
     @if (!hasRef(user)) {
       <div class="no-ref-banner">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" y1="8" x2="12" y2="12" />
+          <line x1="12" y1="16" x2="12.01" y2="16" />
         </svg>
         {{ getEmptyNote() }}
         <span class="ref-cta">{{ 'PHYSIOLOGY.NO_REF_CTA' | translate }}</span>
@@ -128,17 +161,27 @@
           <div class="zone-row">
             <span class="zone-dot" [style.background]="getZoneColor(i)"></span>
             <span class="zone-label">{{ z.label }}</span>
-            <span class="zone-name">{{ z.description }}</span>
+            <span class="zone-name">{{ z.description | translate }}</span>
             <span class="zone-pct">{{ z.low }}–{{ z.high }}%</span>
             @if (getActualRange(z, user, activeSport); as actual) {
               <span class="zone-actual">{{ actual }}</span>
             }
             @if (activeSport === 'RUNNING') {
               @if (getRunningPaceForDistance(z, user, 400); as pace400) {
-                <span class="zone-pace-sub">{{ pace400 }}<span class="pace-unit">{{ 'PHYSIOLOGY.PACE_UNIT_400M' | translate }}</span></span>
+                <span class="zone-pace-sub"
+                  >{{ pace400
+                  }}<span class="pace-unit">{{
+                    'PHYSIOLOGY.PACE_UNIT_400M' | translate
+                  }}</span></span
+                >
               }
               @if (getRunningPaceForDistance(z, user, 100); as pace100) {
-                <span class="zone-pace-sub">{{ pace100 }}<span class="pace-unit">{{ 'PHYSIOLOGY.PACE_UNIT_100M' | translate }}</span></span>
+                <span class="zone-pace-sub"
+                  >{{ pace100
+                  }}<span class="pace-unit">{{
+                    'PHYSIOLOGY.PACE_UNIT_100M' | translate
+                  }}</span></span
+                >
               }
             }
           </div>
@@ -153,7 +196,7 @@
           <div class="zone-row zone-row-dim">
             <span class="zone-dot" [style.background]="getZoneColor(i)"></span>
             <span class="zone-label">{{ z.label }}</span>
-            <span class="zone-name">{{ z.description }}</span>
+            <span class="zone-name">{{ z.description | translate }}</span>
             <span class="zone-pct">{{ z.low }}–{{ z.high }}%</span>
             <span class="zone-actual">—</span>
           </div>
@@ -167,7 +210,12 @@
         <div class="coach-zone-section">
           <div class="section-header">
             <span class="section-title">{{ sys.name }}</span>
-            <span class="ref-badge">{{ sys.referenceName || sys.referenceType }}@if (sys.referenceUnit) { ({{ sys.referenceUnit }}) }</span>
+            <span class="ref-badge"
+              >{{ sys.referenceName || sys.referenceType }}
+              @if (sys.referenceUnit) {
+                ({{ sys.referenceUnit }})
+              }
+            </span>
           </div>
 
           <!-- Zone bar -->
@@ -196,16 +244,25 @@
                 }
                 @if (sys.sportType === 'RUNNING') {
                   @if (getRunningPaceForDistanceFromSystem(z, user, sys, 400); as pace400) {
-                    <span class="zone-pace-sub">{{ pace400 }}<span class="pace-unit">{{ 'PHYSIOLOGY.PACE_UNIT_400M' | translate }}</span></span>
+                    <span class="zone-pace-sub"
+                      >{{ pace400
+                      }}<span class="pace-unit">{{
+                        'PHYSIOLOGY.PACE_UNIT_400M' | translate
+                      }}</span></span
+                    >
                   }
                   @if (getRunningPaceForDistanceFromSystem(z, user, sys, 100); as pace100) {
-                    <span class="zone-pace-sub">{{ pace100 }}<span class="pace-unit">{{ 'PHYSIOLOGY.PACE_UNIT_100M' | translate }}</span></span>
+                    <span class="zone-pace-sub"
+                      >{{ pace100
+                      }}<span class="pace-unit">{{
+                        'PHYSIOLOGY.PACE_UNIT_100M' | translate
+                      }}</span></span
+                    >
                   }
                 }
               </div>
             }
           </div>
-
         </div>
       }
     }

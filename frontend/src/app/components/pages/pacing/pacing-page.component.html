@@ -477,7 +477,11 @@
                           'PACING.NUTRITION_ICON' | translate
                         }}</span>
                         <span class="rp-nutrition-text">
-                          {{ n.suggestion }} (at {{ formatDistance(n.distance) }})
+                          {{
+                            'PACING.NUTRITION_AT'
+                              | translate
+                                : { suggestion: n.suggestion, distance: formatDistance(n.distance) }
+                          }}
                         </span>
                       </div>
                     }

@@ -161,7 +161,11 @@
 
     <!-- ═══ TAB STRIP ═══ -->
     <div class="tab-strip">
-      <div class="tab-strip-inner" role="tablist" aria-label="Club sections">
+      <div
+        class="tab-strip-inner"
+        role="tablist"
+        [attr.aria-label]="'CLUB_DETAIL.TABS_ARIA' | translate"
+      >
         @for (tab of tabs; track tab.id) {
           <button
             class="tab-pill"

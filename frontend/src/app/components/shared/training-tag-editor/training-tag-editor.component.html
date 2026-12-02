@@ -7,7 +7,7 @@
           <button
             type="button"
             class="chip-remove"
-            [attr.aria-label]="'Remove tag ' + tag"
+            [attr.aria-label]="'TRAINING_TAGS.REMOVE_ARIA' | translate: { tag: tag }"
             (click)="removeAt(i)"
           >
             ×

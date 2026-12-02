@@ -224,7 +224,9 @@
               max="15"
               class="value-input pace-part"
               placeholder="—"
-              [attr.aria-label]="(field.labelKey | translate) + ' minutes'"
+              [attr.aria-label]="
+                (field.labelKey | translate) + ' ' + ('SETTINGS.ARIA_MINUTES' | translate)
+              "
             />
             <span class="pace-sep">:</span>
             <input
@@ -234,7 +236,9 @@
               max="59"
               class="value-input pace-part"
               placeholder="00"
-              [attr.aria-label]="(field.labelKey | translate) + ' seconds'"
+              [attr.aria-label]="
+                (field.labelKey | translate) + ' ' + ('SETTINGS.ARIA_SECONDS' | translate)
+              "
             />
             <span class="unit">{{ 'SETTINGS.PACE_UNIT_PER_KM' | translate }}</span>
           </div>
@@ -269,7 +273,9 @@
                 max="15"
                 class="value-input pace-part"
                 placeholder="—"
-                [attr.aria-label]="(field.labelKey | translate) + ' minutes'"
+                [attr.aria-label]="
+                  (field.labelKey | translate) + ' ' + ('SETTINGS.ARIA_MINUTES' | translate)
+                "
               />
               <span class="pace-sep">:</span>
               <input
@@ -279,7 +285,9 @@
                 max="59"
                 class="value-input pace-part"
                 placeholder="00"
-                [attr.aria-label]="(field.labelKey | translate) + ' seconds'"
+                [attr.aria-label]="
+                  (field.labelKey | translate) + ' ' + ('SETTINGS.ARIA_SECONDS' | translate)
+                "
               />
               <span class="unit">{{ 'SETTINGS.PACE_UNIT_PER_KM' | translate }}</span>
             </div>
@@ -310,7 +318,9 @@
               max="10"
               class="value-input pace-part"
               placeholder="—"
-              [attr.aria-label]="(field.labelKey | translate) + ' minutes'"
+              [attr.aria-label]="
+                (field.labelKey | translate) + ' ' + ('SETTINGS.ARIA_MINUTES' | translate)
+              "
             />
             <span class="pace-sep">:</span>
             <input
@@ -320,7 +330,9 @@
               max="59"
               class="value-input pace-part"
               placeholder="00"
-              [attr.aria-label]="(field.labelKey | translate) + ' seconds'"
+              [attr.aria-label]="
+                (field.labelKey | translate) + ' ' + ('SETTINGS.ARIA_SECONDS' | translate)
+              "
             />
             <span class="unit">{{ 'SETTINGS.PACE_UNIT_PER_100M' | translate }}</span>
           </div>

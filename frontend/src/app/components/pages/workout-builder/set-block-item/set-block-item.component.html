@@ -157,12 +157,19 @@
     @if (block.restDurationSeconds) {
       <div class="set-rest-indicator">
         @if ((block.restIntensity ?? 60) === 0) {
-          <span>{{ formatSeconds(block.restDurationSeconds) }} passive rest</span>
+          <span>{{
+            'BUILDER.SET_PASSIVE_REST'
+              | translate: { duration: formatSeconds(block.restDurationSeconds) }
+          }}</span>
         } @else {
-          <span
-            >{{ formatSeconds(block.restDurationSeconds) }} active rest @
-            {{ block.restIntensity ?? 60 }}%</span
-          >
+          <span>{{
+            'BUILDER.SET_ACTIVE_REST'
+              | translate
+                : {
+                    duration: formatSeconds(block.restDurationSeconds),
+                    intensity: block.restIntensity ?? 60,
+                  }
+          }}</span>
         }
       </div>
     } @else if ((block.repetitions ?? 1) > 1) {

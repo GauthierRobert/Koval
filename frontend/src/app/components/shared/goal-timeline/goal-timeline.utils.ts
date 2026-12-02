@@ -1,10 +1,4 @@
-export type TimelineSport =
-  | 'CYCLING'
-  | 'RUNNING'
-  | 'SWIMMING'
-  | 'TRIATHLON'
-  | 'OTHER'
-  | string;
+export type TimelineSport = 'CYCLING' | 'RUNNING' | 'SWIMMING' | 'TRIATHLON' | 'OTHER' | string;
 
 export type TimelinePriority = 'A' | 'B' | 'C';
 
@@ -145,16 +139,22 @@ export function shortLabelFor<T>(item: TimelineItem<T>): string {
   return '—';
 }
 
+/** Locale of the active UI language (kept in sync on <html lang> by AppComponent). */
+function uiLocale(): string {
+  const lang = typeof document !== 'undefined' ? document.documentElement.lang : '';
+  return lang?.startsWith('fr') ? 'fr-FR' : 'en-US';
+}
+
 export function monthShort(d: Date): string {
   return d
-    .toLocaleDateString('fr-FR', {month: 'short'})
+    .toLocaleDateString(uiLocale(), { month: 'short' })
     .replace('.', '')
     .toUpperCase()
     .slice(0, 3);
 }
 
 export function monthLong(d: Date): string {
-  return d.toLocaleDateString('fr-FR', {month: 'long', year: 'numeric'});
+  return d.toLocaleDateString(uiLocale(), { month: 'long', year: 'numeric' });
 }
 
 export function formatDayMonth(d: Date): string {
@@ -167,7 +167,7 @@ export function formatDayMonthYear(d: Date): string {
 
 export function formatDateShort(dateStr: string | undefined | null): string {
   const d = parseDate(dateStr);
-  if (!d) return 'Date à définir';
+  if (!d) return 'GOALS.DATE_TBD';
   return `${String(d.getDate()).padStart(2, '0')} ${monthShort(d)} ${d.getFullYear()}`;
 }
 
@@ -186,7 +186,7 @@ export function buildGridLines(start: Date, end: Date, spanMs: number): GridLine
     if (t < startMs || t > endMs) return;
     if (placed.has(t)) return;
     placed.add(t);
-    lines.push({x: ((t - startMs) / spanMs) * 100, type});
+    lines.push({ x: ((t - startMs) / spanMs) * 100, type });
   };
 
   const monthCursor = new Date(start.getFullYear(), start.getMonth(), 1);
@@ -202,7 +202,7 @@ export function buildGridLines(start: Date, end: Date, spanMs: number): GridLine
     const weekCursor = new Date(start);
     weekCursor.setHours(0, 0, 0, 0);
     const dow = weekCursor.getDay();
-    const offset = ((8 - dow) % 7) || 7;
+    const offset = (8 - dow) % 7 || 7;
     weekCursor.setDate(weekCursor.getDate() + offset);
     if (weekCursor.getTime() < startMs) {
       weekCursor.setDate(weekCursor.getDate() + 7);
@@ -240,7 +240,7 @@ export function buildTicks(start: Date, end: Date, spanMs: number): AxisTick[] {
     while (cursor.getTime() <= end.getTime()) {
       const x = ((cursor.getTime() - start.getTime()) / spanMs) * 100;
       if (x >= 0 && x <= 100) {
-        ticks.push({label: monthShort(cursor), x});
+        ticks.push({ label: monthShort(cursor), x });
       }
       cursor.setMonth(cursor.getMonth() + 1);
     }
@@ -249,7 +249,7 @@ export function buildTicks(start: Date, end: Date, spanMs: number): AxisTick[] {
       const t = new Date(start.getTime() + i * 7 * DAY_MS);
       if (t.getTime() > end.getTime()) break;
       const x = ((t.getTime() - start.getTime()) / spanMs) * 100;
-      ticks.push({label: formatDayMonth(t), x});
+      ticks.push({ label: formatDayMonth(t), x });
     }
   }
 
@@ -263,7 +263,7 @@ export function buildMarkers<T>(
   collisionThresholdPct: number,
 ): Record<LaneKey, TimelineMarker<T>[]> {
   const span = end.getTime() - start.getTime();
-  const lanes: Record<LaneKey, TimelineMarker<T>[]> = {run: [], tri: [], bike: []};
+  const lanes: Record<LaneKey, TimelineMarker<T>[]> = { run: [], tri: [], bike: [] };
 
   for (const item of items) {
     const d = parseDate(item.raceDate);

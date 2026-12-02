@@ -125,7 +125,7 @@
             <button
               class="connect-btn"
               [disabled]="isProd"
-              [title]="isProd ? 'Coming soon' : ''"
+              [title]="isProd ? ('SETTINGS.COMING_SOON' | translate) : ''"
               (click)="connectGarmin()"
             >
               {{ 'SETTINGS.BTN_CONNECT' | translate }}
@@ -282,7 +282,11 @@
               {{ 'SETTINGS.BTN_UNLINK' | translate }}
             </button>
           } @else {
-            <button class="connect-btn" [disabled]="true" [title]="'Coming soon'">
+            <button
+              class="connect-btn"
+              [disabled]="true"
+              [title]="'SETTINGS.COMING_SOON' | translate"
+            >
               {{ 'SETTINGS.BTN_CONNECT' | translate }}
             </button>
           }
@@ -315,7 +319,7 @@
               alt="Nolio"
             />
             <div class="app-details">
-              <span class="app-name">Nolio workout push</span>
+              <span class="app-name">{{ 'SETTINGS.NOLIO_WORKOUT_PUSH' | translate }}</span>
               <span class="app-status" [class.connected]="user.linkedAccounts?.nolioWrite">
                 {{
                   (user.linkedAccounts?.nolioWrite

@@ -1,3 +1,4 @@
+import { TranslateModule } from '@ngx-translate/core';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -30,12 +31,12 @@ import { ChatMessageListComponent } from '../chat-message-list/chat-message-list
 @Component({
   selector: 'app-embedded-chat',
   standalone: true,
-  imports: [CommonModule, ChatMessageListComponent],
+  imports: [TranslateModule, CommonModule, ChatMessageListComponent],
   template: `
     @if (loading) {
-      <div class="embedded-loading">Loading chat…</div>
+      <div class="embedded-loading">{{ 'CHAT.LOADING' | translate }}</div>
     } @else if (!roomDetail) {
-      <div class="embedded-loading">Chat is not available yet.</div>
+      <div class="embedded-loading">{{ 'CHAT.UNAVAILABLE' | translate }}</div>
     } @else {
       <app-chat-message-list
         #messageList

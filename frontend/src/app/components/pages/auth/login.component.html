@@ -69,7 +69,11 @@
         (click)="loginWithPolar()"
         [attr.aria-label]="'LOGIN.BTN_CONTINUE_POLAR' | translate"
       >
-        <img src="/assets/polar.svg" alt="Connect with Polar" class="polar-badge" />
+        <img
+          src="/assets/polar.svg"
+          [alt]="'LOGIN.BTN_CONTINUE_POLAR' | translate"
+          class="polar-badge"
+        />
       </button>
       <div class="auth-btn-wrapper">
         <button
@@ -78,7 +82,11 @@
           disabled
           [attr.aria-label]="'LOGIN.BTN_CONTINUE_SUUNTO' | translate"
         >
-          <img src="/assets/suunto.svg" alt="Connect with Suunto" class="suunto-badge" />
+          <img
+            src="/assets/suunto.svg"
+            [alt]="'LOGIN.BTN_CONTINUE_SUUNTO' | translate"
+            class="suunto-badge"
+          />
         </button>
         <span class="auth-btn-subtitle">{{ 'LOGIN.COMING_SOON' | translate }}</span>
       </div>

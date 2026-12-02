@@ -1,19 +1,52 @@
 @if (isOpen) {
   <div class="modal-backdrop" (click)="close()">
-    <div class="modal-panel" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="modal-title-training-action" cdkTrapFocus cdkTrapFocusAutoCapture tabindex="-1">
-
+    <div
+      class="modal-panel"
+      (click)="$event.stopPropagation()"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modal-title-training-action"
+      cdkTrapFocus
+      cdkTrapFocusAutoCapture
+      tabindex="-1"
+    >
       <div class="modal-header">
         <h2 class="modal-title" id="modal-title-training-action">
           <span class="ai-icon">✨</span> {{ modalTitle }}
         </h2>
-        <button class="close-btn" (click)="close()" [disabled]="loading" aria-label="Close">&times;</button>
+        <button
+          class="close-btn"
+          (click)="close()"
+          [disabled]="loading"
+          [attr.aria-label]="'COMMON.CLOSE' | translate"
+        >
+          &times;
+        </button>
       </div>
 
       <!-- Tab strip -->
       @if (showTabs) {
         <div class="mode-tabs" role="tablist">
-          <button class="mode-tab" role="tab" [attr.aria-selected]="tab === 'ai'" data-testid="tab-ai" [class.active]="tab === 'ai'" (click)="setTab('ai')">{{ 'TRAINING_ACTION.TAB_CREATE_WITH_AI' | translate }}</button>
-          <button class="mode-tab" role="tab" [attr.aria-selected]="tab === 'select'" data-testid="tab-select" [class.active]="tab === 'select'" (click)="setTab('select')">{{ 'TRAINING_ACTION.TAB_SELECT_EXISTING' | translate }}</button>
+          <button
+            class="mode-tab"
+            role="tab"
+            [attr.aria-selected]="tab === 'ai'"
+            data-testid="tab-ai"
+            [class.active]="tab === 'ai'"
+            (click)="setTab('ai')"
+          >
+            {{ 'TRAINING_ACTION.TAB_CREATE_WITH_AI' | translate }}
+          </button>
+          <button
+            class="mode-tab"
+            role="tab"
+            [attr.aria-selected]="tab === 'select'"
+            data-testid="tab-select"
+            [class.active]="tab === 'select'"
+            (click)="setTab('select')"
+          >
+            {{ 'TRAINING_ACTION.TAB_SELECT_EXISTING' | translate }}
+          </button>
         </div>
       }
 
@@ -21,7 +54,9 @@
         <!-- Session context banner -->
         @if (showSessionBanner && sessionInfo) {
           <div class="session-context">
-            <div class="context-label">{{ 'TRAINING_ACTION.SESSION_BANNER_LABEL' | translate }}</div>
+            <div class="context-label">
+              {{ 'TRAINING_ACTION.SESSION_BANNER_LABEL' | translate }}
+            </div>
             <div class="context-details">
               @if (sessionInfo.sport) {
                 <span class="context-badge">{{ sessionInfo.sport }}</span>
@@ -30,7 +65,25 @@
                 <span class="context-item">&#x1f4c5; {{ sessionInfo.scheduledAt }}</span>
               }
               @if (sessionInfo.clubGroupName) {
-                <span class="context-item"><svg class="icon-inline" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg> {{ sessionInfo.clubGroupName }}</span>
+                <span class="context-item"
+                  ><svg
+                    class="icon-inline"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                    <circle cx="9" cy="7" r="4" />
+                    <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                  </svg>
+                  {{ sessionInfo.clubGroupName }}</span
+                >
               }
             </div>
           </div>
@@ -38,7 +91,9 @@
 
         <!-- All groups linked message -->
         @if (mode === 'session' && !canLinkTraining) {
-          <div class="status-message info">{{ 'TRAINING_ACTION.MSG_ALL_GROUPS_LINKED' | translate }}</div>
+          <div class="status-message info">
+            {{ 'TRAINING_ACTION.MSG_ALL_GROUPS_LINKED' | translate }}
+          </div>
         }
 
         <!-- ===== AI TAB ===== -->
@@ -85,8 +140,17 @@
         <!-- Date picker -->
         @if (showDatePicker) {
           <div class="form-group">
-            <label class="field-label" for="ta-date">{{ 'TRAINING_ACTION.LABEL_DATE' | translate }}</label>
-            <input id="ta-date" type="date" class="field-select" [(ngModel)]="selectedDate" [disabled]="loading"  data-testid="form-date-picker"/>
+            <label class="field-label" for="ta-date">{{
+              'TRAINING_ACTION.LABEL_DATE' | translate
+            }}</label>
+            <input
+              id="ta-date"
+              type="date"
+              class="field-select"
+              [(ngModel)]="selectedDate"
+              [disabled]="loading"
+              data-testid="form-date-picker"
+            />
           </div>
         }
 
@@ -108,7 +172,12 @@
         <!-- Notes -->
         @if (showNotes) {
           <div class="form-group">
-            <label class="field-label">{{ 'TRAINING_ACTION.LABEL_NOTES' | translate }} <span class="optional">{{ 'TRAINING_ACTION.OPTIONAL_NOTES' | translate }}</span></label>
+            <label class="field-label"
+              >{{ 'TRAINING_ACTION.LABEL_NOTES' | translate }}
+              <span class="optional">{{
+                'TRAINING_ACTION.OPTIONAL_NOTES' | translate
+              }}</span></label
+            >
             <textarea
               class="prompt-textarea"
               [(ngModel)]="notes"
@@ -128,11 +197,10 @@
       </div>
 
       <div class="modal-footer">
-        <button class="btn-ghost" (click)="close()" [disabled]="loading">{{ 'TRAINING_ACTION.BTN_CANCEL' | translate }}</button>
-        <button
-          class="btn-primary"
-          (click)="submit()"
-          [disabled]="!canSubmit">
+        <button class="btn-ghost" (click)="close()" [disabled]="loading">
+          {{ 'TRAINING_ACTION.BTN_CANCEL' | translate }}
+        </button>
+        <button class="btn-primary" (click)="submit()" [disabled]="!canSubmit">
           @if (!loading) {
             <span>{{ submitLabel }}</span>
           }
@@ -141,7 +209,6 @@
           }
         </button>
       </div>
-
     </div>
   </div>
 }

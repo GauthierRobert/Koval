@@ -548,7 +548,11 @@
     class="sidebar-toggle desktop-only"
     [class.collapsed]="sidebarCollapsed"
     (click)="toggleSidebar()"
-    [title]="sidebarCollapsed ? 'Show history' : 'Hide history'"
+    [title]="
+      sidebarCollapsed
+        ? ('WORKOUT_HISTORY.SIDEBAR_SHOW' | translate)
+        : ('WORKOUT_HISTORY.SIDEBAR_HIDE' | translate)
+    "
   >
     <svg
       width="14"

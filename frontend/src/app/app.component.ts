@@ -80,7 +80,12 @@ export class AppComponent {
       (savedLang && supportedLangs.includes(savedLang) ? savedLang : null) ??
       (browserLang && supportedLangs.includes(browserLang) ? browserLang : null) ??
       'en';
+    // Keep <html lang> in sync for screen readers and locale-aware formatting.
+    translate.onLangChange
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((e) => (document.documentElement.lang = e.lang));
     translate.use(lang);
+    document.documentElement.lang = lang;
 
     // Auto-register for push notifications when user logs in
     this.authService.user$
