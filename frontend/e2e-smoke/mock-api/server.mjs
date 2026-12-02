@@ -207,6 +207,31 @@ route('GET', '/api/races/facets/sports', () =>
 route('GET', '/api/races/facets/countries', () =>
   [...new Set(state.races.map((r) => r.country))].map((country) => ({ country, raceCount: 1 })),
 );
+// Club sessions + gazette drafts (the composer links a recap to a session the member joined).
+const dayOffset = (d, hour = 7) => {
+  const t = new Date();
+  t.setDate(t.getDate() + d);
+  t.setHours(hour, 0, 0, 0);
+  return t.toISOString().slice(0, 19);
+};
+route('GET', '/api/clubs/:id/sessions', (req) =>
+  state.clubs.some((c) => c.id === req.params.id)
+    ? [
+        { id: 'cs-1', clubId: req.params.id, createdBy: 'u-coach', title: 'Saturday group ride', sport: 'CYCLING', scheduledAt: dayOffset(-3), participantIds: [state.user.id], createdAt: dayOffset(-10) },
+        { id: 'cs-2', clubId: req.params.id, createdBy: 'u-coach', title: 'Track intervals', sport: 'RUNNING', scheduledAt: dayOffset(-2, 19), participantIds: ['u-other'], createdAt: dayOffset(-10) },
+      ]
+    : [],
+);
+const currentEdition = (clubId) => ({
+  id: 'ge-1', clubId, editionNumber: 12, periodStart: dayOffset(-6, 0), periodEnd: dayOffset(2, 0), status: 'DRAFT',
+  publishedAt: null, publishedByUserId: null, includedSections: [], statsSnapshot: null, leaderboardSnapshot: [],
+  topSessions: [], mostActiveMembers: [], milestones: [], viewCount: 0, comments: [], hasPdf: false,
+});
+route('GET', '/api/clubs/:id/gazette/editions/current', (req) => currentEdition(req.params.id));
+route('GET', '/api/clubs/:id/gazette/editions/current/posts/mine', () => []);
+route('GET', '/api/clubs/:id/gazette/editions/drafts', (req) => [currentEdition(req.params.id)]);
+route('GET', '/api/clubs/:id/gazette/editions/:editionId/posts', () => ({ posts: [], othersDraftCount: 0 }));
+route('POST', '/api/clubs/:id/gazette/editions/:editionId/posts', (req) => ({ id: 'gp-new', ...req.body, photos: [] }));
 route('GET', '/api/clubs/mine', () => state.clubs);
 route('GET', '/api/clubs/public', () => state.publicClubs);
 collection('/api/clubs', 'clubs');

@@ -75,7 +75,10 @@ test.describe('dialogs', () => {
 
   test('Escape closes the new goal dialog', async ({ page, problems }) => {
     await page.goto('/goals');
-    await page.getByRole('button', { name: /New goal/ }).first().click();
+    await page
+      .getByRole('button', { name: /New goal/ })
+      .first()
+      .click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -84,7 +87,10 @@ test.describe('dialogs', () => {
 
   test('Escape closes the create club dialog', async ({ page, problems }) => {
     await page.goto('/clubs');
-    await page.getByRole('button', { name: /Create club/ }).first().click();
+    await page
+      .getByRole('button', { name: /Create club/ })
+      .first()
+      .click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -154,7 +160,11 @@ test.describe('scheduling from the calendar', () => {
 test.describe('notifications', () => {
   test.beforeEach(() => resetMockApi());
 
-  test('the panel lists notifications and closes on Escape', async ({ page, problems, isMobile }) => {
+  test('the panel lists notifications and closes on Escape', async ({
+    page,
+    problems,
+    isMobile,
+  }) => {
     await page.goto('/dashboard');
     await expect(page.locator('#main-content')).toBeVisible();
     const name = 'Notifications, 1 unread';
@@ -192,7 +202,10 @@ test.describe('training plans', () => {
     problems,
   }) => {
     await page.goto('/plans');
-    await page.getByRole('button', { name: /New plan/ }).first().click();
+    await page
+      .getByRole('button', { name: /New plan/ })
+      .first()
+      .click();
     const form = page.getByRole('form', { name: 'Create training plan' });
     await expect(page.getByLabel('Title')).toBeFocused();
     await expect(page.getByRole('button', { name: /New plan/ })).toHaveCount(0);
@@ -203,6 +216,36 @@ test.describe('training plans', () => {
     await expect(create).toBeEnabled();
     await page.keyboard.press('Escape');
     await expect(form).toHaveCount(0);
+    expect(problems.errors).toEqual([]);
+  });
+});
+
+test.describe('club gazette', () => {
+  test.beforeEach(() => resetMockApi());
+
+  test('a session recap must pick one of the member’s sessions before publishing', async ({
+    page,
+    problems,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'three-column composer is exercised on desktop');
+    await page.goto('/clubs/c-1');
+    await page.getByRole('tab', { name: 'Gazette' }).click();
+    await page
+      .getByRole('button', { name: /Contribute to draft/ })
+      .first()
+      .click();
+    await page.getByRole('button', { name: /Session recap/ }).click();
+    await page.locator('textarea').first().fill('Great ride with the crew!');
+    const publish = page.getByRole('button', { name: 'Publish', exact: true });
+    await expect(publish).toBeDisabled();
+    await expect(page.locator('#gazette-publish-hint')).toHaveText('Choose the session to publish');
+    const picker = page.getByLabel('Club session');
+    // Only the session this member joined is offered (plus the placeholder).
+    await expect(picker.locator('option')).toHaveCount(2);
+    await expect(picker.locator('option').nth(1)).toContainText('Saturday group ride');
+    await picker.selectOption({ index: 1 });
+    await expect(publish).toBeEnabled();
     expect(problems.errors).toEqual([]);
   });
 });

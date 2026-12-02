@@ -219,7 +219,8 @@
     "COMING_SOON": "Coming soon",
     "NOLIO_WORKOUT_PUSH": "Nolio workout push",
     "ARIA_MINUTES": "minutes",
-    "ARIA_SECONDS": "seconds"
+    "ARIA_SECONDS": "seconds",
+    "THEME_PACK_LABEL": "Theme"
   },
   "OAUTH_CLIENTS": {
     "TITLE": "Connected applications",
@@ -2674,8 +2675,8 @@
     "FIELD_PHOTOS": "Photos",
     "FIELD_PHOTOS_MAX": "· up to {{max}}",
     "PHOTOS_LIMIT_REACHED": "Maximum number of photos reached",
-    "FIELD_LINKED_SESSION": "Linked session ID",
-    "FIELD_LINKED_RACE_GOAL": "Linked race goal ID",
+    "FIELD_LINKED_SESSION": "Club session",
+    "FIELD_LINKED_RACE_GOAL": "Race",
     "FOOTER_TARGET_EDITION": "Target edition ·",
     "FOOTER_VISIBILITY": "Visibility ·",
     "FOOTER_VISIBILITY_CLUB": "Club",
@@ -2746,7 +2747,13 @@
     "META_READING": "Reading",
     "META_PHOTOS": "Photos",
     "META_TYPE": "Type",
-    "RECENT_THIS_EDITION": "Recent · this edition"
+    "RECENT_THIS_EDITION": "Recent · this edition",
+    "LINK_PLACEHOLDER": "Choose one…",
+    "LINK_EMPTY_SESSION": "You haven't joined a club session during this edition's period. Pick another post type to share something else.",
+    "LINK_EMPTY_RACE_GOAL": "None of your race goals falls within this edition's period. Pick another post type to share something else.",
+    "HINT_PICK_SESSION": "Choose the session to publish",
+    "HINT_PICK_RACE_GOAL": "Choose the race to publish",
+    "HINT_WRITE_CONTENT": "Write something to publish"
   },
   "CHAT": {
     "JOIN": "Join chat",

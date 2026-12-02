@@ -219,7 +219,8 @@
     "COMING_SOON": "Bientôt disponible",
     "NOLIO_WORKOUT_PUSH": "Envoi des séances vers Nolio",
     "ARIA_MINUTES": "minutes",
-    "ARIA_SECONDS": "secondes"
+    "ARIA_SECONDS": "secondes",
+    "THEME_PACK_LABEL": "Thème"
   },
   "OAUTH_CLIENTS": {
     "TITLE": "Applications connectées",
@@ -2674,8 +2675,8 @@
     "FIELD_PHOTOS": "Photos",
     "FIELD_PHOTOS_MAX": "· jusqu'à {{max}}",
     "PHOTOS_LIMIT_REACHED": "Nombre maximum de photos atteint",
-    "FIELD_LINKED_SESSION": "ID de la séance liée",
-    "FIELD_LINKED_RACE_GOAL": "ID de l'objectif de course lié",
+    "FIELD_LINKED_SESSION": "Séance du club",
+    "FIELD_LINKED_RACE_GOAL": "Course",
     "FOOTER_TARGET_EDITION": "Édition cible ·",
     "FOOTER_VISIBILITY": "Visibilité ·",
     "FOOTER_VISIBILITY_CLUB": "Club",
@@ -2746,7 +2747,13 @@
     "META_READING": "Lecture",
     "META_PHOTOS": "Photos",
     "META_TYPE": "Type",
-    "RECENT_THIS_EDITION": "Récentes · cette édition"
+    "RECENT_THIS_EDITION": "Récentes · cette édition",
+    "LINK_PLACEHOLDER": "Choisissez…",
+    "LINK_EMPTY_SESSION": "Vous n'avez rejoint aucune séance du club pendant la période de cette édition. Choisissez un autre type de publication.",
+    "LINK_EMPTY_RACE_GOAL": "Aucun de vos objectifs de course ne tombe dans la période de cette édition. Choisissez un autre type de publication.",
+    "HINT_PICK_SESSION": "Choisissez la séance pour publier",
+    "HINT_PICK_RACE_GOAL": "Choisissez la course pour publier",
+    "HINT_WRITE_CONTENT": "Écrivez quelque chose pour publier"
   },
   "CHAT": {
     "JOIN": "Rejoindre le chat",

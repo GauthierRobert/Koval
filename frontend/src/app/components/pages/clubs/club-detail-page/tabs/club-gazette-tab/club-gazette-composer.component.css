@@ -296,5 +296,13 @@
 
 .composer-foot .right {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
   gap: 8px;
+}
+
+.publish-hint {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
 }
