@@ -1,13 +1,26 @@
-import {ChangeDetectionStrategy, ChangeDetectorRef, Component, inject, OnInit} from '@angular/core';
-import {CommonModule} from '@angular/common';
-import {FormsModule} from '@angular/forms';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
-import {ActivatedRoute, Router, RouterLink} from '@angular/router';
-import {BehaviorSubject, debounceTime, distinctUntilChanged, of, switchMap} from 'rxjs';
-import {map} from 'rxjs/operators';
-import {RaceGoal, RaceGoalService} from '../../../services/race-goal.service';
-import {Race, RaceService} from '../../../services/race.service';
-import {SkeletonComponent} from '../../shared/skeleton/skeleton.component';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  inject,
+  OnInit,
+} from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import {
+  BehaviorSubject,
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  of,
+  switchMap,
+} from 'rxjs';
+import { map } from 'rxjs/operators';
+import { RaceGoal, RaceGoalService } from '../../../services/race-goal.service';
+import { Race, RaceService } from '../../../services/race.service';
+import { SkeletonComponent } from '../../shared/skeleton/skeleton.component';
 import {
   GoalTimelineComponent,
   TimelineItem,
@@ -72,7 +85,12 @@ export class GoalsPageComponent implements OnInit {
   searchResults$ = this.searchSubject.pipe(
     debounceTime(300),
     distinctUntilChanged(),
-    switchMap((q) => (q.length >= 2 ? this.raceService.searchRaces(q) : of([]))),
+    // catchError inside switchMap: a failed search must not kill the typeahead stream.
+    switchMap((q) =>
+      q.length >= 2
+        ? this.raceService.searchRaces(q).pipe(catchError(() => of([] as Race[])))
+        : of([] as Race[]),
+    ),
   );
   selectedRace: Race | null = null;
 
@@ -122,16 +140,22 @@ export class GoalsPageComponent implements OnInit {
   findPrimaryGoal(goals: RaceGoal[]): RaceGoal | null {
     const sortByDate = (a: RaceGoal, b: RaceGoal) =>
       (this.effectiveDate(a) ?? '9999').localeCompare(this.effectiveDate(b) ?? '9999');
-    const upcomingA = goals.filter((g) => this.isUpcoming(g) && g.priority === 'A').sort(sortByDate);
+    const upcomingA = goals
+      .filter((g) => this.isUpcoming(g) && g.priority === 'A')
+      .sort(sortByDate);
     if (upcomingA.length > 0) return upcomingA[0];
     const upcoming = goals.filter((g) => this.isUpcoming(g)).sort(sortByDate);
     return upcoming[0] ?? null;
   }
 
   findNextB(goals: RaceGoal[]): RaceGoal | null {
-    return goals
-      .filter((g) => this.isUpcoming(g) && g.priority === 'B')
-      .sort((a, b) => (this.effectiveDate(a) ?? '9999').localeCompare(this.effectiveDate(b) ?? '9999'))[0] ?? null;
+    return (
+      goals
+        .filter((g) => this.isUpcoming(g) && g.priority === 'B')
+        .sort((a, b) =>
+          (this.effectiveDate(a) ?? '9999').localeCompare(this.effectiveDate(b) ?? '9999'),
+        )[0] ?? null
+    );
   }
 
   daysUntil(dateStr: string | undefined | null): number | null {
@@ -236,9 +260,14 @@ export class GoalsPageComponent implements OnInit {
 
   formatDateShort(dateStr: string | undefined | null): string {
     const d = this.parseGoalDate(dateStr);
-    if (!d) return 'Date à définir';
+    if (!d) return this.translate.instant('GOALS.DATE_TBD');
     const day = String(d.getDate()).padStart(2, '0');
-    const month = d.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', '').toUpperCase().slice(0, 3);
+    const locale = this.translate.currentLang === 'fr' ? 'fr-FR' : 'en-US';
+    const month = d
+      .toLocaleDateString(locale, { month: 'short' })
+      .replace('.', '')
+      .toUpperCase()
+      .slice(0, 3);
     const year = d.getFullYear();
     return `${day} ${month} ${year}`;
   }
@@ -261,10 +290,7 @@ export class GoalsPageComponent implements OnInit {
       return dateMs(a) - dateMs(b);
     };
 
-    return [
-      ...upcoming.sort(sortFn),
-      ...past.sort((a, b) => dateMs(b) - dateMs(a)),
-    ];
+    return [...upcoming.sort(sortFn), ...past.sort((a, b) => dateMs(b) - dateMs(a))];
   }
 
   private emptyForm(): Partial<RaceGoal> {

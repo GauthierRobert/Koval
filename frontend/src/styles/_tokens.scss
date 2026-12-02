@@ -54,13 +54,13 @@
   --info-hover: color-mix(in oklch, var(--info-color) 15%, transparent);
 
   // ── 2. Surfaces (dark by default) ────────────────────────────
-  --bg-color: #0a0a0f;
-  --surface-color: #14141b;
+  --bg-color: #0b0b0f;
+  --surface-color: #15151c;
   --surface-card: rgba(16, 16, 22, 0.92);
   --surface-hover: rgba(255, 255, 255, 0.06);
   --surface-elevated: rgba(255, 255, 255, 0.04);
   --surface-raised: rgba(255, 255, 255, 0.03);
-  --sidebar-color: rgba(16, 16, 22, 0.88);
+  --sidebar-color: #0e0e13;
   --glass-bg: rgba(24, 24, 33, 0.89);
 
   --text-color: #ececf1;
@@ -123,7 +123,7 @@
   --font-body: 'Inter', sans-serif;
   --font-mono: 'JetBrains Mono', 'SF Mono', Consolas, monospace;
 
-  --text-xs: 0.625rem;
+  --text-xs: 0.6875rem; // 11px — smallest legible size
   --text-sm: 0.75rem;
   --text-base: 0.875rem;
   --text-lg: 1rem;
@@ -143,9 +143,9 @@
   --tracking-tight: -0.02em;
   --tracking-snug: -0.01em;
   --tracking-normal: 0;
-  --tracking-wide: 0.06em;
-  --tracking-wider: 0.08em;
-  --tracking-widest: 0.1em;
+  --tracking-wide: 0.04em;
+  --tracking-wider: 0.06em;
+  --tracking-widest: 0.08em;
 
   --leading-tight: 1.1;
   --leading-snug: 1.25;
@@ -164,10 +164,14 @@
   --space-2xl: 48px;
   --space-3xl: 64px;
 
-  --page-padding: 24px;
-  --page-max-width: 70vw;
-  --sidebar-width: 260px;
-  --topbar-height: 64px;
+  --page-padding: 32px;
+  --page-max-width: 1440px;
+  --sidebar-width: 248px;
+  --topbar-height: 0px; // legacy: desktop shell has no top bar any more
+  --mobile-header-height: 56px;
+  --mobile-tabbar-height: 60px;
+  // Height available to a routed page (the shell scroll container).
+  --app-content-height: 100dvh;
   --touch-target-min: 44px;
 
   // ── 6. Shadow / Elevation ────────────────────────────────────
@@ -183,16 +187,16 @@
   --shadow-accent-glow: 0 4px 20px var(--accent-glow);
 
   // ── 7. Glass / Blur ──────────────────────────────────────────
-  --glass-blur: 24px;
+  --glass-blur: 16px;
   --glass-saturation: 1.4;
   --glass-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
 
   // ── 8. Atmosphere ────────────────────────────────────────────
-  --noise-opacity: 0.035;
+  --noise-opacity: 0; // grain disabled by default (packs may opt in)
   --noise-blend-mode: overlay;
   --noise-enabled: 1; // 0 disables grain via opacity
 
-  --orb-opacity: 0.12;
+  --orb-opacity: 0.07;
   --orb-blur: 80px;
   --orb-1-color: var(--accent-color);
   --orb-2-color: var(--secondary-color);
@@ -220,7 +224,7 @@
   // ── 10. Component tokens ─────────────────────────────────────
   // Card
   --card-padding: 16px;
-  --card-radius: var(--radius-md);
+  --card-radius: var(--radius-lg);
   --card-border: var(--border-width) var(--border-style) var(--glass-border);
   --card-bg: var(--glass-bg);
   --card-backdrop-filter: var(--glass-filter);
@@ -229,10 +233,10 @@
   --btn-radius: var(--radius-pill);
   --btn-radius-square: var(--radius-md);
   --btn-padding-y: 7px;
-  --btn-padding-x: 18px;
-  --btn-font-size: 10px;
-  --btn-font-weight: var(--weight-bold);
-  --btn-letter-spacing: var(--tracking-wide);
+  --btn-padding-x: 16px;
+  --btn-font-size: 13px;
+  --btn-font-weight: var(--weight-semibold);
+  --btn-letter-spacing: 0;
   --btn-text-transform: none;
 
   // Focus ring
@@ -315,7 +319,7 @@
   --surface-hover: rgba(0, 0, 0, 0.04);
   --surface-elevated: rgba(0, 0, 0, 0.02);
   --surface-raised: rgba(0, 0, 0, 0.015);
-  --sidebar-color: rgba(255, 255, 255, 0.92);
+  --sidebar-color: #f3f3f8;
   --glass-bg: rgba(255, 255, 255, 0.88);
 
   --text-color: #1a1a2e;
@@ -331,7 +335,7 @@
 
   --google-border: #dadce0;
 
-  --noise-opacity: 0.02;
+  --noise-opacity: 0;
   --orb-opacity: 0.06;
   --orb-blur: 100px;
 

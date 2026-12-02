@@ -2,7 +2,7 @@
   max-width: 1600px;
   margin: 0 auto;
   padding: 1rem 1.5rem;
-  height: calc(100vh - 60px);
+  height: var(--app-content-height);
   display: flex;
   flex-direction: column;
   gap: 1rem;
@@ -579,8 +579,14 @@
 }
 
 @keyframes banner-in {
-  from { opacity: 0; transform: translateY(-4px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .set-selection-info {
@@ -873,7 +879,7 @@
   font-weight: 600;
 }
 
-.passive-rest-toggle input[type="checkbox"] {
+.passive-rest-toggle input[type='checkbox'] {
   accent-color: var(--accent-color, #ff9d00);
   width: 14px;
   height: 14px;
@@ -903,8 +909,13 @@
 }
 
 @keyframes pulse-set {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(139, 92, 246, 0.4); }
-  50% { box-shadow: 0 0 0 5px rgba(139, 92, 246, 0.05); }
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(139, 92, 246, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(139, 92, 246, 0.05);
+  }
 }
 
 /* ─── Set group (timeline) ─────────────────────────────── */
@@ -956,7 +967,7 @@
   gap: 0.5rem;
   padding: 4px 8px;
   border-radius: 4px;
-  background: var(--surface-raised);;
+  background: var(--surface-raised);
   border: 1px solid var(--surface-elevated);
   cursor: pointer;
   transition: all 0.25s var(--ease-spring-gentle);

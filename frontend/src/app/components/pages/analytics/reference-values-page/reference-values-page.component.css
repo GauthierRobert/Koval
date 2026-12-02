@@ -14,9 +14,10 @@
 
 .page-header h2 {
   font-family: var(--font-display);
-  font-size: 1.2rem;
-  font-weight: 800;
-  letter-spacing: 2px;
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--leading-tight);
   margin: 0 0 4px;
 }
 
@@ -111,7 +112,9 @@
   color: var(--text-muted);
   cursor: pointer;
   border-radius: 50%;
-  transition: color 0.15s ease, background 0.15s ease;
+  transition:
+    color 0.15s ease,
+    background 0.15s ease;
 }
 
 .label-with-info .info-btn:hover,
@@ -332,7 +335,9 @@
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 1px;
-  transition: background 0.15s, color 0.15s;
+  transition:
+    background 0.15s,
+    color 0.15s;
   user-select: none;
 }
 
@@ -372,7 +377,10 @@
   font-size: 0.7rem;
   letter-spacing: 1.5px;
   cursor: pointer;
-  transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s,
+    opacity 0.2s;
   min-width: 200px;
   text-transform: uppercase;
 }

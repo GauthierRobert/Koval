@@ -25,10 +25,7 @@
   letter-spacing: -0.03em;
   line-height: 1.05;
   margin: 0;
-  background: var(--accent-gradient);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--text-color);
 }
 
 .form-subtitle {
@@ -395,7 +392,7 @@
   flex-direction: column;
   gap: 12px;
   padding: 0px 24px 12px;
-  height: calc(100vh - 64px - 53px);
+  height: calc(var(--app-content-height) - 53px);
   overflow: hidden;
 }
 

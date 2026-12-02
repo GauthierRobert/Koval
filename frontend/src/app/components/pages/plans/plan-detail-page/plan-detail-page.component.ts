@@ -10,14 +10,35 @@ import { CoachService } from '../../../../services/coach.service';
 import { User } from '../../../../models/user.model';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import { WorkoutPickerModalComponent } from '../workout-picker-modal/workout-picker-modal.component';
-import { DAY_LABELS, DayOfWeek, PlanAnalytics, PlanDay, PlanWeek, PlanWeekAnalytics, TrainingPlan } from '../../../../models/plan.model';
-import { Training, TRAINING_TYPE_COLORS, TRAINING_TYPE_LABELS, TrainingType } from '../../../../models/training.model';
+import {
+  DAY_LABELS,
+  DayOfWeek,
+  PlanAnalytics,
+  PlanDay,
+  PlanWeek,
+  PlanWeekAnalytics,
+  TrainingPlan,
+} from '../../../../models/plan.model';
+import {
+  Training,
+  TRAINING_TYPE_COLORS,
+  TRAINING_TYPE_LABELS,
+  TrainingType,
+} from '../../../../models/training.model';
 import { map } from 'rxjs';
+import { toDateKey } from '../../../../utils/date.utils';
 
 @Component({
   selector: 'app-plan-detail-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, TranslateModule, SportIconComponent, WorkoutPickerModalComponent],
+  imports: [
+    CommonModule,
+    FormsModule,
+    RouterLink,
+    TranslateModule,
+    SportIconComponent,
+    WorkoutPickerModalComponent,
+  ],
   templateUrl: './plan-detail-page.component.html',
   styleUrl: './plan-detail-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -43,7 +64,15 @@ export class PlanDetailPageComponent implements OnInit {
     }),
   );
 
-  readonly DAYS: DayOfWeek[] = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
+  readonly DAYS: DayOfWeek[] = [
+    'MONDAY',
+    'TUESDAY',
+    'WEDNESDAY',
+    'THURSDAY',
+    'FRIDAY',
+    'SATURDAY',
+    'SUNDAY',
+  ];
   readonly DAY_LABELS = DAY_LABELS;
 
   // Workout picker state
@@ -74,7 +103,6 @@ export class PlanDetailPageComponent implements OnInit {
   isCoach = false;
   athletes: User[] = [];
   selectedAthleteIds: string[] = [];
-
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id');
@@ -131,7 +159,10 @@ export class PlanDetailPageComponent implements OnInit {
     this.pickerOpen = true;
   }
 
-  onPickerConfirmed(plan: TrainingPlan, result: { trainingId: string; notes: string } | null): void {
+  onPickerConfirmed(
+    plan: TrainingPlan,
+    result: { trainingId: string; notes: string } | null,
+  ): void {
     const week = plan.weeks.find((w) => w.weekNumber === this.pickerWeekNumber);
     if (!week) return;
 
@@ -240,7 +271,7 @@ export class PlanDetailPageComponent implements OnInit {
     const daysUntilMonday = dayOfWeek === 0 ? 1 : dayOfWeek === 1 ? 7 : 8 - dayOfWeek;
     const nextMonday = new Date(today);
     nextMonday.setDate(today.getDate() + daysUntilMonday);
-    return nextMonday.toISOString().split('T')[0];
+    return toDateKey(nextMonday);
   }
 
   closeConfirm(): void {
@@ -259,7 +290,7 @@ export class PlanDetailPageComponent implements OnInit {
           .activatePlan(
             plan.id,
             this.activationStartDate,
-            this.selectedAthleteIds.length ? this.selectedAthleteIds : undefined
+            this.selectedAthleteIds.length ? this.selectedAthleteIds : undefined,
           )
           .subscribe({
             next: () => this.planService.loadProgress(plan.id),
@@ -293,7 +324,10 @@ export class PlanDetailPageComponent implements OnInit {
     return trainingMap.get(trainingId)?.title ?? 'Unknown';
   }
 
-  getTraining(trainingId: string | undefined, trainingMap: Map<string, Training>): Training | undefined {
+  getTraining(
+    trainingId: string | undefined,
+    trainingMap: Map<string, Training>,
+  ): Training | undefined {
     return trainingId ? trainingMap.get(trainingId) : undefined;
   }
 
@@ -331,7 +365,10 @@ export class PlanDetailPageComponent implements OnInit {
   }
 
   maxTss(analytics: PlanAnalytics): number {
-    return Math.max(...analytics.weeklyBreakdown.map((w) => Math.max(w.targetTss ?? 0, w.actualTss)), 1);
+    return Math.max(
+      ...analytics.weeklyBreakdown.map((w) => Math.max(w.targetTss ?? 0, w.actualTss)),
+      1,
+    );
   }
 
   isCurrentWeek(startDate: string, weekNumber: number): boolean {

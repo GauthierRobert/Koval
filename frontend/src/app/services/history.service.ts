@@ -194,6 +194,12 @@ export class HistoryService {
   historyState$ = this.historyStateSubject.asObservable();
   historySessions$ = this.historyState$.pipe(map((s) => s.sessions));
 
+  /**
+   * Bumped whenever the history view is re-seeded (initial load / filter change) so
+   * responses from superseded requests are dropped instead of overwriting newer state.
+   */
+  private historyGeneration = 0;
+
   constructor() {
     this.authService.user$
       .pipe(
@@ -212,6 +218,7 @@ export class HistoryService {
    * and {@link historyState$}. Any active filters are cleared.
    */
   private loadInitialWindow(): void {
+    const generation = ++this.historyGeneration;
     this.loadingSubject.next(true);
     this.patchHistory({ loading: true });
 
@@ -223,6 +230,9 @@ export class HistoryService {
         next: (resp) => {
           const parsed = resp.sessions.map(this.parseSession);
           this.sessionsSubject.next(parsed);
+          this.refreshSelected(parsed);
+          this.loadingSubject.next(false);
+          if (generation !== this.historyGeneration) return;
           this.historyStateSubject.next({
             sessions: parsed,
             oldestWindowStart: resp.windowStart,
@@ -230,12 +240,10 @@ export class HistoryService {
             loading: false,
             filters: EMPTY_FILTERS,
           });
-          this.refreshSelected(parsed);
-          this.loadingSubject.next(false);
         },
         error: () => {
-          this.patchHistory({ loading: false });
           this.loadingSubject.next(false);
+          if (generation === this.historyGeneration) this.patchHistory({ loading: false });
         },
       });
   }
@@ -246,6 +254,7 @@ export class HistoryService {
    */
   setHistoryFilters(filters: SessionFilters): void {
     const normalized = this.normalizeFilters(filters);
+    const generation = ++this.historyGeneration;
     this.patchHistory({
       sessions: [],
       oldestWindowStart: null,
@@ -259,6 +268,7 @@ export class HistoryService {
       })
       .subscribe({
         next: (resp) => {
+          if (generation !== this.historyGeneration) return;
           const parsed = resp.sessions.map(this.parseSession);
           this.patchHistory({
             sessions: parsed,
@@ -267,7 +277,9 @@ export class HistoryService {
             loading: false,
           });
         },
-        error: () => this.patchHistory({ loading: false }),
+        error: () => {
+          if (generation === this.historyGeneration) this.patchHistory({ loading: false });
+        },
       });
   }
 
@@ -279,6 +291,7 @@ export class HistoryService {
     const state = this.historyStateSubject.value;
     if (state.loading || !state.hasMore || !state.oldestWindowStart) return;
 
+    const generation = this.historyGeneration;
     this.patchHistory({ loading: true });
     this.http
       .get<SessionWindowResponse>(`${this.apiUrl}/window`, {
@@ -286,6 +299,8 @@ export class HistoryService {
       })
       .subscribe({
         next: (resp) => {
+          // Filters changed while this page was in flight: don't append stale rows.
+          if (generation !== this.historyGeneration) return;
           const parsed = resp.sessions.map(this.parseSession);
           this.patchHistory({
             sessions: [...this.historyStateSubject.value.sessions, ...parsed],
@@ -294,7 +309,9 @@ export class HistoryService {
             loading: false,
           });
         },
-        error: () => this.patchHistory({ loading: false }),
+        error: () => {
+          if (generation === this.historyGeneration) this.patchHistory({ loading: false });
+        },
       });
   }
 

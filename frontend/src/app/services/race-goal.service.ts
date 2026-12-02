@@ -5,6 +5,7 @@ import { filter, map } from 'rxjs/operators';
 import { AuthService } from './auth.service';
 import { environment } from '../../environments/environment';
 import { Race } from './race.service';
+import { toDateKey } from '../utils/date.utils';
 
 export type RaceGoalSport = 'CYCLING' | 'RUNNING' | 'SWIMMING' | 'TRIATHLON' | 'OTHER';
 
@@ -50,7 +51,7 @@ export class RaceGoalService {
 
   nextGoal$: Observable<RaceGoal | null> = this.goals$.pipe(
     map((goals) => {
-      const today = new Date().toISOString().split('T')[0];
+      const today = toDateKey(new Date());
       const future = goals
         .filter((g) => !!goalDate(g) && goalDate(g)! >= today)
         .sort((a, b) => (goalDate(a) ?? '').localeCompare(goalDate(b) ?? ''));

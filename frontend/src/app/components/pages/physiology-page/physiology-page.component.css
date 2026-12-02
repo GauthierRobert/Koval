@@ -16,9 +16,10 @@
 
 .page-header h2 {
   font-family: var(--font-display);
-  font-size: 1.2rem;
-  font-weight: 800;
-  letter-spacing: 2px;
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--leading-tight);
   margin: 0 0 4px;
 }
 
@@ -127,11 +128,17 @@
   user-select: none;
 }
 
-.zone-row-dim .zone-dot { opacity: 0.3; }
+.zone-row-dim .zone-dot {
+  opacity: 0.3;
+}
 .zone-row-dim .zone-label,
 .zone-row-dim .zone-name,
-.zone-row-dim .zone-pct { opacity: 0.4; }
-.zone-row-dim .zone-actual { opacity: 0.25; }
+.zone-row-dim .zone-pct {
+  opacity: 0.4;
+}
+.zone-row-dim .zone-actual {
+  opacity: 0.25;
+}
 
 /* Sport tabs */
 .sport-tabs {

@@ -19,7 +19,7 @@
         [class.active]="volumeMetric === 'time'"
         (click)="volumeMetric = 'time'"
       >
-        Time
+        {{ 'ANALYTICS.VOLUME_TAB_TIME' | translate }}
       </button>
       <button
         class="toggle-btn"
@@ -33,7 +33,7 @@
         [class.active]="volumeMetric === 'distance'"
         (click)="volumeMetric = 'distance'"
       >
-        Distance
+        {{ 'ANALYTICS.DISTANCE' | translate }}
       </button>
     </div>
   </div>

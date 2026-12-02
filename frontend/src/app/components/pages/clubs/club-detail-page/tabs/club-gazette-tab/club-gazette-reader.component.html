@@ -1,15 +1,15 @@
 @if (edition$ | async; as edition) {
   <header class="reader-hdr">
     <div class="reader-hdr-top">
-      <h2>Edition #{{ edition.editionNumber }}</h2>
+      <h2>{{ 'CLUB_GAZETTE.EDITION_NUMBER' | translate: { number: edition.editionNumber } }}</h2>
       <div class="reader-hdr-meta">
         @if (edition.status === 'DRAFT') {
           <span class="reader-status draft">
             <span class="dot"></span>
-            Draft preview
+            {{ 'CLUB_GAZETTE.STATUS_DRAFT_PREVIEW' | translate }}
           </span>
         } @else if (edition.status === 'PUBLISHED') {
-          <span class="reader-status">Published</span>
+          <span class="reader-status">{{ 'CLUB_GAZETTE.STATUS_PUBLISHED' | translate }}</span>
           @if (edition.hasPdf) {
             <a class="pdf-link" [href]="pdfUrl" target="_blank" rel="noopener">
               <svg
@@ -26,7 +26,7 @@
                 <polyline points="7 10 12 15 17 10" />
                 <line x1="12" y1="15" x2="12" y2="3" />
               </svg>
-              Download PDF
+              {{ 'CLUB_GAZETTE.DOWNLOAD_PDF' | translate }}
             </a>
           }
         }
@@ -36,29 +36,47 @@
       {{ edition.periodStart | date: 'mediumDate' }} → {{ edition.periodEnd | date: 'mediumDate' }}
     </p>
     @if (edition.publishedAt) {
-      <p class="reader-pub">Published {{ edition.publishedAt | date: 'mediumDate' }}</p>
+      <p class="reader-pub">
+        {{
+          'CLUB_GAZETTE.PUBLISHED_ON'
+            | translate: { date: (edition.publishedAt | date: 'mediumDate') }
+        }}
+      </p>
     }
   </header>
 
   @if (edition.statsSnapshot; as s) {
     <section class="reader-section">
-      <h3>Stats</h3>
+      <h3>{{ 'CLUB_GAZETTE.SECTION_STATS' | translate }}</h3>
       <div class="stats-row">
-        <p>{{ s.sessionCount }} sessions · {{ s.totalHours }} h · {{ s.totalTss }} TSS</p>
-        <p>{{ s.swimKm }} km swim · {{ s.bikeKm }} km bike · {{ s.runKm }} km run</p>
+        <p>
+          {{
+            'CLUB_GAZETTE.STATS_TOTALS'
+              | translate: { sessions: s.sessionCount, hours: s.totalHours, tss: s.totalTss }
+          }}
+        </p>
+        <p>
+          {{
+            'CLUB_GAZETTE.STATS_DISTANCES'
+              | translate: { swim: s.swimKm, bike: s.bikeKm, run: s.runKm }
+          }}
+        </p>
       </div>
     </section>
   }
 
   @if (edition.leaderboardSnapshot.length) {
     <section class="reader-section">
-      <h3>Leaderboard</h3>
+      <h3>{{ 'CLUB_GAZETTE.SECTION_LEADERBOARD' | translate }}</h3>
       <ol class="entry-list">
         @for (entry of edition.leaderboardSnapshot; track entry.userId) {
           <li>
             <span class="rank">#{{ entry.rank }}</span>
             <span class="em">{{ entry.displayName }}</span>
-            <span class="meta">· {{ entry.tss }} TSS · {{ entry.sessionCount }} sessions</span>
+            <span class="meta">{{
+              'CLUB_GAZETTE.LEADERBOARD_META'
+                | translate: { tss: entry.tss, sessions: entry.sessionCount }
+            }}</span>
           </li>
         }
       </ol>
@@ -67,13 +85,15 @@
 
   @if (edition.topSessions.length) {
     <section class="reader-section">
-      <h3>Top sessions</h3>
+      <h3>{{ 'CLUB_GAZETTE.SECTION_TOP_SESSIONS' | translate }}</h3>
       <ul class="entry-list">
         @for (s of edition.topSessions; track s.clubSessionId) {
           <li>
             <span class="em">{{ s.title }}</span>
             <span class="meta"
-              >· {{ s.participantCount }} participants
+              >{{
+                'CLUB_GAZETTE.TOP_SESSION_PARTICIPANTS' | translate: { count: s.participantCount }
+              }}
               @if (s.date) {
                 · {{ s.date | date: 'mediumDate' }}
               }
@@ -86,12 +106,14 @@
 
   @if (edition.mostActiveMembers.length) {
     <section class="reader-section">
-      <h3>Most active</h3>
+      <h3>{{ 'CLUB_GAZETTE.SECTION_MOST_ACTIVE' | translate }}</h3>
       <ul class="entry-list">
         @for (m of edition.mostActiveMembers; track m.userId) {
           <li>
             <span class="em">{{ m.displayName }}</span>
-            <span class="meta">· {{ m.hours }} h · {{ m.sessions }} sessions</span>
+            <span class="meta">{{
+              'CLUB_GAZETTE.MOST_ACTIVE_META' | translate: { hours: m.hours, sessions: m.sessions }
+            }}</span>
           </li>
         }
       </ul>
@@ -100,7 +122,7 @@
 
   @if (edition.milestones.length) {
     <section class="reader-section">
-      <h3>Milestones</h3>
+      <h3>{{ 'CLUB_GAZETTE.SECTION_MILESTONES' | translate }}</h3>
       <ul class="entry-list">
         @for (m of edition.milestones; track m.userId + m.type) {
           <li>
@@ -113,19 +135,21 @@
   }
 
   <section class="reader-section">
-    <h3>Member posts</h3>
+    <h3>{{ 'CLUB_GAZETTE.SECTION_MEMBER_POSTS' | translate }}</h3>
     @if (postsState$ | async; as posts) {
       @if (posts.posts.length === 0) {
         <div class="posts-empty">
           @if (edition.status === 'DRAFT') {
             @if (posts.othersDraftCount > 0) {
-              {{ posts.othersDraftCount }} teammate(s) are contributing to this draft. Their posts
-              will appear once the edition is published.
+              {{
+                'CLUB_GAZETTE.POSTS_OTHERS_CONTRIBUTING'
+                  | translate: { count: posts.othersDraftCount }
+              }}
             } @else {
-              No posts yet — be the first to contribute.
+              {{ 'CLUB_GAZETTE.POSTS_EMPTY_DRAFT' | translate }}
             }
           } @else {
-            No member posts in this edition.
+            {{ 'CLUB_GAZETTE.POSTS_EMPTY_PUBLISHED' | translate }}
           }
         </div>
       } @else {
@@ -133,7 +157,7 @@
           <article class="post">
             <header class="post-hdr">
               <span class="post-author">{{ p.authorDisplayName }}</span>
-              <span class="post-type">{{ p.type }}</span>
+              <span class="post-type">{{ 'CLUB_GAZETTE.TYPE_' + p.type | translate }}</span>
             </header>
             @if (p.title) {
               <h4 class="post-title">{{ p.title }}</h4>
@@ -148,21 +172,22 @@
             }
             @if (p.linkedSessionSnapshot; as s) {
               <div class="link-card">
-                Session: <span class="em">{{ s.title }}</span> ({{
-                  s.scheduledAt | date: 'mediumDate'
-                }})
+                {{ 'CLUB_GAZETTE.LINK_SESSION' | translate }}
+                <span class="em">{{ s.title }}</span> ({{ s.scheduledAt | date: 'mediumDate' }})
               </div>
             }
             @if (p.linkedRaceGoalSnapshot; as r) {
               <div class="link-card">
-                Race: <span class="em">{{ r.title }}</span> ({{ r.raceDate | date: 'mediumDate' }})
+                {{ 'CLUB_GAZETTE.LINK_RACE' | translate }} <span class="em">{{ r.title }}</span> ({{
+                  r.raceDate | date: 'mediumDate'
+                }})
               </div>
             }
           </article>
         }
         @if (posts.othersDraftCount > 0 && edition.status === 'DRAFT') {
           <p class="hint">
-            {{ posts.othersDraftCount }} other teammate(s) are also contributing to this draft.
+            {{ 'CLUB_GAZETTE.POSTS_OTHERS_ALSO' | translate: { count: posts.othersDraftCount } }}
           </p>
         }
       }

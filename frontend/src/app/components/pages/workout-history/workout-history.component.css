@@ -937,11 +937,8 @@
   font-size: 2rem;
   font-family: var(--font-display);
   font-weight: 700;
-  background: var(--accent-gradient);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
   margin: 0;
+  color: var(--text-color);
 }
 
 .empty-card p {

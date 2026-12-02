@@ -71,7 +71,11 @@
               <span class="smooth-value">{{ smoothFactor }}</span>
             </div>
           }
-          <div class="view-toggle" role="group" aria-label="Block overlay mode">
+          <div
+            class="view-toggle"
+            role="group"
+            [attr.aria-label]="'SESSION_ANALYSIS.BLOCK_OVERLAY_MODE' | translate"
+          >
             <button
               type="button"
               class="toggle-pill"

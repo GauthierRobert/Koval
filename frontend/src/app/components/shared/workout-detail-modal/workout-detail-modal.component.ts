@@ -1,22 +1,39 @@
-import {ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, HostListener, inject, Input, Output} from '@angular/core';
-import {CommonModule} from '@angular/common';
-import {TranslateModule} from '@ngx-translate/core';
-import {Router, RouterModule} from '@angular/router';
-import {A11yModule} from '@angular/cdk/a11y';
-import {BehaviorSubject, of} from 'rxjs';
-import {catchError, map, startWith, switchMap} from 'rxjs/operators';
-import {TrainingService} from '../../../services/training.service';
-import {flattenElements, hasDurationEstimate, Training, WorkoutBlock} from '../../../models/training.model';
-import {ScheduledWorkout} from '../../../services/coach.service';
-import {CalendarService} from '../../../services/calendar.service';
-import {WorkoutExecutionService} from '../../../services/workout-execution.service';
-import {DurationEstimationService} from '../../../services/duration-estimation.service';
-import {ZoneService} from '../../../services/zone.service';
-import {ZoneSystem} from '../../../services/zone';
-import {AuthService} from '../../../services/auth.service';
-import {formatPace as sharedFormatPace} from '../format/format.utils';
-import {SwimMetaChipsComponent} from '../swim-meta/swim-meta-chips.component';
-import {hasSwimMeta as sharedHasSwimMeta, isSwim as sharedIsSwim} from '../swim-meta/swim-meta.utils';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  EventEmitter,
+  HostListener,
+  inject,
+  Input,
+  Output,
+} from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { TranslateModule } from '@ngx-translate/core';
+import { Router, RouterModule } from '@angular/router';
+import { A11yModule } from '@angular/cdk/a11y';
+import { BehaviorSubject, of } from 'rxjs';
+import { catchError, map, startWith, switchMap } from 'rxjs/operators';
+import { TrainingService } from '../../../services/training.service';
+import {
+  flattenElements,
+  hasDurationEstimate,
+  Training,
+  WorkoutBlock,
+} from '../../../models/training.model';
+import { ScheduledWorkout } from '../../../services/coach.service';
+import { CalendarService } from '../../../services/calendar.service';
+import { WorkoutExecutionService } from '../../../services/workout-execution.service';
+import { DurationEstimationService } from '../../../services/duration-estimation.service';
+import { ZoneService } from '../../../services/zone.service';
+import { ZoneSystem } from '../../../services/zone';
+import { AuthService } from '../../../services/auth.service';
+import { formatPace as sharedFormatPace } from '../format/format.utils';
+import { SwimMetaChipsComponent } from '../swim-meta/swim-meta-chips.component';
+import {
+  hasSwimMeta as sharedHasSwimMeta,
+  isSwim as sharedIsSwim,
+} from '../swim-meta/swim-meta.utils';
 import {
   getBlockClipPath as sharedGetBlockClipPath,
   getBlockColor as sharedGetBlockColor,
@@ -46,7 +63,7 @@ export class WorkoutDetailModalComponent {
   @Input() set workout(value: ScheduledWorkout | null) {
     this.workout$.next(value);
     if (value?.trainingId) {
-      this.trainingService.getTrainingById(value.trainingId).subscribe(training => {
+      this.trainingService.getTrainingById(value.trainingId).subscribe((training) => {
         if (training?.zoneSystemId) {
           this.zoneService.getZoneSystemById(training.zoneSystemId).subscribe({
             next: (zs) => {
@@ -63,6 +80,9 @@ export class WorkoutDetailModalComponent {
           this.cdr.markForCheck();
         }
       });
+    } else {
+      // Don't keep the previous workout's zone system around.
+      this.currentZoneSystem = null;
     }
   }
   @Output() closed = new EventEmitter<void>();
@@ -88,10 +108,16 @@ export class WorkoutDetailModalComponent {
       if (!w) return of(IDLE_STATE);
       return this.trainingService.getTrainingById(w.trainingId).pipe(
         map((t): TrainingState => ({ training: t, loading: false, error: null })),
-        catchError(() => of<TrainingState>({ training: null, loading: false, error: 'WORKOUT_DETAIL.ERROR_LOAD_FAILED' })),
-        startWith(LOADING_STATE)
+        catchError(() =>
+          of<TrainingState>({
+            training: null,
+            loading: false,
+            error: 'WORKOUT_DETAIL.ERROR_LOAD_FAILED',
+          }),
+        ),
+        startWith(LOADING_STATE),
       );
-    })
+    }),
   );
 
   close(): void {
@@ -153,7 +179,7 @@ export class WorkoutDetailModalComponent {
   getBlockWidth(block: WorkoutBlock, training: Training): number {
     const total = this.getNumericalTotalDuration(training);
     if (total === 0) return 0;
-    return ((this.getEstimatedBlockDuration(block, training)) / total) * 100;
+    return (this.getEstimatedBlockDuration(block, training) / total) * 100;
   }
 
   getBlockHeight(block: WorkoutBlock, training: Training): number {
@@ -175,7 +201,10 @@ export class WorkoutDetailModalComponent {
   getNumericalTotalDuration(training: Training): number {
     if (training.estimatedDurationSeconds) return training.estimatedDurationSeconds;
     if (!training.blocks) return 0;
-    return this.getFlatBlocks(training).reduce((acc, b) => acc + (this.getEstimatedBlockDuration(b, training)), 0);
+    return this.getFlatBlocks(training).reduce(
+      (acc, b) => acc + this.getEstimatedBlockDuration(b, training),
+      0,
+    );
   }
 
   // Helper
@@ -238,7 +267,12 @@ export class WorkoutDetailModalComponent {
 
   getBlockIntensityPercent(block: WorkoutBlock): number | undefined {
     if (block.intensityTarget && block.intensityTarget > 0) return block.intensityTarget;
-    if (block.intensityStart && block.intensityStart > 0 && block.intensityEnd && block.intensityEnd > 0) {
+    if (
+      block.intensityStart &&
+      block.intensityStart > 0 &&
+      block.intensityEnd &&
+      block.intensityEnd > 0
+    ) {
       return (block.intensityStart + block.intensityEnd) / 2;
     }
     return undefined;

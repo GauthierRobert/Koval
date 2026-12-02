@@ -5,12 +5,12 @@ import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { map, startWith } from 'rxjs/operators';
 import { ActiveSessionState, WorkoutExecutionService } from './services/workout-execution.service';
 import { LiveDashboardComponent } from './components/pages/live-session/live-dashboard.component';
-import { TopBarComponent } from './components/layout/top-bar/top-bar.component';
+import { AppNavComponent } from './components/layout/app-nav/app-nav.component';
+import { InstallBannerComponent } from './components/shared/install-banner/install-banner.component';
 import { TrainingService } from './services/training.service';
 import { Training } from './models/training.model';
 import { Observable } from 'rxjs';
 import { filter } from 'rxjs/operators';
-// (NavigationEnd / map / startWith imported above)
 import { DeviceManagerComponent } from './components/shared/device-manager/device-manager.component';
 import { SettingsComponent } from './components/layout/settings/settings.component';
 import { BluetoothService } from './services/bluetooth.service';
@@ -28,7 +28,8 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
     CommonModule,
     RouterOutlet,
     LiveDashboardComponent,
-    TopBarComponent,
+    AppNavComponent,
+    InstallBannerComponent,
     DeviceManagerComponent,
     SettingsComponent,
     NotificationToastComponent,

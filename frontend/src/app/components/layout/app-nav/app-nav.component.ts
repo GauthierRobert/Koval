@@ -1,0 +1,232 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  HostListener,
+  inject,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { AsyncPipe, NgTemplateOutlet } from '@angular/common';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { combineLatest, filter, map } from 'rxjs';
+import { AuthService } from '../../../services/auth.service';
+import { ClubService } from '../../../services/club.service';
+import { NotificationCenterService } from '../../../services/notification-center.service';
+import { ResponsiveService } from '../../../services/responsive.service';
+import { ShellUiService } from '../../../services/shell-ui.service';
+import { ThemeService } from '../../../services/theme.service';
+import { MembershipsModalComponent } from '../../shared/memberships-modal/memberships-modal.component';
+import { NotificationPreferencesComponent } from '../../shared/notification-preferences/notification-preferences.component';
+import { NotificationCenterComponent } from '../../shared/notification-center/notification-center.component';
+import { ConnectedAppsModalComponent } from '../../shared/connected-apps-modal/connected-apps-modal.component';
+import { CommandPaletteComponent } from './command-palette.component';
+import { NavIconComponent } from './nav-icon.component';
+import {
+  ACCOUNT_ITEMS,
+  MOBILE_TAB_IDS,
+  NAV_GROUPS,
+  NavGroup,
+  NavItem,
+  navItemsFor,
+} from './nav-config';
+
+interface RenderedGroup extends NavGroup {
+  items: NavItem[];
+}
+
+const MAX_SIDEBAR_CLUBS = 4;
+
+/**
+ * Application shell navigation.
+ *
+ * - Desktop: collapsible left sidebar (grouped destinations, search, user menu).
+ * - Mobile: compact header + bottom tab bar; the sidebar becomes a drawer
+ *   opened from the "More" tab.
+ */
+@Component({
+  selector: 'app-nav',
+  standalone: true,
+  imports: [
+    AsyncPipe,
+    NgTemplateOutlet,
+    RouterLink,
+    RouterLinkActive,
+    TranslateModule,
+    NavIconComponent,
+    CommandPaletteComponent,
+    MembershipsModalComponent,
+    NotificationPreferencesComponent,
+    NotificationCenterComponent,
+    ConnectedAppsModalComponent,
+  ],
+  templateUrl: './app-nav.component.html',
+  styleUrl: './app-nav.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class AppNavComponent {
+  private readonly router = inject(Router);
+  private readonly authService = inject(AuthService);
+  private readonly translate = inject(TranslateService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly clubService = inject(ClubService);
+  private readonly notificationCenter = inject(NotificationCenterService);
+  readonly shell = inject(ShellUiService);
+  readonly themeService = inject(ThemeService);
+
+  readonly user$ = this.authService.user$;
+  readonly collapsed$ = this.shell.sidebarCollapsed$;
+  readonly drawerOpen$ = this.shell.mobileDrawerOpen$;
+  readonly scheme$ = this.themeService.scheme$;
+  readonly unread$ = this.notificationCenter.unreadCount$;
+  readonly isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
+
+  readonly groups$ = this.authService.isCoach$.pipe(
+    map((isCoach) => {
+      const items = navItemsFor(isCoach);
+      return NAV_GROUPS.filter((g) => !g.coachOnly || isCoach)
+        .map<RenderedGroup>((g) => ({ ...g, items: items.filter((i) => i.group === g.id) }))
+        .filter((g) => g.items.length > 0);
+    }),
+  );
+
+  readonly accountItems = ACCOUNT_ITEMS;
+
+  readonly tabs$ = this.authService.isCoach$.pipe(
+    map((isCoach) => {
+      const items = navItemsFor(isCoach);
+      return MOBILE_TAB_IDS.map((id) => items.find((i) => i.id === id)).filter(
+        (i): i is NavItem => !!i,
+      );
+    }),
+  );
+
+  readonly clubs$ = this.clubService.userClubs$.pipe(
+    map((clubs) => (clubs ?? []).slice(0, MAX_SIDEBAR_CLUBS)),
+  );
+
+  readonly vm$ = combineLatest({
+    groups: this.groups$,
+    clubs: this.clubs$,
+    collapsed: this.collapsed$,
+    closedGroups: this.shell.closedGroups$,
+    drawerOpen: this.drawerOpen$,
+  });
+
+  userMenuOpen = false;
+  showMemberships = false;
+  showNotifPrefs = false;
+  showNotifCenter = false;
+  showConnectedApps = false;
+
+  constructor() {
+    this.authService.user$
+      .pipe(
+        filter((u) => !!u),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(() => {
+        this.notificationCenter.refreshUnreadCount();
+        this.clubService.loadUserClubs();
+      });
+
+    // Close transient navigation chrome on every navigation.
+    this.router.events
+      .pipe(
+        filter((e) => e instanceof NavigationEnd),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(() => {
+        this.shell.closeDrawer();
+        this.userMenuOpen = false;
+      });
+
+    // Leaving the mobile breakpoint must never leave the drawer open.
+    inject(ResponsiveService)
+      .isMobile$.pipe(
+        filter((m) => !m),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(() => this.shell.closeDrawer());
+  }
+
+  initial(name: string | undefined | null): string {
+    return (name || '?').trim().charAt(0).toUpperCase();
+  }
+
+  toggleUserMenu(event: Event): void {
+    event.stopPropagation();
+    this.userMenuOpen = !this.userMenuOpen;
+  }
+
+  closeUserMenu(): void {
+    this.userMenuOpen = false;
+  }
+
+  openNotifications(): void {
+    this.shell.closeDrawer();
+    this.showNotifCenter = true;
+    this.notificationCenter.refreshUnreadCount();
+  }
+
+  openSettings(): void {
+    this.closeMenus();
+    this.authService.toggleSettings();
+  }
+
+  openMemberships(): void {
+    this.closeMenus();
+    this.showMemberships = true;
+  }
+
+  openConnectedApps(): void {
+    this.closeMenus();
+    this.showConnectedApps = true;
+  }
+
+  goTo(route: string): void {
+    this.closeMenus();
+    this.router.navigateByUrl(route);
+  }
+
+  toggleTheme(): void {
+    this.themeService.toggle();
+  }
+
+  toggleLanguage(): void {
+    const next = (this.translate.currentLang || 'en') === 'en' ? 'fr' : 'en';
+    this.translate.use(next);
+    try {
+      localStorage.setItem('lang', next);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  currentLang(): string {
+    return (this.translate.currentLang || 'en').toUpperCase();
+  }
+
+  logout(): void {
+    this.closeMenus();
+    this.authService.logout();
+  }
+
+  private closeMenus(): void {
+    this.userMenuOpen = false;
+    this.shell.closeDrawer();
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  onKeydown(event: KeyboardEvent): void {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      this.shell.togglePalette();
+      return;
+    }
+    if (event.key === 'Escape') {
+      this.userMenuOpen = false;
+      this.shell.closeDrawer();
+    }
+  }
+}

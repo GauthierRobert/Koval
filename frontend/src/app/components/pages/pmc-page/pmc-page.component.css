@@ -36,7 +36,7 @@
 /* ── Container — matches .coach-container ──────────────── */
 .pmc-container {
   padding: 0;
-  height: calc(100vh - 64px);
+  height: var(--app-content-height);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -317,7 +317,7 @@
   }
 
   .pmc-container {
-    height: calc(100dvh - var(--topbar-height, 56px));
+    height: var(--app-content-height);
     overflow: hidden;
   }
 

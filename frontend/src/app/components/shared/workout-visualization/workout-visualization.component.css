@@ -24,8 +24,13 @@
 }
 
 @keyframes orbFloat3 {
-  0%, 100% { transform: translate(0, 0) scale(0.95); }
-  50% { transform: translate(15px, -25px) scale(1.1); }
+  0%,
+  100% {
+    transform: translate(0, 0) scale(0.95);
+  }
+  50% {
+    transform: translate(15px, -25px) scale(1.1);
+  }
 }
 
 /* ── Two-column layout ─────────────────────────────────── */
@@ -142,12 +147,9 @@
   font-weight: 700;
   letter-spacing: -0.02em;
   margin: 4px 0 0;
-  background: var(--accent-gradient);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
   line-height: 1.1;
   word-break: break-word;
+  color: var(--text-color);
 }
 
 .hero-subtitle {
@@ -319,7 +321,7 @@
   background: var(--accent-gradient);
   border: none;
   color: var(--on-primary-color);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.15);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15);
 }
 
 .profile-chart-actions .btn-primary:hover {

@@ -183,7 +183,7 @@ export class SessionComparisonPageComponent {
         }),
       );
     }),
-    shareReplay(1),
+    shareReplay({ bufferSize: 1, refCount: true }),
   );
 
   private static readonly PALETTE = ['#22c55e', '#3b82f6', '#f59e0b', '#ec4899'];

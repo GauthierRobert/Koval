@@ -381,7 +381,7 @@ select option {
 
 .page {
   padding: var(--page-padding);
-  height: calc(100vh - 56px);
+  height: var(--app-content-height);
   overflow-y: auto;
 }
 
@@ -394,9 +394,10 @@ select option {
 
 .page-title {
   font-family: var(--font-display);
-  font-size: var(--text-xl);
+  font-size: var(--text-2xl);
   font-weight: var(--weight-bold);
-  letter-spacing: var(--tracking-snug);
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--leading-tight);
   text-transform: var(--display-transform);
 }
 
@@ -486,6 +487,11 @@ textarea:focus-visible {
     --page-max-width: 100%;
     --sidebar-width: 0px;
     --topbar-height: 56px;
+    --app-content-height: calc(
+      100dvh - var(--mobile-header-height) - var(--mobile-tabbar-height) - env(
+          safe-area-inset-top
+        ) - env(safe-area-inset-bottom)
+    );
     --card-padding: 12px;
   }
   .page {
@@ -773,4 +779,34 @@ textarea:focus-visible {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+// ── Reduced motion ──────────────────────────────────────────────
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+// ── Skip link (keyboard users jump straight to page content) ───
+.skip-link {
+  position: fixed;
+  top: var(--space-sm);
+  left: var(--space-sm);
+  z-index: 2000;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-md);
+  background: var(--accent-color);
+  color: var(--on-accent-color);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+.skip-link:focus-visible {
+  transform: none;
 }

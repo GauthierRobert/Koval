@@ -84,7 +84,7 @@ Top-level packages map to product domains, not technical layers:
 
 `training/` — `Training` (polymorphic: `CyclingTraining`, `RunningTraining`, `SwimmingTraining`, `BrickTraining`), `WorkoutElement` (with `BlockType`: WARMUP / INTERVAL / STEADY / RAMP / FREE / COOLDOWN), `WorkoutElementFlattener`, `TrainingService`, `TrainingAccessService`, `TrainingController`. Sub-packages: `history/` (executed sessions, PMC, metrics), `metrics/` (TSS/IF/NP), `zone/` (zone systems per sport), `group/` (training groups), `received/` (Strava-imported sessions).
 
-`coach/` — Coach↔athlete relationships. `ScheduledWorkout`, `ScheduleService`, `CoachService`, `InviteCode`, `CoachGroupService`. Roles enforced by `coachGuard` on the frontend and `@PreAuthorize` on the backend.
+`coach/` — Coach↔athlete relationships. `ScheduledWorkout`, `ScheduleService`, `CoachService`, `InviteCode`, `CoachGroupService`. Roles enforced by `coachGuard` on the frontend; on the backend, ownership/role checks live in services (`TrainingAccessService`, `coach/ScheduledWorkoutAccessService`, `CoachService.isCoachOfAthlete`) — method security (`@PreAuthorize`) is not used. Every endpoint that loads a resource by id must go through one of these checks.
 
 `plan/` — Multi-week training plans (`TrainingPlan` → `PlanWeek` → `PlanDay`), with status (DRAFT/ACTIVE/PAUSED/COMPLETED), progress tracking (`PlanProgress`), analytics (`PlanAnalytics`/`PlanWeekAnalytics`), activation, cloning.
 
@@ -111,7 +111,7 @@ Top-level packages map to product domains, not technical layers:
 ```
 components/
 ├─ pages/        # Route components (lazy-loaded). One folder per top-level page.
-├─ layout/       # sidebar, top-bar, settings, training-history, training-load-chart
+├─ layout/       # app-nav (app shell: sidebar, mobile tab bar, ⌘K palette), settings, sidebar (training list), training-history, training-load-chart
 └─ shared/       # Reusable UI: modals, charts, cards, koval-image, leaflet, skeletons
 services/        # ~50 services — feature services + utility services + cache layers
 guards/          # authGuard, coachGuard
@@ -119,6 +119,8 @@ interceptors/    # JWT, error, etc.
 models/          # TS interfaces shared across services
 utils/           # workout-notation parser, training math, parsers
 ```
+
+App shell: `components/layout/app-nav/` renders the collapsible left sidebar on desktop and a header + bottom tab bar (sidebar as drawer) on mobile, plus the ⌘K/Ctrl+K command palette. **All destinations are declared once in `app-nav/nav-config.ts`** (`NAV_ITEMS`, `ACCOUNT_ITEMS`, `MOBILE_TAB_IDS`) — add new pages there, not in templates. Shell state (collapsed sidebar, folded groups, drawer, palette) lives in `services/shell-ui.service.ts`. Pages that need full height use `var(--app-content-height)`, never `calc(100vh - …)`.
 
 Routing (`app.routes.ts`): all routes are `loadComponent: () => import(...)` (lazy) and gated by `authGuard` (and `coachGuard` for coach/AI-chat areas). Note path renaming: `/dashboard`, `/trainings`, `/trainings/new`, `/trainings/:id/edit`, `/active-session`, `/history`, `/calendar`, `/coach`, `/zones`, `/chat`, `/clubs`, `/plans`, `/races`, `/goals`, `/pmc`, `/analytics`, `/pacing`, `/onboarding`, `/oauth-clients`, `/auth/callback`. Legacy `/builder` redirects to `/trainings/new`.
 
@@ -169,7 +171,7 @@ GitHub Actions (`.github/workflows/deploy.yml`) on push to `main`:
 
 ## Conventions
 
-- **Java**: feature-first packaging (do NOT split by `controllers/`/`services/`/`models/`); constructor injection (no `@Autowired` on fields); records for DTOs; `@PreAuthorize` for role checks; centralized exception handling under `config/exceptions/`.
+- **Java**: feature-first packaging (do NOT split by `controllers/`/`services/`/`models/`); constructor injection (no `@Autowired` on fields); records for DTOs; authorization via the access services above (never trust a client-supplied id without an ownership check); centralized exception handling under `config/exceptions/`.
 - **Frontend**: standalone components only (no NgModules); Vitest, not Jasmine; Prettier 100-col + single quotes; `| async` everywhere; service observables end with `$`.
 - **Tools**: every `@Tool` (Spring AI) and `@McpTool` adapter must have a clear, action-oriented description — these are read by Claude at runtime. See `mcp-server-development` skill.
 - **Reflection config**: when moving classes between packages, update `backend/src/main/resources/META-INF/native-image/.../reflect-config.json` or the native build will break.

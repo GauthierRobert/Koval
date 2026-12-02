@@ -1,12 +1,12 @@
-import {DistanceCategory, PageResponse, Race} from '../../../services/race.service';
+import { DistanceCategory, PageResponse, Race } from '../../../services/race.service';
 
 /** Returns a new page with the race replaced in-place; same reference if not found. */
 export function replaceRaceInPage(page: PageResponse<Race>, updated: Race): PageResponse<Race> {
-  const idx = page.content.findIndex(r => r.id === updated.id);
+  const idx = page.content.findIndex((r) => r.id === updated.id);
   if (idx === -1) return page;
   const content = [...page.content];
   content[idx] = updated;
-  return {...page, content};
+  return { ...page, content };
 }
 
 export interface RacesDistancePreset {
@@ -16,48 +16,47 @@ export interface RacesDistancePreset {
 
 export const DISTANCE_PRESETS_BY_SPORT: Record<string, RacesDistancePreset[]> = {
   TRIATHLON: [
-    {value: 'TRI_PROMO', label: 'Promo'},
-    {value: 'TRI_SUPER_SPRINT', label: 'Super Sprint'},
-    {value: 'TRI_SPRINT', label: 'Sprint'},
-    {value: 'TRI_OLYMPIC', label: 'Olympic'},
-    {value: 'TRI_HALF', label: '70.3'},
-    {value: 'TRI_IRONMAN', label: 'Ironman'},
-    {value: 'TRI_ULTRA', label: 'Ultra'},
-    {value: 'TRI_AQUATHLON', label: 'Aquathlon'},
-    {value: 'TRI_DUATHLON', label: 'Duathlon'},
-    {value: 'TRI_AQUABIKE', label: 'Aquabike'},
-    {value: 'TRI_CROSS', label: 'Cross / XTERRA'},
+    { value: 'TRI_PROMO', label: 'Promo' },
+    { value: 'TRI_SUPER_SPRINT', label: 'Super Sprint' },
+    { value: 'TRI_SPRINT', label: 'Sprint' },
+    { value: 'TRI_OLYMPIC', label: 'Olympic' },
+    { value: 'TRI_HALF', label: '70.3' },
+    { value: 'TRI_IRONMAN', label: 'Ironman' },
+    { value: 'TRI_ULTRA', label: 'Ultra' },
+    { value: 'TRI_AQUATHLON', label: 'Aquathlon' },
+    { value: 'TRI_DUATHLON', label: 'Duathlon' },
+    { value: 'TRI_AQUABIKE', label: 'Aquabike' },
+    { value: 'TRI_CROSS', label: 'Cross / XTERRA' },
   ],
   RUNNING: [
-    {value: 'RUN_5K', label: '5K'},
-    {value: 'RUN_10K', label: '10K'},
-    {value: 'RUN_HALF_MARATHON', label: 'Semi'},
-    {value: 'RUN_MARATHON', label: 'Marathon'},
-    {value: 'RUN_ULTRA', label: 'Ultra'},
+    { value: 'RUN_5K', label: '5K' },
+    { value: 'RUN_10K', label: '10K' },
+    { value: 'RUN_HALF_MARATHON', label: 'Semi' },
+    { value: 'RUN_MARATHON', label: 'Marathon' },
+    { value: 'RUN_ULTRA', label: 'Ultra' },
   ],
   CYCLING: [
-    {value: 'BIKE_GRAN_FONDO', label: 'Gran Fondo'},
-    {value: 'BIKE_MEDIO_FONDO', label: 'Medio'},
-    {value: 'BIKE_TT', label: 'TT'},
-    {value: 'BIKE_ULTRA', label: 'Ultra'},
+    { value: 'BIKE_GRAN_FONDO', label: 'Gran Fondo' },
+    { value: 'BIKE_MEDIO_FONDO', label: 'Medio' },
+    { value: 'BIKE_TT', label: 'TT' },
+    { value: 'BIKE_ULTRA', label: 'Ultra' },
   ],
   SWIMMING: [
-    {value: 'SWIM_1500M', label: '1.5K'},
-    {value: 'SWIM_5K', label: '5K'},
-    {value: 'SWIM_10K', label: '10K'},
-    {value: 'SWIM_MARATHON', label: 'Marathon'},
-    {value: 'SWIM_ULTRA', label: 'Ultra'},
+    { value: 'SWIM_1500M', label: '1.5K' },
+    { value: 'SWIM_5K', label: '5K' },
+    { value: 'SWIM_10K', label: '10K' },
+    { value: 'SWIM_MARATHON', label: 'Marathon' },
+    { value: 'SWIM_ULTRA', label: 'Ultra' },
   ],
   OTHER: [],
 };
 
-const MONTH_ABBR: Record<string, string> = {
-  '01': 'JAN', '02': 'FEV', '03': 'MAR', '04': 'AVR', '05': 'MAI', '06': 'JUN',
-  '07': 'JUL', '08': 'AOU', '09': 'SEP', '10': 'OCT', '11': 'NOV', '12': 'DEC',
-};
+const MONTHS = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'];
 
+/** Returns the i18n key of the month abbreviation (RACES.MONTH_xx), or '—' when unknown. */
 export function monthAbbr(iso?: string): string {
-  return iso && iso.length >= 7 ? MONTH_ABBR[iso.slice(5, 7)] ?? '—' : '—';
+  const mm = iso && iso.length >= 7 ? iso.slice(5, 7) : '';
+  return MONTHS.includes(mm) ? `RACES.MONTH_${mm}` : '—';
 }
 
 export function domDay(iso?: string): string {
@@ -73,7 +72,8 @@ export function shortYear(iso?: string): string {
 export function daysUntil(iso?: string): number | null {
   if (!iso) return null;
   const target = new Date(iso + 'T00:00:00').getTime();
-  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
   return Math.round((target - today.getTime()) / (1000 * 60 * 60 * 24));
 }
 
@@ -88,38 +88,50 @@ export function formatKm(meters?: number): string {
 }
 
 export function totalDistanceKm(race: Race): string {
-  const total = ((race.swimDistanceM ?? 0) + (race.bikeDistanceM ?? 0) + (race.runDistanceM ?? 0)) / 1000;
+  const total =
+    ((race.swimDistanceM ?? 0) + (race.bikeDistanceM ?? 0) + (race.runDistanceM ?? 0)) / 1000;
   return total > 0 ? total.toFixed(1) : '—';
 }
 
 export function countryFlag(code?: string): string {
   if (!code || code.length !== 2) return '';
-  const A = 0x1F1E6;
-  return String.fromCodePoint(A + code.toUpperCase().charCodeAt(0) - 65) +
-    String.fromCodePoint(A + code.toUpperCase().charCodeAt(1) - 65);
+  const A = 0x1f1e6;
+  return (
+    String.fromCodePoint(A + code.toUpperCase().charCodeAt(0) - 65) +
+    String.fromCodePoint(A + code.toUpperCase().charCodeAt(1) - 65)
+  );
 }
 
 export function getGpxDisciplines(race: Race): string[] {
   switch (race.sport?.toUpperCase()) {
-    case 'TRIATHLON': return ['swim', 'bike', 'run'];
-    case 'CYCLING': return ['bike'];
-    case 'RUNNING': return ['run'];
-    case 'SWIMMING': return ['swim'];
-    default: return ['bike'];
+    case 'TRIATHLON':
+      return ['swim', 'bike', 'run'];
+    case 'CYCLING':
+      return ['bike'];
+    case 'RUNNING':
+      return ['run'];
+    case 'SWIMMING':
+      return ['swim'];
+    default:
+      return ['bike'];
   }
 }
 
 export function hasGpx(race: Race, discipline: string): boolean {
   switch (discipline) {
-    case 'swim': return !!race.hasSwimGpx;
-    case 'bike': return !!race.hasBikeGpx;
-    case 'run': return !!race.hasRunGpx;
-    default: return false;
+    case 'swim':
+      return !!race.hasSwimGpx;
+    case 'bike':
+      return !!race.hasBikeGpx;
+    case 'run':
+      return !!race.hasRunGpx;
+    default:
+      return false;
   }
 }
 
 export function gpxCount(race: Race): number {
-  return getGpxDisciplines(race).filter(d => hasGpx(race, d)).length;
+  return getGpxDisciplines(race).filter((d) => hasGpx(race, d)).length;
 }
 
 export function gpxTotal(race: Race): number {
@@ -132,28 +144,42 @@ export function gpxRingDashArray(race: Race, circumference: number): string {
 }
 
 export function getDisciplineDistanceKm(race: Race, discipline: string): number | null {
-  const m = discipline === 'swim' ? race.swimDistanceM
-    : discipline === 'bike' ? race.bikeDistanceM
-      : discipline === 'run' ? race.runDistanceM : null;
+  const m =
+    discipline === 'swim'
+      ? race.swimDistanceM
+      : discipline === 'bike'
+        ? race.bikeDistanceM
+        : discipline === 'run'
+          ? race.runDistanceM
+          : null;
   return m ? m / 1000 : null;
 }
 
 export function getLoopCount(race: Race, discipline: string): number {
   switch (discipline) {
-    case 'swim': return race.swimGpxLoops ?? 1;
-    case 'bike': return race.bikeGpxLoops ?? 1;
-    case 'run': return race.runGpxLoops ?? 1;
-    default: return 1;
+    case 'swim':
+      return race.swimGpxLoops ?? 1;
+    case 'bike':
+      return race.bikeGpxLoops ?? 1;
+    case 'run':
+      return race.runGpxLoops ?? 1;
+    default:
+      return 1;
   }
 }
 
 export function canSimulate(race: Race): boolean {
   switch (race.sport?.toUpperCase()) {
-    case 'CYCLING': return !!race.hasBikeGpx;
-    case 'RUNNING': return !!race.hasRunGpx;
-    case 'TRIATHLON': return !!race.hasBikeGpx && !!race.hasRunGpx;
-    case 'SWIMMING': return true;
-    default: return !!race.hasBikeGpx;
+    case 'CYCLING':
+      return !!race.hasBikeGpx;
+    case 'RUNNING':
+      return !!race.hasRunGpx;
+    case 'TRIATHLON':
+      return !!race.hasBikeGpx && !!race.hasRunGpx;
+    case 'SWIMMING':
+      return true;
+    default:
+      return !!race.hasBikeGpx;
   }
 }
 
@@ -173,7 +199,7 @@ export function applyRaceFilters(races: Race[], criteria: RaceFilterCriteria): R
   const in12Months = new Date(today);
   in12Months.setMonth(in12Months.getMonth() + 12);
 
-  return races.filter(r => {
+  return races.filter((r) => {
     if (criteria.distances.size > 0) {
       if (!r.distanceCategory || !criteria.distances.has(r.distanceCategory)) return false;
     }
@@ -200,7 +226,12 @@ export function applyRaceFilters(races: Race[], criteria: RaceFilterCriteria): R
 export function missingGpxDisciplines(race: Race): string[] {
   const missing: string[] = [];
   const sport = race.sport?.toUpperCase();
-  if (sport === 'CYCLING' || sport === 'TRIATHLON' || !sport || !['RUNNING', 'SWIMMING'].includes(sport)) {
+  if (
+    sport === 'CYCLING' ||
+    sport === 'TRIATHLON' ||
+    !sport ||
+    !['RUNNING', 'SWIMMING'].includes(sport)
+  ) {
     if (!race.hasBikeGpx) missing.push('Bike');
   }
   if (sport === 'RUNNING' || sport === 'TRIATHLON') {

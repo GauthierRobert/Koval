@@ -1,14 +1,24 @@
-import {ChangeDetectionStrategy, Component, DestroyRef, inject, Input, OnChanges, OnInit, signal} from '@angular/core';
-import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {AsyncPipe, DatePipe} from '@angular/common';
-import {ActivatedRoute, Router} from '@angular/router';
-import {ClubGazetteService} from '../../../../../../services/club-gazette.service';
+import { TranslateModule } from '@ngx-translate/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  inject,
+  Input,
+  OnChanges,
+  OnInit,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { AsyncPipe, DatePipe } from '@angular/common';
+import { ActivatedRoute, Router } from '@angular/router';
+import { ClubGazetteService } from '../../../../../../services/club-gazette.service';
 import {
   ClubGazetteEditionResponse,
   ClubGazetteEditionSummary,
 } from '../../../../../../models/club-gazette.model';
-import {ClubGazetteReaderComponent} from './club-gazette-reader.component';
-import {ClubGazetteComposerComponent} from './club-gazette-composer.component';
+import { ClubGazetteReaderComponent } from './club-gazette-reader.component';
+import { ClubGazetteComposerComponent } from './club-gazette-composer.component';
 
 type View = 'list' | 'reader' | 'composer';
 
@@ -24,7 +34,13 @@ type View = 'list' | 'reader' | 'composer';
 @Component({
   selector: 'app-club-gazette-tab',
   standalone: true,
-  imports: [AsyncPipe, DatePipe, ClubGazetteReaderComponent, ClubGazetteComposerComponent],
+  imports: [
+    TranslateModule,
+    AsyncPipe,
+    DatePipe,
+    ClubGazetteReaderComponent,
+    ClubGazetteComposerComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './club-gazette-tab.component.html',
   styleUrls: ['./club-gazette-tab.component.css'],
@@ -43,22 +59,20 @@ export class ClubGazetteTabComponent implements OnInit, OnChanges {
   readonly editions$ = this.gazetteService.editions$;
 
   ngOnInit(): void {
-    this.route.queryParamMap
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((params) => {
-        const v = params.get('view');
-        const editionId = params.get('editionId');
-        if (v === 'reader' && editionId) {
-          this.selectedEditionId.set(editionId);
-          this.view.set('reader');
-        } else if (v === 'composer') {
-          this.selectedEditionId.set(null);
-          this.view.set('composer');
-        } else {
-          this.selectedEditionId.set(null);
-          this.view.set('list');
-        }
-      });
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const v = params.get('view');
+      const editionId = params.get('editionId');
+      if (v === 'reader' && editionId) {
+        this.selectedEditionId.set(editionId);
+        this.view.set('reader');
+      } else if (v === 'composer') {
+        this.selectedEditionId.set(null);
+        this.view.set('composer');
+      } else {
+        this.selectedEditionId.set(null);
+        this.view.set('list');
+      }
+    });
   }
 
   ngOnChanges(): void {
@@ -67,10 +81,11 @@ export class ClubGazetteTabComponent implements OnInit, OnChanges {
 
   private refresh(): void {
     this.gazetteService.loadEditions(this.clubId);
-    this.gazetteService.getCurrentDraft(this.clubId)
+    this.gazetteService
+      .getCurrentDraft(this.clubId)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: d => this.currentDraft.set(d),
+        next: (d) => this.currentDraft.set(d),
         error: () => this.currentDraft.set(null),
       });
   }

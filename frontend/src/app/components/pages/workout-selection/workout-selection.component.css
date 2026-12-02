@@ -90,11 +90,8 @@
 }
 
 .page-h2 b {
-  background: var(--accent-gradient);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
   font-weight: 700;
+  color: var(--accent-color);
 }
 
 .lib-tophd-actions {
@@ -323,12 +320,9 @@
 .hero-content h1 {
   font-size: var(--text-4xl);
   margin-bottom: 1.5rem;
-  background: var(--accent-gradient);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
   font-family: var(--font-display);
   letter-spacing: -0.03em;
+  color: var(--text-color);
 }
 
 .hero-content p {
@@ -347,7 +341,7 @@
   font-weight: 700;
   cursor: pointer;
   transition: all 0.25s var(--ease-spring);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.15);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15);
 }
 
 .cta-btn:hover {
@@ -356,13 +350,21 @@
 }
 
 /* ── Utility: visibility ──────────────────────────────────────────── */
-.mobile-only { display: none; }
-.desktop-only { display: flex; }
+.mobile-only {
+  display: none;
+}
+.desktop-only {
+  display: flex;
+}
 
 /* ── Responsive: Tablet & large phones ─────────────────────────────── */
 @media (max-width: 768px) {
-  .mobile-only { display: flex; }
-  .desktop-only { display: none !important; }
+  .mobile-only {
+    display: flex;
+  }
+  .desktop-only {
+    display: none !important;
+  }
 
   .selection-layout {
     flex-direction: column;

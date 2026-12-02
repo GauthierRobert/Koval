@@ -1,24 +1,34 @@
-<div class="app-container">
-  <main class="main-content">
+<div class="app-container" [class.app-container--bare]="(showChrome$ | async) === false">
+  @if (showChrome$ | async) {
+    <a class="skip-link" href="#main-content">{{ 'NAV.SKIP_TO_CONTENT' | translate }}</a>
+    <app-nav />
+  }
+  <main class="main-content" id="main-content" tabindex="-1">
     @if (showChrome$ | async) {
-      <app-top-bar />
+      <app-install-banner />
     }
-    <div class="page-content" [class.page-content--bare]="(showChrome$ | async) === false">
+    <div class="page-content">
       <router-outlet />
     </div>
   </main>
 
   <!-- Global Overlays -->
   @if (showDeviceManager$ | async) {
-    <app-device-manager />
+    @defer {
+      <app-device-manager />
+    }
   }
   @if (showSettings$ | async) {
-    <app-settings />
+    @defer {
+      <app-settings />
+    }
   }
 
   <!-- Live Workout Overlay -->
   @if ((executionState$ | async)?.isActive || (executionState$ | async)?.finalSummary) {
-    <app-live-dashboard />
+    @defer {
+      <app-live-dashboard />
+    }
   }
 
   <!-- CGU acceptance modal (blocks usage until accepted) -->

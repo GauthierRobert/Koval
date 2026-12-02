@@ -36,7 +36,7 @@
           <app-dashboard-focus-card
             [upcomingWorkouts]="vm.upcoming"
             [todayKey]="todayKey"
-            [userName]="vm.user?.displayName ?? 'Athlete'"
+            [userName]="vm.user?.displayName ?? ('COMMON.ATHLETE' | translate)"
             [userAlias]="vm.user?.alias ?? null"
             [todayDate]="todayDate"
             [ftp]="vm.form.ftp ?? null"
@@ -111,7 +111,7 @@
                   —
                 }
               </span>
-              <span class="kpi-delta mono">vs 28d avg</span>
+              <span class="kpi-delta mono">{{ 'DASHBOARD.KPI_RAMP_VS_AVG' | translate }}</span>
             </div>
           </div>
 
@@ -122,13 +122,24 @@
               <div class="chart-hd">
                 <div class="chart-hd-left">
                   <span class="chart-title">{{ 'DASHBOARD.CARD_VOLUME' | translate }}</span>
-                  <span class="chart-subtitle mono">· stacked by sport · 10 wks</span>
+                  <span class="chart-subtitle mono">{{
+                    'DASHBOARD.VOLUME_SUBTITLE' | translate
+                  }}</span>
                 </div>
                 <div class="chart-hd-right">
                   <div class="chart-legend mono">
-                    <span><span class="legend-dot legend-dot--bike"></span>Bike</span>
-                    <span><span class="legend-dot legend-dot--run"></span>Run</span>
-                    <span><span class="legend-dot legend-dot--swim"></span>Swim</span>
+                    <span
+                      ><span class="legend-dot legend-dot--bike"></span
+                      >{{ 'DASHBOARD.LEGEND_BIKE' | translate }}</span
+                    >
+                    <span
+                      ><span class="legend-dot legend-dot--run"></span
+                      >{{ 'DASHBOARD.LEGEND_RUN' | translate }}</span
+                    >
+                    <span
+                      ><span class="legend-dot legend-dot--swim"></span
+                      >{{ 'DASHBOARD.LEGEND_SWIM' | translate }}</span
+                    >
                   </div>
                   <div class="chart-tabs mono">
                     <button
@@ -136,7 +147,7 @@
                       [class.active]="volumeMetric === 'time'"
                       (click)="volumeMetric = 'time'"
                     >
-                      Time
+                      {{ 'DASHBOARD.VOLUME_TAB_TIME' | translate }}
                     </button>
                     <button
                       class="chart-tab"
@@ -150,7 +161,7 @@
                       [class.active]="volumeMetric === 'distance'"
                       (click)="volumeMetric = 'distance'"
                     >
-                      Dist
+                      {{ 'DASHBOARD.VOLUME_TAB_DIST' | translate }}
                     </button>
                   </div>
                 </div>
@@ -179,7 +190,7 @@
 
               @if (hasAnyActivity(vm.weekMetrics)) {
                 <div class="mix-body">
-                  <div class="mix-donut" [attr.aria-label]="'7-day sport distribution'">
+                  <div class="mix-donut" [attr.aria-label]="'DASHBOARD.MIX_ARIA' | translate">
                     <svg viewBox="0 0 42 42" class="donut-svg">
                       <circle class="donut-track" cx="21" cy="21" r="15.915" />
                       @for (seg of donutSegments(vm.weekMetrics); track seg.sport) {

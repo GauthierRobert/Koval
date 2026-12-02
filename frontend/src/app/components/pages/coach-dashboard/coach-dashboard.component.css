@@ -1,6 +1,6 @@
 .coach-container {
   padding: 0;
-  height: calc(100vh - 64px);
+  height: var(--app-content-height);
   display: flex;
   flex-direction: row;
   background: var(--bg-color);
@@ -391,7 +391,7 @@
   .coach-container {
     flex-direction: column;
     height: auto;
-    min-height: calc(100vh - 64px);
+    min-height: var(--app-content-height);
   }
 
   .main-area {

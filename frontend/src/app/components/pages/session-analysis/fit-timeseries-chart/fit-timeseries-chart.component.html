@@ -5,9 +5,9 @@
         type="button"
         class="zoom-reset"
         (click)="resetZoom()"
-        title="Reset zoom (Ctrl/⌘ + scroll or pinch to zoom)"
+        [title]="'SESSION_ANALYSIS.RESET_ZOOM_TITLE' | translate"
       >
-        Reset zoom
+        {{ 'SESSION_ANALYSIS.RESET_ZOOM' | translate }}
       </button>
     }
     @if (showPrimary) {

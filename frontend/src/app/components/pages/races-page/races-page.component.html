@@ -1,29 +1,43 @@
 <div class="rp-wrap">
-
   <!-- ─────── Header ─────── -->
   <header class="rp-hd">
     <div class="rp-hd-left">
-      <span class="rp-eyebrow">CATALOGUE · COMPÉTITIONS PUBLIQUES</span>
+      <span class="rp-eyebrow">{{ 'RACES.EYEBROW' | translate }}</span>
       <h1 class="rp-title">
-        Toutes les <span class="rp-title-accent">courses</span>
+        {{ 'RACES.TITLE_LEAD' | translate }}
+        <span class="rp-title-accent">{{ 'RACES.TITLE_ACCENT' | translate }}</span>
       </h1>
     </div>
     <div class="rp-hd-right">
       <label class="rp-search">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-             stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="11" cy="11" r="7"/>
-          <path d="m20 20-3.5-3.5"/>
+        <svg
+          width="13"
+          height="13"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.4"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" />
         </svg>
-        <input type="text"
-               [ngModel]="searchQuery()"
-               (ngModelChange)="onSearchChange($event)"
-               placeholder="Rechercher : Nice, IRONMAN, Roth…"/>
+        <input
+          type="text"
+          [ngModel]="searchQuery()"
+          (ngModelChange)="onSearchChange($event)"
+          [placeholder]="'RACES.SEARCH_PLACEHOLDER' | translate"
+        />
         <kbd class="rp-kbd">⌘K</kbd>
       </label>
       <button class="rp-btn-create" (click)="toggleCreateRace()">
         <span class="rp-btn-plus">+</span>
-        {{ isCreatingRace() ? ('RACES.BTN_CANCEL_CREATE' | translate) : 'CRÉER' }}
+        {{
+          isCreatingRace()
+            ? ('RACES.BTN_CANCEL_CREATE' | translate)
+            : ('RACES.BTN_CREATE' | translate)
+        }}
       </button>
     </div>
   </header>
@@ -33,14 +47,18 @@
     <div class="rp-create-panel">
       <div class="rp-create-row">
         <label>{{ 'RACES.FIELD_RACE_TITLE_LABEL' | translate }}</label>
-        <input class="rp-create-input"
-               [ngModel]="newRaceTitle()"
-               (ngModelChange)="setNewRaceTitle($event)"
-               [placeholder]="'RACES.FIELD_RACE_TITLE_PLACEHOLDER' | translate"/>
+        <input
+          class="rp-create-input"
+          [ngModel]="newRaceTitle()"
+          (ngModelChange)="setNewRaceTitle($event)"
+          [placeholder]="'RACES.FIELD_RACE_TITLE_PLACEHOLDER' | translate"
+        />
       </div>
-      <button class="rp-create-cta"
-              [disabled]="!newRaceTitle().trim() || isAiCompleting()"
-              (click)="createAndCompleteRace()">
+      <button
+        class="rp-create-cta"
+        [disabled]="!newRaceTitle().trim() || isAiCompleting()"
+        (click)="createAndCompleteRace()"
+      >
         @if (!isAiCompleting()) {
           {{ 'RACES.BTN_CREATE_AI_COMPLETE' | translate }}
         } @else {
@@ -53,20 +71,21 @@
 
   <!-- ─────── Main grid ─────── -->
   <div class="rp-grid">
-
     <!-- ━━━ LEFT — Filter rail ━━━ -->
     <aside class="rp-filters">
       <!-- Sport -->
       <section class="rp-fg">
         <header class="rp-fg-hd">
-          <span class="rp-fg-lbl">SPORT</span>
-          <span class="rp-fg-note">exclusif</span>
+          <span class="rp-fg-lbl">{{ 'RACES.FILTER_SPORT' | translate }}</span>
+          <span class="rp-fg-note">{{ 'RACES.FILTER_EXCLUSIVE' | translate }}</span>
         </header>
         <div class="rp-sport-list">
           @for (s of sportFacetsView(); track s.id) {
-            <button class="rp-sport-row"
-                    [class.active]="selectedSport() === s.id"
-                    (click)="selectSport(s.id)">
+            <button
+              class="rp-sport-row"
+              [class.active]="selectedSport() === s.id"
+              (click)="selectSport(s.id)"
+            >
               <span class="rp-sport-dot rp-sport-dot--{{ s.id.toLowerCase() }}"></span>
               <span class="rp-sport-lbl">{{ s.label }}</span>
               <span class="mono tnum rp-sport-ct">{{ s.count }}</span>
@@ -82,16 +101,20 @@
       @if (distancePresets().length > 0) {
         <section class="rp-fg">
           <header class="rp-fg-hd">
-            <span class="rp-fg-lbl">DISTANCE</span>
+            <span class="rp-fg-lbl">{{ 'RACES.FILTER_DISTANCE' | translate }}</span>
             @if (distanceFilters().size > 0) {
               <span class="rp-fg-ct">{{ distanceFilters().size }}</span>
             }
           </header>
           <div class="rp-chip-list">
             @for (d of distancePresets(); track d.value) {
-              <button class="rp-chip"
-                      [class.active]="distanceFilters().has(d.value)"
-                      (click)="toggleDistance(d.value)">{{ d.label }}</button>
+              <button
+                class="rp-chip"
+                [class.active]="distanceFilters().has(d.value)"
+                (click)="toggleDistance(d.value)"
+              >
+                {{ d.label }}
+              </button>
             }
           </div>
         </section>
@@ -101,16 +124,18 @@
       @if (countryFacets().length > 0) {
         <section class="rp-fg">
           <header class="rp-fg-hd">
-            <span class="rp-fg-lbl">PAYS</span>
+            <span class="rp-fg-lbl">{{ 'RACES.FILTER_COUNTRY' | translate }}</span>
             @if (selectedCountry()) {
               <span class="rp-fg-ct">1</span>
             }
           </header>
           <div class="rp-country-list">
             @for (c of countryFacets(); track c.country) {
-              <button class="rp-country-row"
-                      [class.active]="selectedCountry() === c.country"
-                      (click)="selectCountry(c.country)">
+              <button
+                class="rp-country-row"
+                [class.active]="selectedCountry() === c.country"
+                (click)="selectCountry(c.country)"
+              >
                 <span class="rp-flag">{{ countryFlag(c.country) }}</span>
                 <span class="rp-cname">{{ c.country || 'XX' }}</span>
                 <span class="mono tnum rp-cn">{{ c.raceCount }}</span>
@@ -123,17 +148,29 @@
       <!-- Date -->
       <section class="rp-fg">
         <header class="rp-fg-hd">
-          <span class="rp-fg-lbl">DATE</span>
+          <span class="rp-fg-lbl">{{ 'RACES.FILTER_DATE' | translate }}</span>
         </header>
         <div class="rp-chip-list">
-          <button class="rp-chip" [class.active]="datePreset() === '12m'"
-                  (click)="setDatePreset('12m')">12 prochains mois
+          <button
+            class="rp-chip"
+            [class.active]="datePreset() === '12m'"
+            (click)="setDatePreset('12m')"
+          >
+            {{ 'RACES.FILTER_NEXT_12_MONTHS' | translate }}
           </button>
-          <button class="rp-chip" [class.active]="datePreset() === 'y2026'"
-                  (click)="setDatePreset('y2026')">2026
+          <button
+            class="rp-chip"
+            [class.active]="datePreset() === 'y2026'"
+            (click)="setDatePreset('y2026')"
+          >
+            2026
           </button>
-          <button class="rp-chip" [class.active]="datePreset() === 'y2027'"
-                  (click)="setDatePreset('y2027')">2027
+          <button
+            class="rp-chip"
+            [class.active]="datePreset() === 'y2027'"
+            (click)="setDatePreset('y2027')"
+          >
+            2027
           </button>
         </div>
       </section>
@@ -141,22 +178,36 @@
       <!-- Verification -->
       <section class="rp-fg">
         <header class="rp-fg-hd">
-          <span class="rp-fg-lbl">VÉRIFICATION</span>
+          <span class="rp-fg-lbl">{{ 'RACES.FILTER_VERIFICATION' | translate }}</span>
         </header>
         <div class="rp-chip-list">
-          <button class="rp-chip" [class.active]="verifiedFilter() === 'all'"
-                  (click)="setVerifiedFilter('all')">Toutes
+          <button
+            class="rp-chip"
+            [class.active]="verifiedFilter() === 'all'"
+            (click)="setVerifiedFilter('all')"
+          >
+            {{ 'RACES.FILTER_ALL' | translate }}
           </button>
-          <button class="rp-chip" [class.active]="verifiedFilter() === 'verified'"
-                  (click)="setVerifiedFilter('verified')">Vérifiées
+          <button
+            class="rp-chip"
+            [class.active]="verifiedFilter() === 'verified'"
+            (click)="setVerifiedFilter('verified')"
+          >
+            {{ 'RACES.FILTER_VERIFIED' | translate }}
           </button>
-          <button class="rp-chip" [class.active]="verifiedFilter() === 'community'"
-                  (click)="setVerifiedFilter('community')">Communautaires
+          <button
+            class="rp-chip"
+            [class.active]="verifiedFilter() === 'community'"
+            (click)="setVerifiedFilter('community')"
+          >
+            {{ 'RACES.FILTER_COMMUNITY' | translate }}
           </button>
         </div>
       </section>
 
-      <button class="rp-reset" (click)="resetFilters()">↺ Réinitialiser les filtres</button>
+      <button class="rp-reset" (click)="resetFilters()">
+        ↺ {{ 'RACES.RESET_FILTERS' | translate }}
+      </button>
     </aside>
 
     <!-- ━━━ MIDDLE — List ━━━ -->
@@ -164,9 +215,9 @@
       <header class="rp-list-hd">
         <div class="rp-count">
           <b class="mono tnum">{{ filteredRaces().length }}</b>
-          <span> sur </span>
+          <span> {{ 'RACES.COUNT_OF' | translate }} </span>
           <b class="mono tnum">{{ browseResults()?.totalElements ?? 0 }}</b>
-          <span> courses</span>
+          <span> {{ 'RACES.COUNT_RACES' | translate }}</span>
         </div>
         <div class="rp-active-filters">
           @if (selectedSport(); as sport) {
@@ -187,13 +238,15 @@
         }
 
         @for (r of filteredRaces(); track r.id) {
-          <article class="rp-card"
-                   [class.selected]="selectedRaceId() === r.id"
-                   [class.past]="isPast(r)"
-                   (click)="selectRace(r)">
+          <article
+            class="rp-card"
+            [class.selected]="selectedRaceId() === r.id"
+            [class.past]="isPast(r)"
+            (click)="selectRace(r)"
+          >
             <!-- Date block -->
             <div class="rp-date-block">
-              <div class="rp-mo">{{ monthAbbr(r.scheduledDate) }}</div>
+              <div class="rp-mo">{{ monthAbbr(r.scheduledDate) | translate }}</div>
               <div class="rp-dom">{{ domDay(r.scheduledDate) }}</div>
               <div class="rp-yr">'{{ shortYear(r.scheduledDate) }}</div>
             </div>
@@ -205,7 +258,7 @@
                   <span class="rp-flag-inline">{{ countryFlag(r.country) }}</span>
                   <span class="rp-card-name">{{ r.title }}</span>
                   @if (r.verified) {
-                    <span class="rp-verif" title="Vérifiée">✓</span>
+                    <span class="rp-verif" [title]="'RACES.VERIFIED_TITLE' | translate">✓</span>
                   }
                 </h3>
                 @if (r.distance) {
@@ -219,7 +272,9 @@
                 }
                 @if (daysUntil(r.scheduledDate) !== null && daysUntil(r.scheduledDate)! >= 0) {
                   <span class="rp-sep">·</span>
-                  <span>D−{{ daysUntil(r.scheduledDate) }}j</span>
+                  <span>{{
+                    'RACES.COUNTDOWN_SHORT' | translate: { days: daysUntil(r.scheduledDate) }
+                  }}</span>
                 }
               </div>
 
@@ -241,21 +296,56 @@
 
             <!-- GPX ring + arrow -->
             <div class="rp-card-aside">
-              <svg class="rp-gpx-ring" width="34" height="34" viewBox="0 0 34 34"
-                   [attr.title]="gpxCount(r) + '/' + gpxTotal(r) + ' traces GPX'">
-                <circle cx="17" cy="17" r="12" fill="none"
-                        stroke="rgba(255,255,255,0.06)" stroke-width="2.5"/>
-                <circle cx="17" cy="17" r="12" fill="none"
-                        [attr.stroke]="gpxCount(r) === gpxTotal(r) ? 'var(--success-color)' : (gpxCount(r) > 0 ? 'var(--accent-color)' : 'rgba(255,255,255,0.18)')"
-                        stroke-width="2.5"
-                        [attr.stroke-dasharray]="gpxRingDashArray(r, 75.4)"
-                        stroke-dashoffset="0"
-                        transform="rotate(-90 17 17)"
-                        stroke-linecap="round"/>
-                <text x="17" y="20" text-anchor="middle"
-                      font-family="var(--font-display), sans-serif"
-                      font-size="9" font-weight="700"
-                      [attr.fill]="gpxCount(r) === gpxTotal(r) ? 'var(--success-color)' : (gpxCount(r) > 0 ? 'var(--accent-color)' : 'rgba(255,255,255,0.35)')">
+              <svg
+                class="rp-gpx-ring"
+                width="34"
+                height="34"
+                viewBox="0 0 34 34"
+                [attr.title]="
+                  'RACES.GPX_TRACES_TITLE' | translate: { count: gpxCount(r), total: gpxTotal(r) }
+                "
+              >
+                <circle
+                  cx="17"
+                  cy="17"
+                  r="12"
+                  fill="none"
+                  stroke="rgba(255,255,255,0.06)"
+                  stroke-width="2.5"
+                />
+                <circle
+                  cx="17"
+                  cy="17"
+                  r="12"
+                  fill="none"
+                  [attr.stroke]="
+                    gpxCount(r) === gpxTotal(r)
+                      ? 'var(--success-color)'
+                      : gpxCount(r) > 0
+                        ? 'var(--accent-color)'
+                        : 'rgba(255,255,255,0.18)'
+                  "
+                  stroke-width="2.5"
+                  [attr.stroke-dasharray]="gpxRingDashArray(r, 75.4)"
+                  stroke-dashoffset="0"
+                  transform="rotate(-90 17 17)"
+                  stroke-linecap="round"
+                />
+                <text
+                  x="17"
+                  y="20"
+                  text-anchor="middle"
+                  font-family="var(--font-display), sans-serif"
+                  font-size="9"
+                  font-weight="700"
+                  [attr.fill]="
+                    gpxCount(r) === gpxTotal(r)
+                      ? 'var(--success-color)'
+                      : gpxCount(r) > 0
+                        ? 'var(--accent-color)'
+                        : 'rgba(255,255,255,0.35)'
+                  "
+                >
                   {{ gpxCount(r) }}/{{ gpxTotal(r) }}
                 </text>
               </svg>
@@ -271,8 +361,13 @@
         @if (browseResults(); as results) {
           @if (results.totalPages > 1 && browsePage() < results.totalPages - 1) {
             <button class="rp-load-more" (click)="loadMore()">
-              Charger plus
-              <span class="mono"> · page {{ browsePage() + 2 }} / {{ results.totalPages }}</span>
+              {{ 'RACES.LOAD_MORE' | translate }}
+              <span class="mono">
+                {{
+                  'RACES.LOAD_MORE_PAGE'
+                    | translate: { current: browsePage() + 2, total: results.totalPages }
+                }}</span
+              >
             </button>
           }
         }
@@ -285,35 +380,70 @@
         @if (editingRaceId() !== race.id) {
           <!-- Hero -->
           <div class="rp-hero">
-            <svg class="rp-hero-bg" viewBox="0 0 600 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-              @for (line of [0,1,2,3,4,5,6,7]; track line) {
-                <path [attr.d]="'M0,' + (30 + line * 22) + ' Q150,' + (10 + line * 22) + ' 300,' + (40 + line * 22) + ' T600,' + (20 + line * 22)"
-                      fill="none" stroke="rgba(255,255,255,0.03)" stroke-width="0.8"/>
+            <svg
+              class="rp-hero-bg"
+              viewBox="0 0 600 220"
+              preserveAspectRatio="xMidYMid slice"
+              aria-hidden="true"
+            >
+              @for (line of [0, 1, 2, 3, 4, 5, 6, 7]; track line) {
+                <path
+                  [attr.d]="
+                    'M0,' +
+                    (30 + line * 22) +
+                    ' Q150,' +
+                    (10 + line * 22) +
+                    ' 300,' +
+                    (40 + line * 22) +
+                    ' T600,' +
+                    (20 + line * 22)
+                  "
+                  fill="none"
+                  stroke="rgba(255,255,255,0.03)"
+                  stroke-width="0.8"
+                />
               }
-              <path d="M0,190 Q120,170 200,180 T380,160 T600,190 L600,220 L0,220 Z"
-                    fill="rgba(255,255,255,0.025)"/>
-              <path d="M40,205 Q120,185 200,195 T360,175 Q450,165 520,180 T600,170"
-                    fill="none" stroke="var(--accent-color)" stroke-width="1.8"
-                    stroke-dasharray="5 4" stroke-linecap="round" opacity="0.35"/>
+              <path
+                d="M0,190 Q120,170 200,180 T380,160 T600,190 L600,220 L0,220 Z"
+                fill="rgba(255,255,255,0.025)"
+              />
+              <path
+                d="M40,205 Q120,185 200,195 T360,175 Q450,165 520,180 T600,170"
+                fill="none"
+                stroke="var(--accent-color)"
+                stroke-width="1.8"
+                stroke-dasharray="5 4"
+                stroke-linecap="round"
+                opacity="0.35"
+              />
             </svg>
             <div class="rp-hero-grad"></div>
             <div class="rp-hero-tag">
               <span class="rp-hero-flag">{{ countryFlag(race.country) }}</span>
-              <span class="mono">{{ race.country }} · {{ race.region?.toUpperCase() || race.location?.toUpperCase() }}</span>
+              <span class="mono"
+                >{{ race.country }} ·
+                {{ race.region?.toUpperCase() || race.location?.toUpperCase() }}</span
+              >
             </div>
             <div class="rp-hero-title-row">
               <h2>{{ race.title }}</h2>
               @if (race.verified) {
-                <span class="rp-verif-big" title="Vérifiée">✓ VÉRIFIÉE</span>
+                <span class="rp-verif-big" [title]="'RACES.VERIFIED_TITLE' | translate"
+                  >✓ {{ 'RACES.VERIFIED_BADGE' | translate }}</span
+                >
               }
             </div>
             <div class="rp-hero-date mono">
-              <span>{{ monthAbbr(race.scheduledDate) }} {{ domDay(race.scheduledDate) }},
-                {{ race.scheduledDate?.slice(0, 4) }}</span>
+              <span
+                >{{ monthAbbr(race.scheduledDate) | translate }} {{ domDay(race.scheduledDate) }},
+                {{ race.scheduledDate?.slice(0, 4) }}</span
+              >
               @if (daysUntil(race.scheduledDate) !== null && daysUntil(race.scheduledDate)! >= 0) {
-                <span class="rp-hero-cd">D−{{ daysUntil(race.scheduledDate) }} jours</span>
+                <span class="rp-hero-cd">{{
+                  'RACES.COUNTDOWN_LONG' | translate: { days: daysUntil(race.scheduledDate) }
+                }}</span>
               } @else if (isPast(race)) {
-                <span class="rp-hero-cd rp-hero-cd--past">terminée</span>
+                <span class="rp-hero-cd rp-hero-cd--past">{{ 'RACES.FINISHED' | translate }}</span>
               }
             </div>
           </div>
@@ -321,16 +451,18 @@
           <!-- Stats strip -->
           <div class="rp-stats-strip">
             <div class="rp-stat">
-              <small>DIST. TOTALE</small>
+              <small>{{ 'RACES.STAT_TOTAL_DISTANCE' | translate }}</small>
               <b class="mono tnum">{{ totalDistanceKm(race) }} <small>km</small></b>
             </div>
             <div class="rp-stat">
-              <small>DÉNIVELÉ +</small>
-              <b class="mono tnum">{{ race.elevationGainM ? (race.elevationGainM | number:'1.0-0') : '—' }}
-                <small>m</small></b>
+              <small>{{ 'RACES.STAT_ELEVATION' | translate }}</small>
+              <b class="mono tnum"
+                >{{ race.elevationGainM ? (race.elevationGainM | number: '1.0-0') : '—' }}
+                <small>m</small></b
+              >
             </div>
             <div class="rp-stat">
-              <small>STATUT GPX</small>
+              <small>{{ 'RACES.STAT_GPX_STATUS' | translate }}</small>
               <b class="mono tnum rp-stat-gpx">{{ gpxCount(race) }}/{{ gpxTotal(race) }}</b>
             </div>
           </div>
@@ -338,35 +470,47 @@
           <!-- GPX legs -->
           <div class="rp-section">
             <header class="rp-section-hd">
-              <span class="rp-eyebrow rp-eyebrow--accent">PARCOURS · TRACES GPX</span>
+              <span class="rp-eyebrow rp-eyebrow--accent">{{
+                'RACES.SECTION_COURSE' | translate
+              }}</span>
             </header>
             @for (disc of getGpxDisciplines(race); track disc) {
-              <div class="rp-leg rp-leg--{{ disc }}"
-                   [class.has-gpx]="hasGpx(race, disc)">
+              <div class="rp-leg rp-leg--{{ disc }}" [class.has-gpx]="hasGpx(race, disc)">
                 <span class="rp-leg-tag">{{ disc | uppercase }}</span>
                 <div class="rp-leg-info">
                   <span class="rp-leg-dist mono">
                     @if (getDisciplineDistanceKm(race, disc); as km) {
-                      {{ km | number:'1.1-1' }} km
+                      {{ km | number: '1.1-1' }} km
                     } @else {
                       —
                     }
                   </span>
                   @if (hasGpx(race, disc) && getLoopCount(race, disc) > 1) {
-                    <span class="rp-leg-meta mono">×{{ getLoopCount(race, disc) }} boucles</span>
+                    <span class="rp-leg-meta mono"
+                      >×{{ getLoopCount(race, disc) }} {{ 'RACES.LOOPS_LABEL' | translate }}</span
+                    >
                   }
                 </div>
                 <div class="rp-leg-right">
                   @if (hasGpx(race, disc)) {
                     <svg class="rp-leg-thumb" width="40" height="18" viewBox="0 0 40 20">
-                      <path d="M2,14 L7,8 L11,12 L16,4 L22,10 L28,6 L34,14 L38,8"
-                            fill="none" stroke="currentColor" stroke-width="1.5"
-                            stroke-linecap="round" stroke-linejoin="round"/>
+                      <path
+                        d="M2,14 L7,8 L11,12 L16,4 L22,10 L28,6 L34,14 L38,8"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.5"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      />
                     </svg>
                     <label class="rp-leg-action">
-                      ↻ Remplacer
-                      <input type="file" accept=".gpx" hidden
-                             (change)="onGpxFileSelected($event, race, disc)">
+                      ↻ {{ 'RACES.GPX_REPLACE' | translate }}
+                      <input
+                        type="file"
+                        accept=".gpx"
+                        hidden
+                        (change)="onGpxFileSelected($event, race, disc)"
+                      />
                     </label>
                   } @else {
                     <label class="rp-leg-upload">
@@ -374,10 +518,14 @@
                         <span class="rp-loader rp-loader--sm"></span>
                         {{ 'RACES.GPX_UPLOADING' | translate }}
                       } @else {
-                        + IMPORTER GPX
+                        + {{ 'RACES.GPX_IMPORT' | translate }}
                       }
-                      <input type="file" accept=".gpx" hidden
-                             (change)="onGpxFileSelected($event, race, disc)">
+                      <input
+                        type="file"
+                        accept=".gpx"
+                        hidden
+                        (change)="onGpxFileSelected($event, race, disc)"
+                      />
                     </label>
                   }
                 </div>
@@ -389,44 +537,58 @@
           @if (race.description) {
             <div class="rp-section">
               <header class="rp-section-hd">
-                <span class="rp-eyebrow">DESCRIPTION</span>
+                <span class="rp-eyebrow">{{ 'RACES.SECTION_DESCRIPTION' | translate }}</span>
               </header>
               <p class="rp-desc">{{ race.description }}</p>
               @if (race.website) {
-                <a class="rp-link" [href]="race.website" target="_blank" rel="noopener">→ {{ race.website }}</a>
+                <a class="rp-link" [href]="race.website" target="_blank" rel="noopener"
+                  >→ {{ race.website }}</a
+                >
               }
             </div>
           } @else if (race.website) {
             <div class="rp-section">
-              <a class="rp-link" [href]="race.website" target="_blank" rel="noopener">→ {{ race.website }}</a>
+              <a class="rp-link" [href]="race.website" target="_blank" rel="noopener"
+                >→ {{ race.website }}</a
+              >
             </div>
           }
 
           <!-- Actions -->
           <div class="rp-actions">
-            <button class="rp-action-primary"
-                    [class.added]="addedRaceIds().has(race.id)"
-                    [disabled]="addedRaceIds().has(race.id)"
-                    (click)="addToMyGoals(race)">
+            <button
+              class="rp-action-primary"
+              [class.added]="addedRaceIds().has(race.id)"
+              [disabled]="addedRaceIds().has(race.id)"
+              (click)="addToMyGoals(race)"
+            >
               @if (addedRaceIds().has(race.id)) {
                 ✓ {{ 'RACES.BTN_ADDED' | translate }}
               } @else {
                 ★ {{ 'RACES.BTN_ADD_TO_GOALS' | translate }}
               }
             </button>
-            <button class="rp-action-ghost"
-                    [disabled]="!canSimulate(race)"
-                    [title]="canSimulate(race) ? '' : getSimulateDisabledReason(race)"
-                    (click)="simulateRace(race)">
+            <button
+              class="rp-action-ghost"
+              [disabled]="!canSimulate(race)"
+              [title]="canSimulate(race) ? '' : getSimulateDisabledReason(race)"
+              (click)="simulateRace(race)"
+            >
               ▶ {{ 'RACES.BTN_SIMULATE' | translate }}
             </button>
-            <button class="rp-action-ghost"
-                    [routerLink]="['/races', race.id, 'briefing']"
-                    [title]="'RACES.BTN_BRIEFING_TITLE' | translate">
+            <button
+              class="rp-action-ghost"
+              [routerLink]="['/races', race.id, 'briefing']"
+              [title]="'RACES.BTN_BRIEFING_TITLE' | translate"
+            >
               📋 {{ 'RACES.BTN_BRIEFING' | translate }}
             </button>
             @if (isOwnRace(race)) {
-              <button class="rp-action-icon" (click)="startEdit(race)" [title]="'RACES.BTN_EDIT_RACE_TITLE' | translate">
+              <button
+                class="rp-action-icon"
+                (click)="startEdit(race)"
+                [title]="'RACES.BTN_EDIT_RACE_TITLE' | translate"
+              >
                 ✎
               </button>
             }
@@ -437,25 +599,41 @@
             <span>id: {{ race.id }}</span>
             @if (race.createdBy) {
               <span>·</span>
-              <span>créée par {{ isOwnRace(race) ? 'vous' : '@' + race.createdBy.slice(0, 8) }}</span>
+              <span>{{
+                'RACES.CREATED_BY'
+                  | translate
+                    : {
+                        author: isOwnRace(race)
+                          ? ('RACES.CREATED_BY_YOU' | translate)
+                          : '@' + race.createdBy.slice(0, 8),
+                      }
+              }}</span>
             }
           </div>
         } @else {
           <!-- Edit form -->
           <div class="rp-edit">
             <header class="rp-section-hd">
-              <span class="rp-eyebrow rp-eyebrow--accent">ÉDITION DE LA COURSE</span>
+              <span class="rp-eyebrow rp-eyebrow--accent">{{
+                'RACES.SECTION_EDIT' | translate
+              }}</span>
             </header>
             <div class="rp-edit-grid">
               <div class="rp-edit-field rp-edit-field--full">
                 <label>{{ 'RACES.EDIT_FIELD_TITLE' | translate }}</label>
-                <input class="rp-edit-input" [ngModel]="editForm().title"
-                       (ngModelChange)="onEditFieldChange('title', $event)"/>
+                <input
+                  class="rp-edit-input"
+                  [ngModel]="editForm().title"
+                  (ngModelChange)="onEditFieldChange('title', $event)"
+                />
               </div>
               <div class="rp-edit-field">
                 <label>{{ 'RACES.EDIT_FIELD_SPORT' | translate }}</label>
-                <select class="rp-edit-input" [ngModel]="editForm().sport"
-                        (ngModelChange)="onEditFieldChange('sport', $event)">
+                <select
+                  class="rp-edit-input"
+                  [ngModel]="editForm().sport"
+                  (ngModelChange)="onEditFieldChange('sport', $event)"
+                >
                   <option value="CYCLING">{{ 'RACES.SPORT_CYCLING' | translate }}</option>
                   <option value="RUNNING">{{ 'RACES.SPORT_RUNNING' | translate }}</option>
                   <option value="SWIMMING">{{ 'RACES.SPORT_SWIMMING' | translate }}</option>
@@ -465,14 +643,20 @@
               </div>
               <div class="rp-edit-field">
                 <label>{{ 'RACES.EDIT_FIELD_DISTANCE' | translate }}</label>
-                <input class="rp-edit-input" [ngModel]="editForm().distance"
-                       (ngModelChange)="onEditFieldChange('distance', $event)"
-                       [placeholder]="'RACES.EDIT_FIELD_DISTANCE_PLACEHOLDER' | translate"/>
+                <input
+                  class="rp-edit-input"
+                  [ngModel]="editForm().distance"
+                  (ngModelChange)="onEditFieldChange('distance', $event)"
+                  [placeholder]="'RACES.EDIT_FIELD_DISTANCE_PLACEHOLDER' | translate"
+                />
               </div>
               <div class="rp-edit-field">
                 <label>{{ 'RACES.EDIT_FIELD_DISTANCE_CATEGORY' | translate }}</label>
-                <select class="rp-edit-input" [ngModel]="editForm().distanceCategory ?? ''"
-                        (ngModelChange)="onEditFieldChange('distanceCategory', $event || null)">
+                <select
+                  class="rp-edit-input"
+                  [ngModel]="editForm().distanceCategory ?? ''"
+                  (ngModelChange)="onEditFieldChange('distanceCategory', $event || null)"
+                >
                   <option value="">—</option>
                   @for (d of distancePresetsBySport[editForm().sport ?? '']; track d.value) {
                     <option [value]="d.value">{{ d.label }}</option>
@@ -481,54 +665,93 @@
               </div>
               <div class="rp-edit-field">
                 <label>{{ 'RACES.EDIT_FIELD_LOCATION' | translate }}</label>
-                <input class="rp-edit-input" [ngModel]="editForm().location"
-                       (ngModelChange)="onEditFieldChange('location', $event)"/>
+                <input
+                  class="rp-edit-input"
+                  [ngModel]="editForm().location"
+                  (ngModelChange)="onEditFieldChange('location', $event)"
+                />
               </div>
               <div class="rp-edit-field">
                 <label>{{ 'RACES.EDIT_FIELD_COUNTRY' | translate }}</label>
-                <input class="rp-edit-input" [ngModel]="editForm().country"
-                       (ngModelChange)="onEditFieldChange('country', $event)"/>
+                <input
+                  class="rp-edit-input"
+                  [ngModel]="editForm().country"
+                  (ngModelChange)="onEditFieldChange('country', $event)"
+                />
               </div>
               <div class="rp-edit-field">
                 <label>{{ 'RACES.EDIT_FIELD_SCHEDULED_DATE' | translate }}</label>
-                <input class="rp-edit-input" type="date" [ngModel]="editForm().scheduledDate"
-                       (ngModelChange)="onEditFieldChange('scheduledDate', $event)"/>
+                <input
+                  class="rp-edit-input"
+                  type="date"
+                  [ngModel]="editForm().scheduledDate"
+                  (ngModelChange)="onEditFieldChange('scheduledDate', $event)"
+                />
               </div>
               <div class="rp-edit-field">
                 <label>{{ 'RACES.EDIT_FIELD_ELEVATION' | translate }}</label>
-                <input class="rp-edit-input" type="number" [ngModel]="editForm().elevationGainM"
-                       (ngModelChange)="onEditFieldChange('elevationGainM', $event)"/>
+                <input
+                  class="rp-edit-input"
+                  type="number"
+                  [ngModel]="editForm().elevationGainM"
+                  (ngModelChange)="onEditFieldChange('elevationGainM', $event)"
+                />
               </div>
               <div class="rp-edit-field">
                 <label>{{ 'RACES.EDIT_FIELD_SWIM' | translate }}</label>
-                <input class="rp-edit-input" type="number" [ngModel]="editForm().swimDistanceM"
-                       (ngModelChange)="onEditFieldChange('swimDistanceM', $event)"/>
+                <input
+                  class="rp-edit-input"
+                  type="number"
+                  [ngModel]="editForm().swimDistanceM"
+                  (ngModelChange)="onEditFieldChange('swimDistanceM', $event)"
+                />
               </div>
               <div class="rp-edit-field">
                 <label>{{ 'RACES.EDIT_FIELD_BIKE' | translate }}</label>
-                <input class="rp-edit-input" type="number" [ngModel]="editForm().bikeDistanceM"
-                       (ngModelChange)="onEditFieldChange('bikeDistanceM', $event)"/>
+                <input
+                  class="rp-edit-input"
+                  type="number"
+                  [ngModel]="editForm().bikeDistanceM"
+                  (ngModelChange)="onEditFieldChange('bikeDistanceM', $event)"
+                />
               </div>
               <div class="rp-edit-field">
                 <label>{{ 'RACES.EDIT_FIELD_RUN' | translate }}</label>
-                <input class="rp-edit-input" type="number" [ngModel]="editForm().runDistanceM"
-                       (ngModelChange)="onEditFieldChange('runDistanceM', $event)"/>
+                <input
+                  class="rp-edit-input"
+                  type="number"
+                  [ngModel]="editForm().runDistanceM"
+                  (ngModelChange)="onEditFieldChange('runDistanceM', $event)"
+                />
               </div>
               <div class="rp-edit-field rp-edit-field--full">
                 <label>{{ 'RACES.EDIT_FIELD_WEBSITE' | translate }}</label>
-                <input class="rp-edit-input" [ngModel]="editForm().website"
-                       (ngModelChange)="onEditFieldChange('website', $event)" placeholder="https://..."/>
+                <input
+                  class="rp-edit-input"
+                  [ngModel]="editForm().website"
+                  (ngModelChange)="onEditFieldChange('website', $event)"
+                  placeholder="https://..."
+                />
               </div>
               <div class="rp-edit-field rp-edit-field--full">
                 <label>{{ 'RACES.EDIT_FIELD_DESCRIPTION' | translate }}</label>
-                <textarea class="rp-edit-input rp-edit-textarea" rows="4"
-                          [ngModel]="editForm().description"
-                          (ngModelChange)="onEditFieldChange('description', $event)"></textarea>
+                <textarea
+                  class="rp-edit-input rp-edit-textarea"
+                  rows="4"
+                  [ngModel]="editForm().description"
+                  (ngModelChange)="onEditFieldChange('description', $event)"
+                ></textarea>
               </div>
             </div>
             <div class="rp-edit-actions">
-              <button class="rp-action-primary" [disabled]="isSavingEdit()" (click)="saveEdit(race)">
-                {{ isSavingEdit() ? ('RACES.BTN_SAVING' | translate) : ('RACES.BTN_SAVE' | translate) }}
+              <button
+                class="rp-action-primary"
+                [disabled]="isSavingEdit()"
+                (click)="saveEdit(race)"
+              >
+                {{
+                  isSavingEdit() ? ('RACES.BTN_SAVING' | translate) : ('RACES.BTN_SAVE' | translate)
+                }}
               </button>
               <button class="rp-action-ghost" [disabled]="isSavingEdit()" (click)="cancelEdit()">
                 {{ 'RACES.BTN_CANCEL' | translate }}
@@ -538,7 +761,7 @@
         }
       } @else {
         <div class="rp-detail-empty">
-          <span>Sélectionne une course pour voir les détails</span>
+          <span>{{ 'RACES.DETAIL_EMPTY' | translate }}</span>
         </div>
       }
     </aside>

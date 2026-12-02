@@ -47,6 +47,7 @@ import {
   submitSelect as submitSelectFlow,
   SubmitDeps,
 } from './training-action-modal.submit';
+import { toDateKey } from '../../../utils/date.utils';
 
 export type { TrainingActionMode };
 
@@ -226,7 +227,7 @@ export class TrainingActionModalComponent implements OnInit, OnChanges {
       if (this.preselectedDate) {
         this.selectedDate = this.preselectedDate;
       } else if (this.mode === 'self-schedule') {
-        this.selectedDate = new Date().toISOString().slice(0, 10);
+        this.selectedDate = toDateKey(new Date());
       }
       if (this.preselectedTrainingId) {
         this.selectedTrainingId = this.preselectedTrainingId;

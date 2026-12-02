@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { from, Observable } from 'rxjs';
-import { map, shareReplay, switchMap } from 'rxjs/operators';
+import { from, Observable, throwError } from 'rxjs';
+import { catchError, map, shareReplay, switchMap } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 import {
   computeIF as _computeIF,
@@ -153,6 +153,11 @@ export class MetricsService {
       entry = this.downloadStoredFit(sessionId).pipe(
         switchMap((buffer) => from(this.parseFitFile(buffer))),
         map((result) => result.records),
+        // Never cache a failure: evict so the next caller retries the download.
+        catchError((err) => {
+          this.fitRecordsCache.delete(sessionId);
+          return throwError(() => err);
+        }),
         shareReplay({ bufferSize: 1, refCount: false }),
       );
       this.fitRecordsCache.set(sessionId, entry);

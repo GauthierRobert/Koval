@@ -1,3 +1,4 @@
+import { TranslateModule } from '@ngx-translate/core';
 import {
   AfterViewChecked,
   AfterViewInit,
@@ -45,7 +46,7 @@ import {
 @Component({
   selector: 'app-fit-timeseries-chart',
   standalone: true,
-  imports: [CommonModule],
+  imports: [TranslateModule, CommonModule],
   templateUrl: './fit-timeseries-chart.component.html',
   styleUrl: './fit-timeseries-chart.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

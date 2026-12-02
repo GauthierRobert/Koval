@@ -1,18 +1,29 @@
-import {ChangeDetectionStrategy, Component, computed, DestroyRef, inject, Input, OnInit, output, signal} from '@angular/core';
-import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {FormsModule} from '@angular/forms';
-import {firstValueFrom} from 'rxjs';
-import {ClubGazetteService} from '../../../../../../services/club-gazette.service';
-import {AuthService} from '../../../../../../services/auth.service';
+import { TranslateModule } from '@ngx-translate/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  Input,
+  OnInit,
+  output,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { firstValueFrom } from 'rxjs';
+import { ClubGazetteService } from '../../../../../../services/club-gazette.service';
+import { AuthService } from '../../../../../../services/auth.service';
 import {
   ClubGazetteEditionResponse,
   ClubGazettePostResponse,
   CreateGazettePostRequest,
   GazettePostType,
 } from '../../../../../../models/club-gazette.model';
-import {KovalPhotoUploaderComponent} from '../../../../../shared/koval-photo-uploader/koval-photo-uploader.component';
-import {GazetteComposerAsideLeftComponent} from './composer-aside/gazette-composer-aside-left.component';
-import {GazetteComposerAsideRightComponent} from './composer-aside/gazette-composer-aside-right.component';
+import { KovalPhotoUploaderComponent } from '../../../../../shared/koval-photo-uploader/koval-photo-uploader.component';
+import { GazetteComposerAsideLeftComponent } from './composer-aside/gazette-composer-aside-left.component';
+import { GazetteComposerAsideRightComponent } from './composer-aside/gazette-composer-aside-right.component';
 
 interface PostTypeTile {
   value: GazettePostType;
@@ -22,11 +33,36 @@ interface PostTypeTile {
 }
 
 const POST_TYPES: PostTypeTile[] = [
-  {value: 'REFLECTION', label: 'Reflection', hint: 'Free thought · week summary', icon: 'spark'},
-  {value: 'SESSION_RECAP', label: 'Session recap', hint: 'Debrief a club session', icon: 'run'},
-  {value: 'RACE_RESULT', label: 'Race result', hint: 'Share a race finish', icon: 'flag'},
-  {value: 'PERSONAL_WIN', label: 'Personal win', hint: 'PR · milestone · achievement', icon: 'trophy'},
-  {value: 'SHOUTOUT', label: 'Shoutout', hint: 'Recognise a teammate', icon: 'heart'},
+  {
+    value: 'REFLECTION',
+    label: 'CLUB_GAZETTE.TYPE_REFLECTION',
+    hint: 'CLUB_GAZETTE.TYPE_REFLECTION_HINT',
+    icon: 'spark',
+  },
+  {
+    value: 'SESSION_RECAP',
+    label: 'CLUB_GAZETTE.TYPE_SESSION_RECAP',
+    hint: 'CLUB_GAZETTE.TYPE_SESSION_RECAP_HINT',
+    icon: 'run',
+  },
+  {
+    value: 'RACE_RESULT',
+    label: 'CLUB_GAZETTE.TYPE_RACE_RESULT',
+    hint: 'CLUB_GAZETTE.TYPE_RACE_RESULT_HINT',
+    icon: 'flag',
+  },
+  {
+    value: 'PERSONAL_WIN',
+    label: 'CLUB_GAZETTE.TYPE_PERSONAL_WIN',
+    hint: 'CLUB_GAZETTE.TYPE_PERSONAL_WIN_HINT',
+    icon: 'trophy',
+  },
+  {
+    value: 'SHOUTOUT',
+    label: 'CLUB_GAZETTE.TYPE_SHOUTOUT',
+    hint: 'CLUB_GAZETTE.TYPE_SHOUTOUT_HINT',
+    icon: 'heart',
+  },
 ];
 
 const TITLE_MAX = 100;
@@ -46,6 +82,7 @@ const CONTENT_MAX = 2000;
   selector: 'club-gazette-composer',
   standalone: true,
   imports: [
+    TranslateModule,
     FormsModule,
     KovalPhotoUploaderComponent,
     GazetteComposerAsideLeftComponent,
@@ -85,9 +122,9 @@ export class ClubGazetteComposerComponent implements OnInit {
 
   readonly photoCount = computed(() => this.mediaIds().length);
   readonly canSubmit = computed(
-    () => !this.submitting() && this.content().trim().length > 0 && this.draft() !== null
+    () => !this.submitting() && this.content().trim().length > 0 && this.draft() !== null,
   );
-  readonly currentTile = computed(() => POST_TYPES.find(t => t.value === this.type())!);
+  readonly currentTile = computed(() => POST_TYPES.find((t) => t.value === this.type())!);
   readonly titleCount = computed(() => this.title().length);
   readonly contentCount = computed(() => this.content().length);
 
@@ -96,38 +133,36 @@ export class ClubGazetteComposerComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
 
   ngOnInit(): void {
-    this.gazetteService.getCurrentDraft(this.clubId)
+    this.gazetteService
+      .getCurrentDraft(this.clubId)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: d => {
+        next: (d) => {
           this.draft.set(d);
           this.loadPosts(d.id);
         },
-        error: e => this.error.set(extractError(e)),
+        error: (e) => this.error.set(extractError(e)),
       });
 
-    this.authService.user$
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(u => {
-        if (u) this.authorName.set(u.displayName || 'You');
-      });
+    this.authService.user$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((u) => {
+      if (u) this.authorName.set(u.displayName || '');
+    });
   }
 
   private loadPosts(editionId: string): void {
     this.gazetteService.loadPosts(this.clubId, editionId);
-    this.gazetteService.posts$
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(res => {
-        if (!res) return;
-        this.recentPosts.set(res.posts);
-        this.draftPostsCount.set(res.posts.length);
-        this.draftPhotosCount.set(res.posts.reduce((a, p) => a + p.photos.length, 0));
-      });
+    this.gazetteService.posts$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((res) => {
+      if (!res) return;
+      this.recentPosts.set(res.posts);
+      this.draftPostsCount.set(res.posts.length);
+      this.draftPhotosCount.set(res.posts.reduce((a, p) => a + p.photos.length, 0));
+    });
 
-    this.gazetteService.myCurrentDraftPosts(this.clubId)
+    this.gazetteService
+      .myCurrentDraftPosts(this.clubId)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: posts => this.myDraftPosts.set(posts),
+        next: (posts) => this.myDraftPosts.set(posts),
         error: () => {},
       });
   }
@@ -139,15 +174,15 @@ export class ClubGazetteComposerComponent implements OnInit {
   }
 
   toggleAttach(): void {
-    this.attachOpen.update(v => !v);
+    this.attachOpen.update((v) => !v);
   }
 
   onMediaUploaded(mediaId: string): void {
-    this.mediaIds.update(arr => [...arr, mediaId]);
+    this.mediaIds.update((arr) => [...arr, mediaId]);
   }
 
   removePhoto(id: string): void {
-    this.mediaIds.update(arr => arr.filter(x => x !== id));
+    this.mediaIds.update((arr) => arr.filter((x) => x !== id));
   }
 
   cancel(): void {
@@ -164,8 +199,10 @@ export class ClubGazetteComposerComponent implements OnInit {
       type: this.type(),
       title: this.title().trim() || null,
       content: this.content().trim(),
-      linkedSessionId: this.type() === 'SESSION_RECAP' ? this.linkedSessionId().trim() || null : null,
-      linkedRaceGoalId: this.type() === 'RACE_RESULT' ? this.linkedRaceGoalId().trim() || null : null,
+      linkedSessionId:
+        this.type() === 'SESSION_RECAP' ? this.linkedSessionId().trim() || null : null,
+      linkedRaceGoalId:
+        this.type() === 'RACE_RESULT' ? this.linkedRaceGoalId().trim() || null : null,
       mediaIds: this.mediaIds(),
     };
 
@@ -182,9 +219,10 @@ export class ClubGazetteComposerComponent implements OnInit {
 
 function extractError(e: unknown): string {
   if (e && typeof e === 'object' && 'error' in e) {
-    const err = (e as {error: unknown}).error;
+    const err = (e as { error: unknown }).error;
     if (typeof err === 'string') return err;
-    if (err && typeof err === 'object' && 'message' in err) return String((err as {message: unknown}).message);
+    if (err && typeof err === 'object' && 'message' in err)
+      return String((err as { message: unknown }).message);
   }
   if (e instanceof Error) return e.message;
   return 'Unknown error';

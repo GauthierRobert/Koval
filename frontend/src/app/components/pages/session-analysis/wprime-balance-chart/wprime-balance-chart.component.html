@@ -52,7 +52,14 @@
         role="region"
         [attr.aria-label]="'SESSION_ANALYSIS.WPRIME_HELP_TITLE' | translate"
       >
-        <button type="button" class="help-close" (click)="closeHelp()" aria-label="Close">×</button>
+        <button
+          type="button"
+          class="help-close"
+          (click)="closeHelp()"
+          [attr.aria-label]="'COMMON.CLOSE' | translate"
+        >
+          ×
+        </button>
         <div class="help-section">
           <h4>{{ 'SESSION_ANALYSIS.WPRIME_HELP_HOW_TITLE' | translate }}</h4>
           <p>{{ 'SESSION_ANALYSIS.WPRIME_HELP_HOW_BODY' | translate }}</p>

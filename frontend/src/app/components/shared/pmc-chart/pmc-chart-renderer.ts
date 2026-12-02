@@ -1,6 +1,7 @@
 import { PmcDataPoint } from '../../../services/metrics.service';
 import { PRIORITY_COLORS, RaceGoal } from '../../../services/race-goal.service';
 import { addDaysToDate, dateToDays, getSportColor, roundRect } from './pmc-chart.utils';
+import { toDateKey } from '../../../utils/date.utils';
 
 export interface PmcRenderInput {
   data: PmcDataPoint[];
@@ -200,7 +201,7 @@ export function drawPmcChart(canvas: HTMLCanvasElement, input: PmcRenderInput): 
   if (viewSpan <= 0) return;
   const xOf = (date: string) => mL + ((dateToDays(date) - viewStartDays) / viewSpan) * cW;
 
-  const today = new Date().toISOString().split('T')[0];
+  const today = toDateKey(new Date());
   const vis = visibleIndices(points, input.viewStartDate, input.viewEndDate);
 
   let maxLoad = 100,

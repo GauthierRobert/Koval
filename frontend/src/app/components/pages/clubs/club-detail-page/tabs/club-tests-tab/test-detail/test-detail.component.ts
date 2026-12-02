@@ -1,5 +1,15 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  EventEmitter,
+  Input,
+  OnChanges,
+  Output,
+  SimpleChanges,
+  inject,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
 import { ClubDetail } from '../../../../../../../models/club.model';
@@ -20,6 +30,7 @@ import { ApplyReferencesConfirmModalComponent } from '../apply-references-confir
 import { AuthService } from '../../../../../../../services/auth.service';
 import { TranslateService } from '@ngx-translate/core';
 import { sportLabelKey, targetLabelKey, unitLabelKey } from '../test-display.utils';
+import { toDateKey } from '../../../../../../../utils/date.utils';
 
 @Component({
   selector: 'app-test-detail',
@@ -62,7 +73,9 @@ export class TestDetailComponent implements OnChanges {
   newIterationLabel = '';
 
   constructor() {
-    this.authService.user$.subscribe((u) => (this.currentUserId = u?.id ?? null));
+    this.authService.user$
+      .pipe(takeUntilDestroyed())
+      .subscribe((u) => (this.currentUserId = u?.id ?? null));
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -80,7 +93,7 @@ export class TestDetailComponent implements OnChanges {
     if (!this.newIterationLabel.trim()) return;
     const req: CreateIterationRequest = {
       label: this.newIterationLabel.trim(),
-      startDate: new Date().toISOString().substring(0, 10),
+      startDate: toDateKey(new Date()),
       endDate: null,
       closeCurrent: true,
     };
@@ -90,7 +103,9 @@ export class TestDetailComponent implements OnChanges {
   }
 
   closeIteration(iteration: ClubTestIteration): void {
-    const msg = this.translate.instant('CLUB_TESTS.CLOSE_ITERATION_CONFIRM', { label: iteration.label });
+    const msg = this.translate.instant('CLUB_TESTS.CLOSE_ITERATION_CONFIRM', {
+      label: iteration.label,
+    });
     if (!confirm(msg)) return;
     this.testService.closeIteration(this.club.id, this.testId, iteration.id).subscribe();
   }
@@ -171,7 +186,10 @@ export class TestDetailComponent implements OnChanges {
     return results.filter((r) => r.athleteId === this.currentUserId);
   }
 
-  selectedIteration(iterations: ClubTestIteration[], id: string | null): ClubTestIteration | undefined {
+  selectedIteration(
+    iterations: ClubTestIteration[],
+    id: string | null,
+  ): ClubTestIteration | undefined {
     return iterations.find((i) => i.id === id) ?? undefined;
   }
 
@@ -181,13 +199,21 @@ export class TestDetailComponent implements OnChanges {
 
   sportColor(sport: string): { bg: string; border: string; text: string } {
     return (
-      SPORT_BANNER_COLORS[sport] ?? { bg: 'rgba(255,157,0,0.15)', border: '#ff9d00', text: '#ff9d00' }
+      SPORT_BANNER_COLORS[sport] ?? {
+        bg: 'rgba(255,157,0,0.15)',
+        border: '#ff9d00',
+        text: '#ff9d00',
+      }
     );
   }
 
   formatSegmentValue(seg: TestSegment, value: number | undefined): string {
     if (value === undefined || value === null) return '—';
-    if (seg.resultUnit === 'SECONDS' || seg.resultUnit === 'PACE_S_PER_KM' || seg.resultUnit === 'PACE_S_PER_100M') {
+    if (
+      seg.resultUnit === 'SECONDS' ||
+      seg.resultUnit === 'PACE_S_PER_KM' ||
+      seg.resultUnit === 'PACE_S_PER_100M'
+    ) {
       return this.formatSeconds(value);
     }
     if (seg.resultUnit === 'WATTS') return `${Math.round(value)} W`;

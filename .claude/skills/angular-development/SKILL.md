@@ -98,7 +98,7 @@ Use these instead of hardcoding colors, spacing, or sizes:
 - **Typography:** `--text-xs` (0.625rem) to `--text-2xl` (1.5rem)
 - **Radius:** `--radius-sm` (6px), `--radius-md` (10px), `--radius-lg` (14px), `--radius-xl` (20px)
 - **Shadows:** `--shadow-sm`, `--shadow-md`, `--shadow-lg`
-- **Layout:** `--page-padding`, `--sidebar-width`, `--topbar-height`, `--card-padding`
+- **Layout:** `--page-padding`, `--sidebar-width`, `--app-content-height` (full-height pages), `--card-padding`
 
 ### Component CSS Rules
 

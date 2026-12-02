@@ -9,6 +9,19 @@ description: Use when creating or modifying HTML templates and CSS styles for An
 
 This project uses a dark-first glassmorphism design language with an orange accent. Every UI element must feel intentional, consistent, and accessible. Design for the smallest screen first in your head, then implement desktop-first with `max-width` breakpoints.
 
+## App Shell & Navigation
+
+- Navigation is a **left sidebar** (desktop, collapsible to a 68px rail) and a **bottom tab bar + drawer** (mobile ≤768px), rendered by `components/layout/app-nav/`. There is no top bar.
+- Every destination is declared once in `app-nav/nav-config.ts`; the sidebar, mobile tabs and the ⌘K command palette all read from it. Secondary/account pages go in `ACCOUNT_ITEMS` (user menu + palette), not the sidebar.
+- Account actions (settings, memberships, connected apps, theme, language, logout) live in the sidebar user menu — never add more icon buttons to page headers for them.
+- Full-height pages size themselves with `var(--app-content-height)`; never `calc(100vh - 64px)`.
+
+## Copy & Casing
+
+- **Sentence case** for all copy: titles, buttons, tabs, menu items ("Create workout", not "CREATE WORKOUT"). Translation strings are written in sentence case; if a tiny label must be uppercase, do it in CSS (`text-transform: uppercase`) so the string stays reusable.
+- Keep acronyms and brands as-is (FTP, TSS, CTL, Strava, Garmin).
+- No gradient-filled text for titles — solid `--text-color`; use `--accent-color` on at most one highlighted word.
+
 ## Visual Hierarchy
 
 Every screen must have a clear reading order. Users scan in an F-pattern: top-left first, then across, then down.
@@ -17,7 +30,7 @@ Every screen must have a clear reading order. Users scan in an F-pattern: top-le
 
 | Level | Purpose | Styling |
 |-------|---------|---------|
-| **1. Page title** | What page am I on? | `--text-xl`, weight 700, `--text-color` |
+| **1. Page title** | What page am I on? | `--font-display`, `--text-2xl`, weight 700, `--tracking-tight`, `--text-color` |
 | **2. Section label** | What group is this? | `--text-xs`, weight 700, uppercase, `--text-dim`, letter-spacing 0.1em |
 | **3. Card title** | What is this item? | 13-15px, weight 700, `--text-color` |
 | **4. Body text** | Details and descriptions | `--text-sm`, weight 400-500, `--text-color` |
@@ -163,6 +176,7 @@ Cards are the primary content container. Follow the glassmorphism system.
 ### Buttons
 
 - **Primary action:** `.btn-primary` (filled orange) — one per section/card
+- **View switchers** (week/month, time/TSS/distance): segmented control — neutral track (`--overlay-5`), active segment `--surface-color` + `--shadow-sm`; not an accent-filled pill
 - **Secondary action:** `.btn-ghost-neutral` (transparent, neutral hover)
 - **Destructive action:** `.btn-ghost` (transparent, red hover) or `.btn-danger`
 - **Loading state:** add `.btn-spinner` element inside, disable button

@@ -12,6 +12,7 @@ import { CoachService } from '../../../services/coach.service';
 import { PmcChartComponent } from '../../shared/pmc-chart/pmc-chart.component';
 import { ChartPanelSkeletonComponent } from '../../shared/skeleton/chart-panel-skeleton/chart-panel-skeleton.component';
 import { RaceGoal, RaceGoalService } from '../../../services/race-goal.service';
+import { toDateKey } from '../../../utils/date.utils';
 
 @Component({
   selector: 'app-pmc-page',
@@ -130,8 +131,8 @@ export class PmcPageComponent implements OnInit {
       from.setDate(from.getDate() - 365);
       const to = new Date(now);
       to.setDate(to.getDate() + 90);
-      const fromStr = from.toISOString().split('T')[0];
-      const toStr = to.toISOString().split('T')[0];
+      const fromStr = toDateKey(from);
+      const toStr = toDateKey(to);
       this.coachService.getAthletePmc(this.athleteId, fromStr, toStr).subscribe({
         next: (data) => {
           this.pmcDataSubject.next(data);
@@ -147,7 +148,7 @@ export class PmcPageComponent implements OnInit {
     } else {
       const from = new Date();
       from.setDate(from.getDate() - 365);
-      const fromStr = from.toISOString().split('T')[0];
+      const fromStr = toDateKey(from);
       const toStr = this.today();
       this.metricsService.getPmc(fromStr, toStr).subscribe({
         next: (data) => {
@@ -280,13 +281,13 @@ export class PmcPageComponent implements OnInit {
   }
 
   private today(): string {
-    return new Date().toISOString().split('T')[0];
+    return toDateKey(new Date());
   }
 
   private addDays(date: Date, days: number): string {
     const d = new Date(date);
     d.setDate(d.getDate() + days);
-    return d.toISOString().split('T')[0];
+    return toDateKey(d);
   }
 
   private toDays(date: string): number {
@@ -296,6 +297,6 @@ export class PmcPageComponent implements OnInit {
   private addDaysStr(date: string, n: number): string {
     const d = new Date(date + 'T12:00:00');
     d.setDate(d.getDate() + n);
-    return d.toISOString().split('T')[0];
+    return toDateKey(d);
   }
 }

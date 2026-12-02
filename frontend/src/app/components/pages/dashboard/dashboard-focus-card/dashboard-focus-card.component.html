@@ -5,10 +5,10 @@
   <div class="rail-body">
     <div class="rail-date mono">
       {{ todayDate | date: 'EEEE d MMMM' }} <span class="rail-date-dot">·</span>
-      <span>WK {{ weekMeta() }}</span>
+      <span>{{ 'DASHBOARD.RAIL_WEEK_SHORT' | translate }} {{ weekMeta() }}</span>
     </div>
     <div class="rail-greet">
-      Hello, <b>{{ userName }}</b>
+      {{ 'DASHBOARD.RAIL_HELLO' | translate }} <b>{{ userName }}</b>
       @if (userAlias) {
         <div class="rail-greet-alias mono">{{ userAlias }}</div>
       }

@@ -113,33 +113,60 @@
         </button>
       </div>
       <div class="nav-controls">
-        <button (click)="navigateWeek(-1)" data-testid="nav-btn-prev">
-          &lt;
-          {{
-            viewMode === 'week'
-              ? ('CALENDAR.NAV_PREV_WEEK' | translate)
-              : ('CALENDAR.NAV_PREV_MONTH' | translate)
-          }}
-        </button>
         <button class="today-btn" (click)="goToToday()" data-testid="nav-btn-today">
           {{ 'CALENDAR.NAV_TODAY' | translate }}
         </button>
-        @if (viewMode === 'week') {
-          <span class="date-range"
-            >{{ startDate | date: 'MMM d' }} - {{ endDate | date: 'MMM d, y' }}</span
+        <button
+          class="step-btn"
+          (click)="navigateWeek(-1)"
+          data-testid="nav-btn-prev"
+          [attr.aria-label]="
+            (viewMode === 'week' ? 'CALENDAR.NAV_PREV_WEEK' : 'CALENDAR.NAV_PREV_MONTH') | translate
+          "
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
           >
-        }
-        @if (viewMode === 'month') {
-          <span class="date-range">{{ startDate | date: 'MMMM yyyy' }}</span>
-        }
-        <button (click)="navigateWeek(1)" data-testid="nav-btn-next">
-          {{
-            viewMode === 'week'
-              ? ('CALENDAR.NAV_NEXT_WEEK' | translate)
-              : ('CALENDAR.NAV_NEXT_MONTH' | translate)
-          }}
-          &gt;
+            <path d="m15 18-6-6 6-6" />
+          </svg>
         </button>
+        <button
+          class="step-btn"
+          (click)="navigateWeek(1)"
+          data-testid="nav-btn-next"
+          [attr.aria-label]="
+            (viewMode === 'week' ? 'CALENDAR.NAV_NEXT_WEEK' : 'CALENDAR.NAV_NEXT_MONTH') | translate
+          "
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m9 18 6-6-6-6" />
+          </svg>
+        </button>
+        <span class="date-range" aria-live="polite">
+          @if (viewMode === 'week') {
+            {{ startDate | date: 'MMM d' }} – {{ endDate | date: 'MMM d, y' }}
+          } @else {
+            {{ startDate | date: 'MMMM yyyy' }}
+          }
+        </span>
       </div>
     </div>
   </div>

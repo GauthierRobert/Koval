@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
 import { AnalyticsService } from '../../../../services/analytics.service';
 import { DashboardVolumeChartComponent } from '../../dashboard/dashboard-volume-chart/dashboard-volume-chart.component';
+import { toDateKey } from '../../../../utils/date.utils';
 
 type VolumeMetric = 'time' | 'tss' | 'distance';
 
@@ -30,8 +31,8 @@ export class VolumePageComponent implements OnInit {
     const to = new Date();
     const from = new Date();
     from.setDate(from.getDate() - 90);
-    this.dateTo = to.toISOString().split('T')[0];
-    this.dateFrom = from.toISOString().split('T')[0];
+    this.dateTo = toDateKey(to);
+    this.dateFrom = toDateKey(from);
     this.loadData();
   }
 
