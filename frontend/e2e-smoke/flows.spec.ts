@@ -117,7 +117,14 @@ test.describe('command palette', () => {
     test.skip(isMobile, 'keyboard shortcut is desktop-only');
     await page.goto('/dashboard');
     await expect(page.locator('#main-content')).toBeVisible();
-    await page.keyboard.press('Control+k');
+    await expect(page.locator('app-nav')).toBeVisible();
+    // Retry the shortcut until the palette opens: under load the first keypress can land
+    // before the shell's keyboard listener is attached.
+    const dialog = page.getByRole('dialog');
+    await expect(async () => {
+      if ((await dialog.count()) === 0) await page.keyboard.press('Control+k');
+      await expect(dialog).toBeVisible({ timeout: 1000 });
+    }).toPass({ timeout: 10000 });
     const input = page.getByPlaceholder(/search/i).last();
     await input.fill('volume');
     await page.keyboard.press('Enter');

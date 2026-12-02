@@ -16,18 +16,25 @@ export function isGroupStart(msg: ChatMessage, index: number, messages: ChatMess
 /** Show a date separator line above this message if it's a new calendar day. */
 export function isNewDay(msg: ChatMessage, index: number, messages: ChatMessage[]): boolean {
   if (index === 0) return true;
-  return new Date(messages[index - 1].createdAt).toDateString() !== new Date(msg.createdAt).toDateString();
+  return (
+    new Date(messages[index - 1].createdAt).toDateString() !==
+    new Date(msg.createdAt).toDateString()
+  );
 }
 
-/** Human-friendly date label for chat separators. */
-export function formatChatDate(isoDate: string): string {
+/** Human-friendly date label for chat separators; `labels` carries the translated words. */
+export function formatChatDate(
+  isoDate: string,
+  labels: { today: string; yesterday: string },
+  locale?: string,
+): string {
   const d = new Date(isoDate);
   const today = new Date();
-  if (d.toDateString() === today.toDateString()) return 'Today';
+  if (d.toDateString() === today.toDateString()) return labels.today;
   const yesterday = new Date(today);
   yesterday.setDate(yesterday.getDate() - 1);
-  if (d.toDateString() === yesterday.toDateString()) return 'Yesterday';
-  return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  if (d.toDateString() === yesterday.toDateString()) return labels.yesterday;
+  return d.toLocaleDateString(locale, { weekday: 'short', month: 'short', day: 'numeric' });
 }
 
 /** Idempotency nonce for message posts. */

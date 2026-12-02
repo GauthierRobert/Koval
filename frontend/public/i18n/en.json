@@ -60,7 +60,8 @@
     "REMOVE": "Remove",
     "AVATAR_ALT": "avatar",
     "ACTIONS": "Actions",
-    "BRICK": "Brick"
+    "BRICK": "Brick",
+    "THIS_WEEK": "This week"
   },
   "NAV": {
     "MAIN_LABEL": "Main navigation",
@@ -2753,7 +2754,8 @@
     "LINK_EMPTY_RACE_GOAL": "None of your race goals falls within this edition's period. Pick another post type to share something else.",
     "HINT_PICK_SESSION": "Choose the session to publish",
     "HINT_PICK_RACE_GOAL": "Choose the race to publish",
-    "HINT_WRITE_CONTENT": "Write something to publish"
+    "HINT_WRITE_CONTENT": "Write something to publish",
+    "ERROR_GENERIC": "Something went wrong. Please try again."
   },
   "CHAT": {
     "JOIN": "Join chat",
@@ -2769,7 +2771,9 @@
     "COMPOSER_PLACEHOLDER": "Type a message…",
     "NOT_A_MEMBER": "You are not a member of this chat.",
     "LOADING": "Loading chat…",
-    "UNAVAILABLE": "Chat is not available yet."
+    "UNAVAILABLE": "Chat is not available yet.",
+    "DATE_TODAY": "Today",
+    "DATE_YESTERDAY": "Yesterday"
   },
   "AI_FEEDBACK": {
     "TITLE": "AI analyses",

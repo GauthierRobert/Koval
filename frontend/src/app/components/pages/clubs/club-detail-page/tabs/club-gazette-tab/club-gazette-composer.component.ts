@@ -1,4 +1,4 @@
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -152,6 +152,11 @@ export class ClubGazetteComposerComponent implements OnInit {
   private gazetteService = inject(ClubGazetteService);
   private authService = inject(AuthService);
   private destroyRef = inject(DestroyRef);
+  private translate = inject(TranslateService);
+
+  private genericError(): string {
+    return this.translate.instant('CLUB_GAZETTE.ERROR_GENERIC');
+  }
 
   ngOnInit(): void {
     this.gazetteService
@@ -162,7 +167,7 @@ export class ClubGazetteComposerComponent implements OnInit {
           this.draft.set(d);
           this.loadPosts(d.id);
         },
-        error: (e) => this.error.set(extractError(e)),
+        error: (e) => this.error.set(extractError(e) ?? this.genericError()),
       });
 
     this.authService.user$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((u) => {
@@ -227,14 +232,14 @@ export class ClubGazetteComposerComponent implements OnInit {
       await firstValueFrom(this.gazetteService.createPost(this.clubId, draft.id, req));
       this.saved.emit();
     } catch (e) {
-      this.error.set(extractError(e));
+      this.error.set(extractError(e) ?? this.genericError());
     } finally {
       this.submitting.set(false);
     }
   }
 }
 
-function extractError(e: unknown): string {
+function extractError(e: unknown): string | null {
   if (e && typeof e === 'object' && 'error' in e) {
     const err = (e as { error: unknown }).error;
     if (typeof err === 'string') return err;
@@ -242,5 +247,5 @@ function extractError(e: unknown): string {
       return String((err as { message: unknown }).message);
   }
   if (e instanceof Error) return e.message;
-  return 'Unknown error';
+  return null;
 }

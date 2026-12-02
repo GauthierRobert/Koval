@@ -13,7 +13,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { Observable } from 'rxjs';
 import {
   canManageClub,
@@ -62,6 +62,7 @@ export class ClubFeedTabComponent implements OnInit, OnDestroy, OnChanges {
   @Input() club!: ClubDetail;
 
   private clubFeedService = inject(ClubFeedService);
+  private translate = inject(TranslateService);
   private clubSessionService = inject(ClubSessionService);
   private authService = inject(AuthService);
   private sseService = inject(ClubFeedSseService);
@@ -125,7 +126,7 @@ export class ClubFeedTabComponent implements OnInit, OnDestroy, OnChanges {
   get weekLabel(): string {
     const { from } = this.getWeekRange();
     const monday = new Date(from);
-    if (this.weekOffset === 0) return 'This week';
+    if (this.weekOffset === 0) return this.translate.instant('COMMON.THIS_WEEK');
     return monday.toLocaleDateString(uiLocale(), { month: 'short', day: 'numeric' });
   }
 

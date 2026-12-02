@@ -60,7 +60,8 @@
     "REMOVE": "Retirer",
     "AVATAR_ALT": "avatar",
     "ACTIONS": "Actions",
-    "BRICK": "Enchaînement"
+    "BRICK": "Enchaînement",
+    "THIS_WEEK": "Cette semaine"
   },
   "NAV": {
     "MAIN_LABEL": "Navigation principale",
@@ -2753,7 +2754,8 @@
     "LINK_EMPTY_RACE_GOAL": "Aucun de vos objectifs de course ne tombe dans la période de cette édition. Choisissez un autre type de publication.",
     "HINT_PICK_SESSION": "Choisissez la séance pour publier",
     "HINT_PICK_RACE_GOAL": "Choisissez la course pour publier",
-    "HINT_WRITE_CONTENT": "Écrivez quelque chose pour publier"
+    "HINT_WRITE_CONTENT": "Écrivez quelque chose pour publier",
+    "ERROR_GENERIC": "Une erreur est survenue. Veuillez réessayer."
   },
   "CHAT": {
     "JOIN": "Rejoindre le chat",
@@ -2769,7 +2771,9 @@
     "COMPOSER_PLACEHOLDER": "Écrivez un message…",
     "NOT_A_MEMBER": "Vous n'êtes pas membre de ce chat.",
     "LOADING": "Chargement du chat…",
-    "UNAVAILABLE": "Le chat n'est pas encore disponible."
+    "UNAVAILABLE": "Le chat n'est pas encore disponible.",
+    "DATE_TODAY": "Aujourd'hui",
+    "DATE_YESTERDAY": "Hier"
   },
   "AI_FEEDBACK": {
     "TITLE": "Analyses IA",
