@@ -10,8 +10,14 @@ env:
   IMAGE_NAME: backend
 
 jobs:
+  # Quality gate: nothing is deployed unless the backend and frontend test suites pass.
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+
   backend:
     name: Deploy Backend to Cloud Run
+    needs: ci
     runs-on: ubuntu-latest
 
     steps:
@@ -47,6 +53,55 @@ jobs:
           push: true
           tags: ${{ env.GCP_REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/${{ env.ARTIFACT_REPO }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
 
+      # Optional secrets are mounted only if they exist in Secret Manager: referencing a
+      # missing secret would fail the deploy. Create one and the next deploy picks it up.
+      - name: Resolve Cloud Run secrets
+        id: secrets
+        env:
+          PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+        run: |
+          optional=""
+          for name in POLAR_WEBHOOK_SECRET; do
+            if gcloud secrets describe "$name" --project "$PROJECT_ID" >/dev/null 2>&1; then
+              optional+="$name=$name:latest"$'\n'
+            else
+              echo "::warning::Secret $name not found in Secret Manager (or not readable); deploying without it."
+            fi
+          done
+          {
+            echo 'list<<EOF'
+            cat <<'LIST'
+          ANTHROPIC_API_KEY=ANTHROPIC_API_KEY:latest
+          JWT_SECRET=JWT_SECRET:latest
+          MONGODB_URI=MONGODB_URI:latest
+          ALLOWED_ORIGINS=ALLOWED_ORIGINS:latest
+          STRAVA_CLIENT_ID=STRAVA_CLIENT_ID:latest
+          STRAVA_CLIENT_SECRET=STRAVA_CLIENT_SECRET:latest
+          STRAVA_REDIRECT_URI=STRAVA_REDIRECT_URI:latest
+          STRAVA_WEBHOOK_VERIFY_TOKEN=STRAVA_WEBHOOK_VERIFY_TOKEN:latest
+          STRAVA_WEBHOOK_CALLBACK_URL=STRAVA_WEBHOOK_CALLBACK_URL:latest
+          GOOGLE_CLIENT_ID=GOOGLE_CLIENT_ID:latest
+          GOOGLE_CLIENT_SECRET=GOOGLE_CLIENT_SECRET:latest
+          GOOGLE_REDIRECT_URI=GOOGLE_REDIRECT_URI:latest
+          GOOGLE_MOBILE_CALLBACK_URI=GOOGLE_MOBILE_CALLBACK_URI:latest
+          POLAR_CLIENT_ID=POLAR_CLIENT_ID:latest
+          POLAR_CLIENT_SECRET=POLAR_CLIENT_SECRET:latest
+          POLAR_REDIRECT_URI=POLAR_REDIRECT_URI:latest
+          NOLIO_CLIENT_ID=NOLIO_CLIENT_ID:latest
+          NOLIO_CLIENT_SECRET=NOLIO_CLIENT_SECRET:latest
+          NOLIO_AUTH_URL=NOLIO_AUTH_URL:latest
+          NOLIO_TOKEN_URL=NOLIO_TOKEN_URL:latest
+          NOLIO_REDIRECT_URI=NOLIO_REDIRECT_URI:latest
+          NOLIO_API_BASE_URL=NOLIO_API_BASE_URL:latest
+          NOLIO_WEBHOOK_KEY=NOLIO_WEBHOOK_KEY:latest
+          ADMIN_SECRET=ADMIN_SECRET:latest
+          FIREBASE_SERVICE_ACCOUNT_JSON=FIREBASE_SERVICE_ACCOUNT_JSON:latest
+          FIREBASE_PROJECT_ID=FIREBASE_PROJECT_ID:latest
+          LIST
+            printf '%s' "$optional"
+            echo 'EOF'
+          } >> "$GITHUB_OUTPUT"
+
       - name: Deploy to Cloud Run
         uses: google-github-actions/deploy-cloudrun@v2
         with:
@@ -60,33 +115,7 @@ jobs:
             GCS_MEDIA_ENABLED=true
             GCS_MEDIA_BUCKET=${{ secrets.GCS_MEDIA_BUCKET }}
             GCS_MEDIA_SIGNER_SA=${{ secrets.GCS_MEDIA_SIGNER_SA }}
-          secrets: |
-            ANTHROPIC_API_KEY=ANTHROPIC_API_KEY:latest
-            JWT_SECRET=JWT_SECRET:latest
-            MONGODB_URI=MONGODB_URI:latest
-            ALLOWED_ORIGINS=ALLOWED_ORIGINS:latest
-            STRAVA_CLIENT_ID=STRAVA_CLIENT_ID:latest
-            STRAVA_CLIENT_SECRET=STRAVA_CLIENT_SECRET:latest
-            STRAVA_REDIRECT_URI=STRAVA_REDIRECT_URI:latest
-            STRAVA_WEBHOOK_VERIFY_TOKEN=STRAVA_WEBHOOK_VERIFY_TOKEN:latest
-            STRAVA_WEBHOOK_CALLBACK_URL=STRAVA_WEBHOOK_CALLBACK_URL:latest
-            GOOGLE_CLIENT_ID=GOOGLE_CLIENT_ID:latest
-            GOOGLE_CLIENT_SECRET=GOOGLE_CLIENT_SECRET:latest
-            GOOGLE_REDIRECT_URI=GOOGLE_REDIRECT_URI:latest
-            GOOGLE_MOBILE_CALLBACK_URI=GOOGLE_MOBILE_CALLBACK_URI:latest
-            POLAR_CLIENT_ID=POLAR_CLIENT_ID:latest
-            POLAR_CLIENT_SECRET=POLAR_CLIENT_SECRET:latest
-            POLAR_REDIRECT_URI=POLAR_REDIRECT_URI:latest
-            NOLIO_CLIENT_ID=NOLIO_CLIENT_ID:latest
-            NOLIO_CLIENT_SECRET=NOLIO_CLIENT_SECRET:latest
-            NOLIO_AUTH_URL=NOLIO_AUTH_URL:latest
-            NOLIO_TOKEN_URL=NOLIO_TOKEN_URL:latest
-            NOLIO_REDIRECT_URI=NOLIO_REDIRECT_URI:latest
-            NOLIO_API_BASE_URL=NOLIO_API_BASE_URL:latest
-            NOLIO_WEBHOOK_KEY=NOLIO_WEBHOOK_KEY:latest
-            ADMIN_SECRET=ADMIN_SECRET:latest
-            FIREBASE_SERVICE_ACCOUNT_JSON=FIREBASE_SERVICE_ACCOUNT_JSON:latest
-            FIREBASE_PROJECT_ID=FIREBASE_PROJECT_ID:latest
+          secrets: ${{ steps.secrets.outputs.list }}
           flags: >-
             --allow-unauthenticated
             --port=8080
@@ -94,6 +123,7 @@ jobs:
 
   frontend:
     name: Deploy Frontend to Firebase Hosting
+    needs: ci
     runs-on: ubuntu-latest
 
     steps:

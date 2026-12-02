@@ -1,11 +1,11 @@
 name: CI
 
 # Quality gate: runs the backend and frontend test suites on every pull
-# request and on pushes to main. Deployment lives in deploy.yml.
+# request, and gates every deploy (deploy.yml calls it on pushes to main).
 on:
   pull_request:
-  push:
-    branches: [main]
+  # Pushes to main run this suite through deploy.yml, which deploys only if it passes.
+  workflow_call:
 
 concurrency:
   group: ci-${{ github.ref }}
