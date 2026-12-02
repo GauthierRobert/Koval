@@ -116,7 +116,9 @@
             </div>
             <div class="rm-kpi">
               <div class="lbl">{{ 'GOALS.META_SPORT' | translate }}</div>
-              <div class="val">{{ primary.sport }}</div>
+              <div class="val">
+                {{ primary.sport ? ('SPORT.' + primary.sport | translate) : '—' }}
+              </div>
             </div>
             <div class="rm-kpi">
               <div class="lbl">{{ 'GOALS.META_TARGET_TIME' | translate }}</div>
@@ -212,8 +214,9 @@
       @if (formStep === 'search' && !editingGoal) {
         <div class="modal-body">
           <div class="form-row">
-            <label>{{ 'GOALS.SEARCH_LABEL' | translate }}</label>
+            <label for="goal-race-search">{{ 'GOALS.SEARCH_LABEL' | translate }}</label>
             <input
+              id="goal-race-search"
               [(ngModel)]="raceSearchQuery"
               (ngModelChange)="onSearchChange($event)"
               [placeholder]="'GOALS.SEARCH_PLACEHOLDER' | translate"
@@ -228,7 +231,7 @@
                   <div class="result-title">{{ race.title }}</div>
                   <div class="result-meta">
                     @if (race.sport) {
-                      <span>{{ race.sport }}</span>
+                      <span>{{ 'SPORT.' + race.sport | translate }}</span>
                     }
                     @if (race.location) {
                       <span>{{ race.location }}</span>
@@ -259,7 +262,7 @@
               <div class="banner-title">{{ selectedRace.title }}</div>
               <div class="banner-meta">
                 @if (selectedRace.sport) {
-                  <span>{{ selectedRace.sport }}</span>
+                  <span>{{ 'SPORT.' + selectedRace.sport | translate }}</span>
                 }
                 @if (selectedRace.location) {
                   <span>{{ selectedRace.location }}</span>

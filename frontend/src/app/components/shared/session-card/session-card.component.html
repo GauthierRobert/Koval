@@ -19,7 +19,7 @@
         <div class="sc-chips">
           <span class="sc-chip sc-chip--sport">
             <app-sport-icon [sport]="$any(session.sport)" [size]="12" />
-            {{ session.sport }}
+            {{ 'SPORT.' + session.sport | translate }}
           </span>
           @if (session.clubGroupId) {
             <span class="sc-chip sc-chip--group">{{ getGroupName(session.clubGroupId) }}</span>

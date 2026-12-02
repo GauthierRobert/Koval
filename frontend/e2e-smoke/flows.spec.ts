@@ -29,7 +29,7 @@ test.describe('workout library', () => {
 
     await page.getByLabel('Title', { exact: true }).fill('Smoke test tempo');
     await expect(page.getByText('Add at least one block to save')).toBeVisible();
-    await page.getByRole('button', { name: 'Add Block' }).click();
+    await page.getByRole('button', { name: 'Add block' }).click();
 
     await expect(create).toBeEnabled();
     await create.click();

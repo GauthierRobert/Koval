@@ -285,7 +285,7 @@
         @for (entry of sportEntries(stats.sportDistribution); track entry.sport) {
           <div class="sport-row">
             <app-sport-icon [sport]="entry.sport" [size]="16" />
-            <span class="sport-name">{{ entry.sport }}</span>
+            <span class="sport-name">{{ 'SPORT.' + entry.sport | translate }}</span>
             <div class="sport-bar-track">
               <div class="sport-bar" [style.width.%]="entry.pct"></div>
             </div>

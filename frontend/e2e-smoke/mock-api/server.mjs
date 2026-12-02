@@ -211,6 +211,11 @@ route('GET', '/api/clubs/mine', () => state.clubs);
 route('GET', '/api/clubs/public', () => state.publicClubs);
 collection('/api/clubs', 'clubs');
 collection('/api/goals', 'goals');
+route('GET', '/api/races', (req) => {
+  const q = (req.query.get('q') ?? '').toLowerCase();
+  const content = state.races.filter((r) => !q || r.title.toLowerCase().includes(q));
+  return { content, totalElements: content.length, totalPages: 1, number: 0, size: 20 };
+});
 collection('/api/races', 'races');
 route('GET', '/api/plans/active', () => null);
 collection('/api/plans', 'plans');

@@ -212,7 +212,7 @@
       @for (d of getSportDistribution(sessions); track trackDistBySport(d)) {
         <div class="dist-row">
           <app-sport-icon [sport]="$any(d.sport)" [size]="12" />
-          <span class="dist-label">{{ d.sport }}</span>
+          <span class="dist-label">{{ 'SPORT.' + d.sport | translate }}</span>
           <div class="dist-bar-wrap">
             <div class="dist-bar" [style.width.%]="d.pct"></div>
           </div>

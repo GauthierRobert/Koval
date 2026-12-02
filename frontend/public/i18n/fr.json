@@ -2624,7 +2624,8 @@
     "SWIMMING": "Natation",
     "TRIATHLON": "Triathlon",
     "BRICK": "Enchaînement",
-    "GYM": "Musculation"
+    "GYM": "Musculation",
+    "OTHER": "Autre"
   },
   "CLUB_GAZETTE": {
     "TYPE_REFLECTION": "Réflexion",

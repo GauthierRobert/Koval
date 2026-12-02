@@ -60,7 +60,7 @@
               </div>
               <div class="context-details">
                 @if (sessionInfo.sport) {
-                  <span class="context-badge">{{ sessionInfo.sport }}</span>
+                  <span class="context-badge">{{ 'SPORT.' + sessionInfo.sport | translate }}</span>
                 }
                 @if (sessionInfo.scheduledAt) {
                   <span class="context-item">&#x1f4c5; {{ sessionInfo.scheduledAt }}</span>

@@ -79,7 +79,7 @@
                   <span class="participant-count">{{ item.participants.length }}</span>
                 </div>
                 <div class="goal-meta">
-                  <span>{{ item.sport }}</span>
+                  <span>{{ 'SPORT.' + item.sport | translate }}</span>
                   <span>{{ formatDate(item.raceDate) }}</span>
                   @if (item.distance) {
                     <span>{{ item.distance }}</span>

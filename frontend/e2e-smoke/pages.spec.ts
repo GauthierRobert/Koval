@@ -39,6 +39,7 @@ for (const empty of [false, true]) {
         await page.goto(route);
         await expect(page).toHaveURL(new RegExp(`${route.replace(/\//g, '\\/')}$`));
         await expect(page.locator('#main-content')).toBeVisible();
+        await expect(page.locator('app-nav'), 'app shell (navigation)').toHaveCount(1);
         await expect(page.locator('.page-content')).not.toBeEmpty();
         // Let lazy data settle before checking layout.
         await page.waitForLoadState('networkidle').catch(() => undefined);
@@ -60,4 +61,15 @@ test.describe('club detail tabs', () => {
       expect(problems.errors).toEqual([]);
     });
   }
+});
+
+test.describe('logged out', () => {
+  test('the login page has no app navigation', async ({ browser }) => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await page.goto('/login');
+    await expect(page.getByRole('button', { name: /Google/ })).toBeVisible();
+    await expect(page.locator('app-nav')).toHaveCount(0);
+    await context.close();
+  });
 });
