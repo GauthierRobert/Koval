@@ -949,8 +949,6 @@
     "ALL_FILTER": "Tous ({{count}})",
     "NO_ATHLETES_WITH_TAG": "Aucun athlète avec l'étiquette \"{{tag}}\"",
     "NO_ATHLETES_YET": "Aucun athlète pour l'instant",
-    "HEADER_TITLE": "Coach",
-    "HEADER_TITLE_DIM": "Gestion",
     "HEADER_SUBTITLE": "Effectif des athlètes & suivi de la performance",
     "STAT_ROSTER": "Effectif",
     "CHIP_FITNESS": "C :",
@@ -1046,8 +1044,6 @@
     "EMPTY_ROSTER_HINT": "Partagez un code d'invitation pour que vos athlètes rejoignent votre groupe."
   },
   "GROUP_MANAGEMENT": {
-    "HEADER_TITLE": "Gestion",
-    "HEADER_TITLE_DIM": "Des groupes",
     "HEADER_SUBTITLE": "Gérer les groupes d'athlètes & codes d'invitation",
     "NEW_GROUP_LABEL": "Nouveau groupe",
     "FIELD_GROUP_NAME_LABEL": "Nom du groupe",
@@ -1624,8 +1620,6 @@
     "SIDEBAR_PEAK_FORM": "Forme optimale",
     "TSB_PEAK_LABEL": "TSB",
     "NO_PEAK_MSG": "Ajuste la projection pour trouver une fenêtre de forme optimale.",
-    "HEADER_TITLE": "Gestion de la",
-    "HEADER_TITLE_DIM": "Performance",
     "HEADER_SUBTITLE": "Charge d'entraînement, forme & suivi de la condition",
     "MOBILE_CHART_HINT": "S'ouvre en vue paysage",
     "CHART_NO_DATA": "Aucune donnée PMC pour cette période",
@@ -2142,8 +2136,6 @@
     "DISTANCE_SWIM_ULTRA": "Ultra"
   },
   "ZONE_MANAGER": {
-    "HEADING_ZONE": "Zone",
-    "HEADING_SYSTEMS": "Systèmes",
     "BTN_CREATE_WITH_AI": "Créer avec l'ia",
     "BTN_NEW": "+ Nouveau",
     "SPORT_ZONES_OPTION": "Zones {{sport}}",

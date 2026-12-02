@@ -949,8 +949,6 @@
     "IMPORT_CSV_RESULT": "Created {{created}}, skipped {{skipped}}, errors {{errors}}",
     "NO_ATHLETES_WITH_TAG": "No athletes with tag \"{{tag}}\"",
     "NO_ATHLETES_YET": "No athletes yet",
-    "HEADER_TITLE": "Coach",
-    "HEADER_TITLE_DIM": "Management",
     "HEADER_SUBTITLE": "Athlete roster & performance tracking",
     "STAT_ROSTER": "Roster",
     "CHIP_FITNESS": "C:",
@@ -1046,8 +1044,6 @@
     "EMPTY_ROSTER_HINT": "Share an invite code so athletes can join your roster."
   },
   "GROUP_MANAGEMENT": {
-    "HEADER_TITLE": "Group",
-    "HEADER_TITLE_DIM": "Management",
     "HEADER_SUBTITLE": "Manage athlete groups & invite codes",
     "NEW_GROUP_LABEL": "New Group",
     "FIELD_GROUP_NAME_LABEL": "Group name",
@@ -1624,8 +1620,6 @@
     "SIDEBAR_PEAK_FORM": "Peak form",
     "TSB_PEAK_LABEL": "TSB",
     "NO_PEAK_MSG": "Adjust projection to find a peak form window.",
-    "HEADER_TITLE": "Performance",
-    "HEADER_TITLE_DIM": "Management",
     "HEADER_SUBTITLE": "Training load, fitness & form tracking",
     "MOBILE_CHART_HINT": "Opens in landscape view",
     "CHART_NO_DATA": "No PMC data for this period",
@@ -2142,8 +2136,6 @@
     "DISTANCE_SWIM_ULTRA": "Ultra"
   },
   "ZONE_MANAGER": {
-    "HEADING_ZONE": "Zone",
-    "HEADING_SYSTEMS": "Systems",
     "BTN_CREATE_WITH_AI": "Create with AI",
     "BTN_NEW": "+ New",
     "SPORT_ZONES_OPTION": "{{sport}} Zones",
