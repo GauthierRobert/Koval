@@ -48,6 +48,15 @@ public class AuthController {
     private final UserResponseMapper userResponseMapper;
     private final UserRepository userRepository;
     private final Environment environment;
+    private final MobileLoginCodeService mobileLoginCodeService;
+
+    /**
+     * How the Google mobile callback hands the session to the app: {@code token} puts the JWT in
+     * the deep link (legacy app versions), {@code code} puts a single-use code the app exchanges
+     * via {@code POST /api/auth/mobile/exchange}, so the JWT never appears in a URL.
+     */
+    @Value("${auth.mobile.deep-link-mode:token}")
+    private String mobileDeepLinkMode;
 
     @Value("${jwt.secret}")
     private String jwtSecret;
@@ -62,7 +71,7 @@ public class AuthController {
             SuuntoOAuthService suuntoOAuthService, SuuntoApiClient suuntoApiClient,
             UserService userService, AccountLinkingService accountLinkingService,
             UserResponseMapper userResponseMapper, UserRepository userRepository,
-            Environment environment) {
+            Environment environment, MobileLoginCodeService mobileLoginCodeService) {
         this.stravaOAuthService = stravaOAuthService;
         this.googleOAuthService = googleOAuthService;
         this.polarOAuthService = polarOAuthService;
@@ -74,6 +83,7 @@ public class AuthController {
         this.userResponseMapper = userResponseMapper;
         this.userRepository = userRepository;
         this.environment = environment;
+        this.mobileLoginCodeService = mobileLoginCodeService;
     }
 
     // --- Strava OAuth ---
@@ -172,7 +182,9 @@ public class AuthController {
 
             String jwt = generateJwtToken(user);
 
-            String deepLink = "koval://auth/callback?token=" + jwt;
+            String deepLink = "code".equalsIgnoreCase(mobileDeepLinkMode)
+                    ? "koval://auth/callback?code=" + mobileLoginCodeService.issue(user.getId())
+                    : "koval://auth/callback?token=" + jwt;
             return ResponseEntity.status(HttpStatus.FOUND)
                     .header("Location", deepLink)
                     .build();
@@ -185,6 +197,26 @@ public class AuthController {
                     .build();
         }
     }
+
+    /**
+     * Mobile app exchanges the single-use code from the {@code koval://auth/callback?code=} deep link
+     * for a JWT. Codes expire after {@code auth.mobile.code-ttl-seconds} and work exactly once.
+     */
+    @PostMapping("/mobile/exchange")
+    public ResponseEntity<Map<String, Object>> exchangeMobileCode(@RequestBody MobileCodeExchangeRequest request) {
+        return mobileLoginCodeService.redeem(request == null ? null : request.code())
+                .flatMap(userRepository::findById)
+                .<ResponseEntity<Map<String, Object>>>map(user -> {
+                    Map<String, Object> response = new HashMap<>();
+                    response.put("token", generateJwtToken(user));
+                    response.put("user", userResponseMapper.userToMap(user));
+                    return ResponseEntity.ok(response);
+                })
+                .orElseGet(() -> ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body(Map.of("error", "invalid_code")));
+    }
+
+    public record MobileCodeExchangeRequest(String code) {}
 
     // --- Polar OAuth (primary login) ---
 

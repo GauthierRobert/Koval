@@ -108,7 +108,37 @@ paths:
             type: string
       responses:
         "302":
-          description: Redirects to mobile deep link with token
+          description: >-
+            Redirects to the koval://auth/callback deep link. With auth.mobile.deep-link-mode=token
+            (default) the link carries the JWT (?token=); with =code it carries a single-use code
+            (?code=) to redeem via POST /api/auth/mobile/exchange. Failures redirect with
+            ?error=authentication_failed.
+
+  /api/auth/mobile/exchange:
+    post:
+      operationId: exchangeMobileLoginCode
+      summary: Exchange a single-use mobile login code for a JWT
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code:
+                  type: string
+                  description: Code from the koval://auth/callback?code= deep link (valid once, ~2 minutes)
+      responses:
+        "200":
+          description: Authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Unknown, expired or already-used code
 
   /api/auth/dev/login:
     post:

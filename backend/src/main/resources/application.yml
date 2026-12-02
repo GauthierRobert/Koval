@@ -226,5 +226,12 @@ management:
       export:
         enabled: true
 
+auth:
+  mobile:
+    # token: JWT in the koval:// deep link (current app). code: single-use code the app
+    # exchanges via POST /api/auth/mobile/exchange — switch once the app supports it.
+    deep-link-mode: ${AUTH_MOBILE_DEEP_LINK_MODE:token}
+    code-ttl-seconds: 120
+
 oauth:
   issuer: ${OAUTH_ISSUER:http://localhost:8080}
