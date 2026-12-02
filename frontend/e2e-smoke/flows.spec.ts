@@ -256,3 +256,20 @@ test.describe('club gazette', () => {
     expect(problems.errors).toEqual([]);
   });
 });
+
+test.describe('race catalog', () => {
+  test.beforeEach(() => resetMockApi());
+
+  test('a goal search with no match offers to add the race, pre-filled', async ({
+    page,
+    problems,
+  }) => {
+    await page.goto('/goals');
+    await page.getByRole('button', { name: /New goal/ }).first().click();
+    await page.getByLabel(/race/i).first().fill('Nowhere Gran Fondo');
+    await page.getByRole('link', { name: 'add it to the race catalog' }).click();
+    await expect(page).toHaveURL(/\/races$/);
+    await expect(page.locator('.rp-create-input')).toHaveValue('Nowhere Gran Fondo');
+    expect(problems.errors).toEqual([]);
+  });
+});

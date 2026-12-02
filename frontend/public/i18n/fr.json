@@ -1972,7 +1972,6 @@
     "SEARCH_LABEL": "Rechercher des courses publiques",
     "SEARCH_PLACEHOLDER": "ex. Ironman, Paris-Roubaix...",
     "NO_RACES_FOUND": "Aucune course trouvée pour \"{{query}}\" —",
-    "BROWSE_RACE_CATALOG": "parcourir le catalogue de courses",
     "FIELD_RACE_NAME_LABEL": "Nom de la course *",
     "FIELD_RACE_NAME_PLACEHOLDER": "ex. Paris-Roubaix 2026",
     "FIELD_SPORT_LABEL": "Sport",
@@ -2030,7 +2029,8 @@
     "RACE_NO_DATE": "Aucune date dans le catalogue de la course",
     "LEGEND_PAST": "Passé",
     "TODAY_SHORT": "Auj'",
-    "TIMELINE_EMPTY_LANE": "Aucun objectif sur cette voie"
+    "TIMELINE_EMPTY_LANE": "Aucun objectif sur cette voie",
+    "ADD_RACE_TO_CATALOG": "ajoute-la au catalogue de courses"
   },
   "RACES": {
     "PAGE_TITLE": "Courses",
@@ -2159,7 +2159,9 @@
     "DISTANCE_SWIM_5K": "5 km",
     "DISTANCE_SWIM_10K": "10 km",
     "DISTANCE_SWIM_MARATHON": "Marathon",
-    "DISTANCE_SWIM_ULTRA": "Ultra"
+    "DISTANCE_SWIM_ULTRA": "Ultra",
+    "BTN_CREATE_FIRST": "Créer une course",
+    "AI_COMPLETE_FAILED": "La course a été créée, mais ses détails n'ont pas pu être complétés automatiquement. Ajoute le sport et la date pour qu'elle apparaisse dans le catalogue."
   },
   "ZONE_MANAGER": {
     "BTN_CREATE_WITH_AI": "Créer avec l'ia",
@@ -2168,7 +2170,7 @@
     "ZONE_COUNT_BADGE": "{{count}} zones",
     "DEFAULT_BADGE": "Défaut",
     "EMPTY_NO_SYSTEMS": "Aucun système de zones",
-    "EMPTY_HINT_CREATE": "Clique sur + NOUVEAU pour en créer un",
+    "EMPTY_HINT_CREATE": "Clique sur + Nouveau pour en créer un",
     "LABEL_SPORT": "Sport",
     "LABEL_REFERENCE": "Référence",
     "LABEL_REFERENCE_NAME": "Nom de référence",
@@ -2347,8 +2349,8 @@
     "LABEL_NOTES": "Notes :",
     "BTN_HIDE_DETAILS": "Masquer les détails",
     "BTN_SHOW_DETAILS": "Afficher les détails",
-    "BTN_SHOW_DETAILS_COUNT": "AFFICHER LES DÉTAILS ({{count}} blocs)",
-    "BTN_HIDE_DETAILS_COUNT": "MASQUER LES DÉTAILS ({{count}} blocs)",
+    "BTN_SHOW_DETAILS_COUNT": "Afficher les blocs ({{count}})",
+    "BTN_HIDE_DETAILS_COUNT": "Masquer les blocs ({{count}})",
     "LINK_OPEN_IN_LIBRARY": "Ouvrir dans la bibliothèque →",
     "STAT_DURATION": "Durée",
     "STAT_BLOCKS": "Blocs",

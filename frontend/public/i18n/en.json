@@ -1972,7 +1972,6 @@
     "SEARCH_LABEL": "Search public races",
     "SEARCH_PLACEHOLDER": "e.g. Ironman, Paris-Roubaix...",
     "NO_RACES_FOUND": "No races found for \"{{query}}\" —",
-    "BROWSE_RACE_CATALOG": "browse the race catalog",
     "FIELD_RACE_NAME_LABEL": "Race name *",
     "FIELD_RACE_NAME_PLACEHOLDER": "e.g. Paris-Roubaix 2026",
     "FIELD_SPORT_LABEL": "Sport",
@@ -2030,7 +2029,8 @@
     "RACE_NO_DATE": "No date in the race catalog",
     "LEGEND_PAST": "Past",
     "TODAY_SHORT": "Today",
-    "TIMELINE_EMPTY_LANE": "No goals in this lane"
+    "TIMELINE_EMPTY_LANE": "No goals in this lane",
+    "ADD_RACE_TO_CATALOG": "add it to the race catalog"
   },
   "RACES": {
     "PAGE_TITLE": "Races",
@@ -2159,7 +2159,9 @@
     "DISTANCE_SWIM_5K": "5K",
     "DISTANCE_SWIM_10K": "10K",
     "DISTANCE_SWIM_MARATHON": "Marathon",
-    "DISTANCE_SWIM_ULTRA": "Ultra"
+    "DISTANCE_SWIM_ULTRA": "Ultra",
+    "BTN_CREATE_FIRST": "Create a race",
+    "AI_COMPLETE_FAILED": "The race was created, but its details couldn't be filled in automatically. Add the sport and date so it shows up in the catalog."
   },
   "ZONE_MANAGER": {
     "BTN_CREATE_WITH_AI": "Create with AI",
@@ -2168,7 +2170,7 @@
     "ZONE_COUNT_BADGE": "{{count}} zones",
     "DEFAULT_BADGE": "Default",
     "EMPTY_NO_SYSTEMS": "No zone systems",
-    "EMPTY_HINT_CREATE": "Click + NEW to create one",
+    "EMPTY_HINT_CREATE": "Use + New to create one",
     "LABEL_SPORT": "Sport",
     "LABEL_REFERENCE": "Reference",
     "LABEL_REFERENCE_NAME": "Reference name",
@@ -2347,8 +2349,8 @@
     "LABEL_NOTES": "Notes:",
     "BTN_HIDE_DETAILS": "Hide details",
     "BTN_SHOW_DETAILS": "Show details",
-    "BTN_SHOW_DETAILS_COUNT": "SHOW DETAILS ({{count}} blocks)",
-    "BTN_HIDE_DETAILS_COUNT": "HIDE DETAILS ({{count}} blocks)",
+    "BTN_SHOW_DETAILS_COUNT": "Show blocks ({{count}})",
+    "BTN_HIDE_DETAILS_COUNT": "Hide blocks ({{count}})",
     "LINK_OPEN_IN_LIBRARY": "Open in training library →",
     "STAT_DURATION": "Duration",
     "STAT_BLOCKS": "Blocks",

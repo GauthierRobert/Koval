@@ -190,13 +190,12 @@ route('GET', '/api/clubs/:id/feed', () => ({ pinned: [], items: [], page: 0, has
 route('GET', '/api/clubs/:id/members', () => state.clubMembers);
 route('GET', '/api/clubs/:id/stats/weekly', () => null);
 route('GET', '/api/clubs/:id/stats/extended', () => null);
-route('GET', '/api/races/browse', () => ({
-  content: state.races,
-  totalElements: state.races.length,
-  totalPages: 1,
-  number: 0,
-  size: 20,
-}));
+// Spring `PagedModel` (VIA_DTO): totals are nested under `page`, as the real backend sends them.
+const pagedModel = (content) => ({
+  content,
+  page: { size: 20, number: 0, totalElements: content.length, totalPages: 1 },
+});
+route('GET', '/api/races/browse', () => pagedModel(state.races));
 route('GET', '/api/races/facets/sports', () =>
   [...new Set(state.races.map((r) => r.sport))].map((sport) => ({
     sport,
@@ -239,7 +238,7 @@ collection('/api/goals', 'goals');
 route('GET', '/api/races', (req) => {
   const q = (req.query.get('q') ?? '').toLowerCase();
   const content = state.races.filter((r) => !q || r.title.toLowerCase().includes(q));
-  return { content, totalElements: content.length, totalPages: 1, number: 0, size: 20 };
+  return pagedModel(content);
 });
 collection('/api/races', 'races');
 route('GET', '/api/plans/active', () => null);

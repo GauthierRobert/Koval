@@ -29,7 +29,6 @@
           (ngModelChange)="onSearchChange($event)"
           [placeholder]="'RACES.SEARCH_PLACEHOLDER' | translate"
         />
-        <kbd class="rp-kbd">⌘K</kbd>
       </label>
       <button class="rp-btn-create" (click)="toggleCreateRace()">
         <span class="rp-btn-plus">+</span>
@@ -90,9 +89,6 @@
               <span class="rp-sport-lbl">{{ s.label }}</span>
               <span class="mono tnum rp-sport-ct">{{ s.count }}</span>
             </button>
-          }
-          @if (sportFacets().length === 0 && !browseLoading()) {
-            <div class="rp-empty-mini">{{ 'RACES.BROWSE_EMPTY_CATALOG' | translate }}</div>
           }
         </div>
       </section>
@@ -235,6 +231,18 @@
       <div class="rp-list">
         @if (browseLoading()) {
           <div class="rp-loading">{{ 'RACES.LOADING' | translate }}</div>
+        }
+
+        @if (facetsLoaded() && sportFacets().length === 0) {
+          <div class="rp-catalog-empty">
+            <span class="rp-catalog-empty-icon" aria-hidden="true">🏁</span>
+            <p>{{ 'RACES.BROWSE_EMPTY_CATALOG' | translate }}</p>
+            @if (!isCreatingRace()) {
+              <button type="button" class="btn-primary" (click)="openCreateRace()">
+                + {{ 'RACES.BTN_CREATE_FIRST' | translate }}
+              </button>
+            }
+          </div>
         }
 
         @for (r of filteredRaces(); track r.id) {
@@ -565,7 +573,7 @@
               @if (addedRaceIds().has(race.id)) {
                 ✓ {{ 'RACES.BTN_ADDED' | translate }}
               } @else {
-                ★ {{ 'RACES.BTN_ADD_TO_GOALS' | translate }}
+                {{ 'RACES.BTN_ADD_TO_GOALS' | translate }}
               }
             </button>
             <button
@@ -618,18 +626,25 @@
                 'RACES.SECTION_EDIT' | translate
               }}</span>
             </header>
+            @if (aiCompleteFailed()) {
+              <p class="rp-edit-notice" role="status">
+                {{ 'RACES.AI_COMPLETE_FAILED' | translate }}
+              </p>
+            }
             <div class="rp-edit-grid">
               <div class="rp-edit-field rp-edit-field--full">
-                <label>{{ 'RACES.EDIT_FIELD_TITLE' | translate }}</label>
+                <label for="race-edit-title">{{ 'RACES.EDIT_FIELD_TITLE' | translate }}</label>
                 <input
+                  id="race-edit-title"
                   class="rp-edit-input"
                   [ngModel]="editForm().title"
                   (ngModelChange)="onEditFieldChange('title', $event)"
                 />
               </div>
               <div class="rp-edit-field">
-                <label>{{ 'RACES.EDIT_FIELD_SPORT' | translate }}</label>
+                <label for="race-edit-sport">{{ 'RACES.EDIT_FIELD_SPORT' | translate }}</label>
                 <select
+                  id="race-edit-sport"
                   class="rp-edit-input"
                   [ngModel]="editForm().sport"
                   (ngModelChange)="onEditFieldChange('sport', $event)"
@@ -642,8 +657,11 @@
                 </select>
               </div>
               <div class="rp-edit-field">
-                <label>{{ 'RACES.EDIT_FIELD_DISTANCE' | translate }}</label>
+                <label for="race-edit-distance">{{
+                  'RACES.EDIT_FIELD_DISTANCE' | translate
+                }}</label>
                 <input
+                  id="race-edit-distance"
                   class="rp-edit-input"
                   [ngModel]="editForm().distance"
                   (ngModelChange)="onEditFieldChange('distance', $event)"
@@ -651,8 +669,11 @@
                 />
               </div>
               <div class="rp-edit-field">
-                <label>{{ 'RACES.EDIT_FIELD_DISTANCE_CATEGORY' | translate }}</label>
+                <label for="race-edit-distance-category">{{
+                  'RACES.EDIT_FIELD_DISTANCE_CATEGORY' | translate
+                }}</label>
                 <select
+                  id="race-edit-distance-category"
                   class="rp-edit-input"
                   [ngModel]="editForm().distanceCategory ?? ''"
                   (ngModelChange)="onEditFieldChange('distanceCategory', $event || null)"
@@ -664,24 +685,31 @@
                 </select>
               </div>
               <div class="rp-edit-field">
-                <label>{{ 'RACES.EDIT_FIELD_LOCATION' | translate }}</label>
+                <label for="race-edit-location">{{
+                  'RACES.EDIT_FIELD_LOCATION' | translate
+                }}</label>
                 <input
+                  id="race-edit-location"
                   class="rp-edit-input"
                   [ngModel]="editForm().location"
                   (ngModelChange)="onEditFieldChange('location', $event)"
                 />
               </div>
               <div class="rp-edit-field">
-                <label>{{ 'RACES.EDIT_FIELD_COUNTRY' | translate }}</label>
+                <label for="race-edit-country">{{ 'RACES.EDIT_FIELD_COUNTRY' | translate }}</label>
                 <input
+                  id="race-edit-country"
                   class="rp-edit-input"
                   [ngModel]="editForm().country"
                   (ngModelChange)="onEditFieldChange('country', $event)"
                 />
               </div>
               <div class="rp-edit-field">
-                <label>{{ 'RACES.EDIT_FIELD_SCHEDULED_DATE' | translate }}</label>
+                <label for="race-edit-scheduled-date">{{
+                  'RACES.EDIT_FIELD_SCHEDULED_DATE' | translate
+                }}</label>
                 <input
+                  id="race-edit-scheduled-date"
                   class="rp-edit-input"
                   type="date"
                   [ngModel]="editForm().scheduledDate"
@@ -689,8 +717,11 @@
                 />
               </div>
               <div class="rp-edit-field">
-                <label>{{ 'RACES.EDIT_FIELD_ELEVATION' | translate }}</label>
+                <label for="race-edit-elevation">{{
+                  'RACES.EDIT_FIELD_ELEVATION' | translate
+                }}</label>
                 <input
+                  id="race-edit-elevation"
                   class="rp-edit-input"
                   type="number"
                   [ngModel]="editForm().elevationGainM"
@@ -698,8 +729,9 @@
                 />
               </div>
               <div class="rp-edit-field">
-                <label>{{ 'RACES.EDIT_FIELD_SWIM' | translate }}</label>
+                <label for="race-edit-swim">{{ 'RACES.EDIT_FIELD_SWIM' | translate }}</label>
                 <input
+                  id="race-edit-swim"
                   class="rp-edit-input"
                   type="number"
                   [ngModel]="editForm().swimDistanceM"
@@ -707,8 +739,9 @@
                 />
               </div>
               <div class="rp-edit-field">
-                <label>{{ 'RACES.EDIT_FIELD_BIKE' | translate }}</label>
+                <label for="race-edit-bike">{{ 'RACES.EDIT_FIELD_BIKE' | translate }}</label>
                 <input
+                  id="race-edit-bike"
                   class="rp-edit-input"
                   type="number"
                   [ngModel]="editForm().bikeDistanceM"
@@ -716,8 +749,9 @@
                 />
               </div>
               <div class="rp-edit-field">
-                <label>{{ 'RACES.EDIT_FIELD_RUN' | translate }}</label>
+                <label for="race-edit-run">{{ 'RACES.EDIT_FIELD_RUN' | translate }}</label>
                 <input
+                  id="race-edit-run"
                   class="rp-edit-input"
                   type="number"
                   [ngModel]="editForm().runDistanceM"
@@ -725,8 +759,9 @@
                 />
               </div>
               <div class="rp-edit-field rp-edit-field--full">
-                <label>{{ 'RACES.EDIT_FIELD_WEBSITE' | translate }}</label>
+                <label for="race-edit-website">{{ 'RACES.EDIT_FIELD_WEBSITE' | translate }}</label>
                 <input
+                  id="race-edit-website"
                   class="rp-edit-input"
                   [ngModel]="editForm().website"
                   (ngModelChange)="onEditFieldChange('website', $event)"
@@ -734,8 +769,11 @@
                 />
               </div>
               <div class="rp-edit-field rp-edit-field--full">
-                <label>{{ 'RACES.EDIT_FIELD_DESCRIPTION' | translate }}</label>
+                <label for="race-edit-description">{{
+                  'RACES.EDIT_FIELD_DESCRIPTION' | translate
+                }}</label>
                 <textarea
+                  id="race-edit-description"
                   class="rp-edit-input rp-edit-textarea"
                   rows="4"
                   [ngModel]="editForm().description"

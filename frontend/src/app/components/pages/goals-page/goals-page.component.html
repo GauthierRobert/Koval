@@ -245,9 +245,12 @@
               @if (results.length === 0 && raceSearchQuery.length >= 2) {
                 <div class="no-results">
                   {{ 'GOALS.NO_RACES_FOUND' | translate: { query: raceSearchQuery } }}
-                  <a class="browse-link" routerLink="/races">{{
-                    'GOALS.BROWSE_RACE_CATALOG' | translate
-                  }}</a>
+                  <a
+                    class="browse-link"
+                    routerLink="/races"
+                    [queryParams]="{ create: raceSearchQuery.trim() }"
+                    >{{ 'GOALS.ADD_RACE_TO_CATALOG' | translate }}</a
+                  >
                 </div>
               }
             </div>

@@ -109,18 +109,6 @@
   color: var(--text-35);
 }
 
-.rp-kbd {
-  font-family: var(--font-display), monospace;
-  font-size: 9.5px;
-  font-weight: 700;
-  color: var(--text-40);
-  background: var(--overlay-5);
-  border: 1px solid var(--overlay-8);
-  border-radius: 4px;
-  padding: 1px 5px;
-  letter-spacing: 0.05em;
-}
-
 /* create button */
 .rp-btn-create {
   display: inline-flex;
@@ -510,13 +498,6 @@
   background: var(--overlay-3);
 }
 
-.rp-empty-mini {
-  font-size: 11px;
-  color: var(--text-35);
-  padding: 8px 4px;
-  line-height: 1.4;
-}
-
 /* ─── MIDDLE: List ────────────────────────────────────────── */
 
 .rp-list-col {
@@ -852,6 +833,26 @@
 }
 
 .rp-loading,
+.rp-catalog-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-2xl) var(--space-md);
+  text-align: center;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.rp-catalog-empty p {
+  margin: 0;
+  max-width: 280px;
+}
+
+.rp-catalog-empty-icon {
+  font-size: var(--text-2xl);
+}
+
 .rp-empty {
   text-align: center;
   padding: 24px;
@@ -1526,4 +1527,14 @@ input[type='date'].rp-edit-input::-webkit-calendar-picker-indicator {
   .rp-segs-row {
     gap: 3px;
   }
+}
+
+.rp-edit-notice {
+  margin: 0 0 var(--space-md);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--accent-border);
+  background: var(--accent-subtle);
+  color: var(--text-color);
+  font-size: var(--text-sm);
 }
