@@ -122,9 +122,16 @@ paths:
                 file:
                   type: string
                   format: binary
+      description: >-
+        Only the race creator may upload or replace a GPX. Races without a creator accept a
+        first upload for a discipline that has no GPX yet; replacing it is then forbidden.
       responses:
         "200":
           description: Uploaded
+        "403":
+          description: Caller is not the race creator (error code RACE_GPX_FORBIDDEN)
+        "404":
+          description: Race not found
 
     get:
       operationId: downloadGpx
@@ -165,9 +172,14 @@ paths:
           schema:
             type: string
             enum: [swim, bike, run]
+      description: Only the race creator may delete a GPX.
       responses:
         "204":
           description: Deleted
+        "403":
+          description: Caller is not the race creator (error code RACE_GPX_FORBIDDEN)
+        "404":
+          description: Race not found
 
   /api/races/{id}/route/{discipline}:
     get:

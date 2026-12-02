@@ -7,6 +7,7 @@ import com.koval.trainingplannerbackend.club.activity.ClubActivityType;
 import com.koval.trainingplannerbackend.club.group.ClubGroupRepository;
 import com.koval.trainingplannerbackend.club.membership.ClubAuthorizationService;
 import com.koval.trainingplannerbackend.club.recurring.RecurringSessionMaterializer;
+import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
 import com.koval.trainingplannerbackend.integration.sync.WorkoutSyncPayloadResolver;
 import com.koval.trainingplannerbackend.integration.sync.WorkoutSyncSourceType;
 import com.koval.trainingplannerbackend.integration.sync.events.WorkoutSyncCancelledEvent;
@@ -22,7 +23,10 @@ import java.util.Map;
 @Service
 public class SessionParticipationService {
 
-    private final ClubTrainingSessionRepository sessionRepository;
+    /** Bounded retries when a conditional update loses a race and the session state must be re-read. */
+    private static final int MAX_ATTEMPTS = 5;
+
+    private final SessionParticipantStore participantStore;
     private final ClubGroupRepository clubGroupRepository;
     private final ClubRepository clubRepository;
     private final NotificationService notificationService;
@@ -31,7 +35,7 @@ public class SessionParticipationService {
     private final ApplicationEventPublisher eventPublisher;
     private final ClubAuthorizationService authorizationService;
 
-    public SessionParticipationService(ClubTrainingSessionRepository sessionRepository,
+    public SessionParticipationService(SessionParticipantStore participantStore,
                                        ClubGroupRepository clubGroupRepository,
                                        ClubRepository clubRepository,
                                        NotificationService notificationService,
@@ -39,8 +43,8 @@ public class SessionParticipationService {
                                        RecurringSessionMaterializer materializer,
                                        ApplicationEventPublisher eventPublisher,
                                        ClubAuthorizationService authorizationService) {
+        this.participantStore = participantStore;
         this.authorizationService = authorizationService;
-        this.sessionRepository = sessionRepository;
         this.clubGroupRepository = clubGroupRepository;
         this.clubRepository = clubRepository;
         this.notificationService = notificationService;
@@ -52,7 +56,6 @@ public class SessionParticipationService {
     public ClubTrainingSession joinSession(String userId, String sessionId) {
         ClubTrainingSession session = materializer.resolveOrMaterialize(sessionId);
         authorizationService.requireActiveMember(userId, session.getClubId());
-        sessionId = session.getId();
         if (Boolean.TRUE.equals(session.getCancelled())) {
             throw new IllegalStateException("Cannot join a cancelled session");
         }
@@ -66,39 +69,56 @@ public class SessionParticipationService {
                 }
             }
         }
-        if (session.getParticipantIds().contains(userId)) {
-            return session;
+        return registerAtomically(session, userId);
+    }
+
+    /**
+     * Joins the session or, when full, the waiting list — via conditional single-document updates
+     * so concurrent joins can neither exceed {@code maxParticipants} nor double-register a user.
+     * Already-registered users get the current session back (idempotent).
+     */
+    private ClubTrainingSession registerAtomically(ClubTrainingSession session, String userId) {
+        String sessionId = session.getId();
+        for (int attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+            if (session.getParticipantIds().contains(userId) || session.isOnWaitingList(userId)) {
+                return session;
+            }
+            if (Boolean.TRUE.equals(session.getCancelled())) {
+                throw new IllegalStateException("Cannot join a cancelled session");
+            }
+            if (!session.isFull()) {
+                ClubTrainingSession joined = participantStore.tryAddParticipant(sessionId, userId);
+                if (joined != null) {
+                    activityService.emitActivity(joined.getClubId(), ClubActivityType.SESSION_JOINED, userId, sessionId, joined.getTitle());
+                    publishJoinedIfLinked(joined, userId);
+                    return joined;
+                }
+            } else {
+                ClubTrainingSession waiting = participantStore.tryAddToWaitingList(sessionId, userId, LocalDateTime.now());
+                if (waiting != null) {
+                    activityService.emitActivity(waiting.getClubId(), ClubActivityType.WAITING_LIST_JOINED, userId, sessionId, waiting.getTitle());
+                    return waiting;
+                }
+            }
+            // Precondition changed concurrently (capacity, registration or cancellation): re-read and retry.
+            session = reload(sessionId);
         }
-        if (session.isOnWaitingList(userId)) {
-            return session;
-        }
-        if (!session.isFull()) {
-            session.getParticipantIds().add(userId);
-            sessionRepository.save(session);
-            activityService.emitActivity(session.getClubId(), ClubActivityType.SESSION_JOINED, userId, sessionId, session.getTitle());
-            publishJoinedIfLinked(session, userId);
-        } else {
-            session.getWaitingList().add(new WaitingListEntry(userId, LocalDateTime.now()));
-            sessionRepository.save(session);
-            activityService.emitActivity(session.getClubId(), ClubActivityType.WAITING_LIST_JOINED, userId, sessionId, session.getTitle());
-        }
-        return session;
+        throw new IllegalStateException("Session is being updated concurrently, please retry");
     }
 
     public ClubTrainingSession cancelSessionParticipation(String userId, String sessionId) {
-        ClubTrainingSession session = materializer.resolveOrMaterialize(sessionId);
-        boolean wasParticipant = session.getParticipantIds().remove(userId);
-        if (wasParticipant) {
-            eventPublisher.publishEvent(new WorkoutSyncCancelledEvent(
-                    userId, WorkoutSyncSourceType.CLUB_SESSION,
-                    WorkoutSyncPayloadResolver.clubSessionSourceId(session.getId(), userId)));
-            if (session.getMaxParticipants() != null && !session.getWaitingList().isEmpty()) {
-                promoteNextFromWaitingList(session);
-            }
-        } else {
-            session.getWaitingList().removeIf(e -> e.userId().equals(userId));
+        String resolvedId = materializer.resolveOrMaterialize(sessionId).getId();
+        ClubTrainingSession afterRemoval = participantStore.removeParticipant(resolvedId, userId);
+        if (afterRemoval == null) {
+            // Not a participant: drop a waiting-list entry if any (no promotion needed).
+            ClubTrainingSession updated = participantStore.removeFromWaitingList(resolvedId, userId);
+            if (updated == null) throw new ResourceNotFoundException("Session", resolvedId);
+            return updated;
         }
-        return sessionRepository.save(session);
+        eventPublisher.publishEvent(new WorkoutSyncCancelledEvent(
+                userId, WorkoutSyncSourceType.CLUB_SESSION,
+                WorkoutSyncPayloadResolver.clubSessionSourceId(resolvedId, userId)));
+        return promoteNextFromWaitingList(afterRemoval);
     }
 
     private void publishJoinedIfLinked(ClubTrainingSession session, String userId) {
@@ -108,20 +128,43 @@ public class SessionParticipationService {
                 WorkoutSyncPayloadResolver.clubSessionSourceId(session.getId(), userId)));
     }
 
-    private void promoteNextFromWaitingList(ClubTrainingSession session) {
-        if (session.getWaitingList().isEmpty()) return;
-        WaitingListEntry promoted = session.getWaitingList().removeFirst();
-        session.getParticipantIds().add(promoted.userId());
-        publishJoinedIfLinked(session, promoted.userId());
+    /**
+     * Promotes the first waitlisted user into the freed spot. The update only applies while that
+     * user is still first in line and a spot is free, so a concurrent join/cancel cannot cause a
+     * double promotion or overbooking.
+     */
+    private ClubTrainingSession promoteNextFromWaitingList(ClubTrainingSession session) {
+        String sessionId = session.getId();
+        for (int attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+            if (session.getMaxParticipants() == null || session.getWaitingList().isEmpty() || session.isFull()) {
+                return session;
+            }
+            String nextUserId = session.getWaitingList().getFirst().userId();
+            ClubTrainingSession promoted = participantStore.tryPromoteHead(sessionId, nextUserId);
+            if (promoted != null) {
+                publishJoinedIfLinked(promoted, nextUserId);
+                notifyPromoted(promoted, nextUserId);
+                return promoted;
+            }
+            session = reload(sessionId);
+        }
+        return session;
+    }
 
+    private void notifyPromoted(ClubTrainingSession session, String promotedUserId) {
         notificationService.sendToUsers(
-                List.of(promoted.userId()),
+                List.of(promotedUserId),
                 "You're In!",
                 getClubName(session.getClubId()) + " — A spot opened in \"" + session.getTitle() + "\" (" + formatSessionDate(session) + "). You've been automatically added.",
                 Map.of("type", "WAITING_LIST_PROMOTED",
                        "clubId", session.getClubId(),
                        "sessionId", session.getId()),
                 "waitingListPromoted");
+    }
+
+    private ClubTrainingSession reload(String sessionId) {
+        return participantStore.findById(sessionId)
+                .orElseThrow(() -> new ResourceNotFoundException("Session", sessionId));
     }
 
     static int computeWaitingListPosition(ClubTrainingSession session, String userId) {

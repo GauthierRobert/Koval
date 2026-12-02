@@ -1,14 +1,14 @@
 package com.koval.trainingplannerbackend.oauth;
 
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
-import jakarta.servlet.http.HttpServletRequest;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.koval.trainingplannerbackend.auth.SecurityUtils;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -21,9 +21,6 @@ public class OAuthController {
 
     @Value("${oauth.issuer:http://localhost:8080}")
     private String issuer;
-
-    @Value("${jwt.secret}")
-    private String jwtSecret;
 
     public OAuthController(OAuthService oAuthService) {
         this.oAuthService = oAuthService;
@@ -102,6 +99,13 @@ public class OAuthController {
                         .body(Map.of("error", "unknown_client")));
     }
 
+    /**
+     * Entry point of the authorization-code flow (top-level browser navigation from the MCP
+     * client). Always hands off to the frontend consent page, which handles the logged-in and
+     * logged-out cases and then calls {@link #approveConsent} with the user's JWT in the
+     * {@code Authorization} header. The JWT is never accepted as a query parameter, so it does not
+     * end up in server/proxy logs or browser history.
+     */
     @GetMapping("/oauth/authorize")
     public ResponseEntity<Void> authorize(
             @RequestParam("client_id") String clientId,
@@ -109,61 +113,55 @@ public class OAuthController {
             @RequestParam("response_type") String responseType,
             @RequestParam(value = "code_challenge", required = false) String codeChallenge,
             @RequestParam(value = "code_challenge_method", required = false) String codeChallengeMethod,
-            @RequestParam(value = "state", required = false) String state,
-            @RequestParam(value = "token", required = false) String token,
-            HttpServletRequest request) {
+            @RequestParam(value = "state", required = false) String state) {
 
         if (!"code".equals(responseType)) {
             return ResponseEntity.badRequest().build();
         }
 
-        String jwt = token;
-        if (jwt == null) {
-            String authHeader = request.getHeader("Authorization");
-            if (authHeader != null && authHeader.startsWith("Bearer ")) {
-                jwt = authHeader.substring(7);
-            }
-        }
+        String consentUrl = frontendBaseUrl() + "/oauth/authorize"
+                + "?client_id=" + encode(clientId)
+                + "&redirect_uri=" + encode(redirectUri)
+                + "&response_type=code"
+                + (codeChallenge != null ? "&code_challenge=" + encode(codeChallenge) : "")
+                + (codeChallengeMethod != null ? "&code_challenge_method=" + encode(codeChallengeMethod) : "")
+                + (state != null ? "&state=" + encode(state) : "");
 
-        if (jwt == null) {
-            // No JWT on this top-level browser navigation: hand off to the frontend consent
-            // page, which handles both the logged-in and logged-out cases and completes the
-            // handshake by calling back here with the user's token.
-            String consentUrl = frontendBaseUrl() + "/oauth/authorize"
-                    + "?client_id=" + encode(clientId)
-                    + "&redirect_uri=" + encode(redirectUri)
-                    + "&response_type=code"
-                    + (codeChallenge != null ? "&code_challenge=" + encode(codeChallenge) : "")
-                    + (codeChallengeMethod != null ? "&code_challenge_method=" + encode(codeChallengeMethod) : "")
-                    + (state != null ? "&state=" + encode(state) : "");
-
-            return ResponseEntity.status(HttpStatus.FOUND)
-                    .header("Location", consentUrl)
-                    .build();
-        }
-
-        String userId;
-        try {
-            SecretKey key = Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
-            var claims = Jwts.parser().verifyWith(key).build().parseSignedClaims(jwt).getPayload();
-            userId = claims.getSubject();
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        }
-
-        try {
-            String code = oAuthService.authorize(clientId, redirectUri, codeChallenge, codeChallengeMethod, userId);
-
-            String location = redirectUri + "?code=" + encode(code)
-                    + (state != null ? "&state=" + encode(state) : "");
-
-            return ResponseEntity.status(HttpStatus.FOUND)
-                    .header("Location", location)
-                    .build();
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().build();
-        }
+        return ResponseEntity.status(HttpStatus.FOUND)
+                .header("Location", consentUrl)
+                .build();
     }
+
+    /**
+     * Consent approval from the frontend. Authenticated by the regular JWT filter (Bearer header).
+     * Issues an authorization code and returns the client redirect URL for the browser to follow.
+     */
+    @PostMapping("/oauth/authorize/consent")
+    public ResponseEntity<ConsentResponse> approveConsent(@Valid @RequestBody ConsentRequest request) {
+        if (!"code".equals(request.responseType())) {
+            throw new IllegalArgumentException("Unsupported response_type");
+        }
+        String userId = SecurityUtils.getCurrentUserId();
+        String code = oAuthService.authorize(request.clientId(), request.redirectUri(),
+                request.codeChallenge(), request.codeChallengeMethod(), userId);
+
+        String redirectUrl = request.redirectUri()
+                + (request.redirectUri().contains("?") ? "&" : "?")
+                + "code=" + encode(code)
+                + (request.state() != null ? "&state=" + encode(request.state()) : "");
+        return ResponseEntity.ok(new ConsentResponse(redirectUrl));
+    }
+
+    /** Consent approval payload; field names mirror the OAuth query parameters. */
+    public record ConsentRequest(
+            @NotBlank @JsonProperty("client_id") String clientId,
+            @NotBlank @JsonProperty("redirect_uri") String redirectUri,
+            @NotBlank @JsonProperty("response_type") String responseType,
+            @JsonProperty("code_challenge") String codeChallenge,
+            @JsonProperty("code_challenge_method") String codeChallengeMethod,
+            String state) {}
+
+    public record ConsentResponse(String redirectUrl) {}
 
     @PostMapping("/oauth/token")
     public ResponseEntity<Map<String, Object>> token(

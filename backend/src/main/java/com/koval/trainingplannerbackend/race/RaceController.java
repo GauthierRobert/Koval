@@ -91,7 +91,7 @@ public class RaceController {
             if (file.isEmpty()) {
                 return ResponseEntity.badRequest().build();
             }
-            raceService.uploadGpx(id, discipline, file.getBytes());
+            raceService.uploadGpx(SecurityUtils.getCurrentUserId(), id, discipline, file.getBytes());
             return ResponseEntity.ok().build();
         } catch (NoSuchElementException e) {
             return ResponseEntity.notFound().build();
@@ -101,7 +101,7 @@ public class RaceController {
     @DeleteMapping("/{id}/gpx/{discipline}")
     public ResponseEntity<Void> deleteGpx(@PathVariable String id, @PathVariable String discipline) {
         try {
-            raceService.deleteGpx(id, discipline);
+            raceService.deleteGpx(SecurityUtils.getCurrentUserId(), id, discipline);
             return ResponseEntity.noContent().build();
         } catch (NoSuchElementException e) {
             return ResponseEntity.notFound().build();
