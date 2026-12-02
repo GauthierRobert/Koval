@@ -310,6 +310,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RaceSummary"
+        "403":
+          description: Only the race creator can run AI completion
+        "404":
+          description: Race not found
 
 components:
   securitySchemes:

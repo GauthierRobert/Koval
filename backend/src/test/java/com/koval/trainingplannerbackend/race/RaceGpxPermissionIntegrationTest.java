@@ -102,6 +102,15 @@ class RaceGpxPermissionIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
+    void aiComplete_byNonCreator_returns403() throws Exception {
+        String raceId = createRace(creatorToken);
+
+        mockMvc.perform(post("/api/races/" + raceId + "/ai-complete")
+                        .header("Authorization", bearer(otherToken)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void uploadGpx_unknownRace_returns404() throws Exception {
         upload(creatorToken, "000000000000000000000000", GPX_A).andExpect(status().isNotFound());
     }

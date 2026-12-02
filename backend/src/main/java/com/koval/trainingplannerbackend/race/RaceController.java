@@ -159,6 +159,11 @@ public class RaceController {
     @PostMapping("/{id}/ai-complete")
     public ResponseEntity<RaceSummary> aiComplete(@PathVariable String id) {
         try {
+            // Same rule as PUT /{id}: AI completion rewrites race fields, so only the creator may run it.
+            String userId = SecurityUtils.getCurrentUserId();
+            if (!userId.equals(raceService.getRaceById(id).getCreatedBy())) {
+                return ResponseEntity.status(403).build();
+            }
             Race completed = completionService.completeRaceDetails(id);
             return ResponseEntity.ok(RaceSummary.from(completed));
         } catch (NoSuchElementException e) {
