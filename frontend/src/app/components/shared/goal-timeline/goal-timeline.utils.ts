@@ -1,3 +1,4 @@
+import { uiLocale } from '../../../utils/locale.util';
 export type TimelineSport = 'CYCLING' | 'RUNNING' | 'SWIMMING' | 'TRIATHLON' | 'OTHER' | string;
 
 export type TimelinePriority = 'A' | 'B' | 'C';
@@ -137,12 +138,6 @@ export function shortLabelFor<T>(item: TimelineItem<T>): string {
     return 'TRI';
   }
   return '—';
-}
-
-/** Locale of the active UI language (kept in sync on <html lang> by AppComponent). */
-function uiLocale(): string {
-  const lang = typeof document !== 'undefined' ? document.documentElement.lang : '';
-  return lang?.startsWith('fr') ? 'fr-FR' : 'en-US';
 }
 
 export function monthShort(d: Date): string {

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AlignmentHistoryPoint, alignmentZone } from '../../../models/alignment.model';
+import { uiLocale } from '../../../utils/locale.util';
 
 interface PlottedPoint {
   cx: number;
@@ -56,8 +57,7 @@ export class AlignmentEvolutionChartComponent {
 
     const x = (i: number) =>
       data.length <= 1 ? this.padL + plotW / 2 : this.padL + (i / (data.length - 1)) * plotW;
-    const y = (score: number) =>
-      this.padT + (1 - (score - yMin) / (yMax - yMin)) * plotH;
+    const y = (score: number) => this.padT + (1 - (score - yMin) / (yMax - yMin)) * plotH;
 
     const points: PlottedPoint[] = data.map((d, i) => ({
       cx: x(i),
@@ -99,6 +99,6 @@ export class AlignmentEvolutionChartComponent {
 
   private formatDate(iso: string): string {
     if (!iso) return '';
-    return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    return new Date(iso).toLocaleDateString(uiLocale(), { month: 'short', day: 'numeric' });
   }
 }

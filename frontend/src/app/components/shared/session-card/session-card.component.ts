@@ -1,7 +1,14 @@
-import {ChangeDetectionStrategy, Component, EventEmitter, Input, Output, inject} from '@angular/core';
-import {toSignal} from '@angular/core/rxjs-interop';
-import {CommonModule} from '@angular/common';
-import {TranslateService, TranslateModule} from '@ngx-translate/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+  inject,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { CommonModule } from '@angular/common';
+import { TranslateService, TranslateModule } from '@ngx-translate/core';
 import {
   ClubGroup,
   ClubMember,
@@ -9,10 +16,11 @@ import {
   GroupLinkedTraining,
   getEffectiveLinkedTrainings,
 } from '../../../services/club.service';
-import {ResponsiveService} from '../../../services/responsive.service';
-import {SportIconComponent} from '../sport-icon/sport-icon.component';
-import {RouteMapComponent} from '../../pages/pacing/route-map/route-map.component';
-import {RouteCoordinate} from '../../../services/pacing.service';
+import { ResponsiveService } from '../../../services/responsive.service';
+import { SportIconComponent } from '../sport-icon/sport-icon.component';
+import { RouteMapComponent } from '../../pages/pacing/route-map/route-map.component';
+import { RouteCoordinate } from '../../../services/pacing.service';
+import { uiLocale } from '../../../utils/locale.util';
 
 @Component({
   selector: 'app-session-card',
@@ -37,7 +45,10 @@ export class SessionCardComponent {
   @Output() cancelSession = new EventEmitter<ClubTrainingSession>();
   @Output() duplicateSession = new EventEmitter<ClubTrainingSession>();
   @Output() linkTraining = new EventEmitter<ClubTrainingSession>();
-  @Output() unlinkTraining = new EventEmitter<{ session: ClubTrainingSession; glt: GroupLinkedTraining }>();
+  @Output() unlinkTraining = new EventEmitter<{
+    session: ClubTrainingSession;
+    glt: GroupLinkedTraining;
+  }>();
   @Output() toggleDetail = new EventEmitter<ClubTrainingSession>();
   @Output() navigateToTraining = new EventEmitter<string>();
   @Output() downloadGpx = new EventEmitter<ClubTrainingSession>();
@@ -56,11 +67,17 @@ export class SessionCardComponent {
   }
 
   isFull(): boolean {
-    return this.session.maxParticipants != null && this.session.participantIds.length >= this.session.maxParticipants;
+    return (
+      this.session.maxParticipants != null &&
+      this.session.participantIds.length >= this.session.maxParticipants
+    );
   }
 
   isOnWaitingList(): boolean {
-    return !!this.currentUserId && !!this.session.waitingList?.some((e) => e.userId === this.currentUserId);
+    return (
+      !!this.currentUserId &&
+      !!this.session.waitingList?.some((e) => e.userId === this.currentUserId)
+    );
   }
 
   isInSessionGroup(): boolean {
@@ -88,7 +105,9 @@ export class SessionCardComponent {
     if (!this.session.clubGroupId) return '';
     const groupName = this.getGroupName(this.session.clubGroupId);
     if (!this.session.openToAll) {
-      return this.translate.instant('CLUB_SESSIONS.TOOLTIP_RESTRICTED_TO_GROUP', { group: groupName });
+      return this.translate.instant('CLUB_SESSIONS.TOOLTIP_RESTRICTED_TO_GROUP', {
+        group: groupName,
+      });
     }
     return this.translate.instant('CLUB_SESSIONS.TOOLTIP_NOT_OPEN_YET', { group: groupName });
   }
@@ -106,7 +125,10 @@ export class SessionCardComponent {
 
   formatTime(): string {
     if (!this.session.scheduledAt) return '';
-    return new Date(this.session.scheduledAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+    return new Date(this.session.scheduledAt).toLocaleTimeString(uiLocale(), {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
   }
 
   getCreatorName(): string {
@@ -121,7 +143,9 @@ export class SessionCardComponent {
 
   getCapacityText(): string {
     if (this.session.maxParticipants == null)
-      return this.translate.instant('CLUB_SESSIONS.CAPACITY_PARTICIPANTS', { count: this.session.participantIds.length });
+      return this.translate.instant('CLUB_SESSIONS.CAPACITY_PARTICIPANTS', {
+        count: this.session.participantIds.length,
+      });
     return `${this.session.participantIds.length}/${this.session.maxParticipants}`;
   }
 
@@ -136,7 +160,8 @@ export class SessionCardComponent {
     if (nowMs >= openFromMs) return this.translate.instant('CLUB_SESSIONS.OPEN_TO_ALL_OPENED');
     const remainMs = openFromMs - nowMs;
     const remainH = Math.ceil(remainMs / 3600_000);
-    if (remainH <= 48) return this.translate.instant('CLUB_SESSIONS.OPEN_TO_ALL_IN_HOURS', { remainH });
+    if (remainH <= 48)
+      return this.translate.instant('CLUB_SESSIONS.OPEN_TO_ALL_IN_HOURS', { remainH });
     const remainD = Math.ceil(remainMs / 86400_000);
     return this.translate.instant('CLUB_SESSIONS.OPEN_TO_ALL_IN_DAYS', { remainD });
   }
@@ -173,7 +198,9 @@ export class SessionCardComponent {
     const effective = this.getEffectiveLinkedTrainings();
     if (effective.some((glt) => !glt.clubGroupId)) return false;
     if (this.clubGroups.length === 0) return effective.length === 0;
-    const linkedGroupIds = new Set(effective.filter((g) => g.clubGroupId).map((g) => g.clubGroupId));
+    const linkedGroupIds = new Set(
+      effective.filter((g) => g.clubGroupId).map((g) => g.clubGroupId),
+    );
     return this.clubGroups.some((g) => !linkedGroupIds.has(g.id));
   }
 

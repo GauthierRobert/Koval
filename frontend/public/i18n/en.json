@@ -472,7 +472,8 @@
     "NAV_PREV_MONTH": "Last Month",
     "NAV_TODAY": "Today",
     "NAV_NEXT_WEEK": "Next",
-    "NAV_NEXT_MONTH": "Next Month"
+    "NAV_NEXT_MONTH": "Next Month",
+    "WEEKLY_LOAD": "Weekly load"
   },
   "CALENDAR_WEEK": {
     "BTN_RESCHEDULE_TITLE": "Reschedule",
@@ -1895,7 +1896,8 @@
     "ACTIVATE_DIALOG_ATHLETES": "Assign to Athletes",
     "ACTIVATE_DIALOG_NO_ATHLETES": "No athletes in your roster yet",
     "EYEBROW": "Training · Plans",
-    "SAVE_FAILED_REVERTED": "Your plan changes couldn't be saved and have been reverted."
+    "SAVE_FAILED_REVERTED": "Your plan changes couldn't be saved and have been reverted.",
+    "UNKNOWN_TRAINING": "Unknown workout"
   },
   "GOALS": {
     "SIDEBAR_TITLE": "Goals",

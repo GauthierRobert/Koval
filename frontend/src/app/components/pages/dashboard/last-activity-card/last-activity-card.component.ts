@@ -1,23 +1,24 @@
-import {ChangeDetectionStrategy, Component, inject, Input} from '@angular/core';
-import {CommonModule} from '@angular/common';
-import {Router} from '@angular/router';
-import {TranslateModule} from '@ngx-translate/core';
-import {BehaviorSubject, Observable, combineLatest, of} from 'rxjs';
-import {catchError, distinctUntilChanged, map, startWith, switchMap} from 'rxjs/operators';
+import { ChangeDetectionStrategy, Component, inject, Input } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { Router } from '@angular/router';
+import { TranslateModule } from '@ngx-translate/core';
+import { BehaviorSubject, Observable, combineLatest, of } from 'rxjs';
+import { catchError, distinctUntilChanged, map, startWith, switchMap } from 'rxjs/operators';
 import {
   SavedSession,
   sessionDistanceMeters,
   sessionMovingSeconds,
 } from '../../../../services/history.service';
-import {AuthService} from '../../../../services/auth.service';
-import {FitRecord, MetricsService} from '../../../../services/metrics.service';
-import {ZoneClassificationService} from '../../../../services/zone-classification.service';
-import {ZoneInterpolationService} from '../../../../services/zone-interpolation.service';
-import {SportType, ZoneBlock} from '../../../../services/zone';
-import {SportIconComponent} from '../../../shared/sport-icon/sport-icon.component';
-import {FitTimeseriesChartComponent} from '../../session-analysis/fit-timeseries-chart/fit-timeseries-chart.component';
-import {formatTrainingDuration} from '../../../shared/format/format.utils';
-import {sportMeta} from '../../../../models/sport.registry';
+import { AuthService } from '../../../../services/auth.service';
+import { FitRecord, MetricsService } from '../../../../services/metrics.service';
+import { ZoneClassificationService } from '../../../../services/zone-classification.service';
+import { ZoneInterpolationService } from '../../../../services/zone-interpolation.service';
+import { SportType, ZoneBlock } from '../../../../services/zone';
+import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
+import { FitTimeseriesChartComponent } from '../../session-analysis/fit-timeseries-chart/fit-timeseries-chart.component';
+import { formatTrainingDuration } from '../../../shared/format/format.utils';
+import { sportMeta } from '../../../../models/sport.registry';
+import { uiLocale } from '../../../../utils/locale.util';
 
 interface ChartData {
   records: FitRecord[];
@@ -75,10 +76,16 @@ export class LastActivityCardComponent {
       const sport = this.resolveSport(session.sportType);
       const ref = sportMeta(sport).resolveThreshold(user);
       const ftp = user?.ftp ?? null;
-      if (!ref) return {records, zoneBlocks: [] as ZoneBlock[], sportType: sport, ftp};
+      if (!ref) return { records, zoneBlocks: [] as ZoneBlock[], sportType: sport, ftp };
       const zones = this.zoneCls.defaultZonesBySport[sport];
-      const zoneBlocks = this.zoneInterp.computeZoneBlocks(records, zones, ref, sport, SMOOTH_FACTOR);
-      return {records, zoneBlocks, sportType: sport, ftp};
+      const zoneBlocks = this.zoneInterp.computeZoneBlocks(
+        records,
+        zones,
+        ref,
+        sport,
+        SMOOTH_FACTOR,
+      );
+      return { records, zoneBlocks, sportType: sport, ftp };
     }),
   );
 
@@ -87,7 +94,7 @@ export class LastActivityCardComponent {
   }
 
   formatDate(date: Date): string {
-    return new Date(date).toLocaleDateString('en-US', {month: 'short', day: 'numeric'});
+    return new Date(date).toLocaleDateString(uiLocale(), { month: 'short', day: 'numeric' });
   }
 
   movingSeconds(session: SavedSession): number {

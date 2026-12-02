@@ -19,6 +19,7 @@ import {
   TimelineItem,
   TimelinePriority,
 } from '../../../../../shared/goal-timeline/goal-timeline.component';
+import { uiLocale } from '../../../../../../utils/locale.util';
 
 type ViewMode = 'timeline' | 'list';
 type AddPriority = 'A' | 'B' | 'C';
@@ -205,7 +206,7 @@ export class ClubRaceGoalsTabComponent implements OnInit {
     if (!dateStr) return '—';
     const d = new Date(dateStr + 'T00:00:00');
     if (isNaN(d.getTime())) return '—';
-    return d.toLocaleDateString('en-US', {
+    return d.toLocaleDateString(uiLocale(), {
       weekday: 'short',
       month: 'short',
       day: 'numeric',

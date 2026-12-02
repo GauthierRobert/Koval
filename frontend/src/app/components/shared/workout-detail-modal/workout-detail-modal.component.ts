@@ -42,6 +42,7 @@ import {
   getDisplayIntensity as sharedGetDisplayIntensity,
   getMaxIntensity,
 } from '../block-helpers/block-helpers';
+import { uiLocale } from '../../../utils/locale.util';
 
 interface TrainingState {
   training: Training | null;
@@ -252,7 +253,7 @@ export class WorkoutDetailModalComponent {
 
   getFormattedDate(workout: ScheduledWorkout): string {
     const d = new Date(workout.scheduledDate + 'T00:00:00');
-    return d.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+    return d.toLocaleDateString(uiLocale(), { weekday: 'long', month: 'short', day: 'numeric' });
   }
 
   private getMaxIntensity(training: Training): number {

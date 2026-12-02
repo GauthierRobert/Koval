@@ -33,6 +33,7 @@ import { SPORT_BANNER_COLORS } from '../../../../../../models/plan.model';
 import { MeetingPointPickerComponent } from '../../../../../shared/meeting-point-picker/meeting-point-picker.component';
 import { SessionCardComponent } from '../../../../../shared/session-card/session-card.component';
 import { SessionFormPayload } from '../club-sessions-tab/session-form-mapper';
+import { uiLocale } from '../../../../../../utils/locale.util';
 
 @Component({
   selector: 'app-club-open-sessions-tab',
@@ -414,7 +415,7 @@ export class ClubOpenSessionsTabComponent implements OnInit {
   weekLabel(): string {
     const end = new Date(this.calendarWeekStart.getTime() + 6 * 86400000);
     const opts: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' };
-    return `${this.calendarWeekStart.toLocaleDateString('en-US', opts)} - ${end.toLocaleDateString('en-US', opts)}`;
+    return `${this.calendarWeekStart.toLocaleDateString(uiLocale(), opts)} - ${end.toLocaleDateString(uiLocale(), opts)}`;
   }
 
   /** Check if user can edit/cancel this session (creator or coach/admin) */

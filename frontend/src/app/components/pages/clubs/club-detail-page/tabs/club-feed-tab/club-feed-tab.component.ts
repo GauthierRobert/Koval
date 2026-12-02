@@ -10,31 +10,32 @@ import {
   OnInit,
   SimpleChanges,
 } from '@angular/core';
-import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {CommonModule} from '@angular/common';
-import {FormsModule} from '@angular/forms';
-import {TranslateModule} from '@ngx-translate/core';
-import {Observable} from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { TranslateModule } from '@ngx-translate/core';
+import { Observable } from 'rxjs';
 import {
   canManageClub,
   ClubDetail,
   ClubFeedEventResponse,
   ClubFeedResponse,
 } from '../../../../../../services/club.service';
-import {AuthService} from '../../../../../../services/auth.service';
-import {ClubFeedSseService} from '../../../../../../services/club-feed-sse.service';
-import {ClubFeedService} from '../../../../../../services/club-feed.service';
-import {ClubSessionService} from '../../../../../../services/club-session.service';
-import {FeedSessionCompletionCardComponent} from './cards/feed-session-completion-card.component';
-import {FeedAnnouncementCardComponent} from './cards/feed-announcement-card.component';
-import {FeedNextGoalCardComponent} from './cards/feed-next-goal-card.component';
-import {FeedRaceCompletionCardComponent} from './cards/feed-race-completion-card.component';
-import {FeedSessionsUpcomingComponent} from './cards/feed-sessions-upcoming.component';
-import {FeedSpotlightCardComponent} from './cards/feed-spotlight-card.component';
-import {SpotlightComposerComponent} from './cards/spotlight-composer.component';
-import {KovalAttachmentUploaderComponent} from '../../../../../shared/koval-attachment-uploader/koval-attachment-uploader.component';
-import {KovalMentionInputComponent} from '../../../../../shared/koval-mention-input/koval-mention-input.component';
-import {CreateSpotlightData, ReactionEmoji} from '../../../../../../models/club.model';
+import { AuthService } from '../../../../../../services/auth.service';
+import { ClubFeedSseService } from '../../../../../../services/club-feed-sse.service';
+import { ClubFeedService } from '../../../../../../services/club-feed.service';
+import { ClubSessionService } from '../../../../../../services/club-session.service';
+import { FeedSessionCompletionCardComponent } from './cards/feed-session-completion-card.component';
+import { FeedAnnouncementCardComponent } from './cards/feed-announcement-card.component';
+import { FeedNextGoalCardComponent } from './cards/feed-next-goal-card.component';
+import { FeedRaceCompletionCardComponent } from './cards/feed-race-completion-card.component';
+import { FeedSessionsUpcomingComponent } from './cards/feed-sessions-upcoming.component';
+import { FeedSpotlightCardComponent } from './cards/feed-spotlight-card.component';
+import { SpotlightComposerComponent } from './cards/spotlight-composer.component';
+import { KovalAttachmentUploaderComponent } from '../../../../../shared/koval-attachment-uploader/koval-attachment-uploader.component';
+import { KovalMentionInputComponent } from '../../../../../shared/koval-mention-input/koval-mention-input.component';
+import { CreateSpotlightData, ReactionEmoji } from '../../../../../../models/club.model';
+import { uiLocale } from '../../../../../../utils/locale.util';
 
 @Component({
   selector: 'app-club-feed-tab',
@@ -122,10 +123,10 @@ export class ClubFeedTabComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   get weekLabel(): string {
-    const {from} = this.getWeekRange();
+    const { from } = this.getWeekRange();
     const monday = new Date(from);
     if (this.weekOffset === 0) return 'This week';
-    return monday.toLocaleDateString('en-US', {month: 'short', day: 'numeric'});
+    return monday.toLocaleDateString(uiLocale(), { month: 'short', day: 'numeric' });
   }
 
   onJoinSession(sessionId: string): void {
@@ -179,7 +180,7 @@ export class ClubFeedTabComponent implements OnInit, OnDestroy, OnChanges {
     this.resetAnnouncementComposer();
   }
 
-  onCommentSubmitted(ev: {eventId: string; content: string; mentionUserIds: string[]}): void {
+  onCommentSubmitted(ev: { eventId: string; content: string; mentionUserIds: string[] }): void {
     this.clubFeedService
       .addComment(this.club.id, ev.eventId, ev.content, ev.mentionUserIds ?? [])
       .subscribe({
@@ -206,15 +207,15 @@ export class ClubFeedTabComponent implements OnInit, OnDestroy, OnChanges {
       });
   }
 
-  onEventReacted(ev: {eventId: string; emoji: ReactionEmoji}): void {
+  onEventReacted(ev: { eventId: string; emoji: ReactionEmoji }): void {
     if (!this.currentUserId) return;
     this.clubFeedService.optimisticToggleEventReaction(ev.eventId, ev.emoji, this.currentUserId);
     this.clubFeedService
       .toggleEventReaction(this.club.id, ev.eventId, ev.emoji)
-      .subscribe({error: () => this.cdr.markForCheck()});
+      .subscribe({ error: () => this.cdr.markForCheck() });
   }
 
-  onCommentReacted(ev: {eventId: string; commentId: string; emoji: ReactionEmoji}): void {
+  onCommentReacted(ev: { eventId: string; commentId: string; emoji: ReactionEmoji }): void {
     if (!this.currentUserId) return;
     const userId = this.currentUserId;
     this.clubFeedService
@@ -262,7 +263,7 @@ export class ClubFeedTabComponent implements OnInit, OnDestroy, OnChanges {
     });
   }
 
-  onCommentEdited(ev: {eventId: string; commentId: string; content: string}): void {
+  onCommentEdited(ev: { eventId: string; commentId: string; content: string }): void {
     this.clubFeedService
       .updateComment(this.club.id, ev.eventId, ev.commentId, ev.content)
       .subscribe({
@@ -273,7 +274,7 @@ export class ClubFeedTabComponent implements OnInit, OnDestroy, OnChanges {
       });
   }
 
-  onCommentDeleted(ev: {eventId: string; commentId: string}): void {
+  onCommentDeleted(ev: { eventId: string; commentId: string }): void {
     this.clubFeedService.deleteComment(this.club.id, ev.eventId, ev.commentId).subscribe({
       next: () => {
         this.clubFeedService.removeFeedEventComment(ev.eventId, ev.commentId);
@@ -282,7 +283,7 @@ export class ClubFeedTabComponent implements OnInit, OnDestroy, OnChanges {
     });
   }
 
-  onAnnouncementEdited(ev: {eventId: string; content: string; mediaIds: string[]}): void {
+  onAnnouncementEdited(ev: { eventId: string; content: string; mediaIds: string[] }): void {
     this.clubFeedService
       .updateAnnouncement(this.club.id, ev.eventId, ev.content, ev.mediaIds)
       .subscribe({
@@ -358,11 +359,11 @@ export class ClubFeedTabComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   private loadSessionsForWeek(): void {
-    const {from, to} = this.getWeekRange();
+    const { from, to } = this.getWeekRange();
     this.clubSessionService.loadSessionsForRange(this.club.id, from, to);
   }
 
-  private getWeekRange(): {from: string; to: string} {
+  private getWeekRange(): { from: string; to: string } {
     const now = new Date();
     const day = now.getDay();
     const mondayOffset = day === 0 ? -6 : 1 - day;
@@ -371,6 +372,6 @@ export class ClubFeedTabComponent implements OnInit, OnDestroy, OnChanges {
     monday.setHours(0, 0, 0, 0);
     const sunday = new Date(monday);
     sunday.setDate(monday.getDate() + 7);
-    return {from: monday.toISOString(), to: sunday.toISOString()};
+    return { from: monday.toISOString(), to: sunday.toISOString() };
   }
 }

@@ -12,6 +12,7 @@ import {
   isClubAdmin,
 } from '../../../../../../services/club.service';
 import { ModalShellComponent } from '../../../../../shared/modal-shell/modal-shell.component';
+import { uiLocale } from '../../../../../../utils/locale.util';
 
 @Component({
   selector: 'app-club-members-tab',
@@ -162,7 +163,7 @@ export class ClubMembersTabComponent implements OnInit {
 
   formatDate(dateStr: string | undefined): string {
     if (!dateStr) return '—';
-    return new Date(dateStr).toLocaleDateString('en-US', {
+    return new Date(dateStr).toLocaleDateString(uiLocale(), {
       month: 'short',
       day: 'numeric',
       year: 'numeric',

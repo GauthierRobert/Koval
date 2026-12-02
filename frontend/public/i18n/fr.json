@@ -472,7 +472,8 @@
     "NAV_PREV_MONTH": "Mois précédent",
     "NAV_TODAY": "Aujourd'hui",
     "NAV_NEXT_WEEK": "Suiv.",
-    "NAV_NEXT_MONTH": "Mois suivant"
+    "NAV_NEXT_MONTH": "Mois suivant",
+    "WEEKLY_LOAD": "Charge hebdomadaire"
   },
   "CALENDAR_WEEK": {
     "BTN_RESCHEDULE_TITLE": "Replanifier",
@@ -1895,7 +1896,8 @@
     "ACTIVATE_DIALOG_ATHLETES": "Attribuer à des athlètes",
     "ACTIVATE_DIALOG_NO_ATHLETES": "Aucun athlète dans votre liste",
     "EYEBROW": "Entraînement · Plans",
-    "SAVE_FAILED_REVERTED": "Les modifications du plan n'ont pas pu être enregistrées et ont été annulées."
+    "SAVE_FAILED_REVERTED": "Les modifications du plan n'ont pas pu être enregistrées et ont été annulées.",
+    "UNKNOWN_TRAINING": "Séance inconnue"
   },
   "GOALS": {
     "SIDEBAR_TITLE": "Objectifs",

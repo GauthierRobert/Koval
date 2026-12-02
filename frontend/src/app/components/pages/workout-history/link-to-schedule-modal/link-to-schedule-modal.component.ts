@@ -15,6 +15,7 @@ import { catchError, finalize, tap } from 'rxjs/operators';
 import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import { HistoryService, LinkCandidate, SavedSession } from '../../../../services/history.service';
+import { uiLocale } from '../../../../utils/locale.util';
 
 /**
  * Picker that lets the athlete confirm or correct the link between a completed session and a
@@ -70,7 +71,8 @@ export class LinkToScheduleModalComponent implements OnChanges {
           this.candidatesSubject.next(list);
           const suggested = this.session?.suggestedScheduledWorkoutId;
           this.selectedId =
-            (suggested && list.find((c) => c.scheduledWorkoutId === suggested)?.scheduledWorkoutId) ||
+            (suggested &&
+              list.find((c) => c.scheduledWorkoutId === suggested)?.scheduledWorkoutId) ||
             list[0]?.scheduledWorkoutId ||
             null;
         }),
@@ -117,7 +119,7 @@ export class LinkToScheduleModalComponent implements OnChanges {
   }
 
   formatDate(iso: string): string {
-    return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    return new Date(iso).toLocaleDateString(uiLocale(), { month: 'short', day: 'numeric' });
   }
 
   formatDuration(seconds: number | null): string {

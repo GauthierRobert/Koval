@@ -6,6 +6,7 @@ import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.compon
 import { formatTimeHMS } from '../../../shared/format/format.utils';
 import { AlignmentScore } from '../../../../models/alignment.model';
 import { SessionAlignmentPanelComponent } from '../session-alignment-panel/session-alignment-panel.component';
+import { uiLocale } from '../../../../utils/locale.util';
 
 @Component({
   selector: 'app-session-stats-header',
@@ -72,7 +73,7 @@ export class SessionStatsHeaderComponent {
   }
 
   formatDate(date: Date): string {
-    return new Date(date).toLocaleDateString(undefined, {
+    return new Date(date).toLocaleDateString(uiLocale(), {
       weekday: 'long',
       month: 'long',
       day: 'numeric',

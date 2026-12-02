@@ -29,6 +29,7 @@ import {
 } from '../../../../models/training.model';
 import { map, Observable, of, shareReplay } from 'rxjs';
 import { toDateKey } from '../../../../utils/date.utils';
+import { uiLocale } from '../../../../utils/locale.util';
 
 @Component({
   selector: 'app-plan-detail-page',
@@ -350,7 +351,7 @@ export class PlanDetailPageComponent implements OnInit {
 
   getTrainingTitle(trainingId: string | undefined, trainingMap: Map<string, Training>): string {
     if (!trainingId) return '';
-    return trainingMap.get(trainingId)?.title ?? 'Unknown';
+    return trainingMap.get(trainingId)?.title ?? this.translate.instant('PLANS.UNKNOWN_TRAINING');
   }
 
   getTraining(
@@ -374,7 +375,7 @@ export class PlanDetailPageComponent implements OnInit {
     const dayOffset = this.DAYS.indexOf(day);
     const date = new Date(start);
     date.setDate(start.getDate() + (weekNumber - 1) * 7 + dayOffset);
-    return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    return date.toLocaleDateString(uiLocale(), { month: 'short', day: 'numeric' });
   }
 
   adherenceColor(percent: number): string {

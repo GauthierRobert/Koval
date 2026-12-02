@@ -6,6 +6,7 @@ import { ClubFeedEventResponse, ReactionEmoji } from '../../../../../../../servi
 import { SportIconComponent } from '../../../../../../shared/sport-icon/sport-icon.component';
 import { FeedReactionBarComponent } from '../../../../../../shared/feed-reaction-bar/feed-reaction-bar.component';
 import { FeedCommentsSectionComponent } from './feed-comments-section.component';
+import { uiLocale } from '../../../../../../../utils/locale.util';
 
 @Component({
   selector: 'app-feed-session-completion-card',
@@ -397,7 +398,7 @@ export class FeedSessionCompletionCardComponent {
 
   formatDate(dateStr?: string): string {
     if (!dateStr) return '';
-    return new Date(dateStr).toLocaleString('en-US', {
+    return new Date(dateStr).toLocaleString(uiLocale(), {
       weekday: 'short',
       month: 'short',
       day: 'numeric',
@@ -408,6 +409,6 @@ export class FeedSessionCompletionCardComponent {
 
   formatTime(dateStr?: string): string {
     if (!dateStr) return '';
-    return new Date(dateStr).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+    return new Date(dateStr).toLocaleTimeString(uiLocale(), { hour: '2-digit', minute: '2-digit' });
   }
 }

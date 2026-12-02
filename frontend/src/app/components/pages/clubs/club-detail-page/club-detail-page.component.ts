@@ -37,6 +37,7 @@ import { TrainingActionModalComponent } from '../../../shared/training-action-mo
 import { ChartPanelSkeletonComponent } from '../../../shared/skeleton/chart-panel-skeleton/chart-panel-skeleton.component';
 import { ActionContext } from '../../../../services/ai-action.service';
 import { BehaviorSubject, distinctUntilChanged, map, Observable, shareReplay, take } from 'rxjs';
+import { uiLocale } from '../../../../utils/locale.util';
 
 type TabId =
   | 'feed'
@@ -276,7 +277,7 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
       : undefined;
     this.aiSessionInfo = {
       scheduledAt: session.scheduledAt
-        ? new Date(session.scheduledAt).toLocaleString('en-US', {
+        ? new Date(session.scheduledAt).toLocaleString(uiLocale(), {
             weekday: 'short',
             month: 'short',
             day: 'numeric',

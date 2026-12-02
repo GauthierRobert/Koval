@@ -13,6 +13,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { SavedSession } from '../../../services/history.service';
 import { formatTimeHMS } from '../format/format.utils';
 import { BlockSummary, LiveMetrics } from '../../../services/workout-execution.service';
+import { uiLocale } from '../../../utils/locale.util';
 
 @Component({
   selector: 'app-session-detail',
@@ -230,7 +231,7 @@ export class SessionDetailComponent implements AfterViewInit, OnChanges {
   }
 
   formatDate(date: Date): string {
-    return new Date(date).toLocaleDateString('en-US', {
+    return new Date(date).toLocaleDateString(uiLocale(), {
       weekday: 'long',
       month: 'long',
       day: 'numeric',

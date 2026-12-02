@@ -13,6 +13,7 @@ import { PmcChartComponent } from '../../shared/pmc-chart/pmc-chart.component';
 import { ChartPanelSkeletonComponent } from '../../shared/skeleton/chart-panel-skeleton/chart-panel-skeleton.component';
 import { RaceGoal, RaceGoalService } from '../../../services/race-goal.service';
 import { toDateKey } from '../../../utils/date.utils';
+import { uiLocale } from '../../../utils/locale.util';
 
 @Component({
   selector: 'app-pmc-page',
@@ -191,7 +192,7 @@ export class PmcPageComponent implements OnInit {
   }
 
   formatPeakDate(dateStr: string): string {
-    return new Date(dateStr + 'T12:00:00').toLocaleDateString('en-US', {
+    return new Date(dateStr + 'T12:00:00').toLocaleDateString(uiLocale(), {
       weekday: 'long',
       month: 'long',
       day: 'numeric',
