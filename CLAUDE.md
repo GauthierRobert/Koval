@@ -67,6 +67,8 @@ npm run e2e:ui                          # Playwright UI mode
 ### Required environment variables (backend)
 `ANTHROPIC_API_KEY`, `JWT_SECRET`, `MONGODB_URI`, `ALLOWED_ORIGINS`, `STRAVA_CLIENT_ID/SECRET/REDIRECT_URI`, `GOOGLE_CLIENT_ID/SECRET/REDIRECT_URI`, `ADMIN_SECRET`, `FIREBASE_SERVICE_ACCOUNT_JSON`, `FIREBASE_PROJECT_ID`. Optional: Strava webhook tokens, Garmin OAuth, GCP project for Pub/Sub.
 
+`POLAR_WEBHOOK_SECRET` (the `signature_secret_key` Polar returns when the webhook is created) is required for Polar activity imports: without it the Polar webhook rejects every event except PING. In prod it must exist in Secret Manager and be added to the `secrets:` block of `.github/workflows/deploy.yml` (`POLAR_WEBHOOK_SECRET=POLAR_WEBHOOK_SECRET:latest`) — add both together, since referencing a missing secret fails the Cloud Run deploy. Mongo indexes declared on `@Document` classes are created at startup by `config/MongoIndexInitializer` (failures are logged, never fatal; disable with `MONGO_INDEX_INITIALIZER_ENABLED=false`).
+
 ## Architecture
 
 ### Backend — feature-first packages (`com.koval.trainingplannerbackend`)
