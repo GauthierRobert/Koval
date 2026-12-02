@@ -50,6 +50,19 @@ public class TrainingAccessService {
         throw new AccessDeniedException("You do not have access to this training");
     }
 
+    /**
+     * Verifies that the given user may modify or delete the training. Unlike {@link #verifyAccess},
+     * club membership or having received the training is NOT enough: only the creator or a coach of
+     * the creator may mutate the shared document.
+     *
+     * @throws AccessDeniedException if the user is neither the owner nor the owner's coach
+     */
+    public void verifyWriteAccess(String userId, Training training) {
+        if (userId.equals(training.getCreatedBy())) return;
+        if (training.getCreatedBy() != null && coachService.isCoachOfAthlete(userId, training.getCreatedBy())) return;
+        throw new AccessDeniedException("You do not have permission to modify this training");
+    }
+
     private boolean isActiveClubMember(String userId, String clubId) {
         if (clubId == null) return false;
         return membershipRepository.findByClubIdAndUserId(clubId, userId)

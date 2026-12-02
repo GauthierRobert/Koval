@@ -13,6 +13,7 @@ import com.koval.trainingplannerbackend.club.gazette.dto.ClubGazettePostsRespons
 import com.koval.trainingplannerbackend.club.gazette.dto.CreateGazettePostRequest;
 import com.koval.trainingplannerbackend.club.gazette.dto.UpdateGazettePostRequest;
 import com.koval.trainingplannerbackend.club.membership.ClubAuthorizationService;
+import com.koval.trainingplannerbackend.media.Media;
 import com.koval.trainingplannerbackend.media.MediaPurpose;
 import com.koval.trainingplannerbackend.media.MediaService;
 import com.koval.trainingplannerbackend.media.dto.MediaResponse;
@@ -25,6 +26,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -193,7 +195,7 @@ public class ClubGazetteService {
             othersDraftCount = postRepository.countByEditionIdAndAuthorIdNot(editionId, userId);
         }
 
-        List<ClubGazettePostResponse> dtos = posts.stream().map(this::toPostResponse).toList();
+        List<ClubGazettePostResponse> dtos = toPostResponses(posts);
         return new ClubGazettePostsResponse(dtos, othersDraftCount);
     }
 
@@ -296,11 +298,8 @@ public class ClubGazetteService {
     public List<ClubGazettePostResponse> getMyPostsInCurrentDraft(String userId, String clubId) {
         authorizationService.requireActiveMember(userId, clubId);
         ClubGazetteEdition draft = findOrCreateDraftForPeriodContaining(clubId, LocalDateTime.now());
-        return postRepository
-                .findByEditionIdAndAuthorIdOrderByCreatedAtAsc(draft.getId(), userId)
-                .stream()
-                .map(this::toPostResponse)
-                .toList();
+        return toPostResponses(postRepository
+                .findByEditionIdAndAuthorIdOrderByCreatedAtAsc(draft.getId(), userId));
     }
 
     // ── Admin / MCP ──────────────────────────────────────────────────────────
@@ -318,11 +317,8 @@ public class ClubGazetteService {
         String clubName = clubRepository.findById(edition.getClubId())
                 .map(Club::getName).orElse(null);
 
-        List<ClubGazettePostResponse> posts = postRepository
-                .findByEditionIdOrderByCreatedAtAsc(edition.getId())
-                .stream()
-                .map(this::toPostResponse)
-                .toList();
+        List<ClubGazettePostResponse> posts = toPostResponses(postRepository
+                .findByEditionIdOrderByCreatedAtAsc(edition.getId()));
 
         return new ClubGazettePayloadResponse(
                 edition.getId(),
@@ -341,6 +337,26 @@ public class ClubGazetteService {
     }
 
     // ── Internal helpers ─────────────────────────────────────────────────────
+
+    /** Map many posts with a single batched media lookup instead of one query per photo. */
+    private List<ClubGazettePostResponse> toPostResponses(List<ClubGazettePost> posts) {
+        List<String> allMediaIds = posts.stream()
+                .filter(p -> p.getMediaIds() != null)
+                .flatMap(p -> p.getMediaIds().stream())
+                .distinct()
+                .toList();
+        Map<String, Media> mediaById = mediaService.findAllById(allMediaIds);
+        return posts.stream().map(post -> {
+            List<MediaResponse> photos = new ArrayList<>();
+            if (post.getMediaIds() != null) {
+                for (String mediaId : post.getMediaIds()) {
+                    Media media = mediaById.get(mediaId);
+                    if (media != null) photos.add(mediaService.buildMediaResponse(media));
+                }
+            }
+            return ClubGazettePostResponse.from(post, photos);
+        }).toList();
+    }
 
     private ClubGazettePostResponse toPostResponse(ClubGazettePost post) {
         List<MediaResponse> photos = new ArrayList<>();

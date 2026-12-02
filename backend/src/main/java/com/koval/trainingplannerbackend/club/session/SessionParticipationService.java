@@ -5,6 +5,7 @@ import com.koval.trainingplannerbackend.club.ClubRepository;
 import com.koval.trainingplannerbackend.club.activity.ClubActivityService;
 import com.koval.trainingplannerbackend.club.activity.ClubActivityType;
 import com.koval.trainingplannerbackend.club.group.ClubGroupRepository;
+import com.koval.trainingplannerbackend.club.membership.ClubAuthorizationService;
 import com.koval.trainingplannerbackend.club.recurring.RecurringSessionMaterializer;
 import com.koval.trainingplannerbackend.integration.sync.WorkoutSyncPayloadResolver;
 import com.koval.trainingplannerbackend.integration.sync.WorkoutSyncSourceType;
@@ -28,6 +29,7 @@ public class SessionParticipationService {
     private final ClubActivityService activityService;
     private final RecurringSessionMaterializer materializer;
     private final ApplicationEventPublisher eventPublisher;
+    private final ClubAuthorizationService authorizationService;
 
     public SessionParticipationService(ClubTrainingSessionRepository sessionRepository,
                                        ClubGroupRepository clubGroupRepository,
@@ -35,7 +37,9 @@ public class SessionParticipationService {
                                        NotificationService notificationService,
                                        ClubActivityService activityService,
                                        RecurringSessionMaterializer materializer,
-                                       ApplicationEventPublisher eventPublisher) {
+                                       ApplicationEventPublisher eventPublisher,
+                                       ClubAuthorizationService authorizationService) {
+        this.authorizationService = authorizationService;
         this.sessionRepository = sessionRepository;
         this.clubGroupRepository = clubGroupRepository;
         this.clubRepository = clubRepository;
@@ -47,6 +51,7 @@ public class SessionParticipationService {
 
     public ClubTrainingSession joinSession(String userId, String sessionId) {
         ClubTrainingSession session = materializer.resolveOrMaterialize(sessionId);
+        authorizationService.requireActiveMember(userId, session.getClubId());
         sessionId = session.getId();
         if (Boolean.TRUE.equals(session.getCancelled())) {
             throw new IllegalStateException("Cannot join a cancelled session");

@@ -10,6 +10,8 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -22,6 +24,9 @@ import java.util.UUID;
  */
 @Service
 public class MediaService {
+
+    private static final java.util.regex.Pattern SAFE_PATH_SEGMENT =
+            java.util.regex.Pattern.compile("[A-Za-z0-9_-]{1,64}");
 
     private static final Map<String, String> MIME_TO_EXTENSION = Map.ofEntries(
             Map.entry("image/jpeg", "jpg"),
@@ -58,6 +63,10 @@ public class MediaService {
         }
         validateContentType(req.contentType());
         validateSize(req.sizeBytes());
+        if (req.clubId() != null && !req.clubId().isBlank() && !SAFE_PATH_SEGMENT.matcher(req.clubId()).matches()) {
+            // clubId becomes part of the storage object name — never allow path separators or dots.
+            throw new IllegalArgumentException("Invalid clubId");
+        }
 
         String mediaId = UUID.randomUUID().toString();
         String objectName = buildObjectName(req.purpose(), req.clubId(), userId, mediaId, req.contentType());
@@ -170,6 +179,14 @@ public class MediaService {
 
     public Optional<Media> findById(String mediaId) {
         return mediaRepository.findById(mediaId);
+    }
+
+    /** Batch lookup keyed by id; missing ids are simply absent from the map. */
+    public Map<String, Media> findAllById(Collection<String> mediaIds) {
+        if (mediaIds == null || mediaIds.isEmpty()) return Map.of();
+        Map<String, Media> byId = new HashMap<>();
+        mediaRepository.findAllById(mediaIds).forEach(m -> byId.put(m.getId(), m));
+        return byId;
     }
 
     /**

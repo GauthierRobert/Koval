@@ -95,7 +95,8 @@ public class ClubFeedController {
 
     @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter streamFeed(@PathVariable String clubId) {
-        // Auth is handled by the JWT filter on the HTTP request
+        // The JWT filter only proves who the caller is; the live feed is club-private.
+        authorizationService.requireActiveMember(SecurityUtils.getCurrentUserId(), clubId);
         return broadcaster.register(clubId);
     }
 

@@ -94,9 +94,4 @@ public class ScheduledWorkoutService {
         workout.setScheduledDate(newDate);
         return scheduledWorkoutRepository.save(workout);
     }
-
-    /** Permanently delete a scheduled workout (un-assigning it from the calendar). */
-    public void deleteScheduledWorkout(String scheduledWorkoutId) {
-        scheduledWorkoutRepository.deleteById(scheduledWorkoutId);
-    }
 }

@@ -1,6 +1,7 @@
 package com.koval.trainingplannerbackend.coach;
 
 import org.springframework.data.mongodb.repository.MongoRepository;
+import org.springframework.data.mongodb.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
@@ -9,6 +10,10 @@ import java.util.List;
 
 @Repository
 public interface ScheduledWorkoutRepository extends MongoRepository<ScheduledWorkout, String> {
+
+    /** Lightweight scan (id + trainingId only) used by the orphan-cleanup job. */
+    @Query(value = "{}", fields = "{ 'trainingId': 1 }")
+    List<ScheduledWorkout> findAllTrainingRefs();
 
     List<ScheduledWorkout> findByPlanIdIn(Collection<String> planIds);
 

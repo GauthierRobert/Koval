@@ -35,6 +35,7 @@ paths:
     delete:
       operationId: deleteAssignment
       summary: Delete a scheduled workout assignment
+      description: Allowed for the athlete it belongs to, the user who assigned it, or a coach of that athlete.
       parameters:
         - name: id
           in: path
@@ -44,6 +45,8 @@ paths:
       responses:
         "204":
           description: Deleted
+        "403":
+          description: Caller is not the athlete, the assigner, or a coach of the athlete
 
   /api/coach/athletes:
     get:

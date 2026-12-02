@@ -54,10 +54,11 @@ public class TrainingPlanController {
     @GetMapping("/{id}")
     public ResponseEntity<?> getPlan(@PathVariable String id,
                                      @RequestParam(defaultValue = "false") boolean populate) {
+        String userId = SecurityUtils.getCurrentUserId();
         if (populate) {
-            return ResponseEntity.ok(planService.populatePlan(id));
+            return ResponseEntity.ok(planService.populatePlan(id, userId));
         }
-        return ResponseEntity.ok(planService.getPlan(id));
+        return ResponseEntity.ok(planService.getPlanForUser(id, userId));
     }
 
     @PutMapping("/{id}")
@@ -91,11 +92,13 @@ public class TrainingPlanController {
 
     @GetMapping("/{id}/progress")
     public ResponseEntity<PlanProgress> getProgress(@PathVariable String id) {
+        planService.getPlanForUser(id, SecurityUtils.getCurrentUserId());
         return ResponseEntity.ok(analyticsService.getProgress(id));
     }
 
     @GetMapping("/{id}/analytics")
     public ResponseEntity<PlanAnalytics> getAnalytics(@PathVariable String id) {
+        planService.getPlanForUser(id, SecurityUtils.getCurrentUserId());
         return ResponseEntity.ok(analyticsService.getAnalytics(id));
     }
 

@@ -26,10 +26,13 @@ public class CoachController {
     private final CoachService coachService;
     private final CoachGroupService coachGroupService;
     private final AthleteImportService athleteImportService;
+    private final ScheduledWorkoutAccessService scheduledWorkoutAccessService;
 
     public CoachController(CoachService coachService,
                            CoachGroupService coachGroupService,
-                           AthleteImportService athleteImportService) {
+                           AthleteImportService athleteImportService,
+                           ScheduledWorkoutAccessService scheduledWorkoutAccessService) {
+        this.scheduledWorkoutAccessService = scheduledWorkoutAccessService;
         this.coachService = coachService;
         this.coachGroupService = coachGroupService;
         this.athleteImportService = athleteImportService;
@@ -73,6 +76,7 @@ public class CoachController {
 
     @DeleteMapping("/assign/{id}")
     public ResponseEntity<Void> unassignTraining(@PathVariable String id) {
+        scheduledWorkoutAccessService.requireAccessible(SecurityUtils.getCurrentUserId(), id);
         coachService.unassignTraining(id);
         return ResponseEntity.noContent().build();
     }

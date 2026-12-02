@@ -75,6 +75,10 @@ public class OAuthService {
         if (!client.getRedirectUris().contains(redirectUri)) {
             throw new IllegalArgumentException("Invalid redirect_uri");
         }
+        if (codeChallenge != null && codeChallengeMethod != null && !"S256".equals(codeChallengeMethod)) {
+            // Only S256 is advertised (see /.well-known/oauth-authorization-server).
+            throw new IllegalArgumentException("Unsupported code_challenge_method");
+        }
 
         if (client.getUserId() == null) {
             client.setUserId(userId);
@@ -128,9 +132,15 @@ public class OAuthService {
             throw new IllegalArgumentException("Redirect URI mismatch");
         }
 
-        if (authCode.getCodeChallenge() != null && codeVerifier != null) {
+        if (authCode.getCodeChallenge() != null) {
+            // A code bound to a PKCE challenge must never be redeemable without the verifier,
+            // otherwise an intercepted code could be exchanged by anyone holding the client secret.
+            if (codeVerifier == null || codeVerifier.isBlank()) {
+                throw new IllegalArgumentException("code_verifier is required");
+            }
             String computedChallenge = base64UrlEncode(sha256Bytes(codeVerifier));
-            if (!computedChallenge.equals(authCode.getCodeChallenge())) {
+            if (!MessageDigest.isEqual(computedChallenge.getBytes(StandardCharsets.US_ASCII),
+                    authCode.getCodeChallenge().getBytes(StandardCharsets.US_ASCII))) {
                 throw new IllegalArgumentException("PKCE verification failed");
             }
         }

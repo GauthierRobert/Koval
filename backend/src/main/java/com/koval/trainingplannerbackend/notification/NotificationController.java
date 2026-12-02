@@ -76,7 +76,8 @@ public class NotificationController {
     public ResponseEntity<NotificationListResponse> list(@RequestParam(defaultValue = "0") int page,
                                                          @RequestParam(defaultValue = "20") int size) {
         String userId = SecurityUtils.getCurrentUserId();
-        Page<Notification> result = notificationService.listNotifications(userId, PageRequest.of(page, size));
+        Page<Notification> result = notificationService.listNotifications(
+                userId, PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100)));
         return ResponseEntity.ok(new NotificationListResponse(
                 result.getContent(), result.getTotalElements(), page, size));
     }

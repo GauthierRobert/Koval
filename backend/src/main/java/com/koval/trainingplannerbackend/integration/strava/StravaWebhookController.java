@@ -112,7 +112,7 @@ public class StravaWebhookController {
     /** POST /api/integration/strava/webhook/subscribe — register the webhook with Strava. Call once per environment. */
     @PostMapping("/subscribe")
     public ResponseEntity<?> subscribe(@RequestHeader("X-Admin-Secret") String secret) {
-        if (!adminSecret.equals(secret)) {
+        if (!isAdminSecret(secret)) {
             return ResponseEntity.status(403).build();
         }
         try {
@@ -124,10 +124,18 @@ public class StravaWebhookController {
         }
     }
 
+    /** Constant-time comparison so the admin secret cannot be recovered through response timing. */
+    private boolean isAdminSecret(String candidate) {
+        if (candidate == null || adminSecret == null || adminSecret.isEmpty()) return false;
+        return java.security.MessageDigest.isEqual(
+                adminSecret.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                candidate.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
     /** GET /api/integration/strava/webhook/subscribe — view the current subscription. */
     @GetMapping("/subscribe")
     public ResponseEntity<?> viewSubscription(@RequestHeader("X-Admin-Secret") String secret) {
-        if (!adminSecret.equals(secret)) {
+        if (!isAdminSecret(secret)) {
             return ResponseEntity.status(403).build();
         }
         try {

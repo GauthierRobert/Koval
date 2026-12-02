@@ -8,5 +8,5 @@ public interface SimulationRequestRepository extends MongoRepository<SimulationR
 
     List<SimulationRequest> findByUserIdOrderByCreatedAtDesc(String userId);
 
-    List<SimulationRequest> findByGoalIdOrderByCreatedAtDesc(String goalId);
+    List<SimulationRequest> findByUserIdAndGoalIdOrderByCreatedAtDesc(String userId, String goalId);
 }

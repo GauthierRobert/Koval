@@ -14,6 +14,9 @@ public interface UserRepository extends MongoRepository<User, String> {
     @Query("{ 'lastLogin': { $lt: ?0 }, 'fcmTokens.0': { $exists: true } }")
     List<User> findUsersWithStaleFcmTokens(LocalDateTime lastLoginBefore);
 
+    /** Users currently holding a given FCM device token. */
+    List<User> findByFcmTokensContaining(String token);
+
 
     Optional<User> findByStravaId(String stravaId);
 

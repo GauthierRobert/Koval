@@ -77,6 +77,8 @@ public class RaceService {
             @CacheEvict(value = "raceCountryFacets", allEntries = true)
     })
     public Race createRace(String userId, Race race) {
+        // Never honour a client-supplied id on create: save() would overwrite that document.
+        race.setId(null);
         race.setCreatedBy(userId);
         race.setCreatedAt(LocalDateTime.now());
         backfillDistanceCategory(race);
@@ -182,7 +184,7 @@ public class RaceService {
         return gpx;
     }
 
-    @Cacheable(value = "raceRoutes", key = "#raceId + '_' + #discipline")
+    @Cacheable(value = "raceRoutes", key = "#raceId + '_' + #discipline.toLowerCase()")
     public List<RouteCoordinate> getRouteCoordinates(String raceId, String discipline) {
         byte[] gpxBytes = getGpxBytes(raceId, discipline);
         GpxParseResult result = gpxParser.parseWithCoordinates(new ByteArrayInputStream(gpxBytes));
@@ -218,7 +220,7 @@ public class RaceService {
     @Cacheable(value = "raceCountryFacets", key = "#sport")
     public List<RaceController.CountryFacet> getCountryFacets(String sport) {
         Aggregation agg = Aggregation.newAggregation(
-                Aggregation.match(org.springframework.data.mongodb.core.query.Criteria.where("sport").regex("^" + sport + "$", "i")),
+                Aggregation.match(org.springframework.data.mongodb.core.query.Criteria.where("sport").regex("^" + java.util.regex.Pattern.quote(sport) + "$", "i")),
                 Aggregation.group("country")
                         .count().as("raceCount"),
                 Aggregation.project("raceCount")
@@ -237,7 +239,7 @@ public class RaceService {
     public Page<Race> browse(String sport, String country, Pageable pageable) {
         Pageable sorted = PageRequest.of(
                 pageable.getPageNumber(),
-                pageable.getPageSize(),
+                Math.min(Math.max(pageable.getPageSize(), 1), MAX_SEARCH_PAGE_SIZE),
                 Sort.by(Sort.Direction.ASC, "scheduledDate"));
         return repository.findBySportIgnoreCaseAndCountryIgnoreCase(sport, country, sorted);
     }

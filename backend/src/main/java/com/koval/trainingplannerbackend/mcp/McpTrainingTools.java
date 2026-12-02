@@ -107,7 +107,7 @@ public class McpTrainingTools {
             @ToolParam(description = "The training ID to delete") String trainingId) {
         String userId = SecurityUtils.getCurrentUserId();
         Training existing = trainingService.getTrainingById(trainingId);
-        trainingAccessService.verifyAccess(userId, existing);
+        trainingAccessService.verifyWriteAccess(userId, existing);
         String title = existing.getTitle();
         trainingService.deleteTraining(trainingId);
         return "Deleted training: " + title;

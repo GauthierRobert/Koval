@@ -6,6 +6,7 @@ import com.koval.trainingplannerbackend.config.exceptions.RateLimitException;
 import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
 import com.koval.trainingplannerbackend.config.exceptions.ValidationException;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.apache.catalina.connector.ClientAbortException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -94,11 +95,28 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler({
             AsyncRequestNotUsableException.class,
-            ClientAbortException.class,
-            IOException.class
+            ClientAbortException.class
     })
     public void handleClientDisconnect(Exception ex) {
         log.debug("Client disconnected during response: {}", ex.getMessage());
+    }
+
+    /**
+     * Other I/O failures. When the response is already committed (SSE stream, partial write) the
+     * client is gone or mid-stream, so only log. Otherwise this is a genuine server-side failure
+     * (e.g. reading an uploaded file) and must not be reported to the client as a silent 200.
+     */
+    @ExceptionHandler(IOException.class)
+    public ResponseEntity<ErrorResponse> handleIo(IOException ex, HttpServletRequest request,
+                                                  HttpServletResponse response) {
+        if (response.isCommitted()) {
+            log.debug("I/O error after response was committed: {}", ex.getMessage());
+            return null;
+        }
+        log.error("I/O failure while handling {}", request.getRequestURI(), ex);
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(ErrorResponse.of(500, "Internal Server Error", "IO_ERROR",
+                        "An unexpected error occurred. Please try again later.", request.getRequestURI()));
     }
 
     @ExceptionHandler(Exception.class)

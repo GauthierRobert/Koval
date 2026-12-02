@@ -34,6 +34,8 @@ public class PacingController {
 
     private static final double BIKE_SEGMENT_LENGTH_M = 200.0;
     private static final double RUN_SEGMENT_LENGTH_M = 50.0;
+    /** Upper bound on repeated laps of a GPX course (e.g. criterium / track loops). */
+    private static final int MAX_LOOPS = 100;
 
     enum Discipline {
         SWIM(false, false, true),
@@ -186,6 +188,10 @@ public class PacingController {
 
     private GpxParseResult applyLoops(GpxParseResult result, int loops) {
         if (loops <= 1) return result;
+        if (loops > MAX_LOOPS) {
+            // Each loop duplicates every segment and coordinate — bound it to avoid memory exhaustion.
+            throw new IllegalArgumentException("Loop count must be at most " + MAX_LOOPS);
+        }
 
         var baseSegments = result.segments();
         var baseCoords = result.routeCoordinates();
@@ -238,6 +244,14 @@ public class PacingController {
     @PostMapping("/simulation-requests")
     public ResponseEntity<SimulationRequestDto> saveSimulationRequest(@RequestBody SimulationRequestDto dto) {
         String userId = SecurityUtils.getCurrentUserId();
+        if (dto.id() != null) {
+            // Saving with an existing id overwrites that document — only allow it for the caller's own request.
+            simulationRequestRepository.findById(dto.id())
+                    .filter(existing -> !userId.equals(existing.getUserId()))
+                    .ifPresent(existing -> {
+                        throw new org.springframework.security.access.AccessDeniedException("Not your simulation request");
+                    });
+        }
         SimulationRequest entity = new SimulationRequest();
         entity.setId(dto.id());
         entity.setUserId(userId);
@@ -257,7 +271,7 @@ public class PacingController {
             @RequestParam(value = "goalId", required = false) String goalId) {
         String userId = SecurityUtils.getCurrentUserId();
         List<SimulationRequest> results = (goalId != null && !goalId.isBlank())
-                ? simulationRequestRepository.findByGoalIdOrderByCreatedAtDesc(goalId)
+                ? simulationRequestRepository.findByUserIdAndGoalIdOrderByCreatedAtDesc(userId, goalId)
                 : simulationRequestRepository.findByUserIdOrderByCreatedAtDesc(userId);
         return ResponseEntity.ok(results.stream().map(SimulationRequestDto::from).toList());
     }

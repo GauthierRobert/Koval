@@ -28,11 +28,14 @@ public class ScheduleController {
     private final ScheduleService scheduleService;
     private final ScheduledWorkoutEnrichmentService enrichmentService;
     private final ClubSessionService clubSessionService;
+    private final ScheduledWorkoutAccessService accessService;
 
     public ScheduleController(ScheduledWorkoutService scheduledWorkoutService,
             ScheduleService scheduleService,
             ScheduledWorkoutEnrichmentService enrichmentService,
-            ClubSessionService clubSessionService) {
+            ClubSessionService clubSessionService,
+            ScheduledWorkoutAccessService accessService) {
+        this.accessService = accessService;
         this.scheduledWorkoutService = scheduledWorkoutService;
         this.scheduleService = scheduleService;
         this.enrichmentService = enrichmentService;
@@ -65,6 +68,7 @@ public class ScheduleController {
 
     @PostMapping("/{id}/complete")
     public ResponseEntity<ScheduledWorkoutResponse> markCompleted(@PathVariable String id) {
+        accessService.requireAccessible(SecurityUtils.getCurrentUserId(), id);
         ScheduledWorkout updated = scheduleService.markCompleted(id);
         return ResponseEntity.ok(enrichmentService.enrichSingle(updated));
     }
@@ -79,6 +83,7 @@ public class ScheduleController {
 
     @PostMapping("/{id}/skip")
     public ResponseEntity<ScheduledWorkoutResponse> markSkipped(@PathVariable String id) {
+        accessService.requireAccessible(SecurityUtils.getCurrentUserId(), id);
         ScheduledWorkout updated = scheduledWorkoutService.markSkipped(id);
         return ResponseEntity.ok(enrichmentService.enrichSingle(updated));
     }
