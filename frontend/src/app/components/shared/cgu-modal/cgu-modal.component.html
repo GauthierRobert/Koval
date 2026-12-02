@@ -16,11 +16,20 @@
           <p class="cgu-desc">{{ 'ONBOARDING.CGU_MODAL_DESC' | translate }}</p>
         </div>
         <div class="cgu-content">
-          <iframe
-            src="/assets/cgu.html"
-            class="cgu-iframe"
-            [title]="'ONBOARDING.CGU_IFRAME_TITLE' | translate"
-          ></iframe>
+          <!-- Static src per language: iframe [src] bindings would need a sanitizer bypass. -->
+          @if (isFrench) {
+            <iframe
+              src="/assets/cgu.fr.html"
+              class="cgu-iframe"
+              [title]="'ONBOARDING.CGU_IFRAME_TITLE' | translate"
+            ></iframe>
+          } @else {
+            <iframe
+              src="/assets/cgu.html"
+              class="cgu-iframe"
+              [title]="'ONBOARDING.CGU_IFRAME_TITLE' | translate"
+            ></iframe>
+          }
         </div>
         <button
           class="cgu-accept-btn"

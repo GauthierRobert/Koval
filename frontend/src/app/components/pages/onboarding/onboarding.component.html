@@ -195,7 +195,7 @@
           <input type="checkbox" [(ngModel)]="cguAccepted" name="cgu" />
           <span
             >{{ 'ONBOARDING.CGU_ACCEPT_PREFIX' | translate }}
-            <a href="/assets/cgu.html" target="_blank" class="cgu-link">{{
+            <a [href]="cguUrl" target="_blank" class="cgu-link">{{
               'ONBOARDING.CGU_LINK_TEXT' | translate
             }}</a>
           </span>

@@ -29,3 +29,8 @@ export function initialLang(): string {
 export function angularLocaleFor(lang: string): string {
   return lang === 'fr' ? 'fr' : 'en-US';
 }
+
+/** Terms of service page for the active UI language (French is a translation; English prevails). */
+export function cguUrl(): string {
+  return uiLocale() === 'fr-FR' ? '/assets/cgu.fr.html' : '/assets/cgu.html';
+}
