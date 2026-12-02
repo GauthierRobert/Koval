@@ -162,7 +162,8 @@
         </button>
         <span class="date-range" aria-live="polite">
           @if (viewMode === 'week') {
-            {{ startDate | date: 'MMM d' }} – {{ endDate | date: 'MMM d, y' }}
+            {{ startDate | date: ('CALENDAR.RANGE_START_FORMAT' | translate) }} –
+            {{ endDate | date: ('CALENDAR.RANGE_END_FORMAT' | translate) }}
           } @else {
             {{ startDate | date: 'MMMM yyyy' }}
           }

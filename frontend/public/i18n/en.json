@@ -329,7 +329,7 @@
     "CGU_LINK_TEXT": "Terms of Service",
     "CGU_MODAL_TITLE": "Terms of Service",
     "CGU_MODAL_DESC": "Please accept the Terms of Service to continue using the application.",
-    "CGU_MODAL_ACCEPT": "Accept & Continue",
+    "CGU_MODAL_ACCEPT": "Accept and continue",
     "CGU_IFRAME_TITLE": "Terms and conditions",
     "WELCOME_LEAD": "Welcome to"
   },
@@ -473,7 +473,9 @@
     "NAV_TODAY": "Today",
     "NAV_NEXT_WEEK": "Next",
     "NAV_NEXT_MONTH": "Next Month",
-    "WEEKLY_LOAD": "Weekly load"
+    "WEEKLY_LOAD": "Weekly load",
+    "RANGE_START_FORMAT": "MMM d",
+    "RANGE_END_FORMAT": "MMM d, y"
   },
   "CALENDAR_WEEK": {
     "BTN_RESCHEDULE_TITLE": "Reschedule",

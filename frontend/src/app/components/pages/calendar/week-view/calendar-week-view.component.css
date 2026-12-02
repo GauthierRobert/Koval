@@ -10,7 +10,7 @@
   justify-content: space-between;
   gap: 8px;
   padding: 4px 12px;
-  background: var(--sport-bg, rgba(255,157,0,0.15));
+  background: var(--sport-bg, rgba(255, 157, 0, 0.15));
   border-radius: 6px;
   text-decoration: none;
   cursor: pointer;
@@ -111,7 +111,9 @@
   position: relative;
   border: none;
   overflow: visible;
-  transition: background 0.15s, box-shadow 0.15s;
+  transition:
+    background 0.15s,
+    box-shadow 0.15s;
 }
 
 .workout-card.clickable {
@@ -124,7 +126,9 @@
 }
 
 /* ── Scheduled (pending) — accent/orange ─────────────────────────── */
-.workout-card:not(.workout-card--completed):not(.workout-card--skipped):not(.workout-card--fused):not(.workout-card--session):not(.workout-card--club-session) {
+.workout-card:not(.workout-card--completed):not(.workout-card--skipped):not(
+    .workout-card--fused
+  ):not(.workout-card--session):not(.workout-card--club-session) {
   --card-color: var(--accent-color);
 }
 
@@ -218,15 +222,16 @@
 
 /* ── Type pill (tag) — uses training-type color ──────────────────── */
 .type-indicator {
-  display: inline-flex;
-  align-items: center;
-  gap: 0;
+  display: inline-block;
   font-size: 0.55rem;
   font-weight: 800;
   color: var(--type-color, var(--accent-color));
   text-transform: uppercase;
   letter-spacing: 0.5px;
   white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   padding: 0.15rem 0.45rem;
   border-radius: 4px;
   background: color-mix(in srgb, var(--type-color, var(--accent-color)) 12%, transparent);
@@ -268,14 +273,13 @@
 }
 
 @media (hover: hover) {
+  /* Hidden actions take no space, so the type pill isn't squeezed until the card is hovered. */
   .card-actions {
-    opacity: 0;
-    transition: opacity 0.15s ease;
-    pointer-events: none;
+    display: none;
   }
-  .workout-card:hover .card-actions {
-    opacity: 1;
-    pointer-events: auto;
+  .workout-card:hover .card-actions,
+  .workout-card:focus-within .card-actions {
+    display: flex;
   }
 }
 
@@ -330,7 +334,9 @@
   justify-content: center;
   line-height: 1;
   opacity: 0.35;
-  transition: opacity 0.15s, color 0.15s;
+  transition:
+    opacity 0.15s,
+    color 0.15s;
 }
 
 .delete-btn:hover {
@@ -348,7 +354,9 @@
   height: 18px;
   line-height: 1;
   opacity: 0.35;
-  transition: opacity 0.15s, color 0.15s;
+  transition:
+    opacity 0.15s,
+    color 0.15s;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -516,8 +524,17 @@
   border: none;
 }
 
-.fused-metrics { display: flex; align-items: flex-start; gap: 0.4rem; }
-.fused-col { flex: 1; display: flex; flex-direction: column; gap: 0.2rem; }
+.fused-metrics {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+}
+.fused-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
 .fused-label {
   font-size: 0.46rem;
   font-weight: 900;
@@ -525,8 +542,15 @@
   letter-spacing: 0.8px;
   color: var(--text-dim);
 }
-.fused-col--actual .fused-label { color: var(--sport-text, var(--success-color)); }
-.fused-divider { width: 1px; background: var(--glass-border); align-self: stretch; margin: 0.15rem 0; }
+.fused-col--actual .fused-label {
+  color: var(--sport-text, var(--success-color));
+}
+.fused-divider {
+  width: 1px;
+  background: var(--glass-border);
+  align-self: stretch;
+  margin: 0.15rem 0;
+}
 
 /* Inside each fused column the metrics stack vertically (TSS first, duration
    below) so neither value gets clipped in the narrow two-column layout. */
@@ -620,8 +644,12 @@
   flex-shrink: 0;
 }
 
-.cs-status-dot--attending { background: var(--accent-color); }
-.cs-status-dot--waiting   { background: var(--overlay-30); }
+.cs-status-dot--attending {
+  background: var(--accent-color);
+}
+.cs-status-dot--waiting {
+  background: var(--overlay-30);
+}
 
 .linked-training-row {
   display: flex;
@@ -809,8 +837,13 @@
   gap: 1rem;
 }
 
-.link-modal { width: 420px; }
-.reschedule-modal { width: 320px; align-items: center; }
+.link-modal {
+  width: 420px;
+}
+.reschedule-modal {
+  width: 320px;
+  align-items: center;
+}
 
 .link-modal-header {
   display: flex;

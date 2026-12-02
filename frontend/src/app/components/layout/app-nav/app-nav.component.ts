@@ -195,12 +195,14 @@ export class AppNavComponent {
 
   toggleLanguage(): void {
     const next = (this.translate.currentLang || 'en') === 'en' ? 'fr' : 'en';
-    this.translate.use(next);
     try {
       localStorage.setItem('lang', next);
     } catch {
       /* ignore */
     }
+    // Angular's LOCALE_ID (date/number pipes) is fixed at bootstrap, so reload to apply the
+    // new language everywhere consistently instead of mixing English dates with French copy.
+    window.location.reload();
   }
 
   currentLang(): string {

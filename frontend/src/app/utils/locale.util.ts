@@ -7,3 +7,25 @@ export function uiLocale(): string {
   const lang = typeof document !== 'undefined' ? document.documentElement.lang : '';
   return lang?.startsWith('fr') ? 'fr-FR' : 'en-US';
 }
+
+export const SUPPORTED_LANGS = ['en', 'fr'] as const;
+
+/** Language to start with: saved choice, then browser language, then English. */
+export function initialLang(): string {
+  let saved: string | null = null;
+  try {
+    saved = localStorage.getItem('lang');
+  } catch {
+    /* storage unavailable */
+  }
+  const browser = typeof navigator !== 'undefined' ? navigator.language?.split('-')[0] : undefined;
+  const supported = SUPPORTED_LANGS as readonly string[];
+  if (saved && supported.includes(saved)) return saved;
+  if (browser && supported.includes(browser)) return browser;
+  return 'en';
+}
+
+/** Angular LOCALE_ID for a UI language (drives the date/number/currency pipes). */
+export function angularLocaleFor(lang: string): string {
+  return lang === 'fr' ? 'fr' : 'en-US';
+}

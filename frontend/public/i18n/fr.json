@@ -329,7 +329,7 @@
     "CGU_LINK_TEXT": "Conditions Générales d'Utilisation",
     "CGU_MODAL_TITLE": "Conditions Générales d'Utilisation",
     "CGU_MODAL_DESC": "Veuillez accepter les CGU pour continuer à utiliser l'application.",
-    "CGU_MODAL_ACCEPT": "Accepter & Continuer",
+    "CGU_MODAL_ACCEPT": "Accepter et continuer",
     "CGU_IFRAME_TITLE": "Conditions générales d'utilisation",
     "WELCOME_LEAD": "Bienvenue sur"
   },
@@ -473,7 +473,9 @@
     "NAV_TODAY": "Aujourd'hui",
     "NAV_NEXT_WEEK": "Suiv.",
     "NAV_NEXT_MONTH": "Mois suivant",
-    "WEEKLY_LOAD": "Charge hebdomadaire"
+    "WEEKLY_LOAD": "Charge hebdomadaire",
+    "RANGE_START_FORMAT": "d MMM",
+    "RANGE_END_FORMAT": "d MMM y"
   },
   "CALENDAR_WEEK": {
     "BTN_RESCHEDULE_TITLE": "Replanifier",

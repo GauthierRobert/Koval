@@ -20,6 +20,7 @@ import { NotificationToastComponent } from './components/shared/notification-toa
 import { ErrorToastComponent } from './components/shared/error-toast/error-toast.component';
 import { CguModalComponent } from './components/shared/cgu-modal/cgu-modal.component';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { initialLang } from './utils/locale.util';
 
 @Component({
   selector: 'app-root',
@@ -73,13 +74,8 @@ export class AppComponent {
     this.showDeviceManager$ = this.bluetoothService.showDeviceManager$;
     this.showSettings$ = this.authService.showSettings$;
 
-    const savedLang = localStorage.getItem('lang');
-    const browserLang = navigator.language?.split('-')[0];
-    const supportedLangs = ['en', 'fr'];
-    const lang =
-      (savedLang && supportedLangs.includes(savedLang) ? savedLang : null) ??
-      (browserLang && supportedLangs.includes(browserLang) ? browserLang : null) ??
-      'en';
+    // Same resolution as the LOCALE_ID provider in app.config.ts, so pipes and copy agree.
+    const lang = initialLang();
     // Keep <html lang> in sync for screen readers and locale-aware formatting.
     translate.onLangChange
       .pipe(takeUntilDestroyed(this.destroyRef))
