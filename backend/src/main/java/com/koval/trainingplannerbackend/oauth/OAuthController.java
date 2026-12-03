@@ -1,5 +1,9 @@
 package com.koval.trainingplannerbackend.oauth;
 
+import com.koval.trainingplannerbackend.config.RequestRateLimiter;
+import jakarta.servlet.http.HttpServletRequest;
+import java.time.Duration;
+
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.koval.trainingplannerbackend.auth.SecurityUtils;
 import jakarta.validation.Valid;
@@ -17,13 +21,21 @@ import java.util.Map;
 @RestController
 public class OAuthController {
 
+    private static final int REGISTRATIONS_PER_HOUR_PER_IP = 20;
+
     private final OAuthService oAuthService;
+    private final RequestRateLimiter rateLimiter;
 
     @Value("${oauth.issuer:http://localhost:8080}")
     private String issuer;
 
-    public OAuthController(OAuthService oAuthService) {
+    /** Frontend origin hosting the consent page. Empty = derived from the issuer (legacy behaviour). */
+    @Value("${oauth.frontend-url:}")
+    private String frontendUrl;
+
+    public OAuthController(OAuthService oAuthService, RequestRateLimiter rateLimiter) {
         this.oAuthService = oAuthService;
+        this.rateLimiter = rateLimiter;
     }
 
     /**
@@ -57,7 +69,10 @@ public class OAuthController {
     }
 
     @PostMapping("/oauth/register")
-    public ResponseEntity<Map<String, Object>> register(@RequestBody Map<String, Object> request) {
+    public ResponseEntity<Map<String, Object>> register(@RequestBody Map<String, Object> request,
+                                                        HttpServletRequest httpRequest) {
+        // Open endpoint (RFC 7591 dynamic registration): bound how fast one address can create clients.
+        rateLimiter.check("oauth-register", clientIp(httpRequest), REGISTRATIONS_PER_HOUR_PER_IP, Duration.ofHours(1));
         Object redirectUrisObj = request.get("redirect_uris");
         if (!(redirectUrisObj instanceof List<?> rawList) || rawList.isEmpty()) {
             return ResponseEntity.badRequest().body(Map.of("error", "invalid_redirect_uri",
@@ -67,7 +82,13 @@ public class OAuthController {
 
         String clientName = request.get("client_name") instanceof String s && !s.isBlank() ? s : "MCP Client";
 
-        var result = oAuthService.registerClient(clientName, redirectUris);
+        OAuthService.ClientRegistrationResult result;
+        try {
+            result = oAuthService.registerClient(clientName, redirectUris);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", "invalid_redirect_uri",
+                    "error_description", e.getMessage()));
+        }
 
         Map<String, Object> response = new LinkedHashMap<>();
         response.put("client_id", result.clientId());
@@ -190,7 +211,23 @@ public class OAuthController {
     }
 
     private String frontendBaseUrl() {
+        if (frontendUrl != null && !frontendUrl.isBlank()) {
+            return frontendUrl.endsWith("/") ? frontendUrl.substring(0, frontendUrl.length() - 1) : frontendUrl;
+        }
         return issuer.replace("api.", "").replace(":8080", ":4200");
+    }
+
+    /**
+     * Client address for rate limiting. Behind Cloud Run's front end the address it observed is the
+     * last X-Forwarded-For entry (earlier entries are client-supplied and spoofable).
+     */
+    private static String clientIp(HttpServletRequest request) {
+        String xff = request.getHeader("X-Forwarded-For");
+        if (xff != null && !xff.isBlank()) {
+            String[] parts = xff.split(",");
+            return parts[parts.length - 1].trim();
+        }
+        return request.getRemoteAddr();
     }
 
     private static String encode(String value) {

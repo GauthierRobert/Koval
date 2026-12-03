@@ -20,6 +20,11 @@
               {{ 'OAUTH_CONSENT.PROMPT_GENERIC' | translate }}
             }
           </p>
+          @if (view.redirectHost) {
+            <p class="status">
+              {{ 'OAUTH_CONSENT.REDIRECT_TO' | translate: { host: view.redirectHost } }}
+            </p>
+          }
           <div class="actions">
             <button class="btn-primary" (click)="connect()">
               {{ 'OAUTH_CONSENT.CONNECT' | translate }}

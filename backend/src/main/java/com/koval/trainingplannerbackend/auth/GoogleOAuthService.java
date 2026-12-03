@@ -97,6 +97,9 @@ public class GoogleOAuthService {
         result.setName((String) userInfo.get("name"));
         result.setEmail((String) userInfo.get("email"));
         result.setPicture((String) userInfo.get("picture"));
+        // v2 userinfo reports "verified_email"; accept the OIDC spelling too.
+        Object verified = userInfo.containsKey("verified_email") ? userInfo.get("verified_email") : userInfo.get("email_verified");
+        result.setEmailVerified(Boolean.TRUE.equals(verified) || "true".equals(String.valueOf(verified)));
         return result;
     }
 
@@ -105,7 +108,10 @@ public class GoogleOAuthService {
         private String name;
         private String email;
         private String picture;
+        private boolean emailVerified;
 
+        public boolean isEmailVerified() { return emailVerified; }
+        public void setEmailVerified(boolean emailVerified) { this.emailVerified = emailVerified; }
         public String getGoogleId() { return googleId; }
         public void setGoogleId(String googleId) { this.googleId = googleId; }
         public String getName() { return name; }

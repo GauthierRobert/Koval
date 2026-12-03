@@ -193,6 +193,26 @@ paths:
               schema:
                 $ref: "#/components/schemas/UserProfile"
 
+  /api/auth/logout-all:
+    post:
+      operationId: logoutAll
+      summary: Sign out everywhere
+      description: >
+        Revokes every session token and MCP access token issued so far for the caller
+        (tokens carry a version that is bumped here), then returns a fresh session token
+        for the calling device.
+      responses:
+        "200":
+          description: New session token for the current device
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token]
+                properties:
+                  token:
+                    type: string
+
   /api/auth/settings:
     put:
       operationId: updateSettings

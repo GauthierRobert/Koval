@@ -4,8 +4,6 @@ import com.koval.trainingplannerbackend.integration.polar.PolarApiClient;
 import com.koval.trainingplannerbackend.integration.polar.PolarOAuthService;
 import com.koval.trainingplannerbackend.integration.suunto.SuuntoApiClient;
 import com.koval.trainingplannerbackend.integration.suunto.SuuntoOAuthService;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import org.slf4j.Logger;
@@ -25,9 +23,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import javax.crypto.SecretKey;
-import java.nio.charset.StandardCharsets;
-import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -58,20 +53,16 @@ public class AuthController {
     @Value("${auth.mobile.deep-link-mode:token}")
     private String mobileDeepLinkMode;
 
-    @Value("${jwt.secret}")
-    private String jwtSecret;
-
-    @Value("${jwt.expiration:86400000}")
-    private long jwtExpiration;
-
-    private volatile SecretKey signingKey;
+    private final JwtService jwtService;
+    private final AuthPrincipalService principalService;
 
     public AuthController(StravaOAuthService stravaOAuthService, GoogleOAuthService googleOAuthService,
             PolarOAuthService polarOAuthService, PolarApiClient polarApiClient,
             SuuntoOAuthService suuntoOAuthService, SuuntoApiClient suuntoApiClient,
             UserService userService, AccountLinkingService accountLinkingService,
             UserResponseMapper userResponseMapper, UserRepository userRepository,
-            Environment environment, MobileLoginCodeService mobileLoginCodeService) {
+            Environment environment, MobileLoginCodeService mobileLoginCodeService,
+            JwtService jwtService, AuthPrincipalService principalService) {
         this.stravaOAuthService = stravaOAuthService;
         this.googleOAuthService = googleOAuthService;
         this.polarOAuthService = polarOAuthService;
@@ -84,6 +75,8 @@ public class AuthController {
         this.userRepository = userRepository;
         this.environment = environment;
         this.mobileLoginCodeService = mobileLoginCodeService;
+        this.jwtService = jwtService;
+        this.principalService = principalService;
     }
 
     // --- Strava OAuth ---
@@ -146,7 +139,8 @@ public class AuthController {
                     googleUser.getGoogleId(),
                     googleUser.getName(),
                     googleUser.getEmail(),
-                    googleUser.getPicture());
+                    googleUser.getPicture(),
+                    googleUser.isEmailVerified());
 
             String jwt = generateJwtToken(user);
 
@@ -178,13 +172,12 @@ public class AuthController {
                     googleUser.getGoogleId(),
                     googleUser.getName(),
                     googleUser.getEmail(),
-                    googleUser.getPicture());
-
-            String jwt = generateJwtToken(user);
+                    googleUser.getPicture(),
+                    googleUser.isEmailVerified());
 
             String deepLink = "code".equalsIgnoreCase(mobileDeepLinkMode)
                     ? "koval://auth/callback?code=" + mobileLoginCodeService.issue(user.getId())
-                    : "koval://auth/callback?token=" + jwt;
+                    : "koval://auth/callback?token=" + generateJwtToken(user);
             return ResponseEntity.status(HttpStatus.FOUND)
                     .header("Location", deepLink)
                     .build();
@@ -361,6 +354,7 @@ public class AuthController {
     public ResponseEntity<Map<String, Object>> setRole(@RequestBody RoleRequest request) {
         String userId = SecurityUtils.getCurrentUserId();
         User user = userService.setRole(userId, request.role());
+        principalService.evictUser(userId);
         return ResponseEntity.ok(userResponseMapper.userToMap(user));
     }
 
@@ -404,7 +398,8 @@ public class AuthController {
             @RequestParam(required = false) String redirectUri) {
         String userId = SecurityUtils.getCurrentUserId();
         GoogleOAuthService.GoogleUserInfo googleUser = googleOAuthService.exchangeCodeAndGetUserInfo(code, redirectUri);
-        User user = accountLinkingService.linkGoogle(userId, googleUser.getGoogleId(), googleUser.getEmail());
+        User user = accountLinkingService.linkGoogle(userId, googleUser.getGoogleId(), googleUser.getEmail(),
+                googleUser.isEmailVerified());
         return ResponseEntity.ok(userResponseMapper.userToMap(user));
     }
 
@@ -460,23 +455,19 @@ public class AuthController {
     }
 
     private String generateJwtToken(User user) {
-        return Jwts.builder()
-                .subject(user.getId())
-                .claim("role", user.getRole().name())
-                .claim("name", user.getDisplayName())
-                .issuedAt(new Date())
-                .expiration(new Date(System.currentTimeMillis() + jwtExpiration))
-                .signWith(signingKey())
-                .compact();
+        return jwtService.issueSessionToken(user);
     }
 
-    private SecretKey signingKey() {
-        SecretKey key = signingKey;
-        if (key == null) {
-            key = Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
-            signingKey = key;
-        }
-        return key;
+    /**
+     * Sign out everywhere: revokes every session and MCP token issued so far for the caller, then
+     * returns a fresh session token for the current device.
+     */
+    @PostMapping("/logout-all")
+    public ResponseEntity<Map<String, Object>> logoutAll() {
+        String userId = SecurityUtils.getCurrentUserId();
+        User user = userService.revokeAllTokens(userId);
+        principalService.evictUser(userId);
+        return ResponseEntity.ok(Map.of("token", generateJwtToken(user)));
     }
 
     public record ZoneReferenceRequest(String zoneSystemId, int value) {}
@@ -497,6 +488,7 @@ public class AuthController {
         String userId = SecurityUtils.getCurrentUserId();
         User user = userService.completeOnboarding(userId, request.role(), request.ftp(), request.weightKg(),
                 request.criticalSwimSpeed(), request.functionalThresholdPace(), request.cguAccepted());
+        principalService.evictUser(userId);
 
         // Re-issue JWT with potentially updated role
         String jwt = generateJwtToken(user);

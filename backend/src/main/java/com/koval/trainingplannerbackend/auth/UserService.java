@@ -62,6 +62,13 @@ public class UserService {
         return userRepository.save(user);
     }
 
+    /** Invalidate every JWT issued so far for this user (see {@link User#getTokenVersion()}). */
+    public User revokeAllTokens(String userId) {
+        User user = getUserById(userId);
+        user.setTokenVersion(user.getTokenVersion() + 1);
+        return userRepository.save(user);
+    }
+
     public User updateFtp(String userId, Integer ftp) {
         User user = getUserById(userId);
         Integer previousFtp = user.getFtp();
@@ -75,8 +82,11 @@ public class UserService {
         User user = getUserById(userId);
         if (displayName != null)
             user.setDisplayName(displayName);
-        if (email != null)
+        if (email != null && !email.equals(user.getEmail())) {
             user.setEmail(email);
+            // A self-declared address is unverified and must not be matched by email reconciliation.
+            user.setEmailVerified(false);
+        }
         return userRepository.save(user);
     }
 

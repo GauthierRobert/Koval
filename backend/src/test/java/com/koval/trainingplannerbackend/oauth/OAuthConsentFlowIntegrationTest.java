@@ -32,6 +32,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class OAuthConsentFlowIntegrationTest extends BaseIntegrationTest {
 
     private static final String REDIRECT_URI = "https://claude.ai/api/mcp/auth_callback";
+    private static final String VERIFIER = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
+    /** base64url(SHA-256(VERIFIER)), RFC 7636 appendix B. */
+    private static final String CHALLENGE = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
 
     @Autowired
     private OAuthService oAuthService;
@@ -92,7 +95,7 @@ class OAuthConsentFlowIntegrationTest extends BaseIntegrationTest {
 
     @Test
     void exchangeCode_concurrentRedemptions_onlyOneSucceeds() throws Exception {
-        String code = oAuthService.authorize(client.clientId(), REDIRECT_URI, null, null, "oauth-user");
+        String code = oAuthService.authorize(client.clientId(), REDIRECT_URI, CHALLENGE, "S256", "oauth-user");
         int attempts = 8;
         CountDownLatch start = new CountDownLatch(1);
         List<Future<Boolean>> results = new ArrayList<>();
@@ -100,7 +103,7 @@ class OAuthConsentFlowIntegrationTest extends BaseIntegrationTest {
             Callable<Boolean> redeem = () -> {
                 start.await();
                 try {
-                    oAuthService.exchangeCode(code, REDIRECT_URI, client.clientId(), client.clientSecret(), null);
+                    oAuthService.exchangeCode(code, REDIRECT_URI, client.clientId(), client.clientSecret(), VERIFIER);
                     return true;
                 } catch (IllegalArgumentException e) {
                     return false;
@@ -118,6 +121,53 @@ class OAuthConsentFlowIntegrationTest extends BaseIntegrationTest {
         }
     }
 
+    @Test
+    void approveConsent_withoutPkce_returns400() throws Exception {
+        mockMvc.perform(post("/oauth/authorize/consent")
+                        .header("Authorization", bearer(userToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"client_id": "%s", "redirect_uri": "%s", "response_type": "code"}
+                                """.formatted(client.clientId(), REDIRECT_URI)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void register_javascriptRedirectUri_isRejected() throws Exception {
+        mockMvc.perform(post("/oauth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"client_name": "Claude", "redirect_uris": ["javascript:alert(document.domain)//"]}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("invalid_redirect_uri"));
+    }
+
+    @Test
+    void mcpToken_isRejectedOnRestApi() throws Exception {
+        String code = codeFrom(approve(userToken, null));
+        MvcResult tokenResult = exchange(code).andExpect(status().isOk()).andReturn();
+        String accessToken = objectMapper.readTree(tokenResult.getResponse().getContentAsString())
+                .get("access_token").asText();
+
+        mockMvc.perform(get("/api/auth/me").header("Authorization", bearer(accessToken)))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void mcpToken_isRevokedWhenClientDeleted() throws Exception {
+        String code = codeFrom(approve(userToken, null));
+        MvcResult tokenResult = exchange(code).andExpect(status().isOk()).andReturn();
+        String accessToken = objectMapper.readTree(tokenResult.getResponse().getContentAsString())
+                .get("access_token").asText();
+        String clientDocId = oAuthService.listClients("oauth-user").getFirst().id();
+
+        oAuthService.deleteClient(clientDocId, "oauth-user");
+
+        mockMvc.perform(post("/mcp/sse").header("Authorization", bearer(accessToken)))
+                .andExpect(status().isUnauthorized());
+    }
+
     private String approve(String token, String state) throws Exception {
         MvcResult result = mockMvc.perform(post("/oauth/authorize/consent")
                         .header("Authorization", bearer(token))
@@ -130,8 +180,10 @@ class OAuthConsentFlowIntegrationTest extends BaseIntegrationTest {
 
     private String consentBody(String state) {
         return """
-                {"client_id": "%s", "redirect_uri": "%s", "response_type": "code"%s}
-                """.formatted(client.clientId(), REDIRECT_URI, state != null ? ", \"state\": \"" + state + "\"" : "");
+                {"client_id": "%s", "redirect_uri": "%s", "response_type": "code",
+                 "code_challenge": "%s", "code_challenge_method": "S256"%s}
+                """.formatted(client.clientId(), REDIRECT_URI, CHALLENGE,
+                state != null ? ", \"state\": \"" + state + "\"" : "");
     }
 
     private static String codeFrom(String redirectUrl) {
@@ -149,6 +201,7 @@ class OAuthConsentFlowIntegrationTest extends BaseIntegrationTest {
                 .param("code", code)
                 .param("redirect_uri", REDIRECT_URI)
                 .param("client_id", client.clientId())
-                .param("client_secret", client.clientSecret()));
+                .param("client_secret", client.clientSecret())
+                .param("code_verifier", VERIFIER));
     }
 }

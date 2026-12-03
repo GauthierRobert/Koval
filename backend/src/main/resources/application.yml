@@ -205,13 +205,16 @@ logging:
     org.springframework.ai.anthropic: INFO
     org.springframework.ai: INFO
     # Keep INFO level for application code
-    com.example.trainingplannerbackend: INFO
+    com.koval.trainingplannerbackend: INFO
 
 management:
   endpoints:
     web:
       exposure:
-        include: health,info,prometheus,metrics,startup
+        # Only liveness/info over HTTP: every signed-up user is "authenticated", so metrics,
+        # prometheus and startup would leak internals to anyone. Re-enable behind an internal port
+        # (management.server.port) if a scraper is added.
+        include: health,info
   endpoint:
     health:
       show-details: when-authorized
@@ -241,3 +244,5 @@ auth:
 
 oauth:
   issuer: ${OAUTH_ISSUER:http://localhost:8080}
+  # Origin of the frontend hosting the /oauth/authorize consent page. Empty = derived from the issuer.
+  frontend-url: ${OAUTH_FRONTEND_URL:}

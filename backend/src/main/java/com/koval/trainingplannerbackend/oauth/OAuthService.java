@@ -1,9 +1,10 @@
 package com.koval.trainingplannerbackend.oauth;
 
+import com.koval.trainingplannerbackend.auth.AuthPrincipalService;
+import com.koval.trainingplannerbackend.auth.JwtService;
+
 import com.koval.trainingplannerbackend.auth.UserService;
 import com.koval.trainingplannerbackend.auth.User;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
@@ -11,13 +12,11 @@ import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
 
-import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Instant;
-import java.util.Date;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
@@ -29,12 +28,8 @@ public class OAuthService {
     private final AuthorizationCodeRepository codeRepository;
     private final UserService userService;
     private final MongoTemplate mongoTemplate;
-
-    @Value("${jwt.secret}")
-    private String jwtSecret;
-
-    @Value("${jwt.expiration:86400000}")
-    private long jwtExpiration;
+    private final JwtService jwtService;
+    private final AuthPrincipalService principalService;
 
     @Value("${oauth.code-ttl:300}")
     private int codeTtlSeconds;
@@ -42,18 +37,36 @@ public class OAuthService {
     public OAuthService(OAuthClientRepository clientRepository,
                         AuthorizationCodeRepository codeRepository,
                         UserService userService,
-                        MongoTemplate mongoTemplate) {
+                        MongoTemplate mongoTemplate,
+                        JwtService jwtService,
+                        AuthPrincipalService principalService) {
         this.clientRepository = clientRepository;
         this.codeRepository = codeRepository;
         this.userService = userService;
         this.mongoTemplate = mongoTemplate;
+        this.jwtService = jwtService;
+        this.principalService = principalService;
     }
+
+    static final int MAX_REDIRECT_URIS = 10;
+    static final int MAX_CLIENT_NAME_LENGTH = 100;
 
     // --- Client Registration ---
 
     public record ClientRegistrationResult(String clientId, String clientSecret, String clientName, List<String> redirectUris) {}
 
     public ClientRegistrationResult registerClient(String clientName, List<String> redirectUris) {
+        if (redirectUris == null || redirectUris.isEmpty() || redirectUris.size() > MAX_REDIRECT_URIS) {
+            throw new IllegalArgumentException("Between 1 and " + MAX_REDIRECT_URIS + " redirect_uris are required");
+        }
+        for (String uri : redirectUris) {
+            if (!RedirectUriPolicy.isAllowed(uri)) {
+                throw new IllegalArgumentException("redirect_uri not allowed: use https, a loopback http address or a native app scheme");
+            }
+        }
+        if (clientName != null && clientName.length() > MAX_CLIENT_NAME_LENGTH) {
+            clientName = clientName.substring(0, MAX_CLIENT_NAME_LENGTH);
+        }
         String clientId = UUID.randomUUID().toString();
         String clientSecret = generateRandomHex(40);
 
@@ -79,12 +92,16 @@ public class OAuthService {
         OAuthClient client = clientRepository.findByClientId(clientId)
                 .orElseThrow(() -> new IllegalArgumentException("Unknown client_id"));
 
-        if (!client.getRedirectUris().contains(redirectUri)) {
+        // Re-check the policy here too: clients registered before it existed may hold unsafe URIs.
+        if (!client.getRedirectUris().contains(redirectUri) || !RedirectUriPolicy.isAllowed(redirectUri)) {
             throw new IllegalArgumentException("Invalid redirect_uri");
         }
-        if (codeChallenge != null && codeChallengeMethod != null && !"S256".equals(codeChallengeMethod)) {
-            // Only S256 is advertised (see /.well-known/oauth-authorization-server).
-            throw new IllegalArgumentException("Unsupported code_challenge_method");
+        // OAuth 2.1 / MCP: PKCE is mandatory and only S256 is supported (as advertised in metadata).
+        if (codeChallenge == null || codeChallenge.isBlank()) {
+            throw new IllegalArgumentException("code_challenge is required (PKCE)");
+        }
+        if (!"S256".equals(codeChallengeMethod)) {
+            throw new IllegalArgumentException("Unsupported code_challenge_method: only S256 is allowed");
         }
 
         if (client.getUserId() == null) {
@@ -116,7 +133,9 @@ public class OAuthService {
         OAuthClient client = clientRepository.findByClientId(clientId)
                 .orElseThrow(() -> new IllegalArgumentException("Unknown client_id"));
 
-        if (!client.getClientSecretHash().equals(sha256(clientSecret))) {
+        if (clientSecret == null || !MessageDigest.isEqual(
+                client.getClientSecretHash().getBytes(StandardCharsets.US_ASCII),
+                sha256(clientSecret).getBytes(StandardCharsets.US_ASCII))) {
             throw new IllegalArgumentException("Invalid client_secret");
         }
 
@@ -139,17 +158,15 @@ public class OAuthService {
             throw new IllegalArgumentException("Redirect URI mismatch");
         }
 
-        if (authCode.getCodeChallenge() != null) {
-            // A code bound to a PKCE challenge must never be redeemable without the verifier,
-            // otherwise an intercepted code could be exchanged by anyone holding the client secret.
-            if (codeVerifier == null || codeVerifier.isBlank()) {
-                throw new IllegalArgumentException("code_verifier is required");
-            }
-            String computedChallenge = base64UrlEncode(sha256Bytes(codeVerifier));
-            if (!MessageDigest.isEqual(computedChallenge.getBytes(StandardCharsets.US_ASCII),
-                    authCode.getCodeChallenge().getBytes(StandardCharsets.US_ASCII))) {
-                throw new IllegalArgumentException("PKCE verification failed");
-            }
+        // PKCE is mandatory: codes issued before that (no challenge) are not redeemable, and a code
+        // is never redeemable without its verifier, so an intercepted code is useless on its own.
+        if (authCode.getCodeChallenge() == null || codeVerifier == null || codeVerifier.isBlank()) {
+            throw new IllegalArgumentException("code_verifier is required");
+        }
+        String computedChallenge = base64UrlEncode(sha256Bytes(codeVerifier));
+        if (!MessageDigest.isEqual(computedChallenge.getBytes(StandardCharsets.US_ASCII),
+                authCode.getCodeChallenge().getBytes(StandardCharsets.US_ASCII))) {
+            throw new IllegalArgumentException("PKCE verification failed");
         }
 
         // Atomic single-use redemption: only one concurrent exchange can flip used=false→true.
@@ -161,9 +178,9 @@ public class OAuthService {
         clientRepository.save(client);
 
         User user = userService.getUserById(authCode.getUserId());
-        String jwt = generateJwt(user);
+        String jwt = jwtService.issueMcpToken(user, clientId);
 
-        return new TokenResult(jwt, "Bearer", jwtExpiration / 1000);
+        return new TokenResult(jwt, "Bearer", jwtService.expiresInSeconds());
     }
 
     private boolean markCodeUsed(String authCodeId) {
@@ -187,23 +204,17 @@ public class OAuthService {
                 .toList();
     }
 
+    /** Delete the caller's client. Tokens it obtained stop working (see JwtAuthenticationFilter). */
     public void deleteClient(String id, String userId) {
-        clientRepository.deleteByIdAndUserId(id, userId);
+        clientRepository.findById(id)
+                .filter(c -> userId.equals(c.getUserId()))
+                .ifPresent(c -> {
+                    clientRepository.delete(c);
+                    principalService.evictClient(c.getClientId());
+                });
     }
 
     // --- Internal helpers ---
-
-    private String generateJwt(User user) {
-        SecretKey key = Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
-        return Jwts.builder()
-                .subject(user.getId())
-                .claim("role", user.getRole().name())
-                .claim("name", user.getDisplayName())
-                .issuedAt(new Date())
-                .expiration(new Date(System.currentTimeMillis() + jwtExpiration))
-                .signWith(key)
-                .compact();
-    }
 
     static String sha256(String input) {
         return HexFormat.of().formatHex(sha256Bytes(input));

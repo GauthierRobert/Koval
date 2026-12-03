@@ -37,6 +37,20 @@ public class User {
 
     @Indexed
     private String email;
+
+    /**
+     * True only when {@link #email} was asserted as verified by an identity provider (Google
+     * {@code verified_email}). Email-based account reconciliation requires this on both sides, so an
+     * address typed by a user or reported unverified by a provider can never be used to land in, or
+     * pull someone into, another account.
+     */
+    private Boolean emailVerified;
+
+    /**
+     * Bumped to revoke every JWT issued so far (sign out everywhere). Tokens carry the version they
+     * were issued with in the {@code tv} claim; the auth filter rejects older ones.
+     */
+    private int tokenVersion;
     private String displayName;
     private String profilePicture;
     private UserRole role = UserRole.ATHLETE;
