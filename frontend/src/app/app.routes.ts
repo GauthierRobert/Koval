@@ -2,6 +2,7 @@ import { Router, Routes } from '@angular/router';
 import { inject } from '@angular/core';
 import { authGuard } from './guards/auth.guard';
 import { coachGuard } from './guards/coach.guard';
+import { confirmLeaveGuard } from './guards/confirm-leave.guard';
 
 export const routes: Routes = [
   {
@@ -53,6 +54,8 @@ export const routes: Routes = [
         (m) => m.WorkoutBuilderComponent,
       ),
     canActivate: [authGuard],
+
+    canDeactivate: [confirmLeaveGuard],
   },
   {
     path: 'trainings/:id/edit',
@@ -61,6 +64,8 @@ export const routes: Routes = [
         (m) => m.WorkoutBuilderComponent,
       ),
     canActivate: [authGuard],
+
+    canDeactivate: [confirmLeaveGuard],
   },
   {
     path: 'trainings/:id',

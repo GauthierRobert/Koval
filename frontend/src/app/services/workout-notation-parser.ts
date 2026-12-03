@@ -26,6 +26,13 @@
  *   10min85%@90                 → STEADY 600s @85% cadence 90rpm
  *   3*(3min105%-2minP)          → 3× [INTERVAL 180s @105%, PAUSE 120s]
  *   10min60%-5*(3min105%-2minP)-10minC55%
+ *
+ * Friendly aliases (accepted everywhere):
+ *   - repeat with `x` or `×` as well as `*`:  5x(3min105%-2minP)
+ *   - separate segments with `,` or `+` as well as `-`
+ *
+ * {@link parseNotationToSets} keeps repeats as nested set blocks (repetitions + elements),
+ * which is what the workout builder stores; {@link parseNotation} expands them.
  */
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -49,6 +56,10 @@ export interface WorkoutBlock {
   intensityStart?: number;
   intensityEnd?: number;
   cadenceTarget?: number;
+  /** Set only on a repeat group produced by {@link parseNotationToSets}. */
+  repetitions?: number;
+  /** Children of a repeat group produced by {@link parseNotationToSets}. */
+  elements?: WorkoutBlock[];
 }
 
 export interface NotationParseResult {
@@ -82,21 +93,29 @@ class NotationParser {
   private pos = 0;
   private current!: Token;
 
-  constructor(private readonly input: string) {
+  constructor(
+    private readonly input: string,
+    private readonly keepSets = false,
+  ) {
     this.nextToken();
   }
 
-  static parse(notation: string): WorkoutBlock[] {
+  static parse(notation: string, keepSets = false): WorkoutBlock[] {
     if (!notation || !notation.trim()) {
       throw new WorkoutNotationError('Notation must not be empty');
     }
-    return new NotationParser(notation.trim()).parsePlan(false);
+    const parser = new NotationParser(notation.trim(), keepSets);
+    const blocks = parser.parsePlan(false);
+    if (parser.peek().type !== 'EOF') {
+      throw new WorkoutNotationError(`Unexpected '${parser.peek().value}' near "${parser.tail()}"`);
+    }
+    return blocks;
   }
 
   // ── Lexer ──────────────────────────────────────────────────────────────────
 
   private nextToken(): void {
-    while (this.pos < this.input.length && this.input[this.pos] === ' ') this.pos++;
+    while (this.pos < this.input.length && /\s/.test(this.input[this.pos])) this.pos++;
 
     if (this.pos >= this.input.length) {
       this.current = { type: 'EOF', value: '' };
@@ -144,6 +163,9 @@ class NotationParser {
     this.pos++;
     const single: Record<string, TT> = {
       '*': 'STAR',
+      '×': 'STAR',
+      ',': 'DASH',
+      '+': 'DASH',
       '(': 'LPAREN',
       ')': 'RPAREN',
       '-': 'DASH',
@@ -158,8 +180,14 @@ class NotationParser {
     throw new WorkoutNotationError(`Unexpected character '${c}' at position ${this.pos - 1}`);
   }
 
-  private peek(): Token {
+  peek(): Token {
     return this.current;
+  }
+
+  /** `*`, `×`, or a bare `x` right before `(` all mean "repeat". */
+  private isRepeatToken(): boolean {
+    const t = this.peek();
+    return t.type === 'STAR' || (t.type === 'IDENT' && t.value.toLowerCase() === 'x');
   }
 
   private consume(expected: TT): Token {
@@ -192,7 +220,7 @@ class NotationParser {
     const numStr = this.peek().value;
     this.nextToken(); // consume NUMBER
 
-    if (this.peek().type === 'STAR') {
+    if (this.isRepeatToken()) {
       // interval: N*( plan )
       const count = parseInt(numStr, 10);
       if (isNaN(count) || count < 1) {
@@ -202,6 +230,9 @@ class NotationParser {
       this.consume('LPAREN');
       const inner = this.parsePlan(true);
       this.consume('RPAREN');
+      if (this.keepSets) {
+        return [{ type: 'INTERVAL', label: `${count}x`, repetitions: count, elements: inner }];
+      }
       const expanded: WorkoutBlock[] = [];
       for (let i = 0; i < count; i++) expanded.push(...inner);
       return expanded;
@@ -421,7 +452,7 @@ class NotationParser {
     return pct != null ? ` ${pct}%` : '';
   }
 
-  private tail(): string {
+  tail(): string {
     return this.input.slice(Math.min(this.pos, this.input.length), this.pos + 20);
   }
 }
@@ -441,6 +472,18 @@ export function parseNotation(notation: string): NotationParseResult {
   const estimatedIf = computeIF(blocks, totalDurationSeconds);
   const estimatedTss = computeTSS(totalDurationSeconds, estimatedIf);
   return { blocks, totalDurationSeconds, estimatedIf, estimatedTss };
+}
+
+/**
+ * Parse notation keeping repeats as set blocks (`repetitions` + `elements`), the shape the
+ * workout builder edits and saves. Throws {@link WorkoutNotationError} on invalid input.
+ *
+ * @example
+ * parseNotationToSets('10minW60%-5x(3min105%-2minP)')
+ * // → [WARMUP 600s, { repetitions: 5, elements: [INTERVAL 180s @105%, PAUSE 120s] }]
+ */
+export function parseNotationToSets(notation: string): WorkoutBlock[] {
+  return NotationParser.parse(notation, true);
 }
 
 // ── Metrics helpers ───────────────────────────────────────────────────────────

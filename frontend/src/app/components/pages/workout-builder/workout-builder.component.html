@@ -1,7 +1,7 @@
 <div class="builder-page">
-  <!-- Banner header -->
-  <div class="builder-banner glass">
-    <div class="banner-left">
+  <!-- Header: what the workout is + save -->
+  <header class="builder-header glass">
+    <div class="header-row">
       <a routerLink="/trainings" class="back-link" [attr.aria-label]="'COMMON.BACK' | translate">
         <svg
           width="16"
@@ -17,83 +17,151 @@
           <polyline points="12 19 5 12 12 5" />
         </svg>
       </a>
-      <div class="banner-avatar">W</div>
-      <div class="banner-info">
-        <span class="banner-title">
-          {{
-            isEditing ? ('BUILDER.EDIT_TITLE' | translate) : ('BUILDER.CREATE_TITLE' | translate)
-          }}
+      <div class="title-block">
+        <span class="eyebrow">
+          {{ (isEditing ? 'BUILDER.EDIT_TITLE' : 'BUILDER.CREATE_TITLE') | translate }}
         </span>
-        <span class="banner-subtitle">
-          {{ (blocks$ | async)?.length ?? 0 }} {{ 'BUILDER.BLOCKS' | translate }} &bull;
-          {{ formattedDuration }} &bull; {{ estimatedTss }} TSS
-          @if (saveHintKey(); as hint) {
-            <span id="builder-save-hint" class="save-hint">&bull; {{ hint | translate }}</span>
+        <label class="sr-only" for="builder-title">{{ 'BUILDER.FIELD_TITLE' | translate }}</label>
+        <input
+          id="builder-title"
+          class="title-input"
+          type="text"
+          autocomplete="off"
+          [(ngModel)]="title"
+          [placeholder]="'BUILDER.TITLE_PLACEHOLDER_INLINE' | translate"
+        />
+      </div>
+
+      <div class="header-stats" aria-live="polite">
+        <span class="stat"
+          ><strong>{{ formattedDuration }}</strong>
+          {{ 'BUILDER.DURATION' | translate | lowercase }}</span
+        >
+        <span class="stat"
+          ><strong>{{ estimatedTss }}</strong> TSS</span
+        >
+      </div>
+
+      <div class="header-actions">
+        <div class="history-btns">
+          <button
+            type="button"
+            class="icon-btn"
+            (click)="undo()"
+            [disabled]="!history.canUndo"
+            [title]="'BUILDER.UNDO' | translate"
+            [attr.aria-label]="'BUILDER.UNDO' | translate"
+            data-testid="builder-undo"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M9 14 4 9l5-5" />
+              <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            class="icon-btn"
+            (click)="redo()"
+            [disabled]="!history.canRedo"
+            [title]="'BUILDER.REDO' | translate"
+            [attr.aria-label]="'BUILDER.REDO' | translate"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="m15 14 5-5-5-5" />
+              <path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />
+            </svg>
+          </button>
+        </div>
+        <button class="btn-ghost-neutral desktop-only" routerLink="/trainings">
+          {{ 'COMMON.CANCEL' | translate }}
+        </button>
+        <button
+          class="btn-primary"
+          (click)="save()"
+          [disabled]="!canSave()"
+          [title]="'BUILDER.SAVE_SHORTCUT' | translate"
+          [attr.aria-describedby]="saveHintKey() ? 'builder-save-hint' : null"
+          data-testid="builder-save"
+        >
+          @if (saving) {
+            <span class="btn-spinner"></span>
           }
-        </span>
+          {{ (isEditing ? 'COMMON.SAVE' : 'COMMON.CREATE') | translate }}
+        </button>
       </div>
     </div>
-    <div class="banner-actions">
-      <button class="btn-ghost" routerLink="/trainings">{{ 'COMMON.CANCEL' | translate }}</button>
-      <button
-        class="btn-primary"
-        (click)="save()"
-        [disabled]="!canSave()"
-        [attr.aria-describedby]="saveHintKey() ? 'builder-save-hint' : null"
+
+    <div class="header-row meta-row">
+      <div
+        class="segmented sport-switch"
+        role="radiogroup"
+        [attr.aria-label]="'BUILDER.FIELD_SPORT' | translate"
       >
-        {{ isEditing ? ('COMMON.SAVE' | translate) : ('COMMON.CREATE' | translate) }}
-      </button>
+        @for (s of SPORT_TYPES; track s) {
+          <button
+            type="button"
+            role="radio"
+            [attr.aria-checked]="sportType === s"
+            [class.active]="sportType === s"
+            (click)="sportType = s"
+          >
+            <app-sport-icon [sport]="s" [size]="14" />
+            <span>{{ 'SPORT.' + s | translate }}</span>
+          </button>
+        }
+      </div>
+      <label class="type-select">
+        <span>{{ 'BUILDER.FIELD_TYPE' | translate }}</span>
+        <select [(ngModel)]="trainingType" [attr.aria-label]="'BUILDER.FIELD_TYPE' | translate">
+          @for (t of TRAINING_TYPES; track t) {
+            <option [value]="t">{{ 'TRAINING_TYPE.' + t | translate }}</option>
+          }
+        </select>
+      </label>
+      @if (!showDescription) {
+        <button type="button" class="link-btn" (click)="showDescription = true">
+          + {{ 'BUILDER.ADD_DESCRIPTION' | translate }}
+        </button>
+      }
+      @if (saveHintKey(); as hint) {
+        <span id="builder-save-hint" class="save-hint">{{ hint | translate }}</span>
+      }
     </div>
-  </div>
+
+    @if (showDescription) {
+      <textarea
+        id="builder-description"
+        class="description-input"
+        [(ngModel)]="description"
+        rows="2"
+        [attr.aria-label]="'BUILDER.FIELD_DESCRIPTION' | translate"
+        [placeholder]="'BUILDER.PLACEHOLDER_DESC' | translate"
+      ></textarea>
+    }
+  </header>
 
   <div class="builder-layout">
-    <!-- Left panel: Metadata + Metrics -->
-    <aside class="panel metadata-panel glass">
-      <div class="panel-section">
-        <h3>{{ 'BUILDER.METADATA' | translate }}</h3>
-
-        <div class="form-field">
-          <label for="builder-title">{{ 'BUILDER.FIELD_TITLE' | translate }}</label>
-          <input
-            id="builder-title"
-            type="text"
-            [(ngModel)]="title"
-            [placeholder]="'BUILDER.PLACEHOLDER_TITLE' | translate"
-          />
-        </div>
-
-        <div class="form-field">
-          <label for="builder-description">{{ 'BUILDER.FIELD_DESCRIPTION' | translate }}</label>
-          <textarea
-            id="builder-description"
-            [(ngModel)]="description"
-            rows="4"
-            [placeholder]="'BUILDER.PLACEHOLDER_DESC' | translate"
-          ></textarea>
-        </div>
-
-        <div class="form-row-2">
-          <div class="form-field">
-            <label for="builder-sport">{{ 'BUILDER.FIELD_SPORT' | translate }}</label>
-            <select id="builder-sport" [(ngModel)]="sportType">
-              @for (s of SPORT_TYPES; track s) {
-                <option [value]="s">{{ 'SPORT.' + s | translate }}</option>
-              }
-            </select>
-          </div>
-          <div class="form-field">
-            <label for="builder-type">{{ 'BUILDER.FIELD_TYPE' | translate }}</label>
-            <select id="builder-type" [(ngModel)]="trainingType">
-              @for (t of TRAINING_TYPES; track t) {
-                <option [value]="t">{{ 'TRAINING_TYPE.' + t | translate }}</option>
-              }
-            </select>
-          </div>
-        </div>
-      </div>
-
-      <div class="panel-section preview-section">
-        <h3>{{ 'BUILDER.PREVIEW' | translate }}</h3>
+    <div class="builder-main">
+      <!-- Live preview -->
+      <section class="preview glass" [attr.aria-label]="'BUILDER.PREVIEW' | translate">
         @if ((blocks$ | async)?.length) {
           <div class="preview-chart-host">
             <app-workout-chart-bar
@@ -106,333 +174,156 @@
           </div>
         } @else {
           <div class="preview-empty">
-            <svg
-              width="22"
-              height="22"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.5"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <line x1="18" y1="20" x2="18" y2="10" />
-              <line x1="12" y1="20" x2="12" y2="4" />
-              <line x1="6" y1="20" x2="6" y2="14" />
-            </svg>
-            <span>{{ 'BUILDER.PREVIEW_EMPTY' | translate }}</span>
+            <strong>{{ 'BUILDER.START_TITLE' | translate }}</strong>
+            <span>{{ 'BUILDER.START_HINT' | translate }}</span>
           </div>
         }
-      </div>
+      </section>
 
-      <div class="panel-section metrics-section">
-        <h3>{{ 'BUILDER.METRICS' | translate }}</h3>
-        <div class="metrics-grid">
-          <div class="metric-card">
-            <span class="metric-value">{{ estimatedTss }}</span>
-            <span class="metric-label">TSS</span>
-          </div>
-          <div class="metric-card">
-            <span class="metric-value">{{ formattedDuration }}</span>
-            <span class="metric-label">{{ 'BUILDER.DURATION' | translate }}</span>
-          </div>
-          <div class="metric-card">
-            <span class="metric-value">{{ (blocks$ | async)?.length ?? 0 }}</span>
-            <span class="metric-label">{{ 'BUILDER.BLOCKS' | translate }}</span>
-          </div>
-        </div>
-      </div>
-    </aside>
+      <app-builder-quick-add
+        [sportType]="sportType"
+        [empty]="!(blocks$ | async)?.length"
+        (add)="appendBlocks($event)"
+      />
 
-    <!-- Center panel: Block timeline -->
-    <div class="panel timeline-panel">
-      <div class="timeline-header">
-        <h3>{{ 'BUILDER.BLOCKS_TIMELINE' | translate }}</h3>
-      </div>
-
-      @if (selectedForSet.size > 0 && !showSetForm) {
-        <div class="set-selection-banner">
-          <div class="set-selection-info">
-            <span class="set-selection-count">{{ selectedForSet.size }}</span>
-            <span class="set-selection-label">{{ 'BUILDER.BLOCKS_SELECTED' | translate }}</span>
-          </div>
-          <div class="set-selection-actions">
-            <button class="btn-ghost btn-sm" (click)="selectedForSet.clear()">
-              {{ 'COMMON.CANCEL' | translate }}
-            </button>
-            <button class="btn-set btn-set-highlight" (click)="showSetForm = true">
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
+      <!-- Block timeline -->
+      <section class="timeline">
+        <div class="timeline-header">
+          <h3>
+            {{ 'BUILDER.BLOCKS_TIMELINE' | translate }}
+            <span class="count">{{ (blocks$ | async)?.length ?? 0 }}</span>
+          </h3>
+          @if (selectedForSet.size > 0 && !showSetForm) {
+            <div class="set-selection">
+              <span>{{ selectedForSet.size }} {{ 'BUILDER.BLOCKS_SELECTED' | translate }}</span>
+              <button class="btn-ghost-neutral small" (click)="selectedForSet.clear()">
+                {{ 'COMMON.CANCEL' | translate }}
+              </button>
+              <button
+                class="btn-primary small"
+                (click)="showSetForm = true"
+                data-testid="group-as-set"
               >
-                <path d="M17 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2" />
-                <path d="M12 8v8" />
-                <path d="M8 12h8" />
-              </svg>
-              {{ 'BUILDER.GROUP_AS_SET' | translate }}
-            </button>
-          </div>
-        </div>
-      } @else if (!showSetForm) {
-        <div class="set-hint">
-          <span class="set-hint-checkbox" aria-hidden="true">
-            <svg
-              width="10"
-              height="10"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="3.5"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <polyline points="20 6 9 17 4 12" />
-            </svg>
-          </span>
-          <span class="set-hint-text">{{ 'BUILDER.SET_GROUPING_HINT' | translate }}</span>
-        </div>
-      }
-
-      @if (showSetForm) {
-        <div class="set-form glass">
-          <div class="set-form-header">
-            <div class="set-form-icon">
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path d="M17 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2" />
-                <path d="M12 8v8" />
-                <path d="M8 12h8" />
-              </svg>
+                {{ 'BUILDER.GROUP_AS_SET' | translate }}
+              </button>
             </div>
-            <div class="set-form-titles">
-              <div class="set-form-title">{{ 'BUILDER.NEW_SET' | translate }}</div>
-              <div class="set-form-subtitle">
-                {{ selectedForSet.size }} {{ 'BUILDER.BLOCKS_IN_SET' | translate | lowercase }} ·
-                {{ 'BUILDER.WILL_REPEAT' | translate }} <strong>{{ setReps }}×</strong>
+          } @else if ((blocks$ | async)?.length && !showSetForm) {
+            <span class="set-hint">{{ 'BUILDER.SET_GROUPING_HINT' | translate }}</span>
+          }
+        </div>
+
+        @if (showSetForm) {
+          <app-set-create-form
+            [selectedCount]="selectedForSet.size"
+            (create)="createSet($event)"
+            (cancelled)="cancelSetForm()"
+          />
+        }
+
+        <div class="block-list" cdkDropList (cdkDropListDropped)="dropBlock($event)">
+          @if (blocks$ | async; as blocks) {
+            @if (blocks.length === 0) {
+              <div class="empty-timeline">
+                <p>{{ 'BUILDER.EMPTY_BLOCKS' | translate }}</p>
+                <span class="empty-hint">{{ 'BUILDER.EMPTY_HINT' | translate }}</span>
               </div>
-            </div>
-            <button
-              class="set-form-close"
-              (click)="showSetForm = false; selectedForSet.clear()"
-              [title]="'COMMON.CANCEL' | translate"
-            >
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-              >
-                <line x1="18" y1="6" x2="6" y2="18" />
-                <line x1="6" y1="6" x2="18" y2="18" />
-              </svg>
-            </button>
-          </div>
-
-          <div class="set-form-section">
-            <div class="section-label-row">
-              <span class="section-label">{{ 'BUILDER.REPS' | translate }}</span>
-            </div>
-            <div class="reps-input">
-              <input type="number" [(ngModel)]="setReps" min="1" max="50" />
-              <span class="reps-x-suffix">×</span>
-            </div>
-          </div>
-
-          <div class="set-form-section">
-            <div class="section-label-row">
-              <span class="section-label">{{ 'BUILDER.REST_BETWEEN_REPS' | translate }}</span>
-            </div>
-            <div class="rest-mode-tabs">
-              <button class="rest-mode-tab" [class.active]="setNoRest" (click)="setNoRest = true">
-                {{ 'BUILDER.REST_MODE_NONE' | translate }}
-              </button>
-              <button
-                class="rest-mode-tab"
-                [class.active]="!setNoRest && !setPassiveRest"
-                (click)="setNoRest = false; setPassiveRest = false"
-              >
-                {{ 'BUILDER.REST_MODE_ACTIVE' | translate }}
-              </button>
-              <button
-                class="rest-mode-tab"
-                [class.active]="!setNoRest && setPassiveRest"
-                (click)="setNoRest = false; setPassiveRest = true"
-              >
-                {{ 'BUILDER.REST_MODE_PASSIVE' | translate }}
-              </button>
-            </div>
-            <div class="rest-mode-hint">
-              @if (setNoRest) {
-                {{ 'BUILDER.REST_MODE_NONE_HINT' | translate }}
-              } @else if (setPassiveRest) {
-                {{ 'BUILDER.REST_MODE_PASSIVE_HINT' | translate }}
+            }
+            @for (block of blocks; let bi = $index; track bi) {
+              @if (isSet(block)) {
+                <app-set-block-item
+                  [block]="block"
+                  [index]="bi"
+                  [isSelected]="selectedBlockIndex === bi"
+                  [selectedChildIndex]="selectedBlockIndex === bi ? selectedChildIndex : -1"
+                  [isSelectedForSet]="selectedForSet.has(bi)"
+                  [sportType]="sportType"
+                  (blockSelect)="selectBlock($event)"
+                  (selectChild)="selectChildBlock($event.parentIndex, $event.childIndex)"
+                  (selectForSet)="toggleSetSelection($event)"
+                  (duplicate)="duplicateBlock($event)"
+                  (remove)="removeBlock($event)"
+                  (removeChild)="removeChildBlock($event.parentIndex, $event.childIndex)"
+                />
               } @else {
-                {{ 'BUILDER.REST_MODE_ACTIVE_HINT' | translate }}
+                <app-block-list-item
+                  [block]="block"
+                  [index]="bi"
+                  [isSelected]="selectedBlockIndex === bi"
+                  [isSelectedForSet]="selectedForSet.has(bi)"
+                  [blockColor]="blockColor(block)"
+                  (blockSelect)="selectBlock($event)"
+                  (selectForSet)="toggleSetSelection($event)"
+                  (duplicate)="duplicateBlock($event)"
+                  (remove)="removeBlock($event)"
+                />
               }
-            </div>
-
-            @if (!setNoRest) {
-              <div class="rest-detail-row">
-                <div class="rest-field">
-                  <label>{{ 'BUILDER.DURATION_LABEL' | translate }}</label>
-                  <div class="input-with-suffix">
-                    <input type="number" [(ngModel)]="setRestDuration" min="0" />
-                    <span class="suffix">s</span>
-                  </div>
-                </div>
-                @if (!setPassiveRest) {
-                  <div class="rest-field">
-                    <label>{{ 'BUILDER.INTENSITY_LABEL' | translate }}</label>
-                    <div class="input-with-suffix">
-                      <input type="number" [(ngModel)]="setRestIntensity" min="1" max="100" />
-                      <span class="suffix">%</span>
-                    </div>
-                  </div>
-                }
-              </div>
             }
-          </div>
-
-          <div class="set-form-actions">
-            <button class="btn-ghost" (click)="showSetForm = false; selectedForSet.clear()">
-              {{ 'COMMON.CANCEL' | translate }}
-            </button>
-            <button class="btn-primary" (click)="createSet()">
-              {{ 'BUILDER.CREATE_SET' | translate }}
-            </button>
-          </div>
+          }
         </div>
-      }
-
-      <!-- Block list with drag-and-drop -->
-      <div class="block-list" cdkDropList (cdkDropListDropped)="dropBlock($event)">
-        @if (blocks$ | async; as blocks) {
-          @if (blocks.length === 0) {
-            <div class="empty-timeline">
-              <div class="empty-icon">
-                <svg
-                  width="32"
-                  height="32"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.5"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <rect x="3" y="3" width="18" height="18" rx="2" />
-                  <line x1="12" y1="8" x2="12" y2="16" />
-                  <line x1="8" y1="12" x2="16" y2="12" />
-                </svg>
-              </div>
-              <p>{{ 'BUILDER.EMPTY_BLOCKS' | translate }}</p>
-              <span class="empty-hint">{{ 'BUILDER.EMPTY_HINT' | translate }}</span>
-            </div>
-          }
-          @for (block of blocks; let bi = $index; track bi) {
-            @if (isSet(block)) {
-              <app-set-block-item
-                [block]="block"
-                [index]="bi"
-                [isSelected]="selectedBlockIndex === bi"
-                [selectedChildIndex]="selectedBlockIndex === bi ? selectedChildIndex : -1"
-                [isSelectedForSet]="selectedForSet.has(bi)"
-                [sportType]="sportType"
-                (blockSelect)="selectBlock($event)"
-                (selectChild)="selectChildBlock($event.parentIndex, $event.childIndex)"
-                (selectForSet)="toggleSetSelection($event)"
-                (duplicate)="duplicateBlock($event)"
-                (remove)="removeBlock($event)"
-                (removeChild)="removeChildBlock($event.parentIndex, $event.childIndex)"
-              />
-            } @else {
-              <app-block-list-item
-                [block]="block"
-                [index]="bi"
-                [isSelected]="selectedBlockIndex === bi"
-                [isSelectedForSet]="selectedForSet.has(bi)"
-                [blockColor]="blockColor(block)"
-                (blockSelect)="selectBlock($event)"
-                (selectForSet)="toggleSetSelection($event)"
-                (duplicate)="duplicateBlock($event)"
-                (remove)="removeBlock($event)"
-              />
-            }
-          }
-        }
-      </div>
+      </section>
     </div>
 
-    <!-- Right panel: Block editor -->
-    <div class="panel editor-panel glass">
+    <!-- Block editor: add a new block, or edit the selected one live -->
+    <aside class="editor-panel glass">
       @if (isSelectedBlockASet()) {
         <app-set-editor-form
-          [editSetReps]="editSetReps"
-          [editSetNoRest]="editSetNoRest"
-          [editSetRestDuration]="editSetRestDuration"
-          [editSetRestIntensity]="editSetRestIntensity"
-          [editSetPassiveRest]="editSetPassiveRest"
-          [editLabel]="editLabel"
+          [editSetReps]="setEdit.editSetReps"
+          [editSetNoRest]="setEdit.editSetNoRest"
+          [editSetRestDuration]="setEdit.editSetRestDuration"
+          [editSetRestIntensity]="setEdit.editSetRestIntensity"
+          [editSetPassiveRest]="setEdit.editSetPassiveRest"
+          [editLabel]="setEdit.editLabel"
           [setElements]="blocks[selectedBlockIndex]?.elements ?? []"
           [sportType]="sportType"
-          (editSetRepsChange)="editSetReps = $event; autoUpdateBlock()"
-          (editSetNoRestChange)="editSetNoRest = $event; autoUpdateBlock()"
-          (editSetRestDurationChange)="editSetRestDuration = $event; autoUpdateBlock()"
-          (editSetRestIntensityChange)="editSetRestIntensity = $event; autoUpdateBlock()"
-          (editSetPassiveRestChange)="editSetPassiveRest = $event; autoUpdateBlock()"
-          (editLabelChange)="editLabel = $event; autoUpdateBlock()"
+          (editSetRepsChange)="onSetField('editSetReps', $event)"
+          (editSetNoRestChange)="onSetField('editSetNoRest', $event)"
+          (editSetRestDurationChange)="onSetField('editSetRestDuration', $event)"
+          (editSetRestIntensityChange)="onSetField('editSetRestIntensity', $event)"
+          (editSetPassiveRestChange)="onSetField('editSetPassiveRest', $event)"
+          (editLabelChange)="onSetField('editLabel', $event)"
           (dissociate)="dissociateSet(selectedBlockIndex)"
+          (deselect)="clearSelection()"
         />
       } @else {
+        @if (selectedBlockIndex >= 0) {
+          <button type="button" class="link-btn back-to-add" (click)="clearSelection()">
+            ← {{ 'BUILDER.BACK_TO_ADD' | translate }}
+          </button>
+        }
         <app-block-editor-form
-          [editType]="editType"
-          [editLabel]="editLabel"
-          [editDurationMin]="editDurationMin"
-          [editDurationSec]="editDurationSec"
-          [editDistanceMeters]="editDistanceMeters"
-          [editIntensity]="editIntensity"
-          [editIntensityStart]="editIntensityStart"
-          [editIntensityEnd]="editIntensityEnd"
-          [editCadence]="editCadence"
-          [editZone]="editZone"
-          [editStrokeType]="editStrokeType"
-          [editEquipment]="editEquipment"
-          [editSendOffSeconds]="editSendOffSeconds"
+          [editType]="form.editType"
+          [editLabel]="form.editLabel"
+          [editDurationMin]="form.editDurationMin"
+          [editDurationSec]="form.editDurationSec"
+          [editDistanceMeters]="form.editDistanceMeters"
+          [editIntensity]="form.editIntensity"
+          [editIntensityStart]="form.editIntensityStart"
+          [editIntensityEnd]="form.editIntensityEnd"
+          [editCadence]="form.editCadence"
+          [editZone]="form.editZone"
+          [editStrokeType]="form.editStrokeType"
+          [editEquipment]="form.editEquipment"
+          [editSendOffSeconds]="form.editSendOffSeconds"
           [selectedBlockIndex]="selectedBlockIndex"
           [BLOCK_TYPES]="BLOCK_TYPES"
           [sportType]="sportType"
-          (editTypeChange)="editType = $event; autoUpdateBlock()"
-          (editLabelChange)="editLabel = $event; autoUpdateBlock()"
-          (editDurationMinChange)="editDurationMin = $event; autoUpdateBlock()"
-          (editDurationSecChange)="editDurationSec = $event; autoUpdateBlock()"
-          (editDistanceMetersChange)="editDistanceMeters = $event; autoUpdateBlock()"
-          (editIntensityChange)="editIntensity = $event; autoUpdateBlock()"
-          (editIntensityStartChange)="editIntensityStart = $event; autoUpdateBlock()"
-          (editIntensityEndChange)="editIntensityEnd = $event; autoUpdateBlock()"
-          (editCadenceChange)="editCadence = $event; autoUpdateBlock()"
-          (editZoneChange)="editZone = $event; autoUpdateBlock()"
-          (editStrokeTypeChange)="editStrokeType = $event; autoUpdateBlock()"
-          (editEquipmentChange)="editEquipment = $event; autoUpdateBlock()"
-          (editSendOffSecondsChange)="editSendOffSeconds = $event; autoUpdateBlock()"
+          (editTypeChange)="onField('editType', $event)"
+          (editLabelChange)="onField('editLabel', $event)"
+          (editDurationMinChange)="onField('editDurationMin', $event)"
+          (editDurationSecChange)="onField('editDurationSec', $event)"
+          (editDistanceMetersChange)="onField('editDistanceMeters', $event)"
+          (editIntensityChange)="onField('editIntensity', $event)"
+          (editIntensityStartChange)="onField('editIntensityStart', $event)"
+          (editIntensityEndChange)="onField('editIntensityEnd', $event)"
+          (editCadenceChange)="onField('editCadence', $event)"
+          (editZoneChange)="onField('editZone', $event)"
+          (editStrokeTypeChange)="onField('editStrokeType', $event)"
+          (editEquipmentChange)="onField('editEquipment', $event)"
+          (editSendOffSecondsChange)="onField('editSendOffSeconds', $event)"
+          (deselect)="clearSelection()"
           (add)="addBlock()"
         />
       }
-    </div>
+    </aside>
   </div>
 </div>
