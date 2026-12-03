@@ -107,6 +107,10 @@ storage:
 mongo:
   index-initializer:
     enabled: ${MONGO_INDEX_INITIALIZER_ENABLED:true}
+  transactions:
+    # Turn @Transactional into real Mongo transactions (requires a replica set, e.g. Atlas).
+    # See config/MongoTransactionConfig.
+    enabled: ${MONGO_TRANSACTIONS_ENABLED:false}
 
 server:
   port: 8080
