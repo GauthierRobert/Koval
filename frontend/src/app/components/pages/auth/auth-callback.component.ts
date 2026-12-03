@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/cor
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../../services/auth.service';
 import { TranslateModule } from '@ngx-translate/core';
+import { consumeOAuthState } from '../../../utils/oauth-state';
 
 @Component({
   selector: 'app-auth-callback',
@@ -25,7 +26,20 @@ export class AuthCallbackComponent implements OnInit {
       }
 
       const isGoogle = this.router.url.startsWith('/auth/google');
-      const isLinking = params['state'] === 'link';
+      const flow = consumeOAuthState(params['state']);
+      if (!flow) {
+        // Not a flow this browser started (or it expired): refuse, to prevent login/link CSRF.
+        if (window.opener) {
+          window.opener.postMessage(
+            { type: 'ACCOUNT_LINKED', success: false, error: 'Invalid or expired request' },
+            window.location.origin,
+          );
+          window.close();
+        }
+        this.router.navigate(['/login']);
+        return;
+      }
+      const isLinking = flow === 'link';
 
       if (isLinking) {
         const linkHandler = isGoogle
