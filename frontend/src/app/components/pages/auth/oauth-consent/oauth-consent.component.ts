@@ -10,6 +10,37 @@ import { AuthService } from '../../../../services/auth.service';
 interface ConsentView {
   state: 'loading' | 'consent' | 'redirecting' | 'error';
   clientName?: string;
+  redirectHost?: string;
+}
+
+const FORBIDDEN_PROTOCOLS = new Set([
+  'javascript:',
+  'data:',
+  'vbscript:',
+  'file:',
+  'blob:',
+  'about:',
+  'filesystem:',
+]);
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+/**
+ * Returns the URL if the browser may safely navigate to it as an OAuth redirect (https, loopback
+ * http, or a native app scheme), otherwise null. Never follow script-executing URLs such as
+ * `javascript:`: that would run attacker code on the Koval origin with the user's session.
+ */
+export function safeRedirectUrl(raw: string | null | undefined): URL | null {
+  if (!raw) return null;
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return null;
+  }
+  const protocol = url.protocol.toLowerCase();
+  if (FORBIDDEN_PROTOCOLS.has(protocol)) return null;
+  if (protocol === 'http:') return LOOPBACK_HOSTS.has(url.hostname) ? url : null;
+  return url;
 }
 
 @Component({
@@ -36,7 +67,8 @@ export class OauthConsentComponent implements OnInit {
     const clientId = snapshot['client_id'];
     const redirectUri = snapshot['redirect_uri'];
 
-    if (!clientId || !redirectUri || snapshot['response_type'] !== 'code') {
+    const redirectTarget = safeRedirectUrl(redirectUri);
+    if (!clientId || !redirectTarget || snapshot['response_type'] !== 'code') {
       this.viewSubject.next({ state: 'error' });
       return;
     }
@@ -65,12 +97,18 @@ export class OauthConsentComponent implements OnInit {
         map((info) => info.clientName),
         catchError(() => of(undefined)),
       )
-      .subscribe((clientName) => this.viewSubject.next({ state: 'consent', clientName }));
+      .subscribe((clientName) =>
+        this.viewSubject.next({
+          state: 'consent',
+          clientName,
+          redirectHost: redirectTarget.host || redirectTarget.protocol,
+        }),
+      );
   }
 
   connect(): void {
-    const clientName = this.viewSubject.value.clientName;
-    this.viewSubject.next({ state: 'redirecting', clientName });
+    const { clientName, redirectHost } = this.viewSubject.value;
+    this.viewSubject.next({ state: 'redirecting', clientName, redirectHost });
     // POST with the JWT in the Authorization header (auth interceptor) — never in the URL, so it
     // cannot leak into server/proxy logs or browser history. The backend issues the code and
     // returns the AI client's redirect_uri for us to follow.
@@ -78,7 +116,14 @@ export class OauthConsentComponent implements OnInit {
       .approveOAuthConsent(this.params)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ({ redirectUrl }) => (window.location.href = redirectUrl),
+        next: ({ redirectUrl }) => {
+          const target = safeRedirectUrl(redirectUrl);
+          if (target) {
+            window.location.href = target.href;
+          } else {
+            this.viewSubject.next({ state: 'error', clientName });
+          }
+        },
         error: (err) => {
           if (err?.status === 401) {
             // Session expired: the auth interceptor sends us to /login; come back here afterwards.

@@ -51,7 +51,7 @@ public class CoachAnalyticsController {
         // Cap to protect against accidental huge fetches; CompletedSession includes full powerCurve maps
         int safeLimit = Math.min(Math.max(limit, 1), 200);
         return ResponseEntity.ok(
-                sessionService.listSessions(athleteId, PageRequest.of(page, safeLimit)).getContent());
+                sessionService.listSessions(athleteId, PageRequest.of(Math.max(page, 0), safeLimit)).getContent());
     }
 
     @GetMapping("/athletes/{athleteId}/pmc")

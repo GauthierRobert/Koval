@@ -1,5 +1,8 @@
 package com.koval.trainingplannerbackend.notification;
 
+import com.koval.trainingplannerbackend.config.ScheduledJobLock;
+import java.time.Duration;
+
 import com.koval.trainingplannerbackend.auth.UserRepository;
 import com.koval.trainingplannerbackend.coach.ScheduleStatus;
 import com.koval.trainingplannerbackend.coach.ScheduledWorkout;
@@ -26,13 +29,16 @@ public class ScheduledNotificationJob {
     private final ScheduledWorkoutRepository scheduledWorkoutRepository;
     private final UserRepository userRepository;
     private final NotificationService notificationService;
+    private final ScheduledJobLock jobLock;
 
     public ScheduledNotificationJob(ScheduledWorkoutRepository scheduledWorkoutRepository,
                                     UserRepository userRepository,
-                                    NotificationService notificationService) {
+                                    NotificationService notificationService,
+                                    ScheduledJobLock jobLock) {
         this.scheduledWorkoutRepository = scheduledWorkoutRepository;
         this.userRepository = userRepository;
         this.notificationService = notificationService;
+        this.jobLock = jobLock;
     }
 
     /**
@@ -40,7 +46,12 @@ public class ScheduledNotificationJob {
      * a reminder to each athlete.
      */
     @Scheduled(cron = "0 0 7 * * *")
-    public void sendDailyWorkoutReminders() {
+    public void runDailyWorkoutReminders() {
+        // Every Cloud Run instance fires this cron; only one may send, or athletes get duplicates.
+        jobLock.runExclusively("daily-workout-reminders", Duration.ofHours(1), this::sendDailyWorkoutReminders);
+    }
+
+    void sendDailyWorkoutReminders() {
         LocalDate today = LocalDate.now();
         List<ScheduledWorkout> todaysWorkouts = scheduledWorkoutRepository
                 .findByScheduledDateAndStatus(today, ScheduleStatus.PENDING);

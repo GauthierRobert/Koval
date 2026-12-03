@@ -21,7 +21,7 @@ class OAuthControllerTest {
     @BeforeEach
     void setUp() {
         oAuthService = mock(OAuthService.class);
-        controller = new OAuthController(oAuthService);
+        controller = new OAuthController(oAuthService, new com.koval.trainingplannerbackend.config.RequestRateLimiter());
         ReflectionTestUtils.setField(controller, "issuer", "http://localhost:8080");
     }
 

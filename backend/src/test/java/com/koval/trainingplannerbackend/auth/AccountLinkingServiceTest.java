@@ -59,25 +59,23 @@ class AccountLinkingServiceTest {
         }
 
         @Test
-        void noStravaMatch_butEmailMatchesGoogleUser_linksStravaToExisting() {
-            User googleUser = existing("g1");
-            googleUser.setGoogleId("google-1");
-            googleUser.setEmail("shared@e.com");
+        void noStravaMatch_emailMatchesExistingUser_doesNotLink() {
+            // The Strava-reported email is not a verified identity: matching on it would let anyone
+            // whose Strava profile shows the victim's address sign in to the victim's account.
             when(userRepository.findByStravaId("strava-2")).thenReturn(Optional.empty());
-            when(userRepository.findByEmail("shared@e.com")).thenReturn(Optional.of(googleUser));
 
             User result = service.findOrCreateFromStrava("strava-2", "John", "pic",
                     "a", "r", 0L, "shared@e.com");
 
-            assertEquals("g1", result.getId());
+            assertNotEquals("g1", result.getId());
             assertEquals("strava-2", result.getStravaId());
-            assertEquals("google-1", result.getGoogleId(), "should keep existing google id");
+            assertEquals(Boolean.FALSE, result.getEmailVerified());
+            verify(userRepository, never()).findByEmail(any());
         }
 
         @Test
         void noMatchAtAll_createsNewAthlete() {
             when(userRepository.findByStravaId("strava-3")).thenReturn(Optional.empty());
-            when(userRepository.findByEmail("new@e.com")).thenReturn(Optional.empty());
 
             User result = service.findOrCreateFromStrava("strava-3", "Jane", "p",
                     "a", "r", 100L, "new@e.com");
@@ -116,14 +114,15 @@ class AccountLinkingServiceTest {
         }
 
         @Test
-        void noGoogleMatch_butEmailMatchesStravaUser_linksGoogleToExisting() {
-            User stravaUser = existing("s1");
-            stravaUser.setStravaId("strava-x");
-            stravaUser.setEmail("shared@e.com");
+        void verifiedEmail_matchesVerifiedExistingUser_linksGoogleToExisting() {
+            User verifiedUser = existing("s1");
+            verifiedUser.setStravaId("strava-x");
+            verifiedUser.setEmail("shared@e.com");
+            verifiedUser.setEmailVerified(true);
             when(userRepository.findByGoogleId("google-2")).thenReturn(Optional.empty());
-            when(userRepository.findByEmail("shared@e.com")).thenReturn(Optional.of(stravaUser));
+            when(userRepository.findByEmail("shared@e.com")).thenReturn(Optional.of(verifiedUser));
 
-            User result = service.findOrCreateFromGoogle("google-2", "John", "shared@e.com", "p");
+            User result = service.findOrCreateFromGoogle("google-2", "John", "shared@e.com", "p", true);
 
             assertEquals("s1", result.getId());
             assertEquals("google-2", result.getGoogleId());
@@ -131,11 +130,35 @@ class AccountLinkingServiceTest {
         }
 
         @Test
+        void verifiedEmail_matchesUnverifiedExistingUser_createsSeparateAccount() {
+            User unverified = existing("s1");
+            unverified.setEmail("shared@e.com");
+            when(userRepository.findByGoogleId("google-5")).thenReturn(Optional.empty());
+            when(userRepository.findByEmail("shared@e.com")).thenReturn(Optional.of(unverified));
+
+            User result = service.findOrCreateFromGoogle("google-5", "John", "shared@e.com", "p", true);
+
+            assertNotEquals("s1", result.getId());
+            assertEquals("google-5", result.getGoogleId());
+            assertEquals(Boolean.TRUE, result.getEmailVerified());
+        }
+
+        @Test
+        void unverifiedGoogleEmail_neverReconciles() {
+            when(userRepository.findByGoogleId("google-6")).thenReturn(Optional.empty());
+
+            User result = service.findOrCreateFromGoogle("google-6", "John", "shared@e.com", "p", false);
+
+            assertEquals("google-6", result.getGoogleId());
+            verify(userRepository, never()).findByEmail(any());
+        }
+
+        @Test
         void noMatch_createsNewGoogleAthlete() {
             when(userRepository.findByGoogleId("google-3")).thenReturn(Optional.empty());
             when(userRepository.findByEmail("new@e.com")).thenReturn(Optional.empty());
 
-            User result = service.findOrCreateFromGoogle("google-3", "Jane", "new@e.com", "p");
+            User result = service.findOrCreateFromGoogle("google-3", "Jane", "new@e.com", "p", true);
 
             assertEquals(AuthProvider.GOOGLE, result.getAuthProvider());
             assertEquals(UserRole.ATHLETE, result.getRole());

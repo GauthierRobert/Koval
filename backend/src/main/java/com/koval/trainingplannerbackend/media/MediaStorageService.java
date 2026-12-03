@@ -62,9 +62,15 @@ public class MediaStorageService {
     }
 
     /**
-     * Issue a V4 signed URL the client can PUT the file to. Conditions on
-     * Content-Type and Content-Length-Range are embedded so the bucket cannot
-     * accept oversized uploads or wrong MIME types.
+     * Issue a V4 signed URL the client can PUT the file to. The Content-Type is a
+     * signed header, so the bucket rejects a different MIME type.
+     *
+     * <p>Size is NOT enforced by the signature: signing {@code x-goog-content-length-range}
+     * would require every client (web and mobile) to send that exact header on the PUT, and
+     * the bucket CORS policy to allow it — existing clients do not, so uploads would break.
+     * The size limit is instead enforced when the upload is confirmed
+     * ({@code MediaService.confirmUpload} deletes oversized objects), and unconfirmed objects
+     * are purged by {@code MediaCleanupScheduler}.
      */
     public URL signedUploadUrl(String objectName, String contentType, long sizeBytes) {
         Storage storage = requireStorage();

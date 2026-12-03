@@ -28,6 +28,13 @@ paths:
     post:
       operationId: saveSession
       summary: Save a completed session (computes TSS/IF, auto-associates to schedule)
+      description: >
+        Server-owned fields sent by the client are ignored: `userId`, `trainingId`, `fitFileId`,
+        `fitGcsObject`, every provider activity id (strava/garmin/zwift/nolio/polar/suunto),
+        `clubSessionId`, `raceId`, `raceRole`, `groupId`, `alignmentScore`,
+        `suggestedScheduledWorkoutId`, `suggestionScore` and `syntheticCompletion`. They are cleared
+        on create and kept from the stored document when `id` names one of the caller's sessions
+        (an `id` that matches no session is dropped). Use the dedicated endpoints to set them.
       requestBody:
         required: true
         content:
@@ -47,6 +54,10 @@ paths:
             totalDurationSeconds already exists for the athlete (re-upload of the same file).
             Send completedAt (local date-time) for imported activities; omitted, the server
             uses the time of saving.
+        "403":
+          description: >-
+            `id` names a session owned by another user, or `scheduledWorkoutId` is not the
+            caller's scheduled workout.
 
   /api/sessions?page:
     get:

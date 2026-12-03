@@ -1,9 +1,11 @@
 package com.koval.trainingplannerbackend.club.feed;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.koval.trainingplannerbackend.club.membership.ClubMembershipEndedEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
@@ -22,7 +24,10 @@ public class ClubFeedSseBroadcaster {
     /** Cap how long a single emitter can stay open. Clients reconnect after this. */
     private static final long EMITTER_TIMEOUT_MS = Duration.ofMinutes(30).toMillis();
 
-    private final ConcurrentHashMap<String, CopyOnWriteArrayList<SseEmitter>> emitters = new ConcurrentHashMap<>();
+    /** An open feed stream and the user it was opened for (so it can be closed on removal). */
+    private record Subscription(String userId, SseEmitter emitter) {}
+
+    private final ConcurrentHashMap<String, CopyOnWriteArrayList<Subscription>> emitters = new ConcurrentHashMap<>();
     private final ObjectMapper objectMapper;
     private final Optional<ClubFeedBrokerPublisher> brokerPublisher;
     private final Executor sseExecutor;
@@ -35,9 +40,9 @@ public class ClubFeedSseBroadcaster {
         this.sseExecutor = sseExecutor;
     }
 
-    public SseEmitter register(String clubId) {
+    public SseEmitter register(String clubId, String userId) {
         SseEmitter emitter = new SseEmitter(EMITTER_TIMEOUT_MS);
-        emitters.computeIfAbsent(clubId, k -> new CopyOnWriteArrayList<>()).add(emitter);
+        emitters.computeIfAbsent(clubId, k -> new CopyOnWriteArrayList<>()).add(new Subscription(userId, emitter));
         emitter.onCompletion(() -> removeEmitter(clubId, emitter));
         emitter.onTimeout(() -> removeEmitter(clubId, emitter));
         emitter.onError(e -> removeEmitter(clubId, emitter));
@@ -80,7 +85,8 @@ public class ClubFeedSseBroadcaster {
         var list = emitters.get(clubId);
         if (list == null || list.isEmpty()) return;
 
-        for (SseEmitter emitter : list) {
+        for (Subscription sub : list) {
+            SseEmitter emitter = sub.emitter();
             sseExecutor.execute(() -> {
                 try {
                     emitter.send(SseEmitter.event().name(eventName).data(json));
@@ -109,7 +115,8 @@ public class ClubFeedSseBroadcaster {
     @Scheduled(fixedRate = 60_000)
     public void heartbeatAndReap() {
         emitters.forEach((clubId, list) -> {
-            for (SseEmitter emitter : list) {
+            for (Subscription sub : list) {
+                SseEmitter emitter = sub.emitter();
                 sseExecutor.execute(() -> {
                     try {
                         emitter.send(SseEmitter.event().name("heartbeat").data(""));
@@ -123,10 +130,42 @@ public class ClubFeedSseBroadcaster {
         emitters.entrySet().removeIf(e -> e.getValue().isEmpty());
     }
 
+    /** A user who left or was removed from a club must stop receiving its live feed. */
+    @EventListener
+    public void onMembershipEnded(ClubMembershipEndedEvent event) {
+        closeForUser(event.clubId(), event.userId());
+    }
+
+    /**
+     * Close every feed stream this instance holds for {@code userId} in {@code clubId}, e.g. when the
+     * user leaves or is removed from the club. Streams held by other instances (broker mode) still
+     * end at their {@link #EMITTER_TIMEOUT_MS} cap and cannot be reopened without active membership.
+     */
+    public void closeForUser(String clubId, String userId) {
+        var list = emitters.get(clubId);
+        if (list == null) return;
+        for (Subscription sub : list) {
+            if (sub.userId().equals(userId)) {
+                removeEmitter(clubId, sub.emitter());
+                try {
+                    sub.emitter().complete();
+                } catch (Exception ignored) {
+                    // Emitter may already be completed.
+                }
+            }
+        }
+    }
+
+    /** Number of open local streams for a club (for tests and diagnostics). */
+    int openStreamCount(String clubId) {
+        var list = emitters.get(clubId);
+        return list == null ? 0 : list.size();
+    }
+
     private void removeEmitter(String clubId, SseEmitter emitter) {
         var list = emitters.get(clubId);
         if (list != null) {
-            list.remove(emitter);
+            list.removeIf(sub -> sub.emitter() == emitter);
             if (list.isEmpty()) {
                 emitters.remove(clubId);
             }

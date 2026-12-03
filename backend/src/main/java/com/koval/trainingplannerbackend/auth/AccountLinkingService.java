@@ -40,24 +40,12 @@ public class AccountLinkingService {
             return userRepository.save(user);
         }
 
-        // Reconcile by email: if a user with the same email exists (e.g. from Google), link Strava
-        if (email != null && !email.isBlank()) {
-            Optional<User> byEmail = userRepository.findByEmail(email);
-            if (byEmail.isPresent()) {
-                User user = byEmail.get();
-                user.setStravaId(stravaId);
-                user.setStravaAccessToken(accessToken);
-                user.setStravaRefreshToken(refreshToken);
-                user.setStravaTokenExpiresAt(expiresAt);
-                user.setStravaLinkedAt(LocalDateTime.now());
-                user.setLastLogin(LocalDateTime.now());
-                assignAliasIfMissing(user);
-                return userRepository.save(user);
-            }
-        }
-
+        // No email reconciliation for Strava: the email Strava reports is not a verified identity
+        // claim, so matching on it would let anyone who controls a Strava profile with the victim's
+        // address sign in to the victim's account. Existing users link Strava from their settings.
         User newUser = new User();
         newUser.setStravaId(stravaId);
+        newUser.setEmailVerified(false);
         newUser.setAuthProvider(AuthProvider.STRAVA);
         newUser.setDisplayName(displayName);
         newUser.setProfilePicture(profilePicture);
@@ -75,21 +63,31 @@ public class AccountLinkingService {
     }
 
     public User findOrCreateFromGoogle(String googleId, String displayName, String email, String profilePicture) {
+        return findOrCreateFromGoogle(googleId, displayName, email, profilePicture, false);
+    }
+
+    public User findOrCreateFromGoogle(String googleId, String displayName, String email, String profilePicture,
+            boolean emailVerified) {
         Optional<User> existing = userRepository.findByGoogleId(googleId);
 
         if (existing.isPresent()) {
             User user = existing.get();
             user.setDisplayName(displayName);
             user.setEmail(email);
+            user.setEmailVerified(emailVerified);
             user.setProfilePicture(profilePicture);
             user.setLastLogin(LocalDateTime.now());
             assignAliasIfMissing(user);
             return userRepository.save(user);
         }
 
-        // Reconcile by email: if a user with the same email exists (e.g. from Strava), link Google to that account
-        if (email != null && !email.isBlank()) {
-            Optional<User> byEmail = userRepository.findByEmail(email);
+        // Reconcile by email only when both sides are provider-verified: Google must vouch for the
+        // address, and the existing account's address must itself have been verified (not typed in a
+        // profile form or reported unverified by another provider). Otherwise an attacker could plant
+        // the victim's address on an account and capture the victim's Google sign-in, or vice versa.
+        if (emailVerified && email != null && !email.isBlank()) {
+            Optional<User> byEmail = userRepository.findByEmail(email)
+                    .filter(u -> Boolean.TRUE.equals(u.getEmailVerified()));
             if (byEmail.isPresent()) {
                 User user = byEmail.get();
                 user.setGoogleId(googleId);
@@ -106,6 +104,7 @@ public class AccountLinkingService {
         newUser.setAuthProvider(AuthProvider.GOOGLE);
         newUser.setDisplayName(displayName);
         newUser.setEmail(email);
+        newUser.setEmailVerified(emailVerified);
         newUser.setProfilePicture(profilePicture);
         newUser.setRole(UserRole.ATHLETE);
         newUser.setLastLogin(LocalDateTime.now());
@@ -164,6 +163,10 @@ public class AccountLinkingService {
     }
 
     public User linkGoogle(String userId, String googleId, String email) {
+        return linkGoogle(userId, googleId, email, false);
+    }
+
+    public User linkGoogle(String userId, String googleId, String email, boolean emailVerified) {
         userRepository.findByGoogleId(googleId).ifPresent(other -> {
             if (!other.getId().equals(userId)) {
                 throw new IllegalStateException("This Google account is already linked to another user");
@@ -172,6 +175,7 @@ public class AccountLinkingService {
         User user = userService.getUserById(userId);
         user.setGoogleId(googleId);
         user.setEmail(email);
+        user.setEmailVerified(emailVerified);
         return userRepository.save(user);
     }
 

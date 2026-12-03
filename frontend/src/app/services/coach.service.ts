@@ -63,11 +63,28 @@ export interface ImportRowError {
   reason: string;
 }
 
+export interface ImportRowStatus {
+  row: number;
+  email: string;
+  status: 'INVITED' | 'INVALID_EMAIL';
+}
+
+export interface ImportGroupInvite {
+  groupId: string;
+  groupName: string;
+  code: string;
+  expiresAt: string | null;
+}
+
 export interface AthleteImportResult {
   processed: number;
+  /** Always 0: athletes join only after redeeming an invite code. */
   added: number;
+  invited: number;
   skipped: number;
   errors: ImportRowError[];
+  rows: ImportRowStatus[];
+  inviteCodes: ImportGroupInvite[];
 }
 
 export interface AthletePlanSummary {

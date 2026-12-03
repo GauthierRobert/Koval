@@ -59,13 +59,28 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ErrorResponse> handleBadRequest(IllegalArgumentException ex, HttpServletRequest request) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(ErrorResponse.of(400, "Bad Request", "BAD_REQUEST", ex.getMessage(), request.getRequestURI()));
+                .body(ErrorResponse.of(400, "Bad Request", "BAD_REQUEST", clientSafeMessage(ex), request.getRequestURI()));
     }
 
     @ExceptionHandler(IllegalStateException.class)
     public ResponseEntity<ErrorResponse> handleIllegalState(IllegalStateException ex, HttpServletRequest request) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(ErrorResponse.of(400, "Bad Request", "INVALID_STATE", ex.getMessage(), request.getRequestURI()));
+                .body(ErrorResponse.of(400, "Bad Request", "INVALID_STATE", clientSafeMessage(ex), request.getRequestURI()));
+    }
+
+    /**
+     * IllegalArgument/IllegalState are thrown both by our services (with user-facing messages) and by
+     * the JDK and libraries (whose messages can expose internals). Only pass the message through when
+     * the exception originated in Koval code.
+     */
+    static String clientSafeMessage(RuntimeException ex) {
+        StackTraceElement[] trace = ex.getStackTrace();
+        boolean ours = trace.length > 0 && trace[0].getClassName().startsWith("com.koval.");
+        if (ours && ex.getMessage() != null) {
+            return ex.getMessage();
+        }
+        log.warn("Rejected request with library exception: {}", ex.toString());
+        return "The request could not be processed.";
     }
 
     @ExceptionHandler(ExternalServiceException.class)

@@ -22,6 +22,7 @@ import { SuuntoSyncService } from '../../../services/suunto-sync.service';
 import { ErrorToastService } from '../../../services/error-toast.service';
 import { TranslateModule } from '@ngx-translate/core';
 import { environment } from '../../../../environments/environment';
+import { withOAuthState } from '../../../utils/oauth-state';
 
 @Component({
   selector: 'app-connected-apps-modal',
@@ -122,9 +123,7 @@ export class ConnectedAppsModalComponent implements OnInit, OnDestroy {
       .getStravaAuthUrl()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(({ authUrl }) => {
-        const url = new URL(authUrl);
-        url.searchParams.set('state', 'link');
-        window.open(url.toString(), '_blank', 'width=600,height=700');
+        window.open(withOAuthState(authUrl, 'link'), '_blank', 'width=600,height=700');
       });
   }
 
@@ -133,9 +132,7 @@ export class ConnectedAppsModalComponent implements OnInit, OnDestroy {
       .getGoogleAuthUrl()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(({ authUrl }) => {
-        const url = new URL(authUrl);
-        url.searchParams.set('state', 'link');
-        window.open(url.toString(), '_blank', 'width=600,height=700');
+        window.open(withOAuthState(authUrl, 'link'), '_blank', 'width=600,height=700');
       });
   }
 

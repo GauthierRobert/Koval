@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
+import { withOAuthState } from '../../../utils/oauth-state';
 import { AuthService } from '../../../services/auth.service';
 import { TranslateModule } from '@ngx-translate/core';
 
@@ -26,13 +27,13 @@ export class LoginComponent implements OnInit {
 
   loginWithStrava() {
     this.authService.getStravaAuthUrl().subscribe((res) => {
-      window.location.href = res.authUrl;
+      window.location.href = withOAuthState(res.authUrl, 'login');
     });
   }
 
   loginWithGoogle() {
     this.authService.getGoogleAuthUrl().subscribe((res) => {
-      window.location.href = res.authUrl;
+      window.location.href = withOAuthState(res.authUrl, 'login');
     });
   }
 

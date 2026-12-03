@@ -11,6 +11,7 @@ import com.koval.trainingplannerbackend.integration.sync.events.WorkoutSyncCreat
 import com.koval.trainingplannerbackend.integration.sync.events.WorkoutSyncUpdatedEvent;
 import com.koval.trainingplannerbackend.notification.NotificationService;
 import org.springframework.context.ApplicationEventPublisher;
+import com.koval.trainingplannerbackend.training.TrainingAccessService;
 import com.koval.trainingplannerbackend.training.TrainingRepository;
 import com.koval.trainingplannerbackend.training.history.AnalyticsService;
 import com.koval.trainingplannerbackend.training.history.CompletedSession;
@@ -43,6 +44,7 @@ public class ScheduleService {
     private final UserRepository userRepository;
     private final ScheduledWorkoutEnrichmentService enrichmentService;
     private final ApplicationEventPublisher eventPublisher;
+    private final TrainingAccessService trainingAccessService;
 
     public ScheduleService(ScheduledWorkoutRepository scheduledWorkoutRepository,
             TrainingRepository trainingRepository,
@@ -52,7 +54,8 @@ public class ScheduleService {
             NotificationService notificationService,
             UserRepository userRepository,
             ScheduledWorkoutEnrichmentService enrichmentService,
-            ApplicationEventPublisher eventPublisher) {
+            ApplicationEventPublisher eventPublisher,
+            TrainingAccessService trainingAccessService) {
         this.scheduledWorkoutRepository = scheduledWorkoutRepository;
         this.trainingRepository = trainingRepository;
         this.scheduledWorkoutService = scheduledWorkoutService;
@@ -62,6 +65,7 @@ public class ScheduleService {
         this.userRepository = userRepository;
         this.enrichmentService = enrichmentService;
         this.eventPublisher = eventPublisher;
+        this.trainingAccessService = trainingAccessService;
     }
 
     /**
@@ -147,6 +151,10 @@ public class ScheduleService {
     // ── Controller-delegated operations ───────────────────────────────────────
 
     public ScheduledWorkoutResponse scheduleWorkout(String userId, ScheduleRequest request) {
+        // Client-supplied trainingId: the caller must be able to read it.
+        if (request.trainingId() != null) {
+            trainingAccessService.loadReadable(userId, request.trainingId());
+        }
         ScheduledWorkout workout = new ScheduledWorkout();
         workout.setTrainingId(request.trainingId());
         workout.setAthleteId(userId);

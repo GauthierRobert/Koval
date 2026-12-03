@@ -107,6 +107,10 @@ storage:
 mongo:
   index-initializer:
     enabled: ${MONGO_INDEX_INITIALIZER_ENABLED:true}
+  transactions:
+    # Turn @Transactional into real Mongo transactions (requires a replica set, e.g. Atlas).
+    # See config/MongoTransactionConfig.
+    enabled: ${MONGO_TRANSACTIONS_ENABLED:false}
 
 server:
   port: 8080
@@ -150,11 +154,21 @@ suunto:
   redirect-uri: ${SUUNTO_REDIRECT_URI:http://localhost:4200/auth/suunto/callback}
   # APIM subscription key (Ocp-Apim-Subscription-Key header) — separate credential from the OAuth client id.
   subscription-key: ${SUUNTO_SUBSCRIPTION_KEY:}
+  # Notification secret from the Suunto API zone app profile. When set, webhook notifications
+  # must carry a valid X-HMAC-SHA256-Signature (HMAC-SHA256 of the raw body) or get 401.
+  # Empty = notifications are processed unsigned (a warning is logged once).
+  webhook-secret: ${SUUNTO_WEBHOOK_SECRET:}
   # Owner name shown on SuuntoPlus guides pushed to the watch.
   guides-owner: ${SUUNTO_GUIDES_OWNER:Koval}
 
 zwift:
   enabled: ${ZWIFT_ENABLED:false}
+
+# Per-user hourly caps on the LLM-backed race endpoints (429 beyond).
+races:
+  rate-limit:
+    web-search-per-hour: ${RACES_WEB_SEARCH_PER_HOUR:10}
+    ai-complete-per-hour: ${RACES_AI_COMPLETE_PER_HOUR:20}
 
 # Nolio direct OAuth (push trainings + inbound webhook sync)
 nolio:
@@ -205,13 +219,16 @@ logging:
     org.springframework.ai.anthropic: INFO
     org.springframework.ai: INFO
     # Keep INFO level for application code
-    com.example.trainingplannerbackend: INFO
+    com.koval.trainingplannerbackend: INFO
 
 management:
   endpoints:
     web:
       exposure:
-        include: health,info,prometheus,metrics,startup
+        # Only liveness/info over HTTP: every signed-up user is "authenticated", so metrics,
+        # prometheus and startup would leak internals to anyone. Re-enable behind an internal port
+        # (management.server.port) if a scraper is added.
+        include: health,info
   endpoint:
     health:
       show-details: when-authorized
@@ -241,3 +258,5 @@ auth:
 
 oauth:
   issuer: ${OAUTH_ISSUER:http://localhost:8080}
+  # Origin of the frontend hosting the /oauth/authorize consent page. Empty = derived from the issuer.
+  frontend-url: ${OAUTH_FRONTEND_URL:}

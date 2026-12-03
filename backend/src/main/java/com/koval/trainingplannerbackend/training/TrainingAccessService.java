@@ -2,7 +2,8 @@ package com.koval.trainingplannerbackend.training;
 
 import com.koval.trainingplannerbackend.club.membership.ClubMemberStatus;
 import com.koval.trainingplannerbackend.club.membership.ClubMembershipRepository;
-import com.koval.trainingplannerbackend.coach.CoachService;
+import com.koval.trainingplannerbackend.coach.AthleteAccessService;
+import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
 import com.koval.trainingplannerbackend.training.model.Training;
 import com.koval.trainingplannerbackend.training.received.ReceivedTrainingService;
 import org.springframework.security.access.AccessDeniedException;
@@ -14,16 +15,42 @@ import org.springframework.stereotype.Service;
 @Service
 public class TrainingAccessService {
 
-    private final CoachService coachService;
+    private final AthleteAccessService athleteAccessService;
     private final ReceivedTrainingService receivedTrainingService;
     private final ClubMembershipRepository membershipRepository;
+    private final TrainingRepository trainingRepository;
 
-    public TrainingAccessService(CoachService coachService,
+    public TrainingAccessService(AthleteAccessService athleteAccessService,
                                  ReceivedTrainingService receivedTrainingService,
-                                 ClubMembershipRepository membershipRepository) {
-        this.coachService = coachService;
+                                 ClubMembershipRepository membershipRepository,
+                                 TrainingRepository trainingRepository) {
+        this.athleteAccessService = athleteAccessService;
         this.receivedTrainingService = receivedTrainingService;
         this.membershipRepository = membershipRepository;
+        this.trainingRepository = trainingRepository;
+    }
+
+    /**
+     * Load a training by a client-supplied id, but only if {@code userId} may read it. Use this
+     * whenever a trainingId arrives from a request body, path or MCP argument: fetching it through
+     * the repository directly would let any caller reference (and leak) another user's workout.
+     *
+     * @throws ResourceNotFoundException if the training does not exist
+     * @throws AccessDeniedException     if the user may not read it
+     */
+    public Training loadReadable(String userId, String trainingId) {
+        Training training = trainingRepository.findById(trainingId)
+                .orElseThrow(() -> new ResourceNotFoundException("Training", trainingId));
+        verifyAccess(userId, training);
+        return training;
+    }
+
+    /** Like {@link #loadReadable} but requires write access (owner or owner's coach). */
+    public Training loadWritable(String userId, String trainingId) {
+        Training training = trainingRepository.findById(trainingId)
+                .orElseThrow(() -> new ResourceNotFoundException("Training", trainingId));
+        verifyWriteAccess(userId, training);
+        return training;
     }
 
     /**
@@ -42,12 +69,23 @@ public class TrainingAccessService {
      * @throws AccessDeniedException if none of the access conditions are met
      */
     public void verifyAccess(String userId, Training training) {
+        if (userId == null) throw new AccessDeniedException("You do not have access to this training");
         if (userId.equals(training.getCreatedBy())) return;
-        if (coachService.isCoachOfAthlete(userId, training.getCreatedBy())) return;
+        if (athleteAccessService.isCoachOfAthlete(userId, training.getCreatedBy())) return;
         if (training.getClubIds() != null &&
                 training.getClubIds().stream().anyMatch(cid -> isActiveClubMember(userId, cid))) return;
         if (receivedTrainingService.hasReceived(userId, training.getId())) return;
         throw new AccessDeniedException("You do not have access to this training");
+    }
+
+    /** Non-throwing variant of {@link #verifyAccess}, for filtering collections. */
+    public boolean canRead(String userId, Training training) {
+        try {
+            verifyAccess(userId, training);
+            return true;
+        } catch (AccessDeniedException e) {
+            return false;
+        }
     }
 
     /**
@@ -59,7 +97,7 @@ public class TrainingAccessService {
      */
     public void verifyWriteAccess(String userId, Training training) {
         if (userId.equals(training.getCreatedBy())) return;
-        if (training.getCreatedBy() != null && coachService.isCoachOfAthlete(userId, training.getCreatedBy())) return;
+        if (training.getCreatedBy() != null && athleteAccessService.isCoachOfAthlete(userId, training.getCreatedBy())) return;
         throw new AccessDeniedException("You do not have permission to modify this training");
     }
 

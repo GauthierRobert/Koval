@@ -298,6 +298,7 @@
     "TITLE": "Connect your AI assistant",
     "PROMPT_NAMED": "{{client}} wants to connect to your Koval account so it can read and manage your training data on your behalf.",
     "PROMPT_GENERIC": "An external AI assistant wants to connect to your Koval account so it can read and manage your training data on your behalf.",
+    "REDIRECT_TO": "After you connect, you will be sent back to {{host}}. Only continue if you started this from an assistant you trust.",
     "CONNECT": "Connect",
     "CANCEL": "Cancel",
     "CONNECTED_TITLE": "Connected",

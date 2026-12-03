@@ -92,6 +92,9 @@ public class ClubTestResultService {
         if (!Objects.equals(targetAthleteId, userId) && !isCoach) {
             throw new ForbiddenOperationException("Only coaches can record results for other athletes");
         }
+        if (!Objects.equals(targetAthleteId, userId)) {
+            requireAthleteInClub(targetAthleteId, clubId);
+        }
         if (req.segmentResults() == null || req.segmentResults().isEmpty()) {
             throw new ValidationException("segmentResults is required", "SEGMENT_RESULTS_REQUIRED");
         }
@@ -150,6 +153,11 @@ public class ClubTestResultService {
         if (!Objects.equals(result.getAthleteId(), userId) && !isCoach) {
             throw new ForbiddenOperationException("You can only apply references on your own result");
         }
+        if (!Objects.equals(result.getAthleteId(), userId)) {
+            // Writing reference values (FTP, CSS, ...) onto another user's profile: that user must
+            // still be an active member of this club.
+            requireAthleteInClub(result.getAthleteId(), clubId);
+        }
 
         Map<String, ReferenceUpdateRule> rulesById = iteration.getReferenceUpdates().stream()
                 .collect(Collectors.toMap(ReferenceUpdateRule::getId, r -> r));
@@ -181,6 +189,13 @@ public class ClubTestResultService {
     }
 
     // ------------------------------------------------------------------ helpers
+
+    private void requireAthleteInClub(String athleteId, String clubId) {
+        if (athleteId == null || !clubAuth.isActiveMember(athleteId, clubId)) {
+            throw new ValidationException("Athlete is not an active member of this club",
+                    "ATHLETE_NOT_CLUB_MEMBER");
+        }
+    }
 
     private Map<String, Double> computeReferences(ClubTestIteration iteration,
                                                    Map<String, SegmentResultValue> segValues) {

@@ -314,6 +314,34 @@ paths:
           description: Only the race creator can run AI completion
         "404":
           description: Race not found
+        "429":
+          description: Per-user hourly limit reached (races.rate-limit.ai-complete-per-hour, default 20)
+
+  /api/races/web-search:
+    post:
+      operationId: webSearchRace
+      summary: Look up a race's details on the web with AI
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [query]
+              properties:
+                query:
+                  type: string
+      responses:
+        "200":
+          description: Race details found (not persisted)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RaceSummary"
+        "400":
+          description: Blank query
+        "429":
+          description: Per-user hourly limit reached (races.rate-limit.web-search-per-hour, default 10)
 
 components:
   securitySchemes:

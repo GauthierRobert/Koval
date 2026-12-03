@@ -1,6 +1,5 @@
 package com.koval.trainingplannerbackend.race;
 
-import com.koval.trainingplannerbackend.ai.tools.race.RaceSummary;
 import com.koval.trainingplannerbackend.auth.SecurityUtils;
 import com.koval.trainingplannerbackend.pacing.dto.RouteCoordinate;
 import jakarta.validation.Valid;
@@ -33,11 +32,14 @@ public class RaceController {
     private final RaceService raceService;
     private final RaceCompletionService completionService;
     private final WebSearchRaceService webSearchService;
+    private final RaceAiRateLimits aiRateLimits;
 
-    public RaceController(RaceService raceService, RaceCompletionService completionService, WebSearchRaceService webSearchService) {
+    public RaceController(RaceService raceService, RaceCompletionService completionService,
+                          WebSearchRaceService webSearchService, RaceAiRateLimits aiRateLimits) {
         this.raceService = raceService;
         this.completionService = completionService;
         this.webSearchService = webSearchService;
+        this.aiRateLimits = aiRateLimits;
     }
 
     @GetMapping
@@ -151,7 +153,7 @@ public class RaceController {
             @RequestParam("country") String country,
             @RequestParam(value = "page", defaultValue = "0") int page,
             @RequestParam(value = "size", defaultValue = "20") int size) {
-        Page<RaceSummary> summaries = raceService.browse(sport, country, PageRequest.of(page, size))
+        Page<RaceSummary> summaries = raceService.browse(sport, country, PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, 100)))
                 .map(RaceSummary::from);
         return ResponseEntity.ok(summaries);
     }
@@ -164,6 +166,7 @@ public class RaceController {
             if (!userId.equals(raceService.getRaceById(id).getCreatedBy())) {
                 return ResponseEntity.status(403).build();
             }
+            aiRateLimits.checkAiComplete(userId);
             Race completed = completionService.completeRaceDetails(id);
             return ResponseEntity.ok(RaceSummary.from(completed));
         } catch (NoSuchElementException e) {
@@ -176,6 +179,7 @@ public class RaceController {
         if (request.query() == null || request.query().isBlank()) {
             return ResponseEntity.badRequest().build();
         }
+        aiRateLimits.checkWebSearch(SecurityUtils.getCurrentUserId());
         Race result = webSearchService.searchRaceDetails(request.query().trim());
         return ResponseEntity.ok(RaceSummary.from(result));
     }
