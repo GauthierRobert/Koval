@@ -80,6 +80,11 @@ public class ClubSessionService {
             authorizationService.requireAdminOrCoach(userId, clubId);
         }
 
+        if (req.linkedTrainingId() != null) {
+            // Title/description are copied onto the club-visible session: caller must be able to read it.
+            trainingLinkService.requireReadableTraining(userId, req.linkedTrainingId());
+        }
+
         ClubTrainingSession session = new ClubTrainingSession();
         session.setClubId(clubId);
         session.setCreatedBy(userId);
@@ -108,10 +113,7 @@ public class ClubSessionService {
      */
     public ClubTrainingSession duplicateSession(String userId, String clubId, String sessionId,
                                                 LocalDateTime newScheduledAt) {
-        ClubTrainingSession source = materializer.resolveOrMaterialize(sessionId);
-        if (!source.getClubId().equals(clubId)) {
-            throw new IllegalArgumentException("Session does not belong to this club");
-        }
+        ClubTrainingSession source = materializer.resolveOrMaterializeInClub(sessionId, clubId);
         SessionCategory cat = Optional.ofNullable(source.getCategory()).orElse(SessionCategory.SCHEDULED);
         if (cat == SessionCategory.OPEN) {
             authorizationService.requireActiveMember(userId, clubId);
@@ -192,10 +194,7 @@ public class ClubSessionService {
     }
 
     public ClubTrainingSession cancelEntireSession(String userId, String clubId, String sessionId, String reason) {
-        ClubTrainingSession session = materializer.resolveOrMaterialize(sessionId);
-        if (!session.getClubId().equals(clubId)) {
-            throw new IllegalArgumentException("Session does not belong to this club");
-        }
+        ClubTrainingSession session = materializer.resolveOrMaterializeInClub(sessionId, clubId);
         authorizeSessionModification(userId, clubId, session);
         if (Boolean.TRUE.equals(session.getCancelled())) {
             throw new IllegalStateException("Session is already cancelled");
@@ -228,10 +227,7 @@ public class ClubSessionService {
      * outright. Participants are notified that the session was removed.
      */
     public void deleteSession(String userId, String clubId, String sessionId) {
-        ClubTrainingSession session = materializer.resolveOrMaterialize(sessionId);
-        if (!session.getClubId().equals(clubId)) {
-            throw new IllegalArgumentException("Session does not belong to this club");
-        }
+        ClubTrainingSession session = materializer.resolveOrMaterializeInClub(sessionId, clubId);
         authorizeSessionModification(userId, clubId, session);
 
         List<String> participantIds = List.copyOf(session.getParticipantIds());
@@ -254,15 +250,15 @@ public class ClubSessionService {
 
     public ClubTrainingSession updateSession(String userId, String clubId, String sessionId,
                                               CreateSessionRequest req) {
-        ClubTrainingSession session = materializer.resolveOrMaterialize(sessionId);
-        if (!session.getClubId().equals(clubId)) {
-            throw new IllegalArgumentException("Session does not belong to this club");
-        }
+        ClubTrainingSession session = materializer.resolveOrMaterializeInClub(sessionId, clubId);
         authorizeSessionModification(userId, clubId, session);
         if (Boolean.TRUE.equals(session.getCancelled())) {
             throw new IllegalStateException("Cannot update a cancelled session");
         }
         String previousLinkedTrainingId = session.getLinkedTrainingId();
+        if (req.linkedTrainingId() != null && !req.linkedTrainingId().equals(previousLinkedTrainingId)) {
+            trainingLinkService.requireReadableTraining(userId, req.linkedTrainingId());
+        }
         SessionPropertyMapper.applyRequest(req, session);
         if (req.linkedTrainingId() != null && !req.linkedTrainingId().equals(previousLinkedTrainingId)) {
             trainingLinkService.enrichFromLinkedTraining(session);

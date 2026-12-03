@@ -82,6 +82,22 @@ class ClubTestFormulaEvaluatorTest {
                 () -> evaluator.validate("@someBean.something()", segments));
     }
 
+    @Test
+    void overlongExpressionIsRejected() {
+        var segments = List.of(seg("x"));
+        String longExpr = "#seg_x" + " + 1".repeat(200);
+        assertThrows(ValidationException.class, () -> evaluator.validate(longExpr, segments));
+        assertFalse(evaluator.evaluate(longExpr, Map.of("x", 1.0)).isPresent());
+    }
+
+    @Test
+    void instanceMethodCallsAreBlocked() {
+        var segments = List.of(seg("x"));
+        assertThrows(ValidationException.class,
+                () -> evaluator.validate("#seg_x.toString().length()", segments));
+        assertFalse(evaluator.evaluate("#seg_x.doubleValue()", Map.of("x", 1.0)).isPresent());
+    }
+
     private static TestSegment seg(String id) {
         TestSegment s = new TestSegment();
         s.setId(id);

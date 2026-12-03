@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 public class ClubGroupService {
@@ -121,10 +122,15 @@ public class ClubGroupService {
     /**
      * Push the group's memberIds to the chat room, creating it lazily if needed.
      * Reconciles AUTO members only — SELF_JOINED is not applicable for GROUP scope.
+     * Only ACTIVE club members are synced: a stale group entry for a user who left or was
+     * removed from the club must never re-grant access to the group chat.
      */
     private void syncGroupChatMembers(String clubId, ClubGroup group) {
         ChatRoom room = chatRoomService.getOrCreateGroupRoom(clubId, group.getId());
+        Set<String> activeClubMembers = membershipRepository.findByClubIdAndStatus(clubId, ClubMemberStatus.ACTIVE)
+                .stream().map(ClubMembership::getUserId).collect(Collectors.toSet());
         Set<String> expected = new HashSet<>(group.getMemberIds());
+        expected.retainAll(activeClubMembers);
         chatMembershipService.syncAutoMembers(room.getId(), expected);
     }
 

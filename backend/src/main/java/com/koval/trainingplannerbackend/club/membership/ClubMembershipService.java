@@ -22,6 +22,7 @@ import com.koval.trainingplannerbackend.config.exceptions.ValidationException;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.cache.annotation.Caching;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -44,6 +45,7 @@ public class ClubMembershipService {
     private final ClubActivityService activityService;
     private final ChatRoomService chatRoomService;
     private final ChatMembershipService chatMembershipService;
+    private final ApplicationEventPublisher eventPublisher;
 
     public ClubMembershipService(ClubRepository clubRepository,
                                  ClubMembershipRepository membershipRepository,
@@ -52,7 +54,8 @@ public class ClubMembershipService {
                                  ClubAuthorizationService authorizationService,
                                  ClubActivityService activityService,
                                  ChatRoomService chatRoomService,
-                                 ChatMembershipService chatMembershipService) {
+                                 ChatMembershipService chatMembershipService,
+                                 ApplicationEventPublisher eventPublisher) {
         this.clubRepository = clubRepository;
         this.membershipRepository = membershipRepository;
         this.clubGroupRepository = clubGroupRepository;
@@ -61,6 +64,7 @@ public class ClubMembershipService {
         this.activityService = activityService;
         this.chatRoomService = chatRoomService;
         this.chatMembershipService = chatMembershipService;
+        this.eventPublisher = eventPublisher;
     }
 
     @Caching(evict = {
@@ -119,19 +123,20 @@ public class ClubMembershipService {
             activityService.emitActivity(clubId, ClubActivityType.MEMBER_LEFT, userId, null, null);
         }
         membershipRepository.delete(membership);
-        // Soft-leave every chat room in this club so lastReadAt is preserved on rejoin.
-        chatMembershipService.deactivateAllForUserInClub(clubId, userId);
+        revokeClubAccess(clubId, userId);
     }
 
     @Caching(evict = {
-            @CacheEvict(value = "userClubs", key = "#adminId"),
+            @CacheEvict(value = "userClubs", key = "#result.userId", condition = "#result != null"),
             @CacheEvict(value = "clubActiveMemberIds", key = "#result.clubId", condition = "#result != null")
     })
     @Transactional
-    public ClubMembership approveRequest(String adminId, String membershipId) {
-        ClubMembership target = membershipRepository.findById(membershipId)
-                .orElseThrow(() -> new ResourceNotFoundException("Membership not found"));
-        authorizationService.requireAdminOrOwner(adminId, target.getClubId());
+    public ClubMembership approveRequest(String adminId, String clubId, String membershipId) {
+        authorizationService.requireAdminOrOwner(adminId, clubId);
+        ClubMembership target = requireMembershipInClub(membershipId, clubId);
+        if (target.getStatus() != ClubMemberStatus.PENDING) {
+            throw new ValidationException("Membership request is not pending");
+        }
 
         target.setStatus(ClubMemberStatus.ACTIVE);
         target.setJoinedAt(LocalDateTime.now());
@@ -148,10 +153,12 @@ public class ClubMembershipService {
         return target;
     }
 
-    public void rejectRequest(String adminId, String membershipId) {
-        ClubMembership target = membershipRepository.findById(membershipId)
-                .orElseThrow(() -> new ResourceNotFoundException("Membership not found"));
-        authorizationService.requireAdminOrOwner(adminId, target.getClubId());
+    public void rejectRequest(String adminId, String clubId, String membershipId) {
+        authorizationService.requireAdminOrOwner(adminId, clubId);
+        ClubMembership target = requireMembershipInClub(membershipId, clubId);
+        if (target.getStatus() != ClubMemberStatus.PENDING) {
+            throw new ValidationException("Membership request is not pending");
+        }
         membershipRepository.delete(target);
     }
 
@@ -202,12 +209,9 @@ public class ClubMembershipService {
         }).toList();
     }
 
+    @CacheEvict(value = "userClubs", key = "#result.userId", condition = "#result != null")
     public ClubMembership updateMemberRole(String callerId, String clubId, String membershipId, ClubMemberRole newRole) {
-        ClubMembership caller = membershipRepository.findByClubIdAndUserId(clubId, callerId)
-                .orElseThrow(() -> new ResourceNotFoundException("Not a member"));
-        if (caller.getRole() != ClubMemberRole.OWNER && caller.getRole() != ClubMemberRole.ADMIN) {
-            throw new ForbiddenOperationException("Only owner or admin can change member roles");
-        }
+        ClubMembership caller = authorizationService.requireAdminOrOwner(callerId, clubId);
         if (newRole == ClubMemberRole.OWNER) {
             throw new ForbiddenOperationException("Cannot promote a member to OWNER");
         }
@@ -215,8 +219,10 @@ public class ClubMembershipService {
             throw new ForbiddenOperationException("Only the owner can promote members to ADMIN");
         }
 
-        ClubMembership target = membershipRepository.findById(membershipId)
-                .orElseThrow(() -> new ResourceNotFoundException("Membership not found"));
+        ClubMembership target = requireMembershipInClub(membershipId, clubId);
+        if (target.getStatus() != ClubMemberStatus.ACTIVE) {
+            throw new ValidationException("Only active members can have their role changed");
+        }
         if (target.getRole() == ClubMemberRole.OWNER) {
             throw new ForbiddenOperationException("Cannot change the owner's role");
         }
@@ -227,23 +233,22 @@ public class ClubMembershipService {
         return membershipRepository.save(target);
     }
 
+    /** Loads a membership by id and verifies it belongs to the given club (404 otherwise). */
+    private ClubMembership requireMembershipInClub(String membershipId, String clubId) {
+        return membershipRepository.findById(membershipId)
+                .filter(m -> clubId.equals(m.getClubId()))
+                .orElseThrow(() -> new ResourceNotFoundException("Membership not found"));
+    }
+
     @Caching(evict = {
             @CacheEvict(value = "userClubs", key = "#result", condition = "#result != null"),
             @CacheEvict(value = "clubActiveMemberIds", key = "#clubId")
     })
     @Transactional
     public String removeMember(String callerId, String clubId, String membershipId) {
-        ClubMembership caller = membershipRepository.findByClubIdAndUserId(clubId, callerId)
-                .orElseThrow(() -> new ResourceNotFoundException("Not a member"));
-        if (caller.getRole() != ClubMemberRole.OWNER && caller.getRole() != ClubMemberRole.ADMIN) {
-            throw new ForbiddenOperationException("Only owner or admin can remove members");
-        }
+        ClubMembership caller = authorizationService.requireAdminOrOwner(callerId, clubId);
 
-        ClubMembership target = membershipRepository.findById(membershipId)
-                .orElseThrow(() -> new ResourceNotFoundException("Membership not found"));
-        if (!target.getClubId().equals(clubId)) {
-            throw new ValidationException("Membership does not belong to this club");
-        }
+        ClubMembership target = requireMembershipInClub(membershipId, clubId);
         if (target.getUserId().equals(callerId)) {
             throw new ForbiddenOperationException("Use leave to remove yourself from the club");
         }
@@ -263,9 +268,24 @@ public class ClubMembershipService {
             activityService.emitActivity(clubId, ClubActivityType.MEMBER_LEFT, removedUserId, null, null);
         }
         membershipRepository.delete(target);
-        // Soft-leave every chat room in this club so lastReadAt is preserved on rejoin.
-        chatMembershipService.deactivateAllForUserInClub(clubId, removedUserId);
+        revokeClubAccess(clubId, removedUserId);
         return removedUserId;
+    }
+
+    /**
+     * Revoke everything a (now deleted) membership granted: club-group membership (which would
+     * otherwise re-add the user to group chats on the next group sync), chat rooms, and open
+     * live-feed streams (via {@link ClubMembershipEndedEvent}).
+     */
+    private void revokeClubAccess(String clubId, String userId) {
+        List<ClubGroup> groups = clubGroupRepository.findByClubIdAndMemberIdsContaining(clubId, userId);
+        if (!groups.isEmpty()) {
+            groups.forEach(g -> g.getMemberIds().remove(userId));
+            clubGroupRepository.saveAll(groups);
+        }
+        // Soft-leave every chat room in this club so lastReadAt is preserved on rejoin.
+        chatMembershipService.deactivateAllForUserInClub(clubId, userId);
+        eventPublisher.publishEvent(new ClubMembershipEndedEvent(clubId, userId));
     }
 
     public List<MyClubRoleEntry> getMyClubRoles(String userId) {

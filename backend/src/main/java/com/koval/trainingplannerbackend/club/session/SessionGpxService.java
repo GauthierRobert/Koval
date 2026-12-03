@@ -31,10 +31,7 @@ public class SessionGpxService {
     }
 
     public ClubTrainingSession uploadGpx(String userId, String clubId, String sessionId, MultipartFile file) {
-        ClubTrainingSession session = materializer.resolveOrMaterialize(sessionId);
-        if (!session.getClubId().equals(clubId)) {
-            throw new IllegalArgumentException("Session does not belong to this club");
-        }
+        ClubTrainingSession session = materializer.resolveOrMaterializeInClub(sessionId, clubId);
         authorizeSessionModification(userId, clubId, session);
         try {
             byte[] gpxBytes = file.getBytes();
@@ -49,10 +46,7 @@ public class SessionGpxService {
     }
 
     public ClubTrainingSession deleteGpx(String userId, String clubId, String sessionId) {
-        ClubTrainingSession session = materializer.resolveOrMaterialize(sessionId);
-        if (!session.getClubId().equals(clubId)) {
-            throw new IllegalArgumentException("Session does not belong to this club");
-        }
+        ClubTrainingSession session = materializer.resolveOrMaterializeInClub(sessionId, clubId);
         authorizeSessionModification(userId, clubId, session);
         session.setGpxData(null);
         session.setGpxFileName(null);
@@ -62,7 +56,7 @@ public class SessionGpxService {
 
     public ResponseEntity<byte[]> getGpxDownload(String userId, String clubId, String sessionId) {
         authorizationService.requireActiveMember(userId, clubId);
-        ClubTrainingSession session = materializer.resolveOrMaterialize(sessionId);
+        ClubTrainingSession session = materializer.resolveOrMaterializeInClub(sessionId, clubId);
         if (session.getGpxData() == null) {
             return ResponseEntity.notFound().build();
         }

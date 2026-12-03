@@ -6,6 +6,7 @@ import com.koval.trainingplannerbackend.media.dto.MediaResponse;
 import com.koval.trainingplannerbackend.media.dto.MediaVariantResponse;
 import com.koval.trainingplannerbackend.media.dto.RequestUploadUrlRequest;
 import com.koval.trainingplannerbackend.media.dto.RequestUploadUrlResponse;
+import com.koval.trainingplannerbackend.club.membership.ClubAuthorizationService;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -48,13 +49,16 @@ public class MediaService {
     private final MediaRepository mediaRepository;
     private final MediaStorageService storage;
     private final MediaProcessingService processingService;
+    private final ClubAuthorizationService clubAuthorizationService;
 
     public MediaService(MediaRepository mediaRepository,
                         MediaStorageService storage,
-                        MediaProcessingService processingService) {
+                        MediaProcessingService processingService,
+                        ClubAuthorizationService clubAuthorizationService) {
         this.mediaRepository = mediaRepository;
         this.storage = storage;
         this.processingService = processingService;
+        this.clubAuthorizationService = clubAuthorizationService;
     }
 
     public RequestUploadUrlResponse requestUploadUrl(String userId, RequestUploadUrlRequest req) {
@@ -63,9 +67,13 @@ public class MediaService {
         }
         validateContentType(req.contentType());
         validateSize(req.sizeBytes());
-        if (req.clubId() != null && !req.clubId().isBlank() && !SAFE_PATH_SEGMENT.matcher(req.clubId()).matches()) {
-            // clubId becomes part of the storage object name — never allow path separators or dots.
-            throw new IllegalArgumentException("Invalid clubId");
+        if (req.clubId() != null && !req.clubId().isBlank()) {
+            if (!SAFE_PATH_SEGMENT.matcher(req.clubId()).matches()) {
+                // clubId becomes part of the storage object name — never allow path separators or dots.
+                throw new IllegalArgumentException("Invalid clubId");
+            }
+            // Media is stored under (and tagged with) the club: only its active members may upload there.
+            clubAuthorizationService.requireActiveMember(userId, req.clubId());
         }
 
         String mediaId = UUID.randomUUID().toString();

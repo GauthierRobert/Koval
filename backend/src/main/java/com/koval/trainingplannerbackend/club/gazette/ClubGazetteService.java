@@ -13,6 +13,7 @@ import com.koval.trainingplannerbackend.club.gazette.dto.ClubGazettePostsRespons
 import com.koval.trainingplannerbackend.club.gazette.dto.CreateGazettePostRequest;
 import com.koval.trainingplannerbackend.club.gazette.dto.UpdateGazettePostRequest;
 import com.koval.trainingplannerbackend.club.membership.ClubAuthorizationService;
+import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
 import com.koval.trainingplannerbackend.media.Media;
 import com.koval.trainingplannerbackend.media.MediaPurpose;
 import com.koval.trainingplannerbackend.media.MediaService;
@@ -42,6 +43,8 @@ import java.util.UUID;
  */
 @Service
 public class ClubGazetteService {
+
+    private static final int MAX_PAGE_SIZE = 100;
 
     private static final int MAX_MEDIA_PER_POST = 4;
 
@@ -82,17 +85,33 @@ public class ClubGazetteService {
         authorizationService.requireActiveMember(userId, clubId);
         boolean canSeeDrafts = authorizationService.isAdminOrCoach(userId, clubId);
         return editionRepository
-                .findByClubIdOrderByPeriodStartDesc(clubId, PageRequest.of(page, size))
+                .findByClubIdOrderByPeriodStartDesc(clubId,
+                        PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, MAX_PAGE_SIZE)))
                 .stream()
                 .filter(e -> canSeeDrafts || e.getStatus() != GazetteStatus.DRAFT)
                 .map(ClubGazetteEditionSummary::from)
                 .toList();
     }
 
+    /**
+     * One edition. Published editions are visible to every active member; drafts only to
+     * admins/coaches, except the current-period draft, which members may preview (it is the
+     * edition they contribute posts to, also served by {@link #getCurrentDraft}).
+     */
     public ClubGazetteEditionResponse getEdition(String userId, String clubId, String editionId) {
         authorizationService.requireActiveMember(userId, clubId);
         ClubGazetteEdition edition = requireEditionInClub(clubId, editionId);
+        if (edition.getStatus() == GazetteStatus.DRAFT
+                && !isCurrentPeriod(edition, LocalDateTime.now())
+                && !authorizationService.isAdminOrCoach(userId, clubId)) {
+            throw new ResourceNotFoundException("Edition not found");
+        }
         return ClubGazetteEditionResponse.from(edition);
+    }
+
+    private static boolean isCurrentPeriod(ClubGazetteEdition edition, LocalDateTime now) {
+        return edition.getPeriodStart() != null && edition.getPeriodEnd() != null
+                && !edition.getPeriodStart().isAfter(now) && edition.getPeriodEnd().isAfter(now);
     }
 
     public ClubGazetteEditionResponse getCurrentDraft(String userId, String clubId) {
@@ -103,10 +122,13 @@ public class ClubGazetteService {
 
     public List<ClubGazetteEditionResponse> getOpenDrafts(String userId, String clubId) {
         authorizationService.requireActiveMember(userId, clubId);
-        findOrCreateDraftForPeriodContaining(clubId, LocalDateTime.now());
+        boolean canSeeAllDrafts = authorizationService.isAdminOrCoach(userId, clubId);
+        LocalDateTime now = LocalDateTime.now();
+        findOrCreateDraftForPeriodContaining(clubId, now);
         return editionRepository
                 .findByClubIdAndStatusOrderByPeriodStartDesc(clubId, GazetteStatus.DRAFT)
                 .stream()
+                .filter(e -> canSeeAllDrafts || isCurrentPeriod(e, now))
                 .map(ClubGazetteEditionResponse::from)
                 .toList();
     }

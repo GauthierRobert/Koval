@@ -180,9 +180,7 @@ public class ClubFeedSpotlightService {
 
         // Author may always edit; OWNER may also edit anyone's spotlight.
         boolean isAuthor = userId.equals(event.getAuthorId());
-        boolean isOwner = membershipRepository.findByClubIdAndUserId(clubId, userId)
-                .map(m -> m.getRole().name().equals("OWNER"))
-                .orElse(false);
+        boolean isOwner = authorizationService.isActiveOwner(userId, clubId);
         if (!isAuthor && !isOwner) {
             throw new IllegalStateException("Only the author or club owner can edit this spotlight");
         }

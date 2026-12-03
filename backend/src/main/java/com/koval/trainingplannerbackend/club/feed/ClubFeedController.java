@@ -96,8 +96,9 @@ public class ClubFeedController {
     @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter streamFeed(@PathVariable String clubId) {
         // The JWT filter only proves who the caller is; the live feed is club-private.
-        authorizationService.requireActiveMember(SecurityUtils.getCurrentUserId(), clubId);
-        return broadcaster.register(clubId);
+        String userId = SecurityUtils.getCurrentUserId();
+        authorizationService.requireActiveMember(userId, clubId);
+        return broadcaster.register(clubId, userId);
     }
 
     @PostMapping("/announcements")
@@ -135,7 +136,7 @@ public class ClubFeedController {
             @PathVariable String clubId,
             @PathVariable String eventId) {
         String userId = SecurityUtils.getCurrentUserId();
-        return ResponseEntity.ok(kudosService.giveKudosToAll(userId, eventId));
+        return ResponseEntity.ok(kudosService.giveKudosToAll(userId, clubId, eventId));
     }
 
     @PostMapping("/{eventId}/reactions")

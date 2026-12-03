@@ -121,6 +121,15 @@ public class ClubService {
         Optional<ClubMembership> membership = membershipRepository.findByClubIdAndUserId(clubId, userId);
         String membershipStatus = membership.map(m -> m.getStatus().name()).orElse(null);
         ClubMemberRole memberRole = membership.map(ClubMembership::getRole).orElse(null);
+        boolean activeMember = membership.map(m -> m.getStatus() == ClubMemberStatus.ACTIVE).orElse(false);
+        if (club.getVisibility() == ClubVisibility.PRIVATE && !activeMember) {
+            // Outsiders (and pending requesters) of a private club only get what the
+            // "request to join" screen needs: identity, blurb and their own request status.
+            return new ClubDetailResponse(
+                    club.getId(), club.getName(), club.getDescription(), null,
+                    club.getLogoUrl(), club.getVisibility(), club.getMemberCount(),
+                    null, membershipStatus, memberRole, null);
+        }
         return new ClubDetailResponse(
                 club.getId(), club.getName(), club.getDescription(), club.getLocation(),
                 club.getLogoUrl(), club.getVisibility(), club.getMemberCount(),

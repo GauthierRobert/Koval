@@ -19,13 +19,18 @@ import java.util.Optional;
 /**
  * Evaluates SpEL expressions used by {@code ReferenceUpdateRule}s. Sandboxed via
  * {@link SimpleEvaluationContext} which blocks type references ({@code T(...)}) and bean lookups; only
- * variables and pre-registered functions are reachable.
+ * variables and pre-registered functions are reachable. Instance-method calls are disabled (formulas
+ * only need arithmetic and the registered {@code #fn(...)} helpers) and expressions are capped at
+ * {@value #MAX_EXPRESSION_LENGTH} characters.
  *
  * <p>Variables: each segment value is bound as {@code #seg_<segmentId>} (a {@code Double}).
  * Functions: {@code pow, sqrt, abs, min, max, round, secondsPerKm, secondsPer100m, pacePerKm}.
  */
 @Component
 public class ClubTestFormulaEvaluator {
+
+    /** Longest accepted formula; real formulas are a few dozen characters. */
+    public static final int MAX_EXPRESSION_LENGTH = 500;
 
     private final ExpressionParser parser = new SpelExpressionParser();
     private final Map<String, Method> registeredFunctions;
@@ -54,6 +59,10 @@ public class ClubTestFormulaEvaluator {
         if (expression == null || expression.isBlank()) {
             throw new ValidationException("Formula expression must not be blank", "FORMULA_BLANK");
         }
+        if (expression.length() > MAX_EXPRESSION_LENGTH) {
+            throw new ValidationException("Formula expression must be at most " + MAX_EXPRESSION_LENGTH
+                    + " characters", "FORMULA_TOO_LONG");
+        }
         Map<String, Double> synthetic = new HashMap<>();
         if (segments != null) {
             for (TestSegment s : segments) {
@@ -78,7 +87,9 @@ public class ClubTestFormulaEvaluator {
     /** Evaluates the expression with the given segment values (segmentId → numeric value). Returns empty
      * if any required variable is missing or evaluation cannot produce a number. */
     public Optional<Double> evaluate(String expression, Map<String, Double> segmentValuesById) {
-        if (expression == null || expression.isBlank()) return Optional.empty();
+        if (expression == null || expression.isBlank() || expression.length() > MAX_EXPRESSION_LENGTH) {
+            return Optional.empty();
+        }
         try {
             Expression parsed = parser.parseExpression(expression);
             SimpleEvaluationContext ctx = buildContext(segmentValuesById == null ? Map.of() : segmentValuesById);
@@ -93,9 +104,7 @@ public class ClubTestFormulaEvaluator {
     }
 
     private SimpleEvaluationContext buildContext(Map<String, Double> segmentValuesById) {
-        SimpleEvaluationContext ctx = SimpleEvaluationContext.forReadOnlyDataBinding()
-                .withInstanceMethods()
-                .build();
+        SimpleEvaluationContext ctx = SimpleEvaluationContext.forReadOnlyDataBinding().build();
         registeredFunctions.forEach(ctx::setVariable);
         segmentValuesById.forEach((id, value) -> ctx.setVariable("seg_" + id, value));
         return ctx;

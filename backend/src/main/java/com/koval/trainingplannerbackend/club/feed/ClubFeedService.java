@@ -25,6 +25,8 @@ import java.util.List;
 @Service
 public class ClubFeedService {
 
+    private static final int MAX_PAGE_SIZE = 100;
+
     private static final Logger log = LoggerFactory.getLogger(ClubFeedService.class);
 
     private final ClubFeedEventRepository feedEventRepository;
@@ -60,15 +62,17 @@ public class ClubFeedService {
                 .map(e -> ClubFeedEventResponse.from(e, mediaResolver::resolve))
                 .toList();
 
+        int safePage = Math.max(page, 0);
+        int safeSize = Math.clamp(size, 1, MAX_PAGE_SIZE);
         List<ClubFeedEventResponse> items = feedEventRepository
-                .findByClubIdOrderByCreatedAtDesc(clubId, PageRequest.of(page, size))
+                .findByClubIdOrderByCreatedAtDesc(clubId, PageRequest.of(safePage, safeSize))
                 .stream()
                 .filter(e -> !Boolean.TRUE.equals(e.getPinned())) // exclude pinned from timeline
                 .map(e -> ClubFeedEventResponse.from(e, mediaResolver::resolve))
                 .toList();
 
-        boolean hasMore = items.size() == size;
-        return new ClubFeedResponse(pinned, items, page, hasMore);
+        boolean hasMore = items.size() == safeSize;
+        return new ClubFeedResponse(pinned, items, safePage, hasMore);
     }
 
     /**
