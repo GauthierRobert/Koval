@@ -18,21 +18,26 @@
   --surface-raised: #faf3e0;
 
   --text-color: #1c1408;
-  --text-muted: #6b5a3a;
-  --text-dim: #9c8a64;
+  --text-muted: #665637;
+  --text-dim: #62563f;
 
   --overlay-channel: 60, 40, 20;
   --text-channel: 28, 20, 8;
+  /* Mid-grey translucent text over cream needs more opacity to stay at AA. */
+  --text-45: rgba(var(--text-channel), 0.72);
+  --text-50: rgba(var(--text-channel), 0.72);
+  --text-55: rgba(var(--text-channel), 0.74);
+  --text-60: rgba(var(--text-channel), 0.76);
 
   // Muted ink-on-paper hues
-  --primary-color: #2f7a72; // muted teal (the "GET STARTED" button)
+  --primary-color: #296d66; // muted teal (the "GET STARTED" button)
   --secondary-color: #8a5a2b; // sepia ink
   --success-color: #4a7a3e;
   --danger-color: #a23a26;
-  --info-color: #2f7a72;
-  --info-text: #2f7a72;
+  --info-color: #296d66;
+  --info-text: #296d66;
 
-  --accent-color: #2f7a72;
+  --accent-color: #296d66;
   --accent-color-2: #a23a26;
   --accent-glow: rgba(47, 122, 114, 0.18);
   --accent-glow-soft: rgba(47, 122, 114, 0.08);
@@ -120,7 +125,7 @@
 
     --text-color: #ede1c4;
     --text-muted: #b8a474;
-    --text-dim: #7a6a48;
+    --text-dim: #a49981;
 
     --overlay-channel: 244, 228, 200;
     --text-channel: 237, 225, 196;
