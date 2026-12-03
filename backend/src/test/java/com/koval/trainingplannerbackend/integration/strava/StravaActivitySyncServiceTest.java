@@ -135,4 +135,36 @@ class StravaActivitySyncServiceTest {
 
         assertThrows(IllegalStateException.class, () -> service.importHistory("u1", 30));
     }
+
+    // ── importSingleActivity (webhook) ownership & dedupe ────────────────
+
+    @Test
+    void importSingleActivity_activityOfAnotherAthlete_isSkipped() {
+        user.setStravaId("111");
+        when(sessionRepository.existsByUserIdAndStravaActivityId("u1", "999")).thenReturn(false);
+        when(stravaApiClient.fetchActivity(user, "999"))
+                .thenReturn(java.util.Map.of("id", 999L, "athlete", java.util.Map.of("id", 222L)));
+
+        service.importSingleActivity(user, "999");
+
+        verify(sessionService, never()).saveSession(any(), anyString());
+    }
+
+    @Test
+    void importSingleActivity_alreadyImportedForThisUser_doesNotFetch() {
+        when(sessionRepository.existsByUserIdAndStravaActivityId("u1", "999")).thenReturn(true);
+
+        service.importSingleActivity(user, "999");
+
+        verify(stravaApiClient, never()).fetchActivity(any(), anyString());
+    }
+
+    @Test
+    void isOwnedBy_matchesNumericAndStringAthleteIds() {
+        user.setStravaId("111");
+        assertTrue(StravaActivitySyncService.isOwnedBy(java.util.Map.of("athlete", java.util.Map.of("id", 111L)), user));
+        assertTrue(StravaActivitySyncService.isOwnedBy(java.util.Map.of("athlete", java.util.Map.of("id", "111")), user));
+        assertFalse(StravaActivitySyncService.isOwnedBy(java.util.Map.of("athlete", java.util.Map.of("id", 112L)), user));
+        assertFalse(StravaActivitySyncService.isOwnedBy(java.util.Map.of(), user));
+    }
 }

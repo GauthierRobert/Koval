@@ -1,7 +1,4 @@
-package com.koval.trainingplannerbackend.ai.tools.race;
-
-import com.koval.trainingplannerbackend.race.DistanceCategory;
-import com.koval.trainingplannerbackend.race.Race;
+package com.koval.trainingplannerbackend.race;
 
 /**
  * Summary DTO that excludes raw GPX bytes from responses.

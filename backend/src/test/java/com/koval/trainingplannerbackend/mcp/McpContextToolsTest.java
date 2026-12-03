@@ -3,7 +3,9 @@ package com.koval.trainingplannerbackend.mcp;
 import com.koval.trainingplannerbackend.auth.User;
 import com.koval.trainingplannerbackend.auth.UserRole;
 import com.koval.trainingplannerbackend.auth.UserService;
-import com.koval.trainingplannerbackend.coach.CoachService;
+import com.koval.trainingplannerbackend.club.membership.ClubMembershipRepository;
+import com.koval.trainingplannerbackend.club.membership.ClubMembershipService;
+import com.koval.trainingplannerbackend.coach.AthleteAccessService;
 import com.koval.trainingplannerbackend.coach.ScheduledWorkoutService;
 import com.koval.trainingplannerbackend.config.exceptions.ForbiddenOperationException;
 import com.koval.trainingplannerbackend.context.ContextService;
@@ -12,6 +14,7 @@ import com.koval.trainingplannerbackend.context.ContextService.ContextEntry;
 import com.koval.trainingplannerbackend.goal.RaceGoalService;
 import com.koval.trainingplannerbackend.plan.TrainingPlanService;
 import com.koval.trainingplannerbackend.training.TrainingRepository;
+import com.koval.trainingplannerbackend.training.group.GroupService;
 import com.koval.trainingplannerbackend.training.history.AnalyticsService;
 import com.koval.trainingplannerbackend.training.history.CompletedSessionRepository;
 import com.koval.trainingplannerbackend.training.model.SportType;
@@ -52,7 +55,9 @@ class McpContextToolsTest {
     @Mock private TrainingRepository trainingRepository;
     @Mock private TrainingPlanService planService;
     @Mock private ContextService contextService;
-    @Mock private CoachService coachService;
+    @Mock private GroupService groupService;
+    @Mock private ClubMembershipService clubMembershipService;
+    @Mock private ClubMembershipRepository clubMembershipRepository;
     @Mock private AnalyticsService analyticsService;
     @Mock private ZoneSystemService zoneSystemService;
 
@@ -62,7 +67,8 @@ class McpContextToolsTest {
     void setUp() {
         tools = new McpContextTools(userService, raceGoalService, sessionRepository,
                 scheduledWorkoutService, trainingRepository, planService, contextService,
-                analyticsService, zoneSystemService, new McpAccessResolver(coachService));
+                analyticsService, zoneSystemService, new McpAccessResolver(
+                new AthleteAccessService(groupService, clubMembershipService, clubMembershipRepository)));
         when(raceGoalService.getGoalsForAthlete(any())).thenReturn(List.of());
         when(sessionRepository.findByUserIdAndCompletedAtBetween(any(), any(), any()))
                 .thenReturn(List.of());
@@ -130,7 +136,7 @@ class McpContextToolsTest {
     @Test
     void coachMode_includesPhilosophyAndPrivateCoachContext() {
         authenticateAs("coach-1", "COACH");
-        when(coachService.isCoachOfAthlete("coach-1", "ath-1")).thenReturn(true);
+        when(groupService.getAthleteIdsForCoach("coach-1")).thenReturn(List.of("ath-1"));
         when(userService.getUserById("ath-1")).thenReturn(user("ath-1", UserRole.ATHLETE));
         when(contextService.getAthleteSelfContext("ath-1")).thenReturn(athleteSelf());
         when(contextService.getCoachPhilosophy("coach-1")).thenReturn(coachPhilosophy());
@@ -151,7 +157,8 @@ class McpContextToolsTest {
     @Test
     void coachMode_withoutRelationship_throwsForbidden() {
         authenticateAs("coach-1", "COACH");
-        when(coachService.isCoachOfAthlete("coach-1", "ath-1")).thenReturn(false);
+        when(groupService.getAthleteIdsForCoach("coach-1")).thenReturn(List.of());
+        when(clubMembershipService.getMyClubRoles("coach-1")).thenReturn(List.of());
 
         assertThatThrownBy(() -> tools.getAthleteContext("ath-1"))
                 .isInstanceOf(ForbiddenOperationException.class);

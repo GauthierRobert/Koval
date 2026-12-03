@@ -12,11 +12,14 @@ import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.util.UriComponentsBuilder;
 
+import java.net.URI;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 /**
  * Thin client over the Suunto Cloud API.
@@ -40,10 +43,40 @@ public class SuuntoApiClient {
 
     private static final String USER_PATH = "/v2/user";
     private static final String WORKOUTS_PATH = "/v2/workouts";
-    private static final String WORKOUT_EXPORT_FIT_PATH = "/v2/workouts/exportFit/";
+    private static final String WORKOUT_EXPORT_FIT_PATH = "/v2/workouts/exportFit";
     private static final String GUIDES_PATH = "/v3/suuntoplus/guides";
 
     private static final int LIST_PAGE_SIZE = 100;
+
+    /**
+     * Shape of Suunto workout keys and guide external ids. Ids also arrive from the unauthenticated
+     * webhook, so anything else is rejected before it reaches a URL built with the user's token.
+     */
+    private static final Pattern RESOURCE_ID = Pattern.compile("^[A-Za-z0-9_-]{1,128}$");
+    /** Guide external ids are ours ({@code koval-<scheduleId>} or {@code koval-<sessionId>:<athleteId>}). */
+    private static final Pattern GUIDE_ID = Pattern.compile("^[A-Za-z0-9_:-]{1,128}$");
+
+    /** True when {@code id} is a syntactically valid Suunto workout key / guide id. */
+    public static boolean isValidResourceId(String id) {
+        return id != null && RESOURCE_ID.matcher(id).matches();
+    }
+
+    /** {@code BASE_URL + basePath + "/" + id} with {@code id} validated and encoded as one path segment. */
+    private static URI resourceUri(String basePath, String id) {
+        return resourceUri(basePath, id, RESOURCE_ID);
+    }
+
+    private static URI resourceUri(String basePath, String id, Pattern allowed) {
+        if (id == null || !allowed.matcher(id).matches()) {
+            throw new IllegalArgumentException("Invalid Suunto resource id");
+        }
+        return UriComponentsBuilder.fromUriString(BASE_URL)
+                .path(basePath)
+                .pathSegment(id)
+                .encode()
+                .build()
+                .toUri();
+    }
 
     private final RestTemplate restTemplate;
     private final String subscriptionKey;
@@ -92,7 +125,11 @@ public class SuuntoApiClient {
     /** Fetches a single workout summary by its workout key. */
     @SuppressWarnings("unchecked")
     public Map<String, Object> fetchWorkout(String accessToken, String workoutKey) {
-        String url = BASE_URL + WORKOUTS_PATH + "/" + workoutKey;
+        if (!isValidResourceId(workoutKey)) {
+            log.warn("Suunto fetchWorkout rejected an invalid workout key");
+            return Map.of();
+        }
+        URI url = resourceUri(WORKOUTS_PATH, workoutKey);
         try {
             ResponseEntity<Map> response = restTemplate.exchange(
                     url, HttpMethod.GET, new HttpEntity<>(bearer(accessToken)), Map.class);
@@ -110,7 +147,11 @@ public class SuuntoApiClient {
 
     /** Downloads the full FIT file for a workout. Empty when the export fails. */
     public Optional<byte[]> exportFit(String accessToken, String workoutKey) {
-        String url = BASE_URL + WORKOUT_EXPORT_FIT_PATH + workoutKey;
+        if (!isValidResourceId(workoutKey)) {
+            log.warn("Suunto exportFit rejected an invalid workout key");
+            return Optional.empty();
+        }
+        URI url = resourceUri(WORKOUT_EXPORT_FIT_PATH, workoutKey);
         try {
             HttpHeaders headers = bearer(accessToken);
             headers.setAccept(List.of(MediaType.APPLICATION_OCTET_STREAM, MediaType.ALL));
@@ -152,9 +193,9 @@ public class SuuntoApiClient {
         try {
             HttpHeaders headers = bearer(accessToken);
             headers.setContentType(MediaType.APPLICATION_JSON);
-            restTemplate.exchange(BASE_URL + GUIDES_PATH + "/" + guideExternalId,
+            restTemplate.exchange(resourceUri(GUIDES_PATH, guideExternalId, GUIDE_ID),
                     HttpMethod.PUT, new HttpEntity<>(guide, headers), Map.class);
-        } catch (RestClientException e) {
+        } catch (RestClientException | IllegalArgumentException e) {
             log.warn("Suunto updateGuide {} failed: {}", guideExternalId, e.getMessage());
             throw new IllegalStateException("Suunto guide update failed", e);
         }
@@ -163,9 +204,9 @@ public class SuuntoApiClient {
     /** Best-effort delete of a guide by its external id. */
     public void deleteGuide(String accessToken, String guideExternalId) {
         try {
-            restTemplate.exchange(BASE_URL + GUIDES_PATH + "/" + guideExternalId,
+            restTemplate.exchange(resourceUri(GUIDES_PATH, guideExternalId, GUIDE_ID),
                     HttpMethod.DELETE, new HttpEntity<>(bearer(accessToken)), Void.class);
-        } catch (RestClientException e) {
+        } catch (RestClientException | IllegalArgumentException e) {
             log.warn("Suunto deleteGuide {} failed: {}", guideExternalId, e.getMessage());
         }
     }

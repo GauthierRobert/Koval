@@ -32,8 +32,8 @@ export class SuuntoSyncService {
     return this.http.get<SuuntoAuthUrlResponse>(`${this.suuntoUrl}/auth`);
   }
 
-  completeOAuth(code: string): Observable<User> {
-    const params = new URLSearchParams({ code });
+  completeOAuth(code: string, state: string): Observable<User> {
+    const params = new URLSearchParams({ code, state });
     return this.http
       .post<User>(`${this.suuntoUrl}/callback?${params.toString()}`, {})
       .pipe(tap((user) => this.ngZone.run(() => this.authService.updateUser(user))));

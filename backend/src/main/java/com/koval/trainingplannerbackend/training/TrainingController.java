@@ -76,7 +76,7 @@ public class TrainingController {
         Training existing = trainingService.getTrainingById(id);
         String userId = SecurityUtils.getCurrentUserId();
         trainingAccessService.verifyWriteAccess(userId,existing);
-        Training updated = trainingService.updateTraining(id, updates);
+        Training updated = trainingService.updateTraining(id, updates, userId);
         return ResponseEntity.ok(updated);
     }
 
@@ -147,12 +147,15 @@ public class TrainingController {
         return ResponseEntity.ok(trainingService.discoverClubTrainingSummaries(userId));
     }
 
-    /** Toggle the favorite flag on a training. Returns the new {@code favorite} state. */
+    /**
+     * Toggle the favorite flag on a training. Returns the new {@code favorite} state.
+     * {@code favorite} lives on the shared document, so write access is required (club members
+     * or athletes who merely received the training cannot flip it for the owner).
+     */
     @PostMapping("/{id}/favorite")
     public ResponseEntity<Training> toggleFavorite(@PathVariable String id) {
-        Training existing = trainingService.getTrainingById(id);
         String userId = SecurityUtils.getCurrentUserId();
-        trainingAccessService.verifyAccess(userId, existing);
+        trainingAccessService.loadWritable(userId, id);
         return ResponseEntity.ok(trainingService.toggleFavorite(id));
     }
 

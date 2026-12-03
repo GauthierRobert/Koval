@@ -34,8 +34,8 @@ export class PolarSyncService {
     return this.http.get<PolarAuthUrlResponse>(`${this.polarUrl}/auth`);
   }
 
-  completeOAuth(code: string): Observable<User> {
-    const params = new URLSearchParams({ code });
+  completeOAuth(code: string, state: string): Observable<User> {
+    const params = new URLSearchParams({ code, state });
     return this.http
       .post<User>(`${this.polarUrl}/callback?${params.toString()}`, {})
       .pipe(tap((user) => this.ngZone.run(() => this.authService.updateUser(user))));

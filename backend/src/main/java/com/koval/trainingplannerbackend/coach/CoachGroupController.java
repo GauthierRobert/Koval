@@ -30,10 +30,19 @@ public class CoachGroupController {
     }
 
     /**
-     * Adding an athlete to a coach group grants the coach full read access to that athlete's data
-     * (see {@link CoachService#isCoachOfAthlete}), so it is only allowed for athletes the coach
-     * already manages (via an invite-code group or a club they coach).
+     * Membership of a personal coach group grants the coach permanent, club-independent access to
+     * the athlete's data (see {@link CoachService#isCoachOfAthlete}). It is therefore only allowed
+     * for athletes who already joined one of this coach's groups themselves (by redeeming an invite
+     * code) — club-derived coaching rights are not consent, and must not survive the athlete
+     * leaving the club.
      */
+    private void requireDirectAthlete(String coachId, String athleteId) {
+        if (!coachService.isDirectCoachOfAthlete(coachId, athleteId)) {
+            throw new ForbiddenOperationException(
+                    "The athlete must join one of your groups with an invite code first");
+        }
+    }
+
     private void requireManagedAthlete(String coachId, String athleteId) {
         if (!coachService.isCoachOfAthlete(coachId, athleteId)) {
             throw new ForbiddenOperationException("Athlete is not managed by this coach");
@@ -45,9 +54,14 @@ public class CoachGroupController {
             @PathVariable String athleteId,
             @RequestBody Map<String, List<String>> body) {
         String coachId = SecurityUtils.getCurrentUserId();
-        requireManagedAthlete(coachId, athleteId);
         List<String> groupIds = body.get("groups");
         if (groupIds == null) groupIds = List.of();
+        // An empty list only removes the athlete from this coach's groups.
+        if (groupIds.isEmpty()) {
+            requireManagedAthlete(coachId, athleteId);
+        } else {
+            requireDirectAthlete(coachId, athleteId);
+        }
         return ResponseEntity.ok(coachGroupService.setAthleteGroups(coachId, athleteId, groupIds));
     }
 
@@ -60,7 +74,7 @@ public class CoachGroupController {
         if (groupName == null || groupName.isBlank()) {
             throw new ValidationException("Group name is required");
         }
-        requireManagedAthlete(coachId, athleteId);
+        requireDirectAthlete(coachId, athleteId);
         return ResponseEntity.ok(coachGroupService.addGroupToAthlete(coachId, athleteId, groupName));
     }
 

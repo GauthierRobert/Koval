@@ -62,6 +62,39 @@ paths:
                 items:
                   $ref: "#/components/schemas/AthleteInfo"
 
+  /api/coach/athletes/import:
+    post:
+      operationId: importAthletes
+      summary: Invite athletes in bulk from a CSV file
+      description: >
+        CSV columns: email, firstName?, lastName?, groupName? (header row optional).
+        Never adds athletes directly: one invite code is generated per target group
+        (default group "imported") and athletes with an account receive an in-app
+        notification carrying it. Athletes join only after redeeming the code. Every
+        valid row reports `INVITED` whether or not the email has an account.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          description: Import summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AthleteImportResult"
+        "400":
+          description: The file could not be read
+        "403":
+          description: Caller is not a coach
+
   /api/coach/athletes/{athleteId}:
     delete:
       operationId: removeAthlete
@@ -125,6 +158,11 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/Group"
+        "403":
+          description: >-
+            Non-empty `groups` and the athlete has not joined any of the caller's groups via an
+            invite code (club coaching rights are not enough); or, for an empty list, the
+            athlete is not managed by the caller.
 
     post:
       operationId: addAthleteToGroup
@@ -151,6 +189,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Group"
+        "403":
+          description: >-
+            The athlete has not joined any of the caller's groups via an invite code (club
+            coaching rights are not enough).
 
   /api/coach/athletes/{athleteId}/groups/{groupName}:
     delete:
@@ -578,6 +620,61 @@ components:
           type: number
         tsb:
           type: number
+
+    AthleteImportResult:
+      type: object
+      properties:
+        processed:
+          type: integer
+          description: Non-blank, non-header rows read
+        added:
+          type: integer
+          deprecated: true
+          description: Always 0 — athletes join only after redeeming an invite code
+        invited:
+          type: integer
+          description: Rows with a valid email that were invited
+        skipped:
+          type: integer
+          description: Rows rejected (invalid email)
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              row:
+                type: integer
+              email:
+                type: string
+              reason:
+                type: string
+        rows:
+          type: array
+          items:
+            type: object
+            properties:
+              row:
+                type: integer
+              email:
+                type: string
+              status:
+                type: string
+                enum: [INVITED, INVALID_EMAIL]
+        inviteCodes:
+          type: array
+          description: One invite code per target group, to share with athletes
+          items:
+            type: object
+            properties:
+              groupId:
+                type: string
+              groupName:
+                type: string
+              code:
+                type: string
+              expiresAt:
+                type: string
+                format: date-time
 
     InviteCodeRequest:
       type: object

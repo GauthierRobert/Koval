@@ -4,6 +4,7 @@ import com.koval.trainingplannerbackend.auth.SecurityUtils;
 import com.koval.trainingplannerbackend.auth.User;
 import com.koval.trainingplannerbackend.auth.UserRole;
 import com.koval.trainingplannerbackend.auth.UserService;
+import com.koval.trainingplannerbackend.coach.AthleteAccessService;
 import com.koval.trainingplannerbackend.coach.ScheduledWorkout;
 import com.koval.trainingplannerbackend.coach.ScheduledWorkoutService;
 import com.koval.trainingplannerbackend.config.Provenance;
@@ -97,7 +98,7 @@ public class McpContextTools {
     public AthleteContextPayload getAthleteContext(
             @ToolParam(required = false, description = "Coached athlete's user ID. Omit/null to load your own context.")
             String athleteId) {
-        McpAccessResolver.ResolvedSubject resolved = accessResolver.resolve(athleteId);
+        AthleteAccessService.ResolvedSubject resolved = accessResolver.resolve(athleteId);
         String callerId = resolved.callerId();
         String subjectId = resolved.subjectId();
         boolean coachView = resolved.coachView();

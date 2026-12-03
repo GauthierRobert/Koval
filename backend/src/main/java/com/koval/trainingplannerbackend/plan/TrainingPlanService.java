@@ -4,6 +4,7 @@ import com.koval.trainingplannerbackend.coach.CoachService;
 import com.koval.trainingplannerbackend.config.exceptions.ForbiddenOperationException;
 import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
 import com.koval.trainingplannerbackend.notification.NotificationService;
+import com.koval.trainingplannerbackend.training.TrainingAccessService;
 import com.koval.trainingplannerbackend.training.TrainingRepository;
 import com.koval.trainingplannerbackend.training.model.Training;
 import com.koval.trainingplannerbackend.training.received.ReceivedTrainingOrigin;
@@ -18,6 +19,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
@@ -38,14 +41,17 @@ public class TrainingPlanService {
     private final ReceivedTrainingService receivedTrainingService;
     private final PlanScheduleSyncService scheduleSyncService;
     private final CoachService coachService;
+    private final TrainingAccessService trainingAccessService;
 
     public TrainingPlanService(TrainingPlanRepository planRepository,
                                TrainingRepository trainingRepository,
                                NotificationService notificationService,
                                ReceivedTrainingService receivedTrainingService,
                                PlanScheduleSyncService scheduleSyncService,
-                               CoachService coachService) {
+                               CoachService coachService,
+                               TrainingAccessService trainingAccessService) {
         this.coachService = coachService;
+        this.trainingAccessService = trainingAccessService;
         this.planRepository = planRepository;
         this.trainingRepository = trainingRepository;
         this.notificationService = notificationService;
@@ -59,6 +65,13 @@ public class TrainingPlanService {
         plan.setCreatedBy(userId);
         plan.setStatus(PlanStatus.DRAFT);
         plan.setCreatedAt(LocalDateTime.now());
+        plan.setActivatedAt(null);
+        if (plan.getWeeks() == null) plan.setWeeks(new ArrayList<>());
+        if (plan.getAthleteIds() == null) plan.setAthleteIds(new ArrayList<>());
+        // Scheduled-workout ids are written by activation only.
+        plan.getWeeks().forEach(w -> w.getDays().forEach(d -> d.setScheduledWorkoutIds(new ArrayList<>())));
+        verifyAssignableAthletes(plan.getAthleteIds(), List.of(), userId);
+        verifyReadableTrainings(TrainingPlanPopulated.collectTrainingIds(plan), userId);
         return planRepository.save(plan);
     }
 
@@ -118,7 +131,15 @@ public class TrainingPlanService {
         if (updates.getSportType() != null) existing.setSportType(updates.getSportType());
         if (updates.getStartDate() != null) existing.setStartDate(updates.getStartDate());
         if (updates.getDurationWeeks() > 0) existing.setDurationWeeks(updates.getDurationWeeks());
-        if (weeksChanged) existing.setWeeks(updates.getWeeks());
+        if (weeksChanged) {
+            // Only ids new to the plan are checked, so legacy entries don't block unrelated edits.
+            List<String> previousIds = TrainingPlanPopulated.collectTrainingIds(existing);
+            List<String> addedIds = TrainingPlanPopulated.collectTrainingIds(updates).stream()
+                    .filter(id -> !previousIds.contains(id))
+                    .toList();
+            verifyReadableTrainings(addedIds, userId);
+            existing.setWeeks(updates.getWeeks());
+        }
         if (updates.getGoalRaceId() != null) existing.setGoalRaceId(updates.getGoalRaceId());
         if (updates.getTargetFtp() != null) existing.setTargetFtp(updates.getTargetFtp());
         if (updates.getAthleteIds() != null) {
@@ -169,6 +190,10 @@ public class TrainingPlanService {
                 ? List.of(userId)
                 : plan.getAthleteIds();
 
+        // Activation pushes every referenced workout to the athletes' calendars and devices:
+        // the plan owner must be able to read each of them. Trainings deleted since the plan was
+        // built are tolerated (they were already handled that way before this check).
+        verifyReadableTrainings(TrainingPlanPopulated.collectTrainingIds(plan), userId, false);
         Map<String, Training> trainingById = scheduleSyncService.fetchTrainingsForPlan(plan);
         scheduleSyncService.buildAndPersistScheduledWorkouts(plan, targetAthleteIds, userId, LocalDate.now(), trainingById);
 
@@ -251,6 +276,8 @@ public class TrainingPlanService {
         copy.setDurationWeeks(source.getDurationWeeks());
         copy.setTargetFtp(source.getTargetFtp());
         copy.setGoalRaceId(source.getGoalRaceId());
+        Set<String> readableTrainingIds = readableTrainingIds(
+                TrainingPlanPopulated.collectTrainingIds(source), userId);
 
         List<PlanWeek> weeksCopy = new ArrayList<>();
         for (PlanWeek w : source.getWeeks()) {
@@ -262,7 +289,11 @@ public class TrainingPlanService {
             for (PlanDay d : w.getDays()) {
                 PlanDay dc = new PlanDay();
                 dc.setDayOfWeek(d.getDayOfWeek());
-                dc.setTrainingIds(new ArrayList<>(d.getTrainingIds()));
+                // Keep only workouts the cloner can read (an assigned athlete may clone a plan
+                // that references trainings they never received).
+                dc.setTrainingIds(new ArrayList<>(d.getTrainingIds().stream()
+                        .filter(id -> readableTrainingIds.contains(id))
+                        .toList()));
                 dc.setNotes(d.getNotes());
                 daysCopy.add(dc);
             }
@@ -291,11 +322,49 @@ public class TrainingPlanService {
         TrainingPlan plan = getPlanForUser(planId, userId);
         List<String> trainingIds = TrainingPlanPopulated.collectTrainingIds(plan);
 
+        // Resolve only trainings the plan's owner may read: a plan that references a foreign
+        // trainingId must not expose that workout to whoever can view the plan.
+        String ownerId = plan.getCreatedBy();
         Map<String, Training> trainingsById = StreamSupport
                 .stream(trainingRepository.findAllById(trainingIds).spliterator(), false)
+                .filter(t -> trainingAccessService.canRead(ownerId, t))
                 .collect(Collectors.toMap(Training::getId, t -> t, (a, b) -> a));
 
         return TrainingPlanPopulated.from(plan, trainingsById);
+    }
+
+    /**
+     * Every trainingId in a plan comes from the client; the caller must be able to read each one.
+     *
+     * @throws ResourceNotFoundException if a training does not exist
+     * @throws org.springframework.security.access.AccessDeniedException if one is not readable
+     */
+    private void verifyReadableTrainings(List<String> trainingIds, String userId) {
+        verifyReadableTrainings(trainingIds, userId, true);
+    }
+
+    private void verifyReadableTrainings(List<String> trainingIds, String userId, boolean requireExisting) {
+        if (trainingIds.isEmpty()) return;
+        List<String> distinct = trainingIds.stream().filter(Objects::nonNull).distinct().toList();
+        Map<String, Training> found = StreamSupport
+                .stream(trainingRepository.findAllById(distinct).spliterator(), false)
+                .collect(Collectors.toMap(Training::getId, t -> t, (a, b) -> a));
+        for (String id : distinct) {
+            Training training = found.get(id);
+            if (training == null) {
+                if (requireExisting) throw new ResourceNotFoundException("Training", id);
+                continue;
+            }
+            trainingAccessService.verifyAccess(userId, training);
+        }
+    }
+
+    private Set<String> readableTrainingIds(List<String> trainingIds, String userId) {
+        if (trainingIds.isEmpty()) return Set.of();
+        return StreamSupport.stream(trainingRepository.findAllById(trainingIds).spliterator(), false)
+                .filter(t -> trainingAccessService.canRead(userId, t))
+                .map(Training::getId)
+                .collect(Collectors.toSet());
     }
 
     private void verifyOwnership(TrainingPlan plan, String userId) {

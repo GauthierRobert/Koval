@@ -6,6 +6,8 @@ import com.koval.trainingplannerbackend.auth.UserRole;
 import com.koval.trainingplannerbackend.config.audit.AuditLog;
 import com.koval.trainingplannerbackend.config.exceptions.ForbiddenOperationException;
 import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
+import com.koval.trainingplannerbackend.config.exceptions.ValidationException;
+import com.koval.trainingplannerbackend.notification.NotificationService;
 import com.koval.trainingplannerbackend.training.group.Group;
 import com.koval.trainingplannerbackend.training.group.GroupService;
 import org.slf4j.Logger;
@@ -17,35 +19,68 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
 /**
- * Bulk athlete import from CSV files. Expected columns:
+ * Bulk athlete invitation from CSV files. Expected columns:
  * email, firstName?, lastName?, groupName?
  * Header row is optional (auto-detected if first row's first cell equals "email").
+ *
+ * <p>Importing never grants the coach access to an athlete. For every target group an
+ * invite code is generated; athletes with an existing account get an in-app notification
+ * carrying that code and join only once they redeem it (the same consent path as a shared
+ * invite code). Every valid row reports the same {@code INVITED} status whether or not the
+ * email belongs to a Koval account, so the endpoint cannot be used to probe for accounts.
  */
 @Service
 public class AthleteImportService {
 
     private static final Logger log = LoggerFactory.getLogger(AthleteImportService.class);
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$");
+    private static final String DEFAULT_GROUP = "Imported";
+    private static final int INVITE_VALIDITY_DAYS = 30;
+    static final String STATUS_INVITED = "INVITED";
+    static final String STATUS_INVALID_EMAIL = "INVALID_EMAIL";
 
     private final UserRepository userRepository;
     private final GroupService groupService;
+    private final CoachInviteService coachInviteService;
+    private final NotificationService notificationService;
 
-    public AthleteImportService(UserRepository userRepository, GroupService groupService) {
+    public AthleteImportService(UserRepository userRepository, GroupService groupService,
+                                CoachInviteService coachInviteService,
+                                NotificationService notificationService) {
         this.userRepository = userRepository;
         this.groupService = groupService;
+        this.coachInviteService = coachInviteService;
+        this.notificationService = notificationService;
     }
 
     public record ImportRowError(int row, String email, String reason) {}
 
-    public record ImportResult(int processed, int added, int skipped, List<ImportRowError> errors) {}
+    /** Per-row outcome: {@code INVITED} or {@code INVALID_EMAIL}. */
+    public record ImportRowStatus(int row, String email, String status) {}
+
+    /** Invite code generated for one target group; share it with athletes who have no account yet. */
+    public record GroupInvite(String groupId, String groupName, String code, LocalDateTime expiresAt) {}
+
+    /**
+     * Result of a CSV import.
+     *
+     * @param added always 0 — kept for backward compatibility. Athletes join a group only
+     *              once they redeem the invite code.
+     */
+    public record ImportResult(int processed, int added, int invited, int skipped,
+                               List<ImportRowError> errors, List<ImportRowStatus> rows,
+                               List<GroupInvite> inviteCodes) {}
+
+    private record PendingInvite(int row, String email, String groupName) {}
 
     @AuditLog(action = "IMPORT_ATHLETES")
     public ImportResult importFromCsv(MultipartFile file, String coachId) {
@@ -56,20 +91,18 @@ public class AthleteImportService {
         }
 
         List<ImportRowError> errors = new ArrayList<>();
+        List<ImportRowStatus> rows = new ArrayList<>();
+        List<PendingInvite> pending = new ArrayList<>();
         int processed = 0;
-        int added = 0;
-        int skipped = 0;
-        Map<String, Group> groupCache = new HashMap<>();
 
         try (BufferedReader reader = new BufferedReader(
                 new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8))) {
             String line;
             int rowNum = 0;
-            boolean headerSkipped = false;
             while ((line = reader.readLine()) != null) {
                 rowNum++;
                 // Strip UTF-8 BOM on first line
-                if (rowNum == 1 && line.startsWith("\uFEFF")) {
+                if (rowNum == 1 && line.startsWith("﻿")) {
                     line = line.substring(1);
                 }
                 if (line.isBlank()) continue;
@@ -78,9 +111,7 @@ public class AthleteImportService {
                 if (cells.isEmpty()) continue;
 
                 // Auto-detect header
-                if (!headerSkipped && rowNum == 1
-                        && "email".equalsIgnoreCase(cells.get(0).trim())) {
-                    headerSkipped = true;
+                if (rowNum == 1 && "email".equalsIgnoreCase(cells.get(0).trim())) {
                     continue;
                 }
 
@@ -90,42 +121,59 @@ public class AthleteImportService {
 
                 if (!EMAIL_PATTERN.matcher(email).matches()) {
                     errors.add(new ImportRowError(rowNum, email, "Invalid email format"));
-                    skipped++;
+                    rows.add(new ImportRowStatus(rowNum, email, STATUS_INVALID_EMAIL));
                     continue;
                 }
-
-                Optional<User> userOpt = userRepository.findByEmail(email);
-                if (userOpt.isEmpty()) {
-                    errors.add(new ImportRowError(rowNum, email, "No user with that email"));
-                    skipped++;
-                    continue;
-                }
-
-                String athleteId = userOpt.get().getId();
-                try {
-                    if (!groupName.isBlank()) {
-                        Group group = groupCache.computeIfAbsent(
-                                groupName, name -> groupService.getOrCreateGroup(name, coachId, 0));
-                        groupService.addAthleteToGroup(group.getId(), athleteId);
-                    } else {
-                        // No group specified — add to default "Imported" group
-                        Group group = groupCache.computeIfAbsent(
-                                "Imported", name -> groupService.getOrCreateGroup(name, coachId, 0));
-                        groupService.addAthleteToGroup(group.getId(), athleteId);
-                    }
-                    added++;
-                } catch (Exception e) {
-                    errors.add(new ImportRowError(rowNum, email, "Failed to add to group: " + e.getMessage()));
-                    skipped++;
-                }
+                pending.add(new PendingInvite(rowNum, email, groupName.isBlank() ? DEFAULT_GROUP : groupName));
+                rows.add(new ImportRowStatus(rowNum, email, STATUS_INVITED));
             }
         } catch (IOException e) {
-            throw new IllegalStateException("Failed to read CSV file: " + e.getMessage(), e);
+            log.warn("Failed to read athlete CSV for coach {}", coachId, e);
+            throw new ValidationException("Unable to read the CSV file");
         }
 
-        log.info("Athlete CSV import for coach {}: processed={}, added={}, skipped={}, errors={}",
-                coachId, processed, added, skipped, errors.size());
-        return new ImportResult(processed, added, skipped, errors);
+        Map<String, GroupInvite> invitesByGroup = new LinkedHashMap<>();
+        LocalDateTime expiresAt = LocalDateTime.now().plusDays(INVITE_VALIDITY_DAYS);
+        for (PendingInvite p : pending) {
+            GroupInvite invite = invitesByGroup.computeIfAbsent(p.groupName(),
+                    name -> createGroupInvite(coachId, name, pending, expiresAt));
+            userRepository.findByEmail(p.email())
+                    .filter(u -> !coachId.equals(u.getId()))
+                    .ifPresent(athlete -> notifyInvitation(athlete, coach, invite));
+        }
+
+        int invited = pending.size();
+        int skipped = processed - invited;
+        log.info("Athlete CSV invite for coach {}: processed={}, invited={}, skipped={}, groups={}",
+                coachId, processed, invited, skipped, invitesByGroup.size());
+        return new ImportResult(processed, 0, invited, skipped, errors, rows,
+                new ArrayList<>(invitesByGroup.values()));
+    }
+
+    private GroupInvite createGroupInvite(String coachId, String groupName,
+                                          List<PendingInvite> pending, LocalDateTime expiresAt) {
+        Group group = groupService.getOrCreateGroup(groupName, coachId, 0);
+        int uses = (int) pending.stream().filter(p -> p.groupName().equals(groupName)).count();
+        InviteCode code = coachInviteService.generateInviteCode(
+                coachId, List.of(group.getId()), uses, expiresAt, null);
+        return new GroupInvite(group.getId(), group.getName(), code.getCode(), code.getExpiresAt());
+    }
+
+    private void notifyInvitation(User athlete, User coach, GroupInvite invite) {
+        String coachName = Optional.ofNullable(coach.getDisplayName())
+                .filter(n -> !n.isBlank()).orElse("A coach");
+        try {
+            notificationService.sendToUser(athlete.getId(),
+                    "Coach invitation",
+                    coachName + " invited you to join their team. Redeem code " + invite.code()
+                            + " in Koval to accept.",
+                    Map.of("type", "COACH_INVITE",
+                            "coachId", coach.getId(),
+                            "inviteCode", invite.code()));
+        } catch (RuntimeException e) {
+            // A delivery failure must not change the row status reported to the coach.
+            log.warn("Failed to send coach invitation notification to user {}", athlete.getId(), e);
+        }
     }
 
     /**

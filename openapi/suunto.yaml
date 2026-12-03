@@ -38,6 +38,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: state
+          in: query
+          required: true
+          description: >
+            The signed `state` Suunto echoed back, as issued by GET /api/integration/suunto/auth
+            to the same user (valid 30 minutes).
+          schema:
+            type: string
       responses:
         "200":
           description: Updated user
@@ -46,7 +54,9 @@ paths:
               schema:
                 type: object
         "400":
-          description: Suunto did not return a user id
+          description: >-
+            INVALID_OAUTH_STATE (state missing, tampered, expired or issued to another user),
+            or Suunto did not return a user id
 
   /api/integration/suunto/import-history:
     post:
@@ -95,9 +105,17 @@ paths:
       description: >
         The callback URL is configured statically in the Suunto API zone app profile. Suunto
         POSTs `username` and `workoutid` for each newly synced workout; the import runs
-        asynchronously and the endpoint always acks 200.
+        asynchronously. When `SUUNTO_WEBHOOK_SECRET` is configured the request must carry a
+        valid `X-HMAC-SHA256-Signature` (HMAC-SHA256 of the raw body, hex or Base64);
+        otherwise notifications are processed unsigned. `workoutid` must match
+        `^[A-Za-z0-9_-]{1,128}$`.
       security: []
       parameters:
+        - name: X-HMAC-SHA256-Signature
+          in: header
+          required: false
+          schema:
+            type: string
         - name: username
           in: query
           required: false
@@ -121,7 +139,11 @@ paths:
                   type: string
       responses:
         "200":
-          description: Acknowledged
+          description: Acknowledged (also when username/workoutid are missing or the user is unknown)
+        "400":
+          description: Malformed username or workoutid
+        "401":
+          description: Signature missing or invalid (only when the webhook secret is configured)
 
 components:
   securitySchemes:

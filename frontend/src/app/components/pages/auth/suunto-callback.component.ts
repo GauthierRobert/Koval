@@ -52,7 +52,7 @@ export class SuuntoCallbackComponent implements OnInit {
         return;
       }
 
-      this.suuntoSync.completeOAuth(code).subscribe({
+      this.suuntoSync.completeOAuth(code, params['state'] ?? '').subscribe({
         next: () => this.notifyOpener(true),
         error: (err) => this.notifyOpener(false, err?.error?.message ?? 'Suunto linking failed'),
       });

@@ -85,6 +85,15 @@ public class RaceService {
         race.setId(null);
         race.setCreatedBy(userId);
         race.setCreatedAt(LocalDateTime.now());
+        // Server-owned: verification is an editorial flag, and GPX files go through uploadGpx
+        // (parsed and validated there), never inline in the create body.
+        race.setVerified(null);
+        race.setSwimGpx(null);
+        race.setBikeGpx(null);
+        race.setRunGpx(null);
+        race.setHasSwimGpx(null);
+        race.setHasBikeGpx(null);
+        race.setHasRunGpx(null);
         backfillDistanceCategory(race);
         return repository.save(race);
     }

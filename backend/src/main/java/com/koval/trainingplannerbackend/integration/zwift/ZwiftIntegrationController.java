@@ -6,7 +6,7 @@ import com.koval.trainingplannerbackend.auth.User;
 import com.koval.trainingplannerbackend.auth.UserRepository;
 import com.koval.trainingplannerbackend.auth.UserResponseMapper;
 import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
-import com.koval.trainingplannerbackend.training.TrainingService;
+import com.koval.trainingplannerbackend.training.TrainingAccessService;
 import com.koval.trainingplannerbackend.training.model.Training;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -28,7 +28,7 @@ public class ZwiftIntegrationController {
     private final AccountLinkingService accountLinkingService;
     private final UserResponseMapper userResponseMapper;
     private final UserRepository userRepository;
-    private final TrainingService trainingService;
+    private final TrainingAccessService trainingAccessService;
 
     public ZwiftIntegrationController(ZwiftAuthService authService,
                                        ZwiftActivitySyncService syncService,
@@ -36,14 +36,14 @@ public class ZwiftIntegrationController {
                                        AccountLinkingService accountLinkingService,
                                        UserResponseMapper userResponseMapper,
                                        UserRepository userRepository,
-                                       TrainingService trainingService) {
+                                       TrainingAccessService trainingAccessService) {
         this.authService = authService;
         this.syncService = syncService;
         this.workoutService = workoutService;
         this.accountLinkingService = accountLinkingService;
         this.userResponseMapper = userResponseMapper;
         this.userRepository = userRepository;
-        this.trainingService = trainingService;
+        this.trainingAccessService = trainingAccessService;
     }
 
     @PostMapping("/connect")
@@ -76,7 +76,7 @@ public class ZwiftIntegrationController {
         String userId = SecurityUtils.getCurrentUserId();
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
-        Training training = trainingService.getTrainingById(trainingId);
+        Training training = trainingAccessService.loadReadable(userId, trainingId);
 
         boolean success = workoutService.pushWorkoutToZwift(user, training);
         return success
