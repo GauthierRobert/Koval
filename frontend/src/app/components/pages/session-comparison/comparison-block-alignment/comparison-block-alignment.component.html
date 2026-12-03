@@ -23,7 +23,7 @@
           <div class="cell-row">
             <span class="block-label">
               <span class="block-name">{{ block.label }}</span>
-              <span class="block-type">{{ block.type }}</span>
+              <span class="block-type">{{ 'BLOCK_TYPE.' + block.type | translate }}</span>
             </span>
             <span class="block-value-wrap">
               @if (cell.present) {

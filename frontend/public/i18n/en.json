@@ -2963,5 +2963,15 @@
     "ERROR_INVALID": "This invite code doesn't exist. Check the link with your coach.",
     "ERROR_UNUSABLE": "This invite can't be used anymore: it may have expired, been turned off, or reached its limit. Ask your coach for a new one.",
     "BTN_DASHBOARD": "Go to dashboard"
+  },
+  "BLOCK_TYPE": {
+    "WARMUP": "Warm-up",
+    "STEADY": "Steady",
+    "INTERVAL": "Interval",
+    "COOLDOWN": "Cool-down",
+    "RAMP": "Ramp",
+    "FREE": "Free",
+    "PAUSE": "Pause",
+    "TRANSITION": "Transition"
   }
 }

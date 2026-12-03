@@ -14,7 +14,7 @@
         [style.--chip-color]="blockColor({ type: t })"
         (click)="onTypeSelect(t)"
       >
-        {{ t }}
+        {{ 'BLOCK_TYPE.' + t | translate }}
       </button>
     }
   </div>
@@ -27,7 +27,7 @@
     type="text"
     [ngModel]="editLabel"
     (ngModelChange)="editLabel = $event; editLabelChange.emit($event)"
-    [placeholder]="editType"
+    [placeholder]="'BLOCK_TYPE.' + editType | translate"
   />
 </div>
 

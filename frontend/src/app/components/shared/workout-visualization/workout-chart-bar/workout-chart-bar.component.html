@@ -4,43 +4,61 @@
       <span>{{ label }}%</span>
     }
   </div>
-  <div #chartArea class="chart-area"
+  <div
+    #chartArea
+    class="chart-area"
     (touchstart)="onTouchStart($event)"
     (touchend)="onTouchEnd()"
-    (touchcancel)="onTouchEnd()">
+    (touchcancel)="onTouchEnd()"
+  >
     @for (block of displayFlatBlocks; let i = $index; track i) {
-      <div class="block-bar-wrapper"
-        [style.width.%]="getBlockWidth(block)">
-        <div class="bar-container" [class.active]="activeIndex() === i" [style.height.%]="getBlockHeight(block)">
-          <div class="block-bar" [style.background]="getBlockColor(block)"
-            [style.clip-path]="getBlockClipPath(block)" [attr.data-type]="block.type"></div>
+      <div class="block-bar-wrapper" [style.width.%]="getBlockWidth(block)">
+        <div
+          class="bar-container"
+          [class.active]="activeIndex() === i"
+          [style.height.%]="getBlockHeight(block)"
+        >
+          <div
+            class="block-bar"
+            [style.background]="getBlockColor(block)"
+            [style.clip-path]="getBlockClipPath(block)"
+            [attr.data-type]="block.type"
+          ></div>
 
           <div class="block-tooltip glass" [class.tooltip-below]="block.type === 'PAUSE'">
             <span class="tooltip-label">{{ block.label }}</span>
-            <span class="tooltip-type">{{ block.type }}</span>
+            <span class="tooltip-type">{{ 'BLOCK_TYPE.' + block.type | translate }}</span>
             @if (block.type !== 'FREE' && block.type !== 'PAUSE') {
               @if (block.type !== 'RAMP') {
-                <span class="tooltip-power">{{ getEffectiveIntensity(block, 'TARGET') |
-                  number:'1.0-0' }}%</span>
+                <span class="tooltip-power"
+                  >{{ getEffectiveIntensity(block, 'TARGET') | number: '1.0-0' }}%</span
+                >
               }
               @if (block.type === 'RAMP') {
-                <span class="tooltip-power">{{ getEffectiveIntensity(block, 'START') |
-                  number:'1.0-0' }}% &rarr; {{
-                  getEffectiveIntensity(block, 'END') | number:'1.0-0' }}%</span>
+                <span class="tooltip-power"
+                  >{{ getEffectiveIntensity(block, 'START') | number: '1.0-0' }}% &rarr;
+                  {{ getEffectiveIntensity(block, 'END') | number: '1.0-0' }}%</span
+                >
               }
               @if (block.type !== 'RAMP') {
                 <span class="tooltip-watts">{{
-                  calculateIntensityValue(getEffectiveIntensity(block, 'TARGET')) }}</span>
+                  calculateIntensityValue(getEffectiveIntensity(block, 'TARGET'))
+                }}</span>
               }
               @if (block.type === 'RAMP') {
-                <span class="tooltip-watts">{{
-                  calculateIntensityValue(getEffectiveIntensity(block, 'START')) }} &rarr; {{
-                  calculateIntensityValue(getEffectiveIntensity(block, 'END'))
-                  }}</span>
+                <span class="tooltip-watts"
+                  >{{ calculateIntensityValue(getEffectiveIntensity(block, 'START')) }} &rarr;
+                  {{ calculateIntensityValue(getEffectiveIntensity(block, 'END')) }}</span
+                >
               }
             }
             <span class="tooltip-duration">{{ formatBlockDurationOrDistance(block) }}</span>
-            <app-swim-meta-chips class="tooltip-swim-meta" [block]="block" [sport]="sportType" size="compact" />
+            <app-swim-meta-chips
+              class="tooltip-swim-meta"
+              [block]="block"
+              [sport]="sportType"
+              size="compact"
+            />
           </div>
 
           @if (getBlockWidth(block) > 2) {

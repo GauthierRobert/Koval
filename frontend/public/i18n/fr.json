@@ -2963,5 +2963,15 @@
     "ERROR_INVALID": "Ce code d'invitation n'existe pas. Vérifie le lien avec ton coach.",
     "ERROR_UNUSABLE": "Cette invitation n'est plus utilisable : elle a peut-être expiré, été désactivée ou atteint sa limite. Demande-en une nouvelle à ton coach.",
     "BTN_DASHBOARD": "Aller au tableau de bord"
+  },
+  "BLOCK_TYPE": {
+    "WARMUP": "Échauffement",
+    "STEADY": "Continu",
+    "INTERVAL": "Intervalle",
+    "COOLDOWN": "Retour au calme",
+    "RAMP": "Rampe",
+    "FREE": "Libre",
+    "PAUSE": "Pause",
+    "TRANSITION": "Transition"
   }
 }

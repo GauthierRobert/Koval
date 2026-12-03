@@ -49,7 +49,7 @@
             {{ block.zoneLabel ?? '\u2014' }}
           </span>
           <span class="b-label">{{ block.label }}</span>
-          <span class="b-type">{{ block.type }}</span>
+          <span class="b-type">{{ 'BLOCK_TYPE.' + block.type | translate }}</span>
           <span class="b-dur">{{ formatTime(block.durationSeconds) }}</span>
           <span class="b-dist">{{ formatDistance(block) }}</span>
           @if (sportType === 'CYCLING') {
