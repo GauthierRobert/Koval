@@ -4,8 +4,6 @@ import com.koval.trainingplannerbackend.integration.polar.PolarApiClient;
 import com.koval.trainingplannerbackend.integration.polar.PolarOAuthService;
 import com.koval.trainingplannerbackend.integration.suunto.SuuntoApiClient;
 import com.koval.trainingplannerbackend.integration.suunto.SuuntoOAuthService;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.Positive;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -13,11 +11,8 @@ import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -38,7 +33,6 @@ public class AuthController {
     private final PolarApiClient polarApiClient;
     private final SuuntoOAuthService suuntoOAuthService;
     private final SuuntoApiClient suuntoApiClient;
-    private final UserService userService;
     private final AccountLinkingService accountLinkingService;
     private final UserResponseMapper userResponseMapper;
     private final UserRepository userRepository;
@@ -54,29 +48,26 @@ public class AuthController {
     private String mobileDeepLinkMode;
 
     private final JwtService jwtService;
-    private final AuthPrincipalService principalService;
 
     public AuthController(StravaOAuthService stravaOAuthService, GoogleOAuthService googleOAuthService,
             PolarOAuthService polarOAuthService, PolarApiClient polarApiClient,
             SuuntoOAuthService suuntoOAuthService, SuuntoApiClient suuntoApiClient,
-            UserService userService, AccountLinkingService accountLinkingService,
+            AccountLinkingService accountLinkingService,
             UserResponseMapper userResponseMapper, UserRepository userRepository,
             Environment environment, MobileLoginCodeService mobileLoginCodeService,
-            JwtService jwtService, AuthPrincipalService principalService) {
+            JwtService jwtService) {
         this.stravaOAuthService = stravaOAuthService;
         this.googleOAuthService = googleOAuthService;
         this.polarOAuthService = polarOAuthService;
         this.polarApiClient = polarApiClient;
         this.suuntoOAuthService = suuntoOAuthService;
         this.suuntoApiClient = suuntoApiClient;
-        this.userService = userService;
         this.accountLinkingService = accountLinkingService;
         this.userResponseMapper = userResponseMapper;
         this.userRepository = userRepository;
         this.environment = environment;
         this.mobileLoginCodeService = mobileLoginCodeService;
         this.jwtService = jwtService;
-        this.principalService = principalService;
     }
 
     // --- Strava OAuth ---
@@ -338,170 +329,8 @@ public class AuthController {
         return ResponseEntity.ok(response);
     }
 
-    // --- Current User (authenticated via JwtAuthenticationFilter + SecurityConfig) ---
-
-    @GetMapping("/me")
-    public ResponseEntity<Map<String, Object>> getCurrentUser() {
-        String userId = SecurityUtils.getCurrentUserId();
-        User user = userService.getUserById(userId);
-        return ResponseEntity.ok(userResponseMapper.userToMap(user));
-    }
-
-    public record RoleRequest(UserRole role) {
-    }
-
-    @PostMapping("/role")
-    public ResponseEntity<Map<String, Object>> setRole(@RequestBody RoleRequest request) {
-        String userId = SecurityUtils.getCurrentUserId();
-        User user = userService.setRole(userId, request.role());
-        principalService.evictUser(userId);
-        return ResponseEntity.ok(userResponseMapper.userToMap(user));
-    }
-
-    public record SettingsRequest(@Positive Integer ftp, @Positive Integer weightKg, Integer functionalThresholdPace,
-            Integer criticalSwimSpeed, Integer pace5k, Integer pace10k,
-            Integer paceHalfMarathon, Integer paceMarathon,
-            Integer vo2maxPower, Integer vo2maxPace,
-            @Positive Integer power3MinW, @Positive Integer power12MinW,
-            Map<String, Integer> customZoneReferenceValues,
-            String aiPrePrompt, Boolean aiPrePromptEnabled) {
-    }
-
-    @PutMapping("/settings")
-    public ResponseEntity<Map<String, Object>> updateSettings(@RequestBody @Valid SettingsRequest request) {
-        String userId = SecurityUtils.getCurrentUserId();
-        User user = userService.updateSettings(userId,
-                request.ftp(), request.weightKg(), request.functionalThresholdPace(),
-                request.criticalSwimSpeed(), request.pace5k(), request.pace10k(),
-                request.paceHalfMarathon(), request.paceMarathon(),
-                request.vo2maxPower(), request.vo2maxPace(),
-                request.power3MinW(), request.power12MinW(),
-                request.customZoneReferenceValues(),
-                request.aiPrePrompt(), request.aiPrePromptEnabled());
-        return ResponseEntity.ok(userResponseMapper.userToMap(user));
-    }
-
-    // --- Account linking (authenticated user connects an additional provider) ---
-
-    @PostMapping("/link/strava/callback")
-    public ResponseEntity<Map<String, Object>> linkStrava(@RequestParam String code) {
-        String userId = SecurityUtils.getCurrentUserId();
-        StravaTokenResponse tokenResponse = stravaOAuthService.exchangeCodeForToken(code);
-        User user = accountLinkingService.linkStrava(userId, tokenResponse.athleteId(),
-                tokenResponse.accessToken(), tokenResponse.refreshToken(), tokenResponse.expiresAt());
-        return ResponseEntity.ok(userResponseMapper.userToMap(user));
-    }
-
-    @PostMapping("/link/google/callback")
-    public ResponseEntity<Map<String, Object>> linkGoogle(
-            @RequestParam String code,
-            @RequestParam(required = false) String redirectUri) {
-        String userId = SecurityUtils.getCurrentUserId();
-        GoogleOAuthService.GoogleUserInfo googleUser = googleOAuthService.exchangeCodeAndGetUserInfo(code, redirectUri);
-        User user = accountLinkingService.linkGoogle(userId, googleUser.getGoogleId(), googleUser.getEmail(),
-                googleUser.isEmailVerified());
-        return ResponseEntity.ok(userResponseMapper.userToMap(user));
-    }
-
-    @DeleteMapping("/link/garmin")
-    public ResponseEntity<Map<String, Object>> unlinkGarmin() {
-        String userId = SecurityUtils.getCurrentUserId();
-        User user = accountLinkingService.unlinkGarmin(userId);
-        return ResponseEntity.ok(userResponseMapper.userToMap(user));
-    }
-
-    @DeleteMapping("/link/polar")
-    public ResponseEntity<Map<String, Object>> unlinkPolar() {
-        String userId = SecurityUtils.getCurrentUserId();
-        User user = accountLinkingService.unlinkPolar(userId);
-        return ResponseEntity.ok(userResponseMapper.userToMap(user));
-    }
-
-    @DeleteMapping("/link/suunto")
-    public ResponseEntity<Map<String, Object>> unlinkSuunto() {
-        String userId = SecurityUtils.getCurrentUserId();
-        User user = accountLinkingService.unlinkSuunto(userId);
-        return ResponseEntity.ok(userResponseMapper.userToMap(user));
-    }
-
-    @DeleteMapping("/link/zwift")
-    public ResponseEntity<Map<String, Object>> unlinkZwift() {
-        String userId = SecurityUtils.getCurrentUserId();
-        User user = accountLinkingService.unlinkZwift(userId);
-        return ResponseEntity.ok(userResponseMapper.userToMap(user));
-    }
-
-    @DeleteMapping("/link/nolio-write")
-    public ResponseEntity<Map<String, Object>> unlinkNolioWrite() {
-        String userId = SecurityUtils.getCurrentUserId();
-        User user = accountLinkingService.unlinkNolioWrite(userId);
-        return ResponseEntity.ok(userResponseMapper.userToMap(user));
-    }
-
-    // --- Unlinking ---
-
-    @DeleteMapping("/link/strava")
-    public ResponseEntity<Map<String, Object>> unlinkStrava() {
-        String userId = SecurityUtils.getCurrentUserId();
-        User user = accountLinkingService.unlinkStrava(userId);
-        return ResponseEntity.ok(userResponseMapper.userToMap(user));
-    }
-
-    @DeleteMapping("/link/google")
-    public ResponseEntity<Map<String, Object>> unlinkGoogle() {
-        String userId = SecurityUtils.getCurrentUserId();
-        User user = accountLinkingService.unlinkGoogle(userId);
-        return ResponseEntity.ok(userResponseMapper.userToMap(user));
-    }
-
     private String generateJwtToken(User user) {
         return jwtService.issueSessionToken(user);
     }
 
-    /**
-     * Sign out everywhere: revokes every session and MCP token issued so far for the caller, then
-     * returns a fresh session token for the current device.
-     */
-    @PostMapping("/logout-all")
-    public ResponseEntity<Map<String, Object>> logoutAll() {
-        String userId = SecurityUtils.getCurrentUserId();
-        User user = userService.revokeAllTokens(userId);
-        principalService.evictUser(userId);
-        return ResponseEntity.ok(Map.of("token", generateJwtToken(user)));
-    }
-
-    public record ZoneReferenceRequest(String zoneSystemId, int value) {}
-
-    @PatchMapping("/me/zone-reference")
-    public ResponseEntity<Void> setZoneReference(@RequestBody ZoneReferenceRequest request) {
-        String userId = SecurityUtils.getCurrentUserId();
-        userService.setCustomZoneReference(userId, request.zoneSystemId(), request.value());
-        return ResponseEntity.ok().build();
-    }
-
-    public record OnboardingRequest(UserRole role, @Positive Integer ftp, @Positive Integer weightKg,
-            Integer criticalSwimSpeed, Integer functionalThresholdPace, Boolean cguAccepted) {
-    }
-
-    @PostMapping("/onboarding")
-    public ResponseEntity<Map<String, Object>> completeOnboarding(@RequestBody @Valid OnboardingRequest request) {
-        String userId = SecurityUtils.getCurrentUserId();
-        User user = userService.completeOnboarding(userId, request.role(), request.ftp(), request.weightKg(),
-                request.criticalSwimSpeed(), request.functionalThresholdPace(), request.cguAccepted());
-        principalService.evictUser(userId);
-
-        // Re-issue JWT with potentially updated role
-        String jwt = generateJwtToken(user);
-        Map<String, Object> response = new HashMap<>();
-        response.put("token", jwt);
-        response.put("user", userResponseMapper.userToMap(user));
-        return ResponseEntity.ok(response);
-    }
-
-    @PostMapping("/cgu/accept")
-    public ResponseEntity<Map<String, Object>> acceptCgu() {
-        String userId = SecurityUtils.getCurrentUserId();
-        User user = userService.acceptCgu(userId);
-        return ResponseEntity.ok(userResponseMapper.userToMap(user));
-    }
 }
