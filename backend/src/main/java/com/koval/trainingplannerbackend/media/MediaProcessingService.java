@@ -57,16 +57,39 @@ public class MediaProcessingService {
     }
 
     /**
-     * Async entry point used by upload confirmation: re-fetches the Media doc by
-     * id (so we don't race on the caller's reference) and runs the pipeline on
-     * the bounded async pool, freeing the request thread.
+     * Async entry point used by upload confirmation: re-fetches the Media doc by id (so we don't
+     * race on the caller's reference), downloads the original from GCS here — off the request
+     * thread, and only for images, since other attachments are served as-is — and runs the
+     * pipeline on the bounded async pool.
      *
      * <p>Callers should set {@code processingStatus = PENDING} synchronously
      * before invoking this so clients see a PENDING placeholder immediately.
      */
     @Async
-    public void processAsync(String mediaId, byte[] originalBytes) {
-        mediaRepository.findById(mediaId).ifPresent(m -> process(m, originalBytes));
+    public void processAsync(String mediaId) {
+        mediaRepository.findById(mediaId).ifPresent(m -> {
+            byte[] originalBytes = null;
+            if (isImage(m)) {
+                try {
+                    originalBytes = storage.getBlob(m.getObjectName()).map(b -> b.getContent()).orElse(null);
+                } catch (RuntimeException e) {
+                    log.warn("Could not download media {} for processing: {}", m.getId(), e.getMessage());
+                }
+                if (originalBytes == null) {
+                    m.setProcessingStatus(MediaProcessingStatus.FAILED);
+                    m.setProcessingError("Original could not be read from storage");
+                    m.setProcessedAt(LocalDateTime.now());
+                    mediaRepository.save(m);
+                    return;
+                }
+            }
+            process(m, originalBytes);
+        });
+    }
+
+    private static boolean isImage(Media media) {
+        String contentType = media.getContentType();
+        return contentType != null && contentType.startsWith("image/");
     }
 
     /**
@@ -76,8 +99,7 @@ public class MediaProcessingService {
     public void process(Media media, byte[] originalBytes) {
         // Skip image variant generation for non-image attachments (PDF, docs, etc.).
         // The original is still served verbatim through its signed URL.
-        String contentType = media.getContentType();
-        if (contentType == null || !contentType.startsWith("image/")) {
+        if (!isImage(media)) {
             media.setProcessingStatus(MediaProcessingStatus.READY);
             media.setProcessingError(null);
             media.setProcessedAt(LocalDateTime.now());

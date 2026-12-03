@@ -20,6 +20,8 @@ import java.util.Set;
 @Setter
 @Document(collection = "club_feed_events")
 @CompoundIndexes({
+        // Timeline paging: find by club, newest first.
+        @CompoundIndex(name = "club_createdAt_idx", def = "{'clubId': 1, 'createdAt': -1}"),
         @CompoundIndex(name = "club_pinned_idx", def = "{'clubId': 1, 'pinned': 1, 'createdAt': -1}"),
         @CompoundIndex(name = "club_type_pinned_idx", def = "{'clubId': 1, 'type': 1, 'pinned': 1, 'createdAt': -1}"),
         @CompoundIndex(name = "club_session_type_idx", def = "{'clubSessionId': 1, 'type': 1}"),

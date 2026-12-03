@@ -9,6 +9,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import com.koval.trainingplannerbackend.config.RestTemplates;
 import org.springframework.web.client.RestTemplate;
 
 import javax.crypto.Mac;
@@ -35,7 +36,7 @@ public class GarminOAuthService {
     private static final String AUTHORIZE_URL = "https://connect.garmin.com/oauthConfirm";
     private static final String ACCESS_TOKEN_URL = "https://connectapi.garmin.com/oauth-service/oauth/access_token";
 
-    private final RestTemplate restTemplate = new RestTemplate();
+    private final RestTemplate restTemplate = RestTemplates.withTimeouts();
 
     @Value("${garmin.consumer-key:}")
     private String consumerKey;

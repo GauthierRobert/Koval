@@ -40,6 +40,22 @@ public interface CompletedSessionRepository extends MongoRepository<CompletedSes
     @Query(value = "{ 'userId': ?0, 'raceId': { $ne: null }, 'raceRole': 'RACE' }", fields = "{ '_id': 1, 'raceId': 1, 'completedAt': 1 }")
     List<CompletedSession> findRaceEffortsByUserId(String userId);
 
+    /**
+     * Sessions since {@code from}, oldest first, projected to the three fields the training-load
+     * (CTL/ATL/TSB, PMC) maths reads — avoids pulling block summaries and power curves for a year
+     * of history on every session write.
+     */
+    @Query(value = "{ 'userId': ?0, 'completedAt': { $gte: ?1 } }",
+            fields = "{ 'completedAt': 1, 'tss': 1, 'sportType': 1 }",
+            sort = "{ 'completedAt': 1 }")
+    List<CompletedSession> findLoadInputsByUserIdSince(String userId, LocalDateTime from);
+
+    boolean existsByStravaActivityId(String stravaActivityId);
+
+    boolean existsByGarminActivityId(String garminActivityId);
+
+    boolean existsBySuuntoActivityId(String suuntoActivityId);
+
     List<CompletedSession> findByUserIdOrderByCompletedAtDesc(String userId);
     Page<CompletedSession> findByUserIdOrderByCompletedAtDesc(String userId, Pageable pageable);
     List<CompletedSession> findByUserIdOrderByCompletedAtAsc(String userId);

@@ -143,6 +143,8 @@ public class User {
 
     private Map<String, Integer> customZoneReferenceValues = new HashMap<>();
 
+    // Looked up by token on every device registration (findByFcmTokensContaining).
+    @Indexed
     private List<String> fcmTokens = new ArrayList<>();
 
     private NotificationPreferences notificationPreferences = new NotificationPreferences();

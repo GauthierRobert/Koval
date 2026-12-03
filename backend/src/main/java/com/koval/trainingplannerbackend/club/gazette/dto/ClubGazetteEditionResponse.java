@@ -41,6 +41,6 @@ public record ClubGazetteEditionResponse(
                 e.getMilestones(),
                 e.getViewCount(),
                 e.getComments(),
-                e.getPdfData() != null && e.getPdfData().length > 0);
+                e.hasPdf());
     }
 }

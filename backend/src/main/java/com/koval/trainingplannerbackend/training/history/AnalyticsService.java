@@ -10,10 +10,13 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalDouble;
+import java.util.Set;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
@@ -29,6 +32,9 @@ public class AnalyticsService {
 
     // ~8.7×CTL_TIME_CONSTANT — older contributions to the EMA are <0.02% and effectively zero.
     private static final int LOAD_HISTORY_WINDOW_DAYS = 365;
+
+    /** User ids whose load recompute is postponed on this thread — see {@link #deferringLoadRecompute}. */
+    private static final ThreadLocal<Set<String>> DEFERRED_USER_IDS = new ThreadLocal<>();
 
     private final CompletedSessionRepository sessionRepository;
     private final UserRepository userRepository;
@@ -178,32 +184,53 @@ public class AnalyticsService {
     }
 
     /**
-     * Load all sessions for a user in chronological order, recompute CTL/ATL/TSB
-     * via EMA,
-     * and save the final values on the User document.
+     * Recompute CTL/ATL/TSB via EMA from the user's recent sessions and store the final values
+     * on the User document. A no-op while a {@link #deferringLoadRecompute bulk import} for the
+     * same user is running on this thread: the import recomputes once when it ends.
      */
     public void recomputeAndSaveUserLoad(String userId) {
-        userRepository.findById(userId).ifPresent(user -> {
-            LocalDate today = LocalDate.now();
-            LocalDateTime windowStart = today.minusDays(LOAD_HISTORY_WINDOW_DAYS).atStartOfDay();
-            List<CompletedSession> sessions = sessionRepository
-                    .findByUserIdAndCompletedAtGreaterThanEqualOrderByCompletedAtAsc(userId, windowStart);
-            if (sessions.isEmpty())
-                return;
+        if (userId == null) return;
+        Set<String> deferred = DEFERRED_USER_IDS.get();
+        if (deferred != null && deferred.contains(userId)) return;
 
-            Map<LocalDate, Map<String, Double>> dailyTssMap = buildDailyTssMap(sessions);
-            LocalDate firstDate = sessions.getFirst().getCompletedAt().toLocalDate();
-            EmaState state = runEma(new EmaState(0, 0), firstDate, today, dailyTssMap);
+        LocalDate today = LocalDate.now();
+        LocalDateTime windowStart = today.minusDays(LOAD_HISTORY_WINDOW_DAYS).atStartOfDay();
+        List<CompletedSession> sessions = sessionRepository.findLoadInputsByUserIdSince(userId, windowStart);
+        if (sessions.isEmpty())
+            return;
 
-            updateUserLoadMetrics(user, state);
-        });
+        Map<LocalDate, Map<String, Double>> dailyTssMap = buildDailyTssMap(sessions);
+        LocalDate firstDate = sessions.getFirst().getCompletedAt().toLocalDate();
+        EmaState state = runEma(new EmaState(0, 0), firstDate, today, dailyTssMap);
+
+        // Targeted $set: never rewrites (or clobbers concurrent changes to) the rest of the user.
+        userRepository.updateLoadMetrics(userId,
+                Math.round(state.ctl() * 10.0) / 10.0,
+                Math.round(state.atl() * 10.0) / 10.0,
+                Math.round((state.ctl() - state.atl()) * 10.0) / 10.0);
     }
 
-    private void updateUserLoadMetrics(User user, EmaState state) {
-        user.setCtl(Math.round(state.ctl() * 10.0) / 10.0);
-        user.setAtl(Math.round(state.atl() * 10.0) / 10.0);
-        user.setTsb(Math.round((state.ctl() - state.atl()) * 10.0) / 10.0);
-        userRepository.save(user);
+    /**
+     * Run a bulk import for {@code userId}, skipping the per-session load recompute that every
+     * session save triggers, then recompute once at the end. Turns an import of N activities
+     * from N (or 2N) passes over a year of history into one.
+     */
+    public <T> T deferringLoadRecompute(String userId, Supplier<T> work) {
+        Set<String> deferred = DEFERRED_USER_IDS.get();
+        if (deferred == null) {
+            deferred = new HashSet<>();
+            DEFERRED_USER_IDS.set(deferred);
+        }
+        boolean outermost = deferred.add(userId);
+        try {
+            return work.get();
+        } finally {
+            if (outermost) {
+                deferred.remove(userId);
+                if (deferred.isEmpty()) DEFERRED_USER_IDS.remove();
+                recomputeAndSaveUserLoad(userId);
+            }
+        }
     }
 
     /**
@@ -212,8 +239,7 @@ public class AnalyticsService {
      */
     public List<PmcDataPoint> generatePmc(String userId, LocalDate from, LocalDate to) {
         LocalDateTime windowStart = from.minusDays(LOAD_HISTORY_WINDOW_DAYS).atStartOfDay();
-        List<CompletedSession> sessions = sessionRepository
-                .findByUserIdAndCompletedAtGreaterThanEqualOrderByCompletedAtAsc(userId, windowStart);
+        List<CompletedSession> sessions = sessionRepository.findLoadInputsByUserIdSince(userId, windowStart);
         Map<LocalDate, Map<String, Double>> dailyTssMap = buildDailyTssMap(sessions);
 
         LocalDate startDate = determineEmaStartDate(sessions, from);

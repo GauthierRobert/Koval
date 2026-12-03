@@ -58,6 +58,10 @@ public class StravaActivitySyncService {
      * Deduplicates against existing sessions.
      */
     public SyncResult importHistory(String userId, int days) {
+        return sessionService.importInBulk(userId, () -> doImportHistory(userId, days));
+    }
+
+    private SyncResult doImportHistory(String userId, int days) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
@@ -155,13 +159,7 @@ public class StravaActivitySyncService {
      * Skips if already imported. Does NOT update stravaLastSyncAt.
      */
     public void importSingleActivity(User user, String stravaActivityId) {
-        // Check for duplicate
-        Set<String> existingIds = sessionRepository.findStravaActivityIdsByUserId(user.getId())
-                .stream()
-                .map(CompletedSession::getStravaActivityId)
-                .collect(Collectors.toSet());
-
-        if (existingIds.contains(stravaActivityId)) {
+        if (sessionRepository.existsByStravaActivityId(stravaActivityId)) {
             log.debug("Strava activity {} already imported, skipping", stravaActivityId);
             return;
         }

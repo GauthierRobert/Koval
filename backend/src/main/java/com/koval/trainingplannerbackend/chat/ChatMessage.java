@@ -14,6 +14,8 @@ import java.time.Instant;
 @Setter
 @Document(collection = "chat_messages")
 @CompoundIndexes({
+    // Idempotency lookup run on every post (findFirstByRoomIdAndClientNonce).
+    @CompoundIndex(name = "roomId_clientNonce", def = "{'roomId': 1, 'clientNonce': 1}"),
     @CompoundIndex(name = "roomId_createdAt", def = "{'roomId': 1, 'createdAt': -1}"),
     @CompoundIndex(name = "senderId_createdAt", def = "{'senderId': 1, 'createdAt': -1}")
 })

@@ -122,8 +122,8 @@ public class MediaService {
         // Run the optimisation pipeline off-thread (variants, BlurHash, dimensions).
         // The pipeline updates the Media doc to READY/FAILED when finished; the client
         // sees PENDING in this response and polls (or subscribes) for the final state.
-        byte[] originalBytes = blob.getContent();
-        processingService.processAsync(media.getId(), originalBytes);
+        // The pipeline downloads the original itself, so this request never buffers the file.
+        processingService.processAsync(media.getId());
 
         return new ConfirmUploadResponse(
                 media.getId(), true, media.getSizeBytes(),
@@ -142,7 +142,7 @@ public class MediaService {
 
     public MediaResponse buildMediaResponse(Media media) {
         String originalUrl = storage.signedReadUrl(media.getObjectName()).toString();
-        LocalDateTime expiresAt = LocalDateTime.now().plus(storage.getProperties().getSignedUrlReadTtl());
+        LocalDateTime expiresAt = LocalDateTime.now().plus(storage.signedReadUrlMinValidity());
 
         Map<String, MediaVariantResponse> variantUrls = new LinkedHashMap<>();
         if (media.getVariants() != null) {

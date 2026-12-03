@@ -86,13 +86,15 @@ public class PolarWebhookController {
     private void importFor(String polarUserId) {
         userRepository.findByPolarUserId(polarUserId)
                 .ifPresentOrElse(
-                        u -> {
+                        // Off the request thread: the import is several sequential AccessLink calls
+                        // and Polar only needs a fast 200 (same hand-off as the Strava webhook).
+                        u -> Thread.startVirtualThread(() -> {
                             try {
                                 syncService.importNewExercises(u.getId());
                             } catch (RuntimeException e) {
                                 log.warn("Polar webhook import failed for user {}: {}", u.getId(), e.getMessage());
                             }
-                        },
+                        }),
                         () -> log.warn("Polar webhook for unknown polarUserId={}", polarUserId));
     }
 

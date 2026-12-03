@@ -21,6 +21,8 @@ public class Group {
     private String id;
 
     private String name;
+    // Queried on its own by CoachService.isCoachOfAthlete (authorization path).
+    @Indexed
     private String coachId;
     private int maxAthletes = 0;
 

@@ -65,6 +65,10 @@ public class SuuntoActivitySyncService {
      * days. Idempotent — dedupes on the Suunto workout key, so re-clicks only import what's new.
      */
     public SyncResult importHistory(String userId) {
+        return sessionService.importInBulk(userId, () -> doImportHistory(userId));
+    }
+
+    private SyncResult doImportHistory(String userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
@@ -109,7 +113,7 @@ public class SuuntoActivitySyncService {
      * Notifies the user — mirrors the Strava webhook behaviour.
      */
     public void importSingleWorkout(User user, String workoutKey) {
-        if (existingSuuntoIds(user.getId()).contains(workoutKey)) {
+        if (sessionRepository.existsBySuuntoActivityId(workoutKey)) {
             log.debug("Suunto workout {} already imported, skipping", workoutKey);
             return;
         }

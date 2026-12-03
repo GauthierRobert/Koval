@@ -77,10 +77,12 @@ public class ScheduledWorkoutEnrichmentService {
 
         List<String> trainingIds = workouts.stream()
                 .map(ScheduledWorkout::getTrainingId)
+                .filter(Objects::nonNull)
                 .distinct()
                 .toList();
 
-        Map<String, Training> trainingsMap = trainingRepository.findAllById(trainingIds).stream()
+        // Block-free projection: the response only carries title/type/duration/sport/TSS/IF.
+        Map<String, Training> trainingsMap = trainingRepository.findSummariesByIdIn(trainingIds).stream()
                 .collect(Collectors.toMap(Training::getId, Function.identity()));
 
         Map<String, PlanWeekInfo> planWeekIndex = buildPlanWeekIndex(workouts);

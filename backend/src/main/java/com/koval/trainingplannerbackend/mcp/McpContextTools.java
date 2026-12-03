@@ -218,9 +218,7 @@ public class McpContextTools {
     }
 
     private ActivePlanInfo findActivePlan(String userId) {
-        return planService.listPlans(userId).stream()
-                .filter(p -> p.getStatus() != null && "ACTIVE".equals(p.getStatus().name()))
-                .findFirst()
+        return planService.findActivePlan(userId)
                 .map(p -> new ActivePlanInfo(
                         p.getId(), p.getTitle(),
                         p.getStatus().name(),
@@ -243,7 +241,8 @@ public class McpContextTools {
                 .collect(Collectors.toSet());
         if (trainingIds.isEmpty()) return Map.of();
         Map<String, String> titles = new HashMap<>(trainingIds.size());
-        for (Training t : trainingRepository.findAllById(new ArrayList<>(trainingIds))) {
+        // Block-free projection: only the titles are needed here.
+        for (Training t : trainingRepository.findSummariesByIdIn(trainingIds)) {
             titles.put(t.getId(), t.getTitle());
         }
         return titles;

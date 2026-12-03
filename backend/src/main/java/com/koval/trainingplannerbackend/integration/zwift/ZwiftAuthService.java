@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClientException;
+import com.koval.trainingplannerbackend.config.RestTemplates;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.Map;
@@ -31,7 +32,7 @@ public class ZwiftAuthService {
     @Value("${zwift.enabled:false}")
     private boolean enabled;
 
-    private final RestTemplate restTemplate = new RestTemplate();
+    private final RestTemplate restTemplate = RestTemplates.withTimeouts();
 
     public boolean isEnabled() {
         return enabled;

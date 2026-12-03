@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 /**
  * MCP tool adapter for scheduling operations (self-assign, mark complete, etc.).
@@ -55,11 +56,14 @@ public class McpSchedulingTools {
             @ToolParam(description = "End date inclusive (YYYY-MM-DD)") LocalDate to,
             @ToolParam(required = false, description = "Coached athlete's user ID. Omit/null for your own schedule.") String athleteId) {
         String userId = accessResolver.resolve(athleteId).subjectId();
-        return scheduledWorkoutService.getAthleteSchedule(userId, from, to).stream()
-                .map(sw -> {
-                    String title = resolveTitle(sw.getTrainingId());
-                    return ScheduleSummary.from(sw, title);
-                }).toList();
+        List<ScheduledWorkout> workouts = scheduledWorkoutService.getAthleteSchedule(userId, from, to);
+        // One block-free query for all titles instead of a full training load per workout.
+        Map<String, String> titles = trainingService.titlesById(
+                workouts.stream().map(ScheduledWorkout::getTrainingId).toList());
+        return workouts.stream()
+                .map(sw -> ScheduleSummary.from(sw, sw.getTrainingId() == null
+                        ? "Unknown" : titles.getOrDefault(sw.getTrainingId(), "Unknown")))
+                .toList();
     }
 
     @Tool(description = "Move a scheduled workout to a different date. The status (PENDING/COMPLETED/SKIPPED) is preserved.")

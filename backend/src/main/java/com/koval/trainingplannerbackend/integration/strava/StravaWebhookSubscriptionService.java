@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.HttpClientErrorException;
+import com.koval.trainingplannerbackend.config.RestTemplates;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.Map;
@@ -21,7 +22,7 @@ public class StravaWebhookSubscriptionService {
     private static final Logger log = LoggerFactory.getLogger(StravaWebhookSubscriptionService.class);
     private static final String STRAVA_SUBSCRIPTIONS_URL = "https://www.strava.com/api/v3/push_subscriptions";
 
-    private final RestTemplate restTemplate = new RestTemplate();
+    private final RestTemplate restTemplate = RestTemplates.withTimeouts();
     private final String clientId;
     private final String clientSecret;
     private final String callbackUrl;

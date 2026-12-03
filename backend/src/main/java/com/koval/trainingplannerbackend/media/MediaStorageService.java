@@ -1,5 +1,7 @@
 package com.koval.trainingplannerbackend.media;
 
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import com.google.cloud.storage.Blob;
 import com.google.cloud.storage.BlobId;
 import com.google.cloud.storage.BlobInfo;
@@ -11,6 +13,7 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 
 import java.net.URL;
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -32,10 +35,22 @@ public class MediaStorageService {
     private final ObjectProvider<Storage> storageProvider;
     private final MediaStorageProperties properties;
 
+    /**
+     * Signed GET URLs by object name. Signing is CPU work with a local key and a remote IAM
+     * signBlob call with impersonated credentials (Cloud Run), so a feed page with many photos
+     * would otherwise pay one round trip per image variant on every load. Reusing the same URL
+     * also lets browsers cache the image bytes.
+     */
+    private final Cache<String, URL> readUrlCache;
+
     public MediaStorageService(ObjectProvider<Storage> storageProvider,
                                MediaStorageProperties properties) {
         this.storageProvider = storageProvider;
         this.properties = properties;
+        this.readUrlCache = Caffeine.newBuilder()
+                .maximumSize(20_000)
+                .expireAfterWrite(properties.getSignedUrlReadTtl().dividedBy(2))
+                .build();
     }
 
     public boolean isEnabled() {
@@ -78,6 +93,18 @@ public class MediaStorageService {
      * Issue a V4 signed GET URL valid for the configured read TTL.
      */
     public URL signedReadUrl(String objectName) {
+        return readUrlCache.get(objectName, this::signReadUrl);
+    }
+
+    /**
+     * Lower bound on how long a URL returned by {@link #signedReadUrl} stays valid: URLs are
+     * signed for the full read TTL and reused for half of it.
+     */
+    public Duration signedReadUrlMinValidity() {
+        return properties.getSignedUrlReadTtl().dividedBy(2);
+    }
+
+    private URL signReadUrl(String objectName) {
         Storage storage = requireStorage();
         BlobInfo blobInfo = BlobInfo.newBuilder(BlobId.of(properties.getBucket(), objectName)).build();
         try {

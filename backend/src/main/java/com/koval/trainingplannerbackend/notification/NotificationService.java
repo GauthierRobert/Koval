@@ -18,6 +18,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -67,6 +69,7 @@ public class NotificationService {
         List<User> users = userRepository.findAllById(userIds);
         String type = Optional.ofNullable(data).map(d -> d.getOrDefault("type", preferenceType)).orElse(preferenceType);
 
+        List<Notification> inApp = new ArrayList<>(users.size());
         for (User user : users) {
             if (preferenceType != null && !isPreferenceEnabled(user, preferenceType)) {
                 log.debug("User {} has {} preference disabled — skipping", user.getId(), preferenceType);
@@ -75,7 +78,7 @@ public class NotificationService {
 
             // Persist in-app notification regardless of FCM availability so users
             // see history even when push delivery fails.
-            persistNotification(user.getId(), type, title, body, data);
+            inApp.add(new Notification(user.getId(), type, title, body, data));
 
             List<String> tokens = user.getFcmTokens();
             if (tokens != null && !tokens.isEmpty()) {
@@ -83,6 +86,7 @@ public class NotificationService {
                 tokensByUser.put(user.getId(), new ArrayList<>(tokens));
             }
         }
+        persistNotifications(inApp);
 
         if (!fcmConfig.isAvailable()) {
             log.debug("FCM not initialized — persisted only: {}", title);
@@ -96,14 +100,14 @@ public class NotificationService {
         sendToTokens(allTokens, title, body, data, tokensByUser);
     }
 
-    private void persistNotification(String userId, String type, String title, String body,
-                                     Map<String, String> data) {
+    /** One bulk insert for the whole recipient list instead of a round trip per user. */
+    private void persistNotifications(List<Notification> notifications) {
+        if (notifications.isEmpty()) return;
         try {
-            Notification notification = new Notification(userId, type, title, body, data);
-            notificationRepository.save(notification);
+            notificationRepository.insert(notifications);
         } catch (Exception e) {
             // Persistence must never block FCM dispatch.
-            log.warn("Failed to persist notification for user {}: {}", userId, e.getMessage());
+            log.warn("Failed to persist {} notifications: {}", notifications.size(), e.getMessage());
         }
     }
 
@@ -140,15 +144,16 @@ public class NotificationService {
         ConcurrentLinkedQueue<String> staleTokens = new ConcurrentLinkedQueue<>();
 
         // Fan out token sends in parallel — one slow/timeout token shouldn't block the rest.
-        // Uses the common ForkJoinPool which is sized to CPU count; FCM POSTs are short-lived
-        // and HTTP/JSON-bound, so we trade a bit of pool pressure for substantially lower
-        // total latency on large recipient lists.
-        List<CompletableFuture<Void>> futures = tokens.stream()
-                .map(token -> CompletableFuture.runAsync(() -> sendOne(
-                        token, sendUrl, accessToken, title, body, data,
-                        successCount, failureCount, staleTokens)))
-                .toList();
-        CompletableFuture.allOf(futures.toArray(CompletableFuture[]::new)).join();
+        // One virtual thread per POST: the sends are blocking HTTP, so they must not occupy the
+        // CPU-sized common ForkJoinPool (2 threads on a small Cloud Run instance).
+        try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            List<CompletableFuture<Void>> futures = tokens.stream()
+                    .map(token -> CompletableFuture.runAsync(() -> sendOne(
+                            token, sendUrl, accessToken, title, body, data,
+                            successCount, failureCount, staleTokens), executor))
+                    .toList();
+            CompletableFuture.allOf(futures.toArray(CompletableFuture[]::new)).join();
+        }
 
         if (!staleTokens.isEmpty()) {
             removeStaleTokens(new ArrayList<>(staleTokens), tokensByUser);

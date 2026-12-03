@@ -64,6 +64,11 @@ public class ClubGazetteEdition {
     private LocalDateTime pdfGeneratedAt;
     private Long pdfSizeBytes;
 
+    /** True when a PDF was stored — also correct on projections that leave {@code pdfData} out. */
+    public boolean hasPdf() {
+        return (pdfData != null && pdfData.length > 0) || (pdfSizeBytes != null && pdfSizeBytes > 0);
+    }
+
     // ── Embedded records ─────────────────────────────────────────────────────
 
     public record WeeklyStatsSnapshot(
