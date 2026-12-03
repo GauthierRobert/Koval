@@ -98,14 +98,14 @@ public class ClubController {
     public ResponseEntity<ClubMembership> approveRequest(@PathVariable String id,
                                                           @PathVariable String membershipId) {
         String userId = SecurityUtils.getCurrentUserId();
-        return ResponseEntity.ok(clubMembershipService.approveRequest(userId, membershipId));
+        return ResponseEntity.ok(clubMembershipService.approveRequest(userId, id, membershipId));
     }
 
     @DeleteMapping("/{id}/members/{membershipId}/reject")
     public ResponseEntity<Void> rejectRequest(@PathVariable String id,
                                                @PathVariable String membershipId) {
         String userId = SecurityUtils.getCurrentUserId();
-        clubMembershipService.rejectRequest(userId, membershipId);
+        clubMembershipService.rejectRequest(userId, id, membershipId);
         return ResponseEntity.noContent().build();
     }
 

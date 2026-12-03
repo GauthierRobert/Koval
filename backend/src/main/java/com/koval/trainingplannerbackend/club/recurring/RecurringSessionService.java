@@ -8,6 +8,7 @@ import com.koval.trainingplannerbackend.club.session.ClubTrainingSession;
 import com.koval.trainingplannerbackend.club.session.ClubTrainingSessionRepository;
 import com.koval.trainingplannerbackend.club.session.SessionCategory;
 import com.koval.trainingplannerbackend.club.session.SessionPropertyMapper;
+import com.koval.trainingplannerbackend.club.session.SessionTrainingLinkService;
 import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
 import com.koval.trainingplannerbackend.config.exceptions.ValidationException;
 import org.springframework.stereotype.Service;
@@ -23,15 +24,18 @@ public class RecurringSessionService {
     private final ClubTrainingSessionRepository sessionRepository;
     private final ClubAuthorizationService authorizationService;
     private final ClubActivityService clubActivityService;
+    private final SessionTrainingLinkService trainingLinkService;
 
     public RecurringSessionService(RecurringSessionTemplateRepository templateRepository,
                                    ClubTrainingSessionRepository sessionRepository,
                                    ClubAuthorizationService authorizationService,
-                                   ClubActivityService clubActivityService) {
+                                   ClubActivityService clubActivityService,
+                                   SessionTrainingLinkService trainingLinkService) {
         this.templateRepository = templateRepository;
         this.sessionRepository = sessionRepository;
         this.authorizationService = authorizationService;
         this.clubActivityService = clubActivityService;
+        this.trainingLinkService = trainingLinkService;
     }
 
     public RecurringSessionTemplate createTemplate(String userId, String clubId,
@@ -41,6 +45,10 @@ public class RecurringSessionService {
             authorizationService.requireActiveMember(userId, clubId);
         } else {
             authorizationService.requireAdminOrCoach(userId, clubId);
+        }
+
+        if (req.linkedTrainingId() != null) {
+            trainingLinkService.requireReadableTraining(userId, req.linkedTrainingId());
         }
 
         RecurringSessionTemplate template = new RecurringSessionTemplate();
@@ -56,6 +64,9 @@ public class RecurringSessionService {
         RecurringSessionTemplate template = templateRepository.findById(templateId)
                 .orElseThrow(() -> new ResourceNotFoundException("Template not found"));
         authorizationService.requireAdminOrCoach(userId, template.getClubId());
+        if (req.linkedTrainingId() != null && !req.linkedTrainingId().equals(template.getLinkedTrainingId())) {
+            trainingLinkService.requireReadableTraining(userId, req.linkedTrainingId());
+        }
 
         SessionPropertyMapper.applyRequest(req, template);
         return templateRepository.save(template);

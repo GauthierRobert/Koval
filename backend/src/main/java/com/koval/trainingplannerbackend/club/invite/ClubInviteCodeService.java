@@ -17,7 +17,6 @@ import com.koval.trainingplannerbackend.config.exceptions.ValidationException;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,6 +33,7 @@ public class ClubInviteCodeService {
     private static final String CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     private static final int CODE_LENGTH = 8;
     private static final SecureRandom RANDOM = new SecureRandom();
+    private static final String INVITE_CODES_CACHE = "clubInviteCodes";
 
     private final ClubInviteCodeRepository clubInviteCodeRepository;
     private final ClubGroupRepository clubGroupRepository;
@@ -141,9 +141,15 @@ public class ClubInviteCodeService {
     }
 
     private void evictInviteCodesCache(String clubId) {
-        Cache cache = cacheManager.getCache("clubInviteCodes");
+        evict(INVITE_CODES_CACHE, clubId);
+        // Redeeming may activate a membership: drop the cached active-member list too.
+        evict("clubActiveMemberIds", clubId);
+    }
+
+    private void evict(String cacheName, String key) {
+        Cache cache = cacheManager.getCache(cacheName);
         if (cache != null) {
-            cache.evict(clubId);
+            cache.evict(key);
         }
     }
 
@@ -152,9 +158,21 @@ public class ClubInviteCodeService {
         return clubInviteCodeRepository.findByClubId(clubId);
     }
 
-    @Cacheable(value = "clubInviteCodes", key = "#clubId")
+    /**
+     * Lists a club's invite codes for an admin/coach. Authorization runs on every call, outside
+     * the cache: the cached value is keyed by club only, so a cache hit must never skip the check.
+     */
     public List<ClubInviteCodeResponse> getClubInviteCodeResponses(String userId, String clubId) {
-        List<ClubInviteCode> codes = getClubInviteCodes(userId, clubId);
+        authorizationService.requireAdminOrCoach(userId, clubId);
+        Cache cache = cacheManager.getCache(INVITE_CODES_CACHE);
+        if (cache == null) {
+            return loadInviteCodeResponses(clubId);
+        }
+        return cache.get(clubId, () -> loadInviteCodeResponses(clubId));
+    }
+
+    private List<ClubInviteCodeResponse> loadInviteCodeResponses(String clubId) {
+        List<ClubInviteCode> codes = clubInviteCodeRepository.findByClubId(clubId);
 
         // Batch-load group names
         List<String> groupIds = codes.stream()

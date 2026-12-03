@@ -112,7 +112,7 @@ public class McpClubTools {
         }
     }
 
-    @Tool(description = "Get full detail of a single club: name, description, location, logo, visibility, member count, owner, and the current user's membership status/role within it.")
+    @Tool(description = "Get full detail of a single club: name, description, location, logo, visibility, member count, owner, and the current user's membership status/role within it. For a PRIVATE club the user is not an active member of, location, owner and creation date are omitted.")
     public ClubDetailResponse getClub(
             @ToolParam(description = "Club ID") String clubId) {
         if (clubId == null || clubId.isBlank()) throw new IllegalArgumentException("clubId is required.");
@@ -120,7 +120,10 @@ public class McpClubTools {
         return clubService.getClubDetail(clubId, userId);
     }
 
-    @Tool(description = "Link a training workout to a club session so participants can follow the structured workout.")
+    @Tool(description = "Link a training workout to a club session so participants can follow the structured workout. "
+            + "Requires COACH, ADMIN or OWNER role in the club; the session must belong to that club. "
+            + "Linking shares the training with the whole club, so the training must be one the user owns "
+            + "(or coaches the owner of), unless it is already shared with this club.")
     public String linkTrainingToSession(
             @ToolParam(description = "Club ID") String clubId,
             @ToolParam(description = "Session ID") String sessionId,

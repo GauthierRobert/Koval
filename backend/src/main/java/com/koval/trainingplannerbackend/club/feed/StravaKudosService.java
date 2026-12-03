@@ -3,6 +3,8 @@ package com.koval.trainingplannerbackend.club.feed;
 import com.koval.trainingplannerbackend.auth.User;
 import com.koval.trainingplannerbackend.auth.UserService;
 import com.koval.trainingplannerbackend.club.feed.dto.KudosResponse;
+import com.koval.trainingplannerbackend.club.membership.ClubAuthorizationService;
+import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
 import com.koval.trainingplannerbackend.integration.strava.StravaApiClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,31 +24,37 @@ public class StravaKudosService {
     private final UserService userService;
     private final StravaApiClient stravaApiClient;
     private final ClubFeedSseBroadcaster broadcaster;
+    private final ClubAuthorizationService authorizationService;
 
     public StravaKudosService(ClubFeedEventRepository feedEventRepository,
                               UserService userService,
                               StravaApiClient stravaApiClient,
-                              ClubFeedSseBroadcaster broadcaster) {
+                              ClubFeedSseBroadcaster broadcaster,
+                              ClubAuthorizationService authorizationService) {
         this.feedEventRepository = feedEventRepository;
         this.userService = userService;
         this.stravaApiClient = stravaApiClient;
         this.broadcaster = broadcaster;
+        this.authorizationService = authorizationService;
     }
 
     /**
      * Give Strava kudos from the requesting user to all athletes in a feed event
-     * who have a linked Strava activity.
+     * who have a linked Strava activity. The caller must be an active member of {@code clubId}
+     * and the event must belong to that club.
      */
-    public KudosResponse giveKudosToAll(String requestingUserId, String feedEventId) {
+    public KudosResponse giveKudosToAll(String requestingUserId, String clubId, String feedEventId) {
+        authorizationService.requireActiveMember(requestingUserId, clubId);
+        ClubFeedEvent event = feedEventRepository.findById(feedEventId)
+                .filter(e -> clubId.equals(e.getClubId()))
+                .orElseThrow(() -> new ResourceNotFoundException("Feed event not found"));
+
         User requestingUser = userService.findById(requestingUserId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
         if (requestingUser.getStravaRefreshToken() == null || requestingUser.getStravaRefreshToken().isBlank()) {
             throw new IllegalStateException("Strava is not connected for this user");
         }
-
-        ClubFeedEvent event = feedEventRepository.findById(feedEventId)
-                .orElseThrow(() -> new IllegalArgumentException("Feed event not found"));
 
         if (event.getKudosGivenBy().contains(requestingUserId)) {
             throw new IllegalStateException("Kudos already given by this user");

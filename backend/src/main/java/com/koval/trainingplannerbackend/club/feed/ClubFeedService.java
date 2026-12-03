@@ -28,6 +28,8 @@ import java.util.function.Function;
 @Service
 public class ClubFeedService {
 
+    private static final int MAX_PAGE_SIZE = 100;
+
     private static final Logger log = LoggerFactory.getLogger(ClubFeedService.class);
 
     private final ClubFeedEventRepository feedEventRepository;
@@ -59,8 +61,10 @@ public class ClubFeedService {
 
         List<ClubFeedEvent> pinnedEvents = feedEventRepository
                 .findByClubIdAndPinnedTrueOrderByCreatedAtDesc(clubId);
+        int safePage = Math.max(page, 0);
+        int safeSize = Math.clamp(size, 1, MAX_PAGE_SIZE);
         List<ClubFeedEvent> rawPage = feedEventRepository
-                .findByClubIdOrderByCreatedAtDesc(clubId, PageRequest.of(page, size));
+                .findByClubIdOrderByCreatedAtDesc(clubId, PageRequest.of(safePage, safeSize));
         List<ClubFeedEvent> pageEvents = rawPage.stream()
                 .filter(e -> !Boolean.TRUE.equals(e.getPinned())) // exclude pinned from timeline
                 .toList();
@@ -78,8 +82,8 @@ public class ClubFeedService {
                 .toList();
 
         // Judge on the unfiltered page: dropping pinned events must not end paging early.
-        boolean hasMore = rawPage.size() == size;
-        return new ClubFeedResponse(pinned, items, page, hasMore);
+        boolean hasMore = rawPage.size() == safeSize;
+        return new ClubFeedResponse(pinned, items, safePage, hasMore);
     }
 
     /**

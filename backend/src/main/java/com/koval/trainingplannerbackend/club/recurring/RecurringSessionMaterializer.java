@@ -33,8 +33,27 @@ public class RecurringSessionMaterializer {
     }
 
     public ClubTrainingSession resolveOrMaterialize(String sessionId) {
+        return resolve(sessionId, null);
+    }
+
+    /**
+     * Like {@link #resolveOrMaterialize(String)} but requires the session (or, for a virtual id,
+     * its recurring template) to belong to {@code clubId}. The club check runs before a virtual
+     * occurrence is materialized, so a caller can never create a session in another club.
+     *
+     * @throws ResourceNotFoundException if the session does not exist or belongs to another club
+     */
+    public ClubTrainingSession resolveOrMaterializeInClub(String sessionId, String clubId) {
+        if (clubId == null) {
+            throw new ResourceNotFoundException("Session", sessionId);
+        }
+        return resolve(sessionId, clubId);
+    }
+
+    private ClubTrainingSession resolve(String sessionId, String expectedClubId) {
         if (!isVirtualId(sessionId)) {
             return sessionRepository.findById(sessionId)
+                    .filter(s -> expectedClubId == null || expectedClubId.equals(s.getClubId()))
                     .orElseThrow(() -> new ResourceNotFoundException("Session", sessionId));
         }
         String[] parts = sessionId.split(":", 3);
@@ -53,10 +72,15 @@ public class RecurringSessionMaterializer {
                 .findByRecurringTemplateIdAndScheduledAtBetween(
                         templateId, date.atStartOfDay(), date.plusDays(1).atStartOfDay());
         if (!existing.isEmpty()) {
-            return existing.getFirst();
+            ClubTrainingSession session = existing.getFirst();
+            if (expectedClubId != null && !expectedClubId.equals(session.getClubId())) {
+                throw new ResourceNotFoundException("Session", sessionId);
+            }
+            return session;
         }
 
         RecurringSessionTemplate template = templateRepository.findById(templateId)
+                .filter(t -> expectedClubId == null || expectedClubId.equals(t.getClubId()))
                 .orElseThrow(() -> new ResourceNotFoundException("RecurringSessionTemplate", templateId));
         validateOccurrence(template, date);
         return sessionRepository.save(buildSession(template, date, false));

@@ -87,6 +87,9 @@ paths:
     get:
       operationId: getClubDetail
       summary: Get club detail
+      description: >
+        For a PRIVATE club the caller is not an active member of (including a pending
+        join request), location, ownerId and createdAt are null.
       parameters:
         - name: id
           in: path
