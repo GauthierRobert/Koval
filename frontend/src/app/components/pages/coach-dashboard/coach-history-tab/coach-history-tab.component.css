@@ -85,7 +85,7 @@
 .back-btn:hover {
   background: var(--accent-subtle);
   border-color: var(--accent-border);
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 /* ── Responsive ── */

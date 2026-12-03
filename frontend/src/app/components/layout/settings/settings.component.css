@@ -196,7 +196,7 @@ h3 {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: oklch(0.78 0.14 130);
+  color: color-mix(in srgb, oklch(0.78 0.14 130) var(--text-tint-mix), var(--text-tint-target));
 }
 
 .cp-derived-values {
@@ -457,7 +457,7 @@ h3 {
 .lang-option.active {
   background: rgba(255, 157, 0, 0.12);
   border-color: var(--accent-color, #ff9d00);
-  color: var(--accent-color, #ff9d00);
+  color: var(--accent-text);
 }
 
 .actions-bar {
@@ -620,4 +620,9 @@ h3 {
     max-height: calc(100vh - 48px);
     border-radius: 16px;
   }
+}
+
+/* The lime label needs a deeper shade to stay readable on light surfaces. */
+:host-context([data-theme='light']) .cp-derived-label {
+  color: oklch(0.45 0.12 130);
 }

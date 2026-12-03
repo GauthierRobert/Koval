@@ -1,6 +1,6 @@
-import {ChangeDetectionStrategy, Component, Input} from '@angular/core';
-import {CommonModule} from '@angular/common';
-import {MentionRef} from '../../../models/club.model';
+import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { MentionRef } from '../../../models/club.model';
 
 interface Segment {
   kind: 'text' | 'mention';
@@ -25,9 +25,12 @@ interface Segment {
     </span>
   `,
   styles: `
-    .mention-text { white-space: pre-wrap; word-break: break-word; }
+    .mention-text {
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
     .mention {
-      color: var(--accent-color);
+      color: var(--accent-text);
       background: var(--accent-subtle);
       padding: 0 4px;
       border-radius: var(--radius-sm);
@@ -36,7 +39,7 @@ interface Segment {
   `,
 })
 export class KovalMentionTextComponent {
-  @Input({required: true}) text = '';
+  @Input({ required: true }) text = '';
   @Input() mentions: MentionRef[] = [];
 
   /**
@@ -46,7 +49,7 @@ export class KovalMentionTextComponent {
   get segments(): Segment[] {
     const text = this.text ?? '';
     if (!this.mentions || this.mentions.length === 0) {
-      return [{kind: 'text', text}];
+      return [{ kind: 'text', text }];
     }
 
     // Build a regex matching all mention display names; longest first to avoid
@@ -57,7 +60,7 @@ export class KovalMentionTextComponent {
       .sort((a, b) => b.length - a.length)
       .map((d) => d.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
 
-    if (escaped.length === 0) return [{kind: 'text', text}];
+    if (escaped.length === 0) return [{ kind: 'text', text }];
 
     const re = new RegExp(`@(${escaped.join('|')})`, 'g');
     const out: Segment[] = [];
@@ -65,7 +68,7 @@ export class KovalMentionTextComponent {
     let m: RegExpExecArray | null;
     while ((m = re.exec(text)) !== null) {
       if (m.index > cursor) {
-        out.push({kind: 'text', text: text.slice(cursor, m.index)});
+        out.push({ kind: 'text', text: text.slice(cursor, m.index) });
       }
       const matched = this.mentions.find((mr) => mr.displayName === m![1]);
       out.push({
@@ -76,8 +79,8 @@ export class KovalMentionTextComponent {
       cursor = m.index + m[0].length;
     }
     if (cursor < text.length) {
-      out.push({kind: 'text', text: text.slice(cursor)});
+      out.push({ kind: 'text', text: text.slice(cursor) });
     }
-    return out.length > 0 ? out : [{kind: 'text', text}];
+    return out.length > 0 ? out : [{ kind: 'text', text }];
   }
 }

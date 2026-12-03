@@ -145,7 +145,7 @@
 }
 
 .field-hint.computed {
-  color: var(--primary-color, #ff9d00);
+  color: var(--accent-text);
   font-style: normal;
   font-weight: 600;
 }

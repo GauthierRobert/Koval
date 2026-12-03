@@ -81,7 +81,7 @@
 
 .view-tab.active {
   background: var(--accent-subtle);
-  color: var(--accent-color);
+  color: var(--accent-text);
   box-shadow: 0 0 0 1px var(--accent-border);
 }
 
@@ -108,7 +108,7 @@
 
 .nav-arrow-btn:hover:not(:disabled) {
   background: var(--accent-subtle);
-  color: var(--accent-color);
+  color: var(--accent-text);
   border-color: var(--accent-border);
 }
 
@@ -237,7 +237,7 @@
 .tool-btn:hover:not(:disabled) {
   background: var(--accent-subtle);
   border-color: var(--accent-border);
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .tool-btn:disabled {
@@ -380,7 +380,7 @@
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: var(--accent-color);
+  color: var(--accent-text);
   white-space: nowrap;
 }
 
@@ -440,7 +440,7 @@
 }
 
 .rpe-tick.active {
-  color: var(--accent-color);
+  color: var(--accent-text);
   opacity: 1;
 }
 
@@ -453,7 +453,7 @@
 }
 
 .rpe-value.set {
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 /* ─── Stats panel (single glass row with compartmented cells) ────
@@ -499,7 +499,7 @@
 }
 
 .stat-cell.accent .stat-label {
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 /* All stat values share the same font family, size, and weight so the

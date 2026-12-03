@@ -83,7 +83,7 @@
 
 .step-absolute {
   font-size: 10px;
-  color: var(--accent-color);
+  color: var(--accent-text);
   font-weight: 600;
   white-space: nowrap;
   text-align: right;

@@ -23,7 +23,7 @@
   font-weight: 800;
   letter-spacing: 4px;
   text-transform: uppercase;
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .session-header__title {
@@ -66,7 +66,7 @@
 }
 
 .nav-btn:hover {
-  color: var(--accent-color);
+  color: var(--accent-text);
   border-color: var(--accent-color);
   background: var(--accent-subtle);
 }
@@ -98,7 +98,7 @@
   user-select: none;
 }
 
-.filter-checkbox input[type="checkbox"] {
+.filter-checkbox input[type='checkbox'] {
   accent-color: var(--accent-color);
   cursor: pointer;
 }
@@ -128,12 +128,12 @@
 
 .day-cell:hover {
   border-color: var(--accent-color);
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .day-cell--selected {
   border-color: var(--accent-color);
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .day-cell__weekday {
@@ -143,7 +143,9 @@
   opacity: 0.7;
 }
 
-.day-cell--selected .day-cell__weekday { opacity: 1; }
+.day-cell--selected .day-cell__weekday {
+  opacity: 1;
+}
 
 .day-cell__num {
   font-family: var(--font-display);
@@ -276,7 +278,7 @@ textarea.input {
 .gpx-badge {
   font-size: 9px;
   font-weight: 600;
-  color: var(--accent-color);
+  color: var(--accent-text);
   background: var(--accent-subtle);
   padding: 1px 6px;
   border-radius: var(--radius-sm);

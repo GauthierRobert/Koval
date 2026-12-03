@@ -162,7 +162,7 @@ const DEFAULT_ACCEPT =
         align-self: flex-start;
       }
       .kau-btn:hover:not(:disabled) {
-        color: var(--accent-color);
+        color: var(--accent-text);
       }
       .kau-btn:disabled {
         opacity: 0.4;
@@ -195,7 +195,7 @@ const DEFAULT_ACCEPT =
         display: inline-flex;
       }
       .kau-icon[data-kind='image'] {
-        color: var(--accent-color);
+        color: var(--accent-text);
       }
       .kau-name {
         flex: 1;

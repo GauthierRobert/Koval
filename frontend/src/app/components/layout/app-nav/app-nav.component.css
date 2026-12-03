@@ -231,7 +231,7 @@
 }
 
 .nav-item.is-active app-nav-icon {
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .nav-item.is-active::before {
@@ -659,7 +659,7 @@
   }
 
   .tab.is-active {
-    color: var(--accent-color);
+    color: var(--accent-text);
   }
 
   .user-menu {

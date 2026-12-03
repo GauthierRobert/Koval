@@ -155,7 +155,7 @@ import { CloseOnEscapeDirective } from '../close-on-escape/close-on-escape.direc
       .link-btn {
         background: none;
         border: none;
-        color: var(--accent-color);
+        color: var(--accent-text);
         cursor: pointer;
         font-size: 12px;
         padding: 4px 6px;

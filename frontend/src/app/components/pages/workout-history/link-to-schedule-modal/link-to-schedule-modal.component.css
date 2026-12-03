@@ -117,7 +117,7 @@
 .candidate-score {
   font-size: 0.75rem;
   font-weight: 700;
-  color: var(--accent-color);
+  color: var(--accent-text);
   padding: 2px 8px;
   border-radius: var(--radius-pill, 999px);
   background: color-mix(in srgb, var(--accent-color) 14%, transparent);

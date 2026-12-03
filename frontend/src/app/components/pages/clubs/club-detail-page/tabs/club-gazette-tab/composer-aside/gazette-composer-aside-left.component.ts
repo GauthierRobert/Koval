@@ -131,7 +131,7 @@ import { ClubGazetteEditionResponse } from '../../../../../../../models/club-gaz
         font-size: var(--text-xs);
         letter-spacing: 0.14em;
         text-transform: uppercase;
-        color: var(--accent-color);
+        color: var(--accent-text);
         font-weight: 700;
       }
 
@@ -151,7 +151,7 @@ import { ClubGazetteEditionResponse } from '../../../../../../../models/club-gaz
         color: var(--text-muted);
       }
       .status {
-        color: var(--accent-color);
+        color: var(--accent-text);
         font-weight: 600;
       }
       .status-dot {
@@ -219,7 +219,7 @@ import { ClubGazetteEditionResponse } from '../../../../../../../models/club-gaz
         content: '·';
         position: absolute;
         left: 0;
-        color: var(--accent-color);
+        color: var(--accent-text);
         font-weight: 700;
       }
       .tip-card b {

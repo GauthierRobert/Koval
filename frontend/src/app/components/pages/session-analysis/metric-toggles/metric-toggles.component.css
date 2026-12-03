@@ -42,7 +42,7 @@
   opacity: 1;
 }
 .t-ic.power {
-  color: var(--accent-color, #ff9d00);
+  color: var(--accent-text);
 }
 .t-ic.hr {
   color: #e74c3c;
@@ -54,7 +54,7 @@
   color: #22d3ee;
 }
 .t-ic.drift {
-  color: var(--accent-color, #ff9d00);
+  color: var(--accent-text);
 }
 
 /* ── Cardiac-drift interpretation popover ─────────────────────────────── */

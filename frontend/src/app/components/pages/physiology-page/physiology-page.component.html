@@ -152,7 +152,9 @@
             [style.flex]="getZoneBarFlex(z)"
             [style.background]="getZoneColor(i)"
           >
-            <span class="seg-label">{{ z.label }}</span>
+            <span class="seg-label" [style.color]="labelColorOn(getZoneColor(i))">{{
+              z.label
+            }}</span>
           </div>
         }
       </div>
@@ -230,7 +232,11 @@
                 [style.flex]="getZoneBarFlex(z)"
                 [style.background]="getZoneColorForSystem(i, sys)"
               >
-                <span class="seg-label">{{ z.label }}</span>
+                <span
+                  class="seg-label"
+                  [style.color]="labelColorOn(getZoneColorForSystem(i, sys))"
+                  >{{ z.label }}</span
+                >
               </div>
             }
           </div>

@@ -147,7 +147,7 @@
 
 .load-more-btn:hover {
   border-color: var(--accent-color);
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 /* ── Empty State ── */

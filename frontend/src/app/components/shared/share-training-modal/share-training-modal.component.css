@@ -23,7 +23,9 @@ select {
   outline: none;
 }
 
-select:focus { border-color: var(--accent-color); }
+select:focus {
+  border-color: var(--accent-color);
+}
 
 .tag-selector {
   display: flex;
@@ -45,13 +47,13 @@ select:focus { border-color: var(--accent-color); }
 
 .tag-chip:hover {
   background: rgba(255, 157, 0, 0.12);
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .tag-chip.selected {
   background: rgba(255, 157, 0, 0.2);
   border-color: var(--accent-color);
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .hint {
@@ -72,5 +74,10 @@ select:focus { border-color: var(--accent-color); }
   align-self: flex-start;
 }
 
-.save-btn:hover { filter: brightness(1.15); }
-.save-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.save-btn:hover {
+  filter: brightness(1.15);
+}
+.save-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

@@ -270,7 +270,7 @@ $btn-inner-light: var(--shadow-inner-light);
 
   &:hover {
     background: var(--overlay-10);
-    color: var(--accent-color);
+    color: var(--accent-text);
     transform: translateX(-2px);
   }
 }

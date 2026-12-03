@@ -170,7 +170,7 @@ const BADGE_GLYPH: Record<SpotlightBadge, string> = {
       color: var(--dev-accent-color);
     }
     .spotlight-badge[data-badge='PR'] {
-      color: var(--accent-color);
+      color: var(--accent-text);
     }
     .spotlight-badge[data-badge='GRIT'] {
       color: var(--danger-color);
@@ -192,7 +192,7 @@ const BADGE_GLYPH: Record<SpotlightBadge, string> = {
       font-weight: 500;
     }
     .spotlight-action-link:hover {
-      color: var(--accent-color);
+      color: var(--accent-text);
     }
     .spotlight-action-link--danger:hover {
       color: var(--danger-color);

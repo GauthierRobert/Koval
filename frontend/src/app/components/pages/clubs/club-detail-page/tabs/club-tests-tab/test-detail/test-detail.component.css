@@ -26,7 +26,7 @@
   font-weight: 800;
   letter-spacing: 0.4em;
   text-transform: uppercase;
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .test-detail__title-row {
@@ -73,7 +73,7 @@
 
 .badge--competition {
   background: var(--accent-subtle);
-  color: var(--accent-color);
+  color: var(--accent-text);
   border: 1px solid var(--accent-border);
 }
 
@@ -224,7 +224,7 @@ select.form-input {
   padding: 0 6px;
   border-radius: var(--radius-sm);
   background: var(--accent-subtle);
-  color: var(--accent-color);
+  color: var(--accent-text);
   font-size: 11px;
   font-weight: 700;
 }
@@ -329,7 +329,7 @@ th.col-num {
 }
 
 .col-ref {
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .col-athlete {
@@ -356,9 +356,18 @@ th.col-num {
   color: var(--text-muted);
 }
 
-.rank-badge.rank-1 { color: #ffd700; background: rgba(255, 215, 0, 0.12); }
-.rank-badge.rank-2 { color: #c0c0c0; background: rgba(192, 192, 192, 0.12); }
-.rank-badge.rank-3 { color: #cd7f32; background: rgba(205, 127, 50, 0.15); }
+.rank-badge.rank-1 {
+  color: #ffd700;
+  background: rgba(255, 215, 0, 0.12);
+}
+.rank-badge.rank-2 {
+  color: #c0c0c0;
+  background: rgba(192, 192, 192, 0.12);
+}
+.rank-badge.rank-3 {
+  color: #cd7f32;
+  background: rgba(205, 127, 50, 0.15);
+}
 
 .row-actions {
   display: inline-flex;
@@ -386,12 +395,12 @@ th.col-num {
 }
 
 .btn-link--accent {
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .btn-link--accent:hover {
   background: var(--accent-subtle);
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 /* ── Empty state (matches other tabs) ─────────────────────── */

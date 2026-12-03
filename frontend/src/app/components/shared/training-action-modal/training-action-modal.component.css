@@ -80,7 +80,9 @@
   padding: 10px 0;
   cursor: pointer;
   border-bottom: 2px solid transparent;
-  transition: color 0.2s, border-color 0.2s;
+  transition:
+    color 0.2s,
+    border-color 0.2s;
 }
 
 .mode-tab:hover {
@@ -88,7 +90,7 @@
 }
 
 .mode-tab.active {
-  color: var(--primary-color);;
+  color: var(--accent-text);
   border-bottom-color: var(--primary-color);
 }
 
@@ -134,7 +136,7 @@
   padding: 2px 10px;
   border-radius: 4px;
   background: rgba(99, 102, 241, 0.15);
-  color: var(--primary-color);;
+  color: var(--accent-text);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -249,7 +251,9 @@
 }
 
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* --- Select existing tab --- */
@@ -288,11 +292,13 @@
 
 .training-item {
   padding: 12px 14px;
-  background: var(--surface-raised);;
+  background: var(--surface-raised);
   border: 1px solid var(--glass-border);
   border-radius: 8px;
   cursor: pointer;
-  transition: background 0.2s, border-color 0.2s;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
 }
 
 .training-item:hover {
@@ -340,7 +346,7 @@
 }
 
 /* --- Date picker --- */
-input[type="date"].field-select {
+input[type='date'].field-select {
   color-scheme: dark;
 }
 
@@ -416,7 +422,7 @@ input[type="date"].field-select {
   padding: 4px 0;
 }
 
-.checkbox-label input[type="checkbox"] {
+.checkbox-label input[type='checkbox'] {
   accent-color: #6366f1;
 }
 

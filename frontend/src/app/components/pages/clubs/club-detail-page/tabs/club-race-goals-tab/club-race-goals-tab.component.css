@@ -40,7 +40,7 @@
 
 .season-nav:hover {
   background: var(--accent-subtle);
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .season-label {
@@ -115,7 +115,7 @@
   align-items: center;
   justify-content: center;
   background: var(--accent-subtle);
-  color: var(--accent-color);
+  color: var(--accent-text);
   font-size: 8px;
   font-weight: 700;
 }
@@ -226,7 +226,7 @@
   justify-content: center;
   border-radius: 10px;
   background: var(--accent-subtle);
-  color: var(--accent-color);
+  color: var(--accent-text);
   flex-shrink: 0;
 }
 
@@ -245,7 +245,7 @@
   padding: 2px 8px;
   border-radius: var(--radius-sm);
   background: var(--accent-subtle);
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .days-badge.soon {
@@ -298,7 +298,7 @@
   align-items: center;
   justify-content: center;
   background: var(--accent-subtle);
-  color: var(--accent-color);
+  color: var(--accent-text);
   font-size: 10px;
   font-weight: 700;
 }
@@ -326,7 +326,7 @@
 .view-members-btn:hover {
   background: var(--accent-subtle);
   border-color: var(--accent-border);
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 /* ── Members Modal ── */
@@ -427,7 +427,7 @@
   align-items: center;
   justify-content: center;
   background: var(--accent-subtle);
-  color: var(--accent-color);
+  color: var(--accent-text);
   font-size: 11px;
   font-weight: 700;
   flex-shrink: 0;

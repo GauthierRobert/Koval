@@ -112,7 +112,7 @@ import { ErrorToastService } from '../../../services/error-toast.service';
 
       .error-toast-action:hover {
         background: var(--accent-subtle);
-        color: var(--accent-color);
+        color: var(--accent-text);
         border-color: var(--accent-color);
       }
 

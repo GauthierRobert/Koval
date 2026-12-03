@@ -87,7 +87,7 @@ import { formatGoalDate, getDaysUntil } from '../../../../../../../utils/club-se
     .goal-countdown {
       font-size: var(--text-sm);
       font-weight: 700;
-      color: var(--accent-color);
+      color: var(--accent-text);
     }
     .goal-info {
       display: flex;

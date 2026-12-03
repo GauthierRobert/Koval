@@ -136,7 +136,7 @@
 }
 
 .metric-toggle-label.active {
-  color: var(--primary-color, #ff9d00);
+  color: var(--accent-text);
 }
 
 .metric-toggle-divider {

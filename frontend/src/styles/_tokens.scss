@@ -28,6 +28,11 @@
   --info-text: oklch(0.72 0.18 295);
 
   --accent-color: var(--primary-color);
+  /* Accent used as text colour; light themes darken it below so it stays readable (AA). */
+  --accent-text: var(--accent-color);
+  /* Coloured text (sport, metric, tag tints) is mixed toward black by this much less in light themes. */
+  --text-tint-mix: 80%;
+  --text-tint-target: white;
   --accent-color-2: oklch(0.6 0.18 45); // second stop in gradient
   --accent-glow: oklch(0.75 0.18 65 / 0.3); // for glow shadows
   --accent-glow-soft: oklch(0.75 0.18 65 / 0.08);
@@ -314,6 +319,14 @@
 // their pack file using `&[data-theme='light']`.
 // ═══════════════════════════════════════════════════════════════
 [data-theme='light'] {
+  --accent-text: color-mix(in srgb, var(--accent-color) 62%, black);
+  --text-tint-mix: 62%;
+  --text-tint-target: black;
+  --ai-color-strong: #4f46e5;
+  /* Translucent mid-grey text reads too faint on white: keep it at AA. */
+  --text-45: rgba(var(--text-channel), 0.6);
+  --text-50: rgba(var(--text-channel), 0.6);
+  --text-55: rgba(var(--text-channel), 0.62);
   --bg-color: #f8f8fc;
   --surface-color: #ffffff;
   --surface-card: rgba(255, 255, 255, 0.95);

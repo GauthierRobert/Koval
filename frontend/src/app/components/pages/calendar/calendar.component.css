@@ -32,7 +32,7 @@
 }
 
 .highlight {
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .header-right {
@@ -180,7 +180,7 @@
 }
 
 .prefs-btn:hover {
-  color: var(--accent-color);
+  color: var(--accent-text);
   border-color: var(--accent-border);
 }
 

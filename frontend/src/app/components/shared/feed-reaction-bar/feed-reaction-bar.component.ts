@@ -99,7 +99,7 @@ interface ReactionRow {
     }
     .reaction-chip.active {
       background: var(--accent-subtle);
-      color: var(--accent-color);
+      color: var(--accent-text);
     }
     .reaction-chip .emoji {
       font-size: 13px;
@@ -122,7 +122,7 @@ interface ReactionRow {
       cursor: pointer;
     }
     .reaction-add:hover {
-      color: var(--accent-color);
+      color: var(--accent-text);
       border-color: var(--accent-color);
     }
   `,

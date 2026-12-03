@@ -49,8 +49,7 @@
 }
 
 .rp-eyebrow--accent {
-  color: var(--accent-color);
-  opacity: 0.85;
+  color: var(--accent-text);
 }
 
 .rp-title {
@@ -64,7 +63,7 @@
 }
 
 .rp-title-accent {
-  color: var(--accent-color);
+  color: var(--accent-text);
   font-weight: 800;
 }
 
@@ -289,7 +288,7 @@
   font-family: var(--font-display);
   font-size: 9.5px;
   font-weight: 700;
-  color: var(--accent-color);
+  color: var(--accent-text);
   background: var(--accent-subtle);
   border: 1px solid var(--accent-border);
   border-radius: 100px;
@@ -640,7 +639,7 @@
 }
 
 .rp-card.selected .rp-mo {
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 .rp-card.selected .rp-dom {
   color: var(--text-95);
@@ -715,7 +714,7 @@
 }
 
 .rp-card.selected .rp-dist-tag {
-  color: var(--accent-color);
+  color: var(--accent-text);
   border-color: var(--accent-border);
   background: var(--accent-subtle);
 }
@@ -803,7 +802,7 @@
   transform: translateX(2px);
 }
 .rp-card.selected .rp-arrow {
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 /* List footer */
@@ -988,7 +987,7 @@
 }
 
 .rp-hero-cd {
-  color: var(--accent-color);
+  color: var(--accent-text);
   font-weight: 700;
 }
 
@@ -1043,7 +1042,7 @@
 }
 
 .rp-stat-gpx {
-  color: var(--accent-color) !important;
+  color: var(--accent-text) !important;
 }
 
 /* Section */
@@ -1082,13 +1081,13 @@
 }
 
 .rp-leg--swim {
-  color: oklch(0.78 0.06 230);
+  color: color-mix(in srgb, oklch(0.78 0.06 230) var(--text-tint-mix), var(--text-tint-target));
 }
 .rp-leg--bike {
-  color: oklch(0.78 0.06 160);
+  color: color-mix(in srgb, oklch(0.78 0.06 160) var(--text-tint-mix), var(--text-tint-target));
 }
 .rp-leg--run {
-  color: oklch(0.78 0.07 30);
+  color: color-mix(in srgb, oklch(0.78 0.07 30) var(--text-tint-mix), var(--text-tint-target));
 }
 
 .rp-leg-tag {
@@ -1160,7 +1159,7 @@
 
 .rp-leg-upload {
   background: var(--accent-subtle);
-  color: var(--accent-color);
+  color: var(--accent-text);
   border: 1px dashed var(--accent-border);
 }
 
@@ -1181,7 +1180,7 @@
 .rp-link {
   display: inline-block;
   font-size: 11px;
-  color: var(--accent-color);
+  color: var(--accent-text);
   text-decoration: none;
   font-weight: 600;
   margin-top: 4px;
@@ -1286,7 +1285,7 @@
 .rp-action-icon:hover {
   background: var(--accent-subtle);
   border-color: var(--accent-border);
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 /* Meta footer */

@@ -172,7 +172,7 @@
   font-weight: 700;
   letter-spacing: 1.5px;
   text-transform: uppercase;
-  color: oklch(0.78 0.14 130);
+  color: color-mix(in srgb, oklch(0.78 0.14 130) var(--text-tint-mix), var(--text-tint-target));
 }
 
 .cp-derived-values {
@@ -433,4 +433,9 @@
     margin-left: 14px;
     margin-right: 14px;
   }
+}
+
+/* The lime label needs a deeper shade to stay readable on light surfaces. */
+:host-context([data-theme='light']) .cp-derived-label {
+  color: oklch(0.45 0.12 130);
 }

@@ -91,7 +91,7 @@
 
 .page-h2 b {
   font-weight: 700;
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .lib-tophd-actions {
@@ -116,7 +116,7 @@
 
 .tab-btn--manual:hover {
   border-color: var(--accent-subtle);
-  color: var(--accent-color);
+  color: var(--accent-text);
   background: var(--accent-subtle);
 }
 
@@ -185,7 +185,7 @@
 
 .fav-toggle.active {
   background: rgba(255, 157, 0, 0.12);
-  color: var(--accent-color);
+  color: var(--accent-text);
   box-shadow: 0 0 10px color-mix(in oklch, var(--accent-color) 20%, transparent);
 }
 
@@ -253,7 +253,7 @@
 .user-tag-pill.active {
   background: var(--accent-subtle);
   border-color: var(--accent-border);
-  color: var(--accent-color);
+  color: var(--accent-text);
   box-shadow: 0 0 8px color-mix(in oklch, var(--accent-color) 18%, transparent);
 }
 
@@ -341,7 +341,7 @@
 }
 
 .secondary-link:hover {
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .cta-btn {

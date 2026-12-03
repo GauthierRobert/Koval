@@ -44,7 +44,7 @@ h1 {
 }
 
 h1 .accent {
-  color: var(--accent-color, #ff6600);
+  color: var(--accent-text);
   font-weight: 400;
 }
 

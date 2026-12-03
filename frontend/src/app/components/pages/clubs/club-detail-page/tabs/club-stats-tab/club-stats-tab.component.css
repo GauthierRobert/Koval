@@ -59,7 +59,7 @@
   font-family: var(--font-display);
   font-size: 24px;
   font-weight: 800;
-  color: var(--accent-color);
+  color: var(--accent-text);
   letter-spacing: -0.02em;
   line-height: 1;
 }
@@ -101,7 +101,7 @@
   font-size: 36px;
   font-weight: 800;
   line-height: 1;
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .att-label {
@@ -178,7 +178,7 @@
 }
 
 .meta-chip.capacity {
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 /* ── Week columns ── */
@@ -267,7 +267,7 @@
 }
 
 .expand-toggle:hover {
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .expand-chevron {
@@ -498,7 +498,7 @@
 .active-rank {
   font-size: 14px;
   font-weight: 800;
-  color: var(--accent-color);
+  color: var(--accent-text);
   width: 20px;
   text-align: center;
 }
@@ -530,7 +530,7 @@
 }
 
 .metric-chip.hours {
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .metric-chip.tss {

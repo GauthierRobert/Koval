@@ -210,7 +210,7 @@ type SortColumn = 'name' | 'comments' | 'reactions' | 'sessions' | 'lastActive';
     }
     .role-pill[data-role='ADMIN'] {
       background: var(--accent-subtle);
-      color: var(--accent-color);
+      color: var(--accent-text);
     }
     .role-pill[data-role='COACH'] {
       background: var(--success-subtle);

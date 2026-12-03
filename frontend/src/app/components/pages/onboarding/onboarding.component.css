@@ -40,7 +40,7 @@
 }
 
 .accent {
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .subtitle {
@@ -70,7 +70,7 @@
 }
 
 .required {
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .optional {
@@ -108,7 +108,7 @@
 .role-btn.active {
   border-color: var(--accent-color);
   background: rgba(255, 157, 0, 0.08);
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .role-btn:hover:not(.active) {
@@ -295,7 +295,7 @@
 }
 
 .cgu-link {
-  color: var(--accent-color, #ff9d00);
+  color: var(--accent-text);
   text-decoration: underline;
 }
 

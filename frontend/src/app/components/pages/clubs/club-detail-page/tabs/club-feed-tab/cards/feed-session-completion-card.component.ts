@@ -167,7 +167,7 @@ import { uiLocale } from '../../../../../../../utils/locale.util';
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      color: var(--accent-color);
+      color: var(--accent-text);
       margin-bottom: var(--space-xs);
     }
     .card-header {
@@ -193,7 +193,7 @@ import { uiLocale } from '../../../../../../../utils/locale.util';
     .completion-count {
       font-size: var(--text-lg);
       font-weight: 700;
-      color: var(--accent-color);
+      color: var(--accent-text);
       min-width: 28px;
       text-align: center;
     }

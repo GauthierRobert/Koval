@@ -201,7 +201,7 @@ const EXPIRY_OPTIONS = [3, 7, 14];
     }
     .badge-pill.active {
       background: var(--accent-subtle);
-      color: var(--accent-color);
+      color: var(--accent-text);
     }
     .composer-actions {
       display: flex;

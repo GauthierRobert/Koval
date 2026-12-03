@@ -4,7 +4,7 @@
 }
 
 :host .accent {
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 :host .info {
   color: var(--secondary-color);
@@ -263,7 +263,7 @@
 
 .rm-marker[data-status='A'] .rm-dot {
   border-color: var(--accent-color);
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .rm-marker[data-status='B'] .rm-dot {
@@ -330,7 +330,7 @@
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--accent-color);
+  color: var(--accent-text);
   margin-bottom: 2px;
 }
 

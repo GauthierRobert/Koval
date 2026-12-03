@@ -28,7 +28,7 @@
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--accent-color);
+  color: var(--accent-text);
   background: transparent;
   border: none;
   cursor: pointer;
@@ -129,7 +129,9 @@
   line-height: 1;
   color: var(--text-dim);
   flex-shrink: 0;
-  transition: color 0.15s, transform 0.15s var(--ease-spring-gentle);
+  transition:
+    color 0.15s,
+    transform 0.15s var(--ease-spring-gentle);
 }
 
 .club-row:hover .club-chevron {

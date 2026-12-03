@@ -33,7 +33,11 @@
 .filter-pill.selected {
   background: rgba(255, 157, 0, 0.12);
   border-color: var(--pill-color, var(--accent-color));
-  color: var(--pill-color, var(--accent-color));
+  color: color-mix(
+    in srgb,
+    var(--pill-color, var(--accent-color)) var(--text-tint-mix),
+    var(--text-tint-target)
+  );
   box-shadow: 0 0 10px color-mix(in oklch, var(--pill-color, var(--accent-color)) 20%, transparent);
 }
 

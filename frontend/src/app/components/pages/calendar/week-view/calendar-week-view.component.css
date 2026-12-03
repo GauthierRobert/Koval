@@ -226,7 +226,11 @@
   display: inline-block;
   font-size: 0.55rem;
   font-weight: 800;
-  color: var(--type-color, var(--accent-color));
+  color: color-mix(
+    in srgb,
+    var(--type-color, var(--accent-color)) var(--text-tint-mix),
+    var(--text-tint-target)
+  );
   text-transform: uppercase;
   letter-spacing: 0.5px;
   white-space: nowrap;
@@ -252,7 +256,7 @@
   text-transform: uppercase;
   letter-spacing: 0.5px;
   background: color-mix(in srgb, var(--card-color) 12%, transparent);
-  color: var(--card-color);
+  color: color-mix(in srgb, var(--card-color) var(--text-tint-mix), var(--text-tint-target));
   border: none;
 }
 
@@ -263,7 +267,7 @@
 
 .status-badge--missed {
   background: color-mix(in srgb, var(--accent-color) 12%, transparent);
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .workout-card--skipped .status-badge {
@@ -306,7 +310,7 @@
 }
 
 .btn-complete {
-  color: var(--card-color);
+  color: color-mix(in srgb, var(--card-color) var(--text-tint-mix), var(--text-tint-target));
 }
 
 .btn-complete:hover {
@@ -370,7 +374,7 @@
 
 .btn-reschedule:hover {
   opacity: 1;
-  color: var(--card-color);
+  color: color-mix(in srgb, var(--card-color) var(--text-tint-mix), var(--text-tint-target));
 }
 
 /* ── Link dropdown (single button → two options) ─────────────────── */
@@ -388,7 +392,7 @@
   border-radius: 5px;
   border: none;
   background: transparent;
-  color: var(--card-color);
+  color: color-mix(in srgb, var(--card-color) var(--text-tint-mix), var(--text-tint-target));
   cursor: pointer;
   transition: all 0.15s;
 }
@@ -431,7 +435,7 @@
 
 .link-dropdown-item:hover {
   background: color-mix(in srgb, var(--card-color) 12%, transparent);
-  color: var(--card-color);
+  color: color-mix(in srgb, var(--card-color) var(--text-tint-mix), var(--text-tint-target));
 }
 
 /* ══════════════════════════════════════════════════════════════════════
@@ -509,7 +513,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--card-color);
+  color: color-mix(in srgb, var(--card-color) var(--text-tint-mix), var(--text-tint-target));
   opacity: 0.7;
   text-decoration: none;
   transition: opacity 0.15s;
@@ -596,7 +600,7 @@
   text-transform: uppercase;
   letter-spacing: 0.5px;
   background: color-mix(in srgb, var(--card-color) 12%, transparent);
-  color: var(--card-color);
+  color: color-mix(in srgb, var(--card-color) var(--text-tint-mix), var(--text-tint-target));
   border: none;
   white-space: nowrap;
 }
@@ -666,7 +670,7 @@
   align-items: center;
   gap: 4px;
   font-size: 0.62rem;
-  color: var(--card-color);
+  color: color-mix(in srgb, var(--card-color) var(--text-tint-mix), var(--text-tint-target));
   opacity: 0.85;
   overflow: hidden;
 }
@@ -680,7 +684,7 @@
 
 .linked-training-compact {
   font-size: 0.58rem;
-  color: var(--card-color);
+  color: color-mix(in srgb, var(--card-color) var(--text-tint-mix), var(--text-tint-target));
   opacity: 0.8;
   font-weight: 600;
   overflow: hidden;
@@ -777,7 +781,7 @@
 
 .add-btn:hover {
   border-color: var(--accent-color);
-  color: var(--accent-color);
+  color: var(--accent-text);
   background: var(--accent-subtle);
 }
 
@@ -796,7 +800,7 @@
 }
 
 .more-chip:hover {
-  color: var(--accent-color);
+  color: var(--accent-text);
   border-color: var(--accent-color);
   background: var(--accent-subtle);
 }
@@ -947,7 +951,7 @@
 .reschedule-workout-name {
   font-size: 13px;
   font-weight: 700;
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .reschedule-date-input {

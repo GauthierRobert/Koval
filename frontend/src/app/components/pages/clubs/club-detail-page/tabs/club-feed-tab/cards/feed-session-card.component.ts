@@ -156,7 +156,7 @@ import { formatSessionTime } from '../../../../../../../utils/club-session-date'
       padding: 1px 5px;
       border-radius: 3px;
       background: rgba(255, 157, 0, 0.15);
-      color: var(--accent-color);
+      color: var(--accent-text);
     }
     .full-pill {
       font-size: 8px;

@@ -10,7 +10,7 @@
 
 .back-btn {
   background: rgba(255, 157, 0, 0.1);
-  color: var(--accent-color);
+  color: var(--accent-text);
   border: 1px solid rgba(255, 157, 0, 0.25);
   padding: 5px 14px;
   border-radius: var(--radius-pill);
@@ -169,16 +169,20 @@
   color: var(--text-muted);
 }
 .load-badge.ctl .badge-label {
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 .load-badge.atl .badge-label {
-  color: var(--negative-color);
+  color: color-mix(in srgb, var(--negative-color) var(--text-tint-mix), var(--text-tint-target));
 }
 .load-badge.tsb.positive .badge-label {
-  color: var(--chart-tsb-positive);
+  color: color-mix(
+    in srgb,
+    var(--chart-tsb-positive) var(--text-tint-mix),
+    var(--text-tint-target)
+  );
 }
 .load-badge.tsb.negative .badge-label {
-  color: var(--metric-fatigue);
+  color: color-mix(in srgb, var(--metric-fatigue) var(--text-tint-mix), var(--text-tint-target));
 }
 
 .badge-value {
@@ -197,7 +201,7 @@
 .refresh-btn {
   background: rgba(255, 157, 0, 0.08);
   border: 1px solid rgba(255, 157, 0, 0.25);
-  color: var(--accent-color);
+  color: var(--accent-text);
   padding: 7px 0;
   border-radius: var(--space-sm);
   font-size: 11px;
@@ -216,14 +220,14 @@
 
 .chart-error {
   font-size: 11px;
-  color: var(--metric-fatigue);
+  color: color-mix(in srgb, var(--metric-fatigue) var(--text-tint-mix), var(--text-tint-target));
   text-align: center;
 }
 
 /* ── Schedule pill ───────────────────────────────────────── */
 .schedule-pill {
   font-size: 11px;
-  color: var(--accent-color);
+  color: var(--accent-text);
   background: rgba(255, 157, 0, 0.07);
   border: 1px solid rgba(255, 157, 0, 0.18);
   border-radius: 20px;
@@ -249,7 +253,11 @@
 
 .peak-icon {
   font-size: 22px;
-  color: var(--chart-tsb-positive);
+  color: color-mix(
+    in srgb,
+    var(--chart-tsb-positive) var(--text-tint-mix),
+    var(--text-tint-target)
+  );
 }
 
 .peak-info {
@@ -266,7 +274,11 @@
 
 .peak-tsb {
   font-size: 11px;
-  color: var(--chart-tsb-positive);
+  color: color-mix(
+    in srgb,
+    var(--chart-tsb-positive) var(--text-tint-mix),
+    var(--text-tint-target)
+  );
 }
 
 .no-peak {

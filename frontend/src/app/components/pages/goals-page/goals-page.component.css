@@ -11,7 +11,7 @@
 }
 
 .rm-page .accent {
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 .rm-page .info {
   color: var(--secondary-color);
@@ -215,7 +215,7 @@
 }
 
 .eyebrow-orange {
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .rm-focus-hd {
@@ -250,7 +250,7 @@
   font-family: var(--font-display);
   font-size: 2.4rem;
   font-weight: 700;
-  color: var(--accent-color);
+  color: var(--accent-text);
   letter-spacing: -0.04em;
   line-height: 1;
 }
@@ -259,7 +259,7 @@
   font-size: 0.95rem;
   font-weight: 600;
   margin-left: 1px;
-  color: var(--accent-color);
+  color: var(--accent-text);
   opacity: 0.85;
 }
 
@@ -300,7 +300,7 @@
 }
 
 .rm-kpi .val.accent {
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .rm-focus-actions {
@@ -626,7 +626,7 @@ input[type='date'].form-input::-webkit-calendar-picker-indicator {
 }
 
 .browse-link {
-  color: var(--accent-color);
+  color: var(--accent-text);
   text-decoration: underline;
   cursor: pointer;
 }
@@ -642,7 +642,7 @@ input[type='date'].form-input::-webkit-calendar-picker-indicator {
 .banner-title {
   font-size: 0.88rem;
   font-weight: 700;
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .banner-meta {

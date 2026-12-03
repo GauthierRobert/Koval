@@ -60,7 +60,7 @@
 }
 .zoom-reset:hover {
   border-color: var(--accent-color, #ff9d00);
-  color: var(--accent-color, #ff9d00);
+  color: var(--accent-text);
 }
 .mc {
   width: 100%;

@@ -23,7 +23,7 @@
   font-weight: 800;
   letter-spacing: 4px;
   text-transform: uppercase;
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .session-header__title {
@@ -66,7 +66,7 @@
 }
 
 .nav-btn:hover {
-  color: var(--accent-color);
+  color: var(--accent-text);
   border-color: var(--accent-color);
   background: var(--accent-subtle);
 }
@@ -130,12 +130,14 @@
   font-weight: 600;
   text-align: left;
   cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
 }
 
 .create-menu__item:hover:not(:disabled) {
   background: var(--accent-subtle);
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .create-menu__item:disabled,
@@ -170,7 +172,7 @@
   user-select: none;
 }
 
-.filter-checkbox input[type="checkbox"] {
+.filter-checkbox input[type='checkbox'] {
   accent-color: var(--accent-color);
   cursor: pointer;
 }
@@ -200,12 +202,12 @@
 
 .day-cell:hover {
   border-color: var(--accent-color);
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .day-cell--selected {
   border-color: var(--accent-color);
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .day-cell__weekday {
@@ -215,7 +217,9 @@
   opacity: 0.7;
 }
 
-.day-cell--selected .day-cell__weekday { opacity: 1; }
+.day-cell--selected .day-cell__weekday {
+  opacity: 1;
+}
 
 .day-cell__num {
   font-family: var(--font-display);
@@ -247,7 +251,6 @@
   flex-direction: column;
   gap: 6px;
 }
-
 
 /* ============================================================
    EMPTY STATE
@@ -452,7 +455,7 @@
 .gpx-badge {
   font-size: 9px;
   font-weight: 600;
-  color: var(--accent-color);
+  color: var(--accent-text);
   background: var(--accent-subtle);
   padding: 1px 6px;
   border-radius: var(--radius-sm);
@@ -504,13 +507,23 @@
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes modalIn {
-  from { opacity: 0; transform: scale(0.96) translateY(8px); }
-  to { opacity: 1; transform: scale(1) translateY(0); }
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
 }
 
 /* ── Responsive ────────────────────────────────────────── */
