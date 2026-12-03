@@ -160,13 +160,15 @@ public class PowerCurveService {
     private Map<Integer, Double> ensureSessionCurve(CompletedSession session) {
         if (!isCycling(session)) return Map.of();
 
+        // Non-null means "already computed" — an empty map marks a FIT that holds no power data,
+        // so it is not downloaded and re-parsed on every power-curve / personal-records request.
         Map<Integer, Double> existing = session.getPowerCurve();
-        if (existing != null && !existing.isEmpty()) return existing;
+        if (existing != null) return existing;
 
         if (session.getFitFileId() == null && session.getFitGcsObject() == null) return Map.of();
 
         Map<Integer, Double> curve = computePowerCurveFromFit(session);
-        if (curve.isEmpty()) return Map.of();
+        if (curve == null) return Map.of(); // FIT unreadable right now — retry on a later request
 
         session.setPowerCurve(curve);
         sessionRepository.save(session);
@@ -176,12 +178,12 @@ public class PowerCurveService {
     private Map<Integer, Double> computePowerCurveFromFit(CompletedSession session) {
         try {
             Optional<byte[]> bytes = fitFileStore.read(session);
-            if (bytes.isEmpty()) return Map.of();
+            if (bytes.isEmpty()) return null;
             List<Integer> samples = FitPowerExtractor.extractPower(bytes.get());
             return computeMeanMaxCurve(samples);
         } catch (Exception e) {
             log.warn("Failed to compute power curve for session {}: {}", session.getId(), e.getMessage());
-            return Map.of();
+            return null;
         }
     }
 

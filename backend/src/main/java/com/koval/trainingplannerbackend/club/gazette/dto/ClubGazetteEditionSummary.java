@@ -23,6 +23,6 @@ public record ClubGazetteEditionSummary(
                 e.getPeriodEnd(),
                 e.getStatus(),
                 e.getPublishedAt(),
-                e.getPdfData() != null && e.getPdfData().length > 0);
+                e.hasPdf());
     }
 }

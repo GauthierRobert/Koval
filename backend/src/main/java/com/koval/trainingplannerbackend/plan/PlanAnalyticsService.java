@@ -64,8 +64,7 @@ public class PlanAnalyticsService {
     public ActivePlanSummary getActivePlan(String userId) {
         TrainingPlan plan = planRepository.findByCreatedByAndStatus(userId, PlanStatus.ACTIVE).stream()
                 .findFirst()
-                .or(() -> planRepository.findByAthleteIdsContaining(userId).stream()
-                        .filter(p -> p.getStatus() == PlanStatus.ACTIVE)
+                .or(() -> planRepository.findByAthleteIdsContainingAndStatus(userId, PlanStatus.ACTIVE).stream()
                         .findFirst())
                 .orElse(null);
 

@@ -20,7 +20,9 @@ import java.util.Objects;
 @Document(collection = "club_training_sessions")
 @CompoundIndexes({
         @CompoundIndex(name = "participant_linked_idx", def = "{'participantIds': 1, 'linkedTrainingId': 1, 'cancelled': 1}"),
-        @CompoundIndex(name = "clubId_scheduledAt_idx", def = "{'clubId': 1, 'scheduledAt': 1}")
+        @CompoundIndex(name = "clubId_scheduledAt_idx", def = "{'clubId': 1, 'scheduledAt': 1}"),
+        @CompoundIndex(name = "responsibleCoach_scheduledAt_idx", def = "{'responsibleCoachId': 1, 'scheduledAt': 1}"),
+        @CompoundIndex(name = "recurringTemplate_scheduledAt_idx", def = "{'recurringTemplateId': 1, 'scheduledAt': 1}")
 })
 public class ClubTrainingSession {
     @Id

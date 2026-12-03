@@ -15,6 +15,7 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
+import com.koval.trainingplannerbackend.config.RestTemplates;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.ArrayList;
@@ -31,7 +32,7 @@ public class ZwiftWorkoutService {
 
     private final ZwiftAuthService zwiftAuthService;
     private final UserRepository userRepository;
-    private final RestTemplate restTemplate = new RestTemplate();
+    private final RestTemplate restTemplate = RestTemplates.withTimeouts();
 
     public ZwiftWorkoutService(ZwiftAuthService zwiftAuthService, UserRepository userRepository) {
         this.zwiftAuthService = zwiftAuthService;

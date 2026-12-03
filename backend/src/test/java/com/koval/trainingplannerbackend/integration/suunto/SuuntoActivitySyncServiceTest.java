@@ -61,6 +61,8 @@ class SuuntoActivitySyncServiceTest {
         lenient().when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
         lenient().when(oauthService.ensureValidToken(user)).thenReturn("token");
         lenient().when(sessionRepository.findSuuntoActivityIdsByUserId("u1")).thenReturn(List.of());
+        lenient().when(sessionService.importInBulk(anyString(), any()))
+                .thenAnswer(inv -> inv.<java.util.function.Supplier<?>>getArgument(1).get());
         lenient().when(sessionService.saveSession(any(CompletedSession.class), eq("u1"), eq(false)))
                 .thenAnswer(inv -> inv.getArgument(0));
         lenient().when(sessionService.saveSession(any(CompletedSession.class), eq("u1"), eq(true)))
@@ -140,9 +142,7 @@ class SuuntoActivitySyncServiceTest {
 
     @Test
     void importSingleWorkout_alreadyImported_skips() {
-        CompletedSession existing = new CompletedSession();
-        existing.setSuuntoActivityId("w9");
-        when(sessionRepository.findSuuntoActivityIdsByUserId("u1")).thenReturn(List.of(existing));
+        when(sessionRepository.existsBySuuntoActivityId("w9")).thenReturn(true);
 
         service.importSingleWorkout(user, "w9");
 

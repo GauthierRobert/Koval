@@ -17,6 +17,11 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.stream.Collectors;
+import java.util.Set;
+import java.util.Map;
+import java.util.HashMap;
+import java.util.Collection;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -204,6 +209,27 @@ public class TrainingService {
      */
     public List<Training> listTrainingsByUser(String userId) {
         return trainingRepository.findByCreatedBy(userId);
+    }
+
+    /**
+     * Trainings created by a user without their {@code blocks} (empty list) — for filtering and
+     * summarising a whole library without loading every workout structure. Never save these back.
+     */
+    public List<Training> listTrainingHeadersByUser(String userId) {
+        return trainingRepository.findSummariesByCreatedBy(userId);
+    }
+
+    /** Titles keyed by training id, resolved in one block-free query. Unknown ids are absent. */
+    public Map<String, String> titlesById(Collection<String> trainingIds) {
+        Set<String> ids = trainingIds.stream()
+                .filter(id -> id != null && !id.isBlank())
+                .collect(Collectors.toSet());
+        if (ids.isEmpty()) return Map.of();
+        Map<String, String> titles = new HashMap<>(ids.size());
+        for (Training t : trainingRepository.findSummariesByIdIn(ids)) {
+            titles.put(t.getId(), t.getTitle());
+        }
+        return titles;
     }
 
     /**

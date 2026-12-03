@@ -56,7 +56,7 @@ public class McpTrainingTools {
         int effectiveOffset = (offset != null && offset >= 0) ? offset : 0;
         String q = (query != null && !query.isBlank()) ? query.toLowerCase() : null;
         String s = (sport != null && !sport.isBlank()) ? sport.toUpperCase() : null;
-        return trainingService.listTrainingsByUser(userId).stream()
+        return trainingService.listTrainingHeadersByUser(userId).stream()
                 .filter(t -> q == null || (t.getTitle() != null && t.getTitle().toLowerCase().contains(q)))
                 .filter(t -> s == null || (t.getSportType() != null && t.getSportType().name().equals(s)))
                 .filter(t -> {

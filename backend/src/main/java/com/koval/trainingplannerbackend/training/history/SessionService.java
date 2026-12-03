@@ -24,6 +24,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 /**
  * Lifecycle for completed workout sessions: save orchestration, linking, patching, and deletion.
@@ -110,6 +111,14 @@ public class SessionService {
         postSaveSideEffects(saved, userId);
         eventPublisher.publishEvent(new SessionCompletedEvent(saved, notifyUser));
         return saved;
+    }
+
+    /**
+     * Run a bulk history import for {@code userId}. Sessions saved inside {@code work} skip the
+     * per-session training-load recompute; the load is recomputed once when the import ends.
+     */
+    public <T> T importInBulk(String userId, Supplier<T> work) {
+        return analyticsService.deferringLoadRecompute(userId, work);
     }
 
     /**
@@ -281,11 +290,15 @@ public class SessionService {
         CompletedSession session = findOwnedSession(id, userId);
         if (session == null) return null;
 
+        Double previousTss = session.getTss();
         applyRpePatch(session, body);
         applyGroupIdPatch(session, body, userId);
 
         CompletedSession saved = repository.save(session);
-        analyticsService.recomputeAndSaveUserLoad(userId);
+        // Only an RPE-derived TSS change moves the training load; grouping edits don't.
+        if (!java.util.Objects.equals(previousTss, saved.getTss())) {
+            analyticsService.recomputeAndSaveUserLoad(userId);
+        }
         return saved;
     }
 

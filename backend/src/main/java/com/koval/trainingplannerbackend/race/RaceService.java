@@ -62,7 +62,7 @@ public class RaceService {
         if (region != null && !region.isBlank()) {
             return repository.findByCountryIgnoreCaseOrRegionIgnoreCase(region.trim(), region.trim(), bounded);
         }
-        return repository.findAll(bounded);
+        return repository.findAllWithoutGpx(bounded);
     }
 
     private Pageable capPageSize(Pageable pageable) {
@@ -164,7 +164,7 @@ public class RaceService {
             }
             criteria = criteria.and("createdBy").is(null).and(field).is(null);
         }
-        long matched = mongoTemplate.updateFirst(new Query(criteria), Update.update(field, gpxBytes), Race.class)
+        long matched = mongoTemplate.updateFirst(new Query(criteria), Update.update(field, gpxBytes).set(gpxFlagField(field), true), Race.class)
                 .getMatchedCount();
         if (matched == 0) {
             throw new ForbiddenOperationException(
@@ -183,7 +183,7 @@ public class RaceService {
         if (!isCreator(userId, race)) {
             throw gpxForbidden();
         }
-        mongoTemplate.updateFirst(new Query(Criteria.where("_id").is(raceId)), new Update().unset(field), Race.class);
+        mongoTemplate.updateFirst(new Query(Criteria.where("_id").is(raceId)), new Update().unset(field).unset(gpxFlagField(field)), Race.class);
     }
 
     private static boolean isCreator(String userId, Race race) {
@@ -192,6 +192,11 @@ public class RaceService {
 
     private static ForbiddenOperationException gpxForbidden() {
         return new ForbiddenOperationException("Only the race creator can modify its GPX files", "RACE_GPX_FORBIDDEN");
+    }
+
+    /** {@code swimGpx} → {@code hasSwimGpx}: the presence flag stored next to each GPX blob. */
+    static String gpxFlagField(String gpxField) {
+        return "has" + Character.toUpperCase(gpxField.charAt(0)) + gpxField.substring(1);
     }
 
     private static String gpxField(String discipline) {

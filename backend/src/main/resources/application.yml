@@ -110,6 +110,12 @@ mongo:
 
 server:
   port: 8080
+  # Cloud Run does not compress responses itself. JSON lists (sessions, trainings with blocks,
+  # schedules) shrink 5-10x. text/event-stream is not listed, so SSE and MCP streams stay unbuffered.
+  compression:
+    enabled: true
+    mime-types: application/json,application/xml,text/plain,text/markdown,application/gpx+xml
+    min-response-size: 2KB
 
 # Strava OAuth2 Configuration
 # Create your app at: https://www.strava.com/settings/api

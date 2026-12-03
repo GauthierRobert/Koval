@@ -134,16 +134,13 @@ public class ClubGazetteService {
     // ── Engagement on published editions ─────────────────────────────────────
 
     public void markAsRead(String userId, String editionId) {
-        ClubGazetteEdition edition = editionRepository.findById(editionId)
+        ClubGazetteEdition edition = editionRepository.findMetadataById(editionId)
                 .orElseThrow(() -> new IllegalArgumentException("Edition not found"));
         authorizationService.requireActiveMember(userId, edition.getClubId());
         if (edition.getStatus() != GazetteStatus.PUBLISHED) {
             throw new IllegalStateException("Only published editions can be marked as read");
         }
-        if (edition.getReadBy().add(userId)) {
-            edition.setViewCount(edition.getViewCount() + 1);
-            editionRepository.save(edition);
-        }
+        editionRepository.markRead(editionId, userId);
     }
 
     public ClubGazetteEdition.CommentEntry addComment(String userId, String editionId, String content) {

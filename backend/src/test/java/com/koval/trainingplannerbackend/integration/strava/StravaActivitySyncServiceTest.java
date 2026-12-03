@@ -20,6 +20,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
@@ -53,6 +54,8 @@ class StravaActivitySyncServiceTest {
         lenient().when(userRepository.findById("u1")).thenReturn(Optional.of(user));
         lenient().when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
         lenient().when(sessionRepository.findStravaActivityIdsByUserId("u1")).thenReturn(List.of());
+        lenient().when(sessionService.importInBulk(anyString(), any()))
+                .thenAnswer(inv -> inv.<java.util.function.Supplier<?>>getArgument(1).get());
         lenient().when(stravaApiClient.fetchActivitiesBetween(any(), anyLong(), anyLong()))
                 .thenReturn(List.of());
     }

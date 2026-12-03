@@ -1,5 +1,6 @@
 package com.koval.trainingplannerbackend.race;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Getter;
 import lombok.Setter;
@@ -39,9 +40,22 @@ public class Race {
     private String scheduledDate; // YYYY-MM-DD
 
     // Raw GPX stored as binary (typically 50-500KB each)
+    @JsonIgnore
     private byte[] swimGpx;
+    @JsonIgnore
     private byte[] bikeGpx;
+    @JsonIgnore
     private byte[] runGpx;
+
+    // Mirrors of "the GPX field is set", so list queries can project the blobs away and still
+    // report which courses exist. Maintained by RaceService.uploadGpx/deleteGpx.
+    private Boolean hasSwimGpx;
+    private Boolean hasBikeGpx;
+    private Boolean hasRunGpx;
+
+    public boolean swimGpxPresent() { return swimGpx != null || Boolean.TRUE.equals(hasSwimGpx); }
+    public boolean bikeGpxPresent() { return bikeGpx != null || Boolean.TRUE.equals(hasBikeGpx); }
+    public boolean runGpxPresent() { return runGpx != null || Boolean.TRUE.equals(hasRunGpx); }
 
     // Number of loops for each GPX (1 = single loop / full course, >1 = GPX is one lap repeated N times)
     private Integer swimGpxLoops;

@@ -8,6 +8,7 @@ import org.springframework.data.mongodb.repository.MongoRepository;
 import org.springframework.data.mongodb.repository.Query;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -39,6 +40,10 @@ public interface TrainingRepository extends MongoRepository<Training, String> {
 
     @Query(value = "{ 'createdBy': ?0 }", fields = "{ 'blocks': 0 }")
     Page<Training> findSummariesByCreatedBy(String userId, Pageable pageable);
+
+    /** Batch lookup by id without {@code blocks} — for resolving titles/metadata of many trainings. */
+    @Query(fields = "{ 'blocks': 0 }")
+    List<Training> findSummariesByIdIn(Collection<String> ids);
 
     @Query(value = "{ 'clubIds': { $in: ?0 } }", fields = "{ 'blocks': 0 }")
     List<Training> findSummariesByClubIdsIn(List<String> clubIds);

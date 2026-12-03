@@ -8,7 +8,6 @@ import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
@@ -25,10 +24,10 @@ public class AuditLogAspect {
     private static final Logger audit = LoggerFactory.getLogger("AUDIT");
     private static final ObjectMapper mapper = new ObjectMapper();
 
-    private final AuditEntryRepository auditEntryRepository;
+    private final AuditEntryWriter auditEntryWriter;
 
-    public AuditLogAspect(AuditEntryRepository auditEntryRepository) {
-        this.auditEntryRepository = auditEntryRepository;
+    public AuditLogAspect(AuditEntryWriter auditEntryWriter) {
+        this.auditEntryWriter = auditEntryWriter;
     }
 
     @Around("@annotation(auditLog)")
@@ -61,9 +60,12 @@ public class AuditLogAspect {
         }
     }
 
-    @Async
-    void persistAsync(String action, String userId, String method, Object[] args,
-                      long durationMs, boolean success, String errorMessage) {
+    /**
+     * Builds the entry on the calling thread (arguments are serialised before the caller can
+     * mutate them) and hands the Mongo write to {@link AuditEntryWriter} so it runs off-thread.
+     */
+    private void persistAsync(String action, String userId, String method, Object[] args,
+                              long durationMs, boolean success, String errorMessage) {
         try {
             AuditEntry entry = new AuditEntry();
             entry.setActorUserId(userId);
@@ -73,7 +75,7 @@ public class AuditLogAspect {
             entry.setDurationMs(durationMs);
             entry.setErrorMessage(errorMessage);
             entry.setArgsJson(serializeArgs(args));
-            auditEntryRepository.save(entry);
+            auditEntryWriter.write(entry);
         } catch (Exception e) {
             // Never let audit persistence affect request flow.
             audit.warn("Failed to persist audit entry for action={}: {}", action, e.getMessage());

@@ -38,6 +38,7 @@ public class CompletedSession {
     private String sportType;
     private List<BlockSummary> blockSummaries;
 
+    @Indexed(sparse = true)
     private String scheduledWorkoutId; // Reference to ScheduledWorkout
 
     /**

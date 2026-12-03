@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Optional;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -88,6 +89,17 @@ public class TrainingPlanService {
         return Stream.concat(created.stream(), assigned.stream())
                 .collect(Collectors.toMap(TrainingPlan::getId, p -> p, (first, second) -> first, LinkedHashMap::new))
                 .values().stream().toList();
+    }
+
+    /**
+     * The user's ACTIVE plan — one they created, else one assigned to them — queried by status
+     * instead of loading every plan (with all weeks and days) to filter in memory.
+     */
+    public Optional<TrainingPlan> findActivePlan(String userId) {
+        return planRepository.findByCreatedByAndStatus(userId, PlanStatus.ACTIVE).stream()
+                .findFirst()
+                .or(() -> planRepository.findByAthleteIdsContainingAndStatus(userId, PlanStatus.ACTIVE).stream()
+                        .findFirst());
     }
 
     public List<TrainingPlan> listPlansByAthlete(String athleteId) {

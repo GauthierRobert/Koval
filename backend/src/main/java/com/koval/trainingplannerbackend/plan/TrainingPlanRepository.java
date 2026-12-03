@@ -13,4 +13,6 @@ public interface TrainingPlanRepository extends MongoRepository<TrainingPlan, St
     List<TrainingPlan> findByCreatedByAndStatus(String userId, PlanStatus status);
 
     List<TrainingPlan> findByAthleteIdsContaining(String athleteId);
+
+    List<TrainingPlan> findByAthleteIdsContainingAndStatus(String athleteId, PlanStatus status);
 }

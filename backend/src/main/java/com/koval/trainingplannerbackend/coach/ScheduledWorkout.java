@@ -14,6 +14,8 @@ import java.time.LocalDateTime;
 @Getter
 @Document(collection = "scheduled_workouts")
 @CompoundIndex(name = "athlete_date_idx", def = "{'athleteId': 1, 'scheduledDate': 1}")
+// Daily reminder job: all workouts of a given day in a given status.
+@CompoundIndex(name = "date_status_idx", def = "{'scheduledDate': 1, 'status': 1}")
 public class ScheduledWorkout {
     // Getters and Setters
     @Id

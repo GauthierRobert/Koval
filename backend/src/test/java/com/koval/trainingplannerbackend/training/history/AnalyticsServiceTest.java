@@ -236,7 +236,7 @@ class AnalyticsServiceTest {
 
         @Test
         void emptyHistory_producesDecayOnlyPoints() {
-            when(sessionRepository.findByUserIdAndCompletedAtGreaterThanEqualOrderByCompletedAtAsc(eq("u1"), any())).thenReturn(List.of());
+            when(sessionRepository.findLoadInputsByUserIdSince(eq("u1"), any())).thenReturn(List.of());
 
             LocalDate from = LocalDate.of(2024, 1, 1);
             LocalDate to = LocalDate.of(2024, 1, 3);
@@ -257,7 +257,7 @@ class AnalyticsServiceTest {
             s.setTss(100.0);
             s.setCompletedAt(LocalDateTime.of(2024, 1, 1, 10, 0));
 
-            when(sessionRepository.findByUserIdAndCompletedAtGreaterThanEqualOrderByCompletedAtAsc(eq("u1"), any())).thenReturn(List.of(s));
+            when(sessionRepository.findLoadInputsByUserIdSince(eq("u1"), any())).thenReturn(List.of(s));
 
             LocalDate from = LocalDate.of(2024, 1, 1);
             LocalDate to = LocalDate.of(2024, 1, 2);
@@ -281,7 +281,7 @@ class AnalyticsServiceTest {
             swim.setTss(80.0);
             swim.setCompletedAt(LocalDateTime.of(2024, 1, 1, 10, 0));
 
-            when(sessionRepository.findByUserIdAndCompletedAtGreaterThanEqualOrderByCompletedAtAsc(eq("u1"), any())).thenReturn(List.of(swim));
+            when(sessionRepository.findLoadInputsByUserIdSince(eq("u1"), any())).thenReturn(List.of(swim));
 
             var pmc = service.generatePmc("u1", LocalDate.of(2024, 1, 1), LocalDate.of(2024, 1, 1));
 
@@ -294,7 +294,7 @@ class AnalyticsServiceTest {
             s.setTss(100.0);
             s.setCompletedAt(LocalDateTime.of(2024, 1, 1, 10, 0));
 
-            when(sessionRepository.findByUserIdAndCompletedAtGreaterThanEqualOrderByCompletedAtAsc(eq("u1"), any())).thenReturn(List.of(s));
+            when(sessionRepository.findLoadInputsByUserIdSince(eq("u1"), any())).thenReturn(List.of(s));
 
             var pmc = service.generatePmc("u1", LocalDate.of(2024, 1, 1), LocalDate.of(2024, 1, 5));
 
@@ -303,6 +303,67 @@ class AnalyticsServiceTest {
             double atlDay5 = pmc.get(4).atl();
             assertTrue(atlDay5 < atlDay1,
                     "ATL should decay on rest days: day1=%.1f, day5=%.1f".formatted(atlDay1, atlDay5));
+        }
+    }
+
+    @Nested
+    class LoadRecompute {
+
+        private CompletedSession recentSession() {
+            CompletedSession s = session("CYCLING", 3600, 250, 0);
+            s.setTss(100.0);
+            s.setCompletedAt(LocalDateTime.now().minusDays(1));
+            return s;
+        }
+
+        @Test
+        void recompute_storesLoadWithTargetedUpdate() {
+            when(sessionRepository.findLoadInputsByUserIdSince(eq("u1"), any()))
+                    .thenReturn(List.of(recentSession()));
+
+            service.recomputeAndSaveUserLoad("u1");
+
+            org.mockito.Mockito.verify(userRepository).updateLoadMetrics(
+                    eq("u1"), org.mockito.ArgumentMatchers.anyDouble(),
+                    org.mockito.ArgumentMatchers.anyDouble(), org.mockito.ArgumentMatchers.anyDouble());
+            org.mockito.Mockito.verify(userRepository, org.mockito.Mockito.never()).save(any());
+        }
+
+        @Test
+        void bulkImport_recomputesOnceWhenItEnds() {
+            when(sessionRepository.findLoadInputsByUserIdSince(eq("u1"), any()))
+                    .thenReturn(List.of(recentSession()));
+
+            String result = service.deferringLoadRecompute("u1", () -> {
+                // Each saved session asks for a recompute; all are skipped inside the import.
+                service.recomputeAndSaveUserLoad("u1");
+                service.recomputeAndSaveUserLoad("u1");
+                service.recomputeAndSaveUserLoad("u1");
+                org.mockito.Mockito.verifyNoInteractions(userRepository);
+                return "done";
+            });
+
+            assertEquals("done", result);
+            org.mockito.Mockito.verify(sessionRepository, org.mockito.Mockito.times(1))
+                    .findLoadInputsByUserIdSince(eq("u1"), any());
+            org.mockito.Mockito.verify(userRepository, org.mockito.Mockito.times(1)).updateLoadMetrics(
+                    eq("u1"), org.mockito.ArgumentMatchers.anyDouble(),
+                    org.mockito.ArgumentMatchers.anyDouble(), org.mockito.ArgumentMatchers.anyDouble());
+        }
+
+        @Test
+        void bulkImport_recomputesEvenWhenTheImportFails() {
+            when(sessionRepository.findLoadInputsByUserIdSince(eq("u1"), any()))
+                    .thenReturn(List.of(recentSession()));
+
+            org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
+                    () -> service.deferringLoadRecompute("u1", () -> {
+                        throw new IllegalStateException("provider down");
+                    }));
+
+            org.mockito.Mockito.verify(userRepository).updateLoadMetrics(
+                    eq("u1"), org.mockito.ArgumentMatchers.anyDouble(),
+                    org.mockito.ArgumentMatchers.anyDouble(), org.mockito.ArgumentMatchers.anyDouble());
         }
     }
 }

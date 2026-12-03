@@ -6,13 +6,16 @@ import com.koval.trainingplannerbackend.club.feed.dto.CompletionUpdatePayload;
 import com.koval.trainingplannerbackend.club.membership.ClubAuthorizationService;
 import com.koval.trainingplannerbackend.club.session.ClubTrainingSession;
 import com.koval.trainingplannerbackend.club.session.ClubTrainingSessionRepository;
+import com.koval.trainingplannerbackend.media.dto.MediaResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 
 /**
  * Read-side feed retrieval plus the session-completion roll-up event.
@@ -54,20 +57,28 @@ public class ClubFeedService {
     public ClubFeedResponse getFeed(String userId, String clubId, int page, int size) {
         authorizationService.requireActiveMember(userId, clubId);
 
-        List<ClubFeedEventResponse> pinned = feedEventRepository
-                .findByClubIdAndPinnedTrueOrderByCreatedAtDesc(clubId)
-                .stream()
-                .map(e -> ClubFeedEventResponse.from(e, mediaResolver::resolve))
-                .toList();
-
-        List<ClubFeedEventResponse> items = feedEventRepository
-                .findByClubIdOrderByCreatedAtDesc(clubId, PageRequest.of(page, size))
-                .stream()
+        List<ClubFeedEvent> pinnedEvents = feedEventRepository
+                .findByClubIdAndPinnedTrueOrderByCreatedAtDesc(clubId);
+        List<ClubFeedEvent> rawPage = feedEventRepository
+                .findByClubIdOrderByCreatedAtDesc(clubId, PageRequest.of(page, size));
+        List<ClubFeedEvent> pageEvents = rawPage.stream()
                 .filter(e -> !Boolean.TRUE.equals(e.getPinned())) // exclude pinned from timeline
-                .map(e -> ClubFeedEventResponse.from(e, mediaResolver::resolve))
                 .toList();
 
-        boolean hasMore = items.size() == size;
+        // One media query for the whole response instead of one per photo/attachment.
+        List<ClubFeedEvent> all = new ArrayList<>(pinnedEvents);
+        all.addAll(pageEvents);
+        Function<String, MediaResponse> media = mediaResolver.resolverFor(all);
+
+        List<ClubFeedEventResponse> pinned = pinnedEvents.stream()
+                .map(e -> ClubFeedEventResponse.from(e, media))
+                .toList();
+        List<ClubFeedEventResponse> items = pageEvents.stream()
+                .map(e -> ClubFeedEventResponse.from(e, media))
+                .toList();
+
+        // Judge on the unfiltered page: dropping pinned events must not end paging early.
+        boolean hasMore = rawPage.size() == size;
         return new ClubFeedResponse(pinned, items, page, hasMore);
     }
 

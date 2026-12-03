@@ -2,6 +2,7 @@ package com.koval.trainingplannerbackend.auth;
 
 import org.springframework.data.mongodb.repository.MongoRepository;
 import org.springframework.data.mongodb.repository.Query;
+import org.springframework.data.mongodb.repository.Update;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
@@ -41,4 +42,9 @@ public interface UserRepository extends MongoRepository<User, String> {
     List<User> findByRole(UserRole role);
 
     List<User> findByIdIn(List<String> ids);
+
+    /** Stores the training-load figures without rewriting the rest of the user document. */
+    @Query("{ '_id': ?0 }")
+    @Update("{ '$set': { 'ctl': ?1, 'atl': ?2, 'tsb': ?3 } }")
+    void updateLoadMetrics(String userId, double ctl, double atl, double tsb);
 }

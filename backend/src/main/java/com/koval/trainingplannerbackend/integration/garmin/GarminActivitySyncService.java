@@ -40,6 +40,10 @@ public class GarminActivitySyncService {
     }
 
     public SyncResult importHistory(String userId) {
+        return sessionService.importInBulk(userId, () -> doImportHistory(userId));
+    }
+
+    private SyncResult doImportHistory(String userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
@@ -88,12 +92,7 @@ public class GarminActivitySyncService {
     }
 
     public void importSingleActivity(User user, String activityId) {
-        Set<String> existingIds = sessionRepository.findGarminActivityIdsByUserId(user.getId())
-                .stream()
-                .map(CompletedSession::getGarminActivityId)
-                .collect(Collectors.toSet());
-
-        if (existingIds.contains(activityId)) {
+        if (sessionRepository.existsByGarminActivityId(activityId)) {
             log.debug("Garmin activity {} already imported", activityId);
             return;
         }

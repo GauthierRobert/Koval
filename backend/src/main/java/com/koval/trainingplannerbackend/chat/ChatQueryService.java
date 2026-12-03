@@ -16,6 +16,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -64,13 +65,24 @@ public class ChatQueryService {
         }
         Map<String, Long> unreadCounts = messageCustomRepository.batchUnreadCounts(needsCount);
 
+        // Names of every direct-message counterpart in one query (was one user lookup per room).
+        List<String> counterpartIds = rooms.stream()
+                .filter(r -> !r.isArchived())
+                .map(r -> otherUserIdForDirect(r, userId))
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .toList();
+        Map<String, User> counterparts = counterpartIds.isEmpty() ? Map.of()
+                : userService.findAllById(counterpartIds).stream()
+                        .collect(Collectors.toMap(User::getId, u -> u, (a, b) -> a));
+
         List<ChatRoomSummaryResponse> out = new ArrayList<>();
         for (ChatRoom room : rooms) {
             if (room.isArchived()) continue;
             ChatRoomMembership m = membershipByRoom.get(room.getId());
             out.add(new ChatRoomSummaryResponse(
                     room.getId(), room.getScope(), room.getClubId(), room.getScopeRefId(),
-                    displayTitleFor(room, userId), room.isJoinable(), m.getMuted(),
+                    displayTitleFor(room, userId, counterparts::get), room.isJoinable(), m.getMuted(),
                     room.getLastMessageAt(), room.getLastMessagePreview(), room.getLastMessageSenderId(),
                     unreadCounts.getOrDefault(room.getId(), 0L),
                     otherUserIdForDirect(room, userId)
@@ -129,10 +141,14 @@ public class ChatQueryService {
     }
 
     private String displayTitleFor(ChatRoom room, String viewer) {
+        return displayTitleFor(room, viewer, id -> userService.findById(id).orElse(null));
+    }
+
+    private String displayTitleFor(ChatRoom room, String viewer, Function<String, User> userLookup) {
         if (room.getScope() == ChatRoomScope.DIRECT) {
             String other = otherUserIdForDirect(room, viewer);
             if (other != null) {
-                User u = userService.findById(other).orElse(null);
+                User u = userLookup.apply(other);
                 if (u != null && u.getDisplayName() != null) return u.getDisplayName();
                 return other;
             }

@@ -39,6 +39,10 @@ public class ZwiftActivitySyncService {
     }
 
     public SyncResult importHistory(String userId) {
+        return sessionService.importInBulk(userId, () -> doImportHistory(userId));
+    }
+
+    private SyncResult doImportHistory(String userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 

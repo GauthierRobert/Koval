@@ -50,6 +50,10 @@ public class PolarActivitySyncService {
      * sessions we've already imported (deduped on Polar exercise id).
      */
     public SyncResult importNewExercises(String userId) {
+        return sessionService.importInBulk(userId, () -> doImportNewExercises(userId));
+    }
+
+    private SyncResult doImportNewExercises(String userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
