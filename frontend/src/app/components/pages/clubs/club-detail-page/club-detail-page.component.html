@@ -41,9 +41,11 @@
               <h1 class="club-name">{{ club.name }}</h1>
               @if (club.currentMembershipStatus) {
                 <span class="club-name-status">
-                  {{ getMembershipLabel(club.currentMembershipStatus) }}
-                  @if (club.currentMemberRole) {
-                    <span> · {{ club.currentMemberRole }}</span>
+                  <!-- Active members see their role ('Owner', 'Member'…); others their status ('Pending'). -->
+                  @if (club.currentMemberRole && club.currentMembershipStatus !== 'PENDING') {
+                    {{ 'MEMBERSHIPS.ROLE_' + club.currentMemberRole | translate }}
+                  } @else {
+                    {{ getMembershipLabel(club.currentMembershipStatus) }}
                   }
                 </span>
               }
@@ -96,9 +98,11 @@
             >
             @if (club.currentMembershipStatus) {
               <span class="badge badge--role">
-                {{ getMembershipLabel(club.currentMembershipStatus) }}
-                @if (club.currentMemberRole) {
-                  <span> · {{ club.currentMemberRole }}</span>
+                <!-- Active members see their role ('Owner', 'Member'…); others their status ('Pending'). -->
+                @if (club.currentMemberRole && club.currentMembershipStatus !== 'PENDING') {
+                  {{ 'MEMBERSHIPS.ROLE_' + club.currentMemberRole | translate }}
+                } @else {
+                  {{ getMembershipLabel(club.currentMembershipStatus) }}
                 }
               </span>
             }

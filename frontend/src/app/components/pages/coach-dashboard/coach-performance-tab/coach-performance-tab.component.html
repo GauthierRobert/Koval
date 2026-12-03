@@ -125,7 +125,9 @@
             [class.club]="workout.isClubSession"
           >
             {{
-              workout.isClubSession ? ('COACH_DASHBOARD.CLUB_STATUS' | translate) : workout.status
+              workout.isClubSession
+                ? ('COACH_DASHBOARD.CLUB_STATUS' | translate)
+                : ('CALENDAR_WEEK.STATUS_' + workout.status | translate)
             }}
           </span>
         </div>

@@ -1949,7 +1949,11 @@
     "EYEBROW": "Entraînement · Plans",
     "SAVE_FAILED_REVERTED": "Les modifications du plan n'ont pas pu être enregistrées et ont été annulées.",
     "UNKNOWN_TRAINING": "Séance inconnue",
-    "CREATE_HINT_TITLE": "Ajoutez un titre pour créer le plan"
+    "CREATE_HINT_TITLE": "Ajoutez un titre pour créer le plan",
+    "STATUS_DRAFT": "Brouillon",
+    "STATUS_ACTIVE": "Actif",
+    "STATUS_PAUSED": "En pause",
+    "STATUS_COMPLETED": "Terminé"
   },
   "GOALS": {
     "SIDEBAR_TITLE": "Objectifs",

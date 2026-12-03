@@ -1949,7 +1949,11 @@
     "EYEBROW": "Training · Plans",
     "SAVE_FAILED_REVERTED": "Your plan changes couldn't be saved and have been reverted.",
     "UNKNOWN_TRAINING": "Unknown workout",
-    "CREATE_HINT_TITLE": "Add a title to create the plan"
+    "CREATE_HINT_TITLE": "Add a title to create the plan",
+    "STATUS_DRAFT": "Draft",
+    "STATUS_ACTIVE": "Active",
+    "STATUS_PAUSED": "Paused",
+    "STATUS_COMPLETED": "Completed"
   },
   "GOALS": {
     "SIDEBAR_TITLE": "Goals",

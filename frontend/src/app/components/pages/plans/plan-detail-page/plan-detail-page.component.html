@@ -13,7 +13,7 @@
               </div>
               <h1>{{ plan.title }}</h1>
               <span class="status-badge" [class]="'status-' + plan.status.toLowerCase()">{{
-                plan.status
+                'PLANS.STATUS_' + plan.status | translate
               }}</span>
               @if (isEditable(plan)) {
                 <button

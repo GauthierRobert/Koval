@@ -25,7 +25,9 @@
           <h1 class="bf-title">{{ b.race.title }}</h1>
           <div class="bf-meta">
             @if (b.race.scheduledDate) {
-              <span class="bf-meta-item bf-date">{{ b.race.scheduledDate }}</span>
+              <span class="bf-meta-item bf-date">{{
+                b.race.scheduledDate | date: 'fullDate'
+              }}</span>
             }
             @if (b.race.location) {
               <span class="bf-meta-item"

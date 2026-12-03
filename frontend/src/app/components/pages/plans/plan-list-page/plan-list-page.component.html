@@ -141,7 +141,7 @@
               @if (plan.status === 'DRAFT') {
                 {{ 'PLANS.TEMPLATE_BADGE' | translate }}
               } @else {
-                {{ plan.status }}
+                {{ 'PLANS.STATUS_' + plan.status | translate }}
               }
             </span>
           </div>
