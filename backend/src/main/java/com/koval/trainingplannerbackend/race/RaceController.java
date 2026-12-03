@@ -153,7 +153,7 @@ public class RaceController {
             @RequestParam("country") String country,
             @RequestParam(value = "page", defaultValue = "0") int page,
             @RequestParam(value = "size", defaultValue = "20") int size) {
-        Page<RaceSummary> summaries = raceService.browse(sport, country, PageRequest.of(page, size))
+        Page<RaceSummary> summaries = raceService.browse(sport, country, PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, 100)))
                 .map(RaceSummary::from);
         return ResponseEntity.ok(summaries);
     }

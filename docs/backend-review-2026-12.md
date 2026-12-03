@@ -140,3 +140,34 @@ Top 5 to fix first:
 2. **Next:** the trainingId choke point (H2), entity→request-record migration for the six bound entities, Suunto webhook auth, Strava owner check, cross-club checks.
 3. **Then:** token model (short-lived access + refresh, revocation, MCP-scoped tokens, mandatory PKCE), encrypt provider tokens, rate limiting, actuator lockdown.
 4. **Structural:** decide on Mongo transactions vs. idempotent design, move schedulers to Cloud Scheduler / ShedLock, broker-backed chat SSE, break `training→mcp` / `race→ai` dependencies, ArchUnit rules, split `AuthController` and `User`.
+
+---
+
+## 6. Remediation status (branch `ccr-d6bce933-6s26rr`)
+
+| Finding | Status |
+|---|---|
+| C1 coach import by email | **Fixed** — import sends invite codes + in-app invitations; nobody is added without redeeming; uniform per-row result |
+| C2 cross-club role change | **Fixed** — target must belong to the path club and be ACTIVE; all admin/coach checks require ACTIVE |
+| C3 client FIT/provider pointers | **Fixed** — server-owned session fields reset on create, kept on own update |
+| C4 `javascript:` redirect / OAuth | **Fixed** — `RedirectUriPolicy` at registration and consent, frontend guard, redirect host shown, mandatory PKCE, per-IP registration limit |
+| C5 email takeover | **Fixed** — reconciliation only on provider-verified email on both sides; Strava never reconciles |
+| H1 cached invite codes | **Fixed** — auth before cache |
+| H2 foreign `trainingId` | **Fixed** — plans, scheduling, assignment, MCP tools, workout sync, Zwift, club session links (`TrainingAccessService.loadReadable/loadWritable`) |
+| H3 club test thresholds | **Fixed** — athlete must be an ACTIVE member |
+| H4 client ids on create | **Fixed** — goal, race, plan, training (incl. Nolio sync state) |
+| Training `clubIds/groupIds` | **Fixed** — must be the caller's clubs/groups |
+| Suunto webhook | **Fixed** — strict `workoutid`, encoded URLs, HMAC check (`SUUNTO_WEBHOOK_SECRET`; header name assumed `X-HMAC-SHA256-Signature`, verify with Suunto docs before setting the secret) |
+| Strava webhook owner | **Fixed** — activity athlete must match; dedupe per user. Rows written earlier with a forged `stravaActivityId` still need a one-off cleanup (global unique index) |
+| Cross-club GPX / kudos, chat after removal, SSE on removal | **Fixed** (SSE close is per instance) |
+| Tokens | **Fixed** — central `JwtService`, revocation (`tokenVersion`, `POST /api/auth/logout-all`), role from DB, MCP tokens scoped to `/mcp` and revoked with their client. Lifetime unchanged (30 days, no refresh tokens) |
+| Provider tokens at rest | **Fixed, opt-in** — AES-GCM when `TOKEN_ENCRYPTION_KEY` is set |
+| Rate limiting | **Fixed** — `/oauth/register`, race web-search / ai-complete |
+| Login/link CSRF (`state`) | **Fixed** — Strava/Google (browser nonce), Polar/Suunto link (signed state) |
+| Actuator, library error text, page sizes, formula DoS, private club details, drafts, favorite | **Fixed** |
+| Signed upload size limit | **Not done** — would break current clients (needs header + bucket CORS); size enforced at confirm + cleanup |
+| `@Transactional` no-op | **Opt-in** — `MONGO_TRANSACTIONS_ENABLED=true` (needs a replica set) |
+| Duplicate scheduled jobs | **Fixed for daily reminders** (`ScheduledJobLock`); other jobs are idempotent. CPU throttling on Cloud Run can still skip runs — consider Cloud Scheduler or `--no-cpu-throttling` |
+| Chat SSE across instances, per-instance caches | **Open** — needs broker routing for chat |
+| Layering | **Fixed** — `training→mcp`, `race→ai` removed (`AthleteAccessService`, `race.RaceSummary`); `AuthController` split |
+| `User` god document, `@Version` optimistic locking, CSP header | **Open** |
