@@ -21,6 +21,7 @@ import com.koval.trainingplannerbackend.integration.sync.events.WorkoutSyncCance
 import com.koval.trainingplannerbackend.integration.sync.events.WorkoutSyncCreatedEvent;
 import com.koval.trainingplannerbackend.notification.NotificationService;
 import org.springframework.context.ApplicationEventPublisher;
+import com.koval.trainingplannerbackend.training.TrainingAccessService;
 import com.koval.trainingplannerbackend.training.group.Group;
 import com.koval.trainingplannerbackend.training.group.GroupService;
 import com.koval.trainingplannerbackend.training.received.ReceivedTrainingOrigin;
@@ -56,6 +57,8 @@ public class CoachService {
     private final ClubMembershipRepository clubMembershipRepository;
     private final ClubRepository clubRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final AthleteAccessService athleteAccessService;
+    private final TrainingAccessService trainingAccessService;
 
     public CoachService(UserRepository userRepository,
             ScheduledWorkoutRepository scheduledWorkoutRepository,
@@ -66,7 +69,9 @@ public class CoachService {
             ClubMembershipService clubMembershipService,
             ClubMembershipRepository clubMembershipRepository,
             ClubRepository clubRepository,
-            ApplicationEventPublisher eventPublisher) {
+            ApplicationEventPublisher eventPublisher,
+            AthleteAccessService athleteAccessService,
+            TrainingAccessService trainingAccessService) {
         this.userRepository = userRepository;
         this.scheduledWorkoutRepository = scheduledWorkoutRepository;
         this.groupService = groupService;
@@ -77,6 +82,8 @@ public class CoachService {
         this.clubMembershipRepository = clubMembershipRepository;
         this.clubRepository = clubRepository;
         this.eventPublisher = eventPublisher;
+        this.athleteAccessService = athleteAccessService;
+        this.trainingAccessService = trainingAccessService;
     }
 
     /**
@@ -178,6 +185,9 @@ public class CoachService {
                                                       String notes, ReceivedTrainingOrigin origin,
                                                       String originId, String originName,
                                                       String notificationTitle) {
+        // The trainingId comes from the client: the assigner must be able to read it, otherwise
+        // assigning would hand another user's workout to the athletes (and leak it back).
+        trainingAccessService.loadReadable(coach.getId(), trainingId);
         List<ScheduledWorkout> toSave = athleteIds.stream()
                 .map(id -> newPendingWorkout(trainingId, id, coach.getId(), scheduledDate, notes))
                 .toList();
@@ -212,6 +222,7 @@ public class CoachService {
             String notes) {
         userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User", userId));
+        trainingAccessService.loadReadable(userId, trainingId);
 
         ScheduledWorkout saved = scheduledWorkoutRepository.save(
                 newPendingWorkout(trainingId, userId, userId, scheduledDate, notes));
@@ -245,22 +256,18 @@ public class CoachService {
 
     /**
      * Check whether a coach has access to a given athlete (via groups or clubs).
+     * Delegates to {@link AthleteAccessService#isCoachOfAthlete}.
      */
     public boolean isCoachOfAthlete(String coachId, String athleteId) {
-        if (groupService.getAthleteIdsForCoach(coachId).contains(athleteId)) {
-            return true;
-        }
-        List<String> managedClubIds = clubMembershipService.getMyClubRoles(coachId).stream()
-                .filter(r -> r.role() == ClubMemberRole.COACH
-                        || r.role() == ClubMemberRole.ADMIN
-                        || r.role() == ClubMemberRole.OWNER)
-                .map(MyClubRoleEntry::clubId)
-                .toList();
-        if (managedClubIds.isEmpty()) {
-            return false;
-        }
-        return clubMembershipRepository.existsByClubIdInAndUserIdAndStatus(
-                managedClubIds, athleteId, ClubMemberStatus.ACTIVE);
+        return athleteAccessService.isCoachOfAthlete(coachId, athleteId);
+    }
+
+    /**
+     * True only when the athlete joined one of the coach's personal groups (explicit consent via
+     * an invite code) — club-derived coaching rights are not enough.
+     */
+    public boolean isDirectCoachOfAthlete(String coachId, String athleteId) {
+        return athleteAccessService.isDirectCoachOfAthlete(coachId, athleteId);
     }
 
     /**

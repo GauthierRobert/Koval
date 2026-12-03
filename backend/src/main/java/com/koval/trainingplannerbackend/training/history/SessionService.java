@@ -11,6 +11,7 @@ import com.koval.trainingplannerbackend.config.exceptions.ForbiddenOperationExce
 import com.koval.trainingplannerbackend.config.exceptions.ValidationException;
 import com.koval.trainingplannerbackend.goal.RaceGoalService;
 import com.koval.trainingplannerbackend.race.Race;
+import com.koval.trainingplannerbackend.training.TrainingAccessService;
 import com.koval.trainingplannerbackend.training.metrics.TssCalculator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -46,6 +47,7 @@ public class SessionService {
     private final ApplicationEventPublisher eventPublisher;
     private final SessionFitFileService fitFileService;
     private final RaceGoalService raceGoalService;
+    private final TrainingAccessService trainingAccessService;
 
     public SessionService(CompletedSessionRepository repository,
                           AnalyticsService analyticsService,
@@ -56,7 +58,8 @@ public class SessionService {
                           ClubTrainingSessionRepository clubTrainingSessionRepository,
                           ApplicationEventPublisher eventPublisher,
                           SessionFitFileService fitFileService,
-                          RaceGoalService raceGoalService) {
+                          RaceGoalService raceGoalService,
+                          TrainingAccessService trainingAccessService) {
         this.repository = repository;
         this.analyticsService = analyticsService;
         this.userRepository = userRepository;
@@ -67,6 +70,7 @@ public class SessionService {
         this.eventPublisher = eventPublisher;
         this.fitFileService = fitFileService;
         this.raceGoalService = raceGoalService;
+        this.trainingAccessService = trainingAccessService;
     }
 
     /** Prefix used to derive a {@code groupId} from a raceId so race-classified sessions auto-bundle. */
@@ -89,12 +93,57 @@ public class SessionService {
      * activity (same finish time and duration) is rejected instead of creating a duplicate.
      */
     public CompletedSession saveUploadedSession(CompletedSession session, String userId) {
-        if (session.getCompletedAt() != null
+        CompletedSession existing = session.getId() == null ? null
+                : repository.findById(session.getId()).orElse(null);
+        if (existing != null && !userId.equals(existing.getUserId())) {
+            throw new ForbiddenOperationException("Not authorized to modify this session");
+        }
+        String requestedTrainingId = session.getTrainingId();
+        applyServerOwnedFields(session, existing);
+        // trainingId is a reference the caller may set, but only to a workout they can read.
+        if (requestedTrainingId != null && !requestedTrainingId.equals(session.getTrainingId())) {
+            trainingAccessService.loadReadable(userId, requestedTrainingId);
+            session.setTrainingId(requestedTrainingId);
+        }
+        if (existing == null
+                && session.getCompletedAt() != null
                 && repository.existsByUserIdAndCompletedAtAndTotalDurationSeconds(
                         userId, session.getCompletedAt(), session.getTotalDurationSeconds())) {
             throw new ValidationException("This activity is already in your history", "SESSION_DUPLICATE");
         }
         return saveSession(session, userId, true);
+    }
+
+    /**
+     * The client binds the whole {@link CompletedSession} document, so every field only the server
+     * may set is overwritten here: storage pointers ({@code fitFileId}/{@code fitGcsObject} — trusted
+     * by the FIT store for reads and deletes), provider activity ids (globally unique, used for import
+     * dedupe), and links that have dedicated, access-checked endpoints (club session, race, group,
+     * suggestions, alignment). {@code trainingId} is reset here too and re-applied by the caller only
+     * after a read-access check. On an update of the caller's own session the stored values are kept;
+     * on a create they are cleared, and an unknown client id is dropped so Mongo assigns one.
+     */
+    static void applyServerOwnedFields(CompletedSession session, CompletedSession existing) {
+        boolean update = existing != null;
+        if (!update) session.setId(null);
+        session.setUserId(update ? existing.getUserId() : null);
+        session.setTrainingId(update ? existing.getTrainingId() : null);
+        session.setFitFileId(update ? existing.getFitFileId() : null);
+        session.setFitGcsObject(update ? existing.getFitGcsObject() : null);
+        session.setStravaActivityId(update ? existing.getStravaActivityId() : null);
+        session.setGarminActivityId(update ? existing.getGarminActivityId() : null);
+        session.setZwiftActivityId(update ? existing.getZwiftActivityId() : null);
+        session.setNolioActivityId(update ? existing.getNolioActivityId() : null);
+        session.setPolarActivityId(update ? existing.getPolarActivityId() : null);
+        session.setSuuntoActivityId(update ? existing.getSuuntoActivityId() : null);
+        session.setClubSessionId(update ? existing.getClubSessionId() : null);
+        session.setRaceId(update ? existing.getRaceId() : null);
+        session.setRaceRole(update ? existing.getRaceRole() : null);
+        session.setAlignmentScore(update ? existing.getAlignmentScore() : null);
+        session.setSuggestedScheduledWorkoutId(update ? existing.getSuggestedScheduledWorkoutId() : null);
+        session.setSuggestionScore(update ? existing.getSuggestionScore() : null);
+        session.setSyntheticCompletion(update ? existing.getSyntheticCompletion() : null);
+        session.setGroupId(update ? existing.getGroupId() : null);
     }
 
     /**

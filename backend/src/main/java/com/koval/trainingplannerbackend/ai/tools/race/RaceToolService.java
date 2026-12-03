@@ -4,6 +4,7 @@ import com.koval.trainingplannerbackend.auth.SecurityUtils;
 import com.koval.trainingplannerbackend.race.Race;
 import com.koval.trainingplannerbackend.race.RaceCompletionService;
 import com.koval.trainingplannerbackend.race.RaceService;
+import com.koval.trainingplannerbackend.race.RaceSummary;
 import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;

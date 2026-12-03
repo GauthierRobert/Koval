@@ -154,11 +154,21 @@ suunto:
   redirect-uri: ${SUUNTO_REDIRECT_URI:http://localhost:4200/auth/suunto/callback}
   # APIM subscription key (Ocp-Apim-Subscription-Key header) — separate credential from the OAuth client id.
   subscription-key: ${SUUNTO_SUBSCRIPTION_KEY:}
+  # Notification secret from the Suunto API zone app profile. When set, webhook notifications
+  # must carry a valid X-HMAC-SHA256-Signature (HMAC-SHA256 of the raw body) or get 401.
+  # Empty = notifications are processed unsigned (a warning is logged once).
+  webhook-secret: ${SUUNTO_WEBHOOK_SECRET:}
   # Owner name shown on SuuntoPlus guides pushed to the watch.
   guides-owner: ${SUUNTO_GUIDES_OWNER:Koval}
 
 zwift:
   enabled: ${ZWIFT_ENABLED:false}
+
+# Per-user hourly caps on the LLM-backed race endpoints (429 beyond).
+races:
+  rate-limit:
+    web-search-per-hour: ${RACES_WEB_SEARCH_PER_HOUR:10}
+    ai-complete-per-hour: ${RACES_AI_COMPLETE_PER_HOUR:20}
 
 # Nolio direct OAuth (push trainings + inbound webhook sync)
 nolio:

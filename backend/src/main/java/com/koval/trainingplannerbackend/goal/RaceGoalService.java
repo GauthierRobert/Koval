@@ -47,6 +47,9 @@ public class RaceGoalService {
         if (goal.getRaceId() != null && repository.existsByAthleteIdAndRaceId(athleteId, goal.getRaceId())) {
             throw new ValidationException("This race is already in your goals");
         }
+        // Never honour a client-supplied id on create: save() would overwrite that document,
+        // possibly another athlete's goal.
+        goal.setId(null);
         goal.setAthleteId(athleteId);
         goal.setCreatedAt(LocalDateTime.now());
         return repository.save(goal);

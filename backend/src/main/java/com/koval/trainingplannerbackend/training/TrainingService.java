@@ -6,8 +6,14 @@ import com.koval.trainingplannerbackend.club.membership.ClubMemberStatus;
 import com.koval.trainingplannerbackend.club.membership.ClubMembership;
 import com.koval.trainingplannerbackend.club.membership.ClubMembershipRepository;
 import com.koval.trainingplannerbackend.auth.UserService;
+import com.koval.trainingplannerbackend.club.group.ClubGroup;
+import com.koval.trainingplannerbackend.club.group.ClubGroupRepository;
+import com.koval.trainingplannerbackend.config.exceptions.ForbiddenOperationException;
 import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
+import com.koval.trainingplannerbackend.training.group.Group;
+import com.koval.trainingplannerbackend.training.group.GroupRepository;
 import com.koval.trainingplannerbackend.integration.nolio.write.NolioPushService;
+import com.koval.trainingplannerbackend.integration.nolio.write.NolioSyncStatus;
 import com.koval.trainingplannerbackend.integration.zwift.ZwiftWorkoutService;
 import com.koval.trainingplannerbackend.training.metrics.TrainingMetricsService;
 import com.koval.trainingplannerbackend.training.model.Training;
@@ -46,6 +52,8 @@ public class TrainingService {
     private final UserService userService;
     private final ObjectMapper objectMapper;
     private final WorkoutBlockStandardizer blockStandardizer;
+    private final GroupRepository groupRepository;
+    private final ClubGroupRepository clubGroupRepository;
 
     public TrainingService(TrainingRepository trainingRepository,
                            TrainingMetricsService metricsService,
@@ -54,7 +62,9 @@ public class TrainingService {
                            NolioPushService nolioPushService,
                            UserService userService,
                            ObjectMapper objectMapper,
-                           WorkoutBlockStandardizer blockStandardizer) {
+                           WorkoutBlockStandardizer blockStandardizer,
+                           GroupRepository groupRepository,
+                           ClubGroupRepository clubGroupRepository) {
         this.trainingRepository = trainingRepository;
         this.metricsService = metricsService;
         this.membershipRepository = membershipRepository;
@@ -63,6 +73,8 @@ public class TrainingService {
         this.userService = userService;
         this.objectMapper = objectMapper;
         this.blockStandardizer = blockStandardizer;
+        this.groupRepository = groupRepository;
+        this.clubGroupRepository = clubGroupRepository;
     }
 
     /**
@@ -86,6 +98,7 @@ public class TrainingService {
         copy.setClubIds(new ArrayList<>());
         copy.setClubGroupIds(new ArrayList<>());
         copy.setGroupIds(new ArrayList<>());
+        resetNolioState(copy);
         return trainingRepository.save(copy);
     }
 
@@ -97,6 +110,12 @@ public class TrainingService {
         training.setId(null);
         training.setCreatedBy(userId);
         training.setCreatedAt(LocalDateTime.now());
+        resetNolioState(training);
+        training.setClubIds(ofNullable(training.getClubIds()).orElseGet(ArrayList::new));
+        training.setClubGroupIds(ofNullable(training.getClubGroupIds()).orElseGet(ArrayList::new));
+        training.setGroupIds(ofNullable(training.getGroupIds()).orElseGet(ArrayList::new));
+        validateSharingTargets(null, training.getClubIds(), training.getClubGroupIds(),
+                training.getGroupIds(), userId);
         metricsService.calculateTrainingMetrics(training, userId);
         ZoneSystem zoneSystem = blockStandardizer.resolveZoneSystem(training, userId);
         training.setBlocks(blockStandardizer.standardize(training.getBlocks(), zoneSystem));
@@ -107,12 +126,28 @@ public class TrainingService {
     }
 
     /**
-     * Update an existing training.
+     * Update an existing training on behalf of its owner (sharing targets are validated against
+     * the owner). Prefer {@link #updateTraining(String, Training, String)} when the caller is known.
      */
     public Training updateTraining(String trainingId, Training updates) {
+        return updateTraining(trainingId, updates, null);
+    }
+
+    /**
+     * Update an existing training. Newly added {@code clubIds}/{@code clubGroupIds}/{@code groupIds}
+     * are validated against {@code callerId} (falls back to the owner when null). The caller must
+     * already hold write access to the training.
+     */
+    public Training updateTraining(String trainingId, Training updates, String callerId) {
         Training training = trainingRepository.findById(trainingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Training", trainingId));
 
+        String actorId = callerId != null ? callerId : training.getCreatedBy();
+        validateSharingTargets(training,
+                ofNullable(updates.getClubIds()).orElse(training.getClubIds()),
+                ofNullable(updates.getClubGroupIds()).orElse(training.getClubGroupIds()),
+                ofNullable(updates.getGroupIds()).orElse(training.getGroupIds()),
+                actorId);
         applyPartialUpdates(training, updates);
 
         metricsService.calculateTrainingMetrics(training, training.getCreatedBy());
@@ -137,6 +172,86 @@ public class TrainingService {
         ofNullable(updates.getClubGroupIds()).ifPresent(training::setClubGroupIds);
         ofNullable(updates.getTags()).ifPresent(tags -> training.setTags(normalizeTags(tags)));
         ofNullable(updates.getFavorite()).ifPresent(training::setFavorite);
+    }
+
+    /**
+     * Sharing targets come from the client and widen who can read the training, so every id that is
+     * not already on the stored document must be one the caller may publish to:
+     * <ul>
+     *   <li>{@code clubIds}: clubs where the caller is an ACTIVE member;</li>
+     *   <li>{@code groupIds}: personal coach groups the caller owns;</li>
+     *   <li>{@code clubGroupIds}: groups belonging to one of the resulting {@code clubIds} in which
+     *       the caller is an ACTIVE member.</li>
+     * </ul>
+     * Ids already present are kept as-is so unrelated edits never fail on legacy data.
+     *
+     * @throws ForbiddenOperationException on the first id the caller may not use
+     */
+    private void validateSharingTargets(Training existing, List<String> clubIds, List<String> clubGroupIds,
+                                        List<String> groupIds, String userId) {
+        List<String> currentClubIds = existing != null ? ofNullable(existing.getClubIds()).orElse(List.of()) : List.of();
+        List<String> currentClubGroupIds = existing != null ? ofNullable(existing.getClubGroupIds()).orElse(List.of()) : List.of();
+        List<String> currentGroupIds = existing != null ? ofNullable(existing.getGroupIds()).orElse(List.of()) : List.of();
+
+        List<String> addedClubIds = newIds(clubIds, currentClubIds);
+        for (String clubId : addedClubIds) {
+            if (!isActiveClubMember(userId, clubId)) {
+                throw new ForbiddenOperationException("You are not an active member of club " + clubId);
+            }
+        }
+
+        List<String> addedGroupIds = newIds(groupIds, currentGroupIds);
+        if (!addedGroupIds.isEmpty()) {
+            Map<String, Group> groups = groupRepository.findByIdIn(addedGroupIds).stream()
+                    .collect(Collectors.toMap(Group::getId, g -> g, (a, b) -> a));
+            for (String groupId : addedGroupIds) {
+                Group group = groups.get(groupId);
+                if (group == null || !userId.equals(group.getCoachId())) {
+                    throw new ForbiddenOperationException("You do not own group " + groupId);
+                }
+            }
+        }
+
+        List<String> addedClubGroupIds = newIds(clubGroupIds, currentClubGroupIds);
+        if (!addedClubGroupIds.isEmpty()) {
+            Set<String> allowedClubIds = Set.copyOf(ofNullable(clubIds).orElse(List.of()));
+            Map<String, ClubGroup> clubGroups = clubGroupRepository.findAllById(addedClubGroupIds).stream()
+                    .collect(Collectors.toMap(ClubGroup::getId, g -> g, (a, b) -> a));
+            for (String clubGroupId : addedClubGroupIds) {
+                ClubGroup group = clubGroups.get(clubGroupId);
+                if (group == null || !allowedClubIds.contains(group.getClubId())
+                        || !isActiveClubMember(userId, group.getClubId())) {
+                    throw new ForbiddenOperationException("Club group " + clubGroupId
+                            + " does not belong to a club this training is shared with");
+                }
+            }
+        }
+    }
+
+    /**
+     * Nolio sync state is written by the sync services only. A client-supplied (or copied)
+     * {@code nolioWorkoutId} would make deleting this training delete that remote workout.
+     */
+    private static void resetNolioState(Training training) {
+        training.setNolioWorkoutId(null);
+        training.setNolioRemoteId(null);
+        training.setNolioSyncStatus(NolioSyncStatus.NONE);
+        training.setNolioLastSyncedAt(null);
+        training.setNolioSyncError(null);
+    }
+
+    private static List<String> newIds(List<String> requested, List<String> current) {
+        if (requested == null) return List.of();
+        return requested.stream()
+                .filter(id -> id != null && !current.contains(id))
+                .distinct()
+                .toList();
+    }
+
+    private boolean isActiveClubMember(String userId, String clubId) {
+        return userId != null && membershipRepository.findByClubIdAndUserId(clubId, userId)
+                .map(m -> m.getStatus() == ClubMemberStatus.ACTIVE)
+                .orElse(false);
     }
 
     /**

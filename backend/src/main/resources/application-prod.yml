@@ -42,6 +42,7 @@ suunto:
   redirect-uri: ${SUUNTO_REDIRECT_URI:}
   subscription-key: ${SUUNTO_SUBSCRIPTION_KEY:}
   guides-owner: ${SUUNTO_GUIDES_OWNER:Koval}
+  webhook-secret: ${SUUNTO_WEBHOOK_SECRET:}
 
 club-feed:
   broker:

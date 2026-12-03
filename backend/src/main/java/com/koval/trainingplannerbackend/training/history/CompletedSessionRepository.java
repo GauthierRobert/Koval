@@ -52,6 +52,9 @@ public interface CompletedSessionRepository extends MongoRepository<CompletedSes
 
     boolean existsByStravaActivityId(String stravaActivityId);
 
+    /** Per-user dedupe for Strava imports (served by the userId index + the unique stravaActivityId index). */
+    boolean existsByUserIdAndStravaActivityId(String userId, String stravaActivityId);
+
     boolean existsByGarminActivityId(String garminActivityId);
 
     boolean existsBySuuntoActivityId(String suuntoActivityId);

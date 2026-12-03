@@ -1,11 +1,13 @@
 package com.koval.trainingplannerbackend.integration.suunto;
 
 import com.koval.trainingplannerbackend.auth.AccountLinkingService;
+import com.koval.trainingplannerbackend.auth.OAuthStateSigner;
 import com.koval.trainingplannerbackend.auth.SecurityUtils;
 import com.koval.trainingplannerbackend.auth.User;
 import com.koval.trainingplannerbackend.auth.UserRepository;
 import com.koval.trainingplannerbackend.auth.UserResponseMapper;
 import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
+import com.koval.trainingplannerbackend.config.exceptions.ValidationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
@@ -23,7 +25,7 @@ import java.util.Map;
  * Endpoints exposed to the frontend for the Suunto integration.
  * <ul>
  *   <li>{@code GET  /api/integration/suunto/auth} — returns the Suunto authorization URL.</li>
- *   <li>{@code POST /api/integration/suunto/callback?code=...} — completes the OAuth flow
+ *   <li>{@code POST /api/integration/suunto/callback?code=...&state=...} — completes the OAuth flow
  *       when the user links Suunto to an existing Koval account.</li>
  *   <li>{@code POST /api/integration/suunto/import-history} — backfills recent workouts.</li>
  *   <li>{@code PUT  /api/integration/suunto/auto-push} — toggles auto-push of scheduled
@@ -44,17 +46,20 @@ public class SuuntoIntegrationController {
     private final AccountLinkingService accountLinkingService;
     private final UserRepository userRepository;
     private final UserResponseMapper userResponseMapper;
+    private final OAuthStateSigner stateSigner;
 
     public SuuntoIntegrationController(SuuntoOAuthService oauthService,
                                         SuuntoActivitySyncService syncService,
                                         AccountLinkingService accountLinkingService,
                                         UserRepository userRepository,
-                                        UserResponseMapper userResponseMapper) {
+                                        UserResponseMapper userResponseMapper,
+                                        OAuthStateSigner stateSigner) {
         this.oauthService = oauthService;
         this.syncService = syncService;
         this.accountLinkingService = accountLinkingService;
         this.userRepository = userRepository;
         this.userResponseMapper = userResponseMapper;
+        this.stateSigner = stateSigner;
     }
 
     @GetMapping("/auth")
@@ -63,13 +68,24 @@ public class SuuntoIntegrationController {
             return ResponseEntity.badRequest().body(Map.of("error", "Suunto integration is not configured"));
         }
         String userId = SecurityUtils.getCurrentUserId();
-        String authUrl = oauthService.getAuthorizationUrl(userId);
+        // HMAC-signed state bound to the caller; the frontend forwards it to /callback.
+        String authUrl = oauthService.getAuthorizationUrl(stateSigner.sign(userId));
         return ResponseEntity.ok(Map.of("authUrl", authUrl));
     }
 
+    /**
+     * Completes the link. {@code state} must be the signed value issued by {@link #getAuthUrl()}
+     * to the same user, so a victim lured to the callback with an attacker's authorization code
+     * cannot get the attacker's Suunto account linked to theirs.
+     */
     @PostMapping("/callback")
-    public ResponseEntity<Map<String, Object>> handleCallback(@RequestParam("code") String code) {
+    public ResponseEntity<Map<String, Object>> handleCallback(@RequestParam("code") String code,
+                                                              @RequestParam("state") String state) {
         String userId = SecurityUtils.getCurrentUserId();
+        boolean validState = stateSigner.verify(state).map(userId::equals).orElse(false);
+        if (!validState) {
+            throw new ValidationException("Invalid or expired OAuth state", "INVALID_OAUTH_STATE");
+        }
         SuuntoOAuthService.SuuntoTokenResponse tokens = oauthService.exchangeCodeForToken(code);
         if (tokens.suuntoUserId() == null) {
             return ResponseEntity.badRequest().body(Map.of("error", "Suunto did not return a user id"));

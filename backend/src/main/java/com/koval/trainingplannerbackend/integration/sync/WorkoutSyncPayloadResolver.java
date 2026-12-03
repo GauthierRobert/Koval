@@ -6,6 +6,7 @@ import com.koval.trainingplannerbackend.club.session.ClubTrainingSessionReposito
 import com.koval.trainingplannerbackend.club.session.GroupLinkedTraining;
 import com.koval.trainingplannerbackend.coach.ScheduledWorkout;
 import com.koval.trainingplannerbackend.coach.ScheduledWorkoutRepository;
+import com.koval.trainingplannerbackend.training.TrainingAccessService;
 import com.koval.trainingplannerbackend.training.TrainingRepository;
 import com.koval.trainingplannerbackend.training.model.Training;
 import org.springframework.stereotype.Component;
@@ -34,15 +35,18 @@ public class WorkoutSyncPayloadResolver {
     private final ClubTrainingSessionRepository clubSessionRepository;
     private final ClubGroupRepository clubGroupRepository;
     private final TrainingRepository trainingRepository;
+    private final TrainingAccessService trainingAccessService;
 
     public WorkoutSyncPayloadResolver(ScheduledWorkoutRepository scheduledWorkoutRepository,
                                       ClubTrainingSessionRepository clubSessionRepository,
                                       ClubGroupRepository clubGroupRepository,
-                                      TrainingRepository trainingRepository) {
+                                      TrainingRepository trainingRepository,
+                                      TrainingAccessService trainingAccessService) {
         this.scheduledWorkoutRepository = scheduledWorkoutRepository;
         this.clubSessionRepository = clubSessionRepository;
         this.clubGroupRepository = clubGroupRepository;
         this.trainingRepository = trainingRepository;
+        this.trainingAccessService = trainingAccessService;
     }
 
     /** Build {@code "<sessionId>:<athleteId>"} for use as {@code sourceId} on CLUB_SESSION events. */
@@ -57,9 +61,17 @@ public class WorkoutSyncPayloadResolver {
         };
     }
 
+    /**
+     * The training is pushed to the athlete's devices with the athlete's provider tokens, so it is
+     * only resolved when the scheduled workout belongs to that athlete and whoever scheduled it
+     * (the assigner, or the athlete for self-scheduled workouts) can read the training now.
+     */
     private Optional<WorkoutSyncPayload> resolveScheduled(String athleteId, String scheduledWorkoutId) {
         return scheduledWorkoutRepository.findById(scheduledWorkoutId)
+                .filter(sw -> athleteId != null && athleteId.equals(sw.getAthleteId()))
+                .filter(sw -> sw.getTrainingId() != null)
                 .flatMap(sw -> trainingRepository.findById(sw.getTrainingId())
+                        .filter(t -> canSchedulerRead(sw, t))
                         .map(t -> toPayload(athleteId, WorkoutSyncSourceType.SCHEDULED_WORKOUT,
                                 scheduledWorkoutId, t, sw.getScheduledDate(), t.getTitle(), sw.getNotes())));
     }
@@ -78,11 +90,21 @@ public class WorkoutSyncPayloadResolver {
 
         Training training = trainingRepository.findById(trainingId).orElse(null);
         if (training == null) return Optional.empty();
+        // The linked training must be readable by the session's creator or by the athlete.
+        if (!trainingAccessService.canRead(session.getCreatedBy(), training)
+                && !trainingAccessService.canRead(athleteId, training)) {
+            return Optional.empty();
+        }
 
         LocalDate date = session.getScheduledAt().toLocalDate();
         String title = session.getTitle() != null ? session.getTitle() : training.getTitle();
         return Optional.of(toPayload(athleteId, WorkoutSyncSourceType.CLUB_SESSION, sourceId,
                 training, date, title, session.getDescription()));
+    }
+
+    private boolean canSchedulerRead(ScheduledWorkout sw, Training training) {
+        String scheduler = sw.getAssignedBy() != null ? sw.getAssignedBy() : sw.getAthleteId();
+        return trainingAccessService.canRead(scheduler, training);
     }
 
     /** Pick the linked training that matches the athlete's club group, else the club-level one. */

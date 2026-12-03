@@ -52,7 +52,7 @@ export class PolarCallbackComponent implements OnInit {
         return;
       }
 
-      this.polarSync.completeOAuth(code).subscribe({
+      this.polarSync.completeOAuth(code, params['state'] ?? '').subscribe({
         next: () => this.notifyOpener(true),
         error: (err) => this.notifyOpener(false, err?.error?.message ?? 'Polar linking failed'),
       });

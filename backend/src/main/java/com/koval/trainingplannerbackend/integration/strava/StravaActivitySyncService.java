@@ -159,7 +159,7 @@ public class StravaActivitySyncService {
      * Skips if already imported. Does NOT update stravaLastSyncAt.
      */
     public void importSingleActivity(User user, String stravaActivityId) {
-        if (sessionRepository.existsByStravaActivityId(stravaActivityId)) {
+        if (sessionRepository.existsByUserIdAndStravaActivityId(user.getId(), stravaActivityId)) {
             log.debug("Strava activity {} already imported, skipping", stravaActivityId);
             return;
         }
@@ -167,6 +167,18 @@ public class StravaActivitySyncService {
         Map<String, Object> activity = stravaApiClient.fetchActivity(user, stravaActivityId);
         if (activity.isEmpty()) {
             log.warn("Strava activity {} returned empty response", stravaActivityId);
+            return;
+        }
+        // The webhook is unauthenticated and the user's token can read other athletes' public
+        // activities: only import an activity that this user's Strava athlete actually owns.
+        if (!isOwnedBy(activity, user)) {
+            log.warn("Strava activity {} does not belong to athlete {} — skipping", stravaActivityId, user.getStravaId());
+            return;
+        }
+        if (sessionRepository.existsByStravaActivityId(stravaActivityId)) {
+            // Strava activity ids are globally unique (unique index): another account already
+            // holds this one, e.g. a row written before client-supplied ids were stripped.
+            log.warn("Strava activity {} is already attached to another account — skipping", stravaActivityId);
             return;
         }
 
@@ -191,6 +203,17 @@ public class StravaActivitySyncService {
         } catch (RuntimeException fitEx) {
             log.warn("Failed to build FIT for Strava activity {}: {}", stravaActivityId, fitEx.getMessage());
         }
+    }
+
+    /** True when the fetched activity's {@code athlete.id} equals the user's linked Strava athlete id. */
+    static boolean isOwnedBy(Map<String, Object> activity, User user) {
+        if (user.getStravaId() == null) return false;
+        Object athlete = activity.get("athlete");
+        if (!(athlete instanceof Map<?, ?> athleteMap)) return false;
+        Object id = athleteMap.get("id");
+        if (id == null) return false;
+        String athleteId = id instanceof Number n ? String.valueOf(n.longValue()) : String.valueOf(id);
+        return user.getStravaId().equals(athleteId);
     }
 
     public SyncStatus getSyncStatus(String userId) {

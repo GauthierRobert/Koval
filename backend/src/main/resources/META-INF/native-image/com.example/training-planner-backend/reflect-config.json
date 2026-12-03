@@ -133,7 +133,7 @@
     "allDeclaredFields": true
   },
   {
-    "name": "com.koval.trainingplannerbackend.ai.tools.race.RaceSummary",
+    "name": "com.koval.trainingplannerbackend.race.RaceSummary",
     "allDeclaredMethods": true,
     "allDeclaredConstructors": true,
     "allDeclaredFields": true
