@@ -2777,7 +2777,14 @@
     "HINT_PICK_SESSION": "Choisissez la séance pour publier",
     "HINT_PICK_RACE_GOAL": "Choisissez la course pour publier",
     "HINT_WRITE_CONTENT": "Écrivez quelque chose pour publier",
-    "ERROR_GENERIC": "Une erreur est survenue. Veuillez réessayer."
+    "ERROR_GENERIC": "Une erreur est survenue. Veuillez réessayer.",
+    "COMMENTS_TITLE": "Commentaires ({{count}})",
+    "COMMENTS_EMPTY": "Aucun commentaire pour l'instant. Sois le premier à réagir à cette édition.",
+    "COMMENT_LABEL": "Ton commentaire",
+    "COMMENT_PLACEHOLDER": "Partage une réaction avec le club…",
+    "COMMENT_SHORTCUT": "Ctrl/⌘ + Entrée pour publier",
+    "COMMENT_POST": "Publier",
+    "COMMENT_POSTING": "Publication…"
   },
   "CHAT": {
     "JOIN": "Rejoindre le chat",

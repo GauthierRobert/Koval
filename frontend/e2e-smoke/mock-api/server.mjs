@@ -243,6 +243,25 @@ route('GET', '/api/clubs/:id/gazette/editions/current/posts/mine', () => []);
 route('GET', '/api/clubs/:id/gazette/editions/drafts', (req) => [currentEdition(req.params.id)]);
 route('GET', '/api/clubs/:id/gazette/editions/:editionId/posts', () => ({ posts: [], othersDraftCount: 0 }));
 route('POST', '/api/clubs/:id/gazette/editions/:editionId/posts', (req) => ({ id: 'gp-new', ...req.body, photos: [] }));
+// A published past edition members can read and comment on.
+const publishedEdition = (clubId) => ({
+  ...currentEdition(clubId),
+  id: 'ge-pub', editionNumber: 11, status: 'PUBLISHED', periodStart: dayOffset(-13, 0), periodEnd: dayOffset(-6, 0),
+  publishedAt: dayOffset(-5), hasPdf: true, comments: (state.gazetteComments ??= []),
+});
+route('GET', '/api/clubs/:id/gazette/editions', (req) => {
+  const e = publishedEdition(req.params.id);
+  return [{ id: e.id, editionNumber: e.editionNumber, periodStart: e.periodStart, periodEnd: e.periodEnd, status: e.status, publishedAt: e.publishedAt, hasPdf: true }];
+});
+route('GET', '/api/clubs/:id/gazette/editions/:editionId', (req) =>
+  req.params.editionId === 'ge-pub' ? publishedEdition(req.params.id) : currentEdition(req.params.id),
+);
+route('POST', '/api/clubs/:id/gazette/editions/:editionId/read', () => null);
+route('POST', '/api/clubs/:id/gazette/editions/:editionId/comments', (req) => {
+  const c = { id: `gc-${Date.now()}`, userId: state.user.id, displayName: state.user.displayName, profilePicture: null, content: req.body.content, createdAt: new Date().toISOString().slice(0, 19) };
+  (state.gazetteComments ??= []).push(c);
+  return c;
+});
 route('GET', '/api/clubs/mine', () => state.clubs);
 route('GET', '/api/clubs/public', () => state.publicClubs);
 collection('/api/clubs', 'clubs');

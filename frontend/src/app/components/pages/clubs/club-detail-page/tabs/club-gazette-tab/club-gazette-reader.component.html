@@ -193,4 +193,8 @@
       }
     }
   </section>
+
+  @if (edition.status === 'PUBLISHED') {
+    <gazette-comments [clubId]="clubId" [editionId]="editionId" [comments]="edition.comments" />
+  }
 }

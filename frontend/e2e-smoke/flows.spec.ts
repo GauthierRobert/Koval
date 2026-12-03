@@ -340,3 +340,21 @@ test.describe('activity import', () => {
     problems.errors.length = 0;
   });
 });
+
+test.describe('club gazette reader', () => {
+  test.beforeEach(() => resetMockApi());
+
+  test('members can comment on a published edition', async ({ page, problems }) => {
+    await page.goto('/clubs/c-1');
+    await page.getByRole('tab', { name: 'Gazette' }).click();
+    await page.locator('[class*="edition"]', { hasText: /#11/ }).first().click();
+    await expect(page.getByRole('heading', { name: 'Comments (0)' })).toBeVisible();
+    const post = page.getByRole('button', { name: 'Post comment' });
+    await expect(post).toBeDisabled();
+    await page.getByLabel('Your comment').fill('Nice edition!');
+    await page.keyboard.press('Control+Enter');
+    await expect(page.getByText('Nice edition!')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Comments (1)' })).toBeVisible();
+    expect(problems.errors).toEqual([]);
+  });
+});

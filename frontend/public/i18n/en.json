@@ -2777,7 +2777,14 @@
     "HINT_PICK_SESSION": "Choose the session to publish",
     "HINT_PICK_RACE_GOAL": "Choose the race to publish",
     "HINT_WRITE_CONTENT": "Write something to publish",
-    "ERROR_GENERIC": "Something went wrong. Please try again."
+    "ERROR_GENERIC": "Something went wrong. Please try again.",
+    "COMMENTS_TITLE": "Comments ({{count}})",
+    "COMMENTS_EMPTY": "No comments yet. Be the first to react to this edition.",
+    "COMMENT_LABEL": "Your comment",
+    "COMMENT_PLACEHOLDER": "Share a reaction with the club…",
+    "COMMENT_SHORTCUT": "Ctrl/⌘ + Enter to post",
+    "COMMENT_POST": "Post comment",
+    "COMMENT_POSTING": "Posting…"
   },
   "CHAT": {
     "JOIN": "Join chat",
