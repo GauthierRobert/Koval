@@ -75,6 +75,11 @@
               {{ 'SETTINGS.THEME_SYSTEM' | translate }}
             </button>
           </div>
+          @if (mode !== 'dark' && (themeService.packSupportsLight$ | async) === false) {
+            <p class="theme-note" role="status">
+              {{ 'SETTINGS.THEME_PACK_DARK_ONLY' | translate }}
+            </p>
+          }
         }
 
         <!-- Theme pack -->

@@ -1,4 +1,3 @@
-import { readableTextOn } from '../../../utils/readable-text.util';
 import { RouterLink } from '@angular/router';
 import { ChangeDetectionStrategy, Component, inject, Input, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -95,11 +94,6 @@ export class PhysiologyPageComponent implements OnInit {
       next: (systems) => this.zoneSystems$.next(systems),
       error: () => this.zoneSystems$.next([]),
     });
-  }
-
-  /** Zone-bar label colour that stays readable on the segment's fill. */
-  labelColorOn(fill: string): string {
-    return readableTextOn(fill);
   }
 
   getZoneColor(i: number): string {

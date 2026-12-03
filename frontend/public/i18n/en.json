@@ -221,7 +221,8 @@
     "NOLIO_WORKOUT_PUSH": "Nolio workout push",
     "ARIA_MINUTES": "minutes",
     "ARIA_SECONDS": "seconds",
-    "THEME_PACK_LABEL": "Theme"
+    "THEME_PACK_LABEL": "Theme",
+    "THEME_PACK_DARK_ONLY": "This theme only comes in dark, so it stays dark. Pick another theme to use light mode."
   },
   "OAUTH_CLIENTS": {
     "TITLE": "Connected applications",

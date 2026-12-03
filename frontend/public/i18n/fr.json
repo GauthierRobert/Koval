@@ -221,7 +221,8 @@
     "NOLIO_WORKOUT_PUSH": "Envoi des séances vers Nolio",
     "ARIA_MINUTES": "minutes",
     "ARIA_SECONDS": "secondes",
-    "THEME_PACK_LABEL": "Thème"
+    "THEME_PACK_LABEL": "Thème",
+    "THEME_PACK_DARK_ONLY": "Ce thème n'existe qu'en sombre, il reste donc sombre. Choisis un autre thème pour utiliser le mode clair."
   },
   "OAUTH_CLIENTS": {
     "TITLE": "Applications connectées",

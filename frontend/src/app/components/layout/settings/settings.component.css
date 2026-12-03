@@ -626,3 +626,9 @@ h3 {
 :host-context([data-theme='light']) .cp-derived-label {
   color: oklch(0.45 0.12 130);
 }
+
+.theme-note {
+  margin: var(--space-sm) 0 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}

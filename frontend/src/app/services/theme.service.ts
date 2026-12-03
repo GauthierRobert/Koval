@@ -77,6 +77,25 @@ const PACK_STORAGE_KEY = 'theme-pack';
 const CUSTOM_TOKENS_STORAGE_KEY = 'theme-custom-tokens';
 const CUSTOM_STYLE_ELEMENT_ID = 'koval-custom-theme';
 
+/** True when the pack ships a light palette (custom and unknown packs are assumed to). */
+export function packSupportsLight(pack: ThemePack): boolean {
+  return THEME_PACKS.find((p) => p.slug === pack)?.supportsLight ?? true;
+}
+
+/**
+ * The scheme actually rendered: the chosen mode (system → OS preference), except that
+ * dark-only packs always render dark — otherwise their dark surfaces would mix with the
+ * default light tokens.
+ */
+export function resolveScheme(
+  mode: ColorSchemeMode,
+  pack: ThemePack,
+  systemPrefersLight: boolean,
+): ColorScheme {
+  const wanted: ColorScheme = mode === 'system' ? (systemPrefersLight ? 'light' : 'dark') : mode;
+  return wanted === 'light' && !packSupportsLight(pack) ? 'dark' : wanted;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
   private modeSubject = new BehaviorSubject<ColorSchemeMode>(this.loadMode());
@@ -86,6 +105,8 @@ export class ThemeService {
   pack$ = this.packSubject.asObservable();
   /** Resolved (system → dark/light) color scheme. */
   scheme$ = combineLatest([this.mode$, this.pack$]).pipe(map(() => this.resolved()));
+  /** Whether the current pack can render light; dark-only packs ignore the light setting. */
+  packSupportsLight$ = this.pack$.pipe(map((pack) => packSupportsLight(pack)));
   /** Back-compat alias — same as `scheme$`. */
   theme$ = this.scheme$;
 
@@ -153,9 +174,11 @@ export class ThemeService {
 
   // ── Internals ───────────────────────────────────────────────
   private resolved(): ColorScheme {
-    const mode = this.modeSubject.value;
-    if (mode === 'system') return this.mediaQuery?.matches ? 'light' : 'dark';
-    return mode;
+    return resolveScheme(
+      this.modeSubject.value,
+      this.packSubject.value,
+      !!this.mediaQuery?.matches,
+    );
   }
 
   private apply(): void {

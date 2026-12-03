@@ -229,9 +229,13 @@
 }
 
 .seg-label {
+  /* A darkened chip keeps white text readable on every zone colour (light or deep). */
+  padding: 1px 5px;
+  border-radius: var(--radius-sm);
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
   font-size: 0.6rem;
   font-weight: 800;
-  color: var(--text-90);
   white-space: nowrap;
 }
 
