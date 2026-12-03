@@ -1,0 +1,182 @@
+:host {
+  display: block;
+}
+
+.profile {
+  margin: 0;
+}
+
+.profile__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-xs) var(--space-md);
+  padding-bottom: 28px;
+}
+
+.profile__title {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.profile__notation {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+}
+
+// ── Plot ───────────────────────────────────────────────────────
+.profile__plot {
+  position: relative;
+  height: clamp(160px, 22vw, 260px);
+  border-bottom: 1px solid var(--text-dim);
+}
+
+.profile__bars {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.profile__bar {
+  flex-basis: 0;
+  min-width: 1px;
+  background: color-mix(in oklch, var(--text-color) 16%, transparent);
+  transform-origin: bottom;
+  animation: rise 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+
+  &--z2 {
+    background: color-mix(in oklch, var(--text-color) 26%, transparent);
+  }
+  &--z3 {
+    background: color-mix(in oklch, var(--text-color) 42%, transparent);
+  }
+  &--z4,
+  &--z5 {
+    background: var(--accent-color);
+  }
+}
+
+.profile__ftp {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px dashed color-mix(in oklch, var(--text-color) 35%, transparent);
+  z-index: 1;
+
+  span {
+    position: absolute;
+    right: 0;
+    bottom: 4px;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+  }
+}
+
+.profile__bracket {
+  position: absolute;
+  top: 0;
+  height: 10px;
+  border: 1px solid var(--accent-color);
+  border-bottom: 0;
+
+  span {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 6px);
+    white-space: nowrap;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--accent-text);
+  }
+}
+
+// ── Axis ───────────────────────────────────────────────────────
+.profile__axis {
+  position: relative;
+  height: 24px;
+}
+
+.profile__tick {
+  position: absolute;
+  top: 0;
+  padding-top: 6px;
+  padding-left: 4px;
+  border-left: 1px solid var(--text-dim);
+  height: 14px;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 1;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+// ── Metrics ────────────────────────────────────────────────────
+.profile__metrics {
+  display: flex;
+  flex-wrap: wrap;
+  margin: var(--space-md) 0 0;
+  border-top: 1px solid var(--border-color);
+
+  > div {
+    flex: 1 1 120px;
+    padding: var(--space-md) var(--space-md) 0 0;
+  }
+
+  dt {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  dd {
+    margin: var(--space-xs) 0 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 2.4vw, 2rem);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+
+    small {
+      margin-left: 2px;
+      font-size: 0.5em;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profile__bar {
+    animation: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .profile__notation {
+    display: none;
+  }
+
+  .profile__bars {
+    gap: 1px;
+  }
+
+  .profile__metrics > div {
+    flex-basis: 30%;
+  }
+}

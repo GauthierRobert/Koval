@@ -1,0 +1,102 @@
+<div class="claude__top">
+  <figure class="transcript">
+    <figcaption class="mono-label">{{ 'SHOWCASE.TRANSCRIPT_LABEL' | translate }}</figcaption>
+    <div class="transcript__turn transcript__turn--you">
+      <span class="transcript__who">{{ 'SHOWCASE.TRANSCRIPT_YOU' | translate }}</span>
+      <p>{{ 'SHOWCASE.TRANSCRIPT_ASK' | translate }}</p>
+    </div>
+    <ol class="transcript__calls">
+      @for (call of transcriptCalls; track call) {
+        <li><span aria-hidden="true">→</span> {{ call }}</li>
+      }
+    </ol>
+    <div class="transcript__turn">
+      <span class="transcript__who">Claude</span>
+      <p>{{ 'SHOWCASE.TRANSCRIPT_REPLY' | translate }}</p>
+    </div>
+  </figure>
+
+  <div class="connect">
+    <p class="mono-label">{{ 'SHOWCASE.MCP_ENDPOINT_LABEL' | translate }}</p>
+    <div class="connect__endpoint">
+      <code>{{ endpoint }}</code>
+      <button type="button" class="connect__copy" (click)="copyEndpoint()">
+        {{ (copied() ? 'SHOWCASE.COPIED' : 'SHOWCASE.COPY') | translate }}
+      </button>
+    </div>
+    <p class="connect__hint">{{ 'SHOWCASE.MCP_ENDPOINT_HINT' | translate }}</p>
+    <p class="connect__clients">
+      @for (client of clients; track client.name; let last = $last) {
+        <span>{{ client.translate ? (client.name | translate) : client.name }}</span>
+        @if (!last) {
+          <span class="connect__sep" aria-hidden="true">/</span>
+        }
+      }
+    </p>
+
+    <p class="mono-label connect__setup-label">{{ 'SHOWCASE.SETUP_TITLE' | translate }}</p>
+    <ol class="setup">
+      @for (step of setupSteps; track step.title; let i = $index) {
+        <li class="setup__step">
+          <span class="setup__num">{{ i + 1 }}</span>
+          <div>
+            <h4>{{ step.title | translate }}</h4>
+            <p>{{ step.copy | translate }}</p>
+            <p class="setup__hint">{{ step.hint | translate }}</p>
+          </div>
+        </li>
+      }
+    </ol>
+  </div>
+</div>
+
+<div class="shots">
+  <p class="mono-label shots__label">{{ 'SHOWCASE.SHOTS_LABEL' | translate }}</p>
+  <div class="shots__row">
+    @for (shot of shots; track shot.src; let i = $index) {
+      <figure class="shot">
+        <div class="shot__frame">
+          <img
+            [src]="shot.src"
+            [alt]="'SHOWCASE.MCP_SHOT_ALT' | translate: { title: (shot.title | translate) }"
+            loading="lazy"
+          />
+        </div>
+        <figcaption>
+          <span class="shot__num">{{ i + 1 }}</span>
+          <div>
+            <h3>{{ shot.title | translate }}</h3>
+            <p>{{ shot.copy | translate }}</p>
+            <code>{{ shot.tools }}</code>
+          </div>
+        </figcaption>
+      </figure>
+    }
+  </div>
+</div>
+
+<div class="caps">
+  <p class="mono-label">{{ 'SHOWCASE.CAPS_LABEL' | translate }}</p>
+  <dl class="caps__list">
+    @for (cap of capabilities; track cap.label) {
+      <div class="caps__row">
+        <dt>{{ cap.label | translate }}</dt>
+        <dd class="caps__copy">{{ cap.copy | translate }}</dd>
+        <dd class="caps__tools">
+          @for (tool of cap.tools; track tool) {
+            <code>{{ tool }}</code>
+          }
+        </dd>
+      </div>
+    }
+  </dl>
+</div>
+
+<div class="prompts">
+  <p class="mono-label">{{ 'SHOWCASE.PROMPTS_LABEL' | translate }}</p>
+  <ul>
+    @for (prompt of prompts; track prompt) {
+      <li>{{ 'SHOWCASE.PROMPT_QUOTED' | translate: { prompt: (prompt | translate) } }}</li>
+    }
+  </ul>
+</div>

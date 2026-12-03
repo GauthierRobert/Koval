@@ -1,51 +1,38 @@
-<main class="showcase">
-  <div class="atmosphere" aria-hidden="true">
-    <span class="orb orb--1"></span>
-    <span class="orb orb--2"></span>
-    <span class="grid-overlay"></span>
-  </div>
-
-  <header class="topbar-wrap">
-    <div class="shell shell--top">
-      <div class="topbar">
-        <a class="brand" routerLink="/">
-          <img
-            src="/assets/logo.svg"
-            [alt]="'SHOWCASE.LOGO_ALT' | translate"
-            width="32"
-            height="32"
-          />
-          <span class="brand__title">Koval</span>
-        </a>
-        <nav class="topnav">
-          <a class="topnav__link" href="#platform">{{ 'SHOWCASE.NAV_PLATFORM' | translate }}</a>
-          <a class="topnav__link" href="#mcp">MCP</a>
-          <a class="topnav__link" href="#workflow">{{ 'SHOWCASE.NAV_WORKFLOW' | translate }}</a>
-          <a class="topnav__link" href="#fit">{{ 'SHOWCASE.NAV_FIT' | translate }}</a>
-          <a class="cta cta--solid cta--sm" routerLink="/login">{{
-            'SHOWCASE.NAV_OPEN_APP' | translate
-          }}</a>
-        </nav>
-      </div>
+<main class="landing">
+  <header class="top">
+    <a class="brand" routerLink="/">
+      <img src="/assets/logo.svg" [alt]="'SHOWCASE.LOGO_ALT' | translate" width="28" height="28" />
+      <span>Koval</span>
+    </a>
+    <nav class="top__nav" [attr.aria-label]="'SHOWCASE.NAV_LABEL' | translate">
+      @for (link of navLinks; track link.href) {
+        <a [href]="link.href">{{ link.label | translate }}</a>
+      }
+    </nav>
+    <div class="top__actions">
+      <a class="top__login" routerLink="/login">{{ 'SHOWCASE.FOOTER_LOGIN' | translate }}</a>
+      <a class="btn-primary" routerLink="/login">{{ 'SHOWCASE.CTA_START_FREE' | translate }}</a>
     </div>
   </header>
 
-  <section class="shell shell--hero">
-    <div class="hero">
-      <div class="hero__copy reveal">
-        <p class="eyebrow">
-          <span class="eyebrow__dot"></span>{{ 'SHOWCASE.HERO_EYEBROW' | translate }}
-        </p>
-        <h1 class="hero__title">
-          {{ 'SHOWCASE.HERO_TITLE_BEFORE' | translate }}
-          <span class="hero__title-accent">{{ 'SHOWCASE.HERO_TITLE_ACCENT' | translate }}</span>
-          {{ 'SHOWCASE.HERO_TITLE_AFTER' | translate }}
-        </h1>
-        <p class="hero__lead">
-          {{ 'SHOWCASE.HERO_LEAD' | translate }}
-        </p>
+  <section class="wrap hero">
+    <p class="hero__kicker">
+      <span>{{ 'SHOWCASE.HERO_KICKER' | translate }}</span>
+      <span>{{ 'SHOWCASE.SPORTS_LIST' | translate }}</span>
+    </p>
+    <h1 class="hero__title">
+      <span>{{ 'SHOWCASE.HERO_TITLE_LINE_1' | translate }}</span>
+      <span
+        ><em>{{ 'SHOWCASE.HERO_TITLE_ACCENT' | translate }}</em>
+        {{ 'SHOWCASE.HERO_TITLE_REST' | translate }}</span
+      >
+    </h1>
+
+    <div class="hero__row">
+      <div class="hero__lead">
+        <p>{{ 'SHOWCASE.HERO_LEAD' | translate }}</p>
         <div class="hero__ctas">
-          <a class="cta cta--solid" routerLink="/login">
+          <a class="btn-primary btn-lg" routerLink="/login">
             {{ 'SHOWCASE.CTA_START_FREE' | translate }}
             <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
               <path
@@ -58,368 +45,96 @@
               />
             </svg>
           </a>
-          <a class="cta cta--ghost" href="#mcp">{{ 'SHOWCASE.CTA_SEE_WITH_CLAUDE' | translate }}</a>
+          <a class="text-link" href="#claude">{{ 'SHOWCASE.CTA_SEE_WITH_CLAUDE' | translate }}</a>
         </div>
-        <ul class="proof">
-          <li class="proof__chip proof__chip--accent">
-            <span class="proof__dot"></span>{{ 'SHOWCASE.PROOF_MCP' | translate }}
-          </li>
-          <li class="proof__chip">
-            <span class="proof__dot"></span>{{ 'SHOWCASE.SPORTS_LIST' | translate }}
-          </li>
-          <li class="proof__chip">
-            <span class="proof__dot"></span>Strava · Google · Polar · Suunto
-          </li>
-          <li class="proof__chip">
-            <span class="proof__dot"></span>{{ 'SHOWCASE.PROOF_PWA' | translate }}
-          </li>
-        </ul>
       </div>
-
-      <figure class="hero__panel reveal reveal--delay">
-        <div class="hero__chrome">
-          <span class="hero__chrome-dot"></span>
-          <span class="hero__chrome-dot"></span>
-          <span class="hero__chrome-dot"></span>
-          <span class="hero__chrome-url">koval.training / dashboard</span>
-        </div>
-        <img
-          src="assets/showcase/dashboard.png"
-          [alt]="'SHOWCASE.HERO_SHOT_ALT' | translate"
-          loading="eager"
-        />
-      </figure>
-    </div>
-
-    <div class="stats reveal">
-      <div class="stats__item">
-        <p class="stats__num">
-          4<span>{{ 'SHOWCASE.STATS_SPORTS_UNIT' | translate }}</span>
-        </p>
-        <p class="stats__label">{{ 'SHOWCASE.SPORTS_LIST' | translate }}</p>
-      </div>
-      <div class="stats__divider" aria-hidden="true"></div>
-      <div class="stats__item">
-        <p class="stats__num">
-          7<span>{{ 'SHOWCASE.STATS_BLOCKS_UNIT' | translate }}</span>
-        </p>
-        <p class="stats__label">{{ 'SHOWCASE.STATS_BLOCKS_LABEL' | translate }}</p>
-      </div>
-      <div class="stats__divider" aria-hidden="true"></div>
-      <div class="stats__item">
-        <p class="stats__num">
-          1<span>{{ 'SHOWCASE.STATS_COCKPIT_UNIT' | translate }}</span>
-        </p>
-        <p class="stats__label">{{ 'SHOWCASE.STATS_COCKPIT_LABEL' | translate }}</p>
-      </div>
-    </div>
-  </section>
-
-  <section id="mcp" class="shell shell--mcp shell--mcp-feature">
-    <div class="mcp">
-      <div class="mcp__halo" aria-hidden="true"></div>
-
-      <header class="mcp__head reveal">
-        <p class="eyebrow eyebrow--invert">
-          <span class="eyebrow__dot"></span>{{ 'SHOWCASE.MCP_EYEBROW' | translate }}
-        </p>
-        <h2 class="mcp__title">
-          {{ 'SHOWCASE.MCP_TITLE' | translate }}
-          <span class="hero__title-accent">{{ 'SHOWCASE.MCP_TITLE_ACCENT' | translate }}</span>
-        </h2>
-        <p class="mcp__lead">
-          {{ 'SHOWCASE.MCP_LEAD' | translate }}
-        </p>
-      </header>
-
-      <div class="mcp__gallery">
-        @for (shot of mcpShots; track shot.shot) {
-          <figure class="mcp-shot reveal">
-            <div class="mcp-shot__chrome">
-              <span class="mcp-shot__chrome-dot"></span>
-              <span class="mcp-shot__chrome-dot"></span>
-              <span class="mcp-shot__chrome-dot"></span>
-              <span class="mcp-shot__chrome-url">claude.ai / koval mcp</span>
-              <span class="mcp-shot__chrome-live">
-                <span class="mcp-shot__chrome-live-dot"></span
-                >{{ 'SHOWCASE.MCP_SHOT_LIVE' | translate }}
-              </span>
-            </div>
-            <div class="mcp-shot__media">
-              <img
-                [src]="shot.shot"
-                [alt]="'SHOWCASE.MCP_SHOT_ALT' | translate: { title: (shot.title | translate) }"
-                loading="lazy"
-              />
-              <span class="mcp-shot__step">{{ shot.step }}</span>
-            </div>
-            <figcaption class="mcp-shot__caption">
-              <p class="mcp-shot__tag">{{ shot.tag }}</p>
-              <h3 class="mcp-shot__title">{{ shot.title | translate }}</h3>
-              <p class="mcp-shot__copy">{{ shot.copy | translate }}</p>
-            </figcaption>
-          </figure>
-        }
-      </div>
-
-      <div class="mcp__connect-row reveal">
-        <div class="mcp__connect">
-          <p class="mcp__connect-label">{{ 'SHOWCASE.MCP_ENDPOINT_LABEL' | translate }}</p>
-          <code class="mcp__endpoint">https://koval.training/mcp/sse</code>
-          <p class="mcp__connect-hint">
-            {{ 'SHOWCASE.MCP_ENDPOINT_HINT' | translate }}
-          </p>
-        </div>
-
-        <ul class="mcp__clients">
-          @for (client of mcpClients; track client.name) {
-            <li class="mcp__client">
-              <span class="mcp__client-dot"></span
-              >{{ client.translate ? (client.name | translate) : client.name }}
-            </li>
-          }
-        </ul>
-      </div>
-
-      <div class="mcp__caps">
-        @for (cap of mcpCapabilities; track cap.label) {
-          <article class="mcp__cap reveal">
-            <p class="mcp__cap-label">{{ cap.label | translate }}</p>
-            <p class="mcp__cap-copy">{{ cap.copy | translate }}</p>
-            <ul class="mcp__cap-tools">
-              @for (tool of cap.tools; track tool) {
-                <li>{{ tool }}</li>
-              }
-            </ul>
-          </article>
-        }
-      </div>
-
-      <div class="mcp__setup reveal">
-        <p class="mcp__setup-label">{{ 'SHOWCASE.SETUP_LABEL' | translate }}</p>
-        <h3 class="mcp__setup-title">{{ 'SHOWCASE.SETUP_TITLE' | translate }}</h3>
-        <ol class="mcp__setup-steps">
-          @for (step of mcpSetupSteps; track step.step) {
-            <li class="mcp__setup-step">
-              <span class="mcp__setup-num">{{ step.step }}</span>
-              <div class="mcp__setup-body">
-                <h4 class="mcp__setup-step-title">{{ step.title | translate }}</h4>
-                <p class="mcp__setup-copy">{{ step.copy | translate }}</p>
-                <p class="mcp__setup-hint">{{ step.hint | translate }}</p>
-              </div>
-            </li>
-          }
-        </ol>
-      </div>
-
-      <div class="mcp__prompts reveal">
-        <p class="mcp__prompts-label">{{ 'SHOWCASE.PROMPTS_LABEL' | translate }}</p>
-        <ul>
-          @for (prompt of mcpPrompts; track prompt) {
-            <li>{{ 'SHOWCASE.PROMPT_QUOTED' | translate: { prompt: (prompt | translate) } }}</li>
-          }
-        </ul>
-      </div>
-    </div>
-  </section>
-
-  <section class="ticker" aria-hidden="true">
-    <div class="ticker__track">
-      @for (item of tickerItems; track item + '-a') {
-        <span class="ticker__item">{{ item | translate }}</span>
-      }
-      @for (item of tickerItems; track item + '-b') {
-        <span class="ticker__item">{{ item | translate }}</span>
-      }
-    </div>
-  </section>
-
-  <section id="workflow" class="shell">
-    <div class="section-head reveal">
-      <p class="eyebrow">{{ 'SHOWCASE.NAV_WORKFLOW' | translate }}</p>
-      <h2 class="section-title">{{ 'SHOWCASE.WORKFLOW_TITLE' | translate }}</h2>
-      <p class="section-lead">
-        {{ 'SHOWCASE.WORKFLOW_LEAD' | translate }}
-      </p>
-    </div>
-    <div class="steps">
-      <article class="step reveal">
-        <div class="step__icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="22" height="22">
-            <path
-              d="M4 18V8m4 10V4m4 14v-8m4 8V6m4 12v-4"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.75"
-              stroke-linecap="round"
-            />
-          </svg>
-        </div>
-        <p class="step__num">01 — {{ 'SHOWCASE.STEP_PLAN_LABEL' | translate }}</p>
-        <h3 class="step__title">{{ 'SHOWCASE.STEP_PLAN_TITLE' | translate }}</h3>
-        <p class="step__copy">
-          {{ 'SHOWCASE.STEP_PLAN_COPY' | translate }}
-        </p>
-      </article>
-      <article class="step reveal">
-        <div class="step__icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="22" height="22">
-            <path
-              d="M3 17l5-6 4 4 7-9"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.75"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-            <circle cx="19" cy="6" r="1.5" fill="currentColor" />
-          </svg>
-        </div>
-        <p class="step__num">02 — {{ 'SHOWCASE.STEP_REVIEW_LABEL' | translate }}</p>
-        <h3 class="step__title">{{ 'SHOWCASE.STEP_REVIEW_TITLE' | translate }}</h3>
-        <p class="step__copy">
-          {{ 'SHOWCASE.STEP_REVIEW_COPY' | translate }}
-        </p>
-      </article>
-      <article class="step reveal">
-        <div class="step__icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="22" height="22">
-            <path
-              d="M5 21l3-9 4-2 5 4-3 7M14 5l3 3M12 3l9 9"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.75"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-          </svg>
-        </div>
-        <p class="step__num">03 — {{ 'SHOWCASE.STEP_RACE_LABEL' | translate }}</p>
-        <h3 class="step__title">{{ 'SHOWCASE.STEP_RACE_TITLE' | translate }}</h3>
-        <p class="step__copy">
-          {{ 'SHOWCASE.STEP_RACE_COPY' | translate }}
-        </p>
-      </article>
-    </div>
-  </section>
-
-  <section id="platform" class="shell">
-    <div class="section-head section-head--row reveal">
-      <div>
-        <p class="eyebrow">{{ 'SHOWCASE.NAV_PLATFORM' | translate }}</p>
-        <h2 class="section-title">{{ 'SHOWCASE.PLATFORM_TITLE' | translate }}</h2>
-      </div>
-      <a class="cta cta--ghost cta--sm" routerLink="/login">{{
-        'SHOWCASE.PLATFORM_CTA' | translate
-      }}</a>
-    </div>
-
-    <div class="modules">
-      @for (mod of modules; track mod.title; let i = $index) {
-        <article class="module reveal" [class.module--feature]="i === 0">
-          <figure class="module__shot">
-            <img [src]="mod.shot" [alt]="mod.alt | translate" loading="lazy" />
-          </figure>
-          <div class="module__body">
-            <p class="module__label">{{ mod.label | translate }}</p>
-            <h3 class="module__title">{{ mod.title | translate }}</h3>
-            <p class="module__copy">{{ mod.copy | translate }}</p>
+      <dl class="hero__spec">
+        @for (row of spec; track row.label) {
+          <div>
+            <dt>{{ row.label | translate }}</dt>
+            <dd>{{ row.literal ? row.value : (row.value | translate) }}</dd>
           </div>
-        </article>
-      }
-      <article class="module reveal">
-        <figure class="module__shot">
-          <img
-            src="assets/showcase/clubs.png"
-            [alt]="'SHOWCASE.MODULE_CLUBS_ALT' | translate"
-            loading="lazy"
-          />
-        </figure>
-        <div class="module__body">
-          <p class="module__label">{{ 'SHOWCASE.MODULE_CLUBS_LABEL' | translate }}</p>
-          <h3 class="module__title">{{ 'SHOWCASE.MODULE_CLUBS_TITLE' | translate }}</h3>
-          <p class="module__copy">
-            {{ 'SHOWCASE.MODULE_CLUBS_COPY' | translate }}
+        }
+      </dl>
+    </div>
+
+    <app-workout-profile class="hero__profile" />
+  </section>
+
+  <section id="claude" class="band">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="sec-head__index"><span>01</span>{{ 'SHOWCASE.NAV_CLAUDE' | translate }}</p>
+        <div>
+          <h2>{{ 'SHOWCASE.MCP_TITLE' | translate }}</h2>
+          <p>{{ 'SHOWCASE.MCP_LEAD' | translate }}</p>
+        </div>
+      </header>
+      <app-claude-section />
+    </div>
+  </section>
+
+  <section id="platform" class="wrap section">
+    <header class="sec-head">
+      <p class="sec-head__index"><span>02</span>{{ 'SHOWCASE.NAV_PLATFORM' | translate }}</p>
+      <div>
+        <h2>{{ 'SHOWCASE.PLATFORM_TITLE' | translate }}</h2>
+        <p>{{ 'SHOWCASE.PLATFORM_LEAD' | translate }}</p>
+      </div>
+    </header>
+    <app-platform-index />
+  </section>
+
+  <section id="workflow" class="wrap section">
+    <header class="sec-head">
+      <p class="sec-head__index"><span>03</span>{{ 'SHOWCASE.NAV_WORKFLOW' | translate }}</p>
+      <div>
+        <h2>{{ 'SHOWCASE.WORKFLOW_TITLE' | translate }}</h2>
+        <p>{{ 'SHOWCASE.WORKFLOW_LEAD' | translate }}</p>
+      </div>
+    </header>
+    <ol class="steps">
+      @for (step of steps; track step.label; let i = $index) {
+        <li class="step">
+          <p class="step__label">
+            <span>{{ i + 1 }}</span
+            >{{ step.label | translate }}
           </p>
-        </div>
-      </article>
-    </div>
+          <h3>{{ step.title | translate }}</h3>
+          <p>{{ step.copy | translate }}</p>
+        </li>
+      }
+    </ol>
   </section>
 
-  <section id="fit" class="shell">
-    <div class="section-head reveal">
-      <p class="eyebrow">{{ 'SHOWCASE.NAV_FIT' | translate }}</p>
-      <h2 class="section-title">{{ 'SHOWCASE.FIT_TITLE' | translate }}</h2>
-    </div>
-    <div class="audience__cards">
-      <article class="audience__card reveal">
-        <div class="audience__icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="20" height="20">
-            <circle cx="12" cy="7" r="3.5" fill="none" stroke="currentColor" stroke-width="1.75" />
-            <path
-              d="M4 21c1-4 4-6 8-6s7 2 8 6"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.75"
-              stroke-linecap="round"
-            />
-          </svg>
+  <section id="fit" class="wrap section">
+    <header class="sec-head">
+      <p class="sec-head__index"><span>04</span>{{ 'SHOWCASE.NAV_FIT' | translate }}</p>
+      <div>
+        <h2>{{ 'SHOWCASE.FIT_TITLE' | translate }}</h2>
+      </div>
+    </header>
+    <dl class="fit">
+      @for (who of audiences; track who.title) {
+        <div class="fit__row">
+          <dt>{{ who.title | translate }}</dt>
+          <dd>{{ who.copy | translate }}</dd>
         </div>
-        <h3>{{ 'SHOWCASE.AUDIENCE_ATHLETES_TITLE' | translate }}</h3>
-        <p>{{ 'SHOWCASE.AUDIENCE_ATHLETES_COPY' | translate }}</p>
-      </article>
-      <article class="audience__card reveal">
-        <div class="audience__icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="20" height="20">
-            <path
-              d="M3 12l9-6 9 6-9 6-9-6z M6 13.5V18l6 3 6-3v-4.5"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.75"
-              stroke-linejoin="round"
-            />
-          </svg>
-        </div>
-        <h3>{{ 'SHOWCASE.AUDIENCE_COACHES_TITLE' | translate }}</h3>
-        <p>{{ 'SHOWCASE.AUDIENCE_COACHES_COPY' | translate }}</p>
-      </article>
-      <article class="audience__card reveal">
-        <div class="audience__icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="20" height="20">
-            <circle cx="9" cy="9" r="3" fill="none" stroke="currentColor" stroke-width="1.75" />
-            <circle cx="17" cy="11" r="2.5" fill="none" stroke="currentColor" stroke-width="1.75" />
-            <path
-              d="M3 20c.5-3 3-5 6-5s5.5 2 6 5M14 20c.4-2 2-3.5 4-3.5s3.6 1.5 4 3.5"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.75"
-              stroke-linecap="round"
-            />
-          </svg>
-        </div>
-        <h3>{{ 'SHOWCASE.AUDIENCE_CLUBS_TITLE' | translate }}</h3>
-        <p>{{ 'SHOWCASE.AUDIENCE_CLUBS_COPY' | translate }}</p>
-      </article>
-    </div>
+      }
+    </dl>
   </section>
 
-  <section class="shell shell--cta">
-    <div class="final-cta reveal">
-      <p class="eyebrow eyebrow--invert">
-        <span class="eyebrow__dot"></span>{{ 'SHOWCASE.FINAL_EYEBROW' | translate }}
-      </p>
-      <h2 class="final-cta__title">
-        {{ 'SHOWCASE.FINAL_TITLE_LINE_1' | translate }} <br />{{
-          'SHOWCASE.FINAL_TITLE_LINE_2' | translate
-        }}
+  <section class="final">
+    <div class="wrap final__inner">
+      <h2>
+        <span>{{ 'SHOWCASE.FINAL_TITLE_LINE_1' | translate }}</span>
+        <span>{{ 'SHOWCASE.FINAL_TITLE_LINE_2' | translate }}</span>
       </h2>
-      <p class="final-cta__lead">
-        {{ 'SHOWCASE.FINAL_LEAD' | translate }}
-      </p>
-      <div class="final-cta__actions">
-        <a class="cta cta--solid cta--lg" routerLink="/login">
+      <div class="final__side">
+        <p>{{ 'SHOWCASE.FINAL_LEAD' | translate }}</p>
+        <a class="final__cta" routerLink="/login">
           {{ 'SHOWCASE.FINAL_CTA' | translate }}
-          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
             <path
               d="M3 8h10M9 4l4 4-4 4"
               fill="none"
@@ -430,23 +145,20 @@
             />
           </svg>
         </a>
-        <a class="cta cta--ghost cta--lg" href="#workflow">{{
-          'SHOWCASE.FINAL_HOW_IT_WORKS' | translate
-        }}</a>
       </div>
     </div>
   </section>
 
-  <footer class="shell shell--footer">
-    <div class="footer__brand">
-      <img src="/assets/logo.svg" alt="" width="24" height="24" />
-      <p>{{ 'SHOWCASE.FOOTER_COPYRIGHT' | translate: { year: year } }}</p>
-    </div>
-    <nav>
+  <footer class="wrap footer">
+    <p class="footer__brand">
+      <img src="/assets/logo.svg" alt="" width="20" height="20" />
+      {{ 'SHOWCASE.FOOTER_COPYRIGHT' | translate: { year: year } }}
+    </p>
+    <nav [attr.aria-label]="'SHOWCASE.NAV_LABEL' | translate">
+      @for (link of navLinks; track link.href) {
+        <a [href]="link.href">{{ link.label | translate }}</a>
+      }
       <a routerLink="/login">{{ 'SHOWCASE.FOOTER_LOGIN' | translate }}</a>
-      <a href="#platform">{{ 'SHOWCASE.NAV_PLATFORM' | translate }}</a>
-      <a href="#workflow">{{ 'SHOWCASE.NAV_WORKFLOW' | translate }}</a>
-      <a href="#fit">{{ 'SHOWCASE.NAV_FIT' | translate }}</a>
     </nav>
   </footer>
 </main>

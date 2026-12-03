@@ -1,0 +1,47 @@
+<div class="index" role="tablist" aria-orientation="vertical">
+  @for (mod of modules; track mod.id; let i = $index) {
+    <button
+      type="button"
+      role="tab"
+      class="index__item"
+      [id]="'platform-tab-' + mod.id"
+      [attr.aria-selected]="selectedIndex() === i"
+      [attr.aria-controls]="'platform-panel'"
+      [attr.tabindex]="selectedIndex() === i ? 0 : -1"
+      (click)="select(i)"
+      (keydown)="onKeydown($event, i)"
+    >
+      <span class="index__num">{{ (i + 1).toString().padStart(2, '0') }}</span>
+      <span class="index__body">
+        <span class="index__title">{{ mod.title | translate }}</span>
+        <span class="index__copy"
+          ><span>{{ mod.copy | translate }}</span></span
+        >
+      </span>
+    </button>
+  }
+</div>
+
+@let mod = selected();
+<figure
+  class="stage"
+  id="platform-panel"
+  role="tabpanel"
+  [attr.aria-labelledby]="'platform-tab-' + mod.id"
+>
+  <div class="stage__frame">
+    @for (m of modules; track m.id) {
+      <img
+        [src]="m.shot"
+        [alt]="m.id === mod.id ? (m.alt | translate) : ''"
+        [class.is-active]="m.id === mod.id"
+        [attr.aria-hidden]="m.id !== mod.id"
+        loading="lazy"
+      />
+    }
+  </div>
+  <figcaption class="stage__caption">
+    <span>{{ mod.label | translate }}</span>
+    <span>{{ selectedIndex() + 1 }} / {{ modules.length }}</span>
+  </figcaption>
+</figure>

@@ -1,162 +1,65 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
+import { WorkoutProfileComponent } from './workout-profile/workout-profile.component';
+import { ClaudeSectionComponent } from './claude-section/claude-section.component';
+import { PlatformIndexComponent } from './platform-index/platform-index.component';
 
+/** Public landing page (`/` when signed out, and `/discover`). All copy lives under SHOWCASE.* */
 @Component({
   selector: 'app-showcase',
   standalone: true,
-  imports: [RouterLink, TranslateModule],
+  imports: [
+    RouterLink,
+    TranslateModule,
+    WorkoutProfileComponent,
+    ClaudeSectionComponent,
+    PlatformIndexComponent,
+  ],
   templateUrl: './showcase.component.html',
   styleUrl: './showcase.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ShowcaseComponent {
-  private readonly router = inject(Router);
-
   /** Current year for the footer copyright. */
   readonly year = new Date().getFullYear();
 
-  // All copy below is i18n keys under SHOWCASE.* (en.json / fr.json). Tool names, step numbers and
-  // image paths are literal.
-  readonly tickerItems = [
-    'SHOWCASE.TICKER_WORKOUT_DESIGN',
-    'SHOWCASE.TICKER_PLANS',
-    'SHOWCASE.TICKER_OBJECTIVES',
-    'SHOWCASE.TICKER_ANALYTICS',
-    'SHOWCASE.TICKER_CLUB_SESSIONS',
-    'SHOWCASE.TICKER_MCP',
-    'SHOWCASE.TICKER_COACH',
-    'SHOWCASE.TICKER_CALENDAR',
-    'SHOWCASE.TICKER_RACE_BRIEFINGS',
-    'SHOWCASE.TICKER_PMC',
+  readonly navLinks = [
+    { href: '#claude', label: 'SHOWCASE.NAV_CLAUDE' },
+    { href: '#platform', label: 'SHOWCASE.NAV_PLATFORM' },
+    { href: '#workflow', label: 'SHOWCASE.NAV_WORKFLOW' },
+    { href: '#fit', label: 'SHOWCASE.NAV_FIT' },
   ];
 
-  readonly mcpCapabilities = [
+  /** Spec-sheet rows beside the hero lead. `literal` values are brand names and stay untranslated. */
+  readonly spec = [
+    { label: 'SHOWCASE.SPEC_SPORTS', value: 'SHOWCASE.SPORTS_LIST', literal: false },
+    { label: 'SHOWCASE.SPEC_SIGNIN', value: 'Strava · Google · Polar · Suunto', literal: true },
+    { label: 'SHOWCASE.SPEC_CLAUDE', value: 'SHOWCASE.SPEC_CLAUDE_VALUE', literal: false },
+    { label: 'SHOWCASE.SPEC_APP', value: 'SHOWCASE.SPEC_APP_VALUE', literal: false },
+  ];
+
+  readonly steps = [
     {
-      label: 'SHOWCASE.CAP_PLAN_LABEL',
-      copy: 'SHOWCASE.CAP_PLAN_COPY',
-      tools: ['createPlan', 'addDayToPlan', 'scheduleTraining', 'rescheduleWorkout'],
+      label: 'SHOWCASE.STEP_PLAN_LABEL',
+      title: 'SHOWCASE.STEP_PLAN_TITLE',
+      copy: 'SHOWCASE.STEP_PLAN_COPY',
     },
     {
-      label: 'SHOWCASE.CAP_DESIGN_LABEL',
-      copy: 'SHOWCASE.CAP_DESIGN_COPY',
-      tools: ['createTraining', 'cloneTraining', 'estimateTrainingMetrics', 'searchTrainings'],
+      label: 'SHOWCASE.STEP_REVIEW_LABEL',
+      title: 'SHOWCASE.STEP_REVIEW_TITLE',
+      copy: 'SHOWCASE.STEP_REVIEW_COPY',
     },
     {
-      label: 'SHOWCASE.CAP_REVIEW_LABEL',
-      copy: 'SHOWCASE.CAP_REVIEW_COPY',
-      tools: ['getAthletePmc', 'getAthletePowerCurve', 'renderPmcReport', 'renderFriReport'],
-    },
-    {
-      label: 'SHOWCASE.CAP_RACE_LABEL',
-      copy: 'SHOWCASE.CAP_RACE_COPY',
-      tools: ['searchRaces', 'createRace', 'createGoal', 'linkRaceToGoal'],
-    },
-    {
-      label: 'SHOWCASE.CAP_COACH_LABEL',
-      copy: 'SHOWCASE.CAP_COACH_COPY',
-      tools: ['listAthletes', 'assignTraining', 'appendCoachNote', 'getAthleteSchedule'],
-    },
-    {
-      label: 'SHOWCASE.CAP_CLUB_LABEL',
-      copy: 'SHOWCASE.CAP_CLUB_COPY',
-      tools: ['createClubSession', 'postClubAnnouncement', 'publishGazetteWithPdf'],
+      label: 'SHOWCASE.STEP_RACE_LABEL',
+      title: 'SHOWCASE.STEP_RACE_TITLE',
+      copy: 'SHOWCASE.STEP_RACE_COPY',
     },
   ];
 
-  readonly mcpPrompts = [
-    'SHOWCASE.PROMPT_SWEET_SPOT',
-    'SHOWCASE.PROMPT_FORM',
-    'SHOWCASE.PROMPT_SCHEDULE',
-    'SHOWCASE.PROMPT_GAZETTE',
+  readonly audiences = [
+    { title: 'SHOWCASE.AUDIENCE_ATHLETES_TITLE', copy: 'SHOWCASE.AUDIENCE_ATHLETES_COPY' },
+    { title: 'SHOWCASE.AUDIENCE_COACHES_TITLE', copy: 'SHOWCASE.AUDIENCE_COACHES_COPY' },
+    { title: 'SHOWCASE.AUDIENCE_CLUBS_TITLE', copy: 'SHOWCASE.AUDIENCE_CLUBS_COPY' },
   ];
-
-  /** Client names are brands and stay literal; `translate` marks the one generic entry. */
-  readonly mcpClients = [
-    { name: 'Claude Desktop', translate: false },
-    { name: 'Claude.ai', translate: false },
-    { name: 'Claude Code', translate: false },
-    { name: 'SHOWCASE.MCP_CLIENT_ANY', translate: true },
-  ];
-
-  readonly mcpSetupSteps = [
-    {
-      step: '01',
-      title: 'SHOWCASE.SETUP_ONBOARDING_TITLE',
-      copy: 'SHOWCASE.SETUP_ONBOARDING_COPY',
-      hint: 'SHOWCASE.SETUP_ONBOARDING_HINT',
-    },
-    {
-      step: '02',
-      title: 'SHOWCASE.SETUP_PROJECT_TITLE',
-      copy: 'SHOWCASE.SETUP_PROJECT_COPY',
-      hint: 'SHOWCASE.SETUP_PROJECT_HINT',
-    },
-  ];
-
-  readonly mcpShots = [
-    {
-      shot: 'assets/showcase/claude.ia.1.png',
-      step: '01',
-      title: 'SHOWCASE.SHOT_HISTORY_TITLE',
-      copy: 'SHOWCASE.SHOT_HISTORY_COPY',
-      tag: 'searchRecentSessions · loadPlaybook',
-    },
-    {
-      shot: 'assets/showcase/claude.ia.2.png',
-      step: '02',
-      title: 'SHOWCASE.SHOT_ADAPT_TITLE',
-      copy: 'SHOWCASE.SHOT_ADAPT_COPY',
-      tag: 'getAthleteSchedule · rescheduleWorkout',
-    },
-    {
-      shot: 'assets/showcase/claude.ia.3.png',
-      step: '03',
-      title: 'SHOWCASE.SHOT_CREATE_TITLE',
-      copy: 'SHOWCASE.SHOT_CREATE_COPY',
-      tag: 'CreateTraining',
-    },
-  ];
-
-  readonly modules = [
-    {
-      label: 'SHOWCASE.MODULE_CALENDAR_LABEL',
-      title: 'SHOWCASE.MODULE_CALENDAR_TITLE',
-      copy: 'SHOWCASE.MODULE_CALENDAR_COPY',
-      shot: 'assets/showcase/calendar.png',
-      alt: 'SHOWCASE.MODULE_CALENDAR_ALT',
-    },
-    {
-      label: 'SHOWCASE.MODULE_PMC_LABEL',
-      title: 'SHOWCASE.MODULE_PMC_TITLE',
-      copy: 'SHOWCASE.MODULE_PMC_COPY',
-      shot: 'assets/showcase/pmc.png',
-      alt: 'SHOWCASE.MODULE_PMC_ALT',
-    },
-    {
-      label: 'SHOWCASE.MODULE_LIBRARY_LABEL',
-      title: 'SHOWCASE.MODULE_LIBRARY_TITLE',
-      copy: 'SHOWCASE.MODULE_LIBRARY_COPY',
-      shot: 'assets/showcase/trainings.png',
-      alt: 'SHOWCASE.MODULE_LIBRARY_ALT',
-    },
-    {
-      label: 'SHOWCASE.MODULE_OBJECTIVES_LABEL',
-      title: 'SHOWCASE.MODULE_OBJECTIVES_TITLE',
-      copy: 'SHOWCASE.MODULE_OBJECTIVES_COPY',
-      shot: 'assets/showcase/objectives.png',
-      alt: 'SHOWCASE.MODULE_OBJECTIVES_ALT',
-    },
-    {
-      label: 'SHOWCASE.MODULE_SESSIONS_LABEL',
-      title: 'SHOWCASE.MODULE_SESSIONS_TITLE',
-      copy: 'SHOWCASE.MODULE_SESSIONS_COPY',
-      shot: 'assets/showcase/sessions.png',
-      alt: 'SHOWCASE.MODULE_SESSIONS_ALT',
-    },
-  ];
-
-  goToLogin(): void {
-    this.router.navigate(['/login']);
-  }
 }
