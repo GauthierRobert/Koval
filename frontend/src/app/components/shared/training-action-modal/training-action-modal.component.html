@@ -13,7 +13,10 @@
       >
         <div class="modal-header">
           <h2 class="modal-title" id="modal-title-training-action">
-            <span class="ai-icon">✨</span> {{ modalTitle }}
+            @if (tab === 'ai' && showTabs) {
+              <span class="ai-icon" aria-hidden="true">✨</span>
+            }
+            {{ modalTitle }}
           </h2>
           <button
             class="close-btn"
@@ -31,22 +34,22 @@
             <button
               class="mode-tab"
               role="tab"
-              [attr.aria-selected]="tab === 'ai'"
-              data-testid="tab-ai"
-              [class.active]="tab === 'ai'"
-              (click)="setTab('ai')"
-            >
-              {{ 'TRAINING_ACTION.TAB_CREATE_WITH_AI' | translate }}
-            </button>
-            <button
-              class="mode-tab"
-              role="tab"
               [attr.aria-selected]="tab === 'select'"
               data-testid="tab-select"
               [class.active]="tab === 'select'"
               (click)="setTab('select')"
             >
               {{ 'TRAINING_ACTION.TAB_SELECT_EXISTING' | translate }}
+            </button>
+            <button
+              class="mode-tab"
+              role="tab"
+              [attr.aria-selected]="tab === 'ai'"
+              data-testid="tab-ai"
+              [class.active]="tab === 'ai'"
+              (click)="setTab('ai')"
+            >
+              {{ 'TRAINING_ACTION.TAB_CREATE_WITH_AI' | translate }}
             </button>
           </div>
         }
@@ -132,6 +135,7 @@
               [loading]="loading"
               (searchChange)="searchQuery = $event"
               (selectTraining)="selectTraining($event)"
+              (chooseTraining)="canSubmit(vm) && submit(vm)"
               (groupChange)="selectedGroupId = $event"
             />
           }
@@ -152,6 +156,19 @@
                 [disabled]="loading"
                 data-testid="form-date-picker"
               />
+              <div class="date-shortcuts">
+                @for (d of dateShortcuts; track d.key) {
+                  <button
+                    type="button"
+                    class="date-chip"
+                    [class.active]="selectedDate === d.date"
+                    (click)="selectedDate = d.date"
+                    [disabled]="loading"
+                  >
+                    {{ d.key | translate }}
+                  </button>
+                }
+              </div>
             </div>
           }
 

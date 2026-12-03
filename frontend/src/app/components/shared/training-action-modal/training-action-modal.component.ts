@@ -327,6 +327,21 @@ export class TrainingActionModalComponent implements OnChanges {
     }
   }
 
+  /** One-click dates for the date field: today, tomorrow, next Monday. */
+  get dateShortcuts(): { key: string; date: string }[] {
+    const day = (offset: number) => {
+      const d = new Date();
+      d.setDate(d.getDate() + offset);
+      return toDateKey(d);
+    };
+    const dow = new Date().getDay();
+    return [
+      { key: 'TRAINING_ACTION.DATE_TODAY', date: day(0) },
+      { key: 'TRAINING_ACTION.DATE_TOMORROW', date: day(1) },
+      { key: 'TRAINING_ACTION.DATE_NEXT_MONDAY', date: day(dow === 0 ? 1 : 8 - dow) },
+    ];
+  }
+
   setTab(tab: 'ai' | 'select'): void {
     this.tab = tab;
     this.errorMessage = '';

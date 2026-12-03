@@ -298,7 +298,7 @@ export function buildFixtures({ empty = false, role = 'COACH' } = {}) {
   const sessions = buildSessions();
   return {
     user,
-    trainings: structuredClone(TRAININGS),
+    trainings: structuredClone(TRAININGS).map((t) => ({ createdBy: 'u-me', ...t })),
     received: [],
     sessions,
     pmc: buildPmc(sessions),

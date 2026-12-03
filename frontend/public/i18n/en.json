@@ -2421,7 +2421,10 @@
     "ERROR_FAILED_ASSIGN": "Failed to assign training.",
     "SUCCESS_TRAINING_CREATED": "Training created! Select it below to continue.",
     "SUCCESS_TRAINING_LINKED": "Training linked to session successfully.",
-    "FILTER_ALL_SPORTS": "All"
+    "FILTER_ALL_SPORTS": "All",
+    "DATE_TODAY": "Today",
+    "DATE_TOMORROW": "Tomorrow",
+    "DATE_NEXT_MONDAY": "Next Monday"
   },
   "WORKOUT_DETAIL": {
     "LOADING_WORKOUT": "Loading workout...",
@@ -2494,7 +2497,13 @@
     "STAT_BLOCKS": "Blocks",
     "ZONE_DISTRIBUTION_HEADING": "Zone distribution",
     "INTENSITY_PAUSE": "Pause",
-    "INTENSITY_FREE": "Free"
+    "INTENSITY_FREE": "Free",
+    "BTN_EDIT": "Edit",
+    "BTN_DUPLICATE": "Duplicate",
+    "DUPLICATE_HINT": "Make your own copy and open it in the builder",
+    "MORE_ACTIONS": "More actions",
+    "BTN_DELETE": "Delete workout",
+    "CONFIRM_DELETE": "Delete \"{{title}}\"? This cannot be undone."
   },
   "CREATE_WITH_AI": {
     "TAB_CREATE_WITH_AI": "Create with AI",

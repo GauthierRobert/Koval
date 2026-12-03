@@ -2421,7 +2421,10 @@
     "ERROR_FAILED_ASSIGN": "Échec de l'assignation de l'entraînement.",
     "SUCCESS_TRAINING_CREATED": "Entraînement créé ! Sélectionne-le ci-dessous pour continuer.",
     "SUCCESS_TRAINING_LINKED": "Entraînement lié à la session avec succès.",
-    "FILTER_ALL_SPORTS": "Tous"
+    "FILTER_ALL_SPORTS": "Tous",
+    "DATE_TODAY": "Aujourd'hui",
+    "DATE_TOMORROW": "Demain",
+    "DATE_NEXT_MONDAY": "Lundi prochain"
   },
   "WORKOUT_DETAIL": {
     "LOADING_WORKOUT": "Chargement de la séance...",
@@ -2494,7 +2497,13 @@
     "STAT_BLOCKS": "Blocs",
     "ZONE_DISTRIBUTION_HEADING": "Répartition des zones",
     "INTENSITY_PAUSE": "Pause",
-    "INTENSITY_FREE": "Libre"
+    "INTENSITY_FREE": "Libre",
+    "BTN_EDIT": "Modifier",
+    "BTN_DUPLICATE": "Dupliquer",
+    "DUPLICATE_HINT": "Créer votre propre copie et l'ouvrir dans l'éditeur",
+    "MORE_ACTIONS": "Plus d'actions",
+    "BTN_DELETE": "Supprimer la séance",
+    "CONFIRM_DELETE": "Supprimer « {{title}} » ? Cette action est irréversible."
   },
   "CREATE_WITH_AI": {
     "TAB_CREATE_WITH_AI": "Créer avec l'IA",

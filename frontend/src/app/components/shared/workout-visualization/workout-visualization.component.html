@@ -59,6 +59,75 @@
                 </span>
               }
             </div>
+            <div class="hero-actions">
+              <button class="btn-primary" (click)="openScheduleModal()" data-testid="viz-schedule">
+                {{ 'WORKOUT_VIZ.BTN_SCHEDULE' | translate }}
+              </button>
+              @if (isOwner()) {
+                <button
+                  class="btn-secondary desktop-only"
+                  (click)="enterEditMode()"
+                  data-testid="viz-edit"
+                >
+                  {{ 'WORKOUT_VIZ.BTN_EDIT' | translate }}
+                </button>
+              }
+              <button
+                class="btn-secondary"
+                (click)="duplicateAndEdit()"
+                [disabled]="duplicating"
+                [title]="'WORKOUT_VIZ.DUPLICATE_HINT' | translate"
+                data-testid="viz-duplicate"
+              >
+                {{ 'WORKOUT_VIZ.BTN_DUPLICATE' | translate }}
+              </button>
+              <div class="export-dropdown">
+                <button
+                  class="btn-secondary more-btn"
+                  (click)="toggleExportDropdown($event)"
+                  [attr.aria-expanded]="isExportDropdownOpen"
+                  aria-haspopup="menu"
+                  [attr.aria-label]="'WORKOUT_VIZ.MORE_ACTIONS' | translate"
+                  data-testid="viz-more"
+                >
+                  ⋯
+                </button>
+                @if (isExportDropdownOpen) {
+                  <div class="dropdown-menu glass" role="menu">
+                    @if (training.sportType === 'CYCLING') {
+                      <button class="dropdown-item" role="menuitem" (click)="exportToZwift()">
+                        {{ 'WORKOUT_VIZ.EXPORT_ZWIFT' | translate }}
+                      </button>
+                      <button class="dropdown-item" role="menuitem" (click)="sendToZwift()">
+                        {{ 'WORKOUT_VIZ.SEND_TO_ZWIFT' | translate }}
+                      </button>
+                    }
+                    @if (canPushToNolio()) {
+                      <button
+                        class="dropdown-item"
+                        role="menuitem"
+                        (click)="pushToNolio()"
+                        [disabled]="(nolioSync.pushing$ | async) === training.id"
+                      >
+                        {{ 'WORKOUT_VIZ.PUSH_TO_NOLIO' | translate }}
+                      </button>
+                    }
+                    <button class="dropdown-item" role="menuitem" (click)="exportToJSON()">
+                      {{ 'WORKOUT_VIZ.EXPORT_JSON' | translate }}
+                    </button>
+                    @if (isOwner()) {
+                      <button
+                        class="dropdown-item danger"
+                        role="menuitem"
+                        (click)="deleteTraining()"
+                      >
+                        {{ 'WORKOUT_VIZ.BTN_DELETE' | translate }}
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+            </div>
             <div class="hero-title-row">
               <h1 class="hero-title">{{ training.title }}</h1>
               @if (isOwner()) {
@@ -120,11 +189,6 @@
                 >
                   {{ displayUnit === 'PERCENT' ? '%' : getSportUnit() }}
                 </button>
-                @if (isOwner()) {
-                  <button class="btn-ghost-mini desktop-only" (click)="enterEditMode()">
-                    {{ 'WORKOUT_VIZ.BTN_EDIT_BLOCKS_SHORT' | translate }}
-                  </button>
-                }
               </div>
             </div>
             <app-block-steps-list
@@ -147,42 +211,6 @@
               <div class="chart-title">
                 {{ 'WORKOUT_VIZ.CHART_TITLE' | translate }}
                 <small>· {{ 'WORKOUT_VIZ.CHART_SUBTITLE' | translate }}</small>
-              </div>
-              <div class="profile-chart-actions">
-                <div class="export-dropdown desktop-only">
-                  @if (isExportDropdownOpen) {
-                    <div class="dropdown-menu glass">
-                      @if (training.sportType === 'CYCLING') {
-                        <button class="dropdown-item" (click)="exportToZwift()">
-                          {{ 'WORKOUT_VIZ.EXPORT_ZWIFT' | translate }}
-                        </button>
-                        <button class="dropdown-item" (click)="sendToZwift()">
-                          {{ 'WORKOUT_VIZ.SEND_TO_ZWIFT' | translate }}
-                        </button>
-                      }
-                      @if (canPushToNolio()) {
-                        <button
-                          class="dropdown-item"
-                          (click)="pushToNolio()"
-                          [disabled]="(nolioSync.pushing$ | async) === training.id"
-                        >
-                          {{ 'WORKOUT_VIZ.PUSH_TO_NOLIO' | translate }}
-                        </button>
-                      }
-                      <button class="dropdown-item" (click)="exportToJSON()">
-                        {{ 'WORKOUT_VIZ.EXPORT_JSON' | translate }}
-                      </button>
-                    </div>
-                  }
-                </div>
-                @if (isOwner()) {
-                  <button class="btn btn-ghost desktop-only" (click)="enterEditMode()">
-                    {{ 'WORKOUT_VIZ.BTN_EDIT_BLOCKS' | translate }}
-                  </button>
-                }
-                <button class="btn btn-primary" (click)="openScheduleModal()">
-                  {{ 'WORKOUT_VIZ.BTN_SCHEDULE' | translate }} →
-                </button>
               </div>
             </div>
 
