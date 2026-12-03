@@ -51,7 +51,9 @@
   transition: all 0.25s var(--ease-spring-gentle);
 }
 
-.close-btn:hover { background: var(--surface-hover); }
+.close-btn:hover {
+  background: var(--surface-hover);
+}
 
 .modal-body {
   padding: 20px 24px;
@@ -81,7 +83,9 @@
   gap: 12px;
 }
 
-.form-row.two-col > .form-row { flex: 1; }
+.form-row.two-col > .form-row {
+  flex: 1;
+}
 
 .form-row label {
   font-size: 9px;
@@ -118,7 +122,9 @@
   flex-shrink: 0;
 }
 
-.recurring-toggle-row { flex-direction: row !important; }
+.recurring-toggle-row {
+  flex-direction: row !important;
+}
 
 .toggle-label {
   display: flex;
@@ -130,7 +136,9 @@
   color: var(--text-color);
 }
 
-.toggle-input { display: none; }
+.toggle-input {
+  display: none;
+}
 
 .toggle-switch {
   position: relative;
@@ -172,13 +180,23 @@
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes modalIn {
-  from { opacity: 0; transform: scale(0.96) translateY(8px); }
-  to { opacity: 1; transform: scale(1) translateY(0); }
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
 }
 
 @media (max-width: 768px) {
@@ -191,4 +209,11 @@
     width: calc(100vw - 24px);
     max-width: none;
   }
+}
+
+.save-hint {
+  margin-right: auto;
+  align-self: center;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
 }

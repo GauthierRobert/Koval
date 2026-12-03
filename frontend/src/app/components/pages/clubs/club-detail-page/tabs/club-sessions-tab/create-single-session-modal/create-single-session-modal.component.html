@@ -196,6 +196,9 @@
         </div>
       </div>
       <div class="modal-footer">
+        @if (missingHintKey; as hint) {
+          <span id="single-session-hint" class="save-hint">{{ hint | translate }}</span>
+        }
         <button class="btn-secondary" (click)="close()" data-testid="btn-cancel-form">
           {{ 'CLUB_SESSIONS.BTN_CANCEL' | translate }}
         </button>
@@ -203,6 +206,7 @@
           class="btn-primary"
           (click)="save()"
           [disabled]="!isFormValid || isSaving"
+          [attr.aria-describedby]="missingHintKey ? 'single-session-hint' : null"
           data-testid="btn-create-session"
         >
           @if (isSaving) {

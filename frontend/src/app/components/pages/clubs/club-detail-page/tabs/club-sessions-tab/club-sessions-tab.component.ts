@@ -380,7 +380,7 @@ export class ClubSessionsTabComponent implements OnInit {
       this.club.id,
       event,
       this.canCreateRecurring,
-      this.saveCallbacks(() => this.finishCreateSingle()),
+      this.saveCallbacks(() => this.finishCreateSingle(event.form['scheduledAt'])),
     );
   }
 
@@ -407,7 +407,14 @@ export class ClubSessionsTabComponent implements OnInit {
     this.afterModalSave(() => (this.isEditModalOpen = false));
   }
 
-  private finishCreateSingle(): void {
+  /** Close the form and show the day the new session was scheduled on, so it is visible. */
+  private finishCreateSingle(scheduledAt?: unknown): void {
+    const day = typeof scheduledAt === 'string' && scheduledAt ? new Date(scheduledAt) : null;
+    if (day && !isNaN(day.getTime())) {
+      const monday = getMonday(day);
+      if (monday.getTime() !== this.calendarWeekStart.getTime()) this.setCalendarWeek(monday);
+      this.selectedDay = day;
+    }
     this.afterModalSave(() => (this.isCreateSingleModalOpen = false));
   }
 

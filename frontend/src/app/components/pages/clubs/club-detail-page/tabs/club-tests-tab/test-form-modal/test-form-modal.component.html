@@ -373,13 +373,17 @@
     </div>
 
     <footer class="modal-footer">
+      @if (saveHintKey; as hint) {
+        <span id="test-save-hint" class="save-hint">{{ hint | translate }}</span>
+      }
       <button class="btn-secondary" (click)="cancelled.emit()">
         {{ 'CLUB_TESTS.CANCEL' | translate }}
       </button>
       <button
         class="btn-primary"
         (click)="submit()"
-        [disabled]="!name.trim()"
+        [disabled]="!!saveHintKey"
+        [attr.aria-describedby]="saveHintKey ? 'test-save-hint' : null"
         data-testid="btn-save-test"
       >
         {{ (isEdit ? 'CLUB_TESTS.SAVE_TEST' : 'CLUB_TESTS.CREATE_TEST') | translate }}

@@ -89,7 +89,15 @@ export class CreateSingleSessionModalComponent implements OnChanges {
   }
 
   get isFormValid(): boolean {
-    return !!this.form['title'] && !!this.form['sport'] && !!this.form['scheduledAt'];
+    return !this.missingHintKey;
+  }
+
+  /** What still has to be filled in before the session can be created. */
+  get missingHintKey(): string | null {
+    if (!this.form['title']) return 'CLUB_SESSIONS.HINT_TITLE_REQUIRED';
+    if (!this.form['sport']) return 'CLUB_SESSIONS.HINT_SPORT_REQUIRED';
+    if (!this.form['scheduledAt']) return 'CLUB_SESSIONS.HINT_DATE_REQUIRED';
+    return null;
   }
 
   close(): void {

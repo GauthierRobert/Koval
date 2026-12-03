@@ -826,7 +826,10 @@
     "PROPOSED_BY": "Proposed by {{name}}",
     "SHOW_PAST": "Show past sessions",
     "FORM_LABEL_DATE": "Date & time",
-    "UNLINK_TRAINING_ARIA": "Unlink"
+    "UNLINK_TRAINING_ARIA": "Unlink",
+    "HINT_TITLE_REQUIRED": "Add a title",
+    "HINT_SPORT_REQUIRED": "Choose a sport",
+    "HINT_DATE_REQUIRED": "Pick a date and time"
   },
   "CLUB_OPEN_SESSIONS": {
     "HEADING": "Meetups",
@@ -1616,7 +1619,7 @@
     "TERRAIN_STEEP_DESCENT": "Steep descent",
     "ERROR_INVALID_GPX": "Please select a .gpx file",
     "ERROR_UPLOAD_REQUIRED": "Upload a GPX file",
-    "ERROR_UPLOAD_BIKE_RUN": "Upload {{missing}} GPX",
+    "ERROR_UPLOAD_BIKE_RUN": "Upload the {{missing}} to generate a plan",
     "ERROR_UPLOAD_REQUIRED_FILES": "Please upload the required GPX file(s)",
     "ERROR_FAILED_GENERATE": "Failed to generate pacing plan",
     "BLOCKED_RACE_MISSING_BIKE": "Race is missing bike GPX",
@@ -2634,7 +2637,9 @@
     "PRESET_THRESHOLD_10K": "Threshold pace from 10 km",
     "PRESET_THRESHOLD_10K_DESC": "10 km run time trial → threshold pace (≈ 5% slower than 10 km pace).",
     "PRESET_CP_TWO_TEST": "Critical power (3 min + 12 min)",
-    "PRESET_CP_TWO_TEST_DESC": "Two all-out bike efforts feed the linear CP/W' model on your profile."
+    "PRESET_CP_TWO_TEST_DESC": "Two all-out bike efforts feed the linear CP/W' model on your profile.",
+    "HINT_NAME_REQUIRED": "Give the test a name",
+    "HINT_SEGMENT_REQUIRED": "Add at least one effort, or start from a template"
   },
   "RACE_BRIEFING": {
     "PAGE_TITLE": "Race-day briefing",

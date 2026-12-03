@@ -1,6 +1,10 @@
-import {TranslateService} from '@ngx-translate/core';
-import {Race} from '../../../services/race.service';
-import {PacingPlanResponse, PacingSegment, RouteCoordinate} from '../../../services/pacing.service';
+import { TranslateService } from '@ngx-translate/core';
+import { Race } from '../../../services/race.service';
+import {
+  PacingPlanResponse,
+  PacingSegment,
+  RouteCoordinate,
+} from '../../../services/pacing.service';
 
 export function terrainLabel(gradient: number, translate: TranslateService): string {
   if (gradient > 6) return translate.instant('PACING.TERRAIN_STEEP_CLIMB');
@@ -34,8 +38,11 @@ export interface GenerateBlockedInput {
   gpxFile: File | null;
 }
 
-export function generateBlockedReason(input: GenerateBlockedInput, translate: TranslateService): string | null {
-  const {discipline, linkedRace, bikeGpxFile, runGpxFile, gpxFile} = input;
+export function generateBlockedReason(
+  input: GenerateBlockedInput,
+  translate: TranslateService,
+): string | null {
+  const { discipline, linkedRace, bikeGpxFile, runGpxFile, gpxFile } = input;
 
   if (linkedRace) {
     if (discipline === 'SWIM') return null;
@@ -44,7 +51,7 @@ export function generateBlockedReason(input: GenerateBlockedInput, translate: Tr
       if (!linkedRace.hasBikeGpx) missing.push(translate.instant('PACING.GPX_INDICATOR_BIKE'));
       if (!linkedRace.hasRunGpx) missing.push(translate.instant('PACING.GPX_INDICATOR_RUN'));
       return missing.length
-        ? translate.instant('PACING.BLOCKED_RACE_MISSING_MULTI', {missing: missing.join(' and ')})
+        ? translate.instant('PACING.BLOCKED_RACE_MISSING_MULTI', { missing: missing.join(' + ') })
         : null;
     }
     if (discipline === 'BIKE') {
@@ -60,7 +67,7 @@ export function generateBlockedReason(input: GenerateBlockedInput, translate: Tr
     if (!bikeGpxFile) missing.push(translate.instant('PACING.GPX_INDICATOR_BIKE'));
     if (!runGpxFile) missing.push(translate.instant('PACING.GPX_INDICATOR_RUN'));
     return missing.length
-      ? translate.instant('PACING.ERROR_UPLOAD_BIKE_RUN', {missing: missing.join(' and ')})
+      ? translate.instant('PACING.ERROR_UPLOAD_BIKE_RUN', { missing: missing.join(' + ') })
       : null;
   }
   return gpxFile ? null : translate.instant('PACING.ERROR_UPLOAD_REQUIRED');
@@ -68,11 +75,16 @@ export function generateBlockedReason(input: GenerateBlockedInput, translate: Tr
 
 export function disciplineFromRaceSport(sport: string | undefined): string | null {
   switch (sport) {
-    case 'TRIATHLON': return 'TRIATHLON';
-    case 'CYCLING': return 'BIKE';
-    case 'RUNNING': return 'RUN';
-    case 'SWIMMING': return 'SWIM';
-    default: return null;
+    case 'TRIATHLON':
+      return 'TRIATHLON';
+    case 'CYCLING':
+      return 'BIKE';
+    case 'RUNNING':
+      return 'RUN';
+    case 'SWIMMING':
+      return 'SWIM';
+    default:
+      return null;
   }
 }
 
@@ -90,7 +102,10 @@ export function activeSegments(plan: PacingPlanResponse, activeTab: string): Pac
   return plan.bikeSegments || plan.runSegments || [];
 }
 
-export function activeRouteCoordinates(plan: PacingPlanResponse, activeTab: string): RouteCoordinate[] | null {
+export function activeRouteCoordinates(
+  plan: PacingPlanResponse,
+  activeTab: string,
+): RouteCoordinate[] | null {
   if (activeTab === 'RUN' && plan.runRouteCoordinates?.length) return plan.runRouteCoordinates;
   if (plan.bikeRouteCoordinates?.length) return plan.bikeRouteCoordinates;
   return plan.runRouteCoordinates;

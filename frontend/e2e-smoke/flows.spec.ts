@@ -328,7 +328,8 @@ test.describe('activity import', () => {
     const fit = `${process.cwd()}/../backend/src/test/resources/fit/morning_run_strava.fit`;
     await page.goto('/history');
     await page.locator('[data-testid="fit-upload-input"]').setInputFiles(fit);
-    await expect(page).toHaveURL(/\/history\/s-new-/);
+    // Parse + save + FIT upload + refresh can take a moment under a full parallel run.
+    await expect(page).toHaveURL(/\/history\/s-new-/, { timeout: 15000 });
     await expect(page.getByText('Sunday, May 31, 2026').first()).toBeVisible();
 
     await page.locator('[data-testid="fit-upload-input"]').setInputFiles(fit);

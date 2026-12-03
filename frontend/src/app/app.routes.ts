@@ -128,7 +128,7 @@ export const routes: Routes = [
       import('./components/pages/zone-manager/zone-manager.component').then(
         (m) => m.ZoneManagerComponent,
       ),
-    canActivate: [authGuard],
+    canActivate: [authGuard, coachGuard],
   },
   {
     path: 'chat',

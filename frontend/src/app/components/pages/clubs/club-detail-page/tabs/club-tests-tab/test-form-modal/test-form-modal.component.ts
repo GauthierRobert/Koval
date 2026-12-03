@@ -86,6 +86,13 @@ export class TestFormModalComponent implements OnInit {
   rankingTarget: string | null = null;
   rankingDirection: RankingDirection = 'ASC';
   segments: TestSegment[] = [];
+
+  /** Why the test can't be saved yet (the backend needs a name and at least one effort). */
+  get saveHintKey(): string | null {
+    if (!this.name.trim()) return 'CLUB_TESTS.HINT_NAME_REQUIRED';
+    if (this.segments.length === 0) return 'CLUB_TESTS.HINT_SEGMENT_REQUIRED';
+    return null;
+  }
   rules: ReferenceUpdateRule[] = [];
   selectedPresetId = '';
 

@@ -826,7 +826,10 @@
     "PROPOSED_BY": "Proposé par {{name}}",
     "SHOW_PAST": "Afficher les sessions passées",
     "FORM_LABEL_DATE": "Date et heure",
-    "UNLINK_TRAINING_ARIA": "Délier"
+    "UNLINK_TRAINING_ARIA": "Délier",
+    "HINT_TITLE_REQUIRED": "Ajoute un titre",
+    "HINT_SPORT_REQUIRED": "Choisis un sport",
+    "HINT_DATE_REQUIRED": "Choisis une date et une heure"
   },
   "CLUB_OPEN_SESSIONS": {
     "HEADING": "Sorties",
@@ -1616,7 +1619,7 @@
     "TERRAIN_STEEP_DESCENT": "Descente raide",
     "ERROR_INVALID_GPX": "Sélectionne un fichier .gpx",
     "ERROR_UPLOAD_REQUIRED": "Importe un fichier GPX",
-    "ERROR_UPLOAD_BIKE_RUN": "Importe le GPX {{missing}}",
+    "ERROR_UPLOAD_BIKE_RUN": "Importe le {{missing}} pour générer un plan",
     "ERROR_UPLOAD_REQUIRED_FILES": "Merci d'importer le(s) fichier(s) GPX requis",
     "ERROR_FAILED_GENERATE": "Échec de la génération du plan d'allure",
     "BLOCKED_RACE_MISSING_BIKE": "Le GPX vélo de la course est manquant",
@@ -2634,7 +2637,9 @@
     "PRESET_THRESHOLD_10K": "Allure seuil sur 10 km",
     "PRESET_THRESHOLD_10K_DESC": "Contre-la-montre 10 km → allure seuil (≈ 5 % plus lent).",
     "PRESET_CP_TWO_TEST": "Critical Power (3 min + 12 min)",
-    "PRESET_CP_TWO_TEST_DESC": "Deux efforts maximaux à vélo nourrissent le modèle linéaire CP/W' sur le profil."
+    "PRESET_CP_TWO_TEST_DESC": "Deux efforts maximaux à vélo nourrissent le modèle linéaire CP/W' sur le profil.",
+    "HINT_NAME_REQUIRED": "Donne un nom au test",
+    "HINT_SEGMENT_REQUIRED": "Ajoute au moins un effort, ou pars d'un modèle"
   },
   "RACE_BRIEFING": {
     "PAGE_TITLE": "Briefing course",

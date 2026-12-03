@@ -611,3 +611,10 @@ select.form-input {
     align-self: flex-start;
   }
 }
+
+.save-hint {
+  margin-right: auto;
+  align-self: center;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
