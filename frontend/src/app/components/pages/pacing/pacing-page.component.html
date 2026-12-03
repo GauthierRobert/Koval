@@ -59,11 +59,19 @@
           @if (needsBike()) {
             <div class="pf-field">
               <label>{{ 'PACING.FIELD_FTP_LABEL' | translate }}</label>
-              <input type="number" [(ngModel)]="profile.ftp" placeholder="250" min="50" max="500" />
+              <input
+                [attr.aria-label]="'PACING.FIELD_FTP_LABEL' | translate"
+                type="number"
+                [(ngModel)]="profile.ftp"
+                placeholder="250"
+                min="50"
+                max="500"
+              />
             </div>
             <div class="pf-field">
               <label>{{ 'PACING.FIELD_WEIGHT_LABEL' | translate }}</label>
               <input
+                [attr.aria-label]="'PACING.FIELD_WEIGHT_LABEL' | translate"
                 type="number"
                 [(ngModel)]="profile.weightKg"
                 placeholder="75"
@@ -76,6 +84,7 @@
             <div class="pf-field">
               <label>{{ 'PACING.FIELD_THRESHOLD_PACE_LABEL' | translate }}</label>
               <input
+                [attr.aria-label]="'PACING.FIELD_THRESHOLD_PACE_LABEL' | translate"
                 type="number"
                 [(ngModel)]="profile.thresholdPaceSec"
                 placeholder="270"
@@ -88,6 +97,7 @@
             <div class="pf-field">
               <label>{{ 'PACING.FIELD_SWIM_CSS_LABEL' | translate }}</label>
               <input
+                [attr.aria-label]="'PACING.FIELD_SWIM_CSS_LABEL' | translate"
                 type="number"
                 [(ngModel)]="profile.swimCssSec"
                 placeholder="95"
@@ -186,6 +196,7 @@
             <div class="pf-field">
               <label>{{ 'PACING.FIELD_TARGET_POWER_LABEL' | translate }}</label>
               <input
+                [attr.aria-label]="'PACING.FIELD_TARGET_POWER_LABEL' | translate"
                 type="number"
                 [ngModel]="targetPowerPct"
                 (ngModelChange)="onTargetPowerPctChange($event)"
@@ -205,6 +216,7 @@
             <div class="pf-field">
               <label>{{ 'PACING.FIELD_TARGET_PACE_LABEL' | translate }}</label>
               <input
+                [attr.aria-label]="'PACING.FIELD_TARGET_PACE_LABEL' | translate"
                 type="number"
                 [ngModel]="targetPacePct"
                 (ngModelChange)="onTargetPacePctChange($event)"
@@ -224,6 +236,7 @@
             <div class="pf-field">
               <label>{{ 'PACING.FIELD_SWIM_DISTANCE_LABEL' | translate }}</label>
               <input
+                [attr.aria-label]="'PACING.FIELD_SWIM_DISTANCE_LABEL' | translate"
                 type="number"
                 [(ngModel)]="profile.swimDistanceM"
                 placeholder="1900"
@@ -236,6 +249,7 @@
             <div class="pf-field">
               <label>{{ 'PACING.FIELD_SWIM_PACE_LABEL' | translate }}</label>
               <input
+                [attr.aria-label]="'PACING.FIELD_SWIM_PACE_LABEL' | translate"
                 type="number"
                 [(ngModel)]="profile.targetSwimPaceSecPer100m"
                 min="40"
@@ -254,7 +268,10 @@
         <span class="card-label">{{ 'PACING.SECTION_NUTRITION' | translate }}</span>
         <div class="pf-field">
           <label>{{ 'PACING.FIELD_NUTRITION_LABEL' | translate }}</label>
-          <select [(ngModel)]="profile.nutritionPreference">
+          <select
+            [attr.aria-label]="'PACING.FIELD_NUTRITION_LABEL' | translate"
+            [(ngModel)]="profile.nutritionPreference"
+          >
             <option value="MIXED">{{ 'PACING.NUTRITION_MIXED' | translate }}</option>
             <option value="GELS">{{ 'PACING.NUTRITION_GELS' | translate }}</option>
             <option value="DRINK">{{ 'PACING.NUTRITION_DRINK' | translate }}</option>

@@ -25,6 +25,7 @@
   <div class="form-field">
     <label>{{ 'BUILDER.LABEL' | translate }}</label>
     <input
+      [attr.aria-label]="'BUILDER.LABEL' | translate"
       type="text"
       [ngModel]="editLabel"
       (ngModelChange)="editLabel = $event; editLabelChange.emit($event)"

@@ -20,6 +20,7 @@
           <div class="form-row">
             <label>{{ 'CLUB_TESTS.PRESET_LABEL' | translate }}</label>
             <select
+              [attr.aria-label]="'CLUB_TESTS.PRESET_LABEL' | translate"
               class="form-input"
               [value]="selectedPresetId"
               (change)="selectPresetByEvent($event)"
@@ -37,6 +38,7 @@
         <div class="form-row">
           <label>{{ 'CLUB_TESTS.NAME' | translate }}</label>
           <input
+            [attr.aria-label]="'CLUB_TESTS.NAME' | translate"
             type="text"
             class="form-input"
             [(ngModel)]="name"
@@ -48,6 +50,7 @@
         <div class="form-row">
           <label>{{ 'CLUB_TESTS.DESCRIPTION' | translate }}</label>
           <textarea
+            [attr.aria-label]="'CLUB_TESTS.DESCRIPTION' | translate"
             class="form-input"
             rows="2"
             [(ngModel)]="description"
@@ -172,7 +175,11 @@
           <div class="form-row form-row--three">
             <div class="form-row">
               <label>{{ 'CLUB_TESTS.RANKING_METRIC' | translate }}</label>
-              <select class="form-input" [(ngModel)]="rankingMetric">
+              <select
+                [attr.aria-label]="'CLUB_TESTS.RANKING_METRIC' | translate"
+                class="form-input"
+                [(ngModel)]="rankingMetric"
+              >
                 <option [ngValue]="null">—</option>
                 @for (m of metrics; track m) {
                   <option [ngValue]="m">{{ metricLabelKey(m) | translate }}</option>
@@ -181,7 +188,11 @@
             </div>
             <div class="form-row">
               <label>{{ 'CLUB_TESTS.RANKING_TARGET' | translate }}</label>
-              <select class="form-input" [(ngModel)]="rankingTarget">
+              <select
+                [attr.aria-label]="'CLUB_TESTS.RANKING_TARGET' | translate"
+                class="form-input"
+                [(ngModel)]="rankingTarget"
+              >
                 <option [ngValue]="null">—</option>
                 @if (rankingMetric === 'TIME_OF_SEGMENT') {
                   @for (s of segments; track s.id) {
@@ -200,7 +211,11 @@
             </div>
             <div class="form-row">
               <label>{{ 'CLUB_TESTS.RANKING_DIRECTION' | translate }}</label>
-              <select class="form-input" [(ngModel)]="rankingDirection">
+              <select
+                [attr.aria-label]="'CLUB_TESTS.RANKING_DIRECTION' | translate"
+                class="form-input"
+                [(ngModel)]="rankingDirection"
+              >
                 <option value="ASC">↓ {{ 'CLUB_TESTS.LOWER_IS_BETTER' | translate }}</option>
                 <option value="DESC">↑ {{ 'CLUB_TESTS.HIGHER_IS_BETTER' | translate }}</option>
               </select>

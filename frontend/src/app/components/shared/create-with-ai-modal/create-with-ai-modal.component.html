@@ -66,6 +66,7 @@
               <div class="form-group">
                 <label class="field-label">{{ 'CREATE_WITH_AI.LABEL_SPORT' | translate }}</label>
                 <select
+                  [attr.aria-label]="'CREATE_WITH_AI.LABEL_SPORT' | translate"
                   class="field-select"
                   [(ngModel)]="selectedSport"
                   (ngModelChange)="onSportChange()"
@@ -88,6 +89,7 @@
                     'CREATE_WITH_AI.LABEL_ZONE_SYSTEM' | translate
                   }}</label>
                   <select
+                    [attr.aria-label]="'CREATE_WITH_AI.LABEL_ZONE_SYSTEM' | translate"
                     class="field-select"
                     [(ngModel)]="selectedZoneSystemId"
                     [disabled]="state.loading"
@@ -109,7 +111,11 @@
                   <label class="field-label">{{
                     'CREATE_WITH_AI.LABEL_CLUB_GROUP' | translate
                   }}</label>
-                  <select class="field-select" [(ngModel)]="selectedGroupId">
+                  <select
+                    [attr.aria-label]="'CREATE_WITH_AI.LABEL_CLUB_GROUP' | translate"
+                    class="field-select"
+                    [(ngModel)]="selectedGroupId"
+                  >
                     <option value="">{{ 'CREATE_WITH_AI.OPTION_NO_GROUP' | translate }}</option>
                     @for (group of groups; track group.id) {
                       <option [value]="group.id">{{ group.name }}</option>
@@ -122,6 +128,7 @@
             <div class="form-group">
               <label class="field-label">{{ 'CREATE_WITH_AI.LABEL_PROMPT' | translate }}</label>
               <textarea
+                [attr.aria-label]="'CREATE_WITH_AI.LABEL_PROMPT' | translate"
                 class="prompt-textarea"
                 [(ngModel)]="prompt"
                 [placeholder]="promptPlaceholder"

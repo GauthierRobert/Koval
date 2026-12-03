@@ -1,12 +1,19 @@
-<h3>{{ selectedBlockIndex >= 0 ? ('BUILDER.EDIT_BLOCK' | translate) : ('BUILDER.ADD_BLOCK' | translate) }}</h3>
+<h3>
+  {{
+    selectedBlockIndex >= 0 ? ('BUILDER.EDIT_BLOCK' | translate) : ('BUILDER.ADD_BLOCK' | translate)
+  }}
+</h3>
 
 <div class="form-field">
   <label>{{ 'BUILDER.BLOCK_TYPE' | translate }}</label>
   <div class="type-chips">
     @for (t of BLOCK_TYPES; track t) {
-      <button class="type-chip" [class.active]="editType === t"
-              [style.--chip-color]="blockColor({type: t})"
-              (click)="onTypeSelect(t)">
+      <button
+        class="type-chip"
+        [class.active]="editType === t"
+        [style.--chip-color]="blockColor({ type: t })"
+        (click)="onTypeSelect(t)"
+      >
         {{ t }}
       </button>
     }
@@ -15,23 +22,49 @@
 
 <div class="form-field">
   <label>{{ 'BUILDER.LABEL' | translate }}</label>
-  <input type="text" [ngModel]="editLabel" (ngModelChange)="editLabel = $event; editLabelChange.emit($event)" [placeholder]="editType" />
+  <input
+    [attr.aria-label]="'BUILDER.LABEL' | translate"
+    type="text"
+    [ngModel]="editLabel"
+    (ngModelChange)="editLabel = $event; editLabelChange.emit($event)"
+    [placeholder]="editType"
+  />
 </div>
 
 <div class="form-row-2">
   <div class="form-field">
     <label>{{ 'BUILDER.DURATION_MIN' | translate }}</label>
-    <input type="number" [ngModel]="editDurationMin" (ngModelChange)="editDurationMin = $event; editDurationMinChange.emit($event)" min="0" />
+    <input
+      [attr.aria-label]="'BUILDER.DURATION_MIN' | translate"
+      type="number"
+      [ngModel]="editDurationMin"
+      (ngModelChange)="editDurationMin = $event; editDurationMinChange.emit($event)"
+      min="0"
+    />
   </div>
   <div class="form-field">
     <label>{{ 'BUILDER.DURATION_SEC' | translate }}</label>
-    <input type="number" [ngModel]="editDurationSec" (ngModelChange)="editDurationSec = $event; editDurationSecChange.emit($event)" min="0" max="59" />
+    <input
+      [attr.aria-label]="'BUILDER.DURATION_SEC' | translate"
+      type="number"
+      [ngModel]="editDurationSec"
+      (ngModelChange)="editDurationSec = $event; editDurationSecChange.emit($event)"
+      min="0"
+      max="59"
+    />
   </div>
 </div>
 
 <div class="form-field">
   <label>{{ 'BUILDER.DISTANCE_M' | translate }}</label>
-  <input type="number" [ngModel]="editDistanceMeters" (ngModelChange)="editDistanceMeters = $event; editDistanceMetersChange.emit($event)" min="0" [placeholder]="'BUILDER.OPTIONAL' | translate" />
+  <input
+    [attr.aria-label]="'BUILDER.DISTANCE_M' | translate"
+    type="number"
+    [ngModel]="editDistanceMeters"
+    (ngModelChange)="editDistanceMeters = $event; editDistanceMetersChange.emit($event)"
+    min="0"
+    [placeholder]="'BUILDER.OPTIONAL' | translate"
+  />
 </div>
 
 @if (!hideIntensity()) {
@@ -39,17 +72,38 @@
     <div class="form-row-2">
       <div class="form-field">
         <label>{{ 'BUILDER.INTENSITY_START' | translate }}</label>
-        <input type="number" [ngModel]="editIntensityStart" (ngModelChange)="editIntensityStart = $event; editIntensityStartChange.emit($event)" min="0" max="250" />
+        <input
+          [attr.aria-label]="'BUILDER.INTENSITY_START' | translate"
+          type="number"
+          [ngModel]="editIntensityStart"
+          (ngModelChange)="editIntensityStart = $event; editIntensityStartChange.emit($event)"
+          min="0"
+          max="250"
+        />
       </div>
       <div class="form-field">
         <label>{{ 'BUILDER.INTENSITY_END' | translate }}</label>
-        <input type="number" [ngModel]="editIntensityEnd" (ngModelChange)="editIntensityEnd = $event; editIntensityEndChange.emit($event)" min="0" max="250" />
+        <input
+          [attr.aria-label]="'BUILDER.INTENSITY_END' | translate"
+          type="number"
+          [ngModel]="editIntensityEnd"
+          (ngModelChange)="editIntensityEnd = $event; editIntensityEndChange.emit($event)"
+          min="0"
+          max="250"
+        />
       </div>
     </div>
   } @else {
     <div class="form-field">
       <label>{{ 'BUILDER.INTENSITY_PCT' | translate }}</label>
-      <input type="number" [ngModel]="editIntensity" (ngModelChange)="editIntensity = $event; editIntensityChange.emit($event)" min="0" max="250" />
+      <input
+        [attr.aria-label]="'BUILDER.INTENSITY_PCT' | translate"
+        type="number"
+        [ngModel]="editIntensity"
+        (ngModelChange)="editIntensity = $event; editIntensityChange.emit($event)"
+        min="0"
+        max="250"
+      />
     </div>
   }
 }
@@ -57,11 +111,23 @@
 <div class="form-row-2">
   <div class="form-field">
     <label>{{ (isSwim() ? 'BUILDER.STROKE_RATE' : 'BUILDER.CADENCE') | translate }}</label>
-    <input type="number" [ngModel]="editCadence" (ngModelChange)="editCadence = $event; editCadenceChange.emit($event)" min="0" [placeholder]="'BUILDER.OPTIONAL' | translate" />
+    <input
+      type="number"
+      [ngModel]="editCadence"
+      (ngModelChange)="editCadence = $event; editCadenceChange.emit($event)"
+      min="0"
+      [placeholder]="'BUILDER.OPTIONAL' | translate"
+    />
   </div>
   <div class="form-field">
     <label>{{ 'BUILDER.ZONE' | translate }}</label>
-    <input type="text" [ngModel]="editZone" (ngModelChange)="editZone = $event; editZoneChange.emit($event)" [placeholder]="'BUILDER.ZONE_PLACEHOLDER' | translate" />
+    <input
+      [attr.aria-label]="'BUILDER.ZONE' | translate"
+      type="text"
+      [ngModel]="editZone"
+      (ngModelChange)="editZone = $event; editZoneChange.emit($event)"
+      [placeholder]="'BUILDER.ZONE_PLACEHOLDER' | translate"
+    />
   </div>
 </div>
 
@@ -72,19 +138,36 @@
     <div class="form-row-2">
       <div class="form-field">
         <label>{{ 'BUILDER.STROKE_TYPE' | translate }}</label>
-        <select [ngModel]="editStrokeType ?? ''" (ngModelChange)="onStrokeChange($event)">
+        <select
+          [attr.aria-label]="'BUILDER.STROKE_TYPE' | translate"
+          [ngModel]="editStrokeType ?? ''"
+          (ngModelChange)="onStrokeChange($event)"
+        >
           <option value="">{{ 'BUILDER.OPTIONAL' | translate }}</option>
           @for (s of STROKE_TYPES; track s) {
-            <option [value]="s">{{ ('STROKE.' + s) | translate }}</option>
+            <option [value]="s">{{ 'STROKE.' + s | translate }}</option>
           }
         </select>
       </div>
       <div class="form-field">
         <label>{{ 'BUILDER.SENDOFF' | translate }}</label>
         <div class="sendoff-row">
-          <input type="number" [ngModel]="sendOffMin" (ngModelChange)="onSendOffMinChange($event)" min="0" [placeholder]="'BUILDER.MIN' | translate" />
+          <input
+            type="number"
+            [ngModel]="sendOffMin"
+            (ngModelChange)="onSendOffMinChange($event)"
+            min="0"
+            [placeholder]="'BUILDER.MIN' | translate"
+          />
           <span class="sendoff-sep">:</span>
-          <input type="number" [ngModel]="sendOffSec" (ngModelChange)="onSendOffSecChange($event)" min="0" max="59" [placeholder]="'BUILDER.SEC' | translate" />
+          <input
+            type="number"
+            [ngModel]="sendOffSec"
+            (ngModelChange)="onSendOffSecChange($event)"
+            min="0"
+            max="59"
+            [placeholder]="'BUILDER.SEC' | translate"
+          />
         </div>
       </div>
     </div>
@@ -93,10 +176,13 @@
       <label>{{ 'BUILDER.EQUIPMENT' | translate }}</label>
       <div class="equipment-chips">
         @for (item of SWIM_EQUIPMENT_OPTIONS; track item) {
-          <button type="button" class="eq-chip"
-                  [class.active]="isEquipmentSelected(item)"
-                  (click)="toggleEquipment(item)">
-            {{ ('SWIM_EQUIPMENT.' + item) | translate }}
+          <button
+            type="button"
+            class="eq-chip"
+            [class.active]="isEquipmentSelected(item)"
+            (click)="toggleEquipment(item)"
+          >
+            {{ 'SWIM_EQUIPMENT.' + item | translate }}
           </button>
         }
       </div>
@@ -106,11 +192,22 @@
 
 @if (selectedBlockIndex >= 0) {
   <p class="autosave-hint">
-    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-      <polyline points="20 6 9 17 4 12"/>
+    <svg
+      width="11"
+      height="11"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2.5"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <polyline points="20 6 9 17 4 12" />
     </svg>
     {{ 'BUILDER.AUTOSAVE_HINT' | translate }}
   </p>
 } @else {
-  <button class="btn-primary full-width" (click)="add.emit()">{{ 'BUILDER.ADD_BLOCK_BTN' | translate }}</button>
+  <button class="btn-primary full-width" (click)="add.emit()">
+    {{ 'BUILDER.ADD_BLOCK_BTN' | translate }}
+  </button>
 }

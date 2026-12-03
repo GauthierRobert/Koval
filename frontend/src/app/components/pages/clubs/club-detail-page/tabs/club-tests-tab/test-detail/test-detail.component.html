@@ -55,6 +55,7 @@
         <div class="iterations-card__body">
           <label class="form-label">{{ 'CLUB_TESTS.ITERATION_LABEL' | translate }}</label>
           <select
+            [attr.aria-label]="'CLUB_TESTS.ITERATION_LABEL' | translate"
             class="form-input"
             [ngModel]="(selectedIterationId$ | async) ?? ''"
             (ngModelChange)="onIterationChange($event)"

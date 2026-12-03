@@ -99,6 +99,7 @@
         <div class="form-row">
           <label>{{ 'CLUB_SESSIONS.FORM_LABEL_CANCEL_REASON' | translate }}</label>
           <textarea
+            [attr.aria-label]="'CLUB_SESSIONS.FORM_LABEL_CANCEL_REASON' | translate"
             [(ngModel)]="cancelReason"
             [placeholder]="'CLUB_SESSIONS.FORM_PLACEHOLDER_CANCEL_REASON' | translate"
             class="form-input"

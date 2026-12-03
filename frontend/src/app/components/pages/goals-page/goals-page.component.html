@@ -285,6 +285,7 @@
           <div class="form-row">
             <label>{{ 'GOALS.FIELD_RACE_NAME_LABEL' | translate }}</label>
             <input
+              [attr.aria-label]="'GOALS.FIELD_RACE_NAME_LABEL' | translate"
               [(ngModel)]="form.title"
               [placeholder]="'GOALS.FIELD_RACE_NAME_PLACEHOLDER' | translate"
               class="form-input"
@@ -293,7 +294,11 @@
           <div class="form-row two-col">
             <div>
               <label>{{ 'GOALS.FIELD_SPORT_LABEL' | translate }}</label>
-              <select [(ngModel)]="form.sport" class="form-input">
+              <select
+                [attr.aria-label]="'GOALS.FIELD_SPORT_LABEL' | translate"
+                [(ngModel)]="form.sport"
+                class="form-input"
+              >
                 @for (s of sports; track s) {
                   <option [value]="s">{{ s }}</option>
                 }
@@ -301,7 +306,11 @@
             </div>
             <div>
               <label>{{ 'GOALS.FIELD_PRIORITY_LABEL' | translate }}</label>
-              <select [(ngModel)]="form.priority" class="form-input">
+              <select
+                [attr.aria-label]="'GOALS.FIELD_PRIORITY_LABEL' | translate"
+                [(ngModel)]="form.priority"
+                class="form-input"
+              >
                 @for (p of priorities; track p.value) {
                   <option [value]="p.value">{{ p.label }}</option>
                 }
@@ -323,6 +332,7 @@
             <div>
               <label>{{ 'GOALS.FIELD_DISTANCE_LABEL' | translate }}</label>
               <input
+                [attr.aria-label]="'GOALS.FIELD_DISTANCE_LABEL' | translate"
                 [(ngModel)]="form.distance"
                 [placeholder]="'GOALS.FIELD_DISTANCE_PLACEHOLDER' | translate"
                 class="form-input"
@@ -331,6 +341,7 @@
             <div>
               <label>{{ 'GOALS.FIELD_TARGET_TIME_LABEL' | translate }}</label>
               <input
+                [attr.aria-label]="'GOALS.FIELD_TARGET_TIME_LABEL' | translate"
                 [(ngModel)]="form.targetTime"
                 [placeholder]="'GOALS.FIELD_TARGET_TIME_PLACEHOLDER' | translate"
                 class="form-input"
@@ -340,6 +351,7 @@
           <div class="form-row">
             <label>{{ 'GOALS.FIELD_LOCATION_LABEL' | translate }}</label>
             <input
+              [attr.aria-label]="'GOALS.FIELD_LOCATION_LABEL' | translate"
               [(ngModel)]="form.location"
               [placeholder]="'GOALS.FIELD_LOCATION_PLACEHOLDER' | translate"
               class="form-input"
@@ -348,6 +360,7 @@
           <div class="form-row">
             <label>{{ 'GOALS.FIELD_NOTES_LABEL' | translate }}</label>
             <textarea
+              [attr.aria-label]="'GOALS.FIELD_NOTES_LABEL' | translate"
               [(ngModel)]="form.notes"
               [placeholder]="'GOALS.FIELD_NOTES_PLACEHOLDER' | translate"
               class="form-input"

@@ -47,6 +47,7 @@
       <div class="rp-create-row">
         <label>{{ 'RACES.FIELD_RACE_TITLE_LABEL' | translate }}</label>
         <input
+          [attr.aria-label]="'RACES.FIELD_RACE_TITLE_LABEL' | translate"
           class="rp-create-input"
           [ngModel]="newRaceTitle()"
           (ngModelChange)="setNewRaceTitle($event)"

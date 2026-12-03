@@ -27,6 +27,7 @@
   <div class="form-group">
     <label class="field-label">{{ 'TRAINING_ACTION.LABEL_LINK_FOR_GROUP' | translate }}</label>
     <select
+      [attr.aria-label]="'TRAINING_ACTION.LABEL_LINK_FOR_GROUP' | translate"
       class="field-select"
       [ngModel]="selectedGroupId"
       (ngModelChange)="onGroupChange($event)"

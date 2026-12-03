@@ -1787,7 +1787,10 @@
     "FRI_GOOD": "Good endurance profile — solid for half-distance events",
     "FRI_MODERATE": "Typical for trained cyclists — more long rides will improve this",
     "FRI_DEVELOPING": "Sprint-oriented profile — prioritize longer steady-state rides",
-    "VOLUME_TAB_TIME": "Time"
+    "VOLUME_TAB_TIME": "Time",
+    "DATE_FROM": "From date",
+    "DATE_TO": "To date",
+    "GROUP_BY": "Group by"
   },
   "BUILDER": {
     "CREATE_TITLE": "Create workout",

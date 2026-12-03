@@ -64,8 +64,9 @@
   --glass-bg: rgba(24, 24, 33, 0.89);
 
   --text-color: #ececf1;
-  --text-muted: #8e8ea0;
-  --text-dim: #6e6e80;
+  /* Muted/dim meet WCAG AA (4.5:1) on every dark surface while staying below --text-color. */
+  --text-muted: #a3a3b4;
+  --text-dim: #85859a;
 
   // Generic monochrome stops (kept for legacy refs)
   --color-black: #000;
@@ -323,8 +324,9 @@
   --glass-bg: rgba(255, 255, 255, 0.88);
 
   --text-color: #1a1a2e;
-  --text-muted: #6b6b80;
-  --text-dim: #9e9eb0;
+  /* Muted/dim meet WCAG AA (4.5:1) on every light surface while staying below --text-color. */
+  --text-muted: #4f4f63;
+  --text-dim: #68687c;
 
   --border-color: rgba(0, 0, 0, 0.07);
   --border-color-strong: rgba(0, 0, 0, 0.15);

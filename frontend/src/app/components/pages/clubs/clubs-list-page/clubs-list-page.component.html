@@ -185,6 +185,7 @@
         <div class="form-group">
           <label>{{ 'CLUBS_LIST.FORM_LABEL_CLUB_NAME' | translate }}</label>
           <input
+            [attr.aria-label]="'CLUBS_LIST.FORM_LABEL_CLUB_NAME' | translate"
             [(ngModel)]="form.name"
             [placeholder]="'CLUBS_LIST.FORM_PLACEHOLDER_CLUB_NAME' | translate"
             class="form-input"
@@ -194,6 +195,7 @@
         <div class="form-group">
           <label>{{ 'CLUBS_LIST.FORM_LABEL_DESCRIPTION' | translate }}</label>
           <textarea
+            [attr.aria-label]="'CLUBS_LIST.FORM_LABEL_DESCRIPTION' | translate"
             [(ngModel)]="form.description"
             [placeholder]="'CLUBS_LIST.FORM_PLACEHOLDER_DESCRIPTION' | translate"
             class="form-input"
@@ -204,6 +206,7 @@
         <div class="form-group">
           <label>{{ 'CLUBS_LIST.FORM_LABEL_LOCATION' | translate }}</label>
           <input
+            [attr.aria-label]="'CLUBS_LIST.FORM_LABEL_LOCATION' | translate"
             [(ngModel)]="form.location"
             [placeholder]="'CLUBS_LIST.FORM_PLACEHOLDER_LOCATION' | translate"
             class="form-input"
@@ -213,6 +216,7 @@
         <div class="form-group">
           <label>{{ 'CLUBS_LIST.FORM_LABEL_VISIBILITY' | translate }}</label>
           <select
+            [attr.aria-label]="'CLUBS_LIST.FORM_LABEL_VISIBILITY' | translate"
             [(ngModel)]="form.visibility"
             class="form-input"
             data-testid="form-club-visibility"

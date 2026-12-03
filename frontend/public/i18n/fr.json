@@ -1787,7 +1787,10 @@
     "FRI_GOOD": "Bon profil d'endurance — adapté au format half-distance",
     "FRI_MODERATE": "Typique du cycliste entraîné — plus de sorties longues amélioreront ce score",
     "FRI_DEVELOPING": "Profil orienté sprint — privilégiez les sorties longues en endurance",
-    "VOLUME_TAB_TIME": "Temps"
+    "VOLUME_TAB_TIME": "Temps",
+    "DATE_FROM": "Date de début",
+    "DATE_TO": "Date de fin",
+    "GROUP_BY": "Regrouper par"
   },
   "BUILDER": {
     "CREATE_TITLE": "Créer un entraînement",

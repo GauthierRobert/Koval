@@ -71,6 +71,7 @@
                 <div class="field">
                   <label>{{ 'PACING.FIELD_FTP_LABEL' | translate }}</label>
                   <input
+                    [attr.aria-label]="'PACING.FIELD_FTP_LABEL' | translate"
                     type="number"
                     [(ngModel)]="profile.ftp"
                     (ngModelChange)="onProfileFieldChange()"
@@ -82,6 +83,7 @@
                 <div class="field">
                   <label>{{ 'PACING.FIELD_WEIGHT_LABEL' | translate }}</label>
                   <input
+                    [attr.aria-label]="'PACING.FIELD_WEIGHT_LABEL' | translate"
                     type="number"
                     [(ngModel)]="profile.weightKg"
                     (ngModelChange)="onProfileFieldChange()"
@@ -97,6 +99,7 @@
                 <div class="field">
                   <label>{{ 'PACING.FIELD_THRESHOLD_PACE_LABEL' | translate }}</label>
                   <input
+                    [attr.aria-label]="'PACING.FIELD_THRESHOLD_PACE_LABEL' | translate"
                     type="number"
                     [(ngModel)]="profile.thresholdPaceSec"
                     (ngModelChange)="onProfileFieldChange()"
@@ -112,6 +115,7 @@
                 <div class="field">
                   <label>{{ 'PACING.FIELD_SWIM_CSS_LABEL' | translate }}</label>
                   <input
+                    [attr.aria-label]="'PACING.FIELD_SWIM_CSS_LABEL' | translate"
                     type="number"
                     [(ngModel)]="profile.swimCssSec"
                     (ngModelChange)="onProfileFieldChange()"
@@ -127,6 +131,7 @@
               <div class="field">
                 <label>{{ 'PACING.FIELD_NUTRITION_LABEL' | translate }}</label>
                 <select
+                  [attr.aria-label]="'PACING.FIELD_NUTRITION_LABEL' | translate"
                   [(ngModel)]="profile.nutritionPreference"
                   (ngModelChange)="onProfileFieldChange()"
                 >
@@ -188,6 +193,7 @@
                 <div class="field">
                   <label>{{ 'PACING.FIELD_TARGET_POWER_LABEL' | translate }}</label>
                   <input
+                    [attr.aria-label]="'PACING.FIELD_TARGET_POWER_LABEL' | translate"
                     type="number"
                     [ngModel]="targetPowerPct"
                     (ngModelChange)="targetPowerPctChange.emit($event)"
@@ -207,6 +213,7 @@
                 <div class="field">
                   <label>{{ 'PACING.FIELD_TARGET_PACE_LABEL' | translate }}</label>
                   <input
+                    [attr.aria-label]="'PACING.FIELD_TARGET_PACE_LABEL' | translate"
                     type="number"
                     [ngModel]="targetPacePct"
                     (ngModelChange)="targetPacePctChange.emit($event)"
@@ -228,6 +235,7 @@
                 <div class="field">
                   <label>{{ 'PACING.FIELD_SWIM_DISTANCE_LABEL' | translate }}</label>
                   <input
+                    [attr.aria-label]="'PACING.FIELD_SWIM_DISTANCE_LABEL' | translate"
                     type="number"
                     [(ngModel)]="profile.swimDistanceM"
                     (ngModelChange)="onProfileFieldChange()"
@@ -240,6 +248,7 @@
                   <div class="field">
                     <label>{{ 'PACING.FIELD_SWIM_PACE_LABEL' | translate }}</label>
                     <input
+                      [attr.aria-label]="'PACING.FIELD_SWIM_PACE_LABEL' | translate"
                       type="number"
                       [(ngModel)]="profile.targetSwimPaceSecPer100m"
                       (ngModelChange)="onProfileFieldChange()"

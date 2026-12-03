@@ -19,6 +19,7 @@
           'GROUP_MANAGEMENT.FIELD_GROUP_NAME_LABEL' | translate
         }}</label>
         <input
+          [attr.aria-label]="'GROUP_MANAGEMENT.FIELD_GROUP_NAME_LABEL' | translate"
           class="create-input"
           [(ngModel)]="newGroupName"
           [placeholder]="'GROUP_MANAGEMENT.FIELD_GROUP_NAME_PLACEHOLDER' | translate"
@@ -31,6 +32,7 @@
           'GROUP_MANAGEMENT.FIELD_MAX_ATHLETES_LABEL' | translate
         }}</label>
         <input
+          [attr.aria-label]="'GROUP_MANAGEMENT.FIELD_MAX_ATHLETES_LABEL' | translate"
           class="create-input create-input--num"
           type="number"
           [(ngModel)]="newGroupMaxAthletes"

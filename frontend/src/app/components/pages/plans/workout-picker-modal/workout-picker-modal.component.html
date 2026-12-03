@@ -1,12 +1,20 @@
 @if (isOpen) {
   <div class="modal-backdrop" (click)="close()" (appCloseOnEscape)="close()">
-    <div class="modal glass" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+    <div
+      class="modal glass"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="workout-picker-title"
+      (click)="$event.stopPropagation()"
+    >
       <div class="modal-header">
-        <h3>
+        <h3 id="workout-picker-title">
           {{ 'PLANS.SELECT_WORKOUT' | translate }} — {{ 'PLANS.WEEK' | translate }}
           {{ weekNumber }}, {{ DAY_LABELS[dayOfWeek] }}
         </h3>
-        <button class="close-btn" (click)="close()">&times;</button>
+        <button class="close-btn" (click)="close()" [attr.aria-label]="'COMMON.CLOSE' | translate">
+          &times;
+        </button>
       </div>
       <div class="modal-body">
         <app-training-search-list
@@ -18,8 +26,9 @@
         />
 
         <div class="form-row">
-          <label>{{ 'PLANS.DAY_NOTES_PLACEHOLDER' | translate }}</label>
+          <label for="workout-picker-notes">{{ 'PLANS.DAY_NOTES_PLACEHOLDER' | translate }}</label>
           <textarea
+            id="workout-picker-notes"
             class="form-input"
             [(ngModel)]="notes"
             rows="2"

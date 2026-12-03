@@ -35,7 +35,13 @@
 
         <div class="field">
           <label>{{ 'INVITE_CODE.LABEL_MAX_USES' | translate }}</label>
-          <input type="number" class="num-input" [(ngModel)]="maxUses" min="0" />
+          <input
+            [attr.aria-label]="'INVITE_CODE.LABEL_MAX_USES' | translate"
+            type="number"
+            class="num-input"
+            [(ngModel)]="maxUses"
+            min="0"
+          />
         </div>
 
         @if (!selectedTagId) {

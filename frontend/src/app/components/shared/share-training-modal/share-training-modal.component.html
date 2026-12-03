@@ -1,13 +1,23 @@
 @if (isOpen) {
   <app-modal-shell
-    [title]="('SHARE_TRAINING.HEADING_SHARE' | translate) + ' ' + ('SHARE_TRAINING.HEADING_TRAINING' | translate)"
+    [title]="
+      ('SHARE_TRAINING.HEADING_SHARE' | translate) +
+      ' ' +
+      ('SHARE_TRAINING.HEADING_TRAINING' | translate)
+    "
     size="md"
     (closed)="close()"
   >
     <div class="field">
       <label>{{ 'SHARE_TRAINING.LABEL_TRAINING' | translate }}</label>
-      <select [(ngModel)]="selectedTrainingId" (ngModelChange)="onTrainingSelected()">
-        <option value="" disabled>{{ 'SHARE_TRAINING.SELECT_TRAINING_PLACEHOLDER' | translate }}</option>
+      <select
+        [attr.aria-label]="'SHARE_TRAINING.LABEL_TRAINING' | translate"
+        [(ngModel)]="selectedTrainingId"
+        (ngModelChange)="onTrainingSelected()"
+      >
+        <option value="" disabled>
+          {{ 'SHARE_TRAINING.SELECT_TRAINING_PLACEHOLDER' | translate }}
+        </option>
         @for (t of trainings$ | async; track t.id) {
           <option [value]="t.id">{{ t.title }}</option>
         }
@@ -23,7 +33,8 @@
               class="tag-chip"
               [class.selected]="selectedTagIds.includes(tag.id)"
               (click)="toggleTag(tag)"
-            >{{ tag.name }}</span>
+              >{{ tag.name }}</span
+            >
           }
         </div>
         @if (availableTags.length === 0) {
@@ -34,11 +45,7 @@
       </div>
     }
 
-    <button
-      class="save-btn"
-      (click)="save()"
-      [disabled]="saving || !activeTraining"
-    >
+    <button class="save-btn" (click)="save()" [disabled]="saving || !activeTraining">
       {{ (saving ? 'SHARE_TRAINING.BTN_SAVING' : 'SHARE_TRAINING.BTN_SAVE') | translate }}
     </button>
   </app-modal-shell>

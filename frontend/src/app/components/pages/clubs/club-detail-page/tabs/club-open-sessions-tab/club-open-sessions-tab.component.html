@@ -49,12 +49,21 @@
         <div class="form-grid">
           <div class="form-group">
             <label>{{ 'CLUB_SESSIONS.FORM_LABEL_TITLE' | translate }}</label>
-            <input type="text" [(ngModel)]="form['title']" class="input" />
+            <input
+              [attr.aria-label]="'CLUB_SESSIONS.FORM_LABEL_TITLE' | translate"
+              type="text"
+              [(ngModel)]="form['title']"
+              class="input"
+            />
           </div>
 
           <div class="form-group">
             <label>{{ 'CLUB_SESSIONS.FORM_LABEL_SPORT' | translate }}</label>
-            <select [(ngModel)]="form['sport']" class="input">
+            <select
+              [attr.aria-label]="'CLUB_SESSIONS.FORM_LABEL_SPORT' | translate"
+              [(ngModel)]="form['sport']"
+              class="input"
+            >
               <option value="CYCLING">{{ 'SPORTS.CYCLING' | translate }}</option>
               <option value="RUNNING">{{ 'SPORTS.RUNNING' | translate }}</option>
               <option value="SWIMMING">{{ 'SPORTS.SWIMMING' | translate }}</option>
@@ -63,12 +72,18 @@
 
           <div class="form-group">
             <label>{{ 'CLUB_SESSIONS.FORM_LABEL_DATE' | translate }}</label>
-            <input type="datetime-local" [(ngModel)]="form['scheduledAt']" class="input" />
+            <input
+              [attr.aria-label]="'CLUB_SESSIONS.FORM_LABEL_DATE' | translate"
+              type="datetime-local"
+              [(ngModel)]="form['scheduledAt']"
+              class="input"
+            />
           </div>
 
           <div class="form-group">
             <label>{{ 'CLUB_SESSIONS.FORM_LABEL_DURATION' | translate }}</label>
             <input
+              [attr.aria-label]="'CLUB_SESSIONS.FORM_LABEL_DURATION' | translate"
               type="number"
               [(ngModel)]="form['durationMinutes']"
               class="input"
@@ -78,17 +93,32 @@
 
           <div class="form-group">
             <label>{{ 'CLUB_SESSIONS.FORM_LABEL_LOCATION' | translate }}</label>
-            <input type="text" [(ngModel)]="form['location']" class="input" />
+            <input
+              [attr.aria-label]="'CLUB_SESSIONS.FORM_LABEL_LOCATION' | translate"
+              type="text"
+              [(ngModel)]="form['location']"
+              class="input"
+            />
           </div>
 
           <div class="form-group">
             <label>{{ 'CLUB_SESSIONS.FORM_LABEL_MAX_PARTICIPANTS' | translate }}</label>
-            <input type="number" [(ngModel)]="form['maxParticipants']" class="input" />
+            <input
+              [attr.aria-label]="'CLUB_SESSIONS.FORM_LABEL_MAX_PARTICIPANTS' | translate"
+              type="number"
+              [(ngModel)]="form['maxParticipants']"
+              class="input"
+            />
           </div>
 
           <div class="form-group full-width">
             <label>{{ 'CLUB_SESSIONS.FORM_LABEL_DESCRIPTION' | translate }}</label>
-            <textarea [(ngModel)]="form['description']" class="input" rows="3"></textarea>
+            <textarea
+              [attr.aria-label]="'CLUB_SESSIONS.FORM_LABEL_DESCRIPTION' | translate"
+              [(ngModel)]="form['description']"
+              class="input"
+              rows="3"
+            ></textarea>
           </div>
 
           <div class="form-group full-width">
@@ -216,7 +246,12 @@
       </p>
       <div class="form-group full-width">
         <label>{{ 'CLUB_SESSIONS.FORM_LABEL_CANCEL_REASON' | translate }}</label>
-        <textarea [(ngModel)]="cancelReason" class="input" rows="2"></textarea>
+        <textarea
+          [attr.aria-label]="'CLUB_SESSIONS.FORM_LABEL_CANCEL_REASON' | translate"
+          [(ngModel)]="cancelReason"
+          class="input"
+          rows="2"
+        ></textarea>
       </div>
       <div class="form-actions">
         <button class="btn-ghost" (click)="closeCancelSessionModal()">

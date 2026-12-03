@@ -70,11 +70,21 @@
         <div class="meta-edit-form glass">
           <div class="form-row">
             <label>{{ 'PLANS.FIELD_TITLE' | translate }}</label>
-            <input type="text" [(ngModel)]="editTitle" class="form-input" />
+            <input
+              [attr.aria-label]="'PLANS.FIELD_TITLE' | translate"
+              type="text"
+              [(ngModel)]="editTitle"
+              class="form-input"
+            />
           </div>
           <div class="form-row">
             <label>{{ 'PLANS.FIELD_DESCRIPTION' | translate }}</label>
-            <textarea [(ngModel)]="editDescription" rows="2" class="form-input"></textarea>
+            <textarea
+              [attr.aria-label]="'PLANS.FIELD_DESCRIPTION' | translate"
+              [(ngModel)]="editDescription"
+              rows="2"
+              class="form-input"
+            ></textarea>
           </div>
           <div class="form-actions">
             <button class="btn-secondary" (click)="cancelMetaEdit()">
@@ -407,7 +417,12 @@
           <p class="confirm-text">{{ 'PLANS.ACTIVATE_DIALOG_BODY' | translate }}</p>
           <div class="form-row">
             <label>{{ 'PLANS.ACTIVATE_DIALOG_START_DATE' | translate }}</label>
-            <input type="date" [(ngModel)]="activationStartDate" class="form-input" />
+            <input
+              [attr.aria-label]="'PLANS.ACTIVATE_DIALOG_START_DATE' | translate"
+              type="date"
+              [(ngModel)]="activationStartDate"
+              class="form-input"
+            />
           </div>
           @let athletes = (athletes$ | async) ?? [];
           @if (isCoach && athletes.length) {

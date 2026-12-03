@@ -6,6 +6,7 @@
         data-testid="analytics-date-from"
         type="date"
         [(ngModel)]="dateFrom"
+        [attr.aria-label]="'ANALYTICS.DATE_FROM' | translate"
         (change)="loadData()"
       />
       <span class="date-sep">—</span>
@@ -13,6 +14,7 @@
         data-testid="analytics-date-to"
         type="date"
         [(ngModel)]="dateTo"
+        [attr.aria-label]="'ANALYTICS.DATE_TO' | translate"
         (change)="loadData()"
       />
     </div>

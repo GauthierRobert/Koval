@@ -97,7 +97,10 @@
             <div class="editor-config">
               <div class="config-item">
                 <label>{{ 'ZONE_MANAGER.LABEL_SPORT' | translate }}</label>
-                <select [(ngModel)]="editingSystem.sportType">
+                <select
+                  [attr.aria-label]="'ZONE_MANAGER.LABEL_SPORT' | translate"
+                  [(ngModel)]="editingSystem.sportType"
+                >
                   @for (s of sportTypes; track s) {
                     <option [value]="s">{{ getSportLabel(s) }}</option>
                   }
@@ -105,7 +108,10 @@
               </div>
               <div class="config-item">
                 <label>{{ 'ZONE_MANAGER.LABEL_REFERENCE' | translate }}</label>
-                <select [(ngModel)]="editingSystem.referenceType">
+                <select
+                  [attr.aria-label]="'ZONE_MANAGER.LABEL_REFERENCE' | translate"
+                  [(ngModel)]="editingSystem.referenceType"
+                >
                   @for (r of availableReferenceTypes; track r.value) {
                     <option [value]="r.value">{{ r.label }}</option>
                   }
@@ -115,6 +121,7 @@
                 <div class="config-item">
                   <label>{{ 'ZONE_MANAGER.LABEL_REFERENCE_NAME' | translate }}</label>
                   <input
+                    [attr.aria-label]="'ZONE_MANAGER.LABEL_REFERENCE_NAME' | translate"
                     class="config-input"
                     [(ngModel)]="editingSystem.referenceName"
                     [placeholder]="'ZONE_MANAGER.PLACEHOLDER_REFERENCE_NAME' | translate"
@@ -123,6 +130,7 @@
                 <div class="config-item">
                   <label>{{ 'ZONE_MANAGER.LABEL_UNIT' | translate }}</label>
                   <input
+                    [attr.aria-label]="'ZONE_MANAGER.LABEL_UNIT' | translate"
                     class="config-input"
                     [(ngModel)]="editingSystem.referenceUnit"
                     [placeholder]="'ZONE_MANAGER.PLACEHOLDER_UNIT' | translate"
@@ -238,6 +246,7 @@
         <div class="annotations-section">
           <label class="annotations-label">{{ 'ZONE_MANAGER.LABEL_AI_NOTES' | translate }}</label>
           <textarea
+            [attr.aria-label]="'ZONE_MANAGER.LABEL_AI_NOTES' | translate"
             class="annotations-input"
             [(ngModel)]="editingSystem.annotations"
             [placeholder]="'ZONE_MANAGER.PLACEHOLDER_AI_NOTES' | translate"
