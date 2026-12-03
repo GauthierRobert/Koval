@@ -218,10 +218,10 @@
         </div>
         <div class="rp-active-filters">
           @if (selectedSport(); as sport) {
-            <span class="rp-af">{{ sport }}</span>
+            <span class="rp-af">{{ 'RACES.SPORT_' + sport.toUpperCase() | translate }}</span>
           }
           @for (d of distanceFilters(); track d) {
-            <span class="rp-af">+ {{ d }}</span>
+            <span class="rp-af">+ {{ 'RACES.DISTANCE_' + d | translate }}</span>
           }
           @if (selectedCountry(); as country) {
             <span class="rp-af">{{ countryFlag(country) }} {{ country }}</span>

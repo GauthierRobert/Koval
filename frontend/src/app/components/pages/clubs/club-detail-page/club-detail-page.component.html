@@ -94,7 +94,7 @@
             <span
               class="badge badge--visibility"
               [class.badge--private]="club.visibility === 'PRIVATE'"
-              >{{ club.visibility }}</span
+              >{{ 'CLUBS_LIST.VIS_' + club.visibility | translate }}</span
             >
             @if (club.currentMembershipStatus) {
               <span class="badge badge--role">

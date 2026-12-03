@@ -67,7 +67,7 @@
                     class="meta-chip"
                     [class.meta-chip--private]="club.visibility === 'PRIVATE'"
                   >
-                    {{ club.visibility }}
+                    {{ 'CLUBS_LIST.VIS_' + club.visibility | translate }}
                   </span>
                   <span class="meta-chip meta-chip--role">{{
                     getMembershipLabel(club.membershipStatus)

@@ -78,7 +78,9 @@ type SortColumn = 'name' | 'comments' | 'reactions' | 'sessions' | 'lastActive';
                   </span>
                   <span class="member-name">{{ m.displayName }}</span>
                   @if (m.role !== 'MEMBER') {
-                    <span class="role-pill" [attr.data-role]="m.role">{{ m.role }}</span>
+                    <span class="role-pill" [attr.data-role]="m.role">{{
+                      'MEMBERSHIPS.ROLE_' + m.role | translate
+                    }}</span>
                   }
                 </td>
                 <td class="num">{{ m.commentsPosted }}</td>

@@ -141,11 +141,13 @@
                     (ngModelChange)="changeRole(m.membershipId, $event)"
                   >
                     @for (r of getAvailableRoles(); track r) {
-                      <option [value]="r">{{ r }}</option>
+                      <option [value]="r">{{ 'MEMBERSHIPS.ROLE_' + r | translate }}</option>
                     }
                   </select>
                 } @else {
-                  <span class="role-badge" [class]="getRoleBadgeClass(m.role)">{{ m.role }}</span>
+                  <span class="role-badge" [class]="getRoleBadgeClass(m.role)">{{
+                    'MEMBERSHIPS.ROLE_' + m.role | translate
+                  }}</span>
                 }
 
                 <!-- Tag assignment dropdown (admin/owner only) -->

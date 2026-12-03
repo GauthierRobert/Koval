@@ -582,7 +582,9 @@
     "MEMBERSHIP_OWNER": "Propriétaire",
     "MEMBERSHIP_ADMIN": "Admin",
     "MEMBERSHIP_MEMBER": "Membre",
-    "MEMBERSHIP_PENDING": "En attente"
+    "MEMBERSHIP_PENDING": "En attente",
+    "VIS_PUBLIC": "Public",
+    "VIS_PRIVATE": "Privé"
   },
   "CLUB_JOIN": {
     "TITLE_JOINING": "Rejoindre le club",
