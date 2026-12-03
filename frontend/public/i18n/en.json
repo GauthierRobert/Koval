@@ -1260,7 +1260,10 @@
     "SIDEBAR_SHOW": "Show history",
     "SIDEBAR_HIDE": "Hide history",
     "MANUAL_ERR_DATE_REQUIRED": "A date is required",
-    "MANUAL_ERR_DURATION": "Duration must be greater than zero"
+    "MANUAL_ERR_DURATION": "Duration must be greater than zero",
+    "IMPORT_DUPLICATE": "This activity is already in your history.",
+    "EMPTY_RECENT": "No activities in recent weeks",
+    "EMPTY_HINT_OLDER": "Load older sessions below, or import a .FIT file."
   },
   "SESSION_ANALYSIS": {
     "BREADCRUMB_TRAINING": "Training",
@@ -1464,7 +1467,8 @@
     "CHART_BASELINE": "baseline",
     "CHART_HR_PCT": "HR%",
     "CHART_POWER_PCT": "Pwr%",
-    "CHART_SPEED_PCT": "Spd%"
+    "CHART_SPEED_PCT": "Spd%",
+    "LOAD_NEEDS_REFERENCE": "Set your reference values to see load →"
   },
   "SESSION_COMPARE": {
     "BTN_COMPARE": "Compare",

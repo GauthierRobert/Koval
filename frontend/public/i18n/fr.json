@@ -1260,7 +1260,10 @@
     "SIDEBAR_SHOW": "Afficher l'historique",
     "SIDEBAR_HIDE": "Masquer l'historique",
     "MANUAL_ERR_DATE_REQUIRED": "Une date est requise",
-    "MANUAL_ERR_DURATION": "La durée doit être supérieure à zéro"
+    "MANUAL_ERR_DURATION": "La durée doit être supérieure à zéro",
+    "IMPORT_DUPLICATE": "Cette activité est déjà dans ton historique.",
+    "EMPTY_RECENT": "Aucune activité ces dernières semaines",
+    "EMPTY_HINT_OLDER": "Charge les séances plus anciennes ci-dessous, ou importe un fichier .FIT."
   },
   "SESSION_ANALYSIS": {
     "BREADCRUMB_TRAINING": "Entraînement",
@@ -1464,7 +1467,8 @@
     "CHART_BASELINE": "référence",
     "CHART_HR_PCT": "FC%",
     "CHART_POWER_PCT": "Puiss.%",
-    "CHART_SPEED_PCT": "Vit.%"
+    "CHART_SPEED_PCT": "Vit.%",
+    "LOAD_NEEDS_REFERENCE": "Définis tes valeurs de référence pour voir la charge →"
   },
   "SESSION_COMPARE": {
     "BTN_COMPARE": "Comparer",

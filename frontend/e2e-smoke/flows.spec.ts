@@ -314,3 +314,28 @@ test.describe('coach invite link', () => {
     problems.errors.length = 0;
   });
 });
+
+test.describe('activity import', () => {
+  test.beforeEach(() => resetMockApi());
+
+  test('a FIT file opens its analysis on the date it was recorded, once', async ({
+    page,
+    problems,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'list + analysis side by side is a desktop layout');
+    // Real recording shared with the backend tests (Playwright runs from frontend/).
+    const fit = `${process.cwd()}/../backend/src/test/resources/fit/morning_run_strava.fit`;
+    await page.goto('/history');
+    await page.locator('[data-testid="fit-upload-input"]').setInputFiles(fit);
+    await expect(page).toHaveURL(/\/history\/s-new-/);
+    await expect(page.getByText('Sunday, May 31, 2026').first()).toBeVisible();
+
+    await page.locator('[data-testid="fit-upload-input"]').setInputFiles(fit);
+    await expect(page.locator('.import-error')).toContainText('already in your history');
+    // The rejected re-upload is the scenario under test, not a problem.
+    const unexpected = problems.errors.filter((e) => !e.includes('400 POST') || !e.includes('/api/sessions'));
+    expect(unexpected).toEqual([]);
+    problems.errors.length = 0;
+  });
+});

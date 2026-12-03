@@ -1,5 +1,6 @@
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   DestroyRef,
   ElementRef,
@@ -103,6 +104,7 @@ export class WorkoutHistoryComponent implements OnInit {
   private metricsService = inject(MetricsService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  private cdr = inject(ChangeDetectorRef);
   private destroyRef = inject(DestroyRef);
   private responsive = inject(ResponsiveService);
   stravaSyncService = inject(StravaSyncService);
@@ -168,9 +170,9 @@ export class WorkoutHistoryComponent implements OnInit {
           this.historyService.selectSession(null);
           return;
         }
-        if (sessions.length === 0) return;
         const match = sessions.find((s) => s.id === id);
-        this.historyService.selectSession(match ?? null);
+        if (match) this.historyService.selectSession(match);
+        else this.historyService.selectSessionById(id);
       });
 
     // On desktop, when the user lands on bare /history, jump them to the
@@ -420,7 +422,8 @@ export class WorkoutHistoryComponent implements OnInit {
   syncResult$ = this.stravaSyncService.lastResult$;
 
   importing = false;
-  importError = false;
+  /** Inline import problem (translation key), cleared after a few seconds. */
+  importErrorKey: string | null = null;
 
   manualModalOpen = false;
   @ViewChild(ManualSessionModalComponent) manualModal?: ManualSessionModalComponent;
@@ -688,19 +691,43 @@ export class WorkoutHistoryComponent implements OnInit {
     input.value = '';
 
     this.importing = true;
-    this.importError = false;
+    this.importErrorKey = null;
 
     try {
       const buffer = await file.arrayBuffer();
-      const session = await parseFitToSession(file.name, buffer);
-      this.historyService.saveSession(session, buffer);
+      const parsed = await parseFitToSession(file.name, buffer);
+      // Open the imported activity once saved, even when it is older than the loaded weeks.
+      this.historyService
+        .saveSession(parsed.summary, buffer, parsed.completedAt)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (saved) => this.router.navigate(['/history', saved.id]),
+          error: (err) => {
+            if (err?.error?.code === 'SESSION_DUPLICATE') {
+              this.showImportError('WORKOUT_HISTORY.IMPORT_DUPLICATE');
+            }
+            this.importing = false;
+            this.cdr.markForCheck();
+          },
+          complete: () => {
+            this.importing = false;
+            this.cdr.markForCheck();
+          },
+        });
     } catch (e) {
       console.error('Failed to import FIT file', e);
-      this.importError = true;
-      setTimeout(() => (this.importError = false), 4000);
-    } finally {
       this.importing = false;
+      this.showImportError('WORKOUT_HISTORY.IMPORT_ERROR');
     }
+  }
+
+  private showImportError(key: string): void {
+    this.importErrorKey = key;
+    this.cdr.markForCheck();
+    setTimeout(() => {
+      this.importErrorKey = null;
+      this.cdr.markForCheck();
+    }, 6000);
   }
 
   formatTime(seconds: number): string {

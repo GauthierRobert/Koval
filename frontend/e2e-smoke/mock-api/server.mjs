@@ -104,6 +104,18 @@ route('GET', '/api/sessions', (req) => {
   }
   return sessions;
 });
+// Saving a session: like the backend, a re-upload (same finish time + duration) is a duplicate.
+route('POST', '/api/sessions', (req) => {
+  const b = req.body ?? {};
+  const dup = state.sessions.find(
+    (x) => b.completedAt && x.completedAt === b.completedAt && x.totalDurationSeconds === b.totalDurationSeconds,
+  );
+  if (dup) throw new HttpError(400, 'This activity is already in your history', 'SESSION_DUPLICATE');
+  const saved = { id: `s-new-${state.sessions.length + 1}`, completedAt: b.completedAt ?? new Date().toISOString().slice(0, 19), ...b };
+  state.sessions.unshift(saved);
+  return saved;
+});
+route('POST', '/api/sessions/:id/fit', () => null);
 route('GET', '/api/sessions/window', () => ({
   sessions: state.sessions,
   windowStart: new Date(Date.now() - 56 * 86400e3).toISOString().slice(0, 10),
@@ -310,9 +322,10 @@ function volume(groupBy) {
 
 // ---- Server --------------------------------------------------------------------
 class HttpError extends Error {
-  constructor(status, message) {
+  constructor(status, message, code) {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 function notFound() {
@@ -376,7 +389,7 @@ const server = http.createServer(async (req, res) => {
   } catch (e) {
     const status = e instanceof HttpError ? e.status : 500;
     res.writeHead(status, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ status, message: e.message }));
+    res.end(JSON.stringify({ status, message: e.message, ...(e.code ? { code: e.code } : {}) }));
   }
 });
 

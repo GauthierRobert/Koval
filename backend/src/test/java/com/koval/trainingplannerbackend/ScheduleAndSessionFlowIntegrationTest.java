@@ -200,6 +200,31 @@ class ScheduleAndSessionFlowIntegrationTest extends BaseIntegrationTest {
     // --- Session (completed workout) tests ---
 
     @Test
+    @DisplayName("Uploading the same activity twice is rejected as a duplicate")
+    void uploadSameActivityTwice_returns400Duplicate() throws Exception {
+        String body = """
+                {
+                    "title": "Morning run",
+                    "completedAt": "2026-05-31T09:19:59",
+                    "totalDurationSeconds": 4628,
+                    "sportType": "RUNNING"
+                }
+                """;
+        mockMvc.perform(post("/api/sessions")
+                        .header("Authorization", bearer(athleteToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/sessions")
+                        .header("Authorization", bearer(athleteToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("SESSION_DUPLICATE"));
+    }
+
+    @Test
     @DisplayName("Save a completed session and list it")
     void saveAndListSession() throws Exception {
         mockMvc.perform(post("/api/sessions")

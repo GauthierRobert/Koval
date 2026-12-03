@@ -32,6 +32,10 @@ public interface CompletedSessionRepository extends MongoRepository<CompletedSes
 
     Optional<CompletedSession> findByUserIdAndNolioActivityId(String userId, String nolioActivityId);
 
+    /** Same athlete, same finish time and duration: the signature of re-uploading one activity file. */
+    boolean existsByUserIdAndCompletedAtAndTotalDurationSeconds(
+            String userId, java.time.LocalDateTime completedAt, int totalDurationSeconds);
+
     /** Sessions the athlete classified as the race effort itself, projected to the fields needed to map a race goal to its session. */
     @Query(value = "{ 'userId': ?0, 'raceId': { $ne: null }, 'raceRole': 'RACE' }", fields = "{ '_id': 1, 'raceId': 1, 'completedAt': 1 }")
     List<CompletedSession> findRaceEffortsByUserId(String userId);
