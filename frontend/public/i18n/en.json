@@ -1698,7 +1698,8 @@
     "ZONE_NEUROMUSCULAR": "Neuromuscular",
     "ZONE_EASY": "Easy",
     "ZONE_AEROBIC": "Aerobic",
-    "ZONE_RECOVERY": "Recovery"
+    "ZONE_RECOVERY": "Recovery",
+    "SET_VALUE": "Set it"
   },
   "ALIGNMENT": {
     "PANEL_TITLE": "Plan alignment",

@@ -17,7 +17,7 @@
   color: var(--secondary-color);
 }
 .rm-page .dim {
-  color: var(--text-40);
+  color: var(--text-dim);
 }
 .rm-page .mono {
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -39,7 +39,7 @@
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 0.65rem;
   letter-spacing: 0.18em;
-  color: var(--text-40);
+  color: var(--text-dim);
   text-transform: uppercase;
   margin-bottom: 6px;
 }
@@ -163,7 +163,7 @@
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 0.6rem;
   letter-spacing: 0.16em;
-  color: var(--text-40);
+  color: var(--text-dim);
   text-transform: uppercase;
 }
 
@@ -180,7 +180,7 @@
 
 .rm-stat span.dim {
   font-size: 0.65rem;
-  color: var(--text-35);
+  color: var(--text-dim);
 }
 
 /* Card extra (target time) projected into shared timeline */
@@ -211,7 +211,7 @@
   font-size: 0.65rem;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--text-40);
+  color: var(--text-dim);
 }
 
 .eyebrow-orange {
@@ -243,7 +243,7 @@
 }
 
 .rm-focus-sub .sep {
-  color: var(--text-30);
+  color: var(--text-dim);
 }
 
 .rm-focus-days {
@@ -285,7 +285,7 @@
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 0.58rem;
   letter-spacing: 0.16em;
-  color: var(--text-35);
+  color: var(--text-dim);
   text-transform: uppercase;
 }
 
@@ -382,7 +382,7 @@
 
 .rm-hist-meta {
   font-size: 0.65rem;
-  color: var(--text-35);
+  color: var(--text-dim);
   margin-top: 2px;
   letter-spacing: 0.04em;
 }
@@ -404,7 +404,7 @@
 .rm-hist-result small {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 0.6rem;
-  color: var(--text-40);
+  color: var(--text-dim);
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
@@ -433,7 +433,7 @@
 
 .rm-hist-empty {
   font-size: 0.8rem;
-  color: var(--text-35);
+  color: var(--text-dim);
   text-align: center;
   padding: 24px 0;
 }
@@ -567,7 +567,7 @@
 }
 
 .form-readonly.dim {
-  color: var(--text-40);
+  color: var(--text-dim);
   font-style: italic;
 }
 
@@ -614,13 +614,13 @@ input[type='date'].form-input::-webkit-calendar-picker-indicator {
   display: flex;
   gap: 0.5rem;
   font-size: 0.7rem;
-  color: var(--text-45);
+  color: var(--text-dim);
   margin-top: 0.2rem;
 }
 
 .no-results {
   font-size: 0.82rem;
-  color: var(--text-40);
+  color: var(--text-dim);
   text-align: center;
   padding: 0.75rem;
 }
@@ -659,7 +659,7 @@ input[type='date'].form-input::-webkit-calendar-picker-indicator {
   right: 0.5rem;
   background: none;
   border: none;
-  color: var(--text-40);
+  color: var(--text-dim);
   font-size: 0.72rem;
   cursor: pointer;
   text-decoration: underline;

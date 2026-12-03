@@ -398,7 +398,6 @@
 
 .empty-hint {
   font-size: var(--text-xs);
-  opacity: 0.55;
   margin-top: 4px;
 }
 

@@ -26,7 +26,7 @@
   font-size: 0.65rem;
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: var(--text-40);
+  color: var(--text-dim);
   border-bottom: 1px solid var(--overlay-8);
 }
 
@@ -37,8 +37,12 @@
   vertical-align: top;
 }
 
-.goals-table tr:last-child td { border-bottom: none; }
-.goals-table tr:hover td { background: var(--overlay-3); }
+.goals-table tr:last-child td {
+  border-bottom: none;
+}
+.goals-table tr:hover td {
+  background: var(--overlay-3);
+}
 
 .goal-priority-dot {
   display: inline-flex;
@@ -66,11 +70,14 @@
   color: var(--text-60);
 }
 
-.days-badge-coach.past { color: var(--danger-color); background: rgba(239, 68, 68, 0.15); }
+.days-badge-coach.past {
+  color: var(--danger-color);
+  background: rgba(239, 68, 68, 0.15);
+}
 
 .notes-cell {
   max-width: 200px;
-  color: var(--text-45);
+  color: var(--text-dim);
   font-size: 0.78rem;
 }
 
@@ -82,4 +89,6 @@
   font-style: italic;
 }
 
-.skeleton-goal-card { height: 140px; }
+.skeleton-goal-card {
+  height: 140px;
+}

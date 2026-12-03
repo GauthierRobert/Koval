@@ -5,8 +5,14 @@
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .detail-container {
@@ -28,7 +34,7 @@
 
 .detail-header .date {
   font-size: 13px;
-  color: var(--text-40);
+  color: var(--text-dim);
 }
 
 .top-stats {
@@ -100,12 +106,24 @@
   border-radius: 50%;
 }
 
-.toggle-btn.power { color: var(--metric-power); }
-.toggle-btn.power .dot { background: var(--metric-power); }
-.toggle-btn.heartrate { color: var(--metric-heartrate); }
-.toggle-btn.heartrate .dot { background: var(--metric-heartrate); }
-.toggle-btn.cadence { color: var(--metric-cadence); }
-.toggle-btn.cadence .dot { background: var(--metric-cadence); }
+.toggle-btn.power {
+  color: var(--metric-power);
+}
+.toggle-btn.power .dot {
+  background: var(--metric-power);
+}
+.toggle-btn.heartrate {
+  color: var(--metric-heartrate);
+}
+.toggle-btn.heartrate .dot {
+  background: var(--metric-heartrate);
+}
+.toggle-btn.cadence {
+  color: var(--metric-cadence);
+}
+.toggle-btn.cadence .dot {
+  background: var(--metric-cadence);
+}
 
 .toggle-btn:not(.active) .dot {
   opacity: 0.3;
@@ -129,7 +147,7 @@
   align-items: center;
   justify-content: center;
   height: 100%;
-  color: var(--text-30);
+  color: var(--text-dim);
   font-size: 13px;
 }
 
@@ -149,7 +167,7 @@
 .summary-table th {
   padding: 14px 18px;
   font-size: 11px;
-  color: var(--text-40);
+  color: var(--text-dim);
   text-transform: uppercase;
   font-weight: 700;
   border-bottom: 1px solid var(--overlay-5);
@@ -162,7 +180,7 @@
   padding: 14px 18px;
   font-size: 14px;
   color: var(--text-color);
-  border-bottom: 1px solid var(--surface-raised);;
+  border-bottom: 1px solid var(--surface-raised);
 }
 
 .block-type {
@@ -175,12 +193,30 @@
   text-transform: uppercase;
 }
 
-.block-type.warmup { background: rgba(52, 152, 219, 0.2); color: var(--metric-cadence); }
-.block-type.interval { background: rgba(231, 76, 60, 0.2); color: var(--negative-color); }
-.block-type.cooldown { background: rgba(46, 204, 113, 0.2); color: var(--positive-color); }
-.block-type.steady { background: rgba(155, 89, 182, 0.2); color: var(--block-steady); }
-.block-type.ramp { background: rgba(241, 196, 15, 0.2); color: var(--block-ramp); }
-.block-type.free { background: rgba(149, 165, 166, 0.2); color: var(--block-free); }
+.block-type.warmup {
+  background: rgba(52, 152, 219, 0.2);
+  color: var(--metric-cadence);
+}
+.block-type.interval {
+  background: rgba(231, 76, 60, 0.2);
+  color: var(--negative-color);
+}
+.block-type.cooldown {
+  background: rgba(46, 204, 113, 0.2);
+  color: var(--positive-color);
+}
+.block-type.steady {
+  background: rgba(155, 89, 182, 0.2);
+  color: var(--block-steady);
+}
+.block-type.ramp {
+  background: rgba(241, 196, 15, 0.2);
+  color: var(--block-ramp);
+}
+.block-type.free {
+  background: rgba(149, 165, 166, 0.2);
+  color: var(--block-free);
+}
 
 .delta {
   font-weight: 700;

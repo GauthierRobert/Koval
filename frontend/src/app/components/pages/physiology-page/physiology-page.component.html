@@ -14,10 +14,11 @@
           <span class="phys-value">{{ user.ftp }}<span class="phys-unit">W</span></span>
         </div>
       } @else {
-        <div class="phys-stat phys-stat-unset">
+        <a class="phys-stat phys-stat-unset" routerLink="/analytics/reference-values">
           <span class="phys-label">{{ 'PHYSIOLOGY.LABEL_FTP' | translate }}</span>
           <span class="phys-unset">{{ 'PHYSIOLOGY.NOT_SET' | translate }}</span>
-        </div>
+          <span class="phys-set-cue">{{ 'PHYSIOLOGY.SET_VALUE' | translate }} →</span>
+        </a>
       }
 
       @if (user.ftp) {
@@ -49,10 +50,11 @@
           >
         </div>
       } @else {
-        <div class="phys-stat phys-stat-unset">
+        <a class="phys-stat phys-stat-unset" routerLink="/analytics/reference-values">
           <span class="phys-label">{{ 'PHYSIOLOGY.LABEL_WEIGHT' | translate }}</span>
           <span class="phys-unset">{{ 'PHYSIOLOGY.NOT_SET' | translate }}</span>
-        </div>
+          <span class="phys-set-cue">{{ 'PHYSIOLOGY.SET_VALUE' | translate }} →</span>
+        </a>
       }
 
       @if (user.functionalThresholdPace) {
@@ -64,10 +66,11 @@
           >
         </div>
       } @else {
-        <div class="phys-stat phys-stat-unset">
+        <a class="phys-stat phys-stat-unset" routerLink="/analytics/reference-values">
           <span class="phys-label">{{ 'PHYSIOLOGY.LABEL_THRESHOLD_PACE' | translate }}</span>
           <span class="phys-unset">{{ 'PHYSIOLOGY.NOT_SET' | translate }}</span>
-        </div>
+          <span class="phys-set-cue">{{ 'PHYSIOLOGY.SET_VALUE' | translate }} →</span>
+        </a>
       }
 
       @if (user.criticalSwimSpeed) {
@@ -79,10 +82,11 @@
           >
         </div>
       } @else {
-        <div class="phys-stat phys-stat-unset">
+        <a class="phys-stat phys-stat-unset" routerLink="/analytics/reference-values">
           <span class="phys-label">{{ 'PHYSIOLOGY.LABEL_CSS' | translate }}</span>
           <span class="phys-unset">{{ 'PHYSIOLOGY.NOT_SET' | translate }}</span>
-        </div>
+          <span class="phys-set-cue">{{ 'PHYSIOLOGY.SET_VALUE' | translate }} →</span>
+        </a>
       }
     </div>
 

@@ -69,7 +69,7 @@
 .stat-label {
   font-size: 10px;
   text-transform: uppercase;
-  color: var(--text-40);
+  color: var(--text-dim);
   letter-spacing: 0.5px;
 }
 
@@ -86,7 +86,7 @@
 
 .target-basis {
   font-size: 10px;
-  color: var(--text-40);
+  color: var(--text-dim);
   margin-top: 4px;
   font-style: italic;
   white-space: nowrap;
@@ -131,7 +131,7 @@
 .metric-toggle-label {
   font-size: 10px;
   font-weight: 600;
-  color: var(--text-35);
+  color: var(--text-dim);
   transition: all 0.25s var(--ease-spring-gentle);
 }
 
