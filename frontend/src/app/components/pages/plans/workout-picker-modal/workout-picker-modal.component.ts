@@ -6,6 +6,7 @@ import {
   Output,
   OnChanges,
 } from '@angular/core';
+import { A11yModule } from '@angular/cdk/a11y';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
@@ -18,6 +19,7 @@ import { CloseOnEscapeDirective } from '../../../shared/close-on-escape/close-on
   selector: 'app-workout-picker-modal',
   standalone: true,
   imports: [
+    A11yModule,
     CloseOnEscapeDirective,
     CommonModule,
     FormsModule,

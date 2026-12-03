@@ -9,6 +9,7 @@ import {
   OnInit,
   Output,
 } from '@angular/core';
+import { A11yModule } from '@angular/cdk/a11y';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -25,7 +26,7 @@ import { environment } from '../../../../environments/environment';
 @Component({
   selector: 'app-connected-apps-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule],
+  imports: [A11yModule, CommonModule, FormsModule, TranslateModule],
   templateUrl: './connected-apps-modal.component.html',
   styleUrl: './connected-apps-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -83,14 +84,7 @@ export class ConnectedAppsModalComponent implements OnInit, OnDestroy {
   }
 
   unlinkApp(
-    provider:
-      | 'strava'
-      | 'google'
-      | 'garmin'
-      | 'polar'
-      | 'suunto'
-      | 'zwift'
-      | 'nolioWrite',
+    provider: 'strava' | 'google' | 'garmin' | 'polar' | 'suunto' | 'zwift' | 'nolioWrite',
   ) {
     this.unlinking = true;
     let obs: Observable<unknown>;

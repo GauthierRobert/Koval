@@ -1,7 +1,14 @@
 @if (isOpen) {
   @if (state$ | async; as state) {
     <div class="modal-backdrop" (click)="close()" (appCloseOnEscape)="close()">
-      <div class="modal-panel" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <div
+        class="modal-panel"
+        role="dialog"
+        cdkTrapFocus
+        cdkTrapFocusAutoCapture
+        aria-modal="true"
+        (click)="$event.stopPropagation()"
+      >
         <div class="modal-header">
           <h2 class="modal-title"><span class="ai-icon">✨</span> {{ label }}</h2>
           <button class="close-btn" (click)="close()" [disabled]="state.loading">&times;</button>

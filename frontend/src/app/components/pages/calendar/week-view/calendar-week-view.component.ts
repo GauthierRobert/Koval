@@ -6,6 +6,7 @@ import {
   Input,
   Output,
 } from '@angular/core';
+import { A11yModule } from '@angular/cdk/a11y';
 import { CommonModule } from '@angular/common';
 import { TranslateModule } from '@ngx-translate/core';
 import { Observable, of } from 'rxjs';
@@ -37,6 +38,7 @@ import { CloseOnEscapeDirective } from '../../../shared/close-on-escape/close-on
   selector: 'app-calendar-week-view',
   standalone: true,
   imports: [
+    A11yModule,
     CloseOnEscapeDirective,
     CommonModule,
     RouterModule,

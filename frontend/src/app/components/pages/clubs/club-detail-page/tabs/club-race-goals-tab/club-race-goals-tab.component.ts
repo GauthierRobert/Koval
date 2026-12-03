@@ -5,6 +5,7 @@ import {
   OnInit,
   inject,
 } from '@angular/core';
+import { A11yModule } from '@angular/cdk/a11y';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -29,6 +30,7 @@ type AddPriority = 'A' | 'B' | 'C';
   selector: 'app-club-race-goals-tab',
   standalone: true,
   imports: [
+    A11yModule,
     CloseOnEscapeDirective,
     CommonModule,
     FormsModule,

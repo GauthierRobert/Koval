@@ -1,5 +1,12 @@
 <div class="modal-backdrop" (click)="cancelled.emit()">
-  <div class="modal glass" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+  <div
+    class="modal glass"
+    role="dialog"
+    cdkTrapFocus
+    cdkTrapFocusAutoCapture
+    aria-modal="true"
+    (click)="$event.stopPropagation()"
+  >
     <header class="modal-header">
       <h3>{{ (isEdit ? 'CLUB_TESTS.EDIT_TEST' : 'CLUB_TESTS.NEW_TEST') | translate }}</h3>
       <button

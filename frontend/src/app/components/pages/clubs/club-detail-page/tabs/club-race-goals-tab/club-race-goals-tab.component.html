@@ -160,7 +160,14 @@
     (click)="closeMembersModal()"
     (appCloseOnEscape)="closeMembersModal()"
   >
-    <div class="modal-panel" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+    <div
+      class="modal-panel"
+      role="dialog"
+      cdkTrapFocus
+      cdkTrapFocusAutoCapture
+      aria-modal="true"
+      (click)="$event.stopPropagation()"
+    >
       <div class="modal-header">
         <h3 class="modal-title">{{ membersModalGoal.title }}</h3>
         <button class="modal-close" (click)="closeMembersModal()">&times;</button>
@@ -216,6 +223,8 @@
     <div
       class="modal-panel add-form-panel"
       role="dialog"
+      cdkTrapFocus
+      cdkTrapFocusAutoCapture
       aria-modal="true"
       (click)="$event.stopPropagation()"
     >

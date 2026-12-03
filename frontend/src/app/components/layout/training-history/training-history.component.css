@@ -27,6 +27,7 @@
 
 .search-field:focus-within {
   border-color: var(--accent-border);
+  box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
   color: var(--text-muted);
 }
 

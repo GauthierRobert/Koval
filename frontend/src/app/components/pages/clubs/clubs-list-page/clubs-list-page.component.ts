@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
+import { A11yModule } from '@angular/cdk/a11y';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -16,7 +17,14 @@ import { CloseOnEscapeDirective } from '../../../shared/close-on-escape/close-on
 @Component({
   selector: 'app-clubs-list-page',
   standalone: true,
-  imports: [CloseOnEscapeDirective, CommonModule, FormsModule, TranslateModule, SkeletonComponent],
+  imports: [
+    A11yModule,
+    CloseOnEscapeDirective,
+    CommonModule,
+    FormsModule,
+    TranslateModule,
+    SkeletonComponent,
+  ],
   templateUrl: './clubs-list-page.component.html',
   styleUrl: './clubs-list-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -9,6 +9,7 @@ import {
   OnInit,
   Output,
 } from '@angular/core';
+import { A11yModule } from '@angular/cdk/a11y';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -40,6 +41,7 @@ import { CloseOnEscapeDirective } from '../../../../../shared/close-on-escape/cl
   selector: 'app-club-open-sessions-tab',
   standalone: true,
   imports: [
+    A11yModule,
     CloseOnEscapeDirective,
     CommonModule,
     FormsModule,

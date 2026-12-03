@@ -6,6 +6,7 @@ import {
   OnInit,
   Output,
 } from '@angular/core';
+import { A11yModule } from '@angular/cdk/a11y';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
@@ -18,13 +19,15 @@ import { CloseOnEscapeDirective } from '../close-on-escape/close-on-escape.direc
 @Component({
   selector: 'app-notification-center',
   standalone: true,
-  imports: [CommonModule, TranslateModule, CloseOnEscapeDirective],
+  imports: [A11yModule, CommonModule, TranslateModule, CloseOnEscapeDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="notif-center-overlay" (click)="closed.emit()" (appCloseOnEscape)="closed.emit()">
       <div
         class="notif-center-panel glass"
         role="dialog"
+        cdkTrapFocus
+        cdkTrapFocusAutoCapture
         aria-modal="true"
         aria-labelledby="notif-center-title"
         (click)="$event.stopPropagation()"

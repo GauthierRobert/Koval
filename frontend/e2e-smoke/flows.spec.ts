@@ -85,6 +85,20 @@ test.describe('dialogs', () => {
     expect(problems.errors).toEqual([]);
   });
 
+  test('keyboard focus moves into a dialog and stays there', async ({ page, problems }) => {
+    await page.goto('/goals');
+    await page.getByRole('button', { name: /New goal/ }).first().click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    for (let i = 0; i < 12; i++) {
+      await page.keyboard.press('Tab');
+      expect(
+        await page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]')),
+      ).toBe(true);
+    }
+    expect(problems.errors).toEqual([]);
+  });
+
   test('Escape closes the create club dialog', async ({ page, problems }) => {
     await page.goto('/clubs');
     await page

@@ -6,6 +6,7 @@ import {
   Input,
   Output,
 } from '@angular/core';
+import { A11yModule } from '@angular/cdk/a11y';
 import { CommonModule } from '@angular/common';
 import { TranslateModule } from '@ngx-translate/core';
 import { RouterLink } from '@angular/router';
@@ -28,7 +29,14 @@ import { CloseOnEscapeDirective } from '../../../shared/close-on-escape/close-on
 @Component({
   selector: 'app-calendar-month-view',
   standalone: true,
-  imports: [CloseOnEscapeDirective, CommonModule, RouterLink, SportIconComponent, TranslateModule],
+  imports: [
+    A11yModule,
+    CloseOnEscapeDirective,
+    CommonModule,
+    RouterLink,
+    SportIconComponent,
+    TranslateModule,
+  ],
   templateUrl: './calendar-month-view.component.html',
   styleUrl: './calendar-month-view.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

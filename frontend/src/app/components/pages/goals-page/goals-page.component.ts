@@ -5,6 +5,7 @@ import {
   inject,
   OnInit,
 } from '@angular/core';
+import { A11yModule } from '@angular/cdk/a11y';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -32,6 +33,7 @@ import { CloseOnEscapeDirective } from '../../shared/close-on-escape/close-on-es
   selector: 'app-goals-page',
   standalone: true,
   imports: [
+    A11yModule,
     CloseOnEscapeDirective,
     CommonModule,
     FormsModule,

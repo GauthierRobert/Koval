@@ -8,6 +8,7 @@ import {
   Output,
   inject,
 } from '@angular/core';
+import { A11yModule } from '@angular/cdk/a11y';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -56,7 +57,7 @@ const METRICS: RankingMetric[] = ['TIME_OF_SEGMENT', 'SUM_OF_TIMES', 'COMPUTED_R
 @Component({
   selector: 'app-test-form-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule],
+  imports: [A11yModule, CommonModule, FormsModule, TranslateModule],
   templateUrl: './test-form-modal.component.html',
   styleUrl: './test-form-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

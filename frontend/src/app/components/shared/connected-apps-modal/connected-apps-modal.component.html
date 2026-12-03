@@ -1,5 +1,12 @@
 <div class="apps-backdrop" (click)="closed.emit()">
-  <div class="apps-modal glass" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+  <div
+    class="apps-modal glass"
+    role="dialog"
+    cdkTrapFocus
+    cdkTrapFocusAutoCapture
+    aria-modal="true"
+    (click)="$event.stopPropagation()"
+  >
     <div class="header">
       <h3>{{ 'SETTINGS.SECTION_CONNECTED_APPS' | translate }}</h3>
       <button
