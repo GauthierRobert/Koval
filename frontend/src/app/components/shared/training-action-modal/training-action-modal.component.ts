@@ -300,7 +300,8 @@ export class TrainingActionModalComponent implements OnChanges {
 
       if (this.preselectedDate) {
         this.selectedDate = this.preselectedDate;
-      } else if (this.mode === 'self-schedule') {
+      } else if (this.mode !== 'session') {
+        // Scheduling always needs a date: start from today, one chip away from tomorrow.
         this.selectedDate = toDateKey(new Date());
       }
       if (this.preselectedTrainingId) {

@@ -963,7 +963,7 @@
     "CHIP_FATIGUE": "A :",
     "CHIP_FORM": "F :",
     "SHARE_BTN": "Partager",
-    "ASSIGN_BTN": "+ Assigner",
+    "ASSIGN_BTN": "+ Assigner une séance",
     "TAB_PERFORMANCE": "Performance",
     "TAB_PHYSIOLOGY": "Physiologie",
     "TAB_HISTORY": "Historique",
@@ -1049,7 +1049,8 @@
     "PLACEHOLDER_SELECT_ATHLETE": "Sélectionnez un athlète",
     "PLACEHOLDER_SELECT_ATHLETE_DESC": "Choisis un athlète dans l'effectif pour voir les métriques de performance, gérer les charges d'entraînement et suivre la progression.",
     "BTN_INVITE_ATHLETES": "Inviter des athlètes",
-    "EMPTY_ROSTER_HINT": "Partagez un code d'invitation pour que vos athlètes rejoignent votre groupe."
+    "EMPTY_ROSTER_HINT": "Partagez un code d'invitation pour que vos athlètes rejoignent votre groupe.",
+    "ASSIGN_WORKOUT_CTA": "Assigner une séance"
   },
   "GROUP_MANAGEMENT": {
     "HEADER_SUBTITLE": "Gérer les groupes d'athlètes & codes d'invitation",

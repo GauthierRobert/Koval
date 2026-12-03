@@ -396,7 +396,10 @@ export function buildFixtures({ empty = false, role = 'COACH' } = {}) {
         createdAt: isoDateTime(0, 8),
       },
     ],
-    athletes: [],
+    athletes: [
+      { id: 'u-2', displayName: 'BraveFalcon-7', alias: 'BraveFalcon-7', role: 'ATHLETE', ftp: 265, weightKg: 70, groups: [], clubs: [], hasCoach: true },
+      { id: 'u-3', displayName: 'CalmHeron-12', alias: 'CalmHeron-12', role: 'ATHLETE', ftp: 230, weightKg: 62, groups: [], clubs: [], hasCoach: true },
+    ],
     clubMembers: [
       { membershipId: 'm-1', userId: 'u-me', displayName: 'SwiftOtter-42', role: 'OWNER', joinedAt: '2026-02-01T10:00:00Z' },
       { membershipId: 'm-2', userId: 'u-2', displayName: 'BraveFalcon-7', role: 'MEMBER', joinedAt: '2026-03-04T10:00:00Z' },

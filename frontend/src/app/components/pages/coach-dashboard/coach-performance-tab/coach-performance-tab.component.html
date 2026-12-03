@@ -135,6 +135,9 @@
       @if (schedule.length === 0) {
         <div class="table-row empty-row">
           <span class="t-empty">{{ 'COACH_DASHBOARD.SCHEDULE_EMPTY' | translate }}</span>
+          <button type="button" class="btn-secondary small" (click)="assignWorkout.emit()">
+            {{ 'COACH_DASHBOARD.ASSIGN_WORKOUT_CTA' | translate }}
+          </button>
         </div>
       }
     } @else {

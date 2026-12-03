@@ -273,7 +273,7 @@
                       [checked]="isAthleteSelected(athlete.id)"
                       (change)="toggleAthlete(athlete.id)"
                     />
-                    <span>{{ athlete.displayName }}</span>
+                    <span>{{ athlete.displayName || athlete.alias }}</span>
                   </label>
                 }
                 @if (!athletes.length) {

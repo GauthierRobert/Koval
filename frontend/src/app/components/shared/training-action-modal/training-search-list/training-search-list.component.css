@@ -72,6 +72,8 @@
 }
 
 .training-list {
+  /* Inside the scrolling modal body: keep ~3 workouts visible instead of collapsing. */
+  min-height: min(220px, 30vh);
   max-height: min(46vh, 420px);
   overflow-y: auto;
   display: flex;

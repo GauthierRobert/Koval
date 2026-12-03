@@ -963,7 +963,7 @@
     "CHIP_FATIGUE": "A:",
     "CHIP_FORM": "F:",
     "SHARE_BTN": "Share",
-    "ASSIGN_BTN": "+ Assign",
+    "ASSIGN_BTN": "+ Assign workout",
     "TAB_PERFORMANCE": "Performance",
     "TAB_PHYSIOLOGY": "Physiology",
     "TAB_HISTORY": "History",
@@ -1049,7 +1049,8 @@
     "PLACEHOLDER_SELECT_ATHLETE": "Select an athlete",
     "PLACEHOLDER_SELECT_ATHLETE_DESC": "Choose an athlete from the roster to view performance metrics, manage training loads, and track progression.",
     "BTN_INVITE_ATHLETES": "Invite athletes",
-    "EMPTY_ROSTER_HINT": "Share an invite code so athletes can join your roster."
+    "EMPTY_ROSTER_HINT": "Share an invite code so athletes can join your roster.",
+    "ASSIGN_WORKOUT_CTA": "Assign a workout"
   },
   "GROUP_MANAGEMENT": {
     "HEADER_SUBTITLE": "Manage athlete groups & invite codes",
