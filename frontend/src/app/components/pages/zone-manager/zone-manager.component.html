@@ -54,7 +54,7 @@
               <span class="system-name">{{ system.name }}</span>
             </div>
             <div class="system-card-meta">
-              <span class="meta-badge">{{ system.referenceType }}</span>
+              <span class="meta-badge">{{ referenceLabel(system) }}</span>
               <span class="meta-count">{{
                 'ZONE_MANAGER.ZONE_COUNT_BADGE' | translate: { count: system.zones.length }
               }}</span>

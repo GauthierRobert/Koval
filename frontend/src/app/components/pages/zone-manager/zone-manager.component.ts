@@ -1,22 +1,36 @@
-import {ChangeDetectionStrategy, Component, EventEmitter, inject, Input, OnInit, Output} from '@angular/core';
-import {CommonModule} from '@angular/common';
-import {FormsModule} from '@angular/forms';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
-import {BehaviorSubject, combineLatest} from 'rxjs';
-import {map} from 'rxjs/operators';
-import {Router} from '@angular/router';
-import {ZoneService} from '../../../services/zone.service';
-import {ZoneClassificationService} from '../../../services/zone-classification.service';
-import {AuthService} from '../../../services/auth.service';
-import {SportType, Zone, ZoneReferenceType, ZoneSystem} from '../../../services/zone';
-import {SportIconComponent} from '../../shared/sport-icon/sport-icon.component';
-import {CreateWithAiModalComponent} from '../../shared/create-with-ai-modal/create-with-ai-modal.component';
-import {ActionResult} from '../../../services/ai-action.service';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  EventEmitter,
+  inject,
+  Input,
+  OnInit,
+  Output,
+} from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { BehaviorSubject, combineLatest } from 'rxjs';
+import { map } from 'rxjs/operators';
+import { Router } from '@angular/router';
+import { ZoneService } from '../../../services/zone.service';
+import { ZoneClassificationService } from '../../../services/zone-classification.service';
+import { AuthService } from '../../../services/auth.service';
+import { SportType, Zone, ZoneReferenceType, ZoneSystem } from '../../../services/zone';
+import { SportIconComponent } from '../../shared/sport-icon/sport-icon.component';
+import { CreateWithAiModalComponent } from '../../shared/create-with-ai-modal/create-with-ai-modal.component';
+import { ActionResult } from '../../../services/ai-action.service';
 
 @Component({
   selector: 'app-zone-manager',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, SportIconComponent, CreateWithAiModalComponent],
+  imports: [
+    CommonModule,
+    FormsModule,
+    TranslateModule,
+    SportIconComponent,
+    CreateWithAiModalComponent,
+  ],
   templateUrl: './zone-manager.component.html',
   styleUrls: ['./zone-manager.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -36,10 +50,12 @@ export class ZoneManagerComponent implements OnInit {
 
   zoneSystems$ = this.zoneSystemsSubject.asObservable();
   filteredSystems$ = combineLatest([this.zoneSystemsSubject, this.sportFilterSubject]).pipe(
-    map(([systems, filter]) => filter ? systems.filter(s => s.sportType === filter) : systems)
+    map(([systems, filter]) => (filter ? systems.filter((s) => s.sportType === filter) : systems)),
   );
 
-  get activeSportFilter(): SportType | null { return this.sportFilterSubject.value; }
+  get activeSportFilter(): SportType | null {
+    return this.sportFilterSubject.value;
+  }
 
   selectedSystem: ZoneSystem | null = null;
   editingSystem: ZoneSystem | null = null;
@@ -55,16 +71,31 @@ export class ZoneManagerComponent implements OnInit {
     return {
       CYCLING: [
         { value: 'FTP', label: this.translate.instant('ZONE_MANAGER.REF_FTP_LABEL') },
-        { value: 'VO2MAX_POWER', label: this.translate.instant('ZONE_MANAGER.REF_VO2MAX_POWER_LABEL') },
+        {
+          value: 'VO2MAX_POWER',
+          label: this.translate.instant('ZONE_MANAGER.REF_VO2MAX_POWER_LABEL'),
+        },
         { value: 'CUSTOM', label: this.translate.instant('ZONE_MANAGER.REF_CUSTOM_LABEL') },
       ],
       RUNNING: [
-        { value: 'THRESHOLD_PACE', label: this.translate.instant('ZONE_MANAGER.REF_THRESHOLD_PACE_LABEL') },
-        { value: 'VO2MAX_PACE', label: this.translate.instant('ZONE_MANAGER.REF_VO2MAX_PACE_LABEL') },
+        {
+          value: 'THRESHOLD_PACE',
+          label: this.translate.instant('ZONE_MANAGER.REF_THRESHOLD_PACE_LABEL'),
+        },
+        {
+          value: 'VO2MAX_PACE',
+          label: this.translate.instant('ZONE_MANAGER.REF_VO2MAX_PACE_LABEL'),
+        },
         { value: 'PACE_5K', label: this.translate.instant('ZONE_MANAGER.REF_PACE_5K_LABEL') },
         { value: 'PACE_10K', label: this.translate.instant('ZONE_MANAGER.REF_PACE_10K_LABEL') },
-        { value: 'PACE_HALF_MARATHON', label: this.translate.instant('ZONE_MANAGER.REF_PACE_HALF_MARATHON_LABEL') },
-        { value: 'PACE_MARATHON', label: this.translate.instant('ZONE_MANAGER.REF_PACE_MARATHON_LABEL') },
+        {
+          value: 'PACE_HALF_MARATHON',
+          label: this.translate.instant('ZONE_MANAGER.REF_PACE_HALF_MARATHON_LABEL'),
+        },
+        {
+          value: 'PACE_MARATHON',
+          label: this.translate.instant('ZONE_MANAGER.REF_PACE_MARATHON_LABEL'),
+        },
         { value: 'CUSTOM', label: this.translate.instant('ZONE_MANAGER.REF_CUSTOM_LABEL') },
       ],
       SWIMMING: [
@@ -111,6 +142,14 @@ export class ZoneManagerComponent implements OnInit {
     });
   }
 
+  /** Human label for a system's reference (e.g. 'Threshold pace' instead of THRESHOLD_PACE). */
+  referenceLabel(system: ZoneSystem): string {
+    const match = (this.referenceTypesBySport[system.sportType] || []).find(
+      (r) => r.value === system.referenceType,
+    );
+    return match?.label ?? system.referenceType;
+  }
+
   get availableReferenceTypes(): { value: ZoneReferenceType; label: string }[] {
     if (!this.editingSystem) return [];
     return this.referenceTypesBySport[this.editingSystem.sportType] || [];
@@ -131,7 +170,9 @@ export class ZoneManagerComponent implements OnInit {
     };
 
     const newSystem: ZoneSystem = {
-      name: `${sport.charAt(0) + sport.slice(1).toLowerCase()} Zones`,
+      name: this.translate.instant('ZONE_MANAGER.SPORT_ZONES_OPTION', {
+        sport: this.getSportLabel(sport),
+      }),
       coachId: user.id,
       sportType: sport,
       referenceType: defaultRef[sport],
@@ -164,7 +205,8 @@ export class ZoneManagerComponent implements OnInit {
     this.saving = true;
     this.saved = false;
 
-    const defaultChanged = this.editingSystem.defaultForSport !== this.selectedSystem?.defaultForSport;
+    const defaultChanged =
+      this.editingSystem.defaultForSport !== this.selectedSystem?.defaultForSport;
 
     this.zoneService.updateZoneSystem(this.editingSystem.id, this.editingSystem).subscribe({
       next: (updated) => {
@@ -206,7 +248,9 @@ export class ZoneManagerComponent implements OnInit {
 
     this.zoneService.deleteZoneSystem(this.selectedSystem.id).subscribe({
       next: () => {
-        this.zoneSystemsSubject.next(this.zoneSystemsSubject.value.filter((s) => s.id !== this.selectedSystem!.id));
+        this.zoneSystemsSubject.next(
+          this.zoneSystemsSubject.value.filter((s) => s.id !== this.selectedSystem!.id),
+        );
         this.selectedSystem = null;
         this.editingSystem = null;
         this.deleting = false;
@@ -255,7 +299,7 @@ export class ZoneManagerComponent implements OnInit {
   }
 
   getSportLabel(sport: SportType): string {
-    return sport.charAt(0) + sport.slice(1).toLowerCase();
+    return this.translate.instant('SPORT.' + sport);
   }
 
   getDefaultUnit(referenceType: ZoneReferenceType): string {

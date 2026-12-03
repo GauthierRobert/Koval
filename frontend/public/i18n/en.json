@@ -2198,7 +2198,7 @@
     "COL_RANGE": "Range (%)",
     "COL_DESCRIPTION": "Description",
     "ZONE_PLACEHOLDER_DESCRIPTION": "Description",
-    "ZONE_PLACEHOLDER_SYSTEM_NAME": "System Name",
+    "ZONE_PLACEHOLDER_SYSTEM_NAME": "System name",
     "BTN_REMOVE_ZONE_TITLE": "Remove zone",
     "BTN_ADD_ZONE": "+ Add zone",
     "LABEL_AI_NOTES": "AI notes",
