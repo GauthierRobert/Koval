@@ -1,0 +1,192 @@
+.analytics-section {
+  padding: var(--space-lg);
+  border-radius: var(--radius-lg);
+  margin-bottom: var(--space-md);
+}
+
+.analytics-title {
+  font-family: var(--font-display);
+  font-size: var(--text-base);
+  font-weight: var(--weight-bold);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-widest);
+  color: var(--text-color);
+  margin: 0 0 var(--space-md);
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.analytics-title::before {
+  content: '';
+  width: 3px;
+  height: 14px;
+  background: var(--accent-gradient);
+  border-radius: var(--radius-sm);
+}
+
+.analytics-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-sm);
+  margin-bottom: var(--space-lg);
+}
+
+.analytics-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--space-md);
+  background: var(--surface-elevated);
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 0 0 1px var(--glass-border);
+  position: relative;
+  overflow: hidden;
+  transition:
+    background var(--transition-base),
+    box-shadow var(--transition-base);
+}
+
+.analytics-stat::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--accent-gradient);
+  opacity: 0.5;
+}
+
+.analytics-stat:hover {
+  background: var(--surface-hover);
+  box-shadow: inset 0 0 0 1px var(--accent-border);
+}
+
+.analytics-stat-value {
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-tight);
+  color: var(--text-color);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.analytics-stat-label {
+  font-size: 10px;
+  font-weight: var(--weight-extrabold);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-widest);
+  color: var(--text-dim);
+}
+
+.analytics-subtitle {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-extrabold);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-widest);
+  color: var(--text-muted);
+  margin: 0 0 var(--space-md);
+}
+
+.analytics-weekly {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.analytics-week-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-sm);
+  transition: all var(--transition-fast);
+  border-left: 3px solid transparent;
+}
+
+.analytics-week-row:hover {
+  background: var(--overlay-3);
+}
+
+.analytics-week-row.analytics-current-week {
+  background: var(--accent-subtle);
+  border-left-color: var(--accent-color);
+}
+
+.analytics-week-info {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+}
+
+.analytics-week-number {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  color: var(--text-color);
+  min-width: 60px;
+}
+
+.analytics-week-label {
+  font-size: var(--text-xs);
+  color: var(--accent-text);
+  font-weight: var(--weight-semibold);
+}
+
+.analytics-week-workouts {
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.analytics-bar-container {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.analytics-bar-track {
+  height: 8px;
+  background: var(--overlay-10);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  flex: 1;
+  min-width: 0;
+  transition: width 0.4s var(--ease-out-expo);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+.analytics-bar-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  transition:
+    width 0.4s var(--ease-out-expo),
+    background 0.3s ease;
+  box-shadow: 0 0 8px currentColor;
+}
+
+.analytics-bar-value {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  white-space: nowrap;
+  min-width: 90px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-semibold);
+}
+
+/* ── Week Timeline ───────────────────────────────────────── */
+.current-badge {
+  font-size: 9px;
+  font-weight: var(--weight-extrabold);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-widest);
+  background: var(--accent-gradient);
+  color: var(--on-accent-color);
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+  box-shadow: 0 2px 8px var(--accent-glow);
+}

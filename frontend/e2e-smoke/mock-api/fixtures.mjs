@@ -357,7 +357,34 @@ export function buildFixtures({ empty = false, role = 'COACH' } = {}) {
         distanceCategory: 'TRI_HALF',
       },
     ],
-    plans: [],
+    plans: [
+      {
+        id: 'p-build',
+        title: 'FTP build — 4 weeks',
+        description: 'Two quality sessions a week, long ride on Saturday.',
+        sportType: 'CYCLING',
+        createdBy: 'u-me',
+        startDate: null,
+        durationWeeks: 4,
+        status: 'DRAFT',
+        athleteIds: [],
+        createdAt: isoDate(-3),
+        weeks: [
+          {
+            weekNumber: 1,
+            label: 'Base',
+            days: [
+              { dayOfWeek: 'TUESDAY', trainingIds: ['t-sweet-spot'], scheduledWorkoutIds: [] },
+              { dayOfWeek: 'THURSDAY', trainingIds: ['t-vo2'], scheduledWorkoutIds: [] },
+              { dayOfWeek: 'SATURDAY', trainingIds: ['t-endurance'], scheduledWorkoutIds: [] },
+            ],
+          },
+          { weekNumber: 2, days: [] },
+          { weekNumber: 3, days: [] },
+          { weekNumber: 4, label: 'Recovery', days: [] },
+        ],
+      },
+    ],
     groups: [],
     notifications: [
       {

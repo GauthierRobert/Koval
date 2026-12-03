@@ -44,6 +44,7 @@ export class WorkoutPickerModalComponent implements OnChanges {
   searchQuery = '';
   selectedTrainingId: string | null = null;
   notes = '';
+  showNotes = false;
 
   readonly DAY_LABELS = DAY_LABELS;
 
@@ -51,6 +52,7 @@ export class WorkoutPickerModalComponent implements OnChanges {
     if (this.isOpen) {
       this.selectedTrainingId = this.currentTrainingId ?? null;
       this.notes = this.currentNotes ?? '';
+      this.showNotes = !!this.notes;
       this.searchQuery = '';
     }
   }
@@ -61,6 +63,12 @@ export class WorkoutPickerModalComponent implements OnChanges {
 
   onSelectTraining(training: Training): void {
     this.selectedTrainingId = training.id;
+  }
+
+  /** Double-click / Enter on a workout: pick it and close in one step. */
+  onChooseTraining(training: Training): void {
+    this.selectedTrainingId = training.id;
+    this.confirm();
   }
 
   confirm(): void {

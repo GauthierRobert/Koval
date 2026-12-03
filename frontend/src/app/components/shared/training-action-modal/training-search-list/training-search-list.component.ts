@@ -28,13 +28,35 @@ export class TrainingSearchListComponent {
   @Output() searchChange = new EventEmitter<string>();
   @Output() selectTraining = new EventEmitter<Training>();
   @Output() groupChange = new EventEmitter<string>();
+  /** Double-click / Enter on an item: pick it and confirm in one go. */
+  @Output() chooseTraining = new EventEmitter<Training>();
+
+  /** Local sport filter; only offered when the library mixes sports. */
+  sportFilter: string | null = null;
+
+  get sports(): string[] {
+    return [...new Set(this.trainings.map((t) => t.sportType).filter(Boolean))];
+  }
 
   get filteredTrainings(): Training[] {
-    if (!this.searchQuery.trim()) return this.trainings;
-    const q = this.searchQuery.toLowerCase();
+    const q = this.searchQuery.trim().toLowerCase();
     return this.trainings.filter(
-      (t) => t.title?.toLowerCase().includes(q) || t.description?.toLowerCase().includes(q),
+      (t) =>
+        (!this.sportFilter || t.sportType === this.sportFilter) &&
+        (!q || t.title?.toLowerCase().includes(q) || t.description?.toLowerCase().includes(q)),
     );
+  }
+
+  formatDuration(sec: number | undefined): string {
+    if (!sec) return '';
+    const h = Math.floor(sec / 3600);
+    const m = Math.round((sec % 3600) / 60);
+    return h ? `${h}h${String(m).padStart(2, '0')}` : `${m}min`;
+  }
+
+  onChoose(t: Training): void {
+    this.selectTraining.emit(t);
+    this.chooseTraining.emit(t);
   }
 
   onSearchChange(value: string): void {

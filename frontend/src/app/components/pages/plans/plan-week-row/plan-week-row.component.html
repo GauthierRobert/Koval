@@ -1,0 +1,190 @@
+@let totals = plannedTotals;
+<section class="week-row" [class.current-week]="isCurrent" [attr.data-week]="week.weekNumber">
+  <header class="week-header">
+    @if (!editingMeta) {
+      <div class="week-title">
+        <span class="week-number">{{ 'PLANS.WEEK' | translate }} {{ week.weekNumber }}</span>
+        @if (week.label) {
+          <span class="week-label">{{ week.label }}</span>
+        }
+        @if (isCurrent) {
+          <span class="current-badge">{{ 'PLANS.CURRENT' | translate }}</span>
+        }
+      </div>
+
+      <div class="week-load" [title]="'PLANS.WEEK_LOAD_HINT' | translate">
+        <span class="load-text">
+          {{ totals.workouts }} {{ 'PLANS.ANALYTICS_WORKOUTS' | translate }}
+          @if (totals.durationSeconds) {
+            · {{ formatDuration(totals.durationSeconds) }}
+          }
+          · <strong>{{ totals.tss }}</strong>
+          @if (week.targetTss) {
+            / {{ week.targetTss }}
+          }
+          TSS
+        </span>
+        <span class="load-bar" aria-hidden="true">
+          <span class="load-fill" [style.width.%]="loadPercent(totals.tss)"></span>
+          @if (week.targetTss) {
+            <span class="load-target" [style.left.%]="loadPercent(week.targetTss)"></span>
+          }
+        </span>
+      </div>
+
+      @if (editable) {
+        <div class="week-menu">
+          <button
+            type="button"
+            class="menu-trigger"
+            [attr.aria-expanded]="menuOpen"
+            aria-haspopup="menu"
+            [attr.aria-label]="'PLANS.WEEK_ACTIONS' | translate: { n: week.weekNumber }"
+            (click)="menuOpen = !menuOpen"
+            data-testid="week-menu"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <circle cx="5" cy="12" r="2" />
+              <circle cx="12" cy="12" r="2" />
+              <circle cx="19" cy="12" r="2" />
+            </svg>
+          </button>
+          @if (menuOpen) {
+            <div class="menu" role="menu">
+              <button type="button" role="menuitem" (click)="startEditMeta()">
+                {{ 'PLANS.WEEK_ACTION_EDIT' | translate }}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                (click)="runAction('duplicate')"
+                data-testid="week-duplicate"
+              >
+                {{ 'PLANS.WEEK_ACTION_DUPLICATE' | translate }}
+              </button>
+              @if (!isLast) {
+                <button type="button" role="menuitem" (click)="runAction('copyToFollowing')">
+                  {{ 'PLANS.WEEK_ACTION_COPY_FOLLOWING' | translate }}
+                </button>
+              }
+              @if (totals.workouts) {
+                <button type="button" role="menuitem" (click)="runAction('clear')">
+                  {{ 'PLANS.WEEK_ACTION_CLEAR' | translate }}
+                </button>
+              }
+              @if (canRemove) {
+                <button type="button" role="menuitem" class="danger" (click)="runAction('remove')">
+                  {{ 'PLANS.WEEK_ACTION_REMOVE' | translate }}
+                </button>
+              }
+            </div>
+          }
+        </div>
+      }
+    } @else {
+      <form class="meta-edit" (submit)="$event.preventDefault(); saveMeta()">
+        <span class="week-number">{{ 'PLANS.WEEK' | translate }} {{ week.weekNumber }}</span>
+        <input
+          type="text"
+          name="label"
+          [(ngModel)]="editLabel"
+          [attr.aria-label]="'PLANS.EDIT_WEEK_LABEL_PLACEHOLDER' | translate"
+          [placeholder]="'PLANS.EDIT_WEEK_LABEL_PLACEHOLDER' | translate"
+        />
+        <input
+          type="number"
+          name="tss"
+          class="tss-input"
+          [(ngModel)]="editTss"
+          [attr.aria-label]="'PLANS.EDIT_WEEK_TSS_PLACEHOLDER' | translate"
+          [placeholder]="'PLANS.EDIT_WEEK_TSS_PLACEHOLDER' | translate"
+        />
+        <button type="button" class="btn-ghost-neutral small" (click)="editingMeta = false">
+          {{ 'COMMON.CANCEL' | translate }}
+        </button>
+        <button type="submit" class="btn-primary small">{{ 'COMMON.SAVE' | translate }}</button>
+      </form>
+    }
+  </header>
+
+  <div class="week-days">
+    @for (day of DAYS; track day) {
+      @let planDay = dayOf(day);
+      <div class="day-slot" [class.has-workout]="planDay?.trainingIds?.length">
+        <div class="day-head">
+          <span class="day-label">{{ DAY_LABELS[day] }}</span>
+          <span class="day-date">{{ dateOf(day) }}</span>
+        </div>
+        <div
+          class="day-workouts"
+          cdkDropList
+          [cdkDropListData]="dropData(day)"
+          [cdkDropListDisabled]="!editable"
+          (cdkDropListDropped)="onDrop($event)"
+        >
+          @for (tid of planDay?.trainingIds ?? []; track tid; let i = $index) {
+            @let t = training(tid);
+            <div
+              class="workout-card"
+              cdkDrag
+              [cdkDragData]="slot(day, i)"
+              [style.--type-color]="typeColor(t)"
+            >
+              <button
+                type="button"
+                class="workout-main"
+                [disabled]="!editable"
+                (click)="editWorkout.emit(slot(day, i))"
+                [title]="t?.title ?? ''"
+              >
+                <span class="workout-title">
+                  @if (t) {
+                    <app-sport-icon [sport]="t.sportType" [size]="12" />
+                  }
+                  {{ t?.title ?? ('PLANS.UNKNOWN_TRAINING' | translate) }}
+                </span>
+                @if (t) {
+                  <span class="workout-meta">
+                    {{ formatDuration(t.estimatedDurationSeconds) }}
+                    @if (t.estimatedTss) {
+                      · {{ t.estimatedTss }} TSS
+                    }
+                  </span>
+                }
+              </button>
+              @if (editable) {
+                <button
+                  type="button"
+                  class="workout-remove"
+                  (click)="removeWorkout.emit(slot(day, i))"
+                  [attr.aria-label]="'PLANS.REMOVE_WORKOUT' | translate"
+                  [title]="'PLANS.REMOVE_WORKOUT' | translate"
+                >
+                  ×
+                </button>
+              }
+            </div>
+          }
+        </div>
+        @if (planDay?.notes) {
+          <div class="day-notes">{{ planDay!.notes }}</div>
+        }
+        @if (editable) {
+          <button
+            type="button"
+            class="day-add"
+            (click)="addWorkout.emit(day)"
+            [attr.aria-label]="('PLANS.ADD_WORKOUT_TO' | translate) + ' ' + DAY_LABELS[day]"
+          >
+            +
+            @if (!planDay?.trainingIds?.length) {
+              <span class="day-add-text">{{ 'PLANS.ADD_WORKOUT' | translate }}</span>
+            }
+          </button>
+        } @else if (!planDay?.trainingIds?.length) {
+          <div class="day-rest">{{ 'PLANS.REST' | translate }}</div>
+        }
+      </div>
+    }
+  </div>
+</section>

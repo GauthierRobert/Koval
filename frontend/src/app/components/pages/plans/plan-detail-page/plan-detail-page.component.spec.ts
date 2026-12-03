@@ -12,44 +12,55 @@ import { ErrorToastService } from '../../../../services/error-toast.service';
 import { DayOfWeek, PlanDay, PlanWeek, TrainingPlan } from '../../../../models/plan.model';
 
 /**
- * Multi-workout-per-day semantics live mostly in onPickerConfirmed / openWorkoutPickerForAdd /
- * openWorkoutPickerForEdit. These tests exercise the mutation logic against an in-memory
- * plan structure — no HTTP, no rendering.
+ * The page applies pure edits from plan-editing.ts: it shows the new plan optimistically
+ * (restoreSelectedPlan) and saves it (updatePlan). These tests check what gets saved.
  */
-describe('PlanDetailPageComponent — multi-workout days', () => {
+describe('PlanDetailPageComponent — editing', () => {
   let component: PlanDetailPageComponent;
+  let updatePlan: ReturnType<typeof vi.fn>;
+  let restoreSelectedPlan: ReturnType<typeof vi.fn>;
 
-  function makePlan(days: PlanDay[] = []): TrainingPlan {
-    const week: PlanWeek = { weekNumber: 1, days };
+  function makePlan(days: PlanDay[] = [], extraWeeks: PlanWeek[] = []): TrainingPlan {
     return {
       id: 'plan-1',
       title: 'Tri base',
       sportType: 'BRICK',
       createdBy: 'me',
       startDate: '2030-01-07',
-      durationWeeks: 1,
+      durationWeeks: 1 + extraWeeks.length,
       status: 'DRAFT',
-      weeks: [week],
+      weeks: [{ weekNumber: 1, days }, ...extraWeeks],
       athleteIds: [],
       createdAt: '2030-01-01T00:00:00Z',
     };
   }
 
+  /** The plan passed to the last save. */
+  const saved = (): TrainingPlan => updatePlan.mock.calls.at(-1)![1];
+
+  function pick(day: DayOfWeek, editIndex: number | null): void {
+    component.pickerWeekNumber = 1;
+    component.pickerDayOfWeek = day;
+    component.pickerEditIndex = editIndex;
+  }
+
   beforeEach(() => {
+    updatePlan = vi.fn(() => of({}));
+    restoreSelectedPlan = vi.fn();
     TestBed.configureTestingModule({
       imports: [PlanDetailPageComponent, TranslateModule.forRoot()],
       providers: [
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
-        // Stub PlanService.updatePlan so the picker logic doesn't try to call the API.
         {
           provide: PlanService,
           useValue: {
             selectedPlan$: of(null),
             progress$: of(null),
             analytics$: of(null),
-            updatePlan: () => of({}),
+            updatePlan,
+            restoreSelectedPlan,
             loadPlan: () => undefined,
             loadProgress: () => undefined,
             loadAnalytics: () => undefined,
@@ -60,168 +71,101 @@ describe('PlanDetailPageComponent — multi-workout days', () => {
     component = TestBed.createComponent(PlanDetailPageComponent).componentInstance;
   });
 
-  it('append mode creates a new day with one training when the day is empty', () => {
+  it('adding to an empty day creates it with the workout and notes', () => {
     const plan = makePlan();
-    component.pickerWeekNumber = 1;
-    component.pickerDayOfWeek = 'MONDAY' as DayOfWeek;
-    component.pickerEditIndex = null;
-
+    pick('MONDAY', null);
     component.onPickerConfirmed(plan, { trainingId: 'swim-1', notes: 'Easy swim' });
 
-    expect(plan.weeks[0].days).toHaveLength(1);
-    expect(plan.weeks[0].days[0].trainingIds).toEqual(['swim-1']);
-    expect(plan.weeks[0].days[0].notes).toBe('Easy swim');
+    expect(saved().weeks[0].days).toEqual([
+      { dayOfWeek: 'MONDAY', trainingIds: ['swim-1'], scheduledWorkoutIds: [], notes: 'Easy swim' },
+    ]);
+    expect(restoreSelectedPlan).toHaveBeenCalledWith(saved());
+    // the original object is untouched
+    expect(plan.weeks[0].days).toEqual([]);
   });
 
-  it('append mode adds a second training to an existing day instead of replacing', () => {
+  it('adding to a day with a workout appends instead of replacing, without duplicates', () => {
     const plan = makePlan([
       { dayOfWeek: 'MONDAY', trainingIds: ['swim-1'], scheduledWorkoutIds: [] },
     ]);
-    component.pickerWeekNumber = 1;
-    component.pickerDayOfWeek = 'MONDAY' as DayOfWeek;
-    component.pickerEditIndex = null;
-
+    pick('MONDAY', null);
     component.onPickerConfirmed(plan, { trainingId: 'bike-1', notes: '' });
-
-    expect(plan.weeks[0].days).toHaveLength(1);
-    expect(plan.weeks[0].days[0].trainingIds).toEqual(['swim-1', 'bike-1']);
-  });
-
-  it('append mode is idempotent on duplicate training (does not add the same id twice)', () => {
-    const plan = makePlan([
-      { dayOfWeek: 'MONDAY', trainingIds: ['swim-1'], scheduledWorkoutIds: [] },
-    ]);
-    component.pickerWeekNumber = 1;
-    component.pickerDayOfWeek = 'MONDAY' as DayOfWeek;
-    component.pickerEditIndex = null;
+    expect(saved().weeks[0].days[0].trainingIds).toEqual(['swim-1', 'bike-1']);
 
     component.onPickerConfirmed(plan, { trainingId: 'swim-1', notes: '' });
-
-    expect(plan.weeks[0].days[0].trainingIds).toEqual(['swim-1']);
+    expect(saved().weeks[0].days[0].trainingIds).toEqual(['swim-1']);
   });
 
-  it('edit mode replaces the training at the given index, leaving siblings untouched', () => {
+  it('editing replaces only the targeted workout', () => {
     const plan = makePlan([
-      {
-        dayOfWeek: 'MONDAY',
-        trainingIds: ['swim-1', 'bike-1', 'run-1'],
-        scheduledWorkoutIds: [],
-      },
+      { dayOfWeek: 'MONDAY', trainingIds: ['swim-1', 'bike-1'], scheduledWorkoutIds: [] },
     ]);
-    component.pickerWeekNumber = 1;
-    component.pickerDayOfWeek = 'MONDAY' as DayOfWeek;
-    component.pickerEditIndex = 1; // replace the bike
-
-    component.onPickerConfirmed(plan, { trainingId: 'bike-2', notes: '' });
-
-    expect(plan.weeks[0].days[0].trainingIds).toEqual(['swim-1', 'bike-2', 'run-1']);
+    pick('MONDAY', 1);
+    component.onPickerConfirmed(plan, { trainingId: 'run-1', notes: '' });
+    expect(saved().weeks[0].days[0].trainingIds).toEqual(['swim-1', 'run-1']);
   });
 
-  it('edit mode with result=null removes only that one training and keeps the others', () => {
+  it('removing via the picker drops only that workout, and the day when it was the last', () => {
     const plan = makePlan([
-      {
-        dayOfWeek: 'MONDAY',
-        trainingIds: ['swim-1', 'bike-1', 'run-1'],
-        scheduledWorkoutIds: [],
-      },
+      { dayOfWeek: 'MONDAY', trainingIds: ['swim-1', 'bike-1'], scheduledWorkoutIds: [] },
     ]);
-    component.pickerWeekNumber = 1;
-    component.pickerDayOfWeek = 'MONDAY' as DayOfWeek;
-    component.pickerEditIndex = 1; // remove the bike
-
+    pick('MONDAY', 0);
     component.onPickerConfirmed(plan, null);
+    expect(saved().weeks[0].days[0].trainingIds).toEqual(['bike-1']);
 
-    expect(plan.weeks[0].days[0].trainingIds).toEqual(['swim-1', 'run-1']);
-  });
-
-  it('edit mode removing the last training drops the day entirely', () => {
-    const plan = makePlan([
+    const single = makePlan([
       { dayOfWeek: 'MONDAY', trainingIds: ['swim-1'], scheduledWorkoutIds: [] },
     ]);
-    component.pickerWeekNumber = 1;
-    component.pickerDayOfWeek = 'MONDAY' as DayOfWeek;
-    component.pickerEditIndex = 0;
-
-    component.onPickerConfirmed(plan, null);
-
-    expect(plan.weeks[0].days).toHaveLength(0);
+    component.onPickerConfirmed(single, null);
+    expect(saved().weeks[0].days).toEqual([]);
   });
 
-  it('append mode with result=null on a non-existent day is a no-op', () => {
-    const plan = makePlan();
-    component.pickerWeekNumber = 1;
-    component.pickerDayOfWeek = 'TUESDAY' as DayOfWeek;
-    component.pickerEditIndex = null;
-
-    component.onPickerConfirmed(plan, null);
-
-    expect(plan.weeks[0].days).toHaveLength(0);
+  it('cancelling the picker in add mode saves nothing', () => {
+    pick('MONDAY', null);
+    component.onPickerConfirmed(makePlan(), null);
+    expect(updatePlan).not.toHaveBeenCalled();
   });
 
-  it('dayHasWorkouts returns true only when trainingIds is non-empty', () => {
+  it('week actions duplicate and add weeks, keeping durationWeeks in sync', () => {
     const plan = makePlan([
-      { dayOfWeek: 'MONDAY', trainingIds: ['swim-1'], scheduledWorkoutIds: [] },
-      { dayOfWeek: 'TUESDAY', trainingIds: [], scheduledWorkoutIds: [] },
+      { dayOfWeek: 'TUESDAY', trainingIds: ['bike-1'], scheduledWorkoutIds: [] },
     ]);
-    expect(component.dayHasWorkouts(plan.weeks[0], 'MONDAY')).toBe(true);
-    expect(component.dayHasWorkouts(plan.weeks[0], 'TUESDAY')).toBe(false);
-    expect(component.dayHasWorkouts(plan.weeks[0], 'WEDNESDAY')).toBe(false);
+    component.onWeekAction(plan, plan.weeks[0], 'duplicate');
+    expect(saved().weeks).toHaveLength(2);
+    expect(saved().durationWeeks).toBe(2);
+    expect(saved().weeks[1].days[0].trainingIds).toEqual(['bike-1']);
+
+    component.addWeek(plan);
+    expect(saved().weeks.map((w) => w.weekNumber)).toEqual([1, 2]);
   });
 
-  it('openWorkoutPickerForEdit pre-populates the picker with the targeted training', () => {
-    const plan = makePlan([
-      {
-        dayOfWeek: 'MONDAY',
-        trainingIds: ['swim-1', 'bike-1'],
-        notes: 'Brick day',
-        scheduledWorkoutIds: [],
-      },
-    ]);
-    component.openWorkoutPickerForEdit(plan, plan.weeks[0], 'MONDAY' as DayOfWeek, 1);
-
-    expect(component.pickerOpen).toBe(true);
-    expect(component.pickerEditIndex).toBe(1);
-    expect(component.pickerCurrentTrainingId).toBe('bike-1');
-    expect(component.pickerCurrentNotes).toBe('Brick day');
+  it('moves a workout dragged to another week', () => {
+    const plan = makePlan(
+      [{ dayOfWeek: 'TUESDAY', trainingIds: ['bike-1'], scheduledWorkoutIds: [] }],
+      [{ weekNumber: 2, days: [] }],
+    );
+    component.onWorkoutMoved(plan, {
+      from: { weekNumber: 1, day: 'TUESDAY', index: 0 },
+      to: { weekNumber: 2, day: 'FRIDAY', index: 0 },
+    });
+    expect(saved().weeks[0].days).toEqual([]);
+    expect(saved().weeks[1].days[0]).toMatchObject({
+      dayOfWeek: 'FRIDAY',
+      trainingIds: ['bike-1'],
+    });
   });
 
-  it('openWorkoutPickerForAdd leaves currentTrainingId undefined and editIndex null', () => {
-    const plan = makePlan([
-      {
-        dayOfWeek: 'MONDAY',
-        trainingIds: ['swim-1'],
-        notes: 'Existing',
-        scheduledWorkoutIds: [],
-      },
-    ]);
-    component.openWorkoutPickerForAdd(plan, plan.weeks[0], 'MONDAY' as DayOfWeek);
-
-    expect(component.pickerOpen).toBe(true);
-    expect(component.pickerEditIndex).toBeNull();
-    expect(component.pickerCurrentTrainingId).toBeUndefined();
-    expect(component.pickerCurrentNotes).toBe('Existing');
-  });
-
-  it('rolls back the optimistic edit and shows a toast when saving fails', () => {
-    const plan = makePlan([
-      { dayOfWeek: 'MONDAY', trainingIds: ['swim-1'], scheduledWorkoutIds: [] },
-    ]);
-    const planService = TestBed.inject(PlanService) as unknown as {
-      updatePlan: () => unknown;
-      restoreSelectedPlan: (p: TrainingPlan) => void;
-    };
-    planService.updatePlan = () => throwError(() => new Error('boom'));
-    planService.restoreSelectedPlan = vi.fn();
+  it('rolls back to the previous plan and shows a toast when saving fails', () => {
+    updatePlan.mockReturnValue(throwError(() => new Error('boom')));
     const toastSpy = vi.spyOn(TestBed.inject(ErrorToastService), 'show');
-    component.pickerWeekNumber = 1;
-    component.pickerDayOfWeek = 'MONDAY' as DayOfWeek;
-    component.pickerEditIndex = null;
+    const plan = makePlan([
+      { dayOfWeek: 'MONDAY', trainingIds: ['swim-1'], scheduledWorkoutIds: [] },
+    ]);
+    pick('MONDAY', null);
 
     component.onPickerConfirmed(plan, { trainingId: 'bike-1', notes: '' });
 
-    expect(planService.restoreSelectedPlan).toHaveBeenCalledTimes(1);
-    const restored = vi.mocked(planService.restoreSelectedPlan).mock.calls[0][0];
-    expect(restored.weeks[0].days[0].trainingIds).toEqual(['swim-1']);
+    expect(restoreSelectedPlan).toHaveBeenLastCalledWith(plan);
     expect(toastSpy).toHaveBeenCalledWith('PLANS.SAVE_FAILED_REVERTED', 'warning');
   });
 });

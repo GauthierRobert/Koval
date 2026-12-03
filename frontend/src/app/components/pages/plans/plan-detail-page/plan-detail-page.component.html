@@ -45,6 +45,13 @@
                 <span>{{ 'PLANS.STARTS' | translate }} {{ plan.startDate }}</span>
               }
             </div>
+            @if (plan.status === 'DRAFT' || plan.status === 'ACTIVE') {
+              <p class="lifecycle-hint">
+                {{
+                  (plan.status === 'DRAFT' ? 'PLANS.DRAFT_HINT' : 'PLANS.ACTIVE_HINT') | translate
+                }}
+              </p>
+            }
           </div>
           <div class="header-actions">
             @if (plan.status === 'DRAFT' || plan.status === 'PAUSED') {
@@ -87,7 +94,7 @@
             ></textarea>
           </div>
           <div class="form-actions">
-            <button class="btn-secondary" (click)="cancelMetaEdit()">
+            <button class="btn-secondary" (click)="editingMeta = false">
               {{ 'COMMON.CANCEL' | translate }}
             </button>
             <button class="btn-primary" (click)="saveMetaEdit(plan)" [disabled]="!editTitle.trim()">
@@ -98,8 +105,8 @@
       }
     </div>
 
-    <!-- Progress bar -->
-    @if (progress$ | async; as progress) {
+    <!-- Progress bar (only meaningful once the plan is on a calendar) -->
+    @if (plan.status !== 'DRAFT' && (progress$ | async); as progress) {
       <div class="progress-section glass">
         <div class="progress-header">
           <span class="progress-label">{{ 'PLANS.PROGRESS' | translate }}</span>
@@ -122,281 +129,109 @@
       </div>
     }
 
-    <!-- Analytics Section -->
     @if (analytics$ | async; as analytics) {
       @if (plan.status === 'ACTIVE' || plan.status === 'COMPLETED') {
-        <div class="analytics-section glass">
-          <h2 class="analytics-title">{{ 'PLANS.ANALYTICS' | translate }}</h2>
-
-          <!-- Overall Stats -->
-          <div class="analytics-stats">
-            <div class="analytics-stat">
-              <span class="analytics-stat-value">{{ analytics.overallCompletionPercent }}%</span>
-              <span class="analytics-stat-label">{{
-                'PLANS.ANALYTICS_COMPLETION' | translate
-              }}</span>
-            </div>
-            <div class="analytics-stat">
-              <span class="analytics-stat-value">{{ analytics.overallAdherencePercent }}%</span>
-              <span class="analytics-stat-label">{{
-                'PLANS.ANALYTICS_ADHERENCE' | translate
-              }}</span>
-            </div>
-            <div class="analytics-stat">
-              <span class="analytics-stat-value">{{ analytics.totalActualTss }}</span>
-              <span class="analytics-stat-label">{{
-                'PLANS.ANALYTICS_ACTUAL_TSS' | translate
-              }}</span>
-            </div>
-            <div class="analytics-stat">
-              <span class="analytics-stat-value">{{ analytics.totalTargetTss }}</span>
-              <span class="analytics-stat-label">{{
-                'PLANS.ANALYTICS_TARGET_TSS' | translate
-              }}</span>
-            </div>
-          </div>
-
-          <!-- Weekly Breakdown (past + current weeks only) -->
-          <div class="analytics-weekly">
-            <h3 class="analytics-subtitle">{{ 'PLANS.ANALYTICS_WEEKLY_BREAKDOWN' | translate }}</h3>
-            @for (week of analytics.weeklyBreakdown; track week.weekNumber) {
-              @if (week.weekNumber <= analytics.currentWeek) {
-                <div
-                  class="analytics-week-row"
-                  [class.analytics-current-week]="week.weekNumber === analytics.currentWeek"
-                >
-                  <div class="analytics-week-info">
-                    <span class="analytics-week-number"
-                      >{{ 'PLANS.WEEK' | translate }} {{ week.weekNumber }}</span
-                    >
-                    @if (week.label) {
-                      <span class="analytics-week-label">{{ week.label }}</span>
-                    }
-                    @if (week.weekNumber === analytics.currentWeek) {
-                      <span class="current-badge">{{ 'PLANS.CURRENT' | translate }}</span>
-                    }
-                    <span class="analytics-week-workouts"
-                      >{{ week.workoutsCompleted }}/{{ week.workoutsTotal }}
-                      {{ 'PLANS.ANALYTICS_WORKOUTS' | translate }}</span
-                    >
-                  </div>
-                  <div class="analytics-bar-container">
-                    <div
-                      class="analytics-bar-track"
-                      [style.width.%]="tssBarWidth(week, maxTss(analytics))"
-                    >
-                      <div
-                        class="analytics-bar-fill"
-                        [style.width.%]="tssFilledWidth(week)"
-                        [style.background]="adherenceColor(week.adherencePercent)"
-                      ></div>
-                    </div>
-                    <span class="analytics-bar-value"
-                      >{{ week.actualTss }}
-                      @if (week.targetTss) {
-                        / {{ week.targetTss }}
-                      }
-                      TSS</span
-                    >
-                  </div>
-                </div>
-              }
-            }
-          </div>
-        </div>
+        <app-plan-analytics-panel [analytics]="analytics" />
       }
     }
 
-    <!-- Week-by-week timeline -->
     @if (trainingMap$ | async; as trainingMap) {
-      @if (trainings$ | async; as allTrainings) {
-        <div class="weeks-timeline">
-          @for (week of plan.weeks; track week.weekNumber) {
-            <div
-              class="week-row"
-              [class.current-week]="isCurrentWeek(plan.startDate, week.weekNumber)"
+      @let totals = planTotals(plan, trainingMap);
+      @let editable = isEditable(plan);
+
+      <!-- Plan at a glance: volume + load per week (click a bar to jump to the week) -->
+      <section class="overview glass" [attr.aria-label]="'PLANS.OVERVIEW' | translate">
+        <div class="overview-stats">
+          <div class="ov-stat">
+            <span class="ov-value">{{ plan.weeks.length }}</span>
+            <span class="ov-label">{{ 'PLANS.WEEKS' | translate }}</span>
+          </div>
+          <div class="ov-stat">
+            <span class="ov-value">{{ totals.workouts }}</span>
+            <span class="ov-label">{{ 'PLANS.ANALYTICS_WORKOUTS' | translate }}</span>
+          </div>
+          <div class="ov-stat">
+            <span class="ov-value">{{ totals.hours }}h</span>
+            <span class="ov-label">{{ 'PLANS.PLANNED_TIME' | translate }}</span>
+          </div>
+          <div class="ov-stat">
+            <span class="ov-value">{{ totals.tss }}</span>
+            <span class="ov-label">TSS</span>
+          </div>
+        </div>
+        <div class="load-chart" role="list" [attr.aria-label]="'PLANS.LOAD_PER_WEEK' | translate">
+          @for (w of plan.weeks; track w.weekNumber; let i = $index) {
+            <button
+              type="button"
+              role="listitem"
+              class="load-col"
+              (click)="scrollToWeek(w.weekNumber)"
+              [title]="
+                ('PLANS.WEEK' | translate) +
+                ' ' +
+                w.weekNumber +
+                ' · ' +
+                totals.perWeek[i].tss +
+                ' TSS'
+              "
             >
-              <div class="week-header">
-                @if (editingWeek !== week.weekNumber) {
-                  <span class="week-number"
-                    >{{ 'PLANS.WEEK' | translate }} {{ week.weekNumber }}</span
-                  >
-                  @if (week.label) {
-                    <span class="week-label">{{ week.label }}</span>
-                  }
-                  @if (week.targetTss) {
-                    <span class="week-tss">{{ week.targetTss }} TSS</span>
-                  }
-                  @if (isCurrentWeek(plan.startDate, week.weekNumber)) {
-                    <span class="current-badge">{{ 'PLANS.CURRENT' | translate }}</span>
-                  }
-                  @if (isEditable(plan)) {
-                    <button
-                      class="btn-edit-week"
-                      (click)="startEditWeek(week)"
-                      [title]="'PLANS.EDIT' | translate"
-                    >
-                      <svg
-                        width="12"
-                        height="12"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                      >
-                        <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" />
-                        <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" />
-                      </svg>
-                    </button>
-                  }
-                } @else {
-                  <span class="week-number"
-                    >{{ 'PLANS.WEEK' | translate }} {{ week.weekNumber }}</span
-                  >
-                  <input
-                    type="text"
-                    [(ngModel)]="editWeekLabel"
-                    class="inline-input label-input"
-                    [placeholder]="'PLANS.EDIT_WEEK_LABEL_PLACEHOLDER' | translate"
-                    (keydown.enter)="saveWeekEdit(plan)"
-                  />
-                  <input
-                    type="number"
-                    [(ngModel)]="editWeekTss"
-                    class="inline-input tss-input"
-                    [placeholder]="'PLANS.EDIT_WEEK_TSS_PLACEHOLDER' | translate"
-                    (keydown.enter)="saveWeekEdit(plan)"
-                  />
-                  <button class="btn-inline-save" (click)="saveWeekEdit(plan)">
-                    <svg
-                      width="14"
-                      height="14"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2.5"
-                    >
-                      <polyline points="20 6 9 17 4 12" />
-                    </svg>
-                  </button>
-                  <button class="btn-inline-cancel" (click)="cancelWeekEdit()">
-                    <svg
-                      width="14"
-                      height="14"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2.5"
-                    >
-                      <line x1="18" y1="6" x2="6" y2="18" />
-                      <line x1="6" y1="6" x2="18" y2="18" />
-                    </svg>
-                  </button>
-                }
-              </div>
-              <div class="week-days">
-                @for (day of DAYS; track day) {
-                  <div
-                    class="day-slot"
-                    [class.has-workout]="dayHasWorkouts(week, day)"
-                    [class.editable]="isEditable(plan)"
-                  >
-                    <span class="day-label">{{ DAY_LABELS[day] }}</span>
-                    <span class="day-date">{{
-                      computeDate(plan.startDate, week.weekNumber, day)
-                    }}</span>
-                    @if (getPlanDay(week, day); as planDay) {
-                      @if (planDay.trainingIds.length) {
-                        <div class="day-workouts">
-                          @for (tid of planDay.trainingIds; track tid; let i = $index) {
-                            @let dayTraining = getTraining(tid, trainingMap);
-                            <button
-                              type="button"
-                              class="day-workout-card"
-                              [class.editable]="isEditable(plan)"
-                              [disabled]="!isEditable(plan)"
-                              (click)="openWorkoutPickerForEdit(plan, week, day, i)"
-                            >
-                              @if (dayTraining?.trainingType) {
-                                <span
-                                  class="day-type-badge"
-                                  [style.background]="
-                                    getTypeColor(dayTraining!.trainingType) + '22'
-                                  "
-                                  [style.color]="getTypeColor(dayTraining!.trainingType)"
-                                  [style.border-color]="getTypeColor(dayTraining!.trainingType)"
-                                >
-                                  {{ 'TRAINING_TYPE.' + dayTraining!.trainingType | translate }}
-                                </span>
-                              }
-                              <div class="day-workout">
-                                @if (dayTraining) {
-                                  <app-sport-icon
-                                    [sport]="dayTraining.sportType"
-                                    [size]="12"
-                                    class="day-sport-icon"
-                                  />
-                                }
-                                {{ getTrainingTitle(tid, trainingMap) }}
-                              </div>
-                            </button>
-                          }
-                        </div>
-                        @if (planDay.notes) {
-                          <div class="day-notes">{{ planDay.notes }}</div>
-                        }
-                        @if (isEditable(plan)) {
-                          <button
-                            type="button"
-                            class="day-add-more"
-                            (click)="openWorkoutPickerForAdd(plan, week, day)"
-                          >
-                            + {{ 'PLANS.ADD_ANOTHER' | translate }}
-                          </button>
-                        }
-                      } @else if (isEditable(plan)) {
-                        <button
-                          type="button"
-                          class="day-add-empty"
-                          (click)="openWorkoutPickerForAdd(plan, week, day)"
-                        >
-                          <span class="day-add-hint">+</span>
-                        </button>
-                      } @else {
-                        <div class="day-rest">{{ 'PLANS.REST' | translate }}</div>
-                      }
-                    } @else {
-                      @if (isEditable(plan)) {
-                        <button
-                          type="button"
-                          class="day-add-empty"
-                          (click)="openWorkoutPickerForAdd(plan, week, day)"
-                        >
-                          <span class="day-add-hint">+</span>
-                        </button>
-                      } @else {
-                        <div class="day-rest">{{ 'PLANS.REST' | translate }}</div>
-                      }
-                    }
-                  </div>
-                }
-              </div>
-            </div>
+              <span class="load-col-bar">
+                <span
+                  class="load-col-fill"
+                  [class.empty]="!totals.perWeek[i].tss"
+                  [style.height.%]="(totals.perWeek[i].tss / totals.maxTss) * 100"
+                ></span>
+              </span>
+              <span class="load-col-label">{{ w.weekNumber }}</span>
+            </button>
           }
         </div>
+      </section>
 
-        <!-- Workout Picker Modal -->
-        <app-workout-picker-modal
-          [isOpen]="pickerOpen"
-          [weekNumber]="pickerWeekNumber"
-          [dayOfWeek]="pickerDayOfWeek"
-          [trainings]="allTrainings"
-          [currentTrainingId]="pickerCurrentTrainingId"
-          [currentNotes]="pickerCurrentNotes"
-          (confirmed)="onPickerConfirmed(plan, $event)"
-          (closed)="pickerOpen = false"
-        />
+      @if (editable && totals.workouts === 0) {
+        <div class="getting-started" role="status">
+          <strong>{{ 'PLANS.EMPTY_PLAN_TITLE' | translate }}</strong>
+          <span>{{ 'PLANS.EMPTY_PLAN_HINT' | translate }}</span>
+        </div>
       }
+
+      <div class="weeks-timeline" cdkDropListGroup>
+        @for (week of plan.weeks; track week.weekNumber; let last = $last) {
+          <app-plan-week-row
+            [week]="week"
+            [trainingMap]="trainingMap"
+            [startDate]="plan.startDate"
+            [editable]="editable"
+            [isCurrent]="isCurrentWeek(plan.startDate, week.weekNumber)"
+            [canRemove]="plan.weeks.length > 1"
+            [isLast]="last"
+            [maxTss]="totals.maxTss"
+            (addWorkout)="openWorkoutPickerForAdd(plan, week, $event)"
+            (editWorkout)="openWorkoutPickerForEdit(plan, week, $event)"
+            (removeWorkout)="onWorkoutRemoved(plan, $event)"
+            (moved)="onWorkoutMoved(plan, $event)"
+            (action)="onWeekAction(plan, week, $event)"
+            (metaChange)="onWeekMeta(plan, week, $event)"
+          />
+        }
+      </div>
+
+      @if (editable) {
+        <button type="button" class="add-week" (click)="addWeek(plan)" data-testid="add-week">
+          + {{ 'PLANS.ADD_WEEK' | translate }}
+        </button>
+      }
+
+      <app-workout-picker-modal
+        [isOpen]="pickerOpen"
+        [weekNumber]="pickerWeekNumber"
+        [dayOfWeek]="pickerDayOfWeek"
+        [trainings]="(trainings$ | async) ?? []"
+        [currentTrainingId]="pickerCurrentTrainingId"
+        [currentNotes]="pickerCurrentNotes"
+        (confirmed)="onPickerConfirmed(plan, $event)"
+        (closed)="pickerOpen = false"
+      />
     }
   </div>
 
