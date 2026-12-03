@@ -133,13 +133,23 @@
 
 /* ── Animations ──────────────────────────────────────────── */
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes modalIn {
-  from { opacity: 0; transform: scale(0.96) translateY(8px); }
-  to { opacity: 1; transform: scale(1) translateY(0); }
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
 }
 
 /* ── Responsive ──────────────────────────────────────────── */
@@ -150,4 +160,30 @@
     max-height: 100vh;
     border-radius: 0;
   }
+}
+
+.picker-when {
+  margin-left: var(--space-xs);
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.picker-tip {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+}
+
+.link-btn {
+  align-self: flex-start;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--info-color);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.link-btn:hover {
+  text-decoration: underline;
 }

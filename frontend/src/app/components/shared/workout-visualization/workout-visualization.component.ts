@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import {
   BehaviorSubject,
   catchError,
@@ -94,6 +94,7 @@ export class WorkoutVisualizationComponent implements OnChanges {
   private zoneCls = inject(ZoneClassificationService);
 
   private router = inject(Router);
+  private translate = inject(TranslateService);
   private cdr = inject(ChangeDetectorRef);
   private destroyRef = inject(DestroyRef);
 
@@ -144,6 +145,46 @@ export class WorkoutVisualizationComponent implements OnChanges {
   isOwner(): boolean {
     const user = this.authService.currentUser;
     return !!user && !!this.training && this.training.createdBy === user.id;
+  }
+
+  duplicating = false;
+
+  /** Copy the workout into the user's library and open the copy in the builder. */
+  duplicateAndEdit(): void {
+    if (!this.training?.id || this.duplicating) return;
+    this.duplicating = true;
+    this.trainingService
+      .duplicateTraining(this.training.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (copy) => {
+          this.duplicating = false;
+          this.router.navigate(['/trainings', copy.id, 'edit']);
+        },
+        error: () => {
+          this.duplicating = false; // surfaced by the error interceptor
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+  deleteTraining(): void {
+    if (!this.training?.id) return;
+    this.closeDropdownListener();
+    const msg = this.translate.instant('WORKOUT_VIZ.CONFIRM_DELETE', {
+      title: this.training.title,
+    });
+    if (!window.confirm(msg)) return;
+    this.trainingService
+      .deleteTraining(this.training.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.trainingService.selectTraining(null);
+          this.router.navigate(['/trainings']);
+        },
+        error: () => undefined, // surfaced by the error interceptor
+      });
   }
 
   enterEditMode(): void {

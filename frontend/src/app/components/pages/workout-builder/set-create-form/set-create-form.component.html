@@ -1,0 +1,99 @@
+<div class="set-form glass" role="group" aria-labelledby="set-form-title">
+  <div class="set-form-header">
+    <div class="set-form-titles">
+      <div class="set-form-title" id="set-form-title">{{ 'BUILDER.NEW_SET' | translate }}</div>
+      <div class="set-form-subtitle">
+        {{ selectedCount }} {{ 'BUILDER.BLOCKS_IN_SET' | translate | lowercase }} ·
+        {{ 'BUILDER.WILL_REPEAT' | translate }} <strong>{{ reps }}×</strong>
+      </div>
+    </div>
+  </div>
+
+  <div class="set-form-grid">
+    <div class="set-field">
+      <label for="set-reps">{{ 'BUILDER.REPS' | translate }}</label>
+      <div class="stepper">
+        <button type="button" (click)="reps = reps > 1 ? reps - 1 : 1" aria-label="-">−</button>
+        <input id="set-reps" type="number" [(ngModel)]="reps" min="1" max="50" />
+        <button type="button" (click)="reps = reps + 1" aria-label="+">+</button>
+      </div>
+    </div>
+
+    <div class="set-field">
+      <span class="field-label">{{ 'BUILDER.REST_BETWEEN_REPS' | translate }}</span>
+      <div class="segmented" role="radiogroup">
+        <button
+          type="button"
+          role="radio"
+          [attr.aria-checked]="noRest"
+          [class.active]="noRest"
+          (click)="setMode('none')"
+        >
+          {{ 'BUILDER.REST_MODE_NONE' | translate }}
+        </button>
+        <button
+          type="button"
+          role="radio"
+          [attr.aria-checked]="!noRest && !passiveRest"
+          [class.active]="!noRest && !passiveRest"
+          (click)="setMode('active')"
+        >
+          {{ 'BUILDER.REST_MODE_ACTIVE' | translate }}
+        </button>
+        <button
+          type="button"
+          role="radio"
+          [attr.aria-checked]="!noRest && passiveRest"
+          [class.active]="!noRest && passiveRest"
+          (click)="setMode('passive')"
+        >
+          {{ 'BUILDER.REST_MODE_PASSIVE' | translate }}
+        </button>
+      </div>
+    </div>
+
+    @if (!noRest) {
+      <div class="set-field">
+        <label for="set-rest-duration">{{ 'BUILDER.DURATION_LABEL' | translate }}</label>
+        <div class="input-with-suffix">
+          <input id="set-rest-duration" type="number" [(ngModel)]="restDuration" min="0" />
+          <span class="suffix">s</span>
+        </div>
+      </div>
+      @if (!passiveRest) {
+        <div class="set-field">
+          <label for="set-rest-intensity">{{ 'BUILDER.INTENSITY_LABEL' | translate }}</label>
+          <div class="input-with-suffix">
+            <input
+              id="set-rest-intensity"
+              type="number"
+              [(ngModel)]="restIntensity"
+              min="1"
+              max="100"
+            />
+            <span class="suffix">%</span>
+          </div>
+        </div>
+      }
+    }
+  </div>
+
+  <p class="rest-mode-hint">
+    @if (noRest) {
+      {{ 'BUILDER.REST_MODE_NONE_HINT' | translate }}
+    } @else if (passiveRest) {
+      {{ 'BUILDER.REST_MODE_PASSIVE_HINT' | translate }}
+    } @else {
+      {{ 'BUILDER.REST_MODE_ACTIVE_HINT' | translate }}
+    }
+  </p>
+
+  <div class="set-form-actions">
+    <button type="button" class="btn-ghost-neutral" (click)="cancelled.emit()">
+      {{ 'COMMON.CANCEL' | translate }}
+    </button>
+    <button type="button" class="btn-primary" (click)="submit()" data-testid="set-create-submit">
+      {{ 'BUILDER.CREATE_SET' | translate }}
+    </button>
+  </div>
+</div>

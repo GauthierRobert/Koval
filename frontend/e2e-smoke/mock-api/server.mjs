@@ -273,6 +273,24 @@ route('GET', '/api/races', (req) => {
 });
 collection('/api/races', 'races');
 route('GET', '/api/plans/active', () => null);
+// The backend stamps new plans as DRAFT owned by the caller.
+route('POST', '/api/plans', (req) => {
+  const plan = { id: `plans-${Date.now()}`, status: 'DRAFT', createdBy: state.user.id, startDate: null, athleteIds: [], weeks: [], ...req.body };
+  state.plans.push(plan);
+  return plan;
+});
+const planCount = (p) => p.weeks.reduce((n, w) => n + w.days.reduce((m, d) => m + d.trainingIds.length, 0), 0);
+route('GET', '/api/plans/:id/progress', (req) => {
+  const p = state.plans.find((x) => x.id === req.params.id) ?? notFound();
+  const total = planCount(p);
+  return { planId: p.id, totalWorkouts: total, completedWorkouts: 0, skippedWorkouts: 0, pendingWorkouts: total, completionPercent: 0, currentWeek: 1 };
+});
+route('GET', '/api/plans/:id/analytics', () => null);
+const setPlanStatus = (id, status, extra = {}) =>
+  Object.assign(state.plans.find((x) => x.id === id) ?? notFound(), { status, ...extra });
+route('POST', '/api/plans/:id/activate', (req) => setPlanStatus(req.params.id, 'ACTIVE', { startDate: req.body?.startDate }));
+route('POST', '/api/plans/:id/pause', (req) => setPlanStatus(req.params.id, 'PAUSED'));
+route('POST', '/api/plans/:id/complete', (req) => setPlanStatus(req.params.id, 'COMPLETED'));
 collection('/api/plans', 'plans');
 route('GET', '/api/zones/my-zones', () => state.zones);
 route('GET', '/api/zones/mine', () => state.zones);

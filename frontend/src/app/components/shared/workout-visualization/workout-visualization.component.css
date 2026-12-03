@@ -667,3 +667,34 @@
     flex-wrap: wrap;
   }
 }
+
+/* ─── Hero actions ───────────────────────────────────────── */
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  margin: var(--space-sm) 0;
+}
+
+.hero-actions .export-dropdown {
+  position: relative;
+}
+
+.hero-actions .more-btn {
+  min-width: 36px;
+  font-size: var(--text-lg, 1rem);
+  line-height: 1;
+}
+
+.hero-actions .dropdown-menu {
+  top: calc(100% + 4px);
+  left: auto;
+  right: 0;
+  min-width: 200px;
+  z-index: 100;
+}
+
+.dropdown-item.danger {
+  color: var(--danger-color);
+}

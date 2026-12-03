@@ -1,19 +1,23 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  HostListener,
+  inject,
+  OnInit,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
 import { BehaviorSubject } from 'rxjs';
 import { filter, map, take } from 'rxjs/operators';
 import { TrainingService } from '../../../services/training.service';
-import { AuthService } from '../../../services/auth.service';
 import { ErrorToastService } from '../../../services/error-toast.service';
 import {
   isSet,
-  StrokeType,
-  SwimEquipment,
   Training,
   TrainingType,
   TRAINING_TYPES,
@@ -23,11 +27,15 @@ import { BlockEditorFormComponent } from './block-editor-form/block-editor-form.
 import { SetEditorFormComponent } from './set-editor-form/set-editor-form.component';
 import { BlockListItemComponent } from './block-list-item/block-list-item.component';
 import { SetBlockItemComponent } from './set-block-item/set-block-item.component';
-import { WorkoutChartBarComponent } from '../../shared/workout-visualization/workout-chart-bar/workout-chart-bar.component';
+import { BuilderQuickAddComponent } from './builder-quick-add/builder-quick-add.component';
 import {
-  getBlockColor as sharedGetBlockColor,
-  formatBlockSize,
-} from '../../shared/block-helpers/block-helpers';
+  SetCreateFormComponent,
+  SetCreateOptions,
+} from './set-create-form/set-create-form.component';
+import { WorkoutChartBarComponent } from '../../shared/workout-visualization/workout-chart-bar/workout-chart-bar.component';
+import { SportIconComponent } from '../../shared/sport-icon/sport-icon.component';
+import { getBlockColor as sharedGetBlockColor } from '../../shared/block-helpers/block-helpers';
+import { BlockHistory } from './builder-history';
 import {
   applySetEditToBlock,
   BlockEditFormState,
@@ -39,14 +47,21 @@ import {
   computeBlockTss,
   createSetBlock,
   defaultFormState,
-  formatBlockSeconds,
   formatTotalDuration,
   mergeFormIntoBlock,
   removeChildFromSet,
+  SetEditState,
 } from './workout-builder-helpers';
+
 type SportType = 'CYCLING' | 'RUNNING' | 'SWIMMING' | 'BRICK';
 type BlockType = WorkoutBlock['type'];
 
+/**
+ * Workout builder. Three ways to add blocks, from fastest to most precise: one-click presets,
+ * typed notation (both in the quick-add bar) and the block form. Every change to the block list
+ * goes through {@link commit} so it can be undone (Ctrl+Z / Ctrl+Shift+Z); Ctrl+S saves, and
+ * leaving with unsaved changes asks for confirmation.
+ */
 @Component({
   selector: 'app-workout-builder',
   standalone: true,
@@ -60,7 +75,10 @@ type BlockType = WorkoutBlock['type'];
     SetEditorFormComponent,
     BlockListItemComponent,
     SetBlockItemComponent,
+    BuilderQuickAddComponent,
+    SetCreateFormComponent,
     WorkoutChartBarComponent,
+    SportIconComponent,
   ],
   templateUrl: './workout-builder.component.html',
   styleUrl: './workout-builder.component.css',
@@ -70,57 +88,37 @@ export class WorkoutBuilderComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private trainingService = inject(TrainingService);
-  private authService = inject(AuthService);
   private destroyRef = inject(DestroyRef);
   private toast = inject(ErrorToastService);
+  private translate = inject(TranslateService);
 
   // Metadata
   title = '';
   description = '';
+  showDescription = false;
   sportType: SportType = 'CYCLING';
   trainingType: TrainingType = 'MIXED';
 
-  // Blocks
+  // Blocks + undo history
   private blocksSubject = new BehaviorSubject<WorkoutBlock[]>([]);
   blocks$ = this.blocksSubject.asObservable();
+  readonly history = new BlockHistory();
 
   // Editor state
   selectedBlockIndex = -1;
   selectedChildIndex = -1; // child within a set (-1 = set itself selected)
-  isEditing = false; // true when editing existing training
+  isEditing = false;
   trainingId: string | null = null;
   saving = false;
+  form: BlockEditFormState = defaultFormState();
+  setEdit: SetEditState = blockToSetEditState({ type: 'INTERVAL', label: '', repetitions: 3 });
 
-  // Block form (inline editor)
-  editType: BlockType = 'STEADY';
-  editLabel = '';
-  editDurationMin = 5;
-  editDurationSec = 0;
-  editDistanceMeters: number | null = null;
-  editIntensity: number | null = 75;
-  editIntensityStart: number | null = null;
-  editIntensityEnd: number | null = null;
-  editCadence: number | null = null;
-  editZone = '';
-  editStrokeType: StrokeType | null = null;
-  editEquipment: SwimEquipment[] = [];
-  editSendOffSeconds: number | null = null;
-
-  // Set form (create new set)
+  // Set creation
   showSetForm = false;
-  setReps = 3;
-  setNoRest = false;
-  setRestDuration = 120;
-  setRestIntensity = 60;
-  setPassiveRest = false;
   selectedForSet: Set<number> = new Set();
 
-  // Set editing (edit existing set)
-  editSetReps = 3;
-  editSetNoRest = false;
-  editSetRestDuration = 120;
-  editSetRestIntensity = 60;
-  editSetPassiveRest = false;
+  /** JSON of the last saved/loaded state, to detect unsaved changes. */
+  private savedSnapshot = this.snapshot();
 
   readonly BLOCK_TYPES: BlockType[] = [
     'WARMUP',
@@ -156,9 +154,11 @@ export class WorkoutBuilderComponent implements OnInit {
       .subscribe((training) => {
         this.title = training.title;
         this.description = training.description || '';
+        this.showDescription = !!this.description;
         this.sportType = training.sportType;
         this.trainingType = training.trainingType || 'MIXED';
         this.blocksSubject.next([...(training.blocks || [])]);
+        this.savedSnapshot = this.snapshot();
       });
   }
 
@@ -180,133 +180,118 @@ export class WorkoutBuilderComponent implements OnInit {
     };
   }
 
+  // ── History ───────────────────────────────────────────────────────
+
+  /** Replace the block list, recording the previous one for undo. */
+  private commit(blocks: WorkoutBlock[], coalesceKey?: string): void {
+    this.history.record(this.blocks, coalesceKey);
+    this.blocksSubject.next(blocks);
+  }
+
+  undo(): void {
+    const previous = this.history.undo(this.blocks);
+    if (previous) this.restore(previous);
+  }
+
+  redo(): void {
+    const next = this.history.redo(this.blocks);
+    if (next) this.restore(next);
+  }
+
+  private restore(blocks: WorkoutBlock[]): void {
+    this.blocksSubject.next(blocks);
+    this.clearSelection();
+    this.selectedForSet.clear();
+    this.showSetForm = false;
+  }
+
   // ── Block management ──────────────────────────────────────────────
 
-  private currentFormState(): BlockEditFormState {
-    return {
-      editType: this.editType,
-      editLabel: this.editLabel,
-      editDurationMin: this.editDurationMin,
-      editDurationSec: this.editDurationSec,
-      editDistanceMeters: this.editDistanceMeters,
-      editIntensity: this.editIntensity,
-      editIntensityStart: this.editIntensityStart,
-      editIntensityEnd: this.editIntensityEnd,
-      editCadence: this.editCadence,
-      editZone: this.editZone,
-      editStrokeType: this.editStrokeType,
-      editEquipment: this.editEquipment,
-      editSendOffSeconds: this.editSendOffSeconds,
-    };
-  }
-
   addBlock(): void {
-    const block = buildBlockFromForm(this.currentFormState(), this.sportType);
-    this.blocksSubject.next([...this.blocks, block]);
-    this.resetBlockForm();
+    this.commit([...this.blocks, buildBlockFromForm(this.form, this.sportType)]);
+    this.form = defaultFormState();
   }
 
-  updateBlock(): void {
+  /** Append blocks from a preset or typed notation. */
+  appendBlocks(blocks: WorkoutBlock[]): void {
+    this.commit([...this.blocks, ...blocks]);
+  }
+
+  onField<K extends keyof BlockEditFormState>(key: K, value: BlockEditFormState[K]): void {
+    this.form = { ...this.form, [key]: value };
+    this.autoUpdateBlock(key);
+  }
+
+  onSetField<K extends keyof SetEditState>(key: K, value: SetEditState[K]): void {
+    this.setEdit = { ...this.setEdit, [key]: value };
+    this.autoUpdateBlock(key);
+  }
+
+  /** Auto-commit edits to the selected block on every form change. No-op when nothing is selected. */
+  private autoUpdateBlock(field: string): void {
     if (this.selectedBlockIndex < 0) return;
     const blocks = [...this.blocks];
     const current = blocks[this.selectedBlockIndex];
-    const form = this.currentFormState();
-
     if (this.selectedChildIndex >= 0 && isSet(current)) {
       const elements = [...(current.elements ?? [])];
       elements[this.selectedChildIndex] = mergeFormIntoBlock(
         elements[this.selectedChildIndex],
-        form,
+        this.form,
         this.sportType,
       );
       blocks[this.selectedBlockIndex] = { ...current, elements };
     } else if (isSet(current)) {
-      blocks[this.selectedBlockIndex] = applySetEditToBlock(current, {
-        editSetReps: this.editSetReps,
-        editSetNoRest: this.editSetNoRest,
-        editSetRestDuration: this.editSetRestDuration,
-        editSetPassiveRest: this.editSetPassiveRest,
-        editSetRestIntensity: this.editSetRestIntensity,
-        editLabel: this.editLabel,
-      });
+      blocks[this.selectedBlockIndex] = applySetEditToBlock(current, this.setEdit);
     } else {
-      blocks[this.selectedBlockIndex] = mergeFormIntoBlock(current, form, this.sportType);
+      blocks[this.selectedBlockIndex] = mergeFormIntoBlock(current, this.form, this.sportType);
     }
-    this.blocksSubject.next(blocks);
-  }
-
-  /** Auto-commit edits to the selected block on every form change. No-op when nothing is selected. */
-  autoUpdateBlock(): void {
-    if (this.selectedBlockIndex < 0) return;
-    this.updateBlock();
+    const key = `${this.selectedBlockIndex}:${this.selectedChildIndex}:${field}`;
+    this.commit(blocks, key);
   }
 
   removeBlock(index: number): void {
-    const blocks = this.blocks.filter((_, i) => i !== index);
-    this.blocksSubject.next(blocks);
-    if (this.selectedBlockIndex === index) {
-      this.selectedBlockIndex = -1;
-      this.selectedChildIndex = -1;
-      this.resetBlockForm();
-    }
+    this.commit(this.blocks.filter((_, i) => i !== index));
+    this.selectedForSet.clear();
+    if (this.selectedBlockIndex === index) this.clearSelection();
+    else if (this.selectedBlockIndex > index) this.selectedBlockIndex--;
   }
 
   duplicateBlock(index: number): void {
     const blocks = [...this.blocks];
-    blocks.splice(index + 1, 0, { ...blocks[index] });
-    this.blocksSubject.next(blocks);
+    blocks.splice(index + 1, 0, structuredClone(blocks[index]));
+    this.commit(blocks);
   }
 
   selectBlock(index: number): void {
     // Re-clicking the currently-selected block deselects it.
     if (this.selectedBlockIndex === index && this.selectedChildIndex === -1) {
-      this.selectedBlockIndex = -1;
-      this.resetBlockForm();
+      this.clearSelection();
       return;
     }
-    this.selectedBlockIndex = index;
-    this.selectedChildIndex = -1;
     const block = this.blocks[index];
     if (!block) return;
-
-    if (isSet(block)) {
-      const s = blockToSetEditState(block);
-      this.editSetReps = s.editSetReps;
-      this.editSetNoRest = s.editSetNoRest;
-      this.editSetRestDuration = s.editSetRestDuration;
-      this.editSetPassiveRest = s.editSetPassiveRest;
-      this.editSetRestIntensity = s.editSetRestIntensity;
-      this.editLabel = s.editLabel;
-    } else {
-      this.populateBlockForm(block);
-    }
+    this.selectedBlockIndex = index;
+    this.selectedChildIndex = -1;
+    if (isSet(block)) this.setEdit = blockToSetEditState(block);
+    else this.form = blockToFormState(block);
   }
 
   selectChildBlock(parentIndex: number, childIndex: number): void {
-    // Re-clicking the currently-selected child deselects it.
     if (this.selectedBlockIndex === parentIndex && this.selectedChildIndex === childIndex) {
-      this.selectedBlockIndex = -1;
-      this.selectedChildIndex = -1;
-      this.resetBlockForm();
+      this.clearSelection();
       return;
     }
+    const child = this.blocks[parentIndex]?.elements?.[childIndex];
+    if (!child) return;
     this.selectedBlockIndex = parentIndex;
     this.selectedChildIndex = childIndex;
-    const parent = this.blocks[parentIndex];
-    if (!parent?.elements?.[childIndex]) return;
-    this.populateBlockForm(parent.elements[childIndex]);
+    this.form = blockToFormState(child);
   }
 
-  deselectBlock(): void {
-    if (this.selectedChildIndex >= 0) {
-      // Go back to set-level selection
-      this.selectedChildIndex = -1;
-      this.selectBlock(this.selectedBlockIndex);
-    } else {
-      this.selectedBlockIndex = -1;
-      this.selectedChildIndex = -1;
-      this.resetBlockForm();
-    }
+  clearSelection(): void {
+    this.selectedBlockIndex = -1;
+    this.selectedChildIndex = -1;
+    this.form = defaultFormState();
   }
 
   dissociateSet(index: number): void {
@@ -314,10 +299,8 @@ export class WorkoutBuilderComponent implements OnInit {
     const set = blocks[index];
     if (!set?.elements) return;
     blocks.splice(index, 1, ...set.elements);
-    this.blocksSubject.next(blocks);
-    this.selectedBlockIndex = -1;
-    this.selectedChildIndex = -1;
-    this.resetBlockForm();
+    this.commit(blocks);
+    this.clearSelection();
   }
 
   removeChildBlock(parentIndex: number, childIndex: number): void {
@@ -327,79 +310,60 @@ export class WorkoutBuilderComponent implements OnInit {
     const updated = removeChildFromSet(parent, childIndex);
     if (updated === null) {
       blocks.splice(parentIndex, 1);
-      this.selectedBlockIndex = -1;
-      this.selectedChildIndex = -1;
-      this.resetBlockForm();
+      this.clearSelection();
     } else {
       blocks[parentIndex] = updated;
-      if (this.selectedChildIndex === childIndex) {
-        this.selectedChildIndex = -1;
-        this.selectBlock(parentIndex);
-      }
     }
-    this.blocksSubject.next(blocks);
+    this.commit(blocks);
+    if (updated && this.selectedBlockIndex === parentIndex && this.selectedChildIndex >= 0) {
+      this.selectedBlockIndex = -1;
+      this.selectBlock(parentIndex);
+    }
   }
 
   isSelectedBlockASet(): boolean {
-    if (this.selectedBlockIndex < 0) return false;
-    if (this.selectedChildIndex >= 0) return false; // editing a child, show block editor
+    if (this.selectedBlockIndex < 0 || this.selectedChildIndex >= 0) return false;
     const block = this.blocks[this.selectedBlockIndex];
     return !!block && isSet(block);
   }
 
-  private populateBlockForm(block: WorkoutBlock): void {
-    this.applyFormState(blockToFormState(block));
-  }
-
-  private applyFormState(s: BlockEditFormState): void {
-    this.editType = s.editType;
-    this.editLabel = s.editLabel;
-    this.editDurationMin = s.editDurationMin;
-    this.editDurationSec = s.editDurationSec;
-    this.editDistanceMeters = s.editDistanceMeters;
-    this.editIntensity = s.editIntensity;
-    this.editIntensityStart = s.editIntensityStart;
-    this.editIntensityEnd = s.editIntensityEnd;
-    this.editCadence = s.editCadence;
-    this.editZone = s.editZone;
-    this.editStrokeType = s.editStrokeType;
-    this.editEquipment = s.editEquipment;
-    this.editSendOffSeconds = s.editSendOffSeconds;
-  }
-
   dropBlock(event: CdkDragDrop<WorkoutBlock[]>): void {
+    if (event.previousIndex === event.currentIndex) return;
     const blocks = [...this.blocks];
     moveItemInArray(blocks, event.previousIndex, event.currentIndex);
-    this.blocksSubject.next(blocks);
+    this.commit(blocks);
+    this.clearSelection();
+    this.selectedForSet.clear();
   }
 
   // ── Set management ────────────────────────────────────────────────
 
   toggleSetSelection(index: number): void {
-    if (this.selectedForSet.has(index)) {
-      this.selectedForSet.delete(index);
-    } else {
-      this.selectedForSet.add(index);
-    }
+    if (this.selectedForSet.has(index)) this.selectedForSet.delete(index);
+    else this.selectedForSet.add(index);
   }
 
-  createSet(): void {
+  cancelSetForm(): void {
+    this.showSetForm = false;
+    this.selectedForSet.clear();
+  }
+
+  createSet(opts: SetCreateOptions): void {
     if (this.selectedForSet.size < 1) return;
     const indices = Array.from(this.selectedForSet).sort((a, b) => a - b);
-    const selectedBlocks = indices.map((i) => this.blocks[i]);
     const set = createSetBlock(
-      selectedBlocks,
-      this.setReps,
-      this.setNoRest,
-      this.setRestDuration,
-      this.setRestIntensity,
-      this.setPassiveRest,
+      indices.map((i) => this.blocks[i]),
+      opts.reps,
+      opts.noRest,
+      opts.restDuration,
+      opts.restIntensity,
+      opts.passiveRest,
     );
     const blocks = this.blocks.filter((_, i) => !this.selectedForSet.has(i));
     blocks.splice(indices[0], 0, set);
-    this.blocksSubject.next(blocks);
-    this.selectedForSet.clear();
-    this.showSetForm = false;
+    this.commit(blocks);
+    this.clearSelection();
+    this.cancelSetForm();
   }
 
   // ── Computed metrics ──────────────────────────────────────────────
@@ -416,10 +380,10 @@ export class WorkoutBuilderComponent implements OnInit {
     return formatTotalDuration(this.estimatedDuration);
   }
 
-  // ── Save ──────────────────────────────────────────────────────────
+  // ── Save & leave ──────────────────────────────────────────────────
 
   save(): void {
-    if (this.saving || !this.title.trim() || this.blocks.length === 0) return;
+    if (!this.canSave()) return;
     const training = buildTrainingSavePayload({
       title: this.title,
       description: this.description,
@@ -435,12 +399,13 @@ export class WorkoutBuilderComponent implements OnInit {
     op$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (result) => {
         this.saving = false;
+        this.savedSnapshot = this.snapshot();
         this.router.navigate(['/trainings', result.id]);
       },
       error: (err) => {
         this.saving = false;
         this.toast.show(
-          err?.error?.message || err?.message || 'Failed to save training. Please try again.',
+          err?.error?.message || err?.message || this.translate.instant('BUILDER.SAVE_FAILED'),
           'error',
         );
       },
@@ -462,33 +427,55 @@ export class WorkoutBuilderComponent implements OnInit {
     return null;
   }
 
+  private snapshot(): string {
+    const { title, description, sportType, trainingType } = this;
+    return JSON.stringify({ title, description, sportType, trainingType, b: this.blocks });
+  }
+
+  hasUnsavedChanges(): boolean {
+    return this.snapshot() !== this.savedSnapshot;
+  }
+
+  /** Used by the route's canDeactivate guard. */
+  confirmLeave(): boolean {
+    return (
+      !this.hasUnsavedChanges() || window.confirm(this.translate.instant('BUILDER.LEAVE_CONFIRM'))
+    );
+  }
+
+  @HostListener('window:beforeunload', ['$event'])
+  onBeforeUnload(event: BeforeUnloadEvent): void {
+    if (this.hasUnsavedChanges()) event.preventDefault();
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  onKeydown(event: KeyboardEvent): void {
+    if (!(event.ctrlKey || event.metaKey)) return;
+    const key = event.key.toLowerCase();
+    if (key === 's') {
+      event.preventDefault();
+      this.save();
+      return;
+    }
+    // Leave native undo to text fields; Ctrl+Z elsewhere undoes block edits.
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('input, textarea, select, [contenteditable]')) return;
+    if (key === 'z' && !event.shiftKey) {
+      event.preventDefault();
+      this.undo();
+    } else if ((key === 'z' && event.shiftKey) || key === 'y') {
+      event.preventDefault();
+      this.redo();
+    }
+  }
+
   // ── Helpers ───────────────────────────────────────────────────────
 
   isSet(block: WorkoutBlock): boolean {
     return isSet(block);
   }
 
-  isRamp(): boolean {
-    return this.editType === 'RAMP';
-  }
-
-  hideIntensity(): boolean {
-    return this.editType === 'FREE' || this.editType === 'PAUSE';
-  }
-
   blockColor(block: WorkoutBlock): string {
     return sharedGetBlockColor(block, this.sportType);
-  }
-
-  formatSeconds(sec: number): string {
-    return formatBlockSeconds(sec);
-  }
-
-  formatBlockDuration(block: WorkoutBlock): string {
-    return formatBlockSize(block);
-  }
-
-  private resetBlockForm(): void {
-    this.applyFormState(defaultFormState());
   }
 }

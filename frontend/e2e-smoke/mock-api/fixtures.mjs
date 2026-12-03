@@ -298,7 +298,7 @@ export function buildFixtures({ empty = false, role = 'COACH' } = {}) {
   const sessions = buildSessions();
   return {
     user,
-    trainings: structuredClone(TRAININGS),
+    trainings: structuredClone(TRAININGS).map((t) => ({ createdBy: 'u-me', ...t })),
     received: [],
     sessions,
     pmc: buildPmc(sessions),
@@ -357,7 +357,34 @@ export function buildFixtures({ empty = false, role = 'COACH' } = {}) {
         distanceCategory: 'TRI_HALF',
       },
     ],
-    plans: [],
+    plans: [
+      {
+        id: 'p-build',
+        title: 'FTP build — 4 weeks',
+        description: 'Two quality sessions a week, long ride on Saturday.',
+        sportType: 'CYCLING',
+        createdBy: 'u-me',
+        startDate: null,
+        durationWeeks: 4,
+        status: 'DRAFT',
+        athleteIds: [],
+        createdAt: isoDate(-3),
+        weeks: [
+          {
+            weekNumber: 1,
+            label: 'Base',
+            days: [
+              { dayOfWeek: 'TUESDAY', trainingIds: ['t-sweet-spot'], scheduledWorkoutIds: [] },
+              { dayOfWeek: 'THURSDAY', trainingIds: ['t-vo2'], scheduledWorkoutIds: [] },
+              { dayOfWeek: 'SATURDAY', trainingIds: ['t-endurance'], scheduledWorkoutIds: [] },
+            ],
+          },
+          { weekNumber: 2, days: [] },
+          { weekNumber: 3, days: [] },
+          { weekNumber: 4, label: 'Recovery', days: [] },
+        ],
+      },
+    ],
     groups: [],
     notifications: [
       {
@@ -369,7 +396,10 @@ export function buildFixtures({ empty = false, role = 'COACH' } = {}) {
         createdAt: isoDateTime(0, 8),
       },
     ],
-    athletes: [],
+    athletes: [
+      { id: 'u-2', displayName: 'BraveFalcon-7', alias: 'BraveFalcon-7', role: 'ATHLETE', ftp: 265, weightKg: 70, groups: [], clubs: [], hasCoach: true },
+      { id: 'u-3', displayName: 'CalmHeron-12', alias: 'CalmHeron-12', role: 'ATHLETE', ftp: 230, weightKg: 62, groups: [], clubs: [], hasCoach: true },
+    ],
     clubMembers: [
       { membershipId: 'm-1', userId: 'u-me', displayName: 'SwiftOtter-42', role: 'OWNER', joinedAt: '2026-02-01T10:00:00Z' },
       { membershipId: 'm-2', userId: 'u-2', displayName: 'BraveFalcon-7', role: 'MEMBER', joinedAt: '2026-03-04T10:00:00Z' },

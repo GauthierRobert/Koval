@@ -1,8 +1,11 @@
-import {describe, expect, it} from 'vitest';
-import {parseNotation, WorkoutNotationError} from './workout-notation-parser';
+import { describe, expect, it } from 'vitest';
+import {
+  parseNotation,
+  parseNotationToSets,
+  WorkoutNotationError,
+} from './workout-notation-parser';
 
 describe('WorkoutNotationParser', () => {
-
   // ── Primitives ────────────────────────────────────────────────────────────
 
   it('parses a STEADY block', () => {
@@ -14,7 +17,12 @@ describe('WorkoutNotationParser', () => {
   it('parses a RAMP block', () => {
     const { blocks } = parseNotation('10min60>90%');
     expect(blocks).toHaveLength(1);
-    expect(blocks[0]).toMatchObject({ type: 'RAMP', durationSeconds: 600, intensityStart: 60, intensityEnd: 90 });
+    expect(blocks[0]).toMatchObject({
+      type: 'RAMP',
+      durationSeconds: 600,
+      intensityStart: 60,
+      intensityEnd: 90,
+    });
     expect(blocks[0].intensityTarget).toBeUndefined();
   });
 
@@ -36,7 +44,11 @@ describe('WorkoutNotationParser', () => {
 
   it('parses COOLDOWN with intensity', () => {
     const { blocks } = parseNotation('10minC55%');
-    expect(blocks[0]).toMatchObject({ type: 'COOLDOWN', durationSeconds: 600, intensityTarget: 55 });
+    expect(blocks[0]).toMatchObject({
+      type: 'COOLDOWN',
+      durationSeconds: 600,
+      intensityTarget: 55,
+    });
   });
 
   it('parses FREE block', () => {
@@ -102,7 +114,7 @@ describe('WorkoutNotationParser', () => {
 
   it('N% inside interval becomes INTERVAL, not STEADY', () => {
     const { blocks } = parseNotation('3*(2min90%)');
-    blocks.forEach(b => expect(b.type).toBe('INTERVAL'));
+    blocks.forEach((b) => expect(b.type).toBe('INTERVAL'));
   });
 
   it('expands nested intervals', () => {
@@ -144,5 +156,34 @@ describe('WorkoutNotationParser', () => {
 
   it('throws on missing unit', () => {
     expect(() => parseNotation('10*5min')).toThrow(WorkoutNotationError);
+  });
+
+  it('throws on trailing garbage', () => {
+    expect(() => parseNotation('10min85%)')).toThrow(WorkoutNotationError);
+  });
+
+  // ── Friendly aliases & set-preserving parse ───────────────────────────────
+
+  it('accepts x / × as repeat and , / + as separators', () => {
+    const a = parseNotation('10minW60%, 3x(1min120% + 1minP)');
+    const b = parseNotation('10minW60% - 3×(1min120% - 1minP)');
+    expect(a.blocks.length).toBe(7);
+    expect(b.blocks).toEqual(a.blocks);
+  });
+
+  it('parseNotationToSets keeps repeats as a set block', () => {
+    const blocks = parseNotationToSets('10minW60% - 5x(3min 105% - 2min P) - 10min C55%');
+    expect(blocks.length).toBe(3);
+    const set = blocks[1];
+    expect(set.repetitions).toBe(5);
+    expect(set.elements?.map((e) => e.type)).toEqual(['INTERVAL', 'PAUSE']);
+    expect(set.elements?.[0].durationSeconds).toBe(180);
+    expect(blocks[2].type).toBe('COOLDOWN');
+  });
+
+  it('parseNotationToSets nests sets', () => {
+    const [outer] = parseNotationToSets('2x(3x(30s150%-30sP)-5minP)');
+    expect(outer.repetitions).toBe(2);
+    expect(outer.elements?.[0].repetitions).toBe(3);
   });
 });

@@ -43,13 +43,48 @@
   </div>
 }
 
+@if (sports.length > 1) {
+  <div class="sport-filter" role="radiogroup" [attr.aria-label]="'BUILDER.FIELD_SPORT' | translate">
+    <button
+      type="button"
+      role="radio"
+      [attr.aria-checked]="!sportFilter"
+      [class.active]="!sportFilter"
+      (click)="sportFilter = null"
+    >
+      {{ 'TRAINING_ACTION.FILTER_ALL_SPORTS' | translate }}
+    </button>
+    @for (s of sports; track s) {
+      <button
+        type="button"
+        role="radio"
+        [attr.aria-checked]="sportFilter === s"
+        [class.active]="sportFilter === s"
+        (click)="sportFilter = s"
+      >
+        {{ 'SPORT.' + s | translate }}
+      </button>
+    }
+  </div>
+}
+
 @if (filteredTrainings.length > 0) {
-  <div class="training-list">
+  <div
+    class="training-list"
+    role="listbox"
+    [attr.aria-label]="'TRAINING_ACTION.PLACEHOLDER_SEARCH' | translate"
+  >
     @for (t of filteredTrainings; track t.id) {
       <div
         class="training-item"
+        role="option"
+        tabindex="0"
+        [attr.aria-selected]="selectedTrainingId === t.id"
         [class.selected]="selectedTrainingId === t.id"
         (click)="onSelectTraining(t)"
+        (dblclick)="onChoose(t)"
+        (keydown.enter)="onChoose(t)"
+        (keydown.space)="$event.preventDefault(); onSelectTraining(t)"
       >
         <div class="training-item-header">
           <span class="training-title">{{ t.title }}</span>
@@ -74,6 +109,14 @@
             }
           </div>
         </div>
+        @if (t.estimatedDurationSeconds || t.estimatedTss) {
+          <div class="training-meta">
+            {{ formatDuration(t.estimatedDurationSeconds) }}
+            @if (t.estimatedTss) {
+              · {{ t.estimatedTss }} TSS
+            }
+          </div>
+        }
         @if (t.description) {
           <div class="training-description">{{ t.description }}</div>
         }

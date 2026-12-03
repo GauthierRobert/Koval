@@ -11,8 +11,13 @@
     >
       <div class="modal-header">
         <h3 id="workout-picker-title">
-          {{ 'PLANS.SELECT_WORKOUT' | translate }} — {{ 'PLANS.WEEK' | translate }}
-          {{ weekNumber }}, {{ DAY_LABELS[dayOfWeek] }}
+          {{
+            (currentTrainingId ? 'PLANS.PICKER_TITLE_REPLACE' : 'PLANS.PICKER_TITLE_ADD')
+              | translate
+          }}
+          <span class="picker-when"
+            >{{ DAY_LABELS[dayOfWeek] }} · {{ 'PLANS.WEEK' | translate }} {{ weekNumber }}</span
+          >
         </h3>
         <button class="close-btn" (click)="close()" [attr.aria-label]="'COMMON.CLOSE' | translate">
           &times;
@@ -25,18 +30,28 @@
           [searchQuery]="searchQuery"
           (searchChange)="onSearchChange($event)"
           (selectTraining)="onSelectTraining($event)"
+          (chooseTraining)="onChooseTraining($event)"
         />
+        <p class="picker-tip">{{ 'PLANS.PICKER_TIP' | translate }}</p>
 
-        <div class="form-row">
-          <label for="workout-picker-notes">{{ 'PLANS.DAY_NOTES_PLACEHOLDER' | translate }}</label>
-          <textarea
-            id="workout-picker-notes"
-            class="form-input"
-            [(ngModel)]="notes"
-            rows="2"
-            [placeholder]="'PLANS.DAY_NOTES_PLACEHOLDER' | translate"
-          ></textarea>
-        </div>
+        @if (!showNotes) {
+          <button type="button" class="link-btn" (click)="showNotes = true">
+            + {{ 'PLANS.ADD_DAY_NOTE' | translate }}
+          </button>
+        } @else {
+          <div class="form-row">
+            <label for="workout-picker-notes">{{
+              'PLANS.DAY_NOTES_PLACEHOLDER' | translate
+            }}</label>
+            <textarea
+              id="workout-picker-notes"
+              class="form-input"
+              [(ngModel)]="notes"
+              rows="2"
+              [placeholder]="'PLANS.DAY_NOTES_PLACEHOLDER' | translate"
+            ></textarea>
+          </div>
+        }
 
         <div class="modal-actions">
           @if (currentTrainingId) {
@@ -46,8 +61,13 @@
           }
           <div class="spacer"></div>
           <button class="btn-secondary" (click)="close()">{{ 'COMMON.CANCEL' | translate }}</button>
-          <button class="btn-primary" (click)="confirm()" [disabled]="!selectedTrainingId">
-            {{ 'COMMON.CONFIRM' | translate }}
+          <button
+            class="btn-primary"
+            (click)="confirm()"
+            [disabled]="!selectedTrainingId"
+            data-testid="picker-confirm"
+          >
+            {{ (currentTrainingId ? 'PLANS.PICKER_REPLACE' : 'PLANS.PICKER_ADD') | translate }}
           </button>
         </div>
       </div>
