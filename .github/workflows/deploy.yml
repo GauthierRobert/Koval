@@ -61,7 +61,7 @@ jobs:
           PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
         run: |
           optional=""
-          for name in POLAR_WEBHOOK_SECRET; do
+          for name in POLAR_WEBHOOK_SECRET SUUNTO_WEBHOOK_SECRET TOKEN_ENCRYPTION_KEY; do
             if gcloud secrets describe "$name" --project "$PROJECT_ID" >/dev/null 2>&1; then
               optional+="$name=$name:latest"$'\n'
             else

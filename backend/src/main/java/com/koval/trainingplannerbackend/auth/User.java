@@ -131,6 +131,44 @@ public class User {
         this.createdAt = LocalDateTime.now();
     }
 
+    // --- Third-party OAuth tokens: encrypted at rest by TokenCipher (fields hold the stored form) ---
+
+    public String getStravaAccessToken() { return TokenCipher.open(stravaAccessToken); }
+    public void setStravaAccessToken(String value) { this.stravaAccessToken = TokenCipher.seal(value); }
+
+    public String getStravaRefreshToken() { return TokenCipher.open(stravaRefreshToken); }
+    public void setStravaRefreshToken(String value) { this.stravaRefreshToken = TokenCipher.seal(value); }
+
+    public String getGarminAccessToken() { return TokenCipher.open(garminAccessToken); }
+    public void setGarminAccessToken(String value) { this.garminAccessToken = TokenCipher.seal(value); }
+
+    public String getGarminAccessTokenSecret() { return TokenCipher.open(garminAccessTokenSecret); }
+    public void setGarminAccessTokenSecret(String value) { this.garminAccessTokenSecret = TokenCipher.seal(value); }
+
+    public String getPolarAccessToken() { return TokenCipher.open(polarAccessToken); }
+    public void setPolarAccessToken(String value) { this.polarAccessToken = TokenCipher.seal(value); }
+
+    public String getPolarRefreshToken() { return TokenCipher.open(polarRefreshToken); }
+    public void setPolarRefreshToken(String value) { this.polarRefreshToken = TokenCipher.seal(value); }
+
+    public String getSuuntoAccessToken() { return TokenCipher.open(suuntoAccessToken); }
+    public void setSuuntoAccessToken(String value) { this.suuntoAccessToken = TokenCipher.seal(value); }
+
+    public String getSuuntoRefreshToken() { return TokenCipher.open(suuntoRefreshToken); }
+    public void setSuuntoRefreshToken(String value) { this.suuntoRefreshToken = TokenCipher.seal(value); }
+
+    public String getZwiftAccessToken() { return TokenCipher.open(zwiftAccessToken); }
+    public void setZwiftAccessToken(String value) { this.zwiftAccessToken = TokenCipher.seal(value); }
+
+    public String getZwiftRefreshToken() { return TokenCipher.open(zwiftRefreshToken); }
+    public void setZwiftRefreshToken(String value) { this.zwiftRefreshToken = TokenCipher.seal(value); }
+
+    public String getNolioAccessToken() { return TokenCipher.open(nolioAccessToken); }
+    public void setNolioAccessToken(String value) { this.nolioAccessToken = TokenCipher.seal(value); }
+
+    public String getNolioRefreshToken() { return TokenCipher.open(nolioRefreshToken); }
+    public void setNolioRefreshToken(String value) { this.nolioRefreshToken = TokenCipher.seal(value); }
+
     private Integer functionalThresholdPace;
     private Integer criticalSwimSpeed;
     private Integer pace5k;
