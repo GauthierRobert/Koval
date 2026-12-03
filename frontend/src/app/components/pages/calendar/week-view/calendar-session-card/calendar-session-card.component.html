@@ -54,11 +54,13 @@
         <span class="metric-val">{{ session.tss || '&#x2014;' }}</span>
         <span class="metric-unit">TSS</span>
       </div>
-      <span class="metric-sep"></span>
-      <div class="metric">
-        <span class="metric-val">{{ session.avgPower | number: '1.0-0' }}W</span>
-        <span class="metric-unit">PWR</span>
-      </div>
+      @if (session.avgPower > 0) {
+        <span class="metric-sep"></span>
+        <div class="metric">
+          <span class="metric-val">{{ session.avgPower | number: '1.0-0' }}W</span>
+          <span class="metric-unit">PWR</span>
+        </div>
+      }
     </div>
   </div>
 </div>

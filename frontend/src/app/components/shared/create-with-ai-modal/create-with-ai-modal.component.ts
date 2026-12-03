@@ -1,16 +1,32 @@
-import {ChangeDetectionStrategy, Component, EventEmitter, inject, Input, OnChanges, Output, SimpleChanges} from '@angular/core';
-import {CommonModule} from '@angular/common';
-import {FormsModule} from '@angular/forms';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
-import {ActionContext, ActionResult, AIActionService, AIActionType} from '../../../services/ai-action.service';
-import {ClubGroup, ClubService} from '../../../services/club.service';
-import {ClubSessionService} from '../../../services/club-session.service';
-import {ZoneService} from '../../../services/zone.service';
-import {ZoneSystem} from '../../../services/zone';
-import {TrainingService} from '../../../services/training.service';
-import {Training, TRAINING_TYPE_COLORS, TRAINING_TYPE_LABELS, TrainingType} from '../../../models/training.model';
-import {SPORT_BANNER_COLORS} from '../../../models/plan.model';
-import {BehaviorSubject, combineLatest, map, Observable} from 'rxjs';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  EventEmitter,
+  inject,
+  Input,
+  OnChanges,
+  Output,
+  SimpleChanges,
+} from '@angular/core';
+import { A11yModule } from '@angular/cdk/a11y';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import {
+  ActionContext,
+  ActionResult,
+  AIActionService,
+  AIActionType,
+} from '../../../services/ai-action.service';
+import { ClubGroup, ClubService } from '../../../services/club.service';
+import { ClubSessionService } from '../../../services/club-session.service';
+import { ZoneService } from '../../../services/zone.service';
+import { ZoneSystem } from '../../../services/zone';
+import { TrainingService } from '../../../services/training.service';
+import { Training, TRAINING_TYPE_COLORS, TrainingType } from '../../../models/training.model';
+import { SPORT_BANNER_COLORS } from '../../../models/plan.model';
+import { BehaviorSubject, combineLatest, map, Observable } from 'rxjs';
+import { CloseOnEscapeDirective } from '../close-on-escape/close-on-escape.directive';
 
 interface ModalState {
   loading: boolean;
@@ -22,7 +38,7 @@ interface ModalState {
 @Component({
   selector: 'app-create-with-ai-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule],
+  imports: [A11yModule, CloseOnEscapeDirective, CommonModule, FormsModule, TranslateModule],
   templateUrl: './create-with-ai-modal.component.html',
   styleUrl: './create-with-ai-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -32,7 +48,8 @@ export class CreateWithAiModalComponent implements OnChanges {
   @Input() actionType: AIActionType = 'TRAINING_WITH_SESSION';
   @Input() context: ActionContext = {};
   @Input() label = 'Create with AI';
-  @Input() sessionInfo: { scheduledAt?: string; sport?: string; clubGroupName?: string } | null = null;
+  @Input() sessionInfo: { scheduledAt?: string; sport?: string; clubGroupName?: string } | null =
+    null;
 
   @Output() closed = new EventEmitter<void>();
   @Output() created = new EventEmitter<ActionResult>();
@@ -101,8 +118,10 @@ export class CreateWithAiModalComponent implements OnChanges {
   }
 
   get showTagSelector(): boolean {
-    return (this.actionType === 'TRAINING_WITH_SESSION' || this.actionType === 'TRAINING_CREATION')
-        && !!this.context.clubId;
+    return (
+      (this.actionType === 'TRAINING_WITH_SESSION' || this.actionType === 'TRAINING_CREATION') &&
+      !!this.context.clubId
+    );
   }
 
   get showSelectTab(): boolean {
@@ -130,14 +149,18 @@ export class CreateWithAiModalComponent implements OnChanges {
         });
       }
       if (this.showSelectTab) {
-        this.trainingService.trainings$.subscribe((trainings) => this.trainingsSubject.next(trainings));
+        this.trainingService.trainings$.subscribe((trainings) =>
+          this.trainingsSubject.next(trainings),
+        );
         this.trainingService.loadTrainings();
       }
     }
   }
 
   onSportChange(): void {
-    const filtered = this.allZoneSystemsSubject.value.filter((z) => z.sportType === this.selectedSport);
+    const filtered = this.allZoneSystemsSubject.value.filter(
+      (z) => z.sportType === this.selectedSport,
+    );
     this.filteredZoneSystemsSubject.next(filtered);
     const defaultSystem = filtered.find((z) => z.defaultForSport);
     this.selectedZoneSystemId = defaultSystem?.id ?? '';
@@ -159,7 +182,13 @@ export class CreateWithAiModalComponent implements OnChanges {
 
   confirmSelection(): void {
     const state = this.stateSubject.value;
-    if (!this.selectedTrainingId || state.loading || !this.context.clubId || !this.context.sessionId) return;
+    if (
+      !this.selectedTrainingId ||
+      state.loading ||
+      !this.context.clubId ||
+      !this.context.sessionId
+    )
+      return;
 
     this.patchState({ loading: true, errorMessage: '', aiMessage: '', successMessage: '' });
 
@@ -176,7 +205,8 @@ export class CreateWithAiModalComponent implements OnChanges {
         error: (err) => {
           this.patchState({
             loading: false,
-            errorMessage: err?.error?.message ?? this.translate.instant('CREATE_WITH_AI.ERROR_FAILED_LINK'),
+            errorMessage:
+              err?.error?.message ?? this.translate.instant('CREATE_WITH_AI.ERROR_FAILED_LINK'),
           });
         },
       });
@@ -207,7 +237,8 @@ export class CreateWithAiModalComponent implements OnChanges {
       error: (err) => {
         this.patchState({
           loading: false,
-          errorMessage: err?.error?.message ?? this.translate.instant('CREATE_WITH_AI.ERROR_UNEXPECTED'),
+          errorMessage:
+            err?.error?.message ?? this.translate.instant('CREATE_WITH_AI.ERROR_UNEXPECTED'),
         });
       },
     });
@@ -219,15 +250,17 @@ export class CreateWithAiModalComponent implements OnChanges {
   }
 
   sportColor(sport: string): { bg: string; border: string; text: string } {
-    return SPORT_BANNER_COLORS[sport] ?? { bg: 'rgba(255,157,0,0.15)', border: '#ff9d00', text: '#ff9d00' };
+    return (
+      SPORT_BANNER_COLORS[sport] ?? {
+        bg: 'rgba(255,157,0,0.15)',
+        border: '#ff9d00',
+        text: '#ff9d00',
+      }
+    );
   }
 
   getTypeColor(type: string): string {
     return TRAINING_TYPE_COLORS[type as TrainingType] || '#888';
-  }
-
-  getTypeLabel(type: string): string {
-    return TRAINING_TYPE_LABELS[type as TrainingType] || type;
   }
 
   private patchState(patch: Partial<ModalState>): void {

@@ -71,7 +71,7 @@
 }
 
 .m-condition.neutral {
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 /* ── Schedule Table ── */
@@ -107,7 +107,7 @@
 .week-nav-btn {
   background: none;
   border: 1px solid var(--glass-border);
-  color: var(--accent-color);
+  color: var(--accent-text);
   border-radius: 4px;
   padding: 0 6px;
   cursor: pointer;
@@ -191,7 +191,7 @@
 }
 
 .t-status.pending {
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .schedule-type-badge {
@@ -273,7 +273,7 @@
 .toggle-btn.active {
   background: var(--accent-subtle);
   border-color: var(--accent-border);
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .volume-chart-host {
@@ -351,7 +351,7 @@
 .sm-badge.tss {
   background: var(--accent-subtle);
   border: 1px solid var(--accent-border);
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .sm-badge.if {

@@ -1,6 +1,7 @@
+import { toLocalDateTimeString } from '../utils/date.utils';
 import { DestroyRef, inject, Injectable } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { BehaviorSubject, Observable } from 'rxjs';
+import { BehaviorSubject, Observable, ReplaySubject } from 'rxjs';
 import { filter, map, tap } from 'rxjs/operators';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { SessionSummary } from './workout-execution.service';
@@ -319,12 +320,42 @@ export class HistoryService {
     this.selectedSessionSubject.next(session);
   }
 
+  /**
+   * Select a session by id, fetching it when it is not among the loaded weeks (deep links,
+   * notifications, or activities imported with an older date).
+   */
+  selectSessionById(id: string): void {
+    const loaded =
+      this.historyStateSubject.value.sessions.find((s) => s.id === id) ??
+      this.sessionsSubject.value.find((s) => s.id === id);
+    if (loaded) {
+      this.selectedSessionSubject.next(loaded);
+      return;
+    }
+    if (this.selectedSessionSubject.value?.id === id) return;
+    this.http.get<RawSavedSession>(`${this.apiUrl}/${id}`).subscribe({
+      next: (raw) => this.selectedSessionSubject.next(this.parseSession(raw)),
+      error: () => this.selectedSessionSubject.next(null),
+    });
+  }
+
   setSelectedSession(session: SavedSession) {
     this.selectedSessionSubject.next(session);
   }
 
-  saveSession(summary: SessionSummary, fitBuffer?: ArrayBuffer): void {
+  /**
+   * @param completedAt when the activity actually happened (e.g. from an imported FIT file);
+   *   omitted, the server records the time of saving.
+   */
+  saveSession(
+    summary: SessionSummary,
+    fitBuffer?: ArrayBuffer,
+    completedAt?: Date,
+  ): Observable<SavedSession> {
+    // Emits the saved session once it is stored (and, with a FIT file, once its metrics are in).
+    const result = new ReplaySubject<SavedSession>(1);
     const payload = {
+      ...(completedAt ? { completedAt: toLocalDateTimeString(completedAt) } : {}),
       title: summary.title,
       totalDurationSeconds: summary.totalDuration,
       avgPower: summary.avgPower,
@@ -370,23 +401,39 @@ export class HistoryService {
           }
         }
         if (bufferToUpload) {
+          // The FIT upload recomputes metrics server-side: refresh just this session rather than
+          // reloading the recent window, which would drop an older imported activity.
           this.metricsService.uploadFit(saved.id, bufferToUpload).subscribe({
-            next: () => this.loadInitialWindow(),
-            error: () => {},
+            next: () =>
+              this.http.get<RawSavedSession>(`${this.apiUrl}/${saved.id}`).subscribe({
+                next: (raw) => result.next(this.replaceSession(this.parseSession(raw))),
+                error: () => result.next(session),
+                complete: () => result.complete(),
+              }),
+            error: () => {
+              result.next(session);
+              result.complete();
+            },
           });
+        } else {
+          result.next(session);
+          result.complete();
         }
       },
-      error: () => {
-        const session: SavedSession = {
-          ...summary,
-          id: `session_${Date.now()}`,
-          date: new Date(),
-          syncedToStrava: false,
-          syncedToGarmin: false,
-        };
-        this.sessionsSubject.next([session, ...this.sessionsSubject.value]);
-      },
+      // Failures surface through the error interceptor / caller; nothing is invented locally.
+      error: (err) => result.error(err),
     });
+    return result.asObservable();
+  }
+
+  /** Swap a refreshed session into every list it appears in; returns it for chaining. */
+  private replaceSession(updated: SavedSession): SavedSession {
+    const swap = (s: SavedSession) => (s.id === updated.id ? updated : s);
+    this.sessionsSubject.next(this.sessionsSubject.value.map(swap));
+    this.patchHistory({ sessions: this.historyStateSubject.value.sessions.map(swap) });
+    if (this.selectedSessionSubject.value?.id === updated.id)
+      this.selectedSessionSubject.next(updated);
+    return updated;
   }
 
   /**

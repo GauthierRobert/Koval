@@ -107,18 +107,28 @@ class CoachInviteServiceTest {
             InviteCode result = service.generateInviteCode("c1", List.of("g1"), 5, null, "  hello123 ");
 
             assertEquals("HELLO123", result.getCode());
-            // Custom code shouldn't trigger uniqueness lookup
-            verify(inviteCodeRepository, never()).findByCode(any());
+            verify(inviteCodeRepository).findByCode("HELLO123");
         }
 
         @Test
-        void coach_nullGroupIds_yieldsEmptyList() {
+        void coach_customCodeAlreadyTaken_throwsValidation() {
+            when(userRepository.findById("c1")).thenReturn(Optional.of(coach("c1")));
+            when(inviteCodeRepository.findByCode("BEGINNERS")).thenReturn(Optional.of(new InviteCode()));
+
+            assertThrows(ValidationException.class,
+                    () -> service.generateInviteCode("c1", List.of("g1"), 5, null, "beginners"));
+            verify(inviteCodeRepository, never()).save(any());
+        }
+
+        @Test
+        void coach_withoutGroups_throwsValidation() {
             when(userRepository.findById("c1")).thenReturn(Optional.of(coach("c1")));
 
-            InviteCode result = service.generateInviteCode("c1", null, 5, null, "ABC123");
-
-            assertNotNull(result.getGroupIds());
-            assertTrue(result.getGroupIds().isEmpty());
+            assertThrows(ValidationException.class,
+                    () -> service.generateInviteCode("c1", null, 5, null, "ABC123"));
+            assertThrows(ValidationException.class,
+                    () -> service.generateInviteCode("c1", List.of(), 5, null, "ABC123"));
+            verify(inviteCodeRepository, never()).save(any());
         }
 
         @Test
@@ -129,7 +139,7 @@ class CoachInviteServiceTest {
             when(inviteCodeRepository.findByCode(any())).thenReturn(Optional.of(existing));
 
             assertThrows(ValidationException.class,
-                    () -> service.generateInviteCode("c1", List.of(), 5, null, null));
+                    () -> service.generateInviteCode("c1", List.of("g1"), 5, null, null));
         }
     }
 
@@ -207,6 +217,16 @@ class CoachInviteServiceTest {
         }
 
         @Test
+        void codeWithoutGroups_throwsValidationAndDoesNotCountAUse() {
+            when(userService.getUserById("a1")).thenReturn(athlete("a1"));
+            InviteCode code = validCode("ABCDEF", "c1", List.of());
+            when(inviteCodeRepository.findByCode("ABCDEF")).thenReturn(Optional.of(code));
+
+            assertThrows(ValidationException.class, () -> service.redeemInviteCode("a1", "ABCDEF"));
+            verify(inviteCodeRepository, never()).save(any());
+        }
+
+        @Test
         void validRedeem_addsAthleteToAllGroupsAndIncrementsUsage() {
             when(userService.getUserById("a1")).thenReturn(athlete("a1"));
             InviteCode code = validCode("ABCDEF", "c1", List.of("g1", "g2"));
@@ -226,7 +246,7 @@ class CoachInviteServiceTest {
         @Test
         void codeIsTrimmedAndUppercasedBeforeLookup() {
             when(userService.getUserById("a1")).thenReturn(athlete("a1"));
-            InviteCode code = validCode("ABCDEF", "c1", List.of());
+            InviteCode code = validCode("ABCDEF", "c1", List.of("g1"));
             when(inviteCodeRepository.findByCode("ABCDEF")).thenReturn(Optional.of(code));
             when(userRepository.findById("a1")).thenReturn(Optional.of(athlete("a1")));
 

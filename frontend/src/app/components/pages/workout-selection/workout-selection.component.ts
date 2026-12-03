@@ -1,25 +1,27 @@
-import {ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit} from '@angular/core';
-import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {CommonModule} from '@angular/common';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
-import {TrainingService} from '../../../services/training.service';
-import {TrainingFilterService} from '../../../services/training-filter.service';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { CommonModule } from '@angular/common';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TrainingService } from '../../../services/training.service';
+import { TrainingFilterService } from '../../../services/training-filter.service';
 import {
   SPORT_OPTIONS,
   SportFilter,
   Training,
   TRAINING_TYPE_COLORS,
-  TRAINING_TYPE_LABELS,
   TRAINING_TYPES,
   TrainingType,
 } from '../../../models/training.model';
-import {Observable, of} from 'rxjs';
-import {catchError, map, shareReplay, switchMap} from 'rxjs/operators';
-import {ActivatedRoute, RouterModule} from '@angular/router';
-import {WorkoutVisualizationComponent} from '../../shared/workout-visualization/workout-visualization.component';
-import {SidebarComponent} from '../../layout/sidebar/sidebar.component';
-import {FilterPillOption, FilterPillsComponent} from '../../shared/filter-pills/filter-pills.component';
-import {CreateWithAiModalComponent} from '../../shared/create-with-ai-modal/create-with-ai-modal.component';
+import { Observable, of } from 'rxjs';
+import { catchError, map, shareReplay, switchMap } from 'rxjs/operators';
+import { ActivatedRoute, RouterModule } from '@angular/router';
+import { WorkoutVisualizationComponent } from '../../shared/workout-visualization/workout-visualization.component';
+import { SidebarComponent } from '../../layout/sidebar/sidebar.component';
+import {
+  FilterPillOption,
+  FilterPillsComponent,
+} from '../../shared/filter-pills/filter-pills.component';
+import { CreateWithAiModalComponent } from '../../shared/create-with-ai-modal/create-with-ai-modal.component';
 
 @Component({
   selector: 'app-workout-selection',
@@ -58,21 +60,19 @@ export class WorkoutSelectionComponent implements OnInit {
   selectedTraining$: Observable<Training | null> = this.route.paramMap.pipe(
     map((p) => p.get('id')),
     switchMap((id) =>
-      id
-        ? this.trainingService.getTrainingById(id).pipe(catchError(() => of(null)))
-        : of(null),
+      id ? this.trainingService.getTrainingById(id).pipe(catchError(() => of(null))) : of(null),
     ),
     shareReplay({ bufferSize: 1, refCount: true }),
   );
 
   /** True when the URL is bare `/trainings` (no id). Used by CSS to flip mobile layout. */
-  isListView$: Observable<boolean> = this.route.paramMap.pipe(
-    map((p) => !p.has('id')),
-  );
+  isListView$: Observable<boolean> = this.route.paramMap.pipe(map((p) => !p.has('id')));
 
   sourceOptions$: Observable<FilterPillOption[]> = this.trainingService.receivedTrainings$.pipe(
     map((received) => {
-      const options: FilterPillOption[] = [{ label: this.translate.instant('WORKOUT_SELECTION.SOURCE_MY_TRAININGS'), value: 'mine' }];
+      const options: FilterPillOption[] = [
+        { label: this.translate.instant('WORKOUT_SELECTION.SOURCE_MY_TRAININGS'), value: 'mine' },
+      ];
       const origins = new Set<string>();
       received.forEach((r) => {
         if (r.originName) origins.add(r.originName);
@@ -83,19 +83,22 @@ export class WorkoutSelectionComponent implements OnInit {
   );
 
   readonly sportOptions: FilterPillOption[] = SPORT_OPTIONS.map((o) => ({
-    label: o.label,
+    label: `SPORT.${o.value}`,
     value: o.value,
   }));
 
   readonly typeOptions: FilterPillOption[] = TRAINING_TYPES.map((t) => ({
-    label: TRAINING_TYPE_LABELS[t] || t,
+    label: `TRAINING_TYPE.${t}`,
     value: t,
     color: TRAINING_TYPE_COLORS[t] || '#888',
   }));
 
   tagOptions$: Observable<FilterPillOption[]> = this.filterService.availableTags$.pipe(
     map((tags) => [
-      { label: this.translate.instant('WORKOUT_SELECTION.TAG_MY_WORKOUTS'), value: '__mine__' } as FilterPillOption,
+      {
+        label: this.translate.instant('WORKOUT_SELECTION.TAG_MY_WORKOUTS'),
+        value: '__mine__',
+      } as FilterPillOption,
       ...tags.map((tag) => ({ label: tag, value: tag }) as FilterPillOption),
     ]),
   );

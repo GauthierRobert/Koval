@@ -318,6 +318,12 @@ export class WorkoutDetailModalComponent {
     return sharedHasSwimMeta(block) || !!block.cadenceTarget;
   }
 
+  /** True when someone other than the current user (i.e. a coach) scheduled the workout. */
+  isAssignedByOther(workout: ScheduledWorkout): boolean {
+    const me = this.authService.currentUser?.id;
+    return !!workout.assignedBy && !!me && workout.assignedBy !== me;
+  }
+
   calculateIntensityValue(percent: number | undefined, training: Training): string {
     if (percent === undefined) return '0';
     const user = this.authService.currentUser;

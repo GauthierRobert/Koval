@@ -1,15 +1,25 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
+import { A11yModule } from '@angular/cdk/a11y';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
 import { AthleteProfile } from '../../../../services/pacing.service';
 import { GpxUploadZoneComponent } from '../gpx-upload-zone/gpx-upload-zone.component';
 import { DisciplineSelectorComponent } from '../discipline-selector/discipline-selector.component';
+import { CloseOnEscapeDirective } from '../../../shared/close-on-escape/close-on-escape.directive';
 
 @Component({
   selector: 'app-pacing-settings-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, GpxUploadZoneComponent, DisciplineSelectorComponent],
+  imports: [
+    A11yModule,
+    CloseOnEscapeDirective,
+    CommonModule,
+    FormsModule,
+    TranslateModule,
+    GpxUploadZoneComponent,
+    DisciplineSelectorComponent,
+  ],
   templateUrl: './pacing-settings-modal.component.html',
   styleUrl: './pacing-settings-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

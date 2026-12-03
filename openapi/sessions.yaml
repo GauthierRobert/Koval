@@ -41,6 +41,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CompletedSession"
+        "400":
+          description: >-
+            SESSION_DUPLICATE when an activity with the same completedAt and
+            totalDurationSeconds already exists for the athlete (re-upload of the same file).
+            Send completedAt (local date-time) for imported activities; omitted, the server
+            uses the time of saving.
 
   /api/sessions?page:
     get:

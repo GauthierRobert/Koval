@@ -6,6 +6,7 @@ import {
   OnInit,
   Output,
 } from '@angular/core';
+import { A11yModule } from '@angular/cdk/a11y';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
@@ -19,7 +20,7 @@ import { targetLabelKey } from '../test-display.utils';
 @Component({
   selector: 'app-apply-references-confirm-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule],
+  imports: [A11yModule, CommonModule, FormsModule, TranslateModule],
   templateUrl: './apply-references-confirm-modal.component.html',
   styleUrl: './apply-references-confirm-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

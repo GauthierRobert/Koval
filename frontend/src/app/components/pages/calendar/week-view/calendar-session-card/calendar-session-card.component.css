@@ -14,7 +14,10 @@
   box-shadow: var(--shadow-glass);
   border: none;
   overflow: hidden;
-  transition: background 0.25s var(--ease-spring-gentle), border-color 0.25s var(--ease-spring-gentle), box-shadow 0.25s var(--ease-spring-gentle);
+  transition:
+    background 0.25s var(--ease-spring-gentle),
+    border-color 0.25s var(--ease-spring-gentle),
+    box-shadow 0.25s var(--ease-spring-gentle);
 }
 
 .workout-card::before {
@@ -40,7 +43,9 @@
 }
 
 /* ── Card kind: Standalone session ─────────────────────────────────── */
-.workout-card--session::before { background: var(--info-color); }
+.workout-card--session::before {
+  background: var(--info-color);
+}
 .workout-card--session {
   background: var(--info-subtle);
   border-color: var(--info-border);
@@ -112,21 +117,24 @@
 
 .workout-title {
   font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 0.75rem;
-  line-height: 1.2;
+  font-weight: 700;
+  font-size: 0.78rem;
+  line-height: 1.25;
   color: var(--text-color);
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
 }
 
 /* ── Metrics row ──────────────────────────────────────────────────── */
 .metrics-row {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-around;
   align-items: baseline;
-  gap: 0.35rem;
+  gap: 0.15rem 0.35rem;
   padding: 0.25rem 0 0.1rem;
 }
 
@@ -150,7 +158,9 @@
   font-weight: 700;
 }
 
+/* Dots dangle at line starts once the row wraps; the flex gap separates metrics. */
 .metric-sep {
+  display: none;
   width: 2px;
   height: 2px;
   border-radius: 50%;

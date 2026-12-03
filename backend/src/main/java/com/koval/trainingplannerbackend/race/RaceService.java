@@ -229,9 +229,15 @@ public class RaceService {
         return gpxParser.parseWithCoordinates(new ByteArrayInputStream(gpxBytes));
     }
 
+    /**
+     * Sports present in the catalog. Races without a sport yet (e.g. created by title while AI
+     * completion failed) are left out: they cannot be browsed by sport, and a null facet breaks
+     * the catalog UI.
+     */
     @Cacheable("raceSportFacets")
     public List<RaceController.SportFacet> getSportFacets() {
         Aggregation agg = Aggregation.newAggregation(
+                Aggregation.match(Criteria.where("sport").nin(null, "")),
                 Aggregation.group("sport")
                         .count().as("raceCount")
                         .addToSet("country").as("countries"),
@@ -253,7 +259,8 @@ public class RaceService {
     @Cacheable(value = "raceCountryFacets", key = "#sport")
     public List<RaceController.CountryFacet> getCountryFacets(String sport) {
         Aggregation agg = Aggregation.newAggregation(
-                Aggregation.match(org.springframework.data.mongodb.core.query.Criteria.where("sport").regex("^" + java.util.regex.Pattern.quote(sport) + "$", "i")),
+                Aggregation.match(Criteria.where("sport").regex("^" + java.util.regex.Pattern.quote(sport) + "$", "i")
+                        .and("country").nin(null, "")),
                 Aggregation.group("country")
                         .count().as("raceCount"),
                 Aggregation.project("raceCount")

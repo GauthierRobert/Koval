@@ -1,7 +1,9 @@
-import {ChangeDetectionStrategy, Component, EventEmitter, Input, Output} from '@angular/core';
-import {CommonModule} from '@angular/common';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { TranslateModule } from '@ngx-translate/core';
 
 export interface FilterPillOption {
+  /** Display text — a translation key or plain text (plain text renders unchanged). */
   label: string;
   value: string | null;
   color?: string;
@@ -10,7 +12,7 @@ export interface FilterPillOption {
 @Component({
   selector: 'app-filter-pills',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, TranslateModule],
   templateUrl: './filter-pills.component.html',
   styleUrl: './filter-pills.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

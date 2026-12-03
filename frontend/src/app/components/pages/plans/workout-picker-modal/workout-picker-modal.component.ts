@@ -1,15 +1,31 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, OnChanges } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+  OnChanges,
+} from '@angular/core';
+import { A11yModule } from '@angular/cdk/a11y';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
 import { TrainingSearchListComponent } from '../../../shared/training-action-modal/training-search-list/training-search-list.component';
 import { Training } from '../../../../models/training.model';
 import { DayOfWeek, DAY_LABELS } from '../../../../models/plan.model';
+import { CloseOnEscapeDirective } from '../../../shared/close-on-escape/close-on-escape.directive';
 
 @Component({
   selector: 'app-workout-picker-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, TrainingSearchListComponent],
+  imports: [
+    A11yModule,
+    CloseOnEscapeDirective,
+    CommonModule,
+    FormsModule,
+    TranslateModule,
+    TrainingSearchListComponent,
+  ],
   templateUrl: './workout-picker-modal.component.html',
   styleUrl: './workout-picker-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -100,7 +100,7 @@
 
 .tooltip-type {
   font-size: 9px;
-  color: var(--accent-color);
+  color: var(--accent-text);
   font-weight: bold;
 }
 
@@ -112,7 +112,7 @@
 
 .tooltip-watts {
   font-size: 16px;
-  color: var(--accent-color);
+  color: var(--accent-text);
   font-weight: 600;
 }
 
@@ -125,28 +125,26 @@
   margin-top: 4px;
 }
 
-.block-bar[data-type="FREE"] {
-  background: repeating-linear-gradient(45deg,
-      #666,
-      #666 10px,
-      #555 10px,
-      #555 20px) !important;
+.block-bar[data-type='FREE'] {
+  background: repeating-linear-gradient(45deg, #666, #666 10px, #555 10px, #555 20px) !important;
 }
 
-.block-bar[data-type="PAUSE"] {
-  background: repeating-linear-gradient(45deg,
-      rgba(99, 110, 114, 0.2),
-      rgba(99, 110, 114, 0.2) 10px,
-      var(--overlay-10) 10px,
-      var(--overlay-10) 20px) !important;
+.block-bar[data-type='PAUSE'] {
+  background: repeating-linear-gradient(
+    45deg,
+    rgba(99, 110, 114, 0.2),
+    rgba(99, 110, 114, 0.2) 10px,
+    var(--overlay-10) 10px,
+    var(--overlay-10) 20px
+  ) !important;
   border: 1px dashed var(--overlay-20);
 }
 
-.block-bar[data-type="WARMUP"] {
+.block-bar[data-type='WARMUP'] {
   backdrop-filter: blur(4px) saturate(1.4);
 }
 
-.block-bar[data-type="COOLDOWN"] {
+.block-bar[data-type='COOLDOWN'] {
   backdrop-filter: blur(4px) saturate(1.4);
 }
 

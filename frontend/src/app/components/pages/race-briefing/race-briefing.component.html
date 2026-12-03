@@ -25,7 +25,9 @@
           <h1 class="bf-title">{{ b.race.title }}</h1>
           <div class="bf-meta">
             @if (b.race.scheduledDate) {
-              <span class="bf-meta-item bf-date">{{ b.race.scheduledDate }}</span>
+              <span class="bf-meta-item bf-date">{{
+                b.race.scheduledDate | date: 'fullDate'
+              }}</span>
             }
             @if (b.race.location) {
               <span class="bf-meta-item"
@@ -33,7 +35,7 @@
               >
             }
             @if (b.race.sport) {
-              <span class="bf-meta-item bf-pill">{{ b.race.sport }}</span>
+              <span class="bf-meta-item bf-pill">{{ 'SPORT.' + b.race.sport | translate }}</span>
             }
             @if (b.race.distance) {
               <span class="bf-meta-item">{{ b.race.distance }}</span>
@@ -162,7 +164,9 @@
               @for (target of b.targetZones; track target.sportType) {
                 <div class="bf-zones-block">
                   <div class="bf-zones-head">
-                    <span class="bf-zones-sport">{{ target.sportType }}</span>
+                    <span class="bf-zones-sport">{{
+                      'SPORT.' + target.sportType | translate
+                    }}</span>
                     <span class="bf-zones-ref">
                       {{ target.referenceName ?? target.referenceType }}
                       {{ target.referenceUnit ? '(' + target.referenceUnit + ')' : '' }}

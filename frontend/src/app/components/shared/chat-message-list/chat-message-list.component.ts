@@ -1,4 +1,5 @@
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { uiLocale } from '../../../utils/locale.util';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -62,6 +63,7 @@ export class ChatMessageListComponent {
   @ViewChild('viewport') private viewport?: CdkVirtualScrollViewport;
 
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly translate = inject(TranslateService);
 
   draft = '';
   menuOpen = false;
@@ -75,7 +77,16 @@ export class ChatMessageListComponent {
 
   readonly isGroupStart = isGroupStart;
   readonly isNewDay = isNewDay;
-  readonly formatChatDate = formatChatDate;
+  formatChatDate(isoDate: string): string {
+    return formatChatDate(
+      isoDate,
+      {
+        today: this.translate.instant('CHAT.DATE_TODAY'),
+        yesterday: this.translate.instant('CHAT.DATE_YESTERDAY'),
+      },
+      uiLocale(),
+    );
+  }
 
   trackById = (_index: number, msg: ChatMessage): string => msg.id;
 

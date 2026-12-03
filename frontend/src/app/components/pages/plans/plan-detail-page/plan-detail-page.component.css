@@ -23,7 +23,7 @@
 }
 
 .back-link:hover {
-  color: var(--accent-color);
+  color: var(--accent-text);
   background: var(--accent-subtle);
 }
 
@@ -94,7 +94,7 @@
   align-items: center;
   justify-content: center;
   background: var(--accent-subtle);
-  color: var(--accent-color);
+  color: var(--accent-text);
   flex-shrink: 0;
   box-shadow: inset 0 0 0 1px var(--accent-border);
 }
@@ -193,7 +193,7 @@
 }
 
 .btn-edit-inline:hover {
-  color: var(--accent-color);
+  color: var(--accent-text);
   background: var(--accent-subtle);
   border-color: var(--accent-border);
 }
@@ -618,7 +618,7 @@
 
 .analytics-week-label {
   font-size: var(--text-xs);
-  color: var(--accent-color);
+  color: var(--accent-text);
   font-weight: var(--weight-semibold);
 }
 
@@ -719,7 +719,7 @@
 
 .week-label {
   font-size: var(--text-sm);
-  color: var(--accent-color);
+  color: var(--accent-text);
   font-weight: var(--weight-semibold);
 }
 
@@ -767,7 +767,7 @@
 }
 
 .btn-edit-week:hover {
-  color: var(--accent-color);
+  color: var(--accent-text);
   background: var(--accent-subtle);
   border-color: var(--accent-border);
 }
@@ -918,7 +918,7 @@
 .day-add-more:hover {
   border-style: solid;
   border-color: var(--accent-border);
-  color: var(--accent-color);
+  color: var(--accent-text);
   background: var(--accent-subtle);
 }
 
@@ -990,7 +990,7 @@
 
 .day-slot.editable:hover .day-add-hint {
   opacity: 1;
-  color: var(--accent-color);
+  color: var(--accent-text);
   transform: scale(1.15);
 }
 

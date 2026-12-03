@@ -227,7 +227,7 @@ import { FeedCommentsSectionComponent } from './feed-comments-section.component'
       font-weight: 600;
       text-transform: uppercase;
       letter-spacing: 0.05em;
-      color: var(--accent-color);
+      color: var(--accent-text);
     }
     .announcement-time {
       font-size: 9px;
@@ -264,7 +264,7 @@ import { FeedCommentsSectionComponent } from './feed-comments-section.component'
       font-weight: 500;
     }
     .ann-action-link:hover {
-      color: var(--accent-color);
+      color: var(--accent-text);
     }
     .ann-action-link--danger:hover {
       color: var(--danger-color);
@@ -361,7 +361,7 @@ import { FeedCommentsSectionComponent } from './feed-comments-section.component'
       border-radius: var(--radius-sm);
     }
     .ann-file-icon {
-      color: var(--accent-color);
+      color: var(--accent-text);
       flex-shrink: 0;
       display: inline-flex;
     }
@@ -397,7 +397,7 @@ import { FeedCommentsSectionComponent } from './feed-comments-section.component'
     }
     .ann-file-dl:hover {
       background: var(--glass-bg);
-      color: var(--accent-color);
+      color: var(--accent-text);
     }
   `,
 })

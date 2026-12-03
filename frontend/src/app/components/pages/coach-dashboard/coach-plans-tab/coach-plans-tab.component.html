@@ -25,7 +25,7 @@
                 >
               }
               <span class="status-badge" [style.background]="statusColor(plan.status)">
-                {{ plan.status }}
+                {{ 'PLANS.STATUS_' + plan.status | translate }}
               </span>
             </div>
             <div class="plan-progress-bar">

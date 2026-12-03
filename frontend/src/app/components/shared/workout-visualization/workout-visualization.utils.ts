@@ -1,8 +1,17 @@
-import {Training, TrainingType, TRAINING_TYPE_COLORS, TRAINING_TYPE_LABELS, SPORT_OPTIONS, WorkoutBlock} from '../../../models/training.model';
-import {User} from '../../../services/auth.service';
-import {formatPace as sharedFormatPace} from '../format/format.utils';
+import {
+  Training,
+  TrainingType,
+  TRAINING_TYPE_COLORS,
+  WorkoutBlock,
+} from '../../../models/training.model';
+import { User } from '../../../services/auth.service';
+import { formatPace as sharedFormatPace } from '../format/format.utils';
 
-export function intensityValueFromUser(percent: number | undefined, training: Training, user: User | null): string {
+export function intensityValueFromUser(
+  percent: number | undefined,
+  training: Training,
+  user: User | null,
+): string {
   if (percent === undefined || percent === 0) return '-';
 
   if (training.sportType === 'CYCLING') {
@@ -24,20 +33,19 @@ export function intensityValueFromUser(percent: number | undefined, training: Tr
   return percent.toString() + '%';
 }
 
-export function sportLabelFor(training: Training | null): string {
-  if (!training) return '';
-  const opt = SPORT_OPTIONS.find(o => o.value === training.sportType);
-  return opt?.label ?? training.sportType;
-}
-
 export function sportColorFor(training: Training | null): string {
   if (!training) return 'var(--text-muted)';
   switch (training.sportType) {
-    case 'SWIMMING': return '#06b6d4';
-    case 'CYCLING': return '#22c55e';
-    case 'RUNNING': return '#f97316';
-    case 'BRICK': return '#a855f7';
-    default: return 'var(--text-muted)';
+    case 'SWIMMING':
+      return '#06b6d4';
+    case 'CYCLING':
+      return '#22c55e';
+    case 'RUNNING':
+      return '#f97316';
+    case 'BRICK':
+      return '#a855f7';
+    default:
+      return 'var(--text-muted)';
   }
 }
 
@@ -49,17 +57,16 @@ export function sportUnitFor(training: Training | null): string {
   return '%';
 }
 
-export function trainingTypeLabelFor(training: Training | null): string {
-  if (!training?.trainingType) return '';
-  return TRAINING_TYPE_LABELS[training.trainingType as TrainingType] ?? training.trainingType;
-}
-
 export function trainingTypeColorFor(training: Training | null): string {
   if (!training?.trainingType) return 'var(--accent-color)';
   return TRAINING_TYPE_COLORS[training.trainingType as TrainingType] ?? 'var(--accent-color)';
 }
 
-export function blockClipPath(block: WorkoutBlock, maxIntensity: number, getEffective: (b: WorkoutBlock, t: 'START' | 'END') => number): string {
+export function blockClipPath(
+  block: WorkoutBlock,
+  maxIntensity: number,
+  getEffective: (b: WorkoutBlock, t: 'START' | 'END') => number,
+): string {
   if (block.type !== 'RAMP') return 'none';
 
   const startVal = getEffective(block, 'START');
@@ -102,7 +109,7 @@ export function blockHeightPercent(block: WorkoutBlock, maxIntensity: number): n
 }
 
 export function maxFlatIntensity(flatBlocks: WorkoutBlock[]): number {
-  const intensities = flatBlocks.flatMap(b => [
+  const intensities = flatBlocks.flatMap((b) => [
     effectiveIntensity(b, 'TARGET'),
     effectiveIntensity(b, 'START'),
     effectiveIntensity(b, 'END'),
@@ -167,5 +174,5 @@ export function blockEstimateDisplay(
     distanceEstimated = est > 0;
   }
 
-  return {duration, durationEstimated, distance, distanceEstimated};
+  return { duration, durationEstimated, distance, distanceEstimated };
 }

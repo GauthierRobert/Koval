@@ -1,13 +1,15 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
+import { A11yModule } from '@angular/cdk/a11y';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
 import { ClubTrainingSession } from '../../../../../../../services/club.service';
+import { CloseOnEscapeDirective } from '../../../../../../shared/close-on-escape/close-on-escape.directive';
 
 @Component({
   selector: 'app-cancel-session-dialogs',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule],
+  imports: [A11yModule, CloseOnEscapeDirective, CommonModule, FormsModule, TranslateModule],
   templateUrl: './cancel-session-dialogs.component.html',
   styleUrl: './cancel-session-dialogs.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

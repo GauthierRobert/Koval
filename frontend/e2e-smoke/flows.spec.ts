@@ -1,0 +1,360 @@
+import { expect, resetMockApi, test } from './fixtures';
+
+test.describe('workout library', () => {
+  test.beforeEach(() => resetMockApi());
+
+  test('search narrows the list and clear filters restores it', async ({ page, problems }) => {
+    await page.goto('/trainings');
+    const items = page.locator('.history-item');
+    await expect(items).toHaveCount(6);
+
+    const search = page.getByPlaceholder('Search workouts');
+    await search.fill('vo2');
+    await expect(items).toHaveCount(1);
+
+    await search.fill('no such workout');
+    await expect(page.getByText('No workouts match your filters')).toBeVisible();
+    await page.getByRole('button', { name: 'Clear filters' }).click();
+    await expect(items).toHaveCount(6);
+    await expect(search).toHaveValue('');
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('a new workout can be built and saved', async ({ page, problems, isMobile }) => {
+    test.skip(isMobile, 'three-panel builder flow is exercised on desktop');
+    await page.goto('/trainings/new');
+    const create = page.getByRole('button', { name: 'Create', exact: true });
+    await expect(create).toBeDisabled();
+    await expect(page.getByText('Add a title and at least one block to save')).toBeVisible();
+
+    await page.getByLabel('Title', { exact: true }).fill('Smoke test tempo');
+    await expect(page.getByText('Add at least one block to save')).toBeVisible();
+    await page.getByRole('button', { name: 'Add block' }).click();
+
+    await expect(create).toBeEnabled();
+    await create.click();
+    await expect(page).toHaveURL(/\/trainings(\/|$)/);
+    await page.goto('/trainings');
+    await expect(page.locator('.history-item', { hasText: 'Smoke test tempo' })).toBeVisible();
+    expect(problems.errors).toEqual([]);
+  });
+});
+
+test.describe('dashboard getting started', () => {
+  test.beforeEach(() => resetMockApi({ empty: true }));
+
+  test('guides a new account and can be dismissed', async ({ page, problems }) => {
+    await page.goto('/dashboard');
+    const card = page.getByRole('region', { name: 'Get started with Koval' });
+    await expect(card).toBeVisible();
+
+    await card.getByRole('button', { name: /Connect Strava/ }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    await card.getByRole('button', { name: 'Hide this checklist' }).click();
+    await expect(card).toHaveCount(0);
+    await page.reload();
+    await expect(page.locator('#main-content')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Get started with Koval' })).toHaveCount(0);
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('is hidden for an established account', async ({ page, problems }) => {
+    await resetMockApi();
+    await page.goto('/dashboard');
+    await expect(page.getByText('Sweet spot 3x12').first()).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Get started with Koval' })).toHaveCount(0);
+    expect(problems.errors).toEqual([]);
+  });
+});
+
+test.describe('dialogs', () => {
+  test.beforeEach(() => resetMockApi());
+
+  test('Escape closes the new goal dialog', async ({ page, problems }) => {
+    await page.goto('/goals');
+    await page
+      .getByRole('button', { name: /New goal/ })
+      .first()
+      .click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('keyboard focus moves into a dialog and stays there', async ({ page, problems }) => {
+    await page.goto('/goals');
+    await page.getByRole('button', { name: /New goal/ }).first().click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    for (let i = 0; i < 12; i++) {
+      await page.keyboard.press('Tab');
+      expect(
+        await page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]')),
+      ).toBe(true);
+    }
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('Escape closes the create club dialog', async ({ page, problems }) => {
+    await page.goto('/clubs');
+    await page
+      .getByRole('button', { name: /Create club/ })
+      .first()
+      .click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(problems.errors).toEqual([]);
+  });
+});
+
+test.describe('calendar', () => {
+  test.beforeEach(() => resetMockApi());
+
+  test('flags yesterday’s unfinished workout as missed', async ({ page, problems, isMobile }) => {
+    test.skip(isMobile, 'week grid assertions target the desktop layout');
+    await page.goto('/calendar');
+    await expect(page.locator('.status-badge--missed')).toHaveCount(1);
+    await expect(page.locator('.status-badge--missed')).toHaveText(/missed/i);
+    expect(problems.errors).toEqual([]);
+  });
+});
+
+test.describe('command palette', () => {
+  test.beforeEach(() => resetMockApi());
+
+  test('navigates to a destination by keyword', async ({ page, problems, isMobile }) => {
+    test.skip(isMobile, 'keyboard shortcut is desktop-only');
+    await page.goto('/dashboard');
+    await expect(page.locator('#main-content')).toBeVisible();
+    await expect(page.locator('app-nav')).toBeVisible();
+    // Retry the shortcut until the palette opens: under load the first keypress can land
+    // before the shell's keyboard listener is attached.
+    const dialog = page.getByRole('dialog');
+    await expect(async () => {
+      if ((await dialog.count()) === 0) await page.keyboard.press('Control+k');
+      await expect(dialog).toBeVisible({ timeout: 1000 });
+    }).toPass({ timeout: 10000 });
+    const input = page.getByPlaceholder(/search/i).last();
+    await input.fill('volume');
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/analytics\/volume$/);
+    expect(problems.errors).toEqual([]);
+  });
+});
+
+test.describe('scheduling from the calendar', () => {
+  test.beforeEach(() => resetMockApi());
+
+  test('the day "+" opens on existing workouts and schedules one', async ({
+    page,
+    problems,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'week grid assertions target the desktop layout');
+    await page.goto('/calendar');
+    await page.locator('.add-btn').nth(5).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.locator('[data-testid="tab-select"]')).toHaveClass(/active/);
+    await dialog.getByText('Recovery spin').first().click();
+    await dialog.getByRole('button', { name: 'Schedule', exact: true }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.locator('.workout-card', { hasText: 'Recovery spin' })).toHaveCount(2);
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('the workout detail never shows a raw user id', async ({ page, problems, isMobile }) => {
+    test.skip(isMobile, 'week grid assertions target the desktop layout');
+    await page.goto('/calendar');
+    await page.locator('.workout-card', { hasText: 'Sweet spot' }).first().click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toContainText('Planned');
+    await expect(dialog).not.toContainText('u-me');
+    expect(problems.errors).toEqual([]);
+  });
+});
+
+test.describe('notifications', () => {
+  test.beforeEach(() => resetMockApi());
+
+  test('the panel lists notifications and closes on Escape', async ({
+    page,
+    problems,
+    isMobile,
+  }) => {
+    await page.goto('/dashboard');
+    await expect(page.locator('#main-content')).toBeVisible();
+    const name = 'Notifications, 1 unread';
+    const trigger = page.getByRole('button', { name, exact: true });
+    await (isMobile ? trigger.last() : trigger.first()).click();
+    const panel = page.getByRole('dialog', { name: 'Notifications' });
+    await expect(panel).toContainText('New workout assigned');
+    await page.keyboard.press('Escape');
+    await expect(panel).toHaveCount(0);
+    expect(problems.errors).toEqual([]);
+  });
+});
+
+test.describe('French locale', () => {
+  test.beforeEach(() => resetMockApi());
+
+  test('workout types and sports are translated', async ({ page, problems, isMobile }) => {
+    await page.addInitScript(() => localStorage.setItem('lang', 'fr'));
+    await page.goto('/trainings');
+    if (!isMobile) {
+      await expect(page.getByRole('button', { name: 'Seuil', exact: true })).toBeVisible();
+    }
+    await expect(page.locator('.history-item', { hasText: 'Recovery spin' })).toContainText(
+      /récupération/i,
+    );
+    expect(problems.errors).toEqual([]);
+  });
+});
+
+test.describe('training plans', () => {
+  test.beforeEach(() => resetMockApi());
+
+  test('the create form explains its disabled button and cancels on Escape', async ({
+    page,
+    problems,
+  }) => {
+    await page.goto('/plans');
+    await page
+      .getByRole('button', { name: /New plan/ })
+      .first()
+      .click();
+    const form = page.getByRole('form', { name: 'Create training plan' });
+    await expect(page.getByLabel('Title')).toBeFocused();
+    await expect(page.getByRole('button', { name: /New plan/ })).toHaveCount(0);
+    const create = form.getByRole('button', { name: 'Create', exact: true });
+    await expect(create).toBeDisabled();
+    await expect(form).toContainText('Add a title to create the plan');
+    await page.getByLabel('Title').fill('Base block');
+    await expect(create).toBeEnabled();
+    await page.keyboard.press('Escape');
+    await expect(form).toHaveCount(0);
+    expect(problems.errors).toEqual([]);
+  });
+});
+
+test.describe('club gazette', () => {
+  test.beforeEach(() => resetMockApi());
+
+  test('a session recap must pick one of the member’s sessions before publishing', async ({
+    page,
+    problems,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'three-column composer is exercised on desktop');
+    await page.goto('/clubs/c-1');
+    await page.getByRole('tab', { name: 'Gazette' }).click();
+    await page
+      .getByRole('button', { name: /Contribute to draft/ })
+      .first()
+      .click();
+    await page.getByRole('button', { name: /Session recap/ }).click();
+    await page.locator('textarea').first().fill('Great ride with the crew!');
+    const publish = page.getByRole('button', { name: 'Publish', exact: true });
+    await expect(publish).toBeDisabled();
+    await expect(page.locator('#gazette-publish-hint')).toHaveText('Choose the session to publish');
+    const picker = page.getByLabel('Club session');
+    // Only the session this member joined is offered (plus the placeholder).
+    await expect(picker.locator('option')).toHaveCount(2);
+    await expect(picker.locator('option').nth(1)).toContainText('Saturday group ride');
+    await picker.selectOption({ index: 1 });
+    await expect(publish).toBeEnabled();
+    expect(problems.errors).toEqual([]);
+  });
+});
+
+test.describe('race catalog', () => {
+  test.beforeEach(() => resetMockApi());
+
+  test('a goal search with no match offers to add the race, pre-filled', async ({
+    page,
+    problems,
+  }) => {
+    await page.goto('/goals');
+    await page.getByRole('button', { name: /New goal/ }).first().click();
+    await page.getByLabel(/race/i).first().fill('Nowhere Gran Fondo');
+    await page.getByRole('link', { name: 'add it to the race catalog' }).click();
+    await expect(page).toHaveURL(/\/races$/);
+    await expect(page.locator('.rp-create-input')).toHaveValue('Nowhere Gran Fondo');
+    expect(problems.errors).toEqual([]);
+  });
+});
+
+test.describe('coach invite link', () => {
+  test.beforeEach(() => resetMockApi());
+
+  test('asks before joining, then points to the calendar', async ({ page, problems }) => {
+    await page.goto('/join/ABC123');
+    await expect(page.getByRole('heading', { name: 'Join your coach' })).toBeVisible();
+    await expect(page.getByText('ABC123')).toBeVisible();
+    await page.getByRole('button', { name: 'Join', exact: true }).click();
+    await expect(page.getByRole('heading', { name: "You're in!" })).toBeVisible();
+    await page.getByRole('button', { name: 'Open my calendar' }).click();
+    await expect(page).toHaveURL(/\/calendar$/);
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('explains an invite that can no longer be used', async ({ page, problems }) => {
+    await page.goto('/join/EXPIRED');
+    await page.getByRole('button', { name: 'Join', exact: true }).click();
+    await expect(page.locator('.join-card [role="alert"]')).toContainText(
+      "This invite can't be used anymore",
+    );
+    // The rejected redemption is the scenario under test, not a problem.
+    const unexpected = problems.errors.filter((e) => !e.includes('/api/coach/redeem-invite'));
+    expect(unexpected).toEqual([]);
+    problems.errors.length = 0;
+  });
+});
+
+test.describe('activity import', () => {
+  test.beforeEach(() => resetMockApi());
+
+  test('a FIT file opens its analysis on the date it was recorded, once', async ({
+    page,
+    problems,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'list + analysis side by side is a desktop layout');
+    // Real recording shared with the backend tests (Playwright runs from frontend/).
+    const fit = `${process.cwd()}/../backend/src/test/resources/fit/morning_run_strava.fit`;
+    await page.goto('/history');
+    await page.locator('[data-testid="fit-upload-input"]').setInputFiles(fit);
+    // Parse + save + FIT upload + refresh can take a moment under a full parallel run.
+    await expect(page).toHaveURL(/\/history\/s-new-/, { timeout: 15000 });
+    await expect(page.getByText('Sunday, May 31, 2026').first()).toBeVisible();
+
+    await page.locator('[data-testid="fit-upload-input"]').setInputFiles(fit);
+    await expect(page.locator('.import-error')).toContainText('already in your history');
+    // The rejected re-upload is the scenario under test, not a problem.
+    const unexpected = problems.errors.filter((e) => !e.includes('400 POST') || !e.includes('/api/sessions'));
+    expect(unexpected).toEqual([]);
+    problems.errors.length = 0;
+  });
+});
+
+test.describe('club gazette reader', () => {
+  test.beforeEach(() => resetMockApi());
+
+  test('members can comment on a published edition', async ({ page, problems }) => {
+    await page.goto('/clubs/c-1');
+    await page.getByRole('tab', { name: 'Gazette' }).click();
+    await page.locator('[class*="edition"]', { hasText: /#11/ }).first().click();
+    await expect(page.getByRole('heading', { name: 'Comments (0)' })).toBeVisible();
+    const post = page.getByRole('button', { name: 'Post comment' });
+    await expect(post).toBeDisabled();
+    await page.getByLabel('Your comment').fill('Nice edition!');
+    await page.keyboard.press('Control+Enter');
+    await expect(page.getByText('Nice edition!')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Comments (1)' })).toBeVisible();
+    expect(problems.errors).toEqual([]);
+  });
+});

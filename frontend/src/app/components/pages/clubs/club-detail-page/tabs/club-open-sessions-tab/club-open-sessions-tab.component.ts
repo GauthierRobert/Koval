@@ -9,6 +9,7 @@ import {
   OnInit,
   Output,
 } from '@angular/core';
+import { A11yModule } from '@angular/cdk/a11y';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -34,11 +35,14 @@ import { MeetingPointPickerComponent } from '../../../../../shared/meeting-point
 import { SessionCardComponent } from '../../../../../shared/session-card/session-card.component';
 import { SessionFormPayload } from '../club-sessions-tab/session-form-mapper';
 import { uiLocale } from '../../../../../../utils/locale.util';
+import { CloseOnEscapeDirective } from '../../../../../shared/close-on-escape/close-on-escape.directive';
 
 @Component({
   selector: 'app-club-open-sessions-tab',
   standalone: true,
   imports: [
+    A11yModule,
+    CloseOnEscapeDirective,
     CommonModule,
     FormsModule,
     TranslateModule,

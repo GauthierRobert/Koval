@@ -41,9 +41,11 @@
               <h1 class="club-name">{{ club.name }}</h1>
               @if (club.currentMembershipStatus) {
                 <span class="club-name-status">
-                  {{ getMembershipLabel(club.currentMembershipStatus) }}
-                  @if (club.currentMemberRole) {
-                    <span> · {{ club.currentMemberRole }}</span>
+                  <!-- Active members see their role ('Owner', 'Member'…); others their status ('Pending'). -->
+                  @if (club.currentMemberRole && club.currentMembershipStatus !== 'PENDING') {
+                    {{ 'MEMBERSHIPS.ROLE_' + club.currentMemberRole | translate }}
+                  } @else {
+                    {{ getMembershipLabel(club.currentMembershipStatus) }}
                   }
                 </span>
               }
@@ -92,13 +94,15 @@
             <span
               class="badge badge--visibility"
               [class.badge--private]="club.visibility === 'PRIVATE'"
-              >{{ club.visibility }}</span
+              >{{ 'CLUBS_LIST.VIS_' + club.visibility | translate }}</span
             >
             @if (club.currentMembershipStatus) {
               <span class="badge badge--role">
-                {{ getMembershipLabel(club.currentMembershipStatus) }}
-                @if (club.currentMemberRole) {
-                  <span> · {{ club.currentMemberRole }}</span>
+                <!-- Active members see their role ('Owner', 'Member'…); others their status ('Pending'). -->
+                @if (club.currentMemberRole && club.currentMembershipStatus !== 'PENDING') {
+                  {{ 'MEMBERSHIPS.ROLE_' + club.currentMemberRole | translate }}
+                } @else {
+                  {{ getMembershipLabel(club.currentMembershipStatus) }}
                 }
               </span>
             }
@@ -179,8 +183,7 @@
             [class.active]="activeTab === tab.id"
             (click)="selectTab(tab.id, activeTab)"
           >
-            <span class="tab-label-full">{{ tab.label | translate }}</span>
-            <span class="tab-label-short">{{ tab.shortLabel | translate }}</span>
+            {{ tab.label | translate }}
           </button>
         }
       </div>

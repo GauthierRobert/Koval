@@ -117,6 +117,7 @@
             <div class="rc-edit-field">
               <label>{{ 'RACES.EDIT_FIELD_TITLE' | translate }}</label>
               <input
+                [attr.aria-label]="'RACES.EDIT_FIELD_TITLE' | translate"
                 class="rc-input"
                 [ngModel]="editForm.title"
                 (ngModelChange)="onEditFormFieldChange('title', $event)"
@@ -125,6 +126,7 @@
             <div class="rc-edit-field">
               <label>{{ 'RACES.EDIT_FIELD_SPORT' | translate }}</label>
               <select
+                [attr.aria-label]="'RACES.EDIT_FIELD_SPORT' | translate"
                 class="rc-input"
                 [ngModel]="editForm.sport"
                 (ngModelChange)="onEditFormFieldChange('sport', $event)"
@@ -139,6 +141,7 @@
             <div class="rc-edit-field">
               <label>{{ 'RACES.EDIT_FIELD_LOCATION' | translate }}</label>
               <input
+                [attr.aria-label]="'RACES.EDIT_FIELD_LOCATION' | translate"
                 class="rc-input"
                 [ngModel]="editForm.location"
                 (ngModelChange)="onEditFormFieldChange('location', $event)"
@@ -147,6 +150,7 @@
             <div class="rc-edit-field">
               <label>{{ 'RACES.EDIT_FIELD_COUNTRY' | translate }}</label>
               <input
+                [attr.aria-label]="'RACES.EDIT_FIELD_COUNTRY' | translate"
                 class="rc-input"
                 [ngModel]="editForm.country"
                 (ngModelChange)="onEditFormFieldChange('country', $event)"
@@ -155,6 +159,7 @@
             <div class="rc-edit-field">
               <label>{{ 'RACES.EDIT_FIELD_DISTANCE' | translate }}</label>
               <input
+                [attr.aria-label]="'RACES.EDIT_FIELD_DISTANCE' | translate"
                 class="rc-input"
                 [ngModel]="editForm.distance"
                 (ngModelChange)="onEditFormFieldChange('distance', $event)"
@@ -164,6 +169,7 @@
             <div class="rc-edit-field">
               <label>{{ 'RACES.EDIT_FIELD_SCHEDULED_DATE' | translate }}</label>
               <input
+                [attr.aria-label]="'RACES.EDIT_FIELD_SCHEDULED_DATE' | translate"
                 class="rc-input"
                 type="date"
                 [ngModel]="editForm.scheduledDate"
@@ -173,6 +179,7 @@
             <div class="rc-edit-field">
               <label>{{ 'RACES.EDIT_FIELD_ELEVATION' | translate }}</label>
               <input
+                [attr.aria-label]="'RACES.EDIT_FIELD_ELEVATION' | translate"
                 class="rc-input"
                 type="number"
                 [ngModel]="editForm.elevationGainM"
@@ -182,6 +189,7 @@
             <div class="rc-edit-field">
               <label>{{ 'RACES.EDIT_FIELD_SWIM' | translate }}</label>
               <input
+                [attr.aria-label]="'RACES.EDIT_FIELD_SWIM' | translate"
                 class="rc-input"
                 type="number"
                 [ngModel]="editForm.swimDistanceM"
@@ -191,6 +199,7 @@
             <div class="rc-edit-field">
               <label>{{ 'RACES.EDIT_FIELD_BIKE' | translate }}</label>
               <input
+                [attr.aria-label]="'RACES.EDIT_FIELD_BIKE' | translate"
                 class="rc-input"
                 type="number"
                 [ngModel]="editForm.bikeDistanceM"
@@ -200,6 +209,7 @@
             <div class="rc-edit-field">
               <label>{{ 'RACES.EDIT_FIELD_RUN' | translate }}</label>
               <input
+                [attr.aria-label]="'RACES.EDIT_FIELD_RUN' | translate"
                 class="rc-input"
                 type="number"
                 [ngModel]="editForm.runDistanceM"
@@ -209,6 +219,7 @@
             <div class="rc-edit-field rc-edit-field--full">
               <label>{{ 'RACES.EDIT_FIELD_WEBSITE' | translate }}</label>
               <input
+                [attr.aria-label]="'RACES.EDIT_FIELD_WEBSITE' | translate"
                 class="rc-input"
                 [ngModel]="editForm.website"
                 (ngModelChange)="onEditFormFieldChange('website', $event)"
@@ -218,6 +229,7 @@
             <div class="rc-edit-field rc-edit-field--full">
               <label>{{ 'RACES.EDIT_FIELD_DESCRIPTION' | translate }}</label>
               <textarea
+                [attr.aria-label]="'RACES.EDIT_FIELD_DESCRIPTION' | translate"
                 class="rc-input rc-textarea"
                 [ngModel]="editForm.description"
                 (ngModelChange)="onEditFormFieldChange('description', $event)"

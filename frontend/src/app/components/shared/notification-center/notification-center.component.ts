@@ -6,6 +6,7 @@ import {
   OnInit,
   Output,
 } from '@angular/core';
+import { A11yModule } from '@angular/cdk/a11y';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
@@ -13,17 +14,26 @@ import {
   NotificationCenterService,
   PersistedNotification,
 } from '../../../services/notification-center.service';
+import { CloseOnEscapeDirective } from '../close-on-escape/close-on-escape.directive';
 
 @Component({
   selector: 'app-notification-center',
   standalone: true,
-  imports: [CommonModule, TranslateModule],
+  imports: [A11yModule, CommonModule, TranslateModule, CloseOnEscapeDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="notif-center-overlay" (click)="closed.emit()">
-      <div class="notif-center-panel glass" (click)="$event.stopPropagation()">
+    <div class="notif-center-overlay" (click)="closed.emit()" (appCloseOnEscape)="closed.emit()">
+      <div
+        class="notif-center-panel glass"
+        role="dialog"
+        cdkTrapFocus
+        cdkTrapFocusAutoCapture
+        aria-modal="true"
+        aria-labelledby="notif-center-title"
+        (click)="$event.stopPropagation()"
+      >
         <div class="notif-center-header">
-          <h3>{{ 'NOTIFICATION_CENTER.TITLE' | translate }}</h3>
+          <h3 id="notif-center-title">{{ 'NOTIFICATION_CENTER.TITLE' | translate }}</h3>
           <div class="notif-center-actions">
             @if ((center.unreadCount$ | async) ?? 0; as unread) {
               @if (unread > 0) {
@@ -55,7 +65,14 @@ import {
                 />
               </svg>
             </button>
-            <button class="close-btn" (click)="closed.emit()">&times;</button>
+            <button
+              class="close-btn"
+              type="button"
+              (click)="closed.emit()"
+              [attr.aria-label]="'COMMON.CLOSE' | translate"
+            >
+              &times;
+            </button>
           </div>
         </div>
 
@@ -88,15 +105,27 @@ import {
   `,
   styles: [
     `
+      /* Mobile: the bell lives in the top header, so the panel drops from the top-right. */
       .notif-center-overlay {
         position: fixed;
         inset: 0;
-        background: rgba(0, 0, 0, 0.45);
+        background: color-mix(in srgb, var(--overlay-backdrop) 55%, transparent);
         display: flex;
         justify-content: flex-end;
         align-items: flex-start;
         padding: 70px 16px 16px;
         z-index: 1000;
+      }
+      /* Desktop: the bell sits at the foot of the sidebar, so open the panel right beside it. */
+      @media (min-width: 769px) {
+        .notif-center-overlay {
+          justify-content: flex-start;
+          align-items: flex-end;
+          padding: 16px 16px 16px calc(var(--sidebar-width) + 12px);
+        }
+        :host(.nc-rail) .notif-center-overlay {
+          padding-left: 80px;
+        }
       }
       .notif-center-panel {
         width: 380px;
@@ -112,7 +141,7 @@ import {
         align-items: center;
         justify-content: space-between;
         padding: 14px 16px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        border-bottom: 1px solid var(--overlay-10);
       }
       .notif-center-header h3 {
         margin: 0;
@@ -126,7 +155,7 @@ import {
       .link-btn {
         background: none;
         border: none;
-        color: var(--accent-color);
+        color: var(--accent-text);
         cursor: pointer;
         font-size: 12px;
         padding: 4px 6px;
@@ -147,7 +176,7 @@ import {
       }
       .icon-btn:hover {
         opacity: 1;
-        background: rgba(255, 255, 255, 0.06);
+        background: var(--overlay-5);
       }
       .close-btn {
         background: none;
@@ -174,15 +203,15 @@ import {
         align-items: flex-start;
         gap: 8px;
         padding: 12px 16px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        border-bottom: 1px solid var(--overlay-5);
         cursor: pointer;
         transition: background 0.15s;
       }
       .notif-item:hover {
-        background: rgba(255, 255, 255, 0.04);
+        background: var(--overlay-5);
       }
       .notif-item.unread {
-        background: rgba(94, 177, 255, 0.06);
+        background: color-mix(in srgb, var(--info-color) 8%, transparent);
       }
       .notif-item.unread .notif-title {
         font-weight: 600;

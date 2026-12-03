@@ -96,13 +96,13 @@ h3 {
 
 .type-chip:hover {
   border-color: var(--chip-color);
-  color: var(--chip-color);
+  color: color-mix(in srgb, var(--chip-color) var(--text-tint-mix), var(--text-tint-target));
 }
 
 .type-chip.active {
   background: color-mix(in srgb, var(--chip-color) 15%, transparent);
   border-color: var(--chip-color);
-  color: var(--chip-color);
+  color: color-mix(in srgb, var(--chip-color) var(--text-tint-mix), var(--text-tint-target));
 }
 
 /* Buttons */
@@ -142,7 +142,7 @@ h3 {
 
 .btn-ghost:hover {
   border-color: var(--accent-color, #ff9d00);
-  color: var(--accent-color, #ff9d00);
+  color: var(--accent-text);
 }
 
 .btn-ghost.full-width {
@@ -161,7 +161,7 @@ h3 {
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 1px;
-  color: var(--accent-color, #ff9d00);
+  color: var(--accent-text);
   margin-bottom: 0.5rem;
   font-family: var(--font-display);
 }
@@ -203,13 +203,13 @@ h3 {
 
 .eq-chip:hover {
   border-color: var(--accent-color, #ff9d00);
-  color: var(--accent-color, #ff9d00);
+  color: var(--accent-text);
 }
 
 .eq-chip.active {
   background: color-mix(in srgb, var(--accent-color, #ff9d00) 15%, transparent);
   border-color: var(--accent-color, #ff9d00);
-  color: var(--accent-color, #ff9d00);
+  color: var(--accent-text);
 }
 
 @media (max-width: 480px) {

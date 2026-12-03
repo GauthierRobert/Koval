@@ -91,7 +91,7 @@
 
 .page-h2 b {
   font-weight: 700;
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .lib-tophd-actions {
@@ -116,7 +116,7 @@
 
 .tab-btn--manual:hover {
   border-color: var(--accent-subtle);
-  color: var(--accent-color);
+  color: var(--accent-text);
   background: var(--accent-subtle);
 }
 
@@ -185,7 +185,7 @@
 
 .fav-toggle.active {
   background: rgba(255, 157, 0, 0.12);
-  color: var(--accent-color);
+  color: var(--accent-text);
   box-shadow: 0 0 10px color-mix(in oklch, var(--accent-color) 20%, transparent);
 }
 
@@ -253,7 +253,7 @@
 .user-tag-pill.active {
   background: var(--accent-subtle);
   border-color: var(--accent-border);
-  color: var(--accent-color);
+  color: var(--accent-text);
   box-shadow: 0 0 8px color-mix(in oklch, var(--accent-color) 18%, transparent);
 }
 
@@ -296,8 +296,8 @@
 
 /* Hero */
 .hero-content {
-  padding: 60px;
-  max-width: 600px;
+  padding: var(--space-2xl);
+  max-width: 520px;
   text-align: center;
   border-radius: 32px;
   position: relative;
@@ -318,18 +318,30 @@
 }
 
 .hero-content h1 {
-  font-size: var(--text-4xl);
-  margin-bottom: 1.5rem;
+  font-size: var(--text-2xl);
+  margin-bottom: var(--space-md);
   font-family: var(--font-display);
   letter-spacing: -0.03em;
   color: var(--text-color);
 }
 
 .hero-content p {
-  font-size: 1.1rem;
+  font-size: var(--text-base);
   color: var(--text-muted);
   line-height: 1.6;
-  margin-bottom: 2rem;
+  margin-bottom: var(--space-lg);
+}
+
+.secondary-link {
+  display: block;
+  margin-top: var(--space-md);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.secondary-link:hover {
+  color: var(--accent-text);
 }
 
 .cta-btn {
@@ -440,6 +452,26 @@
   .filter-group {
     flex-shrink: 0;
     flex-wrap: nowrap;
+    order: 2;
+  }
+
+  /* One scrolling row on phones: keep the most useful filters (source, sport) up front
+     and fade the trailing edge so it reads as scrollable. */
+  .filter-group--source {
+    order: 0;
+  }
+
+  .filter-group--sport {
+    order: 1;
+  }
+
+  .filter-sep {
+    display: none;
+  }
+
+  .filter-bar {
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    padding-right: 28px;
   }
 
   .lib-tophd-actions {

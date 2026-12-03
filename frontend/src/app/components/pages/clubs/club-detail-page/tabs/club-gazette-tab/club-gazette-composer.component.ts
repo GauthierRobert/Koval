@@ -1,4 +1,4 @@
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -24,6 +24,7 @@ import {
 import { KovalPhotoUploaderComponent } from '../../../../../shared/koval-photo-uploader/koval-photo-uploader.component';
 import { GazetteComposerAsideLeftComponent } from './composer-aside/gazette-composer-aside-left.component';
 import { GazetteComposerAsideRightComponent } from './composer-aside/gazette-composer-aside-right.component';
+import { GazetteLinkPickerComponent } from './composer-link-picker/gazette-link-picker.component';
 
 interface PostTypeTile {
   value: GazettePostType;
@@ -75,8 +76,8 @@ const CONTENT_MAX = 2000;
  * Center: type tiles + title + content + photo dropzone + linked session.
  * Right rail: live preview + summary stats + recent posts.
  *
- * Linked-session input remains a raw ID for now — wiring an autocomplete
- * needs the existing club session services. Marked as TODO inline.
+ * Session recaps and race results pick their required link from a filtered list
+ * (see GazetteLinkPickerComponent).
  */
 @Component({
   selector: 'club-gazette-composer',
@@ -87,6 +88,7 @@ const CONTENT_MAX = 2000;
     KovalPhotoUploaderComponent,
     GazetteComposerAsideLeftComponent,
     GazetteComposerAsideRightComponent,
+    GazetteLinkPickerComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './club-gazette-composer.component.html',
@@ -108,7 +110,6 @@ export class ClubGazetteComposerComponent implements OnInit {
   readonly linkedSessionId = signal('');
   readonly linkedRaceGoalId = signal('');
   readonly mediaIds = signal<string[]>([]);
-  readonly attachOpen = signal(false);
 
   readonly draft = signal<ClubGazetteEditionResponse | null>(null);
   readonly draftPostsCount = signal<number>(0);
@@ -121,9 +122,29 @@ export class ClubGazetteComposerComponent implements OnInit {
   readonly authorName = signal<string>('');
 
   readonly photoCount = computed(() => this.mediaIds().length);
-  readonly canSubmit = computed(
-    () => !this.submitting() && this.content().trim().length > 0 && this.draft() !== null,
+  /** Session recaps and race results must point at the session / race they describe. */
+  readonly linkMissing = computed(
+    () =>
+      (this.type() === 'SESSION_RECAP' && !this.linkedSessionId()) ||
+      (this.type() === 'RACE_RESULT' && !this.linkedRaceGoalId()),
   );
+  readonly canSubmit = computed(
+    () =>
+      !this.submitting() &&
+      this.content().trim().length > 0 &&
+      this.draft() !== null &&
+      !this.linkMissing(),
+  );
+  /** Why Publish is disabled, in the order the user fills the form. */
+  readonly publishHintKey = computed<string | null>(() => {
+    if (this.linkMissing()) {
+      return this.type() === 'SESSION_RECAP'
+        ? 'CLUB_GAZETTE.HINT_PICK_SESSION'
+        : 'CLUB_GAZETTE.HINT_PICK_RACE_GOAL';
+    }
+    if (!this.content().trim()) return 'CLUB_GAZETTE.HINT_WRITE_CONTENT';
+    return null;
+  });
   readonly currentTile = computed(() => POST_TYPES.find((t) => t.value === this.type())!);
   readonly titleCount = computed(() => this.title().length);
   readonly contentCount = computed(() => this.content().length);
@@ -131,6 +152,11 @@ export class ClubGazetteComposerComponent implements OnInit {
   private gazetteService = inject(ClubGazetteService);
   private authService = inject(AuthService);
   private destroyRef = inject(DestroyRef);
+  private translate = inject(TranslateService);
+
+  private genericError(): string {
+    return this.translate.instant('CLUB_GAZETTE.ERROR_GENERIC');
+  }
 
   ngOnInit(): void {
     this.gazetteService
@@ -141,7 +167,7 @@ export class ClubGazetteComposerComponent implements OnInit {
           this.draft.set(d);
           this.loadPosts(d.id);
         },
-        error: (e) => this.error.set(extractError(e)),
+        error: (e) => this.error.set(extractError(e) ?? this.genericError()),
       });
 
     this.authService.user$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((u) => {
@@ -171,10 +197,6 @@ export class ClubGazetteComposerComponent implements OnInit {
     this.type.set(t);
     if (t !== 'SESSION_RECAP') this.linkedSessionId.set('');
     if (t !== 'RACE_RESULT') this.linkedRaceGoalId.set('');
-  }
-
-  toggleAttach(): void {
-    this.attachOpen.update((v) => !v);
   }
 
   onMediaUploaded(mediaId: string): void {
@@ -210,14 +232,14 @@ export class ClubGazetteComposerComponent implements OnInit {
       await firstValueFrom(this.gazetteService.createPost(this.clubId, draft.id, req));
       this.saved.emit();
     } catch (e) {
-      this.error.set(extractError(e));
+      this.error.set(extractError(e) ?? this.genericError());
     } finally {
       this.submitting.set(false);
     }
   }
 }
 
-function extractError(e: unknown): string {
+function extractError(e: unknown): string | null {
   if (e && typeof e === 'object' && 'error' in e) {
     const err = (e as { error: unknown }).error;
     if (typeof err === 'string') return err;
@@ -225,5 +247,5 @@ function extractError(e: unknown): string {
       return String((err as { message: unknown }).message);
   }
   if (e instanceof Error) return e.message;
-  return 'Unknown error';
+  return null;
 }

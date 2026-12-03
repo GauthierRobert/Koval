@@ -53,6 +53,15 @@ export interface RenderInput {
   /** Visible time window in elapsed seconds from session start. null = full range. */
   viewStartSec: number | null;
   viewEndSec: number | null;
+  /** Translated text drawn on the drift panel. */
+  labels: ChartLabels;
+}
+
+export interface ChartLabels {
+  baseline: string;
+  hrPct: string;
+  powerPct: string;
+  speedPct: string;
 }
 
 export interface RenderResult {
@@ -872,7 +881,7 @@ function drawDrift(canvas: HTMLCanvasElement | null | undefined, input: RenderIn
   ctx.fillStyle = input.theme.textAlpha30;
   ctx.font = '9px monospace';
   ctx.textAlign = 'center';
-  ctx.fillText('baseline', (bandX1 + bandX2) / 2, top + chartH - 3);
+  ctx.fillText(input.labels.baseline, (bandX1 + bandX2) / 2, top + chartH - 3);
 
   // Auto-fit y range across both curves, padded; always include 100% baseline
   // so the reference line never sits at the chart edge.
@@ -1007,9 +1016,9 @@ function drawDrift(canvas: HTMLCanvasElement | null | undefined, input: RenderIn
   // Compact legend (top-right) so the panel is self-explanatory without a header.
   const legendY = top + 8;
   ctx.textAlign = 'right';
-  const outLabel = usePower ? 'Pwr%' : 'Spd%';
+  const outLabel = usePower ? input.labels.powerPct : input.labels.speedPct;
   ctx.fillStyle = hrColor;
-  ctx.fillText('HR%', W - mR - 4, legendY);
+  ctx.fillText(input.labels.hrPct, W - mR - 4, legendY);
   ctx.fillStyle = outColor;
   ctx.fillText(outLabel, W - mR - 4, legendY + 10);
 

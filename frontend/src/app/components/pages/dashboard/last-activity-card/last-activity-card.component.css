@@ -44,7 +44,9 @@
   text-transform: uppercase;
   color: var(--text-dim);
 }
-.eyebrow--accent { color: var(--accent-color); }
+.eyebrow--accent {
+  color: var(--accent-text);
+}
 
 .activity-title {
   margin: 2px 0 0;
@@ -82,7 +84,7 @@
 
 .ghost-btn:hover {
   border-color: color-mix(in oklch, var(--accent-color) 35%, transparent);
-  color: var(--accent-color);
+  color: var(--accent-text);
   background: var(--accent-subtle);
 }
 
@@ -139,5 +141,12 @@
   color: var(--text-color);
 }
 
-.stat-value.accent { color: var(--accent-color); }
-.stat-value small { font-size: 10px; color: var(--text-dim); font-weight: 400; margin-left: 2px; }
+.stat-value.accent {
+  color: var(--accent-text);
+}
+.stat-value small {
+  font-size: 10px;
+  color: var(--text-dim);
+  font-weight: 400;
+  margin-left: 2px;
+}

@@ -2,14 +2,29 @@
   <div class="page-header">
     <h1>{{ 'ANALYTICS.VOLUME_TITLE' | translate }}</h1>
     <div class="date-filters">
-      <input type="date" [(ngModel)]="dateFrom" (change)="loadData()" />
+      <input
+        type="date"
+        [(ngModel)]="dateFrom"
+        [attr.aria-label]="'ANALYTICS.DATE_FROM' | translate"
+        (change)="loadData()"
+      />
       <span class="date-sep">—</span>
-      <input type="date" [(ngModel)]="dateTo" (change)="loadData()" />
+      <input
+        type="date"
+        [(ngModel)]="dateTo"
+        [attr.aria-label]="'ANALYTICS.DATE_TO' | translate"
+        (change)="loadData()"
+      />
     </div>
   </div>
 
   <div class="volume-controls">
-    <select data-testid="volume-group-by" [(ngModel)]="volumeGroupBy" (ngModelChange)="loadData()">
+    <select
+      data-testid="volume-group-by"
+      [attr.aria-label]="'ANALYTICS.GROUP_BY' | translate"
+      [(ngModel)]="volumeGroupBy"
+      (ngModelChange)="loadData()"
+    >
       <option value="week">{{ 'ANALYTICS.BY_WEEK' | translate }}</option>
       <option value="month">{{ 'ANALYTICS.BY_MONTH' | translate }}</option>
     </select>
@@ -61,7 +76,7 @@
           <tbody>
             @for (entry of entries; track entry.period) {
               <tr>
-                <td>{{ entry.period }}</td>
+                <td>{{ periodLabel(entry.period) }}</td>
                 <td>{{ entry.totalTss | number: '1.0-0' }}</td>
                 <td>{{ formatDuration(entry.totalDurationSeconds) }}</td>
                 <td>{{ formatDistance(entry.totalDistanceMeters) }}</td>

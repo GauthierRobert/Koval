@@ -1,3 +1,4 @@
+import { RouterLink } from '@angular/router';
 import { Component, ChangeDetectionStrategy, Input, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslateModule } from '@ngx-translate/core';
@@ -11,7 +12,13 @@ import { uiLocale } from '../../../../utils/locale.util';
 @Component({
   selector: 'app-session-stats-header',
   standalone: true,
-  imports: [CommonModule, TranslateModule, SportIconComponent, SessionAlignmentPanelComponent],
+  imports: [
+    RouterLink,
+    CommonModule,
+    TranslateModule,
+    SportIconComponent,
+    SessionAlignmentPanelComponent,
+  ],
   templateUrl: './session-stats-header.component.html',
   styleUrl: './session-stats-header.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -194,9 +194,9 @@
       </div>
     }
 
-    @if (importError) {
-      <div class="import-error">
-        {{ 'WORKOUT_HISTORY.IMPORT_ERROR' | translate }}
+    @if (importErrorKey) {
+      <div class="import-error" role="alert">
+        {{ importErrorKey | translate }}
       </div>
     }
 
@@ -216,8 +216,14 @@
         <div class="session-list stagger-children">
           @if (rows.length === 0) {
             <div class="empty-state">
-              <p>{{ 'WORKOUT_HISTORY.EMPTY_NO_ACTIVITIES' | translate }}</p>
-              <p class="empty-hint">{{ 'WORKOUT_HISTORY.EMPTY_HINT_UPLOAD' | translate }}</p>
+              @if (state.hasMore) {
+                <!-- Older activities exist: this is a quiet stretch, not a new account. -->
+                <p>{{ 'WORKOUT_HISTORY.EMPTY_RECENT' | translate }}</p>
+                <p class="empty-hint">{{ 'WORKOUT_HISTORY.EMPTY_HINT_OLDER' | translate }}</p>
+              } @else {
+                <p>{{ 'WORKOUT_HISTORY.EMPTY_NO_ACTIVITIES' | translate }}</p>
+                <p class="empty-hint">{{ 'WORKOUT_HISTORY.EMPTY_HINT_UPLOAD' | translate }}</p>
+              }
             </div>
           }
 

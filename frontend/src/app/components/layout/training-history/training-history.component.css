@@ -3,6 +3,60 @@
 }
 
 /* ── Results header ("RÉSULTATS · 16") ────────────────────── */
+.list-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-sm) 0;
+}
+
+.search-field {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  height: 34px;
+  padding: 0 10px;
+  border-radius: var(--radius-md);
+  background: var(--overlay-5);
+  border: 1px solid var(--glass-border);
+  color: var(--text-dim);
+  transition: border-color var(--transition-fast);
+}
+
+.search-field:focus-within {
+  border-color: var(--accent-border);
+  box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
+  color: var(--text-muted);
+}
+
+.search-field input {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: none;
+  outline: none;
+  color: var(--text-color);
+  font-size: var(--text-sm);
+  padding: 0;
+  height: 100%;
+}
+
+.search-field input::placeholder {
+  color: var(--text-dim);
+}
+
+.new-btn {
+  flex-shrink: 0;
+  height: 34px;
+  padding: 0 14px;
+  font-size: var(--text-sm);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+
 .results-header {
   display: flex;
   align-items: center;
@@ -85,7 +139,7 @@
   height: 34px;
   border-radius: var(--radius-pill);
   background: var(--overlay-5);
-  border: none,;
+  border: none;
   flex-shrink: 0;
 }
 
@@ -116,7 +170,9 @@
 .item-actions .hover-action {
   width: 0;
   overflow: hidden;
-  transition: opacity var(--transition-fast), width 0.2s var(--ease-spring-gentle);
+  transition:
+    opacity var(--transition-fast),
+    width 0.2s var(--ease-spring-gentle);
 }
 
 .history-item:hover .item-actions .hover-action,
@@ -137,7 +193,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.2s, border-color 0.2s, color 0.2s;
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    color 0.2s;
   flex-shrink: 0;
 }
 
@@ -145,7 +204,7 @@
 .duplicate-btn:hover {
   background: var(--accent-subtle);
   border-color: var(--accent-border);
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .delete-btn:hover {
@@ -295,7 +354,6 @@
 
 .empty-hint {
   font-size: var(--text-xs);
-  opacity: 0.65;
   margin: 0;
 }
 
@@ -316,7 +374,7 @@
 .empty-cta:hover {
   background: var(--surface-hover);
   border-color: var(--accent-border);
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 /* ── Responsive ────────────────────────────────────────── */

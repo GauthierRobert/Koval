@@ -84,6 +84,19 @@ public class SessionService {
     }
 
     /**
+     * Save a session uploaded by the athlete (e.g. an imported FIT file). Re-uploading the same
+     * activity (same finish time and duration) is rejected instead of creating a duplicate.
+     */
+    public CompletedSession saveUploadedSession(CompletedSession session, String userId) {
+        if (session.getCompletedAt() != null
+                && repository.existsByUserIdAndCompletedAtAndTotalDurationSeconds(
+                        userId, session.getCompletedAt(), session.getTotalDurationSeconds())) {
+            throw new ValidationException("This activity is already in your history", "SESSION_DUPLICATE");
+        }
+        return saveSession(session, userId, true);
+    }
+
+    /**
      * Save a completed session. Pass {@code notifyUser = false} from bulk history imports
      * so the athlete is not pushed one notification per imported activity.
      */

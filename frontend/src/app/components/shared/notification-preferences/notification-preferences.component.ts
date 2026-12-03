@@ -248,7 +248,7 @@ export interface NotificationPreferences {
         border: 1px dashed var(--accent-color);
         border-radius: var(--radius-sm);
         background: transparent;
-        color: var(--accent-color);
+        color: var(--accent-text);
         font-size: 0.85rem;
         font-weight: 600;
         cursor: pointer;

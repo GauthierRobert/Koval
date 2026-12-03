@@ -7,6 +7,7 @@ import {
   Output,
   SimpleChanges,
 } from '@angular/core';
+import { A11yModule } from '@angular/cdk/a11y';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
@@ -20,6 +21,7 @@ import {
   MeetingPointPickerComponent,
 } from '../../../../../../shared/meeting-point-picker/meeting-point-picker.component';
 import { SessionFormPayload } from '../session-form-mapper';
+import { CloseOnEscapeDirective } from '../../../../../../shared/close-on-escape/close-on-escape.directive';
 
 export interface SessionFormSaveEvent {
   form: SessionFormPayload;
@@ -31,7 +33,14 @@ export interface SessionFormSaveEvent {
 @Component({
   selector: 'app-session-form-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, MeetingPointPickerComponent],
+  imports: [
+    A11yModule,
+    CloseOnEscapeDirective,
+    CommonModule,
+    FormsModule,
+    TranslateModule,
+    MeetingPointPickerComponent,
+  ],
   templateUrl: './session-form-modal.component.html',
   styleUrl: './session-form-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -29,6 +29,11 @@ export interface HoverContext {
   hoverIdx: number;
 }
 
+export interface TooltipContext extends HoverContext {
+  /** Resolves an i18n key to the current language. */
+  translate: (key: string) => string;
+}
+
 export interface TooltipRow {
   label: string;
   value: string;
@@ -120,13 +125,14 @@ export function hoverCadence(ctx: HoverContext, idx: number, t0: number): number
   return getCadBlockFromValue(cadAvg, ctx.sportType);
 }
 
-export function buildTooltipContent(ctx: HoverContext): TooltipContent {
+export function buildTooltipContent(ctx: TooltipContext): TooltipContent {
   const rec = ctx.records[ctx.hoverIdx];
   const t0 = ctx.records[0].timestamp;
   const accent = ctx.accentHex;
   const cycling = isCycling(ctx.sportType);
   const swimming = isSwimming(ctx.sportType);
   const cadUnit = ctx.sportType === 'RUNNING' ? 'spm' : 'rpm';
+  const tr = (key: string) => ctx.translate(`SESSION_ANALYSIS.TT_${key}`);
 
   let blockLabel: string | null = null;
   let blockDuration: number | null = null;
@@ -180,13 +186,13 @@ export function buildTooltipContent(ctx: HoverContext): TooltipContent {
 
   const rows: TooltipRow[] = [];
   if (blockLabel) {
-    rows.push({ label: 'Time', value: elapsedStr, color: 'var(--text-color)' });
+    rows.push({ label: tr('TIME'), value: elapsedStr, color: 'var(--text-color)' });
   }
   if (inBlock && blockDuration != null) {
     const dm = Math.floor(blockDuration / 60);
     const ds = Math.round(blockDuration % 60);
     rows.push({
-      label: 'Duration',
+      label: tr('DURATION'),
       value: `${dm}:${String(ds).padStart(2, '0')}`,
       color: 'var(--text-color)',
     });
@@ -194,11 +200,12 @@ export function buildTooltipContent(ctx: HoverContext): TooltipContent {
   if (ctx.showPrimary) {
     if (inBlock) {
       if (cycling) {
-        rows.push({ label: 'Avg Power', value: `${Math.round(bp!)}W`, color: accent });
-        if (bpMax) rows.push({ label: 'Max Power', value: `${Math.round(bpMax)}W`, color: accent });
+        rows.push({ label: tr('AVG_POWER'), value: `${Math.round(bp!)}W`, color: accent });
+        if (bpMax)
+          rows.push({ label: tr('MAX_POWER'), value: `${Math.round(bpMax)}W`, color: accent });
         if (bSpeedKmh != null && bSpeedKmh > 0) {
           rows.push({
-            label: 'Avg Speed',
+            label: tr('AVG_SPEED'),
             value: `${bSpeedKmh.toFixed(1)} km/h`,
             color: '#22d3ee',
           });
@@ -206,7 +213,7 @@ export function buildTooltipContent(ctx: HoverContext): TooltipContent {
       } else if (swimming) {
         const avgPace = kmhToPace(bp!);
         rows.push({
-          label: 'Avg Pace',
+          label: tr('AVG_PACE'),
           value: isNaN(avgPace) ? '—' : formatPaceWithUnit(avgPace, 'SWIMMING'),
           color: accent,
         });
@@ -214,7 +221,7 @@ export function buildTooltipContent(ctx: HoverContext): TooltipContent {
           const bestPace = kmhToPace(bpMax);
           if (!isNaN(bestPace))
             rows.push({
-              label: 'Best Pace',
+              label: tr('BEST_PACE'),
               value: formatPaceWithUnit(bestPace, 'SWIMMING'),
               color: accent,
             });
@@ -222,7 +229,7 @@ export function buildTooltipContent(ctx: HoverContext): TooltipContent {
       } else {
         const avgPace = bp! > 0.5 ? 3600 / bp! : NaN;
         rows.push({
-          label: 'Avg Pace',
+          label: tr('AVG_PACE'),
           value: isNaN(avgPace) ? '—' : formatPaceWithUnit(avgPace, ctx.sportType),
           color: accent,
         });
@@ -230,7 +237,7 @@ export function buildTooltipContent(ctx: HoverContext): TooltipContent {
           const bestPace = bpMax > 0.5 ? 3600 / bpMax : NaN;
           if (!isNaN(bestPace))
             rows.push({
-              label: 'Best Pace',
+              label: tr('BEST_PACE'),
               value: formatPaceWithUnit(bestPace, ctx.sportType),
               color: accent,
             });
@@ -241,16 +248,16 @@ export function buildTooltipContent(ctx: HoverContext): TooltipContent {
       const tRec = rec.timestamp;
       if (cycling) {
         const p = lerpDsValue(ctx.downsampled, tRec, (r) => r.power);
-        rows.push({ label: 'Power', value: `${Math.round(p)}W`, color: accent });
+        rows.push({ label: tr('POWER'), value: `${Math.round(p)}W`, color: accent });
         const kmh = lerpDsValue(ctx.downsampled, tRec, (r) => (r.speed || 0) * 3.6);
         if (kmh > 0) {
-          rows.push({ label: 'Speed', value: `${kmh.toFixed(1)} km/h`, color: '#22d3ee' });
+          rows.push({ label: tr('SPEED'), value: `${kmh.toFixed(1)} km/h`, color: '#22d3ee' });
         }
       } else if (swimming) {
         const kmh = lerpDsValue(ctx.downsampled, tRec, (r) => (r.speed || 0) * 3.6);
         const pace = kmhToPace(kmh);
         rows.push({
-          label: 'Pace',
+          label: tr('PACE'),
           value: isNaN(pace) ? '—' : formatPaceWithUnit(pace, 'SWIMMING'),
           color: accent,
         });
@@ -258,7 +265,7 @@ export function buildTooltipContent(ctx: HoverContext): TooltipContent {
         const kmh = lerpDsValue(ctx.downsampled, tRec, (r) => (r.speed || 0) * 3.6);
         const pace = kmh > 0.5 ? 3600 / kmh : NaN;
         rows.push({
-          label: 'Pace',
+          label: tr('PACE'),
           value: isNaN(pace) ? '—' : formatPaceWithUnit(pace, ctx.sportType),
           color: accent,
         });
@@ -269,7 +276,7 @@ export function buildTooltipContent(ctx: HoverContext): TooltipContent {
     const hr = inBlock ? bhr : lerpDsValue(ctx.downsampled, rec.timestamp, (r) => r.heartRate);
     if (hr)
       rows.push({
-        label: inBlock ? 'Avg HR' : 'HR',
+        label: inBlock ? tr('AVG_HR') : tr('HR'),
         value: `${Math.round(hr)} bpm`,
         color: '#e74c3c',
       });
@@ -283,29 +290,29 @@ export function buildTooltipContent(ctx: HoverContext): TooltipContent {
         );
     if (cad)
       rows.push({
-        label: inBlock ? 'Avg Cad' : 'Cadence',
+        label: inBlock ? tr('AVG_CADENCE') : tr('CADENCE'),
         value: `${Math.round(cad)} ${cadUnit}`,
         color: '#3b82f6',
       });
   }
   if (ctx.hasElevation && rec.elevation != null) {
-    rows.push({ label: 'Elevation', value: `${Math.round(rec.elevation)}m`, color: '#4caf50' });
+    rows.push({ label: tr('ELEVATION'), value: `${Math.round(rec.elevation)}m`, color: '#4caf50' });
   }
   if (ctx.showDrift && ctx.driftCurves) {
     const hrN = ctx.driftCurves.hrNormPct[ctx.hoverIdx];
     const outN = ctx.driftCurves.outNormPct[ctx.hoverIdx];
     if (Number.isFinite(hrN)) {
-      rows.push({ label: 'HR vs base', value: `${hrN.toFixed(1)}%`, color: '#e74c3c' });
+      rows.push({ label: tr('HR_VS_BASE'), value: `${hrN.toFixed(1)}%`, color: '#e74c3c' });
     }
     if (Number.isFinite(outN)) {
-      const outLabel = ctx.driftCurves.usePower ? 'Pwr vs base' : 'Spd vs base';
+      const outLabel = ctx.driftCurves.usePower ? tr('POWER_VS_BASE') : tr('SPEED_VS_BASE');
       rows.push({ label: outLabel, value: `${outN.toFixed(1)}%`, color: accent });
     }
     if (Number.isFinite(hrN) && Number.isFinite(outN)) {
       const drift = hrN - outN;
       const sign = drift >= 0 ? '+' : '';
       rows.push({
-        label: 'Drift',
+        label: tr('DRIFT'),
         value: `${sign}${drift.toFixed(1)}pp`,
         color: drift > 5 ? '#e74c3c' : drift > 2 ? 'oklch(0.75 0.16 75)' : 'var(--success-color)',
       });

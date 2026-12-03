@@ -32,7 +32,7 @@
     <!-- Sticky filter bar (acts as tabs row) -->
     <div class="filter-bar">
       <!-- Source selector: My Trainings | Clubs | Groups -->
-      <div class="filter-group">
+      <div class="filter-group filter-group--source">
         <app-filter-pills
           [options]="(sourceOptions$ | async) ?? []"
           [selected]="(filterService.activeContext$ | async) ?? 'mine'"
@@ -115,7 +115,7 @@
       }
 
       <!-- Sport filter -->
-      <div class="filter-group">
+      <div class="filter-group filter-group--sport">
         <app-filter-pills
           [options]="sportOptions"
           [selected]="(filterService.activeSportFilter$ | async) ?? null"
@@ -154,9 +154,12 @@
           <div class="hero-content glass">
             <h1>{{ 'WORKOUT_SELECTION.EMPTY_STATE_HEADING' | translate }}</h1>
             <p>{{ 'WORKOUT_SELECTION.EMPTY_STATE_DESC' | translate }}</p>
-            <button class="cta-btn" routerLink="/oauth-clients">
-              {{ 'WORKOUT_SELECTION.BTN_CHAT_ASSISTANT' | translate }}
+            <button class="cta-btn" routerLink="/trainings/new">
+              + {{ 'WORKOUT_SELECTION.BTN_CREATE_WORKOUT' | translate }}
             </button>
+            <a class="secondary-link" routerLink="/oauth-clients">
+              {{ 'WORKOUT_SELECTION.LINK_CONNECT_AI' | translate }} →
+            </a>
           </div>
         </div>
       }

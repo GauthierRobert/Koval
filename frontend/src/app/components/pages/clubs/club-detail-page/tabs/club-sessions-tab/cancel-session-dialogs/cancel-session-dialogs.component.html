@@ -1,8 +1,16 @@
 <!-- Cancel Recurring Choice Dialog -->
 @if (showCancelRecurringChoice) {
-  <div class="modal-backdrop" (click)="closeCancelRecurringChoice.emit()">
+  <div
+    class="modal-backdrop"
+    (click)="closeCancelRecurringChoice.emit()"
+    (appCloseOnEscape)="closeCancelRecurringChoice.emit()"
+  >
     <div
       class="modal glass small-modal"
+      role="dialog"
+      cdkTrapFocus
+      cdkTrapFocusAutoCapture
+      aria-modal="true"
       (click)="$event.stopPropagation()"
       data-testid="recurring-cancel-dialog"
     >
@@ -52,9 +60,17 @@
 
 <!-- Cancel Session Confirmation Modal -->
 @if (showCancelConfirm && cancelTargetSession) {
-  <div class="modal-backdrop" (click)="onCloseCancelConfirm()">
+  <div
+    class="modal-backdrop"
+    (click)="onCloseCancelConfirm()"
+    (appCloseOnEscape)="onCloseCancelConfirm()"
+  >
     <div
       class="modal glass small-modal"
+      role="dialog"
+      cdkTrapFocus
+      cdkTrapFocusAutoCapture
+      aria-modal="true"
       (click)="$event.stopPropagation()"
       data-testid="cancel-confirm-modal"
     >
@@ -87,6 +103,7 @@
         <div class="form-row">
           <label>{{ 'CLUB_SESSIONS.FORM_LABEL_CANCEL_REASON' | translate }}</label>
           <textarea
+            [attr.aria-label]="'CLUB_SESSIONS.FORM_LABEL_CANCEL_REASON' | translate"
             [(ngModel)]="cancelReason"
             [placeholder]="'CLUB_SESSIONS.FORM_PLACEHOLDER_CANCEL_REASON' | translate"
             class="form-input"
@@ -127,9 +144,17 @@
 
 <!-- Delete Confirmation Modal -->
 @if (showDeleteConfirm && deleteTargetSession) {
-  <div class="modal-backdrop" (click)="closeDeleteConfirm.emit()">
+  <div
+    class="modal-backdrop"
+    (click)="closeDeleteConfirm.emit()"
+    (appCloseOnEscape)="closeDeleteConfirm.emit()"
+  >
     <div
       class="modal glass small-modal"
+      role="dialog"
+      cdkTrapFocus
+      cdkTrapFocusAutoCapture
+      aria-modal="true"
       (click)="$event.stopPropagation()"
       data-testid="delete-confirm-modal"
     >

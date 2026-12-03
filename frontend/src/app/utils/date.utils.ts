@@ -15,6 +15,14 @@ export function toDateKey(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
+/** Local `yyyy-MM-ddTHH:mm:ss` (no zone), the shape the backend's LocalDateTime fields expect. */
+export function toLocalDateTimeString(d: Date): string {
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  const ss = String(d.getSeconds()).padStart(2, '0');
+  return `${toDateKey(d)}T${hh}:${mm}:${ss}`;
+}
+
 /** Date key for `today + daysOffset` (negative for past, positive for future). */
 export function dateOffsetKey(daysOffset: number): string {
   const d = new Date();

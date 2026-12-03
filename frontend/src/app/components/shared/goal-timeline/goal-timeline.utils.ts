@@ -223,6 +223,19 @@ export function buildGridLines(start: Date, end: Date, spanMs: number): GridLine
   return lines;
 }
 
+/**
+ * Drop ticks that would sit closer than `minGapPct` (in % of the track) to the previous
+ * kept tick, so axis labels never overlap on narrow tracks.
+ */
+export function thinTicks(ticks: AxisTick[], minGapPct: number): AxisTick[] {
+  const kept: AxisTick[] = [];
+  for (const t of ticks) {
+    const prev = kept[kept.length - 1];
+    if (!prev || t.x - prev.x >= minGapPct) kept.push(t);
+  }
+  return kept;
+}
+
 export function buildTicks(start: Date, end: Date, spanMs: number): AxisTick[] {
   if (spanMs <= 0) return [];
   const ticks: AxisTick[] = [];

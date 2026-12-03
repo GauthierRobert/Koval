@@ -188,8 +188,19 @@
 </div>
 
 @if (rescheduleTarget) {
-  <div class="reschedule-overlay" (click)="cancelReschedule()">
-    <div class="reschedule-modal" (click)="$event.stopPropagation()">
+  <div
+    class="reschedule-overlay"
+    (click)="cancelReschedule()"
+    (appCloseOnEscape)="cancelReschedule()"
+  >
+    <div
+      class="reschedule-modal"
+      role="dialog"
+      cdkTrapFocus
+      cdkTrapFocusAutoCapture
+      aria-modal="true"
+      (click)="$event.stopPropagation()"
+    >
       <span class="reschedule-title">{{
         'CALENDAR_MONTH.RESCHEDULE_MODAL_TITLE' | translate
       }}</span>

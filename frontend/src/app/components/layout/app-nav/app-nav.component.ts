@@ -1,5 +1,6 @@
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   DestroyRef,
   HostListener,
@@ -69,6 +70,7 @@ export class AppNavComponent {
   private readonly authService = inject(AuthService);
   private readonly translate = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly cdr = inject(ChangeDetectorRef);
   private readonly clubService = inject(ClubService);
   private readonly notificationCenter = inject(NotificationCenterService);
   readonly shell = inject(ShellUiService);
@@ -141,6 +143,11 @@ export class AppNavComponent {
         this.userMenuOpen = false;
       });
 
+    this.shell.connectedAppsRequests$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.openConnectedApps();
+      this.cdr.markForCheck();
+    });
+
     // Leaving the mobile breakpoint must never leave the drawer open.
     inject(ResponsiveService)
       .isMobile$.pipe(
@@ -148,6 +155,14 @@ export class AppNavComponent {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe(() => this.shell.closeDrawer());
+  }
+
+  /** Accessible name for the bell: "Notifications" or "Notifications, 3 unread". */
+  notificationsLabel(unread: number): string {
+    const base = this.translate.instant('NAV.NOTIFICATIONS');
+    return unread > 0
+      ? this.translate.instant('NAV.NOTIFICATIONS_UNREAD', { label: base, count: unread })
+      : base;
   }
 
   initial(name: string | undefined | null): string {

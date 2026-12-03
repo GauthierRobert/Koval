@@ -9,7 +9,9 @@
 >
   <div class="header">
     <h3 id="modal-title-settings">{{ 'SETTINGS.TITLE' | translate }}</h3>
-    <button class="close-btn" (click)="close()" aria-label="Close">&#10005;</button>
+    <button class="close-btn" (click)="close()" [attr.aria-label]="'COMMON.CLOSE' | translate">
+      &#10005;
+    </button>
   </div>
 
   <div class="modal-body">
@@ -73,11 +75,20 @@
               {{ 'SETTINGS.THEME_SYSTEM' | translate }}
             </button>
           </div>
+          @if (mode !== 'dark' && (themeService.packSupportsLight$ | async) === false) {
+            <p class="theme-note" role="status">
+              {{ 'SETTINGS.THEME_PACK_DARK_ONLY' | translate }}
+            </p>
+          }
         }
 
         <!-- Theme pack -->
         @if (themeService.pack$ | async; as activePack) {
-          <div class="theme-pack-grid" role="radiogroup" aria-label="Theme">
+          <div
+            class="theme-pack-grid"
+            role="radiogroup"
+            [attr.aria-label]="'SETTINGS.THEME_PACK_LABEL' | translate"
+          >
             @for (pack of themePacks; track pack.slug) {
               <button
                 class="theme-pack-card"

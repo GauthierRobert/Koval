@@ -55,7 +55,7 @@
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .race-banner-title {
@@ -93,7 +93,7 @@
 }
 .gpx-indicator.run {
   background: var(--accent-subtle);
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 /* ═══ CARD LABELS ════════════════════════════════════════════ */
@@ -122,7 +122,8 @@
 .discipline-hero {
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  /* Top-align so the card label lines up with the neighbouring "Athlete metrics" label. */
+  justify-content: flex-start;
 }
 
 /* ═══ ATHLETE PROFILE CARD ═══════════════════════════════════ */
@@ -187,12 +188,12 @@
 
 .field-hint {
   font-size: 10px;
-  color: var(--text-35);
+  color: var(--text-dim);
   font-style: italic;
 }
 
 .field-hint.computed {
-  color: var(--accent-color);
+  color: var(--accent-text);
   font-style: normal;
   font-weight: 700;
   font-family: var(--font-display);
@@ -357,7 +358,7 @@
 
 .generate-hint {
   font-size: 11px;
-  color: var(--text-40);
+  color: var(--text-dim);
   font-style: italic;
   text-align: center;
 }
@@ -531,7 +532,7 @@
 .stat-label {
   font-size: 10px;
   text-transform: uppercase;
-  color: var(--text-40);
+  color: var(--text-dim);
   letter-spacing: 0.5px;
 }
 
@@ -548,7 +549,7 @@
 
 .target-basis {
   font-size: 10px;
-  color: var(--text-40);
+  color: var(--text-dim);
   margin-top: 4px;
   font-style: italic;
   white-space: nowrap;
@@ -593,12 +594,12 @@
 .metric-toggle-label {
   font-size: 10px;
   font-weight: 600;
-  color: var(--text-35);
+  color: var(--text-dim);
   transition: all 0.25s var(--ease-spring-gentle);
 }
 
 .metric-toggle-label.active {
-  color: var(--primary-color, #ff9d00);
+  color: var(--accent-text);
 }
 
 .metric-toggle-divider {
@@ -729,7 +730,7 @@
 .band-slider-label {
   font-size: 11px;
   font-family: monospace;
-  color: var(--primary-color, #ff9d00);
+  color: var(--accent-text);
   white-space: nowrap;
   min-width: 42px;
   text-align: right;
@@ -822,7 +823,7 @@
 .rp-target {
   font-size: 13px;
   font-weight: 700;
-  color: var(--primary-color, #ff9d00);
+  color: var(--accent-text);
 }
 
 .rp-target.pace {
@@ -846,7 +847,7 @@
   font-size: 9px;
   text-transform: uppercase;
   letter-spacing: 0.4px;
-  color: var(--text-35);
+  color: var(--text-dim);
 }
 
 .rp-stat-value {
@@ -1087,14 +1088,14 @@
 
 .race-banner-label {
   font-size: 0.68rem;
-  color: var(--text-40);
+  color: var(--text-dim);
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
 
 .race-banner-title {
   font-size: 1rem;
-  color: var(--accent-color, #ff9d00);
+  color: var(--accent-text);
 }
 
 .race-banner-meta {

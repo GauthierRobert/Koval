@@ -6,9 +6,8 @@
   <!-- Header bar -->
   <div class="header glass">
     <div class="header-left">
-      <div class="header-avatar">C</div>
       <div class="header-info">
-        <span class="header-title">{{ 'CLUBS_LIST.PAGE_TITLE' | translate }}</span>
+        <h1 class="header-title">{{ 'CLUBS_LIST.PAGE_TITLE' | translate }}</h1>
         <span class="header-subtitle">{{ 'CLUBS_LIST.PAGE_SUBTITLE' | translate }}</span>
       </div>
     </div>
@@ -68,7 +67,7 @@
                     class="meta-chip"
                     [class.meta-chip--private]="club.visibility === 'PRIVATE'"
                   >
-                    {{ club.visibility }}
+                    {{ 'CLUBS_LIST.VIS_' + club.visibility | translate }}
                   </span>
                   <span class="meta-chip meta-chip--role">{{
                     getMembershipLabel(club.membershipStatus)
@@ -157,10 +156,14 @@
 </div>
 
 @if (isFormOpen) {
-  <div class="modal-backdrop" (click)="closeForm()">
+  <div class="modal-backdrop" (click)="closeForm()" (appCloseOnEscape)="closeForm()">
     <div
       class="modal-card glass"
       data-testid="create-club-modal"
+      role="dialog"
+      cdkTrapFocus
+      cdkTrapFocusAutoCapture
+      aria-modal="true"
       (click)="$event.stopPropagation()"
     >
       <div class="modal-header">
@@ -184,6 +187,7 @@
         <div class="form-group">
           <label>{{ 'CLUBS_LIST.FORM_LABEL_CLUB_NAME' | translate }}</label>
           <input
+            [attr.aria-label]="'CLUBS_LIST.FORM_LABEL_CLUB_NAME' | translate"
             [(ngModel)]="form.name"
             [placeholder]="'CLUBS_LIST.FORM_PLACEHOLDER_CLUB_NAME' | translate"
             class="form-input"
@@ -193,6 +197,7 @@
         <div class="form-group">
           <label>{{ 'CLUBS_LIST.FORM_LABEL_DESCRIPTION' | translate }}</label>
           <textarea
+            [attr.aria-label]="'CLUBS_LIST.FORM_LABEL_DESCRIPTION' | translate"
             [(ngModel)]="form.description"
             [placeholder]="'CLUBS_LIST.FORM_PLACEHOLDER_DESCRIPTION' | translate"
             class="form-input"
@@ -203,6 +208,7 @@
         <div class="form-group">
           <label>{{ 'CLUBS_LIST.FORM_LABEL_LOCATION' | translate }}</label>
           <input
+            [attr.aria-label]="'CLUBS_LIST.FORM_LABEL_LOCATION' | translate"
             [(ngModel)]="form.location"
             [placeholder]="'CLUBS_LIST.FORM_PLACEHOLDER_LOCATION' | translate"
             class="form-input"
@@ -212,6 +218,7 @@
         <div class="form-group">
           <label>{{ 'CLUBS_LIST.FORM_LABEL_VISIBILITY' | translate }}</label>
           <select
+            [attr.aria-label]="'CLUBS_LIST.FORM_LABEL_VISIBILITY' | translate"
             [(ngModel)]="form.visibility"
             class="form-input"
             data-testid="form-club-visibility"

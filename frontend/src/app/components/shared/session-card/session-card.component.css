@@ -13,7 +13,10 @@
   box-shadow: var(--shadow-glass);
   cursor: pointer;
   overflow: hidden;
-  transition: transform 0.2s var(--ease-spring-gentle), box-shadow 0.2s var(--ease-spring-gentle), border-color 0.2s ease;
+  transition:
+    transform 0.2s var(--ease-spring-gentle),
+    box-shadow 0.2s var(--ease-spring-gentle),
+    border-color 0.2s ease;
 }
 
 .sc-card:hover:not(.sc-card--cancelled) {
@@ -22,11 +25,20 @@
   border-color: var(--overlay-15);
 }
 
-.sc-card--attending { border-left: 3px solid var(--accent-color); }
-.sc-card--waiting   { border-left: 3px solid var(--overlay-15); }
-.sc-card--cancelled { opacity: 0.6; cursor: default; }
+.sc-card--attending {
+  border-left: 3px solid var(--accent-color);
+}
+.sc-card--waiting {
+  border-left: 3px solid var(--overlay-15);
+}
+.sc-card--cancelled {
+  opacity: 0.6;
+  cursor: default;
+}
 
-.sc-card--static { cursor: default; }
+.sc-card--static {
+  cursor: default;
+}
 .sc-card--static:hover:not(.sc-card--cancelled) {
   transform: none;
   box-shadow: var(--shadow-glass);
@@ -115,7 +127,10 @@
   -webkit-box-orient: vertical;
 }
 
-.sc-title--cancelled { text-decoration: line-through; opacity: 0.75; }
+.sc-title--cancelled {
+  text-decoration: line-through;
+  opacity: 0.75;
+}
 
 .sc-chips {
   display: flex;
@@ -176,7 +191,7 @@
 
 .sc-chip--open {
   background: var(--accent-subtle);
-  color: var(--accent-color);
+  color: var(--accent-text);
   border-color: var(--accent-border);
 }
 
@@ -201,7 +216,9 @@
   letter-spacing: 0;
   font-weight: 600;
   padding: 4px 10px;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .sc-chip--others:hover {
@@ -209,7 +226,10 @@
   border-color: var(--accent-border);
 }
 
-.sc-chip.small { font-size: 9px; padding: 2px 7px; }
+.sc-chip.small {
+  font-size: 9px;
+  padding: 2px 7px;
+}
 
 /* ============================================================
    Status pills (attending / waiting / cancelled)
@@ -230,7 +250,7 @@
   align-items: center;
   gap: 4px;
   background: transparent;
-  color: var(--accent-color);
+  color: var(--accent-text);
   border: none;
   padding: 0;
 }
@@ -264,16 +284,22 @@
   font-weight: 600;
   cursor: pointer;
   font-family: inherit;
-  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+  transition:
+    color 0.15s ease,
+    background 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .sc-icon-btn:hover {
-  color: var(--accent-color);
+  color: var(--accent-text);
   background: var(--accent-subtle);
   border-color: var(--accent-border);
 }
 
-.sc-icon-btn--danger { font-size: 14px; padding: 2px 8px; }
+.sc-icon-btn--danger {
+  font-size: 14px;
+  padding: 2px 8px;
+}
 
 .sc-icon-btn--danger:hover {
   color: var(--danger-color);
@@ -322,7 +348,11 @@
   color: var(--text-dim);
 }
 
-.sc-section__label--sub { font-size: 9px; color: var(--text-muted); margin-top: var(--space-sm); }
+.sc-section__label--sub {
+  font-size: 9px;
+  color: var(--text-muted);
+  margin-top: var(--space-sm);
+}
 
 /* ============================================================
    Details grid (Start Time / Duration / Distance / Elevation)
@@ -391,7 +421,10 @@
   font-weight: 500;
 }
 
-.sc-location svg { opacity: 0.65; flex-shrink: 0; }
+.sc-location svg {
+  opacity: 0.65;
+  flex-shrink: 0;
+}
 
 .sc-map-link {
   display: inline-flex;
@@ -409,8 +442,13 @@
   transition: opacity 0.15s ease;
 }
 
-.sc-map-link:hover { opacity: 0.75; }
-.sc-map-link svg { opacity: 0.85; flex-shrink: 0; }
+.sc-map-link:hover {
+  opacity: 0.75;
+}
+.sc-map-link svg {
+  opacity: 0.85;
+  flex-shrink: 0;
+}
 
 /* ============================================================
    Avatars
@@ -437,10 +475,16 @@
   align-items: center;
 }
 
-.sc-avatar-stack .sc-avatar--stacked { margin-left: -8px; }
-.sc-avatar-stack .sc-avatar--stacked:first-child { margin-left: 0; }
+.sc-avatar-stack .sc-avatar--stacked {
+  margin-left: -8px;
+}
+.sc-avatar-stack .sc-avatar--stacked:first-child {
+  margin-left: 0;
+}
 
-.sc-avatar-stack .sc-chip--others { margin-left: 8px; }
+.sc-avatar-stack .sc-chip--others {
+  margin-left: 8px;
+}
 
 /* ============================================================
    People lists
@@ -533,8 +577,12 @@
   font-weight: 600;
 }
 
-.sc-capacity svg { opacity: 0.6; }
-.sc-capacity--full { color: var(--danger-color); }
+.sc-capacity svg {
+  opacity: 0.6;
+}
+.sc-capacity--full {
+  color: var(--danger-color);
+}
 
 .sc-actions__buttons {
   display: inline-flex;
@@ -560,20 +608,27 @@
   border: 1px solid transparent;
   cursor: pointer;
   letter-spacing: 0.02em;
-  transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.2s ease,
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .sc-btn--primary {
   background: var(--accent-color);
   color: #1a1a1a;
-  box-shadow: 0 1px 0 color-mix(in srgb, #ffffff 18%, transparent) inset,
-              0 2px 8px color-mix(in srgb, var(--accent-color) 25%, transparent);
+  box-shadow:
+    0 1px 0 color-mix(in srgb, #ffffff 18%, transparent) inset,
+    0 2px 8px color-mix(in srgb, var(--accent-color) 25%, transparent);
 }
 
 .sc-btn--primary:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 1px 0 color-mix(in srgb, #ffffff 18%, transparent) inset,
-              0 6px 18px color-mix(in srgb, var(--accent-color) 35%, transparent);
+  box-shadow:
+    0 1px 0 color-mix(in srgb, #ffffff 18%, transparent) inset,
+    0 6px 18px color-mix(in srgb, var(--accent-color) 35%, transparent);
 }
 
 .sc-btn--primary:disabled,
@@ -597,7 +652,7 @@
 }
 
 .sc-link {
-  color: var(--accent-color);
+  color: var(--accent-text);
   font-size: var(--text-sm);
   font-weight: 600;
   text-decoration: underline;
@@ -611,9 +666,13 @@
   transition: opacity 0.15s ease;
 }
 
-.sc-link:hover { opacity: 0.8; }
+.sc-link:hover {
+  opacity: 0.8;
+}
 
-.sc-link--button { color: var(--accent-color); }
+.sc-link--button {
+  color: var(--accent-text);
+}
 
 /* ============================================================
    Column 2: Linked trainings
@@ -644,7 +703,10 @@
   cursor: pointer;
   text-align: left;
   font-family: inherit;
-  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.15s ease;
 }
 
 .sc-linked__btn:hover {
@@ -653,7 +715,9 @@
   transform: translateX(2px);
 }
 
-.sc-linked__btn--dimmed { opacity: 0.5; }
+.sc-linked__btn--dimmed {
+  opacity: 0.5;
+}
 
 .sc-linked__title {
   font-size: var(--text-sm);
@@ -700,19 +764,34 @@
    ============================================================ */
 
 @media (max-width: 768px) {
-  .sc-card { grid-template-columns: 1fr !important; }
+  .sc-card {
+    grid-template-columns: 1fr !important;
+  }
 
-  .sc-col { padding: var(--space-md); gap: var(--space-md); }
+  .sc-col {
+    padding: var(--space-md);
+    gap: var(--space-md);
+  }
 
-  .sc-metrics { gap: var(--space-sm) var(--space-md); }
+  .sc-metrics {
+    gap: var(--space-sm) var(--space-md);
+  }
 
-  .sc-actions__buttons { width: 100%; }
-  .sc-actions__buttons .sc-btn { flex: 1 1 auto; }
+  .sc-actions__buttons {
+    width: 100%;
+  }
+  .sc-actions__buttons .sc-btn {
+    flex: 1 1 auto;
+  }
 }
 
 @media (max-width: 480px) {
-  .sc-metrics { grid-template-columns: 1fr; }
-  .sc-title { font-size: var(--text-base, 0.9375rem); }
+  .sc-metrics {
+    grid-template-columns: 1fr;
+  }
+  .sc-title {
+    font-size: var(--text-base, 0.9375rem);
+  }
 }
 
 /* ============================================================

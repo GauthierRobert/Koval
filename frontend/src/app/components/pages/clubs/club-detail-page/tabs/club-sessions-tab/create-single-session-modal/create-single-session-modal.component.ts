@@ -7,6 +7,7 @@ import {
   Output,
   SimpleChanges,
 } from '@angular/core';
+import { A11yModule } from '@angular/cdk/a11y';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
@@ -16,6 +17,7 @@ import {
   MeetingPointPickerComponent,
 } from '../../../../../../shared/meeting-point-picker/meeting-point-picker.component';
 import { SessionFormPayload } from '../session-form-mapper';
+import { CloseOnEscapeDirective } from '../../../../../../shared/close-on-escape/close-on-escape.directive';
 
 export interface SingleSessionCreateEvent {
   form: SessionFormPayload;
@@ -25,7 +27,14 @@ export interface SingleSessionCreateEvent {
 @Component({
   selector: 'app-create-single-session-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, MeetingPointPickerComponent],
+  imports: [
+    A11yModule,
+    CloseOnEscapeDirective,
+    CommonModule,
+    FormsModule,
+    TranslateModule,
+    MeetingPointPickerComponent,
+  ],
   templateUrl: './create-single-session-modal.component.html',
   styleUrl: './create-single-session-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -80,7 +89,15 @@ export class CreateSingleSessionModalComponent implements OnChanges {
   }
 
   get isFormValid(): boolean {
-    return !!this.form['title'] && !!this.form['sport'] && !!this.form['scheduledAt'];
+    return !this.missingHintKey;
+  }
+
+  /** What still has to be filled in before the session can be created. */
+  get missingHintKey(): string | null {
+    if (!this.form['title']) return 'CLUB_SESSIONS.HINT_TITLE_REQUIRED';
+    if (!this.form['sport']) return 'CLUB_SESSIONS.HINT_SPORT_REQUIRED';
+    if (!this.form['scheduledAt']) return 'CLUB_SESSIONS.HINT_DATE_REQUIRED';
+    return null;
   }
 
   close(): void {

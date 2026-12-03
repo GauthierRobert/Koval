@@ -100,7 +100,7 @@
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 0.08em;
-  color: var(--accent-color);
+  color: var(--accent-text);
   white-space: nowrap;
 }
 
@@ -156,7 +156,7 @@
 }
 
 .rpe-tick.active {
-  color: var(--accent-color);
+  color: var(--accent-text);
   opacity: 1;
 }
 
@@ -169,7 +169,7 @@
 }
 
 .rpe-value.set {
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .chart-section {
@@ -443,7 +443,7 @@
 }
 
 .stat-card.accent .stat-label {
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .stat-value {

@@ -20,19 +20,31 @@
           @for (goal of goals; track trackGoalById(goal)) {
             <tr>
               <td>
-                <span class="goal-priority-dot"
+                <span
+                  class="goal-priority-dot"
                   [style.background-color]="getPriorityColor(goal.priority)"
-                  [title]="goal.priority === 'A' ? ('COACH_DASHBOARD.GOAL_PRIORITY_A_TITLE' | translate) : goal.priority === 'B' ? ('COACH_DASHBOARD.GOAL_PRIORITY_B_TITLE' | translate) : ('COACH_DASHBOARD.GOAL_PRIORITY_C_TITLE' | translate)">
+                  [title]="
+                    goal.priority === 'A'
+                      ? ('COACH_DASHBOARD.GOAL_PRIORITY_A_TITLE' | translate)
+                      : goal.priority === 'B'
+                        ? ('COACH_DASHBOARD.GOAL_PRIORITY_B_TITLE' | translate)
+                        : ('COACH_DASHBOARD.GOAL_PRIORITY_C_TITLE' | translate)
+                  "
+                >
                   {{ goal.priority }}
                 </span>
               </td>
               <td class="goal-title-cell">{{ goal.title }}</td>
-              <td>{{ goal.sport }}</td>
-              <td>{{ goalDate(goal) ? (goalDate(goal) | date:'MMM d, y') : '—' }}</td>
+              <td>{{ 'SPORT.' + goal.sport | translate }}</td>
+              <td>{{ goalDate(goal) ? (goalDate(goal) | date: 'MMM d, y') : '—' }}</td>
               <td>
                 @if (daysUntil(goalDate(goal)); as d) {
                   <span class="days-badge-coach" [class.past]="d < 0">
-                    {{ d < 0 ? ('COACH_DASHBOARD.DAYS_AGO' | translate: { n: d * -1 }) : ('COACH_DASHBOARD.DAYS_AHEAD' | translate: { n: d }) }}
+                    {{
+                      d < 0
+                        ? ('COACH_DASHBOARD.DAYS_AGO' | translate: { n: d * -1 })
+                        : ('COACH_DASHBOARD.DAYS_AHEAD' | translate: { n: d })
+                    }}
                   </span>
                 } @else {
                   <span class="days-badge-coach">—</span>
@@ -52,7 +64,7 @@
   }
 } @else {
   <div class="skeleton-stack skeleton-stack--tight" aria-busy="true" aria-hidden="true">
-    @for (r of [0,1,2,3]; track r) {
+    @for (r of [0, 1, 2, 3]; track r) {
       <div class="skeleton skeleton-block skeleton-goal-card"></div>
     }
   </div>

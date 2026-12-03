@@ -22,6 +22,19 @@ import { CguModalComponent } from './components/shared/cgu-modal/cgu-modal.compo
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { initialLang } from './utils/locale.util';
 
+/** Routes rendered without the app shell (sidebar / tab bar). */
+const BARE_PATHS = ['', '/', '/login', '/oauth/authorize'];
+/** Path prefixes rendered without the app shell (OAuth callbacks). */
+const BARE_PREFIXES = ['/auth/'];
+
+function hasToken(): boolean {
+  try {
+    return !!localStorage.getItem('token');
+  } catch {
+    return false;
+  }
+}
+
 @Component({
   selector: 'app-root',
   standalone: true,
@@ -66,7 +79,10 @@ export class AppComponent {
       startWith(this.router.url),
       map((url) => {
         const path = url.split('#')[0].split('?')[0];
-        return path !== '/' && path !== '';
+        // No app navigation for logged-out visitors or on the sign-in flow: every
+        // destination in it requires an account.
+        if (!hasToken()) return false;
+        return !BARE_PATHS.includes(path) && !BARE_PREFIXES.some((p) => path.startsWith(p));
       }),
     );
     this.selectedTraining$ = this.trainingService.selectedTraining$;

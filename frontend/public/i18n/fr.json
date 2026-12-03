@@ -60,7 +60,8 @@
     "REMOVE": "Retirer",
     "AVATAR_ALT": "avatar",
     "ACTIONS": "Actions",
-    "BRICK": "Enchaînement"
+    "BRICK": "Enchaînement",
+    "THIS_WEEK": "Cette semaine"
   },
   "NAV": {
     "MAIN_LABEL": "Navigation principale",
@@ -116,7 +117,8 @@
     "ACTION_TOGGLE_THEME": "Basculer thème clair/sombre",
     "SKIP_TO_CONTENT": "Aller au contenu",
     "TAB_FITNESS": "Forme",
-    "PROFILE_PICTURE_ALT": "Profil"
+    "PROFILE_PICTURE_ALT": "Profil",
+    "NOTIFICATIONS_UNREAD": "{{label}}, {{count}} non lues"
   },
   "SIDEBAR": {
     "WORKOUTS_TITLE": "Séances",
@@ -218,7 +220,9 @@
     "COMING_SOON": "Bientôt disponible",
     "NOLIO_WORKOUT_PUSH": "Envoi des séances vers Nolio",
     "ARIA_MINUTES": "minutes",
-    "ARIA_SECONDS": "secondes"
+    "ARIA_SECONDS": "secondes",
+    "THEME_PACK_LABEL": "Thème",
+    "THEME_PACK_DARK_ONLY": "Ce thème n'existe qu'en sombre, il reste donc sombre. Choisis un autre thème pour utiliser le mode clair."
   },
   "OAUTH_CLIENTS": {
     "TITLE": "Applications connectées",
@@ -249,7 +253,12 @@
     "BTN_UNFAVORITE_TITLE": "Retirer des favoris",
     "DELETE_CONFIRM": "Supprimer \"{{title}}\" ?",
     "EMPTY_NO_TRAININGS": "Aucun entraînement",
-    "EMPTY_HINT": "Créez votre premier pour commencer"
+    "EMPTY_HINT": "Créez votre premier pour commencer",
+    "SEARCH_PLACEHOLDER": "Rechercher un entraînement",
+    "BTN_NEW": "Nouveau",
+    "EMPTY_NO_MATCH": "Aucun entraînement ne correspond à vos filtres",
+    "EMPTY_NO_MATCH_HINT": "Essayez une autre recherche ou réinitialisez les filtres.",
+    "BTN_CLEAR_FILTERS": "Réinitialiser les filtres"
   },
   "TRAINING_TAGS": {
     "ADD": "Ajouter un tag",
@@ -412,7 +421,21 @@
     "VOLUME_SPORT_BIKE": "Vélo",
     "VOLUME_SPORT_RUN": "Course",
     "VOLUME_WEEK_SHORT": "S{{week}}",
-    "VOLUME_EMPTY": "Aucune donnée de volume"
+    "VOLUME_EMPTY": "Aucune donnée de volume",
+    "GS_TITLE": "Bien démarrer avec Koval",
+    "GS_PROGRESS": "{{done}} sur {{total}} terminées",
+    "GS_DISMISS": "Masquer cette liste",
+    "GS_DONE": "Fait",
+    "GS_REFERENCE": "Renseignez vos valeurs de référence",
+    "GS_REFERENCE_HINT": "FTP, allure seuil ou CSS — elles définissent vos zones et vos cibles.",
+    "GS_CONNECT": "Connectez Strava, Garmin ou une autre application",
+    "GS_CONNECT_HINT": "Vos activités sont importées automatiquement.",
+    "GS_WORKOUT": "Créez votre premier entraînement",
+    "GS_WORKOUT_HINT": "Construisez-le bloc par bloc dans l'éditeur.",
+    "GS_SCHEDULE": "Planifiez un entraînement",
+    "GS_SCHEDULE_HINT": "Ajoutez-le à un jour de votre calendrier.",
+    "GS_GOAL": "Fixez un objectif de course",
+    "GS_GOAL_HINT": "Choisissez une course cible pour organiser votre saison."
   },
   "AI_CHAT": {
     "SIDEBAR_SESSIONS_TITLE": "Sessions",
@@ -511,7 +534,12 @@
     "PLAN_WEEK": "Semaine",
     "MORE": "autres",
     "SHOW_LESS": "Réduire",
-    "PLAN_WEEK_PROGRESS": "S{{current}}/{{total}}"
+    "PLAN_WEEK_PROGRESS": "S{{current}}/{{total}}",
+    "STATUS_COMPLETED": "Fait",
+    "STATUS_SKIPPED": "Sauté",
+    "STATUS_MISSED": "Manqué",
+    "STATUS_MISSED_HINT": "Pas encore réalisé — marquez-le comme fait, liez une activité ou passez-le",
+    "STATUS_PENDING": "Planifié"
   },
   "CALENDAR_MONTH": {
     "DAY_MON": "LUN",
@@ -554,7 +582,9 @@
     "MEMBERSHIP_OWNER": "Propriétaire",
     "MEMBERSHIP_ADMIN": "Admin",
     "MEMBERSHIP_MEMBER": "Membre",
-    "MEMBERSHIP_PENDING": "En attente"
+    "MEMBERSHIP_PENDING": "En attente",
+    "VIS_PUBLIC": "Public",
+    "VIS_PRIVATE": "Privé"
   },
   "CLUB_JOIN": {
     "TITLE_JOINING": "Rejoindre le club",
@@ -562,7 +592,7 @@
     "TITLE_SUCCESS": "Bienvenue !",
     "MSG_SUCCESS": "Vous avez rejoint le club avec succes. Redirection...",
     "BTN_GO_TO_CLUB": "Aller au club",
-    "TITLE_ALREADY_MEMBER": "Deja membre",
+    "TITLE_ALREADY_MEMBER": "Déjà membre",
     "MSG_ALREADY_MEMBER": "Vous etes deja membre de ce club.",
     "BTN_VIEW_CLUBS": "Voir mes clubs",
     "TITLE_ERROR": "Impossible de rejoindre",
@@ -577,27 +607,16 @@
     "BTN_JOIN": "Rejoindre",
     "BTN_LEAVE": "Quitter",
     "TAB_FEED": "FIL",
-    "TAB_FEED_SHORT": "FIL",
     "TAB_SESSIONS": "Sessions",
-    "TAB_SESSIONS_SHORT": "Sess.",
     "TAB_RECURRING_SESSIONS": "Sessions hebdo",
-    "TAB_RECURRING_SESSIONS_SHORT": "Hebdo",
     "TAB_MEMBERS": "Membres",
-    "TAB_MEMBERS_SHORT": "Memb.",
     "TAB_STATS": "Stats",
-    "TAB_STATS_SHORT": "Stats",
     "TAB_LEADERBOARD": "Classement",
-    "TAB_LEADERBOARD_SHORT": "Class.",
     "TAB_OPEN_SESSIONS": "Sessions",
-    "TAB_OPEN_SESSIONS_SHORT": "Sess.",
     "TAB_RACE_GOALS": "Objectifs course",
-    "TAB_RACE_GOALS_SHORT": "Objs.",
     "TAB_TESTS": "Tests",
-    "TAB_TESTS_SHORT": "Tests",
     "TAB_GAZETTE": "Gazette",
-    "TAB_GAZETTE_SHORT": "Gaz.",
     "TAB_CHAT": "Chat",
-    "TAB_CHAT_SHORT": "Chat",
     "CHAT_BADGE_CLUB": "Club",
     "CHAT_BADGE_GROUP": "Groupe",
     "CHAT_BADGE_OBJECTIVE": "Objectif",
@@ -809,7 +828,10 @@
     "PROPOSED_BY": "Proposé par {{name}}",
     "SHOW_PAST": "Afficher les sessions passées",
     "FORM_LABEL_DATE": "Date et heure",
-    "UNLINK_TRAINING_ARIA": "Délier"
+    "UNLINK_TRAINING_ARIA": "Délier",
+    "HINT_TITLE_REQUIRED": "Ajoute un titre",
+    "HINT_SPORT_REQUIRED": "Choisis un sport",
+    "HINT_DATE_REQUIRED": "Choisis une date et une heure"
   },
   "CLUB_OPEN_SESSIONS": {
     "HEADING": "Sorties",
@@ -934,12 +956,9 @@
     "CLUBS_FILTER_LABEL": "Clubs",
     "ALL_FILTER": "Tous ({{count}})",
     "NO_ATHLETES_WITH_TAG": "Aucun athlète avec l'étiquette \"{{tag}}\"",
-    "NO_ATHLETES_YET": "Aucun athlète enregistré pour l'instant",
-    "HEADER_TITLE": "Coach",
-    "HEADER_TITLE_DIM": "Gestion",
+    "NO_ATHLETES_YET": "Aucun athlète pour l'instant",
     "HEADER_SUBTITLE": "Effectif des athlètes & suivi de la performance",
     "STAT_ROSTER": "Effectif",
-    "STAT_PENDING": "En attente",
     "CHIP_FITNESS": "C :",
     "CHIP_FATIGUE": "A :",
     "CHIP_FORM": "F :",
@@ -1027,12 +1046,12 @@
     "PLANS_WEEK_OF": "Semaine {{current}} sur {{total}}",
     "PLANS_ADHERENCE": "adhérence",
     "PLANS_EMPTY": "Aucun plan d'entraînement pour cet athlète.",
-    "PLACEHOLDER_SELECT_ATHLETE": "Sélectionner un athlète",
-    "PLACEHOLDER_SELECT_ATHLETE_DESC": "Choisis un athlète dans l'effectif pour voir les métriques de performance, gérer les charges d'entraînement et suivre la progression."
+    "PLACEHOLDER_SELECT_ATHLETE": "Sélectionnez un athlète",
+    "PLACEHOLDER_SELECT_ATHLETE_DESC": "Choisis un athlète dans l'effectif pour voir les métriques de performance, gérer les charges d'entraînement et suivre la progression.",
+    "BTN_INVITE_ATHLETES": "Inviter des athlètes",
+    "EMPTY_ROSTER_HINT": "Partagez un code d'invitation pour que vos athlètes rejoignent votre groupe."
   },
   "GROUP_MANAGEMENT": {
-    "HEADER_TITLE": "Gestion",
-    "HEADER_TITLE_DIM": "Des groupes",
     "HEADER_SUBTITLE": "Gérer les groupes d'athlètes & codes d'invitation",
     "NEW_GROUP_LABEL": "Nouveau groupe",
     "FIELD_GROUP_NAME_LABEL": "Nom du groupe",
@@ -1122,11 +1141,12 @@
     "SOURCE_MY_TRAININGS": "Mes entraînements",
     "TAG_MY_WORKOUTS": "Mes séances",
     "RESULTS_LABEL": "Résultats",
-    "EMPTY_STATE_HEADING": "Bibliothèque d'entraînements",
-    "EMPTY_STATE_DESC": "Sélectionne une séance dans la barre latérale pour voir ses détails, ou connecte Koval à Claude via MCP pour générer de nouveaux plans d'entraînement adaptés à ton profil depuis ton client IA.",
-    "BTN_CHAT_ASSISTANT": "Configurer la connexion MCP",
+    "EMPTY_STATE_HEADING": "Choisissez un entraînement",
+    "EMPTY_STATE_DESC": "Sélectionnez un entraînement dans la liste pour voir sa structure, le planifier ou le modifier — ou créez-en un nouveau.",
     "PAGE_TITLE_LEAD": "Parcourir & gérer",
-    "PAGE_TITLE_ACCENT": "vos séances"
+    "PAGE_TITLE_ACCENT": "vos séances",
+    "BTN_CREATE_WORKOUT": "Créer un entraînement",
+    "LINK_CONNECT_AI": "Ou générez des entraînements depuis Claude"
   },
   "WORKOUT_HISTORY": {
     "SIDEBAR_TITLE": "Activités",
@@ -1245,7 +1265,10 @@
     "SIDEBAR_SHOW": "Afficher l'historique",
     "SIDEBAR_HIDE": "Masquer l'historique",
     "MANUAL_ERR_DATE_REQUIRED": "Une date est requise",
-    "MANUAL_ERR_DURATION": "La durée doit être supérieure à zéro"
+    "MANUAL_ERR_DURATION": "La durée doit être supérieure à zéro",
+    "IMPORT_DUPLICATE": "Cette activité est déjà dans ton historique.",
+    "EMPTY_RECENT": "Aucune activité ces dernières semaines",
+    "EMPTY_HINT_OLDER": "Charge les séances plus anciennes ci-dessous, ou importe un fichier .FIT."
   },
   "SESSION_ANALYSIS": {
     "BREADCRUMB_TRAINING": "Entraînement",
@@ -1279,7 +1302,7 @@
     "FILTER_ZONES": "Zones",
     "FILTER_GRAPHS": "Graphiques",
     "NO_FIT_DATA": "Aucune donnée FIT enregistrée pour cette session",
-    "NO_FIT_HINT": "Démarre une session en direct pour enregistrer automatiquement les données temporelles, ou importe un fichier .FIT",
+    "NO_FIT_HINT": "Importez le fichier .FIT ou synchronisez depuis Strava, Garmin, Polar ou Suunto pour voir la puissance, la fréquence cardiaque et la cadence dans le temps.",
     "LOADING_FIT": "Chargement des données FIT...",
     "FIT_LOAD_ERROR": "Impossible de charger ou lire le fichier FIT.",
     "ZONE_DISTRIBUTION": "Répartition des zones",
@@ -1426,7 +1449,31 @@
     "RESET_ZOOM": "Réinitialiser le zoom",
     "RESET_ZOOM_TITLE": "Réinitialiser le zoom (Ctrl/⌘ + molette ou pincer pour zoomer)",
     "BLOCK_OVERLAY_MODE": "Mode de superposition des blocs",
-    "SYNCED_WITH_NOLIO": "Synchronisé avec Nolio"
+    "SYNCED_WITH_NOLIO": "Synchronisé avec Nolio",
+    "TT_TIME": "Temps",
+    "TT_DURATION": "Durée",
+    "TT_AVG_POWER": "Puissance moy.",
+    "TT_MAX_POWER": "Puissance max",
+    "TT_AVG_SPEED": "Vitesse moy.",
+    "TT_AVG_PACE": "Allure moy.",
+    "TT_BEST_PACE": "Meilleure allure",
+    "TT_POWER": "Puissance",
+    "TT_SPEED": "Vitesse",
+    "TT_PACE": "Allure",
+    "TT_AVG_HR": "FC moy.",
+    "TT_HR": "FC",
+    "TT_AVG_CADENCE": "Cadence moy.",
+    "TT_CADENCE": "Cadence",
+    "TT_ELEVATION": "Altitude",
+    "TT_HR_VS_BASE": "FC vs référence",
+    "TT_POWER_VS_BASE": "Puissance vs référence",
+    "TT_SPEED_VS_BASE": "Vitesse vs référence",
+    "TT_DRIFT": "Dérive",
+    "CHART_BASELINE": "référence",
+    "CHART_HR_PCT": "FC%",
+    "CHART_POWER_PCT": "Puiss.%",
+    "CHART_SPEED_PCT": "Vit.%",
+    "LOAD_NEEDS_REFERENCE": "Définis tes valeurs de référence pour voir la charge →"
   },
   "SESSION_COMPARE": {
     "BTN_COMPARE": "Comparer",
@@ -1574,7 +1621,7 @@
     "TERRAIN_STEEP_DESCENT": "Descente raide",
     "ERROR_INVALID_GPX": "Sélectionne un fichier .gpx",
     "ERROR_UPLOAD_REQUIRED": "Importe un fichier GPX",
-    "ERROR_UPLOAD_BIKE_RUN": "Importe le GPX {{missing}}",
+    "ERROR_UPLOAD_BIKE_RUN": "Importe le {{missing}} pour générer un plan",
     "ERROR_UPLOAD_REQUIRED_FILES": "Merci d'importer le(s) fichier(s) GPX requis",
     "ERROR_FAILED_GENERATE": "Échec de la génération du plan d'allure",
     "BLOCKED_RACE_MISSING_BIKE": "Le GPX vélo de la course est manquant",
@@ -1608,8 +1655,6 @@
     "SIDEBAR_PEAK_FORM": "Forme optimale",
     "TSB_PEAK_LABEL": "TSB",
     "NO_PEAK_MSG": "Ajuste la projection pour trouver une fenêtre de forme optimale.",
-    "HEADER_TITLE": "Gestion de la",
-    "HEADER_TITLE_DIM": "Performance",
     "HEADER_SUBTITLE": "Charge d'entraînement, forme & suivi de la condition",
     "MOBILE_CHART_HINT": "S'ouvre en vue paysage",
     "CHART_NO_DATA": "Aucune donnée PMC pour cette période",
@@ -1663,7 +1708,8 @@
     "ZONE_NEUROMUSCULAR": "Neuromusculaire",
     "ZONE_EASY": "Facile",
     "ZONE_AEROBIC": "Aérobie",
-    "ZONE_RECOVERY": "Récupération"
+    "ZONE_RECOVERY": "Récupération",
+    "SET_VALUE": "Le définir"
   },
   "ALIGNMENT": {
     "PANEL_TITLE": "Alignement au plan",
@@ -1729,7 +1775,7 @@
     "TAB_RECORDS": "Records personnels",
     "TAB_ALIGNMENT": "Alignement au plan",
     "POWER_CURVE_TITLE": "Meilleure puissance par durée",
-    "VOLUME_TITLE": "Volume d'entraînement (TSS)",
+    "VOLUME_TITLE": "Volume d'entraînement",
     "BY_WEEK": "Par semaine",
     "BY_MONTH": "Par mois",
     "PERIOD": "Période",
@@ -1752,12 +1798,14 @@
     "FRI_GOOD": "Bon profil d'endurance — adapté au format half-distance",
     "FRI_MODERATE": "Typique du cycliste entraîné — plus de sorties longues amélioreront ce score",
     "FRI_DEVELOPING": "Profil orienté sprint — privilégiez les sorties longues en endurance",
-    "VOLUME_TAB_TIME": "Temps"
+    "VOLUME_TAB_TIME": "Temps",
+    "DATE_FROM": "Date de début",
+    "DATE_TO": "Date de fin",
+    "GROUP_BY": "Regrouper par"
   },
   "BUILDER": {
     "CREATE_TITLE": "Créer un entraînement",
     "EDIT_TITLE": "Modifier l'entraînement",
-    "SUBTITLE": "constructeur",
     "METADATA": "Détails de l'entraînement",
     "METRICS": "Résumé",
     "PREVIEW": "Aperçu en direct",
@@ -1832,7 +1880,10 @@
     "SEC": "sec",
     "SET_PASSIVE_REST": "{{duration}} de repos passif",
     "SET_ACTIVE_REST": "{{duration}} de repos actif à {{intensity}} %",
-    "SET_LABEL_PLACEHOLDER": "ex. Série 3x"
+    "SET_LABEL_PLACEHOLDER": "ex. Série 3x",
+    "SAVE_HINT_TITLE_AND_BLOCKS": "Ajoutez un titre et au moins un bloc pour enregistrer",
+    "SAVE_HINT_TITLE": "Ajoutez un titre pour enregistrer",
+    "SAVE_HINT_BLOCKS": "Ajoutez au moins un bloc pour enregistrer"
   },
   "PLANS": {
     "PAGE_TITLE": "Plans d'entraînement",
@@ -1899,7 +1950,12 @@
     "ACTIVATE_DIALOG_NO_ATHLETES": "Aucun athlète dans votre liste",
     "EYEBROW": "Entraînement · Plans",
     "SAVE_FAILED_REVERTED": "Les modifications du plan n'ont pas pu être enregistrées et ont été annulées.",
-    "UNKNOWN_TRAINING": "Séance inconnue"
+    "UNKNOWN_TRAINING": "Séance inconnue",
+    "CREATE_HINT_TITLE": "Ajoutez un titre pour créer le plan",
+    "STATUS_DRAFT": "Brouillon",
+    "STATUS_ACTIVE": "Actif",
+    "STATUS_PAUSED": "En pause",
+    "STATUS_COMPLETED": "Terminé"
   },
   "GOALS": {
     "SIDEBAR_TITLE": "Objectifs",
@@ -1934,7 +1990,6 @@
     "SEARCH_LABEL": "Rechercher des courses publiques",
     "SEARCH_PLACEHOLDER": "ex. Ironman, Paris-Roubaix...",
     "NO_RACES_FOUND": "Aucune course trouvée pour \"{{query}}\" —",
-    "BROWSE_RACE_CATALOG": "parcourir le catalogue de courses",
     "FIELD_RACE_NAME_LABEL": "Nom de la course *",
     "FIELD_RACE_NAME_PLACEHOLDER": "ex. Paris-Roubaix 2026",
     "FIELD_SPORT_LABEL": "Sport",
@@ -1992,7 +2047,8 @@
     "RACE_NO_DATE": "Aucune date dans le catalogue de la course",
     "LEGEND_PAST": "Passé",
     "TODAY_SHORT": "Auj'",
-    "TIMELINE_EMPTY_LANE": "Aucun objectif sur cette voie"
+    "TIMELINE_EMPTY_LANE": "Aucun objectif sur cette voie",
+    "ADD_RACE_TO_CATALOG": "ajoute-la au catalogue de courses"
   },
   "RACES": {
     "PAGE_TITLE": "Courses",
@@ -2121,18 +2177,18 @@
     "DISTANCE_SWIM_5K": "5 km",
     "DISTANCE_SWIM_10K": "10 km",
     "DISTANCE_SWIM_MARATHON": "Marathon",
-    "DISTANCE_SWIM_ULTRA": "Ultra"
+    "DISTANCE_SWIM_ULTRA": "Ultra",
+    "BTN_CREATE_FIRST": "Créer une course",
+    "AI_COMPLETE_FAILED": "La course a été créée, mais ses détails n'ont pas pu être complétés automatiquement. Ajoute le sport et la date pour qu'elle apparaisse dans le catalogue."
   },
   "ZONE_MANAGER": {
-    "HEADING_ZONE": "Zone",
-    "HEADING_SYSTEMS": "Systèmes",
     "BTN_CREATE_WITH_AI": "Créer avec l'ia",
     "BTN_NEW": "+ Nouveau",
     "SPORT_ZONES_OPTION": "Zones {{sport}}",
     "ZONE_COUNT_BADGE": "{{count}} zones",
     "DEFAULT_BADGE": "Défaut",
     "EMPTY_NO_SYSTEMS": "Aucun système de zones",
-    "EMPTY_HINT_CREATE": "Clique sur + NOUVEAU pour en créer un",
+    "EMPTY_HINT_CREATE": "Clique sur + Nouveau pour en créer un",
     "LABEL_SPORT": "Sport",
     "LABEL_REFERENCE": "Référence",
     "LABEL_REFERENCE_NAME": "Nom de référence",
@@ -2212,12 +2268,12 @@
     "HEADING_INVITE": "Codes",
     "HEADING_CODES": "D'invitation",
     "SECTION_GENERATE": "Générer un nouveau code",
-    "LABEL_TAGS": "Étiquettes (les athlètes les recevront)",
-    "PLACEHOLDER_TAG_NAME": "Nom de l'étiquette, puis Entrée...",
+    "LABEL_TAGS": "Groupe (les athlètes qui rejoignent y sont ajoutés)",
+    "PLACEHOLDER_TAG_NAME": "Nom du nouveau groupe, puis Entrée…",
     "LABEL_MAX_USES": "Utilisations max (0 = illimité)",
     "BTN_GENERATE": "Générer le code",
     "BTN_GENERATING": "Génération...",
-    "SHARE_CODE_LABEL": "Partage ce code avec tes athlètes",
+    "SHARE_CODE_LABEL": "Partage ce lien ou ce code avec tes athlètes",
     "BTN_COPY": "Copier",
     "BTN_COPIED": "Copié !",
     "SECTION_EXISTING_CODES": "Codes existants",
@@ -2226,7 +2282,9 @@
     "NO_GROUPS": "Aucun groupe",
     "USES_DISPLAY": "{{current}} / {{max}} utilisations",
     "BTN_DEACTIVATE_TITLE": "Désactiver",
-    "BADGE_INACTIVE": "Inactif"
+    "BADGE_INACTIVE": "Inactif",
+    "BTN_COPY_LINK": "Copier le lien d'invitation",
+    "HINT_PICK_GROUP": "Choisis un groupe, ou saisis le nom d'un nouveau groupe, pour que les athlètes qui rejoignent apparaissent dans ta liste."
   },
   "MEMBERSHIPS": {
     "HEADING_MY_MEMBERSHIPS": "Mes abonnements",
@@ -2309,11 +2367,10 @@
     "ERROR_LOAD_FAILED": "Impossible de charger les détails de la séance.",
     "BTN_CLOSE": "Fermer",
     "LABEL_NOTES": "Notes :",
-    "ASSIGNED_BY": "Assigné par {{name}}",
     "BTN_HIDE_DETAILS": "Masquer les détails",
     "BTN_SHOW_DETAILS": "Afficher les détails",
-    "BTN_SHOW_DETAILS_COUNT": "AFFICHER LES DÉTAILS ({{count}} blocs)",
-    "BTN_HIDE_DETAILS_COUNT": "MASQUER LES DÉTAILS ({{count}} blocs)",
+    "BTN_SHOW_DETAILS_COUNT": "Afficher les blocs ({{count}})",
+    "BTN_HIDE_DETAILS_COUNT": "Masquer les blocs ({{count}})",
     "LINK_OPEN_IN_LIBRARY": "Ouvrir dans la bibliothèque →",
     "STAT_DURATION": "Durée",
     "STAT_BLOCKS": "Blocs",
@@ -2324,7 +2381,8 @@
     "BTN_VIEW_IN_LIBRARY": "Voir dans la bibliothèque",
     "BTN_VIEW_ANALYSIS": "Voir l'analyse",
     "LABEL_SENDOFF": "Départ",
-    "LABEL_SPM": "cps/min"
+    "LABEL_SPM": "cps/min",
+    "ASSIGNED_BY_COACH": "Assigné par votre coach"
   },
   "STROKE": {
     "FREESTYLE": "Crawl",
@@ -2585,7 +2643,9 @@
     "PRESET_THRESHOLD_10K": "Allure seuil sur 10 km",
     "PRESET_THRESHOLD_10K_DESC": "Contre-la-montre 10 km → allure seuil (≈ 5 % plus lent).",
     "PRESET_CP_TWO_TEST": "Critical Power (3 min + 12 min)",
-    "PRESET_CP_TWO_TEST_DESC": "Deux efforts maximaux à vélo nourrissent le modèle linéaire CP/W' sur le profil."
+    "PRESET_CP_TWO_TEST_DESC": "Deux efforts maximaux à vélo nourrissent le modèle linéaire CP/W' sur le profil.",
+    "HINT_NAME_REQUIRED": "Donne un nom au test",
+    "HINT_SEGMENT_REQUIRED": "Ajoute au moins un effort, ou pars d'un modèle"
   },
   "RACE_BRIEFING": {
     "PAGE_TITLE": "Briefing course",
@@ -2614,7 +2674,8 @@
     "SWIMMING": "Natation",
     "TRIATHLON": "Triathlon",
     "BRICK": "Enchaînement",
-    "GYM": "Musculation"
+    "GYM": "Musculation",
+    "OTHER": "Autre"
   },
   "CLUB_GAZETTE": {
     "TYPE_REFLECTION": "Réflexion",
@@ -2639,8 +2700,8 @@
     "FIELD_PHOTOS": "Photos",
     "FIELD_PHOTOS_MAX": "· jusqu'à {{max}}",
     "PHOTOS_LIMIT_REACHED": "Nombre maximum de photos atteint",
-    "FIELD_LINKED_SESSION": "ID de la séance liée",
-    "FIELD_LINKED_RACE_GOAL": "ID de l'objectif de course lié",
+    "FIELD_LINKED_SESSION": "Séance du club",
+    "FIELD_LINKED_RACE_GOAL": "Course",
     "FOOTER_TARGET_EDITION": "Édition cible ·",
     "FOOTER_VISIBILITY": "Visibilité ·",
     "FOOTER_VISIBILITY_CLUB": "Club",
@@ -2711,7 +2772,21 @@
     "META_READING": "Lecture",
     "META_PHOTOS": "Photos",
     "META_TYPE": "Type",
-    "RECENT_THIS_EDITION": "Récentes · cette édition"
+    "RECENT_THIS_EDITION": "Récentes · cette édition",
+    "LINK_PLACEHOLDER": "Choisissez…",
+    "LINK_EMPTY_SESSION": "Vous n'avez rejoint aucune séance du club pendant la période de cette édition. Choisissez un autre type de publication.",
+    "LINK_EMPTY_RACE_GOAL": "Aucun de vos objectifs de course ne tombe dans la période de cette édition. Choisissez un autre type de publication.",
+    "HINT_PICK_SESSION": "Choisissez la séance pour publier",
+    "HINT_PICK_RACE_GOAL": "Choisissez la course pour publier",
+    "HINT_WRITE_CONTENT": "Écrivez quelque chose pour publier",
+    "ERROR_GENERIC": "Une erreur est survenue. Veuillez réessayer.",
+    "COMMENTS_TITLE": "Commentaires ({{count}})",
+    "COMMENTS_EMPTY": "Aucun commentaire pour l'instant. Sois le premier à réagir à cette édition.",
+    "COMMENT_LABEL": "Ton commentaire",
+    "COMMENT_PLACEHOLDER": "Partage une réaction avec le club…",
+    "COMMENT_SHORTCUT": "Ctrl/⌘ + Entrée pour publier",
+    "COMMENT_POST": "Publier",
+    "COMMENT_POSTING": "Publication…"
   },
   "CHAT": {
     "JOIN": "Rejoindre le chat",
@@ -2727,7 +2802,9 @@
     "COMPOSER_PLACEHOLDER": "Écrivez un message…",
     "NOT_A_MEMBER": "Vous n'êtes pas membre de ce chat.",
     "LOADING": "Chargement du chat…",
-    "UNAVAILABLE": "Le chat n'est pas encore disponible."
+    "UNAVAILABLE": "Le chat n'est pas encore disponible.",
+    "DATE_TODAY": "Aujourd'hui",
+    "DATE_YESTERDAY": "Hier"
   },
   "AI_FEEDBACK": {
     "TITLE": "Analyses IA",
@@ -2861,5 +2938,42 @@
     "FINAL_HOW_IT_WORKS": "Comment ça marche",
     "FOOTER_COPYRIGHT": "© {{year}} Koval Training",
     "FOOTER_LOGIN": "Se connecter"
+  },
+  "TRAINING_TYPE": {
+    "VO2MAX": "VO2max",
+    "THRESHOLD": "Seuil",
+    "SWEET_SPOT": "Sweet spot",
+    "ENDURANCE": "Endurance",
+    "SPRINT": "Sprint",
+    "RECOVERY": "Récupération",
+    "MIXED": "Mixte",
+    "TEST": "Test"
+  },
+  "JOIN": {
+    "TITLE_CONFIRM": "Rejoindre ton coach",
+    "MSG_CONFIRM": "Tu as été invité avec le code {{code}}. En rejoignant, ton coach pourra voir tes entraînements et te planifier des séances.",
+    "BTN_JOIN": "Rejoindre",
+    "BTN_NOT_NOW": "Pas maintenant",
+    "TITLE_JOINING": "Connexion…",
+    "TITLE_JOINED": "C'est fait !",
+    "MSG_JOINED_COACH": "Ton coach peut maintenant te planifier des séances. Elles apparaîtront dans ton calendrier.",
+    "MSG_JOINED_CLUB": "Tu as rejoint le club.",
+    "BTN_GO_TO_CALENDAR": "Ouvrir mon calendrier",
+    "BTN_GO_TO_CLUBS": "Voir mes clubs",
+    "TITLE_ERROR": "Impossible de rejoindre",
+    "ERROR_NO_CODE": "Ce lien ne contient pas de code d'invitation.",
+    "ERROR_INVALID": "Ce code d'invitation n'existe pas. Vérifie le lien avec ton coach.",
+    "ERROR_UNUSABLE": "Cette invitation n'est plus utilisable : elle a peut-être expiré, été désactivée ou atteint sa limite. Demande-en une nouvelle à ton coach.",
+    "BTN_DASHBOARD": "Aller au tableau de bord"
+  },
+  "BLOCK_TYPE": {
+    "WARMUP": "Échauffement",
+    "STEADY": "Continu",
+    "INTERVAL": "Intervalle",
+    "COOLDOWN": "Retour au calme",
+    "RAMP": "Rampe",
+    "FREE": "Libre",
+    "PAUSE": "Pause",
+    "TRANSITION": "Transition"
   }
 }

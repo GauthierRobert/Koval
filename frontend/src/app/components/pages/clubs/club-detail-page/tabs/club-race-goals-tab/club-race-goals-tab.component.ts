@@ -5,6 +5,7 @@ import {
   OnInit,
   inject,
 } from '@angular/core';
+import { A11yModule } from '@angular/cdk/a11y';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -20,6 +21,7 @@ import {
   TimelinePriority,
 } from '../../../../../shared/goal-timeline/goal-timeline.component';
 import { uiLocale } from '../../../../../../utils/locale.util';
+import { CloseOnEscapeDirective } from '../../../../../shared/close-on-escape/close-on-escape.directive';
 
 type ViewMode = 'timeline' | 'list';
 type AddPriority = 'A' | 'B' | 'C';
@@ -27,7 +29,14 @@ type AddPriority = 'A' | 'B' | 'C';
 @Component({
   selector: 'app-club-race-goals-tab',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, GoalTimelineComponent],
+  imports: [
+    A11yModule,
+    CloseOnEscapeDirective,
+    CommonModule,
+    FormsModule,
+    TranslateModule,
+    GoalTimelineComponent,
+  ],
   templateUrl: './club-race-goals-tab.component.html',
   styleUrl: './club-race-goals-tab.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

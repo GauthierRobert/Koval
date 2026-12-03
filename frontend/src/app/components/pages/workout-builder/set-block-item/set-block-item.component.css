@@ -117,7 +117,7 @@
 
 .set-group.selected .set-reps-badge {
   background: var(--accent-subtle, rgba(255, 157, 0, 0.15));
-  color: var(--accent-color, #ff9d00);
+  color: var(--accent-text);
   border-color: rgba(255, 157, 0, 0.4);
 }
 

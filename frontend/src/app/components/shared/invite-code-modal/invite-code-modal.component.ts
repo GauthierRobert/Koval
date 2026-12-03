@@ -1,12 +1,23 @@
-import {ChangeDetectionStrategy, Component, DestroyRef, EventEmitter, inject, Input, OnChanges, Output, SimpleChanges} from '@angular/core';
-import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {CommonModule} from '@angular/common';
-import {FormsModule} from '@angular/forms';
-import {TranslateModule} from '@ngx-translate/core';
-import {BehaviorSubject, combineLatest, map, Observable} from 'rxjs';
-import {CoachService, InviteCode} from '../../../services/coach.service';
-import {Group, GroupService} from '../../../services/group.service';
-import {ModalShellComponent} from '../modal-shell/modal-shell.component';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  DestroyRef,
+  EventEmitter,
+  Input,
+  OnChanges,
+  Output,
+  SimpleChanges,
+  inject,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { TranslateModule } from '@ngx-translate/core';
+import { BehaviorSubject, combineLatest, map, Observable } from 'rxjs';
+import { CoachService, InviteCode } from '../../../services/coach.service';
+import { Group, GroupService } from '../../../services/group.service';
+import { ModalShellComponent } from '../modal-shell/modal-shell.component';
 
 @Component({
   selector: 'app-invite-code-modal',
@@ -25,12 +36,13 @@ export class InviteCodeModalComponent implements OnChanges {
   private coachService = inject(CoachService);
   private groupService = inject(GroupService);
   private destroyRef = inject(DestroyRef);
+  private cdr = inject(ChangeDetectorRef);
 
   selectedTagId: string | null = null;
   maxUses = 0;
   generating = false;
   generatedCode: string | null = null;
-  copied = false;
+  copied: 'code' | 'link' | null = null;
   newTagInput = '';
   showInactive = false;
   unassignedTags: Group[] = [];
@@ -41,20 +53,18 @@ export class InviteCodeModalComponent implements OnChanges {
   private showInactiveSubject = new BehaviorSubject<boolean>(false);
 
   hasInactiveCodes$: Observable<boolean> = this.inviteCodes$.pipe(
-    map(codes => codes.some(c => !c.active))
+    map((codes) => codes.some((c) => !c.active)),
   );
 
   displayedCodes$: Observable<InviteCode[]> = combineLatest([
     this.inviteCodes$,
     this.showInactiveSubject,
-  ]).pipe(
-    map(([codes, show]) => show ? codes : codes.filter(c => c.active))
-  );
+  ]).pipe(map(([codes, show]) => (show ? codes : codes.filter((c) => c.active))));
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['isOpen'] && this.isOpen) {
       this.generatedCode = null;
-      this.copied = false;
+      this.copied = null;
       this.selectedTagId = null;
       this.maxUses = 0;
       this.newTagInput = '';
@@ -63,7 +73,8 @@ export class InviteCodeModalComponent implements OnChanges {
   }
 
   loadCodes(): void {
-    this.coachService.getInviteCodes()
+    this.coachService
+      .getInviteCodes()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (codes) => {
@@ -77,10 +88,10 @@ export class InviteCodeModalComponent implements OnChanges {
     const usedGroupIds = new Set<string>();
     for (const code of codes) {
       if (code.active) {
-        code.groupIds.forEach(g => usedGroupIds.add(g));
+        code.groupIds.forEach((g) => usedGroupIds.add(g));
       }
     }
-    this.unassignedTags = this.availableTags.filter(t => !usedGroupIds.has(t.id));
+    this.unassignedTags = this.availableTags.filter((t) => !usedGroupIds.has(t.id));
   }
 
   toggleShowInactive(): void {
@@ -95,17 +106,21 @@ export class InviteCodeModalComponent implements OnChanges {
   addNewTag(): void {
     const name = this.newTagInput.trim();
     if (!name) return;
-    this.groupService.createGroup(name)
+    this.groupService
+      .createGroup(name)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (tag) => {
-          if (!this.availableTags.find(t => t.id === tag.id)) {
+          if (!this.availableTags.find((t) => t.id === tag.id)) {
             this.availableTags = [...this.availableTags, tag];
           }
           this.newTagInput = '';
-          // Auto-generate invite code using tag name as the code
+          // Auto-generate an invite code for the new group. The server picks a unique code: a
+          // code derived from the group name could collide with another coach's group.
+          this.selectedTagId = tag.id;
           this.generating = true;
-          this.coachService.generateInviteCode([tag.id], this.maxUses, name.toUpperCase())
+          this.coachService
+            .generateInviteCode([tag.id], this.maxUses)
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe({
               next: (inviteCode) => {
@@ -114,20 +129,24 @@ export class InviteCodeModalComponent implements OnChanges {
                 this.codeGenerated.emit(inviteCode);
                 this.loadCodes();
               },
-              error: () => { this.generating = false; },
+              error: () => {
+                this.generating = false;
+              },
             });
         },
       });
   }
 
   resolveTagName(groupId: string): string {
-    const group = this.availableTags.find(g => g.id === groupId);
+    const group = this.availableTags.find((g) => g.id === groupId);
     return group ? group.name : groupId;
   }
 
   generate(): void {
+    if (!this.selectedTagId) return;
     this.generating = true;
-    this.coachService.generateInviteCode(this.selectedTagId ? [this.selectedTagId] : [], this.maxUses)
+    this.coachService
+      .generateInviteCode([this.selectedTagId], this.maxUses)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (code) => {
@@ -143,15 +162,32 @@ export class InviteCodeModalComponent implements OnChanges {
   }
 
   copyCode(): void {
+    if (this.generatedCode) this.copyToClipboard(this.generatedCode, 'code');
+  }
+
+  /** A link the athlete can open directly: it signs them in if needed, then asks to join. */
+  copyLink(): void {
     if (this.generatedCode) {
-      navigator.clipboard.writeText(this.generatedCode);
-      this.copied = true;
-      setTimeout(() => (this.copied = false), 2000);
+      this.copyToClipboard(
+        `${window.location.origin}/join/${encodeURIComponent(this.generatedCode)}`,
+        'link',
+      );
     }
   }
 
+  private copyToClipboard(text: string, what: 'code' | 'link'): void {
+    navigator.clipboard?.writeText(text);
+    this.copied = what;
+    this.cdr.markForCheck();
+    setTimeout(() => {
+      this.copied = null;
+      this.cdr.markForCheck();
+    }, 2000);
+  }
+
   deactivate(code: InviteCode): void {
-    this.coachService.deactivateInviteCode(code.id)
+    this.coachService
+      .deactivateInviteCode(code.id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => this.loadCodes(),

@@ -79,7 +79,7 @@
                   <span class="participant-count">{{ item.participants.length }}</span>
                 </div>
                 <div class="goal-meta">
-                  <span>{{ item.sport }}</span>
+                  <span>{{ 'SPORT.' + item.sport | translate }}</span>
                   <span>{{ formatDate(item.raceDate) }}</span>
                   @if (item.distance) {
                     <span>{{ item.distance }}</span>
@@ -155,8 +155,19 @@
 </div>
 
 @if (membersModalGoal) {
-  <div class="modal-backdrop" (click)="closeMembersModal()">
-    <div class="modal-panel" (click)="$event.stopPropagation()">
+  <div
+    class="modal-backdrop"
+    (click)="closeMembersModal()"
+    (appCloseOnEscape)="closeMembersModal()"
+  >
+    <div
+      class="modal-panel"
+      role="dialog"
+      cdkTrapFocus
+      cdkTrapFocusAutoCapture
+      aria-modal="true"
+      (click)="$event.stopPropagation()"
+    >
       <div class="modal-header">
         <h3 class="modal-title">{{ membersModalGoal.title }}</h3>
         <button class="modal-close" (click)="closeMembersModal()">&times;</button>
@@ -208,8 +219,15 @@
 }
 
 @if (addModalGoal) {
-  <div class="modal-backdrop" (click)="closeAddModal()">
-    <div class="modal-panel add-form-panel" (click)="$event.stopPropagation()">
+  <div class="modal-backdrop" (click)="closeAddModal()" (appCloseOnEscape)="closeAddModal()">
+    <div
+      class="modal-panel add-form-panel"
+      role="dialog"
+      cdkTrapFocus
+      cdkTrapFocusAutoCapture
+      aria-modal="true"
+      (click)="$event.stopPropagation()"
+    >
       <div class="modal-header">
         <h3 class="modal-title">{{ 'CLUB_RACE_GOALS.ADD_MODAL_TITLE' | translate }}</h3>
         <button class="modal-close" (click)="closeAddModal()" [disabled]="isSavingAdd">

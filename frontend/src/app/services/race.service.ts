@@ -1,21 +1,41 @@
-import {inject, Injectable} from '@angular/core';
-import {HttpClient} from '@angular/common/http';
-import {BehaviorSubject, Observable} from 'rxjs';
-import {map, tap} from 'rxjs/operators';
-import {environment} from '../../environments/environment';
-import {AthleteProfile, PacingPlanResponse} from './pacing.service';
+import { inject, Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { BehaviorSubject, Observable } from 'rxjs';
+import { map, tap } from 'rxjs/operators';
+import { environment } from '../../environments/environment';
+import { PageResponse, toPageResponse } from '../utils/page-response.util';
+import { AthleteProfile, PacingPlanResponse } from './pacing.service';
 
 export type DistanceCategory =
   // Triathlon
-  | 'TRI_PROMO' | 'TRI_SUPER_SPRINT' | 'TRI_SPRINT' | 'TRI_OLYMPIC'
-  | 'TRI_HALF' | 'TRI_IRONMAN' | 'TRI_ULTRA'
-  | 'TRI_AQUATHLON' | 'TRI_DUATHLON' | 'TRI_AQUABIKE' | 'TRI_CROSS'
+  | 'TRI_PROMO'
+  | 'TRI_SUPER_SPRINT'
+  | 'TRI_SPRINT'
+  | 'TRI_OLYMPIC'
+  | 'TRI_HALF'
+  | 'TRI_IRONMAN'
+  | 'TRI_ULTRA'
+  | 'TRI_AQUATHLON'
+  | 'TRI_DUATHLON'
+  | 'TRI_AQUABIKE'
+  | 'TRI_CROSS'
   // Running
-  | 'RUN_5K' | 'RUN_10K' | 'RUN_HALF_MARATHON' | 'RUN_MARATHON' | 'RUN_ULTRA'
+  | 'RUN_5K'
+  | 'RUN_10K'
+  | 'RUN_HALF_MARATHON'
+  | 'RUN_MARATHON'
+  | 'RUN_ULTRA'
   // Cycling
-  | 'BIKE_GRAN_FONDO' | 'BIKE_MEDIO_FONDO' | 'BIKE_TT' | 'BIKE_ULTRA'
+  | 'BIKE_GRAN_FONDO'
+  | 'BIKE_MEDIO_FONDO'
+  | 'BIKE_TT'
+  | 'BIKE_ULTRA'
   // Swimming
-  | 'SWIM_1500M' | 'SWIM_5K' | 'SWIM_10K' | 'SWIM_MARATHON' | 'SWIM_ULTRA';
+  | 'SWIM_1500M'
+  | 'SWIM_5K'
+  | 'SWIM_10K'
+  | 'SWIM_MARATHON'
+  | 'SWIM_ULTRA';
 
 export interface Race {
   id: string;
@@ -74,13 +94,7 @@ export interface CountryFacet {
   raceCount: number;
 }
 
-export interface PageResponse<T> {
-  content: T[];
-  totalElements: number;
-  totalPages: number;
-  number: number;
-  size: number;
-}
+export type { PageResponse } from '../utils/page-response.util';
 
 // ── Race briefing pack ─────────────────────────────────────────────────────
 export interface RaceBriefing {
@@ -238,19 +252,23 @@ export class RaceService {
   }
 
   browseRaces(sport: string, country: string, page = 0, size = 20): Observable<PageResponse<Race>> {
-    return this.http.get<PageResponse<Race>>(`${this.apiUrl}/browse`, {
-      params: { sport, country, page: page.toString(), size: size.toString() },
-    });
+    return this.http
+      .get<PageResponse<Race>>(`${this.apiUrl}/browse`, {
+        params: { sport, country, page: page.toString(), size: size.toString() },
+      })
+      .pipe(map((raw) => toPageResponse(raw)));
   }
 
   // Simulation requests
   loadSimulationRequests(goalId?: string): void {
     const params: Record<string, string> = {};
     if (goalId) params['goalId'] = goalId;
-    this.http.get<SimulationRequest[]>(`${this.pacingUrl}/simulation-requests`, { params }).subscribe({
-      next: (reqs) => this.simulationRequestsSubject.next(reqs),
-      error: () => {},
-    });
+    this.http
+      .get<SimulationRequest[]>(`${this.pacingUrl}/simulation-requests`, { params })
+      .subscribe({
+        next: (reqs) => this.simulationRequestsSubject.next(reqs),
+        error: () => {},
+      });
   }
 
   saveSimulationRequest(req: SimulationRequest): Observable<SimulationRequest> {
@@ -264,7 +282,9 @@ export class RaceService {
   deleteSimulationRequest(id: string): Observable<void> {
     return this.http.delete<void>(`${this.pacingUrl}/simulation-requests/${id}`).pipe(
       tap(() => {
-        this.simulationRequestsSubject.next(this.simulationRequestsSubject.value.filter((r) => r.id !== id));
+        this.simulationRequestsSubject.next(
+          this.simulationRequestsSubject.value.filter((r) => r.id !== id),
+        );
       }),
     );
   }

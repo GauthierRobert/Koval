@@ -8,6 +8,7 @@ import {
   Output,
   inject,
 } from '@angular/core';
+import { A11yModule } from '@angular/cdk/a11y';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -56,7 +57,7 @@ const METRICS: RankingMetric[] = ['TIME_OF_SEGMENT', 'SUM_OF_TIMES', 'COMPUTED_R
 @Component({
   selector: 'app-test-form-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule],
+  imports: [A11yModule, CommonModule, FormsModule, TranslateModule],
   templateUrl: './test-form-modal.component.html',
   styleUrl: './test-form-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -85,6 +86,13 @@ export class TestFormModalComponent implements OnInit {
   rankingTarget: string | null = null;
   rankingDirection: RankingDirection = 'ASC';
   segments: TestSegment[] = [];
+
+  /** Why the test can't be saved yet (the backend needs a name and at least one effort). */
+  get saveHintKey(): string | null {
+    if (!this.name.trim()) return 'CLUB_TESTS.HINT_NAME_REQUIRED';
+    if (this.segments.length === 0) return 'CLUB_TESTS.HINT_SEGMENT_REQUIRED';
+    return null;
+  }
   rules: ReferenceUpdateRule[] = [];
   selectedPresetId = '';
 

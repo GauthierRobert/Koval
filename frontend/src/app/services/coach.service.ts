@@ -10,10 +10,10 @@ import { environment } from '../../environments/environment';
 import { VolumeEntry } from './analytics.service';
 import { SessionData } from '../models/session-types.model';
 
+/** What `POST /api/coach/redeem-invite` returns: which kind of membership the code granted. */
 export interface InviteRedemptionResult {
-  coachId: string;
-  coachName?: string;
-  redeemedAt?: string;
+  type: 'GROUP' | 'CLUB';
+  message: string;
 }
 
 export interface InviteCode {

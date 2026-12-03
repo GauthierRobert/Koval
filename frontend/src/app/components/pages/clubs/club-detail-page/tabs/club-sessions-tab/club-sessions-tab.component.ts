@@ -10,6 +10,7 @@ import {
   OnInit,
   Output,
 } from '@angular/core';
+import { A11yModule } from '@angular/cdk/a11y';
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BehaviorSubject } from 'rxjs';
@@ -66,11 +67,14 @@ import {
   submitEditSession,
   unlinkSessionTraining,
 } from './club-sessions-tab.helpers';
+import { CloseOnEscapeDirective } from '../../../../../shared/close-on-escape/close-on-escape.directive';
 
 @Component({
   selector: 'app-club-sessions-tab',
   standalone: true,
   imports: [
+    A11yModule,
+    CloseOnEscapeDirective,
     CommonModule,
     RouterModule,
     TranslateModule,
@@ -376,7 +380,7 @@ export class ClubSessionsTabComponent implements OnInit {
       this.club.id,
       event,
       this.canCreateRecurring,
-      this.saveCallbacks(() => this.finishCreateSingle()),
+      this.saveCallbacks(() => this.finishCreateSingle(event.form['scheduledAt'])),
     );
   }
 
@@ -403,7 +407,14 @@ export class ClubSessionsTabComponent implements OnInit {
     this.afterModalSave(() => (this.isEditModalOpen = false));
   }
 
-  private finishCreateSingle(): void {
+  /** Close the form and show the day the new session was scheduled on, so it is visible. */
+  private finishCreateSingle(scheduledAt?: unknown): void {
+    const day = typeof scheduledAt === 'string' && scheduledAt ? new Date(scheduledAt) : null;
+    if (day && !isNaN(day.getTime())) {
+      const monday = getMonday(day);
+      if (monday.getTime() !== this.calendarWeekStart.getTime()) this.setCalendarWeek(monday);
+      this.selectedDay = day;
+    }
     this.afterModalSave(() => (this.isCreateSingleModalOpen = false));
   }
 

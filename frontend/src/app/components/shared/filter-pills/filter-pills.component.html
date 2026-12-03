@@ -1,7 +1,12 @@
 @for (opt of options; track opt.value) {
-  <span
+  <button
+    type="button"
     class="filter-pill"
     [class.selected]="selected === opt.value"
+    [attr.aria-pressed]="selected === opt.value"
     [style.--pill-color]="opt.color || null"
-    (click)="onSelect(opt.value)">{{ opt.label }}</span>
+    (click)="onSelect(opt.value)"
+  >
+    {{ opt.label | translate }}
+  </button>
 }

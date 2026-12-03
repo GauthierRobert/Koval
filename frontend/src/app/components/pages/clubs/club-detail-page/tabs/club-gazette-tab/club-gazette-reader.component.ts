@@ -6,11 +6,12 @@ import { shareReplay, tap } from 'rxjs/operators';
 import { ClubGazetteService } from '../../../../../../services/club-gazette.service';
 import { ClubGazetteEditionResponse } from '../../../../../../models/club-gazette.model';
 import { KovalImageComponent } from '../../../../../shared/koval-image/koval-image.component';
+import { GazetteCommentsComponent } from './gazette-comments/gazette-comments.component';
 
 @Component({
   selector: 'club-gazette-reader',
   standalone: true,
-  imports: [TranslateModule, AsyncPipe, DatePipe, KovalImageComponent],
+  imports: [TranslateModule, AsyncPipe, DatePipe, KovalImageComponent, GazetteCommentsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './club-gazette-reader.component.html',
   styleUrls: ['./club-gazette-reader.component.css'],

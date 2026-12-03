@@ -6,6 +6,7 @@ import {
   Input,
   Output,
 } from '@angular/core';
+import { A11yModule } from '@angular/cdk/a11y';
 import { CommonModule } from '@angular/common';
 import { TranslateModule } from '@ngx-translate/core';
 import { Observable, of } from 'rxjs';
@@ -15,11 +16,7 @@ import { RouterModule } from '@angular/router';
 import { CalendarClubSession, CalendarService } from '../../../../services/calendar.service';
 import { ScheduledWorkout } from '../../../../services/coach.service';
 import { SavedSession } from '../../../../services/history.service';
-import {
-  TRAINING_TYPE_COLORS,
-  TRAINING_TYPE_LABELS,
-  TrainingType,
-} from '../../../../models/training.model';
+import { TRAINING_TYPE_COLORS, TrainingType } from '../../../../models/training.model';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import { TrainingLoadChartComponent } from '../../../layout/training-load-chart/training-load-chart.component';
 import {
@@ -35,11 +32,14 @@ import { ClubSessionEntry } from '../calendar.utils';
 import { RaceGoalService } from '../../../../services/race-goal.service';
 import { formatTimeHMS } from '../../../shared/format/format.utils';
 import { SPORT_BANNER_COLORS } from '../../../../models/plan.model';
+import { CloseOnEscapeDirective } from '../../../shared/close-on-escape/close-on-escape.directive';
 
 @Component({
   selector: 'app-calendar-week-view',
   standalone: true,
   imports: [
+    A11yModule,
+    CloseOnEscapeDirective,
     CommonModule,
     RouterModule,
     SportIconComponent,
@@ -163,6 +163,13 @@ export class CalendarWeekViewComponent {
     return formatTimeHMS(session.totalDuration);
   }
 
+  /** Strictly before today — a still-PENDING workout on such a day was missed. */
+  isPastDate(dateKey: string): boolean {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return new Date(dateKey + 'T00:00:00') < today;
+  }
+
   isFutureDate(dateKey: string): boolean {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -171,10 +178,6 @@ export class CalendarWeekViewComponent {
 
   getTypeColor(type: string): string {
     return TRAINING_TYPE_COLORS[type as TrainingType] || '#888';
-  }
-
-  getTypeLabel(type: string): string {
-    return TRAINING_TYPE_LABELS[type as TrainingType] || type;
   }
 
   trackByDay(day: CalendarDay): string {

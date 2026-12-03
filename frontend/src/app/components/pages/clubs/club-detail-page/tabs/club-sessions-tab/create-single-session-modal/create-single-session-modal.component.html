@@ -1,7 +1,11 @@
 @if (isOpen) {
-  <div class="modal-backdrop" (click)="close()">
+  <div class="modal-backdrop" (click)="close()" (appCloseOnEscape)="close()">
     <div
       class="modal glass"
+      role="dialog"
+      cdkTrapFocus
+      cdkTrapFocusAutoCapture
+      aria-modal="true"
       (click)="$event.stopPropagation()"
       data-testid="create-single-session-modal"
     >
@@ -16,6 +20,7 @@
           <div class="form-row">
             <label>{{ 'CLUB_SESSIONS.FORM_LABEL_TITLE' | translate }}</label>
             <input
+              [attr.aria-label]="'CLUB_SESSIONS.FORM_LABEL_TITLE' | translate"
               [(ngModel)]="form['title']"
               [placeholder]="'CLUB_SESSIONS.FORM_PLACEHOLDER_TITLE' | translate"
               class="form-input"
@@ -24,7 +29,12 @@
           </div>
           <div class="form-row">
             <label>{{ 'CLUB_SESSIONS.FORM_LABEL_SPORT' | translate }}</label>
-            <select [(ngModel)]="form['sport']" class="form-input" data-testid="form-session-sport">
+            <select
+              [attr.aria-label]="'CLUB_SESSIONS.FORM_LABEL_SPORT' | translate"
+              [(ngModel)]="form['sport']"
+              class="form-input"
+              data-testid="form-session-sport"
+            >
               @for (s of sports; track s) {
                 <option [value]="s">{{ s }}</option>
               }
@@ -37,7 +47,11 @@
             @if (clubGroups.length > 0) {
               <div class="form-row">
                 <label>{{ 'CLUB_SESSIONS.FORM_LABEL_GROUP' | translate }}</label>
-                <select [(ngModel)]="form['clubGroupId']" class="form-input">
+                <select
+                  [attr.aria-label]="'CLUB_SESSIONS.FORM_LABEL_GROUP' | translate"
+                  [(ngModel)]="form['clubGroupId']"
+                  class="form-input"
+                >
                   <option value="">{{ 'CLUB_SESSIONS.FORM_GROUP_ALL_MEMBERS' | translate }}</option>
                   @for (g of clubGroups; track g.id) {
                     <option [value]="g.id">{{ g.name }}</option>
@@ -48,7 +62,11 @@
             @if (coachMembers.length > 0) {
               <div class="form-row">
                 <label>{{ 'CLUB_SESSIONS.FORM_LABEL_RESPONSIBLE_COACH' | translate }}</label>
-                <select [(ngModel)]="form['responsibleCoachId']" class="form-input">
+                <select
+                  [attr.aria-label]="'CLUB_SESSIONS.FORM_LABEL_RESPONSIBLE_COACH' | translate"
+                  [(ngModel)]="form['responsibleCoachId']"
+                  class="form-input"
+                >
                   <option value="">{{ 'CLUB_SESSIONS.FORM_COACH_NONE' | translate }}</option>
                   @for (m of coachMembers; track m.userId) {
                     <option [value]="m.userId">{{ m.displayName }}</option>
@@ -71,6 +89,7 @@
             <div class="form-row">
               <label>{{ 'CLUB_SESSIONS.FORM_LABEL_OPEN_TO_ALL_DELAY' | translate }}</label>
               <input
+                [attr.aria-label]="'CLUB_SESSIONS.FORM_LABEL_OPEN_TO_ALL_DELAY' | translate"
                 type="number"
                 [(ngModel)]="form['openToAllDelayValue']"
                 class="form-input"
@@ -80,7 +99,11 @@
             </div>
             <div class="form-row">
               <label>{{ 'CLUB_SESSIONS.FORM_LABEL_DELAY_UNIT' | translate }}</label>
-              <select [(ngModel)]="form['openToAllDelayUnit']" class="form-input">
+              <select
+                [attr.aria-label]="'CLUB_SESSIONS.FORM_LABEL_DELAY_UNIT' | translate"
+                [(ngModel)]="form['openToAllDelayUnit']"
+                class="form-input"
+              >
                 <option value="DAYS">{{ 'CLUB_SESSIONS.FORM_DELAY_UNIT_DAYS' | translate }}</option>
                 <option value="HOURS">
                   {{ 'CLUB_SESSIONS.FORM_DELAY_UNIT_HOURS' | translate }}
@@ -93,6 +116,7 @@
         <div class="form-row">
           <label>{{ 'CLUB_SESSIONS.FORM_LABEL_DATE_TIME' | translate }}</label>
           <input
+            [attr.aria-label]="'CLUB_SESSIONS.FORM_LABEL_DATE_TIME' | translate"
             type="datetime-local"
             [(ngModel)]="form['scheduledAt']"
             class="form-input"
@@ -104,6 +128,7 @@
           <div class="form-row">
             <label>{{ 'CLUB_SESSIONS.FORM_LABEL_MAX_PARTICIPANTS' | translate }}</label>
             <input
+              [attr.aria-label]="'CLUB_SESSIONS.FORM_LABEL_MAX_PARTICIPANTS' | translate"
               type="number"
               [(ngModel)]="form['maxParticipants']"
               [placeholder]="'CLUB_SESSIONS.FORM_PLACEHOLDER_MAX_PARTICIPANTS' | translate"
@@ -115,6 +140,7 @@
           <div class="form-row">
             <label>{{ 'CLUB_SESSIONS.FORM_LABEL_DURATION' | translate }}</label>
             <input
+              [attr.aria-label]="'CLUB_SESSIONS.FORM_LABEL_DURATION' | translate"
               type="number"
               [(ngModel)]="form['durationMinutes']"
               [placeholder]="'CLUB_SESSIONS.FORM_PLACEHOLDER_DURATION' | translate"
@@ -130,6 +156,7 @@
           <div class="form-row">
             <label>{{ 'CLUB_SESSIONS.FORM_LABEL_LOCATION' | translate }}</label>
             <input
+              [attr.aria-label]="'CLUB_SESSIONS.FORM_LABEL_LOCATION' | translate"
               [(ngModel)]="form['location']"
               [placeholder]="'CLUB_SESSIONS.FORM_PLACEHOLDER_LOCATION' | translate"
               class="form-input"
@@ -159,6 +186,7 @@
         <div class="form-row">
           <label>{{ 'CLUB_SESSIONS.FORM_LABEL_DESCRIPTION' | translate }}</label>
           <textarea
+            [attr.aria-label]="'CLUB_SESSIONS.FORM_LABEL_DESCRIPTION' | translate"
             [(ngModel)]="form['description']"
             [placeholder]="'CLUB_SESSIONS.FORM_PLACEHOLDER_DESCRIPTION' | translate"
             class="form-input"
@@ -168,6 +196,9 @@
         </div>
       </div>
       <div class="modal-footer">
+        @if (missingHintKey; as hint) {
+          <span id="single-session-hint" class="save-hint">{{ hint | translate }}</span>
+        }
         <button class="btn-secondary" (click)="close()" data-testid="btn-cancel-form">
           {{ 'CLUB_SESSIONS.BTN_CANCEL' | translate }}
         </button>
@@ -175,6 +206,7 @@
           class="btn-primary"
           (click)="save()"
           [disabled]="!isFormValid || isSaving"
+          [attr.aria-describedby]="missingHintKey ? 'single-session-hint' : null"
           data-testid="btn-create-session"
         >
           @if (isSaving) {

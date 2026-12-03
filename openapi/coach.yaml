@@ -368,6 +368,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/InviteCode"
+        "400":
+          description: No group given (INVITE_GROUP_REQUIRED) or custom code already in use (INVITE_CODE_TAKEN)
 
     get:
       operationId: listInviteCodes
@@ -413,6 +415,20 @@ paths:
       responses:
         "200":
           description: Redeemed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  type:
+                    type: string
+                    enum: [GROUP, CLUB]
+                  message:
+                    type: string
+        "400":
+          description: Code inactive, expired, used up, or not linked to any group (INVITE_HAS_NO_GROUP)
+        "404":
+          description: Unknown invite code
 
 components:
   securitySchemes:
@@ -565,9 +581,12 @@ components:
 
     InviteCodeRequest:
       type: object
+      required: [groups]
       properties:
         groups:
           type: array
+          minItems: 1
+          description: Groups the redeeming athlete joins; this is what links them to the coach.
           items:
             type: string
         maxUses:
@@ -577,6 +596,7 @@ components:
           format: date-time
         code:
           type: string
+          description: Optional custom code; rejected with INVITE_CODE_TAKEN if already in use.
 
     InviteCode:
       type: object

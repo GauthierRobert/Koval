@@ -63,7 +63,7 @@
 
 .btn-primary {
   background: var(--accent-color);
-  color: #fff;
+  color: var(--on-accent-color);
   text-decoration: none;
   display: inline-flex;
   align-items: center;

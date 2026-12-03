@@ -181,7 +181,7 @@
 
 .cue[data-state='partial'] {
   background: color-mix(in oklch, var(--accent-color) 14%, transparent);
-  color: var(--accent-color);
+  color: var(--accent-text);
   border-color: color-mix(in oklch, var(--accent-color) 32%, transparent);
 }
 
@@ -216,7 +216,7 @@
   letter-spacing: 0.05em;
   padding: 2px 8px;
   border-radius: 999px;
-  color: var(--accent-color);
+  color: var(--accent-text);
   background: color-mix(in oklch, var(--accent-color) 14%, transparent);
 }
 

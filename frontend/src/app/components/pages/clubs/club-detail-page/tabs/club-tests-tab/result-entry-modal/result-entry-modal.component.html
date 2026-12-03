@@ -1,5 +1,12 @@
 <div class="modal-backdrop" (click)="cancelled.emit()">
-  <div class="modal glass" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+  <div
+    class="modal glass"
+    role="dialog"
+    cdkTrapFocus
+    cdkTrapFocusAutoCapture
+    aria-modal="true"
+    (click)="$event.stopPropagation()"
+  >
     <header class="modal-header">
       <h3>{{ (existing ? 'CLUB_TESTS.EDIT_RESULT' : 'CLUB_TESTS.RECORD_RESULT') | translate }}</h3>
       <button
@@ -18,6 +25,7 @@
         <div class="form-row form-row--coach">
           <label>{{ 'CLUB_TESTS.ATHLETE_ID' | translate }}</label>
           <input
+            [attr.aria-label]="'CLUB_TESTS.ATHLETE_ID' | translate"
             type="text"
             class="form-input"
             [(ngModel)]="athleteIdInput"
@@ -89,6 +97,7 @@
       <div class="form-row">
         <label>{{ 'CLUB_TESTS.NOTES' | translate }}</label>
         <textarea
+          [attr.aria-label]="'CLUB_TESTS.NOTES' | translate"
           class="form-input"
           rows="2"
           [(ngModel)]="notes"

@@ -1,0 +1,84 @@
+@if (steps$ | async; as steps) {
+  <section class="gs-card glass" aria-labelledby="gs-title">
+    <header class="gs-header">
+      <div>
+        <h2 id="gs-title" class="gs-title">{{ 'DASHBOARD.GS_TITLE' | translate }}</h2>
+        <p class="gs-progress">
+          {{ 'DASHBOARD.GS_PROGRESS' | translate: { done: doneCount(steps), total: steps.length } }}
+        </p>
+      </div>
+      <button
+        type="button"
+        class="gs-dismiss"
+        (click)="dismiss()"
+        [attr.aria-label]="'DASHBOARD.GS_DISMISS' | translate"
+        [title]="'DASHBOARD.GS_DISMISS' | translate"
+      >
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </header>
+
+    <div
+      class="gs-bar"
+      role="progressbar"
+      [attr.aria-valuenow]="doneCount(steps)"
+      aria-valuemin="0"
+      [attr.aria-valuemax]="steps.length"
+    >
+      <span
+        class="gs-bar-fill"
+        [style.width.%]="(doneCount(steps) / (steps.length || 1)) * 100"
+      ></span>
+    </div>
+
+    <ol class="gs-steps">
+      @for (step of steps; track step.id) {
+        <li class="gs-step" [class.done]="step.done">
+          <span class="gs-check" aria-hidden="true">
+            @if (step.done) {
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="3"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M20 6 9 17l-5-5" />
+              </svg>
+            }
+          </span>
+          @if (step.done) {
+            <span class="gs-step-text">
+              <span class="gs-step-label">{{ step.labelKey | translate }}</span>
+              <span class="visually-hidden">{{ 'DASHBOARD.GS_DONE' | translate }}</span>
+            </span>
+          } @else if (step.route) {
+            <a class="gs-step-text gs-step-link" [routerLink]="step.route">
+              <span class="gs-step-label">{{ step.labelKey | translate }}</span>
+              <span class="gs-step-hint">{{ step.hintKey | translate }}</span>
+            </a>
+          } @else {
+            <button type="button" class="gs-step-text gs-step-link" (click)="onStepAction(step)">
+              <span class="gs-step-label">{{ step.labelKey | translate }}</span>
+              <span class="gs-step-hint">{{ step.hintKey | translate }}</span>
+            </button>
+          }
+        </li>
+      }
+    </ol>
+  </section>
+}

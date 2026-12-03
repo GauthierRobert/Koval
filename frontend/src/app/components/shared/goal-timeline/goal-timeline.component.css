@@ -4,13 +4,13 @@
 }
 
 :host .accent {
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 :host .info {
   color: var(--secondary-color);
 }
 :host .dim {
-  color: var(--text-40);
+  color: var(--text-dim);
 }
 
 /* ── Panel ────────────────────────────────────────────────────────── */
@@ -22,6 +22,7 @@
 
 .rm-panel-hd {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -37,20 +38,22 @@
 
 .rm-panel-title small {
   font-weight: 500;
-  color: var(--text-40);
+  color: var(--text-dim);
   font-size: 0.78rem;
   margin-left: 4px;
 }
 
 .rm-legend {
   display: flex;
-  gap: 14px;
+  flex-wrap: wrap;
+  gap: 6px 14px;
   font-size: 0.7rem;
   color: var(--text-50);
 }
 
 .rm-legend span {
   display: inline-flex;
+  white-space: nowrap;
   align-items: center;
   gap: 5px;
 }
@@ -153,7 +156,7 @@
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 0.62rem;
   letter-spacing: 0.16em;
-  color: var(--text-40);
+  color: var(--text-dim);
   text-transform: uppercase;
 }
 
@@ -213,7 +216,7 @@
   left: 50%;
   transform: translate(-50%, -50%);
   font-size: 0.7rem;
-  color: var(--text-30);
+  color: var(--text-dim);
   font-style: italic;
   pointer-events: none;
 }
@@ -260,7 +263,7 @@
 
 .rm-marker[data-status='A'] .rm-dot {
   border-color: var(--accent-color);
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .rm-marker[data-status='B'] .rm-dot {
@@ -327,7 +330,7 @@
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--accent-color);
+  color: var(--accent-text);
   margin-bottom: 2px;
 }
 
@@ -354,7 +357,7 @@
 .rm-card-date {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 0.6rem;
-  color: var(--text-40);
+  color: var(--text-dim);
   margin-top: 3px;
   letter-spacing: 0.04em;
 }

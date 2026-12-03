@@ -127,6 +127,20 @@
 
     <!-- FIELDS -->
     <div class="fields">
+      <!-- LINK (required by the backend for session recaps and race results) -->
+      @if ((type() === 'SESSION_RECAP' || type() === 'RACE_RESULT') && draft(); as d) {
+        <gazette-link-picker
+          [type]="type()"
+          [clubId]="clubId"
+          [periodStart]="d.periodStart"
+          [periodEnd]="d.periodEnd"
+          [value]="type() === 'SESSION_RECAP' ? linkedSessionId() : linkedRaceGoalId()"
+          (valueChange)="
+            type() === 'SESSION_RECAP' ? linkedSessionId.set($event) : linkedRaceGoalId.set($event)
+          "
+        />
+      }
+
       <!-- TITLE -->
       <div class="field">
         <div class="field-lbl">
@@ -201,41 +215,6 @@
         }
       </div>
 
-      <!-- ATTACH -->
-      @if (type() === 'SESSION_RECAP' || type() === 'RACE_RESULT') {
-        <div class="field">
-          <div class="field-lbl">
-            <span>
-              @if (type() === 'SESSION_RECAP') {
-                {{ 'CLUB_GAZETTE.FIELD_LINKED_SESSION' | translate }}
-              }
-              @if (type() === 'RACE_RESULT') {
-                {{ 'CLUB_GAZETTE.FIELD_LINKED_RACE_GOAL' | translate }}
-              }
-              <span class="opt">{{ 'CLUB_GAZETTE.FIELD_OPTIONAL' | translate }}</span>
-            </span>
-          </div>
-          @if (type() === 'SESSION_RECAP') {
-            <input
-              class="gz-input"
-              type="text"
-              [ngModel]="linkedSessionId()"
-              (ngModelChange)="linkedSessionId.set($event)"
-              placeholder="ClubTrainingSession id"
-            />
-          }
-          @if (type() === 'RACE_RESULT') {
-            <input
-              class="gz-input"
-              type="text"
-              [ngModel]="linkedRaceGoalId()"
-              (ngModelChange)="linkedRaceGoalId.set($event)"
-              placeholder="RaceGoal id"
-            />
-          }
-        </div>
-      }
-
       @if (error()) {
         <div class="error-banner">
           <svg
@@ -284,10 +263,19 @@
         >
       </div>
       <div class="right">
+        @if (!submitting() && publishHintKey(); as hint) {
+          <span id="gazette-publish-hint" class="publish-hint">{{ hint | translate }}</span>
+        }
         <button class="btn-ghost" type="button" (click)="cancel()" [disabled]="submitting()">
           {{ 'CLUB_GAZETTE.BTN_CANCEL' | translate }}
         </button>
-        <button class="btn-primary" type="button" (click)="submit()" [disabled]="!canSubmit()">
+        <button
+          class="btn-primary"
+          type="button"
+          (click)="submit()"
+          [disabled]="!canSubmit()"
+          [attr.aria-describedby]="publishHintKey() ? 'gazette-publish-hint' : null"
+        >
           @if (submitting()) {
             <span class="btn-spinner"></span>
             {{ 'CLUB_GAZETTE.BTN_PUBLISHING' | translate }}

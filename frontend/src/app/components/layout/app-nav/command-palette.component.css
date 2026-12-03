@@ -90,7 +90,7 @@
 }
 
 .palette-item.is-active .palette-item-icon {
-  color: var(--accent-color);
+  color: var(--accent-text);
   background: var(--accent-subtle);
 }
 

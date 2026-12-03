@@ -110,7 +110,7 @@
                 [style.background]="getTypeColor(workout.trainingType) + '20'"
                 [style.color]="getTypeColor(workout.trainingType)"
                 [style.border-color]="getTypeColor(workout.trainingType) + '40'"
-                >{{ getTypeLabel(workout.trainingType) }}</span
+                >{{ 'TRAINING_TYPE.' + workout.trainingType | translate }}</span
               >
             } @else {
               <span>-</span>
@@ -125,7 +125,9 @@
             [class.club]="workout.isClubSession"
           >
             {{
-              workout.isClubSession ? ('COACH_DASHBOARD.CLUB_STATUS' | translate) : workout.status
+              workout.isClubSession
+                ? ('COACH_DASHBOARD.CLUB_STATUS' | translate)
+                : ('CALENDAR_WEEK.STATUS_' + workout.status | translate)
             }}
           </span>
         </div>
@@ -212,7 +214,7 @@
       @for (d of getSportDistribution(sessions); track trackDistBySport(d)) {
         <div class="dist-row">
           <app-sport-icon [sport]="$any(d.sport)" [size]="12" />
-          <span class="dist-label">{{ d.sport }}</span>
+          <span class="dist-label">{{ 'SPORT.' + d.sport | translate }}</span>
           <div class="dist-bar-wrap">
             <div class="dist-bar" [style.width.%]="d.pct"></div>
           </div>

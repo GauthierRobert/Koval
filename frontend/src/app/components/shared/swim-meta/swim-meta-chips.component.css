@@ -27,7 +27,7 @@
 }
 
 .swim-chip-stroke {
-  color: var(--accent-color);
+  color: var(--accent-text);
   border-color: rgba(255, 157, 0, 0.3);
   background: rgba(255, 157, 0, 0.08);
 }

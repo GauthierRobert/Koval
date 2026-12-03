@@ -337,7 +337,7 @@ interface CommentReactionEvent {
       font-weight: 500;
     }
     .comment-action-link:hover {
-      color: var(--accent-color);
+      color: var(--accent-text);
     }
     .comment-action-link--danger:hover {
       color: var(--danger-color);

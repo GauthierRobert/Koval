@@ -7,12 +7,14 @@ import {
   OnInit,
   signal,
   Signal,
+  ElementRef,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs/operators';
 import {
   CountryFacet,
@@ -70,8 +72,10 @@ export class RacesPageComponent implements OnInit {
   private raceGoalService = inject(RaceGoalService);
   private authService = inject(AuthService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
   private translate = inject(TranslateService);
+  private readonly detailPanel = viewChild<ElementRef<HTMLElement>>('detailPanel');
 
   // ───── Signals ─────
   readonly sportFacets = signal<SportFacet[]>([]);
@@ -93,6 +97,10 @@ export class RacesPageComponent implements OnInit {
   readonly gpxUploading = signal<Record<string, boolean>>({});
 
   readonly isCreatingRace = signal<boolean>(false);
+  /** False until the sport facets have answered, so the empty catalog state doesn't flash. */
+  readonly facetsLoaded = signal<boolean>(false);
+  /** Set when auto-complete failed for the race just created; cleared on save or cancel. */
+  readonly aiCompleteFailed = signal<boolean>(false);
   readonly isAiCompleting = signal<boolean>(false);
   readonly newRaceTitle = signal<string>('');
 
@@ -153,6 +161,17 @@ export class RacesPageComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadSportFacets();
+    // `/races?create=Name` (e.g. from the goal search) opens the create panel pre-filled.
+    const prefill = this.route.snapshot.queryParamMap.get('create');
+    if (prefill) {
+      this.isCreatingRace.set(true);
+      this.newRaceTitle.set(prefill);
+      this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
+    }
+  }
+
+  openCreateRace(): void {
+    this.isCreatingRace.set(true);
   }
 
   // ───── Loading ─────
@@ -162,12 +181,16 @@ export class RacesPageComponent implements OnInit {
       .getSportFacets()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (facets) => {
+        next: (all) => {
+          // Ignore races without a sport: they cannot be browsed and have no label.
+          const facets = all.filter((f) => !!f.sport);
           this.sportFacets.set(facets);
+          this.facetsLoaded.set(true);
           if (!this.selectedSport() && facets.length > 0) {
             this.selectSport(facets[0].sport);
           }
         },
+        error: () => this.facetsLoaded.set(true),
       });
   }
 
@@ -269,6 +292,13 @@ export class RacesPageComponent implements OnInit {
     if (this.editingRaceId() && this.editingRaceId() !== race.id) {
       this.cancelEdit();
     }
+    // Below 1024px the detail panel stacks under the list — bring it into view so the
+    // tap visibly does something.
+    if (typeof window !== 'undefined' && window.matchMedia('(max-width: 1024px)').matches) {
+      requestAnimationFrame(() =>
+        this.detailPanel()?.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+      );
+    }
   }
 
   // ───── Helpers (pure) ─────
@@ -352,18 +382,26 @@ export class RacesPageComponent implements OnInit {
             .aiComplete(race.id)
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe({
-              next: () => this.finishCreate(),
-              error: () => this.finishCreate(),
+              next: (completed) => this.finishCreate(completed, false),
+              error: () => this.finishCreate(race, true),
             });
         },
         error: () => this.isAiCompleting.set(false),
       });
   }
 
-  private finishCreate(): void {
+  /**
+   * Show the new race right away. A race the AI could not complete has no sport or date, so
+   * no catalog filter would ever list it — open its edit form so the user can finish it.
+   */
+  private finishCreate(race: Race, needsDetails: boolean): void {
     this.isAiCompleting.set(false);
     this.isCreatingRace.set(false);
     this.newRaceTitle.set('');
+    this.raceCache.update((c) => ({ ...c, [race.id]: race }));
+    this.selectRace(race);
+    this.aiCompleteFailed.set(needsDetails);
+    if (needsDetails) this.startEdit(race);
     this.loadSportFacets();
   }
 
@@ -377,6 +415,7 @@ export class RacesPageComponent implements OnInit {
   }
 
   cancelEdit(): void {
+    this.aiCompleteFailed.set(false);
     this.editingRaceId.set(null);
     this.editForm.set({});
   }
@@ -394,8 +433,10 @@ export class RacesPageComponent implements OnInit {
             results ? replaceRaceInPage(results, updated) : results,
           );
           this.editingRaceId.set(null);
+          this.aiCompleteFailed.set(false);
           this.editForm.set({});
           this.isSavingEdit.set(false);
+          this.loadSportFacets();
         },
         error: () => this.isSavingEdit.set(false),
       });

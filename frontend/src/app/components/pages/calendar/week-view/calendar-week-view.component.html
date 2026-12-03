@@ -52,11 +52,21 @@
                             getTypeColor($any(group.entry).scheduled.trainingType)
                           "
                         >
-                          {{ getTypeLabel($any(group.entry).scheduled.trainingType) }}
+                          {{
+                            'TRAINING_TYPE.' + $any(group.entry).scheduled.trainingType | translate
+                          }}
                         </span>
                       }
                       @if ($any(group.entry).scheduled.status !== 'PENDING') {
-                        <span class="status-badge">{{ $any(group.entry).scheduled.status }}</span>
+                        <span class="status-badge">{{
+                          'CALENDAR_WEEK.STATUS_' + $any(group.entry).scheduled.status | translate
+                        }}</span>
+                      } @else if (isPastDate(day.key)) {
+                        <span
+                          class="status-badge status-badge--missed"
+                          [title]="'CALENDAR_WEEK.STATUS_MISSED_HINT' | translate"
+                          >{{ 'CALENDAR_WEEK.STATUS_MISSED' | translate }}</span
+                        >
                       }
                     </div>
                     <div class="card-top-right">
@@ -186,14 +196,21 @@
                         }}</span>
                         <span class="metric-unit">TSS</span>
                       </div>
-                      <span class="metric-sep"></span>
-                      <div class="metric">
-                        <span class="metric-val">{{
-                          ($any(group.entry).scheduled.intensityFactor ||
-                            $any(group.entry).scheduled.if | number: '1.2-2') || '-'
-                        }}</span>
-                        <span class="metric-unit">{{ 'CALENDAR_WEEK.METRIC_IF' | translate }}</span>
-                      </div>
+                      @if (
+                        $any(group.entry).scheduled.intensityFactor ||
+                        $any(group.entry).scheduled.if
+                      ) {
+                        <span class="metric-sep"></span>
+                        <div class="metric">
+                          <span class="metric-val">{{
+                            $any(group.entry).scheduled.intensityFactor ||
+                              $any(group.entry).scheduled.if | number: '1.2-2'
+                          }}</span>
+                          <span class="metric-unit">{{
+                            'CALENDAR_WEEK.METRIC_IF' | translate
+                          }}</span>
+                        </div>
+                      }
                     </div>
                   </div>
                 </div>
@@ -215,7 +232,9 @@
                             getTypeColor($any(group.entry).scheduled.trainingType)
                           "
                         >
-                          {{ getTypeLabel($any(group.entry).scheduled.trainingType) }}
+                          {{
+                            'TRAINING_TYPE.' + $any(group.entry).scheduled.trainingType | translate
+                          }}
                         </span>
                       }
                       <span class="fused-badge"
@@ -447,13 +466,15 @@
                         }}</span>
                         <span class="metric-unit">TSS</span>
                       </div>
-                      <span class="metric-sep"></span>
-                      <div class="metric">
-                        <span class="metric-val"
-                          >{{ $any(group.entry).session.avgPower | number: '1.0-0' }}W</span
-                        >
-                        <span class="metric-unit">PWR</span>
-                      </div>
+                      @if ($any(group.entry).session.avgPower > 0) {
+                        <span class="metric-sep"></span>
+                        <div class="metric">
+                          <span class="metric-val"
+                            >{{ $any(group.entry).session.avgPower | number: '1.0-0' }}W</span
+                          >
+                          <span class="metric-unit">PWR</span>
+                        </div>
+                      }
                     </div>
                   </div>
                 </div>
@@ -758,8 +779,19 @@
 <app-training-load-chart [workoutsByDay]="workoutsByDay" [days]="days" />
 
 @if (rescheduleTarget) {
-  <div class="reschedule-overlay" (click)="cancelReschedule()">
-    <div class="reschedule-modal" (click)="$event.stopPropagation()">
+  <div
+    class="reschedule-overlay"
+    (click)="cancelReschedule()"
+    (appCloseOnEscape)="cancelReschedule()"
+  >
+    <div
+      class="reschedule-modal"
+      role="dialog"
+      cdkTrapFocus
+      cdkTrapFocusAutoCapture
+      aria-modal="true"
+      (click)="$event.stopPropagation()"
+    >
       <span class="reschedule-title">{{ 'CALENDAR_WEEK.RESCHEDULE_MODAL_TITLE' | translate }}</span>
       <span class="reschedule-workout-name">{{
         rescheduleTarget.trainingTitle ||
@@ -780,8 +812,19 @@
 }
 
 @if (linkPickerState !== null) {
-  <div class="link-modal-overlay" (click)="linkPickerState = null; linkSession = null">
-    <div class="link-modal" (click)="$event.stopPropagation()">
+  <div
+    class="link-modal-overlay"
+    (click)="linkPickerState = null; linkSession = null"
+    (appCloseOnEscape)="linkPickerState = null; linkSession = null"
+  >
+    <div
+      class="link-modal"
+      role="dialog"
+      cdkTrapFocus
+      cdkTrapFocusAutoCapture
+      aria-modal="true"
+      (click)="$event.stopPropagation()"
+    >
       <div class="link-modal-header">
         <span class="link-modal-title">{{ 'CALENDAR_WEEK.LINK_MODAL_TITLE' | translate }}</span>
         @if (linkSession) {

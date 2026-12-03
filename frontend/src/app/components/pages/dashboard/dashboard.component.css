@@ -38,7 +38,7 @@
 }
 .reminder-icon {
   font-size: 16px;
-  color: var(--accent-color);
+  color: var(--accent-text);
   flex-shrink: 0;
 }
 .reminder-info {
@@ -60,7 +60,7 @@
 .reminder-action {
   background: var(--accent-subtle);
   border: 1px solid transparent;
-  color: var(--accent-color);
+  color: var(--accent-text);
   padding: 5px 14px;
   border-radius: var(--radius-pill);
   font-size: 9px;
@@ -84,7 +84,7 @@
   color: var(--text-dim);
 }
 .eyebrow--accent {
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -163,7 +163,7 @@
   color: var(--success-color);
 }
 .kpi-value--tsb.tsb-productive {
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 .kpi-value--tsb.tsb-neutral {
   color: var(--text-color);
@@ -191,7 +191,7 @@
   color: var(--success-color);
 }
 .kpi-delta--form.tsb-productive {
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 .kpi-delta--form.tsb-neutral {
   color: var(--text-color);
@@ -302,7 +302,7 @@
   padding: 5px 11px;
   background: transparent;
   border: none;
-  color: var(--text-dim);
+  color: var(--text-muted);
   font-size: 10px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -361,13 +361,13 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.04em;
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 .mix-delta--up {
   color: var(--success-color);
 }
 .mix-delta--down {
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .mix-body {

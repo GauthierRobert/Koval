@@ -24,6 +24,7 @@ import {
   of,
   startWith,
   switchMap,
+  take,
 } from 'rxjs';
 import { AIActionService } from '../../../services/ai-action.service';
 import { ClubGroup, ClubService, GroupLinkedTraining } from '../../../services/club.service';
@@ -282,7 +283,20 @@ export class TrainingActionModalComponent implements OnChanges {
     }
     if (changes['isOpen'] && this.isOpen) {
       this.resetState();
-      this.trainingService.loadTrainings();
+      // Most people schedule something they already built: open on "Select existing"
+      // whenever the library has workouts (AI creation stays one tab away).
+      this.trainingService
+        .loadTrainings()
+        .pipe(take(1))
+        .subscribe({
+          next: (list) => {
+            if (list.length > 0 && this.tab === 'ai' && !this.prompt) {
+              this.tab = 'select';
+              this.cdr.markForCheck();
+            }
+          },
+          error: () => undefined,
+        });
 
       if (this.preselectedDate) {
         this.selectedDate = this.preselectedDate;

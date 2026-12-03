@@ -31,7 +31,7 @@
 
   --text-color: #f4e4c8;
   --text-muted: #c4a878;
-  --text-dim: #8a7050;
+  --text-dim: #ad9a84;
 
   // Strong chunky borders
   --border-width: 2px;
@@ -98,13 +98,18 @@
 
     --text-color: #2a1d08;
     --text-muted: #6e4f24;
-    --text-dim: #a08a60;
+    --text-dim: #6e6042;
 
     --border-color: rgba(80, 50, 20, 0.2);
     --border-color-strong: rgba(80, 50, 20, 0.4);
 
     --overlay-channel: 80, 50, 20;
     --text-channel: 42, 29, 8;
+    /* Mid-grey translucent text over cream needs more opacity to stay at AA. */
+    --text-45: rgba(var(--text-channel), 0.72);
+    --text-50: rgba(var(--text-channel), 0.72);
+    --text-55: rgba(var(--text-channel), 0.74);
+    --text-60: rgba(var(--text-channel), 0.76);
 
     --mesh-stop-1: oklch(0.92 0.06 55 / 0.6);
     --mesh-stop-2: oklch(0.9 0.05 130 / 0.4);

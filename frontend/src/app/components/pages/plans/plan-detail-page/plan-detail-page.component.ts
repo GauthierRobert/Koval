@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { A11yModule } from '@angular/cdk/a11y';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -21,20 +22,18 @@ import {
   PlanWeekAnalytics,
   TrainingPlan,
 } from '../../../../models/plan.model';
-import {
-  Training,
-  TRAINING_TYPE_COLORS,
-  TRAINING_TYPE_LABELS,
-  TrainingType,
-} from '../../../../models/training.model';
+import { Training, TRAINING_TYPE_COLORS, TrainingType } from '../../../../models/training.model';
 import { map, Observable, of, shareReplay } from 'rxjs';
 import { toDateKey } from '../../../../utils/date.utils';
 import { uiLocale } from '../../../../utils/locale.util';
+import { CloseOnEscapeDirective } from '../../../shared/close-on-escape/close-on-escape.directive';
 
 @Component({
   selector: 'app-plan-detail-page',
   standalone: true,
   imports: [
+    A11yModule,
+    CloseOnEscapeDirective,
     CommonModule,
     FormsModule,
     RouterLink,
@@ -363,10 +362,6 @@ export class PlanDetailPageComponent implements OnInit {
 
   getTypeColor(type: TrainingType | undefined): string {
     return type ? TRAINING_TYPE_COLORS[type] : '#888';
-  }
-
-  getTypeLabel(type: TrainingType | undefined): string {
-    return type ? TRAINING_TYPE_LABELS[type] : '';
   }
 
   computeDate(startDate: string, weekNumber: number, day: DayOfWeek): string {

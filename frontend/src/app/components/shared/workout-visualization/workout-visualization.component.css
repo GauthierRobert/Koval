@@ -228,7 +228,7 @@
 }
 
 .eyebrow-orange {
-  color: var(--accent-color);
+  color: var(--accent-text);
   border-left-color: var(--accent-color);
   background: var(--accent-subtle);
 }
@@ -248,7 +248,7 @@
 
 .btn-ghost-mini:hover:not(:disabled) {
   border-color: var(--accent-border);
-  color: var(--accent-color);
+  color: var(--accent-text);
   background: var(--accent-subtle);
 }
 
@@ -313,7 +313,7 @@
 
 .profile-chart-actions .btn-ghost:hover {
   border-color: var(--accent-border);
-  color: var(--accent-color);
+  color: var(--accent-text);
   background: var(--accent-subtle);
 }
 

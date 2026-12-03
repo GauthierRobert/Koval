@@ -128,7 +128,7 @@ export const routes: Routes = [
       import('./components/pages/zone-manager/zone-manager.component').then(
         (m) => m.ZoneManagerComponent,
       ),
-    canActivate: [authGuard],
+    canActivate: [authGuard, coachGuard],
   },
   {
     path: 'chat',
@@ -278,6 +278,12 @@ export const routes: Routes = [
       import('./components/pages/clubs/clubs-list-page/clubs-list-page.component').then(
         (m) => m.ClubsListPageComponent,
       ),
+    canActivate: [authGuard],
+  },
+  {
+    path: 'join/:code',
+    loadComponent: () =>
+      import('./components/pages/join-page/join-page.component').then((m) => m.JoinPageComponent),
     canActivate: [authGuard],
   },
   {

@@ -182,11 +182,19 @@
 <div class="stats-panel glass">
   <div data-testid="stat-card" class="stat-cell">
     <span class="stat-label">TSS · {{ 'SESSION_ANALYSIS.STAT_LOAD' | translate }}</span>
-    <span class="stat-value">{{ tss ?? '—' }}</span>
+    <span class="stat-value">{{ tss || '—' }}</span>
+    @if (!tss && !intensityFactor && !coachAthleteId) {
+      <!-- No load means no reference value (FTP / threshold pace) to compute it from. -->
+      <a class="stat-hint" routerLink="/analytics/reference-values">{{
+        'SESSION_ANALYSIS.LOAD_NEEDS_REFERENCE' | translate
+      }}</a>
+    }
   </div>
   <div data-testid="stat-card" class="stat-cell">
     <span class="stat-label">IF</span>
-    <span class="stat-value">{{ intensityFactor | number: '1.2-2' }}</span>
+    <span class="stat-value">{{
+      intensityFactor ? (intensityFactor | number: '1.2-2') : '—'
+    }}</span>
   </div>
   <div data-testid="stat-card" class="stat-cell">
     <span class="stat-label">{{ 'SESSION_ANALYSIS.STAT_DURATION' | translate }}</span>
@@ -222,7 +230,10 @@
   @if (session.sportType !== 'SWIMMING') {
     <div class="stat-cell">
       <span class="stat-label">{{ 'SESSION_ANALYSIS.STAT_AVG_CADENCE' | translate }}</span>
-      <span class="stat-value">{{ session.avgCadence }}<span class="stat-unit">rpm</span></span>
+      <span class="stat-value"
+        >{{ session.avgCadence
+        }}<span class="stat-unit">{{ session.sportType === 'RUNNING' ? 'spm' : 'rpm' }}</span></span
+      >
     </div>
   }
 </div>

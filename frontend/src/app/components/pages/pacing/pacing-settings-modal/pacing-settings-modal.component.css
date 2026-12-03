@@ -140,12 +140,12 @@
 
 .field-hint {
   font-size: 10px;
-  color: var(--text-35);
+  color: var(--text-dim);
   font-style: italic;
 }
 
 .field-hint.computed {
-  color: var(--primary-color, #ff9d00);
+  color: var(--accent-text);
   font-style: normal;
   font-weight: 600;
 }

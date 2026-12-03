@@ -59,7 +59,7 @@ public class SessionController {
     @PostMapping
     public ResponseEntity<CompletedSession> save(@RequestBody CompletedSession session) {
         String userId = SecurityUtils.getCurrentUserId();
-        return ResponseEntity.ok(sessionService.saveSession(session, userId));
+        return ResponseEntity.ok(sessionService.saveUploadedSession(session, userId));
     }
 
     /** Lists all completed sessions for the authenticated user, most recent first. */

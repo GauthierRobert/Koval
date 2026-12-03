@@ -1,204 +1,265 @@
 @if (isOpen) {
   @if (state$ | async; as state) {
-  <div class="modal-backdrop" (click)="close()">
-    <div class="modal-panel" (click)="$event.stopPropagation()">
-
-      <div class="modal-header">
-        <h2 class="modal-title">
-          <span class="ai-icon">✨</span> {{ label }}
-        </h2>
-        <button class="close-btn" (click)="close()" [disabled]="state.loading">&times;</button>
-      </div>
-
-      <!-- Tab strip (only when linking to a session is possible) -->
-      @if (showSelectTab) {
-        <div class="mode-tabs">
-          <button class="mode-tab" [class.active]="mode === 'ai'" (click)="setMode('ai')">{{ 'CREATE_WITH_AI.TAB_CREATE_WITH_AI' | translate }}</button>
-          <button class="mode-tab" [class.active]="mode === 'select'" (click)="setMode('select')">{{ 'CREATE_WITH_AI.TAB_SELECT_EXISTING' | translate }}</button>
+    <div class="modal-backdrop" (click)="close()" (appCloseOnEscape)="close()">
+      <div
+        class="modal-panel"
+        role="dialog"
+        cdkTrapFocus
+        cdkTrapFocusAutoCapture
+        aria-modal="true"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="modal-header">
+          <h2 class="modal-title"><span class="ai-icon">✨</span> {{ label }}</h2>
+          <button class="close-btn" (click)="close()" [disabled]="state.loading">&times;</button>
         </div>
-      }
 
-      <div class="modal-body">
-        <!-- Session context banner -->
-        @if (sessionInfo) {
-          <div class="session-context">
-            <div class="context-label">{{ 'CREATE_WITH_AI.SESSION_BANNER_LABEL' | translate }}</div>
-            <div class="context-details">
-              @if (sessionInfo.sport) {
-                <span class="context-badge">{{ sessionInfo.sport }}</span>
-              }
-              @if (sessionInfo.scheduledAt) {
-                <span class="context-item">&#x1f4c5; {{ sessionInfo.scheduledAt }}</span>
-              }
-              @if (sessionInfo.clubGroupName) {
-                <span class="context-item"><svg class="icon-inline" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg> {{ sessionInfo.clubGroupName }}</span>
-              }
-            </div>
+        <!-- Tab strip (only when linking to a session is possible) -->
+        @if (showSelectTab) {
+          <div class="mode-tabs">
+            <button class="mode-tab" [class.active]="mode === 'ai'" (click)="setMode('ai')">
+              {{ 'CREATE_WITH_AI.TAB_CREATE_WITH_AI' | translate }}
+            </button>
+            <button class="mode-tab" [class.active]="mode === 'select'" (click)="setMode('select')">
+              {{ 'CREATE_WITH_AI.TAB_SELECT_EXISTING' | translate }}
+            </button>
           </div>
         }
 
-        <!-- ===== AI MODE ===== -->
-        @if (mode === 'ai') {
-          <p class="hint">{{ 'CREATE_WITH_AI.HINT_DESCRIBE_NATURAL' | translate }}</p>
-
-          @if (showSportSelector) {
-            <div class="form-group">
-              <label class="field-label">{{ 'CREATE_WITH_AI.LABEL_SPORT' | translate }}</label>
-              <select class="field-select" [(ngModel)]="selectedSport" (ngModelChange)="onSportChange()" [disabled]="state.loading">
-                <option value="" disabled>{{ 'CREATE_WITH_AI.OPTION_SELECT_SPORT' | translate }}</option>
-                @for (s of sports; track s) {
-                  <option [value]="s">{{ s }}</option>
+        <div class="modal-body">
+          <!-- Session context banner -->
+          @if (sessionInfo) {
+            <div class="session-context">
+              <div class="context-label">
+                {{ 'CREATE_WITH_AI.SESSION_BANNER_LABEL' | translate }}
+              </div>
+              <div class="context-details">
+                @if (sessionInfo.sport) {
+                  <span class="context-badge">{{ 'SPORT.' + sessionInfo.sport | translate }}</span>
                 }
-              </select>
-            </div>
-          }
-
-          @if (showSportSelector && (filteredZoneSystems$ | async); as zoneSystems) {
-            @if (zoneSystems.length > 0) {
-              <div class="form-group">
-                <label class="field-label">{{ 'CREATE_WITH_AI.LABEL_ZONE_SYSTEM' | translate }}</label>
-                <select class="field-select" [(ngModel)]="selectedZoneSystemId" [disabled]="state.loading">
-                  <option value="">{{ 'CREATE_WITH_AI.OPTION_SPORT_DEFAULT' | translate }}</option>
-                  @for (z of zoneSystems; track z.id) {
-                    <option [value]="z.id">{{ z.name }}</option>
-                  }
-                </select>
-              </div>
-            }
-          }
-
-          @if (showTagSelector && (groups$ | async); as groups) {
-            @if (groups.length > 0) {
-              <div class="form-group">
-                <label class="field-label">{{ 'CREATE_WITH_AI.LABEL_CLUB_GROUP' | translate }}</label>
-                <select class="field-select" [(ngModel)]="selectedGroupId">
-                  <option value="">{{ 'CREATE_WITH_AI.OPTION_NO_GROUP' | translate }}</option>
-                  @for (group of groups; track group.id) {
-                    <option [value]="group.id">{{ group.name }}</option>
-                  }
-                </select>
-              </div>
-            }
-          }
-
-          <div class="form-group">
-            <label class="field-label">{{ 'CREATE_WITH_AI.LABEL_PROMPT' | translate }}</label>
-            <textarea
-              class="prompt-textarea"
-              [(ngModel)]="prompt"
-              [placeholder]="promptPlaceholder"
-              rows="4"
-              [disabled]="state.loading"
-            ></textarea>
-          </div>
-        }
-
-        <!-- ===== SELECT EXISTING MODE ===== -->
-        @if (mode === 'select') {
-          <p class="hint">{{ 'CREATE_WITH_AI.HINT_PICK_TRAINING_SELECT' | translate }}</p>
-
-          <div class="form-group">
-            <input
-              type="text"
-              class="search-input"
-              [ngModel]="searchQuery"
-              (ngModelChange)="onSearchQueryChange($event)"
-              [placeholder]="'CREATE_WITH_AI.PLACEHOLDER_SEARCH' | translate"
-              [disabled]="state.loading"
-            />
-          </div>
-
-          @if (filteredTrainings$ | async; as trainings) {
-            @if (trainings.length > 0) {
-              <div class="training-list">
-                @for (t of trainings; track t.id) {
-                  <div
-                    class="training-item"
-                    [class.selected]="selectedTrainingId === t.id"
-                    (click)="selectTraining(t)"
+                @if (sessionInfo.scheduledAt) {
+                  <span class="context-item">&#x1f4c5; {{ sessionInfo.scheduledAt }}</span>
+                }
+                @if (sessionInfo.clubGroupName) {
+                  <span class="context-item"
+                    ><svg
+                      class="icon-inline"
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                      <circle cx="9" cy="7" r="4" />
+                      <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                    </svg>
+                    {{ sessionInfo.clubGroupName }}</span
                   >
-                    <div class="training-item-header">
-                      <span class="training-title">{{ t.title }}</span>
-                      <div class="training-badges">
-                        @if (t.sportType) {
-                          <span class="badge sport-badge"
-                            [style.background]="sportColor(t.sportType).bg"
-                            [style.color]="sportColor(t.sportType).text"
-                            [style.border-color]="sportColor(t.sportType).border + '55'">{{ t.sportType }}</span>
-                        }
-                        @if (t.trainingType) {
-                          <span class="badge type-badge"
-                            [style.background]="getTypeColor(t.trainingType) + '22'"
-                            [style.color]="getTypeColor(t.trainingType)"
-                            [style.border-color]="getTypeColor(t.trainingType) + '55'">{{ getTypeLabel(t.trainingType) }}</span>
-                        }
-                      </div>
-                    </div>
-                    @if (t.description) {
-                      <div class="training-description">{{ t.description }}</div>
-                    }
-                  </div>
                 }
+              </div>
+            </div>
+          }
+
+          <!-- ===== AI MODE ===== -->
+          @if (mode === 'ai') {
+            <p class="hint">{{ 'CREATE_WITH_AI.HINT_DESCRIBE_NATURAL' | translate }}</p>
+
+            @if (showSportSelector) {
+              <div class="form-group">
+                <label class="field-label">{{ 'CREATE_WITH_AI.LABEL_SPORT' | translate }}</label>
+                <select
+                  [attr.aria-label]="'CREATE_WITH_AI.LABEL_SPORT' | translate"
+                  class="field-select"
+                  [(ngModel)]="selectedSport"
+                  (ngModelChange)="onSportChange()"
+                  [disabled]="state.loading"
+                >
+                  <option value="" disabled>
+                    {{ 'CREATE_WITH_AI.OPTION_SELECT_SPORT' | translate }}
+                  </option>
+                  @for (s of sports; track s) {
+                    <option [value]="s">{{ s }}</option>
+                  }
+                </select>
+              </div>
+            }
+
+            @if (showSportSelector && (filteredZoneSystems$ | async); as zoneSystems) {
+              @if (zoneSystems.length > 0) {
+                <div class="form-group">
+                  <label class="field-label">{{
+                    'CREATE_WITH_AI.LABEL_ZONE_SYSTEM' | translate
+                  }}</label>
+                  <select
+                    [attr.aria-label]="'CREATE_WITH_AI.LABEL_ZONE_SYSTEM' | translate"
+                    class="field-select"
+                    [(ngModel)]="selectedZoneSystemId"
+                    [disabled]="state.loading"
+                  >
+                    <option value="">
+                      {{ 'CREATE_WITH_AI.OPTION_SPORT_DEFAULT' | translate }}
+                    </option>
+                    @for (z of zoneSystems; track z.id) {
+                      <option [value]="z.id">{{ z.name }}</option>
+                    }
+                  </select>
+                </div>
+              }
+            }
+
+            @if (showTagSelector && (groups$ | async); as groups) {
+              @if (groups.length > 0) {
+                <div class="form-group">
+                  <label class="field-label">{{
+                    'CREATE_WITH_AI.LABEL_CLUB_GROUP' | translate
+                  }}</label>
+                  <select
+                    [attr.aria-label]="'CREATE_WITH_AI.LABEL_CLUB_GROUP' | translate"
+                    class="field-select"
+                    [(ngModel)]="selectedGroupId"
+                  >
+                    <option value="">{{ 'CREATE_WITH_AI.OPTION_NO_GROUP' | translate }}</option>
+                    @for (group of groups; track group.id) {
+                      <option [value]="group.id">{{ group.name }}</option>
+                    }
+                  </select>
+                </div>
+              }
+            }
+
+            <div class="form-group">
+              <label class="field-label">{{ 'CREATE_WITH_AI.LABEL_PROMPT' | translate }}</label>
+              <textarea
+                [attr.aria-label]="'CREATE_WITH_AI.LABEL_PROMPT' | translate"
+                class="prompt-textarea"
+                [(ngModel)]="prompt"
+                [placeholder]="promptPlaceholder"
+                rows="4"
+                [disabled]="state.loading"
+              ></textarea>
+            </div>
+          }
+
+          <!-- ===== SELECT EXISTING MODE ===== -->
+          @if (mode === 'select') {
+            <p class="hint">{{ 'CREATE_WITH_AI.HINT_PICK_TRAINING_SELECT' | translate }}</p>
+
+            <div class="form-group">
+              <input
+                type="text"
+                class="search-input"
+                [ngModel]="searchQuery"
+                (ngModelChange)="onSearchQueryChange($event)"
+                [placeholder]="'CREATE_WITH_AI.PLACEHOLDER_SEARCH' | translate"
+                [disabled]="state.loading"
+              />
+            </div>
+
+            @if (filteredTrainings$ | async; as trainings) {
+              @if (trainings.length > 0) {
+                <div class="training-list">
+                  @for (t of trainings; track t.id) {
+                    <div
+                      class="training-item"
+                      [class.selected]="selectedTrainingId === t.id"
+                      (click)="selectTraining(t)"
+                    >
+                      <div class="training-item-header">
+                        <span class="training-title">{{ t.title }}</span>
+                        <div class="training-badges">
+                          @if (t.sportType) {
+                            <span
+                              class="badge sport-badge"
+                              [style.background]="sportColor(t.sportType).bg"
+                              [style.color]="sportColor(t.sportType).text"
+                              [style.border-color]="sportColor(t.sportType).border + '55'"
+                              >{{ 'SPORT.' + t.sportType | translate }}</span
+                            >
+                          }
+                          @if (t.trainingType) {
+                            <span
+                              class="badge type-badge"
+                              [style.background]="getTypeColor(t.trainingType) + '22'"
+                              [style.color]="getTypeColor(t.trainingType)"
+                              [style.border-color]="getTypeColor(t.trainingType) + '55'"
+                              >{{ 'TRAINING_TYPE.' + t.trainingType | translate }}</span
+                            >
+                          }
+                        </div>
+                      </div>
+                      @if (t.description) {
+                        <div class="training-description">{{ t.description }}</div>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            }
+
+            @if ((filteredTrainings$ | async)?.length === 0 && (trainings$ | async)?.length) {
+              <div class="empty-state">
+                {{ 'CREATE_WITH_AI.EMPTY_NO_MATCH' | translate }}
+              </div>
+            }
+            @if ((trainings$ | async)?.length === 0) {
+              <div class="empty-state">
+                {{ 'CREATE_WITH_AI.EMPTY_NO_TRAININGS' | translate }}
               </div>
             }
           }
 
-          @if ((filteredTrainings$ | async)?.length === 0 && (trainings$ | async)?.length) {
-            <div class="empty-state">
-              {{ 'CREATE_WITH_AI.EMPTY_NO_MATCH' | translate }}
-            </div>
+          @if (state.aiMessage) {
+            <div class="status-message info">{{ state.aiMessage }}</div>
           }
-          @if ((trainings$ | async)?.length === 0) {
-            <div class="empty-state">
-              {{ 'CREATE_WITH_AI.EMPTY_NO_TRAININGS' | translate }}
-            </div>
+          @if (state.errorMessage) {
+            <div class="status-message error">{{ state.errorMessage }}</div>
           }
-        }
+          @if (state.successMessage) {
+            <div class="status-message success">{{ state.successMessage }}</div>
+          }
+        </div>
 
-        @if (state.aiMessage) {
-          <div class="status-message info">{{ state.aiMessage }}</div>
-        }
-        @if (state.errorMessage) {
-          <div class="status-message error">{{ state.errorMessage }}</div>
-        }
-        @if (state.successMessage) {
-          <div class="status-message success">{{ state.successMessage }}</div>
-        }
-      </div>
-
-      <div class="modal-footer">
-        <button class="btn-ghost" (click)="close()" [disabled]="state.loading">{{ 'CREATE_WITH_AI.BTN_CANCEL' | translate }}</button>
-
-        @if (mode === 'ai') {
-          <button
-            class="btn-primary"
-            (click)="submit()"
-            [disabled]="!prompt.trim() || state.loading || (showSportSelector && !selectedSport)">
-            @if (!state.loading) {
-              <span>{{ 'CREATE_WITH_AI.BTN_GENERATE' | translate }}</span>
-            }
-            @if (state.loading) {
-              <span class="spinner">{{ 'CREATE_WITH_AI.BTN_GENERATING' | translate }}</span>
-            }
+        <div class="modal-footer">
+          <button class="btn-ghost" (click)="close()" [disabled]="state.loading">
+            {{ 'CREATE_WITH_AI.BTN_CANCEL' | translate }}
           </button>
-        }
 
-        @if (mode === 'select') {
-          <button
-            class="btn-primary"
-            (click)="confirmSelection()"
-            [disabled]="!selectedTrainingId || state.loading">
-            @if (!state.loading) {
-              <span>{{ 'CREATE_WITH_AI.BTN_LINK_TRAINING' | translate }}</span>
-            }
-            @if (state.loading) {
-              <span class="spinner">{{ 'CREATE_WITH_AI.BTN_LINKING' | translate }}</span>
-            }
-          </button>
-        }
+          @if (mode === 'ai') {
+            <button
+              class="btn-primary"
+              (click)="submit()"
+              [disabled]="!prompt.trim() || state.loading || (showSportSelector && !selectedSport)"
+            >
+              @if (!state.loading) {
+                <span>{{ 'CREATE_WITH_AI.BTN_GENERATE' | translate }}</span>
+              }
+              @if (state.loading) {
+                <span class="spinner">{{ 'CREATE_WITH_AI.BTN_GENERATING' | translate }}</span>
+              }
+            </button>
+          }
+
+          @if (mode === 'select') {
+            <button
+              class="btn-primary"
+              (click)="confirmSelection()"
+              [disabled]="!selectedTrainingId || state.loading"
+            >
+              @if (!state.loading) {
+                <span>{{ 'CREATE_WITH_AI.BTN_LINK_TRAINING' | translate }}</span>
+              }
+              @if (state.loading) {
+                <span class="spinner">{{ 'CREATE_WITH_AI.BTN_LINKING' | translate }}</span>
+              }
+            </button>
+          }
+        </div>
       </div>
-
     </div>
-  </div>
   }
 }

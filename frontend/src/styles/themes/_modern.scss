@@ -30,7 +30,9 @@
 
   --text-color: #f0f1f4;
   --text-muted: #9098a8;
-  --text-dim: #5e6577;
+  /* Slate accent is too dark for text on the dark canvas: lighten it for text only. */
+  --accent-text: color-mix(in srgb, var(--accent-color) 70%, white);
+  --text-dim: #8d919e;
 
   // Thin hairlines
   --border-width: 1px;
@@ -84,6 +86,7 @@
 
   // Light variant
   &[data-theme='light'] {
+    --accent-text: color-mix(in srgb, var(--accent-color) 62%, black);
     --bg-color: #fafbfc;
     --surface-color: #ffffff;
     --surface-card: #ffffff;
@@ -91,8 +94,8 @@
     --glass-bg: rgba(255, 255, 255, 0.94);
 
     --text-color: #1a1c20;
-    --text-muted: #6b7280;
-    --text-dim: #9ca3af;
+    --text-muted: #646a77;
+    --text-dim: #656a71;
 
     --border-color: rgba(0, 0, 0, 0.06);
     --border-color-strong: rgba(0, 0, 0, 0.12);

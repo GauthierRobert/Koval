@@ -1,0 +1,44 @@
+<section class="comments" aria-labelledby="gazette-comments-title">
+  <h3 id="gazette-comments-title" class="section-label">
+    {{ 'CLUB_GAZETTE.COMMENTS_TITLE' | translate: { count: list().length } }}
+  </h3>
+
+  @if (list().length === 0) {
+    <p class="empty">{{ 'CLUB_GAZETTE.COMMENTS_EMPTY' | translate }}</p>
+  } @else {
+    <ul class="comment-list">
+      @for (c of list(); track c.id) {
+        <li class="comment">
+          <div class="comment-hdr">
+            <span class="author">{{ c.displayName }}</span>
+            <time class="when" [attr.datetime]="c.createdAt">{{
+              c.createdAt | date: 'medium'
+            }}</time>
+          </div>
+          <p class="text">{{ c.content }}</p>
+        </li>
+      }
+    </ul>
+  }
+
+  <div class="composer">
+    <label class="sr-only" for="gazette-comment-input">{{
+      'CLUB_GAZETTE.COMMENT_LABEL' | translate
+    }}</label>
+    <textarea
+      id="gazette-comment-input"
+      rows="2"
+      [maxLength]="max"
+      [value]="draft()"
+      (input)="draft.set($any($event.target).value)"
+      (keydown)="onKeydown($event)"
+      [placeholder]="'CLUB_GAZETTE.COMMENT_PLACEHOLDER' | translate"
+    ></textarea>
+    <div class="composer-foot">
+      <span class="hint">{{ 'CLUB_GAZETTE.COMMENT_SHORTCUT' | translate }}</span>
+      <button type="button" class="btn-primary" [disabled]="!canPost()" (click)="post()">
+        {{ (posting() ? 'CLUB_GAZETTE.COMMENT_POSTING' : 'CLUB_GAZETTE.COMMENT_POST') | translate }}
+      </button>
+    </div>
+  </div>
+</section>

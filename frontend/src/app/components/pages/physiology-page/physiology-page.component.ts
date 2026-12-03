@@ -1,3 +1,4 @@
+import { RouterLink } from '@angular/router';
 import { ChangeDetectionStrategy, Component, inject, Input, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -17,7 +18,7 @@ type Sport = 'CYCLING' | 'RUNNING' | 'SWIMMING';
 @Component({
   selector: 'app-physiology-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule],
+  imports: [CommonModule, FormsModule, RouterLink, TranslateModule],
   templateUrl: './physiology-page.component.html',
   styleUrl: './physiology-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

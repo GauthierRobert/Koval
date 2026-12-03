@@ -80,14 +80,17 @@
     </nav>
 
     <div class="sidenav-foot">
-      <button type="button" class="nav-item foot-btn" (click)="openNotifications()">
+      <button
+        type="button"
+        class="nav-item foot-btn"
+        (click)="openNotifications()"
+        [attr.aria-label]="notificationsLabel((unread$ | async) ?? 0)"
+      >
         <span class="bell">
           <app-nav-icon name="bell" />
           @if ((unread$ | async) ?? 0; as unread) {
             @if (unread > 0) {
-              <span class="badge" [attr.aria-label]="unread">{{
-                unread > 99 ? '99+' : unread
-              }}</span>
+              <span class="badge" aria-hidden="true">{{ unread > 99 ? '99+' : unread }}</span>
             }
           }
         </span>
@@ -180,7 +183,7 @@
         type="button"
         class="icon-btn bell"
         (click)="openNotifications()"
-        [attr.aria-label]="'NAV.NOTIFICATIONS' | translate"
+        [attr.aria-label]="notificationsLabel((unread$ | async) ?? 0)"
       >
         <app-nav-icon name="bell" [size]="20" />
         @if (((unread$ | async) ?? 0) > 0) {
@@ -238,6 +241,7 @@
 @if (showNotifCenter) {
   @defer {
     <app-notification-center
+      [class.nc-rail]="collapsed$ | async"
       (closed)="showNotifCenter = false"
       (openPrefs)="showNotifCenter = false; showNotifPrefs = true"
     />
