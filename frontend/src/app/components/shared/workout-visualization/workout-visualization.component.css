@@ -1,3 +1,9 @@
+:host {
+  display: block;
+  /* Columns follow the width this view is given (the library panel takes part of the screen). */
+  container: viz / inline-size;
+}
+
 .viz-container {
   padding: 14px 24px 24px;
   height: 100%;
@@ -575,18 +581,42 @@
 
 /* ── Responsive ────────────────────────────────────────── */
 
-@media (max-width: 1024px) {
-  .dashboard-panels {
-    grid-template-columns: 1fr;
-  }
-
-  .left-panel,
-  .right-panel {
-    overflow-y: visible;
-  }
-
+/* Narrow (phones, or the detail next to the library panel): one column that scrolls as a
+   whole — summary first, then the profile chart, then the set-by-set structure. */
+@container viz (max-width: 860px) {
   .viz-container {
     overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .dashboard-panels {
+    display: flex;
+    flex-direction: column;
+    flex: none;
+  }
+
+  .dashboard-panels:not(.compact-panels) > .left-panel,
+  .dashboard-panels:not(.compact-panels) > .right-panel {
+    display: contents;
+  }
+
+  .detail-hero {
+    order: 1;
+  }
+
+  .profile-chart-card {
+    order: 2;
+  }
+
+  .blocks-list-panel {
+    order: 3;
+  }
+
+  .dashboard-panels > *,
+  .detail-hero,
+  .profile-chart-card,
+  .blocks-list-panel {
+    flex-shrink: 0;
   }
 }
 
@@ -629,7 +659,7 @@
   }
 }
 
-@media (max-width: 480px) {
+@container viz (max-width: 440px) {
   .summary-row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

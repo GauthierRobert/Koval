@@ -1,4 +1,5 @@
 :host {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
@@ -82,7 +83,8 @@
   margin-left: 4px;
 }
 
-@media (max-width: 600px) {
+/* Four columns need ~120px each for the hero duration (e.g. 1:06:00) to stay readable. */
+@container (max-width: 480px) {
   .stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

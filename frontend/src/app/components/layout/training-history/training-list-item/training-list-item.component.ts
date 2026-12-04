@@ -1,0 +1,122 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  EventEmitter,
+  HostBinding,
+  inject,
+  Input,
+  Output,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { CommonModule } from '@angular/common';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
+import { FavoriteStarComponent } from '../../../shared/favorite-star/favorite-star.component';
+import { TrainingService } from '../../../../services/training.service';
+import { DurationEstimationService } from '../../../../services/duration-estimation.service';
+import {
+  hasDurationEstimate,
+  Training,
+  TRAINING_TYPE_COLORS,
+} from '../../../../models/training.model';
+
+/** Max inline tags on a row; the surplus shows as "+N". */
+const MAX_INLINE_TAGS = 2;
+
+/** One workout row of the library list: a link to its detail, plus owner actions. */
+@Component({
+  selector: 'li[app-training-list-item]',
+  standalone: true,
+  imports: [CommonModule, RouterLink, TranslatePipe, SportIconComponent, FavoriteStarComponent],
+  templateUrl: './training-list-item.component.html',
+  styleUrl: './training-list-item.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class TrainingListItemComponent {
+  private trainingService = inject(TrainingService);
+  private durationService = inject(DurationEstimationService);
+  private translate = inject(TranslateService);
+  private router = inject(Router);
+  private route = inject(ActivatedRoute);
+  private destroyRef = inject(DestroyRef);
+
+  @Input({ required: true }) training!: Training;
+  @Input() @HostBinding('class.selected') selected = false;
+  /** Edit / duplicate / delete / favorite — only on the user's own workouts. */
+  @Input() showActions = false;
+  @Output() opened = new EventEmitter<void>();
+
+  @HostBinding('class.is-favorite') get isFavorite(): boolean {
+    return !!this.training?.favorite;
+  }
+
+  duration(): string {
+    const t = this.training;
+    if (!t.blocks?.length) return '';
+    const totalSec =
+      t.estimatedDurationSeconds ||
+      t.blocks.reduce((sum, b) => sum + this.durationService.estimateDuration(b, t, null), 0);
+    if (totalSec === 0) return '';
+    const h = Math.floor(totalSec / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    return h > 0 ? `${h}h ${m}m` : `${m}m`;
+  }
+
+  durationEstimated(): boolean {
+    return hasDurationEstimate(this.training);
+  }
+
+  typeColor(): string {
+    const type = this.training.trainingType;
+    return (type && TRAINING_TYPE_COLORS[type]) || 'var(--text-muted)';
+  }
+
+  visibleTags(): string[] {
+    return (this.training.tags ?? []).slice(0, MAX_INLINE_TAGS);
+  }
+
+  extraTagCount(): number {
+    return Math.max(0, (this.training.tags?.length ?? 0) - MAX_INLINE_TAGS);
+  }
+
+  onEdit(event: Event): void {
+    event.stopPropagation();
+    this.router.navigate(['/trainings', this.training.id, 'edit']);
+  }
+
+  onDuplicate(event: Event): void {
+    event.stopPropagation();
+    this.trainingService
+      .duplicateTraining(this.training.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (copy) => this.router.navigate(['/trainings', copy.id]),
+        error: (err) => console.error('Failed to duplicate training', err),
+      });
+  }
+
+  onDelete(event: Event): void {
+    event.stopPropagation();
+    const { id, title } = this.training;
+    if (!confirm(this.translate.instant('TRAINING_HISTORY.DELETE_CONFIRM', { title }))) return;
+    const wasActive = this.route.snapshot.paramMap.get('id') === id;
+    const done = () => {
+      this.trainingService.removeTrainingLocally(id);
+      if (wasActive) this.router.navigate(['/trainings']);
+    };
+    this.trainingService
+      .deleteTraining(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: done, error: done });
+  }
+
+  onToggleFavorite(event: Event): void {
+    event.stopPropagation();
+    this.trainingService
+      .toggleFavorite(this.training.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ error: () => {} });
+  }
+}
