@@ -57,7 +57,7 @@ The connector exposes ~70 tools. The ones every coach workflow uses:
 - **Plans**: `createPlan`, `addDayToPlan`, `removeDayFromPlan`, `setPlanStatus` (status='ACTIVE'/'PAUSED'), `clonePlan`, `getPlanProgress`, `getPlanAnalytics`
 - **Zones**: `createZoneSystem` (read zone systems — bounds + default flag — from `getAthleteContext` → `zoneSystems`; `getZoneSystem(systemId)` fetches one by id)
 - **Groups**: list and assign training groups (coach Group + ClubGroup)
-- **Club**: `getClub`, `listClubMembers`, `createClubSession`, `createRecurringSession`, `listClubSessions`, `listClubTests`, `createClubTestFromPreset`, `applyTestReferences`
+- **Club**: `listMyClubs` (start here: it gives every `clubId`), `getClub`, `listClubMembers`, `createClubSession`, `createRecurringSession`, `listClubSessions`, `listClubTests`, `createClubTestFromPreset`, `applyTestReferences`
 
 The context, analytics and schedule tools (`getAthleteContext`, `getPmcData`, `getBestPowerCurve`, `getSchedule`, `getVolume` — pass the `athleteId` to target a coached athlete) return JSON. Format the numbers yourself into compact markdown — small tables, plus unicode sparklines (`▁▂▃▄▅▆▇█`) / bar rows (`█▉▊▋▌▍▎▏`) when a trend or comparison helps. No images required.
 

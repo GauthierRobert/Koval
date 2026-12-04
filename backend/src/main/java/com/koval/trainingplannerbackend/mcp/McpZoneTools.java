@@ -41,10 +41,14 @@ public class McpZoneTools {
         String userId = SecurityUtils.getCurrentUserId();
         ZoneSystem zs = zoneSystemService.getZoneSystemWithAccess(systemId, userId);
         if (zs.getZones() == null || zs.getZones().isEmpty()) return "Error: zone system has no zones.";
-        double percent = 100.0 * value / referenceValue;
+        if (value <= 0) return "Error: value must be > 0.";
+        boolean pace = zs.getReferenceType() != null && zs.getReferenceType().isPace();
+        // Pace zones are bounds in % of reference speed (higher % = faster): 4:50/km against a
+        // 4:30/km threshold is 93%, not 107%.
+        double percent = pace ? 100.0 * referenceValue / value : 100.0 * value / referenceValue;
         for (int i = 0; i < zs.getZones().size(); i++) {
             Zone z = zs.getZones().get(i);
-            if (percent >= z.low() && percent <= z.high()) {
+            if (percent >= z.low() && percent < z.high() + 1) { // integer bounds: 95.5% is still "86-95"
                 return String.format(java.util.Locale.US,
                         "Zone %d (%s): %d-%d%% of reference — value %.1f = %.1f%%",
                         i + 1, z.label(), z.low(), z.high(), value, percent);
@@ -60,7 +64,7 @@ public class McpZoneTools {
             @ToolParam(description = "Sport: CYCLING, RUNNING, SWIMMING, or BRICK") SportType sportType,
             @ToolParam(description = "Reference metric type") ZoneReferenceType referenceType,
             @ToolParam(description = "Reference display name (e.g. 'FTP', 'CSS')") String referenceName,
-            @ToolParam(description = "Unit (e.g. 'W', 'sec/km'). Required for CUSTOM type.") String referenceUnit,
+            @ToolParam(required = false, description = "Unit (e.g. 'W', 'sec/km'). Required for CUSTOM type.") String referenceUnit,
             @ToolParam(description = "List of zones with label, low (%), high (%), and description") List<Zone> zones) {
         String userId = SecurityUtils.getCurrentUserId();
         ZoneSystem zs = new ZoneSystem();

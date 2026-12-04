@@ -1,5 +1,6 @@
 package com.koval.trainingplannerbackend.mcp;
 
+import com.koval.trainingplannerbackend.club.dto.ClubSummaryResponse;
 import com.koval.trainingplannerbackend.auth.SecurityUtils;
 import com.koval.trainingplannerbackend.club.ClubService;
 import com.koval.trainingplannerbackend.club.dto.ClubDetailResponse;
@@ -54,9 +55,16 @@ public class McpClubTools {
     private static final int MAX_SESSION_WINDOW_DAYS = 180;
     private static final int MAX_MEMBER_LIST_SIZE = 200;
 
+    @Tool(description = "List the clubs the current user belongs to (or has asked to join): id, name, "
+            + "description, visibility (PUBLIC/PRIVATE) and membership status (ACTIVE or PENDING). Call this "
+            + "first to get the clubId every other club tool needs. Use getClub for the user's role in a club.")
+    public List<ClubSummaryResponse> listMyClubs() {
+        return clubService.getUserClubs(SecurityUtils.getCurrentUserId());
+    }
+
     @Tool(description = "List club training sessions in a date range. Returns scheduled group workouts with title, sport, date/time, and participant info. The window is capped at 180 days; pass a tighter range for large clubs to avoid noisy results.")
     public Object listClubSessions(
-            @ToolParam(description = "Club ID") String clubId,
+            @ToolParam(description = "Club ID (from listMyClubs)") String clubId,
             @ToolParam(description = "Start date (YYYY-MM-DD)") LocalDate from,
             @ToolParam(description = "End date (YYYY-MM-DD)") LocalDate to) {
         if (clubId == null || clubId.isBlank()) return "Error: clubId is required.";
@@ -74,7 +82,7 @@ public class McpClubTools {
 
     @Tool(description = "Cancel a club session (notifies participants).")
     public String cancelSession(
-            @ToolParam(description = "Club ID") String clubId,
+            @ToolParam(description = "Club ID (from listMyClubs)") String clubId,
             @ToolParam(description = "Session ID to cancel") String sessionId,
             @ToolParam(description = "Cancellation reason") String reason) {
         if (clubId == null || clubId.isBlank()) return "Error: clubId is required.";
@@ -89,7 +97,7 @@ public class McpClubTools {
             + "name. For very large clubs the list is truncated to the first 200 members; ask for a "
             + "specific alias or role if you need more.")
     public Object listClubMembers(
-            @ToolParam(description = "Club ID") String clubId) {
+            @ToolParam(description = "Club ID (from listMyClubs)") String clubId) {
         if (clubId == null || clubId.isBlank()) return "Error: clubId is required.";
         String userId = SecurityUtils.getCurrentUserId();
         List<ClubMemberResponse> members = membershipService.getMembers(userId, clubId);
@@ -114,7 +122,7 @@ public class McpClubTools {
 
     @Tool(description = "Get full detail of a single club: name, description, location, logo, visibility, member count, owner, and the current user's membership status/role within it. For a PRIVATE club the user is not an active member of, location, owner and creation date are omitted.")
     public ClubDetailResponse getClub(
-            @ToolParam(description = "Club ID") String clubId) {
+            @ToolParam(description = "Club ID (from listMyClubs)") String clubId) {
         if (clubId == null || clubId.isBlank()) throw new IllegalArgumentException("clubId is required.");
         String userId = SecurityUtils.getCurrentUserId();
         return clubService.getClubDetail(clubId, userId);
@@ -125,10 +133,10 @@ public class McpClubTools {
             + "Linking shares the training with the whole club, so the training must be one the user owns "
             + "(or coaches the owner of), unless it is already shared with this club.")
     public String linkTrainingToSession(
-            @ToolParam(description = "Club ID") String clubId,
+            @ToolParam(description = "Club ID (from listMyClubs)") String clubId,
             @ToolParam(description = "Session ID") String sessionId,
             @ToolParam(description = "Training ID to link") String trainingId,
-            @ToolParam(description = "Club group ID for group-specific link, null for all") String clubGroupId) {
+            @ToolParam(required = false, description = "Club group ID for group-specific link, null for all") String clubGroupId) {
         if (clubId == null || clubId.isBlank()) return "Error: clubId is required.";
         if (sessionId == null || sessionId.isBlank()) return "Error: sessionId is required.";
         if (trainingId == null || trainingId.isBlank()) return "Error: trainingId is required.";

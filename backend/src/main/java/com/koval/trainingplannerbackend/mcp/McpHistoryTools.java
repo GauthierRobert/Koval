@@ -57,10 +57,10 @@ public class McpHistoryTools {
 
     @Tool(description = "Get completed workout sessions. mode='recent' returns the latest N sessions (use limit; default 10, max 50). mode='range' returns all sessions between from and to (YYYY-MM-DD, inclusive). Returns metrics like duration, average power, heart rate, TSS (Training Stress Score) and IF (Intensity Factor). Omit athleteId for your own sessions; pass a coached athlete's id to read theirs (requires COACH role and a coaching relationship).")
     public List<SessionSummary> getSessions(
-            @ToolParam(description = "Query mode: 'recent' for the latest sessions, or 'range' for a date window. Defaults to 'recent'.") String mode,
-            @ToolParam(description = "Start date inclusive (YYYY-MM-DD). Required when mode='range'.") LocalDate from,
-            @ToolParam(description = "End date inclusive (YYYY-MM-DD). Required when mode='range'.") LocalDate to,
-            @ToolParam(description = "Max sessions to return when mode='recent' (default 10, max 50). Ignored for 'range'.") Integer limit,
+            @ToolParam(required = false, description = "Query mode: 'recent' for the latest sessions, or 'range' for a date window. Defaults to 'recent'.") String mode,
+            @ToolParam(required = false, description = "Start date inclusive (YYYY-MM-DD). Required when mode='range'.") LocalDate from,
+            @ToolParam(required = false, description = "End date inclusive (YYYY-MM-DD). Required when mode='range'.") LocalDate to,
+            @ToolParam(required = false, description = "Max sessions to return when mode='recent' (default 10, max 50). Ignored for 'range'.") Integer limit,
             @ToolParam(required = false, description = "Coached athlete's user ID. Omit/null for your own sessions.") String athleteId) {
         String userId = accessResolver.resolve(athleteId).subjectId();
         String effectiveMode = (mode == null || mode.isBlank()) ? "recent" : mode.trim().toLowerCase();
@@ -164,7 +164,7 @@ public class McpHistoryTools {
             @ToolParam(description = "Completed session ID to attach the analysis to") String sessionId,
             @ToolParam(description = "Short 1-3 line summary shown in history lists (max 500 chars)") String summary,
             @ToolParam(description = "Full analysis body in markdown (max 20000 chars)") String body,
-            @ToolParam(description = "Optional bullet list of 3-6 key takeaways (max 10 items)") List<String> highlights) {
+            @ToolParam(required = false, description = "Optional bullet list of 3-6 key takeaways (max 10 items)") List<String> highlights) {
         String userId = SecurityUtils.getCurrentUserId();
         AiAnalysis saved = aiAnalysisService.publish(
                 userId, sessionId, summary, body, highlights, Provenance.mcp());

@@ -12,7 +12,7 @@ Create one-off and recurring club sessions, attach a training, and track who's c
 
 ## Step 0 — Profile + club
 - Read `coach-profile.md` for `clubs`, `groups`, default visibility, language, signature cues.
-- Resolve the club: `listClubMembers` or `getClub(clubId)` to confirm the coach is owner/admin/coach there (`createClubSession` rejects regular members).
+- Resolve the club: `listMyClubs` gives the `clubId` for the club the coach names; then `getClub(clubId)` to confirm the coach is owner/admin/coach there (`createClubSession` rejects regular members).
 
 ## One-off session
 

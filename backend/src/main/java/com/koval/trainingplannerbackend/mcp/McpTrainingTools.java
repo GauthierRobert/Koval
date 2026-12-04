@@ -45,12 +45,12 @@ public class McpTrainingTools {
             filters are given this returns the most recent trainings. Returns summaries (id, title, sport,
             type, duration in minutes, estimated TSS, description).""")
     public List<McpTrainingSummary> queryTrainings(
-            @ToolParam(description = "Title substring to match (case-insensitive). Null or empty = no title filter.") String query,
-            @ToolParam(description = "Sport filter: CYCLING, RUNNING, SWIMMING, BRICK. Null = any sport.") String sport,
-            @ToolParam(description = "Minimum duration in minutes. Null = no minimum.") Integer minDurationMin,
-            @ToolParam(description = "Maximum duration in minutes. Null = no maximum.") Integer maxDurationMin,
-            @ToolParam(description = "Maximum number of trainings to return (default 15, max 50)") Integer limit,
-            @ToolParam(description = "Number of matching items to skip for pagination (default 0)") Integer offset) {
+            @ToolParam(required = false, description = "Title substring to match (case-insensitive). Null or empty = no title filter.") String query,
+            @ToolParam(required = false, description = "Sport filter: CYCLING, RUNNING, SWIMMING, BRICK. Null = any sport.") String sport,
+            @ToolParam(required = false, description = "Minimum duration in minutes. Null = no minimum.") Integer minDurationMin,
+            @ToolParam(required = false, description = "Maximum duration in minutes. Null = no maximum.") Integer maxDurationMin,
+            @ToolParam(required = false, description = "Maximum number of trainings to return (default 15, max 50)") Integer limit,
+            @ToolParam(required = false, description = "Number of matching items to skip for pagination (default 0)") Integer offset) {
         String userId = SecurityUtils.getCurrentUserId();
         int effectiveLimit = (limit != null && limit > 0) ? Math.min(limit, 50) : 15;
         int effectiveOffset = (offset != null && offset >= 0) ? offset : 0;
