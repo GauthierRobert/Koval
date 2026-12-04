@@ -43,7 +43,7 @@ public class McpSchedulingTools {
     public ScheduleSummary scheduleTraining(
             @ToolParam(description = "Training ID to schedule") String trainingId,
             @ToolParam(description = "Date to schedule on (YYYY-MM-DD)") LocalDate date,
-            @ToolParam(description = "Optional notes for this scheduled workout") String notes) {
+            @ToolParam(required = false, description = "Optional notes for this scheduled workout") String notes) {
         String userId = SecurityUtils.getCurrentUserId();
         ScheduledWorkout sw = coachService.selfAssignTraining(userId, trainingId, date, notes);
         String title = trainingService.getTrainingById(trainingId).getTitle();

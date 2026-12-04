@@ -86,7 +86,7 @@ public class McpCoachTools {
             @ToolParam(description = "Training ID to assign") String trainingId,
             @ToolParam(description = "List of athlete IDs to assign to") List<String> athleteIds,
             @ToolParam(description = "Date to schedule (YYYY-MM-DD)") LocalDate scheduledDate,
-            @ToolParam(description = "Optional notes for the athletes") String notes) {
+            @ToolParam(required = false, description = "Optional notes for the athletes") String notes) {
         SecurityUtils.requireCoach();
         if (trainingId == null || trainingId.isBlank()) return "Error: trainingId is required.";
         if (athleteIds == null || athleteIds.isEmpty()) return "Error: athleteIds list is required.";
@@ -112,7 +112,7 @@ public class McpCoachTools {
     public CoachNoteSummary appendCoachNote(
             @ToolParam(description = "Athlete user ID") String athleteId,
             @ToolParam(description = "Note body in markdown (max 10000 chars)") String body,
-            @ToolParam(description = "Optional completed session ID this note refers to") String sessionId,
+            @ToolParam(required = false, description = "Optional completed session ID this note refers to") String sessionId,
             @ToolParam(required = false, description = "Optional alignment score as a percentage (0-300, "
                     + "100 = on plan). Requires sessionId. Sets the coach/AI rating shown on the session badge "
                     + "and the alignment evolution chart.") Integer alignmentScore) {

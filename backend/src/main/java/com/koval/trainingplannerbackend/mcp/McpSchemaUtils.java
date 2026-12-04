@@ -24,6 +24,12 @@ import java.util.Map;
  * <p>{@link #hoistDefs(String)} relocates every nested {@code $defs} entry to a single {@code $defs}
  * object at the document root, so the existing {@code #/$defs/...} references resolve. Schemas that
  * don't contain a nested {@code $defs} are returned unchanged.</p>
+ *
+ * <p><b>Second bug:</b> for a {@code List<Recursive>} parameter (e.g. {@code createTraining}'s
+ * {@code blocks}) the generator inlines the element schema and writes the recursion as
+ * {@code "$ref": "#"}, meant relative to the parameter but resolved against the whole tool input, so
+ * a nested set's {@code elements} array is validated as the root object and rejected. Such a parameter
+ * schema is moved to {@code $defs/<param>Schema} and its {@code "#"} refs re-pointed there.</p>
  */
 public final class McpSchemaUtils {
 
@@ -52,6 +58,7 @@ public final class McpSchemaUtils {
                 : MAPPER.createObjectNode();
 
         boolean changed = collectNestedDefs(rootObj, rootDefs, true);
+        changed |= anchorSelfRefs(rootObj, rootDefs);
         if (!changed) {
             return inputSchema;
         }
@@ -60,6 +67,47 @@ public final class McpSchemaUtils {
             rootObj.set(DEFS, rootDefs);
         }
         return MAPPER.writeValueAsString(rootObj);
+    }
+
+    /** Moves each parameter whose schema contains {@code "$ref": "#"} into {@code rootDefs}. */
+    private static boolean anchorSelfRefs(ObjectNode root, ObjectNode rootDefs) {
+        if (!(root.get("properties") instanceof ObjectNode props)) {
+            return false;
+        }
+        boolean changed = false;
+        for (String param : new ArrayList<>(props.propertyNames())) {
+            JsonNode paramSchema = props.get(param);
+            String defName = param + "Schema";
+            if (!(paramSchema instanceof ObjectNode obj) || !rewriteSelfRefs(obj, "#/" + DEFS + "/" + defName)) {
+                continue;
+            }
+            rootDefs.set(defName, obj);
+            ObjectNode ref = MAPPER.createObjectNode().put("$ref", "#/" + DEFS + "/" + defName);
+            if (obj.has("description")) {
+                ref.set("description", obj.get("description"));
+            }
+            props.set(param, ref);
+            changed = true;
+        }
+        return changed;
+    }
+
+    private static boolean rewriteSelfRefs(JsonNode node, String target) {
+        boolean changed = false;
+        if (node instanceof ObjectNode obj) {
+            if ("#".equals(obj.path("$ref").asString(null))) {
+                obj.put("$ref", target);
+                changed = true;
+            }
+            for (String field : new ArrayList<>(obj.propertyNames())) {
+                changed |= rewriteSelfRefs(obj.get(field), target);
+            }
+        } else if (node instanceof ArrayNode array) {
+            for (JsonNode child : array) {
+                changed |= rewriteSelfRefs(child, target);
+            }
+        }
+        return changed;
     }
 
     /**

@@ -57,10 +57,10 @@ public class McpHistoryTools {
 
     @Tool(description = "Get completed workout sessions. mode='recent' returns the latest N sessions (use limit; default 10, max 50). mode='range' returns all sessions between from and to (YYYY-MM-DD, inclusive). Returns metrics like duration, average power, heart rate, TSS (Training Stress Score) and IF (Intensity Factor). Omit athleteId for your own sessions; pass a coached athlete's id to read theirs (requires COACH role and a coaching relationship).")
     public List<SessionSummary> getSessions(
-            @ToolParam(description = "Query mode: 'recent' for the latest sessions, or 'range' for a date window. Defaults to 'recent'.") String mode,
-            @ToolParam(description = "Start date inclusive (YYYY-MM-DD). Required when mode='range'.") LocalDate from,
-            @ToolParam(description = "End date inclusive (YYYY-MM-DD). Required when mode='range'.") LocalDate to,
-            @ToolParam(description = "Max sessions to return when mode='recent' (default 10, max 50). Ignored for 'range'.") Integer limit,
+            @ToolParam(required = false, description = "Query mode: 'recent' for the latest sessions, or 'range' for a date window. Defaults to 'recent'.") String mode,
+            @ToolParam(required = false, description = "Start date inclusive (YYYY-MM-DD). Required when mode='range'.") LocalDate from,
+            @ToolParam(required = false, description = "End date inclusive (YYYY-MM-DD). Required when mode='range'.") LocalDate to,
+            @ToolParam(required = false, description = "Max sessions to return when mode='recent' (default 10, max 50). Ignored for 'range'.") Integer limit,
             @ToolParam(required = false, description = "Coached athlete's user ID. Omit/null for your own sessions.") String athleteId) {
         String userId = accessResolver.resolve(athleteId).subjectId();
         String effectiveMode = (mode == null || mode.isBlank()) ? "recent" : mode.trim().toLowerCase();
@@ -115,6 +115,31 @@ public class McpHistoryTools {
         return powerCurveService.getBestPowerCurve(userId, from, to);
     }
 
+    @Tool(description = "Get the mean-maximal power curve of ONE completed cycling session: best average watts for each standard duration (5s, 1min, 5min, 20min, 1h...), as a map {durationSeconds: watts}. Empty if the session has no power data. Omit athleteId for your own session; pass a coached athlete's id to read theirs (requires COACH role and a coaching relationship).")
+    public Map<Integer, Double> getSessionPowerCurve(
+            @ToolParam(description = "Completed session ID (from getSessions)") String sessionId,
+            @ToolParam(required = false, description = "Coached athlete's user ID. Omit/null for your own session.") String athleteId) {
+        String userId = accessResolver.resolve(athleteId).subjectId();
+        return powerCurveService.getSessionPowerCurve(sessionId, userId);
+    }
+
+    @Tool(description = "Get all-time power personal records: the best average watts ever recorded at each standard duration (5s, 1min, 5min, 20min, 1h...), as a map {durationSeconds: watts}. Omit athleteId for your own records; pass a coached athlete's id to read theirs (requires COACH role and a coaching relationship).")
+    public Map<Integer, Double> getPersonalRecords(
+            @ToolParam(required = false, description = "Coached athlete's user ID. Omit/null for your own records.") String athleteId) {
+        String userId = accessResolver.resolve(athleteId).subjectId();
+        return powerCurveService.getPersonalRecords(userId);
+    }
+
+    @Tool(description = "Link one of YOUR completed sessions to one of YOUR scheduled workouts, marking that planned workout as done by this session (use when automatic matching missed it). Returns the updated session summary.")
+    public Object linkSessionToScheduled(
+            @ToolParam(description = "Completed session ID (from getSessions)") String sessionId,
+            @ToolParam(description = "Scheduled workout ID (from getSchedule)") String scheduledWorkoutId) {
+        CompletedSession linked = sessionService.linkSessionToSchedule(sessionId, scheduledWorkoutId,
+                SecurityUtils.getCurrentUserId());
+        if (linked == null) return "Error: session not found: " + sessionId;
+        return SessionSummary.from(linked);
+    }
+
     @Tool(description = "Get aggregated training volume per week or month: total TSS, total duration in seconds, total distance in meters, and TSS broken down by sport. Use groupBy='week' or 'month'. Omit athleteId for your own volume; pass a coached athlete's id to read theirs (requires COACH role and a coaching relationship).")
     public List<VolumeEntry> getVolume(
             @ToolParam(description = "Start date inclusive (YYYY-MM-DD)") LocalDate from,
@@ -164,7 +189,7 @@ public class McpHistoryTools {
             @ToolParam(description = "Completed session ID to attach the analysis to") String sessionId,
             @ToolParam(description = "Short 1-3 line summary shown in history lists (max 500 chars)") String summary,
             @ToolParam(description = "Full analysis body in markdown (max 20000 chars)") String body,
-            @ToolParam(description = "Optional bullet list of 3-6 key takeaways (max 10 items)") List<String> highlights) {
+            @ToolParam(required = false, description = "Optional bullet list of 3-6 key takeaways (max 10 items)") List<String> highlights) {
         String userId = SecurityUtils.getCurrentUserId();
         AiAnalysis saved = aiAnalysisService.publish(
                 userId, sessionId, summary, body, highlights, Provenance.mcp());

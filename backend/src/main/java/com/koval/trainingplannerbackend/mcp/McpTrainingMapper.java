@@ -94,6 +94,19 @@ public class McpTrainingMapper {
         return validateElements(request.blocks(), "block");
     }
 
+    /** Validates a non-empty block list (used by updateTraining, where title is optional). */
+    public static String validateBlocks(List<McpWorkoutElementInput> blocks) {
+        if (blocks == null || blocks.isEmpty()) {
+            return "Error: blocks cannot be empty when provided.";
+        }
+        return validateElements(blocks, "block");
+    }
+
+    /** Maps MCP blocks to entity elements without building a whole training. */
+    public List<WorkoutElement> mapBlocks(List<McpWorkoutElementInput> blocks) {
+        return blocks.stream().map(this::mapElement).toList();
+    }
+
     private static final int MAX_INTENSITY_PERCENT = 250;
 
     private static String validateElements(List<McpWorkoutElementInput> elements, String path) {

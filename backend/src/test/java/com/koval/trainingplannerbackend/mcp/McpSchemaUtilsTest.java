@@ -32,35 +32,35 @@ class McpSchemaUtilsTest {
     /** A valid createTraining argument payload — a warmup leaf plus a 5x interval set. */
     private static final String ARGS = """
             {
-              "create": {
-                "sportType": "CYCLING",
-                "title": "VO2max 5x3",
-                "blocks": [
-                  { "type": "WARMUP", "durationSeconds": 600, "label": "Warmup", "intensityTarget": 60 },
-                  { "repetitions": 5, "restDurationSeconds": 180, "restIntensity": 60,
-                    "elements": [
-                      { "type": "INTERVAL", "durationSeconds": 180, "label": "VO2", "intensityTarget": 115 }
-                    ] }
-                ]
-              }
+              "sportType": "CYCLING",
+              "title": "VO2max 5x3",
+              "blocks": [
+                { "type": "WARMUP", "durationSeconds": 600, "label": "Warmup", "intensityTarget": 60 },
+                { "repetitions": 5, "restDurationSeconds": 180, "restIntensity": 60,
+                  "elements": [
+                    { "type": "INTERVAL", "durationSeconds": 180, "label": "VO2", "intensityTarget": 115 }
+                  ] }
+              ]
             }
             """;
 
     @Test
-    void rawSchema_hasUnresolvableNestedDefs() throws Exception {
+    void rawSchema_hasMisanchoredSelfRef() throws Exception {
         JsonNode root = MAPPER.readTree(rawCreateTrainingSchema());
 
-        // Reproduce the bug: $defs lives under properties.create, not at the document root.
+        // Reproduce the bug: the recursive "elements" points at "#", the whole tool input object.
         assertThat(root.path("$defs").isMissingNode()).isTrue();
-        assertThat(root.path("properties").path("create").path("$defs").has("McpWorkoutElementInput")).isTrue();
+        assertThat(root.path("properties").path("blocks").path("items").path("properties")
+                .path("elements").path("$ref").asString()).isEqualTo("#");
     }
 
     @Test
-    void hoistDefs_movesNestedDefsToDocumentRoot() throws Exception {
+    void hoistDefs_reanchorsSelfRefOnTheParameter() throws Exception {
         JsonNode root = MAPPER.readTree(McpSchemaUtils.hoistDefs(rawCreateTrainingSchema()));
 
-        assertThat(root.path("$defs").has("McpWorkoutElementInput")).isTrue();
-        assertThat(root.path("properties").path("create").path("$defs").isMissingNode()).isTrue();
+        assertThat(root.path("properties").path("blocks").path("$ref").asString()).isEqualTo("#/$defs/blocksSchema");
+        assertThat(root.path("$defs").path("blocksSchema").path("items").path("properties")
+                .path("elements").path("$ref").asString()).isEqualTo("#/$defs/blocksSchema");
     }
 
     @Test
@@ -89,7 +89,7 @@ class McpSchemaUtilsTest {
     }
 
     private static String rawCreateTrainingSchema() throws NoSuchMethodException {
-        Method m = McpTrainingTools.class.getMethod("createTraining", McpTrainingInput.class);
+        Method m = McpTrainingSchemaTest.createTraining();
         return JsonSchemaGenerator.generateForMethodInput(m);
     }
 

@@ -30,7 +30,7 @@ Capture the athlete's threshold value and create a personalised zone system for 
 5. **Existing default zone system?** — check `getAthleteContext` → `zoneSystems` for an entry with this `sportType` and `isDefault: true`.
    - If one exists: *"You already have a default zone system. Replace or keep?"*
    - If none, proceed.
-6. **Create the zone system** — `createZoneSystem(name, sportType, referenceType, referenceName, referenceUnit, zones)`.
+6. **Create the zone system** — always call `createZoneSystem(name, sportType, referenceType, referenceName, referenceUnit, zones)` when the user asked for zones; do not stop at showing a table. Take the bounds from `default-zones.md`. Running/swimming bounds are **% of threshold speed: higher % = faster** (Z1 0-75 … Z5 103-110). A pace slower than threshold is below 100 %, never above. To place a pace in a zone, call `resolveZone` rather than computing it yourself.
 
 ### Default zone bounds (Coggan-style)
 

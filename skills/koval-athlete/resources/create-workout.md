@@ -97,7 +97,7 @@ In either case, `default-zones.md` is the source of truth for the **Coggan-style
 - Sanity: recovery 30-40 · endurance 50-70 · threshold 70-90 · VO2max 80-120.
 
 ## Bulk creation (CRITICAL)
-- **One `createTraining` / `updateTraining` per turn.** Never call it more than once in a response.
+- **One `createTraining` per distinct workout**, never a second call for a workout that was already created; to change it, use `updateTraining(trainingId, ...)`.
 - After each call: `✓ [n/total] [title]` then continue on the next turn.
 - Design and create one workout at a time.
 

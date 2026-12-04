@@ -19,7 +19,7 @@ Read `athlete-profile.md`. Use `favouriteSessionTypes`, `avoid`, `forbiddenEffor
    - `query` — title keyword (sweet spot, threshold, VO2, recovery, endurance, …)
    - `sport` — CYCLING / RUNNING / SWIMMING / BRICK
    - `minDurationMin` / `maxDurationMin` — if a length is given
-2. `searchTrainings(query, sport, minDurationMin, maxDurationMin)`.
+2. `queryTrainings(query, sport, minDurationMin, maxDurationMin)`.
 3. **If 0 results** → loosen filters progressively (drop the title query first, then duration). Explain the loosening: *"Nothing matched 'sweet spot' under 60min — here are sweet spot workouts of any length:"*. If still 0, offer to create one (`create-workout.md`).
 4. **Filter** the result list against the profile's `avoid` / `forbiddenEfforts` / `maxSessionMinutes` — silently drop disallowed candidates.
 5. **Present**:
@@ -55,6 +55,6 @@ Scheduled **<title>** for <weekday DD MMM>.
 
 ## Edge cases
 - **Empty library** → suggest `plan-my-week.md` or offer `create-workout.md`.
-- **User wants to do it "today"** → after `scheduleTraining`, remind them they can `markCompleted` once done.
+- **User wants to do it "today"** → after `scheduleTraining`, remind them it is marked done automatically once the activity syncs (or with `linkSessionToScheduled`).
 - **Filters too narrow** → progressively loosen and tell the user what you dropped.
 - **Workout exceeds `maxSessionMinutes`** → flag it: *"This one's 95min — over your 75min weekday cap. Use it anyway, or want a shorter alternative?"*

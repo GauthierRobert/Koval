@@ -34,15 +34,15 @@ From the request + profile + athlete state:
 
 ## Step 2 — Clone or create plan shell
 Either:
-- **Clone a known plan** — `clonePlan(planId, newTitle)`. The plan keeps the structure; reassign the target athlete next.
+- **Reuse a known plan** — read it with `getPlan(planId)` and rebuild it with `createPlan` + `addDayToPlan` (plan cloning is in the web app).
 - **From scratch** — `createPlan(title, sport, targetFtp, durationWeeks, startDate)`.
 
 Title format: `<athlete first name> — <focus> <duration>w` (or whatever `coach-profile.titleFormat` dictates).
 
 ## Step 3 — Fill the plan
 For each `(weekNumber, dayOfWeek)` slot in the structure:
-1. `searchTrainings(query, sport, minDurationMin, maxDurationMin)` to find a matching template in the coach's library (prefer signature templates from `coach-profile`).
-2. If nothing fits → hand off to `create-workout.md` to design one (one per turn). Re-enter this loop on the next turn with the new `trainingId`.
+1. `queryTrainings(query, sport, minDurationMin, maxDurationMin)` to find a matching template in the coach's library (prefer signature templates from `coach-profile`).
+2. If nothing fits → hand off to `create-workout.md` to design one, then continue with the new `trainingId`.
 3. `addDayToPlan(planId, weekNumber, dayOfWeek, trainingId)`.
 
 To remove a slot later: `removeDayFromPlan(planId, weekNumber, dayOfWeek)`.
@@ -86,4 +86,4 @@ Plan ID: <planId> — say "swap [day]" or "make [day] easier" to adjust.
 - **Coach's `trainingMethod` doesn't suit this athlete's sport** (e.g. `daniels` for a cycling-only athlete) → fall back to generic `polarized` for the plan and mention the mismatch in the output. Don't silently force a misfit.
 - **Plan would overlap an existing active plan** → flag, ask whether to pause the existing plan first.
 - **Request mentions a race** → after activation, suggest `koval-athlete:prep-race.md` (run by the athlete) or simply add the taper weeks at the tail of this plan.
-- **Coach asks "the same plan for every athlete in the group"** → loop one athlete per turn: clone the plan, retarget, activate. Log `✓ [n/total] <athlete>`.
+- **Coach asks "the same plan for every athlete in the group"** → loop over the athletes: clone the plan, retarget, activate (confirm first if more than ~5 athletes). Log `✓ [n/total] <athlete>`.

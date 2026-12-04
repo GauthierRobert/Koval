@@ -7,50 +7,40 @@ Create one-off and recurring club sessions, attach a training, and track who's c
 - "set up our Tuesday night group ride"
 - "make this a recurring session every Tuesday at 7pm"
 - "what's on this week for <club>"
-- "create our monthly FTP test for the club"
 - "see who joined Tuesday's session"
 
 ## Step 0 — Profile + club
 - Read `coach-profile.md` for `clubs`, `groups`, default visibility, language, signature cues.
-- Resolve the club: `listClubMembers` or `getClub(clubId)` to confirm the coach is owner/admin/coach there (`createClubSession` rejects regular members).
+- Resolve the club: `listMyClubs` gives the `clubId` for the club the coach names; then `getClub(clubId)` to confirm the coach is owner/admin/coach there (`createClubSession` rejects regular members).
 
 ## One-off session
 
-`createClubSession(...)` with:
-- `clubId`
+`createClubSession(clubId, title, sport, scheduledAt, ...)`:
+- `clubId` — from `listMyClubs`
 - `title` — `coach-profile.titleFormat` applied
-- `description` — in `coach-profile.language` and `descriptionStyle`
-- `startDate`, `startTime`, `durationMinutes` (or `endDate` for multi-day events)
-- `trainingId` (optional) — attach an existing training as the session's prescription
-- `clubGroupIds` (optional) — restrict to a sub-group
-- `maxParticipants` (optional)
-- `locationName`, `locationLat`, `locationLng` (optional)
+- `sport` — CYCLING, RUNNING, SWIMMING or BRICK
+- `scheduledAt` — local date-time `YYYY-MM-DDTHH:mm:ss`
+- optional: `durationMinutes`, `location` (meeting point as text), `description` (in `coach-profile.language`), `trainingId` (attach an existing workout), `clubGroupId` (restrict to one club group), `maxParticipants`
 
-If the coach wants a brand-new workout attached but it doesn't exist yet, design it via `create-workout.md` first (this turn), then `createClubSession` next turn with the new `trainingId`.
+If the coach wants a brand-new workout attached, create it first (`create-workout.md`), then pass its `trainingId` to `createClubSession` in the same response.
 
 ## Recurring session
 
-`createRecurringSession(...)` with:
-- the one-off fields above
-- `recurrence` — e.g. `{ "frequency": "WEEKLY", "interval": 1, "byDayOfWeek": ["TUE"], "until": "<YYYY-MM-DD>" }`
+`createRecurringSession(clubId, title, sport, dayOfWeek, timeOfDay, ...)`:
+- `dayOfWeek` — MONDAY … SUNDAY; `timeOfDay` — `HH:mm`
+- optional: `endDate` (`YYYY-MM-DD`, last occurrence), plus the same optional fields as a one-off session
 
-After creation, future occurrences are materialised automatically by the backend. Edits to a single occurrence are out of scope here — refer the coach to the web UI.
+Future occurrences are materialised automatically by the backend. Editing one occurrence is out of scope here: refer the coach to the web app.
 
 ## Manage attendance
 
-Members self-RSVP via `joinClubSession` / `leaveClubSession`. The coach can:
-- View the roster via `listClubSessions(clubId, from, to)` (live session detail is in the web UI).
-- **Cancel** a session: `cancelSession(sessionId, reason)`.
-- **Delete** completely: `deleteSession(sessionId)`.
+- Roster and status: `listClubSessions(clubId, from, to)` (participants count, cancelled flag, attached workouts).
+- Members RSVP with `joinClubSession(sessionId)` / `leaveClubSession(sessionId)`.
+- **Cancel** a session: `cancelSession(sessionId, reason)`. Club sessions are never deleted through Claude; `deleteSession` deletes a completed workout from history and must not be used here.
 
 ## Club tests
 
-Coaches running periodic testing for their club:
-- `listClubTests(clubId)` — what's already defined.
-- `createClubTestFromPreset(clubId, presetType, scheduleDate)` — common presets (FTP 20-min, ramp test, 30-min running TT, CSS test).
-- `startTestIteration(testId, scheduledDate)` — open an iteration for athletes to log results into.
-- `recordTestResult(iterationId, athleteId, value)` — store an athlete's result.
-- `applyTestReferences(iterationId)` — push the iteration's results as the athletes' new threshold reference (FTP / threshold pace / CSS).
+FTP / threshold test campaigns for a club are managed in the Koval web app (Club → Tests); there is no MCP tool for them. Point the coach there.
 
 ## Output format
 

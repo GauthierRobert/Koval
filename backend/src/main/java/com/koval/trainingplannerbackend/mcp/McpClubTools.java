@@ -1,5 +1,6 @@
 package com.koval.trainingplannerbackend.mcp;
 
+import com.koval.trainingplannerbackend.club.dto.ClubSummaryResponse;
 import com.koval.trainingplannerbackend.auth.SecurityUtils;
 import com.koval.trainingplannerbackend.club.ClubService;
 import com.koval.trainingplannerbackend.club.dto.ClubDetailResponse;
@@ -54,9 +55,16 @@ public class McpClubTools {
     private static final int MAX_SESSION_WINDOW_DAYS = 180;
     private static final int MAX_MEMBER_LIST_SIZE = 200;
 
-    @Tool(description = "List club training sessions in a date range. Returns scheduled group workouts with title, sport, date/time, and participant info. The window is capped at 180 days; pass a tighter range for large clubs to avoid noisy results.")
+    @Tool(description = "List the clubs the current user belongs to (or has asked to join): id, name, "
+            + "description, visibility (PUBLIC/PRIVATE) and membership status (ACTIVE or PENDING). Call this "
+            + "first to get the clubId every other club tool needs. Use getClub for the user's role in a club.")
+    public List<ClubSummaryResponse> listMyClubs() {
+        return clubService.getUserClubs(SecurityUtils.getCurrentUserId());
+    }
+
+    @Tool(description = "List club training sessions in a date range. Returns each session with title, sport, date/time, location, participant count, whether it is cancelled (and why), and the structured workouts linked to it (trainingId for getTraining). The window is capped at 180 days; pass a tighter range for large clubs to avoid noisy results.")
     public Object listClubSessions(
-            @ToolParam(description = "Club ID") String clubId,
+            @ToolParam(description = "Club ID (from listMyClubs)") String clubId,
             @ToolParam(description = "Start date (YYYY-MM-DD)") LocalDate from,
             @ToolParam(description = "End date (YYYY-MM-DD)") LocalDate to) {
         if (clubId == null || clubId.isBlank()) return "Error: clubId is required.";
@@ -72,9 +80,77 @@ public class McpClubTools {
         return sessions.stream().map(ClubSessionSummary::from).toList();
     }
 
+    @Tool(description = "Create a one-off club session (group ride, run, swim) and notify club members. "
+            + "Requires OWNER, ADMIN or COACH role in the club. Optionally attach a structured workout "
+            + "(trainingId from createTraining or queryTrainings) and restrict it to a club group. "
+            + "Returns the created session (id, title, date, linked workouts).")
+    public Object createClubSession(
+            @ToolParam(description = "Club ID (from listMyClubs)") String clubId,
+            @ToolParam(description = "Session title") String title,
+            @ToolParam(description = "Sport: CYCLING, RUNNING, SWIMMING, or BRICK") String sport,
+            @ToolParam(description = "Start date and time, local (ISO-8601, e.g. 2026-12-19T10:00)") LocalDateTime scheduledAt,
+            @ToolParam(required = false, description = "Duration in minutes (optional)") Integer durationMinutes,
+            @ToolParam(required = false, description = "Meeting point / location (optional)") String location,
+            @ToolParam(required = false, description = "Description shown to members (optional)") String description,
+            @ToolParam(required = false, description = "Training ID to attach as the session's structured workout (optional)") String trainingId,
+            @ToolParam(required = false, description = "Club group ID to restrict the session to (optional; omit for the whole club)") String clubGroupId,
+            @ToolParam(required = false, description = "Maximum participants (optional; omit for unlimited)") Integer maxParticipants) {
+        if (clubId == null || clubId.isBlank()) return "Error: clubId is required.";
+        if (title == null || title.isBlank()) return "Error: title is required.";
+        if (scheduledAt == null) return "Error: scheduledAt is required.";
+        String userId = SecurityUtils.getCurrentUserId();
+        var req = new CreateSessionRequest(null, title, sport, scheduledAt, location, null, null, description,
+                trainingId, maxParticipants, durationMinutes, clubGroupId, userId, null, null, null);
+        return ClubSessionSummary.from(sessionService.createSession(userId, clubId, req));
+    }
+
+    @Tool(description = "Create a weekly recurring club session (e.g. every Tuesday 18:30). Occurrences are "
+            + "generated automatically until endDate (or indefinitely). Requires OWNER, ADMIN or COACH role in the club. "
+            + "Returns the recurring template (id, title, day, time).")
+    public Object createRecurringSession(
+            @ToolParam(description = "Club ID (from listMyClubs)") String clubId,
+            @ToolParam(description = "Session title") String title,
+            @ToolParam(description = "Sport: CYCLING, RUNNING, SWIMMING, or BRICK") String sport,
+            @ToolParam(description = "Day of week: MONDAY ... SUNDAY") DayOfWeek dayOfWeek,
+            @ToolParam(description = "Local start time (HH:mm, e.g. 18:30)") LocalTime timeOfDay,
+            @ToolParam(required = false, description = "Last date of the series (YYYY-MM-DD, optional; omit for no end)") LocalDate endDate,
+            @ToolParam(required = false, description = "Duration in minutes (optional)") Integer durationMinutes,
+            @ToolParam(required = false, description = "Meeting point / location (optional)") String location,
+            @ToolParam(required = false, description = "Description shown to members (optional)") String description,
+            @ToolParam(required = false, description = "Training ID to attach to every occurrence (optional)") String trainingId,
+            @ToolParam(required = false, description = "Club group ID to restrict the series to (optional; omit for the whole club)") String clubGroupId,
+            @ToolParam(required = false, description = "Maximum participants per occurrence (optional; omit for unlimited)") Integer maxParticipants) {
+        if (clubId == null || clubId.isBlank()) return "Error: clubId is required.";
+        if (title == null || title.isBlank()) return "Error: title is required.";
+        if (dayOfWeek == null) return "Error: dayOfWeek is required.";
+        if (timeOfDay == null) return "Error: timeOfDay is required.";
+        String userId = SecurityUtils.getCurrentUserId();
+        var req = new CreateRecurringSessionRequest(null, title, sport, dayOfWeek, timeOfDay, location, null, null,
+                description, trainingId, maxParticipants, durationMinutes, clubGroupId, userId, null, null, null, endDate);
+        return RecurringTemplateSummary.from(recurringService.createTemplate(userId, clubId, req));
+    }
+
+    @Tool(description = "Register the current user for a club session (RSVP). Requires active club membership; "
+            + "group-restricted sessions only accept that group's members until they open to all. When the session "
+            + "is full the user is put on the waiting list. Returns the updated session.")
+    public Object joinClubSession(
+            @ToolParam(description = "Session ID (from listClubSessions)") String sessionId) {
+        if (sessionId == null || sessionId.isBlank()) return "Error: sessionId is required.";
+        return ClubSessionSummary.from(participationService.joinSession(SecurityUtils.getCurrentUserId(), sessionId));
+    }
+
+    @Tool(description = "Cancel the current user's registration for a club session (un-RSVP, or leave the waiting list). "
+            + "Returns the updated session.")
+    public Object leaveClubSession(
+            @ToolParam(description = "Session ID (from listClubSessions)") String sessionId) {
+        if (sessionId == null || sessionId.isBlank()) return "Error: sessionId is required.";
+        return ClubSessionSummary.from(
+                participationService.cancelSessionParticipation(SecurityUtils.getCurrentUserId(), sessionId));
+    }
+
     @Tool(description = "Cancel a club session (notifies participants).")
     public String cancelSession(
-            @ToolParam(description = "Club ID") String clubId,
+            @ToolParam(description = "Club ID (from listMyClubs)") String clubId,
             @ToolParam(description = "Session ID to cancel") String sessionId,
             @ToolParam(description = "Cancellation reason") String reason) {
         if (clubId == null || clubId.isBlank()) return "Error: clubId is required.";
@@ -89,7 +165,7 @@ public class McpClubTools {
             + "name. For very large clubs the list is truncated to the first 200 members; ask for a "
             + "specific alias or role if you need more.")
     public Object listClubMembers(
-            @ToolParam(description = "Club ID") String clubId) {
+            @ToolParam(description = "Club ID (from listMyClubs)") String clubId) {
         if (clubId == null || clubId.isBlank()) return "Error: clubId is required.";
         String userId = SecurityUtils.getCurrentUserId();
         List<ClubMemberResponse> members = membershipService.getMembers(userId, clubId);
@@ -114,7 +190,7 @@ public class McpClubTools {
 
     @Tool(description = "Get full detail of a single club: name, description, location, logo, visibility, member count, owner, and the current user's membership status/role within it. For a PRIVATE club the user is not an active member of, location, owner and creation date are omitted.")
     public ClubDetailResponse getClub(
-            @ToolParam(description = "Club ID") String clubId) {
+            @ToolParam(description = "Club ID (from listMyClubs)") String clubId) {
         if (clubId == null || clubId.isBlank()) throw new IllegalArgumentException("clubId is required.");
         String userId = SecurityUtils.getCurrentUserId();
         return clubService.getClubDetail(clubId, userId);
@@ -125,10 +201,10 @@ public class McpClubTools {
             + "Linking shares the training with the whole club, so the training must be one the user owns "
             + "(or coaches the owner of), unless it is already shared with this club.")
     public String linkTrainingToSession(
-            @ToolParam(description = "Club ID") String clubId,
+            @ToolParam(description = "Club ID (from listMyClubs)") String clubId,
             @ToolParam(description = "Session ID") String sessionId,
             @ToolParam(description = "Training ID to link") String trainingId,
-            @ToolParam(description = "Club group ID for group-specific link, null for all") String clubGroupId) {
+            @ToolParam(required = false, description = "Club group ID for group-specific link, null for all") String clubGroupId) {
         if (clubId == null || clubId.isBlank()) return "Error: clubId is required.";
         if (sessionId == null || sessionId.isBlank()) return "Error: sessionId is required.";
         if (trainingId == null || trainingId.isBlank()) return "Error: trainingId is required.";
@@ -138,17 +214,29 @@ public class McpClubTools {
     }
 
     public record ClubSessionSummary(String id, String title, String sport, String scheduledAt,
-                                      String location, Integer maxParticipants,
-                                      Integer durationMinutes, int participantCount) {
+                                      String location, String description, Integer maxParticipants,
+                                      Integer durationMinutes, int participantCount,
+                                      boolean cancelled, String cancellationReason,
+                                      List<LinkedWorkout> linkedWorkouts) {
         public static ClubSessionSummary from(ClubTrainingSession s) {
+            List<LinkedWorkout> linked = Optional.ofNullable(s.getLinkedTrainings()).orElse(List.of()).stream()
+                    .map(l -> new LinkedWorkout(l.getTrainingId(), l.getTrainingTitle(), l.getClubGroupName()))
+                    .toList();
+            if (linked.isEmpty() && s.getLinkedTrainingId() != null) { // sessions linked before per-group links
+                linked = List.of(new LinkedWorkout(s.getLinkedTrainingId(), s.getLinkedTrainingTitle(), null));
+            }
             return new ClubSessionSummary(
                     s.getId(), s.getTitle(), s.getSport(),
                     Optional.ofNullable(s.getScheduledAt()).map(LocalDateTime::toString).orElse(null),
-                    s.getLocation(), s.getMaxParticipants(),
+                    s.getLocation(), s.getDescription(), s.getMaxParticipants(),
                     s.getDurationMinutes(),
-                    Optional.ofNullable(s.getParticipantIds()).map(List::size).orElse(0));
+                    Optional.ofNullable(s.getParticipantIds()).map(List::size).orElse(0),
+                    Boolean.TRUE.equals(s.getCancelled()), s.getCancellationReason(), linked);
         }
     }
+
+    /** A structured workout attached to a club session; groupName null = whole club. Read it with getTraining. */
+    public record LinkedWorkout(String trainingId, String title, String groupName) {}
 
     public record RecurringTemplateSummary(String id, String title, String sport,
                                             String dayOfWeek, String timeOfDay) {

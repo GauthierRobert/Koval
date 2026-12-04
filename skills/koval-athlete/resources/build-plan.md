@@ -43,8 +43,8 @@ Title format: `<focus> — <duration>w` (e.g. `"Base — 6w"`, `"Sweet Spot Buil
 
 ## Step 3 — Fill the plan
 For each `(weekNumber, dayOfWeek)` slot in the structure:
-1. **`searchTrainings(query, sport, minDurationMin, maxDurationMin)`** to find a matching template in the athlete's own library — prefer existing workouts so the plan reuses their preferred structures.
-2. If nothing fits → hand off to `create-workout.md` to design one (one per turn). Re-enter this loop on the next turn with the new `trainingId`.
+1. **`queryTrainings(query, sport, minDurationMin, maxDurationMin)`** to find a matching template in the athlete's own library — prefer existing workouts so the plan reuses their preferred structures.
+2. If nothing fits → hand off to `create-workout.md` to design one, then continue with the new `trainingId`.
 3. `addDayToPlan(planId, weekNumber, dayOfWeek, trainingId)`.
 
 To remove a slot later: `removeDayFromPlan(planId, weekNumber, dayOfWeek)`.

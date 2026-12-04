@@ -35,8 +35,8 @@ public class McpGoalTools {
             @ToolParam(description = "Goal title (e.g. 'Sub-3 hour marathon')") String title,
             @ToolParam(description = "Sport: CYCLING, RUNNING, SWIMMING, TRIATHLON, or OTHER") String sport,
             @ToolParam(description = "Priority: A, B, or C") String priority,
-            @ToolParam(description = "Optional race catalog ID to link (provides the date)") String raceId,
-            @ToolParam(description = "Optional notes") String notes) {
+            @ToolParam(required = false, description = "Optional race catalog ID to link (provides the date)") String raceId,
+            @ToolParam(required = false, description = "Optional notes") String notes) {
         String userId = SecurityUtils.getCurrentUserId();
         RaceGoal goal = new RaceGoal();
         goal.setTitle(title);
@@ -51,11 +51,11 @@ public class McpGoalTools {
     @Tool(description = "Update an existing race goal. Pass null for any field you don't want to change. Cannot reassign athleteId. To change the date, link a different race via the race catalog.")
     public GoalSummary updateGoal(
             @ToolParam(description = "Goal ID to update") String goalId,
-            @ToolParam(description = "New title (null = unchanged)") String title,
-            @ToolParam(description = "New sport (null = unchanged)") String sport,
-            @ToolParam(description = "New priority A/B/C (null = unchanged)") String priority,
-            @ToolParam(description = "New target time (null = unchanged)") String targetTime,
-            @ToolParam(description = "New notes (null = unchanged)") String notes) {
+            @ToolParam(required = false, description = "New title (null = unchanged)") String title,
+            @ToolParam(required = false, description = "New sport (null = unchanged)") String sport,
+            @ToolParam(required = false, description = "New priority A/B/C (null = unchanged)") String priority,
+            @ToolParam(required = false, description = "New target time (null = unchanged)") String targetTime,
+            @ToolParam(required = false, description = "New notes (null = unchanged)") String notes) {
         String userId = SecurityUtils.getCurrentUserId();
         RaceGoalResponse current = raceGoalService.getGoal(goalId, userId);
         RaceGoal update = new RaceGoal();

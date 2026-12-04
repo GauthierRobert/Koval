@@ -57,7 +57,7 @@ appendCoachNote(
 
 - `alignmentScore` requires `sessionId`. It sets the **coach/AI** rating (badge source = AI), which takes precedence over the athlete's self-rating on the badge and chart.
 - Omit `alignmentScore` for a plain note. Omit `sessionId` for a general (non-session) note.
-- One `appendCoachNote` per turn (SKILL.md rule 3). For several sessions, iterate one per turn (`✓ [n/total] Tue 14 — 104%`).
+- One `appendCoachNote` per session; for several sessions write them all in this response (`✓ [n/total] Tue 14 — 104%`).
 
 ## The app's estimate
 When neither athlete nor coach has rated a linked session, the app offers a **deterministic estimate** (a weighted actual-vs-plan ratio over the dimensions above) as a starting suggestion in its rating modal. Treat it as a sanity check, not the answer — your score is the authoritative one. The athlete may also have set their own self-rating; you can validate it (adopt the same number) or override it.
