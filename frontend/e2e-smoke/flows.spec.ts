@@ -276,6 +276,43 @@ test.describe('training plans', () => {
   });
 });
 
+test.describe('activity list', () => {
+  test.beforeEach(() => resetMockApi());
+
+  test('the Add menu imports past Strava activities', async ({ page, problems }) => {
+    await page.addInitScript(() => localStorage.setItem('koval.history.listCollapsed', '0'));
+    await page.goto('/history');
+    await page.getByTestId('history-add-btn').click();
+    const menu = page.getByRole('menu', { name: 'Add an activity' });
+    await expect(menu.getByText('Import from Strava')).toBeVisible();
+    await expect(menu.getByRole('menuitem', { name: /Upload a FIT file/ })).toBeVisible();
+    await menu.getByRole('button', { name: 'Last month' }).click();
+    await expect(menu).toBeHidden();
+    await expect(
+      page.getByText(/Imported \d+ activities from Strava|Already up to date/),
+    ).toBeVisible();
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('row actions sit behind a menu and filters show their count', async ({ page, problems }) => {
+    await page.addInitScript(() => localStorage.setItem('koval.history.listCollapsed', '0'));
+    await page.goto('/history');
+    const row = page.getByTestId('session-item').first();
+    await expect(row).toBeVisible();
+    await row.getByTestId('row-more-btn').click();
+    await expect(page.getByRole('menuitem', { name: 'Download .FIT' })).toBeVisible();
+    await page.keyboard.press('Escape');
+
+    await page.getByTestId('history-filters-btn').click();
+    const dialog = page.getByRole('dialog', { name: 'Filter activities' });
+    await dialog.getByRole('button', { name: 'This year' }).click();
+    await dialog.getByRole('button', { name: 'Done' }).click();
+    await expect(page.getByTestId('history-filters-btn')).toContainText('1');
+    await expectNoHorizontalOverflow(page);
+    expect(problems.errors).toEqual([]);
+  });
+});
+
 // The gazette UI is hidden until further notice (no club tab); re-enable with the tab.
 test.describe.skip('club gazette', () => {
   test.beforeEach(() => resetMockApi());
@@ -387,6 +424,8 @@ test.describe('activity import', () => {
     // Real recording shared with the backend tests (Playwright runs from frontend/).
     const fit = `${process.cwd()}/../backend/src/test/resources/fit/morning_run_strava.fit`;
     await page.goto('/history');
+    // Desktop opens the latest activity first (a new route instance); upload after that.
+    await expect(page).toHaveURL(/\/history\/s\d+/);
     await page.locator('[data-testid="fit-upload-input"]').setInputFiles(fit);
     // Parse + save + FIT upload + refresh can take a moment under a full parallel run.
     await expect(page).toHaveURL(/\/history\/s-new-/, { timeout: 15000 });

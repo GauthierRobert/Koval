@@ -7,6 +7,10 @@ export type WeekHeaderRow = {
   start: Date;
   end: Date;
   count: number;
+  /** Sum of the week's session durations, in seconds. */
+  durationSeconds: number;
+  /** Sum of the stored TSS of the week's sessions (sessions without TSS count as 0). */
+  tss: number;
 };
 export type SessionRow = {
   kind: 'session';
@@ -274,6 +278,8 @@ export function buildHistoryRows(
       start: bucket.start,
       end: bucket.end,
       count: bucket.sessions.length,
+      durationSeconds: bucket.sessions.reduce((acc, s) => acc + (s.totalDuration ?? 0), 0),
+      tss: Math.round(bucket.sessions.reduce((acc, s) => acc + (s.tss ?? 0), 0)),
     });
 
     if (expandedWeeks.has(key)) {

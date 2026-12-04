@@ -70,6 +70,23 @@ route('GET', '/api/auth/strava', () => ({ authUrl: 'about:blank' }));
 route('GET', '/api/auth/google', () => ({ authUrl: 'about:blank' }));
 route('GET', '/api/auth/polar', () => ({ authUrl: 'about:blank' }));
 route('GET', '/api/auth/nolio', () => ({ authUrl: 'about:blank' }));
+
+// ---- Strava history import -------------------------------------------------------
+route('GET', '/api/integration/strava/status', () => ({
+  stravaConnected: !!state.user.linkedAccounts?.strava,
+  lastSyncAt: state.stravaLastSyncAt ?? null,
+  memberSince: '2026-01-01T00:00:00',
+}));
+route('POST', '/api/integration/strava/import-history', () => {
+  state.stravaLastSyncAt = new Date().toISOString().slice(0, 19);
+  return {
+    totalFetched: 0,
+    newlyImported: 0,
+    skippedDuplicates: 0,
+    skippedErrors: 0,
+    importedSessions: [],
+  };
+});
 route('GET', '/api/auth/nolio/callback', () => ({ token: 'mock-token', user: state.user }));
 
 // ---- Nolio: user's own API app ---------------------------------------------------

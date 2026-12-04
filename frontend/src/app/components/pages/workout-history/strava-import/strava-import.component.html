@@ -1,0 +1,50 @@
+@if (status$ | async; as status) {
+  @let syncing = (syncing$ | async) === true;
+  <section class="strava" [attr.aria-busy]="syncing">
+    <header class="strava__head">
+      <span class="strava__logo" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+          <path
+            d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"
+          />
+        </svg>
+      </span>
+      <span class="strava__text">
+        <span class="strava__title" id="strava-import-title">{{
+          'WORKOUT_HISTORY.STRAVA_IMPORT_TITLE' | translate
+        }}</span>
+        <span class="strava__hint">{{
+          'WORKOUT_HISTORY.STRAVA_IMPORT_AUTO_HINT' | translate
+        }}</span>
+      </span>
+    </header>
+
+    <div class="strava__ranges" role="group" aria-labelledby="strava-import-title">
+      @for (range of ranges; track range.days) {
+        <button
+          type="button"
+          class="strava__range"
+          data-testid="strava-sync-btn"
+          [disabled]="syncing"
+          (click)="import(range.days)"
+        >
+          {{ range.labelKey | translate }}
+        </button>
+      }
+    </div>
+
+    <p class="strava__foot" role="status">
+      @if (syncing) {
+        <span class="strava__spinner" aria-hidden="true"></span>
+        {{ 'WORKOUT_HISTORY.BTN_SYNCING' | translate }}
+      } @else if (status.lastSyncAt) {
+        {{
+          'WORKOUT_HISTORY.STRAVA_LAST_IMPORT'
+            | translate: { date: (status.lastSyncAt | date: 'mediumDate' : undefined : locale) }
+        }}
+      } @else {
+        {{ 'WORKOUT_HISTORY.STRAVA_NEVER_IMPORTED' | translate }}
+      }
+    </p>
+  </section>
+}

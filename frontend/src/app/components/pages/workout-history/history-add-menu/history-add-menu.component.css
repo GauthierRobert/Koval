@@ -1,0 +1,62 @@
+:host {
+  display: inline-flex;
+}
+
+.add-btn {
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 14px 0 10px;
+}
+
+.add-btn.is-compact {
+  width: 40px;
+  min-height: 40px;
+  padding: 0;
+  justify-content: center;
+}
+
+.add-btn__spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: add-spin 0.8s linear infinite;
+}
+
+@keyframes add-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.add-menu {
+  width: 320px;
+}
+
+.add-item {
+  align-items: flex-start;
+  padding: 8px 10px;
+}
+
+.add-item > svg {
+  margin-top: 2px;
+}
+
+.add-item__text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.add-item__hint {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.ui-menu__item > svg.add-item__strava {
+  fill: currentColor;
+  stroke: none;
+  color: var(--strava-color);
+}

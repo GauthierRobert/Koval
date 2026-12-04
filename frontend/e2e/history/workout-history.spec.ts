@@ -1,10 +1,6 @@
 import { test, expect } from '../fixtures/base.fixture';
 import { WorkoutHistoryPage } from '../page-objects/workout-history.page';
-import {
-  createSession,
-  deleteSession,
-  getSessions,
-} from '../fixtures/test-data.fixture';
+import { createSession, deleteSession, getSessions } from '../fixtures/test-data.fixture';
 import { injectAuth } from '../fixtures/auth.fixture';
 
 test.describe('Workout History', () => {
@@ -48,10 +44,9 @@ test.describe('Workout History', () => {
     await expect(historyPage.getSessionItem('Morning Ride')).toBeVisible({ timeout: 10_000 });
     await expect(historyPage.getSessionItem('Easy Spin')).toBeVisible();
 
-    // Metrics should be shown (TSS, duration, IF)
+    // The row shows the training load
     const morningRide = historyPage.getSessionItem('Morning Ride');
-    await expect(morningRide).toContainText('TSS');
-    await expect(morningRide).toContainText('IF');
+    await expect(morningRide).toContainText(/85\s*TSS/);
   });
 
   test('filter by sport', async ({ page, athlete, apiContext }) => {
@@ -73,11 +68,13 @@ test.describe('Workout History', () => {
     historyPage = new WorkoutHistoryPage(page);
     await historyPage.goto();
 
-    await expect(historyPage.getSessionItem('Cycling Session Filter')).toBeVisible({ timeout: 10_000 });
+    await expect(historyPage.getSessionItem('Cycling Session Filter')).toBeVisible({
+      timeout: 10_000,
+    });
     await expect(historyPage.getSessionItem('Running Session Filter')).toBeVisible();
 
     // Filter by CYCLING
-    await historyPage.filterBySport('CYCLING');
+    await historyPage.filterBySport('Bike');
     await page.waitForTimeout(500);
 
     await expect(historyPage.getSessionItem('Cycling Session Filter')).toBeVisible();
@@ -148,7 +145,8 @@ test.describe('Workout History', () => {
     // We can't actually upload a real FIT file in E2E without one,
     // but we can verify the upload input is present and functional
     await expect(historyPage.fitUploadInput).toBeAttached();
-    await expect(historyPage.stravaSyncBtn).toBeVisible();
+    // The Strava import only shows for accounts with Strava linked; dev-login users have none.
+    await expect(historyPage.stravaSyncBtn).toHaveCount(0);
   });
 
   test('delete session removes it from list', async ({ page, athlete, apiContext }) => {

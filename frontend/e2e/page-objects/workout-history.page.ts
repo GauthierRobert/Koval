@@ -19,9 +19,7 @@ export class WorkoutHistoryPage {
 
   async goto() {
     // The list opens as an icon rail by default; these tests drive its full toolbar.
-    await this.page.addInitScript(() =>
-      localStorage.setItem('koval.history.listCollapsed', '0'),
-    );
+    await this.page.addInitScript(() => localStorage.setItem('koval.history.listCollapsed', '0'));
     await this.page.goto('/history');
     await this.page.waitForLoadState('networkidle');
   }
@@ -39,28 +37,34 @@ export class WorkoutHistoryPage {
   }
 
   getSportFilterPills(): Locator {
-    return this.page.locator('app-filter-pills button');
+    return this.page.locator('[data-testid="sport-filter"]');
   }
 
-  async filterBySport(sport: string) {
-    await this.page.locator('app-filter-pills button').filter({ hasText: sport }).click();
+  /** Sport pill by its label (All, Bike, Run, Swim). */
+  async filterBySport(label: string) {
+    await this.getSportFilterPills().filter({ hasText: label }).click();
+  }
+
+  /** The date range lives in the Filters dialog; opens it when needed. */
+  async openFilters() {
+    if (!(await this.dateFromInput.isVisible())) {
+      await this.page.locator('[data-testid="history-filters-btn"]').click();
+    }
   }
 
   async setDateFrom(date: string) {
+    await this.openFilters();
     await this.dateFromInput.fill(date);
     await this.dateFromInput.dispatchEvent('change');
   }
 
   async setDateTo(date: string) {
+    await this.openFilters();
     await this.dateToInput.fill(date);
     await this.dateToInput.dispatchEvent('change');
   }
 
   async uploadFitFile(filePath: string) {
     await this.fitUploadInput.setInputFiles(filePath);
-  }
-
-  getDeleteBtn(): Locator {
-    return this.page.locator('.dl-btn');
   }
 }

@@ -1,583 +1,76 @@
+@let selected = selected$ | async;
+@let ftp = ftp$ | async;
+@let raceDates = raceDates$ | async;
+@let importing = (importing$ | async) === true;
+@let rail = sidebarCollapsed && (isMobile$ | async) === false;
 <div class="history-layout">
-  <!-- Left panel: session list -->
+  <!-- Activity list -->
   <aside
-    class="history-sidebar glass"
+    class="list"
     [class.mobile-detail-active]="(isListView$ | async) === false"
-    [class.desktop-collapsed]="sidebarCollapsed"
+    [class.is-rail]="rail"
+    [attr.aria-label]="'WORKOUT_HISTORY.SIDEBAR_TITLE' | translate"
   >
-    <div class="sidebar-header">
-      <h3 class="sidebar-title">{{ 'WORKOUT_HISTORY.SIDEBAR_TITLE' | translate }}</h3>
-      <div class="sidebar-actions">
-        <button
-          type="button"
-          class="icon-btn filters-icon-btn"
-          [class.has-active]="activeAdvancedFilterCount > 0"
-          (click)="openFilters()"
-          [title]="'WORKOUT_HISTORY.BTN_FILTERS' | translate"
-          [attr.aria-label]="'WORKOUT_HISTORY.BTN_FILTERS' | translate"
-        >
-          <svg
-            width="13"
-            height="13"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
-          </svg>
-          @if (activeAdvancedFilterCount > 0) {
-            <span class="filters-badge">{{ activeAdvancedFilterCount }}</span>
-          }
-        </button>
-        <div class="strava-import-wrapper" (click)="$event.stopPropagation()">
-          <button
-            data-testid="strava-sync-btn"
-            class="icon-btn strava-btn"
-            (click)="toggleStravaRangeMenu($event)"
-            [disabled]="(syncing$ | async) === true"
-            [title]="
-              (syncing$ | async)
-                ? ('WORKOUT_HISTORY.BTN_SYNCING' | translate)
-                : ('WORKOUT_HISTORY.BTN_STRAVA_SYNC' | translate)
-            "
-            [attr.aria-label]="
-              (syncing$ | async)
-                ? ('WORKOUT_HISTORY.BTN_SYNCING' | translate)
-                : ('WORKOUT_HISTORY.BTN_STRAVA_SYNC' | translate)
-            "
-            [attr.aria-haspopup]="'menu'"
-            [attr.aria-expanded]="stravaRangeMenuOpen"
-          >
-            @if ((syncing$ | async) === true) {
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="#FC4C02"
-                stroke-width="2.5"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                class="spin"
-              >
-                <path d="M21 12a9 9 0 1 1-6.219-8.56" />
-              </svg>
-            } @else {
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="#FC4C02">
-                <path
-                  d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"
-                />
-              </svg>
-            }
-          </button>
-          @if (stravaRangeMenuOpen) {
-            <div class="strava-range-menu" role="menu">
-              <button
-                type="button"
-                role="menuitem"
-                class="strava-range-item"
-                (click)="importStravaHistory(7)"
-              >
-                {{ 'WORKOUT_HISTORY.STRAVA_RANGE_1W' | translate }}
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                class="strava-range-item"
-                (click)="importStravaHistory(30)"
-              >
-                {{ 'WORKOUT_HISTORY.STRAVA_RANGE_1M' | translate }}
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                class="strava-range-item"
-                (click)="importStravaHistory(90)"
-              >
-                {{ 'WORKOUT_HISTORY.STRAVA_RANGE_3M' | translate }}
-              </button>
-            </div>
-          }
-        </div>
-        <button
-          class="icon-btn"
-          (click)="openManualModal()"
-          [title]="'WORKOUT_HISTORY.BTN_MANUAL_ADD' | translate"
-          [attr.aria-label]="'WORKOUT_HISTORY.BTN_MANUAL_ADD' | translate"
-        >
-          <svg
-            width="13"
-            height="13"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <line x1="12" y1="5" x2="12" y2="19" />
-            <line x1="5" y1="12" x2="19" y2="12" />
-          </svg>
-        </button>
-        <button
-          class="icon-btn"
-          (click)="triggerUpload()"
-          [disabled]="importing"
-          [title]="
-            importing
-              ? ('WORKOUT_HISTORY.BTN_IMPORTING' | translate)
-              : ('WORKOUT_HISTORY.BTN_IMPORT_FIT' | translate)
-          "
-          [attr.aria-label]="
-            importing
-              ? ('WORKOUT_HISTORY.BTN_IMPORTING' | translate)
-              : ('WORKOUT_HISTORY.BTN_IMPORT_FIT' | translate)
-          "
-        >
-          <svg
-            width="13"
-            height="13"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-            <polyline points="17 8 12 3 7 8" />
-            <line x1="12" y1="3" x2="12" y2="15" />
-          </svg>
-        </button>
-        <button
-          class="icon-btn"
-          (click)="exportCsv()"
-          [title]="'WORKOUT_HISTORY.EXPORT_CSV_TITLE' | translate"
-          [attr.aria-label]="'WORKOUT_HISTORY.EXPORT_CSV_TITLE' | translate"
-        >
-          <svg
-            width="13"
-            height="13"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-            <polyline points="7 10 12 15 17 10" />
-            <line x1="12" y1="15" x2="12" y2="3" />
-          </svg>
-        </button>
-      </div>
-      <input
-        #fitInput
-        data-testid="fit-upload-input"
-        type="file"
-        accept=".fit"
-        class="fit-input"
-        (change)="onFileSelected($event)"
-      />
-    </div>
+    <app-history-list-header
+      [compact]="rail"
+      [importing]="importing"
+      (openFilters)="filtersOpen = true"
+      (uploadFit)="triggerUpload()"
+      (addManual)="manualModalOpen = true"
+    />
+    <input
+      #fitInput
+      data-testid="fit-upload-input"
+      type="file"
+      accept=".fit"
+      class="fit-input"
+      (change)="onFileSelected($event)"
+    />
 
-    @if (syncResult$ | async; as result) {
-      <div class="sync-result" [class.sync-empty]="result.newlyImported === 0">
-        @if (result.newlyImported > 0) {
-          {{ 'WORKOUT_HISTORY.SYNC_RESULT_IMPORTED' | translate: { count: result.newlyImported } }}
-        } @else {
-          {{ 'WORKOUT_HISTORY.SYNC_RESULT_UP_TO_DATE' | translate }}
-        }
+    @if (importErrorKey$ | async; as errorKey) {
+      <div class="import-error" role="alert">{{ errorKey | translate }}</div>
+    }
+    @if (stravaSyncing$ | async) {
+      <div class="list__notice" role="status">
+        <span class="list__spinner" aria-hidden="true"></span>
+        <span>{{ 'WORKOUT_HISTORY.STRAVA_IMPORTING' | translate }}</span>
       </div>
     }
-
-    @if (importErrorKey) {
-      <div class="import-error" role="alert">
-        {{ importErrorKey | translate }}
-      </div>
-    }
-
-    <!-- Sport filter pills -->
-    <div class="filter-bar">
-      <app-filter-pills
-        [options]="sportOptions"
-        [selected]="activeSportFilter"
-        (selectionChange)="setSportFilter($event)"
-      />
-    </div>
 
     @if (historyState$ | async; as state) {
-      @if (state.loading && state.sessions.length === 0) {
-        <app-skeleton [rows]="6" />
-      } @else if (groupedRows$ | async; as rows) {
-        <div class="session-list stagger-children">
-          @if (rows.length === 0) {
-            <div class="empty-state">
-              @if (state.hasMore) {
-                <!-- Older activities exist: this is a quiet stretch, not a new account. -->
-                <p>{{ 'WORKOUT_HISTORY.EMPTY_RECENT' | translate }}</p>
-                <p class="empty-hint">{{ 'WORKOUT_HISTORY.EMPTY_HINT_OLDER' | translate }}</p>
-              } @else {
-                <p>{{ 'WORKOUT_HISTORY.EMPTY_NO_ACTIVITIES' | translate }}</p>
-                <p class="empty-hint">{{ 'WORKOUT_HISTORY.EMPTY_HINT_UPLOAD' | translate }}</p>
-              }
-            </div>
-          }
-
-          @for (row of rows; track trackRow($index, row)) {
-            @switch (row.kind) {
-              @case ('week') {
-                <button
-                  type="button"
-                  class="week-header"
-                  [class.expanded]="isExpanded(row.weekKey)"
-                  [attr.aria-expanded]="isExpanded(row.weekKey)"
-                  (click)="toggleWeek(row.weekKey)"
-                  [attr.title]="sidebarCollapsed ? formatWeekRange(row.start, row.end) : null"
-                >
-                  <svg
-                    class="week-chevron"
-                    width="11"
-                    height="11"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2.5"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <polyline points="9 18 15 12 9 6" />
-                  </svg>
-                  <span class="week-range">{{ formatWeekRange(row.start, row.end) }}</span>
-                  <span class="week-rail-label">{{ formatShortDate(row.start) }}</span>
-                  <span class="week-count">
-                    ·
-                    {{
-                      (row.count === 1
-                        ? 'WORKOUT_HISTORY.WEEK_SESSION_COUNT_SINGULAR'
-                        : 'WORKOUT_HISTORY.WEEK_SESSION_COUNT_PLURAL'
-                      ) | translate: { count: row.count }
-                    }}
-                  </span>
-                </button>
-              }
-              @case ('inactivity') {
-                <div class="inactivity-row">
-                  <span class="inactivity-label">{{
-                    'WORKOUT_HISTORY.INACTIVITY_LABEL' | translate
-                  }}</span>
-                  <span class="inactivity-range">· {{ formatWeekRange(row.start, row.end) }}</span>
-                  <span class="inactivity-weeks">
-                    ·
-                    {{
-                      (row.weeks === 1
-                        ? 'WORKOUT_HISTORY.INACTIVITY_WEEKS_SINGULAR'
-                        : 'WORKOUT_HISTORY.INACTIVITY_WEEKS_PLURAL'
-                      ) | translate: { count: row.weeks }
-                    }}
-                  </span>
-                </div>
-              }
-              @case ('group') {
-                <div
-                  data-testid="group-card"
-                  class="group-card session-item"
-                  [class.race]="row.group.kind === 'race'"
-                  [class.brick]="row.group.kind === 'brick'"
-                  [class.active]="
-                    isCurrentGroup(
-                      $safeNavigationMigration((historyService.selectedSession$ | async)?.id),
-                      row.group
-                    )
-                  "
-                  (click)="onSelectGroup(row.group)"
-                  [attr.title]="sidebarCollapsed ? groupTitle(row.group) : null"
-                >
-                  <span class="sport-rail" aria-hidden="true"></span>
-                  <div class="item-sport">
-                    @if (row.group.kind === 'race') {
-                      <svg
-                        width="14"
-                        height="14"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2.4"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                      >
-                        <path d="M5 21V3" />
-                        <path
-                          d="M5 4c4-2 7 2 11 0v9c-4 2-7-2-11 0"
-                          fill="currentColor"
-                          fill-opacity="0.25"
-                        />
-                      </svg>
-                    } @else {
-                      <svg
-                        width="14"
-                        height="14"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2.4"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                      >
-                        <path d="M9 7H6a3 3 0 0 0 0 6h2" />
-                        <path d="M15 17h3a3 3 0 0 0 0-6h-2" />
-                        <line x1="8" y1="12" x2="16" y2="12" />
-                      </svg>
-                    }
-                  </div>
-                  <div class="item-info">
-                    <div class="group-title-row">
-                      <span class="group-kind-tag">{{
-                        (row.group.kind === 'race'
-                          ? 'WORKOUT_HISTORY.GROUP_TAG_RACE'
-                          : 'WORKOUT_HISTORY.GROUP_TAG_BRICK'
-                        ) | translate
-                      }}</span>
-                      <span class="item-title">{{ groupTitle(row.group) }}</span>
-                    </div>
-                    <div class="item-meta">
-                      <span class="group-sport-chain">
-                        @for (sport of row.group.sportSequence; track sport; let last = $last) {
-                          <app-sport-icon [sport]="sport" [size]="12" />
-                          @if (!last) {
-                            <span class="chain-arrow">→</span>
-                          }
-                        }
-                      </span>
-                      <span class="meta-dot" aria-hidden="true">·</span>
-                      <span class="meta-dur">{{
-                        formatShortDuration(row.group.movingSeconds)
-                      }}</span>
-                      @if (groupSummaryTss(row.group, ftp$ | async); as tss) {
-                        <span class="meta-dot" aria-hidden="true">·</span>
-                        <span class="meta-tss">{{ tss }} TSS</span>
-                      }
-                    </div>
-                  </div>
-                </div>
-              }
-              @case ('session') {
-                <!-- Children of a manually-linked group are hidden from the list — the
-                     group card represents them and the analysis panel exposes a pill
-                     switcher to navigate between linked sessions. -->
-                @if (!row.groupedUnder) {
-                  <div
-                    data-testid="session-item"
-                    class="session-item"
-                    [style.--sport-color]="sportColor(row.session.sportType)"
-                    [class.active]="
-                      (historyService.selectedSession$ | async)?.id === row.session.id
-                    "
-                    (click)="onSelect(row.session)"
-                    [attr.title]="
-                      sidebarCollapsed
-                        ? row.session.title + ' · ' + formatShortDate(row.session.date)
-                        : null
-                    "
-                  >
-                    @let action = pendingActionFor(row.session);
-                    @let score = alignmentScore(row.session);
-                    <span class="sport-rail" aria-hidden="true"></span>
-                    <div class="item-sport">
-                      <app-sport-icon [sport]="row.session.sportType" [size]="16" />
-                      @if (action) {
-                        <span
-                          class="action-dot"
-                          [class.race]="action === 'race'"
-                          [class.link]="action === 'link'"
-                          role="status"
-                          [attr.aria-label]="
-                            (action === 'race'
-                              ? 'WORKOUT_HISTORY.DOT_RACE_LABEL'
-                              : 'WORKOUT_HISTORY.DOT_LINK_LABEL'
-                            ) | translate
-                          "
-                          [title]="
-                            (action === 'race'
-                              ? 'WORKOUT_HISTORY.DOT_RACE_LABEL'
-                              : 'WORKOUT_HISTORY.DOT_LINK_LABEL'
-                            ) | translate
-                          "
-                        ></span>
-                      }
-                      @if (score !== null) {
-                        <span
-                          class="align-corner-badge"
-                          [class.zone-green]="alignmentZoneFor(row.session) === 'green'"
-                          [class.zone-red]="alignmentZoneFor(row.session) === 'red'"
-                          [title]="
-                            'WORKOUT_HISTORY.ALIGNMENT_BADGE_LABEL' | translate: { score: score }
-                          "
-                          [attr.aria-label]="
-                            'WORKOUT_HISTORY.ALIGNMENT_BADGE_LABEL' | translate: { score: score }
-                          "
-                          >{{ score }}</span
-                        >
-                      }
-                    </div>
-                    <div class="item-info">
-                      <div class="group-title-row">
-                        @if (row.session.raceRole === 'RACE') {
-                          <span class="group-kind-tag race">{{
-                            'WORKOUT_HISTORY.GROUP_TAG_RACE' | translate
-                          }}</span>
-                        }
-                        <span class="item-title">{{ row.session.title }}</span>
-                      </div>
-                      <div class="item-meta">
-                        <span class="meta-date">{{ formatShortDate(row.session.date) }}</span>
-                        <span class="meta-dot" aria-hidden="true">·</span>
-                        <span class="meta-dur">{{
-                          formatShortDuration(row.session.totalDuration)
-                        }}</span>
-                        @if (getTss(row.session, ftp$ | async); as tss) {
-                          <span class="meta-dot" aria-hidden="true">·</span>
-                          <span class="meta-tss">{{ tss }} TSS</span>
-                        }
-                      </div>
-                    </div>
-                    <div class="item-actions">
-                      <button
-                        type="button"
-                        class="row-action-btn"
-                        (click)="onAnalysisCompareClicked(row.session); $event.stopPropagation()"
-                        [title]="'WORKOUT_HISTORY.BTN_COMPARE' | translate"
-                        [attr.aria-label]="'WORKOUT_HISTORY.BTN_COMPARE' | translate"
-                      >
-                        <svg
-                          width="12"
-                          height="12"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2.2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        >
-                          <path d="M3 3v18h18" />
-                          <path d="M7 14l4-4 4 4 5-5" />
-                        </svg>
-                      </button>
-                      <button
-                        type="button"
-                        class="row-action-btn"
-                        (click)="openLinkScheduleModal(row.session, $event)"
-                        [title]="'WORKOUT_HISTORY.BTN_LINK_TO_PLAN' | translate"
-                        [attr.aria-label]="'WORKOUT_HISTORY.BTN_LINK_TO_PLAN' | translate"
-                      >
-                        <svg
-                          width="12"
-                          height="12"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2.2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        >
-                          <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                          <line x1="16" y1="2" x2="16" y2="6" />
-                          <line x1="8" y1="2" x2="8" y2="6" />
-                          <line x1="3" y1="10" x2="21" y2="10" />
-                          <path d="M9 16l2 2 4-4" />
-                        </svg>
-                      </button>
-                      <button
-                        type="button"
-                        class="row-action-btn"
-                        (click)="openLinkModal(row.session, $event)"
-                        [title]="'WORKOUT_HISTORY.BTN_LINK_SESSIONS' | translate"
-                        [attr.aria-label]="'WORKOUT_HISTORY.BTN_LINK_SESSIONS' | translate"
-                      >
-                        <svg
-                          width="12"
-                          height="12"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2.2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        >
-                          <path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1 1" />
-                          <path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1-1" />
-                        </svg>
-                      </button>
-                      <button
-                        type="button"
-                        class="row-action-btn"
-                        (click)="downloadFit($event, row.session)"
-                        [title]="'WORKOUT_HISTORY.BTN_DOWNLOAD_FIT' | translate"
-                        [attr.aria-label]="'WORKOUT_HISTORY.BTN_DOWNLOAD_FIT' | translate"
-                      >
-                        <svg
-                          width="12"
-                          height="12"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2.2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        >
-                          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                          <polyline points="7 10 12 15 17 10" />
-                          <line x1="12" y1="15" x2="12" y2="3" />
-                        </svg>
-                      </button>
-                    </div>
-                  </div>
-                }
-              }
-            }
-          }
-
-          @if (state.hasMore) {
-            <button
-              type="button"
-              class="load-more-btn"
-              data-testid="load-more-btn"
-              (click)="loadOlder()"
-              [disabled]="state.loading"
-            >
-              @if (state.loading) {
-                {{ 'WORKOUT_HISTORY.LOADING_OLDER' | translate }}
-              } @else {
-                {{ 'WORKOUT_HISTORY.LOAD_OLDER' | translate }}
-              }
-            </button>
-          }
-        </div>
-      }
+      <app-history-activity-list
+        [state]="state"
+        [selectedId]="selected?.id ?? null"
+        [rail]="rail"
+        [ftp]="ftp"
+        [raceDates]="raceDates ?? emptyDates"
+        [importing]="importing"
+        (open)="open($event)"
+        (rowAction)="onRowAction($event)"
+        (loadOlder)="loadOlder()"
+        (exportCsv)="exportCsv()"
+        (uploadFit)="triggerUpload()"
+        (addManual)="manualModalOpen = true"
+      />
     }
   </aside>
 
-  <!-- Sidebar toggle (desktop) -->
+  <!-- Collapse / expand the list (desktop) -->
   <button
     type="button"
-    class="sidebar-toggle desktop-only"
+    class="list-toggle desktop-only"
     data-testid="history-list-toggle"
-    [class.collapsed]="sidebarCollapsed"
-    (click)="toggleSidebar()"
+    [class.is-rail]="sidebarCollapsed"
     [attr.aria-expanded]="!sidebarCollapsed"
     [title]="
-      sidebarCollapsed
-        ? ('WORKOUT_HISTORY.SIDEBAR_SHOW' | translate)
-        : ('WORKOUT_HISTORY.SIDEBAR_HIDE' | translate)
+      (sidebarCollapsed ? 'WORKOUT_HISTORY.SIDEBAR_SHOW' : 'WORKOUT_HISTORY.SIDEBAR_HIDE')
+        | translate
     "
     [attr.aria-label]="
-      sidebarCollapsed
-        ? ('WORKOUT_HISTORY.SIDEBAR_SHOW' | translate)
-        : ('WORKOUT_HISTORY.SIDEBAR_HIDE' | translate)
+      (sidebarCollapsed ? 'WORKOUT_HISTORY.SIDEBAR_SHOW' : 'WORKOUT_HISTORY.SIDEBAR_HIDE')
+        | translate
     "
+    (click)="toggleSidebar()"
   >
     <svg
       width="14"
@@ -588,46 +81,44 @@
       stroke-width="2.5"
       stroke-linecap="round"
       stroke-linejoin="round"
+      aria-hidden="true"
     >
       <polyline [attr.points]="sidebarCollapsed ? '9 18 15 12 9 6' : '15 18 9 12 15 6'" />
     </svg>
   </button>
 
-  <!-- Right panel: analysis or empty state -->
+  <!-- Analysis of the selected activity -->
   <main class="history-main" [class.mobile-list-active]="isListView$ | async">
-    @if (historyService.selectedSession$ | async; as session) {
+    @if (selected) {
       <app-session-analysis
-        [session]="session"
+        [session]="selected"
         [linkedSessions]="(linkedSessions$ | async) ?? []"
-        [pendingAction]="pendingActionFor(session)"
-        (navTo)="onSelectById($event)"
-        (linkClicked)="onAnalysisLinkClicked($event)"
-        (downloadClicked)="onAnalysisDownloadClicked($event)"
-        (compareClicked)="onAnalysisCompareClicked($event)"
+        [pendingAction]="pendingAction(selected, raceDates)"
+        (navTo)="open($event)"
+        (linkClicked)="openLinkModal($event)"
+        (downloadClicked)="download($event)"
+        (compareClicked)="compareAnchor = $event"
       />
     } @else {
-      <div class="empty-main">
-        <div class="empty-card glass">
-          <h2>{{ 'WORKOUT_HISTORY.EMPTY_MAIN_HEADING' | translate }}</h2>
-          <p>{{ 'WORKOUT_HISTORY.EMPTY_MAIN_DESC' | translate }}</p>
-          <button class="import-cta" (click)="triggerUpload()" [disabled]="importing">
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <polyline points="17 8 12 3 7 8" />
-              <line x1="12" y1="3" x2="12" y2="15" />
-            </svg>
-            {{ 'WORKOUT_HISTORY.BTN_IMPORT_FIT_FILE' | translate }}
-          </button>
-        </div>
+      <div class="main-empty">
+        <!-- The expanded list shows the ways to add activities; the rail has no room for them. -->
+        @if ((sessions$ | async)?.length || !rail) {
+          <p class="main-empty__title">{{ 'WORKOUT_HISTORY.EMPTY_MAIN_HEADING' | translate }}</p>
+          <p class="main-empty__text">
+            {{
+              ((sessions$ | async)?.length
+                ? 'WORKOUT_HISTORY.EMPTY_MAIN_DESC'
+                : 'WORKOUT_HISTORY.EMPTY_MAIN_NO_DATA'
+              ) | translate
+            }}
+          </p>
+        } @else {
+          <app-history-empty
+            [importing]="importing"
+            (uploadFit)="triggerUpload()"
+            (addManual)="manualModalOpen = true"
+          />
+        }
       </div>
     }
   </main>
@@ -637,120 +128,16 @@
   [open]="!!compareAnchor"
   [anchor]="compareAnchor"
   (apply)="onCompareApply($event)"
-  (closed)="onCompareClose()"
+  (closed)="compareAnchor = null"
 />
 
 @if (filtersOpen) {
-  <app-modal-shell
-    [title]="'WORKOUT_HISTORY.FILTERS_TITLE' | translate"
-    size="sm"
-    (closed)="closeFilters()"
-  >
-    <div class="filters-modal-body">
-      <div class="filters-group">
-        <span class="filters-group-label">{{
-          'WORKOUT_HISTORY.FILTERS_DATE_RANGE' | translate
-        }}</span>
-        <div class="filters-row">
-          <label class="filters-field">
-            <span>{{ 'WORKOUT_HISTORY.DATE_FILTER_FROM' | translate }}</span>
-            <input
-              data-testid="date-from"
-              type="date"
-              class="date-input"
-              [ngModel]="dateFrom"
-              (ngModelChange)="onDateFromChange($event)"
-            />
-          </label>
-          <label class="filters-field">
-            <span>{{ 'WORKOUT_HISTORY.DATE_FILTER_TO' | translate }}</span>
-            <input
-              data-testid="date-to"
-              type="date"
-              class="date-input"
-              [ngModel]="dateTo"
-              (ngModelChange)="onDateToChange($event)"
-            />
-          </label>
-        </div>
-      </div>
-
-      <div class="filters-group">
-        <span class="filters-group-label">{{
-          'WORKOUT_HISTORY.FILTERS_DURATION_RANGE' | translate
-        }}</span>
-        <div class="filters-row">
-          <label class="filters-field">
-            <span>{{ 'WORKOUT_HISTORY.FILTER_DURATION_MIN' | translate }}</span>
-            <input
-              type="number"
-              min="0"
-              class="date-input"
-              [ngModel]="durationMin"
-              (ngModelChange)="onDurationMinChange($event)"
-            />
-          </label>
-          <label class="filters-field">
-            <span>{{ 'WORKOUT_HISTORY.FILTER_DURATION_MAX' | translate }}</span>
-            <input
-              type="number"
-              min="0"
-              class="date-input"
-              [ngModel]="durationMax"
-              (ngModelChange)="onDurationMaxChange($event)"
-            />
-          </label>
-        </div>
-      </div>
-
-      <div class="filters-group">
-        <span class="filters-group-label">{{
-          'WORKOUT_HISTORY.FILTERS_TSS_RANGE' | translate
-        }}</span>
-        <div class="filters-row">
-          <label class="filters-field">
-            <span>{{ 'WORKOUT_HISTORY.FILTER_TSS_MIN' | translate }}</span>
-            <input
-              type="number"
-              min="0"
-              class="date-input"
-              [ngModel]="tssMin"
-              (ngModelChange)="onTssMinChange($event)"
-            />
-          </label>
-          <label class="filters-field">
-            <span>{{ 'WORKOUT_HISTORY.FILTER_TSS_MAX' | translate }}</span>
-            <input
-              type="number"
-              min="0"
-              class="date-input"
-              [ngModel]="tssMax"
-              (ngModelChange)="onTssMaxChange($event)"
-            />
-          </label>
-        </div>
-      </div>
-    </div>
-
-    <div modal-footer class="filters-modal-footer">
-      <button
-        type="button"
-        class="filters-reset-btn"
-        (click)="resetAdvancedFilters()"
-        [disabled]="activeAdvancedFilterCount === 0"
-      >
-        {{ 'WORKOUT_HISTORY.FILTERS_RESET' | translate }}
-      </button>
-      <button type="button" class="filters-done-btn" (click)="closeFilters()">
-        {{ 'WORKOUT_HISTORY.FILTERS_DONE' | translate }}
-      </button>
-    </div>
-  </app-modal-shell>
+  <app-history-filters-dialog (closed)="filtersOpen = false" />
 }
 
 <app-manual-session-modal
   [open]="manualModalOpen"
-  (closed)="closeManualModal()"
+  (closed)="manualModalOpen = false"
   (create)="onManualCreate($event)"
 />
 
@@ -763,9 +150,9 @@
 />
 
 <app-link-to-schedule-modal
-  [open]="linkScheduleModalOpen"
+  [open]="!!linkScheduleSession"
   [session]="linkScheduleSession"
-  (closed)="closeLinkScheduleModal()"
-  (linked)="onScheduleLinked($event)"
-  (unplanned)="onMarkedUnplanned()"
+  (closed)="linkScheduleSession = null"
+  (linked)="linkScheduleSession = null"
+  (unplanned)="linkScheduleSession = null"
 />
