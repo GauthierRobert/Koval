@@ -1,90 +1,105 @@
 /**
- * TypeScript interfaces for Web Bluetooth API
- * Self-contained types (no dependency on global Web Bluetooth type definitions)
+ * Web Bluetooth types used by the home-trainer integration.
+ * Self-contained (the standard DOM lib does not ship Web Bluetooth typings).
  */
+
+/** A GATT UUID: a 16-bit alias as a number (0x2ad2), a full UUID string, or a registry name. */
+export type BluetoothUuid = number | string;
 
 export interface BluetoothRemoteGATTCharacteristic {
   uuid: string;
   value?: DataView;
   startNotifications(): Promise<BluetoothRemoteGATTCharacteristic>;
+  stopNotifications?(): Promise<BluetoothRemoteGATTCharacteristic>;
+  readValue(): Promise<DataView>;
+  writeValue?(value: BufferSource): Promise<void>;
+  writeValueWithResponse?(value: BufferSource): Promise<void>;
   addEventListener(type: 'characteristicvaluechanged', listener: (event: Event) => void): void;
+  removeEventListener(type: 'characteristicvaluechanged', listener: (event: Event) => void): void;
 }
 
 export interface BluetoothRemoteGATTService {
-  getCharacteristic(uuid: string): Promise<BluetoothRemoteGATTCharacteristic>;
+  getCharacteristic(uuid: BluetoothUuid): Promise<BluetoothRemoteGATTCharacteristic>;
 }
 
 export interface BluetoothRemoteGATTServer {
   connect(): Promise<BluetoothRemoteGATTServer>;
   disconnect(): void;
   connected: boolean;
-  getPrimaryService(uuid: string): Promise<BluetoothRemoteGATTService>;
+  getPrimaryService(uuid: BluetoothUuid): Promise<BluetoothRemoteGATTService>;
 }
 
 export interface BluetoothDevice {
   id: string;
   name?: string;
-  gatt: BluetoothRemoteGATTServer;
-  addEventListener(type: string, listener: (event: Event) => void): void;
+  gatt?: BluetoothRemoteGATTServer;
+  addEventListener(type: 'gattserverdisconnected', listener: (event: Event) => void): void;
+  removeEventListener(type: 'gattserverdisconnected', listener: (event: Event) => void): void;
 }
 
 export interface BluetoothRequestDeviceOptions {
-  filters?: ReadonlyArray<{ services?: string[]; name?: string; namePrefix?: string }>;
-  optionalServices?: string[];
+  filters?: ReadonlyArray<{ services?: BluetoothUuid[]; name?: string; namePrefix?: string }>;
+  optionalServices?: BluetoothUuid[];
   acceptAllDevices?: boolean;
 }
 
 export interface BluetoothPlugin {
   requestDevice(options: BluetoothRequestDeviceOptions): Promise<BluetoothDevice>;
+  getAvailability?(): Promise<boolean>;
 }
 
 /** Web Bluetooth lives off `navigator.bluetooth`; not in the standard DOM lib. */
-export type NavigatorWithBluetooth = Navigator & { bluetooth: BluetoothPlugin };
+export type NavigatorWithBluetooth = Navigator & { bluetooth?: BluetoothPlugin };
 
-export interface BluetoothCharacteristic {
-  uuid: string;
-  value?: DataView;
-  properties: Record<string, boolean>;
+/** Sensor roles the app can pair. One device per role. */
+export type DeviceRole = 'trainer' | 'heartRate' | 'powerMeter' | 'cadence';
+
+export const DEVICE_ROLES: readonly DeviceRole[] = [
+  'trainer',
+  'heartRate',
+  'powerMeter',
+  'cadence',
+];
+
+export type ConnectionStatus =
+  | 'disconnected'
+  | 'scanning'
+  | 'connecting'
+  | 'connected'
+  | 'reconnecting'
+  | 'error';
+
+export interface DeviceConnectionState {
+  role: DeviceRole;
+  status: ConnectionStatus;
+  deviceName?: string;
+  /** i18n key (DEVICE_MANAGER.ERROR_*) describing the last failure, when status is `error`. */
+  errorKey?: string;
 }
 
-export interface CharacteristicValueChangedEvent {
-  target: { value: DataView };
+/** A partial reading decoded from one notification. Absent fields were not in the packet. */
+export interface SensorReading {
+  power?: number;
+  cadence?: number;
+  /** km/h */
+  speed?: number;
+  heartRate?: number;
 }
 
-export interface TrainerData {
-  power: number;
-  resistance: number;
-  speed: number;
-  cadence: number;
+/** What the trainer lets us control, read from the FTMS feature characteristic. */
+export interface TrainerCapabilities {
+  controllable: boolean;
+  powerTarget: boolean;
+  simulation: boolean;
+  minPower: number;
+  maxPower: number;
 }
 
-export interface HeartRateData {
-  heartRate: number;
-  timestamp: number;
-}
+export type ErgStatus = 'off' | 'unavailable' | 'starting' | 'active' | 'error';
 
-export interface PowerMeterData {
-  power: number;
-  cadence: number;
-  balance?: number;
-}
-
-export interface CadenceSensorData {
-  cadence: number;
-  wheelRevolutions?: number;
-  crankRevolutions?: number;
-}
-
-export interface BluetoothDevicePool {
-  trainerDevice: BluetoothDevice | null;
-  heartRateDevice: BluetoothDevice | null;
-  powerMeterDevice: BluetoothDevice | null;
-  cadenceDevice: BluetoothDevice | null;
-}
-
-export interface BluetoothCharacteristicPool {
-  trainerCharacteristic: BluetoothCharacteristic | null;
-  heartRateCharacteristic: BluetoothCharacteristic | null;
-  powerCharacteristic: BluetoothCharacteristic | null;
-  cadenceCharacteristic: BluetoothCharacteristic | null;
+export interface ErgState {
+  enabled: boolean;
+  status: ErgStatus;
+  /** Last target sent to the trainer, in watts; null while resistance is released. */
+  targetWatts: number | null;
 }

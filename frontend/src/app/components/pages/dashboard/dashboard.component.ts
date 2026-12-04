@@ -215,8 +215,9 @@ export class DashboardComponent {
     this.selectedScheduledWorkout = w;
   }
 
-  onStartNow(_w: ScheduledWorkout): void {
-    this.router.navigate(['/active-session']);
+  /** The detail modal loads the workout and starts the live session from there. */
+  onStartNow(w: ScheduledWorkout): void {
+    this.openDetail(w);
   }
 
   onDetailClosed(): void {

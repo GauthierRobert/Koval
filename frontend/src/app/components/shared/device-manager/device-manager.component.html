@@ -1,76 +1,93 @@
-    <div class="device-manager glass" role="dialog" aria-modal="true" aria-labelledby="modal-title-device-manager" cdkTrapFocus cdkTrapFocusAutoCapture tabindex="-1">
-      <div class="header">
-        <h3 id="modal-title-device-manager">{{ 'DEVICE_MANAGER.HEADING_DEVICES' | translate }}</h3>
-        <button class="close-btn" (click)="onClose()" aria-label="Close">✕</button>
-      </div>
+<div
+  class="device-manager glass"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="modal-title-device-manager"
+  cdkTrapFocus
+  cdkTrapFocusAutoCapture
+  tabindex="-1"
+>
+  <div class="header">
+    <h3 id="modal-title-device-manager">{{ 'DEVICE_MANAGER.HEADING_DEVICES' | translate }}</h3>
+    <button class="close-btn" (click)="onClose()" [attr.aria-label]="'COMMON.CLOSE' | translate">
+      ✕
+    </button>
+  </div>
 
-      <div class="device-list">
-        <!-- Trainer -->
+  @if (!isSupported) {
+    <p class="unsupported" role="alert">
+      {{ 'DEVICE_MANAGER.UNSUPPORTED_BROWSER' | translate }}
+    </p>
+  }
+
+  @if (vm$ | async; as vm) {
+    <div class="device-list">
+      @for (view of roles; track view.role) {
+        @let state = vm.devices[view.role];
         <div class="device-item">
-          <div class="icon">🚲</div>
+          <div class="icon" aria-hidden="true">{{ view.icon }}</div>
           <div class="info">
-            <div class="name">{{ 'DEVICE_MANAGER.DEVICE_SMART_TRAINER' | translate }}</div>
-            <div class="status" [class.connected]="(trainerStatus$ | async) === 'Connected'">
-              {{ trainerStatus$ | async }}
+            <div class="name">{{ view.nameKey | translate }}</div>
+            <div
+              class="status"
+              [class.connected]="state.status === 'connected'"
+              [class.warning]="state.status === 'reconnecting'"
+              [class.error]="state.status === 'error'"
+              aria-live="polite"
+            >
+              {{ statusKey(state) | translate }}
+              @if (state.deviceName && isLinked(state)) {
+                · {{ state.deviceName }}
+              }
             </div>
+            @if (state.status === 'error' && state.errorKey) {
+              <div class="error-detail">{{ state.errorKey | translate }}</div>
+            }
           </div>
-          <button class="action-btn"
-                  [disabled]="(trainerStatus$ | async) === 'Scanning' || (trainerStatus$ | async) === 'Connecting'"
-                  (click)="connectTrainer()">
-            {{ ((trainerStatus$ | async) === 'Connected' ? 'DEVICE_MANAGER.BTN_FORGET' : 'DEVICE_MANAGER.BTN_PAIR') | translate }}
+          <button
+            class="action-btn"
+            [disabled]="!isSupported || isBusy(state)"
+            (click)="onAction(state)"
+          >
+            {{
+              (isLinked(state)
+                ? 'DEVICE_MANAGER.BTN_FORGET'
+                : state.status === 'error'
+                  ? 'DEVICE_MANAGER.BTN_RETRY'
+                  : 'DEVICE_MANAGER.BTN_PAIR'
+              ) | translate
+            }}
           </button>
         </div>
 
-        <!-- Heart Rate -->
-        <div class="device-item">
-          <div class="icon">❤️</div>
-          <div class="info">
-            <div class="name">{{ 'DEVICE_MANAGER.DEVICE_HEART_RATE_MONITOR' | translate }}</div>
-            <div class="status" [class.connected]="(hrStatus$ | async) === 'Connected'">
-              {{ hrStatus$ | async }}
-            </div>
-          </div>
-          <button class="action-btn"
-                  [disabled]="(hrStatus$ | async) === 'Scanning' || (hrStatus$ | async) === 'Connecting'"
-                  (click)="connectHR()">
-            {{ ((hrStatus$ | async) === 'Connected' ? 'DEVICE_MANAGER.BTN_FORGET' : 'DEVICE_MANAGER.BTN_PAIR') | translate }}
-          </button>
-        </div>
-
-        <!-- Standalone Power Meter -->
-        <div class="device-item">
-          <div class="icon">⚡</div>
-          <div class="info">
-            <div class="name">{{ 'DEVICE_MANAGER.DEVICE_POWER_METER' | translate }}</div>
-            <div class="status" [class.connected]="(pmStatus$ | async) === 'Connected'">
-              {{ pmStatus$ | async }}
-            </div>
-          </div>
-          <button class="action-btn"
-                  [disabled]="(pmStatus$ | async) === 'Scanning' || (pmStatus$ | async) === 'Connecting'"
-                  (click)="connectPM()">
-            {{ ((pmStatus$ | async) === 'Connected' ? 'DEVICE_MANAGER.BTN_FORGET' : 'DEVICE_MANAGER.BTN_PAIR') | translate }}
-          </button>
-        </div>
-
-        <!-- Standalone Cadence -->
-        <div class="device-item">
-          <div class="icon">🔄</div>
-          <div class="info">
-            <div class="name">{{ 'DEVICE_MANAGER.DEVICE_CADENCE_SENSOR' | translate }}</div>
-            <div class="status" [class.connected]="(cadenceStatus$ | async) === 'Connected'">
-              {{ cadenceStatus$ | async }}
-            </div>
-          </div>
-          <button class="action-btn"
-                  [disabled]="(cadenceStatus$ | async) === 'Scanning' || (cadenceStatus$ | async) === 'Connecting'"
-                  (click)="connectCadence()">
-            {{ ((cadenceStatus$ | async) === 'Connected' ? 'DEVICE_MANAGER.BTN_FORGET' : 'DEVICE_MANAGER.BTN_PAIR') | translate }}
-          </button>
-        </div>
-      </div>
-
-      <div class="footer-note">
-        {{ 'DEVICE_MANAGER.FOOTER_BLUETOOTH_HINT' | translate }}
-      </div>
+        @if (view.role === 'trainer' && state.status === 'connected') {
+          <label class="toggle-row">
+            <input
+              type="checkbox"
+              [checked]="vm.erg.enabled"
+              [disabled]="vm.erg.status === 'unavailable'"
+              (change)="toggleErg($any($event.target).checked)"
+            />
+            <span>
+              {{ 'DEVICE_MANAGER.ERG_MODE' | translate }}
+              <small>{{ 'DEVICE_MANAGER.ERG_' + vm.erg.status.toUpperCase() | translate }}</small>
+            </span>
+          </label>
+        }
+      }
     </div>
+
+    <label class="toggle-row">
+      <input
+        type="checkbox"
+        [checked]="vm.simulating"
+        (change)="toggleSimulation($any($event.target).checked)"
+      />
+      <span>{{ 'DEVICE_MANAGER.SIMULATION' | translate }}</span>
+    </label>
+  }
+
+  <div class="footer-note">
+    {{ 'DEVICE_MANAGER.FOOTER_BLUETOOTH_HINT' | translate }}
+  </div>
+</div>

@@ -1108,7 +1108,9 @@
     "STOP_CONFIRM_DESC": "The workout is now paused. Choose how to proceed:",
     "BTN_RESUME_CONFIRM": "Resume",
     "BTN_SAVE_SYNC": "Save & sync",
-    "BTN_DISCARD": "Discard"
+    "BTN_DISCARD": "Discard",
+    "BTN_DEVICES": "Devices",
+    "RECOVERED_NOTICE": "Your ride was restored after the page closed. Resume, or stop to save it."
   },
   "SESSION_SUMMARY": {
     "WORKOUT_COMPLETE": "Workout complete",
@@ -1123,7 +1125,11 @@
     "TABLE_COL_ACTUAL": "Actual",
     "TABLE_COL_DELTA": "Delta",
     "BTN_DOWNLOAD_FIT": "Download FIT",
-    "BTN_DONE": "Done"
+    "BTN_DONE": "Done",
+    "SAVE_SAVING": "Saving…",
+    "SAVE_SAVED": "Saved to your history",
+    "SAVE_FAILED": "Could not save this ride.",
+    "BTN_RETRY_SAVE": "Retry save"
   },
   "ZOMBIE_GAME": {
     "LABEL_TARGET": "Target: {{power}}W",
@@ -2324,7 +2330,27 @@
     "DEVICE_CADENCE_SENSOR": "Cadence Sensor",
     "BTN_FORGET": "Forget",
     "BTN_PAIR": "Pair",
-    "FOOTER_BLUETOOTH_HINT": "Ensure your devices are in pairing mode and Bluetooth is enabled in your browser."
+    "FOOTER_BLUETOOTH_HINT": "Ensure your devices are in pairing mode and Bluetooth is enabled in your browser.",
+    "STATUS_DISCONNECTED": "Not connected",
+    "STATUS_SCANNING": "Searching…",
+    "STATUS_CONNECTING": "Connecting…",
+    "STATUS_CONNECTED": "Connected",
+    "STATUS_RECONNECTING": "Connection lost, reconnecting…",
+    "STATUS_ERROR": "Not connected",
+    "BTN_RETRY": "Retry",
+    "ERROR_UNSUPPORTED_BROWSER": "This browser cannot use Bluetooth devices.",
+    "ERROR_PERMISSION": "Bluetooth access was blocked. Allow it in your browser settings and try again.",
+    "ERROR_UNSUPPORTED_DEVICE": "This device does not offer the expected Bluetooth service.",
+    "ERROR_CONNECT": "Could not connect. Wake the device, keep it close and try again.",
+    "ERROR_LOST": "The device stopped responding. Pair it again.",
+    "UNSUPPORTED_BROWSER": "Bluetooth devices work in Chrome, Edge or Opera on desktop and Android, over HTTPS. Safari and Firefox do not support them.",
+    "ERG_MODE": "ERG mode (trainer holds the target power)",
+    "ERG_OFF": "Off: ride freely",
+    "ERG_UNAVAILABLE": "This trainer cannot be controlled",
+    "ERG_STARTING": "Taking control of the trainer…",
+    "ERG_ACTIVE": "Active",
+    "ERG_ERROR": "The trainer refused the command; retrying",
+    "SIMULATION": "Simulate sensor data (no hardware)"
   },
   "INVITE_CODE": {
     "HEADING_INVITE": "Invite",

@@ -25,7 +25,7 @@
   }
 
   <!-- Live Workout Overlay -->
-  @if ((executionState$ | async)?.isActive || (executionState$ | async)?.finalSummary) {
+  @if (showLiveOverlay$ | async) {
     @defer {
       <app-live-dashboard />
     }

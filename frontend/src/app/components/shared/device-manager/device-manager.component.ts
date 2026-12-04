@@ -1,8 +1,35 @@
-import {ChangeDetectionStrategy, Component, HostListener, inject} from '@angular/core';
-import {CommonModule} from '@angular/common';
-import {TranslateModule} from '@ngx-translate/core';
-import {BluetoothService} from '../../../services/bluetooth.service';
-import {A11yModule} from '@angular/cdk/a11y';
+import { ChangeDetectionStrategy, Component, HostListener, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { TranslateModule } from '@ngx-translate/core';
+import { A11yModule } from '@angular/cdk/a11y';
+import { combineLatest } from 'rxjs';
+import { BluetoothService } from '../../../services/bluetooth.service';
+import {
+  ConnectionStatus,
+  DEVICE_ROLES,
+  DeviceConnectionState,
+  DeviceRole,
+} from '../../../models/bluetooth-types.model';
+
+interface RoleView {
+  role: DeviceRole;
+  icon: string;
+  nameKey: string;
+}
+
+const ROLE_VIEWS: Record<DeviceRole, RoleView> = {
+  trainer: { role: 'trainer', icon: '🚲', nameKey: 'DEVICE_MANAGER.DEVICE_SMART_TRAINER' },
+  heartRate: {
+    role: 'heartRate',
+    icon: '❤️',
+    nameKey: 'DEVICE_MANAGER.DEVICE_HEART_RATE_MONITOR',
+  },
+  powerMeter: { role: 'powerMeter', icon: '⚡', nameKey: 'DEVICE_MANAGER.DEVICE_POWER_METER' },
+  cadence: { role: 'cadence', icon: '🔄', nameKey: 'DEVICE_MANAGER.DEVICE_CADENCE_SENSOR' },
+};
+
+const BUSY: ReadonlySet<ConnectionStatus> = new Set(['scanning', 'connecting']);
+const LINKED: ReadonlySet<ConnectionStatus> = new Set(['connected', 'reconnecting']);
 
 @Component({
   selector: 'app-device-manager',
@@ -15,28 +42,40 @@ import {A11yModule} from '@angular/cdk/a11y';
 export class DeviceManagerComponent {
   private bluetoothService = inject(BluetoothService);
 
-  trainerStatus$ = this.bluetoothService.trainerStatus$;
-  hrStatus$ = this.bluetoothService.hrStatus$;
-  pmStatus$ = this.bluetoothService.pmStatus$;
-  cadenceStatus$ = this.bluetoothService.cadenceStatus$;
+  readonly roles = DEVICE_ROLES.map((r) => ROLE_VIEWS[r]);
+  readonly isSupported = this.bluetoothService.isSupported;
+  readonly vm$ = combineLatest({
+    devices: this.bluetoothService.devices$,
+    erg: this.bluetoothService.ergState$,
+    simulating: this.bluetoothService.simulating$,
+  });
 
-  connectTrainer() {
-    this.bluetoothService.connectTrainer();
+  statusKey(state: DeviceConnectionState): string {
+    return 'DEVICE_MANAGER.STATUS_' + state.status.toUpperCase();
   }
 
-  connectHR() {
-    this.bluetoothService.connectHeartRate();
+  isBusy(state: DeviceConnectionState): boolean {
+    return BUSY.has(state.status);
   }
 
-  connectPM() {
-    this.bluetoothService.connectPowerMeter();
+  isLinked(state: DeviceConnectionState): boolean {
+    return LINKED.has(state.status);
   }
 
-  connectCadence() {
-    this.bluetoothService.connectCadenceSensor();
+  onAction(state: DeviceConnectionState): void {
+    if (this.isLinked(state)) this.bluetoothService.forget(state.role);
+    else void this.bluetoothService.pair(state.role);
   }
 
-  onClose() {
+  toggleErg(enabled: boolean): void {
+    this.bluetoothService.setErgEnabled(enabled);
+  }
+
+  toggleSimulation(active: boolean): void {
+    this.bluetoothService.toggleSimulation(active);
+  }
+
+  onClose(): void {
     this.bluetoothService.toggleDeviceManager(false);
   }
 

@@ -60,6 +60,27 @@
     </div>
 
     <footer class="summary-footer">
+      <span
+        class="save-status"
+        [class.error]="saveStatus === 'error'"
+        role="status"
+        aria-live="polite"
+      >
+        @switch (saveStatus) {
+          @case ('saving') {
+            {{ 'SESSION_SUMMARY.SAVE_SAVING' | translate }}
+          }
+          @case ('saved') {
+            {{ 'SESSION_SUMMARY.SAVE_SAVED' | translate }}
+          }
+          @case ('error') {
+            {{ 'SESSION_SUMMARY.SAVE_FAILED' | translate }}
+            <button class="fit-btn" (click)="retrySave.emit()">
+              {{ 'SESSION_SUMMARY.BTN_RETRY_SAVE' | translate }}
+            </button>
+          }
+        }
+      </span>
       <button class="fit-btn" (click)="downloadFit()">
         <svg
           width="13"
@@ -77,7 +98,7 @@
         </svg>
         {{ 'SESSION_SUMMARY.BTN_DOWNLOAD_FIT' | translate }}
       </button>
-      <button class="done-btn" (click)="closed.emit()">
+      <button class="done-btn" [disabled]="saveStatus === 'saving'" (click)="closed.emit()">
         {{ 'SESSION_SUMMARY.BTN_DONE' | translate }}
       </button>
     </footer>

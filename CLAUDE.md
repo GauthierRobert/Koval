@@ -142,13 +142,14 @@ PWA: Angular service worker (`ngsw-config.json`) + custom `custom-sw.js` for pus
 
 > Disabled until further discussion. Kept here as reference only — do not extend or rely on this feature.
 
-`bluetooth.service.ts` + `bluetooth-parsers.util.ts` handle GATT services per Bluetooth SIG specs:
-- `fitness_machine` — indoor trainer (Indoor Bike Data characteristic)
-- `cycling_power` — power meters
-- `heart_rate` — HR monitors
-- `cycling_speed_and_cadence` — CSC
-
-Simulation mode is built in for testing without devices. `workout-execution.service.ts` consumes the streams during a live session.
+Home-trainer integration (all under `frontend/src/app/services/`, pure logic unit-tested):
+- `bluetooth.service.ts` — pairs one device per role (`trainer` FTMS, `heartRate`, `powerMeter`, `cadence` CSC), exposes `metrics$`, `devices$`, `ergState$`, simulation mode, and ERG (`setTargetPower`). Opened via the Devices button in the live dashboard (`device-manager` overlay).
+- `bluetooth-connection.ts` — one paired sensor: notifications + auto-reconnect with back-off after link drops.
+- `bluetooth-parsers.util.ts` — spec-compliant decoders (Indoor Bike Data, HR, Cycling Power, CSC) with bounds checks; cadence/speed from cumulative revolutions.
+- `ftms-control.util.ts` — FTMS control point (request control, target power, flat simulation, reset), serialized and awaiting each indication.
+- `sensor-fusion.util.ts` — merges sources by priority (power meter > trainer, chest strap > trainer HR) and zeroes stale data after 3 s. `LiveMetrics.speed` is km/h; summaries, the backend and FIT use m/s.
+- `workout-execution.service.ts` + `workout-recording.ts` + `workout-session.util.ts` — wall-clock 1 Hz recording (catches up when background tabs throttle timers, auto-pauses after a suspend), ERG targets from the athlete FTP, block summaries, auto-save on finish with retry, screen wake lock, and crash recovery from a `localStorage` checkpoint (`workout-recovery.util.ts`).
+- `fit-export.service.ts` — FIT activity with per-sample timestamps (pauses = elapsed > timer time); uploaded after save so the backend recomputes metrics.
 
 ### MCP server vs end-user skills
 

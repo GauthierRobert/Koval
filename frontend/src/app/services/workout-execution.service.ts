@@ -1,326 +1,324 @@
-import { inject, Injectable } from '@angular/core';
-import { BehaviorSubject, interval, Subscription } from 'rxjs';
+import { DestroyRef, inject, Injectable } from '@angular/core';
+import { BehaviorSubject, filter, interval, Subscription, take } from 'rxjs';
 import { flattenElements, Training, WorkoutBlock } from '../models/training.model';
-import { BluetoothService, LiveMetrics } from './bluetooth.service';
+import { AuthService } from './auth.service';
+import { BluetoothService } from './bluetooth.service';
+import { DurationEstimationService } from './duration-estimation.service';
+import { HistoryService } from './history.service';
+import { TrainingService } from './training.service';
+import { ScreenWakeLock } from './screen-wake-lock.util';
+import { clearCheckpoint, loadCheckpoint, saveCheckpoint } from './workout-recovery.util';
+import { WorkoutRecording } from './workout-recording';
+import {
+  ActiveSessionState,
+  SaveStatus,
+  SessionSummary,
+  targetWattsAt,
+  ZERO_AVERAGES,
+} from './workout-session.util';
 
-export type { LiveMetrics } from './bluetooth.service';
+export type { LiveMetrics } from './sensor-fusion.util';
+export type {
+  ActiveSessionState,
+  BlockSummary,
+  SaveStatus,
+  SessionSummary,
+} from './workout-session.util';
 
-export interface BlockSummary {
-  label: string;
-  durationSeconds: number;
-  targetPower: number;
-  actualPower: number;
-  actualCadence: number;
-  actualHR: number;
-  type: string;
-  distanceMeters?: number;
-}
+/** Timer resolution; the recorded timeline itself follows the wall clock. */
+const CLOCK_MS = 500;
+/** A longer gap means the machine slept: auto-pause instead of inventing samples. */
+const MAX_CATCH_UP_MS = 3 * 60_000;
+const CHECKPOINT_EVERY_SECONDS = 10;
 
-export interface SessionSummary {
-  title: string;
-  totalDuration: number;
-  avgPower: number;
-  avgHR: number;
-  avgCadence: number;
-  avgSpeed: number; // m/s
-  blockSummaries: BlockSummary[];
-  history: LiveMetrics[];
-  sportType: 'CYCLING' | 'RUNNING' | 'SWIMMING' | 'BRICK';
-  scheduledWorkoutId?: string;
-}
-
-export interface ActiveSessionState {
-  training: Training | null;
-  currentBlockIndex: number;
-  remainingBlockSeconds: number;
-  elapsedTotalSeconds: number;
-  isActive: boolean;
-  isPaused: boolean;
-  flatBlocks: WorkoutBlock[];
-  history: LiveMetrics[];
-  blockSummaries: BlockSummary[];
-  finalSummary: SessionSummary | null;
-  scheduledWorkoutId: string | null;
-  averages: {
-    power: number;
-    cadence: number;
-    speed: number;
-    heartRate: number;
-  };
-  currentBlockAverages: {
-    power: number;
-    cadence: number;
-    heartRate: number;
-    speed: number;
-  };
-}
-
-@Injectable({
-  providedIn: 'root',
-})
+/**
+ * Runs a structured workout against live sensor data: block timing, 1 Hz recording, ERG
+ * targets, crash recovery and saving.
+ *
+ * Time comes from `Date.now()`, not from counting timer ticks: background tabs throttle
+ * timers (down to once a minute), so each pump records every whole second that has elapsed.
+ * Sensor notifications are not throttled and pump the clock too.
+ */
+@Injectable({ providedIn: 'root' })
 export class WorkoutExecutionService {
-  private bluetoothService = inject(BluetoothService);
+  private readonly bluetooth = inject(BluetoothService);
+  private readonly auth = inject(AuthService);
+  private readonly trainingService = inject(TrainingService);
+  private readonly historyService = inject(HistoryService);
+  private readonly durations = inject(DurationEstimationService);
+  private readonly wakeLock = new ScreenWakeLock();
 
-  private stateSubject = new BehaviorSubject<ActiveSessionState>({
-    training: null,
-    currentBlockIndex: 0,
-    remainingBlockSeconds: 0,
-    elapsedTotalSeconds: 0,
-    isActive: false,
-    isPaused: false,
-    flatBlocks: [],
-    history: [],
-    blockSummaries: [],
-    finalSummary: null,
-    scheduledWorkoutId: null,
-    averages: { power: 0, cadence: 0, speed: 0, heartRate: 0 },
-    currentBlockAverages: { power: 0, cadence: 0, heartRate: 0, speed: 0 },
-  });
+  private rec: WorkoutRecording | null = null;
+  private active = false;
+  private paused = true;
+  private lastTickAt: number | null = null;
+  private finalSummary: SessionSummary | null = null;
+  private saveStatus: SaveStatus = 'idle';
+  private recovered = false;
+  private clock: Subscription | null = null;
+  private metricsSub: Subscription | null = null;
 
-  state$ = this.stateSubject.asObservable();
+  private readonly stateSubject = new BehaviorSubject<ActiveSessionState>(this.buildState());
+  readonly state$ = this.stateSubject.asObservable();
+
+  constructor() {
+    this.auth.user$.pipe(filter(Boolean), take(1)).subscribe((user) => this.restore(user.id));
+    inject(DestroyRef).onDestroy(() => {
+      this.stopClock();
+      this.metricsSub?.unsubscribe();
+      this.wakeLock.dispose();
+    });
+  }
 
   get currentState(): ActiveSessionState {
     return this.stateSubject.value;
   }
 
-  updateState(partial: Partial<ActiveSessionState>): void {
-    this.stateSubject.next({ ...this.stateSubject.value, ...partial });
+  /** Loads a workout, paused at 0:00. Refused while another ride is being recorded. */
+  startWorkout(training: Training, scheduledWorkoutId: string | null = null): boolean {
+    if (this.active && (this.rec?.samples.length ?? 0) > 0) return false;
+    const flatBlocks = flattenElements(training.blocks ?? []).map((b) =>
+      this.withDuration(b, training),
+    );
+    if (flatBlocks.length === 0) return false;
+
+    this.reset();
+    this.rec = new WorkoutRecording(training, flatBlocks, scheduledWorkoutId, (block, s) =>
+      this.targetAt(training, block, s),
+    );
+    this.active = true;
+    this.listenToSensors();
+    this.emit();
+    return true;
   }
 
-  private timerSubscription?: Subscription;
-  private metricsSubscription?: Subscription;
-
-  private flattenBlocks(blocks: WorkoutBlock[]): WorkoutBlock[] {
-    return flattenElements(blocks || []);
-  }
-
-  startWorkout(training: Training, scheduledWorkoutId: string | null = null) {
-    const flatBlocks = this.flattenBlocks(training.blocks || []);
-    if (flatBlocks.length === 0) return;
-
-    const initialDuration = flatBlocks[0].durationSeconds || 0;
-
-    this.stateSubject.next({
-      training,
-      currentBlockIndex: 0,
-      remainingBlockSeconds: initialDuration,
-      elapsedTotalSeconds: 0,
-      isActive: true,
-      isPaused: true,
-      flatBlocks,
-      history: [],
-      blockSummaries: [],
-      finalSummary: null,
-      scheduledWorkoutId,
-      averages: { power: 0, cadence: 0, speed: 0, heartRate: 0 },
-      currentBlockAverages: { power: 0, cadence: 0, heartRate: 0, speed: 0 },
-    });
-
-    // Do NOT startTimer yet, wait for resume/start click
-    this.subscribeToMetrics();
-  }
-
-  togglePause() {
-    const state = this.stateSubject.value;
-    if (state.isPaused) this.resumeWorkout();
+  togglePause(): void {
+    if (this.paused) this.resumeWorkout();
     else this.pauseWorkout();
   }
 
-  pauseWorkout() {
-    const currentState = this.stateSubject.value;
-    this.stateSubject.next({ ...currentState, isPaused: true });
-    this.stopTimer();
+  resumeWorkout(): void {
+    if (!this.active || !this.paused) return;
+    this.paused = false;
+    this.lastTickAt = Date.now();
+    this.clock = interval(CLOCK_MS).subscribe(() => this.pump());
+    this.wakeLock.enable();
+    this.applyTarget();
+    this.emit();
   }
 
-  resumeWorkout() {
-    const currentState = this.stateSubject.value;
-    this.stateSubject.next({ ...currentState, isPaused: false });
-    this.startTimer();
+  pauseWorkout(): void {
+    if (!this.active || this.paused) return;
+    this.pump();
+    if (!this.active) return; // the last block ended while catching up
+    this.paused = true;
+    this.lastTickAt = null;
+    this.stopClock();
+    // Hold no resistance while stopped: restarting against an ERG load is a wall.
+    this.bluetooth.setTargetPower(null);
+    this.wakeLock.disable();
+    this.checkpoint();
+    this.emit();
   }
 
-  stopWorkout() {
-    this.stopTimer();
-    this.metricsSubscription?.unsubscribe();
-    const state = this.stateSubject.value;
-
-    if (state.isActive && state.training) {
-      // Archive the current partial block
-      this.archiveCurrentBlock();
-      const finalState = this.stateSubject.value; // Get updated state with last block archived
-
-      const summary: SessionSummary = {
-        title: state.training.title,
-        totalDuration: finalState.elapsedTotalSeconds,
-        avgPower: finalState.averages.power,
-        avgHR: finalState.averages.heartRate,
-        avgCadence: finalState.averages.cadence,
-        avgSpeed: finalState.averages.speed,
-        blockSummaries: finalState.blockSummaries,
-        history: finalState.history,
-        sportType: state.training.sportType,
-        scheduledWorkoutId: state.scheduledWorkoutId || undefined,
-      };
-
-      this.stateSubject.next({
-        ...finalState,
-        isActive: false,
-        isPaused: false,
-        finalSummary: summary,
-      });
+  skipBlock(): void {
+    if (!this.active || !this.rec) return;
+    this.pump();
+    if (!this.active) return;
+    if (this.rec.skip()) {
+      this.applyTarget();
+      this.checkpoint();
+      this.emit();
     } else {
-      this.stateSubject.next({ ...state, isActive: false, isPaused: false });
+      this.finish();
     }
   }
 
-  private archiveCurrentBlock() {
-    const state = this.stateSubject.value;
-    if (!state.training) return;
-
-    const block = state.flatBlocks[state.currentBlockIndex];
-    const ftp = 250; // Mock FTP or get from training service if needed. Using 250 as placeholder like in TrainingService
-
-    // Calculate target power for archiving (simple version)
-    const target =
-      block.type === 'RAMP'
-        ? Math.round(((((block.intensityStart || 0) + (block.intensityEnd || 0)) / 2) * ftp) / 100)
-        : Math.round(((block.intensityTarget || 0) * ftp) / 100);
-
-    const duration = block.durationSeconds || 0;
-    const actualDuration = duration - state.remainingBlockSeconds;
-    const summary: BlockSummary = {
-      label: block.label,
-      durationSeconds: actualDuration,
-      targetPower: target,
-      actualPower: state.currentBlockAverages.power,
-      actualCadence: state.currentBlockAverages.cadence,
-      actualHR: state.currentBlockAverages.heartRate,
-      type: block.type,
-      distanceMeters: Math.round(state.currentBlockAverages.speed * actualDuration * 10) / 10,
-    };
-
-    this.stateSubject.next({
-      ...state,
-      blockSummaries: [...state.blockSummaries, summary],
-    });
+  /** Ends the ride and saves it. */
+  stopWorkout(): void {
+    if (!this.active) return;
+    this.pump();
+    if (this.active) this.finish();
   }
 
-  skipBlock() {
-    const state = this.stateSubject.value;
-    if (!state.isActive || !state.training) return;
+  /** Ends the ride without saving anything. */
+  discardWorkout(): void {
+    this.reset();
+    this.metricsSub?.unsubscribe();
+    this.metricsSub = null;
+    clearCheckpoint();
+    this.emit();
+  }
 
-    const nextIndex = state.currentBlockIndex + 1;
-    if (nextIndex < state.flatBlocks.length) {
-      this.stateSubject.next({
-        ...state,
-        currentBlockIndex: nextIndex,
-        remainingBlockSeconds: state.flatBlocks[nextIndex].durationSeconds || 0,
-        currentBlockAverages: { power: 0, cadence: 0, heartRate: 0, speed: 0 },
-      });
-    } else {
-      this.stopWorkout();
+  /** Retries a save that failed (e.g. offline at the end of the ride). */
+  retrySave(): void {
+    if (this.saveStatus === 'error') this.save();
+  }
+
+  closeSummary(): void {
+    if (this.saveStatus === 'saving') return;
+    // An unsaved ride stays checkpointed: it comes back after a reload.
+    this.finalSummary = null;
+    this.rec = null;
+    this.emit();
+  }
+
+  private pump(): void {
+    const rec = this.rec;
+    if (!rec || !this.active || this.paused || this.lastTickAt === null) return;
+    const now = Date.now();
+    if (now - this.lastTickAt > MAX_CATCH_UP_MS) {
+      this.lastTickAt = now;
+      this.pauseWorkout();
+      return;
     }
-  }
-
-  private startTimer() {
-    this.timerSubscription?.unsubscribe();
-    this.timerSubscription = interval(1000).subscribe(() => {
-      this.tick();
-    });
-  }
-
-  private stopTimer() {
-    this.timerSubscription?.unsubscribe();
-  }
-
-  private tick() {
-    const state = this.stateSubject.value;
-    if (!state.training || state.isPaused) return;
-
-    let remaining = state.remainingBlockSeconds - 1;
-    let index = state.currentBlockIndex;
-    const elapsed = state.elapsedTotalSeconds + 1;
-
-    if (remaining <= 0) {
-      this.archiveCurrentBlock();
-      const updatedState = this.stateSubject.value; // Get state with archived block
-
-      index++;
-      if (index < state.flatBlocks.length) {
-        remaining = state.flatBlocks[index].durationSeconds || 0;
-        this.stateSubject.next({
-          ...updatedState,
-          currentBlockIndex: index,
-          remainingBlockSeconds: remaining,
-          elapsedTotalSeconds: elapsed,
-          currentBlockAverages: { power: 0, cadence: 0, heartRate: 0, speed: 0 },
-        });
-      } else {
-        this.stopWorkout();
+    let advanced = false;
+    while (now - this.lastTickAt >= 1000) {
+      this.lastTickAt += 1000;
+      advanced = true;
+      const sample = { ...this.bluetooth.currentMetrics, timestamp: new Date(this.lastTickAt) };
+      if (!rec.record(sample)) {
+        this.finish();
         return;
       }
-    } else {
-      this.stateSubject.next({
-        ...state,
-        currentBlockIndex: index,
-        remainingBlockSeconds: remaining,
-        elapsedTotalSeconds: elapsed,
-      });
+      if (rec.samples.length % CHECKPOINT_EVERY_SECONDS === 0) this.checkpoint();
+    }
+    if (advanced) {
+      this.applyTarget();
+      this.emit();
     }
   }
 
-  private subscribeToMetrics() {
-    this.metricsSubscription?.unsubscribe();
-    this.metricsSubscription = this.bluetoothService.metrics$.subscribe((metrics) => {
-      const state = this.stateSubject.value;
-      if (!state.isActive || state.isPaused) return;
+  private finish(): void {
+    this.stopClock();
+    this.active = false;
+    this.paused = true;
+    this.lastTickAt = null;
+    this.bluetooth.setTargetPower(null);
+    this.wakeLock.disable();
+    this.finalSummary = this.rec?.finish() ?? null;
+    if (this.finalSummary) {
+      // Kept until the save succeeds: a reload before then brings the ride back.
+      this.checkpoint();
+      this.emit();
+      this.save();
+    } else {
+      clearCheckpoint(); // nothing recorded, nothing to keep
+      this.rec = null;
+      this.emit();
+    }
+  }
 
-      const newHistory = [...state.history, metrics];
-
-      // Calculate averages
-      const totalPower = newHistory.reduce((acc, m) => acc + m.power, 0);
-      const totalCadence = newHistory.reduce((acc, m) => acc + m.cadence, 0);
-      const totalSpeed = newHistory.reduce((acc, m) => acc + m.speed, 0);
-      const hrSamples = newHistory.filter((m) => m.heartRate !== undefined);
-      const totalHR = hrSamples.reduce((acc, m) => acc + m.heartRate!, 0);
-      const count = newHistory.length;
-
-      // Current block metrics mapping
-      const blockDuration = state.flatBlocks[state.currentBlockIndex].durationSeconds || 0;
-      const samplesInBlock = Math.max(1, blockDuration - state.remainingBlockSeconds);
-      const blockHistory = newHistory.slice(-samplesInBlock);
-      const blockPower = Math.round(
-        blockHistory.reduce((acc, m) => acc + m.power, 0) / blockHistory.length,
-      );
-      const blockCadence = Math.round(
-        blockHistory.reduce((acc, m) => acc + m.cadence, 0) / blockHistory.length,
-      );
-      const blockSpeed = Number(
-        (blockHistory.reduce((acc, m) => acc + m.speed, 0) / blockHistory.length).toFixed(1),
-      );
-      const blockHRSamples = blockHistory.filter((m) => m.heartRate !== undefined);
-      const blockHR =
-        blockHRSamples.length > 0
-          ? Math.round(
-              blockHRSamples.reduce((acc, m) => acc + m.heartRate!, 0) / blockHRSamples.length,
-            )
-          : 0;
-
-      this.stateSubject.next({
-        ...state,
-        history: newHistory,
-        averages: {
-          power: Math.round(totalPower / count),
-          cadence: Math.round(totalCadence / count),
-          speed: Number((totalSpeed / count).toFixed(1)),
-          heartRate: hrSamples.length > 0 ? Math.round(totalHR / hrSamples.length) : 0,
+  private save(): void {
+    const summary = this.finalSummary;
+    if (!summary || this.saveStatus === 'saving' || this.saveStatus === 'saved') return;
+    this.saveStatus = 'saving';
+    this.emit();
+    this.historyService
+      .saveSession(summary, undefined, summary.completedAt)
+      .pipe(take(1))
+      .subscribe({
+        next: () => {
+          if (this.finalSummary !== summary) return; // a new ride started meanwhile
+          this.saveStatus = 'saved';
+          clearCheckpoint();
+          this.emit();
         },
-        currentBlockAverages: {
-          power: blockPower,
-          cadence: blockCadence,
-          heartRate: blockHR,
-          speed: blockSpeed,
+        error: () => {
+          if (this.finalSummary !== summary) return;
+          // The error interceptor already told the user; keep the ride for a retry.
+          this.saveStatus = 'error';
+          this.emit();
         },
       });
-    });
+  }
+
+  private applyTarget(): void {
+    const live = this.active && !this.paused;
+    this.bluetooth.setTargetPower(live ? (this.rec?.currentTarget() ?? null) : null);
+  }
+
+  private targetAt(training: Training, block: WorkoutBlock | undefined, s: number) {
+    const ftp = this.auth.currentUser?.ftp || this.trainingService.currentFtp || null;
+    return targetWattsAt(training, block, s, ftp);
+  }
+
+  /** Distance-only blocks get an estimated duration; blocks with neither stay open-ended. */
+  private withDuration(block: WorkoutBlock, training: Training): WorkoutBlock {
+    if ((block.durationSeconds ?? 0) > 0) return block;
+    const estimate = this.durations.estimateDuration(block, training, null);
+    return estimate > 0 ? { ...block, durationSeconds: estimate } : block;
+  }
+
+  private listenToSensors(): void {
+    this.metricsSub?.unsubscribe();
+    this.metricsSub = this.bluetooth.metrics$.subscribe(() => this.pump());
+  }
+
+  private stopClock(): void {
+    this.clock?.unsubscribe();
+    this.clock = null;
+  }
+
+  private reset(): void {
+    this.stopClock();
+    this.bluetooth.setTargetPower(null);
+    this.wakeLock.disable();
+    this.rec = null;
+    this.active = false;
+    this.paused = true;
+    this.lastTickAt = null;
+    this.finalSummary = null;
+    this.saveStatus = 'idle';
+    this.recovered = false;
+  }
+
+  private checkpoint(): void {
+    const userId = this.auth.currentUser?.id;
+    if (userId && this.rec && this.rec.samples.length > 0) {
+      saveCheckpoint(this.rec.toCheckpoint(userId));
+    }
+  }
+
+  /** Brings back a ride interrupted by a reload or crash, paused, ready to resume or save. */
+  private restore(userId: string): void {
+    if (this.active) return;
+    const cp = loadCheckpoint(userId);
+    if (!cp || cp.history.length === 0 || cp.flatBlocks.length === 0) return;
+    this.reset();
+    this.rec = WorkoutRecording.fromCheckpoint(cp, (block, s) =>
+      this.targetAt(cp.training, block, s),
+    );
+    this.active = true;
+    this.recovered = true;
+    this.listenToSensors();
+    this.emit();
+  }
+
+  private emit(): void {
+    this.stateSubject.next(this.buildState());
+  }
+
+  private buildState(): ActiveSessionState {
+    const rec = this.rec;
+    return {
+      training: rec?.training ?? null,
+      currentBlockIndex: rec?.blockIndex ?? 0,
+      remainingBlockSeconds: rec?.remainingBlockSeconds ?? 0,
+      blockElapsedSeconds: rec?.blockElapsed ?? 0,
+      elapsedTotalSeconds: rec?.samples.length ?? 0,
+      isActive: this.active,
+      isPaused: this.active && this.paused,
+      flatBlocks: rec?.flatBlocks ?? [],
+      history: rec?.samples ?? [],
+      blockSummaries: rec?.blockSummaries ?? [],
+      finalSummary: this.finalSummary,
+      scheduledWorkoutId: rec?.scheduledWorkoutId ?? null,
+      averages: rec?.session.averages() ?? ZERO_AVERAGES,
+      currentBlockAverages: rec?.blockAverages() ?? ZERO_AVERAGES,
+      targetWatts: this.active ? (rec?.currentTarget() ?? null) : null,
+      saveStatus: this.saveStatus,
+      recovered: this.recovered,
+    };
   }
 }

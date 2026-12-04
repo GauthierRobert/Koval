@@ -8,8 +8,11 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { BlockSummary, SessionSummary } from '../../../../services/workout-execution.service';
-import { AuthService } from '../../../../services/auth.service';
+import {
+  BlockSummary,
+  SaveStatus,
+  SessionSummary,
+} from '../../../../services/workout-execution.service';
 import { FitExportService } from '../../../../services/fit-export.service';
 import { formatTimeMS } from '../../../shared/format/format.utils';
 
@@ -23,8 +26,9 @@ import { formatTimeMS } from '../../../shared/format/format.utils';
 })
 export class SessionSummaryComponent {
   @Input() summary!: SessionSummary;
+  @Input() saveStatus: SaveStatus = 'idle';
   @Output() closed = new EventEmitter<void>();
-  private authService = inject(AuthService);
+  @Output() retrySave = new EventEmitter<void>();
   private fitExport = inject(FitExportService);
   private translate = inject(TranslateService);
 
@@ -33,7 +37,7 @@ export class SessionSummaryComponent {
   }
 
   getDelta(block: BlockSummary): number {
-    if (block.targetPower === 0) return 0;
+    if (!block.targetPower) return 0;
     const diff = block.actualPower - block.targetPower;
     return Math.round((diff / block.targetPower) * 100);
   }
@@ -53,7 +57,7 @@ export class SessionSummaryComponent {
   }
 
   downloadFit(): void {
-    this.fitExport.exportSession(this.summary);
+    this.fitExport.exportSession(this.summary, this.summary.completedAt ?? new Date());
   }
 
   formatIntensity(watts: number): string {
