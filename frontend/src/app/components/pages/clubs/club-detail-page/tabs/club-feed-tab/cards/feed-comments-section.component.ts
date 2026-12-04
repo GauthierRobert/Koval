@@ -13,6 +13,7 @@ import { FeedCommentEntry, ReactionEmoji } from '../../../../../../../services/c
 import { KovalMentionInputComponent } from '../../../../../../shared/koval-mention-input/koval-mention-input.component';
 import { KovalMentionTextComponent } from '../../../../../../shared/koval-mention-text/koval-mention-text.component';
 import { FeedReactionBarComponent } from '../../../../../../shared/feed-reaction-bar/feed-reaction-bar.component';
+import { feedTimeAgo } from './feed-time';
 
 interface CommentReplyEvent {
   eventId: string;
@@ -40,90 +41,78 @@ interface CommentReactionEvent {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="comments-section">
-      <button
-        data-testid="comments-toggle"
-        class="comments-toggle"
-        (click)="toggleExpanded($event)"
+    <button
+      type="button"
+      data-testid="comments-toggle"
+      class="toggle"
+      [attr.aria-expanded]="expanded"
+      (click)="toggleExpanded($event)"
+    >
+      <svg
+        width="15"
+        height="15"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        aria-hidden="true"
       >
-        <svg
-          width="14"
-          height="14"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-        </svg>
-        @if (commentCount === 1) {
-          {{ 'CLUB_FEED.COMMENT_COUNT_ONE' | translate }}
-        } @else {
-          {{ 'CLUB_FEED.COMMENT_COUNT' | translate: { count: commentCount } }}
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+      </svg>
+      @if (commentCount === 0) {
+        {{ 'CLUB_FEED.COMMENT_ACTION' | translate }}
+      } @else if (commentCount === 1) {
+        {{ 'CLUB_FEED.COMMENT_COUNT_ONE' | translate }}
+      } @else {
+        {{ 'CLUB_FEED.COMMENT_COUNT' | translate: { count: commentCount } }}
+      }
+    </button>
+
+    @if (expanded) {
+      <div class="thread">
+        @for (parent of topLevelComments; track parent.id) {
+          <div class="thread-item">
+            <ng-container
+              [ngTemplateOutlet]="commentTpl"
+              [ngTemplateOutletContext]="{ c: parent, isReply: false }"
+            />
+
+            @for (reply of repliesOf(parent.id); track reply.id) {
+              <div class="reply">
+                <ng-container
+                  [ngTemplateOutlet]="commentTpl"
+                  [ngTemplateOutletContext]="{ c: reply, isReply: true }"
+                />
+              </div>
+            }
+
+            @if (replyOpenFor === parent.id) {
+              <div class="input-row reply" data-testid="reply-input-row">
+                <app-koval-mention-input
+                  [clubId]="clubId"
+                  [placeholder]="'CLUB_FEED.REPLY_PLACEHOLDER' | translate"
+                  [value]="replyText"
+                  [resetSignal]="replyResetTick"
+                  testId="reply-input"
+                  (textChange)="replyText = $event"
+                  (mentionsChange)="replyMentionIds = $event"
+                  (submitted)="submitReply(parent)"
+                />
+                <button
+                  type="button"
+                  data-testid="reply-post-btn"
+                  class="btn-secondary small post"
+                  [disabled]="!replyText.trim()"
+                  (click)="submitReply(parent); $event.stopPropagation()"
+                >
+                  {{ 'CLUB_FEED.COMMENT_POST' | translate }}
+                </button>
+              </div>
+            }
+          </div>
         }
-        <svg
-          class="expand-chevron"
-          [class.rotated]="expanded"
-          width="12"
-          height="12"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <polyline points="6 9 12 15 18 9" />
-        </svg>
-      </button>
 
-      @if (expanded) {
-        <div class="comments-list">
-          @for (parent of topLevelComments; track parent.id) {
-            <div class="comment-thread">
-              <ng-container
-                [ngTemplateOutlet]="commentTpl"
-                [ngTemplateOutletContext]="{ c: parent, isReply: false }"
-              />
-
-              @for (reply of repliesOf(parent.id); track reply.id) {
-                <div class="reply-row">
-                  <ng-container
-                    [ngTemplateOutlet]="commentTpl"
-                    [ngTemplateOutletContext]="{ c: reply, isReply: true }"
-                  />
-                </div>
-              }
-
-              @if (replyOpenFor === parent.id) {
-                <div class="reply-input-row" data-testid="reply-input-row">
-                  <app-koval-mention-input
-                    [clubId]="clubId"
-                    [placeholder]="'CLUB_FEED.REPLY_PLACEHOLDER' | translate"
-                    [value]="replyText"
-                    [resetSignal]="replyResetTick"
-                    testId="reply-input"
-                    (textChange)="replyText = $event"
-                    (mentionsChange)="replyMentionIds = $event"
-                    (submitted)="submitReply(parent)"
-                  />
-                  <button
-                    data-testid="reply-post-btn"
-                    class="comment-post-btn"
-                    [disabled]="!replyText.trim()"
-                    (click)="submitReply(parent); $event.stopPropagation()"
-                  >
-                    {{ 'CLUB_FEED.COMMENT_POST' | translate }}
-                  </button>
-                </div>
-              }
-            </div>
-          }
-        </div>
-
-        <div class="comment-input-row">
+        <div class="input-row">
           <app-koval-mention-input
             [clubId]="clubId"
             [placeholder]="'CLUB_FEED.COMMENT_PLACEHOLDER' | translate"
@@ -135,82 +124,92 @@ interface CommentReactionEvent {
             (submitted)="submitComment()"
           />
           <button
+            type="button"
             data-testid="comment-post-btn"
-            class="comment-post-btn"
+            class="btn-secondary small post"
             [disabled]="!commentText.trim()"
             (click)="submitComment(); $event.stopPropagation()"
           >
             {{ 'CLUB_FEED.COMMENT_POST' | translate }}
           </button>
         </div>
-      }
-    </div>
+      </div>
+    }
 
     <ng-template #commentTpl let-c="c" let-isReply="isReply">
-      <div class="comment-item" [class.reply-item]="isReply">
-        <div class="comment-avatar">
+      <div class="comment" [class.comment--reply]="isReply">
+        <span class="avatar" aria-hidden="true">
           @if (c.profilePicture) {
-            <img [src]="c.profilePicture" [alt]="c.displayName" />
+            <img [src]="c.profilePicture" alt="" />
           } @else {
             {{ c.displayName.charAt(0).toUpperCase() }}
           }
-        </div>
-        <div class="comment-body">
-          <div class="comment-meta">
-            <span class="comment-author">{{ c.displayName }}</span>
-            <span class="comment-time">{{ relativeTime(c.createdAt) }}</span>
-            @if (c.updatedAt) {
-              <span class="comment-edited">Ã‚Â· {{ 'CLUB_FEED.EDITED' | translate }}</span>
+        </span>
+        <div class="comment-main">
+          <div class="bubble">
+            <div class="meta">
+              <span class="author">{{ c.displayName }}</span>
+              <span class="time">{{ timeAgo(c.createdAt) }}</span>
+              @if (c.updatedAt) {
+                <span class="time">({{ 'CLUB_FEED.EDITED' | translate }})</span>
+              }
+            </div>
+            @if (editingId === c.id) {
+              <div class="edit-row">
+                <input
+                  type="text"
+                  [attr.aria-label]="'COMMON.EDIT' | translate"
+                  [(ngModel)]="editText"
+                  (keydown.enter)="confirmEdit(c)"
+                  (keydown.escape)="cancelEdit()"
+                  (click)="$event.stopPropagation()"
+                />
+                <button
+                  type="button"
+                  class="btn-primary small"
+                  [disabled]="!editText.trim() || editText.trim() === c.content"
+                  (click)="confirmEdit(c); $event.stopPropagation()"
+                >
+                  {{ 'COMMON.SAVE' | translate }}
+                </button>
+                <button
+                  type="button"
+                  class="btn-ghost small"
+                  (click)="cancelEdit(); $event.stopPropagation()"
+                >
+                  {{ 'COMMON.CANCEL' | translate }}
+                </button>
+              </div>
+            } @else {
+              <div class="text">
+                <app-koval-mention-text [text]="c.content" [mentions]="c.mentions ?? []" />
+              </div>
             }
           </div>
-          @if (editingId === c.id) {
-            <div class="comment-edit-row">
-              <input
-                class="comment-input"
-                [(ngModel)]="editText"
-                (keydown.enter)="confirmEdit(c)"
-                (keydown.escape)="cancelEdit()"
-                (click)="$event.stopPropagation()"
+          @if (editingId !== c.id) {
+            <div class="actions">
+              <app-feed-reaction-bar
+                [reactions]="c.reactions"
+                [currentUserId]="currentUserId"
+                (toggled)="onCommentReact(c, $event)"
               />
-              <button
-                class="comment-action-btn comment-action-btn--primary"
-                [disabled]="!editText.trim() || editText.trim() === c.content"
-                (click)="confirmEdit(c); $event.stopPropagation()"
-              >
-                {{ 'COMMON.SAVE' | translate }}
-              </button>
-              <button class="comment-action-btn" (click)="cancelEdit(); $event.stopPropagation()">
-                {{ 'COMMON.CANCEL' | translate }}
-              </button>
-            </div>
-          } @else {
-            <div class="comment-text">
-              <app-koval-mention-text [text]="c.content" [mentions]="c.mentions ?? []" />
-            </div>
-            <app-feed-reaction-bar
-              [reactions]="c.reactions"
-              [currentUserId]="currentUserId"
-              (toggled)="onCommentReact(c, $event)"
-            />
-            <div class="comment-actions">
               @if (!isReply) {
                 <button
+                  type="button"
                   data-testid="reply-btn"
-                  class="comment-action-link"
+                  class="link"
                   (click)="openReply(c); $event.stopPropagation()"
                 >
                   {{ 'CLUB_FEED.REPLY' | translate }}
                 </button>
               }
               @if (c.userId === currentUserId) {
-                <button
-                  class="comment-action-link"
-                  (click)="startEdit(c); $event.stopPropagation()"
-                >
+                <button type="button" class="link" (click)="startEdit(c); $event.stopPropagation()">
                   {{ 'COMMON.EDIT' | translate }}
                 </button>
                 <button
-                  class="comment-action-link comment-action-link--danger"
+                  type="button"
+                  class="link link--danger"
                   (click)="confirmDelete(c); $event.stopPropagation()"
                 >
                   {{ 'COMMON.DELETE' | translate }}
@@ -222,196 +221,7 @@ interface CommentReactionEvent {
       </div>
     </ng-template>
   `,
-  styles: `
-    .comments-section {
-      margin-top: var(--space-sm);
-      padding-top: var(--space-sm);
-      border-top: 1px solid var(--glass-border);
-    }
-    .comments-toggle {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      background: none;
-      border: none;
-      color: var(--text-muted);
-      font-size: var(--text-xs);
-      cursor: pointer;
-      padding: 0;
-    }
-    .comments-toggle:hover {
-      color: var(--text-color);
-    }
-    .expand-chevron {
-      transition: transform 0.2s;
-    }
-    .expand-chevron.rotated {
-      transform: rotate(180deg);
-    }
-    .comments-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      margin-top: var(--space-sm);
-    }
-    .comment-thread {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .reply-row {
-      padding-left: 32px;
-      border-left: 2px solid var(--glass-border);
-    }
-    .reply-input-row {
-      display: flex;
-      gap: 6px;
-      padding-left: 32px;
-      align-items: flex-start;
-    }
-    .comment-item {
-      display: flex;
-      gap: var(--space-sm);
-    }
-    .comment-avatar {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      background: var(--surface-elevated);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 9px;
-      font-weight: 600;
-      color: var(--text-muted);
-      overflow: hidden;
-      flex-shrink: 0;
-    }
-    .comment-avatar img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-    .comment-body {
-      flex: 1;
-      min-width: 0;
-    }
-    .comment-meta {
-      display: flex;
-      align-items: center;
-      gap: var(--space-xs);
-    }
-    .comment-author {
-      font-size: var(--text-xs);
-      font-weight: 600;
-      color: var(--text-color);
-    }
-    .comment-time {
-      font-size: 9px;
-      color: var(--text-muted);
-      font-family: monospace;
-    }
-    .comment-edited {
-      font-size: 9px;
-      color: var(--text-muted);
-      font-style: italic;
-    }
-    .comment-text {
-      font-size: var(--text-xs);
-      color: var(--text-color);
-      line-height: 1.4;
-      word-break: break-word;
-    }
-    .comment-actions {
-      display: flex;
-      gap: 8px;
-      margin-top: 2px;
-    }
-    .comment-action-link {
-      background: none;
-      border: none;
-      padding: 0;
-      font-size: 10px;
-      color: var(--text-muted);
-      cursor: pointer;
-      font-weight: 500;
-    }
-    .comment-action-link:hover {
-      color: var(--accent-text);
-    }
-    .comment-action-link--danger:hover {
-      color: var(--danger-color);
-    }
-    .comment-edit-row {
-      display: flex;
-      gap: 6px;
-      margin-top: 2px;
-      align-items: center;
-      flex-wrap: wrap;
-    }
-    .comment-action-btn {
-      background: var(--surface-elevated);
-      border: 1px solid var(--glass-border);
-      border-radius: var(--radius-sm);
-      padding: 4px 8px;
-      font-size: 10px;
-      color: var(--text-color);
-      cursor: pointer;
-      font-weight: 600;
-    }
-    .comment-action-btn:hover {
-      background: var(--glass-bg);
-    }
-    .comment-action-btn--primary {
-      background: var(--accent-color);
-      color: #000;
-      border-color: var(--accent-color);
-    }
-    .comment-action-btn--primary:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-    }
-    .comment-input-row {
-      display: flex;
-      gap: 6px;
-      margin-top: var(--space-sm);
-      align-items: flex-start;
-    }
-    .comment-input {
-      flex: 1;
-      background: var(--surface-elevated);
-      border: 1px solid var(--glass-border);
-      border-radius: var(--radius-sm);
-      padding: 6px 10px;
-      font-size: var(--text-xs);
-      color: var(--text-color);
-      outline: none;
-    }
-    .comment-input::placeholder {
-      color: var(--text-muted);
-    }
-    .comment-input:focus {
-      border-color: var(--accent-color);
-    }
-    .comment-post-btn {
-      background: var(--accent-color);
-      color: #000;
-      border: none;
-      border-radius: var(--radius-sm);
-      padding: 6px 12px;
-      font-size: var(--text-xs);
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .comment-post-btn:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-    }
-    .comment-post-btn:hover:not(:disabled) {
-      opacity: 0.9;
-    }
-  `,
+  styleUrl: './feed-comments-section.component.css',
 })
 export class FeedCommentsSectionComponent {
   @Input({ required: true }) clubId!: string;
@@ -527,15 +337,7 @@ export class FeedCommentsSectionComponent {
     this.commentDeleted.emit({ eventId: this.eventId, commentId: c.id });
   }
 
-  relativeTime(dateStr?: string): string {
-    if (!dateStr) return '';
-    const diff = Date.now() - new Date(dateStr).getTime();
-    const mins = Math.floor(diff / 60000);
-    if (mins < 1) return 'now';
-    if (mins < 60) return `${mins}m`;
-    const hours = Math.floor(mins / 60);
-    if (hours < 24) return `${hours}h`;
-    const days = Math.floor(hours / 24);
-    return `${days}d`;
+  timeAgo(dateStr?: string): string {
+    return feedTimeAgo(dateStr);
   }
 }

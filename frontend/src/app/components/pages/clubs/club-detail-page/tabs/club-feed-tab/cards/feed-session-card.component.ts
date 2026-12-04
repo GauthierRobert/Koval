@@ -4,196 +4,230 @@ import { TranslateModule } from '@ngx-translate/core';
 import { ClubTrainingSession } from '../../../../../../../models/club.model';
 import { SportIconComponent } from '../../../../../../shared/sport-icon/sport-icon.component';
 import { SessionParticipation } from '../../../../../../../services/club/club-session-participation.service';
-import { formatSessionTime } from '../../../../../../../utils/club-session-date';
+import { uiLocale } from '../../../../../../../utils/locale.util';
 
+/**
+ * One session in the feed's "This week" rail: date block, title, time and attendance,
+ * with the join / leave action always in reach. Clicking the row reveals the details.
+ */
 @Component({
   selector: 'app-feed-session-card',
   standalone: true,
   imports: [CommonModule, TranslateModule, SportIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div
-      class="session-card"
-      [class.session-card--cancelled]="session.cancelled"
-      [class.session-card--selected]="selected"
-      (click)="selectionToggle.emit(session.id)"
-    >
-      <div class="session-row">
-        <app-sport-icon [sport]="$any(session.sport ?? 'CYCLING')" [size]="14" />
-        <div class="session-info">
-          <span class="session-title">{{ session.title }}</span>
-          <span class="session-time">{{ formattedTime }}</span>
-        </div>
-        <div class="session-meta">
-          <span class="participant-count"
-            >{{ session.participantIds.length }}
+    <div class="row" [class.row--cancelled]="session.cancelled" [class.row--open]="selected">
+      <button
+        type="button"
+        class="row-main"
+        [attr.aria-expanded]="selected"
+        (click)="selectionToggle.emit(session.id)"
+      >
+        <span class="date" aria-hidden="true">
+          <span class="date-day">{{ weekday }}</span>
+          <span class="date-num">{{ dayOfMonth }}</span>
+        </span>
+        <span class="info">
+          <span class="title">
+            <app-sport-icon [sport]="$any(session.sport ?? 'CYCLING')" [size]="13" />
+            {{ session.title }}
+          </span>
+          <span class="meta">
+            {{ time }} ·
+            {{ 'CLUB_FEED.GOING_COUNT' | translate: { count: session.participantIds.length } }}
             @if (session.maxParticipants) {
-              /{{ session.maxParticipants }}
+              / {{ session.maxParticipants }}
+            }
+            @if (session.recurringTemplateId) {
+              · {{ 'CLUB_FEED.WEEKLY' | translate }}
             }
           </span>
-          @if (participation.joined) {
-            <span class="joined-pill">{{ 'CLUB_FEED.JOINED' | translate }}</span>
-          } @else if (participation.onWaitingList) {
-            <span class="waiting-pill">{{
-              'CLUB_SESSIONS.WAITING_LIST_POSITION'
-                | translate: { position: participation.waitingListPosition }
-            }}</span>
-          } @else if (participation.full) {
-            <span class="full-pill">{{ 'CLUB_SESSIONS.BADGE_FULL' | translate }}</span>
-          }
-        </div>
+        </span>
+      </button>
+
+      <div class="status">
+        @if (session.cancelled) {
+          <span class="ui-tag ui-tag--danger">{{ 'CLUB_FEED.CANCELLED' | translate }}</span>
+        } @else if (participation.joined) {
+          <span class="going">
+            <svg
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+              aria-hidden="true"
+            >
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+            {{ 'CLUB_FEED.JOINED' | translate }}
+          </span>
+        } @else if (participation.onWaitingList) {
+          <span class="ui-tag">#{{ participation.waitingListPosition }}</span>
+        } @else {
+          <button
+            type="button"
+            class="btn-secondary small join"
+            (click)="join.emit(session.id); $event.stopPropagation()"
+          >
+            {{
+              participation.full
+                ? ('CLUB_FEED.JOIN_WAITLIST_SHORT' | translate)
+                : ('CLUB_FEED.JOIN' | translate)
+            }}
+          </button>
+        }
       </div>
 
       @if (selected) {
-        <div class="session-detail">
+        <div class="details">
           @if (session.location) {
-            <span class="detail-row">{{ session.location }}</span>
-          }
-          @if (session.description) {
-            <p class="detail-desc">{{ session.description }}</p>
+            <span class="detail">{{ session.location }}</span>
           }
           @if (session.durationMinutes) {
-            <span class="detail-row">{{ session.durationMinutes }} min</span>
+            <span class="detail">{{ session.durationMinutes }} min</span>
           }
-          <div class="detail-actions">
-            @if (!session.cancelled) {
-              @if (!participation.joined && !participation.onWaitingList) {
-                <button
-                  class="btn-primary small"
-                  (click)="join.emit(session.id); $event.stopPropagation()"
-                >
-                  {{
-                    participation.full
-                      ? ('CLUB_SESSIONS.BTN_JOIN_WAITING_LIST' | translate)
-                      : ('CLUB_FEED.JOIN' | translate)
-                  }}
-                </button>
-              } @else if (participation.joined) {
-                <button
-                  class="btn-ghost small"
-                  (click)="cancelRequest.emit(session.id); $event.stopPropagation()"
-                >
-                  {{ 'CLUB_FEED.CANCEL' | translate }}
-                </button>
-              } @else if (participation.onWaitingList) {
-                <button
-                  class="btn-ghost small"
-                  (click)="cancelRequest.emit(session.id); $event.stopPropagation()"
-                >
-                  {{ 'CLUB_SESSIONS.BTN_LEAVE_WAITING_LIST' | translate }}
-                </button>
-              }
-            } @else {
-              <span class="cancelled-label">{{ 'CLUB_FEED.CANCELLED' | translate }}</span>
-            }
-          </div>
+          @if (session.description) {
+            <p class="desc">{{ session.description }}</p>
+          }
+          @if (participation.onWaitingList) {
+            <span class="detail">{{
+              'CLUB_SESSIONS.WAITING_LIST_POSITION'
+                | translate: { position: participation.waitingListPosition }
+            }}</span>
+          }
+          @if (!session.cancelled && (participation.joined || participation.onWaitingList)) {
+            <button
+              type="button"
+              class="btn-ghost small leave"
+              (click)="cancelRequest.emit(session.id); $event.stopPropagation()"
+            >
+              {{
+                participation.onWaitingList
+                  ? ('CLUB_SESSIONS.BTN_LEAVE_WAITING_LIST' | translate)
+                  : ('CLUB_FEED.NOT_GOING' | translate)
+              }}
+            </button>
+          }
         </div>
       }
     </div>
   `,
   styles: `
-    .session-card {
-      background: var(--surface-elevated);
-      border: none;
-      border-radius: var(--radius-sm);
-      padding: 10px;
-      cursor: pointer;
-      transition: border-color 0.15s;
+    .row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 0 var(--space-sm);
+      padding: 6px 6px 6px 0;
+      border-radius: var(--radius-md);
     }
-    .session-card--cancelled {
-      opacity: 0.5;
+    .row--cancelled .row-main {
+      opacity: 0.55;
     }
-    .session-card--selected {
-      background: var(--accent-subtle);
-    }
-    .session-row {
+    .row-main {
       display: flex;
       align-items: center;
-      gap: var(--space-sm);
+      gap: 12px;
+      min-width: 0;
+      padding: 4px 6px;
+      background: none;
+      border: none;
+      border-radius: var(--radius-md);
+      font: inherit;
+      text-align: left;
+      color: inherit;
+      cursor: pointer;
     }
-    .session-info {
-      flex: 1;
+    .row-main:hover {
+      background: var(--overlay-5);
+    }
+    .date {
+      flex-shrink: 0;
+      width: 38px;
       display: flex;
       flex-direction: column;
+      align-items: center;
+      padding: 4px 0;
+      border-radius: var(--radius-sm);
+      background: var(--overlay-5);
+      line-height: 1.1;
+    }
+    .date-day {
+      font-size: var(--text-xs);
+      font-weight: var(--weight-semibold);
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .date-num {
+      font-size: var(--text-lg);
+      font-weight: var(--weight-bold);
+      color: var(--text-color);
+      font-variant-numeric: tabular-nums;
+    }
+    .info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
       min-width: 0;
     }
-    .session-title {
-      font-size: 11px;
-      font-weight: 600;
+    .title {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: var(--text-base);
+      font-weight: var(--weight-semibold);
       color: var(--text-color);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .session-time {
-      font-size: 9px;
+    .meta {
+      font-size: var(--text-sm);
       color: var(--text-muted);
-      font-family: monospace;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    .session-meta {
+    .status {
       display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 2px;
+      justify-content: flex-end;
     }
-    .participant-count {
-      font-size: 9px;
-      color: var(--text-muted);
-      font-family: monospace;
+    .join {
+      border-color: var(--glass-border);
     }
-    .joined-pill {
-      font-size: 8px;
-      font-weight: 700;
-      text-transform: uppercase;
-      padding: 1px 5px;
-      border-radius: 3px;
-      background: var(--success-subtle);
-      color: var(--success-color);
-    }
-    .waiting-pill {
-      font-size: 8px;
-      font-weight: 700;
-      padding: 1px 5px;
-      border-radius: 3px;
-      background: rgba(255, 157, 0, 0.15);
-      color: var(--accent-text);
-    }
-    .full-pill {
-      font-size: 8px;
-      font-weight: 700;
-      text-transform: uppercase;
-      padding: 1px 5px;
-      border-radius: 3px;
-      background: rgba(239, 68, 68, 0.15);
-      color: var(--danger);
-    }
-    .session-detail {
-      margin-top: var(--space-sm);
-      padding-top: var(--space-sm);
-      border-top: 1px solid var(--glass-border);
-      display: flex;
-      flex-direction: column;
+    .going {
+      display: inline-flex;
+      align-items: center;
       gap: 4px;
+      font-size: var(--text-sm);
+      font-weight: var(--weight-semibold);
+      color: var(--success-color);
+      white-space: nowrap;
     }
-    .detail-row {
-      font-size: var(--text-xs);
+    .details {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      padding: 4px 6px 6px 56px;
+    }
+    .detail {
+      font-size: var(--text-sm);
       color: var(--text-muted);
     }
-    .detail-desc {
-      font-size: var(--text-xs);
-      color: var(--text-color);
+    .desc {
       margin: 0;
-      line-height: 1.4;
+      font-size: var(--text-sm);
+      line-height: var(--leading-normal);
+      color: var(--text-color);
     }
-    .detail-actions {
-      display: flex;
-      gap: var(--space-sm);
-      margin-top: var(--space-xs);
-    }
-    .cancelled-label {
-      font-size: 10px;
-      font-weight: 600;
-      color: var(--danger);
+    .leave {
+      margin-top: 2px;
+      margin-left: -8px;
     }
   `,
 })
@@ -206,7 +240,20 @@ export class FeedSessionCardComponent {
   @Output() join = new EventEmitter<string>();
   @Output() cancelRequest = new EventEmitter<string>();
 
-  get formattedTime(): string {
-    return formatSessionTime(this.session.scheduledAt);
+  private get date(): Date | null {
+    const d = this.session.scheduledAt ? new Date(this.session.scheduledAt) : null;
+    return d && !isNaN(d.getTime()) ? d : null;
+  }
+
+  get weekday(): string {
+    return this.date?.toLocaleDateString(uiLocale(), { weekday: 'short' }) ?? '';
+  }
+
+  get dayOfMonth(): string {
+    return this.date ? String(this.date.getDate()) : '';
+  }
+
+  get time(): string {
+    return this.date?.toLocaleTimeString(uiLocale(), { hour: '2-digit', minute: '2-digit' }) ?? '';
   }
 }

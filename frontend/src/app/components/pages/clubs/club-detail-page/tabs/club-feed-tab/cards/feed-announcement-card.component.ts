@@ -18,6 +18,7 @@ import { KovalImageComponent } from '../../../../../../shared/koval-image/koval-
 import { KovalMentionTextComponent } from '../../../../../../shared/koval-mention-text/koval-mention-text.component';
 import { FeedReactionBarComponent } from '../../../../../../shared/feed-reaction-bar/feed-reaction-bar.component';
 import { FeedCommentsSectionComponent } from './feed-comments-section.component';
+import { feedTimeAgo } from './feed-time';
 
 @Component({
   selector: 'app-feed-announcement-card',
@@ -33,371 +34,230 @@ import { FeedCommentsSectionComponent } from './feed-comments-section.component'
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div data-testid="feed-event" class="feed-card feed-card--announcement">
-      <div class="announcement-header">
-        <div class="author-avatar">
+    <article data-testid="feed-event" class="fc">
+      <header class="fc-head">
+        <span class="fc-avatar" aria-hidden="true">
           @if (event.authorProfilePicture) {
-            <img [src]="event.authorProfilePicture" [alt]="event.authorName" />
+            <img [src]="event.authorProfilePicture" alt="" />
           } @else {
             {{ event.authorName?.charAt(0)?.toUpperCase() }}
           }
+        </span>
+        <div class="fc-who">
+          <span class="fc-name">{{ event.authorName }}</span>
+          <span class="fc-sub">{{ 'CLUB_FEED.ANNOUNCEMENT' | translate }}</span>
         </div>
-        <div class="author-info">
-          <span class="author-name">{{ event.authorName }}</span>
-          <span class="author-role">{{ 'CLUB_FEED.COACH' | translate }}</span>
-        </div>
-        <span class="announcement-time">{{ relativeTime(event.createdAt) }}</span>
         @if (isAuthor && !isEditing) {
-          <div class="ann-actions">
-            <button class="ann-action-link" (click)="startEdit()">
-              {{ 'COMMON.EDIT' | translate }}
-            </button>
-            <button class="ann-action-link ann-action-link--danger" (click)="onDelete()">
+          <div class="fc-menu">
+            <button type="button" (click)="startEdit()">{{ 'COMMON.EDIT' | translate }}</button>
+            <button type="button" class="danger" (click)="onDelete()">
               {{ 'COMMON.DELETE' | translate }}
             </button>
           </div>
         }
-      </div>
+        <time class="fc-time" [attr.datetime]="event.createdAt">{{
+          timeAgo(event.createdAt)
+        }}</time>
+      </header>
 
       @if (isEditing) {
-        <textarea
-          class="ann-edit-textarea"
-          [(ngModel)]="editText"
-          (keydown.escape)="cancelEdit()"
-          rows="4"
-        ></textarea>
-        <div class="ann-edit-actions">
-          <button class="composer-cancel" (click)="cancelEdit()">
-            {{ 'COMMON.CANCEL' | translate }}
-          </button>
-          <button
-            class="btn-primary"
-            [disabled]="!editText.trim() || editText.trim() === event.announcementContent"
-            (click)="confirmEdit()"
-          >
-            {{ 'COMMON.SAVE' | translate }}
-          </button>
+        <div class="edit">
+          <textarea
+            [attr.aria-label]="'COMMON.EDIT' | translate"
+            [(ngModel)]="editText"
+            (keydown.escape)="cancelEdit()"
+            rows="4"
+          ></textarea>
+          <div class="edit-actions">
+            <button type="button" class="btn-ghost small" (click)="cancelEdit()">
+              {{ 'COMMON.CANCEL' | translate }}
+            </button>
+            <button
+              type="button"
+              class="btn-primary small"
+              [disabled]="!editText.trim() || editText.trim() === event.announcementContent"
+              (click)="confirmEdit()"
+            >
+              {{ 'COMMON.SAVE' | translate }}
+            </button>
+          </div>
         </div>
       } @else {
-        <div class="announcement-content">
+        <div class="fc-text">
           <app-koval-mention-text
             [text]="event.announcementContent ?? ''"
             [mentions]="event.mentionRefs ?? []"
           />
           @if (event.updatedAt && event.updatedAt !== event.createdAt) {
-            <span class="ann-edited-tag">Ã‚Â· {{ 'CLUB_FEED.EDITED' | translate }}</span>
+            <span class="fc-edited">({{ 'CLUB_FEED.EDITED' | translate }})</span>
           }
         </div>
-      }
 
-      @if (!isEditing && imageAttachments().length > 0) {
-        <div class="ann-images" [class.ann-images--single]="imageAttachments().length === 1">
-          @for (a of imageAttachments(); track a.id) {
-            <a
-              class="ann-image-link"
-              [href]="a.file?.originalUrl"
-              target="_blank"
-              rel="noopener"
-              [attr.aria-label]="a.file?.originalFileName || ''"
-            >
-              <koval-image [media]="a.file" size="medium" [alt]="a.file?.originalFileName || ''" />
-            </a>
-          }
-        </div>
-      }
-
-      @if (!isEditing && fileAttachments().length > 0) {
-        <ul class="ann-files">
-          @for (a of fileAttachments(); track a.id) {
-            <li class="ann-file">
-              <span class="ann-file-icon">
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5z" />
-                  <polyline points="14 2 14 8 20 8" />
-                </svg>
-              </span>
-              <div class="ann-file-info">
-                <span class="ann-file-name" [title]="a.file?.originalFileName || ''">
-                  {{ a.file?.originalFileName || ('CLUB_FEED.DOWNLOAD' | translate) }}
-                </span>
-                <span class="ann-file-meta"
-                  >{{ formatBytes(a.file?.sizeBytes) }} Ã‚Â·
-                  {{ shortType(a.file?.contentType) }}</span
-                >
-              </div>
+        @if (imageAttachments().length > 0) {
+          <div class="images" [class.images--single]="imageAttachments().length === 1">
+            @for (a of imageAttachments(); track a.id) {
               <a
-                class="ann-file-dl"
+                class="image-link"
                 [href]="a.file?.originalUrl"
                 target="_blank"
                 rel="noopener"
-                [attr.aria-label]="'CLUB_FEED.DOWNLOAD' | translate"
-                [download]="a.file?.originalFileName || ''"
+                [attr.aria-label]="a.file?.originalFileName || ''"
               >
-                <svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                  <polyline points="7 10 12 15 17 10" />
-                  <line x1="12" y1="15" x2="12" y2="3" />
-                </svg>
+                <koval-image
+                  [media]="a.file"
+                  size="medium"
+                  [alt]="a.file?.originalFileName || ''"
+                />
               </a>
-            </li>
-          }
-        </ul>
+            }
+          </div>
+        }
+
+        @if (fileAttachments().length > 0) {
+          <ul class="files">
+            @for (a of fileAttachments(); track a.id) {
+              <li>
+                <a
+                  class="file"
+                  [href]="a.file?.originalUrl"
+                  target="_blank"
+                  rel="noopener"
+                  [download]="a.file?.originalFileName || ''"
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    aria-hidden="true"
+                  >
+                    <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5z" />
+                    <polyline points="14 2 14 8 20 8" />
+                  </svg>
+                  <span class="file-name" [title]="a.file?.originalFileName || ''">
+                    {{ a.file?.originalFileName || ('CLUB_FEED.DOWNLOAD' | translate) }}
+                  </span>
+                  <span class="file-meta"
+                    >{{ shortType(a.file?.contentType) }} ·
+                    {{ formatBytes(a.file?.sizeBytes) }}</span
+                  >
+                  <svg
+                    class="file-dl"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    aria-hidden="true"
+                  >
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="7 10 12 15 17 10" />
+                    <line x1="12" y1="15" x2="12" y2="3" />
+                  </svg>
+                </a>
+              </li>
+            }
+          </ul>
+        }
       }
 
-      <app-feed-reaction-bar
-        [reactions]="event.reactions"
-        [currentUserId]="currentUserId"
-        (toggled)="reacted.emit({ eventId: event.id, emoji: $event })"
-      />
-
-      <app-feed-comments-section
-        [clubId]="clubId"
-        [eventId]="event.id"
-        [comments]="event.comments ?? []"
-        [currentUserId]="currentUserId"
-        (commentSubmitted)="commentSubmitted.emit($event)"
-        (replySubmitted)="replySubmitted.emit($event)"
-        (commentEdited)="commentEdited.emit($event)"
-        (commentDeleted)="commentDeleted.emit($event)"
-        (commentReacted)="commentReacted.emit($event)"
-      />
-    </div>
+      <footer class="fc-foot">
+        <app-feed-reaction-bar
+          [reactions]="event.reactions"
+          [currentUserId]="currentUserId"
+          (toggled)="reacted.emit({ eventId: event.id, emoji: $event })"
+        />
+        <app-feed-comments-section
+          [clubId]="clubId"
+          [eventId]="event.id"
+          [comments]="event.comments ?? []"
+          [currentUserId]="currentUserId"
+          (commentSubmitted)="commentSubmitted.emit($event)"
+          (replySubmitted)="replySubmitted.emit($event)"
+          (commentEdited)="commentEdited.emit($event)"
+          (commentDeleted)="commentDeleted.emit($event)"
+          (commentReacted)="commentReacted.emit($event)"
+        />
+      </footer>
+    </article>
   `,
+  styleUrls: ['./feed-card.css'],
   styles: `
-    .feed-card--announcement {
-      background: var(--glass-bg);
-      border-radius: var(--radius-md);
-      padding: var(--space-md);
-    }
-    .announcement-header {
-      display: flex;
-      align-items: center;
-      gap: var(--space-sm);
-      margin-bottom: var(--space-sm);
-    }
-    .author-avatar {
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
-      background: var(--surface-elevated);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-muted);
-      overflow: hidden;
-      flex-shrink: 0;
-    }
-    .author-avatar img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-    .author-info {
-      flex: 1;
+    .edit {
       display: flex;
       flex-direction: column;
+      gap: var(--space-sm);
     }
-    .author-name {
-      font-size: var(--text-sm);
-      font-weight: 600;
-      color: var(--text-color);
-    }
-    .author-role {
-      font-size: 9px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--accent-text);
-    }
-    .announcement-time {
-      font-size: 9px;
-      color: var(--text-muted);
-      font-family: monospace;
-      white-space: nowrap;
-    }
-    .announcement-content {
-      font-size: var(--text-sm);
-      line-height: 1.5;
-      color: var(--text-color);
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-    .ann-edited-tag {
-      font-size: 9px;
-      color: var(--text-muted);
-      font-style: italic;
-      margin-left: 4px;
-    }
-
-    .ann-actions {
-      display: flex;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-    .ann-action-link {
-      background: none;
-      border: none;
-      padding: 0;
-      font-size: 10px;
-      color: var(--text-muted);
-      cursor: pointer;
-      font-weight: 500;
-    }
-    .ann-action-link:hover {
-      color: var(--accent-text);
-    }
-    .ann-action-link--danger:hover {
-      color: var(--danger-color);
-    }
-
-    .ann-edit-textarea {
+    .edit textarea {
       width: 100%;
-      background: var(--surface-elevated);
-      border: none;
-      border-radius: var(--radius-sm);
-      padding: 8px 10px;
-      font-size: var(--text-sm);
-      color: var(--text-color);
-      outline: none;
+      box-sizing: border-box;
       resize: vertical;
-      font-family: inherit;
     }
-    .ann-edit-textarea:focus {
-      border-color: var(--accent-color);
-    }
-    .ann-edit-actions {
+    .edit-actions {
       display: flex;
-      gap: 6px;
       justify-content: flex-end;
-      margin-top: var(--space-xs);
+      gap: var(--space-sm);
     }
-    .composer-cancel {
-      background: none;
-      border: none;
-      border-radius: var(--radius-sm);
-      padding: 6px 12px;
-      font-size: var(--text-xs);
-      color: var(--text-muted);
-      cursor: pointer;
-    }
-    .composer-cancel:hover {
-      color: var(--text-color);
-    }
-    .btn-primary {
-      background: var(--accent-color);
-      color: #000;
-      border: none;
-      border-radius: var(--radius-sm);
-      padding: 6px 12px;
-      font-size: var(--text-xs);
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .btn-primary:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-    }
-    .btn-primary:hover:not(:disabled) {
-      opacity: 0.9;
-    }
-
-    .ann-images {
+    .images {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 6px;
-      margin-top: var(--space-sm);
-      border-radius: var(--radius-sm);
-      overflow: hidden;
     }
-    .ann-images--single {
+    .images--single {
       grid-template-columns: 1fr;
-      max-width: 480px;
     }
-    .ann-image-link {
+    .image-link {
       display: block;
-      border-radius: var(--radius-sm);
+      border-radius: var(--radius-md);
       overflow: hidden;
       line-height: 0;
     }
-    .ann-image-link koval-image {
+    .image-link koval-image {
       display: block;
     }
-
-    .ann-files {
+    .files {
       list-style: none;
+      margin: 0;
       padding: 0;
-      margin: var(--space-sm) 0 0;
       display: flex;
       flex-direction: column;
       gap: 6px;
     }
-    .ann-file {
+    .file {
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 8px 10px;
-      background: var(--surface-elevated);
+      padding: 10px 12px;
       border: 1px solid var(--glass-border);
-      border-radius: var(--radius-sm);
-    }
-    .ann-file-icon {
-      color: var(--accent-text);
-      flex-shrink: 0;
-      display: inline-flex;
-    }
-    .ann-file-info {
-      flex: 1;
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-    }
-    .ann-file-name {
-      font-size: var(--text-xs);
-      font-weight: 600;
-      color: var(--text-color);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .ann-file-meta {
-      font-size: 9px;
-      color: var(--text-muted);
-      font-family: monospace;
-    }
-    .ann-file-dl {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 28px;
-      height: 28px;
-      border-radius: var(--radius-sm);
+      border-radius: var(--radius-md);
       color: var(--text-muted);
       text-decoration: none;
-      flex-shrink: 0;
+      transition: border-color var(--transition-fast);
     }
-    .ann-file-dl:hover {
-      background: var(--glass-bg);
-      color: var(--accent-text);
+    .file:hover {
+      border-color: var(--overlay-25);
+      color: var(--text-color);
+    }
+    .file-name {
+      flex: 1;
+      min-width: 0;
+      font-size: var(--text-base);
+      font-weight: var(--weight-medium);
+      color: var(--text-color);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .file-meta {
+      flex-shrink: 0;
+      font-size: var(--text-sm);
+      color: var(--text-dim);
+    }
+    .file-dl {
+      flex-shrink: 0;
     }
   `,
 })
@@ -507,15 +367,7 @@ export class FeedAnnouncementCardComponent {
     return slash >= 0 ? contentType.slice(slash + 1).toUpperCase() : contentType.toUpperCase();
   }
 
-  relativeTime(dateStr?: string): string {
-    if (!dateStr) return '';
-    const diff = Date.now() - new Date(dateStr).getTime();
-    const mins = Math.floor(diff / 60000);
-    if (mins < 1) return 'now';
-    if (mins < 60) return `${mins}m`;
-    const hours = Math.floor(mins / 60);
-    if (hours < 24) return `${hours}h`;
-    const days = Math.floor(hours / 24);
-    return `${days}d`;
+  timeAgo(dateStr?: string): string {
+    return feedTimeAgo(dateStr);
   }
 }

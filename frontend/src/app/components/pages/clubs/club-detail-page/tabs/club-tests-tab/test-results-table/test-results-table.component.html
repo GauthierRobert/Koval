@@ -1,0 +1,79 @@
+<div class="table-wrap">
+  <table class="table">
+    <thead>
+      <tr>
+        @if (competitionMode()) {
+          <th class="col-rank" scope="col">#</th>
+        }
+        <th scope="col">{{ 'CLUB_TESTS.ATHLETE' | translate }}</th>
+        @for (s of iteration().segments; track s.id) {
+          <th class="col-num" scope="col">{{ s.label }}</th>
+        }
+        @for (r of iteration().referenceUpdates; track r.id) {
+          <th class="col-num" scope="col">
+            {{ r.label || (targetLabelKey(r.target) | translate) }}
+          </th>
+        }
+        <th class="col-actions" scope="col">
+          <span class="sr-only">{{ 'COMMON.ACTIONS' | translate }}</span>
+        </th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (res of results(); track res.id) {
+        <tr [class.is-self]="res.athleteId === currentUserId()">
+          @if (competitionMode()) {
+            <td class="col-rank" [class.is-podium]="res.rank && res.rank <= 3">
+              {{ res.rank ?? '—' }}
+            </td>
+          }
+          <td class="col-athlete">
+            {{ res.athleteDisplayName ?? res.athleteId }}
+            @if (res.athleteId === currentUserId()) {
+              <span class="you">{{ 'CLUB_TESTS.YOU' | translate }}</span>
+            }
+          </td>
+          @for (s of iteration().segments; track s.id) {
+            <td class="col-num">{{ formatSegmentValue(s, res.segmentResults[s.id]?.value) }}</td>
+          }
+          @for (r of iteration().referenceUpdates; track r.id) {
+            <td class="col-num col-ref">
+              {{
+                res.computedReferences[r.id] !== undefined
+                  ? (res.computedReferences[r.id] | number: '1.0-1')
+                  : '—'
+              }}
+              @if (r.unit && res.computedReferences[r.id] !== undefined) {
+                <span class="unit">{{ r.unit }}</span>
+              }
+            </td>
+          }
+          <td class="col-actions">
+            @if (res.athleteId === currentUserId() || isCoach()) {
+              <div class="row-actions">
+                @if (iteration().referenceUpdates.length > 0) {
+                  <button
+                    type="button"
+                    class="link link--accent"
+                    (click)="apply.emit(res)"
+                    data-testid="btn-apply-refs"
+                  >
+                    {{ 'CLUB_TESTS.APPLY_REFS' | translate }}
+                  </button>
+                }
+                <button
+                  type="button"
+                  class="link"
+                  (click)="edit.emit(res)"
+                  data-testid="btn-edit-result"
+                >
+                  {{ 'CLUB_TESTS.EDIT_RESULT' | translate }}
+                </button>
+              </div>
+            }
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

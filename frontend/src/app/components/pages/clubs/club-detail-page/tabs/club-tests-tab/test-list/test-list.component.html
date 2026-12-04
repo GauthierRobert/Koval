@@ -1,113 +1,135 @@
-<header class="tests-header">
-  <div class="tests-header__text">
-    <h4 class="section-title">{{ 'CLUB_TESTS.TITLE' | translate }}</h4>
-    <p class="tests-header__subtitle">{{ 'CLUB_TESTS.SUBTITLE' | translate }}</p>
-    @if (tests.length > 0) {
-      <p class="tests-header__count">
-        {{
-          (tests.length === 1 ? 'CLUB_TESTS.COUNT_ONE' : 'CLUB_TESTS.COUNT_OTHER')
-            | translate: { count: tests.length }
-        }}
-      </p>
-    }
+@let isEmpty = !loading && tests.length === 0;
+
+<div class="ui-head">
+  <div class="ui-head__text">
+    <h2 class="ui-head__title">{{ 'CLUB_TESTS.TITLE' | translate }}</h2>
+    <p class="ui-head__sub">{{ 'CLUB_TESTS.SUBTITLE' | translate }}</p>
   </div>
-  @if (isCoach) {
-    <button class="btn-primary" data-testid="btn-create-test" (click)="startCreate()">
-      + {{ 'CLUB_TESTS.NEW_TEST' | translate }}
-    </button>
+  @if (isCoach && !isEmpty) {
+    <div class="ui-head__actions">
+      <button
+        type="button"
+        class="btn-primary"
+        data-testid="btn-create-test"
+        (click)="startCreate()"
+      >
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          aria-hidden="true"
+        >
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+        {{ 'CLUB_TESTS.NEW_TEST' | translate }}
+      </button>
+    </div>
   }
-</header>
+</div>
 
 @if (loading && tests.length === 0) {
-  <div class="empty-tab">
-    <div class="loading-pulse"></div>
-    <p>{{ 'CLUB_TESTS.LOADING' | translate }}</p>
+  <div class="ui-list" aria-busy="true">
+    @for (i of [0, 1, 2]; track i) {
+      <div class="row row--skeleton">
+        <div class="skeleton skeleton-block sk-title"></div>
+        <div class="skeleton skeleton-block sk-meta"></div>
+      </div>
+    }
   </div>
-} @else if (tests.length === 0) {
-  <div class="empty-tab empty-tab--rich">
+} @else if (isEmpty) {
+  <app-empty-state
+    [title]="'CLUB_TESTS.EMPTY' | translate"
+    [caption]="
+      (isCoach ? 'CLUB_TESTS.EMPTY_HINT_COACH' : 'CLUB_TESTS.EMPTY_HINT_ATHLETE') | translate
+    "
+  >
     <svg
-      width="44"
-      height="44"
+      icon
+      width="28"
+      height="28"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
       stroke-width="1.5"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      aria-hidden="true"
     >
       <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
-      <path d="M9 2h6a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z" />
+      <rect x="8" y="2" width="8" height="4" rx="1" />
       <path d="m9 14 2 2 4-4" />
     </svg>
-    <p class="empty-tab__title">{{ 'CLUB_TESTS.EMPTY' | translate }}</p>
-    <p class="empty-tab__hint">
-      {{ (isCoach ? 'CLUB_TESTS.EMPTY_HINT_COACH' : 'CLUB_TESTS.EMPTY_HINT_ATHLETE') | translate }}
-    </p>
     @if (isCoach) {
       <button
-        class="btn-primary empty-tab__cta"
+        type="button"
+        class="btn-primary"
         data-testid="btn-create-test-empty"
         (click)="startCreate()"
       >
-        + {{ 'CLUB_TESTS.NEW_TEST' | translate }}
+        {{ 'CLUB_TESTS.NEW_TEST' | translate }}
       </button>
     }
-  </div>
+  </app-empty-state>
 } @else {
-  <ul class="test-grid">
+  <ul class="ui-list" role="list">
     @for (t of tests; track trackById($index, t)) {
-      <li
-        class="test-card glass"
-        data-testid="test-card"
-        (click)="open.emit(t.id)"
-        (keydown.enter)="open.emit(t.id)"
-        (keydown.space)="open.emit(t.id)"
-        tabindex="0"
-        role="button"
-        [attr.aria-label]="t.name"
-      >
-        <div class="test-card__head">
-          <span class="test-card__name">{{ t.name }}</span>
-          <div class="test-card__badges">
-            @if (t.competitionMode) {
-              <span class="badge badge--competition">
-                {{ 'CLUB_TESTS.COMPETITION_BADGE' | translate }}
-              </span>
+      <li>
+        <button
+          type="button"
+          class="row"
+          [class.is-archived]="t.archived"
+          data-testid="test-card"
+          (click)="open.emit(t.id)"
+        >
+          <span class="row__main">
+            <span class="row__title">
+              <span class="row__name">{{ t.name }}</span>
+              @if (t.competitionMode) {
+                <span class="ui-tag">{{ 'CLUB_TESTS.COMPETITION_BADGE' | translate }}</span>
+              }
+              @if (t.archived) {
+                <span class="ui-tag">{{ 'CLUB_TESTS.ARCHIVED' | translate }}</span>
+              }
+            </span>
+            @if (t.description) {
+              <span class="row__desc">{{ t.description }}</span>
             }
-            @if (t.archived) {
-              <span class="badge badge--archived">
-                {{ 'CLUB_TESTS.ARCHIVED' | translate }}
+          </span>
+
+          <span class="row__side">
+            @if (t.currentIterationLabel) {
+              <span class="status">
+                <span class="status__dot" aria-hidden="true"></span>
+                {{ t.currentIterationLabel }}
               </span>
+            } @else {
+              <span class="status status--idle">{{ 'CLUB_TESTS.NOT_RUNNING' | translate }}</span>
             }
-          </div>
-        </div>
+            <span class="ui-meta">
+              <span>{{
+                (t.segmentCount === 1 ? 'CLUB_TESTS.EFFORTS_ONE' : 'CLUB_TESTS.EFFORTS_OTHER')
+                  | translate: { count: t.segmentCount }
+              }}</span>
+              <span>{{
+                (t.iterationCount === 1 ? 'CLUB_TESTS.RUNS_ONE' : 'CLUB_TESTS.RUNS_OTHER')
+                  | translate: { count: t.iterationCount }
+              }}</span>
+            </span>
+          </span>
 
-        @if (t.description) {
-          <p class="test-card__desc">{{ t.description }}</p>
-        }
-
-        <div class="test-card__stats">
-          <div class="stat-pill">
-            <span class="stat-pill__value mono">{{ t.segmentCount }}</span>
-            <span class="stat-pill__label">{{ 'CLUB_TESTS.SEGMENTS_LABEL' | translate }}</span>
-          </div>
-          <div class="stat-pill">
-            <span class="stat-pill__value mono">{{ t.ruleCount }}</span>
-            <span class="stat-pill__label">{{ 'CLUB_TESTS.RULES_LABEL' | translate }}</span>
-          </div>
-          <div class="stat-pill">
-            <span class="stat-pill__value mono">{{ t.iterationCount }}</span>
-            <span class="stat-pill__label">{{ 'CLUB_TESTS.ITERATIONS_LABEL' | translate }}</span>
-          </div>
-        </div>
-
-        @if (t.currentIterationLabel) {
-          <div class="test-card__iteration">
-            <span class="dot"></span>
-            {{ 'CLUB_TESTS.CURRENT_ITERATION' | translate: { label: t.currentIterationLabel } }}
-          </div>
-        }
+          <svg
+            class="row__chevron"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <path d="m9 18 6-6-6-6" />
+          </svg>
+        </button>
       </li>
     }
   </ul>

@@ -88,6 +88,10 @@
 .modal-shell-body {
   flex: 1 1 auto;
   min-height: 0;
+  /* Tall bodies scroll on their own so the footer stays visible. */
+  overflow-y: auto;
+  margin: 0 -4px;
+  padding: 0 4px;
 }
 
 .modal-shell-footer:empty {

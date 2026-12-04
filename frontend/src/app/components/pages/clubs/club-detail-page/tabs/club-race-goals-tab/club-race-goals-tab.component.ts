@@ -1,41 +1,45 @@
-import {
-  ChangeDetectionStrategy,
-  ChangeDetectorRef,
-  Component,
-  OnInit,
-  inject,
-} from '@angular/core';
-import { A11yModule } from '@angular/cdk/a11y';
+import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
+import { BehaviorSubject, combineLatest } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { AuthService } from '../../../../../../services/auth.service';
 import { ClubFeedService } from '../../../../../../services/club-feed.service';
 import { RaceGoal, RaceGoalService } from '../../../../../../services/race-goal.service';
 import { ClubRaceGoalResponse } from '../../../../../../models/club.model';
-import {
-  GoalTimelineComponent,
-  TimelineItem,
-  TimelinePriority,
-} from '../../../../../shared/goal-timeline/goal-timeline.component';
+import { ModalShellComponent } from '../../../../../shared/modal-shell/modal-shell.component';
+import { EmptyStateComponent } from '../../../../../shared/empty-state/empty-state.component';
+import { SportIconComponent } from '../../../../../shared/sport-icon/sport-icon.component';
 import { uiLocale } from '../../../../../../utils/locale.util';
-import { CloseOnEscapeDirective } from '../../../../../shared/close-on-escape/close-on-escape.directive';
+import { SeasonBoardComponent } from './season-board/season-board.component';
+import { ParticipantStackComponent } from './participant-stack.component';
+import {
+  AddRaceGoalForm,
+  AddRaceGoalModalComponent,
+} from './add-race-goal-modal/add-race-goal-modal.component';
+import { RaceRow, toRaceRows, toSeasonMonths } from './race-goals.utils';
 
 type ViewMode = 'timeline' | 'list';
-type AddPriority = 'A' | 'B' | 'C';
+
+/** A season runs 1 November → 31 October; races dated Jan–Oct belong to the previous November. */
+function currentSeasonStartYear(now = new Date()): number {
+  return now.getMonth() >= 10 ? now.getFullYear() : now.getFullYear() - 1;
+}
 
 @Component({
   selector: 'app-club-race-goals-tab',
   standalone: true,
   imports: [
-    A11yModule,
-    CloseOnEscapeDirective,
     CommonModule,
-    FormsModule,
+    RouterLink,
     TranslateModule,
-    GoalTimelineComponent,
+    ModalShellComponent,
+    EmptyStateComponent,
+    SportIconComponent,
+    SeasonBoardComponent,
+    ParticipantStackComponent,
+    AddRaceGoalModalComponent,
   ],
   templateUrl: './club-race-goals-tab.component.html',
   styleUrl: './club-race-goals-tab.component.css',
@@ -46,192 +50,83 @@ export class ClubRaceGoalsTabComponent implements OnInit {
   private raceGoalService = inject(RaceGoalService);
   private authService = inject(AuthService);
   private route = inject(ActivatedRoute);
-  private cdr = inject(ChangeDetectorRef);
 
-  raceGoals$ = this.clubFeedService.raceGoals$;
-  currentUserId$ = this.authService.user$.pipe(map((u) => u?.id ?? null));
+  readonly locale = uiLocale();
+  readonly currentSeason = currentSeasonStartYear();
+  readonly season$ = new BehaviorSubject<number>(this.currentSeason);
+  readonly view$ = new BehaviorSubject<ViewMode>('timeline');
+  readonly currentUserId$ = this.authService.user$.pipe(map((u) => u?.id ?? null));
 
-  /** Timeline as default per design. */
-  view: ViewMode = 'timeline';
+  readonly vm$ = combineLatest([this.clubFeedService.raceGoals$, this.season$]).pipe(
+    map(([goals, season]) => {
+      const rows = toRaceRows(goals);
+      return {
+        season,
+        rows,
+        months: toSeasonMonths(rows, season),
+        upcoming: rows.filter((r) => !r.isPast).length,
+        members: new Set(goals.flatMap((g) => g.participants.map((p) => p.userId))).size,
+      };
+    }),
+  );
 
-  /**
-   * A season runs 1 November → 1 November. `seasonStartYear` is the year the
-   * window opens in; races dated Jan–Oct belong to the previous November's season.
-   */
-  seasonStartYear = ClubRaceGoalsTabComponent.currentSeasonStartYear();
-  seasonStart = new Date(this.seasonStartYear, 10, 1);
-  seasonEnd = new Date(this.seasonStartYear + 1, 10, 1);
-
-  private static currentSeasonStartYear(): number {
-    const now = new Date();
-    return now.getMonth() >= 10 ? now.getFullYear() : now.getFullYear() - 1;
-  }
-
-  get seasonLabel(): string {
-    return `${this.seasonStartYear} – ${this.seasonStartYear + 1}`;
-  }
+  /** Race whose participant sheet is open. */
+  readonly selected$ = new BehaviorSubject<RaceRow | null>(null);
+  /** Race being added to the athlete's own goals. */
+  readonly adding$ = new BehaviorSubject<ClubRaceGoalResponse | null>(null);
+  readonly saving$ = new BehaviorSubject(false);
 
   ngOnInit(): void {
     this.reload();
   }
 
-  previousSeason(): void {
-    this.setSeason(this.seasonStartYear - 1);
+  seasonLabel(year: number): string {
+    return `${year}–${String(year + 1).slice(-2)}`;
   }
 
-  nextSeason(): void {
-    this.setSeason(this.seasonStartYear + 1);
-  }
-
-  private setSeason(year: number): void {
-    this.seasonStartYear = year;
-    this.seasonStart = new Date(year, 10, 1);
-    this.seasonEnd = new Date(year + 1, 10, 1);
+  shiftSeason(delta: number): void {
+    this.season$.next(this.season$.value + delta);
     this.reload();
-    this.cdr.markForCheck();
-  }
-
-  private reload(): void {
-    const clubId = this.clubId;
-    if (clubId) this.clubFeedService.loadRaceGoals(clubId, this.seasonStartYear);
-  }
-
-  private get clubId(): string | undefined {
-    return this.route.parent?.snapshot.params['id'] ?? this.route.snapshot.params['id'];
-  }
-
-  timelineItems$ = this.raceGoals$.pipe(
-    map((goals) =>
-      goals.map<TimelineItem<ClubRaceGoalResponse>>((g) => ({
-        id: this.rowKey(g),
-        title: g.title,
-        sport: g.sport,
-        raceDate: g.raceDate,
-        priority: this.derivePriority(g),
-        distanceCategory: g.distanceCategory,
-        data: g,
-      })),
-    ),
-  );
-
-  membersModalGoal: ClubRaceGoalResponse | null = null;
-  addingKey: string | null = null;
-
-  // Add-as-my-goal modal state
-  addModalGoal: ClubRaceGoalResponse | null = null;
-  addForm: { priority: AddPriority; targetTime: string; notes: string } = this.emptyAddForm();
-  isSavingAdd = false;
-
-  readonly addPriorities: AddPriority[] = ['A', 'B', 'C'];
-
-  setView(mode: ViewMode): void {
-    this.view = mode;
-  }
-
-  onTimelineItemClick(item: TimelineItem<ClubRaceGoalResponse>): void {
-    if (item.data) this.membersModalGoal = item.data;
-  }
-
-  /** Highest priority among participants drives the marker color. */
-  private derivePriority(goal: ClubRaceGoalResponse): TimelinePriority {
-    if (goal.participants.some((p) => p.priority === 'A')) return 'A';
-    if (goal.participants.some((p) => p.priority === 'B')) return 'B';
-    return 'C';
-  }
-
-  openMembersModal(goal: ClubRaceGoalResponse, event: Event): void {
-    event.stopPropagation();
-    this.membersModalGoal = goal;
-  }
-
-  closeMembersModal(): void {
-    this.membersModalGoal = null;
   }
 
   isParticipant(goal: ClubRaceGoalResponse, userId: string | null): boolean {
     return !!userId && goal.participants.some((p) => p.userId === userId);
   }
 
-  openAddModal(goal: ClubRaceGoalResponse, event?: Event): void {
-    event?.stopPropagation();
-    this.addModalGoal = goal;
-    this.addForm = this.emptyAddForm();
-    this.membersModalGoal = null;
+  openAdd(goal: ClubRaceGoalResponse): void {
+    this.selected$.next(null);
+    this.adding$.next(goal);
   }
 
-  closeAddModal(): void {
-    if (this.isSavingAdd) return;
-    this.addModalGoal = null;
-  }
-
-  confirmAddToMyGoals(): void {
-    const goal = this.addModalGoal;
-    if (!goal || this.isSavingAdd) return;
-
-    this.isSavingAdd = true;
-    this.addingKey = this.rowKey(goal);
-    this.cdr.markForCheck();
-
+  confirmAdd(goal: ClubRaceGoalResponse, form: AddRaceGoalForm): void {
+    if (this.saving$.value) return;
+    this.saving$.next(true);
     const payload: Partial<RaceGoal> = {
       raceId: goal.raceId,
       title: goal.title,
       sport: goal.sport as RaceGoal['sport'],
       distance: goal.distance,
       location: goal.location,
-      priority: this.addForm.priority,
-      targetTime: this.addForm.targetTime?.trim() || undefined,
-      notes: this.addForm.notes?.trim() || undefined,
+      priority: form.priority,
+      targetTime: form.targetTime.trim() || undefined,
+      notes: form.notes.trim() || undefined,
     };
-
     this.raceGoalService.createGoal(payload).subscribe({
       next: () => {
+        this.saving$.next(false);
+        this.adding$.next(null);
         this.reload();
-        this.isSavingAdd = false;
-        this.addingKey = null;
-        this.addModalGoal = null;
-        this.cdr.markForCheck();
       },
-      error: () => {
-        this.isSavingAdd = false;
-        this.addingKey = null;
-        this.cdr.markForCheck();
-      },
+      error: () => this.saving$.next(false),
     });
   }
 
-  isAdding(goal: ClubRaceGoalResponse): boolean {
-    return this.addingKey === this.rowKey(goal);
+  trackRow(row: RaceRow): string {
+    return row.key;
   }
 
-  private emptyAddForm(): { priority: AddPriority; targetTime: string; notes: string } {
-    return { priority: 'A', targetTime: '', notes: '' };
-  }
-
-  private rowKey(goal: ClubRaceGoalResponse): string {
-    return goal.raceId ?? `${goal.title}|${goal.raceDate ?? ''}`;
-  }
-
-  formatDate(dateStr: string | undefined | null): string {
-    if (!dateStr) return '—';
-    const d = new Date(dateStr + 'T00:00:00');
-    if (isNaN(d.getTime())) return '—';
-    return d.toLocaleDateString(uiLocale(), {
-      weekday: 'short',
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    });
-  }
-
-  daysUntil(dateStr: string | undefined | null): number | null {
-    if (!dateStr) return null;
-    const race = new Date(dateStr + 'T00:00:00').getTime();
-    if (isNaN(race)) return null;
-    return Math.round((race - Date.now()) / 86400000);
-  }
-
-  getPriorityColor(priority: string): string {
-    const map: Record<string, string> = { A: '#F59E0B', B: '#60A5FA', C: '#9CA3AF' };
-    return map[priority] ?? '#9CA3AF';
+  private reload(): void {
+    const clubId = this.route.parent?.snapshot.params['id'] ?? this.route.snapshot.params['id'];
+    if (clubId) this.clubFeedService.loadRaceGoals(clubId, this.season$.value);
   }
 }

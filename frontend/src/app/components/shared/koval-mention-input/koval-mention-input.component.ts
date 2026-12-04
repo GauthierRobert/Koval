@@ -9,13 +9,13 @@ import {
   Output,
   ViewChild,
 } from '@angular/core';
-import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {CommonModule} from '@angular/common';
-import {FormsModule} from '@angular/forms';
-import {Subject} from 'rxjs';
-import {debounceTime, switchMap} from 'rxjs/operators';
-import {ClubFeedService} from '../../../services/club-feed.service';
-import {MentionSuggestion} from '../../../models/club.model';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { Subject } from 'rxjs';
+import { debounceTime, switchMap } from 'rxjs/operators';
+import { ClubFeedService } from '../../../services/club-feed.service';
+import { MentionSuggestion } from '../../../models/club.model';
 
 @Component({
   selector: 'app-koval-mention-input',
@@ -23,7 +23,11 @@ import {MentionSuggestion} from '../../../models/club.model';
   imports: [CommonModule, FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="mention-input-wrap" (click)="$event.stopPropagation()">
+    <div
+      class="mention-input-wrap"
+      [class.mention-input-wrap--bare]="variant === 'bare'"
+      (click)="$event.stopPropagation()"
+    >
       @if (multiline) {
         <textarea
           #inputEl
@@ -55,7 +59,8 @@ import {MentionSuggestion} from '../../../models/club.model';
               type="button"
               class="mention-suggestion"
               [class.active]="i === activeIndex"
-              (click)="pickSuggestion(s)">
+              (click)="pickSuggestion(s)"
+            >
               <span class="avatar">
                 @if (s.profilePicture) {
                   <img [src]="s.profilePicture" [alt]="s.displayName" />
@@ -72,32 +77,56 @@ import {MentionSuggestion} from '../../../models/club.model';
     </div>
   `,
   styles: `
-    .mention-input-wrap { position: relative; flex: 1; min-width: 0; }
+    .mention-input-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+    }
     .mention-input {
       width: 100%;
+      min-height: 38px;
       background: var(--surface-elevated);
-      border: none;
-      border-radius: var(--radius-sm);
-      padding: 6px 10px;
-      font-size: var(--text-xs);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-md);
+      padding: 8px 12px;
+      font-size: var(--text-base);
+      line-height: var(--leading-normal);
       color: var(--text-color);
       outline: none;
       box-sizing: border-box;
       font-family: inherit;
+      transition: border-color var(--transition-fast);
     }
-    .mention-input::placeholder { color: var(--text-muted); }
-    .mention-input:focus { border-color: var(--accent-color); }
-    textarea.mention-input { resize: vertical; min-height: 40px; }
+    .mention-input::placeholder {
+      color: var(--text-dim);
+    }
+    .mention-input:hover {
+      border-color: var(--overlay-15);
+    }
+    .mention-input:focus {
+      border-color: var(--overlay-30);
+    }
+    textarea.mention-input {
+      resize: none;
+      min-height: 38px;
+    }
+    .mention-input-wrap--bare .mention-input {
+      background: none;
+      border: none;
+      border-radius: 0;
+      padding: 8px 0;
+      box-shadow: none;
+    }
     .mention-dropdown {
       position: absolute;
       top: 100%;
       left: 0;
       right: 0;
       margin-top: 4px;
-      background: var(--surface-elevated);
+      background: var(--surface-color);
       border: 1px solid var(--glass-border);
-      border-radius: var(--radius-sm);
-      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-md);
       z-index: 100;
       max-height: 220px;
       overflow-y: auto;
@@ -107,34 +136,55 @@ import {MentionSuggestion} from '../../../models/club.model';
       align-items: center;
       gap: 8px;
       width: 100%;
-      padding: 6px 10px;
+      padding: 8px 12px;
       background: none;
       border: none;
       cursor: pointer;
       color: var(--text-color);
-      font-size: var(--text-xs);
+      font-size: var(--text-base);
       text-align: left;
     }
-    .mention-suggestion:hover, .mention-suggestion.active { background: var(--glass-bg); }
+    .mention-suggestion:hover,
+    .mention-suggestion.active {
+      background: var(--surface-hover);
+    }
     .mention-suggestion .avatar {
-      width: 22px; height: 22px; border-radius: 50%;
-      display: flex; align-items: center; justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       background: var(--surface-elevated);
-      font-size: 10px; font-weight: 600; color: var(--text-muted);
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-muted);
       overflow: hidden;
       flex-shrink: 0;
     }
-    .mention-suggestion .avatar img { width: 100%; height: 100%; object-fit: cover; }
-    .mention-suggestion .name { flex: 1; font-weight: 500; }
-    .mention-suggestion .role { font-size: 9px; color: var(--text-muted); text-transform: uppercase; }
+    .mention-suggestion .avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .mention-suggestion .name {
+      flex: 1;
+      font-weight: 500;
+    }
+    .mention-suggestion .role {
+      font-size: var(--text-xs);
+      color: var(--text-dim);
+    }
   `,
 })
 export class KovalMentionInputComponent {
-  @Input({required: true}) clubId!: string;
+  @Input({ required: true }) clubId!: string;
   @Input() placeholder = '';
   @Input() multiline = false;
   @Input() rows = 3;
   @Input() testId = '';
+  /** `bare` drops the field chrome so a parent (e.g. the feed composer) can frame it. */
+  @Input() variant: 'field' | 'bare' = 'field';
   @Input() set value(v: string) {
     if (v !== this.text) {
       this.text = v ?? '';
@@ -199,7 +249,8 @@ export class KovalMentionInputComponent {
       }
       if (ev.key === 'ArrowUp') {
         ev.preventDefault();
-        this.activeIndex = (this.activeIndex - 1 + this.suggestions.length) % this.suggestions.length;
+        this.activeIndex =
+          (this.activeIndex - 1 + this.suggestions.length) % this.suggestions.length;
         return;
       }
       if (ev.key === 'Enter' || ev.key === 'Tab') {

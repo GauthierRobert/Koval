@@ -1,0 +1,61 @@
+<ol class="board" role="list">
+  @for (m of months(); track m.key) {
+    <li
+      class="month"
+      [class.is-current]="m.isCurrent"
+      [class.is-empty]="m.races.length === 0 && !m.isCurrent"
+    >
+      <header class="month__head">
+        <span class="month__name">{{ m.date | date: 'MMMM' : undefined : locale }}</span>
+        @if (m.date.getMonth() === 0 || $first) {
+          <span class="month__year">{{ m.date | date: 'y' }}</span>
+        }
+        @if (m.isCurrent) {
+          <span class="month__now">{{ 'CLUB_RACE_GOALS.NOW' | translate }}</span>
+        }
+      </header>
+
+      @if (m.races.length > 0) {
+        <ul class="month__races" role="list">
+          @for (r of m.races; track r.key) {
+            <li>
+              <button
+                type="button"
+                class="race"
+                [class.is-past]="r.isPast"
+                [attr.data-priority]="r.topPriority"
+                (click)="selectRace.emit(r)"
+              >
+                <span class="race__day">
+                  <span class="race__dom">{{ r.date | date: 'd' }}</span>
+                  <span class="race__dow">{{ r.date | date: 'EEE' : undefined : locale }}</span>
+                </span>
+                <span class="race__body">
+                  <span class="race__title">{{ r.goal.title }}</span>
+                  <span class="race__meta">
+                    @if (r.iconSport) {
+                      <app-sport-icon [sport]="r.iconSport" [size]="12" color="currentColor" />
+                    }
+                    @if (r.goal.distance) {
+                      {{ r.goal.distance }}
+                    } @else {
+                      {{ 'SPORT.' + r.goal.sport | translate }}
+                    }
+                  </span>
+                  <span class="race__people">
+                    <app-participant-stack [participants]="r.goal.participants" [max]="3" />
+                    @if (r.topPriority === 'A') {
+                      <span class="race__prio">{{ 'CLUB_RACE_GOALS.A_RACE' | translate }}</span>
+                    }
+                  </span>
+                </span>
+              </button>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="month__empty">{{ 'CLUB_RACE_GOALS.MONTH_EMPTY' | translate }}</p>
+      }
+    </li>
+  }
+</ol>

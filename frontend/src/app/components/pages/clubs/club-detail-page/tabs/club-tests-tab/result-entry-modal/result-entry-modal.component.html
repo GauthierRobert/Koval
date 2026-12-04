@@ -1,118 +1,113 @@
-<div class="modal-backdrop" (click)="cancelled.emit()">
-  <div
-    class="modal glass"
-    role="dialog"
-    cdkTrapFocus
-    cdkTrapFocusAutoCapture
-    aria-modal="true"
-    (click)="$event.stopPropagation()"
-  >
-    <header class="modal-header">
-      <h3>{{ (existing ? 'CLUB_TESTS.EDIT_RESULT' : 'CLUB_TESTS.RECORD_RESULT') | translate }}</h3>
-      <button
-        class="close-btn"
-        (click)="cancelled.emit()"
-        [attr.aria-label]="'COMMON.CLOSE' | translate"
-      >
-        ×
-      </button>
-    </header>
+<app-modal-shell
+  size="sm"
+  [title]="(existing ? 'CLUB_TESTS.EDIT_RESULT_TITLE' : 'CLUB_TESTS.RECORD_RESULT') | translate"
+  (closed)="cancelled.emit()"
+>
+  <form class="form" id="result-entry-form" (ngSubmit)="submit()">
+    <p class="intro">{{ 'CLUB_TESTS.RESULT_ENTRY_INTRO' | translate }}</p>
 
-    <div class="modal-body">
-      <p class="modal-intro">{{ 'CLUB_TESTS.RESULT_ENTRY_INTRO' | translate }}</p>
+    @if (coachMode) {
+      <label class="field">
+        <span class="field__label">{{ 'CLUB_TESTS.ATHLETE_ID' | translate }}</span>
+        <select
+          name="athlete"
+          [(ngModel)]="athleteIdInput"
+          [disabled]="!!existing"
+          data-testid="input-athlete-id"
+        >
+          <option value="">{{ 'CLUB_TESTS.ATHLETE_MYSELF' | translate }}</option>
+          @for (m of members; track m.userId) {
+            <option [value]="m.userId">{{ m.displayName }}</option>
+          }
+        </select>
+      </label>
+    }
 
-      @if (coachMode) {
-        <div class="form-row form-row--coach">
-          <label>{{ 'CLUB_TESTS.ATHLETE_ID' | translate }}</label>
-          <input
-            [attr.aria-label]="'CLUB_TESTS.ATHLETE_ID' | translate"
-            type="text"
-            class="form-input"
-            [(ngModel)]="athleteIdInput"
-            [disabled]="!!existing"
-            data-testid="input-athlete-id"
-          />
-          <p class="form-row__hint">{{ 'CLUB_TESTS.ATHLETE_ID_HINT' | translate }}</p>
-        </div>
-      }
-
-      <div class="entries">
-        @for (e of entries; track trackBySegId($index, e)) {
-          <div class="entry">
-            <div class="entry__label">
-              <span class="entry__name">{{ e.segment.label }}</span>
-              <span class="entry__target">
-                @if (e.segment.distanceMeters) {
-                  {{ e.segment.distanceMeters }}&nbsp;m
-                }
-                @if (e.segment.distanceMeters && e.segment.durationSeconds) {
-                  ·
-                }
-                @if (e.segment.durationSeconds) {
-                  {{ e.segment.durationSeconds / 60 }}&nbsp;min
-                }
-              </span>
-            </div>
-            @if (isTimeUnit(e.segment.resultUnit)) {
-              <div class="entry__time">
-                <span class="entry__time-pair">
-                  <input
-                    type="number"
-                    min="0"
-                    class="form-input form-input--num"
-                    [(ngModel)]="e.minutes"
-                    data-testid="input-minutes"
-                  />
-                  <span class="entry__unit">{{ 'CLUB_TESTS.MM' | translate }}</span>
-                </span>
-                <span class="entry__time-pair">
-                  <input
-                    type="number"
-                    min="0"
-                    max="59"
-                    class="form-input form-input--num"
-                    [(ngModel)]="e.seconds"
-                    data-testid="input-seconds"
-                  />
-                  <span class="entry__unit">{{ 'CLUB_TESTS.SS' | translate }}</span>
-                </span>
-              </div>
-            } @else {
-              <div class="entry__numeric">
+    <fieldset class="efforts">
+      <legend class="sr-only">{{ 'CLUB_TESTS.SEGMENTS' | translate }}</legend>
+      @for (e of entries; track trackBySegId($index, e)) {
+        <div class="effort">
+          <div class="effort__label">
+            <span class="effort__name">{{ e.segment.label }}</span>
+            <span class="effort__target">
+              @if (e.segment.distanceMeters) {
+                {{ e.segment.distanceMeters }}&nbsp;m
+              }
+              @if (e.segment.distanceMeters && e.segment.durationSeconds) {
+                ·
+              }
+              @if (e.segment.durationSeconds) {
+                {{ e.segment.durationSeconds / 60 }}&nbsp;min
+              }
+            </span>
+          </div>
+          @if (isTimeUnit(e.segment.resultUnit)) {
+            <div class="effort__inputs">
+              <label class="unit-input">
                 <input
+                  [name]="'min-' + e.segment.id"
                   type="number"
-                  class="form-input form-input--num"
+                  min="0"
+                  inputmode="numeric"
+                  [(ngModel)]="e.minutes"
+                  data-testid="input-minutes"
+                />
+                <span>{{ 'CLUB_TESTS.MM' | translate }}</span>
+              </label>
+              <label class="unit-input">
+                <input
+                  [name]="'sec-' + e.segment.id"
+                  type="number"
+                  min="0"
+                  max="59"
+                  inputmode="numeric"
+                  [(ngModel)]="e.seconds"
+                  data-testid="input-seconds"
+                />
+                <span>{{ 'CLUB_TESTS.SS' | translate }}</span>
+              </label>
+            </div>
+          } @else {
+            <div class="effort__inputs">
+              <label class="unit-input unit-input--wide">
+                <input
+                  [name]="'val-' + e.segment.id"
+                  type="number"
+                  inputmode="decimal"
                   [(ngModel)]="e.numericValue"
                   data-testid="input-numeric"
                 />
-                <span class="entry__unit">{{
-                  unitLabelKey(e.segment.resultUnit) | translate
-                }}</span>
-              </div>
-            }
-          </div>
-        }
-      </div>
+                <span>{{ unitLabelKey(e.segment.resultUnit) | translate }}</span>
+              </label>
+            </div>
+          }
+        </div>
+      }
+    </fieldset>
 
-      <div class="form-row">
-        <label>{{ 'CLUB_TESTS.NOTES' | translate }}</label>
-        <textarea
-          [attr.aria-label]="'CLUB_TESTS.NOTES' | translate"
-          class="form-input"
-          rows="2"
-          [(ngModel)]="notes"
-          [placeholder]="'CLUB_TESTS.NOTES_PLACEHOLDER' | translate"
-        ></textarea>
-      </div>
-    </div>
+    <label class="field">
+      <span class="field__label">{{ 'CLUB_TESTS.NOTES' | translate }}</span>
+      <textarea
+        name="notes"
+        rows="2"
+        [(ngModel)]="notes"
+        [placeholder]="'CLUB_TESTS.NOTES_PLACEHOLDER' | translate"
+      ></textarea>
+    </label>
+  </form>
 
-    <footer class="modal-footer">
-      <button class="btn-secondary" (click)="cancelled.emit()">
-        {{ 'CLUB_TESTS.CANCEL' | translate }}
-      </button>
-      <button class="btn-primary" (click)="submit()" data-testid="btn-save-result">
-        {{ 'CLUB_TESTS.SAVE' | translate }}
-      </button>
-    </footer>
+  <div modal-footer class="actions">
+    <button type="button" class="btn-secondary" (click)="cancelled.emit()">
+      {{ 'CLUB_TESTS.CANCEL' | translate }}
+    </button>
+    <button
+      type="submit"
+      form="result-entry-form"
+      class="btn-primary"
+      [disabled]="!hasAnyValue()"
+      data-testid="btn-save-result"
+    >
+      {{ 'CLUB_TESTS.SAVE' | translate }}
+    </button>
   </div>
-</div>
+</app-modal-shell>

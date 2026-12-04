@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, inject, Input, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
+import { BehaviorSubject, combineLatest, map } from 'rxjs';
 import {
   canManageClub,
   ClubDetail,
@@ -13,24 +14,67 @@ import {
 } from '../../../../../../services/club.service';
 import { ModalShellComponent } from '../../../../../shared/modal-shell/modal-shell.component';
 import { uiLocale } from '../../../../../../utils/locale.util';
+import { PendingRequestsComponent } from './pending-requests/pending-requests.component';
+import { ClubGroupsPanelComponent } from './club-groups-panel/club-groups-panel.component';
+
+/** One member row, with the group data it needs precomputed. */
+interface MemberRow {
+  member: ClubMember;
+  groups: Array<{ name: string; id?: string }>;
+  availableGroups: ClubGroup[];
+}
+
+/** Show the search field once the list stops fitting on one screen. */
+const SEARCH_THRESHOLD = 8;
 
 @Component({
   selector: 'app-club-members-tab',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, ModalShellComponent],
+  imports: [
+    CommonModule,
+    FormsModule,
+    TranslateModule,
+    ModalShellComponent,
+    PendingRequestsComponent,
+    ClubGroupsPanelComponent,
+  ],
   templateUrl: './club-members-tab.component.html',
   styleUrl: './club-members-tab.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ClubMembersTabComponent implements OnInit {
+export class ClubMembersTabComponent {
   @Input() club!: ClubDetail;
 
   private clubService = inject(ClubService);
-  members$ = this.clubService.members$;
-  pending$ = this.clubService.pending$;
-  tags$ = this.clubService.groups$;
+  readonly groups$ = this.clubService.groups$;
+  readonly query$ = new BehaviorSubject('');
 
-  newTagName = '';
+  readonly vm$ = combineLatest([this.clubService.members$, this.groups$, this.query$]).pipe(
+    map(([members, groups, query]) => {
+      const q = query.trim().toLowerCase();
+      const visible = q
+        ? members.filter(
+            (m) =>
+              (m.displayName || m.userId).toLowerCase().includes(q) ||
+              (m.tags ?? []).some((t) => t.toLowerCase().includes(q)),
+          )
+        : members;
+      const rows: MemberRow[] = visible.map((member) => ({
+        member,
+        groups: (member.tags ?? []).map((name) => ({
+          name,
+          id: groups.find((g) => g.name === name)?.id,
+        })),
+        availableGroups: groups.filter((g) => !g.memberIds.includes(member.userId)),
+      }));
+      return {
+        total: members.length,
+        rows,
+        showSearch: members.length > SEARCH_THRESHOLD || !!q,
+      };
+    }),
+  );
+
   roleChangeInProgress = new Set<string>();
   removeInProgress = false;
   memberToRemove: ClubMember | null = null;
@@ -47,43 +91,18 @@ export class ClubMembersTabComponent implements OnInit {
     return canManageClub(this.club?.currentMemberRole);
   }
 
-  ngOnInit(): void {
-    if (this.isAdmin) {
-      this.clubService.loadPendingRequests(this.club.id);
-    }
+  get availableRoles(): ClubMemberRole[] {
+    return this.isOwner ? ['ADMIN', 'COACH', 'MEMBER'] : ['COACH', 'MEMBER'];
   }
 
-  approve(membershipId: string | undefined): void {
-    if (!membershipId) return;
-    this.clubService.approveMember(this.club.id, membershipId).subscribe({ error: () => {} });
-  }
-
-  reject(membershipId: string | undefined): void {
-    if (!membershipId) return;
-    this.clubService.rejectMember(this.club.id, membershipId).subscribe({ error: () => {} });
-  }
-
-  createTag(): void {
-    const name = this.newTagName.trim();
-    if (!name) return;
-    this.clubService.createGroup(this.club.id, name).subscribe({
-      next: () => {
-        this.newTagName = '';
-      },
-      error: () => {},
-    });
-  }
-
-  deleteTag(groupId: string): void {
-    this.clubService.deleteGroup(this.club.id, groupId).subscribe({ error: () => {} });
-  }
-
-  addToTag(groupId: string, userId: string): void {
+  addToGroup(select: HTMLSelectElement, userId: string): void {
+    const groupId = select.value;
+    select.value = '';
     if (!groupId) return;
     this.clubService.addMemberToGroup(this.club.id, groupId, userId).subscribe({ error: () => {} });
   }
 
-  removeFromTag(groupId: string | undefined, userId: string): void {
+  removeFromGroup(groupId: string | undefined, userId: string): void {
     if (!groupId) return;
     this.clubService
       .removeMemberFromGroup(this.club.id, groupId, userId)
@@ -101,18 +120,11 @@ export class ClubMembersTabComponent implements OnInit {
       });
   }
 
-  canChangeRole(memberRole: string): boolean {
+  /** Owners manage everyone but themselves; admins manage coaches and members. */
+  canManageMember(memberRole: string): boolean {
     if (memberRole === 'OWNER') return false;
     if (this.isOwner) return true;
-    if (this.isAdmin && memberRole !== 'ADMIN') return true;
-    return false;
-  }
-
-  canRemoveMember(memberRole: string): boolean {
-    if (memberRole === 'OWNER') return false;
-    if (this.isOwner) return true;
-    if (this.isAdmin && memberRole !== 'ADMIN') return true;
-    return false;
+    return this.isAdmin && memberRole !== 'ADMIN';
   }
 
   requestRemove(member: ClubMember): void {
@@ -129,36 +141,17 @@ export class ClubMembersTabComponent implements OnInit {
     const member = this.memberToRemove;
     if (!member?.membershipId || this.removeInProgress) return;
     this.removeInProgress = true;
-    this.clubService.removeMember(this.club.id, member.membershipId).subscribe({
-      next: () => {
-        this.removeInProgress = false;
-        this.memberToRemove = null;
-      },
-      error: () => {
-        this.removeInProgress = false;
-        this.memberToRemove = null;
-      },
-    });
+    const done = () => {
+      this.removeInProgress = false;
+      this.memberToRemove = null;
+    };
+    this.clubService
+      .removeMember(this.club.id, member.membershipId)
+      .subscribe({ next: done, error: done });
   }
 
-  getAvailableRoles(): string[] {
-    if (this.isOwner) return ['ADMIN', 'COACH', 'MEMBER'];
-    return ['COACH', 'MEMBER'];
-  }
-
-  getAvailableTags(member: { userId: string }, allGroups: ClubGroup[]): ClubGroup[] {
-    return allGroups.filter((g) => !g.memberIds.includes(member.userId));
-  }
-
-  getTagIdByName(name: string, allGroups: ClubGroup[]): string | undefined {
-    return allGroups.find((g) => g.name === name)?.id;
-  }
-
-  getRoleBadgeClass(role: string): string {
-    if (role === 'OWNER') return 'badge-owner';
-    if (role === 'ADMIN') return 'badge-admin';
-    if (role === 'COACH') return 'badge-coach';
-    return 'badge-member';
+  initial(name: string | undefined): string {
+    return (name || '?').trim().charAt(0).toUpperCase();
   }
 
   formatDate(dateStr: string | undefined): string {
