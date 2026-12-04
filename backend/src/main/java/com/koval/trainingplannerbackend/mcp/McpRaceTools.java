@@ -29,8 +29,8 @@ public class McpRaceTools {
 
     @Tool(description = "Search the race catalog by title and/or sport. Returns matching races with dates, locations, and distances.")
     public List<RaceSummary> searchRaces(
-            @ToolParam(description = "Search query for race title (optional)") String query,
-            @ToolParam(description = "Sport filter: CYCLING, RUNNING, SWIMMING, TRIATHLON (optional)") String sport) {
+            @ToolParam(required = false, description = "Search query for race title (optional)") String query,
+            @ToolParam(required = false, description = "Sport filter: CYCLING, RUNNING, SWIMMING, TRIATHLON (optional)") String sport) {
         return raceService.searchRaces(query, sport, null).stream()
                 .map(RaceSummary::from)
                 .toList();

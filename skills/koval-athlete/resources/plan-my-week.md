@@ -41,7 +41,7 @@ Profile sets the **ceiling** (`weeklyHours`, `maxHardDaysPerWeek`, `favouriteSes
 
 ## Step 3 — Pick or build sessions
 For each planned slot:
-1. Try `searchTrainings(query, sport, minDurationMin, maxDurationMin)` to find an existing template in the user's library.
+1. Try `queryTrainings(query, sport, minDurationMin, maxDurationMin)` to find an existing template in the user's library.
 2. If nothing fits, design and create via `create-workout.md`. Use percentages of FTP / threshold pace / CSS — never absolute watts.
 
 ## Step 4 — Schedule

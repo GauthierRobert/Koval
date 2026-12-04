@@ -41,10 +41,14 @@ public class McpZoneTools {
         String userId = SecurityUtils.getCurrentUserId();
         ZoneSystem zs = zoneSystemService.getZoneSystemWithAccess(systemId, userId);
         if (zs.getZones() == null || zs.getZones().isEmpty()) return "Error: zone system has no zones.";
-        double percent = 100.0 * value / referenceValue;
+        if (value <= 0) return "Error: value must be > 0.";
+        boolean pace = zs.getReferenceType() != null && zs.getReferenceType().isPace();
+        // Pace zones are bounds in % of reference speed (higher % = faster): 4:50/km against a
+        // 4:30/km threshold is 93%, not 107%.
+        double percent = pace ? 100.0 * referenceValue / value : 100.0 * value / referenceValue;
         for (int i = 0; i < zs.getZones().size(); i++) {
             Zone z = zs.getZones().get(i);
-            if (percent >= z.low() && percent <= z.high()) {
+            if (percent >= z.low() && percent < z.high() + 1) { // integer bounds: 95.5% is still "86-95"
                 return String.format(java.util.Locale.US,
                         "Zone %d (%s): %d-%d%% of reference — value %.1f = %.1f%%",
                         i + 1, z.label(), z.low(), z.high(), value, percent);
@@ -54,13 +58,23 @@ public class McpZoneTools {
                 "Error: value %.1f (%.1f%% of reference) does not fall in any zone.", value, percent);
     }
 
-    @Tool(description = "Create a new zone system defining intensity zones for a sport. Each zone has a label, low/high percentage bounds, and optional description. Reference types: FTP, VO2MAX_POWER, THRESHOLD_PACE, VO2MAX_PACE, CSS, PACE_5K, PACE_10K, CUSTOM.")
+    @Tool(description = "Permanently delete a zone system you own (custom zones you created). Built-in defaults cannot be deleted. Returns a confirmation message.")
+    public String deleteZoneSystem(
+            @ToolParam(description = "Zone system ID (from getAthleteContext or createZoneSystem)") String zoneSystemId) {
+        zoneSystemService.deleteZoneSystem(zoneSystemId, SecurityUtils.getCurrentUserId());
+        return "Zone system " + zoneSystemId + " deleted.";
+    }
+
+    @Tool(description = "Create a new zone system defining intensity zones for a sport. Each zone has a label, low/high percentage bounds, and optional description. Reference types: FTP, VO2MAX_POWER, THRESHOLD_PACE, VO2MAX_PACE, CSS, PACE_5K, PACE_10K, CUSTOM. "
+            + "Bounds are integer percentages of the reference: for power, % of FTP; for pace and CSS, % of the "
+            + "reference SPEED, so higher % = faster (Z1 easy ~0-78%, threshold ~96-102%, VO2max >103%). "
+            + "Never express pace zones as % of pace time (e.g. 129-150% for easy running).")
     public ZoneSystem createZoneSystem(
             @ToolParam(description = "Zone system name (e.g. 'Coggan Power Zones')") String name,
             @ToolParam(description = "Sport: CYCLING, RUNNING, SWIMMING, or BRICK") SportType sportType,
             @ToolParam(description = "Reference metric type") ZoneReferenceType referenceType,
             @ToolParam(description = "Reference display name (e.g. 'FTP', 'CSS')") String referenceName,
-            @ToolParam(description = "Unit (e.g. 'W', 'sec/km'). Required for CUSTOM type.") String referenceUnit,
+            @ToolParam(required = false, description = "Unit (e.g. 'W', 'sec/km'). Required for CUSTOM type.") String referenceUnit,
             @ToolParam(description = "List of zones with label, low (%), high (%), and description") List<Zone> zones) {
         String userId = SecurityUtils.getCurrentUserId();
         ZoneSystem zs = new ZoneSystem();

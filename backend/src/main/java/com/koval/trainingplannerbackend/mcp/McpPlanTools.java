@@ -1,5 +1,6 @@
 package com.koval.trainingplannerbackend.mcp;
 
+import com.koval.trainingplannerbackend.plan.PlanProgress;
 import com.koval.trainingplannerbackend.auth.SecurityUtils;
 import com.koval.trainingplannerbackend.plan.PlanAnalytics;
 import com.koval.trainingplannerbackend.plan.PlanAnalyticsService;
@@ -50,8 +51,8 @@ public class McpPlanTools {
             @ToolParam(description = "Sport: CYCLING, RUNNING, SWIMMING, or BRICK") String sportType,
             @ToolParam(description = "Start date (YYYY-MM-DD, should be a Monday)") LocalDate startDate,
             @ToolParam(description = "Total weeks in plan (1-52)") int durationWeeks,
-            @ToolParam(description = "Optional target FTP at plan completion") Integer targetFtp,
-            @ToolParam(description = "Optional race goal ID this plan targets") String goalRaceId) {
+            @ToolParam(required = false, description = "Optional target FTP at plan completion") Integer targetFtp,
+            @ToolParam(required = false, description = "Optional race goal ID this plan targets") String goalRaceId) {
         if (title == null || title.isBlank()) return "Error: title is required.";
         if (durationWeeks < 1 || durationWeeks > 52) return "Error: durationWeeks must be 1-52.";
 
@@ -83,7 +84,7 @@ public class McpPlanTools {
             @ToolParam(description = "Week number (1-based)") int weekNumber,
             @ToolParam(description = "Day: MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY") String dayOfWeek,
             @ToolParam(description = "Training ID to assign") String trainingId,
-            @ToolParam(description = "Optional notes for this day. When appending to a day that already has notes, the new value replaces the existing notes if provided.") String notes) {
+            @ToolParam(required = false, description = "Optional notes for this day. When appending to a day that already has notes, the new value replaces the existing notes if provided.") String notes) {
         if (planId == null || planId.isBlank()) return "Error: planId is required.";
         if (trainingId == null || trainingId.isBlank()) return "Error: trainingId is required.";
 
@@ -118,7 +119,7 @@ public class McpPlanTools {
     public PlanSummary setPlanStatus(
             @ToolParam(description = "Plan ID") String planId,
             @ToolParam(description = "Target status: 'ACTIVE' or 'PAUSED'.") String status,
-            @ToolParam(description = "Start date (YYYY-MM-DD, should be a Monday). Provide to activate/reschedule; omit (null) to resume a paused plan in place.") LocalDate startDate) {
+            @ToolParam(required = false, description = "Start date (YYYY-MM-DD, should be a Monday). Provide to activate/reschedule; omit (null) to resume a paused plan in place.") LocalDate startDate) {
         if (planId == null || planId.isBlank()) throw new IllegalArgumentException("planId is required.");
         if (status == null || status.isBlank()) throw new IllegalArgumentException("status is required ('ACTIVE' or 'PAUSED').");
         String userId = SecurityUtils.getCurrentUserId();
@@ -137,13 +138,27 @@ public class McpPlanTools {
         return PlanDetail.from(planService.getPlanForUser(planId, SecurityUtils.getCurrentUserId()));
     }
 
+    @Tool(description = "Get a plan's progress: total, completed, skipped and pending scheduled workouts, completion percent and current week number. Only meaningful once the plan is ACTIVE (activated onto the calendar).")
+    public PlanProgress getPlanProgress(
+            @ToolParam(description = "Plan ID (from listPlans)") String planId) {
+        planService.getPlanForUser(planId, SecurityUtils.getCurrentUserId());
+        return analyticsService.getProgress(planId);
+    }
+
+    @Tool(description = "Get a plan's adherence analytics: overall completion %, TSS (Training Stress Score) adherence %, total target vs actual TSS, and a per-week breakdown of target vs actual TSS and completed workouts. Use for 'am I on track with my plan?'.")
+    public PlanAnalytics getPlanAnalytics(
+            @ToolParam(description = "Plan ID (from listPlans)") String planId) {
+        planService.getPlanForUser(planId, SecurityUtils.getCurrentUserId());
+        return analyticsService.getAnalytics(planId);
+    }
+
     @Tool(description = "Update a training plan's metadata. Only the fields you pass (non-null) are updated; pass null to leave a field unchanged. Cannot be used to mutate the per-week structure — use addDayToPlan / removeDayFromPlan for that.")
     public PlanSummary updatePlan(
             @ToolParam(description = "Plan ID") String planId,
-            @ToolParam(description = "New title (null = unchanged)") String title,
-            @ToolParam(description = "New description (null = unchanged)") String description,
-            @ToolParam(description = "New target FTP at plan completion (null = unchanged)") Integer targetFtp,
-            @ToolParam(description = "New goal race ID (null = unchanged)") String goalRaceId) {
+            @ToolParam(required = false, description = "New title (null = unchanged)") String title,
+            @ToolParam(required = false, description = "New description (null = unchanged)") String description,
+            @ToolParam(required = false, description = "New target FTP at plan completion (null = unchanged)") Integer targetFtp,
+            @ToolParam(required = false, description = "New goal race ID (null = unchanged)") String goalRaceId) {
         String userId = SecurityUtils.getCurrentUserId();
         TrainingPlan updates = new TrainingPlan();
         updates.setTitle(title);
@@ -158,7 +173,7 @@ public class McpPlanTools {
             @ToolParam(description = "Plan ID") String planId,
             @ToolParam(description = "Week number (1-based)") int weekNumber,
             @ToolParam(description = "Day: MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY") String dayOfWeek,
-            @ToolParam(description = "Optional training ID — when provided, removes only this workout from the day; when null, clears the entire day.") String trainingId) {
+            @ToolParam(required = false, description = "Optional training ID — when provided, removes only this workout from the day; when null, clears the entire day.") String trainingId) {
         if (planId == null || planId.isBlank()) return "Error: planId is required.";
         TrainingPlan plan = planService.getPlan(planId);
         PlanWeek week = plan.getWeeks().stream()

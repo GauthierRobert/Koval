@@ -52,12 +52,12 @@ The connector exposes ~70 tools. The ones every coach workflow uses:
 - **Coach roster**: `listAthletes`; for range-based drill-downs into one athlete, the read tools take an `athleteId` — `getSchedule(athleteId, …)`, `getPmcData(athleteId, …)`, `getBestPowerCurve(athleteId, …)`, `getVolume(athleteId, …)`, `getSessions(athleteId, …)`
 - **Context (write)**: `updateMyContext` (your coaching philosophy), `setAthleteCoachingContext(athleteId, sections)` (private per-athlete context, never shown to the athlete)
 - **Session review & alignment**: `getSessionDetail`, `getSessionBlocks`, `getScheduledWorkoutDetail` (planned vs actual), and `appendCoachNote(athleteId, body, sessionId, alignmentScore)` — leave feedback and, with `alignmentScore` (a % where 100 = on plan), record how a completed session matched its prescription. See `resources/alignment-score.md`.
-- **Trainings**: `searchTrainings`, `createTraining`, `updateTraining`, `cloneTraining`, `getTraining`
+- **Trainings**: `queryTrainings`, `createTraining`, `updateTraining`, `getTraining`, `deleteTraining`
 - **Assigning**: `assignTraining(trainingId, athleteId, date)`, `scheduleTraining`, `rescheduleWorkout`, `unassignWorkout`
-- **Plans**: `createPlan`, `addDayToPlan`, `removeDayFromPlan`, `setPlanStatus` (status='ACTIVE'/'PAUSED'), `clonePlan`, `getPlanProgress`, `getPlanAnalytics`
+- **Plans**: `createPlan`, `addDayToPlan`, `removeDayFromPlan`, `setPlanStatus` (status='ACTIVE'/'PAUSED'), `getPlan`, `updatePlan`, `getPlanProgress`, `getPlanAnalytics`
 - **Zones**: `createZoneSystem` (read zone systems — bounds + default flag — from `getAthleteContext` → `zoneSystems`; `getZoneSystem(systemId)` fetches one by id)
 - **Groups**: list and assign training groups (coach Group + ClubGroup)
-- **Club**: `getClub`, `listClubMembers`, `createClubSession`, `createRecurringSession`, `listClubSessions`, `listClubTests`, `createClubTestFromPreset`, `applyTestReferences`
+- **Club**: `listMyClubs` (start here: it gives every `clubId`), `getClub`, `listClubMembers`, `createClubSession`, `createRecurringSession`, `listClubSessions`, `cancelSession` (club tests are managed in the web app, not through Claude)
 
 The context, analytics and schedule tools (`getAthleteContext`, `getPmcData`, `getBestPowerCurve`, `getSchedule`, `getVolume` — pass the `athleteId` to target a coached athlete) return JSON. Format the numbers yourself into compact markdown — small tables, plus unicode sparklines (`▁▂▃▄▅▆▇█`) / bar rows (`█▉▊▋▌▍▎▏`) when a trend or comparison helps. No images required.
 
@@ -65,7 +65,7 @@ The context, analytics and schedule tools (`getAthleteContext`, `getPmcData`, `g
 
 1. **Profile-first.** Every workflow reads `coach-profile.md` before deciding session structure / volume / voice / language. Defaults if absent — never block.
 2. **Format the data yourself.** Data tools return JSON — render it into compact markdown (small tables, unicode sparklines/bars), add at most one prose verdict. Keep it tight; never dump raw JSON.
-3. **One write per turn.** `createTraining` / `assignTraining` / `createPlan` are each called at most once per response. For multi-athlete assignments, iterate one athlete per turn (`✓ [n/total] Alice — Tue 14 May`).
+3. **Finish the request, never duplicate a write.** Do every write the coach asked for in this response, one call per item (one `createTraining` per distinct workout, one `createPlan` per plan) and never repeat a call that already succeeded. `assignTraining` takes a list: assign the same workout on the same date to several athletes with **one call carrying all their `athleteIds`**. Only for a large fan-out (more than ~20 writes) state the count first and ask to confirm. **An explicit request is the consent**: when the coach asks you to create, update, assign, cancel or delete something, do it with the tools now. Never answer with only a table or a draft and an offer to save it later.
 4. **Auth context.** `coachId` is resolved server-side from the JWT, never pass it. `athleteId` is required for athlete-targeted writes.
 5. **Per-athlete personalization.** Trainings stay coach-templates — written in **% of FTP / threshold pace / CSS**, never absolute watts/paces. Athlete-specific values are resolved server-side at assign / execution time.
 6. **JSON only** in tool arguments — compact, valid, no JS expressions, no comments.

@@ -21,10 +21,10 @@ public class McpProfileTools {
 
     @Tool(description = "Update the user's training reference values — FTP (watts), body weight (kg), running threshold pace (sec/km), and/or swim CSS (sec/100m). These drive TSS/IF and power-to-weight calculations. Pass only the fields to change; omit (null) the rest. At least one field is required.")
     public UserProfile updateProfile(
-            @ToolParam(description = "FTP (Functional Threshold Power) in watts; typical 100-400. Null = unchanged.") Integer ftp,
-            @ToolParam(description = "Body weight in kilograms (1-300). Null = unchanged.") Integer weightKg,
-            @ToolParam(description = "Running threshold pace in seconds per kilometer (e.g. 4:10/km = 250). Null = unchanged.") Integer thresholdPaceSecPerKm,
-            @ToolParam(description = "Swim Critical Swim Speed in seconds per 100m (e.g. 1:35/100m = 95). Null = unchanged.") Integer swimCssSecPer100m) {
+            @ToolParam(required = false, description = "FTP (Functional Threshold Power) in watts; typical 100-400. Null = unchanged.") Integer ftp,
+            @ToolParam(required = false, description = "Body weight in kilograms (1-300). Null = unchanged.") Integer weightKg,
+            @ToolParam(required = false, description = "Running threshold pace in seconds per kilometer (e.g. 4:10/km = 250). Null = unchanged.") Integer thresholdPaceSecPerKm,
+            @ToolParam(required = false, description = "Swim Critical Swim Speed in seconds per 100m (e.g. 1:35/100m = 95). Null = unchanged.") Integer swimCssSecPer100m) {
         if (ftp == null && weightKg == null && thresholdPaceSecPerKm == null && swimCssSecPer100m == null) {
             throw new IllegalArgumentException("Provide at least one field to update (ftp, weightKg, thresholdPaceSecPerKm, swimCssSecPer100m).");
         }

@@ -13,7 +13,8 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Locks the JSON Schema {@code required} arrays generated for the {@code createTraining} MCP tool.
+ * Locks the JSON Schema {@code required} arrays generated for the {@code createTraining} and
+ * {@code updateTraining} MCP tools.
  *
  * <p>The bug this guards against: Spring AI's {@link JsonSchemaGenerator} treats every property as
  * required by default, which marked all 18 fields of {@link McpWorkoutElementInput} required (a
@@ -31,15 +32,24 @@ class McpTrainingSchemaTest {
 
     @Test
     void createTrainingSchema_marksOnlyTitleSportTypeAndBlocksRequired() throws Exception {
-        JsonNode trainingInput = trainingInputNode(method("createTraining", McpTrainingInput.class));
+        JsonNode root = schema(createTraining());
 
-        assertThat(requiredOf(trainingInput))
-                .containsExactlyInAnyOrder("title", "sportType", "blocks");
+        // Flat parameters: a small model can't mis-nest a {"create": {...}} wrapper any more.
+        assertThat(requiredOf(root)).containsExactlyInAnyOrder("title", "sportType", "blocks");
+        assertThat(root.get("properties").has("create")).isFalse();
+    }
+
+    @Test
+    void updateTrainingSchema_requiresOnlyTrainingId() throws Exception {
+        JsonNode root = schema(McpTrainingTools.class.getMethod("updateTraining",
+                String.class, String.class, String.class, String.class, java.util.List.class, String.class));
+
+        assertThat(requiredOf(root)).containsExactly("trainingId");
     }
 
     @Test
     void workoutElementSchema_hasNoRequiredFields() throws Exception {
-        JsonNode workoutElement = workoutElementNode(method("createTraining", McpTrainingInput.class));
+        JsonNode workoutElement = workoutElementNode(schema(createTraining()));
 
         // A workout element is either a leaf block or a set, so no field is always required:
         // the polymorphism means the required array must be empty (victools omits it entirely).
@@ -48,44 +58,29 @@ class McpTrainingSchemaTest {
 
     @Test
     void schemaStillCarriesFieldDescriptions() throws Exception {
-        JsonNode trainingInput = trainingInputNode(method("createTraining", McpTrainingInput.class));
+        JsonNode root = schema(createTraining());
 
-        assertThat(trainingInput.get("properties").get("title").get("description").asString())
+        assertThat(root.get("properties").get("title").get("description").asString())
                 .isNotBlank();
-        JsonNode workoutElement = workoutElementNode(method("createTraining", McpTrainingInput.class));
+        JsonNode workoutElement = workoutElementNode(root);
         assertThat(workoutElement.get("properties").get("type").get("description").asString())
                 .isNotBlank();
     }
 
-    private static Method method(String name, Class<?>... parameterTypes) throws NoSuchMethodException {
-        return McpTrainingTools.class.getMethod(name, parameterTypes);
+    static Method createTraining() throws NoSuchMethodException {
+        return McpTrainingTools.class.getMethod("createTraining", String.class, String.class,
+                java.util.List.class, String.class, String.class, String.class, java.util.List.class);
     }
 
-    /** The published schema: what the MCP server serves (see {@link SchemaCorrectingToolCallback}). */
-    private static JsonNode publishedSchema(Method method) {
-        return MAPPER.readTree(McpSchemaUtils.hoistDefs(JsonSchemaGenerator.generateForMethodInput(method)));
+    private static JsonNode schema(Method method) {
+        return MAPPER.readTree(JsonSchemaGenerator.generateForMethodInput(method));
     }
 
-    /**
-     * Locate the {@link McpTrainingInput} object schema within a generated method-input schema. It is
-     * the single parameter property that declares a {@code blocks} property, so we don't depend on
-     * retained parameter names.
-     */
-    private static JsonNode trainingInputNode(Method method) {
-        JsonNode root = publishedSchema(method);
-        for (var entry : root.get("properties").properties()) {
-            JsonNode candidate = entry.getValue();
-            if (candidate.path("properties").has("blocks")) {
-                return candidate;
-            }
-        }
-        throw new AssertionError("No McpTrainingInput parameter found in schema: " + root);
-    }
-
-    private static JsonNode workoutElementNode(Method method) {
-        JsonNode element = publishedSchema(method).path("$defs").path("McpWorkoutElementInput");
-        assertThat(element.isObject()).as("McpWorkoutElementInput must be defined under root $defs").isTrue();
-        return element;
+    /** The workout element schema: the generator inlines it as the items of the blocks array. */
+    private static JsonNode workoutElementNode(JsonNode root) {
+        JsonNode items = root.path("properties").path("blocks").path("items");
+        assertThat(items.path("properties").has("elements")).as("blocks.items is the element schema").isTrue();
+        return items;
     }
 
     private static Set<String> requiredOf(JsonNode objectSchema) {

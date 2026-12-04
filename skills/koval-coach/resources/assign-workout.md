@@ -16,7 +16,7 @@ Read `coach-profile.md` for `defaultVisibility`, `restDay`, `longSessionDay`. Us
 
 1. **Resolve the training**:
    - If the coach said "this", use the most recently created/discussed `trainingId` in conversation.
-   - Otherwise `searchTrainings(query, sport, minDurationMin, maxDurationMin)` and confirm with the coach if multiple matches.
+   - Otherwise `queryTrainings(query, sport, minDurationMin, maxDurationMin)` and confirm with the coach if multiple matches.
 2. **Resolve the target**:
    - **One athlete** — match name via `listAthletes`. If ambiguous, ask one short question with the candidate list. If not on the roster, refuse.
    - **A group** — list the coach's groups; map "Tuesday group" → group id. Iterate athletes in that group.
@@ -24,14 +24,13 @@ Read `coach-profile.md` for `defaultVisibility`, `restDay`, `longSessionDay`. Us
 3. **Resolve the date(s)**:
    - "Tuesday" → next Tuesday from today.
    - "next week's Sat" → Saturday of next ISO week.
-   - "every Tuesday for 4 weeks" → 4 separate `assignTraining` calls, one per turn.
+   - "every Tuesday for 4 weeks" → 4 `assignTraining` calls, one per date, all in this response.
 4. **Sanity check the date**:
    - Against `coach-profile.restDay` (warn if hard session lands there).
    - Against the athlete's existing schedule via `getSchedule(athleteId, from, to)` — flag conflicts but don't block.
    - Against the athlete's `athleteSelf` weekly availability if present. Self-context is a **recommendation, not a constraint** (SKILL.md rule 9): if the coach picked a day the athlete flagged as off / unavailable, **still assign** and append one line — *"Note: <athlete> flagged <day> as unavailable in their self-context; assigned as requested — say 'move it' to reschedule."* Only **medical / injury constraints** in self-context warrant pausing to confirm before assigning.
 5. **Assign**:
-   - One athlete: `assignTraining(trainingId, athleteId, date, status='PENDING')`.
-   - Whole group: iterate athletes, **one `assignTraining` per turn**, log `✓ [n/total] <athlete> — <date>`.
+   - `assignTraining(trainingId, athleteIds, scheduledDate, notes?)`: `athleteIds` is a list. Several athletes on the same date → **one call with all their ids**, never one call per athlete.
 6. **Confirm** by building a Mon-Sun week grid for the affected athlete from `getSchedule(athleteId, from, to)` for that week.
 
 ## Reschedule / unassign
@@ -49,12 +48,7 @@ Assigned **<title>** to <athlete> for <weekday DD MMM>.
 <Mon-Sun week grid for the athlete, built from getSchedule>
 ```
 
-Whole group (per turn):
-```
-✓ [3/8] Alice — Tue 14 May
-```
-
-Final summary after the last athlete:
+Several athletes:
 ```
 Assigned **<title>** to <N> athletes in <group> for <weekday DD MMM>.
 ```
@@ -70,5 +64,5 @@ Dropped <athlete>'s **<title>** on <date>.
 - **Training visibility is `private`** and the coach is trying to assign to athletes → ask whether to update visibility to `athletes` first.
 - **Date in the past** → refuse and ask for a forward date.
 - **Conflict on the chosen day** (athlete already has a workout) → flag, offer stack / swap / pick another day.
-- **Coach asks to "assign to everyone for the next 4 Tuesdays"** → 4 weeks × N athletes = many writes. Do one assignment per turn, log progress, ask the coach to confirm at the start if it's a long run.
+- **Coach asks to "assign to everyone for the next 4 Tuesdays"** → one `assignTraining` per Tuesday, each with every athlete id (4 calls).
 - **Group has 0 athletes** → refuse: *"That group has no athletes — assign anyway as a template?"*
