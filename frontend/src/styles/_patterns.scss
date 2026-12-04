@@ -267,3 +267,65 @@
   font-weight: var(--weight-regular);
   color: var(--text-muted);
 }
+
+// ── Popup menu (CDK overlay content) ───────────────────────────
+// <div class="ui-menu" role="menu"><button class="ui-menu__item" role="menuitem"><svg/>Label</button>…
+.ui-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 200px;
+  max-width: min(320px, calc(100vw - 24px));
+  padding: var(--space-xs);
+  background: var(--surface-color);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+}
+
+.ui-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--text-color);
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--transition-fast);
+
+  > svg {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    color: var(--text-muted);
+  }
+
+  &:hover,
+  &:focus-visible {
+    background: var(--overlay-5);
+    outline: none;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.ui-menu__sep {
+  height: 1px;
+  margin: var(--space-xs) 0;
+  background: var(--glass-border);
+}

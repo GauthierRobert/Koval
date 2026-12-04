@@ -44,10 +44,9 @@ test.describe('Workout History', () => {
     await expect(historyPage.getSessionItem('Morning Ride')).toBeVisible({ timeout: 10_000 });
     await expect(historyPage.getSessionItem('Easy Spin')).toBeVisible();
 
-    // Metrics should be shown (TSS, duration, IF)
+    // The row shows the training load
     const morningRide = historyPage.getSessionItem('Morning Ride');
-    await expect(morningRide).toContainText('TSS');
-    await expect(morningRide).toContainText('IF');
+    await expect(morningRide).toContainText(/85\s*TSS/);
   });
 
   test('filter by sport', async ({ page, athlete, apiContext }) => {
@@ -75,7 +74,7 @@ test.describe('Workout History', () => {
     await expect(historyPage.getSessionItem('Running Session Filter')).toBeVisible();
 
     // Filter by CYCLING
-    await historyPage.filterBySport('CYCLING');
+    await historyPage.filterBySport('Bike');
     await page.waitForTimeout(500);
 
     await expect(historyPage.getSessionItem('Cycling Session Filter')).toBeVisible();

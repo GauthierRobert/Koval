@@ -1,0 +1,107 @@
+@let busy = importing() || (syncing$ | async) === true;
+<button
+  type="button"
+  class="add-btn btn-primary"
+  data-testid="history-add-btn"
+  cdkOverlayOrigin
+  #origin="cdkOverlayOrigin"
+  [class.is-compact]="compact()"
+  aria-haspopup="menu"
+  [attr.aria-expanded]="open"
+  [attr.aria-label]="'WORKOUT_HISTORY.ADD_ACTIVITY' | translate"
+  [title]="'WORKOUT_HISTORY.ADD_ACTIVITY' | translate"
+  (click)="open = !open"
+>
+  @if (busy) {
+    <span class="add-btn__spinner" aria-hidden="true"></span>
+  } @else {
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2.5"
+      stroke-linecap="round"
+      aria-hidden="true"
+    >
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  }
+  @if (!compact()) {
+    <span>{{ 'WORKOUT_HISTORY.ADD_SHORT' | translate }}</span>
+  }
+</button>
+
+<ng-template
+  cdkConnectedOverlay
+  [cdkConnectedOverlayOrigin]="origin"
+  [cdkConnectedOverlayOpen]="open"
+  [cdkConnectedOverlayPositions]="positions"
+  [cdkConnectedOverlayHasBackdrop]="true"
+  cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop"
+  (backdropClick)="close()"
+  (overlayKeydown)="$event.key === 'Escape' && close()"
+  (detach)="close()"
+>
+  @let strava = stravaStatus$ | async;
+  <div
+    class="ui-menu add-menu"
+    role="menu"
+    [attr.aria-label]="'WORKOUT_HISTORY.ADD_ACTIVITY' | translate"
+  >
+    @if (strava) {
+      <app-strava-import (started)="close()" />
+      <div class="ui-menu__sep" role="separator"></div>
+    }
+
+    <button
+      type="button"
+      role="menuitem"
+      class="ui-menu__item add-item"
+      [disabled]="importing()"
+      (click)="pickFit()"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+        <path d="M17 8l-5-5-5 5M12 3v12" />
+      </svg>
+      <span class="add-item__text">
+        <span>{{ 'WORKOUT_HISTORY.BTN_IMPORT_FIT_FILE' | translate }}</span>
+        <span class="add-item__hint">{{ 'WORKOUT_HISTORY.ADD_FIT_HINT' | translate }}</span>
+      </span>
+    </button>
+    <button type="button" role="menuitem" class="ui-menu__item add-item" (click)="pickManual()">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 20h9" />
+        <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+      </svg>
+      <span class="add-item__text">
+        <span>{{ 'WORKOUT_HISTORY.BTN_MANUAL_ADD' | translate }}</span>
+        <span class="add-item__hint">{{ 'WORKOUT_HISTORY.ADD_MANUAL_HINT' | translate }}</span>
+      </span>
+    </button>
+
+    @if (!strava) {
+      <div class="ui-menu__sep" role="separator"></div>
+      <button
+        type="button"
+        role="menuitem"
+        class="ui-menu__item add-item"
+        (click)="connectStrava()"
+      >
+        <svg class="add-item__strava" viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"
+          />
+        </svg>
+        <span class="add-item__text">
+          <span>{{ 'WORKOUT_HISTORY.CONNECT_STRAVA' | translate }}</span>
+          <span class="add-item__hint">{{
+            'WORKOUT_HISTORY.CONNECT_STRAVA_HINT' | translate
+          }}</span>
+        </span>
+      </button>
+    }
+  </div>
+</ng-template>
