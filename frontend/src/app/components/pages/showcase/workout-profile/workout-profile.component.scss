@@ -28,28 +28,7 @@
   color: var(--text-dim);
 }
 
-// ── Zone colours (bars and legend swatches share them) ─────────
-// Endurance zones stay neutral; work at and above threshold carries the accent, getting
-// stronger with intensity, so the eye lands on the hard part of the session.
-.profile__bar--z1 {
-  background: color-mix(in oklch, var(--text-color) 14%, transparent);
-}
-.profile__bar--z2 {
-  background: color-mix(in oklch, var(--text-color) 24%, transparent);
-}
-.profile__bar--z3 {
-  background: color-mix(in oklch, var(--text-color) 40%, transparent);
-}
-.profile__bar--z4 {
-  background: color-mix(in oklch, var(--accent-color) 55%, transparent);
-}
-.profile__bar--z5 {
-  background: color-mix(in oklch, var(--accent-color) 80%, transparent);
-}
-.profile__bar--z6,
-.profile__bar--z7 {
-  background: var(--accent-color);
-}
+// ── Bars use the app's intensity palette (set inline from TS); free rides are hatched ──
 .profile__bar--free {
   background: repeating-linear-gradient(
     135deg,
@@ -71,7 +50,7 @@
   position: absolute;
   bottom: 4px;
   height: 34px;
-  border: 1px solid var(--accent-color);
+  border: 1.5px solid var(--set-color, var(--accent-color));
   border-bottom: 0;
 
   &--low {
@@ -83,11 +62,13 @@
     left: 0;
     bottom: calc(100% + 4px);
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-family: var(--font-mono);
     font-size: var(--text-xs);
     font-weight: 600;
     line-height: 1;
-    color: var(--accent-text);
+    color: var(--set-color, var(--accent-text));
   }
 }
 

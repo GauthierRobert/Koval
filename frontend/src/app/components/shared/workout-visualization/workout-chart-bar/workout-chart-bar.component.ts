@@ -21,11 +21,14 @@ import { ZoneSystem } from '../../../../services/zone';
 import { formatPace as sharedFormatPace } from '../../format/format.utils';
 import { getBlockColor as sharedGetBlockColor } from '../../block-helpers/block-helpers';
 import { SwimMetaChipsComponent } from '../../swim-meta/swim-meta-chips.component';
+import { SetMarkComponent } from '../set-mark/set-mark.component';
+import { SetMark, computeSetMarks } from '../set-brackets.util';
+import { SportType } from '../../../../services/zone';
 
 @Component({
   selector: 'app-workout-chart-bar',
   standalone: true,
-  imports: [CommonModule, TranslateModule, SwimMetaChipsComponent],
+  imports: [CommonModule, TranslateModule, SwimMetaChipsComponent, SetMarkComponent],
   templateUrl: './workout-chart-bar.component.html',
   styleUrl: './workout-chart-bar.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -129,6 +132,26 @@ export class WorkoutChartBarComponent implements AfterViewInit, OnDestroy {
     return flattenElements(this.blocks);
   }
 
+  private setMarksFor: WorkoutBlock[] | null = null;
+  private setMarksCache: (SetMark | null)[] = [];
+
+  /** Set bracket marker per bar (aligned with displayFlatBlocks), recomputed only when blocks change. */
+  get setMarks(): (SetMark | null)[] {
+    if (this.setMarksFor !== this.blocks) {
+      this.setMarksFor = this.blocks;
+      this.setMarksCache = computeSetMarks(
+        this.blocks,
+        (this.sportType || 'CYCLING') as SportType,
+        {
+          free: this.translate.instant('WORKOUT_VIZ.INTENSITY_FREE').toLowerCase(),
+          rest: this.translate.instant('WORKOUT_VIZ.SET_REST'),
+        },
+        (leaf) => this.getEstimatedBlockDuration(leaf),
+      );
+    }
+    return this.setMarksCache;
+  }
+
   getBlockWidth(block: WorkoutBlock): number {
     if (!this.training) return 0;
     const totalDuration = this.getNumericalTotalDuration();
@@ -193,7 +216,9 @@ export class WorkoutChartBarComponent implements AfterViewInit, OnDestroy {
     ]);
 
     const maxBlockIntensity = intensities.length > 0 ? Math.max(...intensities) : 0;
-    return Math.max(150, maxBlockIntensity + 20);
+    // Extra headroom when set brackets are drawn so they never sit on top of the bars.
+    const headroom = this.setMarks.some((m) => m !== null) ? 40 : 20;
+    return Math.max(150, maxBlockIntensity + headroom);
   }
 
   getYAxisLabels(): number[] {
@@ -215,18 +240,6 @@ export class WorkoutChartBarComponent implements AfterViewInit, OnDestroy {
   getEstimatedBlockDuration(block: WorkoutBlock): number {
     if (!this.training) return 0;
     return this.durationService.estimateDuration(block, this.training, this.currentZoneSystem);
-  }
-
-  getBlockIntensityDisplay(block: WorkoutBlock): string {
-    if (block.zoneLabel) return block.zoneLabel;
-    if (block.zoneTarget) return block.zoneTarget;
-    if (block.type === 'PAUSE') return this.translate.instant('WORKOUT_VIZ.INTENSITY_PAUSE');
-    if (block.type === 'FREE') return this.translate.instant('WORKOUT_VIZ.INTENSITY_FREE');
-    if (block.type === 'TRANSITION') return block.transitionType ?? 'T';
-    if (block.type === 'RAMP') {
-      return `${block.intensityStart || 0}% → ${block.intensityEnd || 0}%`;
-    }
-    return block.intensityTarget ? `${block.intensityTarget}%` : '-';
   }
 
   getDisplayIntensity(block: WorkoutBlock): string {
@@ -258,10 +271,6 @@ export class WorkoutChartBarComponent implements AfterViewInit, OnDestroy {
     return block.type === 'PAUSE' || this.getBlockWidth(block) < threshold;
   }
 
-  blockColor(block: WorkoutBlock): string {
-    return this.getBlockColor(block);
-  }
-
   calculateIntensityValue(percent: number | undefined): string {
     if (percent === undefined || percent === 0 || !this.training) return '-';
 
@@ -276,21 +285,17 @@ export class WorkoutChartBarComponent implements AfterViewInit, OnDestroy {
       if (!user?.functionalThresholdPace) return `${percent}%`;
       const secondsPerKm = user.functionalThresholdPace / (percent / 100);
       if (!isFinite(secondsPerKm)) return '-';
-      return this.formatPace(secondsPerKm) + '/km';
+      return sharedFormatPace(secondsPerKm) + '/km';
     }
 
     if (this.training.sportType === 'SWIMMING') {
       if (!user?.criticalSwimSpeed) return `${percent}%`;
       const secondsPer100m = user.criticalSwimSpeed / (percent / 100);
       if (!isFinite(secondsPer100m)) return '-';
-      return this.formatPace(secondsPer100m) + '/100m';
+      return sharedFormatPace(secondsPer100m) + '/100m';
     }
 
     return percent.toString() + '%';
-  }
-
-  formatPace(totalSeconds: number): string {
-    return sharedFormatPace(totalSeconds);
   }
 
   formatBlockDurationOrDistance(block: WorkoutBlock): string {

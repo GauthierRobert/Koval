@@ -16,8 +16,9 @@
         [class.profile__bracket--low]="set.row === 1"
         [style.left.%]="set.leftPct"
         [style.width.%]="set.widthPct"
+        [style.--set-color]="set.color"
       >
-        <span>{{ set.label }}</span>
+        <span [style.max-width]="'calc(' + set.labelRoomPct + '% - 8px)'">{{ set.label }}</span>
       </div>
     }
   </div>
@@ -29,8 +30,9 @@
     <div class="profile__bars" aria-hidden="true">
       @for (bar of bars; track $index) {
         <span
-          [class]="'profile__bar profile__bar--z' + bar.zone"
+          class="profile__bar"
           [class.profile__bar--free]="bar.free"
+          [style.background]="bar.free ? null : bar.color"
           [style.flex-grow]="bar.flex"
           [style.height.%]="bar.heightPct"
           [style.clip-path]="bar.clipPath"
@@ -68,8 +70,8 @@
 
   <div class="profile__foot">
     <ul class="profile__legend" aria-hidden="true">
-      @for (zone of zones; track zone) {
-        <li><span [class]="'swatch profile__bar--z' + zone"></span>Z{{ zone }}</li>
+      @for (z of zones; track z.zone) {
+        <li><span class="swatch" [style.background]="z.color"></span>Z{{ z.zone }}</li>
       }
       <li>
         <span class="swatch profile__bar--free"></span>{{ 'SHOWCASE.PROFILE_FREE' | translate }}

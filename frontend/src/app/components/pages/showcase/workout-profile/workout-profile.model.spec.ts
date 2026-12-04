@@ -3,14 +3,16 @@ import { parseNotation, parseNotationToSets } from '../../../../services/workout
 import {
   DEMO_NOTATION,
   cadenceLane,
-  describeElement,
-  formatShort,
   setBrackets,
   summarize,
   timeTicks,
   toBars,
   zoneOf,
 } from './workout-profile.model';
+import {
+  describeElement,
+  formatShortDuration,
+} from '../../../shared/workout-visualization/set-brackets.util';
 
 describe('workout-profile model', () => {
   const blocks = parseNotation(DEMO_NOTATION).blocks;
@@ -33,8 +35,9 @@ describe('workout-profile model', () => {
     expect([50, 70, 88, 105, 110, 150, 151].map(zoneOf)).toEqual([1, 2, 3, 4, 5, 6, 7]);
   });
 
-  it('draws ramps with a clip path and marks free rides', () => {
+  it('draws ramps with a clip path, colours bars with the app palette and marks free rides', () => {
     const bars = toBars(blocks);
+    expect(bars.every((b) => /^#[0-9a-f]{6}$/.test(b.color))).toBe(true);
     expect(bars[0].clipPath).toBe('polygon(0 40%, 100% 0%, 100% 100%, 0 100%)');
     expect(bars[1].clipPath).toBeNull();
     expect(bars.filter((b) => b.free)).toHaveLength(1);
@@ -48,6 +51,8 @@ describe('workout-profile model', () => {
       '6 × (2′20″ 88%, 10″ 150%)',
     ]);
     expect(brackets.map((b) => b.row)).toEqual([0, 1, 0]);
+    // Each bracket takes the colour of its hardest block: the 150% sprints are the reddest.
+    expect(new Set(brackets.map((b) => b.color)).size).toBe(3);
     expect(brackets[0].leftPct).toBeCloseTo((900 / 5580) * 100, 5);
   });
 
@@ -59,7 +64,7 @@ describe('workout-profile model', () => {
   });
 
   it('formats workout shorthand', () => {
-    expect([10, 120, 140].map(formatShort)).toEqual(['10″', '2′', '2′20″']);
+    expect([10, 120, 140].map(formatShortDuration)).toEqual(['10″', '2′', '2′20″']);
     expect(describeElement({ type: 'FREE', label: 'Free', durationSeconds: 360 })).toBe('6′ free');
   });
 

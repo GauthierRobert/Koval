@@ -5,6 +5,7 @@ import { parseNotation, parseNotationToSets } from '../../../../services/workout
 import {
   DEMO_NOTATION,
   PROFILE_MAX_PCT,
+  ZONE_LEGEND,
   cadenceLane,
   formatClock,
   setBrackets,
@@ -38,7 +39,7 @@ export class WorkoutProfileComponent {
   readonly brackets = setBrackets(parseNotationToSets(DEMO_NOTATION));
   readonly ticks = timeTicks(this.blocks, 15 * 60);
   readonly ftpLinePct = (100 / PROFILE_MAX_PCT) * 100;
-  readonly zones = [1, 2, 3, 4, 5, 6, 7];
+  readonly zones = ZONE_LEGEND;
 
   readonly ftp = DEMO_FTP_WATTS;
   readonly summary = summarize(DEMO_NOTATION, DEMO_FTP_WATTS);

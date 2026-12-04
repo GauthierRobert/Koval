@@ -2505,7 +2505,8 @@
     "DUPLICATE_HINT": "Make your own copy and open it in the builder",
     "MORE_ACTIONS": "More actions",
     "BTN_DELETE": "Delete workout",
-    "CONFIRM_DELETE": "Delete \"{{title}}\"? This cannot be undone."
+    "CONFIRM_DELETE": "Delete \"{{title}}\"? This cannot be undone.",
+    "SET_REST": "rest"
   },
   "CREATE_WITH_AI": {
     "TAB_CREATE_WITH_AI": "Create with AI",

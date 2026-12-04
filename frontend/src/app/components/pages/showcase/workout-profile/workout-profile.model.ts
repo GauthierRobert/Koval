@@ -1,8 +1,11 @@
+import { parseNotation, parseNotationToSets } from '../../../../services/workout-notation-parser';
+import { WorkoutBlock } from '../../../../models/training.model';
+import { blockColor, intensityToColor } from '../../../../services/zone-classification.service';
 import {
-  WorkoutBlock,
-  parseNotation,
-  parseNotationToSets,
-} from '../../../../services/workout-notation-parser';
+  SetSpan,
+  computeSetSpans,
+  describeElement,
+} from '../../../shared/workout-visualization/set-brackets.util';
 
 /**
  * The landing-page demo session, written in the same notation the workout builder accepts.
@@ -27,6 +30,8 @@ export interface ProfileBar {
   heightPct: number;
   clipPath: string | null;
   zone: number;
+  /** Bar colour from the app's intensity palette (same as the workout chart). */
+  color: string;
   free: boolean;
   title: string;
   delayMs: number;
@@ -37,14 +42,6 @@ export interface CadenceSegment {
   rpm: number | null;
   bottomPct: number;
   showLabel: boolean;
-}
-
-export interface SetBracket {
-  leftPct: number;
-  widthPct: number;
-  label: string;
-  /** Alternating label row so neighbouring set labels never collide. */
-  row: number;
 }
 
 export interface ProfileTick {
@@ -86,35 +83,6 @@ export function formatClock(seconds: number): string {
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
 }
 
-/** Compact duration in workout shorthand: 10″, 2′, 2′20″. */
-export function formatShort(seconds: number): string {
-  if (seconds < 60) return `${seconds}″`;
-  const m = Math.floor(seconds / 60);
-  const s = seconds % 60;
-  return s === 0 ? `${m}′` : `${m}′${s}″`;
-}
-
-/** Human-readable label for a block or (nested) set: `2 × (3 × (2′ 105%, 1′ 92%), 5′ 55%)`. */
-export function describeElement(el: WorkoutBlock): string {
-  if (el.repetitions && el.elements?.length) {
-    return `${el.repetitions} × (${el.elements.map(describeElement).join(', ')})`;
-  }
-  const d = formatShort(el.durationSeconds ?? 0);
-  if (el.type === 'FREE') return `${d} free`;
-  if (el.type === 'PAUSE') return `${d} rest`;
-  if (el.intensityStart != null && el.intensityEnd != null) {
-    return `${d} ${el.intensityStart}→${el.intensityEnd}%`;
-  }
-  return `${d} ${el.intensityTarget ?? effectivePct(el)}%`;
-}
-
-function elementSeconds(el: WorkoutBlock): number {
-  if (el.repetitions && el.elements?.length) {
-    return el.repetitions * el.elements.reduce((sum, child) => sum + elementSeconds(child), 0);
-  }
-  return el.durationSeconds ?? 0;
-}
-
 const totalSeconds = (blocks: WorkoutBlock[]) =>
   blocks.reduce((sum, b) => sum + (b.durationSeconds ?? 0), 0);
 
@@ -134,6 +102,7 @@ export function toBars(blocks: WorkoutBlock[]): ProfileBar[] {
       heightPct: (peak / PROFILE_MAX_PCT) * 100,
       clipPath,
       zone: zoneOf(effectivePct(block)),
+      color: blockColor(block, 'CYCLING'),
       free: block.type === 'FREE',
       title: `${describeElement(block)}${cadence}`,
       delayMs: i * 18,
@@ -155,25 +124,16 @@ export function cadenceLane(blocks: WorkoutBlock[]): CadenceSegment[] {
   });
 }
 
-/** One bracket per top-level repeat set, positioned over the time it covers. */
-export function setBrackets(sets: WorkoutBlock[]): SetBracket[] {
-  const total = sets.reduce((sum, el) => sum + elementSeconds(el), 0);
-  const brackets: SetBracket[] = [];
-  let offset = 0;
-  for (const el of sets) {
-    const seconds = elementSeconds(el);
-    if (el.repetitions && el.elements?.length) {
-      brackets.push({
-        leftPct: (offset / total) * 100,
-        widthPct: (seconds / total) * 100,
-        label: describeElement(el),
-        row: brackets.length % 2,
-      });
-    }
-    offset += seconds;
-  }
-  return brackets;
+/** One bracket per top-level repeat set, via the same helper the app's workout chart uses. */
+export function setBrackets(sets: WorkoutBlock[]): SetSpan[] {
+  return computeSetSpans(sets, (leaf) => leaf.durationSeconds ?? 0, 'CYCLING');
 }
+
+/** Legend swatches: each Coggan zone at its midpoint, coloured by the app's intensity palette. */
+export const ZONE_LEGEND = [30, 65, 83, 98, 113, 135, 160].map((pct, i) => ({
+  zone: i + 1,
+  color: intensityToColor(pct, 'CYCLING'),
+}));
 
 export function timeTicks(blocks: WorkoutBlock[], everySeconds: number): ProfileTick[] {
   const total = totalSeconds(blocks);

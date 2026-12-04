@@ -2505,7 +2505,8 @@
     "DUPLICATE_HINT": "Créer votre propre copie et l'ouvrir dans l'éditeur",
     "MORE_ACTIONS": "Plus d'actions",
     "BTN_DELETE": "Supprimer la séance",
-    "CONFIRM_DELETE": "Supprimer « {{title}} » ? Cette action est irréversible."
+    "CONFIRM_DELETE": "Supprimer « {{title}} » ? Cette action est irréversible.",
+    "SET_REST": "récup"
   },
   "CREATE_WITH_AI": {
     "TAB_CREATE_WITH_AI": "Créer avec l'IA",
