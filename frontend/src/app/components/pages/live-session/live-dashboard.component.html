@@ -3,11 +3,20 @@
     <div class="top-bar">
       <div class="workout-title">{{ state.training?.title }}</div>
       <div class="top-controls">
+        <button class="control-btn secondary" (click)="openDevices()">
+          {{ 'LIVE_SESSION.BTN_DEVICES' | translate }}
+        </button>
         <button class="stop-btn" (click)="stopWorkout()">
           {{ 'LIVE_SESSION.STOP_WORKOUT_BTN' | translate }}
         </button>
       </div>
     </div>
+
+    @if (state.recovered && state.isActive && state.isPaused) {
+      <p class="recovered-notice" role="status">
+        {{ 'LIVE_SESSION.RECOVERED_NOTICE' | translate }}
+      </p>
+    }
 
     <div class="metrics-grid">
       <!-- Power Block -->
@@ -116,11 +125,11 @@
         <div class="current-block">
           <div class="block-tag">{{ 'LIVE_SESSION.BLOCK_TAG_CURRENT' | translate }}</div>
           <div class="block-label">
-            {{ state.training?.blocks?.[state.currentBlockIndex]?.label }}
+            {{ state.flatBlocks[state.currentBlockIndex]?.label }}
           </div>
         </div>
-        <div class="timer">{{ formatTime(state.remainingBlockSeconds) }}</div>
-        @if (state.training?.blocks?.[state.currentBlockIndex + 1]; as next) {
+        <div class="timer">{{ formatTime(blockClock(state)) }}</div>
+        @if (state.flatBlocks[state.currentBlockIndex + 1]; as next) {
           <div class="next-block">
             <div class="block-tag">{{ 'LIVE_SESSION.BLOCK_TAG_UP_NEXT' | translate }}</div>
             <div class="block-label">{{ next.label }} ({{ formatTime(next.durationSeconds) }})</div>
@@ -199,7 +208,12 @@
 
     <!-- Session Summary Overlay -->
     @if (state.finalSummary) {
-      <app-session-summary [summary]="state.finalSummary" (closed)="closeSummary()" />
+      <app-session-summary
+        [summary]="state.finalSummary"
+        [saveStatus]="state.saveStatus"
+        (retrySave)="retrySave()"
+        (closed)="closeSummary()"
+      />
     }
   </div>
 }

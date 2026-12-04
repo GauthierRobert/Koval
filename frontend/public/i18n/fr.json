@@ -1108,7 +1108,9 @@
     "STOP_CONFIRM_DESC": "La séance est maintenant en pause. Choisis comment continuer :",
     "BTN_RESUME_CONFIRM": "Reprendre",
     "BTN_SAVE_SYNC": "Enregistrer & sync.",
-    "BTN_DISCARD": "Abandonner"
+    "BTN_DISCARD": "Abandonner",
+    "BTN_DEVICES": "Appareils",
+    "RECOVERED_NOTICE": "Ta séance a été restaurée après la fermeture de la page. Reprends, ou arrête pour l'enregistrer."
   },
   "SESSION_SUMMARY": {
     "WORKOUT_COMPLETE": "Séance terminée",
@@ -1123,7 +1125,11 @@
     "TABLE_COL_ACTUAL": "Réel",
     "TABLE_COL_DELTA": "Écart",
     "BTN_DOWNLOAD_FIT": "Télécharger FIT",
-    "BTN_DONE": "Terminé"
+    "BTN_DONE": "Terminé",
+    "SAVE_SAVING": "Enregistrement…",
+    "SAVE_SAVED": "Enregistrée dans ton historique",
+    "SAVE_FAILED": "Impossible d'enregistrer cette séance.",
+    "BTN_RETRY_SAVE": "Réessayer"
   },
   "ZOMBIE_GAME": {
     "LABEL_TARGET": "Cible : {{power}}W",
@@ -2324,7 +2330,27 @@
     "DEVICE_CADENCE_SENSOR": "Capteur de cadence",
     "BTN_FORGET": "Oublier",
     "BTN_PAIR": "Appairer",
-    "FOOTER_BLUETOOTH_HINT": "Assure-toi que tes appareils sont en mode appairage et que le Bluetooth est activé dans ton navigateur."
+    "FOOTER_BLUETOOTH_HINT": "Assure-toi que tes appareils sont en mode appairage et que le Bluetooth est activé dans ton navigateur.",
+    "STATUS_DISCONNECTED": "Non connecté",
+    "STATUS_SCANNING": "Recherche…",
+    "STATUS_CONNECTING": "Connexion…",
+    "STATUS_CONNECTED": "Connecté",
+    "STATUS_RECONNECTING": "Connexion perdue, reconnexion…",
+    "STATUS_ERROR": "Non connecté",
+    "BTN_RETRY": "Réessayer",
+    "ERROR_UNSUPPORTED_BROWSER": "Ce navigateur ne peut pas utiliser d'appareils Bluetooth.",
+    "ERROR_PERMISSION": "L'accès Bluetooth a été bloqué. Autorise-le dans les réglages de ton navigateur et réessaie.",
+    "ERROR_UNSUPPORTED_DEVICE": "Cet appareil ne propose pas le service Bluetooth attendu.",
+    "ERROR_CONNECT": "Connexion impossible. Réveille l'appareil, garde-le à proximité et réessaie.",
+    "ERROR_LOST": "L'appareil ne répond plus. Appaire-le à nouveau.",
+    "UNSUPPORTED_BROWSER": "Les appareils Bluetooth fonctionnent dans Chrome, Edge ou Opera sur ordinateur et Android, en HTTPS. Safari et Firefox ne les prennent pas en charge.",
+    "ERG_MODE": "Mode ERG (le home-trainer maintient la puissance cible)",
+    "ERG_OFF": "Désactivé : roule librement",
+    "ERG_UNAVAILABLE": "Ce home-trainer ne peut pas être piloté",
+    "ERG_STARTING": "Prise de contrôle du home-trainer…",
+    "ERG_ACTIVE": "Actif",
+    "ERG_ERROR": "Le home-trainer a refusé la commande ; nouvel essai",
+    "SIMULATION": "Simuler les capteurs (sans matériel)"
   },
   "INVITE_CODE": {
     "HEADING_INVITE": "Codes",

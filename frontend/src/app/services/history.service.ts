@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BehaviorSubject, Observable, ReplaySubject } from 'rxjs';
 import { filter, map, tap } from 'rxjs/operators';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { SessionSummary } from './workout-execution.service';
+import { SessionSummary } from './workout-session.util';
 import { AuthService } from './auth.service';
 import { FitExportService } from './fit-export.service';
 import { MetricsService } from './metrics.service';

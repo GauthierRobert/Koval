@@ -10,12 +10,12 @@ importScripts('https://www.gstatic.com/firebasejs/11.0.0/firebase-app-compat.js'
 importScripts('https://www.gstatic.com/firebasejs/11.0.0/firebase-messaging-compat.js');
 
 firebase.initializeApp({
-  apiKey: 'ci',
-  authDomain: 'ci',
-  projectId: 'ci',
-  storageBucket: 'ci',
-  messagingSenderId: 'ci',
-  appId: 'ci',
+  apiKey: 'x',
+  authDomain: 'x',
+  projectId: 'x',
+  storageBucket: 'x',
+  messagingSenderId: 'x',
+  appId: 'x',
 });
 
 const messaging = firebase.messaging();

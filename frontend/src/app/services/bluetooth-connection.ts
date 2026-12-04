@@ -1,0 +1,197 @@
+import {
+  BluetoothDevice,
+  BluetoothPlugin,
+  BluetoothRemoteGATTCharacteristic,
+  BluetoothRemoteGATTServer,
+  BluetoothUuid,
+  DeviceConnectionState,
+  DeviceRole,
+  SensorReading,
+} from '../models/bluetooth-types.model';
+
+/** How to talk to one kind of sensor. */
+export interface SensorProfile {
+  service: BluetoothUuid;
+  characteristic: BluetoothUuid;
+  /** Builds a fresh (possibly stateful) decoder; called again after every reconnect. */
+  createDecoder(): (data: DataView, now: number) => SensorReading;
+}
+
+export interface SensorConnectionHooks {
+  onReading(reading: SensorReading): void;
+  onState(state: DeviceConnectionState): void;
+  /** Extra setup once notifications run (e.g. FTMS control point). Failures are not fatal. */
+  onConnected?(server: BluetoothRemoteGATTServer): Promise<void>;
+  /** Link lost or device forgotten: drop anything derived from this device. */
+  onDisconnected?(): void;
+}
+
+/** Back-off between reconnect attempts after an unexpected drop (~2 minutes in total). */
+export const RECONNECT_DELAYS_MS = [1000, 2000, 4000, 8000, 15000, 30000, 30000, 30000];
+
+/**
+ * One paired sensor: pairing, notifications, and automatic reconnection when the link drops
+ * mid-workout (trainers and straps routinely drop for a second or two).
+ */
+export class SensorConnection {
+  private device: BluetoothDevice | null = null;
+  private characteristic: BluetoothRemoteGATTCharacteristic | null = null;
+  private decode: ((data: DataView, now: number) => SensorReading) | null = null;
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private attempt = 0;
+  /** Bumped on every forget/pair so stale async work can tell it was superseded. */
+  private generation = 0;
+
+  private readonly onValue = (event: Event) => {
+    const value = (event.target as unknown as { value?: DataView }).value;
+    if (!value || !this.decode) return;
+    this.hooks.onReading(this.decode(value, Date.now()));
+  };
+
+  private readonly onGattDisconnected = () => {
+    this.detachCharacteristic();
+    this.hooks.onDisconnected?.();
+    this.scheduleReconnect();
+  };
+
+  constructor(
+    readonly role: DeviceRole,
+    private readonly profile: SensorProfile,
+    private readonly hooks: SensorConnectionHooks,
+  ) {}
+
+  get deviceName(): string | undefined {
+    return this.device?.name;
+  }
+
+  /** Opens the browser's device chooser, then connects. Must run from a user gesture. */
+  async pair(bluetooth: BluetoothPlugin): Promise<void> {
+    this.forget();
+    const generation = this.generation;
+    this.emit('scanning');
+    let device: BluetoothDevice;
+    try {
+      device = await bluetooth.requestDevice({ filters: [{ services: [this.profile.service] }] });
+    } catch (err) {
+      if (generation !== this.generation) return;
+      // NotFoundError here means the user closed the chooser: not an error worth showing.
+      if (errorName(err) === 'NotFoundError') this.emit('disconnected');
+      else this.emit('error', errorKeyFor(err));
+      return;
+    }
+    if (generation !== this.generation) return;
+    this.device = device;
+    device.addEventListener('gattserverdisconnected', this.onGattDisconnected);
+    try {
+      await this.connect(generation, 'connecting');
+    } catch (err) {
+      if (generation !== this.generation) return;
+      // The chooser filtered on the service, so a missing characteristic means an unusual device.
+      const key =
+        errorName(err) === 'NotFoundError'
+          ? 'DEVICE_MANAGER.ERROR_UNSUPPORTED_DEVICE'
+          : errorKeyFor(err);
+      this.teardown();
+      this.emit('error', key);
+    }
+  }
+
+  /** Disconnects on purpose: no reconnect. */
+  forget(): void {
+    this.generation++;
+    const hadDevice = !!this.device;
+    this.teardown();
+    if (hadDevice) this.hooks.onDisconnected?.();
+    this.emit('disconnected');
+  }
+
+  private async connect(generation: number, status: 'connecting' | 'reconnecting'): Promise<void> {
+    const gatt = this.device?.gatt;
+    if (!gatt) throw new DOMException('No GATT server', 'NotSupportedError');
+    this.emit(status);
+    const server = await gatt.connect();
+    const service = await server.getPrimaryService(this.profile.service);
+    const characteristic = await service.getCharacteristic(this.profile.characteristic);
+    if (generation !== this.generation) return;
+
+    this.decode = this.profile.createDecoder();
+    this.characteristic = characteristic;
+    characteristic.addEventListener('characteristicvaluechanged', this.onValue);
+    await characteristic.startNotifications();
+    if (generation !== this.generation) return;
+
+    this.attempt = 0;
+    this.emit('connected');
+    if (this.hooks.onConnected) {
+      // Control features are a bonus: a failure here must not cost us the data stream.
+      await this.hooks
+        .onConnected(server)
+        .catch((err) => console.warn(`[bluetooth] ${this.role} extra setup failed`, err));
+    }
+  }
+
+  private scheduleReconnect(): void {
+    if (!this.device) return;
+    if (this.attempt >= RECONNECT_DELAYS_MS.length) {
+      this.emit('error', 'DEVICE_MANAGER.ERROR_LOST');
+      return;
+    }
+    const generation = this.generation;
+    const delay = RECONNECT_DELAYS_MS[this.attempt++];
+    this.emit('reconnecting');
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = null;
+      if (generation !== this.generation) return;
+      this.connect(generation, 'reconnecting').catch(() => {
+        if (generation !== this.generation) return;
+        this.detachCharacteristic();
+        this.scheduleReconnect();
+      });
+    }, delay);
+  }
+
+  private detachCharacteristic(): void {
+    this.characteristic?.removeEventListener('characteristicvaluechanged', this.onValue);
+    this.characteristic = null;
+    this.decode = null;
+  }
+
+  private teardown(): void {
+    if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
+    this.reconnectTimer = null;
+    this.attempt = 0;
+    this.detachCharacteristic();
+    if (this.device) {
+      this.device.removeEventListener('gattserverdisconnected', this.onGattDisconnected);
+      if (this.device.gatt?.connected) this.device.gatt.disconnect();
+    }
+    this.device = null;
+  }
+
+  private emit(status: DeviceConnectionState['status'], errorKey?: string): void {
+    this.hooks.onState({
+      role: this.role,
+      status,
+      deviceName: this.device?.name,
+      ...(errorKey ? { errorKey } : {}),
+    });
+  }
+}
+
+function errorName(err: unknown): string | undefined {
+  return typeof err === 'object' && err !== null && 'name' in err
+    ? String((err as { name: unknown }).name)
+    : undefined;
+}
+
+function errorKeyFor(err: unknown): string {
+  switch (errorName(err)) {
+    case 'SecurityError':
+    case 'NotAllowedError':
+      return 'DEVICE_MANAGER.ERROR_PERMISSION';
+    case 'NotFoundError':
+      return 'DEVICE_MANAGER.ERROR_UNSUPPORTED_DEVICE';
+    default:
+      return 'DEVICE_MANAGER.ERROR_CONNECT';
+  }
+}

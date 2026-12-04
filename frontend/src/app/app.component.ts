@@ -3,13 +3,13 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { map, startWith } from 'rxjs/operators';
-import { ActiveSessionState, WorkoutExecutionService } from './services/workout-execution.service';
+import { WorkoutExecutionService } from './services/workout-execution.service';
 import { LiveDashboardComponent } from './components/pages/live-session/live-dashboard.component';
 import { AppNavComponent } from './components/layout/app-nav/app-nav.component';
 import { InstallBannerComponent } from './components/shared/install-banner/install-banner.component';
 import { TrainingService } from './services/training.service';
 import { Training } from './models/training.model';
-import { Observable } from 'rxjs';
+import { combineLatest, distinctUntilChanged, Observable } from 'rxjs';
 import { filter } from 'rxjs/operators';
 import { DeviceManagerComponent } from './components/shared/device-manager/device-manager.component';
 import { SettingsComponent } from './components/layout/settings/settings.component';
@@ -57,10 +57,11 @@ function hasToken(): boolean {
 })
 export class AppComponent {
   selectedTraining$: Observable<Training | null>;
-  executionState$: Observable<ActiveSessionState>;
   showDeviceManager$: Observable<boolean>;
   showSettings$: Observable<boolean>;
   showChrome$: Observable<boolean>;
+  /** The live dashboard as a global overlay, except on /active-session which renders it itself. */
+  showLiveOverlay$: Observable<boolean>;
 
   private destroyRef = inject(DestroyRef);
 
@@ -85,8 +86,16 @@ export class AppComponent {
         return !BARE_PATHS.includes(path) && !BARE_PREFIXES.some((p) => path.startsWith(p));
       }),
     );
+    const onLiveRoute$ = this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map((e) => e.urlAfterRedirects.startsWith('/active-session')),
+      startWith(this.router.url.startsWith('/active-session')),
+    );
+    this.showLiveOverlay$ = combineLatest([this.executionService.state$, onLiveRoute$]).pipe(
+      map(([s, onLiveRoute]) => !onLiveRoute && (s.isActive || !!s.finalSummary)),
+      distinctUntilChanged(),
+    );
     this.selectedTraining$ = this.trainingService.selectedTraining$;
-    this.executionState$ = this.executionService.state$;
     this.showDeviceManager$ = this.bluetoothService.showDeviceManager$;
     this.showSettings$ = this.authService.showSettings$;
 
