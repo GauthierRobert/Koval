@@ -14,6 +14,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 @Getter
 @Setter
@@ -94,5 +95,25 @@ public class ClubTrainingSession {
             return List.of(glt);
         }
         return List.of();
+    }
+
+    /**
+     * The linked training a given user should do in this session: the entry of one of their club
+     * groups first, else the club-level entry (no group), else the first entry. {@code null} when
+     * nothing is linked. Single source of truth for the calendar, the device sync and the
+     * received-trainings list.
+     */
+    public GroupLinkedTraining resolveLinkedTrainingFor(Set<String> userGroupIds) {
+        List<GroupLinkedTraining> effective = getEffectiveLinkedTrainings();
+        if (effective.isEmpty()) return null;
+        for (GroupLinkedTraining glt : effective) {
+            if (glt.getClubGroupId() != null && userGroupIds.contains(glt.getClubGroupId())) {
+                return glt;
+            }
+        }
+        for (GroupLinkedTraining glt : effective) {
+            if (glt.getClubGroupId() == null) return glt;
+        }
+        return effective.getFirst();
     }
 }
