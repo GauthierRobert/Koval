@@ -1,0 +1,14 @@
+<div
+  class="set-mark"
+  [class.set-mark--low]="mark.row === 1"
+  [class.set-mark--first]="mark.first"
+  [class.set-mark--last]="mark.last"
+  [style.--set-color]="mark.color"
+  aria-hidden="true"
+>
+  @if (mark.label) {
+    <span class="set-mark__label" [style.max-width]="labelMaxWidth" [attr.title]="mark.label">{{
+      mark.label
+    }}</span>
+  }
+</div>

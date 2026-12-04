@@ -2505,7 +2505,8 @@
     "DUPLICATE_HINT": "Make your own copy and open it in the builder",
     "MORE_ACTIONS": "More actions",
     "BTN_DELETE": "Delete workout",
-    "CONFIRM_DELETE": "Delete \"{{title}}\"? This cannot be undone."
+    "CONFIRM_DELETE": "Delete \"{{title}}\"? This cannot be undone.",
+    "SET_REST": "rest"
   },
   "CREATE_WITH_AI": {
     "TAB_CREATE_WITH_AI": "Create with AI",
@@ -2992,8 +2993,8 @@
     "SPEC_CLAUDE_VALUE": "Claude, through an MCP connector",
     "SPEC_APP": "App",
     "SPEC_APP_VALUE": "Web, installable on phone and desktop",
-    "PROFILE_TITLE": "Tuesday — threshold 4 × 8′",
-    "PROFILE_ALT": "Power profile of a threshold session: ramp warm-up, four 8-minute intervals at 105% of FTP with 4-minute recoveries, a 10-minute block at 88% and a ramp cool-down.",
+    "PROFILE_TITLE": "Saturday — gravel race simulation",
+    "PROFILE_ALT": "Power profile of a 93-minute gravel race simulation: ramp warm-up at 90 rpm, three 1-minute openers at 110% of FTP, two sets of three 2-minute overs at 105% with 1-minute unders at 92%, a ramp from 85 to 100%, six 10-second sprints at 150% inside a sweet-spot block, a free-ride block and a ramp cool-down.",
     "METRIC_DURATION": "Duration",
     "TRANSCRIPT_LABEL": "Example conversation",
     "TRANSCRIPT_YOU": "You",
@@ -3007,7 +3008,12 @@
     "MODULE_BUILDER_LABEL": "Workout builder",
     "MODULE_BUILDER_TITLE": "Block editor",
     "MODULE_BUILDER_COPY": "Type 4x(5min @ 105%, 3min @ 60%) or drag blocks in. Ramps, repeats and free riding, for bike, run, swim and brick.",
-    "MODULE_BUILDER_ALT": "Koval workout builder with a block timeline and power targets."
+    "MODULE_BUILDER_ALT": "Koval workout builder with a block timeline and power targets.",
+    "PROFILE_STRUCTURE": "{{blocks}} blocks · {{sets}} repeat sets, one nested",
+    "PROFILE_FREE": "Free ride",
+    "PROFILE_NOTATION_LABEL": "Typed in the workout builder as",
+    "METRIC_WORK": "Work",
+    "METRIC_ABOVE_FTP": "Above FTP"
   },
   "TRAINING_TYPE": {
     "VO2MAX": "VO2max",

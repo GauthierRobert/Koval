@@ -13,6 +13,9 @@
   >
     @for (block of displayFlatBlocks; let i = $index; track i) {
       <div class="block-bar-wrapper" [style.width.%]="getBlockWidth(block)">
+        @if (setMarks[i]; as mark) {
+          <app-set-mark [mark]="mark" />
+        }
         <div
           class="bar-container"
           [class.active]="activeIndex() === i"

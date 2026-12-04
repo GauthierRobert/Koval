@@ -1,25 +1,38 @@
 <figure class="profile">
   <figcaption class="profile__head">
     <span class="profile__title">{{ 'SHOWCASE.PROFILE_TITLE' | translate }}</span>
-    <span class="profile__notation">wu 12′ · 4×(8′ @ 105%, 4′ @ 55%) · 10′ @ 88% · cd 10′</span>
+    <span class="profile__structure">
+      {{
+        'SHOWCASE.PROFILE_STRUCTURE'
+          | translate: { blocks: summary.blockCount, sets: summary.setCount }
+      }}
+    </span>
   </figcaption>
+
+  <div class="profile__sets" aria-hidden="true">
+    @for (set of brackets; track set.leftPct) {
+      <div
+        class="profile__bracket"
+        [class.profile__bracket--low]="set.row === 1"
+        [style.left.%]="set.leftPct"
+        [style.width.%]="set.widthPct"
+        [style.--set-color]="set.color"
+      >
+        <span [style.max-width]="'calc(' + set.labelRoomPct + '% - 8px)'">{{ set.label }}</span>
+      </div>
+    }
+  </div>
 
   <div class="profile__plot" role="img" [attr.aria-label]="'SHOWCASE.PROFILE_ALT' | translate">
     <div class="profile__ftp" [style.bottom.%]="ftpLinePct" aria-hidden="true">
       <span>FTP</span>
     </div>
-    <div
-      class="profile__bracket"
-      [style.left.%]="mainSet.leftPct"
-      [style.width.%]="mainSet.widthPct"
-      aria-hidden="true"
-    >
-      <span>4 × 8′ @ 105%</span>
-    </div>
     <div class="profile__bars" aria-hidden="true">
       @for (bar of bars; track $index) {
         <span
-          [class]="'profile__bar profile__bar--z' + bar.zone"
+          class="profile__bar"
+          [class.profile__bar--free]="bar.free"
+          [style.background]="bar.free ? null : bar.color"
           [style.flex-grow]="bar.flex"
           [style.height.%]="bar.heightPct"
           [style.clip-path]="bar.clipPath"
@@ -30,10 +43,44 @@
     </div>
   </div>
 
+  <div class="profile__cadence" aria-hidden="true">
+    @for (seg of cadence; track $index) {
+      <span class="profile__rpm" [style.flex-grow]="seg.flex">
+        @if (seg.rpm !== null) {
+          <i [style.bottom.%]="seg.bottomPct"></i>
+          @if (seg.showLabel) {
+            <b>{{ seg.rpm }}</b>
+          }
+        }
+      </span>
+    }
+    <span class="profile__lane-label">rpm</span>
+  </div>
+
   <div class="profile__axis" aria-hidden="true">
     @for (tick of ticks; track tick.label) {
-      <span class="profile__tick" [style.left.%]="tick.leftPct">{{ tick.label }}</span>
+      <span
+        class="profile__tick"
+        [class.profile__tick--end]="tick.leftPct > 94"
+        [style.left.%]="tick.leftPct"
+        >{{ tick.label }}</span
+      >
     }
+  </div>
+
+  <div class="profile__foot">
+    <ul class="profile__legend" aria-hidden="true">
+      @for (z of zones; track z.zone) {
+        <li><span class="swatch" [style.background]="z.color"></span>Z{{ z.zone }}</li>
+      }
+      <li>
+        <span class="swatch profile__bar--free"></span>{{ 'SHOWCASE.PROFILE_FREE' | translate }}
+      </li>
+    </ul>
+    <p class="profile__notation">
+      <span>{{ 'SHOWCASE.PROFILE_NOTATION_LABEL' | translate }}</span>
+      <code>{{ notation }}</code>
+    </p>
   </div>
 
   <dl class="profile__metrics">
@@ -43,19 +90,23 @@
     </div>
     <div>
       <dt>TSS</dt>
-      <dd>{{ tss | number: '1.0-0' }}</dd>
+      <dd>{{ summary.tss }}</dd>
     </div>
     <div>
       <dt>IF</dt>
-      <dd>{{ intensity | number: '1.2-2' }}</dd>
+      <dd>{{ summary.intensity | number: '1.2-2' }}</dd>
     </div>
     <div>
       <dt>NP</dt>
       <dd>{{ normalizedPower | number: '1.0-0' }}<small>W</small></dd>
     </div>
     <div>
-      <dt>FTP</dt>
-      <dd>{{ ftp }}<small>W</small></dd>
+      <dt>{{ 'SHOWCASE.METRIC_WORK' | translate }}</dt>
+      <dd>{{ summary.workKj | number: '1.0-0' }}<small>kJ</small></dd>
+    </div>
+    <div>
+      <dt>{{ 'SHOWCASE.METRIC_ABOVE_FTP' | translate }}</dt>
+      <dd>{{ aboveFtp }}</dd>
     </div>
   </dl>
 </figure>
