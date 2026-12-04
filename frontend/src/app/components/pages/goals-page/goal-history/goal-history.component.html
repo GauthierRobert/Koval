@@ -1,0 +1,64 @@
+<section aria-labelledby="goals-history-title">
+  <div class="ui-head">
+    <div class="ui-head__text">
+      <h2 class="ui-head__title" id="goals-history-title">
+        {{ 'GOALS.SECTION_HISTORY' | translate }}
+        <span class="count">{{ views().length }}</span>
+      </h2>
+    </div>
+  </div>
+
+  <ul class="ui-list" role="list">
+    @for (v of shown(); track v.goal.id) {
+      <li class="past">
+        <button type="button" class="past__open" (click)="open.emit(v.goal)">
+          <span class="past__check" aria-hidden="true">
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+            >
+              <path d="M20 6 9 17l-5-5" />
+            </svg>
+          </span>
+          <span class="past__body">
+            <span class="past__name">{{ v.goal.title }}</span>
+            <span class="ui-meta past__meta">
+              <span>
+                <app-sport-icon [sport]="sportIcon(v.goal.sport)" [size]="12" />
+                @if (v.date) {
+                  {{ v.date | date: 'd MMM y' : undefined : locale }}
+                }
+              </span>
+              <span>{{ 'GOALS.PRIORITY_TAG' | translate: { priority: v.goal.priority } }}</span>
+              @if (v.goal.targetTime) {
+                <span>{{ 'GOALS.TARGET_SHORT' | translate: { time: v.goal.targetTime } }}</span>
+              }
+            </span>
+          </span>
+        </button>
+        @if (v.goal.linkedSessionId) {
+          <a
+            class="btn-ghost-neutral small past__session"
+            [routerLink]="['/history', v.goal.linkedSessionId]"
+          >
+            {{ 'GOALS.VIEW_SESSION' | translate }}
+          </a>
+        }
+      </li>
+    }
+  </ul>
+
+  @if (views().length > collapsedCount) {
+    <button type="button" class="more" (click)="expanded.set(!expanded())">
+      {{
+        expanded()
+          ? ('GOALS.SHOW_LESS' | translate)
+          : ('GOALS.SHOW_ALL' | translate: { count: views().length })
+      }}
+    </button>
+  }
+</section>

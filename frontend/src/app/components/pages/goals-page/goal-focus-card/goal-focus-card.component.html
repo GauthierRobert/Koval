@@ -1,0 +1,116 @@
+@if (view(); as v) {
+  <article class="focus" aria-labelledby="goal-focus-title">
+    <div class="focus__main">
+      <div class="focus__eyebrow">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" />
+        </svg>
+        {{ 'GOALS.FOCUS_LABEL' | translate }}
+        <span class="ui-tag" [class.ui-tag--accent]="v.goal.priority === 'A'">
+          {{ 'GOALS.PRIORITY_TAG' | translate: { priority: v.goal.priority } }}
+        </span>
+      </div>
+
+      <h2 class="focus__title" id="goal-focus-title">{{ v.goal.title }}</h2>
+
+      <ul class="ui-meta focus__meta" role="list">
+        <li>
+          <app-sport-icon [sport]="icon()" [size]="14" />
+          {{ 'SPORT.' + v.goal.sport | translate }}
+        </li>
+        @if (v.date) {
+          <li>{{ v.date | date: 'EEE d MMM y' : undefined : locale }}</li>
+        } @else {
+          <li>{{ 'GOALS.DATE_TBD' | translate }}</li>
+        }
+        @if (v.goal.location || v.goal.race?.location; as location) {
+          <li>{{ location }}</li>
+        }
+        @if (v.goal.distance) {
+          <li>{{ v.goal.distance }}</li>
+        }
+      </ul>
+
+      @if (v.goal.targetTime) {
+        <div class="focus__target">
+          <span class="focus__target-lbl">{{ 'GOALS.META_TARGET_TIME' | translate }}</span>
+          <span class="focus__target-val">{{ v.goal.targetTime }}</span>
+        </div>
+      }
+
+      <div class="focus__actions">
+        @if (v.goal.raceId) {
+          <a
+            class="btn-primary"
+            routerLink="/pacing"
+            [queryParams]="{ raceId: v.goal.raceId, goalId: v.goal.id }"
+          >
+            {{ 'GOALS.BTN_SIMULATE' | translate }}
+          </a>
+          <a class="btn-ghost-neutral" [routerLink]="['/races', v.goal.raceId, 'briefing']">
+            {{ 'GOALS.BTN_BRIEFING' | translate }}
+          </a>
+          <button type="button" class="btn-ghost" (click)="edit.emit(v.goal)">
+            {{ 'GOALS.BTN_EDIT_TITLE' | translate }}
+          </button>
+        } @else {
+          <button type="button" class="btn-primary" (click)="edit.emit(v.goal)">
+            {{ 'GOALS.BTN_EDIT_GOAL' | translate }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="focus__countdown">
+      <div
+        class="ring"
+        role="img"
+        [attr.aria-label]="'GOALS.DAYS_LEFT' | translate: { days: v.days ?? '—' }"
+      >
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="ring__track" cx="60" cy="60" [attr.r]="ringRadius" />
+          @if (progress() !== null) {
+            <circle
+              class="ring__value"
+              cx="60"
+              cy="60"
+              [attr.r]="ringRadius"
+              [attr.stroke-dasharray]="ringCircumference"
+              [attr.stroke-dashoffset]="ringOffset()"
+            />
+          }
+        </svg>
+        <div class="ring__label" aria-hidden="true">
+          @if (v.days === 0) {
+            <span class="ring__today">{{ 'GOALS.RACE_DAY' | translate }}</span>
+          } @else {
+            <span class="ring__days">{{ v.days ?? '—' }}</span>
+            <span class="ring__unit">{{ 'GOALS.COUNTDOWN_DAYS' | translate }}</span>
+          }
+        </div>
+      </div>
+      @if (weeks() || progress() !== null) {
+        <div class="focus__countdown-text">
+          @if (weeks(); as w) {
+            <p class="focus__weeks">{{ 'GOALS.WEEKS_TO_PREPARE' | translate: { weeks: w } }}</p>
+          }
+          @if (progress() !== null) {
+            <p class="focus__progress">
+              {{ 'GOALS.PROGRESS_LABEL' | translate: { percent: progress() } }}
+            </p>
+          }
+        </div>
+      }
+    </div>
+  </article>
+} @else {
+  <div class="focus focus--empty">
+    <div class="focus__main">
+      <div class="focus__eyebrow">{{ 'GOALS.FOCUS_LABEL' | translate }}</div>
+      <p class="focus__empty-text">{{ 'GOALS.FOCUS_EMPTY' | translate }}</p>
+    </div>
+    <button type="button" class="btn-primary" (click)="create.emit()">
+      {{ 'GOALS.BTN_NEW_GOAL' | translate }}
+    </button>
+  </div>
+}

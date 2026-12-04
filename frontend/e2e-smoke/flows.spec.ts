@@ -96,14 +96,17 @@ test.describe('dialogs', () => {
 
   test('keyboard focus moves into a dialog and stays there', async ({ page, problems }) => {
     await page.goto('/goals');
-    await page.getByRole('button', { name: /New goal/ }).first().click();
+    await page
+      .getByRole('button', { name: /New goal/ })
+      .first()
+      .click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
     for (let i = 0; i < 12; i++) {
       await page.keyboard.press('Tab');
-      expect(
-        await page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]')),
-      ).toBe(true);
+      expect(await page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]'))).toBe(
+        true,
+      );
     }
     expect(problems.errors).toEqual([]);
   });
@@ -291,8 +294,11 @@ test.describe('race catalog', () => {
     problems,
   }) => {
     await page.goto('/goals');
-    await page.getByRole('button', { name: /New goal/ }).first().click();
-    await page.getByLabel(/race/i).first().fill('Nowhere Gran Fondo');
+    await page
+      .getByRole('button', { name: /New goal/ })
+      .first()
+      .click();
+    await page.getByRole('dialog').getByLabel(/race/i).fill('Nowhere Gran Fondo');
     await page.getByRole('link', { name: 'add it to the race catalog' }).click();
     await expect(page).toHaveURL(/\/races$/);
     await expect(page.locator('.rp-create-input')).toHaveValue('Nowhere Gran Fondo');
@@ -347,7 +353,9 @@ test.describe('activity import', () => {
     await page.locator('[data-testid="fit-upload-input"]').setInputFiles(fit);
     await expect(page.locator('.import-error')).toContainText('already in your history');
     // The rejected re-upload is the scenario under test, not a problem.
-    const unexpected = problems.errors.filter((e) => !e.includes('400 POST') || !e.includes('/api/sessions'));
+    const unexpected = problems.errors.filter(
+      (e) => !e.includes('400 POST') || !e.includes('/api/sessions'),
+    );
     expect(unexpected).toEqual([]);
     problems.errors.length = 0;
   });
@@ -375,10 +383,7 @@ test.describe.skip('club gazette reader', () => {
 test.describe('live session (simulated trainer)', () => {
   test.beforeEach(() => resetMockApi());
 
-  test('records a ride, shows the device manager and saves on stop', async ({
-    page,
-    problems,
-  }) => {
+  test('records a ride, shows the device manager and saves on stop', async ({ page, problems }) => {
     // ?demo=1 loads the first cycling workout and turns on simulated sensor data.
     await page.goto('/active-session?demo=1');
     await page.getByRole('button', { name: 'Start workout' }).click();
@@ -425,11 +430,17 @@ test.describe('form, power and thresholds', () => {
       await expect(page.getByTestId(id)).toBeVisible();
     }
     await page.getByRole('button', { name: '1 yr' }).click();
-    await expect(page.getByRole('button', { name: '1 yr' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: '1 yr' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
     expect(problems.errors).toEqual([]);
   });
 
-  test('power lists records, selects a duration and proposes an FTP', async ({ page, problems }) => {
+  test('power lists records, selects a duration and proposes an FTP', async ({
+    page,
+    problems,
+  }) => {
     await page.goto('/analytics/power');
     await expect(page.getByTestId('power-headline')).toContainText('new bests');
     await expect(page.getByTestId('record-card')).toHaveCount(12);

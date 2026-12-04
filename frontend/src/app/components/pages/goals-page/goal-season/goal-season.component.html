@@ -1,0 +1,74 @@
+@let s = season();
+
+<div class="strip" aria-hidden="true">
+  <div class="strip__track">
+    @for (m of s.months; track m.key) {
+      <span class="strip__month" [class.is-current]="m.isCurrent">
+        <span class="strip__label">{{ m.date | date: 'MMM' : undefined : locale }}</span>
+      </span>
+    }
+    <span class="strip__today" [style.left.%]="s.todayX"></span>
+    @for (mk of s.markers; track mk.view.goal.id) {
+      <span
+        class="strip__dot"
+        [class.is-past]="!mk.view.upcoming"
+        [attr.data-priority]="mk.view.goal.priority"
+        [style.left.%]="mk.x"
+        [title]="mk.view.goal.title"
+      ></span>
+    }
+  </div>
+</div>
+
+<ol class="board" role="list">
+  @for (m of s.months; track m.key) {
+    <li class="month" [class.is-current]="m.isCurrent" [class.is-empty]="m.goals.length === 0">
+      <header class="month__head">
+        <span class="month__name">{{ m.date | date: 'MMMM' : undefined : locale }}</span>
+        @if (m.date.getMonth() === 0 || $first) {
+          <span class="month__year">{{ m.date | date: 'y' }}</span>
+        }
+        @if (m.isCurrent) {
+          <span class="month__now">{{ 'GOALS.NOW' | translate }}</span>
+        }
+      </header>
+
+      @if (m.goals.length > 0) {
+        <ul class="month__races" role="list">
+          @for (v of m.goals; track v.goal.id) {
+            <li>
+              <button
+                type="button"
+                class="race"
+                [class.is-past]="!v.upcoming"
+                [class.is-primary]="v.isPrimary"
+                [attr.data-priority]="v.goal.priority"
+                (click)="open.emit(v.goal)"
+              >
+                <span class="race__day">
+                  <span class="race__dom">{{ v.date | date: 'd' }}</span>
+                  <span class="race__dow">{{ v.date | date: 'EEE' : undefined : locale }}</span>
+                </span>
+                <span class="race__body">
+                  <span class="race__title">{{ v.goal.title }}</span>
+                  <span class="race__meta">
+                    <app-sport-icon [sport]="sportIcon(v.goal.sport)" [size]="12" />
+                    <span class="race__prio">
+                      {{ 'GOALS.PRIORITY_TAG' | translate: { priority: v.goal.priority } }}
+                    </span>
+                  </span>
+                </span>
+              </button>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="month__empty">—</p>
+      }
+    </li>
+  }
+</ol>
+
+@if (s.later > 0) {
+  <p class="later">{{ 'GOALS.SEASON_LATER' | translate: { count: s.later } }}</p>
+}

@@ -1,4 +1,4 @@
-<div class="modal-shell-backdrop" (click)="onBackdropClick()">
+<div class="modal-shell-backdrop" [class.is-sheet]="sheet" (click)="onBackdropClick()">
   <div
     class="modal-shell-panel glass"
     [class]="'size-' + size"
