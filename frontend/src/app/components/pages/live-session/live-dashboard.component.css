@@ -337,7 +337,14 @@ canvas {
     gap: 12px;
   }
 
+  .live-container {
+    overflow-y: auto;
+  }
+
+  /* Never let the stacked metrics squeeze the graph / game to nothing. */
   .graph-area {
+    flex: 0 0 auto;
+    height: max(320px, 55vh);
     margin-bottom: 16px;
   }
 

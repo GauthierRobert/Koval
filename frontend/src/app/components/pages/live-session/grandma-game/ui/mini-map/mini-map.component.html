@@ -1,0 +1,28 @@
+<svg
+  class="mini-map"
+  [attr.viewBox]="geometry.viewBox"
+  role="img"
+  [attr.aria-label]="'GRANDMA_GAME.MINIMAP_LABEL' | translate"
+>
+  <path class="route-shadow" [attr.d]="geometry.path" />
+  <path class="route" [attr.d]="geometry.path" />
+  @for (mark of geometry.landmarks; track $index) {
+    <text class="landmark" [attr.x]="mark.at.x" [attr.y]="mark.at.y">{{ mark.icon }}</text>
+  }
+  <text class="start" [attr.x]="geometry.start.x" [attr.y]="geometry.start.y">🏁</text>
+  @if (grandma) {
+    <circle class="grandma" [attr.cx]="grandma.x" [attr.cy]="grandma.y" r="5" />
+  }
+  @if (rider) {
+    <g
+      [attr.transform]="'translate(' + rider.x + ' ' + rider.y + ') rotate(' + arrowRotation + ')'"
+    >
+      <circle class="rider-halo" r="9" />
+      <path class="rider" d="M7 0 L-4 -5 L-2 0 L-4 5 Z" />
+    </g>
+  }
+</svg>
+<div class="legend">
+  <span><i class="key rider-key"></i>{{ 'GRANDMA_GAME.LEGEND_YOU' | translate }}</span>
+  <span><i class="key grandma-key"></i>{{ 'GRANDMA_GAME.LEGEND_GRANDMA' | translate }}</span>
+</div>

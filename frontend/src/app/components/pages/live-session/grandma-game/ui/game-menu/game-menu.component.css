@@ -1,0 +1,70 @@
+.menu {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-xs);
+  pointer-events: auto;
+}
+
+.tool {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 32px;
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--glass-border);
+  background: var(--overlay-backdrop);
+  backdrop-filter: blur(8px);
+  color: var(--text-color);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.tool:hover {
+  background: var(--surface-hover);
+}
+
+.tool:focus-visible,
+.quality select:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.quality select {
+  border: none;
+  background: transparent;
+  color: var(--text-color);
+  font: inherit;
+  cursor: pointer;
+}
+
+.quality option {
+  background: var(--surface-elevated);
+  color: var(--text-color);
+}
+
+@media (max-width: 768px) {
+  .tool-label {
+    display: none;
+  }
+
+  .quality select {
+    max-width: 5.5rem;
+    text-overflow: ellipsis;
+  }
+}
+
+@media (max-width: 480px) {
+  .menu {
+    flex-wrap: nowrap;
+  }
+
+  /* Phones stay on automatic quality: the selector does not fit the toolbar. */
+  .quality {
+    display: none;
+  }
+}

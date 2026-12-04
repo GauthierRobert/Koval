@@ -1,0 +1,284 @@
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  ElementRef,
+  EventEmitter,
+  HostBinding,
+  HostListener,
+  inject,
+  Input,
+  NgZone,
+  OnChanges,
+  OnDestroy,
+  Output,
+  SimpleChanges,
+  ViewChild,
+} from '@angular/core';
+import { TranslateModule } from '@ngx-translate/core';
+import { AuthService } from '../../../../services/auth.service';
+import { GameAudio } from './audio/game-audio';
+import { GameNarrator } from './engine/game-narrator';
+import { GameSession, HudSnapshot, SessionTick } from './engine/game-session';
+import { loadPreferences, savePreferences } from './game-preferences';
+import { MapId, RouteMap } from './maps/map-types';
+import { findMap, ROUTE_MAPS } from './maps/route-catalog';
+import { CAMERA_MODES } from './scene/camera-modes';
+import { QualityLevel, QualityPreference } from './scene/quality';
+import { SceneHost } from './scene/scene-host';
+import { ElevationProfileComponent } from './ui/elevation-profile/elevation-profile.component';
+import { GameHudComponent } from './ui/game-hud/game-hud.component';
+import { GameMenuComponent } from './ui/game-menu/game-menu.component';
+import * as geo from './ui/map-geometry';
+import { MapModeComponent } from './ui/map-mode/map-mode.component';
+import { MiniMapComponent } from './ui/mini-map/mini-map.component';
+import { RoutePickerComponent } from './ui/route-picker/route-picker.component';
+import { WorkoutStripComponent } from './ui/workout-strip/workout-strip.component';
+
+type Phase = 'picking' | 'loading' | 'racing';
+const HUD_INTERVAL_S = 0.1;
+
+/**
+ * "Grandma Overtakes You": a 3D ride on hardcoded routes, driven by the home-trainer's
+ * live power. Hold the workout target to keep a rocket-powered grandma behind you.
+ */
+@Component({
+  selector: 'app-grandma-game',
+  standalone: true,
+  imports: [
+    TranslateModule,
+    RoutePickerComponent,
+    GameHudComponent,
+    GameMenuComponent,
+    MiniMapComponent,
+    MapModeComponent,
+    ElevationProfileComponent,
+    WorkoutStripComponent,
+  ],
+  templateUrl: './grandma-game.component.html',
+  styleUrl: './grandma-game.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class GrandmaGameComponent implements OnChanges, OnDestroy {
+  @Input() targetPower = 0;
+  @Input() currentPower = 0;
+  @Input() cadence = 0;
+  @Input() heartRate = 0;
+  @Input() paused = false;
+  @Input() blockIndex = 0;
+  @Input() blockLabel = '';
+  @Input() blockRemainingSeconds = 0;
+  @Input() nextBlockLabel = '';
+  @Output() gameEnded = new EventEmitter<void>();
+
+  @ViewChild('stage') private stageRef?: ElementRef<HTMLDivElement>;
+  @ViewChild('bubble') private bubbleRef?: ElementRef<HTMLDivElement>;
+  @HostBinding('class.immersive') immersive = false;
+
+  private readonly ngZone = inject(NgZone);
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly auth = inject(AuthService);
+
+  readonly prefs = loadPreferences();
+  readonly routes: geo.RouteSummary[] = ROUTE_MAPS.map(geo.summarize);
+  phase: Phase = 'picking';
+  map: RouteMap = findMap(this.prefs.mapId);
+  hud: HudSnapshot | null = null;
+  miniMap: geo.MiniMapGeometry | null = null;
+  profile: geo.ProfileGeometry | null = null;
+  riderPoint: geo.Point | null = null;
+  grandmaPoint: geo.Point | null = null;
+  heading = 0;
+  readonly narrator = new GameNarrator();
+  readonly view = new SceneHost(() => this.cdr.markForCheck());
+
+  private session?: GameSession;
+  private readonly audio = new GameAudio();
+  private animationId?: number;
+  private lastFrame = 0;
+  private hudTimer = 0;
+  private destroyed = false;
+  private wasBoosting = false;
+
+  constructor() {
+    this.audio.muted = this.prefs.muted;
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    const block = changes['blockIndex'];
+    if (block && !block.firstChange && this.session)
+      this.narrator.newInterval(this.session.race.rideSeconds);
+  }
+
+  ngOnDestroy(): void {
+    this.destroyed = true;
+    this.stopRide();
+    this.view.dispose();
+    this.audio.dispose();
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.immersive) this.toggleImmersive();
+  }
+
+  selectRoute(id: MapId): void {
+    this.prefs.mapId = id;
+    savePreferences(this.prefs);
+  }
+
+  async startRide(id: MapId): Promise<void> {
+    this.selectRoute(id);
+    this.stopRide();
+    this.map = findMap(id);
+    this.phase = 'loading';
+    this.cdr.markForCheck();
+    // Let the loading screen paint before the (synchronous) world build.
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    if (this.destroyed) return;
+    this.session = new GameSession(this.map, this.auth.currentUser?.weightKg);
+    this.miniMap = geo.miniMapGeometry(this.map, this.session.track);
+    this.profile = geo.profileGeometry(this.map, this.session.track);
+    this.narrator.welcome(0);
+    this.phase = 'racing';
+    this.cdr.detectChanges();
+    await this.buildScene();
+    this.refreshHud();
+    this.ngZone.runOutsideAngular(() => {
+      this.lastFrame = performance.now();
+      this.animationId = requestAnimationFrame(this.loop);
+    });
+  }
+
+  openPicker(): void {
+    this.stopRide();
+    this.phase = 'picking';
+  }
+
+  closeGame(): void {
+    this.gameEnded.emit();
+  }
+
+  rematch(): void {
+    this.session?.rematch();
+    this.refreshHud();
+  }
+
+  cycleCamera(): void {
+    const next = CAMERA_MODES[(CAMERA_MODES.indexOf(this.prefs.camera) + 1) % CAMERA_MODES.length];
+    this.prefs.camera = next;
+    this.view.setCamera(next);
+    savePreferences(this.prefs);
+  }
+
+  toggleSound(): void {
+    this.prefs.muted = !this.prefs.muted;
+    this.audio.muted = this.prefs.muted;
+    savePreferences(this.prefs);
+  }
+
+  async setQuality(pref: QualityPreference): Promise<void> {
+    this.prefs.quality = pref;
+    savePreferences(this.prefs);
+    if (this.phase === 'racing') await this.buildScene();
+  }
+
+  toggleImmersive(): void {
+    this.immersive = !this.immersive;
+    this.cdr.markForCheck();
+  }
+
+  retry3d(): void {
+    this.view.retry();
+    void this.buildScene();
+  }
+
+  private async buildScene(level?: QualityLevel): Promise<void> {
+    const stage = this.stageRef?.nativeElement;
+    if (!stage || !this.session) return;
+    await this.view.start(
+      stage,
+      this.map,
+      this.session.track,
+      this.prefs.quality,
+      this.prefs.camera,
+      level,
+    );
+  }
+
+  private stopRide(): void {
+    if (this.animationId) cancelAnimationFrame(this.animationId);
+    this.animationId = undefined;
+    this.view.teardown();
+    this.session = undefined;
+  }
+
+  private loop = (now: number): void => {
+    const dt = Math.min(0.1, Math.max(0, (now - this.lastFrame) / 1000));
+    this.lastFrame = now;
+    const session = this.session;
+    if (!session) return;
+
+    const tick = session.step(dt, {
+      powerW: this.currentPower,
+      targetW: this.targetPower,
+      paused: this.paused,
+    });
+    this.react(tick);
+    const lower = this.view.render(dt, tick, this.prefs.quality);
+    if (lower) this.ngZone.run(() => void this.buildScene(lower));
+    this.positionBubble();
+    this.hudTimer += dt;
+    if (this.hudTimer >= HUD_INTERVAL_S) {
+      this.hudTimer = 0;
+      this.refreshHud();
+    }
+    this.animationId = requestAnimationFrame(this.loop);
+  };
+
+  /** Sounds, quotes and toasts for what just happened in the race. */
+  private react(tick: SessionTick): void {
+    const t = tick.race.rideSeconds;
+    if (tick.race.justOvertook) {
+      this.audio.bell();
+      this.narrator.overtaken(t);
+    }
+    if (tick.race.justFinishedLap) {
+      this.audio.lap();
+      this.narrator.lapDone(t, !this.map.loop);
+    }
+    tick.startedEvents.forEach((e) => {
+      this.audio.event(e.kind);
+      this.narrator.eventStarted(e, t);
+    });
+    const boosting = tick.race.rocket > 0;
+    if (boosting && !this.wasBoosting) this.audio.rocket();
+    this.wasBoosting = boosting;
+    this.narrator.update(t, tick.race.mood);
+  }
+
+  private refreshHud(): void {
+    const session = this.session;
+    if (!session || this.destroyed) return;
+    this.hud = session.snapshot();
+    const r = session.track.sample(session.race.riderDist);
+    const g = session.track.sample(session.race.grandmaDist);
+    this.riderPoint = this.miniMap?.project(r.x, r.y) ?? null;
+    this.grandmaPoint = this.miniMap?.project(g.x, g.y) ?? null;
+    this.heading = r.heading;
+    this.cdr.detectChanges();
+  }
+
+  /** Moved by direct style writes every frame: no change detection needed. */
+  private positionBubble(): void {
+    const el = this.bubbleRef?.nativeElement;
+    if (!el) return;
+    const p = this.view.grandmaHeadOnScreen();
+    if (!p || this.session?.race.gameOver) {
+      el.style.visibility = 'hidden';
+      return;
+    }
+    el.style.visibility = 'visible';
+    el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, calc(-100% - 8px))`;
+  }
+}

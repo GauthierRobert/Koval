@@ -1,0 +1,87 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.mini-map {
+  width: 100%;
+  aspect-ratio: 1;
+  display: block;
+}
+
+.route-shadow {
+  fill: none;
+  stroke: var(--overlay-backdrop);
+  stroke-width: 7;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.route {
+  fill: none;
+  stroke: var(--text-color);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.landmark,
+.start {
+  font-size: 11px;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.grandma {
+  fill: var(--grandma-color);
+  stroke: var(--bg-color);
+  stroke-width: 2;
+}
+
+.rider {
+  fill: var(--accent-color);
+  stroke: var(--bg-color);
+  stroke-width: 1.5;
+}
+
+.rider-halo {
+  fill: var(--accent-subtle);
+  animation: halo 1.6s ease-in-out infinite;
+}
+
+.legend {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-sm);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.key {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 4px;
+}
+
+.rider-key {
+  background: var(--accent-color);
+}
+
+.grandma-key {
+  background: var(--grandma-color);
+}
+
+@keyframes halo {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rider-halo {
+    animation: none;
+  }
+}
