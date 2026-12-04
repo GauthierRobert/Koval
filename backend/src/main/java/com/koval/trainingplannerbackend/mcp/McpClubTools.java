@@ -62,7 +62,7 @@ public class McpClubTools {
         return clubService.getUserClubs(SecurityUtils.getCurrentUserId());
     }
 
-    @Tool(description = "List club training sessions in a date range. Returns scheduled group workouts with title, sport, date/time, and participant info. The window is capped at 180 days; pass a tighter range for large clubs to avoid noisy results.")
+    @Tool(description = "List club training sessions in a date range. Returns each session with title, sport, date/time, location, participant count, whether it is cancelled (and why), and the structured workouts linked to it (trainingId for getTraining). The window is capped at 180 days; pass a tighter range for large clubs to avoid noisy results.")
     public Object listClubSessions(
             @ToolParam(description = "Club ID (from listMyClubs)") String clubId,
             @ToolParam(description = "Start date (YYYY-MM-DD)") LocalDate from,
@@ -146,17 +146,29 @@ public class McpClubTools {
     }
 
     public record ClubSessionSummary(String id, String title, String sport, String scheduledAt,
-                                      String location, Integer maxParticipants,
-                                      Integer durationMinutes, int participantCount) {
+                                      String location, String description, Integer maxParticipants,
+                                      Integer durationMinutes, int participantCount,
+                                      boolean cancelled, String cancellationReason,
+                                      List<LinkedWorkout> linkedWorkouts) {
         public static ClubSessionSummary from(ClubTrainingSession s) {
+            List<LinkedWorkout> linked = Optional.ofNullable(s.getLinkedTrainings()).orElse(List.of()).stream()
+                    .map(l -> new LinkedWorkout(l.getTrainingId(), l.getTrainingTitle(), l.getClubGroupName()))
+                    .toList();
+            if (linked.isEmpty() && s.getLinkedTrainingId() != null) { // sessions linked before per-group links
+                linked = List.of(new LinkedWorkout(s.getLinkedTrainingId(), s.getLinkedTrainingTitle(), null));
+            }
             return new ClubSessionSummary(
                     s.getId(), s.getTitle(), s.getSport(),
                     Optional.ofNullable(s.getScheduledAt()).map(LocalDateTime::toString).orElse(null),
-                    s.getLocation(), s.getMaxParticipants(),
+                    s.getLocation(), s.getDescription(), s.getMaxParticipants(),
                     s.getDurationMinutes(),
-                    Optional.ofNullable(s.getParticipantIds()).map(List::size).orElse(0));
+                    Optional.ofNullable(s.getParticipantIds()).map(List::size).orElse(0),
+                    Boolean.TRUE.equals(s.getCancelled()), s.getCancellationReason(), linked);
         }
     }
+
+    /** A structured workout attached to a club session; groupName null = whole club. Read it with getTraining. */
+    public record LinkedWorkout(String trainingId, String title, String groupName) {}
 
     public record RecurringTemplateSummary(String id, String title, String sport,
                                             String dayOfWeek, String timeOfDay) {
