@@ -1,4 +1,4 @@
-import { expect, resetMockApi, test } from './fixtures';
+import { expect, expectNoHorizontalOverflow, resetMockApi, test } from './fixtures';
 
 test.describe('workout library', () => {
   test.beforeEach(() => resetMockApi());
@@ -17,6 +17,29 @@ test.describe('workout library', () => {
     await page.getByRole('button', { name: 'Clear filters' }).click();
     await expect(items).toHaveCount(6);
     await expect(search).toHaveValue('');
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('filters live in a sheet and show as removable chips', async ({ page, problems }) => {
+    await page.goto('/trainings');
+    const items = page.locator('.history-item');
+    await expect(items).toHaveCount(6);
+
+    await page.getByRole('button', { name: 'Filters' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Filter workouts' });
+    await sheet.getByRole('button', { name: 'Threshold', exact: true }).click();
+    await sheet.getByRole('button', { name: 'Show 2 workouts' }).click();
+    await expect(sheet).toBeHidden();
+    await expect(items).toHaveCount(2);
+    await expectNoHorizontalOverflow(page);
+
+    await page.getByRole('button', { name: 'Remove filter Threshold' }).click();
+    await expect(items).toHaveCount(6);
+
+    await page.getByRole('button', { name: 'Running', exact: true }).click();
+    await expect(items).toHaveCount(1);
+    await page.getByRole('button', { name: 'All', exact: true }).click();
+    await expect(items).toHaveCount(6);
     expect(problems.errors).toEqual([]);
   });
 
@@ -214,12 +237,12 @@ test.describe('notifications', () => {
 test.describe('French locale', () => {
   test.beforeEach(() => resetMockApi());
 
-  test('workout types and sports are translated', async ({ page, problems, isMobile }) => {
+  test('workout types and sports are translated', async ({ page, problems }) => {
     await page.addInitScript(() => localStorage.setItem('lang', 'fr'));
     await page.goto('/trainings');
-    if (!isMobile) {
-      await expect(page.getByRole('button', { name: 'Seuil', exact: true })).toBeVisible();
-    }
+    await page.getByRole('button', { name: 'Filtres' }).click();
+    await expect(page.getByRole('button', { name: 'Seuil', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Fermer' }).click();
     await expect(page.locator('.history-item', { hasText: 'Recovery spin' })).toContainText(
       /récupération/i,
     );

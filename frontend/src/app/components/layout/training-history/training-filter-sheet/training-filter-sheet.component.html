@@ -1,0 +1,133 @@
+@let context = filterService.activeContext$ | async;
+@let isMine = context === 'mine';
+@let sources = (sourceOptions$ | async) ?? [];
+@let groups = (groupOptions$ | async) ?? [];
+@let userTags = (filterService.availableUserTags$ | async) ?? [];
+@let activeTags = filterService.activeUserTags$ | async;
+@let favoritesOnly = filterService.favoritesOnly$ | async;
+@let favoritesCount = (filterService.favoritesCount$ | async) ?? 0;
+
+<div class="sheet-backdrop" [class.open]="open" (click)="closed.emit()" aria-hidden="true"></div>
+
+<section
+  class="sheet"
+  [class.open]="open"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="filter-sheet-title"
+  [attr.aria-hidden]="!open"
+  [attr.inert]="open ? null : ''"
+  [cdkTrapFocus]="open"
+  [cdkTrapFocusAutoCapture]="open"
+>
+  <span class="grabber" aria-hidden="true"></span>
+  <header class="sheet-hd">
+    <h2 id="filter-sheet-title">{{ 'WORKOUT_SELECTION.FILTERS_TITLE' | translate }}</h2>
+    <button
+      type="button"
+      class="btn-close"
+      [attr.aria-label]="'COMMON.CLOSE' | translate"
+      (click)="closed.emit()"
+    >
+      ×
+    </button>
+  </header>
+
+  <div class="sheet-body">
+    @if (sources.length > 1) {
+      <div class="group">
+        <h3 class="group-label">{{ 'WORKOUT_SELECTION.FILTER_SOURCE' | translate }}</h3>
+        <app-filter-pills
+          [options]="sources"
+          [selected]="context ?? 'mine'"
+          (selectionChange)="onContextChange($event)"
+        />
+      </div>
+    }
+
+    @if (isMine && favoritesCount > 0) {
+      <div class="group">
+        <button
+          type="button"
+          class="switch-row"
+          role="switch"
+          [attr.aria-checked]="!!favoritesOnly"
+          (click)="filterService.toggleFavoritesOnly()"
+        >
+          <span class="switch-text">
+            <svg
+              class="star"
+              viewBox="0 0 24 24"
+              [attr.fill]="favoritesOnly ? 'currentColor' : 'none'"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <polygon
+                points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
+              />
+            </svg>
+            {{ 'WORKOUT_SELECTION.FILTER_FAVORITES_ONLY' | translate }}
+            <span class="count">{{ favoritesCount }}</span>
+          </span>
+          <span class="switch" [class.on]="favoritesOnly" aria-hidden="true"></span>
+        </button>
+      </div>
+    }
+
+    @if (isMine && groups.length > 1) {
+      <div class="group">
+        <h3 class="group-label">{{ 'WORKOUT_SELECTION.FILTER_GROUP' | translate }}</h3>
+        <app-filter-pills
+          [options]="groups"
+          [selected]="(filterService.activeTagFilter$ | async) ?? null"
+          (selectionChange)="onGroupChange($event)"
+        />
+      </div>
+    }
+
+    <div class="group">
+      <h3 class="group-label">{{ 'WORKOUT_SELECTION.FILTER_TYPE' | translate }}</h3>
+      <app-filter-pills
+        [options]="typeOptions"
+        [selected]="(filterService.activeTypeFilter$ | async) ?? null"
+        (selectionChange)="onTypeChange($event)"
+      />
+    </div>
+
+    @if (isMine && userTags.length > 0) {
+      <div class="group">
+        <h3 class="group-label">{{ 'TRAINING_TAGS.FILTER_LABEL' | translate }}</h3>
+        <div class="tag-pills">
+          @for (entry of userTags; track entry.tag) {
+            <button
+              type="button"
+              class="tag-pill"
+              [class.active]="isTagActive(entry.tag, activeTags)"
+              [attr.aria-pressed]="isTagActive(entry.tag, activeTags)"
+              (click)="filterService.toggleUserTag(entry.tag)"
+            >
+              <span class="hash">#</span>{{ entry.tag }}
+              <span class="tag-count">{{ entry.count }}</span>
+            </button>
+          }
+        </div>
+      </div>
+    }
+  </div>
+
+  <footer class="sheet-ft">
+    <button
+      type="button"
+      class="btn-ghost-neutral"
+      [disabled]="activeCount === 0"
+      (click)="filterService.clearFilters()"
+    >
+      {{ 'TRAINING_HISTORY.BTN_CLEAR_FILTERS' | translate }}
+    </button>
+    <button type="button" class="btn-primary show-btn" (click)="closed.emit()">
+      {{ 'WORKOUT_SELECTION.SHOW_RESULTS' | translate: { count: resultCount } }}
+    </button>
+  </footer>
+</section>

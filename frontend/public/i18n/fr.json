@@ -1367,7 +1367,20 @@
     "PAGE_TITLE_LEAD": "Parcourir & gérer",
     "PAGE_TITLE_ACCENT": "vos séances",
     "BTN_CREATE_WORKOUT": "Créer un entraînement",
-    "LINK_CONNECT_AI": "Ou générez des entraînements depuis Claude"
+    "LINK_CONNECT_AI": "Ou générez des entraînements depuis Claude",
+    "PANEL_TITLE": "Séances",
+    "FILTERS_BTN": "Filtres",
+    "FILTERS_TITLE": "Filtrer les séances",
+    "FILTER_SOURCE": "Bibliothèque",
+    "FILTER_GROUP": "Groupes",
+    "FILTER_TYPE": "Type de séance",
+    "FILTER_SPORT": "Sport",
+    "FILTER_SPORT_ALL": "Tous",
+    "FILTER_FAVORITES_ONLY": "Favoris uniquement",
+    "ACTIVE_FILTERS": "Filtres actifs",
+    "REMOVE_FILTER_ARIA": "Retirer le filtre {{label}}",
+    "SHOW_RESULTS": "Voir {{count}} séances",
+    "SECTION_ALL": "Toutes les séances"
   },
   "WORKOUT_HISTORY": {
     "SIDEBAR_TITLE": "Activités",
