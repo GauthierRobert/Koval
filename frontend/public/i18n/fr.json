@@ -1270,8 +1270,8 @@
     "RACE_LINKED_BTN_CHANGE": "Modifier",
     "RACE_LINKED_BTN_UNLINK": "Dissocier",
     "RACE_LINKED_BTN_CANCEL": "Annuler",
-    "SIDEBAR_SHOW": "Afficher l'historique",
-    "SIDEBAR_HIDE": "Masquer l'historique",
+    "SIDEBAR_SHOW": "Déplier la liste des activités",
+    "SIDEBAR_HIDE": "Réduire aux icônes",
     "MANUAL_ERR_DATE_REQUIRED": "Une date est requise",
     "MANUAL_ERR_DURATION": "La durée doit être supérieure à zéro",
     "IMPORT_DUPLICATE": "Cette activité est déjà dans ton historique.",
@@ -1536,7 +1536,14 @@
     "RPE_QUESTION": "Ressenti ?",
     "RPE_FULL": "Effort perçu (1 = très facile, 10 = maximal)",
     "CLIMBS_PROFILE": "Profil d'altitude",
-    "CLIMBS_ROW_HINT": "Afficher cette montée sur le graphique"
+    "CLIMBS_ROW_HINT": "Afficher cette montée sur le graphique",
+    "CHART_LANE_POWER": "Puissance",
+    "CHART_LANE_SPEED": "Vitesse",
+    "CHART_LANE_PACE": "Allure",
+    "CHART_LANE_HR": "Fréquence cardiaque",
+    "CHART_LANE_CADENCE": "Cadence",
+    "CHART_LANE_ELEVATION": "Altitude",
+    "CHART_LANE_DRIFT": "Dérive cardiaque"
   },
   "SESSION_COMPARE": {
     "BTN_COMPARE": "Comparer",

@@ -2,6 +2,8 @@
   display: block;
   /* clip (not hidden): hidden would make the host a scroll container and break the sticky tabs */
   overflow-x: clip;
+  /* Layout follows the space the page actually gets (nav + activity rail), not the viewport. */
+  container: analysis / inline-size;
 }
 
 .analysis-page {
@@ -51,24 +53,25 @@
 }
 
 .chart-map-row .chart-section {
-  flex: 5;
+  flex: 1 1 auto;
   min-width: 0;
   border-radius: var(--radius-xl);
   scroll-margin-top: var(--space-md);
 }
 
+/* The chart gets the room: the map stays a narrow companion column. */
 .chart-map-row .route-map-col {
-  flex: 2;
-  min-width: 280px;
+  flex: 0 0 clamp(260px, 26%, 380px);
+  min-width: 0;
 }
 
-@media (max-width: 1100px) {
+@container analysis (max-width: 980px) {
   .chart-map-row {
     flex-direction: column;
   }
 
   .chart-map-row .route-map-col {
-    min-width: 0;
+    flex: none;
     min-height: 280px;
   }
 }

@@ -19,6 +19,15 @@ import {
   hoverPrimaryValue,
   hoverSpeed,
 } from './fit-timeseries-chart-tooltip';
+import {
+  AXIS_FONT,
+  drawGrid,
+  drawLaneTitle,
+  drawYLabels,
+  LANE_TOP_MARGIN,
+  niceCeil,
+  niceTicks,
+} from './fit-timeseries-chart-axes';
 
 export interface RenderCanvases {
   primary?: HTMLCanvasElement | null;
@@ -62,6 +71,14 @@ export interface ChartLabels {
   hrPct: string;
   powerPct: string;
   speedPct: string;
+  /** Lane titles drawn above each panel. */
+  power: string;
+  speed: string;
+  pace: string;
+  heartRate: string;
+  cadence: string;
+  elevation: string;
+  drift: string;
 }
 
 export interface RenderResult {
@@ -110,8 +127,8 @@ function initCanvas(
   if (!records.length) return null;
 
   const { mL, mR } = marginsForWidth(W);
-  const mT = 6,
-    mB = 6;
+  const mT = LANE_TOP_MARGIN,
+    mB = 4;
   const cW = W - mL - mR;
   const t0 = records[0].timestamp;
   const n = records.length;
@@ -341,6 +358,15 @@ function buildHoverContext(input: RenderInput, primaryMax: number): HoverContext
   };
 }
 
+/** 99.5th percentile of the positive values: a scale top that ignores a few sprint spikes. */
+function robustMax(values: number[]): number {
+  const pos = values.filter((v) => v > 0);
+  if (!pos.length) return 0;
+  pos.sort((a, b) => a - b);
+  const p = pos[Math.min(pos.length - 1, Math.floor(pos.length * 0.995))];
+  return Math.max(p * 1.08, pos[pos.length - 1] <= p * 1.15 ? pos[pos.length - 1] : 0);
+}
+
 function drawPrimary(
   canvas: HTMLCanvasElement | null | undefined,
   input: RenderInput,
@@ -365,8 +391,11 @@ function drawPrimary(
     primaryMax = 0;
   let yOf: (v: number) => number;
   if (cycling) {
-    maxP = Math.max(input.ftp ? input.ftp * 1.5 : 0, ...records.map((r) => r.power)) || 1;
-    yOf = (v) => top + chartH * (1 - v / maxP);
+    // Scale to the bulk of the ride, not to a 2-second sprint: spikes are capped at the top.
+    maxP = niceCeil(
+      Math.max(input.ftp ? input.ftp * 1.3 : 0, robustMax(records.map((r) => r.power))),
+    );
+    yOf = (v) => top + chartH * (1 - Math.min(v, maxP * 1.02) / maxP);
     primaryMax = maxP;
   } else if (swimming) {
     const paces = records
@@ -396,6 +425,13 @@ function drawPrimary(
 
   const plotValue = (speedKmh: number) => speedToPlotValue(speedKmh, swimming, primaryMax);
 
+  const primaryTicks = cycling
+    ? niceTicks(0, maxP)
+    : swimming
+      ? niceTicks(minPace, maxPace, 3)
+      : niceTicks(0, maxS, 5).filter((v) => v > 0.5);
+  drawGrid(s, primaryTicks, yOf, input.theme);
+
   clipPlot(s);
 
   if (cycling && input.ftp) {
@@ -409,10 +445,10 @@ function drawPrimary(
     ctx.lineTo(W - mR, fy);
     ctx.stroke();
     ctx.restore();
-    ctx.fillStyle = input.theme.textAlpha30;
-    ctx.font = '9px monospace';
-    ctx.textAlign = 'left';
-    ctx.fillText('FTP', mL + 2, fy - 3);
+    ctx.fillStyle = input.theme.textAlpha40;
+    ctx.font = AXIS_FONT;
+    ctx.textAlign = 'right';
+    ctx.fillText(`FTP ${input.ftp}`, W - mR - 4, fy - 4);
   }
 
   if (useZoneBlocks(input)) {
@@ -561,35 +597,17 @@ function drawPrimary(
 
   ctx.restore();
 
-  ctx.fillStyle = input.theme.textAlpha40;
-  ctx.font = '9px monospace';
-  ctx.textAlign = 'right';
+  const fmtPace = (secs: number) =>
+    `${Math.floor(secs / 60)}:${String(Math.round(secs % 60)).padStart(2, '0')}`;
   if (cycling) {
-    [0, 0.5, 1].forEach((f) => {
-      const p = Math.round(maxP * f);
-      ctx.fillText(String(p), mL - 4, yOf(p) + 4);
-    });
+    drawYLabels(s, primaryTicks, yOf, (v) => String(Math.round(v)), input.theme);
+    drawLaneTitle(s, input.labels.power, 'W', accent, input.theme);
   } else if (swimming) {
-    [0, 0.5, 1].forEach((f) => {
-      const pace = minPace + (maxPace - minPace) * f;
-      const m = Math.floor(pace / 60);
-      const sec = Math.round(pace % 60);
-      const valStr = `${m}:${String(sec).padStart(2, '0')}`;
-      const y = yOf(pace);
-      ctx.fillText(valStr, mL - 4, y);
-      ctx.fillText('/100', mL - 4, y + 10);
-    });
+    drawYLabels(s, primaryTicks, yOf, fmtPace, input.theme);
+    drawLaneTitle(s, input.labels.pace, '/100m', accent, input.theme);
   } else {
-    [0, 0.5, 1].forEach((f) => {
-      const v = Math.round(maxS * f * 10) / 10;
-      const pace = v > 0.5 ? 3600 / v : NaN;
-      const valStr = isNaN(pace)
-        ? '—'
-        : `${Math.floor(pace / 60)}:${String(Math.round(pace % 60)).padStart(2, '0')}`;
-      const y = yOf(v);
-      ctx.fillText(valStr, mL - 4, y);
-      ctx.fillText('/km', mL - 4, y + 10);
-    });
+    drawYLabels(s, primaryTicks, yOf, (v) => fmtPace(3600 / v), input.theme);
+    drawLaneTitle(s, input.labels.pace, '/km', accent, input.theme);
   }
 
   drawAxisSpine(ctx, s);
@@ -604,7 +622,7 @@ function drawSpeed(
 ): void {
   const s = initCanvas(canvas, input.records, viewWindow(input));
   if (!s) return;
-  const { ctx, H, xOf, xOfT, mT, mB, mL } = s;
+  const { ctx, H, xOf, xOfT, mT, mB } = s;
   const records = input.records;
   const t0 = records[0].timestamp;
   const chartH = H - mT - mB;
@@ -615,8 +633,10 @@ function drawSpeed(
   const fill: AreaFill = { rgb: fillRgb, top, bottom };
 
   const sp = records.map((r) => (r.speed || 0) * 3.6);
-  const maxS = Math.max(...sp.filter((v) => v > 0), 1);
-  const yOf = (v: number) => top + chartH * (1 - v / maxS);
+  const maxS = niceCeil(Math.max(robustMax(sp), 1), 3);
+  const yOf = (v: number) => top + chartH * (1 - Math.min(v, maxS * 1.02) / maxS);
+  const ticks = niceTicks(0, maxS, 3);
+  drawGrid(s, ticks, yOf, input.theme);
 
   clipPlot(s);
 
@@ -676,12 +696,8 @@ function drawSpeed(
 
   ctx.restore();
 
-  ctx.fillStyle = color;
-  ctx.font = '9px monospace';
-  ctx.textAlign = 'right';
-  [maxS, maxS / 2, 0].forEach((v) =>
-    ctx.fillText(`${v.toFixed(v < 10 ? 1 : 0)}`, mL - 4, yOf(v) + 4),
-  );
+  drawYLabels(s, ticks, yOf, (v) => String(Math.round(v)), input.theme);
+  drawLaneTitle(s, input.labels.speed, 'km/h', color, input.theme);
 
   drawAxisSpine(ctx, s);
 }
@@ -693,7 +709,7 @@ function drawHR(
 ): void {
   const s = initCanvas(canvas, input.records, viewWindow(input));
   if (!s) return;
-  const { ctx, H, xOf, xOfT, mT, mB, mL } = s;
+  const { ctx, H, xOf, xOfT, mT, mB } = s;
   const records = input.records;
   const t0 = records[0].timestamp;
   const chartH = H - mT - mB;
@@ -704,9 +720,13 @@ function drawHR(
   const fill: AreaFill = { rgb: fillRgb, top, bottom };
 
   const hrs = records.map((r) => r.heartRate).filter((v) => v > 0);
-  const minHR = 100;
-  const maxHR = hrs.length ? Math.max(Math.max(...hrs) * 1.05, minHR + 20) : 220;
+  const hrLo = hrs.length ? Math.min(...hrs) : 100;
+  const hrHi = hrs.length ? Math.max(...hrs) : 200;
+  const minHR = Math.max(40, Math.floor((hrLo - 5) / 10) * 10);
+  const maxHR = Math.max(Math.ceil((hrHi + 5) / 10) * 10, minHR + 30);
   const yOf = (hr: number) => top + chartH * (1 - (Math.max(hr, minHR) - minHR) / (maxHR - minHR));
+  const ticks = niceTicks(minHR, maxHR, 4);
+  drawGrid(s, ticks, yOf, input.theme);
 
   clipPlot(s);
 
@@ -761,11 +781,8 @@ function drawHR(
 
   ctx.restore();
 
-  ctx.fillStyle = color;
-  ctx.font = '9px monospace';
-  ctx.textAlign = 'right';
-  const mid = Math.round((minHR + maxHR) / 2);
-  [Math.round(maxHR), mid, minHR].forEach((v) => ctx.fillText(String(v), mL - 4, yOf(v) + 4));
+  drawYLabels(s, ticks, yOf, (v) => String(Math.round(v)), input.theme);
+  drawLaneTitle(s, input.labels.heartRate, 'bpm', color, input.theme);
 
   drawAxisSpine(ctx, s);
 }
@@ -777,7 +794,7 @@ function drawCadence(
 ): void {
   const s = initCanvas(canvas, input.records, viewWindow(input));
   if (!s) return;
-  const { ctx, H, xOf, xOfT, mT, mB, mL } = s;
+  const { ctx, H, xOf, xOfT, mT, mB } = s;
   const records = input.records;
   const t0 = records[0].timestamp;
   const chartH = H - mT - mB;
@@ -792,6 +809,8 @@ function drawCadence(
   const maxCad = cads.length ? Math.max(Math.max(...cads) * 1.05, minCad + 20) : 120;
   const yOf = (c: number) =>
     top + chartH * (1 - (Math.max(c, minCad) - minCad) / (maxCad - minCad));
+  const ticks = niceTicks(minCad, maxCad, 3);
+  drawGrid(s, ticks, yOf, input.theme);
 
   clipPlot(s);
 
@@ -847,11 +866,14 @@ function drawCadence(
 
   ctx.restore();
 
-  ctx.fillStyle = color;
-  ctx.font = '9px monospace';
-  ctx.textAlign = 'right';
-  const mid = Math.round((minCad + maxCad) / 2);
-  [Math.round(maxCad), mid, minCad].forEach((v) => ctx.fillText(String(v), mL - 4, yOf(v) + 4));
+  drawYLabels(s, ticks, yOf, (v) => String(Math.round(v)), input.theme);
+  drawLaneTitle(
+    s,
+    input.labels.cadence,
+    input.sportType === 'RUNNING' ? 'spm' : 'rpm',
+    color,
+    input.theme,
+  );
 
   drawAxisSpine(ctx, s);
 }
@@ -879,7 +901,7 @@ function drawDrift(canvas: HTMLCanvasElement | null | undefined, input: RenderIn
   ctx.fillStyle = 'rgba(255,255,255,0.04)';
   ctx.fillRect(bandX1, top, bandX2 - bandX1, chartH);
   ctx.fillStyle = input.theme.textAlpha30;
-  ctx.font = '9px monospace';
+  ctx.font = AXIS_FONT;
   ctx.textAlign = 'center';
   ctx.fillText(input.labels.baseline, (bandX1 + bandX2) / 2, top + chartH - 3);
 
@@ -905,6 +927,8 @@ function drawDrift(canvas: HTMLCanvasElement | null | undefined, input: RenderIn
   const range = hi - lo || 1;
   const yOf = (v: number) => top + chartH * (1 - (v - lo) / range);
 
+  drawGrid(s, niceTicks(lo, hi, 3), yOf, input.theme);
+
   // 100% baseline reference.
   const yBase = yOf(100);
   ctx.save();
@@ -916,10 +940,6 @@ function drawDrift(canvas: HTMLCanvasElement | null | undefined, input: RenderIn
   ctx.lineTo(W - mR, yBase);
   ctx.stroke();
   ctx.restore();
-  ctx.fillStyle = input.theme.textAlpha30;
-  ctx.font = '9px monospace';
-  ctx.textAlign = 'left';
-  ctx.fillText('100%', mL + 2, yBase - 3);
 
   // Sample the curves through the downsampled timeline so we draw a smooth
   // ~30s-bucket polyline rather than every record (matches HR/cad panels).
@@ -1007,20 +1027,22 @@ function drawDrift(canvas: HTMLCanvasElement | null | undefined, input: RenderIn
 
   ctx.restore();
 
-  // Y-axis labels: low / 100 / high.
-  ctx.fillStyle = input.theme.textAlpha40;
-  ctx.font = '9px monospace';
-  ctx.textAlign = 'right';
-  [hi, 100, lo].forEach((v) => ctx.fillText(`${Math.round(v)}%`, mL - 4, yOf(v) + 4));
+  drawYLabels(s, niceTicks(lo, hi, 3), yOf, (v) => `${Math.round(v)}%`, input.theme);
+  drawLaneTitle(s, input.labels.drift, '', hrColor, input.theme);
 
-  // Compact legend (top-right) so the panel is self-explanatory without a header.
-  const legendY = top + 8;
-  ctx.textAlign = 'right';
+  // Legend in the title strip (top-right) so the panel is self-explanatory.
+  const legendY = mT / 2 + 1;
   const outLabel = usePower ? input.labels.powerPct : input.labels.speedPct;
-  ctx.fillStyle = hrColor;
-  ctx.fillText(input.labels.hrPct, W - mR - 4, legendY);
+  ctx.save();
+  ctx.font = AXIS_FONT;
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
   ctx.fillStyle = outColor;
-  ctx.fillText(outLabel, W - mR - 4, legendY + 10);
+  ctx.fillText(outLabel, W - mR - 4, legendY);
+  const outW = ctx.measureText(outLabel).width;
+  ctx.fillStyle = hrColor;
+  ctx.fillText(input.labels.hrPct, W - mR - 14 - outW, legendY);
+  ctx.restore();
 
   drawAxisSpine(ctx, s);
 }
@@ -1042,6 +1064,8 @@ function drawElevation(canvas: HTMLCanvasElement | null | undefined, input: Rend
   const maxE = Math.max(...elevs) + 5;
   const range = maxE - minE || 1;
   const yOf = (e: number) => top + chartH * (1 - (e - minE) / range);
+  const ticks = niceTicks(minE, maxE, 3);
+  drawGrid(s, ticks, yOf, input.theme);
 
   clipPlot(s);
 
@@ -1088,13 +1112,8 @@ function drawElevation(canvas: HTMLCanvasElement | null | undefined, input: Rend
 
   ctx.restore();
 
-  ctx.fillStyle = 'rgba(76,175,80,0.6)';
-  ctx.font = '9px monospace';
-  ctx.textAlign = 'right';
-  const mid = Math.round((minE + maxE) / 2);
-  [Math.round(maxE), mid, Math.round(minE)].forEach((v) =>
-    ctx.fillText(v + 'm', mL - 4, yOf(v) + 4),
-  );
+  drawYLabels(s, ticks, yOf, (v) => String(Math.round(v)), input.theme);
+  drawLaneTitle(s, input.labels.elevation, 'm', '#4caf50', input.theme);
 
   drawAxisSpine(ctx, s);
 }
@@ -1134,7 +1153,7 @@ function drawXAxis(canvas: HTMLCanvasElement | null | undefined, input: RenderIn
 
   const tick = pickTickInterval(span);
   ctx.fillStyle = input.theme.textAlpha40;
-  ctx.font = '9px monospace';
+  ctx.font = AXIS_FONT;
   ctx.textAlign = 'center';
   const firstTick = Math.ceil(vStart / tick) * tick;
   for (let sec = firstTick; sec <= vEnd + 0.5; sec += tick) {
