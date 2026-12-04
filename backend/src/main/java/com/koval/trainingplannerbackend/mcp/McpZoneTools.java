@@ -58,7 +58,10 @@ public class McpZoneTools {
                 "Error: value %.1f (%.1f%% of reference) does not fall in any zone.", value, percent);
     }
 
-    @Tool(description = "Create a new zone system defining intensity zones for a sport. Each zone has a label, low/high percentage bounds, and optional description. Reference types: FTP, VO2MAX_POWER, THRESHOLD_PACE, VO2MAX_PACE, CSS, PACE_5K, PACE_10K, CUSTOM.")
+    @Tool(description = "Create a new zone system defining intensity zones for a sport. Each zone has a label, low/high percentage bounds, and optional description. Reference types: FTP, VO2MAX_POWER, THRESHOLD_PACE, VO2MAX_PACE, CSS, PACE_5K, PACE_10K, CUSTOM. "
+            + "Bounds are integer percentages of the reference: for power, % of FTP; for pace and CSS, % of the "
+            + "reference SPEED, so higher % = faster (Z1 easy ~0-78%, threshold ~96-102%, VO2max >103%). "
+            + "Never express pace zones as % of pace time (e.g. 129-150% for easy running).")
     public ZoneSystem createZoneSystem(
             @ToolParam(description = "Zone system name (e.g. 'Coggan Power Zones')") String name,
             @ToolParam(description = "Sport: CYCLING, RUNNING, SWIMMING, or BRICK") SportType sportType,
