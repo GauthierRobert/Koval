@@ -1,10 +1,6 @@
 import { test, expect } from '../fixtures/base.fixture';
 import { WorkoutHistoryPage } from '../page-objects/workout-history.page';
-import {
-  createSession,
-  deleteSession,
-  getSessions,
-} from '../fixtures/test-data.fixture';
+import { createSession, deleteSession, getSessions } from '../fixtures/test-data.fixture';
 import { injectAuth } from '../fixtures/auth.fixture';
 
 test.describe('Workout History', () => {
@@ -73,7 +69,9 @@ test.describe('Workout History', () => {
     historyPage = new WorkoutHistoryPage(page);
     await historyPage.goto();
 
-    await expect(historyPage.getSessionItem('Cycling Session Filter')).toBeVisible({ timeout: 10_000 });
+    await expect(historyPage.getSessionItem('Cycling Session Filter')).toBeVisible({
+      timeout: 10_000,
+    });
     await expect(historyPage.getSessionItem('Running Session Filter')).toBeVisible();
 
     // Filter by CYCLING
@@ -148,7 +146,8 @@ test.describe('Workout History', () => {
     // We can't actually upload a real FIT file in E2E without one,
     // but we can verify the upload input is present and functional
     await expect(historyPage.fitUploadInput).toBeAttached();
-    await expect(historyPage.stravaSyncBtn).toBeVisible();
+    // The Strava import only shows for accounts with Strava linked; dev-login users have none.
+    await expect(historyPage.stravaSyncBtn).toHaveCount(0);
   });
 
   test('delete session removes it from list', async ({ page, athlete, apiContext }) => {
