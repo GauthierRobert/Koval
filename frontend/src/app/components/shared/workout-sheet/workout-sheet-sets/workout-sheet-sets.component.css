@@ -1,4 +1,7 @@
 :host {
+  /* Lay out by the space we actually get (a narrow detail column on desktop, a modal, a phone),
+     not by the viewport width. */
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
@@ -239,7 +242,7 @@ h4 {
   margin-inline: var(--space-sm);
 }
 
-@media (max-width: 600px) {
+@container (max-width: 560px) {
   .section-hd,
   .line {
     padding-inline: var(--space-sm);

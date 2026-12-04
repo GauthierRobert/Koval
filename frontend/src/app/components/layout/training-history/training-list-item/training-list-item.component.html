@@ -1,0 +1,125 @@
+<a
+  class="item-link"
+  [routerLink]="['/trainings', training.id]"
+  [attr.aria-current]="selected ? 'page' : null"
+  (click)="opened.emit()"
+>
+  <span class="item-icon-wrap">
+    <app-sport-icon [sport]="training.sportType" [size]="18" />
+  </span>
+  <span class="item-details">
+    <span class="item-title">{{ training.title }}</span>
+    <span class="item-meta">
+      @if (duration(); as duration) {
+        <span class="item-duration" [class.estimated]="durationEstimated()">
+          {{ duration }}
+        </span>
+      }
+      @if (training.trainingType) {
+        <span class="type-tag" [style.--type-color]="typeColor()">
+          {{ 'TRAINING_TYPE.' + training.trainingType | translate }}
+        </span>
+      }
+      @for (tag of visibleTags(); track tag) {
+        <span class="user-tag-chip">#{{ tag }}</span>
+      }
+      @if (extraTagCount(); as extra) {
+        <span class="extra-tags">+{{ extra }}</span>
+      }
+    </span>
+    @if (training._receivedMeta) {
+      <span class="received-meta">
+        {{ 'TRAINING_HISTORY.META_RECEIVED_FROM' | translate }}
+        {{ training._receivedMeta.assignedByName }}
+        @if (training._receivedMeta.originName) {
+          {{ 'TRAINING_HISTORY.META_RECEIVED_VIA' | translate }}
+          {{ training._receivedMeta.originName }}
+        }
+      </span>
+    }
+  </span>
+</a>
+
+@if (showActions) {
+  <div class="item-actions">
+    <button
+      type="button"
+      class="btn-icon btn-icon--sm hover-action"
+      [title]="'TRAINING_HISTORY.BTN_EDIT_TITLE' | translate"
+      [attr.aria-label]="'TRAINING_HISTORY.BTN_EDIT_TITLE' | translate"
+      (click)="onEdit($event)"
+    >
+      <svg
+        width="13"
+        height="13"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" />
+        <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" />
+      </svg>
+    </button>
+    <button
+      type="button"
+      class="btn-icon btn-icon--sm hover-action"
+      [title]="'TRAINING_HISTORY.BTN_DUPLICATE_TITLE' | translate"
+      [attr.aria-label]="'TRAINING_HISTORY.BTN_DUPLICATE_TITLE' | translate"
+      (click)="onDuplicate($event)"
+    >
+      <svg
+        width="13"
+        height="13"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+      </svg>
+    </button>
+    <button
+      type="button"
+      class="btn-icon btn-icon--sm btn-icon--danger hover-action"
+      [title]="'TRAINING_HISTORY.BTN_DELETE_TITLE' | translate"
+      [attr.aria-label]="'TRAINING_HISTORY.BTN_DELETE_TITLE' | translate"
+      (click)="onDelete($event)"
+    >
+      <svg
+        width="13"
+        height="13"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M3 6h18" />
+        <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+      </svg>
+    </button>
+    <app-favorite-star
+      class="fav"
+      size="sm"
+      [active]="!!training.favorite"
+      [label]="
+        (training.favorite
+          ? 'TRAINING_HISTORY.BTN_UNFAVORITE_TITLE'
+          : 'TRAINING_HISTORY.BTN_FAVORITE_TITLE'
+        ) | translate
+      "
+      (toggled)="onToggleFavorite($event)"
+    />
+  </div>
+}

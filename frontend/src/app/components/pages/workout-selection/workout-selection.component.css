@@ -1,339 +1,90 @@
 .selection-layout {
   display: flex;
   height: 100%;
+  min-height: 0;
   background: var(--bg-color);
   position: relative;
-}
-
-/* ─── Ambient orbs ────────────────────────────────────────── */
-.ambient-orbs {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.orb {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(100px);
-}
-
-.orb--accent {
-  width: 400px;
-  height: 400px;
-  background: oklch(0.75 0.18 65 / 0.08);
-  top: -120px;
-  right: 10%;
-}
-
-.orb--secondary {
-  width: 300px;
-  height: 300px;
-  background: oklch(0.65 0.15 280 / 0.06);
-  bottom: -80px;
-  left: 5%;
 }
 
 .selection-main {
   flex: 1;
-  overflow-y: auto;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  height: 100%;
   min-width: 0;
-}
-
-/* ─── Library top header (breadcrumb + page title + actions) ─── */
-.lib-tophd {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 18px 28px 12px;
-  flex-shrink: 0;
-  position: relative;
-  z-index: 2;
-}
-
-.lib-tophd-left {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  min-width: 0;
-}
-
-.lib-tophd-title {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.crumb {
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--text-dim);
-}
-
-.page-h2 {
-  font-family: var(--font-display);
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  color: var(--text-color);
-  margin: 0;
-}
-
-.page-h2 b {
-  font-weight: 700;
-  color: var(--accent-text);
-}
-
-.lib-tophd-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.tab-btn--manual {
-  border: 1px solid var(--glass-border);
-  background: transparent;
-  color: var(--text-color);
-  padding: 7px 14px;
-  border-radius: var(--radius-pill);
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.5px;
-  cursor: pointer;
-  transition: all 0.25s var(--ease-spring-gentle);
-}
-
-.tab-btn--manual:hover {
-  border-color: var(--accent-subtle);
-  color: var(--accent-text);
-  background: var(--accent-subtle);
-}
-
-/* ─── Sticky filter bar / tabs ──────────────────────────────── */
-.filter-bar {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
-  padding: 6px 28px 12px;
-  background: var(--bg-color);
-  border-bottom: 1px solid var(--glass-border);
-  flex-shrink: 0;
-}
-
-.filter-group {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  flex-wrap: wrap;
-}
-
-.filter-sep {
-  width: 1px;
-  height: 16px;
-  background: var(--glass-border);
-  flex-shrink: 0;
-  margin: 0 2px;
-}
-
-/* ─── Favorites toggle ───────────────────────────────────── */
-/* Mirrors .filter-pill so favorites sits visually flush with the
-   source / sport / type pills next to it. */
-.fav-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  border-radius: var(--radius-pill);
-  background: var(--overlay-5);
-  border: none;
-  color: var(--text-muted);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  cursor: pointer;
-  white-space: nowrap;
-  user-select: none;
-  transition: all 0.25s var(--ease-spring-gentle);
-}
-
-.fav-toggle-star {
-  width: 12px;
-  height: 12px;
-  flex-shrink: 0;
-  transition: transform 0.25s var(--ease-spring-gentle);
-}
-
-.fav-toggle:hover {
-  background: var(--overlay-10);
-  color: var(--text-muted);
-}
-
-.fav-toggle.active {
-  background: rgba(255, 157, 0, 0.12);
-  color: var(--accent-text);
-  box-shadow: 0 0 10px color-mix(in oklch, var(--accent-color) 20%, transparent);
-}
-
-.fav-toggle.active .fav-toggle-star {
-  filter: drop-shadow(0 0 4px color-mix(in oklch, var(--accent-color) 40%, transparent));
-}
-
-.fav-toggle-count {
-  font-size: 10px;
-  font-weight: 800;
-  padding: 0 6px;
-  border-radius: var(--radius-pill);
-  background: var(--overlay-10);
-  color: inherit;
-  min-width: 16px;
-  text-align: center;
-  line-height: 1.5;
-}
-
-.fav-toggle.active .fav-toggle-count {
-  background: color-mix(in oklch, var(--accent-color) 18%, transparent);
-}
-
-/* ─── User tag pills (multi-select, AND semantics) ──────── */
-.filter-label {
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--text-dim);
-  margin-right: 4px;
-}
-
-.user-tag-group {
-  align-items: center;
-}
-
-.user-tag-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-
-.user-tag-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 9px;
-  border-radius: var(--radius-pill);
-  background: var(--overlay-5);
-  border: 1px solid transparent;
-  color: var(--text-muted);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  cursor: pointer;
-  transition: all 0.2s var(--ease-spring-gentle);
-}
-
-.user-tag-pill:hover {
-  background: var(--overlay-10);
-  color: var(--text-color);
-}
-
-.user-tag-pill.active {
-  background: var(--accent-subtle);
-  border-color: var(--accent-border);
-  color: var(--accent-text);
-  box-shadow: 0 0 8px color-mix(in oklch, var(--accent-color) 18%, transparent);
-}
-
-.user-tag-hash {
-  opacity: 0.55;
-  font-weight: 800;
-}
-
-.user-tag-count {
-  font-size: 9px;
-  font-weight: 800;
-  padding: 0 5px;
-  border-radius: var(--radius-pill);
-  background: var(--overlay-10);
-  min-width: 14px;
-  text-align: center;
-  opacity: 0.75;
-}
-
-.user-tag-pill.active .user-tag-count {
-  background: color-mix(in oklch, var(--accent-color) 18%, transparent);
-  opacity: 1;
-}
-
-.content-area {
-  flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
+  position: relative;
+  overflow: hidden;
 }
 
-/* Empty state — centered in flex container */
+.selection-main app-workout-visualization {
+  flex: 1;
+  min-height: 0;
+}
+
+.back-bar {
+  display: none;
+}
+
+/* ── Nothing selected (desktop) ─────────────────────────── */
 .empty-state-centered {
   flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: var(--page-padding);
+  padding: var(--page-padding, var(--space-lg));
 }
 
-/* Hero */
 .hero-content {
-  padding: var(--space-2xl);
-  max-width: 520px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-sm);
+  max-width: 480px;
+  padding: var(--space-xl) var(--space-lg);
   text-align: center;
-  border-radius: 32px;
-  position: relative;
+  border-radius: var(--radius-xl, 20px);
 }
 
-.hero-content::before {
-  content: '';
-  position: absolute;
-  width: 250px;
-  height: 250px;
-  border-radius: 50%;
-  background: oklch(0.75 0.18 65 / 0.06);
-  filter: blur(80px);
-  top: -80px;
-  left: 50%;
-  transform: translateX(-50%);
-  pointer-events: none;
+.hero-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: var(--space-sm);
+  border-radius: var(--radius-lg);
+  background: var(--accent-subtle);
+  color: var(--accent-text);
 }
 
-.hero-content h1 {
-  font-size: var(--text-2xl);
-  margin-bottom: var(--space-md);
+.hero-content h2 {
+  margin: 0;
   font-family: var(--font-display);
-  letter-spacing: -0.03em;
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
   color: var(--text-color);
 }
 
 .hero-content p {
-  font-size: var(--text-base);
+  margin: 0 0 var(--space-md);
+  font-size: var(--text-sm);
+  line-height: 1.5;
   color: var(--text-muted);
-  line-height: 1.6;
-  margin-bottom: var(--space-lg);
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-sm);
+}
+
+.hero-actions a {
+  text-decoration: none;
 }
 
 .secondary-link {
-  display: block;
   margin-top: var(--space-md);
   font-size: var(--text-sm);
   color: var(--text-muted);
@@ -344,162 +95,61 @@
   color: var(--accent-text);
 }
 
-.cta-btn {
-  background: var(--accent-gradient);
-  color: var(--on-primary-color);
-  border: none;
-  padding: 1rem 2rem;
-  border-radius: var(--radius-pill);
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.25s var(--ease-spring);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15);
-}
-
-.cta-btn:hover {
-  transform: scale(1.05);
-  box-shadow: 0 4px 20px oklch(0.75 0.18 65 / 0.35);
-}
-
-/* ── Utility: visibility ──────────────────────────────────────────── */
-.mobile-only {
-  display: none;
-}
-.desktop-only {
-  display: flex;
-}
-
-/* ── Responsive: Tablet & large phones ─────────────────────────────── */
+/* ── Phones: one view at a time ─────────────────────────── */
 @media (max-width: 768px) {
-  .mobile-only {
-    display: flex;
-  }
-  .desktop-only {
-    display: none !important;
-  }
-
   .selection-layout {
     flex-direction: column;
-    height: 100%;
     overflow: hidden;
   }
 
-  /* Main always renders, order -1 puts it above the sidebar */
+  /* List (/trainings): only the panel. */
+  .selection-layout:not(.has-detail) .selection-main {
+    display: none;
+  }
+
+  /* Detail (/trainings/:id): only the workout, with a way back. */
+  .selection-layout.has-detail .library-panel {
+    display: none;
+  }
+
   .selection-main {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    height: auto;
-    overflow: hidden;
-    order: -1;
-  }
-
-  /* lib-tophd is removed entirely on mobile — list and detail are both
-     focused, content-first views. */
-  .lib-tophd {
-    display: none;
-  }
-
-  /* ── List mode (URL: /trainings) ───────────────────── */
-  /* Show filters, hide content area */
-  .selection-main.mobile-list-active {
-    flex: 0 0 auto;
-    overflow: visible;
-  }
-
-  .selection-main.mobile-list-active .content-area {
-    display: none;
-  }
-
-  /* ── Detail mode (URL: /trainings/:id) ─────────────── */
-  /* Show content, hide filters */
-  .selection-main:not(.mobile-list-active) {
     flex: 1;
-    min-height: 0;
-  }
-
-  .selection-main:not(.mobile-list-active) .filter-bar {
-    display: none;
-  }
-
-  .content-area {
-    width: 100%;
-    flex: 1;
-    min-height: 0;
     overflow-y: auto;
+    overflow-x: hidden;
   }
 
-  .hero-content {
-    padding: 24px;
+  .selection-main app-workout-visualization {
+    flex: none;
   }
 
-  .hero-content h1 {
-    font-size: 2rem;
+  .back-bar {
+    display: flex;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    padding: var(--space-sm) 12px;
+    background: color-mix(in srgb, var(--bg-color) 88%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--glass-border);
   }
 
-  .hero-content p {
-    font-size: 0.95rem;
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+    min-height: 36px;
+    padding: 0 var(--space-sm) 0 var(--space-xs);
+    border-radius: var(--radius-md);
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    text-decoration: none;
   }
 
-  .filter-bar {
-    padding: 6px 12px;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    gap: 6px;
-  }
-
-  .filter-group {
-    flex-shrink: 0;
-    flex-wrap: nowrap;
-    order: 2;
-  }
-
-  /* One scrolling row on phones: keep the most useful filters (source, sport) up front
-     and fade the trailing edge so it reads as scrollable. */
-  .filter-group--source {
-    order: 0;
-  }
-
-  .filter-group--sport {
-    order: 1;
-  }
-
-  .filter-sep {
-    display: none;
-  }
-
-  .filter-bar {
-    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
-    padding-right: 28px;
-  }
-
-  .lib-tophd-actions {
-    margin-left: auto;
-  }
-}
-
-@media (max-width: 480px) {
-  .hero-content {
-    padding: 16px;
-  }
-
-  .hero-content h1 {
-    font-size: 1.5rem;
-    margin-bottom: 1rem;
-  }
-
-  .filter-sep {
-    display: none;
-  }
-
-  .lib-tophd {
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .lib-tophd-actions {
-    width: 100%;
-    justify-content: flex-end;
+  .back-link:hover,
+  .back-link:focus-visible {
+    background: var(--overlay-5);
+    color: var(--text-color);
   }
 }

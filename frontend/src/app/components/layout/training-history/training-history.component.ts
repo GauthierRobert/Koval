@@ -1,48 +1,150 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, EventEmitter, inject, Output } from '@angular/core';
 
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { SportIconComponent } from '../../shared/sport-icon/sport-icon.component';
-import { FavoriteStarComponent } from '../../shared/favorite-star/favorite-star.component';
-import { TrainingService } from '../../../services/training.service';
 import { TrainingFilterService } from '../../../services/training-filter.service';
 import {
-  hasDurationEstimate,
+  SPORT_OPTIONS,
+  SportFilter,
   Training,
   TRAINING_TYPE_COLORS,
   TrainingType,
 } from '../../../models/training.model';
+import { combineLatest } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { DurationEstimationService } from '../../../services/duration-estimation.service';
+import { TrainingFilterSheetComponent } from './training-filter-sheet/training-filter-sheet.component';
+
+/** An applied filter shown as a removable chip under the search field. */
+export interface ActiveFilterChip {
+  kind: 'source' | 'favorites' | 'group' | 'type' | 'tag';
+  value: string;
+  /** Translation key, or plain text for user-defined names. */
+  label: string;
+  color?: string;
+}
+
+export interface TrainingListSection {
+  /** Translation key of the section heading; null renders no heading. */
+  labelKey: string | null;
+  items: Training[];
+}
 import { HistoryService } from '../../../services/history.service';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
+import { TrainingListItemComponent } from './training-list-item/training-list-item.component';
 
 @Component({
   selector: 'app-training-history',
   standalone: true,
-  imports: [CommonModule, RouterLink, SportIconComponent, FavoriteStarComponent, TranslatePipe],
+  imports: [
+    CommonModule,
+    RouterLink,
+    SportIconComponent,
+    TranslatePipe,
+    TrainingFilterSheetComponent,
+    TrainingListItemComponent,
+  ],
   templateUrl: './training-history.component.html',
   styleUrl: './training-history.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TrainingHistoryComponent {
-  private trainingService = inject(TrainingService);
   private filterService = inject(TrainingFilterService);
   private historyService = inject(HistoryService);
-  private durationService = inject(DurationEstimationService);
-  private translate = inject(TranslateService);
-  private router = inject(Router);
   private route = inject(ActivatedRoute);
-  private destroyRef = inject(DestroyRef);
+
+  /** "Create with AI" lives in the page (it owns the modal). */
+  @Output() createWithAi = new EventEmitter<void>();
 
   /** Highlight the row whose id is in the URL — the route is the source of truth. */
   activeTrainingId$ = this.route.paramMap.pipe(map((p) => p.get('id')));
-  filteredTrainings$ = this.filterService.filteredTrainings$;
   filteredCount$ = this.filterService.filteredCount$;
   activeContext$ = this.filterService.activeContext$;
+  activeSport$ = this.filterService.activeSportFilter$;
   search$ = this.filterService.search$;
   hasActiveFilters$ = this.filterService.hasActiveFilters$;
+
+  readonly sportOptions = SPORT_OPTIONS;
+  filtersOpen = false;
+
+  /** Favorites pinned in their own section; everything else below. */
+  sections$ = this.filterService.filteredTrainings$.pipe(
+    map((list): TrainingListSection[] => {
+      const favorites = list.filter((t) => t.favorite);
+      if (favorites.length === 0 || favorites.length === list.length) {
+        return list.length ? [{ labelKey: null, items: list }] : [];
+      }
+      return [
+        { labelKey: 'TRAINING_TAGS.FILTER_FAVORITES', items: favorites },
+        { labelKey: 'WORKOUT_SELECTION.SECTION_ALL', items: list.filter((t) => !t.favorite) },
+      ];
+    }),
+  );
+
+  /** Filters set in the filter sheet (sport and search have their own controls). */
+  activeChips$ = combineLatest([
+    this.filterService.activeContext$,
+    this.filterService.favoritesOnly$,
+    this.filterService.activeTagFilter$,
+    this.filterService.activeTypeFilter$,
+    this.filterService.activeUserTags$,
+  ]).pipe(
+    map(([context, favoritesOnly, group, type, userTags]) => {
+      const chips: ActiveFilterChip[] = [];
+      if (context !== 'mine') chips.push({ kind: 'source', value: context, label: context });
+      if (context === 'mine' && favoritesOnly) {
+        chips.push({ kind: 'favorites', value: '', label: 'TRAINING_TAGS.FILTER_FAVORITES' });
+      }
+      if (context === 'mine' && group && group !== '__mine__') {
+        chips.push({ kind: 'group', value: group, label: group });
+      }
+      if (type) {
+        chips.push({
+          kind: 'type',
+          value: type,
+          label: `TRAINING_TYPE.${type}`,
+          color: TRAINING_TYPE_COLORS[type] || 'var(--text-muted)',
+        });
+      }
+      if (context === 'mine') {
+        userTags.forEach((tag) => chips.push({ kind: 'tag', value: tag, label: `#${tag}` }));
+      }
+      return chips;
+    }),
+  );
+
+  openFilters(): void {
+    this.filtersOpen = true;
+  }
+
+  closeFilters(): void {
+    this.filtersOpen = false;
+  }
+
+  onSportSelect(sport: SportFilter): void {
+    // The service toggles: re-selecting the active sport clears it, same as "All".
+    this.filterService.setSportFilter(sport);
+  }
+
+  removeChip(chip: ActiveFilterChip): void {
+    switch (chip.kind) {
+      case 'source':
+        this.filterService.setContext('mine');
+        break;
+      case 'favorites':
+        this.filterService.setFavoritesOnly(false);
+        break;
+      case 'group':
+        this.filterService.setTagFilter('__mine__');
+        break;
+      case 'type':
+        this.filterService.setTypeFilter(chip.value as TrainingType);
+        break;
+      case 'tag':
+        this.filterService.toggleUserTag(chip.value);
+        break;
+    }
+  }
 
   onSearch(value: string): void {
     this.filterService.setSearch(value);
@@ -52,89 +154,8 @@ export class TrainingHistoryComponent {
     this.filterService.clearFilters();
   }
 
-  /** Cap inline tag chips; surplus is shown as "+N" to keep cards single-row clean. */
-  readonly maxInlineTags = 3;
-
-  visibleTags(training: Training): string[] {
-    return (training.tags ?? []).slice(0, this.maxInlineTags);
-  }
-
-  extraTagCount(training: Training): number {
-    const total = training.tags?.length ?? 0;
-    return total > this.maxInlineTags ? total - this.maxInlineTags : 0;
-  }
-
-  onSelect(training: Training): void {
+  /** Rows are router links; only clear any history session still shown in the detail. */
+  onSelect(): void {
     this.historyService.selectSession(null);
-    this.router.navigate(['/trainings', training.id]);
-  }
-
-  onEdit(event: Event, training: Training): void {
-    event.stopPropagation();
-    this.router.navigate(['/trainings', training.id, 'edit']);
-  }
-
-  onDelete(event: Event, training: Training): void {
-    event.stopPropagation();
-    if (
-      !confirm(this.translate.instant('TRAINING_HISTORY.DELETE_CONFIRM', { title: training.title }))
-    )
-      return;
-    const wasActive = this.route.snapshot.paramMap.get('id') === training.id;
-    this.trainingService
-      .deleteTraining(training.id)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => {
-          this.trainingService.removeTrainingLocally(training.id);
-          if (wasActive) this.router.navigate(['/trainings']);
-        },
-        error: () => {
-          this.trainingService.removeTrainingLocally(training.id);
-          if (wasActive) this.router.navigate(['/trainings']);
-        },
-      });
-  }
-
-  onToggleFavorite(event: Event, training: Training): void {
-    event.stopPropagation();
-    this.trainingService
-      .toggleFavorite(training.id)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ error: () => {} });
-  }
-
-  onDuplicate(event: Event, training: Training): void {
-    event.stopPropagation();
-    this.trainingService
-      .duplicateTraining(training.id)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (copy) => this.router.navigate(['/trainings', copy.id]),
-        error: (err) => console.error('Failed to duplicate training', err),
-      });
-  }
-
-  getDuration(training: Training): string {
-    if (!training.blocks || training.blocks.length === 0) return '';
-    const totalSec =
-      training.estimatedDurationSeconds ||
-      training.blocks.reduce(
-        (sum, b) => sum + this.durationService.estimateDuration(b, training, null),
-        0,
-      );
-    if (totalSec === 0) return '';
-    const h = Math.floor(totalSec / 3600);
-    const m = Math.floor((totalSec % 3600) / 60);
-    if (h > 0) return `${h}h ${m}m`;
-    return `${m}m`;
-  }
-
-  isDurationEstimated(training: Training): boolean {
-    return hasDurationEstimate(training);
-  }
-
-  getTypeColor(type: TrainingType): string {
-    return TRAINING_TYPE_COLORS[type] || '#888';
   }
 }

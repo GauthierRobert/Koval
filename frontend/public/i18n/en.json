@@ -1367,7 +1367,20 @@
     "PAGE_TITLE_LEAD": "Browse & manage",
     "PAGE_TITLE_ACCENT": "your workouts",
     "BTN_CREATE_WORKOUT": "Create a workout",
-    "LINK_CONNECT_AI": "Or generate workouts from Claude"
+    "LINK_CONNECT_AI": "Or generate workouts from Claude",
+    "PANEL_TITLE": "Workouts",
+    "FILTERS_BTN": "Filters",
+    "FILTERS_TITLE": "Filter workouts",
+    "FILTER_SOURCE": "Library",
+    "FILTER_GROUP": "Groups",
+    "FILTER_TYPE": "Workout type",
+    "FILTER_SPORT": "Sport",
+    "FILTER_SPORT_ALL": "All",
+    "FILTER_FAVORITES_ONLY": "Favorites only",
+    "ACTIVE_FILTERS": "Active filters",
+    "REMOVE_FILTER_ARIA": "Remove filter {{label}}",
+    "SHOW_RESULTS": "Show {{count}} workouts",
+    "SECTION_ALL": "All workouts"
   },
   "WORKOUT_HISTORY": {
     "SIDEBAR_TITLE": "Activities",
