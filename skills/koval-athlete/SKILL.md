@@ -71,7 +71,7 @@ These tools return JSON — you turn the numbers into output. Build compact mark
 
 1. **Profile-first.** Every workflow reads `athlete-profile.md` before deciding volume / intensity / voice / language. If absent, the skill notes the gap once and uses defaults — it does not block.
 2. **Format the data yourself.** Data tools return JSON — render it into compact markdown (small tables, unicode sparklines/bars) and add at most one prose verdict. Keep it tight; never dump raw JSON at the user.
-3. **Finish the request, never duplicate a write.** Do every write the user asked for in this response (e.g. a 3-session week = 3 `createTraining` + 3 `scheduleTraining`), one call per item, and never repeat a call that already succeeded: check the earlier result before retrying.
+3. **Finish the request, never duplicate a write.** Do every write the user asked for in this response (e.g. a 3-session week = 3 `createTraining` + 3 `scheduleTraining`), one call per item, and never repeat a call that already succeeded: check the earlier result before retrying. **An explicit request is the consent**: when the user asks you to create, update, assign, cancel or delete something, do it with the tools now. Never answer with only a table or a draft and an offer to save it later.
 4. **Auth context.** `userId` is resolved server-side from the JWT, never pass it. Same for `coachId` / `createdBy`.
 5. **JSON only** in tool arguments — compact, valid, no JS expressions, no comments.
 6. **Honour `forbiddenEfforts` and `neverInclude`** from the profile absolutely, silently — redesign rather than negotiate.

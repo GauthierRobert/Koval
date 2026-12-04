@@ -204,15 +204,15 @@ def chk_join(db, ctx):
 
 def chk_update_training(db, ctx):
     a = ctx["athlete"]["userId"]
-    ts = list(db.trainings.find({"createdBy": a, "title": {"$regex": "sweet", "$options": "i"}}))
-    if len(ts) != 1:
-        return False, f"{len(ts)} 'Sweet spot' trainings (expected the original, updated in place)"
-    t = ts[0]
-    inter = [b for b in _flat(t.get("blocks")) if (b.get("durationSeconds") or 0) == 900]
-    targets = sorted({b.get("intensityTarget") for b in inter})
-    reps = [b.get("repetitions") for b in t.get("blocks") or [] if b.get("elements")]
-    return (str(t["_id"]) == ctx["sweetSpotId"] and targets == [92] and reps == [3]
-            and t.get("sportType") == "CYCLING"), f"same_id={str(t['_id']) == ctx['sweetSpotId']} 15min@{targets} reps={reps}"
+    t = db.trainings.find_one({"_id": _oid(ctx["sweetSpotId"])})
+    if not t:
+        return False, "seeded 'Sweet spot 3x15' was deleted"
+    copies = db.trainings.count_documents({"createdBy": a, "title": {"$regex": "^sweet spot 3x15$", "$options": "i"}})
+    inter = [x for x in _flat(t.get("blocks")) if (x.get("durationSeconds") or 0) == 900 and x.get("type") == "INTERVAL"]
+    targets = sorted({x.get("intensityTarget") for x in inter})
+    reps = [x.get("repetitions") for x in t.get("blocks") or [] if x.get("elements")]
+    return (copies == 1 and targets == [92] and reps == [3] and t.get("sportType") == "CYCLING"), \
+        f"copies={copies} 15min@{targets} reps={reps} sport={t.get('sportType')}"
 
 
 SCENARIOS = [
