@@ -170,7 +170,7 @@ export class ChatMessageListComponent {
     });
   }
 
-  // --- Mobile header: scope icon + overflow menu ---
+  // --- Header: scope icon + overflow menu ---
 
   get scopeIconName(): 'club' | 'group' | 'objective' {
     if (this.scope === 'GROUP') return 'group';
@@ -178,8 +178,14 @@ export class ChatMessageListComponent {
     return 'club';
   }
 
+  /** Group and race-goal rooms show their scope icon; only the club-wide room uses the club mark. */
   get clubInitial(): string {
+    if (this.scope && this.scope !== 'CLUB') return '';
     return (this.clubName ?? '').trim().charAt(0).toUpperCase();
+  }
+
+  get showClubLogo(): boolean {
+    return !!this.clubLogoUrl && (!this.scope || this.scope === 'CLUB');
   }
 
   toggleMenu(event: Event): void {

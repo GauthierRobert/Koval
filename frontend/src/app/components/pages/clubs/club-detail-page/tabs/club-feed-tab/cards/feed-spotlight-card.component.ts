@@ -49,39 +49,39 @@ const BADGE_GLYPH: Record<SpotlightBadge, string> = {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div
-      data-testid="feed-event"
-      class="spotlight-card"
-      [class.spotlight-card--pinned]="event.pinned"
-    >
-      <div class="spotlight-pin-row">
-        <span class="spotlight-badge" [attr.data-badge]="event.spotlightBadge">
-          <span class="spotlight-badge-glyph">{{ badgeGlyph }}</span>
-          {{ badgeLabel | translate }}
-        </span>
-        @if (canManage) {
-          <button class="spotlight-action-link spotlight-action-link--danger" (click)="onDelete()">
-            {{ 'COMMON.DELETE' | translate }}
-          </button>
-        }
-      </div>
-
-      <div class="spotlight-hero">
-        <div class="spotlight-avatar">
+    <article data-testid="feed-event" class="fc spotlight">
+      <header class="fc-head">
+        <span class="fc-avatar spotlight-avatar" aria-hidden="true">
           @if (event.spotlightedProfilePicture) {
-            <img [src]="event.spotlightedProfilePicture" [alt]="event.spotlightedDisplayName" />
+            <img [src]="event.spotlightedProfilePicture" alt="" />
           } @else {
             {{ event.spotlightedDisplayName?.charAt(0)?.toUpperCase() }}
           }
+        </span>
+        <div class="fc-who">
+          <span class="fc-name">{{ event.spotlightedDisplayName }}</span>
+          <span class="fc-sub">
+            <span aria-hidden="true">{{ badgeGlyph }}</span>
+            {{ badgeLabel | translate }} · {{ 'CLUB_FEED.SPOTLIGHTED_BY' | translate }}
+            {{ event.authorName }}
+          </span>
         </div>
-        <div class="spotlight-headline">
-          <span class="spotlight-name">{{ event.spotlightedDisplayName }}</span>
-          <span class="spotlight-title">{{ event.spotlightTitle }}</span>
-        </div>
-      </div>
+        @if (canManage) {
+          <div class="fc-menu">
+            <button type="button" class="danger" (click)="onDelete()">
+              {{ 'COMMON.DELETE' | translate }}
+            </button>
+          </div>
+        }
+        @if (event.spotlightExpiresAt) {
+          <span class="fc-time">{{ daysRemainingLabel }}</span>
+        }
+      </header>
+
+      <h3 class="spotlight-title">{{ event.spotlightTitle }}</h3>
 
       @if (event.spotlightMessage) {
-        <div class="spotlight-message">
+        <div class="fc-text">
           <app-koval-mention-text
             [text]="event.spotlightMessage"
             [mentions]="event.mentionRefs ?? []"
@@ -90,188 +90,62 @@ const BADGE_GLYPH: Record<SpotlightBadge, string> = {
       }
 
       @if (imageAttachments.length > 0) {
-        <div
-          class="spotlight-images"
-          [class.spotlight-images--single]="imageAttachments.length === 1"
-        >
+        <div class="images" [class.images--single]="imageAttachments.length === 1">
           @for (a of imageAttachments; track a.id) {
-            <a
-              class="spotlight-image-link"
-              [href]="a.file?.originalUrl"
-              target="_blank"
-              rel="noopener"
-            >
+            <a class="image-link" [href]="a.file?.originalUrl" target="_blank" rel="noopener">
               <koval-image [media]="a.file" size="medium" [alt]="a.file?.originalFileName || ''" />
             </a>
           }
         </div>
       }
 
-      <div class="spotlight-meta">
-        <span class="spotlight-author">
-          {{ 'CLUB_FEED.SPOTLIGHTED_BY' | translate }} {{ event.authorName }}
-        </span>
-        @if (event.spotlightExpiresAt) {
-          <span class="spotlight-expires">
-            · {{ 'CLUB_FEED.SPOTLIGHT_EXPIRES' | translate }} {{ daysRemainingLabel }}
-          </span>
-        }
-      </div>
-
-      <app-feed-reaction-bar
-        [reactions]="event.reactions"
-        [currentUserId]="currentUserId"
-        (toggled)="reacted.emit({ eventId: event.id, emoji: $event })"
-      />
-
-      <app-feed-comments-section
-        [clubId]="clubId"
-        [eventId]="event.id"
-        [comments]="event.comments ?? []"
-        [currentUserId]="currentUserId"
-        (commentSubmitted)="commentSubmitted.emit($event)"
-        (replySubmitted)="replySubmitted.emit($event)"
-        (commentEdited)="commentEdited.emit($event)"
-        (commentDeleted)="commentDeleted.emit($event)"
-        (commentReacted)="commentReacted.emit($event)"
-      />
-    </div>
+      <footer class="fc-foot">
+        <app-feed-reaction-bar
+          [reactions]="event.reactions"
+          [currentUserId]="currentUserId"
+          (toggled)="reacted.emit({ eventId: event.id, emoji: $event })"
+        />
+        <app-feed-comments-section
+          [clubId]="clubId"
+          [eventId]="event.id"
+          [comments]="event.comments ?? []"
+          [currentUserId]="currentUserId"
+          (commentSubmitted)="commentSubmitted.emit($event)"
+          (replySubmitted)="replySubmitted.emit($event)"
+          (commentEdited)="commentEdited.emit($event)"
+          (commentDeleted)="commentDeleted.emit($event)"
+          (commentReacted)="commentReacted.emit($event)"
+        />
+      </footer>
+    </article>
   `,
+  styleUrls: ['./feed-card.css'],
   styles: `
-    .spotlight-card {
-      position: relative;
-      background: linear-gradient(135deg, var(--accent-subtle), var(--success-subtle));
-      border: 1px solid var(--glass-border);
-      border-radius: var(--radius-md);
-      padding: var(--space-md);
-      overflow: hidden;
-    }
-    .spotlight-card--pinned {
-      border-left: 3px solid var(--dev-accent-color);
-    }
-    .spotlight-pin-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: var(--space-sm);
-    }
-    .spotlight-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: var(--surface-elevated);
-      border: 1px solid var(--glass-border);
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: var(--dev-accent-color);
-    }
-    .spotlight-badge[data-badge='PR'] {
-      color: var(--accent-text);
-    }
-    .spotlight-badge[data-badge='GRIT'] {
-      color: var(--danger-color);
-    }
-    .spotlight-badge[data-badge='NEW_MEMBER'] {
-      color: var(--success-color);
-    }
-    .spotlight-badge-glyph {
-      font-size: 13px;
-      line-height: 1;
-    }
-    .spotlight-action-link {
-      background: none;
-      border: none;
-      padding: 0;
-      font-size: 10px;
-      color: var(--text-muted);
-      cursor: pointer;
-      font-weight: 500;
-    }
-    .spotlight-action-link:hover {
-      color: var(--accent-text);
-    }
-    .spotlight-action-link--danger:hover {
-      color: var(--danger-color);
-    }
-    .spotlight-hero {
-      display: flex;
-      align-items: center;
-      gap: var(--space-sm);
-      margin-top: var(--space-sm);
-    }
     .spotlight-avatar {
-      width: 56px;
-      height: 56px;
-      border-radius: 50%;
-      background: var(--surface-elevated);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      flex-shrink: 0;
-      font-size: 20px;
-      font-weight: 700;
-      color: var(--text-muted);
-      border: 2px solid var(--dev-accent-color);
-    }
-    .spotlight-avatar img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-    .spotlight-headline {
-      display: flex;
-      flex-direction: column;
-      flex: 1;
-      min-width: 0;
-    }
-    .spotlight-name {
-      font-size: var(--text-sm);
-      font-weight: 600;
-      color: var(--text-color);
+      width: 44px;
+      height: 44px;
+      font-size: var(--text-lg);
     }
     .spotlight-title {
+      margin: 0;
       font-size: var(--text-lg);
-      font-weight: 700;
-      color: var(--text-color);
-      line-height: 1.2;
-    }
-    .spotlight-message {
-      margin-top: var(--space-sm);
-      font-size: var(--text-sm);
-      line-height: 1.5;
+      font-weight: var(--weight-semibold);
+      line-height: var(--leading-snug);
       color: var(--text-color);
     }
-    .spotlight-images {
+    .images {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 6px;
-      margin-top: var(--space-sm);
-      border-radius: var(--radius-sm);
-      overflow: hidden;
     }
-    .spotlight-images--single {
+    .images--single {
       grid-template-columns: 1fr;
-      max-width: 480px;
     }
-    .spotlight-image-link {
+    .image-link {
       display: block;
-      border-radius: var(--radius-sm);
+      border-radius: var(--radius-md);
       overflow: hidden;
       line-height: 0;
-    }
-    .spotlight-meta {
-      margin-top: var(--space-sm);
-      font-size: 10px;
-      color: var(--text-muted);
-    }
-    .spotlight-author,
-    .spotlight-expires {
-      font-style: normal;
     }
   `,
 })
@@ -329,7 +203,7 @@ export class FeedSpotlightCardComponent {
     const ms = new Date(this.event.spotlightExpiresAt).getTime() - Date.now();
     if (ms <= 0) return this.translate.instant('CLUB_FEED.SPOTLIGHT_EXPIRED');
     const days = Math.ceil(ms / 86400000);
-    return days === 1 ? '1d' : `${days}d`;
+    return this.translate.instant('CLUB_FEED.SPOTLIGHT_ENDS_IN', { days });
   }
 
   onDelete(): void {

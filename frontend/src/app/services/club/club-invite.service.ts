@@ -1,12 +1,13 @@
-import {HttpClient} from '@angular/common/http';
-import {inject, Injectable} from '@angular/core';
-import {BehaviorSubject, Observable, of} from 'rxjs';
-import {catchError, tap} from 'rxjs/operators';
-import {environment} from '../../../environments/environment';
-import {ClubInviteCode, ClubMembership} from '../../models/club.model';
-import {ClubCrudService} from './club-crud.service';
+import { HttpClient, HttpContext } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { BehaviorSubject, Observable, of } from 'rxjs';
+import { catchError, tap } from 'rxjs/operators';
+import { environment } from '../../../environments/environment';
+import { SILENT_ERRORS } from '../../interceptors/error.interceptor';
+import { ClubInviteCode, ClubMembership } from '../../models/club.model';
+import { ClubCrudService } from './club-crud.service';
 
-@Injectable({providedIn: 'root'})
+@Injectable({ providedIn: 'root' })
 export class ClubInviteService {
   private readonly apiUrl = `${environment.apiUrl}/api/clubs`;
   private http = inject(HttpClient);
@@ -43,9 +44,16 @@ export class ClubInviteService {
       .pipe(tap(() => this.loadInviteCodes(clubId)));
   }
 
+  /** Errors are silent: the join page shows them in place, a toast would repeat them. */
   redeemClubInviteCode(code: string): Observable<ClubMembership> {
     return this.http
-      .post<ClubMembership>(`${this.apiUrl}/redeem-invite`, {code})
+      .post<ClubMembership>(
+        `${this.apiUrl}/redeem-invite`,
+        { code },
+        {
+          context: new HttpContext().set(SILENT_ERRORS, true),
+        },
+      )
       .pipe(tap(() => this.crud.loadUserClubs()));
   }
 

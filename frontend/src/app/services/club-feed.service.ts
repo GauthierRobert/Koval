@@ -44,6 +44,9 @@ export class ClubFeedService {
 
   private extendedStatsSubject = new BehaviorSubject<ClubExtendedStats | null>(null);
   extendedStats$ = this.extendedStatsSubject.asObservable();
+  /** True while `loadExtendedStats` is in flight; lets the stats tab tell "loading" from "no data". */
+  private extendedStatsLoadingSubject = new BehaviorSubject<boolean>(false);
+  extendedStatsLoading$ = this.extendedStatsLoadingSubject.asObservable();
 
   private leaderboardSubject = new BehaviorSubject<LeaderboardEntry[]>([]);
   leaderboard$ = this.leaderboardSubject.asObservable();
@@ -56,6 +59,8 @@ export class ClubFeedService {
 
   private engagementInsightsSubject = new BehaviorSubject<EngagementInsightsResponse | null>(null);
   engagementInsights$ = this.engagementInsightsSubject.asObservable();
+  private engagementInsightsLoadingSubject = new BehaviorSubject<boolean>(false);
+  engagementInsightsLoading$ = this.engagementInsightsLoadingSubject.asObservable();
 
   loadFeed(id: string): void {
     this.http
@@ -72,10 +77,16 @@ export class ClubFeedService {
   }
 
   loadExtendedStats(id: string): void {
+    this.extendedStatsLoadingSubject.next(true);
     this.http
       .get<ClubExtendedStats>(`${this.apiUrl}/${id}/stats/extended`)
       .pipe(catchError(() => of(null as ClubExtendedStats | null)))
-      .subscribe((stats) => this.ngZone.run(() => this.extendedStatsSubject.next(stats)));
+      .subscribe((stats) =>
+        this.ngZone.run(() => {
+          this.extendedStatsSubject.next(stats);
+          this.extendedStatsLoadingSubject.next(false);
+        }),
+      );
   }
 
   loadLeaderboard(id: string): void {
@@ -344,18 +355,25 @@ export class ClubFeedService {
   // --- Engagement insights ---
 
   loadEngagementInsights(clubId: string, days = 30): void {
+    this.engagementInsightsLoadingSubject.next(true);
     this.http
       .get<EngagementInsightsResponse>(`${this.apiUrl}/${clubId}/feed/engagement-insights`, {
         params: { days: days.toString() },
       })
       .pipe(catchError(() => of(null as EngagementInsightsResponse | null)))
-      .subscribe((resp) => this.ngZone.run(() => this.engagementInsightsSubject.next(resp)));
+      .subscribe((resp) =>
+        this.ngZone.run(() => {
+          this.engagementInsightsSubject.next(resp);
+          this.engagementInsightsLoadingSubject.next(false);
+        }),
+      );
   }
 
   resetDetail(): void {
     this.feedSubject.next([]);
     this.weeklyStatsSubject.next(null);
     this.extendedStatsSubject.next(null);
+    this.extendedStatsLoadingSubject.next(false);
     this.leaderboardSubject.next([]);
     this.raceGoalsSubject.next([]);
     this.feedEventsSubject.next(null);

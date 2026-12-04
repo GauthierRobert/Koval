@@ -89,11 +89,11 @@ Cards are the primary content container. Follow the glassmorphism system.
 ### Rules
 
 - **One accent color per card** — use `--card-color` CSS variable pattern for theming (border, pills, actions all derive from one color)
-- **Left accent border** (3-4px) to indicate card type/status
+- **No coloured left accent borders** (`border-left: 3px …`, side bars via `::before`) — prohibited, reads as AI slop. Show type/status with a tag, an icon or the text itself
 - **Glass background** — use `.glass` class or `var(--glass-bg)` + `var(--glass-border)`
 - **No heavy borders or shadows on cards** — use subtle `--glass-border` and soft shadows
 - **Hover: subtle lift** — `translateY(-1px)` + soft `box-shadow`, never dramatic transforms
-- **Status through color, not text** — attending = green border, waiting = orange border, not "Status: Attending"
+- **Status as a compact tag** — a tinted `Going` / `Waitlist` / `Cancelled` tag, never a coloured card edge
 
 ## Color Usage
 

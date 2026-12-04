@@ -1,5 +1,5 @@
 <section class="comments" aria-labelledby="gazette-comments-title">
-  <h3 id="gazette-comments-title" class="section-label">
+  <h3 id="gazette-comments-title" class="comments__title">
     {{ 'CLUB_GAZETTE.COMMENTS_TITLE' | translate: { count: list().length } }}
   </h3>
 
@@ -9,6 +9,7 @@
     <ul class="comment-list">
       @for (c of list(); track c.id) {
         <li class="comment">
+          <span class="avatar" aria-hidden="true">{{ c.displayName.charAt(0).toUpperCase() }}</span>
           <div class="comment-hdr">
             <span class="author">{{ c.displayName }}</span>
             <time class="when" [attr.datetime]="c.createdAt">{{

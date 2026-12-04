@@ -12,7 +12,7 @@ import {
   Output,
   SimpleChanges,
 } from '@angular/core';
-import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { TranslateModule } from '@ngx-translate/core';
 import { BehaviorSubject, combineLatest } from 'rxjs';
@@ -22,6 +22,7 @@ import { ClubService } from '../../../../../../services/club.service';
 import { ClubFeedService } from '../../../../../../services/club-feed.service';
 import { ChatApiService } from '../../../../../../services/chat-api.service';
 import { ChatSseService } from '../../../../../../services/chat-sse.service';
+import { FitRemainingHeightDirective } from './fit-remaining-height.directive';
 import { EmbeddedChatComponent } from '../../../../../shared/embedded-chat/embedded-chat.component';
 import { ChatMessage, ChatRoomScope, ChatRoomSummary } from '../../../../../../models/chat.models';
 import { ClubGroup, ClubRaceGoalResponse } from '../../../../../../models/club.model';
@@ -45,7 +46,7 @@ interface ChatTarget {
 @Component({
   selector: 'app-club-chat-tab',
   standalone: true,
-  imports: [CommonModule, TranslateModule, EmbeddedChatComponent],
+  imports: [CommonModule, TranslateModule, EmbeddedChatComponent, FitRemainingHeightDirective],
   templateUrl: './club-chat-tab.component.html',
   styleUrl: './club-chat-tab.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -94,13 +95,16 @@ export class ClubChatTabComponent implements OnInit, OnChanges, OnDestroy {
     // once. The stream is shut down in ngOnDestroy when the user leaves the tab.
     this.chatSse.connect();
 
-    this.chatApi.getRooms().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (rooms) => {
-        this.roomsSubject.next(rooms);
-        this.cdr.markForCheck();
-      },
-      error: () => this.roomsSubject.next([]),
-    });
+    this.chatApi
+      .getRooms()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (rooms) => {
+          this.roomsSubject.next(rooms);
+          this.cdr.markForCheck();
+        },
+        error: () => this.roomsSubject.next([]),
+      });
 
     this.chatSse.onChatMessage$
       .pipe(takeUntilDestroyed(this.destroyRef))

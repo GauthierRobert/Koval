@@ -74,29 +74,16 @@ interface PickerQuery {
       .field {
         display: flex;
         flex-direction: column;
-        gap: 6px;
+        gap: var(--space-sm);
       }
       .field-lbl {
-        font-family: var(--font-display);
-        font-size: var(--text-xs);
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
-        color: var(--text-dim);
-        font-weight: 700;
+        font-size: var(--text-sm);
+        font-weight: var(--weight-semibold);
+        color: var(--text-color);
       }
       .gz-input {
         width: 100%;
         box-sizing: border-box;
-        padding: 10px 12px;
-        border: 1px solid var(--glass-border);
-        border-radius: var(--radius-sm);
-        background-color: var(--surface-elevated);
-        color: var(--text-color);
-        font-family: inherit;
-        font-size: var(--text-sm);
-      }
-      .gz-input:focus-visible {
-        border-color: var(--accent-color);
       }
       .link-empty {
         margin: 0;

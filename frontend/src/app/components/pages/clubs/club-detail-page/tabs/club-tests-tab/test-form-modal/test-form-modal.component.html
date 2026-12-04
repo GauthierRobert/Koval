@@ -1,393 +1,388 @@
-<div class="modal-backdrop" (click)="cancelled.emit()">
-  <div
-    class="modal glass"
-    role="dialog"
-    cdkTrapFocus
-    cdkTrapFocusAutoCapture
-    aria-modal="true"
-    (click)="$event.stopPropagation()"
-  >
-    <header class="modal-header">
-      <h3>{{ (isEdit ? 'CLUB_TESTS.EDIT_TEST' : 'CLUB_TESTS.NEW_TEST') | translate }}</h3>
-      <button
-        class="close-btn"
-        (click)="cancelled.emit()"
-        [attr.aria-label]="'COMMON.CLOSE' | translate"
-      >
-        ×
-      </button>
-    </header>
+<app-modal-shell
+  size="xl"
+  [title]="(isEdit ? 'CLUB_TESTS.EDIT_TEST' : 'CLUB_TESTS.NEW_TEST') | translate"
+  [closeOnBackdrop]="false"
+  (closed)="cancelled.emit()"
+>
+  <div class="form-body">
+    <!-- ── Basics ────────────────────────────────────────────── -->
+    <section class="form-section">
+      <h4 class="form-section__title">{{ 'CLUB_TESTS.FORM_SECTION_BASICS' | translate }}</h4>
 
-    <div class="modal-body">
-      <!-- ── Basics ────────────────────────────────────────────── -->
-      <section class="form-section">
-        <h4 class="form-section__title">{{ 'CLUB_TESTS.FORM_SECTION_BASICS' | translate }}</h4>
-
-        @if (!isEdit) {
-          <div class="form-row">
-            <label>{{ 'CLUB_TESTS.PRESET_LABEL' | translate }}</label>
-            <select
-              [attr.aria-label]="'CLUB_TESTS.PRESET_LABEL' | translate"
-              class="form-input"
-              [value]="selectedPresetId"
-              (change)="selectPresetByEvent($event)"
-              data-testid="preset-select"
-            >
-              <option value="">— {{ 'CLUB_TESTS.PRESET_NONE' | translate }} —</option>
-              @for (p of presets$ | async; track p.id) {
-                <option [value]="p.id">{{ p.labelKey | translate }}</option>
-              }
-            </select>
-            <p class="form-row__hint">{{ 'CLUB_TESTS.PRESET_HINT' | translate }}</p>
-          </div>
-        }
-
+      @if (!isEdit) {
         <div class="form-row">
-          <label>{{ 'CLUB_TESTS.NAME' | translate }}</label>
-          <input
-            [attr.aria-label]="'CLUB_TESTS.NAME' | translate"
-            type="text"
+          <span class="field__label" aria-hidden="true">{{
+            'CLUB_TESTS.PRESET_LABEL' | translate
+          }}</span>
+          <select
+            [attr.aria-label]="'CLUB_TESTS.PRESET_LABEL' | translate"
             class="form-input"
-            [(ngModel)]="name"
-            [placeholder]="'CLUB_TESTS.NAME_PLACEHOLDER' | translate"
-            data-testid="input-test-name"
-          />
+            [value]="selectedPresetId"
+            (change)="selectPresetByEvent($event)"
+            data-testid="preset-select"
+          >
+            <option value="">— {{ 'CLUB_TESTS.PRESET_NONE' | translate }} —</option>
+            @for (p of presets$ | async; track p.id) {
+              <option [value]="p.id">{{ p.labelKey | translate }}</option>
+            }
+          </select>
+          <p class="form-row__hint">{{ 'CLUB_TESTS.PRESET_HINT' | translate }}</p>
         </div>
+      }
 
-        <div class="form-row">
-          <label>{{ 'CLUB_TESTS.DESCRIPTION' | translate }}</label>
-          <textarea
-            [attr.aria-label]="'CLUB_TESTS.DESCRIPTION' | translate"
-            class="form-input"
-            rows="2"
-            [(ngModel)]="description"
-            [placeholder]="'CLUB_TESTS.DESCRIPTION_PLACEHOLDER' | translate"
-            data-testid="input-test-desc"
-          ></textarea>
+      <div class="form-row">
+        <span class="field__label" aria-hidden="true">{{ 'CLUB_TESTS.NAME' | translate }}</span>
+        <input
+          [attr.aria-label]="'CLUB_TESTS.NAME' | translate"
+          type="text"
+          class="form-input"
+          [(ngModel)]="name"
+          [placeholder]="'CLUB_TESTS.NAME_PLACEHOLDER' | translate"
+          data-testid="input-test-name"
+        />
+      </div>
+
+      <div class="form-row">
+        <span class="field__label" aria-hidden="true">{{
+          'CLUB_TESTS.DESCRIPTION' | translate
+        }}</span>
+        <textarea
+          [attr.aria-label]="'CLUB_TESTS.DESCRIPTION' | translate"
+          class="form-input"
+          rows="2"
+          [(ngModel)]="description"
+          [placeholder]="'CLUB_TESTS.DESCRIPTION_PLACEHOLDER' | translate"
+          data-testid="input-test-desc"
+        ></textarea>
+      </div>
+    </section>
+
+    <!-- ── Segments ──────────────────────────────────────────── -->
+    <section class="form-section">
+      <header class="form-section__head">
+        <div>
+          <h4 class="form-section__title">
+            {{ 'CLUB_TESTS.FORM_SECTION_SEGMENTS' | translate }}
+          </h4>
+          <p class="form-section__subtitle">{{ 'CLUB_TESTS.SEGMENTS_SUBTITLE' | translate }}</p>
         </div>
-      </section>
+        <button
+          class="btn-secondary"
+          (click)="addSegment()"
+          [disabled]="hasResults"
+          data-testid="btn-add-segment"
+        >
+          + {{ 'CLUB_TESTS.ADD_SEGMENT' | translate }}
+        </button>
+      </header>
 
-      <!-- ── Segments ──────────────────────────────────────────── -->
-      <section class="form-section">
-        <header class="form-section__head">
-          <div>
-            <h4 class="form-section__title">
-              {{ 'CLUB_TESTS.FORM_SECTION_SEGMENTS' | translate }}
-            </h4>
-            <p class="form-section__subtitle">{{ 'CLUB_TESTS.SEGMENTS_SUBTITLE' | translate }}</p>
+      @if (hasResults) {
+        <p class="builder__warn">⚠ {{ 'CLUB_TESTS.EDIT_LOCK_HINT' | translate }}</p>
+      }
+
+      @if (segments.length === 0) {
+        <p class="form-section__empty">{{ 'CLUB_TESTS.SEGMENTS_SUBTITLE' | translate }}</p>
+      }
+
+      @for (s of segments; track s) {
+        <div class="builder-row">
+          <div class="builder-row__index mono">{{ $index + 1 }}</div>
+          <div class="builder-row__fields">
+            <label class="field">
+              <span class="field__label">{{ 'CLUB_TESTS.SEGMENT_LABEL' | translate }}</span>
+              <input type="text" class="form-input" [(ngModel)]="s.label" />
+            </label>
+            <label class="field">
+              <span class="field__label">{{ 'CLUB_TESTS.SEGMENT_SPORT' | translate }}</span>
+              <select class="form-input" [(ngModel)]="s.sportType" [disabled]="hasResults">
+                @for (sp of sports; track sp) {
+                  <option [value]="sp">{{ sportLabelKey(sp) | translate }}</option>
+                }
+              </select>
+            </label>
+            <label class="field">
+              <span class="field__label">{{ 'CLUB_TESTS.SEGMENT_DISTANCE' | translate }}</span>
+              <input
+                type="number"
+                class="form-input"
+                [(ngModel)]="s.distanceMeters"
+                [placeholder]="'CLUB_TESTS.DISTANCE_M' | translate"
+                [disabled]="hasResults"
+              />
+            </label>
+            <label class="field">
+              <span class="field__label">{{ 'CLUB_TESTS.SEGMENT_DURATION' | translate }}</span>
+              <input
+                type="number"
+                class="form-input"
+                [(ngModel)]="s.durationSeconds"
+                [placeholder]="'CLUB_TESTS.DURATION_S' | translate"
+                [disabled]="hasResults"
+              />
+            </label>
+            <label class="field">
+              <span class="field__label">{{ 'CLUB_TESTS.SEGMENT_UNIT' | translate }}</span>
+              <select class="form-input" [(ngModel)]="s.resultUnit" [disabled]="hasResults">
+                @for (u of units; track u) {
+                  <option [value]="u">{{ unitLabelKey(u) | translate }}</option>
+                }
+              </select>
+            </label>
+            @if (showAdvanced && s.id) {
+              <code
+                class="builder-row__hint"
+                [title]="'CLUB_TESTS.SEGMENT_VARIABLE_HINT' | translate"
+              >
+                {{ variableHint(s) }}
+              </code>
+            }
           </div>
           <button
-            class="btn-secondary"
-            (click)="addSegment()"
+            class="btn-remove"
+            (click)="removeSegment($index)"
             [disabled]="hasResults"
-            data-testid="btn-add-segment"
+            [attr.aria-label]="'COMMON.REMOVE' | translate"
           >
-            + {{ 'CLUB_TESTS.ADD_SEGMENT' | translate }}
+            ×
           </button>
-        </header>
+        </div>
+      }
+    </section>
 
-        @if (hasResults) {
-          <p class="builder__warn">⚠ {{ 'CLUB_TESTS.EDIT_LOCK_HINT' | translate }}</p>
-        }
+    <!-- ── Competition / Leaderboard toggle ───────────────────── -->
+    <section class="form-section">
+      <h4 class="form-section__title">{{ 'CLUB_TESTS.FORM_SECTION_RANKING' | translate }}</h4>
 
-        @if (segments.length === 0) {
-          <p class="form-section__empty">{{ 'CLUB_TESTS.SEGMENTS_SUBTITLE' | translate }}</p>
-        }
+      <label class="toggle-row">
+        <input
+          type="checkbox"
+          class="toggle-input"
+          [(ngModel)]="competitionMode"
+          data-testid="input-competition"
+        />
+        <span class="toggle-switch"></span>
+        <span class="toggle-text">{{ 'CLUB_TESTS.COMPETITION_MODE' | translate }}</span>
+      </label>
+      <p class="form-row__hint form-row__hint--toggle">
+        {{ 'CLUB_TESTS.COMPETITION_MODE_HINT' | translate }}
+      </p>
 
-        @for (s of segments; track s) {
-          <div class="builder-row">
-            <div class="builder-row__index mono">{{ $index + 1 }}</div>
-            <div class="builder-row__fields">
-              <label class="field">
-                <span class="field__label">{{ 'CLUB_TESTS.SEGMENT_LABEL' | translate }}</span>
-                <input type="text" class="form-input" [(ngModel)]="s.label" />
-              </label>
-              <label class="field">
-                <span class="field__label">{{ 'CLUB_TESTS.SEGMENT_SPORT' | translate }}</span>
-                <select class="form-input" [(ngModel)]="s.sportType" [disabled]="hasResults">
-                  @for (sp of sports; track sp) {
-                    <option [value]="sp">{{ sportLabelKey(sp) | translate }}</option>
-                  }
-                </select>
-              </label>
-              <label class="field">
-                <span class="field__label">{{ 'CLUB_TESTS.SEGMENT_DISTANCE' | translate }}</span>
-                <input
-                  type="number"
-                  class="form-input"
-                  [(ngModel)]="s.distanceMeters"
-                  [placeholder]="'CLUB_TESTS.DISTANCE_M' | translate"
-                  [disabled]="hasResults"
-                />
-              </label>
-              <label class="field">
-                <span class="field__label">{{ 'CLUB_TESTS.SEGMENT_DURATION' | translate }}</span>
-                <input
-                  type="number"
-                  class="form-input"
-                  [(ngModel)]="s.durationSeconds"
-                  [placeholder]="'CLUB_TESTS.DURATION_S' | translate"
-                  [disabled]="hasResults"
-                />
-              </label>
-              <label class="field">
-                <span class="field__label">{{ 'CLUB_TESTS.SEGMENT_UNIT' | translate }}</span>
-                <select class="form-input" [(ngModel)]="s.resultUnit" [disabled]="hasResults">
-                  @for (u of units; track u) {
-                    <option [value]="u">{{ unitLabelKey(u) | translate }}</option>
-                  }
-                </select>
-              </label>
-              @if (showAdvanced && s.id) {
-                <code
-                  class="builder-row__hint"
-                  [title]="'CLUB_TESTS.SEGMENT_VARIABLE_HINT' | translate"
-                >
-                  {{ variableHint(s) }}
-                </code>
+      @if (competitionMode) {
+        <p class="form-row__hint">{{ 'CLUB_TESTS.RANKING_METRIC_HINT' | translate }}</p>
+        <div class="form-row form-row--three">
+          <div class="form-row">
+            <span class="field__label" aria-hidden="true">{{
+              'CLUB_TESTS.RANKING_METRIC' | translate
+            }}</span>
+            <select
+              [attr.aria-label]="'CLUB_TESTS.RANKING_METRIC' | translate"
+              class="form-input"
+              [(ngModel)]="rankingMetric"
+            >
+              <option [ngValue]="null">—</option>
+              @for (m of metrics; track m) {
+                <option [ngValue]="m">{{ metricLabelKey(m) | translate }}</option>
               }
+            </select>
+          </div>
+          <div class="form-row">
+            <span class="field__label" aria-hidden="true">{{
+              'CLUB_TESTS.RANKING_TARGET' | translate
+            }}</span>
+            <select
+              [attr.aria-label]="'CLUB_TESTS.RANKING_TARGET' | translate"
+              class="form-input"
+              [(ngModel)]="rankingTarget"
+            >
+              <option [ngValue]="null">—</option>
+              @if (rankingMetric === 'TIME_OF_SEGMENT') {
+                @for (s of segments; track s.id) {
+                  <option [ngValue]="s.id">
+                    {{ s.label || ('CLUB_TESTS.SEGMENTS' | translate) }}
+                  </option>
+                }
+              } @else if (rankingMetric === 'COMPUTED_REFERENCE') {
+                @for (r of rules; track r.id) {
+                  <option [ngValue]="r.id">
+                    {{ r.label || (targetLabelKey(r.target) | translate) }}
+                  </option>
+                }
+              }
+            </select>
+          </div>
+          <div class="form-row">
+            <span class="field__label" aria-hidden="true">{{
+              'CLUB_TESTS.RANKING_DIRECTION' | translate
+            }}</span>
+            <select
+              [attr.aria-label]="'CLUB_TESTS.RANKING_DIRECTION' | translate"
+              class="form-input"
+              [(ngModel)]="rankingDirection"
+            >
+              <option value="ASC">↓ {{ 'CLUB_TESTS.LOWER_IS_BETTER' | translate }}</option>
+              <option value="DESC">↑ {{ 'CLUB_TESTS.HIGHER_IS_BETTER' | translate }}</option>
+            </select>
+          </div>
+        </div>
+      }
+    </section>
+
+    <!-- ── Reference updates (advanced) ──────────────────────── -->
+    <section class="form-section form-section--advanced">
+      <header
+        class="form-section__head form-section__head--clickable"
+        (click)="showAdvanced = !showAdvanced"
+        (keydown.enter)="showAdvanced = !showAdvanced"
+        (keydown.space)="showAdvanced = !showAdvanced; $event.preventDefault()"
+        tabindex="0"
+        role="button"
+        [attr.aria-expanded]="showAdvanced"
+      >
+        <div>
+          <h4 class="form-section__title">
+            <span class="chevron" [class.chevron--open]="showAdvanced" aria-hidden="true">›</span>
+            {{ 'CLUB_TESTS.ADVANCED_TOGGLE' | translate }}
+            @if (rules.length > 0) {
+              <span class="form-section__count">{{ rules.length }}</span>
+            }
+          </h4>
+          <p class="form-section__subtitle">{{ 'CLUB_TESTS.ADVANCED_HINT' | translate }}</p>
+        </div>
+      </header>
+
+      @if (showAdvanced) {
+        <div class="advanced-body">
+          <header class="form-section__head form-section__head--inner">
+            <div>
+              <h5 class="form-section__title form-section__title--inner">
+                {{ 'CLUB_TESTS.FORM_SECTION_UPDATES' | translate }}
+              </h5>
+              <p class="form-section__subtitle">
+                {{ 'CLUB_TESTS.REFERENCE_RULES_SUBTITLE' | translate }}
+              </p>
             </div>
             <button
-              class="btn-remove"
-              (click)="removeSegment($index)"
+              class="btn-secondary"
+              (click)="addRule()"
               [disabled]="hasResults"
-              [attr.aria-label]="'COMMON.REMOVE' | translate"
+              data-testid="btn-add-rule"
             >
-              ×
+              + {{ 'CLUB_TESTS.ADD_RULE' | translate }}
             </button>
-          </div>
-        }
-      </section>
+          </header>
 
-      <!-- ── Competition / Leaderboard toggle ───────────────────── -->
-      <section class="form-section">
-        <h4 class="form-section__title">{{ 'CLUB_TESTS.FORM_SECTION_RANKING' | translate }}</h4>
+          @if (rules.length === 0) {
+            <p class="form-section__empty">
+              {{ 'CLUB_TESTS.REFERENCE_RULES_EMPTY' | translate }}
+            </p>
+          }
 
-        <label class="toggle-row">
-          <input
-            type="checkbox"
-            class="toggle-input"
-            [(ngModel)]="competitionMode"
-            data-testid="input-competition"
-          />
-          <span class="toggle-switch"></span>
-          <span class="toggle-text">{{ 'CLUB_TESTS.COMPETITION_MODE' | translate }}</span>
-        </label>
-        <p class="form-row__hint form-row__hint--toggle">
-          {{ 'CLUB_TESTS.COMPETITION_MODE_HINT' | translate }}
-        </p>
-
-        @if (competitionMode) {
-          <p class="form-row__hint">{{ 'CLUB_TESTS.RANKING_METRIC_HINT' | translate }}</p>
-          <div class="form-row form-row--three">
-            <div class="form-row">
-              <label>{{ 'CLUB_TESTS.RANKING_METRIC' | translate }}</label>
-              <select
-                [attr.aria-label]="'CLUB_TESTS.RANKING_METRIC' | translate"
-                class="form-input"
-                [(ngModel)]="rankingMetric"
-              >
-                <option [ngValue]="null">—</option>
-                @for (m of metrics; track m) {
-                  <option [ngValue]="m">{{ metricLabelKey(m) | translate }}</option>
-                }
-              </select>
-            </div>
-            <div class="form-row">
-              <label>{{ 'CLUB_TESTS.RANKING_TARGET' | translate }}</label>
-              <select
-                [attr.aria-label]="'CLUB_TESTS.RANKING_TARGET' | translate"
-                class="form-input"
-                [(ngModel)]="rankingTarget"
-              >
-                <option [ngValue]="null">—</option>
-                @if (rankingMetric === 'TIME_OF_SEGMENT') {
-                  @for (s of segments; track s.id) {
-                    <option [ngValue]="s.id">
-                      {{ s.label || ('CLUB_TESTS.SEGMENTS' | translate) }}
-                    </option>
-                  }
-                } @else if (rankingMetric === 'COMPUTED_REFERENCE') {
-                  @for (r of rules; track r.id) {
-                    <option [ngValue]="r.id">
-                      {{ r.label || (targetLabelKey(r.target) | translate) }}
-                    </option>
-                  }
-                }
-              </select>
-            </div>
-            <div class="form-row">
-              <label>{{ 'CLUB_TESTS.RANKING_DIRECTION' | translate }}</label>
-              <select
-                [attr.aria-label]="'CLUB_TESTS.RANKING_DIRECTION' | translate"
-                class="form-input"
-                [(ngModel)]="rankingDirection"
-              >
-                <option value="ASC">↓ {{ 'CLUB_TESTS.LOWER_IS_BETTER' | translate }}</option>
-                <option value="DESC">↑ {{ 'CLUB_TESTS.HIGHER_IS_BETTER' | translate }}</option>
-              </select>
-            </div>
-          </div>
-        }
-      </section>
-
-      <!-- ── Reference updates (advanced) ──────────────────────── -->
-      <section class="form-section form-section--advanced">
-        <header
-          class="form-section__head form-section__head--clickable"
-          (click)="showAdvanced = !showAdvanced"
-          (keydown.enter)="showAdvanced = !showAdvanced"
-          (keydown.space)="showAdvanced = !showAdvanced; $event.preventDefault()"
-          tabindex="0"
-          role="button"
-          [attr.aria-expanded]="showAdvanced"
-        >
-          <div>
-            <h4 class="form-section__title">
-              <span class="chevron" [class.chevron--open]="showAdvanced" aria-hidden="true">›</span>
-              {{ 'CLUB_TESTS.ADVANCED_TOGGLE' | translate }}
-              @if (rules.length > 0) {
-                <span class="form-section__count">{{ rules.length }}</span>
-              }
-            </h4>
-            <p class="form-section__subtitle">{{ 'CLUB_TESTS.ADVANCED_HINT' | translate }}</p>
-          </div>
-        </header>
-
-        @if (showAdvanced) {
-          <div class="advanced-body">
-            <header class="form-section__head form-section__head--inner">
-              <div>
-                <h5 class="form-section__title form-section__title--inner">
-                  {{ 'CLUB_TESTS.FORM_SECTION_UPDATES' | translate }}
-                </h5>
-                <p class="form-section__subtitle">
-                  {{ 'CLUB_TESTS.REFERENCE_RULES_SUBTITLE' | translate }}
-                </p>
-              </div>
-              <button
-                class="btn-secondary"
-                (click)="addRule()"
-                [disabled]="hasResults"
-                data-testid="btn-add-rule"
-              >
-                + {{ 'CLUB_TESTS.ADD_RULE' | translate }}
-              </button>
-            </header>
-
-            @if (rules.length === 0) {
-              <p class="form-section__empty">
-                {{ 'CLUB_TESTS.REFERENCE_RULES_EMPTY' | translate }}
-              </p>
-            }
-
-            @for (r of rules; track r) {
-              <div class="rule-row">
-                <div class="rule-row__top">
+          @for (r of rules; track r) {
+            <div class="rule-row">
+              <div class="rule-row__top">
+                <label class="field">
+                  <span class="field__label">{{ 'CLUB_TESTS.RULE_TARGET' | translate }}</span>
+                  <select class="form-input" [(ngModel)]="r.target" [disabled]="hasResults">
+                    @for (t of targets; track t) {
+                      <option [value]="t">{{ targetLabelKey(t) | translate }}</option>
+                    }
+                  </select>
+                </label>
+                @if (r.target === 'CUSTOM') {
                   <label class="field">
-                    <span class="field__label">{{ 'CLUB_TESTS.RULE_TARGET' | translate }}</span>
-                    <select class="form-input" [(ngModel)]="r.target" [disabled]="hasResults">
-                      @for (t of targets; track t) {
-                        <option [value]="t">{{ targetLabelKey(t) | translate }}</option>
-                      }
-                    </select>
-                  </label>
-                  @if (r.target === 'CUSTOM') {
-                    <label class="field">
-                      <span class="field__label">{{ 'CLUB_TESTS.CUSTOM_KEY' | translate }}</span>
-                      <input
-                        type="text"
-                        class="form-input"
-                        [(ngModel)]="r.customKey"
-                        [placeholder]="'CLUB_TESTS.CUSTOM_KEY' | translate"
-                      />
-                    </label>
-                  }
-                  <label class="field">
-                    <span class="field__label">{{ 'CLUB_TESTS.RULE_LABEL' | translate }}</span>
+                    <span class="field__label">{{ 'CLUB_TESTS.CUSTOM_KEY' | translate }}</span>
                     <input
                       type="text"
                       class="form-input"
-                      [(ngModel)]="r.label"
-                      [placeholder]="'CLUB_TESTS.RULE_LABEL_PLACEHOLDER' | translate"
+                      [(ngModel)]="r.customKey"
+                      [placeholder]="'CLUB_TESTS.CUSTOM_KEY' | translate"
                     />
                   </label>
-                  <label class="field">
-                    <span class="field__label">{{ 'CLUB_TESTS.RULE_UNIT' | translate }}</span>
-                    <input
-                      type="text"
-                      class="form-input"
-                      [(ngModel)]="r.unit"
-                      [placeholder]="'CLUB_TESTS.RULE_UNIT_PLACEHOLDER' | translate"
-                    />
-                  </label>
-                  <button
-                    class="btn-remove"
-                    (click)="removeRule($index)"
-                    [disabled]="hasResults"
-                    [attr.aria-label]="'COMMON.REMOVE' | translate"
-                  >
-                    ×
-                  </button>
-                </div>
-                <label class="field field--full">
-                  <span class="field__label">{{ 'CLUB_TESTS.RULE_FORMULA' | translate }}</span>
+                }
+                <label class="field">
+                  <span class="field__label">{{ 'CLUB_TESTS.RULE_LABEL' | translate }}</span>
                   <input
                     type="text"
-                    class="form-input rule-row__formula"
-                    [(ngModel)]="r.formulaExpression"
-                    [placeholder]="'CLUB_TESTS.RULE_FORMULA_PLACEHOLDER' | translate"
-                    data-testid="rule-formula-input"
+                    class="form-input"
+                    [(ngModel)]="r.label"
+                    [placeholder]="'CLUB_TESTS.RULE_LABEL_PLACEHOLDER' | translate"
                   />
-                  @if (segments.length > 0) {
-                    <div class="rule-row__vars">
-                      <span class="rule-row__vars-label"
-                        >{{ 'CLUB_TESTS.AVAILABLE_VARS' | translate }}:</span
-                      >
-                      @for (s of segments; track s.id) {
-                        <button
-                          type="button"
-                          class="var-chip"
-                          (click)="insertVariable(r, s)"
-                          [title]="'CLUB_TESTS.INSERT_VAR_HINT' | translate"
-                        >
-                          <code>{{ variableHint(s) }}</code>
-                          @if (s.label) {
-                            <span class="var-chip__label">{{ s.label }}</span>
-                          }
-                        </button>
-                      }
-                    </div>
-                  }
                 </label>
-                <label class="auto-apply">
-                  <input type="checkbox" [(ngModel)]="r.autoApply" />
-                  <span>{{ 'CLUB_TESTS.AUTO_APPLY' | translate }}</span>
+                <label class="field">
+                  <span class="field__label">{{ 'CLUB_TESTS.RULE_UNIT' | translate }}</span>
+                  <input
+                    type="text"
+                    class="form-input"
+                    [(ngModel)]="r.unit"
+                    [placeholder]="'CLUB_TESTS.RULE_UNIT_PLACEHOLDER' | translate"
+                  />
                 </label>
+                <button
+                  class="btn-remove"
+                  (click)="removeRule($index)"
+                  [disabled]="hasResults"
+                  [attr.aria-label]="'COMMON.REMOVE' | translate"
+                >
+                  ×
+                </button>
               </div>
-            }
-            <p class="builder__hint">{{ 'CLUB_TESTS.RULE_FORMULA_HELP' | translate }}</p>
-          </div>
-        }
-      </section>
-    </div>
-
-    <footer class="modal-footer">
-      @if (saveHintKey; as hint) {
-        <span id="test-save-hint" class="save-hint">{{ hint | translate }}</span>
+              <label class="field field--full">
+                <span class="field__label">{{ 'CLUB_TESTS.RULE_FORMULA' | translate }}</span>
+                <input
+                  type="text"
+                  class="form-input rule-row__formula"
+                  [(ngModel)]="r.formulaExpression"
+                  [placeholder]="'CLUB_TESTS.RULE_FORMULA_PLACEHOLDER' | translate"
+                  data-testid="rule-formula-input"
+                />
+                @if (segments.length > 0) {
+                  <div class="rule-row__vars">
+                    <span class="rule-row__vars-label"
+                      >{{ 'CLUB_TESTS.AVAILABLE_VARS' | translate }}:</span
+                    >
+                    @for (s of segments; track s.id) {
+                      <button
+                        type="button"
+                        class="var-chip"
+                        (click)="insertVariable(r, s)"
+                        [title]="'CLUB_TESTS.INSERT_VAR_HINT' | translate"
+                      >
+                        <code>{{ variableHint(s) }}</code>
+                        @if (s.label) {
+                          <span class="var-chip__label">{{ s.label }}</span>
+                        }
+                      </button>
+                    }
+                  </div>
+                }
+              </label>
+              <label class="auto-apply">
+                <input type="checkbox" [(ngModel)]="r.autoApply" />
+                <span>{{ 'CLUB_TESTS.AUTO_APPLY' | translate }}</span>
+              </label>
+            </div>
+          }
+          <p class="builder__hint">{{ 'CLUB_TESTS.RULE_FORMULA_HELP' | translate }}</p>
+        </div>
       }
-      <button class="btn-secondary" (click)="cancelled.emit()">
-        {{ 'CLUB_TESTS.CANCEL' | translate }}
-      </button>
-      <button
-        class="btn-primary"
-        (click)="submit()"
-        [disabled]="!!saveHintKey"
-        [attr.aria-describedby]="saveHintKey ? 'test-save-hint' : null"
-        data-testid="btn-save-test"
-      >
-        {{ (isEdit ? 'CLUB_TESTS.SAVE_TEST' : 'CLUB_TESTS.CREATE_TEST') | translate }}
-      </button>
-    </footer>
+    </section>
   </div>
-</div>
+
+  <div modal-footer class="actions">
+    @if (saveHintKey; as hint) {
+      <span id="test-save-hint" class="save-hint">{{ hint | translate }}</span>
+    }
+    <button class="btn-secondary" (click)="cancelled.emit()">
+      {{ 'CLUB_TESTS.CANCEL' | translate }}
+    </button>
+    <button
+      class="btn-primary"
+      (click)="submit()"
+      [disabled]="!!saveHintKey"
+      [attr.aria-describedby]="saveHintKey ? 'test-save-hint' : null"
+      data-testid="btn-save-test"
+    >
+      {{ (isEdit ? 'CLUB_TESTS.SAVE_TEST' : 'CLUB_TESTS.CREATE_TEST') | translate }}
+    </button>
+  </div>
+</app-modal-shell>

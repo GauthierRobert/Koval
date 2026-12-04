@@ -1,278 +1,138 @@
-<div class="gz-composer-shell">
-  <!-- LEFT RAIL -->
-  <gazette-composer-aside-left
-    class="rail rail-left"
-    [draft]="draft()"
-    [postsCount]="draftPostsCount()"
-    [photosCount]="draftPhotosCount()"
-    [myPostsCount]="myDraftPosts().length"
-    (back)="cancel()"
-  />
-
-  <!-- COMPOSER -->
-  <main class="composer-main">
-    <header class="composer-hd">
-      <div>
-        <span class="crumb">{{ 'CLUB_GAZETTE.COMPOSER_CRUMB' | translate }}</span>
-        <h2 class="composer-title">
-          {{ 'CLUB_GAZETTE.COMPOSER_TITLE_LEAD' | translate }}
-          <b>{{ 'CLUB_GAZETTE.COMPOSER_TITLE_ACCENT' | translate }}</b>
-        </h2>
-      </div>
-      <div class="composer-status">
-        <span class="dot"></span>
-        <span>{{ 'CLUB_GAZETTE.COMPOSER_STATUS' | translate }}</span>
-      </div>
+@let d = draft();
+<div class="composer">
+  <form class="composer__form" (ngSubmit)="submit()">
+    <header class="composer__head">
+      <h2 class="composer__title">{{ 'CLUB_GAZETTE.COMPOSER_TITLE' | translate }}</h2>
+      @if (d) {
+        <p class="composer__sub">
+          {{ 'CLUB_GAZETTE.COMPOSER_SUB' | translate: { number: d.editionNumber } }}
+        </p>
+      }
     </header>
 
-    <!-- TYPE TILES -->
-    <div class="type-row">
-      @for (t of types; track t.value) {
-        <button
-          class="type-tile"
-          [class.active]="type() === t.value"
-          (click)="selectType(t.value)"
-          type="button"
-        >
-          <div class="top">
-            <div class="ico">
-              @switch (t.icon) {
-                @case ('spark') {
-                  <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-                  </svg>
-                }
-                @case ('run') {
-                  <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <circle cx="13" cy="4" r="2" />
-                    <path d="M4 22l4-9 4 4 6-3" />
-                    <path d="M14 15l3 7" />
-                  </svg>
-                }
-                @case ('flag') {
-                  <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <path d="M4 22V4" />
-                    <path d="M4 4h12l-2 4 2 4H4" />
-                  </svg>
-                }
-                @case ('trophy') {
-                  <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <path d="M6 3h12v6a6 6 0 1 1-12 0V3z" />
-                    <path d="M9 21h6" />
-                    <path d="M12 15v6" />
-                    <path d="M6 6H3a3 3 0 0 0 3 3" />
-                    <path d="M18 6h3a3 3 0 0 1-3 3" />
-                  </svg>
-                }
-                @case ('heart') {
-                  <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <path
-                      d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"
-                    />
-                  </svg>
-                }
-              }
-            </div>
-            <div class="ttl">{{ t.label | translate }}</div>
-          </div>
-          <div class="desc">{{ t.hint | translate }}</div>
-        </button>
-      }
-    </div>
-
-    <!-- FIELDS -->
-    <div class="fields">
-      <!-- LINK (required by the backend for session recaps and race results) -->
-      @if ((type() === 'SESSION_RECAP' || type() === 'RACE_RESULT') && draft(); as d) {
-        <gazette-link-picker
-          [type]="type()"
-          [clubId]="clubId"
-          [periodStart]="d.periodStart"
-          [periodEnd]="d.periodEnd"
-          [value]="type() === 'SESSION_RECAP' ? linkedSessionId() : linkedRaceGoalId()"
-          (valueChange)="
-            type() === 'SESSION_RECAP' ? linkedSessionId.set($event) : linkedRaceGoalId.set($event)
-          "
-        />
-      }
-
-      <!-- TITLE -->
-      <div class="field">
-        <div class="field-lbl">
-          <span
-            >{{ 'CLUB_GAZETTE.FIELD_TITLE' | translate }}
-            <span class="opt">{{ 'CLUB_GAZETTE.FIELD_OPTIONAL' | translate }}</span></span
+    <!-- Post type -->
+    <fieldset class="field">
+      <legend class="field__label">{{ 'CLUB_GAZETTE.FIELD_TYPE' | translate }}</legend>
+      <div class="types">
+        @for (t of types; track t.value) {
+          <button
+            type="button"
+            class="type"
+            [class.is-active]="type() === t.value"
+            [attr.aria-pressed]="type() === t.value"
+            (click)="selectType(t.value)"
           >
-          <span class="ct">{{ titleCount() }} / {{ titleMax }}</span>
-        </div>
-        <input
-          class="gz-input title"
-          type="text"
-          [maxlength]="titleMax"
-          [ngModel]="title()"
-          (ngModelChange)="title.set($event)"
-          [placeholder]="'CLUB_GAZETTE.FIELD_TITLE_PLACEHOLDER' | translate"
-        />
-      </div>
-
-      <!-- CONTENT -->
-      <div class="field">
-        <div class="field-lbl">
-          <span>{{ 'CLUB_GAZETTE.FIELD_CONTENT' | translate }}</span>
-          <span class="ct" [class.warn]="contentCount() > contentMax * 0.9"
-            >{{ contentCount() }} / {{ contentMax }}</span
-          >
-        </div>
-        <textarea
-          class="gz-input gz-textarea"
-          [maxlength]="contentMax"
-          [ngModel]="content()"
-          (ngModelChange)="content.set($event)"
-          [placeholder]="'CLUB_GAZETTE.FIELD_CONTENT_PLACEHOLDER' | translate"
-          rows="9"
-        ></textarea>
-      </div>
-
-      <!-- PHOTOS -->
-      <div class="field">
-        <div class="field-lbl">
-          <span
-            >{{ 'CLUB_GAZETTE.FIELD_PHOTOS' | translate }}
-            <span class="opt">{{
-              'CLUB_GAZETTE.FIELD_PHOTOS_MAX' | translate: { max: maxPhotos }
-            }}</span></span
-          >
-          <span class="ct">{{ photoCount() }} / {{ maxPhotos }}</span>
-        </div>
-        @if (photoCount() < maxPhotos) {
-          <koval-photo-uploader
-            purpose="GAZETTE_POST"
-            [clubId]="clubId"
-            [maxPhotos]="maxPhotos"
-            (mediaUploaded)="onMediaUploaded($event.mediaId)"
-          />
-        } @else {
-          <div class="photo-cap">
             <svg
-              width="14"
-              height="14"
+              width="15"
+              height="15"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
               stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
+              aria-hidden="true"
             >
-              <polyline points="20 6 9 17 4 12" />
+              <path [attr.d]="t.icon" />
             </svg>
-            {{ 'CLUB_GAZETTE.PHOTOS_LIMIT_REACHED' | translate }}
-          </div>
+            {{ t.label | translate }}
+          </button>
         }
       </div>
+      <p class="field__hint">{{ currentTile().hint | translate }}</p>
+    </fieldset>
 
-      @if (error()) {
-        <div class="error-banner">
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <circle cx="12" cy="12" r="10" />
-            <line x1="12" y1="8" x2="12" y2="12" />
-            <line x1="12" y1="16" x2="12.01" y2="16" />
-          </svg>
-          {{ error() }}
-        </div>
+    <!-- Link (required by the backend for session recaps and race results) -->
+    @if ((type() === 'SESSION_RECAP' || type() === 'RACE_RESULT') && d) {
+      <gazette-link-picker
+        [type]="type()"
+        [clubId]="clubId"
+        [periodStart]="d.periodStart"
+        [periodEnd]="d.periodEnd"
+        [value]="type() === 'SESSION_RECAP' ? linkedSessionId() : linkedRaceGoalId()"
+        (valueChange)="
+          type() === 'SESSION_RECAP' ? linkedSessionId.set($event) : linkedRaceGoalId.set($event)
+        "
+      />
+    }
+
+    <!-- Title -->
+    <div class="field">
+      <div class="field__row">
+        <label class="field__label" for="gz-title">
+          {{ 'CLUB_GAZETTE.FIELD_TITLE' | translate }}
+          <span class="field__optional">{{ 'CLUB_GAZETTE.FIELD_OPTIONAL' | translate }}</span>
+        </label>
+        <span class="field__count">{{ titleCount() }} / {{ titleMax }}</span>
+      </div>
+      <input
+        id="gz-title"
+        name="title"
+        type="text"
+        [maxlength]="titleMax"
+        [ngModel]="title()"
+        (ngModelChange)="title.set($event)"
+        [placeholder]="'CLUB_GAZETTE.FIELD_TITLE_PLACEHOLDER' | translate"
+      />
+    </div>
+
+    <!-- Content -->
+    <div class="field">
+      <div class="field__row">
+        <label class="field__label" for="gz-content">{{
+          'CLUB_GAZETTE.FIELD_CONTENT' | translate
+        }}</label>
+        <span class="field__count" [class.is-warn]="contentCount() > contentMax * 0.9"
+          >{{ contentCount() }} / {{ contentMax }}</span
+        >
+      </div>
+      <textarea
+        id="gz-content"
+        name="content"
+        [maxlength]="contentMax"
+        [ngModel]="content()"
+        (ngModelChange)="content.set($event)"
+        [placeholder]="'CLUB_GAZETTE.FIELD_CONTENT_PLACEHOLDER' | translate"
+        rows="8"
+      ></textarea>
+    </div>
+
+    <!-- Photos -->
+    <div class="field">
+      <div class="field__row">
+        <span class="field__label">
+          {{ 'CLUB_GAZETTE.FIELD_PHOTOS' | translate }}
+          <span class="field__optional">{{
+            'CLUB_GAZETTE.FIELD_PHOTOS_MAX' | translate: { max: maxPhotos }
+          }}</span>
+        </span>
+        <span class="field__count">{{ photoCount() }} / {{ maxPhotos }}</span>
+      </div>
+      @if (photoCount() < maxPhotos) {
+        <koval-photo-uploader
+          purpose="GAZETTE_POST"
+          [clubId]="clubId"
+          [maxPhotos]="maxPhotos"
+          (mediaUploaded)="onMediaUploaded($event.mediaId)"
+        />
+      } @else {
+        <p class="field__hint">{{ 'CLUB_GAZETTE.PHOTOS_LIMIT_REACHED' | translate }}</p>
       }
     </div>
 
-    <!-- FOOTER -->
-    <footer class="composer-foot">
-      <div class="left">
-        <span class="meta-item">
-          <svg
-            width="12"
-            height="12"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <circle cx="12" cy="12" r="10" />
-            <polyline points="12 6 12 12 16 14" />
-          </svg>
-          @if (draft(); as d) {
-            {{ 'CLUB_GAZETTE.FOOTER_TARGET_EDITION' | translate }} <b>#{{ d.editionNumber }}</b>
-          }
-        </span>
-        <span class="meta-item"
-          >{{ 'CLUB_GAZETTE.FOOTER_VISIBILITY' | translate }}
-          <b>{{ 'CLUB_GAZETTE.FOOTER_VISIBILITY_CLUB' | translate }}</b></span
-        >
-      </div>
-      <div class="right">
-        @if (!submitting() && publishHintKey(); as hint) {
-          <span id="gazette-publish-hint" class="publish-hint">{{ hint | translate }}</span>
-        }
-        <button class="btn-ghost" type="button" (click)="cancel()" [disabled]="submitting()">
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+
+    <footer class="composer__foot">
+      @if (!submitting() && publishHintKey(); as hint) {
+        <span id="gazette-publish-hint" class="composer__hint">{{ hint | translate }}</span>
+      }
+      <div class="composer__actions">
+        <button type="button" class="btn-ghost" (click)="cancel()" [disabled]="submitting()">
           {{ 'CLUB_GAZETTE.BTN_CANCEL' | translate }}
         </button>
         <button
+          type="submit"
           class="btn-primary"
-          type="button"
-          (click)="submit()"
           [disabled]="!canSubmit()"
           [attr.aria-describedby]="publishHintKey() ? 'gazette-publish-hint' : null"
         >
@@ -285,17 +145,35 @@
         </button>
       </div>
     </footer>
-  </main>
+  </form>
 
-  <!-- RIGHT RAIL -->
-  <gazette-composer-aside-right
-    class="rail rail-right"
-    [title]="title()"
-    [content]="content()"
-    [type]="type()"
-    [photoCount]="photoCount()"
-    [maxPhotos]="maxPhotos"
-    [authorName]="authorName()"
-    [recentPosts]="recentPosts()"
-  />
+  <!-- Edition context -->
+  @if (d) {
+    <aside class="edition">
+      <div class="edition__head">
+        <h3 class="edition__title">
+          {{ 'CLUB_GAZETTE.EDITION_NUMBER' | translate: { number: d.editionNumber } }}
+        </h3>
+        <span class="ui-tag ui-tag--accent">{{ 'CLUB_GAZETTE.STATUS_DRAFT' | translate }}</span>
+      </div>
+      <p class="edition__period">
+        {{ d.periodStart | date: 'MMM d' }} – {{ d.periodEnd | date: 'MMM d' }}
+      </p>
+      <p class="edition__note">{{ 'CLUB_GAZETTE.COMPOSER_VISIBILITY' | translate }}</p>
+
+      <h4 class="edition__label">{{ 'CLUB_GAZETTE.MY_CONTRIBUTIONS' | translate }}</h4>
+      @if (myDraftPosts().length === 0) {
+        <p class="edition__empty">{{ 'CLUB_GAZETTE.MY_POSTS_EMPTY' | translate }}</p>
+      } @else {
+        <ul class="mine" role="list">
+          @for (p of myDraftPosts(); track p.id) {
+            <li class="mine__item">
+              <span class="mine__title">{{ p.title || (p.content | slice: 0 : 60) }}</span>
+              <span class="mine__type">{{ 'CLUB_GAZETTE.TYPE_' + p.type | translate }}</span>
+            </li>
+          }
+        </ul>
+      }
+    </aside>
+  }
 </div>

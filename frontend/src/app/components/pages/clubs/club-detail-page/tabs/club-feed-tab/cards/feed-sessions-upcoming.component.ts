@@ -7,6 +7,7 @@ import {
   inject,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterModule } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import {
   ClubDetail,
@@ -27,92 +28,91 @@ interface SessionView {
 
 interface FeedSessionsView {
   nextGoal: ClubRaceGoalResponse | null;
-  recurring: SessionView[];
-  open: SessionView[];
+  /** Every club session of the week (weekly templates and one-off meetups), by start time. */
+  sessions: SessionView[];
 }
 
 @Component({
   selector: 'app-feed-sessions-upcoming',
   standalone: true,
-  imports: [CommonModule, TranslateModule, FeedSessionCardComponent, FeedGoalPanelComponent],
+  imports: [
+    CommonModule,
+    RouterModule,
+    TranslateModule,
+    FeedSessionCardComponent,
+    FeedGoalPanelComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (vm.nextGoal) {
       <app-feed-goal-panel [goal]="vm.nextGoal" />
     }
 
-    <div class="sidebar-panel">
-      <div class="panel-header">
-        <span class="panel-title">{{ 'CLUB_FEED.RECURRING_SESSIONS' | translate }}</span>
+    <section class="panel" [attr.aria-label]="weekLabel">
+      <header class="panel-head">
+        <h3 class="panel-title">{{ weekLabel }}</h3>
         <div class="week-nav">
-          <button class="nav-btn" (click)="weekChange.emit(-1)">
+          <button
+            type="button"
+            class="btn-icon btn-icon--sm"
+            [attr.aria-label]="'CLUB_FEED.PREV_WEEK' | translate"
+            (click)="weekChange.emit(-1)"
+          >
             <svg
-              width="12"
-              height="12"
+              width="14"
+              height="14"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
               stroke-width="2.5"
-              stroke-linecap="round"
-              stroke-linejoin="round"
+              aria-hidden="true"
             >
               <polyline points="15 18 9 12 15 6" />
             </svg>
           </button>
-          <span class="week-label">{{ weekLabel }}</span>
-          <button class="nav-btn" (click)="weekChange.emit(1)">
+          <button
+            type="button"
+            class="btn-icon btn-icon--sm"
+            [attr.aria-label]="'CLUB_FEED.NEXT_WEEK' | translate"
+            (click)="weekChange.emit(1)"
+          >
             <svg
-              width="12"
-              height="12"
+              width="14"
+              height="14"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
               stroke-width="2.5"
-              stroke-linecap="round"
-              stroke-linejoin="round"
+              aria-hidden="true"
             >
               <polyline points="9 18 15 12 9 6" />
             </svg>
           </button>
         </div>
-      </div>
+      </header>
 
-      @if (vm.recurring.length === 0) {
-        <div class="empty-sessions">
-          <span class="empty-text">{{ 'CLUB_FEED.NO_SESSIONS' | translate }}</span>
+      @if (vm.sessions.length === 0) {
+        <p class="empty">{{ 'CLUB_FEED.NO_SESSIONS' | translate }}</p>
+      } @else {
+        <div class="list">
+          @for (view of vm.sessions; track view.session.id) {
+            <app-feed-session-card
+              [session]="view.session"
+              [participation]="view.participation"
+              [selected]="selectedSessionId === view.session.id"
+              (selectionToggle)="toggleSession($event)"
+              (join)="joinClicked.emit($event)"
+              (cancelRequest)="cancelClicked.emit($event)"
+            />
+          }
         </div>
-      }
-
-      @for (view of vm.recurring; track view.session.id) {
-        <app-feed-session-card
-          [session]="view.session"
-          [participation]="view.participation"
-          [selected]="selectedSessionId === view.session.id"
-          (selectionToggle)="toggleSession($event)"
-          (join)="joinClicked.emit($event)"
-          (cancelRequest)="cancelClicked.emit($event)"
-        />
-      }
-    </div>
-
-    @if (vm.open.length > 0) {
-      <div class="sidebar-panel">
-        <div class="panel-header">
-          <span class="panel-title">{{ 'CLUB_FEED.OPEN_SESSIONS' | translate }}</span>
-        </div>
-
-        @for (view of vm.open; track view.session.id) {
-          <app-feed-session-card
-            [session]="view.session"
-            [participation]="view.participation"
-            [selected]="selectedSessionId === view.session.id"
-            (selectionToggle)="toggleSession($event)"
-            (join)="joinClicked.emit($event)"
-            (cancelRequest)="cancelClicked.emit($event)"
-          />
+        @if (vm.sessions.length > 3) {
+          <a class="see-all" [routerLink]="['/clubs', club.id, 'sessions']">
+            {{ 'CLUB_FEED.SEE_ALL_SESSIONS' | translate: { count: vm.sessions.length } }}
+          </a>
         }
-      </div>
-    }
+      }
+    </section>
   `,
   styles: `
     :host {
@@ -120,57 +120,62 @@ interface FeedSessionsView {
       flex-direction: column;
       gap: var(--space-md);
     }
-    .sidebar-panel {
+    .panel {
       display: flex;
       flex-direction: column;
-      gap: var(--space-sm);
-      background: var(--glass-bg);
-      border-radius: var(--radius-md);
-      padding: var(--space-md);
+      gap: var(--space-xs);
+      padding: 12px 10px 10px var(--space-md);
+      background: var(--surface-elevated);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
     }
-    .panel-header {
+    .panel-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: var(--space-sm);
+      padding-right: 2px;
     }
     .panel-title {
-      font-size: var(--text-xs);
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--text-muted);
+      margin: 0;
+      font-size: var(--text-base);
+      font-weight: var(--weight-semibold);
+      color: var(--text-color);
     }
     .week-nav {
       display: flex;
-      align-items: center;
-      gap: 4px;
+      gap: 2px;
     }
-    .nav-btn {
-      background: none;
-      border: none;
-      color: var(--text-muted);
-      cursor: pointer;
-      padding: 2px;
-      border-radius: 4px;
+    .list {
       display: flex;
+      flex-direction: column;
+      margin-left: -6px;
     }
-    .nav-btn:hover {
-      background: var(--surface-elevated);
-      color: var(--text-color);
+    .see-all {
+      display: none;
+      align-self: flex-start;
+      padding: 4px 0;
+      font-size: var(--text-sm);
+      font-weight: var(--weight-medium);
+      color: var(--accent-text);
+      text-decoration: none;
     }
-    .week-label {
-      font-size: 10px;
-      font-weight: 600;
-      color: var(--text-muted);
-      min-width: 80px;
-      text-align: center;
+    .see-all:hover {
+      text-decoration: underline;
     }
-    .empty-sessions {
-      padding: var(--space-md) 0;
-      text-align: center;
+    /* Narrow screens: the rail sits above the stream, so keep it short. */
+    @media (max-width: 1100px) {
+      .list > :nth-child(n + 4) {
+        display: none;
+      }
+      .see-all {
+        display: inline-block;
+      }
     }
-    .empty-text {
-      font-size: var(--text-xs);
+    .empty {
+      margin: 0;
+      padding: var(--space-sm) 0 var(--space-xs);
+      font-size: var(--text-sm);
       color: var(--text-muted);
     }
   `,
@@ -211,7 +216,7 @@ export class FeedSessionsUpcomingComponent {
   @Output() weekChange = new EventEmitter<number>();
 
   selectedSessionId: string | null = null;
-  vm: FeedSessionsView = { nextGoal: null, recurring: [], open: [] };
+  vm: FeedSessionsView = { nextGoal: null, sessions: [] };
 
   private _sessions: ClubTrainingSession[] = [];
   private _currentUserId: string | null = null;
@@ -222,17 +227,13 @@ export class FeedSessionsUpcomingComponent {
   }
 
   private rebuildView(): void {
-    const recurring: SessionView[] = [];
-    const open: SessionView[] = [];
-    for (const session of this._sessions) {
-      const view: SessionView = {
+    const sessions = [...this._sessions]
+      .sort((a, b) => (a.scheduledAt ?? '').localeCompare(b.scheduledAt ?? ''))
+      .map((session) => ({
         session,
         participation: this.participation.getParticipation(session, this._currentUserId),
-      };
-      if (session.recurringTemplateId) recurring.push(view);
-      else open.push(view);
-    }
-    this.vm = { nextGoal: this.computeNextGoal(), recurring, open };
+      }));
+    this.vm = { nextGoal: this.computeNextGoal(), sessions };
   }
 
   private computeNextGoal(): ClubRaceGoalResponse | null {

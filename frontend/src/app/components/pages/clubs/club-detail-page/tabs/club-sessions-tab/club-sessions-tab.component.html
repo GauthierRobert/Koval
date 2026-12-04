@@ -1,157 +1,260 @@
 <div class="sessions-tab">
-  <header class="session-header">
-    <div class="session-header__text">
-      <h1>{{ 'CLUB_SESSIONS.HEADING' | translate }}</h1>
-      <p class="session-header__title">{{ formatWeekRange() }}</p>
-    </div>
-    <div class="session-header__actions">
-      <div class="session-header__nav">
-        <button class="nav-btn" (click)="prevWeek()" data-testid="sessions-nav-prev">
-          &lsaquo;
-        </button>
-        <button class="nav-btn nav-btn--today" (click)="goToday()" data-testid="sessions-nav-today">
-          {{ 'CLUB_SESSIONS.NAV_TODAY' | translate }}
-        </button>
-        <button class="nav-btn" (click)="nextWeek()" data-testid="sessions-nav-next">
-          &rsaquo;
-        </button>
-      </div>
-      @if (canCreateSingle) {
-        <div class="create-menu" (click)="$event.stopPropagation()">
-          <button
-            class="btn-primary"
-            type="button"
-            (click)="toggleCreateMenu()"
-            [attr.aria-expanded]="isCreateMenuOpen"
-            aria-haspopup="menu"
-            data-testid="btn-add-session"
-          >
-            {{ 'CLUB_SESSIONS.BTN_CREATE_SESSION' | translate }}
-            <span class="caret" aria-hidden="true">▾</span>
-          </button>
-          @if (isCreateMenuOpen) {
-            <div class="create-menu__dropdown" role="menu">
-              <button
-                type="button"
-                role="menuitem"
-                class="create-menu__item"
-                (click)="startCreate('single')"
-                data-testid="btn-create-single"
-              >
-                {{ 'CLUB_SESSIONS.BTN_CREATE_SINGLE' | translate }}
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                class="create-menu__item"
-                [class.is-disabled]="!canCreateRecurring"
-                [disabled]="!canCreateRecurring"
-                [attr.title]="
-                  !canCreateRecurring
-                    ? ('CLUB_SESSIONS.CREATE_RECURRING_DISABLED_HINT' | translate)
-                    : null
-                "
-                (click)="startCreate('recurring')"
-                data-testid="btn-create-recurring"
-              >
-                {{ 'CLUB_SESSIONS.BTN_CREATE_RECURRING' | translate }}
-                @if (!canCreateRecurring) {
-                  <span class="create-menu__hint">{{
-                    'CLUB_SESSIONS.CREATE_RECURRING_DISABLED_HINT' | translate
-                  }}</span>
-                }
-              </button>
-            </div>
-          }
-        </div>
-      }
-    </div>
-  </header>
-
   @if (sessions$ | async; as sessions) {
     @let filtered = applyFilters(sessions);
+    @let weekCount = countWeekSessions(filtered);
 
-    <div class="day-strip">
-      @for (day of calendarDays; track day.toISOString()) {
-        <button
-          type="button"
-          class="day-cell"
-          [class.day-cell--selected]="isSelectedDay(day)"
-          [class.day-cell--today]="isToday(day)"
-          (click)="selectDay(day)"
+    <header class="ui-head sessions-head">
+      <div class="ui-head__text">
+        <h2 class="ui-head__title">{{ formatWeekRange() }}</h2>
+        <p class="ui-head__sub">
+          @if (isCurrentWeek()) {
+            {{ 'CLUB_SESSIONS.THIS_WEEK' | translate }} ·
+          }
+          {{ 'CLUB_SESSIONS.WEEK_SESSION_COUNT' | translate: { count: weekCount } }}
+        </p>
+      </div>
+      <div class="ui-head__actions">
+        <div
+          class="week-nav"
+          role="group"
+          [attr.aria-label]="'CLUB_SESSIONS.WEEK_NAV_ARIA' | translate"
         >
-          <span class="day-cell__weekday">{{ day | date: 'EEE' | uppercase }}</span>
-          <span class="day-cell__num">{{ day.getDate() }}</span>
-          <div class="day-cell__dots">
-            @for (s of getSessionsForDay(filtered, day); track s.id) {
-              <span class="dot" [style.background]="dotColor(s)"></span>
+          <button
+            type="button"
+            class="week-nav__btn"
+            (click)="prevWeek()"
+            data-testid="sessions-nav-prev"
+            [attr.aria-label]="'CLUB_SESSIONS.NAV_PREV_WEEK' | translate"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <path d="m15 18-6-6 6-6" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            class="week-nav__btn week-nav__today"
+            (click)="goToday()"
+            [disabled]="isCurrentWeek()"
+            data-testid="sessions-nav-today"
+          >
+            {{ 'CLUB_SESSIONS.NAV_TODAY' | translate }}
+          </button>
+          <button
+            type="button"
+            class="week-nav__btn"
+            (click)="nextWeek()"
+            data-testid="sessions-nav-next"
+            [attr.aria-label]="'CLUB_SESSIONS.NAV_NEXT_WEEK' | translate"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <path d="m9 18 6-6-6-6" />
+            </svg>
+          </button>
+        </div>
+        @if (canCreateSingle) {
+          <div class="create-menu" (click)="$event.stopPropagation()">
+            <button
+              class="btn-primary"
+              type="button"
+              (click)="toggleCreateMenu()"
+              [attr.aria-expanded]="isCreateMenuOpen"
+              aria-haspopup="menu"
+              data-testid="btn-add-session"
+            >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+                aria-hidden="true"
+              >
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              {{ 'CLUB_SESSIONS.BTN_CREATE_SESSION' | translate }}
+            </button>
+            @if (isCreateMenuOpen) {
+              <div class="create-menu__dropdown" role="menu">
+                <button
+                  type="button"
+                  role="menuitem"
+                  class="create-menu__item"
+                  (click)="startCreate('single')"
+                  data-testid="btn-create-single"
+                >
+                  <span class="create-menu__title">{{
+                    'CLUB_SESSIONS.BTN_CREATE_SINGLE' | translate
+                  }}</span>
+                  <span class="create-menu__hint">{{
+                    'CLUB_SESSIONS.CREATE_SINGLE_HINT' | translate
+                  }}</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  class="create-menu__item"
+                  [disabled]="!canCreateRecurring"
+                  (click)="startCreate('recurring')"
+                  data-testid="btn-create-recurring"
+                >
+                  <span class="create-menu__title">{{
+                    'CLUB_SESSIONS.BTN_CREATE_RECURRING' | translate
+                  }}</span>
+                  <span class="create-menu__hint">{{
+                    (canCreateRecurring
+                      ? 'CLUB_SESSIONS.CREATE_RECURRING_HINT'
+                      : 'CLUB_SESSIONS.CREATE_RECURRING_DISABLED_HINT'
+                    ) | translate
+                  }}</span>
+                </button>
+              </div>
             }
           </div>
-        </button>
-      }
-    </div>
+        }
+      </div>
+    </header>
 
-    @if (clubGroups.length > 0) {
-      <div class="filter-row">
-        <label class="filter-checkbox">
+    <div class="week-bar">
+      <div
+        class="day-strip"
+        role="group"
+        [attr.aria-label]="'CLUB_SESSIONS.DAY_FILTER_ARIA' | translate"
+      >
+        @for (day of calendarDays; track day.toISOString()) {
+          @let count = getSessionsForDay(filtered, day).length;
+          <button
+            type="button"
+            class="day-cell"
+            [class.is-selected]="isSelectedDay(day)"
+            [class.is-today]="isToday(day)"
+            [class.is-empty]="count === 0"
+            [class.is-past]="isPastDay(day)"
+            [attr.aria-pressed]="isSelectedDay(day)"
+            (click)="selectDay(day)"
+          >
+            <span class="day-cell__weekday">{{ day | date: 'EEE' }}</span>
+            <span class="day-cell__num">{{ day.getDate() }}</span>
+            <span class="day-cell__dots" aria-hidden="true">
+              @for (s of getSessionsForDay(filtered, day).slice(0, 4); track s.id) {
+                <span
+                  class="dot"
+                  [class.dot--cancelled]="s.cancelled"
+                  [style.background]="dotColor(s)"
+                ></span>
+              }
+            </span>
+            <span class="sr-only">{{
+              'CLUB_SESSIONS.WEEK_SESSION_COUNT' | translate: { count }
+            }}</span>
+          </button>
+        }
+      </div>
+      @if (clubGroups.length > 0) {
+        <label class="other-groups">
           <input
             type="checkbox"
             [checked]="showOtherGroupSessions"
             (change)="toggleShowOtherGroupSessions()"
           />
-          <span>{{ 'CLUB_SESSIONS.SHOW_OTHER_GROUPS' | translate }}</span>
+          {{ 'CLUB_SESSIONS.SHOW_OTHER_GROUPS' | translate }}
         </label>
-      </div>
-    }
+      }
+    </div>
 
-    @let daySessions = getSessionsForDay(filtered, selectedDay);
-    @if (daySessions.length > 0) {
-      <div class="day-sessions">
-        @for (session of daySessions; track session.id) {
-          <app-session-card
-            [session]="session"
-            [members]="allMembers"
-            [currentUserId]="currentUserId"
-            [clubGroups]="clubGroups"
-            [clubId]="club.id"
-            [isCoach]="isCoach"
-            [canCreate]="canEditSession(session)"
-            (join)="joinSession($event)"
-            (leave)="cancelParticipation($event)"
-            (edit)="openEditForm($event)"
-            (cancelSession)="openCancelSessionModal($event)"
-            (duplicateSession)="duplicateSession($event)"
-            (linkTraining)="onAiCreateForSession($event)"
-            (unlinkTraining)="unlinkTraining($event.session, $event.glt)"
-            (toggleDetail)="toggleSessionDetail($event)"
-            (navigateToTraining)="navigateToTraining($event)"
-            (downloadGpx)="downloadGpx($event)"
-            (shareGpx)="shareGpx($event)"
-          />
+    @let days = visibleDays(filtered);
+    @if (days.length > 0) {
+      <div class="agenda">
+        @for (group of days; track group.day.toISOString()) {
+          <section class="agenda-day" [attr.aria-labelledby]="'day-' + $index">
+            <h3 class="agenda-day__label" [id]="'day-' + $index">
+              <span class="agenda-day__name">{{ group.day | date: 'EEEE' }}</span>
+              <span class="agenda-day__date">{{ group.day | date: 'd MMM' }}</span>
+              @if (isToday(group.day)) {
+                <span class="ui-tag ui-tag--accent">{{
+                  'CLUB_SESSIONS.NAV_TODAY' | translate
+                }}</span>
+              }
+            </h3>
+            @if (group.sessions.length > 0) {
+              <div class="agenda-day__list">
+                @for (session of group.sessions; track session.id) {
+                  <app-session-card
+                    [session]="session"
+                    [members]="allMembers"
+                    [currentUserId]="currentUserId"
+                    [clubGroups]="clubGroups"
+                    [clubId]="club.id"
+                    [isCoach]="isCoach"
+                    [canCreate]="canEditSession(session)"
+                    (join)="joinSession($event)"
+                    (leave)="cancelParticipation($event)"
+                    (edit)="openEditForm($event)"
+                    (cancelSession)="openCancelSessionModal($event)"
+                    (duplicateSession)="duplicateSession($event)"
+                    (linkTraining)="onAiCreateForSession($event)"
+                    (unlinkTraining)="unlinkTraining($event.session, $event.glt)"
+                    (toggleDetail)="toggleSessionDetail($event)"
+                    (navigateToTraining)="navigateToTraining($event)"
+                    (downloadGpx)="downloadGpx($event)"
+                    (shareGpx)="shareGpx($event)"
+                  />
+                }
+              </div>
+            } @else {
+              <p class="agenda-day__empty">
+                {{ 'CLUB_SESSIONS.EMPTY_NO_SESSIONS_DAY' | translate }}
+                @if (canCreateSingle) {
+                  <button type="button" class="link-btn" (click)="startCreate('single')">
+                    {{ 'CLUB_SESSIONS.BTN_SCHEDULE_SESSION' | translate }}
+                  </button>
+                }
+              </p>
+            }
+          </section>
         }
       </div>
     } @else {
-      <div class="empty-tab">
+      <div class="week-empty">
         <svg
-          class="empty-icon"
-          xmlns="http://www.w3.org/2000/svg"
+          width="28"
+          height="28"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
           stroke-width="1.5"
-          stroke-linecap="round"
-          stroke-linejoin="round"
+          aria-hidden="true"
         >
           <rect x="3" y="4" width="18" height="18" rx="2" />
-          <line x1="16" y1="2" x2="16" y2="6" />
-          <line x1="8" y1="2" x2="8" y2="6" />
-          <line x1="3" y1="10" x2="21" y2="10" />
-          <line x1="10" y1="14" x2="14" y2="14" />
-          <line x1="12" y1="12" x2="12" y2="16" />
+          <path d="M16 2v4M8 2v4M3 10h18" />
         </svg>
-        <p>{{ 'CLUB_SESSIONS.EMPTY_NO_SESSIONS_DAY' | translate }}</p>
+        <p class="week-empty__title">{{ 'CLUB_SESSIONS.EMPTY_WEEK_TITLE' | translate }}</p>
+        <p class="week-empty__text">
+          {{
+            (canCreateSingle
+              ? 'CLUB_SESSIONS.EMPTY_WEEK_TEXT_CAN_CREATE'
+              : 'CLUB_SESSIONS.EMPTY_WEEK_TEXT'
+            ) | translate
+          }}
+        </p>
         @if (canCreateSingle) {
-          <button class="btn-primary" (click)="startCreate('single')">
+          <button type="button" class="btn-secondary small" (click)="startCreate('single')">
             {{ 'CLUB_SESSIONS.BTN_SCHEDULE_SESSION' | translate }}
           </button>
         }
@@ -182,50 +285,47 @@
 />
 
 @if (showEditRecurringChoice) {
-  <div
-    class="modal-backdrop"
-    (click)="closeEditRecurringChoice()"
-    (appCloseOnEscape)="closeEditRecurringChoice()"
+  <app-modal-shell
+    size="sm"
+    data-testid="recurring-edit-dialog"
+    [title]="'CLUB_SESSIONS.RECURRING_EDIT_DIALOG_TITLE' | translate"
+    (closed)="closeEditRecurringChoice()"
   >
-    <div
-      class="modal glass small-modal"
-      role="dialog"
-      cdkTrapFocus
-      cdkTrapFocusAutoCapture
-      aria-modal="true"
-      (click)="$event.stopPropagation()"
-      data-testid="recurring-edit-dialog"
-    >
-      <div class="modal-header">
-        <h3>{{ 'CLUB_SESSIONS.RECURRING_EDIT_DIALOG_TITLE' | translate }}</h3>
-        <button class="close-btn" (click)="closeEditRecurringChoice()">&times;</button>
-      </div>
-      <div class="modal-body">
-        <p class="recurring-choice-text">
-          {{ 'CLUB_SESSIONS.RECURRING_EDIT_PART_OF_SERIES' | translate }}
-        </p>
-        <div class="recurring-choice-actions">
-          <button
-            class="btn-primary"
-            (click)="editThisSessionOnly()"
-            data-testid="btn-edit-this-only"
-          >
-            {{ 'CLUB_SESSIONS.RECURRING_EDIT_THIS_ONLY' | translate }}
-          </button>
-          <button
-            class="btn-primary"
-            (click)="editEntireTemplate()"
-            data-testid="btn-edit-all-future"
-          >
-            {{ 'CLUB_SESSIONS.RECURRING_EDIT_ALL_FUTURE' | translate }}
-          </button>
-          <button class="btn-ghost-neutral" (click)="closeEditRecurringChoice()">
-            {{ 'CLUB_SESSIONS.RECURRING_CANCEL_GO_BACK' | translate }}
-          </button>
-        </div>
-      </div>
+    <p class="choice-intro">{{ 'CLUB_SESSIONS.RECURRING_EDIT_PART_OF_SERIES' | translate }}</p>
+    <div class="choice-list">
+      <button
+        type="button"
+        class="choice"
+        (click)="editThisSessionOnly()"
+        data-testid="btn-edit-this-only"
+      >
+        <span class="choice__title">{{
+          'CLUB_SESSIONS.RECURRING_EDIT_THIS_ONLY' | translate
+        }}</span>
+        <span class="choice__hint">{{
+          'CLUB_SESSIONS.RECURRING_EDIT_THIS_ONLY_HINT' | translate
+        }}</span>
+      </button>
+      <button
+        type="button"
+        class="choice"
+        (click)="editEntireTemplate()"
+        data-testid="btn-edit-all-future"
+      >
+        <span class="choice__title">{{
+          'CLUB_SESSIONS.RECURRING_EDIT_ALL_FUTURE' | translate
+        }}</span>
+        <span class="choice__hint">{{
+          'CLUB_SESSIONS.RECURRING_EDIT_ALL_FUTURE_HINT' | translate
+        }}</span>
+      </button>
     </div>
-  </div>
+    <div modal-footer class="modal-actions">
+      <button type="button" class="btn-ghost-neutral" (click)="closeEditRecurringChoice()">
+        {{ 'CLUB_SESSIONS.RECURRING_CANCEL_GO_BACK' | translate }}
+      </button>
+    </div>
+  </app-modal-shell>
 }
 
 <app-session-form-modal

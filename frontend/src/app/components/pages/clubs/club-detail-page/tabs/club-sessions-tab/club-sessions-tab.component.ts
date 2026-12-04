@@ -10,7 +10,6 @@ import {
   OnInit,
   Output,
 } from '@angular/core';
-import { A11yModule } from '@angular/cdk/a11y';
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BehaviorSubject } from 'rxjs';
@@ -45,10 +44,9 @@ import {
 } from './create-recurring-template-modal/create-recurring-template-modal.component';
 import { CancelSessionDialogsComponent } from './cancel-session-dialogs/cancel-session-dialogs.component';
 import { DAYS_OF_WEEK } from './session-form-mapper';
+import { formatWeekRangeDash } from '../../../../../../utils/date.utils';
 import {
   buildWeekDays,
-  formatDayHeader,
-  formatWeekRange,
   getMonday,
   getSessionsForDay,
   isSameDay,
@@ -67,15 +65,14 @@ import {
   submitEditSession,
   unlinkSessionTraining,
 } from './club-sessions-tab.helpers';
-import { CloseOnEscapeDirective } from '../../../../../shared/close-on-escape/close-on-escape.directive';
+import { ModalShellComponent } from '../../../../../shared/modal-shell/modal-shell.component';
 
 @Component({
   selector: 'app-club-sessions-tab',
   standalone: true,
   imports: [
-    A11yModule,
-    CloseOnEscapeDirective,
     CommonModule,
+    ModalShellComponent,
     RouterModule,
     TranslateModule,
     SessionCardComponent,
@@ -104,7 +101,8 @@ export class ClubSessionsTabComponent implements OnInit {
 
   calendarWeekStart: Date = getMonday(new Date());
   calendarDays: Date[] = [];
-  selectedDay: Date = new Date();
+  /** Day picked in the strip to narrow the agenda; null shows the whole week. */
+  selectedDay: Date | null = null;
 
   // Modal state — three independent modals
   isEditModalOpen = false;
@@ -222,17 +220,40 @@ export class ClubSessionsTabComponent implements OnInit {
 
   // --- Day strip helpers ---
 
+  /** Clicking a day narrows the agenda to it; clicking it again shows the whole week. */
   selectDay(day: Date): void {
-    this.selectedDay = day;
+    this.selectedDay = this.isSelectedDay(day) ? null : day;
     this.cdr.markForCheck();
   }
 
   isSelectedDay(day: Date): boolean {
-    return isSameDay(this.selectedDay, day);
+    return !!this.selectedDay && isSameDay(this.selectedDay, day);
+  }
+
+  /** Agenda groups: the selected day (even if empty), otherwise every day that has sessions. */
+  visibleDays(sessions: ClubTrainingSession[]): { day: Date; sessions: ClubTrainingSession[] }[] {
+    const days = this.selectedDay ? [this.selectedDay] : this.calendarDays;
+    return days
+      .map((day) => ({ day, sessions: getSessionsForDay(sessions, day) }))
+      .filter((g) => !!this.selectedDay || g.sessions.length > 0);
+  }
+
+  countWeekSessions(sessions: ClubTrainingSession[]): number {
+    return this.calendarDays.reduce((n, day) => n + getSessionsForDay(sessions, day).length, 0);
+  }
+
+  isPastDay(day: Date): boolean {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return day < today;
+  }
+
+  isCurrentWeek(): boolean {
+    return this.calendarDays.some(isToday);
   }
 
   dotColor(session: ClubTrainingSession): string {
-    return SPORT_BANNER_COLORS[session.sport ?? '']?.border ?? '#ff9d00';
+    return SPORT_BANNER_COLORS[session.sport ?? '']?.border ?? 'var(--accent-color)';
   }
 
   // --- Calendar navigation ---
@@ -255,8 +276,7 @@ export class ClubSessionsTabComponent implements OnInit {
 
   private buildCalendarDays(): void {
     this.calendarDays = buildWeekDays(this.calendarWeekStart);
-    const today = this.calendarDays.find(isToday);
-    this.selectedDay = today ?? this.calendarDays[0];
+    this.selectedDay = null;
   }
 
   private loadCalendarSessions(): void {
@@ -266,11 +286,13 @@ export class ClubSessionsTabComponent implements OnInit {
   }
 
   getSessionsForDay = getSessionsForDay;
-  formatDayHeader = formatDayHeader;
   isToday = isToday;
 
   formatWeekRange(): string {
-    return formatWeekRange(this.calendarWeekStart);
+    return formatWeekRangeDash(
+      this.calendarWeekStart,
+      this.calendarDays[6] ?? this.calendarWeekStart,
+    );
   }
 
   // --- Create dropdown ---

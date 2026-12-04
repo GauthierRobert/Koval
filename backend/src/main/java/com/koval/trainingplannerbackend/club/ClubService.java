@@ -106,7 +106,8 @@ public class ClubService {
                     return new ClubSummaryResponse(
                             c.getId(), c.getName(), c.getDescription(), c.getLogoUrl(),
                             c.getVisibility(),
-                            m.getStatus().name() + "_" + m.getRole().name());
+                            m.getStatus().name() + "_" + m.getRole().name(),
+                            c.getLocation(), c.getMemberCount());
                 })
                 .collect(Collectors.toList());
     }

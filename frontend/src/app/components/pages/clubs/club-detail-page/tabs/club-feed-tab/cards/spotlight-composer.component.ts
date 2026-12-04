@@ -28,40 +28,63 @@ const EXPIRY_OPTIONS = [3, 7, 14];
   imports: [CommonModule, FormsModule, TranslateModule, KovalMentionInputComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="composer-card" data-testid="spotlight-composer">
-      <div class="composer-header">
-        <h4>{{ 'CLUB_FEED.SPOTLIGHT_COMPOSER_TITLE' | translate }}</h4>
+    <section class="composer" data-testid="spotlight-composer" aria-labelledby="spotlight-title">
+      <header class="head">
+        <h3 id="spotlight-title">{{ 'CLUB_FEED.SPOTLIGHT_COMPOSER_TITLE' | translate }}</h3>
         <button
-          class="composer-close"
+          type="button"
+          class="btn-icon btn-icon--sm"
           (click)="cancelled.emit()"
           [attr.aria-label]="'COMMON.CANCEL' | translate"
         >
-          ×
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            aria-hidden="true"
+          >
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
         </button>
+      </header>
+
+      <div class="grid">
+        <label class="field">
+          <span class="label">{{ 'CLUB_FEED.SPOTLIGHT_MEMBER' | translate }}</span>
+          <select data-testid="spotlight-member-select" [(ngModel)]="spotlightedUserId">
+            <option value="" disabled>{{ 'CLUB_FEED.SPOTLIGHT_PICK_MEMBER' | translate }}</option>
+            @for (m of members$ | async; track m.userId) {
+              <option [value]="m.userId">{{ m.displayName }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="field">
+          <span class="label">{{ 'CLUB_FEED.SPOTLIGHT_TITLE' | translate }}</span>
+          <input
+            type="text"
+            data-testid="spotlight-title-input"
+            [placeholder]="'CLUB_FEED.SPOTLIGHT_TITLE_PLACEHOLDER' | translate"
+            [(ngModel)]="title"
+            maxlength="120"
+          />
+        </label>
       </div>
 
-      <div class="composer-row">
-        <label>{{ 'CLUB_FEED.SPOTLIGHT_MEMBER' | translate }}</label>
-        <select
-          data-testid="spotlight-member-select"
-          class="composer-input"
-          [(ngModel)]="spotlightedUserId"
-        >
-          <option value="" disabled>{{ 'CLUB_FEED.SPOTLIGHT_PICK_MEMBER' | translate }}</option>
-          @for (m of members$ | async; track m.userId) {
-            <option [value]="m.userId">{{ m.displayName }}</option>
-          }
-        </select>
-      </div>
-
-      <div class="composer-row">
-        <label>{{ 'CLUB_FEED.SPOTLIGHT_BADGE' | translate }}</label>
-        <div class="badge-grid">
+      <div class="field">
+        <span class="label" id="spotlight-badge-label">{{
+          'CLUB_FEED.SPOTLIGHT_BADGE' | translate
+        }}</span>
+        <div class="options" role="radiogroup" aria-labelledby="spotlight-badge-label">
           @for (b of badges; track b) {
             <button
               type="button"
-              class="badge-pill"
-              [class.active]="badge === b"
+              class="option"
+              role="radio"
+              [attr.aria-checked]="badge === b"
               (click)="badge = b"
             >
               {{ 'CLUB_FEED.SPOTLIGHT_BADGE_' + b | translate }}
@@ -70,19 +93,8 @@ const EXPIRY_OPTIONS = [3, 7, 14];
         </div>
       </div>
 
-      <div class="composer-row">
-        <label>{{ 'CLUB_FEED.SPOTLIGHT_TITLE' | translate }}</label>
-        <input
-          data-testid="spotlight-title-input"
-          class="composer-input"
-          [placeholder]="'CLUB_FEED.SPOTLIGHT_TITLE_PLACEHOLDER' | translate"
-          [(ngModel)]="title"
-          maxlength="120"
-        />
-      </div>
-
-      <div class="composer-row">
-        <label>{{ 'CLUB_FEED.SPOTLIGHT_MESSAGE' | translate }}</label>
+      <div class="field">
+        <span class="label">{{ 'CLUB_FEED.SPOTLIGHT_MESSAGE' | translate }}</span>
         <app-koval-mention-input
           [clubId]="clubId"
           [multiline]="true"
@@ -94,148 +106,137 @@ const EXPIRY_OPTIONS = [3, 7, 14];
         />
       </div>
 
-      <div class="composer-row">
-        <label>{{ 'CLUB_FEED.SPOTLIGHT_EXPIRES_IN' | translate }}</label>
-        <div class="badge-grid">
-          @for (d of expiryOptions; track d) {
-            <button
-              type="button"
-              class="badge-pill"
-              [class.active]="expiresInDays === d"
-              (click)="expiresInDays = d"
-            >
-              {{ d }}d
-            </button>
-          }
+      <footer class="foot">
+        <div class="expiry">
+          <span class="label" id="spotlight-expiry-label">{{
+            'CLUB_FEED.SPOTLIGHT_EXPIRES_IN' | translate
+          }}</span>
+          <div class="ui-seg" role="radiogroup" aria-labelledby="spotlight-expiry-label">
+            @for (d of expiryOptions; track d) {
+              <button
+                type="button"
+                class="ui-seg__btn"
+                role="radio"
+                [attr.aria-checked]="expiresInDays === d"
+                [class.is-active]="expiresInDays === d"
+                (click)="expiresInDays = d"
+              >
+                {{ 'CLUB_FEED.SPOTLIGHT_DAYS' | translate: { days: d } }}
+              </button>
+            }
+          </div>
         </div>
-      </div>
-
-      <div class="composer-actions">
-        <button class="composer-cancel" (click)="cancelled.emit()">
-          {{ 'COMMON.CANCEL' | translate }}
-        </button>
-        <button
-          data-testid="spotlight-publish-btn"
-          class="btn-primary"
-          [disabled]="!canSubmit"
-          (click)="onSubmit()"
-        >
-          {{ 'CLUB_FEED.SPOTLIGHT_PUBLISH' | translate }}
-        </button>
-      </div>
-    </div>
+        <div class="actions">
+          <button type="button" class="btn-ghost" (click)="cancelled.emit()">
+            {{ 'COMMON.CANCEL' | translate }}
+          </button>
+          <button
+            type="button"
+            data-testid="spotlight-publish-btn"
+            class="btn-primary"
+            [disabled]="!canSubmit"
+            (click)="onSubmit()"
+          >
+            {{ 'CLUB_FEED.SPOTLIGHT_PUBLISH' | translate }}
+          </button>
+        </div>
+      </footer>
+    </section>
   `,
   styles: `
-    .composer-card {
-      background: var(--glass-bg);
-      border: none;
-      border-radius: var(--radius-md);
-      padding: var(--space-md);
+    .composer {
       display: flex;
       flex-direction: column;
-      gap: var(--space-sm);
+      gap: var(--space-md);
+      padding: var(--space-md);
+      background: var(--surface-elevated);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
     }
-    .composer-header {
+    .head {
       display: flex;
       align-items: center;
       justify-content: space-between;
     }
-    .composer-header h4 {
-      font-size: var(--text-lg);
+    .head h3 {
       margin: 0;
+      font-size: var(--text-lg);
+      font-weight: var(--weight-semibold);
       color: var(--text-color);
     }
-    .composer-close {
-      background: none;
-      border: none;
-      color: var(--text-muted);
-      font-size: 20px;
-      cursor: pointer;
-      line-height: 1;
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-md);
     }
-    .composer-close:hover {
-      color: var(--text-color);
-    }
-    .composer-row {
+    .field {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 6px;
+      min-width: 0;
     }
-    .composer-row label {
-      font-size: 10px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--text-muted);
-    }
-    .composer-input {
-      background: var(--surface-elevated);
-      border: none;
-      border-radius: var(--radius-sm);
-      padding: 6px 10px;
-      font-size: var(--text-xs);
+    .label {
+      font-size: var(--text-sm);
+      font-weight: var(--weight-semibold);
       color: var(--text-color);
-      outline: none;
     }
-    .composer-input:focus {
-      border-color: var(--accent-color);
+    .field select,
+    .field input {
+      width: 100%;
+      box-sizing: border-box;
     }
-    .badge-grid {
+    .options {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
     }
-    .badge-pill {
-      padding: 4px 10px;
-      border-radius: 999px;
-      border: none;
-      background: var(--surface-elevated);
-      color: var(--text-muted);
-      font-size: 10px;
-      font-weight: 600;
-      letter-spacing: 0.04em;
-      cursor: pointer;
-    }
-    .badge-pill:hover {
-      color: var(--text-color);
-    }
-    .badge-pill.active {
-      background: var(--accent-subtle);
-      color: var(--accent-text);
-    }
-    .composer-actions {
-      display: flex;
-      gap: 6px;
-      justify-content: flex-end;
-    }
-    .composer-cancel {
+    .option {
+      padding: 5px 12px;
+      min-height: 32px;
       background: none;
-      border: none;
-      border-radius: var(--radius-sm);
-      padding: 6px 12px;
-      font-size: var(--text-xs);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-pill);
+      font: inherit;
+      font-size: var(--text-sm);
+      font-weight: var(--weight-medium);
       color: var(--text-muted);
       cursor: pointer;
+      transition:
+        border-color var(--transition-fast),
+        color var(--transition-fast);
     }
-    .composer-cancel:hover {
+    .option:hover {
       color: var(--text-color);
+      border-color: var(--overlay-25);
     }
-    .btn-primary {
-      background: var(--accent-color);
-      color: #000;
-      border: none;
-      border-radius: var(--radius-sm);
-      padding: 6px 12px;
-      font-size: var(--text-xs);
-      font-weight: 600;
-      cursor: pointer;
+    .option[aria-checked='true'] {
+      color: var(--text-color);
+      border-color: var(--accent-color);
+      background: var(--accent-subtle);
     }
-    .btn-primary:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
+    .foot {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: var(--space-md);
+      flex-wrap: wrap;
+      padding-top: var(--space-md);
+      border-top: 1px solid var(--glass-border);
     }
-    .btn-primary:hover:not(:disabled) {
-      opacity: 0.9;
+    .expiry {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .actions {
+      display: flex;
+      gap: var(--space-sm);
+      margin-left: auto;
+    }
+    @media (max-width: 480px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
     }
   `,
 })

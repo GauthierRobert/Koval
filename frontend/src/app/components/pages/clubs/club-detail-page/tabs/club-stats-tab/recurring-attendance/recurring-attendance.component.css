@@ -1,0 +1,157 @@
+.ra {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: var(--space-md);
+}
+
+.ra__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.ra__sport {
+  margin-top: 2px;
+  color: var(--text-muted);
+}
+
+.ra__title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ra__name {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  color: var(--text-color);
+}
+
+.ra__meta {
+  font-size: var(--text-sm);
+}
+
+.ra__weeks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: var(--space-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ra__week {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ra__week-label {
+  font-size: var(--text-sm);
+  color: var(--text-dim);
+}
+
+.ra__week-none {
+  font-size: var(--text-sm);
+  color: var(--text-dim);
+  line-height: 6px;
+  padding-bottom: 18px;
+}
+
+.ra__track {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--overlay-8);
+  overflow: hidden;
+}
+
+.ra__fill {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent-color);
+}
+
+.ra__value {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--text-color);
+  font-variant-numeric: tabular-nums;
+}
+
+.ra__count {
+  margin-left: 4px;
+  font-weight: var(--weight-regular);
+  color: var(--text-dim);
+}
+
+.ra__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  padding: 4px 6px 4px 2px;
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.ra__toggle:hover {
+  color: var(--text-color);
+}
+
+.ra__chevron {
+  transition: transform var(--transition-fast);
+}
+
+.ra__chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.ra__grid {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.ra__grid th,
+.ra__grid td {
+  padding: 8px;
+  border-bottom: 1px solid var(--glass-border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.ra__grid thead th {
+  font-weight: var(--weight-medium);
+  color: var(--text-dim);
+}
+
+.ra__grid .ra__cell {
+  text-align: center;
+}
+
+.ra__athlete {
+  font-weight: var(--weight-medium);
+  color: var(--text-color);
+}
+
+.ra__yes {
+  vertical-align: middle;
+  color: var(--success-color);
+}
+
+.ra__no,
+.ra__na {
+  color: var(--text-dim);
+}

@@ -72,6 +72,7 @@ export class ClubFeedTabComponent implements OnInit, OnDestroy, OnChanges {
   feedEvents$ = this.clubFeedService.feedEvents$;
   sessions$ = this.clubSessionService.sessions$;
   raceGoals$ = this.clubFeedService.raceGoals$;
+  user$ = this.authService.user$;
 
   currentUserId: string | null = null;
   currentPage = 0;
@@ -127,7 +128,10 @@ export class ClubFeedTabComponent implements OnInit, OnDestroy, OnChanges {
     const { from } = this.getWeekRange();
     const monday = new Date(from);
     if (this.weekOffset === 0) return this.translate.instant('COMMON.THIS_WEEK');
-    return monday.toLocaleDateString(uiLocale(), { month: 'short', day: 'numeric' });
+    if (this.weekOffset === 1) return this.translate.instant('CLUB_FEED.NEXT_WEEK_LABEL');
+    if (this.weekOffset === -1) return this.translate.instant('CLUB_FEED.LAST_WEEK_LABEL');
+    const date = monday.toLocaleDateString(uiLocale(), { month: 'short', day: 'numeric' });
+    return this.translate.instant('CLUB_FEED.WEEK_OF', { date });
   }
 
   onJoinSession(sessionId: string): void {

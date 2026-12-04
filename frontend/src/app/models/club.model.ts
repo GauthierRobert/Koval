@@ -42,6 +42,8 @@ export interface ClubSummary {
   logoUrl?: string;
   visibility: ClubVisibility;
   membershipStatus?: string;
+  location?: string;
+  memberCount?: number;
 }
 
 export interface ClubDetail {

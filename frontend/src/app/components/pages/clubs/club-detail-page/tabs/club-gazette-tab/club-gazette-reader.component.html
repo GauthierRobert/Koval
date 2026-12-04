@@ -1,47 +1,46 @@
 @if (edition$ | async; as edition) {
   <header class="reader-hdr">
-    <div class="reader-hdr-top">
-      <h2>{{ 'CLUB_GAZETTE.EDITION_NUMBER' | translate: { number: edition.editionNumber } }}</h2>
-      <div class="reader-hdr-meta">
+    <div class="reader-hdr__text">
+      <div class="reader-hdr__title-row">
+        <h2>{{ 'CLUB_GAZETTE.EDITION_NUMBER' | translate: { number: edition.editionNumber } }}</h2>
         @if (edition.status === 'DRAFT') {
-          <span class="reader-status draft">
-            <span class="dot"></span>
-            {{ 'CLUB_GAZETTE.STATUS_DRAFT_PREVIEW' | translate }}
-          </span>
-        } @else if (edition.status === 'PUBLISHED') {
-          <span class="reader-status">{{ 'CLUB_GAZETTE.STATUS_PUBLISHED' | translate }}</span>
-          @if (edition.hasPdf) {
-            <a class="pdf-link" [href]="pdfUrl" target="_blank" rel="noopener">
-              <svg
-                width="12"
-                height="12"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <polyline points="7 10 12 15 17 10" />
-                <line x1="12" y1="15" x2="12" y2="3" />
-              </svg>
-              {{ 'CLUB_GAZETTE.DOWNLOAD_PDF' | translate }}
-            </a>
-          }
+          <span class="ui-tag ui-tag--accent">{{
+            'CLUB_GAZETTE.STATUS_DRAFT_PREVIEW' | translate
+          }}</span>
         }
       </div>
+      <ul class="ui-meta">
+        <li>
+          {{ edition.periodStart | date: 'mediumDate' }} –
+          {{ edition.periodEnd | date: 'mediumDate' }}
+        </li>
+        @if (edition.publishedAt) {
+          <li>
+            {{
+              'CLUB_GAZETTE.PUBLISHED_ON'
+                | translate: { date: (edition.publishedAt | date: 'mediumDate') }
+            }}
+          </li>
+        }
+      </ul>
     </div>
-    <p class="reader-period">
-      {{ edition.periodStart | date: 'mediumDate' }} → {{ edition.periodEnd | date: 'mediumDate' }}
-    </p>
-    @if (edition.publishedAt) {
-      <p class="reader-pub">
-        {{
-          'CLUB_GAZETTE.PUBLISHED_ON'
-            | translate: { date: (edition.publishedAt | date: 'mediumDate') }
-        }}
-      </p>
+    @if (edition.status === 'PUBLISHED' && edition.hasPdf) {
+      <a class="btn-secondary pdf-link" [href]="pdfUrl" target="_blank" rel="noopener">
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          aria-hidden="true"
+        >
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <path d="m7 10 5 5 5-5" />
+          <path d="M12 15V3" />
+        </svg>
+        {{ 'CLUB_GAZETTE.DOWNLOAD_PDF' | translate }}
+      </a>
     }
   </header>
 
@@ -156,8 +155,11 @@
         @for (p of posts.posts; track p.id) {
           <article class="post">
             <header class="post-hdr">
+              <span class="post-avatar" aria-hidden="true">{{
+                p.authorDisplayName.charAt(0).toUpperCase()
+              }}</span>
               <span class="post-author">{{ p.authorDisplayName }}</span>
-              <span class="post-type">{{ 'CLUB_GAZETTE.TYPE_' + p.type | translate }}</span>
+              <span class="ui-tag">{{ 'CLUB_GAZETTE.TYPE_' + p.type | translate }}</span>
             </header>
             @if (p.title) {
               <h4 class="post-title">{{ p.title }}</h4>

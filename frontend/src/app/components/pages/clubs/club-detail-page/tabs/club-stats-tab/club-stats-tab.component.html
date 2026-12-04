@@ -1,350 +1,218 @@
-<div class="stats-tab">
-  @if (extendedStats$ | async; as stats) {
-    <!-- SECTION 1: WEEKLY VOLUME -->
-    <h4 class="section-title">{{ 'CLUB_STATS.SECTION_THIS_WEEK' | translate }}</h4>
-    <div class="stats-grid">
-      <div class="stat-card glass">
-        <app-sport-icon sport="SWIMMING" [size]="22" color="var(--accent-color)" />
-        <div class="stat-value">{{ stats.totalSwimKm | number: '1.1-1' }}</div>
-        <div class="stat-label">{{ 'CLUB_STATS.STAT_SWIM_KM' | translate }}</div>
+@if (vm$ | async; as vm) {
+  <div class="stats-tab">
+    @if (vm.loading) {
+      <div class="kpis" aria-busy="true">
+        @for (i of [0, 1, 2, 3]; track i) {
+          <div class="skeleton kpi-skeleton"></div>
+        }
       </div>
-      <div class="stat-card glass">
-        <app-sport-icon sport="CYCLING" [size]="22" color="var(--accent-color)" />
-        <div class="stat-value">{{ stats.totalBikeKm | number: '1.1-1' }}</div>
-        <div class="stat-label">{{ 'CLUB_STATS.STAT_BIKE_KM' | translate }}</div>
-      </div>
-      <div class="stat-card glass">
-        <app-sport-icon sport="RUNNING" [size]="22" color="var(--accent-color)" />
-        <div class="stat-value">{{ stats.totalRunKm | number: '1.1-1' }}</div>
-        <div class="stat-label">{{ 'CLUB_STATS.STAT_RUN_KM' | translate }}</div>
-      </div>
-      <div class="stat-card glass">
-        <span class="stat-icon-text">⏱</span>
-        <div class="stat-value">{{ formatHours(stats.totalDurationHours) }}</div>
-        <div class="stat-label">{{ 'CLUB_STATS.TOTAL_HOURS' | translate }}</div>
-      </div>
-      <div class="stat-card glass">
-        <svg
-          class="stat-icon-text"
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-        </svg>
-        <div class="stat-value">{{ stats.totalTss | number: '1.0-0' }}</div>
-        <div class="stat-label">{{ 'CLUB_STATS.TOTAL_TSS' | translate }}</div>
-      </div>
-      <div class="stat-card glass">
-        <svg
-          class="stat-icon-text"
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <line x1="18" x2="18" y1="20" y2="10" />
-          <line x1="12" x2="12" y1="20" y2="4" />
-          <line x1="6" x2="6" y1="20" y2="14" />
-        </svg>
-        <div class="stat-value">{{ stats.avgTssPerMember | number: '1.0-0' }}</div>
-        <div class="stat-label">{{ 'CLUB_STATS.AVG_TSS_MEMBER' | translate }}</div>
-      </div>
-    </div>
-    <p class="stat-note">
-      {{ 'CLUB_STATS.ACTIVE_MEMBERS_NOTE' | translate: { count: stats.memberCount } }}
-    </p>
+      <div class="skeleton chart-skeleton"></div>
+    } @else if (vm.stats && vm.hasData) {
+      @let s = vm.stats;
 
-    <!-- SECTION 2: ATTENDANCE SUMMARY -->
-    <h4 class="section-title section-gap">{{ 'CLUB_STATS.SECTION_ATTENDANCE' | translate }}</h4>
-    <div class="attendance-summary">
-      <div class="att-card glass">
-        <div class="att-value" [style.color]="getAttendanceColor(stats.attendanceRate)">
-          {{ stats.attendanceRate * 100 | number: '1.0-0' }}%
+      <!-- ═══ This week ═══ -->
+      <section>
+        <div class="ui-head">
+          <div class="ui-head__text">
+            <h2 class="ui-head__title">{{ 'CLUB_STATS.SECTION_THIS_WEEK' | translate }}</h2>
+            <p class="ui-head__sub">
+              {{ 'CLUB_STATS.ACTIVE_MEMBERS_NOTE' | translate: { count: s.memberCount } }}
+            </p>
+          </div>
         </div>
-        <div class="att-label">{{ 'CLUB_STATS.ATTENDANCE_RATE' | translate }}</div>
-        <div class="att-sub">{{ 'CLUB_STATS.PAST_4_WEEKS' | translate }}</div>
-      </div>
-      <div class="att-card glass">
-        <div class="att-value">{{ stats.clubSessionsThisWeek }}</div>
-        <div class="att-label">{{ 'CLUB_STATS.CLUB_SESSIONS_THIS_WEEK' | translate }}</div>
-        <div class="att-sub">{{ 'CLUB_STATS.SECTION_THIS_WEEK' | translate }}</div>
-      </div>
-    </div>
+        <dl class="kpis">
+          <div class="kpi">
+            <dt>{{ 'CLUB_STATS.TRAINING_TIME' | translate }}</dt>
+            <dd>{{ formatHours(s.totalDurationHours) }}</dd>
+          </div>
+          <div class="kpi">
+            <dt>{{ 'CLUB_STATS.STAT_SESSIONS' | translate }}</dt>
+            <dd>{{ s.totalSessions | number }}</dd>
+          </div>
+          <div class="kpi">
+            <dt>{{ 'CLUB_STATS.TOTAL_TSS' | translate }}</dt>
+            <dd>
+              {{ s.totalTss | number: '1.0-0' }}
+              <span class="kpi__aside">{{
+                'CLUB_STATS.AVG_PER_MEMBER'
+                  | translate: { value: (s.avgTssPerMember | number: '1.0-0') }
+              }}</span>
+            </dd>
+          </div>
+          <div class="kpi">
+            <dt>{{ 'CLUB_STATS.ATTENDANCE_RATE' | translate }}</dt>
+            <dd>
+              {{ s.attendanceRate * 100 | number: '1.0-0' }}%
+              <span class="kpi__aside">{{ 'CLUB_STATS.PAST_4_WEEKS' | translate }}</span>
+            </dd>
+          </div>
+        </dl>
+      </section>
 
-    <!-- RECURRING SESSION ATTENDANCE -->
-    @if (stats.recurringAttendance.length > 0) {
-      <h4 class="sub-title">{{ 'CLUB_STATS.RECURRING_SESSIONS' | translate }}</h4>
-      <div class="recurring-list">
-        @for (tmpl of stats.recurringAttendance; track tmpl.templateId) {
-          <div class="recurring-card glass">
-            <!-- Header -->
-            <div class="recurring-header">
-              <div class="recurring-title-row">
-                @if (tmpl.sport) {
-                  <app-sport-icon [sport]="$any(tmpl.sport)" [size]="16" />
-                }
-                <span class="recurring-name">{{ tmpl.templateTitle }}</span>
-                @if (tmpl.clubGroupName) {
-                  <span class="group-badge">{{ tmpl.clubGroupName }}</span>
-                }
-              </div>
-              <div class="recurring-meta">
-                @if (tmpl.dayOfWeek) {
-                  <span class="meta-chip">{{ formatDay(tmpl.dayOfWeek) }}</span>
-                }
-                @if (tmpl.timeOfDay) {
-                  <span class="meta-chip">{{ formatTime(tmpl.timeOfDay) }}</span>
-                }
-                <span class="meta-chip"
-                  >{{ tmpl.eligibleCount }} {{ 'CLUB_STATS.ELIGIBLE' | translate }}</span
-                >
-                @if (tmpl.maxParticipants) {
-                  <span class="meta-chip capacity">max {{ tmpl.maxParticipants }}</span>
-                }
-              </div>
-            </div>
-
-            <!-- Week columns -->
-            <div class="week-columns">
-              @for (week of tmpl.weeks; track week.weekLabel) {
-                <div class="week-col">
-                  <span class="week-label">{{ week.weekLabel }}</span>
-                  @if (!week.sessionId) {
-                    <div class="week-empty">-</div>
-                  } @else if (week.cancelled) {
-                    <div class="week-cancelled">{{ 'CLUB_STATS.CANCELLED' | translate }}</div>
-                  } @else {
-                    <div class="week-fill-bar-track">
-                      <div
-                        class="week-fill-bar"
-                        [style.width.%]="week.fillPercent"
-                        [style.background]="getFillColor(week.fillPercent)"
-                      ></div>
-                    </div>
-                    <span class="week-pct" [style.color]="getFillColor(week.fillPercent)"
-                      >{{ week.fillPercent | number: '1.0-0' }}%</span
-                    >
-                    <span class="week-count"
-                      >{{ week.participantCount }}/{{ week.eligibleCount }}</span
-                    >
-                  }
-                </div>
-              }
-            </div>
-
-            <!-- Expand toggle -->
-            @if (tmpl.athleteGrid.length > 0) {
-              <button class="expand-toggle" (click)="toggleExpand(tmpl.templateId)">
-                <span class="expand-chevron" [class.expanded]="isExpanded(tmpl.templateId)"
-                  >&#9662;</span
-                >
-                {{
-                  isExpanded(tmpl.templateId)
-                    ? ('CLUB_STATS.HIDE_ATHLETES' | translate)
-                    : ('CLUB_STATS.SHOW_ATHLETES' | translate)
-                }}
-              </button>
+      <!-- ═══ Sport mix ═══ -->
+      @if (vm.sports.length > 0) {
+        <section class="panel">
+          <h3 class="panel__title">{{ 'CLUB_STATS.SECTION_SPORT_DISTRIBUTION' | translate }}</h3>
+          <div
+            class="mix-bar"
+            role="img"
+            [attr.aria-label]="'CLUB_STATS.SECTION_SPORT_DISTRIBUTION' | translate"
+          >
+            @for (sp of vm.sports; track sp.sport) {
+              <span
+                class="mix-bar__seg"
+                [style.flex-grow]="sp.pct"
+                [style.background]="sp.color"
+                [attr.title]="
+                  ('SPORT.' + sp.sport | translate) + ' · ' + (sp.pct | number: '1.0-0') + '%'
+                "
+              ></span>
             }
+          </div>
+          <ul class="mix-legend" role="list">
+            @for (sp of vm.sports; track sp.sport) {
+              <li>
+                <span
+                  class="mix-legend__swatch"
+                  [style.background]="sp.color"
+                  aria-hidden="true"
+                ></span>
+                <span class="mix-legend__name">{{ 'SPORT.' + sp.sport | translate }}</span>
+                <span class="mix-legend__pct">{{ sp.pct | number: '1.0-0' }}%</span>
+                @if (sp.km !== null) {
+                  <span class="mix-legend__km">{{ sp.km | number: '1.0-1' }} km</span>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+      }
 
-            <!-- Athlete grid (expandable) -->
-            @if (isExpanded(tmpl.templateId)) {
-              <div class="athlete-grid">
-                <!-- Header row -->
-                <div class="ag-row ag-header-row">
-                  <span class="ag-name-cell">{{ 'CLUB_STATS.COL_ATHLETE' | translate }}</span>
-                  @for (week of tmpl.weeks; track week.weekLabel) {
-                    <span class="ag-week-cell">{{ week.weekLabel }}</span>
-                  }
-                </div>
-                <!-- Athlete rows -->
-                @for (athlete of tmpl.athleteGrid; track athlete.userId) {
-                  <div class="ag-row">
-                    <span class="ag-name-cell">
-                      @if (athlete.profilePicture) {
-                        <img class="ag-avatar" [src]="athlete.profilePicture" alt="" />
-                      } @else {
-                        <span class="ag-avatar-placeholder">{{
-                          (athlete.displayName || '?').charAt(0).toUpperCase()
-                        }}</span>
-                      }
-                      <span class="ag-athlete-name">{{ athlete.displayName }}</span>
+      <!-- ═══ Trends ═══ -->
+      @if (vm.trends.length > 0) {
+        <section>
+          <div class="ui-head">
+            <div class="ui-head__text">
+              <h2 class="ui-head__title">{{ 'CLUB_STATS.SECTION_TRENDS' | translate }}</h2>
+            </div>
+          </div>
+          <div class="trends">
+            @for (chart of vm.trends; track chart.key) {
+              <figure class="panel trend">
+                <figcaption class="trend__head">
+                  <span class="panel__title">{{ trendLabels[chart.key] | translate }}</span>
+                  @if (chart.delta !== null) {
+                    <span
+                      class="trend__delta"
+                      [class.is-up]="chart.delta > 0"
+                      [class.is-down]="chart.delta < 0"
+                    >
+                      {{ chart.delta > 0 ? '↑' : chart.delta < 0 ? '↓' : '→' }}
+                      {{
+                        (chart.unit === 'pt'
+                          ? 'CLUB_STATS.DELTA_POINTS'
+                          : 'CLUB_STATS.DELTA_PERCENT'
+                        ) | translate: { value: chart.delta < 0 ? -chart.delta : chart.delta }
+                      }}
                     </span>
-                    @for (present of athlete.weekPresence; track $index) {
-                      <span class="ag-week-cell">
-                        @if (present === null) {
-                          <span class="presence-na">-</span>
-                        } @else if (present) {
-                          <span class="presence-check">&#10003;</span>
-                        } @else {
-                          <span class="presence-cross">&#10007;</span>
-                        }
+                  }
+                </figcaption>
+                <div class="trend__plot" role="list">
+                  @for (b of chart.bars; track b.label; let isLast = $last) {
+                    <div
+                      class="trend__col"
+                      role="listitem"
+                      [attr.title]="b.label + ': ' + b.display"
+                      [attr.aria-label]="b.label + ': ' + b.display"
+                    >
+                      <span class="trend__track">
+                        <span
+                          class="trend__bar"
+                          [class.is-current]="isLast"
+                          [style.height.%]="b.height"
+                        ></span>
                       </span>
-                    }
-                  </div>
+                      <span class="trend__label" aria-hidden="true">{{ b.label }}</span>
+                    </div>
+                  }
+                </div>
+              </figure>
+            }
+          </div>
+        </section>
+      }
+
+      <!-- ═══ Recurring sessions ═══ -->
+      @if (vm.recurring.length > 0) {
+        <section>
+          <div class="ui-head">
+            <div class="ui-head__text">
+              <h2 class="ui-head__title">{{ 'CLUB_STATS.RECURRING_SESSIONS' | translate }}</h2>
+              <p class="ui-head__sub">{{ 'CLUB_STATS.RECURRING_SUB' | translate }}</p>
+            </div>
+          </div>
+          <ul class="ui-list" role="list">
+            @for (tmpl of vm.recurring; track tmpl.templateId) {
+              <li><app-recurring-attendance [template]="tmpl" /></li>
+            }
+          </ul>
+        </section>
+      }
+
+      <!-- ═══ Most active ═══ -->
+      @if (vm.mostActive.length > 0) {
+        <section>
+          <div class="ui-head">
+            <div class="ui-head__text">
+              <h2 class="ui-head__title">{{ 'CLUB_STATS.SECTION_MOST_ACTIVE' | translate }}</h2>
+            </div>
+          </div>
+          <ol class="ui-list active" role="list">
+            @for (m of vm.mostActive; track m.userId; let i = $index) {
+              <li class="active__row">
+                <span class="active__rank">{{ i + 1 }}</span>
+                @if (m.profilePicture) {
+                  <img class="avatar" [src]="m.profilePicture" alt="" />
+                } @else {
+                  <span class="avatar avatar--initial" aria-hidden="true">{{
+                    (m.displayName || '?').charAt(0).toUpperCase()
+                  }}</span>
                 }
-              </div>
+                <span class="active__name">{{ m.displayName }}</span>
+                <span class="active__metric">{{ formatHours(m.totalHours) }}</span>
+                <span class="active__metric">{{
+                  'CLUB_STATS.SESSIONS_COUNT' | translate: { count: m.sessionCount }
+                }}</span>
+                <span class="active__metric active__metric--tss"
+                  >{{ m.totalTss | number: '1.0-0' }} TSS</span
+                >
+              </li>
             }
-          </div>
-        }
-      </div>
-    }
-
-    <!-- SECTION 3: WEEKLY TRENDS -->
-    @if (stats.weeklyTrends.length > 0) {
-      <h4 class="section-title section-gap">{{ 'CLUB_STATS.SECTION_TRENDS' | translate }}</h4>
-      <div class="trends-grid">
-        <div class="trend-card glass">
-          <div class="trend-label">{{ 'CLUB_STATS.TOTAL_TSS' | translate }}</div>
-          <div class="trend-bars">
-            @for (w of stats.weeklyTrends; track w.weekLabel) {
-              <div class="trend-col" [title]="w.weekLabel + ': ' + w.totalTss">
-                <div
-                  class="trend-bar"
-                  [style.height.%]="
-                    (w.totalTss / getMaxTrend(stats.weeklyTrends, 'totalTss')) * 100
-                  "
-                  [class.current-week]="$last"
-                ></div>
-                <span class="trend-val">{{ w.totalTss | number: '1.0-0' }}</span>
-              </div>
-            }
-          </div>
-        </div>
-        <div class="trend-card glass">
-          <div class="trend-label">{{ 'CLUB_STATS.TOTAL_HOURS' | translate }}</div>
-          <div class="trend-bars">
-            @for (w of stats.weeklyTrends; track w.weekLabel) {
-              <div class="trend-col" [title]="w.weekLabel + ': ' + w.totalHours + 'h'">
-                <div
-                  class="trend-bar"
-                  [style.height.%]="
-                    (w.totalHours / getMaxTrend(stats.weeklyTrends, 'totalHours')) * 100
-                  "
-                  [class.current-week]="$last"
-                ></div>
-                <span class="trend-val">{{ w.totalHours | number: '1.0-0' }}h</span>
-              </div>
-            }
-          </div>
-        </div>
-        <div class="trend-card glass">
-          <div class="trend-label">{{ 'CLUB_STATS.STAT_SESSIONS' | translate }}</div>
-          <div class="trend-bars">
-            @for (w of stats.weeklyTrends; track w.weekLabel) {
-              <div class="trend-col" [title]="w.weekLabel + ': ' + w.sessionCount">
-                <div
-                  class="trend-bar"
-                  [style.height.%]="
-                    (w.sessionCount / getMaxTrend(stats.weeklyTrends, 'sessionCount')) * 100
-                  "
-                  [class.current-week]="$last"
-                ></div>
-                <span class="trend-val">{{ w.sessionCount }}</span>
-              </div>
-            }
-          </div>
-        </div>
-        <div class="trend-card glass">
-          <div class="trend-label">{{ 'CLUB_STATS.ATTENDANCE_RATE' | translate }}</div>
-          <div class="trend-bars">
-            @for (w of stats.weeklyTrends; track w.weekLabel) {
-              <div
-                class="trend-col"
-                [title]="w.weekLabel + ': ' + (w.attendanceRate * 100 | number: '1.0-0') + '%'"
-              >
-                <div
-                  class="trend-bar"
-                  [style.height.%]="w.attendanceRate * 100"
-                  [style.background]="getAttendanceColor(w.attendanceRate)"
-                  [class.current-week]="$last"
-                ></div>
-                <span class="trend-val">{{ w.attendanceRate * 100 | number: '1.0-0' }}%</span>
-              </div>
-            }
-          </div>
-        </div>
-      </div>
-    }
-
-    <!-- SECTION 4: SPORT DISTRIBUTION -->
-    @if (sportEntries(stats.sportDistribution).length > 0) {
-      <h4 class="section-title section-gap">
-        {{ 'CLUB_STATS.SECTION_SPORT_DISTRIBUTION' | translate }}
-      </h4>
-      <div class="sport-dist glass">
-        @for (entry of sportEntries(stats.sportDistribution); track entry.sport) {
-          <div class="sport-row">
-            <app-sport-icon [sport]="entry.sport" [size]="16" />
-            <span class="sport-name">{{ 'SPORT.' + entry.sport | translate }}</span>
-            <div class="sport-bar-track">
-              <div class="sport-bar" [style.width.%]="entry.pct"></div>
-            </div>
-            <span class="sport-pct">{{ entry.pct | number: '1.0-0' }}%</span>
-          </div>
-        }
-      </div>
-    }
-
-    <!-- SECTION 5: MOST ACTIVE MEMBERS -->
-    @if (stats.mostActiveMembers.length > 0) {
-      <h4 class="section-title section-gap">{{ 'CLUB_STATS.SECTION_MOST_ACTIVE' | translate }}</h4>
-      <div class="active-list">
-        @for (m of stats.mostActiveMembers; track m.userId; let i = $index) {
-          <div class="active-row glass">
-            <span class="active-rank">{{ i + 1 }}</span>
-            @if (m.profilePicture) {
-              <img class="avatar" [src]="m.profilePicture" alt="" />
-            } @else {
-              <div class="avatar-placeholder">
-                {{ (m.displayName || '?').charAt(0).toUpperCase() }}
-              </div>
-            }
-            <div class="active-info">
-              <span class="active-name">{{ m.displayName }}</span>
-            </div>
-            <div class="active-metrics">
-              <span class="metric-chip hours">{{ formatHours(m.totalHours) }}</span>
-              <span class="metric-chip sessions"
-                >{{ m.sessionCount }} {{ 'CLUB_STATS.STAT_SESSIONS' | translate }}</span
-              >
-              <span class="metric-chip tss">{{ m.totalTss | number: '1.0-0' }} TSS</span>
-            </div>
-          </div>
-        }
-      </div>
-    }
-  } @else {
-    <div class="empty-tab">
-      <svg
-        width="32"
-        height="32"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.5"
-        stroke-linecap="round"
-        stroke-linejoin="round"
+          </ol>
+        </section>
+      }
+    } @else {
+      <app-empty-state
+        [title]="'CLUB_STATS.EMPTY_TITLE' | translate"
+        [caption]="'CLUB_STATS.EMPTY_TEXT' | translate"
       >
-        <line x1="18" x2="18" y1="20" y2="10" />
-        <line x1="12" x2="12" y1="20" y2="4" />
-        <line x1="6" x2="6" y1="20" y2="14" />
-      </svg>
-      <p>{{ 'CLUB_STATS.LOADING' | translate }}</p>
-    </div>
-  }
+        <svg
+          icon
+          width="32"
+          height="32"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+        >
+          <path d="M18 20V10M12 20V4M6 20v-6" />
+        </svg>
+      </app-empty-state>
+    }
 
-  <!-- SECTION 6: COMMUNITY ENGAGEMENT (coaches/admins/owners only) -->
-  @if (canSeeInsights) {
-    <app-engagement-insights-panel [clubId]="club.id" class="section-gap" />
-  }
-</div>
+    <!-- ═══ Engagement (coaches, admins, owner) ═══ -->
+    @if (canSeeInsights) {
+      <app-engagement-insights-panel [clubId]="club.id" />
+    }
+  </div>
+}

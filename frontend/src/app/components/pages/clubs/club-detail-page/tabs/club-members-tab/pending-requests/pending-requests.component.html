@@ -1,0 +1,49 @@
+@if (pending$ | async; as pending) {
+  @if (pending.length > 0) {
+    <section>
+      <div class="ui-head">
+        <div class="ui-head__text">
+          <h2 class="ui-head__title">
+            {{ 'CLUB_MEMBERS.SECTION_PENDING' | translate }}
+            <span class="count">{{ pending.length }}</span>
+          </h2>
+        </div>
+      </div>
+      <ul class="ui-list" role="list">
+        @for (m of pending; track m.membershipId) {
+          <li class="row" data-testid="pending-member-row">
+            @if (m.profilePicture) {
+              <img class="avatar" [src]="m.profilePicture" alt="" />
+            } @else {
+              <span class="avatar avatar--initial" aria-hidden="true">{{
+                initial(m.displayName)
+              }}</span>
+            }
+            <div class="row__who">
+              <span class="row__name">{{ m.displayName || m.userId }}</span>
+              <span class="row__sub">{{
+                'CLUB_MEMBERS.PENDING_REQUESTED' | translate: { date: formatDate(m.joinedAt) }
+              }}</span>
+            </div>
+            <div class="row__actions">
+              <button
+                type="button"
+                class="btn-ghost-neutral small btn-reject"
+                (click)="reject(m.membershipId)"
+              >
+                {{ 'CLUB_MEMBERS.BTN_REJECT' | translate }}
+              </button>
+              <button
+                type="button"
+                class="btn-primary small btn-approve"
+                (click)="approve(m.membershipId)"
+              >
+                {{ 'CLUB_MEMBERS.BTN_APPROVE' | translate }}
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+}
