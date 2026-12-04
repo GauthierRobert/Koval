@@ -1,0 +1,109 @@
+<div class="months">
+  @for (group of groups(); track group.key) {
+    <section
+      class="month"
+      [attr.aria-label]="
+        group.date
+          ? (group.date | date: 'MMMM y' : undefined : locale)
+          : ('GOALS.DATE_TBD' | translate)
+      "
+    >
+      <h3 class="month__title">
+        @if (group.date) {
+          {{ group.date | date: 'MMMM y' : undefined : locale }}
+        } @else {
+          {{ 'GOALS.DATE_TBD' | translate }}
+        }
+      </h3>
+
+      <ul class="ui-list" role="list">
+        @for (v of group.goals; track v.goal.id) {
+          <li>
+            <button
+              type="button"
+              class="row"
+              [class.is-primary]="v.isPrimary"
+              [attr.data-priority]="v.goal.priority"
+              (click)="open.emit(v.goal)"
+            >
+              <span class="row__date" aria-hidden="true">
+                @if (v.date) {
+                  <span class="row__dow">{{ v.date | date: 'EEE' : undefined : locale }}</span>
+                  <span class="row__day">{{ v.date | date: 'd' }}</span>
+                } @else {
+                  <span class="row__day">?</span>
+                }
+              </span>
+
+              <span class="row__body">
+                <span class="row__title">
+                  @if (v.isPrimary) {
+                    <svg
+                      class="row__star"
+                      width="13"
+                      height="13"
+                      viewBox="0 0 24 24"
+                      fill="currentColor"
+                      [attr.aria-label]="'GOALS.FOCUS_LABEL' | translate"
+                      role="img"
+                    >
+                      <path
+                        d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"
+                      />
+                    </svg>
+                  }
+                  <span class="row__name">{{ v.goal.title }}</span>
+                </span>
+                <span class="ui-meta row__meta">
+                  <span>
+                    <app-sport-icon [sport]="sportIcon(v.goal.sport)" [size]="13" />
+                    {{ 'SPORT.' + v.goal.sport | translate }}
+                  </span>
+                  @if (v.goal.location || v.goal.race?.location; as location) {
+                    <span class="row__location">{{ location }}</span>
+                  }
+                  @if (v.goal.distance) {
+                    <span class="desktop-only">{{ v.goal.distance }}</span>
+                  }
+                  @if (v.goal.targetTime) {
+                    <span class="row__target">{{ v.goal.targetTime }}</span>
+                  }
+                </span>
+              </span>
+
+              <span class="row__side">
+                <span class="prio" [attr.data-priority]="v.goal.priority">
+                  {{ 'GOALS.PRIORITY_TAG' | translate: { priority: v.goal.priority } }}
+                </span>
+                <span class="row__when" [class.is-soon]="v.days !== null && v.days <= 14">
+                  @if (v.days === null) {
+                    {{ 'GOALS.DATE_TBD' | translate }}
+                  } @else if (v.days === 0) {
+                    {{ 'GOALS.TODAY' | translate }}
+                  } @else if (v.days === 1) {
+                    {{ 'GOALS.TOMORROW' | translate }}
+                  } @else {
+                    {{ 'GOALS.IN_DAYS' | translate: { days: v.days } }}
+                  }
+                </span>
+              </span>
+
+              <svg
+                class="row__chevron"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+              >
+                <path d="m9 18 6-6-6-6" />
+              </svg>
+            </button>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+</div>

@@ -1,303 +1,132 @@
-import {
-  ChangeDetectionStrategy,
-  ChangeDetectorRef,
-  Component,
-  inject,
-  OnInit,
-} from '@angular/core';
-import { A11yModule } from '@angular/cdk/a11y';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import {
-  BehaviorSubject,
-  catchError,
-  debounceTime,
-  distinctUntilChanged,
-  of,
-  switchMap,
-} from 'rxjs';
-import { map } from 'rxjs/operators';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { AsyncPipe } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
+import { TranslatePipe } from '@ngx-translate/core';
+import { BehaviorSubject, combineLatest, filter, map, switchMap } from 'rxjs';
 import { RaceGoal, RaceGoalService } from '../../../services/race-goal.service';
 import { Race, RaceService } from '../../../services/race.service';
 import { SkeletonComponent } from '../../shared/skeleton/skeleton.component';
+import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
 import {
-  GoalTimelineComponent,
-  TimelineItem,
-  TimelinePriority,
-} from '../../shared/goal-timeline/goal-timeline.component';
-import { CloseOnEscapeDirective } from '../../shared/close-on-escape/close-on-escape.directive';
+  buildGoalViews,
+  buildSeason,
+  GOAL_PRIORITIES,
+  GoalPriority,
+  groupByMonth,
+} from './goal-utils';
+import { GoalFocusCardComponent } from './goal-focus-card/goal-focus-card.component';
+import { GoalListComponent } from './goal-list/goal-list.component';
+import { GoalHistoryComponent } from './goal-history/goal-history.component';
+import { GoalFormModalComponent } from './goal-form-modal/goal-form-modal.component';
+import { GoalSeasonComponent } from './goal-season/goal-season.component';
+
+export type GoalsView = 'list' | 'season';
+
+/** What the form modal edits: an existing goal, or a new one (optionally for a chosen race). */
+export interface GoalFormState {
+  goal: RaceGoal | null;
+  race: Race | null;
+}
+
+const VIEW_STORAGE_KEY = 'koval.goals.view';
 
 @Component({
   selector: 'app-goals-page',
   standalone: true,
   imports: [
-    A11yModule,
-    CloseOnEscapeDirective,
-    CommonModule,
-    FormsModule,
+    AsyncPipe,
     TranslatePipe,
-    RouterLink,
     SkeletonComponent,
-    GoalTimelineComponent,
+    EmptyStateComponent,
+    GoalFocusCardComponent,
+    GoalListComponent,
+    GoalHistoryComponent,
+    GoalFormModalComponent,
+    GoalSeasonComponent,
   ],
   templateUrl: './goals-page.component.html',
   styleUrl: './goals-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GoalsPageComponent implements OnInit {
-  private raceGoalService = inject(RaceGoalService);
-  private raceService = inject(RaceService);
-  private router = inject(Router);
-  private route = inject(ActivatedRoute);
-  private cdr = inject(ChangeDetectorRef);
-  private translate = inject(TranslateService);
+  private readonly raceGoalService = inject(RaceGoalService);
+  private readonly raceService = inject(RaceService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
 
-  allGoals$ = this.raceGoalService.goals$.pipe(map((goals) => this.sortGoals(goals)));
-  loading$ = this.raceGoalService.loading$;
+  readonly priorities = GOAL_PRIORITIES;
+  readonly loading$ = this.raceGoalService.loading$;
+  readonly priorityFilter$ = new BehaviorSubject<GoalPriority | null>(null);
+  readonly view$ = new BehaviorSubject<GoalsView>(this.readStoredView());
+  readonly form$ = new BehaviorSubject<GoalFormState | null>(null);
 
-  primaryGoal$ = this.allGoals$.pipe(map((goals) => this.findPrimaryGoal(goals)));
-  pastGoals$ = this.allGoals$.pipe(
-    map((goals) => goals.filter((g) => !this.isUpcoming(g)).slice(0, 5)),
-  );
-
-  timelineItems$ = this.allGoals$.pipe(
-    map((goals) => {
-      const primary = this.findPrimaryGoal(goals);
-      return goals.map<TimelineItem<RaceGoal>>((g) => ({
-        id: g.id,
-        title: g.title,
-        sport: g.sport,
-        raceDate: g.race?.scheduledDate,
-        priority: g.priority as TimelinePriority,
-        isPrimary: !!primary && primary.id === g.id,
-        distanceCategory: g.race?.distanceCategory,
-        data: g,
-      }));
+  readonly vm$ = combineLatest([
+    this.raceGoalService.goals$.pipe(map((goals) => buildGoalViews(goals))),
+    this.priorityFilter$,
+    this.view$,
+  ]).pipe(
+    map(([views, priority, view]) => {
+      const upcoming = views.filter((v) => v.upcoming);
+      const shown = priority ? upcoming.filter((v) => v.goal.priority === priority) : upcoming;
+      const counts: Record<GoalPriority, number> = { A: 0, B: 0, C: 0 };
+      upcoming.forEach((v) => counts[v.goal.priority]++);
+      return {
+        total: views.length,
+        primary: upcoming.find((v) => v.isPrimary) ?? null,
+        upcomingCount: upcoming.length,
+        counts,
+        groups: groupByMonth(shown),
+        past: views.filter((v) => !v.upcoming),
+        season: buildSeason(priority ? views.filter((v) => v.goal.priority === priority) : views),
+        priority,
+        view,
+      };
     }),
   );
 
-  // Modal state
-  isFormOpen = false;
-  editingGoal: RaceGoal | null = null;
-  formStep: 'search' | 'details' = 'search';
-  form: Partial<RaceGoal> = this.emptyForm();
-
-  raceSearchQuery = '';
-  private searchSubject = new BehaviorSubject<string>('');
-  searchResults$ = this.searchSubject.pipe(
-    debounceTime(300),
-    distinctUntilChanged(),
-    // catchError inside switchMap: a failed search must not kill the typeahead stream.
-    switchMap((q) =>
-      q.length >= 2
-        ? this.raceService.searchRaces(q).pipe(catchError(() => of([] as Race[])))
-        : of([] as Race[]),
-    ),
-  );
-  selectedRace: Race | null = null;
-
-  readonly isSavingGoal$ = new BehaviorSubject(false);
-
-  readonly sports = ['CYCLING', 'RUNNING', 'SWIMMING', 'TRIATHLON', 'OTHER'];
-  get priorities(): Array<{ value: 'A' | 'B' | 'C'; label: string }> {
-    return [
-      { value: 'A', label: this.translate.instant('GOALS.PRIORITY_A') },
-      { value: 'B', label: this.translate.instant('GOALS.PRIORITY_B') },
-      { value: 'C', label: this.translate.instant('GOALS.PRIORITY_C') },
-    ];
-  }
-
   ngOnInit(): void {
-    this.route.queryParams.subscribe((params) => {
-      const raceId = params['raceId'];
-      if (raceId) {
-        this.raceService.getRace(raceId).subscribe({
-          next: (race) => {
-            this.openCreate();
-            this.selectRace(race);
-            this.router.navigate([], { replaceUrl: true });
-          },
-        });
-      }
-    });
+    // `/goals?raceId=…` (from the race catalog) opens the form with that race preselected.
+    this.route.queryParamMap
+      .pipe(
+        map((params) => params.get('raceId')),
+        filter((raceId): raceId is string => !!raceId),
+        switchMap((raceId) => this.raceService.getRace(raceId)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((race) => {
+        this.form$.next({ goal: null, race });
+        this.router.navigate([], { replaceUrl: true });
+      });
   }
-
-  // ── Date helpers ──────────────────────────────────────────────────
-
-  private parseGoalDate(dateStr: string | undefined | null): Date | null {
-    if (!dateStr) return null;
-    const direct = new Date(dateStr);
-    if (!isNaN(direct.getTime())) return direct;
-    const padded = new Date(dateStr + 'T00:00:00');
-    if (!isNaN(padded.getTime())) return padded;
-    return null;
-  }
-
-  // ── Stats helpers (used in template via primaryGoal$ + allGoals$) ──
-
-  countActive(goals: RaceGoal[]): number {
-    return goals.filter((g) => this.isUpcoming(g)).length;
-  }
-
-  findPrimaryGoal(goals: RaceGoal[]): RaceGoal | null {
-    const sortByDate = (a: RaceGoal, b: RaceGoal) =>
-      (this.effectiveDate(a) ?? '9999').localeCompare(this.effectiveDate(b) ?? '9999');
-    const upcomingA = goals
-      .filter((g) => this.isUpcoming(g) && g.priority === 'A')
-      .sort(sortByDate);
-    if (upcomingA.length > 0) return upcomingA[0];
-    const upcoming = goals.filter((g) => this.isUpcoming(g)).sort(sortByDate);
-    return upcoming[0] ?? null;
-  }
-
-  findNextB(goals: RaceGoal[]): RaceGoal | null {
-    return (
-      goals
-        .filter((g) => this.isUpcoming(g) && g.priority === 'B')
-        .sort((a, b) =>
-          (this.effectiveDate(a) ?? '9999').localeCompare(this.effectiveDate(b) ?? '9999'),
-        )[0] ?? null
-    );
-  }
-
-  daysUntil(dateStr: string | undefined | null): number | null {
-    const d = this.parseGoalDate(dateStr);
-    if (!d) return null;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const target = new Date(d);
-    target.setHours(0, 0, 0, 0);
-    return Math.round((target.getTime() - today.getTime()) / 86400000);
-  }
-
-  effectiveDate(goal: RaceGoal): string | undefined {
-    return goal.race?.scheduledDate;
-  }
-
-  isUpcoming(goal: RaceGoal): boolean {
-    const days = this.daysUntil(this.effectiveDate(goal));
-    return days === null || days >= 0;
-  }
-
-  // ── Click handlers ────────────────────────────────────────────────
-
-  onMarkerClick(item: TimelineItem<RaceGoal>): void {
-    if (item.data) this.openEdit(item.data);
-  }
-
-  // ── Modal: Create / Edit ──────────────────────────────────────────
 
   openCreate(): void {
-    this.editingGoal = null;
-    this.form = this.emptyForm();
-    this.formStep = 'search';
-    this.selectedRace = null;
-    this.raceSearchQuery = '';
-    this.isFormOpen = true;
+    this.form$.next({ goal: null, race: null });
   }
 
   openEdit(goal: RaceGoal): void {
-    this.editingGoal = goal;
-    this.form = { ...goal };
-    this.formStep = 'details';
-    this.selectedRace = goal.race ?? null;
-    this.isFormOpen = true;
+    this.form$.next({ goal, race: goal.race ?? null });
   }
 
-  closeForm(): void {
-    this.isFormOpen = false;
+  togglePriority(priority: GoalPriority): void {
+    this.priorityFilter$.next(this.priorityFilter$.value === priority ? null : priority);
   }
 
-  onSearchChange(query: string): void {
-    this.searchSubject.next(query);
-  }
-
-  selectRace(race: Race): void {
-    this.selectedRace = race;
-    this.form.raceId = race.id;
-    this.form.title = race.title;
-    this.form.sport = race.sport as RaceGoal['sport'];
-    if (race.location) this.form.location = race.location;
-    if (race.distance) this.form.distance = race.distance;
-    this.formStep = 'details';
-    this.cdr.markForCheck();
-  }
-
-  backToSearch(): void {
-    this.formStep = 'search';
-    this.cdr.markForCheck();
-  }
-
-  save(): void {
-    if (!this.form.title || this.isSavingGoal$.value) return;
-    this.isSavingGoal$.next(true);
-    if (this.editingGoal) {
-      this.raceGoalService.updateGoal(this.editingGoal.id, this.form).subscribe({
-        next: () => {
-          this.isSavingGoal$.next(false);
-          this.isFormOpen = false;
-          this.cdr.markForCheck();
-        },
-        error: () => this.isSavingGoal$.next(false),
-      });
-    } else {
-      this.raceGoalService.createGoal(this.form).subscribe({
-        next: () => {
-          this.isSavingGoal$.next(false);
-          this.isFormOpen = false;
-          this.cdr.markForCheck();
-        },
-        error: () => this.isSavingGoal$.next(false),
-      });
+  setView(view: GoalsView): void {
+    this.view$.next(view);
+    try {
+      localStorage.setItem(VIEW_STORAGE_KEY, view);
+    } catch {
+      /* storage unavailable: the choice just isn't remembered */
     }
   }
 
-  delete(goal: RaceGoal): void {
-    if (confirm(this.translate.instant('GOALS.DELETE_CONFIRM', { title: goal.title }))) {
-      this.raceGoalService.deleteGoal(goal.id);
+  private readStoredView(): GoalsView {
+    try {
+      return localStorage.getItem(VIEW_STORAGE_KEY) === 'season' ? 'season' : 'list';
+    } catch {
+      return 'list';
     }
-  }
-
-  // ── Formatting helpers ────────────────────────────────────────────
-
-  formatDateShort(dateStr: string | undefined | null): string {
-    const d = this.parseGoalDate(dateStr);
-    if (!d) return this.translate.instant('GOALS.DATE_TBD');
-    const day = String(d.getDate()).padStart(2, '0');
-    const locale = this.translate.getCurrentLang() === 'fr' ? 'fr-FR' : 'en-US';
-    const month = d
-      .toLocaleDateString(locale, { month: 'short' })
-      .replace('.', '')
-      .toUpperCase()
-      .slice(0, 3);
-    const year = d.getFullYear();
-    return `${day} ${month} ${year}`;
-  }
-
-  // ── Sorting ───────────────────────────────────────────────────────
-
-  private sortGoals(goals: RaceGoal[]): RaceGoal[] {
-    const priorityOrder: Record<string, number> = { A: 0, B: 1, C: 2 };
-    const upcoming = goals.filter((g) => this.isUpcoming(g));
-    const past = goals.filter((g) => !this.isUpcoming(g));
-    const dateMs = (g: RaceGoal): number => {
-      const d = this.parseGoalDate(this.effectiveDate(g));
-      return d ? d.getTime() : Number.POSITIVE_INFINITY;
-    };
-
-    const sortFn = (a: RaceGoal, b: RaceGoal) => {
-      const pa = priorityOrder[a.priority] ?? 3;
-      const pb = priorityOrder[b.priority] ?? 3;
-      if (pa !== pb) return pa - pb;
-      return dateMs(a) - dateMs(b);
-    };
-
-    return [...upcoming.sort(sortFn), ...past.sort((a, b) => dateMs(b) - dateMs(a))];
-  }
-
-  private emptyForm(): Partial<RaceGoal> {
-    return { sport: 'CYCLING', priority: 'A' };
   }
 }

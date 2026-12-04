@@ -81,7 +81,7 @@ export function attachTouchMoveListeners(
   for (const c of canvases) {
     if (!c) continue;
     c.removeEventListener('touchmove', listener);
-    c.addEventListener('touchmove', listener, {passive: false});
+    c.addEventListener('touchmove', listener, { passive: false });
   }
 }
 

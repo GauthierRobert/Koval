@@ -1,0 +1,63 @@
+@if (compact()) {
+  <div class="rail-head">
+    <app-history-add-menu
+      [compact]="true"
+      [importing]="importing()"
+      (uploadFit)="uploadFit.emit()"
+      (addManual)="addManual.emit()"
+    />
+  </div>
+} @else {
+  @let count = filters.advancedCount$ | async;
+  <div class="head">
+    <h1 class="head__title">{{ 'WORKOUT_HISTORY.SIDEBAR_TITLE' | translate }}</h1>
+    <button
+      type="button"
+      class="head__filters"
+      data-testid="history-filters-btn"
+      [class.is-active]="!!count"
+      [attr.aria-label]="'WORKOUT_HISTORY.BTN_FILTERS' | translate"
+      [title]="'WORKOUT_HISTORY.BTN_FILTERS' | translate"
+      (click)="openFilters.emit()"
+    >
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <path d="M4 6h16M7 12h10M10 18h4" />
+      </svg>
+      @if (count) {
+        <span class="head__count">{{ count }}</span>
+      }
+    </button>
+    <app-history-add-menu
+      [importing]="importing()"
+      (uploadFit)="uploadFit.emit()"
+      (addManual)="addManual.emit()"
+    />
+  </div>
+
+  @let state = filters.state$ | async;
+  <nav class="sports" [attr.aria-label]="'WORKOUT_HISTORY.FILTER_SPORT' | translate">
+    @for (s of sports; track s.labelKey) {
+      <button
+        type="button"
+        class="sport"
+        data-testid="sport-filter"
+        [attr.aria-pressed]="state?.sport === s.value"
+        (click)="filters.setSport(s.value)"
+      >
+        @if (s.value) {
+          <app-sport-icon [sport]="s.value" [size]="14" />
+        }
+        {{ s.labelKey | translate }}
+      </button>
+    }
+  </nav>
+}

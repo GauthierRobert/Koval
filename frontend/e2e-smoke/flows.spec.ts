@@ -1,4 +1,4 @@
-import { expect, resetMockApi, test } from './fixtures';
+import { expect, expectNoHorizontalOverflow, resetMockApi, test } from './fixtures';
 
 test.describe('workout library', () => {
   test.beforeEach(() => resetMockApi());
@@ -17,6 +17,29 @@ test.describe('workout library', () => {
     await page.getByRole('button', { name: 'Clear filters' }).click();
     await expect(items).toHaveCount(6);
     await expect(search).toHaveValue('');
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('filters live in a sheet and show as removable chips', async ({ page, problems }) => {
+    await page.goto('/trainings');
+    const items = page.locator('.history-item');
+    await expect(items).toHaveCount(6);
+
+    await page.getByRole('button', { name: 'Filters' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Filter workouts' });
+    await sheet.getByRole('button', { name: 'Threshold', exact: true }).click();
+    await sheet.getByRole('button', { name: 'Show 2 workouts' }).click();
+    await expect(sheet).toBeHidden();
+    await expect(items).toHaveCount(2);
+    await expectNoHorizontalOverflow(page);
+
+    await page.getByRole('button', { name: 'Remove filter Threshold' }).click();
+    await expect(items).toHaveCount(6);
+
+    await page.getByRole('button', { name: 'Running', exact: true }).click();
+    await expect(items).toHaveCount(1);
+    await page.getByRole('button', { name: 'All', exact: true }).click();
+    await expect(items).toHaveCount(6);
     expect(problems.errors).toEqual([]);
   });
 
@@ -96,14 +119,17 @@ test.describe('dialogs', () => {
 
   test('keyboard focus moves into a dialog and stays there', async ({ page, problems }) => {
     await page.goto('/goals');
-    await page.getByRole('button', { name: /New goal/ }).first().click();
+    await page
+      .getByRole('button', { name: /New goal/ })
+      .first()
+      .click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
     for (let i = 0; i < 12; i++) {
       await page.keyboard.press('Tab');
-      expect(
-        await page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]')),
-      ).toBe(true);
+      expect(await page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]'))).toBe(
+        true,
+      );
     }
     expect(problems.errors).toEqual([]);
   });
@@ -211,12 +237,12 @@ test.describe('notifications', () => {
 test.describe('French locale', () => {
   test.beforeEach(() => resetMockApi());
 
-  test('workout types and sports are translated', async ({ page, problems, isMobile }) => {
+  test('workout types and sports are translated', async ({ page, problems }) => {
     await page.addInitScript(() => localStorage.setItem('lang', 'fr'));
     await page.goto('/trainings');
-    if (!isMobile) {
-      await expect(page.getByRole('button', { name: 'Seuil', exact: true })).toBeVisible();
-    }
+    await page.getByRole('button', { name: 'Filtres' }).click();
+    await expect(page.getByRole('button', { name: 'Seuil', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Fermer' }).click();
     await expect(page.locator('.history-item', { hasText: 'Recovery spin' })).toContainText(
       /récupération/i,
     );
@@ -246,6 +272,43 @@ test.describe('training plans', () => {
     await expect(create).toBeEnabled();
     await page.keyboard.press('Escape');
     await expect(form).toHaveCount(0);
+    expect(problems.errors).toEqual([]);
+  });
+});
+
+test.describe('activity list', () => {
+  test.beforeEach(() => resetMockApi());
+
+  test('the Add menu imports past Strava activities', async ({ page, problems }) => {
+    await page.addInitScript(() => localStorage.setItem('koval.history.listCollapsed', '0'));
+    await page.goto('/history');
+    await page.getByTestId('history-add-btn').click();
+    const menu = page.getByRole('menu', { name: 'Add an activity' });
+    await expect(menu.getByText('Import from Strava')).toBeVisible();
+    await expect(menu.getByRole('menuitem', { name: /Upload a FIT file/ })).toBeVisible();
+    await menu.getByRole('button', { name: 'Last month' }).click();
+    await expect(menu).toBeHidden();
+    await expect(
+      page.getByText(/Imported \d+ activities from Strava|Already up to date/),
+    ).toBeVisible();
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('row actions sit behind a menu and filters show their count', async ({ page, problems }) => {
+    await page.addInitScript(() => localStorage.setItem('koval.history.listCollapsed', '0'));
+    await page.goto('/history');
+    const row = page.getByTestId('session-item').first();
+    await expect(row).toBeVisible();
+    await row.getByTestId('row-more-btn').click();
+    await expect(page.getByRole('menuitem', { name: 'Download .FIT' })).toBeVisible();
+    await page.keyboard.press('Escape');
+
+    await page.getByTestId('history-filters-btn').click();
+    const dialog = page.getByRole('dialog', { name: 'Filter activities' });
+    await dialog.getByRole('button', { name: 'This year' }).click();
+    await dialog.getByRole('button', { name: 'Done' }).click();
+    await expect(page.getByTestId('history-filters-btn')).toContainText('1');
+    await expectNoHorizontalOverflow(page);
     expect(problems.errors).toEqual([]);
   });
 });
@@ -291,11 +354,33 @@ test.describe('race catalog', () => {
     problems,
   }) => {
     await page.goto('/goals');
-    await page.getByRole('button', { name: /New goal/ }).first().click();
-    await page.getByLabel(/race/i).first().fill('Nowhere Gran Fondo');
+    await page
+      .getByRole('button', { name: /New goal/ })
+      .first()
+      .click();
+    await page.getByRole('dialog').getByLabel(/race/i).fill('Nowhere Gran Fondo');
     await page.getByRole('link', { name: 'add it to the race catalog' }).click();
     await expect(page).toHaveURL(/\/races$/);
     await expect(page.locator('.rp-create-input')).toHaveValue('Nowhere Gran Fondo');
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('a race opens its briefing, whose gear checklist survives a reload', async ({
+    page,
+    problems,
+  }) => {
+    await page.goto('/races');
+    await page.getByRole('button', { name: /Ironman 70.3 Westfriesland/ }).click();
+    await page.getByRole('link', { name: 'Briefing' }).first().click();
+    await expect(page).toHaveURL(/\/races\/r-1\/briefing$/);
+    await expect(page.getByRole('heading', { name: 'Ironman 70.3 Westfriesland' })).toBeVisible();
+    await expect(page.getByText('Main climb')).toBeVisible();
+
+    await page.getByText('Wetsuit', { exact: true }).click();
+    await expect(page.getByRole('checkbox', { name: 'Wetsuit' })).toBeChecked();
+    await expect(page.getByText(/1 of \d+ packed/)).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('checkbox', { name: 'Wetsuit' })).toBeChecked();
     expect(problems.errors).toEqual([]);
   });
 });
@@ -339,6 +424,8 @@ test.describe('activity import', () => {
     // Real recording shared with the backend tests (Playwright runs from frontend/).
     const fit = `${process.cwd()}/../backend/src/test/resources/fit/morning_run_strava.fit`;
     await page.goto('/history');
+    // Desktop opens the latest activity first (a new route instance); upload after that.
+    await expect(page).toHaveURL(/\/history\/s\d+/);
     await page.locator('[data-testid="fit-upload-input"]').setInputFiles(fit);
     // Parse + save + FIT upload + refresh can take a moment under a full parallel run.
     await expect(page).toHaveURL(/\/history\/s-new-/, { timeout: 15000 });
@@ -347,7 +434,9 @@ test.describe('activity import', () => {
     await page.locator('[data-testid="fit-upload-input"]').setInputFiles(fit);
     await expect(page.locator('.import-error')).toContainText('already in your history');
     // The rejected re-upload is the scenario under test, not a problem.
-    const unexpected = problems.errors.filter((e) => !e.includes('400 POST') || !e.includes('/api/sessions'));
+    const unexpected = problems.errors.filter(
+      (e) => !e.includes('400 POST') || !e.includes('/api/sessions'),
+    );
     expect(unexpected).toEqual([]);
     problems.errors.length = 0;
   });
@@ -375,10 +464,7 @@ test.describe.skip('club gazette reader', () => {
 test.describe('live session (simulated trainer)', () => {
   test.beforeEach(() => resetMockApi());
 
-  test('records a ride, shows the device manager and saves on stop', async ({
-    page,
-    problems,
-  }) => {
+  test('records a ride, shows the device manager and saves on stop', async ({ page, problems }) => {
     // ?demo=1 loads the first cycling workout and turns on simulated sensor data.
     await page.goto('/active-session?demo=1');
     await page.getByRole('button', { name: 'Start workout' }).click();
@@ -425,11 +511,17 @@ test.describe('form, power and thresholds', () => {
       await expect(page.getByTestId(id)).toBeVisible();
     }
     await page.getByRole('button', { name: '1 yr' }).click();
-    await expect(page.getByRole('button', { name: '1 yr' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: '1 yr' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
     expect(problems.errors).toEqual([]);
   });
 
-  test('power lists records, selects a duration and proposes an FTP', async ({ page, problems }) => {
+  test('power lists records, selects a duration and proposes an FTP', async ({
+    page,
+    problems,
+  }) => {
     await page.goto('/analytics/power');
     await expect(page.getByTestId('power-headline')).toContainText('new bests');
     await expect(page.getByTestId('record-card')).toHaveCount(12);

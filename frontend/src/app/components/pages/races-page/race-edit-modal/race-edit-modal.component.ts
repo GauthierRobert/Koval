@@ -1,0 +1,61 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  inject,
+  input,
+  OnInit,
+  output,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { TranslatePipe } from '@ngx-translate/core';
+import { Race, RaceService } from '../../../../services/race.service';
+import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
+import { buildEditFormFromRace, DISTANCE_PRESETS_BY_SPORT } from '../races-page.utils';
+
+/** Edit a race the user created. Saves through the API and hands back the updated race. */
+@Component({
+  selector: 'app-race-edit-modal',
+  standalone: true,
+  imports: [FormsModule, TranslatePipe, ModalShellComponent],
+  templateUrl: './race-edit-modal.component.html',
+  styleUrl: './race-edit-modal.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class RaceEditModalComponent implements OnInit {
+  private readonly raceService = inject(RaceService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  readonly race = input.required<Race>();
+  /** Set when AI completion failed right after creation: explains why the form is open. */
+  readonly needsDetails = input(false);
+  readonly saved = output<Race>();
+  readonly closed = output<void>();
+
+  readonly sports = ['CYCLING', 'RUNNING', 'SWIMMING', 'TRIATHLON', 'OTHER'];
+  readonly presetsBySport = DISTANCE_PRESETS_BY_SPORT;
+  readonly saving = signal(false);
+  form: Partial<Race> = {};
+
+  ngOnInit(): void {
+    this.form = buildEditFormFromRace(this.race());
+  }
+
+  save(): void {
+    if (this.saving() || !this.form.title?.trim()) return;
+    this.saving.set(true);
+    const payload = { ...this.form, distanceCategory: this.form.distanceCategory || undefined };
+    this.raceService
+      .updateRace(this.race().id, payload)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (updated) => {
+          this.saving.set(false);
+          this.saved.emit(updated);
+        },
+        error: () => this.saving.set(false),
+      });
+  }
+}

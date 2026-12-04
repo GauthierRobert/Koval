@@ -1,17 +1,68 @@
 :host {
   display: block;
-  /* clip (not hidden): hidden would make the host a scroll container and break the sticky tabs */
+  /* clip (not hidden): hidden would make the host a scroll container and break sticky tabs */
   overflow-x: clip;
-  /* Layout follows the space the page actually gets (nav + activity rail), not the viewport. */
   container: analysis / inline-size;
+
+  /* Series colours shared by the timeline, the readout and every section chart. */
+  --an-power: var(--metric-power);
+  --an-hr: var(--metric-heartrate);
+  --an-speed: oklch(0.76 0.11 220);
+  --an-cadence: oklch(0.72 0.13 300);
+  --an-elevation: var(--text-muted);
 }
 
-.analysis-page {
+:host-context([data-theme='light']) {
+  --an-speed: oklch(0.55 0.13 230);
+  --an-cadence: oklch(0.52 0.16 300);
+}
+
+.analysis {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
   padding: var(--page-padding);
+  max-width: 1440px;
+  margin: 0 auto;
+}
+
+/* ── Timeline + route map ──────────────────────────────────
+   The map is a companion column on wide layouts and drops under the chart below 1100px. */
+.timeline-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-md);
+}
+
+.timeline-row app-session-timeline-card {
+  scroll-margin-top: var(--space-md);
+}
+
+@container analysis (min-width: 1100px) {
+  .timeline-row.has-map {
+    grid-template-columns: minmax(0, 1fr) clamp(280px, 26%, 360px);
+  }
+}
+
+.route-map {
+  min-height: 260px;
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+}
+
+/* ── Deep-dive sections ────────────────────────────────── */
+.deep-dive {
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
-  max-width: 100%;
+}
+
+.tabs {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--bg-color);
+  scroll-margin-top: 0;
 }
 
 .tab-panel {
@@ -19,10 +70,6 @@
   flex-direction: column;
   gap: var(--space-md);
   animation: panel-in 0.18s var(--ease-spring-gentle);
-}
-
-.tab-panel:empty {
-  display: none;
 }
 
 @keyframes panel-in {
@@ -43,52 +90,35 @@
   }
 }
 
-/* ── Chart + GPS route map row ─────────────────────────────
-   align-items: stretch makes the map column match the chart
-   panel's height (the map's ResizeObserver re-fits Leaflet). */
-.chart-map-row {
-  display: flex;
-  gap: var(--space-md);
-  align-items: stretch;
-}
-
-.chart-map-row .chart-section {
-  flex: 1 1 auto;
-  min-width: 0;
+.skeleton-hero {
+  height: 200px;
   border-radius: var(--radius-xl);
-  scroll-margin-top: var(--space-md);
-}
-
-/* The chart gets the room: the map stays a narrow companion column. */
-.chart-map-row .route-map-col {
-  flex: 0 0 clamp(260px, 26%, 380px);
-  min-width: 0;
-}
-
-@container analysis (max-width: 980px) {
-  .chart-map-row {
-    flex-direction: column;
-  }
-
-  .chart-map-row .route-map-col {
-    flex: none;
-    min-height: 280px;
-  }
 }
 
 @media (max-width: 768px) {
-  /* Map sits above the graphs when stacked on mobile. */
-  .chart-map-row .route-map-col {
-    order: -1;
+  .analysis {
+    gap: var(--space-md);
   }
-}
-@media (max-width: 480px) {
-  .analysis-page {
-    padding: var(--space-sm);
+
+  .route-map {
+    min-height: 220px;
+    border-radius: var(--radius-lg);
+  }
+
+  .tabs {
+    top: 0;
+    margin: 0 calc(-1 * var(--page-padding));
+    padding: 0 var(--page-padding);
   }
 }
 
-/* ── Skeleton heights (scaffolding in global styles.scss) ── */
-.skeleton-stats-header {
-  height: 220px;
+@media (max-width: 480px) {
+  .analysis {
+    padding: var(--space-sm);
+  }
+
+  .tabs {
+    margin: 0 calc(-1 * var(--space-sm));
+    padding: 0 var(--space-sm);
+  }
 }

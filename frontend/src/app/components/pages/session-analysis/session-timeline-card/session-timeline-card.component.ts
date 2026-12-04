@@ -1,118 +1,127 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  EventEmitter,
-  inject,
-  Input,
-  Output,
+  computed,
+  effect,
+  input,
+  output,
+  signal,
+  untracked,
 } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { FitRecord } from '../../../../services/metrics.service';
-import { SportType, ZoneBlock } from '../../../../services/zone';
-import { ZoneClassificationService } from '../../../../services/zone-classification.service';
-import { BlockSummary } from '../../../../services/workout-execution.service';
-import { FitTimeseriesChartComponent } from '../fit-timeseries-chart/fit-timeseries-chart.component';
-import { SelectionStats } from '../fit-timeseries-chart/fit-timeseries-chart.utils';
-import {
-  MetricToggleKey,
-  MetricTogglesComponent,
-} from '../metric-toggles/metric-toggles.component';
-import { ZoneFilterChipsComponent } from '../../../shared/zone-filter-chips/zone-filter-chips.component';
 import { ChartPanelSkeletonComponent } from '../../../shared/skeleton/chart-panel-skeleton/chart-panel-skeleton.component';
-import {
-  syntheticBarHeightPct,
-  syntheticBarWidthPct,
-  syntheticMaxPower,
-  syntheticTotalDuration,
-} from '../session-analysis.utils';
+import { METRIC_ORDER, MetricKey, SessionSeries } from '../analysis/series';
+import { IntervalRow } from '../analysis/intervals';
+import { IndexRange, SessionChartComponent } from '../session-chart/session-chart.component';
+import { metricLabel } from '../session-chart/chart-readout';
 
-export interface MetricFlags {
-  sportType: string;
-  hasPower: boolean;
-  hasSpeed: boolean;
-  hasCadence: boolean;
-  hasDrift: boolean;
+export interface TimelineFit {
+  loading: boolean;
+  error: boolean;
+  records: FitRecord[];
 }
 
+type RibbonSource = 'laps' | 'auto' | 'off';
+
+const SMOOTHING_STEPS = [0, 5, 30] as const;
+
 /**
- * The session timeline: stacked power / speed / HR / cadence / drift / elevation chart with its
- * toolbar (zone chips, metric toggles, block overlay mode, smoothing). Falls back to a block bar
- * chart when the session has planned blocks but no FIT, or to an empty state.
+ * The timeline card: title, the metric switches and view controls, then the session chart.
+ * Owns only view preferences (which lanes, smoothing, x axis, which segments in the ribbon);
+ * all data comes from the page store.
  */
 @Component({
   selector: 'app-session-timeline-card',
   standalone: true,
-  imports: [
-    TranslatePipe,
-    FitTimeseriesChartComponent,
-    MetricTogglesComponent,
-    ZoneFilterChipsComponent,
-    ChartPanelSkeletonComponent,
-  ],
+  imports: [TranslatePipe, SessionChartComponent, ChartPanelSkeletonComponent],
   templateUrl: './session-timeline-card.component.html',
   styleUrl: './session-timeline-card.component.css',
   host: { class: 'glass' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SessionTimelineCardComponent {
-  private zoneCls = inject(ZoneClassificationService);
+  readonly fit = input.required<TimelineFit>();
+  readonly series = input<SessionSeries | null>(null);
+  readonly sport = input.required<string>();
+  readonly ftp = input<number | null>(null);
+  readonly laps = input<IntervalRow[]>([]);
+  readonly autoSegments = input<IntervalRow[]>([]);
+  readonly zoneColor = input<((v: number) => string) | null>(null);
+  readonly zoneLane = input<MetricKey | null>(null);
+  readonly zoneMask = input<Float32Array | null>(null);
+  readonly highlight = input<IndexRange | null>(null);
+  readonly hoverIdx = input<number | null>(null);
 
-  @Input({ required: true }) fit!: { loading: boolean; error: boolean; records: FitRecord[] };
-  @Input({ required: true }) sportType = 'CYCLING';
-  @Input() ftp: number | null = null;
-  @Input() displayBlocks: BlockSummary[] = [];
-  @Input() blockColors: string[] = [];
-  @Input() zoneBlocks: ZoneBlock[] = [];
-  @Input() zoneChips: { label: string; color: string }[] = [];
-  @Input() zoneFilters: Set<string> = new Set();
-  @Input() metricFlags: MetricFlags | null = null;
-  @Input() blockView: 'planned' | 'interpolated' = 'interpolated';
-  @Input() smoothFactor = 10;
-  @Input() highlightRange: { startIdx: number; endIdx: number } | null = null;
-  @Input() hoverIdx: number | null = null;
+  readonly hoverIdxChange = output<number | null>();
+  readonly selectionChange = output<IndexRange | null>();
 
-  @Output() blockViewChange = new EventEmitter<'planned' | 'interpolated'>();
-  @Output() smoothFactorChange = new EventEmitter<number>();
-  @Output() zoneToggled = new EventEmitter<string>();
-  @Output() zonesCleared = new EventEmitter<void>();
-  @Output() hoverIdxChange = new EventEmitter<number | null>();
-  @Output() selectionStatsChange = new EventEmitter<SelectionStats | null>();
+  readonly smoothingSteps = SMOOTHING_STEPS;
+  readonly smoothing = signal<number>(5);
+  readonly xMode = signal<'time' | 'distance'>('time');
+  private readonly hidden = signal<Set<MetricKey>>(new Set(['cadence']));
+  private readonly ribbonChoice = signal<RibbonSource | null>(null);
 
-  /** Block overlay on/off, set via the Raw / Laps / Interpolated control. */
-  showBlocks = true;
+  /** Metrics this session actually recorded, in display order. */
+  readonly available = computed(() => {
+    const s = this.series();
+    if (!s) return [];
+    return METRIC_ORDER.filter((k) => !!s.metrics[k]).map((key) => ({
+      key,
+      label: metricLabel(key, s.paceMode),
+    }));
+  });
 
-  /** Mobile-only: zone + graph filters are collapsed into a dropdown menu. */
-  filtersMenuOpen = false;
+  readonly visible = computed(() =>
+    this.available()
+      .map((m) => m.key)
+      .filter((k) => !this.hidden().has(k)),
+  );
 
-  // Metric visibility — plain UI state flipped from template events (OnPush re-renders).
-  showPrimary = true;
-  showHR = true;
-  showCadence = false;
-  showSpeed = true;
-  showDrift = true;
+  readonly ribbonSource = computed<RibbonSource>(() => {
+    const choice = this.ribbonChoice();
+    if (choice === 'laps' && this.laps().length) return 'laps';
+    if (choice === 'auto' && this.autoSegments().length) return 'auto';
+    if (choice === 'off') return 'off';
+    return this.laps().length ? 'laps' : 'off';
+  });
 
-  toggleMetric(key: MetricToggleKey): void {
-    this[key] = !this[key];
-  }
-
-  /** Single 3-way block control: Raw (overlay off), Laps (planned/lap blocks), Interpolated (zone blocks). */
-  setBlockMode(mode: 'raw' | 'laps' | 'interpolated'): void {
-    if (mode === 'raw') {
-      this.showBlocks = false;
-      return;
+  readonly segments = computed(() => {
+    switch (this.ribbonSource()) {
+      case 'laps':
+        return this.laps();
+      case 'auto':
+        return this.autoSegments();
+      default:
+        return [];
     }
-    this.showBlocks = true;
-    this.blockViewChange.emit(mode === 'interpolated' ? 'interpolated' : 'planned');
+  });
+
+  readonly hasData = computed(() => {
+    const f = this.fit();
+    return !f.loading && !f.error && f.records.length > 0 && !!this.series();
+  });
+
+  constructor() {
+    // Running and swimming read better against distance; rides against time.
+    effect(() => {
+      const sport = this.sport();
+      untracked(() => this.xMode.set(sport === 'RUNNING' ? 'distance' : 'time'));
+    });
   }
 
-  syntheticMaxPower = syntheticMaxPower;
-  syntheticTotalDuration = syntheticTotalDuration;
-  syntheticBarWidthPct = syntheticBarWidthPct;
-  syntheticBarHeightPct = syntheticBarHeightPct;
+  toggleMetric(key: MetricKey): void {
+    const next = new Set(this.hidden());
+    if (next.has(key)) next.delete(key);
+    else if (this.visible().length > 1) next.add(key);
+    this.hidden.set(next);
+  }
 
-  syntheticBarColor(block: BlockSummary, ftp: number | null): string {
-    const v = block.actualPower || block.targetPower || 0;
-    if (!ftp || ftp <= 0) return 'var(--accent-color)';
-    return this.zoneCls.intensityToColor((v / ftp) * 100, this.sportType as SportType);
+  isVisible(key: MetricKey): boolean {
+    return !this.hidden().has(key);
+  }
+
+  setRibbon(source: RibbonSource): void {
+    this.ribbonChoice.set(source);
   }
 }

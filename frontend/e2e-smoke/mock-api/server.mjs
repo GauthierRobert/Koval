@@ -454,7 +454,15 @@ const pagedModel = (content) => ({
   content,
   page: { size: 20, number: 0, totalElements: content.length, totalPages: 1 },
 });
-route('GET', '/api/races/browse', () => pagedModel(state.races));
+route('GET', '/api/races/browse', (req) =>
+  pagedModel(
+    state.races.filter(
+      (r) =>
+        r.sport === req.query.get('sport') &&
+        (r.country ?? '') === (req.query.get('country') ?? ''),
+    ),
+  ),
+);
 route('GET', '/api/races/facets/sports', () =>
   [...new Set(state.races.map((r) => r.sport))].map((sport) => ({
     sport,
@@ -462,9 +470,13 @@ route('GET', '/api/races/facets/sports', () =>
     countryCount: 1,
   })),
 );
-route('GET', '/api/races/facets/countries', () =>
-  [...new Set(state.races.map((r) => r.country))].map((country) => ({ country, raceCount: 1 })),
-);
+route('GET', '/api/races/facets/countries', (req) => {
+  const races = state.races.filter((r) => r.sport === req.query.get('sport'));
+  return [...new Set(races.map((r) => r.country ?? ''))].map((country) => ({
+    country,
+    raceCount: races.filter((r) => (r.country ?? '') === country).length,
+  }));
+});
 // Club sessions + gazette drafts (the composer links a recap to a session the member joined).
 const dayOffset = (d, hour = 7) => {
   const t = new Date();
@@ -742,6 +754,91 @@ route('GET', '/api/races', (req) => {
   const q = (req.query.get('q') ?? '').toLowerCase();
   const content = state.races.filter((r) => !q || r.title.toLowerCase().includes(q));
   return pagedModel(content);
+});
+// Race-day briefing: course summary per discipline, hourly forecast, zones and a gear list.
+route('GET', '/api/races/:id/briefing', (req) => {
+  const race = state.races.find((r) => r.id === req.params.id);
+  if (!race) throw new HttpError(404, 'Race not found');
+  const disciplines = { TRIATHLON: ['swim', 'bike', 'run'], RUNNING: ['run'], SWIMMING: ['swim'] }[
+    race.sport
+  ] ?? ['bike'];
+  const dist = {
+    swim: race.swimDistanceM ?? 1900,
+    bike: race.bikeDistanceM ?? 90000,
+    run: race.runDistanceM ?? 21100,
+  };
+  const date = race.scheduledDate ?? new Date().toISOString().slice(0, 10);
+  return {
+    race: { ...race, category: race.distanceCategory },
+    courses: disciplines.map((d) => ({
+      discipline: d,
+      distanceM: dist[d],
+      elevationGainM: d === 'swim' ? 0 : d === 'bike' ? 640 : 120,
+      elevationLossM: d === 'swim' ? 0 : d === 'bike' ? 630 : 118,
+      maxGradientPercent: d === 'swim' ? 0 : d === 'bike' ? 9.4 : 4.1,
+      avgGradientPercent: d === 'swim' ? 0 : 0.8,
+      keySegments:
+        d === 'bike'
+          ? [
+              {
+                startDistanceM: 32400,
+                endDistanceM: 35100,
+                gradientPercent: 7.2,
+                elevationGainM: 190,
+                label: 'Main climb',
+              },
+              {
+                startDistanceM: 61800,
+                endDistanceM: 63000,
+                gradientPercent: 9.4,
+                elevationGainM: 110,
+                label: 'Steep ramp',
+              },
+            ]
+          : [],
+      start: { lat: 52.64, lon: 5.06 },
+    })),
+    targetZones: [
+      {
+        sportType: 'CYCLING',
+        systemName: 'Coggan',
+        referenceType: 'FTP',
+        referenceName: 'FTP',
+        referenceUnit: 'W',
+        zones: [
+          { label: 'Z1', low: 0, high: 55 },
+          { label: 'Z2', low: 56, high: 75 },
+          { label: 'Z3', low: 76, high: 90 },
+          { label: 'Z4', low: 91, high: 105 },
+          { label: 'Z5', low: 106, high: 120 },
+        ],
+      },
+    ],
+    weather: {
+      latitude: 52.64,
+      longitude: 5.06,
+      timezone: 'Europe/Amsterdam',
+      source: 'Open-Meteo',
+      hourly: Array.from({ length: 24 }, (_, h) => ({
+        time: `${date}T${String(h).padStart(2, '0')}:00`,
+        temperatureC: 12 + Math.round(8 * Math.sin(((h - 6) / 24) * Math.PI)),
+        precipitationMm: h >= 15 && h <= 17 ? 0.6 : 0,
+        windSpeedKmh: 14 + (h % 5) * 2,
+        weatherCode: h < 9 ? 2 : h >= 15 && h <= 17 ? 61 : 1,
+      })),
+    },
+    gear: {
+      groups: [
+        { name: 'Swim', items: ['Wetsuit', 'Goggles (+ spare)', 'Swim cap', 'Anti-chafe'] },
+        {
+          name: 'Bike',
+          items: ['Bike + race wheels', 'Helmet', 'Shoes', 'Bottles', 'Gels ×6', 'Repair kit'],
+        },
+        { name: 'Run', items: ['Shoes', 'Race belt', 'Cap', 'Gels ×3'] },
+      ],
+    },
+    generatedAt: new Date().toISOString(),
+  };
 });
 collection('/api/races', 'races');
 route('GET', '/api/plans/active', () => null);

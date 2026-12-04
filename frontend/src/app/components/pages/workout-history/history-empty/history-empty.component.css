@@ -1,0 +1,108 @@
+:host {
+  display: block;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-xl) var(--space-md);
+  text-align: center;
+}
+
+.empty__icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: var(--space-sm);
+  border-radius: var(--radius-lg);
+  background: var(--accent-subtle);
+  color: var(--accent-text);
+}
+
+.empty__title {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  color: var(--text-color);
+}
+
+.empty__text {
+  margin: 0;
+  max-width: 300px;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.empty__ways {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  width: 100%;
+  max-width: 360px;
+  margin-top: var(--space-md);
+  text-align: left;
+}
+
+.way {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  font: inherit;
+  color: var(--text-color);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+button.way:hover:not(:disabled) {
+  background: var(--surface-hover);
+  border-color: var(--border-default, var(--glass-border));
+}
+
+button.way:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.way > svg {
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.way > svg.way__strava {
+  color: var(--strava-color);
+}
+
+/* The Strava import block brings its own padding. */
+.way--strava {
+  padding: 0;
+  cursor: default;
+}
+
+.way__text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.way__title {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.way__hint {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
