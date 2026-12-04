@@ -32,9 +32,9 @@ only = {x.strip() for x in args.only.split(",") if x.strip()}
 mongo = MongoClient(args.mongo)
 
 
-def reset_and_seed():
+def reset_and_seed(suffix):
     mongo.drop_database(args.db)
-    subprocess.run([sys.executable, os.path.join(HERE, "seed.py"), "--api", args.api, "--mongo", args.mongo, "--db", args.db],
+    subprocess.run([sys.executable, os.path.join(HERE, "seed.py"), "--api", args.api, "--mongo", args.mongo, "--db", args.db, "--suffix=" + suffix],
                    check=True)
     time.sleep(1)
 
@@ -106,7 +106,7 @@ def run(model, sc, ctx):
 results = []
 for model in args.models:
     if not args.no_reset:
-        reset_and_seed()
+        reset_and_seed("-" + model.replace("claude-", "").replace("-", ""))
     ctx = json.load(open(TOKENS))
     for sc in SCENARIOS:
         if only and sc["id"].split("-")[0] not in only and sc["id"] not in only:

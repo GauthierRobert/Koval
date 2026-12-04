@@ -16,20 +16,21 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--api", default="http://localhost:8080")
 ap.add_argument("--mongo", default="mongodb://localhost:27017")
 ap.add_argument("--db", default="training-planner")
+ap.add_argument("--suffix", default="", help="appended to persona ids so a reseed never hits backend caches keyed by user id")
 args = ap.parse_args()
 SECRET = os.environ["JWT_SECRET"]
 db = MongoClient(args.mongo)[args.db]
 now = dt.datetime.now(dt.timezone.utc)
 
 PERSONAS = {
-    "athlete": dict(_id="eval-athlete", displayName="Alice Martin", role="ATHLETE", ftp=250, weightKg=62,
+    "athlete": dict(_id="eval-athlete" + args.suffix, displayName="Alice Martin", role="ATHLETE", ftp=250, weightKg=62,
                     functionalThresholdPace=270, criticalSwimSpeed=100),
-    "athlete2": dict(_id="eval-athlete2", displayName="Bob Dupont", role="ATHLETE", ftp=290, weightKg=75,
+    "athlete2": dict(_id="eval-athlete2" + args.suffix, displayName="Bob Dupont", role="ATHLETE", ftp=290, weightKg=75,
                      functionalThresholdPace=255, criticalSwimSpeed=95),
-    "coach": dict(_id="eval-coach", displayName="Claire Coach", role="COACH", ftp=230, weightKg=58,
+    "coach": dict(_id="eval-coach" + args.suffix, displayName="Claire Coach", role="COACH", ftp=230, weightKg=58,
                   functionalThresholdPace=280, criticalSwimSpeed=105),
 }
-CLIENT_ID = "eval-mcp-client"
+CLIENT_ID = "eval-mcp-client" + args.suffix
 
 for key, p in PERSONAS.items():
     doc = dict(p, authProvider="GOOGLE", googleId=f"g-{p['_id']}", email=f"{p['_id']}@example.test",
