@@ -54,6 +54,8 @@ export class ConnectedAppsModalComponent implements OnInit, OnDestroy {
     if (event.data?.type !== 'ACCOUNT_LINKED') return;
     if (event.data.success) {
       this.authService.refreshUser();
+    } else if (event.data.error) {
+      this.toast.show(String(event.data.error), 'error');
     }
   };
 

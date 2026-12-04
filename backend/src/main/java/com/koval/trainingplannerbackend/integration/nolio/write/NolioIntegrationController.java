@@ -6,6 +6,7 @@ import com.koval.trainingplannerbackend.auth.User;
 import com.koval.trainingplannerbackend.auth.UserRepository;
 import com.koval.trainingplannerbackend.auth.UserService;
 import com.koval.trainingplannerbackend.config.exceptions.ValidationException;
+import com.koval.trainingplannerbackend.integration.nolio.NolioConnectionService;
 import com.koval.trainingplannerbackend.training.model.Training;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -21,35 +22,32 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.Map;
 
 /**
- * Endpoints for the Nolio write path: direct OAuth flow + workout push +
- * the user-level auto-sync toggle.
+ * Endpoints for the Nolio integration (API v2 partner app): OAuth connect/disconnect,
+ * workout push and the user-level auto-sync toggle.
  */
 @RestController
 @RequestMapping("/api/integration/nolio")
 public class NolioIntegrationController {
 
-    private static final org.slf4j.Logger log =
-            org.slf4j.LoggerFactory.getLogger(NolioIntegrationController.class);
-
-    private final NolioOAuthService oauthService;
+    private final NolioConnectionService connectionService;
     private final NolioPushService pushService;
-    private final NolioApiClient apiClient;
+    private final NolioOAuthService oauthService;
     private final UserService userService;
     private final UserRepository userRepository;
     private final OAuthStateSigner stateSigner;
 
-    public NolioIntegrationController(NolioOAuthService oauthService,
+    public NolioIntegrationController(NolioConnectionService connectionService,
                                       NolioPushService pushService,
-                                      NolioApiClient apiClient,
+                                      NolioOAuthService oauthService,
                                       UserService userService,
                                       UserRepository userRepository,
                                       OAuthStateSigner stateSigner) {
-        this.stateSigner = stateSigner;
-        this.oauthService = oauthService;
+        this.connectionService = connectionService;
         this.pushService = pushService;
-        this.apiClient = apiClient;
+        this.oauthService = oauthService;
         this.userService = userService;
         this.userRepository = userRepository;
+        this.stateSigner = stateSigner;
     }
 
     @GetMapping("/authorize")
@@ -59,50 +57,26 @@ public class NolioIntegrationController {
     }
 
     /**
-     * OAuth redirect target. {@code state} carries our HMAC-signed userId (set in /authorize).
-     * This endpoint is unauthenticated - see SecurityConfig - so the state signature is what
-     * proves the flow was started by that user.
+     * Completes the OAuth flow; called by the frontend page at {@code NOLIO_REDIRECT_URI}
+     * ({@code /auth/nolio/callback}). {@code state} carries our HMAC-signed userId (set in
+     * /authorize). Unauthenticated in SecurityConfig: the state signature proves which user
+     * started the flow.
      */
     @GetMapping("/callback")
     public ResponseEntity<Map<String, Object>> callback(@RequestParam String code,
                                                         @RequestParam String state) {
         String userId = stateSigner.verify(state)
                 .orElseThrow(() -> new ValidationException("Invalid or expired OAuth state", "INVALID_OAUTH_STATE"));
-        User user = userService.getUserById(userId);
-        NolioOAuthService.NolioTokenResponse tokens = oauthService.exchangeCodeForToken(code);
-        oauthService.applyTokens(user, tokens);
-        resolveNolioUserId(user, tokens.accessToken());
-        userRepository.save(user);
+        NolioConnectionService.Connection connection = connectionService.connect(userId, code);
         return ResponseEntity.ok(Map.of(
                 "connected", true,
-                "nolioUserId", user.getNolioUserId() == null ? "" : user.getNolioUserId()
-        ));
-    }
-
-    /**
-     * Nolio's token response carries no user identity, but inbound webhooks key on
-     * the Nolio user id — resolve it via /get/user/ while we hold a fresh token.
-     * Best-effort: a failure must not break the OAuth connect itself.
-     */
-    private void resolveNolioUserId(User user, String accessToken) {
-        if (user.getNolioUserId() != null || accessToken == null) return;
-        try {
-            user.setNolioUserId(apiClient.fetchNolioUserId(accessToken));
-        } catch (RuntimeException e) {
-            log.warn("Could not resolve Nolio user id for user {} — inbound webhooks won't match until reconnect: {}",
-                    user.getId(), e.getMessage());
-        }
+                "nolioUserId", connection.nolioUserId(),
+                "canPushWorkouts", connection.canPushWorkouts()));
     }
 
     @DeleteMapping
     public ResponseEntity<Void> disconnect() {
-        User user = userService.getUserById(SecurityUtils.getCurrentUserId());
-        user.setNolioAccessToken(null);
-        user.setNolioRefreshToken(null);
-        user.setNolioTokenExpiresAt(null);
-        user.setNolioUserId(null);
-        user.setNolioAutoSyncWorkouts(false);
-        userRepository.save(user);
+        connectionService.disconnect(SecurityUtils.getCurrentUserId());
         return ResponseEntity.noContent().build();
     }
 

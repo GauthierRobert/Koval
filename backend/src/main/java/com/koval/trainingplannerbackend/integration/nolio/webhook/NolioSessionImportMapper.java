@@ -1,7 +1,9 @@
 package com.koval.trainingplannerbackend.integration.nolio.webhook;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.koval.trainingplannerbackend.integration.nolio.NolioSports;
+import com.koval.trainingplannerbackend.auth.User;
+import com.koval.trainingplannerbackend.integration.nolio.NolioObjects;
+import com.koval.trainingplannerbackend.integration.nolio.NolioSportCatalog;
 import com.koval.trainingplannerbackend.training.history.CompletedSession;
 import com.koval.trainingplannerbackend.training.model.SportType;
 import org.springframework.stereotype.Component;
@@ -13,44 +15,62 @@ import java.time.format.DateTimeParseException;
 import java.util.List;
 
 /**
- * Maps an achieved workout from the direct Nolio API ({@code /get/training/})
- * to a {@link CompletedSession}. Nolio units: duration seconds, distance
- * kilometers, power watts.
+ * Maps a Nolio API v2 realized training ({@code GET real/trainings/{id}/}, also the
+ * {@code data.object} of {@code real.training.*} webhooks) to a {@link CompletedSession}.
+ * v2 quantities are {@code {value, unit}} objects, missing values are {@code null}, and
+ * rows from restricted connectors (Strava, Whoop) carry {@code null} measured fields.
+ * Power and heart-rate averages are read when present under their usual names.
  */
 @Component
 public class NolioSessionImportMapper {
 
-    public CompletedSession map(JsonNode workout) {
+    private final NolioSportCatalog sportCatalog;
+
+    public NolioSessionImportMapper(NolioSportCatalog sportCatalog) {
+        this.sportCatalog = sportCatalog;
+    }
+
+    public CompletedSession map(User user, JsonNode workout) {
         CompletedSession session = new CompletedSession();
-        session.setNolioActivityId(workout.path("nolio_id").asText(null));
-        session.setTitle(workout.path("name").asText("Nolio activity"));
-        session.setSportType(sportTypeName(workout.path("sport_id").asInt(-1)));
+        session.setNolioActivityId(workout.path("id").asText(null));
+        String name = NolioObjects.text(workout, "name");
+        session.setTitle(name != null ? name : "Nolio activity");
+        SportType sport = sportCatalog.toSportType(user, NolioObjects.sportId(workout));
+        session.setSportType(sport != null ? sport.name() : "OTHER");
         session.setCompletedAt(completedAt(workout));
         session.setSyntheticCompletion(false);
 
-        int duration = workout.path("duration").asInt(0);
+        Double durationSeconds = NolioObjects.seconds(workout.path("duration"));
+        int duration = durationSeconds != null ? (int) Math.round(durationSeconds) : 0;
         session.setTotalDurationSeconds(duration);
 
-        double distanceKm = workout.path("distance").asDouble(0);
-        if (distanceKm > 0) {
-            session.setTotalDistance(distanceKm * 1000.0);
+        Double meters = NolioObjects.meters(workout.path("distance"));
+        if (meters != null && meters > 0) {
+            session.setTotalDistance(meters);
             if (duration > 0) {
-                session.setAvgSpeed(distanceKm * 1000.0 / duration);
+                session.setAvgSpeed(meters / duration);
             }
         }
 
-        double avgWatt = workout.path("avg_watt").asDouble(0);
-        session.setAvgPower(avgWatt);
-        double np = workout.path("np").asDouble(0);
-        if (np > 0) {
+        Double avgPower = firstValue(workout, "avg_power", "avg_watts", "avg_watt");
+        if (avgPower != null && avgPower > 0) {
+            session.setAvgPower(avgPower);
+        }
+        Double np = firstValue(workout, "normalized_power", "np");
+        if (np != null && np > 0) {
             session.setNormalizedPower(np);
         }
-        int rpe = workout.path("rpe").asInt(0);
-        if (rpe > 0) {
-            session.setRpe(rpe);
+        Double avgHr = firstValue(workout, "avg_hr", "avg_heartrate", "avg_heart_rate");
+        if (avgHr != null && avgHr > 0) {
+            session.setAvgHR(avgHr);
         }
-        double tss = workout.path("load_coggan").asDouble(0);
-        if (tss > 0) {
+        Double rpe = NolioObjects.value(workout.path("debrief").path("rpe"));
+        if (rpe != null && rpe > 0) {
+            session.setRpe((int) Math.round(rpe));
+        }
+        Double tss = NolioObjects.value(workout.path("load").path("coggan"));
+        if (tss == null) tss = NolioObjects.value(workout.path("coggan_load"));
+        if (tss != null && tss > 0) {
             session.setTss(tss);
         }
 
@@ -64,6 +84,14 @@ public class NolioSessionImportMapper {
                     session.getTotalDistance() != null ? session.getTotalDistance() : 0)));
         }
         return session;
+    }
+
+    private static Double firstValue(JsonNode workout, String... fields) {
+        for (String field : fields) {
+            Double value = NolioObjects.value(workout.path(field));
+            if (value != null) return value;
+        }
+        return null;
     }
 
     /** Refreshes a previously imported session in place after an updated_event. */
@@ -80,6 +108,9 @@ public class NolioSessionImportMapper {
         if (fromNolio.getAvgPower() > 0) {
             target.setAvgPower(fromNolio.getAvgPower());
         }
+        if (fromNolio.getAvgHR() > 0) {
+            target.setAvgHR(fromNolio.getAvgHR());
+        }
         if (fromNolio.getNormalizedPower() != null) {
             target.setNormalizedPower(fromNolio.getNormalizedPower());
         }
@@ -91,18 +122,13 @@ public class NolioSessionImportMapper {
         }
     }
 
-    private static String sportTypeName(int nolioSportId) {
-        SportType sport = NolioSports.fromNolioSportId(nolioSportId);
-        return sport != null ? sport.name() : "OTHER";
-    }
-
     private static LocalDateTime completedAt(JsonNode workout) {
         String dateStart = workout.path("date_start").asText(null);
         if (dateStart == null || dateStart.isBlank()) return null;
         try {
             LocalDate date = LocalDate.parse(dateStart);
-            String hourStart = workout.path("hour_start").asText("");
-            if (!hourStart.isBlank()) {
+            String hourStart = NolioObjects.text(workout, "hour_start");
+            if (hourStart != null) {
                 return date.atTime(LocalTime.parse(hourStart));
             }
             return date.atStartOfDay();

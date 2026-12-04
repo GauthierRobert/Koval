@@ -170,17 +170,22 @@ races:
     web-search-per-hour: ${RACES_WEB_SEARCH_PER_HOUR:10}
     ai-complete-per-hour: ${RACES_AI_COMPLETE_PER_HOUR:20}
 
-# Nolio direct OAuth (push trainings + inbound webhook sync)
+# Nolio API v2 partner app (push trainings + inbound webhook sync).
+# Credentials come from Nolio > Settings > MCP and API (v2 partner app; v1 credentials are
+# refused by API v2). API v1 shuts down on 30 June 2027.
 nolio:
   client-id: ${NOLIO_CLIENT_ID:}
   client-secret: ${NOLIO_CLIENT_SECRET:}
-  auth-url: ${NOLIO_AUTH_URL:}
-  token-url: ${NOLIO_TOKEN_URL:}
-  api-base-url: ${NOLIO_API_BASE_URL:}
+  auth-url: ${NOLIO_AUTH_URL:https://www.nolio.io/api/authorize/}
+  token-url: ${NOLIO_TOKEN_URL:https://www.nolio.io/api/token/}
+  deauthorize-url: ${NOLIO_DEAUTHORIZE_URL:https://www.nolio.io/api/deauthorize/}
+  # New name on purpose: a previously mounted NOLIO_API_BASE_URL secret holds the v1 base URL.
+  api-base-url: ${NOLIO_API_V2_BASE_URL:https://www.nolio.io/api/v2}
   redirect-uri: ${NOLIO_REDIRECT_URI:http://localhost:4200/auth/nolio/callback}
-  scope: ${NOLIO_SCOPE:workouts:write}
-  # Static shared secret Nolio sends in the X-Nolio-Key header of webhook calls.
-  webhook-key: ${NOLIO_WEBHOOK_KEY:}
+  # Space-separated v2 scopes; the app must hold them in the Nolio portal (new apps get :read only).
+  scope: ${NOLIO_SCOPE:real:read planned:read planned:write planned:delete}
+  # Webhook signing secret (whsec_...) of the app's webhook, checked against Webhook-Signature.
+  webhook-secret: ${NOLIO_WEBHOOK_SECRET:}
 
 # Google OAuth2 Configuration
 # Create your app at: https://console.cloud.google.com/apis/credentials
