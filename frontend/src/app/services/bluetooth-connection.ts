@@ -3,25 +3,35 @@ import {
   BluetoothPlugin,
   BluetoothRemoteGATTCharacteristic,
   BluetoothRemoteGATTServer,
+  BluetoothRequestDeviceOptions,
   BluetoothUuid,
   DeviceConnectionState,
   DeviceRole,
   SensorReading,
 } from '../models/bluetooth-types.model';
 
-/** How to talk to one kind of sensor. */
-export interface SensorProfile {
+/** One way of reading a sensor: a service and the characteristic that notifies its data. */
+export interface SensorProtocol {
+  id: string;
   service: BluetoothUuid;
   characteristic: BluetoothUuid;
   /** Builds a fresh (possibly stateful) decoder; called again after every reconnect. */
   createDecoder(): (data: DataView, now: number) => SensorReading;
 }
 
+/** How to find and talk to one kind of sensor. */
+export interface SensorProfile {
+  /** Chooser filters; every service used later must be listed here or in optionalServices. */
+  request: BluetoothRequestDeviceOptions;
+  /** Supported protocols, best first: the first one the device exposes is used. */
+  protocols: readonly SensorProtocol[];
+}
+
 export interface SensorConnectionHooks {
   onReading(reading: SensorReading): void;
   onState(state: DeviceConnectionState): void;
   /** Extra setup once notifications run (e.g. FTMS control point). Failures are not fatal. */
-  onConnected?(server: BluetoothRemoteGATTServer): Promise<void>;
+  onConnected?(server: BluetoothRemoteGATTServer, protocol: SensorProtocol): Promise<void>;
   /** Link lost or device forgotten: drop anything derived from this device. */
   onDisconnected?(): void;
 }
@@ -71,7 +81,7 @@ export class SensorConnection {
     this.emit('scanning');
     let device: BluetoothDevice;
     try {
-      device = await bluetooth.requestDevice({ filters: [{ services: [this.profile.service] }] });
+      device = await bluetooth.requestDevice(this.profile.request);
     } catch (err) {
       if (generation !== this.generation) return;
       // NotFoundError here means the user closed the chooser: not an error worth showing.
@@ -110,11 +120,10 @@ export class SensorConnection {
     if (!gatt) throw new DOMException('No GATT server', 'NotSupportedError');
     this.emit(status);
     const server = await gatt.connect();
-    const service = await server.getPrimaryService(this.profile.service);
-    const characteristic = await service.getCharacteristic(this.profile.characteristic);
+    const { protocol, characteristic } = await this.resolve(server);
     if (generation !== this.generation) return;
 
-    this.decode = this.profile.createDecoder();
+    this.decode = protocol.createDecoder();
     this.characteristic = characteristic;
     characteristic.addEventListener('characteristicvaluechanged', this.onValue);
     await characteristic.startNotifications();
@@ -125,9 +134,24 @@ export class SensorConnection {
     if (this.hooks.onConnected) {
       // Control features are a bonus: a failure here must not cost us the data stream.
       await this.hooks
-        .onConnected(server)
+        .onConnected(server, protocol)
         .catch((err) => console.warn(`[bluetooth] ${this.role} extra setup failed`, err));
     }
+  }
+
+  /** Picks the first protocol the device exposes (e.g. FTMS before Tacx FE-C). */
+  private async resolve(server: BluetoothRemoteGATTServer) {
+    let lastError: unknown = new DOMException('No supported service', 'NotFoundError');
+    for (const protocol of this.profile.protocols) {
+      try {
+        const service = await server.getPrimaryService(protocol.service);
+        const characteristic = await service.getCharacteristic(protocol.characteristic);
+        return { protocol, characteristic };
+      } catch (err) {
+        lastError = err;
+      }
+    }
+    throw lastError;
   }
 
   private scheduleReconnect(): void {

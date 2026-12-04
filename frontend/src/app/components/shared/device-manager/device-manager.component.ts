@@ -72,7 +72,7 @@ export class DeviceManagerComponent {
   }
 
   toggleSimulation(active: boolean): void {
-    this.bluetoothService.toggleSimulation(active);
+    void this.bluetoothService.toggleSimulation(active);
   }
 
   onClose(): void {

@@ -2418,7 +2418,9 @@
     "ERG_STARTING": "Taking control of the trainer…",
     "ERG_ACTIVE": "Active",
     "ERG_ERROR": "The trainer refused the command; retrying",
-    "SIMULATION": "Simulate sensor data (no hardware)"
+    "SIMULATION": "Simulate a smart trainer and heart-rate strap (no hardware)",
+    "ERG_SUSPENDED": "Paused: cadence too low. Spin up to bring the load back",
+    "SIMULATED_HINT": "Virtual devices speak the real Bluetooth protocols, so ERG targets are applied as on a real trainer."
   },
   "INVITE_CODE": {
     "HEADING_INVITE": "Invite",
@@ -2607,7 +2609,8 @@
     "MORE_ACTIONS": "More actions",
     "BTN_DELETE": "Delete workout",
     "CONFIRM_DELETE": "Delete \"{{title}}\"? This cannot be undone.",
-    "SET_REST": "rest"
+    "SET_REST": "rest",
+    "BTN_RIDE_ON_TRAINER": "Ride on trainer"
   },
   "CREATE_WITH_AI": {
     "TAB_CREATE_WITH_AI": "Create with AI",

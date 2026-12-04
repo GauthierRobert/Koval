@@ -2,12 +2,15 @@ import { DestroyRef, inject, Injectable } from '@angular/core';
 import { BehaviorSubject, interval, Subscription } from 'rxjs';
 import {
   BluetoothRemoteGATTServer,
+  BluetoothRemoteGATTService,
   DEVICE_ROLES,
   DeviceConnectionState,
   DeviceRole,
   ErgState,
   NavigatorWithBluetooth,
   SensorReading,
+  TrainerCapabilities,
+  TrainerProtocol,
 } from '../models/bluetooth-types.model';
 import {
   CscDecoder,
@@ -15,43 +18,97 @@ import {
   parseHeartRate,
   parseIndoorBikeData,
 } from './bluetooth-parsers.util';
-import { SensorConnection, SensorProfile } from './bluetooth-connection';
-import { FTMS, FtmsController, parseCapabilities } from './ftms-control.util';
-import { LiveMetrics, SensorFusion, SensorSource } from './sensor-fusion.util';
+import { SensorConnection, SensorProfile, SensorProtocol } from './bluetooth-connection';
+import { ErgDriver, TrainerController } from './erg-driver';
+import { FTMS, FtmsController, parseCapabilities, parseMachineStatus } from './ftms-control.util';
+import { LiveMetrics, SensorFusion } from './sensor-fusion.util';
+import { FecController, parseFecData, TACX_FEC } from './tacx-fec.util';
+import type { VirtualSensors } from './virtual-trainer/virtual-sensors';
 
 export type { LiveMetrics } from './sensor-fusion.util';
 
+const HEART_RATE = 0x180d;
+const CYCLING_POWER = 0x1818;
+const CSC = 0x1816;
+const DEVICE_INFORMATION = 0x180a;
+
 const PROFILES: Record<DeviceRole, SensorProfile> = {
   trainer: {
-    service: FTMS.service,
-    characteristic: FTMS.indoorBikeData,
-    createDecoder: () => (data) => parseIndoorBikeData(data),
+    // Filtering on FTMS alone hides older Tacx units (FE-C over BLE only) from the chooser.
+    request: {
+      filters: [{ services: [FTMS.service] }, { services: [TACX_FEC.service] }],
+      optionalServices: [FTMS.service, TACX_FEC.service, CYCLING_POWER, CSC, DEVICE_INFORMATION],
+    },
+    protocols: [
+      {
+        id: 'ftms' satisfies TrainerProtocol,
+        service: FTMS.service,
+        characteristic: FTMS.indoorBikeData,
+        createDecoder: () => (data) => parseIndoorBikeData(data),
+      },
+      {
+        id: 'tacx-fec' satisfies TrainerProtocol,
+        service: TACX_FEC.service,
+        characteristic: TACX_FEC.rx,
+        createDecoder: () => (data) => parseFecData(data),
+      },
+    ],
   },
   heartRate: {
-    service: 0x180d,
-    characteristic: 0x2a37,
-    createDecoder: () => (data) => parseHeartRate(data),
+    request: { filters: [{ services: [HEART_RATE] }] },
+    protocols: [
+      {
+        id: 'heart-rate',
+        service: HEART_RATE,
+        characteristic: 0x2a37,
+        createDecoder: () => (data) => parseHeartRate(data),
+      },
+    ],
   },
   powerMeter: {
-    service: 0x1818,
-    characteristic: 0x2a63,
-    createDecoder: () => {
-      const decoder = new CyclingPowerDecoder();
-      return (data, now) => decoder.decode(data, now);
-    },
+    request: { filters: [{ services: [CYCLING_POWER] }] },
+    protocols: [
+      {
+        id: 'cycling-power',
+        service: CYCLING_POWER,
+        characteristic: 0x2a63,
+        createDecoder: () => {
+          const decoder = new CyclingPowerDecoder();
+          return (data, now) => decoder.decode(data, now);
+        },
+      },
+    ],
   },
   cadence: {
-    service: 0x1816,
-    characteristic: 0x2a5b,
-    createDecoder: () => {
-      const decoder = new CscDecoder();
-      return (data, now) => decoder.decode(data, now);
-    },
+    request: { filters: [{ services: [CSC] }] },
+    protocols: [
+      {
+        id: 'csc',
+        service: CSC,
+        characteristic: 0x2a5b,
+        createDecoder: () => {
+          const decoder = new CscDecoder();
+          return (data, now) => decoder.decode(data, now);
+        },
+      },
+    ],
   },
 };
 
-/** After a failed ERG command, wait this long before trying again. */
-const ERG_RETRY_MS = 5000;
+/** A trainer that streams data but takes no commands (ERG shows as unavailable). */
+function readOnlyTrainer(capabilities: TrainerCapabilities): TrainerController {
+  const refuse = () => Promise.reject(new Error('Trainer is not controllable'));
+  return {
+    capabilities,
+    setTargetPower: refuse,
+    release: refuse,
+    forgetControl: () => undefined,
+    dispose: () => undefined,
+  };
+}
+
+/** Roles the simulator fills with virtual devices. */
+const SIMULATED_ROLES: readonly DeviceRole[] = ['trainer', 'heartRate'];
 
 /**
  * Home-trainer and sensor hub over Web Bluetooth: pairs one device per role, merges their data
@@ -80,11 +137,8 @@ export class BluetoothService {
   private readonly simulatingSubject = new BehaviorSubject<boolean>(false);
   readonly simulating$ = this.simulatingSubject.asObservable();
 
-  private readonly ergSubject = new BehaviorSubject<ErgState>({
-    enabled: true,
-    status: 'off',
-    targetWatts: null,
-  });
+  private readonly erg = new ErgDriver((state) => this.ergSubject.next(state));
+  private readonly ergSubject = new BehaviorSubject<ErgState>(this.erg.current);
   readonly ergState$ = this.ergSubject.asObservable();
 
   private readonly showDeviceManagerSubject = new BehaviorSubject<boolean>(false);
@@ -92,15 +146,11 @@ export class BluetoothService {
 
   private readonly connections: Record<DeviceRole, SensorConnection>;
   private heartbeat: Subscription | null = null;
-  private simulation: Subscription | null = null;
-
-  private trainerControl: FtmsController | null = null;
-  /** Target the workout wants right now (null = no target, pedal freely). */
-  private desiredTarget: number | null = null;
-  /** What the trainer was last told: a wattage, 'released', or null when unknown. */
-  private appliedTarget: number | 'released' | null = null;
-  private ergBusy = false;
-  private ergRetryAt = 0;
+  /** Virtual devices behind the "simulate" switch, and the roles they currently fill. */
+  private virtual: VirtualSensors | null = null;
+  private readonly simulatedRoles = new Set<DeviceRole>();
+  /** Bumped on every simulation toggle so a slow toggle cannot undo a newer one. */
+  private simulationGeneration = 0;
 
   constructor() {
     this.connections = Object.fromEntries(
@@ -122,6 +172,12 @@ export class BluetoothService {
     this.showDeviceManagerSubject.next(show ?? !this.showDeviceManagerSubject.value);
   }
 
+  /** True when something (real or simulated) feeds live data: no need to pair first. */
+  get hasLiveSource(): boolean {
+    const devices = this.devicesSubject.value;
+    return this.isSimulating || DEVICE_ROLES.some((r) => devices[r].status !== 'disconnected');
+  }
+
   /** Opens the browser device chooser for this role. Call from a click handler. */
   async pair(role: DeviceRole): Promise<void> {
     if (!this.bluetooth || !this.isSupported) {
@@ -132,42 +188,68 @@ export class BluetoothService {
       });
       return;
     }
+    this.releaseSimulatedRole(role);
     await this.connections[role].pair(this.bluetooth);
   }
 
   forget(role: DeviceRole): void {
+    this.releaseSimulatedRole(role);
     this.connections[role].forget();
   }
 
   disconnectAll(): void {
+    void this.toggleSimulation(false);
     DEVICE_ROLES.forEach((role) => this.connections[role].forget());
-    this.toggleSimulation(false);
   }
 
-  toggleSimulation(active: boolean): void {
-    this.simulation?.unsubscribe();
-    this.simulation = null;
-    this.simulatingSubject.next(active);
-    if (active) {
-      this.simulation = interval(1000).subscribe(() => this.ingest('simulation', this.simulate()));
-    } else {
-      this.fusion.clear('simulation');
+  /**
+   * Simulation pairs a virtual smart trainer and heart-rate strap that speak the real GATT
+   * protocols (FTMS, Heart Rate), so the whole stack runs as with hardware: pairing,
+   * notifications, decoding, ERG commands. Roles with a real device keep it.
+   */
+  async toggleSimulation(active: boolean): Promise<void> {
+    const generation = ++this.simulationGeneration;
+    for (const role of [...this.simulatedRoles]) {
+      this.simulatedRoles.delete(role);
+      this.connections[role].forget();
     }
-    this.refreshHeartbeat();
-    this.publish();
+    this.virtual?.dispose();
+    this.virtual = null;
+    this.simulatingSubject.next(active);
+    if (!active) return;
+
+    const { VirtualSensors } = await import('./virtual-trainer/virtual-sensors');
+    if (generation !== this.simulationGeneration) return;
+    const virtual = new VirtualSensors();
+    this.virtual = virtual;
+    const devices = this.devicesSubject.value;
+    for (const role of SIMULATED_ROLES) {
+      if (devices[role].status !== 'disconnected') continue; // a real device wins
+      this.simulatedRoles.add(role);
+      await this.connections[role].pair(virtual.bluetooth);
+      if (generation !== this.simulationGeneration) return;
+    }
   }
 
   /** Turns ERG mode on or off; when off the trainer behaves like a flat road. */
   setErgEnabled(enabled: boolean): void {
-    this.patchErg({ enabled });
-    this.appliedTarget = null;
-    this.applyErg();
+    this.erg.setEnabled(enabled);
   }
 
   /** Sets the power the trainer should hold (watts), or null for no target. */
   setTargetPower(watts: number | null): void {
-    this.desiredTarget = watts === null ? null : Math.round(watts);
-    this.applyErg();
+    this.erg.setTarget(watts);
+  }
+
+  /** Pairing a real device into a simulated role ends the simulation for that role. */
+  private releaseSimulatedRole(role: DeviceRole): void {
+    if (!this.simulatedRoles.delete(role)) return;
+    this.connections[role].forget();
+    if (this.simulatedRoles.size === 0) {
+      this.virtual?.dispose();
+      this.virtual = null;
+      this.simulatingSubject.next(false);
+    }
   }
 
   private createConnection(role: DeviceRole): SensorConnection {
@@ -176,15 +258,20 @@ export class BluetoothService {
       onState: (state) => this.setDeviceState(state),
       onDisconnected: () => {
         this.fusion.clear(role);
-        if (role === 'trainer') this.dropTrainerControl();
+        if (role === 'trainer') this.erg.detach();
         this.publish();
       },
-      onConnected: role === 'trainer' ? (server) => this.setupTrainerControl(server) : undefined,
+      onConnected:
+        role === 'trainer'
+          ? (server, protocol) => this.setupTrainerControl(server, protocol)
+          : undefined,
     });
   }
 
-  private ingest(source: SensorSource, reading: SensorReading): void {
-    this.fusion.update(source, reading, Date.now());
+  private ingest(source: DeviceRole, reading: SensorReading): void {
+    const now = Date.now();
+    this.fusion.update(source, reading, now);
+    if (reading.cadence !== undefined) this.erg.onCadence(this.fusion.snapshot(now).cadence);
     this.publish();
   }
 
@@ -200,8 +287,7 @@ export class BluetoothService {
   /** Re-publishes once a second while anything is live, so dropped sensors decay to zero. */
   private refreshHeartbeat(): void {
     const devices = this.devicesSubject.value;
-    const live =
-      this.isSimulating || DEVICE_ROLES.some((r) => devices[r].status !== 'disconnected');
+    const live = DEVICE_ROLES.some((r) => devices[r].status !== 'disconnected');
     if (live && !this.heartbeat) {
       this.heartbeat = interval(1000).subscribe(() => this.publish());
     } else if (!live && this.heartbeat) {
@@ -211,10 +297,19 @@ export class BluetoothService {
     }
   }
 
-  // ── ERG / FTMS control ─────────────────────────────────────────────────────
+  // ── Trainer control (ERG) ─────────────────────────────────────────────────
 
-  private async setupTrainerControl(server: BluetoothRemoteGATTServer): Promise<void> {
-    this.dropTrainerControl();
+  private async setupTrainerControl(
+    server: BluetoothRemoteGATTServer,
+    protocol: SensorProtocol,
+  ): Promise<void> {
+    this.erg.detach();
+    if (protocol.id === 'tacx-fec') {
+      const service = await server.getPrimaryService(TACX_FEC.service);
+      this.erg.attach(new FecController(await service.getCharacteristic(TACX_FEC.tx)));
+      return;
+    }
+
     const service = await server.getPrimaryService(FTMS.service);
     const readOptional = async (uuid: number) => {
       try {
@@ -228,7 +323,7 @@ export class BluetoothService {
       await readOptional(FTMS.supportedPowerRange),
     );
     if (!capabilities.controllable) {
-      this.patchErg({ status: 'unavailable' });
+      this.erg.attach(readOnlyTrainer(capabilities));
       return;
     }
     const controller = new FtmsController(
@@ -236,74 +331,22 @@ export class BluetoothService {
       capabilities,
     );
     await controller.init();
-    this.trainerControl = controller;
-    this.appliedTarget = null;
-    this.ergRetryAt = 0;
-    this.applyErg();
+    await this.watchMachineStatus(service);
+    this.erg.attach(controller);
   }
 
-  private dropTrainerControl(): void {
-    this.trainerControl?.dispose();
-    this.trainerControl = null;
-    this.appliedTarget = null;
-    this.ergBusy = false;
-    this.patchErg({ status: 'off', targetWatts: null });
-  }
-
-  /** Brings the trainer in line with the desired target; one command in flight at a time. */
-  private applyErg(): void {
-    const control = this.trainerControl;
-    if (!control || this.ergBusy || Date.now() < this.ergRetryAt) return;
-
-    const { enabled } = this.ergSubject.value;
-    const wanted: number | 'released' =
-      enabled && control.capabilities.powerTarget && this.desiredTarget !== null
-        ? this.desiredTarget
-        : 'released';
-    if (wanted === this.appliedTarget) return;
-
-    this.ergBusy = true;
-    if (this.appliedTarget === null) this.patchErg({ status: 'starting' });
-    const command = wanted === 'released' ? control.release() : control.setTargetPower(wanted);
-    command
-      .then(() => {
-        if (this.trainerControl !== control) return;
-        this.appliedTarget = wanted;
-        this.patchErg({
-          status: !control.capabilities.powerTarget ? 'unavailable' : enabled ? 'active' : 'off',
-          targetWatts: wanted === 'released' ? null : wanted,
-        });
-      })
-      .catch((err) => {
-        if (this.trainerControl !== control) return;
-        console.warn('[bluetooth] ERG command failed', err);
-        this.appliedTarget = null;
-        this.ergRetryAt = Date.now() + ERG_RETRY_MS;
-        this.patchErg({ status: 'error' });
-      })
-      .finally(() => {
-        if (this.trainerControl !== control) return;
-        this.ergBusy = false;
-        // The target may have moved while we waited (ramps change every second).
-        this.applyErg();
+  /** Optional characteristic: tells us when another app takes control of the trainer. */
+  private async watchMachineStatus(service: BluetoothRemoteGATTService): Promise<void> {
+    try {
+      const status = await service.getCharacteristic(FTMS.machineStatus);
+      status.addEventListener('characteristicvaluechanged', (event) => {
+        const value = (event.target as unknown as { value?: DataView }).value;
+        const op = value ? parseMachineStatus(value) : null;
+        if (op !== null) this.erg.onMachineStatus(op);
       });
-  }
-
-  private patchErg(patch: Partial<ErgState>): void {
-    this.ergSubject.next({ ...this.ergSubject.value, ...patch });
-  }
-
-  /** Plausible rider data for demos and testing without hardware; follows the ERG target. */
-  private simulate(): SensorReading {
-    const target =
-      this.ergSubject.value.enabled && this.desiredTarget !== null ? this.desiredTarget : 200;
-    const jitter = (spread: number) => Math.random() * spread * 2 - spread;
-    const power = Math.max(0, Math.round(target + jitter(8)));
-    return {
-      power,
-      cadence: Math.round(88 + jitter(3)),
-      speed: Math.round((20 + power / 12 + jitter(0.5)) * 10) / 10,
-      heartRate: Math.round(95 + power / 4 + jitter(2)),
-    };
+      await status.startNotifications();
+    } catch {
+      // Not every trainer exposes it; control loss is still caught by "control not permitted".
+    }
   }
 }

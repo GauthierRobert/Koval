@@ -6,7 +6,6 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 The following areas are **disabled until further discussion**. Do not propose changes, refactors, or task scoping that depends on them, and do not include them when summarizing what the app does:
 
-- **Bluetooth / live training** — Web Bluetooth integration (`bluetooth.service.ts`, `bluetooth-parsers.util.ts`, `workout-execution.service.ts`, active-session flow). Treat the "Bluetooth (Web Bluetooth API)" section below as historical.
 - **Club gazette** — hidden from the UI (no club tab; `/clubs/:id/gazette` falls back to sessions). The `club-gazette-tab/` components, `club-gazette.service.ts` and the backend `club/gazette/` package stay in place but are not reachable. Don't link to it, mention it in copy, or build on it.
 - **Internal chat assistant** — the in-app AI chat (`/api/ai/chat`, `/api/ai/chat/stream`, the `ai/` backend package's chat surface, `chat-sse.service.ts`, AI streaming UI). The **MCP server (`mcp/`) is NOT disabled** — external Claude clients via `/mcp/sse` remain in scope. The router/specialist agents and `@Tool` adapters under `ai/tools/` are also out of scope while the internal chat is paused.
 
@@ -14,7 +13,7 @@ If a task touches these areas, pause and confirm with the user before proceeding
 
 ## Project Overview
 
-**Koval Training Planner AI** is a full-stack application for cycling/triathlon athletes and coaches. It combines multi-sport workout/plan/race/zone/club management and an MCP server that exposes these capabilities to external Claude clients. (AI-powered in-app chat and Bluetooth-driven live training exist in the codebase but are currently **disabled** — see "Disabled features" above.)
+**Koval Training Planner AI** is a full-stack application for cycling/triathlon athletes and coaches. It combines multi-sport workout/plan/race/zone/club management and an MCP server that exposes these capabilities to external Claude clients. Cycling workouts can be ridden on a smart trainer from the browser (Web Bluetooth, ERG mode). (The AI-powered in-app chat exists in the codebase but is currently **disabled**; see "Disabled features" above.)
 
 Monorepo layout:
 - `backend/` — Spring Boot 4.2.0, Java 25, MongoDB, Spring AI 2.1.0 (Anthropic). Package root: `com.koval.trainingplannerbackend`.
@@ -141,18 +140,21 @@ API failures: there are no mock data fallbacks. When the backend is unreachable,
 
 PWA: Angular service worker (`ngsw-config.json`) + custom `custom-sw.js` for push notifications via Firebase. `pwa-install.service.ts` handles install prompts.
 
-### Bluetooth (Web Bluetooth API) — **DISABLED**
+### Home trainer (Web Bluetooth API)
 
-> Disabled until further discussion. Kept here as reference only — do not extend or rely on this feature.
+Entry points: "Ride on trainer" on a cycling workout (`workout-visualization`) and "Start training" on a pending cycling workout (`workout-detail-modal`). Both call `WorkoutExecutionService.startWorkout`, which opens the device manager when nothing is paired. Protocol notes, the brand matrix and what Garmin needs are in `docs/home-trainer.md`.
 
-Home-trainer integration (all under `frontend/src/app/services/`, pure logic unit-tested):
-- `bluetooth.service.ts` — pairs one device per role (`trainer` FTMS, `heartRate`, `powerMeter`, `cadence` CSC), exposes `metrics$`, `devices$`, `ergState$`, simulation mode, and ERG (`setTargetPower`). Opened via the Devices button in the live dashboard (`device-manager` overlay).
-- `bluetooth-connection.ts` — one paired sensor: notifications + auto-reconnect with back-off after link drops.
+All under `frontend/src/app/services/`, pure logic unit-tested:
+- `bluetooth.service.ts` — pairs one device per role (`trainer`, `heartRate`, `powerMeter`, `cadence` CSC), exposes `metrics$`, `devices$`, `ergState$`, simulation mode, and ERG (`setTargetPower`). The trainer chooser accepts FTMS **or** the Tacx FE-C-over-BLE service (older Tacx units); FTMS wins when both exist. Opened via the Devices button in the live dashboard (`device-manager` overlay).
+- `bluetooth-connection.ts` — one paired sensor: protocol selection, notifications + auto-reconnect with back-off after link drops.
+- `erg-driver.ts` — `ErgDriver` keeps the trainer in line with the wanted target (one command in flight, sent only on change, re-sent after reconnect or FTMS "control permission lost", back-off on failure) and `LowCadenceGuard` releases the load below 45 rpm for 3 s (ERG death spiral) until the rider spins above 65 rpm.
+- `tacx-fec.util.ts` — ANT+ FE-C pages over BLE (page 16/25 data, page 49 target power, page 51 track resistance) and `FecController`.
 - `bluetooth-parsers.util.ts` — spec-compliant decoders (Indoor Bike Data, HR, Cycling Power, CSC) with bounds checks; cadence/speed from cumulative revolutions.
 - `ftms-control.util.ts` — FTMS control point (request control, target power, flat simulation, reset), serialized and awaiting each indication.
 - `sensor-fusion.util.ts` — merges sources by priority (power meter > trainer, chest strap > trainer HR) and zeroes stale data after 3 s. `LiveMetrics.speed` is km/h; summaries, the backend and FIT use m/s.
 - `workout-execution.service.ts` + `workout-recording.ts` + `workout-session.util.ts` — wall-clock 1 Hz recording (catches up when background tabs throttle timers, auto-pauses after a suspend), ERG targets from the athlete FTP, block summaries, auto-save on finish with retry, screen wake lock, and crash recovery from a `localStorage` checkpoint (`workout-recovery.util.ts`).
 - `fit-export.service.ts` — FIT activity with per-sample timestamps (pauses = elapsed > timer time); uploaded after save so the backend recomputes metrics.
+- `virtual-trainer/` — byte-level virtual GATT peripherals (`VirtualSmartTrainer` with FTMS and/or Tacx FE-C, `VirtualHeartRateStrap`, `VirtualBluetooth` as `navigator.bluetooth`) with a rider/road physics model. They enforce browser rules (allowed services, CCCD before control-point writes, one GATT op at a time). Used by the in-app "Simulate" switch (lazy chunk), by `bluetooth.service.spec.ts` / `home-trainer-ride.integration.spec.ts`, and injected into the browser by `e2e-smoke/home-trainer.spec.ts`. Test new trainer behaviour against them, not hand-written mocks.
 
 ### MCP server vs end-user skills
 

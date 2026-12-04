@@ -45,6 +45,7 @@ export class LiveDashboardComponent implements AfterViewInit, OnDestroy {
 
   state$ = this.executionService.state$;
   metrics$ = this.bluetoothService.metrics$;
+  ergState$ = this.bluetoothService.ergState$;
   ftp$ = this.trainingService.ftp$;
   showGame = false;
   isPipActive = false;
@@ -215,7 +216,7 @@ export class LiveDashboardComponent implements AfterViewInit, OnDestroy {
   }
 
   private activateDemoMode(): void {
-    this.bluetoothService.toggleSimulation(true);
+    void this.bluetoothService.toggleSimulation(true);
     if (this.executionService.currentState.training) return;
     this.trainingService.loadTrainings();
     this.trainingService.trainings$
