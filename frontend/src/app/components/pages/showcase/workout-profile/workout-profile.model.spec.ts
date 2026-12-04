@@ -1,55 +1,77 @@
 import { describe, expect, it } from 'vitest';
+import { parseNotation, parseNotationToSets } from '../../../../services/workout-notation-parser';
 import {
-  DEMO_SESSION,
-  formatClock,
-  intensityFactor,
-  mainSetSpan,
+  DEMO_NOTATION,
+  cadenceLane,
+  describeElement,
+  formatShort,
+  setBrackets,
+  summarize,
   timeTicks,
   toBars,
-  trainingStressScore,
   zoneOf,
 } from './workout-profile.model';
 
 describe('workout-profile model', () => {
-  it('gives one hour at FTP an IF of 1 and 100 TSS', () => {
-    const hourAtFtp = [{ seconds: 3600, start: 100 }];
-    expect(intensityFactor(hourAtFtp)).toBeCloseTo(1, 5);
-    expect(trainingStressScore(hourAtFtp)).toBeCloseTo(100, 5);
+  const blocks = parseNotation(DEMO_NOTATION).blocks;
+
+  it('summarizes the demo session from the real notation parser', () => {
+    expect(summarize(DEMO_NOTATION, 280)).toEqual(
+      expect.objectContaining({
+        durationSeconds: 5580,
+        tss: 97,
+        intensity: 0.79,
+        blockCount: 37,
+        setCount: 4,
+        // 3×1′ openers + 6×2′ overs + 6×10″ sprints
+        aboveFtpSeconds: 180 + 720 + 60,
+      }),
+    );
   });
 
-  it('computes the demo session metrics from its blocks', () => {
-    expect(formatClock(DEMO_SESSION.reduce((s, b) => s + b.seconds, 0))).toBe('1:23:00');
-    expect(intensityFactor(DEMO_SESSION)).toBeCloseTo(0.82, 2);
-    expect(Math.round(trainingStressScore(DEMO_SESSION))).toBe(94);
+  it('maps % of FTP to the seven Coggan zones', () => {
+    expect([50, 70, 88, 105, 110, 150, 151].map(zoneOf)).toEqual([1, 2, 3, 4, 5, 6, 7]);
   });
 
-  it('maps % of FTP to zones', () => {
-    expect([50, 70, 88, 105, 110].map(zoneOf)).toEqual([1, 2, 3, 4, 5]);
+  it('draws ramps with a clip path and marks free rides', () => {
+    const bars = toBars(blocks);
+    expect(bars[0].clipPath).toBe('polygon(0 40%, 100% 0%, 100% 100%, 0 100%)');
+    expect(bars[1].clipPath).toBeNull();
+    expect(bars.filter((b) => b.free)).toHaveLength(1);
   });
 
-  it('clips ramps and leaves steady blocks unclipped', () => {
-    const [ramp, steady] = toBars([
-      { seconds: 600, start: 50, end: 100 },
-      { seconds: 300, start: 80 },
+  it('brackets each top-level set and describes nested ones', () => {
+    const brackets = setBrackets(parseNotationToSets(DEMO_NOTATION));
+    expect(brackets.map((b) => b.label)).toEqual([
+      '3 × (1′ 110%, 1′ 50%)',
+      '2 × (3 × (2′ 105%, 1′ 92%), 5′ 55%)',
+      '6 × (2′20″ 88%, 10″ 150%)',
     ]);
-    expect(ramp.clipPath).toBe('polygon(0 50%, 100% 0%, 100% 100%, 0 100%)');
-    expect(steady.clipPath).toBeNull();
+    expect(brackets.map((b) => b.row)).toEqual([0, 1, 0]);
+    expect(brackets[0].leftPct).toBeCloseTo((900 / 5580) * 100, 5);
   });
 
-  it('brackets the main set from its first block to its last effort', () => {
-    const span = mainSetSpan(DEMO_SESSION);
-    expect(span.leftPct).toBeCloseTo((900 / 4980) * 100, 5);
-    expect(span.widthPct).toBeCloseTo((2640 / 4980) * 100, 5);
+  it('only labels cadence segments wide enough to read', () => {
+    const labelled = cadenceLane(blocks)
+      .filter((s) => s.showLabel)
+      .map((s) => s.rpm);
+    expect(labelled).toEqual([90, 95]);
+  });
+
+  it('formats workout shorthand', () => {
+    expect([10, 120, 140].map(formatShort)).toEqual(['10″', '2′', '2′20″']);
+    expect(describeElement({ type: 'FREE', label: 'Free', durationSeconds: 360 })).toBe('6′ free');
   });
 
   it('labels ticks as h:mm', () => {
-    expect(timeTicks(DEMO_SESSION, 900).map((t) => t.label)).toEqual([
+    expect(timeTicks(blocks, 900).map((t) => t.label)).toEqual([
       '0:00',
       '0:15',
       '0:30',
       '0:45',
       '1:00',
       '1:15',
+      '1:30',
     ]);
   });
 });

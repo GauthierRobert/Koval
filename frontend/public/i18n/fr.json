@@ -2992,8 +2992,8 @@
     "SPEC_CLAUDE_VALUE": "Claude, via un connecteur MCP",
     "SPEC_APP": "App",
     "SPEC_APP_VALUE": "Web, installable sur mobile et ordinateur",
-    "PROFILE_TITLE": "Mardi — seuil 4 × 8′",
-    "PROFILE_ALT": "Profil de puissance d'une séance au seuil : échauffement progressif, quatre intervalles de 8 minutes à 105 % de la FTP avec 4 minutes de récupération, un bloc de 10 minutes à 88 % et un retour au calme progressif.",
+    "PROFILE_TITLE": "Samedi — simulation de course gravel",
+    "PROFILE_ALT": "Profil de puissance d'une simulation de course gravel de 93 minutes : échauffement progressif à 90 tr/min, trois activations d'une minute à 110 % de la FTP, deux séries de trois fois 2 minutes à 105 % alternées avec 1 minute à 92 %, une rampe de 85 à 100 %, six sprints de 10 secondes à 150 % dans un bloc sweet spot, un bloc libre et un retour au calme progressif.",
     "METRIC_DURATION": "Durée",
     "TRANSCRIPT_LABEL": "Exemple de conversation",
     "TRANSCRIPT_YOU": "Vous",
@@ -3007,7 +3007,12 @@
     "MODULE_BUILDER_LABEL": "Éditeur d'entraînement",
     "MODULE_BUILDER_TITLE": "Éditeur de blocs",
     "MODULE_BUILDER_COPY": "Tapez 4x(5min @ 105%, 3min @ 60%) ou glissez des blocs. Rampes, répétitions et roulage libre, pour le vélo, la course, la natation et les enchaînements.",
-    "MODULE_BUILDER_ALT": "Éditeur d'entraînement Koval avec la frise des blocs et les cibles de puissance."
+    "MODULE_BUILDER_ALT": "Éditeur d'entraînement Koval avec la frise des blocs et les cibles de puissance.",
+    "PROFILE_STRUCTURE": "{{blocks}} blocs · {{sets}} séries répétées, dont une imbriquée",
+    "PROFILE_FREE": "Libre",
+    "PROFILE_NOTATION_LABEL": "Saisi dans l'éditeur d'entraînement comme",
+    "METRIC_WORK": "Travail",
+    "METRIC_ABOVE_FTP": "Au-dessus de la FTP"
   },
   "TRAINING_TYPE": {
     "VO2MAX": "VO2max",

@@ -1,23 +1,25 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { TranslateModule } from '@ngx-translate/core';
+import { parseNotation, parseNotationToSets } from '../../../../services/workout-notation-parser';
 import {
-  DEMO_SESSION,
+  DEMO_NOTATION,
   PROFILE_MAX_PCT,
+  cadenceLane,
   formatClock,
-  intensityFactor,
-  mainSetSpan,
+  setBrackets,
+  summarize,
   timeTicks,
   toBars,
-  trainingStressScore,
 } from './workout-profile.model';
 
-/** Demo FTP used to turn the session's intensity into watts. */
+/** Demo FTP used to turn the session's intensity into watts and kilojoules. */
 const DEMO_FTP_WATTS = 280;
 
 /**
- * Landing-page hero graphic: the power profile of a real Koval session, drawn from its blocks.
- * Duration, TSS, IF and NP are computed from the same blocks, not typed in.
+ * Landing-page hero graphic. The session is a single line of workout notation, parsed by the
+ * same parser the workout builder uses; bars, set brackets, cadence lane and metrics all come
+ * from that parse, nothing is drawn by hand.
  */
 @Component({
   selector: 'app-workout-profile',
@@ -28,14 +30,19 @@ const DEMO_FTP_WATTS = 280;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WorkoutProfileComponent {
-  readonly bars = toBars(DEMO_SESSION);
-  readonly ticks = timeTicks(DEMO_SESSION, 15 * 60);
-  readonly mainSet = mainSetSpan(DEMO_SESSION);
-  readonly ftpLinePct = (100 / PROFILE_MAX_PCT) * 100;
+  private readonly blocks = parseNotation(DEMO_NOTATION).blocks;
 
-  readonly duration = formatClock(DEMO_SESSION.reduce((sum, b) => sum + b.seconds, 0));
-  readonly intensity = intensityFactor(DEMO_SESSION);
-  readonly tss = trainingStressScore(DEMO_SESSION);
-  readonly normalizedPower = this.intensity * DEMO_FTP_WATTS;
+  readonly notation = DEMO_NOTATION;
+  readonly bars = toBars(this.blocks);
+  readonly cadence = cadenceLane(this.blocks);
+  readonly brackets = setBrackets(parseNotationToSets(DEMO_NOTATION));
+  readonly ticks = timeTicks(this.blocks, 15 * 60);
+  readonly ftpLinePct = (100 / PROFILE_MAX_PCT) * 100;
+  readonly zones = [1, 2, 3, 4, 5, 6, 7];
+
   readonly ftp = DEMO_FTP_WATTS;
+  readonly summary = summarize(DEMO_NOTATION, DEMO_FTP_WATTS);
+  readonly duration = formatClock(this.summary.durationSeconds);
+  readonly aboveFtp = formatClock(this.summary.aboveFtpSeconds);
+  readonly normalizedPower = this.summary.intensity * DEMO_FTP_WATTS;
 }
