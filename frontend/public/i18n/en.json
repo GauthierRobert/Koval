@@ -1125,14 +1125,27 @@
     "BTN_DOWNLOAD_FIT": "Download FIT",
     "BTN_DONE": "Done"
   },
-  "ZOMBIE_GAME": {
+  "GRANDMA_GAME": {
     "LABEL_TARGET": "Target: {{power}}W",
-    "WARNING_TOO_FAST": "Too fast! Relax!",
-    "ALT_CYCLIST": "cyclist",
-    "ALT_ZOMBIE": "zombie",
-    "GAME_OVER_TITLE": "Game over",
-    "GAME_OVER_DESC": "Stay focused on the workout!",
-    "BTN_RETURN_DASHBOARD": "Return to dashboard"
+    "LABEL_OVERTAKES": "Overtaken by grandma",
+    "LABEL_IN_ZONE": "In zone: {{time}}",
+    "GAP_AHEAD": "Grandma is {{gap}} m behind you",
+    "GAP_BEHIND": "Grandma is {{gap}} m ahead!",
+    "WARNING_TOO_FAST": "Too hard! Her rockets are on!",
+    "QUOTE_CHASING_1": "On your left, sweetie! 🛎️",
+    "QUOTE_CHASING_2": "My baguette is faster than you!",
+    "QUOTE_CHASING_3": "Did you forget to eat your soup?",
+    "QUOTE_CRUISING_1": "Slow down, young one, I have a hip!",
+    "QUOTE_CRUISING_2": "In my day we rode uphill both ways…",
+    "QUOTE_CRUISING_3": "Fine pace, dear. I am only warming up.",
+    "QUOTE_BOOSTING_1": "Nobody drops Grandma! 🚀",
+    "QUOTE_BOOSTING_2": "Turbo knitting mode: ON",
+    "QUOTE_BOOSTING_3": "Showing off? I can do that too.",
+    "QUOTE_BEATEN_1": "Better luck next time, dear. Want a biscuit?",
+    "GAME_OVER_TITLE": "Grandma wins!",
+    "BTN_REMATCH": "Rematch",
+    "BTN_RETURN_DASHBOARD": "Return to dashboard",
+    "WEBGL_UNAVAILABLE": "Your browser cannot display 3D graphics, so grandma is staying home today."
   },
   "WORKOUT_SELECTION": {
     "HEADER_TITLE": "Training",

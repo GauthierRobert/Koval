@@ -1,0 +1,69 @@
+<div class="game-viewport">
+  <div #stage class="stage"></div>
+
+  @if (webglFailed) {
+    <div class="game-overlay">
+      <p>{{ 'GRANDMA_GAME.WEBGL_UNAVAILABLE' | translate }}</p>
+      <button class="btn-ghost" (click)="closeGame()">
+        {{ 'GRANDMA_GAME.BTN_RETURN_DASHBOARD' | translate }}
+      </button>
+    </div>
+  } @else {
+    <div class="game-hud">
+      <div class="hud-card">
+        <div class="hud-label">{{ 'GRANDMA_GAME.LABEL_OVERTAKES' | translate }}</div>
+        <div class="overtakes" [attr.aria-label]="race.overtakes + '/' + overtakeSlots.length">
+          @for (slot of overtakeSlots; track slot) {
+            <span class="grandma-icon" [class.used]="slot < race.overtakes">👵</span>
+          }
+        </div>
+      </div>
+
+      <div class="hud-card zone-card" [attr.data-zone]="race.zone">
+        <div class="hud-label">
+          {{ 'GRANDMA_GAME.LABEL_TARGET' | translate: { power: targetPower } }}
+        </div>
+        <div class="current-power">{{ currentPower }}W</div>
+        <div class="hud-label">
+          {{ 'GRANDMA_GAME.LABEL_IN_ZONE' | translate: { time: minutesInZone } }}
+        </div>
+      </div>
+    </div>
+
+    <div class="gap-banner" [attr.data-zone]="race.zone">
+      @if (race.gap >= 0) {
+        {{ 'GRANDMA_GAME.GAP_AHEAD' | translate: { gap: race.gap | number: '1.0-0' } }}
+      } @else {
+        {{ 'GRANDMA_GAME.GAP_BEHIND' | translate: { gap: -race.gap | number: '1.0-0' } }}
+      }
+      @if (race.zone === 'over') {
+        <span class="warning">{{ 'GRANDMA_GAME.WARNING_TOO_FAST' | translate }}</span>
+      }
+    </div>
+
+    @if (bubble && !race.gameOver) {
+      <div class="speech-bubble" [style.left.px]="bubble.x" [style.top.px]="bubble.y">
+        {{ quoteKey | translate }}
+      </div>
+    }
+
+    @if (race.gameOver) {
+      <div class="game-overlay">
+        <div class="overlay-emoji">👵🚀🏆</div>
+        <h2>{{ 'GRANDMA_GAME.GAME_OVER_TITLE' | translate }}</h2>
+        <p>{{ 'GRANDMA_GAME.QUOTE_BEATEN_1' | translate }}</p>
+        <p class="score">
+          {{ 'GRANDMA_GAME.LABEL_IN_ZONE' | translate: { time: minutesInZone } }}
+        </p>
+        <div class="overlay-actions">
+          <button class="btn-primary" (click)="rematch()">
+            {{ 'GRANDMA_GAME.BTN_REMATCH' | translate }}
+          </button>
+          <button class="btn-ghost-neutral" (click)="closeGame()">
+            {{ 'GRANDMA_GAME.BTN_RETURN_DASHBOARD' | translate }}
+          </button>
+        </div>
+      </div>
+    }
+  }
+</div>

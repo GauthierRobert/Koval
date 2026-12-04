@@ -139,7 +139,7 @@
     <div class="graph-area">
       <canvas #canvas [hidden]="showGame"></canvas>
       @if (showGame && (metrics$ | async); as metrics) {
-        <app-zombie-game
+        <app-grandma-game
           [targetPower]="getTargetPower(state)"
           [currentPower]="metrics.power"
           (gameEnded)="showGame = false"

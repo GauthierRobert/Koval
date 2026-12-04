@@ -19,7 +19,7 @@ import {
 import { BluetoothService } from '../../../services/bluetooth.service';
 import { TrainingService } from '../../../services/training.service';
 import { Training } from '../../../models/training.model';
-import { ZombieGameComponent } from './zombie-game/zombie-game.component';
+import { GrandmaGameComponent } from './grandma-game/grandma-game.component';
 import { SessionSummaryComponent } from './session-summary/session-summary.component';
 import { PipService } from '../../../services/pip.service';
 import { HistoryService } from '../../../services/history.service';
@@ -30,7 +30,7 @@ import { filter, take } from 'rxjs/operators';
 @Component({
   selector: 'app-live-dashboard',
   standalone: true,
-  imports: [CommonModule, TranslateModule, ZombieGameComponent, SessionSummaryComponent],
+  imports: [CommonModule, TranslateModule, GrandmaGameComponent, SessionSummaryComponent],
   templateUrl: './live-dashboard.component.html',
   styleUrl: './live-dashboard.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

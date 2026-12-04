@@ -1125,14 +1125,27 @@
     "BTN_DOWNLOAD_FIT": "Télécharger FIT",
     "BTN_DONE": "Terminé"
   },
-  "ZOMBIE_GAME": {
-    "LABEL_TARGET": "Cible : {{power}}W",
-    "WARNING_TOO_FAST": "Trop vite ! relâche !",
-    "ALT_CYCLIST": "cycliste",
-    "ALT_ZOMBIE": "zombie",
-    "GAME_OVER_TITLE": "Game over",
-    "GAME_OVER_DESC": "Reste concentré sur la séance !",
-    "BTN_RETURN_DASHBOARD": "Retour au tableau de bord"
+  "GRANDMA_GAME": {
+    "LABEL_TARGET": "Cible : {{power}} W",
+    "LABEL_OVERTAKES": "Dépassé par mamie",
+    "LABEL_IN_ZONE": "Dans la zone : {{time}}",
+    "GAP_AHEAD": "Mamie est {{gap}} m derrière vous",
+    "GAP_BEHIND": "Mamie est {{gap}} m devant !",
+    "WARNING_TOO_FAST": "Trop fort ! Ses fusées s’allument !",
+    "QUOTE_CHASING_1": "À gauche, mon petit ! 🛎️",
+    "QUOTE_CHASING_2": "Ma baguette va plus vite que vous !",
+    "QUOTE_CHASING_3": "Vous avez oublié de manger votre soupe ?",
+    "QUOTE_CRUISING_1": "Doucement, la jeunesse, j’ai une prothèse de hanche !",
+    "QUOTE_CRUISING_2": "De mon temps, on montait les côtes dans les deux sens…",
+    "QUOTE_CRUISING_3": "Joli rythme, mon chou. Je m’échauffe à peine.",
+    "QUOTE_BOOSTING_1": "Personne ne lâche Mamie ! 🚀",
+    "QUOTE_BOOSTING_2": "Mode tricot turbo : ACTIVÉ",
+    "QUOTE_BOOSTING_3": "On frime ? Moi aussi je sais faire.",
+    "QUOTE_BEATEN_1": "Ce sera pour la prochaine fois, mon chou. Un petit biscuit ?",
+    "GAME_OVER_TITLE": "Mamie a gagné !",
+    "BTN_REMATCH": "Revanche",
+    "BTN_RETURN_DASHBOARD": "Retour au tableau de bord",
+    "WEBGL_UNAVAILABLE": "Votre navigateur ne peut pas afficher la 3D, mamie reste donc à la maison aujourd’hui."
   },
   "WORKOUT_SELECTION": {
     "HEADER_TITLE": "Entraînement",
