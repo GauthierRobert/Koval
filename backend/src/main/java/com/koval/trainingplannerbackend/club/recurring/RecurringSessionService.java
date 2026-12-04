@@ -13,6 +13,7 @@ import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundExcept
 import com.koval.trainingplannerbackend.config.exceptions.ValidationException;
 import org.springframework.stereotype.Service;
 
+import com.koval.trainingplannerbackend.training.model.Training;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -47,16 +48,18 @@ public class RecurringSessionService {
             authorizationService.requireAdminOrCoach(userId, clubId);
         }
 
-        if (req.linkedTrainingId() != null) {
-            trainingLinkService.requireReadableTraining(userId, req.linkedTrainingId());
-        }
+        // Every materialized session inherits the link, so the training is published to the club.
+        Training linkedTraining = req.linkedTrainingId() == null ? null
+                : trainingLinkService.requireLinkableTraining(userId, clubId, req.linkedTrainingId());
 
         RecurringSessionTemplate template = new RecurringSessionTemplate();
         template.setClubId(clubId);
         template.setCreatedBy(userId);
         template.setCreatedAt(LocalDateTime.now());
         SessionPropertyMapper.applyRequest(req, template);
-        return templateRepository.save(template);
+        RecurringSessionTemplate saved = templateRepository.save(template);
+        trainingLinkService.shareWithClub(linkedTraining, clubId);
+        return saved;
     }
 
     public RecurringSessionTemplate updateTemplate(String userId, String templateId,
@@ -64,12 +67,16 @@ public class RecurringSessionService {
         RecurringSessionTemplate template = templateRepository.findById(templateId)
                 .orElseThrow(() -> new ResourceNotFoundException("Template not found"));
         authorizationService.requireAdminOrCoach(userId, template.getClubId());
+        Training linkedTraining = null;
         if (req.linkedTrainingId() != null && !req.linkedTrainingId().equals(template.getLinkedTrainingId())) {
-            trainingLinkService.requireReadableTraining(userId, req.linkedTrainingId());
+            linkedTraining = trainingLinkService.requireLinkableTraining(
+                    userId, template.getClubId(), req.linkedTrainingId());
         }
 
         SessionPropertyMapper.applyRequest(req, template);
-        return templateRepository.save(template);
+        RecurringSessionTemplate saved = templateRepository.save(template);
+        trainingLinkService.shareWithClub(linkedTraining, template.getClubId());
+        return saved;
     }
 
     public int cancelFutureInstances(String userId, String clubId, String templateId, String reason) {

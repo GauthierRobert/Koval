@@ -87,9 +87,7 @@ public class SessionTrainingLinkService {
             enrichFromLinkedTraining(session);
         }
 
-        if (!isSharedWithClub(training, clubId)) {
-            trainingService.addClubIdToTraining(trainingId, clubId);
-        }
+        shareWithClub(training, clubId);
         ClubTrainingSession saved = sessionRepository.save(session);
         publishLinkChange(saved, true);
         return saved;
@@ -136,13 +134,15 @@ public class SessionTrainingLinkService {
     }
 
     /**
-     * Loads a training whose title/description may be copied onto a session: the caller must be
-     * able to read it.
+     * Shares {@code training} with {@code clubId} (idempotent). Call it once the session or
+     * template referencing the training is saved, after {@link #requireLinkableTraining} granted it:
+     * every club member browsing the session must be able to open its workout, not only those who
+     * already joined.
      */
-    public Training requireReadableTraining(String userId, String trainingId) {
-        Training training = trainingService.getTrainingById(trainingId);
-        trainingAccessService.verifyAccess(userId, training);
-        return training;
+    public void shareWithClub(Training training, String clubId) {
+        if (training != null && !isSharedWithClub(training, clubId)) {
+            trainingService.addClubIdToTraining(training.getId(), clubId);
+        }
     }
 
     private static boolean isSharedWithClub(Training training, String clubId) {
@@ -183,21 +183,6 @@ public class SessionTrainingLinkService {
     }
 
     GroupLinkedTraining resolveUserLinkedTraining(ClubTrainingSession session, Set<String> userGroupIds) {
-        List<GroupLinkedTraining> effective = session.getEffectiveLinkedTrainings();
-        if (effective.isEmpty()) return null;
-        // First: find entry matching user's group
-        for (GroupLinkedTraining glt : effective) {
-            if (glt.getClubGroupId() != null && userGroupIds.contains(glt.getClubGroupId())) {
-                return glt;
-            }
-        }
-        // Fall back: club-level entry (null clubGroupId)
-        for (GroupLinkedTraining glt : effective) {
-            if (glt.getClubGroupId() == null) {
-                return glt;
-            }
-        }
-        // Last resort: first entry
-        return effective.getFirst();
+        return session.resolveLinkedTrainingFor(userGroupIds);
     }
 }

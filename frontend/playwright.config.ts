@@ -15,6 +15,10 @@ export default defineConfig({
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
+    // Optional: point at a pre-installed Chromium when it differs from Playwright's pinned build.
+    launchOptions: process.env['PW_CHROMIUM_PATH']
+      ? { executablePath: process.env['PW_CHROMIUM_PATH'] }
+      : {},
   },
 
   projects: [

@@ -109,23 +109,13 @@ public class WorkoutSyncPayloadResolver {
 
     /** Pick the linked training that matches the athlete's club group, else the club-level one. */
     private String resolveLinkedTrainingId(ClubTrainingSession session, String athleteId) {
-        var effective = session.getEffectiveLinkedTrainings();
-        if (effective.isEmpty()) return null;
-
+        if (session.getEffectiveLinkedTrainings().isEmpty()) return null;
         Set<String> athleteGroupIds = clubGroupRepository.findByClubIdAndMemberIdsContaining(
                 session.getClubId(), athleteId).stream()
                 .map(g -> g.getId())
                 .collect(Collectors.toCollection(HashSet::new));
-
-        for (GroupLinkedTraining glt : effective) {
-            if (glt.getClubGroupId() != null && athleteGroupIds.contains(glt.getClubGroupId())) {
-                return glt.getTrainingId();
-            }
-        }
-        for (GroupLinkedTraining glt : effective) {
-            if (glt.getClubGroupId() == null) return glt.getTrainingId();
-        }
-        return effective.getFirst().getTrainingId();
+        GroupLinkedTraining resolved = session.resolveLinkedTrainingFor(athleteGroupIds);
+        return resolved != null ? resolved.getTrainingId() : null;
     }
 
     private static WorkoutSyncPayload toPayload(String athleteId, WorkoutSyncSourceType type, String sourceId,
