@@ -4,7 +4,6 @@ import {
   Component,
   DestroyRef,
   ElementRef,
-  HostListener,
   inject,
   OnInit,
   ViewChild,
@@ -35,6 +34,7 @@ import { CsvExportService } from '../../../services/csv-export.service';
 import { AuthService } from '../../../services/auth.service';
 import { MetricsService } from '../../../services/metrics.service';
 import { StravaSyncService } from '../../../services/strava-sync.service';
+import { StravaImportButtonComponent } from './strava-import-button/strava-import-button.component';
 import {
   buildHistoryRows,
   formatWeekRange,
@@ -99,6 +99,7 @@ function readListCollapsed(): boolean {
     LinkSessionsModalComponent,
     LinkToScheduleModalComponent,
     SessionPickerModalComponent,
+    StravaImportButtonComponent,
   ],
   templateUrl: './workout-history.component.html',
   styleUrl: './workout-history.component.css',
@@ -433,9 +434,6 @@ export class WorkoutHistoryComponent implements OnInit {
     this.tssMaxSubject.next(value != null && !isNaN(value) ? value : null);
   }
 
-  syncing$ = this.stravaSyncService.syncing$;
-  syncResult$ = this.stravaSyncService.lastResult$;
-
   importing = false;
   /** Inline import problem (translation key), cleared after a few seconds. */
   importErrorKey: string | null = null;
@@ -596,27 +594,6 @@ export class WorkoutHistoryComponent implements OnInit {
     if (session.intensityFactor != null) return session.intensityFactor;
     if (!ftp) return null;
     return this.metricsService.computeIF(session.avgPower, ftp);
-  }
-
-  stravaRangeMenuOpen = false;
-
-  @HostListener('document:click')
-  onDocumentClick(): void {
-    if (this.stravaRangeMenuOpen) this.stravaRangeMenuOpen = false;
-  }
-
-  toggleStravaRangeMenu(event: Event): void {
-    event.stopPropagation();
-    this.stravaRangeMenuOpen = !this.stravaRangeMenuOpen;
-  }
-
-  closeStravaRangeMenu(): void {
-    this.stravaRangeMenuOpen = false;
-  }
-
-  importStravaHistory(days = 30): void {
-    this.stravaRangeMenuOpen = false;
-    this.stravaSyncService.importHistory(days).subscribe();
   }
 
   exportCsv(): void {
