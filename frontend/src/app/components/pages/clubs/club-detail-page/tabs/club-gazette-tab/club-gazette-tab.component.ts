@@ -24,7 +24,7 @@ type View = 'list' | 'reader' | 'composer';
 
 /**
  * Top-level tab for the Club Gazette feature. Three views:
- *   list     — published editions grid + a hero CTA for the current draft
+ *   list     — the open draft + the list of published editions
  *   reader   — a single edition (published or draft preview)
  *   composer — create or edit a member post in the current draft
  *
@@ -123,5 +123,9 @@ export class ClubGazetteTabComponent implements OnInit, OnChanges {
 
   onPostSaved(): void {
     this.back();
+  }
+
+  pdfUrl(editionId: string): string {
+    return this.gazetteService.pdfUrl(this.clubId, editionId);
   }
 }
