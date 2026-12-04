@@ -241,7 +241,8 @@ test.describe('training plans', () => {
   });
 });
 
-test.describe('club gazette', () => {
+// The gazette UI is hidden until further notice (no club tab); re-enable with the tab.
+test.describe.skip('club gazette', () => {
   test.beforeEach(() => resetMockApi());
 
   test('a session recap must pick one of the member’s sessions before publishing', async ({
@@ -343,7 +344,8 @@ test.describe('activity import', () => {
   });
 });
 
-test.describe('club gazette reader', () => {
+// The gazette UI is hidden until further notice (no club tab); re-enable with the tab.
+test.describe.skip('club gazette reader', () => {
   test.beforeEach(() => resetMockApi());
 
   test('members can comment on a published edition', async ({ page, problems }) => {

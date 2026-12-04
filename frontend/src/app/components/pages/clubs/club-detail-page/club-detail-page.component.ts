@@ -30,7 +30,6 @@ import { ClubStatsTabComponent } from './tabs/club-stats-tab/club-stats-tab.comp
 import { ClubLeaderboardTabComponent } from './tabs/club-leaderboard-tab/club-leaderboard-tab.component';
 import { ClubRaceGoalsTabComponent } from './tabs/club-race-goals-tab/club-race-goals-tab.component';
 import { ClubChatTabComponent } from './tabs/club-chat-tab/club-chat-tab.component';
-import { ClubGazetteTabComponent } from './tabs/club-gazette-tab/club-gazette-tab.component';
 import { ClubTestsTabComponent } from './tabs/club-tests-tab/club-tests-tab.component';
 import { ClubTestService } from '../../../../services/club-test.service';
 import { TrainingActionModalComponent } from '../../../shared/training-action-modal/training-action-modal.component';
@@ -48,7 +47,6 @@ type TabId =
   | 'leaderboard'
   | 'race-goals'
   | 'chat'
-  | 'gazette'
   | 'tests';
 
 @Component({
@@ -65,7 +63,6 @@ type TabId =
     ClubLeaderboardTabComponent,
     ClubRaceGoalsTabComponent,
     ClubChatTabComponent,
-    ClubGazetteTabComponent,
     ClubTestsTabComponent,
     TrainingActionModalComponent,
     ChartPanelSkeletonComponent,
@@ -127,13 +124,17 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
     { id: 'race-goals', label: 'CLUB_DETAIL.TAB_RACE_GOALS' },
     { id: 'tests', label: 'CLUB_DETAIL.TAB_TESTS' },
     { id: 'stats', label: 'CLUB_DETAIL.TAB_STATS' },
-    { id: 'gazette', label: 'CLUB_DETAIL.TAB_GAZETTE' },
+    // Gazette is hidden until further notice: /clubs/:id/gazette falls back to sessions.
   ];
 
   ngOnInit(): void {
     // Side effects of route changes: reset + load club data and lazily load the active tab's data.
     let prevId: string | null = null;
     this.routeState$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(({ id, tab }) => {
+      // Unknown or hidden tabs (e.g. an old /gazette link) land on a real URL.
+      if (this.route.snapshot.paramMap.get('tab') !== tab) {
+        this.router.navigate(['/clubs', id, tab], { replaceUrl: true });
+      }
       if (id !== prevId) {
         prevId = id;
         this.clubId = id;
@@ -202,8 +203,6 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
         // The race-goals tab owns its own season-scoped load (see its ngOnInit).
         break;
       case 'chat':
-        break;
-      case 'gazette':
         break;
       case 'tests':
         this.clubTestService.loadTests(this.clubId);

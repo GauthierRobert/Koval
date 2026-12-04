@@ -3165,7 +3165,7 @@
     "CAP_COACH_LABEL": "Coacher",
     "CAP_COACH_COPY": "Suivez vos athlètes, assignez des séances, laissez des notes de coach — sans quitter Claude.",
     "CAP_CLUB_LABEL": "Club",
-    "CAP_CLUB_COPY": "Organisez les séances du club, animez le fil d'activité, publiez la gazette.",
+    "CAP_CLUB_COPY": "Organisez les séances du club, animez le fil d'activité, tenez les membres informés.",
     "SETUP_TITLE": "Deux étapes avant votre premier prompt",
     "SETUP_ONBOARDING_TITLE": "Lancez l'onboarding Koval dans Claude",
     "SETUP_ONBOARDING_COPY": "Demandez à Claude de lancer l'onboarding Koval. Il vous guide à travers votre sport, votre FTP, votre allure seuil, votre CSS en natation, vos objectifs et votre bloc en cours, enregistre le tout dans Koval via le MCP et génère un fichier profile.md réutilisable partout.",
@@ -3213,7 +3213,7 @@
     "MODULE_SESSIONS_ALT": "Détail d'une séance Koval avec ses blocs, le temps par zone et la courbe de puissance.",
     "MODULE_CLUBS_LABEL": "Communauté",
     "MODULE_CLUBS_TITLE": "Espace club",
-    "MODULE_CLUBS_COPY": "Séances de club, groupes d'athlètes, fil d'activité en direct et publication de gazette — une dynamique collective au même endroit que le plan.",
+    "MODULE_CLUBS_COPY": "Séances de club, groupes d'athlètes et fil d'activité en direct — une dynamique collective au même endroit que le plan.",
     "MODULE_CLUBS_ALT": "Vue des clubs Koval avec les séances, les membres et le fil d'activité en direct.",
     "FIT_TITLE": "Pour les athlètes, coachs et clubs qui s'entraînent avec méthode.",
     "AUDIENCE_ATHLETES_TITLE": "Athlètes autonomes",
@@ -3259,7 +3259,8 @@
     "PROFILE_FREE": "Libre",
     "PROFILE_NOTATION_LABEL": "Saisi dans l'éditeur d'entraînement comme",
     "METRIC_WORK": "Travail",
-    "METRIC_ABOVE_FTP": "Au-dessus de la FTP"
+    "METRIC_ABOVE_FTP": "Au-dessus de la FTP",
+    "PROMPT_CLUB_RECAP": "Qui est venu aux séances du club cette semaine ?"
   },
   "TRAINING_TYPE": {
     "VO2MAX": "VO2max",

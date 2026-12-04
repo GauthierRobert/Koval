@@ -3165,7 +3165,7 @@
     "CAP_COACH_LABEL": "Coach",
     "CAP_COACH_COPY": "Survey athletes, assign work, drop coach notes — without leaving Claude.",
     "CAP_CLUB_LABEL": "Club",
-    "CAP_CLUB_COPY": "Organize club sessions, run the activity feed, publish the gazette.",
+    "CAP_CLUB_COPY": "Organize club sessions, run the activity feed, keep members in the loop.",
     "SETUP_TITLE": "Two steps before your first prompt",
     "SETUP_ONBOARDING_TITLE": "Run the Koval onboarding in Claude",
     "SETUP_ONBOARDING_COPY": "Ask Claude to run the Koval onboarding. It walks you through your sport, FTP, threshold pace, swim CSS, goals and current block, writes it all back into Koval through the MCP, and produces a profile.md you can reuse anywhere.",
@@ -3213,7 +3213,7 @@
     "MODULE_SESSIONS_ALT": "Koval session detail showing blocks, zone time and power curve.",
     "MODULE_CLUBS_LABEL": "Community",
     "MODULE_CLUBS_TITLE": "Club layer",
-    "MODULE_CLUBS_COPY": "Club sessions, athlete groups, a live feed, and a gazette publisher — shared momentum in the same place as the plan.",
+    "MODULE_CLUBS_COPY": "Club sessions, athlete groups and a live feed — shared momentum in the same place as the plan.",
     "MODULE_CLUBS_ALT": "Koval clubs view with sessions, members and live feed.",
     "FIT_TITLE": "Athletes, coaches and clubs that train with intent.",
     "AUDIENCE_ATHLETES_TITLE": "Self-coached athletes",
@@ -3259,7 +3259,8 @@
     "PROFILE_FREE": "Free ride",
     "PROFILE_NOTATION_LABEL": "Typed in the workout builder as",
     "METRIC_WORK": "Work",
-    "METRIC_ABOVE_FTP": "Above FTP"
+    "METRIC_ABOVE_FTP": "Above FTP",
+    "PROMPT_CLUB_RECAP": "Who showed up to this week's club sessions?"
   },
   "TRAINING_TYPE": {
     "VO2MAX": "VO2max",
