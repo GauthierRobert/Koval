@@ -1,17 +1,20 @@
 import * as THREE from 'three';
 import { RaceState } from '../engine/grandma-race';
 import { ActiveEvent } from '../engine/race-events';
-import { RouteTrack, TrackSample, emptySample } from '../engine/route-track';
+import { emptySample, RouteTrack, TrackSample } from '../engine/route-track';
 import { RouteMap } from '../maps/map-types';
+import { Atmosphere } from './atmosphere';
+import { CameraMode } from './camera-modes';
 import { ActorContext, disposeActor, EventActor, spawnEventActor } from './event-props';
+import { GrassField } from './grass-field';
+import { LandmarkObject } from './landmarks';
+import { PostFx } from './post-fx';
 import { QualitySettings } from './quality';
 import { GrandmaRig, RiderRig } from './rider-models';
-import { buildScenery } from './scenery-builder';
+import { buildScenery, Scenery } from './scenery-builder';
 import { TerrainField } from './terrain-field';
-import { buildWorld, World } from './world-builder';
-import { LandmarkObject } from './landmarks';
+import { buildWorld, TerrainColorer, World } from './world-builder';
 
-import { CameraMode } from './camera-modes';
 export type { CameraMode } from './camera-modes';
 
 export interface SceneFrame {
@@ -25,26 +28,32 @@ const RIDER_LANE = 1.3;
 const GRANDMA_LANE = -1.1;
 const CINEMATIC_SHOT_S = 14;
 const CINEMATIC_SEQUENCE: CameraMode[] = ['chase', 'side', 'front', 'drone'];
+const TEXTURE_KEYS = [
+  'map',
+  'bumpMap',
+  'normalMap',
+  'alphaMap',
+  'emissiveMap',
+  'roughnessMap',
+] as const;
 
 /** Owns the renderer, the scene graph and everything that moves each frame. */
 export class GrandmaScene {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
-  private readonly camera = new THREE.PerspectiveCamera(55, 1, 0.3, 8000);
+  private readonly camera = new THREE.PerspectiveCamera(58, 1, 0.3, 12000);
+  private readonly atmosphere: Atmosphere;
   private readonly world: World;
+  private readonly scenery: Scenery;
   private readonly field: TerrainField;
+  private readonly grass?: GrassField;
+  private readonly post?: PostFx;
   private readonly rider = new RiderRig();
   private readonly grandma = new GrandmaRig();
   private readonly riderHolder = new THREE.Group();
   private readonly grandmaHolder = new THREE.Group();
-  private readonly sun: THREE.DirectionalLight;
-  private readonly hemi: THREE.HemisphereLight;
   private readonly animated: LandmarkObject[];
   private readonly actors = new Map<number, { actor: EventActor; event: ActiveEvent }>();
-  private readonly fogBase: THREE.Color;
-  private readonly fogRain = new THREE.Color(0x8a96a3);
-  private readonly skyTop: THREE.Color;
-  private readonly skyHorizon: THREE.Color;
   private readonly riderSample: TrackSample = emptySample();
   private readonly grandmaSample: TrackSample = emptySample();
   private readonly camPos = new THREE.Vector3();
@@ -56,11 +65,11 @@ export class GrandmaScene {
     matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
   private cameraMode: CameraMode = 'chase';
   private cameraReady = false;
-  private wetness = 0;
+  private camHeading = 0;
   private time = 0;
   private width = 1;
   private height = 1;
-  private renderScale = 1;
+  private pixelRatio = 1;
 
   constructor(
     host: HTMLElement,
@@ -70,11 +79,15 @@ export class GrandmaScene {
     onContextLost: () => void,
   ) {
     this.renderer = new THREE.WebGLRenderer({
-      antialias: quality.antialias,
+      antialias: quality.antialias && quality.postFx === 'none',
       powerPreference: 'high-performance',
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, quality.maxPixelRatio));
-    this.renderer.shadowMap.enabled = quality.shadows;
+    this.pixelRatio = Math.min(window.devicePixelRatio, quality.maxPixelRatio);
+    this.renderer.setPixelRatio(this.pixelRatio);
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = map.theme.exposure ?? 1;
+    this.renderer.shadowMap.enabled = quality.shadowMapSize > 0;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.domElement.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
@@ -82,44 +95,49 @@ export class GrandmaScene {
     });
     host.appendChild(this.renderer.domElement);
 
-    const theme = map.theme;
-    this.fogBase = new THREE.Color(theme.fog);
-    this.skyTop = new THREE.Color(theme.skyTop);
-    this.skyHorizon = new THREE.Color(theme.skyHorizon);
-    this.scene.background = new THREE.Color(theme.skyHorizon);
-    this.scene.fog = new THREE.Fog(theme.fog, theme.fogNear, theme.fogFar * quality.viewDistance);
-    this.camera.far = theme.fogFar * quality.viewDistance * 4;
-    this.camera.updateProjectionMatrix();
-
-    this.hemi = new THREE.HemisphereLight(theme.skyHorizon, theme.grass, 1.5);
-    this.sun = new THREE.DirectionalLight(theme.sun, 2.2);
-    this.sun.castShadow = quality.shadows;
-    this.sun.shadow.mapSize.set(1024, 1024);
-    Object.assign(this.sun.shadow.camera, {
-      left: -45,
-      right: 45,
-      top: 45,
-      bottom: -45,
-      near: 1,
-      far: 300,
-    });
-    this.sun.shadow.bias = -0.0005;
-    this.scene.add(this.hemi, this.sun, this.sun.target);
+    this.atmosphere = new Atmosphere(map.theme, quality);
+    this.scene.fog = this.atmosphere.fog;
+    this.scene.background = this.atmosphere.fog.color;
+    this.scene.environment = this.atmosphere.bakeEnvironment(this.renderer);
+    this.scene.environmentIntensity = 0.9;
+    this.scene.add(
+      this.atmosphere.sky,
+      this.atmosphere.sun,
+      this.atmosphere.sun.target,
+      this.atmosphere.hemi,
+    );
 
     this.field = new TerrainField(map, track);
     this.world = buildWorld(map, track, this.field, quality);
-    const scenery = buildScenery(map, track, this.field, quality);
-    this.animated = scenery.animated;
-    this.scene.add(this.world.group, scenery.group);
+    this.scenery = buildScenery(map, track, this.field, quality);
+    this.animated = this.scenery.animated;
+    this.scene.add(this.world.group, this.scenery.group);
+    if (quality.grass > 0) {
+      this.grass = new GrassField(
+        map,
+        track,
+        this.field,
+        new TerrainColorer(map.theme, this.field),
+        quality.grass,
+        quality.shadowMapSize > 0,
+      );
+      this.scene.add(this.grass.mesh);
+    }
 
     this.riderHolder.add(this.rider.root);
     this.grandmaHolder.add(this.grandma.root);
     this.riderHolder.rotation.order = 'YXZ';
     this.grandmaHolder.rotation.order = 'YXZ';
     [this.rider.root, this.grandma.root].forEach((r) =>
-      r.traverse((o) => (o.castShadow = quality.shadows)),
+      r.traverse((o) => {
+        if (o instanceof THREE.Mesh && !(o.material as THREE.Material).transparent)
+          o.castShadow = quality.shadowMapSize > 0;
+      }),
     );
-    this.scene.add(this.riderHolder, this.grandmaHolder);
+    this.scene.add(this.riderHolder, this.grandmaHolder, this.grandma.smoke);
+
+    if (quality.postFx !== 'none')
+      this.post = new PostFx(this.renderer, this.scene, this.camera, quality);
   }
 
   setCameraMode(mode: CameraMode): void {
@@ -127,17 +145,18 @@ export class GrandmaScene {
   }
 
   setRenderScale(scale: number): void {
-    this.renderScale = scale;
-    this.renderer.setPixelRatio(
-      Math.min(window.devicePixelRatio, this.quality.maxPixelRatio) * scale,
-    );
+    const ratio = Math.min(window.devicePixelRatio, this.quality.maxPixelRatio) * scale;
+    this.pixelRatio = ratio;
+    this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(this.width, this.height, false);
+    this.post?.setSize(this.width, this.height, ratio);
   }
 
   resize(width: number, height: number): void {
     this.width = Math.max(1, width);
     this.height = Math.max(1, height);
     this.renderer.setSize(this.width, this.height, false);
+    this.post?.setSize(this.width, this.height, this.pixelRatio);
     this.camera.aspect = this.width / this.height;
     this.camera.updateProjectionMatrix();
   }
@@ -171,22 +190,21 @@ export class GrandmaScene {
 
     this.updateActors(dt, frame);
     this.animated.forEach((a) => a.animate?.(dt, this.time));
-    this.updateWeather(dt, active('rain'));
-    this.world.clouds.position.x += dt * 3;
-    if (this.world.water)
-      this.world.water.position.y =
-        (this.map.theme.water?.level ?? 0) + Math.sin(this.time * 0.8) * 0.04;
+    const raining = active('rain');
+    const wind = 1 + (raining ? 0.8 : 0) + (active('headwind') || active('tailwind') ? 1.2 : 0);
+    this.world.update(dt, this.time, this.atmosphere.wet);
+    this.scenery.update(this.time, wind);
+    this.grass?.update(this.time, race.riderDist, wind);
 
-    this.updateCamera(dt, frame.surface);
-    this.world.sky.position.copy(this.camera.position);
-    this.sun.position.copy(this.riderHolder.position).add(this.tmpPos.set(60, 120, 40));
-    this.sun.target.position.copy(this.riderHolder.position);
-    this.renderer.render(this.scene, this.camera);
+    this.updateCamera(dt, frame);
+    this.atmosphere.update(dt, this.time, this.camera, this.riderHolder.position, raining);
+    if (this.post) this.post.render(dt, this.atmosphere.wet, Math.min(1, race.rocket));
+    else this.renderer.render(this.scene, this.camera);
   }
 
   /** Grandma's head position in CSS pixels, for the speech bubble overlay. */
   grandmaHeadOnScreen(): { x: number; y: number } | null {
-    this.headAnchor.set(0, 2.2, 0);
+    this.headAnchor.set(0, 2.15, 0);
     this.grandmaHolder.localToWorld(this.headAnchor);
     this.headAnchor.project(this.camera);
     if (
@@ -205,16 +223,26 @@ export class GrandmaScene {
     this.actors.forEach(({ actor }) => disposeActor(actor));
     this.actors.clear();
     const textures = new Set<THREE.Texture>();
+    const materials = new Set<THREE.Material>();
     this.scene.traverse((obj) => {
       if (obj instanceof THREE.Mesh) {
         obj.geometry.dispose();
-        (Array.isArray(obj.material) ? obj.material : [obj.material]).forEach((m) => {
-          if ('map' in m && m.map instanceof THREE.Texture) textures.add(m.map);
-          m.dispose();
-        });
+        (Array.isArray(obj.material) ? obj.material : [obj.material]).forEach((m) =>
+          materials.add(m),
+        );
       }
     });
+    materials.forEach((m) => {
+      const record = m as unknown as Record<string, unknown>;
+      TEXTURE_KEYS.forEach((k) => {
+        if (record[k] instanceof THREE.Texture) textures.add(record[k] as THREE.Texture);
+      });
+      m.dispose();
+    });
     textures.forEach((t) => t.dispose());
+    this.grass?.dispose();
+    this.atmosphere.dispose();
+    this.post?.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
     this.renderer.domElement.remove();
@@ -264,6 +292,10 @@ export class GrandmaScene {
         event.id * 7919,
       );
       if (!actor) continue;
+      actor.root.traverse((o) => {
+        if (o instanceof THREE.Mesh && !(o.material as THREE.Material).transparent)
+          o.castShadow = this.quality.shadowMapSize > 0;
+      });
       this.scene.add(actor.root);
       this.actors.set(event.id, { actor, event });
     }
@@ -281,63 +313,73 @@ export class GrandmaScene {
     }
   }
 
-  private updateWeather(dt: number, raining: boolean): void {
-    this.wetness = THREE.MathUtils.damp(this.wetness, raining ? 1 : 0, 0.8, dt);
-    const fog = this.scene.fog as THREE.Fog;
-    fog.color.copy(this.fogBase).lerp(this.fogRain, this.wetness * 0.8);
-    fog.far = this.map.theme.fogFar * this.quality.viewDistance * (1 - this.wetness * 0.55);
-    const sky = (this.world.sky.material as THREE.ShaderMaterial).uniforms;
-    sky['top'].value.copy(this.skyTop).lerp(this.fogRain, this.wetness * 0.7);
-    sky['horizon'].value.copy(this.skyHorizon).lerp(this.fogRain, this.wetness * 0.8);
-    this.sun.intensity = 2.2 * (1 - this.wetness * 0.6);
-  }
-
-  private updateCamera(dt: number, surface: number): void {
+  private updateCamera(dt: number, frame: SceneFrame): void {
     const mode =
       this.cameraMode === 'cinematic'
         ? CINEMATIC_SEQUENCE[Math.floor(this.time / CINEMATIC_SHOT_S) % CINEMATIC_SEQUENCE.length]
         : this.cameraMode;
     const s = this.riderSample;
-    const fx = Math.cos(s.heading);
-    const fz = -Math.sin(s.heading);
-    const rx = Math.sin(s.heading);
-    const rz = Math.cos(s.heading);
+    // Smooth the heading so hairpins swing the camera round instead of snapping.
+    if (!this.cameraReady) this.camHeading = s.heading;
+    const diff = Math.atan2(
+      Math.sin(s.heading - this.camHeading),
+      Math.cos(s.heading - this.camHeading),
+    );
+    this.camHeading += diff * (1 - Math.exp(-2.6 * dt));
+    const h = this.camHeading;
+    const fx = Math.cos(h);
+    const fz = -Math.sin(h);
+    const rx = Math.sin(h);
+    const rz = Math.cos(h);
     const base = this.riderHolder.position;
     const pos = this.tmpPos;
     const look = this.tmpLook;
+    const climb = Math.max(0, s.gradient) * 6;
     switch (mode) {
       case 'chase':
-        pos.set(base.x - fx * 7.5 + rx * 1.2, base.y + 2.8, base.z - fz * 7.5 + rz * 1.2);
-        look.set(base.x + fx * 6, base.y + 1.1, base.z + fz * 6);
+        pos.set(
+          base.x - fx * 5.4 + rx * 0.9,
+          base.y + 1.95 + climb * 0.4,
+          base.z - fz * 5.4 + rz * 0.9,
+        );
+        look.set(base.x + fx * 7, base.y + 1.05 + climb, base.z + fz * 7);
         break;
       case 'side':
-        pos.set(base.x + rx * 8 - fx * 3, base.y + 1.8, base.z + rz * 8 - fz * 3);
-        look.set(base.x - fx * 2, base.y + 1, base.z - fz * 2);
+        pos.set(base.x + rx * 6.5 - fx * 2.2, base.y + 1.4, base.z + rz * 6.5 - fz * 2.2);
+        look.set(base.x - fx * 1.5, base.y + 0.95, base.z - fz * 1.5);
         break;
       case 'front':
-        pos.set(base.x + fx * 9 - rx * 1.5, base.y + 1.9, base.z + fz * 9 - rz * 1.5);
-        look.set(base.x - fx * 3, base.y + 1, base.z - fz * 3);
+        pos.set(base.x + fx * 7.5 - rx * 1.2, base.y + 1.5, base.z + fz * 7.5 - rz * 1.2);
+        look.set(base.x - fx * 2.5, base.y + 1.0, base.z - fz * 2.5);
         break;
       case 'drone':
-        pos.set(base.x - fx * 24 + rx * 6, base.y + 20, base.z - fz * 24 + rz * 6);
+        pos.set(base.x - fx * 22 + rx * 7, base.y + 17, base.z - fz * 22 + rz * 7);
         look.set(base.x + fx * 14, base.y, base.z + fz * 14);
         break;
     }
-    const ground = this.field.height(pos.x, -pos.z) + 1.2;
+    const ground = this.field.height(pos.x, -pos.z) + 0.9;
     pos.y = Math.max(pos.y, ground);
     if (!this.cameraReady) {
       this.camPos.copy(pos);
       this.camLook.copy(look);
       this.cameraReady = true;
     }
-    const k = 1 - Math.exp(-3.5 * dt);
+    const k = 1 - Math.exp(-4 * dt);
     this.camPos.lerp(pos, k);
-    this.camLook.lerp(look, Math.min(1, k * 1.5));
+    this.camLook.lerp(look, Math.min(1, k * 1.6));
     this.camera.position.copy(this.camPos);
-    if (surface > 1.2 && !this.reducedMotion) {
-      const amp = 0.04 * Math.min(1, this.riderSample.distance ? 1 : 0);
-      this.camera.position.x += (Math.random() - 0.5) * amp;
-      this.camera.position.y += (Math.random() - 0.5) * amp;
+    if (!this.reducedMotion) {
+      const speed = frame.race.riderSpeed;
+      if (frame.surface > 1.2 && speed > 1) {
+        const amp = 0.035;
+        this.camera.position.x += (Math.random() - 0.5) * amp;
+        this.camera.position.y += (Math.random() - 0.5) * amp;
+      }
+      const fov = 56 + Math.min(12, speed * 0.55) + Math.min(1, frame.race.rocket) * 4;
+      if (Math.abs(fov - this.camera.fov) > 0.05) {
+        this.camera.fov = THREE.MathUtils.damp(this.camera.fov, fov, 2, dt);
+        this.camera.updateProjectionMatrix();
+      }
     }
     this.camera.lookAt(this.camLook);
   }

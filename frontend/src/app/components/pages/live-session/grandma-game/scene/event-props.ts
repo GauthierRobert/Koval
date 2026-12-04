@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { EventKind } from '../engine/race-events';
 import { SeededRandom } from '../engine/seeded-random';
-import { cowGeometry, merge, part, sheepGeometry } from './prop-geometry';
+import { cowGeometry, merge, part, sheepGeometry, solidMaterial } from './prop-geometry';
 
 /**
  * 3D actors for the funny events. Each actor is positioned along the route through
@@ -34,7 +34,7 @@ export interface EventActor {
   update(ctx: ActorContext): void;
 }
 
-const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+const mat = solidMaterial();
 const meshOf = (geo: THREE.BufferGeometry) => new THREE.Mesh(geo, mat);
 
 let cachedCow: THREE.BufferGeometry | null = null;

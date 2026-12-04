@@ -19,6 +19,16 @@ export interface QualitySettings {
   viewDistance: number;
   clouds: number;
   particles: number;
+  /** Shadow map resolution (0 = no shadow maps; blob shadows are always drawn). */
+  shadowMapSize: number;
+  /** Trees and buildings cast shadows too (expensive), not just the riders. */
+  sceneryShadows: boolean;
+  /** none = direct render; grade = colour grade + vignette; full = grade + bloom. */
+  postFx: 'none' | 'grade' | 'full';
+  /** Wind-blown grass tufts around the rider (0 = off). */
+  grass: number;
+  /** Octaves of noise in the procedural sky clouds. */
+  skyDetail: number;
 }
 
 export const QUALITY: Record<QualityLevel, QualitySettings> = {
@@ -32,28 +42,43 @@ export const QUALITY: Record<QualityLevel, QualitySettings> = {
     viewDistance: 0.6,
     clouds: 6,
     particles: 300,
+    shadowMapSize: 0,
+    sceneryShadows: false,
+    postFx: 'none',
+    grass: 2500,
+    skyDetail: 3,
   },
   medium: {
     level: 'medium',
     maxPixelRatio: 1.5,
     antialias: true,
-    shadows: false,
-    terrainGrid: 160,
-    sceneryDensity: 0.7,
-    viewDistance: 0.85,
+    shadows: true,
+    terrainGrid: 170,
+    sceneryDensity: 0.75,
+    viewDistance: 0.9,
     clouds: 14,
     particles: 800,
+    shadowMapSize: 1024,
+    sceneryShadows: false,
+    postFx: 'grade',
+    grass: 10000,
+    skyDetail: 4,
   },
   high: {
     level: 'high',
     maxPixelRatio: 2,
     antialias: true,
     shadows: true,
-    terrainGrid: 230,
+    terrainGrid: 240,
     sceneryDensity: 1,
     viewDistance: 1,
     clouds: 24,
     particles: 1600,
+    shadowMapSize: 2048,
+    sceneryShadows: true,
+    postFx: 'full',
+    grass: 24000,
+    skyDetail: 5,
   },
 };
 

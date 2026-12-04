@@ -1,6 +1,9 @@
 import * as THREE from 'three';
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { createTerrainMaterial } from './terrain-material';
+import { fractalNoise2D } from '../engine/seeded-random';
 import { LandmarkKind } from '../maps/map-types';
-import { merge, PALETTE, part } from './prop-geometry';
+import { merge, PALETTE, part, solidMaterial } from './prop-geometry';
 
 /** One-off hero objects placed along each route. Some animate (blades, beams, boats). */
 
@@ -9,7 +12,7 @@ export interface LandmarkObject {
   animate?: (dt: number, time: number) => void;
 }
 
-const vertexMat = () => new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+const vertexMat = () => solidMaterial();
 
 function mesh(geo: THREE.BufferGeometry): THREE.Mesh {
   return new THREE.Mesh(geo, vertexMat());
@@ -128,15 +131,61 @@ function castle(): LandmarkObject {
   return { root: mesh(merge(parts)) };
 }
 
+/** Faceted fractal mountain with a ragged snow cap. */
+function mountain(radius: number, height: number, seed: number): THREE.BufferGeometry {
+  const cone = new THREE.ConeGeometry(radius, height, 48, 24);
+  cone.translate(0, height / 2, 0);
+  cone.deleteAttribute('uv');
+  cone.deleteAttribute('normal');
+  const g = mergeVertices(cone);
+  cone.dispose();
+  const noise = fractalNoise2D(seed, 5);
+  const pos = g.getAttribute('position');
+  const snowLevel: number[] = [];
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    const t = y / height;
+    const a = Math.atan2(z, x);
+    const n = noise(Math.cos(a) * 2 + t * 3, Math.sin(a) * 2 + t * 2);
+    const k = t > 0.98 ? 1 : 1 + n * 0.22;
+    pos.setXYZ(i, x * k, y + n * height * 0.05 * (1 - t), z * k);
+    snowLevel.push(0.55 + n * 0.2);
+  }
+  const rock = new THREE.Color(0x77706a);
+  const rockDark = new THREE.Color(0x5b5650);
+  const snow = new THREE.Color(0xf4f8ff);
+  const colors = new Float32Array(pos.count * 3);
+  const c = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    const t = pos.getY(i) / height;
+    c.copy(rock).lerp(rockDark, (Math.sin(i * 12.9898) * 0.5 + 0.5) * 0.6);
+    if (t > snowLevel[i]) c.copy(snow);
+    colors.set([c.r, c.g, c.b], i * 3);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
 function peak(): LandmarkObject {
   return {
-    root: mesh(
-      merge([
-        part(new THREE.ConeGeometry(900, 1400, 7), 0x7d756b, { y: 700 }),
-        part(new THREE.ConeGeometry(370, 576, 7), 0xf7fbff, { y: 1112 }),
-        part(new THREE.ConeGeometry(600, 800, 6), 0x6f685f, { x: 700, y: 400, ry: 0.5 }),
-        part(new THREE.ConeGeometry(190, 255, 6), 0xf7fbff, { x: 700, y: 672, ry: 0.5 }),
+    root: new THREE.Mesh(
+      mergeGeometries([
+        mountain(700, 1450, 3),
+        (() => {
+          const m = mountain(480, 820, 8);
+          m.translate(560, 0, 80);
+          return m;
+        })(),
+        (() => {
+          const m = mountain(400, 640, 13);
+          m.translate(-480, 0, -150);
+          return m;
+        })(),
       ]),
+      createTerrainMaterial(),
     ),
   };
 }

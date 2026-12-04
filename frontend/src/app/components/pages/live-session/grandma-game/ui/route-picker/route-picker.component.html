@@ -1,7 +1,8 @@
 <section class="picker" [attr.aria-label]="'GRANDMA_GAME.PICKER_TITLE' | translate">
   <header class="picker-header">
     <div>
-      <h2 class="picker-title">👵🚲 {{ 'GRANDMA_GAME.PICKER_TITLE' | translate }}</h2>
+      <p class="picker-kicker">👵🚲 {{ 'GRANDMA_GAME.PICKER_KICKER' | translate }}</p>
+      <h2 class="picker-title">{{ 'GRANDMA_GAME.PICKER_TITLE' | translate }}</h2>
       <p class="picker-subtitle">{{ 'GRANDMA_GAME.PICKER_SUBTITLE' | translate }}</p>
     </div>
     @if (canCancel) {
@@ -12,47 +13,62 @@
   </header>
 
   <div class="route-grid" role="radiogroup">
-    @for (route of routes; track route.map.id) {
+    @for (card of cards; track card.route.map.id) {
       <button
         type="button"
         role="radio"
         class="route-card"
-        [class.selected]="route.map.id === selectedId"
-        [attr.aria-checked]="route.map.id === selectedId"
-        (click)="select(route.map.id)"
-        (dblclick)="ride.emit(route.map.id)"
+        [class.selected]="card.route.map.id === selectedId"
+        [attr.aria-checked]="card.route.map.id === selectedId"
+        (click)="select(card.route.map.id)"
+        (dblclick)="ride.emit(card.route.map.id)"
       >
-        <div class="route-top">
-          <span class="flag" aria-hidden="true">{{ route.map.flag }}</span>
-          <span class="route-name">{{ route.map.nameKey | translate }}</span>
-          <span class="difficulty" [attr.aria-label]="'GRANDMA_GAME.DIFFICULTY' | translate">
+        <div class="poster" [style.background]="card.sky" aria-hidden="true">
+          <span class="sun"></span>
+          <svg class="far" viewBox="0 0 120 32" preserveAspectRatio="none">
+            <path [attr.d]="card.route.sparkline" [attr.fill]="card.hills" />
+          </svg>
+          @if (card.water) {
+            <span class="water" [style.background]="card.water"></span>
+          }
+          <svg class="ridge" viewBox="0 0 120 32" preserveAspectRatio="none">
+            <path [attr.d]="card.route.sparkline" [attr.fill]="card.ridge" />
+          </svg>
+          <span class="flag">{{ card.route.map.flag }}</span>
+          <span class="difficulty">
             @for (dot of difficultyDots; track dot) {
-              <span class="dot" [class.on]="dot <= route.map.difficulty"></span>
+              <span class="dot" [class.on]="dot <= card.route.map.difficulty"></span>
             }
           </span>
         </div>
-        <svg class="sparkline" viewBox="0 0 120 32" preserveAspectRatio="none" aria-hidden="true">
-          <path [attr.d]="route.sparkline" />
-        </svg>
-        <p class="route-desc">{{ route.map.descriptionKey | translate }}</p>
-        <div class="route-stats">
-          <span>{{ route.lengthKm | number: '1.1-1' }} km</span>
-          <span>↗ {{ route.ascent | number: '1.0-0' }} m</span>
-          <span>{{
-            'GRANDMA_GAME.MAX_GRADIENT'
-              | translate: { pct: (route.maxGradientPct | number: '1.0-0') }
-          }}</span>
-          <span>{{
-            (route.map.loop ? 'GRANDMA_GAME.ROUTE_LOOP' : 'GRANDMA_GAME.ROUTE_POINT') | translate
-          }}</span>
+        <div class="card-body">
+          <span class="route-name">{{ card.route.map.nameKey | translate }}</span>
+          <p class="route-desc">{{ card.route.map.descriptionKey | translate }}</p>
+          <div class="route-stats">
+            <span class="chip"
+              ><b>{{ card.route.lengthKm | number: '1.1-1' }}</b> km</span
+            >
+            <span class="chip"
+              >↗ <b>{{ card.route.ascent | number: '1.0-0' }}</b> m</span
+            >
+            <span class="chip">{{
+              'GRANDMA_GAME.MAX_GRADIENT'
+                | translate: { pct: (card.route.maxGradientPct | number: '1.0-0') }
+            }}</span>
+            <span class="chip">{{
+              (card.route.map.loop ? 'GRANDMA_GAME.ROUTE_LOOP' : 'GRANDMA_GAME.ROUTE_POINT')
+                | translate
+            }}</span>
+          </div>
         </div>
       </button>
     }
   </div>
 
   <div class="picker-actions">
-    <button class="btn-primary" (click)="ride.emit(selectedId)">
-      {{ 'GRANDMA_GAME.BTN_RIDE' | translate }}
+    <span class="picker-hint">{{ 'GRANDMA_GAME.PICKER_HINT' | translate }}</span>
+    <button class="btn-primary ride-btn" (click)="ride.emit(selectedId)">
+      {{ 'GRANDMA_GAME.BTN_RIDE' | translate }} →
     </button>
   </div>
 </section>

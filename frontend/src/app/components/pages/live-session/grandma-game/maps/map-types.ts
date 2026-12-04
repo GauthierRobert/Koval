@@ -85,6 +85,15 @@ export interface MapTheme {
   sandBand?: number;
   /** Global water plane (sea, polder canals). */
   water?: { level: number; color: number };
+  /** Sun position in degrees (elevation above the horizon, azimuth from east, CCW). */
+  sunElevation?: number;
+  sunAzimuth?: number;
+  /** 0 = clear blue sky, 1 = overcast. */
+  cloudCover?: number;
+  /** Crop colours for a patchwork of farm parcels on gentle ground (none = meadow). */
+  fields?: number[];
+  /** Tone-mapping exposure. */
+  exposure?: number;
 }
 
 export interface TerrainShape {
