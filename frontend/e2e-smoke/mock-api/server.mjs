@@ -13,6 +13,7 @@
  */
 import http from 'node:http';
 import { buildFixtures } from './fixtures.mjs';
+import { buildActivityFit } from './fit.mjs';
 
 const args = process.argv.slice(2);
 const argValue = (name, fallback) => {
@@ -116,6 +117,17 @@ route('POST', '/api/sessions', (req) => {
   return saved;
 });
 route('POST', '/api/sessions/:id/fit', () => null);
+// Stored FIT file: a synthetic activity matching the session's sport and duration.
+route('GET', '/api/sessions/:id/fit', (req) => {
+  const s = state.sessions.find((x) => x.id === req.params.id);
+  if (!s?.fitFileId) notFound();
+  return buildActivityFit({
+    sport: s.sportType,
+    startUnix: Math.round(new Date(s.completedAt).getTime() / 1000) - s.totalDurationSeconds,
+    durationSec: s.totalDurationSeconds,
+    seed: s.id.length * 97 + s.totalDurationSeconds,
+  });
+});
 route('GET', '/api/sessions/window', () => ({
   sessions: state.sessions,
   windowStart: new Date(Date.now() - 56 * 86400e3).toISOString().slice(0, 10),
@@ -419,6 +431,11 @@ const server = http.createServer(async (req, res) => {
     }
     if (result === null || result === undefined) {
       res.writeHead(204).end();
+      return;
+    }
+    if (Buffer.isBuffer(result)) {
+      res.writeHead(200, { 'Content-Type': 'application/octet-stream' });
+      res.end(result);
       return;
     }
     res.writeHead(200, { 'Content-Type': 'application/json' });

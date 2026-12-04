@@ -1,75 +1,45 @@
-<div class="analysis-top-bar glass">
-  <div class="top-bar-row title-row">
-    <div class="header-sport">
+<header class="hero glass" [style.--sport-color]="sportColor">
+  <!-- Identity row: sport · title · date · sources · actions -->
+  <div class="hero-top">
+    <div class="hero-sport" aria-hidden="true">
       <app-sport-icon [sport]="session.sportType" [size]="22" />
     </div>
-    <div class="header-title-block">
+    <div class="hero-title-block">
       <h1 class="session-title">{{ session.title }}</h1>
-      <span class="session-date">
-        {{ formatDate(session.date) }}
+      <div class="session-meta">
+        <span class="session-date">{{ dateLabel }}</span>
         @if (linkedSessions && linkedSessions.length > 1) {
+          <span class="meta-sep" aria-hidden="true">·</span>
           <span class="group-label-inline">
-            ·
             {{ 'SESSION_ANALYSIS.LINKED_GROUP_TAG' | translate: { count: linkedSessions.length } }}
           </span>
         }
-      </span>
-    </div>
-
-    <!-- Strava badge stays in the title row only when the session is NOT
-         part of a linked group — otherwise each toggle below carries its
-         own source badge. -->
-    @if (session.stravaActivityId && !(linkedSessions && linkedSessions.length > 1)) {
-      <a
-        class="source-badge strava"
-        [href]="'https://www.strava.com/activities/' + session.stravaActivityId"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        <svg class="strava-logo" viewBox="0 0 24 24" width="12" height="12" fill="#FC4C02">
-          <path
-            d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"
-          />
-        </svg>
-        <span>POWERED BY STRAVA</span>
-      </a>
-    }
-    @if (session.nolioActivityId) {
-      <span class="source-badge nolio">
-        <img src="assets/nolio-logo.svg" width="12" height="12" alt="Nolio" />
-        <span>{{ 'SESSION_ANALYSIS.SYNCED_WITH_NOLIO' | translate }}</span>
-      </span>
-    }
-  </div>
-
-  <!-- Controls row: RPE slider on the left, action buttons on the right.
-       Split from the title row so the title + source badge stay aligned
-       on their own line, especially on mobile (see design reference). -->
-  <div class="top-bar-row controls-row">
-    <div class="rpe-block">
-      <span class="rpe-label">{{ 'SESSION_ANALYSIS.LABEL_RPE' | translate }}</span>
-      <div class="rpe-slider-wrap">
-        <input
-          type="range"
-          min="1"
-          max="10"
-          step="1"
-          class="rpe-slider"
-          [value]="session.rpe ?? 5"
-          (change)="selectRpe(+$any($event.target).value)"
-        />
-        <div class="rpe-scale">
-          @for (n of rpeValues; track n) {
-            <span data-testid="rpe-tick" class="rpe-tick" [class.active]="session.rpe === n">{{
-              n
-            }}</span>
-          }
-        </div>
+        <!-- The Strava badge moves into each linked toggle when the session is part of a group. -->
+        @if (session.stravaActivityId && !(linkedSessions && linkedSessions.length > 1)) {
+          <a
+            class="source-badge strava"
+            [href]="'https://www.strava.com/activities/' + session.stravaActivityId"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <svg class="strava-logo" viewBox="0 0 24 24" width="12" height="12" fill="#FC4C02">
+              <path
+                d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"
+              />
+            </svg>
+            <span>POWERED BY STRAVA</span>
+          </a>
+        }
+        @if (session.nolioActivityId) {
+          <span class="source-badge nolio">
+            <img src="assets/nolio-logo.svg" width="12" height="12" alt="Nolio" />
+            <span>{{ 'SESSION_ANALYSIS.SYNCED_WITH_NOLIO' | translate }}</span>
+          </span>
+        }
       </div>
-      <span class="rpe-value" [class.set]="session.rpe">{{ session.rpe ?? '—' }}</span>
     </div>
 
-    <div class="top-bar-actions">
+    <div class="hero-actions">
       <button
         type="button"
         class="tool-btn"
@@ -77,16 +47,7 @@
         [title]="'SESSION_ANALYSIS.BTN_LINK_SESSIONS' | translate"
         [attr.aria-label]="'SESSION_ANALYSIS.BTN_LINK_SESSIONS' | translate"
       >
-        <svg
-          width="14"
-          height="14"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1 1" />
           <path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1-1" />
         </svg>
@@ -98,19 +59,9 @@
         [title]="'SESSION_COMPARE.BTN_COMPARE' | translate"
         [attr.aria-label]="'SESSION_COMPARE.BTN_COMPARE' | translate"
       >
-        <svg
-          width="14"
-          height="14"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
           <rect x="3" y="4" width="7" height="16" rx="1.5" />
           <rect x="14" y="4" width="7" height="16" rx="1.5" />
-          <path d="M12 2v20" />
         </svg>
         <span class="tool-btn-text">{{ 'SESSION_COMPARE.BTN_COMPARE' | translate }}</span>
       </button>
@@ -121,16 +72,7 @@
         [title]="'SESSION_ANALYSIS.BTN_DOWNLOAD_FIT' | translate"
         [attr.aria-label]="'SESSION_ANALYSIS.BTN_DOWNLOAD_FIT' | translate"
       >
-        <svg
-          width="14"
-          height="14"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
           <polyline points="7 10 12 15 17 10" />
           <line x1="12" y1="15" x2="12" y2="3" />
@@ -138,11 +80,112 @@
       </button>
     </div>
   </div>
-</div>
 
-<!-- Linked-sessions toggle panel: shown only for brick/race groups. Each
-     toggle is a full activity summary (sport icon + title) with its own
-     "Powered by Strava" badge when imported from Strava. -->
+  <!-- Headline KPIs: each with a one-line reading underneath -->
+  <div class="kpi-grid">
+    <div class="kpi" data-testid="stat-card">
+      <span class="kpi-label">{{ 'SESSION_ANALYSIS.STAT_DURATION' | translate }}</span>
+      <span class="stat-value">{{ formatTime(session.totalDuration) }}</span>
+      @if (movingTime) {
+        <span class="kpi-sub">
+          {{ 'SESSION_ANALYSIS.STAT_MOVING_TIME' | translate }} {{ formatTime(movingTime) }}
+        </span>
+      }
+    </div>
+
+    <div class="kpi" data-testid="stat-card">
+      <span class="kpi-label">{{ 'SESSION_ANALYSIS.STAT_DISTANCE' | translate }}</span>
+      <span class="stat-value">
+        {{ distanceKm }}
+        @if (distanceKm !== '—') {
+          <span class="stat-unit">km</span>
+        }
+      </span>
+      @if (speedLabel) {
+        <span class="kpi-sub">{{ speedLabel }}</span>
+      }
+    </div>
+
+    <div class="kpi kpi-load" data-testid="stat-card" [attr.data-level]="load">
+      <span class="kpi-label">TSS · {{ 'SESSION_ANALYSIS.STAT_LOAD' | translate }}</span>
+      <span class="stat-value">{{ tss || '—' }}</span>
+      @if (load) {
+        <span class="load-meter" aria-hidden="true">
+          <span class="load-meter-fill" [style.width.%]="loadPct"></span>
+        </span>
+        <span class="kpi-sub kpi-reading">{{
+          'SESSION_ANALYSIS.LOAD_' + load.toUpperCase() | translate
+        }}</span>
+      } @else if (!intensityFactor && !coachAthleteId) {
+        <!-- No load means no reference value (FTP / threshold pace) to compute it from. -->
+        <a class="stat-hint" routerLink="/analytics/reference-values">{{
+          'SESSION_ANALYSIS.LOAD_NEEDS_REFERENCE' | translate
+        }}</a>
+      }
+    </div>
+
+    <div class="kpi kpi-if" data-testid="stat-card" [attr.data-band]="band">
+      <span class="kpi-label">IF · {{ 'SESSION_ANALYSIS.STAT_INTENSITY' | translate }}</span>
+      <span class="stat-value">{{
+        intensityFactor ? (intensityFactor | number: '1.2-2') : '—'
+      }}</span>
+      @if (band) {
+        <span class="kpi-sub kpi-reading">{{
+          'SESSION_ANALYSIS.BAND_' + band.toUpperCase() | translate
+        }}</span>
+      }
+    </div>
+  </div>
+
+  <!-- Secondary metrics + RPE -->
+  <div class="hero-bottom">
+    @if (chips.length > 0) {
+      <dl class="metric-strip">
+        @for (c of chips; track c.labelKey) {
+          <div class="metric">
+            <dt>{{ c.labelKey | translate }}</dt>
+            <dd>
+              {{ c.value }}
+              @if (c.unit) {
+                <span class="stat-unit">{{ c.unit }}</span>
+              }
+            </dd>
+          </div>
+        }
+      </dl>
+    }
+
+    <div
+      class="rpe-block"
+      role="group"
+      [attr.aria-label]="'SESSION_ANALYSIS.RPE_QUESTION' | translate"
+    >
+      <span class="rpe-label">
+        {{ 'SESSION_ANALYSIS.RPE_QUESTION' | translate }}
+        <abbr [title]="'SESSION_ANALYSIS.RPE_FULL' | translate">RPE</abbr>
+      </span>
+      <div class="rpe-scale">
+        @for (n of rpeValues; track n) {
+          <button
+            type="button"
+            data-testid="rpe-tick"
+            class="rpe-tick"
+            [style.--rpe-hue]="140 - (n - 1) * 14"
+            [class.active]="session.rpe === n"
+            [class.filled]="session.rpe && n <= session.rpe"
+            [attr.aria-pressed]="session.rpe === n"
+            [attr.aria-label]="'RPE ' + n"
+            (click)="selectRpe(n)"
+          >
+            {{ n }}
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- Linked-sessions switcher: shown only for brick/race groups. -->
 @if (linkedSessions && linkedSessions.length > 1) {
   <div
     class="linked-panel glass"
@@ -156,7 +199,7 @@
         class="linked-toggle"
         [class.active]="s.id === session.id"
         [attr.aria-selected]="s.id === session.id"
-        [style.--sport-color]="sportColor(s.sportType)"
+        [style.--sport-color]="colorOf(s.sportType)"
         (click)="navTo.emit(s.id)"
       >
         <span class="toggle-idx">{{ i + 1 }}</span>
@@ -178,65 +221,6 @@
     }
   </div>
 }
-
-<div class="stats-panel glass">
-  <div data-testid="stat-card" class="stat-cell">
-    <span class="stat-label">TSS · {{ 'SESSION_ANALYSIS.STAT_LOAD' | translate }}</span>
-    <span class="stat-value">{{ tss || '—' }}</span>
-    @if (!tss && !intensityFactor && !coachAthleteId) {
-      <!-- No load means no reference value (FTP / threshold pace) to compute it from. -->
-      <a class="stat-hint" routerLink="/analytics/reference-values">{{
-        'SESSION_ANALYSIS.LOAD_NEEDS_REFERENCE' | translate
-      }}</a>
-    }
-  </div>
-  <div data-testid="stat-card" class="stat-cell">
-    <span class="stat-label">IF</span>
-    <span class="stat-value">{{
-      intensityFactor ? (intensityFactor | number: '1.2-2') : '—'
-    }}</span>
-  </div>
-  <div data-testid="stat-card" class="stat-cell">
-    <span class="stat-label">{{ 'SESSION_ANALYSIS.STAT_DURATION' | translate }}</span>
-    <span class="stat-value">{{ formatTime(session.totalDuration) }}</span>
-  </div>
-  @if (movingTime) {
-    <div class="stat-cell">
-      <span class="stat-label">{{ 'SESSION_ANALYSIS.STAT_MOVING_TIME' | translate }}</span>
-      <span class="stat-value">{{ formatTime(movingTime) }}</span>
-    </div>
-  }
-  @if (session.sportType === 'CYCLING') {
-    <div class="stat-cell">
-      <span class="stat-label">{{ 'SESSION_ANALYSIS.STAT_AVG_POWER' | translate }}</span>
-      <span class="stat-value">{{ session.avgPower }}<span class="stat-unit">W</span></span>
-    </div>
-    @if (session.normalizedPower; as np) {
-      <div data-testid="stat-card" class="stat-cell">
-        <span class="stat-label">{{ 'SESSION_ANALYSIS.STAT_NORMALIZED_POWER' | translate }}</span>
-        <span class="stat-value">{{ np | number: '1.0-0' }}<span class="stat-unit">W</span></span>
-      </div>
-    }
-  } @else {
-    <div class="stat-cell">
-      <span class="stat-label">{{ 'SESSION_ANALYSIS.STAT_AVG_SPEED' | translate }}</span>
-      <span class="stat-value">{{ formatSpeed(session.avgSpeed, session.sportType) }}</span>
-    </div>
-  }
-  <div class="stat-cell">
-    <span class="stat-label">{{ 'SESSION_ANALYSIS.STAT_AVG_HR' | translate }}</span>
-    <span class="stat-value">{{ session.avgHR }}<span class="stat-unit">bpm</span></span>
-  </div>
-  @if (session.sportType !== 'SWIMMING') {
-    <div class="stat-cell">
-      <span class="stat-label">{{ 'SESSION_ANALYSIS.STAT_AVG_CADENCE' | translate }}</span>
-      <span class="stat-value"
-        >{{ session.avgCadence
-        }}<span class="stat-unit">{{ session.sportType === 'RUNNING' ? 'spm' : 'rpm' }}</span></span
-      >
-    </div>
-  }
-</div>
 
 <!-- Plan-alignment strip: only renders when the session is linked to a scheduled workout. -->
 <app-session-alignment-panel

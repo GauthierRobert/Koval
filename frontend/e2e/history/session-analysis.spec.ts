@@ -4,7 +4,6 @@ import { SessionAnalysisPage } from '../page-objects/session-analysis.page';
 import {
   createSession,
   deleteSession,
-  updateSessionRpe,
 } from '../fixtures/test-data.fixture';
 import { injectAuth } from '../fixtures/auth.fixture';
 
@@ -70,31 +69,15 @@ test.describe('Session Analysis', () => {
     await historyPage.selectSession('RPE Session');
     await page.waitForTimeout(500);
 
-    // Check if RPE slider is present (only shows when tss is not set)
-    const rpeSlider = analysisPage.getRpeSlider();
-    if (await rpeSlider.isVisible().catch(() => false)) {
-      // Set RPE via slider
-      await rpeSlider.fill('7');
-      await rpeSlider.dispatchEvent('change');
-      await page.waitForTimeout(1000);
+    // RPE is a row of 1–10 pills; clicking one autosaves (debounced).
+    await analysisPage.setRpe(7);
+    await page.waitForTimeout(1000);
 
-      // Verify via API
-      const response = await apiContext.get(
-        `http://localhost:8080/api/sessions/${session.id}`,
-        { headers: { Authorization: `Bearer ${athlete.token}` } }
-      );
-      const updatedSession = await response.json();
-      expect(updatedSession.rpe).toBe(7);
-    } else {
-      // Session has TSS so RPE block is hidden, set via API
-      await updateSessionRpe(apiContext, athlete.token, session.id, 7);
-      const response = await apiContext.get(
-        `http://localhost:8080/api/sessions/${session.id}`,
-        { headers: { Authorization: `Bearer ${athlete.token}` } }
-      );
-      const updatedSession = await response.json();
-      expect(updatedSession.rpe).toBe(7);
-    }
+    const response = await apiContext.get(`http://localhost:8080/api/sessions/${session.id}`, {
+      headers: { Authorization: `Bearer ${athlete.token}` },
+    });
+    const updatedSession = await response.json();
+    expect(updatedSession.rpe).toBe(7);
   });
 
   test('zone distribution renders when FIT data present', async ({
