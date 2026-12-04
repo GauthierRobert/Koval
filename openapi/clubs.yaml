@@ -1048,10 +1048,20 @@ components:
           type: string
         name:
           type: string
-        memberCount:
-          type: integer
+        description:
+          type: string
         logoUrl:
           type: string
+        visibility:
+          type: string
+          enum: [PUBLIC, PRIVATE]
+        membershipStatus:
+          type: string
+          description: Membership status and role joined by an underscore, e.g. ACTIVE_OWNER, PENDING_MEMBER.
+        location:
+          type: string
+        memberCount:
+          type: integer
 
     ClubDetailResponse:
       type: object

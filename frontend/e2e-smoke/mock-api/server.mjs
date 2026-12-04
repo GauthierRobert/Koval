@@ -215,6 +215,9 @@ const collection = (base, key) => {
 route('GET', '/api/clubs/my-roles', () => state.clubs.map((c) => ({ clubId: c.id, clubName: c.name, role: c.currentMemberRole })));
 route('GET', '/api/clubs/:id/feed', () => ({ pinned: [], items: [], page: 0, hasMore: false }));
 route('GET', '/api/clubs/:id/members', () => state.clubMembers);
+route('GET', '/api/clubs/:id/invite-codes', (req) => [
+  { id: 'ic-1', code: 'RIDE4K2X', clubId: req.params.id, active: true, currentUses: 3, maxUses: 0 },
+]);
 route('GET', '/api/clubs/:id/stats/weekly', () => null);
 route('GET', '/api/clubs/:id/stats/extended', () => null);
 // Spring `PagedModel` (VIA_DTO): totals are nested under `page`, as the real backend sends them.
