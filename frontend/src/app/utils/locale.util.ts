@@ -34,3 +34,8 @@ export function angularLocaleFor(lang: string): string {
 export function cguUrl(): string {
   return uiLocale() === 'fr-FR' ? '/assets/cgu.fr.html' : '/assets/cgu.html';
 }
+
+/** Privacy policy page for the active UI language. */
+export function privacyUrl(): string {
+  return uiLocale() === 'fr-FR' ? '/assets/privacy.fr.html' : '/assets/privacy.html';
+}

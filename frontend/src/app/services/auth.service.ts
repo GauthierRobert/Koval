@@ -1,5 +1,6 @@
 import { inject, Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
+import { SILENT_ERRORS } from '../interceptors/error.interceptor';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { map, tap } from 'rxjs/operators';
 import { Router } from '@angular/router';
@@ -9,6 +10,8 @@ import { User } from '../models/user.model';
 
 // Re-export User for backwards compatibility
 export type { User } from '../models/user.model';
+
+export type LoginProvider = 'strava' | 'google' | 'polar';
 
 @Injectable({
   providedIn: 'root',
@@ -67,6 +70,18 @@ export class AuthService {
   }
 
   // --- Strava OAuth ---
+
+  /**
+   * Provider sign-in URL for the login page. Errors are silent (the page shows its own message),
+   * so the URLs can be prefetched in the background without toasting when the backend is cold.
+   */
+  getLoginUrl(provider: LoginProvider): Observable<string> {
+    return this.http
+      .get<{ authUrl: string }>(`${this.apiUrl}/${provider}`, {
+        context: new HttpContext().set(SILENT_ERRORS, true),
+      })
+      .pipe(map((res) => res.authUrl));
+  }
 
   getStravaAuthUrl(): Observable<{ authUrl: string }> {
     return this.http.get<{ authUrl: string }>(`${this.apiUrl}/strava`);

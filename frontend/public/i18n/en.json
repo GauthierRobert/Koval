@@ -272,23 +272,19 @@
     "REMOVE_ARIA": "Remove tag {{tag}}"
   },
   "LOGIN": {
-    "SUBTITLE": "Management platform for clubs and endurance athlete",
+    "TITLE": "Welcome to Koval",
+    "TAGLINE": "Plan, train and race — with your coach and your club.",
     "BTN_CONNECT_STRAVA": "Connect with Strava",
     "BTN_CONTINUE_GOOGLE": "Continue with Google",
     "BTN_CONTINUE_POLAR": "Continue with Polar",
-    "BTN_CONNECT_GARMIN": "Connect with Garmin",
-    "BTN_CONNECT_WITH": "Connect with",
     "COMING_SOON": "Coming soon",
-    "DEV_SECTION_LABEL": "Dev login",
-    "DEV_USER_ID_PLACEHOLDER": "User ID",
-    "DEV_ROLE_ATHLETE": "Athlete",
-    "DEV_ROLE_COACH": "Coach",
-    "DEV_BTN_GO": "GO",
-    "STATUS_CHECKING": "Checking server",
-    "STATUS_STARTING": "Server starting",
-    "STATUS_ACTIVE": "Active",
-    "STATUS_OFFLINE": "Server offline",
-    "BTN_CONTINUE_SUUNTO": "Continue with Suunto"
+    "NEW_ACCOUNT_HINT": "New to Koval? Your account is created the first time you sign in.",
+    "ERROR_UNREACHABLE": "We couldn't reach the server. Please try again in a moment.",
+    "LEGAL_PREFIX": "By continuing, you agree to the",
+    "TERMS": "Terms of use",
+    "LEGAL_AND": "and the",
+    "PRIVACY": "Privacy policy",
+    "BACK_HOME": "Koval home"
   },
   "AUTH_CALLBACK": {
     "AUTHENTICATING": "Authenticating..."

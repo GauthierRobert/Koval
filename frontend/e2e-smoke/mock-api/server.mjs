@@ -59,6 +59,7 @@ route('POST', '/api/auth/onboarding', (req) => {
 });
 route('GET', '/api/auth/strava', () => ({ authUrl: 'about:blank' }));
 route('GET', '/api/auth/google', () => ({ authUrl: 'about:blank' }));
+route('GET', '/api/auth/polar', () => ({ authUrl: 'about:blank' }));
 
 // ---- Trainings -----------------------------------------------------------------
 route('GET', '/api/trainings', () => state.trainings);
