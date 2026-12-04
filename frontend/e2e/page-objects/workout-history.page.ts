@@ -18,6 +18,10 @@ export class WorkoutHistoryPage {
   }
 
   async goto() {
+    // The list opens as an icon rail by default; these tests drive its full toolbar.
+    await this.page.addInitScript(() =>
+      localStorage.setItem('koval.history.listCollapsed', '0'),
+    );
     await this.page.goto('/history');
     await this.page.waitForLoadState('networkidle');
   }

@@ -236,6 +236,7 @@
                   [class.expanded]="isExpanded(row.weekKey)"
                   [attr.aria-expanded]="isExpanded(row.weekKey)"
                   (click)="toggleWeek(row.weekKey)"
+                  [attr.title]="sidebarCollapsed ? formatWeekRange(row.start, row.end) : null"
                 >
                   <svg
                     class="week-chevron"
@@ -251,6 +252,7 @@
                     <polyline points="9 18 15 12 9 6" />
                   </svg>
                   <span class="week-range">{{ formatWeekRange(row.start, row.end) }}</span>
+                  <span class="week-rail-label">{{ formatShortDate(row.start) }}</span>
                   <span class="week-count">
                     ·
                     {{
@@ -289,6 +291,7 @@
                     isCurrentGroup((historyService.selectedSession$ | async)?.id, row.group)
                   "
                   (click)="onSelectGroup(row.group)"
+                  [attr.title]="sidebarCollapsed ? groupTitle(row.group) : null"
                 >
                   <span class="sport-rail" aria-hidden="true"></span>
                   <div class="item-sport">
@@ -371,6 +374,11 @@
                       (historyService.selectedSession$ | async)?.id === row.session.id
                     "
                     (click)="onSelect(row.session)"
+                    [attr.title]="
+                      sidebarCollapsed
+                        ? row.session.title + ' · ' + formatShortDate(row.session.date)
+                        : null
+                    "
                   >
                     @let action = pendingActionFor(row.session);
                     @let score = alignmentScore(row.session);
@@ -551,10 +559,18 @@
 
   <!-- Sidebar toggle (desktop) -->
   <button
+    type="button"
     class="sidebar-toggle desktop-only"
+    data-testid="history-list-toggle"
     [class.collapsed]="sidebarCollapsed"
     (click)="toggleSidebar()"
+    [attr.aria-expanded]="!sidebarCollapsed"
     [title]="
+      sidebarCollapsed
+        ? ('WORKOUT_HISTORY.SIDEBAR_SHOW' | translate)
+        : ('WORKOUT_HISTORY.SIDEBAR_HIDE' | translate)
+    "
+    [attr.aria-label]="
       sidebarCollapsed
         ? ('WORKOUT_HISTORY.SIDEBAR_SHOW' | translate)
         : ('WORKOUT_HISTORY.SIDEBAR_HIDE' | translate)

@@ -72,6 +72,17 @@ function toIsoDate(d: Date | string): string {
   return `${y}-${m}-${day}`;
 }
 
+const LIST_COLLAPSED_KEY = 'koval.history.listCollapsed';
+
+/** The activity list starts as an icon rail unless the user expanded it last time. */
+function readListCollapsed(): boolean {
+  try {
+    return localStorage.getItem(LIST_COLLAPSED_KEY) !== '0';
+  } catch {
+    return true;
+  }
+}
+
 @Component({
   selector: 'app-workout-history',
   standalone: true,
@@ -125,7 +136,8 @@ export class WorkoutHistoryComponent implements OnInit {
     }),
   );
   raceDatesValue = new Set<string>();
-  sidebarCollapsed = false;
+  /** Activity list shown as a narrow icon rail (default) so the analysis gets the width. */
+  sidebarCollapsed = readListCollapsed();
 
   /** Sessions sharing a groupId with the selected one (chronological). Empty
    * when the selected session isn't linked. Drives the switcher pill row in
@@ -151,6 +163,11 @@ export class WorkoutHistoryComponent implements OnInit {
 
   toggleSidebar(): void {
     this.sidebarCollapsed = !this.sidebarCollapsed;
+    try {
+      localStorage.setItem(LIST_COLLAPSED_KEY, this.sidebarCollapsed ? '1' : '0');
+    } catch {
+      /* storage unavailable — keep in-memory state only */
+    }
   }
 
   ngOnInit(): void {

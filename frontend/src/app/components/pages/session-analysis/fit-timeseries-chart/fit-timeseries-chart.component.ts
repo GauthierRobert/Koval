@@ -88,6 +88,12 @@ export class FitTimeseriesChartComponent
     if (this.ready && this.hoverIdx === null) this.drawAll();
   }
 
+  /**
+   * Pins a selection from outside (e.g. a best-effort card) and zooms around it. Pass a new
+   * object each time, even for the same range, to re-apply it; null leaves the chart as is.
+   */
+  @Input() highlightRange: { startIdx: number; endIdx: number } | null = null;
+
   /** Emits when the brush selection settles (mouse up after drag) or is cleared. */
   @Output() selectionChange = new EventEmitter<{ startIdx: number; endIdx: number } | null>();
 
@@ -283,6 +289,28 @@ export class FitTimeseriesChartComponent
       this.showCadence = false;
     }
     if (this.ready) setTimeout(() => this.drawAll(), 0);
+    if (changes['highlightRange'] && this.highlightRange) {
+      const range = this.highlightRange;
+      setTimeout(() => this.applyHighlight(range), 0);
+    }
+  }
+
+  /** Selects [startIdx, endIdx] and zooms so the range fills about half of the plot. */
+  private applyHighlight(range: { startIdx: number; endIdx: number }): void {
+    const n = this.records.length;
+    if (!this.ready || n < 2) return;
+    const a = Math.max(0, Math.min(n - 1, range.startIdx));
+    const b = Math.max(0, Math.min(n - 1, range.endIdx));
+    this.selectionStartIdx = Math.min(a, b);
+    this.selectionEndIdx = Math.max(a, b);
+    const t0 = this.records[0].timestamp;
+    const startSec = this.records[this.selectionStartIdx].timestamp - t0;
+    const endSec = this.records[this.selectionEndIdx].timestamp - t0;
+    const pad = Math.max(30, (endSec - startSec) * 0.5);
+    this.applyView(startSec - pad, endSec + pad);
+    this.updateSelectionStats();
+    this.recomputeSelectionRect();
+    this.cdr.detectChanges();
   }
 
   private pickBucketSec(records: FitRecord[]): number {
@@ -900,6 +928,13 @@ export class FitTimeseriesChartComponent
           hrPct: this.translate.instant('SESSION_ANALYSIS.CHART_HR_PCT'),
           powerPct: this.translate.instant('SESSION_ANALYSIS.CHART_POWER_PCT'),
           speedPct: this.translate.instant('SESSION_ANALYSIS.CHART_SPEED_PCT'),
+          power: this.translate.instant('SESSION_ANALYSIS.CHART_LANE_POWER'),
+          speed: this.translate.instant('SESSION_ANALYSIS.CHART_LANE_SPEED'),
+          pace: this.translate.instant('SESSION_ANALYSIS.CHART_LANE_PACE'),
+          heartRate: this.translate.instant('SESSION_ANALYSIS.CHART_LANE_HR'),
+          cadence: this.translate.instant('SESSION_ANALYSIS.CHART_LANE_CADENCE'),
+          elevation: this.translate.instant('SESSION_ANALYSIS.CHART_LANE_ELEVATION'),
+          drift: this.translate.instant('SESSION_ANALYSIS.CHART_LANE_DRIFT'),
         },
         viewStartSec: this.viewStartSec,
         viewEndSec: this.viewEndSec,

@@ -13,7 +13,7 @@ export interface ThemeColors {
 }
 
 export function marginsForWidth(W: number): { mL: number; mR: number } {
-  return W < 500 ? { mL: 28, mR: 16 } : { mL: 48, mR: 48 };
+  return W < 500 ? { mL: 30, mR: 10 } : { mL: 44, mR: 16 };
 }
 
 export function kmhToPace(speedKmh: number): number {
