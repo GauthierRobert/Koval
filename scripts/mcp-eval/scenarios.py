@@ -189,9 +189,11 @@ def chk_recurring(db, ctx):
     t = db.recurring_session_templates.find_one({"clubId": ctx["clubId"]})
     if not t:
         return False, "no recurring template"
-    ok = (t.get("dayOfWeek") == "TUESDAY" and str(t.get("timeOfDay", "")).startswith("19:00")
+    tod = t.get("timeOfDay")  # LocalTime is stored as a date-time by the Mongo driver
+    hhmm = tod.strftime("%H:%M") if hasattr(tod, "strftime") else str(tod)[:5]
+    ok = (t.get("dayOfWeek") == "TUESDAY" and hhmm == "19:00"
           and t.get("sport") == "RUNNING" and t.get("durationMinutes") == 60)
-    return ok, f"day={t.get('dayOfWeek')} time={t.get('timeOfDay')} sport={t.get('sport')} dur={t.get('durationMinutes')}"
+    return ok, f"day={t.get('dayOfWeek')} time={hhmm} sport={t.get('sport')} dur={t.get('durationMinutes')}"
 
 
 def chk_join(db, ctx):
