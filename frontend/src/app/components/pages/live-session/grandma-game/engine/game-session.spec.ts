@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest';
+import { GameSession } from './game-session';
+import { findMap } from '../maps/route-catalog';
+
+describe('GameSession', () => {
+  it('rides a map and reports a coherent HUD snapshot', () => {
+    const session = new GameSession(findMap('ardennes'), 70);
+    for (let t = 0; t < 120; t += 0.1)
+      session.step(0.1, { powerW: 220, targetW: 220, paused: false });
+    const hud = session.snapshot();
+    expect(hud.distanceKm).toBeGreaterThan(0.5);
+    expect(hud.speedKmh).toBeGreaterThan(10);
+    expect(hud.gap).toBeGreaterThan(0);
+    expect(hud.lapFraction).toBeGreaterThan(0);
+    expect(hud.altitude).toBeGreaterThan(150);
+  });
+
+  it('slows down on cobbles', () => {
+    const session = new GameSession(findMap('ardennes'), 70);
+    const cobbled = findMap('ardennes').sections[0];
+    expect(
+      session.surfaceAt(((cobbled.from + cobbled.to) / 2) * session.track.length),
+    ).toBeGreaterThan(1);
+    expect(session.surfaceAt(0)).toBe(1);
+  });
+
+  it('spawns funny events during a long ride', () => {
+    const session = new GameSession(findMap('polder'), 70);
+    const started: string[] = [];
+    for (let t = 0; t < 300; t += 0.25) {
+      session
+        .step(0.25, { powerW: 200, targetW: 200, paused: false })
+        .startedEvents.forEach((e) => started.push(e.kind));
+    }
+    expect(started.length).toBeGreaterThan(2);
+  });
+
+  it('reports the distance to the summit while climbing', () => {
+    const session = new GameSession(findMap('alpine'), 70);
+    for (let t = 0; t < 600; t += 0.2)
+      session.step(0.2, { powerW: 250, targetW: 250, paused: false });
+    expect(session.snapshot().toSummit).not.toBeNull();
+  });
+
+  it('follows the rider power in free ride (no target)', () => {
+    const session = new GameSession(findMap('polder'), 70);
+    for (let t = 0; t < 60; t += 0.1) session.step(0.1, { powerW: 180, targetW: 0, paused: false });
+    expect(session.snapshot().zone).toBe('zone');
+  });
+});

@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest';
+import { EVENT_DEFS, EventDirector, EventKind } from './race-events';
+
+const ALL = Object.keys(EVENT_DEFS) as EventKind[];
+const flat = { gradient: 0, gap: 30 };
+
+describe('EventDirector', () => {
+  it('starts the first event after ~20 s and spaces them out', () => {
+    const director = new EventDirector(ALL, 42);
+    const starts: number[] = [];
+    for (let t = 0; t < 600; t += 0.5) {
+      director.update(t, flat).forEach((e) => {
+        if (EVENT_DEFS[e.kind].channel === 'main') starts.push(t);
+      });
+    }
+    expect(starts[0]).toBeGreaterThanOrEqual(20);
+    expect(starts.length).toBeGreaterThan(5);
+    for (let i = 1; i < starts.length; i++)
+      expect(starts[i] - starts[i - 1]).toBeGreaterThanOrEqual(30);
+  });
+
+  it('is deterministic for a seed', () => {
+    const run = (seed: number) => {
+      const d = new EventDirector(ALL, seed);
+      const kinds: string[] = [];
+      for (let t = 0; t < 400; t += 1) d.update(t, flat).forEach((e) => kinds.push(e.kind));
+      return kinds;
+    };
+    expect(run(7)).toEqual(run(7));
+  });
+
+  it('respects event requirements', () => {
+    const director = new EventDirector(['spectators'], 1);
+    expect(director.update(25, flat)).toEqual([]);
+    expect(director.update(31, { gradient: 0.08, gap: 30 }).map((e) => e.kind)).toEqual([
+      'spectators',
+    ]);
+  });
+
+  it('combines effects and expires events', () => {
+    const director = new EventDirector(ALL, 3);
+    director.start('cows', 0);
+    director.start('tailwind', 0);
+    const fx = director.effects(1);
+    expect(fx.grandmaPowerFactor).toBeLessThan(1);
+    expect(fx.windMs).toBeGreaterThan(0);
+    director.update(100, flat);
+    expect(director.activeEvents.find((e) => e.kind === 'cows')).toBeUndefined();
+  });
+});

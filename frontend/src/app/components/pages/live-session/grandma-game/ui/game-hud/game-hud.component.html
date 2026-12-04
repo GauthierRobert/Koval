@@ -1,0 +1,47 @@
+<div class="hud-row">
+  <div class="hud-card">
+    <div class="hud-label">{{ 'GRANDMA_GAME.LABEL_OVERTAKES' | translate }}</div>
+    <div class="overtakes" [attr.aria-label]="hud.overtakes + '/' + overtakeSlots.length">
+      @for (slot of overtakeSlots; track slot) {
+        <span class="grandma-icon" [class.used]="slot < hud.overtakes">👵</span>
+      }
+    </div>
+    <div class="ride-stats">
+      <span>{{ hud.speedKmh | number: '1.1-1' }} <small>km/h</small></span>
+      <span>{{ hud.distanceKm | number: '1.2-2' }} <small>km</small></span>
+      <span>{{ 'GRANDMA_GAME.LAP' | translate: { lap: hud.lap } }}</span>
+    </div>
+  </div>
+
+  @if (toast) {
+    <div class="toast" role="status" aria-live="polite">
+      <span class="toast-icon" aria-hidden="true">{{ toast.icon }}</span>
+      <span>{{ toast.titleKey | translate }}</span>
+    </div>
+  }
+
+  <div class="hud-card zone-card" [attr.data-zone]="hud.zone">
+    <div class="hud-label">
+      @if (targetPower > 0) {
+        {{ 'GRANDMA_GAME.LABEL_TARGET' | translate: { power: targetPower } }}
+      } @else {
+        {{ 'GRANDMA_GAME.LABEL_FREE_RIDE' | translate }}
+      }
+    </div>
+    <div class="current-power">{{ currentPower }}<small>W</small></div>
+    <div class="hud-label">{{ 'GRANDMA_GAME.LABEL_IN_ZONE' | translate: { time: inZone } }}</div>
+  </div>
+</div>
+
+<div class="gap-banner" [attr.data-zone]="hud.zone" [class.behind]="hud.gap < 0">
+  @if (hud.gap >= 0) {
+    {{ 'GRANDMA_GAME.GAP_AHEAD' | translate: { gap: (absGap | number: '1.0-0') } }}
+  } @else {
+    {{ 'GRANDMA_GAME.GAP_BEHIND' | translate: { gap: (absGap | number: '1.0-0') } }}
+  }
+  @if (hud.zone === 'over') {
+    <span class="warning">{{ 'GRANDMA_GAME.WARNING_TOO_FAST' | translate }}</span>
+  } @else if (hud.zone === 'low') {
+    <span class="warning low">{{ 'GRANDMA_GAME.WARNING_TOO_SLOW' | translate }}</span>
+  }
+</div>

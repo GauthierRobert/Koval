@@ -142,6 +142,13 @@
         <app-grandma-game
           [targetPower]="getTargetPower(state)"
           [currentPower]="metrics.power"
+          [cadence]="metrics.cadence"
+          [heartRate]="metrics.heartRate ?? 0"
+          [paused]="state.isPaused"
+          [blockIndex]="state.currentBlockIndex"
+          [blockLabel]="state.flatBlocks[state.currentBlockIndex]?.label ?? ''"
+          [blockRemainingSeconds]="state.remainingBlockSeconds"
+          [nextBlockLabel]="state.flatBlocks[state.currentBlockIndex + 1]?.label ?? ''"
           (gameEnded)="showGame = false"
         />
       }

@@ -1,69 +1,125 @@
 <div class="game-viewport">
-  <div #stage class="stage"></div>
-
-  @if (webglFailed) {
-    <div class="game-overlay">
-      <p>{{ 'GRANDMA_GAME.WEBGL_UNAVAILABLE' | translate }}</p>
-      <button class="btn-ghost" (click)="closeGame()">
-        {{ 'GRANDMA_GAME.BTN_RETURN_DASHBOARD' | translate }}
-      </button>
-    </div>
-  } @else {
-    <div class="game-hud">
-      <div class="hud-card">
-        <div class="hud-label">{{ 'GRANDMA_GAME.LABEL_OVERTAKES' | translate }}</div>
-        <div class="overtakes" [attr.aria-label]="race.overtakes + '/' + overtakeSlots.length">
-          @for (slot of overtakeSlots; track slot) {
-            <span class="grandma-icon" [class.used]="slot < race.overtakes">👵</span>
-          }
-        </div>
-      </div>
-
-      <div class="hud-card zone-card" [attr.data-zone]="race.zone">
-        <div class="hud-label">
-          {{ 'GRANDMA_GAME.LABEL_TARGET' | translate: { power: targetPower } }}
-        </div>
-        <div class="current-power">{{ currentPower }}W</div>
-        <div class="hud-label">
-          {{ 'GRANDMA_GAME.LABEL_IN_ZONE' | translate: { time: minutesInZone } }}
-        </div>
-      </div>
-    </div>
-
-    <div class="gap-banner" [attr.data-zone]="race.zone">
-      @if (race.gap >= 0) {
-        {{ 'GRANDMA_GAME.GAP_AHEAD' | translate: { gap: race.gap | number: '1.0-0' } }}
-      } @else {
-        {{ 'GRANDMA_GAME.GAP_BEHIND' | translate: { gap: -race.gap | number: '1.0-0' } }}
-      }
-      @if (race.zone === 'over') {
-        <span class="warning">{{ 'GRANDMA_GAME.WARNING_TOO_FAST' | translate }}</span>
-      }
-    </div>
-
-    @if (bubble && !race.gameOver) {
-      <div class="speech-bubble" [style.left.px]="bubble.x" [style.top.px]="bubble.y">
-        {{ quoteKey | translate }}
+  @switch (phase) {
+    @case ('picking') {
+      <app-route-picker
+        [routes]="routes"
+        [selectedId]="prefs.mapId"
+        (selectedIdChange)="selectRoute($event)"
+        (ride)="startRide($event)"
+        [canCancel]="true"
+        (back)="closeGame()"
+      />
+    }
+    @case ('loading') {
+      <div class="loading" role="status">
+        <div class="loading-emoji" aria-hidden="true">{{ map.flag }} 👵🚲</div>
+        <p>{{ 'GRANDMA_GAME.LOADING' | translate: { route: (map.nameKey | translate) } }}</p>
       </div>
     }
+    @case ('racing') {
+      <div #stage class="stage" [class.hidden]="!view.show3d"></div>
 
-    @if (race.gameOver) {
-      <div class="game-overlay">
-        <div class="overlay-emoji">👵🚀🏆</div>
-        <h2>{{ 'GRANDMA_GAME.GAME_OVER_TITLE' | translate }}</h2>
-        <p>{{ 'GRANDMA_GAME.QUOTE_BEATEN_1' | translate }}</p>
-        <p class="score">
-          {{ 'GRANDMA_GAME.LABEL_IN_ZONE' | translate: { time: minutesInZone } }}
-        </p>
-        <div class="overlay-actions">
-          <button class="btn-primary" (click)="rematch()">
-            {{ 'GRANDMA_GAME.BTN_REMATCH' | translate }}
-          </button>
-          <button class="btn-ghost-neutral" (click)="closeGame()">
-            {{ 'GRANDMA_GAME.BTN_RETURN_DASHBOARD' | translate }}
-          </button>
+      @if (!view.show3d && miniMap && hud) {
+        <app-map-mode
+          [geometry]="miniMap"
+          [rider]="riderPoint"
+          [grandma]="grandmaPoint"
+          [heading]="heading"
+          [gap]="hud.gap"
+          [quoteKey]="narrator.quoteKey"
+          (retry3d)="retry3d()"
+        />
+      }
+
+      @if (hud) {
+        <app-game-hud
+          [hud]="hud"
+          [currentPower]="currentPower"
+          [targetPower]="targetPower"
+          [toast]="narrator.toast"
+        />
+
+        @if (view.show3d) {
+          <div #bubble class="speech-bubble" aria-live="polite">
+            {{ narrator.quoteKey | translate }}
+          </div>
+          @if (miniMap) {
+            <div class="minimap-card">
+              <app-mini-map
+                [geometry]="miniMap"
+                [rider]="riderPoint"
+                [grandma]="grandmaPoint"
+                [heading]="heading"
+              />
+            </div>
+          }
+        }
+
+        <div class="bottom-dock">
+          @if (immersive) {
+            <app-workout-strip
+              [blockLabel]="blockLabel"
+              [blockRemainingSeconds]="blockRemainingSeconds"
+              [nextBlockLabel]="nextBlockLabel"
+              [heartRate]="heartRate"
+              [cadence]="cadence"
+              [paused]="paused"
+            />
+          }
+          @if (profile) {
+            <app-elevation-profile
+              class="profile-card"
+              [geometry]="profile"
+              [riderDist]="hud.riderDist"
+              [grandmaDist]="hud.grandmaDist"
+              [gradientPct]="hud.gradientPct"
+              [altitude]="hud.altitude"
+              [toSummit]="hud.toSummit"
+            />
+          }
         </div>
-      </div>
+
+        @if (paused && !hud.gameOver) {
+          <div class="paused-veil">⏸ {{ 'GRANDMA_GAME.PAUSED' | translate }}</div>
+        }
+
+        @if (hud.gameOver) {
+          <div
+            class="game-overlay"
+            role="dialog"
+            aria-modal="true"
+            [attr.aria-label]="'GRANDMA_GAME.GAME_OVER_TITLE' | translate"
+          >
+            <div class="overlay-emoji" aria-hidden="true">👵🚀🏆</div>
+            <h2>{{ 'GRANDMA_GAME.GAME_OVER_TITLE' | translate }}</h2>
+            <p>{{ 'GRANDMA_GAME.QUOTE_BEATEN_1' | translate }}</p>
+            <div class="overlay-actions">
+              <button class="btn-primary" (click)="rematch()">
+                {{ 'GRANDMA_GAME.BTN_REMATCH' | translate }}
+              </button>
+              <button class="btn-ghost-neutral" (click)="openPicker()">
+                {{ 'GRANDMA_GAME.BTN_CHANGE_ROUTE' | translate }}
+              </button>
+            </div>
+          </div>
+        }
+      }
+
+      <app-game-menu
+        class="menu-dock"
+        [camera]="prefs.camera"
+        [muted]="prefs.muted"
+        [quality]="prefs.quality"
+        [activeQuality]="view.activeQuality"
+        [immersive]="immersive"
+        [show3d]="view.show3d"
+        (cycleCamera)="cycleCamera()"
+        (toggleSound)="toggleSound()"
+        (qualityChange)="setQuality($event)"
+        (changeRoute)="openPicker()"
+        (toggleImmersive)="toggleImmersive()"
+        (closeGame)="closeGame()"
+      />
     }
   }
 </div>
