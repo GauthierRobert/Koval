@@ -272,23 +272,20 @@
     "REMOVE_ARIA": "Retirer le tag {{tag}}"
   },
   "LOGIN": {
-    "SUBTITLE": "Plateforme de gestion d'entrainements et clubs pour sports d'endurance",
+    "TITLE": "Bienvenue sur Koval",
+    "TAGLINE": "Planifiez, entraînez-vous et performez — avec votre coach et votre club.",
     "BTN_CONNECT_STRAVA": "Se connecter avec Strava",
     "BTN_CONTINUE_GOOGLE": "Continuer avec Google",
     "BTN_CONTINUE_POLAR": "Continuer avec Polar",
-    "BTN_CONNECT_GARMIN": "Se connecter avec Garmin",
-    "BTN_CONNECT_WITH": "Se connecter avec",
     "COMING_SOON": "Bientôt disponible",
-    "DEV_SECTION_LABEL": "Connexion dev",
-    "DEV_USER_ID_PLACEHOLDER": "ID utilisateur",
-    "DEV_ROLE_ATHLETE": "Athlète",
-    "DEV_ROLE_COACH": "Coach",
-    "DEV_BTN_GO": "GO",
-    "STATUS_CHECKING": "Vérification du serveur",
-    "STATUS_STARTING": "Démarrage du serveur",
-    "STATUS_ACTIVE": "Actif",
-    "STATUS_OFFLINE": "Serveur hors ligne",
-    "BTN_CONTINUE_SUUNTO": "Continuer avec Suunto"
+    "NEW_ACCOUNT_HINT": "Nouveau sur Koval ? Votre compte est créé lors de votre première connexion.",
+    "ERROR_UNREACHABLE": "Impossible de joindre le serveur. Veuillez réessayer dans un instant.",
+    "LEGAL_PREFIX": "En continuant, vous acceptez les",
+    "TERMS": "Conditions d'utilisation",
+    "LEGAL_AND": "et la",
+    "PRIVACY": "Politique de confidentialité",
+    "BACK_HOME": "Accueil Koval",
+    "BTN_CONTINUE_NOLIO": "Continuer avec Nolio"
   },
   "AUTH_CALLBACK": {
     "AUTHENTICATING": "Authentification..."

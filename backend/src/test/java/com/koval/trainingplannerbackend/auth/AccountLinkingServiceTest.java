@@ -317,4 +317,39 @@ class AccountLinkingServiceTest {
             assertNull(result.getGarminAccessTokenSecret());
         }
     }
+
+    @Nested
+    class FindOrCreateFromNolio {
+
+        @Test
+        void existingByNolioUserId_appliesTokensAndKeepsAccount() {
+            User existing = existing("u1");
+            existing.setNolioUserId("usr_1");
+            when(userRepository.findByNolioUserId("usr_1")).thenReturn(Optional.of(existing));
+
+            User result = service.findOrCreateFromNolio("usr_1", "Jane",
+                    u -> u.setNolioAccessToken("access"));
+
+            assertEquals("u1", result.getId());
+            assertEquals("access", result.getNolioAccessToken());
+            assertNotNull(result.getLastLogin());
+            verify(userRepository, times(1)).save(existing);
+        }
+
+        @Test
+        void unknownNolioUser_createsAthleteNeedingOnboarding() {
+            when(userRepository.findByNolioUserId("usr_2")).thenReturn(Optional.empty());
+
+            User result = service.findOrCreateFromNolio("usr_2", " ",
+                    u -> u.setNolioAccessToken("access"));
+
+            assertEquals("usr_2", result.getNolioUserId());
+            assertEquals(AuthProvider.NOLIO, result.getAuthProvider());
+            assertEquals("Nolio athlete", result.getDisplayName());
+            assertEquals(UserRole.ATHLETE, result.getRole());
+            assertTrue(result.getNeedsOnboarding());
+            assertEquals("access", result.getNolioAccessToken());
+            verify(userRepository, never()).findByEmail(any());
+        }
+    }
 }

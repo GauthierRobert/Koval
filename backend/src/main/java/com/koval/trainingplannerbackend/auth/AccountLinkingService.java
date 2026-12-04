@@ -4,6 +4,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 @Service
 public class AccountLinkingService {
@@ -106,6 +107,35 @@ public class AccountLinkingService {
         newUser.setEmail(email);
         newUser.setEmailVerified(emailVerified);
         newUser.setProfilePicture(profilePicture);
+        newUser.setRole(UserRole.ATHLETE);
+        newUser.setLastLogin(LocalDateTime.now());
+        newUser.setNeedsOnboarding(true);
+        assignAliasIfMissing(newUser);
+
+        return userRepository.save(newUser);
+    }
+
+    /**
+     * Sign-in with Nolio: finds the account linked to {@code nolioUserId} or creates one.
+     * {@code applyTokens} stores the provider tokens on the user before the single save.
+     * Never reconciles by email (Nolio does not report a verified one).
+     */
+    public User findOrCreateFromNolio(String nolioUserId, String displayName, Consumer<User> applyTokens) {
+        Optional<User> existing = userRepository.findByNolioUserId(nolioUserId);
+
+        if (existing.isPresent()) {
+            User user = existing.get();
+            applyTokens.accept(user);
+            user.setLastLogin(LocalDateTime.now());
+            assignAliasIfMissing(user);
+            return userRepository.save(user);
+        }
+
+        User newUser = new User();
+        newUser.setNolioUserId(nolioUserId);
+        newUser.setAuthProvider(AuthProvider.NOLIO);
+        newUser.setDisplayName(displayName != null && !displayName.isBlank() ? displayName : "Nolio athlete");
+        applyTokens.accept(newUser);
         newUser.setRole(UserRole.ATHLETE);
         newUser.setLastLogin(LocalDateTime.now());
         newUser.setNeedsOnboarding(true);
