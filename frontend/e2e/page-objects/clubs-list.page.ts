@@ -11,7 +11,7 @@ export class ClubsListPage {
   readonly nameInput: Locator;
   readonly descriptionInput: Locator;
   readonly locationInput: Locator;
-  readonly visibilitySelect: Locator;
+  readonly visibilityGroup: Locator;
   readonly cancelBtn: Locator;
   readonly submitBtn: Locator;
 
@@ -25,7 +25,7 @@ export class ClubsListPage {
     this.nameInput = page.locator('[data-testid="form-club-name"]');
     this.descriptionInput = page.locator('[data-testid="form-club-description"]');
     this.locationInput = page.locator('[data-testid="form-club-location"]');
-    this.visibilitySelect = page.locator('[data-testid="form-club-visibility"]');
+    this.visibilityGroup = page.locator('[data-testid="form-club-visibility"]');
     this.cancelBtn = this.modal.locator('.btn-secondary');
     this.submitBtn = this.modal.locator('.btn-primary');
   }
@@ -50,7 +50,7 @@ export class ClubsListPage {
       await this.descriptionInput.fill(description);
     }
     if (visibility) {
-      await this.visibilitySelect.selectOption(visibility);
+      await this.page.locator(`[data-testid="form-club-visibility-${visibility}"]`).check();
     }
     await this.submitBtn.click();
     await this.page.waitForTimeout(500);

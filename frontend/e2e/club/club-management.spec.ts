@@ -25,7 +25,7 @@ test.describe('Club - Management', () => {
     // Fill form
     await clubsListPage.nameInput.fill('E2E Test Club');
     await clubsListPage.descriptionInput.fill('Created by E2E test');
-    await clubsListPage.visibilitySelect.selectOption('PUBLIC');
+    await page.locator('[data-testid="form-club-visibility-PUBLIC"]').check();
 
     // Submit
     await clubsListPage.submitBtn.click();

@@ -250,6 +250,7 @@
       <label class="field">
         <span class="field__label">{{ 'CLUBS_LIST.FORM_LABEL_CLUB_NAME' | translate }}</span>
         <input
+          type="text"
           name="name"
           [(ngModel)]="form.name"
           [placeholder]="'CLUBS_LIST.FORM_PLACEHOLDER_CLUB_NAME' | translate"
@@ -277,6 +278,7 @@
           <span class="field__optional">{{ 'CLUBS_LIST.FORM_OPTIONAL' | translate }}</span>
         </span>
         <input
+          type="text"
           name="location"
           [(ngModel)]="form.location"
           [placeholder]="'CLUBS_LIST.FORM_PLACEHOLDER_LOCATION' | translate"
@@ -334,6 +336,7 @@
       <label class="field">
         <span class="field__label">{{ 'CLUBS_LIST.FORM_LABEL_CODE' | translate }}</span>
         <input
+          type="text"
           name="code"
           [(ngModel)]="inviteInput"
           [placeholder]="'CLUBS_LIST.FORM_PLACEHOLDER_CODE' | translate"
