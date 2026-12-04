@@ -321,10 +321,29 @@ test.describe('race catalog', () => {
       .getByRole('button', { name: /New goal/ })
       .first()
       .click();
-    await page.getByLabel(/race/i).first().fill('Nowhere Gran Fondo');
+    await page.getByRole('dialog').getByLabel(/race/i).fill('Nowhere Gran Fondo');
     await page.getByRole('link', { name: 'add it to the race catalog' }).click();
     await expect(page).toHaveURL(/\/races$/);
     await expect(page.locator('.rp-create-input')).toHaveValue('Nowhere Gran Fondo');
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('a race opens its briefing, whose gear checklist survives a reload', async ({
+    page,
+    problems,
+  }) => {
+    await page.goto('/races');
+    await page.getByRole('button', { name: /Ironman 70.3 Westfriesland/ }).click();
+    await page.getByRole('link', { name: 'Briefing' }).first().click();
+    await expect(page).toHaveURL(/\/races\/r-1\/briefing$/);
+    await expect(page.getByRole('heading', { name: 'Ironman 70.3 Westfriesland' })).toBeVisible();
+    await expect(page.getByText('Main climb')).toBeVisible();
+
+    await page.getByText('Wetsuit', { exact: true }).click();
+    await expect(page.getByRole('checkbox', { name: 'Wetsuit' })).toBeChecked();
+    await expect(page.getByText(/1 of \d+ packed/)).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('checkbox', { name: 'Wetsuit' })).toBeChecked();
     expect(problems.errors).toEqual([]);
   });
 });

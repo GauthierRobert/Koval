@@ -25,6 +25,8 @@ export class ModalShellComponent {
   @Input() size: ModalSize = 'md';
   @Input() closeOnBackdrop = true;
   @Input() showCloseButton = true;
+  /** On phones, slide up from the bottom as a sheet instead of floating in the middle. */
+  @Input() sheet = false;
   @Output() closed = new EventEmitter<void>();
 
   @HostListener('document:keydown.escape')

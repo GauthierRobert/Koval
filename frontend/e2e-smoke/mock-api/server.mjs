@@ -95,8 +95,14 @@ route('DELETE', '/api/integration/nolio/personal-app', () => {
 // ---- Trainings -----------------------------------------------------------------
 route('GET', '/api/trainings', () => state.trainings);
 route('GET', '/api/trainings/received', () => state.received);
-route('GET', '/api/trainings/tags', () => [...new Set(state.trainings.flatMap((t) => t.tags ?? []))]);
-route('GET', '/api/trainings/:id', (req) => state.trainings.find((t) => t.id === req.params.id) ?? notFound());
+route('GET', '/api/trainings/tags', () => [
+  ...new Set(state.trainings.flatMap((t) => t.tags ?? [])),
+]);
+route(
+  'GET',
+  '/api/trainings/:id',
+  (req) => state.trainings.find((t) => t.id === req.params.id) ?? notFound(),
+);
 route('POST', '/api/trainings', (req) => {
   const t = { ...req.body, id: `t-${Date.now()}`, createdAt: new Date().toISOString() };
   state.trainings.unshift(t);
@@ -140,10 +146,18 @@ route('GET', '/api/sessions', (req) => {
 route('POST', '/api/sessions', (req) => {
   const b = req.body ?? {};
   const dup = state.sessions.find(
-    (x) => b.completedAt && x.completedAt === b.completedAt && x.totalDurationSeconds === b.totalDurationSeconds,
+    (x) =>
+      b.completedAt &&
+      x.completedAt === b.completedAt &&
+      x.totalDurationSeconds === b.totalDurationSeconds,
   );
-  if (dup) throw new HttpError(400, 'This activity is already in your history', 'SESSION_DUPLICATE');
-  const saved = { id: `s-new-${state.sessions.length + 1}`, completedAt: b.completedAt ?? new Date().toISOString().slice(0, 19), ...b };
+  if (dup)
+    throw new HttpError(400, 'This activity is already in your history', 'SESSION_DUPLICATE');
+  const saved = {
+    id: `s-new-${state.sessions.length + 1}`,
+    completedAt: b.completedAt ?? new Date().toISOString().slice(0, 19),
+    ...b,
+  };
   state.sessions.unshift(saved);
   return saved;
 });
@@ -179,7 +193,7 @@ route('GET', '/api/sessions/power-records', (req) => {
   const best = { ...state.powerCurve, 1200: 292 };
   return Object.entries(best).map(([d, watts], i) => {
     const pr = d === '60' || d === '1200';
-    const ride = allTime && !pr ? rides[(i % (rides.length - 1)) + 1] ?? rides[0] : rides[0];
+    const ride = allTime && !pr ? (rides[(i % (rides.length - 1)) + 1] ?? rides[0]) : rides[0];
     return {
       durationSeconds: Number(d),
       watts: allTime || pr ? watts : Math.round(watts * (0.9 + (i % 3) * 0.03)),
@@ -195,7 +209,11 @@ route('GET', '/api/sessions/:id/race-candidates', () => []);
 route('GET', '/api/sessions/:id/similar', () => []);
 route('GET', '/api/sessions/:id/analyses', () => []);
 route('GET', '/api/sessions/alignment/history', () => []);
-route('GET', '/api/sessions/:id', (req) => state.sessions.find((s) => s.id === req.params.id) ?? notFound());
+route(
+  'GET',
+  '/api/sessions/:id',
+  (req) => state.sessions.find((s) => s.id === req.params.id) ?? notFound(),
+);
 route('PATCH', '/api/sessions/:id', (req) => {
   const s = state.sessions.find((x) => x.id === req.params.id);
   return Object.assign(s ?? {}, req.body);
@@ -244,7 +262,11 @@ route('DELETE', '/api/schedule/:id', (req) => {
 // ---- Generic collections (clubs, goals, races, plans, zones, groups, ...) -----
 const collection = (base, key) => {
   route('GET', base, () => state[key]);
-  route('GET', `${base}/:id`, (req) => state[key].find((x) => x.id === req.params.id) ?? notFound());
+  route(
+    'GET',
+    `${base}/:id`,
+    (req) => state[key].find((x) => x.id === req.params.id) ?? notFound(),
+  );
   route('POST', base, (req) => {
     const item = { id: `${key}-${Date.now()}`, ...req.body };
     state[key].push(item);
@@ -259,49 +281,118 @@ const collection = (base, key) => {
     return null;
   });
 };
-route('GET', '/api/clubs/my-roles', () => state.clubs.map((c) => ({ clubId: c.id, clubName: c.name, role: c.currentMemberRole })));
+route('GET', '/api/clubs/my-roles', () =>
+  state.clubs.map((c) => ({ clubId: c.id, clubName: c.name, role: c.currentMemberRole })),
+);
 // Club feed: a pinned spotlight plus a mix of announcements and completions (empty for a new account).
 const hoursAgo = (h) => new Date(Date.now() - h * 3600_000).toISOString().slice(0, 19);
 const clubFeed = () => ({
   pinned: [
     {
-      id: 'fe-spot', type: 'MEMBER_SPOTLIGHT', pinned: true, createdAt: hoursAgo(30), updatedAt: hoursAgo(30),
-      authorId: 'u-me', authorName: 'Alex Rider', spotlightedUserId: 'u-2', spotlightedDisplayName: 'BraveFalcon-7',
-      spotlightTitle: 'First sub-3h gran fondo', spotlightBadge: 'MILESTONE',
-      spotlightMessage: 'Paced the climbs perfectly and still had legs for the final sprint. Huge work.',
+      id: 'fe-spot',
+      type: 'MEMBER_SPOTLIGHT',
+      pinned: true,
+      createdAt: hoursAgo(30),
+      updatedAt: hoursAgo(30),
+      authorId: 'u-me',
+      authorName: 'Alex Rider',
+      spotlightedUserId: 'u-2',
+      spotlightedDisplayName: 'BraveFalcon-7',
+      spotlightTitle: 'First sub-3h gran fondo',
+      spotlightBadge: 'MILESTONE',
+      spotlightMessage:
+        'Paced the climbs perfectly and still had legs for the final sprint. Huge work.',
       spotlightExpiresAt: new Date(Date.now() + 5 * 86400_000).toISOString(),
-      reactions: { fire: ['u-3', 'u-me'], clap: ['u-3'] }, comments: [],
+      reactions: { fire: ['u-3', 'u-me'], clap: ['u-3'] },
+      comments: [],
     },
   ],
   items: [
     {
-      id: 'fe-ann', type: 'COACH_ANNOUNCEMENT', pinned: false, createdAt: hoursAgo(3), updatedAt: hoursAgo(3),
-      authorId: 'u-me', authorName: 'Alex Rider',
-      announcementContent: 'Saturday ride moves to 8:00 because of the forecast. Same meeting point at the Bois de la Cambre entrance. Bring a rain jacket.',
+      id: 'fe-ann',
+      type: 'COACH_ANNOUNCEMENT',
+      pinned: false,
+      createdAt: hoursAgo(3),
+      updatedAt: hoursAgo(3),
+      authorId: 'u-me',
+      authorName: 'Alex Rider',
+      announcementContent:
+        'Saturday ride moves to 8:00 because of the forecast. Same meeting point at the Bois de la Cambre entrance. Bring a rain jacket.',
       reactions: { muscle: ['u-2', 'u-3'] },
       comments: [
-        { id: 'cm-1', userId: 'u-2', displayName: 'BraveFalcon-7', content: 'Works for me, see you there.', createdAt: hoursAgo(2), reactions: { heart: ['u-me'] } },
-        { id: 'cm-2', userId: 'u-me', displayName: 'Alex Rider', content: 'Great, I will bring spare tubes.', createdAt: hoursAgo(1), parentCommentId: 'cm-1' },
+        {
+          id: 'cm-1',
+          userId: 'u-2',
+          displayName: 'BraveFalcon-7',
+          content: 'Works for me, see you there.',
+          createdAt: hoursAgo(2),
+          reactions: { heart: ['u-me'] },
+        },
+        {
+          id: 'cm-2',
+          userId: 'u-me',
+          displayName: 'Alex Rider',
+          content: 'Great, I will bring spare tubes.',
+          createdAt: hoursAgo(1),
+          parentCommentId: 'cm-1',
+        },
       ],
     },
     {
-      id: 'fe-comp', type: 'SESSION_COMPLETION', pinned: false, createdAt: hoursAgo(20), updatedAt: hoursAgo(20),
-      clubSessionId: 'cs-2', sessionTitle: 'Track intervals', sessionSport: 'RUNNING', sessionScheduledAt: hoursAgo(22),
+      id: 'fe-comp',
+      type: 'SESSION_COMPLETION',
+      pinned: false,
+      createdAt: hoursAgo(20),
+      updatedAt: hoursAgo(20),
+      clubSessionId: 'cs-2',
+      sessionTitle: 'Track intervals',
+      sessionSport: 'RUNNING',
+      sessionScheduledAt: hoursAgo(22),
       completions: [
-        { userId: 'u-2', displayName: 'BraveFalcon-7', completedSessionId: 's-a', stravaActivityId: '123', completedAt: hoursAgo(21) },
-        { userId: 'u-3', displayName: 'CalmHeron-19', completedSessionId: 's-b', completedAt: hoursAgo(21) },
-        { userId: 'u-me', displayName: 'Alex Rider', completedSessionId: 's-c', completedAt: hoursAgo(20) },
+        {
+          userId: 'u-2',
+          displayName: 'BraveFalcon-7',
+          completedSessionId: 's-a',
+          stravaActivityId: '123',
+          completedAt: hoursAgo(21),
+        },
+        {
+          userId: 'u-3',
+          displayName: 'CalmHeron-19',
+          completedSessionId: 's-b',
+          completedAt: hoursAgo(21),
+        },
+        {
+          userId: 'u-me',
+          displayName: 'Alex Rider',
+          completedSessionId: 's-c',
+          completedAt: hoursAgo(20),
+        },
       ],
-      kudosGivenBy: [], reactions: {}, comments: [],
+      kudosGivenBy: [],
+      reactions: {},
+      comments: [],
     },
     {
-      id: 'fe-race', type: 'RACE_COMPLETION', pinned: false, createdAt: hoursAgo(80), updatedAt: hoursAgo(80),
-      raceTitle: 'Brussels 10K', raceDate: hoursAgo(84).slice(0, 10),
+      id: 'fe-race',
+      type: 'RACE_COMPLETION',
+      pinned: false,
+      createdAt: hoursAgo(80),
+      updatedAt: hoursAgo(80),
+      raceTitle: 'Brussels 10K',
+      raceDate: hoursAgo(84).slice(0, 10),
       raceCompletions: [
-        { userId: 'u-3', displayName: 'CalmHeron-19', finishTime: '41:12', stravaActivityId: '456' },
+        {
+          userId: 'u-3',
+          displayName: 'CalmHeron-19',
+          finishTime: '41:12',
+          stravaActivityId: '456',
+        },
         { userId: 'u-2', displayName: 'BraveFalcon-7', finishTime: '44:50' },
       ],
-      kudosGivenBy: ['u-me'], reactions: { party: ['u-me', 'u-2'] }, comments: [],
+      kudosGivenBy: ['u-me'],
+      reactions: { party: ['u-me', 'u-2'] },
+      comments: [],
     },
   ],
   page: 0,
@@ -331,15 +422,30 @@ route('GET', '/api/clubs/:id/tests', () => (hasClubs() ? clubTests() : []));
 route('GET', '/api/clubs/:id/stats/extended', () => state.clubStats ?? null);
 route('GET', '/api/clubs/:id/members/pending', () => state.clubPending ?? []);
 route('GET', '/api/clubs/:id/groups', () => state.clubGroups ?? []);
-route('GET', '/api/clubs/:id/feed/engagement-insights', (req) =>
-  state.clubEngagement ?? { members: [], days: Number(req.query.get('days') ?? 30), generatedAt: new Date().toISOString() },
+route(
+  'GET',
+  '/api/clubs/:id/feed/engagement-insights',
+  (req) =>
+    state.clubEngagement ?? {
+      members: [],
+      days: Number(req.query.get('days') ?? 30),
+      generatedAt: new Date().toISOString(),
+    },
 );
 // Spring `PagedModel` (VIA_DTO): totals are nested under `page`, as the real backend sends them.
 const pagedModel = (content) => ({
   content,
   page: { size: 20, number: 0, totalElements: content.length, totalPages: 1 },
 });
-route('GET', '/api/races/browse', () => pagedModel(state.races));
+route('GET', '/api/races/browse', (req) =>
+  pagedModel(
+    state.races.filter(
+      (r) =>
+        r.sport === req.query.get('sport') &&
+        (r.country ?? '') === (req.query.get('country') ?? ''),
+    ),
+  ),
+);
 route('GET', '/api/races/facets/sports', () =>
   [...new Set(state.races.map((r) => r.sport))].map((sport) => ({
     sport,
@@ -347,9 +453,13 @@ route('GET', '/api/races/facets/sports', () =>
     countryCount: 1,
   })),
 );
-route('GET', '/api/races/facets/countries', () =>
-  [...new Set(state.races.map((r) => r.country))].map((country) => ({ country, raceCount: 1 })),
-);
+route('GET', '/api/races/facets/countries', (req) => {
+  const races = state.races.filter((r) => r.sport === req.query.get('sport'));
+  return [...new Set(races.map((r) => r.country ?? ''))].map((country) => ({
+    country,
+    raceCount: races.filter((r) => (r.country ?? '') === country).length,
+  }));
+});
 // Club sessions + gazette drafts (the composer links a recap to a session the member joined).
 const dayOffset = (d, hour = 7) => {
   const t = new Date();
@@ -360,73 +470,262 @@ const dayOffset = (d, hour = 7) => {
 route('GET', '/api/clubs/:id/sessions', (req) =>
   state.clubs.some((c) => c.id === req.params.id)
     ? [
-        { id: 'cs-1', clubId: req.params.id, createdBy: 'u-coach', title: 'Saturday group ride', sport: 'CYCLING', scheduledAt: dayOffset(-3), participantIds: [state.user.id], createdAt: dayOffset(-10) },
-        { id: 'cs-2', clubId: req.params.id, createdBy: 'u-coach', title: 'Track intervals', sport: 'RUNNING', scheduledAt: dayOffset(-2, 19), participantIds: ['u-other'], createdAt: dayOffset(-10) },
-        { id: 'cs-3', clubId: req.params.id, createdBy: 'u-3', title: 'Evening recovery spin', sport: 'CYCLING', scheduledAt: dayOffset(0, 18), durationMinutes: 60, location: 'Bois de la Cambre', recurringTemplateId: 'rt-1', maxParticipants: 12, participantIds: ['u-2', 'u-3'], createdAt: dayOffset(-10),
-          linkedTrainings: [{ trainingId: 't-1', trainingTitle: 'Z2 endurance 60min', trainingDescription: 'Steady zone 2 with 3 short cadence drills.' }] },
-        { id: 'cs-4', clubId: req.params.id, createdBy: 'u-me', title: 'Saturday long ride', sport: 'CYCLING', scheduledAt: dayOffset(1, 8), durationMinutes: 180, location: 'Place Flagey', meetingPointLat: 50.827, meetingPointLon: 4.372, maxParticipants: 3, participantIds: ['u-me', 'u-2', 'u-3'], waitingList: [{ userId: 'u-4', joinedAt: dayOffset(-1) }], createdAt: dayOffset(-5),
-          description: 'Rolling 90 km through the Pajottenland. Regroup on every climb, coffee stop in Gooik.' },
-        { id: 'cs-5', clubId: req.params.id, createdBy: 'u-3', title: 'Pool technique', sport: 'SWIMMING', scheduledAt: dayOffset(1, 12), durationMinutes: 45, location: 'Piscine Victor Boin', participantIds: [], createdAt: dayOffset(-5), cancelled: true, cancellationReason: 'Pool closed for maintenance.' },
-        { id: 'cs-6', clubId: req.params.id, createdBy: 'u-2', title: 'Sunday easy run', sport: 'RUNNING', scheduledAt: dayOffset(2, 9), durationMinutes: 50, location: 'Parc de Woluwe', category: 'OPEN', participantIds: ['u-2'], createdAt: dayOffset(-2) },
+        {
+          id: 'cs-1',
+          clubId: req.params.id,
+          createdBy: 'u-coach',
+          title: 'Saturday group ride',
+          sport: 'CYCLING',
+          scheduledAt: dayOffset(-3),
+          participantIds: [state.user.id],
+          createdAt: dayOffset(-10),
+        },
+        {
+          id: 'cs-2',
+          clubId: req.params.id,
+          createdBy: 'u-coach',
+          title: 'Track intervals',
+          sport: 'RUNNING',
+          scheduledAt: dayOffset(-2, 19),
+          participantIds: ['u-other'],
+          createdAt: dayOffset(-10),
+        },
+        {
+          id: 'cs-3',
+          clubId: req.params.id,
+          createdBy: 'u-3',
+          title: 'Evening recovery spin',
+          sport: 'CYCLING',
+          scheduledAt: dayOffset(0, 18),
+          durationMinutes: 60,
+          location: 'Bois de la Cambre',
+          recurringTemplateId: 'rt-1',
+          maxParticipants: 12,
+          participantIds: ['u-2', 'u-3'],
+          createdAt: dayOffset(-10),
+          linkedTrainings: [
+            {
+              trainingId: 't-1',
+              trainingTitle: 'Z2 endurance 60min',
+              trainingDescription: 'Steady zone 2 with 3 short cadence drills.',
+            },
+          ],
+        },
+        {
+          id: 'cs-4',
+          clubId: req.params.id,
+          createdBy: 'u-me',
+          title: 'Saturday long ride',
+          sport: 'CYCLING',
+          scheduledAt: dayOffset(1, 8),
+          durationMinutes: 180,
+          location: 'Place Flagey',
+          meetingPointLat: 50.827,
+          meetingPointLon: 4.372,
+          maxParticipants: 3,
+          participantIds: ['u-me', 'u-2', 'u-3'],
+          waitingList: [{ userId: 'u-4', joinedAt: dayOffset(-1) }],
+          createdAt: dayOffset(-5),
+          description:
+            'Rolling 90 km through the Pajottenland. Regroup on every climb, coffee stop in Gooik.',
+        },
+        {
+          id: 'cs-5',
+          clubId: req.params.id,
+          createdBy: 'u-3',
+          title: 'Pool technique',
+          sport: 'SWIMMING',
+          scheduledAt: dayOffset(1, 12),
+          durationMinutes: 45,
+          location: 'Piscine Victor Boin',
+          participantIds: [],
+          createdAt: dayOffset(-5),
+          cancelled: true,
+          cancellationReason: 'Pool closed for maintenance.',
+        },
+        {
+          id: 'cs-6',
+          clubId: req.params.id,
+          createdBy: 'u-2',
+          title: 'Sunday easy run',
+          sport: 'RUNNING',
+          scheduledAt: dayOffset(2, 9),
+          durationMinutes: 50,
+          location: 'Parc de Woluwe',
+          category: 'OPEN',
+          participantIds: ['u-2'],
+          createdAt: dayOffset(-2),
+        },
       ]
     : [],
 );
 const currentEdition = (clubId) => ({
-  id: 'ge-1', clubId, editionNumber: 12, periodStart: dayOffset(-6, 0), periodEnd: dayOffset(2, 0), status: 'DRAFT',
-  publishedAt: null, publishedByUserId: null, includedSections: [], statsSnapshot: null, leaderboardSnapshot: [],
-  topSessions: [], mostActiveMembers: [], milestones: [], viewCount: 0, comments: [], hasPdf: false,
+  id: 'ge-1',
+  clubId,
+  editionNumber: 12,
+  periodStart: dayOffset(-6, 0),
+  periodEnd: dayOffset(2, 0),
+  status: 'DRAFT',
+  publishedAt: null,
+  publishedByUserId: null,
+  includedSections: [],
+  statsSnapshot: null,
+  leaderboardSnapshot: [],
+  topSessions: [],
+  mostActiveMembers: [],
+  milestones: [],
+  viewCount: 0,
+  comments: [],
+  hasPdf: false,
 });
 route('GET', '/api/clubs/:id/gazette/editions/current', (req) => currentEdition(req.params.id));
 route('GET', '/api/clubs/:id/gazette/editions/current/posts/mine', () => []);
 route('GET', '/api/clubs/:id/gazette/editions/drafts', (req) => [currentEdition(req.params.id)]);
-route('GET', '/api/clubs/:id/gazette/editions/:editionId/posts', () => ({ posts: [], othersDraftCount: 0 }));
-route('POST', '/api/clubs/:id/gazette/editions/:editionId/posts', (req) => ({ id: 'gp-new', ...req.body, photos: [] }));
+route('GET', '/api/clubs/:id/gazette/editions/:editionId/posts', () => ({
+  posts: [],
+  othersDraftCount: 0,
+}));
+route('POST', '/api/clubs/:id/gazette/editions/:editionId/posts', (req) => ({
+  id: 'gp-new',
+  ...req.body,
+  photos: [],
+}));
 // A published past edition members can read and comment on.
 const publishedEdition = (clubId) => ({
   ...currentEdition(clubId),
-  id: 'ge-pub', editionNumber: 11, status: 'PUBLISHED', periodStart: dayOffset(-13, 0), periodEnd: dayOffset(-6, 0),
-  publishedAt: dayOffset(-5), hasPdf: true, comments: (state.gazetteComments ??= []),
+  id: 'ge-pub',
+  editionNumber: 11,
+  status: 'PUBLISHED',
+  periodStart: dayOffset(-13, 0),
+  periodEnd: dayOffset(-6, 0),
+  publishedAt: dayOffset(-5),
+  hasPdf: true,
+  comments: (state.gazetteComments ??= []),
 });
 route('GET', '/api/clubs/:id/gazette/editions', (req) => {
   const e = publishedEdition(req.params.id);
-  return [{ id: e.id, editionNumber: e.editionNumber, periodStart: e.periodStart, periodEnd: e.periodEnd, status: e.status, publishedAt: e.publishedAt, hasPdf: true }];
+  return [
+    {
+      id: e.id,
+      editionNumber: e.editionNumber,
+      periodStart: e.periodStart,
+      periodEnd: e.periodEnd,
+      status: e.status,
+      publishedAt: e.publishedAt,
+      hasPdf: true,
+    },
+  ];
 });
 route('GET', '/api/clubs/:id/gazette/editions/:editionId', (req) =>
-  req.params.editionId === 'ge-pub' ? publishedEdition(req.params.id) : currentEdition(req.params.id),
+  req.params.editionId === 'ge-pub'
+    ? publishedEdition(req.params.id)
+    : currentEdition(req.params.id),
 );
 route('POST', '/api/clubs/:id/gazette/editions/:editionId/read', () => null);
 route('POST', '/api/clubs/:id/gazette/editions/:editionId/comments', (req) => {
-  const c = { id: `gc-${Date.now()}`, userId: state.user.id, displayName: state.user.displayName, profilePicture: null, content: req.body.content, createdAt: new Date().toISOString().slice(0, 19) };
+  const c = {
+    id: `gc-${Date.now()}`,
+    userId: state.user.id,
+    displayName: state.user.displayName,
+    profilePicture: null,
+    content: req.body.content,
+    createdAt: new Date().toISOString().slice(0, 19),
+  };
   (state.gazetteComments ??= []).push(c);
   return c;
 });
 // Club invite links: BADCODE is rejected, any other code joins Brussels Riders.
 route('POST', '/api/clubs/redeem-invite', (req) => {
-  if (req.body?.code === 'BADCODE') throw new HttpError(400, 'This invite code is no longer valid.');
+  if (req.body?.code === 'BADCODE')
+    throw new HttpError(400, 'This invite code is no longer valid.');
   return { id: 'm-new', clubId: 'c-1', userId: state.user.id, role: 'MEMBER', status: 'ACTIVE' };
 });
 // Club chat: one club-wide room the user belongs to, with a short conversation.
 const chatRoom = (clubId) => ({
-  id: 'room-1', scope: 'CLUB', clubId, scopeRefId: null,
-  title: state.clubs.find((c) => c.id === clubId)?.name ?? 'Club', joinable: true, archived: false,
-  createdAt: dayOffset(-30), createdBy: state.user.id, lastMessageAt: dayOffset(0, 9),
-  currentUserIsMember: true, currentUserMuted: false, currentUserLastReadAt: dayOffset(0, 9), otherUserId: null,
+  id: 'room-1',
+  scope: 'CLUB',
+  clubId,
+  scopeRefId: null,
+  title: state.clubs.find((c) => c.id === clubId)?.name ?? 'Club',
+  joinable: true,
+  archived: false,
+  createdAt: dayOffset(-30),
+  createdBy: state.user.id,
+  lastMessageAt: dayOffset(0, 9),
+  currentUserIsMember: true,
+  currentUserMuted: false,
+  currentUserLastReadAt: dayOffset(0, 9),
+  otherUserId: null,
 });
 const chatMessages = () =>
   (state.chatMessages ??= [
-    { id: 'cm-1', roomId: 'room-1', senderId: 'u-2', senderDisplayName: 'BraveFalcon-7', senderProfilePicture: null, content: 'Who is in for Saturday? Forecast says dry.', createdAt: dayOffset(-1, 18), editedAt: null, deleted: false, type: 'TEXT' },
-    { id: 'cm-2', roomId: 'room-1', senderId: 'u-3', senderDisplayName: 'CalmHeron-19', senderProfilePicture: null, content: 'Count me in. Meeting at the usual café at 7:00.', createdAt: dayOffset(-1, 19), editedAt: null, deleted: false, type: 'TEXT' },
-    { id: 'cm-3', roomId: 'room-1', senderId: 'u-me', senderDisplayName: 'Alex Rider', senderProfilePicture: null, content: 'Same here, bringing spare tubes.', createdAt: dayOffset(0, 9), editedAt: null, deleted: false, type: 'TEXT' },
+    {
+      id: 'cm-1',
+      roomId: 'room-1',
+      senderId: 'u-2',
+      senderDisplayName: 'BraveFalcon-7',
+      senderProfilePicture: null,
+      content: 'Who is in for Saturday? Forecast says dry.',
+      createdAt: dayOffset(-1, 18),
+      editedAt: null,
+      deleted: false,
+      type: 'TEXT',
+    },
+    {
+      id: 'cm-2',
+      roomId: 'room-1',
+      senderId: 'u-3',
+      senderDisplayName: 'CalmHeron-19',
+      senderProfilePicture: null,
+      content: 'Count me in. Meeting at the usual café at 7:00.',
+      createdAt: dayOffset(-1, 19),
+      editedAt: null,
+      deleted: false,
+      type: 'TEXT',
+    },
+    {
+      id: 'cm-3',
+      roomId: 'room-1',
+      senderId: 'u-me',
+      senderDisplayName: 'Alex Rider',
+      senderProfilePicture: null,
+      content: 'Same here, bringing spare tubes.',
+      createdAt: dayOffset(0, 9),
+      editedAt: null,
+      deleted: false,
+      type: 'TEXT',
+    },
   ]);
 route('GET', '/api/chat/rooms', () => {
   const last = chatMessages().at(-1);
-  return [{ ...chatRoom('c-1'), muted: false, lastMessagePreview: last.content, lastMessageSenderId: last.senderId, unreadCount: 0 }];
+  return [
+    {
+      ...chatRoom('c-1'),
+      muted: false,
+      lastMessagePreview: last.content,
+      lastMessageSenderId: last.senderId,
+      unreadCount: 0,
+    },
+  ];
 });
 route('GET', '/api/chat/rooms/by-parent', (req) => chatRoom(req.query.get('clubId')));
 route('GET', '/api/chat/rooms/:roomId', () => chatRoom('c-1'));
-route('GET', '/api/chat/rooms/:roomId/messages', (req) => (req.query.get('before') ? [] : chatMessages()));
+route('GET', '/api/chat/rooms/:roomId/messages', (req) =>
+  req.query.get('before') ? [] : chatMessages(),
+);
 route('POST', '/api/chat/rooms/:roomId/messages', (req) => {
-  const m = { id: `cm-${Date.now()}`, roomId: req.params.roomId, senderId: state.user.id, senderDisplayName: state.user.displayName, senderProfilePicture: null, content: req.body.content, createdAt: new Date().toISOString().slice(0, 19), editedAt: null, deleted: false, type: 'TEXT' };
+  const m = {
+    id: `cm-${Date.now()}`,
+    roomId: req.params.roomId,
+    senderId: state.user.id,
+    senderDisplayName: state.user.displayName,
+    senderProfilePicture: null,
+    content: req.body.content,
+    createdAt: new Date().toISOString().slice(0, 19),
+    editedAt: null,
+    deleted: false,
+    type: 'TEXT',
+  };
   chatMessages().push(m);
   return m;
 });
@@ -439,24 +738,128 @@ route('GET', '/api/races', (req) => {
   const content = state.races.filter((r) => !q || r.title.toLowerCase().includes(q));
   return pagedModel(content);
 });
+// Race-day briefing: course summary per discipline, hourly forecast, zones and a gear list.
+route('GET', '/api/races/:id/briefing', (req) => {
+  const race = state.races.find((r) => r.id === req.params.id);
+  if (!race) throw new HttpError(404, 'Race not found');
+  const disciplines = { TRIATHLON: ['swim', 'bike', 'run'], RUNNING: ['run'], SWIMMING: ['swim'] }[
+    race.sport
+  ] ?? ['bike'];
+  const dist = {
+    swim: race.swimDistanceM ?? 1900,
+    bike: race.bikeDistanceM ?? 90000,
+    run: race.runDistanceM ?? 21100,
+  };
+  const date = race.scheduledDate ?? new Date().toISOString().slice(0, 10);
+  return {
+    race: { ...race, category: race.distanceCategory },
+    courses: disciplines.map((d) => ({
+      discipline: d,
+      distanceM: dist[d],
+      elevationGainM: d === 'swim' ? 0 : d === 'bike' ? 640 : 120,
+      elevationLossM: d === 'swim' ? 0 : d === 'bike' ? 630 : 118,
+      maxGradientPercent: d === 'swim' ? 0 : d === 'bike' ? 9.4 : 4.1,
+      avgGradientPercent: d === 'swim' ? 0 : 0.8,
+      keySegments:
+        d === 'bike'
+          ? [
+              {
+                startDistanceM: 32400,
+                endDistanceM: 35100,
+                gradientPercent: 7.2,
+                elevationGainM: 190,
+                label: 'Main climb',
+              },
+              {
+                startDistanceM: 61800,
+                endDistanceM: 63000,
+                gradientPercent: 9.4,
+                elevationGainM: 110,
+                label: 'Steep ramp',
+              },
+            ]
+          : [],
+      start: { lat: 52.64, lon: 5.06 },
+    })),
+    targetZones: [
+      {
+        sportType: 'CYCLING',
+        systemName: 'Coggan',
+        referenceType: 'FTP',
+        referenceName: 'FTP',
+        referenceUnit: 'W',
+        zones: [
+          { label: 'Z1', low: 0, high: 55 },
+          { label: 'Z2', low: 56, high: 75 },
+          { label: 'Z3', low: 76, high: 90 },
+          { label: 'Z4', low: 91, high: 105 },
+          { label: 'Z5', low: 106, high: 120 },
+        ],
+      },
+    ],
+    weather: {
+      latitude: 52.64,
+      longitude: 5.06,
+      timezone: 'Europe/Amsterdam',
+      source: 'Open-Meteo',
+      hourly: Array.from({ length: 24 }, (_, h) => ({
+        time: `${date}T${String(h).padStart(2, '0')}:00`,
+        temperatureC: 12 + Math.round(8 * Math.sin(((h - 6) / 24) * Math.PI)),
+        precipitationMm: h >= 15 && h <= 17 ? 0.6 : 0,
+        windSpeedKmh: 14 + (h % 5) * 2,
+        weatherCode: h < 9 ? 2 : h >= 15 && h <= 17 ? 61 : 1,
+      })),
+    },
+    gear: {
+      groups: [
+        { name: 'Swim', items: ['Wetsuit', 'Goggles (+ spare)', 'Swim cap', 'Anti-chafe'] },
+        {
+          name: 'Bike',
+          items: ['Bike + race wheels', 'Helmet', 'Shoes', 'Bottles', 'Gels ×6', 'Repair kit'],
+        },
+        { name: 'Run', items: ['Shoes', 'Race belt', 'Cap', 'Gels ×3'] },
+      ],
+    },
+    generatedAt: new Date().toISOString(),
+  };
+});
 collection('/api/races', 'races');
 route('GET', '/api/plans/active', () => null);
 // The backend stamps new plans as DRAFT owned by the caller.
 route('POST', '/api/plans', (req) => {
-  const plan = { id: `plans-${Date.now()}`, status: 'DRAFT', createdBy: state.user.id, startDate: null, athleteIds: [], weeks: [], ...req.body };
+  const plan = {
+    id: `plans-${Date.now()}`,
+    status: 'DRAFT',
+    createdBy: state.user.id,
+    startDate: null,
+    athleteIds: [],
+    weeks: [],
+    ...req.body,
+  };
   state.plans.push(plan);
   return plan;
 });
-const planCount = (p) => p.weeks.reduce((n, w) => n + w.days.reduce((m, d) => m + d.trainingIds.length, 0), 0);
+const planCount = (p) =>
+  p.weeks.reduce((n, w) => n + w.days.reduce((m, d) => m + d.trainingIds.length, 0), 0);
 route('GET', '/api/plans/:id/progress', (req) => {
   const p = state.plans.find((x) => x.id === req.params.id) ?? notFound();
   const total = planCount(p);
-  return { planId: p.id, totalWorkouts: total, completedWorkouts: 0, skippedWorkouts: 0, pendingWorkouts: total, completionPercent: 0, currentWeek: 1 };
+  return {
+    planId: p.id,
+    totalWorkouts: total,
+    completedWorkouts: 0,
+    skippedWorkouts: 0,
+    pendingWorkouts: total,
+    completionPercent: 0,
+    currentWeek: 1,
+  };
 });
 route('GET', '/api/plans/:id/analytics', () => null);
 const setPlanStatus = (id, status, extra = {}) =>
   Object.assign(state.plans.find((x) => x.id === id) ?? notFound(), { status, ...extra });
-route('POST', '/api/plans/:id/activate', (req) => setPlanStatus(req.params.id, 'ACTIVE', { startDate: req.body?.startDate }));
+route('POST', '/api/plans/:id/activate', (req) =>
+  setPlanStatus(req.params.id, 'ACTIVE', { startDate: req.body?.startDate }),
+);
 route('POST', '/api/plans/:id/pause', (req) => setPlanStatus(req.params.id, 'PAUSED'));
 route('POST', '/api/plans/:id/complete', (req) => setPlanStatus(req.params.id, 'COMPLETED'));
 collection('/api/plans', 'plans');
@@ -482,7 +885,9 @@ route('POST', '/api/notifications/:id/read', (req) => {
   if (n) n.read = true;
   return null;
 });
-route('GET', '/api/notifications/unread-count', () => ({ count: state.notifications.filter((n) => !n.read).length }));
+route('GET', '/api/notifications/unread-count', () => ({
+  count: state.notifications.filter((n) => !n.read).length,
+}));
 
 route('GET', '/api/pacing/defaults', () => ({
   ftp: state.user.ftp,
@@ -517,15 +922,22 @@ function volume(groupBy) {
       key = `${t.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
     }
     const b = buckets.get(key) ?? {
-      period: key, totalTss: 0, totalDurationSeconds: 0, totalDistanceMeters: 0,
-      sportTss: {}, sportDurationSeconds: {}, sportDistanceMeters: {},
+      period: key,
+      totalTss: 0,
+      totalDurationSeconds: 0,
+      totalDistanceMeters: 0,
+      sportTss: {},
+      sportDurationSeconds: {},
+      sportDistanceMeters: {},
     };
     b.totalTss += s.tss ?? 0;
     b.totalDurationSeconds += s.totalDurationSeconds;
     b.totalDistanceMeters += s.totalDistance ?? 0;
     b.sportTss[s.sportType] = (b.sportTss[s.sportType] ?? 0) + (s.tss ?? 0);
-    b.sportDurationSeconds[s.sportType] = (b.sportDurationSeconds[s.sportType] ?? 0) + s.totalDurationSeconds;
-    b.sportDistanceMeters[s.sportType] = (b.sportDistanceMeters[s.sportType] ?? 0) + (s.totalDistance ?? 0);
+    b.sportDurationSeconds[s.sportType] =
+      (b.sportDurationSeconds[s.sportType] ?? 0) + s.totalDurationSeconds;
+    b.sportDistanceMeters[s.sportType] =
+      (b.sportDistanceMeters[s.sportType] ?? 0) + (s.totalDistance ?? 0);
     buckets.set(key, b);
   }
   return [...buckets.values()].sort((a, b) => a.period.localeCompare(b.period));
@@ -548,7 +960,10 @@ const unmatched = new Map();
 const server = http.createServer(async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', req.headers.origin ?? '*');
   res.setHeader('Access-Control-Allow-Credentials', 'true');
-  res.setHeader('Access-Control-Allow-Headers', req.headers['access-control-request-headers'] ?? '*');
+  res.setHeader(
+    'Access-Control-Allow-Headers',
+    req.headers['access-control-request-headers'] ?? '*',
+  );
   res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
   if (req.method === 'OPTIONS') {
     res.writeHead(204).end();

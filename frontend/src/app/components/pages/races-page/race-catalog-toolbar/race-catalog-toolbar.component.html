@@ -1,0 +1,73 @@
+<div class="toolbar">
+  <label class="search">
+    <span class="sr-only">{{ 'RACES.SEARCH_LABEL' | translate }}</span>
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      aria-hidden="true"
+    >
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5" />
+    </svg>
+    <input
+      type="search"
+      enterkeyhint="search"
+      [ngModel]="query()"
+      (ngModelChange)="queryChange.emit($event)"
+      [placeholder]="'RACES.SEARCH_PLACEHOLDER' | translate"
+    />
+  </label>
+  @if (countries().length > 0) {
+    <label class="country">
+      <span class="sr-only">{{ 'RACES.FILTER_COUNTRY' | translate }}</span>
+      <select [ngModel]="country()" (ngModelChange)="countryChange.emit($event)">
+        @for (c of countries(); track c.country) {
+          <option [ngValue]="c.country">
+            {{ c.country || ('RACES.COUNTRY_UNKNOWN' | translate) }} ({{ c.raceCount }})
+          </option>
+        }
+      </select>
+    </label>
+  }
+  <button
+    type="button"
+    class="btn-ghost-neutral filters-btn"
+    [class.is-active]="filterCount() > 0"
+    (click)="openFilters.emit()"
+  >
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      aria-hidden="true"
+    >
+      <path d="M4 6h16M7 12h10M10 18h4" />
+    </svg>
+    {{ 'RACES.FILTERS_BTN' | translate }}
+    @if (filterCount() > 0) {
+      <span class="filters-btn__count">{{ filterCount() }}</span>
+    }
+  </button>
+</div>
+
+<nav class="sports" [attr.aria-label]="'RACES.FILTER_SPORT' | translate">
+  @for (s of sports(); track s.sport) {
+    <button
+      type="button"
+      class="sport"
+      [attr.aria-pressed]="sport() === s.sport"
+      (click)="sportChange.emit(s.sport)"
+    >
+      <app-sport-icon [sport]="raceSportIcon(s.sport)" [size]="15" />
+      {{ 'RACES.SPORT_' + s.sport.toUpperCase() | translate }}
+      <span class="sport__count">{{ s.raceCount }}</span>
+    </button>
+  }
+</nav>

@@ -1,0 +1,114 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  min-width: 0;
+}
+
+.target {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.target__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.target__sport {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--text-color);
+}
+
+.target__ref {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.zones {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.zone {
+  display: grid;
+  grid-template-columns: minmax(0, 7rem) 4.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-sm);
+  font-size: var(--text-sm);
+}
+
+.zone__label {
+  font-weight: var(--weight-medium);
+  color: var(--text-color);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.zone__range {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.zone__bar {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--overlay-8);
+  overflow: hidden;
+}
+
+.zone__fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+  background: var(--accent-color);
+}
+
+@media (max-width: 480px) {
+  .zone {
+    grid-template-columns: minmax(0, 5rem) 4rem minmax(0, 1fr);
+    font-size: var(--text-xs);
+  }
+}
+
+@media print {
+  .ui-head__title {
+    color: var(--print-ink);
+  }
+
+  .target__sport,
+  .zone__label {
+    color: var(--print-ink);
+  }
+
+  .target__ref,
+  .zone__range {
+    color: var(--print-muted);
+  }
+
+  .zone__bar {
+    background: var(--print-track);
+  }
+
+  .zone__fill {
+    background: var(--print-accent);
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
