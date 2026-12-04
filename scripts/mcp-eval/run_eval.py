@@ -25,6 +25,7 @@ ap.add_argument("--api", default="http://localhost:8080")
 ap.add_argument("--mongo", default="mongodb://localhost:27017")
 ap.add_argument("--db", default="training-planner")
 ap.add_argument("--no-reset", action="store_true")
+ap.add_argument("--tag", default="", help="extra persona-id suffix, so repeated runs on one backend never reuse ids")
 args = ap.parse_args()
 os.makedirs(args.out, exist_ok=True)
 TOKENS = os.path.join(HERE, "tokens.json" if args.db == "training-planner" else f"tokens-{args.db}.json")
@@ -106,7 +107,7 @@ def run(model, sc, ctx):
 results = []
 for model in args.models:
     if not args.no_reset:
-        reset_and_seed("-" + model.replace("claude-", "").replace("-", ""))
+        reset_and_seed("-" + model.replace("claude-", "").replace("-", "") + args.tag)
     ctx = json.load(open(TOKENS))
     for sc in SCENARIOS:
         if only and sc["id"].split("-")[0] not in only and sc["id"] not in only:
