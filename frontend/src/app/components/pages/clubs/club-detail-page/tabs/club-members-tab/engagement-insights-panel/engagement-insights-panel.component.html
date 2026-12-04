@@ -1,0 +1,89 @@
+<section class="insights" data-testid="engagement-insights-panel">
+  <div class="ui-head">
+    <div class="ui-head__text">
+      <h2 class="ui-head__title">{{ 'CLUB_MEMBERS.ENGAGEMENT_INSIGHTS' | translate }}</h2>
+      <p class="ui-head__sub">{{ 'CLUB_MEMBERS.ENGAGEMENT_SUB' | translate }}</p>
+    </div>
+    <div class="ui-seg" role="group" [attr.aria-label]="'CLUB_MEMBERS.PERIOD_ARIA' | translate">
+      @for (p of periods; track p) {
+        <button
+          type="button"
+          class="ui-seg__btn"
+          [attr.aria-pressed]="days === p"
+          (click)="setPeriod(p)"
+        >
+          {{ 'CLUB_MEMBERS.PERIOD_DAYS' | translate: { count: p } }}
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (vm$ | async; as vm) {
+    @if (vm.loading) {
+      <div class="skeleton insights-skeleton" aria-busy="true"></div>
+    } @else if (vm.rows.length > 0) {
+      <div class="table-wrap">
+        <table class="insights-table">
+          <thead>
+            <tr>
+              @for (c of columns; track c.col) {
+                <th scope="col" [class.num]="c.numeric" [attr.aria-sort]="ariaSort(vm.sort, c.col)">
+                  <button
+                    type="button"
+                    class="sort-btn"
+                    [class.is-active]="vm.sort.col === c.col"
+                    (click)="setSort(c.col)"
+                  >
+                    {{ c.label | translate }}
+                    <svg
+                      class="sort-icon"
+                      [class.is-asc]="vm.sort.dir === 'asc'"
+                      width="12"
+                      height="12"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.5"
+                      aria-hidden="true"
+                    >
+                      <path d="m6 9 6 6 6-6" />
+                    </svg>
+                  </button>
+                </th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (m of vm.rows; track m.userId) {
+              <tr data-testid="insights-row" [class.dormant]="m.dormant">
+                <td>
+                  <span class="member">
+                    @if (m.profilePicture) {
+                      <img class="avatar" [src]="m.profilePicture" alt="" />
+                    } @else {
+                      <span class="avatar avatar--initial" aria-hidden="true">{{
+                        (m.displayName || '?').charAt(0).toUpperCase()
+                      }}</span>
+                    }
+                    <span class="member__name">{{ m.displayName }}</span>
+                    @if (m.role !== 'MEMBER') {
+                      <span class="member__role">{{
+                        'MEMBERSHIPS.ROLE_' + m.role | translate
+                      }}</span>
+                    }
+                  </span>
+                </td>
+                <td class="num">{{ m.sessionsCompleted }}</td>
+                <td class="num">{{ m.commentsPosted }}</td>
+                <td class="num">{{ m.reactionsGiven }}</td>
+                <td class="when">{{ m.lastActive }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="insights-empty">{{ 'CLUB_MEMBERS.NO_INSIGHTS' | translate }}</p>
+    }
+  }
+</section>

@@ -1,152 +1,179 @@
 @switch (view()) {
   @case ('list') {
-    <div class="gz-list">
-      <header class="gz-list-hd">
-        <div class="gz-list-hd-text">
-          <span class="section-label">{{ 'CLUB_GAZETTE.LIST_LABEL' | translate }}</span>
-          <h2 class="gz-list-title">{{ 'CLUB_GAZETTE.LIST_TITLE' | translate }}</h2>
-          <p class="gz-list-sub">{{ 'CLUB_GAZETTE.LIST_SUBTITLE' | translate }}</p>
+    <div class="gz">
+      <header class="ui-head">
+        <div class="ui-head__text">
+          <h2 class="ui-head__title">{{ 'CLUB_GAZETTE.LIST_TITLE' | translate }}</h2>
+          <p class="ui-head__sub">{{ 'CLUB_GAZETTE.LIST_SUBTITLE' | translate }}</p>
         </div>
         @if (currentDraft(); as d) {
-          <button class="btn-primary" (click)="openComposer()">
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-            {{ 'CLUB_GAZETTE.BTN_CONTRIBUTE' | translate: { number: d.editionNumber } }}
-          </button>
+          <div class="ui-head__actions">
+            <button type="button" class="btn-primary" (click)="openComposer()">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+                aria-hidden="true"
+              >
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              {{ 'CLUB_GAZETTE.BTN_CONTRIBUTE' | translate: { number: d.editionNumber } }}
+            </button>
+          </div>
         }
       </header>
 
       @if (currentDraft(); as d) {
-        <article class="gz-draft-hero" (click)="openDraftPreview()">
-          <div class="gz-draft-hero-bg"></div>
-          <div class="gz-draft-hero-content">
-            <div class="gz-draft-left">
-              <div class="gz-draft-tag">
-                <span class="dot"></span>
-                {{ 'CLUB_GAZETTE.DRAFT_TAG' | translate }}
-              </div>
-              <h3 class="gz-draft-title">
+        <section class="draft" [attr.aria-label]="'CLUB_GAZETTE.DRAFT_SECTION' | translate">
+          <div class="draft__main">
+            <div class="draft__title-row">
+              <h3 class="draft__title">
                 {{ 'CLUB_GAZETTE.EDITION_NUMBER' | translate: { number: d.editionNumber } }}
               </h3>
-              <p class="gz-draft-period">
-                {{ d.periodStart | date: 'mediumDate' }} → {{ d.periodEnd | date: 'mediumDate' }}
-              </p>
-              <div class="gz-draft-actions">
-                <button class="gz-link-btn" (click)="$event.stopPropagation(); openComposer()">
-                  {{ 'CLUB_GAZETTE.BTN_ADD_POST' | translate }}
-                </button>
-                <button
-                  class="gz-link-btn ghost"
-                  (click)="$event.stopPropagation(); openDraftPreview()"
-                >
-                  {{ 'CLUB_GAZETTE.BTN_PREVIEW_DRAFT' | translate }}
-                </button>
-              </div>
+              <span class="ui-tag ui-tag--accent">{{ 'CLUB_GAZETTE.DRAFT_TAG' | translate }}</span>
             </div>
-            <div class="gz-draft-stats">
-              <div class="gz-stat">
-                <span class="gz-stat-value">{{ d.statsSnapshot?.sessionCount ?? '—' }}</span>
-                <span class="gz-stat-label">{{ 'CLUB_GAZETTE.STAT_SESSIONS' | translate }}</span>
-              </div>
-              <div class="gz-stat">
-                <span class="gz-stat-value">{{ d.statsSnapshot?.totalHours ?? '—' }}</span>
-                <span class="gz-stat-label">{{ 'CLUB_GAZETTE.STAT_HOURS' | translate }}</span>
-              </div>
-              <div class="gz-stat">
-                <span class="gz-stat-value">{{ d.viewCount }}</span>
-                <span class="gz-stat-label">{{ 'CLUB_GAZETTE.STAT_VIEWS' | translate }}</span>
-              </div>
-            </div>
+            <ul class="ui-meta">
+              <li>{{ d.periodStart | date: 'MMM d' }} – {{ d.periodEnd | date: 'MMM d' }}</li>
+              @if (d.statsSnapshot; as s) {
+                <li>
+                  {{
+                    'CLUB_GAZETTE.DRAFT_STATS'
+                      | translate: { sessions: s.sessionCount, hours: s.totalHours }
+                  }}
+                </li>
+              }
+            </ul>
+            <p class="draft__hint">{{ 'CLUB_GAZETTE.DRAFT_HINT' | translate }}</p>
           </div>
-        </article>
+          <button type="button" class="btn-secondary draft__preview" (click)="openDraftPreview()">
+            {{ 'CLUB_GAZETTE.BTN_PREVIEW_DRAFT' | translate }}
+          </button>
+        </section>
       }
 
-      <div class="gz-section-hd">
-        <span class="section-label">{{ 'CLUB_GAZETTE.PUBLISHED_EDITIONS' | translate }}</span>
+      <section class="editions">
+        <h3 class="editions__title">
+          {{ 'CLUB_GAZETTE.PUBLISHED_EDITIONS' | translate }}
+          @if (editions$ | async; as editions) {
+            <span class="count">{{ editions.length }}</span>
+          }
+        </h3>
+
         @if (editions$ | async; as editions) {
-          <span class="gz-count">{{ editions.length }}</span>
-        }
-      </div>
-
-      @if (editions$ | async; as editions) {
-        @if (editions.length === 0) {
-          <div class="empty-state">
-            {{ 'CLUB_GAZETTE.EDITIONS_EMPTY' | translate }}
-          </div>
-        } @else {
-          <div class="gz-grid">
-            @for (e of editions; track e.id) {
-              <article
-                class="gz-card"
-                [class.draft]="e.status === 'DRAFT'"
-                [class.published]="e.status === 'PUBLISHED'"
-                (click)="openEdition(e)"
-              >
-                <header class="gz-card-hd">
-                  <span class="gz-edition-num">#{{ e.editionNumber }}</span>
-                  <span class="gz-status" [class.draft]="e.status === 'DRAFT'">
-                    @if (e.status === 'DRAFT') {
-                      <span class="dot"></span> {{ 'CLUB_GAZETTE.STATUS_DRAFT' | translate }}
-                    } @else if (e.status === 'PUBLISHED') {
-                      {{ 'CLUB_GAZETTE.STATUS_PUBLISHED' | translate }}
-                    } @else {
-                      {{ e.status }}
-                    }
-                  </span>
-                </header>
-                <p class="gz-card-period">
-                  {{ e.periodStart | date: 'MMM d' }} – {{ e.periodEnd | date: 'MMM d, y' }}
-                </p>
-                <footer class="gz-card-foot">
-                  @if (e.publishedAt) {
-                    <span class="gz-card-meta">{{ e.publishedAt | date: 'mediumDate' }}</span>
-                  }
+          @if (editions.length === 0) {
+            <p class="editions__empty">{{ 'CLUB_GAZETTE.EDITIONS_EMPTY' | translate }}</p>
+          } @else {
+            <ul class="ui-list" role="list">
+              @for (e of editions; track e.id) {
+                <li class="edition-row">
+                  <button type="button" class="edition-row__open" (click)="openEdition(e)">
+                    <span class="edition-row__num">#{{ e.editionNumber }}</span>
+                    <span class="edition-row__body">
+                      <span class="edition-row__period">
+                        {{ e.periodStart | date: 'MMM d' }} – {{ e.periodEnd | date: 'MMM d, y' }}
+                      </span>
+                      @if (e.status === 'DRAFT') {
+                        <span class="edition-row__meta">{{
+                          'CLUB_GAZETTE.STATUS_DRAFT' | translate
+                        }}</span>
+                      } @else if (e.publishedAt) {
+                        <span class="edition-row__meta">{{
+                          'CLUB_GAZETTE.PUBLISHED_ON'
+                            | translate: { date: (e.publishedAt | date: 'mediumDate') }
+                        }}</span>
+                      }
+                    </span>
+                    <svg
+                      class="edition-row__chevron"
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      aria-hidden="true"
+                    >
+                      <path d="m9 18 6-6-6-6" />
+                    </svg>
+                  </button>
                   @if (e.hasPdf) {
-                    <span class="gz-pdf-badge">PDF</span>
+                    <a
+                      class="edition-row__pdf btn-ghost-neutral small"
+                      [href]="pdfUrl(e.id)"
+                      target="_blank"
+                      rel="noopener"
+                      [attr.aria-label]="
+                        'CLUB_GAZETTE.DOWNLOAD_PDF_ARIA' | translate: { number: e.editionNumber }
+                      "
+                    >
+                      <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        aria-hidden="true"
+                      >
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <path d="m7 10 5 5 5-5" />
+                        <path d="M12 15V3" />
+                      </svg>
+                      PDF
+                    </a>
                   }
-                </footer>
-              </article>
-            }
+                </li>
+              }
+            </ul>
+          }
+        } @else {
+          <div class="skeleton-stack">
+            <div class="skeleton skeleton-block skeleton-row-gz"></div>
+            <div class="skeleton skeleton-block skeleton-row-gz"></div>
           </div>
         }
-      } @else {
-        <div class="gz-grid">
-          <div class="skeleton skeleton-gz-card"></div>
-          <div class="skeleton skeleton-gz-card"></div>
-          <div class="skeleton skeleton-gz-card"></div>
-        </div>
-      }
+      </section>
     </div>
   }
   @case ('reader') {
-    <button class="gz-back-btn" (click)="back()">
-      <svg
-        width="14"
-        height="14"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      >
-        <polyline points="15 18 9 12 15 6" />
-      </svg>
-      {{ 'CLUB_GAZETTE.BACK_TO_EDITIONS' | translate }}
-    </button>
-    <club-gazette-reader [clubId]="clubId" [editionId]="selectedEditionId()!" />
+    <div class="gz-sub">
+      <button type="button" class="gz-back" (click)="back()">
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          aria-hidden="true"
+        >
+          <path d="m15 18-6-6 6-6" />
+        </svg>
+        {{ 'CLUB_GAZETTE.BACK_TO_EDITIONS' | translate }}
+      </button>
+      <club-gazette-reader [clubId]="clubId" [editionId]="selectedEditionId()!" />
+    </div>
   }
   @case ('composer') {
-    <club-gazette-composer [clubId]="clubId" (cancelled)="back()" (saved)="onPostSaved()" />
+    <div class="gz-sub">
+      <button type="button" class="gz-back" (click)="back()">
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          aria-hidden="true"
+        >
+          <path d="m15 18-6-6 6-6" />
+        </svg>
+        {{ 'CLUB_GAZETTE.BACK_TO_EDITIONS' | translate }}
+      </button>
+      <club-gazette-composer [clubId]="clubId" (cancelled)="back()" (saved)="onPostSaved()" />
+    </div>
   }
 }

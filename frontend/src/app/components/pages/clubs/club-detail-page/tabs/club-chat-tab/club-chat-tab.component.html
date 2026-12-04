@@ -1,50 +1,96 @@
 @if (targets$ | async; as targets) {
-  <div class="chat-tab" [class.is-chat-view]="view === 'chat'">
-    <div class="chat-tab__rooms">
-      @for (target of targets; track trackByKey($index, target)) {
-        <button
-          type="button"
-          class="room-chip"
-          [class.is-active]="selected?.key === target.key"
-          (click)="selectTarget(target)"
-        >
-          <span class="room-chip__badge" [attr.data-scope]="target.badge">
-            @switch (target.badge) {
-              @case ('CLUB') {
-                {{ 'CLUB_DETAIL.CHAT_BADGE_CLUB' | translate }}
-              }
-              @case ('GROUP') {
-                {{ 'CLUB_DETAIL.CHAT_BADGE_GROUP' | translate }}
-              }
-              @case ('OBJECTIVE') {
-                {{ 'CLUB_DETAIL.CHAT_BADGE_OBJECTIVE' | translate }}
-              }
-            }
-          </span>
-          <span class="room-chip__text">
-            <span class="room-chip__title">{{ target.title }}</span>
-            @if (target.lastMessagePreview) {
-              <span class="room-chip__preview">{{ target.lastMessagePreview }}</span>
-            }
-          </span>
-        </button>
+  @let club = club$ | async;
+  <div class="chat" appFitRemainingHeight [class.is-chat-view]="view === 'chat'">
+    <nav class="rooms" [attr.aria-label]="'CLUB_DETAIL.CHAT_ROOMS' | translate">
+      <h3 class="rooms__title">{{ 'CLUB_DETAIL.CHAT_ROOMS' | translate }}</h3>
+      <ul class="rooms__list" role="list">
+        @for (target of targets; track trackByKey($index, target)) {
+          <li>
+            <button
+              type="button"
+              class="room-row"
+              [class.is-active]="selected?.key === target.key"
+              [attr.aria-current]="selected?.key === target.key ? 'true' : null"
+              (click)="selectTarget(target)"
+            >
+              <span class="room-row__mark" [attr.data-scope]="target.badge" aria-hidden="true">
+                @switch (target.badge) {
+                  @case ('CLUB') {
+                    {{ (club?.name ?? target.title).trim().charAt(0).toUpperCase() }}
+                  }
+                  @case ('GROUP') {
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    >
+                      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                      <circle cx="9" cy="7" r="4" />
+                      <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+                    </svg>
+                  }
+                  @case ('OBJECTIVE') {
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    >
+                      <path d="M4 22V4M4 4h12l-2 4 2 4H4" />
+                    </svg>
+                  }
+                }
+              </span>
+              <span class="room-row__text">
+                <span class="room-row__title">{{
+                  target.badge === 'CLUB' ? (club?.name ?? target.title) : target.title
+                }}</span>
+                <span class="room-row__preview">
+                  @if (target.lastMessagePreview) {
+                    {{ target.lastMessagePreview }}
+                  } @else {
+                    @switch (target.badge) {
+                      @case ('CLUB') {
+                        {{ 'CLUB_DETAIL.CHAT_SCOPE_CLUB' | translate }}
+                      }
+                      @case ('GROUP') {
+                        {{ 'CLUB_DETAIL.CHAT_SCOPE_GROUP' | translate }}
+                      }
+                      @case ('OBJECTIVE') {
+                        {{ 'CLUB_DETAIL.CHAT_SCOPE_OBJECTIVE' | translate }}
+                      }
+                    }
+                  }
+                </span>
+              </span>
+            </button>
+          </li>
+        }
+      </ul>
+      @if (targets.length === 1) {
+        <p class="rooms__hint">{{ 'CLUB_DETAIL.CHAT_ROOMS_HINT' | translate }}</p>
       }
-    </div>
+    </nav>
 
     @if (selected) {
-      <div class="chat-tab__panel">
+      <section class="conversation">
         <app-embedded-chat
           [scope]="selected.scope"
           [clubId]="clubId"
           [refId]="selected.refId"
           [title]="selected.title"
           [showHeader]="true"
-          [clubName]="$safeNavigationMigration((club$ | async)?.name)"
-          [clubLogoUrl]="$safeNavigationMigration((club$ | async)?.logoUrl)"
+          [clubName]="club?.name"
+          [clubLogoUrl]="club?.logoUrl"
           [showBackButton]="true"
           (backClick)="backToList()"
         />
-      </div>
+      </section>
     }
   </div>
 }

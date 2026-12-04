@@ -10,7 +10,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import {
   canManageClub,
   ClubDetail,
@@ -30,25 +30,17 @@ import { ClubStatsTabComponent } from './tabs/club-stats-tab/club-stats-tab.comp
 import { ClubLeaderboardTabComponent } from './tabs/club-leaderboard-tab/club-leaderboard-tab.component';
 import { ClubRaceGoalsTabComponent } from './tabs/club-race-goals-tab/club-race-goals-tab.component';
 import { ClubChatTabComponent } from './tabs/club-chat-tab/club-chat-tab.component';
-import { ClubGazetteTabComponent } from './tabs/club-gazette-tab/club-gazette-tab.component';
 import { ClubTestsTabComponent } from './tabs/club-tests-tab/club-tests-tab.component';
 import { ClubTestService } from '../../../../services/club-test.service';
 import { TrainingActionModalComponent } from '../../../shared/training-action-modal/training-action-modal.component';
 import { ChartPanelSkeletonComponent } from '../../../shared/skeleton/chart-panel-skeleton/chart-panel-skeleton.component';
+import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
 import { ActionContext } from '../../../../services/ai-action.service';
 import { BehaviorSubject, distinctUntilChanged, map, Observable, shareReplay, take } from 'rxjs';
 import { uiLocale } from '../../../../utils/locale.util';
 
 type TabId =
-  | 'feed'
-  | 'sessions'
-  | 'members'
-  | 'stats'
-  | 'leaderboard'
-  | 'race-goals'
-  | 'chat'
-  | 'gazette'
-  | 'tests';
+  'feed' | 'sessions' | 'members' | 'stats' | 'leaderboard' | 'race-goals' | 'chat' | 'tests';
 
 @Component({
   selector: 'app-club-detail-page',
@@ -64,10 +56,10 @@ type TabId =
     ClubLeaderboardTabComponent,
     ClubRaceGoalsTabComponent,
     ClubChatTabComponent,
-    ClubGazetteTabComponent,
     ClubTestsTabComponent,
     TrainingActionModalComponent,
     ChartPanelSkeletonComponent,
+    EmptyStateComponent,
   ],
   templateUrl: './club-detail-page.component.html',
   styleUrl: './club-detail-page.component.css',
@@ -81,7 +73,6 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
   private clubFeedService = inject(ClubFeedService);
   private clubTestService = inject(ClubTestService);
   private cdr = inject(ChangeDetectorRef);
-  private translate = inject(TranslateService);
 
   selectedClub$ = this.clubService.selectedClub$;
 
@@ -117,21 +108,26 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
     map((codes) => codes.find((c) => c.active && !c.clubGroupId) ?? null),
   );
 
+  /** Ordered by how often members reach for them: plan, follow, talk, then club admin. */
   readonly tabs: Array<{ id: TabId; label: string }> = [
-    { id: 'feed', label: 'CLUB_DETAIL.TAB_FEED' },
     { id: 'sessions', label: 'CLUB_DETAIL.TAB_SESSIONS' },
+    { id: 'feed', label: 'CLUB_DETAIL.TAB_FEED' },
+    { id: 'chat', label: 'CLUB_DETAIL.TAB_CHAT' },
     { id: 'members', label: 'CLUB_DETAIL.TAB_MEMBERS' },
-    { id: 'stats', label: 'CLUB_DETAIL.TAB_STATS' },
     { id: 'race-goals', label: 'CLUB_DETAIL.TAB_RACE_GOALS' },
     { id: 'tests', label: 'CLUB_DETAIL.TAB_TESTS' },
-    { id: 'gazette', label: 'CLUB_DETAIL.TAB_GAZETTE' },
-    { id: 'chat', label: 'CLUB_DETAIL.TAB_CHAT' },
+    { id: 'stats', label: 'CLUB_DETAIL.TAB_STATS' },
+    // Gazette is hidden until further notice: /clubs/:id/gazette falls back to sessions.
   ];
 
   ngOnInit(): void {
     // Side effects of route changes: reset + load club data and lazily load the active tab's data.
     let prevId: string | null = null;
     this.routeState$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(({ id, tab }) => {
+      // Unknown or hidden tabs (e.g. an old /gazette link) land on a real URL.
+      if (this.route.snapshot.paramMap.get('tab') !== tab) {
+        this.router.navigate(['/clubs', id, tab], { replaceUrl: true });
+      }
       if (id !== prevId) {
         prevId = id;
         this.clubId = id;
@@ -201,8 +197,6 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
         break;
       case 'chat':
         break;
-      case 'gazette':
-        break;
       case 'tests':
         this.clubTestService.loadTests(this.clubId);
         this.clubTestService.loadPresets(this.clubId);
@@ -234,12 +228,19 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
       });
   }
 
-  goBack(): void {
-    this.router.navigate(['/clubs']);
-  }
-
-  hasPendingBadge(tab: TabId): boolean {
-    return tab === 'members';
+  /** Roving focus for the tablist: arrows move between tabs, Home/End jump to the ends. */
+  onTabKeydown(event: KeyboardEvent, activeTab: TabId | null): void {
+    const ids = this.tabs.map((t) => t.id);
+    const current = ids.indexOf(activeTab ?? 'sessions');
+    let next = -1;
+    if (event.key === 'ArrowRight') next = (current + 1) % ids.length;
+    else if (event.key === 'ArrowLeft') next = (current - 1 + ids.length) % ids.length;
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = ids.length - 1;
+    if (next < 0) return;
+    event.preventDefault();
+    this.selectTab(ids[next], activeTab);
+    document.getElementById('tab-btn-' + ids[next])?.focus();
   }
 
   onChatViewChange(view: 'list' | 'chat'): void {
@@ -299,13 +300,6 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
     date.setDate(diff);
     date.setHours(0, 0, 0, 0);
     return date;
-  }
-
-  getMembershipLabel(status: string | undefined): string {
-    if (!status) return '';
-    if (status === 'ACTIVE') return this.translate.instant('CLUB_DETAIL.MEMBERSHIP_MEMBER');
-    if (status === 'PENDING') return this.translate.instant('CLUB_DETAIL.MEMBERSHIP_PENDING');
-    return status;
   }
 
   canManageInvites(club: ClubDetail): boolean {

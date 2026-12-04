@@ -1,314 +1,247 @@
-<div class="race-goals-tab">
-  @if (raceGoals$ | async; as raceGoals) {
-    <div class="tab-header">
-      <div class="season-switcher">
+@let view = view$ | async;
+@let userId = currentUserId$ | async;
+
+@if (vm$ | async; as vm) {
+  <div class="ui-head">
+    <div class="ui-head__text">
+      <h2 class="ui-head__title">{{ 'CLUB_RACE_GOALS.TITLE' | translate }}</h2>
+      <p class="ui-head__sub">
+        @if (vm.rows.length > 0) {
+          {{
+            'CLUB_RACE_GOALS.SUMMARY' | translate: { races: vm.rows.length, members: vm.members }
+          }}
+        } @else {
+          {{ 'CLUB_RACE_GOALS.SUBTITLE' | translate }}
+        }
+      </p>
+    </div>
+    <div class="ui-head__actions">
+      <div class="season" role="group" [attr.aria-label]="'CLUB_RACE_GOALS.SEASON' | translate">
         <button
           type="button"
-          class="season-nav"
-          (click)="previousSeason()"
+          class="btn-icon btn-icon--sm"
+          (click)="shiftSeason(-1)"
           [attr.aria-label]="'CLUB_RACE_GOALS.SEASON_PREV' | translate"
         >
-          &lsaquo;
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <path d="m15 18-6-6 6-6" />
+          </svg>
         </button>
-        <span class="season-label">{{ seasonLabel }}</span>
+        <span class="season__label" aria-live="polite">
+          {{ 'CLUB_RACE_GOALS.SEASON_LABEL' | translate: { season: seasonLabel(vm.season) } }}
+        </span>
         <button
           type="button"
-          class="season-nav"
-          (click)="nextSeason()"
+          class="btn-icon btn-icon--sm"
+          (click)="shiftSeason(1)"
           [attr.aria-label]="'CLUB_RACE_GOALS.SEASON_NEXT' | translate"
         >
-          &rsaquo;
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <path d="m9 18 6-6-6-6" />
+          </svg>
         </button>
       </div>
-      <div class="view-toggle">
-        <button type="button" [class.active]="view === 'timeline'" (click)="setView('timeline')">
+      @if (vm.season !== currentSeason) {
+        <button
+          type="button"
+          class="btn-ghost small"
+          (click)="shiftSeason(currentSeason - vm.season)"
+        >
+          {{ 'CLUB_RACE_GOALS.SEASON_CURRENT' | translate }}
+        </button>
+      }
+      <div class="ui-seg" role="group" [attr.aria-label]="'CLUB_RACE_GOALS.VIEW_ARIA' | translate">
+        <button
+          type="button"
+          class="ui-seg__btn"
+          [attr.aria-pressed]="view === 'timeline'"
+          (click)="view$.next('timeline')"
+        >
           {{ 'CLUB_RACE_GOALS.VIEW_TIMELINE' | translate }}
         </button>
-        <button type="button" [class.active]="view === 'list'" (click)="setView('list')">
+        <button
+          type="button"
+          class="ui-seg__btn"
+          [attr.aria-pressed]="view === 'list'"
+          (click)="view$.next('list')"
+        >
           {{ 'CLUB_RACE_GOALS.VIEW_LIST' | translate }}
         </button>
       </div>
     </div>
+  </div>
 
-    @if (raceGoals.length > 0) {
-      @if (view === 'timeline') {
-        @if (timelineItems$ | async; as items) {
-          <app-goal-timeline
-            [items]="items"
-            [fixedStart]="seasonStart"
-            [fixedEnd]="seasonEnd"
-            (itemClick)="onTimelineItemClick($event)"
-          >
-            <ng-template #cardFooter let-item>
-              @if (item.data?.participants?.length) {
-                <div class="club-card-participants">
-                  <div class="club-card-avatars">
-                    @for (p of item.data.participants.slice(0, 4); track p.userId) {
-                      @if (p.profilePicture) {
-                        <img
-                          [src]="p.profilePicture"
-                          class="club-card-avatar"
-                          [title]="p.displayName"
-                          [alt]="p.displayName"
-                        />
-                      } @else {
-                        <span
-                          class="club-card-avatar club-card-avatar-placeholder"
-                          [title]="p.displayName"
-                        >
-                          {{ p.displayName.charAt(0) }}
-                        </span>
-                      }
-                    }
-                  </div>
-                  @if (item.data.participants.length > 4) {
-                    <span class="club-card-more">+{{ item.data.participants.length - 4 }}</span>
-                  }
-                </div>
-              }
-            </ng-template>
-          </app-goal-timeline>
-        }
-      } @else {
-        <div class="goals-list">
-          @for (item of raceGoals; track item) {
-            <div class="goal-row glass">
-              <div class="goal-info">
-                <div class="goal-header">
-                  <span class="goal-title">{{ item.title }}</span>
-                  <span class="participant-count">{{ item.participants.length }}</span>
-                </div>
-                <div class="goal-meta">
-                  <span>{{ 'SPORT.' + item.sport | translate }}</span>
-                  <span>{{ formatDate(item.raceDate) }}</span>
-                  @if (item.distance) {
-                    <span>{{ item.distance }}</span>
-                  }
-                  @if (item.location) {
-                    <span>{{ item.location }}</span>
-                  }
-                  @if (daysUntil(item.raceDate); as days) {
-                    <span class="days-badge" [class.soon]="days <= 30">
-                      {{ 'CLUB_RACE_GOALS.DAYS_TO_GO' | translate: { days: days } }}
-                    </span>
-                  }
-                </div>
-                <div class="participants-row">
-                  <div class="participant-avatars">
-                    @for (p of item.participants.slice(0, 5); track p.userId) {
-                      @if (p.profilePicture) {
-                        <img
-                          [src]="p.profilePicture"
-                          class="participant-avatar"
-                          [alt]="p.displayName"
-                        />
-                      } @else {
-                        <span class="participant-avatar-placeholder">
-                          {{ p.displayName.charAt(0) }}
-                        </span>
-                      }
-                    }
-                  </div>
-                  <button class="view-members-btn" (click)="openMembersModal(item, $event)">
-                    {{
-                      item.participants.length === 1
-                        ? ('CLUB_RACE_GOALS.BTN_VIEW_MEMBERS_SINGULAR'
-                          | translate: { count: item.participants.length })
-                        : ('CLUB_RACE_GOALS.BTN_VIEW_MEMBERS_PLURAL'
-                          | translate: { count: item.participants.length })
-                    }}
-                  </button>
-                  @if (!isParticipant(item, currentUserId$ | async)) {
-                    <button
-                      class="add-to-goals-btn"
-                      [disabled]="isAdding(item)"
-                      (click)="openAddModal(item, $event)"
-                    >
-                      {{ 'CLUB_RACE_GOALS.BTN_ADD_RACE' | translate }}
-                    </button>
-                  }
-                </div>
-              </div>
-            </div>
-          }
-        </div>
-      }
-    } @else {
-      <div class="empty-tab">
-        <svg
-          width="32"
-          height="32"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.5"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
-          <line x1="4" x2="4" y1="22" y2="15" />
-        </svg>
-        <p>{{ 'CLUB_RACE_GOALS.EMPTY_NO_SEASON_RACES' | translate: { season: seasonLabel } }}</p>
-      </div>
-    }
-  }
-</div>
-
-@if (membersModalGoal) {
-  <div
-    class="modal-backdrop"
-    (click)="closeMembersModal()"
-    (appCloseOnEscape)="closeMembersModal()"
-  >
-    <div
-      class="modal-panel"
-      role="dialog"
-      cdkTrapFocus
-      cdkTrapFocusAutoCapture
-      aria-modal="true"
-      (click)="$event.stopPropagation()"
+  @if (vm.rows.length === 0) {
+    <app-empty-state
+      [title]="'CLUB_RACE_GOALS.EMPTY_TITLE' | translate: { season: seasonLabel(vm.season) }"
+      [caption]="'CLUB_RACE_GOALS.EMPTY_HINT' | translate"
     >
-      <div class="modal-header">
-        <h3 class="modal-title">{{ membersModalGoal.title }}</h3>
-        <button class="modal-close" (click)="closeMembersModal()">&times;</button>
-      </div>
-      <div class="modal-subtitle">
-        {{
-          membersModalGoal.participants.length === 1
-            ? ('CLUB_RACE_GOALS.MODAL_RACING_SINGULAR'
-              | translate: { count: membersModalGoal.participants.length })
-            : ('CLUB_RACE_GOALS.MODAL_RACING_PLURAL'
-              | translate: { count: membersModalGoal.participants.length })
-        }}
-      </div>
-      <div class="modal-members-list">
-        @for (p of membersModalGoal.participants; track p.userId) {
-          <div class="modal-member-row">
-            @if (p.profilePicture) {
-              <img [src]="p.profilePicture" class="modal-member-avatar" [alt]="p.displayName" />
+      <svg
+        icon
+        width="28"
+        height="28"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+      >
+        <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
+        <path d="M4 22v-7" />
+      </svg>
+      <a class="btn-secondary small" routerLink="/goals">{{
+        'CLUB_RACE_GOALS.EMPTY_CTA' | translate
+      }}</a>
+    </app-empty-state>
+  } @else if (view === 'timeline') {
+    <app-season-board [months]="vm.months" (selectRace)="selected$.next($event)" />
+  } @else {
+    <ul class="ui-list races" role="list">
+      @for (r of vm.rows; track trackRow(r)) {
+        <li class="race-row" [class.is-past]="r.isPast">
+          <div class="date" [attr.aria-hidden]="!r.date">
+            @if (r.date) {
+              <span class="date__mon">{{ r.date | date: 'MMM' : undefined : locale }}</span>
+              <span class="date__day">{{ r.date | date: 'd' }}</span>
             } @else {
-              <span class="modal-member-avatar-placeholder">{{ p.displayName.charAt(0) }}</span>
-            }
-            <span class="modal-member-name">{{ p.displayName }}</span>
-            <span
-              class="modal-member-priority"
-              [style.background]="getPriorityColor(p.priority) + '20'"
-              [style.color]="getPriorityColor(p.priority)"
-              >{{ p.priority }}</span
-            >
-            @if (p.targetTime) {
-              <span class="modal-member-target">{{ p.targetTime }}</span>
+              <span class="date__mon">—</span>
             }
           </div>
-        }
-      </div>
-      @if (!isParticipant(membersModalGoal, currentUserId$ | async)) {
-        <div class="modal-footer">
-          <button
-            type="button"
-            class="primary-btn"
-            [disabled]="isAdding(membersModalGoal)"
-            (click)="openAddModal(membersModalGoal, $event)"
-          >
-            {{ 'CLUB_RACE_GOALS.BTN_ADD_RACE' | translate }}
+          <div class="race-row__body">
+            <span class="race-row__title">
+              {{ r.goal.title }}
+              @if (r.topPriority === 'A') {
+                <span class="ui-tag ui-tag--accent">{{
+                  'CLUB_RACE_GOALS.A_RACE' | translate
+                }}</span>
+              }
+            </span>
+            <span class="ui-meta">
+              <span>
+                @if (r.iconSport) {
+                  <app-sport-icon [sport]="r.iconSport" [size]="13" color="currentColor" />
+                }
+                {{ 'SPORT.' + r.goal.sport | translate }}
+              </span>
+              @if (r.goal.distance) {
+                <span>{{ r.goal.distance }}</span>
+              }
+              @if (r.goal.location) {
+                <span>{{ r.goal.location }}</span>
+              }
+              @if (r.daysUntil !== null && !r.isPast) {
+                <span [class.soon]="r.daysUntil <= 30">
+                  {{
+                    (r.daysUntil === 0 ? 'CLUB_RACE_GOALS.TODAY' : 'CLUB_RACE_GOALS.IN_DAYS')
+                      | translate: { days: r.daysUntil }
+                  }}
+                </span>
+              }
+            </span>
+          </div>
+          <button type="button" class="people" (click)="selected$.next(r)">
+            <app-participant-stack [participants]="r.goal.participants" />
+            <span class="people__label">
+              {{
+                (r.goal.participants.length === 1
+                  ? 'CLUB_RACE_GOALS.GOING_ONE'
+                  : 'CLUB_RACE_GOALS.GOING_OTHER'
+                ) | translate: { count: r.goal.participants.length }
+              }}
+            </span>
           </button>
-        </div>
-      }
-    </div>
-  </div>
-}
-
-@if (addModalGoal) {
-  <div class="modal-backdrop" (click)="closeAddModal()" (appCloseOnEscape)="closeAddModal()">
-    <div
-      class="modal-panel add-form-panel"
-      role="dialog"
-      cdkTrapFocus
-      cdkTrapFocusAutoCapture
-      aria-modal="true"
-      (click)="$event.stopPropagation()"
-    >
-      <div class="modal-header">
-        <h3 class="modal-title">{{ 'CLUB_RACE_GOALS.ADD_MODAL_TITLE' | translate }}</h3>
-        <button class="modal-close" (click)="closeAddModal()" [disabled]="isSavingAdd">
-          &times;
-        </button>
-      </div>
-      <div class="modal-subtitle">{{ addModalGoal.title }}</div>
-
-      <div class="add-form-body">
-        <div class="form-row">
-          <label>{{ 'CLUB_RACE_GOALS.ADD_FIELD_PRIORITY' | translate }}</label>
-          <div class="priority-pills">
-            @for (p of addPriorities; track p) {
-              <button
-                type="button"
-                class="priority-pill"
-                [class.active]="addForm.priority === p"
-                [attr.data-priority]="p"
-                (click)="addForm.priority = p"
-              >
-                {{ 'CLUB_RACE_GOALS.PRIORITY_' + p | translate }}
+          <div class="race-row__action">
+            @if (isParticipant(r.goal, userId)) {
+              <span class="ui-tag ui-tag--success">{{
+                'CLUB_RACE_GOALS.YOU_RACE' | translate
+              }}</span>
+            } @else if (!r.isPast) {
+              <button type="button" class="btn-secondary small" (click)="openAdd(r.goal)">
+                {{ 'CLUB_RACE_GOALS.BTN_ADD_RACE' | translate }}
               </button>
             }
           </div>
-        </div>
+        </li>
+      }
+    </ul>
+  }
+}
 
-        <div class="form-row">
-          <label for="add-target-time">{{
-            'CLUB_RACE_GOALS.ADD_FIELD_TARGET_TIME' | translate
-          }}</label>
-          <input
-            id="add-target-time"
-            type="text"
-            class="form-input"
-            [(ngModel)]="addForm.targetTime"
-            placeholder="{{ 'CLUB_RACE_GOALS.ADD_FIELD_TARGET_TIME_PLACEHOLDER' | translate }}"
-          />
-        </div>
-
-        <div class="form-row">
-          <label for="add-notes">{{ 'CLUB_RACE_GOALS.ADD_FIELD_NOTES' | translate }}</label>
-          <textarea
-            id="add-notes"
-            class="form-input"
-            rows="3"
-            [(ngModel)]="addForm.notes"
-            placeholder="{{ 'CLUB_RACE_GOALS.ADD_FIELD_NOTES_PLACEHOLDER' | translate }}"
-          ></textarea>
-        </div>
-
-        @if (addModalGoal.distance || addModalGoal.location || addModalGoal.raceDate) {
-          <div class="race-meta-summary">
-            @if (addModalGoal.raceDate) {
-              <span>{{ formatDate(addModalGoal.raceDate) }}</span>
-            }
-            @if (addModalGoal.distance) {
-              <span>{{ addModalGoal.distance }}</span>
-            }
-            @if (addModalGoal.location) {
-              <span>{{ addModalGoal.location }}</span>
-            }
-          </div>
-        }
-      </div>
-
-      <div class="modal-footer">
-        <button type="button" class="ghost-btn" (click)="closeAddModal()" [disabled]="isSavingAdd">
-          {{ 'CLUB_RACE_GOALS.ADD_BTN_CANCEL' | translate }}
+<!-- ═══ Who's racing ═══ -->
+@if (selected$ | async; as sel) {
+  <app-modal-shell size="sm" [title]="sel.goal.title" (closed)="selected$.next(null)">
+    <p class="sheet-meta ui-meta">
+      @if (sel.date) {
+        <span>{{ sel.date | date: 'EEE d MMM y' : undefined : locale }}</span>
+      }
+      @if (sel.goal.distance) {
+        <span>{{ sel.goal.distance }}</span>
+      }
+      @if (sel.goal.location) {
+        <span>{{ sel.goal.location }}</span>
+      }
+    </p>
+    <h3 class="sheet-label">
+      {{
+        (sel.goal.participants.length === 1
+          ? 'CLUB_RACE_GOALS.MODAL_RACING_SINGULAR'
+          : 'CLUB_RACE_GOALS.MODAL_RACING_PLURAL'
+        ) | translate: { count: sel.goal.participants.length }
+      }}
+    </h3>
+    <ul class="ui-list sheet" role="list">
+      @for (p of sel.goal.participants; track p.userId) {
+        <li class="sheet-row">
+          @if (p.profilePicture) {
+            <img class="sheet-av" [src]="p.profilePicture" alt="" />
+          } @else {
+            <span class="sheet-av sheet-av--initial" aria-hidden="true">{{
+              p.displayName.charAt(0).toUpperCase()
+            }}</span>
+          }
+          <span class="sheet-name">{{ p.displayName }}</span>
+          @if (p.targetTime) {
+            <span class="sheet-target">{{ p.targetTime }}</span>
+          }
+          <span
+            class="ui-tag"
+            [class.ui-tag--accent]="p.priority === 'A'"
+            [attr.title]="'CLUB_RACE_GOALS.PRIORITY_' + p.priority | translate"
+            >{{ 'CLUB_RACE_GOALS.PRIORITY_SHORT_' + p.priority | translate }}</span
+          >
+        </li>
+      }
+    </ul>
+    @if (!isParticipant(sel.goal, userId) && !sel.isPast) {
+      <div modal-footer class="sheet-actions">
+        <button type="button" class="btn-primary" (click)="openAdd(sel.goal)">
+          {{ 'CLUB_RACE_GOALS.BTN_ADD_RACE' | translate }}
         </button>
-        <button
-          type="button"
-          class="primary-btn"
-          (click)="confirmAddToMyGoals()"
-          [disabled]="isSavingAdd"
-        >
-          {{
-            (isSavingAdd ? 'CLUB_RACE_GOALS.ADD_BTN_SAVING' : 'CLUB_RACE_GOALS.ADD_BTN_CONFIRM')
-              | translate
-          }}
-        </button>
       </div>
-    </div>
-  </div>
+    }
+  </app-modal-shell>
+}
+
+@if (adding$ | async; as goal) {
+  <app-add-race-goal-modal
+    [goal]="goal"
+    [saving]="(saving$ | async) ?? false"
+    (cancelled)="adding$.next(null)"
+    (confirmed)="confirmAdd(goal, $event)"
+  />
 }

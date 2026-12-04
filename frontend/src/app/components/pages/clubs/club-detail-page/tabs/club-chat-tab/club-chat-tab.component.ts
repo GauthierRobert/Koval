@@ -22,6 +22,7 @@ import { ClubService } from '../../../../../../services/club.service';
 import { ClubFeedService } from '../../../../../../services/club-feed.service';
 import { ChatApiService } from '../../../../../../services/chat-api.service';
 import { ChatSseService } from '../../../../../../services/chat-sse.service';
+import { FitRemainingHeightDirective } from './fit-remaining-height.directive';
 import { EmbeddedChatComponent } from '../../../../../shared/embedded-chat/embedded-chat.component';
 import { ChatMessage, ChatRoomScope, ChatRoomSummary } from '../../../../../../models/chat.models';
 import { ClubGroup, ClubRaceGoalResponse } from '../../../../../../models/club.model';
@@ -45,7 +46,7 @@ interface ChatTarget {
 @Component({
   selector: 'app-club-chat-tab',
   standalone: true,
-  imports: [CommonModule, TranslatePipe, EmbeddedChatComponent],
+  imports: [CommonModule, TranslatePipe, EmbeddedChatComponent, FitRemainingHeightDirective],
   templateUrl: './club-chat-tab.component.html',
   styleUrl: './club-chat-tab.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

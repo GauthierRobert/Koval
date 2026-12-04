@@ -1,21 +1,22 @@
 import {
   ChangeDetectionStrategy,
-  ChangeDetectorRef,
   Component,
+  DestroyRef,
   inject,
   OnInit,
+  signal,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { ClubService } from '../../../../services/club.service';
+import { ClubDetail, ClubService } from '../../../../services/club.service';
 
 type JoinState = 'loading' | 'success' | 'already_member' | 'error';
 
+/** Landing page of a club invite link (`/clubs/join/:code`): redeems the code, then opens the club. */
 @Component({
   selector: 'app-club-join-page',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslatePipe],
+  imports: [RouterModule, TranslatePipe],
   templateUrl: './club-join-page.component.html',
   styleUrl: './club-join-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -24,50 +25,45 @@ export class ClubJoinPageComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private clubService = inject(ClubService);
-  private cdr = inject(ChangeDetectorRef);
+  private destroyRef = inject(DestroyRef);
 
-  state: JoinState = 'loading';
-  errorMessage = '';
+  readonly state = signal<JoinState>('loading');
+  readonly errorMessage = signal('');
+  readonly club = signal<ClubDetail | null>(null);
+  readonly code = this.route.snapshot.paramMap.get('code') ?? '';
   private clubId = '';
 
   ngOnInit(): void {
-    const code = this.route.snapshot.paramMap.get('code');
-    if (!code) {
-      this.state = 'error';
-      this.errorMessage = 'CLUB_JOIN.ERROR_NO_CODE';
-      this.cdr.markForCheck();
+    if (!this.code) {
+      this.fail('CLUB_JOIN.ERROR_NO_CODE');
       return;
     }
 
-    this.clubService.redeemClubInviteCode(code).subscribe({
+    this.clubService.redeemClubInviteCode(this.code).subscribe({
       next: (membership) => {
         this.clubId = membership.clubId;
-        this.state = 'success';
-        this.cdr.markForCheck();
-        setTimeout(() => this.router.navigate(['/clubs', this.clubId]), 1500);
+        this.state.set('success');
+        this.clubService.getClubDetail(this.clubId).subscribe((c) => this.club.set(c));
+        const timer = setTimeout(() => this.goToClub(), 1800);
+        this.destroyRef.onDestroy(() => clearTimeout(timer));
       },
       error: (err) => {
         const msg = err?.error?.message || err?.error || '';
         if (typeof msg === 'string' && msg.toLowerCase().includes('already')) {
-          this.state = 'already_member';
-          // Try to extract clubId from error or just redirect to clubs list
-          this.cdr.markForCheck();
+          this.state.set('already_member');
         } else {
-          this.state = 'error';
-          this.errorMessage = typeof msg === 'string' ? msg : 'CLUB_JOIN.ERROR_GENERIC';
-          this.cdr.markForCheck();
+          this.fail(typeof msg === 'string' && msg ? msg : 'CLUB_JOIN.ERROR_GENERIC');
         }
       },
     });
   }
 
   goToClub(): void {
-    if (this.clubId) {
-      this.router.navigate(['/clubs', this.clubId]);
-    }
+    if (this.clubId) this.router.navigate(['/clubs', this.clubId]);
   }
 
-  goToClubs(): void {
-    this.router.navigate(['/clubs']);
+  private fail(message: string): void {
+    this.errorMessage.set(message);
+    this.state.set('error');
   }
 }

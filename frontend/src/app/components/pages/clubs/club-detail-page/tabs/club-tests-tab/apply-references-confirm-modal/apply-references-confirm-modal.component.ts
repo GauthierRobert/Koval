@@ -6,10 +6,10 @@ import {
   OnInit,
   Output,
 } from '@angular/core';
-import { A11yModule } from '@angular/cdk/a11y';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
+import { ModalShellComponent } from '../../../../../../shared/modal-shell/modal-shell.component';
 import {
   ClubTestIteration,
   ClubTestResult,
@@ -20,7 +20,7 @@ import { targetLabelKey } from '../test-display.utils';
 @Component({
   selector: 'app-apply-references-confirm-modal',
   standalone: true,
-  imports: [A11yModule, CommonModule, FormsModule, TranslatePipe],
+  imports: [CommonModule, FormsModule, TranslatePipe, ModalShellComponent],
   templateUrl: './apply-references-confirm-modal.component.html',
   styleUrl: './apply-references-confirm-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -88,7 +88,7 @@ export class ClaudeSectionComponent {
     {
       label: 'SHOWCASE.CAP_CLUB_LABEL',
       copy: 'SHOWCASE.CAP_CLUB_COPY',
-      tools: ['createClubSession', 'postClubAnnouncement', 'publishGazetteWithPdf'],
+      tools: ['createClubSession', 'postClubAnnouncement', 'listClubMembers'],
     },
   ];
 
@@ -96,7 +96,7 @@ export class ClaudeSectionComponent {
     'SHOWCASE.PROMPT_SWEET_SPOT',
     'SHOWCASE.PROMPT_FORM',
     'SHOWCASE.PROMPT_SCHEDULE',
-    'SHOWCASE.PROMPT_GAZETTE',
+    'SHOWCASE.PROMPT_CLUB_RECAP',
   ];
 
   copyEndpoint(): void {

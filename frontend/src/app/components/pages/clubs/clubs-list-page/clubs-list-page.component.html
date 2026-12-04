@@ -2,244 +2,363 @@
 @let leavingId = leavingClubId$ | async;
 @let isSaving = isSavingClub$ | async;
 
-<div class="page-layout">
-  <!-- Header bar -->
-  <div class="header glass">
-    <div class="header-left">
-      <div class="header-info">
-        <h1 class="header-title">{{ 'CLUBS_LIST.PAGE_TITLE' | translate }}</h1>
-        <span class="header-subtitle">{{ 'CLUBS_LIST.PAGE_SUBTITLE' | translate }}</span>
-      </div>
+<div class="clubs-page">
+  <header class="clubs-header">
+    <div class="clubs-header__text">
+      <h1 class="page-title header-title">{{ 'CLUBS_LIST.PAGE_TITLE' | translate }}</h1>
+      <p class="page-subtitle">{{ 'CLUBS_LIST.PAGE_SUBTITLE' | translate }}</p>
     </div>
-    <div class="header-right">
-      <button class="create-btn" data-testid="create-club-btn" (click)="openCreate()">
+    <div class="clubs-header__actions">
+      <button type="button" class="btn-ghost-neutral" (click)="openCode()">
+        {{ 'CLUBS_LIST.BTN_JOIN_WITH_CODE' | translate }}
+      </button>
+      <button
+        type="button"
+        class="btn-primary"
+        data-testid="create-club-btn"
+        (click)="openCreate()"
+      >
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          aria-hidden="true"
+        >
+          <path d="M12 5v14M5 12h14" />
+        </svg>
         {{ 'CLUBS_LIST.BTN_CREATE_CLUB' | translate }}
       </button>
     </div>
-  </div>
+  </header>
 
-  <!-- Body -->
-  <div class="page-body">
-    @if (userClubsLoading$ | async) {
-      <app-skeleton variant="card" [rows]="4" rowHeight="120px" />
-    } @else if (userClubs$ | async; as userClubs) {
-      @if (userClubs.length > 0) {
-        <section data-testid="your-clubs-section">
-          <span class="section-label">{{ 'CLUBS_LIST.SECTION_YOUR_CLUBS' | translate }}</span>
-          <div class="clubs-grid">
-            @for (club of userClubs; track club.id) {
-              <div
-                class="club-card glass"
-                data-testid="club-card"
-                (click)="openDetail(club.id)"
-                [class.club-card--private]="club.visibility === 'PRIVATE'"
-              >
-                <div class="card-top">
-                  @if (club.logoUrl) {
-                    <div class="club-logo">
-                      <img [src]="club.logoUrl" [alt]="'CLUB_DETAIL.LOGO_ALT' | translate" />
-                    </div>
-                  } @else {
-                    <div class="club-initials">{{ club.name.charAt(0).toUpperCase() }}</div>
-                  }
-                  <div class="club-info">
-                    <span class="club-name">{{ club.name }}</span>
-                    @if (club.description) {
-                      <span class="club-desc">{{ club.description }}</span>
-                    }
-                  </div>
-                  @if (!club.membershipStatus?.startsWith('ACTIVE_OWNER')) {
-                    <button
-                      class="leave-btn"
-                      data-testid="leave-btn"
-                      (click)="leave(club.id, $event)"
-                      [disabled]="leavingId === club.id"
-                    >
-                      @if (leavingId === club.id) {
-                        <span class="btn-spinner"></span>
-                      }
-                      {{ 'CLUBS_LIST.BTN_LEAVE' | translate }}
-                    </button>
-                  }
-                </div>
-                <div class="card-meta">
-                  <span
-                    class="meta-chip"
-                    [class.meta-chip--private]="club.visibility === 'PRIVATE'"
-                  >
-                    {{ 'CLUBS_LIST.VIS_' + club.visibility | translate }}
-                  </span>
-                  <span class="meta-chip meta-chip--role">{{
-                    getMembershipLabel(club.membershipStatus)
-                  }}</span>
-                </div>
-              </div>
-            }
-          </div>
-        </section>
-      }
-
-      @if (userClubs.length === 0) {
-        <div class="empty-state-flex">
-          <div class="empty-card glass">
-            <div class="empty-icon-wrap">
-              <svg
-                width="28"
-                height="28"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.5"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                <circle cx="9" cy="7" r="4" />
-                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-              </svg>
-            </div>
-            <div class="empty-text">
-              <strong>{{ 'CLUBS_LIST.EMPTY_TITLE' | translate }}</strong>
-              <span>{{ 'CLUBS_LIST.EMPTY_SUBTITLE' | translate }}</span>
-            </div>
-            <button class="create-btn" data-testid="create-club-btn" (click)="openCreate()">
-              {{ 'CLUBS_LIST.BTN_CREATE_FIRST_CLUB' | translate }}
-            </button>
+  <!-- ═══ Your clubs ═══ -->
+  @if (userClubsLoading$ | async) {
+    <section class="clubs-section" aria-busy="true">
+      <div class="skeleton skeleton-block clubs-skeleton-label"></div>
+      <app-skeleton variant="card" [rows]="3" rowHeight="132px" />
+    </section>
+  } @else if (userClubs$ | async; as userClubs) {
+    @if (userClubs.length > 0) {
+      <section class="clubs-section" data-testid="your-clubs-section">
+        <div class="ui-head">
+          <div class="ui-head__text">
+            <h2 class="ui-head__title">
+              {{ 'CLUBS_LIST.SECTION_YOUR_CLUBS' | translate }}
+              <span class="count">{{ userClubs.length }}</span>
+            </h2>
           </div>
         </div>
-      }
-    }
-
-    @if (publicClubs$ | async; as publicClubs) {
-      @if (publicClubs.length > 0) {
-        <section data-testid="browse-public-section">
-          <span class="section-label">{{ 'CLUBS_LIST.SECTION_BROWSE_PUBLIC' | translate }}</span>
-          <div class="clubs-grid">
-            @for (club of publicClubs; track club.id) {
-              <div class="club-card glass" data-testid="club-card" (click)="openDetail(club.id)">
-                <div class="card-top">
-                  <div class="club-initials">{{ club.name.charAt(0).toUpperCase() }}</div>
-                  <div class="club-info">
-                    <span class="club-name">{{ club.name }}</span>
-                    @if (club.description) {
-                      <span class="club-desc">{{ club.description }}</span>
+        <ul class="my-clubs" role="list">
+          @for (club of userClubs; track club.id) {
+            @let role = badge(club.membershipStatus);
+            <li class="club-card" data-testid="club-card">
+              <a class="club-card__link" [routerLink]="['/clubs', club.id]">
+                <span class="sr-only">{{ club.name }}</span>
+              </a>
+              <div class="club-card__top">
+                @if (club.logoUrl) {
+                  <img class="club-mark" [src]="club.logoUrl" alt="" />
+                } @else {
+                  <span class="club-mark club-mark--initial" aria-hidden="true">{{
+                    initial(club.name)
+                  }}</span>
+                }
+                <div class="club-card__identity">
+                  <h3 class="club-card__name">{{ club.name }}</h3>
+                  <ul class="ui-meta">
+                    @if (club.memberCount !== undefined) {
+                      <li>
+                        {{ 'CLUBS_LIST.MEMBER_COUNT' | translate: { count: club.memberCount } }}
+                      </li>
                     }
-                  </div>
-                  @if (!club.membershipStatus) {
-                    <button
-                      class="join-btn"
-                      data-testid="join-btn"
-                      (click)="join(club.id, $event)"
-                      [disabled]="joiningId === club.id"
-                    >
-                      @if (joiningId === club.id) {
-                        <span class="btn-spinner"></span>
-                      }
-                      {{ 'CLUBS_LIST.BTN_JOIN' | translate }}
-                    </button>
-                  }
-                  @if (club.membershipStatus) {
-                    <span class="meta-chip meta-chip--role">
-                      {{ getMembershipLabel(club.membershipStatus) }}
-                    </span>
-                  }
+                    @if (club.location) {
+                      <li>{{ club.location }}</li>
+                    }
+                    <li>{{ 'CLUBS_LIST.VIS_' + club.visibility | translate }}</li>
+                  </ul>
                 </div>
-                <div class="card-meta"></div>
               </div>
-            }
-          </div>
-        </section>
-      }
-    }
-  </div>
-</div>
-
-@if (isFormOpen) {
-  <div class="modal-backdrop" (click)="closeForm()" (appCloseOnEscape)="closeForm()">
-    <div
-      class="modal-card glass"
-      data-testid="create-club-modal"
-      role="dialog"
-      cdkTrapFocus
-      cdkTrapFocusAutoCapture
-      aria-modal="true"
-      (click)="$event.stopPropagation()"
-    >
-      <div class="modal-header">
-        <h3>{{ 'CLUBS_LIST.MODAL_CREATE_TITLE' | translate }}</h3>
-        <button class="modal-close" (click)="closeForm()">
+              @if (club.description) {
+                <p class="club-card__desc">{{ club.description }}</p>
+              }
+              <div class="club-card__foot">
+                @if (role) {
+                  <span
+                    class="ui-tag"
+                    [class.ui-tag--accent]="role === 'OWNER' || role === 'ADMIN'"
+                    >{{ 'CLUBS_LIST.MEMBERSHIP_' + role | translate }}</span
+                  >
+                }
+                @if (role !== 'OWNER') {
+                  <button
+                    type="button"
+                    class="club-card__leave btn-ghost-danger small"
+                    data-testid="leave-btn"
+                    (click)="leave(club.id, $event)"
+                    [disabled]="leavingId === club.id"
+                  >
+                    @if (leavingId === club.id) {
+                      <span class="btn-spinner"></span>
+                    }
+                    {{ 'CLUBS_LIST.BTN_LEAVE' | translate }}
+                  </button>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+      </section>
+    } @else {
+      <section class="clubs-section">
+        <app-empty-state
+          [title]="'CLUBS_LIST.EMPTY_TITLE' | translate"
+          [caption]="'CLUBS_LIST.EMPTY_SUBTITLE' | translate"
+        >
           <svg
-            width="16"
-            height="16"
+            icon
+            width="32"
+            height="32"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+          >
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg>
+          <div class="empty-actions">
+            <button type="button" class="btn-primary" (click)="openCreate()">
+              {{ 'CLUBS_LIST.BTN_CREATE_FIRST_CLUB' | translate }}
+            </button>
+            <button type="button" class="btn-ghost-neutral" (click)="openCode()">
+              {{ 'CLUBS_LIST.BTN_JOIN_WITH_CODE' | translate }}
+            </button>
+          </div>
+        </app-empty-state>
+      </section>
+    }
+  }
+
+  <!-- ═══ Discover ═══ -->
+  @if (discover$ | async; as discover) {
+    <section class="clubs-section" data-testid="browse-public-section">
+      <div class="ui-head">
+        <div class="ui-head__text">
+          <h2 class="ui-head__title">{{ 'CLUBS_LIST.SECTION_BROWSE_PUBLIC' | translate }}</h2>
+          <p class="ui-head__sub">{{ 'CLUBS_LIST.SECTION_BROWSE_SUB' | translate }}</p>
+        </div>
+        <label class="search">
+          <svg
+            width="15"
+            height="15"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
             stroke-width="2"
-            stroke-linecap="round"
+            aria-hidden="true"
           >
-            <line x1="18" y1="6" x2="6" y2="18" />
-            <line x1="6" y1="6" x2="18" y2="18" />
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
           </svg>
-        </button>
-      </div>
-      <div class="modal-body">
-        <div class="form-group">
-          <label>{{ 'CLUBS_LIST.FORM_LABEL_CLUB_NAME' | translate }}</label>
+          <span class="sr-only">{{ 'CLUBS_LIST.SEARCH_LABEL' | translate }}</span>
           <input
-            [attr.aria-label]="'CLUBS_LIST.FORM_LABEL_CLUB_NAME' | translate"
-            [(ngModel)]="form.name"
-            [placeholder]="'CLUBS_LIST.FORM_PLACEHOLDER_CLUB_NAME' | translate"
-            class="form-input"
-            data-testid="form-club-name"
+            type="search"
+            [ngModel]="query$ | async"
+            (ngModelChange)="query$.next($event)"
+            [placeholder]="'CLUBS_LIST.SEARCH_PLACEHOLDER' | translate"
           />
-        </div>
-        <div class="form-group">
-          <label>{{ 'CLUBS_LIST.FORM_LABEL_DESCRIPTION' | translate }}</label>
-          <textarea
-            [attr.aria-label]="'CLUBS_LIST.FORM_LABEL_DESCRIPTION' | translate"
-            [(ngModel)]="form.description"
-            [placeholder]="'CLUBS_LIST.FORM_PLACEHOLDER_DESCRIPTION' | translate"
-            class="form-input"
-            data-testid="form-club-description"
-            rows="3"
-          ></textarea>
-        </div>
-        <div class="form-group">
-          <label>{{ 'CLUBS_LIST.FORM_LABEL_LOCATION' | translate }}</label>
-          <input
-            [attr.aria-label]="'CLUBS_LIST.FORM_LABEL_LOCATION' | translate"
-            [(ngModel)]="form.location"
-            [placeholder]="'CLUBS_LIST.FORM_PLACEHOLDER_LOCATION' | translate"
-            class="form-input"
-            data-testid="form-club-location"
-          />
-        </div>
-        <div class="form-group">
-          <label>{{ 'CLUBS_LIST.FORM_LABEL_VISIBILITY' | translate }}</label>
-          <select
-            [attr.aria-label]="'CLUBS_LIST.FORM_LABEL_VISIBILITY' | translate"
-            [(ngModel)]="form.visibility"
-            class="form-input"
-            data-testid="form-club-visibility"
-          >
-            @for (v of visibilityOptions; track v.value) {
-              <option [value]="v.value">{{ v.label | translate }}</option>
-            }
-          </select>
-        </div>
+        </label>
       </div>
-      <div class="modal-footer">
-        <button class="btn-secondary" (click)="closeForm()">
-          {{ 'CLUBS_LIST.BTN_CANCEL' | translate }}
-        </button>
-        <button class="btn-primary" (click)="save()" [disabled]="!form.name || isSaving">
-          @if (isSaving) {
-            <span class="btn-spinner"></span>
+
+      @if (discover.length > 0) {
+        <ul class="ui-list discover" role="list">
+          @for (club of discover; track club.id) {
+            @let role = badge(club.membershipStatus);
+            <li class="discover-row" data-testid="club-card">
+              <a class="club-card__link" [routerLink]="['/clubs', club.id]">
+                <span class="sr-only">{{ club.name }}</span>
+              </a>
+              @if (club.logoUrl) {
+                <img class="club-mark club-mark--sm" [src]="club.logoUrl" alt="" />
+              } @else {
+                <span class="club-mark club-mark--sm club-mark--initial" aria-hidden="true">{{
+                  initial(club.name)
+                }}</span>
+              }
+              <div class="discover-row__body">
+                <span class="discover-row__name">{{ club.name }}</span>
+                @if (club.description) {
+                  <span class="discover-row__desc">{{ club.description }}</span>
+                }
+              </div>
+              <ul class="ui-meta discover-row__meta">
+                @if (club.memberCount !== undefined) {
+                  <li>{{ 'CLUBS_LIST.MEMBER_COUNT' | translate: { count: club.memberCount } }}</li>
+                }
+                @if (club.location) {
+                  <li>{{ club.location }}</li>
+                }
+              </ul>
+              <div class="discover-row__action">
+                @if (role) {
+                  <span class="ui-tag">{{ 'CLUBS_LIST.MEMBERSHIP_' + role | translate }}</span>
+                } @else {
+                  <button
+                    type="button"
+                    class="btn-secondary small join"
+                    data-testid="join-btn"
+                    (click)="join(club.id, $event)"
+                    [disabled]="joiningId === club.id"
+                  >
+                    @if (joiningId === club.id) {
+                      <span class="btn-spinner"></span>
+                    }
+                    {{ 'CLUBS_LIST.BTN_JOIN' | translate }}
+                  </button>
+                }
+              </div>
+            </li>
           }
-          {{ 'CLUBS_LIST.BTN_CREATE' | translate }}
-        </button>
-      </div>
+        </ul>
+      } @else {
+        <p class="discover-empty">
+          @if (query$ | async) {
+            {{ 'CLUBS_LIST.SEARCH_NO_RESULTS' | translate: { query: query$ | async } }}
+          } @else {
+            {{ 'CLUBS_LIST.BROWSE_EMPTY' | translate }}
+          }
+        </p>
+      }
+    </section>
+  }
+</div>
+
+<!-- ═══ Create club ═══ -->
+@if (isFormOpen) {
+  <app-modal-shell
+    data-testid="create-club-modal"
+    size="sm"
+    [title]="'CLUBS_LIST.MODAL_CREATE_TITLE' | translate"
+    (closed)="closeForm()"
+  >
+    <form class="form" id="create-club-form" (ngSubmit)="save()">
+      <label class="field">
+        <span class="field__label">{{ 'CLUBS_LIST.FORM_LABEL_CLUB_NAME' | translate }}</span>
+        <input
+          type="text"
+          name="name"
+          [(ngModel)]="form.name"
+          [placeholder]="'CLUBS_LIST.FORM_PLACEHOLDER_CLUB_NAME' | translate"
+          data-testid="form-club-name"
+          maxlength="80"
+          required
+        />
+      </label>
+      <label class="field">
+        <span class="field__label">
+          {{ 'CLUBS_LIST.FORM_LABEL_DESCRIPTION' | translate }}
+          <span class="field__optional">{{ 'CLUBS_LIST.FORM_OPTIONAL' | translate }}</span>
+        </span>
+        <textarea
+          name="description"
+          [(ngModel)]="form.description"
+          [placeholder]="'CLUBS_LIST.FORM_PLACEHOLDER_DESCRIPTION' | translate"
+          data-testid="form-club-description"
+          rows="3"
+        ></textarea>
+      </label>
+      <label class="field">
+        <span class="field__label">
+          {{ 'CLUBS_LIST.FORM_LABEL_LOCATION' | translate }}
+          <span class="field__optional">{{ 'CLUBS_LIST.FORM_OPTIONAL' | translate }}</span>
+        </span>
+        <input
+          type="text"
+          name="location"
+          [(ngModel)]="form.location"
+          [placeholder]="'CLUBS_LIST.FORM_PLACEHOLDER_LOCATION' | translate"
+          data-testid="form-club-location"
+        />
+      </label>
+      <fieldset class="field" data-testid="form-club-visibility">
+        <legend class="field__label">{{ 'CLUBS_LIST.FORM_LABEL_VISIBILITY' | translate }}</legend>
+        <div class="vis-options">
+          @for (v of visibilityOptions; track v.value) {
+            <label class="vis-option" [class.is-selected]="form.visibility === v.value">
+              <input
+                type="radio"
+                name="visibility"
+                [value]="v.value"
+                [(ngModel)]="form.visibility"
+                [attr.data-testid]="'form-club-visibility-' + v.value"
+              />
+              <span class="vis-option__text">
+                <span class="vis-option__title">{{ v.label | translate }}</span>
+                <span class="vis-option__hint">{{ v.hint | translate }}</span>
+              </span>
+            </label>
+          }
+        </div>
+      </fieldset>
+    </form>
+    <div modal-footer class="modal-actions">
+      <button type="button" class="btn-secondary" (click)="closeForm()">
+        {{ 'CLUBS_LIST.BTN_CANCEL' | translate }}
+      </button>
+      <button
+        type="submit"
+        form="create-club-form"
+        class="btn-primary"
+        [disabled]="!form.name?.trim() || isSaving"
+      >
+        @if (isSaving) {
+          <span class="btn-spinner"></span>
+        }
+        {{ 'CLUBS_LIST.BTN_CREATE' | translate }}
+      </button>
     </div>
-  </div>
+  </app-modal-shell>
+}
+
+<!-- ═══ Join with an invite code ═══ -->
+@if (isCodeOpen) {
+  <app-modal-shell
+    size="sm"
+    [title]="'CLUBS_LIST.MODAL_CODE_TITLE' | translate"
+    (closed)="isCodeOpen = false"
+  >
+    <form class="form" id="invite-code-form" (ngSubmit)="redeemCode()">
+      <label class="field">
+        <span class="field__label">{{ 'CLUBS_LIST.FORM_LABEL_CODE' | translate }}</span>
+        <input
+          type="text"
+          name="code"
+          [(ngModel)]="inviteInput"
+          [placeholder]="'CLUBS_LIST.FORM_PLACEHOLDER_CODE' | translate"
+          autocomplete="off"
+          autocapitalize="characters"
+          spellcheck="false"
+        />
+        <span class="field__hint">{{ 'CLUBS_LIST.FORM_HINT_CODE' | translate }}</span>
+      </label>
+    </form>
+    <div modal-footer class="modal-actions">
+      <button type="button" class="btn-secondary" (click)="isCodeOpen = false">
+        {{ 'CLUBS_LIST.BTN_CANCEL' | translate }}
+      </button>
+      <button
+        type="submit"
+        form="invite-code-form"
+        class="btn-primary"
+        [disabled]="!parseInviteCode(inviteInput)"
+      >
+        {{ 'CLUBS_LIST.BTN_CONTINUE' | translate }}
+      </button>
+    </div>
+  </app-modal-shell>
 }

@@ -6,7 +6,6 @@ import {
   Output,
   inject,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import {
@@ -16,16 +15,18 @@ import {
   GroupLinkedTraining,
   getEffectiveLinkedTrainings,
 } from '../../../services/club.service';
-import { ResponsiveService } from '../../../services/responsive.service';
 import { SportIconComponent } from '../sport-icon/sport-icon.component';
-import { RouteMapComponent } from '../../pages/pacing/route-map/route-map.component';
-import { RouteCoordinate } from '../../../services/pacing.service';
+import { SessionCardDetailsComponent } from './session-card-details/session-card-details.component';
 import { uiLocale } from '../../../utils/locale.util';
 
+/**
+ * One club session as an agenda row: time, identity, attendance and the join/leave action.
+ * Clicking the row (or the chevron) expands description, workout, attendees and route.
+ */
 @Component({
   selector: 'app-session-card',
   standalone: true,
-  imports: [CommonModule, TranslatePipe, SportIconComponent, RouteMapComponent],
+  imports: [CommonModule, TranslatePipe, SportIconComponent, SessionCardDetailsComponent],
   templateUrl: './session-card.component.html',
   styleUrl: './session-card.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -54,13 +55,11 @@ export class SessionCardComponent {
   @Output() downloadGpx = new EventEmitter<ClubTrainingSession>();
   @Output() shareGpx = new EventEmitter<ClubTrainingSession>();
 
-  showAllParticipants = false;
+  expanded = false;
 
-  private responsive = inject(ResponsiveService);
   private translate = inject(TranslateService);
-  isMobile = toSignal(this.responsive.isMobile$, { initialValue: false });
 
-  // --- Status helpers ---
+  // --- Status ---
 
   isParticipant(): boolean {
     return !!this.currentUserId && this.session.participantIds.includes(this.currentUserId);
@@ -80,60 +79,89 @@ export class SessionCardComponent {
     );
   }
 
-  isInSessionGroup(): boolean {
-    if (!this.session.clubGroupId || !this.currentUserId) return true;
-    return this.clubGroups
-      .filter((g) => g.id === this.session.clubGroupId)
-      .some((g) => g.memberIds.includes(this.currentUserId!));
+  isCancelled(): boolean {
+    return !!this.session.cancelled;
   }
 
-  isOpenToAllNow(): boolean {
-    if (!this.session.openToAll || !this.session.scheduledAt) return false;
+  isPast(): boolean {
+    if (!this.session.scheduledAt) return false;
+    const end =
+      new Date(this.session.scheduledAt).getTime() + (this.session.durationMinutes ?? 0) * 60_000;
+    return end < Date.now();
+  }
+
+  private isInSessionGroup(): boolean {
+    if (!this.session.clubGroupId || !this.currentUserId) return true;
+    return this.clubGroups.some(
+      (g) => g.id === this.session.clubGroupId && g.memberIds.includes(this.currentUserId!),
+    );
+  }
+
+  private openToAllFromMs(): number | null {
+    if (!this.session.openToAll || !this.session.scheduledAt) return null;
     const delay = this.session.openToAllDelayValue ?? 2;
     const unit = this.session.openToAllDelayUnit ?? 'DAYS';
-    const scheduledMs = new Date(this.session.scheduledAt).getTime();
     const offsetMs = unit === 'HOURS' ? delay * 3600_000 : delay * 86400_000;
-    return Date.now() >= scheduledMs - offsetMs;
+    return new Date(this.session.scheduledAt).getTime() - offsetMs;
   }
 
   canJoin(): boolean {
     if (this.isInSessionGroup()) return true;
-    return this.isOpenToAllNow();
+    const from = this.openToAllFromMs();
+    return from !== null && Date.now() >= from;
   }
 
   getCannotJoinReason(): string {
     if (!this.session.clubGroupId) return '';
-    const groupName = this.getGroupName(this.session.clubGroupId);
-    if (!this.session.openToAll) {
-      return this.translate.instant('CLUB_SESSIONS.TOOLTIP_RESTRICTED_TO_GROUP', {
-        group: groupName,
-      });
-    }
-    return this.translate.instant('CLUB_SESSIONS.TOOLTIP_NOT_OPEN_YET', { group: groupName });
+    const group = this.getGroupName(this.session.clubGroupId);
+    return this.translate.instant(
+      this.session.openToAll
+        ? 'CLUB_SESSIONS.TOOLTIP_NOT_OPEN_YET'
+        : 'CLUB_SESSIONS.TOOLTIP_RESTRICTED_TO_GROUP',
+      { group },
+    );
+  }
+
+  /** "Open to everyone in 5h" — only while the group-only window is still running. */
+  getOpenToAllLabel(): string {
+    const from = this.openToAllFromMs();
+    if (from === null) return '';
+    const remainMs = from - Date.now();
+    if (remainMs <= 0) return this.translate.instant('CLUB_SESSIONS.OPEN_TO_ALL_OPENED');
+    const remainH = Math.ceil(remainMs / 3600_000);
+    if (remainH <= 48)
+      return this.translate.instant('CLUB_SESSIONS.OPEN_TO_ALL_IN_HOURS', { remainH });
+    return this.translate.instant('CLUB_SESSIONS.OPEN_TO_ALL_IN_DAYS', {
+      remainD: Math.ceil(remainMs / 86400_000),
+    });
   }
 
   getWaitingListPosition(): number {
-    if (!this.currentUserId || !this.session.waitingList) return 0;
-    const idx = this.session.waitingList.findIndex((e) => e.userId === this.currentUserId);
-    return idx >= 0 ? idx + 1 : 0;
+    const idx = this.session.waitingList?.findIndex((e) => e.userId === this.currentUserId) ?? -1;
+    return idx + 1;
   }
 
-  isCancelled(): boolean {
-    return !!this.session.cancelled;
-  }
-  // --- Display helpers ---
+  // --- Display ---
 
   formatTime(): string {
-    if (!this.session.scheduledAt) return '';
+    if (!this.session.scheduledAt) return '—';
     return new Date(this.session.scheduledAt).toLocaleTimeString(uiLocale(), {
       hour: '2-digit',
       minute: '2-digit',
     });
   }
 
+  formatDuration(): string {
+    const m = this.session.durationMinutes;
+    if (!m) return '';
+    const h = Math.floor(m / 60);
+    const rest = m % 60;
+    if (!h) return `${rest} min`;
+    return rest ? `${h} h ${rest.toString().padStart(2, '0')}` : `${h} h`;
+  }
+
   getCreatorName(): string {
-    const member = this.members.find((m) => m.userId === this.session.createdBy);
-    return member?.displayName || '';
+    return this.members.find((m) => m.userId === this.session.createdBy)?.displayName || '';
   }
 
   getGroupName(groupId: string | undefined): string {
@@ -142,176 +170,76 @@ export class SessionCardComponent {
   }
 
   getCapacityText(): string {
-    if (this.session.maxParticipants == null)
-      return this.translate.instant('CLUB_SESSIONS.CAPACITY_PARTICIPANTS', {
-        count: this.session.participantIds.length,
-      });
-    return `${this.session.participantIds.length}/${this.session.maxParticipants}`;
+    const count = this.session.participantIds.length;
+    return this.session.maxParticipants == null
+      ? String(count)
+      : `${count}/${this.session.maxParticipants}`;
   }
 
-  getOpenToAllLabel(): string {
-    if (!this.session.openToAll || !this.session.scheduledAt) return '';
-    const delay = this.session.openToAllDelayValue ?? 2;
-    const unit = this.session.openToAllDelayUnit ?? 'DAYS';
-    const scheduledMs = new Date(this.session.scheduledAt).getTime();
-    const offsetMs = unit === 'HOURS' ? delay * 3600_000 : delay * 86400_000;
-    const openFromMs = scheduledMs - offsetMs;
-    const nowMs = Date.now();
-    if (nowMs >= openFromMs) return this.translate.instant('CLUB_SESSIONS.OPEN_TO_ALL_OPENED');
-    const remainMs = openFromMs - nowMs;
-    const remainH = Math.ceil(remainMs / 3600_000);
-    if (remainH <= 48)
-      return this.translate.instant('CLUB_SESSIONS.OPEN_TO_ALL_IN_HOURS', { remainH });
-    const remainD = Math.ceil(remainMs / 86400_000);
-    return this.translate.instant('CLUB_SESSIONS.OPEN_TO_ALL_IN_DAYS', { remainD });
-  }
-
-  // --- Participant helpers ---
-
-  getParticipantNames(): { name: string; initial: string }[] {
-    return this.session.participantIds.map((id) => {
-      const member = this.members.find((m) => m.userId === id);
-      const name = member?.displayName || id.substring(0, 8);
-      return { name, initial: name.charAt(0).toUpperCase() };
+  getAvatarInitials(): string[] {
+    return this.session.participantIds.slice(0, 3).map((id) => {
+      const name = this.members.find((m) => m.userId === id)?.displayName || id;
+      return name.charAt(0).toUpperCase();
     });
   }
 
-  getWaitingListNames(): { name: string; initial: string; position: number }[] {
-    return (this.session.waitingList || []).map((entry, i) => {
-      const member = this.members.find((m) => m.userId === entry.userId);
-      const name = member?.displayName || entry.userId.substring(0, 8);
-      return { name, initial: name.charAt(0).toUpperCase(), position: i + 1 };
-    });
-  }
-
-  // --- Linked trainings ---
-
-  getEffectiveLinkedTrainings(): GroupLinkedTraining[] {
+  getLinkedTrainings(): GroupLinkedTraining[] {
     return getEffectiveLinkedTrainings(this.session);
   }
 
-  hasAnyLinkedTraining(): boolean {
-    return this.getEffectiveLinkedTrainings().length > 0;
-  }
+  // --- Events ---
 
-  canLinkMoreTrainings(): boolean {
-    const effective = this.getEffectiveLinkedTrainings();
-    if (effective.some((glt) => !glt.clubGroupId)) return false;
-    if (this.clubGroups.length === 0) return effective.length === 0;
-    const linkedGroupIds = new Set(
-      effective.filter((g) => g.clubGroupId).map((g) => g.clubGroupId),
-    );
-    return this.clubGroups.some((g) => !linkedGroupIds.has(g.id));
-  }
-
-  isInUserGroup(glt: GroupLinkedTraining): boolean {
-    if (!glt.clubGroupId) return true;
-    return this.getUserGroupIds().has(glt.clubGroupId);
-  }
-
-  private getUserGroupIds(): Set<string> {
-    if (!this.currentUserId) return new Set();
-    return new Set(
-      this.clubGroups.filter((g) => g.memberIds.includes(this.currentUserId!)).map((g) => g.id),
-    );
-  }
-
-  truncate(text: string | undefined, maxLen: number): string {
-    if (!text) return '';
-    return text.length > maxLen ? text.substring(0, maxLen) + '...' : text;
-  }
-
-  // --- GPX helpers ---
-
-  toRouteCoordinates(): RouteCoordinate[] {
-    return (this.session.routeCoordinates ?? []) as RouteCoordinate[];
-  }
-
-  getElevationGain(): number {
-    const coords = this.session.routeCoordinates;
-    if (!coords || coords.length < 2) return 0;
-    let gain = 0;
-    for (let i = 1; i < coords.length; i++) {
-      const diff = coords[i].elevation - coords[i - 1].elevation;
-      if (diff > 0) gain += diff;
-    }
-    return Math.round(gain);
-  }
-
-  getTotalDistanceKm(): string {
-    const coords = this.session.routeCoordinates;
-    if (!coords || coords.length === 0) return '0';
-    const meters = coords[coords.length - 1].distance;
-    return (meters / 1000).toFixed(1);
-  }
-
-  // --- Event emitters (stop propagation internally) ---
-
-  onCardClick(): void {
-    if (this.isMobile()) return;
+  toggleExpanded(): void {
+    this.expanded = !this.expanded;
     this.toggleDetail.emit(this.session);
   }
 
-  onEdit(event: Event): void {
+  private stop(event: Event): void {
     event.stopPropagation();
+  }
+
+  onEdit(event: Event): void {
+    this.stop(event);
     this.edit.emit(this.session);
   }
 
-  onLinkTraining(event: Event): void {
-    event.stopPropagation();
-    this.linkTraining.emit(this.session);
+  onDuplicateSession(event: Event): void {
+    this.stop(event);
+    this.duplicateSession.emit(this.session);
+  }
+
+  onCancelSession(event: Event): void {
+    this.stop(event);
+    this.cancelSession.emit(this.session);
   }
 
   onJoin(event: Event): void {
-    event.stopPropagation();
+    this.stop(event);
     this.join.emit(this.session);
   }
 
   onLeave(event: Event): void {
-    event.stopPropagation();
+    this.stop(event);
     this.leave.emit(this.session);
   }
 
-  onCancelSession(event: Event): void {
-    event.stopPropagation();
-    this.cancelSession.emit(this.session);
-  }
-
-  onDuplicateSession(event: Event): void {
-    event.stopPropagation();
-    this.duplicateSession.emit(this.session);
+  onLinkTraining(event: Event): void {
+    this.stop(event);
+    this.linkTraining.emit(this.session);
   }
 
   onUnlinkTraining(glt: GroupLinkedTraining, event: Event): void {
-    event.stopPropagation();
+    this.stop(event);
     this.unlinkTraining.emit({ session: this.session, glt });
   }
 
   onNavigateToTraining(trainingId: string, event: Event): void {
-    event.stopPropagation();
+    this.stop(event);
     this.navigateToTraining.emit(trainingId);
   }
 
   onDownloadGpx(event: Event): void {
-    event.stopPropagation();
+    this.stop(event);
     this.downloadGpx.emit(this.session);
-  }
-
-  onShareGpx(event: Event): void {
-    event.stopPropagation();
-    this.shareGpx.emit(this.session);
-  }
-
-  onToggleAllParticipants(event: Event): void {
-    event.stopPropagation();
-    this.showAllParticipants = !this.showAllParticipants;
-  }
-
-  hasMeetingPoint(): boolean {
-    return this.session.meetingPointLat != null && this.session.meetingPointLon != null;
-  }
-
-  meetingPointMapUrl(): string {
-    return `https://www.google.com/maps?q=${this.session.meetingPointLat},${this.session.meetingPointLon}`;
   }
 }

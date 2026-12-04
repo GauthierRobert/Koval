@@ -6,6 +6,7 @@ import { ClubFeedEventResponse, ReactionEmoji } from '../../../../../../../servi
 import { SportIconComponent } from '../../../../../../shared/sport-icon/sport-icon.component';
 import { FeedReactionBarComponent } from '../../../../../../shared/feed-reaction-bar/feed-reaction-bar.component';
 import { FeedCommentsSectionComponent } from './feed-comments-section.component';
+import { feedTimeAgo } from './feed-time';
 import { uiLocale } from '../../../../../../../utils/locale.util';
 
 @Component({
@@ -21,69 +22,98 @@ import { uiLocale } from '../../../../../../../utils/locale.util';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div
-      data-testid="feed-event"
-      class="feed-card feed-card--pinned"
-      [class.feed-card--expanded]="expanded"
-    >
-      <div class="card-pin-badge">{{ 'CLUB_FEED.PINNED' | translate }}</div>
-      <div class="card-header">
-        <app-sport-icon [sport]="$any(event.sessionSport ?? 'CYCLING')" [size]="20" />
-        <div class="card-header-info">
-          <span class="card-title">{{ event.sessionTitle }}</span>
-          <span class="card-subtitle">{{ formatDate(event.sessionScheduledAt) }}</span>
-        </div>
-        <span class="completion-count">{{ event.completions?.length ?? 0 }}</span>
-      </div>
-
-      <div class="completion-summary" (click)="expanded = !expanded">
-        <div class="avatar-stack">
-          @for (c of displayedCompletions; track c.userId) {
-            <div class="avatar-circle" [title]="c.displayName">
-              @if (c.profilePicture) {
-                <img [src]="c.profilePicture" [alt]="c.displayName" />
-              } @else {
-                {{ c.displayName.charAt(0).toUpperCase() }}
-              }
-            </div>
-          }
-          @if (extraCount > 0) {
-            <div class="avatar-circle avatar-extra">+{{ extraCount }}</div>
-          }
-        </div>
-        <span class="completion-label">
-          {{
-            'CLUB_FEED.ATHLETES_COMPLETED' | translate: { count: event.completions?.length ?? 0 }
-          }}
+    <article data-testid="feed-event" class="fc">
+      <header class="fc-head">
+        <span class="fc-avatar fc-avatar--icon" aria-hidden="true">
+          <app-sport-icon [sport]="$any(event.sessionSport ?? 'CYCLING')" [size]="18" />
         </span>
-        <div class="completion-actions">
+        <div class="fc-who">
+          <span class="fc-name">{{ event.sessionTitle }}</span>
+          <span class="fc-sub">{{ formatDate(event.sessionScheduledAt) }}</span>
+        </div>
+        <time class="fc-time" [attr.datetime]="event.createdAt">{{
+          timeAgo(event.createdAt)
+        }}</time>
+      </header>
+
+      <div class="summary">
+        <button
+          type="button"
+          class="summary-toggle"
+          [attr.aria-expanded]="expanded"
+          (click)="expanded = !expanded"
+        >
+          <span class="fc-stack" aria-hidden="true">
+            @for (c of displayedCompletions; track c.userId) {
+              <span [title]="c.displayName">
+                @if (c.profilePicture) {
+                  <img [src]="c.profilePicture" alt="" />
+                } @else {
+                  {{ c.displayName.charAt(0).toUpperCase() }}
+                }
+              </span>
+            }
+            @if (extraCount > 0) {
+              <span>+{{ extraCount }}</span>
+            }
+          </span>
+          <span class="summary-label">
+            {{
+              'CLUB_FEED.ATHLETES_COMPLETED' | translate: { count: event.completions?.length ?? 0 }
+            }}
+          </span>
+          <svg
+            class="chevron"
+            [class.rotated]="expanded"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
+        </button>
+        <div class="summary-action">
           @if (!hasGivenKudos) {
             <button
+              type="button"
               data-testid="feed-kudos-btn"
-              class="kudos-btn"
+              class="fc-kudos"
               [disabled]="kudosLoading"
               [title]="'CLUB_FEED.KUDOS_HINT' | translate"
-              (click)="onGiveKudos(); $event.stopPropagation()"
+              (click)="onGiveKudos()"
             >
               @if (kudosLoading) {
-                <span class="spinner-sm"></span>
+                <span class="btn-spinner"></span>
+              } @else {
+                <span class="fc-strava"
+                  ><svg
+                    width="12"
+                    height="12"
+                    viewBox="0 0 24 24"
+                    fill="#fc4c02"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"
+                    /></svg
+                ></span>
               }
-              <svg class="strava-logo" viewBox="0 0 24 24" width="14" height="14" fill="white">
-                <path
-                  d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"
-                />
-              </svg>
               {{ 'CLUB_FEED.GIVE_KUDOS' | translate }}
             </button>
           } @else {
             <span class="kudos-given" [title]="'CLUB_FEED.KUDOS_HINT' | translate">
               <svg
-                width="12"
-                height="12"
+                width="13"
+                height="13"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
                 stroke-width="2.5"
+                aria-hidden="true"
               >
                 <polyline points="20 6 9 17 4 12" />
               </svg>
@@ -91,259 +121,96 @@ import { uiLocale } from '../../../../../../../utils/locale.util';
             </span>
           }
         </div>
-        <svg
-          class="expand-chevron"
-          [class.rotated]="expanded"
-          width="14"
-          height="14"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <polyline points="6 9 12 15 18 9" />
-        </svg>
       </div>
 
       @if (expanded) {
-        <div class="completion-list">
+        <ul class="fc-people">
           @for (c of event.completions; track c.userId) {
-            <div class="completion-user">
-              <div class="user-avatar-sm">
+            <li class="fc-person">
+              <span class="fc-avatar" aria-hidden="true">
                 @if (c.profilePicture) {
-                  <img [src]="c.profilePicture" [alt]="c.displayName" />
+                  <img [src]="c.profilePicture" alt="" />
                 } @else {
                   {{ c.displayName.charAt(0).toUpperCase() }}
                 }
-              </div>
-              <span class="user-name">{{ c.displayName }}</span>
+              </span>
+              <span class="fc-person__name">{{ c.displayName }}</span>
               @if (c.stravaActivityId) {
-                <span class="strava-badge" title="Strava">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="#fc4c02">
+                <span class="fc-strava" title="Strava"
+                  ><svg
+                    width="12"
+                    height="12"
+                    viewBox="0 0 24 24"
+                    fill="#fc4c02"
+                    aria-hidden="true"
+                  >
                     <path
                       d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"
-                    />
-                  </svg>
-                </span>
+                    /></svg
+                ></span>
               }
-              <span class="completion-time">{{ formatTime(c.completedAt) }}</span>
-            </div>
+              <span class="fc-person__value">{{ formatTime(c.completedAt) }}</span>
+            </li>
           }
-        </div>
+        </ul>
       }
 
-      <app-feed-reaction-bar
-        [reactions]="event.reactions"
-        [currentUserId]="currentUserId"
-        (toggled)="reacted.emit({ eventId: event.id, emoji: $event })"
-      />
-
-      <app-feed-comments-section
-        [clubId]="clubId"
-        [eventId]="event.id"
-        [comments]="event.comments ?? []"
-        [currentUserId]="currentUserId"
-        (commentSubmitted)="commentSubmitted.emit($event)"
-        (replySubmitted)="replySubmitted.emit($event)"
-        (commentEdited)="commentEdited.emit($event)"
-        (commentDeleted)="commentDeleted.emit($event)"
-        (commentReacted)="commentReacted.emit($event)"
-      />
-    </div>
+      <footer class="fc-foot">
+        <app-feed-reaction-bar
+          [reactions]="event.reactions"
+          [currentUserId]="currentUserId"
+          (toggled)="reacted.emit({ eventId: event.id, emoji: $event })"
+        />
+        <app-feed-comments-section
+          [clubId]="clubId"
+          [eventId]="event.id"
+          [comments]="event.comments ?? []"
+          [currentUserId]="currentUserId"
+          (commentSubmitted)="commentSubmitted.emit($event)"
+          (replySubmitted)="replySubmitted.emit($event)"
+          (commentEdited)="commentEdited.emit($event)"
+          (commentDeleted)="commentDeleted.emit($event)"
+          (commentReacted)="commentReacted.emit($event)"
+        />
+      </footer>
+    </article>
   `,
+  styleUrls: ['./feed-card.css'],
   styles: `
-    .feed-card {
-      background: var(--glass-bg);
-      border-radius: var(--radius-md);
-      padding: var(--space-md);
-    }
-    .feed-card--pinned {
-      border-left: 3px solid var(--accent-color);
-    }
-    .card-pin-badge {
-      font-size: 9px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--accent-text);
-      margin-bottom: var(--space-xs);
-    }
-    .card-header {
+    .summary {
       display: flex;
       align-items: center;
+      justify-content: space-between;
       gap: var(--space-sm);
-      margin-bottom: var(--space-sm);
+      flex-wrap: wrap;
     }
-    .card-header-info {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-    }
-    .card-title {
-      font-size: var(--text-sm);
-      font-weight: 600;
-      color: var(--text-color);
-    }
-    .card-subtitle {
-      font-size: var(--text-xs);
-      color: var(--text-muted);
-    }
-    .completion-count {
-      font-size: var(--text-lg);
-      font-weight: 700;
-      color: var(--accent-text);
-      min-width: 28px;
-      text-align: center;
-    }
-    .completion-summary {
+    .summary-toggle {
       display: flex;
       align-items: center;
-      gap: var(--space-sm);
-      cursor: pointer;
-      padding: var(--space-xs) 0;
-    }
-    .avatar-stack {
-      display: flex;
-    }
-    .avatar-circle {
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      background: var(--surface-elevated);
-      border: 2px solid var(--bg-color);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 10px;
-      font-weight: 600;
-      color: var(--text-muted);
-      margin-left: -8px;
-      overflow: hidden;
-      flex-shrink: 0;
-    }
-    .avatar-circle:first-child {
-      margin-left: 0;
-    }
-    .avatar-circle img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-    .avatar-extra {
-      background: var(--accent-color);
-      color: #000;
-      font-size: 9px;
-    }
-    .completion-label {
-      flex: 1;
-      font-size: var(--text-xs);
-      color: var(--text-muted);
-    }
-    .expand-chevron {
-      color: var(--text-muted);
-      transition: transform 0.2s;
-      flex-shrink: 0;
-    }
-    .expand-chevron.rotated {
-      transform: rotate(180deg);
-    }
-    .completion-list {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      padding: var(--space-sm) 0;
-      border-top: 1px solid var(--glass-border);
-      margin-top: var(--space-xs);
-    }
-    .completion-user {
-      display: flex;
-      align-items: center;
-      gap: var(--space-sm);
-    }
-    .user-avatar-sm {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      background: var(--surface-elevated);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 9px;
-      font-weight: 600;
-      color: var(--text-muted);
-      overflow: hidden;
-      flex-shrink: 0;
-    }
-    .user-avatar-sm img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-    .user-name {
-      flex: 1;
-      font-size: var(--text-xs);
-      font-weight: 500;
-      color: var(--text-color);
-    }
-    .strava-badge {
-      display: flex;
-      align-items: center;
-    }
-    .completion-time {
-      font-size: 9px;
-      color: var(--text-muted);
-      font-family: monospace;
-    }
-    .completion-actions {
-      margin-left: auto;
-      flex-shrink: 0;
-    }
-    .kudos-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 5px 12px;
+      gap: 10px;
+      min-width: 0;
+      padding: 4px 6px 4px 0;
+      background: none;
       border: none;
       border-radius: var(--radius-sm);
-      background: #fc4c02;
-      color: #fff;
-      font-size: var(--text-xs);
-      font-weight: 600;
+      font: inherit;
+      color: var(--text-color);
       cursor: pointer;
-      transition: opacity 0.2s;
-      white-space: nowrap;
     }
-    .kudos-btn:hover:not(:disabled) {
-      opacity: 0.9;
+    .summary-label {
+      font-size: var(--text-base);
+      font-weight: var(--weight-medium);
     }
-    .kudos-btn:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
+    .chevron {
+      flex-shrink: 0;
+      color: var(--text-dim);
+      transition: transform var(--transition-fast);
     }
-    .kudos-given {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 5px 12px;
-      font-size: var(--text-xs);
-      font-weight: 600;
-      color: var(--success-color);
-      white-space: nowrap;
+    .chevron.rotated {
+      transform: rotate(180deg);
     }
-    .spinner-sm {
-      width: 12px;
-      height: 12px;
-      border: 2px solid rgba(255, 255, 255, 0.3);
-      border-top-color: #fff;
-      border-radius: 50%;
-      animation: spin 0.6s linear infinite;
-    }
-    @keyframes spin {
-      to {
-        transform: rotate(360deg);
-      }
+    .summary-toggle:hover .chevron {
+      color: var(--text-color);
     }
   `,
 })
@@ -410,5 +277,9 @@ export class FeedSessionCompletionCardComponent {
   formatTime(dateStr?: string): string {
     if (!dateStr) return '';
     return new Date(dateStr).toLocaleTimeString(uiLocale(), { hour: '2-digit', minute: '2-digit' });
+  }
+
+  timeAgo(dateStr?: string): string {
+    return feedTimeAgo(dateStr);
   }
 }

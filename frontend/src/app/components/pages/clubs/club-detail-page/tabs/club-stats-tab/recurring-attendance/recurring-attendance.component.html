@@ -1,0 +1,122 @@
+@let t = template;
+<article class="ra">
+  <header class="ra__head">
+    @if (sport) {
+      <app-sport-icon class="ra__sport" [sport]="sport" [size]="16" />
+    }
+    <div class="ra__title">
+      <h4 class="ra__name">{{ t.templateTitle }}</h4>
+      <ul class="ui-meta ra__meta">
+        @if (day) {
+          <li>{{ day }}{{ time ? ' ' + time : '' }}</li>
+        }
+        @if (t.clubGroupName) {
+          <li>{{ t.clubGroupName }}</li>
+        }
+        <li>{{ 'CLUB_STATS.ELIGIBLE_COUNT' | translate: { count: t.eligibleCount } }}</li>
+        @if (t.maxParticipants) {
+          <li>{{ 'CLUB_STATS.CAPACITY' | translate: { count: t.maxParticipants } }}</li>
+        }
+      </ul>
+    </div>
+  </header>
+
+  <ol class="ra__weeks" role="list">
+    @for (w of t.weeks; track w.weekLabel) {
+      <li
+        class="ra__week"
+        [attr.title]="
+          w.sessionId && !w.cancelled
+            ? w.weekLabel + ': ' + w.participantCount + '/' + w.eligibleCount
+            : null
+        "
+      >
+        <span class="ra__week-label">{{ w.weekLabel }}</span>
+        @if (!w.sessionId) {
+          <span class="ra__week-none">—</span>
+        } @else if (w.cancelled) {
+          <span class="ra__week-none">{{ 'CLUB_STATS.CANCELLED' | translate }}</span>
+        } @else {
+          <span class="ra__track" aria-hidden="true">
+            <span class="ra__fill" [style.width.%]="w.fillPercent"></span>
+          </span>
+          <span class="ra__value">
+            {{ w.fillPercent | number: '1.0-0' }}%
+            <span class="ra__count">{{ w.participantCount }}/{{ w.eligibleCount }}</span>
+          </span>
+        }
+      </li>
+    }
+  </ol>
+
+  @if (t.athleteGrid.length > 0) {
+    <button
+      type="button"
+      class="ra__toggle"
+      [attr.aria-expanded]="expanded"
+      (click)="expanded = !expanded"
+    >
+      <svg
+        class="ra__chevron"
+        [class.is-open]="expanded"
+        width="14"
+        height="14"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        aria-hidden="true"
+      >
+        <path d="m6 9 6 6 6-6" />
+      </svg>
+      {{ (expanded ? 'CLUB_STATS.HIDE_ATHLETES' : 'CLUB_STATS.SHOW_ATHLETES') | translate }}
+    </button>
+
+    @if (expanded) {
+      <div class="table-scroll-wrapper">
+        <table class="ra__grid">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'CLUB_STATS.COL_ATHLETE' | translate }}</th>
+              @for (w of t.weeks; track w.weekLabel) {
+                <th scope="col" class="ra__cell">{{ w.weekLabel }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (a of t.athleteGrid; track a.userId) {
+              <tr>
+                <th scope="row" class="ra__athlete">{{ a.displayName }}</th>
+                @for (present of a.weekPresence; track $index) {
+                  <td class="ra__cell">
+                    @if (present === null) {
+                      <span class="ra__na" aria-hidden="true">·</span>
+                      <span class="sr-only">{{ 'CLUB_STATS.PRESENCE_NA' | translate }}</span>
+                    } @else if (present) {
+                      <svg
+                        class="ra__yes"
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.5"
+                        aria-hidden="true"
+                      >
+                        <path d="M20 6 9 17l-5-5" />
+                      </svg>
+                      <span class="sr-only">{{ 'CLUB_STATS.PRESENCE_YES' | translate }}</span>
+                    } @else {
+                      <span class="ra__no" aria-hidden="true">–</span>
+                      <span class="sr-only">{{ 'CLUB_STATS.PRESENCE_NO' | translate }}</span>
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</article>

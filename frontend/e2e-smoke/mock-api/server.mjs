@@ -14,6 +14,13 @@
 import http from 'node:http';
 import { buildFixtures } from './fixtures.mjs';
 import { buildActivityFit } from './fit.mjs';
+import {
+  clubRaceGoals,
+  clubTestDetail,
+  clubTestIterations,
+  clubTestResults,
+  clubTests,
+} from './club-goals-tests.mjs';
 
 const args = process.argv.slice(2);
 const argValue = (name, fallback) => {
@@ -213,10 +220,80 @@ const collection = (base, key) => {
   });
 };
 route('GET', '/api/clubs/my-roles', () => state.clubs.map((c) => ({ clubId: c.id, clubName: c.name, role: c.currentMemberRole })));
-route('GET', '/api/clubs/:id/feed', () => ({ pinned: [], items: [], page: 0, hasMore: false }));
+// Club feed: a pinned spotlight plus a mix of announcements and completions (empty for a new account).
+const hoursAgo = (h) => new Date(Date.now() - h * 3600_000).toISOString().slice(0, 19);
+const clubFeed = () => ({
+  pinned: [
+    {
+      id: 'fe-spot', type: 'MEMBER_SPOTLIGHT', pinned: true, createdAt: hoursAgo(30), updatedAt: hoursAgo(30),
+      authorId: 'u-me', authorName: 'Alex Rider', spotlightedUserId: 'u-2', spotlightedDisplayName: 'BraveFalcon-7',
+      spotlightTitle: 'First sub-3h gran fondo', spotlightBadge: 'MILESTONE',
+      spotlightMessage: 'Paced the climbs perfectly and still had legs for the final sprint. Huge work.',
+      spotlightExpiresAt: new Date(Date.now() + 5 * 86400_000).toISOString(),
+      reactions: { fire: ['u-3', 'u-me'], clap: ['u-3'] }, comments: [],
+    },
+  ],
+  items: [
+    {
+      id: 'fe-ann', type: 'COACH_ANNOUNCEMENT', pinned: false, createdAt: hoursAgo(3), updatedAt: hoursAgo(3),
+      authorId: 'u-me', authorName: 'Alex Rider',
+      announcementContent: 'Saturday ride moves to 8:00 because of the forecast. Same meeting point at the Bois de la Cambre entrance. Bring a rain jacket.',
+      reactions: { muscle: ['u-2', 'u-3'] },
+      comments: [
+        { id: 'cm-1', userId: 'u-2', displayName: 'BraveFalcon-7', content: 'Works for me, see you there.', createdAt: hoursAgo(2), reactions: { heart: ['u-me'] } },
+        { id: 'cm-2', userId: 'u-me', displayName: 'Alex Rider', content: 'Great, I will bring spare tubes.', createdAt: hoursAgo(1), parentCommentId: 'cm-1' },
+      ],
+    },
+    {
+      id: 'fe-comp', type: 'SESSION_COMPLETION', pinned: false, createdAt: hoursAgo(20), updatedAt: hoursAgo(20),
+      clubSessionId: 'cs-2', sessionTitle: 'Track intervals', sessionSport: 'RUNNING', sessionScheduledAt: hoursAgo(22),
+      completions: [
+        { userId: 'u-2', displayName: 'BraveFalcon-7', completedSessionId: 's-a', stravaActivityId: '123', completedAt: hoursAgo(21) },
+        { userId: 'u-3', displayName: 'CalmHeron-19', completedSessionId: 's-b', completedAt: hoursAgo(21) },
+        { userId: 'u-me', displayName: 'Alex Rider', completedSessionId: 's-c', completedAt: hoursAgo(20) },
+      ],
+      kudosGivenBy: [], reactions: {}, comments: [],
+    },
+    {
+      id: 'fe-race', type: 'RACE_COMPLETION', pinned: false, createdAt: hoursAgo(80), updatedAt: hoursAgo(80),
+      raceTitle: 'Brussels 10K', raceDate: hoursAgo(84).slice(0, 10),
+      raceCompletions: [
+        { userId: 'u-3', displayName: 'CalmHeron-19', finishTime: '41:12', stravaActivityId: '456' },
+        { userId: 'u-2', displayName: 'BraveFalcon-7', finishTime: '44:50' },
+      ],
+      kudosGivenBy: ['u-me'], reactions: { party: ['u-me', 'u-2'] }, comments: [],
+    },
+  ],
+  page: 0,
+  hasMore: false,
+});
+route('GET', '/api/clubs/:id/feed', () =>
+  state.clubs.length ? clubFeed() : { pinned: [], items: [], page: 0, hasMore: false },
+);
 route('GET', '/api/clubs/:id/members', () => state.clubMembers);
+route('GET', '/api/clubs/:id/invite-codes', (req) => [
+  { id: 'ic-1', code: 'RIDE4K2X', clubId: req.params.id, active: true, currentUses: 3, maxUses: 0 },
+]);
 route('GET', '/api/clubs/:id/stats/weekly', () => null);
-route('GET', '/api/clubs/:id/stats/extended', () => null);
+// Race goals and fitness tests (club-goals-tests.mjs); empty for a brand-new account.
+const hasClubs = () => state.clubs.length > 0;
+route('GET', '/api/clubs/:id/race-goals', () => (hasClubs() ? clubRaceGoals() : []));
+route('GET', '/api/clubs/:id/tests/presets', () => []);
+route('GET', '/api/clubs/:id/tests/:testId/iterations/:itId/results', (req) =>
+  hasClubs() ? clubTestResults(req.params.testId, req.params.itId) : [],
+);
+route('GET', '/api/clubs/:id/tests/:testId/iterations', (req) =>
+  hasClubs() ? clubTestIterations(req.params.testId) : [],
+);
+route('GET', '/api/clubs/:id/tests/:testId/me/history', () => []);
+route('GET', '/api/clubs/:id/tests/:testId', (req) => clubTestDetail(req.params.testId));
+route('GET', '/api/clubs/:id/tests', () => (hasClubs() ? clubTests() : []));
+route('GET', '/api/clubs/:id/stats/extended', () => state.clubStats ?? null);
+route('GET', '/api/clubs/:id/members/pending', () => state.clubPending ?? []);
+route('GET', '/api/clubs/:id/groups', () => state.clubGroups ?? []);
+route('GET', '/api/clubs/:id/feed/engagement-insights', (req) =>
+  state.clubEngagement ?? { members: [], days: Number(req.query.get('days') ?? 30), generatedAt: new Date().toISOString() },
+);
 // Spring `PagedModel` (VIA_DTO): totals are nested under `page`, as the real backend sends them.
 const pagedModel = (content) => ({
   content,
@@ -245,6 +322,12 @@ route('GET', '/api/clubs/:id/sessions', (req) =>
     ? [
         { id: 'cs-1', clubId: req.params.id, createdBy: 'u-coach', title: 'Saturday group ride', sport: 'CYCLING', scheduledAt: dayOffset(-3), participantIds: [state.user.id], createdAt: dayOffset(-10) },
         { id: 'cs-2', clubId: req.params.id, createdBy: 'u-coach', title: 'Track intervals', sport: 'RUNNING', scheduledAt: dayOffset(-2, 19), participantIds: ['u-other'], createdAt: dayOffset(-10) },
+        { id: 'cs-3', clubId: req.params.id, createdBy: 'u-3', title: 'Evening recovery spin', sport: 'CYCLING', scheduledAt: dayOffset(0, 18), durationMinutes: 60, location: 'Bois de la Cambre', recurringTemplateId: 'rt-1', maxParticipants: 12, participantIds: ['u-2', 'u-3'], createdAt: dayOffset(-10),
+          linkedTrainings: [{ trainingId: 't-1', trainingTitle: 'Z2 endurance 60min', trainingDescription: 'Steady zone 2 with 3 short cadence drills.' }] },
+        { id: 'cs-4', clubId: req.params.id, createdBy: 'u-me', title: 'Saturday long ride', sport: 'CYCLING', scheduledAt: dayOffset(1, 8), durationMinutes: 180, location: 'Place Flagey', meetingPointLat: 50.827, meetingPointLon: 4.372, maxParticipants: 3, participantIds: ['u-me', 'u-2', 'u-3'], waitingList: [{ userId: 'u-4', joinedAt: dayOffset(-1) }], createdAt: dayOffset(-5),
+          description: 'Rolling 90 km through the Pajottenland. Regroup on every climb, coffee stop in Gooik.' },
+        { id: 'cs-5', clubId: req.params.id, createdBy: 'u-3', title: 'Pool technique', sport: 'SWIMMING', scheduledAt: dayOffset(1, 12), durationMinutes: 45, location: 'Piscine Victor Boin', participantIds: [], createdAt: dayOffset(-5), cancelled: true, cancellationReason: 'Pool closed for maintenance.' },
+        { id: 'cs-6', clubId: req.params.id, createdBy: 'u-2', title: 'Sunday easy run', sport: 'RUNNING', scheduledAt: dayOffset(2, 9), durationMinutes: 50, location: 'Parc de Woluwe', category: 'OPEN', participantIds: ['u-2'], createdAt: dayOffset(-2) },
       ]
     : [],
 );
@@ -276,6 +359,36 @@ route('POST', '/api/clubs/:id/gazette/editions/:editionId/comments', (req) => {
   const c = { id: `gc-${Date.now()}`, userId: state.user.id, displayName: state.user.displayName, profilePicture: null, content: req.body.content, createdAt: new Date().toISOString().slice(0, 19) };
   (state.gazetteComments ??= []).push(c);
   return c;
+});
+// Club invite links: BADCODE is rejected, any other code joins Brussels Riders.
+route('POST', '/api/clubs/redeem-invite', (req) => {
+  if (req.body?.code === 'BADCODE') throw new HttpError(400, 'This invite code is no longer valid.');
+  return { id: 'm-new', clubId: 'c-1', userId: state.user.id, role: 'MEMBER', status: 'ACTIVE' };
+});
+// Club chat: one club-wide room the user belongs to, with a short conversation.
+const chatRoom = (clubId) => ({
+  id: 'room-1', scope: 'CLUB', clubId, scopeRefId: null,
+  title: state.clubs.find((c) => c.id === clubId)?.name ?? 'Club', joinable: true, archived: false,
+  createdAt: dayOffset(-30), createdBy: state.user.id, lastMessageAt: dayOffset(0, 9),
+  currentUserIsMember: true, currentUserMuted: false, currentUserLastReadAt: dayOffset(0, 9), otherUserId: null,
+});
+const chatMessages = () =>
+  (state.chatMessages ??= [
+    { id: 'cm-1', roomId: 'room-1', senderId: 'u-2', senderDisplayName: 'BraveFalcon-7', senderProfilePicture: null, content: 'Who is in for Saturday? Forecast says dry.', createdAt: dayOffset(-1, 18), editedAt: null, deleted: false, type: 'TEXT' },
+    { id: 'cm-2', roomId: 'room-1', senderId: 'u-3', senderDisplayName: 'CalmHeron-19', senderProfilePicture: null, content: 'Count me in. Meeting at the usual café at 7:00.', createdAt: dayOffset(-1, 19), editedAt: null, deleted: false, type: 'TEXT' },
+    { id: 'cm-3', roomId: 'room-1', senderId: 'u-me', senderDisplayName: 'Alex Rider', senderProfilePicture: null, content: 'Same here, bringing spare tubes.', createdAt: dayOffset(0, 9), editedAt: null, deleted: false, type: 'TEXT' },
+  ]);
+route('GET', '/api/chat/rooms', () => {
+  const last = chatMessages().at(-1);
+  return [{ ...chatRoom('c-1'), muted: false, lastMessagePreview: last.content, lastMessageSenderId: last.senderId, unreadCount: 0 }];
+});
+route('GET', '/api/chat/rooms/by-parent', (req) => chatRoom(req.query.get('clubId')));
+route('GET', '/api/chat/rooms/:roomId', () => chatRoom('c-1'));
+route('GET', '/api/chat/rooms/:roomId/messages', (req) => (req.query.get('before') ? [] : chatMessages()));
+route('POST', '/api/chat/rooms/:roomId/messages', (req) => {
+  const m = { id: `cm-${Date.now()}`, roomId: req.params.roomId, senderId: state.user.id, senderDisplayName: state.user.displayName, senderProfilePicture: null, content: req.body.content, createdAt: new Date().toISOString().slice(0, 19), editedAt: null, deleted: false, type: 'TEXT' };
+  chatMessages().push(m);
+  return m;
 });
 route('GET', '/api/clubs/mine', () => state.clubs);
 route('GET', '/api/clubs/public', () => state.publicClubs);

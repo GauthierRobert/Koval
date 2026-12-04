@@ -6,7 +6,6 @@ import {
   OnInit,
   Output,
 } from '@angular/core';
-import { A11yModule } from '@angular/cdk/a11y';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -18,6 +17,7 @@ import {
   TestSegment,
 } from '../../../../../../../services/club-test.service';
 import { unitLabelKey } from '../test-display.utils';
+import { ModalShellComponent } from '../../../../../../shared/modal-shell/modal-shell.component';
 
 interface SegmentEntry {
   segment: TestSegment;
@@ -30,7 +30,7 @@ interface SegmentEntry {
 @Component({
   selector: 'app-result-entry-modal',
   standalone: true,
-  imports: [A11yModule, CommonModule, FormsModule, TranslatePipe],
+  imports: [CommonModule, FormsModule, TranslatePipe, ModalShellComponent],
   templateUrl: './result-entry-modal.component.html',
   styleUrl: './result-entry-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,6 +40,8 @@ export class ResultEntryModalComponent implements OnInit {
   @Input() existing: ClubTestResult | null = null;
   @Input() recordingForAthleteId: string | null = null;
   @Input() coachMode = false;
+  /** Club members a coach can record a result for (empty = only the current user). */
+  @Input() members: Array<{ userId: string; displayName: string }> = [];
   @Output() cancelled = new EventEmitter<void>();
   @Output() save = new EventEmitter<RecordResultRequest>();
 
@@ -66,6 +68,13 @@ export class ResultEntryModalComponent implements OnInit {
 
   trackBySegId(_idx: number, e: SegmentEntry): string {
     return e.segment.id;
+  }
+
+  hasAnyValue(): boolean {
+    return this.entries.some((e) => {
+      const v = this.entryToValue(e);
+      return v !== null && !isNaN(v);
+    });
   }
 
   submit(): void {

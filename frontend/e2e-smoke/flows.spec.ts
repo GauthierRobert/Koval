@@ -241,7 +241,8 @@ test.describe('training plans', () => {
   });
 });
 
-test.describe('club gazette', () => {
+// The gazette UI is hidden until further notice (no club tab); re-enable with the tab.
+test.describe.skip('club gazette', () => {
   test.beforeEach(() => resetMockApi());
 
   test('a session recap must pick one of the member’s sessions before publishing', async ({
@@ -262,9 +263,11 @@ test.describe('club gazette', () => {
     await expect(publish).toBeDisabled();
     await expect(page.locator('#gazette-publish-hint')).toHaveText('Choose the session to publish');
     const picker = page.getByLabel('Club session');
-    // Only the session this member joined is offered (plus the placeholder).
-    await expect(picker.locator('option')).toHaveCount(2);
-    await expect(picker.locator('option').nth(1)).toContainText('Saturday group ride');
+    // Only the sessions this member joined in the edition's period are offered (plus the
+    // placeholder): Saturday group ride and Saturday long ride, not Track intervals.
+    await expect(picker.locator('option')).toHaveCount(3);
+    await expect(picker).toContainText('Saturday group ride');
+    await expect(picker).not.toContainText('Track intervals');
     await picker.selectOption({ index: 1 });
     await expect(publish).toBeEnabled();
     expect(problems.errors).toEqual([]);
@@ -341,7 +344,8 @@ test.describe('activity import', () => {
   });
 });
 
-test.describe('club gazette reader', () => {
+// The gazette UI is hidden until further notice (no club tab); re-enable with the tab.
+test.describe.skip('club gazette reader', () => {
   test.beforeEach(() => resetMockApi());
 
   test('members can comment on a published edition', async ({ page, problems }) => {

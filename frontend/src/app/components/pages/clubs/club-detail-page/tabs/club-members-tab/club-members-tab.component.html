@@ -1,247 +1,204 @@
-<div class="members-tab">
-  @if (tags$ | async; as allTags) {
-    <!-- Group Management (coach/admin/owner) -->
-    @if (canManageGroups) {
-      <h4 class="section-title">{{ 'CLUB_MEMBERS.SECTION_GROUPS' | translate }}</h4>
-      <div class="glass tag-panel">
-        @if (allTags.length > 0) {
-          <div class="group-cards">
-            @for (tag of allTags; track tag.id) {
-              <div class="group-card">
-                <div class="group-card-header">
-                  <span class="group-card-name">{{ tag.name }}</span>
-                  <span class="group-card-count">{{
-                    'CLUB_MEMBERS.GROUP_MEMBER_COUNT' | translate: { count: tag.memberIds.length }
-                  }}</span>
-                  @if (isAdmin) {
-                    <button class="tag-delete" (click)="deleteTag(tag.id)">
-                      {{ 'CLUB_MEMBERS.BTN_DELETE_GROUP' | translate }}
-                    </button>
-                  }
-                </div>
-              </div>
-            }
-          </div>
-        }
-        @if (allTags.length === 0) {
-          <span class="no-tags">{{ 'CLUB_MEMBERS.NO_GROUPS' | translate }}</span>
-        }
-        @if (isAdmin) {
-          <div class="tag-create-row">
-            <input
-              class="tag-input"
-              data-testid="group-create-input"
-              [(ngModel)]="newTagName"
-              [placeholder]="'CLUB_MEMBERS.PLACEHOLDER_GROUP_NAME' | translate"
-              (keyup.enter)="createTag()"
-            />
-            <button class="btn-small" data-testid="btn-add-group" (click)="createTag()">
-              {{ 'CLUB_MEMBERS.BTN_ADD_GROUP' | translate }}
-            </button>
-          </div>
-        }
-      </div>
-    }
-
-    <!-- Pending Requests (admin/owner only) -->
-    @if (isAdmin) {
-      @if (pending$ | async; as pending) {
-        @if (pending.length > 0) {
-          <div class="pending-section">
-            <h4 class="section-title">
-              {{ 'CLUB_MEMBERS.SECTION_PENDING' | translate }}
-              <span class="badge-count">{{ pending.length }}</span>
-            </h4>
-            <div class="member-list">
-              @for (m of pending; track m.membershipId) {
-                <div class="member-row glass" data-testid="pending-member-row">
-                  @if (m.profilePicture) {
-                    <img
-                      class="avatar"
-                      [src]="m.profilePicture"
-                      [alt]="'COMMON.AVATAR_ALT' | translate"
-                    />
-                  }
-                  @if (!m.profilePicture) {
-                    <div class="avatar-placeholder">
-                      {{ (m.displayName || '?').charAt(0).toUpperCase() }}
-                    </div>
-                  }
-                  <div class="member-info">
-                    <span class="member-name">{{ m.displayName || m.userId }}</span>
-                    <span class="member-date">{{
-                      'CLUB_MEMBERS.PENDING_REQUESTED' | translate: { date: formatDate(m.joinedAt) }
-                    }}</span>
-                  </div>
-                  <div class="member-actions">
-                    <button class="btn-approve" (click)="approve(m.membershipId)">
-                      {{ 'CLUB_MEMBERS.BTN_APPROVE' | translate }}
-                    </button>
-                    <button class="btn-reject" (click)="reject(m.membershipId)">
-                      {{ 'CLUB_MEMBERS.BTN_REJECT' | translate }}
-                    </button>
-                  </div>
-                </div>
-              }
-            </div>
-          </div>
-        }
+@if (vm$ | async; as vm) {
+  <div class="members-tab" [class.members-tab--with-aside]="canManageGroups">
+    <div class="members-main">
+      <!-- ═══ Join requests (admins) ═══ -->
+      @if (isAdmin) {
+        <app-pending-requests [clubId]="club.id" />
       }
-    }
 
-    <!-- Active Members -->
-    @if (members$ | async; as members) {
-      <h4 class="section-title">{{ 'CLUB_MEMBERS.SECTION_MEMBERS' | translate }}</h4>
-      @if (members.length > 0) {
-        <div class="member-list">
-          @for (m of members; track m.userId) {
-            <div class="member-row glass" data-testid="member-row">
-              @if (m.profilePicture) {
-                <img
-                  class="avatar"
-                  [src]="m.profilePicture"
-                  [alt]="'COMMON.AVATAR_ALT' | translate"
-                />
-              }
-              @if (!m.profilePicture) {
-                <div class="avatar-placeholder">
-                  {{ (m.displayName || '?').charAt(0).toUpperCase() }}
+      <!-- ═══ Members ═══ -->
+      <section class="block">
+        <div class="ui-head">
+          <div class="ui-head__text">
+            <h2 class="ui-head__title">
+              {{ 'CLUB_MEMBERS.SECTION_MEMBERS' | translate }}
+              <span class="count">{{ vm.total }}</span>
+            </h2>
+          </div>
+          @if (vm.showSearch) {
+            <label class="search">
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+              >
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+              <span class="sr-only">{{ 'CLUB_MEMBERS.SEARCH_LABEL' | translate }}</span>
+              <input
+                type="search"
+                [ngModel]="query$ | async"
+                (ngModelChange)="query$.next($event)"
+                [placeholder]="'CLUB_MEMBERS.SEARCH_PLACEHOLDER' | translate"
+              />
+            </label>
+          }
+        </div>
+
+        @if (vm.rows.length > 0) {
+          <ul class="ui-list" role="list">
+            @for (row of vm.rows; track row.member.userId) {
+              @let m = row.member;
+              @let manageable = canManageMember(m.role);
+              <li class="row member" data-testid="member-row">
+                @if (m.profilePicture) {
+                  <img class="avatar" [src]="m.profilePicture" alt="" />
+                } @else {
+                  <span class="avatar avatar--initial" aria-hidden="true">{{
+                    initial(m.displayName)
+                  }}</span>
+                }
+
+                <div class="row__who">
+                  <span class="row__name">{{ m.displayName || m.userId }}</span>
+                  <span class="row__sub">{{
+                    'CLUB_MEMBERS.MEMBER_JOINED' | translate: { date: formatDate(m.joinedAt) }
+                  }}</span>
                 </div>
-              }
 
-              <div class="member-info">
-                <div class="member-name-row">
-                  <span class="member-name">{{ m.displayName || m.userId }}</span>
-                  @for (tagName of m.tags || []; track tagName) {
+                <div class="member__groups">
+                  @for (g of row.groups; track g.name) {
                     <span class="club-tag">
-                      {{ tagName }}
-                      @if (isAdmin) {
+                      {{ g.name }}
+                      @if (isAdmin && g.id) {
                         <button
-                          class="tag-remove-tiny"
-                          (click)="removeFromTag(getTagIdByName(tagName, allTags), m.userId)"
-                          [title]="'CLUB_MEMBERS.REMOVE_TAG_TITLE' | translate"
+                          type="button"
+                          class="club-tag__remove"
+                          (click)="removeFromGroup(g.id, m.userId)"
+                          [attr.aria-label]="
+                            'CLUB_MEMBERS.REMOVE_FROM_GROUP_ARIA'
+                              | translate: { group: g.name, name: m.displayName }
+                          "
                         >
-                          ×
+                          <svg
+                            width="10"
+                            height="10"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="3"
+                            aria-hidden="true"
+                          >
+                            <path d="M18 6 6 18M6 6l12 12" />
+                          </svg>
                         </button>
                       }
                     </span>
                   }
-                </div>
-                <span class="member-date">{{
-                  'CLUB_MEMBERS.MEMBER_JOINED' | translate: { date: formatDate(m.joinedAt) }
-                }}</span>
-              </div>
-
-              <div class="member-right">
-                <!-- Role select (owner or admin for non-owner/non-admin members) or badge -->
-                @if (canChangeRole(m.role)) {
-                  <select
-                    class="role-select"
-                    [ngModel]="m.role"
-                    (ngModelChange)="changeRole(m.membershipId, $event)"
-                  >
-                    @for (r of getAvailableRoles(); track r) {
-                      <option [value]="r">{{ 'MEMBERSHIPS.ROLE_' + r | translate }}</option>
-                    }
-                  </select>
-                } @else {
-                  <span class="role-badge" [class]="getRoleBadgeClass(m.role)">{{
-                    'MEMBERSHIPS.ROLE_' + m.role | translate
-                  }}</span>
-                }
-
-                <!-- Tag assignment dropdown (admin/owner only) -->
-                @if (isAdmin) {
-                  @if (getAvailableTags(m, allTags).length > 0) {
+                  @if (isAdmin && row.availableGroups.length > 0) {
                     <select
+                      #groupSelect
                       class="tag-select"
-                      (change)="
-                        addToTag($any($event.target).value, m.userId);
-                        $any($event.target).value = ''
+                      (change)="addToGroup(groupSelect, m.userId)"
+                      [attr.aria-label]="
+                        'CLUB_MEMBERS.ADD_TO_GROUP_ARIA' | translate: { name: m.displayName }
                       "
                     >
                       <option value="">{{ 'CLUB_MEMBERS.TAG_ADD_PLACEHOLDER' | translate }}</option>
-                      @for (tag of getAvailableTags(m, allTags); track tag.id) {
-                        <option [value]="tag.id">{{ tag.name }}</option>
+                      @for (g of row.availableGroups; track g.id) {
+                        <option [value]="g.id">{{ g.name }}</option>
                       }
                     </select>
                   }
-                }
+                </div>
 
-                <!-- Remove member (owner removes anyone but owner; admin removes coach/member) -->
-                @if (canRemoveMember(m.role)) {
-                  <button
-                    type="button"
-                    class="btn-remove-member"
-                    data-testid="btn-remove-member"
-                    (click)="requestRemove(m)"
-                    [title]="'CLUB_MEMBERS.REMOVE_MEMBER_TITLE' | translate"
-                  >
-                    {{ 'CLUB_MEMBERS.BTN_REMOVE_MEMBER' | translate }}
-                  </button>
-                }
-              </div>
-            </div>
-          }
-        </div>
-      } @else {
-        <div class="empty-tab">
-          <span
-            ><svg
-              class="icon-inline"
-              width="32"
-              height="32"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-              <circle cx="9" cy="7" r="4" />
-              <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-              <path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg
-          ></span>
-          <p>{{ 'CLUB_MEMBERS.EMPTY_NO_MEMBERS' | translate }}</p>
-        </div>
-      }
+                <div class="member__role">
+                  @if (manageable) {
+                    <select
+                      class="role-select"
+                      [ngModel]="m.role"
+                      (ngModelChange)="changeRole(m.membershipId, $event)"
+                      [disabled]="roleChangeInProgress.has(m.membershipId ?? '')"
+                      [attr.aria-label]="
+                        'CLUB_MEMBERS.ROLE_ARIA' | translate: { name: m.displayName }
+                      "
+                    >
+                      @for (r of availableRoles; track r) {
+                        <option [value]="r">{{ 'MEMBERSHIPS.ROLE_' + r | translate }}</option>
+                      }
+                    </select>
+                  } @else {
+                    <span class="role-badge" [class.role-badge--lead]="m.role !== 'MEMBER'">{{
+                      'MEMBERSHIPS.ROLE_' + m.role | translate
+                    }}</span>
+                  }
+                </div>
+
+                <div class="member__remove">
+                  @if (manageable) {
+                    <button
+                      type="button"
+                      class="btn-ghost-danger small btn-remove-member"
+                      data-testid="btn-remove-member"
+                      (click)="requestRemove(m)"
+                      [attr.aria-label]="
+                        'CLUB_MEMBERS.REMOVE_MEMBER_ARIA' | translate: { name: m.displayName }
+                      "
+                    >
+                      {{ 'CLUB_MEMBERS.BTN_REMOVE_MEMBER' | translate }}
+                    </button>
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+        } @else if (vm.total > 0) {
+          <p class="quiet-empty">
+            {{ 'CLUB_MEMBERS.SEARCH_NO_RESULTS' | translate: { query: query$ | async } }}
+          </p>
+        } @else {
+          <p class="quiet-empty">{{ 'CLUB_MEMBERS.EMPTY_NO_MEMBERS' | translate }}</p>
+        }
+      </section>
+    </div>
+
+    <!-- ═══ Groups (coaches, admins, owner) ═══ -->
+    @if (canManageGroups) {
+      <app-club-groups-panel class="groups" [clubId]="club.id" [canEdit]="isAdmin" />
     }
-  }
+  </div>
+}
 
-  <!-- Remove member confirmation -->
-  @if (memberToRemove) {
-    <app-modal-shell
-      [title]="'CLUB_MEMBERS.REMOVE_CONFIRM_TITLE' | translate"
-      size="sm"
-      [closeOnBackdrop]="!removeInProgress"
-      (closed)="cancelRemove()"
-    >
-      <p class="remove-confirm-text">
-        {{
-          'CLUB_MEMBERS.REMOVE_CONFIRM_BODY'
-            | translate: { name: memberToRemove.displayName || memberToRemove.userId }
-        }}
-      </p>
-      <div modal-footer class="remove-confirm-actions">
-        <button
-          type="button"
-          class="btn-secondary"
-          (click)="cancelRemove()"
-          [disabled]="removeInProgress"
-        >
-          {{ 'COMMON.CANCEL' | translate }}
-        </button>
-        <button
-          type="button"
-          class="btn-danger"
-          data-testid="btn-confirm-remove-member"
-          (click)="confirmRemove()"
-          [disabled]="removeInProgress"
-        >
-          {{ 'CLUB_MEMBERS.BTN_REMOVE_MEMBER' | translate }}
-        </button>
-      </div>
-    </app-modal-shell>
-  }
-</div>
+<!-- Remove member confirmation -->
+@if (memberToRemove) {
+  <app-modal-shell
+    [title]="'CLUB_MEMBERS.REMOVE_CONFIRM_TITLE' | translate"
+    size="sm"
+    [closeOnBackdrop]="!removeInProgress"
+    (closed)="cancelRemove()"
+  >
+    <p class="remove-confirm-text">
+      {{
+        'CLUB_MEMBERS.REMOVE_CONFIRM_BODY'
+          | translate: { name: memberToRemove.displayName || memberToRemove.userId }
+      }}
+    </p>
+    <div modal-footer class="remove-confirm-actions">
+      <button
+        type="button"
+        class="btn-secondary"
+        (click)="cancelRemove()"
+        [disabled]="removeInProgress"
+      >
+        {{ 'COMMON.CANCEL' | translate }}
+      </button>
+      <button
+        type="button"
+        class="btn-danger"
+        data-testid="btn-confirm-remove-member"
+        (click)="confirmRemove()"
+        [disabled]="removeInProgress"
+      >
+        @if (removeInProgress) {
+          <span class="btn-spinner"></span>
+        }
+        {{ 'CLUB_MEMBERS.BTN_REMOVE_MEMBER' | translate }}
+      </button>
+    </div>
+  </app-modal-shell>
+}

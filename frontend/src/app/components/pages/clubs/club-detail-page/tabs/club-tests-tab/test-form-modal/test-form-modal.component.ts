@@ -8,7 +8,6 @@ import {
   Output,
   inject,
 } from '@angular/core';
-import { A11yModule } from '@angular/cdk/a11y';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -27,6 +26,7 @@ import {
   TestPreset,
   TestSegment,
 } from '../../../../../../../services/club-test.service';
+import { ModalShellComponent } from '../../../../../../shared/modal-shell/modal-shell.component';
 import { metricLabelKey, sportLabelKey, targetLabelKey, unitLabelKey } from '../test-display.utils';
 
 const SPORTS: SportType[] = ['CYCLING', 'RUNNING', 'SWIMMING', 'BRICK'];
@@ -57,7 +57,7 @@ const METRICS: RankingMetric[] = ['TIME_OF_SEGMENT', 'SUM_OF_TIMES', 'COMPUTED_R
 @Component({
   selector: 'app-test-form-modal',
   standalone: true,
-  imports: [A11yModule, CommonModule, FormsModule, TranslatePipe],
+  imports: [CommonModule, FormsModule, TranslatePipe, ModalShellComponent],
   templateUrl: './test-form-modal.component.html',
   styleUrl: './test-form-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

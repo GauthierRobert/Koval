@@ -11,10 +11,10 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DatePipe, SlicePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { ClubGazetteService } from '../../../../../../services/club-gazette.service';
-import { AuthService } from '../../../../../../services/auth.service';
 import {
   ClubGazetteEditionResponse,
   ClubGazettePostResponse,
@@ -22,8 +22,6 @@ import {
   GazettePostType,
 } from '../../../../../../models/club-gazette.model';
 import { KovalPhotoUploaderComponent } from '../../../../../shared/koval-photo-uploader/koval-photo-uploader.component';
-import { GazetteComposerAsideLeftComponent } from './composer-aside/gazette-composer-aside-left.component';
-import { GazetteComposerAsideRightComponent } from './composer-aside/gazette-composer-aside-right.component';
 import { GazetteLinkPickerComponent } from './composer-link-picker/gazette-link-picker.component';
 
 interface PostTypeTile {
@@ -33,36 +31,37 @@ interface PostTypeTile {
   icon: string;
 }
 
+/** Icons are single SVG path strings so the template renders one `<path>` per type. */
 const POST_TYPES: PostTypeTile[] = [
   {
     value: 'REFLECTION',
     label: 'CLUB_GAZETTE.TYPE_REFLECTION',
     hint: 'CLUB_GAZETTE.TYPE_REFLECTION_HINT',
-    icon: 'spark',
+    icon: 'M13 2 3 14h9l-1 8 10-12h-9l1-8z',
   },
   {
     value: 'SESSION_RECAP',
     label: 'CLUB_GAZETTE.TYPE_SESSION_RECAP',
     hint: 'CLUB_GAZETTE.TYPE_SESSION_RECAP_HINT',
-    icon: 'run',
+    icon: 'M15 4a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM4 22l4-9 4 4 6-3M14 15l3 7',
   },
   {
     value: 'RACE_RESULT',
     label: 'CLUB_GAZETTE.TYPE_RACE_RESULT',
     hint: 'CLUB_GAZETTE.TYPE_RACE_RESULT_HINT',
-    icon: 'flag',
+    icon: 'M4 22V4M4 4h12l-2 4 2 4H4',
   },
   {
     value: 'PERSONAL_WIN',
     label: 'CLUB_GAZETTE.TYPE_PERSONAL_WIN',
     hint: 'CLUB_GAZETTE.TYPE_PERSONAL_WIN_HINT',
-    icon: 'trophy',
+    icon: 'M6 3h12v6a6 6 0 1 1-12 0V3zM9 21h6M12 15v6M6 6H3a3 3 0 0 0 3 3M18 6h3a3 3 0 0 1-3 3',
   },
   {
     value: 'SHOUTOUT',
     label: 'CLUB_GAZETTE.TYPE_SHOUTOUT',
     hint: 'CLUB_GAZETTE.TYPE_SHOUTOUT_HINT',
-    icon: 'heart',
+    icon: 'M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z',
   },
 ];
 
@@ -70,14 +69,9 @@ const TITLE_MAX = 100;
 const CONTENT_MAX = 2000;
 
 /**
- * Three-column composer for a member contribution to the current draft.
- *
- * Left rail: target edition card + tips + my-contributions.
- * Center: type tiles + title + content + photo dropzone + linked session.
- * Right rail: live preview + summary stats + recent posts.
- *
- * Session recaps and race results pick their required link from a filtered list
- * (see GazetteLinkPickerComponent).
+ * Composer for a member contribution to the current draft: post type, optional link
+ * (session recaps and race results must pick one, see GazetteLinkPickerComponent),
+ * title, content and photos, next to a small card about the target edition.
  */
 @Component({
   selector: 'club-gazette-composer',
@@ -86,9 +80,9 @@ const CONTENT_MAX = 2000;
     TranslatePipe,
     FormsModule,
     KovalPhotoUploaderComponent,
-    GazetteComposerAsideLeftComponent,
-    GazetteComposerAsideRightComponent,
     GazetteLinkPickerComponent,
+    DatePipe,
+    SlicePipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './club-gazette-composer.component.html',
@@ -112,14 +106,10 @@ export class ClubGazetteComposerComponent implements OnInit {
   readonly mediaIds = signal<string[]>([]);
 
   readonly draft = signal<ClubGazetteEditionResponse | null>(null);
-  readonly draftPostsCount = signal<number>(0);
-  readonly draftPhotosCount = signal<number>(0);
   readonly myDraftPosts = signal<ClubGazettePostResponse[]>([]);
-  readonly recentPosts = signal<ClubGazettePostResponse[]>([]);
 
   readonly submitting = signal(false);
   readonly error = signal<string | null>(null);
-  readonly authorName = signal<string>('');
 
   readonly photoCount = computed(() => this.mediaIds().length);
   /** Session recaps and race results must point at the session / race they describe. */
@@ -150,7 +140,6 @@ export class ClubGazetteComposerComponent implements OnInit {
   readonly contentCount = computed(() => this.content().length);
 
   private gazetteService = inject(ClubGazetteService);
-  private authService = inject(AuthService);
   private destroyRef = inject(DestroyRef);
   private translate = inject(TranslateService);
 
@@ -165,25 +154,13 @@ export class ClubGazetteComposerComponent implements OnInit {
       .subscribe({
         next: (d) => {
           this.draft.set(d);
-          this.loadPosts(d.id);
+          this.loadMyPosts();
         },
         error: (e) => this.error.set(extractError(e) ?? this.genericError()),
       });
-
-    this.authService.user$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((u) => {
-      if (u) this.authorName.set(u.displayName || '');
-    });
   }
 
-  private loadPosts(editionId: string): void {
-    this.gazetteService.loadPosts(this.clubId, editionId);
-    this.gazetteService.posts$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((res) => {
-      if (!res) return;
-      this.recentPosts.set(res.posts);
-      this.draftPostsCount.set(res.posts.length);
-      this.draftPhotosCount.set(res.posts.reduce((a, p) => a + p.photos.length, 0));
-    });
-
+  private loadMyPosts(): void {
     this.gazetteService
       .myCurrentDraftPosts(this.clubId)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -213,7 +190,7 @@ export class ClubGazetteComposerComponent implements OnInit {
 
   async submit(): Promise<void> {
     const draft = this.draft();
-    if (!draft || !this.content().trim()) return;
+    if (!draft || !this.canSubmit()) return;
     this.submitting.set(true);
     this.error.set(null);
 

@@ -1,67 +1,73 @@
 @if (test$ | async; as test) {
   @let currentUserId = currentUserId$ | async;
-  <div class="test-detail">
-    <header class="test-detail__head">
-      <button
-        class="btn-back"
-        (click)="back.emit()"
-        data-testid="btn-back-tests"
-        [attr.aria-label]="'CLUB_TESTS.BACK' | translate"
-      >
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="m15 18-6-6 6-6" />
-        </svg>
-      </button>
+  @let iterations = (iterations$ | async) ?? [];
+  @let selectedIterId = selectedIterationId$ | async;
+  @let activeIter = selectedIteration(iterations, selectedIterId);
+  @let results = (results$ | async) ?? [];
+  @let myResult = ownResult(results, currentUserId);
+  @let visible = visibleResults(test, results, currentUserId);
 
-      <div class="test-detail__title">
-        <h4 class="section-title">{{ 'CLUB_TESTS.TITLE' | translate }}</h4>
-        <div class="test-detail__title-row">
-          <h2 class="test-detail__name">{{ test.name }}</h2>
+  <div class="detail">
+    <button type="button" class="crumb" (click)="back.emit()" data-testid="btn-back-tests">
+      <svg
+        width="14"
+        height="14"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.5"
+        aria-hidden="true"
+      >
+        <path d="m15 18-6-6 6-6" />
+      </svg>
+      {{ 'CLUB_TESTS.TITLE' | translate }}
+    </button>
+
+    <header class="head">
+      <div class="head__text">
+        <div class="head__title-row">
+          <h2 class="head__name">{{ test.name }}</h2>
           @if (test.competitionMode) {
-            <span class="badge badge--competition">
-              {{ 'CLUB_TESTS.COMPETITION_BADGE' | translate }}
-            </span>
+            <span class="ui-tag">{{ 'CLUB_TESTS.COMPETITION_BADGE' | translate }}</span>
           }
         </div>
         @if (test.description) {
-          <p class="test-detail__desc">{{ test.description }}</p>
+          <p class="head__desc">{{ test.description }}</p>
         }
       </div>
-
       @if (isCoach) {
-        <div class="test-detail__actions">
-          <button class="btn-secondary" (click)="showEditModal = true" data-testid="btn-edit-test">
+        <div class="head__actions">
+          <button
+            type="button"
+            class="btn-secondary"
+            (click)="showEditModal = true"
+            data-testid="btn-edit-test"
+          >
             {{ 'CLUB_TESTS.EDIT' | translate }}
           </button>
-          <button class="btn-ghost-danger" (click)="archive()" data-testid="btn-archive-test">
+          <button
+            type="button"
+            class="btn-ghost-danger"
+            (click)="archive()"
+            data-testid="btn-archive-test"
+          >
             {{ 'CLUB_TESTS.ARCHIVE' | translate }}
           </button>
         </div>
       }
     </header>
 
-    <div class="iterations-bar">
-      <section class="iterations-card glass">
-        <div class="iterations-card__body">
-          <label class="form-label">{{ 'CLUB_TESTS.ITERATION_LABEL' | translate }}</label>
+    <!-- ═══ Period bar ═══ -->
+    <div class="period">
+      @if (iterations.length > 0) {
+        <label class="period__pick">
+          <span class="period__label">{{ 'CLUB_TESTS.ITERATION_LABEL' | translate }}</span>
           <select
-            [attr.aria-label]="'CLUB_TESTS.ITERATION_LABEL' | translate"
-            class="form-input"
-            [ngModel]="(selectedIterationId$ | async) ?? ''"
+            [ngModel]="selectedIterId ?? ''"
             (ngModelChange)="onIterationChange($event)"
             data-testid="iteration-select"
           >
-            @for (it of (iterations$ | async) ?? []; track it.id) {
+            @for (it of iterations; track it.id) {
               <option [value]="it.id">
                 {{ it.label }} ·
                 {{
@@ -71,222 +77,157 @@
               </option>
             }
           </select>
-          <p class="iterations-bar__hint">{{ 'CLUB_TESTS.ITERATION_HINT' | translate }}</p>
-        </div>
-      </section>
+        </label>
+      }
+      @if (activeIter) {
+        <span class="ui-tag" [class.ui-tag--success]="activeIter.status === 'OPEN'">
+          {{
+            (activeIter.status === 'OPEN' ? 'CLUB_TESTS.OPEN_STATUS' : 'CLUB_TESTS.CLOSED_STATUS')
+              | translate
+          }}
+        </span>
+        @if (activeIter.startDate) {
+          <span class="period__since">
+            {{
+              'CLUB_TESTS.SINCE'
+                | translate: { date: (activeIter.startDate | date: 'd MMM y' : undefined : locale) }
+            }}
+          </span>
+        }
+      }
 
       @if (isCoach) {
-        <section class="iterations-card glass">
-          <div class="iterations-card__body">
-            <label class="form-label">{{ 'CLUB_TESTS.START_ITERATION' | translate }}</label>
-            <div class="iterations-bar__new-inputs">
-              <input
-                class="form-input"
-                type="text"
-                [(ngModel)]="newIterationLabel"
-                [placeholder]="'CLUB_TESTS.NEW_ITERATION_PLACEHOLDER' | translate"
-                data-testid="input-new-iteration-label"
-              />
-              <button
-                class="btn-primary"
-                (click)="startNewIteration()"
-                [disabled]="!newIterationLabel.trim()"
-                data-testid="btn-start-iteration"
-              >
-                + {{ 'CLUB_TESTS.START_ITERATION' | translate }}
-              </button>
-            </div>
-            <p class="iterations-bar__hint">{{ 'CLUB_TESTS.START_ITERATION_HINT' | translate }}</p>
-          </div>
-        </section>
+        <form class="period__new" (ngSubmit)="startNewIteration()">
+          <input
+            name="iterationLabel"
+            type="text"
+            [(ngModel)]="newIterationLabel"
+            [placeholder]="'CLUB_TESTS.NEW_ITERATION_PLACEHOLDER' | translate"
+            [attr.aria-label]="'CLUB_TESTS.NEW_ITERATION_NAME' | translate"
+            [title]="'CLUB_TESTS.START_ITERATION_HINT' | translate"
+            data-testid="input-new-iteration-label"
+          />
+          <button
+            type="submit"
+            class="btn-secondary"
+            [disabled]="!newIterationLabel.trim()"
+            data-testid="btn-start-iteration"
+          >
+            {{ 'CLUB_TESTS.START_ITERATION' | translate }}
+          </button>
+        </form>
       }
     </div>
 
-    @let iterations = (iterations$ | async) ?? [];
-    @let selectedIterId = selectedIterationId$ | async;
-    @let activeIter = selectedIteration(iterations, selectedIterId);
-
     @if (activeIter) {
-      <section class="segments-section">
-        <header class="section-head">
-          <h4 class="section-title">{{ 'CLUB_TESTS.SEGMENTS' | translate }}</h4>
-          <span class="section-head__count">{{ activeIter.segments.length }}</span>
-        </header>
-        <p class="section-subtitle">{{ 'CLUB_TESTS.SEGMENTS_SUBTITLE' | translate }}</p>
-        <ul class="segments-list">
-          @for (s of activeIter.segments; track s.id) {
-            <li class="segment-row">
-              <span class="seg-order mono">{{ $index + 1 }}</span>
-              <span class="seg-label">{{ s.label }}</span>
-              <span
-                class="seg-chip seg-chip--sport"
-                [style.background]="sportColor(s.sportType).bg"
-                [style.color]="sportColor(s.sportType).text"
-                [style.border-color]="sportColor(s.sportType).border + '55'"
-              >
-                {{ sportLabelKey(s.sportType) | translate }}
-              </span>
-              @if (s.distanceMeters) {
-                <span class="seg-chip">{{ s.distanceMeters }}&nbsp;m</span>
+      <div class="layout">
+        <!-- ═══ Results ═══ -->
+        <section class="results" aria-labelledby="results-title">
+          <div class="section-head">
+            <h3 id="results-title" class="section-title">
+              {{ 'CLUB_TESTS.RESULTS' | translate }}
+              <span class="count">{{ visible.length }}</span>
+            </h3>
+            <div class="section-actions">
+              @if (isCoach && activeIter.status === 'OPEN') {
+                <button
+                  type="button"
+                  class="btn-ghost"
+                  (click)="closeIteration(activeIter)"
+                  data-testid="btn-close-iteration"
+                >
+                  {{ 'CLUB_TESTS.CLOSE_ITERATION' | translate }}
+                </button>
               }
-              @if (s.durationSeconds) {
-                <span class="seg-chip">{{ s.durationSeconds / 60 }}&nbsp;min</span>
+              @if (activeIter.status === 'OPEN') {
+                <button
+                  type="button"
+                  class="btn-primary"
+                  (click)="openRecordOwn()"
+                  data-testid="btn-record-own"
+                >
+                  {{
+                    (myResult ? 'CLUB_TESTS.UPDATE_MY_RESULT' : 'CLUB_TESTS.RECORD_MY_RESULT')
+                      | translate
+                  }}
+                </button>
               }
-              <span class="seg-unit">{{ unitLabelKey(s.resultUnit) | translate }}</span>
-            </li>
+            </div>
+          </div>
+
+          @if (visible.length === 0) {
+            <p class="results-empty">{{ 'CLUB_TESTS.RESULTS_EMPTY' | translate }}</p>
+          } @else {
+            <app-test-results-table
+              [competitionMode]="test.competitionMode"
+              [iteration]="activeIter"
+              [results]="visible"
+              [currentUserId]="currentUserId"
+              [isCoach]="isCoach"
+              (edit)="openEditExisting($event)"
+              (apply)="openApply($event)"
+            />
           }
-        </ul>
-      </section>
+        </section>
 
-      <section class="results-section">
-        <header class="section-head section-head--results">
-          <h4 class="section-title">{{ 'CLUB_TESTS.RESULTS' | translate }}</h4>
-          @let results = (results$ | async) ?? [];
-          @let myResult = ownResult(results, currentUserId);
-          <div class="section-head__actions">
-            @if (activeIter.status === 'OPEN') {
-              <button class="btn-primary" (click)="openRecordOwn()" data-testid="btn-record-own">
-                {{
-                  myResult
-                    ? ('CLUB_TESTS.UPDATE_MY_RESULT' | translate)
-                    : ('CLUB_TESTS.RECORD_MY_RESULT' | translate)
-                }}
-              </button>
+        <!-- ═══ Protocol ═══ -->
+        <aside class="protocol" aria-labelledby="protocol-title">
+          <h3 id="protocol-title" class="section-title">{{ 'CLUB_TESTS.SEGMENTS' | translate }}</h3>
+          <ol class="steps">
+            @for (s of activeIter.segments; track s.id) {
+              <li class="step">
+                <span class="step__n">{{ $index + 1 }}</span>
+                <span class="step__body">
+                  <span class="step__label">{{ s.label }}</span>
+                  <span class="ui-meta">
+                    <span>{{ sportLabelKey(s.sportType) | translate }}</span>
+                    @if (s.distanceMeters) {
+                      <span>{{ s.distanceMeters }} m</span>
+                    }
+                    @if (s.durationSeconds) {
+                      <span>{{ s.durationSeconds / 60 | number: '1.0-1' }} min</span>
+                    }
+                    <span>{{ unitLabelKey(s.resultUnit) | translate }}</span>
+                  </span>
+                </span>
+              </li>
             }
-            @if (isCoach && activeIter.status === 'OPEN') {
-              <button
-                class="btn-secondary"
-                (click)="closeIteration(activeIter)"
-                data-testid="btn-close-iteration"
-              >
-                {{ 'CLUB_TESTS.CLOSE_ITERATION' | translate }}
-              </button>
-            }
-          </div>
-        </header>
-
-        @let visible = visibleResults(test, results, currentUserId);
-        @if (visible.length === 0) {
-          <div class="empty-tab">
-            <svg
-              width="32"
-              height="32"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.5"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M3 3v18h18" />
-              <path d="m7 14 4-4 4 4 5-5" />
-            </svg>
-            <p>{{ 'CLUB_TESTS.RESULTS_EMPTY' | translate }}</p>
-          </div>
-        } @else {
-          <div class="results-table-wrapper">
-            <table class="results-table">
-              <thead>
-                <tr>
-                  @if (test.competitionMode) {
-                    <th class="col-rank">#</th>
-                  }
-                  <th>{{ 'CLUB_TESTS.ATHLETE' | translate }}</th>
-                  @for (s of activeIter.segments; track s.id) {
-                    <th class="col-num">{{ s.label }}</th>
-                  }
-                  @for (r of activeIter.referenceUpdates; track r.id) {
-                    <th class="col-num col-ref">
-                      {{ r.label || (targetLabelKey(r.target) | translate) }}
-                    </th>
-                  }
-                  <th class="col-actions" [attr.aria-label]="'COMMON.ACTIONS' | translate"></th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (res of visible; track trackByResultId($index, res)) {
-                  <tr [class.is-self]="res.athleteId === currentUserId">
-                    @if (test.competitionMode) {
-                      <td class="col-rank">
-                        <span
-                          class="rank-badge"
-                          [class.rank-1]="res.rank === 1"
-                          [class.rank-2]="res.rank === 2"
-                          [class.rank-3]="res.rank === 3"
-                        >
-                          {{ res.rank ?? '—' }}
-                        </span>
-                      </td>
-                    }
-                    <td class="col-athlete">{{ res.athleteDisplayName ?? res.athleteId }}</td>
-                    @for (s of activeIter.segments; track s.id) {
-                      <td class="col-num mono">
-                        {{
-                          formatSegmentValue(
-                            s,
-                            $safeNavigationMigration(res.segmentResults[s.id]?.value)
-                          )
-                        }}
-                      </td>
-                    }
-                    @for (r of activeIter.referenceUpdates; track r.id) {
-                      <td class="col-num col-ref mono">
-                        {{
-                          res.computedReferences[r.id] !== undefined
-                            ? (res.computedReferences[r.id] | number: '1.0-1')
-                            : '—'
-                        }}
-                      </td>
-                    }
-                    <td class="col-actions">
-                      @if (res.athleteId === currentUserId || isCoach) {
-                        <div class="row-actions">
-                          <button
-                            class="btn-link"
-                            (click)="openEditExisting(res)"
-                            data-testid="btn-edit-result"
-                          >
-                            {{ 'CLUB_TESTS.EDIT_RESULT' | translate }}
-                          </button>
-                          @if (activeIter.referenceUpdates.length > 0) {
-                            <button
-                              class="btn-link btn-link--accent"
-                              (click)="openApply(res)"
-                              data-testid="btn-apply-refs"
-                            >
-                              {{ 'CLUB_TESTS.APPLY_REFS' | translate }}
-                            </button>
-                          }
-                        </div>
-                      }
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        }
-      </section>
+          </ol>
+          @if (activeIter.referenceUpdates.length > 0) {
+            <h3 class="section-title section-title--sub">
+              {{ 'CLUB_TESTS.UPDATES_PROFILE' | translate }}
+            </h3>
+            <ul class="refs">
+              @for (r of activeIter.referenceUpdates; track r.id) {
+                <li>
+                  <span>{{ r.label || (targetLabelKey(r.target) | translate) }}</span>
+                  <code>{{ r.formulaExpression }}</code>
+                </li>
+              }
+            </ul>
+          }
+        </aside>
+      </div>
     } @else {
-      <div class="empty-tab">
+      <app-empty-state
+        [title]="'CLUB_TESTS.NO_ITERATIONS_TITLE' | translate"
+        [caption]="
+          (isCoach ? 'CLUB_TESTS.NO_ITERATIONS' : 'CLUB_TESTS.NO_ITERATIONS_ATHLETE') | translate
+        "
+      >
         <svg
-          width="32"
-          height="32"
+          icon
+          width="28"
+          height="28"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
           stroke-width="1.5"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
         >
-          <circle cx="12" cy="12" r="10" />
-          <path d="M12 8v4" />
-          <path d="M12 16h.01" />
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 2" />
         </svg>
-        <p>{{ 'CLUB_TESTS.NO_ITERATIONS' | translate }}</p>
-      </div>
+      </app-empty-state>
     }
 
     @if (showEditModal) {
@@ -304,6 +245,7 @@
         [existing]="resultModalResult"
         [recordingForAthleteId]="resultModalRecordingFor"
         [coachMode]="isCoach"
+        [members]="(members$ | async) ?? []"
         (cancelled)="showResultModal = false"
         (save)="saveResult($event, activeIter.id)"
       />
@@ -317,5 +259,11 @@
         (confirm)="applyReferences($event, activeIter.id)"
       />
     }
+  </div>
+} @else {
+  <div class="detail-skeleton" aria-busy="true">
+    <div class="skeleton skeleton-block sk-crumb"></div>
+    <div class="skeleton skeleton-block sk-title"></div>
+    <div class="skeleton skeleton-block sk-table"></div>
   </div>
 }

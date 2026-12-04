@@ -51,11 +51,10 @@
 .modal-shell-title {
   margin: 0;
   font-family: var(--font-display, sans-serif);
-  font-size: 16px;
-  font-weight: 800;
-  letter-spacing: 3px;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-snug);
   color: var(--text-color);
-  text-transform: uppercase;
 }
 
 .modal-shell-close {
@@ -89,6 +88,10 @@
 .modal-shell-body {
   flex: 1 1 auto;
   min-height: 0;
+  /* Tall bodies scroll on their own so the footer stays visible. */
+  overflow-y: auto;
+  margin: 0 -4px;
+  padding: 0 4px;
 }
 
 .modal-shell-footer:empty {

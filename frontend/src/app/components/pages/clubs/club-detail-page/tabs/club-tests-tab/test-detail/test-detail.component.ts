@@ -15,7 +15,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ClubDetail } from '../../../../../../../models/club.model';
-import { SPORT_BANNER_COLORS } from '../../../../../../../models/plan.model';
 import {
   ClubTestDetail,
   ClubTestIteration,
@@ -23,13 +22,16 @@ import {
   ClubTestService,
   CreateIterationRequest,
   RecordResultRequest,
-  TestSegment,
   UpdateClubTestRequest,
 } from '../../../../../../../services/club-test.service';
 import { TestFormModalComponent } from '../test-form-modal/test-form-modal.component';
 import { ResultEntryModalComponent } from '../result-entry-modal/result-entry-modal.component';
 import { ApplyReferencesConfirmModalComponent } from '../apply-references-confirm-modal/apply-references-confirm-modal.component';
+import { TestResultsTableComponent } from '../test-results-table/test-results-table.component';
+import { EmptyStateComponent } from '../../../../../../shared/empty-state/empty-state.component';
+import { uiLocale } from '../../../../../../../utils/locale.util';
 import { AuthService } from '../../../../../../../services/auth.service';
+import { ClubService } from '../../../../../../../services/club.service';
 import { TranslateService } from '@ngx-translate/core';
 import { sportLabelKey, targetLabelKey, unitLabelKey } from '../test-display.utils';
 import { toDateKey } from '../../../../../../../utils/date.utils';
@@ -45,6 +47,8 @@ import { map, Observable } from 'rxjs';
     TestFormModalComponent,
     ResultEntryModalComponent,
     ApplyReferencesConfirmModalComponent,
+    TestResultsTableComponent,
+    EmptyStateComponent,
   ],
   templateUrl: './test-detail.component.html',
   styleUrl: './test-detail.component.css',
@@ -58,6 +62,7 @@ export class TestDetailComponent implements OnChanges {
 
   private readonly testService = inject(ClubTestService);
   private readonly authService = inject(AuthService);
+  private readonly clubService = inject(ClubService);
   private readonly translate = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly cdr = inject(ChangeDetectorRef);
@@ -66,11 +71,13 @@ export class TestDetailComponent implements OnChanges {
   readonly iterations$ = this.testService.iterations$;
   readonly selectedIterationId$ = this.testService.selectedIterationId$;
   readonly results$ = this.testService.results$;
+  readonly members$ = this.clubService.members$;
 
   readonly currentUserId$: Observable<string | null> = this.authService.user$.pipe(
     map((u) => u?.id ?? null),
   );
 
+  readonly locale = uiLocale();
   showEditModal = false;
   showResultModal = false;
   showApplyModal = false;
@@ -83,6 +90,7 @@ export class TestDetailComponent implements OnChanges {
     if (changes['testId']) {
       this.testService.loadTestDetail(this.club.id, this.testId);
       this.testService.loadIterations(this.club.id, this.testId);
+      if (this.isCoach) this.clubService.loadMembers(this.club.id);
     }
   }
 
@@ -223,42 +231,5 @@ export class TestDetailComponent implements OnChanges {
     id: string | null,
   ): ClubTestIteration | undefined {
     return iterations.find((i) => i.id === id) ?? undefined;
-  }
-
-  trackByResultId(_index: number, r: ClubTestResult): string {
-    return r.id;
-  }
-
-  sportColor(sport: string): { bg: string; border: string; text: string } {
-    return (
-      SPORT_BANNER_COLORS[sport] ?? {
-        bg: 'rgba(255,157,0,0.15)',
-        border: '#ff9d00',
-        text: '#ff9d00',
-      }
-    );
-  }
-
-  formatSegmentValue(seg: TestSegment, value: number | undefined): string {
-    if (value === undefined || value === null) return '—';
-    if (
-      seg.resultUnit === 'SECONDS' ||
-      seg.resultUnit === 'PACE_S_PER_KM' ||
-      seg.resultUnit === 'PACE_S_PER_100M'
-    ) {
-      return this.formatSeconds(value);
-    }
-    if (seg.resultUnit === 'WATTS') return `${Math.round(value)} W`;
-    if (seg.resultUnit === 'METERS') return `${Math.round(value)} m`;
-    return value.toString();
-  }
-
-  private formatSeconds(totalSeconds: number): string {
-    const total = Math.round(totalSeconds);
-    const h = Math.floor(total / 3600);
-    const m = Math.floor((total % 3600) / 60);
-    const s = total % 60;
-    if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-    return `${m}:${String(s).padStart(2, '0')}`;
   }
 }

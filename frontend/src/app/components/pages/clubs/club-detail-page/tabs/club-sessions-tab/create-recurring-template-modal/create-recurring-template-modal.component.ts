@@ -7,7 +7,6 @@ import {
   Output,
   SimpleChanges,
 } from '@angular/core';
-import { A11yModule } from '@angular/cdk/a11y';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -17,7 +16,7 @@ import {
   MeetingPointPickerComponent,
 } from '../../../../../../shared/meeting-point-picker/meeting-point-picker.component';
 import { SessionFormPayload } from '../session-form-mapper';
-import { CloseOnEscapeDirective } from '../../../../../../shared/close-on-escape/close-on-escape.directive';
+import { ModalShellComponent } from '../../../../../../shared/modal-shell/modal-shell.component';
 
 export interface RecurringTemplateCreateEvent {
   form: SessionFormPayload;
@@ -28,15 +27,14 @@ export interface RecurringTemplateCreateEvent {
   selector: 'app-create-recurring-template-modal',
   standalone: true,
   imports: [
-    A11yModule,
-    CloseOnEscapeDirective,
     CommonModule,
     FormsModule,
     TranslatePipe,
     MeetingPointPickerComponent,
+    ModalShellComponent,
   ],
   templateUrl: './create-recurring-template-modal.component.html',
-  styleUrl: './create-recurring-template-modal.component.css',
+  styleUrl: '../session-form.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CreateRecurringTemplateModalComponent implements OnChanges {

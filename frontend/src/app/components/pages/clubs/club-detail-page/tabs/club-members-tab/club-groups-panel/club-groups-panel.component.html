@@ -1,0 +1,81 @@
+@if (groups$ | async; as groups) {
+  <section>
+    <div class="ui-head">
+      <div class="ui-head__text">
+        <h2 class="ui-head__title">
+          {{ 'CLUB_MEMBERS.SECTION_GROUPS' | translate }}
+          @if (groups.length > 0) {
+            <span class="count">{{ groups.length }}</span>
+          }
+        </h2>
+        <p class="ui-head__sub">{{ 'CLUB_MEMBERS.GROUPS_HINT' | translate }}</p>
+      </div>
+    </div>
+
+    <div class="groups__panel">
+      @if (groups.length > 0) {
+        <ul class="group-list" role="list">
+          @for (g of groups; track g.id) {
+            <li class="group-card">
+              <span class="group-card__dot" aria-hidden="true"></span>
+              <span class="group-card__name">{{ g.name }}</span>
+              <span class="group-card__count">{{
+                'CLUB_MEMBERS.GROUP_MEMBER_COUNT' | translate: { count: g.memberIds.length }
+              }}</span>
+              @if (canEdit) {
+                <button
+                  type="button"
+                  class="btn-icon btn-icon--sm btn-icon--danger tag-delete"
+                  (click)="deleteGroup(g.id)"
+                  [attr.aria-label]="
+                    'CLUB_MEMBERS.DELETE_GROUP_ARIA' | translate: { group: g.name }
+                  "
+                >
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    aria-hidden="true"
+                  >
+                    <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" />
+                  </svg>
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="groups__empty">{{ 'CLUB_MEMBERS.NO_GROUPS' | translate }}</p>
+      }
+
+      @if (canEdit) {
+        <form class="group-create" (ngSubmit)="createGroup()">
+          <label class="sr-only" for="new-group-name">{{
+            'CLUB_MEMBERS.NEW_GROUP_LABEL' | translate
+          }}</label>
+          <input
+            type="text"
+            id="new-group-name"
+            name="newGroupName"
+            data-testid="group-create-input"
+            [(ngModel)]="newGroupName"
+            [placeholder]="'CLUB_MEMBERS.PLACEHOLDER_GROUP_NAME' | translate"
+            maxlength="40"
+            autocomplete="off"
+          />
+          <button
+            type="submit"
+            class="btn-secondary group-create__btn"
+            data-testid="btn-add-group"
+            [disabled]="!newGroupName.trim()"
+          >
+            {{ 'CLUB_MEMBERS.BTN_ADD_GROUP' | translate }}
+          </button>
+        </form>
+      }
+    </div>
+  </section>
+}

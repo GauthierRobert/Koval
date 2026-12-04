@@ -1,248 +1,242 @@
 @let activeTab = activeTab$ | async;
-<div class="page-layout" [class.is-chat-fullscreen]="activeTab === 'chat' && chatView === 'chat'">
+<div class="club-page" [class.is-chat-fullscreen]="activeTab === 'chat' && chatView === 'chat'">
   @if (selectedClub$ | async; as club) {
-    <!-- Ambient depth -->
-    <div class="ambient-orbs">
-      <div class="orb orb--accent"></div>
-      <div class="orb orb--secondary"></div>
-    </div>
+    @let isJoining = isJoiningClub$ | async;
+    @let isLeaving = isLeavingClub$ | async;
+    @let isPending = club.currentMembershipStatus === 'PENDING';
 
-    <!-- ═══ CLUB HERO BANNER ═══ -->
-    <div class="club-hero animate-in">
-      <div class="hero-glass"></div>
-      <div class="hero-content">
-        <div class="hero-left">
-          <button class="back-btn" data-testid="back-btn" (click)="goBack()">
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.5"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <polyline points="15 18 9 12 15 6" />
-            </svg>
-          </button>
-          @if (!club.logoUrl) {
-            <div class="club-avatar">{{ club.name.charAt(0).toUpperCase() }}</div>
-          }
-          @if (club.logoUrl) {
-            <img
-              class="club-avatar-img"
-              [src]="club.logoUrl"
-              [alt]="'CLUB_DETAIL.LOGO_ALT' | translate"
-            />
-          }
-          <div class="hero-info">
-            <div class="club-name-row">
-              <h1 class="club-name">{{ club.name }}</h1>
-              @if (club.currentMembershipStatus) {
-                <span class="club-name-status">
-                  <!-- Active members see their role ('Owner', 'Member'…); others their status ('Pending'). -->
-                  @if (club.currentMemberRole && club.currentMembershipStatus !== 'PENDING') {
-                    {{ 'MEMBERSHIPS.ROLE_' + club.currentMemberRole | translate }}
-                  } @else {
-                    {{ getMembershipLabel(club.currentMembershipStatus) }}
-                  }
-                </span>
+    <!-- ═══ Header ═══ -->
+    <header class="club-header">
+      <a class="crumb" routerLink="/clubs" data-testid="back-btn">
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          aria-hidden="true"
+        >
+          <path d="m15 18-6-6 6-6" />
+        </svg>
+        {{ 'CLUB_DETAIL.BACK_TO_CLUBS' | translate }}
+      </a>
+
+      <div class="club-header__row">
+        @if (club.logoUrl) {
+          <img class="club-mark" [src]="club.logoUrl" [alt]="'CLUB_DETAIL.LOGO_ALT' | translate" />
+        } @else {
+          <span class="club-mark club-mark--initial" aria-hidden="true">{{
+            club.name.trim().charAt(0).toUpperCase()
+          }}</span>
+        }
+
+        <div class="club-header__identity">
+          <div class="club-header__title-row">
+            <h1 class="club-name header-title">{{ club.name }}</h1>
+            @if (club.currentMembershipStatus) {
+              @if (isPending) {
+                <span class="ui-tag h-badge--role">{{
+                  'CLUB_DETAIL.MEMBERSHIP_PENDING' | translate
+                }}</span>
+              } @else if (club.currentMemberRole) {
+                <span
+                  class="ui-tag h-badge--role"
+                  [class.ui-tag--accent]="canManageInvites(club)"
+                  >{{ 'MEMBERSHIPS.ROLE_' + club.currentMemberRole | translate }}</span
+                >
               }
-            </div>
-            <p class="club-members-subtitle">
-              {{ 'CLUB_DETAIL.HEADER_MEMBER_COUNT' | translate: { count: club.memberCount } }}
-            </p>
-            @if (club.description) {
-              <p class="club-desc">{{ club.description }}</p>
             }
           </div>
+          <ul class="ui-meta">
+            <li>
+              {{ 'CLUB_DETAIL.HEADER_MEMBER_COUNT' | translate: { count: club.memberCount } }}
+            </li>
+            @if (club.location) {
+              <li>{{ club.location }}</li>
+            }
+            <li>{{ 'CLUBS_LIST.VIS_' + club.visibility | translate }}</li>
+          </ul>
+          @if (club.description) {
+            <p class="club-desc">{{ club.description }}</p>
+          }
         </div>
 
-        <div class="hero-right">
-          <div class="hero-badges">
-            <span class="badge">
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.5"
-              >
-                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                <circle cx="9" cy="7" r="4" />
-              </svg>
-              {{ 'CLUB_DETAIL.HEADER_MEMBER_COUNT' | translate: { count: club.memberCount } }}
-            </span>
-            @if (club.location) {
-              <span class="badge">
+        <div class="club-header__actions">
+          @if (canManageInvites(club) && (clubInviteCode$ | async); as code) {
+            <button
+              type="button"
+              class="btn-secondary invite-btn"
+              data-testid="btn-copy-invite-code"
+              (click)="copyClubInviteLink(code.code, code.id)"
+              [attr.aria-label]="'CLUB_DETAIL.INVITE_ARIA' | translate: { code: code.code }"
+            >
+              @if (copiedClubCodeId === code.id) {
                 <svg
-                  width="14"
-                  height="14"
+                  width="15"
+                  height="15"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
-                  stroke-width="1.5"
+                  stroke-width="2.5"
+                  aria-hidden="true"
                 >
-                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-                  <circle cx="12" cy="10" r="3" />
+                  <path d="M20 6 9 17l-5-5" />
                 </svg>
-                {{ club.location }}
-              </span>
-            }
-            <span
-              class="badge badge--visibility"
-              [class.badge--private]="club.visibility === 'PRIVATE'"
-              >{{ 'CLUBS_LIST.VIS_' + club.visibility | translate }}</span
+                {{ 'CLUB_DETAIL.INVITE_BTN_COPIED' | translate }}
+              } @else {
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  aria-hidden="true"
+                >
+                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                </svg>
+                {{ 'CLUB_DETAIL.INVITE_BTN' | translate }}
+                <span class="invite-code" data-testid="invite-code-chip">{{ code.code }}</span>
+              }
+            </button>
+          }
+          @if (!club.currentMembershipStatus) {
+            <button
+              type="button"
+              class="btn-primary"
+              data-testid="btn-join-club"
+              (click)="join(club)"
+              [disabled]="isJoining"
             >
-            @if (club.currentMembershipStatus) {
-              <span class="badge badge--role">
-                <!-- Active members see their role ('Owner', 'Member'…); others their status ('Pending'). -->
-                @if (club.currentMemberRole && club.currentMembershipStatus !== 'PENDING') {
-                  {{ 'MEMBERSHIPS.ROLE_' + club.currentMemberRole | translate }}
-                } @else {
-                  {{ getMembershipLabel(club.currentMembershipStatus) }}
-                }
-              </span>
-            }
-          </div>
-
-          <div class="hero-actions">
-            @if (canManageInvites(club) && (clubInviteCode$ | async); as code) {
-              <div class="invite-chip">
-                <span
-                  class="invite-code"
-                  data-testid="invite-code-chip"
-                  (click)="copyClubInviteLink(code.code, code.id)"
-                  >{{ code.code }}</span
-                >
-                <button
-                  class="btn-copy"
-                  data-testid="btn-copy-invite-code"
-                  (click)="copyClubInviteLink(code.code, code.id)"
-                  [class.btn-copied]="copiedClubCodeId === code.id"
-                >
-                  {{
-                    copiedClubCodeId === code.id
-                      ? ('CLUB_DETAIL.INVITE_BTN_COPIED' | translate)
-                      : ('CLUB_DETAIL.INVITE_BTN_COPY' | translate)
-                  }}
-                </button>
-              </div>
-            }
-            @let isJoining = isJoiningClub$ | async;
-            @let isLeaving = isLeavingClub$ | async;
-            @if (!club.currentMembershipStatus) {
-              <button
-                class="btn-join"
-                data-testid="btn-join-club"
-                (click)="join(club)"
-                [disabled]="isJoining"
-              >
-                @if (isJoining) {
-                  <span class="btn-spinner"></span>
-                }
-                {{ 'CLUB_DETAIL.BTN_JOIN' | translate }}
-              </button>
-            }
-            @if (club.currentMembershipStatus && club.currentMemberRole !== 'OWNER') {
-              <button
-                class="btn-leave"
-                data-testid="btn-leave-club"
-                (click)="leave(club)"
-                [disabled]="isLeaving"
-              >
-                @if (isLeaving) {
-                  <span class="btn-spinner"></span>
-                }
-                {{ 'CLUB_DETAIL.BTN_LEAVE' | translate }}
-              </button>
-            }
-          </div>
+              @if (isJoining) {
+                <span class="btn-spinner"></span>
+              }
+              {{
+                (club.visibility === 'PRIVATE' ? 'CLUB_DETAIL.BTN_REQUEST' : 'CLUB_DETAIL.BTN_JOIN')
+                  | translate
+              }}
+            </button>
+          }
+          @if (club.currentMembershipStatus && club.currentMemberRole !== 'OWNER') {
+            <button
+              type="button"
+              class="btn-ghost leave-btn"
+              data-testid="btn-leave-club"
+              (click)="leave(club)"
+              [disabled]="isLeaving"
+            >
+              @if (isLeaving) {
+                <span class="btn-spinner"></span>
+              }
+              {{
+                (isPending ? 'CLUB_DETAIL.BTN_CANCEL_REQUEST' : 'CLUB_DETAIL.BTN_LEAVE') | translate
+              }}
+            </button>
+          }
         </div>
       </div>
-    </div>
+    </header>
 
-    <!-- ═══ TAB STRIP ═══ -->
-    <div class="tab-strip">
-      <div
-        class="tab-strip-inner"
-        role="tablist"
-        [attr.aria-label]="'CLUB_DETAIL.TABS_ARIA' | translate"
-      >
-        @for (tab of tabs; track tab.id) {
-          <button
-            class="tab-pill"
-            role="tab"
-            [id]="'tab-btn-' + tab.id"
-            [attr.aria-selected]="activeTab === tab.id"
-            [attr.aria-controls]="'tabpanel-' + tab.id"
-            [attr.tabindex]="activeTab === tab.id ? 0 : -1"
-            [attr.data-testid]="'tab-' + tab.id"
-            [class.active]="activeTab === tab.id"
-            (click)="selectTab(tab.id, activeTab)"
+    @if (club.visibility === 'PRIVATE' && club.currentMembershipStatus !== 'ACTIVE') {
+      <main class="tab-body">
+        <app-empty-state
+          [title]="
+            (isPending ? 'CLUB_DETAIL.LOCKED_PENDING_TITLE' : 'CLUB_DETAIL.LOCKED_TITLE')
+              | translate
+          "
+          [caption]="
+            (isPending ? 'CLUB_DETAIL.LOCKED_PENDING_TEXT' : 'CLUB_DETAIL.LOCKED_TEXT') | translate
+          "
+        >
+          <svg
+            icon
+            width="32"
+            height="32"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
           >
-            {{ tab.label | translate }}
-          </button>
-        }
-      </div>
-    </div>
+            <rect x="4" y="11" width="16" height="10" rx="2" />
+            <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+          </svg>
+        </app-empty-state>
+      </main>
+    } @else {
+      <!-- ═══ Tabs ═══ -->
+      <nav class="club-tabs">
+        <div class="ui-tabs" role="tablist" [attr.aria-label]="'CLUB_DETAIL.TABS_ARIA' | translate">
+          @for (tab of tabs; track tab.id) {
+            <button
+              type="button"
+              class="ui-tab"
+              role="tab"
+              [id]="'tab-btn-' + tab.id"
+              [attr.aria-selected]="activeTab === tab.id"
+              [attr.aria-controls]="'tabpanel-' + tab.id"
+              [attr.tabindex]="activeTab === tab.id ? 0 : -1"
+              [attr.data-testid]="'tab-' + tab.id"
+              (click)="selectTab(tab.id, activeTab)"
+              (keydown)="onTabKeydown($event, activeTab)"
+            >
+              {{ tab.label | translate }}
+            </button>
+          }
+        </div>
+      </nav>
 
-    <!-- ═══ TAB BODY ═══ -->
-    <div
-      class="tab-body"
-      [class.tab-body--wide]="activeTab === 'chat' || activeTab === 'race-goals'"
-    >
-      @if (activeTab === 'feed') {
-        <div role="tabpanel" id="tabpanel-feed" aria-labelledby="tab-btn-feed">
-          <app-club-feed-tab [club]="club" />
-        </div>
-      }
-      @if (activeTab === 'sessions') {
-        <div role="tabpanel" id="tabpanel-sessions" aria-labelledby="tab-btn-sessions">
-          <app-club-sessions-tab
-            [club]="club"
-            (createAiForSession)="openAiModalForSession($event)"
-          />
-        </div>
-      }
-      @if (activeTab === 'members') {
-        <div role="tabpanel" id="tabpanel-members" aria-labelledby="tab-btn-members">
-          <app-club-members-tab [club]="club" />
-        </div>
-      }
-      @if (activeTab === 'stats') {
-        <div role="tabpanel" id="tabpanel-stats" aria-labelledby="tab-btn-stats">
-          <app-club-stats-tab [club]="club" />
-        </div>
-      }
-      @if (activeTab === 'leaderboard') {
-        <div role="tabpanel" id="tabpanel-leaderboard" aria-labelledby="tab-btn-leaderboard">
-          <app-club-leaderboard-tab />
-        </div>
-      }
-      @if (activeTab === 'race-goals') {
-        <div role="tabpanel" id="tabpanel-race-goals" aria-labelledby="tab-btn-race-goals">
-          <app-club-race-goals-tab />
-        </div>
-      }
-      @if (activeTab === 'gazette') {
-        <div role="tabpanel" id="tabpanel-gazette" aria-labelledby="tab-btn-gazette">
-          <app-club-gazette-tab [clubId]="clubId" />
-        </div>
-      }
-      @if (activeTab === 'chat') {
-        <div role="tabpanel" id="tabpanel-chat" aria-labelledby="tab-btn-chat">
-          <app-club-chat-tab [clubId]="clubId" (viewChange)="onChatViewChange($event)" />
-        </div>
-      }
-      @if (activeTab === 'tests') {
-        <div role="tabpanel" id="tabpanel-tests" aria-labelledby="tab-btn-tests">
-          <app-club-tests-tab [club]="club" />
-        </div>
-      }
-    </div>
+      <!-- ═══ Tab body ═══ -->
+      <main
+        class="tab-body"
+        [class.tab-body--wide]="activeTab === 'chat' || activeTab === 'race-goals'"
+      >
+        @if (activeTab === 'feed') {
+          <div role="tabpanel" id="tabpanel-feed" aria-labelledby="tab-btn-feed">
+            <app-club-feed-tab [club]="club" />
+          </div>
+        }
+        @if (activeTab === 'sessions') {
+          <div role="tabpanel" id="tabpanel-sessions" aria-labelledby="tab-btn-sessions">
+            <app-club-sessions-tab
+              [club]="club"
+              (createAiForSession)="openAiModalForSession($event)"
+            />
+          </div>
+        }
+        @if (activeTab === 'members') {
+          <div role="tabpanel" id="tabpanel-members" aria-labelledby="tab-btn-members">
+            <app-club-members-tab [club]="club" />
+          </div>
+        }
+        @if (activeTab === 'stats') {
+          <div role="tabpanel" id="tabpanel-stats" aria-labelledby="tab-btn-stats">
+            <app-club-stats-tab [club]="club" />
+          </div>
+        }
+        @if (activeTab === 'leaderboard') {
+          <div role="tabpanel" id="tabpanel-leaderboard" aria-labelledby="tab-btn-leaderboard">
+            <app-club-leaderboard-tab />
+          </div>
+        }
+        @if (activeTab === 'race-goals') {
+          <div role="tabpanel" id="tabpanel-race-goals" aria-labelledby="tab-btn-race-goals">
+            <app-club-race-goals-tab />
+          </div>
+        }
+        @if (activeTab === 'chat') {
+          <div role="tabpanel" id="tabpanel-chat" aria-labelledby="tab-btn-chat">
+            <app-club-chat-tab [clubId]="clubId" (viewChange)="onChatViewChange($event)" />
+          </div>
+        }
+        @if (activeTab === 'tests') {
+          <div role="tabpanel" id="tabpanel-tests" aria-labelledby="tab-btn-tests">
+            <app-club-tests-tab [club]="club" />
+          </div>
+        }
+      </main>
+    }
 
     <app-training-action-modal
       [isOpen]="showAiModal"
@@ -256,14 +250,21 @@
       (completed)="onAiCreated($event)"
     />
   } @else {
-    <div class="club-skeleton skeleton-stack" aria-busy="true" aria-hidden="true">
-      <div class="skeleton skeleton-block skeleton-block--xl skeleton-hero"></div>
-      <div class="skeleton-tab-strip">
-        @for (t of [0, 1, 2, 3, 4, 5, 6, 7]; track t) {
-          <div class="skeleton skeleton-block skeleton-block--md skeleton-tab-pill"></div>
+    <div class="club-skeleton" aria-busy="true" aria-hidden="true">
+      <div class="skeleton skeleton-block skeleton-crumb"></div>
+      <div class="skeleton-header">
+        <div class="skeleton skeleton-mark"></div>
+        <div class="skeleton-lines">
+          <div class="skeleton skeleton-block skeleton-title"></div>
+          <div class="skeleton skeleton-block skeleton-meta"></div>
+        </div>
+      </div>
+      <div class="skeleton-tabs">
+        @for (t of [0, 1, 2, 3, 4, 5]; track t) {
+          <div class="skeleton skeleton-block skeleton-tab"></div>
         }
       </div>
-      <app-chart-panel-skeleton height="400px" />
+      <app-chart-panel-skeleton height="360px" />
     </div>
   }
 </div>

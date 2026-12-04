@@ -3,29 +3,38 @@
   <div class="feed-main">
     <!-- Announcement composer (coach/admin only) -->
     @if (isCoachOrAdmin) {
+      @let me = user$ | async;
       <div
         data-testid="feed-composer"
         class="composer"
-        [class.composer--expanded]="composerExpanded"
+        [class.composer--open]="composerExpanded"
         (focusin)="composerExpanded = true"
       >
-        <app-koval-mention-input
-          [clubId]="club.id"
-          [multiline]="true"
-          [rows]="composerExpanded ? 4 : 1"
-          [placeholder]="'CLUB_FEED.COMPOSER_PLACEHOLDER' | translate"
-          [value]="announcementText"
-          [resetSignal]="announcementResetTick"
-          testId="feed-composer-input"
-          (textChange)="
-            announcementText = $event;
-            composerExpanded = composerExpanded || announcementText.length > 0
-          "
-          (mentionsChange)="announcementMentionIds = $event"
-        />
+        <span class="composer-avatar" aria-hidden="true">
+          @if (me?.profilePicture) {
+            <img [src]="me?.profilePicture" alt="" />
+          } @else {
+            {{ (me?.displayName ?? '?').charAt(0).toUpperCase() }}
+          }
+        </span>
+        <div class="composer-body">
+          <app-koval-mention-input
+            variant="bare"
+            [clubId]="club.id"
+            [multiline]="true"
+            [rows]="composerExpanded ? 3 : 1"
+            [placeholder]="'CLUB_FEED.COMPOSER_PLACEHOLDER' | translate"
+            [value]="announcementText"
+            [resetSignal]="announcementResetTick"
+            testId="feed-composer-input"
+            (textChange)="
+              announcementText = $event;
+              composerExpanded = composerExpanded || announcementText.length > 0
+            "
+            (mentionsChange)="announcementMentionIds = $event"
+          />
 
-        @if (composerExpanded) {
-          <div class="composer-attachments">
+          @if (composerExpanded) {
             <koval-attachment-uploader
               [purpose]="'ANNOUNCEMENT_ATTACHMENT'"
               [clubId]="club.id"
@@ -33,28 +42,44 @@
               [label]="'CLUB_FEED.ATTACH' | translate"
               (attached)="onAnnouncementAttached($event)"
             />
-          </div>
-          <div class="composer-actions">
-            <button class="composer-cancel" (click)="cancelAnnouncement()">
-              {{ 'CLUB_FEED.CANCEL' | translate }}
-            </button>
-            <button
-              data-testid="spotlight-open-btn"
-              class="composer-spotlight-btn"
-              (click)="openSpotlightComposer()"
-            >
-              {{ 'CLUB_FEED.SPOTLIGHT_OPEN' | translate }}
-            </button>
-            <button
-              data-testid="feed-post-btn"
-              class="btn-primary"
-              [disabled]="!announcementText.trim()"
-              (click)="submitAnnouncement()"
-            >
-              {{ 'CLUB_FEED.POST' | translate }}
-            </button>
-          </div>
-        }
+            <div class="composer-bar">
+              <button
+                type="button"
+                data-testid="spotlight-open-btn"
+                class="btn-ghost small"
+                (click)="openSpotlightComposer()"
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"
+                  />
+                </svg>
+                {{ 'CLUB_FEED.SPOTLIGHT_OPEN' | translate }}
+              </button>
+              <span class="spacer"></span>
+              <button type="button" class="btn-ghost small" (click)="cancelAnnouncement()">
+                {{ 'CLUB_FEED.CANCEL' | translate }}
+              </button>
+              <button
+                type="button"
+                data-testid="feed-post-btn"
+                class="btn-primary small"
+                [disabled]="!announcementText.trim()"
+                (click)="submitAnnouncement()"
+              >
+                {{ 'CLUB_FEED.POST' | translate }}
+              </button>
+            </div>
+          }
+        </div>
       </div>
 
       @if (spotlightOpen) {
@@ -69,179 +94,70 @@
     @if (feedEvents$ | async; as feed) {
       <!-- Pinned events -->
       @if (feed.pinned.length > 0) {
-        <div class="pinned-section">
+        <section class="pinned-section" [attr.aria-label]="'CLUB_FEED.PINNED' | translate">
+          <h3 class="stream-label">{{ 'CLUB_FEED.PINNED' | translate }}</h3>
           @for (event of feed.pinned; track trackByEventId($index, event)) {
-            @switch (event.type) {
-              @case ('SESSION_COMPLETION') {
-                <app-feed-session-completion-card
-                  [clubId]="club.id"
-                  [event]="event"
-                  [currentUserId]="currentUserId"
-                  (kudosRequested)="onGiveKudos($event)"
-                  (commentSubmitted)="onCommentSubmitted($event)"
-                  (replySubmitted)="onReplySubmitted($event)"
-                  (commentEdited)="onCommentEdited($event)"
-                  (commentDeleted)="onCommentDeleted($event)"
-                  (commentReacted)="onCommentReacted($event)"
-                  (reacted)="onEventReacted($event)"
-                />
-              }
-              @case ('RACE_COMPLETION') {
-                <app-feed-race-completion-card
-                  [clubId]="club.id"
-                  [event]="event"
-                  [currentUserId]="currentUserId"
-                  (kudosRequested)="onGiveKudos($event)"
-                  (commentSubmitted)="onCommentSubmitted($event)"
-                  (replySubmitted)="onReplySubmitted($event)"
-                  (commentEdited)="onCommentEdited($event)"
-                  (commentDeleted)="onCommentDeleted($event)"
-                  (commentReacted)="onCommentReacted($event)"
-                  (reacted)="onEventReacted($event)"
-                />
-              }
-              @case ('NEXT_GOAL') {
-                <app-feed-next-goal-card
-                  [event]="event"
-                  [currentUserId]="currentUserId"
-                  (reacted)="onEventReacted($event)"
-                />
-              }
-              @case ('MEMBER_SPOTLIGHT') {
-                <app-feed-spotlight-card
-                  [clubId]="club.id"
-                  [event]="event"
-                  [currentUserId]="currentUserId"
-                  [canManage]="isCoachOrAdmin"
-                  (commentSubmitted)="onCommentSubmitted($event)"
-                  (replySubmitted)="onReplySubmitted($event)"
-                  (commentEdited)="onCommentEdited($event)"
-                  (commentDeleted)="onCommentDeleted($event)"
-                  (commentReacted)="onCommentReacted($event)"
-                  (reacted)="onEventReacted($event)"
-                  (spotlightDeleted)="onSpotlightDeleted($event)"
-                />
-              }
-            }
+            <ng-container *ngTemplateOutlet="eventTpl; context: { $implicit: event }" />
           }
-        </div>
+        </section>
       }
 
       <!-- Feed timeline -->
       @if (feed.items.length > 0) {
-        <div class="feed-timeline">
+        <section class="feed-timeline" [attr.aria-label]="'CLUB_FEED.RECENT' | translate">
+          @if (feed.pinned.length > 0) {
+            <h3 class="stream-label">{{ 'CLUB_FEED.RECENT' | translate }}</h3>
+          }
           @for (event of feed.items; track trackByEventId($index, event)) {
-            @switch (event.type) {
-              @case ('COACH_ANNOUNCEMENT') {
-                <app-feed-announcement-card
-                  [clubId]="club.id"
-                  [event]="event"
-                  [currentUserId]="currentUserId"
-                  (commentSubmitted)="onCommentSubmitted($event)"
-                  (replySubmitted)="onReplySubmitted($event)"
-                  (commentEdited)="onCommentEdited($event)"
-                  (commentDeleted)="onCommentDeleted($event)"
-                  (commentReacted)="onCommentReacted($event)"
-                  (reacted)="onEventReacted($event)"
-                  (announcementEdited)="onAnnouncementEdited($event)"
-                  (announcementDeleted)="onAnnouncementDeleted($event)"
-                />
-              }
-              @case ('SESSION_COMPLETION') {
-                <app-feed-session-completion-card
-                  [clubId]="club.id"
-                  [event]="event"
-                  [currentUserId]="currentUserId"
-                  (kudosRequested)="onGiveKudos($event)"
-                  (commentSubmitted)="onCommentSubmitted($event)"
-                  (replySubmitted)="onReplySubmitted($event)"
-                  (commentEdited)="onCommentEdited($event)"
-                  (commentDeleted)="onCommentDeleted($event)"
-                  (commentReacted)="onCommentReacted($event)"
-                  (reacted)="onEventReacted($event)"
-                />
-              }
-              @case ('RACE_COMPLETION') {
-                <app-feed-race-completion-card
-                  [clubId]="club.id"
-                  [event]="event"
-                  [currentUserId]="currentUserId"
-                  (kudosRequested)="onGiveKudos($event)"
-                  (commentSubmitted)="onCommentSubmitted($event)"
-                  (replySubmitted)="onReplySubmitted($event)"
-                  (commentEdited)="onCommentEdited($event)"
-                  (commentDeleted)="onCommentDeleted($event)"
-                  (commentReacted)="onCommentReacted($event)"
-                  (reacted)="onEventReacted($event)"
-                />
-              }
-              @case ('NEXT_GOAL') {
-                <app-feed-next-goal-card
-                  [event]="event"
-                  [currentUserId]="currentUserId"
-                  (reacted)="onEventReacted($event)"
-                />
-              }
-              @case ('MEMBER_SPOTLIGHT') {
-                <app-feed-spotlight-card
-                  [clubId]="club.id"
-                  [event]="event"
-                  [currentUserId]="currentUserId"
-                  [canManage]="isCoachOrAdmin"
-                  (commentSubmitted)="onCommentSubmitted($event)"
-                  (replySubmitted)="onReplySubmitted($event)"
-                  (commentEdited)="onCommentEdited($event)"
-                  (commentDeleted)="onCommentDeleted($event)"
-                  (commentReacted)="onCommentReacted($event)"
-                  (reacted)="onEventReacted($event)"
-                  (spotlightDeleted)="onSpotlightDeleted($event)"
-                />
-              }
-            }
+            <ng-container *ngTemplateOutlet="eventTpl; context: { $implicit: event }" />
           }
 
           @if (feed.hasMore) {
-            <button data-testid="feed-load-more" class="load-more-btn" (click)="loadMore(feed)">
+            <button
+              type="button"
+              data-testid="feed-load-more"
+              class="btn-secondary load-more"
+              (click)="loadMore(feed)"
+            >
               {{ 'CLUB_FEED.LOAD_MORE' | translate }}
             </button>
           }
-        </div>
+        </section>
       }
 
       @if (feed.pinned.length === 0 && feed.items.length === 0) {
-        <div class="empty-feed">
-          <div class="empty-icon">
-            <svg
-              width="32"
-              height="32"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.5"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path
-                d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"
-              />
-              <path d="M18 14h-8" />
-              <path d="M15 18h-5" />
-              <path d="M10 6h8v4h-8V6Z" />
-            </svg>
-          </div>
-          <p class="empty-text">{{ 'CLUB_FEED.EMPTY' | translate }}</p>
-          <p class="empty-hint">{{ 'CLUB_FEED.EMPTY_HINT' | translate }}</p>
+        <div class="empty" role="status">
+          <svg
+            width="28"
+            height="28"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            aria-hidden="true"
+          >
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+            <path d="M8 9h8M8 13h5" />
+          </svg>
+          <p class="empty-title">{{ 'CLUB_FEED.EMPTY' | translate }}</p>
+          <p class="empty-hint">
+            {{
+              (isCoachOrAdmin ? 'CLUB_FEED.EMPTY_HINT_MANAGER' : 'CLUB_FEED.EMPTY_HINT') | translate
+            }}
+          </p>
         </div>
       }
     } @else {
-      <div class="loading-feed">
-        <div class="loading-spinner"></div>
+      <div class="loading" aria-busy="true">
+        @for (i of [0, 1, 2]; track i) {
+          <div class="skeleton skeleton-card"></div>
+        }
       </div>
     }
   </div>
 
-  <!-- Sessions sidebar -->
-  <div class="feed-sidebar">
+  <!-- This week + next goal -->
+  <aside class="feed-rail">
     @if (sessions$ | async; as sessions) {
       <app-feed-sessions-upcoming
         [sessions]="sessions"
@@ -254,5 +170,75 @@
         (weekChange)="onWeekChange($event)"
       />
     }
-  </div>
+  </aside>
 </div>
+
+<ng-template #eventTpl let-event>
+  @switch (event.type) {
+    @case ('COACH_ANNOUNCEMENT') {
+      <app-feed-announcement-card
+        [clubId]="club.id"
+        [event]="event"
+        [currentUserId]="currentUserId"
+        (commentSubmitted)="onCommentSubmitted($event)"
+        (replySubmitted)="onReplySubmitted($event)"
+        (commentEdited)="onCommentEdited($event)"
+        (commentDeleted)="onCommentDeleted($event)"
+        (commentReacted)="onCommentReacted($event)"
+        (reacted)="onEventReacted($event)"
+        (announcementEdited)="onAnnouncementEdited($event)"
+        (announcementDeleted)="onAnnouncementDeleted($event)"
+      />
+    }
+    @case ('SESSION_COMPLETION') {
+      <app-feed-session-completion-card
+        [clubId]="club.id"
+        [event]="event"
+        [currentUserId]="currentUserId"
+        (kudosRequested)="onGiveKudos($event)"
+        (commentSubmitted)="onCommentSubmitted($event)"
+        (replySubmitted)="onReplySubmitted($event)"
+        (commentEdited)="onCommentEdited($event)"
+        (commentDeleted)="onCommentDeleted($event)"
+        (commentReacted)="onCommentReacted($event)"
+        (reacted)="onEventReacted($event)"
+      />
+    }
+    @case ('RACE_COMPLETION') {
+      <app-feed-race-completion-card
+        [clubId]="club.id"
+        [event]="event"
+        [currentUserId]="currentUserId"
+        (kudosRequested)="onGiveKudos($event)"
+        (commentSubmitted)="onCommentSubmitted($event)"
+        (replySubmitted)="onReplySubmitted($event)"
+        (commentEdited)="onCommentEdited($event)"
+        (commentDeleted)="onCommentDeleted($event)"
+        (commentReacted)="onCommentReacted($event)"
+        (reacted)="onEventReacted($event)"
+      />
+    }
+    @case ('NEXT_GOAL') {
+      <app-feed-next-goal-card
+        [event]="event"
+        [currentUserId]="currentUserId"
+        (reacted)="onEventReacted($event)"
+      />
+    }
+    @case ('MEMBER_SPOTLIGHT') {
+      <app-feed-spotlight-card
+        [clubId]="club.id"
+        [event]="event"
+        [currentUserId]="currentUserId"
+        [canManage]="isCoachOrAdmin"
+        (commentSubmitted)="onCommentSubmitted($event)"
+        (replySubmitted)="onReplySubmitted($event)"
+        (commentEdited)="onCommentEdited($event)"
+        (commentDeleted)="onCommentDeleted($event)"
+        (commentReacted)="onCommentReacted($event)"
+        (reacted)="onEventReacted($event)"
+        (spotlightDeleted)="onSpotlightDeleted($event)"
+      />
+    }
+  }
+</ng-template>

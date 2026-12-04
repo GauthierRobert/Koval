@@ -7,6 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 The following areas are **disabled until further discussion**. Do not propose changes, refactors, or task scoping that depends on them, and do not include them when summarizing what the app does:
 
 - **Bluetooth / live training** — Web Bluetooth integration (`bluetooth.service.ts`, `bluetooth-parsers.util.ts`, `workout-execution.service.ts`, active-session flow). Treat the "Bluetooth (Web Bluetooth API)" section below as historical.
+- **Club gazette** — hidden from the UI (no club tab; `/clubs/:id/gazette` falls back to sessions). The `club-gazette-tab/` components, `club-gazette.service.ts` and the backend `club/gazette/` package stay in place but are not reachable. Don't link to it, mention it in copy, or build on it.
 - **Internal chat assistant** — the in-app AI chat (`/api/ai/chat`, `/api/ai/chat/stream`, the `ai/` backend package's chat surface, `chat-sse.service.ts`, AI streaming UI). The **MCP server (`mcp/`) is NOT disabled** — external Claude clients via `/mcp/sse` remain in scope. The router/specialist agents and `@Tool` adapters under `ai/tools/` are also out of scope while the internal chat is paused.
 
 If a task touches these areas, pause and confirm with the user before proceeding.
@@ -85,7 +86,7 @@ Top-level packages map to product domains, not technical layers:
   - `config/` — `AIConfig` wires `ChatClient` with Anthropic Claude Sonnet 4.6, `MessageChatMemoryAdvisor`, prompt caching (`AnthropicCacheOptions`), retry/backoff.
   - `toon/`, `logger/`, `action/` — output formatting, call logging, action tracking.
 
-`mcp/` — Same capabilities re-exposed to **external** Claude clients (Claude Desktop / Claude.ai) via `spring-ai-starter-mcp-server-webmvc` at `/mcp/sse` (STREAMABLE protocol). One adapter class per domain: `McpTrainingTools`, `McpSchedulingTools`, `McpCoachTools`, `McpClubTools`, `McpGazetteTools`, `McpGoalTools`, `McpHistoryTools`, `McpPlanTools`, `McpProfileTools`, `McpRaceTools`, `McpZoneTools`, `McpAnalyticsTools`. `McpServerConfig` registers them. `mcp/render/` produces markdown reports (PMC, power curve, FRI, week schedule, session summary, volume, gazette PDFs).
+`mcp/` — Same capabilities re-exposed to **external** Claude clients (Claude Desktop / Claude.ai) via `spring-ai-starter-mcp-server-webmvc` at `/mcp/sse` (STREAMABLE protocol). One adapter class per domain: `McpTrainingTools`, `McpSchedulingTools`, `McpCoachTools`, `McpClubTools`, `McpGoalTools`, `McpHistoryTools`, `McpPlanTools`, `McpProfileTools`, `McpRaceTools`, `McpZoneTools`, `McpAnalyticsTools`. `McpServerConfig` registers them. `mcp/render/` produces markdown reports (PMC, power curve, FRI, week schedule, session summary, volume, gazette PDFs).
 
 `training/` — `Training` (polymorphic: `CyclingTraining`, `RunningTraining`, `SwimmingTraining`, `BrickTraining`), `WorkoutElement` (with `BlockType`: WARMUP / INTERVAL / STEADY / RAMP / FREE / COOLDOWN), `WorkoutElementFlattener`, `TrainingService`, `TrainingAccessService`, `TrainingController`. Sub-packages: `history/` (executed sessions, PMC, metrics), `metrics/` (TSS/IF/NP), `zone/` (zone systems per sport), `group/` (training groups), `received/` (Strava-imported sessions).
 

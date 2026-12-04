@@ -32,7 +32,7 @@ interface ReactionRow {
             [class.active]="r.active"
             (click)="onToggle(r.emoji)"
             [attr.aria-pressed]="r.active"
-            [attr.aria-label]="'react with ' + r.emoji"
+            [attr.aria-label]="r.emoji"
           >
             <span class="emoji">{{ r.glyph }}</span>
             @if (r.count > 0) {
@@ -78,52 +78,63 @@ interface ReactionRow {
       flex-wrap: wrap;
       align-items: center;
       gap: 4px;
-      margin-top: var(--space-xs);
     }
     .reaction-chip {
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      padding: 2px 8px;
-      border-radius: 999px;
-      border: none;
-      background: var(--surface-elevated);
+      padding: 0 8px;
+      min-height: 26px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--glass-border);
+      background: none;
       color: var(--text-color);
-      font-size: var(--text-xs);
-      cursor: pointer;
+      font: inherit;
+      font-size: var(--text-sm);
       line-height: 1;
-      min-height: 22px;
+      cursor: pointer;
+      transition:
+        border-color var(--transition-fast),
+        background var(--transition-fast);
     }
     .reaction-chip:hover {
-      background: var(--glass-bg);
+      border-color: var(--overlay-25);
     }
     .reaction-chip.active {
       background: var(--accent-subtle);
-      color: var(--accent-text);
+      border-color: var(--accent-border);
     }
     .reaction-chip .emoji {
       font-size: 13px;
     }
     .reaction-chip .count {
-      font-size: 10px;
+      font-size: var(--text-sm);
+      font-weight: var(--weight-medium);
       font-variant-numeric: tabular-nums;
-      opacity: 0.8;
+      color: var(--text-muted);
+    }
+    .reaction-chip.active .count {
+      color: var(--accent-text);
     }
     .reaction-add {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      border: 1px dashed var(--glass-border);
+      width: 28px;
+      height: 26px;
+      border-radius: var(--radius-pill);
+      border: none;
       background: transparent;
-      color: var(--text-muted);
+      color: var(--text-dim);
+      font-size: var(--text-base);
       cursor: pointer;
+      transition:
+        color var(--transition-fast),
+        background var(--transition-fast);
     }
     .reaction-add:hover {
-      color: var(--accent-text);
-      border-color: var(--accent-color);
+      color: var(--text-color);
+      background: var(--overlay-5);
     }
   `,
 })

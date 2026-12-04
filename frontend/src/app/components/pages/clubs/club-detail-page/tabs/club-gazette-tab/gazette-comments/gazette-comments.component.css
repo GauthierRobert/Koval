@@ -1,33 +1,49 @@
 .comments {
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
-  margin-top: var(--space-lg);
-  padding: var(--card-padding);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-lg);
-  background: var(--glass-bg);
+  gap: 12px;
+  padding: var(--space-lg) 0;
+}
+
+.comments__title {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  color: var(--text-color);
 }
 
 .empty {
   margin: 0;
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   color: var(--text-muted);
 }
 
 .comment-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
+  gap: var(--space-md);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .comment {
-  padding: var(--space-sm) var(--space-md);
-  border-radius: var(--radius-md);
-  background: var(--overlay-5);
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  column-gap: 10px;
+}
+
+.avatar {
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--overlay-8);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--text-muted);
 }
 
 .comment-hdr {
@@ -39,7 +55,7 @@
 
 .author {
   font-size: var(--text-sm);
-  font-weight: 700;
+  font-weight: var(--weight-semibold);
   color: var(--text-color);
 }
 
@@ -49,28 +65,22 @@
 }
 
 .text {
-  margin: var(--space-xs) 0 0;
-  font-size: var(--text-sm);
+  margin: 2px 0 0;
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
   color: var(--text-color);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
+.composer {
+  margin-top: var(--space-xs);
+}
+
 .composer textarea {
   width: 100%;
   box-sizing: border-box;
-  padding: 10px 12px;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-sm);
-  background-color: var(--surface-elevated);
-  color: var(--text-color);
-  font: inherit;
-  font-size: var(--text-sm);
   resize: vertical;
-}
-
-.composer textarea:focus-visible {
-  border-color: var(--accent-color);
 }
 
 .composer-foot {
@@ -79,19 +89,10 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-sm);
-  margin-top: var(--space-xs);
+  margin-top: var(--space-sm);
 }
 
 .hint {
   font-size: var(--text-xs);
   color: var(--text-dim);
-}
-
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
 }

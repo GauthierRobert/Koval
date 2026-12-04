@@ -2,153 +2,96 @@ import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from 
 import { CommonModule } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ClubFeedEventResponse, ReactionEmoji } from '../../../../../../../services/club.service';
-import { SportIconComponent } from '../../../../../../shared/sport-icon/sport-icon.component';
 import { FeedReactionBarComponent } from '../../../../../../shared/feed-reaction-bar/feed-reaction-bar.component';
 import { uiLocale } from '../../../../../../../utils/locale.util';
 
 @Component({
   selector: 'app-feed-next-goal-card',
   standalone: true,
-  imports: [CommonModule, TranslatePipe, SportIconComponent, FeedReactionBarComponent],
+  imports: [CommonModule, TranslatePipe, FeedReactionBarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="feed-card feed-card--goal">
-      <div class="goal-header">
-        <div class="goal-flag">
+    <article class="fc">
+      <header class="fc-head">
+        <span class="fc-avatar fc-avatar--icon" aria-hidden="true">
           <svg
-            width="14"
-            height="14"
+            width="18"
+            height="18"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
             stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
           >
             <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
             <line x1="4" y1="22" x2="4" y2="15" />
           </svg>
+        </span>
+        <div class="fc-who">
+          <span class="fc-name">{{ event.goalTitle }}</span>
+          <span class="fc-sub">
+            {{ 'CLUB_FEED.NEXT_GOAL' | translate }}
+            @if (event.goalDate) {
+              · {{ formatDate(event.goalDate) }}
+            }
+            @if (event.goalLocation) {
+              · {{ event.goalLocation }}
+            }
+          </span>
         </div>
-        <span class="goal-label">{{ 'CLUB_FEED.NEXT_GOAL' | translate }}</span>
-        <span class="goal-countdown">{{ daysUntil }} {{ 'CLUB_FEED.DAYS' | translate }}</span>
-      </div>
-      <div class="goal-info">
-        <app-sport-icon [sport]="$any(event.goalSport ?? 'RUNNING')" [size]="16" />
-        <span class="goal-title">{{ event.goalTitle }}</span>
-      </div>
-      @if (event.goalDate) {
-        <span class="goal-date">{{ formatDate(event.goalDate) }}</span>
-      }
-      @if (event.goalLocation) {
-        <span class="goal-location">{{ event.goalLocation }}</span>
-      }
+        <span class="countdown">
+          <strong>{{ daysUntil }}</strong> {{ 'CLUB_FEED.DAYS' | translate }}
+        </span>
+      </header>
+
       @if (event.engagedAthletes && event.engagedAthletes.length > 0) {
-        <div class="goal-athletes">
-          <div class="avatar-stack">
+        <div class="athletes">
+          <span class="fc-stack" aria-hidden="true">
             @for (a of event.engagedAthletes.slice(0, 5); track a.userId) {
-              <div class="avatar-circle" [title]="a.displayName">
+              <span [title]="a.displayName">
                 @if (a.profilePicture) {
-                  <img [src]="a.profilePicture" [alt]="a.displayName" />
+                  <img [src]="a.profilePicture" alt="" />
                 } @else {
                   {{ a.displayName.charAt(0).toUpperCase() }}
                 }
-              </div>
+              </span>
             }
-          </div>
-          <span class="athlete-count"
+          </span>
+          <span class="athletes-label"
             >{{ event.engagedAthletes.length }} {{ 'CLUB_FEED.ATHLETES_ENGAGED' | translate }}</span
           >
         </div>
       }
 
-      <app-feed-reaction-bar
-        [reactions]="event.reactions"
-        [currentUserId]="currentUserId"
-        (toggled)="reacted.emit({ eventId: event.id, emoji: $event })"
-      />
-    </div>
+      <footer class="fc-foot">
+        <app-feed-reaction-bar
+          [reactions]="event.reactions"
+          [currentUserId]="currentUserId"
+          (toggled)="reacted.emit({ eventId: event.id, emoji: $event })"
+        />
+      </footer>
+    </article>
   `,
+  styleUrls: ['./feed-card.css'],
   styles: `
-    .feed-card--goal {
-      background: var(--glass-bg);
-      border-radius: var(--radius-md);
-      padding: var(--space-md);
-    }
-    .goal-header {
-      display: flex;
-      align-items: center;
-      gap: var(--space-sm);
-      margin-bottom: var(--space-sm);
-    }
-    .goal-flag {
-      color: var(--dev-accent-color);
-      display: flex;
-    }
-    .goal-label {
-      font-size: 9px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--dev-accent-color);
-      flex: 1;
-    }
-    .goal-countdown {
-      font-size: var(--text-sm);
-      font-weight: 700;
-      color: var(--accent-text);
-    }
-    .goal-info {
-      display: flex;
-      align-items: center;
-      gap: var(--space-xs);
-      margin-bottom: 4px;
-    }
-    .goal-title {
-      font-size: var(--text-sm);
-      font-weight: 600;
-      color: var(--text-color);
-    }
-    .goal-date,
-    .goal-location {
-      display: block;
-      font-size: var(--text-xs);
-      color: var(--text-muted);
-    }
-    .goal-athletes {
-      display: flex;
-      align-items: center;
-      gap: var(--space-sm);
-      margin-top: var(--space-sm);
-    }
-    .avatar-stack {
-      display: flex;
-    }
-    .avatar-circle {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      background: var(--surface-elevated);
-      border: 2px solid var(--bg-color);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 9px;
-      font-weight: 600;
-      color: var(--text-muted);
-      margin-left: -6px;
-      overflow: hidden;
+    .countdown {
       flex-shrink: 0;
+      font-size: var(--text-sm);
+      color: var(--text-muted);
+      white-space: nowrap;
     }
-    .avatar-circle:first-child {
-      margin-left: 0;
+    .countdown strong {
+      font-size: var(--text-lg);
+      font-weight: var(--weight-bold);
+      color: var(--text-color);
+      font-variant-numeric: tabular-nums;
     }
-    .avatar-circle img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
+    .athletes {
+      display: flex;
+      align-items: center;
+      gap: 10px;
     }
-    .athlete-count {
-      font-size: var(--text-xs);
+    .athletes-label {
+      font-size: var(--text-sm);
       color: var(--text-muted);
     }
   `,
@@ -166,8 +109,7 @@ export class FeedNextGoalCardComponent {
 
   formatDate(dateStr: string): string {
     return new Date(dateStr).toLocaleDateString(uiLocale(), {
-      weekday: 'long',
-      month: 'long',
+      month: 'short',
       day: 'numeric',
       year: 'numeric',
     });
