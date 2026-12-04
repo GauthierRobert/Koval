@@ -1,0 +1,80 @@
+<section class="ws glass" aria-labelledby="ws-title">
+  <header class="ws-head">
+    <div class="ws-summary">
+      <h2 id="ws-title" class="section-label">{{ 'DASHBOARD.WEEK_TITLE' | translate }}</h2>
+      <span class="ws-total mono">
+        <strong>{{ duration(view.progress.doneSeconds) }}</strong>
+        @if (view.progress.plannedSeconds > 0) {
+          <span class="ws-of">
+            {{
+              'DASHBOARD.WEEK_OF_PLANNED'
+                | translate: { planned: duration(view.progress.plannedSeconds) }
+            }}
+          </span>
+        }
+      </span>
+    </div>
+    <div
+      class="ws-bar"
+      role="progressbar"
+      aria-valuemin="0"
+      [attr.aria-valuemax]="view.progress.plannedSeconds || view.progress.doneSeconds"
+      [attr.aria-valuenow]="view.progress.doneSeconds"
+      [attr.aria-label]="'DASHBOARD.WEEK_PROGRESS_ARIA' | translate"
+    >
+      @for (s of view.progress.bySport; track s.sport) {
+        <span [style.width.%]="s.pct" [style.background]="sportColor(s.sport)"></span>
+      }
+    </div>
+  </header>
+
+  <ol class="ws-days">
+    @for (day of view.days; track day.key) {
+      <li class="ws-day" [class.is-today]="day.isToday">
+        <div class="ws-day-head">
+          <span class="ws-dow mono">{{ day.date | date: 'EEE d' }}</span>
+          @if (day.isToday) {
+            <span class="ui-tag ui-tag--accent">{{ 'DASHBOARD.WEEK_TODAY' | translate }}</span>
+          }
+        </div>
+        @for (item of day.items; track item.id) {
+          <button
+            type="button"
+            class="ws-item"
+            [attr.data-kind]="item.kind"
+            [style.--ws-sport]="sportColor(item.sport)"
+            (click)="open(item)"
+          >
+            <span class="ws-item-title">
+              <span class="ws-dot" aria-hidden="true"></span>
+              <span class="ws-name">{{
+                item.title || ('DASHBOARD.DEFAULT_WORKOUT_TITLE' | translate)
+              }}</span>
+            </span>
+            <span class="ws-item-meta mono">
+              <span>{{ item.seconds > 0 ? duration(item.seconds) : '' }}</span>
+              <span class="ws-status">
+                @if (item.kind === 'done' || item.kind === 'unplanned') {
+                  <svg
+                    width="12"
+                    height="12"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    aria-hidden="true"
+                  >
+                    <path d="M5 12l5 5L20 7" />
+                  </svg>
+                }
+                {{ statusKeys[item.kind] | translate }}
+              </span>
+            </span>
+          </button>
+        } @empty {
+          <span class="ws-rest">{{ 'DASHBOARD.WEEK_REST' | translate }}</span>
+        }
+      </li>
+    }
+  </ol>
+</section>

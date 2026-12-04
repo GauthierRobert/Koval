@@ -136,6 +136,7 @@ public class SessionService {
         session.setNolioActivityId(update ? existing.getNolioActivityId() : null);
         session.setPolarActivityId(update ? existing.getPolarActivityId() : null);
         session.setSuuntoActivityId(update ? existing.getSuuntoActivityId() : null);
+        session.setCorosActivityId(update ? existing.getCorosActivityId() : null);
         session.setClubSessionId(update ? existing.getClubSessionId() : null);
         session.setRaceId(update ? existing.getRaceId() : null);
         session.setRaceRole(update ? existing.getRaceRole() : null);

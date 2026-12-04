@@ -1,0 +1,183 @@
+openapi: 3.1.0
+info:
+  title: Training Planner - Garmin Integration API
+  version: 1.0.0
+  description: >
+    Garmin Connect Developer Program integration: OAuth 2.0 (PKCE) account linking, activity
+    import by push notification (summary + FIT file), and workout auto-push via the Training API.
+    Links made with the retired OAuth 1.0a flow report `linkedAccounts.garmin = false` and must
+    reconnect.
+
+servers:
+  - url: http://localhost:8080
+
+security:
+  - bearerAuth: []
+
+paths:
+  /api/integration/garmin:
+    delete:
+      operationId: disconnectGarmin
+      summary: Disconnect Garmin
+      description: Deregisters the user at Garmin (best effort) and clears the stored tokens.
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                type: object
+
+  /api/integration/garmin/auth:
+    get:
+      operationId: getGarminAuthUrl
+      summary: Get the Garmin OAuth 2.0 authorization URL for account linking
+      description: >
+        The URL carries a `state` signed for the caller and the PKCE S256 `code_challenge`
+        (the verifier is derived server-side from the state, nothing is stored).
+      responses:
+        "200":
+          description: Authorization URL
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  authUrl:
+                    type: string
+        "400":
+          description: Garmin integration is not configured
+
+  /api/integration/garmin/callback:
+    post:
+      operationId: completeGarminOAuth
+      summary: Complete the OAuth flow and link Garmin to the authenticated account
+      parameters:
+        - name: code
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: state
+          in: query
+          required: true
+          description: >
+            The signed `state` Garmin echoed back, as issued by GET /api/integration/garmin/auth
+            to the same user (valid 30 minutes).
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                type: object
+        "400":
+          description: INVALID_OAUTH_STATE (state missing, tampered, expired or issued to another user)
+
+  /api/integration/garmin/import-history:
+    post:
+      operationId: requestGarminBackfill
+      summary: Ask Garmin to re-send the last 30 days of activities
+      description: >
+        Nothing is imported synchronously: Garmin delivers the activities later through the
+        webhook. Garmin refuses the request when the app's access tier has no historical data.
+      responses:
+        "202":
+          description: Garmin accepted the backfill request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BackfillResult"
+        "409":
+          description: Garmin refused the backfill request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BackfillResult"
+
+  /api/integration/garmin/auto-push:
+    put:
+      operationId: setGarminAutoPush
+      summary: Toggle auto-push of scheduled workouts to Garmin Connect (Training API)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                enabled:
+                  type: boolean
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                type: object
+        "400":
+          description: GARMIN_NOT_CONNECTED
+
+  /api/integration/garmin/webhook:
+    post:
+      operationId: receiveGarminNotification
+      summary: Receive a Garmin push notification (unauthenticated, called by Garmin)
+      description: >
+        Register this URL for the activities, activityFiles, deregistrations and
+        userPermissionsChange feeds in the Garmin Developer Portal. Garmin does not sign
+        notifications: when `GARMIN_WEBHOOK_TOKEN` is configured the URL must carry it as
+        `?token=`. Processing runs asynchronously after the 200. `activityFiles` callback URLs
+        are only followed on https://apis.garmin.com/wellness-api/rest/activityFile.
+      security: []
+      parameters:
+        - name: token
+          in: query
+          required: false
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                activities:
+                  type: array
+                  items:
+                    type: object
+                activityFiles:
+                  type: array
+                  items:
+                    type: object
+                deregistrations:
+                  type: array
+                  items:
+                    type: object
+                userPermissionsChange:
+                  type: array
+                  items:
+                    type: object
+      responses:
+        "200":
+          description: Acknowledged (entries for unknown users are ignored)
+        "400":
+          description: Body is not a JSON object
+        "401":
+          description: Token missing or wrong (only when GARMIN_WEBHOOK_TOKEN is configured)
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    BackfillResult:
+      type: object
+      properties:
+        accepted:
+          type: boolean

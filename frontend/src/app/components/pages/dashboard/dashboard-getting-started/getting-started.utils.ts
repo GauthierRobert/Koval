@@ -18,7 +18,7 @@ export interface GettingStartedInput {
   goalCount: number;
 }
 
-const DEVICE_ACCOUNTS = ['strava', 'garmin', 'polar', 'suunto', 'zwift'] as const;
+const DEVICE_ACCOUNTS = ['strava', 'garmin', 'polar', 'suunto', 'coros', 'zwift'] as const;
 
 /** Build the ordered onboarding checklist from what the account already has. */
 export function buildGettingStartedSteps(input: GettingStartedInput): GettingStartedStep[] {

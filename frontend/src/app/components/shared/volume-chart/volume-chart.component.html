@@ -1,0 +1,27 @@
+<div class="vc">
+  <canvas
+    #canvas
+    class="vc-canvas"
+    role="img"
+    [attr.aria-label]="'VOLUME_CHART.ARIA' | translate"
+    (mousemove)="onPointer($event.clientX)"
+    (mouseleave)="onLeave()"
+    (touchstart)="onTouch($event)"
+    (touchmove)="onTouch($event)"
+    (touchend)="onLeave()"
+  ></canvas>
+  <ul class="vc-legend">
+    @for (s of sports; track s.sport) {
+      <li>
+        <span class="vc-swatch" [style.background]="s.colorVar" aria-hidden="true"></span>
+        {{ s.labelKey | translate }}
+      </li>
+    }
+    @if (fitness?.length) {
+      <li>
+        <span class="vc-swatch vc-swatch--line" aria-hidden="true"></span>
+        {{ 'VOLUME_CHART.FITNESS' | translate }}
+      </li>
+    }
+  </ul>
+</div>

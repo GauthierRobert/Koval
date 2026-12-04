@@ -2,151 +2,105 @@
   display: block;
 }
 
-.activity-tile {
-  position: relative;
-  padding: 16px 18px 18px;
+.la {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  height: 100%;
+  box-sizing: border-box;
+  padding: var(--space-lg);
   border-radius: var(--radius-xl);
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
 }
 
-.activity-tile::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  border: 1px solid color-mix(in oklch, var(--accent-color) 18%, transparent);
+.la-head {
+  margin: 0;
+  align-items: center;
 }
 
-.activity-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-  flex-wrap: wrap;
+.la-head h2 {
+  margin: 0;
 }
 
-.activity-head-text {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  flex: 1;
-}
-
-.eyebrow {
-  font-family: var(--font-body);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+.la-date {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
   color: var(--text-dim);
 }
-.eyebrow--accent {
-  color: var(--accent-text);
-}
 
-.activity-title {
-  margin: 2px 0 0;
-  font-family: var(--font-display);
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: -0.015em;
+.la-identity {
   display: flex;
   align-items: center;
-  gap: 8px;
-  color: var(--text-color);
-}
-
-.activity-title span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  gap: var(--space-sm);
   min-width: 0;
 }
 
-.ghost-btn {
-  background: transparent;
-  color: var(--text-color);
-  border: 1px solid var(--glass-border);
-  padding: 7px 12px;
-  border-radius: var(--radius-md);
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: all 0.2s var(--ease-spring-gentle);
-  flex-shrink: 0;
-}
-
-.ghost-btn:hover {
-  border-color: color-mix(in oklch, var(--accent-color) 35%, transparent);
-  color: var(--accent-text);
-  background: var(--accent-subtle);
-}
-
-.activity-chart {
-  cursor: pointer;
-  transition: opacity 0.2s var(--ease-spring-gentle);
-  background: var(--overlay-3);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-sm);
-  padding: 8px 4px 4px;
-  height: 96px;
-  display: flex;
-  flex-direction: column;
-}
-
-.activity-chart > * {
-  flex: 1 1 0;
-  min-height: 0;
-}
-
-.activity-chart:hover {
-  opacity: 0.85;
-}
-
-.activity-stats {
+.la-icon {
+  --la-sport: var(--accent-color);
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  gap: 8px;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--la-sport) 14%, transparent);
+  color: var(--la-sport);
 }
 
-.stat-cell {
-  background: var(--overlay-3);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-sm);
-  padding: 8px 10px;
+.la-title {
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  color: var(--text-color);
+}
+
+.la-chart {
+  height: 88px;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.la-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-md) var(--space-sm);
+  margin: 0;
+}
+
+.la-stats div {
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
-.stat-label {
-  font-size: 9px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+.la-stats dt {
+  font-size: var(--text-xs);
   color: var(--text-dim);
-  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
 }
 
-.stat-value {
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+.la-stats dd {
+  margin: 0;
+  font-size: var(--text-lg);
   color: var(--text-color);
 }
 
-.stat-value.accent {
-  color: var(--accent-text);
+.la-stats small {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
 }
-.stat-value small {
-  font-size: 10px;
-  color: var(--text-dim);
-  font-weight: 400;
-  margin-left: 2px;
+
+.la-cta {
+  min-height: 44px;
+  margin-top: auto;
+}
+
+@media (max-width: 480px) {
+  .la {
+    padding: var(--space-md);
+  }
 }

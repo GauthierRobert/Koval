@@ -16,12 +16,20 @@ import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.compon
 import { SessionData, SessionSummary } from '../../../../models/session-types.model';
 import { formatTimeHMS } from '../../../shared/format/format.utils';
 import { VolumeEntry } from '../../../../services/analytics.service';
-import { DashboardVolumeChartComponent } from '../../dashboard/dashboard-volume-chart/dashboard-volume-chart.component';
+import { VolumeChartComponent } from '../../../shared/volume-chart/volume-chart.component';
+import { VolumeMetricToggleComponent } from '../../../shared/volume-chart/volume-metric-toggle.component';
+import { VolumeMetric } from '../../../shared/volume-chart/volume-chart.utils';
 
 @Component({
   selector: 'app-coach-performance-tab',
   standalone: true,
-  imports: [CommonModule, TranslatePipe, SportIconComponent, DashboardVolumeChartComponent],
+  imports: [
+    CommonModule,
+    TranslatePipe,
+    SportIconComponent,
+    VolumeChartComponent,
+    VolumeMetricToggleComponent,
+  ],
   templateUrl: './coach-performance-tab.component.html',
   styleUrl: './coach-performance-tab.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -47,7 +55,7 @@ export class CoachPerformanceTabComponent {
   @Output() openSessionAnalysis = new EventEmitter<SessionData>();
   @Output() assignWorkout = new EventEmitter<void>();
 
-  volumeMetric: 'time' | 'tss' | 'distance' = 'time';
+  volumeMetric: VolumeMetric = 'time';
 
   private readonly translate = inject(TranslateService);
 

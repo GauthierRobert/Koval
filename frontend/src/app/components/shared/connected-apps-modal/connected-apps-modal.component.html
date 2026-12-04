@@ -135,12 +135,7 @@
               {{ 'SETTINGS.BTN_UNLINK' | translate }}
             </button>
           } @else {
-            <button
-              class="connect-btn"
-              [disabled]="isProd"
-              [title]="isProd ? ('SETTINGS.COMING_SOON' | translate) : ''"
-              (click)="connectGarmin()"
-            >
+            <button class="connect-btn" (click)="connectGarmin()">
               {{ 'SETTINGS.BTN_CONNECT' | translate }}
             </button>
           }
@@ -209,6 +204,55 @@
 
         <!-- Polar is import-only: the Polar AccessLink API has no endpoint to create planned
              workouts, so there is no auto-push toggle here (unlike Garmin/Suunto). -->
+
+        <!-- COROS (import-only until COROS publishes its workout push format to partners) -->
+        <div class="linked-app-row">
+          <div class="app-info">
+            <svg
+              class="app-icon coros"
+              viewBox="0 0 24 24"
+              width="20"
+              height="20"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="10" fill="none" stroke="#E4002B" stroke-width="2.5" />
+              <circle cx="12" cy="12" r="3.5" fill="#E4002B" />
+            </svg>
+            <div class="app-details">
+              <span class="app-name">COROS</span>
+              <span class="app-status" [class.connected]="user.linkedAccounts?.coros">
+                {{
+                  (user.linkedAccounts?.coros
+                    ? 'SETTINGS.APP_CONNECTED'
+                    : 'SETTINGS.APP_NOT_CONNECTED'
+                  ) | translate
+                }}
+              </span>
+            </div>
+          </div>
+          @if (user.linkedAccounts?.coros) {
+            <div class="app-actions">
+              <button
+                class="connect-btn"
+                [disabled]="(corosImporting$ | async) ?? false"
+                (click)="importCorosHistory()"
+              >
+                {{
+                  (corosImporting$ | async)
+                    ? ('SETTINGS.COROS_IMPORTING' | translate)
+                    : ('SETTINGS.COROS_IMPORT_HISTORY' | translate)
+                }}
+              </button>
+              <button class="unlink-btn" [disabled]="unlinking" (click)="unlinkApp('coros')">
+                {{ 'SETTINGS.BTN_UNLINK' | translate }}
+              </button>
+            </div>
+          } @else {
+            <button class="connect-btn" (click)="connectCoros()">
+              {{ 'SETTINGS.BTN_CONNECT' | translate }}
+            </button>
+          }
+        </div>
 
         <!-- Suunto -->
         <div class="linked-app-row">
@@ -369,6 +413,9 @@
             </label>
           </div>
         }
+
+        <!-- Nolio: user's own API app -->
+        <app-nolio-personal-app />
       </div>
     }
   </div>

@@ -24,6 +24,7 @@ import { SwimMetaChipsComponent } from '../../swim-meta/swim-meta-chips.componen
 import { SetMarkComponent } from '../set-mark/set-mark.component';
 import { SetMark, computeSetMarks } from '../set-brackets.util';
 import { SportType } from '../../../../services/zone';
+import { pauseBarIntensities } from '../workout-visualization.utils';
 
 @Component({
   selector: 'app-workout-chart-bar',
@@ -159,9 +160,24 @@ export class WorkoutChartBarComponent implements AfterViewInit, OnDestroy {
     return (this.getEstimatedBlockDuration(block) / totalDuration) * 100;
   }
 
-  getBlockHeight(block: WorkoutBlock): number {
+  private pauseIntensitiesFor: WorkoutBlock[] | null = null;
+  private pauseIntensitiesCache: (number | null)[] = [];
+
+  /** Group mean intensity per PAUSE bar (aligned with displayFlatBlocks), recomputed only when blocks change. */
+  private get pauseIntensities(): (number | null)[] {
+    if (this.pauseIntensitiesFor !== this.blocks) {
+      this.pauseIntensitiesFor = this.blocks;
+      this.pauseIntensitiesCache = pauseBarIntensities(this.blocks);
+    }
+    return this.pauseIntensitiesCache;
+  }
+
+  getBlockHeight(block: WorkoutBlock, index?: number): number {
     const maxI = this.getMaxIntensity();
-    if (block.type === 'PAUSE') return 100;
+    if (block.type === 'PAUSE') {
+      const groupIntensity = index !== undefined ? this.pauseIntensities[index] : null;
+      return groupIntensity ? (groupIntensity / maxI) * 100 : 100;
+    }
     if (block.type === 'FREE') return (65 / maxI) * 100;
     if (block.type === 'TRANSITION') return (30 / maxI) * 100;
 

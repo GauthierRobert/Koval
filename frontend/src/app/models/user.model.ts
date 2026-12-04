@@ -50,6 +50,7 @@ export interface User {
     garmin: boolean;
     polar: boolean;
     suunto: boolean;
+    coros?: boolean;
     zwift: boolean;
     nolioWrite: boolean;
   };

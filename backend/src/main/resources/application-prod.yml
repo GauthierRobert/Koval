@@ -29,6 +29,14 @@ garmin:
   consumer-key: ${GARMIN_CONSUMER_KEY:}
   consumer-secret: ${GARMIN_CONSUMER_SECRET:}
   redirect-uri: ${GARMIN_REDIRECT_URI:}
+  webhook-token: ${GARMIN_WEBHOOK_TOKEN:}
+
+coros:
+  client-id: ${COROS_CLIENT_ID:}
+  client-secret: ${COROS_CLIENT_SECRET:}
+  redirect-uri: ${COROS_REDIRECT_URI:}
+  base-url: ${COROS_BASE_URL:https://open.coros.com}
+  fit-host-suffix: ${COROS_FIT_HOST_SUFFIX:coros.com}
 
 polar:
   client-id: ${POLAR_CLIENT_ID:}

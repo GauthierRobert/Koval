@@ -12,7 +12,7 @@ import java.security.SecureRandom;
 import java.util.Base64;
 
 /**
- * Encrypts third-party OAuth tokens (Strava, Garmin, Polar, Suunto, Zwift, Nolio) before they are
+ * Encrypts third-party OAuth tokens (Strava, Garmin, Polar, Suunto, COROS, Zwift, Nolio) before they are
  * stored on the {@link User} document, so a leaked database or backup does not hand out live access
  * to users' provider accounts.
  *

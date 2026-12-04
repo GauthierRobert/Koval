@@ -1,0 +1,40 @@
+<header class="dh">
+  <div class="dh-text">
+    <span class="section-label">
+      {{ today | date: 'EEEE d MMMM' }} · {{ 'DASHBOARD.WEEK_NUMBER' | translate: { week } }}
+    </span>
+    <h1 class="dh-title">
+      {{ greetingKey | translate }}
+      @if (userName) {
+        <span>, {{ userName }}</span>
+      }
+    </h1>
+    @if (formLabelKey || goalDays !== null) {
+      <ul class="ui-meta dh-status">
+        @if (formLabelKey) {
+          <li>{{ 'DASHBOARD.HEADER_FORM' | translate: { form: (formLabelKey | translate) } }}</li>
+        }
+        @if (goal && goalDays !== null) {
+          <li>
+            {{ 'DASHBOARD.HEADER_DAYS_TO_GOAL' | translate: { days: goalDays, goal: goal.title } }}
+          </li>
+        }
+      </ul>
+    }
+  </div>
+  <a class="btn-primary dh-cta" routerLink="/trainings/new">
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2.4"
+      stroke-linecap="round"
+      aria-hidden="true"
+    >
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+    {{ 'DASHBOARD.BTN_NEW_WORKOUT' | translate }}
+  </a>
+</header>

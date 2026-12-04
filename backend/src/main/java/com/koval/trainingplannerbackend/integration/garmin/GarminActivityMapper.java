@@ -8,7 +8,7 @@ import java.time.ZoneOffset;
 import java.util.Map;
 
 /**
- * Maps Garmin activity data to CompletedSession.
+ * Maps a Garmin {@code activities} (or {@code activityFiles}) push entry to a CompletedSession.
  */
 public class GarminActivityMapper {
 
@@ -36,6 +36,9 @@ public class GarminActivityMapper {
         Number avgSpeed = (Number) activity.get("averageSpeedInMetersPerSecond");
         if (avgSpeed != null) session.setAvgSpeed(avgSpeed.doubleValue());
 
+        Number distance = (Number) activity.get("distanceInMeters");
+        if (distance != null) session.setTotalDistance(distance.doubleValue());
+
         // Store Garmin activity ID for deduplication
         Object activityId = activity.get("activityId");
         if (activityId != null) {
@@ -47,7 +50,7 @@ public class GarminActivityMapper {
 
     private String mapSportType(Map<String, Object> activity) {
         String type = stringOrDefault(activity, "activityType", "").toUpperCase();
-        if (type.contains("CYCLING") || type.contains("BIKING")) return "CYCLING";
+        if (type.contains("CYCLING") || type.contains("BIKING") || type.contains("RIDE")) return "CYCLING";
         if (type.contains("RUNNING") || type.contains("TRAIL")) return "RUNNING";
         if (type.contains("SWIMMING") || type.contains("POOL") || type.contains("OPEN_WATER")) return "SWIMMING";
         return "OTHER";

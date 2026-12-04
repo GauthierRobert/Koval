@@ -290,6 +290,26 @@
   display: none;
 }
 
+/* The preview is short and sits under the sticky header (z-index 20), which would hide a
+   tooltip drawn above a tall bar. Anchor tooltips to the full-height bar wrapper and open
+   them downward from the top of the chart, so they always stay inside the preview. */
+.preview-chart-host ::ng-deep .bar-container {
+  position: static;
+}
+
+.preview-chart-host ::ng-deep .block-tooltip,
+.preview-chart-host ::ng-deep .block-tooltip.tooltip-below {
+  top: 0;
+  bottom: auto;
+  padding: 8px 10px;
+  min-width: 130px;
+}
+
+.preview-chart-host ::ng-deep .bar-container:hover .block-tooltip,
+.preview-chart-host ::ng-deep .bar-container.active .block-tooltip {
+  transform: translateX(-50%) translateY(4px);
+}
+
 .preview-empty {
   display: flex;
   flex-direction: column;

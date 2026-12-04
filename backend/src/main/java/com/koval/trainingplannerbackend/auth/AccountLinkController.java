@@ -53,13 +53,6 @@ public class AccountLinkController {
         return ResponseEntity.ok(userResponseMapper.userToMap(user));
     }
 
-    @DeleteMapping("/link/garmin")
-    public ResponseEntity<Map<String, Object>> unlinkGarmin() {
-        String userId = SecurityUtils.getCurrentUserId();
-        User user = accountLinkingService.unlinkGarmin(userId);
-        return ResponseEntity.ok(userResponseMapper.userToMap(user));
-    }
-
     @DeleteMapping("/link/polar")
     public ResponseEntity<Map<String, Object>> unlinkPolar() {
         String userId = SecurityUtils.getCurrentUserId();

@@ -85,11 +85,15 @@ public class User {
     // fetch activities older than this, so re-clicking a range never re-scans it.
     private LocalDateTime stravaOldestImportedAt;
 
-    // Garmin tokens (OAuth 1.0a)
+    // Garmin Connect Developer Program (OAuth 2.0 PKCE). A connection only counts when a refresh
+    // token is stored: links made with the retired OAuth 1.0a flow (access token + secret, no
+    // refresh token) must reconnect once. garminAccessTokenSecret is kept only to clear it.
     @Indexed(unique = true, sparse = true)
     private String garminUserId;
     private String garminAccessToken;
     private String garminAccessTokenSecret;
+    private String garminRefreshToken;
+    private Long garminTokenExpiresAt;
     private LocalDateTime garminLastSyncAt;
     private Boolean garminAutoPushWorkouts = false;
 
@@ -109,6 +113,14 @@ public class User {
     private Long suuntoTokenExpiresAt;
     private LocalDateTime suuntoLastSyncAt;
     private Boolean suuntoAutoPushWorkouts = false;
+
+    // COROS Partner API (OAuth 2.0). corosOpenId is the per-user openId returned with the token.
+    @Indexed(unique = true, sparse = true)
+    private String corosOpenId;
+    private String corosAccessToken;
+    private String corosRefreshToken;
+    private Long corosTokenExpiresAt;
+    private LocalDateTime corosLastSyncAt;
 
     // Zwift tokens (unofficial API)
     @Indexed(unique = true, sparse = true)
@@ -149,6 +161,15 @@ public class User {
 
     public String getGarminAccessTokenSecret() { return TokenCipher.open(garminAccessTokenSecret); }
     public void setGarminAccessTokenSecret(String value) { this.garminAccessTokenSecret = TokenCipher.seal(value); }
+
+    public String getGarminRefreshToken() { return TokenCipher.open(garminRefreshToken); }
+    public void setGarminRefreshToken(String value) { this.garminRefreshToken = TokenCipher.seal(value); }
+
+    public String getCorosAccessToken() { return TokenCipher.open(corosAccessToken); }
+    public void setCorosAccessToken(String value) { this.corosAccessToken = TokenCipher.seal(value); }
+
+    public String getCorosRefreshToken() { return TokenCipher.open(corosRefreshToken); }
+    public void setCorosRefreshToken(String value) { this.corosRefreshToken = TokenCipher.seal(value); }
 
     public String getPolarAccessToken() { return TokenCipher.open(polarAccessToken); }
     public void setPolarAccessToken(String value) { this.polarAccessToken = TokenCipher.seal(value); }

@@ -114,6 +114,9 @@ public class CompletedSession {
     @Indexed(unique = true, sparse = true)
     private String suuntoActivityId;
 
+    @Indexed(unique = true, sparse = true)
+    private String corosActivityId;
+
     public record BlockSummary(
             String label,
             String type,

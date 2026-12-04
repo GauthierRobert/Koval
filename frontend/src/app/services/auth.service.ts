@@ -292,12 +292,6 @@ export class AuthService {
     return this.http.post<User>(url, {}).pipe(tap((user) => this.userSubject.next(user)));
   }
 
-  unlinkGarmin(): Observable<User> {
-    return this.http
-      .delete<User>(`${this.apiUrl}/link/garmin`)
-      .pipe(tap((user) => this.userSubject.next(user)));
-  }
-
   unlinkZwift(): Observable<User> {
     return this.http
       .delete<User>(`${this.apiUrl}/link/zwift`)

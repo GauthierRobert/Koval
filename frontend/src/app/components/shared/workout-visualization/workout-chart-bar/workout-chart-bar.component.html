@@ -19,7 +19,7 @@
         <div
           class="bar-container"
           [class.active]="activeIndex() === i"
-          [style.height.%]="getBlockHeight(block)"
+          [style.height.%]="getBlockHeight(block, i)"
         >
           <div
             class="block-bar"

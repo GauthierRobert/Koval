@@ -1,23 +1,20 @@
 @if (session$ | async; as fit) {
-  <div class="activity-tile glass">
-    <div class="activity-head">
-      <div class="activity-head-text">
-        <span class="eyebrow eyebrow--accent mono"
-          >{{ 'DASHBOARD.CARD_LATEST_ACTIVITY' | translate }} · {{ formatDate(fit.date) }}</span
-        >
-        <h3 class="activity-title">
-          <app-sport-icon [sport]="fit.sportType" [size]="16" />
-          <span>{{ fit.title }}</span>
-        </h3>
-      </div>
-      <button class="ghost-btn mono" (click)="openAnalysis(fit)">
-        {{ 'DASHBOARD.BTN_VIEW_ANALYSIS' | translate }}
-      </button>
+  <section class="la glass" aria-labelledby="la-title">
+    <header class="ui-head la-head">
+      <h2 class="section-label">{{ 'DASHBOARD.CARD_LATEST_ACTIVITY' | translate }}</h2>
+      <span class="la-date mono">{{ formatDate(fit.date) }}</span>
+    </header>
+
+    <div class="la-identity">
+      <span class="la-icon" [style.--la-sport]="sportColor(fit.sportType)" aria-hidden="true">
+        <app-sport-icon [sport]="fit.sportType" [size]="20" />
+      </span>
+      <h3 id="la-title" class="la-title">{{ fit.title }}</h3>
     </div>
 
     @if (chart$ | async; as chart) {
       @if (chart.records.length > 0) {
-        <div class="activity-chart" (click)="openAnalysis(fit)">
+        <div class="la-chart">
           <app-fit-timeseries-chart
             [records]="chart.records"
             [sportType]="chart.sportType"
@@ -36,29 +33,31 @@
       }
     }
 
-    <div class="activity-stats mono">
-      <div class="stat-cell">
-        <span class="stat-label">{{ 'DASHBOARD.STATS_DURATION' | translate }}</span>
-        <span class="stat-value">{{ formatDuration(movingSeconds(fit)) }}</span>
+    <dl class="la-stats">
+      <div>
+        <dt>{{ 'DASHBOARD.STATS_DURATION' | translate }}</dt>
+        <dd class="mono">{{ formatDuration(movingSeconds(fit)) }}</dd>
       </div>
-      <div class="stat-cell">
-        <span class="stat-label">{{ 'DASHBOARD.STATS_DISTANCE' | translate }}</span>
-        <span class="stat-value">{{ formatFitDistance(fit) }}</span>
+      <div>
+        <dt>{{ 'DASHBOARD.STATS_DISTANCE' | translate }}</dt>
+        <dd class="mono">{{ formatFitDistance(fit) }}</dd>
       </div>
       @if (fit.avgPower) {
-        <div class="stat-cell">
-          <span class="stat-label">{{ 'DASHBOARD.STATS_AVG_POWER' | translate }}</span>
-          <span class="stat-value accent"
-            >{{ fit.avgPower | number: '1.0-0' }}<small>W</small></span
-          >
+        <div>
+          <dt>{{ 'DASHBOARD.STATS_AVG_POWER' | translate }}</dt>
+          <dd class="mono">{{ fit.avgPower | number: '1.0-0' }}<small> W</small></dd>
         </div>
       }
       @if (fit.tss) {
-        <div class="stat-cell">
-          <span class="stat-label">{{ 'DASHBOARD.STATS_TSS' | translate }}</span>
-          <span class="stat-value">{{ fit.tss | number: '1.0-0' }}</span>
+        <div>
+          <dt>{{ 'DASHBOARD.STATS_TSS' | translate }}</dt>
+          <dd class="mono">{{ fit.tss | number: '1.0-0' }}</dd>
         </div>
       }
-    </div>
-  </div>
+    </dl>
+
+    <button type="button" class="btn-ghost-neutral la-cta" (click)="openAnalysis(fit)">
+      {{ 'DASHBOARD.BTN_VIEW_ANALYSIS' | translate }}
+    </button>
+  </section>
 }

@@ -269,6 +269,7 @@ export function buildFixtures({ empty = false, role = 'COACH' } = {}) {
       garmin: false,
       polar: false,
       suunto: false,
+      coros: false,
       zwift: false,
       nolioWrite: false,
     },

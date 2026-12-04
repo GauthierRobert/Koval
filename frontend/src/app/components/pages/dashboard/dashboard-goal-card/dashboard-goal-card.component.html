@@ -1,0 +1,61 @@
+<section class="gc glass" aria-labelledby="gc-title">
+  <header class="ui-head gc-head">
+    <h2 id="gc-title" class="section-label">{{ 'DASHBOARD.CARD_NEXT_RACE_GOAL' | translate }}</h2>
+    <a class="gc-link" routerLink="/goals">{{ 'DASHBOARD.GOAL_LINK' | translate }} →</a>
+  </header>
+
+  @if (goal) {
+    @if (days !== null) {
+      <div class="gc-count">
+        <span class="gc-days mono">{{ days }}</span>
+        <span class="gc-unit">{{ 'DASHBOARD.GOAL_DAYS_TO_GO' | translate: { count: days } }}</span>
+      </div>
+    }
+    <div class="gc-race">
+      <span class="gc-title">{{ goal.title }}</span>
+      <ul class="ui-meta gc-meta">
+        @if (date) {
+          <li>{{ date | date: 'EEE d MMM y' }}</li>
+        }
+        @if (goal.distance) {
+          <li>{{ goal.distance }}</li>
+        }
+        @if (goal.location) {
+          <li>{{ goal.location }}</li>
+        }
+      </ul>
+    </div>
+    <div class="gc-foot">
+      <span class="ui-tag" [class.ui-tag--accent]="goal.priority === 'A'">
+        {{ 'DASHBOARD.GOAL_PRIORITY' | translate: { priority: goal.priority } }}
+      </span>
+      @if (goal.targetTime) {
+        <span class="ui-tag">{{
+          'DASHBOARD.GOAL_TARGET' | translate: { time: goal.targetTime }
+        }}</span>
+      }
+      @if (weeks !== null && weeks > 0) {
+        <span class="ui-tag">{{ 'DASHBOARD.GOAL_WEEKS' | translate: { count: weeks } }}</span>
+      }
+    </div>
+  } @else {
+    <div class="gc-empty">
+      <svg
+        width="28"
+        height="28"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <path d="M4 22V4M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1" />
+      </svg>
+      <p>{{ 'DASHBOARD.GOAL_EMPTY' | translate }}</p>
+      <a class="btn-ghost-neutral gc-cta" routerLink="/goals">{{
+        'DASHBOARD.GOAL_EMPTY_CTA' | translate
+      }}</a>
+    </div>
+  }
+</section>

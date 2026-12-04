@@ -3,16 +3,22 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AnalyticsService } from '../../../../services/analytics.service';
-import { DashboardVolumeChartComponent } from '../../dashboard/dashboard-volume-chart/dashboard-volume-chart.component';
+import { VolumeChartComponent } from '../../../shared/volume-chart/volume-chart.component';
+import { VolumeMetricToggleComponent } from '../../../shared/volume-chart/volume-metric-toggle.component';
+import { VolumeMetric } from '../../../shared/volume-chart/volume-chart.utils';
 import { toDateKey } from '../../../../utils/date.utils';
 import { formatPeriodLabel } from './period-label';
-
-type VolumeMetric = 'time' | 'tss' | 'distance';
 
 @Component({
   selector: 'app-volume-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslatePipe, DashboardVolumeChartComponent],
+  imports: [
+    CommonModule,
+    FormsModule,
+    TranslatePipe,
+    VolumeChartComponent,
+    VolumeMetricToggleComponent,
+  ],
   templateUrl: './volume-page.component.html',
   styleUrl: './volume-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

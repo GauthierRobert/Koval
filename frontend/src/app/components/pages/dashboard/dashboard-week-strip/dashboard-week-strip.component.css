@@ -1,0 +1,216 @@
+:host {
+  display: block;
+}
+
+.ws {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: var(--space-lg);
+  border-radius: var(--radius-xl);
+}
+
+.ws-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm) var(--space-lg);
+}
+
+.ws-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-sm) var(--space-md);
+}
+
+.ws-summary h2 {
+  margin: 0;
+}
+
+.ws-total {
+  font-family: var(--font-mono);
+  font-size: var(--text-base);
+  color: var(--text-color);
+}
+
+.ws-total strong {
+  font-weight: var(--weight-medium);
+}
+
+.ws-of {
+  color: var(--text-dim);
+}
+
+.ws-bar {
+  flex: 0 1 360px;
+  min-width: 160px;
+  height: 8px;
+  display: flex;
+  gap: 2px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--overlay-8);
+}
+
+.ws-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ws-day {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+  min-height: 120px;
+  padding: var(--space-sm);
+  border: 1px solid var(--glass-border, var(--overlay-8));
+  border-radius: var(--radius-lg);
+  background: var(--surface-elevated);
+}
+
+.ws-day.is-today {
+  border-color: var(--accent-border);
+  background: var(--accent-subtle);
+}
+
+.ws-day-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  min-height: 22px;
+  padding: 0 var(--space-xs);
+}
+
+.ws-dow {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.is-today .ws-dow {
+  color: var(--accent-text);
+}
+
+.ws-item {
+  --ws-sport: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-xs) var(--space-sm);
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-color);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--transition-fast);
+}
+
+.ws-item:hover {
+  background: var(--surface-hover);
+}
+
+.ws-item-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ws-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--ws-sport);
+}
+
+.ws-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.ws-item-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  padding-left: 14px;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.ws-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+
+.ws-item[data-kind='done'] .ws-status,
+.ws-item[data-kind='unplanned'] .ws-status {
+  color: var(--success-color);
+}
+
+.ws-item[data-kind='missed'] .ws-status {
+  color: var(--danger-color);
+}
+
+.ws-item[data-kind='missed'] .ws-name,
+.ws-item[data-kind='skipped'] .ws-name {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.ws-rest {
+  padding: var(--space-xs);
+  font-size: var(--text-sm);
+  color: var(--text-dim);
+}
+
+/* Tablets: the 7 columns get too narrow — list the days instead. */
+@media (max-width: 960px) {
+  .ws-days {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ws-day {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    min-height: 0;
+  }
+
+  .ws-day-head {
+    width: 72px;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .ws-item {
+    flex: 1 1 200px;
+    width: auto;
+  }
+}
+
+@media (max-width: 480px) {
+  .ws {
+    padding: var(--space-md);
+  }
+}

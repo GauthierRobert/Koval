@@ -10,8 +10,12 @@ import java.io.IOException;
  * "created": 1759744800, "data": {"object": {...}, "context": {...}}}}. {@code data.object}
  * is the object as the API returns it on GET; on deletions it is
  * {@code {"id": "...", "is_deleted": true}}. The test delivery is the {@code ping} type.
+ *
+ * {@code ownerUserId} is set when the event came through a user's own app: whoever holds that
+ * app's signing secret can sign any payload, so such an event may only change that Koval user's
+ * data. Null for Koval's shared app, whose events may concern any linked user.
  */
-public record NolioWebhookEvent(String id, String type, JsonNode object, JsonNode context) {
+public record NolioWebhookEvent(String id, String type, JsonNode object, JsonNode context, String ownerUserId) {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
@@ -26,10 +30,26 @@ public record NolioWebhookEvent(String id, String type, JsonNode object, JsonNod
                     root.path("id").asText(null),
                     root.get("type").asText(),
                     data.path("object"),
-                    data.path("context"));
+                    data.path("context"),
+                    null);
         } catch (IOException e) {
             return null;
         }
+    }
+
+    /** The same event, restricted to the Koval user who owns the personal app it came through. */
+    NolioWebhookEvent ownedBy(String userId) {
+        return new NolioWebhookEvent(id, type, object, context, userId);
+    }
+
+    /** Whether this event may change data of the Koval user {@code userId}. */
+    boolean concerns(String userId) {
+        return ownerUserId == null || ownerUserId.equals(userId);
+    }
+
+    /** Retry-dedup key: event ids are only known to be unique per app. */
+    String dedupKey() {
+        return id == null ? null : (ownerUserId == null ? "" : ownerUserId) + ":" + id;
     }
 
     boolean isDeletion() {

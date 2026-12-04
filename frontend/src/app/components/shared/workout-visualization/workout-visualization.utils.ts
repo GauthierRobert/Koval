@@ -1,4 +1,5 @@
 import {
+  flattenElements,
   Training,
   TrainingType,
   TRAINING_TYPE_COLORS,
@@ -106,6 +107,58 @@ export function blockHeightPercent(block: WorkoutBlock, maxIntensity: number): n
       ? Math.max(effectiveIntensity(block, 'START'), effectiveIntensity(block, 'END'))
       : effectiveIntensity(block, 'TARGET');
   return (intensity / maxIntensity) * 100;
+}
+
+/** Work intensity of a leaf (ramps count at their midpoint); 0 for rest, free and transitions. */
+function workIntensity(block: WorkoutBlock): number {
+  if (block.type === 'PAUSE' || block.type === 'FREE' || block.type === 'TRANSITION') return 0;
+  if (block.type === 'RAMP') {
+    return (effectiveIntensity(block, 'START') + effectiveIntensity(block, 'END')) / 2;
+  }
+  return effectiveIntensity(block, 'TARGET');
+}
+
+function mean(values: number[]): number | null {
+  return values.length > 0 ? values.reduce((a, b) => a + b, 0) / values.length : null;
+}
+
+/**
+ * Intensity each PAUSE bar is drawn at, aligned with `flattenElements(blocks)` (`null` for other
+ * bars): the mean work intensity of its top-level group, so a rest reads as part of its set.
+ * A pause outside any working group takes the mean of its nearest working neighbours.
+ */
+export function pauseBarIntensities(blocks: WorkoutBlock[]): (number | null)[] {
+  const result: (number | null)[] = [];
+  const flat: WorkoutBlock[] = [];
+  for (const el of blocks ?? []) {
+    const leaves = flattenElements([el]);
+    const groupMean = mean(leaves.map(workIntensity).filter((v) => v > 0));
+    for (const leaf of leaves) {
+      flat.push(leaf);
+      result.push(leaf.type === 'PAUSE' ? groupMean : null);
+    }
+  }
+
+  flat.forEach((leaf, i) => {
+    if (leaf.type !== 'PAUSE' || result[i] !== null) return;
+    const neighbours: number[] = [];
+    for (let j = i - 1; j >= 0; j--) {
+      const v = workIntensity(flat[j]);
+      if (v > 0) {
+        neighbours.push(v);
+        break;
+      }
+    }
+    for (let j = i + 1; j < flat.length; j++) {
+      const v = workIntensity(flat[j]);
+      if (v > 0) {
+        neighbours.push(v);
+        break;
+      }
+    }
+    result[i] = mean(neighbours);
+  });
+  return result;
 }
 
 export function maxFlatIntensity(flatBlocks: WorkoutBlock[]): number {

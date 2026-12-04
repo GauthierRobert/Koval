@@ -1,0 +1,67 @@
+<section class="rc glass" [attr.data-state]="form.state" aria-labelledby="rc-title">
+  <header class="ui-head rc-head">
+    <h2 id="rc-title" class="section-label">{{ 'DASHBOARD.READINESS_TITLE' | translate }}</h2>
+    <a class="rc-link" routerLink="/pmc">{{ 'DASHBOARD.READINESS_LINK' | translate }} →</a>
+  </header>
+
+  <div class="rc-body">
+    <div class="rc-gauge">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <circle class="rc-track" cx="60" cy="60" r="50" [attr.stroke-dasharray]="gaugeTrack" />
+        @if (form.tsb !== null) {
+          <circle class="rc-value" cx="60" cy="60" r="50" [attr.stroke-dasharray]="gaugeValue" />
+        }
+      </svg>
+      <div class="rc-gauge-center">
+        <span class="rc-tsb mono">
+          @if (form.tsb !== null) {
+            {{ form.tsb > 0 ? '+' : '' }}{{ form.tsb | number: '1.0-0' }}
+          } @else {
+            —
+          }
+        </span>
+        <span class="rc-tsb-label">{{ 'DASHBOARD.LABEL_FORM' | translate }}</span>
+      </div>
+    </div>
+    <div class="rc-verdict">
+      <span class="rc-state">{{ labelKey | translate }}</span>
+      <p class="rc-advice">{{ adviceKey | translate }}</p>
+    </div>
+  </div>
+
+  <dl class="rc-stats">
+    <div class="rc-stat">
+      <dt>{{ 'DASHBOARD.LABEL_FITNESS' | translate }}</dt>
+      <dd class="mono">{{ form.ctl !== null ? (form.ctl | number: '1.0-0') : '—' }}</dd>
+      <dd class="rc-delta mono" [class.is-good]="!isFlat(form.ctlDelta) && form.ctlDelta! > 0">
+        @if (isFlat(form.ctlDelta)) {
+          — · 7d
+        } @else {
+          {{ form.ctlDelta! > 0 ? '▲' : '▼' }} {{ abs(form.ctlDelta) | number: '1.0-1' }} · 7d
+        }
+      </dd>
+    </div>
+    <div class="rc-stat">
+      <dt>{{ 'DASHBOARD.LABEL_FATIGUE' | translate }}</dt>
+      <dd class="mono">{{ form.atl !== null ? (form.atl | number: '1.0-0') : '—' }}</dd>
+      <dd class="rc-delta mono">
+        @if (isFlat(form.atlDelta)) {
+          — · 7d
+        } @else {
+          {{ form.atlDelta! > 0 ? '▲' : '▼' }} {{ abs(form.atlDelta) | number: '1.0-1' }} · 7d
+        }
+      </dd>
+    </div>
+    <div class="rc-stat">
+      <dt>{{ 'DASHBOARD.KPI_RAMP' | translate }}</dt>
+      <dd class="mono">
+        @if (form.rampPct !== null) {
+          {{ form.rampPct >= 0 ? '+' : '' }}{{ form.rampPct | number: '1.0-0' }}<small>%</small>
+        } @else {
+          —
+        }
+      </dd>
+      <dd class="rc-delta mono">{{ 'DASHBOARD.READINESS_RAMP_HINT' | translate }}</dd>
+    </div>
+  </dl>
+</section>

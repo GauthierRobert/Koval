@@ -255,3 +255,22 @@
     padding: 10px 6px;
   }
 }
+
+/* Mini profile (dashboard "today" card): shape only — no axis, labels or tooltips */
+:host-context(.workout-profile--mini) .chart-wrapper {
+  height: 112px;
+  padding: var(--space-sm);
+  background: var(--overlay-5);
+  box-shadow: none;
+  border-radius: var(--radius-lg);
+}
+
+:host-context(.workout-profile--mini) .y-axis,
+:host-context(.workout-profile--mini) .block-label,
+:host-context(.workout-profile--mini) .block-tooltip {
+  display: none;
+}
+
+:host-context(.workout-profile--mini) .chart-area {
+  padding-left: 0;
+}

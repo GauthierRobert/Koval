@@ -23,25 +23,21 @@ public class GarminTrainingTargetService {
     private static final String REF_SEPARATOR = "|";
 
     private final GarminApiClient apiClient;
+    private final GarminOAuthService oauthService;
     private final GarminWorkoutMapper mapper = new GarminWorkoutMapper();
 
-    public GarminTrainingTargetService(GarminApiClient apiClient) {
+    public GarminTrainingTargetService(GarminApiClient apiClient, GarminOAuthService oauthService) {
         this.apiClient = apiClient;
+        this.oauthService = oauthService;
     }
 
     /** Push a new workout + schedule to Garmin. Returns the combined external ref. */
     public Optional<String> pushTraining(User athlete, Training training, LocalDate scheduledDate) {
-        requireGarminConnected(athlete);
-        Map<String, Object> payload = mapper.map(training);
-
-        Optional<String> workoutId = apiClient.createWorkout(
-                athlete.getGarminAccessToken(), athlete.getGarminAccessTokenSecret(), payload);
+        String token = requireToken(athlete);
+        Optional<String> workoutId = apiClient.createWorkout(token, mapper.map(training));
         if (workoutId.isEmpty()) return Optional.empty();
 
-        Optional<String> scheduleId = apiClient.scheduleWorkout(
-                athlete.getGarminAccessToken(), athlete.getGarminAccessTokenSecret(),
-                workoutId.get(), scheduledDate);
-
+        Optional<String> scheduleId = apiClient.scheduleWorkout(token, workoutId.get(), scheduledDate);
         return Optional.of(workoutId.get() + REF_SEPARATOR + scheduleId.orElse(""));
     }
 
@@ -50,46 +46,43 @@ public class GarminTrainingTargetService {
      * so we unschedule + reschedule the existing workout.
      */
     public Optional<String> updateTraining(User athlete, Training training, LocalDate scheduledDate,
-                                            String externalRef) {
-        requireGarminConnected(athlete);
+                                           String externalRef) {
+        String token = requireToken(athlete);
         Ref ref = Ref.parse(externalRef);
         if (ref == null) return pushTraining(athlete, training, scheduledDate);
 
         Map<String, Object> payload = mapper.map(training);
         try {
-            apiClient.updateWorkout(athlete.getGarminAccessToken(),
-                    athlete.getGarminAccessTokenSecret(), ref.workoutId(), payload);
+            apiClient.updateWorkout(token, ref.workoutId(), payload);
         } catch (RuntimeException e) {
             log.warn("Garmin updateWorkout failed, falling back to create: {}", e.getMessage());
             return pushTraining(athlete, training, scheduledDate);
         }
 
         if (ref.scheduleId() != null) {
-            apiClient.unscheduleWorkout(athlete.getGarminAccessToken(),
-                    athlete.getGarminAccessTokenSecret(), ref.scheduleId());
+            apiClient.unscheduleWorkout(token, ref.scheduleId());
         }
-        Optional<String> scheduleId = apiClient.scheduleWorkout(athlete.getGarminAccessToken(),
-                athlete.getGarminAccessTokenSecret(), ref.workoutId(), scheduledDate);
+        Optional<String> scheduleId = apiClient.scheduleWorkout(token, ref.workoutId(), scheduledDate);
         return Optional.of(ref.workoutId() + REF_SEPARATOR + scheduleId.orElse(""));
     }
 
     /** Delete the schedule entry and the workout. */
     public void deleteTraining(User athlete, String externalRef) {
-        if (athlete.getGarminAccessToken() == null) return;
+        if (!GarminOAuthService.isConnected(athlete)) return;
         Ref ref = Ref.parse(externalRef);
         if (ref == null) return;
+        String token = oauthService.ensureValidToken(athlete);
         if (ref.scheduleId() != null) {
-            apiClient.unscheduleWorkout(athlete.getGarminAccessToken(),
-                    athlete.getGarminAccessTokenSecret(), ref.scheduleId());
+            apiClient.unscheduleWorkout(token, ref.scheduleId());
         }
-        apiClient.deleteWorkout(athlete.getGarminAccessToken(),
-                athlete.getGarminAccessTokenSecret(), ref.workoutId());
+        apiClient.deleteWorkout(token, ref.workoutId());
     }
 
-    private static void requireGarminConnected(User athlete) {
-        if (athlete.getGarminAccessToken() == null || athlete.getGarminAccessTokenSecret() == null) {
+    private String requireToken(User athlete) {
+        if (!GarminOAuthService.isConnected(athlete)) {
             throw new IllegalStateException("Athlete has not connected Garmin");
         }
+        return oauthService.ensureValidToken(athlete);
     }
 
     private record Ref(String workoutId, String scheduleId) {

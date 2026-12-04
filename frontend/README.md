@@ -54,6 +54,23 @@ ng e2e
 
 Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
 
+## Production
+
+The app runs in the GCP project `koval-prod` (region `europe-west1`) on Google's default URLs:
+
+| Part | URL |
+|---|---|
+| Frontend (Firebase Hosting) | https://koval-prod.web.app |
+| Backend API (Cloud Run `training-planner-backend`) | https://training-planner-backend-111644463684.europe-west1.run.app |
+
+The production build bakes the backend URL in through `API_URL` (read by `scripts/set-env.js`; without it the build falls back to `https://api.koval-sky.com`, which is not in use):
+
+```bash
+API_URL=https://training-planner-backend-111644463684.europe-west1.run.app npm run build
+```
+
+Provider OAuth redirects point at `https://koval-prod.web.app/auth/<provider>/callback`, and webhooks at `<backend URL>/api/integration/<provider>/webhook`.
+
 ## Additional Resources
 
 For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.

@@ -1,396 +1,172 @@
 :host {
-  display: contents;
+  display: block;
 }
 
-.rail-hero {
-  position: relative;
+.fc {
+  --fc-sport: var(--accent-color);
   display: flex;
   flex-direction: column;
-  flex: 1;
-  min-height: 100%;
-  padding: 26px 26px 22px;
-  border-radius: var(--radius-xl);
-  overflow: hidden;
-  background:
-    radial-gradient(
-      600px 220px at -10% -10%,
-      color-mix(in oklch, var(--accent-color) 22%, transparent),
-      transparent 60%
-    ),
-    var(--glass-bg);
-}
-
-.rail-hero::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  border: 1px solid color-mix(in oklch, var(--accent-color) 18%, transparent);
-}
-
-.rail-speed-accent {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 180px;
-  pointer-events: none;
-  background: repeating-linear-gradient(
-    -18deg,
-    transparent 0 8px,
-    color-mix(in oklch, var(--accent-color) 6%, transparent) 8px 10px
-  );
-  mask-image: linear-gradient(to left, black 40%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to left, black 40%, transparent 100%);
-}
-
-.rail-body {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  flex: 1;
-}
-
-/* ── Date / greeting ── */
-.rail-date {
-  font-family: var(--font-body);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--text-dim);
-}
-
-.rail-date-dot {
-  color: var(--text-dim);
-  opacity: 0.5;
-  padding: 0 4px;
-}
-
-.rail-greet {
-  font-family: var(--font-display);
-  font-size: 20px;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  color: var(--text-muted);
-}
-
-.rail-greet b {
-  color: var(--text-color);
-  font-weight: 700;
-  color: var(--accent-text);
-}
-
-.rail-greet-alias {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  color: var(--text-dim);
-  margin-top: 2px;
-}
-
-/* ── Focus marker ── */
-.rail-focus-marker {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-family: var(--font-body);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--accent-text);
-  margin-top: 4px;
-}
-
-.rail-focus-dash {
-  display: inline-block;
-  width: 24px;
-  height: 1px;
-  background: var(--accent-color);
-}
-
-/* ── Sport tag ── */
-.rail-sport-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-}
-
-.rail-sport-tag span {
-  line-height: 1;
-}
-
-/* ── Session title ── */
-.rail-session-title {
-  font-family: var(--font-display);
-  font-size: 30px;
-  font-weight: 600;
-  letter-spacing: -0.025em;
-  line-height: 1.05;
-  margin: 0;
-  color: var(--text-color);
-}
-
-/* ── Pills ── */
-.rail-pills {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.rail-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 10px;
-  border-radius: var(--radius-sm);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-}
-
-.rail-pill--accent {
-  background: color-mix(in oklch, var(--accent-color) 14%, transparent);
-  border: 1px solid color-mix(in oklch, var(--accent-color) 28%, transparent);
-  color: var(--accent-text);
-}
-
-.rail-pill--ghost {
-  background: transparent;
-  border: 1px solid var(--glass-border);
-  color: var(--text-muted);
-}
-
-/* ── Meta grid ── */
-.rail-meta-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-  padding: 14px 0 4px;
-  border-top: 1px dashed var(--glass-border);
-  margin-top: 4px;
-}
-
-.rail-meta-cell {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.rail-meta-label {
-  font-family: var(--font-body);
-  font-size: 9px;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--text-dim);
-}
-
-.rail-meta-value {
-  font-family: var(--font-display);
-  font-size: 17px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
-  color: var(--text-color);
-}
-
-/* ── Section label ── */
-.rail-section-label {
-  font-family: var(--font-body);
-  font-size: 9px;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--text-dim);
-  margin-bottom: 8px;
-  font-weight: 500;
-}
-
-/* ── Zones ── */
-.rail-zones {
-  padding: 14px;
-  background: var(--rail-sunken-bg, rgba(0, 0, 0, 0.25));
-  border: 1px solid var(--glass-border);
-  border-radius: 10px;
-}
-
-.rail-zone-bar {
-  display: flex;
-  gap: 2px;
-  height: 6px;
-  border-radius: 3px;
-  overflow: hidden;
-  background: var(--overlay-3);
-}
-
-.rail-zone-chunk {
+  gap: var(--space-lg);
   height: 100%;
-  transition: flex-basis 0.4s var(--ease-out-expo);
+  box-sizing: border-box;
+  padding: var(--space-lg);
+  border-radius: var(--radius-xl);
 }
 
-.rail-zone-legend {
+.fc-head {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  margin-top: 10px;
-  font-size: 10px;
-  color: var(--text-muted);
+  gap: var(--space-sm);
 }
 
-.rail-zone-legend-item {
+.fc-label {
+  margin: 0;
+  color: var(--accent-text);
+}
+
+.fc-sport {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  font-variant-numeric: tabular-nums;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--fc-sport) 14%, transparent);
+  color: var(--fc-sport);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
 }
 
-.rail-zone-legend-item.is-muted {
-  opacity: 0.4;
-}
-
-.rail-zone-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 1px;
-}
-
-.rail-zone-pct {
-  color: var(--text-dim);
-  margin-left: 2px;
-}
-
-/* ── Targets ── */
-.rail-targets {
-  padding: 12px 14px;
-  background: var(--rail-sunken-bg, rgba(0, 0, 0, 0.22));
-  border: 1px solid var(--glass-border);
-  border-radius: 10px;
+.fc-title-block {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-xs);
+  min-width: 0;
 }
 
-.rail-target-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  font-size: 12px;
+.fc-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 2.4vw, 1.875rem);
+  font-weight: var(--weight-semibold);
+  line-height: 1.15;
+  color: var(--text-color);
 }
 
-.rail-target-key {
+.fc-desc {
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: var(--text-base);
+  line-height: 1.5;
   color: var(--text-muted);
 }
-.rail-target-val {
-  font-weight: 600;
-  color: var(--text-color);
-  font-variant-numeric: tabular-nums;
-}
-.rail-target-unit {
-  color: var(--text-dim);
-  font-weight: 400;
-  font-size: 10px;
-  margin-left: 2px;
+
+.workout-profile--mini {
+  min-width: 0;
 }
 
-/* ── Actions ── */
-.rail-actions {
-  margin-top: auto;
+.workout-profile--mini app-workout-chart-bar {
+  display: block;
+}
+
+.fc-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md) var(--space-xl);
+  margin: 0;
+}
+
+.fc-stats div {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding-top: 8px;
+  gap: 2px;
 }
 
-.rail-btn {
+.fc-stats dt {
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.fc-stats dd {
+  margin: 0;
+  font-size: var(--text-xl);
+  color: var(--text-color);
+}
+
+.fc-stats small {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.fc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-top: auto;
+}
+
+.fc-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 11px 16px;
-  border-radius: var(--radius-md);
-  font-family: var(--font-body);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  cursor: pointer;
-  border: 1px solid transparent;
-  transition:
-    transform 0.15s var(--ease-spring-gentle),
-    filter 0.15s,
-    background 0.15s,
-    border-color 0.15s;
+  gap: var(--space-sm);
+  min-height: 44px;
+  text-decoration: none;
 }
 
-.rail-btn--primary {
-  background: var(--accent-gradient);
-  color: #000;
-}
-
-.rail-btn--primary:hover {
-  transform: translateY(-1px);
-  filter: brightness(1.08);
-}
-
-.rail-btn--ghost {
-  background: transparent;
+.fc-next {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  width: 100%;
+  padding: var(--space-md);
+  border: 1px solid var(--glass-border, var(--overlay-8));
+  border-radius: var(--radius-lg);
+  background: var(--surface-elevated);
   color: var(--text-color);
-  border-color: var(--glass-border);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--transition-fast);
 }
 
-.rail-btn--ghost:hover {
-  background: var(--overlay-5);
-  border-color: color-mix(in oklch, var(--accent-color) 30%, transparent);
-  color: var(--accent-text);
+.fc-next:hover {
+  background: var(--surface-hover);
 }
 
-/* ── Rest day variant ── */
-.rail-hero--rest .rail-session-title {
+.fc-next-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.fc-next-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: var(--weight-semibold);
+}
+
+.fc-next-when {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
   color: var(--text-muted);
+  white-space: nowrap;
 }
 
-.rail-rest-copy {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.55;
-  color: var(--text-dim);
-  max-width: 32ch;
-}
-
-.rail-meta-grid--rest .rail-meta-value {
-  color: var(--text-dim);
-}
-
-/* ── Light theme overrides ── */
-:host-context([data-theme='light']) .rail-hero {
-  --rail-sunken-bg: rgba(0, 0, 0, 0.04);
-  box-shadow: var(--shadow-glass);
-}
-
-:host-context([data-theme='light']) .rail-speed-accent {
-  background: repeating-linear-gradient(
-    -18deg,
-    transparent 0 8px,
-    color-mix(in oklch, var(--accent-color) 10%, transparent) 8px 10px
-  );
-}
-
-/* ── Responsive ── */
-@media (max-width: 900px) {
-  .rail-hero {
-    padding: 22px;
+@media (max-width: 480px) {
+  .fc {
+    padding: var(--space-md);
   }
-  .rail-session-title {
-    font-size: 26px;
-  }
-  .rail-speed-accent {
-    width: 120px;
+  .fc-btn {
+    flex: 1 1 auto;
   }
 }

@@ -1,0 +1,52 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  EventEmitter,
+  inject,
+  Input,
+  Output,
+} from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { Router } from '@angular/router';
+import { TranslatePipe } from '@ngx-translate/core';
+import { ScheduledWorkout } from '../../../../services/coach.service';
+import { sportMeta } from '../../../../models/sport.registry';
+import { formatTrainingDuration } from '../../../shared/format/format.utils';
+import { WeekItem, WeekView } from './week-strip.utils';
+
+/** Monday–Sunday strip of the current week: what's done, what's today, what's next. */
+@Component({
+  selector: 'app-dashboard-week-strip',
+  standalone: true,
+  imports: [DatePipe, TranslatePipe],
+  templateUrl: './dashboard-week-strip.component.html',
+  styleUrl: './dashboard-week-strip.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class DashboardWeekStripComponent {
+  private readonly router = inject(Router);
+
+  @Input({ required: true }) view!: WeekView;
+  @Output() openWorkout = new EventEmitter<ScheduledWorkout>();
+
+  readonly statusKeys: Record<WeekItem['kind'], string> = {
+    done: 'DASHBOARD.WEEK_STATUS_DONE',
+    planned: 'DASHBOARD.WEEK_STATUS_PLANNED',
+    missed: 'DASHBOARD.WEEK_STATUS_MISSED',
+    skipped: 'DASHBOARD.WEEK_STATUS_SKIPPED',
+    unplanned: 'DASHBOARD.WEEK_STATUS_UNPLANNED',
+  };
+
+  sportColor(sport: string): string {
+    return sportMeta(sport).color;
+  }
+
+  duration(seconds: number): string {
+    return formatTrainingDuration(seconds);
+  }
+
+  open(item: WeekItem): void {
+    if (item.sessionId) this.router.navigate(['/history', item.sessionId]);
+    else if (item.workout) this.openWorkout.emit(item.workout);
+  }
+}

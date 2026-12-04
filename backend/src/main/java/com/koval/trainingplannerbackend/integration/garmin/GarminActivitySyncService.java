@@ -5,106 +5,134 @@ import com.koval.trainingplannerbackend.auth.UserRepository;
 import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
 import com.koval.trainingplannerbackend.training.history.CompletedSession;
 import com.koval.trainingplannerbackend.training.history.CompletedSessionRepository;
+import com.koval.trainingplannerbackend.training.history.SessionFitFileService;
 import com.koval.trainingplannerbackend.training.history.SessionService;
+import com.koval.trainingplannerbackend.training.history.fit.FitFileStore;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
-import java.util.ArrayList;
-import java.util.List;
+import java.time.temporal.ChronoUnit;
 import java.util.Map;
-import java.util.Set;
-import java.util.stream.Collectors;
+import java.util.Optional;
 
+/**
+ * Imports Garmin activities delivered by push notifications.
+ *
+ * <p>Garmin sends two feeds for one activity, in no guaranteed order: {@code activities} (the
+ * JSON summary) and {@code activityFiles} (a {@code callbackURL} to the FIT file). The summary
+ * creates the session; the file is attached to it, or creates it when it arrives first. The
+ * unique {@code garminActivityId} index settles the race when both arrive together.
+ */
 @Service
 public class GarminActivitySyncService {
 
     private static final Logger log = LoggerFactory.getLogger(GarminActivitySyncService.class);
+    private static final int BACKFILL_LOOKBACK_DAYS = 30;
 
-    private final GarminApiClient garminApiClient;
+    private final GarminOAuthService oauthService;
+    private final GarminApiClient apiClient;
     private final GarminActivityMapper mapper = new GarminActivityMapper();
     private final CompletedSessionRepository sessionRepository;
     private final SessionService sessionService;
+    private final SessionFitFileService fitFileService;
+    private final FitFileStore fitFileStore;
     private final UserRepository userRepository;
 
-    public GarminActivitySyncService(GarminApiClient garminApiClient,
-                                      CompletedSessionRepository sessionRepository,
-                                      SessionService sessionService,
-                                      UserRepository userRepository) {
-        this.garminApiClient = garminApiClient;
+    public GarminActivitySyncService(GarminOAuthService oauthService,
+                                     GarminApiClient apiClient,
+                                     CompletedSessionRepository sessionRepository,
+                                     SessionService sessionService,
+                                     SessionFitFileService fitFileService,
+                                     FitFileStore fitFileStore,
+                                     UserRepository userRepository) {
+        this.oauthService = oauthService;
+        this.apiClient = apiClient;
         this.sessionRepository = sessionRepository;
         this.sessionService = sessionService;
+        this.fitFileService = fitFileService;
+        this.fitFileStore = fitFileStore;
         this.userRepository = userRepository;
     }
 
-    public SyncResult importHistory(String userId) {
-        return sessionService.importInBulk(userId, () -> doImportHistory(userId));
-    }
-
-    private SyncResult doImportHistory(String userId) {
+    /**
+     * Asks Garmin to re-push the last {@value #BACKFILL_LOOKBACK_DAYS} days of activities. The
+     * activities arrive later through the webhook; nothing is imported synchronously.
+     */
+    public BackfillResult requestHistoryBackfill(String userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
-
-        if (user.getGarminAccessToken() == null || user.getGarminAccessToken().isBlank()) {
+        if (!GarminOAuthService.isConnected(user)) {
             throw new IllegalStateException("Garmin is not connected for this user");
         }
-
-        LocalDateTime thirtyDaysAgo = LocalDateTime.now().minusDays(30);
-        long startEpoch = thirtyDaysAgo.toEpochSecond(ZoneOffset.UTC);
-        long endEpoch = LocalDateTime.now().toEpochSecond(ZoneOffset.UTC);
-
-        List<Map<String, Object>> activities = garminApiClient.fetchActivities(
-                user.getGarminAccessToken(), user.getGarminAccessTokenSecret(), startEpoch, endEpoch);
-
-        Set<String> existingIds = sessionRepository.findGarminActivityIdsByUserId(userId)
-                .stream()
-                .map(CompletedSession::getGarminActivityId)
-                .collect(Collectors.toSet());
-
-        int skippedDuplicates = 0;
-        int skippedErrors = 0;
-        List<CompletedSession> importedSessions = new ArrayList<>();
-
-        for (Map<String, Object> activity : activities) {
-            String garminId = String.valueOf(activity.get("activityId"));
-
-            if (existingIds.contains(garminId)) {
-                skippedDuplicates++;
-                continue;
-            }
-
-            try {
-                CompletedSession session = mapper.map(activity);
-                CompletedSession saved = sessionService.saveSession(session, userId, false);
-                importedSessions.add(saved);
-            } catch (RuntimeException e) {
-                log.warn("Failed to import Garmin activity {}: {}", garminId, e.getMessage());
-                skippedErrors++;
-            }
+        Instant now = Instant.now();
+        boolean accepted = apiClient.requestActivityBackfill(oauthService.ensureValidToken(user),
+                now.minus(BACKFILL_LOOKBACK_DAYS, ChronoUnit.DAYS).getEpochSecond(), now.getEpochSecond());
+        if (accepted) {
+            user.setGarminLastSyncAt(LocalDateTime.now());
+            userRepository.save(user);
         }
-
-        user.setGarminLastSyncAt(LocalDateTime.now());
-        userRepository.save(user);
-
-        return new SyncResult(activities.size(), importedSessions.size(), skippedDuplicates, skippedErrors);
+        return new BackfillResult(accepted);
     }
 
-    public void importSingleActivity(User user, String activityId) {
-        if (sessionRepository.existsByGarminActivityId(activityId)) {
-            log.debug("Garmin activity {} already imported", activityId);
+    /** Handles one entry of an {@code activities} push. Skips activities already imported. */
+    public void importActivitySummary(User user, Map<String, Object> activity) {
+        String activityId = activityId(activity);
+        if (activityId == null || sessionRepository.existsByGarminActivityId(activityId)) return;
+        try {
+            sessionService.saveSession(mapper.map(activity), user.getId(), true);
+            log.info("Imported Garmin activity {} for user {}", activityId, user.getId());
+        } catch (DuplicateKeyException e) {
+            log.debug("Garmin activity {} imported concurrently", activityId);
+        }
+    }
+
+    /**
+     * Handles one entry of an {@code activityFiles} push: downloads the FIT file and attaches it
+     * to the activity's session (creating the session from the file entry when needed).
+     */
+    public void importActivityFile(User user, Map<String, Object> file) {
+        String activityId = activityId(file);
+        Object fileType = file.get("fileType");
+        if (activityId == null || (fileType != null && !"FIT".equalsIgnoreCase(String.valueOf(fileType)))) {
             return;
         }
+        Optional<byte[]> fit = apiClient.downloadActivityFile(
+                oauthService.ensureValidToken(user), String.valueOf(file.get("callbackURL")));
+        if (fit.isEmpty()) return;
 
-        Map<String, Object> activity = garminApiClient.fetchActivity(
-                user.getGarminAccessToken(), user.getGarminAccessTokenSecret(), activityId);
-
-        if (activity.isEmpty()) return;
-
-        CompletedSession session = mapper.map(activity);
-        sessionService.saveSession(session, user.getId());
+        CompletedSession session = findOrCreateSession(user, activityId, file);
+        if (session == null || session.getFitFileId() != null || session.getFitGcsObject() != null) return;
+        try {
+            fitFileStore.store(session, fit.get());
+            fitFileService.recomputeMetricsAfterFitChange(session);
+        } catch (RuntimeException e) {
+            log.warn("Failed to store FIT for Garmin activity {}: {}", activityId, e.getMessage());
+        }
     }
 
-    public record SyncResult(int totalFetched, int newlyImported, int skippedDuplicates, int skippedErrors) {}
+    private CompletedSession findOrCreateSession(User user, String activityId, Map<String, Object> entry) {
+        Optional<CompletedSession> existing = sessionRepository.findByGarminActivityId(activityId);
+        if (existing.isPresent()) {
+            return user.getId().equals(existing.get().getUserId()) ? existing.get() : null;
+        }
+        try {
+            return sessionService.saveSession(mapper.map(entry), user.getId(), true);
+        } catch (DuplicateKeyException e) {
+            return sessionRepository.findByGarminActivityId(activityId).orElse(null);
+        }
+    }
+
+    private static String activityId(Map<String, Object> entry) {
+        Object id = entry.get("activityId");
+        if (id == null) id = entry.get("summaryId");
+        if (id == null) return null;
+        String value = String.valueOf(id);
+        return value.matches("[A-Za-z0-9_-]{1,64}") ? value : null;
+    }
+
+    public record BackfillResult(boolean accepted) {}
 }

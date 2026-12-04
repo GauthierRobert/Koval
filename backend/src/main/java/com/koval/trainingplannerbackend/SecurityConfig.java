@@ -71,6 +71,8 @@ public class SecurityConfig {
                             .requestMatchers("/api/integration/nolio/webhook/**").permitAll()
                             .requestMatchers("/api/integration/polar/webhook").permitAll()
                             .requestMatchers("/api/integration/suunto/webhook").permitAll()
+                            .requestMatchers("/api/integration/garmin/webhook").permitAll()
+                            .requestMatchers("/api/integration/coros/webhook").permitAll()
                             .requestMatchers("/.well-known/oauth-authorization-server",
                                     "/.well-known/oauth-protected-resource",
                                     "/.well-known/oauth-protected-resource/**",

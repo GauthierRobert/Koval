@@ -30,6 +30,9 @@ public interface CompletedSessionRepository extends MongoRepository<CompletedSes
     @Query(value = "{ 'userId': ?0, 'suuntoActivityId': { $ne: null } }", fields = "{ 'suuntoActivityId': 1 }")
     List<CompletedSession> findSuuntoActivityIdsByUserId(String userId);
 
+    @Query(value = "{ 'userId': ?0, 'corosActivityId': { $ne: null } }", fields = "{ 'corosActivityId': 1 }")
+    List<CompletedSession> findCorosActivityIdsByUserId(String userId);
+
     Optional<CompletedSession> findByUserIdAndNolioActivityId(String userId, String nolioActivityId);
 
     /** Nolio v2 ids ({@code trn_...}) are global: a deletion webhook carries no user. */
@@ -60,7 +63,11 @@ public interface CompletedSessionRepository extends MongoRepository<CompletedSes
 
     boolean existsByGarminActivityId(String garminActivityId);
 
+    Optional<CompletedSession> findByGarminActivityId(String garminActivityId);
+
     boolean existsBySuuntoActivityId(String suuntoActivityId);
+
+    boolean existsByCorosActivityId(String corosActivityId);
 
     List<CompletedSession> findByUserIdOrderByCompletedAtDesc(String userId);
     Page<CompletedSession> findByUserIdOrderByCompletedAtDesc(String userId, Pageable pageable);

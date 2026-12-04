@@ -16,7 +16,8 @@ import java.util.HexFormat;
  * Verifies the {@code Webhook-Signature: t=<unix seconds>,v1=<hex>} header of Nolio API v2
  * webhooks: HMAC-SHA256 of {@code "<t>.<raw body>"} keyed with the app's {@code whsec_...}
  * signing secret, with a timestamp tolerance against replays. An unconfigured secret
- * rejects everything rather than accepting everything.
+ * rejects everything rather than accepting everything. The configured secret is Koval's
+ * shared app's; {@link #verify(String, byte[], String)} checks a user's own app.
  */
 @Component
 public class NolioWebhookSignatureVerifier {
@@ -40,7 +41,18 @@ public class NolioWebhookSignatureVerifier {
         return secret != null;
     }
 
+    /** Checks a delivery to Koval's shared app webhook. */
     public boolean verify(byte[] rawBody, String header) {
+        return verify(secret, rawBody, header);
+    }
+
+    /** Checks a delivery signed with {@code signingSecret} (a user's own app). */
+    public boolean verify(String signingSecret, byte[] rawBody, String header) {
+        if (signingSecret == null || signingSecret.isBlank()) return false;
+        return verify(signingSecret.getBytes(StandardCharsets.UTF_8), rawBody, header);
+    }
+
+    private boolean verify(byte[] secret, byte[] rawBody, String header) {
         if (secret == null || header == null || rawBody == null) return false;
         String timestamp = null;
         String signature = null;
@@ -62,7 +74,7 @@ public class NolioWebhookSignatureVerifier {
         }
         if (Math.abs(clock.instant().getEpochSecond() - sentAt) > TOLERANCE_SECONDS) return false;
 
-        byte[] expected = hmac((timestamp + ".").getBytes(StandardCharsets.UTF_8), rawBody);
+        byte[] expected = hmac(secret, (timestamp + ".").getBytes(StandardCharsets.UTF_8), rawBody);
         byte[] received;
         try {
             received = HexFormat.of().parseHex(signature.toLowerCase());
@@ -72,7 +84,7 @@ public class NolioWebhookSignatureVerifier {
         return MessageDigest.isEqual(expected, received);
     }
 
-    private byte[] hmac(byte[] prefix, byte[] body) {
+    private static byte[] hmac(byte[] secret, byte[] prefix, byte[] body) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
             mac.init(new SecretKeySpec(secret, "HmacSHA256"));

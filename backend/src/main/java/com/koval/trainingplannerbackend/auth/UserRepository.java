@@ -29,6 +29,8 @@ public interface UserRepository extends MongoRepository<User, String> {
 
     Optional<User> findBySuuntoUserId(String suuntoUserId);
 
+    Optional<User> findByCorosOpenId(String corosOpenId);
+
     Optional<User> findByZwiftUserId(String zwiftUserId);
 
     Optional<User> findByNolioUserId(String nolioUserId);

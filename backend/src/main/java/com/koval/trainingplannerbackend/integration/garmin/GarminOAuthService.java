@@ -1,235 +1,197 @@
 package com.koval.trainingplannerbackend.integration.garmin;
 
+import com.koval.trainingplannerbackend.auth.User;
+import com.koval.trainingplannerbackend.auth.UserRepository;
+import com.koval.trainingplannerbackend.config.RestTemplates;
 import com.koval.trainingplannerbackend.config.exceptions.ExternalServiceException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
-import com.koval.trainingplannerbackend.config.RestTemplates;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.util.UriComponentsBuilder;
 
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
-import java.security.SecureRandom;
-import java.util.Base64;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
+import java.time.Instant;
+import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
 
 /**
- * Garmin Connect OAuth 1.0a service.
- * Requires a developer partnership at developer.garmin.com.
+ * OAuth 2.0 (Authorization Code + PKCE) client for the Garmin Connect Developer Program, which
+ * replaced the OAuth 1.0a flow (retired 31 Dec 2026).
+ *
+ * <p>The PKCE {@code code_verifier} is derived from the signed OAuth state with
+ * {@link GarminPkce}, so nothing has to be stored between {@code /auth} and {@code /callback}
+ * (which may hit different Cloud Run instances). Garmin's client id/secret are the
+ * {@code GARMIN_CONSUMER_KEY}/{@code GARMIN_CONSUMER_SECRET} of the Developer Portal app.
  */
 @Service
 public class GarminOAuthService {
 
     private static final Logger log = LoggerFactory.getLogger(GarminOAuthService.class);
 
-    private static final String REQUEST_TOKEN_URL = "https://connectapi.garmin.com/oauth-service/oauth/request_token";
-    private static final String AUTHORIZE_URL = "https://connect.garmin.com/oauthConfirm";
-    private static final String ACCESS_TOKEN_URL = "https://connectapi.garmin.com/oauth-service/oauth/access_token";
+    static final String AUTHORIZE_URL = "https://connect.garmin.com/oauth2Confirm";
+    static final String TOKEN_URL = "https://diauth.garmin.com/di-oauth2-service/oauth/token";
+    static final String USER_ID_URL = "https://apis.garmin.com/wellness-api/rest/user/id";
+    static final String REGISTRATION_URL = "https://apis.garmin.com/wellness-api/rest/user/registration";
+    private static final long TOKEN_EXPIRY_BUFFER_SECONDS = 300;
 
-    private final RestTemplate restTemplate = RestTemplates.withTimeouts();
+    private final UserRepository userRepository;
+    private final RestTemplate restTemplate;
+    private final GarminPkce pkce;
+    private final String clientId;
+    private final String clientSecret;
+    private final String redirectUri;
 
-    @Value("${garmin.consumer-key:}")
-    private String consumerKey;
+    @Autowired
+    public GarminOAuthService(UserRepository userRepository,
+                              @Value("${garmin.consumer-key:}") String clientId,
+                              @Value("${garmin.consumer-secret:}") String clientSecret,
+                              @Value("${garmin.redirect-uri:http://localhost:4200/auth/garmin/callback}") String redirectUri) {
+        this(userRepository, RestTemplates.withTimeouts(), clientId, clientSecret, redirectUri);
+    }
 
-    @Value("${garmin.consumer-secret:}")
-    private String consumerSecret;
-
-    @Value("${garmin.redirect-uri:}")
-    private String redirectUri;
+    GarminOAuthService(UserRepository userRepository, RestTemplate restTemplate,
+                       String clientId, String clientSecret, String redirectUri) {
+        this.userRepository = userRepository;
+        this.restTemplate = restTemplate;
+        this.clientId = clientId;
+        this.clientSecret = clientSecret;
+        this.redirectUri = redirectUri;
+        this.pkce = new GarminPkce(clientSecret);
+    }
 
     public boolean isConfigured() {
-        return consumerKey != null && !consumerKey.isBlank()
-                && consumerSecret != null && !consumerSecret.isBlank();
+        return clientId != null && !clientId.isBlank()
+                && clientSecret != null && !clientSecret.isBlank();
     }
 
     /**
-     * Step 1: Get a request token from Garmin.
-     * Returns a map with oauth_token and oauth_token_secret.
+     * A Garmin link is usable only with OAuth 2.0 tokens. Links made with the retired OAuth 1.0a
+     * flow have no refresh token and must reconnect.
      */
-    public Map<String, String> getRequestToken() {
-        String nonce = generateNonce();
-        String timestamp = String.valueOf(System.currentTimeMillis() / 1000);
-
-        Map<String, String> oauthParams = new LinkedHashMap<>();
-        oauthParams.put("oauth_callback", encode(redirectUri));
-        oauthParams.put("oauth_consumer_key", consumerKey);
-        oauthParams.put("oauth_nonce", nonce);
-        oauthParams.put("oauth_signature_method", "HMAC-SHA1");
-        oauthParams.put("oauth_timestamp", timestamp);
-        oauthParams.put("oauth_version", "1.0");
-
-        String signature = generateSignature("POST", REQUEST_TOKEN_URL, oauthParams, "");
-        oauthParams.put("oauth_signature", encode(signature));
-
-        String authHeader = buildAuthorizationHeader(oauthParams);
-
-        HttpHeaders headers = new HttpHeaders();
-        headers.set("Authorization", authHeader);
-
-        ResponseEntity<String> response = restTemplate.exchange(
-                REQUEST_TOKEN_URL, HttpMethod.POST, new HttpEntity<>(headers), String.class);
-
-        return parseOAuthResponse(response.getBody());
+    public static boolean isConnected(User user) {
+        return user.getGarminUserId() != null && user.getGarminRefreshToken() != null;
     }
 
-    /**
-     * Step 2: Build the authorization URL for the user to visit.
-     */
-    public String getAuthorizationUrl(String oauthToken) {
-        return AUTHORIZE_URL + "?oauth_token=" + encode(oauthToken);
+    /** URL the user's browser visits to authorize Koval. {@code state} must be the signed state. */
+    public String getAuthorizationUrl(String state) {
+        if (!isConfigured()) {
+            throw new IllegalStateException(
+                    "Garmin integration is not configured. Set GARMIN_CONSUMER_KEY and GARMIN_CONSUMER_SECRET.");
+        }
+        return UriComponentsBuilder.fromUriString(AUTHORIZE_URL)
+                .queryParam("response_type", "code")
+                .queryParam("client_id", clientId)
+                .queryParam("code_challenge", pkce.challengeFor(state))
+                .queryParam("code_challenge_method", "S256")
+                .queryParam("redirect_uri", redirectUri)
+                .queryParam("state", state)
+                .encode()
+                .build()
+                .toUriString();
     }
 
-    /**
-     * Step 3: Exchange the request token + verifier for an access token.
-     */
-    public GarminAccessToken exchangeForAccessToken(String oauthToken, String oauthTokenSecret, String verifier) {
-        String nonce = generateNonce();
-        String timestamp = String.valueOf(System.currentTimeMillis() / 1000);
-
-        Map<String, String> oauthParams = new LinkedHashMap<>();
-        oauthParams.put("oauth_consumer_key", consumerKey);
-        oauthParams.put("oauth_nonce", nonce);
-        oauthParams.put("oauth_signature_method", "HMAC-SHA1");
-        oauthParams.put("oauth_timestamp", timestamp);
-        oauthParams.put("oauth_token", oauthToken);
-        oauthParams.put("oauth_verifier", verifier);
-        oauthParams.put("oauth_version", "1.0");
-
-        String signature = generateSignature("POST", ACCESS_TOKEN_URL, oauthParams, oauthTokenSecret);
-        oauthParams.put("oauth_signature", encode(signature));
-
-        String authHeader = buildAuthorizationHeader(oauthParams);
-
-        HttpHeaders headers = new HttpHeaders();
-        headers.set("Authorization", authHeader);
-
-        ResponseEntity<String> response = restTemplate.exchange(
-                ACCESS_TOKEN_URL, HttpMethod.POST, new HttpEntity<>(headers), String.class);
-
-        Map<String, String> parsed = parseOAuthResponse(response.getBody());
-        return new GarminAccessToken(
-                parsed.get("oauth_token"),
-                parsed.get("oauth_token_secret"),
-                parsed.getOrDefault("userId", parsed.getOrDefault("user_id", ""))
-        );
+    /** Exchanges the authorization code; {@code state} re-derives the PKCE verifier. */
+    public GarminTokenResponse exchangeCodeForToken(String code, String state) {
+        MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
+        body.add("grant_type", "authorization_code");
+        body.add("code", code);
+        body.add("code_verifier", pkce.verifierFor(state));
+        body.add("redirect_uri", redirectUri);
+        return requestToken(body);
     }
 
-    /**
-     * Sign an API request with OAuth 1.0a and an additional {@code oauth_body_hash} parameter
-     * derived from a JSON request body, per the OAuth 1.0 Body Hash spec. Required by Garmin's
-     * Training API when posting non-form-encoded payloads.
-     */
-    public String signRequestWithBodyHash(String method, String url, String accessToken,
-                                          String accessTokenSecret, String jsonBody) {
-        String nonce = generateNonce();
-        String timestamp = String.valueOf(System.currentTimeMillis() / 1000);
-
-        Map<String, String> oauthParams = new LinkedHashMap<>();
-        oauthParams.put("oauth_body_hash", encode(sha1Base64(jsonBody == null ? "" : jsonBody)));
-        oauthParams.put("oauth_consumer_key", consumerKey);
-        oauthParams.put("oauth_nonce", nonce);
-        oauthParams.put("oauth_signature_method", "HMAC-SHA1");
-        oauthParams.put("oauth_timestamp", timestamp);
-        oauthParams.put("oauth_token", accessToken);
-        oauthParams.put("oauth_version", "1.0");
-
-        String signature = generateSignature(method, url, oauthParams, accessTokenSecret);
-        oauthParams.put("oauth_signature", encode(signature));
-
-        return buildAuthorizationHeader(oauthParams);
+    public GarminTokenResponse refresh(String refreshToken) {
+        MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
+        body.add("grant_type", "refresh_token");
+        body.add("refresh_token", refreshToken);
+        return requestToken(body);
     }
 
-    private static String sha1Base64(String input) {
+    /** Returns a valid access token, refreshing (and persisting the rotated tokens) when needed. */
+    public String ensureValidToken(User user) {
+        long now = Instant.now().getEpochSecond();
+        Long expiresAt = user.getGarminTokenExpiresAt();
+        if (expiresAt != null && expiresAt > now + TOKEN_EXPIRY_BUFFER_SECONDS
+                && user.getGarminAccessToken() != null) {
+            return user.getGarminAccessToken();
+        }
+        String refreshToken = user.getGarminRefreshToken();
+        if (refreshToken == null || refreshToken.isBlank()) {
+            throw new ExternalServiceException("Garmin",
+                    "Garmin is not connected with OAuth 2.0 for user " + user.getId() + "; reconnect required");
+        }
+        log.info("Refreshing Garmin token for user {}", user.getId());
+        GarminTokenResponse refreshed = refresh(refreshToken);
+        user.setGarminAccessToken(refreshed.accessToken());
+        if (refreshed.refreshToken() != null) user.setGarminRefreshToken(refreshed.refreshToken());
+        user.setGarminTokenExpiresAt(refreshed.expiresAt());
+        userRepository.save(user);
+        return refreshed.accessToken();
+    }
+
+    /** The stable Garmin user id, used to route push notifications to the Koval user. */
+    @SuppressWarnings("unchecked")
+    public String fetchGarminUserId(String accessToken) {
         try {
-            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-1");
-            return Base64.getEncoder().encodeToString(md.digest(input.getBytes(StandardCharsets.UTF_8)));
-        } catch (java.security.NoSuchAlgorithmException e) {
-            throw new ExternalServiceException("Garmin", "SHA-1 unavailable", e);
+            ResponseEntity<Map> response = restTemplate.exchange(
+                    USER_ID_URL, HttpMethod.GET, new HttpEntity<>(bearer(accessToken)), Map.class);
+            Object id = response.getBody() != null ? response.getBody().get("userId") : null;
+            if (id == null) throw new ExternalServiceException("Garmin", "Garmin did not return a user id");
+            return String.valueOf(id);
+        } catch (RestClientException e) {
+            throw new ExternalServiceException("Garmin", "User id request failed: " + e.getMessage(), e);
         }
     }
 
-    /**
-     * Sign an API request with OAuth 1.0a.
-     */
-    public String signRequest(String method, String url, String accessToken, String accessTokenSecret) {
-        String nonce = generateNonce();
-        String timestamp = String.valueOf(System.currentTimeMillis() / 1000);
-
-        Map<String, String> oauthParams = new LinkedHashMap<>();
-        oauthParams.put("oauth_consumer_key", consumerKey);
-        oauthParams.put("oauth_nonce", nonce);
-        oauthParams.put("oauth_signature_method", "HMAC-SHA1");
-        oauthParams.put("oauth_timestamp", timestamp);
-        oauthParams.put("oauth_token", accessToken);
-        oauthParams.put("oauth_version", "1.0");
-
-        String signature = generateSignature(method, url, oauthParams, accessTokenSecret);
-        oauthParams.put("oauth_signature", encode(signature));
-
-        return buildAuthorizationHeader(oauthParams);
-    }
-
-    private String generateSignature(String method, String url, Map<String, String> params, String tokenSecret) {
+    /** Best-effort: tells Garmin to stop sending this user's data. Failures are logged only. */
+    public void deregister(String accessToken) {
         try {
-            TreeMap<String, String> sorted = new TreeMap<>(params);
-            StringBuilder paramString = new StringBuilder();
-            sorted.forEach((k, v) -> {
-                if (!paramString.isEmpty()) paramString.append("&");
-                paramString.append(k).append("=").append(v);
-            });
-
-            String baseString = method.toUpperCase() + "&" + encode(url) + "&" + encode(paramString.toString());
-            String signingKey = encode(consumerSecret) + "&" + encode(tokenSecret);
-
-            Mac mac = Mac.getInstance("HmacSHA1");
-            mac.init(new SecretKeySpec(signingKey.getBytes(StandardCharsets.UTF_8), "HmacSHA1"));
-            return Base64.getEncoder().encodeToString(mac.doFinal(baseString.getBytes(StandardCharsets.UTF_8)));
-        } catch (java.security.GeneralSecurityException e) {
-            throw new ExternalServiceException("Garmin", "Failed to generate OAuth signature", e);
+            restTemplate.exchange(REGISTRATION_URL, HttpMethod.DELETE,
+                    new HttpEntity<>(bearer(accessToken)), Void.class);
+        } catch (RestClientException e) {
+            log.warn("Garmin deregistration failed: {}", e.getMessage());
         }
     }
 
-    private String buildAuthorizationHeader(Map<String, String> params) {
-        StringBuilder sb = new StringBuilder("OAuth ");
-        boolean first = true;
-        for (Map.Entry<String, String> entry : params.entrySet()) {
-            if (!first) sb.append(", ");
-            sb.append(entry.getKey()).append("=\"").append(entry.getValue()).append("\"");
-            first = false;
-        }
-        return sb.toString();
+    static HttpHeaders bearer(String accessToken) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(accessToken);
+        headers.setAccept(List.of(MediaType.APPLICATION_JSON));
+        return headers;
     }
 
-    private Map<String, String> parseOAuthResponse(String body) {
-        Map<String, String> result = new HashMap<>();
-        if (body != null) {
-            for (String param : body.split("&")) {
-                String[] kv = param.split("=", 2);
-                if (kv.length == 2) result.put(kv[0], kv[1]);
+    @SuppressWarnings("unchecked")
+    private GarminTokenResponse requestToken(MultiValueMap<String, String> body) {
+        body.add("client_id", clientId);
+        body.add("client_secret", clientSecret);
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
+        headers.setAccept(List.of(MediaType.APPLICATION_JSON));
+        try {
+            ResponseEntity<Map> response = restTemplate.postForEntity(
+                    TOKEN_URL, new HttpEntity<>(body, headers), Map.class);
+            Map<String, Object> payload = response.getBody();
+            if (payload == null || payload.get("access_token") == null) {
+                throw new ExternalServiceException("Garmin", "Empty response from Garmin token endpoint");
             }
+            Number expiresIn = (Number) payload.get("expires_in");
+            Long expiresAt = expiresIn != null ? Instant.now().getEpochSecond() + expiresIn.longValue() : null;
+            return new GarminTokenResponse((String) payload.get("access_token"),
+                    (String) payload.get("refresh_token"), expiresAt);
+        } catch (RestClientException e) {
+            throw new ExternalServiceException("Garmin", "Token request failed: " + e.getMessage(), e);
         }
-        return result;
     }
 
-    private String generateNonce() {
-        byte[] bytes = new byte[16];
-        new SecureRandom().nextBytes(bytes);
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-    }
-
-    private static String encode(String value) {
-        return URLEncoder.encode(value, StandardCharsets.UTF_8);
-    }
-
-    public record GarminAccessToken(String accessToken, String accessTokenSecret, String userId) {}
+    public record GarminTokenResponse(String accessToken, String refreshToken, Long expiresAt) {}
 }

@@ -1,28 +1,37 @@
-import { VolumeEntry } from '../../../../services/analytics.service';
+import { VolumeEntry } from '../../../services/analytics.service';
+import { PmcDataPoint } from '../../../services/metrics.service';
+import { isoWeekKey } from '../../../utils/date.utils';
 
 export type VolumeMetric = 'time' | 'tss' | 'distance';
 
+/** Stacking order, bottom to top. */
 export const SPORT_STACK = ['SWIMMING', 'CYCLING', 'RUNNING'] as const;
 export type SportKey = (typeof SPORT_STACK)[number];
 
-export const SPORT_COLORS: Record<string, string> = {
-  SWIMMING: '#00a0e9',
-  CYCLING: '#34d399',
-  RUNNING: '#f87171',
+/** Theme tokens of each sport's colour (see `--sport-*` in `_tokens.scss`). */
+export const SPORT_COLOR_VARS: Record<SportKey, string> = {
+  SWIMMING: '--sport-swimming',
+  CYCLING: '--sport-cycling',
+  RUNNING: '--sport-running',
 };
 
-/** i18n keys of the short sport labels shown in the tooltip. */
-export const SPORT_LABEL_KEYS: Record<string, string> = {
-  SWIMMING: 'DASHBOARD.VOLUME_SPORT_SWIM',
-  CYCLING: 'DASHBOARD.VOLUME_SPORT_BIKE',
-  RUNNING: 'DASHBOARD.VOLUME_SPORT_RUN',
+/** i18n keys of the short sport labels (legend + tooltip). */
+export const SPORT_LABEL_KEYS: Record<SportKey, string> = {
+  SWIMMING: 'VOLUME_CHART.SPORT_SWIM',
+  CYCLING: 'VOLUME_CHART.SPORT_BIKE',
+  RUNNING: 'VOLUME_CHART.SPORT_RUN',
 };
 
 export interface StackSegment {
-  sport: string;
+  sport: SportKey;
   bottom: number;
   top: number;
   val: number;
+}
+
+export interface Point {
+  x: number;
+  y: number;
 }
 
 export function getSportValue(entry: VolumeEntry, sport: string, metric: VolumeMetric): number {
@@ -57,7 +66,7 @@ export function formatAxisValue(val: number, metric: VolumeMetric): string {
       return h > 0 ? `${h}h${m > 0 ? String(m).padStart(2, '0') : ''}` : `${m}m`;
     }
     case 'distance':
-      return `${val.toFixed(1)}km`;
+      return `${Math.round(val)}km`;
   }
 }
 
@@ -84,35 +93,10 @@ export function formatWeekLabel(period: string, weekLabel: (week: string) => str
   return match ? weekLabel(match[1]) : period;
 }
 
-export function parseColor(raw: string): [number, number, number] | null {
-  if (!raw) return null;
-  const hex = raw.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
-  if (hex) {
-    const h =
-      hex[1].length === 3
-        ? hex[1]
-            .split('')
-            .map((c) => c + c)
-            .join('')
-        : hex[1];
-    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
-  }
-  const rgb = raw.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
-  if (rgb) return [parseInt(rgb[1]), parseInt(rgb[2]), parseInt(rgb[3])];
-  return null;
-}
-
-export function hexToRgba(hex: string, alpha: number): string {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  return `rgba(${r},${g},${b},${alpha})`;
-}
-
 /** Round up to a clean grid-friendly number just above val. */
 export function niceMaxY(val: number, gridCount = 4): number {
   if (val <= 0) return 1;
-  const raw = val * 1.2; // 20% headroom
+  const raw = val * 1.15; // headroom
   const step = raw / gridCount;
   const orderStep = Math.pow(10, Math.floor(Math.log10(step)));
   const fracStep = step / orderStep;
@@ -147,12 +131,71 @@ export function roundRectPath(
   ctx.closePath();
 }
 
-export function isoWeekKey(d: Date): string {
-  const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
-  date.setUTCDate(date.getUTCDate() + 4 - (date.getUTCDay() || 7));
-  const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
-  const weekNo = Math.ceil(((date.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
-  return `${date.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+/** Path of a bar whose top corners only are rounded. */
+export function topRoundedBarPath(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+): void {
+  const rr = Math.min(r, w / 2, h);
+  ctx.beginPath();
+  ctx.moveTo(x, y + h);
+  ctx.lineTo(x, y + rr);
+  ctx.quadraticCurveTo(x, y, x + rr, y);
+  ctx.lineTo(x + w - rr, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+  ctx.lineTo(x + w, y + h);
+  ctx.closePath();
+}
+
+/** Monotone cubic (Fritsch–Carlson) through `pts`: a smooth line that never overshoots. */
+export function traceMonotone(ctx: CanvasRenderingContext2D, pts: Point[]): void {
+  const n = pts.length;
+  if (n === 0) return;
+  ctx.moveTo(pts[0].x, pts[0].y);
+  if (n < 3) {
+    for (let i = 1; i < n; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    return;
+  }
+  const dx: number[] = [];
+  const m: number[] = [];
+  for (let i = 0; i < n - 1; i++) {
+    const d = pts[i + 1].x - pts[i].x;
+    dx.push(d);
+    m.push(d === 0 ? 0 : (pts[i + 1].y - pts[i].y) / d);
+  }
+  const t: number[] = new Array(n);
+  t[0] = m[0];
+  t[n - 1] = m[n - 2];
+  for (let i = 1; i < n - 1; i++) t[i] = m[i - 1] * m[i] <= 0 ? 0 : (m[i - 1] + m[i]) / 2;
+  for (let i = 0; i < n - 1; i++) {
+    if (m[i] === 0) {
+      t[i] = 0;
+      t[i + 1] = 0;
+      continue;
+    }
+    const a = t[i] / m[i];
+    const b = t[i + 1] / m[i];
+    const s = a * a + b * b;
+    if (s > 9) {
+      const tau = 3 / Math.sqrt(s);
+      t[i] = tau * a * m[i];
+      t[i + 1] = tau * b * m[i];
+    }
+  }
+  for (let i = 0; i < n - 1; i++) {
+    ctx.bezierCurveTo(
+      pts[i].x + dx[i] / 3,
+      pts[i].y + (t[i] * dx[i]) / 3,
+      pts[i + 1].x - dx[i] / 3,
+      pts[i + 1].y - (t[i + 1] * dx[i]) / 3,
+      pts[i + 1].x,
+      pts[i + 1].y,
+    );
+  }
 }
 
 const EMPTY_ENTRY: Omit<VolumeEntry, 'period'> = {
@@ -188,4 +231,17 @@ export function buildStacks(entries: VolumeEntry[], metric: VolumeMetric): Stack
       return { sport, bottom, top: cum, val };
     });
   });
+}
+
+/**
+ * Fitness (CTL) at the end of each of `periods` (ISO week keys): the last measured PMC point
+ * of that week. Weeks without a point are `null`.
+ */
+export function weeklyFitness(pmc: PmcDataPoint[], periods: string[]): (number | null)[] {
+  const lastByWeek = new Map<string, number>();
+  for (const p of pmc) {
+    if (p.predicted) continue;
+    lastByWeek.set(isoWeekKey(new Date(p.date + 'T00:00:00')), p.ctl);
+  }
+  return periods.map((w) => lastByWeek.get(w) ?? null);
 }

@@ -133,10 +133,25 @@ strava:
 admin:
   secret: ${ADMIN_SECRET}
 
+# Garmin Connect Developer Program (OAuth 2.0 PKCE). The consumer key/secret of the Developer
+# Portal app are the OAuth 2.0 client id/secret.
 garmin:
   consumer-key: ${GARMIN_CONSUMER_KEY:}
   consumer-secret: ${GARMIN_CONSUMER_SECRET:}
-  redirect-uri: http://localhost:4200/auth/garmin/callback
+  redirect-uri: ${GARMIN_REDIRECT_URI:http://localhost:4200/auth/garmin/callback}
+  # Garmin does not sign push notifications. When set, the endpoint registered in the portal
+  # must be <backend>/api/integration/garmin/webhook?token=<value>; other calls get 401.
+  webhook-token: ${GARMIN_WEBHOOK_TOKEN:}
+
+# COROS Partner API (OAuth 2.0). Apply via api@coros.com; the webhook URL registered with COROS
+# is <backend>/api/integration/coros/webhook (authenticated by the client/secret headers).
+coros:
+  client-id: ${COROS_CLIENT_ID:}
+  client-secret: ${COROS_CLIENT_SECRET:}
+  redirect-uri: ${COROS_REDIRECT_URI:http://localhost:4200/auth/coros/callback}
+  base-url: ${COROS_BASE_URL:https://open.coros.com}
+  # FIT download URLs are only followed on this domain (and its subdomains).
+  fit-host-suffix: ${COROS_FIT_HOST_SUFFIX:coros.com}
 
 # Polar AccessLink (OAuth 2.0). Register at https://admin.polaraccesslink.com/
 polar:

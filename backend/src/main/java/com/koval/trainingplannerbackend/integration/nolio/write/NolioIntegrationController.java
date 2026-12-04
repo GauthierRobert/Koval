@@ -31,20 +31,17 @@ public class NolioIntegrationController {
 
     private final NolioConnectionService connectionService;
     private final NolioPushService pushService;
-    private final NolioOAuthService oauthService;
     private final UserService userService;
     private final UserRepository userRepository;
     private final OAuthStateSigner stateSigner;
 
     public NolioIntegrationController(NolioConnectionService connectionService,
                                       NolioPushService pushService,
-                                      NolioOAuthService oauthService,
                                       UserService userService,
                                       UserRepository userRepository,
                                       OAuthStateSigner stateSigner) {
         this.connectionService = connectionService;
         this.pushService = pushService;
-        this.oauthService = oauthService;
         this.userService = userService;
         this.userRepository = userRepository;
         this.stateSigner = stateSigner;
@@ -52,8 +49,9 @@ public class NolioIntegrationController {
 
     @GetMapping("/authorize")
     public ResponseEntity<Map<String, String>> authorize() {
-        String state = stateSigner.sign(SecurityUtils.getCurrentUserId());
-        return ResponseEntity.ok(Map.of("authUrl", oauthService.getAuthorizationUrl(state)));
+        String userId = SecurityUtils.getCurrentUserId();
+        String state = stateSigner.sign(userId);
+        return ResponseEntity.ok(Map.of("authUrl", connectionService.authorizationUrl(userId, state)));
     }
 
     /**

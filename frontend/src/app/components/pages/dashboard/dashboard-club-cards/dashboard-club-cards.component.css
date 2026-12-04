@@ -1,140 +1,111 @@
 :host {
-  display: contents;
+  display: block;
 }
 
-.clubs-section {
+.cc {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-}
-
-.clubs-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0 4px;
-}
-
-.clubs-title {
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--text-dim);
-}
-
-.clubs-view-all {
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--accent-text);
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  padding: 4px 6px;
-  transition: opacity 0.2s;
-}
-
-.clubs-view-all:hover {
-  opacity: 0.75;
-}
-
-.clubs-list {
+  gap: var(--space-sm);
+  height: 100%;
+  box-sizing: border-box;
+  padding: var(--space-lg);
   border-radius: var(--radius-xl);
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
 }
 
-.club-row {
-  display: flex;
+.cc-head {
+  margin: 0;
   align-items: center;
-  gap: 14px;
-  padding: 14px 18px;
-  background: transparent;
-  border: none;
-  border-bottom: 1px solid var(--glass-border);
-  text-align: left;
-  cursor: pointer;
-  color: inherit;
-  font: inherit;
-  transition: background 0.15s;
 }
 
-.club-row:hover {
-  background: var(--overlay-3);
+.cc-head h2 {
+  margin: 0;
 }
 
-.club-row--last {
-  border-bottom: none;
-}
-
-.club-avatar {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-sm);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--font-display);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--text-color);
-  background: var(--overlay-8);
-  flex-shrink: 0;
-}
-
-.club-info {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.club-name {
-  font-family: var(--font-display);
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--text-color);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.club-meta {
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+.cc-link {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
   color: var(--text-muted);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
+  text-decoration: none;
 }
 
-.meta-sep {
-  color: var(--text-dim);
-}
-
-.meta-quiet {
-  color: var(--text-dim);
-}
-
-.club-chevron {
-  font-size: 22px;
-  font-weight: 300;
-  line-height: 1;
-  color: var(--text-dim);
-  flex-shrink: 0;
-  transition:
-    color 0.15s,
-    transform 0.15s var(--ease-spring-gentle);
-}
-
-.club-row:hover .club-chevron {
+.cc-link:hover {
   color: var(--text-color);
-  transform: translateX(2px);
+}
+
+.cc-list {
+  margin: 0 calc(var(--space-sm) * -1);
+  padding: 0;
+  list-style: none;
+}
+
+.cc-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  min-height: 44px;
+  padding: var(--space-sm);
+  border-radius: var(--radius-lg);
+  color: var(--text-color);
+  text-decoration: none;
+  transition: background var(--transition-fast);
+}
+
+.cc-row:hover {
+  background: var(--surface-hover);
+}
+
+.cc-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-lg);
+  background: var(--accent-subtle);
+  color: var(--accent-text);
+  font-family: var(--font-display);
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+}
+
+.cc-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cc-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: var(--weight-semibold);
+}
+
+.cc-meta {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+}
+
+.cc-quiet {
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.cc-chevron {
+  flex: none;
+  color: var(--text-dim);
+}
+
+@media (max-width: 480px) {
+  .cc {
+    padding: var(--space-md);
+  }
+  .cc-next,
+  .cc-quiet {
+    display: none;
+  }
 }

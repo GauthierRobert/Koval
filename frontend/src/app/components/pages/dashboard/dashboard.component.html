@@ -1,289 +1,106 @@
 @if (vm$ | async; as vm) {
-  <div class="dashboard-layout" role="main">
-    <!-- Ambient floating glow orbs -->
-    <div class="ambient-orbs">
-      <div class="orb orb--accent"></div>
-      <div class="orb orb--secondary"></div>
-      <div class="orb orb--muted"></div>
-    </div>
+  <div class="dash">
+    <app-dashboard-header
+      [userName]="vm.user?.displayName ?? ''"
+      [today]="today"
+      [formLabelKey]="vm.form.state ? formLabelKeys[vm.form.state] : null"
+      [goal]="vm.nextGoal"
+    />
 
-    <!-- Session reminders (coach only) -->
     @if (vm.user?.role === 'COACH' && vm.reminders.length > 0) {
-      <div class="session-reminders">
+      <ul class="dash-reminders">
         @for (r of vm.reminders; track r.id) {
-          <div class="reminder-card glass">
-            <span class="reminder-icon">&#9888;</span>
-            <div class="reminder-info">
+          <li class="reminder glass" role="status">
+            <svg
+              class="reminder-icon"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <path
+                d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"
+              />
+            </svg>
+            <span class="reminder-info">
               <span class="reminder-title">{{ r.title }}</span>
-              <span class="reminder-meta"
-                >{{ r.scheduledDate | date: 'EEE, MMM d · HH:mm' }} —
-                {{ 'DASHBOARD.REMINDER_NO_TRAINING_LINKED' | translate }}</span
-              >
-            </div>
-            <button class="reminder-action" (click)="navigateToLinkTraining(r)">
+              <span class="reminder-meta mono">
+                {{ r.scheduledDate | date: 'EEE, MMM d · HH:mm' }} —
+                {{ 'DASHBOARD.REMINDER_NO_TRAINING_LINKED' | translate }}
+              </span>
+            </span>
+            <button
+              type="button"
+              class="btn-ghost-neutral reminder-action"
+              (click)="navigateToLinkTraining(r)"
+            >
               {{ 'DASHBOARD.BTN_LINK_TRAINING' | translate }}
             </button>
-          </div>
+          </li>
         }
-      </div>
+      </ul>
     }
 
-    <div class="dashboard-body">
-      <!-- ═══ SPLIT RAIL ═══ -->
-      <div class="dash-split">
-        <!-- Left rail: today's focus + last activity -->
-        <aside class="dash-rail">
-          <app-dashboard-focus-card
-            [upcomingWorkouts]="vm.upcoming"
-            [todayKey]="todayKey"
-            [userName]="vm.user?.displayName ?? ('COMMON.ATHLETE' | translate)"
-            [userAlias]="vm.user?.alias ?? null"
-            [todayDate]="todayDate"
-            [ftp]="vm.form.ftp ?? null"
-            (openDetail)="openDetail($event)"
-            (startNow)="onStartNow($event)"
-          />
-          @if (vm.latestFit; as latest) {
-            <app-last-activity-card [session]="latest" />
-          }
-          <app-dashboard-getting-started />
-        </aside>
+    <app-dashboard-getting-started />
 
-        <!-- Right main column -->
-        <section class="dash-main">
-          <!-- KPI strip -->
-          <div class="kpi-strip">
-            <div class="kpi-tile">
-              <span class="kpi-label mono">{{ 'DASHBOARD.KPI_FITNESS' | translate }}</span>
-              <span class="kpi-value mono">{{
-                vm.form.ctl !== null ? (vm.form.ctl | number: '1.0-0') : '—'
-              }}</span>
-              @if (hasDelta(ctlDelta(vm.pmc))) {
-                <span
-                  class="kpi-delta mono"
-                  [class.kpi-delta--up]="(ctlDelta(vm.pmc) ?? 0) > 0"
-                  [class.kpi-delta--down]="(ctlDelta(vm.pmc) ?? 0) < 0"
-                >
-                  {{ (ctlDelta(vm.pmc) ?? 0) >= 0 ? '▲' : '▼' }}
-                  {{ deltaAbs(ctlDelta(vm.pmc)) | number: '1.0-1' }} · 7d
-                </span>
-              } @else {
-                <span class="kpi-delta mono">— · 7d</span>
-              }
-            </div>
-            <div class="kpi-tile">
-              <span class="kpi-label mono">{{ 'DASHBOARD.KPI_FATIGUE' | translate }}</span>
-              <span class="kpi-value mono">{{
-                vm.form.atl !== null ? (vm.form.atl | number: '1.0-0') : '—'
-              }}</span>
-              @if (hasDelta(atlDelta(vm.pmc))) {
-                <span
-                  class="kpi-delta mono"
-                  [class.kpi-delta--up]="(atlDelta(vm.pmc) ?? 0) < 0"
-                  [class.kpi-delta--down]="(atlDelta(vm.pmc) ?? 0) > 0"
-                >
-                  {{ (atlDelta(vm.pmc) ?? 0) >= 0 ? '▲' : '▼' }}
-                  {{ deltaAbs(atlDelta(vm.pmc)) | number: '1.0-1' }} · 7d
-                </span>
-              } @else {
-                <span class="kpi-delta mono">— · 7d</span>
-              }
-            </div>
-            <div class="kpi-tile">
-              <span class="kpi-label mono">{{ 'DASHBOARD.KPI_FORM' | translate }}</span>
-              <span class="kpi-value kpi-value--tsb mono" [ngClass]="tsbClass(vm.form.tsb)">
-                @if (vm.form.tsb !== null) {
-                  {{ vm.form.tsb > 0 ? '+' : '' }}{{ vm.form.tsb | number: '1.0-0' }}
-                } @else {
-                  —
-                }
-              </span>
-              <span class="kpi-delta kpi-delta--form mono" [ngClass]="tsbClass(vm.form.tsb)">{{
-                tsbLabel(vm.form.tsb) | translate
-              }}</span>
-            </div>
-            <div class="kpi-tile">
-              <span class="kpi-label mono">{{ 'DASHBOARD.KPI_RAMP' | translate }}</span>
-              <span class="kpi-value mono">
-                @if (rampRate(vm.pmc) !== null) {
-                  {{ (rampRate(vm.pmc) ?? 0) >= 0 ? '+' : ''
-                  }}{{ rampRate(vm.pmc) | number: '1.0-0' }}<small>%</small>
-                } @else {
-                  —
-                }
-              </span>
-              <span class="kpi-delta mono">{{ 'DASHBOARD.KPI_RAMP_VS_AVG' | translate }}</span>
-            </div>
-          </div>
+    <div class="dash-row">
+      <app-dashboard-focus-card
+        class="dash-wide"
+        [upcomingWorkouts]="vm.upcoming"
+        [todayKey]="todayKey"
+        [ftp]="vm.user?.ftp ?? null"
+        (openDetail)="openDetail($event)"
+      />
+      <app-dashboard-readiness-card class="dash-narrow" [form]="vm.form" />
+    </div>
 
-          <!-- Volume chart + 7-day sport mix (side-by-side on desktop, 3/5 · 2/5) -->
-          <div class="volume-mix-row">
-            <!-- Volume chart -->
-            <div class="chart-card glass">
-              <div class="chart-hd">
-                <div class="chart-hd-left">
-                  <span class="chart-title">{{ 'DASHBOARD.CARD_VOLUME' | translate }}</span>
-                  <span class="chart-subtitle mono">{{
-                    'DASHBOARD.VOLUME_SUBTITLE' | translate
-                  }}</span>
-                </div>
-                <div class="chart-hd-right">
-                  <div class="chart-legend mono">
-                    <span
-                      ><span class="legend-dot legend-dot--bike"></span
-                      >{{ 'DASHBOARD.LEGEND_BIKE' | translate }}</span
-                    >
-                    <span
-                      ><span class="legend-dot legend-dot--run"></span
-                      >{{ 'DASHBOARD.LEGEND_RUN' | translate }}</span
-                    >
-                    <span
-                      ><span class="legend-dot legend-dot--swim"></span
-                      >{{ 'DASHBOARD.LEGEND_SWIM' | translate }}</span
-                    >
-                  </div>
-                  <div class="chart-tabs mono">
-                    <button
-                      class="chart-tab"
-                      [class.active]="volumeMetric === 'time'"
-                      (click)="volumeMetric = 'time'"
-                    >
-                      {{ 'DASHBOARD.VOLUME_TAB_TIME' | translate }}
-                    </button>
-                    <button
-                      class="chart-tab"
-                      [class.active]="volumeMetric === 'tss'"
-                      (click)="volumeMetric = 'tss'"
-                    >
-                      TSS
-                    </button>
-                    <button
-                      class="chart-tab"
-                      [class.active]="volumeMetric === 'distance'"
-                      (click)="volumeMetric = 'distance'"
-                    >
-                      {{ 'DASHBOARD.VOLUME_TAB_DIST' | translate }}
-                    </button>
-                  </div>
-                </div>
-              </div>
-              <div class="chart-body">
-                <app-dashboard-volume-chart [data]="vm.volume" [metric]="volumeMetric" />
-              </div>
-            </div>
+    <app-dashboard-week-strip [view]="vm.week" (openWorkout)="openDetail($event)" />
 
-            <!-- 7-day sport mix -->
-            <div class="mix-tile glass">
-              <div class="mix-head">
-                <span class="eyebrow mono">{{ 'DASHBOARD.MIX_LABEL' | translate }}</span>
-                @if (weekTrendDelta(vm.weekMetrics) !== null) {
-                  <span
-                    class="mix-delta mono"
-                    [class.mix-delta--up]="(weekTrendDelta(vm.weekMetrics) ?? 0) >= 0"
-                    [class.mix-delta--down]="(weekTrendDelta(vm.weekMetrics) ?? 0) < 0"
-                  >
-                    {{ (weekTrendDelta(vm.weekMetrics) ?? 0) >= 0 ? '↑' : '↓'
-                    }}{{ deltaAbs(weekTrendDelta(vm.weekMetrics)) | number: '1.0-0' }}%
-                    {{ 'DASHBOARD.MIX_VS_AVG' | translate }}
-                  </span>
-                }
-              </div>
+    <div class="dash-row">
+      <app-dashboard-load-card class="dash-wide" [volume]="vm.volume" [pmc]="vm.pmc" />
+      @if (vm.latestFit; as latest) {
+        <app-last-activity-card class="dash-narrow" [session]="latest" />
+      }
+    </div>
 
-              @if (hasAnyActivity(vm.weekMetrics)) {
-                <div class="mix-body">
-                  <div class="mix-donut" [attr.aria-label]="'DASHBOARD.MIX_ARIA' | translate">
-                    <svg viewBox="0 0 42 42" class="donut-svg">
-                      <circle class="donut-track" cx="21" cy="21" r="15.915" />
-                      @for (seg of donutSegments(vm.weekMetrics); track seg.sport) {
-                        <circle
-                          class="donut-segment"
-                          [class]="'donut-segment--' + seg.sport.toLowerCase()"
-                          cx="21"
-                          cy="21"
-                          r="15.915"
-                          [attr.stroke-dasharray]="seg.dashArray"
-                          [attr.stroke-dashoffset]="seg.dashOffset"
-                        />
-                      }
-                    </svg>
-                    <div class="donut-center">
-                      <span class="donut-total mono">{{
-                        formatDuration(totalWeekSeconds(vm.weekMetrics))
-                      }}</span>
-                      <span class="donut-label mono">{{ 'DASHBOARD.MIX_TOTAL' | translate }}</span>
-                    </div>
-                  </div>
-
-                  <div class="mix-rows">
-                    @for (s of vm.weekMetrics.current; track s.sport) {
-                      <div class="mix-row" [class.dim-row]="s.sessionCount === 0">
-                        <span class="mix-dot" [class]="'mix-dot--' + s.sport.toLowerCase()"></span>
-                        <span class="mix-name mono">{{ sportLabel(s.sport) | translate }}</span>
-                        <span class="mix-val mono">{{
-                          s.sessionCount > 0 ? formatDuration(s.durationSeconds) : '—'
-                        }}</span>
-                        <span class="mix-pct mono"
-                          >{{ mixPercent(s, vm.weekMetrics) | number: '1.0-0' }}%</span
-                        >
-                      </div>
-                    }
-                  </div>
-                </div>
-              } @else {
-                <p class="mix-empty">{{ 'DASHBOARD.SPORT_CARD_NO_ACTIVITY' | translate }}</p>
-              }
-            </div>
-          </div>
-
-          <!-- Clubs -->
-          <app-dashboard-club-cards />
-        </section>
-      </div>
+    <div class="dash-row">
+      <app-dashboard-goal-card class="dash-narrow" [goal]="vm.nextGoal" />
+      <app-dashboard-club-cards class="dash-wide" />
     </div>
   </div>
 } @else {
-  <!-- Skeleton loading state -->
-  <div class="dashboard-layout">
-    <div class="ambient-orbs">
-      <div class="orb orb--accent"></div>
-      <div class="orb orb--secondary"></div>
+  <div class="dash" aria-busy="true">
+    <div class="skeleton skeleton-block skeleton-header" aria-hidden="true"></div>
+    <div class="dash-row">
+      <div
+        class="skeleton skeleton-block skeleton-block--xl dash-wide skeleton-hero"
+        aria-hidden="true"
+      ></div>
+      <div
+        class="skeleton skeleton-block skeleton-block--xl dash-narrow skeleton-hero"
+        aria-hidden="true"
+      ></div>
     </div>
-    <div class="dashboard-body">
-      <div class="dash-split">
-        <aside class="dash-rail">
-          <div class="skeleton skeleton-block skeleton-block--xl skeleton-rail-tall"></div>
-          <div class="skeleton skeleton-block skeleton-block--xl skeleton-rail-short"></div>
-        </aside>
-        <section class="dash-main" aria-busy="true">
-          <div class="kpi-strip">
-            <div class="skeleton skeleton-block skeleton-kpi" aria-hidden="true"></div>
-            <div class="skeleton skeleton-block skeleton-kpi" aria-hidden="true"></div>
-            <div class="skeleton skeleton-block skeleton-kpi" aria-hidden="true"></div>
-            <div class="skeleton skeleton-block skeleton-kpi" aria-hidden="true"></div>
-          </div>
-          <div class="volume-mix-row">
-            <div
-              class="skeleton skeleton-block skeleton-block--xl skeleton-chart-lg"
-              aria-hidden="true"
-            ></div>
-            <div
-              class="skeleton skeleton-block skeleton-block--xl skeleton-mix"
-              aria-hidden="true"
-            ></div>
-          </div>
-          <div
-            class="skeleton skeleton-block skeleton-block--xl skeleton-chart-sm"
-            aria-hidden="true"
-          ></div>
-        </section>
-      </div>
+    <div class="skeleton skeleton-block skeleton-block--xl skeleton-week" aria-hidden="true"></div>
+    <div class="dash-row">
+      <div
+        class="skeleton skeleton-block skeleton-block--xl dash-wide skeleton-chart"
+        aria-hidden="true"
+      ></div>
+      <div
+        class="skeleton skeleton-block skeleton-block--xl dash-narrow skeleton-chart"
+        aria-hidden="true"
+      ></div>
     </div>
   </div>
 }
 
 <app-workout-detail-modal
   [workout]="selectedScheduledWorkout"
-  (closed)="onDetailClosed()"
-  (started)="onDetailStarted()"
+  (closed)="closeDetail()"
+  (started)="closeDetail()"
   (statusChanged)="onDetailStatusChanged()"
 />

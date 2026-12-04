@@ -209,7 +209,9 @@ public class AccountLinkingService {
         return userRepository.save(user);
     }
 
-    public User linkGarmin(String userId, String garminUserId, String accessToken, String accessTokenSecret) {
+    /** Links Garmin (OAuth 2.0). Clears any OAuth 1.0a token secret left by the retired flow. */
+    public User linkGarmin(String userId, String garminUserId, String accessToken,
+                           String refreshToken, Long expiresAt) {
         userRepository.findByGarminUserId(garminUserId).ifPresent(other -> {
             if (!other.getId().equals(userId)) {
                 throw new IllegalStateException("This Garmin account is already linked to another user");
@@ -218,17 +220,55 @@ public class AccountLinkingService {
         User user = userService.getUserById(userId);
         user.setGarminUserId(garminUserId);
         user.setGarminAccessToken(accessToken);
-        user.setGarminAccessTokenSecret(accessTokenSecret);
+        user.setGarminAccessTokenSecret(null);
+        user.setGarminRefreshToken(refreshToken);
+        user.setGarminTokenExpiresAt(expiresAt);
         return userRepository.save(user);
     }
 
     public User unlinkGarmin(String userId) {
-        User user = userService.getUserById(userId);
+        return userRepository.save(clearGarmin(userService.getUserById(userId)));
+    }
+
+    /** Clears every Garmin field on {@code user} (not saved). Used by unlink and by Garmin deregistrations. */
+    public static User clearGarmin(User user) {
         user.setGarminUserId(null);
         user.setGarminAccessToken(null);
         user.setGarminAccessTokenSecret(null);
+        user.setGarminRefreshToken(null);
+        user.setGarminTokenExpiresAt(null);
         user.setGarminLastSyncAt(null);
+        user.setGarminAutoPushWorkouts(false);
+        return user;
+    }
+
+    public User linkCoros(String userId, String corosOpenId, String accessToken,
+                          String refreshToken, Long expiresAt) {
+        userRepository.findByCorosOpenId(corosOpenId).ifPresent(other -> {
+            if (!other.getId().equals(userId)) {
+                throw new IllegalStateException("This COROS account is already linked to another user");
+            }
+        });
+        User user = userService.getUserById(userId);
+        user.setCorosOpenId(corosOpenId);
+        user.setCorosAccessToken(accessToken);
+        user.setCorosRefreshToken(refreshToken);
+        user.setCorosTokenExpiresAt(expiresAt);
         return userRepository.save(user);
+    }
+
+    public User unlinkCoros(String userId) {
+        return userRepository.save(clearCoros(userService.getUserById(userId)));
+    }
+
+    /** Clears every COROS field on {@code user} (not saved). */
+    public static User clearCoros(User user) {
+        user.setCorosOpenId(null);
+        user.setCorosAccessToken(null);
+        user.setCorosRefreshToken(null);
+        user.setCorosTokenExpiresAt(null);
+        user.setCorosLastSyncAt(null);
+        return user;
     }
 
     public User linkPolar(String userId, String polarUserId, String accessToken,

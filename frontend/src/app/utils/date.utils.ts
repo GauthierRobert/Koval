@@ -91,3 +91,17 @@ export function buildWeekDays(weekStart: Date): Date[] {
   }
   return days;
 }
+
+/** ISO-8601 week number (1–53) of `d`. */
+export function isoWeekNumber(d: Date): number {
+  return Number(isoWeekKey(d).slice(-2));
+}
+
+/** ISO-8601 week key of `d`, e.g. `2026-W09` (the period format of the analytics API). */
+export function isoWeekKey(d: Date): string {
+  const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  date.setUTCDate(date.getUTCDate() + 4 - (date.getUTCDay() || 7));
+  const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil(((date.getTime() - yearStart.getTime()) / MS_PER_DAY + 1) / 7);
+  return `${date.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+}

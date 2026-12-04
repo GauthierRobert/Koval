@@ -1,5 +1,6 @@
 package com.koval.trainingplannerbackend.auth;
 
+import com.koval.trainingplannerbackend.integration.garmin.GarminOAuthService;
 import com.koval.trainingplannerbackend.integration.nolio.write.NolioOAuthService;
 import com.koval.trainingplannerbackend.training.group.Group;
 import com.koval.trainingplannerbackend.training.group.GroupService;
@@ -65,9 +66,10 @@ public class UserResponseMapper {
         Map<String, Boolean> linkedAccounts = new HashMap<>();
         linkedAccounts.put("strava", user.getStravaId() != null);
         linkedAccounts.put("google", user.getGoogleId() != null);
-        linkedAccounts.put("garmin", user.getGarminUserId() != null);
+        linkedAccounts.put("garmin", GarminOAuthService.isConnected(user));
         linkedAccounts.put("polar", user.getPolarUserId() != null);
         linkedAccounts.put("suunto", user.getSuuntoUserId() != null);
+        linkedAccounts.put("coros", user.getCorosOpenId() != null);
         linkedAccounts.put("zwift", user.getZwiftUserId() != null);
         linkedAccounts.put("nolioWrite", NolioOAuthService.isConnected(user));
         map.put("linkedAccounts", linkedAccounts);

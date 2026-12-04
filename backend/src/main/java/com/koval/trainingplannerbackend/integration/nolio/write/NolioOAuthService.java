@@ -3,6 +3,8 @@ package com.koval.trainingplannerbackend.integration.nolio.write;
 import com.koval.trainingplannerbackend.auth.User;
 import com.koval.trainingplannerbackend.auth.UserRepository;
 import com.koval.trainingplannerbackend.config.RestTemplates;
+import com.koval.trainingplannerbackend.integration.nolio.app.NolioAppCredentials;
+import com.koval.trainingplannerbackend.integration.nolio.app.NolioCredentialsResolver;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -30,6 +32,9 @@ import java.util.function.Consumer;
  * v2 {@code client_id}/{@code client_secret} pair and the granular scopes. Refresh
  * tokens rotate on every refresh with no grace period, so refreshes are serialized
  * per user: two parallel refreshes would lock one of them out.
+ *
+ * Calls go through Koval's shared app or the user's own app, as {@link NolioCredentialsResolver}
+ * decides; the sign-in flow always uses the shared app.
  */
 @Service
 public class NolioOAuthService {
@@ -41,11 +46,10 @@ public class NolioOAuthService {
     private static final long TOKEN_EXPIRY_BUFFER_SECONDS = 60;
 
     private final UserRepository userRepository;
+    private final NolioCredentialsResolver credentialsResolver;
     private final RestTemplate restTemplate = RestTemplates.withTimeouts();
     private final Map<String, Object> refreshLocks = new ConcurrentHashMap<>();
 
-    private final String clientId;
-    private final String clientSecret;
     private final String authUrl;
     private final String tokenUrl;
     private final String deauthorizeUrl;
@@ -53,16 +57,14 @@ public class NolioOAuthService {
     private final String scope;
 
     public NolioOAuthService(UserRepository userRepository,
-                             @Value("${nolio.client-id:}") String clientId,
-                             @Value("${nolio.client-secret:}") String clientSecret,
+                             NolioCredentialsResolver credentialsResolver,
                              @Value("${nolio.auth-url:https://www.nolio.io/api/authorize/}") String authUrl,
                              @Value("${nolio.token-url:https://www.nolio.io/api/token/}") String tokenUrl,
                              @Value("${nolio.deauthorize-url:https://www.nolio.io/api/deauthorize/}") String deauthorizeUrl,
                              @Value("${nolio.redirect-uri:http://localhost:4200/auth/nolio/callback}") String redirectUri,
                              @Value("${nolio.scope:real:read planned:read planned:write planned:delete}") String scope) {
         this.userRepository = userRepository;
-        this.clientId = clientId;
-        this.clientSecret = clientSecret;
+        this.credentialsResolver = credentialsResolver;
         this.authUrl = authUrl;
         this.tokenUrl = tokenUrl;
         this.deauthorizeUrl = deauthorizeUrl;
@@ -77,19 +79,29 @@ public class NolioOAuthService {
                 && Integer.valueOf(API_VERSION).equals(user.getNolioApiVersion());
     }
 
-    /** True when the v2 partner app credentials are set. */
+    /** True when Koval's shared partner app credentials are set (sign-in with Nolio needs them). */
     public boolean isConfigured() {
-        return !isBlank(clientId) && !isBlank(clientSecret);
+        return credentialsResolver.shared().isPresent();
     }
 
+    /** Redirect URI registered on the partner app; a user's own app must register it too. */
+    public String redirectUri() {
+        return redirectUri;
+    }
+
+    /** Space-separated scopes requested on authorization. */
+    public String scope() {
+        return scope;
+    }
+
+    /** Authorization URL on Koval's shared app (sign-in flow). */
     public String getAuthorizationUrl(String state) {
-        if (!isConfigured()) {
-            throw new IllegalStateException(
-                    "Nolio integration not configured. Set NOLIO_CLIENT_ID and NOLIO_CLIENT_SECRET "
-                            + "(credentials of the Nolio API v2 partner app) on the backend.");
-        }
+        return getAuthorizationUrl(state, sharedCredentials());
+    }
+
+    public String getAuthorizationUrl(String state, NolioAppCredentials credentials) {
         return UriComponentsBuilder.fromUriString(authUrl)
-                .queryParam("client_id", clientId)
+                .queryParam("client_id", credentials.clientId())
                 .queryParam("response_type", "code")
                 .queryParam("redirect_uri", redirectUri)
                 .queryParam("scope", scope)
@@ -99,8 +111,13 @@ public class NolioOAuthService {
                 .toUriString();
     }
 
+    /** Code exchange on Koval's shared app (sign-in flow). */
     public NolioTokenResponse exchangeCodeForToken(String code) {
-        return requestToken(form("authorization_code", body -> {
+        return exchangeCodeForToken(code, sharedCredentials());
+    }
+
+    public NolioTokenResponse exchangeCodeForToken(String code, NolioAppCredentials credentials) {
+        return requestToken(credentials, form("authorization_code", body -> {
             body.add("code", code);
             body.add("redirect_uri", redirectUri);
         }));
@@ -122,8 +139,11 @@ public class NolioOAuthService {
             if (current.getNolioRefreshToken() == null) {
                 throw new NolioAuthException("No Nolio refresh token stored for user " + user.getId());
             }
-            log.info("Refreshing Nolio token for user {}", user.getId());
-            NolioTokenResponse refreshed = requestToken(form("refresh_token",
+            NolioAppCredentials credentials = credentialsResolver.forUser(user.getId())
+                    .orElseThrow(() -> new NolioAuthException("No Nolio app configured for user " + user.getId()));
+            log.info("Refreshing Nolio token for user {} ({} app)", user.getId(),
+                    credentials.isPersonal() ? "personal" : "shared");
+            NolioTokenResponse refreshed = requestToken(credentials, form("refresh_token",
                     body -> body.add("refresh_token", current.getNolioRefreshToken())));
             applyTokens(current, refreshed);
             userRepository.save(current);
@@ -168,10 +188,10 @@ public class NolioOAuthService {
     }
 
     @SuppressWarnings("unchecked")
-    private NolioTokenResponse requestToken(MultiValueMap<String, String> body) {
+    private NolioTokenResponse requestToken(NolioAppCredentials credentials, MultiValueMap<String, String> body) {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
-        headers.setBasicAuth(clientId, clientSecret);
+        headers.setBasicAuth(credentials.clientId(), credentials.clientSecret());
 
         ResponseEntity<Map> response;
         try {
@@ -204,8 +224,10 @@ public class NolioOAuthService {
         return body;
     }
 
-    private static boolean isBlank(String value) {
-        return value == null || value.isBlank();
+    private NolioAppCredentials sharedCredentials() {
+        return credentialsResolver.shared().orElseThrow(() -> new IllegalStateException(
+                "Nolio integration not configured. Set NOLIO_CLIENT_ID and NOLIO_CLIENT_SECRET "
+                        + "(credentials of the Nolio API v2 partner app) on the backend."));
     }
 
     /** {@code scope} is what the user actually granted: the consent screen lets them untick scopes. */

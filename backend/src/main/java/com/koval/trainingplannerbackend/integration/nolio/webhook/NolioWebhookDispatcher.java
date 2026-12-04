@@ -48,7 +48,8 @@ public class NolioWebhookDispatcher {
     }
 
     void dispatch(NolioWebhookEvent event) {
-        if (event.id() != null && seenEvents.asMap().putIfAbsent(event.id(), Boolean.TRUE) != null) {
+        String dedupKey = event.dedupKey();
+        if (dedupKey != null && seenEvents.asMap().putIfAbsent(dedupKey, Boolean.TRUE) != null) {
             log.debug("Nolio webhook {} already handled (retry)", event.id());
             return;
         }
@@ -60,7 +61,7 @@ public class NolioWebhookDispatcher {
         } else if (type.startsWith("planned.training.")) {
             plannedSyncService.handle(event);
         } else if ("access.ended".equals(type)) {
-            accessEndedUsers(event).forEach(connectionService::onAccessEnded);
+            accessEndedUsers(event).forEach(nolioUserId -> connectionService.onAccessEnded(nolioUserId, event.ownerUserId()));
         } else {
             log.debug("Ignoring Nolio webhook type {}", type);
         }

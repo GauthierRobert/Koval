@@ -222,7 +222,52 @@ class AccountLinkingServiceTest {
             when(userRepository.findByGarminUserId("garmin-1")).thenReturn(Optional.of(other));
 
             assertThrows(IllegalStateException.class,
-                    () -> service.linkGarmin("me", "garmin-1", "tok", "secret"));
+                    () -> service.linkGarmin("me", "garmin-1", "tok", "refresh", 1L));
+        }
+
+        @Test
+        void linkGarmin_storesOAuth2TokensAndDropsLegacySecret() {
+            User me = existing("me");
+            me.setGarminAccessTokenSecret("legacy-oauth1-secret");
+            when(userRepository.findByGarminUserId("garmin-1")).thenReturn(Optional.empty());
+            when(userService.getUserById("me")).thenReturn(me);
+            when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+            User result = service.linkGarmin("me", "garmin-1", "at", "rt", 123L);
+
+            assertEquals("garmin-1", result.getGarminUserId());
+            assertEquals("at", result.getGarminAccessToken());
+            assertEquals("rt", result.getGarminRefreshToken());
+            assertEquals(123L, result.getGarminTokenExpiresAt());
+            assertNull(result.getGarminAccessTokenSecret());
+        }
+
+        @Test
+        void linkCoros_failsWhenAlreadyLinkedToOther() {
+            User other = existing("other");
+            other.setCorosOpenId("open-1");
+            when(userRepository.findByCorosOpenId("open-1")).thenReturn(Optional.of(other));
+
+            assertThrows(IllegalStateException.class,
+                    () -> service.linkCoros("me", "open-1", "tok", "refresh", 1L));
+        }
+
+        @Test
+        void unlinkCoros_clearsAllCorosFields() {
+            User me = existing("me");
+            me.setCorosOpenId("open-1");
+            me.setCorosAccessToken("at");
+            me.setCorosRefreshToken("rt");
+            me.setCorosTokenExpiresAt(1L);
+            when(userService.getUserById("me")).thenReturn(me);
+            when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+            User result = service.unlinkCoros("me");
+
+            assertNull(result.getCorosOpenId());
+            assertNull(result.getCorosAccessToken());
+            assertNull(result.getCorosRefreshToken());
+            assertNull(result.getCorosTokenExpiresAt());
         }
 
         @Test
@@ -305,6 +350,9 @@ class AccountLinkingServiceTest {
             me.setGarminUserId("garmin-1");
             me.setGarminAccessToken("at");
             me.setGarminAccessTokenSecret("ats");
+            me.setGarminRefreshToken("rt");
+            me.setGarminTokenExpiresAt(1L);
+            me.setGarminAutoPushWorkouts(true);
             when(userService.getUserById("me")).thenReturn(me);
 
             ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
@@ -315,6 +363,9 @@ class AccountLinkingServiceTest {
             assertNull(result.getGarminUserId());
             assertNull(result.getGarminAccessToken());
             assertNull(result.getGarminAccessTokenSecret());
+            assertNull(result.getGarminRefreshToken());
+            assertNull(result.getGarminTokenExpiresAt());
+            assertEquals(false, result.getGarminAutoPushWorkouts());
         }
     }
 

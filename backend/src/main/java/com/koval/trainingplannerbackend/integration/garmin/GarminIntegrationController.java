@@ -1,12 +1,13 @@
 package com.koval.trainingplannerbackend.integration.garmin;
 
-import com.koval.trainingplannerbackend.auth.AccountLinkingService;
+import com.koval.trainingplannerbackend.auth.OAuthStateSigner;
 import com.koval.trainingplannerbackend.auth.SecurityUtils;
 import com.koval.trainingplannerbackend.auth.User;
-import com.koval.trainingplannerbackend.auth.UserRepository;
 import com.koval.trainingplannerbackend.auth.UserResponseMapper;
-import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
+import com.koval.trainingplannerbackend.config.exceptions.ValidationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -16,93 +17,82 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
+/**
+ * Garmin Connect account linking (OAuth 2.0 PKCE), history backfill and workout auto-push.
+ * Push notifications are received by {@link GarminWebhookController}.
+ */
 @RestController
 @RequestMapping("/api/integration/garmin")
 public class GarminIntegrationController {
 
     private final GarminOAuthService oauthService;
+    private final GarminConnectionService connectionService;
     private final GarminActivitySyncService syncService;
-    private final AccountLinkingService accountLinkingService;
     private final UserResponseMapper userResponseMapper;
-    private final UserRepository userRepository;
-
-    // Temporary store for request token secrets during OAuth flow
-    private final Map<String, String> pendingTokenSecrets = new ConcurrentHashMap<>();
+    private final OAuthStateSigner stateSigner;
 
     public GarminIntegrationController(GarminOAuthService oauthService,
-                                        GarminActivitySyncService syncService,
-                                        AccountLinkingService accountLinkingService,
-                                        UserResponseMapper userResponseMapper,
-                                        UserRepository userRepository) {
+                                       GarminConnectionService connectionService,
+                                       GarminActivitySyncService syncService,
+                                       UserResponseMapper userResponseMapper,
+                                       OAuthStateSigner stateSigner) {
         this.oauthService = oauthService;
+        this.connectionService = connectionService;
         this.syncService = syncService;
-        this.accountLinkingService = accountLinkingService;
         this.userResponseMapper = userResponseMapper;
-        this.userRepository = userRepository;
+        this.stateSigner = stateSigner;
     }
 
-    /**
-     * Step 1: Start OAuth flow — returns the authorization URL.
-     */
+    /** Returns the Garmin authorization URL, carrying a state signed for the caller. */
     @GetMapping("/auth")
     public ResponseEntity<Map<String, String>> getAuthUrl() {
         if (!oauthService.isConfigured()) {
             return ResponseEntity.badRequest().body(Map.of("error", "Garmin integration is not configured"));
         }
-        Map<String, String> requestToken = oauthService.getRequestToken();
-        String oauthToken = requestToken.get("oauth_token");
-        String oauthTokenSecret = requestToken.get("oauth_token_secret");
-
-        // Store secret for callback
-        pendingTokenSecrets.put(oauthToken, oauthTokenSecret);
-
-        String authUrl = oauthService.getAuthorizationUrl(oauthToken);
-        return ResponseEntity.ok(Map.of("authUrl", authUrl));
+        String state = stateSigner.sign(SecurityUtils.getCurrentUserId());
+        return ResponseEntity.ok(Map.of("authUrl", oauthService.getAuthorizationUrl(state)));
     }
 
     /**
-     * Step 2: OAuth callback — exchange tokens and link account.
+     * Completes the link. {@code state} must be the signed value issued by {@link #getAuthUrl()}
+     * to the same user: it binds the code to the caller and re-derives the PKCE verifier.
      */
     @PostMapping("/callback")
-    public ResponseEntity<Map<String, Object>> handleCallback(
-            @RequestParam("oauth_token") String oauthToken,
-            @RequestParam("oauth_verifier") String verifier) {
+    public ResponseEntity<Map<String, Object>> handleCallback(@RequestParam("code") String code,
+                                                              @RequestParam("state") String state) {
         String userId = SecurityUtils.getCurrentUserId();
-        String tokenSecret = pendingTokenSecrets.remove(oauthToken);
-        if (tokenSecret == null) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Invalid or expired OAuth token"));
+        boolean validState = stateSigner.verify(state).map(userId::equals).orElse(false);
+        if (!validState) {
+            throw new ValidationException("Invalid or expired OAuth state", "INVALID_OAUTH_STATE");
         }
-
-        GarminOAuthService.GarminAccessToken accessToken =
-                oauthService.exchangeForAccessToken(oauthToken, tokenSecret, verifier);
-
-        User user = accountLinkingService.linkGarmin(userId, accessToken.userId(),
-                accessToken.accessToken(), accessToken.accessTokenSecret());
-
+        User user = connectionService.connect(userId, code, state);
         return ResponseEntity.ok(userResponseMapper.userToMap(user));
     }
 
+    /**
+     * Asks Garmin to re-send the last 30 days of activities; they arrive through the webhook.
+     * Returns 202 when Garmin accepted the request, 409 when it refused (e.g. tier without history).
+     */
     @PostMapping("/import-history")
-    public GarminActivitySyncService.SyncResult importHistory() {
-        return syncService.importHistory(SecurityUtils.getCurrentUserId());
+    public ResponseEntity<GarminActivitySyncService.BackfillResult> importHistory() {
+        GarminActivitySyncService.BackfillResult result =
+                syncService.requestHistoryBackfill(SecurityUtils.getCurrentUserId());
+        return ResponseEntity.status(result.accepted() ? HttpStatus.ACCEPTED : HttpStatus.CONFLICT).body(result);
+    }
+
+    /** Disconnects Garmin: deregisters the user at Garmin (best effort) and clears the stored tokens. */
+    @DeleteMapping
+    public ResponseEntity<Map<String, Object>> disconnect() {
+        User user = connectionService.disconnect(SecurityUtils.getCurrentUserId());
+        return ResponseEntity.ok(userResponseMapper.userToMap(user));
     }
 
     /** Toggle auto-push of scheduled workouts to Garmin Connect. */
     @PutMapping("/auto-push")
     public ResponseEntity<Map<String, Object>> setAutoPush(@RequestBody Map<String, Boolean> body) {
-        String userId = SecurityUtils.getCurrentUserId();
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
-
-        boolean enabled = Boolean.TRUE.equals(body.get("enabled"));
-        if (enabled && user.getGarminAccessToken() == null) {
-            return ResponseEntity.badRequest()
-                    .body(Map.of("error", "Garmin is not connected for this user"));
-        }
-        user.setGarminAutoPushWorkouts(enabled);
-        userRepository.save(user);
+        User user = connectionService.setAutoPush(SecurityUtils.getCurrentUserId(),
+                Boolean.TRUE.equals(body.get("enabled")));
         return ResponseEntity.ok(userResponseMapper.userToMap(user));
     }
 }

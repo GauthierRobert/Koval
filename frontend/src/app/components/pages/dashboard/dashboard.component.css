@@ -2,573 +2,114 @@
   display: block;
   height: 100%;
   overflow-y: auto;
-  position: relative;
 }
 
-.dashboard-layout {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  position: relative;
-  z-index: 1;
-}
-
-.dashboard-body {
-  flex: 1;
+.dash {
   display: flex;
   flex-direction: column;
   gap: var(--space-lg);
-  padding: var(--space-lg) var(--page-padding) var(--page-padding);
-  overflow-y: auto;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: var(--space-xl) var(--page-padding) var(--space-2xl);
+  box-sizing: border-box;
 }
 
-/* ─── Reminders ────────────────────────────────────────────── */
-.session-reminders {
+/* Rows of cards: a wide and a narrow card side by side, stacking when space runs out.
+   A missing card (no latest activity, no club) lets its neighbour take the full row. */
+.dash-row {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: var(--space-sm) var(--page-padding);
-}
-.reminder-card {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
-  border-radius: var(--radius-lg);
-}
-.reminder-icon {
-  font-size: 16px;
-  color: var(--accent-text);
-  flex-shrink: 0;
-}
-.reminder-info {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-}
-.reminder-title {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--text-color);
-}
-.reminder-meta {
-  font-size: 10px;
-  color: var(--text-muted);
-}
-.reminder-action {
-  background: var(--accent-subtle);
-  border: 1px solid transparent;
-  color: var(--accent-text);
-  padding: 5px 14px;
-  border-radius: var(--radius-pill);
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.5px;
-  cursor: pointer;
-  transition: all 0.25s var(--ease-spring-gentle);
-  flex-shrink: 0;
-}
-.reminder-action:hover {
-  background: var(--accent-hover);
-  border-color: var(--accent-color);
-}
-
-.eyebrow {
-  font-family: var(--font-body);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--text-dim);
-}
-.eyebrow--accent {
-  color: var(--accent-text);
-}
-
-/* ═══════════════════════════════════════════════════════════════
-   SPLIT RAIL LAYOUT
-   ═══════════════════════════════════════════════════════════════ */
-.dash-split {
-  display: grid;
-  grid-template-columns: 360px 1fr;
+  flex-wrap: wrap;
   gap: var(--space-lg);
-  align-items: stretch;
 }
 
-.dash-rail {
-  align-self: start;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-md);
+.dash-row > * {
   min-width: 0;
 }
 
-.dash-rail > app-dashboard-focus-card {
-  display: flex;
+.dash-wide {
+  flex: 7 1 520px;
 }
 
-.dash-main {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-md);
-  min-width: 0;
+.dash-narrow {
+  flex: 5 1 340px;
 }
 
-/* ═══════════════════════════════════════════════════════════════
-   KPI STRIP
-   ═══════════════════════════════════════════════════════════════ */
-.kpi-strip {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
-}
-
-.kpi-tile {
-  position: relative;
-  background: var(--glass-bg);
-  border: none;
-  border-radius: var(--radius-md);
-  padding: 13px 16px;
+/* ── Coach reminders ── */
+.dash-reminders {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  overflow: hidden;
-}
-
-.kpi-label {
-  font-size: 9px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--text-dim);
-  font-weight: 500;
-}
-
-.kpi-value {
-  font-size: 24px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1;
-  color: var(--text-color);
-}
-
-.kpi-value small {
-  font-size: 12px;
-  color: var(--text-dim);
-  font-weight: 400;
-}
-
-.kpi-value--tsb.tsb-fresh {
-  color: var(--success-color);
-}
-.kpi-value--tsb.tsb-productive {
-  color: var(--accent-text);
-}
-.kpi-value--tsb.tsb-neutral {
-  color: var(--text-color);
-}
-.kpi-value--tsb.tsb-stressed {
-  color: var(--danger-color);
-}
-
-.kpi-delta {
-  font-size: 10px;
-  color: var(--text-dim);
-  margin-top: 2px;
-}
-.kpi-delta--up {
-  color: var(--success-color);
-}
-.kpi-delta--down {
-  color: var(--danger-color);
-}
-.kpi-delta--form {
-  font-weight: 600;
-}
-/* Match the form label color to the TSB value above it. */
-.kpi-delta--form.tsb-fresh {
-  color: var(--success-color);
-}
-.kpi-delta--form.tsb-productive {
-  color: var(--accent-text);
-}
-.kpi-delta--form.tsb-neutral {
-  color: var(--text-color);
-}
-.kpi-delta--form.tsb-stressed {
-  color: var(--danger-color);
-}
-
-/* ═══════════════════════════════════════════════════════════════
-   VOLUME + SPORT MIX ROW (3/5 · 2/5 on desktop)
-   ═══════════════════════════════════════════════════════════════ */
-.volume-mix-row {
-  display: grid;
-  grid-template-columns: 3fr 2fr;
-  gap: var(--space-md);
-  align-items: stretch;
-}
-
-.volume-mix-row > .chart-card,
-.volume-mix-row > .mix-tile {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-/* ═══════════════════════════════════════════════════════════════
-   VOLUME CHART CARD
-   ═══════════════════════════════════════════════════════════════ */
-.chart-card {
-  border-radius: var(--radius-xl);
-  overflow: hidden;
-}
-
-.chart-hd {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--glass-border);
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.chart-hd-left {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.chart-title {
-  font-family: var(--font-display);
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: -0.005em;
-  color: var(--text-color);
-}
-
-.chart-subtitle {
-  font-size: 10px;
-  color: var(--text-dim);
-  letter-spacing: 0.08em;
-}
-
-.chart-hd-right {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  flex-wrap: wrap;
-}
-
-.chart-legend {
-  display: flex;
-  gap: 14px;
-  font-size: 10px;
-  color: var(--text-muted);
-  letter-spacing: 0.04em;
-}
-
-.legend-dot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  margin-right: 6px;
-  vertical-align: middle;
-}
-
-.legend-dot--bike {
-  background: #34d399;
-}
-.legend-dot--run {
-  background: #f87171;
-}
-.legend-dot--swim {
-  background: #00a0e9;
-}
-
-.chart-tabs {
-  display: flex;
-  gap: 2px;
-  padding: 3px;
-  background: var(--overlay-5);
-  border-radius: var(--radius-sm);
-}
-
-.chart-tab {
-  padding: 5px 11px;
-  background: transparent;
-  border: none;
-  color: var(--text-muted);
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  border-radius: 4px;
-  cursor: pointer;
-  font-family: var(--font-body);
-  font-weight: 600;
-  transition: all 0.18s;
-}
-
-.chart-tab:hover {
-  color: var(--text-color);
-}
-
-.chart-tab.active {
-  background: #fff;
-  color: #000;
-  font-weight: 700;
-}
-
-:host-context([data-theme='light']) .chart-tab.active {
-  background: #000;
-  color: #fff;
-}
-
-.chart-body {
-  padding: 18px 20px 20px;
-  height: 260px;
-}
-
-.chart-body app-dashboard-volume-chart {
-  display: flex;
-  height: 100%;
-}
-
-/* ═══════════════════════════════════════════════════════════════
-   SPORT MIX TILE (donut + list)
-   ═══════════════════════════════════════════════════════════════ */
-.mix-tile {
-  padding: 18px 20px;
-  border-radius: var(--radius-xl);
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.mix-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-}
-
-.mix-delta {
-  font-size: 10px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.04em;
-  color: var(--accent-text);
-}
-.mix-delta--up {
-  color: var(--success-color);
-}
-.mix-delta--down {
-  color: var(--accent-text);
-}
-
-.mix-body {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 22px;
-  align-items: center;
-}
-
-.mix-donut {
-  position: relative;
-  width: 112px;
-  height: 112px;
-  flex-shrink: 0;
-}
-
-.donut-svg {
-  width: 100%;
-  height: 100%;
-  transform: rotate(-90deg);
-}
-
-.donut-track {
-  fill: transparent;
-  stroke: var(--overlay-5);
-  stroke-width: 4.2;
-}
-
-.donut-segment {
-  fill: transparent;
-  stroke-width: 4.2;
-  stroke-linecap: butt;
-  transition:
-    stroke-dasharray 0.45s var(--ease-out-expo),
-    stroke-dashoffset 0.45s var(--ease-out-expo);
-}
-
-.donut-segment--cycling {
-  stroke: #34d399;
-}
-.donut-segment--running {
-  stroke: #f87171;
-}
-.donut-segment--swimming {
-  stroke: #00a0e9;
-}
-
-.donut-center {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1px;
-  pointer-events: none;
-}
-
-.donut-total {
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--text-color);
-  line-height: 1;
-}
-
-.donut-label {
-  font-size: 8px;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--text-dim);
-}
-
-.mix-rows {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-
-.mix-row {
-  display: grid;
-  grid-template-columns: auto 1fr auto auto;
-  align-items: center;
-  gap: 10px;
-  padding: 2px 0;
-  font-size: 12px;
-}
-
-.mix-row.dim-row {
-  opacity: 0.4;
-}
-
-.mix-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-}
-.mix-dot--cycling {
-  background: #34d399;
-}
-.mix-dot--running {
-  background: #f87171;
-}
-.mix-dot--swimming {
-  background: #00a0e9;
-}
-
-.mix-name {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-.mix-val {
-  font-weight: 600;
-  color: var(--text-color);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-.mix-pct {
-  text-align: right;
-  color: var(--text-dim);
-  font-size: 11px;
-  min-width: 36px;
-  font-variant-numeric: tabular-nums;
-}
-
-.mix-empty {
-  font-size: 12px;
-  color: var(--text-dim);
-  text-align: center;
-  padding: 24px 0;
+  gap: var(--space-sm);
   margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-/* ═══════════════════════════════════════════════════════════════
-   SKELETON HEIGHTS (scaffolding in global styles.scss)
-   ═══════════════════════════════════════════════════════════════ */
-.skeleton-rail-tall {
-  height: 520px;
+.reminder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-lg);
+  background: var(--danger-subtle);
 }
-.skeleton-rail-short {
-  height: 220px;
+
+.reminder-icon {
+  flex: none;
+  color: var(--danger-color);
 }
-.skeleton-kpi {
-  height: 88px;
+
+.reminder-info {
+  display: flex;
+  flex: 1 1 220px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
-.skeleton-chart-lg {
-  height: 280px;
+
+.reminder-title {
+  font-weight: var(--weight-semibold);
+  color: var(--text-color);
 }
-.skeleton-chart-sm {
+
+.reminder-meta {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.reminder-action {
+  min-height: 36px;
+}
+
+/* ── Loading skeleton ── */
+.skeleton-header {
+  height: 96px;
+  max-width: 520px;
+}
+
+.skeleton-hero {
+  height: 380px;
+}
+
+.skeleton-week {
   height: 200px;
 }
-.skeleton-mix {
+
+.skeleton-chart {
   height: 360px;
 }
 
-/* ═══════════════════════════════════════════════════════════════
-   RESPONSIVE
-   ═══════════════════════════════════════════════════════════════ */
-@media (max-width: 1100px) {
-  .dash-split {
-    grid-template-columns: 320px 1fr;
-  }
-  .kpi-strip {
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  }
-  .volume-mix-row {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 900px) {
-  .dash-split {
-    grid-template-columns: 1fr;
-  }
-}
-
 @media (max-width: 768px) {
-  .chart-body {
-    height: 220px;
-    padding: 12px;
+  .dash {
+    gap: var(--space-md);
+    padding-top: var(--space-lg);
   }
-  .dashboard-body {
-    padding: var(--space-md);
+  .dash-row {
+    gap: var(--space-md);
   }
-}
-
-@media (max-width: 600px) {
-  .kpi-strip {
-    grid-template-columns: repeat(2, 1fr);
-  }
-  .mix-body {
-    grid-template-columns: 1fr;
-    justify-items: center;
-    gap: 14px;
-  }
-  .mix-rows {
-    width: 100%;
+  .dash-wide,
+  .dash-narrow {
+    flex-basis: 100%;
   }
 }

@@ -1,0 +1,172 @@
+openapi: 3.1.0
+info:
+  title: Training Planner - COROS Integration API
+  version: 1.0.0
+  description: >
+    COROS Partner API integration: OAuth 2.0 account linking and activity import (history
+    backfill + webhook push, FIT file per activity). Workout push to COROS is not implemented yet.
+
+servers:
+  - url: http://localhost:8080
+
+security:
+  - bearerAuth: []
+
+paths:
+  /api/integration/coros:
+    delete:
+      operationId: disconnectCoros
+      summary: Disconnect COROS
+      description: Revokes the token at COROS (best effort) and clears the stored tokens.
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                type: object
+
+  /api/integration/coros/auth:
+    get:
+      operationId: getCorosAuthUrl
+      summary: Get the COROS OAuth authorization URL for account linking
+      responses:
+        "200":
+          description: Authorization URL
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  authUrl:
+                    type: string
+        "400":
+          description: COROS integration is not configured
+
+  /api/integration/coros/callback:
+    post:
+      operationId: completeCorosOAuth
+      summary: Complete the OAuth flow and link COROS to the authenticated account
+      parameters:
+        - name: code
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: state
+          in: query
+          required: true
+          description: >
+            The signed `state` COROS echoed back, as issued by GET /api/integration/coros/auth
+            to the same user (valid 30 minutes).
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                type: object
+        "400":
+          description: INVALID_OAUTH_STATE (state missing, tampered, expired or issued to another user)
+
+  /api/integration/coros/import-history:
+    post:
+      operationId: importCorosHistory
+      summary: Import the last 30 days of COROS activities as completed sessions
+      description: >
+        Idempotent — activities already imported (deduped on the COROS labelId) are skipped.
+        The FIT file of each activity is stored and drives the detailed metrics.
+      responses:
+        "200":
+          description: Sync result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncResult"
+
+  /api/integration/coros/webhook:
+    post:
+      operationId: receiveCorosPush
+      summary: Receive a COROS activity push (unauthenticated, called by COROS)
+      description: >
+        COROS authenticates the call with the partner client id and secret in the `client` and
+        `secret` headers. Records for unknown openIds are ignored; imports run asynchronously.
+        FIT URLs are only followed over HTTPS on the COROS domain.
+      security: []
+      parameters:
+        - name: client
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: secret
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sportDataList:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      openId:
+                        type: string
+                      labelId:
+                        type: string
+                      mode:
+                        type: integer
+                      subMode:
+                        type: integer
+                      startTime:
+                        type: integer
+                      endTime:
+                        type: integer
+                      distance:
+                        type: number
+                      fitUrl:
+                        type: string
+      responses:
+        "200":
+          description: Acknowledged
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: string
+                    example: "0000"
+                  message:
+                    type: string
+                    example: OK
+        "401":
+          description: Missing or wrong client credentials
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    SyncResult:
+      type: object
+      properties:
+        totalFetched:
+          type: integer
+        newlyImported:
+          type: integer
+        skippedDuplicates:
+          type: integer
+        skippedErrors:
+          type: integer

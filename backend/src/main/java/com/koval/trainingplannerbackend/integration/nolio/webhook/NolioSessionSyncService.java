@@ -41,12 +41,15 @@ public class NolioSessionSyncService {
         String trainingId = event.objectId();
         if (trainingId == null) return;
         if (event.isDeletion()) {
-            sessionRepository.findByNolioActivityId(trainingId).forEach(session -> delete(session, trainingId));
+            sessionRepository.findByNolioActivityId(trainingId).stream()
+                    .filter(session -> event.concerns(session.getUserId()))
+                    .forEach(session -> delete(session, trainingId));
             return;
         }
         for (String nolioUserId : NolioObjects.userIds(event.object())) {
             userRepository.findByNolioUserId(nolioUserId)
                     .filter(NolioOAuthService::isConnected)
+                    .filter(user -> event.concerns(user.getId()))
                     .ifPresentOrElse(user -> upsert(user, event),
                             () -> log.debug("Nolio training {} for unlinked user {}: skipped", trainingId, nolioUserId));
         }

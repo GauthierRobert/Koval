@@ -108,6 +108,10 @@ export class LastActivityCardComponent {
     return `${(meters / 1000).toFixed(1)} km`;
   }
 
+  sportColor(sport: string): string {
+    return sportMeta(sport).color;
+  }
+
   openAnalysis(session: SavedSession): void {
     this.router.navigate(['/history', session.id]);
   }

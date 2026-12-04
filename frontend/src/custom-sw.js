@@ -10,12 +10,12 @@ importScripts('https://www.gstatic.com/firebasejs/11.0.0/firebase-app-compat.js'
 importScripts('https://www.gstatic.com/firebasejs/11.0.0/firebase-messaging-compat.js');
 
 firebase.initializeApp({
-  apiKey: 'ci',
-  authDomain: 'ci',
-  projectId: 'ci',
-  storageBucket: 'ci',
-  messagingSenderId: 'ci',
-  appId: 'ci',
+  apiKey: 'AIzaSyBc3qpgJZwfLHS7Vsv9EP1nAptS3G6g0zo',
+  authDomain: 'koval-prod.firebaseapp.com',
+  projectId: 'koval-prod',
+  storageBucket: 'koval-prod.firebasestorage.app',
+  messagingSenderId: '111644463684',
+  appId: '1:111644463684:web:94a5e449360ddd01836211',
 });
 
 const messaging = firebase.messaging();

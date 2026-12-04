@@ -57,6 +57,7 @@ public class NolioPlannedSyncService {
         if (remoteId == null) return;
         if (event.isDeletion()) {
             for (Training training : trainingRepository.findByNolioRemoteId(remoteId)) {
+                if (!event.concerns(training.getCreatedBy())) continue;
                 userRepository.findById(training.getCreatedBy())
                         .ifPresent(owner -> onRemoteDeleted(owner, training));
             }
@@ -65,6 +66,7 @@ public class NolioPlannedSyncService {
         for (String nolioUserId : NolioObjects.userIds(event.object())) {
             User user = userRepository.findByNolioUserId(nolioUserId)
                     .filter(NolioOAuthService::isConnected)
+                    .filter(candidate -> event.concerns(candidate.getId()))
                     .orElse(null);
             if (user == null) {
                 log.debug("Nolio planned training {} for unlinked user {}: skipped", remoteId, nolioUserId);

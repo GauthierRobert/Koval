@@ -71,7 +71,6 @@
     "allDeclaredConstructors": true,
     "allPublicMethods": true
   },
-
   {
     "name": "com.koval.trainingplannerbackend.ai.tools.training.TrainingRequest",
     "allDeclaredMethods": true,
@@ -300,7 +299,6 @@
     "allDeclaredConstructors": true,
     "allDeclaredFields": true
   },
-
   {
     "name": "com.koval.trainingplannerbackend.training.model.Training",
     "allDeclaredMethods": true,
@@ -345,6 +343,12 @@
   },
   {
     "name": "com.koval.trainingplannerbackend.auth.User",
+    "allDeclaredMethods": true,
+    "allDeclaredConstructors": true,
+    "allDeclaredFields": true
+  },
+  {
+    "name": "com.koval.trainingplannerbackend.integration.nolio.app.NolioPersonalApp",
     "allDeclaredMethods": true,
     "allDeclaredConstructors": true,
     "allDeclaredFields": true
@@ -451,7 +455,6 @@
     "allDeclaredConstructors": true,
     "allDeclaredFields": true
   },
-
   {
     "name": "com.koval.trainingplannerbackend.training.model.BlockType",
     "allDeclaredFields": true,
@@ -538,7 +541,6 @@
     "allDeclaredFields": true,
     "allDeclaredMethods": true
   },
-
   {
     "name": "org.springframework.amqp.core.Queue",
     "allPublicMethods": true,
@@ -554,7 +556,6 @@
     "allPublicMethods": true,
     "allPublicConstructors": true
   },
-
   {
     "name": "com.google.auth.oauth2.GoogleCredentials",
     "allPublicMethods": true,
@@ -565,7 +566,6 @@
     "allPublicMethods": true,
     "allPublicConstructors": true
   },
-
   {
     "name": "io.jsonwebtoken.impl.DefaultJwtParser",
     "allDeclaredMethods": true,
@@ -606,7 +606,6 @@
     "allDeclaredMethods": true,
     "allDeclaredConstructors": true
   },
-
   {
     "name": "com.koval.trainingplannerbackend.ai.AIController$ChatRequest",
     "allDeclaredMethods": true,

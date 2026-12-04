@@ -1,0 +1,143 @@
+@if (vm$ | async; as app) {
+  <div class="byo">
+    <button
+      type="button"
+      class="byo-toggle"
+      [attr.aria-expanded]="expanded"
+      aria-controls="nolio-byo-panel"
+      (click)="expanded = !expanded"
+    >
+      <span class="byo-toggle__label">{{ 'SETTINGS.NOLIO_BYO_TITLE' | translate }}</span>
+      @if (app.configured) {
+        <span class="byo-tag">{{ 'SETTINGS.NOLIO_BYO_IN_USE' | translate }}</span>
+      }
+      <svg
+        class="byo-chevron"
+        [class.open]="expanded"
+        viewBox="0 0 24 24"
+        width="14"
+        height="14"
+        aria-hidden="true"
+      >
+        <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" />
+      </svg>
+    </button>
+
+    @if (expanded) {
+      <div id="nolio-byo-panel" class="byo-panel">
+        <p class="byo-hint">
+          {{
+            (app.sharedAppAvailable
+              ? 'SETTINGS.NOLIO_BYO_HINT'
+              : 'SETTINGS.NOLIO_BYO_HINT_REQUIRED'
+            ) | translate
+          }}
+        </p>
+
+        <ol class="byo-steps">
+          <li>{{ 'SETTINGS.NOLIO_BYO_STEP_CREATE' | translate }}</li>
+          <li>
+            {{ 'SETTINGS.NOLIO_BYO_STEP_REDIRECT' | translate }}
+            <span class="copy-field">
+              <code>{{ app.redirectUri }}</code>
+              <button
+                type="button"
+                class="copy-btn"
+                [attr.aria-label]="'SETTINGS.NOLIO_BYO_COPY_REDIRECT' | translate"
+                (click)="copy('redirect', app.redirectUri)"
+              >
+                {{
+                  (copied === 'redirect' ? 'SETTINGS.NOLIO_BYO_COPIED' : 'SETTINGS.NOLIO_BYO_COPY')
+                    | translate
+                }}
+              </button>
+            </span>
+          </li>
+          <li>
+            {{ 'SETTINGS.NOLIO_BYO_STEP_SCOPES' | translate }}
+            <span class="copy-field">
+              <code>{{ app.scopes }}</code>
+            </span>
+          </li>
+          <li>{{ 'SETTINGS.NOLIO_BYO_STEP_CREDENTIALS' | translate }}</li>
+          <li>
+            @if (app.webhookUrl) {
+              {{ 'SETTINGS.NOLIO_BYO_STEP_WEBHOOK' | translate }}
+              <span class="copy-field">
+                <code>{{ app.webhookUrl }}</code>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  [attr.aria-label]="'SETTINGS.NOLIO_BYO_COPY_WEBHOOK' | translate"
+                  (click)="copy('webhook', app.webhookUrl)"
+                >
+                  {{
+                    (copied === 'webhook' ? 'SETTINGS.NOLIO_BYO_COPIED' : 'SETTINGS.NOLIO_BYO_COPY')
+                      | translate
+                  }}
+                </button>
+              </span>
+            } @else {
+              {{ 'SETTINGS.NOLIO_BYO_STEP_WEBHOOK_AFTER_SAVE' | translate }}
+            }
+          </li>
+          <li>{{ 'SETTINGS.NOLIO_BYO_STEP_CONNECT' | translate }}</li>
+        </ol>
+
+        <form class="byo-form" (ngSubmit)="save(app)">
+          <label class="byo-field">
+            <span>{{ 'SETTINGS.NOLIO_BYO_CLIENT_ID' | translate }}</span>
+            <input
+              name="clientId"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              maxlength="200"
+              [(ngModel)]="clientId"
+            />
+          </label>
+          <label class="byo-field">
+            <span>{{ 'SETTINGS.NOLIO_BYO_CLIENT_SECRET' | translate }}</span>
+            <input
+              name="clientSecret"
+              type="password"
+              autocomplete="new-password"
+              maxlength="500"
+              [placeholder]="app.configured ? ('SETTINGS.NOLIO_BYO_KEEP_SECRET' | translate) : ''"
+              [(ngModel)]="clientSecret"
+            />
+          </label>
+          <label class="byo-field">
+            <span>{{ 'SETTINGS.NOLIO_BYO_WEBHOOK_SECRET' | translate }}</span>
+            <input
+              name="webhookSecret"
+              type="password"
+              autocomplete="new-password"
+              maxlength="500"
+              [placeholder]="
+                app.hasWebhookSecret ? ('SETTINGS.NOLIO_BYO_KEEP_SECRET' | translate) : 'whsec_…'
+              "
+              [(ngModel)]="webhookSecret"
+            />
+          </label>
+
+          <p class="byo-note">{{ 'SETTINGS.NOLIO_BYO_RECONNECT_NOTE' | translate }}</p>
+
+          <div class="byo-actions">
+            @if (app.configured) {
+              <button type="button" class="btn-ghost" [disabled]="saving" (click)="remove()">
+                {{ 'COMMON.REMOVE' | translate }}
+              </button>
+            }
+            <button type="submit" class="btn-primary" [disabled]="!canSave(app)">
+              @if (saving) {
+                <span class="btn-spinner" aria-hidden="true"></span>
+              }
+              {{ (saving ? 'COMMON.SAVING' : 'COMMON.SAVE') | translate }}
+            </button>
+          </div>
+        </form>
+      </div>
+    }
+  </div>
+}

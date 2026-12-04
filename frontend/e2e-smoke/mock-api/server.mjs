@@ -71,6 +71,26 @@ route('GET', '/api/auth/polar', () => ({ authUrl: 'about:blank' }));
 route('GET', '/api/auth/nolio', () => ({ authUrl: 'about:blank' }));
 route('GET', '/api/auth/nolio/callback', () => ({ token: 'mock-token', user: state.user }));
 
+// ---- Nolio: user's own API app ---------------------------------------------------
+const nolioPersonalApp = () => ({
+  configured: !!state.nolioPersonalApp,
+  clientId: state.nolioPersonalApp?.clientId ?? null,
+  hasWebhookSecret: !!state.nolioPersonalApp?.webhookSecret,
+  webhookPath: state.nolioPersonalApp ? '/api/integration/nolio/webhook/napp_mock' : null,
+  redirectUri: 'http://localhost:4200/auth/nolio/callback',
+  scopes: 'real:read planned:read planned:write planned:delete',
+  sharedAppAvailable: true,
+});
+route('GET', '/api/integration/nolio/personal-app', nolioPersonalApp);
+route('PUT', '/api/integration/nolio/personal-app', (req) => {
+  state.nolioPersonalApp = { ...state.nolioPersonalApp, ...req.body };
+  return nolioPersonalApp();
+});
+route('DELETE', '/api/integration/nolio/personal-app', () => {
+  state.nolioPersonalApp = null;
+  return nolioPersonalApp();
+});
+
 // ---- Trainings -----------------------------------------------------------------
 route('GET', '/api/trainings', () => state.trainings);
 route('GET', '/api/trainings/received', () => state.received);

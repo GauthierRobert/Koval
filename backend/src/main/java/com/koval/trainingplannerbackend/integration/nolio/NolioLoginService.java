@@ -3,6 +3,7 @@ package com.koval.trainingplannerbackend.integration.nolio;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.koval.trainingplannerbackend.auth.AccountLinkingService;
 import com.koval.trainingplannerbackend.auth.User;
+import com.koval.trainingplannerbackend.integration.nolio.app.NolioCredentialsResolver;
 import com.koval.trainingplannerbackend.integration.nolio.write.NolioApiClient;
 import com.koval.trainingplannerbackend.integration.nolio.write.NolioOAuthService;
 import org.springframework.stereotype.Service;
@@ -19,13 +20,16 @@ public class NolioLoginService {
     public static final String LOGIN_STATE = "login";
 
     private final NolioOAuthService oauthService;
+    private final NolioCredentialsResolver credentialsResolver;
     private final NolioApiClient apiClient;
     private final AccountLinkingService accountLinkingService;
 
     public NolioLoginService(NolioOAuthService oauthService,
+                             NolioCredentialsResolver credentialsResolver,
                              NolioApiClient apiClient,
                              AccountLinkingService accountLinkingService) {
         this.oauthService = oauthService;
+        this.credentialsResolver = credentialsResolver;
         this.apiClient = apiClient;
         this.accountLinkingService = accountLinkingService;
     }
@@ -46,8 +50,13 @@ public class NolioLoginService {
         if (nolioUserId == null) {
             throw new NolioApiClient.NolioApiException("Nolio me/ response carried no id", 502, null);
         }
-        return accountLinkingService.findOrCreateFromNolio(nolioUserId, displayName(me),
-                user -> oauthService.applyTokens(user, tokens));
+        // Sign-in always runs on the shared app. A user linked through their own app keeps those
+        // tokens: shared-app tokens could not be refreshed with their app's credentials.
+        return accountLinkingService.findOrCreateFromNolio(nolioUserId, displayName(me), user -> {
+            if (!credentialsResolver.hasPersonalApp(user.getId())) {
+                oauthService.applyTokens(user, tokens);
+            }
+        });
     }
 
     /** Best-effort athlete name: Nolio's profile field names are not part of a stable contract. */

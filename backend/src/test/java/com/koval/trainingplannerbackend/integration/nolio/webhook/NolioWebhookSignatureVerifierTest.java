@@ -52,6 +52,15 @@ class NolioWebhookSignatureVerifierTest {
     }
 
     @Test
+    void personalAppSecret_verifiesWithThatSecretOnly() throws Exception {
+        String personal = "whsec_personal";
+        assertTrue(verifier.verify(personal, BODY, sign(NOW, BODY, personal)));
+        assertFalse(verifier.verify(personal, BODY, sign(NOW, BODY, SECRET)));
+        assertFalse(verifier.verify((String) null, BODY, sign(NOW, BODY, personal)));
+        assertFalse(verifier.verify("", BODY, sign(NOW, BODY, personal)));
+    }
+
+    @Test
     void unconfiguredSecret_rejectsEverything() throws Exception {
         NolioWebhookSignatureVerifier unconfigured = new NolioWebhookSignatureVerifier("");
         assertFalse(unconfigured.isConfigured());

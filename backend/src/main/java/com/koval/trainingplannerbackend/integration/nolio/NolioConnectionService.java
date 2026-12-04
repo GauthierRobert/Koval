@@ -5,6 +5,8 @@ import com.koval.trainingplannerbackend.auth.User;
 import com.koval.trainingplannerbackend.auth.UserRepository;
 import com.koval.trainingplannerbackend.auth.UserService;
 import com.koval.trainingplannerbackend.config.exceptions.ValidationException;
+import com.koval.trainingplannerbackend.integration.nolio.app.NolioAppCredentials;
+import com.koval.trainingplannerbackend.integration.nolio.app.NolioCredentialsResolver;
 import com.koval.trainingplannerbackend.integration.nolio.write.NolioApiClient;
 import com.koval.trainingplannerbackend.integration.nolio.write.NolioOAuthService;
 import org.slf4j.Logger;
@@ -24,27 +26,35 @@ public class NolioConnectionService {
     private static final String WRITE_SCOPE = "planned:write";
 
     private final NolioOAuthService oauthService;
+    private final NolioCredentialsResolver credentialsResolver;
     private final NolioApiClient apiClient;
     private final NolioLegacyIdMigrationService legacyIdMigration;
     private final UserService userService;
     private final UserRepository userRepository;
 
     public NolioConnectionService(NolioOAuthService oauthService,
+                                  NolioCredentialsResolver credentialsResolver,
                                   NolioApiClient apiClient,
                                   NolioLegacyIdMigrationService legacyIdMigration,
                                   UserService userService,
                                   UserRepository userRepository) {
         this.oauthService = oauthService;
+        this.credentialsResolver = credentialsResolver;
         this.apiClient = apiClient;
         this.legacyIdMigration = legacyIdMigration;
         this.userService = userService;
         this.userRepository = userRepository;
     }
 
-    /** Completes the OAuth flow for {@code userId}. */
+    /** Authorization URL for linking {@code userId}, on their own app if they have one. */
+    public String authorizationUrl(String userId, String state) {
+        return oauthService.getAuthorizationUrl(state, credentialsFor(userId));
+    }
+
+    /** Completes the OAuth flow for {@code userId}, on the same app {@link #authorizationUrl} used. */
     public Connection connect(String userId, String code) {
         User user = userService.getUserById(userId);
-        NolioOAuthService.NolioTokenResponse tokens = oauthService.exchangeCodeForToken(code);
+        NolioOAuthService.NolioTokenResponse tokens = oauthService.exchangeCodeForToken(code, credentialsFor(userId));
 
         JsonNode me = apiClient.me(tokens.accessToken());
         String nolioUserId = me == null ? null : me.path("id").asText(null);
@@ -83,13 +93,23 @@ public class NolioConnectionService {
         return userRepository.save(user);
     }
 
-    /** {@code access.ended} webhook: Nolio already ended the access, only forget it here. */
-    public void onAccessEnded(String nolioUserId) {
-        userRepository.findByNolioUserId(nolioUserId).ifPresent(user -> {
-            clear(user);
-            userRepository.save(user);
-            log.info("Nolio access ended for user {}: connection cleared", user.getId());
-        });
+    /**
+     * {@code access.ended} webhook: Nolio already ended the access, only forget it here.
+     * {@code ownerUserId} limits it to one Koval user (events from a personal app); null allows any.
+     */
+    public void onAccessEnded(String nolioUserId, String ownerUserId) {
+        userRepository.findByNolioUserId(nolioUserId)
+                .filter(user -> ownerUserId == null || ownerUserId.equals(user.getId()))
+                .ifPresent(user -> {
+                    clear(user);
+                    userRepository.save(user);
+                    log.info("Nolio access ended for user {}: connection cleared", user.getId());
+                });
+    }
+
+    private NolioAppCredentials credentialsFor(String userId) {
+        return credentialsResolver.forUser(userId).orElseThrow(() -> new ValidationException(
+                "Nolio is not available: add your own Nolio API app in Connected apps.", "NOLIO_NOT_CONFIGURED"));
     }
 
     private static void clear(User user) {

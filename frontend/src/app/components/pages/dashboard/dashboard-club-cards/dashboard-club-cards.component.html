@@ -1,41 +1,48 @@
-@if (rows.length > 0) {
-  <div class="clubs-section">
-    <div class="clubs-header">
-      <span class="clubs-title mono"
-        >{{ 'DASHBOARD.MY_CLUBS_TITLE' | translate }} · {{ rows.length }}</span
-      >
-      <button type="button" class="clubs-view-all mono" (click)="navigateToClubsList()">
-        {{ 'DASHBOARD.CLUBS_VIEW_ALL' | translate }} →
-      </button>
-    </div>
-    <div class="clubs-list glass">
-      @for (item of rows; track trackByClubId($index, item); let last = $last) {
-        <button
-          type="button"
-          class="club-row"
-          [class.club-row--last]="last"
-          (click)="navigateToClub(item.club.id)"
-        >
-          <span class="club-avatar">{{ getClubInitials(item.club.name) }}</span>
-          <span class="club-info">
-            <span class="club-name">{{ item.club.name }}</span>
-            <span class="club-meta mono">
-              @if (item.memberCount !== null) {
-                {{ 'DASHBOARD.CLUBS_MEMBERS' | translate: { count: item.memberCount } }}
-              }
-              @if (item.memberCount !== null && item.nextSession?.scheduledAt) {
-                <span class="meta-sep">·</span>
-              }
+@if (rows$ | async; as rows) {
+  @if (rows.length > 0) {
+    <section class="cc glass" aria-labelledby="cc-title">
+      <header class="ui-head cc-head">
+        <h2 id="cc-title" class="section-label">
+          {{ 'DASHBOARD.MY_CLUBS_TITLE' | translate }} · {{ rows.length }}
+        </h2>
+        <a class="cc-link" routerLink="/clubs">{{ 'DASHBOARD.CLUBS_VIEW_ALL' | translate }} →</a>
+      </header>
+      <ul class="cc-list">
+        @for (item of rows; track item.club.id) {
+          <li>
+            <a class="cc-row" [routerLink]="['/clubs', item.club.id]">
+              <span class="cc-avatar" aria-hidden="true">{{ item.initials }}</span>
+              <span class="cc-info">
+                <span class="cc-name">{{ item.club.name }}</span>
+                @if (item.memberCount !== null) {
+                  <span class="cc-meta mono">
+                    {{ 'DASHBOARD.CLUBS_MEMBERS' | translate: { count: item.memberCount } }}
+                  </span>
+                }
+              </span>
               @if (item.nextSession?.scheduledAt; as next) {
-                <span>{{ 'DASHBOARD.CLUBS_NEXT' | translate }} {{ formatNextSession(next) }}</span>
-              } @else if (item.memberCount !== null) {
-                <span class="meta-quiet">{{ 'DASHBOARD.CLUBS_NO_UPCOMING' | translate }}</span>
+                <span class="ui-tag cc-next">
+                  {{ 'DASHBOARD.CLUBS_NEXT' | translate }} · {{ formatNextSession(next) }}
+                </span>
+              } @else {
+                <span class="cc-quiet">{{ 'DASHBOARD.CLUBS_NO_UPCOMING' | translate }}</span>
               }
-            </span>
-          </span>
-          <span class="club-chevron" aria-hidden="true">›</span>
-        </button>
-      }
-    </div>
-  </div>
+              <svg
+                class="cc-chevron"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+              >
+                <path d="m9 6 6 6-6 6" />
+              </svg>
+            </a>
+          </li>
+        }
+      </ul>
+    </section>
+  }
 }

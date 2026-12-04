@@ -19,15 +19,18 @@ import { AuthService, User } from '../../../services/auth.service';
 import { NolioSyncService } from '../../../services/nolio-sync.service';
 import { PolarSyncService } from '../../../services/polar-sync.service';
 import { SuuntoSyncService } from '../../../services/suunto-sync.service';
+import { GarminSyncService } from '../../../services/garmin-sync.service';
+import { CorosSyncService } from '../../../services/coros-sync.service';
 import { ErrorToastService } from '../../../services/error-toast.service';
 import { TranslatePipe } from '@ngx-translate/core';
 import { environment } from '../../../../environments/environment';
 import { withOAuthState } from '../../../utils/oauth-state';
+import { NolioPersonalAppComponent } from './nolio-personal-app/nolio-personal-app.component';
 
 @Component({
   selector: 'app-connected-apps-modal',
   standalone: true,
-  imports: [A11yModule, CommonModule, FormsModule, TranslatePipe],
+  imports: [A11yModule, CommonModule, FormsModule, TranslatePipe, NolioPersonalAppComponent],
   templateUrl: './connected-apps-modal.component.html',
   styleUrl: './connected-apps-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -38,6 +41,8 @@ export class ConnectedAppsModalComponent implements OnInit, OnDestroy {
   private nolioSync = inject(NolioSyncService);
   private polarSync = inject(PolarSyncService);
   private suuntoSync = inject(SuuntoSyncService);
+  private garminSync = inject(GarminSyncService);
+  private corosSync = inject(CorosSyncService);
   private destroyRef = inject(DestroyRef);
   private toast = inject(ErrorToastService);
 
@@ -46,8 +51,8 @@ export class ConnectedAppsModalComponent implements OnInit, OnDestroy {
   user$ = this.authService.user$;
   polarImporting$ = this.polarSync.importing$;
   suuntoImporting$ = this.suuntoSync.importing$;
+  corosImporting$ = this.corosSync.importing$;
   unlinking = false;
-  readonly isProd = environment.production;
 
   private onLinkMessage = (event: MessageEvent) => {
     if (event.origin !== window.location.origin) return;
@@ -75,6 +80,7 @@ export class ConnectedAppsModalComponent implements OnInit, OnDestroy {
       user.linkedAccounts.garmin,
       user.linkedAccounts.polar,
       user.linkedAccounts.suunto,
+      user.linkedAccounts.coros,
       user.linkedAccounts.zwift,
       user.linkedAccounts.nolioWrite,
     ].filter(Boolean).length;
@@ -87,7 +93,8 @@ export class ConnectedAppsModalComponent implements OnInit, OnDestroy {
   }
 
   unlinkApp(
-    provider: 'strava' | 'google' | 'garmin' | 'polar' | 'suunto' | 'zwift' | 'nolioWrite',
+    provider:
+      'strava' | 'google' | 'garmin' | 'polar' | 'suunto' | 'coros' | 'zwift' | 'nolioWrite',
   ) {
     this.unlinking = true;
     let obs: Observable<unknown>;
@@ -99,13 +106,16 @@ export class ConnectedAppsModalComponent implements OnInit, OnDestroy {
         obs = this.authService.unlinkGoogle();
         break;
       case 'garmin':
-        obs = this.authService.unlinkGarmin();
+        obs = this.garminSync.disconnect();
         break;
       case 'polar':
         obs = this.polarSync.disconnect();
         break;
       case 'suunto':
         obs = this.suuntoSync.disconnect();
+        break;
+      case 'coros':
+        obs = this.corosSync.disconnect();
         break;
       case 'zwift':
         obs = this.authService.unlinkZwift();
@@ -139,12 +149,35 @@ export class ConnectedAppsModalComponent implements OnInit, OnDestroy {
   }
 
   connectGarmin(): void {
-    this.http
-      .get<{ authUrl: string }>(`${environment.apiUrl}/api/integration/garmin/auth`)
+    this.garminSync
+      .getAuthUrl()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: ({ authUrl }) => window.open(authUrl, '_blank', 'width=600,height=700'),
-        error: () => {},
+        error: (err) => this.reportConnectError(err, 'Garmin'),
+      });
+  }
+
+  connectCoros(): void {
+    this.corosSync
+      .getAuthUrl()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ authUrl }) => window.open(authUrl, '_blank', 'width=600,height=700'),
+        error: (err) => this.reportConnectError(err, 'COROS'),
+      });
+  }
+
+  importCorosHistory(): void {
+    this.corosSync
+      .importHistory()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (result) => {
+          const msg = `COROS: ${result.newlyImported} new, ${result.skippedDuplicates} duplicate, ${result.skippedErrors} error${result.skippedErrors === 1 ? '' : 's'}`;
+          this.toast.show(msg, 'success');
+        },
+        error: (err) => this.reportConnectError(err, 'COROS import'),
       });
   }
 
@@ -178,11 +211,10 @@ export class ConnectedAppsModalComponent implements OnInit, OnDestroy {
   }
 
   toggleGarminAutoPush(enabled: boolean): void {
-    this.http
-      .put<unknown>(`${environment.apiUrl}/api/integration/garmin/auto-push`, { enabled })
+    this.garminSync
+      .setAutoPush(enabled)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => this.authService.refreshUser(),
         error: (err) => this.reportConnectError(err, 'Garmin auto-push'),
       });
   }
