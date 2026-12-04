@@ -71,10 +71,14 @@ const envDev = `export const environment = {
 };
 `;
 
+// Backend origin baked into the production build. Override with API_URL
+// (e.g. the Cloud Run *.run.app URL) when not serving from the custom domain.
+const prodApiUrl = (process.env.API_URL || 'https://api.koval-sky.com').replace(/\/+$/, '');
+
 // --- environment.prod.ts ---
 const envProd = `export const environment = {
   production: true,
-  apiUrl: 'https://api.koval-sky.com',
+  apiUrl: '${prodApiUrl}',
   firebase: {
     apiKey: '${firebase.apiKey}',
     authDomain: '${firebase.authDomain}',
