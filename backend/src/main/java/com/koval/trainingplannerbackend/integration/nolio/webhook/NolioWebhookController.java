@@ -2,81 +2,49 @@ package com.koval.trainingplannerbackend.integration.nolio.webhook;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-
 /**
- * Receivers for Nolio's webhook channels. Two URLs are declared in the Nolio
- * app admin: {@code webhook_event_real_url} → /real (achieved Training/Note/
- * Competition) and {@code webhook_event_planned_url} → /planned (TrainingPlanned
- * et al.). Requests are authenticated by the static {@code X-Nolio-Key} header.
- * Both endpoints ack immediately and process asynchronously — Nolio only needs
- * the 200. Unauthenticated in SecurityConfig (key-checked here instead).
+ * Receiver of Nolio API v2 webhooks. v2 has one URL per app (set in Nolio, Settings >
+ * MCP and API > Webhooks): {@code https://<backend>/api/integration/nolio/webhook}.
+ * Requests are authenticated by the {@code Webhook-Signature} HMAC over the raw body,
+ * so the body is read as bytes and verified before it is parsed. Unauthenticated in
+ * SecurityConfig. Acks with 200 immediately and processes asynchronously; Nolio
+ * retries non-2xx deliveries and disables the webhook after 20 consecutive failures.
  */
 @RestController
-@RequestMapping("/api/integration/nolio/webhook")
 public class NolioWebhookController {
 
     private static final Logger log = LoggerFactory.getLogger(NolioWebhookController.class);
 
-    private final NolioSessionSyncService sessionSyncService;
-    private final NolioPlannedSyncService plannedSyncService;
-    private final String webhookKey;
+    private final NolioWebhookSignatureVerifier verifier;
+    private final NolioWebhookDispatcher dispatcher;
 
-    public NolioWebhookController(NolioSessionSyncService sessionSyncService,
-                                  NolioPlannedSyncService plannedSyncService,
-                                  @Value("${nolio.webhook-key:}") String webhookKey) {
-        this.sessionSyncService = sessionSyncService;
-        this.plannedSyncService = plannedSyncService;
-        this.webhookKey = webhookKey;
+    public NolioWebhookController(NolioWebhookSignatureVerifier verifier, NolioWebhookDispatcher dispatcher) {
+        this.verifier = verifier;
+        this.dispatcher = dispatcher;
     }
 
-    @PostMapping("/real")
-    public ResponseEntity<Void> realEvent(@RequestHeader(value = "X-Nolio-Key", required = false) String key,
-                                          @RequestBody NolioWebhookPayload payload) {
-        if (!keyMatches(key)) {
+    @PostMapping("/api/integration/nolio/webhook")
+    public ResponseEntity<Void> receive(@RequestHeader(value = "Webhook-Signature", required = false) String signature,
+                                        @RequestBody(required = false) byte[] body) {
+        if (!verifier.isConfigured()) {
+            log.warn("Nolio webhook received but NOLIO_WEBHOOK_SECRET is not configured: rejecting");
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
-        if (payload.isTestDelivery()) {
-            log.info("Nolio real-channel test delivery received and ignored");
-            return ResponseEntity.ok().build();
-        }
-        sessionSyncService.handleAsync(payload);
-        return ResponseEntity.ok().build();
-    }
-
-    @PostMapping("/planned")
-    public ResponseEntity<Void> plannedEvent(@RequestHeader(value = "X-Nolio-Key", required = false) String key,
-                                             @RequestBody NolioWebhookPayload payload) {
-        if (!keyMatches(key)) {
+        if (!verifier.verify(body, signature)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
-        if (payload.isTestDelivery()) {
-            log.info("Nolio planned-channel test delivery received and ignored");
-            return ResponseEntity.ok().build();
+        NolioWebhookEvent event = NolioWebhookEvent.parse(body);
+        if (event == null) {
+            return ResponseEntity.badRequest().build();
         }
-        plannedSyncService.handleAsync(payload);
+        dispatcher.dispatchAsync(event);
         return ResponseEntity.ok().build();
-    }
-
-    /** Constant-time compare; an unconfigured key rejects everything rather than accepting everything. */
-    private boolean keyMatches(String received) {
-        if (webhookKey == null || webhookKey.isBlank()) {
-            log.warn("Nolio webhook received but NOLIO_WEBHOOK_KEY is not configured — rejecting");
-            return false;
-        }
-        if (received == null) return false;
-        return MessageDigest.isEqual(
-                received.getBytes(StandardCharsets.UTF_8),
-                webhookKey.getBytes(StandardCharsets.UTF_8));
     }
 }

@@ -323,20 +323,6 @@ public class AccountLinkingService {
         return userRepository.save(user);
     }
 
-    /**
-     * Disconnects the Nolio account (OAuth tokens, webhook identity, auto-sync flag).
-     */
-    public User unlinkNolioWrite(String userId) {
-        User user = userService.getUserById(userId);
-        user.setNolioUserId(null);
-        user.setNolioAccessToken(null);
-        user.setNolioRefreshToken(null);
-        user.setNolioTokenExpiresAt(null);
-        user.setNolioLastSyncAt(null);
-        user.setNolioAutoSyncWorkouts(false);
-        return userRepository.save(user);
-    }
-
     public User unlinkGoogle(String userId) {
         User user = userService.getUserById(userId);
         if (user.getStravaId() == null) {

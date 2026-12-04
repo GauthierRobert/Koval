@@ -2,91 +2,89 @@ package com.koval.trainingplannerbackend.integration.nolio.webhook;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.koval.trainingplannerbackend.auth.User;
+import com.koval.trainingplannerbackend.integration.nolio.NolioSportCatalog;
 import com.koval.trainingplannerbackend.training.history.CompletedSession;
+import com.koval.trainingplannerbackend.training.model.SportType;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
+/** Inputs follow the API v2 realized-training shape (migration guide section 5.5). */
 class NolioSessionImportMapperTest {
 
-    private final NolioSessionImportMapper mapper = new NolioSessionImportMapper();
-    private final ObjectMapper json = new ObjectMapper();
+    private static final ObjectMapper JSON = new ObjectMapper();
 
-    private JsonNode parse(String content) {
-        try {
-            return json.readTree(content);
-        } catch (Exception e) {
-            throw new IllegalStateException(e);
-        }
+    private final NolioSportCatalog catalog = mock(NolioSportCatalog.class);
+    private final NolioSessionImportMapper mapper = new NolioSessionImportMapper(catalog);
+    private final User user = new User();
+
+    private static JsonNode json(String raw) throws Exception {
+        return JSON.readTree(raw.replace('\'', '"'));
     }
 
     @Test
-    void map_fullWorkout_convertsUnitsAndDate() {
-        JsonNode workout = parse("""
-                {
-                  "nolio_id": 4986055,
-                  "name": "Bike",
-                  "sport_id": 14,
-                  "date_start": "2026-06-03",
-                  "hour_start": "08:15:00",
-                  "duration": 12965,
-                  "distance": 77.71,
-                  "rpe": 3,
-                  "avg_watt": 184.0,
-                  "np": 184.4,
-                  "load_coggan": 131.65
-                }
+    void guideExample_mapsQuantitiesDebriefAndLoad() throws Exception {
+        when(catalog.toSportType(user, "spt_trail")).thenReturn(SportType.RUNNING);
+        JsonNode training = json("""
+                {'id': 'trn_9aK2xQ7bLm4Fw', 'name': 'Intervals 30/30', 'sport': 'spt_trail',
+                 'user': 'usr_2HVKGglXTOhYy', 'date_start': '2026-06-07', 'hour_start': '10:30:00',
+                 'duration': {'value': 3600, 'unit': 's'}, 'distance': {'value': 12, 'unit': 'km'},
+                 'elevation_gain': {'value': 80, 'unit': 'm'},
+                 'debrief': {'rpe': 8, 'feeling': 4, 'comment': 'Good legs.'},
+                 'load': {'coggan': 72.5, 'foster': 480}, 'planned': 'ptrn_4Lq8vN2cXe7Rt'}
                 """);
 
-        CompletedSession session = mapper.map(workout);
+        CompletedSession session = mapper.map(user, training);
 
-        assertEquals("4986055", session.getNolioActivityId());
-        assertEquals("Bike", session.getTitle());
-        assertEquals("CYCLING", session.getSportType());
-        assertEquals(LocalDateTime.of(2026, 6, 3, 8, 15), session.getCompletedAt());
-        assertEquals(12965, session.getTotalDurationSeconds());
-        assertEquals(77710.0, session.getTotalDistance());
-        assertEquals(184.0, session.getAvgPower());
-        assertEquals(184.4, session.getNormalizedPower());
-        assertEquals(3, session.getRpe());
-        assertEquals(131.65, session.getTss());
-    }
-
-    @Test
-    void map_missingHourStart_fallsBackToStartOfDay() {
-        JsonNode workout = parse("""
-                {"nolio_id": 1, "name": "Run", "sport_id": 2, "date_start": "2026-06-01",
-                 "hour_start": "", "duration": 3600}
-                """);
-
-        CompletedSession session = mapper.map(workout);
-
-        assertEquals(LocalDateTime.of(2026, 6, 1, 0, 0), session.getCompletedAt());
+        assertEquals("trn_9aK2xQ7bLm4Fw", session.getNolioActivityId());
+        assertEquals("Intervals 30/30", session.getTitle());
         assertEquals("RUNNING", session.getSportType());
-        assertNull(session.getTotalDistance());
+        assertEquals(LocalDateTime.of(2026, 6, 7, 10, 30), session.getCompletedAt());
+        assertEquals(3600, session.getTotalDurationSeconds());
+        assertEquals(12_000.0, session.getTotalDistance());
+        assertEquals(12_000.0 / 3600, session.getAvgSpeed(), 1e-9);
+        assertEquals(8, session.getRpe());
+        assertEquals(72.5, session.getTss());
     }
 
     @Test
-    void applyUpdate_overwritesScalarsButKeepsLinks() {
-        CompletedSession existing = new CompletedSession();
-        existing.setStravaActivityId("strava-1");
-        existing.setNolioActivityId("9");
-        existing.setTitle("Old");
-        existing.setTotalDurationSeconds(100);
+    void restrictedRow_withNullMeasures_mapsWithoutData() throws Exception {
+        JsonNode training = json("""
+                {'id': 'trn_s', 'name': 'Strava ride', 'sport': 'spt_unknown', 'date_start': '2026-06-07',
+                 'hour_start': null, 'duration': null, 'distance': null,
+                 'restriction': {'code': 'connector_terms', 'source': 'strava'}}
+                """);
 
-        CompletedSession incoming = mapper.map(parse("""
-                {"nolio_id": 9, "name": "New title", "sport_id": 14,
-                 "date_start": "2026-06-02", "duration": 200, "rpe": 7}
+        CompletedSession session = mapper.map(user, training);
+
+        assertEquals("OTHER", session.getSportType());
+        assertEquals(0, session.getTotalDurationSeconds());
+        assertNull(session.getTotalDistance());
+        assertEquals(LocalDateTime.of(2026, 6, 7, 0, 0), session.getCompletedAt());
+    }
+
+    @Test
+    void applyUpdate_refreshesFields() throws Exception {
+        when(catalog.toSportType(user, "spt_road")).thenReturn(SportType.CYCLING);
+        CompletedSession existing = mapper.map(user, json("""
+                {'id': 'trn_1', 'name': 'Old', 'sport': 'spt_road', 'date_start': '2026-06-07',
+                 'duration': {'value': 600, 'unit': 's'}}
                 """));
-        mapper.applyUpdate(existing, incoming);
+        CompletedSession fresh = mapper.map(user, json("""
+                {'id': 'trn_1', 'name': 'New', 'sport': 'spt_road', 'date_start': '2026-06-07',
+                 'duration': {'value': 1.5, 'unit': 'h'}, 'avg_power': 210}
+                """));
 
-        assertEquals("New title", existing.getTitle());
-        assertEquals(200, existing.getTotalDurationSeconds());
-        assertEquals(7, existing.getRpe());
-        assertEquals("strava-1", existing.getStravaActivityId());
-        assertEquals("9", existing.getNolioActivityId());
+        mapper.applyUpdate(existing, fresh);
+
+        assertEquals("New", existing.getTitle());
+        assertEquals(5400, existing.getTotalDurationSeconds());
+        assertEquals(210.0, existing.getAvgPower());
     }
 }

@@ -300,23 +300,6 @@ class AccountLinkingServiceTest {
         }
 
         @Test
-        void unlinkNolioWrite_clearsAllNolioFields() {
-            User me = existing("me");
-            me.setNolioUserId("n-1");
-            me.setNolioAccessToken("at");
-            me.setNolioRefreshToken("rt");
-            me.setNolioAutoSyncWorkouts(true);
-            when(userService.getUserById("me")).thenReturn(me);
-
-            User result = service.unlinkNolioWrite("me");
-
-            assertNull(result.getNolioUserId());
-            assertNull(result.getNolioAccessToken());
-            assertNull(result.getNolioRefreshToken());
-            assertFalse(result.getNolioAutoSyncWorkouts());
-        }
-
-        @Test
         void unlinkGarmin_clearsAllGarminFields() {
             User me = existing("me");
             me.setGarminUserId("garmin-1");

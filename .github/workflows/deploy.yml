@@ -61,7 +61,7 @@ jobs:
           PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
         run: |
           optional=""
-          for name in POLAR_WEBHOOK_SECRET SUUNTO_WEBHOOK_SECRET TOKEN_ENCRYPTION_KEY; do
+          for name in POLAR_WEBHOOK_SECRET SUUNTO_WEBHOOK_SECRET TOKEN_ENCRYPTION_KEY NOLIO_WEBHOOK_SECRET; do
             if gcloud secrets describe "$name" --project "$PROJECT_ID" >/dev/null 2>&1; then
               optional+="$name=$name:latest"$'\n'
             else
@@ -89,11 +89,7 @@ jobs:
           POLAR_REDIRECT_URI=POLAR_REDIRECT_URI:latest
           NOLIO_CLIENT_ID=NOLIO_CLIENT_ID:latest
           NOLIO_CLIENT_SECRET=NOLIO_CLIENT_SECRET:latest
-          NOLIO_AUTH_URL=NOLIO_AUTH_URL:latest
-          NOLIO_TOKEN_URL=NOLIO_TOKEN_URL:latest
           NOLIO_REDIRECT_URI=NOLIO_REDIRECT_URI:latest
-          NOLIO_API_BASE_URL=NOLIO_API_BASE_URL:latest
-          NOLIO_WEBHOOK_KEY=NOLIO_WEBHOOK_KEY:latest
           ADMIN_SECRET=ADMIN_SECRET:latest
           FIREBASE_SERVICE_ACCOUNT_JSON=FIREBASE_SERVICE_ACCOUNT_JSON:latest
           FIREBASE_PROJECT_ID=FIREBASE_PROJECT_ID:latest

@@ -359,6 +359,14 @@ export const routes: Routes = [
     canActivate: [authGuard],
   },
   {
+    path: 'auth/nolio/callback',
+    loadComponent: () =>
+      import('./components/pages/auth/nolio-callback.component').then(
+        (m) => m.NolioCallbackComponent,
+      ),
+    canActivate: [authGuard],
+  },
+  {
     path: 'auth/suunto/callback',
     loadComponent: () =>
       import('./components/pages/auth/suunto-callback.component').then(

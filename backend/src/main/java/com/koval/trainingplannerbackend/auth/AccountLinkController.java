@@ -1,5 +1,6 @@
 package com.koval.trainingplannerbackend.auth;
 
+import com.koval.trainingplannerbackend.integration.nolio.NolioConnectionService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -18,9 +19,12 @@ public class AccountLinkController {
     private final GoogleOAuthService googleOAuthService;
     private final AccountLinkingService accountLinkingService;
     private final UserResponseMapper userResponseMapper;
+    private final NolioConnectionService nolioConnectionService;
 
     public AccountLinkController(StravaOAuthService stravaOAuthService, GoogleOAuthService googleOAuthService,
-                                 AccountLinkingService accountLinkingService, UserResponseMapper userResponseMapper) {
+                                 AccountLinkingService accountLinkingService, UserResponseMapper userResponseMapper,
+                                 NolioConnectionService nolioConnectionService) {
+        this.nolioConnectionService = nolioConnectionService;
         this.stravaOAuthService = stravaOAuthService;
         this.googleOAuthService = googleOAuthService;
         this.accountLinkingService = accountLinkingService;
@@ -80,7 +84,7 @@ public class AccountLinkController {
     @DeleteMapping("/link/nolio-write")
     public ResponseEntity<Map<String, Object>> unlinkNolioWrite() {
         String userId = SecurityUtils.getCurrentUserId();
-        User user = accountLinkingService.unlinkNolioWrite(userId);
+        User user = nolioConnectionService.disconnect(userId);
         return ResponseEntity.ok(userResponseMapper.userToMap(user));
     }
 

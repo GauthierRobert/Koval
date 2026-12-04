@@ -1,5 +1,6 @@
 package com.koval.trainingplannerbackend.auth;
 
+import com.koval.trainingplannerbackend.integration.nolio.write.NolioOAuthService;
 import com.koval.trainingplannerbackend.training.group.Group;
 import com.koval.trainingplannerbackend.training.group.GroupService;
 import org.springframework.stereotype.Component;
@@ -68,7 +69,7 @@ public class UserResponseMapper {
         linkedAccounts.put("polar", user.getPolarUserId() != null);
         linkedAccounts.put("suunto", user.getSuuntoUserId() != null);
         linkedAccounts.put("zwift", user.getZwiftUserId() != null);
-        linkedAccounts.put("nolioWrite", user.getNolioAccessToken() != null);
+        linkedAccounts.put("nolioWrite", NolioOAuthService.isConnected(user));
         map.put("linkedAccounts", linkedAccounts);
         map.put("authProvider", Optional.ofNullable(user.getAuthProvider()).map(Enum::name).orElse(null));
         map.put("zwiftAutoSyncWorkouts", user.getZwiftAutoSyncWorkouts());

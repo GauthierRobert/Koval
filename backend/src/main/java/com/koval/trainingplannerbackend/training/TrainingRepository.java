@@ -30,6 +30,13 @@ public interface TrainingRepository extends MongoRepository<Training, String> {
 
     Optional<Training> findFirstByCreatedByAndNolioRemoteId(String userId, String nolioRemoteId);
 
+    /** Nolio v2 ids ({@code ptrn_...}) are global: a deletion webhook carries no user. */
+    List<Training> findByNolioRemoteId(String nolioRemoteId);
+
+    /** Full documents (with blocks): the caller saves them back. */
+    @Query("{ 'createdBy': ?0, $or: [ { 'nolioRemoteId': { $ne: null } }, { 'nolioWorkoutId': { $ne: null } } ] }")
+    List<Training> findNolioLinkedByCreatedBy(String userId);
+
     /**
      * Same filter as {@link #findByCreatedBy(String)} but excludes the heavy
      * {@code blocks} field at the MongoDB driver level. Returned Trainings have
