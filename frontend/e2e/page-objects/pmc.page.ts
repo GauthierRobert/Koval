@@ -5,20 +5,18 @@ export class PmcPage {
   readonly ctlBadge: Locator;
   readonly atlBadge: Locator;
   readonly tsbBadge: Locator;
-  readonly refreshBtn: Locator;
   readonly pmcChart: Locator;
-  readonly schedulePill: Locator;
-  readonly peakResult: Locator;
+  readonly formZone: Locator;
+  readonly outlook: Locator;
 
   constructor(page: Page) {
     this.page = page;
     this.ctlBadge = page.locator('[data-testid="pmc-ctl-badge"]');
     this.atlBadge = page.locator('[data-testid="pmc-atl-badge"]');
     this.tsbBadge = page.locator('[data-testid="pmc-tsb-badge"]');
-    this.refreshBtn = page.locator('[data-testid="pmc-refresh-btn"]');
     this.pmcChart = page.locator('[data-testid="pmc-chart"]');
-    this.schedulePill = page.locator('.schedule-pill');
-    this.peakResult = page.locator('.peak-result');
+    this.formZone = page.getByTestId('form-zone');
+    this.outlook = page.getByTestId('form-outlook');
   }
 
   async goto() {
@@ -26,19 +24,19 @@ export class PmcPage {
     await this.page.waitForLoadState('networkidle');
   }
 
-  async refresh() {
-    await this.refreshBtn.click();
+  async selectRange(label: '6 wk' | '3 mo' | '6 mo' | '1 yr') {
+    await this.page.getByRole('button', { name: label }).click();
   }
 
   getCtlValue(): Locator {
-    return this.ctlBadge.locator('.badge-value');
+    return this.ctlBadge.locator('.value');
   }
 
   getAtlValue(): Locator {
-    return this.atlBadge.locator('.badge-value');
+    return this.atlBadge.locator('.value');
   }
 
   getTsbValue(): Locator {
-    return this.tsbBadge.locator('.badge-value');
+    return this.tsbBadge.locator('.value');
   }
 }

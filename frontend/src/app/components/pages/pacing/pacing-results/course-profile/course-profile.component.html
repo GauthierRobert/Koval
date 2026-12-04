@@ -1,0 +1,67 @@
+@if (geometry(); as g) {
+  <div class="profile">
+    <div class="y-axis" aria-hidden="true">
+      @for (label of g.yLabels; track label.top) {
+        <span [style.top.%]="label.top">{{ label.text }}</span>
+      }
+    </div>
+    <div class="plot-column">
+      <div
+        class="plot"
+        data-testid="course-profile-plot"
+        (pointermove)="onPointerMove($event)"
+        (pointerleave)="onPointerLeave()"
+      >
+        <svg [attr.viewBox]="viewBox" preserveAspectRatio="none" aria-hidden="true">
+          @for (s of g.sections; track $index) {
+            <g
+              [class]="'terrain terrain-' + s.kind"
+              [class.dim]="focusSection() !== null && focusSection() !== $index"
+              [class.focus]="focusSection() === $index"
+            >
+              <path class="area" [attr.d]="s.area" />
+              <path class="outline" [attr.d]="s.outline" />
+            </g>
+          }
+          <path class="metric-raw" [attr.d]="g.metricRaw" />
+          <path class="metric-step" [attr.d]="g.metricStep" />
+        </svg>
+        <span class="elev-label" aria-hidden="true">{{ g.elevRange }}</span>
+        @for (f of g.feeds; track f.left) {
+          <span
+            class="feed"
+            [style.left.%]="f.left"
+            [attr.title]="'PACING.RESULTS.FEED_AT' | translate: { km: f.distanceKm }"
+          ></span>
+        }
+        @if (hover(); as h) {
+          <div class="cursor" [style.left.%]="h.left"></div>
+          <div class="tooltip" role="status" [style.left.%]="h.left" [class.flip]="h.flip">
+            <strong>km {{ h.km }} · {{ h.clock }}</strong>
+            <dl>
+              @if (h.target) {
+                <dt>
+                  {{ (h.isPace ? 'PACING.RESULTS.PACE' : 'PACING.RESULTS.POWER') | translate }}
+                </dt>
+                <dd class="strong">{{ h.target }}</dd>
+              }
+              @if (h.speed) {
+                <dt>{{ 'PACING.RESULTS.SPEED' | translate }}</dt>
+                <dd>{{ h.speed }}</dd>
+              }
+              <dt>{{ 'PACING.RESULTS.GRADE' | translate }}</dt>
+              <dd>{{ h.grade }}</dd>
+              <dt>{{ 'PACING.RESULTS.ALTITUDE' | translate }}</dt>
+              <dd>{{ h.elevation }}</dd>
+            </dl>
+          </div>
+        }
+      </div>
+      <div class="x-axis" aria-hidden="true">
+        @for (t of g.kmTicks; track t.left) {
+          <span [style.left.%]="t.left">{{ t.label }}</span>
+        }
+      </div>
+    </div>
+  </div>
+}

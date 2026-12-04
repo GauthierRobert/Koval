@@ -169,7 +169,8 @@ class RunPacingService {
                 calories,
                 carbsNeeded + "g carbs + electrolytes over " + totalMinutes + " min (~50g/hr)",
                 targetBasis,
-                computedTarget
+                computedTarget,
+                null
         );
     }
 

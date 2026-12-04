@@ -225,12 +225,14 @@ export class WorkoutVisualizationComponent implements OnChanges {
     return false;
   }
 
-  toggleUnits() {
-    if (!this.hasReferenceValue()) {
-      this.displayUnit = 'PERCENT';
-      return;
-    }
-    this.displayUnit = this.displayUnit === 'PERCENT' ? 'ABSOLUTE' : 'PERCENT';
+  setDisplayUnit(unit: 'PERCENT' | 'ABSOLUTE'): void {
+    this.displayUnit = unit === 'ABSOLUTE' && this.hasReferenceValue() ? 'ABSOLUTE' : 'PERCENT';
+  }
+
+  /** Suffix of the sport-aware chart title/subtitle i18n keys (CHART_TITLE_CYCLING, ...). */
+  chartSportKey(): 'CYCLING' | 'RUNNING' | 'SWIMMING' | 'BRICK' {
+    const sport = this.training?.sportType;
+    return sport === 'RUNNING' || sport === 'SWIMMING' || sport === 'BRICK' ? sport : 'CYCLING';
   }
 
   openScheduleModal() {

@@ -28,7 +28,7 @@ import { SavedSession } from '../../../services/history.service';
 
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { SessionData } from '../../../models/session-types.model';
-import { PhysiologyPageComponent } from '../physiology-page/physiology-page.component';
+import { AthleteZonesComponent } from './athlete-zones/athlete-zones.component';
 import { AthleteListSidebarComponent } from './athlete-list-sidebar/athlete-list-sidebar.component';
 import { CoachPerformanceTabComponent } from './coach-performance-tab/coach-performance-tab.component';
 import { CoachGoalsTabComponent } from './coach-goals-tab/coach-goals-tab.component';
@@ -65,7 +65,7 @@ import {
     InviteCodeModalComponent,
     ShareTrainingModalComponent,
     PmcChartComponent,
-    PhysiologyPageComponent,
+    AthleteZonesComponent,
     AthleteListSidebarComponent,
     CoachPerformanceTabComponent,
     CoachGoalsTabComponent,

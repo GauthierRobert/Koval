@@ -1,0 +1,144 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.targets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--space-sm);
+}
+
+.target {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: var(--space-sm);
+  border-radius: var(--radius-md);
+  background: var(--overlay-5);
+}
+
+.target-label {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.target-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.step {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-color);
+  font: inherit;
+  font-size: var(--text-lg);
+  cursor: pointer;
+}
+
+.step:hover {
+  background: var(--surface-hover);
+}
+
+.value {
+  display: inline-flex;
+  align-items: baseline;
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-semibold);
+}
+
+.value input {
+  width: 3.2ch;
+  padding: 0;
+  border: none;
+  border-bottom: 1px dashed var(--border-color);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: right;
+  -moz-appearance: textfield;
+}
+
+.value input::-webkit-outer-spin-button,
+.value input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.target-text {
+  font-size: var(--text-sm);
+  color: var(--text-color);
+  font-variant-numeric: tabular-nums;
+}
+
+.hint {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.zones {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.zone {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-color);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.zone:hover {
+  background: var(--surface-hover);
+}
+
+.zone.active {
+  border-color: var(--zone-color);
+  background: color-mix(in srgb, var(--zone-color) 14%, transparent);
+}
+
+.zone-dot {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 3px;
+  background: var(--zone-color);
+}
+
+.zone-name {
+  flex: 1;
+  font-weight: var(--weight-medium);
+}
+
+.zone-range {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}

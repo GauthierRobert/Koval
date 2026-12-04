@@ -1,7 +1,7 @@
 <div class="chart-wrapper glass">
-  <div class="y-axis">
+  <div class="y-axis" aria-hidden="true">
     @for (label of getYAxisLabels(); track label) {
-      <span>{{ label }}%</span>
+      <span class="y-tick" [style.bottom.%]="getYPosition(label)">{{ label }}%</span>
     }
   </div>
   <div
@@ -11,6 +11,16 @@
     (touchend)="onTouchEnd()"
     (touchcancel)="onTouchEnd()"
   >
+    <div class="grid-lines" aria-hidden="true">
+      @for (label of getYAxisLabels(); track label) {
+        <span
+          class="grid-line"
+          [class.grid-line--threshold]="label === 100"
+          [class.grid-line--base]="label === 0"
+          [style.bottom.%]="getYPosition(label)"
+        ></span>
+      }
+    </div>
     @for (block of displayFlatBlocks; let i = $index; track i) {
       <div class="block-bar-wrapper" [style.width.%]="getBlockWidth(block)">
         @if (setMarks[i]; as mark) {

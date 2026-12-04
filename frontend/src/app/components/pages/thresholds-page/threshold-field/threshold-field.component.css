@@ -1,0 +1,54 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.field-label {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--text-color);
+}
+
+.compact .field-label {
+  font-weight: var(--weight-regular);
+  color: var(--text-muted);
+}
+
+.field-box {
+  position: relative;
+}
+
+.field-box input {
+  width: 100%;
+  min-height: var(--touch-target-min);
+  padding-right: 64px;
+  box-sizing: border-box;
+  font-size: var(--text-lg);
+  font-variant-numeric: tabular-nums;
+}
+
+.unit {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  font-size: var(--text-sm);
+  color: var(--text-dim);
+  pointer-events: none;
+}
+
+.field-hint {
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  color: var(--text-dim);
+}
+
+.field-hint.error {
+  color: var(--danger-color);
+}

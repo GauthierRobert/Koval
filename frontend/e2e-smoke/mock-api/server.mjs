@@ -12,6 +12,7 @@
  * exercise empty states.
  */
 import http from 'node:http';
+import { readFileSync } from 'node:fs';
 import { buildFixtures } from './fixtures.mjs';
 import { buildActivityFit } from './fit.mjs';
 import {
@@ -79,7 +80,7 @@ const nolioPersonalApp = () => ({
   webhookPath: state.nolioPersonalApp ? '/api/integration/nolio/webhook/napp_mock' : null,
   redirectUri: 'http://localhost:4200/auth/nolio/callback',
   scopes: 'real:read planned:read planned:write planned:delete',
-  sharedAppAvailable: true,
+  sharedAppAvailable: false, // prod has no shared Nolio app
 });
 route('GET', '/api/integration/nolio/personal-app', nolioPersonalApp);
 route('PUT', '/api/integration/nolio/personal-app', (req) => {
@@ -169,6 +170,25 @@ route('GET', '/api/sessions/calendar', () => state.sessions);
 route('GET', '/api/sessions/volume', (req) => volume(req.query.get('groupBy') ?? 'week'));
 route('GET', '/api/sessions/power-curve', () => state.powerCurve);
 route('GET', '/api/sessions/personal-records', () => state.powerCurve);
+// Best effort per duration with the ride it came from. Queries starting before 2022 are the
+// all-time view; a recent window gets slightly lower values, with new bests at 1 and 20 min.
+route('GET', '/api/sessions/power-records', (req) => {
+  const rides = state.sessions.filter((s) => s.sportType === 'CYCLING');
+  if (!rides.length) return [];
+  const allTime = (req.query.get('from') ?? '') < '2022';
+  const best = { ...state.powerCurve, 1200: 292 };
+  return Object.entries(best).map(([d, watts], i) => {
+    const pr = d === '60' || d === '1200';
+    const ride = allTime && !pr ? rides[(i % (rides.length - 1)) + 1] ?? rides[0] : rides[0];
+    return {
+      durationSeconds: Number(d),
+      watts: allTime || pr ? watts : Math.round(watts * (0.9 + (i % 3) * 0.03)),
+      sessionId: ride.id,
+      sessionTitle: ride.title,
+      date: String(ride.completedAt).slice(0, 10),
+    };
+  });
+});
 route('GET', '/api/sessions/:id/power-curve', () => state.powerCurve);
 route('GET', '/api/sessions/:id/link-candidates', () => []);
 route('GET', '/api/sessions/:id/race-candidates', () => []);
@@ -470,6 +490,12 @@ route('GET', '/api/pacing/defaults', () => ({
   thresholdPaceSec: state.user.functionalThresholdPace,
   swimCssSec: state.user.criticalSwimSpeed,
 }));
+// Real plan from the backend's pacing engine (IRONMAN 70.3 Nice bike GPX, FTP 265 W, 70 kg, road + aero).
+const pacingPlan = JSON.parse(
+  readFileSync(new URL('./pacing-plan-nice-70.3-bike.json', import.meta.url), 'utf8'),
+);
+route('POST', '/api/pacing/generate', () => pacingPlan);
+route('POST', '/api/pacing/generate-from-race', () => pacingPlan);
 route('GET', '/api/coach/athletes', () => state.athletes);
 route('POST', '/api/coach/redeem-invite', (req) => {
   if (req.body?.code === 'EXPIRED') throw new HttpError(400, 'Invite code has expired');

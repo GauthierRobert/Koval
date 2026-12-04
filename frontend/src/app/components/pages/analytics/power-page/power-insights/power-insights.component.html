@@ -1,0 +1,47 @@
+@if (suggestion(); as s) {
+  <section class="suggest" data-testid="ftp-suggestion">
+    <h2>{{ (currentFtp() ? 'POWER.FTP_LOW_TITLE' : 'POWER.FTP_MISSING_TITLE') | translate }}</h2>
+    <p>
+      {{
+        'POWER.FTP_LOW_BODY'
+          | translate: { watts: (s.twentyMinWatts | number: '1.0-0'), date: s.date, ftp: s.ftp }
+      }}
+      @if (currentFtp(); as ftp) {
+        {{ 'POWER.FTP_CURRENT' | translate: { ftp: ftp } }}
+      }
+    </p>
+    <a class="btn-primary" routerLink="/thresholds" [queryParams]="{ ftp: s.ftp }">
+      {{ 'POWER.FTP_REVIEW' | translate }}
+    </a>
+  </section>
+}
+
+<section class="facts glass">
+  <h2>{{ 'POWER.CURVE_SAYS' | translate }}</h2>
+  <dl>
+    <div>
+      <dt>{{ 'POWER.CP' | translate }}</dt>
+      <dd class="fact mono">{{ criticalPower() ? criticalPower()!.cp + ' W' : '—' }}</dd>
+      <dd class="hint">{{ 'POWER.CP_HINT' | translate }}</dd>
+    </div>
+    <div>
+      <dt>{{ 'POWER.WPRIME' | translate }}</dt>
+      <dd class="fact mono">{{ criticalPower() ? criticalPower()!.wPrimeKj + ' kJ' : '—' }}</dd>
+      <dd class="hint">{{ 'POWER.WPRIME_HINT' | translate }}</dd>
+    </div>
+    <div>
+      <dt>{{ 'POWER.FRI' | translate }}</dt>
+      <dd class="fact">
+        @if (fri(); as f) {
+          <span class="mono">{{ f.ratio | number: '1.2-2' }}</span>
+          <span class="level" [attr.data-level]="f.level">{{
+            'POWER.FRI_' + f.level.toUpperCase() | translate
+          }}</span>
+        } @else {
+          <span class="mono">—</span>
+        }
+      </dd>
+      <dd class="hint">{{ 'POWER.FRI_HINT' | translate }}</dd>
+    </div>
+  </dl>
+</section>

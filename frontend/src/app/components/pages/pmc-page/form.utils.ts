@@ -1,0 +1,95 @@
+import { PmcDataPoint } from '../../../services/metrics.service';
+import { goalDate, RaceGoal } from '../../../services/race-goal.service';
+
+/** Plain-language reading of form (TSB = fitness − fatigue). */
+export type FormZone = 'overreaching' | 'productive' | 'neutral' | 'fresh' | 'detraining';
+
+/** Bands of the form scale, left to right. `min`/`max` bound the visible gauge. */
+export const FORM_BANDS: readonly { zone: FormZone; min: number; max: number }[] = [
+  { zone: 'overreaching', min: -45, max: -30 },
+  { zone: 'productive', min: -30, max: -10 },
+  { zone: 'neutral', min: -10, max: 5 },
+  { zone: 'fresh', min: 5, max: 25 },
+  { zone: 'detraining', min: 25, max: 40 },
+];
+
+const GAUGE_MIN = FORM_BANDS[0].min;
+const GAUGE_MAX = FORM_BANDS[FORM_BANDS.length - 1].max;
+
+export function formZone(tsb: number): FormZone {
+  for (const band of FORM_BANDS.slice(0, -1)) if (tsb < band.max) return band.zone;
+  return 'detraining';
+}
+
+/** Position of a form value on the gauge, in percent, kept inside the track. */
+export function gaugePercent(tsb: number): number {
+  const pct = ((tsb - GAUGE_MIN) / (GAUGE_MAX - GAUGE_MIN)) * 100;
+  return Math.min(98, Math.max(2, pct));
+}
+
+/** Weekly change in fitness above which injury risk climbs. */
+export const RAMP_RATE_LIMIT = 8;
+
+/** Change in fitness over each of the last `weeks` 7-day windows, oldest first. */
+export function weeklyFitnessChange(real: PmcDataPoint[], weeks = 8): number[] {
+  const out: number[] = [];
+  const last = real.length - 1;
+  for (let w = weeks - 1; w >= 0; w--) {
+    const end = real[last - w * 7];
+    const start = real[last - w * 7 - 7];
+    out.push(end && start ? end.ctl - start.ctl : 0);
+  }
+  return out;
+}
+
+export interface WeekLoad {
+  tss: number;
+  planned: boolean;
+}
+
+/** TSS of the last `weeks` 7-day windows (oldest first), then the next 7 planned days. */
+export function weeklyLoad(real: PmcDataPoint[], predicted: PmcDataPoint[], weeks = 8): WeekLoad[] {
+  const sum = (pts: PmcDataPoint[]) => pts.reduce((s, p) => s + (p.dailyTss || 0), 0);
+  const out: WeekLoad[] = [];
+  for (let w = weeks - 1; w >= 0; w--) {
+    const end = real.length - w * 7;
+    out.push({ tss: sum(real.slice(Math.max(0, end - 7), Math.max(0, end))), planned: false });
+  }
+  out.push({ tss: sum(predicted.slice(0, 7)), planned: true });
+  return out;
+}
+
+export interface GoalProjection {
+  goal: RaceGoal;
+  date: string;
+  point: PmcDataPoint;
+  /** Best form before or on race day, when it falls on another day. */
+  peak: PmcDataPoint | null;
+}
+
+/** The nearest upcoming goal covered by the projection, with the projected values on race day. */
+export function projectGoal(
+  goals: RaceGoal[],
+  predicted: PmcDataPoint[],
+  today: string,
+): GoalProjection | null {
+  const byDate = new Map(predicted.map((p) => [p.date, p]));
+  const upcoming = goals
+    .map((goal) => ({ goal, date: goalDate(goal) }))
+    .filter((g): g is { goal: RaceGoal; date: string } => !!g.date && g.date > today)
+    .filter((g) => byDate.has(g.date))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.goal.priority.localeCompare(b.goal.priority));
+  const next = upcoming[0];
+  if (!next) return null;
+  const point = byDate.get(next.date)!;
+  const before = predicted.filter((p) => p.date <= next.date);
+  const best = before.reduce((a, b) => (b.tsb > a.tsb ? b : a), point);
+  return { goal: next.goal, date: next.date, point, peak: best.date !== point.date ? best : null };
+}
+
+/** Whole days from `from` to `to`, both `YYYY-MM-DD`. */
+export function daysBetween(from: string, to: string): number {
+  return Math.round(
+    (new Date(to + 'T12:00:00').getTime() - new Date(from + 'T12:00:00').getTime()) / 86400000,
+  );
+}

@@ -270,6 +270,11 @@ export class WorkoutChartBarComponent implements AfterViewInit, OnDestroy {
     return labels;
   }
 
+  /** Vertical position (% from the bottom) of an intensity on the same scale as the bars. */
+  getYPosition(intensity: number): number {
+    return (intensity / this.getMaxIntensity()) * 100;
+  }
+
   getNumericalTotalDuration(): number {
     if (!this.training) return 0;
     if (this.training.estimatedDurationSeconds) return this.training.estimatedDurationSeconds;
@@ -294,12 +299,12 @@ export class WorkoutChartBarComponent implements AfterViewInit, OnDestroy {
 
     if (this.displayUnit === 'ABSOLUTE') {
       if (block.type === 'RAMP') {
-        return `${this.calculateIntensityValue(start)} - ${this.calculateIntensityValue(end)}`;
+        return `${this.calculateIntensityValue(start)}–${this.calculateIntensityValue(end)}`;
       }
       return this.calculateIntensityValue(target);
     }
 
-    if (block.type === 'RAMP') return `${Math.round(start)}%-${Math.round(end)}%`;
+    if (block.type === 'RAMP') return `${Math.round(start)}–${Math.round(end)}%`;
     return `${Math.round(target)}%`;
   }
 

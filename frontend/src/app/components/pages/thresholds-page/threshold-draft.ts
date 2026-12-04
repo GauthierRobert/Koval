@@ -1,0 +1,74 @@
+import { User } from '../../../models/user.model';
+
+/** Every reference value edited on the thresholds page. Paces are seconds per km (100 m for CSS). */
+export const POWER_KEYS = ['ftp', 'weightKg', 'vo2maxPower', 'power3MinW', 'power12MinW'] as const;
+export const PACE_KEYS = [
+  'functionalThresholdPace',
+  'vo2maxPace',
+  'pace5k',
+  'pace10k',
+  'paceHalfMarathon',
+  'paceMarathon',
+  'criticalSwimSpeed',
+] as const;
+
+export type ThresholdKey = (typeof POWER_KEYS)[number] | (typeof PACE_KEYS)[number];
+
+export type ThresholdDraft = Record<ThresholdKey, number | null> & {
+  custom: Record<string, number | null>;
+};
+
+export function draftFromUser(user: Partial<User> | null): ThresholdDraft {
+  const draft = { custom: { ...(user?.customZoneReferenceValues ?? {}) } } as ThresholdDraft;
+  for (const key of [...POWER_KEYS, ...PACE_KEYS]) draft[key] = user?.[key] || null;
+  return draft;
+}
+
+/** True when the draft differs from what is saved on the user. */
+export function isDirty(draft: ThresholdDraft, user: Partial<User> | null): boolean {
+  const saved = draftFromUser(user);
+  const keys = [...POWER_KEYS, ...PACE_KEYS] as ThresholdKey[];
+  if (keys.some((k) => draft[k] !== saved[k])) return true;
+  const ids = new Set([...Object.keys(draft.custom), ...Object.keys(saved.custom)]);
+  return [...ids].some((id) => (draft.custom[id] ?? null) !== (saved.custom[id] ?? null));
+}
+
+/**
+ * The settings payload. Power values left empty are not sent (the backend keeps them); paces
+ * left empty are sent as null, which clears them, as the earlier reference values page did.
+ */
+export function toSettings(draft: ThresholdDraft): Partial<User> {
+  const settings: Record<string, unknown> = {};
+  for (const key of POWER_KEYS) settings[key] = draft[key] ?? undefined;
+  for (const key of PACE_KEYS) settings[key] = draft[key];
+  const custom = Object.fromEntries(
+    Object.entries(draft.custom).filter((e): e is [string, number] => e[1] != null),
+  );
+  if (Object.keys(custom).length) settings['customZoneReferenceValues'] = custom;
+  return settings as Partial<User>;
+}
+
+/**
+ * Parses a pace typed as "4:05" (also "4.05" or "4'05"). Returns the seconds, `null` for an
+ * empty field and `undefined` when the text is not a pace.
+ */
+export function parsePace(text: string): number | null | undefined {
+  const t = text.trim();
+  if (!t) return null;
+  const m = t.match(/^(\d{1,2})[:.'](\d{1,2})$/) ?? t.match(/^(\d{1,2})$/);
+  if (!m) return undefined;
+  const minutes = Number(m[1]);
+  const seconds = m[2] === undefined ? 0 : Number(m[2]);
+  if (seconds > 59 || minutes * 60 + seconds === 0) return undefined;
+  return minutes * 60 + seconds;
+}
+
+/** Two-parameter critical power from a 3 min and a 12 min all-out effort. */
+export function criticalPowerFromTest(
+  p3: number | null,
+  p12: number | null,
+): { cp: number; wPrimeKj: number } | null {
+  if (!p3 || !p12 || p3 <= p12) return null;
+  const cp = Math.round((4 * p12 - p3) / 3);
+  return { cp, wPrimeKj: Math.round(((p3 - cp) * 180) / 100) / 10 };
+}

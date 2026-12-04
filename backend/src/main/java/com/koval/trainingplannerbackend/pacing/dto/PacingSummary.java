@@ -8,5 +8,7 @@ public record PacingSummary(
         int totalCalories,
         String nutritionPlan,
         String targetBasis,
-        Integer computedTarget
+        Integer computedTarget,
+        /** Bike only: normalized power of the plan (time-weighted 4th-power mean), the effort the target holds. */
+        Integer normalizedPower
 ) {}

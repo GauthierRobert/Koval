@@ -1,0 +1,218 @@
+:host {
+  display: block;
+}
+
+.profile {
+  display: flex;
+  gap: var(--space-sm);
+}
+
+.y-axis {
+  position: relative;
+  width: 64px;
+  height: 240px;
+  flex-shrink: 0;
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.y-axis span {
+  position: absolute;
+  right: 0;
+  transform: translateY(-50%);
+  white-space: nowrap;
+}
+
+.y-axis span {
+  color: var(--accent-text);
+}
+
+.elev-label {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--surface-color) 75%, transparent);
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.plot-column {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.plot {
+  position: relative;
+  height: 240px;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.terrain .area {
+  fill: var(--terrain-color);
+  opacity: 0.28;
+  transition: opacity 0.15s ease;
+}
+
+.terrain .outline {
+  fill: none;
+  stroke: var(--terrain-color);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  transition: opacity 0.15s ease;
+}
+
+.terrain.dim .area {
+  opacity: 0.1;
+}
+
+.terrain.dim .outline {
+  opacity: 0.35;
+}
+
+.terrain.focus .area {
+  opacity: 0.45;
+}
+
+.terrain-climb {
+  --terrain-color: var(--terrain-climb);
+}
+
+.terrain-rolling {
+  --terrain-color: var(--terrain-rolling);
+}
+
+.terrain-descent {
+  --terrain-color: var(--terrain-descent);
+}
+
+.metric-raw {
+  fill: none;
+  stroke: var(--accent-color);
+  stroke-width: 1;
+  opacity: 0.35;
+  vector-effect: non-scaling-stroke;
+}
+
+.metric-step {
+  fill: none;
+  stroke: var(--accent-color);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.feed {
+  position: absolute;
+  top: 0;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 50%;
+  background: var(--text-color);
+  box-shadow: 0 0 0 3px var(--glass-bg);
+}
+
+.cursor {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--text-50);
+  pointer-events: none;
+}
+
+.tooltip {
+  position: absolute;
+  top: 18px;
+  transform: translateX(12px);
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface-color);
+  border: 1px solid var(--border-color-strong);
+  box-shadow: var(--shadow-md);
+  pointer-events: none;
+  white-space: nowrap;
+  font-size: var(--text-sm);
+  z-index: 2;
+}
+
+.tooltip.flip {
+  transform: translateX(calc(-100% - 12px));
+}
+
+.tooltip strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: var(--text-base);
+}
+
+.tooltip dl {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 2px 12px;
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.tooltip dd {
+  margin: 0;
+  color: var(--text-color);
+  font-variant-numeric: tabular-nums;
+}
+
+.tooltip dd.strong {
+  font-weight: 700;
+}
+
+.x-axis {
+  position: relative;
+  height: 16px;
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+}
+
+.x-axis span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.x-axis span:first-child {
+  transform: none;
+}
+
+.x-axis span:last-child {
+  transform: translateX(-100%);
+}
+
+@media (max-width: 768px) {
+  .y-axis {
+    width: 52px;
+    height: 180px;
+  }
+
+  .plot {
+    height: 180px;
+  }
+
+  /* Every other km label, so the labels never overlap. */
+  .x-axis span:nth-child(even) {
+    display: none;
+  }
+}

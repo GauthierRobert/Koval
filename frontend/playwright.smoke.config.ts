@@ -5,8 +5,13 @@ import { defineConfig, devices } from '@playwright/test';
  * (e2e-smoke/mock-api) — no backend, MongoDB or Docker needed.
  *
  *   npm run e2e:smoke
+ *
+ * Port 8080 taken, or a dev server already running against another API? Pick a free port and let
+ * the test browser redirect the app's API origin to the mock:
+ *
+ *   MOCK_API_PORT=8095 MOCK_API_URL=http://localhost:8095 APP_API_URL=http://localhost:8081 npm run e2e:smoke
  */
-const MOCK_API_PORT = 8080;
+const MOCK_API_PORT = Number(process.env['MOCK_API_PORT'] ?? 8080);
 
 export default defineConfig({
   testDir: './e2e-smoke',

@@ -138,4 +138,26 @@ class BikePacingGpxTest {
             assertTrue(seg.estimatedSegmentTime() > 0, "Segment time should be positive");
         }
     }
+
+    /** A hilly course must be planned at the target effort (NP), not at a harder one with the target as average. */
+    @Test
+    void nice_planHoldsTargetAsNormalizedPower() {
+        PacingResult plan = runPacing(niceSegments, "ROAD_AERO");
+        int target = plan.summary.computedTarget();
+
+        assertNotNull(plan.summary.normalizedPower());
+        assertTrue(Math.abs(plan.summary.normalizedPower() - target) <= target * 0.01,
+                "Nice: NP %d W should be within 1%% of the %d W target".formatted(plan.summary.normalizedPower(), target));
+        assertTrue(plan.summary.averagePower() < plan.summary.normalizedPower(),
+                "Nice: variable pacing on a hilly course gives an average below NP");
+    }
+
+    @Test
+    void nice_climbsGetMorePowerThanDescents() {
+        PacingResult plan = runPacing(niceSegments, "ROAD_AERO");
+        double climb = plan.segments.stream().filter(s -> s.gradient() > 4).mapToInt(PacingSegment::targetPower).average().orElseThrow();
+        double descent = plan.segments.stream().filter(s -> s.gradient() < -4).mapToInt(PacingSegment::targetPower).average().orElseThrow();
+        assertTrue(climb > plan.summary.computedTarget() && descent < plan.summary.computedTarget(),
+                "Nice: climbs (%.0f W) above and descents (%.0f W) below the target".formatted(climb, descent));
+    }
 }

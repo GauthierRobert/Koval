@@ -3,6 +3,7 @@ package com.koval.trainingplannerbackend.training.history;
 import com.koval.trainingplannerbackend.auth.SecurityUtils;
 import com.koval.trainingplannerbackend.race.Race;
 import com.koval.trainingplannerbackend.training.metrics.PowerCurveService;
+import com.koval.trainingplannerbackend.training.metrics.PowerRecord;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -333,6 +334,18 @@ public class SessionController {
             @RequestParam(defaultValue = "week") String groupBy) {
         String userId = SecurityUtils.getCurrentUserId();
         return ResponseEntity.ok(powerCurveService.computeVolume(userId, from, to, groupBy));
+    }
+
+    /**
+     * Returns the best effort per duration in a date range, each with the session and day
+     * it was set. Use a wide range (e.g. from 2020-01-01) for all-time records.
+     */
+    @GetMapping("/power-records")
+    public ResponseEntity<List<PowerRecord>> getPowerRecords(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        String userId = SecurityUtils.getCurrentUserId();
+        return ResponseEntity.ok(powerCurveService.getPowerRecords(userId, from, to));
     }
 
     /** Returns all-time personal power records (best average power by duration). */

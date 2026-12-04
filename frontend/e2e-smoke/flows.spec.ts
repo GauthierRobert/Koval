@@ -21,7 +21,6 @@ test.describe('workout library', () => {
   });
 
   test('a new workout can be built and saved', async ({ page, problems, isMobile }) => {
-    test.skip(isMobile, 'three-panel builder flow is exercised on desktop');
     await page.goto('/trainings/new');
     const create = page.getByRole('button', { name: 'Create', exact: true });
     await expect(create).toBeDisabled();
@@ -29,7 +28,17 @@ test.describe('workout library', () => {
 
     await page.getByLabel('Title', { exact: true }).fill('Smoke test tempo');
     await expect(page.getByText('Add at least one block to save')).toBeVisible();
-    await page.getByRole('button', { name: 'Add block' }).click();
+    // On phones the block editor is a bottom sheet; tapping outside closes it.
+    const closeSheet = async () => {
+      if (isMobile) await page.locator('.sheet-backdrop').click({ position: { x: 20, y: 20 } });
+    };
+    await page.getByTestId('builder-add-WARMUP').click();
+    await closeSheet();
+    await page.getByTestId('builder-add-INTERVALS').click();
+    await closeSheet();
+    await expect(page.getByTestId('builder-reps')).toHaveText('4×');
+    await page.getByRole('button', { name: 'More rounds' }).first().click();
+    await expect(page.getByTestId('builder-reps')).toHaveText('5×');
 
     await expect(create).toBeEnabled();
     await create.click();
@@ -391,6 +400,71 @@ test.describe('live session (simulated trainer)', () => {
     expect(body.totalDurationSeconds).toBeGreaterThanOrEqual(3);
     expect(body.avgPower).toBeGreaterThan(0);
     await expect(page.getByText('Saved to your history')).toBeVisible();
+    expect(problems.errors).toEqual([]);
+  });
+});
+
+test.describe('form, power and thresholds', () => {
+  test.beforeEach(() => resetMockApi());
+
+  test('the old analytics routes land on the merged pages', async ({ page, problems }) => {
+    await page.goto('/analytics/records');
+    await expect(page).toHaveURL(/\/analytics\/power$/);
+    await page.goto('/physiology');
+    await expect(page).toHaveURL(/\/thresholds$/);
+    await page.goto('/analytics/reference-values');
+    await expect(page).toHaveURL(/\/thresholds$/);
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('form shows today and the three outlook cards', async ({ page, problems }) => {
+    await page.goto('/pmc');
+    await expect(page.getByTestId('form-zone')).toBeVisible();
+    await expect(page.getByTestId('pmc-chart')).toBeVisible();
+    for (const id of ['form-outlook', 'form-ramp', 'form-load']) {
+      await expect(page.getByTestId(id)).toBeVisible();
+    }
+    await page.getByRole('button', { name: '1 yr' }).click();
+    await expect(page.getByRole('button', { name: '1 yr' })).toHaveAttribute('aria-pressed', 'true');
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('power lists records, selects a duration and proposes an FTP', async ({ page, problems }) => {
+    await page.goto('/analytics/power');
+    await expect(page.getByTestId('power-headline')).toContainText('new bests');
+    await expect(page.getByTestId('record-card')).toHaveCount(12);
+    await page.getByTestId('record-card').filter({ hasText: '5min' }).getByRole('button').click();
+    await expect(page.getByTestId('power-curve-tooltip')).toContainText('5min');
+
+    const suggestion = page.getByTestId('ftp-suggestion');
+    await expect(suggestion).toContainText('277 W');
+    await suggestion.getByRole('link').click();
+    await expect(page).toHaveURL(/\/thresholds\?ftp=277$/);
+    await expect(page.locator('#ref-ftp')).toHaveValue('277');
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('editing a threshold updates the zones before saving', async ({ page, problems }) => {
+    await page.goto('/thresholds');
+    const firstZone = page.getByTestId('zone-row').first();
+    await expect(page.getByTestId('zone-row')).toHaveCount(7);
+    await expect(firstZone).toContainText('146 W');
+
+    await page.locator('#ref-ftp').fill('300');
+    await expect(firstZone).toContainText('165 W');
+    const bar = page.getByTestId('thresholds-save-bar');
+    await expect(bar).toBeVisible();
+    await bar.getByRole('button', { name: 'Save' }).click();
+    await expect(bar).toBeHidden();
+    await expect(page.getByText('Saved')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Run' }).click();
+    await expect(page.getByTestId('zone-row')).toHaveCount(5);
+    const pace = page.locator('#ref-threshold-pace');
+    await pace.fill('4:75');
+    await pace.blur();
+    await expect(pace).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.getByText('Type the pace as minutes:seconds')).toBeVisible();
     expect(problems.errors).toEqual([]);
   });
 });

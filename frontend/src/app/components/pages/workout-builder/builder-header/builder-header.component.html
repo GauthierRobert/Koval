@@ -1,0 +1,160 @@
+@if (vm$ | async; as vm) {
+  <header class="header">
+    <div class="top">
+      <a
+        routerLink="/trainings"
+        class="btn-icon back"
+        [attr.aria-label]="'COMMON.BACK' | translate"
+      >
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M19 12H5" />
+          <polyline points="12 19 5 12 12 5" />
+        </svg>
+      </a>
+      <div class="title-block">
+        <label class="section-label" for="builder-title">
+          {{ (isEditing ? 'BUILDER.EDIT_TITLE' : 'BUILDER.CREATE_TITLE') | translate }}
+        </label>
+        <input
+          id="builder-title"
+          class="title-input"
+          type="text"
+          autocomplete="off"
+          [attr.aria-label]="'BUILDER.FIELD_TITLE' | translate"
+          [value]="vm.meta.title"
+          [placeholder]="'BUILDER.TITLE_PLACEHOLDER_INLINE' | translate"
+          (input)="setTitle($any($event.target).value)"
+        />
+      </div>
+
+      <div
+        class="ui-seg sports"
+        role="radiogroup"
+        [attr.aria-label]="'BUILDER.FIELD_SPORT' | translate"
+      >
+        @for (s of sports; track s) {
+          <button
+            type="button"
+            role="radio"
+            class="ui-seg__btn"
+            [attr.aria-checked]="vm.meta.sportType === s"
+            [class.is-active]="vm.meta.sportType === s"
+            (click)="setSport(s)"
+          >
+            <app-sport-icon [sport]="s" [size]="14" />
+            <span>{{ 'SPORT.' + s | translate }}</span>
+          </button>
+        }
+      </div>
+
+      <div class="actions">
+        <button
+          type="button"
+          class="btn-icon"
+          [disabled]="!vm.history.canUndo"
+          [title]="'BUILDER.UNDO' | translate"
+          [attr.aria-label]="'BUILDER.UNDO' | translate"
+          (click)="undo()"
+          data-testid="builder-undo"
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M9 14 4 9l5-5" />
+            <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          class="btn-icon"
+          [disabled]="!vm.history.canRedo"
+          [title]="'BUILDER.REDO' | translate"
+          [attr.aria-label]="'BUILDER.REDO' | translate"
+          (click)="redo()"
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m15 14 5-5-5-5" />
+            <path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />
+          </svg>
+        </button>
+        <a class="btn-ghost-neutral desktop-only" routerLink="/trainings">{{
+          'COMMON.CANCEL' | translate
+        }}</a>
+        <button
+          type="button"
+          class="btn-primary"
+          [disabled]="!vm.canSave || saving"
+          [title]="'BUILDER.SAVE_SHORTCUT' | translate"
+          [attr.aria-describedby]="vm.hint ? 'builder-save-hint' : null"
+          (click)="save.emit()"
+          data-testid="builder-save"
+        >
+          @if (saving) {
+            <span class="btn-spinner"></span>
+          }
+          {{ (isEditing ? 'COMMON.SAVE' : 'COMMON.CREATE') | translate }}
+        </button>
+      </div>
+    </div>
+
+    <div class="meta">
+      <label class="type">
+        <span>{{ 'BUILDER.FIELD_TYPE' | translate }}</span>
+        <select [value]="vm.meta.trainingType" (change)="setType($any($event.target).value)">
+          @for (t of trainingTypes; track t) {
+            <option [value]="t" [selected]="t === vm.meta.trainingType">
+              {{ 'TRAINING_TYPE.' + t | translate }}
+            </option>
+          }
+        </select>
+      </label>
+      @if (!showDescription && !vm.meta.description) {
+        <button type="button" class="link-btn" (click)="openDescription()">
+          + {{ 'BUILDER.ADD_DESCRIPTION' | translate }}
+        </button>
+      }
+      @if (vm.hint) {
+        <span id="builder-save-hint" class="save-hint">{{ vm.hint | translate }}</span>
+      }
+    </div>
+
+    @if (showDescription || vm.meta.description) {
+      <textarea
+        class="description"
+        rows="2"
+        [value]="vm.meta.description"
+        [attr.aria-label]="'BUILDER.FIELD_DESCRIPTION' | translate"
+        [placeholder]="'BUILDER.PLACEHOLDER_DESC' | translate"
+        (input)="setDescription($any($event.target).value)"
+      ></textarea>
+    }
+  </header>
+}

@@ -224,16 +224,34 @@ components:
     PacingSummary:
       type: object
       properties:
-        totalDistanceM:
+        totalDistance:
           type: number
-        totalTimeSeconds:
+          description: Metres.
+        estimatedTotalTime:
           type: number
-        avgPower:
-          type: number
-        avgSpeed:
-          type: number
-        tss:
-          type: number
+          description: Seconds.
+        averagePower:
+          type: integer
+          nullable: true
+          description: Bike only. Time-weighted average power (W).
+        normalizedPower:
+          type: integer
+          nullable: true
+          description: Bike only. Normalized power of the plan (W); the bike target is held as NP.
+        averagePace:
+          type: string
+          nullable: true
+          description: Run "m:ss /km" or swim "m:ss /100m".
+        totalCalories:
+          type: integer
+        nutritionPlan:
+          type: string
+        targetBasis:
+          type: string
+          nullable: true
+        computedTarget:
+          type: integer
+          nullable: true
 
     AthleteProfile:
       type: object

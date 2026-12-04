@@ -1,0 +1,65 @@
+<section class="records glass" [attr.aria-label]="'POWER.RECORDS_TITLE' | translate">
+  <div class="records-head">
+    <h2>{{ 'POWER.RECORDS_TITLE' | translate }}</h2>
+    <span>{{ 'POWER.RECORDS_HINT' | translate }}</span>
+  </div>
+  <div class="table-scroll-wrapper">
+    <table class="records-table">
+      <thead>
+        <tr>
+          <th scope="col">{{ 'POWER.COL_DURATION' | translate }}</th>
+          <th scope="col">{{ 'POWER.COL_BEST' | translate }}</th>
+          <th scope="col">{{ 'POWER.COL_SET_ON' | translate }}</th>
+          <th scope="col">{{ periodLabel() }}</th>
+          <th scope="col">{{ 'POWER.COL_VS_BEST' | translate }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (r of view(); track r.duration) {
+          <tr data-testid="record-card" [class.selected]="r.selected">
+            <th scope="row">
+              <button
+                type="button"
+                class="row-select"
+                [attr.aria-pressed]="r.selected"
+                (click)="selectDuration.emit(r.duration)"
+              >
+                {{ r.label }}
+              </button>
+            </th>
+            <td class="mono">
+              {{ r.best }}
+              @if (r.bestAlt) {
+                <span class="alt">{{ r.bestAlt }}</span>
+              }
+            </td>
+            <td>
+              <a
+                class="session-link"
+                [routerLink]="['/history', r.sessionId]"
+                [title]="r.sessionTitle"
+                >{{ r.date }}</a
+              >
+            </td>
+            <td class="mono">
+              <span class="period">
+                {{ r.period }}
+                @if (r.isNew) {
+                  <span class="pr-tag">{{ 'POWER.PR_TAG' | translate }}</span>
+                }
+              </span>
+            </td>
+            <td>
+              <span class="ratio">
+                <span class="ratio-track"
+                  ><span class="ratio-fill" [attr.data-tone]="r.tone" [style.width.%]="r.pct"></span
+                ></span>
+                <span class="ratio-label mono">{{ r.pctLabel }}</span>
+              </span>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

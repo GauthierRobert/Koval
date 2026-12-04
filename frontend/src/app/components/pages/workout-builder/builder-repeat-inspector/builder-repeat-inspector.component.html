@@ -1,0 +1,121 @@
+@if (vm$ | async; as vm) {
+  <div class="head">
+    <div>
+      <span class="section-label">{{ 'WORKOUT_BUILDER.EDITING' | translate }}</span>
+      <h2>{{ vm.name || ('WORKOUT_BUILDER.REPEAT' | translate) }}</h2>
+    </div>
+    <button
+      type="button"
+      class="btn-icon"
+      [attr.aria-label]="'WORKOUT_BUILDER.CLOSE_EDITOR' | translate"
+      (click)="closed.emit()"
+    >
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <path d="M18 6 6 18M6 6l12 12" />
+      </svg>
+    </button>
+  </div>
+
+  <div class="field">
+    <span class="section-label" id="wb-rounds">{{ 'WORKOUT_BUILDER.ROUNDS' | translate }}</span>
+    <div class="rounds" role="group" aria-labelledby="wb-rounds">
+      <button
+        type="button"
+        class="chip big"
+        [attr.aria-label]="'WORKOUT_BUILDER.FEWER_ROUNDS' | translate"
+        (click)="reps(vm.index, -1)"
+      >
+        −
+      </button>
+      <span class="rounds-value" aria-live="polite">{{ vm.reps }}×</span>
+      <button
+        type="button"
+        class="chip big"
+        [attr.aria-label]="'WORKOUT_BUILDER.MORE_ROUNDS' | translate"
+        (click)="reps(vm.index, 1)"
+      >
+        +
+      </button>
+    </div>
+    <span class="summary">
+      {{
+        'WORKOUT_BUILDER.REPEAT_SUMMARY'
+          | translate: { round: vm.round, steps: vm.steps, total: vm.total }
+      }}
+    </span>
+  </div>
+
+  <div class="field">
+    <span class="section-label" id="wb-rest">{{ 'WORKOUT_BUILDER.REST_BETWEEN' | translate }}</span>
+    <div class="ui-seg" role="group" aria-labelledby="wb-rest">
+      @for (m of restModes; track m) {
+        <button
+          type="button"
+          class="ui-seg__btn"
+          [attr.aria-pressed]="vm.mode === m"
+          (click)="setMode(vm.index, m)"
+        >
+          {{ 'WORKOUT_BUILDER.REST_MODE.' + m | translate }}
+        </button>
+      }
+    </div>
+    @if (vm.mode !== 'NONE') {
+      <div class="inline-field">
+        <label for="wb-rest-time">{{ 'WORKOUT_BUILDER.DURATION' | translate }}</label>
+        <input
+          id="wb-rest-time"
+          class="input small"
+          type="text"
+          [value]="vm.rest"
+          (change)="setRest(vm.index, $any($event.target).value)"
+        />
+      </div>
+    }
+    @if (vm.mode === 'ACTIVE') {
+      <div class="inline-field">
+        <label for="wb-rest-pct">{{ 'WORKOUT_BUILDER.INTENSITY' | translate }} (%)</label>
+        <input
+          id="wb-rest-pct"
+          class="input small"
+          type="number"
+          min="1"
+          [value]="vm.restIntensity"
+          (change)="setRestIntensity(vm.index, $any($event.target).value)"
+        />
+      </div>
+    }
+  </div>
+
+  <div class="field">
+    <label class="section-label" for="wb-repeat-name">{{
+      'WORKOUT_BUILDER.NAME' | translate
+    }}</label>
+    <input
+      id="wb-repeat-name"
+      class="input"
+      type="text"
+      autocomplete="off"
+      [value]="vm.name"
+      [placeholder]="'WORKOUT_BUILDER.REPEAT' | translate"
+      (change)="setName(vm.index, $any($event.target).value)"
+    />
+  </div>
+
+  <div class="chips">
+    <button type="button" class="chip" (click)="addStep(vm.index)">
+      + {{ 'WORKOUT_BUILDER.ADD_STEP' | translate }}
+    </button>
+    <button type="button" class="chip" (click)="ungroup(vm.index)">
+      {{ 'WORKOUT_BUILDER.UNGROUP' | translate }}
+    </button>
+  </div>
+}

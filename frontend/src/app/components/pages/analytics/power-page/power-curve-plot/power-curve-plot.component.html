@@ -1,0 +1,60 @@
+@let g = geometry();
+<ul class="legend">
+  <li><span class="key key-period"></span>{{ periodLabel() }}</li>
+  <li><span class="key key-all"></span>{{ 'POWER.ALL_TIME_BEST' | translate }}</li>
+  @if (g.ftpY !== null) {
+    <li><span class="key key-ftp"></span>FTP {{ g.ftpLabel }}</li>
+  }
+</ul>
+
+<div class="plot-wrap">
+  <div class="y-axis mono" aria-hidden="true">
+    @for (line of g.grid; track line.value) {
+      <span [style.top.%]="line.top">{{ line.value }}</span>
+    }
+  </div>
+  <div class="plot" (click)="onClick($event)">
+    <svg
+      viewBox="0 0 1000 340"
+      preserveAspectRatio="none"
+      role="img"
+      [attr.aria-label]="'POWER.CURVE_ARIA' | translate"
+    >
+      @for (line of g.grid; track line.value) {
+        <path class="grid" [attr.d]="'M0 ' + line.y + 'H1000'" vector-effect="non-scaling-stroke" />
+      }
+      @if (g.ftpY !== null) {
+        <path class="ftp" [attr.d]="'M0 ' + g.ftpY + 'H1000'" vector-effect="non-scaling-stroke" />
+      }
+      <path class="area" [attr.d]="g.periodArea" />
+      <path class="all" [attr.d]="g.allPath" vector-effect="non-scaling-stroke" />
+      <path class="period" [attr.d]="g.periodPath" vector-effect="non-scaling-stroke" />
+    </svg>
+    @for (d of g.dots; track d.left) {
+      <span class="dot" [style.left.%]="d.left" [style.top.%]="d.top"></span>
+    }
+    @if (g.selection; as s) {
+      <span class="sel-line" [style.left.%]="s.left"></span>
+      <span class="sel-all" [style.left.%]="s.left" [style.top.%]="s.allTop"></span>
+      @if (s.perTop !== null) {
+        <span class="sel-period" [style.left.%]="s.left" [style.top.%]="s.perTop"></span>
+      }
+      <div
+        class="tooltip"
+        [class.flip]="s.flip"
+        [style.left.%]="s.left"
+        data-testid="power-curve-tooltip"
+      >
+        <span class="tooltip-label">{{ 'POWER.BEST_FOR' | translate: { duration: s.label } }}</span>
+        <span class="mono"
+          ><strong>{{ s.period }}</strong> / {{ 'POWER.BEST_SHORT' | translate }} {{ s.best }}</span
+        >
+      </div>
+    }
+  </div>
+</div>
+<div class="ticks mono" aria-hidden="true">
+  @for (t of g.ticks; track t.pct) {
+    <span [style.left.%]="t.pct">{{ t.label }}</span>
+  }
+</div>

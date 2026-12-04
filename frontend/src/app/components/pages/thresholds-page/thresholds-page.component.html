@@ -1,0 +1,179 @@
+<div class="page thresholds-page">
+  @if (vm$ | async; as vm) {
+    <header class="thresholds-header">
+      <div>
+        <p class="page-subtitle">{{ 'THRESHOLDS.SUBTITLE' | translate }}</p>
+        <h1 class="page-title">{{ 'THRESHOLDS.TITLE' | translate }}</h1>
+      </div>
+      <div class="ui-seg" role="group" [attr.aria-label]="'THRESHOLDS.SPORT_LABEL' | translate">
+        @for (s of sports; track s) {
+          <button
+            type="button"
+            class="ui-seg__btn sport-btn"
+            [attr.aria-pressed]="vm.sport === s"
+            (click)="selectSport(s)"
+          >
+            {{ 'THRESHOLDS.SPORT_' + s | translate }}
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (vm.dirty) {
+      <div class="save-bar" role="status" data-testid="thresholds-save-bar">
+        <span>{{ 'THRESHOLDS.UNSAVED' | translate }}</span>
+        <span class="save-actions">
+          <button type="button" class="btn-ghost-neutral" (click)="revert()">
+            {{ 'THRESHOLDS.REVERT' | translate }}
+          </button>
+          <button
+            type="button"
+            class="btn-primary"
+            [disabled]="vm.save === 'saving'"
+            (click)="save(vm.draft)"
+          >
+            {{ (vm.save === 'saving' ? 'THRESHOLDS.SAVING' : 'THRESHOLDS.SAVE') | translate }}
+          </button>
+        </span>
+      </div>
+    } @else if (vm.save === 'saved') {
+      <p class="saved-note" role="status">✓ {{ 'THRESHOLDS.SAVED' | translate }}</p>
+    }
+
+    <div class="thresholds-grid">
+      <section class="values glass" [attr.aria-label]="'THRESHOLDS.VALUES_TITLE' | translate">
+        @switch (vm.sport) {
+          @case ('CYCLING') {
+            <div class="field-group">
+              <app-threshold-field
+                fieldId="ref-ftp"
+                labelKey="THRESHOLDS.FTP"
+                hintKey="THRESHOLDS.FTP_HINT"
+                unit="W"
+                [min]="50"
+                [max]="600"
+                [value]="vm.draft.ftp"
+                (valueChange)="set('ftp', $event)"
+              />
+              @if (vm.suggested; as s) {
+                <div class="suggest" data-testid="ftp-suggestion">
+                  <span>{{
+                    'THRESHOLDS.FTP_SUGGEST' | translate: { date: s.date, ftp: s.ftp }
+                  }}</span>
+                  <button type="button" class="btn-ghost-neutral" (click)="set('ftp', s.ftp)">
+                    {{ 'THRESHOLDS.FTP_USE' | translate: { ftp: s.ftp } }}
+                  </button>
+                </div>
+              }
+            </div>
+            <div class="pair">
+              <app-threshold-field
+                fieldId="ref-weight"
+                labelKey="THRESHOLDS.WEIGHT"
+                unit="kg"
+                [min]="30"
+                [max]="200"
+                [value]="vm.draft.weightKg"
+                (valueChange)="set('weightKg', $event)"
+              />
+              <div class="readout">
+                <span class="readout-label">{{ 'THRESHOLDS.POWER_TO_WEIGHT' | translate }}</span>
+                <span class="readout-value mono">{{
+                  vm.wkg ? (vm.wkg | number: '1.2-2') + ' W/kg' : '—'
+                }}</span>
+                @if (vm.vo2max) {
+                  <span class="readout-note">{{
+                    'THRESHOLDS.VO2MAX_EST' | translate: { value: (vm.vo2max | number: '1.0-0') }
+                  }}</span>
+                }
+              </div>
+            </div>
+            <app-threshold-field
+              fieldId="ref-vo2max-power"
+              labelKey="THRESHOLDS.VO2MAX_POWER"
+              hintKey="THRESHOLDS.VO2MAX_POWER_HINT"
+              unit="W"
+              [min]="50"
+              [max]="800"
+              [value]="vm.draft.vo2maxPower"
+              (valueChange)="set('vo2maxPower', $event)"
+            />
+            <app-cp-test
+              [power3Min]="vm.draft.power3MinW"
+              [power12Min]="vm.draft.power12MinW"
+              (power3MinChange)="set('power3MinW', $event)"
+              (power12MinChange)="set('power12MinW', $event)"
+            />
+          }
+          @case ('RUNNING') {
+            <app-threshold-field
+              fieldId="ref-threshold-pace"
+              kind="pace"
+              labelKey="THRESHOLDS.THRESHOLD_PACE"
+              hintKey="THRESHOLDS.THRESHOLD_PACE_HINT"
+              unit="/km"
+              [value]="vm.draft.functionalThresholdPace"
+              (valueChange)="set('functionalThresholdPace', $event)"
+            />
+            <app-threshold-field
+              fieldId="ref-vo2max-pace"
+              kind="pace"
+              labelKey="THRESHOLDS.VO2MAX_PACE"
+              hintKey="THRESHOLDS.VO2MAX_PACE_HINT"
+              unit="/km"
+              [value]="vm.draft.vo2maxPace"
+              (valueChange)="set('vo2maxPace', $event)"
+            />
+            <details class="ui-fold">
+              <summary>{{ 'THRESHOLDS.RACE_PACES' | translate }}</summary>
+              <div class="fold-grid">
+                @for (p of racePaces; track p.key) {
+                  <app-threshold-field
+                    [fieldId]="'ref-' + p.key"
+                    kind="pace"
+                    [labelKey]="p.label"
+                    unit="/km"
+                    [compact]="true"
+                    [value]="vm.draft[p.key]"
+                    (valueChange)="set(p.key, $event)"
+                  />
+                }
+              </div>
+            </details>
+          }
+          @case ('SWIMMING') {
+            <app-threshold-field
+              fieldId="ref-css"
+              kind="pace"
+              labelKey="THRESHOLDS.CSS"
+              hintKey="THRESHOLDS.CSS_HINT"
+              unit="/100 m"
+              [value]="vm.draft.criticalSwimSpeed"
+              (valueChange)="set('criticalSwimSpeed', $event)"
+            />
+          }
+        }
+
+        @if (vm.customSystems.length) {
+          <div class="custom">
+            <h2 class="custom-title">{{ 'THRESHOLDS.CUSTOM_TITLE' | translate }}</h2>
+            @for (sys of vm.customSystems; track sys.id) {
+              <app-threshold-field
+                [fieldId]="'ref-custom-' + sys.id"
+                [labelKey]="sys.referenceName || sys.name"
+                [unit]="sys.referenceUnit || ''"
+                [compact]="true"
+                [value]="vm.draft.custom[sys.id!] ?? null"
+                (valueChange)="setCustom(sys.id!, $event)"
+              />
+            }
+          </div>
+        }
+
+        <p class="used-for">{{ 'THRESHOLDS.USED_FOR' | translate }}</p>
+      </section>
+
+      <app-zones-panel [values]="vm.draft" [systems]="vm.systems" [sport]="vm.sport" />
+    </div>
+  }
+</div>

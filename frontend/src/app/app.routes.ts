@@ -164,38 +164,36 @@ export const routes: Routes = [
   },
   {
     path: 'analytics',
-    redirectTo: 'analytics/power-curve',
+    redirectTo: 'analytics/power',
     pathMatch: 'full',
   },
   {
-    path: 'analytics/power-curve',
+    path: 'analytics/power',
     loadComponent: () =>
-      import('./components/pages/analytics/power-curve-page/power-curve-page.component').then(
-        (m) => m.PowerCurvePageComponent,
+      import('./components/pages/analytics/power-page/power-page.component').then(
+        (m) => m.PowerPageComponent,
       ),
     canActivate: [authGuard],
   },
+  // Power curve and records were merged into the Power page.
+  { path: 'analytics/power-curve', redirectTo: 'analytics/power', pathMatch: 'full' },
+  { path: 'analytics/records', redirectTo: 'analytics/power', pathMatch: 'full' },
+  {
+    path: 'thresholds',
+    loadComponent: () =>
+      import('./components/pages/thresholds-page/thresholds-page.component').then(
+        (m) => m.ThresholdsPageComponent,
+      ),
+    canActivate: [authGuard],
+  },
+  // Reference values and physiology were merged into Thresholds & zones.
+  { path: 'analytics/reference-values', redirectTo: 'thresholds', pathMatch: 'full' },
+  { path: 'physiology', redirectTo: 'thresholds', pathMatch: 'full' },
   {
     path: 'analytics/volume',
     loadComponent: () =>
       import('./components/pages/analytics/volume-page/volume-page.component').then(
         (m) => m.VolumePageComponent,
-      ),
-    canActivate: [authGuard],
-  },
-  {
-    path: 'analytics/records',
-    loadComponent: () =>
-      import('./components/pages/analytics/records-page/records-page.component').then(
-        (m) => m.RecordsPageComponent,
-      ),
-    canActivate: [authGuard],
-  },
-  {
-    path: 'analytics/reference-values',
-    loadComponent: () =>
-      import('./components/pages/analytics/reference-values-page/reference-values-page.component').then(
-        (m) => m.ReferenceValuesPageComponent,
       ),
     canActivate: [authGuard],
   },
@@ -206,14 +204,6 @@ export const routes: Routes = [
         (m) => m.GroupManagementComponent,
       ),
     canActivate: [authGuard, coachGuard],
-  },
-  {
-    path: 'physiology',
-    loadComponent: () =>
-      import('./components/pages/physiology-page/physiology-page.component').then(
-        (m) => m.PhysiologyPageComponent,
-      ),
-    canActivate: [authGuard],
   },
   {
     path: 'goals',

@@ -48,7 +48,8 @@ class SwimPacingService {
                 0,
                 "Hydrate well before start",
                 targetBasis,
-                computedTarget
+                computedTarget,
+                null
         );
     }
 }

@@ -1,0 +1,70 @@
+<div class="field">
+  <div class="field-head">
+    <label class="section-label" for="wb-amount">
+      {{ (byDistance ? 'WORKOUT_BUILDER.DISTANCE' : 'WORKOUT_BUILDER.DURATION') | translate }}
+    </label>
+    @if (canUseDistance) {
+      <div class="ui-seg" role="group" [attr.aria-label]="'WORKOUT_BUILDER.MEASURE' | translate">
+        <button
+          type="button"
+          class="ui-seg__btn"
+          [attr.aria-pressed]="!byDistance"
+          (click)="setMode(false)"
+        >
+          {{ 'WORKOUT_BUILDER.TIME' | translate }}
+        </button>
+        <button
+          type="button"
+          class="ui-seg__btn"
+          [attr.aria-pressed]="byDistance"
+          (click)="setMode(true)"
+        >
+          {{ 'WORKOUT_BUILDER.DISTANCE' | translate }}
+        </button>
+      </div>
+    }
+  </div>
+
+  <div class="amount-row">
+    @for (s of steps.slice(0, 2); track s.label) {
+      <button type="button" class="chip" (click)="step(s.delta)">{{ s.label }}</button>
+    }
+    <span class="value">
+      <input
+        id="wb-amount"
+        type="text"
+        autocomplete="off"
+        [attr.inputmode]="byDistance ? 'numeric' : 'text'"
+        [class.invalid]="invalid"
+        [value]="display"
+        [attr.aria-invalid]="invalid"
+        (change)="typed($any($event.target).value)"
+        (keydown.enter)="typed($any($event.target).value)"
+        data-testid="builder-amount"
+      />
+      @if (byDistance) {
+        <span class="unit">m</span>
+      }
+    </span>
+    @for (s of steps.slice(2); track s.label) {
+      <button type="button" class="chip" (click)="step(s.delta)">{{ s.label }}</button>
+    }
+  </div>
+  @if (invalid) {
+    <span class="error" role="alert">{{ 'WORKOUT_BUILDER.AMOUNT_INVALID' | translate }}</span>
+  }
+
+  <div class="quick">
+    @for (q of quick; track q.value) {
+      <button
+        type="button"
+        class="chip small"
+        [class.active]="q.active"
+        [attr.aria-pressed]="q.active"
+        (click)="set(q.value)"
+      >
+        {{ q.label }}
+      </button>
+    }
+  </div>
+</div>

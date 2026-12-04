@@ -14,32 +14,16 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import {
   AthleteProfile,
   PacingPlanResponse,
-  PacingSegment,
   PacingService,
-  RouteCoordinate,
-  SegmentRange,
 } from '../../../services/pacing.service';
 import { AuthService } from '../../../services/auth.service';
 import { Race, RaceService, SimulationRequest } from '../../../services/race.service';
-import { ElevationChartComponent } from './elevation-chart/elevation-chart.component';
-import { RouteMapComponent } from './route-map/route-map.component';
 import { GpxUploadZoneComponent } from './gpx-upload-zone/gpx-upload-zone.component';
 import { DisciplineSelectorComponent } from './discipline-selector/discipline-selector.component';
-import { PacingParameterBarComponent } from './pacing-parameter-bar/pacing-parameter-bar.component';
-import { PacingSummaryCardsComponent } from './pacing-summary-cards/pacing-summary-cards.component';
+import { PacingResultsComponent } from './pacing-results/pacing-results.component';
 import { PacingSettingsModalComponent } from './pacing-settings-modal/pacing-settings-modal.component';
 import { BehaviorSubject, catchError, map, Observable, of, shareReplay, switchMap } from 'rxjs';
-import { groupingCacheKey, groupPacingSegments, RacePlanGroup } from './pacing-plan-grouping';
-import {
-  activeRouteCoordinates,
-  activeSegments,
-  availableTabsForPlan,
-  disciplineFromRaceSport,
-  formatPacingDistance,
-  formatPacingTime,
-  generateBlockedReason,
-  terrainLabel,
-} from './pacing-page.helpers';
+import { disciplineFromRaceSport, generateBlockedReason } from './pacing-page.helpers';
 
 @Component({
   selector: 'app-pacing-page',
@@ -48,12 +32,9 @@ import {
     CommonModule,
     FormsModule,
     TranslatePipe,
-    ElevationChartComponent,
-    RouteMapComponent,
     GpxUploadZoneComponent,
     DisciplineSelectorComponent,
-    PacingParameterBarComponent,
-    PacingSummaryCardsComponent,
+    PacingResultsComponent,
     PacingSettingsModalComponent,
   ],
   templateUrl: './pacing-page.component.html',
@@ -122,44 +103,9 @@ export class PacingPageComponent implements OnInit {
   targetPowerPct: number | null = null;
   targetPacePct: number | null = null;
 
-  activeTab = 'BIKE';
-  bikeShowSpeed = false;
-  showGroupMean = false;
-  groupBandW = 5;
-  highlightedGroup: number | null = null;
   showSettingsModal = false;
   private errorSubject = new BehaviorSubject<string | null>(null);
   localError$ = this.errorSubject.asObservable();
-
-  private highlightedRangeSubject = new BehaviorSubject<SegmentRange | null>(null);
-  highlightedRange$ = this.highlightedRangeSubject.asObservable();
-
-  private groupedPlanCache: { key: string; result: RacePlanGroup[] } | null = null;
-
-  onSegmentHover(index: number | null): void {
-    this.highlightedRangeSubject.next(index != null ? { start: index, end: index } : null);
-  }
-
-  onGroupHover(group: RacePlanGroup | null, index: number | null): void {
-    this.highlightedGroup = index;
-    this.highlightedRangeSubject.next(
-      group ? { start: group.segmentStart, end: group.segmentEnd } : null,
-    );
-  }
-
-  getGroupedPlan(segments: PacingSegment[]): RacePlanGroup[] {
-    const key = groupingCacheKey(segments, this.groupBandW);
-    if (this.groupedPlanCache?.key === key) {
-      return this.groupedPlanCache.result;
-    }
-    const result = groupPacingSegments(segments, this.groupBandW, (g) => this.terrainLabel(g));
-    this.groupedPlanCache = { key, result };
-    return result;
-  }
-
-  private terrainLabel(gradient: number): string {
-    return terrainLabel(gradient, this.translate);
-  }
 
   ngOnInit(): void {
     // Seed the (user-editable) form model with the athlete's defaults.
@@ -310,23 +256,6 @@ export class PacingPageComponent implements OnInit {
     return null;
   }
 
-  getAvailableTabs(plan: PacingPlanResponse): string[] {
-    return availableTabsForPlan(plan);
-  }
-  getActiveSegments(plan: PacingPlanResponse): PacingSegment[] {
-    return activeSegments(plan, this.activeTab);
-  }
-  getActiveRouteCoordinates(plan: PacingPlanResponse): RouteCoordinate[] | null {
-    return activeRouteCoordinates(plan, this.activeTab);
-  }
-
-  formatTime(seconds: number): string {
-    return formatPacingTime(seconds);
-  }
-  formatDistance(meters: number): string {
-    return formatPacingDistance(meters);
-  }
-
   closeSettingsModal(): void {
     this.showSettingsModal = false;
   }
@@ -362,8 +291,7 @@ export class PacingPageComponent implements OnInit {
         );
 
     source$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (plan) => {
-        this.setDefaultTab(plan);
+      next: () => {
         this.cdr.markForCheck();
         if (opts.saveRequest && linkedRace) this.saveSimulationRequest(linkedRace);
       },
@@ -385,24 +313,5 @@ export class PacingPageComponent implements OnInit {
     this.runGpxFileName = '';
     this.bikeLoops = 1;
     this.runLoops = 1;
-  }
-
-  getGroupMeanPowers(segments: PacingSegment[]): number[] | null {
-    if (!this.showGroupMean) return null;
-    const groups = this.getGroupedPlan(segments);
-    const result = new Array<number>(segments.length);
-    for (const group of groups) {
-      for (let i = group.segmentStart; i <= group.segmentEnd; i++) {
-        result[i] = group.targetPower ?? 0;
-      }
-    }
-    return result;
-  }
-
-  private setDefaultTab(plan: PacingPlanResponse): void {
-    const tabs = this.getAvailableTabs(plan);
-    // Default to first non-SWIM tab (BIKE or RUN), fall back to SWIM
-    const nonSwim = tabs.find((t) => t !== 'SWIM');
-    this.activeTab = nonSwim || tabs[0] || 'BIKE';
   }
 }

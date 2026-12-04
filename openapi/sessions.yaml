@@ -224,6 +224,33 @@ paths:
                 items:
                   $ref: "#/components/schemas/PmcDataPoint"
 
+  /api/sessions/power-records:
+    get:
+      operationId: getPowerRecords
+      summary: Best power per duration in a date range, with the session it was set in
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: One record per duration that has power data, ordered by duration
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PowerRecord"
+
   /api/sessions/{id}/fit:
     post:
       operationId: uploadFitFile
@@ -378,6 +405,22 @@ components:
         predicted:
           type: boolean
 
+    PowerRecord:
+      type: object
+      properties:
+        durationSeconds:
+          type: integer
+        watts:
+          type: number
+        sessionId:
+          type: string
+        sessionTitle:
+          type: string
+          nullable: true
+        date:
+          type: string
+          format: date
+          nullable: true
     PageCompletedSession:
       type: object
       properties:

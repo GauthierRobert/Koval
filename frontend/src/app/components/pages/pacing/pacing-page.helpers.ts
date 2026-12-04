@@ -6,30 +6,6 @@ import {
   RouteCoordinate,
 } from '../../../services/pacing.service';
 
-export function terrainLabel(gradient: number, translate: TranslateService): string {
-  if (gradient > 6) return translate.instant('PACING.TERRAIN_STEEP_CLIMB');
-  if (gradient > 3) return translate.instant('PACING.TERRAIN_CLIMB');
-  if (gradient > 1) return translate.instant('PACING.TERRAIN_SLIGHT_CLIMB');
-  if (gradient >= -1) return translate.instant('PACING.TERRAIN_FLAT');
-  if (gradient >= -3) return translate.instant('PACING.TERRAIN_SLIGHT_DESCENT');
-  if (gradient >= -6) return translate.instant('PACING.TERRAIN_DESCENT');
-  return translate.instant('PACING.TERRAIN_STEEP_DESCENT');
-}
-
-export function formatPacingTime(seconds: number): string {
-  const h = Math.floor(seconds / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  const s = Math.round(seconds % 60);
-  if (h > 0) return `${h}h ${m}m ${s}s`;
-  if (m > 0) return `${m}m ${s}s`;
-  return `${s}s`;
-}
-
-export function formatPacingDistance(meters: number): string {
-  if (meters >= 1000) return (meters / 1000).toFixed(1) + ' km';
-  return Math.round(meters) + ' m';
-}
-
 export interface GenerateBlockedInput {
   discipline: string;
   linkedRace: Race | null;

@@ -1,0 +1,121 @@
+@let g = geometry();
+@let h = hovered();
+<div class="chart-head">
+  <ul class="legend">
+    <li><span class="key key-ctl"></span>{{ 'FORM.FITNESS' | translate }}</li>
+    <li><span class="key key-atl"></span>{{ 'FORM.FATIGUE' | translate }}</li>
+    <li><span class="key key-form"></span>{{ 'FORM.FORM' | translate }}</li>
+    @if (g.todayPct !== null) {
+      <li><span class="key key-projected"></span>{{ 'FORM.PROJECTED' | translate }}</li>
+    }
+  </ul>
+  <p class="readout mono" data-testid="form-chart-readout" aria-live="polite">
+    @if (h) {
+      <strong>{{ h.date }}</strong>
+      <span>{{ 'FORM.FITNESS' | translate }} {{ h.point.ctl | number: '1.0-0' }}</span>
+      <span>{{ 'FORM.FATIGUE' | translate }} {{ h.point.atl | number: '1.0-0' }}</span>
+      <span>
+        {{ 'FORM.FORM' | translate }} {{ h.point.tsb > 0 ? '+' : ''
+        }}{{ h.point.tsb | number: '1.0-0' }}
+      </span>
+      @if (h.point.predicted) {
+        <span class="readout-planned">{{ 'FORM.PLANNED' | translate }}</span>
+      }
+    } @else {
+      <span class="readout-hint">{{ 'FORM.HOVER_HINT' | translate }}</span>
+    }
+  </p>
+</div>
+
+<div class="plot" (pointermove)="onPointerMove($event)" (pointerleave)="clearHover()">
+  <div class="lines">
+    <svg
+      viewBox="0 0 1000 260"
+      preserveAspectRatio="none"
+      role="img"
+      [attr.aria-label]="'FORM.CHART_ARIA' | translate"
+    >
+      @for (line of g.grid; track line.value) {
+        <path class="grid" [attr.d]="'M0 ' + line.y + 'H1000'" vector-effect="non-scaling-stroke" />
+      }
+      @if (g.futureX !== null) {
+        <rect
+          class="future"
+          [attr.x]="g.futureX"
+          y="0"
+          [attr.width]="1000 - g.futureX"
+          height="260"
+        />
+      }
+      <path class="atl" [attr.d]="g.atlPast" vector-effect="non-scaling-stroke" />
+      <path class="atl dashed" [attr.d]="g.atlFuture" vector-effect="non-scaling-stroke" />
+      <path class="ctl" [attr.d]="g.ctlPast" vector-effect="non-scaling-stroke" />
+      <path class="ctl dashed" [attr.d]="g.ctlFuture" vector-effect="non-scaling-stroke" />
+    </svg>
+    @for (line of g.grid; track line.value) {
+      <span class="grid-label mono" [style.top.%]="line.top">{{ line.value }}</span>
+    }
+    @if (g.todayPct !== null) {
+      <span class="vline today" [class.flip]="g.todayPct > 85" [style.left.%]="g.todayPct">
+        <span class="vline-label">{{ 'FORM.TODAY' | translate }}</span>
+      </span>
+    }
+    @for (m of markerViews(); track m.index) {
+      <span class="vline goal" [class.flip]="m.flip" [style.left.%]="m.pct">
+        <span class="vline-label">{{ m.label }}</span>
+      </span>
+    }
+    @if (h) {
+      <span class="vline cursor" [style.left.%]="h.pct"></span>
+    }
+  </div>
+
+  <div class="form-band">
+    <svg
+      viewBox="0 0 1000 110"
+      preserveAspectRatio="none"
+      role="img"
+      [attr.aria-label]="'FORM.FORM_BARS_ARIA' | translate"
+    >
+      <rect
+        class="band band-fresh"
+        x="0"
+        [attr.y]="g.bands.fresh.y"
+        width="1000"
+        [attr.height]="g.bands.fresh.h"
+      />
+      <rect
+        class="band band-productive"
+        x="0"
+        [attr.y]="g.bands.productive.y"
+        width="1000"
+        [attr.height]="g.bands.productive.h"
+      />
+      <rect
+        class="band band-over"
+        x="0"
+        [attr.y]="g.bands.overreaching.y"
+        width="1000"
+        [attr.height]="g.bands.overreaching.h"
+      />
+      <path
+        class="zero"
+        [attr.d]="'M0 ' + g.bands.zero + 'H1000'"
+        vector-effect="non-scaling-stroke"
+      />
+      <path class="bars" [attr.d]="g.formPast" />
+      <path class="bars planned" [attr.d]="g.formFuture" />
+    </svg>
+    <span class="band-label" style="top: 16%">{{ 'FORM.ZONE_FRESH' | translate }}</span>
+    <span class="band-label" style="top: 66%">{{ 'FORM.ZONE_PRODUCTIVE' | translate }}</span>
+    @if (h) {
+      <span class="vline cursor" [style.left.%]="h.pct"></span>
+    }
+  </div>
+</div>
+
+<div class="ticks" aria-hidden="true">
+  @for (t of g.ticks; track t.pct) {
+    <span class="tick" [style.left.%]="t.pct">{{ t.label }}</span>
+  }
+</div>

@@ -11,7 +11,7 @@
     </nav>
     <div class="top__actions">
       <a class="top__login" routerLink="/login">{{ 'SHOWCASE.FOOTER_LOGIN' | translate }}</a>
-      <a class="btn-primary" routerLink="/login">{{ 'SHOWCASE.CTA_START_FREE' | translate }}</a>
+      <a class="btn-primary" routerLink="/login">{{ 'SHOWCASE.CTA_GET_STARTED' | translate }}</a>
     </div>
   </header>
 
@@ -33,7 +33,7 @@
         <p>{{ 'SHOWCASE.HERO_LEAD' | translate }}</p>
         <div class="hero__ctas">
           <a class="btn-primary btn-lg" routerLink="/login">
-            {{ 'SHOWCASE.CTA_START_FREE' | translate }}
+            {{ 'SHOWCASE.CTA_GET_STARTED' | translate }}
             <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
               <path
                 d="M3 8h10M9 4l4 4-4 4"
@@ -97,8 +97,7 @@
       @for (step of steps; track step.label; let i = $index) {
         <li class="step">
           <p class="step__label">
-            <span>{{ i + 1 }}</span
-            >{{ step.label | translate }}
+            <span>{{ i + 1 }}</span>{{ step.label | translate }}
           </p>
           <h3>{{ step.title | translate }}</h3>
           <p>{{ step.copy | translate }}</p>

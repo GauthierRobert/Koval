@@ -51,7 +51,9 @@
       </div>
       <span class="metric-sep"></span>
       <div class="metric">
-        <span class="metric-val">{{ session.tss || '&#x2014;' }}</span>
+        <span class="metric-val">{{
+          session.tss ? (session.tss | number: '1.0-0') : '&#x2014;'
+        }}</span>
         <span class="metric-unit">TSS</span>
       </div>
       @if (session.avgPower > 0) {

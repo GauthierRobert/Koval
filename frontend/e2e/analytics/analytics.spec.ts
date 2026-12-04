@@ -14,12 +14,11 @@ test.describe('Analytics', () => {
     createdSessionIds.length = 0;
   });
 
-  test('power curve tab shows bars when sessions exist', async ({
+  test('power page lists records and finds a duration on the curve', async ({
     page,
     athlete,
     apiContext,
   }) => {
-    // Create a session with power data
     const session = await createSession(apiContext, athlete.token, {
       title: 'Power Curve Session',
       sportType: 'CYCLING',
@@ -29,7 +28,6 @@ test.describe('Analytics', () => {
     });
     createdSessionIds.push(session.id);
 
-    // Store a power curve for this session
     await apiContext.put(`http://localhost:8080/api/sessions/${session.id}/power-curve`, {
       headers: { Authorization: `Bearer ${athlete.token}` },
       data: { '5': 450, '15': 400, '30': 370, '60': 340, '300': 280, '1200': 250, '3600': 230 },
@@ -39,17 +37,32 @@ test.describe('Analytics', () => {
     analyticsPage = new AnalyticsPage(page);
     await analyticsPage.goto();
 
-    // Power curve tab should be active by default
-    await expect(analyticsPage.tabPowerCurve).toHaveClass(/active/);
+    await expect(analyticsPage.headline).toBeVisible({ timeout: 10_000 });
+    await expect(analyticsPage.getRecordCards().first()).toBeVisible();
+    await analyticsPage.selectDuration('5min');
+    await expect(analyticsPage.curveTooltip).toContainText('5min');
+  });
 
-    // If power data exists, bars should show
-    const bars = analyticsPage.getPowerCurveBars();
-    const emptyState = analyticsPage.getEmptyState();
+  test('switching the period keeps the records table', async ({ page, athlete, apiContext }) => {
+    const session = await createSession(apiContext, athlete.token, {
+      title: 'Period Session',
+      sportType: 'CYCLING',
+      totalDurationSeconds: 3600,
+      avgPower: 280,
+    });
+    createdSessionIds.push(session.id);
+    await apiContext.put(`http://localhost:8080/api/sessions/${session.id}/power-curve`, {
+      headers: { Authorization: `Bearer ${athlete.token}` },
+      data: { '5': 500, '15': 420, '60': 350, '300': 300, '1200': 270, '3600': 250 },
+    });
 
-    // Either bars are visible or empty state - both are valid
-    const hasBars = await bars.first().isVisible().catch(() => false);
-    const isEmpty = await emptyState.isVisible().catch(() => false);
-    expect(hasBars || isEmpty).toBeTruthy();
+    await injectAuth(page, athlete);
+    analyticsPage = new AnalyticsPage(page);
+    await analyticsPage.goto();
+
+    await analyticsPage.selectPeriod('This year');
+    await expect(page.getByRole('button', { name: 'This year' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(analyticsPage.getRecordCards().first()).toBeVisible();
   });
 
   test('volume tab renders chart and table', async ({ page, athlete, apiContext }) => {
@@ -64,10 +77,7 @@ test.describe('Analytics', () => {
 
     await injectAuth(page, athlete);
     analyticsPage = new AnalyticsPage(page);
-    await analyticsPage.goto();
-
-    await analyticsPage.switchTab('volume');
-    await page.waitForTimeout(500);
+    await analyticsPage.gotoVolume();
 
     // Volume tab content should show
     const volumeChart = analyticsPage.getVolumeChart();
@@ -82,7 +92,6 @@ test.describe('Analytics', () => {
       await expect(analyticsPage.getVolumeTableRows().first()).toBeVisible();
     }
   });
-
   test('volume group-by toggle switches between week and month', async ({
     page,
     athlete,
@@ -99,10 +108,7 @@ test.describe('Analytics', () => {
 
     await injectAuth(page, athlete);
     analyticsPage = new AnalyticsPage(page);
-    await analyticsPage.goto();
-
-    await analyticsPage.switchTab('volume');
-    await page.waitForTimeout(500);
+    await analyticsPage.gotoVolume();
 
     // Switch to month view
     await analyticsPage.setVolumeGroupBy('month');
@@ -113,65 +119,6 @@ test.describe('Analytics', () => {
     await page.waitForTimeout(500);
 
     // Page should still be functional (no errors)
-    await expect(analyticsPage.tabVolume).toHaveClass(/active/);
-  });
-
-  test('records tab shows record cards', async ({ page, athlete, apiContext }) => {
-    const session = await createSession(apiContext, athlete.token, {
-      title: 'Records Session',
-      sportType: 'CYCLING',
-      totalDurationSeconds: 3600,
-      avgPower: 280,
-    });
-    createdSessionIds.push(session.id);
-
-    // Store a power curve so personal records can be derived
-    await apiContext.put(`http://localhost:8080/api/sessions/${session.id}/power-curve`, {
-      headers: { Authorization: `Bearer ${athlete.token}` },
-      data: { '5': 500, '15': 420, '60': 350, '300': 300, '1200': 270, '3600': 250 },
-    });
-
-    await injectAuth(page, athlete);
-    analyticsPage = new AnalyticsPage(page);
-    await analyticsPage.goto();
-
-    await analyticsPage.switchTab('records');
-    await page.waitForTimeout(500);
-
-    // Records cards or empty state should show
-    const records = analyticsPage.getRecordCards();
-    const emptyState = analyticsPage.getEmptyState();
-
-    const hasRecords = await records.first().isVisible().catch(() => false);
-    const isEmpty = await emptyState.isVisible().catch(() => false);
-    expect(hasRecords || isEmpty).toBeTruthy();
-  });
-
-  test('date range filter updates data', async ({ page, athlete, apiContext }) => {
-    const session = await createSession(apiContext, athlete.token, {
-      title: 'Date Filter Session',
-      sportType: 'CYCLING',
-      totalDurationSeconds: 2400,
-      avgPower: 210,
-      tss: 60,
-    });
-    createdSessionIds.push(session.id);
-
-    await injectAuth(page, athlete);
-    analyticsPage = new AnalyticsPage(page);
-    await analyticsPage.goto();
-
-    // Set a narrow date range that includes today
-    const today = new Date().toISOString().split('T')[0];
-    const weekAgo = new Date();
-    weekAgo.setDate(weekAgo.getDate() - 7);
-    const weekAgoStr = weekAgo.toISOString().split('T')[0];
-
-    await analyticsPage.setDateFrom(weekAgoStr);
-    await analyticsPage.setDateTo(today);
-    await page.waitForTimeout(500);
-
-    // Page should still work after date filter change
-    await expect(analyticsPage.tabPowerCurve).toBeVisible();
+    await expect(analyticsPage.volumeGroupBy).toHaveValue('week');
   });
 });

@@ -1,0 +1,118 @@
+<app-pacing-results-header
+  [title]="title()"
+  [eyebrowKey]="'PACING.RESULTS.EYEBROW_' + activeTab()"
+  [meta]="meta()"
+  [facts]="facts()"
+  [tabs]="tabs()"
+  [activeTab]="activeTab()"
+  (tabChange)="selectTab($event)"
+  (editInputs)="editInputs.emit()"
+  (newPlan)="newPlan.emit()"
+/>
+
+<app-pacing-kpis
+  [plan]="plan()"
+  [activeTab]="activeTab()"
+  [ftp]="profile().ftp"
+  [weightKg]="profile().weightKg"
+/>
+
+@if (activeTab() !== 'SWIM') {
+  <section class="panel">
+    <div class="panel-head">
+      <div class="panel-title">
+        <h2>{{ 'PACING.RESULTS.PROFILE_TITLE' | translate }}</h2>
+        <ul class="legend" [attr.aria-label]="'PACING.RESULTS.LEGEND_LABEL' | translate">
+          <li>
+            <span class="swatch terrain-climb"></span>{{ 'PACING.RESULTS.CLIMB' | translate }}
+          </li>
+          <li>
+            <span class="swatch terrain-rolling"></span>{{ 'PACING.RESULTS.ROLLING' | translate }}
+          </li>
+          <li>
+            <span class="swatch terrain-descent"></span>{{ 'PACING.RESULTS.DESCENT' | translate }}
+          </li>
+          <li>
+            <span class="swatch line"></span
+            >{{ 'PACING.RESULTS.LEGEND_' + metric().toUpperCase() | translate }}
+          </li>
+          <li><span class="swatch dot"></span>{{ 'PACING.RESULTS.LEGEND_FEED' | translate }}</li>
+        </ul>
+      </div>
+      @if (activeTab() === 'BIKE') {
+        <div
+          class="segmented"
+          role="group"
+          [attr.aria-label]="'PACING.RESULTS.METRIC_LABEL' | translate"
+        >
+          <button
+            type="button"
+            class="btn-toggle"
+            [class.active]="bikeMetric() === 'power'"
+            [attr.aria-pressed]="bikeMetric() === 'power'"
+            (click)="bikeMetric.set('power')"
+          >
+            {{ 'PACING.RESULTS.POWER' | translate }}
+          </button>
+          <button
+            type="button"
+            class="btn-toggle"
+            [class.active]="bikeMetric() === 'speed'"
+            [attr.aria-pressed]="bikeMetric() === 'speed'"
+            (click)="bikeMetric.set('speed')"
+          >
+            {{ 'PACING.RESULTS.SPEED' | translate }}
+          </button>
+        </div>
+      }
+    </div>
+    <app-course-profile
+      [segments]="segments()"
+      [sections]="sections()"
+      [metric]="metric()"
+      [hoverIndex]="hoverIndex()"
+      [highlightedSection]="hoverSection()"
+      (hoverIndexChange)="onHoverIndex($event)"
+    />
+  </section>
+
+  <div class="split">
+    <section class="panel map-panel">
+      <div class="panel-head">
+        <h2>{{ 'PACING.RESULTS.ROUTE_TITLE' | translate }}</h2>
+      </div>
+      <div class="map-box">
+        @if (routeCoordinates()?.length) {
+          @defer (on viewport) {
+            <app-route-map
+              [routeCoordinates]="routeCoordinates()!"
+              [segments]="segments()"
+              [segmentClasses]="segmentClasses()"
+              [highlightedRange]="highlightedRange()"
+              (segmentHovered)="onHoverIndex($event)"
+            />
+          } @placeholder {
+            <div class="skeleton skeleton-block map-skeleton"></div>
+          }
+        }
+      </div>
+      <p class="hint">{{ 'PACING.RESULTS.ROUTE_HINT' | translate }}</p>
+    </section>
+
+    <section class="panel plan-panel">
+      <app-pacing-plan-table
+        [sections]="sections()"
+        [metric]="metric()"
+        [detail]="detail()"
+        [highlightedSection]="hoverSection()"
+        (detailChange)="setDetail($event)"
+        (sectionHover)="onHoverSection($event)"
+      />
+    </section>
+  </div>
+} @else {
+  <section class="panel swim-panel">
+    <h2>{{ 'PACING.SWIM_PANEL_TITLE' | translate }}</h2>
+    <p class="hint">{{ 'PACING.RESULTS.SWIM_HINT' | translate }}</p>
+  </section>
+}

@@ -1,0 +1,58 @@
+@let v = vm();
+<section class="status" [attr.aria-label]="'FORM.TODAY_ARIA' | translate">
+  <div class="status-text">
+    <p class="status-kicker">
+      <span class="dot" [attr.data-zone]="v.zone"></span>
+      {{ 'FORM.TODAY_YOU_ARE' | translate }}
+      <strong class="zone-name" [attr.data-zone]="v.zone" data-testid="form-zone">
+        {{ 'FORM.ZONE_STATE_' + v.zoneKey | translate }}
+      </strong>
+    </p>
+    <p class="status-line">{{ 'FORM.ZONE_LINE_' + v.zoneKey | translate }}</p>
+
+    <div class="gauge" aria-hidden="true">
+      <div class="gauge-track">
+        @for (b of bands; track b.zone) {
+          <span class="gauge-seg" [attr.data-zone]="b.zone" [style.flex]="b.width"></span>
+        }
+      </div>
+      <span class="gauge-marker" [style.left.%]="v.gauge"></span>
+      <div class="gauge-labels">
+        @for (b of bands; track b.zone) {
+          <span [style.flex]="b.width" [class.current]="b.zone === v.zone">{{
+            'FORM.ZONE_' + b.key | translate
+          }}</span>
+        }
+      </div>
+    </div>
+  </div>
+
+  <dl class="numbers">
+    <div class="number" data-testid="pmc-ctl-badge">
+      <dt><span class="key key-ctl"></span>{{ 'FORM.FITNESS' | translate }}</dt>
+      <dd class="value mono">{{ v.ctl | number: '1.0-0' }}</dd>
+      <dd class="note" [class.up]="(v.ctlDelta ?? 0) > 0">
+        @if (v.ctlDelta !== null) {
+          {{
+            'FORM.FITNESS_DELTA'
+              | translate: { delta: (v.ctlDelta > 0 ? '+' : '') + (v.ctlDelta | number: '1.0-0') }
+          }}
+        } @else {
+          {{ 'FORM.FITNESS_NOTE' | translate }}
+        }
+      </dd>
+    </div>
+    <div class="number" data-testid="pmc-atl-badge">
+      <dt><span class="key key-atl"></span>{{ 'FORM.FATIGUE' | translate }}</dt>
+      <dd class="value mono">{{ v.atl | number: '1.0-0' }}</dd>
+      <dd class="note">{{ 'FORM.FATIGUE_NOTE' | translate }}</dd>
+    </div>
+    <div class="number" data-testid="pmc-tsb-badge">
+      <dt><span class="key key-form"></span>{{ 'FORM.FORM' | translate }}</dt>
+      <dd class="value mono" [attr.data-zone]="v.zone">
+        {{ v.tsb > 0 ? '+' : '' }}{{ v.tsb | number: '1.0-0' }}
+      </dd>
+      <dd class="note">{{ 'FORM.FORM_NOTE' | translate }}</dd>
+    </div>
+  </dl>
+</section>

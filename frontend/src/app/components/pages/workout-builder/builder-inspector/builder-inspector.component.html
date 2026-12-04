@@ -1,0 +1,133 @@
+@if (vm$ | async; as vm) {
+  @switch (vm.kind) {
+    @case ('none') {
+      <div class="intro">
+        <h2>{{ 'WORKOUT_BUILDER.INSPECTOR_EMPTY_TITLE' | translate }}</h2>
+        <p>{{ 'WORKOUT_BUILDER.INSPECTOR_EMPTY_HINT' | translate }}</p>
+        <p>{{ 'WORKOUT_BUILDER.INSPECTOR_REPEAT_HINT' | translate }}</p>
+      </div>
+    }
+    @case ('repeat') {
+      @if (vm.kind === 'repeat') {
+        <app-builder-repeat-inspector [index]="vm.index" (closed)="close()" />
+      }
+    }
+    @case ('leaf') {
+      @if (vm.kind === 'leaf') {
+        <div class="head">
+          <div>
+            <span class="section-label">{{ vm.where.key | translate: vm.where.params }}</span>
+            <h2>{{ vm.customName || ('WORKOUT_BUILDER.PURPOSE.' + vm.purpose | translate) }}</h2>
+          </div>
+          <button
+            type="button"
+            class="btn-icon"
+            [attr.aria-label]="'WORKOUT_BUILDER.CLOSE_EDITOR' | translate"
+            (click)="close()"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="field">
+          <span class="section-label" id="wb-purpose">{{
+            'WORKOUT_BUILDER.PURPOSE_LABEL' | translate
+          }}</span>
+          <div class="chips" role="group" aria-labelledby="wb-purpose">
+            @for (p of vm.purposes; track p.key) {
+              <button
+                type="button"
+                class="chip"
+                [class.active]="p.active"
+                [attr.aria-pressed]="p.active"
+                (click)="setPurpose(p.key)"
+              >
+                {{ 'WORKOUT_BUILDER.PURPOSE.' + p.key | translate }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <app-builder-amount [context]="{ block: vm.block, leg: vm.leg }" (edit)="apply($event)" />
+
+        @if (vm.intensity) {
+          <app-builder-intensity
+            [context]="{ block: vm.block, leg: vm.leg, units: vm.units }"
+            (edit)="apply($event)"
+          />
+        }
+
+        @if (vm.cadence) {
+          <div class="inline-field">
+            <label class="section-label" for="wb-cadence">{{ vm.cadenceKey | translate }}</label>
+            <input
+              id="wb-cadence"
+              class="input small"
+              type="number"
+              inputmode="numeric"
+              min="0"
+              [value]="vm.block.cadenceTarget ?? ''"
+              [placeholder]="'WORKOUT_BUILDER.CADENCE_FREE' | translate"
+              (change)="setCadence($any($event.target).value)"
+            />
+          </div>
+        }
+
+        @if (vm.swim) {
+          <div class="field">
+            <span class="section-label">{{ 'BUILDER.SWIM_DETAILS' | translate }}</span>
+            <app-swim-block-fields
+              [strokeType]="vm.block.strokeType ?? null"
+              [equipment]="vm.block.equipment ?? []"
+              [sendOffSeconds]="vm.block.sendOffSeconds ?? null"
+              (strokeTypeChange)="stroke($event)"
+              (equipmentChange)="equipment($event)"
+              (sendOffSecondsChange)="sendOff($event)"
+            />
+          </div>
+        }
+
+        <div class="field">
+          <label class="section-label" for="wb-name">{{
+            'WORKOUT_BUILDER.NAME' | translate
+          }}</label>
+          <input
+            id="wb-name"
+            class="input"
+            type="text"
+            autocomplete="off"
+            [value]="vm.customName"
+            [placeholder]="'WORKOUT_BUILDER.PURPOSE.' + vm.purpose | translate"
+            (change)="setName(vm.purpose, $any($event.target).value)"
+          />
+        </div>
+
+        <div class="field">
+          <label class="section-label" for="wb-cue">{{ 'WORKOUT_BUILDER.CUE' | translate }}</label>
+          <input
+            id="wb-cue"
+            class="input"
+            type="text"
+            autocomplete="off"
+            [value]="vm.block.description ?? ''"
+            [placeholder]="'WORKOUT_BUILDER.CUE_PLACEHOLDER' | translate"
+            (change)="setCue($any($event.target).value)"
+          />
+        </div>
+
+        <p class="autosave">{{ 'WORKOUT_BUILDER.AUTOSAVE_HINT' | translate }}</p>
+      }
+    }
+  }
+}

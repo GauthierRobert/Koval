@@ -1,0 +1,40 @@
+<details class="ui-fold">
+  <summary>
+    {{ 'THRESHOLDS.CP_TEST_TITLE' | translate }}
+    @if (derived(); as d) {
+      <span class="ui-fold__aside mono">CP {{ d.cp }} W</span>
+    }
+  </summary>
+  <div class="cp-body">
+    <p class="cp-help">{{ 'THRESHOLDS.CP_TEST_HELP' | translate }}</p>
+    <div class="cp-grid">
+      <app-threshold-field
+        fieldId="ref-p3min"
+        labelKey="THRESHOLDS.CP_TEST_3MIN"
+        unit="W"
+        [compact]="true"
+        [min]="50"
+        [max]="900"
+        [value]="power3Min()"
+        (valueChange)="power3MinChange.emit($event)"
+      />
+      <app-threshold-field
+        fieldId="ref-p12min"
+        labelKey="THRESHOLDS.CP_TEST_12MIN"
+        unit="W"
+        [compact]="true"
+        [min]="50"
+        [max]="700"
+        [value]="power12Min()"
+        (valueChange)="power12MinChange.emit($event)"
+      />
+    </div>
+    @if (derived(); as d) {
+      <p class="cp-result mono" data-testid="cp-derived">
+        {{ 'THRESHOLDS.CP_RESULT' | translate: { cp: d.cp, wprime: d.wPrimeKj } }}
+      </p>
+    } @else if (invalidOrder()) {
+      <p class="cp-warning" role="alert">{{ 'THRESHOLDS.CP_TEST_INVALID' | translate }}</p>
+    }
+  </div>
+</details>

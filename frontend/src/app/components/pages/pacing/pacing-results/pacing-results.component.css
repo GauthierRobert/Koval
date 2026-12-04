@@ -1,0 +1,139 @@
+:host {
+  /* Terrain colours shared by the profile, the map and the plan table. */
+  --terrain-climb: var(--danger-color);
+  --terrain-rolling: var(--text-dim);
+  --terrain-descent: var(--secondary-color);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  max-width: 1400px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: var(--card-padding);
+  border-radius: var(--radius-lg);
+  background: var(--glass-bg);
+  border: 1px solid var(--border-color);
+}
+
+.panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.panel-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+h2 {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 700;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.swatch.terrain-climb {
+  background: var(--terrain-climb);
+}
+
+.swatch.terrain-rolling {
+  background: var(--terrain-rolling);
+}
+
+.swatch.terrain-descent {
+  background: var(--terrain-descent);
+}
+
+.swatch.line {
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--accent-color);
+}
+
+.swatch.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-color);
+}
+
+.segmented {
+  display: flex;
+  padding: 3px;
+  border-radius: var(--radius-md);
+  background: var(--overlay-5);
+  border: 1px solid var(--border-color);
+}
+
+.split {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-md);
+}
+
+.map-panel {
+  flex: 1 1 360px;
+}
+
+.plan-panel {
+  flex: 999 1 620px;
+}
+
+.map-box {
+  height: 440px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.map-skeleton {
+  height: 100%;
+}
+
+.hint {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-dim);
+}
+
+@media (max-width: 768px) {
+  .map-box {
+    height: 300px;
+  }
+}

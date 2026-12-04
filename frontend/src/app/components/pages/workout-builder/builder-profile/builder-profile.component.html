@@ -1,0 +1,53 @@
+<section class="profile glass" [attr.aria-label]="'WORKOUT_BUILDER.PROFILE' | translate">
+  <div class="profile-head">
+    <span class="section-label">{{ 'WORKOUT_BUILDER.PROFILE_HINT' | translate }}</span>
+    <ul class="legend">
+      @for (z of legend; track z.label) {
+        <li>
+          <span class="dot" [style.background]="z.color"></span>{{ z.label }} {{ z.description }}
+        </li>
+      }
+    </ul>
+  </div>
+
+  <div class="plot">
+    @for (l of lines; track l.label) {
+      <div class="line" [class.threshold]="l.threshold" [style.bottom.%]="l.bottom">
+        <span class="line-label">{{
+          l.threshold ? ('WORKOUT_BUILDER.THRESHOLD_SHORT' | translate) : l.label
+        }}</span>
+      </div>
+    }
+    @if (!segments.length) {
+      <p class="plot-empty">{{ 'WORKOUT_BUILDER.PROFILE_EMPTY' | translate }}</p>
+    }
+    <div class="bars">
+      @for (s of segments; track $index) {
+        <button
+          type="button"
+          class="bar"
+          [class.selected]="s.selected"
+          [class.dim]="anySelected && !s.selected"
+          [style.flex-grow]="s.grow"
+          [style.height.%]="s.height"
+          [style.clip-path]="s.clip"
+          [style.background]="s.background"
+          [attr.aria-label]="
+            ('WORKOUT_BUILDER.PURPOSE.' + s.purpose | translate) +
+            ' ' +
+            s.detail +
+            (s.round ? ' (' + s.round + ')' : '')
+          "
+          [title]="('WORKOUT_BUILDER.PURPOSE.' + s.purpose | translate) + ' · ' + s.detail"
+          (click)="pick.emit(s.path)"
+        ></button>
+      }
+    </div>
+  </div>
+
+  <div class="ticks" aria-hidden="true">
+    @for (t of ticks; track t.left) {
+      <span [class]="'tick tick-' + t.align" [style.left.%]="t.left">{{ t.label }}</span>
+    }
+  </div>
+</section>

@@ -1,0 +1,39 @@
+@if (vm$ | async; as vm) {
+  <div class="text-editor glass">
+    <label class="section-label" for="wb-notation">{{
+      'WORKOUT_BUILDER.TEXT_LABEL' | translate
+    }}</label>
+    <textarea
+      id="wb-notation"
+      rows="4"
+      spellcheck="false"
+      autocomplete="off"
+      [class.invalid]="vm.error"
+      [value]="vm.text"
+      [attr.aria-invalid]="!!vm.error"
+      aria-describedby="wb-notation-status"
+      (input)="onInput($any($event.target).value)"
+      (blur)="onBlur()"
+      data-testid="builder-notation"
+    ></textarea>
+    <div id="wb-notation-status" class="status" aria-live="polite">
+      @if (vm.error) {
+        <span class="error">{{ 'WORKOUT_BUILDER.TEXT_ERROR' | translate }} — {{ vm.error }}</span>
+      } @else if (vm.dropsDetails) {
+        <span class="warn">{{ 'WORKOUT_BUILDER.TEXT_DROPS_DETAILS' | translate }}</span>
+      } @else {
+        <span>{{ 'WORKOUT_BUILDER.TEXT_SYNCED' | translate }}</span>
+      }
+    </div>
+    <dl class="syntax">
+      @for (s of syntax; track s.key) {
+        <div>
+          <dt>
+            <code>{{ s.code }}</code>
+          </dt>
+          <dd>{{ 'WORKOUT_BUILDER.SYNTAX.' + s.key | translate }}</dd>
+        </div>
+      }
+    </dl>
+  </div>
+}

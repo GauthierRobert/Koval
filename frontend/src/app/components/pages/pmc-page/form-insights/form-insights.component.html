@@ -1,0 +1,118 @@
+@let r = race();
+@let pk = peakView();
+@let rp = ramp();
+@let ld = load();
+<section class="insights">
+  <article class="insight glass" data-testid="form-outlook">
+    @if (r) {
+      <h2 class="insight-label">{{ 'FORM.RACE_DAY' | translate }}</h2>
+      <p class="insight-title">{{ r.title }} · {{ r.date }}</p>
+      <div class="pair">
+        <div>
+          <span class="big mono fresh"
+            >{{ r.tsb > 0 ? '+' : '' }}{{ r.tsb | number: '1.0-0' }}</span
+          >
+          <span class="small">{{ 'FORM.FORM' | translate }}</span>
+        </div>
+        <div>
+          <span class="big mono">{{ r.ctl | number: '1.0-0' }}</span>
+          <span class="small">{{ 'FORM.FITNESS' | translate }}</span>
+        </div>
+      </div>
+      <p class="insight-body">
+        {{ 'FORM.PROJECTED_FROM' | translate: { count: scheduledCount() } }}
+        @if (r.peakTsb !== null) {
+          {{
+            'FORM.PEAK_EARLY'
+              | translate
+                : {
+                    tsb: (r.peakTsb > 0 ? '+' : '') + (r.peakTsb | number: '1.0-0'),
+                    date: r.peakDate,
+                    days: r.daysEarly,
+                  }
+          }}
+        } @else {
+          {{ 'FORM.PEAK_ON_RACE_DAY' | translate }}
+        }
+      </p>
+    } @else if (pk) {
+      <h2 class="insight-label">{{ 'FORM.PEAK_FORM' | translate }}</h2>
+      <p class="insight-title">{{ pk.date }}</p>
+      <div class="pair">
+        <div>
+          <span class="big mono fresh"
+            >{{ pk.tsb > 0 ? '+' : '' }}{{ pk.tsb | number: '1.0-0' }}</span
+          >
+          <span class="small">{{ 'FORM.FORM' | translate }}</span>
+        </div>
+        <div>
+          <span class="big mono">{{ pk.ctl | number: '1.0-0' }}</span>
+          <span class="small">{{ 'FORM.FITNESS' | translate }}</span>
+        </div>
+      </div>
+      <p class="insight-body">
+        {{ 'FORM.PROJECTED_FROM' | translate: { count: scheduledCount() } }}
+      </p>
+    } @else {
+      <h2 class="insight-label">{{ 'FORM.OUTLOOK' | translate }}</h2>
+      <p class="insight-body">{{ 'FORM.NO_PLAN' | translate }}</p>
+    }
+    @if (ownData()) {
+      <a class="insight-link" [routerLink]="r ? '/goals' : '/calendar'">
+        {{ (r ? 'FORM.OPEN_GOALS' : 'FORM.OPEN_CALENDAR') | translate }} →
+      </a>
+    }
+  </article>
+
+  <article class="insight glass" data-testid="form-ramp">
+    <h2 class="insight-label">{{ 'FORM.RAMP_RATE' | translate }}</h2>
+    <p class="headline">
+      <span class="big mono"
+        >{{ rp.current > 0 ? '+' : '' }}{{ rp.current | number: '1.1-1' }}</span
+      >
+      <span class="small">{{ 'FORM.RAMP_UNIT' | translate }}</span>
+    </p>
+    <p class="insight-body" [class.ok]="rp.state === 'OK'" [class.warn]="rp.state === 'HIGH'">
+      {{ 'FORM.RAMP_' + rp.state | translate }}
+    </p>
+    <div class="bars" aria-hidden="true">
+      @for (b of rp.bars; track $index) {
+        <span
+          class="bar ramp"
+          [class.high]="b.high"
+          [class.negative]="b.negative"
+          [style.height.%]="b.height"
+        ></span>
+      }
+    </div>
+    <div class="bars-legend" aria-hidden="true">
+      <span>{{ 'FORM.WEEKS_AGO' | translate: { count: rp.bars.length } }}</span>
+      <span>{{ 'FORM.THIS_WEEK' | translate }}</span>
+    </div>
+  </article>
+
+  <article class="insight glass" data-testid="form-load">
+    <h2 class="insight-label">{{ 'FORM.WEEKLY_LOAD' | translate }}</h2>
+    <p class="headline">
+      <span class="big mono">{{ ld.thisWeek | number: '1.0-0' }}</span>
+      <span class="small">{{ 'FORM.TSS_LAST_7' | translate }}</span>
+    </p>
+    <p class="insight-body">
+      {{ 'FORM.LOAD_AVERAGE' | translate: { tss: (ld.average | number: '1.0-0') } }}
+    </p>
+    <div class="bars" aria-hidden="true">
+      @for (b of ld.bars; track $index) {
+        <span
+          class="bar load"
+          [class.current]="b.current"
+          [class.planned]="b.planned"
+          [style.height.%]="b.height"
+        ></span>
+      }
+    </div>
+    <div class="bars-legend" aria-hidden="true">
+      <span>{{ 'FORM.WEEKS_AGO' | translate: { count: ld.bars.length - 1 } }}</span>
+      <span>{{ 'FORM.NEXT_7' | translate }}</span>
+    </div>
+  </article>
+</section>

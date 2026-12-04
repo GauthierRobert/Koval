@@ -1,0 +1,28 @@
+<div class="field" [class.compact]="compact()">
+  <label class="field-label" [for]="fieldId()">{{ labelKey() | translate }}</label>
+  <div class="field-box">
+    <input
+      [id]="fieldId()"
+      [type]="kind() === 'number' ? 'number' : 'text'"
+      [attr.inputmode]="kind() === 'number' ? 'decimal' : 'text'"
+      [attr.min]="min()"
+      [attr.max]="max()"
+      [attr.placeholder]="kind() === 'pace' ? '0:00' : '—'"
+      [attr.aria-describedby]="hintKey() || invalid() ? hintId() : null"
+      [attr.aria-invalid]="invalid()"
+      [value]="text()"
+      (input)="onInput($any($event.target).value)"
+      (blur)="onBlur($any($event.target).value)"
+    />
+    @if (unit()) {
+      <span class="unit" aria-hidden="true">{{ unit() }}</span>
+    }
+  </div>
+  @if (invalid()) {
+    <span class="field-hint error" [id]="hintId()" role="alert">{{
+      'THRESHOLDS.PACE_INVALID' | translate
+    }}</span>
+  } @else if (hintKey()) {
+    <span class="field-hint" [id]="hintId()">{{ hintKey()! | translate }}</span>
+  }
+</div>

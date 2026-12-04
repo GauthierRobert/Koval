@@ -9,7 +9,7 @@ import {
 } from '../fixtures/test-data.fixture';
 import { injectAuth } from '../fixtures/auth.fixture';
 
-test.describe('PMC (Performance Management Chart)', () => {
+test.describe('Form (fitness, fatigue, form)', () => {
   let pmcPage: PmcPage;
   const createdSessionIds: string[] = [];
   let trainingId: string | null = null;
@@ -69,9 +69,9 @@ test.describe('PMC (Performance Management Chart)', () => {
     await expect(pmcPage.pmcChart).toBeVisible({ timeout: 10_000 });
   });
 
-  test('refresh PMC updates badges', async ({ page, athlete, apiContext }) => {
+  test('range buttons switch the chart window', async ({ page, athlete, apiContext }) => {
     const session = await createSession(apiContext, athlete.token, {
-      title: 'PMC Refresh Session',
+      title: 'PMC Range Session',
       sportType: 'CYCLING',
       totalDurationSeconds: 3600,
       avgPower: 230,
@@ -83,19 +83,13 @@ test.describe('PMC (Performance Management Chart)', () => {
     pmcPage = new PmcPage(page);
     await pmcPage.goto();
 
-    await expect(pmcPage.ctlBadge).toBeVisible({ timeout: 10_000 });
-
-    // Click refresh
-    await pmcPage.refresh();
-    await page.waitForTimeout(1000);
-
-    // Badges should still be visible after refresh
-    await expect(pmcPage.ctlBadge).toBeVisible();
-    await expect(pmcPage.atlBadge).toBeVisible();
-    await expect(pmcPage.tsbBadge).toBeVisible();
+    await expect(pmcPage.formZone).toBeVisible({ timeout: 10_000 });
+    await pmcPage.selectRange('1 yr');
+    await expect(page.getByRole('button', { name: '1 yr' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(pmcPage.pmcChart).toBeVisible();
   });
 
-  test('scheduled workouts count shows in pill', async ({
+  test('scheduled workouts feed the outlook card', async ({
     page,
     athlete,
     coach,
@@ -119,7 +113,7 @@ test.describe('PMC (Performance Management Chart)', () => {
     pmcPage = new PmcPage(page);
     await pmcPage.goto();
 
-    // Schedule pill should be visible
-    await expect(pmcPage.schedulePill).toBeVisible({ timeout: 10_000 });
+    // The outlook card projects from the scheduled workouts
+    await expect(pmcPage.outlook).toContainText('scheduled workouts', { timeout: 10_000 });
   });
 });

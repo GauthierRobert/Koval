@@ -32,7 +32,7 @@ export function buildGettingStartedSteps(input: GettingStartedInput): GettingSta
       labelKey: 'DASHBOARD.GS_REFERENCE',
       hintKey: 'DASHBOARD.GS_REFERENCE_HINT',
       done: hasReference,
-      route: '/analytics/reference-values',
+      route: '/thresholds',
     },
     {
       id: 'connect',

@@ -47,6 +47,16 @@ L.Icon.Default.mergeOptions({
         border-radius: 12px;
         overflow: hidden;
       }
+      /* Terrain colours set by the parent (pacing results); CSS beats Leaflet's stroke attribute. */
+      :host ::ng-deep path.terrain-climb {
+        stroke: var(--terrain-climb);
+      }
+      :host ::ng-deep path.terrain-rolling {
+        stroke: var(--terrain-rolling);
+      }
+      :host ::ng-deep path.terrain-descent {
+        stroke: var(--terrain-descent);
+      }
     `,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -56,6 +66,8 @@ export class RouteMapComponent implements AfterViewInit, OnChanges, OnDestroy {
   @Input() segments: PacingSegment[] = [];
   @Input() highlightedRange: SegmentRange | null = null;
   @Input() showSpeed = false;
+  /** Optional CSS class per segment (e.g. terrain-climb); overrides the gradient colouring. */
+  @Input() segmentClasses: string[] | null = null;
   @Output() segmentHovered = new EventEmitter<number | null>();
 
   @ViewChild('mapContainer', { static: true }) mapContainer!: ElementRef<HTMLDivElement>;
@@ -66,6 +78,8 @@ export class RouteMapComponent implements AfterViewInit, OnChanges, OnDestroy {
   private map: L.Map | null = null;
   private tileLayer: L.TileLayer | null = null;
   private segmentPolylines: L.Polyline[] = [];
+  /** Polyline drawn for each segment index (some short segments draw none). */
+  private polylineBySegment: (L.Polyline | undefined)[] = [];
   private highlightPolyline: L.Polyline | null = null;
   private startMarker: L.CircleMarker | null = null;
   private finishMarker: L.CircleMarker | null = null;
@@ -96,8 +110,14 @@ export class RouteMapComponent implements AfterViewInit, OnChanges, OnDestroy {
   ngOnChanges(changes: SimpleChanges): void {
     if (!this.map) return;
 
-    if (changes['routeCoordinates'] || changes['segments'] || changes['showSpeed']) {
-      this.renderRoute();
+    if (
+      changes['routeCoordinates'] ||
+      changes['segments'] ||
+      changes['showSpeed'] ||
+      changes['segmentClasses']
+    ) {
+      // Keep the user's zoom when only the colouring changes.
+      this.renderRoute(!!changes['routeCoordinates']);
     }
     if (changes['highlightedRange']) {
       this.updateHighlight();
@@ -125,7 +145,7 @@ export class RouteMapComponent implements AfterViewInit, OnChanges, OnDestroy {
     });
   }
 
-  private renderRoute(): void {
+  private renderRoute(fitToRoute = true): void {
     if (!this.map || !this.routeCoordinates?.length) return;
 
     // Clear previous layers
@@ -163,10 +183,12 @@ export class RouteMapComponent implements AfterViewInit, OnChanges, OnDestroy {
             ? this.speedColor(seg.estimatedSpeedKmh)
             : this.gradientColor(seg.gradient);
 
+        const className = this.segmentClasses?.[i];
         const polyline = L.polyline(latLngs, {
           color,
           weight: 4,
           opacity: 0.85,
+          ...(className ? { className } : {}),
         }).addTo(this.map!);
 
         // Hover interaction
@@ -181,6 +203,7 @@ export class RouteMapComponent implements AfterViewInit, OnChanges, OnDestroy {
         });
 
         this.segmentPolylines.push(polyline);
+        this.polylineBySegment[i] = polyline;
       }
     } else {
       // No segments — draw entire route as a single polyline
@@ -217,6 +240,9 @@ export class RouteMapComponent implements AfterViewInit, OnChanges, OnDestroy {
       .bindTooltip('Finish', { permanent: false })
       .addTo(this.map);
 
+    this.updateHighlight();
+    if (!fitToRoute) return;
+
     // Auto-zoom to fit the route
     const allLatLngs: L.LatLngExpression[] = coords.map((c) => [c.lat, c.lon] as L.LatLngTuple);
     const bounds = L.latLngBounds(allLatLngs);
@@ -225,6 +251,15 @@ export class RouteMapComponent implements AfterViewInit, OnChanges, OnDestroy {
 
   private updateHighlight(): void {
     if (!this.map) return;
+
+    // With terrain colouring, fade everything outside the highlighted stretch so it stands out.
+    if (this.segmentClasses) {
+      const range = this.highlightedRange;
+      this.polylineBySegment.forEach((pl, i) => {
+        const inside = !range || (i >= range.start && i <= range.end);
+        pl?.setStyle({ opacity: inside ? 0.85 : 0.25, weight: range && inside ? 6 : 4 });
+      });
+    }
 
     // Remove previous highlight
     if (this.highlightPolyline) {
@@ -300,6 +335,7 @@ export class RouteMapComponent implements AfterViewInit, OnChanges, OnDestroy {
       pl.remove();
     }
     this.segmentPolylines = [];
+    this.polylineBySegment = [];
 
     if (this.highlightPolyline) {
       this.highlightPolyline.remove();

@@ -1,0 +1,197 @@
+:host {
+  display: block;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  margin: 0 0 var(--space-md);
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.key {
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+}
+.key-period {
+  background: var(--accent-color);
+}
+.key-all {
+  background: var(--text-dim);
+}
+.key-ftp {
+  height: 0;
+  border-top: 1px dashed var(--text-muted);
+}
+
+.plot-wrap {
+  position: relative;
+  padding-left: 40px;
+}
+
+.y-axis {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 34px;
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+}
+
+.y-axis span {
+  position: absolute;
+  right: 0;
+  transform: translateY(-50%);
+}
+
+.plot {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+svg {
+  display: block;
+  width: 100%;
+  height: 340px;
+}
+
+.grid {
+  stroke: var(--overlay-8);
+}
+
+.ftp {
+  stroke: var(--text-muted);
+  stroke-dasharray: 3 4;
+  opacity: 0.7;
+}
+
+.area {
+  fill: color-mix(in oklch, var(--accent-color) 9%, transparent);
+}
+
+.all,
+.period {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.all {
+  stroke: var(--text-dim);
+  stroke-width: 3;
+}
+
+.period {
+  stroke: var(--accent-color);
+  stroke-width: 2.5;
+}
+
+.dot,
+.sel-all,
+.sel-period {
+  position: absolute;
+  border-radius: var(--radius-circle);
+  pointer-events: none;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  background: var(--accent-color);
+}
+
+.sel-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid var(--overlay-20);
+  pointer-events: none;
+}
+
+.sel-all {
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  background: var(--bg-color);
+  border: 2px solid var(--text-muted);
+}
+
+.sel-period {
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  background: var(--accent-color);
+  box-shadow: 0 0 0 3px var(--glass-bg);
+}
+
+.tooltip {
+  position: absolute;
+  top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-sm) 12px;
+  border: 1px solid var(--overlay-10);
+  border-radius: var(--radius-sm);
+  background: var(--surface-color);
+  box-shadow: var(--shadow-md);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  transform: translateX(12px);
+  pointer-events: none;
+}
+
+.tooltip.flip {
+  transform: translateX(calc(-100% - 12px));
+}
+
+.tooltip-label {
+  color: var(--text-muted);
+}
+
+.tooltip strong {
+  color: var(--accent-color);
+  font-weight: var(--weight-semibold);
+}
+
+.ticks {
+  position: relative;
+  height: 18px;
+  margin: var(--space-sm) 0 0 40px;
+  overflow: hidden;
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+}
+
+.ticks span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.ticks span:first-child {
+  transform: none;
+}
+
+.ticks span:last-child {
+  transform: translateX(-100%);
+}
+
+@media (max-width: 480px) {
+  svg {
+    height: 260px;
+  }
+}

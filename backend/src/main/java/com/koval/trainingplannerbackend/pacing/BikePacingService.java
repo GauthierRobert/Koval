@@ -32,8 +32,8 @@ class BikePacingService {
     private static final double MAX_POWER_RATIO = 1.30;
     private static final double MIN_POWER_RATIO = 0.60;
 
-    /** Budget balancing: Newton-like iteration to match time-weighted avg power = GTP. */
-    private static final int BUDGET_MAX_ITERATIONS = 5;
+    /** Budget balancing: scale powers until the plan's normalized power = GTP. */
+    private static final int BUDGET_MAX_ITERATIONS = 8;
     private static final double BUDGET_CONVERGENCE = 0.001;
 
     /** Transition smoothing: caps segment-to-segment power delta at 10%. */
@@ -103,9 +103,13 @@ class BikePacingService {
     /**
      * Generate bike pacing segments in a 4-phase pipeline:
      * 1. Allocate raw powers per segment based on gradient + aero
-     * 2. Balance energy budget so time-weighted avg = GTP
+     * 2. Balance the effort so the plan's normalized power (NP) = GTP
      * 3. Smooth transitions (cap segment-to-segment delta at 10%)
      * 4. Re-balance after smoothing, then build output segments with fatigue/nutrition
+     *
+     * <p>The target is held as NP, not average power: riding harder on climbs and easier on descents at the
+     * same average power costs more than riding steadily, so an average-power budget planned a harder race
+     * than the target (on a hilly 70.3 course, about 2.5% above it).</p>
      */
     List<PacingSegment> generateSegments(List<CourseSegment> course, AthleteProfile profile) {
         int ftp = profile.ftp();
@@ -113,9 +117,9 @@ class BikePacingService {
         double gtp = profile.targetPowerWatts();
 
         double[] powers = allocateRawPowers(course, gtp, env);
-        powers = balanceEnergyBudget(powers, course, gtp, env);
+        powers = balanceNormalizedPower(powers, course, gtp, env);
         smoothTransitions(powers, gtp);
-        powers = balanceEnergyBudget(powers, course, gtp, env);
+        powers = balanceNormalizedPower(powers, course, gtp, env);
         return buildOutputSegments(powers, course, ftp, profile, env);
     }
 
@@ -141,26 +145,25 @@ class BikePacingService {
         return powers;
     }
 
-    private double[] balanceEnergyBudget(double[] powers, List<CourseSegment> course, double gtp, BikeEnvironment env) {
+    private double[] balanceNormalizedPower(double[] powers, List<CourseSegment> course, double gtp,
+                                            BikeEnvironment env) {
         int n = powers.length;
         double[] balanced = powers.clone();
+        double[] times = new double[n];
 
         for (int iter = 0; iter < BUDGET_MAX_ITERATIONS; iter++) {
-            double weightedPowerSum = 0;
-            double totalTime = 0;
-
             for (int i = 0; i < n; i++) {
                 CourseSegment seg = course.get(i);
                 double grad = seg.averageGradient() / 100.0;
                 double speed = speedService.steadyStateSpeed(balanced[i], grad, seg.startElevation(), env);
-                speed = Math.max(speed, MIN_SPEED_MS);
-                double time = seg.length() / speed;
-                weightedPowerSum += balanced[i] * time;
-                totalTime += time;
+                times[i] = seg.length() / Math.max(speed, MIN_SPEED_MS);
             }
 
-            double avgPower = weightedPowerSum / totalTime;
-            double scale = gtp / avgPower;
+            double np = PacingUtils.normalizedPower(balanced, times);
+            if (np <= 0) {
+                break;
+            }
+            double scale = gtp / np;
 
             if (Math.abs(scale - 1.0) < BUDGET_CONVERGENCE) {
                 break;
@@ -263,6 +266,9 @@ class BikePacingService {
         double weightedPowerSum = segments.stream()
                 .mapToDouble(s -> s.targetPower() * s.estimatedSegmentTime()).sum();
         double avgPower = totalTime > 0 ? weightedPowerSum / totalTime : 0;
+        double normalizedPower = PacingUtils.normalizedPower(
+                segments.stream().mapToDouble(PacingSegment::targetPower).toArray(),
+                segments.stream().mapToDouble(PacingSegment::estimatedSegmentTime).toArray());
 
         int totalMinutes = (int) (totalTime / 60.0);
         int carbsNeeded = (int) Math.round(totalTime / 3600.0 * CARBS_PER_HOUR);
@@ -275,7 +281,8 @@ class BikePacingService {
                 calories,
                 carbsNeeded + "g carbs over " + totalMinutes + " min (~80g/hr)",
                 targetBasis,
-                computedTarget
+                computedTarget,
+                (int) Math.round(normalizedPower)
         );
     }
 

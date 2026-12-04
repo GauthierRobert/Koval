@@ -117,8 +117,9 @@
             }
           </span>
           <span class="t-dur">{{ getWorkoutDuration(workout) }}</span>
-          <span class="t-if">{{ workout.intensityFactor || workout.if || '-' }}</span>
-          <span class="t-tss">{{ workout.tss || '-' }}</span>
+          @let intensity = workout.intensityFactor || workout.if;
+          <span class="t-if">{{ intensity ? (intensity | number: '1.2-2') : '-' }}</span>
+          <span class="t-tss">{{ workout.tss ? (workout.tss | number: '1.0-0') : '-' }}</span>
           <span
             class="t-status"
             [class.pending]="workout.status === 'PENDING' && !workout.isClubSession"

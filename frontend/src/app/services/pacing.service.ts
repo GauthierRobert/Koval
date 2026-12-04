@@ -1,8 +1,8 @@
-import {inject, Injectable} from '@angular/core';
-import {HttpClient} from '@angular/common/http';
-import {BehaviorSubject, Observable} from 'rxjs';
-import {finalize, tap} from 'rxjs/operators';
-import {environment} from '../../environments/environment';
+import { inject, Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { BehaviorSubject, Observable } from 'rxjs';
+import { finalize, tap } from 'rxjs/operators';
+import { environment } from '../../environments/environment';
 
 export interface AthleteProfile {
   ftp?: number;
@@ -48,6 +48,8 @@ export interface PacingSummary {
   totalDistance: number;
   estimatedTotalTime: number;
   averagePower?: number;
+  /** Bike only: normalized power of the plan; the bike target is held as NP. */
+  normalizedPower?: number;
   averagePace?: string;
   totalCalories: number;
   nutritionPlan: string;

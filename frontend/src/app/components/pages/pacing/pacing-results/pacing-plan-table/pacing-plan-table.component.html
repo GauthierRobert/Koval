@@ -1,0 +1,82 @@
+<div class="plan-head">
+  <div class="plan-title">
+    <h2>{{ 'PACING.RACE_PLAN_TITLE' | translate }}</h2>
+    <span class="plan-sub">{{
+      'PACING.RESULTS.SECTION_COUNT' | translate: { count: sections().length }
+    }}</span>
+  </div>
+  <div class="segmented" role="group" [attr.aria-label]="'PACING.RESULTS.DETAIL_LABEL' | translate">
+    @for (d of details; track d) {
+      <button
+        type="button"
+        class="btn-toggle"
+        [class.active]="d === detail()"
+        [attr.aria-pressed]="d === detail()"
+        (click)="detailChange.emit(d)"
+      >
+        {{ 'PACING.RESULTS.DETAIL_' + d.toUpperCase() | translate }}
+      </button>
+    }
+  </div>
+</div>
+
+<div class="table-scroll-wrapper">
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">{{ 'PACING.RESULTS.COL_SECTION' | translate }}</th>
+        <th scope="col" class="col-optional">{{ 'PACING.RESULTS.COL_KM' | translate }}</th>
+        <th scope="col" class="num">{{ heads().target | translate }}</th>
+        <th scope="col" class="num col-optional">{{ heads().second | translate }}</th>
+        <th scope="col" class="num">{{ 'PACING.RESULTS.COL_SPLIT' | translate }}</th>
+        <th scope="col" class="num">{{ 'PACING.RESULTS.COL_CLOCK' | translate }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (r of rows(); track r.index; let i = $index) {
+        <tr
+          data-testid="plan-row"
+          [class.highlighted]="highlightedSection() === i"
+          (mouseenter)="sectionHover.emit(i)"
+          (mouseleave)="sectionHover.emit(null)"
+        >
+          <td>
+            <div class="section-cell">
+              <span class="kind" [class]="'kind kind-' + r.kindKey">{{ r.kind | translate }}</span>
+              <span class="desc">{{
+                'PACING.RESULTS.SECTION_DESC'
+                  | translate: { km: r.lengthKm, grade: r.grade, elevation: r.elevation }
+              }}</span>
+            </div>
+            @if (r.feeds) {
+              <div class="feed-line" [attr.title]="r.feedSuggestion">
+                <svg
+                  width="12"
+                  height="12"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  aria-hidden="true"
+                >
+                  <path d="M12 2v6M8 8h8l-1 14H9L8 8z" />
+                </svg>
+                <span>{{ 'PACING.RESULTS.FUEL_LINE' | translate: { where: r.feeds } }}</span>
+              </div>
+            }
+          </td>
+          <td class="muted nowrap col-optional">{{ r.range }}</td>
+          <td class="num nowrap">
+            <span class="target">{{ r.target }}</span>
+            @if (r.targetRange) {
+              <span class="target-range">{{ r.targetRange }}</span>
+            }
+          </td>
+          <td class="num muted nowrap col-optional">{{ r.second }}</td>
+          <td class="num nowrap">{{ r.split }}</td>
+          <td class="num muted nowrap">{{ r.clock }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

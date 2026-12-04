@@ -1,0 +1,136 @@
+import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
+import { TranslatePipe } from '@ngx-translate/core';
+import { PmcDataPoint } from '../../../../services/metrics.service';
+import { uiLocale } from '../../../../utils/locale.util';
+
+export interface ChartMarker {
+  index: number;
+  label: string;
+}
+
+const W = 1000;
+const LINE_H = 260;
+const FORM_ZERO = 48;
+const FORM_SCALE = 1.6;
+const FORM_MIN = -38;
+const FORM_MAX = 30;
+
+const pct = (k: number, n: number) => (n > 1 ? (k / (n - 1)) * 100 : 50);
+const formY = (tsb: number) => FORM_ZERO - Math.min(FORM_MAX, Math.max(FORM_MIN, tsb)) * FORM_SCALE;
+
+/**
+ * Fitness and fatigue lines over the selected range, projected (dashed) past today, with the
+ * daily form as bars on a second band marked with the form zones. Hover reads one day.
+ */
+@Component({
+  selector: 'app-form-chart',
+  standalone: true,
+  imports: [DecimalPipe, TranslatePipe],
+  templateUrl: './form-chart.component.html',
+  styleUrl: './form-chart.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class FormChartComponent {
+  readonly points = input.required<PmcDataPoint[]>();
+  readonly markers = input<ChartMarker[]>([]);
+
+  readonly hover = signal<number | null>(null);
+
+  readonly geometry = computed(() => {
+    const pts = this.points();
+    const n = pts.length;
+    const x = (k: number) => (n > 1 ? (k / (n - 1)) * W : W / 2);
+    const peak = Math.max(40, ...pts.map((p) => Math.max(p.ctl, p.atl)));
+    const yMax = Math.ceil((peak * 1.1) / 20) * 20;
+    const y = (v: number) => LINE_H - 10 - (v / yMax) * (LINE_H - 20);
+    const firstPredicted = pts.findIndex((p) => p.predicted);
+    const today = firstPredicted < 0 ? n - 1 : firstPredicted - 1;
+    const line = (key: 'ctl' | 'atl', from: number, to: number) =>
+      pts
+        .slice(from, to)
+        .map((p, k) => `${k ? 'L' : 'M'}${x(k + from).toFixed(1)} ${y(p[key]).toFixed(1)}`)
+        .join('');
+    const bw = Math.max(1, (W / Math.max(n, 1)) * 0.62);
+    const bars = (from: number, to: number) =>
+      pts
+        .slice(from, to)
+        .map((p, k) => {
+          const top = Math.min(formY(p.tsb), FORM_ZERO);
+          const h = Math.abs(formY(p.tsb) - FORM_ZERO);
+          return `M${(x(k + from) - bw / 2).toFixed(1)} ${top.toFixed(1)}h${bw.toFixed(1)}v${h.toFixed(1)}h-${bw.toFixed(1)}Z`;
+        })
+        .join('');
+    const split = today < 0 ? 0 : today + 1;
+    const gridValues = [0.25, 0.5, 0.75].map((f) => Math.round(yMax * f));
+    return {
+      ctlPast: line('ctl', 0, split),
+      ctlFuture: today >= 0 ? line('ctl', today, n) : '',
+      atlPast: line('atl', 0, split),
+      atlFuture: today >= 0 ? line('atl', today, n) : '',
+      formPast: bars(0, split),
+      formFuture: bars(split, n),
+      grid: gridValues.map((v) => ({ value: v, y: y(v), top: (y(v) / LINE_H) * 100 })),
+      futureX: today >= 0 && today < n - 1 ? x(today) : null,
+      todayPct: today >= 0 && today < n - 1 ? pct(today, n) : null,
+      bands: {
+        fresh: { y: formY(25), h: formY(5) - formY(25) },
+        productive: { y: formY(-10), h: formY(-30) - formY(-10) },
+        overreaching: { y: formY(-30), h: 110 - formY(-30) },
+        zero: FORM_ZERO,
+      },
+      ticks: this.ticks(pts),
+    };
+  });
+
+  readonly markerViews = computed(() => {
+    const n = this.points().length;
+    return this.markers().map((m) => ({ ...m, pct: pct(m.index, n), flip: pct(m.index, n) > 75 }));
+  });
+
+  readonly hovered = computed(() => {
+    const k = this.hover();
+    const p = k == null ? null : this.points()[k];
+    if (!p) return null;
+    return {
+      point: p,
+      pct: pct(k!, this.points().length),
+      date: new Date(p.date + 'T12:00:00').toLocaleDateString(uiLocale(), {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+      }),
+    };
+  });
+
+  onPointerMove(event: PointerEvent): void {
+    const el = event.currentTarget as HTMLElement;
+    const rect = el.getBoundingClientRect();
+    const n = this.points().length;
+    if (!rect.width || n < 2) return;
+    const k = Math.round(((event.clientX - rect.left) / rect.width) * (n - 1));
+    const clamped = Math.max(0, Math.min(n - 1, k));
+    if (clamped !== this.hover()) this.hover.set(clamped);
+  }
+
+  clearHover(): void {
+    this.hover.set(null);
+  }
+
+  private ticks(pts: PmcDataPoint[]): { pct: number; label: string }[] {
+    const n = pts.length;
+    const fmt = (date: string, opts: Intl.DateTimeFormatOptions) =>
+      new Date(date + 'T12:00:00').toLocaleDateString(uiLocale(), opts);
+    const months = pts
+      .map((p, k) => ({ p, k }))
+      .filter(({ p }) => p.date.endsWith('-01'))
+      .map(({ p, k }) => ({ pct: pct(k, n), label: fmt(p.date, { month: 'short' }) }));
+    if (months.length >= 3) return months;
+    const step = Math.max(7, Math.round(n / 6 / 7) * 7);
+    const out: { pct: number; label: string }[] = [];
+    for (let k = 0; k < n; k += step) {
+      out.push({ pct: pct(k, n), label: fmt(pts[k].date, { day: 'numeric', month: 'short' }) });
+    }
+    return out;
+  }
+}

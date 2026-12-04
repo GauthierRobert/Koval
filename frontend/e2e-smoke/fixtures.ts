@@ -1,6 +1,12 @@
 import { expect, test as base, type Page } from '@playwright/test';
 
-const MOCK_API = 'http://localhost:8080';
+const MOCK_API = process.env['MOCK_API_URL'] ?? 'http://localhost:8080';
+/**
+ * API origin the app under test calls. When it is not the mock (e.g. a dev server already running
+ * against a local backend), the test browser sends those requests to the mock instead.
+ */
+const APP_API = process.env['APP_API_URL'] ?? MOCK_API;
+const isApiCall = (url: string) => url.startsWith(MOCK_API) || url.startsWith(APP_API);
 
 /** Reset the mock API to the populated (default) or brand-new account. */
 export async function resetMockApi(opts: { empty?: boolean } = {}): Promise<void> {
@@ -29,10 +35,15 @@ export const test = base.extend<Fixtures>({
       }
     });
     page.on('response', (r) => {
-      if (r.url().startsWith(MOCK_API) && r.status() >= 400) {
+      if (isApiCall(r.url()) && r.status() >= 400) {
         problems.errors.push(`http ${r.status()} ${r.request().method()} ${r.url()}`);
       }
     });
+    if (APP_API !== MOCK_API) {
+      await page.route(`${APP_API}/**`, (route) =>
+        route.continue({ url: route.request().url().replace(APP_API, MOCK_API) }),
+      );
+    }
     await page.addInitScript(() => {
       localStorage.setItem('token', 'mock-token');
     });

@@ -1,0 +1,82 @@
+<div class="field">
+  <div class="field-head">
+    <span class="section-label">{{ 'WORKOUT_BUILDER.INTENSITY' | translate }}</span>
+    <div class="ui-seg" role="group" [attr.aria-label]="'WORKOUT_BUILDER.SHAPE' | translate">
+      <button
+        type="button"
+        class="ui-seg__btn"
+        [attr.aria-pressed]="!ramp"
+        (click)="setShape(false)"
+      >
+        {{ 'WORKOUT_BUILDER.SHAPE_CONSTANT' | translate }}
+      </button>
+      <button type="button" class="ui-seg__btn" [attr.aria-pressed]="ramp" (click)="setShape(true)">
+        {{ 'WORKOUT_BUILDER.SHAPE_RAMP' | translate }}
+      </button>
+    </div>
+  </div>
+
+  <div class="targets">
+    @for (t of targets; track t.field) {
+      <div class="target">
+        <label class="target-label" [for]="'wb-' + t.field">{{ t.labelKey | translate }}</label>
+        <div class="target-row">
+          <button
+            type="button"
+            class="step"
+            [attr.aria-label]="'WORKOUT_BUILDER.LOWER' | translate"
+            (click)="step(t, -5)"
+          >
+            −
+          </button>
+          <span class="value">
+            <input
+              [id]="'wb-' + t.field"
+              type="number"
+              inputmode="numeric"
+              min="20"
+              max="300"
+              [value]="t.value"
+              (change)="typed(t, $any($event.target).value)"
+            />%
+          </span>
+          <button
+            type="button"
+            class="step"
+            [attr.aria-label]="'WORKOUT_BUILDER.RAISE' | translate"
+            (click)="step(t, 5)"
+          >
+            +
+          </button>
+        </div>
+        @if (t.text) {
+          <span class="target-text">{{ t.text }}</span>
+        }
+      </div>
+    }
+  </div>
+
+  <span class="hint">{{
+    (ramp ? 'WORKOUT_BUILDER.ZONE_HINT_RAMP' : 'WORKOUT_BUILDER.ZONE_HINT') | translate
+  }}</span>
+  <div class="zones" role="group" [attr.aria-label]="'WORKOUT_BUILDER.ZONES' | translate">
+    @for (z of zones; track z.label) {
+      <button
+        type="button"
+        class="zone"
+        [class.active]="z.active"
+        [style.--zone-color]="z.color"
+        [attr.aria-pressed]="z.active"
+        (click)="pickZone(z)"
+      >
+        <span class="zone-dot" aria-hidden="true"></span>
+        <span class="zone-name">{{ z.label }} {{ z.description }}</span>
+        <span class="zone-range"
+          >{{
+            z.high >= 300 ? '>' + z.low : z.low <= 0 ? '≤' + z.high : z.low + '–' + z.high
+          }}%</span
+        >
+      </button>
+    }
+  </div>
+</div>

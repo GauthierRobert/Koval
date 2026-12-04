@@ -11,11 +11,14 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -96,6 +99,36 @@ public class PowerCurveService {
     /** All-time personal records (best average power by duration) for a user. */
     public Map<Integer, Double> getPersonalRecords(String userId) {
         return getBestPowerCurve(userId, LocalDate.of(2020, 1, 1), LocalDate.now());
+    }
+
+    /**
+     * Best effort per duration in a date range, each with the session it was set in.
+     * Durations without any power data are left out; the list is ordered by duration.
+     */
+    public List<PowerRecord> getPowerRecords(String userId, LocalDate from, LocalDate to) {
+        List<CompletedSession> sessions = sessionRepository.findByUserIdAndCompletedAtBetween(
+                userId, from.atStartOfDay(), to.plusDays(1).atStartOfDay());
+        return bestEfforts(sessions.stream().filter(PowerCurveService::isCycling).toList(),
+                this::ensureSessionCurve);
+    }
+
+    /** Keeps, for each curve duration, the session with the highest power (the first one listed on a tie). */
+    static List<PowerRecord> bestEfforts(List<CompletedSession> sessions,
+                                         Function<CompletedSession, Map<Integer, Double>> curveOf) {
+        Map<Integer, PowerRecord> best = new HashMap<>();
+        for (CompletedSession session : sessions) {
+            Map<Integer, Double> curve = curveOf.apply(session);
+            if (curve == null) continue;
+            for (int dur : CURVE_DURATIONS) {
+                Double watts = curve.get(dur);
+                if (watts == null || watts <= 0) continue;
+                PowerRecord current = best.get(dur);
+                if (current == null || watts > current.watts()) {
+                    best.put(dur, PowerRecord.of(dur, watts, session));
+                }
+            }
+        }
+        return Arrays.stream(CURVE_DURATIONS).mapToObj(best::get).filter(Objects::nonNull).toList();
     }
 
     // ── Fatigue Resistance Index ─────────────────────────────────────

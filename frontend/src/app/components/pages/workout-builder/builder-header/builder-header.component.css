@@ -1,0 +1,141 @@
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm) var(--space-md);
+}
+
+.back {
+  flex: none;
+  text-decoration: none;
+}
+
+.title-block {
+  flex: 1 1 280px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.title-input {
+  width: 100%;
+  padding: 2px 0 4px;
+  border: none;
+  border-bottom: 1px solid var(--glass-border);
+  background: transparent;
+  color: var(--text-color);
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-semibold);
+}
+
+.title-input:focus {
+  outline: none;
+  border-bottom-color: var(--accent-color);
+}
+
+.sports {
+  flex-wrap: wrap;
+}
+
+.sports .ui-seg__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.actions .btn-primary {
+  margin-left: var(--space-xs);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm) var(--space-md);
+  padding-left: 50px;
+  font-size: var(--text-sm);
+}
+
+.type {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  color: var(--text-muted);
+}
+
+.type select {
+  min-height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--overlay-5);
+  color: var(--text-color);
+  font: inherit;
+}
+
+.link-btn {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.save-hint {
+  color: var(--text-muted);
+}
+
+.description {
+  margin-left: 50px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--overlay-5);
+  color: var(--text-color);
+  font: inherit;
+  resize: vertical;
+}
+
+@media (max-width: 768px) {
+  .meta,
+  .description {
+    padding-left: 0;
+    margin-left: 0;
+  }
+
+  .title-input {
+    font-size: var(--text-xl);
+  }
+
+  .sports {
+    order: 3;
+    width: 100%;
+  }
+
+  .sports .ui-seg__btn {
+    flex: 1;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .sports .ui-seg__btn span {
+    display: none;
+  }
+}

@@ -6,16 +6,47 @@
 }
 
 .y-axis {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding-right: 12px;
+  position: relative;
+  flex: 0 0 40px;
   color: var(--text-muted);
   font-size: 10px;
+  font-variant-numeric: tabular-nums;
   border-right: 1px solid var(--glass-border);
 }
 
+/* Ticks sit on the bar scale (not spread evenly), so labels line up with the gridlines. */
+.y-tick {
+  position: absolute;
+  right: 8px;
+  transform: translateY(50%);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.grid-lines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.grid-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px dashed var(--overlay-10);
+}
+
+.grid-line--base {
+  border-top-style: solid;
+  border-top-color: var(--glass-border);
+}
+
+.grid-line--threshold {
+  border-top-color: var(--overlay-20);
+}
+
 .chart-area {
+  position: relative;
   flex: 1;
   display: flex;
   align-items: flex-end;
@@ -218,17 +249,22 @@
 
 /* Profile chart card (library detail) overrides */
 :host-context(.profile-chart-card) .chart-wrapper {
-  height: 260px;
-  padding: 14px 8px;
+  height: clamp(240px, 36vh, 340px);
+  padding: var(--space-sm) 0 var(--space-xs);
   background: transparent;
   box-shadow: none;
-  border-radius: 8px;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-radius: 0;
 }
 
 :host-context(.profile-chart-card) .y-axis {
-  font-size: 10px;
   color: var(--text-dim);
-  border-right-color: rgba(255, 255, 255, 0.04);
+  border-right: none;
+}
+
+:host-context(.profile-chart-card) .y-tick {
+  font-size: var(--text-xs);
 }
 
 /* Responsive */
@@ -266,6 +302,7 @@
 }
 
 :host-context(.workout-profile--mini) .y-axis,
+:host-context(.workout-profile--mini) .grid-lines,
 :host-context(.workout-profile--mini) .block-label,
 :host-context(.workout-profile--mini) .block-tooltip {
   display: none;

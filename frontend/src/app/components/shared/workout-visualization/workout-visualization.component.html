@@ -183,20 +183,40 @@
         @if (!compact) {
           <div class="panel profile-chart-card glass">
             <div class="profile-chart-hd">
-              <div class="chart-title">
-                {{ 'WORKOUT_VIZ.CHART_TITLE' | translate }}
-                <small>· {{ 'WORKOUT_VIZ.CHART_SUBTITLE' | translate }}</small>
+              <div class="chart-heading">
+                <h2 class="chart-title">
+                  {{ 'WORKOUT_VIZ.CHART_TITLE_' + chartSportKey() | translate }}
+                </h2>
+                <span class="chart-subtitle">{{
+                  'WORKOUT_VIZ.CHART_SUBTITLE_' + chartSportKey() | translate
+                }}</span>
               </div>
-              <div class="panel-hd-actions">
-                <button
-                  class="btn-ghost-mini"
-                  (click)="toggleUnits()"
-                  [disabled]="!hasReferenceValue()"
-                  [title]="'%/' + getSportUnit()"
+              @if (hasReferenceValue()) {
+                <div
+                  class="unit-switch"
+                  role="group"
+                  [attr.aria-label]="'WORKOUT_VIZ.CHART_UNIT_LABEL' | translate"
                 >
-                  {{ displayUnit === 'PERCENT' ? '%' : getSportUnit() }}
-                </button>
-              </div>
+                  <button
+                    type="button"
+                    class="unit-switch__btn"
+                    [class.active]="displayUnit === 'PERCENT'"
+                    [attr.aria-pressed]="displayUnit === 'PERCENT'"
+                    (click)="setDisplayUnit('PERCENT')"
+                  >
+                    %
+                  </button>
+                  <button
+                    type="button"
+                    class="unit-switch__btn"
+                    [class.active]="displayUnit === 'ABSOLUTE'"
+                    [attr.aria-pressed]="displayUnit === 'ABSOLUTE'"
+                    (click)="setDisplayUnit('ABSOLUTE')"
+                  >
+                    {{ getSportUnit() }}
+                  </button>
+                </div>
+              }
             </div>
 
             <app-workout-chart-bar
@@ -209,47 +229,50 @@
               [currentZoneSystem]="zoneSystem"
             />
 
-            <div class="summary-row">
+            <dl class="summary-row">
               <div class="s">
-                <small>{{ 'WORKOUT_VIZ.STAT_DURATION' | translate }}</small>
-                <b [style.font-style]="isDurationEstimated() ? 'italic' : ''">{{
-                  stats?.totalDuration
-                }}</b>
+                <dt>{{ 'WORKOUT_VIZ.STAT_DURATION' | translate }}</dt>
+                <dd [class.estimated]="isDurationEstimated()">{{ stats?.totalDuration }}</dd>
               </div>
               <div class="s">
-                <small>{{ 'WORKOUT_VIZ.STAT_TSS' | translate }}</small>
-                <b>{{ training.estimatedTss || '-' }}</b>
+                <dt>{{ 'WORKOUT_VIZ.STAT_TSS' | translate }}</dt>
+                <dd>{{ training.estimatedTss || '–' }}</dd>
               </div>
               <div class="s">
-                <small>{{ 'WORKOUT_VIZ.STAT_IF' | translate }}</small>
-                <b>{{ training.estimatedIf | number: '1.2-2' }}</b>
+                <dt>{{ 'WORKOUT_VIZ.STAT_IF' | translate }}</dt>
+                <dd>{{ (training.estimatedIf | number: '1.2-2') ?? '–' }}</dd>
               </div>
               <div class="s">
-                <small>{{ 'WORKOUT_VIZ.STAT_BLOCKS' | translate }}</small>
-                <b>{{ displayFlatBlocks.length }}</b>
+                <dt>{{ 'WORKOUT_VIZ.STAT_BLOCKS' | translate }}</dt>
+                <dd>{{ displayFlatBlocks.length }}</dd>
               </div>
-            </div>
+            </dl>
 
             @if (stats?.zoneRepartition?.length) {
-              <div class="zone-dist">
-                <h6>{{ 'WORKOUT_VIZ.ZONE_DISTRIBUTION_HEADING' | translate }}</h6>
-                <div class="zone-bars">
+              <section class="zone-dist">
+                <h3 class="zone-dist__title">
+                  {{ 'WORKOUT_VIZ.ZONE_DISTRIBUTION_HEADING' | translate }}
+                </h3>
+                <div class="zone-stack" aria-hidden="true">
                   @for (zone of stats?.zoneRepartition ?? []; track zone.label) {
-                    <div class="zd-row">
-                      <div class="lbl" [style.color]="zone.color">{{ zone.label }}</div>
-                      <div class="trk">
-                        <div
-                          class="fil"
-                          [style.width.%]="zone.percentage"
-                          [style.background]="zone.color"
-                        ></div>
-                      </div>
-                      <div class="tm">{{ formatDuration(zone.seconds) }}</div>
-                      <div class="pc">{{ zone.percentage }}%</div>
-                    </div>
+                    <span
+                      class="zone-stack__seg"
+                      [style.flex-grow]="zone.seconds"
+                      [style.background]="zone.color"
+                    ></span>
                   }
                 </div>
-              </div>
+                <ul class="zone-legend">
+                  @for (zone of stats?.zoneRepartition ?? []; track zone.label) {
+                    <li class="zone-legend__item">
+                      <span class="zone-legend__dot" [style.background]="zone.color"></span>
+                      <span class="zone-legend__lbl">{{ zone.label }}</span>
+                      <span class="zone-legend__tm">{{ formatDuration(zone.seconds) }}</span>
+                      <span class="zone-legend__pc">{{ zone.percentage }}%</span>
+                    </li>
+                  }
+                </ul>
+              </section>
             }
           </div>
         }

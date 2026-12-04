@@ -1,0 +1,53 @@
+<header class="head">
+  <div class="identity">
+    <span class="section-label">{{ eyebrowKey() | translate }}</span>
+    <h1 class="title" data-testid="pacing-results-title">{{ title() }}</h1>
+    <span class="meta">
+      @for (m of meta(); track m.key; let last = $last) {
+        {{ m.key | translate: m.params }}
+        @if (!last) {
+          <span aria-hidden="true"> · </span>
+        }
+      }
+    </span>
+  </div>
+  <div class="actions">
+    @if (tabs().length > 1) {
+      <div
+        class="segmented"
+        role="tablist"
+        [attr.aria-label]="'PACING.FIELD_DISCIPLINE_LABEL' | translate"
+      >
+        @for (tab of tabs(); track tab) {
+          <button
+            type="button"
+            role="tab"
+            class="btn-toggle"
+            [class.active]="tab === activeTab()"
+            [attr.aria-selected]="tab === activeTab()"
+            (click)="tabChange.emit(tab)"
+          >
+            {{ 'PACING.DISCIPLINE_' + tab | translate }}
+          </button>
+        }
+      </div>
+    }
+    <button type="button" class="btn-ghost-neutral" (click)="newPlan.emit()">
+      {{ 'PACING.RESULTS.NEW_PLAN' | translate }}
+    </button>
+    <button type="button" class="btn-primary" (click)="editInputs.emit()">
+      {{ 'PACING.RESULTS.EDIT_INPUTS' | translate }}
+    </button>
+  </div>
+</header>
+
+@if (facts().length) {
+  <div class="facts" data-testid="pacing-inputs">
+    @for (f of facts(); track f.key) {
+      <span>{{ f.key | translate: f.params }}</span>
+    }
+    <button type="button" class="change-link" (click)="editInputs.emit()">
+      {{ 'PACING.RESULTS.CHANGE' | translate }}
+    </button>
+  </div>
+}

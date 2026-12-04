@@ -16,6 +16,20 @@ final class PacingUtils {
         return ys[ys.length - 1];
     }
 
+    /**
+     * Normalized power of a plan: the 4th-power mean of segment powers, weighted by time in each segment.
+     * Approximates Coggan's NP (rolling 30 s average) for segments of comparable duration.
+     */
+    static double normalizedPower(double[] powers, double[] times) {
+        double weighted = 0;
+        double total = 0;
+        for (int i = 0; i < powers.length; i++) {
+            weighted += Math.pow(powers[i], 4) * times[i];
+            total += times[i];
+        }
+        return total > 0 ? Math.pow(weighted / total, 0.25) : 0;
+    }
+
     static String formatPace(int totalSeconds, String unit) {
         return totalSeconds / 60 + ":" + String.format("%02d", totalSeconds % 60) + " /" + unit;
     }

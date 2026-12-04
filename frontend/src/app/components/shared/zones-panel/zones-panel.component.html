@@ -1,0 +1,82 @@
+@let v = vm();
+<section
+  class="zones-panel glass"
+  [attr.aria-label]="'THRESHOLDS.ZONES_TITLE_' + v.sport | translate"
+>
+  <div class="zones-head">
+    <h2 class="zones-title">{{ 'THRESHOLDS.ZONES_TITLE_' + v.sport | translate }}</h2>
+    <div class="zones-controls">
+      @if (sportSelectable()) {
+        <div class="ui-seg" role="group" [attr.aria-label]="'THRESHOLDS.SPORT_LABEL' | translate">
+          @for (s of sports; track s) {
+            <button
+              type="button"
+              class="ui-seg__btn"
+              [attr.aria-pressed]="s === v.sport"
+              (click)="selectSport(s)"
+            >
+              {{ 'THRESHOLDS.SPORT_' + s | translate }}
+            </button>
+          }
+        </div>
+      }
+      @if (v.systems.length) {
+        <label class="system-select">
+          <span>{{ 'THRESHOLDS.SYSTEM_LABEL' | translate }}</span>
+          <select
+            data-testid="zone-system-select"
+            [value]="v.selectedId"
+            (change)="selectSystem($any($event.target).value)"
+          >
+            <option value="">{{ 'THRESHOLDS.SYSTEM_DEFAULT' | translate }}</option>
+            @for (s of v.systems; track s.id) {
+              <option [value]="s.id">{{ s.name }}</option>
+            }
+          </select>
+        </label>
+      }
+    </div>
+  </div>
+
+  @if (!v.refValue) {
+    <p class="zones-missing" role="status">{{ 'THRESHOLDS.NO_REF_' + v.sport | translate }}</p>
+  }
+
+  <div class="zone-bar" aria-hidden="true">
+    @for (z of v.rows; track z.label) {
+      <span class="zone-seg" [style.flex]="z.weight" [style.background]="z.color">{{
+        z.label
+      }}</span>
+    }
+  </div>
+  <div class="zone-bar-legend" aria-hidden="true">
+    <span>{{ 'THRESHOLDS.BAR_EASIER' | translate }}</span>
+    @if (v.refValue) {
+      <span class="mono">
+        {{ v.translateRefName ? (v.refName | translate) : v.refName }} {{ v.refValue }}
+      </span>
+    }
+    <span>{{ 'THRESHOLDS.BAR_HARDER' | translate }}</span>
+  </div>
+
+  <ol class="zone-list" data-testid="zone-list">
+    @for (z of v.rows; track z.label) {
+      <li class="zone-row" data-testid="zone-row">
+        <span class="zone-chip" [style.background]="z.color">{{ z.label }}</span>
+        <span class="zone-text">
+          <span class="zone-name">{{ z.translateName ? (z.name | translate) : z.name }}</span>
+          @if (z.feelKey) {
+            <span class="zone-feel">{{ z.feelKey | translate }}</span>
+          }
+        </span>
+        <span class="zone-pct mono">{{ z.pct }}</span>
+        <span class="zone-range mono">
+          {{ z.range }}
+          @if (z.split) {
+            <span class="zone-split">400 m {{ z.split }}</span>
+          }
+        </span>
+      </li>
+    }
+  </ol>
+</section>

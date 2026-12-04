@@ -1,0 +1,153 @@
+:host {
+  --fitness: var(--secondary-color);
+  display: block;
+}
+
+.insights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+}
+
+.insight {
+  display: flex;
+  flex: 1 1 260px;
+  flex-direction: column;
+  gap: var(--space-sm);
+  min-width: 0;
+  padding: var(--space-lg);
+}
+
+.insight-label {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--text-muted);
+}
+
+.insight-title {
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pair {
+  display: flex;
+  gap: var(--space-xl);
+  margin-top: var(--space-xs);
+}
+
+.pair > div,
+.headline {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-sm);
+  margin: 0;
+}
+
+.pair > div {
+  flex-direction: column;
+  gap: 2px;
+}
+
+.big {
+  font-family: var(--font-display);
+  font-size: var(--text-3xl);
+  font-weight: var(--weight-medium);
+  line-height: 1.1;
+}
+
+.big.fresh {
+  color: var(--fitness);
+}
+
+.small {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.insight-body {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.insight-body.ok {
+  color: var(--success-color);
+}
+
+.insight-body.warn {
+  color: var(--danger-color);
+}
+
+.insight-link {
+  margin-top: auto;
+  padding-top: var(--space-sm);
+  font-size: var(--text-sm);
+  color: var(--text-color);
+  text-decoration: none;
+}
+
+.insight-link:hover {
+  color: var(--accent-color);
+}
+
+.bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 64px;
+  margin-top: auto;
+  padding-top: var(--space-md);
+  border-bottom: 1px solid var(--overlay-10);
+}
+
+.bar {
+  flex: 1;
+  border-radius: 3px 3px 0 0;
+  box-sizing: border-box;
+}
+
+.bar.ramp {
+  background: var(--fitness);
+}
+
+.bar.ramp.negative {
+  background: var(--overlay-20);
+}
+
+.bar.ramp.high {
+  background: var(--danger-color);
+}
+
+.bar.load {
+  background: var(--overlay-20);
+}
+
+.bar.load.current {
+  background: var(--accent-color);
+}
+
+.bar.load.planned {
+  background: transparent;
+  border: 1px dashed var(--accent-color);
+  border-bottom: none;
+}
+
+.bars-legend {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+}
+
+@media (max-width: 768px) {
+  .insight {
+    padding: var(--card-padding);
+  }
+}

@@ -1,6 +1,6 @@
 @for (section of sections; track $index) {
   @let legSport = lineSport(section);
-  <section class="section">
+  <section class="section" [class.main]="isHighlighted(section)">
     <header class="section-hd">
       <h4>
         <span class="dot" [style.background]="section.color"></span>
@@ -8,35 +8,76 @@
       </h4>
       <span class="meta">{{ section.meta }}</span>
     </header>
-    @for (line of section.lines; track $index) {
-      <ng-container
-        [ngTemplateOutlet]="lineTpl"
-        [ngTemplateOutletContext]="{
-          line: line,
-          sport: legSport,
-          main: isHighlighted(section),
-          transition: section.kind === 'TRANSITION',
-        }"
-      />
-    }
+    <div class="rows">
+      @for (line of section.lines; track $index) {
+        <ng-container
+          [ngTemplateOutlet]="line.children.length ? groupTpl : lineTpl"
+          [ngTemplateOutletContext]="{
+            line: line,
+            sport: legSport,
+            transition: section.kind === 'TRANSITION',
+          }"
+        />
+      }
+    </div>
   </section>
 }
 
-<ng-template #lineTpl let-line="line" let-sport="sport" let-main="main" let-transition="transition">
-  <div class="line" [class.main]="main">
-    <span class="reps">{{ transition ? '' : line.reps + ' ×' }}</span>
+<!-- A multi-block set: the repeat count heads a framed group of its blocks. -->
+<ng-template #groupTpl let-line="line" let-sport="sport">
+  <div class="group">
+    <div class="line group-hd">
+      <span class="reps">
+        <span class="reps-badge accent">{{ line.reps }}×</span>
+      </span>
+      <div class="what">
+        <div class="title">
+          <span class="dot" [style.background]="line.color"></span>
+          <span class="name">{{ line.label || (line.typeKey | translate) }}</span>
+        </div>
+        @if (line.description) {
+          <div class="note" [class.italic]="line.italic">{{ line.description }}</div>
+        }
+      </div>
+      <div class="col total">
+        <span class="main-val muted">{{ line.total }}</span>
+        @if (line.totalSub) {
+          <span class="sub">{{ line.totalSub }}</span>
+        }
+      </div>
+    </div>
+    <div class="group-body">
+      @for (child of line.children; track $index) {
+        <ng-container
+          [ngTemplateOutlet]="child.children.length ? groupTpl : lineTpl"
+          [ngTemplateOutletContext]="{ line: child, sport: sport, transition: false }"
+        />
+      }
+    </div>
+  </div>
+</ng-template>
+
+<ng-template #lineTpl let-line="line" let-sport="sport" let-transition="transition">
+  <div class="line">
+    <span class="reps">
+      @if (!transition && line.reps > 1) {
+        <span class="reps-badge">{{ line.reps }}×</span>
+      }
+    </span>
 
     <div class="what">
       <div class="title">
         <span class="dot" [style.background]="line.color"></span>
         <span class="amount">{{ line.amount }}</span>
-        @if (line.strokeKey) {
-          {{ line.strokeKey | translate }}
-        } @else if (line.label) {
-          {{ line.label }}
-        } @else {
-          {{ line.typeKey | translate }}
-        }
+        <span class="name">
+          @if (line.strokeKey) {
+            {{ line.strokeKey | translate }}
+          } @else if (line.label) {
+            {{ line.label }}
+          } @else {
+            {{ line.typeKey | translate }}
+          }
+        </span>
       </div>
       @if (line.strokeKey && line.label) {
         <div class="note">{{ line.label }}</div>
@@ -104,15 +145,4 @@
       }
     </div>
   </div>
-
-  @if (line.children.length) {
-    <div class="children">
-      @for (child of line.children; track $index) {
-        <ng-container
-          [ngTemplateOutlet]="lineTpl"
-          [ngTemplateOutletContext]="{ line: child, sport: sport, main: false, transition: false }"
-        />
-      }
-    </div>
-  }
 </ng-template>

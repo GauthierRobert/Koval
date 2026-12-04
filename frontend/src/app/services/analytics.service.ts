@@ -14,6 +14,16 @@ export interface VolumeEntry {
 }
 
 /** Duration label for power curve display */
+/** Best average power for one duration, with the session and day it was set. */
+export interface PowerRecord {
+  durationSeconds: number;
+  watts: number;
+  sessionId: string;
+  sessionTitle?: string | null;
+  /** `YYYY-MM-DD`, missing for very old sessions. */
+  date?: string | null;
+}
+
 export const DURATION_LABELS: Record<number, string> = {
   5: '5s',
   15: '15s',
@@ -35,30 +45,11 @@ export class AnalyticsService {
   private http = inject(HttpClient);
   private ngZone = inject(NgZone);
 
-  private powerCurveSubject = new BehaviorSubject<Record<number, number>>({});
-  powerCurve$ = this.powerCurveSubject.asObservable();
-
   private volumeSubject = new BehaviorSubject<VolumeEntry[]>([]);
   volume$ = this.volumeSubject.asObservable();
 
-  private personalRecordsSubject = new BehaviorSubject<Record<number, number>>({});
-  personalRecords$ = this.personalRecordsSubject.asObservable();
-
   private loadingSubject = new BehaviorSubject<boolean>(false);
   loading$ = this.loadingSubject.asObservable();
-
-  loadPowerCurve(from: string, to: string): void {
-    this.loadingSubject.next(true);
-    const params = new HttpParams().set('from', from).set('to', to);
-    this.http.get<Record<number, number>>(`${this.apiUrl}/power-curve`, { params }).subscribe({
-      next: (data) =>
-        this.ngZone.run(() => {
-          this.powerCurveSubject.next(data);
-          this.loadingSubject.next(false);
-        }),
-      error: () => this.ngZone.run(() => this.loadingSubject.next(false)),
-    });
-  }
 
   loadVolume(from: string, to: string, groupBy: 'week' | 'month' = 'week'): void {
     const params = new HttpParams().set('from', from).set('to', to).set('groupBy', groupBy);
@@ -68,11 +59,10 @@ export class AnalyticsService {
     });
   }
 
-  loadPersonalRecords(): void {
-    this.http.get<Record<number, number>>(`${this.apiUrl}/personal-records`).subscribe({
-      next: (data) => this.ngZone.run(() => this.personalRecordsSubject.next(data)),
-      error: () => {},
-    });
+  /** Best power per duration in a date range, each with the session it was set in. */
+  getPowerRecords(from: string, to: string): Observable<PowerRecord[]> {
+    const params = new HttpParams().set('from', from).set('to', to);
+    return this.http.get<PowerRecord[]>(`${this.apiUrl}/power-records`, { params });
   }
 
   /**

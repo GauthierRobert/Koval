@@ -118,7 +118,7 @@
         }}</span>
       } @else if (!intensityFactor && !coachAthleteId) {
         <!-- No load means no reference value (FTP / threshold pace) to compute it from. -->
-        <a class="stat-hint" routerLink="/analytics/reference-values">{{
+        <a class="stat-hint" routerLink="/thresholds">{{
           'SESSION_ANALYSIS.LOAD_NEEDS_REFERENCE' | translate
         }}</a>
       }

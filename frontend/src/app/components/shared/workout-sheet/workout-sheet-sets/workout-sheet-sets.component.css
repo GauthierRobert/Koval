@@ -1,26 +1,52 @@
 :host {
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
+  gap: var(--space-sm);
+  margin-top: var(--space-sm);
+}
+
+/* ── Section: one framed card per warm-up / main set / cool-down / leg ── */
+
+.section {
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: var(--overlay-3);
+  overflow: hidden;
+}
+
+.section.main {
+  border-color: color-mix(in srgb, var(--accent-color) 25%, transparent);
+  background: color-mix(in srgb, var(--accent-color) 4%, transparent);
 }
 
 .section-hd {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: var(--space-sm);
-  padding-bottom: var(--space-xs);
+  padding: var(--space-sm) var(--space-md);
+  border-bottom: 1px solid var(--glass-border);
+  background: var(--overlay-3);
 }
 
 h4 {
+  display: flex;
+  align-items: center;
   margin: 0;
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   font-weight: 700;
-  color: var(--text-color);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.section.main h4 {
+  color: var(--accent-text);
 }
 
 .meta {
   font-size: var(--text-xs);
+  font-weight: 600;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -29,37 +55,56 @@ h4 {
 .dot {
   display: inline-block;
   flex: none;
-  width: 9px;
-  height: 9px;
-  border-radius: 3px;
-  margin-right: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: var(--space-sm);
+}
+
+/* ── Lines ── */
+
+.rows {
+  display: flex;
+  flex-direction: column;
 }
 
 .line {
   display: grid;
-  grid-template-columns: 3rem minmax(0, 1fr) 7.5rem 7.5rem 5rem;
+  grid-template-columns: 2.75rem minmax(0, 1fr) 7.5rem 7.5rem 4.5rem;
   grid-template-areas: 'reps what target cycle total';
   gap: var(--space-sm);
-  align-items: start;
-  padding: var(--space-sm) 0;
-  border-top: 1px solid var(--glass-border);
+  align-items: center;
+  padding: var(--space-sm) var(--space-md);
 }
 
-.line.main {
-  background: var(--accent-subtle);
-  border-top-color: transparent;
-  border-radius: var(--radius-sm);
-  padding-inline: var(--space-sm);
-  margin-inline: calc(-1 * var(--space-sm));
+.rows > .line + .line,
+.rows > .line + .group,
+.rows > .group + .line,
+.rows > .group + .group {
+  border-top: 1px solid var(--glass-border);
 }
 
 .reps {
   grid-area: reps;
-  font-size: 1.1rem;
+  display: flex;
+}
+
+.reps-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--space-sm);
+  border-radius: var(--radius-pill);
+  background: var(--overlay-8);
+  font-size: var(--text-xs);
   font-weight: 700;
   color: var(--text-color);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.reps-badge.accent {
+  background: var(--accent-subtle);
+  color: var(--accent-text);
 }
 
 .what {
@@ -70,17 +115,27 @@ h4 {
 .title {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-xs);
   font-size: var(--text-sm);
   font-weight: 600;
   color: var(--text-color);
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.title .dot {
+  margin-right: var(--space-xs);
 }
 
 .amount {
+  flex: none;
   font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .note {
@@ -96,14 +151,14 @@ h4 {
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--space-xs);
   margin-top: var(--space-xs);
 }
 
 .chip {
   font-size: var(--text-xs);
-  padding: 1px 8px;
-  border-radius: 999px;
+  padding: 1px var(--space-sm);
+  border-radius: var(--radius-pill);
   border: 1px solid var(--glass-border);
   color: var(--text-muted);
   white-space: nowrap;
@@ -153,23 +208,57 @@ h4 {
   color: var(--danger-color);
 }
 
-.children {
-  padding-left: var(--space-lg);
-  border-left: 2px solid var(--glass-border);
-  margin-left: var(--space-md);
+/* ── Repeat group: header line + framed body of its blocks ── */
+
+.group {
+  padding-bottom: var(--space-sm);
+}
+
+.line.group-hd {
+  grid-template-areas: 'reps what what what total';
+}
+
+.group-body {
+  margin: 0 var(--space-md);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sm);
+  background: var(--overlay-3);
+}
+
+.group-body > .line {
+  padding-inline: var(--space-sm);
+}
+
+.group-body > .line + .line,
+.group-body > .line + .group,
+.group-body > .group + .line {
+  border-top: 1px solid var(--glass-border);
+}
+
+.group-body .group-body {
+  margin-inline: var(--space-sm);
 }
 
 @media (max-width: 600px) {
+  .section-hd,
+  .line {
+    padding-inline: var(--space-sm);
+  }
+
   .line {
     grid-template-columns: 2.5rem minmax(0, 1fr) minmax(0, 1fr) auto;
     grid-template-areas:
       'reps what what what'
       '. target cycle total';
     row-gap: var(--space-xs);
+    align-items: start;
   }
 
-  .children {
-    padding-left: var(--space-sm);
-    margin-left: var(--space-xs);
+  .line.group-hd {
+    grid-template-areas: 'reps what what total';
+  }
+
+  .group-body {
+    margin-inline: var(--space-sm);
   }
 }

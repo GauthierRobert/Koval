@@ -1,0 +1,102 @@
+<div class="page power-page">
+  @let vm = vm$ | async;
+  <header class="power-header">
+    <div>
+      <p class="page-subtitle">{{ 'POWER.SUBTITLE' | translate }}</p>
+      <h1 class="page-title">{{ 'POWER.TITLE' | translate }}</h1>
+    </div>
+    @if (vm && !vm.loading && !vm.empty) {
+      <div class="controls">
+        <div class="ui-seg" role="group" [attr.aria-label]="'POWER.PERIOD_LABEL' | translate">
+          @for (p of periods; track p.id) {
+            <button
+              type="button"
+              class="ui-seg__btn"
+              [attr.aria-pressed]="vm.periodId === p.id"
+              (click)="selectPeriod(p.id)"
+            >
+              {{ p.key | translate }}
+            </button>
+          }
+        </div>
+        <div class="ui-seg" role="group" [attr.aria-label]="'POWER.UNIT_LABEL' | translate">
+          <button
+            type="button"
+            class="ui-seg__btn"
+            [attr.aria-pressed]="vm.unit === 'W'"
+            (click)="selectUnit('W')"
+          >
+            {{ 'POWER.UNIT_WATTS' | translate }}
+          </button>
+          <button
+            type="button"
+            class="ui-seg__btn"
+            [attr.aria-pressed]="vm.unit === 'WKG'"
+            [disabled]="!vm.weight"
+            [title]="vm.weight ? '' : ('POWER.UNIT_NEEDS_WEIGHT' | translate)"
+            (click)="selectUnit('WKG')"
+          >
+            W/kg
+          </button>
+        </div>
+      </div>
+    }
+  </header>
+
+  @if (!vm || vm.loading) {
+    <app-chart-panel-skeleton height="420px" [showHeader]="false" />
+  } @else if (vm.empty) {
+    <div class="empty-state glass" data-testid="power-empty">
+      <svg
+        class="empty-icon"
+        width="32"
+        height="32"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        aria-hidden="true"
+      >
+        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+      </svg>
+      <h2>{{ 'POWER.EMPTY_TITLE' | translate }}</h2>
+      <p>{{ 'POWER.EMPTY_BODY' | translate }}</p>
+      <a class="btn-ghost-neutral" routerLink="/history">{{ 'POWER.EMPTY_CTA' | translate }}</a>
+    </div>
+  } @else {
+    <p class="headline" data-testid="power-headline">
+      @for (h of vm.headline; track h.key) {
+        {{ h.key | translate: h.params }}
+      }
+    </p>
+
+    <div class="main-grid">
+      <section class="curve-card glass">
+        <app-power-curve-plot
+          [allTime]="vm.all"
+          [period]="vm.period"
+          [perKg]="vm.perKg"
+          [ftp]="vm.ftp"
+          [selected]="vm.selected"
+          [periodLabel]="vm.periodKey | translate"
+          (selectDuration)="selectDuration($event)"
+        />
+      </section>
+      <app-power-insights
+        [suggestion]="vm.suggestion"
+        [currentFtp]="vm.ftp"
+        [criticalPower]="vm.criticalPower"
+        [fri]="vm.fri"
+      />
+    </div>
+
+    <app-power-records-table
+      [rows]="vm.rows"
+      [perKg]="vm.perKg"
+      [weightKg]="vm.weight"
+      [selected]="vm.selected"
+      [periodLabel]="vm.periodKey | translate"
+      (selectDuration)="selectDuration($event)"
+    />
+  }
+</div>
