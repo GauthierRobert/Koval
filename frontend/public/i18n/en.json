@@ -914,7 +914,9 @@
     "FORM_FIELD_MEETING_POINT": "Meeting point",
     "FORM_FIELD_OPEN_TO_ALL": "Open to the whole club",
     "CANCEL_REASON_LABEL": "Reason",
-    "FORM_FIELD_SPORT": "Sport"
+    "FORM_FIELD_SPORT": "Sport",
+    "FORM_FIELD_DAY_OF_WEEK": "Day of week",
+    "FORM_FIELD_TIME": "Time"
   },
   "CLUB_OPEN_SESSIONS": {
     "HEADING": "Meetups",
