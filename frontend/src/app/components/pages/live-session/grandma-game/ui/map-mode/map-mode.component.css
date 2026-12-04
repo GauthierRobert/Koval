@@ -1,0 +1,60 @@
+.map-mode {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-lg);
+  padding: 96px var(--space-lg) 130px;
+  background: radial-gradient(circle at 30% 40%, var(--accent-subtle), transparent 65%);
+}
+
+.map {
+  justify-self: center;
+  width: min(100%, 320px);
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  align-items: flex-start;
+}
+
+.note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.race-bar {
+  position: relative;
+  width: 100%;
+  height: 36px;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--overlay-10);
+}
+
+.race-bar span {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: var(--text-xl);
+  transition: left 0.3s linear;
+}
+
+.quote {
+  font-style: italic;
+  color: var(--text-color);
+}
+
+@media (max-width: 768px) {
+  .map-mode {
+    grid-template-columns: 1fr;
+    padding-top: 120px;
+  }
+
+  .map {
+    width: min(100%, 200px);
+  }
+}

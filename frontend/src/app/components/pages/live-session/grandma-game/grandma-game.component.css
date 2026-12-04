@@ -1,0 +1,226 @@
+:host {
+  --grandma-color: #f687b3;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Immersive mode: the game takes over the whole home-trainer screen. */
+:host(.immersive) {
+  position: fixed;
+  inset: 0;
+  z-index: 2100;
+  background: var(--bg-color);
+}
+
+:host(.immersive) .game-viewport {
+  border-radius: 0;
+}
+
+.game-viewport {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 240px;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background: var(--bg-color);
+  isolation: isolate;
+  container: game / size;
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+}
+
+.stage.hidden {
+  display: none;
+}
+
+.stage ::ng-deep canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  color: var(--text-muted);
+}
+
+.loading-emoji {
+  font-size: 3rem;
+  animation: ride 1.2s ease-in-out infinite alternate;
+}
+
+.speech-bubble {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: 240px;
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-md);
+  background: var(--text-color);
+  color: var(--bg-color);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-align: center;
+  pointer-events: none;
+  visibility: hidden;
+  will-change: transform;
+  z-index: 1;
+}
+
+.speech-bubble::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-bottom: 0;
+  border-top-color: var(--text-color);
+}
+
+.minimap-card {
+  position: absolute;
+  right: var(--space-sm);
+  top: 116px;
+  width: 190px;
+  padding: var(--space-xs);
+  border-radius: var(--radius-md);
+  background: var(--overlay-backdrop);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(8px);
+  z-index: 2;
+}
+
+.bottom-dock {
+  position: absolute;
+  left: var(--space-sm);
+  bottom: var(--space-sm);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-xs);
+  z-index: 2;
+}
+
+.profile-card {
+  width: min(320px, 45vw);
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-md);
+  background: var(--overlay-backdrop);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(8px);
+}
+
+.menu-dock {
+  position: absolute;
+  right: var(--space-sm);
+  bottom: var(--space-sm);
+  max-width: 50%;
+  z-index: 3;
+}
+
+.paused-veil {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--overlay-backdrop);
+  color: var(--text-color);
+  font-size: var(--text-2xl);
+  font-weight: 800;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.game-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  padding: var(--space-lg);
+  text-align: center;
+  background: var(--overlay-backdrop);
+  backdrop-filter: blur(6px);
+  color: var(--text-color);
+  z-index: 4;
+}
+
+.overlay-emoji {
+  font-size: 3rem;
+}
+
+.overlay-actions {
+  display: flex;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+@keyframes ride {
+  to {
+    transform: translateX(12px);
+  }
+}
+
+@media (max-width: 768px) {
+  .minimap-card {
+    width: 150px;
+    top: 116px;
+  }
+
+  .menu-dock {
+    max-width: 60%;
+  }
+}
+
+@media (max-width: 480px) {
+  .minimap-card {
+    display: none;
+  }
+
+  .profile-card {
+    width: calc(100vw - 2 * var(--space-lg));
+  }
+
+  .bottom-dock {
+    bottom: 56px;
+  }
+
+  /* One compact toolbar row along the bottom, under the workout strip and profile. */
+  .menu-dock {
+    left: var(--space-sm);
+    max-width: none;
+  }
+
+  .speech-bubble {
+    max-width: 160px;
+    font-size: var(--text-xs);
+  }
+}
+
+/* A short embedded viewport has no room for the minimap between the HUD and the toolbar. */
+@container game (max-height: 460px) {
+  .minimap-card {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-emoji {
+    animation: none;
+  }
+}

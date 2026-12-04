@@ -1,0 +1,127 @@
+<div class="game-viewport">
+  @switch (phase) {
+    @case ('picking') {
+      <app-route-picker
+        [routes]="routes"
+        [selectedId]="prefs.mapId"
+        (selectedIdChange)="selectRoute($event)"
+        (ride)="startRide($event)"
+        [canCancel]="true"
+        (back)="closeGame()"
+      />
+    }
+    @case ('loading') {
+      <div class="loading" role="status">
+        <div class="loading-emoji" aria-hidden="true">{{ map.flag }} 👵🚲</div>
+        <p>{{ 'GRANDMA_GAME.LOADING' | translate: { route: (map.nameKey | translate) } }}</p>
+      </div>
+    }
+    @case ('racing') {
+      <div #stage class="stage" [class.hidden]="!view.show3d"></div>
+
+      @if (!view.show3d && miniMap && hud) {
+        <app-map-mode
+          [geometry]="miniMap"
+          [rider]="riderPoint"
+          [grandma]="grandmaPoint"
+          [heading]="heading"
+          [gap]="hud.gap"
+          [quoteKey]="narrator.quoteKey"
+          (retry3d)="retry3d()"
+        />
+      }
+
+      @if (hud) {
+        <app-game-hud
+          [hud]="hud"
+          [currentPower]="currentPower"
+          [targetPower]="targetPower"
+          [cadence]="cadence"
+          [heartRate]="heartRate"
+          [toast]="narrator.toast"
+        />
+
+        @if (view.show3d) {
+          <div #bubble class="speech-bubble" aria-live="polite">
+            {{ narrator.quoteKey | translate }}
+          </div>
+          @if (miniMap) {
+            <div class="minimap-card">
+              <app-mini-map
+                [geometry]="miniMap"
+                [rider]="riderPoint"
+                [grandma]="grandmaPoint"
+                [heading]="heading"
+              />
+            </div>
+          }
+        }
+
+        <div class="bottom-dock">
+          @if (immersive) {
+            <app-workout-strip
+              [blockLabel]="blockLabel"
+              [blockRemainingSeconds]="blockRemainingSeconds"
+              [nextBlockLabel]="nextBlockLabel"
+              [heartRate]="heartRate"
+              [cadence]="cadence"
+              [paused]="paused"
+            />
+          }
+          @if (profile) {
+            <app-elevation-profile
+              class="profile-card"
+              [geometry]="profile"
+              [riderDist]="hud.riderDist"
+              [grandmaDist]="hud.grandmaDist"
+              [gradientPct]="hud.gradientPct"
+              [altitude]="hud.altitude"
+              [toSummit]="hud.toSummit"
+            />
+          }
+        </div>
+
+        @if (paused && !hud.gameOver) {
+          <div class="paused-veil">⏸ {{ 'GRANDMA_GAME.PAUSED' | translate }}</div>
+        }
+
+        @if (hud.gameOver) {
+          <div
+            class="game-overlay"
+            role="dialog"
+            aria-modal="true"
+            [attr.aria-label]="'GRANDMA_GAME.GAME_OVER_TITLE' | translate"
+          >
+            <div class="overlay-emoji" aria-hidden="true">👵🚀🏆</div>
+            <h2>{{ 'GRANDMA_GAME.GAME_OVER_TITLE' | translate }}</h2>
+            <p>{{ 'GRANDMA_GAME.QUOTE_BEATEN_1' | translate }}</p>
+            <div class="overlay-actions">
+              <button class="btn-primary" (click)="rematch()">
+                {{ 'GRANDMA_GAME.BTN_REMATCH' | translate }}
+              </button>
+              <button class="btn-ghost-neutral" (click)="openPicker()">
+                {{ 'GRANDMA_GAME.BTN_CHANGE_ROUTE' | translate }}
+              </button>
+            </div>
+          </div>
+        }
+      }
+
+      <app-game-menu
+        class="menu-dock"
+        [camera]="prefs.camera"
+        [muted]="prefs.muted"
+        [quality]="prefs.quality"
+        [activeQuality]="view.activeQuality"
+        [immersive]="immersive"
+        [show3d]="view.show3d"
+        (cycleCamera)="cycleCamera()"
+        (toggleSound)="toggleSound()"
+        (qualityChange)="setQuality($event)"
+        (changeRoute)="openPicker()"
+        (toggleImmersive)="toggleImmersive()"
+        (closeGame)="closeGame()"
+      />
+    }
+  }
+</div>

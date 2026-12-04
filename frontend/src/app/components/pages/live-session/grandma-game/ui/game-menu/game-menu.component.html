@@ -1,0 +1,66 @@
+<div class="menu" role="toolbar" [attr.aria-label]="'GRANDMA_GAME.MENU_LABEL' | translate">
+  @if (show3d) {
+    <button
+      class="tool"
+      (click)="cycleCamera.emit()"
+      [title]="'GRANDMA_GAME.BTN_CAMERA' | translate"
+    >
+      🎥
+      <span class="tool-label">{{
+        'GRANDMA_GAME.CAMERA_' + camera.toUpperCase() | translate
+      }}</span>
+    </button>
+    <label class="tool quality" [title]="'GRANDMA_GAME.QUALITY_LABEL' | translate">
+      ✨
+      <select
+        [value]="quality"
+        (change)="onQuality($event)"
+        [attr.aria-label]="'GRANDMA_GAME.QUALITY_LABEL' | translate"
+      >
+        @for (q of qualities; track q) {
+          <option [value]="q">
+            {{ 'GRANDMA_GAME.QUALITY_' + q.toUpperCase() | translate
+            }}{{
+              q === 'auto' && activeQuality
+                ? ' · ' + ('GRANDMA_GAME.QUALITY_' + activeQuality.toUpperCase() | translate)
+                : ''
+            }}
+          </option>
+        }
+      </select>
+    </label>
+  }
+  <button
+    class="tool"
+    (click)="toggleSound.emit()"
+    [attr.aria-pressed]="!muted"
+    [title]="'GRANDMA_GAME.BTN_SOUND' | translate"
+    [attr.aria-label]="'GRANDMA_GAME.BTN_SOUND' | translate"
+  >
+    {{ muted ? '🔇' : '🔊' }}
+  </button>
+  <button
+    class="tool"
+    (click)="changeRoute.emit()"
+    [title]="'GRANDMA_GAME.BTN_CHANGE_ROUTE' | translate"
+  >
+    🗺️ <span class="tool-label">{{ 'GRANDMA_GAME.BTN_CHANGE_ROUTE' | translate }}</span>
+  </button>
+  <button
+    class="tool"
+    (click)="toggleImmersive.emit()"
+    [attr.aria-pressed]="immersive"
+    [title]="'GRANDMA_GAME.BTN_IMMERSIVE' | translate"
+    [attr.aria-label]="'GRANDMA_GAME.BTN_IMMERSIVE' | translate"
+  >
+    {{ immersive ? '🗗' : '⛶' }}
+  </button>
+  <button
+    class="tool"
+    (click)="closeGame.emit()"
+    [title]="'GRANDMA_GAME.BTN_CLOSE' | translate"
+    [attr.aria-label]="'GRANDMA_GAME.BTN_CLOSE' | translate"
+  >
+    ✕
+  </button>
+</div>
