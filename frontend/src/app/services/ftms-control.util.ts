@@ -2,6 +2,7 @@ import {
   BluetoothRemoteGATTCharacteristic,
   TrainerCapabilities,
 } from '../models/bluetooth-types.model';
+import { TrainerController } from './erg-driver';
 
 /** FTMS GATT identifiers (16-bit aliases). */
 export const FTMS = {
@@ -10,6 +11,7 @@ export const FTMS = {
   feature: 0x2acc,
   supportedPowerRange: 0x2ad8,
   controlPoint: 0x2ad9,
+  machineStatus: 0x2ada,
 } as const;
 
 /** FTMS control point op codes (FTMS spec §4.16). */
@@ -69,6 +71,11 @@ export function encodeFlatSimulation(): Uint8Array {
   return new Uint8Array(buf.buffer);
 }
 
+/** Fitness Machine Status (0x2ADA): the op code is the first byte. */
+export function parseMachineStatus(data: DataView): number | null {
+  return data.byteLength >= 1 ? data.getUint8(0) : null;
+}
+
 export interface FtmsResponse {
   requestOp: number;
   result: number;
@@ -103,7 +110,7 @@ const RESPONSE_TIMEOUT_MS = 3000;
  * trainer answers each write with an indication, so every command goes through one queue and
  * waits for its response before the next is sent.
  */
-export class FtmsController {
+export class FtmsController implements TrainerController {
   private queue: Promise<unknown> = Promise.resolve();
   private pending: { op: number; resolve: (r: number) => void } | null = null;
   private hasControl = false;

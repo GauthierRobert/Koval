@@ -65,6 +65,8 @@ describe('WorkoutExecutionService', () => {
         return metrics.value;
       },
       setTargetPower: vi.fn(),
+      hasLiveSource: true,
+      toggleDeviceManager: vi.fn(),
     } as never;
     saveSession = vi.fn(() => of({ id: 's1' }));
     user$ = new BehaviorSubject<typeof USER | null>(USER);

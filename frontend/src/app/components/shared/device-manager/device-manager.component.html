@@ -46,7 +46,7 @@
           </div>
           <button
             class="action-btn"
-            [disabled]="!isSupported || isBusy(state)"
+            [disabled]="(!isSupported && !isLinked(state)) || isBusy(state)"
             (click)="onAction(state)"
           >
             {{
@@ -85,6 +85,9 @@
       />
       <span>{{ 'DEVICE_MANAGER.SIMULATION' | translate }}</span>
     </label>
+    @if (vm.simulating) {
+      <p class="footer-note">{{ 'DEVICE_MANAGER.SIMULATED_HINT' | translate }}</p>
+    }
   }
 
   <div class="footer-note">

@@ -75,6 +75,11 @@
           }
 
           <div class="modal-actions">
+            @if (workout.status === 'PENDING' && training.sportType === 'CYCLING') {
+              <button class="start-btn" (click)="startTraining(training)">
+                {{ 'WORKOUT_DETAIL.BTN_START_TRAINING' | translate }}
+              </button>
+            }
             @if (workout.status === 'PENDING') {
               <button
                 class="complete-btn"

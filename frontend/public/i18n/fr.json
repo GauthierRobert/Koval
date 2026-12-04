@@ -2418,7 +2418,9 @@
     "ERG_STARTING": "Prise de contrôle du home-trainer…",
     "ERG_ACTIVE": "Actif",
     "ERG_ERROR": "Le home-trainer a refusé la commande ; nouvel essai",
-    "SIMULATION": "Simuler les capteurs (sans matériel)"
+    "SIMULATION": "Simuler un home-trainer et une ceinture cardio (sans matériel)",
+    "ERG_SUSPENDED": "En pause : cadence trop basse. Relance pour retrouver la charge",
+    "SIMULATED_HINT": "Les appareils virtuels parlent les vrais protocoles Bluetooth : les cibles ERG sont appliquées comme sur un vrai home-trainer."
   },
   "INVITE_CODE": {
     "HEADING_INVITE": "Codes",
@@ -2607,7 +2609,8 @@
     "MORE_ACTIONS": "Plus d'actions",
     "BTN_DELETE": "Supprimer la séance",
     "CONFIRM_DELETE": "Supprimer « {{title}} » ? Cette action est irréversible.",
-    "SET_REST": "récup"
+    "SET_REST": "récup",
+    "BTN_RIDE_ON_TRAINER": "Rouler sur home-trainer"
   },
   "CREATE_WITH_AI": {
     "TAB_CREATE_WITH_AI": "Créer avec l'IA",

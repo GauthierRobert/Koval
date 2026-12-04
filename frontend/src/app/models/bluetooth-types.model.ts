@@ -14,11 +14,13 @@ export interface BluetoothRemoteGATTCharacteristic {
   readValue(): Promise<DataView>;
   writeValue?(value: BufferSource): Promise<void>;
   writeValueWithResponse?(value: BufferSource): Promise<void>;
+  writeValueWithoutResponse?(value: BufferSource): Promise<void>;
   addEventListener(type: 'characteristicvaluechanged', listener: (event: Event) => void): void;
   removeEventListener(type: 'characteristicvaluechanged', listener: (event: Event) => void): void;
 }
 
 export interface BluetoothRemoteGATTService {
+  uuid?: string;
   getCharacteristic(uuid: BluetoothUuid): Promise<BluetoothRemoteGATTCharacteristic>;
 }
 
@@ -46,6 +48,8 @@ export interface BluetoothRequestDeviceOptions {
 export interface BluetoothPlugin {
   requestDevice(options: BluetoothRequestDeviceOptions): Promise<BluetoothDevice>;
   getAvailability?(): Promise<boolean>;
+  /** Devices the site was already granted (reconnect without the chooser). Chromium only. */
+  getDevices?(): Promise<BluetoothDevice[]>;
 }
 
 /** Web Bluetooth lives off `navigator.bluetooth`; not in the standard DOM lib. */
@@ -62,12 +66,7 @@ export const DEVICE_ROLES: readonly DeviceRole[] = [
 ];
 
 export type ConnectionStatus =
-  | 'disconnected'
-  | 'scanning'
-  | 'connecting'
-  | 'connected'
-  | 'reconnecting'
-  | 'error';
+  'disconnected' | 'scanning' | 'connecting' | 'connected' | 'reconnecting' | 'error';
 
 export interface DeviceConnectionState {
   role: DeviceRole;
@@ -95,7 +94,11 @@ export interface TrainerCapabilities {
   maxPower: number;
 }
 
-export type ErgStatus = 'off' | 'unavailable' | 'starting' | 'active' | 'error';
+/** `suspended`: load released while the rider's cadence is too low to hold the target. */
+export type ErgStatus = 'off' | 'unavailable' | 'starting' | 'active' | 'suspended' | 'error';
+
+/** How the app talks to the paired trainer. */
+export type TrainerProtocol = 'ftms' | 'tacx-fec';
 
 export interface ErgState {
   enabled: boolean;

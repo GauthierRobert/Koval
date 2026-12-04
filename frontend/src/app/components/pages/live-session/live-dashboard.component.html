@@ -12,6 +12,14 @@
       </div>
     </div>
 
+    @if (ergState$ | async; as erg) {
+      @if (state.isActive && (erg.status === 'suspended' || erg.status === 'error')) {
+        <p class="recovered-notice" role="status">
+          {{ 'DEVICE_MANAGER.ERG_' + erg.status.toUpperCase() | translate }}
+        </p>
+      }
+    }
+
     @if (state.recovered && state.isActive && state.isPaused) {
       <p class="recovered-notice" role="status">
         {{ 'LIVE_SESSION.RECOVERED_NOTICE' | translate }}

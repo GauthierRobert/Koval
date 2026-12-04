@@ -473,7 +473,9 @@ test.describe('live session (simulated trainer)', () => {
 
     await page.getByRole('button', { name: 'Devices' }).click();
     const dialog = page.getByRole('dialog', { name: 'Devices' });
-    await expect(dialog.getByLabel('Simulate sensor data (no hardware)')).toBeChecked();
+    await expect(
+      dialog.getByLabel('Simulate a smart trainer and heart-rate strap (no hardware)'),
+    ).toBeChecked();
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
 

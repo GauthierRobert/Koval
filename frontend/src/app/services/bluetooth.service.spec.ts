@@ -1,164 +1,263 @@
 import { TestBed } from '@angular/core/testing';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DeviceConnectionState, DeviceRole } from '../models/bluetooth-types.model';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { vi } from 'vitest';
+import { DeviceConnectionState, DeviceRole, ErgState } from '../models/bluetooth-types.model';
 import { BluetoothService } from './bluetooth.service';
+import { FtmsOp } from './ftms-control.util';
+import { FecPage } from './tacx-fec.util';
+import { VirtualBluetooth } from './virtual-trainer/virtual-gatt';
+import { VirtualHeartRateStrap } from './virtual-trainer/virtual-heart-rate-strap';
+import {
+  VirtualSmartTrainer,
+  VirtualTrainerOptions,
+} from './virtual-trainer/virtual-smart-trainer';
 
-type Listener = (e: Event) => void;
+const steady = { noiseW: 0, cadence: 90, freePower: 150 };
 
-/** Minimal fake of a FTMS trainer as Web Bluetooth exposes it. */
-function fakeTrainer() {
-  const writes: number[][] = [];
-  let dataListener: Listener | null = null;
-  let cpListener: Listener | null = null;
-  let disconnectListener: Listener | null = null;
-  const view = (bytes: number[]) => new DataView(new Uint8Array(bytes).buffer);
-  const characteristic = (uuid: number) => ({
-    uuid: String(uuid),
-    startNotifications: vi.fn(async () => undefined),
-    readValue: vi.fn(
-      async () =>
-        uuid === 0x2acc
-          ? view([0, 0, 0, 0, 0x08, 0x20, 0, 0]) // power target + simulation
-          : view([0, 0, 0xe8, 0x03, 1, 0]), // 0..1000 W
-    ),
-    addEventListener: (_: string, l: Listener) => {
-      if (uuid === 0x2ad2) dataListener = l;
-      else cpListener = l;
-    },
-    removeEventListener: () => undefined,
-    writeValueWithResponse: vi.fn(async (buf: ArrayBuffer) => {
-      const bytes = [...new Uint8Array(buf)];
-      writes.push(bytes);
-      queueMicrotask(() =>
-        cpListener?.({ target: { value: view([0x80, bytes[0], 0x01]) } } as unknown as Event),
-      );
-    }),
-  });
-  const service = { getCharacteristic: vi.fn(async (uuid: number) => characteristic(uuid)) };
-  const gatt = {
-    connected: false,
-    connect: vi.fn(async () => {
-      gatt.connected = true;
-      return server;
-    }),
-    disconnect: vi.fn(() => (gatt.connected = false)),
+describe('BluetoothService (against virtual GATT devices)', () => {
+  let bluetooth: VirtualBluetooth;
+  let trainer: VirtualSmartTrainer;
+  let svc: BluetoothService;
+
+  function install(options: VirtualTrainerOptions = {}, extra: VirtualHeartRateStrap[] = []) {
+    trainer = new VirtualSmartTrainer({ name: 'Test Trainer', rider: steady, seed: 7, ...options });
+    bluetooth = new VirtualBluetooth([trainer.device, ...extra.map((s) => s.device)]);
+    Object.defineProperty(navigator, 'bluetooth', { value: bluetooth, configurable: true });
+    svc = TestBed.inject(BluetoothService);
+  }
+
+  /** Lets simulated radio latency elapse while a pairing (or toggle) runs. */
+  const settle = async (work: Promise<unknown>) => {
+    let done = false;
+    void work.finally(() => (done = true));
+    for (let i = 0; i < 20 && !done; i++) {
+      await vi.dynamicImportSettled();
+      await vi.advanceTimersByTimeAsync(20);
+    }
+    await work;
   };
-  const server = { ...gatt, getPrimaryService: vi.fn(async () => service) };
-  const device = {
-    id: 'trainer-1',
-    name: 'KICKR',
-    gatt,
-    addEventListener: (_: string, l: Listener) => (disconnectListener = l),
-    removeEventListener: () => (disconnectListener = null),
+  const devices = () => {
+    let value!: Record<DeviceRole, DeviceConnectionState>;
+    svc.devices$.subscribe((d) => (value = d)).unsubscribe();
+    return value;
   };
-  return {
-    device,
-    gatt,
-    writes,
-    /** Indoor bike data with power only (flags: more data + power). */
-    sendPower(watts: number) {
-      const v = new DataView(new ArrayBuffer(4));
-      v.setUint16(0, 0x41, true);
-      v.setInt16(2, watts, true);
-      dataListener?.({ target: { value: v } } as unknown as Event);
-    },
-    drop() {
-      gatt.connected = false;
-      disconnectListener?.(new Event('gattserverdisconnected'));
-    },
+  const erg = () => {
+    let value!: ErgState;
+    svc.ergState$.subscribe((s) => (value = s)).unsubscribe();
+    return value;
   };
-}
-
-const flush = () => vi.advanceTimersByTimeAsync(0);
-
-describe('BluetoothService', () => {
-  let trainer: ReturnType<typeof fakeTrainer>;
 
   beforeEach(() => {
     vi.useFakeTimers();
-    trainer = fakeTrainer();
     Object.defineProperty(globalThis, 'isSecureContext', { value: true, configurable: true });
-    Object.defineProperty(navigator, 'bluetooth', {
-      value: { requestDevice: vi.fn(async () => trainer.device) },
-      configurable: true,
-    });
   });
 
   afterEach(() => {
+    svc?.disconnectAll();
     TestBed.resetTestingModule();
     delete (navigator as unknown as Record<string, unknown>)['bluetooth'];
     vi.useRealTimers();
   });
 
-  it('pairs a trainer, streams power and drives ERG targets', async () => {
-    const svc = TestBed.inject(BluetoothService);
-    expect(svc.isSupported).toBe(true);
-    await svc.pair('trainer');
-    await flush();
-
-    let devices!: Record<DeviceRole, DeviceConnectionState>;
-    svc.devices$.subscribe((d) => (devices = d));
-    expect(devices.trainer).toMatchObject({ status: 'connected', deviceName: 'KICKR' });
-
-    trainer.sendPower(215);
-    expect(svc.currentMetrics.power).toBe(215);
+  it('pairs an FTMS trainer, streams its data and holds ERG targets', async () => {
+    install();
+    await settle(svc.pair('trainer'));
+    await vi.advanceTimersByTimeAsync(100);
+    expect(devices().trainer).toMatchObject({
+      status: 'connected',
+      deviceName: 'Test Trainer',
+    });
+    // The chooser offers older Tacx units too, and allows every service used later.
+    expect(bluetooth.requests[0].filters?.length).toBe(2);
 
     svc.setTargetPower(250);
-    await flush();
-    const ops = trainer.writes.map((w) => w[0]);
-    // request control, start, release (flat sim, no target yet), then the target
-    expect(ops).toEqual([0x00, 0x07, 0x11, 0x05]);
-    expect(new DataView(new Uint8Array(trainer.writes[3]).buffer).getInt16(1, true)).toBe(250);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(trainer.acceptedOps).toEqual([
+      FtmsOp.RequestControl,
+      FtmsOp.StartOrResume,
+      FtmsOp.SetSimulation, // released until the workout asks for power
+      FtmsOp.SetTargetPower,
+    ]);
+    expect(erg()).toMatchObject({ status: 'active', targetWatts: 250 });
+    expect(svc.currentMetrics.power).toBeCloseTo(250, -1);
+    expect(svc.currentMetrics.cadence).toBe(90);
+    expect(svc.currentMetrics.speed).toBeGreaterThan(25); // km/h at 250 W, Cw 0.51
 
     svc.setErgEnabled(false);
-    await flush();
-    expect(trainer.writes.at(-1)?.[0]).toBe(0x11);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(trainer.acceptedOps.at(-1)).toBe(FtmsOp.SetSimulation);
+    expect(erg().status).toBe('off');
+    expect(svc.currentMetrics.power).toBeCloseTo(150, -1); // back to the rider's own effort
   });
 
-  it('reconnects after an unexpected drop and restores the ERG target', async () => {
-    const svc = TestBed.inject(BluetoothService);
-    await svc.pair('trainer');
+  it('only sends a target when it changes', async () => {
+    install();
+    await settle(svc.pair('trainer'));
+    for (let i = 0; i < 10; i++) {
+      svc.setTargetPower(200);
+      await vi.advanceTimersByTimeAsync(1000);
+    }
+    expect(trainer.acceptedOps.filter((op) => op === FtmsOp.SetTargetPower)).toHaveLength(1);
+  });
+
+  it('clamps targets to the trainer power range', async () => {
+    install({ powerRange: [25, 800] });
+    await settle(svc.pair('trainer'));
+    svc.setTargetPower(1200);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(trainer.physics.ergTarget).toBe(800);
+  });
+
+  it('copes with Indoor Bike Data split over several notifications', async () => {
+    install({ splitPackets: true });
+    await settle(svc.pair('trainer'));
     svc.setTargetPower(180);
-    await flush();
-    const before = trainer.writes.length;
-
-    trainer.drop();
-    let status = '';
-    svc.devices$.subscribe((d) => (status = d.trainer.status));
-    expect(status).toBe('reconnecting');
-
-    await vi.advanceTimersByTimeAsync(1000);
-    expect(status).toBe('connected');
-    const after = trainer.writes.slice(before).map((w) => w[0]);
-    expect(after).toEqual([0x00, 0x07, 0x05]); // control is re-requested, target re-sent
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(svc.currentMetrics.power).toBeCloseTo(180, -1);
+    expect(svc.currentMetrics.cadence).toBe(90);
+    expect(svc.currentMetrics.speed).toBeGreaterThan(20);
   });
 
-  it('zeroes power once the trainer stops reporting', async () => {
-    const svc = TestBed.inject(BluetoothService);
-    await svc.pair('trainer');
-    trainer.sendPower(200);
+  it('reconnects after a drop, asks for control again and restores the target', async () => {
+    install();
+    await settle(svc.pair('trainer'));
+    svc.setTargetPower(180);
+    await vi.advanceTimersByTimeAsync(1000);
+    const before = trainer.log.length;
+
+    trainer.device.dropLink();
+    expect(devices().trainer.status).toBe('reconnecting');
+    expect(erg().status).toBe('off');
+
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(devices().trainer.status).toBe('connected');
+    expect(trainer.log.slice(before).map((r) => r.op)).toEqual([
+      FtmsOp.RequestControl,
+      FtmsOp.StartOrResume,
+      FtmsOp.SetTargetPower,
+    ]);
+    expect(trainer.physics.ergTarget).toBe(180);
+  });
+
+  it('takes control back when another app grabs the trainer', async () => {
+    install();
+    await settle(svc.pair('trainer'));
+    svc.setTargetPower(220);
+    await vi.advanceTimersByTimeAsync(1000);
+
+    trainer.takeControlAway();
+    expect(trainer.physics.mode).toBe('free');
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(trainer.hasControl).toBe(true);
+    expect(trainer.physics).toMatchObject({ mode: 'erg', ergTarget: 220 });
+  });
+
+  it('releases the load when cadence collapses and restores it once the rider spins up', async () => {
+    install();
+    await settle(svc.pair('trainer'));
+    svc.setTargetPower(300);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(erg().status).toBe('active');
+
+    trainer.physics.rider.cadence = 20; // grinding to a halt
+    await vi.advanceTimersByTimeAsync(8000);
+    expect(erg().status).toBe('suspended');
+    expect(trainer.physics.mode).toBe('sim');
+
+    trainer.physics.rider.cadence = 92;
+    await vi.advanceTimersByTimeAsync(8000);
+    expect(erg()).toMatchObject({ status: 'active', targetWatts: 300 });
+    expect(trainer.physics).toMatchObject({ mode: 'erg', ergTarget: 300 });
+  });
+
+  it('drives older Tacx trainers through ANT+ FE-C over BLE', async () => {
+    install({ protocols: ['tacx-fec'], name: 'Tacx Neo (FE-C)' });
+    await settle(svc.pair('trainer'));
+    svc.setTargetPower(240);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(devices().trainer.status).toBe('connected');
+    expect(trainer.acceptedOps).toEqual([FecPage.TrackResistance, FecPage.TargetPower]);
+    expect(trainer.physics).toMatchObject({ mode: 'erg', ergTarget: 240 });
+    expect(svc.currentMetrics.power).toBeCloseTo(240, -1);
+    expect(svc.currentMetrics.cadence).toBe(90);
+    expect(erg().status).toBe('active');
+  });
+
+  it('prefers FTMS when a trainer offers both protocols', async () => {
+    install({ protocols: ['ftms', 'tacx-fec'] });
+    await settle(svc.pair('trainer'));
+    svc.setTargetPower(200);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(trainer.log.every((r) => r.protocol === 'ftms')).toBe(true);
+  });
+
+  it('shows a read-only trainer as streaming without ERG', async () => {
+    install({ supportsErg: false, supportsSimulation: false });
+    await settle(svc.pair('trainer'));
+    svc.setTargetPower(200);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(erg().status).toBe('unavailable');
+    expect(trainer.log).toEqual([]);
+    expect(svc.currentMetrics.power).toBe(150);
+  });
+
+  it('prefers the chest strap heart rate and zeroes data once the trainer goes quiet', async () => {
+    const strap = new VirtualHeartRateStrap(() => 141);
+    install({}, [strap]);
+    await settle(svc.pair('trainer'));
+    await settle(svc.pair('heartRate'));
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(svc.currentMetrics.heartRate).toBe(141);
+
+    trainer.device.unreachable = true;
+    trainer.device.dropLink();
     await vi.advanceTimersByTimeAsync(4000);
     expect(svc.currentMetrics.power).toBe(0);
   });
 
   it('treats a closed chooser as a cancel, not an error', async () => {
-    (
-      navigator as unknown as { bluetooth: { requestDevice: () => Promise<never> } }
-    ).bluetooth.requestDevice = () =>
-      Promise.reject(new DOMException('cancelled', 'NotFoundError'));
-    const svc = TestBed.inject(BluetoothService);
-    await svc.pair('heartRate');
-    let state = {} as { status?: string };
-    svc.devices$.subscribe((d) => (state = d.heartRate));
-    expect(state.status).toBe('disconnected');
+    install();
+    await settle(svc.pair('heartRate')); // no strap around: the chooser is closed
+    expect(devices().heartRate.status).toBe('disconnected');
   });
 
   it('forgets a device without reconnecting', async () => {
-    const svc = TestBed.inject(BluetoothService);
-    await svc.pair('trainer');
+    install();
+    await settle(svc.pair('trainer'));
     svc.forget('trainer');
     await vi.advanceTimersByTimeAsync(5000);
-    expect(trainer.gatt.connect).toHaveBeenCalledTimes(1);
-    expect(trainer.gatt.disconnect).toHaveBeenCalled();
+    expect(trainer.device.connectCount.value).toBe(1);
+    expect(trainer.device.isConnected).toBe(false);
+  });
+
+  it('simulation pairs virtual devices through the real Bluetooth stack', async () => {
+    install();
+    await settle(svc.toggleSimulation(true));
+    await vi.advanceTimersByTimeAsync(100);
+    expect(devices().trainer).toMatchObject({ status: 'connected' });
+    expect(devices().heartRate).toMatchObject({ status: 'connected' });
+
+    svc.setTargetPower(210);
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(Math.abs(svc.currentMetrics.power - 210)).toBeLessThanOrEqual(10);
+    expect(svc.currentMetrics.heartRate).toBeGreaterThan(60);
+
+    await settle(svc.toggleSimulation(false));
+    expect(devices().trainer.status).toBe('disconnected');
+    expect(devices().heartRate.status).toBe('disconnected');
+  });
+
+  it('keeps a real trainer when simulation is switched on', async () => {
+    install();
+    await settle(svc.pair('trainer'));
+    await settle(svc.toggleSimulation(true));
+    await vi.advanceTimersByTimeAsync(100);
+    expect(devices().trainer.deviceName).toBe('Test Trainer'); // the real one stays
+    expect(trainer.device.isConnected).toBe(true);
+    expect(devices().heartRate.deviceName).toBe('Koval Virtual HRM');
+
+    await settle(svc.toggleSimulation(false));
+    expect(devices().trainer.status).toBe('connected');
+    expect(devices().heartRate.status).toBe('disconnected');
   });
 });

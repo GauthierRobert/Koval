@@ -28,8 +28,8 @@ describe('SensorFusion', () => {
 
   it('forgets a cleared source', () => {
     const f = new SensorFusion();
-    f.update('simulation', { power: 200 }, 0);
-    f.clear('simulation');
+    f.update('powerMeter', { power: 200 }, 0);
+    f.clear('powerMeter');
     expect(f.snapshot(10).power).toBe(0);
   });
 });
