@@ -1,0 +1,73 @@
+<div class="form-field">
+  <span class="field-label" id="swim-stroke-label">{{ 'BUILDER.STROKE_TYPE' | translate }}</span>
+  <div class="chips" role="group" aria-labelledby="swim-stroke-label">
+    @for (s of STROKE_TYPES; track s) {
+      <button
+        type="button"
+        class="chip"
+        [class.active]="strokeType === s"
+        [attr.aria-pressed]="strokeType === s"
+        (click)="pickStroke(s)"
+      >
+        {{ 'STROKE.' + s | translate }}
+      </button>
+    }
+  </div>
+</div>
+
+<div class="form-field">
+  <span class="field-label" id="swim-sendoff-label">{{ 'BUILDER.SENDOFF' | translate }}</span>
+  <div class="sendoff-row" role="group" aria-labelledby="swim-sendoff-label">
+    <button
+      type="button"
+      class="chip step"
+      [attr.aria-label]="'BUILDER.SENDOFF_MINUS_5' | translate"
+      (click)="stepSendOff(-5)"
+    >
+      −5s
+    </button>
+    <input
+      type="number"
+      [attr.aria-label]="'BUILDER.MIN' | translate"
+      [ngModel]="sendOffMin"
+      (ngModelChange)="onSendOffChange($event, sendOffSec)"
+      min="0"
+      [placeholder]="'BUILDER.MIN' | translate"
+    />
+    <span class="sendoff-sep">:</span>
+    <input
+      type="number"
+      [attr.aria-label]="'BUILDER.SEC' | translate"
+      [ngModel]="sendOffSec"
+      (ngModelChange)="onSendOffChange(sendOffMin, $event)"
+      min="0"
+      max="59"
+      [placeholder]="'BUILDER.SEC' | translate"
+    />
+    <button
+      type="button"
+      class="chip step"
+      [attr.aria-label]="'BUILDER.SENDOFF_PLUS_5' | translate"
+      (click)="stepSendOff(5)"
+    >
+      +5s
+    </button>
+  </div>
+</div>
+
+<div class="form-field">
+  <span class="field-label" id="swim-equipment-label">{{ 'BUILDER.EQUIPMENT' | translate }}</span>
+  <div class="chips" role="group" aria-labelledby="swim-equipment-label">
+    @for (item of SWIM_EQUIPMENT_OPTIONS; track item) {
+      <button
+        type="button"
+        class="chip"
+        [class.active]="isEquipmentSelected(item)"
+        [attr.aria-pressed]="isEquipmentSelected(item)"
+        (click)="toggleEquipment(item)"
+      >
+        {{ 'SWIM_EQUIPMENT.' + item | translate }}
+      </button>
+    }
+  </div>
+</div>

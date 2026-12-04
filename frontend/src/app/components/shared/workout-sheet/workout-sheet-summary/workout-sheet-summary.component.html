@@ -1,0 +1,29 @@
+<div class="stats" [style.--hero-color]="heroColor">
+  @for (stat of stats; track $index; let first = $first) {
+    <div class="stat" [class.hero]="first">
+      <span class="value" [class.estimated]="stat.estimated"
+        >{{ stat.estimated ? '~' : '' }}{{ stat.value }}</span
+      >
+      <span class="label">{{ stat.labelKey | translate }}</span>
+    </div>
+  }
+</div>
+
+@if (sheet.split.length > 1) {
+  <div class="split">
+    <div class="split-bar" aria-hidden="true">
+      @for (seg of sheet.split; track seg.key + seg.label) {
+        <span class="seg" [style.flex-grow]="seg.value" [style.background]="seg.color"></span>
+      }
+    </div>
+    <ul class="legend" [attr.aria-label]="'WORKOUT_SHEET.SPLIT_LABEL' | translate">
+      @for (seg of sheet.split; track seg.key + seg.label) {
+        <li>
+          <span class="dot" [style.background]="seg.color"></span>
+          {{ seg.label || (seg.key | translate) }}
+          <span class="amount">{{ seg.display }}</span>
+        </li>
+      }
+    </ul>
+  </div>
+}

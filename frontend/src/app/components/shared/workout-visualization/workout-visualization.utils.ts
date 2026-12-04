@@ -8,30 +8,38 @@ import {
 import { User } from '../../../services/auth.service';
 import { formatPace as sharedFormatPace } from '../format/format.utils';
 
+/**
+ * Intensity percent in the sport's own unit: watts from FTP, pace per km from threshold pace,
+ * pace per 100 m from CSS. Empty when the athlete has no reference value for the sport.
+ * The single place that turns a percentage into an absolute target.
+ */
+export function absoluteIntensity(
+  percent: number | undefined | null,
+  sport: string | null | undefined,
+  user: User | null,
+): string {
+  if (!percent || percent <= 0) return '';
+  if (sport === 'CYCLING') {
+    return user?.ftp ? `${Math.round((percent * user.ftp) / 100)} W` : '';
+  }
+  if (sport === 'RUNNING') {
+    if (!user?.functionalThresholdPace) return '';
+    return `${sharedFormatPace(user.functionalThresholdPace / (percent / 100))} /km`;
+  }
+  if (sport === 'SWIMMING') {
+    if (!user?.criticalSwimSpeed) return '';
+    return `${sharedFormatPace(user.criticalSwimSpeed / (percent / 100))} /100 m`;
+  }
+  return '';
+}
+
 export function intensityValueFromUser(
   percent: number | undefined,
   training: Training,
   user: User | null,
 ): string {
   if (percent === undefined || percent === 0) return '-';
-
-  if (training.sportType === 'CYCLING') {
-    if (!user?.ftp) return `${percent}%`;
-    return Math.round((percent * user.ftp) / 100).toString() + 'W';
-  }
-  if (training.sportType === 'RUNNING') {
-    if (!user?.functionalThresholdPace) return `${percent}%`;
-    const secPerKm = user.functionalThresholdPace / (percent / 100);
-    if (!isFinite(secPerKm)) return '-';
-    return sharedFormatPace(secPerKm) + '/km';
-  }
-  if (training.sportType === 'SWIMMING') {
-    if (!user?.criticalSwimSpeed) return `${percent}%`;
-    const secPer100m = user.criticalSwimSpeed / (percent / 100);
-    if (!isFinite(secPer100m)) return '-';
-    return sharedFormatPace(secPer100m) + '/100m';
-  }
-  return percent.toString() + '%';
+  return absoluteIntensity(percent, training.sportType, user) || `${percent}%`;
 }
 
 export function sportColorFor(training: Training | null): string {

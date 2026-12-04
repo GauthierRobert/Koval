@@ -4,6 +4,8 @@
   }}
 </h3>
 
+<app-block-preview [preview]="previewInput" />
+
 <div class="form-field">
   <label>{{ 'BUILDER.BLOCK_TYPE' | translate }}</label>
   <div class="type-chips">
@@ -20,16 +22,13 @@
   </div>
 </div>
 
-<div class="form-field">
-  <label>{{ 'BUILDER.LABEL' | translate }}</label>
-  <input
-    [attr.aria-label]="'BUILDER.LABEL' | translate"
-    type="text"
-    [ngModel]="editLabel"
-    (ngModelChange)="editLabel = $event; editLabelChange.emit($event)"
-    [placeholder]="'BLOCK_TYPE.' + editType | translate"
-  />
-</div>
+<app-block-amount-picks
+  [sport]="legSport"
+  [durationSeconds]="(editDurationMin || 0) * 60 + (editDurationSec || 0)"
+  [distanceMeters]="editDistanceMeters"
+  (durationPicked)="onDurationPick($event)"
+  (distancePicked)="onDistancePick($event)"
+/>
 
 <div class="form-row-2">
   <div class="form-field">
@@ -108,87 +107,58 @@
   }
 }
 
-<div class="form-row-2">
-  <div class="form-field">
-    <label>{{ (isSwim() ? 'BUILDER.STROKE_RATE' : 'BUILDER.CADENCE') | translate }}</label>
-    <input
-      type="number"
-      [ngModel]="editCadence"
-      (ngModelChange)="editCadence = $event; editCadenceChange.emit($event)"
-      min="0"
-      [placeholder]="'BUILDER.OPTIONAL' | translate"
-    />
-  </div>
-  <div class="form-field">
-    <label>{{ 'BUILDER.ZONE' | translate }}</label>
-    <input
-      [attr.aria-label]="'BUILDER.ZONE' | translate"
-      type="text"
-      [ngModel]="editZone"
-      (ngModelChange)="editZone = $event; editZoneChange.emit($event)"
-      [placeholder]="'BUILDER.ZONE_PLACEHOLDER' | translate"
-    />
-  </div>
-</div>
-
 @if (showSwimFields()) {
   <div class="swim-section">
     <div class="swim-section-header">{{ 'BUILDER.SWIM_DETAILS' | translate }}</div>
-
-    <div class="form-row-2">
-      <div class="form-field">
-        <label>{{ 'BUILDER.STROKE_TYPE' | translate }}</label>
-        <select
-          [attr.aria-label]="'BUILDER.STROKE_TYPE' | translate"
-          [ngModel]="editStrokeType ?? ''"
-          (ngModelChange)="onStrokeChange($event)"
-        >
-          <option value="">{{ 'BUILDER.OPTIONAL' | translate }}</option>
-          @for (s of STROKE_TYPES; track s) {
-            <option [value]="s">{{ 'STROKE.' + s | translate }}</option>
-          }
-        </select>
-      </div>
-      <div class="form-field">
-        <label>{{ 'BUILDER.SENDOFF' | translate }}</label>
-        <div class="sendoff-row">
-          <input
-            type="number"
-            [ngModel]="sendOffMin"
-            (ngModelChange)="onSendOffMinChange($event)"
-            min="0"
-            [placeholder]="'BUILDER.MIN' | translate"
-          />
-          <span class="sendoff-sep">:</span>
-          <input
-            type="number"
-            [ngModel]="sendOffSec"
-            (ngModelChange)="onSendOffSecChange($event)"
-            min="0"
-            max="59"
-            [placeholder]="'BUILDER.SEC' | translate"
-          />
-        </div>
-      </div>
-    </div>
-
-    <div class="form-field">
-      <label>{{ 'BUILDER.EQUIPMENT' | translate }}</label>
-      <div class="equipment-chips">
-        @for (item of SWIM_EQUIPMENT_OPTIONS; track item) {
-          <button
-            type="button"
-            class="eq-chip"
-            [class.active]="isEquipmentSelected(item)"
-            (click)="toggleEquipment(item)"
-          >
-            {{ 'SWIM_EQUIPMENT.' + item | translate }}
-          </button>
-        }
-      </div>
-    </div>
+    <app-swim-block-fields
+      [strokeType]="editStrokeType"
+      [equipment]="editEquipment"
+      [sendOffSeconds]="editSendOffSeconds"
+      (strokeTypeChange)="editStrokeType = $event; editStrokeTypeChange.emit($event)"
+      (equipmentChange)="editEquipment = $event; editEquipmentChange.emit($event)"
+      (sendOffSecondsChange)="editSendOffSeconds = $event; editSendOffSecondsChange.emit($event)"
+    />
   </div>
 }
+
+<div class="form-field">
+  <label>{{ 'BUILDER.LABEL' | translate }}</label>
+  <input
+    [attr.aria-label]="'BUILDER.LABEL' | translate"
+    type="text"
+    [ngModel]="editLabel"
+    (ngModelChange)="editLabel = $event; editLabelChange.emit($event)"
+    [placeholder]="'BLOCK_TYPE.' + editType | translate"
+  />
+</div>
+
+<details class="advanced" [open]="sportType === 'CYCLING'">
+  <summary>{{ 'BUILDER.ADVANCED' | translate }}</summary>
+  <div class="form-row-2">
+    <div class="form-field">
+      <label>{{
+        (legSport === 'SWIMMING' ? 'BUILDER.STROKE_RATE' : 'BUILDER.CADENCE') | translate
+      }}</label>
+      <input
+        type="number"
+        [ngModel]="editCadence"
+        (ngModelChange)="editCadence = $event; editCadenceChange.emit($event)"
+        min="0"
+        [placeholder]="'BUILDER.OPTIONAL' | translate"
+      />
+    </div>
+    <div class="form-field">
+      <label>{{ 'BUILDER.ZONE' | translate }}</label>
+      <input
+        [attr.aria-label]="'BUILDER.ZONE' | translate"
+        type="text"
+        [ngModel]="editZone"
+        (ngModelChange)="editZone = $event; editZoneChange.emit($event)"
+        [placeholder]="'BUILDER.ZONE_PLACEHOLDER' | translate"
+      />
+    </div>
+  </div>
+</details>
 
 @if (selectedBlockIndex >= 0) {
   <p class="autosave-hint">

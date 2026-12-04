@@ -2255,7 +2255,13 @@
     "HELP_REPEAT": "Repeat a group (becomes an editable set)",
     "HELP_UNITS": "Units: h, min, s, km, m · @90 = cadence. Separate with - , or +",
     "BACK_TO_ADD": "Back to adding blocks",
-    "LEAVE_CONFIRM": "You have unsaved changes. Leave without saving?"
+    "LEAVE_CONFIRM": "You have unsaved changes. Leave without saving?",
+    "PREVIEW_LABEL": "Block preview",
+    "QUICK_DURATION": "Time",
+    "QUICK_DISTANCE": "Distance",
+    "ADVANCED": "Cadence and zone",
+    "SENDOFF_MINUS_5": "Send-off 5 seconds earlier",
+    "SENDOFF_PLUS_5": "Send-off 5 seconds later"
   },
   "PLANS": {
     "PAGE_TITLE": "Training plans",
@@ -3430,5 +3436,34 @@
     "FREE": "Free",
     "PAUSE": "Pause",
     "TRANSITION": "Transition"
+  },
+  "WORKOUT_SHEET": {
+    "STAT_DURATION": "Duration",
+    "STAT_EST_DURATION": "Estimated time",
+    "STAT_DISTANCE": "Total distance",
+    "STAT_MAIN_SET": "Main set",
+    "STAT_TSS": "TSS",
+    "STAT_IF": "IF",
+    "SPLIT_LABEL": "Split",
+    "STROKE_UNSPECIFIED": "Unspecified",
+    "SECTION_WARMUP": "Warm-up",
+    "SECTION_MAIN": "Main set",
+    "SECTION_COOLDOWN": "Cool-down",
+    "SECTION_TRANSITION": "Transition",
+    "REF_CYCLING": "FTP",
+    "REF_RUNNING": "threshold",
+    "REF_SWIMMING": "CSS",
+    "CYCLE_SENDOFF": "on {{time}}",
+    "CYCLE_REST_LEFT": "≈ {{seconds}} s rest",
+    "CYCLE_NO_REST": "No rest left",
+    "CYCLE_REST": "rest {{time}}",
+    "CYCLE_REST_AT": "at {{target}}",
+    "CYCLE_PASSIVE": "passive",
+    "CYCLE_CONTINUOUS": "Continuous",
+    "CADENCE_RPM": "{{value}} rpm",
+    "CADENCE_SPM": "{{value}} spm",
+    "CHART_CAPTION_SWIM": "Width = metres · height = intensity · colour = stroke",
+    "CHART_CAPTION_TIME": "Width = time · height = intensity · colour = zone",
+    "CHART_CAPTION_BRICK": "Width = time · height = intensity · colour = sport"
   }
 }

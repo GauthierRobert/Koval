@@ -1,0 +1,38 @@
+@if (vm$ | async; as vm) {
+  <div class="preview" role="status" [attr.aria-label]="'BUILDER.PREVIEW_LABEL' | translate">
+    <div class="headline">
+      <span class="dot" [style.background]="vm.line.color"></span>
+      <span>
+        {{ vm.line.amount }}
+        @if (vm.line.strokeKey) {
+          {{ vm.line.strokeKey | translate }}
+        }
+        @if (vm.line.target || vm.line.targetPct) {
+          &#64; {{ vm.line.target || vm.line.targetPct }}
+        }
+      </span>
+    </div>
+    <div class="details">
+      @if (vm.line.target && vm.line.targetPct) {
+        <span>{{ vm.line.targetPct }} {{ 'WORKOUT_SHEET.REF_' + vm.sport | translate }}</span>
+      }
+      @if (vm.zone) {
+        <span>{{ vm.zone }}</span>
+      }
+      @if (vm.estimate) {
+        <span>~{{ vm.estimate }}</span>
+      }
+      @if (vm.line.cycle.kind === 'SENDOFF') {
+        <span>{{ 'WORKOUT_SHEET.CYCLE_SENDOFF' | translate: { time: vm.line.cycle.time } }}</span>
+        @if (vm.line.cycle.restSeconds !== null) {
+          <span [class.warn]="vm.line.cycle.restSeconds < 0">{{
+            vm.line.cycle.restSeconds < 0
+              ? ('WORKOUT_SHEET.CYCLE_NO_REST' | translate)
+              : ('WORKOUT_SHEET.CYCLE_REST_LEFT'
+                | translate: { seconds: vm.line.cycle.restSeconds })
+          }}</span>
+        }
+      }
+    </div>
+  </div>
+}

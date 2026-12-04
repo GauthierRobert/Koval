@@ -1,6 +1,7 @@
 @if (training) {
   @let zoneSystem = zoneSystem$ | async;
   @let stats = stats$ | async;
+  @let sheet = sheet$ | async;
   <div class="viz-container" [class.compact]="compact">
     @if (!compact) {
       <app-training-action-modal
@@ -152,26 +153,15 @@
                 (tagsChange)="onTagsChange($event)"
               />
             </div>
-            <div class="stat-row">
-              <div class="s">
-                <small>{{ 'WORKOUT_VIZ.STAT_DURATION' | translate }}</small>
-                <b [style.font-style]="isDurationEstimated() ? 'italic' : ''">{{
-                  stats?.totalDuration
-                }}</b>
-              </div>
-              <div class="s">
-                <small>{{ 'WORKOUT_VIZ.STAT_TSS' | translate }}</small>
-                <b>{{ training.estimatedTss || '-' }}</b>
-              </div>
-              <div class="s">
-                <small>{{ 'WORKOUT_VIZ.STAT_IF' | translate }}</small>
-                <b>{{ training.estimatedIf | number: '1.2-2' }}</b>
-              </div>
-              <div class="s">
-                <small>{{ 'WORKOUT_VIZ.STAT_BLOCKS' | translate }}</small>
-                <b>{{ displayFlatBlocks.length }}</b>
-              </div>
-            </div>
+            @if (sheet) {
+              <app-workout-sheet-summary
+                class="hero-summary"
+                [sheet]="sheet"
+                [tss]="training.estimatedTss"
+                [intensityFactor]="training.estimatedIf"
+                [durationEstimated]="isDurationEstimated()"
+              />
+            }
           </div>
 
           <!-- Blocks list panel -->
@@ -180,25 +170,10 @@
               <span class="eyebrow eyebrow-orange">{{
                 'WORKOUT_VIZ.BLOCKS_STRUCTURE_HEADING' | translate
               }}</span>
-              <div class="panel-hd-actions">
-                <button
-                  class="btn-ghost-mini"
-                  (click)="toggleUnits()"
-                  [disabled]="!hasReferenceValue()"
-                  [title]="'%/' + getSportUnit()"
-                >
-                  {{ displayUnit === 'PERCENT' ? '%' : getSportUnit() }}
-                </button>
-              </div>
             </div>
-            <app-block-steps-list
-              [blocks]="displayBlocks"
-              [displayUnit]="displayUnit"
-              [ftp]="(user$ | async)?.ftp ?? 0"
-              [sportType]="training.sportType"
-              [training]="training"
-              [currentZoneSystem]="zoneSystem"
-            />
+            @if (sheet) {
+              <app-workout-sheet-sets [sections]="sheet.sections" [sport]="sheet.sport" />
+            }
           </div>
         </div>
       }
@@ -211,6 +186,16 @@
               <div class="chart-title">
                 {{ 'WORKOUT_VIZ.CHART_TITLE' | translate }}
                 <small>· {{ 'WORKOUT_VIZ.CHART_SUBTITLE' | translate }}</small>
+              </div>
+              <div class="panel-hd-actions">
+                <button
+                  class="btn-ghost-mini"
+                  (click)="toggleUnits()"
+                  [disabled]="!hasReferenceValue()"
+                  [title]="'%/' + getSportUnit()"
+                >
+                  {{ displayUnit === 'PERCENT' ? '%' : getSportUnit() }}
+                </button>
               </div>
             </div>
 

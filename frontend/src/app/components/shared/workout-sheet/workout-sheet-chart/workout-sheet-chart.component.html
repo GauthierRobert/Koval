@@ -1,0 +1,23 @@
+<figure class="chart">
+  <figcaption>{{ captionKey | translate }}</figcaption>
+  <div class="plot" aria-hidden="true">
+    @for (group of groups; track $index) {
+      <div class="group" [style.flex-grow]="group.weight">
+        @for (bar of group.bars; track $index) {
+          <span
+            class="bar"
+            [style.flex-grow]="bar.weight"
+            [style.height.%]="bar.heightPct"
+            [style.background]="bar.color"
+            [style.clip-path]="bar.clipPath"
+          ></span>
+        }
+      </div>
+    }
+  </div>
+  <div class="labels" aria-hidden="true">
+    @for (group of groups; track $index) {
+      <span [style.flex-grow]="group.weight">{{ group.label }}</span>
+    }
+  </div>
+</figure>

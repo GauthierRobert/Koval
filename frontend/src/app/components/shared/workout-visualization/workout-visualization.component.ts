@@ -39,7 +39,9 @@ import { WorkoutExecutionService } from '../../../services/workout-execution.ser
 import { HttpClient } from '@angular/common/http';
 import { ExportService } from '../../../services/export.service';
 import { TrainingActionModalComponent } from '../training-action-modal/training-action-modal.component';
-import { BlockStepsListComponent } from './block-steps-list/block-steps-list.component';
+import { WorkoutSheetService } from '../workout-sheet/workout-sheet.service';
+import { WorkoutSheetSummaryComponent } from '../workout-sheet/workout-sheet-summary/workout-sheet-summary.component';
+import { WorkoutSheetSetsComponent } from '../workout-sheet/workout-sheet-sets/workout-sheet-sets.component';
 import { WorkoutChartBarComponent } from './workout-chart-bar/workout-chart-bar.component';
 import { FavoriteStarComponent } from '../favorite-star/favorite-star.component';
 import { TrainingTagEditorComponent } from '../training-tag-editor/training-tag-editor.component';
@@ -73,7 +75,8 @@ export interface WorkoutVizStats {
     CommonModule,
     TrainingActionModalComponent,
     TranslatePipe,
-    BlockStepsListComponent,
+    WorkoutSheetSummaryComponent,
+    WorkoutSheetSetsComponent,
     WorkoutChartBarComponent,
     FavoriteStarComponent,
     TrainingTagEditorComponent,
@@ -92,6 +95,7 @@ export class WorkoutVisualizationComponent implements OnChanges {
   private durationService = inject(DurationEstimationService);
   private zoneService = inject(ZoneService);
   private zoneCls = inject(ZoneClassificationService);
+  private sheetService = inject(WorkoutSheetService);
 
   private router = inject(Router);
   private translate = inject(TranslateService);
@@ -124,6 +128,9 @@ export class WorkoutVisualizationComponent implements OnChanges {
       zoneRepartition: this.zoneRepartition(training, zoneSystem),
     })),
   );
+
+  /** Sport-aware read model: headline numbers, split bar and set sheet. */
+  readonly sheet$ = this.sheetService.sheetFor$(this.training$, this.zoneSystem$);
 
   ngOnChanges() {
     this.training$.next(this.training);

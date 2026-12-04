@@ -1,0 +1,175 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.section-hd {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-sm);
+  padding-bottom: var(--space-xs);
+}
+
+h4 {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--text-color);
+}
+
+.meta {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dot {
+  display: inline-block;
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  margin-right: 6px;
+}
+
+.line {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr) 7.5rem 7.5rem 5rem;
+  grid-template-areas: 'reps what target cycle total';
+  gap: var(--space-sm);
+  align-items: start;
+  padding: var(--space-sm) 0;
+  border-top: 1px solid var(--glass-border);
+}
+
+.line.main {
+  background: var(--accent-subtle);
+  border-top-color: transparent;
+  border-radius: var(--radius-sm);
+  padding-inline: var(--space-sm);
+  margin-inline: calc(-1 * var(--space-sm));
+}
+
+.reps {
+  grid-area: reps;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text-color);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.what {
+  grid-area: what;
+  min-width: 0;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-color);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.amount {
+  font-variant-numeric: tabular-nums;
+}
+
+.note {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.note.italic {
+  font-style: italic;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: var(--space-xs);
+}
+
+.chip {
+  font-size: var(--text-xs);
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.target {
+  grid-area: target;
+}
+
+.cycle {
+  grid-area: cycle;
+}
+
+.total {
+  grid-area: total;
+  text-align: right;
+}
+
+.main-val {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-color);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.main-val.muted {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.sub {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sub.warn {
+  color: var(--danger-color);
+}
+
+.children {
+  padding-left: var(--space-lg);
+  border-left: 2px solid var(--glass-border);
+  margin-left: var(--space-md);
+}
+
+@media (max-width: 600px) {
+  .line {
+    grid-template-columns: 2.5rem minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-areas:
+      'reps what what what'
+      '. target cycle total';
+    row-gap: var(--space-xs);
+  }
+
+  .children {
+    padding-left: var(--space-sm);
+    margin-left: var(--space-xs);
+  }
+}

@@ -2255,7 +2255,13 @@
     "HELP_REPEAT": "Répéter un groupe (devient un set modifiable)",
     "HELP_UNITS": "Unités : h, min, s, km, m · @90 = cadence. Séparez avec - , ou +",
     "BACK_TO_ADD": "Revenir à l'ajout de blocs",
-    "LEAVE_CONFIRM": "Vous avez des modifications non enregistrées. Quitter sans enregistrer ?"
+    "LEAVE_CONFIRM": "Vous avez des modifications non enregistrées. Quitter sans enregistrer ?",
+    "PREVIEW_LABEL": "Aperçu du bloc",
+    "QUICK_DURATION": "Durée",
+    "QUICK_DISTANCE": "Distance",
+    "ADVANCED": "Cadence et zone",
+    "SENDOFF_MINUS_5": "Départ 5 secondes plus tôt",
+    "SENDOFF_PLUS_5": "Départ 5 secondes plus tard"
   },
   "PLANS": {
     "PAGE_TITLE": "Plans d'entraînement",
@@ -3430,5 +3436,34 @@
     "FREE": "Libre",
     "PAUSE": "Pause",
     "TRANSITION": "Transition"
+  },
+  "WORKOUT_SHEET": {
+    "STAT_DURATION": "Durée",
+    "STAT_EST_DURATION": "Durée estimée",
+    "STAT_DISTANCE": "Distance totale",
+    "STAT_MAIN_SET": "Corps de séance",
+    "STAT_TSS": "TSS",
+    "STAT_IF": "IF",
+    "SPLIT_LABEL": "Répartition",
+    "STROKE_UNSPECIFIED": "Non précisée",
+    "SECTION_WARMUP": "Échauffement",
+    "SECTION_MAIN": "Corps de séance",
+    "SECTION_COOLDOWN": "Retour au calme",
+    "SECTION_TRANSITION": "Transition",
+    "REF_CYCLING": "FTP",
+    "REF_RUNNING": "seuil",
+    "REF_SWIMMING": "CSS",
+    "CYCLE_SENDOFF": "départ {{time}}",
+    "CYCLE_REST_LEFT": "≈ {{seconds}} s de récup",
+    "CYCLE_NO_REST": "Aucune récup",
+    "CYCLE_REST": "récup {{time}}",
+    "CYCLE_REST_AT": "à {{target}}",
+    "CYCLE_PASSIVE": "passive",
+    "CYCLE_CONTINUOUS": "En continu",
+    "CADENCE_RPM": "{{value}} tr/min",
+    "CADENCE_SPM": "{{value}} spm",
+    "CHART_CAPTION_SWIM": "Largeur = mètres · hauteur = intensité · couleur = nage",
+    "CHART_CAPTION_TIME": "Largeur = temps · hauteur = intensité · couleur = zone",
+    "CHART_CAPTION_BRICK": "Largeur = temps · hauteur = intensité · couleur = sport"
   }
 }

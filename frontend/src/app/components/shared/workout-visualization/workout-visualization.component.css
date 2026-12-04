@@ -160,47 +160,10 @@
   margin: 0;
 }
 
-.stat-row {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
+.hero-summary {
   margin-top: 4px;
   padding-top: 12px;
   border-top: 1px dashed var(--glass-border);
-}
-
-.stat-row .s {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.stat-row .s small {
-  font-size: 9px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: var(--text-dim);
-}
-
-.stat-row .s b {
-  font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--text-color);
-  letter-spacing: -0.02em;
-}
-
-/* ── Generic panel (blocks list & profile chart) ────────── */
-
-.panel {
-  border: 1px solid var(--glass-border);
-  border-radius: 14px;
-  padding: 14px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  position: relative;
 }
 
 .panel-hd {
@@ -629,7 +592,6 @@
     font-size: 12px;
   }
 
-  .stat-row .s b,
   .summary-row .s b {
     font-size: 17px;
   }
@@ -643,7 +605,6 @@
     font-size: 9px;
   }
 
-  .stat-row,
   .summary-row {
     grid-template-columns: repeat(4, 1fr);
     gap: 8px;
@@ -651,7 +612,6 @@
 }
 
 @media (max-width: 480px) {
-  .stat-row,
   .summary-row {
     grid-template-columns: repeat(2, 1fr);
   }

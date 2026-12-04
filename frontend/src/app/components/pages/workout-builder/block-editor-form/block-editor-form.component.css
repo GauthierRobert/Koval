@@ -166,50 +166,20 @@ h3 {
   font-family: var(--font-display);
 }
 
-.sendoff-row {
+.advanced {
+  margin-top: 0.75rem;
+  padding-top: 0.5rem;
+  border-top: 1px dashed var(--glass-border);
+}
+
+.advanced summary {
+  min-height: var(--touch-target-min, 32px);
   display: flex;
   align-items: center;
-  gap: 4px;
-}
-
-.sendoff-row input {
-  flex: 1;
-  text-align: center;
-}
-
-.sendoff-sep {
-  font-weight: 700;
-  color: var(--text-muted, #8e8ea0);
-}
-
-.equipment-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.eq-chip {
-  padding: 4px 8px;
-  border-radius: 12px;
-  font-size: 10px;
+  font-size: var(--text-xs);
   font-weight: 600;
-  text-transform: capitalize;
-  background: transparent;
-  border: 1px solid var(--glass-border, var(--overlay-8));
-  color: var(--text-muted, #8e8ea0);
+  color: var(--text-muted);
   cursor: pointer;
-  transition: all 0.2s var(--ease-spring-gentle);
-}
-
-.eq-chip:hover {
-  border-color: var(--accent-color, #ff9d00);
-  color: var(--accent-text);
-}
-
-.eq-chip.active {
-  background: color-mix(in srgb, var(--accent-color, #ff9d00) 15%, transparent);
-  border-color: var(--accent-color, #ff9d00);
-  color: var(--accent-text);
 }
 
 @media (max-width: 480px) {

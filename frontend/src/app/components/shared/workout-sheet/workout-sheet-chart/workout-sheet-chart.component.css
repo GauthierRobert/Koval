@@ -1,0 +1,52 @@
+.chart {
+  margin: 0;
+  padding: var(--space-md) var(--space-md) var(--space-sm);
+  background: var(--surface-elevated);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+}
+
+figcaption {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  margin-bottom: var(--space-sm);
+}
+
+.plot,
+.labels {
+  display: flex;
+  gap: 6px;
+}
+
+.plot {
+  align-items: flex-end;
+  height: 110px;
+  border-bottom: 1px solid var(--overlay-15);
+}
+
+.group {
+  flex-basis: 0;
+  min-width: 2px;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.bar {
+  flex-basis: 0;
+  min-width: 1px;
+  border-radius: 3px 3px 0 0;
+}
+
+.labels span {
+  flex-basis: 0;
+  min-width: 2px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: clip;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  padding-top: 4px;
+}

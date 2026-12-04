@@ -1,0 +1,84 @@
+:host {
+  display: block;
+}
+
+.form-field {
+  margin-bottom: var(--space-sm);
+}
+
+.field-label {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 3px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.chip {
+  min-height: var(--touch-target-min, 32px);
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--glass-border);
+  background: transparent;
+  color: var(--text-color);
+  font-size: var(--text-xs);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+
+.chip:hover {
+  background: var(--surface-hover);
+}
+
+.chip.active {
+  background: var(--accent-subtle);
+  border-color: var(--accent-border);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.chip:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.sendoff-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.sendoff-row input {
+  width: 4rem;
+  padding: 6px 8px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sm);
+  background: var(--overlay-5);
+  color: var(--text-color);
+  font-size: 13px;
+  text-align: center;
+}
+
+.sendoff-row input:focus {
+  border-color: var(--accent-color);
+  outline: none;
+}
+
+.sendoff-sep {
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.step {
+  font-variant-numeric: tabular-nums;
+}

@@ -18,7 +18,7 @@ import { AuthService } from '../../../../services/auth.service';
 import { DurationEstimationService } from '../../../../services/duration-estimation.service';
 import { ResponsiveService } from '../../../../services/responsive.service';
 import { ZoneSystem } from '../../../../services/zone';
-import { formatPace as sharedFormatPace } from '../../format/format.utils';
+import { intensityValueFromUser } from '../workout-visualization.utils';
 import { getBlockColor as sharedGetBlockColor } from '../../block-helpers/block-helpers';
 import { SwimMetaChipsComponent } from '../../swim-meta/swim-meta-chips.component';
 import { SetMarkComponent } from '../set-mark/set-mark.component';
@@ -155,6 +155,7 @@ export class WorkoutChartBarComponent implements AfterViewInit, OnDestroy {
 
   getBlockWidth(block: WorkoutBlock): number {
     if (!this.training) return 0;
+    if (this.sportType === 'SWIMMING') return this.swimBlockWidth(block);
     const totalDuration = this.getNumericalTotalDuration();
     if (totalDuration === 0) return 0;
     return (this.getEstimatedBlockDuration(block) / totalDuration) * 100;
@@ -170,6 +171,28 @@ export class WorkoutChartBarComponent implements AfterViewInit, OnDestroy {
       this.pauseIntensitiesCache = pauseBarIntensities(this.blocks);
     }
     return this.pauseIntensitiesCache;
+  }
+
+  /** Swims are written in metres: bars are sized by distance and pool rest is a thin gap. */
+  private swimBlockWidth(block: WorkoutBlock): number {
+    const blocks = this.displayFlatBlocks;
+    const restCount = blocks.filter((b) => this.isPoolRest(b)).length;
+    const meters = blocks
+      .filter((b) => !this.isPoolRest(b))
+      .reduce((acc, b) => acc + this.estimatedMeters(b), 0);
+    if (meters === 0) return 0;
+    const restShare = Math.min(0.15, restCount * 0.006);
+    if (this.isPoolRest(block)) return (restShare * 100) / Math.max(restCount, 1);
+    return (this.estimatedMeters(block) / meters) * (1 - restShare) * 100;
+  }
+
+  private isPoolRest(block: WorkoutBlock): boolean {
+    return block.type === 'PAUSE' || (!block.distanceMeters && block.label === 'Active Rest');
+  }
+
+  private estimatedMeters(block: WorkoutBlock): number {
+    if (!this.training) return 0;
+    return this.durationService.estimateDistance(block, this.training, this.currentZoneSystem);
   }
 
   getBlockHeight(block: WorkoutBlock, index?: number): number {
@@ -288,30 +311,8 @@ export class WorkoutChartBarComponent implements AfterViewInit, OnDestroy {
   }
 
   calculateIntensityValue(percent: number | undefined): string {
-    if (percent === undefined || percent === 0 || !this.training) return '-';
-
-    const user = this.authService.currentUser;
-
-    if (this.training.sportType === 'CYCLING') {
-      if (!user?.ftp) return `${percent}%`;
-      return Math.round((percent * user.ftp) / 100).toString() + 'W';
-    }
-
-    if (this.training.sportType === 'RUNNING') {
-      if (!user?.functionalThresholdPace) return `${percent}%`;
-      const secondsPerKm = user.functionalThresholdPace / (percent / 100);
-      if (!isFinite(secondsPerKm)) return '-';
-      return sharedFormatPace(secondsPerKm) + '/km';
-    }
-
-    if (this.training.sportType === 'SWIMMING') {
-      if (!user?.criticalSwimSpeed) return `${percent}%`;
-      const secondsPer100m = user.criticalSwimSpeed / (percent / 100);
-      if (!isFinite(secondsPer100m)) return '-';
-      return sharedFormatPace(secondsPer100m) + '/100m';
-    }
-
-    return percent.toString() + '%';
+    if (!this.training) return '-';
+    return intensityValueFromUser(percent, this.training, this.authService.currentUser);
   }
 
   formatBlockDurationOrDistance(block: WorkoutBlock): string {

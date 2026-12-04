@@ -1,0 +1,118 @@
+@for (section of sections; track $index) {
+  @let legSport = lineSport(section);
+  <section class="section">
+    <header class="section-hd">
+      <h4>
+        <span class="dot" [style.background]="section.color"></span>
+        {{ sectionKey(section) | translate }}
+      </h4>
+      <span class="meta">{{ section.meta }}</span>
+    </header>
+    @for (line of section.lines; track $index) {
+      <ng-container
+        [ngTemplateOutlet]="lineTpl"
+        [ngTemplateOutletContext]="{
+          line: line,
+          sport: legSport,
+          main: isHighlighted(section),
+          transition: section.kind === 'TRANSITION',
+        }"
+      />
+    }
+  </section>
+}
+
+<ng-template #lineTpl let-line="line" let-sport="sport" let-main="main" let-transition="transition">
+  <div class="line" [class.main]="main">
+    <span class="reps">{{ transition ? '' : line.reps + ' ×' }}</span>
+
+    <div class="what">
+      <div class="title">
+        <span class="dot" [style.background]="line.color"></span>
+        <span class="amount">{{ line.amount }}</span>
+        @if (line.strokeKey) {
+          {{ line.strokeKey | translate }}
+        } @else if (line.label) {
+          {{ line.label }}
+        } @else {
+          {{ line.typeKey | translate }}
+        }
+      </div>
+      @if (line.strokeKey && line.label) {
+        <div class="note">{{ line.label }}</div>
+      }
+      @if (line.description) {
+        <div class="note" [class.italic]="line.italic">{{ line.description }}</div>
+      }
+      @if (line.equipment.length || line.cadence) {
+        <div class="chips">
+          @for (item of line.equipment; track item) {
+            <span class="chip">{{ 'SWIM_EQUIPMENT.' + item | translate }}</span>
+          }
+          @if (line.cadence) {
+            <span class="chip">{{
+              (sport === 'CYCLING' ? 'WORKOUT_SHEET.CADENCE_RPM' : 'WORKOUT_SHEET.CADENCE_SPM')
+                | translate: { value: line.cadence }
+            }}</span>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="col target">
+      <span class="main-val">{{ line.target || line.targetPct }}</span>
+      @if (line.target && line.targetPct) {
+        <span class="sub">{{ line.targetPct }} {{ 'WORKOUT_SHEET.REF_' + sport | translate }}</span>
+      }
+    </div>
+
+    <div class="col cycle">
+      @switch (line.cycle.kind) {
+        @case ('SENDOFF') {
+          <span class="main-val">{{
+            'WORKOUT_SHEET.CYCLE_SENDOFF' | translate: { time: line.cycle.time }
+          }}</span>
+          @if (line.cycle.restSeconds !== null) {
+            <span class="sub" [class.warn]="line.cycle.restSeconds < 0">{{
+              line.cycle.restSeconds < 0
+                ? ('WORKOUT_SHEET.CYCLE_NO_REST' | translate)
+                : ('WORKOUT_SHEET.CYCLE_REST_LEFT' | translate: { seconds: line.cycle.restSeconds })
+            }}</span>
+          }
+        }
+        @case ('REST') {
+          <span class="main-val">{{
+            'WORKOUT_SHEET.CYCLE_REST' | translate: { time: line.cycle.time }
+          }}</span>
+          <span class="sub">{{
+            line.cycle.restTarget
+              ? ('WORKOUT_SHEET.CYCLE_REST_AT' | translate: { target: line.cycle.restTarget })
+              : ('WORKOUT_SHEET.CYCLE_PASSIVE' | translate)
+          }}</span>
+        }
+        @case ('CONTINUOUS') {
+          <span class="main-val">{{ line.cycle.time }}</span>
+          <span class="sub">{{ 'WORKOUT_SHEET.CYCLE_CONTINUOUS' | translate }}</span>
+        }
+      }
+    </div>
+
+    <div class="col total">
+      <span class="main-val muted">{{ line.total }}</span>
+      @if (line.totalSub) {
+        <span class="sub">{{ line.totalSub }}</span>
+      }
+    </div>
+  </div>
+
+  @if (line.children.length) {
+    <div class="children">
+      @for (child of line.children; track $index) {
+        <ng-container
+          [ngTemplateOutlet]="lineTpl"
+          [ngTemplateOutletContext]="{ line: child, sport: sport, main: false, transition: false }"
+        />
+      }
+    </div>
+  }
+</ng-template>
