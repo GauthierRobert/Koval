@@ -33,8 +33,6 @@
 }
 
 @media (min-width: 769px) {
-  .desktop-collapsed .sidebar-header,
-  .desktop-collapsed .sync-result,
   .desktop-collapsed .import-error,
   .desktop-collapsed .filter-bar,
   .desktop-collapsed .inactivity-row,
@@ -81,6 +79,25 @@
   .desktop-collapsed .week-rail-label {
     display: block;
     white-space: nowrap;
+  }
+
+  /* The rail keeps the add/import actions (Strava, manual, FIT) stacked; list-only tools
+     (filters, CSV export) come back when the list is expanded. */
+  .desktop-collapsed .sidebar-header {
+    justify-content: center;
+    padding: var(--space-sm) 0;
+    border-bottom: 1px solid var(--glass-border);
+  }
+
+  .desktop-collapsed .sidebar-title,
+  .desktop-collapsed .rail-hidden {
+    display: none;
+  }
+
+  .desktop-collapsed .sidebar-actions {
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
   }
 }
 
@@ -134,66 +151,6 @@
   cursor: not-allowed;
 }
 
-.icon-btn.strava-btn {
-  background: color-mix(in oklch, var(--strava-color) 8%, transparent);
-  border-color: transparent;
-  color: var(--strava-color);
-}
-
-.icon-btn.strava-btn:hover:not(:disabled) {
-  background: color-mix(in oklch, var(--strava-color) 15%, transparent);
-  border-color: color-mix(in oklch, var(--strava-color) 25%, transparent);
-}
-
-.strava-import-wrapper {
-  position: relative;
-  display: inline-flex;
-}
-
-.strava-range-menu {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  min-width: 160px;
-  background: var(--surface-color, var(--bg-elevated, #1c1f24));
-  border: 1px solid var(--glass-border);
-  border-radius: 10px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-  padding: 4px;
-  z-index: 50;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.strava-range-item {
-  appearance: none;
-  background: transparent;
-  border: none;
-  color: var(--text-color);
-  text-align: left;
-  padding: 8px 12px;
-  border-radius: 6px;
-  font-size: var(--text-sm);
-  cursor: pointer;
-  transition: background 0.15s ease;
-}
-
-.strava-range-item:hover,
-.strava-range-item:focus-visible {
-  background: var(--accent-subtle);
-  color: var(--accent-text);
-  outline: none;
-}
-
-@media (max-width: 640px) {
-  .strava-range-menu {
-    right: auto;
-    left: 0;
-    min-width: 180px;
-  }
-}
-
 @keyframes spin {
   to {
     transform: rotate(360deg);
@@ -201,24 +158,6 @@
 }
 .spin {
   animation: spin 1s linear infinite;
-}
-
-.sync-result {
-  margin: 8px 12px;
-  padding: 8px 12px;
-  background: var(--success-subtle);
-  border: 1px solid var(--success-border);
-  border-radius: var(--radius-sm);
-  color: var(--success-color);
-  font-size: 11px;
-  font-weight: 600;
-  flex-shrink: 0;
-}
-
-.sync-result.sync-empty {
-  background: var(--surface-elevated);
-  border-color: var(--overlay-10);
-  color: var(--text-muted);
 }
 
 .fit-input {
@@ -1019,6 +958,11 @@
 
 .import-cta:hover:not(:disabled) {
   filter: brightness(1.1);
+}
+
+.empty-cta {
+  justify-content: center;
+  margin-top: var(--space-md);
 }
 
 .import-cta:disabled {

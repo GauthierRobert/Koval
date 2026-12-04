@@ -259,7 +259,7 @@ export class ConnectedAppsModalComponent implements OnInit, OnDestroy {
       .connectWrite()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        error: (err) => this.reportConnectError(err, 'Nolio workout push'),
+        error: (err) => this.reportConnectError(err, 'Nolio'),
       });
   }
 
