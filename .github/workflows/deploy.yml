@@ -61,7 +61,12 @@ jobs:
           PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
         run: |
           optional=""
-          for name in POLAR_WEBHOOK_SECRET SUUNTO_WEBHOOK_SECRET TOKEN_ENCRYPTION_KEY NOLIO_WEBHOOK_SECRET; do
+          for name in \
+            TOKEN_ENCRYPTION_KEY \
+            POLAR_CLIENT_ID POLAR_CLIENT_SECRET POLAR_WEBHOOK_SECRET \
+            NOLIO_CLIENT_ID NOLIO_CLIENT_SECRET NOLIO_WEBHOOK_SECRET \
+            GARMIN_CONSUMER_KEY GARMIN_CONSUMER_SECRET GARMIN_REDIRECT_URI \
+            SUUNTO_CLIENT_ID SUUNTO_CLIENT_SECRET SUUNTO_REDIRECT_URI SUUNTO_SUBSCRIPTION_KEY SUUNTO_WEBHOOK_SECRET; do
             if gcloud secrets describe "$name" --project "$PROJECT_ID" >/dev/null 2>&1; then
               optional+="$name=$name:latest"$'\n'
             else
@@ -84,11 +89,7 @@ jobs:
           GOOGLE_CLIENT_SECRET=GOOGLE_CLIENT_SECRET:latest
           GOOGLE_REDIRECT_URI=GOOGLE_REDIRECT_URI:latest
           GOOGLE_MOBILE_CALLBACK_URI=GOOGLE_MOBILE_CALLBACK_URI:latest
-          POLAR_CLIENT_ID=POLAR_CLIENT_ID:latest
-          POLAR_CLIENT_SECRET=POLAR_CLIENT_SECRET:latest
           POLAR_REDIRECT_URI=POLAR_REDIRECT_URI:latest
-          NOLIO_CLIENT_ID=NOLIO_CLIENT_ID:latest
-          NOLIO_CLIENT_SECRET=NOLIO_CLIENT_SECRET:latest
           NOLIO_REDIRECT_URI=NOLIO_REDIRECT_URI:latest
           ADMIN_SECRET=ADMIN_SECRET:latest
           FIREBASE_SERVICE_ACCOUNT_JSON=FIREBASE_SERVICE_ACCOUNT_JSON:latest
@@ -111,6 +112,8 @@ jobs:
             GCS_MEDIA_ENABLED=true
             GCS_MEDIA_BUCKET=${{ secrets.GCS_MEDIA_BUCKET }}
             GCS_MEDIA_SIGNER_SA=${{ secrets.GCS_MEDIA_SIGNER_SA }}
+            OAUTH_ISSUER=${{ vars.BACKEND_URL }}
+            OAUTH_FRONTEND_URL=${{ vars.FRONTEND_URL }}
           secrets: ${{ steps.secrets.outputs.list }}
           flags: >-
             --allow-unauthenticated
@@ -142,6 +145,7 @@ jobs:
         working-directory: frontend
         run: npm run build -- --configuration production
         env:
+          API_URL: ${{ vars.BACKEND_URL }}
           FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
           FIREBASE_AUTH_DOMAIN: ${{ secrets.FIREBASE_AUTH_DOMAIN }}
           FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
