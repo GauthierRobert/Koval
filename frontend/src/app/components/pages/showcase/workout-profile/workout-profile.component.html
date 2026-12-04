@@ -1,0 +1,61 @@
+<figure class="profile">
+  <figcaption class="profile__head">
+    <span class="profile__title">{{ 'SHOWCASE.PROFILE_TITLE' | translate }}</span>
+    <span class="profile__notation">wu 12′ · 4×(8′ @ 105%, 4′ @ 55%) · 10′ @ 88% · cd 10′</span>
+  </figcaption>
+
+  <div class="profile__plot" role="img" [attr.aria-label]="'SHOWCASE.PROFILE_ALT' | translate">
+    <div class="profile__ftp" [style.bottom.%]="ftpLinePct" aria-hidden="true">
+      <span>FTP</span>
+    </div>
+    <div
+      class="profile__bracket"
+      [style.left.%]="mainSet.leftPct"
+      [style.width.%]="mainSet.widthPct"
+      aria-hidden="true"
+    >
+      <span>4 × 8′ @ 105%</span>
+    </div>
+    <div class="profile__bars" aria-hidden="true">
+      @for (bar of bars; track $index) {
+        <span
+          [class]="'profile__bar profile__bar--z' + bar.zone"
+          [style.flex-grow]="bar.flex"
+          [style.height.%]="bar.heightPct"
+          [style.clip-path]="bar.clipPath"
+          [style.animation-delay.ms]="bar.delayMs"
+          [attr.title]="bar.title"
+        ></span>
+      }
+    </div>
+  </div>
+
+  <div class="profile__axis" aria-hidden="true">
+    @for (tick of ticks; track tick.label) {
+      <span class="profile__tick" [style.left.%]="tick.leftPct">{{ tick.label }}</span>
+    }
+  </div>
+
+  <dl class="profile__metrics">
+    <div>
+      <dt>{{ 'SHOWCASE.METRIC_DURATION' | translate }}</dt>
+      <dd>{{ duration }}</dd>
+    </div>
+    <div>
+      <dt>TSS</dt>
+      <dd>{{ tss | number: '1.0-0' }}</dd>
+    </div>
+    <div>
+      <dt>IF</dt>
+      <dd>{{ intensity | number: '1.2-2' }}</dd>
+    </div>
+    <div>
+      <dt>NP</dt>
+      <dd>{{ normalizedPower | number: '1.0-0' }}<small>W</small></dd>
+    </div>
+    <div>
+      <dt>FTP</dt>
+      <dd>{{ ftp }}<small>W</small></dd>
+    </div>
+  </dl>
+</figure>
