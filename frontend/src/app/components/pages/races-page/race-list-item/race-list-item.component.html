@@ -1,0 +1,80 @@
+@let r = race();
+<button
+  type="button"
+  class="item"
+  [class.is-selected]="selected()"
+  [attr.aria-current]="selected() ? 'true' : null"
+  (click)="pick.emit(r)"
+>
+  <span class="item__date" aria-hidden="true">
+    @if (date(); as d) {
+      <span class="item__mon">{{ d | date: 'MMM' : undefined : locale }}</span>
+      <span class="item__day">{{ d | date: 'd' }}</span>
+    } @else {
+      <span class="item__day">?</span>
+    }
+  </span>
+
+  <span class="item__body">
+    <span class="item__title">
+      <span class="item__name">{{ r.title }}</span>
+      @if (r.verified) {
+        <svg
+          class="item__verified"
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          role="img"
+          [attr.aria-label]="'RACES.VERIFIED_TITLE' | translate"
+        >
+          <path d="M20 6 9 17l-5-5" />
+        </svg>
+      }
+    </span>
+    <span class="ui-meta item__meta">
+      <span>
+        <app-sport-icon [sport]="icon()" [size]="13" />
+        {{ r.location || r.country || ('RACES.COUNTRY_UNKNOWN' | translate) }}
+      </span>
+      @if (r.distance) {
+        <span>{{ r.distance }}</span>
+      } @else if (r.bikeDistanceM || r.runDistanceM || r.swimDistanceM) {
+        <span
+          >{{
+            formatKm((r.swimDistanceM ?? 0) + (r.bikeDistanceM ?? 0) + (r.runDistanceM ?? 0))
+          }}
+          km</span
+        >
+      }
+      @if (r.elevationGainM) {
+        <span class="desktop-only">↑ {{ r.elevationGainM }} m</span>
+      }
+    </span>
+  </span>
+
+  <span class="item__side">
+    @let d = days();
+    @if (d !== null && d >= 0) {
+      <span class="item__when" [class.is-soon]="d <= 14">
+        {{ d === 0 ? ('RACES.TODAY' | translate) : ('RACES.IN_DAYS' | translate: { days: d }) }}
+      </span>
+    }
+    <span class="item__tags">
+      @if (inGoals()) {
+        <span class="ui-tag ui-tag--accent">{{ 'RACES.TAG_IN_GOALS' | translate }}</span>
+      }
+      <span
+        class="ui-tag"
+        [class.ui-tag--success]="gpx().count === gpx().total"
+        [attr.title]="
+          'RACES.GPX_TRACES_TITLE' | translate: { count: gpx().count, total: gpx().total }
+        "
+      >
+        GPX {{ gpx().count }}/{{ gpx().total }}
+      </span>
+    </span>
+  </span>
+</button>

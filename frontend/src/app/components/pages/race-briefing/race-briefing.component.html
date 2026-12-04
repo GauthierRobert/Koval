@@ -1,224 +1,136 @@
-<div class="briefing-page">
-  @if (state$ | async; as s) {
-    @if (s.error) {
-      <div class="briefing-error glass">
-        <h2>{{ 'RACE_BRIEFING.ERROR_TITLE' | translate }}</h2>
-        <p>{{ 'RACE_BRIEFING.ERROR_HINT' | translate }}</p>
-        <button class="briefing-btn" (click)="back()">{{ 'COMMON.BACK' | translate }}</button>
-      </div>
-    } @else if (s.briefing; as b) {
-      <!-- Top action bar — hidden in print -->
-      <div class="briefing-toolbar no-print">
-        <button class="briefing-btn briefing-btn--ghost" (click)="back()">
-          ← {{ 'COMMON.BACK' | translate }}
-        </button>
-        <div class="briefing-toolbar-title">{{ 'RACE_BRIEFING.PAGE_TITLE' | translate }}</div>
-        <button class="briefing-btn briefing-btn--primary" (click)="print()">
-          🖨 {{ 'RACE_BRIEFING.BTN_PRINT' | translate }}
-        </button>
-      </div>
+@let s = state$ | async;
+<div class="briefing">
+  <div class="toolbar no-print">
+    <button type="button" class="btn-ghost-neutral toolbar__back" (click)="back()">
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        aria-hidden="true"
+      >
+        <path d="m15 18-6-6 6-6" />
+      </svg>
+      {{ 'COMMON.BACK' | translate }}
+    </button>
+    @if (s?.briefing) {
+      <button
+        type="button"
+        class="btn-ghost-neutral toolbar__print"
+        [attr.aria-label]="'RACE_BRIEFING.BTN_PRINT' | translate"
+        (click)="print()"
+      >
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          aria-hidden="true"
+        >
+          <path d="M6 9V2h12v7" />
+          <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+          <path d="M6 14h12v8H6z" />
+        </svg>
+        <span class="desktop-only">{{ 'RACE_BRIEFING.BTN_PRINT' | translate }}</span>
+      </button>
+    }
+  </div>
 
-      <article class="briefing-sheet">
-        <!-- Header -->
-        <header class="bf-header">
-          <div class="bf-eyebrow">{{ 'RACE_BRIEFING.EYEBROW' | translate }}</div>
-          <h1 class="bf-title">{{ b.race.title }}</h1>
-          <div class="bf-meta">
-            @if (b.race.scheduledDate) {
-              <span class="bf-meta-item bf-date">{{
-                b.race.scheduledDate | date: 'fullDate'
-              }}</span>
-            }
-            @if (b.race.location) {
-              <span class="bf-meta-item"
-                >📍 {{ b.race.location }}{{ b.race.country ? ', ' + b.race.country : '' }}</span
-              >
-            }
-            @if (b.race.sport) {
-              <span class="bf-meta-item bf-pill">{{ 'SPORT.' + b.race.sport | translate }}</span>
-            }
-            @if (b.race.distance) {
-              <span class="bf-meta-item">{{ b.race.distance }}</span>
-            }
+  @if (s) {
+    @if (s.briefing; as b) {
+      <article class="sheet">
+        <header class="hero">
+          <div class="hero__text">
+            <p class="hero__eyebrow">
+              <app-sport-icon [sport]="sportIcon(b.race.sport)" [size]="14" />
+              {{ 'RACE_BRIEFING.EYEBROW' | translate }}
+            </p>
+            <h1 class="hero__title">{{ b.race.title }}</h1>
+            <ul class="ui-meta hero__meta">
+              @if (b.race.scheduledDate) {
+                <li>{{ b.race.scheduledDate | date: 'fullDate' : undefined : locale() }}</li>
+              }
+              @if (b.race.location || b.race.country) {
+                <li>
+                  {{ b.race.location }}{{ b.race.location && b.race.country ? ', ' : ''
+                  }}{{ b.race.country }}
+                </li>
+              }
+              @if (b.race.distance) {
+                <li>{{ b.race.distance }}</li>
+              }
+            </ul>
           </div>
-          @if (b.race.description) {
-            <p class="bf-desc">{{ b.race.description }}</p>
+          @if (s.countdown !== null) {
+            <div class="countdown" [class.is-today]="s.countdown === 0">
+              @if (s.countdown === 0) {
+                <span class="countdown__value">{{ 'RACE_BRIEFING.RACE_DAY' | translate }}</span>
+              } @else {
+                <span class="countdown__value">{{ s.countdown }}</span>
+                <span class="countdown__label">{{
+                  (s.countdown === 1 ? 'RACE_BRIEFING.DAY_TO_GO' : 'RACE_BRIEFING.DAYS_TO_GO')
+                    | translate
+                }}</span>
+              }
+            </div>
           }
         </header>
 
-        <!-- Course summary per discipline -->
-        @if (b.courses.length) {
-          <section class="bf-section">
-            <h2 class="bf-section-title">{{ 'RACE_BRIEFING.SECTION_COURSE' | translate }}</h2>
-            <div class="bf-course-grid">
-              @for (course of b.courses; track course.discipline) {
-                <div class="bf-course-card">
-                  <div class="bf-course-head">
-                    <span class="bf-course-icon">
-                      @switch (course.discipline) {
-                        @case ('swim') {
-                          🏊
-                        }
-                        @case ('bike') {
-                          🚴
-                        }
-                        @case ('run') {
-                          🏃
-                        }
-                        @default {
-                          ·
-                        }
-                      }
-                    </span>
-                    <span class="bf-course-name">{{ disciplineLabel(course.discipline) }}</span>
-                  </div>
-                  <div class="bf-course-stats">
-                    <div class="bf-stat">
-                      <span class="bf-stat-label">{{
-                        'RACE_BRIEFING.STAT_DISTANCE' | translate
-                      }}</span>
-                      <span class="bf-stat-value">{{ formatDistance(course.distanceM) }}</span>
-                    </div>
-                    <div class="bf-stat">
-                      <span class="bf-stat-label">{{ 'RACE_BRIEFING.STAT_GAIN' | translate }}</span>
-                      <span class="bf-stat-value"
-                        >↑ {{ formatElevation(course.elevationGainM) }}</span
-                      >
-                    </div>
-                    <div class="bf-stat">
-                      <span class="bf-stat-label">{{
-                        'RACE_BRIEFING.STAT_MAX_GRADE' | translate
-                      }}</span>
-                      <span class="bf-stat-value">{{
-                        formatGradient(course.maxGradientPercent)
-                      }}</span>
-                    </div>
-                  </div>
-                  @if (course.keySegments.length) {
-                    <div class="bf-segments">
-                      <div class="bf-segments-label">
-                        {{ 'RACE_BRIEFING.KEY_SEGMENTS' | translate }}
-                      </div>
-                      <ul class="bf-segments-list">
-                        @for (seg of course.keySegments; track seg.startDistanceM) {
-                          <li>
-                            <span class="bf-seg-marker"
-                              >@ km {{ (seg.startDistanceM / 1000).toFixed(1) }}</span
-                            >
-                            <span class="bf-seg-label">{{ seg.label }}</span>
-                            <span class="bf-seg-detail"
-                              >{{ formatGradient(seg.gradientPercent) }} · ↑
-                              {{ formatElevation(seg.elevationGainM) }}</span
-                            >
-                          </li>
-                        }
-                      </ul>
-                    </div>
-                  }
-                </div>
-              }
-            </div>
-          </section>
+        @if (b.race.description) {
+          <p class="hero__desc">{{ b.race.description }}</p>
         }
 
-        <!-- Weather -->
-        @if (b.weather) {
-          <section class="bf-section">
-            <h2 class="bf-section-title">{{ 'RACE_BRIEFING.SECTION_WEATHER' | translate }}</h2>
-            @if (b.weather.warning) {
-              <p class="bf-weather-warning">{{ b.weather.warning }}</p>
-            } @else if (raceHours(b.weather.hourly).length) {
-              <div class="bf-weather-strip">
-                @for (h of raceHours(b.weather.hourly); track h.time) {
-                  <div class="bf-weather-hour">
-                    <div class="bf-w-hour">{{ h.time.slice(11, 16) }}</div>
-                    <div class="bf-w-icon">{{ weatherIcon(h.weatherCode) }}</div>
-                    <div class="bf-w-temp">{{ h.temperatureC?.toFixed(0) }}°</div>
-                    <div class="bf-w-secondary">
-                      <span [title]="'RACE_BRIEFING.WIND_TITLE' | translate"
-                        >💨 {{ h.windSpeedKmh?.toFixed(0) }} km/h</span
-                      >
-                      @if ((h.precipitationMm ?? 0) > 0) {
-                        <span [title]="'RACE_BRIEFING.PRECIPITATION_TITLE' | translate"
-                          >💧 {{ h.precipitationMm?.toFixed(1) }} mm</span
-                        >
-                      }
-                    </div>
-                  </div>
-                }
-              </div>
-            } @else {
-              <p class="bf-weather-empty">{{ 'RACE_BRIEFING.WEATHER_UNAVAILABLE' | translate }}</p>
-            }
-            <div class="bf-source">
-              {{ 'RACE_BRIEFING.WEATHER_SOURCE' | translate }} · {{ b.weather.source }}
-            </div>
-          </section>
-        }
+        <div class="grid">
+          @if (b.courses.length) {
+            <app-briefing-course class="section section--wide" [courses]="b.courses" />
+          }
+          @if (b.weather) {
+            <app-briefing-weather class="section section--wide" [weather]="b.weather" />
+          }
+          @if (b.targetZones.length) {
+            <app-briefing-zones class="section" [targets]="b.targetZones" />
+          }
+          @if (b.gear.groups.length) {
+            <app-briefing-gear
+              class="section"
+              [class.section--wide]="!b.targetZones.length"
+              [raceId]="b.race.id"
+              [groups]="b.gear.groups"
+            />
+          }
+        </div>
 
-        <!-- Target zones -->
-        @if (b.targetZones.length) {
-          <section class="bf-section">
-            <h2 class="bf-section-title">{{ 'RACE_BRIEFING.SECTION_ZONES' | translate }}</h2>
-            <div class="bf-zones-grid">
-              @for (target of b.targetZones; track target.sportType) {
-                <div class="bf-zones-block">
-                  <div class="bf-zones-head">
-                    <span class="bf-zones-sport">{{
-                      'SPORT.' + target.sportType | translate
-                    }}</span>
-                    <span class="bf-zones-ref">
-                      {{ target.referenceName ?? target.referenceType }}
-                      {{ target.referenceUnit ? '(' + target.referenceUnit + ')' : '' }}
-                    </span>
-                  </div>
-                  <ul class="bf-zone-rows">
-                    @for (z of target.zones; track z.label) {
-                      <li class="bf-zone-row">
-                        <span class="bf-zone-label">{{ z.label }}</span>
-                        <span class="bf-zone-range">{{ z.low }}–{{ z.high }}</span>
-                        <span class="bf-zone-bar">
-                          <span class="bf-zone-fill" [style]="zoneBarStyle(z)"></span>
-                        </span>
-                      </li>
-                    }
-                  </ul>
-                </div>
-              }
-            </div>
-          </section>
-        }
-
-        <!-- Gear checklist -->
-        <section class="bf-section bf-section--gear">
-          <h2 class="bf-section-title">{{ 'RACE_BRIEFING.SECTION_GEAR' | translate }}</h2>
-          <div class="bf-gear-grid">
-            @for (group of b.gear.groups; track group.name) {
-              <div class="bf-gear-block">
-                <h3 class="bf-gear-title">{{ group.name }}</h3>
-                <ul class="bf-gear-list">
-                  @for (item of group.items; track item) {
-                    <li><span class="bf-checkbox" aria-hidden="true"></span>{{ item }}</li>
-                  }
-                </ul>
-              </div>
-            }
-          </div>
-        </section>
-
-        <!-- Footer -->
-        <footer class="bf-footer no-print-fade">
-          <span
-            >{{ 'RACE_BRIEFING.GENERATED' | translate }} ·
-            {{ b.generatedAt | date: 'medium' }}</span
-          >
+        <footer class="foot">
+          <span>
+            {{ 'RACE_BRIEFING.GENERATED' | translate }}
+            {{ b.generatedAt | date: 'medium' : undefined : locale() }}
+          </span>
           @if (b.race.website) {
-            <span class="bf-footer-link">{{ b.race.website }}</span>
+            <a [href]="b.race.website" target="_blank" rel="noopener noreferrer">
+              {{ b.race.website }}
+            </a>
           }
         </footer>
       </article>
     } @else {
-      <div class="briefing-loading">{{ 'RACE_BRIEFING.LOADING' | translate }}</div>
+      <div class="error" role="alert">
+        <h1 class="error__title">{{ 'RACE_BRIEFING.ERROR_TITLE' | translate }}</h1>
+        <p>{{ 'RACE_BRIEFING.ERROR_HINT' | translate }}</p>
+        <a class="btn-primary" routerLink="/races">{{
+          'RACE_BRIEFING.BTN_ALL_RACES' | translate
+        }}</a>
+      </div>
     }
+  } @else {
+    <div class="loading" role="status" [attr.aria-label]="'RACE_BRIEFING.LOADING' | translate">
+      <span class="skeleton loading__title"></span>
+      <span class="skeleton loading__meta"></span>
+      <span class="skeleton loading__card"></span>
+      <span class="skeleton loading__card"></span>
+    </div>
   }
 </div>

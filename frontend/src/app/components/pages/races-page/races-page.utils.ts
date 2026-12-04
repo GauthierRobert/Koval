@@ -57,35 +57,12 @@ export const DISTANCE_PRESETS_BY_SPORT: Record<string, RacesDistancePreset[]> = 
   OTHER: [],
 };
 
-const MONTHS = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'];
-
-/** Returns the i18n key of the month abbreviation (RACES.MONTH_xx), or '—' when unknown. */
-export function monthAbbr(iso?: string): string {
-  const mm = iso && iso.length >= 7 ? iso.slice(5, 7) : '';
-  return MONTHS.includes(mm) ? `RACES.MONTH_${mm}` : '—';
-}
-
-export function domDay(iso?: string): string {
-  if (!iso || iso.length < 10) return '–';
-  return parseInt(iso.slice(8, 10), 10).toString();
-}
-
-export function shortYear(iso?: string): string {
-  if (!iso || iso.length < 4) return '';
-  return iso.slice(2, 4);
-}
-
 export function daysUntil(iso?: string): number | null {
   if (!iso) return null;
   const target = new Date(iso + 'T00:00:00').getTime();
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   return Math.round((target - today.getTime()) / (1000 * 60 * 60 * 24));
-}
-
-export function isPast(race: Race): boolean {
-  const d = daysUntil(race.scheduledDate);
-  return d !== null && d < 0;
 }
 
 export function formatKm(meters?: number): string {
@@ -97,15 +74,6 @@ export function totalDistanceKm(race: Race): string {
   const total =
     ((race.swimDistanceM ?? 0) + (race.bikeDistanceM ?? 0) + (race.runDistanceM ?? 0)) / 1000;
   return total > 0 ? total.toFixed(1) : '—';
-}
-
-export function countryFlag(code?: string): string {
-  if (!code || code.length !== 2) return '';
-  const A = 0x1f1e6;
-  return (
-    String.fromCodePoint(A + code.toUpperCase().charCodeAt(0) - 65) +
-    String.fromCodePoint(A + code.toUpperCase().charCodeAt(1) - 65)
-  );
 }
 
 export function getGpxDisciplines(race: Race): string[] {
@@ -142,11 +110,6 @@ export function gpxCount(race: Race): number {
 
 export function gpxTotal(race: Race): number {
   return getGpxDisciplines(race).length;
-}
-
-export function gpxRingDashArray(race: Race, circumference: number): string {
-  const pct = gpxCount(race) / gpxTotal(race);
-  return `${circumference * pct} ${circumference}`;
 }
 
 export function getDisciplineDistanceKm(race: Race, discipline: string): number | null {
@@ -189,8 +152,15 @@ export function canSimulate(race: Race): boolean {
   }
 }
 
-export type DatePreset = '12m' | 'y2026' | 'y2027';
+/** `12m` = the next 12 months, `y2027` = calendar year 2027, `all` = every upcoming race. */
+export type DatePreset = '12m' | 'all' | `y${number}`;
 export type VerifiedFilter = 'all' | 'verified' | 'community';
+
+/** Date presets offered in the filters: next 12 months, this year, next year, all upcoming. */
+export function datePresets(today = new Date()): DatePreset[] {
+  const y = today.getFullYear();
+  return ['12m', `y${y}`, `y${y + 1}`, 'all'];
+}
 
 export interface RaceFilterCriteria {
   query: string;
@@ -199,11 +169,16 @@ export interface RaceFilterCriteria {
   datePreset: DatePreset;
 }
 
-export function applyRaceFilters(races: Race[], criteria: RaceFilterCriteria): Race[] {
-  const today = new Date();
+export function applyRaceFilters(
+  races: Race[],
+  criteria: RaceFilterCriteria,
+  now = new Date(),
+): Race[] {
+  const today = new Date(now);
   today.setHours(0, 0, 0, 0);
   const in12Months = new Date(today);
   in12Months.setMonth(in12Months.getMonth() + 12);
+  const year = criteria.datePreset.startsWith('y') ? criteria.datePreset.slice(1) : null;
 
   return races.filter((r) => {
     if (criteria.distances.size > 0) {
@@ -216,16 +191,51 @@ export function applyRaceFilters(races: Race[], criteria: RaceFilterCriteria): R
       if (!haystack.includes(criteria.query)) return false;
     }
     if (!r.scheduledDate) return false;
+    const t = new Date(r.scheduledDate + 'T00:00:00').getTime();
     if (criteria.datePreset === '12m') {
-      const t = new Date(r.scheduledDate + 'T00:00:00').getTime();
       if (t < today.getTime() || t > in12Months.getTime()) return false;
-    } else if (criteria.datePreset === 'y2026') {
-      if (r.scheduledDate.slice(0, 4) !== '2026') return false;
-    } else if (criteria.datePreset === 'y2027') {
-      if (r.scheduledDate.slice(0, 4) !== '2027') return false;
+    } else if (criteria.datePreset === 'all') {
+      if (t < today.getTime()) return false;
+    } else if (year && r.scheduledDate.slice(0, 4) !== year) {
+      return false;
     }
     return true;
   });
+}
+
+/** Number of filters set in the filter sheet (distance chips, non-default date, verification). */
+export function activeFilterCount(c: Omit<RaceFilterCriteria, 'query'>): number {
+  return c.distances.size + (c.datePreset !== '12m' ? 1 : 0) + (c.verified !== 'all' ? 1 : 0);
+}
+
+/** Sport icon for a race sport (triathlon shows the multisport icon). */
+export function raceSportIcon(
+  sport?: string,
+): 'CYCLING' | 'RUNNING' | 'SWIMMING' | 'BRICK' | 'GYM' {
+  switch (sport?.toUpperCase()) {
+    case 'CYCLING':
+      return 'CYCLING';
+    case 'RUNNING':
+      return 'RUNNING';
+    case 'SWIMMING':
+      return 'SWIMMING';
+    case 'TRIATHLON':
+      return 'BRICK';
+    default:
+      return 'GYM';
+  }
+}
+
+/** Icon of a GPX discipline (swim / bike / run). */
+export function disciplineIcon(discipline: string): 'CYCLING' | 'RUNNING' | 'SWIMMING' {
+  return discipline === 'swim' ? 'SWIMMING' : discipline === 'run' ? 'RUNNING' : 'CYCLING';
+}
+
+/** Local-midnight date of a race, or null when it has none. */
+export function raceDate(iso?: string): Date | null {
+  if (!iso) return null;
+  const d = new Date(iso.length === 10 ? iso + 'T00:00:00' : iso);
+  return isNaN(d.getTime()) ? null : d;
 }
 
 /** Builds the "missing GPX" label for a race that can't be simulated yet. */

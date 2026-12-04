@@ -824,3 +824,42 @@ textarea:focus-visible {
   white-space: nowrap;
   border: 0;
 }
+
+// ── Print: pages print without the app shell (used by the race briefing) ──
+:root {
+  --print-ink: #000;
+  --print-muted: #444;
+  --print-rule: #ccc;
+  --print-rule-strong: #888;
+  --print-track: #e5e5e5;
+  --print-accent: #b25800;
+}
+
+@media print {
+  app-nav,
+  app-install-banner,
+  app-notification-toast,
+  app-error-toast,
+  .skip-link {
+    display: none !important;
+  }
+
+  html,
+  body,
+  .app-container,
+  .main-content,
+  .page-content {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    color: var(--print-ink);
+  }
+
+  body::before,
+  body::after {
+    display: none !important;
+  }
+}

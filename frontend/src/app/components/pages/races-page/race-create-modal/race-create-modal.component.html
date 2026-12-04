@@ -1,0 +1,47 @@
+<app-modal-shell
+  size="sm"
+  [sheet]="true"
+  [title]="'RACES.CREATE_TITLE' | translate"
+  [closeOnBackdrop]="!working()"
+  (closed)="working() ? null : closed.emit()"
+>
+  <form class="create" (ngSubmit)="submit()">
+    <label class="create__label" for="race-create-title">
+      {{ 'RACES.FIELD_RACE_TITLE_LABEL' | translate }}
+    </label>
+    <input
+      id="race-create-title"
+      name="title"
+      type="text"
+      class="rp-create-input"
+      autocomplete="off"
+      cdkFocusInitial
+      [(ngModel)]="title"
+      [disabled]="working()"
+      [placeholder]="'RACES.FIELD_RACE_TITLE_PLACEHOLDER' | translate"
+    />
+    <p class="create__hint">
+      @if (working()) {
+        <span class="btn-spinner"></span>
+        {{ 'RACES.BTN_AI_COMPLETING' | translate }}
+      } @else {
+        {{ 'RACES.CREATE_HINT' | translate }}
+      }
+    </p>
+    <button type="submit" class="sr-only" tabindex="-1" aria-hidden="true"></button>
+  </form>
+
+  <div modal-footer class="footer">
+    <button type="button" class="btn-ghost" [disabled]="working()" (click)="closed.emit()">
+      {{ 'RACES.BTN_CANCEL' | translate }}
+    </button>
+    <button
+      type="button"
+      class="btn-primary"
+      [disabled]="!title.trim() || working()"
+      (click)="submit()"
+    >
+      {{ 'RACES.BTN_CREATE_AI_COMPLETE' | translate }}
+    </button>
+  </div>
+</app-modal-shell>

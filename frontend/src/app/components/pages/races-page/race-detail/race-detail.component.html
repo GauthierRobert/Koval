@@ -1,0 +1,243 @@
+@let r = race();
+<article class="detail">
+  <header class="detail__head">
+    <div class="detail__eyebrow">
+      <app-sport-icon [sport]="icon()" [size]="14" />
+      <span>{{ 'RACES.SPORT_' + (r.sport || 'OTHER').toUpperCase() | translate }}</span>
+      @if (r.country) {
+        <span class="dot" aria-hidden="true">·</span>
+        <span>{{ r.country }}</span>
+      }
+      @if (r.verified) {
+        <span class="ui-tag ui-tag--success">
+          <svg
+            width="11"
+            height="11"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="3"
+            aria-hidden="true"
+          >
+            <path d="M20 6 9 17l-5-5" />
+          </svg>
+          {{ 'RACES.VERIFIED_BADGE' | translate }}
+        </span>
+      }
+    </div>
+    <h2 class="detail__title">{{ r.title }}</h2>
+    <p class="detail__when">
+      @if (date(); as d) {
+        <span>{{ d | date: 'EEEE d MMMM y' : undefined : locale }}</span>
+      } @else {
+        <span>{{ 'RACES.NO_DATE' | translate }}</span>
+      }
+      @if (r.location) {
+        <span class="dot" aria-hidden="true">·</span>
+        <span>{{ r.location }}</span>
+      }
+    </p>
+    @let d = days();
+    @if (d !== null) {
+      @if (d >= 0) {
+        <span class="countdown">
+          {{ d === 0 ? ('RACES.TODAY' | translate) : ('RACES.IN_DAYS' | translate: { days: d }) }}
+        </span>
+      } @else {
+        <span class="countdown countdown--past">{{ 'RACES.FINISHED' | translate }}</span>
+      }
+    }
+  </header>
+
+  <dl class="stats">
+    <div class="stat">
+      <dt>{{ 'RACES.STAT_TOTAL_DISTANCE' | translate }}</dt>
+      @if (totalKm() !== '—') {
+        <dd>{{ totalKm() }} <small>km</small></dd>
+        @if (r.distance && gpx().total > 1) {
+          <dd class="stat__sub">{{ r.distance }}</dd>
+        }
+      } @else {
+        <dd>{{ r.distance || '—' }}</dd>
+      }
+    </div>
+    <div class="stat">
+      <dt>{{ 'RACES.STAT_ELEVATION' | translate }}</dt>
+      <dd>
+        {{ r.elevationGainM ? (r.elevationGainM | number: '1.0-0') : '—' }}
+        @if (r.elevationGainM) {
+          <small>m</small>
+        }
+      </dd>
+    </div>
+    <div class="stat">
+      <dt>{{ 'RACES.STAT_GPX_STATUS' | translate }}</dt>
+      <dd [class.is-complete]="gpx().count === gpx().total">{{ gpx().count }}/{{ gpx().total }}</dd>
+    </div>
+  </dl>
+
+  <div class="actions">
+    @if (inGoals()) {
+      <a class="btn-ghost-neutral actions__main" routerLink="/goals">
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          aria-hidden="true"
+        >
+          <path d="M20 6 9 17l-5-5" />
+        </svg>
+        {{ 'RACES.BTN_IN_GOALS' | translate }}
+      </a>
+    } @else {
+      <button type="button" class="btn-primary actions__main" (click)="addToGoals.emit(r)">
+        {{ 'RACES.BTN_ADD_TO_GOALS' | translate }}
+      </button>
+    }
+    <a class="btn-ghost-neutral" [routerLink]="['/races', r.id, 'briefing']">
+      {{ 'RACES.BTN_BRIEFING' | translate }}
+    </a>
+    @if (simulable()) {
+      <a class="btn-ghost-neutral" routerLink="/pacing" [queryParams]="{ raceId: r.id }">
+        {{ 'RACES.BTN_SIMULATE' | translate }}
+      </a>
+    } @else {
+      <button
+        type="button"
+        class="btn-ghost-neutral"
+        disabled
+        [attr.aria-describedby]="'sim-hint-' + r.id"
+      >
+        {{ 'RACES.BTN_SIMULATE' | translate }}
+      </button>
+    }
+    @if (canEdit()) {
+      <button
+        type="button"
+        class="btn-icon"
+        (click)="edit.emit(r)"
+        [attr.aria-label]="'RACES.BTN_EDIT_RACE_TITLE' | translate"
+        [title]="'RACES.BTN_EDIT_RACE_TITLE' | translate"
+      >
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          aria-hidden="true"
+        >
+          <path d="M12 20h9" />
+          <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+        </svg>
+      </button>
+    }
+  </div>
+  @if (!simulable()) {
+    <p class="hint" [id]="'sim-hint-' + r.id">{{ simulateHint() }}</p>
+  }
+
+  <section class="section">
+    <h3 class="section__title">{{ 'RACES.SECTION_COURSE' | translate }}</h3>
+    <ul class="ui-list legs" role="list">
+      @for (disc of disciplines(); track disc) {
+        <li class="leg">
+          <span class="leg__icon" aria-hidden="true">
+            <app-sport-icon [sport]="disciplineIcon(disc)" [size]="16" />
+          </span>
+          <span class="leg__body">
+            <span class="leg__name">{{
+              'RACES.DISCIPLINE_' + disc.toUpperCase() | translate
+            }}</span>
+            <span class="leg__meta">
+              @if (getDisciplineDistanceKm(r, disc); as km) {
+                {{ km | number: '1.1-1' }} km
+              } @else {
+                —
+              }
+              @if (hasGpx(r, disc)) {
+                · <span class="leg__ok">{{ 'RACES.GPX_READY' | translate }}</span>
+              } @else {
+                · {{ 'RACES.NO_GPX_TITLE' | translate }}
+              }
+            </span>
+          </span>
+          @if (hasGpx(r, disc)) {
+            <label class="leg__loops">
+              <span class="sr-only">{{ 'RACES.LOOPS_LABEL' | translate }}</span>
+              ×
+              <input
+                type="number"
+                min="1"
+                max="99"
+                [value]="getLoopCount(r, disc)"
+                (change)="loopsChange.emit({ race: r, discipline: disc, event: $event })"
+              />
+            </label>
+          }
+          <label class="btn-ghost-neutral small leg__upload" [class.is-busy]="isUploading(disc)">
+            @if (isUploading(disc)) {
+              <span class="btn-spinner"></span>
+              {{ 'RACES.GPX_UPLOADING' | translate }}
+            } @else {
+              {{
+                hasGpx(r, disc)
+                  ? ('RACES.GPX_REPLACE' | translate)
+                  : ('RACES.GPX_IMPORT' | translate)
+              }}
+            }
+            <input
+              type="file"
+              accept=".gpx"
+              class="sr-only"
+              (change)="gpxSelected.emit({ race: r, discipline: disc, event: $event })"
+            />
+          </label>
+        </li>
+      }
+    </ul>
+  </section>
+
+  @if (r.description || r.website) {
+    <section class="section">
+      <h3 class="section__title">{{ 'RACES.SECTION_DESCRIPTION' | translate }}</h3>
+      @if (r.description) {
+        <p class="desc">{{ r.description }}</p>
+      }
+      @if (r.website) {
+        <a class="link" [href]="r.website" target="_blank" rel="noopener">
+          {{ 'RACES.WEBSITE' | translate }}
+          <svg
+            width="12"
+            height="12"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <path d="M7 17 17 7M8 7h9v9" />
+          </svg>
+        </a>
+      }
+    </section>
+  }
+
+  @if (r.createdBy) {
+    <p class="foot">
+      {{
+        'RACES.CREATED_BY'
+          | translate
+            : {
+                author: canEdit()
+                  ? ('RACES.CREATED_BY_YOU' | translate)
+                  : ('RACES.CREATED_BY_COMMUNITY' | translate),
+              }
+      }}
+    </p>
+  }
+</article>
