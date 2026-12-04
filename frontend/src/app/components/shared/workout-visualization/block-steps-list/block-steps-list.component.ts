@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { WorkoutBlock } from '../../../../models/training.model';
 import { isSet } from '../../../../models/training.model';
 import { AuthService } from '../../../../services/auth.service';
@@ -15,7 +15,7 @@ import { swimMetaTooltip } from '../../swim-meta/swim-meta.utils';
 @Component({
   selector: 'app-block-steps-list',
   standalone: true,
-  imports: [CommonModule, TranslateModule, SwimMetaChipsComponent],
+  imports: [CommonModule, TranslatePipe, SwimMetaChipsComponent],
   templateUrl: './block-steps-list.component.html',
   styleUrl: './block-steps-list.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

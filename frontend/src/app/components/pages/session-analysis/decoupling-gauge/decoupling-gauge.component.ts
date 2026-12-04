@@ -1,6 +1,6 @@
 import { Component, ChangeDetectionStrategy, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { FitRecord } from '../../../../services/metrics.service';
 
 export interface DecouplingSegment {
@@ -54,7 +54,7 @@ function rollingMean(values: number[], window: number): number[] {
 @Component({
   selector: 'app-decoupling-gauge',
   standalone: true,
-  imports: [CommonModule, TranslateModule],
+  imports: [CommonModule, TranslatePipe],
   templateUrl: './decoupling-gauge.component.html',
   styleUrl: './decoupling-gauge.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

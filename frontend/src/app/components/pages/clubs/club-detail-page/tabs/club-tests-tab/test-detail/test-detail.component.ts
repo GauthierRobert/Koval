@@ -13,7 +13,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { ClubDetail } from '../../../../../../../models/club.model';
 import { SPORT_BANNER_COLORS } from '../../../../../../../models/plan.model';
 import {
@@ -41,7 +41,7 @@ import { map, Observable } from 'rxjs';
   imports: [
     CommonModule,
     FormsModule,
-    TranslateModule,
+    TranslatePipe,
     TestFormModalComponent,
     ResultEntryModalComponent,
     ApplyReferencesConfirmModalComponent,

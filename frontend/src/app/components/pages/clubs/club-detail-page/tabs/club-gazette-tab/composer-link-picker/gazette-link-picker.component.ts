@@ -7,7 +7,7 @@ import {
   output,
 } from '@angular/core';
 import { AsyncPipe, DatePipe } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { BehaviorSubject, combineLatest, filter, map, Observable, of, switchMap } from 'rxjs';
 import { AuthService } from '../../../../../../../services/auth.service';
 import { ClubSessionService } from '../../../../../../../services/club-session.service';
@@ -29,7 +29,7 @@ interface PickerQuery {
 @Component({
   selector: 'gazette-link-picker',
   standalone: true,
-  imports: [AsyncPipe, DatePipe, TranslateModule],
+  imports: [AsyncPipe, DatePipe, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (options$ | async; as options) {

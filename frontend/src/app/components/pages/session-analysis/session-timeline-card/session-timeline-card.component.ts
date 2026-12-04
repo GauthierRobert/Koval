@@ -6,7 +6,7 @@ import {
   Input,
   Output,
 } from '@angular/core';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { FitRecord } from '../../../../services/metrics.service';
 import { SportType, ZoneBlock } from '../../../../services/zone';
 import { ZoneClassificationService } from '../../../../services/zone-classification.service';
@@ -43,7 +43,7 @@ export interface MetricFlags {
   selector: 'app-session-timeline-card',
   standalone: true,
   imports: [
-    TranslateModule,
+    TranslatePipe,
     FitTimeseriesChartComponent,
     MetricTogglesComponent,
     ZoneFilterChipsComponent,

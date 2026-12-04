@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { PacingPlanResponse } from '../../../../services/pacing.service';
 
 @Component({
   selector: 'app-pacing-parameter-bar',
   standalone: true,
-  imports: [CommonModule, TranslateModule],
+  imports: [CommonModule, TranslatePipe],
   templateUrl: './pacing-parameter-bar.component.html',
   styleUrl: './pacing-parameter-bar.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

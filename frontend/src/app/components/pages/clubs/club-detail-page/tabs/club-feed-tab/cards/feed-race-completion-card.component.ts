@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { ClubFeedEventResponse, ReactionEmoji } from '../../../../../../../services/club.service';
 import { FeedReactionBarComponent } from '../../../../../../shared/feed-reaction-bar/feed-reaction-bar.component';
 import { FeedCommentsSectionComponent } from './feed-comments-section.component';
@@ -13,7 +13,7 @@ import { uiLocale } from '../../../../../../../utils/locale.util';
   imports: [
     CommonModule,
     FormsModule,
-    TranslateModule,
+    TranslatePipe,
     FeedReactionBarComponent,
     FeedCommentsSectionComponent,
   ],

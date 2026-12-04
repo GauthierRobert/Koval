@@ -7,7 +7,7 @@ import {
   inject,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import {
   ClubDetail,
   ClubRaceGoalResponse,
@@ -34,7 +34,7 @@ interface FeedSessionsView {
 @Component({
   selector: 'app-feed-sessions-upcoming',
   standalone: true,
-  imports: [CommonModule, TranslateModule, FeedSessionCardComponent, FeedGoalPanelComponent],
+  imports: [CommonModule, TranslatePipe, FeedSessionCardComponent, FeedGoalPanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (vm.nextGoal) {

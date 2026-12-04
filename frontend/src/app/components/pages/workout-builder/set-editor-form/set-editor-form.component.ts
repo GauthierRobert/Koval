@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { WorkoutBlock } from '../../../../models/training.model';
 import {
   getBlockColor as sharedGetBlockColor,
@@ -11,7 +11,7 @@ import {
 @Component({
   selector: 'app-set-editor-form',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule],
+  imports: [CommonModule, FormsModule, TranslatePipe],
   templateUrl: './set-editor-form.component.html',
   styleUrl: './set-editor-form.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { OAuthClientItem, OAuthClientService } from '../../../services/oauth-client.service';
 import { SkillsService, SkillSummary } from '../../../services/skills.service';
 import { BehaviorSubject } from 'rxjs';
@@ -10,7 +10,7 @@ import { uiLocale } from '../../../utils/locale.util';
 @Component({
   selector: 'app-oauth-clients',
   standalone: true,
-  imports: [CommonModule, TranslateModule],
+  imports: [CommonModule, TranslatePipe],
   templateUrl: './oauth-clients.component.html',
   styleUrl: './oauth-clients.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { BehaviorSubject, Observable, combineLatest, of } from 'rxjs';
 import { catchError, distinctUntilChanged, map, startWith, switchMap } from 'rxjs/operators';
 import {
@@ -32,7 +32,7 @@ const SMOOTH_FACTOR = 10;
 @Component({
   selector: 'app-last-activity-card',
   standalone: true,
-  imports: [CommonModule, TranslateModule, SportIconComponent, FitTimeseriesChartComponent],
+  imports: [CommonModule, TranslatePipe, SportIconComponent, FitTimeseriesChartComponent],
   templateUrl: './last-activity-card.component.html',
   styleUrl: './last-activity-card.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

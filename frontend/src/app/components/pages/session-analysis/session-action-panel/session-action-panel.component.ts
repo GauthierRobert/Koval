@@ -7,7 +7,7 @@ import {
   SimpleChanges,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { BehaviorSubject, combineLatest, of } from 'rxjs';
 import { catchError, finalize, map, tap } from 'rxjs/operators';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
@@ -33,7 +33,7 @@ export type SessionActionKind = 'race' | 'link';
 @Component({
   selector: 'app-session-action-panel',
   standalone: true,
-  imports: [CommonModule, TranslateModule, SportIconComponent],
+  imports: [CommonModule, TranslatePipe, SportIconComponent],
   templateUrl: './session-action-panel.component.html',
   styleUrl: './session-action-panel.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

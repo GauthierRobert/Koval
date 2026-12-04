@@ -84,7 +84,7 @@ export function parseFitToSession(
         avgHR: Math.round(session.avg_heart_rate || 0),
         avgCadence: Math.round(session.avg_cadence || 0),
         avgSpeed: session.avg_speed || 0,
-        sportType: SPORT_MAP[session.sport?.toLowerCase() ?? ''] ?? 'CYCLING',
+        sportType: SPORT_MAP[String(session.sport ?? '').toLowerCase()] ?? 'CYCLING',
         blockSummaries,
         history: [],
       };

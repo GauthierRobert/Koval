@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { AsyncPipe } from '@angular/common';
 import { BehaviorSubject, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
@@ -46,7 +46,7 @@ export function safeRedirectUrl(raw: string | null | undefined): URL | null {
 @Component({
   selector: 'app-oauth-consent',
   standalone: true,
-  imports: [TranslateModule, AsyncPipe],
+  imports: [TranslatePipe, AsyncPipe],
   templateUrl: './oauth-consent.component.html',
   styleUrl: './oauth-consent.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

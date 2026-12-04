@@ -8,14 +8,14 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { A11yModule } from '@angular/cdk/a11y';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 
 export type ModalSize = 'sm' | 'md' | 'lg' | 'xl';
 
 @Component({
   selector: 'app-modal-shell',
   standalone: true,
-  imports: [CommonModule, A11yModule, TranslateModule],
+  imports: [CommonModule, A11yModule, TranslatePipe],
   templateUrl: './modal-shell.component.html',
   styleUrl: './modal-shell.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
 import { canManageClub, ClubDetail } from '../../../../../../models/club.model';
 import { ClubTestService } from '../../../../../../services/club-test.service';
 import { TestListComponent } from './test-list/test-list.component';
@@ -11,7 +10,7 @@ type ViewMode = 'list' | 'detail';
 @Component({
   selector: 'app-club-tests-tab',
   standalone: true,
-  imports: [CommonModule, TranslateModule, TestListComponent, TestDetailComponent],
+  imports: [CommonModule, TestListComponent, TestDetailComponent],
   templateUrl: './club-tests-tab.component.html',
   styleUrl: './club-tests-tab.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -7,6 +7,7 @@ import org.springframework.ai.util.json.schema.JsonSchemaGenerator;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 import java.lang.reflect.Method;
 import java.util.Map;
@@ -14,15 +15,16 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Verifies {@link McpSchemaUtils#hoistDefs} repairs the {@code createTraining} input schema so the
- * recursive {@code #/$defs/McpWorkoutElementInput} reference resolves.
+ * Verifies {@link McpSchemaUtils#hoistDefs} repairs tool input schemas whose {@code $defs} sit under a
+ * parameter instead of the document root, so recursive {@code #/$defs/...} references resolve.
  *
  * <p>This guards the production bug where the MCP server's input validator
  * ({@code io.modelcontextprotocol.util.ToolInputValidator} →
  * {@code DefaultJsonSchemaValidator}) failed with
  * {@code InvalidSchemaRefException: Reference /$defs/McpWorkoutElementInput cannot be resolved}
- * because Spring AI emitted {@code $defs} nested under the parameter instead of the document root.
- * We exercise that same validator here so the fix can't regress.</p>
+ * because Spring AI (up to 2.0) emitted {@code $defs} nested under the parameter. Spring AI 2.1 emits
+ * them at the root, which {@link #generatedSchema_keepsDefsAtRootAndPassesTheMcpValidator} locks in;
+ * the nested shape is kept here as a fixture so {@code hoistDefs} stays covered.</p>
  */
 class McpSchemaUtilsTest {
 
@@ -47,50 +49,73 @@ class McpSchemaUtilsTest {
             """;
 
     @Test
-    void rawSchema_hasUnresolvableNestedDefs() throws Exception {
-        JsonNode root = MAPPER.readTree(rawCreateTrainingSchema());
-
-        // Reproduce the bug: $defs lives under properties.create, not at the document root.
-        assertThat(root.path("$defs").isMissingNode()).isTrue();
-        assertThat(root.path("properties").path("create").path("$defs").has("McpWorkoutElementInput")).isTrue();
-    }
-
-    @Test
-    void hoistDefs_movesNestedDefsToDocumentRoot() throws Exception {
-        JsonNode root = MAPPER.readTree(McpSchemaUtils.hoistDefs(rawCreateTrainingSchema()));
+    void generatedSchema_keepsDefsAtRootAndPassesTheMcpValidator() throws Exception {
+        String schema = generatedCreateTrainingSchema();
+        JsonNode root = MAPPER.readTree(schema);
 
         assertThat(root.path("$defs").has("McpWorkoutElementInput")).isTrue();
         assertThat(root.path("properties").path("create").path("$defs").isMissingNode()).isTrue();
+        ValidationResponse response = VALIDATOR.validate(schemaMap(schema), argsMap());
+        assertThat(response.valid())
+                .as("generated schema should validate a well-formed payload; error=%s", response.errorMessage())
+                .isTrue();
     }
 
     @Test
-    void rawSchema_failsTheMcpValidator() throws Exception {
+    void nestedDefsSchema_failsTheMcpValidator() {
         boolean failed;
         try {
-            ValidationResponse response = VALIDATOR.validate(schemaMap(rawCreateTrainingSchema()), argsMap());
+            ValidationResponse response = VALIDATOR.validate(schemaMap(nestedDefsSchema()), argsMap());
             failed = !response.valid();
         } catch (RuntimeException e) {
             // The unresolved $ref surfaces as a thrown InvalidSchemaRefException in production.
             failed = true;
         }
         assertThat(failed)
-                .as("raw schema with nested $defs must not validate (this is the reported bug)")
+                .as("schema with nested $defs must not validate (this is the reported bug)")
                 .isTrue();
     }
 
     @Test
-    void hoistedSchema_passesTheMcpValidator() throws Exception {
+    void hoistDefs_movesNestedDefsToDocumentRoot() {
+        JsonNode root = MAPPER.readTree(McpSchemaUtils.hoistDefs(nestedDefsSchema()));
+
+        assertThat(root.path("$defs").has("McpWorkoutElementInput")).isTrue();
+        assertThat(root.path("properties").path("create").path("$defs").isMissingNode()).isTrue();
+    }
+
+    @Test
+    void hoistedSchema_passesTheMcpValidator() {
         ValidationResponse response =
-                VALIDATOR.validate(schemaMap(McpSchemaUtils.hoistDefs(rawCreateTrainingSchema())), argsMap());
+                VALIDATOR.validate(schemaMap(McpSchemaUtils.hoistDefs(nestedDefsSchema())), argsMap());
 
         assertThat(response.valid())
                 .as("hoisted schema should validate a well-formed payload; error=%s", response.errorMessage())
                 .isTrue();
     }
 
-    private static String rawCreateTrainingSchema() throws NoSuchMethodException {
+    @Test
+    void hoistDefs_leavesRootDefsSchemaUnchanged() throws Exception {
+        String schema = generatedCreateTrainingSchema();
+
+        assertThat(McpSchemaUtils.hoistDefs(schema)).isEqualTo(schema);
+    }
+
+    private static String generatedCreateTrainingSchema() throws NoSuchMethodException {
         Method m = McpTrainingTools.class.getMethod("createTraining", McpTrainingInput.class);
         return JsonSchemaGenerator.generateForMethodInput(m);
+    }
+
+    /** The generated createTraining schema reshaped the way Spring AI up to 2.0 emitted it. */
+    private static String nestedDefsSchema() {
+        try {
+            ObjectNode root = (ObjectNode) MAPPER.readTree(generatedCreateTrainingSchema());
+            JsonNode defs = root.remove("$defs");
+            ((ObjectNode) root.path("properties").path("create")).set("$defs", defs);
+            return MAPPER.writeValueAsString(root);
+        } catch (NoSuchMethodException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     @SuppressWarnings("unchecked")

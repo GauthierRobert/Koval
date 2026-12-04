@@ -9,7 +9,7 @@ import {
   ViewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { SavedSession } from '../../../services/history.service';
 import { formatTimeHMS } from '../format/format.utils';
 import { BlockSummary, LiveMetrics } from '../../../services/workout-execution.service';
@@ -18,7 +18,7 @@ import { uiLocale } from '../../../utils/locale.util';
 @Component({
   selector: 'app-session-detail',
   standalone: true,
-  imports: [CommonModule, TranslateModule],
+  imports: [CommonModule, TranslatePipe],
   templateUrl: './session-detail.component.html',
   styleUrls: ['./session-detail.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,

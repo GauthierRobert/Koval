@@ -16,12 +16,12 @@ import {
 import { map } from 'rxjs/operators';
 import { DurationEstimationService } from '../../../services/duration-estimation.service';
 import { HistoryService } from '../../../services/history.service';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-training-history',
   standalone: true,
-  imports: [CommonModule, RouterLink, SportIconComponent, FavoriteStarComponent, TranslateModule],
+  imports: [CommonModule, RouterLink, SportIconComponent, FavoriteStarComponent, TranslatePipe],
   templateUrl: './training-history.component.html',
   styleUrl: './training-history.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

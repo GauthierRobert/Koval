@@ -5,7 +5,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.0.4</version>
+        <version>4.2.0</version>
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
     <groupId>com.example</groupId>
@@ -15,7 +15,7 @@
     <description>Backend for AI Training Planner</description>
     <properties>
         <java.version>25</java.version>
-        <spring-ai.version>2.0.0-M6</spring-ai.version>
+        <spring-ai.version>2.1.0</spring-ai.version>
     </properties>
     <dependencies>
         <dependency>
@@ -137,18 +137,18 @@
         <dependency>
             <groupId>io.jsonwebtoken</groupId>
             <artifactId>jjwt-api</artifactId>
-            <version>0.12.3</version>
+            <version>0.13.0</version>
         </dependency>
         <dependency>
             <groupId>io.jsonwebtoken</groupId>
             <artifactId>jjwt-impl</artifactId>
-            <version>0.12.3</version>
+            <version>0.13.0</version>
             <scope>runtime</scope>
         </dependency>
         <dependency>
             <groupId>io.jsonwebtoken</groupId>
             <artifactId>jjwt-jackson</artifactId>
-            <version>0.12.3</version>
+            <version>0.13.0</version>
             <scope>runtime</scope>
         </dependency>
 
@@ -156,13 +156,14 @@
         <dependency>
             <groupId>com.google.auth</groupId>
             <artifactId>google-auth-library-oauth2-http</artifactId>
-            <version>1.30.1</version>
+            <version>1.58.0</version>
         </dependency>
 
-        <!-- RabbitMQ for club feed SSE fan-out across instances (local dev) -->
+        <!-- RabbitMQ for club feed SSE fan-out across instances (local dev). Boot 4.2 split the
+             RabbitMQ client into its own starter; spring-boot-starter-amqp is now generic AMQP 1.0. -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-amqp</artifactId>
+            <artifactId>spring-boot-starter-rabbitmq</artifactId>
         </dependency>
 
         <!-- Google Cloud Pub/Sub for club feed SSE fan-out (GCP deployment) -->
@@ -181,7 +182,7 @@
         <dependency>
             <groupId>net.coobird</groupId>
             <artifactId>thumbnailator</artifactId>
-            <version>0.4.20</version>
+            <version>0.4.21</version>
         </dependency>
     </dependencies>
     <dependencyManagement>
@@ -196,7 +197,7 @@
             <dependency>
                 <groupId>com.google.cloud</groupId>
                 <artifactId>libraries-bom</artifactId>
-                <version>26.55.0</version>
+                <version>26.94.0</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>

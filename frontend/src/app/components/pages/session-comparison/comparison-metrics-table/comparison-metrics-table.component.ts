@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, Input, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { ComparisonSessionEntry } from '../../../../services/session-comparison.service';
 import { ColumnMetrics } from '../comparison-column/comparison-column.component';
 import { formatTimeText } from '../../../shared/format/format.utils';
@@ -19,7 +19,7 @@ interface MetricRow {
 @Component({
   selector: 'app-comparison-metrics-table',
   standalone: true,
-  imports: [CommonModule, TranslateModule],
+  imports: [CommonModule, TranslatePipe],
   templateUrl: './comparison-metrics-table.component.html',
   styleUrl: './comparison-metrics-table.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

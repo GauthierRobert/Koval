@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { CoachService } from '../../../services/coach.service';
 
@@ -13,7 +13,7 @@ type JoinState = 'confirm' | 'joining' | 'joined' | 'error';
 @Component({
   selector: 'app-join-page',
   standalone: true,
-  imports: [RouterLink, TranslateModule],
+  imports: [RouterLink, TranslatePipe],
   templateUrl: './join-page.component.html',
   styleUrl: '../clubs/club-join-page/club-join-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

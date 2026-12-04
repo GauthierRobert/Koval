@@ -222,7 +222,12 @@
                     <td class="col-athlete">{{ res.athleteDisplayName ?? res.athleteId }}</td>
                     @for (s of activeIter.segments; track s.id) {
                       <td class="col-num mono">
-                        {{ formatSegmentValue(s, res.segmentResults[s.id]?.value) }}
+                        {{
+                          formatSegmentValue(
+                            s,
+                            $safeNavigationMigration(res.segmentResults[s.id]?.value)
+                          )
+                        }}
                       </td>
                     }
                     @for (r of activeIter.referenceUpdates; track r.id) {

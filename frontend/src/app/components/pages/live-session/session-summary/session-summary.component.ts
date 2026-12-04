@@ -7,7 +7,7 @@ import {
   Output,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import {
   BlockSummary,
   SaveStatus,
@@ -19,7 +19,7 @@ import { formatTimeMS } from '../../../shared/format/format.utils';
 @Component({
   selector: 'app-session-summary',
   standalone: true,
-  imports: [CommonModule, TranslateModule],
+  imports: [CommonModule, TranslatePipe],
   templateUrl: './session-summary.component.html',
   styleUrl: './session-summary.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

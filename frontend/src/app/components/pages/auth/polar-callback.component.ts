@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { PolarSyncService } from '../../../services/polar-sync.service';
 import { AuthService } from '../../../services/auth.service';
 
 @Component({
   selector: 'app-polar-callback',
   standalone: true,
-  imports: [TranslateModule],
+  imports: [TranslatePipe],
   templateUrl: './auth-callback.component.html',
   styleUrl: './auth-callback.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

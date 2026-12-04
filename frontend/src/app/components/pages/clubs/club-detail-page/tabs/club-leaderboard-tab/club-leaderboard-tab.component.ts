@@ -1,14 +1,21 @@
-import {ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, inject, OnInit} from '@angular/core';
-import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {CommonModule} from '@angular/common';
-import {TranslateModule} from '@ngx-translate/core';
-import {ClubFeedService} from '../../../../../../services/club-feed.service';
-import {AuthService} from '../../../../../../services/auth.service';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  DestroyRef,
+  inject,
+  OnInit,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { CommonModule } from '@angular/common';
+import { TranslatePipe } from '@ngx-translate/core';
+import { ClubFeedService } from '../../../../../../services/club-feed.service';
+import { AuthService } from '../../../../../../services/auth.service';
 
 @Component({
   selector: 'app-club-leaderboard-tab',
   standalone: true,
-  imports: [CommonModule, TranslateModule],
+  imports: [CommonModule, TranslatePipe],
   templateUrl: './club-leaderboard-tab.component.html',
   styleUrl: './club-leaderboard-tab.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -37,5 +44,4 @@ export class ClubLeaderboardTabComponent implements OnInit {
     if (maxTss === 0) return 0;
     return Math.round((tss / maxTss) * 100);
   }
-
 }

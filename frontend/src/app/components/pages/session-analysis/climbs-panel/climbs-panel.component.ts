@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { FitRecord } from '../../../../services/metrics.service';
 import { formatTimeHMS } from '../../../shared/format/format.utils';
 
@@ -42,7 +42,7 @@ const DESCENT_END_M = -5; // end climb when sustained downtrend
 @Component({
   selector: 'app-climbs-panel',
   standalone: true,
-  imports: [CommonModule, TranslateModule],
+  imports: [CommonModule, TranslatePipe],
   templateUrl: './climbs-panel.component.html',
   styleUrl: './climbs-panel.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

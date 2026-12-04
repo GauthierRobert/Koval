@@ -1,12 +1,12 @@
-import {Component, ChangeDetectionStrategy, Input, Output, EventEmitter} from '@angular/core';
-import {CommonModule} from '@angular/common';
-import {TranslateModule} from '@ngx-translate/core';
-import {User} from '../../../../services/auth.service';
+import { Component, ChangeDetectionStrategy, Input, Output, EventEmitter } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { TranslatePipe } from '@ngx-translate/core';
+import { User } from '../../../../services/auth.service';
 
 @Component({
   selector: 'app-athlete-tag-selector',
   standalone: true,
-  imports: [CommonModule, TranslateModule],
+  imports: [CommonModule, TranslatePipe],
   templateUrl: './athlete-tag-selector.component.html',
   styleUrl: './athlete-tag-selector.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

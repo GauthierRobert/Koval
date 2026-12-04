@@ -9,7 +9,7 @@ import {
 import { A11yModule } from '@angular/cdk/a11y';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import {
   ClubTestIteration,
   ClubTestResult,
@@ -30,7 +30,7 @@ interface SegmentEntry {
 @Component({
   selector: 'app-result-entry-modal',
   standalone: true,
-  imports: [A11yModule, CommonModule, FormsModule, TranslateModule],
+  imports: [A11yModule, CommonModule, FormsModule, TranslatePipe],
   templateUrl: './result-entry-modal.component.html',
   styleUrl: './result-entry-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -11,7 +11,7 @@ import {
 import { A11yModule } from '@angular/cdk/a11y';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import {
   ActionContext,
   ActionResult,
@@ -38,7 +38,7 @@ interface ModalState {
 @Component({
   selector: 'app-create-with-ai-modal',
   standalone: true,
-  imports: [A11yModule, CloseOnEscapeDirective, CommonModule, FormsModule, TranslateModule],
+  imports: [A11yModule, CloseOnEscapeDirective, CommonModule, FormsModule, TranslatePipe],
   templateUrl: './create-with-ai-modal.component.html',
   styleUrl: './create-with-ai-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

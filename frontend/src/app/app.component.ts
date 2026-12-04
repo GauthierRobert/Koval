@@ -19,7 +19,7 @@ import { NotificationService } from './services/notification.service';
 import { NotificationToastComponent } from './components/shared/notification-toast/notification-toast.component';
 import { ErrorToastComponent } from './components/shared/error-toast/error-toast.component';
 import { CguModalComponent } from './components/shared/cgu-modal/cgu-modal.component';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { initialLang } from './utils/locale.util';
 
 /** Routes rendered without the app shell (sidebar / tab bar). */
@@ -49,7 +49,7 @@ function hasToken(): boolean {
     NotificationToastComponent,
     ErrorToastComponent,
     CguModalComponent,
-    TranslateModule,
+    TranslatePipe,
   ],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css',

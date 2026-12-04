@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from 
 import { A11yModule } from '@angular/cdk/a11y';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { AthleteProfile } from '../../../../services/pacing.service';
 import { GpxUploadZoneComponent } from '../gpx-upload-zone/gpx-upload-zone.component';
 import { DisciplineSelectorComponent } from '../discipline-selector/discipline-selector.component';
@@ -16,7 +16,7 @@ import { CloseOnEscapeDirective } from '../../../shared/close-on-escape/close-on
     CloseOnEscapeDirective,
     CommonModule,
     FormsModule,
-    TranslateModule,
+    TranslatePipe,
     GpxUploadZoneComponent,
     DisciplineSelectorComponent,
   ],

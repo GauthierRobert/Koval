@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { AnalyticsService, DURATION_LABELS } from '../../../../services/analytics.service';
 
 @Component({
   selector: 'app-records-page',
   standalone: true,
-  imports: [CommonModule, TranslateModule],
+  imports: [CommonModule, TranslatePipe],
   templateUrl: './records-page.component.html',
   styleUrl: './records-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -21,7 +21,9 @@ export class RecordsPageComponent implements OnInit {
     this.analyticsService.loadPersonalRecords();
   }
 
-  recordEntries(data: Record<number, number>): { duration: number; label: string; power: number }[] {
+  recordEntries(
+    data: Record<number, number>,
+  ): { duration: number; label: string; power: number }[] {
     return Object.entries(data)
       .map(([dur, power]) => ({
         duration: Number(dur),

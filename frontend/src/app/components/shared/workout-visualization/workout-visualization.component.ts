@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import {
   BehaviorSubject,
   catchError,
@@ -72,7 +72,7 @@ export interface WorkoutVizStats {
   imports: [
     CommonModule,
     TrainingActionModalComponent,
-    TranslateModule,
+    TranslatePipe,
     BlockStepsListComponent,
     WorkoutChartBarComponent,
     FavoriteStarComponent,

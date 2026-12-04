@@ -9,7 +9,7 @@ import {
   SimpleChanges,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { BehaviorSubject, Observable, of } from 'rxjs';
 import { catchError, finalize, tap } from 'rxjs/operators';
 import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
@@ -25,7 +25,7 @@ import { uiLocale } from '../../../../utils/locale.util';
 @Component({
   selector: 'app-link-to-schedule-modal',
   standalone: true,
-  imports: [CommonModule, TranslateModule, ModalShellComponent, SportIconComponent],
+  imports: [CommonModule, TranslatePipe, ModalShellComponent, SportIconComponent],
   templateUrl: './link-to-schedule-modal.component.html',
   styleUrl: './link-to-schedule-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

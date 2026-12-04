@@ -11,9 +11,8 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { A11yModule } from '@angular/cdk/a11y';
-import { map } from 'rxjs';
 import { AuthService } from '../../../services/auth.service';
 import { ShellUiService } from '../../../services/shell-ui.service';
 import { ThemeService } from '../../../services/theme.service';
@@ -36,7 +35,7 @@ interface PaletteEntry {
 @Component({
   selector: 'app-command-palette',
   standalone: true,
-  imports: [TranslateModule, NavIconComponent, A11yModule],
+  imports: [TranslatePipe, NavIconComponent, A11yModule],
   templateUrl: './command-palette.component.html',
   styleUrl: './command-palette.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -54,9 +53,7 @@ export class CommandPaletteComponent {
   readonly open = toSignal(this.shell.paletteOpen$, { initialValue: false });
   private readonly isCoach = toSignal(this.auth.isCoach$, { initialValue: false });
   /** Re-evaluate labels when the language changes. */
-  private readonly lang = toSignal(this.translate.onLangChange.pipe(map((e) => e.lang)), {
-    initialValue: this.translate.currentLang,
-  });
+  private readonly lang = this.translate.currentLang;
 
   readonly query = signal('');
   readonly activeIndex = signal(0);

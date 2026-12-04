@@ -1,6 +1,6 @@
-import {ChangeDetectionStrategy, Component, Input} from '@angular/core';
-import {CommonModule} from '@angular/common';
-import {TranslateModule} from '@ngx-translate/core';
+import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { TranslatePipe } from '@ngx-translate/core';
 
 export interface FormStats {
   ctl: number | null;
@@ -12,7 +12,7 @@ export interface FormStats {
 @Component({
   selector: 'app-dashboard-performance-panel',
   standalone: true,
-  imports: [CommonModule, TranslateModule],
+  imports: [CommonModule, TranslatePipe],
   templateUrl: './dashboard-performance-panel.component.html',
   styleUrl: './dashboard-performance-panel.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

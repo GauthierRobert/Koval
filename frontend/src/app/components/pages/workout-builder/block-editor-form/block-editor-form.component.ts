@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { StrokeType, SwimEquipment, WorkoutBlock } from '../../../../models/training.model';
 import { getBlockTypeColor } from '../../../shared/block-helpers/block-helpers';
 
@@ -31,7 +31,7 @@ const SWIM_EQUIPMENT_OPTIONS: SwimEquipment[] = [
 @Component({
   selector: 'app-block-editor-form',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule],
+  imports: [CommonModule, FormsModule, TranslatePipe],
   templateUrl: './block-editor-form.component.html',
   styleUrl: './block-editor-form.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

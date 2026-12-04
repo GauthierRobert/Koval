@@ -1,15 +1,21 @@
-import {ChangeDetectionStrategy, ChangeDetectorRef, Component, inject, OnInit} from '@angular/core';
-import {CommonModule} from '@angular/common';
-import {ActivatedRoute, Router, RouterModule} from '@angular/router';
-import {TranslateModule} from '@ngx-translate/core';
-import {ClubService} from '../../../../services/club.service';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  inject,
+  OnInit,
+} from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { TranslatePipe } from '@ngx-translate/core';
+import { ClubService } from '../../../../services/club.service';
 
 type JoinState = 'loading' | 'success' | 'already_member' | 'error';
 
 @Component({
   selector: 'app-club-join-page',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule],
+  imports: [CommonModule, RouterModule, TranslatePipe],
   templateUrl: './club-join-page.component.html',
   styleUrl: './club-join-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

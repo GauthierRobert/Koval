@@ -1,4 +1,4 @@
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -19,7 +19,7 @@ const COMMENT_MAX = 500;
 @Component({
   selector: 'gazette-comments',
   standalone: true,
-  imports: [TranslateModule, DatePipe],
+  imports: [TranslatePipe, DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './gazette-comments.component.html',
   styleUrls: ['./gazette-comments.component.css'],

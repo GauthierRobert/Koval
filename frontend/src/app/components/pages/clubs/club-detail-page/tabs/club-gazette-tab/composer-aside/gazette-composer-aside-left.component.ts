@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { ClubGazetteEditionResponse } from '../../../../../../../models/club-gazette.model';
 
 /**
@@ -10,7 +10,7 @@ import { ClubGazetteEditionResponse } from '../../../../../../../models/club-gaz
 @Component({
   selector: 'gazette-composer-aside-left',
   standalone: true,
-  imports: [DatePipe, TranslateModule],
+  imports: [DatePipe, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <a class="gz2-back-rail" (click)="back.emit()">

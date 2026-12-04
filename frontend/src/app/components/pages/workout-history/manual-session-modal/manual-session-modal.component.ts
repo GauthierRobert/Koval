@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
 
 export type ManualSportType = 'CYCLING' | 'RUNNING' | 'SWIMMING';
@@ -35,7 +35,7 @@ export interface ManualSessionInput {
 @Component({
   selector: 'app-manual-session-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, ModalShellComponent],
+  imports: [CommonModule, FormsModule, TranslatePipe, ModalShellComponent],
   templateUrl: './manual-session-modal.component.html',
   styleUrl: './manual-session-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

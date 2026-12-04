@@ -1,6 +1,13 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+  inject,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { ClubDetail } from '../../../../../../../models/club.model';
 import {
   ClubTestService,
@@ -12,7 +19,7 @@ import { TestFormModalComponent } from '../test-form-modal/test-form-modal.compo
 @Component({
   selector: 'app-test-list',
   standalone: true,
-  imports: [CommonModule, TranslateModule, TestFormModalComponent],
+  imports: [CommonModule, TranslatePipe, TestFormModalComponent],
   templateUrl: './test-list.component.html',
   styleUrl: './test-list.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

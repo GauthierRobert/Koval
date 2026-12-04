@@ -288,7 +288,10 @@
                   [class.race]="row.group.kind === 'race'"
                   [class.brick]="row.group.kind === 'brick'"
                   [class.active]="
-                    isCurrentGroup((historyService.selectedSession$ | async)?.id, row.group)
+                    isCurrentGroup(
+                      $safeNavigationMigration((historyService.selectedSession$ | async)?.id),
+                      row.group
+                    )
                   "
                   (click)="onSelectGroup(row.group)"
                   [attr.title]="sidebarCollapsed ? groupTitle(row.group) : null"

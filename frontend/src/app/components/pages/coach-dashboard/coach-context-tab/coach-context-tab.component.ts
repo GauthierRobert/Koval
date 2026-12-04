@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, Input, NgZone } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { BehaviorSubject } from 'rxjs';
 import { ContextService } from '../../../../services/context.service';
 import {
@@ -20,7 +20,7 @@ import { ContextEditorComponent } from '../../../shared/context-editor/context-e
 @Component({
   selector: 'app-coach-context-tab',
   standalone: true,
-  imports: [CommonModule, TranslateModule, ContextEditorComponent],
+  imports: [CommonModule, TranslatePipe, ContextEditorComponent],
   templateUrl: './coach-context-tab.component.html',
   styleUrl: './coach-context-tab.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { BehaviorSubject, map } from 'rxjs';
 import { WorkoutBlock } from '../../../../models/training.model';
 import { WorkoutNotationError } from '../../../../services/workout-notation-parser';
@@ -32,7 +32,7 @@ interface ParseState {
 @Component({
   selector: 'app-builder-quick-add',
   standalone: true,
-  imports: [CommonModule, TranslateModule],
+  imports: [CommonModule, TranslatePipe],
   templateUrl: './builder-quick-add.component.html',
   styleUrl: './builder-quick-add.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

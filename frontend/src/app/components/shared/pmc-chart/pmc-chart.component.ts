@@ -400,7 +400,7 @@ export class PmcChartComponent implements OnChanges, AfterViewInit, OnDestroy {
       marginLeft: this.ML,
       marginRight: this.MR,
       labels: this.chartLabels(),
-      locale: this.translate.currentLang || 'en',
+      locale: this.translate.getCurrentLang() || 'en',
     });
   }
 

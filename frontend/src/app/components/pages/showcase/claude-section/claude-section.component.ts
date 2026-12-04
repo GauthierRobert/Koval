@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 
 /** Body of the landing page's "With Claude" section: transcript, connect box, real screenshots, tools. */
 @Component({
   selector: 'app-claude-section',
   standalone: true,
-  imports: [TranslateModule],
+  imports: [TranslatePipe],
   templateUrl: './claude-section.component.html',
   styleUrl: './claude-section.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

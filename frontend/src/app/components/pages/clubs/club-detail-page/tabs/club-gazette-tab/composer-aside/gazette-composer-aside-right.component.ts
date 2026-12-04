@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { DatePipe, SlicePipe } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import {
   ClubGazettePostResponse,
   GazettePostType,
@@ -22,7 +22,7 @@ const TYPE_LABEL: Record<GazettePostType, string> = {
 @Component({
   selector: 'gazette-composer-aside-right',
   standalone: true,
-  imports: [DatePipe, SlicePipe, TranslateModule],
+  imports: [DatePipe, SlicePipe, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="gz2-card preview-card">

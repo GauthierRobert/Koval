@@ -9,7 +9,6 @@ import {
   Output,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
 import { BehaviorSubject, combineLatest, EMPTY, Observable, Subject } from 'rxjs';
 import { catchError, debounceTime, map, switchMap } from 'rxjs/operators';
 import { HistoryService, SavedSession } from '../../../services/history.service';
@@ -45,7 +44,6 @@ import { SessionAnalysisStore } from './session-analysis.store';
   standalone: true,
   imports: [
     CommonModule,
-    TranslateModule,
     SessionStatsHeaderComponent,
     ZoneDistributionPanelComponent,
     BlockBreakdownTableComponent,

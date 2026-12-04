@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { CdkDrag, CdkDragHandle } from '@angular/cdk/drag-drop';
 import { WorkoutBlock } from '../../../../models/training.model';
 import { formatBlockSize } from '../../../shared/block-helpers/block-helpers';
@@ -8,7 +8,7 @@ import { formatBlockSize } from '../../../shared/block-helpers/block-helpers';
 @Component({
   selector: 'app-block-list-item',
   standalone: true,
-  imports: [CommonModule, TranslateModule, CdkDrag, CdkDragHandle],
+  imports: [CommonModule, TranslatePipe, CdkDrag, CdkDragHandle],
   templateUrl: './block-list-item.component.html',
   styleUrl: './block-list-item.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

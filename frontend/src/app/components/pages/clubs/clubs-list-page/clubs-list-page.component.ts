@@ -3,7 +3,7 @@ import { A11yModule } from '@angular/cdk/a11y';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { BehaviorSubject } from 'rxjs';
 import {
   ClubService,
@@ -22,7 +22,7 @@ import { CloseOnEscapeDirective } from '../../../shared/close-on-escape/close-on
     CloseOnEscapeDirective,
     CommonModule,
     FormsModule,
-    TranslateModule,
+    TranslatePipe,
     SkeletonComponent,
   ],
   templateUrl: './clubs-list-page.component.html',

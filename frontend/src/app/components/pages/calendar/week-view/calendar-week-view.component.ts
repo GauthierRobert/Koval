@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { A11yModule } from '@angular/cdk/a11y';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { Observable, of } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { RouterModule } from '@angular/router';
@@ -44,7 +44,7 @@ import { CloseOnEscapeDirective } from '../../../shared/close-on-escape/close-on
     RouterModule,
     SportIconComponent,
     TrainingLoadChartComponent,
-    TranslateModule,
+    TranslatePipe,
   ],
   templateUrl: './calendar-week-view.component.html',
   styleUrl: './calendar-week-view.component.css',

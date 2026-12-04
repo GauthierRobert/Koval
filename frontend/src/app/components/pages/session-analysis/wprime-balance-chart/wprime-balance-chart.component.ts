@@ -13,7 +13,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { FitRecord } from '../../../../services/metrics.service';
 import { formatTimeHMS } from '../../../shared/format/format.utils';
 import { pickTickInterval } from '../fit-timeseries-chart/fit-timeseries-chart.utils';
@@ -36,7 +36,7 @@ const MATCH_RECOVER_PCT = 0.75;
 @Component({
   selector: 'app-wprime-balance-chart',
   standalone: true,
-  imports: [CommonModule, TranslateModule],
+  imports: [CommonModule, TranslatePipe],
   templateUrl: './wprime-balance-chart.component.html',
   styleUrl: './wprime-balance-chart.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

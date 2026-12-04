@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { parseNotation, parseNotationToSets } from '../../../../services/workout-notation-parser';
 import {
   DEMO_NOTATION,
@@ -25,7 +25,7 @@ const DEMO_FTP_WATTS = 280;
 @Component({
   selector: 'app-workout-profile',
   standalone: true,
-  imports: [TranslateModule, DecimalPipe],
+  imports: [TranslatePipe, DecimalPipe],
   templateUrl: './workout-profile.component.html',
   styleUrl: './workout-profile.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

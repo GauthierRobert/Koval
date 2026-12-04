@@ -1,6 +1,6 @@
 import { Component, ChangeDetectionStrategy, Input, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { ZoneBlock } from '../../../../services/zone';
 import { BlockSummary } from '../../../../services/workout-execution.service';
 import { formatTimeHMS } from '../../../shared/format/format.utils';
@@ -14,7 +14,7 @@ export interface PlannedBlockWithZone extends BlockSummary {
 @Component({
   selector: 'app-block-breakdown-table',
   standalone: true,
-  imports: [CommonModule, TranslateModule],
+  imports: [CommonModule, TranslatePipe],
   templateUrl: './block-breakdown-table.component.html',
   styleUrl: './block-breakdown-table.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

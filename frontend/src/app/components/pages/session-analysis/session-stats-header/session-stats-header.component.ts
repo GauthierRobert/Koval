@@ -8,7 +8,7 @@ import {
   Output,
 } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { SavedSession, sessionDistanceMeters } from '../../../../services/history.service';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import { formatTimeHMS } from '../../../shared/format/format.utils';
@@ -53,7 +53,7 @@ const LOAD_SCALE_MAX = 250;
   imports: [
     RouterLink,
     DecimalPipe,
-    TranslateModule,
+    TranslatePipe,
     SportIconComponent,
     SessionAlignmentPanelComponent,
   ],

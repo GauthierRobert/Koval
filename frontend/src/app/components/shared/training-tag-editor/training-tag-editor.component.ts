@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { BehaviorSubject, combineLatest, Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { TrainingFilterService } from '../../../services/training-filter.service';
@@ -32,7 +32,7 @@ import { TrainingFilterService } from '../../../services/training-filter.service
 @Component({
   selector: 'app-training-tag-editor',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule],
+  imports: [CommonModule, FormsModule, TranslatePipe],
   templateUrl: './training-tag-editor.component.html',
   styleUrl: './training-tag-editor.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

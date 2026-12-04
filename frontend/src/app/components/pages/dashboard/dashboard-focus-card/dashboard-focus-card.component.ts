@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { catchError, switchMap } from 'rxjs/operators';
 import { ScheduledWorkout } from '../../../../services/coach.service';
@@ -31,7 +31,7 @@ interface ZoneSlice {
 @Component({
   selector: 'app-dashboard-focus-card',
   standalone: true,
-  imports: [CommonModule, TranslateModule, SportIconComponent],
+  imports: [CommonModule, TranslatePipe, SportIconComponent],
   templateUrl: './dashboard-focus-card.component.html',
   styleUrl: './dashboard-focus-card.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

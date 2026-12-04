@@ -6,7 +6,7 @@ import {
   OnChanges,
   Output,
 } from '@angular/core';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { ZoneDistEntry } from '../zone-distribution-panel/zone-distribution-panel.component';
 import { DecouplingResult } from '../decoupling-gauge/decoupling-gauge.component';
 import { DetectedClimb } from '../climbs-panel/climbs-panel.component';
@@ -40,7 +40,7 @@ export interface SessionInsight {
 @Component({
   selector: 'app-session-insights-panel',
   standalone: true,
-  imports: [TranslateModule],
+  imports: [TranslatePipe],
   templateUrl: './session-insights-panel.component.html',
   styleUrl: './session-insights-panel.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

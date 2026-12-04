@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { BehaviorSubject, combineLatest, of } from 'rxjs';
 import { catchError, filter, map, shareReplay, startWith, switchMap } from 'rxjs/operators';
 import { AuthService } from '../../../services/auth.service';
@@ -92,7 +92,7 @@ function computeWeekMetrics(sessions: SavedSession[]): WeekMetrics {
     CommonModule,
     RouterModule,
     WorkoutDetailModalComponent,
-    TranslateModule,
+    TranslatePipe,
     DashboardFocusCardComponent,
     DashboardClubCardsComponent,
     DashboardVolumeChartComponent,

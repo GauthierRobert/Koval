@@ -10,7 +10,7 @@ import {
   inject,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ComparisonSessionEntry } from '../../../../services/session-comparison.service';
 import { cssToRgb } from '../../session-analysis/power-curve-chart/power-curve-chart.utils';
 
@@ -26,7 +26,7 @@ interface ScatterPoint {
 @Component({
   selector: 'app-comparison-efficiency-scatter',
   standalone: true,
-  imports: [CommonModule, TranslateModule],
+  imports: [CommonModule, TranslatePipe],
   templateUrl: './comparison-efficiency-scatter.component.html',
   styleUrl: './comparison-efficiency-scatter.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

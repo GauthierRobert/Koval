@@ -10,7 +10,7 @@ import {
 import { A11yModule } from '@angular/cdk/a11y';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { ClubGroup, ClubMember } from '../../../../../../../services/club.service';
 import {
   MeetingPoint,
@@ -32,7 +32,7 @@ export interface SingleSessionCreateEvent {
     CloseOnEscapeDirective,
     CommonModule,
     FormsModule,
-    TranslateModule,
+    TranslatePipe,
     MeetingPointPickerComponent,
   ],
   templateUrl: './create-single-session-modal.component.html',

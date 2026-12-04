@@ -1,13 +1,13 @@
-import {ChangeDetectionStrategy, Component, Input} from '@angular/core';
-import {CommonModule} from '@angular/common';
-import {TranslateModule} from '@ngx-translate/core';
-import {formatTrainingDuration} from '../../../shared/format/format.utils';
-import {SportStats, WeekMetrics} from '../dashboard.component';
+import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { TranslatePipe } from '@ngx-translate/core';
+import { formatTrainingDuration } from '../../../shared/format/format.utils';
+import { SportStats, WeekMetrics } from '../dashboard.component';
 
 @Component({
   selector: 'app-dashboard-sport-cards',
   standalone: true,
-  imports: [CommonModule, TranslateModule],
+  imports: [CommonModule, TranslatePipe],
   templateUrl: './dashboard-sport-cards.component.html',
   styleUrl: './dashboard-sport-cards.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

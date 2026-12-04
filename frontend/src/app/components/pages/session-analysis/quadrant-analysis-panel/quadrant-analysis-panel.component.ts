@@ -10,7 +10,7 @@ import {
   ViewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { FitRecord } from '../../../../services/metrics.service';
 
 export type QuadrantProfile = 'punchy' | 'muscular' | 'spinner' | 'balanced' | 'easy';
@@ -71,7 +71,7 @@ const Q_COLORS: Record<QuadrantId, string> = {
 @Component({
   selector: 'app-quadrant-analysis-panel',
   standalone: true,
-  imports: [CommonModule, TranslateModule],
+  imports: [CommonModule, TranslatePipe],
   templateUrl: './quadrant-analysis-panel.component.html',
   styleUrl: './quadrant-analysis-panel.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

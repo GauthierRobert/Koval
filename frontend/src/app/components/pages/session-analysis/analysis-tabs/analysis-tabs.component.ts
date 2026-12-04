@@ -7,7 +7,7 @@ import {
   Input,
   Output,
 } from '@angular/core';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 
 export type AnalysisTabId = 'overview' | 'intervals' | 'power' | 'endurance' | 'terrain';
 
@@ -26,7 +26,7 @@ export interface AnalysisTab {
 @Component({
   selector: 'app-analysis-tabs',
   standalone: true,
-  imports: [TranslateModule],
+  imports: [TranslatePipe],
   template: `
     <div
       class="analysis-tabs"

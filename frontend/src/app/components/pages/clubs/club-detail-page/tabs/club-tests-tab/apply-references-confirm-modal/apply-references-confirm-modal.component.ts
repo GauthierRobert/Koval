@@ -9,7 +9,7 @@ import {
 import { A11yModule } from '@angular/cdk/a11y';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import {
   ClubTestIteration,
   ClubTestResult,
@@ -20,7 +20,7 @@ import { targetLabelKey } from '../test-display.utils';
 @Component({
   selector: 'app-apply-references-confirm-modal',
   standalone: true,
-  imports: [A11yModule, CommonModule, FormsModule, TranslateModule],
+  imports: [A11yModule, CommonModule, FormsModule, TranslatePipe],
   templateUrl: './apply-references-confirm-modal.component.html',
   styleUrl: './apply-references-confirm-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

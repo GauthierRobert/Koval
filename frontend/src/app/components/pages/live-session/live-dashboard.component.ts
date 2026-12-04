@@ -11,7 +11,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import {
   ActiveSessionState,
   WorkoutExecutionService,
@@ -30,7 +30,7 @@ import { filter, take } from 'rxjs/operators';
 @Component({
   selector: 'app-live-dashboard',
   standalone: true,
-  imports: [CommonModule, TranslateModule, ZombieGameComponent, SessionSummaryComponent],
+  imports: [CommonModule, TranslatePipe, ZombieGameComponent, SessionSummaryComponent],
   templateUrl: './live-dashboard.component.html',
   styleUrl: './live-dashboard.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

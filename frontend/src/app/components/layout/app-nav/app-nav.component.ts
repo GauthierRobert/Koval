@@ -9,7 +9,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AsyncPipe, NgTemplateOutlet } from '@angular/common';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { combineLatest, filter, map } from 'rxjs';
 import { AuthService } from '../../../services/auth.service';
 import { ClubService } from '../../../services/club.service';
@@ -53,7 +53,7 @@ const MAX_SIDEBAR_CLUBS = 4;
     NgTemplateOutlet,
     RouterLink,
     RouterLinkActive,
-    TranslateModule,
+    TranslatePipe,
     NavIconComponent,
     CommandPaletteComponent,
     MembershipsModalComponent,
@@ -209,7 +209,7 @@ export class AppNavComponent {
   }
 
   toggleLanguage(): void {
-    const next = (this.translate.currentLang || 'en') === 'en' ? 'fr' : 'en';
+    const next = (this.translate.getCurrentLang() || 'en') === 'en' ? 'fr' : 'en';
     try {
       localStorage.setItem('lang', next);
     } catch {
@@ -221,7 +221,7 @@ export class AppNavComponent {
   }
 
   currentLang(): string {
-    return (this.translate.currentLang || 'en').toUpperCase();
+    return (this.translate.getCurrentLang() || 'en').toUpperCase();
   }
 
   logout(): void {

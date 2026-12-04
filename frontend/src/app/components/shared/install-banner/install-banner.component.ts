@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { PwaInstallService } from '../../../services/pwa-install.service';
 
 @Component({
   selector: 'app-install-banner',
   standalone: true,
-  imports: [CommonModule, TranslateModule],
+  imports: [CommonModule, TranslatePipe],
   templateUrl: './install-banner.component.html',
   styleUrl: './install-banner.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

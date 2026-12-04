@@ -3,7 +3,7 @@ import { A11yModule } from '@angular/cdk/a11y';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { PlanService } from '../../../../services/plan.service';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import { PlanSportType, PlanStatus, TrainingPlan } from '../../../../models/plan.model';
@@ -17,7 +17,7 @@ import { CloseOnEscapeDirective } from '../../../shared/close-on-escape/close-on
     CloseOnEscapeDirective,
     CommonModule,
     FormsModule,
-    TranslateModule,
+    TranslatePipe,
     SportIconComponent,
   ],
   templateUrl: './plan-list-page.component.html',

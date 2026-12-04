@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { ContextSections, SectionGuidance } from '../../../models/context.model';
 
 /**
@@ -19,7 +19,7 @@ import { ContextSections, SectionGuidance } from '../../../models/context.model'
 @Component({
   selector: 'app-context-editor',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule],
+  imports: [CommonModule, FormsModule, TranslatePipe],
   templateUrl: './context-editor.component.html',
   styleUrl: './context-editor.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

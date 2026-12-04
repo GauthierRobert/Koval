@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
 import { DAY_LABELS, DayOfWeek, PlanDay, PlanWeek } from '../../../../models/plan.model';
 import { Training, TRAINING_TYPE_COLORS } from '../../../../models/training.model';
@@ -34,7 +34,7 @@ export type WeekAction = 'duplicate' | 'copyToFollowing' | 'clear' | 'remove';
 @Component({
   selector: 'app-plan-week-row',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, DragDropModule, SportIconComponent],
+  imports: [CommonModule, FormsModule, TranslatePipe, DragDropModule, SportIconComponent],
   templateUrl: './plan-week-row.component.html',
   styleUrl: './plan-week-row.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

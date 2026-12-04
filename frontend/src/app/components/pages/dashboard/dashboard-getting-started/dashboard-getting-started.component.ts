@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { BehaviorSubject, combineLatest, defer, of } from 'rxjs';
 import { catchError, filter, map, startWith, switchMap, take } from 'rxjs/operators';
 import { AuthService } from '../../../../services/auth.service';
@@ -34,7 +34,7 @@ function readDismissed(): boolean {
 @Component({
   selector: 'app-dashboard-getting-started',
   standalone: true,
-  imports: [AsyncPipe, RouterLink, TranslateModule],
+  imports: [AsyncPipe, RouterLink, TranslatePipe],
   templateUrl: './dashboard-getting-started.component.html',
   styleUrl: './dashboard-getting-started.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

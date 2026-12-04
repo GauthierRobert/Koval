@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { WorkoutBlock } from '../../../models/training.model';
 import { formatSendOff, hasSwimMeta, isSwim } from './swim-meta.utils';
 
@@ -15,7 +15,7 @@ import { formatSendOff, hasSwimMeta, isSwim } from './swim-meta.utils';
 @Component({
   selector: 'app-swim-meta-chips',
   standalone: true,
-  imports: [CommonModule, TranslateModule],
+  imports: [CommonModule, TranslatePipe],
   templateUrl: './swim-meta-chips.component.html',
   styleUrl: './swim-meta-chips.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

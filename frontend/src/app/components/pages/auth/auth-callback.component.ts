@@ -1,14 +1,14 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../../services/auth.service';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { consumeOAuthState } from '../../../utils/oauth-state';
 import { navigateAfterLogin } from '../../../utils/post-login-navigation';
 
 @Component({
   selector: 'app-auth-callback',
   standalone: true,
-  imports: [TranslateModule],
+  imports: [TranslatePipe],
   templateUrl: './auth-callback.component.html',
   styleUrl: './auth-callback.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

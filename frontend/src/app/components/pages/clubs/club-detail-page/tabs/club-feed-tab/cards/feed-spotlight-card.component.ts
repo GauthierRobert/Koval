@@ -7,7 +7,7 @@ import {
   Output,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import {
   ClubFeedEventResponse,
   ReactionEmoji,
@@ -41,7 +41,7 @@ const BADGE_GLYPH: Record<SpotlightBadge, string> = {
   standalone: true,
   imports: [
     CommonModule,
-    TranslateModule,
+    TranslatePipe,
     KovalImageComponent,
     KovalMentionTextComponent,
     FeedReactionBarComponent,
@@ -97,7 +97,7 @@ const BADGE_GLYPH: Record<SpotlightBadge, string> = {
           @for (a of imageAttachments; track a.id) {
             <a
               class="spotlight-image-link"
-              [href]="a.file?.originalUrl"
+              [href]="$safeNavigationMigration(a.file?.originalUrl)"
               target="_blank"
               rel="noopener"
             >

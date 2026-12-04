@@ -1,4 +1,4 @@
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -20,7 +20,7 @@ import { MessagePayload } from 'firebase/messaging';
 @Component({
   selector: 'app-notification-toast',
   standalone: true,
-  imports: [TranslateModule, CommonModule],
+  imports: [TranslatePipe, CommonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (visible$ | async) {

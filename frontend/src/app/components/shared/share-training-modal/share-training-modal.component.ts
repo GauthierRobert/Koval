@@ -1,19 +1,29 @@
-import {ChangeDetectionStrategy, Component, DestroyRef, EventEmitter, Input, OnChanges, Output, SimpleChanges, inject} from '@angular/core';
-import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {CommonModule, AsyncPipe} from '@angular/common';
-import {FormsModule} from '@angular/forms';
-import {TranslateModule} from '@ngx-translate/core';
-import {Observable} from 'rxjs';
-import {take} from 'rxjs/operators';
-import {TrainingService} from '../../../services/training.service';
-import {Training} from '../../../models/training.model';
-import {Group} from '../../../services/group.service';
-import {ModalShellComponent} from '../modal-shell/modal-shell.component';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  EventEmitter,
+  Input,
+  OnChanges,
+  Output,
+  SimpleChanges,
+  inject,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { CommonModule, AsyncPipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { TranslatePipe } from '@ngx-translate/core';
+import { Observable } from 'rxjs';
+import { take } from 'rxjs/operators';
+import { TrainingService } from '../../../services/training.service';
+import { Training } from '../../../models/training.model';
+import { Group } from '../../../services/group.service';
+import { ModalShellComponent } from '../modal-shell/modal-shell.component';
 
 @Component({
   selector: 'app-share-training-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, ModalShellComponent, AsyncPipe],
+  imports: [CommonModule, FormsModule, TranslatePipe, ModalShellComponent, AsyncPipe],
   templateUrl: './share-training-modal.component.html',
   styleUrl: './share-training-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -50,12 +60,10 @@ export class ShareTrainingModalComponent implements OnChanges {
   }
 
   onTrainingSelected(): void {
-    this.trainings$
-      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
-      .subscribe(trainings => {
-        this.activeTraining = trainings.find(t => t.id === this.selectedTrainingId) || null;
-        this.selectedTagIds = [...(this.activeTraining?.groupIds || [])];
-      });
+    this.trainings$.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe((trainings) => {
+      this.activeTraining = trainings.find((t) => t.id === this.selectedTrainingId) || null;
+      this.selectedTagIds = [...(this.activeTraining?.groupIds || [])];
+    });
   }
 
   toggleTag(group: Group): void {
@@ -70,7 +78,8 @@ export class ShareTrainingModalComponent implements OnChanges {
   save(): void {
     if (!this.activeTraining) return;
     this.saving = true;
-    this.trainingService.updateTrainingGroups(this.activeTraining.id, this.selectedTagIds)
+    this.trainingService
+      .updateTrainingGroups(this.activeTraining.id, this.selectedTagIds)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (updated) => {

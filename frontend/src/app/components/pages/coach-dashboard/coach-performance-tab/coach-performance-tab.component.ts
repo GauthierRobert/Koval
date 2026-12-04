@@ -7,7 +7,7 @@ import {
   Output,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable } from 'rxjs';
 import { User } from '../../../../services/auth.service';
 import { ScheduledWorkout } from '../../../../services/coach.service';
@@ -21,7 +21,7 @@ import { DashboardVolumeChartComponent } from '../../dashboard/dashboard-volume-
 @Component({
   selector: 'app-coach-performance-tab',
   standalone: true,
-  imports: [CommonModule, TranslateModule, SportIconComponent, DashboardVolumeChartComponent],
+  imports: [CommonModule, TranslatePipe, SportIconComponent, DashboardVolumeChartComponent],
   templateUrl: './coach-performance-tab.component.html',
   styleUrl: './coach-performance-tab.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

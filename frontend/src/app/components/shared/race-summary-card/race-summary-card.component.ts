@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { Race } from '../../../services/race.service';
 import { SportIconComponent } from '../sport-icon/sport-icon.component';
 import { sportMeta } from '../../../models/sport.registry';
@@ -9,7 +9,7 @@ import { sportMeta } from '../../../models/sport.registry';
 @Component({
   selector: 'app-race-summary-card',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, SportIconComponent],
+  imports: [CommonModule, FormsModule, TranslatePipe, SportIconComponent],
   templateUrl: './race-summary-card.component.html',
   styleUrl: './race-summary-card.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -221,7 +221,7 @@ export class MetricsService {
           avgCadence: Math.round(l.avg_cadence || 0),
           avgPower: Math.round(l.avg_power || 0),
           numLengths: Math.round(l.num_lengths || 0),
-          swimStroke: l.swim_stroke || undefined,
+          swimStroke: l.swim_stroke ? String(l.swim_stroke) : undefined,
         }));
 
         const session = data.sessions?.[0];

@@ -9,7 +9,7 @@ import {
   Output,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { Router, RouterModule } from '@angular/router';
 import { A11yModule } from '@angular/cdk/a11y';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -63,7 +63,7 @@ const LOADING_STATE: TrainingState = {
 @Component({
   selector: 'app-workout-detail-modal',
   standalone: true,
-  imports: [CommonModule, TranslateModule, RouterModule, A11yModule, SwimMetaChipsComponent],
+  imports: [CommonModule, TranslatePipe, RouterModule, A11yModule, SwimMetaChipsComponent],
   templateUrl: './workout-detail-modal.component.html',
   styleUrl: './workout-detail-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -95,9 +95,12 @@ export class WorkoutDetailModalComponent {
       return this.trainingService.getTrainingById(w.trainingId).pipe(
         switchMap((t) =>
           this.loadZoneSystem(t).pipe(
-            map(
-              (zs): TrainingState => ({ training: t, zoneSystem: zs, loading: false, error: null }),
-            ),
+            map((zs): TrainingState => ({
+              training: t,
+              zoneSystem: zs,
+              loading: false,
+              error: null,
+            })),
           ),
         ),
         catchError(() =>

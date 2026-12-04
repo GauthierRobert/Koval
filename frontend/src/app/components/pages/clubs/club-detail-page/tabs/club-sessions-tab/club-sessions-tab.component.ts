@@ -16,7 +16,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BehaviorSubject } from 'rxjs';
 
 import { Router, RouterModule } from '@angular/router';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import {
   canManageClub,
   ClubDetail,
@@ -77,7 +77,7 @@ import { CloseOnEscapeDirective } from '../../../../../shared/close-on-escape/cl
     CloseOnEscapeDirective,
     CommonModule,
     RouterModule,
-    TranslateModule,
+    TranslatePipe,
     SessionCardComponent,
     SessionFormModalComponent,
     CreateSingleSessionModalComponent,

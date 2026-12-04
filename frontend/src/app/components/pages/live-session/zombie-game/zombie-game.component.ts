@@ -11,12 +11,12 @@ import {
   Output,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-zombie-game',
   standalone: true,
-  imports: [CommonModule, TranslateModule],
+  imports: [CommonModule, TranslatePipe],
   templateUrl: './zombie-game.component.html',
   styleUrl: './zombie-game.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

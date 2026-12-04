@@ -13,7 +13,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { A11yModule } from '@angular/cdk/a11y';
 import {
   BehaviorSubject,
@@ -80,7 +80,7 @@ interface OpenContext {
   imports: [
     CommonModule,
     FormsModule,
-    TranslateModule,
+    TranslatePipe,
     A11yModule,
     AiPromptFormComponent,
     TrainingSearchListComponent,

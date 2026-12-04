@@ -1,15 +1,15 @@
-import {Component, ChangeDetectionStrategy, Input, Output, EventEmitter} from '@angular/core';
-import {CommonModule} from '@angular/common';
-import {FormsModule} from '@angular/forms';
-import {TranslateModule} from '@ngx-translate/core';
-import {ZoneSystem} from '../../../../services/zone';
-import {ClubGroup} from '../../../../services/club.service';
-import {SportFilter, SPORT_OPTIONS} from '../../../../models/training.model';
+import { Component, ChangeDetectionStrategy, Input, Output, EventEmitter } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { TranslatePipe } from '@ngx-translate/core';
+import { ZoneSystem } from '../../../../services/zone';
+import { ClubGroup } from '../../../../services/club.service';
+import { SportFilter, SPORT_OPTIONS } from '../../../../models/training.model';
 
 @Component({
   selector: 'app-ai-prompt-form',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule],
+  imports: [CommonModule, FormsModule, TranslatePipe],
   templateUrl: './ai-prompt-form.component.html',
   styleUrl: './ai-prompt-form.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

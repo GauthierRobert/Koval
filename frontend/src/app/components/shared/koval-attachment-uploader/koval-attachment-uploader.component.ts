@@ -1,4 +1,4 @@
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
 import { MediaService } from '../../../services/media.service';
 import { ConfirmUploadResponse, MediaPurpose } from '../../../models/media.model';
@@ -27,7 +27,7 @@ const DEFAULT_ACCEPT =
  */
 @Component({
   selector: 'koval-attachment-uploader',
-  imports: [TranslateModule],
+  imports: [TranslatePipe],
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `

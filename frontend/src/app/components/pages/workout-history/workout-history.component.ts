@@ -12,7 +12,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BehaviorSubject, combineLatest } from 'rxjs';
 import { debounceTime, distinctUntilChanged, map, take } from 'rxjs/operators';
@@ -89,7 +89,7 @@ function readListCollapsed(): boolean {
   imports: [
     CommonModule,
     FormsModule,
-    TranslateModule,
+    TranslatePipe,
     SportIconComponent,
     SessionAnalysisComponent,
     FilterPillsComponent,
@@ -217,17 +217,15 @@ export class WorkoutHistoryComponent implements OnInit {
         // Skip the initial emission — the service has already loaded the
         // unfiltered first window in its constructor.
         debounceTime(300),
-        map(
-          ([sport, from, to, durMin, durMax, tssMin, tssMax]): SessionFilters => ({
-            sport,
-            from: from || null,
-            to: to || null,
-            durationMinSec: durMin != null ? durMin * 60 : null,
-            durationMaxSec: durMax != null ? durMax * 60 : null,
-            tssMin,
-            tssMax,
-          }),
-        ),
+        map(([sport, from, to, durMin, durMax, tssMin, tssMax]): SessionFilters => ({
+          sport,
+          from: from || null,
+          to: to || null,
+          durationMinSec: durMin != null ? durMin * 60 : null,
+          durationMaxSec: durMax != null ? durMax * 60 : null,
+          tssMin,
+          tssMax,
+        })),
         distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
         takeUntilDestroyed(this.destroyRef),
       )

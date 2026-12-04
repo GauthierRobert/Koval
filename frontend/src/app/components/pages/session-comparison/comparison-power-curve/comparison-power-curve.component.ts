@@ -10,7 +10,7 @@ import {
   ViewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslateService } from '@ngx-translate/core';
 import { ComparisonSessionEntry } from '../../../../services/session-comparison.service';
 import {
   CURVE_MARGINS_Y,
@@ -40,7 +40,7 @@ interface CurveSeries {
 @Component({
   selector: 'app-comparison-power-curve',
   standalone: true,
-  imports: [CommonModule, TranslateModule],
+  imports: [CommonModule],
   templateUrl: './comparison-power-curve.component.html',
   styleUrl: './comparison-power-curve.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

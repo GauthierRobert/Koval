@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { PlanAnalytics, PlanWeekAnalytics } from '../../../../models/plan.model';
 
 /** Planned vs. actual load of an active/completed plan, week by week. */
 @Component({
   selector: 'app-plan-analytics-panel',
   standalone: true,
-  imports: [CommonModule, TranslateModule],
+  imports: [CommonModule, TranslatePipe],
   templateUrl: './plan-analytics-panel.component.html',
   styleUrl: './plan-analytics-panel.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

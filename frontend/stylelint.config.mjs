@@ -104,8 +104,6 @@ export default {
     'at-rule-no-deprecated': null,
     'comment-whitespace-inside': null,
     'function-url-quotes': null,
-    // Codebase intentionally uses one-liner rules (e.g. power-curve-page.component.css).
-    'declaration-block-single-line-max-declarations': null,
     'scss/dollar-variable-colon-space-after': null,
     'selector-pseudo-element-colon-notation': null,
     'property-no-deprecated': null,

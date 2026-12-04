@@ -20,14 +20,14 @@ import { NolioSyncService } from '../../../services/nolio-sync.service';
 import { PolarSyncService } from '../../../services/polar-sync.service';
 import { SuuntoSyncService } from '../../../services/suunto-sync.service';
 import { ErrorToastService } from '../../../services/error-toast.service';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { environment } from '../../../../environments/environment';
 import { withOAuthState } from '../../../utils/oauth-state';
 
 @Component({
   selector: 'app-connected-apps-modal',
   standalone: true,
-  imports: [A11yModule, CommonModule, FormsModule, TranslateModule],
+  imports: [A11yModule, CommonModule, FormsModule, TranslatePipe],
   templateUrl: './connected-apps-modal.component.html',
   styleUrl: './connected-apps-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

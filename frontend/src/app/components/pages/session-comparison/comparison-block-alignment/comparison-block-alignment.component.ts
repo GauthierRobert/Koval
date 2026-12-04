@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import {
   ComparisonAlignedBlock,
   ComparisonSessionEntry,
@@ -10,7 +10,7 @@ import { formatTimeText } from '../../../shared/format/format.utils';
 @Component({
   selector: 'app-comparison-block-alignment',
   standalone: true,
-  imports: [CommonModule, TranslateModule],
+  imports: [CommonModule, TranslatePipe],
   templateUrl: './comparison-block-alignment.component.html',
   styleUrl: './comparison-block-alignment.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

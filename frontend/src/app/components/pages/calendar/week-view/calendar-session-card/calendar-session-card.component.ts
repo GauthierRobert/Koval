@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { RouterModule } from '@angular/router';
 
 import { SavedSession } from '../../../../../services/history.service';
@@ -11,7 +11,7 @@ import { formatTimeHMS } from '../../../../shared/format/format.utils';
 @Component({
   selector: 'app-calendar-session-card',
   standalone: true,
-  imports: [CommonModule, RouterModule, SportIconComponent, TranslateModule],
+  imports: [CommonModule, RouterModule, SportIconComponent, TranslatePipe],
   templateUrl: './calendar-session-card.component.html',
   styleUrl: './calendar-session-card.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

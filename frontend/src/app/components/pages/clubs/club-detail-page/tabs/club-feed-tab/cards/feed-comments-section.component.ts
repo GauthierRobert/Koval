@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { FeedCommentEntry, ReactionEmoji } from '../../../../../../../services/club.service';
 import { KovalMentionInputComponent } from '../../../../../../shared/koval-mention-input/koval-mention-input.component';
 import { KovalMentionTextComponent } from '../../../../../../shared/koval-mention-text/koval-mention-text.component';
@@ -33,7 +33,7 @@ interface CommentReactionEvent {
   imports: [
     CommonModule,
     FormsModule,
-    TranslateModule,
+    TranslatePipe,
     KovalMentionInputComponent,
     KovalMentionTextComponent,
     FeedReactionBarComponent,

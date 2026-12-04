@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin, of } from 'rxjs';
 import { map, switchMap, catchError } from 'rxjs/operators';
@@ -27,7 +27,7 @@ export interface ClubRow {
 @Component({
   selector: 'app-dashboard-club-cards',
   standalone: true,
-  imports: [CommonModule, TranslateModule],
+  imports: [CommonModule, TranslatePipe],
   templateUrl: './dashboard-club-cards.component.html',
   styleUrl: './dashboard-club-cards.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

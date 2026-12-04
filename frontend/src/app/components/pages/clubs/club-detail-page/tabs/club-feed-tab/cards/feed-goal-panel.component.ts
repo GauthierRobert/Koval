@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { ClubRaceGoalResponse } from '../../../../../../../models/club.model';
 import { SportIconComponent } from '../../../../../../shared/sport-icon/sport-icon.component';
 import { formatGoalDate, getDaysUntil } from '../../../../../../../utils/club-session-date';
@@ -8,7 +8,7 @@ import { formatGoalDate, getDaysUntil } from '../../../../../../../utils/club-se
 @Component({
   selector: 'app-feed-goal-panel',
   standalone: true,
-  imports: [CommonModule, TranslateModule, SportIconComponent],
+  imports: [CommonModule, TranslatePipe, SportIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="sidebar-panel goal-panel">

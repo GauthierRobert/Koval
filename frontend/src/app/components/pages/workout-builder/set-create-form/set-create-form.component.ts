@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 
 export interface SetCreateOptions {
   reps: number;
@@ -15,7 +15,7 @@ export interface SetCreateOptions {
 @Component({
   selector: 'app-set-create-form',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule],
+  imports: [CommonModule, FormsModule, TranslatePipe],
   templateUrl: './set-create-form.component.html',
   styleUrl: './set-create-form.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

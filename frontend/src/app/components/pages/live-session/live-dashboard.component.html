@@ -101,7 +101,9 @@
           <span class="label">{{ 'LIVE_SESSION.METRIC_SPEED' | translate }}</span>
         </div>
         <div class="main-display">
-          <div class="value">{{ (metrics$ | async)?.speed | number: '1.1-1' }}</div>
+          <div class="value">
+            {{ $safeNavigationMigration((metrics$ | async)?.speed) | number: '1.1-1' }}
+          </div>
           <div class="unit">{{ 'LIVE_SESSION.METRIC_SPEED_UNIT' | translate }}</div>
         </div>
         <div class="footer-stats">

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit } from '
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { BehaviorSubject, combineLatest, forkJoin } from 'rxjs';
 import { map, switchMap } from 'rxjs/operators';
 import { Group, GroupService } from '../../../services/group.service';
@@ -14,7 +14,7 @@ import { TrainingActionModalComponent } from '../../shared/training-action-modal
 @Component({
   selector: 'app-group-management',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, TrainingActionModalComponent],
+  imports: [CommonModule, FormsModule, TranslatePipe, TrainingActionModalComponent],
   templateUrl: './group-management.component.html',
   styleUrl: './group-management.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

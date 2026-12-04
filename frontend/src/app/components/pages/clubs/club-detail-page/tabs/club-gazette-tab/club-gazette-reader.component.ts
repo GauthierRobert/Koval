@@ -1,4 +1,4 @@
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { AsyncPipe, DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, Input, OnChanges } from '@angular/core';
 import { Observable } from 'rxjs';
@@ -11,7 +11,7 @@ import { GazetteCommentsComponent } from './gazette-comments/gazette-comments.co
 @Component({
   selector: 'club-gazette-reader',
   standalone: true,
-  imports: [TranslateModule, AsyncPipe, DatePipe, KovalImageComponent, GazetteCommentsComponent],
+  imports: [TranslatePipe, AsyncPipe, DatePipe, KovalImageComponent, GazetteCommentsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './club-gazette-reader.component.html',
   styleUrls: ['./club-gazette-reader.component.css'],

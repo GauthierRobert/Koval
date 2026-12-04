@@ -11,7 +11,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { BehaviorSubject } from 'rxjs';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService, User } from '../../../../services/auth.service';
 import { ZoneService } from '../../../../services/zone.service';
 import { ZoneSystem } from '../../../../services/zone';
@@ -28,7 +28,7 @@ interface PaceField {
 @Component({
   selector: 'app-reference-values-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, SportIconComponent, TranslateModule],
+  imports: [CommonModule, FormsModule, SportIconComponent, TranslatePipe],
   templateUrl: './reference-values-page.component.html',
   styleUrls: ['./reference-values-page.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,

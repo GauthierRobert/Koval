@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
-import { TranslateService, TranslateModule } from '@ngx-translate/core';
+import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import {
   ClubGroup,
   ClubMember,
@@ -25,7 +25,7 @@ import { uiLocale } from '../../../utils/locale.util';
 @Component({
   selector: 'app-session-card',
   standalone: true,
-  imports: [CommonModule, TranslateModule, SportIconComponent, RouteMapComponent],
+  imports: [CommonModule, TranslatePipe, SportIconComponent, RouteMapComponent],
   templateUrl: './session-card.component.html',
   styleUrl: './session-card.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

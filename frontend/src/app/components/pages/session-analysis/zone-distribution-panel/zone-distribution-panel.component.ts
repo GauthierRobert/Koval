@@ -6,7 +6,7 @@ import {
   OnChanges,
   Output,
 } from '@angular/core';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { ZoneSystem } from '../../../../services/zone';
 import { formatZoneDuration } from '../session-analysis.utils';
 import type { IntensityProfile } from '../session-overview.utils';
@@ -39,7 +39,7 @@ const ARC_GAP = 2;
 @Component({
   selector: 'app-zone-distribution-panel',
   standalone: true,
-  imports: [TranslateModule],
+  imports: [TranslatePipe],
   templateUrl: './zone-distribution-panel.component.html',
   styleUrl: './zone-distribution-panel.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

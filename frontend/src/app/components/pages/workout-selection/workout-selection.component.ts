@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { TrainingService } from '../../../services/training.service';
 import { TrainingFilterService } from '../../../services/training-filter.service';
 import {
@@ -28,7 +28,7 @@ import { CreateWithAiModalComponent } from '../../shared/create-with-ai-modal/cr
   standalone: true,
   imports: [
     CommonModule,
-    TranslateModule,
+    TranslatePipe,
     WorkoutVisualizationComponent,
     RouterModule,
     SidebarComponent,

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { ClubTrainingSession } from '../../../../../../../models/club.model';
 import { SportIconComponent } from '../../../../../../shared/sport-icon/sport-icon.component';
 import { SessionParticipation } from '../../../../../../../services/club/club-session-participation.service';
@@ -9,7 +9,7 @@ import { formatSessionTime } from '../../../../../../../utils/club-session-date'
 @Component({
   selector: 'app-feed-session-card',
   standalone: true,
-  imports: [CommonModule, TranslateModule, SportIconComponent],
+  imports: [CommonModule, TranslatePipe, SportIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div

@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { WorkoutBlock, flattenElements, Training } from '../../../../models/training.model';
 import { AuthService } from '../../../../services/auth.service';
 import { DurationEstimationService } from '../../../../services/duration-estimation.service';
@@ -28,7 +28,7 @@ import { SportType } from '../../../../services/zone';
 @Component({
   selector: 'app-workout-chart-bar',
   standalone: true,
-  imports: [CommonModule, TranslateModule, SwimMetaChipsComponent, SetMarkComponent],
+  imports: [CommonModule, TranslatePipe, SwimMetaChipsComponent, SetMarkComponent],
   templateUrl: './workout-chart-bar.component.html',
   styleUrl: './workout-chart-bar.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

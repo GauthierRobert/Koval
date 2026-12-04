@@ -2,7 +2,7 @@ import { RouterLink } from '@angular/router';
 import { ChangeDetectionStrategy, Component, inject, Input, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { BehaviorSubject, combineLatest, map, Observable, of, switchMap } from 'rxjs';
 import { AuthService, User } from '../../../services/auth.service';
 import { Zone, ZoneSystem } from '../../../services/zone';
@@ -18,7 +18,7 @@ type Sport = 'CYCLING' | 'RUNNING' | 'SWIMMING';
 @Component({
   selector: 'app-physiology-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, TranslateModule],
+  imports: [CommonModule, FormsModule, RouterLink, TranslatePipe],
   templateUrl: './physiology-page.component.html',
   styleUrl: './physiology-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

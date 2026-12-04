@@ -1,4 +1,4 @@
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { ErrorToastService } from '../../../services/error-toast.service';
@@ -6,7 +6,7 @@ import { ErrorToastService } from '../../../services/error-toast.service';
 @Component({
   selector: 'app-error-toast',
   standalone: true,
-  imports: [TranslateModule, AsyncPipe],
+  imports: [TranslatePipe, AsyncPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="error-toast-container" aria-live="assertive" role="alert">

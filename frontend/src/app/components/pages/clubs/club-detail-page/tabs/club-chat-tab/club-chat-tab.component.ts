@@ -12,9 +12,9 @@ import {
   Output,
   SimpleChanges,
 } from '@angular/core';
-import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { BehaviorSubject, combineLatest } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { AuthService } from '../../../../../../services/auth.service';
@@ -45,7 +45,7 @@ interface ChatTarget {
 @Component({
   selector: 'app-club-chat-tab',
   standalone: true,
-  imports: [CommonModule, TranslateModule, EmbeddedChatComponent],
+  imports: [CommonModule, TranslatePipe, EmbeddedChatComponent],
   templateUrl: './club-chat-tab.component.html',
   styleUrl: './club-chat-tab.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -94,13 +94,16 @@ export class ClubChatTabComponent implements OnInit, OnChanges, OnDestroy {
     // once. The stream is shut down in ngOnDestroy when the user leaves the tab.
     this.chatSse.connect();
 
-    this.chatApi.getRooms().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (rooms) => {
-        this.roomsSubject.next(rooms);
-        this.cdr.markForCheck();
-      },
-      error: () => this.roomsSubject.next([]),
-    });
+    this.chatApi
+      .getRooms()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (rooms) => {
+          this.roomsSubject.next(rooms);
+          this.cdr.markForCheck();
+        },
+        error: () => this.roomsSubject.next([]),
+      });
 
     this.chatSse.onChatMessage$
       .pipe(takeUntilDestroyed(this.destroyRef))

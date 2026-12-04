@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
-import { TranslateModule } from '@ngx-translate/core';
+import { provideTranslateService } from '@ngx-translate/core';
 import { describe, expect, it, beforeEach, vi } from 'vitest';
 import { of, throwError } from 'rxjs';
 
@@ -48,8 +48,9 @@ describe('PlanDetailPageComponent — editing', () => {
     updatePlan = vi.fn(() => of({}));
     restoreSelectedPlan = vi.fn();
     TestBed.configureTestingModule({
-      imports: [PlanDetailPageComponent, TranslateModule.forRoot()],
+      imports: [PlanDetailPageComponent],
       providers: [
+        provideTranslateService(),
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),

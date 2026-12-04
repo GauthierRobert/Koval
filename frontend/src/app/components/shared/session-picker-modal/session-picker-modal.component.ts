@@ -9,7 +9,7 @@ import {
   SimpleChanges,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { BehaviorSubject, combineLatest, Observable, of } from 'rxjs';
 import { catchError, map, switchMap } from 'rxjs/operators';
 import { ModalShellComponent } from '../modal-shell/modal-shell.component';
@@ -36,7 +36,7 @@ interface PickerView {
 @Component({
   selector: 'app-session-picker-modal',
   standalone: true,
-  imports: [CommonModule, TranslateModule, ModalShellComponent, SportIconComponent],
+  imports: [CommonModule, TranslatePipe, ModalShellComponent, SportIconComponent],
   templateUrl: './session-picker-modal.component.html',
   styleUrl: './session-picker-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

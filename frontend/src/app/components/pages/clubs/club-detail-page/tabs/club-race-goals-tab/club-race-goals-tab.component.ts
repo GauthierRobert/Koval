@@ -9,7 +9,7 @@ import { A11yModule } from '@angular/cdk/a11y';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { map } from 'rxjs/operators';
 import { AuthService } from '../../../../../../services/auth.service';
 import { ClubFeedService } from '../../../../../../services/club-feed.service';
@@ -34,7 +34,7 @@ type AddPriority = 'A' | 'B' | 'C';
     CloseOnEscapeDirective,
     CommonModule,
     FormsModule,
-    TranslateModule,
+    TranslatePipe,
     GoalTimelineComponent,
   ],
   templateUrl: './club-race-goals-tab.component.html',

@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { BehaviorSubject, Observable, asyncScheduler, combineLatest, from, of } from 'rxjs';
 import {
   catchError,
@@ -55,7 +55,7 @@ interface LoadState {
 @Component({
   selector: 'app-comparison-column',
   standalone: true,
-  imports: [CommonModule, TranslateModule, FitTimeseriesChartComponent],
+  imports: [CommonModule, TranslatePipe, FitTimeseriesChartComponent],
   templateUrl: './comparison-column.component.html',
   styleUrl: './comparison-column.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -104,13 +104,11 @@ export class ComparisonColumnComponent implements OnChanges {
       if (!id) return of<LoadState>({ loading: false, error: false, records: [] });
       return this.metricsService.downloadStoredFit(id).pipe(
         switchMap((buffer) => from(this.metricsService.parseFitFile(buffer))),
-        map(
-          (result): LoadState => ({
-            loading: false,
-            error: false,
-            records: stripPauses(result.records, result.timerEvents).records,
-          }),
-        ),
+        map((result): LoadState => ({
+          loading: false,
+          error: false,
+          records: stripPauses(result.records, result.timerEvents).records,
+        })),
         catchError(() => of<LoadState>({ loading: false, error: true, records: [] })),
       );
     }),

@@ -1,15 +1,15 @@
-import {ChangeDetectionStrategy, Component, EventEmitter, Input, Output} from '@angular/core';
-import {CommonModule} from '@angular/common';
-import {TranslateModule} from '@ngx-translate/core';
-import {User} from '../../../../services/auth.service';
-import {Group} from '../../../../services/group.service';
-import {MyClubRoleEntry} from '../../../../services/club.service';
-import {Observable} from 'rxjs';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { TranslatePipe } from '@ngx-translate/core';
+import { User } from '../../../../services/auth.service';
+import { Group } from '../../../../services/group.service';
+import { MyClubRoleEntry } from '../../../../services/club.service';
+import { Observable } from 'rxjs';
 
 @Component({
   selector: 'app-athlete-list-sidebar',
   standalone: true,
-  imports: [CommonModule, TranslateModule],
+  imports: [CommonModule, TranslatePipe],
   templateUrl: './athlete-list-sidebar.component.html',
   styleUrl: './athlete-list-sidebar.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -57,14 +57,12 @@ export class AthleteListSidebarComponent {
   }
 
   getTagCount(tag: string): number {
-    return this.athletes.length
-      ? this.athletes.filter(a => a.groups?.includes(tag)).length
-      : 0;
+    return this.athletes.length ? this.athletes.filter((a) => a.groups?.includes(tag)).length : 0;
   }
 
   getClubCount(clubName: string): number {
     return this.athletes.length
-      ? this.athletes.filter(a => a.clubs?.includes(clubName)).length
+      ? this.athletes.filter((a) => a.clubs?.includes(clubName)).length
       : 0;
   }
 

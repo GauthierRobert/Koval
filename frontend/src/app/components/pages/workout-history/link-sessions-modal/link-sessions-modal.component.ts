@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import { SavedSession } from '../../../../services/history.service';
@@ -31,7 +31,7 @@ export interface LinkChange {
 @Component({
   selector: 'app-link-sessions-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, ModalShellComponent, SportIconComponent],
+  imports: [CommonModule, FormsModule, TranslatePipe, ModalShellComponent, SportIconComponent],
   templateUrl: './link-sessions-modal.component.html',
   styleUrl: './link-sessions-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

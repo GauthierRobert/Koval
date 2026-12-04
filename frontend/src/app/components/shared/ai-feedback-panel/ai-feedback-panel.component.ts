@@ -1,4 +1,4 @@
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -31,7 +31,7 @@ interface PanelState {
 @Component({
   selector: 'app-ai-feedback-panel',
   standalone: true,
-  imports: [TranslateModule, CommonModule],
+  imports: [TranslatePipe, CommonModule],
   templateUrl: './ai-feedback-panel.component.html',
   styleUrl: './ai-feedback-panel.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

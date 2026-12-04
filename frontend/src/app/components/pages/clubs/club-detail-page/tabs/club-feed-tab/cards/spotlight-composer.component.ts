@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { Observable } from 'rxjs';
 import {
   ClubMember,
@@ -25,7 +25,7 @@ const EXPIRY_OPTIONS = [3, 7, 14];
 @Component({
   selector: 'app-spotlight-composer',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, KovalMentionInputComponent],
+  imports: [CommonModule, FormsModule, TranslatePipe, KovalMentionInputComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="composer-card" data-testid="spotlight-composer">

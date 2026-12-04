@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import {
   AnnouncementAttachmentResponse,
   ClubFeedEventResponse,
@@ -25,7 +25,7 @@ import { FeedCommentsSectionComponent } from './feed-comments-section.component'
   imports: [
     CommonModule,
     FormsModule,
-    TranslateModule,
+    TranslatePipe,
     KovalImageComponent,
     KovalMentionTextComponent,
     FeedReactionBarComponent,
@@ -95,7 +95,7 @@ import { FeedCommentsSectionComponent } from './feed-comments-section.component'
           @for (a of imageAttachments(); track a.id) {
             <a
               class="ann-image-link"
-              [href]="a.file?.originalUrl"
+              [href]="$safeNavigationMigration(a.file?.originalUrl)"
               target="_blank"
               rel="noopener"
               [attr.aria-label]="a.file?.originalFileName || ''"
@@ -130,13 +130,13 @@ import { FeedCommentsSectionComponent } from './feed-comments-section.component'
                   {{ a.file?.originalFileName || ('CLUB_FEED.DOWNLOAD' | translate) }}
                 </span>
                 <span class="ann-file-meta"
-                  >{{ formatBytes(a.file?.sizeBytes) }} Ã‚Â·
-                  {{ shortType(a.file?.contentType) }}</span
+                  >{{ formatBytes($safeNavigationMigration(a.file?.sizeBytes)) }} Ã‚Â·
+                  {{ shortType($safeNavigationMigration(a.file?.contentType)) }}</span
                 >
               </div>
               <a
                 class="ann-file-dl"
-                [href]="a.file?.originalUrl"
+                [href]="$safeNavigationMigration(a.file?.originalUrl)"
                 target="_blank"
                 rel="noopener"
                 [attr.aria-label]="'CLUB_FEED.DOWNLOAD' | translate"

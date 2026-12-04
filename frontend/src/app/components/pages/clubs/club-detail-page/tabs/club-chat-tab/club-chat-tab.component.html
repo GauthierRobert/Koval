@@ -39,8 +39,8 @@
           [refId]="selected.refId"
           [title]="selected.title"
           [showHeader]="true"
-          [clubName]="(club$ | async)?.name"
-          [clubLogoUrl]="(club$ | async)?.logoUrl"
+          [clubName]="$safeNavigationMigration((club$ | async)?.name)"
+          [clubLogoUrl]="$safeNavigationMigration((club$ | async)?.logoUrl)"
           [showBackButton]="true"
           (backClick)="backToList()"
         />

@@ -7,7 +7,7 @@ import {
   OnChanges,
   ViewChild,
 } from '@angular/core';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { ScheduledWorkout } from '../../../services/coach.service';
 import { uiLocale } from '../../../utils/locale.util';
 
@@ -34,7 +34,7 @@ function getSportColor(styles: CSSStyleDeclaration, sport?: string): string {
 @Component({
   selector: 'app-training-load-chart',
   standalone: true,
-  imports: [TranslateModule],
+  imports: [TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="load-chart-wrap">

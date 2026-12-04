@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, Input, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { ClubFeedService } from '../../../../../../../services/club-feed.service';
 import {
   EngagementInsightsResponse,
@@ -13,7 +13,7 @@ type SortColumn = 'name' | 'comments' | 'reactions' | 'sessions' | 'lastActive';
 @Component({
   selector: 'app-engagement-insights-panel',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule],
+  imports: [CommonModule, FormsModule, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="insights-panel" data-testid="engagement-insights-panel">

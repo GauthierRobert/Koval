@@ -3,13 +3,13 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../../services/auth.service';
 import { ThemePack, ThemeService, THEME_PACKS } from '../../../services/theme.service';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { A11yModule } from '@angular/cdk/a11y';
 
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, A11yModule],
+  imports: [CommonModule, FormsModule, TranslatePipe, A11yModule],
   templateUrl: './settings.component.html',
   styleUrls: ['./settings.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -19,7 +19,7 @@ export class SettingsComponent {
   private translateService = inject(TranslateService);
   themeService = inject(ThemeService);
 
-  currentLang = this.translateService.currentLang || 'en';
+  currentLang = this.translateService.getCurrentLang() || 'en';
   readonly themePacks = THEME_PACKS;
 
   setPack(pack: ThemePack): void {

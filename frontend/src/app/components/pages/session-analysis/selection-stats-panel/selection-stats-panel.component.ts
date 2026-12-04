@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { formatPaceWithUnit, formatTimeHMS } from '../../../shared/format/format.utils';
 import { SelectionStats } from '../fit-timeseries-chart/fit-timeseries-chart.utils';
 
@@ -8,7 +8,7 @@ import { SelectionStats } from '../fit-timeseries-chart/fit-timeseries-chart.uti
 @Component({
   selector: 'app-selection-stats-panel',
   standalone: true,
-  imports: [CommonModule, TranslateModule],
+  imports: [CommonModule, TranslatePipe],
   template: `
     @if (stats && stats.durationSec > 0) {
       @let s = stats;

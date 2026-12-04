@@ -1,4 +1,4 @@
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -35,7 +35,7 @@ type View = 'list' | 'reader' | 'composer';
   selector: 'app-club-gazette-tab',
   standalone: true,
   imports: [
-    TranslateModule,
+    TranslatePipe,
     AsyncPipe,
     DatePipe,
     ClubGazetteReaderComponent,

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, HostListener, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { A11yModule } from '@angular/cdk/a11y';
 import { combineLatest } from 'rxjs';
 import { BluetoothService } from '../../../services/bluetooth.service';
@@ -34,7 +34,7 @@ const LINKED: ReadonlySet<ConnectionStatus> = new Set(['connected', 'reconnectin
 @Component({
   selector: 'app-device-manager',
   standalone: true,
-  imports: [CommonModule, TranslateModule, A11yModule],
+  imports: [CommonModule, TranslatePipe, A11yModule],
   templateUrl: './device-manager.component.html',
   styleUrl: './device-manager.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

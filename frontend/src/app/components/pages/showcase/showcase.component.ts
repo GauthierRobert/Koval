@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { WorkoutProfileComponent } from './workout-profile/workout-profile.component';
 import { ClaudeSectionComponent } from './claude-section/claude-section.component';
 import { PlatformIndexComponent } from './platform-index/platform-index.component';
@@ -11,7 +11,7 @@ import { PlatformIndexComponent } from './platform-index/platform-index.componen
   standalone: true,
   imports: [
     RouterLink,
-    TranslateModule,
+    TranslatePipe,
     WorkoutProfileComponent,
     ClaudeSectionComponent,
     PlatformIndexComponent,

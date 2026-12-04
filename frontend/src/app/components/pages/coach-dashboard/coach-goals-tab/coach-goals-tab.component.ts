@@ -1,14 +1,14 @@
-import {ChangeDetectionStrategy, Component, inject, Input} from '@angular/core';
-import {CommonModule} from '@angular/common';
-import {TranslateModule} from '@ngx-translate/core';
-import {Observable} from 'rxjs';
-import {goalDate, RaceGoal, RaceGoalService} from '../../../../services/race-goal.service';
-import {daysUntil as sharedDaysUntil} from '../../../shared/format/format.utils';
+import { ChangeDetectionStrategy, Component, inject, Input } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { TranslatePipe } from '@ngx-translate/core';
+import { Observable } from 'rxjs';
+import { goalDate, RaceGoal, RaceGoalService } from '../../../../services/race-goal.service';
+import { daysUntil as sharedDaysUntil } from '../../../shared/format/format.utils';
 
 @Component({
   selector: 'app-coach-goals-tab',
   standalone: true,
-  imports: [CommonModule, TranslateModule],
+  imports: [CommonModule, TranslatePipe],
   templateUrl: './coach-goals-tab.component.html',
   styleUrl: './coach-goals-tab.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

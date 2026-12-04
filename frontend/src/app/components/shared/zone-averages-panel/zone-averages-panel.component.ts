@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { formatTimeHMS } from '../format/format.utils';
 
 export interface ZoneAverages {
@@ -17,7 +17,7 @@ export interface ZoneAverages {
 @Component({
   selector: 'app-zone-averages-panel',
   standalone: true,
-  imports: [CommonModule, TranslateModule],
+  imports: [CommonModule, TranslatePipe],
   template: `
     @if (averages && averages.durationSec > 0) {
       <div class="zone-averages glass" role="status" aria-live="polite">

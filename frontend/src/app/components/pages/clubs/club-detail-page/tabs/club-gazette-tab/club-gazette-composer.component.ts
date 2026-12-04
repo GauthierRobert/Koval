@@ -1,4 +1,4 @@
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -83,7 +83,7 @@ const CONTENT_MAX = 2000;
   selector: 'club-gazette-composer',
   standalone: true,
   imports: [
-    TranslateModule,
+    TranslatePipe,
     FormsModule,
     KovalPhotoUploaderComponent,
     GazetteComposerAsideLeftComponent,

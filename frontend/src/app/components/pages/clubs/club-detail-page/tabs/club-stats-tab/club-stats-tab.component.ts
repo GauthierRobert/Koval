@@ -1,15 +1,19 @@
-import {ChangeDetectionStrategy, Component, inject, Input} from '@angular/core';
-import {CommonModule} from '@angular/common';
-import {TranslateModule} from '@ngx-translate/core';
-import {canManageClub, ClubDetail, ClubExtendedStats} from '../../../../../../services/club.service';
-import {ClubFeedService} from '../../../../../../services/club-feed.service';
-import {SportIconComponent} from '../../../../../shared/sport-icon/sport-icon.component';
-import {EngagementInsightsPanelComponent} from '../club-members-tab/engagement-insights-panel/engagement-insights-panel.component';
+import { ChangeDetectionStrategy, Component, inject, Input } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { TranslatePipe } from '@ngx-translate/core';
+import {
+  canManageClub,
+  ClubDetail,
+  ClubExtendedStats,
+} from '../../../../../../services/club.service';
+import { ClubFeedService } from '../../../../../../services/club-feed.service';
+import { SportIconComponent } from '../../../../../shared/sport-icon/sport-icon.component';
+import { EngagementInsightsPanelComponent } from '../club-members-tab/engagement-insights-panel/engagement-insights-panel.component';
 
 @Component({
   selector: 'app-club-stats-tab',
   standalone: true,
-  imports: [CommonModule, TranslateModule, SportIconComponent, EngagementInsightsPanelComponent],
+  imports: [CommonModule, TranslatePipe, SportIconComponent, EngagementInsightsPanelComponent],
   templateUrl: './club-stats-tab.component.html',
   styleUrl: './club-stats-tab.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -52,15 +56,23 @@ export class ClubStatsTabComponent {
     return this.getAttendanceColor(pct / 100);
   }
 
-  getMaxTrend(trends: ClubExtendedStats['weeklyTrends'], key: 'totalTss' | 'totalHours' | 'sessionCount' | 'attendanceRate'): number {
+  getMaxTrend(
+    trends: ClubExtendedStats['weeklyTrends'],
+    key: 'totalTss' | 'totalHours' | 'sessionCount' | 'attendanceRate',
+  ): number {
     if (!trends || trends.length === 0) return 1;
-    const max = Math.max(...trends.map(t => t[key]));
+    const max = Math.max(...trends.map((t) => t[key]));
     return max > 0 ? max : 1;
   }
 
-  sportEntries(dist: Record<string, number>): {sport: 'CYCLING' | 'RUNNING' | 'SWIMMING' | 'BRICK' | 'GYM'; pct: number}[] {
+  sportEntries(
+    dist: Record<string, number>,
+  ): { sport: 'CYCLING' | 'RUNNING' | 'SWIMMING' | 'BRICK' | 'GYM'; pct: number }[] {
     if (!dist) return [];
-    return Object.entries(dist).map(([sport, pct]) => ({sport: sport as 'CYCLING' | 'RUNNING' | 'SWIMMING' | 'BRICK' | 'GYM', pct}));
+    return Object.entries(dist).map(([sport, pct]) => ({
+      sport: sport as 'CYCLING' | 'RUNNING' | 'SWIMMING' | 'BRICK' | 'GYM',
+      pct,
+    }));
   }
 
   formatDay(day: string): string {

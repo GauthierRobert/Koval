@@ -13,7 +13,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { BehaviorSubject, combineLatest, map, Observable } from 'rxjs';
 import { CoachService, InviteCode } from '../../../services/coach.service';
 import { Group, GroupService } from '../../../services/group.service';
@@ -22,7 +22,7 @@ import { ModalShellComponent } from '../modal-shell/modal-shell.component';
 @Component({
   selector: 'app-invite-code-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, ModalShellComponent],
+  imports: [CommonModule, FormsModule, TranslatePipe, ModalShellComponent],
   templateUrl: './invite-code-modal.component.html',
   styleUrl: './invite-code-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

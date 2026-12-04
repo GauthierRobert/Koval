@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { BehaviorSubject, catchError, of } from 'rxjs';
 import {
   FamilyEffectiveness,
@@ -17,7 +17,7 @@ import { toDateKey } from '../../../../utils/date.utils';
 @Component({
   selector: 'app-coach-effectiveness-tab',
   standalone: true,
-  imports: [CommonModule, TranslateModule],
+  imports: [CommonModule, TranslatePipe],
   templateUrl: './coach-effectiveness-tab.component.html',
   styleUrl: './coach-effectiveness-tab.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

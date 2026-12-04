@@ -1,7 +1,7 @@
 import { Component, ChangeDetectionStrategy, Input, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { Training, TRAINING_TYPE_COLORS, TrainingType } from '../../../../models/training.model';
 import { SPORT_BANNER_COLORS } from '../../../../models/plan.model';
 import { ClubGroup } from '../../../../services/club.service';
@@ -9,7 +9,7 @@ import { ClubGroup } from '../../../../services/club.service';
 @Component({
   selector: 'app-training-search-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule],
+  imports: [CommonModule, FormsModule, TranslatePipe],
   templateUrl: './training-search-list.component.html',
   styleUrl: './training-search-list.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

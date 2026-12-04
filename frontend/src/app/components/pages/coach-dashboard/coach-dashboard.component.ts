@@ -9,7 +9,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { BehaviorSubject, combineLatest, map, Observable, of, take } from 'rxjs';
 import { CoachService, ScheduledWorkout } from '../../../services/coach.service';
 import { AuthService, User } from '../../../services/auth.service';
@@ -60,7 +60,7 @@ import {
     CommonModule,
     FormsModule,
     RouterModule,
-    TranslateModule,
+    TranslatePipe,
     TrainingActionModalComponent,
     InviteCodeModalComponent,
     ShareTrainingModalComponent,

@@ -9,7 +9,7 @@ import {
 import { A11yModule } from '@angular/cdk/a11y';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import {
   NotificationCenterService,
   PersistedNotification,
@@ -19,7 +19,7 @@ import { CloseOnEscapeDirective } from '../close-on-escape/close-on-escape.direc
 @Component({
   selector: 'app-notification-center',
   standalone: true,
-  imports: [A11yModule, CommonModule, TranslateModule, CloseOnEscapeDirective],
+  imports: [A11yModule, CommonModule, TranslatePipe, CloseOnEscapeDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="notif-center-overlay" (click)="closed.emit()" (appCloseOnEscape)="closed.emit()">

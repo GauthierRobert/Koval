@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { BehaviorSubject } from 'rxjs';
 import { AthletePlanSummary, CoachService } from '../../../../services/coach.service';
 import { PLAN_STATUS_COLORS, PlanStatus } from '../../../../models/plan.model';
@@ -19,7 +19,7 @@ import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.compon
 @Component({
   selector: 'app-coach-plans-tab',
   standalone: true,
-  imports: [CommonModule, TranslateModule, SportIconComponent],
+  imports: [CommonModule, TranslatePipe, SportIconComponent],
   templateUrl: './coach-plans-tab.component.html',
   styleUrl: './coach-plans-tab.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -16,7 +16,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { FitRecord } from '../../../../services/metrics.service';
 import { ThemeService } from '../../../../services/theme.service';
 import { CARTO_TILE_OPTIONS, tileUrlForTheme } from '../../../shared/leaflet/tile-themes';
@@ -41,7 +41,7 @@ interface GpsPoint {
 @Component({
   selector: 'app-session-route-map',
   standalone: true,
-  imports: [CommonModule, TranslateModule],
+  imports: [CommonModule, TranslatePipe],
   template: `
     <div class="route-card glass">
       <div class="route-header section-label">

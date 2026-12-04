@@ -16,8 +16,8 @@ If a task touches these areas, pause and confirm with the user before proceeding
 **Koval Training Planner AI** is a full-stack application for cycling/triathlon athletes and coaches. It combines multi-sport workout/plan/race/zone/club management and an MCP server that exposes these capabilities to external Claude clients. (AI-powered in-app chat and Bluetooth-driven live training exist in the codebase but are currently **disabled** — see "Disabled features" above.)
 
 Monorepo layout:
-- `backend/` — Spring Boot 4.0.4, Java 25, MongoDB, Spring AI 2.0.0-M2 (Anthropic). Package root: `com.koval.trainingplannerbackend`.
-- `frontend/` — Angular 21 (standalone components, lazy routes), TypeScript 5.9, RxJS, Vitest, Playwright.
+- `backend/` — Spring Boot 4.2.0, Java 25, MongoDB, Spring AI 2.1.0 (Anthropic). Package root: `com.koval.trainingplannerbackend`.
+- `frontend/` — Angular 22 (standalone components, lazy routes), TypeScript 6.0, RxJS, Vitest, Playwright. Node 24 (pinned via Volta in `frontend/package.json`). i18n uses `@ngx-translate` 18: import the standalone `TranslatePipe` (there is no `TranslateModule`), and `TranslateService.currentLang` is a signal (use `getCurrentLang()` for a plain value).
 - `skills/` — End-user skill markdown bundles distributed alongside the MCP connector (NOT developer skills).
 - `openapi/` — Per-domain OpenAPI specs (auth, ai, clubs, coach, goals, groups, notifications, pacing, races, schedule, sessions, strava, trainings, zones).
 - `docs/` — Design notes (club gazette plan, local GCS setup).

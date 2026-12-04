@@ -10,7 +10,7 @@ import {
   inject,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ComparisonSessionEntry } from '../../../../services/session-comparison.service';
 import { cssToRgb } from '../../session-analysis/power-curve-chart/power-curve-chart.utils';
 import { formatTimeText } from '../../../shared/format/format.utils';
@@ -26,7 +26,7 @@ interface RadarAxis {
 @Component({
   selector: 'app-comparison-metrics-radar',
   standalone: true,
-  imports: [CommonModule, TranslateModule],
+  imports: [CommonModule, TranslatePipe],
   templateUrl: './comparison-metrics-radar.component.html',
   styleUrl: './comparison-metrics-radar.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

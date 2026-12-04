@@ -1,12 +1,6 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  EventEmitter,
-  Input,
-  Output,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { SavedSession } from '../../../../services/history.service';
 import { AlignmentScore, effectiveAlignmentScore } from '../../../../models/alignment.model';
 import { AlignmentBadgeComponent } from '../../../shared/alignment-badge/alignment-badge.component';
@@ -23,7 +17,7 @@ import {
 @Component({
   selector: 'app-session-alignment-panel',
   standalone: true,
-  imports: [CommonModule, TranslateModule, AlignmentBadgeComponent, AlignmentScoreModalComponent],
+  imports: [CommonModule, TranslatePipe, AlignmentBadgeComponent, AlignmentScoreModalComponent],
   templateUrl: './session-alignment-panel.component.html',
   styleUrl: './session-alignment-panel.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

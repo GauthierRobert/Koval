@@ -1,12 +1,20 @@
-import {ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, OnInit, ViewChild} from '@angular/core';
-import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {CommonModule} from '@angular/common';
-import {FormsModule} from '@angular/forms';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
-import {AgentType, ChatService, PlanTask} from '../../../services/chat.service';
-import {Training} from '../../../models/training.model';
-import {TrainingService} from '../../../services/training.service';
-import {WorkoutVisualizationComponent} from '../../shared/workout-visualization/workout-visualization.component';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  inject,
+  OnInit,
+  ViewChild,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { AgentType, ChatService, PlanTask } from '../../../services/chat.service';
+import { Training } from '../../../models/training.model';
+import { TrainingService } from '../../../services/training.service';
+import { WorkoutVisualizationComponent } from '../../shared/workout-visualization/workout-visualization.component';
 
 interface AgentOption {
   label: string;
@@ -16,7 +24,7 @@ interface AgentOption {
 @Component({
   selector: 'app-ai-chat-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, WorkoutVisualizationComponent, TranslateModule],
+  imports: [CommonModule, FormsModule, WorkoutVisualizationComponent, TranslatePipe],
   templateUrl: './ai-chat-page.component.html',
   styleUrl: './ai-chat-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -55,7 +63,8 @@ export class AIChatPageComponent implements OnInit {
         }
         for (const msg of messages) {
           if (msg.createdTraining?.id && !this.fetchedTrainings[msg.createdTraining.id]) {
-            this.trainingService.getTrainingById(msg.createdTraining.id)
+            this.trainingService
+              .getTrainingById(msg.createdTraining.id)
               .pipe(takeUntilDestroyed(this.destroyRef))
               .subscribe({
                 next: (training) => (this.fetchedTrainings[training.id] = training),

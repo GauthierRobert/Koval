@@ -1,4 +1,4 @@
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
@@ -56,7 +56,7 @@ const WHEEL_SENSITIVITY = 0.0015;
 @Component({
   selector: 'app-goal-timeline',
   standalone: true,
-  imports: [TranslateModule, CommonModule, SportIconComponent],
+  imports: [TranslatePipe, CommonModule, SportIconComponent],
   templateUrl: './goal-timeline.component.html',
   styleUrl: './goal-timeline.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

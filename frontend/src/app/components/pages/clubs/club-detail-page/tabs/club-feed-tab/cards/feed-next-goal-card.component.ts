@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { ClubFeedEventResponse, ReactionEmoji } from '../../../../../../../services/club.service';
 import { SportIconComponent } from '../../../../../../shared/sport-icon/sport-icon.component';
 import { FeedReactionBarComponent } from '../../../../../../shared/feed-reaction-bar/feed-reaction-bar.component';
@@ -9,7 +9,7 @@ import { uiLocale } from '../../../../../../../utils/locale.util';
 @Component({
   selector: 'app-feed-next-goal-card',
   standalone: true,
-  imports: [CommonModule, TranslateModule, SportIconComponent, FeedReactionBarComponent],
+  imports: [CommonModule, TranslatePipe, SportIconComponent, FeedReactionBarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="feed-card feed-card--goal">

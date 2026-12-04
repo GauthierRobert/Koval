@@ -1,4 +1,4 @@
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -31,7 +31,7 @@ import { ChatMessageListComponent } from '../chat-message-list/chat-message-list
 @Component({
   selector: 'app-embedded-chat',
   standalone: true,
-  imports: [TranslateModule, CommonModule, ChatMessageListComponent],
+  imports: [TranslatePipe, CommonModule, ChatMessageListComponent],
   template: `
     @if (loading) {
       <div class="embedded-loading">{{ 'CHAT.LOADING' | translate }}</div>

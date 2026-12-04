@@ -9,7 +9,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AsyncPipe } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { BehaviorSubject, EMPTY, Observable, catchError, shareReplay, take, timeout } from 'rxjs';
 import { withOAuthState } from '../../../utils/oauth-state';
 import { cguUrl, privacyUrl } from '../../../utils/locale.util';
@@ -30,7 +30,7 @@ const URL_TIMEOUT_MS = 20_000;
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [TranslateModule, AsyncPipe, RouterLink],
+  imports: [TranslatePipe, AsyncPipe, RouterLink],
   templateUrl: './login.component.html',
   styleUrl: './login.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

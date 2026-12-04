@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 
 interface PlatformModule {
   id: string;
@@ -24,7 +24,7 @@ const MODULE_IDS: { id: string; key: string; shot: string }[] = [
 @Component({
   selector: 'app-platform-index',
   standalone: true,
-  imports: [TranslateModule],
+  imports: [TranslatePipe],
   templateUrl: './platform-index.component.html',
   styleUrl: './platform-index.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

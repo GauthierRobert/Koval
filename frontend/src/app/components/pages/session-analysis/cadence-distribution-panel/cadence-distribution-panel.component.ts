@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { FitRecord } from '../../../../services/metrics.service';
 
 export interface CadenceBucket {
@@ -55,7 +55,7 @@ const RUNNING_BUCKETS: BucketDef[] = [
 @Component({
   selector: 'app-cadence-distribution-panel',
   standalone: true,
-  imports: [CommonModule, TranslateModule],
+  imports: [CommonModule, TranslatePipe],
   templateUrl: './cadence-distribution-panel.component.html',
   styleUrl: './cadence-distribution-panel.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

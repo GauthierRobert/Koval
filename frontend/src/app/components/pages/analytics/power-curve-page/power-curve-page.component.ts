@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { AnalyticsService, DURATION_LABELS } from '../../../../services/analytics.service';
 import { PowerCurveChartComponent } from '../../session-analysis/power-curve-chart/power-curve-chart.component';
 import { toDateKey } from '../../../../utils/date.utils';
@@ -9,7 +9,7 @@ import { toDateKey } from '../../../../utils/date.utils';
 @Component({
   selector: 'app-power-curve-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, PowerCurveChartComponent],
+  imports: [CommonModule, FormsModule, TranslatePipe, PowerCurveChartComponent],
   templateUrl: './power-curve-page.component.html',
   styleUrl: './power-curve-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

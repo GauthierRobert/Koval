@@ -1,4 +1,4 @@
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
@@ -12,7 +12,7 @@ export type MetricToggleKey = 'showPrimary' | 'showHR' | 'showCadence' | 'showSp
 @Component({
   selector: 'app-metric-toggles',
   standalone: true,
-  imports: [TranslateModule, CommonModule],
+  imports: [TranslatePipe, CommonModule],
   templateUrl: './metric-toggles.component.html',
   styleUrl: './metric-toggles.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

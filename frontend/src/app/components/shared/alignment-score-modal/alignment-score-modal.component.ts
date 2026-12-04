@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, map, Observable, of, startWith, tap } from 'rxjs';
 import { AlignmentService } from '../../../services/alignment.service';
@@ -37,13 +37,7 @@ const ESTIMATE_LOADING: EstimateState = { loading: true, estimate: null };
 @Component({
   selector: 'app-alignment-score-modal',
   standalone: true,
-  imports: [
-    CommonModule,
-    FormsModule,
-    TranslateModule,
-    ModalShellComponent,
-    AlignmentBadgeComponent,
-  ],
+  imports: [CommonModule, FormsModule, TranslatePipe, ModalShellComponent, AlignmentBadgeComponent],
   templateUrl: './alignment-score-modal.component.html',
   styleUrl: './alignment-score-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { BehaviorSubject, catchError, of } from 'rxjs';
 import { AlignmentService } from '../../../../services/alignment.service';
 import { AlignmentHistoryPoint } from '../../../../models/alignment.model';
@@ -16,12 +16,7 @@ import { toDateKey } from '../../../../utils/date.utils';
 @Component({
   selector: 'app-coach-alignment-tab',
   standalone: true,
-  imports: [
-    CommonModule,
-    TranslateModule,
-    AlignmentEvolutionChartComponent,
-    AlignmentBadgeComponent,
-  ],
+  imports: [CommonModule, TranslatePipe, AlignmentEvolutionChartComponent, AlignmentBadgeComponent],
   templateUrl: './coach-alignment-tab.component.html',
   styleUrl: './coach-alignment-tab.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { SuuntoSyncService } from '../../../services/suunto-sync.service';
 import { AuthService } from '../../../services/auth.service';
 
 @Component({
   selector: 'app-suunto-callback',
   standalone: true,
-  imports: [TranslateModule],
+  imports: [TranslatePipe],
   templateUrl: './auth-callback.component.html',
   styleUrl: './auth-callback.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

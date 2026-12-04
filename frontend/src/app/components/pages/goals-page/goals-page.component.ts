@@ -8,7 +8,7 @@ import {
 import { A11yModule } from '@angular/cdk/a11y';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   BehaviorSubject,
@@ -37,7 +37,7 @@ import { CloseOnEscapeDirective } from '../../shared/close-on-escape/close-on-es
     CloseOnEscapeDirective,
     CommonModule,
     FormsModule,
-    TranslateModule,
+    TranslatePipe,
     RouterLink,
     SkeletonComponent,
     GoalTimelineComponent,
@@ -266,7 +266,7 @@ export class GoalsPageComponent implements OnInit {
     const d = this.parseGoalDate(dateStr);
     if (!d) return this.translate.instant('GOALS.DATE_TBD');
     const day = String(d.getDate()).padStart(2, '0');
-    const locale = this.translate.currentLang === 'fr' ? 'fr-FR' : 'en-US';
+    const locale = this.translate.getCurrentLang() === 'fr' ? 'fr-FR' : 'en-US';
     const month = d
       .toLocaleDateString(locale, { month: 'short' })
       .replace('.', '')

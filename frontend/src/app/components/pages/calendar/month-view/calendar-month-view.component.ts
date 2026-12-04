@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { A11yModule } from '@angular/cdk/a11y';
 import { CommonModule } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { RouterLink } from '@angular/router';
 import { ScheduledWorkout } from '../../../../services/coach.service';
 import { SavedSession } from '../../../../services/history.service';
@@ -35,7 +35,7 @@ import { CloseOnEscapeDirective } from '../../../shared/close-on-escape/close-on
     CommonModule,
     RouterLink,
     SportIconComponent,
-    TranslateModule,
+    TranslatePipe,
   ],
   templateUrl: './calendar-month-view.component.html',
   styleUrl: './calendar-month-view.component.css',

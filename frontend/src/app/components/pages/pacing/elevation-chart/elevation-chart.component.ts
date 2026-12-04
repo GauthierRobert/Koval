@@ -1,4 +1,4 @@
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
@@ -26,7 +26,7 @@ interface ElevationTooltipData {
 
 @Component({
   selector: 'app-elevation-chart',
-  imports: [TranslateModule],
+  imports: [TranslatePipe],
   standalone: true,
   templateUrl: './elevation-chart.component.html',
   styleUrl: './elevation-chart.component.css',
