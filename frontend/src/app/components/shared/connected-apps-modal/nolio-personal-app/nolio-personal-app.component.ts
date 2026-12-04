@@ -53,8 +53,9 @@ export class NolioPersonalAppComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((app) => {
         this.clientId = app.clientId ?? '';
-        // Open by default when it is the only way to use Nolio, or when it is in use.
-        this.expanded = app.configured || !app.sharedAppAvailable;
+        // Open by default when it is the only way to use Nolio, or when it is in use; never
+        // fold a panel the user already opened.
+        this.expanded = this.expanded || app.configured || !app.sharedAppAvailable;
         this.cdr.markForCheck();
       });
   }

@@ -23,6 +23,10 @@
 .apps-modal {
   width: 90%;
   max-width: 440px;
+  /* Taller content (e.g. the open Nolio app form) scrolls inside the body, never off-screen. */
+  max-height: calc(100dvh - 2 * var(--space-md));
+  display: flex;
+  flex-direction: column;
   border-radius: 20px;
   overflow: hidden;
   animation: cardSlideUp 0.35s var(--ease-spring);
@@ -75,6 +79,9 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .linked-app-row {
