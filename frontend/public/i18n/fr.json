@@ -169,7 +169,7 @@
     "GARMIN_AUTO_PUSH_WORKOUTS": "Envoyer automatiquement les séances planifiées vers Garmin",
     "SUUNTO_AUTO_PUSH_WORKOUTS": "Envoyer automatiquement les séances planifiées vers Suunto",
     "COMING_SOON": "Bientôt disponible",
-    "NOLIO_WORKOUT_PUSH": "Envoi des séances vers Nolio",
+    "NOLIO_WORKOUT_PUSH": "Nolio",
     "NOLIO_BYO_TITLE": "Utiliser ma propre app API Nolio",
     "NOLIO_BYO_IN_USE": "Utilisée",
     "NOLIO_BYO_HINT": "Si votre abonnement Nolio inclut l'accès à l'API, vous pouvez vous connecter via votre propre app Nolio plutôt que celle de Koval.",
