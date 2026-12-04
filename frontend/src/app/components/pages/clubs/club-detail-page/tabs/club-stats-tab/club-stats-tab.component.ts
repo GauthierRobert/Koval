@@ -1,15 +1,52 @@
-import {ChangeDetectionStrategy, Component, inject, Input} from '@angular/core';
-import {CommonModule} from '@angular/common';
-import {TranslateModule} from '@ngx-translate/core';
-import {canManageClub, ClubDetail, ClubExtendedStats} from '../../../../../../services/club.service';
-import {ClubFeedService} from '../../../../../../services/club-feed.service';
-import {SportIconComponent} from '../../../../../shared/sport-icon/sport-icon.component';
-import {EngagementInsightsPanelComponent} from '../club-members-tab/engagement-insights-panel/engagement-insights-panel.component';
+import { ChangeDetectionStrategy, Component, inject, Input } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { TranslateModule } from '@ngx-translate/core';
+import { combineLatest, map } from 'rxjs';
+import {
+  canManageClub,
+  ClubDetail,
+  ClubExtendedStats,
+  WeeklyTrend,
+} from '../../../../../../services/club.service';
+import { ClubFeedService } from '../../../../../../services/club-feed.service';
+import { EmptyStateComponent } from '../../../../../shared/empty-state/empty-state.component';
+import { EngagementInsightsPanelComponent } from '../club-members-tab/engagement-insights-panel/engagement-insights-panel.component';
+import { RecurringAttendanceComponent } from './recurring-attendance/recurring-attendance.component';
+
+type TrendKey = 'totalTss' | 'totalHours' | 'sessionCount' | 'attendanceRate';
+
+interface TrendBar {
+  label: string;
+  value: number;
+  display: string;
+  height: number;
+}
+
+interface SportShare {
+  sport: string;
+  pct: number;
+  km: number | null;
+  color: string;
+}
+
+/** Sport identity colours (design tokens); anything unknown falls back to neutral. */
+const SPORT_COLORS: Record<string, string> = {
+  CYCLING: 'var(--sport-cycling)',
+  RUNNING: 'var(--sport-running)',
+  SWIMMING: 'var(--sport-swimming)',
+  BRICK: 'var(--sport-triathlon)',
+};
 
 @Component({
   selector: 'app-club-stats-tab',
   standalone: true,
-  imports: [CommonModule, TranslateModule, SportIconComponent, EngagementInsightsPanelComponent],
+  imports: [
+    CommonModule,
+    TranslateModule,
+    EmptyStateComponent,
+    EngagementInsightsPanelComponent,
+    RecurringAttendanceComponent,
+  ],
   templateUrl: './club-stats-tab.component.html',
   styleUrl: './club-stats-tab.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -18,58 +55,102 @@ export class ClubStatsTabComponent {
   @Input() club!: ClubDetail;
 
   private clubFeedService = inject(ClubFeedService);
-  extendedStats$ = this.clubFeedService.extendedStats$;
-  expandedTemplates = new Set<string>();
+
+  readonly vm$ = combineLatest([
+    this.clubFeedService.extendedStats$,
+    this.clubFeedService.extendedStatsLoading$,
+  ]).pipe(
+    map(([stats, loading]) => ({
+      loading: loading && !stats,
+      stats,
+      sports: stats ? this.sportShares(stats) : [],
+      trends: stats ? this.trendCharts(stats.weeklyTrends ?? []) : [],
+      hasData: !!stats && this.hasActivity(stats),
+      // Arrays are always sent by the API; default them so a partial payload can't crash the view.
+      recurring: stats?.recurringAttendance ?? [],
+      mostActive: stats?.mostActiveMembers ?? [],
+    })),
+  );
+
+  readonly trendLabels: Record<TrendKey, string> = {
+    totalTss: 'CLUB_STATS.TOTAL_TSS',
+    totalHours: 'CLUB_STATS.TRAINING_TIME',
+    sessionCount: 'CLUB_STATS.STAT_SESSIONS',
+    attendanceRate: 'CLUB_STATS.ATTENDANCE_RATE',
+  };
 
   get canSeeInsights(): boolean {
     return canManageClub(this.club?.currentMemberRole);
   }
 
-  toggleExpand(templateId: string): void {
-    if (this.expandedTemplates.has(templateId)) {
-      this.expandedTemplates.delete(templateId);
-    } else {
-      this.expandedTemplates.add(templateId);
-    }
-  }
-
-  isExpanded(templateId: string): boolean {
-    return this.expandedTemplates.has(templateId);
-  }
-
   formatHours(h: number): string {
+    if (!h) return '0h';
     if (h < 1) return `${Math.round(h * 60)}m`;
-    return `${Math.floor(h)}h${Math.round((h % 1) * 60) > 0 ? Math.round((h % 1) * 60) + 'm' : ''}`;
+    const mins = Math.round((h % 1) * 60);
+    return `${Math.floor(h)}h${mins > 0 ? ' ' + String(mins).padStart(2, '0') : ''}`;
   }
 
-  getAttendanceColor(rate: number): string {
-    if (rate >= 0.75) return 'var(--success-color, #34d399)';
-    if (rate >= 0.5) return 'var(--accent-color, #ff9d00)';
-    return 'var(--danger-color, #ef4444)';
+  private hasActivity(s: ClubExtendedStats): boolean {
+    return (
+      s.totalSessions > 0 ||
+      s.totalDurationHours > 0 ||
+      (s.recurringAttendance ?? []).length > 0 ||
+      (s.weeklyTrends ?? []).some((w) => w.sessionCount > 0)
+    );
   }
 
-  getFillColor(pct: number): string {
-    return this.getAttendanceColor(pct / 100);
+  private sportShares(s: ClubExtendedStats): SportShare[] {
+    const km: Record<string, number> = {
+      CYCLING: s.totalBikeKm,
+      RUNNING: s.totalRunKm,
+      SWIMMING: s.totalSwimKm,
+    };
+    return Object.entries(s.sportDistribution ?? {})
+      .filter(([, pct]) => pct > 0)
+      .sort(([, a], [, b]) => b - a)
+      .map(([sport, pct]) => ({
+        sport,
+        pct,
+        km: km[sport] ?? null,
+        color: SPORT_COLORS[sport] ?? 'var(--text-dim)',
+      }));
   }
 
-  getMaxTrend(trends: ClubExtendedStats['weeklyTrends'], key: 'totalTss' | 'totalHours' | 'sessionCount' | 'attendanceRate'): number {
-    if (!trends || trends.length === 0) return 1;
-    const max = Math.max(...trends.map(t => t[key]));
-    return max > 0 ? max : 1;
+  private trendCharts(
+    trends: WeeklyTrend[],
+  ): Array<{ key: TrendKey; bars: TrendBar[]; delta: number | null; unit: '%' | 'pt' }> {
+    if (!trends.length) return [];
+    const keys: TrendKey[] = ['totalHours', 'sessionCount', 'totalTss', 'attendanceRate'];
+    return keys.map((key) => {
+      const max = key === 'attendanceRate' ? 1 : Math.max(...trends.map((t) => t[key]), 0) || 1;
+      return {
+        key,
+        delta: this.weekOverWeek(trends, key),
+        unit: key === 'attendanceRate' ? 'pt' : '%',
+        bars: trends.map((t) => ({
+          label: t.weekLabel,
+          value: t[key],
+          display: this.formatTrend(key, t[key]),
+          // Keep a sliver visible for zero weeks so the baseline reads as data, not a gap.
+          height: Math.max((t[key] / max) * 100, 2),
+        })),
+      };
+    });
   }
 
-  sportEntries(dist: Record<string, number>): {sport: 'CYCLING' | 'RUNNING' | 'SWIMMING' | 'BRICK' | 'GYM'; pct: number}[] {
-    if (!dist) return [];
-    return Object.entries(dist).map(([sport, pct]) => ({sport: sport as 'CYCLING' | 'RUNNING' | 'SWIMMING' | 'BRICK' | 'GYM', pct}));
+  /** Last week vs the one before: % change, or percentage points for attendance. */
+  private weekOverWeek(trends: WeeklyTrend[], key: TrendKey): number | null {
+    if (trends.length < 2) return null;
+    const cur = trends[trends.length - 1][key];
+    const prev = trends[trends.length - 2][key];
+    if (key === 'attendanceRate') return Math.round((cur - prev) * 100);
+    if (!prev) return null;
+    return Math.round(((cur - prev) / prev) * 100);
   }
 
-  formatDay(day: string): string {
-    if (!day) return '';
-    return day.charAt(0) + day.slice(1).toLowerCase();
-  }
-
-  formatTime(time: string): string {
-    if (!time) return '';
-    return time.substring(0, 5);
+  private formatTrend(key: TrendKey, v: number): string {
+    if (key === 'attendanceRate') return `${Math.round(v * 100)}%`;
+    if (key === 'totalHours') return this.formatHours(v);
+    return Math.round(v).toLocaleString();
   }
 }
