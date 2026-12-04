@@ -1,6 +1,5 @@
 package com.koval.trainingplannerbackend.integration.nolio.write;
 
-import com.koval.trainingplannerbackend.integration.nolio.NolioSports;
 import com.koval.trainingplannerbackend.training.model.BlockType;
 import com.koval.trainingplannerbackend.training.model.SportType;
 import com.koval.trainingplannerbackend.training.model.Training;
@@ -15,36 +14,41 @@ import java.util.Map;
 import java.util.StringJoiner;
 
 /**
- * Maps a Training + its WorkoutElement tree to Nolio's planned-training payload
- * (https://github.com/NolioApp/NolioAPI-Documentation/wiki/Structured-Workout).
+ * Maps a Training + its WorkoutElement tree to a Nolio API v2 planned-training body
+ * (migration guide section 8: nodes {@code kind: step|repeat}, quantities as
+ * {@code {value, unit}}, 1 or 2 {@code targets} per step, a target being required).
  *
- * Intensities are stored as % of FTP / threshold pace / CSS. For cycling with a
- * known FTP they are converted to absolute watts ({@code target_value_min/max});
- * otherwise the percent bounds ({@code step_percent_low/high}) are sent as-is.
+ * Intensities are stored as % of FTP / threshold pace / CSS. They become absolute targets
+ * when the athlete's reference is known (watts, {@code m:ss /km}, {@code m:ss /100m});
+ * cycling without FTP uses Nolio's {@code metric} target (percent of the athlete's FTP).
+ * Running/swimming without a reference pace keep the percent in the step comment.
  */
 @Component
 public class NolioWorkoutMapper {
 
-    public Map<String, Object> toPayload(Training training, long idPartner, Integer ftp) {
+    /** v2 accepts up to 3 levels of nested repeats. */
+    private static final int MAX_REPEAT_DEPTH = 3;
+
+    /** The athlete references used to turn percentages into absolute targets. */
+    public record Athlete(Integer ftp, Integer thresholdPaceSecPerKm, Integer cssSecPer100m) {}
+
+    /** Body for {@code POST planned/trainings/} and {@code PATCH planned/trainings/{id}/}. */
+    public Map<String, Object> toPayload(Training training, String nolioSportId, Athlete athlete) {
         Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("id_partner", idPartner);
-        payload.put("sport_id", NolioSports.toNolioSportId(training.getSportType()));
-        payload.put("name", training.getTitle());
+        payload.put("name", training.getTitle() == null || training.getTitle().isBlank() ? "Koval workout" : training.getTitle());
+        payload.put("sport", nolioSportId);
         payload.put("date_start", plannedDate(training).toString());
-        if (training.getDescription() != null && !training.getDescription().isBlank()) {
-            payload.put("description", training.getDescription());
+        payload.put("description", training.getDescription() == null ? "" : training.getDescription());
+        if (training.getEstimatedDurationSeconds() != null && training.getEstimatedDurationSeconds() > 0) {
+            payload.put("duration", quantity(training.getEstimatedDurationSeconds(), "s"));
         }
-        if (training.getEstimatedDurationSeconds() != null) {
-            payload.put("duration", training.getEstimatedDurationSeconds());
+        if (training.getEstimatedDistance() != null && training.getEstimatedDistance() > 0) {
+            payload.put("distance", quantity(training.getEstimatedDistance(), "m"));
         }
-        Integer distanceKm = toWholeKilometers(training.getEstimatedDistance());
-        if (distanceKm != null) {
-            payload.put("distance", distanceKm);
-        }
-        if (training.getBlocks() != null && !training.getBlocks().isEmpty()) {
-            TargetContext ctx = new TargetContext(training.getSportType(), ftp);
-            payload.put("structured_workout", mapElements(training.getBlocks(), ctx));
-        }
+        TargetContext ctx = new TargetContext(training.getSportType(), athlete);
+        List<WorkoutElement> blocks = training.getBlocks();
+        // null clears a workout that was removed in Koval; an empty array would be rejected.
+        payload.put("workout", blocks == null || blocks.isEmpty() ? null : mapElements(blocks, ctx, 1));
         return payload;
     }
 
@@ -59,125 +63,99 @@ public class NolioWorkoutMapper {
                 : LocalDate.now();
     }
 
-    private Integer toWholeKilometers(Integer meters) {
-        if (meters == null || meters <= 0) return null;
-        int km = (int) Math.round(meters / 1000.0);
-        return km > 0 ? km : null;
-    }
-
-    private List<Map<String, Object>> mapElements(List<WorkoutElement> elements, TargetContext ctx) {
+    private List<Map<String, Object>> mapElements(List<WorkoutElement> elements, TargetContext ctx, int depth) {
         List<Map<String, Object>> out = new ArrayList<>(elements.size());
         for (WorkoutElement element : elements) {
-            out.add(mapElement(element, ctx));
+            if (element.isSet() && depth <= MAX_REPEAT_DEPTH) {
+                out.add(mapRepeat(element, ctx, depth));
+            } else if (element.isSet()) {
+                // Deeper than Nolio supports: unroll the set inline.
+                int times = element.repetitions() != null ? Math.max(1, element.repetitions()) : 1;
+                for (int i = 0; i < times; i++) {
+                    out.addAll(mapElements(element.elements(), ctx, depth));
+                    addRest(out, element, ctx);
+                }
+            } else {
+                out.add(mapStep(element, ctx));
+            }
         }
         return out;
     }
 
-    private Map<String, Object> mapElement(WorkoutElement element, TargetContext ctx) {
-        if (element.isSet()) {
-            return mapRepetition(element, ctx);
-        }
-        return mapStep(element, ctx);
+    private Map<String, Object> mapRepeat(WorkoutElement set, TargetContext ctx, int depth) {
+        Map<String, Object> repeat = new LinkedHashMap<>();
+        repeat.put("kind", "repeat");
+        repeat.put("times", set.repetitions() != null ? Math.max(1, set.repetitions()) : 1);
+        List<Map<String, Object>> steps = mapElements(set.elements() == null ? List.of() : set.elements(), ctx, depth + 1);
+        addRest(steps, set, ctx);
+        repeat.put("steps", steps);
+        return repeat;
     }
 
-    private Map<String, Object> mapRepetition(WorkoutElement set, TargetContext ctx) {
-        Map<String, Object> repetition = new LinkedHashMap<>();
-        repetition.put("type", "repetition");
-        repetition.put("value", set.repetitions() != null ? set.repetitions() : 1);
-        List<Map<String, Object>> steps = mapElements(set.elements(), ctx);
-        if (set.restDurationSeconds() != null && set.restDurationSeconds() > 0) {
-            steps.add(restStep(set.restDurationSeconds(), set.restIntensity(), ctx));
-        }
-        repetition.put("steps", steps);
-        return repetition;
-    }
-
-    private Map<String, Object> restStep(int durationSeconds, Integer restIntensity, TargetContext ctx) {
+    private void addRest(List<Map<String, Object>> steps, WorkoutElement set, TargetContext ctx) {
+        if (set.restDurationSeconds() == null || set.restDurationSeconds() <= 0) return;
         Map<String, Object> step = new LinkedHashMap<>();
-        step.put("type", "step");
-        step.put("intensity_type", "rest");
-        step.put("step_duration_type", "duration");
-        step.put("step_duration_value", durationSeconds);
-        if (restIntensity != null && restIntensity > 0) {
-            putTarget(step, restIntensity, restIntensity, ctx);
-        } else {
-            step.put("target_type", "no_target");
-        }
-        return step;
+        step.put("kind", "step");
+        step.put("intensity", "rest");
+        step.put("duration", quantity(set.restDurationSeconds(), "s"));
+        Integer restIntensity = set.restIntensity();
+        Target target = restIntensity != null && restIntensity > 0
+                ? ctx.target(restIntensity, restIntensity)
+                : Target.NONE;
+        step.put("targets", List.of(target.json()));
+        if (target.note() != null) step.put("comment", target.note());
+        steps.add(step);
     }
 
     private Map<String, Object> mapStep(WorkoutElement element, TargetContext ctx) {
         Map<String, Object> step = new LinkedHashMap<>();
-        step.put("type", "step");
-        step.put("intensity_type", mapIntensityType(element));
+        step.put("kind", "step");
+        step.put("intensity", mapIntensity(element));
 
-        if (element.distanceMeters() != null) {
-            step.put("step_duration_type", "distance");
-            step.put("step_duration_value", element.distanceMeters());
-        } else if (element.durationSeconds() != null) {
-            step.put("step_duration_type", "duration");
-            step.put("step_duration_value", element.durationSeconds());
+        if (element.distanceMeters() != null && element.distanceMeters() > 0) {
+            step.put("distance", quantity(element.distanceMeters(), "m"));
+        } else if (element.durationSeconds() != null && element.durationSeconds() > 0) {
+            step.put("duration", quantity(element.durationSeconds(), "s"));
         }
         if (element.type() == BlockType.FREE) {
-            step.put("open_duration", true);
+            step.put("lap_advance", true);
         }
 
-        if (element.type() == BlockType.RAMP
-                && element.intensityStart() != null
-                && element.intensityEnd() != null) {
-            putTarget(step, element.intensityStart(), element.intensityEnd(), ctx);
-        } else if (element.intensityTarget() != null) {
-            putTarget(step, element.intensityTarget(), element.intensityTarget(), ctx);
+        Target target;
+        if (element.type() == BlockType.RAMP && element.intensityStart() != null && element.intensityEnd() != null) {
+            target = ctx.target(element.intensityStart(), element.intensityEnd());
+        } else if (element.intensityTarget() != null && element.intensityTarget() > 0) {
+            target = ctx.target(element.intensityTarget(), element.intensityTarget());
         } else {
-            step.put("target_type", "no_target");
+            target = Target.NONE;
         }
-
-        if (element.cadenceTarget() != null) {
-            step.put("secondary_step", cadenceStep(element.cadenceTarget()));
+        List<Map<String, Object>> targets = new ArrayList<>(2);
+        boolean hasCadence = element.cadenceTarget() != null && element.cadenceTarget() > 0;
+        if (target == Target.NONE && hasCadence) {
+            targets.add(ctx.cadenceTarget(element.cadenceTarget()));
+        } else {
+            targets.add(target.json());
+            if (hasCadence) targets.add(ctx.cadenceTarget(element.cadenceTarget()));
         }
+        step.put("targets", targets);
 
-        String comment = buildComment(element);
+        String comment = buildComment(element, target.note());
         if (comment != null) {
             step.put("comment", comment);
         }
         return step;
     }
 
-    /**
-     * Emits the intensity target: absolute watts when the sport is power-based and
-     * FTP is known, percent bounds otherwise. {@code low}/{@code high} may be equal
-     * (fixed target) or differ (ramp).
-     */
-    private void putTarget(Map<String, Object> step, int lowPercent, int highPercent, TargetContext ctx) {
-        step.put("target_type", ctx.targetType());
-        if (ctx.usesWatts()) {
-            int wattsLow = Math.round(lowPercent * ctx.ftp() / 100f);
-            int wattsHigh = Math.round(highPercent * ctx.ftp() / 100f);
-            step.put("target_value_min", Math.min(wattsLow, wattsHigh));
-            step.put("target_value_max", Math.max(wattsLow, wattsHigh));
-        } else {
-            step.put("step_percent_low", Math.min(lowPercent, highPercent));
-            step.put("step_percent_high", Math.max(lowPercent, highPercent));
-        }
-    }
-
-    private Map<String, Object> cadenceStep(int cadence) {
-        Map<String, Object> secondary = new LinkedHashMap<>();
-        secondary.put("type", "step");
-        secondary.put("target_type", "cadence");
-        secondary.put("target_value_max", cadence);
-        return secondary;
-    }
-
-    private String mapIntensityType(WorkoutElement element) {
+    private String mapIntensity(WorkoutElement element) {
         BlockType type = element.type();
-        if (type == null) return "active";
+        if (type == null) return "work";
         return switch (type) {
             case WARMUP -> "warmup";
             case COOLDOWN -> "cooldown";
             case PAUSE, TRANSITION -> "rest";
             case RAMP -> isRampDown(element) ? "ramp_down" : "ramp_up";
-            case INTERVAL, STEADY, FREE -> "active";
+            case FREE -> "freeride";
+            case INTERVAL, STEADY -> "work";
         };
     }
 
@@ -187,14 +165,17 @@ public class NolioWorkoutMapper {
                 && element.intensityEnd() < element.intensityStart();
     }
 
-    /** Carries everything Nolio's format has no field for: label, notes, zone, stroke. */
-    private String buildComment(WorkoutElement element) {
+    /** Carries everything Nolio's format has no field for: label, notes, zone, stroke, unresolved %. */
+    private String buildComment(WorkoutElement element, String targetNote) {
         StringJoiner joiner = new StringJoiner("\n");
         if (element.label() != null && !element.label().isBlank()) {
             joiner.add(element.label());
         }
         if (element.description() != null && !element.description().isBlank()) {
             joiner.add(element.description());
+        }
+        if (targetNote != null) {
+            joiner.add(targetNote);
         }
         String zone = element.zoneLabel() != null ? element.zoneLabel() : element.zoneTarget();
         if (zone != null && !zone.isBlank()) {
@@ -210,16 +191,77 @@ public class NolioWorkoutMapper {
         return joiner.length() > 0 ? joiner.toString() : null;
     }
 
-    /** Sport-dependent target emission: cycling pushes watts when FTP is known. */
-    private record TargetContext(SportType sport, Integer ftp) {
+    private static Map<String, Object> quantity(Number value, String unit) {
+        Map<String, Object> quantity = new LinkedHashMap<>();
+        quantity.put("value", value);
+        quantity.put("unit", unit);
+        return quantity;
+    }
 
-        String targetType() {
-            if (sport == SportType.RUNNING || sport == SportType.SWIMMING) return "pace";
-            return "power";
+    /** A v2 target object, plus a note for the step comment when the target could not be absolute. */
+    private record Target(Map<String, Object> json, String note) {
+        static final Target NONE = new Target(Map.of("type", "no_target"), null);
+    }
+
+    /** Sport-dependent target emission. */
+    private record TargetContext(SportType sport, Athlete athlete) {
+
+        Target target(int startPercent, int endPercent) {
+            int low = Math.min(startPercent, endPercent);
+            int high = Math.max(startPercent, endPercent);
+            if (sport == SportType.RUNNING) {
+                return paceTarget(low, high, athlete == null ? null : athlete.thresholdPaceSecPerKm(), "/km");
+            }
+            if (sport == SportType.SWIMMING) {
+                return paceTarget(low, high, athlete == null ? null : athlete.cssSecPer100m(), "/100m");
+            }
+            if (low <= 0) low = high;
+            Integer ftp = athlete == null ? null : athlete.ftp();
+            if (ftp != null && ftp > 0) {
+                Map<String, Object> raw = new LinkedHashMap<>();
+                raw.put("type", "raw");
+                raw.put("value", Math.round(low * ftp / 100f));
+                if (high != low) raw.put("value_max", Math.round(high * ftp / 100f));
+                raw.put("unit", "W");
+                return new Target(raw, null);
+            }
+            Map<String, Object> metric = new LinkedHashMap<>();
+            metric.put("type", "metric");
+            metric.put("metric", "FTP");
+            metric.put("percent", low);
+            if (high != low) metric.put("percent_max", high);
+            return new Target(metric, null);
         }
 
-        boolean usesWatts() {
-            return "power".equals(targetType()) && ftp != null && ftp > 0;
+        /**
+         * A higher % is faster: pace = reference / (percent / 100). The slower pace goes in
+         * {@code value} and the faster in {@code value_max} (order does not matter on write).
+         */
+        private static Target paceTarget(int low, int high, Integer referenceSeconds, String unit) {
+            if (low <= 0) low = high;
+            if (referenceSeconds == null || referenceSeconds <= 0 || low <= 0) {
+                String range = low == high ? low + "%" : low + "–" + high + "%";
+                return new Target(Map.of("type", "no_target"), "Target: " + range + " of threshold");
+            }
+            Map<String, Object> raw = new LinkedHashMap<>();
+            raw.put("type", "raw");
+            raw.put("value", formatPace(referenceSeconds / (low / 100.0)));
+            if (high != low) raw.put("value_max", formatPace(referenceSeconds / (high / 100.0)));
+            raw.put("unit", unit);
+            return new Target(raw, null);
+        }
+
+        Map<String, Object> cadenceTarget(int cadence) {
+            Map<String, Object> raw = new LinkedHashMap<>();
+            raw.put("type", "raw");
+            raw.put("value", cadence);
+            raw.put("unit", sport == SportType.RUNNING ? "ppm" : "rpm");
+            return raw;
+        }
+
+        private static String formatPace(double seconds) {
+            long rounded = Math.round(seconds);
+            return "%d:%02d".formatted(rounded / 60, rounded % 60);
         }
     }
 }

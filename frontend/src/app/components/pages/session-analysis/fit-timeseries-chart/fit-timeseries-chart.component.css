@@ -35,7 +35,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 10px;
   min-height: 0;
 }
 .zoom-reset {
@@ -74,27 +74,21 @@
 }
 .primary-h {
   flex: 6 1 0;
-  min-height: 250px;
+  min-height: 300px;
 }
-.speed-h {
-  flex: 2.8 1 0;
-  min-height: 100px;
-}
-.hr-h {
-  flex: 2.8 1 0;
-  min-height: 100px;
-}
+.speed-h,
+.hr-h,
 .cad-h {
   flex: 2.8 1 0;
-  min-height: 100px;
+  min-height: 120px;
 }
 .drift-h {
   flex: 2.4 1 0;
-  min-height: 100px;
+  min-height: 120px;
 }
 .elev-h {
   flex: 1.4 1 0;
-  min-height: 80px;
+  min-height: 96px;
 }
 .xaxis-h {
   flex: 0 0 22px;

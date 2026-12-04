@@ -63,8 +63,20 @@ export class DecouplingGaugeComponent {
   @Input({ required: true }) records: FitRecord[] = [];
   @Input({ required: true }) sportType = '';
 
+  private cacheKey: [FitRecord[], string] | null = null;
+  private cached: DecouplingResult | null = null;
+
+  /** Memoised on (records, sport) — the template reads it on every change detection. */
   get result(): DecouplingResult | null {
-    return this.computeDecoupling();
+    if (
+      !this.cacheKey ||
+      this.cacheKey[0] !== this.records ||
+      this.cacheKey[1] !== this.sportType
+    ) {
+      this.cacheKey = [this.records, this.sportType];
+      this.cached = computeDecoupling(this.records, this.sportType);
+    }
+    return this.cached;
   }
 
   formatMetric(kmh: number): string {
@@ -104,92 +116,95 @@ export class DecouplingGaugeComponent {
       y: cy - radius * Math.sin(angle),
     };
   }
+}
 
-  private computeDecoupling(): DecouplingResult | null {
-    if (this.sportType === 'SWIMMING') return null;
+export function computeDecoupling(
+  records: FitRecord[],
+  sportType: string,
+): DecouplingResult | null {
+  if (sportType === 'SWIMMING') return null;
 
-    // Cycling decoupling is only meaningful with power data — speed is too noisy
-    // (terrain, drafting, stops) to reflect aerobic drift. Hide for power-less rides.
-    const hasPower = this.sportType === 'CYCLING' && this.records.some((r) => r.power > 0);
-    if (this.sportType === 'CYCLING' && !hasPower) return null;
-    const usePower = hasPower;
+  // Cycling decoupling is only meaningful with power data — speed is too noisy
+  // (terrain, drafting, stops) to reflect aerobic drift. Hide for power-less rides.
+  const hasPower = sportType === 'CYCLING' && records.some((r) => r.power > 0);
+  if (sportType === 'CYCLING' && !hasPower) return null;
+  const usePower = hasPower;
 
-    // Drop only HR-less records. Coasting seconds (power = 0) stay in the
-    // sample so the segment's reported NP / avg metric stays comparable to
-    // the session-level value shown in the header.
-    const filtered = this.records.filter((r) => {
-      if (r.heartRate <= 0) return false;
-      return usePower ? true : r.speed > 0;
+  // Drop only HR-less records. Coasting seconds (power = 0) stay in the
+  // sample so the segment's reported NP / avg metric stays comparable to
+  // the session-level value shown in the header.
+  const filtered = records.filter((r) => {
+    if (r.heartRate <= 0) return false;
+    return usePower ? true : r.speed > 0;
+  });
+
+  if (filtered.length < MIN_RECORDS) return null;
+
+  const totalDuration =
+    filtered.length >= 2 ? filtered[filtered.length - 1].timestamp - filtered[0].timestamp : 0;
+  const segmentCount = totalDuration > NINETY_MINUTES ? 3 : 2;
+  const segmentSize = Math.floor(filtered.length / segmentCount);
+
+  if (segmentSize < MIN_RECORDS / 2) return null;
+
+  const segments: DecouplingSegment[] = [];
+  const rawEfficiencies: number[] = [];
+  const segmentLabels =
+    segmentCount === 2 ? ['1st half', '2nd half'] : ['1st third', '2nd third', '3rd third'];
+
+  for (let i = 0; i < segmentCount; i++) {
+    const start = i * segmentSize;
+    const end = i === segmentCount - 1 ? filtered.length : (i + 1) * segmentSize;
+    const slice = filtered.slice(start, end);
+
+    let hrSum = 0;
+    for (const r of slice) hrSum += r.heartRate;
+    const avgHR = hrSum / slice.length;
+    // For cycling, use Normalized Power for the segment — this matches the
+    // Coggan Pa:Hr decoupling convention and makes the segment metric
+    // directly comparable to the session header's NP.
+    const segmentMetric = usePower
+      ? normalizedPower(slice.map((r) => r.power))
+      : slice.reduce((a, r) => a + r.speed, 0) / slice.length;
+    // Raw efficiency kept unrounded for decoupling % computation — for
+    // running, speed (m/s) / HR is ~0.02, so rounding to 2 decimals
+    // collapses segments to identical values and masks the drift.
+    const rawEfficiency = avgHR > 0 ? segmentMetric / avgHR : 0;
+    rawEfficiencies.push(rawEfficiency);
+
+    // Display values: power as W, speed as km/h. Efficiency display
+    // precision scales with the metric's magnitude.
+    const displayMetric = usePower ? segmentMetric : segmentMetric * 3.6;
+    const metricDecimals = usePower ? 0 : 1;
+    const efficiencyDecimals = usePower ? 2 : 4;
+    const pow = (n: number) => Math.pow(10, n);
+
+    segments.push({
+      label: segmentLabels[i],
+      avgMetric: Math.round(displayMetric * pow(metricDecimals)) / pow(metricDecimals),
+      avgHR: Math.round(avgHR),
+      efficiency: Math.round(rawEfficiency * pow(efficiencyDecimals)) / pow(efficiencyDecimals),
     });
-
-    if (filtered.length < MIN_RECORDS) return null;
-
-    const totalDuration =
-      filtered.length >= 2 ? filtered[filtered.length - 1].timestamp - filtered[0].timestamp : 0;
-    const segmentCount = totalDuration > NINETY_MINUTES ? 3 : 2;
-    const segmentSize = Math.floor(filtered.length / segmentCount);
-
-    if (segmentSize < MIN_RECORDS / 2) return null;
-
-    const segments: DecouplingSegment[] = [];
-    const rawEfficiencies: number[] = [];
-    const segmentLabels =
-      segmentCount === 2 ? ['1st half', '2nd half'] : ['1st third', '2nd third', '3rd third'];
-
-    for (let i = 0; i < segmentCount; i++) {
-      const start = i * segmentSize;
-      const end = i === segmentCount - 1 ? filtered.length : (i + 1) * segmentSize;
-      const slice = filtered.slice(start, end);
-
-      let hrSum = 0;
-      for (const r of slice) hrSum += r.heartRate;
-      const avgHR = hrSum / slice.length;
-      // For cycling, use Normalized Power for the segment — this matches the
-      // Coggan Pa:Hr decoupling convention and makes the segment metric
-      // directly comparable to the session header's NP.
-      const segmentMetric = usePower
-        ? normalizedPower(slice.map((r) => r.power))
-        : slice.reduce((a, r) => a + r.speed, 0) / slice.length;
-      // Raw efficiency kept unrounded for decoupling % computation — for
-      // running, speed (m/s) / HR is ~0.02, so rounding to 2 decimals
-      // collapses segments to identical values and masks the drift.
-      const rawEfficiency = avgHR > 0 ? segmentMetric / avgHR : 0;
-      rawEfficiencies.push(rawEfficiency);
-
-      // Display values: power as W, speed as km/h. Efficiency display
-      // precision scales with the metric's magnitude.
-      const displayMetric = usePower ? segmentMetric : segmentMetric * 3.6;
-      const metricDecimals = usePower ? 0 : 1;
-      const efficiencyDecimals = usePower ? 2 : 4;
-      const pow = (n: number) => Math.pow(10, n);
-
-      segments.push({
-        label: segmentLabels[i],
-        avgMetric: Math.round(displayMetric * pow(metricDecimals)) / pow(metricDecimals),
-        avgHR: Math.round(avgHR),
-        efficiency: Math.round(rawEfficiency * pow(efficiencyDecimals)) / pow(efficiencyDecimals),
-      });
-    }
-
-    const first = rawEfficiencies[0];
-    const last = rawEfficiencies[rawEfficiencies.length - 1];
-    const decouplingPct = first > 0 ? ((first - last) / first) * 100 : 0;
-    const rounded = Math.round(decouplingPct * 10) / 10;
-    const abs = Math.abs(rounded);
-
-    let color: string;
-    let level: 'good' | 'moderate' | 'high';
-    if (abs < 5) {
-      color = GREEN;
-      level = 'good';
-    } else if (abs < 10) {
-      color = AMBER;
-      level = 'moderate';
-    } else {
-      color = RED;
-      level = 'high';
-    }
-
-    return { segments, decouplingPct: rounded, color, level, usePower };
   }
+
+  const first = rawEfficiencies[0];
+  const last = rawEfficiencies[rawEfficiencies.length - 1];
+  const decouplingPct = first > 0 ? ((first - last) / first) * 100 : 0;
+  const rounded = Math.round(decouplingPct * 10) / 10;
+  const abs = Math.abs(rounded);
+
+  let color: string;
+  let level: 'good' | 'moderate' | 'high';
+  if (abs < 5) {
+    color = GREEN;
+    level = 'good';
+  } else if (abs < 10) {
+    color = AMBER;
+    level = 'moderate';
+  } else {
+    color = RED;
+    level = 'high';
+  }
+
+  return { segments, decouplingPct: rounded, color, level, usePower };
 }

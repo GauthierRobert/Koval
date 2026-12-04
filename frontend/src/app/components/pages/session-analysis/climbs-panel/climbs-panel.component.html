@@ -12,6 +12,43 @@
           }}</span
         >
       </div>
+      @if (profile; as p) {
+        <figure class="profile" [attr.aria-label]="'SESSION_ANALYSIS.CLIMBS_PROFILE' | translate">
+          <svg viewBox="0 0 1000 120" preserveAspectRatio="none" class="profile-svg">
+            <defs>
+              <linearGradient id="elevFill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="currentColor" stop-opacity="0.28" />
+                <stop offset="100%" stop-color="currentColor" stop-opacity="0.02" />
+              </linearGradient>
+            </defs>
+            <path class="profile-area" [attr.d]="p.area" />
+            @for (a of p.climbAreas; track a.index) {
+              <path
+                class="climb-area"
+                [class.hot]="hoveredClimb === a.index"
+                [attr.d]="a.d"
+                (mouseenter)="hoveredClimb = a.index"
+                (mouseleave)="hoveredClimb = null"
+                (click)="climbSelected.emit(list[a.index - 1])"
+              />
+            }
+            <path class="profile-line" [attr.d]="p.line" vector-effect="non-scaling-stroke" />
+          </svg>
+          @for (a of p.climbAreas; track a.index) {
+            <span
+              class="climb-marker"
+              [class.hot]="hoveredClimb === a.index"
+              [style.left.%]="a.labelX / 10"
+              [style.top.%]="(a.labelY / 120) * 100"
+              >{{ a.index }}</span
+            >
+          }
+          <figcaption class="profile-axis">
+            <span>{{ p.minElev }}–{{ p.maxElev }} m</span>
+            <span>{{ p.totalKm.toFixed(1) }} km</span>
+          </figcaption>
+        </figure>
+      }
       <div class="climbs-table">
         <div class="cb-header">
           <span class="cb-col cb-num">#</span>
@@ -27,7 +64,19 @@
           <span class="cb-col cb-hr">{{ 'SESSION_ANALYSIS.CLIMBS_COL_HR' | translate }}</span>
         </div>
         @for (c of list; track c.index) {
-          <div class="cb-row" data-testid="climb-row">
+          <div
+            class="cb-row"
+            data-testid="climb-row"
+            role="button"
+            tabindex="0"
+            [class.hot]="hoveredClimb === c.index"
+            [attr.title]="'SESSION_ANALYSIS.CLIMBS_ROW_HINT' | translate"
+            (mouseenter)="hoveredClimb = c.index"
+            (mouseleave)="hoveredClimb = null"
+            (click)="climbSelected.emit(c)"
+            (keydown.enter)="climbSelected.emit(c)"
+            (keydown.space)="$event.preventDefault(); climbSelected.emit(c)"
+          >
             <span class="cb-col cb-num">{{ c.index }}</span>
             <span class="cb-col cb-cat">
               <span class="cat-pill" [attr.data-cat]="c.category">{{ c.category }}</span>

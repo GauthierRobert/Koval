@@ -22,6 +22,7 @@ import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundExcept
 import com.koval.trainingplannerbackend.notification.NotificationService;
 import org.springframework.stereotype.Service;
 
+import com.koval.trainingplannerbackend.training.model.Training;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -80,10 +81,10 @@ public class ClubSessionService {
             authorizationService.requireAdminOrCoach(userId, clubId);
         }
 
-        if (req.linkedTrainingId() != null) {
-            // Title/description are copied onto the club-visible session: caller must be able to read it.
-            trainingLinkService.requireReadableTraining(userId, req.linkedTrainingId());
-        }
+        // Linking publishes the training to the club (like link-training): the caller must be allowed
+        // to share it, not merely read it, or a session would pass on someone else's private workout.
+        Training linkedTraining = req.linkedTrainingId() == null ? null
+                : trainingLinkService.requireLinkableTraining(userId, clubId, req.linkedTrainingId());
 
         ClubTrainingSession session = new ClubTrainingSession();
         session.setClubId(clubId);
@@ -92,6 +93,7 @@ public class ClubSessionService {
         SessionPropertyMapper.applyRequest(req, session);
         trainingLinkService.enrichFromLinkedTraining(session);
         session = sessionRepository.save(session);
+        trainingLinkService.shareWithClub(linkedTraining, clubId);
 
         activityService.emitActivity(clubId, ClubActivityType.SESSION_CREATED, userId, session.getId(), session.getTitle());
 
@@ -256,14 +258,17 @@ public class ClubSessionService {
             throw new IllegalStateException("Cannot update a cancelled session");
         }
         String previousLinkedTrainingId = session.getLinkedTrainingId();
-        if (req.linkedTrainingId() != null && !req.linkedTrainingId().equals(previousLinkedTrainingId)) {
-            trainingLinkService.requireReadableTraining(userId, req.linkedTrainingId());
-        }
+        boolean linkChanged = req.linkedTrainingId() != null && !req.linkedTrainingId().equals(previousLinkedTrainingId);
+        Training linkedTraining = linkChanged
+                ? trainingLinkService.requireLinkableTraining(userId, clubId, req.linkedTrainingId())
+                : null;
         SessionPropertyMapper.applyRequest(req, session);
-        if (req.linkedTrainingId() != null && !req.linkedTrainingId().equals(previousLinkedTrainingId)) {
+        if (linkChanged) {
             trainingLinkService.enrichFromLinkedTraining(session);
         }
-        return sessionRepository.save(session);
+        ClubTrainingSession saved = sessionRepository.save(session);
+        trainingLinkService.shareWithClub(linkedTraining, clubId);
+        return saved;
     }
 
     public List<CalendarClubSessionResponse> getMyClubSessionsForCalendar(String userId, LocalDate start, LocalDate end) {

@@ -358,3 +358,35 @@ test.describe('club gazette reader', () => {
     expect(problems.errors).toEqual([]);
   });
 });
+
+test.describe('live session (simulated trainer)', () => {
+  test.beforeEach(() => resetMockApi());
+
+  test('records a ride, shows the device manager and saves on stop', async ({
+    page,
+    problems,
+  }) => {
+    // ?demo=1 loads the first cycling workout and turns on simulated sensor data.
+    await page.goto('/active-session?demo=1');
+    await page.getByRole('button', { name: 'Start workout' }).click();
+    await expect(page.locator('.total-progress')).toContainText('0:03', { timeout: 8_000 });
+    await expect(page.locator('.live-value')).not.toHaveText(/^\s*0\s*$/);
+
+    await page.getByRole('button', { name: 'Devices' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Devices' });
+    await expect(dialog.getByLabel('Simulate sensor data (no hardware)')).toBeChecked();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Stop workout' }).click();
+    const save = page.waitForRequest(
+      (r) => r.method() === 'POST' && /\/api\/sessions$/.test(r.url()),
+    );
+    await page.getByRole('button', { name: 'Save & sync' }).click();
+    const body = (await save).postDataJSON();
+    expect(body.totalDurationSeconds).toBeGreaterThanOrEqual(3);
+    expect(body.avgPower).toBeGreaterThan(0);
+    await expect(page.getByText('Saved to your history')).toBeVisible();
+    expect(problems.errors).toEqual([]);
+  });
+});

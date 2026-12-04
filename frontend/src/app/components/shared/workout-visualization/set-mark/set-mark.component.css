@@ -1,0 +1,50 @@
+:host {
+  display: contents;
+}
+
+/* ── Set brackets ──────────────────────────────────────────────
+   Each bar of a repeat set draws its slice of the bracket; the first bar also carries the
+   label (e.g. "5 × (3′ 105%, 2′ 50%)"). Neighbouring sets alternate between two rows. */
+.set-mark {
+  --set-row-top: 16px;
+  position: absolute;
+  top: var(--set-row-top);
+  left: 0;
+  /* Bridge the 2px flex gap so the bracket reads as one line. */
+  right: -2px;
+  height: 6px;
+  border-top: 1.5px solid var(--set-color);
+  pointer-events: none;
+}
+
+.set-mark--low {
+  --set-row-top: 36px;
+}
+
+.set-mark--first {
+  border-left: 1.5px solid var(--set-color);
+}
+
+.set-mark--last {
+  right: 0;
+  border-right: 1.5px solid var(--set-color);
+}
+
+.set-mark__label {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 2px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--set-color);
+  z-index: 1;
+}
+
+:host-context(.compact) .set-mark__label {
+  display: none;
+}

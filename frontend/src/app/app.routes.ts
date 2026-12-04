@@ -350,13 +350,21 @@ export const routes: Routes = [
         (m) => m.AuthCallbackComponent,
       ),
   },
+  // Provider callbacks serve both sign-in (no session yet: no authGuard) and account linking
+  // (the opener's session; the backend checks the signed state).
   {
     path: 'auth/polar/callback',
     loadComponent: () =>
       import('./components/pages/auth/polar-callback.component').then(
         (m) => m.PolarCallbackComponent,
       ),
-    canActivate: [authGuard],
+  },
+  {
+    path: 'auth/nolio/callback',
+    loadComponent: () =>
+      import('./components/pages/auth/nolio-callback.component').then(
+        (m) => m.NolioCallbackComponent,
+      ),
   },
   {
     path: 'auth/suunto/callback',
@@ -364,7 +372,6 @@ export const routes: Routes = [
       import('./components/pages/auth/suunto-callback.component').then(
         (m) => m.SuuntoCallbackComponent,
       ),
-    canActivate: [authGuard],
   },
   { path: '**', redirectTo: '/dashboard' },
 ];

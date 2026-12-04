@@ -4,6 +4,12 @@ import com.koval.trainingplannerbackend.auth.User;
 import com.koval.trainingplannerbackend.auth.UserRepository;
 import com.koval.trainingplannerbackend.club.Club;
 import com.koval.trainingplannerbackend.club.ClubRepository;
+import com.koval.trainingplannerbackend.club.group.ClubGroup;
+import com.koval.trainingplannerbackend.club.group.ClubGroupRepository;
+import com.koval.trainingplannerbackend.club.membership.ClubMemberStatus;
+import com.koval.trainingplannerbackend.club.membership.ClubMembership;
+import com.koval.trainingplannerbackend.club.membership.ClubMembershipRepository;
+import com.koval.trainingplannerbackend.club.session.GroupLinkedTraining;
 import com.koval.trainingplannerbackend.club.session.ClubTrainingSession;
 import com.koval.trainingplannerbackend.club.session.ClubTrainingSessionRepository;
 import org.springframework.stereotype.Service;
@@ -29,15 +35,21 @@ public class ReceivedTrainingService {
     private final UserRepository userRepository;
     private final ClubTrainingSessionRepository sessionRepository;
     private final ClubRepository clubRepository;
+    private final ClubMembershipRepository membershipRepository;
+    private final ClubGroupRepository clubGroupRepository;
 
     public ReceivedTrainingService(ReceivedTrainingRepository receivedTrainingRepository,
                                    UserRepository userRepository,
                                    ClubTrainingSessionRepository sessionRepository,
-                                   ClubRepository clubRepository) {
+                                   ClubRepository clubRepository,
+                                   ClubMembershipRepository membershipRepository,
+                                   ClubGroupRepository clubGroupRepository) {
         this.receivedTrainingRepository = receivedTrainingRepository;
         this.userRepository = userRepository;
         this.sessionRepository = sessionRepository;
         this.clubRepository = clubRepository;
+        this.membershipRepository = membershipRepository;
+        this.clubGroupRepository = clubGroupRepository;
     }
 
     /**
@@ -88,16 +100,23 @@ public class ReceivedTrainingService {
 
     /**
      * Checks whether the athlete has received the specified training, either via an
-     * explicit {@link ReceivedTraining} record or through participation in an active
-     * club session linked to that training.
+     * explicit {@link ReceivedTraining} record or through participation in a non-cancelled
+     * club session that links it (club-level or for a club group) in a club where the athlete
+     * is still an ACTIVE member. Leaving the club ends session-derived access even though the
+     * user is still listed among the session's participants.
      *
      * @param athleteId  the athlete to check
      * @param trainingId the training to check
      * @return {@code true} if the athlete has received or is participating in the training
      */
     public boolean hasReceived(String athleteId, String trainingId) {
-        return receivedTrainingRepository.existsByAthleteIdAndTrainingId(athleteId, trainingId)
-                || sessionRepository.existsByParticipantIdsContainingAndLinkedTrainingIdAndCancelledFalse(athleteId, trainingId);
+        if (athleteId == null || trainingId == null) return false;
+        if (receivedTrainingRepository.existsByAthleteIdAndTrainingId(athleteId, trainingId)) return true;
+        List<ClubTrainingSession> sessions =
+                sessionRepository.findParticipantSessionsLinkingTraining(athleteId, trainingId);
+        if (sessions.isEmpty()) return false;
+        Set<String> activeClubIds = activeClubIds(athleteId);
+        return sessions.stream().anyMatch(s -> activeClubIds.contains(s.getClubId()));
     }
 
     // ── Private helpers for createReceivedTrainings ──────────────────────
@@ -160,16 +179,37 @@ public class ReceivedTrainingService {
 
     private void appendVirtualSessionEntries(Map<String, ReceivedTrainingResponse> byTrainingId,
                                              String athleteId) {
-        List<ClubTrainingSession> sessions =
-                sessionRepository.findByParticipantIdsContainingAndLinkedTrainingIdIsNotNullAndCancelledFalse(athleteId);
+        List<ClubTrainingSession> linked = sessionRepository.findLinkedSessionsForParticipant(athleteId);
+        if (linked.isEmpty()) return;
+
+        // Only sessions of clubs the athlete still belongs to: a former member stays listed as a
+        // participant of upcoming sessions but must not keep receiving their workouts.
+        Set<String> activeClubIds = activeClubIds(athleteId);
+        List<ClubTrainingSession> sessions = linked.stream()
+                .filter(s -> activeClubIds.contains(s.getClubId()))
+                .toList();
         if (sessions.isEmpty()) return;
 
+        Set<String> userGroupIds = clubGroupRepository
+                .findByClubIdInAndMemberIdsContaining(List.copyOf(activeClubIds), athleteId).stream()
+                .map(ClubGroup::getId)
+                .collect(Collectors.toSet());
         Map<String, String> clubNames = batchLoadClubNames(sessions);
         Map<String, String> coachNames = batchLoadCoachNames(sessions);
 
-        sessions.stream()
-                .filter(s -> !byTrainingId.containsKey(s.getLinkedTrainingId()))
-                .forEach(s -> byTrainingId.put(s.getLinkedTrainingId(), toVirtualResponse(s, clubNames, coachNames)));
+        for (ClubTrainingSession s : sessions) {
+            GroupLinkedTraining resolved = s.resolveLinkedTrainingFor(userGroupIds);
+            if (resolved == null || resolved.getTrainingId() == null) continue;
+            byTrainingId.putIfAbsent(resolved.getTrainingId(),
+                    toVirtualResponse(s, resolved.getTrainingId(), clubNames, coachNames));
+        }
+    }
+
+    private Set<String> activeClubIds(String userId) {
+        return membershipRepository.findByUserId(userId).stream()
+                .filter(m -> m.getStatus() == ClubMemberStatus.ACTIVE)
+                .map(ClubMembership::getClubId)
+                .collect(Collectors.toSet());
     }
 
     private Map<String, String> batchLoadClubNames(List<ClubTrainingSession> sessions) {
@@ -192,6 +232,7 @@ public class ReceivedTrainingService {
     }
 
     private ReceivedTrainingResponse toVirtualResponse(ClubTrainingSession session,
+                                                       String trainingId,
                                                        Map<String, String> clubNames,
                                                        Map<String, String> coachNames) {
         String coachName = session.getResponsibleCoachId() != null
@@ -201,7 +242,7 @@ public class ReceivedTrainingService {
 
         return new ReceivedTrainingResponse(
                 "session:" + session.getId(),
-                session.getLinkedTrainingId(),
+                trainingId,
                 coachName,
                 ReceivedTrainingOrigin.CLUB_SESSION,
                 clubName,

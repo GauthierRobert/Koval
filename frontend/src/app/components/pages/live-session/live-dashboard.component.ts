@@ -22,7 +22,7 @@ import { Training } from '../../../models/training.model';
 import { GrandmaGameComponent } from './grandma-game/grandma-game.component';
 import { SessionSummaryComponent } from './session-summary/session-summary.component';
 import { PipService } from '../../../services/pip.service';
-import { HistoryService } from '../../../services/history.service';
+import { targetPercentAt } from '../../../services/workout-session.util';
 import { AuthService } from '../../../services/auth.service';
 import { formatPace, formatTimeMS } from '../../shared/format/format.utils';
 import { filter, take } from 'rxjs/operators';
@@ -49,34 +49,11 @@ export class LiveDashboardComponent implements AfterViewInit, OnDestroy {
   showGame = false;
   isPipActive = false;
   showExitConfirm = false;
-  private historyService = inject(HistoryService);
   private pipService = inject(PipService);
   private destroyRef = inject(DestroyRef);
 
   async togglePip(state: ActiveSessionState) {
-    const metrics = this.bluetoothService.currentMetrics;
-    const training = state.training;
-    const blockLabel = training?.blocks?.[state.currentBlockIndex]?.label || 'WORKOUT';
-    const nextStepBlock = training?.blocks?.[state.currentBlockIndex + 1];
-    const nextStep = nextStepBlock?.label || (nextStepBlock ? 'RECOVERY' : 'FINISH');
-    const ftp = this.trainingService.currentFtp ?? 250;
-    const nextStepPower = nextStepBlock
-      ? Math.round((ftp * (nextStepBlock.intensityTarget || 0)) / 100)
-      : 0;
-
-    const data = {
-      power: metrics.power,
-      target: this.getTargetPower(state),
-      hr: metrics.heartRate || 0,
-      time: this.formatTime(state.remainingBlockSeconds),
-      color: this.getPowerColor(state),
-      blockLabel: blockLabel,
-      nextStepLabel: nextStep,
-      nextStepPower: nextStepPower,
-      totalTime: this.formatTime(state.elapsedTotalSeconds),
-      isPaused: state.isPaused,
-    };
-    await this.pipService.togglePip(data);
+    await this.pipService.togglePip(this.pipData(state));
     this.isPipActive = this.pipService.isPipActive;
   }
 
@@ -199,34 +176,42 @@ export class LiveDashboardComponent implements AfterViewInit, OnDestroy {
 
     // Also update PiP if active
     if (this.isPipActive) {
-      const metrics = this.bluetoothService.currentMetrics;
-      const pipState = this.executionService.currentState;
-      const training = pipState.training;
-      const blockLabel = training?.blocks?.[pipState.currentBlockIndex]?.label || 'WORKOUT';
-      const nextStepBlock = training?.blocks?.[pipState.currentBlockIndex + 1];
-      const nextStep = nextStepBlock?.label || (nextStepBlock ? 'RECOVERY' : 'FINISH');
-      const ftp = this.trainingService.currentFtp ?? 250;
-      const nextStepPower = nextStepBlock
-        ? Math.round((ftp * (nextStepBlock.intensityTarget || 0)) / 100)
-        : 0;
-
-      this.pipService.updateCanvas({
-        power: metrics.power,
-        target: this.getTargetPower(pipState),
-        hr: metrics.heartRate || 0,
-        time: this.formatTime(pipState.remainingBlockSeconds),
-        color: this.getPowerColor(pipState),
-        blockLabel: blockLabel,
-        nextStepLabel: nextStep,
-        nextStepPower: nextStepPower,
-        totalTime: this.formatTime(pipState.elapsedTotalSeconds),
-        isPaused: pipState.isPaused,
-      });
+      this.pipService.updateCanvas(this.pipData(this.executionService.currentState));
     }
+  }
+
+  private pipData(state: ActiveSessionState) {
+    const metrics = this.bluetoothService.currentMetrics;
+    const block = state.flatBlocks[state.currentBlockIndex];
+    const next = state.flatBlocks[state.currentBlockIndex + 1];
+    const ftp = this.authService.currentUser?.ftp || this.trainingService.currentFtp;
+    return {
+      power: metrics.power,
+      target: this.getTargetPower(state),
+      hr: metrics.heartRate || 0,
+      time: this.formatTime(this.blockClock(state)),
+      color: this.getPowerColor(state),
+      blockLabel: block?.label || 'WORKOUT',
+      nextStepLabel: next?.label || 'FINISH',
+      nextStepPower: next && ftp ? Math.round((ftp * (next.intensityTarget || 0)) / 100) : 0,
+      totalTime: this.formatTime(state.elapsedTotalSeconds),
+      isPaused: state.isPaused,
+    };
+  }
+
+  /** Countdown for timed blocks; time spent for open-ended ones. */
+  blockClock(state: ActiveSessionState): number {
+    const duration = state.flatBlocks[state.currentBlockIndex]?.durationSeconds ?? 0;
+    return duration > 0 ? state.remainingBlockSeconds : state.blockElapsedSeconds;
+  }
+
+  openDevices(): void {
+    this.bluetoothService.toggleDeviceManager(true);
   }
 
   ngOnDestroy() {
     if (this.animationFrame) cancelAnimationFrame(this.animationFrame);
+    if (this.isPipActive) void this.pipService.exitPip();
   }
 
   private activateDemoMode(): void {
@@ -250,41 +235,21 @@ export class LiveDashboardComponent implements AfterViewInit, OnDestroy {
   }
 
   getBlockProgress(state: ActiveSessionState): number {
-    if (!state.training) return 0;
-    const block = state.flatBlocks[state.currentBlockIndex];
-    const duration = block.durationSeconds || 0;
+    const duration = state.flatBlocks[state.currentBlockIndex]?.durationSeconds || 0;
     if (duration === 0) return 0;
-    return ((duration - state.remainingBlockSeconds) / duration) * 100;
+    return (state.blockElapsedSeconds / duration) * 100;
   }
 
   getTargetPower(state: ActiveSessionState): number {
     if (!state.training) return 0;
-    const block = state.flatBlocks[state.currentBlockIndex];
     if (state.training.sportType !== 'CYCLING') return this.getCurrentTargetIntensity(state);
-    const ftp = this.trainingService.currentFtp ?? 250;
-
-    if (block.type === 'RAMP') {
-      const duration = block.durationSeconds || 1;
-      const progress = (duration - state.remainingBlockSeconds) / duration;
-      const start = block.intensityStart || 0;
-      const end = block.intensityEnd || 0;
-      return Math.round(((start + (end - start) * progress) * ftp) / 100);
-    }
-
-    return Math.round(((block.intensityTarget || 0) * ftp) / 100);
+    return state.targetWatts ?? 0;
   }
 
   getCurrentTargetIntensity(state: ActiveSessionState): number {
-    if (!state.training) return 0;
     const block = state.flatBlocks[state.currentBlockIndex];
-    if (block.type === 'RAMP') {
-      const duration = block.durationSeconds || 1;
-      const progress = (duration - state.remainingBlockSeconds) / duration;
-      const start = block.intensityStart || 0;
-      const end = block.intensityEnd || 0;
-      return start + (end - start) * progress;
-    }
-    return block.intensityTarget || 0;
+    if (!block) return 0;
+    return Math.round(targetPercentAt(block, state.blockElapsedSeconds) ?? 0);
   }
 
   calculateIntensityValue(
@@ -336,12 +301,11 @@ export class LiveDashboardComponent implements AfterViewInit, OnDestroy {
   }
 
   getPowerColor(state: ActiveSessionState): string {
-    const target = this.getTargetPower(state);
-    const current = this.bluetoothService.currentMetrics.power;
-    const diff = Math.abs(target - current);
-
-    if (diff < 10) return '#34d399'; // Close
-    if (diff < 30) return '#fbbf24'; // Warning
+    if (state.targetWatts === null) return '#e5e7eb'; // No target: neutral
+    const diff = Math.abs(state.targetWatts - this.bluetoothService.currentMetrics.power);
+    const tolerance = Math.max(10, state.targetWatts * 0.05);
+    if (diff <= tolerance) return '#34d399'; // On target
+    if (diff <= tolerance * 3) return '#fbbf24'; // Drifting
     return '#f87171'; // Off
   }
 
@@ -361,47 +325,45 @@ export class LiveDashboardComponent implements AfterViewInit, OnDestroy {
     this.showGame = !this.showGame;
   }
 
+  private resumeOnCancel = false;
+
   stopWorkout() {
+    this.resumeOnCancel = !this.executionService.currentState.isPaused;
     this.executionService.pauseWorkout();
     this.showExitConfirm = true;
   }
 
   cancelExit() {
     this.showExitConfirm = false;
-    this.executionService.resumeWorkout();
+    // Only resume a ride that was running when Stop was pressed.
+    if (this.resumeOnCancel) this.executionService.resumeWorkout();
   }
 
+  /** Ends the ride; the execution service saves it (with retry on failure). */
   saveAndSync() {
     this.showExitConfirm = false;
     this.executionService.stopWorkout();
-    if (this.isPipActive) {
-      this.pipService.exitPip();
-      this.isPipActive = false;
-    }
-    // Save to history when summary is generated
-    const currentState = this.executionService.currentState;
-    if (currentState.finalSummary) {
-      this.historyService.saveSession(currentState.finalSummary);
-    }
+    this.closePip();
   }
 
   discardSession() {
     this.showExitConfirm = false;
-    // Stop without saving
-    this.executionService.updateState({
-      isActive: false,
-      isPaused: false,
-      finalSummary: null,
-    });
-    if (this.isPipActive) {
-      this.pipService.exitPip();
-      this.isPipActive = false;
-    }
+    this.executionService.discardWorkout();
+    this.closePip();
+  }
+
+  retrySave() {
+    this.executionService.retrySave();
   }
 
   closeSummary() {
-    this.executionService.updateState({
-      finalSummary: null,
-    });
+    this.executionService.closeSummary();
+  }
+
+  private closePip() {
+    if (this.isPipActive) {
+      void this.pipService.exitPip();
+      this.isPipActive = false;
+    }
   }
 }

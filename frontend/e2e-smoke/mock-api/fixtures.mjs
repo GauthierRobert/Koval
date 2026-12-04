@@ -179,6 +179,8 @@ function buildSessions(seed = 7) {
       rpe: rand() < 0.5 ? Math.ceil(rand() * 10) : null,
       stravaActivityId: rand() < 0.7 ? String(1000 + -d) : null,
       blockSummaries: [],
+      // Rides and runs carry a stored FIT (synthesised by the mock's /fit route).
+      fitFileId: k.sportType === 'SWIMMING' ? null : `fit-s${-d}`,
     });
   }
   return sessions;

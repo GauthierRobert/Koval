@@ -300,23 +300,6 @@ class AccountLinkingServiceTest {
         }
 
         @Test
-        void unlinkNolioWrite_clearsAllNolioFields() {
-            User me = existing("me");
-            me.setNolioUserId("n-1");
-            me.setNolioAccessToken("at");
-            me.setNolioRefreshToken("rt");
-            me.setNolioAutoSyncWorkouts(true);
-            when(userService.getUserById("me")).thenReturn(me);
-
-            User result = service.unlinkNolioWrite("me");
-
-            assertNull(result.getNolioUserId());
-            assertNull(result.getNolioAccessToken());
-            assertNull(result.getNolioRefreshToken());
-            assertFalse(result.getNolioAutoSyncWorkouts());
-        }
-
-        @Test
         void unlinkGarmin_clearsAllGarminFields() {
             User me = existing("me");
             me.setGarminUserId("garmin-1");
@@ -332,6 +315,41 @@ class AccountLinkingServiceTest {
             assertNull(result.getGarminUserId());
             assertNull(result.getGarminAccessToken());
             assertNull(result.getGarminAccessTokenSecret());
+        }
+    }
+
+    @Nested
+    class FindOrCreateFromNolio {
+
+        @Test
+        void existingByNolioUserId_appliesTokensAndKeepsAccount() {
+            User existing = existing("u1");
+            existing.setNolioUserId("usr_1");
+            when(userRepository.findByNolioUserId("usr_1")).thenReturn(Optional.of(existing));
+
+            User result = service.findOrCreateFromNolio("usr_1", "Jane",
+                    u -> u.setNolioAccessToken("access"));
+
+            assertEquals("u1", result.getId());
+            assertEquals("access", result.getNolioAccessToken());
+            assertNotNull(result.getLastLogin());
+            verify(userRepository, times(1)).save(existing);
+        }
+
+        @Test
+        void unknownNolioUser_createsAthleteNeedingOnboarding() {
+            when(userRepository.findByNolioUserId("usr_2")).thenReturn(Optional.empty());
+
+            User result = service.findOrCreateFromNolio("usr_2", " ",
+                    u -> u.setNolioAccessToken("access"));
+
+            assertEquals("usr_2", result.getNolioUserId());
+            assertEquals(AuthProvider.NOLIO, result.getAuthProvider());
+            assertEquals("Nolio athlete", result.getDisplayName());
+            assertEquals(UserRole.ATHLETE, result.getRole());
+            assertTrue(result.getNeedsOnboarding());
+            assertEquals("access", result.getNolioAccessToken());
+            verify(userRepository, never()).findByEmail(any());
         }
     }
 }

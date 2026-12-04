@@ -114,6 +114,52 @@ paths:
             (?code=) to redeem via POST /api/auth/mobile/exchange. Failures redirect with
             ?error=authentication_failed.
 
+  /api/auth/nolio:
+    get:
+      operationId: getNolioOAuthUrl
+      summary: Get the Nolio sign-in OAuth URL
+      description: >-
+        Authorization URL of the Nolio API v2 partner app. Its state is the placeholder "login";
+        the web app replaces it with its own login.<nonce> before redirecting. The redirect URI
+        (NOLIO_REDIRECT_URI) is shared with account linking.
+      security: []
+      responses:
+        "200":
+          description: OAuth URL
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  authUrl:
+                    type: string
+        "503":
+          description: Nolio is not configured on this server (NOLIO_CLIENT_ID / NOLIO_CLIENT_SECRET)
+
+  /api/auth/nolio/callback:
+    get:
+      operationId: nolioCallback
+      summary: Sign in with Nolio
+      description: >-
+        Exchanges the authorization code, finds the account bound to the Nolio user id (or creates
+        an athlete account needing onboarding) and stores the Nolio tokens on it.
+      security: []
+      parameters:
+        - name: code
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: JWT token and user info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Authentication failed (details are logged, not returned)
+
   /api/auth/mobile/exchange:
     post:
       operationId: exchangeMobileLoginCode

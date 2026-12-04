@@ -27,11 +27,65 @@
     opacity 0.3s;
 }
 
+/* ── Collapsed: icon rail (desktop default) ─────────────────────────── */
 .history-sidebar.desktop-collapsed {
-  width: 0;
-  opacity: 0;
-  pointer-events: none;
-  box-shadow: none;
+  width: 64px;
+}
+
+@media (min-width: 769px) {
+  .desktop-collapsed .sidebar-header,
+  .desktop-collapsed .sync-result,
+  .desktop-collapsed .import-error,
+  .desktop-collapsed .filter-bar,
+  .desktop-collapsed .inactivity-row,
+  .desktop-collapsed .empty-state,
+  .desktop-collapsed .load-more-btn,
+  .desktop-collapsed .item-info,
+  .desktop-collapsed .item-actions,
+  .desktop-collapsed .week-range,
+  .desktop-collapsed .week-count {
+    display: none;
+  }
+
+  .desktop-collapsed .session-list {
+    padding: var(--space-sm) 6px;
+    scrollbar-width: none;
+  }
+
+  .desktop-collapsed .session-item {
+    justify-content: center;
+    gap: 0;
+    padding: 6px;
+  }
+
+  .desktop-collapsed .item-sport {
+    width: 36px;
+    height: 36px;
+  }
+
+  .desktop-collapsed .week-header {
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px 0 4px;
+    border-top: 1px solid var(--glass-border);
+    border-radius: 0;
+    font-size: 9px;
+    letter-spacing: 0.02em;
+    text-align: center;
+  }
+
+  .desktop-collapsed .week-header:first-child {
+    border-top: none;
+  }
+
+  .desktop-collapsed .week-rail-label {
+    display: block;
+    white-space: nowrap;
+  }
+}
+
+.week-rail-label {
+  display: none;
 }
 
 .sidebar-header {
@@ -1002,7 +1056,7 @@
 }
 
 .sidebar-toggle.collapsed {
-  left: 0;
+  left: 64px;
 }
 
 /* â”€â”€ Visibility helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */

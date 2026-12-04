@@ -1,23 +1,140 @@
-<div class="zone-distribution glass">
+<section id="zone-distribution" class="zone-distribution glass">
   <div class="zone-header">
-    <div class="section-label">{{ 'SESSION_ANALYSIS.ZONE_DISTRIBUTION' | translate }}</div>
-    <select data-testid="zone-picker" class="zone-picker" (change)="onZoneSystemChange($any($event.target).value || null)">
-      <option [value]="''">{{ 'SESSION_ANALYSIS.ZONE_PICKER_DEFAULT' | translate }}</option>
-      @for (zs of userZoneSystems; track zs.id) {
-        <option [value]="zs.id">{{ zs.name }}</option>
+    <h2 class="section-label">{{ 'SESSION_ANALYSIS.ZONE_DISTRIBUTION' | translate }}</h2>
+    <div class="zone-header-actions">
+      @if (hasFilter) {
+        <button type="button" class="clear-filter" (click)="zonesCleared.emit()">
+          {{ 'SESSION_ANALYSIS.ZONE_FILTER_CLEAR' | translate }}
+        </button>
       }
-    </select>
+      @if (userZoneSystems.length > 0) {
+        <select
+          data-testid="zone-picker"
+          class="zone-picker"
+          [attr.aria-label]="'SESSION_ANALYSIS.ZONE_PICKER_LABEL' | translate"
+          (change)="onZoneSystemChange($any($event.target).value || null)"
+        >
+          <option [value]="''">{{ 'SESSION_ANALYSIS.ZONE_PICKER_DEFAULT' | translate }}</option>
+          @for (zs of userZoneSystems; track zs.id) {
+            <option [value]="zs.id" [selected]="zs.id === currentZoneSystemId">
+              {{ zs.name }}
+            </option>
+          }
+        </select>
+      }
+    </div>
   </div>
-  <div class="zone-bars">
-    @for (zone of zoneDistribution; track zone.label) {
-      <div data-testid="zone-row" class="zone-row">
-        <span class="zone-label" [title]="zone.description">{{ zone.label }}</span>
-        <div class="bar-track">
-          <div class="bar-fill" [style.width.%]="zone.percentage" [style.background]="zone.color"></div>
-        </div>
-        <span class="zone-time">{{ formatZoneDuration(zone.seconds) }}</span>
-        <span class="zone-pct">{{ zone.percentage }}%</span>
+
+  <div class="zone-body">
+    <!-- Donut: hover an arc to read it, click to filter the chart by that zone -->
+    <div class="donut-wrap">
+      <svg
+        class="donut"
+        viewBox="0 0 140 140"
+        role="img"
+        [attr.aria-label]="'SESSION_ANALYSIS.ZONE_DISTRIBUTION' | translate"
+      >
+        <circle class="donut-track" cx="70" cy="70" [attr.r]="radius" />
+        <g transform="rotate(-90 70 70)">
+          @for (a of arcs; track a.entry.label) {
+            <circle
+              class="donut-arc"
+              cx="70"
+              cy="70"
+              [attr.r]="radius"
+              [attr.stroke]="a.entry.color"
+              [attr.stroke-dasharray]="a.dash"
+              [attr.stroke-dashoffset]="a.offset"
+              [class.dim]="(hovered && hovered !== a.entry.label) || !isActive(a.entry.label)"
+              [class.hot]="hovered === a.entry.label"
+              (mouseenter)="hovered = a.entry.label"
+              (mouseleave)="hovered = null"
+              (click)="zoneToggled.emit(a.entry.label)"
+            />
+          }
+        </g>
+      </svg>
+      <div class="donut-center" aria-live="polite">
+        @if (hoveredEntry; as h) {
+          <span class="donut-value" [style.color]="h.color">{{ h.percentage }}%</span>
+          <span class="donut-caption">{{ h.label }} · {{ formatZoneDuration(h.seconds) }}</span>
+        } @else {
+          <span class="donut-value">{{ formatZoneDuration(totalSeconds) }}</span>
+          <span class="donut-caption">{{ 'SESSION_ANALYSIS.ZONE_TOTAL_TIME' | translate }}</span>
+        }
       </div>
-    }
+    </div>
+
+    <!-- Bars: same data, readable labels; rows are toggle buttons for the chart filter -->
+    <div class="zone-bars" (mouseleave)="hovered = null">
+      @for (zone of zoneDistribution; track zone.label) {
+        <button
+          type="button"
+          data-testid="zone-row"
+          class="zone-row"
+          [style.--zone-color]="zone.color"
+          [class.dim]="!isActive(zone.label)"
+          [class.hot]="hovered === zone.label"
+          [class.selected]="hasFilter && isActive(zone.label)"
+          [attr.aria-pressed]="hasFilter && isActive(zone.label)"
+          [attr.title]="'SESSION_ANALYSIS.ZONE_ROW_HINT' | translate"
+          (mouseenter)="hovered = zone.label"
+          (focus)="hovered = zone.label"
+          (blur)="hovered = null"
+          (click)="zoneToggled.emit(zone.label)"
+        >
+          <span class="zone-label">{{ zone.label }}</span>
+          <span class="zone-desc">{{ zone.description }}</span>
+          <span class="bar-track">
+            <span class="bar-fill" [style.width.%]="(zone.percentage / maxPct) * 100"></span>
+          </span>
+          <span class="zone-time">{{ formatZoneDuration(zone.seconds) }}</span>
+          <span class="zone-pct">{{ zone.percentage }}%</span>
+        </button>
+      }
+    </div>
   </div>
-</div>
+
+  @if (intensity; as ip) {
+    <div class="intensity">
+      <div class="intensity-head">
+        <span class="intensity-title">{{ 'SESSION_ANALYSIS.INTENSITY_SPLIT' | translate }}</span>
+        <span class="intensity-model" [attr.data-model]="ip.model">
+          {{ 'SESSION_ANALYSIS.INSIGHT_MODEL_' + ip.model.toUpperCase() | translate }}
+        </span>
+      </div>
+      <div
+        class="intensity-bar"
+        role="img"
+        [attr.aria-label]="
+          'SESSION_ANALYSIS.INSIGHT_MODEL_DETAIL'
+            | translate: { low: ip.lowPct, moderate: ip.moderatePct, high: ip.highPct }
+        "
+      >
+        @if (ip.lowPct > 0) {
+          <span class="seg seg-low" [style.flex-grow]="ip.lowPct"></span>
+        }
+        @if (ip.moderatePct > 0) {
+          <span class="seg seg-mod" [style.flex-grow]="ip.moderatePct"></span>
+        }
+        @if (ip.highPct > 0) {
+          <span class="seg seg-high" [style.flex-grow]="ip.highPct"></span>
+        }
+      </div>
+      <div class="intensity-legend">
+        <span
+          ><i class="dot seg-low"></i>{{ 'SESSION_ANALYSIS.INTENSITY_LOW' | translate }}
+          <b>{{ ip.lowPct }}%</b></span
+        >
+        <span
+          ><i class="dot seg-mod"></i>{{ 'SESSION_ANALYSIS.INTENSITY_MODERATE' | translate }}
+          <b>{{ ip.moderatePct }}%</b></span
+        >
+        <span
+          ><i class="dot seg-high"></i>{{ 'SESSION_ANALYSIS.INTENSITY_HIGH' | translate }}
+          <b>{{ ip.highPct }}%</b></span
+        >
+      </div>
+    </div>
+  }
+</section>

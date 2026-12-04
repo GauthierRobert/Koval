@@ -3,6 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../../services/auth.service';
 import { TranslateModule } from '@ngx-translate/core';
 import { consumeOAuthState } from '../../../utils/oauth-state';
+import { navigateAfterLogin } from '../../../utils/post-login-navigation';
 
 @Component({
   selector: 'app-auth-callback',
@@ -74,43 +75,9 @@ export class AuthCallbackComponent implements OnInit {
         : this.authService.handleStravaCallback(code);
 
       handler.subscribe({
-        next: (res) => {
-          if (res.user.needsOnboarding) {
-            this.router.navigate(['/onboarding']);
-            return;
-          }
-
-          const returnTo = sameOriginUrl(localStorage.getItem('oauth_return_to'));
-          localStorage.removeItem('oauth_return_to');
-          if (returnTo) {
-            // The JWT stays in localStorage (read by the consent page); never put it
-            // in a URL, and never follow a returnTo pointing at another origin.
-            window.location.href = returnTo;
-            return;
-          }
-
-          const postLoginRedirect = localStorage.getItem('post_login_redirect');
-          if (postLoginRedirect) {
-            localStorage.removeItem('post_login_redirect');
-            this.router.navigateByUrl(postLoginRedirect);
-            return;
-          }
-
-          this.router.navigate(['/']);
-        },
+        next: (res) => navigateAfterLogin(this.router, res.user),
         error: () => this.router.navigate(['/login']),
       });
     });
-  }
-}
-
-/** Returns `raw` as an absolute URL only when it points at this app's own origin. */
-function sameOriginUrl(raw: string | null): string | null {
-  if (!raw) return null;
-  try {
-    const url = new URL(raw, window.location.origin);
-    return url.origin === window.location.origin ? url.href : null;
-  } catch {
-    return null;
   }
 }

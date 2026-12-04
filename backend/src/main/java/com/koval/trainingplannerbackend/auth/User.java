@@ -126,6 +126,11 @@ public class User {
     private Long nolioTokenExpiresAt;
     private LocalDateTime nolioLastSyncAt;
     private Boolean nolioAutoSyncWorkouts = false;
+    /**
+     * Nolio API version the stored tokens were issued for. v1 tokens (null here) do not work on
+     * API v2, so a connection only counts when this is 2: older links must reconnect once.
+     */
+    private Integer nolioApiVersion;
 
     public User() {
         this.createdAt = LocalDateTime.now();

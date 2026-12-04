@@ -27,9 +27,24 @@ public interface ClubTrainingSessionRepository extends MongoRepository<ClubTrain
     List<ClubTrainingSession> findByResponsibleCoachIdAndLinkedTrainingIdIsNullAndScheduledAtBetween(
             String responsibleCoachId, LocalDateTime from, LocalDateTime to);
     List<ClubTrainingSession> findByRecurringTemplateIdAndScheduledAtAfter(String recurringTemplateId, LocalDateTime after);
-    @Query(fields = WITHOUT_GPX)
-    List<ClubTrainingSession> findByParticipantIdsContainingAndLinkedTrainingIdIsNotNullAndCancelledFalse(String userId);
-    boolean existsByParticipantIdsContainingAndLinkedTrainingIdAndCancelledFalse(String userId, String linkedTrainingId);
+
+    /**
+     * Non-cancelled sessions the user takes part in that carry a linked training, either the legacy
+     * club-level {@code linkedTrainingId} or at least one per-group {@code linkedTrainings} entry.
+     */
+    @Query(value = "{ 'participantIds': ?0, 'cancelled': { $ne: true }, $or: ["
+            + "{ 'linkedTrainingId': { $nin: [null, ''] } }, { 'linkedTrainings.0': { $exists: true } } ] }",
+            fields = WITHOUT_GPX)
+    List<ClubTrainingSession> findLinkedSessionsForParticipant(String userId);
+
+    /**
+     * Non-cancelled sessions the user takes part in where {@code trainingId} is linked, at club
+     * level or for any club group.
+     */
+    @Query(value = "{ 'participantIds': ?0, 'cancelled': { $ne: true }, $or: ["
+            + "{ 'linkedTrainingId': ?1 }, { 'linkedTrainings.trainingId': ?1 } ] }",
+            fields = "{ 'clubId': 1 }")
+    List<ClubTrainingSession> findParticipantSessionsLinkingTraining(String userId, String trainingId);
 
     @Query(fields = WITHOUT_GPX)
     List<ClubTrainingSession> findByClubIdAndCategoryAndScheduledAtBetween(

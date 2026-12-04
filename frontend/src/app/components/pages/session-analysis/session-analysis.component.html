@@ -1,6 +1,6 @@
-@if (session$ | async; as session) {
-  @let ftp = ftp$ | async;
-  @let displayBlocks = (displayBlocks$ | async) ?? [];
+@if (store.session$ | async; as session) {
+  @let ftp = store.ftp$ | async;
+  @let displayBlocks = (store.displayBlocks$ | async) ?? [];
   <div class="analysis-page">
     <!-- Header + Key metrics -->
     <app-session-stats-header
@@ -8,7 +8,8 @@
       [tss]="getTss(session, ftp)"
       [intensityFactor]="getIF(session, ftp)"
       [ftp]="ftp"
-      [movingTime]="(movingTime$ | async) ?? null"
+      [movingTime]="(store.movingTime$ | async) ?? null"
+      [overview]="store.overview$ | async"
       [linkedSessions]="linkedSessions"
       [coachAthleteId]="coachAthleteId"
       (rpeChanged)="selectRpe(session, $event)"
@@ -32,281 +33,35 @@
     }
 
     <!-- FIT timeseries chart + GPS route map (when present) -->
-    @if (fitState$ | async; as fit) {
+    @if (store.fitState$ | async; as fit) {
       <div class="chart-map-row">
-        <div class="chart-section glass">
-          <div class="chart-header-row">
-            <div class="chart-header-top">
-              <div class="section-title-group">
-                <div class="section-label">
-                  {{ 'SESSION_ANALYSIS.CHART_FIT_TIME_SERIES' | translate }}
-                </div>
-                <button
-                  type="button"
-                  class="chart-info-pill"
-                  [attr.aria-label]="'SESSION_ANALYSIS.CHART_HINTS_TITLE' | translate"
-                  aria-describedby="chart-controls-help"
-                >
-                  i
-                  <span id="chart-controls-help" class="chart-info-pop" role="tooltip">
-                    <strong>{{ 'SESSION_ANALYSIS.CHART_HINTS_TITLE' | translate }}</strong>
-                    <ul>
-                      <li>
-                        <kbd>Ctrl</kbd> + {{ 'SESSION_ANALYSIS.CHART_HINT_WHEEL' | translate }} —
-                        {{ 'SESSION_ANALYSIS.CHART_HINT_ZOOM' | translate }}
-                      </li>
-                      <li>
-                        <kbd>Ctrl</kbd> + {{ 'SESSION_ANALYSIS.CHART_HINT_DRAG' | translate }} —
-                        {{ 'SESSION_ANALYSIS.CHART_HINT_PAN' | translate }}
-                      </li>
-                      <li>
-                        <kbd>{{ 'SESSION_ANALYSIS.CHART_HINT_DRAG' | translate }}</kbd> —
-                        {{ 'SESSION_ANALYSIS.CHART_HINT_SELECT' | translate }}
-                      </li>
-                    </ul>
-                  </span>
-                </button>
-              </div>
-              @if (!fit.loading && !fit.error && fit.records.length > 0) {
-                @let headerZoneChips = (availableZoneChips$ | async) ?? [];
-                @if (headerZoneChips.length > 1) {
-                  <app-zone-filter-chips
-                    class="header-inline-filter"
-                    [chips]="headerZoneChips"
-                    [active]="zoneFilters$.value"
-                    (toggled)="toggleZoneFilter($event)"
-                    (cleared)="clearZoneFilters()"
-                  />
-                }
-                <!-- Mobile: zone + graph filters collapse into this dropdown (hidden on desktop). -->
-                <div class="filters-dropdown">
-                  <button
-                    type="button"
-                    class="filters-trigger"
-                    [class.active]="filtersMenuOpen"
-                    [attr.aria-expanded]="filtersMenuOpen"
-                    aria-haspopup="true"
-                    (click)="filtersMenuOpen = !filtersMenuOpen"
-                  >
-                    <svg
-                      viewBox="0 0 24 24"
-                      width="14"
-                      height="14"
-                      aria-hidden="true"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    >
-                      <path d="M3 5h18l-7 8v6l-4 2v-8z" />
-                    </svg>
-                    {{ 'SESSION_ANALYSIS.FILTERS' | translate }}
-                  </button>
-                  @if (filtersMenuOpen) {
-                    <div class="filters-backdrop" (click)="filtersMenuOpen = false"></div>
-                    <div class="filters-menu" role="menu">
-                      @if (headerZoneChips.length > 1) {
-                        <div class="filters-menu-section">
-                          <span class="filters-menu-label">
-                            {{ 'SESSION_ANALYSIS.FILTER_ZONES' | translate }}
-                          </span>
-                          <app-zone-filter-chips
-                            [chips]="headerZoneChips"
-                            [active]="zoneFilters$.value"
-                            (toggled)="toggleZoneFilter($event)"
-                            (cleared)="clearZoneFilters()"
-                          />
-                        </div>
-                      }
-                      @if (metricFlags$ | async; as mf) {
-                        <div class="filters-menu-section">
-                          <span class="filters-menu-label">
-                            {{ 'SESSION_ANALYSIS.FILTER_GRAPHS' | translate }}
-                          </span>
-                          <app-metric-toggles
-                            [sportType]="mf.sportType"
-                            [hasPower]="mf.hasPower"
-                            [hasSpeed]="mf.hasSpeed"
-                            [hasCadence]="mf.hasCadence"
-                            [hasDrift]="mf.hasDrift"
-                            [showPrimary]="showPrimary"
-                            [showHR]="showHR"
-                            [showCadence]="showCadence"
-                            [showSpeed]="showSpeed"
-                            [showDrift]="showDrift"
-                            (metricToggled)="toggleMetric($event)"
-                          />
-                        </div>
-                      }
-                    </div>
-                  }
-                </div>
-              }
-            </div>
-            <div class="chart-controls">
-              @let zb = (zoneBlocks$ | async) ?? [];
-              @let lapsAvail = displayBlocks.length > 0;
-              @let interpAvail = zb.length > 0;
-              <!-- One control for the block overlay: Raw (off) · Laps · Interpolated. -->
-              @let blockMode =
-                !showBlocks
-                  ? 'raw'
-                  : blockView === 'interpolated' && interpAvail
-                    ? 'interpolated'
-                    : 'laps';
-              @if (
-                !fit.loading && !fit.error && fit.records.length > 0 && blockMode === 'interpolated'
-              ) {
-                <div class="smooth-control">
-                  <span class="smooth-label">{{
-                    'SESSION_ANALYSIS.SMOOTH_LABEL' | translate
-                  }}</span>
-                  <input
-                    type="range"
-                    min="1"
-                    max="30"
-                    step="1"
-                    class="smooth-slider"
-                    [value]="smoothFactor$.value"
-                    (input)="smoothFactor$.next(+$any($event.target).value)"
-                  />
-                  <span class="smooth-value">{{ smoothFactor$.value }}</span>
-                </div>
-              }
-              @if (lapsAvail || interpAvail) {
-                <div
-                  class="view-toggle"
-                  role="group"
-                  [attr.aria-label]="'SESSION_ANALYSIS.BLOCK_OVERLAY_MODE' | translate"
-                >
-                  <button
-                    class="toggle-pill"
-                    [class.active]="blockMode === 'raw'"
-                    (click)="setBlockMode('raw')"
-                  >
-                    {{ 'SESSION_ANALYSIS.TOGGLE_RAW' | translate }}
-                  </button>
-                  @if (lapsAvail) {
-                    <button
-                      data-testid="block-view-toggle"
-                      class="toggle-pill"
-                      [class.active]="blockMode === 'laps'"
-                      (click)="setBlockMode('laps')"
-                    >
-                      {{ 'SESSION_ANALYSIS.TOGGLE_LAPS' | translate }}
-                    </button>
-                  }
-                  @if (interpAvail) {
-                    <button
-                      data-testid="block-view-toggle"
-                      class="toggle-pill"
-                      [class.active]="blockMode === 'interpolated'"
-                      (click)="setBlockMode('interpolated')"
-                    >
-                      <span class="pill-text-full">
-                        {{ 'SESSION_ANALYSIS.TOGGLE_INTERPOLATED' | translate }}
-                      </span>
-                      <span class="pill-text-short">
-                        {{ 'SESSION_ANALYSIS.TOGGLE_INTERPOLATED_SHORT' | translate }}
-                      </span>
-                    </button>
-                  }
-                </div>
-              }
-              @if (!fit.loading && !fit.error && fit.records.length > 0) {
-                @if (metricFlags$ | async; as mf) {
-                  <app-metric-toggles
-                    [sportType]="mf.sportType"
-                    [hasPower]="mf.hasPower"
-                    [hasSpeed]="mf.hasSpeed"
-                    [hasCadence]="mf.hasCadence"
-                    [hasDrift]="mf.hasDrift"
-                    [showPrimary]="showPrimary"
-                    [showHR]="showHR"
-                    [showCadence]="showCadence"
-                    [showSpeed]="showSpeed"
-                    [showDrift]="showDrift"
-                    (metricToggled)="toggleMetric($event)"
-                  />
-                }
-              }
-            </div>
-          </div>
-          @if (!fit.loading && !fit.error && fit.records.length > 0) {
-            <app-fit-timeseries-chart
-              [records]="fit.records"
-              [ftp]="ftp"
-              [sportType]="session.sportType"
-              [blockSummaries]="displayBlocks"
-              [blockColors]="(blockColors$ | async) ?? []"
-              [zoneBlocks]="(blockView === 'interpolated' ? (zoneBlocks$ | async) : null) ?? []"
-              [zoneFilters]="zoneFilters$ | async"
-              [enableBrush]="true"
-              [showBlocks]="showBlocks"
-              [showPrimary]="showPrimary"
-              [showHR]="showHR"
-              [showCadence]="showCadence"
-              [showSpeed]="showSpeed"
-              [showDrift]="showDrift"
-              [externalHoverIdx]="syncHoverIdx"
-              (hoverIndexChange)="syncHoverIdx = $event"
-              (selectionStatsChange)="selectionStats = $event"
-            />
-          }
-          @if (!fit.loading && !fit.error && fit.records.length === 0) {
-            @if (displayBlocks.length > 0) {
-              @let sTotal = syntheticTotalDuration(displayBlocks);
-              @let sMax = syntheticMaxPower(displayBlocks, ftp);
-              <div class="synthetic-chart" data-testid="synthetic-block-chart">
-                @for (block of displayBlocks; track $index) {
-                  <div
-                    class="synthetic-bar"
-                    [style.width.%]="syntheticBarWidthPct(block, sTotal)"
-                    [style.height.%]="syntheticBarHeightPct(block, sMax)"
-                    [style.background]="syntheticBarColor(block, ftp)"
-                    [attr.title]="
-                      block.label + ' · ' + (block.actualPower || block.targetPower) + 'W'
-                    "
-                  ></div>
-                }
-              </div>
-              <p class="synthetic-hint">{{ 'SESSION_ANALYSIS.NO_FIT_HINT' | translate }}</p>
-            } @else {
-              <div class="no-fit-msg">
-                <svg
-                  width="32"
-                  height="32"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.5"
-                  opacity="0.4"
-                >
-                  <path
-                    d="M3 3l18 18M10.5 10.677A2 2 0 0 0 10 12a2 2 0 0 0 4 0 2 2 0 0 0-.5-1.323"
-                  />
-                  <path d="M3 10l3 2 2-4 2 7 2-5 2 2h5" />
-                </svg>
-                <p>{{ 'SESSION_ANALYSIS.NO_FIT_DATA' | translate }}</p>
-                <p class="hint">{{ 'SESSION_ANALYSIS.NO_FIT_HINT' | translate }}</p>
-              </div>
-            }
-          }
-          @if (fit.loading) {
-            <app-chart-panel-skeleton height="380px" [showHeader]="false" />
-          }
-          @if (fit.error) {
-            <div class="no-fit-msg error">
-              {{ 'SESSION_ANALYSIS.FIT_LOAD_ERROR' | translate }}
-            </div>
-          }
-        </div>
+        <app-session-timeline-card
+          class="chart-section"
+          [fit]="fit"
+          [sportType]="session.sportType"
+          [ftp]="ftp"
+          [displayBlocks]="displayBlocks"
+          [blockColors]="(store.blockColors$ | async) ?? []"
+          [zoneBlocks]="(store.zoneBlocks$ | async) ?? []"
+          [zoneChips]="(store.availableZoneChips$ | async) ?? []"
+          [zoneFilters]="(store.zoneFilters$ | async) ?? emptyFilters"
+          [metricFlags]="store.metricFlags$ | async"
+          [blockView]="blockView"
+          [smoothFactor]="(store.smoothFactor$ | async) ?? 10"
+          [highlightRange]="highlightRange"
+          [hoverIdx]="syncHoverIdx"
+          (blockViewChange)="blockView = $event"
+          (smoothFactorChange)="store.smoothFactor$.next($event)"
+          (zoneToggled)="store.toggleZoneFilter($event)"
+          (zonesCleared)="store.clearZoneFilters()"
+          (hoverIdxChange)="syncHoverIdx = $event"
+          (selectionStatsChange)="onSelectionStats($event)"
+        />
         @if (fit.hasGps) {
           <app-session-route-map
             class="route-map-col"
             [records]="fit.records"
-            [recordColors]="(recordColors$ | async) ?? []"
+            [recordColors]="(store.recordColors$ | async) ?? []"
             [hoverIdx]="syncHoverIdx"
             (hoverIndexChange)="syncHoverIdx = $event"
           />
@@ -320,88 +75,114 @@
 
       <!-- Averages over the active zone filter — its own panel below the chart/map row -->
       @if (!fit.loading && !fit.error && fit.records.length > 0) {
-        @if (zoneAverages$ | async; as averages) {
+        @if (store.zoneAverages$ | async; as averages) {
           <app-zone-averages-panel [averages]="averages" [sportType]="session.sportType" />
-        }
-      }
-
-      <!-- Zone Distribution -->
-      @if (!fit.loading && !fit.error && fit.records.length > 0) {
-        @let cyclingNoPower = session.sportType === 'CYCLING' && !hasPower(fit.records);
-
-        @if (!cyclingNoPower) {
-          @if (zoneDistribution$ | async; as zones) {
-            @if (zones.length > 0) {
-              <app-zone-distribution-panel
-                [zoneDistribution]="zones"
-                [userZoneSystems]="(userZoneSystems$ | async) ?? []"
-                [currentZoneSystemId]="selectedZoneSystemId$.value"
-                (zoneSystemChange)="onZoneSystemChange($event)"
-              />
-            }
-          }
-        }
-
-        <!-- Aerobic Decoupling gauge -->
-        <app-decoupling-gauge [records]="fit.records" [sportType]="session.sportType" />
-
-        <!-- Cadence distribution (cycling only, hidden when no cadence data) -->
-        <app-cadence-distribution-panel [records]="fit.records" [sportType]="session.sportType" />
-
-        @if (!cyclingNoPower) {
-          <!-- Quadrant analysis (cycling w/ FTP — force × velocity scatter) -->
-          @defer (on viewport) {
-            <app-quadrant-analysis-panel
-              [records]="fit.records"
-              [sportType]="session.sportType"
-              [ftp]="ftp"
-            />
-          } @placeholder {
-            <div class="skeleton skeleton-block" style="height: 460px"></div>
-          }
-
-          <!-- W' balance trace (cycling w/ FTP and power data) -->
-          @defer (on viewport) {
-            <app-wprime-balance-chart
-              [records]="fit.records"
-              [sportType]="session.sportType"
-              [ftp]="ftp"
-              [criticalPower]="(criticalPower$ | async) ?? null"
-              [userWPrimeJ]="(wPrimeJ$ | async) ?? null"
-            />
-          } @placeholder {
-            <div class="skeleton skeleton-block" style="height: 240px"></div>
-          }
-        }
-
-        <!-- Climbs (any sport with elevation data) -->
-        <app-climbs-panel [records]="fit.records" [sportType]="session.sportType" />
-
-        @if (!cyclingNoPower) {
-          <!-- Power curve (cycling only, hidden when no power data) -->
-          @defer (on viewport) {
-            <app-power-curve-chart [sessionId]="session.id" [sportType]="session.sportType" />
-          } @placeholder {
-            <div class="skeleton skeleton-block" style="height: 280px"></div>
-          }
         }
       }
     }
 
-    <!-- Block breakdown (hidden in Raw mode — nothing to break down) -->
-    @if (showBlocks && (displayBlocks.length || (zoneBlocks$ | async)?.length)) {
-      <app-block-breakdown-table
-        [blockView]="blockView"
-        [plannedBlocks]="(filteredPlannedBlocks$ | async) ?? []"
-        [zoneBlocks]="(filteredZoneBlocks$ | async) ?? []"
-        [availableZoneChips]="(availableZoneChips$ | async) ?? []"
-        [zoneFilters]="zoneFilters$.value"
-        [ftp]="ftp"
-        [sportType]="session.sportType"
-        (blockViewChange)="blockView = $event"
-        (toggleZoneFilter)="toggleZoneFilter($event)"
-        (clearZoneFilters)="clearZoneFilters()"
+    <!-- Deep-dive sections: only the tabs that have something to show for this session -->
+    @let tabs = (store.tabs$ | async) ?? [];
+    @let activeTab = activeTab$ | async;
+    @if (tabs.length > 1) {
+      <app-analysis-tabs
+        [tabs]="tabs"
+        [active]="activeTab ?? 'overview'"
+        (activeChange)="selectTab($event)"
       />
+    }
+    @if (store.fitState$ | async; as fit) {
+      @let records = fit.records;
+      <div
+        class="tab-panel"
+        role="tabpanel"
+        [id]="'analysis-panel-' + activeTab"
+        [attr.aria-labelledby]="tabs.length > 1 ? 'analysis-tab-' + activeTab : null"
+      >
+        @switch (activeTab) {
+          @case ('overview') {
+            <app-session-insights-panel
+              [sportType]="session.sportType"
+              [overview]="store.overview$ | async"
+              [bestEfforts]="(store.bestEfforts$ | async) ?? []"
+              [intensity]="store.intensity$ | async"
+              [zones]="(store.zoneDistribution$ | async) ?? []"
+              [decoupling]="store.decoupling$ | async"
+              [climbs]="store.climbs$ | async"
+              [ftp]="ftp"
+              [activeEffortKey]="activeEffortKey"
+              (effortSelected)="onEffortSelected($event)"
+              (tabRequested)="onTabRequested($event)"
+            />
+            @if (store.zoneDistribution$ | async; as zones) {
+              @if (zones.length > 0) {
+                <app-zone-distribution-panel
+                  [zoneDistribution]="zones"
+                  [userZoneSystems]="(store.userZoneSystems$ | async) ?? []"
+                  [currentZoneSystemId]="store.selectedZoneSystemId$.value"
+                  [activeZones]="store.zoneFilters$ | async"
+                  [intensity]="store.intensity$ | async"
+                  (zoneSystemChange)="onZoneSystemChange($event)"
+                  (zoneToggled)="store.toggleZoneFilter($event)"
+                  (zonesCleared)="store.clearZoneFilters()"
+                />
+              }
+            }
+          }
+          @case ('intervals') {
+            <app-block-breakdown-table
+              [blockView]="blockView"
+              [plannedBlocks]="(store.filteredPlannedBlocks$ | async) ?? []"
+              [zoneBlocks]="(store.filteredZoneBlocks$ | async) ?? []"
+              [availableZoneChips]="(store.availableZoneChips$ | async) ?? []"
+              [zoneFilters]="store.zoneFilters$.value"
+              [ftp]="ftp"
+              [sportType]="session.sportType"
+              (blockViewChange)="blockView = $event"
+              (toggleZoneFilter)="store.toggleZoneFilter($event)"
+              (clearZoneFilters)="store.clearZoneFilters()"
+            />
+          }
+          @case ('power') {
+            @defer (on viewport) {
+              <app-power-curve-chart [sessionId]="session.id" [sportType]="session.sportType" />
+            } @placeholder {
+              <div class="skeleton skeleton-block" style="height: 280px"></div>
+            }
+            @defer (on viewport) {
+              <app-wprime-balance-chart
+                [records]="records"
+                [sportType]="session.sportType"
+                [ftp]="ftp"
+                [criticalPower]="(store.criticalPower$ | async) ?? null"
+                [userWPrimeJ]="(store.wPrimeJ$ | async) ?? null"
+              />
+            } @placeholder {
+              <div class="skeleton skeleton-block" style="height: 240px"></div>
+            }
+            @defer (on viewport) {
+              <app-quadrant-analysis-panel
+                [records]="records"
+                [sportType]="session.sportType"
+                [ftp]="ftp"
+              />
+            } @placeholder {
+              <div class="skeleton skeleton-block" style="height: 460px"></div>
+            }
+          }
+          @case ('endurance') {
+            <app-decoupling-gauge [records]="records" [sportType]="session.sportType" />
+            <app-cadence-distribution-panel [records]="records" [sportType]="session.sportType" />
+          }
+          @case ('terrain') {
+            <app-climbs-panel
+              [records]="records"
+              [sportType]="session.sportType"
+              (climbSelected)="onClimbSelected($event)"
+            />
+          }
+        }
+      </div>
     }
 
     <!-- AI-generated analyses (published via MCP or AI chat) -->

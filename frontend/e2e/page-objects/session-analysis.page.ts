@@ -18,10 +18,6 @@ export class SessionAnalysisPage {
       .locator('.stat-value');
   }
 
-  getRpeSlider(): Locator {
-    return this.page.locator('.rpe-slider');
-  }
-
   getRpeTicks(): Locator {
     return this.page.locator('[data-testid="rpe-tick"]');
   }
@@ -29,7 +25,7 @@ export class SessionAnalysisPage {
   async setRpe(value: number) {
     await this.page
       .locator('[data-testid="rpe-tick"]')
-      .filter({ hasText: String(value) })
+      .filter({ hasText: new RegExp(`^\\s*${value}\\s*$`) })
       .click();
   }
 

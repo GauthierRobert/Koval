@@ -32,6 +32,9 @@ public interface CompletedSessionRepository extends MongoRepository<CompletedSes
 
     Optional<CompletedSession> findByUserIdAndNolioActivityId(String userId, String nolioActivityId);
 
+    /** Nolio v2 ids ({@code trn_...}) are global: a deletion webhook carries no user. */
+    List<CompletedSession> findByNolioActivityId(String nolioActivityId);
+
     /** Same athlete, same finish time and duration: the signature of re-uploading one activity file. */
     boolean existsByUserIdAndCompletedAtAndTotalDurationSeconds(
             String userId, java.time.LocalDateTime completedAt, int totalDurationSeconds);
