@@ -1,0 +1,116 @@
+<app-analysis-panel
+  [heading]="'ANALYSIS.INTERVALS.TITLE' | translate"
+  [subtitle]="
+    (source() === 'laps' ? 'ANALYSIS.INTERVALS.SUBTITLE_LAPS' : 'ANALYSIS.INTERVALS.SUBTITLE_AUTO')
+      | translate
+  "
+>
+  @if (laps().length && autoSegments().length) {
+    <div
+      panelActions
+      class="ui-seg"
+      role="group"
+      [attr.aria-label]="'ANALYSIS.CHART.SEGMENTS' | translate"
+    >
+      <button
+        type="button"
+        class="ui-seg__btn"
+        [attr.aria-pressed]="source() === 'laps'"
+        (click)="setSource('laps')"
+      >
+        {{ 'ANALYSIS.CHART.SEG_LAPS' | translate }}
+      </button>
+      <button
+        type="button"
+        class="ui-seg__btn"
+        [attr.aria-pressed]="source() === 'auto'"
+        (click)="setSource('auto')"
+      >
+        {{ 'ANALYSIS.CHART.SEG_AUTO' | translate }}
+      </button>
+    </div>
+  }
+
+  <!-- Profile: width = duration, height = output, colour = zone -->
+  <div class="profile" aria-hidden="true">
+    @for (v of views(); track v.row.key) {
+      <button
+        type="button"
+        tabindex="-1"
+        class="profile-bar"
+        [class.active]="activeKey() === v.row.key"
+        [style.flex-grow]="v.widthPct"
+        [style.height.%]="v.heightPct"
+        [style.--bar]="v.row.zoneColor || null"
+        [title]="v.row.label + ' · ' + formatElapsed(v.row.durationSec)"
+        (click)="pinned.emit(v.row)"
+      ></button>
+    }
+  </div>
+
+  <div class="list">
+    <div class="row head" aria-hidden="true">
+      <span>#</span>
+      <span>{{ 'ANALYSIS.INTERVALS.COL_INTERVAL' | translate }}</span>
+      <span class="r">{{ 'ANALYSIS.INTERVALS.COL_DURATION' | translate }}</span>
+      <span class="r">{{ 'ANALYSIS.INTERVALS.COL_OUTPUT' | translate }}</span>
+      <span class="r hide-sm">{{ 'ANALYSIS.METRIC_HR' | translate }}</span>
+      <span class="r hide-sm">{{ 'ANALYSIS.METRIC_CADENCE' | translate }}</span>
+    </div>
+    @for (v of views(); track v.row.key) {
+      <button
+        type="button"
+        class="row"
+        [class.active]="activeKey() === v.row.key"
+        [attr.aria-pressed]="activeKey() === v.row.key"
+        (click)="pinned.emit(v.row)"
+      >
+        <span class="idx num">{{ v.row.index }}</span>
+        <span class="name">
+          <span
+            class="dot"
+            [style.background]="v.row.zoneColor || 'var(--text-dim)'"
+            aria-hidden="true"
+          ></span>
+          <span class="name-text">
+            <span class="label">{{ v.row.label }}</span>
+            <span class="type">
+              @if (v.row.zoneLabel) {
+                {{ v.row.zoneLabel }} ·
+              }
+              {{ typeKey(v.row.type) | translate }}
+            </span>
+          </span>
+        </span>
+        <span class="r num">{{ formatElapsed(v.row.durationSec) }}</span>
+        <span class="r output">
+          @if (v.output) {
+            <span class="num strong">{{ v.output }}</span>
+            <span class="unit">{{ v.outputUnit }}</span>
+            @if (v.target) {
+              <span
+                class="target num"
+                [class.over]="(v.deltaPct ?? 0) > 3"
+                [class.under]="(v.deltaPct ?? 0) < -3"
+              >
+                {{ 'ANALYSIS.INTERVALS.TARGET' | translate: { target: v.target } }}
+              </span>
+            }
+          } @else {
+            <span class="muted">—</span>
+          }
+        </span>
+        <span class="r num hide-sm">{{ v.row.hr ?? '—' }}</span>
+        <span class="r num hide-sm">{{ v.row.cadence ?? '—' }}</span>
+        <span class="sm-extra num" aria-hidden="true">
+          @if (v.row.hr) {
+            {{ v.row.hr }} bpm
+          }
+          @if (v.row.cadence) {
+            · {{ v.row.cadence }} {{ cadenceUnit() }}
+          }
+        </span>
+      </button>
+    }
+  </div>
+</app-analysis-panel>

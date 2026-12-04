@@ -1,0 +1,55 @@
+<app-chart-readout-bar
+  [records]="records()"
+  [sport]="sport()"
+  [series]="series()"
+  [keys]="keys()"
+  [smoothed]="smoothed()"
+  [hoverIdx]="hoverIdx()"
+  [selection]="selection()"
+  [zoomed]="zoomed()"
+  (zoomIn)="zoomToSelection()"
+  (clear)="clearSelection()"
+  (fullSession)="resetZoom()"
+/>
+
+<app-chart-ribbon
+  [segments]="segments()"
+  [xs]="xs()"
+  [window]="window()"
+  [selection]="selection()"
+  [inset]="box().left"
+  (picked)="selectSegment($event)"
+/>
+
+<div
+  #plot
+  class="plot"
+  tabindex="0"
+  role="img"
+  [style.height.px]="canvasHeight()"
+  [attr.aria-label]="'ANALYSIS.CHART.ARIA' | translate"
+  (keydown)="onKey($event)"
+>
+  <canvas #base class="layer" aria-hidden="true"></canvas>
+  <canvas #overlay class="layer" aria-hidden="true"></canvas>
+  @for (l of laneLabels(); track l.key) {
+    <span
+      class="lane-label"
+      [style.top.px]="l.top"
+      [style.left.px]="box().left + 6"
+      [attr.data-metric]="l.key"
+    >
+      {{
+        (l.key === 'speed' && series().paceMode !== 'none'
+          ? 'ANALYSIS.METRIC_PACE'
+          : 'ANALYSIS.METRIC_' + l.key.toUpperCase()
+        ) | translate
+      }}
+    </span>
+  }
+</div>
+
+<p class="hint">
+  <span class="hint-desktop">{{ 'ANALYSIS.CHART.HINT_DESKTOP' | translate }}</span>
+  <span class="hint-touch">{{ 'ANALYSIS.CHART.HINT_TOUCH' | translate }}</span>
+</p>

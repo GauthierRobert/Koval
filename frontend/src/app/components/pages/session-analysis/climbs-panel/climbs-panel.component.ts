@@ -1,264 +1,140 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { FitRecord } from '../../../../services/metrics.service';
-import { formatTimeHMS } from '../../../shared/format/format.utils';
+import { AnalysisPanelComponent } from '../analysis-panel/analysis-panel.component';
+import { Climb } from '../analysis/climbs';
+import { formatElapsed, niceTicks } from '../analysis/series';
+import { elementWidth } from '../analysis/use-width';
 
-export interface DetectedClimb {
-  index: number;
-  startSecond: number;
-  durationSeconds: number;
-  distanceMeters: number;
-  elevationGain: number;
-  avgGrade: number;
-  vam: number;
-  avgPower: number | null;
-  avgHr: number | null;
-  category: 'HC' | '1' | '2' | '3' | '4';
-  /** Record indexes bounding the climb — used to highlight it on the time-series chart. */
-  startIdx: number;
-  endIdx: number;
-}
+const M = { top: 22, right: 8, bottom: 24, left: 40 };
 
-/** SVG paths of the elevation profile (viewBox 0 0 1000 PROFILE_H) with each climb's area. */
-export interface ElevationProfile {
+interface ProfileGeo {
+  w: number;
+  base: number;
   line: string;
   area: string;
-  climbAreas: { index: number; d: string; labelX: number; labelY: number }[];
-  minElev: number;
-  maxElev: number;
-  totalKm: number;
+  climbs: { climb: Climb; d: string; x: number; y: number }[];
+  yTicks: { v: number; y: number }[];
+  xTicks: { v: number; x: number }[];
 }
 
-export const PROFILE_H = 120;
-const PROFILE_POINTS = 400;
-
-const MIN_DURATION_S = 120;
-const MIN_GAIN_M = 30;
-const MIN_AVG_GRADE = 0.03; // 3%
-const SMOOTH_WINDOW = 15; // seconds, for elevation noise
-const DESCENT_END_M = -5; // end climb when sustained downtrend
-
+/**
+ * Terrain: the elevation profile over distance with each detected climb shaded and tagged,
+ * then the climbs as a list. Picking one (in either place) shows it on the timeline.
+ */
 @Component({
   selector: 'app-climbs-panel',
   standalone: true,
-  imports: [CommonModule, TranslatePipe],
+  imports: [TranslatePipe, AnalysisPanelComponent],
   templateUrl: './climbs-panel.component.html',
   styleUrl: './climbs-panel.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ClimbsPanelComponent {
-  @Input({ required: true }) records: FitRecord[] = [];
-  @Input({ required: true }) sportType = '';
+  readonly records = input.required<FitRecord[]>();
+  readonly climbs = input.required<Climb[]>();
+  readonly sport = input<string>('CYCLING');
+  readonly activeKey = input<string | null>(null);
+  readonly pinned = output<Climb>();
 
-  /** Emits the climb the athlete clicked so the parent can highlight it on the chart. */
-  @Output() climbSelected = new EventEmitter<DetectedClimb>();
+  readonly m = M;
+  readonly formatElapsed = formatElapsed;
+  private readonly boxRef = viewChild<ElementRef<HTMLElement>>('box');
+  private readonly width = elementWidth(() => this.boxRef());
+  readonly height = computed(() => (this.width() < 500 ? 150 : 190));
+  readonly hovered = signal<number | null>(null);
 
-  /** Index of the climb under the pointer — mirrored between the table and the profile. */
-  hoveredClimb: number | null = null;
+  readonly totals = computed(() => {
+    const list = this.climbs();
+    return {
+      gain: Math.round(list.reduce((s, c) => s + c.gainM, 0)),
+      km: (list.reduce((s, c) => s + c.distanceM, 0) / 1000).toFixed(1),
+    };
+  });
 
-  private cacheKey: [FitRecord[], string] | null = null;
-  private cached: DetectedClimb[] | null = null;
-  private cachedProfile: ElevationProfile | null = null;
+  readonly geo = computed<ProfileGeo | null>(() => {
+    const recs = this.records();
+    const w = this.width();
+    if (w < 50 || recs.length < 2) return null;
+    const d0 = recs[0].distance || 0;
+    const dist = recs.map((r) => ((r.distance || 0) - d0) / 1000);
+    const total = dist[dist.length - 1];
+    if (!(total > 0)) return null;
+    const base = this.height() - M.bottom;
+    const plotW = w - M.left - M.right;
+    const cols = Math.max(2, Math.min(plotW, 600));
 
-  /** Memoised on (records, sport) — the template reads it on every change detection. */
-  get climbs(): DetectedClimb[] | null {
-    this.refresh();
-    return this.cached;
-  }
-
-  get profile(): ElevationProfile | null {
-    this.refresh();
-    return this.cachedProfile;
-  }
-
-  private refresh(): void {
-    if (this.cacheKey && this.cacheKey[0] === this.records && this.cacheKey[1] === this.sportType)
-      return;
-    this.cacheKey = [this.records, this.sportType];
-    this.cached = detectClimbs(this.records, this.sportType);
-    this.cachedProfile = this.cached?.length
-      ? buildElevationProfile(this.records, this.cached)
-      : null;
-  }
-
-  formatDuration(seconds: number): string {
-    return formatTimeHMS(seconds);
-  }
-
-  formatDistance(m: number): string {
-    if (m >= 1000) return (m / 1000).toFixed(2) + ' km';
-    return Math.round(m) + ' m';
-  }
-}
-
-export function detectClimbs(records: FitRecord[], sportType: string): DetectedClimb[] | null {
-  if (!records || records.length < MIN_DURATION_S) return null;
-  if (!records.some((r) => r.elevation != null)) return null;
-  if (sportType === 'SWIMMING') return null;
-
-  const recs = records;
-  const t0 = recs[0].timestamp;
-
-  // Smooth elevation with a simple centered moving average to suppress GPS jitter
-  const elev: number[] = new Array(recs.length);
-  for (let i = 0; i < recs.length; i++) {
-    const lo = Math.max(0, i - SMOOTH_WINDOW);
-    const hi = Math.min(recs.length - 1, i + SMOOTH_WINDOW);
-    let sum = 0,
-      count = 0;
-    for (let j = lo; j <= hi; j++) {
-      const e = recs[j].elevation;
-      if (e != null) {
-        sum += e;
-        count++;
-      }
+    // Mean elevation per column (gaps carried over).
+    const sums = new Float64Array(cols);
+    const counts = new Uint32Array(cols);
+    for (let i = 0; i < recs.length; i++) {
+      const e = recs[i].elevation;
+      if (e == null) continue;
+      const c = Math.min(cols - 1, Math.floor((dist[i] / total) * cols));
+      sums[c] += e;
+      counts[c]++;
     }
-    elev[i] = count > 0 ? sum / count : 0;
-  }
-
-  type Span = { startIdx: number; endIdx: number };
-  const spans: Span[] = [];
-  let inClimb = false;
-  let startIdx = 0;
-  let peakElev = 0;
-
-  for (let i = 1; i < recs.length; i++) {
-    const delta = elev[i] - elev[i - 1];
-    if (!inClimb) {
-      if (delta > 0) {
-        inClimb = true;
-        startIdx = i - 1;
-        peakElev = elev[i];
-      }
-    } else {
-      if (elev[i] > peakElev) peakElev = elev[i];
-      // End when we've descended significantly from the peak
-      if (elev[i] < peakElev + DESCENT_END_M) {
-        spans.push({ startIdx, endIdx: i });
-        inClimb = false;
-      }
+    const elev: number[] = [];
+    let last = NaN;
+    for (let c = 0; c < cols; c++) {
+      if (counts[c]) last = sums[c] / counts[c];
+      elev.push(last);
     }
+    const first = elev.find((v) => !Number.isNaN(v));
+    if (first == null) return null;
+    for (let c = 0; c < cols && Number.isNaN(elev[c]); c++) elev[c] = first;
+
+    let lo = Math.min(...elev);
+    let hi = Math.max(...elev);
+    const pad = Math.max(10, (hi - lo) * 0.1);
+    lo = Math.floor((lo - pad) / 10) * 10;
+    hi = hi + pad;
+    const x = (km: number) => M.left + (km / total) * plotW;
+    const xc = (c: number) => M.left + ((c + 0.5) / cols) * plotW;
+    const y = (e: number) => base - ((e - lo) / (hi - lo)) * (base - M.top);
+    const pathOf = (from: number, to: number) =>
+      elev
+        .slice(from, to + 1)
+        .map((e, k) => `${k ? 'L' : 'M'}${xc(from + k).toFixed(1)},${y(e).toFixed(1)}`)
+        .join('');
+    const fill = (from: number, to: number) =>
+      `${pathOf(from, to)}L${xc(to).toFixed(1)},${base}L${xc(from).toFixed(1)},${base}Z`;
+    const col = (km: number) => Math.min(cols - 1, Math.max(0, Math.floor((km / total) * cols)));
+
+    return {
+      w,
+      base,
+      line: pathOf(0, cols - 1),
+      area: fill(0, cols - 1),
+      climbs: this.climbs().map((climb) => {
+        const a = col(dist[climb.startIdx]);
+        const b = Math.max(a + 1, col(dist[climb.endIdx]));
+        return {
+          climb,
+          d: fill(a, b),
+          x: (xc(a) + xc(b)) / 2,
+          y: y(Math.max(...elev.slice(a, b + 1))),
+        };
+      }),
+      yTicks: niceTicks(lo, hi, 3)
+        .filter((v) => v > lo)
+        .map((v) => ({ v, y: y(v) })),
+      xTicks: niceTicks(0, total, Math.max(2, Math.floor(plotW / 80)))
+        .filter((v) => v > 0 && v < total)
+        .map((v) => ({ v, x: x(v) })),
+    };
+  });
+
+  key(c: Climb): string {
+    return `climb-${c.index}`;
   }
-  if (inClimb) spans.push({ startIdx, endIdx: recs.length - 1 });
-
-  const climbs: DetectedClimb[] = [];
-  for (const span of spans) {
-    const slice = recs.slice(span.startIdx, span.endIdx + 1);
-    if (slice.length < MIN_DURATION_S) continue;
-
-    const elevStart = elev[span.startIdx];
-    const elevEnd = elev[span.endIdx];
-    const gain = elevEnd - elevStart;
-    if (gain < MIN_GAIN_M) continue;
-
-    const distance = (slice[slice.length - 1].distance || 0) - (slice[0].distance || 0);
-    if (distance <= 0) continue;
-
-    const avgGrade = gain / distance;
-    if (avgGrade < MIN_AVG_GRADE) continue;
-
-    const duration = slice[slice.length - 1].timestamp - slice[0].timestamp + 1;
-    const vam = (gain / duration) * 3600;
-
-    let sumP = 0,
-      pCount = 0,
-      sumHr = 0,
-      hrCount = 0;
-    for (const r of slice) {
-      if (r.power > 0) {
-        sumP += r.power;
-        pCount++;
-      }
-      if (r.heartRate > 0) {
-        sumHr += r.heartRate;
-        hrCount++;
-      }
-    }
-
-    climbs.push({
-      index: climbs.length + 1,
-      startSecond: slice[0].timestamp - t0,
-      durationSeconds: Math.round(duration),
-      distanceMeters: Math.round(distance),
-      elevationGain: Math.round(gain),
-      avgGrade: Math.round(avgGrade * 1000) / 10, // percent with 1 decimal
-      vam: Math.round(vam),
-      startIdx: span.startIdx,
-      endIdx: span.endIdx,
-      avgPower: pCount > 0 ? Math.round(sumP / pCount) : null,
-      avgHr: hrCount > 0 ? Math.round(sumHr / hrCount) : null,
-      category: categorize(gain, distance, avgGrade),
-    });
-  }
-  return climbs;
-}
-
-/**
- * Approximate UCI-style climb categorization based on grade × length (FIETS-like).
- * Heuristic — for short climbs we lean on grade; for long ones we lean on gain.
- */
-function categorize(
-  gainM: number,
-  distanceM: number,
-  _gradePct: number,
-): DetectedClimb['category'] {
-  const score = (gainM * gainM) / (distanceM / 10);
-  if (score >= 80 || gainM >= 800) return 'HC';
-  if (score >= 40 || gainM >= 500) return '1';
-  if (score >= 20 || gainM >= 300) return '2';
-  if (score >= 8 || gainM >= 150) return '3';
-  return '4';
-}
-
-/** Elevation against distance, downsampled, with the climb spans cut out as their own areas. */
-export function buildElevationProfile(
-  records: FitRecord[],
-  climbs: DetectedClimb[],
-): ElevationProfile | null {
-  const pts: { idx: number; d: number; e: number }[] = [];
-  const step = Math.max(1, Math.floor(records.length / PROFILE_POINTS));
-  const d0 = records[0]?.distance || 0;
-  for (let i = 0; i < records.length; i += step) {
-    const e = records[i].elevation;
-    if (e != null) pts.push({ idx: i, d: (records[i].distance || 0) - d0, e });
-  }
-  if (pts.length < 2) return null;
-  const maxD = pts[pts.length - 1].d || 1;
-  let minE = Infinity;
-  let maxE = -Infinity;
-  for (const p of pts) {
-    minE = Math.min(minE, p.e);
-    maxE = Math.max(maxE, p.e);
-  }
-  const range = Math.max(20, maxE - minE);
-  const x = (d: number) => (d / maxD) * 1000;
-  const y = (e: number) => PROFILE_H - 6 - ((e - minE) / range) * (PROFILE_H - 22);
-  const toLine = (list: typeof pts) =>
-    list.map((p, k) => `${k ? 'L' : 'M'}${x(p.d).toFixed(1)},${y(p.e).toFixed(1)}`).join(' ');
-  const toArea = (list: typeof pts) =>
-    `${toLine(list)} L${x(list[list.length - 1].d).toFixed(1)},${PROFILE_H} L${x(list[0].d).toFixed(1)},${PROFILE_H} Z`;
-
-  const climbAreas = climbs
-    .map((c) => {
-      const span = pts.filter((p) => p.idx >= c.startIdx && p.idx <= c.endIdx);
-      if (span.length < 2) return null;
-      const top = span.reduce((a, p) => (p.e > a.e ? p : a));
-      return {
-        index: c.index,
-        d: toArea(span),
-        labelX: x(top.d),
-        labelY: Math.max(10, y(top.e) - 6),
-      };
-    })
-    .filter((a): a is NonNullable<typeof a> => a !== null);
-
-  return {
-    line: toLine(pts),
-    area: toArea(pts),
-    climbAreas,
-    minElev: Math.round(minE),
-    maxElev: Math.round(maxE),
-    totalKm: maxD / 1000,
-  };
 }

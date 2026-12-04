@@ -1,0 +1,107 @@
+:host {
+  display: block;
+  /* Series colours — read by the canvas renderer and the readout swatches alike. */
+  --sc-power: var(--an-power, var(--metric-power));
+  --sc-hr: var(--an-hr, var(--metric-heartrate));
+  --sc-speed: var(--an-speed, var(--secondary-color));
+  --sc-cadence: var(--an-cadence, var(--info-color));
+  --sc-elevation: var(--an-elevation, var(--text-muted));
+  --sc-grid: var(--overlay-5);
+  --sc-text: var(--text-dim);
+  --sc-cross: var(--text-muted);
+  --sc-select: color-mix(in srgb, var(--text-color) 7%, transparent);
+  --sc-veil: color-mix(in srgb, var(--surface-color) 78%, transparent);
+}
+
+[data-metric='power'] {
+  --swatch: var(--sc-power);
+}
+
+[data-metric='hr'] {
+  --swatch: var(--sc-hr);
+}
+
+[data-metric='speed'] {
+  --swatch: var(--sc-speed);
+}
+
+[data-metric='cadence'] {
+  --swatch: var(--sc-cadence);
+}
+
+[data-metric='elevation'] {
+  --swatch: var(--sc-elevation);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Plot ────────────────────────────────────────────────── */
+
+.plot {
+  position: relative;
+  width: 100%;
+  cursor: crosshair;
+  /* Vertical swipes scroll the page; horizontal ones scrub the cursor. */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  border-radius: var(--radius-sm);
+}
+
+.plot:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 4px;
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.lane-label {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transform: translateY(-2px);
+  padding: 1px 6px 1px 0;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--text-muted);
+  pointer-events: none;
+  background: linear-gradient(90deg, var(--glass-bg) 70%, transparent);
+}
+
+.lane-label::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--swatch);
+}
+
+.hint {
+  margin: var(--space-sm) 0 0;
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+}
+
+.hint-touch {
+  display: none;
+}
+
+@media (hover: none) {
+  .hint-desktop {
+    display: none;
+  }
+
+  .hint-touch {
+    display: inline;
+  }
+}

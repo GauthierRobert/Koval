@@ -1,0 +1,187 @@
+@let s = session();
+<header class="hero glass">
+  <div class="hero-top">
+    <span class="sport-tile" [attr.data-sport]="s.sportType" aria-hidden="true">
+      <app-sport-icon [sport]="s.sportType" [size]="20" />
+    </span>
+    <div class="identity">
+      <h1 class="title">{{ s.title }}</h1>
+      <ul class="ui-meta meta">
+        <li>{{ dateLabel() }}</li>
+        @if (isGroup()) {
+          <li>{{ 'ANALYSIS.HERO.GROUP' | translate: { count: linkedSessions().length } }}</li>
+        }
+        @if (s.stravaActivityId && !isGroup()) {
+          <li>
+            <a
+              class="strava-link"
+              [href]="'https://www.strava.com/activities/' + s.stravaActivityId"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {{ 'ANALYSIS.HERO.VIEW_ON_STRAVA' | translate }}
+            </a>
+          </li>
+        }
+        @if (s.nolioActivityId) {
+          <li>{{ 'ANALYSIS.HERO.SYNCED_NOLIO' | translate }}</li>
+        }
+      </ul>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn-ghost-neutral compare-btn" (click)="compareClicked.emit()">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="4" width="7" height="16" rx="1.5" />
+          <rect x="14" y="4" width="7" height="16" rx="1.5" />
+        </svg>
+        <span class="compare-label">{{ 'ANALYSIS.HERO.COMPARE' | translate }}</span>
+      </button>
+      <button
+        type="button"
+        class="icon-btn"
+        (click)="linkClicked.emit()"
+        [title]="'ANALYSIS.HERO.LINK' | translate"
+        [attr.aria-label]="'ANALYSIS.HERO.LINK' | translate"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1 1" />
+          <path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1-1" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        class="icon-btn"
+        (click)="downloadClicked.emit()"
+        [title]="'ANALYSIS.HERO.DOWNLOAD' | translate"
+        [attr.aria-label]="'ANALYSIS.HERO.DOWNLOAD' | translate"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <dl class="kpis">
+    <div class="kpi" data-testid="stat-card">
+      <dt>{{ 'ANALYSIS.HERO.DURATION' | translate }}</dt>
+      <dd class="kpi-value">{{ formatElapsed(s.totalDuration) }}</dd>
+      @if (movingTime(); as mt) {
+        <dd class="kpi-reading">
+          {{ 'ANALYSIS.HERO.MOVING' | translate }} {{ formatElapsed(mt) }}
+        </dd>
+      }
+    </div>
+    <div class="kpi" data-testid="stat-card">
+      <dt>{{ 'ANALYSIS.HERO.DISTANCE' | translate }}</dt>
+      <dd class="kpi-value">
+        {{ distanceKm() }}
+        @if (distanceKm() !== '—') {
+          <span class="unit">km</span>
+        }
+      </dd>
+      @if (speed(); as sp) {
+        <dd class="kpi-reading">{{ sp.value }} {{ sp.unit }}</dd>
+      }
+    </div>
+    <div class="kpi" data-testid="stat-card">
+      <dt>{{ 'ANALYSIS.HERO.LOAD' | translate }} <abbr title="Training Stress Score">TSS</abbr></dt>
+      <dd class="kpi-value">{{ tss() ?? '—' }}</dd>
+      @if (load(); as l) {
+        <dd class="kpi-reading">
+          <span class="load-steps" aria-hidden="true">
+            @for (step of loadSteps; track step; let i = $index) {
+              <span class="load-step" [class.on]="i <= loadIndex()"></span>
+            }
+          </span>
+          {{ 'ANALYSIS.HERO.LOAD_' + l.toUpperCase() | translate }}
+        </dd>
+      } @else if (!intensityFactor() && !coachAthleteId()) {
+        <dd class="kpi-reading">
+          <a routerLink="/thresholds">{{ 'ANALYSIS.HERO.LOAD_NEEDS_REFERENCE' | translate }}</a>
+        </dd>
+      }
+    </div>
+    <div class="kpi" data-testid="stat-card">
+      <dt>{{ 'ANALYSIS.HERO.INTENSITY' | translate }} <abbr title="Intensity Factor">IF</abbr></dt>
+      <dd class="kpi-value">
+        {{ intensityFactor() ? (intensityFactor() | number: '1.2-2') : '—' }}
+      </dd>
+      @if (band(); as b) {
+        <dd class="kpi-reading">{{ 'ANALYSIS.HERO.BAND_' + b.toUpperCase() | translate }}</dd>
+      }
+    </div>
+  </dl>
+
+  <div class="hero-bottom">
+    @if (details().length > 0) {
+      <dl class="details">
+        @for (d of details(); track d.labelKey) {
+          <div class="detail">
+            <dt>{{ d.labelKey | translate }}</dt>
+            <dd>
+              {{ d.value }}
+              @if (d.unit) {
+                <span class="unit">{{ d.unit }}</span>
+              }
+            </dd>
+          </div>
+        }
+      </dl>
+    }
+
+    <div class="rpe" role="group" aria-labelledby="rpe-label">
+      <div class="rpe-head">
+        <span id="rpe-label" class="rpe-question">{{
+          'ANALYSIS.HERO.RPE_QUESTION' | translate
+        }}</span>
+        @if (s.rpe) {
+          <span class="rpe-current">{{ 'ANALYSIS.HERO.RPE_' + s.rpe | translate }}</span>
+        }
+      </div>
+      <div class="rpe-scale">
+        @for (n of rpeValues; track n) {
+          <button
+            type="button"
+            data-testid="rpe-tick"
+            class="rpe-tick"
+            [class.filled]="s.rpe && n <= s.rpe"
+            [class.current]="s.rpe === n"
+            [attr.aria-pressed]="s.rpe === n"
+            [attr.aria-label]="'RPE ' + n"
+            (click)="rpeChanged.emit(n)"
+          >
+            {{ n }}
+          </button>
+        }
+      </div>
+      <div class="rpe-ends" aria-hidden="true">
+        <span>{{ 'ANALYSIS.HERO.RPE_EASY' | translate }}</span>
+        <span>{{ 'ANALYSIS.HERO.RPE_MAX' | translate }}</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+@if (isGroup()) {
+  <div class="linked ui-seg" role="tablist" [attr.aria-label]="'ANALYSIS.HERO.LINKED' | translate">
+    @for (l of linkedSessions(); track l.id) {
+      <button
+        type="button"
+        role="tab"
+        class="ui-seg__btn linked-btn"
+        [attr.aria-selected]="l.id === s.id"
+        (click)="navTo.emit(l.id)"
+      >
+        <app-sport-icon [sport]="l.sportType" [size]="14" />
+        <span class="linked-title">{{ l.title }}</span>
+      </button>
+    }
+  </div>
+}
+
+<app-session-alignment-panel
+  [session]="s"
+  [coachAthleteId]="coachAthleteId()"
+  (changed)="alignmentChanged.emit($event)"
+/>

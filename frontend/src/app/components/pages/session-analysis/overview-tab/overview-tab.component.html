@@ -1,0 +1,72 @@
+@if (insights().length > 0) {
+  <section class="findings glass" aria-labelledby="findings-title">
+    <h3 id="findings-title" class="findings-title">{{ 'ANALYSIS.INSIGHT.TITLE' | translate }}</h3>
+    <ul class="finding-list">
+      @for (i of insights(); track i.id) {
+        <li>
+          <button type="button" class="finding" (click)="openInsight(i)">
+            <span class="finding-icon" [attr.data-tone]="i.tone ?? null" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                @switch (i.icon) {
+                  @case ('intensity') {
+                    <path d="M4 20V12M10 20V6M16 20v-9M22 20H2" />
+                  }
+                  @case ('zone') {
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 7v5l3 2" />
+                  }
+                  @case ('heart') {
+                    <path
+                      d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21.2l8.8-8.8a5.5 5.5 0 0 0 0-7.8z"
+                    />
+                  }
+                  @case ('mountain') {
+                    <path d="M3 20l6-10 4 6 3-4 5 8z" />
+                  }
+                  @case ('bolt') {
+                    <path d="M13 2L4 14h7l-1 8 9-12h-7z" />
+                  }
+                }
+              </svg>
+            </span>
+            <span class="finding-text">
+              <span class="finding-title">{{ i.titleKey | translate: i.titleParams }}</span>
+              <span class="finding-detail">{{ i.detailKey | translate: i.detailParams }}</span>
+            </span>
+            <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 6l6 6-6 6" />
+            </svg>
+          </button>
+        </li>
+      }
+    </ul>
+  </section>
+}
+
+<div class="overview-grid">
+  @if (distribution().length > 0) {
+    <app-zones-panel
+      id="zones-panel"
+      class="zones"
+      [zones]="distribution()"
+      [intensity]="intensity()"
+      [systems]="systems()"
+      [systemId]="systemId()"
+      [filters]="filters()"
+      [averages]="averages()"
+      [sport]="sport()"
+      (toggled)="zones.toggleFilter($event)"
+      (cleared)="zones.clearFilters()"
+      (systemChange)="zoneSystemChange.emit($event)"
+    />
+  }
+  @if (efforts().length > 0) {
+    <app-best-efforts-panel
+      class="efforts"
+      [efforts]="efforts()"
+      [ftp]="ftp()"
+      [activeKey]="activeKey()"
+      (picked)="pickEffort($event)"
+    />
+  }
+</div>

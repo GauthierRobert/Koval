@@ -1,0 +1,119 @@
+<app-analysis-panel
+  [heading]="'ANALYSIS.ZONES.TITLE' | translate"
+  [subtitle]="'ANALYSIS.ZONES.SUBTITLE' | translate"
+>
+  @if (systems().length > 0) {
+    <label panelActions class="system-pick">
+      <span class="sr-only">{{ 'ANALYSIS.ZONES.SYSTEM' | translate }}</span>
+      <select class="system-select" [value]="systemId() ?? ''" (change)="onSystemChange($event)">
+        <option value="">{{ 'ANALYSIS.ZONES.SYSTEM_DEFAULT' | translate }}</option>
+        @for (s of systems(); track s.id) {
+          <option [value]="s.id">{{ s.name }}</option>
+        }
+      </select>
+    </label>
+  }
+
+  @if (intensity(); as i) {
+    <div class="split">
+      <div class="split-head">
+        <span class="split-label">{{ 'ANALYSIS.ZONES.SPLIT' | translate }}</span>
+        <span class="ui-tag">{{
+          'ANALYSIS.INSIGHT.MODEL_' + i.model.toUpperCase() | translate
+        }}</span>
+      </div>
+      <div
+        class="split-bar"
+        role="img"
+        [attr.aria-label]="
+          ('ANALYSIS.ZONES.LOW' | translate) +
+          ' ' +
+          i.lowPct +
+          '%, ' +
+          ('ANALYSIS.ZONES.MODERATE' | translate) +
+          ' ' +
+          i.moderatePct +
+          '%, ' +
+          ('ANALYSIS.ZONES.HIGH' | translate) +
+          ' ' +
+          i.highPct +
+          '%'
+        "
+      >
+        @if (i.lowPct > 0) {
+          <span class="seg low" [style.flex-grow]="i.lowPct"></span>
+        }
+        @if (i.moderatePct > 0) {
+          <span class="seg moderate" [style.flex-grow]="i.moderatePct"></span>
+        }
+        @if (i.highPct > 0) {
+          <span class="seg high" [style.flex-grow]="i.highPct"></span>
+        }
+      </div>
+      <ul class="split-legend">
+        <li>
+          <span class="key low"></span>{{ 'ANALYSIS.ZONES.LOW' | translate }}
+          <strong>{{ i.lowPct }}%</strong>
+        </li>
+        <li>
+          <span class="key moderate"></span>{{ 'ANALYSIS.ZONES.MODERATE' | translate }}
+          <strong>{{ i.moderatePct }}%</strong>
+        </li>
+        <li>
+          <span class="key high"></span>{{ 'ANALYSIS.ZONES.HIGH' | translate }}
+          <strong>{{ i.highPct }}%</strong>
+        </li>
+      </ul>
+    </div>
+  }
+
+  <ul class="zone-list" [class.filtering]="hasFilter()">
+    @for (z of rows(); track z.label) {
+      <li>
+        <button
+          type="button"
+          class="zone-row"
+          [class.picked]="filters().has(z.label)"
+          [attr.aria-pressed]="filters().has(z.label)"
+          [disabled]="z.seconds === 0"
+          [style.--zone]="z.color"
+          (click)="toggled.emit(z.label)"
+        >
+          <span class="zone-id">{{ z.label }}</span>
+          <span class="zone-name">{{ z.description }}</span>
+          <span class="zone-track"><span class="zone-bar" [style.width.%]="z.barPct"></span></span>
+          <span class="zone-time num">{{ z.seconds > 0 ? formatElapsed(z.seconds) : '—' }}</span>
+          <span class="zone-pct num">{{ z.share }}%</span>
+        </button>
+      </li>
+    }
+  </ul>
+
+  @if (hasFilter()) {
+    <div class="picked-summary" role="status">
+      <div class="picked-head">
+        <span class="picked-title">
+          {{ 'ANALYSIS.ZONES.PICKED' | translate: { zones: pickedLabel() } }}
+        </span>
+        @if (averages(); as a) {
+          <span class="picked-time num">{{ formatElapsed(a.durationSec) }}</span>
+        }
+        <button type="button" class="link-btn" (click)="cleared.emit()">
+          {{ 'ANALYSIS.ZONES.CLEAR' | translate }}
+        </button>
+      </div>
+      @if (averageItems().length) {
+        <dl class="picked-values">
+          @for (it of averageItems(); track it.label) {
+            <div>
+              <dt>{{ it.label | translate }}</dt>
+              <dd>
+                <span class="num">{{ it.value }}</span> <span class="unit">{{ it.unit }}</span>
+              </dd>
+            </div>
+          }
+        </dl>
+      }
+    </div>
+  }
+</app-analysis-panel>
