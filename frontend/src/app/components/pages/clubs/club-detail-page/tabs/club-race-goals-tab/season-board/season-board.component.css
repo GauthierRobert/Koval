@@ -82,16 +82,11 @@
   color: inherit;
   background: var(--overlay-3);
   border: 1px solid var(--glass-border);
-  border-left: 3px solid var(--overlay-20);
   border-radius: var(--radius-md);
   cursor: pointer;
   transition:
     background var(--transition-fast),
     border-color var(--transition-fast);
-}
-
-.race[data-priority='A'] {
-  border-left-color: var(--accent-color);
 }
 
 .race:hover {

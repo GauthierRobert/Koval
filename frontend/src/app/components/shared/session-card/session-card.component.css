@@ -2,9 +2,8 @@
   display: block;
 }
 
-/* One accent per card: the left edge carries the status. */
+/* Status is carried by the attendance tag (Going / Waitlist / Cancelled), not by a coloured edge. */
 .sc {
-  --sc-edge: transparent;
   position: relative;
   background: var(--surface-elevated);
   border: 1px solid var(--glass-border);
@@ -15,30 +14,11 @@
     background var(--transition-fast);
 }
 
-.sc::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 3px;
-  background: var(--sc-edge);
-}
-
 .sc:hover {
   border-color: var(--overlay-20);
 }
 
-.sc--going {
-  --sc-edge: var(--success-color);
-}
-
-.sc--waiting {
-  --sc-edge: var(--accent-color);
-}
-
 .sc--cancelled {
-  --sc-edge: var(--danger-color);
   background: transparent;
 }
 

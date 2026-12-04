@@ -29,7 +29,6 @@
   padding: var(--space-md) var(--space-lg);
   background: var(--surface-elevated);
   border: 1px solid var(--glass-border);
-  border-left: 3px solid var(--accent-color);
   border-radius: var(--radius-lg);
 }
 

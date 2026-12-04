@@ -121,9 +121,6 @@ const BADGE_GLYPH: Record<SpotlightBadge, string> = {
   `,
   styleUrls: ['./feed-card.css'],
   styles: `
-    .spotlight {
-      border-left: 3px solid var(--accent-color);
-    }
     .spotlight-avatar {
       width: 44px;
       height: 44px;
