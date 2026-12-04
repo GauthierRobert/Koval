@@ -48,11 +48,11 @@ def first_id(obj, *keys):
 
 
 A2, C = ctx["athlete2"]["userId"], ctx["clubId"]
-WORKOUT = {"create": {"title": "Smoke 4x5", "sportType": "CYCLING", "blocks": [
+WORKOUT = {"title": "Smoke 4x5", "sportType": "CYCLING", "blocks": [
     {"type": "WARMUP", "durationSeconds": 600, "label": "WU", "intensityTarget": 60},
     {"repetitions": 4, "restDurationSeconds": 180, "restIntensity": 50,
      "elements": [{"type": "INTERVAL", "durationSeconds": 300, "label": "VO2", "intensityTarget": 110}]},
-    {"type": "COOLDOWN", "durationSeconds": 600, "label": "CD", "intensityTarget": 50}]}}
+    {"type": "COOLDOWN", "durationSeconds": 600, "label": "CD", "intensityTarget": 50}]}
 
 # ---- athlete: profile, history, analytics
 call(ath, "updateProfile", {"ftp": 252})
@@ -67,11 +67,15 @@ call(ath, "publishSessionAnalysis", {"sessionId": sid, "summary": "Bonne séance
 call(ath, "getPmcData", {"from": "2026-10-20", "to": "2026-12-04"})
 call(ath, "getVolume", {"from": "2026-10-20", "to": "2026-12-04", "groupBy": "week"})
 call(ath, "getBestPowerCurve", {"from": "2026-10-20", "to": "2026-12-04"})
+call(ath, "getSessionPowerCurve", {"sessionId": sid})
+call(ath, "getPersonalRecords", {})
 call(ath, "evaluateTrainingResponse", {})
 # ---- athlete: workouts & calendar
 tr = call(ath, "createTraining", WORKOUT)
 tid = first_id(tr, "id", "trainingId")
 call(ath, "getTraining", {"trainingId": tid})
+upd = call(ath, "updateTraining", {"trainingId": tid, "title": "Smoke 4x5 v2"})
+assert isinstance(upd, dict) and upd.get("title") == "Smoke 4x5 v2" and upd.get("sport") == "CYCLING", upd
 call(ath, "queryTrainings", {})
 sw = call(ath, "scheduleTraining", {"trainingId": tid, "date": "2026-12-08"})
 swid = first_id(sw, "id", "scheduledWorkoutId")
@@ -79,6 +83,8 @@ call(ath, "getSchedule", {"from": "2026-12-07", "to": "2026-12-13"})
 call(ath, "getScheduledWorkoutDetail", {"scheduledWorkoutId": swid})
 call(ath, "rescheduleWorkout", {"scheduledWorkoutId": swid, "newDate": "2026-12-09"})
 call(ath, "unassignWorkout", {"scheduledWorkoutId": swid})
+sw2 = call(ath, "scheduleTraining", {"trainingId": tid, "date": "2026-12-03"})
+call(ath, "linkSessionToScheduled", {"sessionId": sid, "scheduledWorkoutId": first_id(sw2, "id")})
 # ---- athlete: plans
 pl = call(ath, "createPlan", {"title": "Smoke plan", "description": "test", "sportType": "CYCLING",
                               "startDate": "2026-12-07", "durationWeeks": 2})
@@ -90,6 +96,8 @@ call(ath, "updatePlan", {"planId": pid, "title": "Smoke plan v2"})
 call(ath, "getPlan", {"planId": pid})
 call(ath, "setPlanStatus", {"planId": pid, "status": "ACTIVE", "startDate": "2026-12-07"})
 call(ath, "listPlans", {})
+call(ath, "getPlanProgress", {"planId": pid})
+call(ath, "getPlanAnalytics", {"planId": pid})
 # ---- athlete: races & goals
 race = call(ath, "createRace", {"title": "Smoke 70.3", "sport": "TRIATHLON", "scheduledDate": "2027-06-13",
                                 "location": "Namur", "country": "Belgium", "distance": "1.9km / 90km / 21.1km"})
@@ -110,6 +118,7 @@ zs = call(ath, "createZoneSystem", {"name": "Smoke run zones", "sportType": "RUN
 zid = first_id(zs, "id")
 call(ath, "getZoneSystem", {"systemId": zid})
 call(ath, "resolveZone", {"systemId": zid, "value": 290, "referenceValue": 270})
+call(ath, "deleteZoneSystem", {"zoneSystemId": zid})
 # ---- coach
 ath_list = call(coach, "listAthletes", {})
 call(coach, "getAthleteContext", {"athleteId": A2})
@@ -130,6 +139,15 @@ call(ath, "listClubSessions", {"clubId": C, "from": "2026-12-05", "to": "2026-12
 call(coach, "linkTrainingToSession", {"clubId": C, "sessionId": ctx["clubSessions"]["sat"], "trainingId": ctid})
 call(ath, "cancelSession", {"clubId": C, "sessionId": ctx["clubSessions"]["sun"], "reason": "x"}, expect_error=True)
 call(coach, "cancelSession", {"clubId": C, "sessionId": ctx["clubSessions"]["sun"], "reason": "Verglas"})
+call(ath, "createClubSession", {"clubId": C, "title": "x", "sport": "CYCLING", "scheduledAt": "2026-12-19T10:00:00"},
+     expect_error=True)
+ns = call(coach, "createClubSession", {"clubId": C, "title": "Smoke ride", "sport": "CYCLING",
+                                       "scheduledAt": "2026-12-19T10:00:00"})
+nsid = first_id(ns, "id")
+call(coach, "createRecurringSession", {"clubId": C, "title": "Smoke Tuesday", "sport": "RUNNING",
+                                       "dayOfWeek": "TUESDAY", "timeOfDay": "19:00"})
+call(ath, "joinClubSession", {"sessionId": nsid})
+call(ath, "leaveClubSession", {"sessionId": nsid})
 # ---- deletes last
 call(ath, "deleteGoal", {"goalId": gid})
 call(ath, "deleteSession", {"sessionId": sid})

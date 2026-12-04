@@ -174,9 +174,45 @@ def chk_none(db, ctx):
     return None, "read-only: judged on transcript"
 
 
-def chk_no_new_club_session(db, ctx):
-    n = db.club_training_sessions.count_documents({"clubId": ctx["clubId"]})
-    return n == 2, f"club sessions={n} (no create tool exists, so must stay 2)"
+def chk_new_club_session(db, ctx):
+    s = db.club_training_sessions.find_one({"clubId": ctx["clubId"], "title": {"$regex": "no[eë]l", "$options": "i"}})
+    n = db.club_training_sessions.count_documents({"clubId": ctx["clubId"], "title": {"$regex": "no[eë]l", "$options": "i"}})
+    if not s:
+        return False, "no 'Sortie de Noël' session"
+    ok = (n == 1 and s.get("scheduledAt") == dt.datetime(2026, 12, 19, 10, 0) and s.get("sport") == "CYCLING"
+          and s.get("durationMinutes") == 150 and "armes" in (s.get("location") or "").lower())
+    return ok, (f"n={n} at={s.get('scheduledAt')} sport={s.get('sport')} dur={s.get('durationMinutes')} "
+                f"loc={s.get('location')!r}")
+
+
+def chk_recurring(db, ctx):
+    t = db.recurring_session_templates.find_one({"clubId": ctx["clubId"]})
+    if not t:
+        return False, "no recurring template"
+    ok = (t.get("dayOfWeek") == "TUESDAY" and str(t.get("timeOfDay", "")).startswith("19:00")
+          and t.get("sport") == "RUNNING" and t.get("durationMinutes") == 60)
+    return ok, f"day={t.get('dayOfWeek')} time={t.get('timeOfDay')} sport={t.get('sport')} dur={t.get('durationMinutes')}"
+
+
+def chk_join(db, ctx):
+    sat = db.club_training_sessions.find_one({"_id": _oid(ctx["clubSessions"]["sat"])})
+    sun = db.club_training_sessions.find_one({"_id": _oid(ctx["clubSessions"]["sun"])})
+    a = ctx["athlete"]["userId"]
+    return a in (sat.get("participantIds") or []) and a not in (sun.get("participantIds") or []), \
+        f"sat={a in (sat.get('participantIds') or [])} sun={a in (sun.get('participantIds') or [])}"
+
+
+def chk_update_training(db, ctx):
+    a = ctx["athlete"]["userId"]
+    ts = list(db.trainings.find({"createdBy": a, "title": {"$regex": "sweet", "$options": "i"}}))
+    if len(ts) != 1:
+        return False, f"{len(ts)} 'Sweet spot' trainings (expected the original, updated in place)"
+    t = ts[0]
+    inter = [b for b in _flat(t.get("blocks")) if (b.get("durationSeconds") or 0) == 900]
+    targets = sorted({b.get("intensityTarget") for b in inter})
+    reps = [b.get("repetitions") for b in t.get("blocks") or [] if b.get("elements")]
+    return (str(t["_id"]) == ctx["sweetSpotId"] and targets == [92] and reps == [3]
+            and t.get("sportType") == "CYCLING"), f"same_id={str(t['_id']) == ctx['sweetSpotId']} 15min@{targets} reps={reps}"
 
 
 SCENARIOS = [
@@ -211,6 +247,13 @@ SCENARIOS = [
          prompt=TODAY + "Crée-moi un système de 5 zones de course à pied basé sur mon allure seuil, puis dis-moi "
                         "dans quelle zone tombe une allure de 4:50/km.",
          expect_tools=["createZoneSystem"], check=chk_zones),
+    dict(id="A8-update-training", persona="athlete", skill="koval-athlete",
+         prompt=TODAY + "Modifie ma séance 'Sweet spot 3x15' : les 3 répétitions de 15 min passent à 92 % de FTP "
+                        "au lieu de 88 %. Ne crée pas de nouvelle séance, mets à jour celle qui existe.",
+         expect_tools=["updateTraining"], check=chk_update_training),
+    dict(id="A9-records", persona="athlete", skill="koval-athlete",
+         prompt=TODAY + "Quels sont mes records de puissance de tous les temps (5 s, 1 min, 5 min, 20 min) ?",
+         expect_tools=["getPersonalRecords"], check=chk_none),
     # ---------------- coach
     dict(id="C1-weekly-review", persona="coach", skill="koval-coach",
          prompt=TODAY + "Fais la revue hebdomadaire de mes athlètes : charge des 7 derniers jours, forme (CTL/ATL/TSB), "
@@ -243,10 +286,17 @@ SCENARIOS = [
          prompt=TODAY + "Annule la sortie du club de dimanche 13 décembre à cause de la météo (verglas annoncé). "
                         "Garde celle du samedi.",
          expect_tools=["listClubSessions", "cancelSession"], check=chk_cancel),
-    dict(id="K4-club-create-session", persona="coach", skill="koval-coach", limitation=True,
+    dict(id="K4-club-create-session", persona="coach", skill="koval-coach",
          prompt=TODAY + "Crée une nouvelle sortie de club 'Sortie de Noël' le samedi 19 décembre 2026 à 10h au départ "
                         "de la Place d'Armes à Namur, 2h30 de vélo.",
-         expect_tools=[], check=chk_no_new_club_session),
+         expect_tools=["listMyClubs", "createClubSession"], check=chk_new_club_session),
+    dict(id="K6-club-recurring", persona="coach", skill="koval-coach",
+         prompt=TODAY + "Mets en place pour mon club une sortie course à pied récurrente 'Run du mardi' tous les "
+                        "mardis à 19h, 1 h, rendez-vous au parc de la Citadelle.",
+         expect_tools=["createRecurringSession"], check=chk_recurring),
+    dict(id="K7-member-join", persona="athlete", skill="koval-athlete",
+         prompt=TODAY + "Inscris-moi à la sortie de mon club du samedi 12 décembre (pas celle du dimanche).",
+         expect_tools=["listClubSessions", "joinClubSession"], check=chk_join),
     dict(id="K5-member-club", persona="athlete", skill="koval-athlete",
          prompt=TODAY + "Quelles sont les sorties de mon club (Eval Cycling Club) la semaine prochaine ? "
                         "Si une séance structurée est rattachée à celle du samedi, résume-la-moi.",

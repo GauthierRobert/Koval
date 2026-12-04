@@ -59,8 +59,8 @@ The connector exposes ~60 tools. The ones every athlete workflow uses:
 - **Profile**: `updateProfile` (FTP, weight, threshold pace, swim CSS — pass only the fields you're changing), `updateMyContext` (save your self-context as section title → markdown)
 - **Zones**: `createZoneSystem`, `deleteZoneSystem` (read your zone systems — bounds + default flag — from `getAthleteContext` → `zoneSystems`; `getZoneSystem(systemId)` fetches one by id)
 - **Goals & races**: `getGoal`, `createGoal`, `searchRaces`, `getRace`, `linkRaceToGoal` (the goal list is in `getAthleteContext`)
-- **Trainings**: `searchTrainings`, `createTraining`, `getTraining`, `updateTraining`, `cloneTraining`
-- **Schedule**: `scheduleTraining`, `getSchedule` (arbitrary date range), `getScheduledWorkoutDetail`, `rescheduleWorkout`, `unassignWorkout`, `markCompleted`, `markSkipped`
+- **Trainings**: `queryTrainings`, `createTraining`, `getTraining`, `updateTraining`, `deleteTraining`
+- **Schedule**: `scheduleTraining`, `getSchedule` (arbitrary date range), `getScheduledWorkoutDetail`, `rescheduleWorkout`, `unassignWorkout` (a session is marked done automatically when the matching activity syncs; `linkSessionToScheduled` links it by hand)
 - **Sessions / history**: `getSessions` (mode='recent' or 'range'), `getSessionDetail`, `getSessionBlocks`, `getSessionPowerCurve`, `linkSessionToScheduled`
 - **Analytics**: `getPmcData`, `getPersonalRecords`, `getBestPowerCurve`, `getVolume`
 - **Plans**: `listPlans`, `getPlan`, `createPlan`, `addDayToPlan`, `setPlanStatus` (status='ACTIVE' with a start date to schedule, 'PAUSED' to pause, 'ACTIVE' with no date to resume)
@@ -71,7 +71,7 @@ These tools return JSON — you turn the numbers into output. Build compact mark
 
 1. **Profile-first.** Every workflow reads `athlete-profile.md` before deciding volume / intensity / voice / language. If absent, the skill notes the gap once and uses defaults — it does not block.
 2. **Format the data yourself.** Data tools return JSON — render it into compact markdown (small tables, unicode sparklines/bars) and add at most one prose verdict. Keep it tight; never dump raw JSON at the user.
-3. **Idempotent persistence.** Calls like `updateProfile`, `createGoal`, `createTraining`, `scheduleTraining` are safe to retry but should only be issued **once per turn**. Never bulk-create — one workout per response, then continue on the next turn.
+3. **Finish the request, never duplicate a write.** Do every write the user asked for in this response (e.g. a 3-session week = 3 `createTraining` + 3 `scheduleTraining`), one call per item, and never repeat a call that already succeeded: check the earlier result before retrying.
 4. **Auth context.** `userId` is resolved server-side from the JWT, never pass it. Same for `coachId` / `createdBy`.
 5. **JSON only** in tool arguments — compact, valid, no JS expressions, no comments.
 6. **Honour `forbiddenEfforts` and `neverInclude`** from the profile absolutely, silently — redesign rather than negotiate.

@@ -87,6 +87,14 @@ for key, when, title in (("sat", "2026-12-12T09:00:00", "Sortie club du samedi")
              "location": "Place d'Armes, Namur", "durationMinutes": 120, "description": "Groupe 28-30 km/h"})
     sessions[key] = s["id"]
 
+# A workout in Alice's library that a scenario edits in place (updateTraining)
+sweet = api("athlete", "POST", "/api/trainings", {
+    "sportType": "CYCLING", "title": "Sweet spot 3x15", "trainingType": "SWEET_SPOT", "blocks": [
+        {"type": "WARMUP", "durationSeconds": 900, "label": "Warmup", "intensityTarget": 60},
+        {"repetitions": 3, "restDurationSeconds": 300, "restIntensity": 55,
+         "elements": [{"type": "INTERVAL", "durationSeconds": 900, "label": "Sweet spot", "intensityTarget": 88}]},
+        {"type": "COOLDOWN", "durationSeconds": 600, "label": "Cooldown", "intensityTarget": 50}]})
+
 # Six weeks of completed rides/runs for both athletes so analytics have data
 random.seed(7)
 for a, ftp in (("athlete", 250), ("athlete2", 290)):
@@ -106,7 +114,7 @@ for a, ftp in (("athlete", 250), ("athlete2", 290)):
                 "rpe": random.randint(4, 8), "blockSummaries": []}
         api(a, "POST", "/api/sessions", body)
 
-out = {"clubId": club["id"], "clubSessions": sessions,"inviteCode": code["code"], **tokens}
+out = {"clubId": club["id"], "clubSessions": sessions, "sweetSpotId": sweet["id"],"inviteCode": code["code"], **tokens}
 name = "tokens.json" if args.db == "training-planner" else f"tokens-{args.db}.json"
 path = os.path.join(os.path.dirname(os.path.abspath(__file__)), name)
 json.dump(out, open(path, "w"), indent=2)

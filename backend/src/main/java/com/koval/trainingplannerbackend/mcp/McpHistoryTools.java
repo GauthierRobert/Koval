@@ -115,6 +115,31 @@ public class McpHistoryTools {
         return powerCurveService.getBestPowerCurve(userId, from, to);
     }
 
+    @Tool(description = "Get the mean-maximal power curve of ONE completed cycling session: best average watts for each standard duration (5s, 1min, 5min, 20min, 1h...), as a map {durationSeconds: watts}. Empty if the session has no power data. Omit athleteId for your own session; pass a coached athlete's id to read theirs (requires COACH role and a coaching relationship).")
+    public Map<Integer, Double> getSessionPowerCurve(
+            @ToolParam(description = "Completed session ID (from getSessions)") String sessionId,
+            @ToolParam(required = false, description = "Coached athlete's user ID. Omit/null for your own session.") String athleteId) {
+        String userId = accessResolver.resolve(athleteId).subjectId();
+        return powerCurveService.getSessionPowerCurve(sessionId, userId);
+    }
+
+    @Tool(description = "Get all-time power personal records: the best average watts ever recorded at each standard duration (5s, 1min, 5min, 20min, 1h...), as a map {durationSeconds: watts}. Omit athleteId for your own records; pass a coached athlete's id to read theirs (requires COACH role and a coaching relationship).")
+    public Map<Integer, Double> getPersonalRecords(
+            @ToolParam(required = false, description = "Coached athlete's user ID. Omit/null for your own records.") String athleteId) {
+        String userId = accessResolver.resolve(athleteId).subjectId();
+        return powerCurveService.getPersonalRecords(userId);
+    }
+
+    @Tool(description = "Link one of YOUR completed sessions to one of YOUR scheduled workouts, marking that planned workout as done by this session (use when automatic matching missed it). Returns the updated session summary.")
+    public Object linkSessionToScheduled(
+            @ToolParam(description = "Completed session ID (from getSessions)") String sessionId,
+            @ToolParam(description = "Scheduled workout ID (from getSchedule)") String scheduledWorkoutId) {
+        CompletedSession linked = sessionService.linkSessionToSchedule(sessionId, scheduledWorkoutId,
+                SecurityUtils.getCurrentUserId());
+        if (linked == null) return "Error: session not found: " + sessionId;
+        return SessionSummary.from(linked);
+    }
+
     @Tool(description = "Get aggregated training volume per week or month: total TSS, total duration in seconds, total distance in meters, and TSS broken down by sport. Use groupBy='week' or 'month'. Omit athleteId for your own volume; pass a coached athlete's id to read theirs (requires COACH role and a coaching relationship).")
     public List<VolumeEntry> getVolume(
             @ToolParam(description = "Start date inclusive (YYYY-MM-DD)") LocalDate from,

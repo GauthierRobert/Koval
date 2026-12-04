@@ -7,7 +7,7 @@ real user flows through headless Claude (`claude -p`) and grading them on the da
 |---|---|
 | `seed.py` | Creates the personas (athlete Alice, athlete Bob, coach Claire), an MCP OAuth client, the coach↔athlete links, a club with two upcoming sessions and six weeks of history. Mints session and MCP JWTs into `tokens*.json`. |
 | `smoke_tools.py` | Calls **every** MCP tool once over JSON-RPC, no model, omitting optional arguments. Fails on any error and lists tools never called. |
-| `scenarios.py` | 16 user flows (7 athlete, 4 coach, 5 club) with a Mongo check each. |
+| `scenarios.py` | 20 user flows (9 athlete, 4 coach, 7 club) with a Mongo check each. |
 | `run_eval.py` | Runs the scenarios with `claude -p` per model: only the Koval MCP server, the matching end-user skill installed as a project skill (`skills/koval-*` + `_shared/`), no shell or file writes. Saves transcripts (`*.jsonl`) and `results.json`. |
 | `report.py` | Markdown comparison of one or more `results.json`. |
 

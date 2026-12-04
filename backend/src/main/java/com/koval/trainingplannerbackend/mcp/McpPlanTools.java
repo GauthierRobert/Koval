@@ -1,5 +1,6 @@
 package com.koval.trainingplannerbackend.mcp;
 
+import com.koval.trainingplannerbackend.plan.PlanProgress;
 import com.koval.trainingplannerbackend.auth.SecurityUtils;
 import com.koval.trainingplannerbackend.plan.PlanAnalytics;
 import com.koval.trainingplannerbackend.plan.PlanAnalyticsService;
@@ -135,6 +136,20 @@ public class McpPlanTools {
     public PlanDetail getPlan(
             @ToolParam(description = "Plan ID") String planId) {
         return PlanDetail.from(planService.getPlanForUser(planId, SecurityUtils.getCurrentUserId()));
+    }
+
+    @Tool(description = "Get a plan's progress: total, completed, skipped and pending scheduled workouts, completion percent and current week number. Only meaningful once the plan is ACTIVE (activated onto the calendar).")
+    public PlanProgress getPlanProgress(
+            @ToolParam(description = "Plan ID (from listPlans)") String planId) {
+        planService.getPlanForUser(planId, SecurityUtils.getCurrentUserId());
+        return analyticsService.getProgress(planId);
+    }
+
+    @Tool(description = "Get a plan's adherence analytics: overall completion %, TSS (Training Stress Score) adherence %, total target vs actual TSS, and a per-week breakdown of target vs actual TSS and completed workouts. Use for 'am I on track with my plan?'.")
+    public PlanAnalytics getPlanAnalytics(
+            @ToolParam(description = "Plan ID (from listPlans)") String planId) {
+        planService.getPlanForUser(planId, SecurityUtils.getCurrentUserId());
+        return analyticsService.getAnalytics(planId);
     }
 
     @Tool(description = "Update a training plan's metadata. Only the fields you pass (non-null) are updated; pass null to leave a field unchanged. Cannot be used to mutate the per-week structure — use addDayToPlan / removeDayFromPlan for that.")

@@ -41,8 +41,8 @@ Method choice never overrides `forbiddenEfforts`. If a method's signature sharpe
 ### Step 3 — Build the plan
 - `createPlan` with title `"<race name> taper"`, sport from the race, `targetFtp` from current profile.
 - For each (weekNumber, dayOfWeek) slot:
-  1. `searchTrainings(...)` for an existing match.
-  2. If none, design via `create-workout.md` (one per turn).
+  1. `queryTrainings(...)` for an existing match.
+  2. If none, design via `create-workout.md`.
   3. `addDayToPlan(planId, weekNumber, dayOfWeek, trainingId)`.
 
 ### Step 4 — Activate
