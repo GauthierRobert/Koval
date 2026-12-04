@@ -284,7 +284,8 @@
     "TERMS": "Terms of use",
     "LEGAL_AND": "and the",
     "PRIVACY": "Privacy policy",
-    "BACK_HOME": "Koval home"
+    "BACK_HOME": "Koval home",
+    "BTN_CONTINUE_NOLIO": "Continue with Nolio"
   },
   "AUTH_CALLBACK": {
     "AUTHENTICATING": "Authenticating..."

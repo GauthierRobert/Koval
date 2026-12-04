@@ -284,7 +284,8 @@
     "TERMS": "Conditions d'utilisation",
     "LEGAL_AND": "et la",
     "PRIVACY": "Politique de confidentialité",
-    "BACK_HOME": "Accueil Koval"
+    "BACK_HOME": "Accueil Koval",
+    "BTN_CONTINUE_NOLIO": "Continuer avec Nolio"
   },
   "AUTH_CALLBACK": {
     "AUTHENTICATING": "Authentification..."

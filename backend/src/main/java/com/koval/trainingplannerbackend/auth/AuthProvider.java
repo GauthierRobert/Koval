@@ -6,5 +6,6 @@ public enum AuthProvider {
     GARMIN,
     ZWIFT,
     POLAR,
-    SUUNTO
+    SUUNTO,
+    NOLIO
 }

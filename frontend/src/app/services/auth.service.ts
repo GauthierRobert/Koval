@@ -11,7 +11,7 @@ import { User } from '../models/user.model';
 // Re-export User for backwards compatibility
 export type { User } from '../models/user.model';
 
-export type LoginProvider = 'strava' | 'google' | 'polar';
+export type LoginProvider = 'strava' | 'google' | 'polar' | 'nolio';
 
 @Injectable({
   providedIn: 'root',
@@ -114,6 +114,23 @@ export class AuthService {
         token: string;
         user: User;
       }>(`${this.apiUrl}/google/callback?code=${encodeURIComponent(code)}`)
+      .pipe(
+        tap((response) => {
+          localStorage.setItem('token', response.token);
+          this.userSubject.next(response.user);
+          this.setUiMode(response.user.role === 'COACH' ? 'coach' : 'athlete');
+        }),
+      );
+  }
+
+  // --- Nolio OAuth (sign-in; linking lives in NolioSyncService) ---
+
+  handleNolioCallback(code: string): Observable<{ token: string; user: User }> {
+    return this.http
+      .get<{
+        token: string;
+        user: User;
+      }>(`${this.apiUrl}/nolio/callback?code=${encodeURIComponent(code)}`)
       .pipe(
         tap((response) => {
           localStorage.setItem('token', response.token);

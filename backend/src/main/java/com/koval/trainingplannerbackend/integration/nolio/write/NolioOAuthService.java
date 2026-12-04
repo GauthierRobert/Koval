@@ -77,8 +77,13 @@ public class NolioOAuthService {
                 && Integer.valueOf(API_VERSION).equals(user.getNolioApiVersion());
     }
 
+    /** True when the v2 partner app credentials are set. */
+    public boolean isConfigured() {
+        return !isBlank(clientId) && !isBlank(clientSecret);
+    }
+
     public String getAuthorizationUrl(String state) {
-        if (isBlank(clientId) || isBlank(clientSecret)) {
+        if (!isConfigured()) {
             throw new IllegalStateException(
                     "Nolio integration not configured. Set NOLIO_CLIENT_ID and NOLIO_CLIENT_SECRET "
                             + "(credentials of the Nolio API v2 partner app) on the backend.");

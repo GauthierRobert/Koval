@@ -23,8 +23,8 @@ interface LoginState {
 }
 
 /** Providers whose callback checks a client-issued `state` (see utils/oauth-state). */
-const CLIENT_STATE_PROVIDERS: ReadonlySet<LoginProvider> = new Set(['strava', 'google']);
-const PROVIDERS: readonly LoginProvider[] = ['strava', 'google', 'polar'];
+const CLIENT_STATE_PROVIDERS: ReadonlySet<LoginProvider> = new Set(['strava', 'google', 'nolio']);
+const PROVIDERS: readonly LoginProvider[] = ['strava', 'google', 'polar', 'nolio'];
 const URL_TIMEOUT_MS = 20_000;
 
 @Component({

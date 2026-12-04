@@ -61,7 +61,8 @@ public class SecurityConfig {
                                     "/api/auth/google", "/api/auth/google/callback",
                                     "/api/auth/google/mobile-callback", "/api/auth/mobile/exchange",
                                     "/api/auth/polar", "/api/auth/polar/callback",
-                                    "/api/auth/suunto", "/api/auth/suunto/callback").permitAll();
+                                    "/api/auth/suunto", "/api/auth/suunto/callback",
+                                    "/api/auth/nolio", "/api/auth/nolio/callback").permitAll();
                     if (!prod) {
                         auth.requestMatchers("/api/auth/dev/login").permitAll();
                     }

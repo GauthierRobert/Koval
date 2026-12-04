@@ -112,6 +112,27 @@
             <span class="spinner" aria-hidden="true"></span>
           }
         </button>
+
+        <button
+          type="button"
+          class="provider"
+          [class.is-pending]="state.pending === 'nolio'"
+          [disabled]="state.pending !== null"
+          (click)="signIn('nolio')"
+        >
+          <svg class="provider-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <rect width="24" height="24" rx="6" fill="#2a56f5" />
+            <path
+              transform="translate(5.1 5.4) scale(0.4) translate(0 -8.5)"
+              fill="#fff"
+              d="M17.2625 8.50904C8.45907 8.50904 1.19442 14.9554 0.0200078 23.345C-0.163349 24.6577 0.939114 25.7373 2.27832 25.7373C3.61752 25.7373 4.67704 24.6531 4.93351 23.3531C6.05803 17.6302 11.1526 13.3074 17.2637 13.3074C24.1988 13.3074 29.8248 18.8752 29.8248 25.7384V40.5675C29.8248 41.8917 30.9099 42.9667 32.2491 42.9667C33.5883 42.9667 34.6733 41.8929 34.6733 40.5675V25.7384C34.6733 16.2142 26.8888 8.51019 17.2649 8.51019L17.2625 8.50904Z"
+            />
+          </svg>
+          <span class="provider-label">{{ 'LOGIN.BTN_CONTINUE_NOLIO' | translate }}</span>
+          @if (state.pending === 'nolio') {
+            <span class="spinner" aria-hidden="true"></span>
+          }
+        </button>
       </div>
 
       @if (state.failed) {
