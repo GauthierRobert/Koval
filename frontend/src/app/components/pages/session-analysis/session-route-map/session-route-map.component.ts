@@ -19,7 +19,7 @@ import { CommonModule } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { FitRecord } from '../../../../services/metrics.service';
 import { ThemeService } from '../../../../services/theme.service';
-import { CARTO_TILE_OPTIONS, tileUrlForTheme } from '../../../shared/leaflet/tile-themes';
+import { createBaseLayer } from '../../../shared/leaflet/tile-themes';
 import * as L from 'leaflet';
 
 /** A GPS sample with its index back into the full record array (for hover sync + colors). */
@@ -149,7 +149,7 @@ export class SessionRouteMapComponent implements AfterViewInit, OnChanges, OnDes
     this.themeService.theme$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((theme) => {
       if (!this.map) return;
       if (this.tileLayer) this.map.removeLayer(this.tileLayer);
-      this.tileLayer = L.tileLayer(tileUrlForTheme(theme), CARTO_TILE_OPTIONS).addTo(this.map);
+      this.tileLayer = createBaseLayer(theme).addTo(this.map);
     });
   }
 
