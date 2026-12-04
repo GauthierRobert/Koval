@@ -3723,5 +3723,10 @@
       "MAX_GRADE": "max {{ pct }}%",
       "VAM": "VAM m/h"
     }
+  },
+  "PRIVACY_PAGE": {
+    "TITLE": "Politique de confidentialité",
+    "LANGUAGE": "Langue",
+    "BACK_HOME": "Retour à Koval"
   }
 }

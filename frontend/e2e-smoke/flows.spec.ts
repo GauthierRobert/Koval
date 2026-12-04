@@ -560,3 +560,21 @@ test.describe('form, power and thresholds', () => {
     expect(problems.errors).toEqual([]);
   });
 });
+
+test.describe('privacy policy', () => {
+  test.beforeEach(() => resetMockApi());
+
+  test('is public, outside the app shell, and switches language', async ({ page, problems }) => {
+    await page.context().clearCookies();
+    await page.addInitScript(() => localStorage.removeItem('token'));
+    await page.goto('/privacy');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Privacy Policy/);
+    await expect(page.locator('app-nav')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Français' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      /Politique de confidentialité/,
+    );
+    await expectNoHorizontalOverflow(page);
+    expect(problems.errors).toEqual([]);
+  });
+});
