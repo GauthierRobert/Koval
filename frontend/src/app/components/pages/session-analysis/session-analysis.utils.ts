@@ -1,6 +1,5 @@
 import { FitLap, FitRecord, FitTimerEvent } from '../../../services/metrics.service';
 import { BlockSummary } from '../../../services/workout-execution.service';
-import { uiLocale } from '../../../utils/locale.util';
 
 /** 0m laps = passive rest; active laps carry distance and a swim_stroke. */
 export function lapsToBlockSummaries(laps: FitLap[]): BlockSummary[] {
@@ -101,74 +100,4 @@ function stripPausesByGap(records: FitRecord[]): { records: FitRecord[]; movingT
   }
   const movingTime = result[result.length - 1].timestamp - result[0].timestamp;
   return { records: result, movingTime };
-}
-
-// ── Formatters ─────────────────────────────────────────────────────────
-
-export function formatZoneDuration(seconds: number): string {
-  if (seconds >= 3600) {
-    const h = Math.floor(seconds / 3600);
-    const m = Math.floor((seconds % 3600) / 60);
-    return `${h}h ${m}m`;
-  }
-  if (seconds >= 60) {
-    const m = Math.floor(seconds / 60);
-    const s = seconds % 60;
-    return `${m}m ${s}s`;
-  }
-  return `${seconds}s`;
-}
-
-export function formatZoneDistance(meters: number): string {
-  if (meters == null || meters <= 0) return '—';
-  if (meters >= 1000) return (meters / 1000).toFixed(2) + ' km';
-  return Math.round(meters) + ' m';
-}
-
-export function formatBlockDistance(block: BlockSummary): string {
-  return formatZoneDistance(block.distanceMeters ?? 0);
-}
-
-export function formatSpeed(speedMs: number, sportType: string): string {
-  if (!speedMs || speedMs <= 0) return '—';
-  if (sportType === 'SWIMMING') {
-    const secPer100 = 100 / speedMs;
-    const m = Math.floor(secPer100 / 60);
-    const s = Math.round(secPer100 % 60);
-    return `${m}:${String(s).padStart(2, '0')} /100m`;
-  }
-  const secPerKm = 1000 / speedMs;
-  const m = Math.floor(secPerKm / 60);
-  const s = Math.round(secPerKm % 60);
-  return `${m}:${String(s).padStart(2, '0')} /km`;
-}
-
-export function formatLongDate(date: Date): string {
-  return new Date(date).toLocaleDateString(uiLocale(), {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  });
-}
-
-// ── Synthetic block-bar chart helpers ──────────────────────────────────
-
-export function syntheticMaxPower(blocks: BlockSummary[], ftp: number | null): number {
-  const observed = blocks.reduce((m, b) => Math.max(m, b.actualPower || 0, b.targetPower || 0), 0);
-  const floor = ftp ? ftp * 1.2 : 200;
-  return Math.max(observed, floor, 1);
-}
-
-export function syntheticTotalDuration(blocks: BlockSummary[]): number {
-  return blocks.reduce((s, b) => s + (b.durationSeconds || 0), 0) || 1;
-}
-
-export function syntheticBarWidthPct(block: BlockSummary, total: number): number {
-  return ((block.durationSeconds || 0) / total) * 100;
-}
-
-export function syntheticBarHeightPct(block: BlockSummary, maxPower: number): number {
-  const v = block.actualPower || block.targetPower || 0;
-  return Math.max(4, (v / maxPower) * 100);
 }

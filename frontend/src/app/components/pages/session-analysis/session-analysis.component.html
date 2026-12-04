@@ -1,12 +1,8 @@
 @if (store.session$ | async; as session) {
   @let ftp = store.ftp$ | async;
-  @let displayBlocks = (store.displayBlocks$ | async) ?? [];
-  <div class="analysis-page">
-    <!-- Header + Key metrics -->
-    <app-session-stats-header
+  <div class="analysis">
+    <app-session-hero
       [session]="session"
-      [tss]="getTss(session, ftp)"
-      [intensityFactor]="getIF(session, ftp)"
       [ftp]="ftp"
       [movingTime]="(store.movingTime$ | async) ?? null"
       [overview]="store.overview$ | async"
@@ -20,8 +16,7 @@
       (alignmentChanged)="onAlignmentChanged(session, $event)"
     />
 
-    <!-- Pending action: confirm a plan link or classify a race day. Also stays visible once the
-         session is linked to a race so the link is shown in the details and can be changed/unlinked. -->
+    <!-- Pending action (confirm a plan link, classify a race day); stays while linked to a race. -->
     @let linkedToRace =
       !!session.raceId && (session.raceRole === 'RACE' || session.raceRole === 'WARMUP');
     @if (pendingAction || linkedToRace) {
@@ -32,179 +27,100 @@
       />
     }
 
-    <!-- FIT timeseries chart + GPS route map (when present) -->
     @if (store.fitState$ | async; as fit) {
-      <div class="chart-map-row">
+      @let paint = zones.paint$ | async;
+      <div class="timeline-row" [class.has-map]="fit.hasGps">
         <app-session-timeline-card
-          class="chart-section"
           [fit]="fit"
-          [sportType]="session.sportType"
+          [series]="store.series$ | async"
+          [sport]="session.sportType"
           [ftp]="ftp"
-          [displayBlocks]="displayBlocks"
-          [blockColors]="(store.blockColors$ | async) ?? []"
-          [zoneBlocks]="(store.zoneBlocks$ | async) ?? []"
-          [zoneChips]="(store.availableZoneChips$ | async) ?? []"
-          [zoneFilters]="(store.zoneFilters$ | async) ?? emptyFilters"
-          [metricFlags]="store.metricFlags$ | async"
-          [blockView]="blockView"
-          [smoothFactor]="(store.smoothFactor$ | async) ?? 10"
-          [highlightRange]="highlightRange"
-          [hoverIdx]="syncHoverIdx"
-          (blockViewChange)="blockView = $event"
-          (smoothFactorChange)="store.smoothFactor$.next($event)"
-          (zoneToggled)="store.toggleZoneFilter($event)"
-          (zonesCleared)="store.clearZoneFilters()"
-          (hoverIdxChange)="syncHoverIdx = $event"
-          (selectionStatsChange)="onSelectionStats($event)"
+          [laps]="(zones.laps$ | async) ?? []"
+          [autoSegments]="(zones.autoSegments$ | async) ?? []"
+          [zoneColor]="paint?.color ?? null"
+          [zoneLane]="paint?.lane ?? null"
+          [zoneMask]="zones.mask$ | async"
+          [highlight]="highlight()"
+          [hoverIdx]="hoverIdx()"
+          (hoverIdxChange)="hoverIdx.set($event)"
+          (selectionChange)="onSelection($event)"
         />
         @if (fit.hasGps) {
           <app-session-route-map
-            class="route-map-col"
+            class="route-map"
             [records]="fit.records"
-            [recordColors]="(store.recordColors$ | async) ?? []"
-            [hoverIdx]="syncHoverIdx"
-            (hoverIndexChange)="syncHoverIdx = $event"
+            [recordColors]="(zones.recordColors$ | async) ?? []"
+            [hoverIdx]="hoverIdx()"
+            (hoverIndexChange)="hoverIdx.set($event)"
           />
         }
       </div>
 
-      <!-- Drag-to-select range stats — its own panel, mirrors the zone-averages panel -->
-      @if (!fit.loading && !fit.error && fit.records.length > 0 && selectionStats) {
-        <app-selection-stats-panel [stats]="selectionStats" [sportType]="session.sportType" />
-      }
-
-      <!-- Averages over the active zone filter — its own panel below the chart/map row -->
-      @if (!fit.loading && !fit.error && fit.records.length > 0) {
-        @if (store.zoneAverages$ | async; as averages) {
-          <app-zone-averages-panel [averages]="averages" [sportType]="session.sportType" />
-        }
-      }
-    }
-
-    <!-- Deep-dive sections: only the tabs that have something to show for this session -->
-    @let tabs = (store.tabs$ | async) ?? [];
-    @let activeTab = activeTab$ | async;
-    @if (tabs.length > 1) {
-      <app-analysis-tabs
-        [tabs]="tabs"
-        [active]="activeTab ?? 'overview'"
-        (activeChange)="selectTab($event)"
-      />
-    }
-    @if (store.fitState$ | async; as fit) {
-      @let records = fit.records;
-      <div
-        class="tab-panel"
-        role="tabpanel"
-        [id]="'analysis-panel-' + activeTab"
-        [attr.aria-labelledby]="tabs.length > 1 ? 'analysis-tab-' + activeTab : null"
-      >
-        @switch (activeTab) {
-          @case ('overview') {
-            <app-session-insights-panel
-              [sportType]="session.sportType"
-              [overview]="store.overview$ | async"
-              [bestEfforts]="(store.bestEfforts$ | async) ?? []"
-              [intensity]="store.intensity$ | async"
-              [zones]="(store.zoneDistribution$ | async) ?? []"
-              [decoupling]="store.decoupling$ | async"
-              [climbs]="store.climbs$ | async"
-              [ftp]="ftp"
-              [activeEffortKey]="activeEffortKey"
-              (effortSelected)="onEffortSelected($event)"
-              (tabRequested)="onTabRequested($event)"
+      @if (tabs().length > 0) {
+        <section class="deep-dive" [attr.aria-label]="'ANALYSIS.TABS_LABEL' | translate">
+          @if (tabs().length > 1) {
+            <app-analysis-tabs
+              class="tabs"
+              [tabs]="tabs()"
+              [active]="activeTab() ?? 'overview'"
+              (activeChange)="selectTab($event)"
             />
-            @if (store.zoneDistribution$ | async; as zones) {
-              @if (zones.length > 0) {
-                <app-zone-distribution-panel
-                  [zoneDistribution]="zones"
-                  [userZoneSystems]="(store.userZoneSystems$ | async) ?? []"
-                  [currentZoneSystemId]="store.selectedZoneSystemId$.value"
-                  [activeZones]="store.zoneFilters$ | async"
-                  [intensity]="store.intensity$ | async"
+          }
+          <div
+            class="tab-panel"
+            role="tabpanel"
+            [id]="'analysis-panel-' + activeTab()"
+            [attr.aria-labelledby]="tabs().length > 1 ? 'analysis-tab-' + activeTab() : null"
+          >
+            @switch (activeTab()) {
+              @case ('overview') {
+                <app-overview-tab
+                  [sport]="session.sportType"
+                  [ftp]="ftp"
+                  [activeKey]="activeKey()"
+                  (pinned)="pin($event.key, $event.range)"
+                  (tabRequested)="openTab($event)"
                   (zoneSystemChange)="onZoneSystemChange($event)"
-                  (zoneToggled)="store.toggleZoneFilter($event)"
-                  (zonesCleared)="store.clearZoneFilters()"
+                />
+              }
+              @case ('intervals') {
+                <app-intervals-panel
+                  [laps]="(zones.laps$ | async) ?? []"
+                  [autoSegments]="(zones.autoSegments$ | async) ?? []"
+                  [sport]="session.sportType"
+                  [ftp]="ftp"
+                  [activeKey]="activeKey()"
+                  (pinned)="pin($event.key, $event)"
+                />
+              }
+              @case ('power') {
+                <app-power-tab [ftp]="ftp" (pinned)="pin($event.key, $event.range)" />
+              }
+              @case ('endurance') {
+                <app-endurance-tab [sport]="session.sportType" />
+              }
+              @case ('terrain') {
+                <app-climbs-panel
+                  [records]="fit.records"
+                  [climbs]="(store.climbs$ | async) ?? []"
+                  [sport]="session.sportType"
+                  [activeKey]="activeKey()"
+                  (pinned)="pin('climb-' + $event.index, $event)"
                 />
               }
             }
-          }
-          @case ('intervals') {
-            <app-block-breakdown-table
-              [blockView]="blockView"
-              [plannedBlocks]="(store.filteredPlannedBlocks$ | async) ?? []"
-              [zoneBlocks]="(store.filteredZoneBlocks$ | async) ?? []"
-              [availableZoneChips]="(store.availableZoneChips$ | async) ?? []"
-              [zoneFilters]="store.zoneFilters$.value"
-              [ftp]="ftp"
-              [sportType]="session.sportType"
-              (blockViewChange)="blockView = $event"
-              (toggleZoneFilter)="store.toggleZoneFilter($event)"
-              (clearZoneFilters)="store.clearZoneFilters()"
-            />
-          }
-          @case ('power') {
-            @defer (on viewport) {
-              <app-power-curve-chart [sessionId]="session.id" [sportType]="session.sportType" />
-            } @placeholder {
-              <div class="skeleton skeleton-block" style="height: 280px"></div>
-            }
-            @defer (on viewport) {
-              <app-wprime-balance-chart
-                [records]="records"
-                [sportType]="session.sportType"
-                [ftp]="ftp"
-                [criticalPower]="(store.criticalPower$ | async) ?? null"
-                [userWPrimeJ]="(store.wPrimeJ$ | async) ?? null"
-              />
-            } @placeholder {
-              <div class="skeleton skeleton-block" style="height: 240px"></div>
-            }
-            @defer (on viewport) {
-              <app-quadrant-analysis-panel
-                [records]="records"
-                [sportType]="session.sportType"
-                [ftp]="ftp"
-              />
-            } @placeholder {
-              <div class="skeleton skeleton-block" style="height: 460px"></div>
-            }
-          }
-          @case ('endurance') {
-            <app-decoupling-gauge [records]="records" [sportType]="session.sportType" />
-            <app-cadence-distribution-panel [records]="records" [sportType]="session.sportType" />
-          }
-          @case ('terrain') {
-            <app-climbs-panel
-              [records]="records"
-              [sportType]="session.sportType"
-              (climbSelected)="onClimbSelected($event)"
-            />
-          }
-        }
-      </div>
+          </div>
+        </section>
+      }
     }
 
-    <!-- AI-generated analyses (published via MCP or AI chat) -->
+    <!-- Analyses written by an external Claude client (MCP) -->
     <app-ai-feedback-panel [sessionId]="session.id" />
   </div>
 } @else {
-  <div class="analysis-page skeleton-stack" aria-busy="true" aria-hidden="true">
-    <div class="skeleton skeleton-block skeleton-block--xl skeleton-stats-header"></div>
-    <app-chart-panel-skeleton height="380px" />
-    <app-chart-panel-skeleton height="220px" />
-    <app-chart-panel-skeleton height="220px" />
-    <app-chart-panel-skeleton height="220px" />
-    <div class="skeleton-panel skeleton-panel--xl">
-      @for (r of [0, 1, 2, 3, 4, 5, 6, 7]; track r) {
-        <div class="skeleton-row" style="--skeleton-cols: 5">
-          <div class="skeleton skeleton-cell"></div>
-          <div class="skeleton skeleton-cell"></div>
-          <div class="skeleton skeleton-cell"></div>
-          <div class="skeleton skeleton-cell"></div>
-          <div class="skeleton skeleton-cell"></div>
-        </div>
-      }
-    </div>
+  <div class="analysis" aria-busy="true" aria-hidden="true">
+    <div class="skeleton skeleton-hero"></div>
+    <app-chart-panel-skeleton height="420px" />
+    <app-chart-panel-skeleton height="240px" />
   </div>
 }

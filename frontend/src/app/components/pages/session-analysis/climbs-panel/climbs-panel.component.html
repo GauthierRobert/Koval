@@ -1,98 +1,115 @@
-@if (climbs; as list) {
-  @if (list.length > 0) {
-    <div class="climbs-panel glass">
-      <div class="climbs-header">
-        <div class="section-label">{{ 'SESSION_ANALYSIS.CLIMBS_TITLE' | translate }}</div>
-        <span class="climb-count"
-          >{{ list.length }}
-          {{
-            list.length === 1
-              ? ('SESSION_ANALYSIS.CLIMB_SINGULAR' | translate)
-              : ('SESSION_ANALYSIS.CLIMB_PLURAL' | translate)
-          }}</span
-        >
-      </div>
-      @if (profile; as p) {
-        <figure class="profile" [attr.aria-label]="'SESSION_ANALYSIS.CLIMBS_PROFILE' | translate">
-          <svg viewBox="0 0 1000 120" preserveAspectRatio="none" class="profile-svg">
-            <defs>
-              <linearGradient id="elevFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="currentColor" stop-opacity="0.28" />
-                <stop offset="100%" stop-color="currentColor" stop-opacity="0.02" />
-              </linearGradient>
-            </defs>
-            <path class="profile-area" [attr.d]="p.area" />
-            @for (a of p.climbAreas; track a.index) {
-              <path
-                class="climb-area"
-                [class.hot]="hoveredClimb === a.index"
-                [attr.d]="a.d"
-                (mouseenter)="hoveredClimb = a.index"
-                (mouseleave)="hoveredClimb = null"
-                (click)="climbSelected.emit(list[a.index - 1])"
-              />
-            }
-            <path class="profile-line" [attr.d]="p.line" vector-effect="non-scaling-stroke" />
-          </svg>
-          @for (a of p.climbAreas; track a.index) {
-            <span
-              class="climb-marker"
-              [class.hot]="hoveredClimb === a.index"
-              [style.left.%]="a.labelX / 10"
-              [style.top.%]="(a.labelY / 120) * 100"
-              >{{ a.index }}</span
-            >
-          }
-          <figcaption class="profile-axis">
-            <span>{{ p.minElev }}–{{ p.maxElev }} m</span>
-            <span>{{ p.totalKm.toFixed(1) }} km</span>
-          </figcaption>
-        </figure>
-      }
-      <div class="climbs-table">
-        <div class="cb-header">
-          <span class="cb-col cb-num">#</span>
-          <span class="cb-col cb-cat">{{ 'SESSION_ANALYSIS.CLIMBS_COL_CAT' | translate }}</span>
-          <span class="cb-col cb-start">{{ 'SESSION_ANALYSIS.CLIMBS_COL_START' | translate }}</span>
-          <span class="cb-col cb-dist">{{
-            'SESSION_ANALYSIS.CLIMBS_COL_DISTANCE' | translate
-          }}</span>
-          <span class="cb-col cb-gain">{{ 'SESSION_ANALYSIS.CLIMBS_COL_GAIN' | translate }}</span>
-          <span class="cb-col cb-grade">{{ 'SESSION_ANALYSIS.CLIMBS_COL_GRADE' | translate }}</span>
-          <span class="cb-col cb-vam">{{ 'SESSION_ANALYSIS.CLIMBS_COL_VAM' | translate }}</span>
-          <span class="cb-col cb-pwr">{{ 'SESSION_ANALYSIS.CLIMBS_COL_AVG_PWR' | translate }}</span>
-          <span class="cb-col cb-hr">{{ 'SESSION_ANALYSIS.CLIMBS_COL_HR' | translate }}</span>
-        </div>
-        @for (c of list; track c.index) {
-          <div
-            class="cb-row"
-            data-testid="climb-row"
-            role="button"
-            tabindex="0"
-            [class.hot]="hoveredClimb === c.index"
-            [attr.title]="'SESSION_ANALYSIS.CLIMBS_ROW_HINT' | translate"
-            (mouseenter)="hoveredClimb = c.index"
-            (mouseleave)="hoveredClimb = null"
-            (click)="climbSelected.emit(c)"
-            (keydown.enter)="climbSelected.emit(c)"
-            (keydown.space)="$event.preventDefault(); climbSelected.emit(c)"
+<app-analysis-panel
+  [heading]="'ANALYSIS.TERRAIN.TITLE' | translate"
+  [subtitle]="
+    'ANALYSIS.TERRAIN.SUBTITLE'
+      | translate: { count: climbs().length, gain: totals().gain, km: totals().km }
+  "
+>
+  <div #box class="box" [style.height.px]="height()">
+    @if (geo(); as g) {
+      <svg
+        [attr.width]="g.w"
+        [attr.height]="height()"
+        role="img"
+        [attr.aria-label]="'ANALYSIS.TERRAIN.PROFILE_ARIA' | translate"
+      >
+        @for (t of g.yTicks; track t.v) {
+          <line
+            class="grid"
+            [attr.x1]="m.left"
+            [attr.x2]="g.w - m.right"
+            [attr.y1]="t.y"
+            [attr.y2]="t.y"
+          />
+          <text
+            class="tick"
+            [attr.x]="m.left - 8"
+            [attr.y]="t.y"
+            text-anchor="end"
+            dominant-baseline="middle"
           >
-            <span class="cb-col cb-num">{{ c.index }}</span>
-            <span class="cb-col cb-cat">
-              <span class="cat-pill" [attr.data-cat]="c.category">{{ c.category }}</span>
-            </span>
-            <span class="cb-col cb-start mono">{{ formatDuration(c.startSecond) }}</span>
-            <span class="cb-col cb-dist mono">{{ formatDistance(c.distanceMeters) }}</span>
-            <span class="cb-col cb-gain mono">{{ c.elevationGain }} m</span>
-            <span class="cb-col cb-grade mono">{{ c.avgGrade.toFixed(1) }}%</span>
-            <span class="cb-col cb-vam mono">{{ c.vam }} m/h</span>
-            <span class="cb-col cb-pwr mono">{{
-              c.avgPower !== null ? c.avgPower + ' W' : '—'
-            }}</span>
-            <span class="cb-col cb-hr mono">{{ c.avgHr !== null ? c.avgHr + ' bpm' : '—' }}</span>
-          </div>
+            {{ t.v }}
+          </text>
         }
-      </div>
-    </div>
-  }
-}
+        @for (t of g.xTicks; track t.v) {
+          <text class="tick" [attr.x]="t.x" [attr.y]="g.base + 16" text-anchor="middle">
+            {{ t.v }} km
+          </text>
+        }
+        <path class="ground" [attr.d]="g.area" />
+        @for (c of g.climbs; track c.climb.index) {
+          <path
+            class="climb-area"
+            [class.on]="activeKey() === key(c.climb) || hovered() === c.climb.index"
+            [attr.d]="c.d"
+            (pointerenter)="hovered.set(c.climb.index)"
+            (pointerleave)="hovered.set(null)"
+            (click)="pinned.emit(c.climb)"
+          />
+        }
+        <path class="profile" [attr.d]="g.line" />
+        @for (c of g.climbs; track c.climb.index) {
+          <text class="climb-num" [attr.x]="c.x" [attr.y]="c.y - 8" text-anchor="middle">
+            {{ c.climb.index }}
+          </text>
+        }
+      </svg>
+    }
+  </div>
+
+  <ul class="list">
+    @for (c of climbs(); track c.index) {
+      <li>
+        <button
+          type="button"
+          class="row"
+          [class.active]="activeKey() === key(c) || hovered() === c.index"
+          [attr.aria-pressed]="activeKey() === key(c)"
+          (pointerenter)="hovered.set(c.index)"
+          (pointerleave)="hovered.set(null)"
+          (click)="pinned.emit(c)"
+        >
+          <span class="num-badge">{{ c.index }}</span>
+          <span class="main">
+            <span class="title">
+              {{ 'ANALYSIS.TERRAIN.CLIMB_AT' | translate: { km: c.startKm.toFixed(1) } }}
+              @if (c.category) {
+                <span class="ui-tag">{{
+                  c.category === 'HC'
+                    ? 'HC'
+                    : ('ANALYSIS.TERRAIN.CAT' | translate: { cat: c.category })
+                }}</span>
+              }
+            </span>
+            <span class="meta">
+              {{ (c.distanceM / 1000).toFixed(1) }} km · +{{ c.gainM }} m ·
+              {{ formatElapsed(c.durationSec) }}
+            </span>
+          </span>
+          <span class="figure">
+            <span class="value">{{ c.gradePct.toFixed(1) }}<small>%</small></span>
+            <span class="label">{{
+              'ANALYSIS.TERRAIN.MAX_GRADE' | translate: { pct: c.maxGradePct.toFixed(0) }
+            }}</span>
+          </span>
+          <span class="figure hide-sm">
+            <span class="value">{{ c.vam }}</span>
+            <span class="label">{{ 'ANALYSIS.TERRAIN.VAM' | translate }}</span>
+          </span>
+          <span class="figure hide-sm">
+            @if (c.avgPower !== null) {
+              <span class="value">{{ c.avgPower }}<small>W</small></span>
+            } @else if (c.avgHr !== null) {
+              <span class="value">{{ c.avgHr }}<small>bpm</small></span>
+            } @else {
+              <span class="value muted">—</span>
+            }
+            <span class="label">{{
+              (c.avgPower !== null ? 'ANALYSIS.METRIC_POWER' : 'ANALYSIS.METRIC_HR') | translate
+            }}</span>
+          </span>
+        </button>
+      </li>
+    }
+  </ul>
+</app-analysis-panel>

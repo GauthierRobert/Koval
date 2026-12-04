@@ -1,0 +1,238 @@
+import { describe, expect, it } from 'vitest';
+import { FitRecord } from '../../../../services/metrics.service';
+import {
+  bucketColumns,
+  buildSessionSeries,
+  formatAxisTime,
+  formatElapsed,
+  formatPaceValue,
+  nearestIndex,
+  niceTicks,
+  smoothSeries,
+  timeTicks,
+} from './series';
+import { computeDecouplingAnalysis, decouplingLevel, normalizedPower } from './decoupling';
+import { categorize, findClimbs } from './climbs';
+import {
+  computeCadenceDistribution,
+  computePowerCurve,
+  computeQuadrants,
+  computeWPrimeBalance,
+} from './power';
+import { indexRange, intervalsFromBlocks } from './intervals';
+
+function ride(seconds: number, f: (i: number) => Partial<FitRecord>): FitRecord[] {
+  return Array.from({ length: seconds }, (_, i) => ({
+    timestamp: 1000 + i,
+    power: 0,
+    heartRate: 0,
+    cadence: 0,
+    speed: 0,
+    distance: i * 8,
+    ...f(i),
+  }));
+}
+
+describe('series', () => {
+  it('builds plot columns with pace for running and NaN for missing HR', () => {
+    const recs = ride(3, (i) => ({
+      speed: i === 0 ? 0 : 4,
+      heartRate: i === 1 ? 0 : 150,
+      cadence: 85,
+    }));
+    const s = buildSessionSeries(recs, 'RUNNING');
+    expect(s.paceMode).toBe('km');
+    expect(Number.isNaN(s.metrics.speed![0])).toBe(true);
+    expect(s.metrics.speed![1]).toBe(250);
+    expect(Number.isNaN(s.metrics.hr![1])).toBe(true);
+    expect(s.metrics.cadence![0]).toBe(170);
+    expect(s.metrics.power).toBeUndefined();
+    expect(Array.from(s.t)).toEqual([0, 1, 2]);
+  });
+
+  it('smooths over a centred time window and keeps gaps', () => {
+    const t = Float64Array.from([0, 1, 2, 3, 4]);
+    const v = Float32Array.from([0, 10, NaN, 30, 40]);
+    const out = smoothSeries(v, t, 3);
+    expect(out[1]).toBe(5);
+    expect(Number.isNaN(out[2])).toBe(true);
+    expect(out[3]).toBe(35);
+  });
+
+  it('buckets samples per pixel column and fills sparse columns', () => {
+    const x = Float64Array.from([0, 1, 2, 3]);
+    const v = Float32Array.from([10, 20, 30, 40]);
+    const c = bucketColumns(v, x, 0, 4, 2);
+    expect(Array.from(c.mean)).toEqual([15, 35]);
+    expect(c.max[1]).toBe(40);
+    const sparse = bucketColumns(
+      Float32Array.from([0, 100]),
+      Float64Array.from([0, 10]),
+      0,
+      10,
+      11,
+    );
+    expect(sparse.mean[5]).toBeCloseTo(50);
+  });
+
+  it('finds the nearest sample and nice ticks', () => {
+    const x = Float64Array.from([0, 10, 20]);
+    expect(nearestIndex(x, 14)).toBe(1);
+    expect(nearestIndex(x, 16)).toBe(2);
+    expect(niceTicks(0, 400, 4)).toEqual([0, 100, 200, 300, 400]);
+    expect(timeTicks(0, 3600, 600)).toEqual([0, 600, 1200, 1800, 2400, 3000, 3600]);
+  });
+
+  it('formats axis and readout values', () => {
+    expect(formatAxisTime(5400)).toBe('1h30');
+    expect(formatAxisTime(2700)).toBe('45m');
+    expect(formatElapsed(3729)).toBe('1:02:09');
+    expect(formatPaceValue(299.6)).toBe('5:00');
+  });
+});
+
+describe('decoupling', () => {
+  it('detects a falling power-to-heart-rate ratio', () => {
+    const recs = ride(3600, (i) => ({ power: 200, heartRate: 130 + (i / 3600) * 20 }));
+    const d = computeDecouplingAnalysis(recs, 'CYCLING')!;
+    expect(d.pct).toBeGreaterThan(5);
+    expect(d.level).not.toBe('good');
+    expect(d.warmupSec).toBe(360);
+    expect(d.points.length).toBeGreaterThan(5);
+    expect(d.points[0].relPct).toBeGreaterThan(d.points[d.points.length - 1].relPct);
+  });
+
+  it('needs 20 minutes of steady data and a power meter on the bike', () => {
+    expect(
+      computeDecouplingAnalysis(
+        ride(900, () => ({ power: 200, heartRate: 140 })),
+        'CYCLING',
+      ),
+    ).toBeNull();
+    expect(
+      computeDecouplingAnalysis(
+        ride(3600, () => ({ heartRate: 140, speed: 8 })),
+        'CYCLING',
+      ),
+    ).toBeNull();
+    expect(
+      computeDecouplingAnalysis(
+        ride(3600, () => ({ heartRate: 140 })),
+        'SWIMMING',
+      ),
+    ).toBeNull();
+  });
+
+  it('grades levels and computes NP', () => {
+    expect(decouplingLevel(3)).toBe('good');
+    expect(decouplingLevel(7)).toBe('moderate');
+    expect(decouplingLevel(12)).toBe('high');
+    expect(normalizedPower(new Array(120).fill(250))).toBeCloseTo(250);
+  });
+});
+
+describe('climbs', () => {
+  it('bounds a climb by its low point and summit', () => {
+    // 10 min flat, 10 min at 6 % (8 m/s → 480 m of rise), then descent.
+    const recs = ride(1800, (i) => ({
+      elevation: i < 600 ? 100 : i < 1200 ? 100 + (i - 600) * 0.48 : 388 - (i - 1200) * 0.5,
+      power: i >= 600 && i < 1200 ? 280 : 150,
+    }));
+    const climbs = findClimbs(recs, 'CYCLING')!;
+    expect(climbs.length).toBe(1);
+    const c = climbs[0];
+    expect(c.gainM).toBeGreaterThan(270);
+    expect(c.gradePct).toBeGreaterThan(5);
+    expect(c.gradePct).toBeLessThan(7);
+    expect(c.avgPower).toBeGreaterThan(260);
+    expect(c.category).toBe('3'); // 4.8 km × 6 % = 28 800
+  });
+
+  it('ignores flat rides and swims', () => {
+    expect(
+      findClimbs(
+        ride(1200, () => ({ elevation: 50 })),
+        'CYCLING',
+      ),
+    ).toEqual([]);
+    expect(
+      findClimbs(
+        ride(1200, () => ({ elevation: 50 })),
+        'SWIMMING',
+      ),
+    ).toBeNull();
+    expect(categorize(500, 3)).toBeNull();
+  });
+});
+
+describe('power analyses', () => {
+  it('drains W′ above CP and refills below it', () => {
+    const recs = ride(600, (i) => ({ power: i < 120 ? 400 : 100 }));
+    const w = computeWPrimeBalance(recs, null, 250, null)!;
+    expect(w.cpSource).toBe('ftp');
+    expect(w.minJ).toBeLessThan(5000);
+    expect(w.matches).toBe(1);
+    expect(w.balance[599]).toBeGreaterThan(w.minJ);
+    expect(w.secondsAboveCp).toBe(120);
+  });
+
+  it('splits pedalling into force/velocity quadrants', () => {
+    const recs = ride(200, (i) => ({ power: i < 100 ? 400 : 120, cadence: i < 100 ? 70 : 100 }));
+    const q = computeQuadrants(recs, 250)!;
+    expect(q.pct[1]).toBe(50); // high force, slow
+    expect(q.pct[3]).toBe(50); // low force, fast
+    expect(computeQuadrants(recs, null)).toBeNull();
+  });
+
+  it('builds a non-increasing power curve that points at its efforts', () => {
+    const recs = ride(1200, (i) => ({ power: i >= 600 && i < 660 ? 500 : 200 }));
+    const curve = computePowerCurve(recs);
+    const oneMin = curve.find((p) => p.sec === 60)!;
+    expect(oneMin.watts).toBe(500);
+    expect(oneMin.startIdx).toBe(600);
+    for (let k = 1; k < curve.length; k++)
+      expect(curve[k].watts).toBeLessThanOrEqual(curve[k - 1].watts);
+    expect(curve.at(-1)!.sec).toBe(900);
+  });
+
+  it('bins cadence and reports coasting separately', () => {
+    const recs = ride(400, (i) => ({ cadence: i < 100 ? 0 : 90 }));
+    const c = computeCadenceDistribution(recs, 'CYCLING')!;
+    expect(c.coastingPct).toBe(25);
+    expect(c.avg).toBe(90);
+    expect(c.peak.from).toBe(90);
+  });
+});
+
+describe('intervals', () => {
+  it('lays blocks end to end on the record timeline', () => {
+    const t = Float64Array.from({ length: 100 }, (_, i) => i);
+    const rows = intervalsFromBlocks(
+      [
+        {
+          label: 'Warm',
+          durationSeconds: 30,
+          targetPower: 0,
+          actualPower: 150,
+          actualCadence: 0,
+          actualHR: 120,
+          type: 'WARMUP',
+        },
+        {
+          label: 'Hard',
+          durationSeconds: 40,
+          targetPower: 300,
+          actualPower: 305,
+          actualCadence: 95,
+          actualHR: 160,
+          type: 'INTERVAL',
+        },
+      ],
+      t,
+    );
+    expect(rows[1].startSec).toBe(30);
+    expect([rows[1].startIdx, rows[1].endIdx]).toEqual([30, 69]);
+    expect(rows[1].targetPower).toBe(300);
+    expect(indexRange(t, 90, 200)).toEqual([90, 99]);
+  });
+});

@@ -30,6 +30,11 @@
   mix-blend-mode: normal;
 }
 
+// Fallback OpenStreetMap tiles have no dark style: dim them so the map matches dark themes.
+.leaflet-container .koval-tiles-dim img.leaflet-tile {
+  filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.85) saturate(0.6);
+}
+
 body {
   margin: 0;
   background-color: var(--bg-color);

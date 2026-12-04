@@ -17,7 +17,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { PacingSegment, RouteCoordinate, SegmentRange } from '../../../../services/pacing.service';
 import { ThemeService } from '../../../../services/theme.service';
-import { CARTO_TILE_OPTIONS, tileUrlForTheme } from '../../../shared/leaflet/tile-themes';
+import { createBaseLayer } from '../../../shared/leaflet/tile-themes';
 import * as L from 'leaflet';
 
 // Fix Leaflet default icon paths for bundled assets
@@ -141,7 +141,7 @@ export class RouteMapComponent implements AfterViewInit, OnChanges, OnDestroy {
     this.themeService.theme$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((theme) => {
       if (!this.map) return;
       if (this.tileLayer) this.map.removeLayer(this.tileLayer);
-      this.tileLayer = L.tileLayer(tileUrlForTheme(theme), CARTO_TILE_OPTIONS).addTo(this.map);
+      this.tileLayer = createBaseLayer(theme).addTo(this.map);
     });
   }
 
