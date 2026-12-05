@@ -545,6 +545,8 @@ test.describe('live session (simulated trainer)', () => {
     await page.goto('/active-session?demo=1');
     await page.getByRole('button', { name: 'Start workout' }).click();
     await expect(page.locator('.total-progress')).toContainText('0:03', { timeout: 8_000 });
+    // Cycling rides open on the grandma ride; the numbers live in the data view.
+    await page.getByRole('button', { name: 'Data', exact: true }).click();
     await expect(page.locator('.live-value')).not.toHaveText(/^\s*0\s*$/);
 
     await page.getByRole('button', { name: 'Devices' }).click();
@@ -564,6 +566,30 @@ test.describe('live session (simulated trainer)', () => {
     expect(body.totalDurationSeconds).toBeGreaterThanOrEqual(3);
     expect(body.avgPower).toBeGreaterThan(0);
     await expect(page.getByText('Saved to your history')).toBeVisible();
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('grandma ride: pick a route, then start, pause and resume from the game', async ({
+    page,
+    problems,
+  }) => {
+    await page.goto('/active-session?demo=1');
+    await page.getByRole('button', { name: /Let’s ride!/ }).click();
+    const ready = page.getByRole('dialog', { name: 'Ready to ride with grandma?' });
+    await expect(ready).toBeVisible();
+    await expect(ready).toContainText('Trainer connected');
+    await ready.getByRole('button', { name: /Start ride/ }).click();
+    await expect(ready).toHaveCount(0);
+    await expect(page.locator('.total-progress')).toContainText('0:02', { timeout: 8_000 });
+
+    await page
+      .getByRole('toolbar', { name: 'Game controls' })
+      .getByRole('button', { name: /Pause/ })
+      .click();
+    const resume = page.locator('.paused-veil').getByRole('button', { name: /Resume/ });
+    await expect(resume).toBeVisible();
+    await resume.click();
+    await expect(resume).toHaveCount(0);
     expect(problems.errors).toEqual([]);
   });
 });

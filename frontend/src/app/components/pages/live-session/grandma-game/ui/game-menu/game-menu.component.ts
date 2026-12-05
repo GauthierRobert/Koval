@@ -3,7 +3,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import type { CameraMode } from '../../scene/camera-modes';
 import type { QualityLevel, QualityPreference } from '../../scene/quality';
 
-/** Compact toolbar: camera, sound, graphics quality, route, immersive mode, close. */
+/** Compact toolbar: pause, camera, sound, graphics quality, route, immersive mode, data view. */
 @Component({
   selector: 'app-game-menu',
   standalone: true,
@@ -19,6 +19,8 @@ export class GameMenuComponent {
   @Input() activeQuality: QualityLevel | null = null;
   @Input() immersive = false;
   @Input() show3d = true;
+  @Input() paused = false;
+  @Output() togglePause = new EventEmitter<void>();
   @Output() cycleCamera = new EventEmitter<void>();
   @Output() toggleSound = new EventEmitter<void>();
   @Output() qualityChange = new EventEmitter<QualityPreference>();

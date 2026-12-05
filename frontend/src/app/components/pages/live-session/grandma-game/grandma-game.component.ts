@@ -71,7 +71,13 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
   @Input() blockLabel = '';
   @Input() blockRemainingSeconds = 0;
   @Input() nextBlockLabel = '';
+  /** The workout clock is still at 0:00: the ride has not been started yet. */
+  @Input() notStarted = false;
+  /** Something feeds watts (trainer, power meter or the simulator). */
+  @Input() hasPowerSource = true;
   @Output() gameEnded = new EventEmitter<void>();
+  @Output() togglePause = new EventEmitter<void>();
+  @Output() openDevices = new EventEmitter<void>();
 
   @ViewChild('stage') private stageRef?: ElementRef<HTMLDivElement>;
   @ViewChild('bubble') private bubbleRef?: ElementRef<HTMLDivElement>;
@@ -164,6 +170,7 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   closeGame(): void {
+    this.immersive = false;
     this.gameEnded.emit();
   }
 

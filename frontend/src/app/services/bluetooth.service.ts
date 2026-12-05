@@ -1,5 +1,6 @@
 import { DestroyRef, inject, Injectable } from '@angular/core';
-import { BehaviorSubject, interval, Subscription } from 'rxjs';
+import { BehaviorSubject, combineLatest, interval, Subscription } from 'rxjs';
+import { distinctUntilChanged, map } from 'rxjs/operators';
 import {
   BluetoothRemoteGATTServer,
   BluetoothRemoteGATTService,
@@ -136,6 +137,17 @@ export class BluetoothService {
 
   private readonly simulatingSubject = new BehaviorSubject<boolean>(false);
   readonly simulating$ = this.simulatingSubject.asObservable();
+
+  /** True while something feeds watts (trainer, power meter or the simulator). */
+  readonly hasPowerSource$ = combineLatest([this.devices$, this.simulating$]).pipe(
+    map(
+      ([devices, simulating]) =>
+        simulating ||
+        devices.trainer.status === 'connected' ||
+        devices.powerMeter.status === 'connected',
+    ),
+    distinctUntilChanged(),
+  );
 
   private readonly erg = new ErgDriver((state) => this.ergSubject.next(state));
   private readonly ergSubject = new BehaviorSubject<ErgState>(this.erg.current);

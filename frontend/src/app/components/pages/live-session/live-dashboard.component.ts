@@ -46,6 +46,7 @@ export class LiveDashboardComponent implements AfterViewInit, OnDestroy {
   state$ = this.executionService.state$;
   metrics$ = this.bluetoothService.metrics$;
   ergState$ = this.bluetoothService.ergState$;
+  hasPowerSource$ = this.bluetoothService.hasPowerSource$;
   ftp$ = this.trainingService.ftp$;
   /** Chosen view; until the rider picks one, cycling rides open on the grandma ride. */
   view: 'game' | 'data' | null = null;

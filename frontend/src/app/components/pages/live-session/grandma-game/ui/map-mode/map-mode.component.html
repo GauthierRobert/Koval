@@ -12,7 +12,9 @@
       <span [style.left.%]="riderLeft">🚴</span>
       <span [style.left.%]="50">👵</span>
     </div>
-    <div class="quote">“{{ quoteKey | translate }}”</div>
+    @if (quoteKey) {
+      <div class="quote">“{{ quoteKey | translate }}”</div>
+    }
     <button class="btn-ghost-neutral" (click)="retry3d.emit()">
       {{ 'GRANDMA_GAME.BTN_RETRY_3D' | translate }}
     </button>

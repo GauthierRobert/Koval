@@ -1,4 +1,15 @@
 <div class="menu" role="toolbar" [attr.aria-label]="'GRANDMA_GAME.MENU_LABEL' | translate">
+  <button
+    class="tool pause-tool"
+    (click)="togglePause.emit()"
+    [title]="(paused ? 'GRANDMA_GAME.BTN_RESUME' : 'GRANDMA_GAME.BTN_PAUSE') | translate"
+    [attr.aria-label]="(paused ? 'GRANDMA_GAME.BTN_RESUME' : 'GRANDMA_GAME.BTN_PAUSE') | translate"
+  >
+    {{ paused ? '▶' : '⏸' }}
+    <span class="tool-label">{{
+      (paused ? 'GRANDMA_GAME.BTN_RESUME' : 'GRANDMA_GAME.BTN_PAUSE') | translate
+    }}</span>
+  </button>
   @if (show3d) {
     <button
       class="tool"
@@ -61,6 +72,6 @@
     [title]="'GRANDMA_GAME.BTN_CLOSE' | translate"
     [attr.aria-label]="'GRANDMA_GAME.BTN_CLOSE' | translate"
   >
-    ✕
+    📊 <span class="tool-label">{{ 'GRANDMA_GAME.BTN_DATA_VIEW' | translate }}</span>
   </button>
 </div>

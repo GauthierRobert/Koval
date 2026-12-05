@@ -203,6 +203,10 @@
           [blockLabel]="state.flatBlocks[state.currentBlockIndex]?.label ?? ''"
           [blockRemainingSeconds]="state.remainingBlockSeconds"
           [nextBlockLabel]="state.flatBlocks[state.currentBlockIndex + 1]?.label ?? ''"
+          [notStarted]="state.elapsedTotalSeconds === 0"
+          [hasPowerSource]="(hasPowerSource$ | async) ?? false"
+          (togglePause)="togglePause(state)"
+          (openDevices)="openDevices()"
           (gameEnded)="setView('data')"
         />
       }

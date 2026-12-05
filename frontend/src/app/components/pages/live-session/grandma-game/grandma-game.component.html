@@ -41,10 +41,12 @@
           [toast]="narrator.toast"
         />
 
-        @if (view.show3d) {
+        @if (view.show3d && narrator.quoteKey && !paused) {
           <div #bubble class="speech-bubble" aria-live="polite">
             {{ narrator.quoteKey | translate }}
           </div>
+        }
+        @if (view.show3d) {
           @if (miniMap) {
             <div class="minimap-card">
               <app-mini-map
@@ -83,7 +85,62 @@
 
         @if (paused) {
           <div class="paused-veil">
-            <span class="paused-pill">⏸ {{ 'GRANDMA_GAME.PAUSED' | translate }}</span>
+            @if (notStarted) {
+              <div
+                class="ready-card"
+                role="dialog"
+                [attr.aria-label]="'GRANDMA_GAME.READY_TITLE' | translate"
+              >
+                <p class="ready-kicker">{{ map.flag }} {{ map.nameKey | translate }}</p>
+                <h2 class="ready-title">{{ 'GRANDMA_GAME.READY_TITLE' | translate }}</h2>
+                <ol class="ready-steps">
+                  <li [class.done]="hasPowerSource">
+                    <span class="step-icon" aria-hidden="true">{{
+                      hasPowerSource ? '✓' : '1'
+                    }}</span>
+                    @if (hasPowerSource) {
+                      <span>{{ 'GRANDMA_GAME.READY_STEP_DEVICES_OK' | translate }}</span>
+                    } @else {
+                      <span>{{ 'GRANDMA_GAME.READY_STEP_DEVICES' | translate }}</span>
+                      <button
+                        type="button"
+                        class="btn-ghost-neutral step-btn"
+                        (click)="openDevices.emit()"
+                      >
+                        {{ 'GRANDMA_GAME.BTN_CONNECT' | translate }}
+                      </button>
+                    }
+                  </li>
+                  <li>
+                    <span class="step-icon" aria-hidden="true">{{
+                      hasPowerSource ? '1' : '2'
+                    }}</span>
+                    <span>{{ 'GRANDMA_GAME.READY_STEP_START' | translate }}</span>
+                  </li>
+                  <li>
+                    <span class="step-icon" aria-hidden="true">{{
+                      hasPowerSource ? '2' : '3'
+                    }}</span>
+                    <span>{{ 'GRANDMA_GAME.READY_STEP_TARGET' | translate }}</span>
+                  </li>
+                </ol>
+                <div class="ready-actions">
+                  <button type="button" class="btn-ghost-neutral" (click)="openPicker()">
+                    🗺️ {{ 'GRANDMA_GAME.BTN_CHANGE_ROUTE' | translate }}
+                  </button>
+                  <button type="button" class="btn-primary start-btn" (click)="togglePause.emit()">
+                    ▶ {{ 'GRANDMA_GAME.BTN_START' | translate }}
+                  </button>
+                </div>
+              </div>
+            } @else {
+              <div class="ready-card paused-card">
+                <span class="paused-pill">⏸ {{ 'GRANDMA_GAME.PAUSED' | translate }}</span>
+                <button type="button" class="btn-primary start-btn" (click)="togglePause.emit()">
+                  ▶ {{ 'GRANDMA_GAME.BTN_RESUME' | translate }}
+                </button>
+              </div>
+            }
           </div>
         }
       }
@@ -96,6 +153,8 @@
         [activeQuality]="view.activeQuality"
         [immersive]="immersive"
         [show3d]="view.show3d"
+        [paused]="paused"
+        (togglePause)="togglePause.emit()"
         (cycleCamera)="cycleCamera()"
         (toggleSound)="toggleSound()"
         (qualityChange)="setQuality($event)"

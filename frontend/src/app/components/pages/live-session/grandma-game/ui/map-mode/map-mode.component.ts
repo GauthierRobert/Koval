@@ -19,7 +19,7 @@ export class MapModeComponent {
   @Input() heading = 0;
   /** Metres you lead grandma by. */
   @Input() gap = 0;
-  @Input() quoteKey = '';
+  @Input() quoteKey: string | null = null;
   @Output() retry3d = new EventEmitter<void>();
 
   /** Rider position on the race bar, grandma sits in the middle. */

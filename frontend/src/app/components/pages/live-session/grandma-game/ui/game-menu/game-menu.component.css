@@ -24,6 +24,10 @@
   transition: background 0.2s;
 }
 
+.pause-tool {
+  border-color: color-mix(in srgb, var(--accent-color) 60%, transparent);
+}
+
 .tool:hover {
   background: var(--surface-hover);
 }

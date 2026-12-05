@@ -143,6 +143,100 @@
   z-index: 2;
 }
 
+/* Before the first pedal stroke (and while paused): what to do next, with the button to do it. */
+.ready-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  width: min(420px, calc(100% - 2 * var(--space-md)));
+  max-height: calc(100% - 2 * var(--space-md));
+  overflow-y: auto;
+  padding: var(--space-lg);
+  border-radius: var(--radius-xl);
+  background: color-mix(in srgb, var(--bg-color) 88%, transparent);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(16px);
+  box-shadow: var(--shadow-lg);
+  pointer-events: auto;
+}
+
+.paused-card {
+  align-items: center;
+  width: auto;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.ready-kicker {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ready-title {
+  margin: 0;
+  color: var(--text-color);
+  font-size: var(--text-xl);
+  font-weight: 800;
+}
+
+.ready-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-color);
+  font-size: var(--text-sm);
+}
+
+.ready-steps li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.step-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--glass-border);
+  font-size: var(--text-xs);
+  font-weight: 800;
+}
+
+.ready-steps li.done .step-icon {
+  background: var(--success-color);
+  border-color: transparent;
+  color: var(--bg-color);
+}
+
+.step-btn {
+  margin-left: auto;
+  flex: none;
+}
+
+.ready-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.start-btn {
+  min-width: 140px;
+  font-size: var(--text-base);
+}
+
 .paused-pill {
   padding: var(--space-sm) var(--space-lg);
   border-radius: var(--radius-pill, 999px);
