@@ -1,0 +1,39 @@
+.plot {
+  cursor: default;
+}
+
+svg {
+  height: 280px;
+}
+
+.key-run {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-circle);
+  background: var(--info-color);
+}
+
+/* Per-run dots sit under the weekly line; hover shows the run. */
+.run-dot {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: var(--radius-circle);
+  background: color-mix(in oklch, var(--info-color) 70%, transparent);
+}
+
+.run-dot:hover {
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--info-color) 30%, transparent);
+}
+
+@media (max-width: 480px) {
+  svg {
+    height: 220px;
+  }
+}
+
+/* Dates are two words: keep the last one ("Dec 5") from wrapping at the right edge. */
+.ticks span {
+  white-space: nowrap;
+}

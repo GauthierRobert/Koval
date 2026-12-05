@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ClubTrainingSession } from '../../../../../../../services/club.service';
@@ -8,7 +7,7 @@ import { ModalShellComponent } from '../../../../../../shared/modal-shell/modal-
 @Component({
   selector: 'app-cancel-session-dialogs',
   standalone: true,
-  imports: [CommonModule, FormsModule, ModalShellComponent, TranslatePipe],
+  imports: [FormsModule, ModalShellComponent, TranslatePipe],
   templateUrl: './cancel-session-dialogs.component.html',
   styleUrl: './cancel-session-dialogs.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

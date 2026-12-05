@@ -1,5 +1,7 @@
 package com.koval.trainingplannerbackend.training.history;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.koval.trainingplannerbackend.training.running.RunProfile;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.data.annotation.Id;
@@ -95,6 +97,9 @@ public class CompletedSession {
     private Integer movingTimeSeconds; // excludes pauses; null if unknown
     private Double totalDistance; // meters
     private Map<Integer, Double> powerCurve; // duration (seconds) -> best avg power (watts)
+    /** Running analysis of the FIT file (pace curve, aerobic efficiency); internal, not served. */
+    @JsonIgnore
+    private RunProfile runProfile;
 
     @Indexed(unique = true, sparse = true)
     private String stravaActivityId;

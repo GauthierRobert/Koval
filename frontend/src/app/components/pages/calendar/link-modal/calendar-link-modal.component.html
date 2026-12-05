@@ -1,19 +1,29 @@
-<app-modal-shell [title]="titleKey() | translate" size="sm" [sheet]="true" (closed)="closed.emit()">
-  <p class="link-source">
-    <app-sport-icon [sport]="$any(session().sportType)" [size]="14" />
-    <strong>{{ session().title }}</strong>
-    <span>{{ session().date | date: 'EEE d MMM' }}</span>
-  </p>
-
+<app-modal-shell
+  #modal
+  [title]="titleKey() | translate"
+  [subtitle]="session().title + ' · ' + (session().date | date: 'EEE d MMM')"
+  size="sm"
+  [dismissible]="!linking()"
+  (closed)="closed.emit()"
+>
   @if (candidates$ | async; as candidates) {
     @if (!candidates.length) {
       <p class="link-empty">{{ emptyKey() | translate }}</p>
     } @else {
-      <ul class="link-list">
-        @for (c of candidates; track c.id) {
+      <ul class="link-list" role="radiogroup" [attr.aria-label]="titleKey() | translate">
+        @for (c of candidates; track c.id; let first = $first) {
+          @let checked = c.id === selectedId();
           <li>
-            <button type="button" class="link-option" (click)="pick(c)">
-              <app-sport-icon [sport]="$any(c.sport)" [size]="14" />
+            <button
+              type="button"
+              role="radio"
+              class="modal-option"
+              [class.selected]="checked"
+              [attr.aria-checked]="checked"
+              [attr.cdkFocusInitial]="first ? '' : null"
+              (click)="selectedId.set(c.id)"
+            >
+              <app-sport-icon [sport]="$any(c.sport)" [size]="16" />
               <span class="link-option-title">{{
                 c.title || ('CALENDAR_WEEK.WORKOUT_FALLBACK_TITLE' | translate)
               }}</span>
@@ -26,6 +36,35 @@
       </ul>
     }
   } @else {
-    <div class="skeleton link-skeleton"></div>
+    <div class="link-list" role="status" [attr.aria-label]="'COMMON.LOADING' | translate">
+      <div class="skeleton link-skeleton"></div>
+      <div class="skeleton link-skeleton"></div>
+    </div>
+  }
+
+  @if (candidates$ | async; as candidates) {
+    <div modal-footer>
+      <button
+        type="button"
+        class="btn-ghost-neutral"
+        [disabled]="linking()"
+        (click)="modal.dismiss()"
+      >
+        {{ 'COMMON.CANCEL' | translate }}
+      </button>
+      @if (candidates.length) {
+        <button
+          type="button"
+          class="btn-primary"
+          [disabled]="!selectedId() || linking()"
+          (click)="confirm()"
+        >
+          @if (linking()) {
+            <span class="btn-spinner" aria-hidden="true"></span>
+          }
+          {{ 'CALENDAR.LINK_CONFIRM' | translate }}
+        </button>
+      }
+    </div>
   }
 </app-modal-shell>

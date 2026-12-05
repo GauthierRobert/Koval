@@ -20,6 +20,10 @@
   gap: 4px;
 }
 
+.leaderboard-skeleton {
+  height: 56px;
+}
+
 .leaderboard-row {
   display: flex;
   align-items: center;
@@ -51,9 +55,15 @@
   justify-content: center;
 }
 
-.rank-1 { color: #ffd700; }
-.rank-2 { color: #c0c0c0; }
-.rank-3 { color: #cd7f32; }
+.rank-1 {
+  color: #ffd700;
+}
+.rank-2 {
+  color: #c0c0c0;
+}
+.rank-3 {
+  color: #cd7f32;
+}
 
 .avatar {
   width: 32px;

@@ -1,52 +1,32 @@
-@let context = filterService.activeContext$ | async;
-@let isMine = context === 'mine';
-@let sources = (sourceOptions$ | async) ?? [];
-@let groups = (groupOptions$ | async) ?? [];
-@let userTags = (filterService.availableUserTags$ | async) ?? [];
-@let activeTags = filterService.activeUserTags$ | async;
-@let favoritesOnly = filterService.favoritesOnly$ | async;
-@let favoritesCount = (filterService.favoritesCount$ | async) ?? 0;
+@if (open) {
+  @let context = filterService.activeContext$ | async;
+  @let isMine = context === 'mine';
+  @let sources = (sourceOptions$ | async) ?? [];
+  @let groups = (groupOptions$ | async) ?? [];
+  @let userTags = (filterService.availableUserTags$ | async) ?? [];
+  @let activeTags = filterService.activeUserTags$ | async;
+  @let favoritesOnly = filterService.favoritesOnly$ | async;
+  @let favoritesCount = (filterService.favoritesCount$ | async) ?? 0;
 
-<div class="sheet-backdrop" [class.open]="open" (click)="closed.emit()" aria-hidden="true"></div>
+  <app-modal-shell
+    #modal
+    size="sm"
+    [title]="'WORKOUT_SELECTION.FILTERS_TITLE' | translate"
+    (closed)="closed.emit()"
+  >
+    <div class="filters">
+      @if (sources.length > 1) {
+        <section class="modal-section">
+          <h3 class="modal-section-title">{{ 'WORKOUT_SELECTION.FILTER_SOURCE' | translate }}</h3>
+          <app-filter-pills
+            [options]="sources"
+            [selected]="context ?? 'mine'"
+            (selectionChange)="onContextChange($event)"
+          />
+        </section>
+      }
 
-<section
-  class="sheet"
-  [class.open]="open"
-  role="dialog"
-  aria-modal="true"
-  aria-labelledby="filter-sheet-title"
-  [attr.aria-hidden]="!open"
-  [attr.inert]="open ? null : ''"
-  [cdkTrapFocus]="open"
-  [cdkTrapFocusAutoCapture]="open"
->
-  <span class="grabber" aria-hidden="true"></span>
-  <header class="sheet-hd">
-    <h2 id="filter-sheet-title">{{ 'WORKOUT_SELECTION.FILTERS_TITLE' | translate }}</h2>
-    <button
-      type="button"
-      class="btn-close"
-      [attr.aria-label]="'COMMON.CLOSE' | translate"
-      (click)="closed.emit()"
-    >
-      ×
-    </button>
-  </header>
-
-  <div class="sheet-body">
-    @if (sources.length > 1) {
-      <div class="group">
-        <h3 class="group-label">{{ 'WORKOUT_SELECTION.FILTER_SOURCE' | translate }}</h3>
-        <app-filter-pills
-          [options]="sources"
-          [selected]="context ?? 'mine'"
-          (selectionChange)="onContextChange($event)"
-        />
-      </div>
-    }
-
-    @if (isMine && favoritesCount > 0) {
-      <div class="group">
+      @if (isMine && favoritesCount > 0) {
         <button
           type="button"
           class="switch-row"
@@ -73,61 +53,63 @@
           </span>
           <span class="switch" [class.on]="favoritesOnly" aria-hidden="true"></span>
         </button>
-      </div>
-    }
+      }
 
-    @if (isMine && groups.length > 1) {
-      <div class="group">
-        <h3 class="group-label">{{ 'WORKOUT_SELECTION.FILTER_GROUP' | translate }}</h3>
+      @if (isMine && groups.length > 1) {
+        <section class="modal-section">
+          <h3 class="modal-section-title">{{ 'WORKOUT_SELECTION.FILTER_GROUP' | translate }}</h3>
+          <app-filter-pills
+            [options]="groups"
+            [selected]="(filterService.activeTagFilter$ | async) ?? null"
+            (selectionChange)="onGroupChange($event)"
+          />
+        </section>
+      }
+
+      <section class="modal-section">
+        <h3 class="modal-section-title">{{ 'WORKOUT_SELECTION.FILTER_TYPE' | translate }}</h3>
         <app-filter-pills
-          [options]="groups"
-          [selected]="(filterService.activeTagFilter$ | async) ?? null"
-          (selectionChange)="onGroupChange($event)"
+          [options]="typeOptions"
+          [selected]="(filterService.activeTypeFilter$ | async) ?? null"
+          (selectionChange)="onTypeChange($event)"
         />
-      </div>
-    }
+      </section>
 
-    <div class="group">
-      <h3 class="group-label">{{ 'WORKOUT_SELECTION.FILTER_TYPE' | translate }}</h3>
-      <app-filter-pills
-        [options]="typeOptions"
-        [selected]="(filterService.activeTypeFilter$ | async) ?? null"
-        (selectionChange)="onTypeChange($event)"
-      />
+      @if (isMine && userTags.length > 0) {
+        <section class="modal-section">
+          <h3 class="modal-section-title">{{ 'TRAINING_TAGS.FILTER_LABEL' | translate }}</h3>
+          <div class="tag-pills">
+            @for (entry of userTags; track entry.tag) {
+              @let tagActive = isTagActive(entry.tag, activeTags);
+              <button
+                type="button"
+                class="tag-pill"
+                [class.active]="tagActive"
+                [attr.aria-pressed]="tagActive"
+                (click)="filterService.toggleUserTag(entry.tag)"
+              >
+                <span class="hash" aria-hidden="true">#</span>{{ entry.tag }}
+                <span class="tag-count">{{ entry.count }}</span>
+              </button>
+            }
+          </div>
+        </section>
+      }
     </div>
 
-    @if (isMine && userTags.length > 0) {
-      <div class="group">
-        <h3 class="group-label">{{ 'TRAINING_TAGS.FILTER_LABEL' | translate }}</h3>
-        <div class="tag-pills">
-          @for (entry of userTags; track entry.tag) {
-            <button
-              type="button"
-              class="tag-pill"
-              [class.active]="isTagActive(entry.tag, activeTags)"
-              [attr.aria-pressed]="isTagActive(entry.tag, activeTags)"
-              (click)="filterService.toggleUserTag(entry.tag)"
-            >
-              <span class="hash">#</span>{{ entry.tag }}
-              <span class="tag-count">{{ entry.count }}</span>
-            </button>
-          }
-        </div>
-      </div>
-    }
-  </div>
-
-  <footer class="sheet-ft">
-    <button
-      type="button"
-      class="btn-ghost-neutral"
-      [disabled]="activeCount === 0"
-      (click)="filterService.clearFilters()"
-    >
-      {{ 'TRAINING_HISTORY.BTN_CLEAR_FILTERS' | translate }}
-    </button>
-    <button type="button" class="btn-primary show-btn" (click)="closed.emit()">
-      {{ 'WORKOUT_SELECTION.SHOW_RESULTS' | translate: { count: resultCount } }}
-    </button>
-  </footer>
-</section>
+    <div modal-footer>
+      <button
+        type="button"
+        class="btn-ghost-neutral"
+        [disabled]="activeCount === 0"
+        (click)="filterService.clearFilters()"
+      >
+        {{ 'TRAINING_HISTORY.BTN_CLEAR_FILTERS' | translate }}
+      </button>
+      <span class="modal-footer-spacer"></span>
+      <button type="button" class="btn-primary" (click)="modal.dismiss()">
+        {{ 'WORKOUT_SELECTION.SHOW_RESULTS' | translate: { count: resultCount } }}
+      </button>
+    </div>
+  </app-modal-shell>
+}

@@ -79,15 +79,23 @@ export function resolveReference(
   }
 }
 
+/** The pace a custom reference unit stands for ("min/km", "/100 m", "sec/mi"), or null. */
+export function customPaceUnit(
+  referenceUnit: string | null | undefined,
+): { unit: string; distanceM: number } | null {
+  const lower = (referenceUnit ?? '').toLowerCase().replace(/\s+/g, '');
+  if (lower.includes('/100m')) return { unit: '/100m', distanceM: 100 };
+  if (lower.includes('/mi')) return { unit: '/mi', distanceM: 1609.34 };
+  if (lower.includes('/km')) return { unit: '/km', distanceM: 1000 };
+  return null;
+}
+
 function customReference(sys: ZoneSystem, v: ReferenceValues): ZoneReference | null {
   const value = sys.id ? v.customZoneReferenceValues?.[sys.id] : undefined;
   if (!value) return null;
-  const unit = sys.referenceUnit ?? '';
-  const lower = unit.toLowerCase();
-  if (lower.includes('/100m')) return { kind: 'pace', value, unit: '/100m', distanceM: 100 };
-  if (lower.includes('/mi')) return { kind: 'pace', value, unit: '/mi', distanceM: 1609.34 };
-  if (lower.includes('/km')) return { kind: 'pace', value, unit: '/km', distanceM: 1000 };
-  return { kind: 'number', value, unit, distanceM: 0 };
+  const pace = customPaceUnit(sys.referenceUnit);
+  if (pace) return { kind: 'pace', value, ...pace };
+  return { kind: 'number', value, unit: sys.referenceUnit ?? '', distanceM: 0 };
 }
 
 /** A zone whose upper bound is open (the last power zone, stored with a high of 200%+). */

@@ -1,39 +1,43 @@
 @if (showCancelRecurringChoice) {
   <app-modal-shell
+    #choiceModal
     size="sm"
     data-testid="recurring-cancel-dialog"
     [title]="'CLUB_SESSIONS.RECURRING_CANCEL_DIALOG_TITLE' | translate"
     (closed)="closeCancelRecurringChoice.emit()"
   >
-    <p class="cd-text">{{ 'CLUB_SESSIONS.RECURRING_EDIT_PART_OF_SERIES' | translate }}</p>
-    <div class="cd-choices">
-      <button
-        type="button"
-        class="cd-choice"
-        (click)="cancelThisOnly.emit()"
-        data-testid="btn-cancel-this-only"
-      >
-        {{ 'CLUB_SESSIONS.RECURRING_CANCEL_THIS_ONLY' | translate }}
-      </button>
-      <button
-        type="button"
-        class="cd-choice"
-        (click)="cancelAllFuture.emit()"
-        data-testid="btn-cancel-all-future"
-      >
-        {{ 'CLUB_SESSIONS.RECURRING_CANCEL_ALL_FUTURE' | translate }}
-      </button>
+    <div class="modal-stack">
+      <p class="cd-text">{{ 'CLUB_SESSIONS.RECURRING_EDIT_PART_OF_SERIES' | translate }}</p>
+      <div class="cd-choices">
+        <button
+          type="button"
+          class="modal-option"
+          (click)="cancelThisOnly.emit()"
+          data-testid="btn-cancel-this-only"
+        >
+          {{ 'CLUB_SESSIONS.RECURRING_CANCEL_THIS_ONLY' | translate }}
+        </button>
+        <button
+          type="button"
+          class="modal-option"
+          (click)="cancelAllFuture.emit()"
+          data-testid="btn-cancel-all-future"
+        >
+          {{ 'CLUB_SESSIONS.RECURRING_CANCEL_ALL_FUTURE' | translate }}
+        </button>
+      </div>
     </div>
-    <div modal-footer class="cd-footer">
+    <div modal-footer>
       <button
         type="button"
-        class="btn-ghost-danger small cd-delete"
+        class="btn-ghost"
         (click)="requestDeleteSeries.emit()"
         data-testid="btn-delete-series"
       >
         {{ 'CLUB_SESSIONS.DELETE_SERIES' | translate }}
       </button>
-      <button type="button" class="btn-ghost-neutral" (click)="closeCancelRecurringChoice.emit()">
+      <span class="modal-footer-spacer"></span>
+      <button type="button" class="btn-ghost-neutral" (click)="choiceModal.dismiss()">
         {{ 'CLUB_SESSIONS.RECURRING_CANCEL_GO_BACK' | translate }}
       </button>
     </div>
@@ -42,7 +46,9 @@
 
 @if (showCancelConfirm && cancelTargetSession) {
   <app-modal-shell
+    #cancelModal
     size="sm"
+    role="alertdialog"
     data-testid="cancel-confirm-modal"
     [title]="
       (cancelMode === 'all'
@@ -52,39 +58,46 @@
     "
     (closed)="onCloseCancelConfirm()"
   >
-    <p class="cd-text">
-      {{
-        (cancelMode === 'all'
-          ? 'CLUB_SESSIONS.CANCEL_ALL_FUTURE_BODY'
-          : 'CLUB_SESSIONS.CANCEL_SINGLE_BODY'
-        ) | translate: { title: cancelTargetSession.title }
-      }}
-    </p>
-    <p class="cd-note">{{ 'CLUB_SESSIONS.CANCEL_WARNING' | translate }}</p>
-    <label class="cd-field">
-      <span class="cd-label">
-        {{ 'CLUB_SESSIONS.CANCEL_REASON_LABEL' | translate }}
-        <span class="cd-optional">{{ 'CLUB_SESSIONS.FORM_OPTIONAL' | translate }}</span>
-      </span>
-      <textarea
-        [(ngModel)]="cancelReason"
-        [placeholder]="'CLUB_SESSIONS.FORM_PLACEHOLDER_CANCEL_REASON' | translate"
-        rows="2"
-        data-testid="cancel-reason-textarea"
-      ></textarea>
-    </label>
-    <div modal-footer class="cd-footer">
+    <div class="modal-stack">
+      <p class="cd-text">
+        {{
+          (cancelMode === 'all'
+            ? 'CLUB_SESSIONS.CANCEL_ALL_FUTURE_BODY'
+            : 'CLUB_SESSIONS.CANCEL_SINGLE_BODY'
+          ) | translate: { title: cancelTargetSession.title }
+        }}
+      </p>
+      <p class="modal-notice modal-notice--info">
+        {{ 'CLUB_SESSIONS.CANCEL_WARNING' | translate }}
+      </p>
+      <label class="modal-field">
+        <span class="modal-label">
+          {{ 'CLUB_SESSIONS.CANCEL_REASON_LABEL' | translate }}
+          <span class="cd-optional">{{ 'CLUB_SESSIONS.FORM_OPTIONAL' | translate }}</span>
+        </span>
+        <textarea
+          [(ngModel)]="cancelReason"
+          [placeholder]="'CLUB_SESSIONS.FORM_PLACEHOLDER_CANCEL_REASON' | translate"
+          rows="2"
+          data-testid="cancel-reason-textarea"
+        ></textarea>
+      </label>
       @if (cancelMode === 'single') {
-        <button
-          type="button"
-          class="btn-ghost-danger small cd-delete"
-          (click)="requestDeleteSingle.emit()"
-          data-testid="btn-delete-single"
-        >
-          {{ 'CLUB_SESSIONS.DELETE_PERMANENTLY' | translate }}
-        </button>
+        <div class="cd-alt">
+          <span class="modal-hint">{{ 'CLUB_SESSIONS.DELETE_SECTION_LABEL' | translate }}</span>
+          <button
+            type="button"
+            class="btn-ghost small"
+            (click)="requestDeleteSingle.emit()"
+            data-testid="btn-delete-single"
+          >
+            {{ 'CLUB_SESSIONS.DELETE_PERMANENTLY' | translate }}
+          </button>
+        </div>
       }
-      <button type="button" class="btn-secondary" (click)="onCloseCancelConfirm()">
+    </div>
+    <div modal-footer>
+      <button type="button" class="btn-ghost-neutral" (click)="cancelModal.dismiss()">
         {{ 'CLUB_SESSIONS.BTN_GO_BACK' | translate }}
       </button>
       <button
@@ -106,7 +119,9 @@
 
 @if (showDeleteConfirm && deleteTargetSession) {
   <app-modal-shell
+    #deleteModal
     size="sm"
+    role="alertdialog"
     data-testid="delete-confirm-modal"
     [title]="
       (deleteMode === 'series'
@@ -116,22 +131,27 @@
     "
     (closed)="closeDeleteConfirm.emit()"
   >
-    <p class="cd-text">
-      {{
-        (deleteMode === 'series'
-          ? 'CLUB_SESSIONS.DELETE_SERIES_BODY'
-          : 'CLUB_SESSIONS.DELETE_SESSION_BODY'
-        ) | translate: { title: deleteTargetSession.title }
-      }}
-    </p>
-    <p class="cd-note cd-note--danger">{{ 'CLUB_SESSIONS.DELETE_WARNING' | translate }}</p>
-    <div modal-footer class="cd-footer">
-      <button type="button" class="btn-secondary" (click)="closeDeleteConfirm.emit()">
+    <div class="modal-stack">
+      <p class="cd-text">
+        {{
+          (deleteMode === 'series'
+            ? 'CLUB_SESSIONS.DELETE_SERIES_BODY'
+            : 'CLUB_SESSIONS.DELETE_SESSION_BODY'
+          ) | translate: { title: deleteTargetSession.title }
+        }}
+      </p>
+      <p class="modal-notice modal-notice--danger">
+        {{ 'CLUB_SESSIONS.DELETE_WARNING' | translate }}
+      </p>
+    </div>
+    <div modal-footer>
+      <button type="button" class="btn-ghost-neutral" (click)="deleteModal.dismiss()">
         {{ 'CLUB_SESSIONS.BTN_GO_BACK' | translate }}
       </button>
       <button
         type="button"
         class="btn-danger"
+        cdkFocusInitial
         (click)="confirmDelete.emit()"
         data-testid="btn-confirm-delete"
       >

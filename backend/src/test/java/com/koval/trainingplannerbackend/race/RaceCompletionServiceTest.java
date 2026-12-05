@@ -1,6 +1,7 @@
 package com.koval.trainingplannerbackend.race;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.koval.trainingplannerbackend.config.exceptions.ExternalServiceException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -8,6 +9,7 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.ai.chat.client.ChatClient;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -18,15 +20,17 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Unit tests for RaceCompletionService's lenient handling of AI responses:
- * - JSON extraction from markdown code fences
+ * Unit tests for RaceCompletionService:
+ * - web search first, model knowledge only when the search finds nothing
+ * - JSON extraction from markdown code fences or surrounding prose
  * - Unknown enum values tolerated (READ_UNKNOWN_ENUM_VALUES_AS_NULL)
- * - Unparseable responses fall back to the unmodified race
+ * - Nothing found anywhere fails (502) instead of answering with an untouched race
  */
 class RaceCompletionServiceTest {
 
     private ChatClient chatClient;
     private RaceService raceService;
+    private WebSearchRaceService webSearch;
     private RaceCompletionService service;
     private Race existing;
 
@@ -34,13 +38,39 @@ class RaceCompletionServiceTest {
     void setup() {
         chatClient = mock(ChatClient.class, RETURNS_DEEP_STUBS);
         raceService = mock(RaceService.class);
-        service = new RaceCompletionService(chatClient, raceService, new ObjectMapper());
+        webSearch = mock(WebSearchRaceService.class);
+        service = new RaceCompletionService(chatClient, webSearch, raceService, new ObjectMapper());
 
         existing = new Race();
         existing.setId("race-1");
         existing.setTitle("Ironman Nice");
         when(raceService.getRaceById("race-1")).thenReturn(existing);
         when(raceService.updateRace(eq("race-1"), any(Race.class))).thenAnswer(inv -> inv.getArgument(1));
+        // Default: the web search finds nothing (its error fallback is a title-only race).
+        Race titleOnly = new Race();
+        titleOnly.setTitle("Ironman Nice");
+        when(webSearch.searchRaceDetails("Ironman Nice")).thenReturn(titleOnly);
+    }
+
+    @Test
+    @DisplayName("Web search result is applied without renaming the race or asking the model")
+    void completeRaceDetails_givenWebSearchHit_appliesItAndKeepsTitle() {
+        Race found = new Race();
+        found.setTitle("IRONMAN France Nice");
+        found.setSport("TRIATHLON");
+        found.setScheduledDate("2027-06-27");
+        when(webSearch.searchRaceDetails("Ironman Nice")).thenReturn(found);
+
+        service.completeRaceDetails("race-1");
+
+        ArgumentCaptor<Race> captor = ArgumentCaptor.forClass(Race.class);
+        verify(raceService).updateRace(eq("race-1"), captor.capture());
+        assertThat(captor.getValue().getScheduledDate()).isEqualTo("2027-06-27");
+        assertThat(captor.getValue().getSport()).isEqualTo("TRIATHLON");
+        assertThat(captor.getValue().getTitle()).isNull();
+        // The cached search result must not be mutated.
+        assertThat(found.getTitle()).isEqualTo("IRONMAN France Nice");
+        verify(chatClient, never()).prompt();
     }
 
     private void aiResponds(String content) {
@@ -67,10 +97,10 @@ class RaceCompletionServiceTest {
     }
 
     @Test
-    @DisplayName("Parses raw JSON without a code fence")
+    @DisplayName("Parses JSON surrounded by prose, without a code fence")
     void completeRaceDetails_givenRawJson_appliesUpdate() {
         aiResponds("""
-                {"sport": "CYCLING", "location": "Bedoin"}
+                Sure! {"sport": "CYCLING", "location": "Bedoin"} Hope this helps.
                 """);
 
         service.completeRaceDetails("race-1");
@@ -116,25 +146,22 @@ class RaceCompletionServiceTest {
     }
 
     @Test
-    @DisplayName("Unparseable response returns the original race without updating")
-    void completeRaceDetails_givenGarbageResponse_returnsOriginalRace() {
+    @DisplayName("Unparseable response fails instead of returning the untouched race")
+    void completeRaceDetails_givenGarbageResponse_throws() {
         aiResponds("Sorry, I could not find any information about this race.");
 
-        Race result = service.completeRaceDetails("race-1");
-
-        assertThat(result).isSameAs(existing);
+        assertThatThrownBy(() -> service.completeRaceDetails("race-1"))
+                .isInstanceOf(ExternalServiceException.class);
         verify(raceService, never()).updateRace(anyString(), any(Race.class));
     }
 
     @Test
-    @DisplayName("Null AI response returns the race after a no-op merge")
-    void completeRaceDetails_givenNullResponse_doesNotFail() {
+    @DisplayName("Null AI response fails instead of a no-op merge")
+    void completeRaceDetails_givenNullResponse_throws() {
         aiResponds(null);
 
-        Race result = service.completeRaceDetails("race-1");
-
-        // extractJson maps null to "{}", which parses as an empty update.
-        verify(raceService).updateRace(eq("race-1"), any(Race.class));
-        assertThat(result).isNotNull();
+        assertThatThrownBy(() -> service.completeRaceDetails("race-1"))
+                .isInstanceOf(ExternalServiceException.class);
+        verify(raceService, never()).updateRace(anyString(), any(Race.class));
     }
 }

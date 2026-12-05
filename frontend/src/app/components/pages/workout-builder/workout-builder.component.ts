@@ -11,10 +11,11 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AsyncPipe } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { combineLatest, filter, map, take } from 'rxjs';
+import { BehaviorSubject, catchError, combineLatest, map, of, take } from 'rxjs';
 import { Training } from '../../../models/training.model';
 import { TrainingService } from '../../../services/training.service';
 import { ErrorToastService } from '../../../services/error-toast.service';
+import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
 import { BuilderStateService } from './builder-state.service';
 import { BuilderUnitsService } from './builder-units.service';
 import { BuilderHeaderComponent } from './builder-header/builder-header.component';
@@ -63,6 +64,7 @@ export class WorkoutBuilderComponent implements OnInit {
   private trainingService = inject(TrainingService);
   private destroyRef = inject(DestroyRef);
   private toast = inject(ErrorToastService);
+  private confirmDialog = inject(ConfirmDialogService);
   private translate = inject(TranslateService);
   private cdr = inject(ChangeDetectorRef);
   private state = inject(BuilderStateService);
@@ -74,6 +76,9 @@ export class WorkoutBuilderComponent implements OnInit {
   saving = false;
   private trainingId: string | null = null;
   private savedSnapshot = this.snapshot();
+
+  /** True while the workout being edited loads (the page shows a skeleton meanwhile). */
+  readonly editLoading$ = new BehaviorSubject<boolean>(false);
 
   readonly vm$ = combineLatest([
     this.state.blocks$,
@@ -111,15 +116,17 @@ export class WorkoutBuilderComponent implements OnInit {
     if (!id) return;
     this.trainingId = id;
     this.isEditing = true;
-    this.trainingService.loadTrainings();
-    this.trainingService.trainings$
+    this.editLoading$.next(true);
+    this.trainingService
+      .loadTrainings()
       .pipe(
-        map((trainings) => trainings.find((t) => t.id === id)),
-        filter((t): t is Training => !!t),
-        take(1),
+        map((trainings): Training | null => trainings.find((t) => t.id === id) ?? null),
+        catchError(() => of(null)),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((t) => {
+        this.editLoading$.next(false);
+        if (!t) return;
         this.state.load(
           {
             title: t.title,
@@ -186,11 +193,14 @@ export class WorkoutBuilderComponent implements OnInit {
     return this.snapshot() !== this.savedSnapshot;
   }
 
-  /** Used by the route's canDeactivate guard. */
-  confirmLeave(): boolean {
-    return (
-      !this.hasUnsavedChanges() || window.confirm(this.translate.instant('BUILDER.LEAVE_CONFIRM'))
-    );
+  /** Used by the route's canDeactivate guard: asks in-app before discarding unsaved changes. */
+  confirmLeave(): boolean | Promise<boolean> {
+    if (!this.hasUnsavedChanges()) return true;
+    return this.confirmDialog.ask({
+      message: this.translate.instant('BUILDER.LEAVE_CONFIRM'),
+      confirmLabel: this.translate.instant('COMMON.LEAVE'),
+      danger: true,
+    });
   }
 
   @HostListener('window:beforeunload', ['$event'])

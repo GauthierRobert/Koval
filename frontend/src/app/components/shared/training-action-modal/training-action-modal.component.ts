@@ -5,74 +5,47 @@ import {
   EventEmitter,
   inject,
   Input,
-  NgZone,
   OnChanges,
   Output,
   SimpleChanges,
-  HostListener,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { A11yModule } from '@angular/cdk/a11y';
-import {
-  BehaviorSubject,
-  catchError,
-  combineLatest,
-  map,
-  Observable,
-  of,
-  startWith,
-  switchMap,
-  take,
-} from 'rxjs';
-import { AIActionService } from '../../../services/ai-action.service';
+import { BehaviorSubject, Observable, take } from 'rxjs';
 import { ClubGroup, ClubService, GroupLinkedTraining } from '../../../services/club.service';
-import { ClubSessionService } from '../../../services/club-session.service';
-import { ZoneService } from '../../../services/zone.service';
-import { ZoneSystem } from '../../../services/zone';
 import { TrainingService } from '../../../services/training.service';
 import { Training, SPORT_OPTIONS, SportFilter } from '../../../models/training.model';
-import { CalendarService } from '../../../services/calendar.service';
-import { CoachService } from '../../../services/coach.service';
 import { User } from '../../../services/auth.service';
+import { ModalShellComponent } from '../modal-shell/modal-shell.component';
 import { AiPromptFormComponent } from './ai-prompt-form/ai-prompt-form.component';
 import { TrainingSearchListComponent } from './training-search-list/training-search-list.component';
 import { AthleteTagSelectorComponent } from './athlete-tag-selector/athlete-tag-selector.component';
+import { ScheduleDateFieldComponent } from './schedule-date-field/schedule-date-field.component';
 import { TrainingActionMode } from './training-action-mode.type';
 import {
   canLinkTraining as canLinkTrainingFn,
   getLoadingLabel,
   getModalTitle,
+  getSessionSubtitle,
   getSubmitLabel,
-  membersToAthletes,
   sessionAvailableGroups as sessionAvailableGroupsFn,
   sessionShowNoGroupOption as sessionShowNoGroupOptionFn,
   toggleTagSelection,
 } from './training-action-modal.helpers';
 import {
+  injectSubmitDeps,
   submitAi as submitAiFlow,
   submitSelect as submitSelectFlow,
-  SubmitDeps,
 } from './training-action-modal.submit';
+import {
+  createTrainingActionVm,
+  OpenContext,
+  TrainingActionVm,
+} from './training-action-modal.data';
 import { toDateKey } from '../../../utils/date.utils';
 
-export type { TrainingActionMode };
-
-/** Async data feeding the modal template, re-derived each time the modal opens. */
-export interface TrainingActionVm {
-  trainings: Training[];
-  groups: ClubGroup[];
-  athletes: User[];
-  tags: string[];
-  zoneSystems: ZoneSystem[];
-  selectedZoneSystemId: string;
-}
-
-interface OpenContext {
-  clubId?: string;
-  mode: TrainingActionMode;
-}
+export type { TrainingActionMode, TrainingActionVm };
 
 @Component({
   selector: 'app-training-action-modal',
@@ -81,10 +54,11 @@ interface OpenContext {
     CommonModule,
     FormsModule,
     TranslatePipe,
-    A11yModule,
+    ModalShellComponent,
     AiPromptFormComponent,
     TrainingSearchListComponent,
     AthleteTagSelectorComponent,
+    ScheduleDateFieldComponent,
   ],
   templateUrl: './training-action-modal.component.html',
   styleUrl: './training-action-modal.component.css',
@@ -107,25 +81,23 @@ export class TrainingActionModalComponent implements OnChanges {
   @Output() closed = new EventEmitter<void>();
   @Output() completed = new EventEmitter<{ success: boolean; content?: string }>();
 
-  private aiActionService = inject(AIActionService);
   private clubService = inject(ClubService);
-  private clubSessionService = inject(ClubSessionService);
-  private zoneService = inject(ZoneService);
   private trainingService = inject(TrainingService);
-  private calendarService = inject(CalendarService);
-  private coachService = inject(CoachService);
-  private ngZone = inject(NgZone);
   private translate = inject(TranslateService);
   private cdr = inject(ChangeDetectorRef);
+  private readonly submitDeps = injectSubmitDeps();
 
-  // Tab state
+  // Tab state; the strip lists "Select existing" first (the common case)
   tab: 'ai' | 'select' = 'ai';
+  readonly tabs = [
+    { id: 'select', label: 'TRAINING_ACTION.TAB_SELECT_EXISTING' },
+    { id: 'ai', label: 'TRAINING_ACTION.TAB_CREATE_WITH_AI' },
+  ] as const;
 
   // AI generation fields
   prompt = '';
   selectedSport: SportFilter = 'CYCLING';
   selectedGroupId = '';
-  readonly sports = ['CYCLING', 'RUNNING', 'SWIMMING'];
   readonly sportOptions = SPORT_OPTIONS;
 
   // Select existing fields
@@ -149,60 +121,17 @@ export class TrainingActionModalComponent implements OnChanges {
   /** Zone system explicitly picked by the user; null falls back to the sport's default. */
   private readonly zoneOverride$ = new BehaviorSubject<string | null>(null);
 
-  private readonly groups$: Observable<ClubGroup[]> = this.openContext$.pipe(
-    switchMap((ctx) => (ctx?.clubId ? this.clubService.groups$ : of([] as ClubGroup[]))),
-  );
-
-  private readonly athletes$: Observable<User[]> = this.openContext$.pipe(
-    switchMap((ctx) =>
-      ctx?.clubId && ctx.mode === 'group-assign'
-        ? combineLatest([this.clubService.members$, this.clubService.groups$]).pipe(
-            map(([members, groups]) => membersToAthletes(members, groups)),
-          )
-        : of([] as User[]),
-    ),
-  );
-
-  private readonly tags$: Observable<string[]> = this.openContext$.pipe(
-    switchMap((ctx) =>
-      ctx?.clubId && ctx.mode === 'group-assign'
-        ? this.clubService.groups$.pipe(map((groups) => groups.map((g) => g.name)))
-        : of([] as string[]),
-    ),
-  );
-
-  private readonly zoneState$ = combineLatest([
-    this.openContext$.pipe(
-      switchMap((ctx) =>
-        ctx
-          ? this.zoneService.getMyZoneSystems().pipe(
-              // HTTP errors are surfaced by the error interceptor; fall back to no zone systems.
-              catchError(() => of([] as ZoneSystem[])),
-              startWith([] as ZoneSystem[]),
-            )
-          : of([] as ZoneSystem[]),
-      ),
-    ),
+  readonly vm$: Observable<TrainingActionVm> = createTrainingActionVm(
+    this.openContext$,
     this.sport$,
     this.zoneOverride$,
-  ]).pipe(
-    map(([systems, sport, override]) => {
-      const zoneSystems = systems.filter((z) => z.sportType === sport);
-      const fallback = zoneSystems.find((z) => z.defaultForSport)?.id ?? '';
-      return { zoneSystems, selectedZoneSystemId: override ?? fallback };
-    }),
   );
-
-  readonly vm$: Observable<TrainingActionVm> = combineLatest({
-    trainings: this.trainingService.trainings$,
-    groups: this.groups$,
-    athletes: this.athletes$,
-    tags: this.tags$,
-    zone: this.zoneState$,
-  }).pipe(map(({ zone, ...rest }) => ({ ...rest, ...zone })));
 
   get modalTitle(): string {
     return getModalTitle(this.mode, this.translate);
+  }
+  get modalSubtitle(): string {
+    return this.mode === 'session' ? getSessionSubtitle(this.sessionInfo, this.translate) : '';
   }
   get submitLabel(): string {
     return getSubmitLabel(this.mode, this.tab, this.selectedAthleteIds.length, this.translate);
@@ -211,9 +140,6 @@ export class TrainingActionModalComponent implements OnChanges {
     return getLoadingLabel(this.mode, this.tab, this.translate);
   }
 
-  get showSessionBanner(): boolean {
-    return this.mode === 'session' && !!this.sessionInfo;
-  }
   get showDatePicker(): boolean {
     return this.mode !== 'session';
   }
@@ -328,21 +254,6 @@ export class TrainingActionModalComponent implements OnChanges {
     }
   }
 
-  /** One-click dates for the date field: today, tomorrow, next Monday. */
-  get dateShortcuts(): { key: string; date: string }[] {
-    const day = (offset: number) => {
-      const d = new Date();
-      d.setDate(d.getDate() + offset);
-      return toDateKey(d);
-    };
-    const dow = new Date().getDay();
-    return [
-      { key: 'TRAINING_ACTION.DATE_TODAY', date: day(0) },
-      { key: 'TRAINING_ACTION.DATE_TOMORROW', date: day(1) },
-      { key: 'TRAINING_ACTION.DATE_NEXT_MONDAY', date: day(dow === 0 ? 1 : 8 - dow) },
-    ];
-  }
-
   setTab(tab: 'ai' | 'select'): void {
     this.tab = tab;
     this.errorMessage = '';
@@ -395,30 +306,13 @@ export class TrainingActionModalComponent implements OnChanges {
     }
   }
 
+  /** Called by the shell once the user dismissed it (X, Escape, backdrop, swipe, back). */
   close(): void {
     if (this.loading) return;
     this.closed.emit();
   }
 
-  @HostListener('document:keydown.escape')
-  onEscapeKey(): void {
-    if (this.isOpen && !this.loading) {
-      this.close();
-    }
-  }
-
   // --- Private ---
-
-  private get submitDeps(): SubmitDeps {
-    return {
-      aiActionService: this.aiActionService,
-      clubSessionService: this.clubSessionService,
-      calendarService: this.calendarService,
-      coachService: this.coachService,
-      translate: this.translate,
-      ngZone: this.ngZone,
-    };
-  }
 
   private get submitCallbacks() {
     return {

@@ -32,7 +32,6 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -161,19 +160,14 @@ public class McpContextTools {
 
     /**
      * Gather every zone system that governs the subject's training: the ones they own (self-coached
-     * athletes / coaches) plus the ones inherited from their coaches. Deduped by id, owned first.
+     * athletes / coaches), the ones inherited from their coaches and from their club coaches.
+     * Deduped by id, owned first — the same list as {@code GET /api/zones/my-zones}.
      * Each view carries the full zone bounds so the caller can classify a measured value against
      * the subject's reference values without a separate lookup.
      */
     private List<ZoneSystemView> resolveZoneSystems(String subjectId) {
-        Map<String, ZoneSystem> byId = new LinkedHashMap<>();
-        for (ZoneSystem zs : zoneSystemService.getZoneSystemsForCoach(subjectId)) {
-            byId.putIfAbsent(zs.getId(), zs);
-        }
-        for (ZoneSystem zs : zoneSystemService.getZoneSystemsForAthlete(subjectId)) {
-            byId.putIfAbsent(zs.getId(), zs);
-        }
-        return byId.values().stream().map(ZoneSystemView::from).toList();
+        return zoneSystemService.getAccessibleZoneSystems(subjectId).stream()
+                .map(ZoneSystemView::from).toList();
     }
 
     @Tool(description = "Save YOUR own context as structured sections (section title → markdown). "

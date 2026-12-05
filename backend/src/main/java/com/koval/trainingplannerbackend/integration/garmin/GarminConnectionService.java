@@ -5,6 +5,7 @@ import com.koval.trainingplannerbackend.auth.User;
 import com.koval.trainingplannerbackend.auth.UserRepository;
 import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
 import com.koval.trainingplannerbackend.config.exceptions.ValidationException;
+import com.koval.trainingplannerbackend.integration.sync.WorkoutSyncDispatcher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -21,13 +22,16 @@ public class GarminConnectionService {
     private final GarminOAuthService oauthService;
     private final AccountLinkingService accountLinkingService;
     private final UserRepository userRepository;
+    private final WorkoutSyncDispatcher workoutSyncDispatcher;
 
     public GarminConnectionService(GarminOAuthService oauthService,
                                    AccountLinkingService accountLinkingService,
-                                   UserRepository userRepository) {
+                                   UserRepository userRepository,
+                                   WorkoutSyncDispatcher workoutSyncDispatcher) {
         this.oauthService = oauthService;
         this.accountLinkingService = accountLinkingService;
         this.userRepository = userRepository;
+        this.workoutSyncDispatcher = workoutSyncDispatcher;
     }
 
     /** Exchanges the code ({@code state} already verified by the caller) and links the account. */
@@ -57,7 +61,11 @@ public class GarminConnectionService {
         if (enabled && !GarminOAuthService.isConnected(user)) {
             throw new ValidationException("Garmin is not connected for this user", "GARMIN_NOT_CONNECTED");
         }
+        boolean switchedOn = enabled && !Boolean.TRUE.equals(user.getGarminAutoPushWorkouts());
         user.setGarminAutoPushWorkouts(enabled);
-        return userRepository.save(user);
+        User saved = userRepository.save(user);
+        // Push the coming weeks at once instead of waiting for each workout to change.
+        if (switchedOn) workoutSyncDispatcher.syncUpcomingAsync(userId, GarminWorkoutSyncProvider.PROVIDER_ID);
+        return saved;
     }
 }

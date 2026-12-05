@@ -16,6 +16,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -74,11 +75,11 @@ class SuuntoWorkoutSyncProviderTest {
     }
 
     @Test
-    void push_serviceThrows_returnsEmpty() {
+    void push_serviceThrows_propagatesForTheExecutorToRecord() {
         when(guideService.pushTraining(any(), any(), any(), anyString()))
                 .thenThrow(new IllegalStateException("boom"));
 
-        assertEquals(Optional.empty(), provider.push(athlete, payload));
+        assertThrows(IllegalStateException.class, () -> provider.push(athlete, payload));
     }
 
     @Test
@@ -91,10 +92,10 @@ class SuuntoWorkoutSyncProviderTest {
     }
 
     @Test
-    void delete_swallowsErrors() {
+    void delete_errorsPropagateSoTheDeleteIsRetried() {
         org.mockito.Mockito.doThrow(new IllegalStateException("boom"))
                 .when(guideService).deleteTraining(athlete, "ref");
 
-        provider.delete(athlete, payload, "ref"); // must not throw
+        assertThrows(IllegalStateException.class, () -> provider.delete(athlete, payload, "ref"));
     }
 }

@@ -108,6 +108,22 @@
   white-space: nowrap;
 }
 
+.member-skeleton__avatar {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-circle);
+}
+
+.member-skeleton__who {
+  flex: 1;
+  max-width: 280px;
+}
+
+.member-skeleton__sub {
+  width: 60%;
+}
+
 /* Member row: who | groups | role | remove */
 .member {
   display: grid;
@@ -233,13 +249,7 @@
   margin: 0;
   font-size: var(--text-base);
   line-height: var(--leading-normal);
-  color: var(--text-muted);
-}
-
-.remove-confirm-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-sm);
+  color: var(--text-color);
 }
 
 /* ── Responsive ─────────────────────────────────────────── */

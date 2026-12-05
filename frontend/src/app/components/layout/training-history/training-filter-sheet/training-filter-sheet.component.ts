@@ -2,13 +2,11 @@ import {
   ChangeDetectionStrategy,
   Component,
   EventEmitter,
-  HostListener,
   inject,
   Input,
   Output,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { A11yModule } from '@angular/cdk/a11y';
+import { AsyncPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
@@ -23,16 +21,17 @@ import {
   FilterPillOption,
   FilterPillsComponent,
 } from '../../../shared/filter-pills/filter-pills.component';
+import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
 
 /**
  * Every secondary filter of the workout library (source, favorites, groups, type, tags).
- * Desktop: an inline section of the library panel. Phones: a bottom sheet — all pills wrap,
- * nothing scrolls sideways.
+ * A dialog on desktop, a bottom sheet on phones: all pills wrap, nothing scrolls sideways.
+ * Filters apply as they change; the primary button just closes and shows the result count.
  */
 @Component({
   selector: 'app-training-filter-sheet',
   standalone: true,
-  imports: [CommonModule, TranslatePipe, FilterPillsComponent, A11yModule],
+  imports: [AsyncPipe, TranslatePipe, FilterPillsComponent, ModalShellComponent],
   templateUrl: './training-filter-sheet.component.html',
   styleUrl: './training-filter-sheet.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -71,11 +70,6 @@ export class TrainingFilterSheetComponent {
     value: t,
     color: TRAINING_TYPE_COLORS[t] || 'var(--text-muted)',
   }));
-
-  @HostListener('document:keydown.escape')
-  onEscape(): void {
-    if (this.open) this.closed.emit();
-  }
 
   onContextChange(value: string | null): void {
     if (value) this.filterService.setContext(value);

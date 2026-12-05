@@ -9,6 +9,7 @@ import { of, throwError } from 'rxjs';
 import { PlanDetailPageComponent } from './plan-detail-page.component';
 import { PlanService } from '../../../../services/plan.service';
 import { ErrorToastService } from '../../../../services/error-toast.service';
+import { ConfirmDialogService } from '../../../shared/confirm-dialog/confirm-dialog.service';
 import { DayOfWeek, PlanDay, PlanWeek, TrainingPlan } from '../../../../models/plan.model';
 
 /**
@@ -58,6 +59,7 @@ describe('PlanDetailPageComponent — editing', () => {
           provide: PlanService,
           useValue: {
             selectedPlan$: of(null),
+            selectedPlanLoading$: of(false),
             progress$: of(null),
             analytics$: of(null),
             updatePlan,
@@ -138,6 +140,32 @@ describe('PlanDetailPageComponent — editing', () => {
 
     component.addWeek(plan);
     expect(saved().weeks.map((w) => w.weekNumber)).toEqual([1, 2]);
+  });
+
+  it('removing a week with workouts asks first and keeps it when the user cancels', async () => {
+    const ask = vi.spyOn(TestBed.inject(ConfirmDialogService), 'ask').mockResolvedValue(false);
+    const plan = makePlan(
+      [{ dayOfWeek: 'TUESDAY', trainingIds: ['bike-1'], scheduledWorkoutIds: [] }],
+      [{ weekNumber: 2, days: [] }],
+    );
+    component.onWeekAction(plan, plan.weeks[0], 'remove');
+    await Promise.resolve();
+    expect(ask).toHaveBeenCalledWith(expect.objectContaining({ danger: true }));
+    expect(updatePlan).not.toHaveBeenCalled();
+
+    ask.mockResolvedValue(true);
+    component.onWeekAction(plan, plan.weeks[0], 'remove');
+    await vi.waitFor(() => expect(updatePlan).toHaveBeenCalled());
+    expect(saved().weeks).toHaveLength(1);
+  });
+
+  it('removes an empty week without asking', async () => {
+    const ask = vi.spyOn(TestBed.inject(ConfirmDialogService), 'ask');
+    const plan = makePlan([], [{ weekNumber: 2, days: [] }]);
+    component.onWeekAction(plan, plan.weeks[1], 'remove');
+    await vi.waitFor(() => expect(updatePlan).toHaveBeenCalled());
+    expect(ask).not.toHaveBeenCalled();
+    expect(saved().weeks).toHaveLength(1);
   });
 
   it('moves a workout dragged to another week', () => {

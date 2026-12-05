@@ -1,52 +1,71 @@
 @if (isOpen) {
   <app-modal-shell
-    [title]="
-      ('SHARE_TRAINING.HEADING_SHARE' | translate) +
-      ' ' +
-      ('SHARE_TRAINING.HEADING_TRAINING' | translate)
-    "
+    #modal
+    [title]="'SHARE_TRAINING.TITLE' | translate"
+    [subtitle]="activeTraining?.title ?? ''"
     size="md"
+    [dismissible]="!saving"
     (closed)="close()"
   >
-    <div class="field">
-      <label>{{ 'SHARE_TRAINING.LABEL_TRAINING' | translate }}</label>
-      <select
-        [attr.aria-label]="'SHARE_TRAINING.LABEL_TRAINING' | translate"
-        [(ngModel)]="selectedTrainingId"
-        (ngModelChange)="onTrainingSelected()"
-      >
-        <option value="" disabled>
-          {{ 'SHARE_TRAINING.SELECT_TRAINING_PLACEHOLDER' | translate }}
-        </option>
-        @for (t of trainings$ | async; track t.id) {
-          <option [value]="t.id">{{ t.title }}</option>
-        }
-      </select>
-    </div>
+    <div class="modal-stack">
+      <div class="modal-field">
+        <label for="share-training-select">{{ 'SHARE_TRAINING.LABEL_TRAINING' | translate }}</label>
+        <select
+          id="share-training-select"
+          name="training"
+          cdkFocusInitial
+          [(ngModel)]="selectedTrainingId"
+          (ngModelChange)="onTrainingSelected()"
+        >
+          <option value="" disabled>
+            {{ 'SHARE_TRAINING.SELECT_TRAINING_PLACEHOLDER' | translate }}
+          </option>
+          @for (t of trainings$ | async; track t.id) {
+            <option [value]="t.id">{{ t.title }}</option>
+          }
+        </select>
+      </div>
 
-    @if (activeTraining) {
-      <div class="field">
-        <label>{{ 'SHARE_TRAINING.LABEL_SHARE_WITH_TAGS' | translate }}</label>
-        <div class="tag-selector">
-          @for (tag of availableTags; track tag.id) {
-            <span
-              class="tag-chip"
-              [class.selected]="selectedTagIds.includes(tag.id)"
-              (click)="toggleTag(tag)"
-              >{{ tag.name }}</span
-            >
+      @if (activeTraining) {
+        <div class="modal-field">
+          <span class="modal-label" id="share-groups-label">
+            {{ 'SHARE_TRAINING.LABEL_SHARE_WITH_TAGS' | translate }}
+          </span>
+          @if (availableTags.length > 0) {
+            <div class="chip-list" role="group" aria-labelledby="share-groups-label">
+              @for (tag of availableTags; track tag.id) {
+                <button
+                  type="button"
+                  class="chip"
+                  [attr.aria-pressed]="selectedTagIds.includes(tag.id)"
+                  (click)="toggleTag(tag)"
+                >
+                  {{ tag.name }}
+                </button>
+              }
+            </div>
+          } @else {
+            <p class="modal-notice">{{ 'SHARE_TRAINING.HINT_NO_TAGS' | translate }}</p>
           }
         </div>
-        @if (availableTags.length === 0) {
-          <div class="hint">
-            {{ 'SHARE_TRAINING.HINT_NO_TAGS' | translate }}
-          </div>
-        }
-      </div>
-    }
+      }
+    </div>
 
-    <button class="save-btn" (click)="save()" [disabled]="saving || !activeTraining">
-      {{ (saving ? 'SHARE_TRAINING.BTN_SAVING' : 'SHARE_TRAINING.BTN_SAVE') | translate }}
-    </button>
+    <div modal-footer>
+      <button type="button" class="btn-ghost-neutral" (click)="modal.dismiss()">
+        {{ 'COMMON.CANCEL' | translate }}
+      </button>
+      <button
+        type="button"
+        class="btn-primary"
+        [disabled]="saving || !activeTraining"
+        (click)="save()"
+      >
+        @if (saving) {
+          <span class="btn-spinner" aria-hidden="true"></span>
+        }
+        {{ (saving ? 'SHARE_TRAINING.BTN_SAVING' : 'SHARE_TRAINING.BTN_SAVE') | translate }}
+      </button>
+    </div>
   </app-modal-shell>
 }

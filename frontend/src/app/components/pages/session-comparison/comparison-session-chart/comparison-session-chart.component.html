@@ -1,0 +1,69 @@
+@let fit = fit$ | async;
+@let display = display$ | async;
+@let summary = summary$ | async;
+<article class="chart-card glass" [style.--series]="color">
+  <header class="chart-head">
+    <span class="letter" aria-hidden="true">{{ letter }}</span>
+    <div class="head-text">
+      <a class="title" [routerLink]="['/history', session.id]" [title]="session.title">{{
+        session.title
+      }}</a>
+      <span class="date">
+        {{ date }}
+        @if (isReference) {
+          · {{ 'SESSION_COMPARE.REFERENCE' | translate }}
+        }
+      </span>
+    </div>
+    @if (summary?.scopeKey; as scopeKey) {
+      <span class="ui-tag ui-tag--accent scope-tag" role="status">{{ scopeKey | translate }}</span>
+    }
+  </header>
+
+  @if (summary) {
+    <dl class="stats">
+      @for (stat of summary.stats; track stat.labelKey) {
+        <div class="stat">
+          <dt>{{ stat.labelKey | translate }}</dt>
+          <dd>
+            {{ stat.value }}
+            @if (stat.unit && stat.value !== '—') {
+              <small>{{ stat.unit }}</small>
+            }
+          </dd>
+        </div>
+      }
+    </dl>
+  }
+
+  <div class="chart-body">
+    @if (!fit || fit.loading) {
+      <div class="skeleton chart-skeleton" aria-hidden="true"></div>
+    } @else if (!fit.records.length) {
+      <div class="empty-state chart-empty">
+        <span aria-hidden="true">📉</span>
+        <span>{{ 'SESSION_COMPARE.NO_TIMELINE' | translate }}</span>
+      </div>
+    } @else if (display) {
+      <app-fit-timeseries-chart
+        [records]="fit.records"
+        [sportType]="sportType"
+        [zoneBlocks]="(zoneBlocks$ | async) ?? []"
+        [blockSummaries]="blocks"
+        [showBlocks]="display.blockMode !== 'raw'"
+        [zoneFilters]="display.zoneFilters"
+        [enableBrush]="true"
+        [showToggles]="false"
+        [showPrimary]="display.showPrimary"
+        [showSpeed]="display.showSpeed"
+        [showHR]="display.showHR"
+        [showCadence]="display.showCadence"
+        [showElevation]="false"
+        [showDrift]="display.showDrift"
+        [showTooltip]="true"
+        [compact]="true"
+        (selectionChange)="onSelectionChange($event)"
+      />
+    }
+  </div>
+</article>

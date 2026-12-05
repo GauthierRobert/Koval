@@ -6,10 +6,20 @@
       <p class="subtitle">{{ 'PLANS.PAGE_SUBTITLE' | translate }}</p>
     </div>
     @if (!showCreateForm) {
-      <button class="btn-create" (click)="toggleCreateForm()">
-        <span class="plus">+</span>
-        {{ 'PLANS.BTN_NEW_PLAN' | translate }}
-      </button>
+      <div class="header-actions">
+        <button
+          type="button"
+          class="btn-ghost-neutral"
+          data-testid="plan-from-text-btn"
+          (click)="showImportModal = true"
+        >
+          {{ 'PLANS.BTN_FROM_TEXT' | translate }}
+        </button>
+        <button class="btn-create" (click)="toggleCreateForm()">
+          <span class="plus">+</span>
+          {{ 'PLANS.BTN_NEW_PLAN' | translate }}
+        </button>
+      </div>
     }
   </div>
 
@@ -197,32 +207,33 @@
   </div>
 </div>
 
-<!-- Delete Confirmation Modal -->
+<!-- Delete confirmation -->
 @if (planToDelete) {
-  <div class="modal-backdrop" (click)="cancelDelete()" (appCloseOnEscape)="cancelDelete()">
-    <div
-      class="modal glass small-modal"
-      role="dialog"
-      cdkTrapFocus
-      cdkTrapFocusAutoCapture
-      aria-modal="true"
-      (click)="$event.stopPropagation()"
-    >
-      <div class="modal-header">
-        <h3>{{ 'PLANS.CONFIRM_DELETE_TITLE' | translate }}</h3>
-        <button class="close-btn" (click)="cancelDelete()">&times;</button>
-      </div>
-      <div class="modal-body">
-        <p class="confirm-text">{{ 'PLANS.CONFIRM_DELETE_BODY' | translate }}</p>
-        <div class="confirm-actions">
-          <button class="btn-secondary" (click)="cancelDelete()">
-            {{ 'COMMON.CANCEL' | translate }}
-          </button>
-          <button class="btn-danger" (click)="deletePlan()">
-            {{ 'PLANS.CONFIRM_DELETE_BTN' | translate }}
-          </button>
-        </div>
-      </div>
+  <app-modal-shell
+    #deleteModal
+    size="sm"
+    role="alertdialog"
+    [title]="'PLANS.CONFIRM_DELETE_TITLE' | translate"
+    [subtitle]="planToDelete.title"
+    (closed)="cancelDelete()"
+  >
+    <p class="confirm-text">{{ 'PLANS.CONFIRM_DELETE_BODY' | translate }}</p>
+    <div modal-footer>
+      <button type="button" class="btn-ghost-neutral" (click)="deleteModal.dismiss()">
+        {{ 'COMMON.CANCEL' | translate }}
+      </button>
+      <button type="button" class="btn-danger" cdkFocusInitial (click)="deletePlan()">
+        {{ 'PLANS.CONFIRM_DELETE_BTN' | translate }}
+      </button>
     </div>
-  </div>
+  </app-modal-shell>
+}
+
+<!-- Plan written as text -->
+@if (showImportModal) {
+  <app-notation-import-modal
+    mode="plan"
+    (closed)="showImportModal = false"
+    (planImported)="onPlanImported($event)"
+  />
 }

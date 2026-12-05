@@ -1,5 +1,6 @@
 package com.koval.trainingplannerbackend.auth;
 
+import com.koval.trainingplannerbackend.training.zone.ZoneSystemService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import org.springframework.http.ResponseEntity;
@@ -23,13 +24,16 @@ public class UserAccountController {
     private final UserResponseMapper userResponseMapper;
     private final JwtService jwtService;
     private final AuthPrincipalService principalService;
+    private final ZoneSystemService zoneSystemService;
 
     public UserAccountController(UserService userService, UserResponseMapper userResponseMapper,
-                                 JwtService jwtService, AuthPrincipalService principalService) {
+                                 JwtService jwtService, AuthPrincipalService principalService,
+                                 ZoneSystemService zoneSystemService) {
         this.userService = userService;
         this.userResponseMapper = userResponseMapper;
         this.jwtService = jwtService;
         this.principalService = principalService;
+        this.zoneSystemService = zoneSystemService;
     }
 
     private String generateJwtToken(User user) {
@@ -91,11 +95,13 @@ public class UserAccountController {
         return ResponseEntity.ok(Map.of("token", generateJwtToken(user)));
     }
 
-    public record ZoneReferenceRequest(String zoneSystemId, int value) {}
+    public record ZoneReferenceRequest(String zoneSystemId, @Positive int value) {}
 
+    /** Stores the caller's reference value for a CUSTOM zone system they can access. */
     @PatchMapping("/me/zone-reference")
-    public ResponseEntity<Void> setZoneReference(@RequestBody ZoneReferenceRequest request) {
+    public ResponseEntity<Void> setZoneReference(@RequestBody @Valid ZoneReferenceRequest request) {
         String userId = SecurityUtils.getCurrentUserId();
+        zoneSystemService.requireCustomReferenceTarget(request.zoneSystemId(), userId);
         userService.setCustomZoneReference(userId, request.zoneSystemId(), request.value());
         return ResponseEntity.ok().build();
     }

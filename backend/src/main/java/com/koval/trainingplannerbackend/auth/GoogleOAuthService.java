@@ -35,6 +35,12 @@ public class GoogleOAuthService {
 
     private final RestTemplate restTemplate = RestTemplates.withTimeouts();
 
+    /** True when the Google OAuth client id and secret are set. */
+    public boolean isConfigured() {
+        return clientId != null && !clientId.isBlank()
+                && clientSecret != null && !clientSecret.isBlank();
+    }
+
     public String getMobileCallbackUri() {
         return mobileCallbackUri;
     }

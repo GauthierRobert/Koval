@@ -258,8 +258,8 @@ test.describe('Club Engagement Toolkit', () => {
       .filter({ hasText: 'Comeback story' });
     await expect(card).toBeVisible({ timeout: 10_000 });
 
-    page.once('dialog', (d) => d.accept());
     await card.locator('.spotlight-action-link--danger').click();
+    await page.getByTestId('confirm-dialog-confirm').click();
 
     await expect(card).toHaveCount(0, { timeout: 5000 });
   });

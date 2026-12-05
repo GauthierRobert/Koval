@@ -4,6 +4,7 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { SportIconComponent } from '../../shared/sport-icon/sport-icon.component';
 import { TrainingFilterService } from '../../../services/training-filter.service';
+import { TrainingService } from '../../../services/training.service';
 import {
   SPORT_OPTIONS,
   SportFilter,
@@ -50,11 +51,14 @@ import { TrainingListItemComponent } from './training-list-item/training-list-it
 })
 export class TrainingHistoryComponent {
   private filterService = inject(TrainingFilterService);
+  private trainingService = inject(TrainingService);
   private historyService = inject(HistoryService);
   private route = inject(ActivatedRoute);
 
   /** "Create with AI" lives in the page (it owns the modal). */
   @Output() createWithAi = new EventEmitter<void>();
+  /** Opens the "import workouts from text" dialog. */
+  @Output() importWorkouts = new EventEmitter<void>();
 
   /** Highlight the row whose id is in the URL — the route is the source of truth. */
   activeTrainingId$ = this.route.paramMap.pipe(map((p) => p.get('id')));
@@ -63,6 +67,13 @@ export class TrainingHistoryComponent {
   activeSport$ = this.filterService.activeSportFilter$;
   search$ = this.filterService.search$;
   hasActiveFilters$ = this.filterService.hasActiveFilters$;
+
+  /** First load of the personal library: placeholders instead of the "no workouts" state. */
+  listLoading$ = combineLatest([
+    this.trainingService.trainingsLoading$,
+    this.trainingService.trainings$,
+    this.activeContext$,
+  ]).pipe(map(([loading, list, context]) => loading && !list.length && context === 'mine'));
 
   readonly sportOptions = SPORT_OPTIONS;
   filtersOpen = false;

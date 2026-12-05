@@ -9,14 +9,14 @@
     >
       <span class="byo-toggle__label">{{ 'SETTINGS.NOLIO_BYO_TITLE' | translate }}</span>
       @if (app.configured) {
-        <span class="byo-tag">{{ 'SETTINGS.NOLIO_BYO_IN_USE' | translate }}</span>
+        <span class="ui-tag ui-tag--accent">{{ 'SETTINGS.NOLIO_BYO_IN_USE' | translate }}</span>
       }
       <svg
         class="byo-chevron"
         [class.open]="expanded"
         viewBox="0 0 24 24"
-        width="14"
-        height="14"
+        width="16"
+        height="16"
         aria-hidden="true"
       >
         <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" />
@@ -25,7 +25,7 @@
 
     @if (expanded) {
       <div id="nolio-byo-panel" class="byo-panel">
-        <p class="byo-hint">
+        <p class="modal-hint byo-hint">
           {{
             (app.sharedAppAvailable
               ? 'SETTINGS.NOLIO_BYO_HINT'
@@ -42,7 +42,8 @@
               <code>{{ app.redirectUri }}</code>
               <button
                 type="button"
-                class="copy-btn"
+                class="btn-copy"
+                [class.copied]="copied === 'redirect'"
                 [attr.aria-label]="'SETTINGS.NOLIO_BYO_COPY_REDIRECT' | translate"
                 (click)="copy('redirect', app.redirectUri)"
               >
@@ -67,7 +68,8 @@
                 <code>{{ app.webhookUrl }}</code>
                 <button
                   type="button"
-                  class="copy-btn"
+                  class="btn-copy"
+                  [class.copied]="copied === 'webhook'"
                   [attr.aria-label]="'SETTINGS.NOLIO_BYO_COPY_WEBHOOK' | translate"
                   (click)="copy('webhook', app.webhookUrl)"
                 >
@@ -84,20 +86,21 @@
           <li>{{ 'SETTINGS.NOLIO_BYO_STEP_CONNECT' | translate }}</li>
         </ol>
 
-        <form class="byo-form" (ngSubmit)="save(app)">
-          <label class="byo-field">
-            <span>{{ 'SETTINGS.NOLIO_BYO_CLIENT_ID' | translate }}</span>
+        <form class="modal-stack" (ngSubmit)="save(app)">
+          <label class="modal-field">
+            <span class="modal-label">{{ 'SETTINGS.NOLIO_BYO_CLIENT_ID' | translate }}</span>
             <input
               name="clientId"
               type="text"
               autocomplete="off"
+              autocapitalize="off"
               spellcheck="false"
               maxlength="200"
               [(ngModel)]="clientId"
             />
           </label>
-          <label class="byo-field">
-            <span>{{ 'SETTINGS.NOLIO_BYO_CLIENT_SECRET' | translate }}</span>
+          <label class="modal-field">
+            <span class="modal-label">{{ 'SETTINGS.NOLIO_BYO_CLIENT_SECRET' | translate }}</span>
             <input
               name="clientSecret"
               type="password"
@@ -107,8 +110,8 @@
               [(ngModel)]="clientSecret"
             />
           </label>
-          <label class="byo-field">
-            <span>{{ 'SETTINGS.NOLIO_BYO_WEBHOOK_SECRET' | translate }}</span>
+          <label class="modal-field">
+            <span class="modal-label">{{ 'SETTINGS.NOLIO_BYO_WEBHOOK_SECRET' | translate }}</span>
             <input
               name="webhookSecret"
               type="password"
@@ -121,11 +124,13 @@
             />
           </label>
 
-          <p class="byo-note">{{ 'SETTINGS.NOLIO_BYO_RECONNECT_NOTE' | translate }}</p>
+          <p class="modal-notice modal-notice--info">
+            {{ 'SETTINGS.NOLIO_BYO_RECONNECT_NOTE' | translate }}
+          </p>
 
           <div class="byo-actions">
             @if (app.configured) {
-              <button type="button" class="btn-ghost" [disabled]="saving" (click)="remove()">
+              <button type="button" class="btn-ghost-danger" [disabled]="saving" (click)="remove()">
                 {{ 'COMMON.REMOVE' | translate }}
               </button>
             }

@@ -241,17 +241,22 @@
 <!-- ═══ Create club ═══ -->
 @if (isFormOpen) {
   <app-modal-shell
+    #createModal
     data-testid="create-club-modal"
-    size="sm"
+    size="md"
     [title]="'CLUBS_LIST.MODAL_CREATE_TITLE' | translate"
+    [dismissible]="!isSaving"
     (closed)="closeForm()"
   >
-    <form class="form" id="create-club-form" (ngSubmit)="save()">
-      <label class="field">
-        <span class="field__label">{{ 'CLUBS_LIST.FORM_LABEL_CLUB_NAME' | translate }}</span>
+    <form class="modal-stack" id="create-club-form" (ngSubmit)="save()">
+      <label class="modal-field">
+        <span class="modal-label">{{ 'CLUBS_LIST.FORM_LABEL_CLUB_NAME' | translate }}</span>
         <input
           type="text"
           name="name"
+          cdkFocusInitial
+          autocomplete="organization"
+          enterkeyhint="next"
           [(ngModel)]="form.name"
           [placeholder]="'CLUBS_LIST.FORM_PLACEHOLDER_CLUB_NAME' | translate"
           data-testid="form-club-name"
@@ -259,8 +264,8 @@
           required
         />
       </label>
-      <label class="field">
-        <span class="field__label">
+      <label class="modal-field">
+        <span class="modal-label">
           {{ 'CLUBS_LIST.FORM_LABEL_DESCRIPTION' | translate }}
           <span class="field__optional">{{ 'CLUBS_LIST.FORM_OPTIONAL' | translate }}</span>
         </span>
@@ -272,21 +277,22 @@
           rows="3"
         ></textarea>
       </label>
-      <label class="field">
-        <span class="field__label">
+      <label class="modal-field">
+        <span class="modal-label">
           {{ 'CLUBS_LIST.FORM_LABEL_LOCATION' | translate }}
           <span class="field__optional">{{ 'CLUBS_LIST.FORM_OPTIONAL' | translate }}</span>
         </span>
         <input
           type="text"
           name="location"
+          autocomplete="address-level2"
           [(ngModel)]="form.location"
           [placeholder]="'CLUBS_LIST.FORM_PLACEHOLDER_LOCATION' | translate"
           data-testid="form-club-location"
         />
       </label>
-      <fieldset class="field" data-testid="form-club-visibility">
-        <legend class="field__label">{{ 'CLUBS_LIST.FORM_LABEL_VISIBILITY' | translate }}</legend>
+      <fieldset class="modal-field" data-testid="form-club-visibility">
+        <legend>{{ 'CLUBS_LIST.FORM_LABEL_VISIBILITY' | translate }}</legend>
         <div class="vis-options">
           @for (v of visibilityOptions; track v.value) {
             <label class="vis-option" [class.is-selected]="form.visibility === v.value">
@@ -306,8 +312,13 @@
         </div>
       </fieldset>
     </form>
-    <div modal-footer class="modal-actions">
-      <button type="button" class="btn-secondary" (click)="closeForm()">
+    <div modal-footer>
+      <button
+        type="button"
+        class="btn-ghost-neutral"
+        [disabled]="isSaving"
+        (click)="createModal.dismiss()"
+      >
         {{ 'CLUBS_LIST.BTN_CANCEL' | translate }}
       </button>
       <button
@@ -328,27 +339,30 @@
 <!-- ═══ Join with an invite code ═══ -->
 @if (isCodeOpen) {
   <app-modal-shell
+    #codeModal
     size="sm"
     [title]="'CLUBS_LIST.MODAL_CODE_TITLE' | translate"
     (closed)="isCodeOpen = false"
   >
-    <form class="form" id="invite-code-form" (ngSubmit)="redeemCode()">
-      <label class="field">
-        <span class="field__label">{{ 'CLUBS_LIST.FORM_LABEL_CODE' | translate }}</span>
+    <form id="invite-code-form" (ngSubmit)="redeemCode()">
+      <label class="modal-field">
+        <span class="modal-label">{{ 'CLUBS_LIST.FORM_LABEL_CODE' | translate }}</span>
         <input
           type="text"
           name="code"
+          cdkFocusInitial
+          enterkeyhint="go"
           [(ngModel)]="inviteInput"
           [placeholder]="'CLUBS_LIST.FORM_PLACEHOLDER_CODE' | translate"
           autocomplete="off"
           autocapitalize="characters"
           spellcheck="false"
         />
-        <span class="field__hint">{{ 'CLUBS_LIST.FORM_HINT_CODE' | translate }}</span>
+        <span class="modal-hint">{{ 'CLUBS_LIST.FORM_HINT_CODE' | translate }}</span>
       </label>
     </form>
-    <div modal-footer class="modal-actions">
-      <button type="button" class="btn-secondary" (click)="isCodeOpen = false">
+    <div modal-footer>
+      <button type="button" class="btn-ghost-neutral" (click)="codeModal.dismiss()">
         {{ 'CLUBS_LIST.BTN_CANCEL' | translate }}
       </button>
       <button

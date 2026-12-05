@@ -8,35 +8,61 @@ import {
   Output,
   SimpleChanges,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { AsyncPipe, LowerCasePipe, NgTemplateOutlet } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { BehaviorSubject, combineLatest, Observable, of } from 'rxjs';
-import { catchError, map, switchMap } from 'rxjs/operators';
+import { catchError, distinctUntilChanged, map, startWith, switchMap } from 'rxjs/operators';
 import { ModalShellComponent } from '../modal-shell/modal-shell.component';
-import { SportIconComponent } from '../sport-icon/sport-icon.component';
 import {
   SessionComparisonService,
   SimilarSessionDto,
 } from '../../../services/session-comparison.service';
-import { SavedSession } from '../../../services/history.service';
 import { formatTimeText } from '../format/format.utils';
 import { uiLocale } from '../../../utils/locale.util';
+import {
+  MAX_COMPARED_SESSIONS,
+  SessionIdentity,
+  sessionIdentity,
+} from '../../pages/session-comparison/comparison.utils';
 
-interface PickerView {
-  similar: SimilarSessionDto[];
-  others: SimilarSessionDto[];
-  loading: boolean;
+/** The session everything is compared against. `SavedSession` fits this shape. */
+export interface ComparePickerAnchor {
+  id: string;
+  title: string;
+  sportType: string;
+  date: Date | string;
+  totalDuration: number;
 }
 
+export interface PickerCandidate {
+  id: string;
+  title: string;
+  date: string;
+  stats: string[];
+  similarity: number;
+  matchLevel: 'high' | 'medium' | 'low';
+}
+
+interface PickerView {
+  loading: boolean;
+  best: PickerCandidate[];
+  others: PickerCandidate[];
+  searching: boolean;
+}
+
+/** Candidates at or above this similarity are offered first as "best matches". */
+const BEST_MATCH_MIN = 60;
+const BEST_MATCH_COUNT = 5;
+
 /**
- * Picks 1-3 same-sport sessions to compare against an anchor. Sport is locked to the anchor.
- * Top section: similarity-ranked candidates from `/similar`. Bottom section: the rest of the
- * user's same-sport sessions surfaced via the same endpoint with a larger limit.
+ * Picks the sessions to compare with an anchor. Sport is locked to the anchor's; sessions
+ * already in the comparison are hidden. The selection tray shows each pick with the letter and
+ * colour it will have on the comparison page.
  */
 @Component({
   selector: 'app-session-picker-modal',
   standalone: true,
-  imports: [CommonModule, TranslatePipe, ModalShellComponent, SportIconComponent],
+  imports: [AsyncPipe, LowerCasePipe, NgTemplateOutlet, TranslatePipe, ModalShellComponent],
   templateUrl: './session-picker-modal.component.html',
   styleUrl: './session-picker-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -45,75 +71,132 @@ export class SessionPickerModalComponent implements OnChanges {
   private comparisonService = inject(SessionComparisonService);
 
   @Input() open = false;
-  @Input() anchor: SavedSession | null = null;
-
-  /** Max additional sessions selectable on top of the anchor (4 columns total). */
-  @Input() maxSelectable = 3;
+  @Input() anchor: ComparePickerAnchor | null = null;
+  /** Sessions already compared, reference first. Empty = a new comparison from the anchor. */
+  @Input() existingIds: string[] = [];
 
   @Output() closed = new EventEmitter<void>();
+  /** Full ordered id list of the resulting comparison (existing sessions first). */
   @Output() apply = new EventEmitter<string[]>();
 
-  private trigger$ = new BehaviorSubject<string | null>(null);
-  selected = new Set<string>();
+  private seed$ = new BehaviorSubject<string | null>(null);
+  readonly query$ = new BehaviorSubject<string>('');
 
-  view$: Observable<PickerView> = this.trigger$.pipe(
+  selected: PickerCandidate[] = [];
+  baseIds: string[] = [];
+  maxSelectable = MAX_COMPARED_SESSIONS - 1;
+  anchorIdentity: SessionIdentity = sessionIdentity(0);
+  anchorMeta = '';
+
+  private candidates$: Observable<{ loading: boolean; list: PickerCandidate[] }> = this.seed$.pipe(
+    distinctUntilChanged(),
     switchMap((seedId) => {
-      if (!seedId) return of<PickerView>({ similar: [], others: [], loading: false });
-      // Fetch a large window so we can split into similar (top) + others below.
-      return combineLatest([
-        this.comparisonService.findSimilar(seedId, 10),
-        this.comparisonService.findSimilar(seedId, 200),
-      ]).pipe(
-        map(([top, all]) => {
-          const topIds = new Set(top.map((s) => s.id));
-          const others = all.filter((s) => !topIds.has(s.id));
-          return { similar: top, others, loading: false };
-        }),
-        catchError(() => of<PickerView>({ similar: [], others: [], loading: false })),
+      if (!seedId) return of({ loading: false, list: [] as PickerCandidate[] });
+      return this.comparisonService.findSimilar(seedId, 50).pipe(
+        map((all) => ({ loading: false, list: all.map((s) => this.toCandidate(s)) })),
+        catchError(() => of({ loading: false, list: [] as PickerCandidate[] })),
+        startWith({ loading: true, list: [] as PickerCandidate[] }),
       );
     }),
   );
 
+  readonly view$: Observable<PickerView> = combineLatest([this.candidates$, this.query$]).pipe(
+    map(([{ loading, list }, query]) => {
+      const available = list.filter((c) => !this.baseIds.includes(c.id));
+      const q = query.trim().toLowerCase();
+      if (q) {
+        const hits = available.filter((c) => c.title.toLowerCase().includes(q));
+        return { loading, best: [], others: hits, searching: true };
+      }
+      const best = available
+        .filter((c) => c.similarity >= BEST_MATCH_MIN)
+        .slice(0, BEST_MATCH_COUNT);
+      const bestIds = new Set(best.map((c) => c.id));
+      const others = available
+        .filter((c) => !bestIds.has(c.id))
+        .sort((a, b) => b.date.localeCompare(a.date));
+      return { loading, best, others, searching: false };
+    }),
+  );
+
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['open'] && this.open && this.anchor) {
-      this.selected = new Set<string>();
-      this.trigger$.next(this.anchor.id);
-    } else if (changes['open'] && !this.open) {
-      this.trigger$.next(null);
+    if (!changes['open'] && !changes['anchor'] && !changes['existingIds']) return;
+    if (this.open && this.anchor) {
+      this.baseIds = this.existingIds.length ? [...this.existingIds] : [this.anchor.id];
+      this.maxSelectable = Math.max(0, MAX_COMPARED_SESSIONS - this.baseIds.length);
+      this.anchorIdentity = sessionIdentity(0);
+      this.anchorMeta = `${this.formatDate(this.anchor.date)} · ${formatTimeText(this.anchor.totalDuration)}`;
+      if (changes['open']) {
+        this.selected = [];
+        this.query$.next('');
+      }
+      this.seed$.next(this.anchor.id);
+    } else if (!this.open) {
+      this.seed$.next(null);
     }
   }
 
-  toggle(id: string): void {
-    if (this.selected.has(id)) {
-      this.selected.delete(id);
-      return;
-    }
-    if (this.selected.size >= this.maxSelectable) return;
-    this.selected.add(id);
+  /** Letter + colour the candidate gets (or would get) on the comparison page. */
+  identityOf(id: string): SessionIdentity | null {
+    const idx = this.selected.findIndex((c) => c.id === id);
+    return idx < 0 ? null : sessionIdentity(this.baseIds.length + idx);
   }
 
-  isAtCap(id: string): boolean {
-    return !this.selected.has(id) && this.selected.size >= this.maxSelectable;
+  /** Empty tray slots, each with the identity the next pick will take. */
+  get openSlots(): SessionIdentity[] {
+    const count = this.maxSelectable - this.selected.length;
+    return Array.from({ length: Math.max(0, count) }, (_, i) =>
+      sessionIdentity(this.baseIds.length + this.selected.length + i),
+    );
+  }
+
+  get atCap(): boolean {
+    return this.selected.length >= this.maxSelectable;
+  }
+
+  toggle(c: PickerCandidate): void {
+    const idx = this.selected.findIndex((s) => s.id === c.id);
+    if (idx >= 0) this.selected = this.selected.filter((s) => s.id !== c.id);
+    else if (!this.atCap) this.selected = [...this.selected, c];
+  }
+
+  onSearch(value: string): void {
+    this.query$.next(value);
   }
 
   onSubmit(): void {
-    if (!this.anchor || this.selected.size === 0) return;
-    this.apply.emit([this.anchor.id, ...Array.from(this.selected)]);
+    if (!this.anchor || this.selected.length === 0) return;
+    this.apply.emit([...this.baseIds, ...this.selected.map((c) => c.id)]);
   }
 
   onClose(): void {
     this.closed.emit();
   }
 
-  formatDate(value: string): string {
+  private toCandidate(s: SimilarSessionDto): PickerCandidate {
+    // Most telling first: on phones only the first two stats are shown.
+    const stats = [formatTimeText(s.totalDurationSeconds)];
+    if (s.tss) stats.push(`${Math.round(s.tss)} TSS`);
+    const power = s.normalizedPower || s.avgPower;
+    if (power) stats.push(`${Math.round(power)} W`);
+    if (s.totalDistance) stats.push(`${(s.totalDistance / 1000).toFixed(1)} km`);
+    const sim = Math.round(s.similarityPercent);
+    return {
+      id: s.id,
+      title: s.title,
+      date: s.completedAt,
+      stats,
+      similarity: sim,
+      matchLevel: sim >= 75 ? 'high' : sim >= 50 ? 'medium' : 'low',
+    };
+  }
+
+  formatDate(value: Date | string): string {
     return new Date(value).toLocaleDateString(uiLocale(), {
+      weekday: 'short',
       day: 'numeric',
       month: 'short',
       year: 'numeric',
     });
-  }
-
-  formatDuration(seconds: number): string {
-    return formatTimeText(seconds);
   }
 }

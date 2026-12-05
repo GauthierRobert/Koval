@@ -1,66 +1,65 @@
 <app-modal-shell
+  #modal
   size="sm"
-  [sheet]="true"
   [title]="'RACES.FILTERS_TITLE' | translate"
   (closed)="closed.emit()"
 >
-  <div class="filters">
-    @if (distancePresets().length > 0) {
-      <fieldset class="group">
-        <legend class="group__label">{{ 'RACES.FILTER_DISTANCE' | translate }}</legend>
-        <div class="chips">
-          @for (d of distancePresets(); track d.value) {
-            <button
-              type="button"
-              class="chip"
-              [attr.aria-pressed]="distances().has(d.value)"
-              (click)="toggleDistance.emit(d.value)"
-            >
-              {{ d.label | translate }}
-            </button>
-          }
-        </div>
-      </fieldset>
-    }
-
-    <fieldset class="group">
-      <legend class="group__label">{{ 'RACES.FILTER_DATE' | translate }}</legend>
+  @if (distancePresets().length > 0) {
+    <fieldset class="modal-section filter-group">
+      <legend class="modal-section-title">{{ 'RACES.FILTER_DISTANCE' | translate }}</legend>
       <div class="chips">
-        @for (p of dates; track p) {
+        @for (d of distancePresets(); track d.value) {
           <button
             type="button"
             class="chip"
-            [attr.aria-pressed]="datePreset() === p"
-            (click)="datePresetChange.emit(p)"
+            [attr.aria-pressed]="distances().has(d.value)"
+            (click)="toggleDistance.emit(d.value)"
           >
-            {{ dateLabelKey(p) ? (dateLabelKey(p) | translate) : p.slice(1) }}
+            {{ d.label | translate }}
           </button>
         }
       </div>
     </fieldset>
+  }
 
-    <fieldset class="group">
-      <legend class="group__label">{{ 'RACES.FILTER_VERIFICATION' | translate }}</legend>
-      <div class="ui-seg">
-        @for (v of verifiedOptions; track v) {
-          <button
-            type="button"
-            class="ui-seg__btn"
-            [attr.aria-pressed]="verified() === v"
-            (click)="verifiedChange.emit(v)"
-          >
-            {{ 'RACES.FILTER_' + v.toUpperCase() | translate }}
-          </button>
-        }
-      </div>
-    </fieldset>
-  </div>
+  <fieldset class="modal-section filter-group">
+    <legend class="modal-section-title">{{ 'RACES.FILTER_DATE' | translate }}</legend>
+    <div class="chips">
+      @for (p of dates; track p) {
+        <button
+          type="button"
+          class="chip"
+          [attr.aria-pressed]="datePreset() === p"
+          (click)="datePresetChange.emit(p)"
+        >
+          {{ dateLabelKey(p) ? (dateLabelKey(p) | translate) : p.slice(1) }}
+        </button>
+      }
+    </div>
+  </fieldset>
 
-  <div modal-footer class="footer">
-    <button type="button" class="btn-ghost" (click)="resetAll.emit()">
+  <fieldset class="modal-section filter-group">
+    <legend class="modal-section-title">{{ 'RACES.FILTER_VERIFICATION' | translate }}</legend>
+    <div class="ui-seg">
+      @for (v of verifiedOptions; track v) {
+        <button
+          type="button"
+          class="ui-seg__btn"
+          [attr.aria-pressed]="verified() === v"
+          (click)="verifiedChange.emit(v)"
+        >
+          {{ 'RACES.FILTER_' + v.toUpperCase() | translate }}
+        </button>
+      }
+    </div>
+  </fieldset>
+
+  <div modal-footer>
+    <button type="button" class="btn-ghost-neutral" (click)="resetAll.emit()">
       {{ 'RACES.RESET_FILTERS' | translate }}
     </button>
-    <button type="button" class="btn-primary" (click)="closed.emit()">
+    <span class="modal-footer-spacer"></span>
+    <button type="button" class="btn-primary" (click)="modal.dismiss()">
       {{ 'RACES.SHOW_RESULTS' | translate: { count: resultCount() } }}
     </button>
   </div>

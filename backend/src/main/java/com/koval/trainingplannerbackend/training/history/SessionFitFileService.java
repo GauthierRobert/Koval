@@ -71,6 +71,7 @@ public class SessionFitFileService {
         refreshNormalizedSpeedAndMetrics(session);
         // The stored curve (or its "no power data" marker) belongs to the previous FIT.
         session.setPowerCurve(null);
+        session.setRunProfile(null);
         CompletedSession saved = repository.save(session);
         if (saved.getUserId() != null) {
             analyticsService.recomputeAndSaveUserLoad(saved.getUserId());

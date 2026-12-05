@@ -28,6 +28,7 @@ import { TestFormModalComponent } from '../test-form-modal/test-form-modal.compo
 import { ResultEntryModalComponent } from '../result-entry-modal/result-entry-modal.component';
 import { ApplyReferencesConfirmModalComponent } from '../apply-references-confirm-modal/apply-references-confirm-modal.component';
 import { TestResultsTableComponent } from '../test-results-table/test-results-table.component';
+import { ConfirmDialogService } from '../../../../../../shared/confirm-dialog/confirm-dialog.service';
 import { EmptyStateComponent } from '../../../../../../shared/empty-state/empty-state.component';
 import { uiLocale } from '../../../../../../../utils/locale.util';
 import { AuthService } from '../../../../../../../services/auth.service';
@@ -64,6 +65,7 @@ export class TestDetailComponent implements OnChanges {
   private readonly authService = inject(AuthService);
   private readonly clubService = inject(ClubService);
   private readonly translate = inject(TranslateService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly cdr = inject(ChangeDetectorRef);
 
@@ -115,11 +117,15 @@ export class TestDetailComponent implements OnChanges {
       });
   }
 
-  closeIteration(iteration: ClubTestIteration): void {
-    const msg = this.translate.instant('CLUB_TESTS.CLOSE_ITERATION_CONFIRM', {
-      label: iteration.label,
+  async closeIteration(iteration: ClubTestIteration): Promise<void> {
+    const confirmed = await this.confirmDialog.ask({
+      message: this.translate.instant('CLUB_TESTS.CLOSE_ITERATION_CONFIRM', {
+        label: iteration.label,
+      }),
+      confirmLabel: this.translate.instant('CLUB_TESTS.CLOSE_ITERATION'),
+      danger: true,
     });
-    if (!confirm(msg)) return;
+    if (!confirmed) return;
     this.testService
       .closeIteration(this.club.id, this.testId, iteration.id)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -184,8 +190,13 @@ export class TestDetailComponent implements OnChanges {
       });
   }
 
-  archive(): void {
-    if (!confirm(this.translate.instant('CLUB_TESTS.ARCHIVE_CONFIRM'))) return;
+  async archive(): Promise<void> {
+    const confirmed = await this.confirmDialog.ask({
+      message: this.translate.instant('CLUB_TESTS.ARCHIVE_CONFIRM'),
+      confirmLabel: this.translate.instant('CLUB_TESTS.ARCHIVE'),
+      danger: true,
+    });
+    if (!confirmed) return;
     this.testService
       .archiveTest(this.club.id, this.testId)
       .pipe(takeUntilDestroyed(this.destroyRef))

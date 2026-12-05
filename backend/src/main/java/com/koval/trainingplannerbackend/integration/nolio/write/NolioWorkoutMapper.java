@@ -34,11 +34,22 @@ public class NolioWorkoutMapper {
 
     /** Body for {@code POST planned/trainings/} and {@code PATCH planned/trainings/{id}/}. */
     public Map<String, Object> toPayload(Training training, String nolioSportId, Athlete athlete) {
+        return toPayload(training, nolioSportId, athlete, plannedDate(training), null, null);
+    }
+
+    /**
+     * Body for a workout placed on the athlete's calendar: {@code date} is the scheduled day,
+     * {@code title} (when set) replaces the training's title, {@code notes} (coach / session notes)
+     * are appended to the description.
+     */
+    public Map<String, Object> toPayload(Training training, String nolioSportId, Athlete athlete,
+                                         LocalDate date, String title, String notes) {
         Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("name", training.getTitle() == null || training.getTitle().isBlank() ? "Koval workout" : training.getTitle());
+        String name = title != null && !title.isBlank() ? title : training.getTitle();
+        payload.put("name", name == null || name.isBlank() ? "Koval workout" : name);
         payload.put("sport", nolioSportId);
-        payload.put("date_start", plannedDate(training).toString());
-        payload.put("description", training.getDescription() == null ? "" : training.getDescription());
+        payload.put("date_start", date.toString());
+        payload.put("description", description(training.getDescription(), notes));
         if (training.getEstimatedDurationSeconds() != null && training.getEstimatedDurationSeconds() > 0) {
             payload.put("duration", quantity(training.getEstimatedDurationSeconds(), "s"));
         }
@@ -57,6 +68,12 @@ public class NolioWorkoutMapper {
      * no scheduled date, so the creation date is used: identical to "today" for
      * auto-synced new trainings, and stable across later update pushes.
      */
+    private static String description(String trainingDescription, String notes) {
+        String base = trainingDescription == null ? "" : trainingDescription.strip();
+        if (notes == null || notes.isBlank()) return base;
+        return base.isEmpty() ? notes.strip() : base + "\n\n" + notes.strip();
+    }
+
     private LocalDate plannedDate(Training training) {
         return training.getCreatedAt() != null
                 ? training.getCreatedAt().toLocalDate()

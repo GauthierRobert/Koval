@@ -1,0 +1,86 @@
+/* Shared by the test form dialog and its segment / rule editors. */
+:host {
+  display: block;
+}
+
+.form-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: var(--space-lg) 0;
+}
+
+.form-section__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.form-section__title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  color: var(--text-color);
+}
+
+.form-section__subtitle {
+  margin: 2px 0 0;
+  max-width: 64ch;
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--text-muted);
+}
+
+.form-section__empty {
+  margin: 0;
+  padding: var(--space-md);
+  text-align: center;
+  font-size: var(--text-sm);
+  color: var(--text-dim);
+  border: 1px dashed var(--glass-border);
+  border-radius: var(--radius-md);
+}
+
+.form-section__head .btn-secondary {
+  flex-shrink: 0;
+}
+
+/* Remove (×) on a segment / rule card */
+.btn-remove {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  font-size: var(--text-lg);
+  line-height: 1;
+  color: var(--text-dim);
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition:
+    color var(--transition-fast),
+    background var(--transition-fast);
+}
+
+.btn-remove:hover:not(:disabled) {
+  color: var(--danger-color);
+  background: var(--danger-subtle);
+}
+
+.btn-remove:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.card {
+  padding: 12px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+}

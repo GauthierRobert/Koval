@@ -153,6 +153,67 @@ paths:
                 items:
                   $ref: "#/components/schemas/Training"
 
+  /api/trainings/notation/parse:
+    post:
+      operationId: parseNotation
+      summary: Parse one workout written in Koval notation (nothing is saved)
+      description: >
+        Turns a notation such as `15min W - 3x(10min 95%) r2min - 10min C` into blocks with
+        estimated duration, distance and TSS. Watts and paces are converted to % with the caller's
+        thresholds. A notation that cannot be read still answers 200, with `error` set and no blocks.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NotationParseRequest"
+      responses:
+        "200":
+          description: Parsed blocks, or the reading error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotationParseResponse"
+
+  /api/trainings/notation/batch/preview:
+    post:
+      operationId: previewNotationBatch
+      summary: Preview a batch of workouts (one per line) without creating anything
+      description: "Each line: `SPORT | Title | TYPE | notation | desc: text` (only SPORT and notation are required; `#` lines are ignored; max 200 workouts)."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NotationImportRequest"
+      responses:
+        "200":
+          description: Workouts that would be created and the line errors
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BatchPreviewResponse"
+
+  /api/trainings/notation/batch:
+    post:
+      operationId: importNotationBatch
+      summary: Create every workout of a batch in the caller's library (all-or-nothing)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NotationImportRequest"
+      responses:
+        "201":
+          description: Created workouts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BatchImportResponse"
+        "400":
+          description: The text has errors (code NOTATION_INVALID); nothing was created
+
 components:
   securitySchemes:
     bearerAuth:
@@ -248,6 +309,7 @@ components:
           type: integer
         zoneSystemId:
           type: string
+          description: Zone system used to resolve zone targets. Must be accessible to the author (403 otherwise); an id that no longer exists is dropped.
         groupIds:
           type: array
           items:
@@ -304,3 +366,128 @@ components:
           type: integer
         size:
           type: integer
+
+    NotationParseRequest:
+      type: object
+      required: [notation]
+      properties:
+        notation:
+          type: string
+          maxLength: 5000
+        sportType:
+          $ref: "#/components/schemas/SportType"
+
+    NotationError:
+      type: object
+      properties:
+        message:
+          type: string
+        position:
+          type: integer
+          description: 0-based offset of the problem in the notation, or -1
+
+    NotationParseResponse:
+      type: object
+      properties:
+        blocks:
+          type: array
+          items:
+            $ref: "#/components/schemas/WorkoutElement"
+        estimatedDurationSeconds:
+          type: [integer, "null"]
+          description: Seconds
+        estimatedDistance:
+          type: [integer, "null"]
+          description: Meters
+        estimatedTss:
+          type: [integer, "null"]
+        estimatedIf:
+          type: [number, "null"]
+        error:
+          oneOf:
+            - $ref: "#/components/schemas/NotationError"
+            - type: "null"
+
+    NotationImportRequest:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
+          maxLength: 100000
+        groupIds:
+          type: array
+          description: Coach group ids to tag the created workouts with (optional)
+          items:
+            type: string
+
+    NotationLineError:
+      type: object
+      properties:
+        line:
+          type: integer
+          description: 1-based line number, 0 when the error concerns the whole text
+        message:
+          type: string
+
+    WorkoutPreview:
+      type: object
+      properties:
+        line:
+          type: integer
+        key:
+          type: [string, "null"]
+          description: Plan alias (without @) or inline key (#1); null in a batch
+        title:
+          type: string
+        sport:
+          $ref: "#/components/schemas/SportType"
+        trainingType:
+          type: [string, "null"]
+        durationSeconds:
+          type: [integer, "null"]
+          description: Seconds
+        distanceMeters:
+          type: [integer, "null"]
+        estimatedTss:
+          type: [integer, "null"]
+        existing:
+          type: boolean
+          description: True for a library workout referenced with lib:"Title" (not created again)
+
+    BatchPreviewResponse:
+      type: object
+      properties:
+        workouts:
+          type: array
+          items:
+            $ref: "#/components/schemas/WorkoutPreview"
+        errors:
+          type: array
+          items:
+            $ref: "#/components/schemas/NotationLineError"
+        valid:
+          type: boolean
+
+    ImportedTraining:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        sport:
+          $ref: "#/components/schemas/SportType"
+        durationSeconds:
+          type: [integer, "null"]
+          description: Seconds
+        estimatedTss:
+          type: [integer, "null"]
+
+    BatchImportResponse:
+      type: object
+      properties:
+        trainings:
+          type: array
+          items:
+            $ref: "#/components/schemas/ImportedTraining"

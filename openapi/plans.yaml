@@ -1,0 +1,212 @@
+openapi: 3.1.0
+info:
+  title: Training Planner - Plans API (text import)
+  version: 1.0.0
+  description: >
+    Multi-week training plans written as text (Koval plan notation). Only the notation endpoints are
+    documented here; shared schemas (WorkoutPreview, NotationLineError, ImportedTraining,
+    NotationImportRequest) mirror trainings.yaml.
+
+servers:
+  - url: http://localhost:8080
+
+security:
+  - bearerAuth: []
+
+paths:
+  /api/plans/notation/preview:
+    post:
+      operationId: previewPlanNotation
+      summary: Preview a plan written as text without creating anything
+      description: >
+        Text format: a `PLAN title | SPORT | start YYYY-MM-DD` header, optional `DESC` lines,
+        `@alias = [SPORT |] [Title |] [TYPE |] notation` workouts, then weeks (`W1 label | tss N`,
+        ranges `W2-W4`, copies `W5 = W1`) with one line per day (`MON @alias ; lib:"Title" ; note: x`).
+        `lib:` references resolve against the caller's library by title. Max 52 weeks.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NotationImportRequest"
+      responses:
+        "200":
+          description: The plan that would be created and the line errors
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlanPreviewResponse"
+
+  /api/plans/notation:
+    post:
+      operationId: createPlanFromNotation
+      summary: Create a DRAFT plan and its new workouts from text (all-or-nothing)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NotationImportRequest"
+      responses:
+        "201":
+          description: Created plan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlanImportResponse"
+        "400":
+          description: The text has errors (code NOTATION_INVALID); nothing was created
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    SportType:
+      type: string
+      enum: [CYCLING, RUNNING, SWIMMING, BRICK]
+
+    NotationImportRequest:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
+          maxLength: 100000
+        groupIds:
+          type: array
+          description: Coach group ids to tag the created workouts with (optional)
+          items:
+            type: string
+
+    NotationLineError:
+      type: object
+      properties:
+        line:
+          type: integer
+          description: 1-based line number, 0 when the error concerns the whole text
+        message:
+          type: string
+
+    WorkoutPreview:
+      type: object
+      properties:
+        line:
+          type: integer
+        key:
+          type: [string, "null"]
+          description: Alias (without @) or inline key (#1)
+        title:
+          type: string
+        sport:
+          $ref: "#/components/schemas/SportType"
+        trainingType:
+          type: [string, "null"]
+        durationSeconds:
+          type: [integer, "null"]
+          description: Seconds
+        distanceMeters:
+          type: [integer, "null"]
+        estimatedTss:
+          type: [integer, "null"]
+        existing:
+          type: boolean
+          description: True for a library workout referenced with lib:"Title" (not created again)
+
+    DayPreview:
+      type: object
+      properties:
+        dayOfWeek:
+          type: string
+          enum: [MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY]
+        workouts:
+          type: array
+          description: Workout titles, in order
+          items:
+            type: string
+        notes:
+          type: [string, "null"]
+
+    WeekPreview:
+      type: object
+      properties:
+        weekNumber:
+          type: integer
+        label:
+          type: [string, "null"]
+        targetTss:
+          type: [integer, "null"]
+        estimatedTss:
+          type: integer
+          description: Sum of the estimated TSS of the week's workouts
+        days:
+          type: array
+          items:
+            $ref: "#/components/schemas/DayPreview"
+
+    PlanPreviewResponse:
+      type: object
+      properties:
+        title:
+          type: [string, "null"]
+        sport:
+          oneOf:
+            - $ref: "#/components/schemas/SportType"
+            - type: "null"
+        startDate:
+          type: [string, "null"]
+          format: date
+        durationWeeks:
+          type: integer
+        workouts:
+          type: array
+          items:
+            $ref: "#/components/schemas/WorkoutPreview"
+        weeks:
+          type: array
+          items:
+            $ref: "#/components/schemas/WeekPreview"
+        errors:
+          type: array
+          items:
+            $ref: "#/components/schemas/NotationLineError"
+        valid:
+          type: boolean
+
+    ImportedTraining:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        sport:
+          $ref: "#/components/schemas/SportType"
+        durationSeconds:
+          type: [integer, "null"]
+          description: Seconds
+        estimatedTss:
+          type: [integer, "null"]
+
+    PlanImportResponse:
+      type: object
+      properties:
+        planId:
+          type: string
+        title:
+          type: string
+        sport:
+          $ref: "#/components/schemas/SportType"
+        durationWeeks:
+          type: integer
+        plannedWorkouts:
+          type: integer
+          description: Number of workout slots placed in the plan's days
+        trainings:
+          type: array
+          description: Workouts created in the caller's library (library references are not listed)
+          items:
+            $ref: "#/components/schemas/ImportedTraining"

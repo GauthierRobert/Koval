@@ -12,14 +12,19 @@
       (prefsChange)="updatePrefs($event)"
     />
 
-    <app-calendar-summary [summary]="vm.summary" [plan]="vm.plan" />
+    <app-calendar-summary [summary]="vm.summary" [plan]="vm.plan" [loading]="vm.loading" />
 
-    <div class="body" [class.is-loading]="vm.loading" [attr.aria-busy]="vm.loading">
+    <div class="body" [attr.aria-busy]="vm.loading">
       @if (vm.range.mode === 'week') {
-        <app-calendar-week-view [days]="vm.days" (action)="onAction($event)" />
+        <app-calendar-week-view
+          [days]="vm.days"
+          [loading]="vm.loading"
+          (action)="onAction($event)"
+        />
       } @else {
         <app-calendar-month-view
           [rows]="vm.rows"
+          [loading]="vm.loading"
           [selected]="vm.selected"
           (daySelected)="selectDay($event)"
           (action)="onAction($event)"

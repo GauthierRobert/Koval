@@ -1,10 +1,3 @@
-.modal-hint {
-  margin: 0;
-  font-size: var(--text-sm);
-  line-height: var(--leading-normal);
-  color: var(--text-muted);
-}
-
 .rules-list {
   list-style: none;
   margin: 0;
@@ -27,7 +20,8 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px var(--space-md);
+  min-height: 52px;
+  padding: 10px var(--space-md);
   cursor: pointer;
   transition: background var(--transition-fast);
 }
@@ -41,8 +35,8 @@
 }
 
 .rule-checkbox {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   margin: 0;
   flex-shrink: 0;
   accent-color: var(--accent-color);
@@ -90,10 +84,4 @@
 .rule-value--missing {
   font-size: var(--text-sm);
   color: var(--text-dim);
-}
-
-.actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-sm);
 }

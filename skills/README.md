@@ -6,7 +6,21 @@ End-user skills for the **Koval Training Planner AI** MCP connector. Drop these 
 
 The Koval backend exposes **~70 MCP tools** covering trainings, schedules, plans, sessions, analytics, coaching, clubs and zones. A skill is a markdown playbook bundle that tells Claude *which tools to chain* for each workflow — so you can say "analyze my last ride" instead of walking it through the tool graph yourself.
 
-There are exactly **two skills**, scoped by role:
+There are **two role skills** (below) and **two notation skills** that write workouts and plans as
+text — for users who paste them into Koval rather than use the MCP connector (they also use the
+connector when it is there):
+
+| Skill                 | Produces | Paste into |
+|-----------------------|----------|------------|
+| `koval-workout-text`  | A batch of workouts, one per line (Koval workout notation) | Workouts › Import workouts from text |
+| `koval-plan-text`     | A complete multi-week plan (PLAN header, `@alias` workouts, weeks, days) | Plans › Plan from text |
+
+Each ships its syntax as `resources/koval-*-prompt.md`, an exact copy of
+`frontend/public/prompts/koval-*-prompt.md` — the prompt the app's "Copy AI prompt" button gives to
+any assistant. Edit both together: `NotationDocsTest` (backend) fails when they differ or when an
+example in them no longer parses.
+
+The role skills, scoped by role:
 
 | Skill            | Audience | Workflows in `resources/` |
 |------------------|----------|---------------------------|

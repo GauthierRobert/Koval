@@ -50,12 +50,11 @@ public class StravaActivitySyncService {
     private static final int MAX_LOOKBACK_DAYS = 90;
 
     /**
-     * Manual history import: backfills activities from the last {@code days} days
-     * (clamped to [1, 90]) that predate the Strava link — activities since the link
-     * arrive via webhook. Ranges already covered by a previous import are skipped:
-     * the window is {@code [now - days, min(stravaOldestImportedAt, stravaLinkedAt)]},
-     * and {@code stravaOldestImportedAt} moves back to the window start afterwards.
-     * Deduplicates against existing sessions.
+     * Manual history import: imports the activities of the last {@code days} days
+     * (clamped to [1, 90]) that are not in the history yet. The window always runs up to
+     * now, so an activity the webhook missed (event lost, import failed) is recovered by a
+     * re-import; activities already imported are skipped without any extra Strava call.
+     * {@code stravaOldestImportedAt} records how far back history has been imported.
      */
     public SyncResult importHistory(String userId, int days) {
         return sessionService.importInBulk(userId, () -> doImportHistory(userId, days));
@@ -70,22 +69,11 @@ public class StravaActivitySyncService {
         }
 
         int lookback = Math.min(Math.max(days, 1), MAX_LOOKBACK_DAYS);
-        LocalDateTime windowStart = LocalDateTime.now().minusDays(lookback);
-
-        // Legacy accounts predate stravaLinkedAt — fall back to account creation.
-        LocalDateTime linkedAt = user.getStravaLinkedAt() != null ? user.getStravaLinkedAt() : user.getCreatedAt();
-        LocalDateTime oldestImported = user.getStravaOldestImportedAt();
-        LocalDateTime windowEnd = oldestImported != null && oldestImported.isBefore(linkedAt)
-                ? oldestImported
-                : linkedAt;
-
-        if (!windowStart.isBefore(windowEnd)) {
-            // Requested range is already covered by previous imports — nothing to fetch.
-            return new SyncResult(0, 0, 0, 0, List.of());
-        }
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime windowStart = now.minusDays(lookback);
 
         long afterEpoch = windowStart.toEpochSecond(ZoneOffset.UTC);
-        long beforeEpoch = windowEnd.toEpochSecond(ZoneOffset.UTC);
+        long beforeEpoch = now.toEpochSecond(ZoneOffset.UTC);
 
         // Fetch activities from Strava
         List<Map<String, Object>> activities = stravaApiClient.fetchActivitiesBetween(user, afterEpoch, beforeEpoch);
@@ -140,9 +128,10 @@ public class StravaActivitySyncService {
             }
         }
 
-        // Remember how far back we've imported so a re-click never re-scans this range,
-        // and update the last sync timestamp.
-        user.setStravaOldestImportedAt(windowStart);
+        LocalDateTime oldestImported = user.getStravaOldestImportedAt();
+        if (oldestImported == null || windowStart.isBefore(oldestImported)) {
+            user.setStravaOldestImportedAt(windowStart);
+        }
         user.setStravaLastSyncAt(LocalDateTime.now());
         userRepository.save(user);
 

@@ -114,10 +114,17 @@ export class CalendarComponent {
   ]).pipe(
     switchMap(([, window]) => {
       const [start, end] = window.split('|');
+      // Each source falls back to empty on error so the window still settles (no endless loading).
       return forkJoin({
-        schedule: this.calendarService.getMySchedule(start, end),
-        sessions: this.calendarService.getSessionsForCalendar(start, end),
-        clubSessions: this.calendarService.getClubSessionsForCalendar(start, end),
+        schedule: this.calendarService
+          .getMySchedule(start, end)
+          .pipe(catchError(() => of([] as ScheduledWorkout[]))),
+        sessions: this.calendarService
+          .getSessionsForCalendar(start, end)
+          .pipe(catchError(() => of([] as SavedSession[]))),
+        clubSessions: this.calendarService
+          .getClubSessionsForCalendar(start, end)
+          .pipe(catchError(() => of([] as CalendarData['clubSessions']))),
       }).pipe(map((d) => ({ ...d, window })));
     }),
     shareReplay({ bufferSize: 1, refCount: true }),

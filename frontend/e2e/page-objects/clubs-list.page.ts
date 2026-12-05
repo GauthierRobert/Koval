@@ -26,7 +26,7 @@ export class ClubsListPage {
     this.descriptionInput = page.locator('[data-testid="form-club-description"]');
     this.locationInput = page.locator('[data-testid="form-club-location"]');
     this.visibilityGroup = page.locator('[data-testid="form-club-visibility"]');
-    this.cancelBtn = this.modal.locator('.btn-secondary');
+    this.cancelBtn = this.modal.locator('.btn-ghost-neutral');
     this.submitBtn = this.modal.locator('.btn-primary');
   }
 

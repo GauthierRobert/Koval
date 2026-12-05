@@ -142,7 +142,9 @@ class RaceGoalAndZoneIntegrationTest extends BaseIntegrationTest {
                                     "raceId": "%s"
                                 }
                                 """.formatted(savedRace.getId())))
-                .andExpect(status().isCreated());
+                .andExpect(status().isCreated())
+                // The create response embeds the race too, so the new goal shows its date at once
+                .andExpect(jsonPath("$.race.scheduledDate").value(scheduledDate));
 
         // Listing the goal should embed the race and expose its scheduledDate
         mockMvc.perform(get("/api/goals")
@@ -187,12 +189,12 @@ class RaceGoalAndZoneIntegrationTest extends BaseIntegrationTest {
                                     "referenceType": "FTP",
                                     "referenceName": "FTP",
                                     "zones": [
-                                        {"name": "Z1 Recovery", "low": 0, "high": 55, "color": "#90EE90"},
-                                        {"name": "Z2 Endurance", "low": 56, "high": 75, "color": "#87CEEB"},
-                                        {"name": "Z3 Tempo", "low": 76, "high": 90, "color": "#FFD700"},
-                                        {"name": "Z4 Threshold", "low": 91, "high": 105, "color": "#FFA500"},
-                                        {"name": "Z5 VO2max", "low": 106, "high": 120, "color": "#FF4500"},
-                                        {"name": "Z6 Anaerobic", "low": 121, "high": 150, "color": "#FF0000"}
+                                        {"label": "Z1", "description": "Recovery", "low": 0, "high": 55, "color": "#90EE90"},
+                                        {"label": "Z2", "description": "Endurance", "low": 56, "high": 75, "color": "#87CEEB"},
+                                        {"label": "Z3", "description": "Tempo", "low": 76, "high": 90, "color": "#FFD700"},
+                                        {"label": "Z4", "description": "Threshold", "low": 91, "high": 105, "color": "#FFA500"},
+                                        {"label": "Z5", "description": "VO2max", "low": 106, "high": 120, "color": "#FF4500"},
+                                        {"label": "Z6", "description": "Anaerobic", "low": 121, "high": 150, "color": "#FF0000"}
                                     ]
                                 }
                                 """))
@@ -226,8 +228,8 @@ class RaceGoalAndZoneIntegrationTest extends BaseIntegrationTest {
                                     "sportType": "CYCLING",
                                     "referenceType": "FTP",
                                     "zones": [
-                                        {"name": "Z1", "low": 0, "high": 55, "color": "#90EE90"},
-                                        {"name": "Z2", "low": 56, "high": 75, "color": "#87CEEB"}
+                                        {"label": "Z1", "low": 0, "high": 55, "color": "#90EE90"},
+                                        {"label": "Z2", "low": 56, "high": 75, "color": "#87CEEB"}
                                     ]
                                 }
                                 """))
@@ -256,7 +258,7 @@ class RaceGoalAndZoneIntegrationTest extends BaseIntegrationTest {
                                     "name": "My Zones",
                                     "sportType": "CYCLING",
                                     "referenceType": "FTP",
-                                    "zones": [{"name": "Z1", "low": 0, "high": 55}]
+                                    "zones": [{"label": "Z1", "low": 0, "high": 55}]
                                 }
                                 """))
                 .andExpect(status().isForbidden());

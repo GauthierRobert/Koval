@@ -68,6 +68,21 @@ describe('buildTerrainSections', () => {
     expect(sections[0].kind).toBe('rolling');
   });
 
+  it('joins a short dip past a summit to the flat after it, not to the climb', () => {
+    const summit = course([
+      [3000, 0],
+      [15000, 6],
+      [800, -4],
+      [5000, 1],
+    ]);
+    for (const detail of ['coarse', 'normal', 'fine'] as const) {
+      const sections = buildTerrainSections(summit, 'BIKE', detail);
+      const climb = sections.find((s) => s.kind === 'climb')!;
+      expect(climb.elevationLoss).toBe(0);
+      expect(climb.endDistance).toBeLessThanOrEqual(18000 + 400);
+    }
+  });
+
   it('gives fewer sections at a coarser detail', () => {
     const rolling = course([
       [3000, 0],

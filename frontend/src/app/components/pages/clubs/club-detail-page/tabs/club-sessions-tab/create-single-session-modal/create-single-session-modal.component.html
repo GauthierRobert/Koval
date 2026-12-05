@@ -1,67 +1,37 @@
 @if (isOpen) {
   <app-modal-shell
+    #modal
     size="md"
+    mobile="fullscreen"
     data-testid="create-single-session-modal"
     [title]="'CLUB_SESSIONS.FORM_CREATE_SINGLE_TITLE' | translate"
+    [subtitle]="'CLUB_SESSIONS.FORM_CREATE_SINGLE_SUBTITLE' | translate"
+    [dismissible]="!isSaving"
     (closed)="close()"
   >
-    <p class="sf-intro">{{ 'CLUB_SESSIONS.FORM_CREATE_SINGLE_SUBTITLE' | translate }}</p>
     <div class="sf">
-      <fieldset class="sf-section">
-        <legend class="sf-section__title">
-          {{ 'CLUB_SESSIONS.FORM_SECTION_WHAT' | translate }}
-        </legend>
-        <label class="sf-field">
-          <span class="sf-label">{{ 'CLUB_SESSIONS.FORM_FIELD_TITLE' | translate }}</span>
-          <input
-            type="text"
-            [(ngModel)]="form['title']"
-            [placeholder]="'CLUB_SESSIONS.FORM_PLACEHOLDER_TITLE' | translate"
-            maxlength="120"
-            data-testid="form-session-title"
-          />
-        </label>
-        <label class="sf-field">
-          <span class="sf-label">{{ 'CLUB_SESSIONS.FORM_FIELD_SPORT' | translate }}</span>
-          <select [(ngModel)]="form['sport']" data-testid="form-session-sport">
-            @for (s of sports; track s) {
-              <option [value]="s">{{ 'SPORT.' + s | translate }}</option>
-            }
-          </select>
-        </label>
-        <label class="sf-field">
-          <span class="sf-label">
-            {{ 'CLUB_SESSIONS.FORM_LABEL_DESCRIPTION' | translate }}
-            <span class="sf-optional">{{ 'CLUB_SESSIONS.FORM_OPTIONAL' | translate }}</span>
-          </span>
-          <textarea
-            [(ngModel)]="form['description']"
-            [placeholder]="'CLUB_SESSIONS.FORM_PLACEHOLDER_DESCRIPTION' | translate"
-            rows="3"
-            data-testid="form-session-description"
-          ></textarea>
-        </label>
-      </fieldset>
+      <app-session-what-section [form]="form" [sports]="sports" />
       <fieldset class="sf-section">
         <legend class="sf-section__title">
           {{ 'CLUB_SESSIONS.FORM_SECTION_WHEN' | translate }}
         </legend>
-        <div class="sf-row">
-          <label class="sf-field">
-            <span class="sf-label">{{ 'CLUB_SESSIONS.FORM_LABEL_DATE_TIME' | translate }}</span>
+        <div class="modal-form">
+          <label class="modal-field">
+            <span class="modal-label">{{ 'CLUB_SESSIONS.FORM_LABEL_DATE_TIME' | translate }}</span>
             <input
               type="datetime-local"
               [(ngModel)]="form['scheduledAt']"
               data-testid="form-single-scheduled-at"
             />
           </label>
-          <label class="sf-field">
-            <span class="sf-label">
+          <label class="modal-field">
+            <span class="modal-label">
               {{ 'CLUB_SESSIONS.FORM_LABEL_DURATION' | translate }}
               <span class="sf-optional">{{ 'CLUB_SESSIONS.FORM_OPTIONAL' | translate }}</span>
             </span>
             <input
               type="number"
+              inputmode="numeric"
               [(ngModel)]="form['durationMinutes']"
               [placeholder]="'CLUB_SESSIONS.FORM_PLACEHOLDER_DURATION' | translate"
               min="15"
@@ -71,148 +41,24 @@
           </label>
         </div>
       </fieldset>
-      <fieldset class="sf-section">
-        <legend class="sf-section__title">
-          {{ 'CLUB_SESSIONS.FORM_SECTION_WHERE' | translate }}
-        </legend>
-        <label class="sf-field">
-          <span class="sf-label">
-            {{ 'CLUB_SESSIONS.FORM_LABEL_LOCATION' | translate }}
-            <span class="sf-optional">{{ 'CLUB_SESSIONS.FORM_OPTIONAL' | translate }}</span>
-          </span>
-          <input
-            type="text"
-            [(ngModel)]="form['location']"
-            [placeholder]="'CLUB_SESSIONS.FORM_PLACEHOLDER_LOCATION' | translate"
-            data-testid="form-session-location"
-          />
-        </label>
-        <div class="sf-field">
-          <span class="sf-label">
-            {{ 'CLUB_SESSIONS.FORM_FIELD_MEETING_POINT' | translate }}
-            <span class="sf-optional">{{ 'CLUB_SESSIONS.FORM_OPTIONAL' | translate }}</span>
-          </span>
-          <app-meeting-point-picker
-            [lat]="form['meetingPointLat']"
-            [lon]="form['meetingPointLon']"
-            (pointChanged)="onMeetingPointChanged($event)"
-          />
-        </div>
-        <div class="sf-field">
-          <span class="sf-label">
-            {{ 'CLUB_SESSIONS.FORM_LABEL_GPX' | translate }}
-            <span class="sf-optional">{{ 'CLUB_SESSIONS.FORM_OPTIONAL' | translate }}</span>
-          </span>
-          <label class="sf-file">
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              aria-hidden="true"
-            >
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" />
-            </svg>
-            <span class="sf-file__name" [class.is-set]="gpxFile">{{
-              gpxFile?.name || ('CLUB_SESSIONS.FORM_GPX_NONE' | translate)
-            }}</span>
-            <span class="sf-file__action">{{ 'CLUB_SESSIONS.FORM_GPX_CHOOSE' | translate }}</span>
-            <input type="file" accept=".gpx" (change)="onGpxFileSelected($event)" />
-          </label>
-        </div>
-      </fieldset>
-      <fieldset class="sf-section">
-        <legend class="sf-section__title">
-          {{ 'CLUB_SESSIONS.FORM_SECTION_WHO' | translate }}
-        </legend>
-        <div class="sf-row">
-          @if (clubGroups.length > 0) {
-            <label class="sf-field">
-              <span class="sf-label">{{ 'CLUB_SESSIONS.FORM_LABEL_GROUP' | translate }}</span>
-              <select [(ngModel)]="form['clubGroupId']">
-                <option value="">{{ 'CLUB_SESSIONS.FORM_GROUP_ALL_MEMBERS' | translate }}</option>
-                @for (g of clubGroups; track g.id) {
-                  <option [value]="g.id">{{ g.name }}</option>
-                }
-              </select>
-            </label>
-          }
-          <label class="sf-field">
-            <span class="sf-label">
-              {{ 'CLUB_SESSIONS.FORM_LABEL_MAX_PARTICIPANTS' | translate }}
-              <span class="sf-optional">{{ 'CLUB_SESSIONS.FORM_OPTIONAL' | translate }}</span>
-            </span>
-            <input
-              type="number"
-              [(ngModel)]="form['maxParticipants']"
-              [placeholder]="'CLUB_SESSIONS.FORM_PLACEHOLDER_MAX_PARTICIPANTS' | translate"
-              min="1"
-              data-testid="form-max-participants"
-            />
-          </label>
-          @if (coachMembers.length > 0) {
-            <label class="sf-field">
-              <span class="sf-label">{{
-                'CLUB_SESSIONS.FORM_LABEL_RESPONSIBLE_COACH' | translate
-              }}</span>
-              <select [(ngModel)]="form['responsibleCoachId']">
-                <option value="">{{ 'CLUB_SESSIONS.FORM_COACH_NONE' | translate }}</option>
-                @for (m of coachMembers; track m.userId) {
-                  <option [value]="m.userId">{{ m.displayName }}</option>
-                }
-              </select>
-            </label>
-          }
-        </div>
-        @if (clubGroups.length > 0) {
-          <label class="sf-toggle">
-            <input type="checkbox" [(ngModel)]="form['openToAll']" />
-            <span class="sf-switch" aria-hidden="true"></span>
-            <span class="sf-toggle__text">
-              <span class="sf-toggle__title">{{
-                'CLUB_SESSIONS.FORM_FIELD_OPEN_TO_ALL' | translate
-              }}</span>
-              <span class="sf-hint">{{ 'CLUB_SESSIONS.FORM_HINT_OPEN_TO_ALL' | translate }}</span>
-            </span>
-          </label>
-          @if (form['openToAll']) {
-            <div class="sf-row">
-              <label class="sf-field">
-                <span class="sf-label">{{
-                  'CLUB_SESSIONS.FORM_LABEL_OPEN_TO_ALL_DELAY' | translate
-                }}</span>
-                <input
-                  type="number"
-                  [(ngModel)]="form['openToAllDelayValue']"
-                  min="1"
-                  [placeholder]="'CLUB_SESSIONS.FORM_PLACEHOLDER_OPEN_TO_ALL_DELAY' | translate"
-                />
-              </label>
-              <label class="sf-field">
-                <span class="sf-label">{{
-                  'CLUB_SESSIONS.FORM_LABEL_DELAY_UNIT' | translate
-                }}</span>
-                <select [(ngModel)]="form['openToAllDelayUnit']">
-                  <option value="DAYS">
-                    {{ 'CLUB_SESSIONS.FORM_DELAY_UNIT_DAYS' | translate }}
-                  </option>
-                  <option value="HOURS">
-                    {{ 'CLUB_SESSIONS.FORM_DELAY_UNIT_HOURS' | translate }}
-                  </option>
-                </select>
-              </label>
-            </div>
-          }
-        }
-      </fieldset>
+      <app-session-where-section [form]="form" [(gpxFile)]="gpxFile" />
+      <app-session-who-section
+        [form]="form"
+        [clubGroups]="clubGroups"
+        [coachMembers]="coachMembers"
+      />
     </div>
-    <div modal-footer class="sf-footer">
+    <div modal-footer>
       @if (missingHintKey; as hint) {
-        <span id="single-session-hint" class="sf-footer__hint">{{ hint | translate }}</span>
+        <span id="single-session-hint" class="sf-missing">{{ hint | translate }}</span>
       }
-      <button type="button" class="btn-secondary" (click)="close()" data-testid="btn-cancel-form">
+      <button
+        type="button"
+        class="btn-ghost-neutral"
+        [disabled]="isSaving"
+        (click)="modal.dismiss()"
+        data-testid="btn-cancel-form"
+      >
         {{ 'CLUB_SESSIONS.BTN_CANCEL' | translate }}
       </button>
       <button

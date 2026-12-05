@@ -151,6 +151,18 @@
           <p class="quiet-empty">
             {{ 'CLUB_MEMBERS.SEARCH_NO_RESULTS' | translate: { query: query$ | async } }}
           </p>
+        } @else if (membersLoading$ | async) {
+          <ul class="ui-list" aria-busy="true">
+            @for (i of [0, 1, 2, 3]; track i) {
+              <li class="row member-skeleton" aria-hidden="true">
+                <span class="skeleton member-skeleton__avatar"></span>
+                <span class="skeleton-stack skeleton-stack--tight member-skeleton__who">
+                  <span class="skeleton skeleton-cell--sm"></span>
+                  <span class="skeleton skeleton-cell--sm member-skeleton__sub"></span>
+                </span>
+              </li>
+            }
+          </ul>
         } @else {
           <p class="quiet-empty">{{ 'CLUB_MEMBERS.EMPTY_NO_MEMBERS' | translate }}</p>
         }
@@ -167,9 +179,11 @@
 <!-- Remove member confirmation -->
 @if (memberToRemove) {
   <app-modal-shell
+    #removeModal
     [title]="'CLUB_MEMBERS.REMOVE_CONFIRM_TITLE' | translate"
     size="sm"
-    [closeOnBackdrop]="!removeInProgress"
+    role="alertdialog"
+    [dismissible]="!removeInProgress"
     (closed)="cancelRemove()"
   >
     <p class="remove-confirm-text">
@@ -178,11 +192,11 @@
           | translate: { name: memberToRemove.displayName || memberToRemove.userId }
       }}
     </p>
-    <div modal-footer class="remove-confirm-actions">
+    <div modal-footer>
       <button
         type="button"
-        class="btn-secondary"
-        (click)="cancelRemove()"
+        class="btn-ghost-neutral"
+        (click)="removeModal.dismiss()"
         [disabled]="removeInProgress"
       >
         {{ 'COMMON.CANCEL' | translate }}

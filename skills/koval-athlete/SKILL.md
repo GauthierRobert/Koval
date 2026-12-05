@@ -63,6 +63,7 @@ The connector exposes ~60 tools. The ones every athlete workflow uses:
 - **Schedule**: `scheduleTraining`, `getSchedule` (arbitrary date range), `getScheduledWorkoutDetail`, `rescheduleWorkout`, `unassignWorkout` (a session is marked done automatically when the matching activity syncs; `linkSessionToScheduled` links it by hand)
 - **Sessions / history**: `getSessions` (mode='recent' or 'range'), `getSessionDetail`, `getSessionBlocks`, `getSessionPowerCurve`, `linkSessionToScheduled`
 - **Analytics**: `getPmcData`, `getPersonalRecords`, `getBestPowerCurve`, `getVolume`
+- **Running analytics**: `getRunningPaceProfile` (best efforts, critical speed ≈ threshold pace, 5K–marathon predictions), `getRunningAerobicTrend` (efficiency of easy runs over time, aerobic decoupling)
 - **Plans**: `listPlans`, `getPlan`, `createPlan`, `addDayToPlan`, `setPlanStatus` (status='ACTIVE' with a start date to schedule, 'PAUSED' to pause, 'ACTIVE' with no date to resume)
 
 These tools return JSON — you turn the numbers into output. Build compact markdown yourself: small tables, plus unicode sparklines (`▁▂▃▄▅▆▇█`) or bar rows (`█▉▊▋▌▍▎▏`) when a trend or comparison helps. No images required.

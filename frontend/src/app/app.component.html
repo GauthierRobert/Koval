@@ -31,8 +31,15 @@
     }
   }
 
-  <!-- CGU acceptance modal (blocks usage until accepted) -->
-  <app-cgu-modal />
+  <!-- CGU acceptance modal (blocks usage until accepted); loaded only when needed -->
+  @defer (when needsCgu$ | async) {
+    <app-cgu-modal />
+  }
+
+  <!-- In-app confirmations (replaces window.confirm); loaded on the first request -->
+  @defer (when confirmPending$ | async) {
+    <app-confirm-dialog-host />
+  }
 
   <!-- Push Notification Toasts -->
   <app-notification-toast />

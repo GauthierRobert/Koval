@@ -1,7 +1,6 @@
 package com.koval.trainingplannerbackend.training.zone;
 
 import com.koval.trainingplannerbackend.auth.SecurityUtils;
-import com.koval.trainingplannerbackend.auth.User;
 import com.koval.trainingplannerbackend.auth.UserRole;
 import com.koval.trainingplannerbackend.auth.UserService;
 import org.springframework.http.ResponseEntity;
@@ -15,10 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 /** REST API for training zone system management (coach CRUD, athlete/club discovery). */
 @RestController
@@ -51,23 +47,15 @@ public class ZoneSystemController {
     public ResponseEntity<ZoneSystem> updateZoneSystem(@PathVariable String id, @RequestBody ZoneSystem updates) {
         String userId = SecurityUtils.getCurrentUserId();
         updates.setCoachId(userId);
-        try {
-            return ResponseEntity.ok(zoneSystemService.updateZoneSystem(id, updates));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.notFound().build();
-        }
+        return ResponseEntity.ok(zoneSystemService.updateZoneSystem(id, updates));
     }
 
     /** Deletes a zone system owned by the authenticated coach. */
     @DeleteMapping("/coach/{id}")
     public ResponseEntity<Void> deleteZoneSystem(@PathVariable String id) {
         String userId = SecurityUtils.getCurrentUserId();
-        try {
-            zoneSystemService.deleteZoneSystem(id, userId);
-            return ResponseEntity.noContent().build();
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.notFound().build();
-        }
+        zoneSystemService.deleteZoneSystem(id, userId);
+        return ResponseEntity.noContent().build();
     }
 
     /** Lists all zone systems created by the authenticated coach. */
@@ -89,29 +77,13 @@ public class ZoneSystemController {
     public ResponseEntity<ZoneSystem> setDefaultForSport(@PathVariable String id,
                                                           @RequestParam boolean value) {
         String userId = SecurityUtils.getCurrentUserId();
-        try {
-            return ResponseEntity.ok(zoneSystemService.setDefaultForSport(id, userId, value));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.notFound().build();
-        }
+        return ResponseEntity.ok(zoneSystemService.setDefaultForSport(id, userId, value));
     }
 
-    /** Returns all zone systems accessible to the user: own (if coach), coach-athlete, and club coaches. */
+    /** Returns all zone systems accessible to the user: their own, their coaches', and their club coaches'. */
     @GetMapping("/my-zones")
     public ResponseEntity<List<ZoneSystem>> getMyZoneSystems() {
-        String userId = SecurityUtils.getCurrentUserId();
-        User user = userService.getUserById(userId);
-
-        List<ZoneSystem> result = new ArrayList<>();
-        Set<String> existingIds = new HashSet<>();
-
-        if (user.getRole() == UserRole.COACH) {
-            addWithoutDuplicates(result, zoneSystemService.getZoneSystemsForCoach(userId), existingIds);
-        }
-        addWithoutDuplicates(result, zoneSystemService.getZoneSystemsForAthlete(userId), existingIds);
-        addWithoutDuplicates(result, zoneSystemService.getZoneSystemsFromClubCoaches(userId), existingIds);
-
-        return ResponseEntity.ok(result);
+        return ResponseEntity.ok(zoneSystemService.getAccessibleZoneSystems(SecurityUtils.getCurrentUserId()));
     }
 
     /** Retrieves a single zone system by ID (with access control). */
@@ -119,11 +91,5 @@ public class ZoneSystemController {
     public ResponseEntity<ZoneSystem> getZoneSystem(@PathVariable String id) {
         String userId = SecurityUtils.getCurrentUserId();
         return ResponseEntity.ok(zoneSystemService.getZoneSystemWithAccess(id, userId));
-    }
-
-    private void addWithoutDuplicates(List<ZoneSystem> result, List<ZoneSystem> additions, Set<String> existingIds) {
-        additions.stream()
-                .filter(z -> existingIds.add(z.getId()))
-                .forEach(result::add);
     }
 }

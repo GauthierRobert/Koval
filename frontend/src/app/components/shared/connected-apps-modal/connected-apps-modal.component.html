@@ -1,422 +1,182 @@
-<div class="apps-backdrop" (click)="closed.emit()">
-  <div
-    class="apps-modal glass"
-    role="dialog"
-    cdkTrapFocus
-    cdkTrapFocusAutoCapture
-    aria-modal="true"
-    (click)="$event.stopPropagation()"
-  >
-    <div class="header">
-      <h3>{{ 'SETTINGS.SECTION_CONNECTED_APPS' | translate }}</h3>
-      <button
-        class="close-btn"
-        (click)="closed.emit()"
-        [attr.aria-label]="'COMMON.CLOSE' | translate"
-      >
-        &#10005;
-      </button>
+<app-modal-shell
+  [title]="'SETTINGS.SECTION_CONNECTED_APPS' | translate"
+  [subtitle]="'SETTINGS.CONNECTED_APPS_INTRO' | translate"
+  size="lg"
+  mobile="fullscreen"
+  (closed)="closed.emit()"
+>
+  @if (vm$ | async; as vm) {
+    @let user = vm.user;
+    @let apps = vm.apps;
+
+    <div class="apps">
+      <p class="apps-summary" role="status">
+        {{ 'SETTINGS.APPS_CONNECTED_SUMMARY' | translate: { count: vm.connectedCount } }}
+      </p>
+
+      <!-- Sign-in methods -->
+      <section class="apps-group" aria-labelledby="apps-group-signin">
+        <h3 id="apps-group-signin" class="section-label">
+          {{ 'SETTINGS.APPS_GROUP_SIGNIN' | translate }}
+        </h3>
+        <div class="ui-list" role="list">
+          <app-connected-app-row
+            provider="strava"
+            descriptionKey="SETTINGS.APP_DESC_STRAVA"
+            [state]="apps.strava.state"
+            [note]="apps.strava.noteKey ? (apps.strava.noteKey | translate) : ''"
+            [unlinkDisabled]="unlinking() || !!apps.strava.noteKey"
+            (connect)="connectStrava()"
+            (unlink)="unlinkApp('strava')"
+          />
+          <app-connected-app-row
+            provider="google"
+            descriptionKey="SETTINGS.APP_DESC_GOOGLE"
+            [state]="apps.google.state"
+            [note]="apps.google.noteKey ? (apps.google.noteKey | translate) : ''"
+            [unlinkDisabled]="unlinking() || !!apps.google.noteKey"
+            (connect)="connectGoogle()"
+            (unlink)="unlinkApp('google')"
+          />
+        </div>
+      </section>
+
+      <!-- Watches and bike computers -->
+      <section class="apps-group" aria-labelledby="apps-group-devices">
+        <h3 id="apps-group-devices" class="section-label">
+          {{ 'SETTINGS.APPS_GROUP_DEVICES' | translate }}
+        </h3>
+        <div class="ui-list" role="list">
+          <app-connected-app-row
+            provider="garmin"
+            descriptionKey="SETTINGS.APP_DESC_GARMIN"
+            [state]="apps.garmin.state"
+            [unlinkDisabled]="unlinking()"
+            (connect)="connectGarmin()"
+            (unlink)="unlinkApp('garmin')"
+          >
+            @if (apps.garmin.state === 'connected') {
+              <app-connected-app-switch
+                labelKey="SETTINGS.GARMIN_AUTO_PUSH_WORKOUTS"
+                hintKey="SETTINGS.GARMIN_AUTO_PUSH_HINT"
+                [checked]="!!user.garminAutoPushWorkouts"
+                [busy]="savingSwitch() === 'garminAutoPush'"
+                (toggled)="toggleGarminAutoPush($event)"
+              />
+            }
+          </app-connected-app-row>
+
+          <!-- Import-only: Polar AccessLink cannot create planned workouts. -->
+          <app-connected-app-row
+            provider="polar"
+            descriptionKey="SETTINGS.APP_DESC_POLAR"
+            [state]="apps.polar.state"
+            [unlinkDisabled]="unlinking()"
+            (connect)="connectPolar()"
+            (unlink)="unlinkApp('polar')"
+          >
+            @if (apps.polar.state === 'connected') {
+              <app-connected-app-import
+                buttonKey="SETTINGS.POLAR_IMPORT_HISTORY"
+                importingKey="SETTINGS.POLAR_IMPORTING"
+                [importing]="(polarImporting$ | async) === true"
+                (import)="importPolarHistory()"
+              />
+            }
+          </app-connected-app-row>
+
+          <!-- Import-only until COROS publishes its workout push format to partners. -->
+          <app-connected-app-row
+            provider="coros"
+            descriptionKey="SETTINGS.APP_DESC_COROS"
+            [state]="apps.coros.state"
+            [unlinkDisabled]="unlinking()"
+            (connect)="connectCoros()"
+            (unlink)="unlinkApp('coros')"
+          >
+            @if (apps.coros.state === 'connected') {
+              <app-connected-app-import
+                buttonKey="SETTINGS.COROS_IMPORT_HISTORY"
+                importingKey="SETTINGS.COROS_IMPORTING"
+                [importing]="(corosImporting$ | async) === true"
+                (import)="importCorosHistory()"
+              />
+            }
+          </app-connected-app-row>
+
+          <app-connected-app-row
+            provider="suunto"
+            descriptionKey="SETTINGS.APP_DESC_SUUNTO"
+            [state]="apps.suunto.state"
+            [unlinkDisabled]="unlinking()"
+            (connect)="connectSuunto()"
+            (unlink)="unlinkApp('suunto')"
+          >
+            @if (apps.suunto.state === 'connected') {
+              <app-connected-app-switch
+                labelKey="SETTINGS.SUUNTO_AUTO_PUSH_WORKOUTS"
+                hintKey="SETTINGS.SUUNTO_AUTO_PUSH_HINT"
+                [checked]="!!user.suuntoAutoPushWorkouts"
+                [busy]="savingSwitch() === 'suuntoAutoPush'"
+                (toggled)="toggleSuuntoAutoPush($event)"
+              />
+              <app-connected-app-import
+                buttonKey="SETTINGS.SUUNTO_IMPORT_HISTORY"
+                importingKey="SETTINGS.SUUNTO_IMPORTING"
+                [importing]="(suuntoImporting$ | async) === true"
+                (import)="importSuuntoHistory()"
+              />
+            }
+          </app-connected-app-row>
+        </div>
+      </section>
+
+      <!-- Training platforms -->
+      <section class="apps-group" aria-labelledby="apps-group-platforms">
+        <h3 id="apps-group-platforms" class="section-label">
+          {{ 'SETTINGS.APPS_GROUP_PLATFORMS' | translate }}
+        </h3>
+        <div class="ui-list" role="list">
+          <app-connected-app-row
+            provider="nolio"
+            descriptionKey="SETTINGS.APP_DESC_NOLIO"
+            [state]="apps.nolio.state"
+            [note]="apps.nolio.noteKey ? (apps.nolio.noteKey | translate) : ''"
+            [unlinkDisabled]="unlinking()"
+            (connect)="connectNolio()"
+            (unlink)="unlinkApp('nolioWrite')"
+          >
+            @if (apps.nolio.state === 'connected') {
+              <app-connected-app-switch
+                labelKey="SETTINGS.NOLIO_AUTO_SYNC_WORKOUTS"
+                hintKey="SETTINGS.NOLIO_AUTO_SYNC_HINT"
+                [checked]="!!user.nolioAutoSyncWorkouts"
+                [busy]="savingSwitch() === 'nolioAutoSync'"
+                (toggled)="toggleNolioAutoSync($event)"
+              />
+            }
+            <app-nolio-personal-app />
+          </app-connected-app-row>
+
+          <!-- Zwift has no public API: workouts go through .zwo files. -->
+          <app-connected-app-row
+            provider="zwift"
+            descriptionKey="SETTINGS.APP_DESC_ZWIFT"
+            [state]="apps.zwift.state"
+            [note]="apps.zwift.noteKey ? (apps.zwift.noteKey | translate) : ''"
+            [unlinkDisabled]="unlinking()"
+            (unlink)="unlinkApp('zwift')"
+          >
+            <app-zwift-guide />
+          </app-connected-app-row>
+        </div>
+      </section>
     </div>
-    @if (user$ | async; as user) {
-      <div class="apps-modal__body">
-        <!-- Strava -->
-        <div class="linked-app-row">
-          <div class="app-info">
-            <svg class="app-icon strava" viewBox="0 0 24 24" width="20" height="20">
-              <path
-                d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"
-                fill="#FC4C02"
-              />
-            </svg>
-            <div class="app-details">
-              <span class="app-name">Strava</span>
-              <span class="app-status" [class.connected]="user.linkedAccounts?.strava">
-                {{
-                  (user.linkedAccounts?.strava
-                    ? 'SETTINGS.APP_CONNECTED'
-                    : 'SETTINGS.APP_NOT_CONNECTED'
-                  ) | translate
-                }}
-              </span>
-            </div>
-          </div>
-          @if (user.linkedAccounts?.strava) {
-            <button
-              class="unlink-btn"
-              [disabled]="unlinking || !canUnlink(user, 'strava')"
-              [title]="
-                !canUnlink(user, 'strava') ? ('SETTINGS.UNLINK_DISABLED_HINT' | translate) : ''
-              "
-              (click)="unlinkApp('strava')"
-            >
-              {{ 'SETTINGS.BTN_UNLINK' | translate }}
-            </button>
-          } @else {
-            <button class="connect-btn" (click)="connectStrava()">
-              {{ 'SETTINGS.BTN_CONNECT' | translate }}
-            </button>
-          }
-        </div>
-
-        <!-- Google -->
-        <div class="linked-app-row">
-          <div class="app-info">
-            <svg class="app-icon google" viewBox="0 0 24 24" width="20" height="20">
-              <path
-                d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"
-                fill="#4285F4"
-              />
-              <path
-                d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                fill="#34A853"
-              />
-              <path
-                d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-                fill="#FBBC05"
-              />
-              <path
-                d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-                fill="#EA4335"
-              />
-            </svg>
-            <div class="app-details">
-              <span class="app-name">Google</span>
-              <span class="app-status" [class.connected]="user.linkedAccounts?.google">
-                {{
-                  (user.linkedAccounts?.google
-                    ? 'SETTINGS.APP_CONNECTED'
-                    : 'SETTINGS.APP_NOT_CONNECTED'
-                  ) | translate
-                }}
-              </span>
-            </div>
-          </div>
-          @if (user.linkedAccounts?.google) {
-            <button
-              class="unlink-btn"
-              [disabled]="unlinking || !canUnlink(user, 'google')"
-              [title]="
-                !canUnlink(user, 'google') ? ('SETTINGS.UNLINK_DISABLED_HINT' | translate) : ''
-              "
-              (click)="unlinkApp('google')"
-            >
-              {{ 'SETTINGS.BTN_UNLINK' | translate }}
-            </button>
-          } @else {
-            <button class="connect-btn" (click)="connectGoogle()">
-              {{ 'SETTINGS.BTN_CONNECT' | translate }}
-            </button>
-          }
-        </div>
-
-        <!-- Garmin -->
-        <div class="linked-app-row">
-          <div class="app-info">
-            <svg class="app-icon garmin" viewBox="0 0 24 24" width="20" height="20">
-              <path
-                d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"
-                fill="#007CC3"
-              />
-            </svg>
-            <div class="app-details">
-              <span class="app-name">Garmin</span>
-              <span class="app-status" [class.connected]="user.linkedAccounts?.garmin">
-                {{
-                  (user.linkedAccounts?.garmin
-                    ? 'SETTINGS.APP_CONNECTED'
-                    : 'SETTINGS.APP_NOT_CONNECTED'
-                  ) | translate
-                }}
-              </span>
-            </div>
-          </div>
-          @if (user.linkedAccounts?.garmin) {
-            <button class="unlink-btn" [disabled]="unlinking" (click)="unlinkApp('garmin')">
-              {{ 'SETTINGS.BTN_UNLINK' | translate }}
-            </button>
-          } @else {
-            <button class="connect-btn" (click)="connectGarmin()">
-              {{ 'SETTINGS.BTN_CONNECT' | translate }}
-            </button>
-          }
-        </div>
-
-        <!-- Garmin auto-push toggle -->
-        @if (user.linkedAccounts?.garmin) {
-          <div class="auto-sync-row">
-            <label class="toggle-label">
-              <input
-                type="checkbox"
-                class="toggle-input"
-                [checked]="user.garminAutoPushWorkouts"
-                (change)="toggleGarminAutoPush($any($event.target).checked)"
-              />
-              <span class="toggle-switch"></span>
-              <span>{{ 'SETTINGS.GARMIN_AUTO_PUSH_WORKOUTS' | translate }}</span>
-            </label>
-          </div>
-        }
-
-        <!-- Polar -->
-        <div class="linked-app-row">
-          <div class="app-info">
-            <svg class="app-icon polar" viewBox="0 0 24 24" width="20" height="20">
-              <path
-                d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 16c-3.31 0-6-2.69-6-6s2.69-6 6-6 6 2.69 6 6-2.69 6-6 6zm0-10a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"
-                fill="#E1001E"
-              />
-            </svg>
-            <div class="app-details">
-              <span class="app-name">Polar</span>
-              <span class="app-status" [class.connected]="user.linkedAccounts?.polar">
-                {{
-                  (user.linkedAccounts?.polar
-                    ? 'SETTINGS.APP_CONNECTED'
-                    : 'SETTINGS.APP_NOT_CONNECTED'
-                  ) | translate
-                }}
-              </span>
-            </div>
-          </div>
-          @if (user.linkedAccounts?.polar) {
-            <div class="app-actions">
-              <button
-                class="connect-btn"
-                [disabled]="(polarImporting$ | async) ?? false"
-                (click)="importPolarHistory()"
-              >
-                {{
-                  (polarImporting$ | async)
-                    ? ('SETTINGS.POLAR_IMPORTING' | translate)
-                    : ('SETTINGS.POLAR_IMPORT_HISTORY' | translate)
-                }}
-              </button>
-              <button class="unlink-btn" [disabled]="unlinking" (click)="unlinkApp('polar')">
-                {{ 'SETTINGS.BTN_UNLINK' | translate }}
-              </button>
-            </div>
-          } @else {
-            <button class="connect-btn" (click)="connectPolar()">
-              {{ 'SETTINGS.BTN_CONNECT' | translate }}
-            </button>
-          }
-        </div>
-
-        <!-- Polar is import-only: the Polar AccessLink API has no endpoint to create planned
-             workouts, so there is no auto-push toggle here (unlike Garmin/Suunto). -->
-
-        <!-- COROS (import-only until COROS publishes its workout push format to partners) -->
-        <div class="linked-app-row">
-          <div class="app-info">
-            <svg
-              class="app-icon coros"
-              viewBox="0 0 24 24"
-              width="20"
-              height="20"
-              aria-hidden="true"
-            >
-              <circle cx="12" cy="12" r="10" fill="none" stroke="#E4002B" stroke-width="2.5" />
-              <circle cx="12" cy="12" r="3.5" fill="#E4002B" />
-            </svg>
-            <div class="app-details">
-              <span class="app-name">COROS</span>
-              <span class="app-status" [class.connected]="user.linkedAccounts?.coros">
-                {{
-                  (user.linkedAccounts?.coros
-                    ? 'SETTINGS.APP_CONNECTED'
-                    : 'SETTINGS.APP_NOT_CONNECTED'
-                  ) | translate
-                }}
-              </span>
-            </div>
-          </div>
-          @if (user.linkedAccounts?.coros) {
-            <div class="app-actions">
-              <button
-                class="connect-btn"
-                [disabled]="(corosImporting$ | async) ?? false"
-                (click)="importCorosHistory()"
-              >
-                {{
-                  (corosImporting$ | async)
-                    ? ('SETTINGS.COROS_IMPORTING' | translate)
-                    : ('SETTINGS.COROS_IMPORT_HISTORY' | translate)
-                }}
-              </button>
-              <button class="unlink-btn" [disabled]="unlinking" (click)="unlinkApp('coros')">
-                {{ 'SETTINGS.BTN_UNLINK' | translate }}
-              </button>
-            </div>
-          } @else {
-            <button class="connect-btn" (click)="connectCoros()">
-              {{ 'SETTINGS.BTN_CONNECT' | translate }}
-            </button>
-          }
-        </div>
-
-        <!-- Suunto -->
-        <div class="linked-app-row">
-          <div class="app-info">
-            <img
-              class="app-icon suunto"
-              src="assets/suunto.svg"
-              width="20"
-              height="20"
-              alt="Suunto"
-            />
-            <div class="app-details">
-              <span class="app-name">Suunto</span>
-              <span class="app-status" [class.connected]="user.linkedAccounts?.suunto">
-                {{
-                  (user.linkedAccounts?.suunto
-                    ? 'SETTINGS.APP_CONNECTED'
-                    : 'SETTINGS.APP_NOT_CONNECTED'
-                  ) | translate
-                }}
-              </span>
-            </div>
-          </div>
-          @if (user.linkedAccounts?.suunto) {
-            <div class="app-actions">
-              <button
-                class="connect-btn"
-                [disabled]="(suuntoImporting$ | async) ?? false"
-                (click)="importSuuntoHistory()"
-              >
-                {{
-                  (suuntoImporting$ | async)
-                    ? ('SETTINGS.SUUNTO_IMPORTING' | translate)
-                    : ('SETTINGS.SUUNTO_IMPORT_HISTORY' | translate)
-                }}
-              </button>
-              <button class="unlink-btn" [disabled]="unlinking" (click)="unlinkApp('suunto')">
-                {{ 'SETTINGS.BTN_UNLINK' | translate }}
-              </button>
-            </div>
-          } @else {
-            <button class="connect-btn" (click)="connectSuunto()">
-              {{ 'SETTINGS.BTN_CONNECT' | translate }}
-            </button>
-          }
-        </div>
-
-        <!-- Suunto auto-push toggle -->
-        @if (user.linkedAccounts?.suunto) {
-          <div class="auto-sync-row">
-            <label class="toggle-label">
-              <input
-                type="checkbox"
-                class="toggle-input"
-                [checked]="user.suuntoAutoPushWorkouts"
-                (change)="toggleSuuntoAutoPush($any($event.target).checked)"
-              />
-              <span class="toggle-switch"></span>
-              <span>{{ 'SETTINGS.SUUNTO_AUTO_PUSH_WORKOUTS' | translate }}</span>
-            </label>
-          </div>
-        }
-
-        <!-- Zwift -->
-        <div class="linked-app-row">
-          <div class="app-info">
-            <svg class="app-icon zwift" viewBox="0 0 24 24" width="20" height="20">
-              <path d="M4 4h16l-8 8 8 8H4l8-8z" fill="#F26722" />
-            </svg>
-            <div class="app-details">
-              <span class="app-name">Zwift</span>
-              <span class="app-status" [class.connected]="user.linkedAccounts?.zwift">
-                {{
-                  (user.linkedAccounts?.zwift
-                    ? 'SETTINGS.APP_CONNECTED'
-                    : 'SETTINGS.APP_NOT_CONNECTED'
-                  ) | translate
-                }}
-              </span>
-            </div>
-          </div>
-          @if (user.linkedAccounts?.zwift) {
-            <button class="unlink-btn" [disabled]="unlinking" (click)="unlinkApp('zwift')">
-              {{ 'SETTINGS.BTN_UNLINK' | translate }}
-            </button>
-          } @else {
-            <button
-              class="connect-btn"
-              [disabled]="true"
-              [title]="'SETTINGS.COMING_SOON' | translate"
-            >
-              {{ 'SETTINGS.BTN_CONNECT' | translate }}
-            </button>
-          }
-        </div>
-
-        <!-- Zwift auto-sync toggle -->
-        @if (user.linkedAccounts?.zwift) {
-          <div class="auto-sync-row">
-            <label class="toggle-label">
-              <input
-                type="checkbox"
-                class="toggle-input"
-                [checked]="user.zwiftAutoSyncWorkouts"
-                (change)="toggleZwiftAutoSync($any($event.target).checked)"
-              />
-              <span class="toggle-switch"></span>
-              <span>{{ 'SETTINGS.ZWIFT_AUTO_SYNC_WORKOUTS' | translate }}</span>
-            </label>
-          </div>
-        }
-
-        <!-- Nolio (direct OAuth, on the user's own API app) -->
-        <div class="linked-app-row">
-          <div class="app-info">
-            <img
-              class="app-icon nolio"
-              src="assets/nolio-logo.svg"
-              width="20"
-              height="20"
-              alt="Nolio"
-            />
-            <div class="app-details">
-              <span class="app-name">{{ 'SETTINGS.NOLIO_WORKOUT_PUSH' | translate }}</span>
-              <span class="app-status" [class.connected]="user.linkedAccounts?.nolioWrite">
-                {{
-                  (user.linkedAccounts?.nolioWrite
-                    ? 'SETTINGS.APP_CONNECTED'
-                    : 'SETTINGS.APP_NOT_CONNECTED'
-                  ) | translate
-                }}
-              </span>
-            </div>
-          </div>
-          @if (user.linkedAccounts?.nolioWrite) {
-            <button class="unlink-btn" [disabled]="unlinking" (click)="unlinkApp('nolioWrite')">
-              {{ 'SETTINGS.BTN_UNLINK' | translate }}
-            </button>
-          } @else {
-            <button class="connect-btn" (click)="connectNolioWrite()">
-              {{ 'SETTINGS.BTN_CONNECT' | translate }}
-            </button>
-          }
-        </div>
-
-        <!-- Nolio auto-sync toggle -->
-        @if (user.linkedAccounts?.nolioWrite) {
-          <div class="auto-sync-row">
-            <label class="toggle-label">
-              <input
-                type="checkbox"
-                class="toggle-input"
-                [checked]="user.nolioAutoSyncWorkouts"
-                (change)="toggleNolioAutoSync($any($event.target).checked)"
-              />
-              <span class="toggle-switch"></span>
-              <span>{{ 'SETTINGS.NOLIO_AUTO_SYNC_WORKOUTS' | translate }}</span>
-            </label>
-          </div>
-        }
-
-        <!-- Nolio: user's own API app -->
-        <app-nolio-personal-app />
-      </div>
-    }
-  </div>
-</div>
+  } @else {
+    <div class="apps" aria-busy="true">
+      @for (i of [1, 2, 3]; track i) {
+        <div class="skeleton apps-skeleton"></div>
+      }
+    </div>
+  }
+</app-modal-shell>

@@ -56,19 +56,28 @@
     />
 
     <div class="layout">
-      <section class="list" [attr.aria-busy]="catalog.loading()">
+      @let listLoading = (catalog.loading() || !catalog.facetsLoaded()) && !filteredRaces().length;
+      <section class="list" [attr.aria-busy]="listLoading">
         <p class="list__count" aria-live="polite">
-          @if (filteredRaces().length === 1) {
+          @if (listLoading) {
+            <span class="skeleton skeleton-cell--sm list__count-skeleton" aria-hidden="true"></span>
+          } @else if (filteredRaces().length === 1) {
             {{ 'RACES.RESULTS_COUNT_ONE' | translate }}
           } @else {
             {{ 'RACES.RESULTS_COUNT' | translate: { count: filteredRaces().length } }}
           }
         </p>
 
-        @if (catalog.loading() && filteredRaces().length === 0) {
+        @if (listLoading) {
           <div class="ui-list list__skeleton" aria-hidden="true">
-            @for (i of [1, 2, 3, 4]; track i) {
-              <div class="skeleton-row"><span class="skeleton"></span></div>
+            @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+              <div class="list__skeleton-item">
+                <span class="skeleton skeleton-block--md list__skeleton-date"></span>
+                <span class="skeleton-stack skeleton-stack--tight list__skeleton-body">
+                  <span class="skeleton skeleton-cell--sm"></span>
+                  <span class="skeleton skeleton-cell--sm list__skeleton-meta"></span>
+                </span>
+              </div>
             }
           </div>
         } @else if (filteredRaces().length === 0) {
@@ -120,7 +129,11 @@
 </div>
 
 @if (compact() && sheetOpen() && selectedRace(); as race) {
-  <app-modal-shell size="lg" [sheet]="true" (closed)="sheetOpen.set(false)">
+  <app-modal-shell
+    size="lg"
+    [ariaLabel]="race.title || ('RACES.DETAIL_LABEL' | translate)"
+    (closed)="sheetOpen.set(false)"
+  >
     <ng-container *ngTemplateOutlet="detail; context: { $implicit: race }" />
   </app-modal-shell>
 }
@@ -153,6 +166,7 @@
     [race]="e.race"
     [needsDetails]="e.needsDetails"
     (saved)="onSaved($event)"
+    (completed)="onCompleted($event)"
     (closed)="editing.set(null)"
   />
 }

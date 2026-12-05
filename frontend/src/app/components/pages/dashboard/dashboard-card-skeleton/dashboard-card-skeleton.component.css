@@ -1,0 +1,202 @@
+:host {
+  display: block;
+}
+
+/* Same frame as the dashboard cards (padding, radius, gap) so swapping in the card doesn't jump. */
+.dsk {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  height: 100%;
+  box-sizing: border-box;
+  padding: var(--space-lg);
+  border-radius: var(--radius-xl);
+}
+
+.dsk[data-variant='week'],
+.dsk[data-variant='load'],
+.dsk[data-variant='activity'],
+.dsk[data-variant='goal'] {
+  gap: var(--space-md);
+}
+
+.dsk[data-variant='clubs'] {
+  gap: var(--space-sm);
+}
+
+.dsk-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.dsk-label {
+  width: 120px;
+  height: 12px;
+}
+
+.dsk-link {
+  width: 64px;
+  height: 12px;
+}
+
+.dsk-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.dsk-grow {
+  flex: 1;
+}
+
+.dsk-w-40 {
+  width: 40%;
+}
+
+.dsk-w-60 {
+  width: 60%;
+}
+
+.dsk-w-80 {
+  width: 80%;
+}
+
+/* Focus */
+.dsk-title {
+  width: 70%;
+  height: 32px;
+}
+
+.dsk-line {
+  width: 90%;
+}
+
+.dsk-band {
+  height: 80px;
+}
+
+.dsk-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md) var(--space-xl);
+}
+
+.dsk-stat {
+  width: 64px;
+  height: 40px;
+}
+
+.dsk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-top: auto;
+}
+
+.dsk-btn {
+  width: 160px;
+  height: 44px;
+}
+
+.dsk-btn--full {
+  width: 100%;
+}
+
+/* Readiness, latest activity, clubs */
+.dsk-gauge-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-lg);
+  min-width: 0;
+}
+
+.dsk-gauge {
+  flex: none;
+  width: 136px;
+  height: 136px;
+  border-radius: 50%;
+}
+
+.dsk-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-sm);
+  margin-top: auto;
+}
+
+.dsk-tile {
+  height: 64px;
+}
+
+.dsk-avatar {
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+
+.dsk-avatar--round {
+  border-radius: 50%;
+}
+
+.dsk-spark {
+  height: 96px;
+}
+
+[data-variant='activity'] .dsk-gauge-row,
+[data-variant='clubs'] .dsk-gauge-row {
+  gap: var(--space-md);
+}
+
+[data-variant='clubs'] .dsk-gauge-row {
+  padding: var(--space-sm);
+}
+
+/* Week */
+.dsk-bar {
+  height: 8px;
+  border-radius: 99px;
+}
+
+.dsk-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-sm);
+}
+
+.dsk-day {
+  height: 120px;
+}
+
+/* Load chart */
+.dsk-chart {
+  flex: 1;
+  min-height: 300px;
+}
+
+/* Goal */
+.dsk-count {
+  width: 96px;
+  height: 52px;
+}
+
+@media (max-width: 960px) {
+  .dsk-days {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dsk-day {
+    height: 44px;
+  }
+}
+
+@media (max-width: 480px) {
+  .dsk {
+    padding: var(--space-md);
+  }
+  .dsk-btn {
+    flex: 1 1 120px;
+    width: auto;
+  }
+}

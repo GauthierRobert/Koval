@@ -1,12 +1,12 @@
-import {Observable} from 'rxjs';
-import {NgZone} from '@angular/core';
-import {TranslateService} from '@ngx-translate/core';
-import {ActionContext, AIActionService} from '../../../services/ai-action.service';
-import {ClubSessionService} from '../../../services/club-session.service';
-import {CalendarService} from '../../../services/calendar.service';
-import {CoachService} from '../../../services/coach.service';
-import {SportFilter} from '../../../models/training.model';
-import {TrainingActionMode} from './training-action-mode.type';
+import { Observable } from 'rxjs';
+import { inject, NgZone } from '@angular/core';
+import { TranslateService } from '@ngx-translate/core';
+import { ActionContext, AIActionService } from '../../../services/ai-action.service';
+import { ClubSessionService } from '../../../services/club-session.service';
+import { CalendarService } from '../../../services/calendar.service';
+import { CoachService } from '../../../services/coach.service';
+import { SportFilter } from '../../../models/training.model';
+import { TrainingActionMode } from './training-action-mode.type';
 
 export interface SubmitDeps {
   aiActionService: AIActionService;
@@ -17,11 +17,23 @@ export interface SubmitDeps {
   ngZone: NgZone;
 }
 
+/** Collects the submit dependencies; call from an injection context (field initializer). */
+export function injectSubmitDeps(): SubmitDeps {
+  return {
+    aiActionService: inject(AIActionService),
+    clubSessionService: inject(ClubSessionService),
+    calendarService: inject(CalendarService),
+    coachService: inject(CoachService),
+    translate: inject(TranslateService),
+    ngZone: inject(NgZone),
+  };
+}
+
 export interface SubmitCallbacks {
   setLoading: (loading: boolean) => void;
   setError: (msg: string) => void;
   setSuccess: (msg: string) => void;
-  emitCompleted: (payload: {success: boolean; content?: string}) => void;
+  emitCompleted: (payload: { success: boolean; content?: string }) => void;
   close: () => void;
   /** Resets the prompt and switches to the select tab after AI training generation. */
   onAiCreated?: () => void;
@@ -53,19 +65,23 @@ export function submitAi(deps: SubmitDeps, cb: SubmitCallbacks, input: AiSubmitI
       zoneSystemId: input.selectedZoneSystemId || undefined,
     };
     deps.aiActionService.executeAction(trimmed, 'TRAINING_WITH_SESSION', ctx).subscribe({
-      next: (result) => deps.ngZone.run(() => {
-        cb.setLoading(false);
-        if (result.success) {
-          cb.setSuccess(result.content);
-          cb.emitCompleted({success: true, content: result.content});
-        } else {
-          cb.setError(result.content);
-        }
-      }),
-      error: (err) => deps.ngZone.run(() => {
-        cb.setLoading(false);
-        cb.setError(err?.error?.message ?? deps.translate.instant('TRAINING_ACTION.ERROR_UNEXPECTED'));
-      }),
+      next: (result) =>
+        deps.ngZone.run(() => {
+          cb.setLoading(false);
+          if (result.success) {
+            cb.setSuccess(result.content);
+            cb.emitCompleted({ success: true, content: result.content });
+          } else {
+            cb.setError(result.content);
+          }
+        }),
+      error: (err) =>
+        deps.ngZone.run(() => {
+          cb.setLoading(false);
+          cb.setError(
+            err?.error?.message ?? deps.translate.instant('TRAINING_ACTION.ERROR_UNEXPECTED'),
+          );
+        }),
     });
     return;
   }
@@ -78,15 +94,19 @@ export function submitAi(deps: SubmitDeps, cb: SubmitCallbacks, input: AiSubmitI
     coachGroupId: input.groupId,
   };
   deps.aiActionService.executeAction(trimmed, 'TRAINING_CREATION', ctx).subscribe({
-    next: () => deps.ngZone.run(() => {
-      cb.setLoading(false);
-      cb.setSuccess(deps.translate.instant('TRAINING_ACTION.SUCCESS_TRAINING_CREATED'));
-      cb.onAiCreated?.();
-    }),
-    error: (err) => deps.ngZone.run(() => {
-      cb.setLoading(false);
-      cb.setError(err?.error?.message ?? deps.translate.instant('TRAINING_ACTION.ERROR_FAILED_GENERATE'));
-    }),
+    next: () =>
+      deps.ngZone.run(() => {
+        cb.setLoading(false);
+        cb.setSuccess(deps.translate.instant('TRAINING_ACTION.SUCCESS_TRAINING_CREATED'));
+        cb.onAiCreated?.();
+      }),
+    error: (err) =>
+      deps.ngZone.run(() => {
+        cb.setLoading(false);
+        cb.setError(
+          err?.error?.message ?? deps.translate.instant('TRAINING_ACTION.ERROR_FAILED_GENERATE'),
+        );
+      }),
   });
 }
 
@@ -98,14 +118,16 @@ function runSubmit<T>(
   onSuccess: (value: T) => void,
 ): void {
   source$.subscribe({
-    next: (value) => deps.ngZone.run(() => {
-      cb.setLoading(false);
-      onSuccess(value);
-    }),
-    error: (err) => deps.ngZone.run(() => {
-      cb.setLoading(false);
-      cb.setError(err?.error?.message ?? deps.translate.instant(errorKey));
-    }),
+    next: (value) =>
+      deps.ngZone.run(() => {
+        cb.setLoading(false);
+        onSuccess(value);
+      }),
+    error: (err) =>
+      deps.ngZone.run(() => {
+        cb.setLoading(false);
+        cb.setError(err?.error?.message ?? deps.translate.instant(errorKey));
+      }),
   });
 }
 
@@ -122,13 +144,17 @@ export interface SelectSubmitInput {
   selectedAthleteIds: string[];
 }
 
-export function submitSelect(deps: SubmitDeps, cb: SubmitCallbacks, input: SelectSubmitInput): void {
+export function submitSelect(
+  deps: SubmitDeps,
+  cb: SubmitCallbacks,
+  input: SelectSubmitInput,
+): void {
   cb.setLoading(true);
   cb.setError('');
   cb.setSuccess('');
 
   const completeAndClose = () => {
-    cb.emitCompleted({success: true});
+    cb.emitCompleted({ success: true });
     cb.close();
   };
 
@@ -147,7 +173,7 @@ export function submitSelect(deps: SubmitDeps, cb: SubmitCallbacks, input: Selec
         'TRAINING_ACTION.ERROR_FAILED_LINK',
         () => {
           cb.setSuccess(deps.translate.instant('TRAINING_ACTION.SUCCESS_TRAINING_LINKED'));
-          cb.emitCompleted({success: true, content: 'Training linked.'});
+          cb.emitCompleted({ success: true, content: 'Training linked.' });
         },
       );
       return;
@@ -156,7 +182,11 @@ export function submitSelect(deps: SubmitDeps, cb: SubmitCallbacks, input: Selec
       runSubmit(
         deps,
         cb,
-        deps.calendarService.scheduleWorkout(input.selectedTrainingId, input.selectedDate, input.notes || undefined),
+        deps.calendarService.scheduleWorkout(
+          input.selectedTrainingId,
+          input.selectedDate,
+          input.notes || undefined,
+        ),
         'TRAINING_ACTION.ERROR_FAILED_SCHEDULE',
         completeAndClose,
       );

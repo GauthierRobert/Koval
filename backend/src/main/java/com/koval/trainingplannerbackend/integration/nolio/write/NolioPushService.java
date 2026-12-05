@@ -11,21 +11,24 @@ import com.koval.trainingplannerbackend.training.TrainingRepository;
 import com.koval.trainingplannerbackend.training.model.Training;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Map;
 
 /**
- * Orchestrates pushing a {@link Training} to the user's Nolio calendar (API v2
- * {@code planned/trainings/}): sets the sync status, maps the payload, calls the API,
- * and records the result.
- *
- * v2 has no {@code id_partner}: the {@code ptrn_...} id returned on create is stored in
- * {@link Training#getNolioWorkoutId()} (and {@link Training#getNolioRemoteId()}, which lets
- * webhook echoes of our own push be skipped) and every later update or delete addresses it.
- * There is no duplicate check on Nolio's side, so a create is only sent when no id is stored.
+ * Writes Koval workouts to the athlete's Nolio calendar as API v2 planned trainings
+ * ({@code planned/trainings/}). Two callers:
+ * <ul>
+ *   <li>{@link #push}: the manual "Push to Nolio" button on a library workout. The {@code ptrn_} id is
+ *       kept on the training ({@code nolioWorkoutId}, and {@code nolioRemoteId} so webhook echoes are
+ *       recognised) and the workout is dated on its creation day.</li>
+ *   <li>{@link #upsertPlanned}: the calendar auto-sync ({@code NolioWorkoutSyncProvider}), which
+ *       places each scheduled workout on its own date and keeps the id on its sync record.</li>
+ * </ul>
+ * v2 has no duplicate check and no partner id: a create is only sent when no id is known, and an
+ * update whose target was deleted in Nolio (404) re-creates it.
  */
 @Service
 public class NolioPushService {
@@ -51,37 +54,43 @@ public class NolioPushService {
         this.userService = userService;
     }
 
-    /** Synchronous push: used by the manual "Push to Nolio" endpoint. */
+    /** Manual push of a library workout, by its owner. */
     public Training push(String userId, String trainingId) {
         User user = userService.getUserById(userId);
         Training training = loadOwned(userId, trainingId);
-        return pushInternal(user, training);
-    }
+        requireConnected(user);
 
-    /** No-op unless the user has enabled auto-sync and holds a v2 Nolio connection. */
-    public void autoSyncIfEnabled(String userId, Training training) {
-        if (training == null || training.getId() == null) return;
-        // Trainings imported FROM Nolio must never be pushed back: that would create a
-        // second Nolio object (v2 has no duplicate check).
-        if (training.getNolioRemoteId() != null && training.getNolioWorkoutId() == null) return;
-        User user = userService.findById(userId).orElse(null);
-        if (user == null) return;
-        if (!Boolean.TRUE.equals(user.getNolioAutoSyncWorkouts())) return;
-        if (!NolioOAuthService.isConnected(user)) return;
-        pushAsync(userId, training.getId());
+        training.setNolioSyncStatus(NolioSyncStatus.PENDING);
+        training.setNolioSyncError(null);
+        trainingRepository.save(training);
+        try {
+            String existing = isV2PlannedId(training.getNolioWorkoutId()) ? training.getNolioWorkoutId() : null;
+            String plannedId = save(user, existing, mapper.toPayload(training, sportIdFor(user, training), athleteOf(user)));
+            training.setNolioWorkoutId(plannedId);
+            training.setNolioRemoteId(plannedId);
+            training.setNolioSyncStatus(NolioSyncStatus.SYNCED);
+            training.setNolioLastSyncedAt(LocalDateTime.now());
+            training.setNolioSyncError(null);
+        } catch (RuntimeException e) {
+            training.setNolioSyncStatus(NolioSyncStatus.FAILED);
+            training.setNolioSyncError(truncate(e.getMessage()));
+            trainingRepository.save(training);
+            throw e;
+        }
+        return trainingRepository.save(training);
     }
 
     /**
-     * Async push: used by the auto-sync hook after training CRUD. Failures are recorded on
-     * the Training document since the user action that triggered this has already returned.
+     * Creates (when {@code existingId} is null) or updates the planned training for a workout
+     * scheduled on {@code date}. Returns its {@code ptrn_} id, which is new when Nolio had lost
+     * the old one. Throws on failure, with Nolio's error message.
      */
-    @Async
-    public void pushAsync(String userId, String trainingId) {
-        try {
-            push(userId, trainingId);
-        } catch (RuntimeException e) {
-            log.warn("Async Nolio push failed for training {}: {}", trainingId, e.getMessage());
-        }
+    public String upsertPlanned(User user, Training training, LocalDate date, String title, String notes,
+                                String existingId) {
+        requireConnected(user);
+        Map<String, Object> payload = mapper.toPayload(training, sportIdFor(user, training), athleteOf(user),
+                date, title, notes);
+        return save(user, isV2PlannedId(existingId) ? existingId : null, payload);
     }
 
     /** Delete the remote workout, if one exists. Called when a Training is deleted locally. */
@@ -94,55 +103,45 @@ public class NolioPushService {
         }
     }
 
-    private Training pushInternal(User user, Training training) {
+    /** Deletes a planned training pushed by the calendar sync. Already gone counts as success. */
+    public void deletePlanned(User user, String plannedId) {
+        if (!NolioOAuthService.isConnected(user) || !isV2PlannedId(plannedId)) return;
+        apiClient.deletePlannedTraining(user, plannedId);
+    }
+
+    private String save(User user, String plannedId, Map<String, Object> payload) {
+        if (plannedId != null) {
+            try {
+                apiClient.updatePlannedTraining(user, plannedId, payload);
+                return plannedId;
+            } catch (NolioApiClient.NolioApiException e) {
+                if (!e.isNotFound()) throw e;
+                log.info("Nolio workout {} is gone (deleted in Nolio): recreating it", plannedId);
+            }
+        }
+        if (payload.get("workout") == null) payload.remove("workout");
+        JsonNode saved = apiClient.createPlannedTraining(user, payload);
+        String createdId = saved == null ? null : saved.path("id").asText(null);
+        if (createdId == null) {
+            throw new IllegalStateException("Nolio create response carried no id");
+        }
+        return createdId;
+    }
+
+    private String sportIdFor(User user, Training training) {
+        String sportId = sportCatalog.toNolioSportId(user, training.getSportType());
+        if (sportId == null) {
+            throw new ValidationException("Your Nolio account has no sport matching "
+                    + training.getSportType() + ": enable it in Nolio first.", "NOLIO_SPORT_UNAVAILABLE");
+        }
+        return sportId;
+    }
+
+    private static void requireConnected(User user) {
         if (!NolioOAuthService.isConnected(user)) {
             throw new ValidationException("Connect Nolio first (or reconnect: Nolio moved to API v2).",
                     "NOLIO_NOT_CONNECTED");
         }
-
-        training.setNolioSyncStatus(NolioSyncStatus.PENDING);
-        training.setNolioSyncError(null);
-        trainingRepository.save(training);
-
-        try {
-            String sportId = sportCatalog.toNolioSportId(user, training.getSportType());
-            if (sportId == null) {
-                throw new ValidationException("Your Nolio account has no sport matching "
-                        + training.getSportType() + ": enable it in Nolio first.", "NOLIO_SPORT_UNAVAILABLE");
-            }
-            Map<String, Object> payload = mapper.toPayload(training, sportId, athleteOf(user));
-            String plannedId = isV2PlannedId(training.getNolioWorkoutId()) ? training.getNolioWorkoutId() : null;
-            JsonNode saved = null;
-            if (plannedId != null) {
-                try {
-                    saved = apiClient.updatePlannedTraining(user, plannedId, payload);
-                } catch (NolioApiClient.NolioApiException e) {
-                    if (!e.isNotFound()) throw e;
-                    log.info("Nolio workout {} is gone (deleted in Nolio): recreating it", plannedId);
-                    plannedId = null;
-                }
-            }
-            if (plannedId == null) {
-                if (payload.get("workout") == null) payload.remove("workout");
-                saved = apiClient.createPlannedTraining(user, payload);
-                plannedId = saved == null ? null : saved.path("id").asText(null);
-                if (plannedId == null) {
-                    throw new IllegalStateException("Nolio create response carried no id");
-                }
-            }
-            training.setNolioWorkoutId(plannedId);
-            training.setNolioRemoteId(plannedId);
-            training.setNolioSyncStatus(NolioSyncStatus.SYNCED);
-            training.setNolioLastSyncedAt(LocalDateTime.now());
-            training.setNolioSyncError(null);
-        } catch (RuntimeException e) {
-            training.setNolioSyncStatus(NolioSyncStatus.FAILED);
-            training.setNolioSyncError(truncate(e.getMessage()));
-            trainingRepository.save(training);
-            throw e;
-        }
-
-        return trainingRepository.save(training);
     }
 
     /** Only the owner pushes a training: its Nolio id is then deleted with the owner's token. */

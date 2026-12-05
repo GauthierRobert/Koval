@@ -2,13 +2,17 @@
   @for (m of metrics(); track m.labelKey) {
     <div class="metric">
       <span class="metric-label">{{ m.labelKey | translate }}</span>
-      <span class="metric-value">
-        {{ m.done }}
-        @if (m.planned) {
-          <span class="metric-of">/ {{ m.planned }}</span>
-        }
-      </span>
-      <span class="metric-bar" [class.is-empty]="m.ratio === null" aria-hidden="true">
+      @if (loading()) {
+        <span class="skeleton metric-skeleton" aria-hidden="true"></span>
+      } @else {
+        <span class="metric-value">
+          {{ m.done }}
+          @if (m.planned) {
+            <span class="metric-of">/ {{ m.planned }}</span>
+          }
+        </span>
+      }
+      <span class="metric-bar" [class.is-empty]="loading() || m.ratio === null" aria-hidden="true">
         <span class="metric-fill" [style.width.%]="(m.ratio ?? 0) * 100"></span>
       </span>
     </div>

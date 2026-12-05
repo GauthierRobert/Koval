@@ -24,7 +24,9 @@ import {
   ThresholdDraft,
   ThresholdKey,
   toSettings,
+  zoneValues,
 } from './threshold-draft';
+import { customPaceUnit } from '../../shared/zones-panel/zone-range.utils';
 
 type Edits = Partial<Record<ThresholdKey, number | null>> & {
   custom?: Record<string, number | null>;
@@ -115,9 +117,15 @@ export class ThresholdsPageComponent {
         draft,
         sport,
         systems,
-        customSystems: systems.filter(
-          (s) => s.referenceType === 'CUSTOM' && s.sportType === sport && s.id,
-        ),
+        zoneValues: zoneValues(draft),
+        customSystems: systems
+          .filter((s) => s.referenceType === 'CUSTOM' && s.sportType === sport && s.id)
+          .map((s) => ({
+            id: s.id!,
+            label: s.referenceName || s.name,
+            unit: s.referenceUnit || '',
+            kind: customPaceUnit(s.referenceUnit) ? ('pace' as const) : ('number' as const),
+          })),
         dirty: isDirty(draft, user),
         save,
         suggested,

@@ -1,0 +1,40 @@
+@let g = geometry();
+<ul class="legend">
+  <li><span class="key key-run"></span>{{ 'RUNNING.AEROBIC_LEGEND_RUN' | translate }}</li>
+  <li><span class="key key-period"></span>{{ 'RUNNING.AEROBIC_LEGEND_WEEK' | translate }}</li>
+  @if (g.trendPath) {
+    <li><span class="key key-ftp"></span>{{ 'RUNNING.AEROBIC_LEGEND_TREND' | translate }}</li>
+  }
+</ul>
+
+<div class="plot-wrap">
+  <div class="y-axis mono" aria-hidden="true">
+    @for (line of g.grid; track line.y) {
+      <span [style.top.%]="line.top">{{ line.value }}</span>
+    }
+  </div>
+  <div class="plot">
+    <svg
+      viewBox="0 0 1000 280"
+      preserveAspectRatio="none"
+      role="img"
+      [attr.aria-label]="'RUNNING.AEROBIC_CHART_ARIA' | translate"
+    >
+      @for (line of g.grid; track line.y) {
+        <path class="grid" [attr.d]="'M0 ' + line.y + 'H1000'" vector-effect="non-scaling-stroke" />
+      }
+      @if (g.trendPath) {
+        <path class="ftp" [attr.d]="g.trendPath" vector-effect="non-scaling-stroke" />
+      }
+      <path class="period" [attr.d]="g.weekPath" vector-effect="non-scaling-stroke" />
+    </svg>
+    @for (d of g.dots; track d.id) {
+      <span class="run-dot" [style.left.%]="d.left" [style.top.%]="d.top" [title]="d.title"></span>
+    }
+  </div>
+</div>
+<div class="ticks mono" aria-hidden="true">
+  @for (t of g.ticks; track t.pct) {
+    <span [style.left.%]="t.pct">{{ t.label }}</span>
+  }
+</div>

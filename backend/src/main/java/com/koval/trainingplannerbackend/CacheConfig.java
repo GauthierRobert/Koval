@@ -1,23 +1,60 @@
 package com.koval.trainingplannerbackend;
 
 import com.github.benmanes.caffeine.cache.Caffeine;
+import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.cache.CacheManager;
+import org.springframework.cache.annotation.AnnotationCacheOperationSource;
 import org.springframework.cache.caffeine.CaffeineCache;
+import org.springframework.cache.config.CacheManagementConfigUtils;
+import org.springframework.cache.interceptor.BeanFactoryCacheOperationSourceAdvisor;
+import org.springframework.cache.interceptor.CacheInterceptor;
+import org.springframework.cache.interceptor.CacheOperationSource;
 import org.springframework.cache.support.SimpleCacheManager;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Role;
 
 import java.time.Duration;
 import java.util.List;
 
 /**
- * Per-cache Caffeine specs. {@link MongoConfig} enables caching; this binds
- * named caches to bounded Caffeine instances so heap usage is capped and
- * stale entries expire automatically. Without this, Spring falls back to an
- * unbounded {@code ConcurrentMapCacheManager}.
+ * Enables {@code @Cacheable}/{@code @CacheEvict} and binds named caches to bounded Caffeine
+ * instances so heap usage is capped and stale entries expire automatically. Without the cache
+ * manager, Spring falls back to an unbounded {@code ConcurrentMapCacheManager}.
+ *
+ * <p>Declares what {@code @EnableCaching} would, except that only this application's classes are
+ * looked at for cache annotations. {@code @EnableCaching} inspects every method of every bean the
+ * context creates (framework beans included) to decide whether to proxy it: about a quarter of
+ * all the memory a cold start allocates, and the garbage collections that come with it.
  */
-@Configuration
+@Configuration(proxyBeanMethods = false)
 public class CacheConfig {
+
+    private static final String APP_PACKAGE = "com.koval.trainingplannerbackend.";
+
+    @Bean
+    @Role(BeanDefinition.ROLE_INFRASTRUCTURE)
+    public CacheOperationSource cacheOperationSource() {
+        return new AppCacheOperationSource();
+    }
+
+    @Bean
+    @Role(BeanDefinition.ROLE_INFRASTRUCTURE)
+    public CacheInterceptor cacheInterceptor(CacheOperationSource cacheOperationSource) {
+        CacheInterceptor interceptor = new CacheInterceptor();
+        interceptor.setCacheOperationSource(cacheOperationSource);
+        return interceptor;
+    }
+
+    @Bean(name = CacheManagementConfigUtils.CACHE_ADVISOR_BEAN_NAME)
+    @Role(BeanDefinition.ROLE_INFRASTRUCTURE)
+    public BeanFactoryCacheOperationSourceAdvisor cacheAdvisor(CacheOperationSource cacheOperationSource,
+                                                               CacheInterceptor cacheInterceptor) {
+        BeanFactoryCacheOperationSourceAdvisor advisor = new BeanFactoryCacheOperationSourceAdvisor();
+        advisor.setCacheOperationSource(cacheOperationSource);
+        advisor.setAdvice(cacheInterceptor);
+        return advisor;
+    }
 
     @Bean
     public CacheManager cacheManager() {
@@ -45,14 +82,9 @@ public class CacheConfig {
                 build("coachZoneSystems", 5_000, Duration.ofMinutes(30)),
                 // Active member ids for a club (announcement fan-out, feed enrichment).
                 // Evicted on join/leave/approve/reject/role-change.
-                build("clubActiveMemberIds", 10_000, Duration.ofMinutes(10)),
-                // Zone systems visible to an athlete (via their coaches). Evicting cleanly
-                // would require knowing every athlete linked to a coach, so we rely on
-                // a short TTL instead.
-                build("athleteZoneSystems", 50_000, Duration.ofMinutes(5)),
-                // Zone systems from coaches in clubs the user belongs to. TTL-only for
-                // the same fan-out reason as athleteZoneSystems.
-                build("clubCoachZoneSystems", 50_000, Duration.ofMinutes(5))
+                build("clubActiveMemberIds", 10_000, Duration.ofMinutes(10))
+                // Zone systems shared through coaching or clubs are deliberately not cached:
+                // a stale list kept showing deleted systems and ones the user lost access to.
         ));
         return manager;
     }
@@ -63,5 +95,18 @@ public class CacheConfig {
                 .expireAfterWrite(ttl)
                 .recordStats()
                 .build());
+    }
+
+    /** Annotation-based cache operations, looked up on this application's classes only. */
+    static class AppCacheOperationSource extends AnnotationCacheOperationSource {
+
+        AppCacheOperationSource() {
+            super(false);
+        }
+
+        @Override
+        public boolean isCandidateClass(Class<?> targetClass) {
+            return targetClass.getName().startsWith(APP_PACKAGE) && super.isCandidateClass(targetClass);
+        }
     }
 }

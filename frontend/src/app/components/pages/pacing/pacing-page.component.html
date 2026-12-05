@@ -1,5 +1,6 @@
 @let linkedRace = linkedRace$ | async;
 @let plan = pacingPlan$ | async;
+@let raceLoading = linkedRaceLoading$ | async;
 @let loading = !!(loading$ | async);
 @let error = localError$ | async;
 @let blocked = blockedReason(linkedRace);
@@ -13,7 +14,14 @@
         <p class="page-subtitle">{{ 'PACING.PAGE_SUBTITLE' | translate }}</p>
       </header>
 
-      @if (linkedRace) {
+      @if (raceLoading) {
+        <div class="race-card glass" aria-busy="true">
+          <div class="skeleton-stack skeleton-stack--tight race-skeleton" aria-hidden="true">
+            <span class="skeleton skeleton-cell--sm race-skeleton__eyebrow"></span>
+            <span class="skeleton skeleton-cell race-skeleton__title"></span>
+          </div>
+        </div>
+      } @else if (linkedRace) {
         <div class="race-card glass">
           <span class="race-eyebrow">{{ 'PACING.RACE_BANNER_LABEL' | translate }}</span>
           <strong class="race-title">{{ linkedRace.title }}</strong>
@@ -61,7 +69,9 @@
             </div>
           </div>
 
-          @if (linkedRace) {
+          @if (raceLoading) {
+            <div class="skeleton skeleton-block--md course-skeleton" aria-hidden="true"></div>
+          } @else if (linkedRace) {
             <ul class="race-courses">
               @if (needsBike(discipline)) {
                 <li [class.is-missing]="!linkedRace.hasBikeGpx">

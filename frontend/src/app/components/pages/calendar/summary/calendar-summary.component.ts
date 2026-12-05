@@ -27,6 +27,7 @@ function ratio(done: number, planned: number): number | null {
 export class CalendarSummaryComponent {
   readonly summary = input.required<LoadSummary>();
   readonly plan = input<PlanWeekLabel | null>(null);
+  readonly loading = input(false);
 
   readonly metrics = computed<Metric[]>(() => {
     const s = this.summary();

@@ -71,12 +71,19 @@ export class DashboardGettingStartedComponent {
     catchError(() => of(0)),
   );
 
+  /** Race goals once their first load has settled (the list starts empty before that). */
+  private readonly goals$ = this.raceGoalService.loading$.pipe(
+    filter((loading) => !loading),
+    take(1),
+    switchMap(() => this.raceGoalService.goals$),
+  );
+
   /** Null until every source answered, so the card never flashes for complete accounts. */
   readonly steps$ = combineLatest([
     this.user$,
     this.workoutCount$,
     this.scheduledCount$,
-    this.raceGoalService.goals$,
+    this.goals$,
     this.dismissedSubject,
   ]).pipe(
     map(([user, workoutCount, scheduledCount, goals, dismissed]) => {

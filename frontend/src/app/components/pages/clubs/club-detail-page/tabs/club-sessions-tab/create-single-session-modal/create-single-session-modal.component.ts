@@ -7,14 +7,12 @@ import {
   Output,
   SimpleChanges,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ClubGroup, ClubMember } from '../../../../../../../services/club.service';
-import {
-  MeetingPoint,
-  MeetingPointPickerComponent,
-} from '../../../../../../shared/meeting-point-picker/meeting-point-picker.component';
+import { SessionWhatSectionComponent } from '../session-form-sections/session-what-section.component';
+import { SessionWhereSectionComponent } from '../session-form-sections/session-where-section.component';
+import { SessionWhoSectionComponent } from '../session-form-sections/session-who-section.component';
 import { SessionFormPayload } from '../session-form-mapper';
 import { ModalShellComponent } from '../../../../../../shared/modal-shell/modal-shell.component';
 
@@ -27,11 +25,12 @@ export interface SingleSessionCreateEvent {
   selector: 'app-create-single-session-modal',
   standalone: true,
   imports: [
-    CommonModule,
     FormsModule,
     TranslatePipe,
-    MeetingPointPickerComponent,
     ModalShellComponent,
+    SessionWhatSectionComponent,
+    SessionWhereSectionComponent,
+    SessionWhoSectionComponent,
   ],
   templateUrl: './create-single-session-modal.component.html',
   styleUrl: '../session-form.css',
@@ -74,16 +73,6 @@ export class CreateSingleSessionModalComponent implements OnChanges {
       meetingPointLon: null,
       description: '',
     };
-  }
-
-  onMeetingPointChanged(point: MeetingPoint | null): void {
-    this.form['meetingPointLat'] = point?.lat ?? null;
-    this.form['meetingPointLon'] = point?.lon ?? null;
-  }
-
-  onGpxFileSelected(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    this.gpxFile = input.files?.[0] ?? null;
   }
 
   get isFormValid(): boolean {

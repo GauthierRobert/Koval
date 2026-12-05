@@ -38,7 +38,7 @@ public class AuthPrincipalService {
 
     public Optional<Principal> findPrincipal(String userId) {
         if (userId == null) return Optional.empty();
-        return users.get(userId, id -> userRepository.findById(id)
+        return users.get(userId, id -> userRepository.findAuthFieldsById(id)
                 .map(u -> new Principal(u.getRole() != null ? u.getRole() : UserRole.ATHLETE, u.getTokenVersion())));
     }
 

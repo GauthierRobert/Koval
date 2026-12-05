@@ -1,178 +1,81 @@
 @if (isOpen) {
   @if (vm$ | async; as vm) {
-    <div class="modal-backdrop" (click)="close()">
-      <div
-        class="modal-panel"
-        (click)="$event.stopPropagation()"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="modal-title-training-action"
-        cdkTrapFocus
-        cdkTrapFocusAutoCapture
-        tabindex="-1"
-      >
-        <div class="modal-header">
-          <h2 class="modal-title" id="modal-title-training-action">
-            @if (tab === 'ai' && showTabs) {
-              <span class="ai-icon" aria-hidden="true">✨</span>
-            }
-            {{ modalTitle }}
-          </h2>
-          <button
-            class="close-btn"
-            (click)="close()"
-            [disabled]="loading"
-            [attr.aria-label]="'COMMON.CLOSE' | translate"
-          >
-            &times;
-          </button>
+    <app-modal-shell
+      #modal
+      [title]="modalTitle"
+      [subtitle]="modalSubtitle"
+      size="md"
+      mobile="fullscreen"
+      [dismissible]="!loading"
+      (closed)="close()"
+    >
+      @if (showTabs) {
+        <div modal-header class="ui-seg ta-tabs" role="tablist" [attr.aria-label]="modalTitle">
+          @for (t of tabs; track t.id) {
+            <button
+              type="button"
+              class="ui-seg__btn"
+              role="tab"
+              [attr.data-testid]="'tab-' + t.id"
+              [attr.aria-selected]="tab === t.id"
+              [class.active]="tab === t.id"
+              [disabled]="loading"
+              (click)="setTab(t.id)"
+            >
+              {{ t.label | translate }}
+            </button>
+          }
         </div>
+      }
 
-        <!-- Tab strip -->
-        @if (showTabs) {
-          <div class="mode-tabs" role="tablist">
-            <button
-              class="mode-tab"
-              role="tab"
-              [attr.aria-selected]="tab === 'select'"
-              data-testid="tab-select"
-              [class.active]="tab === 'select'"
-              (click)="setTab('select')"
-            >
-              {{ 'TRAINING_ACTION.TAB_SELECT_EXISTING' | translate }}
-            </button>
-            <button
-              class="mode-tab"
-              role="tab"
-              [attr.aria-selected]="tab === 'ai'"
-              data-testid="tab-ai"
-              [class.active]="tab === 'ai'"
-              (click)="setTab('ai')"
-            >
-              {{ 'TRAINING_ACTION.TAB_CREATE_WITH_AI' | translate }}
-            </button>
-          </div>
-        }
+      <div class="modal-stack">
+        @if (mode === 'session' && !canLinkTraining(vm)) {
+          <p class="modal-notice modal-notice--info" role="status">
+            {{ 'TRAINING_ACTION.MSG_ALL_GROUPS_LINKED' | translate }}
+          </p>
+        } @else if (tab === 'ai') {
+          <app-ai-prompt-form
+            [prompt]="prompt"
+            [selectedSport]="selectedSport"
+            [sportOptions]="sportOptions"
+            [selectedZoneSystemId]="vm.selectedZoneSystemId"
+            [filteredZoneSystems]="vm.zoneSystems"
+            [availableGroups]="vm.groups"
+            [selectedGroupId]="selectedGroupId"
+            [mode]="mode"
+            [clubId]="clubId"
+            [sessionAvailableGroups]="sessionAvailableGroups(vm)"
+            [sessionShowNoGroupOption]="sessionShowNoGroupOption"
+            [loading]="loading"
+            (promptChange)="prompt = $event"
+            (sportChange)="onSportChange($event)"
+            (zoneSystemChange)="onZoneSystemChange($event)"
+            (groupChange)="selectedGroupId = $event"
+          />
+        } @else {
+          <app-training-search-list
+            [trainings]="vm.trainings"
+            [selectedTrainingId]="selectedTrainingId"
+            [searchQuery]="searchQuery"
+            [mode]="mode"
+            [selectedGroupId]="selectedGroupId"
+            [sessionAvailableGroups]="sessionAvailableGroups(vm)"
+            [sessionShowNoGroupOption]="sessionShowNoGroupOption"
+            [loading]="loading"
+            (searchChange)="searchQuery = $event"
+            (selectTraining)="selectTraining($event)"
+            (chooseTraining)="canSubmit(vm) && submit(vm)"
+            (groupChange)="selectedGroupId = $event"
+          />
 
-        <div class="modal-body">
-          <!-- Session context banner -->
-          @if (showSessionBanner && sessionInfo) {
-            <div class="session-context">
-              <div class="context-label">
-                {{ 'TRAINING_ACTION.SESSION_BANNER_LABEL' | translate }}
-              </div>
-              <div class="context-details">
-                @if (sessionInfo.sport) {
-                  <span class="context-badge">{{ 'SPORT.' + sessionInfo.sport | translate }}</span>
-                }
-                @if (sessionInfo.scheduledAt) {
-                  <span class="context-item">&#x1f4c5; {{ sessionInfo.scheduledAt }}</span>
-                }
-                @if (sessionInfo.clubGroupName) {
-                  <span class="context-item"
-                    ><svg
-                      class="icon-inline"
-                      width="14"
-                      height="14"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    >
-                      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                      <circle cx="9" cy="7" r="4" />
-                      <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-                      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                    </svg>
-                    {{ sessionInfo.clubGroupName }}</span
-                  >
-                }
-              </div>
-            </div>
-          }
-
-          <!-- All groups linked message -->
-          @if (mode === 'session' && !canLinkTraining(vm)) {
-            <div class="status-message info">
-              {{ 'TRAINING_ACTION.MSG_ALL_GROUPS_LINKED' | translate }}
-            </div>
-          }
-
-          <!-- ===== AI TAB ===== -->
-          @if (tab === 'ai' && canLinkTraining(vm)) {
-            <app-ai-prompt-form
-              [prompt]="prompt"
-              [selectedSport]="selectedSport"
-              [sportOptions]="sportOptions"
-              [selectedZoneSystemId]="vm.selectedZoneSystemId"
-              [filteredZoneSystems]="vm.zoneSystems"
-              [availableGroups]="vm.groups"
-              [selectedGroupId]="selectedGroupId"
-              [mode]="mode"
-              [clubId]="clubId"
-              [sessionAvailableGroups]="sessionAvailableGroups(vm)"
-              [sessionShowNoGroupOption]="sessionShowNoGroupOption"
-              [loading]="loading"
-              (promptChange)="prompt = $event"
-              (sportChange)="onSportChange($event)"
-              (zoneSystemChange)="onZoneSystemChange($event)"
-              (groupChange)="selectedGroupId = $event"
-            />
-          }
-
-          <!-- ===== SELECT EXISTING TAB ===== -->
-          @if (tab === 'select' && canLinkTraining(vm)) {
-            <app-training-search-list
-              [trainings]="vm.trainings"
-              [selectedTrainingId]="selectedTrainingId"
-              [searchQuery]="searchQuery"
-              [mode]="mode"
-              [selectedGroupId]="selectedGroupId"
-              [sessionAvailableGroups]="sessionAvailableGroups(vm)"
-              [sessionShowNoGroupOption]="sessionShowNoGroupOption"
-              [loading]="loading"
-              (searchChange)="searchQuery = $event"
-              (selectTraining)="selectTraining($event)"
-              (chooseTraining)="canSubmit(vm) && submit(vm)"
-              (groupChange)="selectedGroupId = $event"
-            />
-          }
-
-          <!-- ===== SHARED FIELDS (shown on both tabs for non-session modes) ===== -->
-
-          <!-- Date picker -->
           @if (showDatePicker) {
-            <div class="form-group">
-              <label class="field-label" for="ta-date">{{
-                'TRAINING_ACTION.LABEL_DATE' | translate
-              }}</label>
-              <input
-                id="ta-date"
-                type="date"
-                class="field-select"
-                [(ngModel)]="selectedDate"
-                [disabled]="loading"
-                data-testid="form-date-picker"
-              />
-              <div class="date-shortcuts">
-                @for (d of dateShortcuts; track d.key) {
-                  <button
-                    type="button"
-                    class="date-chip"
-                    [class.active]="selectedDate === d.date"
-                    (click)="selectedDate = d.date"
-                    [disabled]="loading"
-                  >
-                    {{ d.key | translate }}
-                  </button>
-                }
-              </div>
-            </div>
+            <app-schedule-date-field
+              [date]="selectedDate"
+              [disabled]="loading"
+              (dateChange)="selectedDate = $event"
+            />
           }
 
-          <!-- Athlete / Tag selection -->
           <app-athlete-tag-selector
             [preselectedAthletes]="preselectedAthletes ?? []"
             [availableAthletes]="vm.athletes"
@@ -187,47 +90,54 @@
             (toggleTag)="toggleTag($event, vm.athletes)"
           />
 
-          <!-- Notes -->
           @if (showNotes) {
-            <div class="form-group">
-              <label class="field-label"
-                >{{ 'TRAINING_ACTION.LABEL_NOTES' | translate }}
-                <span class="optional">{{
-                  'TRAINING_ACTION.OPTIONAL_NOTES' | translate
-                }}</span></label
-              >
+            <div class="modal-field">
+              <label for="ta-notes">
+                {{ 'TRAINING_ACTION.LABEL_NOTES' | translate }}
+                <span class="ta-optional">{{ 'TRAINING_ACTION.OPTIONAL_NOTES' | translate }}</span>
+              </label>
               <textarea
-                class="prompt-textarea"
+                id="ta-notes"
+                rows="2"
+                autocomplete="off"
                 [(ngModel)]="notes"
                 [placeholder]="'TRAINING_ACTION.PLACEHOLDER_NOTES' | translate"
-                rows="2"
                 [disabled]="loading"
               ></textarea>
             </div>
           }
+        }
 
-          @if (errorMessage) {
-            <div class="status-message error" role="alert">{{ errorMessage }}</div>
-          }
-          @if (successMessage) {
-            <div class="status-message success" role="status">{{ successMessage }}</div>
-          }
-        </div>
-
-        <div class="modal-footer">
-          <button class="btn-ghost" (click)="close()" [disabled]="loading">
-            {{ 'TRAINING_ACTION.BTN_CANCEL' | translate }}
-          </button>
-          <button class="btn-primary" (click)="submit(vm)" [disabled]="!canSubmit(vm)">
-            @if (!loading) {
-              <span>{{ submitLabel }}</span>
-            }
-            @if (loading) {
-              <span class="spinner">{{ loadingLabel }}</span>
-            }
-          </button>
-        </div>
+        @if (errorMessage) {
+          <p class="modal-notice modal-notice--danger" role="alert">
+            {{ errorMessage }}
+          </p>
+        }
+        @if (successMessage) {
+          <p class="modal-notice modal-notice--success" role="status">
+            {{ successMessage }}
+          </p>
+        }
       </div>
-    </div>
+
+      <div modal-footer>
+        <button
+          type="button"
+          class="btn-ghost-neutral"
+          [disabled]="loading"
+          (click)="modal.dismiss()"
+        >
+          {{ 'TRAINING_ACTION.BTN_CANCEL' | translate }}
+        </button>
+        <button type="button" class="btn-primary" [disabled]="!canSubmit(vm)" (click)="submit(vm)">
+          @if (loading) {
+            <span class="btn-spinner" aria-hidden="true"></span>
+            {{ loadingLabel }}
+          } @else {
+            {{ submitLabel }}
+          }
+        </button>
+      </div>
+    </app-modal-shell>
   }
 }

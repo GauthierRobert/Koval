@@ -2,12 +2,13 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { Observable, forkJoin, of } from 'rxjs';
-import { catchError, filter, map, shareReplay, switchMap, tap } from 'rxjs/operators';
+import { Observable, combineLatest, forkJoin, of } from 'rxjs';
+import { catchError, filter, map, shareReplay, startWith, switchMap, tap } from 'rxjs/operators';
 import { ClubService } from '../../../../services/club.service';
 import { ClubSessionService } from '../../../../services/club-session.service';
 import { AuthService } from '../../../../services/auth.service';
 import { ClubSummary, ClubTrainingSession } from '../../../../models/club.model';
+import { DashboardCardSkeletonComponent } from '../dashboard-card-skeleton/dashboard-card-skeleton.component';
 import { uiLocale } from '../../../../utils/locale.util';
 import { isSameDay } from '../../../../utils/date.utils';
 
@@ -20,11 +21,14 @@ export interface ClubRow {
 
 const LOOKAHEAD_DAYS = 14;
 
-/** The athlete's clubs with their next scheduled session. Hidden when the athlete has no club. */
+/**
+ * The athlete's clubs with their next scheduled session. A skeleton while they load; hidden
+ * when the athlete has no club.
+ */
 @Component({
   selector: 'app-dashboard-club-cards',
   standalone: true,
-  imports: [AsyncPipe, RouterLink, TranslatePipe],
+  imports: [AsyncPipe, RouterLink, TranslatePipe, DashboardCardSkeletonComponent],
   templateUrl: './dashboard-club-cards.component.html',
   styleUrl: './dashboard-club-cards.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,11 +38,16 @@ export class DashboardClubCardsComponent {
   private readonly clubSessionService = inject(ClubSessionService);
   private readonly translate = inject(TranslateService);
 
-  readonly rows$: Observable<ClubRow[]> = inject(AuthService).user$.pipe(
+  /** Null until the clubs and their next sessions have loaded. */
+  readonly rows$: Observable<ClubRow[] | null> = inject(AuthService).user$.pipe(
     filter((u) => !!u?.id),
     tap(() => this.clubService.loadUserClubs()),
-    switchMap(() => this.clubService.userClubs$),
-    switchMap((clubs) => (clubs.length ? forkJoin(clubs.map((c) => this.row(c))) : of([]))),
+    switchMap(() =>
+      combineLatest([this.clubService.userClubs$, this.clubService.userClubsLoading$]),
+    ),
+    filter(([, loading]) => !loading),
+    switchMap(([clubs]) => (clubs.length ? forkJoin(clubs.map((c) => this.row(c))) : of([]))),
+    startWith(null),
     shareReplay({ bufferSize: 1, refCount: true }),
   );
 

@@ -22,6 +22,19 @@
 }
 
 /* ── List view ─────────────────────────────────────────── */
+.race-skeleton__date {
+  width: 40px;
+  height: 44px;
+}
+
+.race-skeleton__title {
+  width: 50%;
+}
+
+.race-skeleton__meta {
+  width: 30%;
+}
+
 .race-row {
   display: grid;
   grid-template-columns: 48px minmax(0, 1fr) auto auto;
@@ -125,18 +138,12 @@
   margin: 0;
 }
 
-.sheet-label {
-  margin: 0;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-  color: var(--text-muted);
-}
-
 .sheet-row {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 12px;
+  min-height: 48px;
+  padding: 8px 12px;
 }
 
 .sheet-av {
@@ -171,11 +178,6 @@
   font-family: var(--font-mono);
   font-size: var(--text-sm);
   color: var(--text-muted);
-}
-
-.sheet-actions {
-  display: flex;
-  justify-content: flex-end;
 }
 
 /* ── Responsive ────────────────────────────────────────── */

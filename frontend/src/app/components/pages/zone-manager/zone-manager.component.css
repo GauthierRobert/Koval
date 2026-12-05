@@ -225,6 +225,10 @@
   border-right: 1px solid var(--glass-border);
 }
 
+.system-skeleton {
+  height: 72px;
+}
+
 .system-card {
   padding: 10px 12px;
   border-radius: var(--radius-sm);

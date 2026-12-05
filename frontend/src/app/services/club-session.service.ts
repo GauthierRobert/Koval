@@ -18,6 +18,8 @@ export class ClubSessionService {
 
   private sessionsSubject = new BehaviorSubject<ClubTrainingSession[]>([]);
   sessions$ = this.sessionsSubject.asObservable();
+  private sessionsLoadingSubject = new BehaviorSubject<boolean>(false);
+  sessionsLoading$ = this.sessionsLoadingSubject.asObservable();
   private lastSessionsQuery: {
     clubId: string;
     from: string;
@@ -27,6 +29,8 @@ export class ClubSessionService {
 
   private openSessionsSubject = new BehaviorSubject<ClubTrainingSession[]>([]);
   openSessions$ = this.openSessionsSubject.asObservable();
+  private openSessionsLoadingSubject = new BehaviorSubject<boolean>(false);
+  openSessionsLoading$ = this.openSessionsLoadingSubject.asObservable();
 
   private recurringTemplatesSubject = new BehaviorSubject<RecurringSessionTemplate[]>([]);
   recurringTemplates$ = this.recurringTemplatesSubject.asObservable();
@@ -37,10 +41,11 @@ export class ClubSessionService {
       this.loadSessionsForRange(id, from, to, category as 'SCHEDULED' | 'OPEN' | undefined);
       return;
     }
+    this.sessionsLoadingSubject.next(true);
     this.http
       .get<ClubTrainingSession[]>(`${this.apiUrl}/${id}/sessions`)
       .pipe(catchError(() => of([] as ClubTrainingSession[])))
-      .subscribe((sessions) => this.ngZone.run(() => this.sessionsSubject.next(sessions)));
+      .subscribe((sessions) => this.ngZone.run(() => this.setSessions(sessions)));
   }
 
   loadSessionsForRange(
@@ -52,10 +57,21 @@ export class ClubSessionService {
     this.lastSessionsQuery = { clubId, from, to, category };
     const params: Record<string, string> = { from, to };
     if (category) params['category'] = category;
+    this.sessionsLoadingSubject.next(true);
     this.http
       .get<ClubTrainingSession[]>(`${this.apiUrl}/${clubId}/sessions`, { params })
       .pipe(catchError(() => of([] as ClubTrainingSession[])))
-      .subscribe((sessions) => this.ngZone.run(() => this.sessionsSubject.next(sessions)));
+      .subscribe((sessions) => this.ngZone.run(() => this.setSessions(sessions)));
+  }
+
+  private setSessions(sessions: ClubTrainingSession[]): void {
+    this.sessionsSubject.next(sessions);
+    this.sessionsLoadingSubject.next(false);
+  }
+
+  private setOpenSessions(sessions: ClubTrainingSession[]): void {
+    this.openSessionsSubject.next(sessions);
+    this.openSessionsLoadingSubject.next(false);
   }
 
   getSessionsForClub(
@@ -72,19 +88,21 @@ export class ClubSessionService {
   }
 
   loadOpenSessions(clubId: string, from: string, to: string): void {
+    this.openSessionsLoadingSubject.next(true);
     this.http
       .get<ClubTrainingSession[]>(`${this.apiUrl}/${clubId}/sessions`, {
         params: { from, to, category: 'OPEN' },
       })
       .pipe(catchError(() => of([] as ClubTrainingSession[])))
-      .subscribe((sessions) => this.ngZone.run(() => this.openSessionsSubject.next(sessions)));
+      .subscribe((sessions) => this.ngZone.run(() => this.setOpenSessions(sessions)));
   }
 
   loadActivities(clubId: string, from: string, to: string): void {
+    this.openSessionsLoadingSubject.next(true);
     this.http
       .get<ClubTrainingSession[]>(`${this.apiUrl}/${clubId}/sessions`, { params: { from, to } })
       .pipe(catchError(() => of([] as ClubTrainingSession[])))
-      .subscribe((sessions) => this.ngZone.run(() => this.openSessionsSubject.next(sessions)));
+      .subscribe((sessions) => this.ngZone.run(() => this.setOpenSessions(sessions)));
   }
 
   private patchSession(updated: ClubTrainingSession): void {

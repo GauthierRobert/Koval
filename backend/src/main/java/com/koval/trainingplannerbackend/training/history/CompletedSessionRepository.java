@@ -76,6 +76,8 @@ public interface CompletedSessionRepository extends MongoRepository<CompletedSes
             String userId, LocalDateTime from);
     List<CompletedSession> findByUserIdAndCompletedAtBetween(
             String userId, LocalDateTime from, LocalDateTime to);
+    List<CompletedSession> findByUserIdAndSportTypeAndCompletedAtBetween(
+            String userId, String sportType, LocalDateTime from, LocalDateTime to);
     Optional<CompletedSession> findByIdAndUserId(String id, String userId);
     Optional<CompletedSession> findByScheduledWorkoutId(String scheduledWorkoutId);
     List<CompletedSession> findByClubSessionId(String clubSessionId);

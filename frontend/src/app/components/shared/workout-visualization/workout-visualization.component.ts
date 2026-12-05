@@ -36,7 +36,6 @@ import {
   trainingTypeColorFor,
 } from './workout-visualization.utils';
 import { WorkoutExecutionService } from '../../../services/workout-execution.service';
-import { HttpClient } from '@angular/common/http';
 import { ExportService } from '../../../services/export.service';
 import { TrainingActionModalComponent } from '../training-action-modal/training-action-modal.component';
 import { WorkoutSheetService } from '../workout-sheet/workout-sheet.service';
@@ -50,9 +49,9 @@ import { NolioSyncService } from '../../../services/nolio-sync.service';
 import { DurationEstimationService } from '../../../services/duration-estimation.service';
 import { ZoneService } from '../../../services/zone.service';
 import { ZoneSystem } from '../../../services/zone';
-import { environment } from '../../../../environments/environment';
 import { normalizeSport } from '../block-helpers/block-helpers';
 import { ZoneClassificationService } from '../../../services/zone-classification.service';
+import { ConfirmDialogService } from '../confirm-dialog/confirm-dialog.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 export interface ZoneRepartitionEntry {
@@ -96,6 +95,7 @@ export class WorkoutVisualizationComponent implements OnChanges {
   private zoneService = inject(ZoneService);
   private zoneCls = inject(ZoneClassificationService);
   private sheetService = inject(WorkoutSheetService);
+  private confirmDialog = inject(ConfirmDialogService);
 
   private router = inject(Router);
   private translate = inject(TranslateService);
@@ -175,15 +175,17 @@ export class WorkoutVisualizationComponent implements OnChanges {
       });
   }
 
-  deleteTraining(): void {
-    if (!this.training?.id) return;
+  async deleteTraining(): Promise<void> {
+    const id = this.training?.id;
+    if (!id) return;
     this.closeDropdownListener();
-    const msg = this.translate.instant('WORKOUT_VIZ.CONFIRM_DELETE', {
-      title: this.training.title,
+    const message = this.translate.instant('WORKOUT_VIZ.CONFIRM_DELETE', {
+      title: this.training?.title,
     });
-    if (!window.confirm(msg)) return;
+    const confirmLabel = this.translate.instant('COMMON.DELETE');
+    if (!(await this.confirmDialog.ask({ message, confirmLabel, danger: true }))) return;
     this.trainingService
-      .deleteTraining(this.training.id)
+      .deleteTraining(id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
@@ -282,25 +284,13 @@ export class WorkoutVisualizationComponent implements OnChanges {
   exportToZwift(): void {
     if (!this.training) return;
     this.closeDropdownListener();
-    const ftp = this.trainingService.currentFtp;
-    this.exportService.exportToZwift(this.training, ftp ?? undefined);
+    this.exportService.exportToZwift(this.training);
   }
 
   exportToJSON(): void {
     if (!this.training) return;
     this.closeDropdownListener(); // Close menu
     this.exportService.exportToJSON(this.training);
-  }
-
-  sendToZwift(): void {
-    if (!this.training) return;
-    this.closeDropdownListener();
-    this.http
-      .post(`${environment.apiUrl}/api/integration/zwift/push-workout/${this.training.id}`, {})
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        error: () => undefined, // errors surfaced by the error interceptor
-      });
   }
 
   pushToNolio(): void {
@@ -329,7 +319,6 @@ export class WorkoutVisualizationComponent implements OnChanges {
   }
 
   private exportService = inject(ExportService);
-  private http = inject(HttpClient);
 
   private estimatedBlockDuration(
     block: WorkoutBlock,

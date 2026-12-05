@@ -31,6 +31,56 @@
   font-variant-numeric: tabular-nums;
 }
 
+.builder-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.builder-skeleton__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.builder-skeleton__back {
+  flex: none;
+  width: 36px;
+  height: 36px;
+}
+
+.builder-skeleton__title {
+  width: min(360px, 70%);
+}
+
+.builder-skeleton__label {
+  width: 40%;
+}
+
+.builder-skeleton__sports {
+  width: min(360px, 40%);
+  height: 40px;
+  margin-left: auto;
+}
+
+.builder-skeleton__desc {
+  align-self: center;
+  width: min(240px, 80%);
+  height: 120px;
+}
+
+.builder-skeleton__stat {
+  height: 76px;
+}
+
+.builder-skeleton__profile {
+  height: 300px;
+}
+
+.builder-skeleton__block {
+  height: 56px;
+}
+
 .workspace {
   display: flex;
   flex-wrap: wrap;

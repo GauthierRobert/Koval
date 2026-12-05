@@ -1,7 +1,6 @@
-import { ChangeDetectionStrategy, Component, HostListener, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { AsyncPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
-import { A11yModule } from '@angular/cdk/a11y';
 import { combineLatest } from 'rxjs';
 import { BluetoothService } from '../../../services/bluetooth.service';
 import {
@@ -10,6 +9,7 @@ import {
   DeviceConnectionState,
   DeviceRole,
 } from '../../../models/bluetooth-types.model';
+import { ModalShellComponent } from '../modal-shell/modal-shell.component';
 
 interface RoleView {
   role: DeviceRole;
@@ -34,7 +34,7 @@ const LINKED: ReadonlySet<ConnectionStatus> = new Set(['connected', 'reconnectin
 @Component({
   selector: 'app-device-manager',
   standalone: true,
-  imports: [CommonModule, TranslatePipe, A11yModule],
+  imports: [AsyncPipe, TranslatePipe, ModalShellComponent],
   templateUrl: './device-manager.component.html',
   styleUrl: './device-manager.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -77,10 +77,5 @@ export class DeviceManagerComponent {
 
   onClose(): void {
     this.bluetoothService.toggleDeviceManager(false);
-  }
-
-  @HostListener('document:keydown.escape')
-  onEscapeKey(): void {
-    this.onClose();
   }
 }

@@ -39,6 +39,11 @@ public class WorkoutSyncRecord {
     private String externalRef;
     private WorkoutSyncStatus status = WorkoutSyncStatus.PENDING;
     private String error;
+    /** Consecutive failed attempts since the last success; reset to 0 when a sync succeeds. */
+    private int attempts;
+    /** When the retry job should try a FAILED record again; null when no retry is planned. */
+    @Indexed(sparse = true)
+    private LocalDateTime nextRetryAt;
     private LocalDateTime lastSyncedAt;
     private LocalDateTime createdAt = LocalDateTime.now();
 

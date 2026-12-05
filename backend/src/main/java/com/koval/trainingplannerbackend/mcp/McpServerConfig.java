@@ -32,9 +32,12 @@ public class McpServerConfig {
                                          McpRaceTools race,
                                          McpProfileTools profile,
                                          McpContextTools context,
-                                         McpEffectivenessTools effectiveness) {
+                                         McpEffectivenessTools effectiveness,
+                                         McpRunningTools running,
+                                         McpNotationTools notation) {
         ToolCallbackProvider base = MethodToolCallbackProvider.builder()
-                .toolObjects(training, scheduling, history, coach, zone, plan, goal, club, race, profile, context, effectiveness)
+                .toolObjects(training, scheduling, history, coach, zone, plan, goal, club, race, profile, context,
+                        effectiveness, running, notation)
                 .build();
 
         ToolCallback[] corrected = Arrays.stream(base.getToolCallbacks())

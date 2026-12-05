@@ -128,13 +128,15 @@ public class GarminApiClient {
         }
     }
 
-    public void updateWorkout(String accessToken, String workoutId, Map<String, Object> payload) {
+    /** Replaces a workout. Returns false when Garmin no longer has it (deleted by the user). */
+    public boolean updateWorkout(String accessToken, String workoutId, Map<String, Object> payload) {
         String url = TRAINING_API_BASE + "/workout/" + workoutId;
         try {
             restTemplate.exchange(url, HttpMethod.PUT,
                     new HttpEntity<>(toJson(payload), jsonHeaders(accessToken)), Void.class);
+            return true;
         } catch (HttpClientErrorException.NotFound e) {
-            // Already gone.
+            return false;
         } catch (RestClientException e) {
             throw new ExternalServiceException("Garmin", "updateWorkout failed: " + e.getMessage(), e);
         }

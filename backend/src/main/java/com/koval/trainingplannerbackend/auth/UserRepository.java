@@ -12,6 +12,10 @@ import java.util.Optional;
 @Repository
 public interface UserRepository extends MongoRepository<User, String> {
 
+    /** Only the fields the auth filter needs, read on every principal cache miss. */
+    @Query(value = "{ '_id': ?0 }", fields = "{ 'role': 1, 'tokenVersion': 1 }")
+    Optional<User> findAuthFieldsById(String id);
+
     @Query("{ 'lastLogin': { $lt: ?0 }, 'fcmTokens.0': { $exists: true } }")
     List<User> findUsersWithStaleFcmTokens(LocalDateTime lastLoginBefore);
 

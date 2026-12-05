@@ -16,6 +16,8 @@ import com.koval.trainingplannerbackend.training.group.GroupRepository;
 import com.koval.trainingplannerbackend.training.metrics.TrainingMetricsService;
 import com.koval.trainingplannerbackend.training.model.CyclingTraining;
 import com.koval.trainingplannerbackend.training.model.Training;
+import com.koval.trainingplannerbackend.training.zone.ZoneSystemService;
+import org.springframework.context.ApplicationEventPublisher;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -48,6 +50,8 @@ class TrainingServiceSharingTest {
     @Mock private WorkoutBlockStandardizer blockStandardizer;
     @Mock private GroupRepository groupRepository;
     @Mock private ClubGroupRepository clubGroupRepository;
+    @Mock private ZoneSystemService zoneSystemService;
+    @Mock private ApplicationEventPublisher eventPublisher;
 
     private TrainingService service;
 
@@ -55,7 +59,7 @@ class TrainingServiceSharingTest {
     void setUp() {
         service = new TrainingService(trainingRepository, metricsService, membershipRepository,
                 zwiftWorkoutService, nolioPushService, userService, new ObjectMapper(), blockStandardizer,
-                groupRepository, clubGroupRepository);
+                groupRepository, clubGroupRepository, zoneSystemService, eventPublisher);
         when(trainingRepository.save(any(Training.class))).thenAnswer(i -> i.getArgument(0));
         when(blockStandardizer.standardize(any(), any())).thenReturn(new ArrayList<>());
     }

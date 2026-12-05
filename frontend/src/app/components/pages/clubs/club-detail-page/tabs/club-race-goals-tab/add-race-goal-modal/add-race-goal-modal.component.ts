@@ -20,31 +20,30 @@ export interface AddRaceGoalForm {
   imports: [DatePipe, FormsModule, TranslatePipe, ModalShellComponent],
   template: `
     <app-modal-shell
+      #modal
       size="sm"
       [title]="'CLUB_RACE_GOALS.ADD_MODAL_TITLE' | translate"
-      [closeOnBackdrop]="!saving()"
-      (closed)="!saving() && cancelled.emit()"
+      [subtitle]="goal().title"
+      [dismissible]="!saving()"
+      (closed)="cancelled.emit()"
     >
-      <div class="race">
-        <span class="race__title">{{ goal().title }}</span>
-        <span class="ui-meta">
-          @if (raceDate) {
-            <span>{{ raceDate | date: 'EEE d MMM y' : undefined : locale }}</span>
-          }
-          @if (goal().distance) {
-            <span>{{ goal().distance }}</span>
-          }
-          @if (goal().location) {
-            <span>{{ goal().location }}</span>
-          }
-        </span>
-      </div>
+      <form class="modal-stack" id="add-race-goal-form" (ngSubmit)="submit()">
+        @if (raceDate || goal().distance || goal().location) {
+          <p class="race-meta ui-meta">
+            @if (raceDate) {
+              <span>{{ raceDate | date: 'EEE d MMM y' : undefined : locale }}</span>
+            }
+            @if (goal().distance) {
+              <span>{{ goal().distance }}</span>
+            }
+            @if (goal().location) {
+              <span>{{ goal().location }}</span>
+            }
+          </p>
+        }
 
-      <form class="form" id="add-race-goal-form" (ngSubmit)="submit()">
-        <fieldset class="field">
-          <legend class="field__label">
-            {{ 'CLUB_RACE_GOALS.ADD_FIELD_PRIORITY' | translate }}
-          </legend>
+        <fieldset class="modal-field">
+          <legend>{{ 'CLUB_RACE_GOALS.ADD_FIELD_PRIORITY' | translate }}</legend>
           <div class="ui-seg prio">
             @for (p of priorities; track p) {
               <button
@@ -57,29 +56,31 @@ export interface AddRaceGoalForm {
               </button>
             }
           </div>
-          <span class="field__hint">{{
+          <span class="modal-hint">{{
             'CLUB_RACE_GOALS.PRIORITY_HINT_' + form.priority | translate
           }}</span>
         </fieldset>
 
-        <label class="field">
-          <span class="field__label">
+        <label class="modal-field">
+          <span class="modal-label">
             {{ 'CLUB_RACE_GOALS.ADD_FIELD_TARGET_TIME' | translate }}
-            <span class="field__optional">{{ 'CLUBS_LIST.FORM_OPTIONAL' | translate }}</span>
+            <span class="optional">{{ 'CLUBS_LIST.FORM_OPTIONAL' | translate }}</span>
           </span>
           <input
             name="targetTime"
             type="text"
             inputmode="numeric"
+            autocomplete="off"
+            enterkeyhint="next"
             [(ngModel)]="form.targetTime"
             [placeholder]="'CLUB_RACE_GOALS.ADD_FIELD_TARGET_TIME_PLACEHOLDER' | translate"
           />
         </label>
 
-        <label class="field">
-          <span class="field__label">
+        <label class="modal-field">
+          <span class="modal-label">
             {{ 'CLUB_RACE_GOALS.ADD_FIELD_NOTES' | translate }}
-            <span class="field__optional">{{ 'CLUBS_LIST.FORM_OPTIONAL' | translate }}</span>
+            <span class="optional">{{ 'CLUBS_LIST.FORM_OPTIONAL' | translate }}</span>
           </span>
           <textarea
             name="notes"
@@ -90,12 +91,12 @@ export interface AddRaceGoalForm {
         </label>
       </form>
 
-      <div modal-footer class="actions">
+      <div modal-footer>
         <button
           type="button"
-          class="btn-secondary"
+          class="btn-ghost-neutral"
           [disabled]="saving()"
-          (click)="cancelled.emit()"
+          (click)="modal.dismiss()"
         >
           {{ 'CLUB_RACE_GOALS.ADD_BTN_CANCEL' | translate }}
         </button>
@@ -110,64 +111,19 @@ export interface AddRaceGoalForm {
   `,
   styles: [
     `
-      .race {
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-        padding: 12px;
-        background: var(--overlay-3);
-        border: 1px solid var(--glass-border);
-        border-radius: var(--radius-md);
-      }
-      .race__title {
-        font-size: var(--text-base);
-        font-weight: var(--weight-semibold);
-        color: var(--text-color);
-      }
-      .form {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-md);
-      }
-      .field {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
+      .race-meta {
         margin: 0;
-        padding: 0;
-        border: none;
-        min-width: 0;
       }
-      .field__label {
-        padding: 0;
-        font-size: var(--text-sm);
-        font-weight: var(--weight-semibold);
-        color: var(--text-color);
-      }
-      .field__optional {
+      .optional {
         margin-left: 4px;
         font-weight: var(--weight-regular);
         color: var(--text-dim);
       }
-      .field__hint {
-        font-size: var(--text-sm);
-        color: var(--text-dim);
-      }
-      .field input,
-      .field textarea {
-        width: 100%;
-        box-sizing: border-box;
-      }
-      .field textarea {
+      textarea {
         resize: vertical;
       }
       .prio {
         align-self: flex-start;
-      }
-      .actions {
-        display: flex;
-        justify-content: flex-end;
-        gap: var(--space-sm);
       }
     `,
   ],

@@ -251,6 +251,91 @@ paths:
                 items:
                   $ref: "#/components/schemas/PowerRecord"
 
+  /api/sessions/running/pace-profile:
+    get:
+      operationId: getRunningPaceProfile
+      summary: Running best efforts of a period against all-time ones, critical speed and race predictions
+      description: >-
+        Computed from the runs' FIT files (moving time). Paces are seconds per km, speeds m/s.
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: The pace profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaceProfileResponse"
+        "400":
+          description: from is after to (code INVALID_DATE_RANGE)
+
+  /api/sessions/running/aerobic-trend:
+    get:
+      operationId: getRunningAerobicTrend
+      summary: Aerobic efficiency of steady easy runs over a period, per run, per week and as a trend
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Every run of the period with its efficiency, weekly medians and the trend
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AerobicTrendResponse"
+        "400":
+          description: from is after to (code INVALID_DATE_RANGE)
+
+  /api/sessions/running/threshold-pace:
+    post:
+      operationId: applyRunningThresholdPace
+      summary: Save the critical-speed pace of a period as the caller's threshold pace
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: The saved threshold pace and the one it replaced
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ThresholdPaceResponse"
+        "400":
+          description: >-
+            from is after to (INVALID_DATE_RANGE), or the period has no hard 3 to 20 minute efforts
+            to fit critical speed on (CRITICAL_SPEED_UNAVAILABLE)
+
   /api/sessions/{id}/fit:
     post:
       operationId: uploadFitFile
@@ -420,6 +505,234 @@ components:
         date:
           type: string
           format: date
+          nullable: true
+    PaceRecord:
+      type: object
+      required: [durationSeconds, speedMps, paceSecondsPerKm, distanceMeters, sessionId, date]
+      properties:
+        durationSeconds:
+          type: integer
+          description: Effort duration in seconds (30 s to 3 h)
+        speedMps:
+          type: number
+          format: double
+          description: Best average speed over the duration, m/s
+        paceSecondsPerKm:
+          type: integer
+          description: The same as a pace, seconds per km
+        distanceMeters:
+          type: number
+          format: double
+        sessionId:
+          type: string
+        sessionTitle:
+          type: string
+          nullable: true
+        date:
+          type: string
+          format: date
+    CriticalSpeed:
+      type: object
+      description: Critical speed model (distance = CS x time + D') fitted on the 3 to 20 minute efforts
+      properties:
+        speedMps:
+          type: number
+          format: double
+        paceSecondsPerKm:
+          type: integer
+          description: Critical-speed pace, close to threshold pace, seconds per km
+        dPrimeMeters:
+          type: integer
+          description: Distance that can be run above critical speed before tiring
+        durationsUsed:
+          type: array
+          items:
+            type: integer
+        r2:
+          type: number
+          format: double
+          description: Goodness of fit, 0 to 1
+    RacePrediction:
+      type: object
+      description: Riegel prediction (T2 = T1 x (D2/D1)^1.06) from the best effort closest in distance
+      properties:
+        race:
+          type: string
+          enum: [FIVE_K, TEN_K, HALF_MARATHON, MARATHON]
+        distanceMeters:
+          type: number
+          format: double
+        timeSeconds:
+          type: integer
+        paceSecondsPerKm:
+          type: integer
+        basisDurationSeconds:
+          type: integer
+        basisDistanceMeters:
+          type: number
+          format: double
+        basisDate:
+          type: string
+          format: date
+        confidence:
+          type: string
+          enum: [HIGH, MEDIUM, LOW]
+          description: HIGH within 2x the effort's distance, MEDIUM within 4x, else LOW
+    PaceProfileResponse:
+      type: object
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        runCount:
+          type: integer
+        period:
+          type: array
+          items:
+            $ref: "#/components/schemas/PaceRecord"
+        allTime:
+          type: array
+          items:
+            $ref: "#/components/schemas/PaceRecord"
+        criticalSpeed:
+          allOf:
+            - $ref: "#/components/schemas/CriticalSpeed"
+          nullable: true
+        predictions:
+          type: array
+          items:
+            $ref: "#/components/schemas/RacePrediction"
+        thresholdPaceSecondsPerKm:
+          type: integer
+          nullable: true
+          description: Threshold pace saved on the profile
+        suggestedThresholdPaceSecondsPerKm:
+          type: integer
+          nullable: true
+          description: Critical-speed pace when at least 2 % faster than the saved one (or none is saved)
+    AerobicRun:
+      type: object
+      properties:
+        sessionId:
+          type: string
+        title:
+          type: string
+          nullable: true
+        date:
+          type: string
+          format: date
+        steadySeconds:
+          type: integer
+          nullable: true
+          description: Seconds after the warm-up with speed and heart rate
+        distanceMeters:
+          type: number
+          format: double
+          nullable: true
+        avgHeartRate:
+          type: integer
+          nullable: true
+        speedMps:
+          type: number
+          format: double
+          nullable: true
+        efficiency:
+          type: number
+          format: double
+          nullable: true
+          description: Efficiency factor, meters per minute per heartbeat
+        decouplingPct:
+          type: number
+          format: double
+          nullable: true
+          description: >-
+            Grade-adjusted efficiency lost from the first to the second half of the steady part
+            (warm-up, cool-down and stops left out), in %
+        included:
+          type: boolean
+          description: True when the run counts in the trend
+        exclusion:
+          type: string
+          nullable: true
+          enum: [NO_DATA, NO_HEART_RATE, TOO_SHORT, TOO_HARD, UNSTEADY, HILLY]
+    AerobicWeek:
+      type: object
+      properties:
+        weekStart:
+          type: string
+          format: date
+          description: Monday of the week
+        efficiency:
+          type: number
+          format: double
+          description: Median efficiency of the week's counted runs
+        decouplingPct:
+          type: number
+          format: double
+          nullable: true
+        runs:
+          type: integer
+    AerobicTrend:
+      type: object
+      properties:
+        startEfficiency:
+          type: number
+          format: double
+        endEfficiency:
+          type: number
+          format: double
+        changePct:
+          type: number
+          format: double
+          description: Change between fitted start and end efficiency, in % (positive = more efficient)
+        spanDays:
+          type: integer
+        runs:
+          type: integer
+    AerobicTrendResponse:
+      type: object
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        maxHeartRate:
+          type: integer
+          nullable: true
+          description: Highest 30 s heart rate in runs over the period and the 120 days before
+        heartRateCeiling:
+          type: integer
+          nullable: true
+          description: 85 % of maxHeartRate; runs averaging above it are too hard to compare
+        runs:
+          type: array
+          items:
+            $ref: "#/components/schemas/AerobicRun"
+        weeks:
+          type: array
+          items:
+            $ref: "#/components/schemas/AerobicWeek"
+        trend:
+          allOf:
+            - $ref: "#/components/schemas/AerobicTrend"
+          nullable: true
+          description: Null with fewer than 4 counted runs over 2 weeks
+        typicalDecouplingPct:
+          type: number
+          format: double
+          nullable: true
+    ThresholdPaceResponse:
+      type: object
+      properties:
+        thresholdPaceSecondsPerKm:
+          type: integer
+        previousSecondsPerKm:
+          type: integer
           nullable: true
     PageCompletedSession:
       type: object

@@ -21,6 +21,8 @@ export class DashboardHeaderComponent {
   /** i18n key of the athlete's form label (Fresh, Productive…), or null without PMC data. */
   @Input() formLabelKey: string | null = null;
   @Input() goal: RaceGoal | null = null;
+  /** Form and goal are still loading: hold the status line's place with a placeholder. */
+  @Input() statusLoading = false;
 
   get greetingKey(): string {
     const h = this.today.getHours();

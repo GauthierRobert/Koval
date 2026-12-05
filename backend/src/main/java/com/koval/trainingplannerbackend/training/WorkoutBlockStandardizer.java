@@ -103,7 +103,8 @@ public class WorkoutBlockStandardizer {
             if (element.zoneTarget() != null && !element.zoneTarget().isBlank()) {
                 return element;
             }
-            return element.updateType(BlockType.PAUSE);
+            // A FREE block (free riding, no target) stays FREE; any other target-less block is a rest.
+            return element.type() == BlockType.FREE ? element : element.updateType(BlockType.PAUSE);
         }
         return element;
     }

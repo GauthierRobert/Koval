@@ -1,0 +1,40 @@
+<button
+  type="button"
+  class="guide-toggle"
+  [attr.aria-expanded]="expanded()"
+  aria-controls="zwift-guide-panel"
+  (click)="expanded.set(!expanded())"
+>
+  <span class="guide-toggle__label">{{ 'SETTINGS.ZWIFT_GUIDE_TITLE' | translate }}</span>
+  <svg
+    class="guide-chevron"
+    [class.open]="expanded()"
+    viewBox="0 0 24 24"
+    width="16"
+    height="16"
+    aria-hidden="true"
+  >
+    <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" />
+  </svg>
+</button>
+
+@if (expanded()) {
+  <div id="zwift-guide-panel" class="guide-panel">
+    <ol class="guide-steps">
+      <li>{{ 'SETTINGS.ZWIFT_GUIDE_STEP_EXPORT' | translate }}</li>
+      <li>
+        {{ 'SETTINGS.ZWIFT_GUIDE_STEP_FOLDER' | translate }}
+        <span class="guide-folders">
+          @for (folder of folders; track folder.os) {
+            <span class="guide-folder">
+              <span class="guide-folder__os">{{ folder.os }}</span>
+              <code>{{ folder.path }}</code>
+            </span>
+          }
+        </span>
+      </li>
+      <li>{{ 'SETTINGS.ZWIFT_GUIDE_STEP_RIDE' | translate }}</li>
+    </ol>
+    <p class="modal-hint">{{ 'SETTINGS.ZWIFT_GUIDE_MOBILE' | translate }}</p>
+  </div>
+}

@@ -10,6 +10,7 @@ import { CoachService, InviteCode } from '../../../services/coach.service';
 import { User } from '../../../services/auth.service';
 import { Router } from '@angular/router';
 import { TrainingActionModalComponent } from '../../shared/training-action-modal/training-action-modal.component';
+import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
 
 @Component({
   selector: 'app-group-management',
@@ -20,7 +21,8 @@ import { TrainingActionModalComponent } from '../../shared/training-action-modal
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GroupManagementComponent implements OnInit {
-  private groupsSubject = new BehaviorSubject<Group[]>([]);
+  /** Null until the groups have loaded (the page shows a skeleton meanwhile). */
+  private groupsSubject = new BehaviorSubject<Group[] | null>(null);
   private athletesSubject = new BehaviorSubject<User[]>([]);
   private inviteCodesSubject = new BehaviorSubject<InviteCode[]>([]);
 
@@ -29,15 +31,16 @@ export class GroupManagementComponent implements OnInit {
     this.athletesSubject,
     this.inviteCodesSubject,
   ]).pipe(
-    map(([groups, athletes, codes]) =>
-      groups.map((group) => {
-        const matchingCode = codes.find((c) => c.groupIds.includes(group.id) && c.active);
-        return {
-          ...group,
-          groupAthletes: athletes.filter((a) => a.groups?.includes(group.name)),
-          inviteCode: matchingCode?.code,
-        };
-      }),
+    map(
+      ([groups, athletes, codes]) =>
+        groups?.map((group) => {
+          const matchingCode = codes.find((c) => c.groupIds.includes(group.id) && c.active);
+          return {
+            ...group,
+            groupAthletes: athletes.filter((a) => a.groups?.includes(group.name)),
+            inviteCode: matchingCode?.code,
+          };
+        }) ?? null,
     ),
   );
 
@@ -55,6 +58,7 @@ export class GroupManagementComponent implements OnInit {
   assigningGroupAthletes: User[] = [];
 
   private translate = inject(TranslateService);
+  private confirmDialog = inject(ConfirmDialogService);
   private destroyRef = inject(DestroyRef);
 
   constructor(
@@ -139,13 +143,15 @@ export class GroupManagementComponent implements OnInit {
     });
   }
 
-  deleteGroup(group: Group): void {
-    if (
-      !confirm(
-        this.translate.instant('GROUP_MANAGEMENT.DELETE_GROUP_CONFIRM', { name: group.name }),
-      )
-    )
-      return;
+  async deleteGroup(group: Group): Promise<void> {
+    const confirmed = await this.confirmDialog.ask({
+      message: this.translate.instant('GROUP_MANAGEMENT.DELETE_GROUP_CONFIRM', {
+        name: group.name,
+      }),
+      confirmLabel: this.translate.instant('COMMON.DELETE'),
+      danger: true,
+    });
+    if (!confirmed) return;
     this.groupService.deleteGroup(group.id).subscribe({
       next: () => this.loadGroups(),
       error: () => {},

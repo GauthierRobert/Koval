@@ -16,6 +16,7 @@ import {
   NolioPersonalAppService,
 } from '../../../../services/nolio-personal-app.service';
 import { ErrorToastService } from '../../../../services/error-toast.service';
+import { ConfirmDialogService } from '../../confirm-dialog/confirm-dialog.service';
 
 type CopyField = 'redirect' | 'scopes' | 'webhook';
 
@@ -32,6 +33,7 @@ export class NolioPersonalAppComponent implements OnInit {
   private service = inject(NolioPersonalAppService);
   private toast = inject(ErrorToastService);
   private translate = inject(TranslateService);
+  private confirmDialog = inject(ConfirmDialogService);
   private destroyRef = inject(DestroyRef);
   private cdr = inject(ChangeDetectorRef);
 
@@ -53,9 +55,7 @@ export class NolioPersonalAppComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((app) => {
         this.clientId = app.clientId ?? '';
-        // Open by default when it is the only way to use Nolio, or when it is in use; never
-        // fold a panel the user already opened.
-        this.expanded = this.expanded || app.configured || !app.sharedAppAvailable;
+        // Starts folded: the Nolio row's note points here when this is the only way to connect.
         this.cdr.markForCheck();
       });
   }
@@ -89,8 +89,13 @@ export class NolioPersonalAppComponent implements OnInit {
       });
   }
 
-  remove(): void {
-    if (!window.confirm(this.translate.instant('SETTINGS.NOLIO_BYO_REMOVE_CONFIRM'))) return;
+  async remove(): Promise<void> {
+    const confirmed = await this.confirmDialog.ask({
+      message: this.translate.instant('SETTINGS.NOLIO_BYO_REMOVE_CONFIRM'),
+      confirmLabel: this.translate.instant('COMMON.REMOVE'),
+      danger: true,
+    });
+    if (!confirmed) return;
     this.saving = true;
     this.service
       .remove()

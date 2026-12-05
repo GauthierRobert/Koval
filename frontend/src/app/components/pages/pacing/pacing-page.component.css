@@ -34,6 +34,22 @@
   border-radius: var(--radius-lg);
 }
 
+.race-skeleton {
+  width: 100%;
+}
+
+.race-skeleton__eyebrow {
+  width: 96px;
+}
+
+.race-skeleton__title {
+  width: min(280px, 70%);
+}
+
+.course-skeleton {
+  height: 96px;
+}
+
 .race-eyebrow {
   width: 100%;
   font-size: var(--text-xs);

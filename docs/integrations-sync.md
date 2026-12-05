@@ -1,0 +1,132 @@
+# Connected apps: how synchronisation works
+
+How Koval exchanges data with Strava, Garmin, Polar, Suunto, COROS, Nolio and Zwift. Each app
+does up to two independent jobs:
+
+- **Inbound — activities**: rides/runs/swims done on a device or app become `CompletedSession`s
+  in the athlete's history.
+- **Outbound — planned workouts**: workouts on the athlete's Koval calendar are sent to the app
+  so they show up on the watch / in the other calendar on the right day.
+
+Nolio is the only app that also sends **planned workouts inbound** (a coach planning in Nolio).
+
+## At a glance
+
+| App | Activities in | How | Planned workouts out | Planned workouts in |
+|---|---|---|---|---|
+| Strava | yes | webhook + manual import (up to 90 days) | — (no API) | — |
+| Garmin | yes | push only (`activities`, `activityFiles` feeds) + backfill request (30 days) | auto-push switch → Garmin Connect calendar | — |
+| Polar | yes | webhook + manual import | — (AccessLink cannot create workouts) | — |
+| Suunto | yes | webhook + manual import (30 days) | auto-push switch → SuuntoPlus guides | — |
+| COROS | yes | webhook + manual import (30 days) | — (push format not published) | — |
+| Nolio | yes | webhook `real.training.*` | auto-sync switch → Nolio calendar | webhook `planned.training.*` |
+| Zwift | — | `.zwo` file download (no public API) | manual file | — |
+
+Every inbound import is idempotent: sessions carry the provider's activity id
+(`stravaActivityId`, `nolioActivityId`, …), so a webhook retry or a second manual import never
+creates a duplicate. A Nolio activity that matches a Strava session (same sport, start within
+±2 min) is merged into it instead of creating a second one (`NolioActivityIngestService`).
+
+## Outbound: the calendar auto-push (`integration/sync/`)
+
+One mechanism serves Garmin, Suunto and Nolio. Each is a `WorkoutSyncProvider` bean; adding an app
+is one new `@Component`, nothing else changes.
+
+### What is sent
+
+Every **upcoming workout on the athlete's calendar**, whatever its origin:
+
+- self-scheduled or coach-assigned (`ScheduleService`, `CoachService`),
+- placed by a training plan (`PlanScheduleSyncService`),
+- a club session the athlete joined that has a linked training (`SessionParticipationService`,
+  `SessionTrainingLinkService`; the training matching the athlete's club group is used).
+
+Library workouts that are not scheduled are **not** sent. (The "Push to Nolio" button on a
+workout still sends one library workout by hand, dated on its creation day.)
+
+### When
+
+| Trigger | Effect |
+|---|---|
+| Workout scheduled / club session joined | created at the provider on its date |
+| Workout rescheduled | provider copy moved |
+| Training edited (`TrainingService.updateTraining`) | every upcoming pushed copy of it is refreshed |
+| Workout deleted / unassigned / session left / plan removed | provider copy deleted |
+| Auto-push switched **on** | the next 28 days of the calendar are pushed at once |
+
+Everything runs asynchronously after the user's action has returned.
+
+### Bookkeeping and robustness
+
+Each (athlete, workout, provider) has a `WorkoutSyncRecord` (`workout_sync_records`) holding the
+provider's id for the copy (`externalRef`), a status and the last error.
+
+- **Create or update is decided from the record**, never from the event: if a copy exists it is
+  updated, so a duplicate "created" event cannot create a second copy.
+- **One call at a time per workout** (striped locks in `WorkoutSyncExecutor`): a create and an
+  update fired milliseconds apart cannot both create.
+- **Copy deleted by the athlete in the provider**: an update that gets "not found" re-creates it
+  (Garmin, Nolio). Any other error is *not* turned into a create, so a timeout cannot leave two
+  copies.
+- **Retries**: a failure keeps the provider's error message and gets a `nextRetryAt`
+  (5, 10, 20, 40, 80 min). `WorkoutSyncRetryJob` (every 5 min, one instance via `ScheduledJobLock`)
+  runs due retries; failed deletions are retried too (`DELETE_FAILED`). A record stops retrying
+  after 6 attempts, once its date has passed, when the athlete turned auto-push off or
+  disconnected, or when the workout no longer exists (its copy is then removed).
+- Providers throw on failure (they no longer swallow errors), so the real cause — expired grant,
+  missing scope, sport not enabled in Nolio — is what ends up on the record.
+
+## Nolio in detail
+
+Nolio uses API v2 (`integration/nolio/`). Connecting stores the tokens and the `usr_…` id that
+webhooks are matched on; users can connect through Koval's shared app or their own Nolio API app
+(`nolio/app/`), each with its own webhook URL and signing secret.
+
+### Inbound (webhooks, `nolio/webhook/`)
+
+Webhooks are HMAC-verified, acknowledged at once and processed asynchronously; Nolio's retries are
+deduplicated by event id. Events received through a user's own app may only change that user's data.
+
+| Event | Effect |
+|---|---|
+| `real.training.created/updated` | session created, or refreshed (merged into a matching Strava session) |
+| `real.training.deleted` | Nolio-only session deleted; a Strava-backed session only loses its Nolio link |
+| `planned.training.created/updated` | a workout planned in Nolio is imported as a training + scheduled workout on its date, and follows edits/moves |
+| `planned.training.deleted` | the imported workout and its schedule entries are removed |
+| `access.ended` | the connection is cleared locally |
+
+### Outbound and echo handling
+
+With **"Automatically send planned workouts to Nolio"** on, `NolioWorkoutSyncProvider` writes each
+calendar workout as a Nolio planned training (`planned/trainings/`) on its scheduled date, with the
+session title and the coach / session notes appended to the description.
+
+Our own writes come back as `planned.training.*` webhooks. They are recognised by the `ptrn_` id
+and skipped:
+
+- calendar auto-sync: the id is looked up in `WorkoutSyncRecord.externalRef`;
+- manual push: the id is in `Training.nolioRemoteId` / `nolioWorkoutId`.
+
+`planned.training.created` is processed 20 s late (`nolio.webhook.planned-created-delay`), so the
+record of a push still in flight is saved before its echo is looked up.
+
+Rules that keep the two calendars from ping-ponging:
+
+- A workout **imported from Nolio is never pushed back** to Nolio (`NolioWorkoutSyncProvider.handles`).
+  It is still pushed to Garmin/Suunto.
+- For a workout **Koval pushed**, Koval is the source of truth: an edit made to it in Nolio is not
+  copied back, and deleting it in Nolio only drops the link (the next change in Koval re-creates it).
+
+### Behaviour change (December 2026)
+
+Before, the Nolio switch pushed **every library workout** the athlete created or edited, dated on
+its creation day, and nothing scheduled by a coach, a plan or a club reached Nolio. The switch now
+sends the **calendar**, like Garmin and Suunto. Library workouts pushed earlier stay in Nolio and
+keep their link; they are no longer updated automatically (use "Push to Nolio").
+
+### Not covered
+
+- No periodic pull from Nolio: the v2 list filters are not verified, so a missed webhook is not
+  caught up. Nolio retries failed deliveries 5 times and disables the webhook after 20 consecutive
+  failures; check the webhook status in Nolio if activities stop arriving.
+- Club sessions linked to an edited training are not refreshed (only scheduled workouts are).

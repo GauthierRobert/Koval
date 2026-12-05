@@ -22,11 +22,7 @@ import { AiFeedbackPanelComponent } from '../../shared/ai-feedback-panel/ai-feed
 import { ChartPanelSkeletonComponent } from '../../shared/skeleton/chart-panel-skeleton/chart-panel-skeleton.component';
 import { SessionAnalysisStore } from './session-analysis.store';
 import { SessionZonesStore } from './session-zones.store';
-import {
-  AnalysisTab,
-  AnalysisTabId,
-  AnalysisTabsComponent,
-} from './analysis-tabs/analysis-tabs.component';
+import { AnalysisSection, AnalysisSectionId, sectionElementId } from './analysis-sections';
 import { SessionHeroComponent } from './session-hero/session-hero.component';
 import {
   SessionActionKind,
@@ -43,8 +39,8 @@ import { IndexRange } from './session-chart/session-chart.component';
 
 /**
  * Session analysis page: hero summary, the timeline (with the route map beside it), then the
- * deep-dive sections as tabs — only the ones this session has data for. Anything picked in a
- * section (an effort, a lap, a climb) is highlighted on the timeline.
+ * deep-dive sections stacked one under the other — only the ones this session has data for.
+ * Anything picked in a section (an effort, a lap, a climb) is highlighted on the timeline.
  */
 @Component({
   selector: 'app-session-analysis',
@@ -56,7 +52,6 @@ import { IndexRange } from './session-chart/session-chart.component';
     SessionActionPanelComponent,
     SessionTimelineCardComponent,
     SessionRouteMapComponent,
-    AnalysisTabsComponent,
     OverviewTabComponent,
     IntervalsPanelComponent,
     PowerTabComponent,
@@ -84,7 +79,6 @@ export class SessionAnalysisComponent {
       this.zones.reset();
       this.highlight.set(null);
       this.activeKey.set(null);
-      this.selectedTab.set('overview');
     }
   }
 
@@ -107,8 +101,6 @@ export class SessionAnalysisComponent {
   /** Key of the effort / lap / climb currently pinned (marks it active in its list). */
   readonly activeKey = signal<string | null>(null);
 
-  private readonly selectedTab = signal<AnalysisTabId>('overview');
-
   private readonly records = toSignal(this.store.records$, { initialValue: [] });
   private readonly sport = toSignal(this.store.sport$, { initialValue: 'CYCLING' });
   private readonly laps = toSignal(this.zones.laps$, { initialValue: [] });
@@ -118,31 +110,37 @@ export class SessionAnalysisComponent {
   private readonly cadence = toSignal(this.store.cadence$, { initialValue: null });
   private readonly climbs = toSignal(this.store.climbs$, { initialValue: [] });
 
-  /** Only the sections that have something to show for this session. */
-  readonly tabs = computed<AnalysisTab[]>(() => {
-    const tabs: AnalysisTab[] = [];
-    if (this.records().length) tabs.push({ id: 'overview', labelKey: 'ANALYSIS.TAB_OVERVIEW' });
+  /** Only the sections that have something to show for this session, in page order. */
+  readonly sections = computed<AnalysisSection[]>(() => {
+    const sections: AnalysisSection[] = [];
+    if (this.records().length) {
+      sections.push({ id: 'overview', labelKey: 'ANALYSIS.SECTION_OVERVIEW' });
+    }
     const laps = this.laps().length;
     if (laps || this.autoSegments().length) {
-      tabs.push({ id: 'intervals', labelKey: 'ANALYSIS.TAB_INTERVALS', count: laps || null });
+      sections.push({
+        id: 'intervals',
+        labelKey: 'ANALYSIS.SECTION_INTERVALS',
+        count: laps || null,
+      });
     }
     if (this.sport() === 'CYCLING' && this.overview()?.hasPower) {
-      tabs.push({ id: 'power', labelKey: 'ANALYSIS.TAB_POWER' });
+      sections.push({ id: 'power', labelKey: 'ANALYSIS.SECTION_POWER' });
     }
     if (this.decoupling() || this.cadence()) {
-      tabs.push({ id: 'endurance', labelKey: 'ANALYSIS.TAB_ENDURANCE' });
+      sections.push({ id: 'endurance', labelKey: 'ANALYSIS.SECTION_ENDURANCE' });
     }
     if (this.climbs().length) {
-      tabs.push({ id: 'terrain', labelKey: 'ANALYSIS.TAB_TERRAIN', count: this.climbs().length });
+      sections.push({
+        id: 'terrain',
+        labelKey: 'ANALYSIS.SECTION_TERRAIN',
+        count: this.climbs().length,
+      });
     }
-    return tabs;
+    return sections;
   });
 
-  readonly activeTab = computed<AnalysisTabId | null>(() => {
-    const tabs = this.tabs();
-    const sel = this.selectedTab();
-    return tabs.some((t) => t.id === sel) ? sel : (tabs[0]?.id ?? null);
-  });
+  readonly sectionId = sectionElementId;
 
   private readonly rpeUpdate$ = new Subject<{ id: string; rpe: number }>();
 
@@ -159,14 +157,9 @@ export class SessionAnalysisComponent {
     inject(DestroyRef).onDestroy(() => this.rpeUpdate$.complete());
   }
 
-  selectTab(id: AnalysisTabId): void {
-    this.selectedTab.set(id);
-  }
-
   /** A summary line asks for the section that explains it. */
-  openTab(id: AnalysisTabId): void {
-    this.selectTab(id);
-    this.scrollTo('app-analysis-tabs');
+  openSection(id: AnalysisSectionId): void {
+    this.scrollTo(`#${sectionElementId(id)}`);
   }
 
   /** An effort, lap or climb was picked: pin its range on the timeline and bring it into view. */

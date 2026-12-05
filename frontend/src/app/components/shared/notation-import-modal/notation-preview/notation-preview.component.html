@@ -1,0 +1,75 @@
+@let b = batch();
+@let p = plan();
+@let errors = b?.errors ?? p?.errors ?? [];
+@let workouts = b?.workouts ?? p?.workouts ?? [];
+
+@if (errors.length) {
+  <section class="modal-notice modal-notice--danger" role="alert" data-testid="notation-errors">
+    <strong>{{ 'NOTATION_IMPORT.ERRORS_TITLE' | translate: { count: errors.length } }}</strong>
+    <ul class="error-list">
+      @for (e of errors; track $index) {
+        <li>
+          <span class="line-tag">{{ errorLabel(e) }}</span>
+          <span>{{ e.message }}</span>
+        </li>
+      }
+    </ul>
+  </section>
+}
+
+@if (p && p.valid) {
+  <p class="plan-summary" data-testid="notation-plan-summary">
+    <app-sport-icon [sport]="$any(p.sport)" [size]="16" />
+    <strong>{{ p.title }}</strong>
+    <span>{{
+      'NOTATION_IMPORT.PLAN_SUMMARY'
+        | translate: { weeks: p.durationWeeks, workouts: workouts.length }
+    }}</span>
+  </p>
+}
+
+@if (workouts.length) {
+  <h3 class="modal-section-title">
+    {{ 'NOTATION_IMPORT.WORKOUTS_TITLE' | translate: { count: workouts.length } }}
+  </h3>
+  <ul class="workout-list" data-testid="notation-workouts">
+    @for (w of workouts; track w.line + (w.key ?? '') + w.title) {
+      <li class="workout-row">
+        <app-sport-icon [sport]="$any(w.sport)" [size]="16" />
+        <span class="workout-title">{{ w.title }}</span>
+        @if (w.existing) {
+          <span class="tag">{{ 'NOTATION_IMPORT.FROM_LIBRARY' | translate }}</span>
+        }
+        <span class="workout-meta">
+          {{ amount(w) }}
+          @if (w.estimatedTss) {
+            · {{ w.estimatedTss }} TSS
+          }
+        </span>
+      </li>
+    }
+  </ul>
+}
+
+@if (p && p.weeks.length) {
+  <h3 class="modal-section-title">{{ 'NOTATION_IMPORT.WEEKS_TITLE' | translate }}</h3>
+  <ol class="week-list">
+    @for (week of p.weeks; track week.weekNumber) {
+      <li class="week-row">
+        <div class="week-head">
+          <span class="week-number">W{{ week.weekNumber }}</span>
+          <span class="week-label">{{ week.label ?? '' }}</span>
+          <span class="workout-meta">{{ week.estimatedTss }} TSS</span>
+        </div>
+        <ul class="day-list">
+          @for (d of week.days; track d.dayOfWeek) {
+            <li>
+              <span class="day">{{ 'NOTATION_IMPORT.DAYS.' + d.dayOfWeek | translate }}</span>
+              <span class="day-workouts">{{ d.workouts.join(' + ') }}</span>
+            </li>
+          }
+        </ul>
+      </li>
+    }
+  </ol>
+}

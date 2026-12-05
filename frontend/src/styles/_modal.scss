@@ -1,0 +1,184 @@
+// ═══════════════════════════════════════════════════════════════
+// KOVAL DESIGN SYSTEM — DIALOG CONTENT
+// The frame itself (backdrop, sheet, header, sticky footer) lives in
+// `components/shared/modal-shell`. These are the building blocks for
+// what goes inside it, so every dialog reads the same way.
+// ═══════════════════════════════════════════════════════════════
+
+// The page behind an open dialog must not scroll.
+html.modal-open,
+html.modal-open body {
+  overflow: hidden;
+}
+
+// iOS zooms the page when a focused field is under 16px: never inside a dialog.
+@media (pointer: coarse) {
+  .modal-shell-panel {
+    // Segmented controls are compact on desktop pages; inside a dialog they are main choices.
+    .ui-seg__btn {
+      min-height: 40px;
+    }
+
+    input:not([type='checkbox']):not([type='radio']):not([type='range']),
+    select,
+    textarea {
+      font-size: max(16px, 1em);
+    }
+  }
+}
+
+// ── Form layout ─────────────────────────────────────────────────
+
+// Two-column field grid; one column on phones.
+.modal-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-md);
+
+  @media (max-width: 768px) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+}
+
+// Stacked fields, single column.
+.modal-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.modal-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+
+  // A legend sits outside the fieldset's flex box, so the gap does not apply to it.
+  > legend {
+    margin-bottom: 6px;
+  }
+
+  > label,
+  > legend,
+  > .modal-label {
+    padding: 0;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    color: var(--text-muted);
+  }
+
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  select,
+  textarea {
+    width: 100%;
+  }
+}
+
+.modal-field--full {
+  grid-column: 1 / -1;
+}
+
+// Small helper text under a field.
+.modal-hint {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  color: var(--text-dim);
+}
+
+// ── Sections ────────────────────────────────────────────────────
+
+.modal-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+
+  & + & {
+    margin-top: var(--space-lg);
+  }
+}
+
+.modal-section-title {
+  margin: 0;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+// ── Inline messages ─────────────────────────────────────────────
+
+.modal-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--text-color);
+  background: var(--overlay-5);
+
+  &--accent {
+    color: var(--accent-text);
+    background: var(--accent-subtle);
+  }
+
+  &--danger {
+    color: var(--danger-color);
+    background: var(--danger-subtle);
+  }
+
+  &--success {
+    color: var(--success-color);
+    background: var(--success-subtle);
+  }
+
+  &--info {
+    color: var(--info-text);
+    background: var(--info-subtle);
+  }
+}
+
+// ── Choice lists (pickers inside dialogs) ───────────────────────
+
+// Tappable rows: big touch targets, clear selected state.
+.modal-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 12px;
+  text-align: left;
+  color: var(--text-color);
+  background: var(--overlay-3);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast);
+
+  &:hover {
+    background: var(--overlay-8);
+  }
+
+  &.selected,
+  &[aria-selected='true'],
+  &[aria-pressed='true'] {
+    background: var(--accent-subtle);
+    border-color: var(--accent-border);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 2px;
+  }
+}

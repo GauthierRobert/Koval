@@ -1,26 +1,11 @@
-.modal-form {
+.settings {
   display: flex;
   flex-direction: column;
-  gap: var(--space-lg);
 }
 
-.block {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-sm);
-  min-width: 0;
-}
-
-.block + .block {
+.modal-section + .modal-section {
   padding-top: var(--space-lg);
   border-top: 1px solid var(--glass-border);
-}
-
-.block-title {
-  margin: 0;
-  font-size: var(--text-base);
-  font-weight: 700;
-  color: var(--text-color);
 }
 
 .course-grid {
@@ -29,34 +14,14 @@
   gap: var(--space-md);
 }
 
-.modal-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
-  width: 100%;
-}
-
+/* Why the plan cannot be generated (or why it failed), next to the button that would do it. */
 .status {
   flex: 1 1 200px;
   min-width: 0;
 }
 
-.status-hint,
-.status-error {
-  margin: 0;
-  font-size: var(--text-sm);
-}
-
-.status-hint {
-  color: var(--text-muted);
-}
-
-.status-error {
-  color: var(--danger-color);
-}
-
-.modal-actions .btn-primary:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
+@media (max-width: 768px) {
+  .status {
+    flex-basis: 100%;
+  }
 }

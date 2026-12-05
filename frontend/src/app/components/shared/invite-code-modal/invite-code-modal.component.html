@@ -1,79 +1,82 @@
 @if (isOpen) {
   <app-modal-shell
-    [title]="
-      ('INVITE_CODE.HEADING_INVITE' | translate) + ' ' + ('INVITE_CODE.HEADING_CODES' | translate)
-    "
+    [title]="'INVITE_CODE.TITLE' | translate"
+    [subtitle]="'INVITE_CODE.SHARE_CODE_LABEL' | translate"
     size="md"
+    [dismissible]="!generating"
     (closed)="close()"
   >
-    <div class="modal-body">
-      <!-- Generate new code -->
-      <div class="generate-section">
-        <h3 class="sub-title">{{ 'INVITE_CODE.SECTION_GENERATE' | translate }}</h3>
+    <div class="modal-stack">
+      <!-- New code: group + usage limit -->
+      <section class="modal-section">
+        <h3 class="modal-section-title">{{ 'INVITE_CODE.SECTION_GENERATE' | translate }}</h3>
 
-        <div class="field">
-          <label>{{ 'INVITE_CODE.LABEL_TAGS' | translate }}</label>
-          <div class="tag-selector">
+        <div class="modal-field">
+          <span class="modal-label" id="invite-group-label">
+            {{ 'INVITE_CODE.LABEL_TAGS' | translate }}
+          </span>
+          <div class="chip-list" role="group" aria-labelledby="invite-group-label">
             @for (tag of unassignedTags; track tag.id) {
-              <span
-                class="tag-chip"
-                [class.selected]="selectedTagId === tag.id"
+              <button
+                type="button"
+                class="chip"
+                [attr.aria-pressed]="selectedTagId === tag.id"
                 (click)="selectTag(tag)"
-                >{{ tag.name }}</span
               >
+                {{ tag.name }}
+              </button>
             }
-            <div class="tag-add-inline">
-              <input
-                class="tag-input"
-                [(ngModel)]="newTagInput"
-                (keydown.enter)="addNewTag()"
-                [placeholder]="'INVITE_CODE.PLACEHOLDER_TAG_NAME' | translate"
-              />
-            </div>
           </div>
+          <form class="new-group" (ngSubmit)="addNewTag()">
+            <input
+              name="newGroup"
+              type="text"
+              autocomplete="off"
+              enterkeyhint="done"
+              maxlength="60"
+              cdkFocusInitial
+              [attr.aria-label]="'INVITE_CODE.PLACEHOLDER_TAG_NAME' | translate"
+              [placeholder]="'INVITE_CODE.PLACEHOLDER_TAG_NAME' | translate"
+              [(ngModel)]="newTagInput"
+            />
+            @if (newTagInput.trim()) {
+              <button type="submit" class="btn-accent-subtle" [disabled]="generating">
+                {{ 'COMMON.CREATE' | translate }}
+              </button>
+            }
+          </form>
+          @if (!selectedTagId) {
+            <p id="invite-group-hint" class="modal-hint">
+              {{ 'INVITE_CODE.HINT_PICK_GROUP' | translate }}
+            </p>
+          }
         </div>
 
-        <div class="field">
-          <label>{{ 'INVITE_CODE.LABEL_MAX_USES' | translate }}</label>
+        <label class="modal-field max-uses">
+          <span class="modal-label">{{ 'INVITE_CODE.LABEL_MAX_USES' | translate }}</span>
           <input
-            [attr.aria-label]="'INVITE_CODE.LABEL_MAX_USES' | translate"
+            name="maxUses"
             type="number"
-            class="num-input"
-            [(ngModel)]="maxUses"
+            inputmode="numeric"
             min="0"
+            step="1"
+            [(ngModel)]="maxUses"
           />
-        </div>
+        </label>
+      </section>
 
-        @if (!selectedTagId) {
-          <p id="invite-group-hint" class="generate-hint">
-            {{ 'INVITE_CODE.HINT_PICK_GROUP' | translate }}
-          </p>
-        }
-        <button
-          class="generate-btn"
-          (click)="generate()"
-          [disabled]="generating || !selectedTagId"
-          [attr.aria-describedby]="selectedTagId ? null : 'invite-group-hint'"
-        >
-          {{ (generating ? 'INVITE_CODE.BTN_GENERATING' : 'INVITE_CODE.BTN_GENERATE') | translate }}
-        </button>
-      </div>
-
-      <!-- Generated code display -->
+      <!-- Just generated: the code to share -->
       @if (generatedCode) {
-        <div class="code-display">
-          <div class="code-display-inner">
-            <span class="code-display-label">{{ 'INVITE_CODE.SHARE_CODE_LABEL' | translate }}</span>
-            <div class="code-value">{{ generatedCode }}</div>
-          </div>
+        <div class="code-display" role="status">
+          <span class="code-value">{{ generatedCode }}</span>
           <div class="copy-actions">
-            <button class="copy-btn" (click)="copyLink()">
+            <button type="button" class="btn-primary" (click)="copyLink()">
               {{
                 (copied === 'link' ? 'INVITE_CODE.BTN_COPIED' : 'INVITE_CODE.BTN_COPY_LINK')
                   | translate
               }}
             </button>
-            <button class="copy-btn copy-btn--secondary" (click)="copyCode()">
+            <button type="button" class="btn-ghost-neutral" (click)="copyCode()">
               {{
                 (copied === 'code' ? 'INVITE_CODE.BTN_COPIED' : 'INVITE_CODE.BTN_COPY') | translate
               }}
@@ -84,11 +87,13 @@
 
       <!-- Existing codes -->
       @if ((inviteCodes$ | async)?.length) {
-        <div class="codes-section">
+        <section class="modal-section">
           <div class="codes-header">
-            <h3 class="sub-title">{{ 'INVITE_CODE.SECTION_EXISTING_CODES' | translate }}</h3>
+            <h3 class="modal-section-title">
+              {{ 'INVITE_CODE.SECTION_EXISTING_CODES' | translate }}
+            </h3>
             @if (hasInactiveCodes$ | async) {
-              <button class="toggle-inactive-btn" (click)="toggleShowInactive()">
+              <button type="button" class="btn-ghost link-btn" (click)="toggleShowInactive()">
                 {{
                   (showInactive ? 'INVITE_CODE.BTN_HIDE_INACTIVE' : 'INVITE_CODE.BTN_SHOW_INACTIVE')
                     | translate
@@ -96,45 +101,58 @@
               </button>
             }
           </div>
-          <div class="code-list">
+          <ul class="ui-list">
             @for (code of displayedCodes$ | async; track code.code) {
-              <div class="code-row" [class.inactive]="!code.active">
-                <div class="code-left">
+              <li class="code-row" [class.inactive]="!code.active">
+                <div class="code-info">
                   <span class="code-mono">{{ code.code }}</span>
-                  <span class="code-status-dot" [class.active-dot]="code.active"></span>
-                </div>
-                <div class="code-meta">
-                  <div class="code-tags">
+                  <span class="code-meta">
                     @for (groupId of code.groupIds; track groupId) {
-                      <span class="mini-tag">{{ resolveTagName(groupId) }}</span>
+                      <span class="ui-tag ui-tag--accent">{{ resolveTagName(groupId) }}</span>
+                    } @empty {
+                      <span class="ui-tag">{{ 'INVITE_CODE.NO_GROUPS' | translate }}</span>
                     }
-                    @if (code.groupIds.length === 0) {
-                      <span class="no-tags">{{ 'INVITE_CODE.NO_GROUPS' | translate }}</span>
-                    }
-                  </div>
-                  <span class="code-uses">{{
-                    'INVITE_CODE.USES_DISPLAY'
-                      | translate
-                        : { current: code.currentUses, max: code.maxUses > 0 ? code.maxUses : '∞' }
-                  }}</span>
+                    <span class="code-uses">{{
+                      'INVITE_CODE.USES_DISPLAY'
+                        | translate
+                          : {
+                              current: code.currentUses,
+                              max: code.maxUses > 0 ? code.maxUses : '∞',
+                            }
+                    }}</span>
+                  </span>
                 </div>
                 @if (code.active) {
                   <button
-                    class="deactivate-btn"
+                    type="button"
+                    class="btn-ghost-danger code-action"
                     (click)="deactivate(code)"
-                    [title]="'INVITE_CODE.BTN_DEACTIVATE_TITLE' | translate"
                   >
-                    &times;
+                    {{ 'INVITE_CODE.BTN_DEACTIVATE_TITLE' | translate }}
                   </button>
+                } @else {
+                  <span class="ui-tag">{{ 'INVITE_CODE.BADGE_INACTIVE' | translate }}</span>
                 }
-                @if (!code.active) {
-                  <span class="inactive-badge">{{ 'INVITE_CODE.BADGE_INACTIVE' | translate }}</span>
-                }
-              </div>
+              </li>
             }
-          </div>
-        </div>
+          </ul>
+        </section>
       }
+    </div>
+
+    <div modal-footer>
+      <button
+        type="button"
+        class="btn-primary"
+        [disabled]="generating || !selectedTagId"
+        [attr.aria-describedby]="selectedTagId ? null : 'invite-group-hint'"
+        (click)="generate()"
+      >
+        @if (generating) {
+          <span class="btn-spinner" aria-hidden="true"></span>
+        }
+        {{ (generating ? 'INVITE_CODE.BTN_GENERATING' : 'INVITE_CODE.BTN_GENERATE') | translate }}
+      </button>
     </div>
   </app-modal-shell>
 }

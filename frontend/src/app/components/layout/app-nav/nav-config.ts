@@ -16,6 +16,7 @@ export type NavIconName =
   | 'sliders'
   | 'trending'
   | 'zap'
+  | 'footprints'
   | 'bar-chart'
   | 'trophy'
   | 'heart'
@@ -155,6 +156,15 @@ export const NAV_ITEMS: readonly NavItem[] = [
     icon: 'zap',
     group: 'analytics',
     keywords: 'watts power curve best efforts mmp records personal bests pr cp fri',
+  },
+  {
+    id: 'running',
+    labelKey: 'NAV.RUNNING',
+    route: '/analytics/running',
+    icon: 'footprints',
+    group: 'analytics',
+    keywords:
+      'run running pace critical speed threshold race prediction 5k 10k marathon aerobic efficiency decoupling',
   },
   {
     id: 'volume',

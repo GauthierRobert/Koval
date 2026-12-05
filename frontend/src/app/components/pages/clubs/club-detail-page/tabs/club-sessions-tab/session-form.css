@@ -1,10 +1,10 @@
-/* Shared layout for the create-single, create-weekly and edit session dialogs. */
+/*
+ * Shared layout for the session dialogs (create one-off, create weekly, edit, propose meetup)
+ * and their section blocks. Fields use the global `.modal-field` / `.modal-form` helpers.
+ */
 
-.sf-intro {
-  margin: 0 0 var(--space-lg);
-  font-size: var(--text-base);
-  line-height: var(--leading-normal);
-  color: var(--text-muted);
+:host {
+  display: block;
 }
 
 .sf {
@@ -13,19 +13,20 @@
   gap: var(--space-lg);
 }
 
+/* A hairline between consecutive sections (fieldsets or section components). */
+.sf > * + * {
+  padding-top: var(--space-lg);
+  border-top: 1px solid var(--glass-border);
+}
+
 .sf-section {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-width: 0;
   margin: 0;
   padding: 0;
   border: none;
-  min-width: 0;
-}
-
-.sf-section + .sf-section {
-  padding-top: var(--space-lg);
-  border-top: 1px solid var(--glass-border);
 }
 
 .sf-section__title {
@@ -39,48 +40,13 @@
   color: var(--text-color);
 }
 
-.sf-row {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.sf-row--3 {
-  grid-template-columns: 2fr 1fr 1fr;
-}
-
-.sf-field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-
-.sf-label {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  color: var(--text-muted);
-}
-
 .sf-optional {
   margin-left: 4px;
   font-weight: var(--weight-regular);
   color: var(--text-dim);
 }
 
-.sf-hint {
-  font-size: var(--text-sm);
-  color: var(--text-dim);
-}
-
-.sf-field input,
-.sf-field select,
-.sf-field textarea {
-  width: 100%;
-  box-sizing: border-box;
-}
-
-.sf-field textarea {
+textarea {
   resize: vertical;
   min-height: 72px;
 }
@@ -90,6 +56,7 @@
   display: flex;
   align-items: flex-start;
   gap: 12px;
+  min-height: 44px;
   cursor: pointer;
 }
 
@@ -153,7 +120,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-sm);
-  min-height: var(--touch-target-min);
+  min-height: 44px;
   padding: 0 12px;
   border: 1px dashed var(--glass-border);
   border-radius: var(--radius-md);
@@ -205,31 +172,17 @@
   color: var(--text-color);
 }
 
-/* Footer */
-.sf-footer {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-sm);
-}
-
-.sf-footer__hint {
+/* "What is still missing" next to a disabled primary action. */
+.sf-missing {
   margin-right: auto;
   font-size: var(--text-sm);
   color: var(--text-dim);
 }
 
-@media (max-width: 600px) {
-  .sf-row,
-  .sf-row--3 {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .sf-footer {
-    flex-wrap: wrap;
-  }
-
-  .sf-footer__hint {
-    width: 100%;
+@media (max-width: 768px) {
+  .sf-missing {
+    flex-basis: 100%;
+    margin: 0;
+    text-align: center;
   }
 }

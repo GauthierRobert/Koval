@@ -1,0 +1,75 @@
+<ul class="lineup" [attr.aria-label]="'SESSION_COMPARE.LINEUP_ARIA' | translate">
+  @for (card of cards(); track card.id) {
+    <li class="card-item" [class.is-reference]="card.isReference" [style.--series]="card.color">
+      <div class="card-top">
+        <span class="letter" aria-hidden="true">{{ card.letter }}</span>
+        @if (card.isReference) {
+          <span class="ui-tag ref-tag">{{ 'SESSION_COMPARE.REFERENCE' | translate }}</span>
+        }
+        <span class="spacer"></span>
+        <div class="card-actions">
+          @if (!card.isReference) {
+            <button
+              type="button"
+              class="icon-btn"
+              [title]="'SESSION_COMPARE.MAKE_REFERENCE' | translate"
+              [attr.aria-label]="
+                'SESSION_COMPARE.MAKE_REFERENCE_ARIA' | translate: { title: card.title }
+              "
+              (click)="makeReference.emit(card.id)"
+            >
+              <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+                <path
+                  d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
+          }
+          @if (canRemove()) {
+            <button
+              type="button"
+              class="icon-btn icon-btn--danger"
+              [title]="'SESSION_COMPARE.REMOVE' | translate"
+              [attr.aria-label]="'SESSION_COMPARE.REMOVE_ARIA' | translate: { title: card.title }"
+              (click)="remove.emit(card.id)"
+            >
+              <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+                <path
+                  d="M6 6l12 12M18 6L6 18"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </button>
+          }
+        </div>
+      </div>
+      <a class="title" [routerLink]="['/history', card.id]" [title]="card.title">{{
+        card.title
+      }}</a>
+      <span class="date">{{ card.date }}</span>
+      <ul class="ui-meta stats">
+        @for (stat of card.stats; track $index) {
+          <li>{{ stat }}</li>
+        }
+      </ul>
+    </li>
+  }
+  @if (canAdd()) {
+    <li class="card-item add-item">
+      <button type="button" class="add-btn" (click)="add.emit()">
+        <span class="add-icon" aria-hidden="true">+</span>
+        <span class="add-label">{{ 'SESSION_COMPARE.ADD_SESSION' | translate }}</span>
+        <span class="add-hint">{{
+          'SESSION_COMPARE.ADD_SESSION_HINT' | translate: { count: 4 - cards().length }
+        }}</span>
+      </button>
+    </li>
+  }
+</ul>

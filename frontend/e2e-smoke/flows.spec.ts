@@ -1,5 +1,7 @@
 import { expect, expectNoHorizontalOverflow, resetMockApi, test } from './fixtures';
 
+const MOCK_API = process.env['MOCK_API_URL'] ?? 'http://localhost:8080';
+
 test.describe('workout library', () => {
   test.beforeEach(() => resetMockApi());
 
@@ -98,6 +100,40 @@ test.describe('dashboard getting started', () => {
     await page.goto('/dashboard');
     await expect(page.getByText('Sweet spot 3x12').first()).toBeVisible();
     await expect(page.getByRole('region', { name: 'Get started with Koval' })).toHaveCount(0);
+    expect(problems.errors).toEqual([]);
+  });
+});
+
+test.describe('connected apps', () => {
+  test.beforeEach(() => resetMockApi({ empty: true }));
+
+  test('groups providers, disables unconfigured ones and explains Zwift', async ({
+    page,
+    problems,
+  }, testInfo) => {
+    await page.goto('/dashboard');
+    await page
+      .getByRole('region', { name: 'Get started with Koval' })
+      .getByRole('button', { name: /Connect Strava/ })
+      .click();
+    const dialog = page.getByRole('dialog', { name: 'Connected apps' });
+    await expect(dialog).toBeVisible();
+
+    await expect(dialog.getByRole('heading', { name: 'Watches and bike computers' })).toBeVisible();
+    // The mock API reports Garmin and COROS as not configured on the server.
+    await expect(dialog.getByRole('button', { name: 'Connect Garmin' })).toHaveCount(0);
+    await expect(dialog.getByRole('button', { name: 'Connect COROS' })).toHaveCount(0);
+    await expect(dialog.getByText('Unavailable')).toHaveCount(2);
+    await expect(dialog.getByRole('button', { name: 'Connect Polar' })).toBeVisible();
+    // No shared Nolio app and no personal app yet: Nolio needs setup first.
+    await expect(dialog.getByRole('button', { name: 'Connect Nolio' })).toHaveCount(0);
+    await page.screenshot({ path: testInfo.outputPath('connected-apps-top.png') });
+
+    await expect(dialog.getByRole('button', { name: 'Connect Zwift' })).toHaveCount(0);
+    await dialog.getByRole('button', { name: 'How to ride a workout in Zwift' }).click();
+    await expect(dialog.getByText(/Documents\/Zwift\/Workouts/)).toBeVisible();
+
+    await page.screenshot({ path: testInfo.outputPath('connected-apps.png'), fullPage: true });
     expect(problems.errors).toEqual([]);
   });
 });
@@ -603,6 +639,58 @@ test.describe('form, power and thresholds', () => {
   });
 });
 
+test.describe('custom zone references', () => {
+  test.beforeEach(() => resetMockApi());
+
+  test('a custom reference drives its zone system and can be cleared', async ({
+    page,
+    problems,
+  }) => {
+    await page.goto('/thresholds');
+    const field = page.locator('#ref-custom-z-cp');
+    await expect(field).toHaveValue('250');
+
+    // The zones of the custom system are computed from the athlete's own value.
+    await page.getByTestId('zone-system-select').selectOption('z-cp');
+    const rows = page.getByTestId('zone-row');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(1)).toContainText('228–263 W');
+
+    // Typing updates the ranges live, before saving.
+    await field.fill('300');
+    await expect(rows.nth(1)).toContainText('273–315 W');
+
+    // Clearing sends null, which removes the stored value.
+    await field.fill('');
+    await expect(rows.nth(1)).toContainText('—');
+    const bar = page.getByTestId('thresholds-save-bar');
+    await bar.getByRole('button', { name: 'Save' }).click();
+    await expect(bar).toBeHidden();
+    const sent = await (await fetch(`${MOCK_API}/__mock/last-settings`)).json();
+    expect(sent.customZoneReferenceValues).toEqual({ 'z-cp': null });
+    await page.reload();
+    await expect(page.locator('#ref-custom-z-cp')).toHaveValue('');
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('a custom pace reference is typed as min:ss', async ({ page, problems }) => {
+    await page.goto('/thresholds');
+    await page.getByRole('button', { name: 'Run' }).click();
+    const field = page.locator('#ref-custom-z-trail');
+    await field.fill('5:00');
+    await field.blur();
+    await page.getByTestId('zone-system-select').selectOption('z-trail');
+    // Hard = 81–105 % of the reference speed: 6:10–4:46 /km for a 5:00 /km reference.
+    await expect(page.getByTestId('zone-row').nth(1)).toContainText('6:10–4:46 /km');
+    const bar = page.getByTestId('thresholds-save-bar');
+    await bar.getByRole('button', { name: 'Save' }).click();
+    await expect(bar).toBeHidden();
+    const sent = await (await fetch(`${MOCK_API}/__mock/last-settings`)).json();
+    expect(sent.customZoneReferenceValues).toEqual({ 'z-cp': 250, 'z-trail': 300 });
+    expect(problems.errors).toEqual([]);
+  });
+});
+
 test.describe('privacy policy', () => {
   test.beforeEach(() => resetMockApi());
 
@@ -617,6 +705,105 @@ test.describe('privacy policy', () => {
       /Politique de confidentialité/,
     );
     await expectNoHorizontalOverflow(page);
+    expect(problems.errors).toEqual([]);
+  });
+});
+
+test.describe('import from text', () => {
+  test.beforeEach(() => resetMockApi());
+
+  test('imports a batch of workouts into the library', async ({ page, problems }) => {
+    await page.goto('/trainings');
+    await page.getByTestId('import-workouts-btn').click();
+    await page
+      .getByTestId('notation-text')
+      .fill(
+        [
+          'RUN | Smoke threshold 3x10 | THRESHOLD | 15min W - 3x(10min 95%) r2min - 10min C',
+          'BIKE | Smoke endurance | ENDURANCE | 90min Z2',
+        ].join('\n'),
+      );
+    await expect(page.getByTestId('notation-workouts').locator('li')).toHaveCount(2);
+    await page.getByTestId('notation-submit').click();
+
+    await expect(page.getByTestId('notation-text')).toBeHidden();
+    await expect(page.locator('.history-item', { hasText: 'Smoke threshold 3x10' })).toBeVisible();
+    await expect(page.locator('.history-item', { hasText: 'Smoke endurance' })).toBeVisible();
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('shows line errors and keeps the import disabled', async ({ page, problems }) => {
+    await page.goto('/trainings');
+    await page.getByTestId('import-workouts-btn').click();
+    await page.getByTestId('notation-text').fill('RUN | Broken | ???');
+    await expect(page.getByTestId('notation-errors')).toContainText('L1');
+    await expect(page.getByTestId('notation-submit')).toBeDisabled();
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('creates a plan from text and opens it', async ({ page, problems }) => {
+    await page.goto('/plans');
+    await page.getByTestId('plan-from-text-btn').click();
+    await page
+      .getByTestId('notation-text')
+      .fill(
+        [
+          'PLAN Smoke FTP block | BIKE',
+          '@ss = Smoke sweet spot | SWEET_SPOT | 10min W - 2x(20min 90%) r5min - 10min C',
+          'W1 Base',
+          '  TUE @ss',
+          'W2 = W1',
+        ].join('\n'),
+      );
+    await expect(page.getByTestId('notation-workouts').locator('li')).toHaveCount(1);
+    await page.getByTestId('notation-submit').click();
+
+    await expect(page).toHaveURL(/\/plans\/plans-/);
+    await page.goto('/trainings');
+    await expect(page.locator('.history-item', { hasText: 'Smoke sweet spot' })).toBeVisible();
+    expect(problems.errors).toEqual([]);
+  });
+});
+
+test.describe('session comparison', () => {
+  test.beforeEach(() => resetMockApi());
+
+  // s22 / s24 are "Sweet spot 3x12" rides of the default fixtures; s53 is another one.
+  test('every view renders and the picker adds a session', async ({ page, problems }) => {
+    await page.goto('/sessions/compare?ids=s22,s24');
+    await expect(page.getByRole('heading', { name: 'Compare sessions' })).toBeVisible();
+    await expect(page.getByText('Key takeaways')).toBeVisible();
+
+    for (const tab of ['Timeline', 'Intervals', 'Power', 'Overview']) {
+      await page.getByRole('tab', { name: new RegExp(`^${tab}`) }).click();
+      await expect(page.getByRole('tab', { name: new RegExp(`^${tab}`) })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+      await expectNoHorizontalOverflow(page);
+    }
+
+    await page.getByRole('button', { name: /Add a session/ }).click();
+    const picker = page.getByRole('dialog', { name: 'Compare sessions' });
+    await expect(picker.getByText('Best matches')).toBeVisible();
+    await picker.locator('.candidate').first().click();
+    await picker.getByRole('button', { name: 'Compare 3 sessions' }).click();
+    await expect(picker).toBeHidden();
+    await expect(page).toHaveURL(/ids=s22,s24,[^&]+/);
+    await expect(page.locator('app-comparison-lineup .title')).toHaveCount(3);
+
+    await page
+      .getByRole('button', { name: /^Use .* as the reference/ })
+      .first()
+      .click();
+    await expect(page).toHaveURL(/ids=s24,s22/);
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('a link without sessions explains what to do', async ({ page, problems }) => {
+    await page.goto('/sessions/compare');
+    await expect(page.getByText('Pick at least two sessions')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Go to history' })).toBeVisible();
     expect(problems.errors).toEqual([]);
   });
 });

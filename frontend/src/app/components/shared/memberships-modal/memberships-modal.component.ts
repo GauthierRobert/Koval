@@ -3,15 +3,13 @@ import {
   Component,
   DestroyRef,
   EventEmitter,
-  HostListener,
   inject,
   OnInit,
   Output,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { AsyncPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { A11yModule } from '@angular/cdk/a11y';
 import { BehaviorSubject, forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -19,6 +17,7 @@ import { ClubGroup, ClubService, ClubSummary } from '../../../services/club.serv
 import { Group, GroupService } from '../../../services/group.service';
 import { CoachService } from '../../../services/coach.service';
 import { AuthService } from '../../../services/auth.service';
+import { ModalShellComponent } from '../modal-shell/modal-shell.component';
 
 interface ClubGroupWithMembership {
   group: ClubGroup;
@@ -33,7 +32,7 @@ interface ClubWithGroups {
 @Component({
   selector: 'app-memberships-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslatePipe, A11yModule],
+  imports: [AsyncPipe, FormsModule, TranslatePipe, ModalShellComponent],
   templateUrl: './memberships-modal.component.html',
   styleUrl: './memberships-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -203,14 +202,5 @@ export class MembershipsModalComponent implements OnInit {
     if (club.membershipStatus.includes('COACH'))
       return this.translate.instant('MEMBERSHIPS.ROLE_COACH');
     return this.translate.instant('MEMBERSHIPS.ROLE_MEMBER');
-  }
-
-  onBackdropClick(): void {
-    this.closed.emit();
-  }
-
-  @HostListener('document:keydown.escape')
-  onEscapeKey(): void {
-    this.closed.emit();
   }
 }

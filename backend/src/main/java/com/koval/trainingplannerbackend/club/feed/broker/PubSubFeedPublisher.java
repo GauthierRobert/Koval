@@ -8,6 +8,7 @@ import com.koval.trainingplannerbackend.club.feed.ClubFeedBroadcastMessage;
 import com.koval.trainingplannerbackend.club.feed.ClubFeedBrokerPublisher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
@@ -17,10 +18,11 @@ public class PubSubFeedPublisher implements ClubFeedBrokerPublisher {
 
     private static final Logger log = LoggerFactory.getLogger(PubSubFeedPublisher.class);
 
-    private final Publisher publisher;
+    /** Lazy: the Pub/Sub publisher is only built when the first feed event is published. */
+    private final ObjectProvider<Publisher> publisher;
     private final ObjectMapper objectMapper;
 
-    public PubSubFeedPublisher(Publisher clubFeedPublisher, ObjectMapper objectMapper) {
+    public PubSubFeedPublisher(ObjectProvider<Publisher> clubFeedPublisher, ObjectMapper objectMapper) {
         this.publisher = clubFeedPublisher;
         this.objectMapper = objectMapper;
     }
@@ -35,7 +37,7 @@ public class PubSubFeedPublisher implements ClubFeedBrokerPublisher {
                     .putAttributes("eventName", message.eventName())
                     .build();
 
-            publisher.publish(pubsubMessage);
+            publisher.getObject().publish(pubsubMessage);
             log.debug("Published feed event to Pub/Sub: clubId={}, event={}",
                     message.clubId(), message.eventName());
         } catch (Exception e) {

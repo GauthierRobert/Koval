@@ -9,6 +9,7 @@ import {
   NolioPersonalAppService,
 } from '../../../../services/nolio-personal-app.service';
 import { ErrorToastService } from '../../../../services/error-toast.service';
+import { ConfirmDialogService } from '../../confirm-dialog/confirm-dialog.service';
 
 function makeApp(overrides: Partial<NolioPersonalApp> = {}): NolioPersonalApp {
   return {
@@ -25,9 +26,13 @@ function makeApp(overrides: Partial<NolioPersonalApp> = {}): NolioPersonalApp {
 
 describe('NolioPersonalAppComponent', () => {
   let save: ReturnType<typeof vi.fn>;
+  let remove: ReturnType<typeof vi.fn>;
+  let ask: ReturnType<typeof vi.fn>;
 
-  function create(app: NolioPersonalApp): NolioPersonalAppComponent {
+  function create(app: NolioPersonalApp, confirmed = true): NolioPersonalAppComponent {
     save = vi.fn(() => of(app));
+    remove = vi.fn(() => of(makeApp()));
+    ask = vi.fn(() => Promise.resolve(confirmed));
     TestBed.configureTestingModule({
       imports: [NolioPersonalAppComponent],
       providers: [
@@ -38,11 +43,12 @@ describe('NolioPersonalAppComponent', () => {
             app$: new BehaviorSubject(app),
             load: () => of(app),
             save,
-            remove: vi.fn(() => of(makeApp())),
+            remove,
             webhookUrl: () => null,
           },
         },
         { provide: ErrorToastService, useValue: { show: vi.fn() } },
+        { provide: ConfirmDialogService, useValue: { ask } },
       ],
     });
     const fixture = TestBed.createComponent(NolioPersonalAppComponent);
@@ -52,12 +58,12 @@ describe('NolioPersonalAppComponent', () => {
 
   beforeEach(() => TestBed.resetTestingModule());
 
-  it('opens by default when the shared app is unavailable', () => {
-    expect(create(makeApp({ sharedAppAvailable: false })).expanded).toBe(true);
+  it('starts folded even when it is the only way to use Nolio', () => {
+    expect(create(makeApp({ sharedAppAvailable: false })).expanded).toBe(false);
   });
 
-  it('stays folded when the shared app works and no own app is set', () => {
-    expect(create(makeApp()).expanded).toBe(false);
+  it('starts folded when an own app is in use', () => {
+    expect(create(makeApp({ configured: true })).expanded).toBe(false);
   });
 
   it('requires a client secret the first time only', () => {
@@ -87,5 +93,26 @@ describe('NolioPersonalAppComponent', () => {
       webhookSecret: 'whsec_1',
     });
     expect(component.webhookSecret).toBe('');
+  });
+
+  it('removes the app only after the user confirms', async () => {
+    const stored = makeApp({ configured: true, clientId: 'cid' });
+    const component = create(stored, true);
+
+    await component.remove();
+
+    expect(ask).toHaveBeenCalledWith(expect.objectContaining({ danger: true }));
+    expect(remove).toHaveBeenCalledTimes(1);
+    expect(component.clientId).toBe('');
+  });
+
+  it('keeps the app when the user cancels the removal', async () => {
+    const stored = makeApp({ configured: true, clientId: 'cid' });
+    const component = create(stored, false);
+
+    await component.remove();
+
+    expect(remove).not.toHaveBeenCalled();
+    expect(component.clientId).toBe('cid');
   });
 });

@@ -5,56 +5,10 @@
   color: var(--text-color);
 }
 
-.cd-note {
-  margin: var(--space-sm) 0 0;
-  font-size: var(--text-sm);
-  line-height: var(--leading-normal);
-  color: var(--text-muted);
-}
-
-.cd-note--danger {
-  color: var(--danger-color);
-}
-
 .cd-choices {
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
-  margin-top: var(--space-md);
-}
-
-.cd-choice {
-  padding: 12px 14px;
-  background: none;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-md);
-  font: inherit;
-  font-size: var(--text-base);
-  font-weight: var(--weight-semibold);
-  color: var(--text-color);
-  text-align: left;
-  cursor: pointer;
-  transition:
-    border-color var(--transition-fast),
-    background var(--transition-fast);
-}
-
-.cd-choice:hover {
-  border-color: var(--danger-color);
-  background: var(--danger-subtle);
-}
-
-.cd-field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: var(--space-md);
-}
-
-.cd-label {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  color: var(--text-muted);
 }
 
 .cd-optional {
@@ -63,20 +17,16 @@
   color: var(--text-dim);
 }
 
-.cd-field textarea {
-  width: 100%;
-  box-sizing: border-box;
+textarea {
   resize: vertical;
 }
 
-.cd-footer {
+/* Secondary, rarer way out: delete instead of cancel. */
+.cd-alt {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  flex-wrap: wrap;
+  justify-content: space-between;
   gap: var(--space-sm);
-}
-
-.cd-delete {
-  margin-right: auto;
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--glass-border);
 }

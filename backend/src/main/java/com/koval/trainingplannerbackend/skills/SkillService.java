@@ -42,7 +42,9 @@ public class SkillService {
      *  be listed in KNOWN_SKILL_ASSETS. */
     private static final String[] KNOWN_SKILLS = {
             "koval-athlete",
-            "koval-coach"
+            "koval-coach",
+            "koval-workout-text",
+            "koval-plan-text"
     };
 
     private static final Map<String, String[]> KNOWN_SKILL_ASSETS = Map.of(
@@ -69,6 +71,12 @@ public class SkillService {
                     "resources/build-plan.md",
                     "resources/club-sessions.md",
                     "resources/training-methods.md"
+            },
+            "koval-workout-text", new String[]{
+                    "resources/koval-workouts-prompt.md"
+            },
+            "koval-plan-text", new String[]{
+                    "resources/koval-plan-prompt.md"
             }
     );
 

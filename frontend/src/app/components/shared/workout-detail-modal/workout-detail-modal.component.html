@@ -1,124 +1,158 @@
 @if (workout$ | async; as workout) {
-  <div class="modal-backdrop" (click)="onBackdropClick($event)">
-    <div
-      class="modal-card glass"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="modal-title-workout-detail"
-      cdkTrapFocus
-      cdkTrapFocusAutoCapture
-      tabindex="-1"
+  @if (trainingState$ | async; as state) {
+    <app-modal-shell
+      #modal
+      size="lg"
+      [title]="state.training?.title || workout.trainingTitle || workout.title || ''"
+      [ariaLabel]="
+        (state.error ? 'WORKOUT_DETAIL.ERROR_LOAD_FAILED' : 'WORKOUT_DETAIL.LOADING_WORKOUT')
+          | translate
+      "
+      [subtitle]="getFormattedDate(workout)"
+      [dismissible]="!busy()"
+      (closed)="close()"
     >
-      <button class="close-btn" (click)="close()" [attr.aria-label]="'COMMON.CLOSE' | translate">
-        &times;
-      </button>
+      @if (state.training; as training) {
+        <button
+          modal-header-actions
+          type="button"
+          class="btn-icon wd-library-btn"
+          [attr.aria-label]="'WORKOUT_DETAIL.BTN_VIEW_IN_LIBRARY' | translate"
+          [title]="'WORKOUT_DETAIL.BTN_VIEW_IN_LIBRARY' | translate"
+          (click)="viewInLibrary(training)"
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+            <polyline points="15 3 21 3 21 9" />
+            <line x1="10" y1="14" x2="21" y2="3" />
+          </svg>
+        </button>
+      }
 
-      @if (trainingState$ | async; as state) {
-        @if (state.loading) {
-          <div class="loading-state">
-            <div class="spinner"></div>
-            <span>{{ 'WORKOUT_DETAIL.LOADING_WORKOUT' | translate }}</span>
-          </div>
+      <div modal-header class="wd-meta">
+        <span class="wd-status" [attr.data-status]="workout.status">
+          {{ 'CALENDAR_WEEK.STATUS_' + workout.status | translate }}
+        </span>
+        <!-- assignedBy is a user id: only say who assigned it when it was not self-scheduled. -->
+        @if (isAssignedByOther(workout)) {
+          <span class="wd-assigned">{{ 'WORKOUT_DETAIL.ASSIGNED_BY_COACH' | translate }}</span>
         }
+      </div>
 
-        @if (state.error) {
-          <div class="error-state">
-            <span>{{ state.error | translate }}</span>
-            <button class="retry-btn" (click)="close()">
-              {{ 'WORKOUT_DETAIL.BTN_CLOSE' | translate }}
-            </button>
-          </div>
-        }
+      @if (state.loading) {
+        <div class="wd-loading" role="status">
+          <span class="wd-spinner" aria-hidden="true"></span>
+          <span>{{ 'WORKOUT_DETAIL.LOADING_WORKOUT' | translate }}</span>
+        </div>
+      }
 
-        @if (state.training; as training) {
-          <div class="modal-header">
-            <h2 id="modal-title-workout-detail">{{ training.title }}</h2>
-            <div class="meta-row">
-              <span class="scheduled-date">{{ getFormattedDate(workout) }}</span>
-              <span
-                class="status-pill"
-                [class.pending]="workout.status === 'PENDING'"
-                [class.completed]="workout.status === 'COMPLETED'"
-                [class.skipped]="workout.status === 'SKIPPED'"
-              >
-                {{ 'CALENDAR_WEEK.STATUS_' + workout.status | translate }}
-              </span>
-            </div>
-            @if (training.description) {
-              <p class="description">{{ training.description }}</p>
-            }
-            @if (workout.notes) {
-              <p class="notes">
-                <span class="notes-label">{{ 'WORKOUT_DETAIL.LABEL_NOTES' | translate }}</span>
-                {{ workout.notes }}
-              </p>
-            }
-            <!-- assignedBy is a user id: only say who assigned it when it was not self-scheduled. -->
-            @if (isAssignedByOther(workout)) {
-              <p class="assigned-by">{{ 'WORKOUT_DETAIL.ASSIGNED_BY_COACH' | translate }}</p>
-            }
-          </div>
+      @if (state.error) {
+        <p class="modal-notice modal-notice--danger" role="alert">{{ state.error | translate }}</p>
+      }
 
-          @if (state.sheet; as sheet) {
-            <div class="sheet">
-              <app-workout-sheet-summary
-                [sheet]="sheet"
-                [tss]="workout.tss ?? training.estimatedTss"
-                [intensityFactor]="workout.intensityFactor || workout.if || training.estimatedIf"
-                [durationEstimated]="isDurationEstimated(training)"
-              />
-              @if (sheet.chart.length) {
-                <app-workout-sheet-chart [groups]="sheet.chart" [sport]="sheet.sport" />
+      @if (state.training; as training) {
+        <div class="wd-content">
+          @if (training.description || workout.notes) {
+            <div class="wd-text">
+              @if (training.description) {
+                <p class="wd-description">{{ training.description }}</p>
               }
-              <app-workout-sheet-sets [sections]="sheet.sections" [sport]="sheet.sport" />
+              @if (workout.notes) {
+                <p class="wd-notes">
+                  <span class="wd-notes-label">{{ 'WORKOUT_DETAIL.LABEL_NOTES' | translate }}</span>
+                  {{ workout.notes }}
+                </p>
+              }
             </div>
           }
 
-          <div class="modal-actions">
-            @if (workout.status === 'PENDING' && training.sportType === 'CYCLING') {
-              <button class="start-btn" (click)="startTraining(training)">
-                {{ 'WORKOUT_DETAIL.BTN_START_TRAINING' | translate }}
-              </button>
+          @if (state.sheet; as sheet) {
+            <app-workout-sheet-summary
+              [sheet]="sheet"
+              [tss]="workout.tss ?? training.estimatedTss"
+              [intensityFactor]="workout.intensityFactor || workout.if || training.estimatedIf"
+              [durationEstimated]="isDurationEstimated(training)"
+            />
+            @if (sheet.chart.length) {
+              <app-workout-sheet-chart [groups]="sheet.chart" [sport]="sheet.sport" />
             }
-            @if (workout.status === 'PENDING') {
-              <button
-                class="complete-btn"
-                [disabled]="isFutureDate(workout.scheduledDate)"
-                (click)="markComplete()"
-              >
-                {{ 'WORKOUT_DETAIL.BTN_MARK_COMPLETE' | translate }}
-              </button>
-              <button class="skip-btn" (click)="markSkipped()">
-                {{ 'WORKOUT_DETAIL.BTN_SKIP' | translate }}
-              </button>
-            }
-            @if (workout.status === 'COMPLETED' && workout.sessionId) {
-              <a
-                class="analysis-btn"
-                [routerLink]="['/history', workout.sessionId]"
-                (click)="close()"
-              >
-                <svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2.5"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
-                </svg>
-                {{ 'WORKOUT_DETAIL.BTN_VIEW_ANALYSIS' | translate }}
-              </a>
-            }
-            <button class="library-link-btn" (click)="viewInLibrary(training)">
-              {{ 'WORKOUT_DETAIL.BTN_VIEW_IN_LIBRARY' | translate }}
-            </button>
-          </div>
-        }
+            <app-workout-sheet-sets [sections]="sheet.sections" [sport]="sheet.sport" />
+          }
+        </div>
       }
-    </div>
-  </div>
+
+      @if (state.error) {
+        <div modal-footer>
+          <button type="button" class="btn-ghost-neutral" (click)="modal.dismiss()">
+            {{ 'WORKOUT_DETAIL.BTN_CLOSE' | translate }}
+          </button>
+        </div>
+      } @else if (state.training && workout.status === 'PENDING') {
+        <div modal-footer>
+          <button
+            type="button"
+            class="btn-ghost-neutral"
+            [disabled]="!!busy()"
+            (click)="markSkipped()"
+          >
+            @if (busy() === 'skip') {
+              <span class="btn-spinner" aria-hidden="true"></span>
+            }
+            {{ 'WORKOUT_DETAIL.BTN_SKIP' | translate }}
+          </button>
+          <span class="modal-footer-spacer"></span>
+          <button
+            type="button"
+            [class]="canStart(workout, state.training) ? 'btn-ghost-neutral' : 'btn-primary'"
+            [disabled]="!!busy() || isFutureDate(workout.scheduledDate)"
+            (click)="markComplete()"
+          >
+            @if (busy() === 'complete') {
+              <span class="btn-spinner" aria-hidden="true"></span>
+            }
+            {{ 'WORKOUT_DETAIL.BTN_MARK_COMPLETE' | translate }}
+          </button>
+          @if (canStart(workout, state.training)) {
+            <button
+              type="button"
+              class="btn-primary"
+              [disabled]="!!busy()"
+              (click)="startTraining(state.training)"
+            >
+              {{ 'WORKOUT_DETAIL.BTN_START_TRAINING' | translate }}
+            </button>
+          }
+        </div>
+      } @else if (workout.status === 'COMPLETED' && workout.sessionId) {
+        <div modal-footer>
+          <a class="btn-primary" [routerLink]="['/history', workout.sessionId]" (click)="close()">
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+            </svg>
+            {{ 'WORKOUT_DETAIL.BTN_VIEW_ANALYSIS' | translate }}
+          </a>
+        </div>
+      }
+    </app-modal-shell>
+  }
 }

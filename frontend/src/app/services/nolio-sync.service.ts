@@ -16,10 +16,6 @@ export interface NolioConnectResponse {
   canPushWorkouts: boolean;
 }
 
-function isAbsoluteUrl(value: string | null | undefined): value is string {
-  return !!value && /^https?:\/\//i.test(value);
-}
-
 @Injectable({ providedIn: 'root' })
 export class NolioSyncService {
   private readonly nolioUrl = `${environment.apiUrl}/api/integration/nolio`;
@@ -32,14 +28,9 @@ export class NolioSyncService {
   private pushingSubject = new BehaviorSubject<string | null>(null);
   pushing$ = this.pushingSubject.asObservable();
 
-  connectWrite(): Observable<NolioAuthUrlResponse> {
-    return this.http.get<NolioAuthUrlResponse>(`${this.nolioUrl}/authorize`).pipe(
-      tap(({ authUrl }) => {
-        if (isAbsoluteUrl(authUrl)) {
-          window.open(authUrl, '_blank', 'width=600,height=700');
-        }
-      }),
-    );
+  /** Nolio's authorization page (opened by the caller in the link popup). */
+  getAuthUrl(): Observable<NolioAuthUrlResponse> {
+    return this.http.get<NolioAuthUrlResponse>(`${this.nolioUrl}/authorize`);
   }
 
   /** Completes the OAuth flow from the /auth/nolio/callback popup. */
