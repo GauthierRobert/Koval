@@ -1,0 +1,402 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+/* ── Shared surface ──────────────────────────────────────────────
+   Planned = outlined, nothing in it yet. Done = filled with the sport tint.
+   That one rule carries most of the meaning; tags only add what it cannot. */
+.card {
+  position: relative;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--overlay-10);
+  background: var(--surface-color);
+  color: var(--text-color);
+  transition:
+    border-color var(--transition-fast),
+    background var(--transition-fast),
+    opacity var(--transition-fast);
+}
+
+.card:hover {
+  border-color: var(--overlay-20);
+}
+
+.card[data-state='done'],
+.card[data-state='recorded'],
+.card[data-state='going'] {
+  background: color-mix(in srgb, var(--sport) 13%, var(--surface-color));
+  border-color: color-mix(in srgb, var(--sport) 22%, transparent);
+}
+
+.card[data-state='done']:hover,
+.card[data-state='recorded']:hover,
+.card[data-state='going']:hover {
+  border-color: color-mix(in srgb, var(--sport) 45%, transparent);
+}
+
+.card[data-state='skipped'],
+.card[data-state='cancelled'] {
+  background: transparent;
+  border-style: dashed;
+  color: var(--text-dim);
+}
+
+.card[data-state='skipped'] .card-title,
+.card[data-state='cancelled'] .card-title,
+.card[data-state='skipped'] .mini-title,
+.card[data-state='cancelled'] .mini-title {
+  text-decoration: line-through;
+  text-decoration-color: var(--overlay-30);
+}
+
+.card[data-state='missed'] {
+  border-color: color-mix(in srgb, var(--danger-color) 35%, transparent);
+}
+
+.card[draggable='true'] {
+  cursor: grab;
+}
+
+.card.is-dragging {
+  opacity: 0.4;
+}
+
+/* Whole-card click target; real controls sit above it. */
+.card-hit {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.card[draggable='true'] .card-hit {
+  cursor: grab;
+}
+
+.card-hit:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--accent-color));
+  outline-offset: 1px;
+}
+
+/* ── Full card ─────────────────────────────────────────────────── */
+.workout-card {
+  padding: 10px 10px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 18px;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.card-sport {
+  display: inline-flex;
+  color: var(--sport);
+  flex-shrink: 0;
+}
+
+.card-time {
+  font-weight: 600;
+  color: var(--text-color);
+  font-variant-numeric: tabular-nums;
+}
+
+.card-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.type-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.status-badge {
+  flex-shrink: 0;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.card[data-state='done'] .status-badge,
+.card[data-state='going'] .status-badge {
+  color: var(--success-color);
+}
+
+.status-badge--missed,
+.card[data-state='cancelled'] .status-badge {
+  color: var(--danger-color);
+}
+
+.card-title {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+.card-meta {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: 8px;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.card-meta .status-badge {
+  pointer-events: auto;
+}
+
+.card-meta abbr {
+  text-decoration: none;
+  color: var(--text-dim);
+}
+
+.card-planned {
+  color: var(--text-dim);
+}
+
+.card-club {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.card-people {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.card-people svg,
+.card-actions svg,
+.mini-check {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.card-rsvp {
+  height: 24px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--overlay-15);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.card-rsvp:hover {
+  background: var(--overlay-8);
+  color: var(--text-color);
+}
+
+.card-rsvp.is-join {
+  border-color: transparent;
+  background: var(--accent-color);
+  color: var(--on-accent-color, #000);
+}
+
+.card-rsvp.is-join:hover {
+  background: var(--accent-hover);
+}
+
+.card-note {
+  margin: 2px 0 0;
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+  pointer-events: none;
+}
+
+/* Hover actions: float over the top-right corner of the card. */
+.card-actions {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  z-index: 2;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-color);
+  box-shadow: var(--shadow-sm);
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.icon-btn:hover:not(:disabled) {
+  background: var(--overlay-10);
+  color: var(--text-color);
+}
+
+.icon-btn--done:hover:not(:disabled) {
+  color: var(--success-color);
+}
+
+.icon-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+@media (hover: hover) {
+  .card-actions {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--transition-fast);
+  }
+  .card:hover .card-actions,
+  .card:focus-within .card-actions,
+  .card.menu-open .card-actions {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+.card-menu {
+  position: absolute;
+  top: 36px;
+  right: 5px;
+  z-index: 120;
+  min-width: 168px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--overlay-10);
+  background: var(--surface-color);
+  box-shadow: var(--shadow-md);
+}
+
+.card-menu-item {
+  text-align: left;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-color);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.card-menu-item:hover,
+.card-menu-item:focus-visible {
+  background: var(--overlay-8);
+}
+
+.card-menu-item.is-danger {
+  color: var(--danger-color);
+}
+
+/* ── Compact chip (month grid) ─────────────────────────────────── */
+.mini-card {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+}
+
+.mini-card > :not(.card-hit) {
+  position: relative;
+  pointer-events: none;
+}
+
+.mini-icon {
+  display: inline-flex;
+  color: var(--sport);
+  flex-shrink: 0;
+}
+
+.mini-time {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.mini-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 500;
+}
+
+.mini-tss {
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.mini-check {
+  color: var(--success-color);
+  flex-shrink: 0;
+}
+
+.mini-flag {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--danger-color);
+  flex-shrink: 0;
+}

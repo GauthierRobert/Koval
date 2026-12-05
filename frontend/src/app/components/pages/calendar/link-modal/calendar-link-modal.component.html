@@ -1,0 +1,31 @@
+<app-modal-shell [title]="titleKey() | translate" size="sm" [sheet]="true" (closed)="closed.emit()">
+  <p class="link-source">
+    <app-sport-icon [sport]="$any(session().sportType)" [size]="14" />
+    <strong>{{ session().title }}</strong>
+    <span>{{ session().date | date: 'EEE d MMM' }}</span>
+  </p>
+
+  @if (candidates$ | async; as candidates) {
+    @if (!candidates.length) {
+      <p class="link-empty">{{ emptyKey() | translate }}</p>
+    } @else {
+      <ul class="link-list">
+        @for (c of candidates; track c.id) {
+          <li>
+            <button type="button" class="link-option" (click)="pick(c)">
+              <app-sport-icon [sport]="$any(c.sport)" [size]="14" />
+              <span class="link-option-title">{{
+                c.title || ('CALENDAR_WEEK.WORKOUT_FALLBACK_TITLE' | translate)
+              }}</span>
+              <span class="link-option-when">{{
+                c.when | date: (c.hasTime ? 'EEE d · HH:mm' : 'EEE d MMM')
+              }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  } @else {
+    <div class="skeleton link-skeleton"></div>
+  }
+</app-modal-shell>

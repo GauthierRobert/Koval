@@ -121,7 +121,7 @@ Top-level packages map to product domains, not technical layers:
 ```
 components/
 ├─ pages/        # Route components (lazy-loaded). One folder per top-level page.
-├─ layout/       # app-nav (app shell: sidebar, mobile tab bar, ⌘K palette), settings, sidebar (training list), training-history, training-load-chart
+├─ layout/       # app-nav (app shell: sidebar, mobile tab bar, ⌘K palette), settings, sidebar (training list), training-history
 └─ shared/       # Reusable UI: modals, charts, cards, koval-image, leaflet, skeletons
 services/        # ~50 services — feature services + utility services + cache layers
 guards/          # authGuard, coachGuard
