@@ -16,6 +16,7 @@ import { readFileSync } from 'node:fs';
 import { buildFixtures } from './fixtures.mjs';
 import { buildActivityFit } from './fit.mjs';
 import { aerobicTrend, paceProfile } from './running.mjs';
+import { compareSessions, similarSessions } from './compare.mjs';
 import {
   clubRaceGoals,
   clubTestDetail,
@@ -244,7 +245,12 @@ route('POST', '/api/sessions/running/threshold-pace', (req) => {
 route('GET', '/api/sessions/:id/power-curve', () => state.powerCurve);
 route('GET', '/api/sessions/:id/link-candidates', () => []);
 route('GET', '/api/sessions/:id/race-candidates', () => []);
-route('GET', '/api/sessions/:id/similar', () => []);
+route('GET', '/api/sessions/:id/similar', (req) => similarSessions(state, req.params.id));
+route('POST', '/api/sessions/compare', (req) => {
+  const report = compareSessions(state, req.body?.sessionIds ?? []);
+  if (!report) throw new HttpError(400, 'Pick 2-4 sessions of the same sport');
+  return report;
+});
 route('GET', '/api/sessions/:id/analyses', () => []);
 route('GET', '/api/sessions/alignment/history', () => []);
 route(

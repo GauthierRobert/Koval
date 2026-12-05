@@ -1,59 +1,74 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { TranslatePipe } from '@ngx-translate/core';
+import { AsyncPipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { TranslatePipe } from '@ngx-translate/core';
 import { BehaviorSubject, Observable, combineLatest, of } from 'rxjs';
-import { catchError, map, shareReplay, switchMap } from 'rxjs/operators';
+import {
+  catchError,
+  distinctUntilChanged,
+  map,
+  shareReplay,
+  startWith,
+  switchMap,
+} from 'rxjs/operators';
 import {
   ComparisonReport,
   SessionComparisonService,
 } from '../../../services/session-comparison.service';
-import { SessionPickerModalComponent } from '../../shared/session-picker-modal/session-picker-modal.component';
-import { SavedSession } from '../../../services/history.service';
-import { ComparisonPowerCurveComponent } from './comparison-power-curve/comparison-power-curve.component';
-import { ComparisonMetricsRadarComponent } from './comparison-metrics-radar/comparison-metrics-radar.component';
-import { ComparisonMetricsTableComponent } from './comparison-metrics-table/comparison-metrics-table.component';
-import { ComparisonEfficiencyScatterComponent } from './comparison-efficiency-scatter/comparison-efficiency-scatter.component';
-import { ComparisonBlockAlignmentComponent } from './comparison-block-alignment/comparison-block-alignment.component';
 import {
-  ColumnMetrics,
-  ComparisonColumnComponent,
-} from './comparison-column/comparison-column.component';
-import {
-  ZoneChip,
-  ZoneFilterChipsComponent,
-} from '../../shared/zone-filter-chips/zone-filter-chips.component';
-import {
-  MetricToggleKey,
-  MetricTogglesComponent,
-} from '../session-analysis/metric-toggles/metric-toggles.component';
-import { AuthService } from '../../../services/auth.service';
-import { ZoneService } from '../../../services/zone.service';
-import { ZoneClassificationService } from '../../../services/zone-classification.service';
-import { SportType, ZoneSystem } from '../../../services/zone';
+  ComparePickerAnchor,
+  SessionPickerModalComponent,
+} from '../../shared/session-picker-modal/session-picker-modal.component';
+import { SportIconComponent } from '../../shared/sport-icon/sport-icon.component';
+import { uiLocale } from '../../../utils/locale.util';
+import { MAX_COMPARED_SESSIONS } from './comparison.utils';
+import { hasPowerCurves } from './comparison-blocks.utils';
+import { ComparisonLineupComponent } from './comparison-lineup/comparison-lineup.component';
+import { ComparisonOverviewComponent } from './comparison-overview/comparison-overview.component';
+import { ComparisonTimelineComponent } from './comparison-timeline/comparison-timeline.component';
+import { ComparisonIntervalsComponent } from './comparison-intervals/comparison-intervals.component';
+import { ComparisonBestEffortsComponent } from './comparison-best-efforts/comparison-best-efforts.component';
 
-interface PageState {
-  loading: boolean;
-  error: boolean;
-  report: ComparisonReport | null;
+export type CompareTab = 'overview' | 'timeline' | 'intervals' | 'power';
+
+interface TabDef {
+  id: CompareTab;
+  labelKey: string;
+  count?: number;
 }
 
+type PageState =
+  | { status: 'loading' }
+  | { status: 'invalid' }
+  | { status: 'error' }
+  | { status: 'ready'; report: ComparisonReport; ids: string[]; dateRange: string };
+
+interface PageVm {
+  state: PageState;
+  tabs: TabDef[];
+  tab: CompareTab;
+}
+
+const TAB_IDS: CompareTab[] = ['overview', 'timeline', 'intervals', 'power'];
+
+/**
+ * Compares 2-4 sessions of one sport. The URL holds everything: `ids` (reference first) and
+ * `view` (the open tab), so a comparison can be shared, reloaded and navigated back to.
+ */
 @Component({
   selector: 'app-session-comparison-page',
   standalone: true,
   imports: [
-    CommonModule,
+    AsyncPipe,
     RouterLink,
     TranslatePipe,
     SessionPickerModalComponent,
-    ComparisonPowerCurveComponent,
-    ComparisonMetricsRadarComponent,
-    ComparisonMetricsTableComponent,
-    ComparisonEfficiencyScatterComponent,
-    ComparisonBlockAlignmentComponent,
-    ComparisonColumnComponent,
-    ZoneFilterChipsComponent,
-    MetricTogglesComponent,
+    SportIconComponent,
+    ComparisonLineupComponent,
+    ComparisonOverviewComponent,
+    ComparisonTimelineComponent,
+    ComparisonIntervalsComponent,
+    ComparisonBestEffortsComponent,
   ],
   templateUrl: './session-comparison.page.html',
   styleUrl: './session-comparison.page.css',
@@ -63,176 +78,138 @@ export class SessionComparisonPageComponent {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private service = inject(SessionComparisonService);
-  private authService = inject(AuthService);
-  private zoneService = inject(ZoneService);
-  private zoneCls = inject(ZoneClassificationService);
 
-  pickerAnchor: SavedSession | null = null;
-  readonly emptyFilters: Set<string> = new Set();
+  private retry$ = new BehaviorSubject<void>(undefined);
+  readonly pickerAnchor$ = new BehaviorSubject<ComparePickerAnchor | null>(null);
 
-  /** Mobile-only: zone + graph filters are collapsed into a dropdown menu, toggled by this flag. */
-  filtersMenuOpen = false;
+  private ids$: Observable<string[]> = this.route.queryParamMap.pipe(
+    map((p) => (p.get('ids') ?? '').split(',').filter(Boolean)),
+    map((ids) => Array.from(new Set(ids)).slice(0, MAX_COMPARED_SESSIONS)),
+    distinctUntilChanged((a, b) => a.join(',') === b.join(',')),
+  );
 
-  /** Shared zone-filter state across all columns. */
-  zoneFilters$ = new BehaviorSubject<Set<string>>(new Set());
+  private requestedTab$: Observable<CompareTab> = this.route.queryParamMap.pipe(
+    map((p) => p.get('view') as CompareTab),
+    map((v) => (TAB_IDS.includes(v) ? v : 'overview')),
+    distinctUntilChanged(),
+  );
 
-  /** Shared chart-display controls across all columns. */
-  showPrimary$ = new BehaviorSubject<boolean>(true);
-  showSpeed$ = new BehaviorSubject<boolean>(true);
-  showHR$ = new BehaviorSubject<boolean>(true);
-  showCadence$ = new BehaviorSubject<boolean>(false);
-  showDrift$ = new BehaviorSubject<boolean>(true);
-  blockMode$ = new BehaviorSubject<'raw' | 'laps' | 'interpolated'>('interpolated');
-  smoothFactor$ = new BehaviorSubject<number>(10);
-
-  togglePrimary(): void {
-    this.showPrimary$.next(!this.showPrimary$.value);
-  }
-  toggleSpeed(): void {
-    this.showSpeed$.next(!this.showSpeed$.value);
-  }
-  toggleHR(): void {
-    this.showHR$.next(!this.showHR$.value);
-  }
-  toggleCadence(): void {
-    this.showCadence$.next(!this.showCadence$.value);
-  }
-  toggleDrift(): void {
-    this.showDrift$.next(!this.showDrift$.value);
-  }
-  /** Map the shared metric-toggle strip's intents onto the comparison display state. */
-  toggleMetric(key: MetricToggleKey): void {
-    switch (key) {
-      case 'showPrimary':
-        this.togglePrimary();
-        break;
-      case 'showSpeed':
-        this.toggleSpeed();
-        break;
-      case 'showHR':
-        this.toggleHR();
-        break;
-      case 'showCadence':
-        this.toggleCadence();
-        break;
-      case 'showDrift':
-        this.toggleDrift();
-        break;
-    }
-  }
-  setBlockMode(v: 'raw' | 'laps' | 'interpolated'): void {
-    this.blockMode$.next(v);
-  }
-  setSmooth(v: number): void {
-    this.smoothFactor$.next(v);
-  }
-
-  state$: Observable<PageState> = this.route.queryParamMap.pipe(
-    map((params) => (params.get('ids') ?? '').split(',').filter(Boolean)),
-    switchMap((ids) => {
-      if (ids.length < 2) return of<PageState>({ loading: false, error: true, report: null });
-      this.zoneFilters$.next(new Set());
-      this.columnMetrics$.next(new Map());
+  private state$: Observable<PageState> = combineLatest([this.ids$, this.retry$]).pipe(
+    switchMap(([ids]) => {
+      if (ids.length < 2) return of<PageState>({ status: 'invalid' });
       return this.service.compare(ids).pipe(
-        map((report) => ({ loading: false, error: false, report })),
-        catchError(() => of<PageState>({ loading: false, error: true, report: null })),
-      );
-    }),
-    shareReplay(1),
-  );
-
-  /** Per-session scoped metrics fed back from each comparison-column. The bar
-   * comparison panel reads from this so its values follow the active brush
-   * selection and zone filter on each column. */
-  private columnMetrics$ = new BehaviorSubject<Map<string, ColumnMetrics>>(new Map());
-
-  metricsOverrides$: Observable<(ColumnMetrics | null)[]> = combineLatest([
-    this.state$,
-    this.columnMetrics$,
-  ]).pipe(
-    map(([state, metrics]) => {
-      if (!state.report) return [];
-      return state.report.sessions.map((s) => metrics.get(s.id) ?? null);
-    }),
-    shareReplay(1),
-  );
-
-  onColumnMetrics(sessionId: string, metrics: ColumnMetrics): void {
-    const next = new Map(this.columnMetrics$.value);
-    next.set(sessionId, metrics);
-    this.columnMetrics$.next(next);
-  }
-
-  /** Zone chips for the active sport — derived from the user's zones for the report sport. */
-  zoneChips$: Observable<ZoneChip[]> = this.state$.pipe(
-    switchMap((state) => {
-      if (!state.report?.sportType) return of<ZoneChip[]>([]);
-      const sport = state.report.sportType as SportType;
-      return combineLatest([
-        this.authService.user$,
-        this.zoneService.getMyZoneSystems().pipe(catchError(() => of<ZoneSystem[]>([]))),
-      ]).pipe(
-        map(([user, systems]) => {
-          const filtered = systems.filter((s) => s.sportType === sport);
-          const resolved = this.zoneCls.resolveZonesAndReference(sport, user, null, filtered);
-          if (!resolved) return [];
-          return resolved.zones.map((z, i) => ({
-            label: z.label,
-            color: this.zoneCls.getZoneColor(i, resolved.zones, sport),
-          }));
-        }),
+        map((report): PageState => ({
+          status: 'ready',
+          report,
+          ids: report.sessions.map((s) => s.id),
+          dateRange: this.dateRange(report),
+        })),
+        catchError(() => of<PageState>({ status: 'error' })),
+        startWith<PageState>({ status: 'loading' }),
       );
     }),
     shareReplay({ bufferSize: 1, refCount: true }),
   );
 
-  private static readonly PALETTE = ['#22c55e', '#3b82f6', '#f59e0b', '#ec4899'];
+  readonly vm$: Observable<PageVm> = combineLatest([this.state$, this.requestedTab$]).pipe(
+    map(([state, requested]) => {
+      const tabs = state.status === 'ready' ? this.tabsFor(state.report) : [];
+      const tab = tabs.some((t) => t.id === requested) ? requested : 'overview';
+      return { state, tabs, tab };
+    }),
+  );
 
-  colorsArray(report: ComparisonReport): string[] {
-    return report.sessions.map(
-      (_, i) =>
-        SessionComparisonPageComponent.PALETTE[i % SessionComparisonPageComponent.PALETTE.length],
-    );
+  setTab(tab: CompareTab): void {
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { view: tab === 'overview' ? null : tab },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
-  toggleZone(label: string): void {
-    const current = new Set(this.zoneFilters$.value);
-    if (current.has(label)) current.delete(label);
-    else current.add(label);
-    this.zoneFilters$.next(current);
+  /** Arrow keys move between tabs, as in any tablist. */
+  onTabKey(event: KeyboardEvent, tabs: TabDef[], current: CompareTab): void {
+    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+    if (!step) return;
+    event.preventDefault();
+    const idx = tabs.findIndex((t) => t.id === current);
+    const next = tabs[(idx + step + tabs.length) % tabs.length];
+    this.setTab(next.id);
+    const host = (event.currentTarget as HTMLElement | null)?.parentElement;
+    queueMicrotask(() => host?.querySelector<HTMLElement>(`[data-tab="${next.id}"]`)?.focus());
   }
 
-  clearZones(): void {
-    this.zoneFilters$.next(new Set());
+  retry(): void {
+    this.retry$.next();
+  }
+
+  makeReference(report: ComparisonReport, id: string): void {
+    const ids = report.sessions.map((s) => s.id);
+    this.navigateIds([id, ...ids.filter((x) => x !== id)]);
+  }
+
+  removeSession(report: ComparisonReport, id: string): void {
+    const ids = report.sessions.map((s) => s.id).filter((x) => x !== id);
+    if (ids.length >= 2) this.navigateIds(ids);
   }
 
   openPicker(report: ComparisonReport): void {
-    const first = report.sessions[0];
-    this.pickerAnchor = {
-      id: first.id,
-      title: first.title,
-      date: new Date(first.completedAt),
-      sportType: report.sportType as SavedSession['sportType'],
-      totalDuration: first.totalDurationSeconds,
-      avgPower: first.avgPower ?? 0,
-      avgHR: first.avgHR ?? 0,
-      avgCadence: first.avgCadence ?? 0,
-      avgSpeed: first.avgSpeed ?? 0,
-      blockSummaries: [],
-      history: [],
-      syncedToStrava: false,
-      syncedToGarmin: false,
-    };
+    const ref = report.sessions[0];
+    this.pickerAnchor$.next({
+      id: ref.id,
+      title: ref.title,
+      sportType: report.sportType,
+      date: ref.completedAt,
+      totalDuration: ref.totalDurationSeconds,
+    });
   }
 
-  onPickerApply(currentReport: ComparisonReport, picked: string[]): void {
-    const currentIds = currentReport.sessions.map((s) => s.id);
-    const merged = Array.from(new Set([...currentIds, ...picked])).slice(0, 4);
-    this.pickerAnchor = null;
-    this.router.navigate(['/sessions/compare'], { queryParams: { ids: merged.join(',') } });
+  onPickerApply(ids: string[]): void {
+    this.pickerAnchor$.next(null);
+    this.navigateIds(ids);
   }
 
   closePicker(): void {
-    this.pickerAnchor = null;
+    this.pickerAnchor$.next(null);
+  }
+
+  private navigateIds(ids: string[]): void {
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { ids: ids.slice(0, MAX_COMPARED_SESSIONS).join(',') },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  private tabsFor(report: ComparisonReport): TabDef[] {
+    const tabs: TabDef[] = [
+      { id: 'overview', labelKey: 'SESSION_COMPARE.TAB_OVERVIEW' },
+      { id: 'timeline', labelKey: 'SESSION_COMPARE.TAB_TIMELINE' },
+    ];
+    if (report.alignedBlocks.length) {
+      tabs.push({
+        id: 'intervals',
+        labelKey: 'SESSION_COMPARE.TAB_INTERVALS',
+        count: report.alignedBlocks.length,
+      });
+    }
+    if (report.sportType === 'CYCLING' && hasPowerCurves(report.sessions)) {
+      tabs.push({ id: 'power', labelKey: 'SESSION_COMPARE.TAB_POWER' });
+    }
+    return tabs;
+  }
+
+  private dateRange(report: ComparisonReport): string {
+    const times = report.sessions.map((s) => new Date(s.completedAt).getTime());
+    const fmt = (t: number) =>
+      new Date(t).toLocaleDateString(uiLocale(), {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      });
+    const lo = Math.min(...times);
+    const hi = Math.max(...times);
+    return lo === hi ? fmt(lo) : `${fmt(lo)} – ${fmt(hi)}`;
   }
 }

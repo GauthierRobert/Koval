@@ -296,7 +296,7 @@ paths:
   /api/races/{id}/ai-complete:
     post:
       operationId: aiCompleteRace
-      summary: Use AI to auto-complete missing race details
+      summary: Use AI (web search first, then model knowledge) to auto-complete missing race details
       parameters:
         - name: id
           in: path
@@ -316,6 +316,8 @@ paths:
           description: Race not found
         "429":
           description: Per-user hourly limit reached (races.rate-limit.ai-complete-per-hour, default 20)
+        "502":
+          description: Neither the web search nor the model found any detail for this race
 
   /api/races/web-search:
     post:

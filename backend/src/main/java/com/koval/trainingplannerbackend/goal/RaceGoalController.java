@@ -32,15 +32,16 @@ public class RaceGoalController {
     }
 
     @PostMapping
-    public ResponseEntity<RaceGoal> createGoal(@Valid @RequestBody RaceGoal goal) {
+    public ResponseEntity<RaceGoalResponse> createGoal(@Valid @RequestBody RaceGoal goal) {
         String userId = SecurityUtils.getCurrentUserId();
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.createGoal(userId, goal));
+        RaceGoal created = service.createGoal(userId, goal);
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.toResponse(created));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<RaceGoal> updateGoal(@PathVariable String id, @Valid @RequestBody RaceGoal goal) {
+    public ResponseEntity<RaceGoalResponse> updateGoal(@PathVariable String id, @Valid @RequestBody RaceGoal goal) {
         String userId = SecurityUtils.getCurrentUserId();
-        return ResponseEntity.ok(service.updateGoal(id, userId, goal));
+        return ResponseEntity.ok(service.toResponse(service.updateGoal(id, userId, goal)));
     }
 
     @DeleteMapping("/{id}")
@@ -51,8 +52,8 @@ public class RaceGoalController {
     }
 
     @PostMapping("/{id}/link-race/{raceId}")
-    public ResponseEntity<RaceGoal> linkToRace(@PathVariable String id, @PathVariable String raceId) {
+    public ResponseEntity<RaceGoalResponse> linkToRace(@PathVariable String id, @PathVariable String raceId) {
         String userId = SecurityUtils.getCurrentUserId();
-        return ResponseEntity.ok(service.linkToRace(id, userId, raceId));
+        return ResponseEntity.ok(service.toResponse(service.linkToRace(id, userId, raceId)));
     }
 }

@@ -710,3 +710,46 @@ test.describe('import from text', () => {
     expect(problems.errors).toEqual([]);
   });
 });
+
+test.describe('session comparison', () => {
+  test.beforeEach(() => resetMockApi());
+
+  // s22 / s24 are "Sweet spot 3x12" rides of the default fixtures; s53 is another one.
+  test('every view renders and the picker adds a session', async ({ page, problems }) => {
+    await page.goto('/sessions/compare?ids=s22,s24');
+    await expect(page.getByRole('heading', { name: 'Compare sessions' })).toBeVisible();
+    await expect(page.getByText('Key takeaways')).toBeVisible();
+
+    for (const tab of ['Timeline', 'Intervals', 'Power', 'Overview']) {
+      await page.getByRole('tab', { name: new RegExp(`^${tab}`) }).click();
+      await expect(page.getByRole('tab', { name: new RegExp(`^${tab}`) })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+      await expectNoHorizontalOverflow(page);
+    }
+
+    await page.getByRole('button', { name: /Add a session/ }).click();
+    const picker = page.getByRole('dialog', { name: 'Compare sessions' });
+    await expect(picker.getByText('Best matches')).toBeVisible();
+    await picker.locator('.candidate').first().click();
+    await picker.getByRole('button', { name: 'Compare 3 sessions' }).click();
+    await expect(picker).toBeHidden();
+    await expect(page).toHaveURL(/ids=s22,s24,[^&]+/);
+    await expect(page.locator('app-comparison-lineup .title')).toHaveCount(3);
+
+    await page
+      .getByRole('button', { name: /^Use .* as the reference/ })
+      .first()
+      .click();
+    await expect(page).toHaveURL(/ids=s24,s22/);
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('a link without sessions explains what to do', async ({ page, problems }) => {
+    await page.goto('/sessions/compare');
+    await expect(page.getByText('Pick at least two sessions')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Go to history' })).toBeVisible();
+    expect(problems.errors).toEqual([]);
+  });
+});

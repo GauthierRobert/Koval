@@ -1,0 +1,198 @@
+<div class="drift-head">
+  <h4 class="chart-title">{{ 'ANALYSIS.ENDURANCE.DRIFT_TITLE' | translate }}</h4>
+  <span class="when">
+    {{ readout().time ?? ('ANALYSIS.ENDURANCE.READOUT_SECOND_HALF' | translate) }}
+  </span>
+</div>
+
+<!-- Live readout: the values at the hovered moment (second-half averages when idle).
+     Each item keys its series with a short line, so it is also the legend. -->
+@let r = readout();
+<dl class="readout" aria-live="polite">
+  <div class="ro">
+    <dt><span class="key key-hr"></span>{{ 'ANALYSIS.ENDURANCE.LEGEND_HR' | translate }}</dt>
+    <dd>{{ r.hr }}<small>bpm</small></dd>
+  </div>
+  <div class="ro">
+    <dt>
+      <span class="key key-out"></span>
+      {{
+        (data().usePower
+          ? 'ANALYSIS.ENDURANCE.LEGEND_POWER'
+          : data().gradeAdjusted
+            ? 'ANALYSIS.ENDURANCE.LEGEND_GAP_PACE'
+            : 'ANALYSIS.ENDURANCE.LEGEND_PACE'
+        ) | translate
+      }}
+    </dt>
+    <dd>
+      {{ r.output }}<small>{{ r.unit }}</small>
+    </dd>
+  </div>
+  @if (geo()?.terrain) {
+    <div class="ro">
+      <dt>
+        <span class="key key-terrain"></span>
+        {{
+          (r.time ? 'ANALYSIS.ENDURANCE.LEGEND_TERRAIN' : 'ANALYSIS.ENDURANCE.READOUT_CLIMB')
+            | translate
+        }}
+      </dt>
+      <dd>
+        {{ r.alt ?? '—' }}<small>{{ r.alt !== null ? r.altUnit : '' }}</small>
+      </dd>
+    </div>
+  }
+  <div class="ro ro-gap" [class.up]="r.gapUp">
+    <dt>
+      <span class="key key-gap"></span>
+      {{
+        (r.time ? 'ANALYSIS.ENDURANCE.READOUT_GAP' : 'ANALYSIS.ENDURANCE.READOUT_DECOUPLING')
+          | translate
+      }}
+    </dt>
+    <dd>{{ r.gap }}</dd>
+  </div>
+</dl>
+
+<div #box class="box" [style.height.px]="height()">
+  @if (geo(); as g) {
+    <svg
+      [attr.width]="g.w"
+      [attr.height]="height()"
+      role="img"
+      tabindex="0"
+      [attr.aria-label]="'ANALYSIS.ENDURANCE.DRIFT_ARIA' | translate: { pct: data().pct }"
+      (pointermove)="onMove($event)"
+      (pointerdown)="onMove($event)"
+      (pointerleave)="hover.set(null)"
+      (keydown)="onKey($event)"
+      (blur)="hover.set(null)"
+    >
+      <defs>
+        <clipPath [attr.id]="clipId + '-up'"><path [attr.d]="g.clipUp" /></clipPath>
+        <clipPath [attr.id]="clipId + '-down'"><path [attr.d]="g.clipDown" /></clipPath>
+        <linearGradient [attr.id]="clipId + '-terrain'" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" class="terrain-top" />
+          <stop offset="1" class="terrain-bottom" />
+        </linearGradient>
+        <linearGradient [attr.id]="clipId + '-drift'" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" class="drift-top" />
+          <stop offset="1" class="drift-bottom" />
+        </linearGradient>
+      </defs>
+
+      @if (g.warmupW > 0) {
+        <rect
+          class="warmup"
+          [attr.x]="m.left"
+          [attr.y]="m.top"
+          [attr.width]="g.warmupW"
+          [attr.height]="g.base - m.top"
+          rx="6"
+        />
+        @if (g.warmupW >= 72) {
+          <text class="zone-label" [attr.x]="m.left + 8" [attr.y]="g.base - 8">
+            {{ 'ANALYSIS.ENDURANCE.WARMUP' | translate }}
+          </text>
+        }
+      }
+
+      @if (g.cooldownX !== null && g.endX - g.cooldownX > 1) {
+        <rect
+          class="warmup"
+          [attr.x]="g.cooldownX"
+          [attr.y]="m.top"
+          [attr.width]="g.endX - g.cooldownX"
+          [attr.height]="g.base - m.top"
+          rx="6"
+        />
+        @if (g.endX - g.cooldownX >= 96) {
+          <text class="zone-label" [attr.x]="g.endX - 8" [attr.y]="g.base - 8" text-anchor="end">
+            {{ 'ANALYSIS.ENDURANCE.COOLDOWN' | translate }}
+          </text>
+        }
+      }
+
+      @for (t of g.yTicks; track t.label) {
+        <line
+          class="grid"
+          [class.zero]="t.zero"
+          [attr.x1]="m.left"
+          [attr.x2]="g.w - m.right"
+          [attr.y1]="t.y"
+          [attr.y2]="t.y"
+        />
+        <text
+          class="tick"
+          [attr.x]="m.left - 8"
+          [attr.y]="t.y"
+          text-anchor="end"
+          dominant-baseline="middle"
+        >
+          {{ t.label }}
+        </text>
+      }
+      @for (t of g.xTicks; track t.v) {
+        <text class="tick" [attr.x]="t.x" [attr.y]="g.base + 18" text-anchor="middle">
+          {{ t.label }}
+        </text>
+      }
+
+      @if (g.terrain) {
+        <path
+          class="terrain"
+          [attr.d]="g.terrain.area"
+          [attr.fill]="'url(#' + clipId + '-terrain)'"
+        />
+        <path class="terrain-ridge" [attr.d]="g.terrain.ridge" />
+      }
+
+      <line
+        class="split"
+        [attr.x1]="g.splitX"
+        [attr.x2]="g.splitX"
+        [attr.y1]="m.top"
+        [attr.y2]="g.base"
+      />
+      <g class="half-chip" [attr.transform]="'translate(' + g.splitX + ',' + (m.top - 16) + ')'">
+        <text x="-8" text-anchor="end" dominant-baseline="middle">
+          {{ 'ANALYSIS.ENDURANCE.FIRST_HALF' | translate }}
+        </text>
+        <circle r="2.5" />
+        <text x="8" dominant-baseline="middle">
+          {{ 'ANALYSIS.ENDURANCE.SECOND_HALF' | translate }}
+        </text>
+      </g>
+
+      <path
+        class="gap-drift"
+        [attr.d]="g.gap"
+        [attr.fill]="'url(#' + clipId + '-drift)'"
+        [attr.clip-path]="'url(#' + clipId + '-up)'"
+      />
+      <path class="gap-gain" [attr.d]="g.gap" [attr.clip-path]="'url(#' + clipId + '-down)'" />
+      <path class="series out-line" [attr.d]="g.outLine" pathLength="1" />
+      <path class="series hr-line" [attr.d]="g.hrLine" pathLength="1" />
+
+      @if (hoverGeo(); as h) {
+        <line class="cross" [attr.x1]="h.x" [attr.x2]="h.x" [attr.y1]="m.top" [attr.y2]="g.base" />
+        <circle class="dot out" [attr.cx]="h.x" [attr.cy]="h.yOut" r="4.5" />
+        <circle class="dot hr" [attr.cx]="h.x" [attr.cy]="h.yHr" r="4.5" />
+      }
+    </svg>
+  }
+</div>
+
+<p class="axis-note">
+  {{
+    (data().usePower ? 'ANALYSIS.ENDURANCE.DRIFT_HINT_POWER' : 'ANALYSIS.ENDURANCE.DRIFT_HINT_PACE')
+      | translate
+  }}
+</p>
+@if (hillyClimb(); as climb) {
+  <p class="terrain-note" role="note">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 13.5l4.5-8 3 5 2-3 3.5 6z" /></svg>
+    {{ 'ANALYSIS.ENDURANCE.HILLY_NOTE' | translate: { climb: climb } }}
+  </p>
+}

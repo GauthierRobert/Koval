@@ -157,6 +157,7 @@
     [race]="e.race"
     [needsDetails]="e.needsDetails"
     (saved)="onSaved($event)"
+    (completed)="onCompleted($event)"
     (closed)="editing.set(null)"
   />
 }

@@ -190,6 +190,12 @@ export class RacesPageComponent implements OnInit {
     this.catalog.loadSportFacets();
   }
 
+  /** AI completion saved new details while the edit form is still open. */
+  onCompleted(race: Race): void {
+    this.catalog.store(race);
+    this.catalog.loadSportFacets();
+  }
+
   onGpxSelected({ race, discipline, event }: GpxEvent): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];

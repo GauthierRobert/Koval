@@ -1,0 +1,138 @@
+@let display = (display$ | async)!;
+@let chips = (zoneChips$ | async) ?? [];
+@let layout = layout$ | async;
+<div class="timeline">
+  <section class="controls glass" [attr.aria-label]="'SESSION_COMPARE.DISPLAY_OPTIONS' | translate">
+    <div class="controls-top">
+      <p class="hint">
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+          <path
+            d="M4 12h16M4 12l3-3M4 12l3 3M20 12l-3-3M20 12l-3 3"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        {{ 'SESSION_COMPARE.TIMELINE_HINT' | translate }}
+      </p>
+      <div class="top-actions">
+        <div
+          class="ui-seg desktop-only"
+          role="group"
+          [attr.aria-label]="'SESSION_COMPARE.LAYOUT' | translate"
+        >
+          <button
+            type="button"
+            class="ui-seg__btn"
+            [attr.aria-pressed]="layout === 'stack'"
+            (click)="setLayout('stack')"
+          >
+            {{ 'SESSION_COMPARE.LAYOUT_STACK' | translate }}
+          </button>
+          <button
+            type="button"
+            class="ui-seg__btn"
+            [attr.aria-pressed]="layout === 'grid'"
+            (click)="setLayout('grid')"
+          >
+            {{ 'SESSION_COMPARE.LAYOUT_GRID' | translate }}
+          </button>
+        </div>
+        <button
+          type="button"
+          class="btn-ghost-neutral options-toggle mobile-only"
+          [attr.aria-expanded]="optionsOpen"
+          (click)="optionsOpen = !optionsOpen"
+        >
+          {{ 'SESSION_COMPARE.DISPLAY_OPTIONS' | translate }}
+        </button>
+      </div>
+    </div>
+
+    <div class="controls-body" [class.is-open]="optionsOpen">
+      <div class="control">
+        <span class="control-label">{{ 'SESSION_COMPARE.CONTROL_METRICS' | translate }}</span>
+        <app-metric-toggles
+          [sportType]="sportType"
+          [hasPower]="sportType === 'CYCLING'"
+          [hasSpeed]="sportType === 'CYCLING'"
+          [hasCadence]="true"
+          [hasDrift]="sportType !== 'SWIMMING'"
+          [showPrimary]="display.showPrimary"
+          [showSpeed]="display.showSpeed"
+          [showHR]="display.showHR"
+          [showCadence]="display.showCadence"
+          [showDrift]="display.showDrift"
+          (metricToggled)="toggleMetric($event)"
+        />
+      </div>
+
+      @if (sportType !== 'SWIMMING') {
+        <div class="control">
+          <span class="control-label">{{ 'SESSION_COMPARE.CONTROL_OVERLAY' | translate }}</span>
+          <div class="overlay-row">
+            <div
+              class="ui-seg"
+              role="group"
+              [attr.aria-label]="'SESSION_COMPARE.CONTROL_OVERLAY' | translate"
+            >
+              @for (m of blockModes; track m.mode) {
+                <button
+                  type="button"
+                  class="ui-seg__btn"
+                  [attr.aria-pressed]="display.blockMode === m.mode"
+                  (click)="setBlockMode(m.mode)"
+                >
+                  {{ m.key | translate }}
+                </button>
+              }
+            </div>
+            @if (display.blockMode === 'interpolated') {
+              <label class="smooth">
+                <span>{{ 'SESSION_COMPARE.CONTROL_SMOOTH' | translate }}</span>
+                <input
+                  type="range"
+                  min="1"
+                  max="30"
+                  step="1"
+                  [value]="display.smoothFactor"
+                  (input)="setSmooth(+$any($event.target).value)"
+                />
+                <output>{{ display.smoothFactor }}</output>
+              </label>
+            }
+          </div>
+        </div>
+      }
+
+      @if (chips.length > 1) {
+        <div class="control control--wide">
+          <span class="control-label">{{ 'SESSION_COMPARE.CONTROL_ZONES' | translate }}</span>
+          <app-zone-filter-chips
+            [chips]="chips"
+            [active]="display.zoneFilters"
+            [dense]="true"
+            (toggled)="toggleZone($event)"
+            (cleared)="clearZones()"
+          />
+        </div>
+      }
+    </div>
+  </section>
+
+  <div class="charts" [class.charts--grid]="layout === 'grid'">
+    @for (s of sessions; track s.id; let i = $index) {
+      <app-comparison-session-chart
+        [session]="s"
+        [sportType]="sportType"
+        [letter]="letters[i]"
+        [color]="colors[i]"
+        [isReference]="i === 0"
+        [display]="display"
+        [zones]="(zones$ | async) ?? null"
+      />
+    }
+  </div>
+</div>

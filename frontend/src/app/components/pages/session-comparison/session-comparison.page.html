@@ -1,241 +1,161 @@
-@if (state$ | async; as state) {
-  @let zoneFilters = (zoneFilters$ | async) ?? emptyFilters;
-  <div class="compare-page">
-    <header class="page-header glass">
-      <a routerLink="/history" class="back-link">← {{ 'COMMON.BACK' | translate }}</a>
-      @if (state.report) {
-        <h1 class="title">
-          {{
-            'SESSION_COMPARE.HEADER_TITLE'
-              | translate
-                : {
-                    count: state.report.sessions.length,
-                    sport: state.report.sportType,
-                  }
-          }}
-        </h1>
-        @if (state.report.sessions.length < 4) {
-          <button class="add-btn" (click)="openPicker(state.report)">
-            + {{ 'SESSION_COMPARE.HEADER_ADD' | translate }}
-          </button>
-        }
+<div class="page compare-page">
+  @if (vm$ | async; as vm) {
+    <header class="compare-header">
+      <a routerLink="/history" class="back-link">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+          <path
+            d="M15 6l-6 6 6 6"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        {{ 'SESSION_COMPARE.BACK_TO_HISTORY' | translate }}
+      </a>
+      <h1 class="page-title">{{ 'SESSION_COMPARE.PAGE_TITLE' | translate }}</h1>
+      @if (vm.state.status === 'ready') {
+        <ul class="ui-meta">
+          <li>
+            <app-sport-icon [sport]="$any(vm.state.report.sportType)" [size]="14" />
+            {{ 'SPORT.' + vm.state.report.sportType | translate }}
+          </li>
+          <li>
+            {{
+              'SESSION_COMPARE.SESSION_COUNT'
+                | translate: { count: vm.state.report.sessions.length }
+            }}
+          </li>
+          <li>{{ vm.state.dateRange }}</li>
+        </ul>
+      } @else {
+        <p class="page-subtitle">{{ 'SESSION_COMPARE.PAGE_SUBTITLE' | translate }}</p>
       }
     </header>
 
-    @if (state.error) {
-      <div class="empty-state glass">
-        <h2>{{ 'SESSION_COMPARE.ERROR_TITLE' | translate }}</h2>
-        <p>{{ 'SESSION_COMPARE.ERROR_DESC' | translate }}</p>
-      </div>
-    } @else if (state.report; as report) {
-      @let showPrimary = (showPrimary$ | async) ?? true;
-      @let showSpeed = (showSpeed$ | async) ?? true;
-      @let showHR = (showHR$ | async) ?? true;
-      @let showCadence = (showCadence$ | async) ?? false;
-      @let showDrift = (showDrift$ | async) ?? true;
-      @let blockMode = (blockMode$ | async) ?? 'interpolated';
-      @let smoothFactor = (smoothFactor$ | async) ?? 10;
-      <!-- Shared controls — zone filter + chart-display toggles + smooth.
-           Aligned with the single-session analysis controls (no view-mode toggle). -->
-      <div class="cmp-controls glass">
-        @let chips = (zoneChips$ | async) ?? [];
-        @if (chips.length > 1) {
-          <div class="cmp-zone-filter">
-            <span class="cmp-controls-label">{{
-              'SESSION_COMPARE.ZONE_FILTER_LABEL' | translate
-            }}</span>
-            <app-zone-filter-chips
-              [chips]="chips"
-              [active]="zoneFilters"
-              [dense]="true"
-              (toggled)="toggleZone($event)"
-              (cleared)="clearZones()"
-            />
+    @switch (vm.state.status) {
+      @case ('loading') {
+        <div
+          class="loading"
+          aria-busy="true"
+          [attr.aria-label]="'SESSION_COMPARE.LOADING' | translate"
+        >
+          <div class="skeleton-row">
+            @for (i of [1, 2, 3]; track i) {
+              <div class="skeleton skeleton-card"></div>
+            }
           </div>
-        }
-        <!-- Smooth + block-mode pill sit to the LEFT of the icon-only metric toggles,
-             with the smooth slider left of the mode toggle — same as single-session analysis. -->
-        <div class="chart-toggles">
-          @if (blockMode === 'interpolated') {
-            <div class="smooth-control">
-              <span class="smooth-label">{{ 'SESSION_ANALYSIS.SMOOTH_LABEL' | translate }}</span>
-              <input
-                type="range"
-                min="1"
-                max="30"
-                step="1"
-                class="smooth-slider"
-                [value]="smoothFactor"
-                (input)="setSmooth(+$any($event.target).value)"
-              />
-              <span class="smooth-value">{{ smoothFactor }}</span>
-            </div>
-          }
-          <div
-            class="view-toggle"
-            role="group"
-            [attr.aria-label]="'SESSION_ANALYSIS.BLOCK_OVERLAY_MODE' | translate"
-          >
-            <button
-              type="button"
-              class="toggle-pill"
-              [class.active]="blockMode === 'raw'"
-              (click)="setBlockMode('raw')"
-            >
-              {{ 'SESSION_ANALYSIS.TOGGLE_RAW' | translate }}
-            </button>
-            <button
-              type="button"
-              class="toggle-pill"
-              [class.active]="blockMode === 'laps'"
-              (click)="setBlockMode('laps')"
-            >
-              {{ 'SESSION_ANALYSIS.TOGGLE_LAPS' | translate }}
-            </button>
-            <button
-              type="button"
-              class="toggle-pill"
-              [class.active]="blockMode === 'interpolated'"
-              (click)="setBlockMode('interpolated')"
-            >
-              {{ 'SESSION_ANALYSIS.TOGGLE_INTERPOLATED' | translate }}
-            </button>
+          <div class="skeleton skeleton-tabs"></div>
+          <div class="skeleton-row">
+            @for (i of [1, 2, 3, 4]; track i) {
+              <div class="skeleton skeleton-metric"></div>
+            }
           </div>
-          <app-metric-toggles
-            [sportType]="report.sportType"
-            [hasPower]="report.sportType === 'CYCLING'"
-            [hasSpeed]="report.sportType === 'CYCLING'"
-            [hasCadence]="true"
-            [hasDrift]="report.sportType !== 'SWIMMING'"
-            [showPrimary]="showPrimary"
-            [showSpeed]="showSpeed"
-            [showHR]="showHR"
-            [showCadence]="showCadence"
-            [showDrift]="showDrift"
-            (metricToggled)="toggleMetric($event)"
-          />
         </div>
-        <!-- Mobile: zone + graph filters collapse into this dropdown (hidden on desktop). -->
-        <div class="filters-dropdown">
-          <button
-            type="button"
-            class="filters-trigger"
-            [class.active]="filtersMenuOpen"
-            [attr.aria-expanded]="filtersMenuOpen"
-            aria-haspopup="true"
-            (click)="filtersMenuOpen = !filtersMenuOpen"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              width="14"
-              height="14"
-              aria-hidden="true"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="M3 5h18l-7 8v6l-4 2v-8z" />
-            </svg>
-            {{ 'SESSION_ANALYSIS.FILTERS' | translate }}
-          </button>
-          @if (filtersMenuOpen) {
-            <div class="filters-backdrop" (click)="filtersMenuOpen = false"></div>
-            <div class="filters-menu" role="menu">
-              @if (chips.length > 1) {
-                <div class="filters-menu-section">
-                  <span class="filters-menu-label">
-                    {{ 'SESSION_ANALYSIS.FILTER_ZONES' | translate }}
-                  </span>
-                  <app-zone-filter-chips
-                    [chips]="chips"
-                    [active]="zoneFilters"
-                    (toggled)="toggleZone($event)"
-                    (cleared)="clearZones()"
-                  />
-                </div>
-              }
-              <div class="filters-menu-section">
-                <span class="filters-menu-label">
-                  {{ 'SESSION_ANALYSIS.FILTER_GRAPHS' | translate }}
-                </span>
-                <app-metric-toggles
-                  [sportType]="report.sportType"
-                  [hasPower]="report.sportType === 'CYCLING'"
-                  [hasSpeed]="report.sportType === 'CYCLING'"
-                  [hasCadence]="true"
-                  [hasDrift]="report.sportType !== 'SWIMMING'"
-                  [showPrimary]="showPrimary"
-                  [showSpeed]="showSpeed"
-                  [showHR]="showHR"
-                  [showCadence]="showCadence"
-                  [showDrift]="showDrift"
-                  (metricToggled)="toggleMetric($event)"
-                />
-              </div>
-            </div>
-          }
-        </div>
-      </div>
-
-      <!-- Equal-width column grid, one per session -->
-      <div class="cmp-grid" [style.--cmp-cols]="report.sessions.length">
-        @for (s of report.sessions; track s.id; let i = $index) {
-          <app-comparison-column
-            [session]="s"
-            [sportType]="report.sportType"
-            [color]="colorsArray(report)[i]"
-            [zoneFilters]="zoneFilters"
-            [showPrimary]="showPrimary"
-            [showSpeed]="showSpeed"
-            [showHR]="showHR"
-            [showCadence]="showCadence"
-            [showDrift]="showDrift"
-            [blockMode]="blockMode"
-            [smoothFactor]="smoothFactor"
-            (metricsChange)="onColumnMetrics(s.id, $event)"
-          />
-        }
-      </div>
-
-      <app-comparison-metrics-table
-        [sessions]="report.sessions"
-        [colors]="colorsArray(report)"
-        [metricsOverrides]="(metricsOverrides$ | async) ?? []"
-      />
-
-      @if (report.sportType === 'CYCLING') {
-        <section class="chart-section glass">
-          <h3 class="section-label">{{ 'SESSION_COMPARE.SECTION_POWER_CURVE' | translate }}</h3>
-          <app-comparison-power-curve [sessions]="report.sessions" [colors]="colorsArray(report)" />
-        </section>
       }
+      @case ('invalid') {
+        <div class="empty-state glass state-card">
+          <span class="state-icon" aria-hidden="true">⚖️</span>
+          <h2 class="state-title">{{ 'SESSION_COMPARE.INVALID_TITLE' | translate }}</h2>
+          <p class="state-text">{{ 'SESSION_COMPARE.INVALID_DESC' | translate }}</p>
+          <a routerLink="/history" class="btn-primary">{{
+            'SESSION_COMPARE.GO_TO_HISTORY' | translate
+          }}</a>
+        </div>
+      }
+      @case ('error') {
+        <div class="empty-state glass state-card" role="alert">
+          <span class="state-icon" aria-hidden="true">⚠️</span>
+          <h2 class="state-title">{{ 'SESSION_COMPARE.ERROR_TITLE' | translate }}</h2>
+          <p class="state-text">{{ 'SESSION_COMPARE.ERROR_DESC' | translate }}</p>
+          <div class="state-actions">
+            <a routerLink="/history" class="btn-ghost-neutral">{{
+              'SESSION_COMPARE.GO_TO_HISTORY' | translate
+            }}</a>
+            <button type="button" class="btn-primary" (click)="retry()">
+              {{ 'SESSION_COMPARE.RETRY' | translate }}
+            </button>
+          </div>
+        </div>
+      }
+      @case ('ready') {
+        @if (vm.state.status === 'ready') {
+          @let report = vm.state.report;
+          <app-comparison-lineup
+            [sessions]="report.sessions"
+            [sportType]="report.sportType"
+            (makeReference)="makeReference(report, $event)"
+            (remove)="removeSession(report, $event)"
+            (add)="openPicker(report)"
+          />
 
-      <div class="cmp-dual">
-        <app-comparison-metrics-radar [sessions]="report.sessions" [colors]="colorsArray(report)" />
-        <app-comparison-efficiency-scatter
-          [sessions]="report.sessions"
-          [colors]="colorsArray(report)"
-          [sportType]="report.sportType"
-        />
-      </div>
+          <nav
+            class="ui-tabs compare-tabs"
+            role="tablist"
+            [attr.aria-label]="'SESSION_COMPARE.TABS_ARIA' | translate"
+          >
+            @for (t of vm.tabs; track t.id) {
+              <button
+                type="button"
+                class="ui-tab"
+                role="tab"
+                [id]="'cmp-tab-' + t.id"
+                [attr.data-tab]="t.id"
+                [attr.aria-selected]="vm.tab === t.id"
+                [attr.aria-controls]="'cmp-panel'"
+                [attr.tabindex]="vm.tab === t.id ? 0 : -1"
+                (click)="setTab(t.id)"
+                (keydown)="onTabKey($event, vm.tabs, vm.tab)"
+              >
+                {{ t.labelKey | translate }}
+                @if (t.count) {
+                  <span class="ui-tab__count">{{ t.count }}</span>
+                }
+              </button>
+            }
+          </nav>
 
-      @if (report.alignedBlocks.length > 0) {
-        <app-comparison-block-alignment
-          [sessions]="report.sessions"
-          [alignedBlocks]="report.alignedBlocks"
-          [colors]="colorsArray(report)"
-        />
+          <div
+            id="cmp-panel"
+            class="panel"
+            role="tabpanel"
+            [attr.aria-labelledby]="'cmp-tab-' + vm.tab"
+          >
+            @switch (vm.tab) {
+              @case ('overview') {
+                <app-comparison-overview
+                  [sessions]="report.sessions"
+                  [sportType]="report.sportType"
+                />
+              }
+              @case ('timeline') {
+                <app-comparison-timeline
+                  [sessions]="report.sessions"
+                  [sportType]="report.sportType"
+                />
+              }
+              @case ('intervals') {
+                <app-comparison-intervals
+                  [sessions]="report.sessions"
+                  [alignedBlocks]="report.alignedBlocks"
+                />
+              }
+              @case ('power') {
+                <app-comparison-best-efforts [sessions]="report.sessions" />
+              }
+            }
+          </div>
+
+          <app-session-picker-modal
+            [open]="!!(pickerAnchor$ | async)"
+            [anchor]="pickerAnchor$ | async"
+            [existingIds]="vm.state.ids"
+            (apply)="onPickerApply($event)"
+            (closed)="closePicker()"
+          />
+        }
       }
     }
-
-    <app-session-picker-modal
-      [open]="!!pickerAnchor"
-      [anchor]="pickerAnchor"
-      [maxSelectable]="state.report ? 4 - state.report.sessions.length : 1"
-      (apply)="state.report && onPickerApply(state.report, $event)"
-      (closed)="closePicker()"
-    />
-  </div>
-}
+  }
+</div>
