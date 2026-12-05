@@ -107,7 +107,7 @@ export class MeetingPointPickerComponent implements AfterViewInit, OnChanges, On
   private destroyRef = inject(DestroyRef);
 
   private map: L.Map | null = null;
-  private tileLayer: L.TileLayer | null = null;
+  private tileLayer: L.Layer | null = null;
   private marker: L.Marker | null = null;
 
   ngAfterViewInit(): void {

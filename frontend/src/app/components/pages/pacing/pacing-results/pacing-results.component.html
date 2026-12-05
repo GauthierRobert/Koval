@@ -77,10 +77,7 @@
   </section>
 
   <div class="split">
-    <section class="panel map-panel">
-      <div class="panel-head">
-        <h2>{{ 'PACING.RESULTS.ROUTE_TITLE' | translate }}</h2>
-      </div>
+    <section class="panel map-panel" [attr.aria-label]="'PACING.RESULTS.ROUTE_TITLE' | translate">
       <div class="map-box">
         @if (routeCoordinates()?.length) {
           @defer (on viewport) {

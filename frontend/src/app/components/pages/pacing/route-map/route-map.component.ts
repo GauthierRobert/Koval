@@ -76,7 +76,7 @@ export class RouteMapComponent implements AfterViewInit, OnChanges, OnDestroy {
   private destroyRef = inject(DestroyRef);
 
   private map: L.Map | null = null;
-  private tileLayer: L.TileLayer | null = null;
+  private tileLayer: L.Layer | null = null;
   private segmentPolylines: L.Polyline[] = [];
   /** Polyline drawn for each segment index (some short segments draw none). */
   private polylineBySegment: (L.Polyline | undefined)[] = [];

@@ -19,7 +19,7 @@
           "options": {
             "browser": "src/main.ts",
             "tsConfig": "tsconfig.app.json",
-            "allowedCommonJsDependencies": ["fit-file-parser", "leaflet"],
+            "allowedCommonJsDependencies": ["fit-file-parser", "leaflet", "maplibre-gl"],
             "assets": [
               {
                 "glob": "**/*",

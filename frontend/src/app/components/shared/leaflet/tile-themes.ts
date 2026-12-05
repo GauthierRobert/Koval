@@ -2,100 +2,77 @@ import * as L from 'leaflet';
 import { Theme } from '../../../services/theme.service';
 
 /**
- * Free base-map tiles, no API key. CARTO first (light and dark styles); if its tiles fail
- * (blocked, rate-limited, down), the layer switches by itself to OpenStreetMap's own tiles,
- * darkened with a CSS filter in dark mode. The working provider is remembered for the tab so
- * the next map starts on it straight away.
+ * Free base maps, no API key anywhere:
+ *  1. OpenFreeMap vector tiles (open source, real light and dark styles) drawn by MapLibre GL,
+ *     loaded lazily from `vector-base-layer.ts`.
+ *  2. OpenStreetMap's own raster tiles when WebGL is missing or OpenFreeMap fails, darkened
+ *     with a CSS filter in dark mode.
+ * A failure is remembered for the tab so the next map starts on raster straight away.
+ *
+ * (CARTO basemaps were dropped: they now answer with an "API key needed" placeholder tile.)
  */
-interface TileProvider {
-  id: 'carto' | 'osm';
-  url: (theme: Theme) => string;
-  options: L.TileLayerOptions;
-  /** OSM has no dark style: dim it with a filter instead. */
-  filterDark: boolean;
-}
-
 const OSM_ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
-
-const PROVIDERS: TileProvider[] = [
-  {
-    id: 'carto',
-    url: (theme) =>
-      theme === 'dark'
-        ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-        : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-    options: {
-      attribution: `${OSM_ATTRIBUTION} &copy; <a href="https://carto.com/attributions">CARTO</a>`,
-      subdomains: 'abcd',
-      maxZoom: 19,
-    },
-    filterDark: false,
-  },
-  {
-    id: 'osm',
-    url: () => 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-    options: { attribution: OSM_ATTRIBUTION, maxZoom: 19 },
-    filterDark: true,
-  },
-];
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
 const STORAGE_KEY = 'koval-map-tiles';
-/** Failed tiles (with none loaded) before giving up on a provider. */
-const MAX_ERRORS = 3;
+const RASTER = 'osm';
 
-function startIndex(): number {
+function rasterRemembered(): boolean {
   try {
-    const i = PROVIDERS.findIndex((p) => p.id === sessionStorage.getItem(STORAGE_KEY));
-    return Math.max(0, i);
+    return sessionStorage.getItem(STORAGE_KEY) === RASTER;
   } catch {
-    return 0;
+    return false;
   }
 }
 
-function remember(id: TileProvider['id']): void {
+function rememberRaster(): void {
   try {
-    sessionStorage.setItem(STORAGE_KEY, id);
+    sessionStorage.setItem(STORAGE_KEY, RASTER);
   } catch {
-    // Private mode: just start from CARTO next time.
+    // Private mode: try vector again next time.
   }
 }
 
-/** Base map layer for the theme, with automatic fallback to the next free provider. */
-export function createBaseLayer(theme: Theme): L.TileLayer {
-  let index = startIndex();
-  let errors = 0;
-  let loaded = 0;
-  const provider = () => PROVIDERS[index];
-  const className = () => (provider().filterDark && theme === 'dark' ? 'koval-tiles-dim' : '');
-
-  const layer = L.tileLayer(provider().url(theme), {
-    ...provider().options,
-    className: className(),
-  });
-
-  layer.on('tileload', () => {
-    loaded++;
-    if (loaded === 1) remember(provider().id);
-  });
-  layer.on('tileerror', () => {
-    errors++;
-    if (loaded > 0 || errors < MAX_ERRORS || index >= PROVIDERS.length - 1) return;
-    const map = (layer as unknown as { _map?: L.Map })._map;
-    const previous = provider();
-    index++;
-    errors = 0;
-    remember(provider().id);
-    L.Util.setOptions(layer, { ...provider().options, className: className() });
-    const container = layer.getContainer();
-    if (container) {
-      container.classList.toggle('koval-tiles-dim', className() !== '');
+let webglSupport: boolean | undefined;
+function hasWebGL(): boolean {
+  if (webglSupport === undefined) {
+    try {
+      const canvas = document.createElement('canvas');
+      webglSupport = !!(canvas.getContext('webgl2') ?? canvas.getContext('webgl'));
+    } catch {
+      webglSupport = false;
     }
-    if (map?.attributionControl) {
-      map.attributionControl.removeAttribution(previous.options.attribution ?? '');
-      map.attributionControl.addAttribution(provider().options.attribution ?? '');
-    }
-    layer.setUrl(provider().url(theme));
+  }
+  return webglSupport;
+}
+
+/** OpenStreetMap raster tiles; OSM has no dark style, so dim them with a filter instead. */
+function createRasterLayer(theme: Theme): L.TileLayer {
+  return L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: OSM_ATTRIBUTION,
+    maxZoom: 19,
+    className: theme === 'dark' ? 'koval-tiles-dim' : '',
   });
-  return layer;
+}
+
+/** Base map layer for the theme: OpenFreeMap vector tiles, falling back to OSM raster. */
+export function createBaseLayer(theme: Theme): L.Layer {
+  if (rasterRemembered() || !hasWebGL()) return createRasterLayer(theme);
+
+  const group = L.layerGroup();
+  let current: L.Layer | null = null;
+  const show = (layer: L.Layer) => {
+    if (current) group.removeLayer(current);
+    current = layer;
+    group.addLayer(layer);
+  };
+  const toRaster = () => {
+    rememberRaster();
+    show(createRasterLayer(theme));
+  };
+
+  import('./vector-base-layer')
+    .then(({ createVectorLayer }) => show(createVectorLayer(theme, () => setTimeout(toRaster))))
+    .catch(toRaster);
+  return group;
 }
