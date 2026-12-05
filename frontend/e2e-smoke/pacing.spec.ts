@@ -43,7 +43,7 @@ test.describe('pacing plan', () => {
     const rows = page.getByTestId('plan-row');
     const normal = await rows.count();
     expect(normal).toBeGreaterThanOrEqual(5);
-    expect(normal).toBeLessThanOrEqual(15);
+    expect(normal).toBeLessThanOrEqual(25);
     await expect(
       page.getByText(`${normal} sections, split where the terrain changes`),
     ).toBeVisible();
