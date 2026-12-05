@@ -1,0 +1,26 @@
+.apps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.apps-summary {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.apps-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.apps-group .section-label {
+  margin: 0;
+}
+
+.apps-skeleton {
+  height: 72px;
+  border-radius: var(--radius-lg);
+}

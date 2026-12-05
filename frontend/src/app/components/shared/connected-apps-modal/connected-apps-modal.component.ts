@@ -11,17 +11,18 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AsyncPipe } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
-import { Observable, map } from 'rxjs';
-import { AuthService, User } from '../../../services/auth.service';
+import { combineLatest, map, Observable } from 'rxjs';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { AuthService } from '../../../services/auth.service';
 import { NolioSyncService } from '../../../services/nolio-sync.service';
+import { NolioPersonalAppService } from '../../../services/nolio-personal-app.service';
 import { PolarSyncService } from '../../../services/polar-sync.service';
 import { SuuntoSyncService } from '../../../services/suunto-sync.service';
 import { GarminSyncService } from '../../../services/garmin-sync.service';
 import { CorosSyncService } from '../../../services/coros-sync.service';
+import { IntegrationAvailabilityService } from '../../../services/integration-availability.service';
 import { ErrorToastService } from '../../../services/error-toast.service';
-import { TranslatePipe } from '@ngx-translate/core';
-import { environment } from '../../../../environments/environment';
+import { ConfirmDialogService } from '../confirm-dialog/confirm-dialog.service';
 import { withOAuthState } from '../../../utils/oauth-state';
 import { NolioPersonalAppComponent } from './nolio-personal-app/nolio-personal-app.component';
 import { ConnectedAppRowComponent } from './connected-app-row/connected-app-row.component';
@@ -29,10 +30,25 @@ import {
   ConnectedAppImportComponent,
   ConnectedAppSwitchComponent,
 } from './connected-app-options/connected-app-options.component';
+import { ZwiftGuideComponent } from './zwift-guide/zwift-guide.component';
 import { ModalShellComponent } from '../modal-shell/modal-shell.component';
+import { buildConnectedApps, countConnected } from './connected-apps.state';
+import { openAuthPopup } from './auth-popup';
 
 type UnlinkableProvider =
   'strava' | 'google' | 'garmin' | 'polar' | 'suunto' | 'coros' | 'zwift' | 'nolioWrite';
+type SwitchSetting = 'garminAutoPush' | 'suuntoAutoPush' | 'nolioAutoSync';
+
+const PROVIDER_LABELS: Record<UnlinkableProvider, string> = {
+  strava: 'Strava',
+  google: 'Google',
+  garmin: 'Garmin',
+  polar: 'Polar',
+  suunto: 'Suunto',
+  coros: 'COROS',
+  zwift: 'Zwift',
+  nolioWrite: 'Nolio',
+};
 
 interface HistoryImportResult {
   newlyImported: number;
@@ -40,6 +56,11 @@ interface HistoryImportResult {
   skippedErrors: number;
 }
 
+/**
+ * Connected apps: providers grouped by what they are for (sign-in, watches, training platforms).
+ * Providers the server is not configured for are shown as unavailable instead of offering a
+ * Connect button that can only fail.
+ */
 @Component({
   selector: 'app-connected-apps-modal',
   standalone: true,
@@ -51,35 +72,57 @@ interface HistoryImportResult {
     ConnectedAppSwitchComponent,
     ConnectedAppImportComponent,
     NolioPersonalAppComponent,
+    ZwiftGuideComponent,
   ],
   templateUrl: './connected-apps-modal.component.html',
+  styleUrl: './connected-apps-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ConnectedAppsModalComponent implements OnInit, OnDestroy {
-  private http = inject(HttpClient);
   private authService = inject(AuthService);
   private nolioSync = inject(NolioSyncService);
+  private nolioPersonalApp = inject(NolioPersonalAppService);
   private polarSync = inject(PolarSyncService);
   private suuntoSync = inject(SuuntoSyncService);
   private garminSync = inject(GarminSyncService);
   private corosSync = inject(CorosSyncService);
+  private availability = inject(IntegrationAvailabilityService);
+  private confirmDialog = inject(ConfirmDialogService);
+  private translate = inject(TranslateService);
   private destroyRef = inject(DestroyRef);
   private toast = inject(ErrorToastService);
 
   @Output() closed = new EventEmitter<void>();
 
-  user$ = this.authService.user$;
-  connectedCount$ = this.user$.pipe(map((user) => (user ? this.getConnectedCount(user) : 0)));
+  readonly vm$ = combineLatest({
+    user: this.authService.user$,
+    availability: this.availability.availability$,
+    nolioApp: this.nolioPersonalApp.app$,
+  }).pipe(
+    map(({ user, availability, nolioApp }) =>
+      user
+        ? {
+            user,
+            apps: buildConnectedApps(user, availability, nolioApp),
+            connectedCount: countConnected(user),
+          }
+        : null,
+    ),
+  );
+
   polarImporting$ = this.polarSync.importing$;
   suuntoImporting$ = this.suuntoSync.importing$;
   corosImporting$ = this.corosSync.importing$;
   readonly unlinking = signal(false);
+  /** The switch whose change is being saved. */
+  readonly savingSwitch = signal<SwitchSetting | null>(null);
 
   private onLinkMessage = (event: MessageEvent) => {
     if (event.origin !== window.location.origin) return;
     if (event.data?.type !== 'ACCOUNT_LINKED') return;
     if (event.data.success) {
       this.authService.refreshUser();
+      this.toast.show(this.translate.instant('SETTINGS.APP_LINKED_TOAST'), 'success');
     } else if (event.data.error) {
       this.toast.show(String(event.data.error), 'error');
     }
@@ -93,27 +136,78 @@ export class ConnectedAppsModalComponent implements OnInit, OnDestroy {
     window.removeEventListener('message', this.onLinkMessage);
   }
 
-  getConnectedCount(user: User): number {
-    if (!user.linkedAccounts) return 0;
-    return [
-      user.linkedAccounts.strava,
-      user.linkedAccounts.google,
-      user.linkedAccounts.garmin,
-      user.linkedAccounts.polar,
-      user.linkedAccounts.suunto,
-      user.linkedAccounts.coros,
-      user.linkedAccounts.zwift,
-      user.linkedAccounts.nolioWrite,
-    ].filter(Boolean).length;
+  // ── Connect ────────────────────────────────────────────────────
+
+  connectStrava(): void {
+    this.connect(this.authService.getStravaAuthUrl(), 'Strava', (url) =>
+      withOAuthState(url, 'link'),
+    );
   }
 
-  canUnlink(user: User, provider: 'strava' | 'google'): boolean {
-    if (!user.linkedAccounts) return false;
-    const other = provider === 'strava' ? 'google' : 'strava';
-    return user.linkedAccounts[other] === true;
+  connectGoogle(): void {
+    this.connect(this.authService.getGoogleAuthUrl(), 'Google', (url) =>
+      withOAuthState(url, 'link'),
+    );
   }
 
-  unlinkApp(provider: UnlinkableProvider): void {
+  connectGarmin(): void {
+    this.connect(this.garminSync.getAuthUrl(), 'Garmin');
+  }
+
+  connectPolar(): void {
+    this.connect(this.polarSync.getAuthUrl(), 'Polar');
+  }
+
+  connectCoros(): void {
+    this.connect(this.corosSync.getAuthUrl(), 'COROS');
+  }
+
+  connectSuunto(): void {
+    this.connect(this.suuntoSync.getAuthUrl(), 'Suunto');
+  }
+
+  connectNolio(): void {
+    this.connect(this.nolioSync.getAuthUrl(), 'Nolio');
+  }
+
+  /**
+   * The popup is opened synchronously in the click handler, then pointed at the provider once
+   * its URL arrives: opening it after the request would lose the user gesture and be blocked.
+   */
+  private connect(
+    authUrl$: Observable<{ authUrl: string }>,
+    label: string,
+    decorate: (url: string) => string = (url) => url,
+  ): void {
+    const popup = openAuthPopup();
+    authUrl$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: ({ authUrl }) => {
+        if (!popup.navigate(decorate(authUrl))) {
+          this.toast.show(
+            `${label}: ${this.translate.instant('SETTINGS.CONNECT_FAILED')}`,
+            'error',
+          );
+        }
+      },
+      error: (err) => {
+        popup.close();
+        this.reportError(err, label);
+      },
+    });
+  }
+
+  // ── Unlink ─────────────────────────────────────────────────────
+
+  async unlinkApp(provider: UnlinkableProvider): Promise<void> {
+    const name = PROVIDER_LABELS[provider];
+    const confirmed = await this.confirmDialog.ask({
+      title: this.translate.instant('SETTINGS.UNLINK_CONFIRM_TITLE', { name }),
+      message: this.translate.instant('SETTINGS.UNLINK_CONFIRM_MESSAGE', { name }),
+      confirmLabel: this.translate.instant('SETTINGS.BTN_UNLINK'),
+      danger: true,
+    });
+    if (!confirmed) return;
+
     const disconnect: Record<UnlinkableProvider, () => Observable<unknown>> = {
       strava: () => this.authService.unlinkStrava(),
       google: () => this.authService.unlinkGoogle(),
@@ -129,43 +223,41 @@ export class ConnectedAppsModalComponent implements OnInit, OnDestroy {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => this.unlinking.set(false),
-        error: () => this.unlinking.set(false),
+        error: (err) => {
+          this.unlinking.set(false);
+          this.reportError(err, name);
+        },
       });
   }
 
-  connectStrava(): void {
-    this.authService
-      .getStravaAuthUrl()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(({ authUrl }) => {
-        window.open(withOAuthState(authUrl, 'link'), '_blank', 'width=600,height=700');
-      });
+  // ── Settings switches ──────────────────────────────────────────
+
+  toggleGarminAutoPush(enabled: boolean): void {
+    this.saveSwitch('garminAutoPush', this.garminSync.setAutoPush(enabled), 'Garmin');
   }
 
-  connectGoogle(): void {
-    this.authService
-      .getGoogleAuthUrl()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(({ authUrl }) => {
-        window.open(withOAuthState(authUrl, 'link'), '_blank', 'width=600,height=700');
-      });
+  toggleSuuntoAutoPush(enabled: boolean): void {
+    this.saveSwitch('suuntoAutoPush', this.suuntoSync.setAutoPush(enabled), 'Suunto');
   }
 
-  connectGarmin(): void {
-    this.openProviderAuth(this.garminSync.getAuthUrl(), 'Garmin');
+  toggleNolioAutoSync(enabled: boolean): void {
+    this.saveSwitch('nolioAutoSync', this.nolioSync.setAutoSync(enabled), 'Nolio');
   }
 
-  connectCoros(): void {
-    this.openProviderAuth(this.corosSync.getAuthUrl(), 'COROS');
+  /** The switch shows the new value once the saved user comes back (see ConnectedAppSwitch). */
+  private saveSwitch(setting: SwitchSetting, save$: Observable<unknown>, label: string): void {
+    if (this.savingSwitch()) return;
+    this.savingSwitch.set(setting);
+    save$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => this.savingSwitch.set(null),
+      error: (err) => {
+        this.savingSwitch.set(null);
+        this.reportError(err, label);
+      },
+    });
   }
 
-  connectPolar(): void {
-    this.openProviderAuth(this.polarSync.getAuthUrl(), 'Polar');
-  }
-
-  connectSuunto(): void {
-    this.openProviderAuth(this.suuntoSync.getAuthUrl(), 'Suunto');
-  }
+  // ── History imports ────────────────────────────────────────────
 
   importCorosHistory(): void {
     this.importHistory(this.corosSync.importHistory(), 'COROS');
@@ -179,63 +271,27 @@ export class ConnectedAppsModalComponent implements OnInit, OnDestroy {
     this.importHistory(this.suuntoSync.importHistory(), 'Suunto');
   }
 
-  toggleSuuntoAutoPush(enabled: boolean): void {
-    this.suuntoSync
-      .setAutoPush(enabled)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ error: (err) => this.reportConnectError(err, 'Suunto auto-push') });
-  }
-
-  toggleGarminAutoPush(enabled: boolean): void {
-    this.garminSync
-      .setAutoPush(enabled)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ error: (err) => this.reportConnectError(err, 'Garmin auto-push') });
-  }
-
-  toggleZwiftAutoSync(enabled: boolean): void {
-    this.http
-      .put<unknown>(`${environment.apiUrl}/api/integration/zwift/auto-sync`, { enabled })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ next: () => this.authService.refreshUser() });
-  }
-
-  connectNolioWrite(): void {
-    this.nolioSync
-      .connectWrite()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ error: (err) => this.reportConnectError(err, 'Nolio') });
-  }
-
-  /** Opens the provider's OAuth page in a popup; it reports back through `ACCOUNT_LINKED`. */
-  private openProviderAuth(authUrl$: Observable<{ authUrl: string }>, label: string): void {
-    authUrl$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: ({ authUrl }) => window.open(authUrl, '_blank', 'width=600,height=700'),
-      error: (err) => this.reportConnectError(err, label),
-    });
-  }
-
   private importHistory(result$: Observable<HistoryImportResult>, label: string): void {
     result$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (r) => {
-        const errors = `${r.skippedErrors} error${r.skippedErrors === 1 ? '' : 's'}`;
-        const msg = `${label}: ${r.newlyImported} new, ${r.skippedDuplicates} duplicate, ${errors}`;
-        this.toast.show(msg, 'success');
+        const summary = this.translate.instant('SETTINGS.IMPORT_RESULT', {
+          imported: r.newlyImported,
+          duplicates: r.skippedDuplicates,
+          errors: r.skippedErrors,
+        });
+        this.toast.show(`${label}: ${summary}`, 'success');
       },
-      error: (err) => this.reportConnectError(err, `${label} import`),
+      error: (err) => this.reportError(err, label),
     });
   }
 
-  private reportConnectError(err: unknown, label: string): void {
-    const e = err as { error?: { message?: string; detail?: string }; status?: number };
-    const backendMessage = e?.error?.message || e?.error?.detail;
-    const message = backendMessage
-      ? `${label}: ${backendMessage}`
-      : `${label}: connection failed (status ${e?.status ?? 'unknown'}).`;
-    this.toast.show(message, 'error');
-  }
-
-  toggleNolioAutoSync(enabled: boolean): void {
-    this.nolioSync.setAutoSync(enabled).pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+  private reportError(err: unknown, label: string): void {
+    const e = err as { error?: { message?: string; detail?: string; error?: string } };
+    const detail =
+      e?.error?.message ||
+      e?.error?.detail ||
+      e?.error?.error ||
+      this.translate.instant('SETTINGS.CONNECT_FAILED');
+    this.toast.show(`${label}: ${detail}`, 'error');
   }
 }

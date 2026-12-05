@@ -153,10 +153,8 @@
     "AI_INSTRUCTIONS_HINT": "These instructions are injected into every AI interaction. Define your coaching philosophy, preferred workout structures, naming conventions, etc.",
     "AI_INSTRUCTIONS_PLACEHOLDER": "e.g. Always name workouts with the format 'Sport - Type - Duration'. Prefer 1:1 work/rest ratio for VO2max intervals. Never prescribe more than 2 intensity sessions per week.",
     "SECTION_CONNECTED_APPS": "Connected apps",
-    "APPS_CONNECTED_COUNT": "connected",
     "APP_CONNECTED": "Connected",
     "APP_NOT_CONNECTED": "Not connected",
-    "ZWIFT_AUTO_SYNC_WORKOUTS": "Auto-send new cycling workouts to Zwift",
     "POLAR_IMPORT_HISTORY": "Import",
     "POLAR_IMPORTING": "Importing...",
     "SUUNTO_IMPORT_HISTORY": "Import",
@@ -169,7 +167,6 @@
     "UNLINK_DISABLED_HINT": "Cannot unlink your only login method",
     "GARMIN_AUTO_PUSH_WORKOUTS": "Automatically send planned workouts to Garmin",
     "SUUNTO_AUTO_PUSH_WORKOUTS": "Automatically send planned workouts to Suunto",
-    "COMING_SOON": "Coming soon",
     "NOLIO_WORKOUT_PUSH": "Nolio",
     "NOLIO_BYO_TITLE": "Use my own Nolio API app",
     "NOLIO_BYO_IN_USE": "In use",
@@ -195,7 +192,36 @@
     "NOLIO_BYO_REMOVE_CONFIRM": "Remove your Nolio app? Nolio will be disconnected.",
     "THEME_PACK_LABEL": "Theme",
     "THEME_PACK_DARK_ONLY": "This theme only comes in dark, so it stays dark. Pick another theme to use light mode.",
-    "IMPORT_HISTORY_HINT": "Import your past activities"
+    "IMPORT_HISTORY_HINT": "Import your past activities",
+    "CONNECTED_APPS_INTRO": "Link your accounts to import activities and send your planned workouts.",
+    "APPS_CONNECTED_SUMMARY": "{{count}} connected",
+    "APPS_GROUP_SIGNIN": "Sign-in",
+    "APPS_GROUP_DEVICES": "Watches and bike computers",
+    "APPS_GROUP_PLATFORMS": "Training platforms",
+    "APP_DESC_STRAVA": "Sign in and import your activities automatically",
+    "APP_DESC_GOOGLE": "Sign in with your Google account",
+    "APP_DESC_GARMIN": "Imports your activities · Sends your planned workouts to your watch",
+    "APP_DESC_POLAR": "Imports your activities",
+    "APP_DESC_COROS": "Imports your activities",
+    "APP_DESC_SUUNTO": "Imports your activities · Sends your workouts as SuuntoPlus guides",
+    "APP_DESC_NOLIO": "Syncs activities and planned sessions both ways",
+    "APP_DESC_ZWIFT": "Ride your cycling workouts in Zwift with a .zwo file",
+    "APP_UNAVAILABLE": "Unavailable",
+    "APP_FILE_BASED": "File",
+    "APP_LINKED_TOAST": "Account linked",
+    "CONNECT_FAILED": "the connection failed, please try again.",
+    "UNLINK_CONFIRM_TITLE": "Unlink {{name}}?",
+    "UNLINK_CONFIRM_MESSAGE": "Koval will stop importing from {{name}} and sending workouts to it. Activities already imported are kept.",
+    "GARMIN_AUTO_PUSH_HINT": "Each planned workout appears in Garmin Connect and on your watch.",
+    "SUUNTO_AUTO_PUSH_HINT": "Each planned workout is sent to your watch as a SuuntoPlus guide.",
+    "IMPORT_RESULT": "{{imported}} new, {{duplicates}} already there, {{errors}} failed",
+    "NOLIO_NEEDS_OWN_APP": "Set up your own Nolio API app below to connect.",
+    "ZWIFT_LEGACY_LINK": "This old link no longer works: unlink it and use .zwo files.",
+    "ZWIFT_GUIDE_TITLE": "How to ride a workout in Zwift",
+    "ZWIFT_GUIDE_STEP_EXPORT": "Open a cycling workout in Koval, then ⋯ › Zwift (.zwo) to download it.",
+    "ZWIFT_GUIDE_STEP_FOLDER": "Move the file into your Zwift workouts folder (<ID> is the numbered folder Zwift created):",
+    "ZWIFT_GUIDE_STEP_RIDE": "Restart Zwift: the workout appears under Workouts › Custom Workouts. Zwift uses your Zwift FTP for the targets.",
+    "ZWIFT_GUIDE_MOBILE": "Zwift does not let other apps send workouts directly, so this file is the only supported route. The workouts folder only exists in Zwift for Windows and macOS."
   },
   "OAUTH_CLIENTS": {
     "TITLE": "Connected applications",
@@ -231,7 +257,8 @@
     "BTN_NEW": "New",
     "EMPTY_NO_MATCH": "No workouts match your filters",
     "EMPTY_NO_MATCH_HINT": "Try another search or clear the filters.",
-    "BTN_CLEAR_FILTERS": "Clear filters"
+    "BTN_CLEAR_FILTERS": "Clear filters",
+    "BTN_IMPORT": "Import workouts from text"
   },
   "TRAINING_TAGS": {
     "ADD": "Add tag",
@@ -2146,7 +2173,8 @@
     "PICKER_ADD": "Add to plan",
     "PICKER_REPLACE": "Replace",
     "PICKER_TIP": "Tip: double-click a workout (or press Enter) to add it right away.",
-    "ADD_DAY_NOTE": "Add a note for this day"
+    "ADD_DAY_NOTE": "Add a note for this day",
+    "BTN_FROM_TEXT": "Plan from text"
   },
   "GOALS": {
     "SECTION_UPCOMING": "Upcoming",
@@ -2597,7 +2625,6 @@
   "WORKOUT_VIZ": {
     "BTN_EXPORT": "Export",
     "EXPORT_ZWIFT": "Zwift (.zwo)",
-    "SEND_TO_ZWIFT": "Send to Zwift",
     "PUSH_TO_NOLIO": "Push to Nolio",
     "EXPORT_JSON": "Json",
     "BTN_EDIT_BLOCKS": "Edit blocks",
@@ -3364,8 +3391,16 @@
       "RAMP": "Ramp from 60% to 90%",
       "REPEAT": "Repeat 5 rounds",
       "PAUSE": "P = passive rest",
-      "UNITS": "Units: h, min, s, km, m · @90 = cadence"
-    }
+      "UNITS": "Units: h, min, s, km, m · @90 = cadence",
+      "REST": "r3min = rest between repeats (r2min 60% = active)",
+      "ZONE": "Zone of your zone system, or watts",
+      "PACE": "Run or swim pace (needs your threshold pace / CSS)",
+      "SWIM": "Stroke, +equipment, /send-off",
+      "BRICK": "T1 / T2 = transition between legs",
+      "LABEL": "\"Label\" and {note} for a block"
+    },
+    "TEXT_CHECKING": "Reading…",
+    "TEXT_UNAVAILABLE": "The text could not be checked (connection problem)"
   },
   "FORM": {
     "TITLE": "Form",
@@ -3833,5 +3868,39 @@
     "TITLE": "Privacy policy",
     "LANGUAGE": "Language",
     "BACK_HOME": "Back to Koval"
+  },
+  "NOTATION_IMPORT": {
+    "BATCH_TITLE": "Import workouts from text",
+    "BATCH_SUBTITLE": "One workout per line — checked as you type, nothing is created until you confirm.",
+    "PLAN_TITLE": "Create a plan from text",
+    "PLAN_SUBTITLE": "Workouts, weeks and days in one text — the plan is created as a draft.",
+    "TEXT_LABEL": "Text",
+    "EXAMPLE": "Insert an example",
+    "COPY_PROMPT": "Copy AI prompt",
+    "PROMPT_COPIED": "Prompt copied",
+    "COPY_FAILED": "Could not copy the prompt",
+    "BATCH_PLACEHOLDER": "RUN | Threshold 3x10 | THRESHOLD | 15min W - 3x(10min 95%) r2min - 10min C",
+    "PLAN_PLACEHOLDER": "PLAN My block | BIKE\n@ss = Sweet spot | 10min W - 2x(20min 90%) r5min - 10min C\nW1 Base\n  TUE @ss",
+    "BATCH_HINT": "SPORT | Title | TYPE | notation. Lines starting with # are ignored. The AI prompt explains the full syntax to any assistant.",
+    "PLAN_HINT": "PLAN header, @alias = workout, then W1, W2-W3 = W1… and one line per day (MON @alias ; RUN | 30min Z2).",
+    "EMPTY_PREVIEW": "The preview of what will be created shows here.",
+    "ERRORS_TITLE": "{{count}} line(s) to fix before importing",
+    "WORKOUTS_TITLE": "Workouts ({{count}})",
+    "WEEKS_TITLE": "Weeks",
+    "PLAN_SUMMARY": "{{weeks}} weeks · {{workouts}} workouts",
+    "FROM_LIBRARY": "Library",
+    "CREATE_WORKOUTS": "Create workouts",
+    "CREATE_PLAN": "Create plan",
+    "BATCH_CREATED": "{{count}} workout(s) added to your library",
+    "PLAN_CREATED": "Plan “{{title}}” created with {{count}} new workout(s)",
+    "DAYS": {
+      "MONDAY": "Mon",
+      "TUESDAY": "Tue",
+      "WEDNESDAY": "Wed",
+      "THURSDAY": "Thu",
+      "FRIDAY": "Fri",
+      "SATURDAY": "Sat",
+      "SUNDAY": "Sun"
+    }
   }
 }

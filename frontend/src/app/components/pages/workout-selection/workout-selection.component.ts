@@ -10,6 +10,7 @@ import { ActivatedRoute, RouterModule } from '@angular/router';
 import { WorkoutVisualizationComponent } from '../../shared/workout-visualization/workout-visualization.component';
 import { TrainingHistoryComponent } from '../../layout/training-history/training-history.component';
 import { CreateWithAiModalComponent } from '../../shared/create-with-ai-modal/create-with-ai-modal.component';
+import { NotationImportModalComponent } from '../../shared/notation-import-modal/notation-import-modal.component';
 
 /**
  * Workout library: the library panel (search, filters, list) next to the selected workout.
@@ -25,6 +26,7 @@ import { CreateWithAiModalComponent } from '../../shared/create-with-ai-modal/cr
     RouterModule,
     TrainingHistoryComponent,
     CreateWithAiModalComponent,
+    NotationImportModalComponent,
   ],
   templateUrl: './workout-selection.component.html',
   styleUrl: './workout-selection.component.css',
@@ -36,6 +38,7 @@ export class WorkoutSelectionComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
 
   showAiModal = false;
+  showImportModal = false;
 
   /** The detail is driven by the `:id` URL segment; the device back button returns to the list. */
   selectedTraining$: Observable<Training | null> = this.route.paramMap.pipe(
@@ -63,6 +66,12 @@ export class WorkoutSelectionComponent implements OnInit {
 
   onAiCreated(_result: { success: boolean; content?: string }): void {
     this.showAiModal = false;
+    this.trainingService.loadTrainings();
+  }
+
+  /** Workouts imported from text: refresh the library so they show up in the list. */
+  onBatchImported(): void {
+    this.showImportModal = false;
     this.trainingService.loadTrainings();
   }
 }

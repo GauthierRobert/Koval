@@ -1,150 +1,181 @@
 <app-modal-shell
   [title]="'SETTINGS.SECTION_CONNECTED_APPS' | translate"
-  [subtitle]="
-    ((connectedCount$ | async) ?? 0) + ' ' + ('SETTINGS.APPS_CONNECTED_COUNT' | translate)
-  "
+  [subtitle]="'SETTINGS.CONNECTED_APPS_INTRO' | translate"
   size="lg"
   mobile="fullscreen"
   (closed)="closed.emit()"
 >
-  @if (user$ | async; as user) {
-    @let linked = user.linkedAccounts;
-    <div class="ui-list apps-list" role="list">
-      <app-connected-app-row
-        provider="strava"
-        [connected]="!!linked?.strava"
-        [unlinkDisabled]="unlinking() || !canUnlink(user, 'strava')"
-        [note]="
-          linked?.strava && !canUnlink(user, 'strava')
-            ? ('SETTINGS.UNLINK_DISABLED_HINT' | translate)
-            : ''
-        "
-        (connect)="connectStrava()"
-        (unlink)="unlinkApp('strava')"
-      />
+  @if (vm$ | async; as vm) {
+    @let user = vm.user;
+    @let apps = vm.apps;
 
-      <app-connected-app-row
-        provider="google"
-        [connected]="!!linked?.google"
-        [unlinkDisabled]="unlinking() || !canUnlink(user, 'google')"
-        [note]="
-          linked?.google && !canUnlink(user, 'google')
-            ? ('SETTINGS.UNLINK_DISABLED_HINT' | translate)
-            : ''
-        "
-        (connect)="connectGoogle()"
-        (unlink)="unlinkApp('google')"
-      />
+    <div class="apps">
+      <p class="apps-summary" role="status">
+        {{ 'SETTINGS.APPS_CONNECTED_SUMMARY' | translate: { count: vm.connectedCount } }}
+      </p>
 
-      <app-connected-app-row
-        provider="garmin"
-        [connected]="!!linked?.garmin"
-        [unlinkDisabled]="unlinking()"
-        (connect)="connectGarmin()"
-        (unlink)="unlinkApp('garmin')"
-      >
-        @if (linked?.garmin) {
-          <app-connected-app-switch
-            labelKey="SETTINGS.GARMIN_AUTO_PUSH_WORKOUTS"
-            [checked]="!!user.garminAutoPushWorkouts"
-            (toggled)="toggleGarminAutoPush($event)"
+      <!-- Sign-in methods -->
+      <section class="apps-group" aria-labelledby="apps-group-signin">
+        <h3 id="apps-group-signin" class="section-label">
+          {{ 'SETTINGS.APPS_GROUP_SIGNIN' | translate }}
+        </h3>
+        <div class="ui-list" role="list">
+          <app-connected-app-row
+            provider="strava"
+            descriptionKey="SETTINGS.APP_DESC_STRAVA"
+            [state]="apps.strava.state"
+            [note]="apps.strava.noteKey ? (apps.strava.noteKey | translate) : ''"
+            [unlinkDisabled]="unlinking() || !!apps.strava.noteKey"
+            (connect)="connectStrava()"
+            (unlink)="unlinkApp('strava')"
           />
-        }
-      </app-connected-app-row>
+          <app-connected-app-row
+            provider="google"
+            descriptionKey="SETTINGS.APP_DESC_GOOGLE"
+            [state]="apps.google.state"
+            [note]="apps.google.noteKey ? (apps.google.noteKey | translate) : ''"
+            [unlinkDisabled]="unlinking() || !!apps.google.noteKey"
+            (connect)="connectGoogle()"
+            (unlink)="unlinkApp('google')"
+          />
+        </div>
+      </section>
 
-      <!-- Polar is import-only: the Polar AccessLink API has no endpoint to create planned
-           workouts, so there is no auto-push option (unlike Garmin/Suunto). -->
-      <app-connected-app-row
-        provider="polar"
-        [connected]="!!linked?.polar"
-        [unlinkDisabled]="unlinking()"
-        (connect)="connectPolar()"
-        (unlink)="unlinkApp('polar')"
-      >
-        @if (linked?.polar) {
-          <app-connected-app-import
-            buttonKey="SETTINGS.POLAR_IMPORT_HISTORY"
-            importingKey="SETTINGS.POLAR_IMPORTING"
-            [importing]="(polarImporting$ | async) === true"
-            (import)="importPolarHistory()"
-          />
-        }
-      </app-connected-app-row>
+      <!-- Watches and bike computers -->
+      <section class="apps-group" aria-labelledby="apps-group-devices">
+        <h3 id="apps-group-devices" class="section-label">
+          {{ 'SETTINGS.APPS_GROUP_DEVICES' | translate }}
+        </h3>
+        <div class="ui-list" role="list">
+          <app-connected-app-row
+            provider="garmin"
+            descriptionKey="SETTINGS.APP_DESC_GARMIN"
+            [state]="apps.garmin.state"
+            [unlinkDisabled]="unlinking()"
+            (connect)="connectGarmin()"
+            (unlink)="unlinkApp('garmin')"
+          >
+            @if (apps.garmin.state === 'connected') {
+              <app-connected-app-switch
+                labelKey="SETTINGS.GARMIN_AUTO_PUSH_WORKOUTS"
+                hintKey="SETTINGS.GARMIN_AUTO_PUSH_HINT"
+                [checked]="!!user.garminAutoPushWorkouts"
+                [busy]="savingSwitch() === 'garminAutoPush'"
+                (toggled)="toggleGarminAutoPush($event)"
+              />
+            }
+          </app-connected-app-row>
 
-      <!-- COROS is import-only until COROS publishes its workout push format to partners. -->
-      <app-connected-app-row
-        provider="coros"
-        [connected]="!!linked?.coros"
-        [unlinkDisabled]="unlinking()"
-        (connect)="connectCoros()"
-        (unlink)="unlinkApp('coros')"
-      >
-        @if (linked?.coros) {
-          <app-connected-app-import
-            buttonKey="SETTINGS.COROS_IMPORT_HISTORY"
-            importingKey="SETTINGS.COROS_IMPORTING"
-            [importing]="(corosImporting$ | async) === true"
-            (import)="importCorosHistory()"
-          />
-        }
-      </app-connected-app-row>
+          <!-- Import-only: Polar AccessLink cannot create planned workouts. -->
+          <app-connected-app-row
+            provider="polar"
+            descriptionKey="SETTINGS.APP_DESC_POLAR"
+            [state]="apps.polar.state"
+            [unlinkDisabled]="unlinking()"
+            (connect)="connectPolar()"
+            (unlink)="unlinkApp('polar')"
+          >
+            @if (apps.polar.state === 'connected') {
+              <app-connected-app-import
+                buttonKey="SETTINGS.POLAR_IMPORT_HISTORY"
+                importingKey="SETTINGS.POLAR_IMPORTING"
+                [importing]="(polarImporting$ | async) === true"
+                (import)="importPolarHistory()"
+              />
+            }
+          </app-connected-app-row>
 
-      <app-connected-app-row
-        provider="suunto"
-        [connected]="!!linked?.suunto"
-        [unlinkDisabled]="unlinking()"
-        (connect)="connectSuunto()"
-        (unlink)="unlinkApp('suunto')"
-      >
-        @if (linked?.suunto) {
-          <app-connected-app-switch
-            labelKey="SETTINGS.SUUNTO_AUTO_PUSH_WORKOUTS"
-            [checked]="!!user.suuntoAutoPushWorkouts"
-            (toggled)="toggleSuuntoAutoPush($event)"
-          />
-          <app-connected-app-import
-            buttonKey="SETTINGS.SUUNTO_IMPORT_HISTORY"
-            importingKey="SETTINGS.SUUNTO_IMPORTING"
-            [importing]="(suuntoImporting$ | async) === true"
-            (import)="importSuuntoHistory()"
-          />
-        }
-      </app-connected-app-row>
+          <!-- Import-only until COROS publishes its workout push format to partners. -->
+          <app-connected-app-row
+            provider="coros"
+            descriptionKey="SETTINGS.APP_DESC_COROS"
+            [state]="apps.coros.state"
+            [unlinkDisabled]="unlinking()"
+            (connect)="connectCoros()"
+            (unlink)="unlinkApp('coros')"
+          >
+            @if (apps.coros.state === 'connected') {
+              <app-connected-app-import
+                buttonKey="SETTINGS.COROS_IMPORT_HISTORY"
+                importingKey="SETTINGS.COROS_IMPORTING"
+                [importing]="(corosImporting$ | async) === true"
+                (import)="importCorosHistory()"
+              />
+            }
+          </app-connected-app-row>
 
-      <app-connected-app-row
-        provider="zwift"
-        [connected]="!!linked?.zwift"
-        [unlinkDisabled]="unlinking()"
-        [connectDisabled]="true"
-        [note]="linked?.zwift ? '' : ('SETTINGS.COMING_SOON' | translate)"
-        (unlink)="unlinkApp('zwift')"
-      >
-        @if (linked?.zwift) {
-          <app-connected-app-switch
-            labelKey="SETTINGS.ZWIFT_AUTO_SYNC_WORKOUTS"
-            [checked]="!!user.zwiftAutoSyncWorkouts"
-            (toggled)="toggleZwiftAutoSync($event)"
-          />
-        }
-      </app-connected-app-row>
+          <app-connected-app-row
+            provider="suunto"
+            descriptionKey="SETTINGS.APP_DESC_SUUNTO"
+            [state]="apps.suunto.state"
+            [unlinkDisabled]="unlinking()"
+            (connect)="connectSuunto()"
+            (unlink)="unlinkApp('suunto')"
+          >
+            @if (apps.suunto.state === 'connected') {
+              <app-connected-app-switch
+                labelKey="SETTINGS.SUUNTO_AUTO_PUSH_WORKOUTS"
+                hintKey="SETTINGS.SUUNTO_AUTO_PUSH_HINT"
+                [checked]="!!user.suuntoAutoPushWorkouts"
+                [busy]="savingSwitch() === 'suuntoAutoPush'"
+                (toggled)="toggleSuuntoAutoPush($event)"
+              />
+              <app-connected-app-import
+                buttonKey="SETTINGS.SUUNTO_IMPORT_HISTORY"
+                importingKey="SETTINGS.SUUNTO_IMPORTING"
+                [importing]="(suuntoImporting$ | async) === true"
+                (import)="importSuuntoHistory()"
+              />
+            }
+          </app-connected-app-row>
+        </div>
+      </section>
 
-      <!-- Nolio: direct OAuth, through Koval's app or the user's own API app. -->
-      <app-connected-app-row
-        provider="nolio"
-        [connected]="!!linked?.nolioWrite"
-        [unlinkDisabled]="unlinking()"
-        (connect)="connectNolioWrite()"
-        (unlink)="unlinkApp('nolioWrite')"
-      >
-        @if (linked?.nolioWrite) {
-          <app-connected-app-switch
-            labelKey="SETTINGS.NOLIO_AUTO_SYNC_WORKOUTS"
-            [checked]="!!user.nolioAutoSyncWorkouts"
-            (toggled)="toggleNolioAutoSync($event)"
-          />
-        }
-        <app-nolio-personal-app />
-      </app-connected-app-row>
+      <!-- Training platforms -->
+      <section class="apps-group" aria-labelledby="apps-group-platforms">
+        <h3 id="apps-group-platforms" class="section-label">
+          {{ 'SETTINGS.APPS_GROUP_PLATFORMS' | translate }}
+        </h3>
+        <div class="ui-list" role="list">
+          <app-connected-app-row
+            provider="nolio"
+            descriptionKey="SETTINGS.APP_DESC_NOLIO"
+            [state]="apps.nolio.state"
+            [note]="apps.nolio.noteKey ? (apps.nolio.noteKey | translate) : ''"
+            [unlinkDisabled]="unlinking()"
+            (connect)="connectNolio()"
+            (unlink)="unlinkApp('nolioWrite')"
+          >
+            @if (apps.nolio.state === 'connected') {
+              <app-connected-app-switch
+                labelKey="SETTINGS.NOLIO_AUTO_SYNC_WORKOUTS"
+                [checked]="!!user.nolioAutoSyncWorkouts"
+                [busy]="savingSwitch() === 'nolioAutoSync'"
+                (toggled)="toggleNolioAutoSync($event)"
+              />
+            }
+            <app-nolio-personal-app />
+          </app-connected-app-row>
+
+          <!-- Zwift has no public API: workouts go through .zwo files. -->
+          <app-connected-app-row
+            provider="zwift"
+            descriptionKey="SETTINGS.APP_DESC_ZWIFT"
+            [state]="apps.zwift.state"
+            [note]="apps.zwift.noteKey ? (apps.zwift.noteKey | translate) : ''"
+            [unlinkDisabled]="unlinking()"
+            (unlink)="unlinkApp('zwift')"
+          >
+            <app-zwift-guide />
+          </app-connected-app-row>
+        </div>
+      </section>
+    </div>
+  } @else {
+    <div class="apps" aria-busy="true">
+      @for (i of [1, 2, 3]; track i) {
+        <div class="skeleton apps-skeleton"></div>
+      }
     </div>
   }
 </app-modal-shell>

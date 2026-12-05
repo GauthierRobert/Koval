@@ -58,12 +58,12 @@ describe('NolioPersonalAppComponent', () => {
 
   beforeEach(() => TestBed.resetTestingModule());
 
-  it('opens by default when the shared app is unavailable', () => {
-    expect(create(makeApp({ sharedAppAvailable: false })).expanded).toBe(true);
+  it('starts folded even when it is the only way to use Nolio', () => {
+    expect(create(makeApp({ sharedAppAvailable: false })).expanded).toBe(false);
   });
 
-  it('stays folded when the shared app works and no own app is set', () => {
-    expect(create(makeApp()).expanded).toBe(false);
+  it('starts folded when an own app is in use', () => {
+    expect(create(makeApp({ configured: true })).expanded).toBe(false);
   });
 
   it('requires a client secret the first time only', () => {

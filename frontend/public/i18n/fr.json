@@ -153,10 +153,8 @@
     "AI_INSTRUCTIONS_HINT": "Ces instructions sont injectées dans chaque interaction avec l'IA. Définis ta philosophie de coaching, tes structures de séances préférées, tes conventions de nommage, etc.",
     "AI_INSTRUCTIONS_PLACEHOLDER": "ex. Toujours nommer les séances avec le format 'Sport - Type - Durée'. Préférer un ratio travail/récupération 1:1 pour les intervalles VO2max. Ne jamais prescrire plus de 2 séances d'intensité par semaine.",
     "SECTION_CONNECTED_APPS": "Applications connectées",
-    "APPS_CONNECTED_COUNT": "connectée(s)",
     "APP_CONNECTED": "Connecté",
     "APP_NOT_CONNECTED": "Non connecté",
-    "ZWIFT_AUTO_SYNC_WORKOUTS": "Envoyer automatiquement les nouveaux entraînements vélo vers Zwift",
     "POLAR_IMPORT_HISTORY": "Importer",
     "POLAR_IMPORTING": "Importation...",
     "SUUNTO_IMPORT_HISTORY": "Importer",
@@ -169,7 +167,6 @@
     "UNLINK_DISABLED_HINT": "Impossible de dissocier votre seule méthode de connexion",
     "GARMIN_AUTO_PUSH_WORKOUTS": "Envoyer automatiquement les séances planifiées vers Garmin",
     "SUUNTO_AUTO_PUSH_WORKOUTS": "Envoyer automatiquement les séances planifiées vers Suunto",
-    "COMING_SOON": "Bientôt disponible",
     "NOLIO_WORKOUT_PUSH": "Nolio",
     "NOLIO_BYO_TITLE": "Utiliser ma propre app API Nolio",
     "NOLIO_BYO_IN_USE": "Utilisée",
@@ -195,7 +192,36 @@
     "NOLIO_BYO_REMOVE_CONFIRM": "Supprimer votre app Nolio ? Nolio sera déconnecté.",
     "THEME_PACK_LABEL": "Thème",
     "THEME_PACK_DARK_ONLY": "Ce thème n'existe qu'en sombre, il reste donc sombre. Choisis un autre thème pour utiliser le mode clair.",
-    "IMPORT_HISTORY_HINT": "Importer vos activités passées"
+    "IMPORT_HISTORY_HINT": "Importer vos activités passées",
+    "CONNECTED_APPS_INTRO": "Liez vos comptes pour importer vos activités et envoyer vos séances planifiées.",
+    "APPS_CONNECTED_SUMMARY": "{{count}} connectée(s)",
+    "APPS_GROUP_SIGNIN": "Connexion",
+    "APPS_GROUP_DEVICES": "Montres et compteurs",
+    "APPS_GROUP_PLATFORMS": "Plateformes d'entraînement",
+    "APP_DESC_STRAVA": "Connexion et import automatique de vos activités",
+    "APP_DESC_GOOGLE": "Connexion avec votre compte Google",
+    "APP_DESC_GARMIN": "Importe vos activités · Envoie vos séances planifiées sur votre montre",
+    "APP_DESC_POLAR": "Importe vos activités",
+    "APP_DESC_COROS": "Importe vos activités",
+    "APP_DESC_SUUNTO": "Importe vos activités · Envoie vos séances en guides SuuntoPlus",
+    "APP_DESC_NOLIO": "Synchronise activités et séances planifiées dans les deux sens",
+    "APP_DESC_ZWIFT": "Roulez vos séances vélo dans Zwift grâce à un fichier .zwo",
+    "APP_UNAVAILABLE": "Indisponible",
+    "APP_FILE_BASED": "Fichier",
+    "APP_LINKED_TOAST": "Compte associé",
+    "CONNECT_FAILED": "la connexion a échoué, veuillez réessayer.",
+    "UNLINK_CONFIRM_TITLE": "Dissocier {{name}} ?",
+    "UNLINK_CONFIRM_MESSAGE": "Koval n'importera plus rien depuis {{name}} et n'y enverra plus de séances. Les activités déjà importées sont conservées.",
+    "GARMIN_AUTO_PUSH_HINT": "Chaque séance planifiée apparaît dans Garmin Connect et sur votre montre.",
+    "SUUNTO_AUTO_PUSH_HINT": "Chaque séance planifiée est envoyée sur votre montre en guide SuuntoPlus.",
+    "IMPORT_RESULT": "{{imported}} nouvelle(s), {{duplicates}} déjà présente(s), {{errors}} en échec",
+    "NOLIO_NEEDS_OWN_APP": "Configurez votre propre app API Nolio ci-dessous pour vous connecter.",
+    "ZWIFT_LEGACY_LINK": "Cette ancienne liaison ne fonctionne plus : dissociez-la et utilisez les fichiers .zwo.",
+    "ZWIFT_GUIDE_TITLE": "Rouler une séance dans Zwift",
+    "ZWIFT_GUIDE_STEP_EXPORT": "Ouvrez une séance vélo dans Koval, puis ⋯ › Zwift (.zwo) pour la télécharger.",
+    "ZWIFT_GUIDE_STEP_FOLDER": "Déplacez le fichier dans votre dossier de séances Zwift (<ID> est le dossier numéroté créé par Zwift) :",
+    "ZWIFT_GUIDE_STEP_RIDE": "Relancez Zwift : la séance apparaît dans Entraînements › Custom Workouts. Zwift applique votre FTP Zwift aux cibles.",
+    "ZWIFT_GUIDE_MOBILE": "Zwift ne permet pas aux autres applications d'envoyer des séances directement : ce fichier est la seule voie possible. Le dossier de séances n'existe que dans Zwift pour Windows et macOS."
   },
   "OAUTH_CLIENTS": {
     "TITLE": "Applications connectées",
@@ -231,7 +257,8 @@
     "BTN_NEW": "Nouveau",
     "EMPTY_NO_MATCH": "Aucun entraînement ne correspond à vos filtres",
     "EMPTY_NO_MATCH_HINT": "Essayez une autre recherche ou réinitialisez les filtres.",
-    "BTN_CLEAR_FILTERS": "Réinitialiser les filtres"
+    "BTN_CLEAR_FILTERS": "Réinitialiser les filtres",
+    "BTN_IMPORT": "Importer des entraînements depuis un texte"
   },
   "TRAINING_TAGS": {
     "ADD": "Ajouter un tag",
@@ -2146,7 +2173,8 @@
     "PICKER_ADD": "Ajouter au plan",
     "PICKER_REPLACE": "Remplacer",
     "PICKER_TIP": "Astuce : double-cliquez sur une séance (ou appuyez sur Entrée) pour l'ajouter directement.",
-    "ADD_DAY_NOTE": "Ajouter une note pour ce jour"
+    "ADD_DAY_NOTE": "Ajouter une note pour ce jour",
+    "BTN_FROM_TEXT": "Plan depuis un texte"
   },
   "GOALS": {
     "SECTION_UPCOMING": "À venir",
@@ -2597,7 +2625,6 @@
   "WORKOUT_VIZ": {
     "BTN_EXPORT": "Exporter",
     "EXPORT_ZWIFT": "Zwift (.zwo)",
-    "SEND_TO_ZWIFT": "Envoyer vers Zwift",
     "PUSH_TO_NOLIO": "Envoyer vers Nolio",
     "EXPORT_JSON": "Json",
     "BTN_EDIT_BLOCKS": "Modifier les blocs",
@@ -3364,8 +3391,16 @@
       "RAMP": "Rampe de 60 % à 90 %",
       "REPEAT": "Répéter 5 tours",
       "PAUSE": "P = repos passif",
-      "UNITS": "Unités : h, min, s, km, m · @90 = cadence"
-    }
+      "UNITS": "Unités : h, min, s, km, m · @90 = cadence",
+      "REST": "r3min = récupération entre les répétitions (r2min 60% = active)",
+      "ZONE": "Zone de votre système de zones, ou watts",
+      "PACE": "Allure course ou natation (nécessite votre allure seuil / CSS)",
+      "SWIM": "Nage, +matériel, /départ",
+      "BRICK": "T1 / T2 = transition entre les disciplines",
+      "LABEL": "\"Libellé\" et {note} pour un bloc"
+    },
+    "TEXT_CHECKING": "Lecture…",
+    "TEXT_UNAVAILABLE": "Impossible de vérifier le texte (problème de connexion)"
   },
   "FORM": {
     "TITLE": "Forme",
@@ -3833,5 +3868,39 @@
     "TITLE": "Politique de confidentialité",
     "LANGUAGE": "Langue",
     "BACK_HOME": "Retour à Koval"
+  },
+  "NOTATION_IMPORT": {
+    "BATCH_TITLE": "Importer des entraînements depuis un texte",
+    "BATCH_SUBTITLE": "Un entraînement par ligne — vérifié pendant la saisie, rien n’est créé avant votre confirmation.",
+    "PLAN_TITLE": "Créer un plan depuis un texte",
+    "PLAN_SUBTITLE": "Séances, semaines et jours dans un seul texte — le plan est créé en brouillon.",
+    "TEXT_LABEL": "Texte",
+    "EXAMPLE": "Insérer un exemple",
+    "COPY_PROMPT": "Copier le prompt IA",
+    "PROMPT_COPIED": "Prompt copié",
+    "COPY_FAILED": "Impossible de copier le prompt",
+    "BATCH_PLACEHOLDER": "RUN | Seuil 3x10 | THRESHOLD | 15min W - 3x(10min 95%) r2min - 10min C",
+    "PLAN_PLACEHOLDER": "PLAN Mon bloc | BIKE\n@ss = Sweet spot | 10min W - 2x(20min 90%) r5min - 10min C\nW1 Base\n  MAR @ss",
+    "BATCH_HINT": "SPORT | Titre | TYPE | notation. Les lignes commençant par # sont ignorées. Le prompt IA explique toute la syntaxe à n’importe quel assistant.",
+    "PLAN_HINT": "En-tête PLAN, @alias = séance, puis W1, W2-W3 = W1… et une ligne par jour (LUN @alias ; RUN | 30min Z2).",
+    "EMPTY_PREVIEW": "L’aperçu de ce qui sera créé s’affiche ici.",
+    "ERRORS_TITLE": "{{count}} ligne(s) à corriger avant l’import",
+    "WORKOUTS_TITLE": "Entraînements ({{count}})",
+    "WEEKS_TITLE": "Semaines",
+    "PLAN_SUMMARY": "{{weeks}} semaines · {{workouts}} entraînements",
+    "FROM_LIBRARY": "Bibliothèque",
+    "CREATE_WORKOUTS": "Créer les entraînements",
+    "CREATE_PLAN": "Créer le plan",
+    "BATCH_CREATED": "{{count}} entraînement(s) ajouté(s) à votre bibliothèque",
+    "PLAN_CREATED": "Plan « {{title}} » créé avec {{count}} nouvel(s) entraînement(s)",
+    "DAYS": {
+      "MONDAY": "Lun",
+      "TUESDAY": "Mar",
+      "WEDNESDAY": "Mer",
+      "THURSDAY": "Jeu",
+      "FRIDAY": "Ven",
+      "SATURDAY": "Sam",
+      "SUNDAY": "Dim"
+    }
   }
 }

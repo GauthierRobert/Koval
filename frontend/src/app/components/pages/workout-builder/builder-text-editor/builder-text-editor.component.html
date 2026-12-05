@@ -17,7 +17,9 @@
       data-testid="builder-notation"
     ></textarea>
     <div id="wb-notation-status" class="status" aria-live="polite">
-      @if (vm.error) {
+      @if (vm.checking) {
+        <span>{{ 'WORKOUT_BUILDER.TEXT_CHECKING' | translate }}</span>
+      } @else if (vm.error) {
         <span class="error">{{ 'WORKOUT_BUILDER.TEXT_ERROR' | translate }} — {{ vm.error }}</span>
       } @else if (vm.dropsDetails) {
         <span class="warn">{{ 'WORKOUT_BUILDER.TEXT_DROPS_DETAILS' | translate }}</span>

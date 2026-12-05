@@ -55,6 +55,8 @@ export class TrainingHistoryComponent {
 
   /** "Create with AI" lives in the page (it owns the modal). */
   @Output() createWithAi = new EventEmitter<void>();
+  /** Opens the "import workouts from text" dialog. */
+  @Output() importWorkouts = new EventEmitter<void>();
 
   /** Highlight the row whose id is in the URL — the route is the source of truth. */
   activeTrainingId$ = this.route.paramMap.pipe(map((p) => p.get('id')));

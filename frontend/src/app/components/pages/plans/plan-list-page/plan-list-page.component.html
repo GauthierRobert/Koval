@@ -6,10 +6,20 @@
       <p class="subtitle">{{ 'PLANS.PAGE_SUBTITLE' | translate }}</p>
     </div>
     @if (!showCreateForm) {
-      <button class="btn-create" (click)="toggleCreateForm()">
-        <span class="plus">+</span>
-        {{ 'PLANS.BTN_NEW_PLAN' | translate }}
-      </button>
+      <div class="header-actions">
+        <button
+          type="button"
+          class="btn-ghost-neutral"
+          data-testid="plan-from-text-btn"
+          (click)="showImportModal = true"
+        >
+          {{ 'PLANS.BTN_FROM_TEXT' | translate }}
+        </button>
+        <button class="btn-create" (click)="toggleCreateForm()">
+          <span class="plus">+</span>
+          {{ 'PLANS.BTN_NEW_PLAN' | translate }}
+        </button>
+      </div>
     }
   </div>
 
@@ -217,4 +227,13 @@
       </button>
     </div>
   </app-modal-shell>
+}
+
+<!-- Plan written as text -->
+@if (showImportModal) {
+  <app-notation-import-modal
+    mode="plan"
+    (closed)="showImportModal = false"
+    (planImported)="onPlanImported($event)"
+  />
 }

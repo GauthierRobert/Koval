@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
-import { parseNotation, parseNotationToSets } from '../../../../services/workout-notation-parser';
 import {
+  DEMO_BLOCKS,
   DEMO_NOTATION,
+  DEMO_SETS,
   PROFILE_MAX_PCT,
   ZONE_LEGEND,
   cadenceLane,
@@ -31,18 +32,18 @@ const DEMO_FTP_WATTS = 280;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WorkoutProfileComponent {
-  private readonly blocks = parseNotation(DEMO_NOTATION).blocks;
+  private readonly blocks = DEMO_BLOCKS;
 
   readonly notation = DEMO_NOTATION;
   readonly bars = toBars(this.blocks);
   readonly cadence = cadenceLane(this.blocks);
-  readonly brackets = setBrackets(parseNotationToSets(DEMO_NOTATION));
+  readonly brackets = setBrackets(DEMO_SETS);
   readonly ticks = timeTicks(this.blocks, 15 * 60);
   readonly ftpLinePct = (100 / PROFILE_MAX_PCT) * 100;
   readonly zones = ZONE_LEGEND;
 
   readonly ftp = DEMO_FTP_WATTS;
-  readonly summary = summarize(DEMO_NOTATION, DEMO_FTP_WATTS);
+  readonly summary = summarize(DEMO_SETS, DEMO_FTP_WATTS);
   readonly duration = formatClock(this.summary.durationSeconds);
   readonly aboveFtp = formatClock(this.summary.aboveFtpSeconds);
   readonly normalizedPower = this.summary.intensity * DEMO_FTP_WATTS;

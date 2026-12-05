@@ -1,0 +1,95 @@
+@let preview = preview$ | async;
+@let isPlan = mode() === 'plan';
+
+<app-modal-shell
+  #modal
+  [title]="(isPlan ? 'NOTATION_IMPORT.PLAN_TITLE' : 'NOTATION_IMPORT.BATCH_TITLE') | translate"
+  [subtitle]="
+    (isPlan ? 'NOTATION_IMPORT.PLAN_SUBTITLE' : 'NOTATION_IMPORT.BATCH_SUBTITLE') | translate
+  "
+  size="lg"
+  mobile="fullscreen"
+  [dismissible]="!importing()"
+  (closed)="closed.emit()"
+>
+  <div class="import-layout">
+    <div class="modal-field editor">
+      <div class="editor-head">
+        <label for="notation-text">{{ 'NOTATION_IMPORT.TEXT_LABEL' | translate }}</label>
+        <div class="editor-tools">
+          <button type="button" class="btn-ghost-neutral btn-small" (click)="insertExample()">
+            {{ 'NOTATION_IMPORT.EXAMPLE' | translate }}
+          </button>
+          <button
+            type="button"
+            class="btn-ghost-neutral btn-small"
+            data-testid="notation-copy-prompt"
+            (click)="copyPrompt()"
+          >
+            {{
+              (copied() ? 'NOTATION_IMPORT.PROMPT_COPIED' : 'NOTATION_IMPORT.COPY_PROMPT')
+                | translate
+            }}
+          </button>
+        </div>
+      </div>
+      <textarea
+        id="notation-text"
+        rows="14"
+        spellcheck="false"
+        autocomplete="off"
+        cdkFocusInitial
+        data-testid="notation-text"
+        [value]="text"
+        [placeholder]="
+          (isPlan ? 'NOTATION_IMPORT.PLAN_PLACEHOLDER' : 'NOTATION_IMPORT.BATCH_PLACEHOLDER')
+            | translate
+        "
+        (input)="onInput($any($event.target).value)"
+      ></textarea>
+      <p class="modal-hint">
+        {{ (isPlan ? 'NOTATION_IMPORT.PLAN_HINT' : 'NOTATION_IMPORT.BATCH_HINT') | translate }}
+      </p>
+    </div>
+
+    <div class="preview" aria-live="polite">
+      @if (preview?.pending) {
+        <div
+          class="skeleton preview-skeleton"
+          role="status"
+          [attr.aria-label]="'COMMON.LOADING' | translate"
+        ></div>
+      } @else if (preview?.batch || preview?.plan) {
+        <app-notation-preview [batch]="preview!.batch" [plan]="preview!.plan" />
+      } @else {
+        <div class="empty-state">
+          <span aria-hidden="true">✎</span>
+          <span>{{ 'NOTATION_IMPORT.EMPTY_PREVIEW' | translate }}</span>
+        </div>
+      }
+    </div>
+  </div>
+
+  <div modal-footer>
+    <button
+      type="button"
+      class="btn-ghost-neutral"
+      [disabled]="importing()"
+      (click)="modal.dismiss()"
+    >
+      {{ 'COMMON.CANCEL' | translate }}
+    </button>
+    <button
+      type="button"
+      class="btn-primary"
+      data-testid="notation-submit"
+      [disabled]="!preview?.valid || importing()"
+      (click)="submit()"
+    >
+      @if (importing()) {
+        <span class="btn-spinner" aria-hidden="true"></span>
+      }
+      {{ (isPlan ? 'NOTATION_IMPORT.CREATE_PLAN' : 'NOTATION_IMPORT.CREATE_WORKOUTS') | translate }}
+    </button>
+  </div>
+</app-modal-shell>

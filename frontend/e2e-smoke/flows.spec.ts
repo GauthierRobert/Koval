@@ -102,6 +102,40 @@ test.describe('dashboard getting started', () => {
   });
 });
 
+test.describe('connected apps', () => {
+  test.beforeEach(() => resetMockApi({ empty: true }));
+
+  test('groups providers, disables unconfigured ones and explains Zwift', async ({
+    page,
+    problems,
+  }, testInfo) => {
+    await page.goto('/dashboard');
+    await page
+      .getByRole('region', { name: 'Get started with Koval' })
+      .getByRole('button', { name: /Connect Strava/ })
+      .click();
+    const dialog = page.getByRole('dialog', { name: 'Connected apps' });
+    await expect(dialog).toBeVisible();
+
+    await expect(dialog.getByRole('heading', { name: 'Watches and bike computers' })).toBeVisible();
+    // The mock API reports Garmin and COROS as not configured on the server.
+    await expect(dialog.getByRole('button', { name: 'Connect Garmin' })).toHaveCount(0);
+    await expect(dialog.getByRole('button', { name: 'Connect COROS' })).toHaveCount(0);
+    await expect(dialog.getByText('Unavailable')).toHaveCount(2);
+    await expect(dialog.getByRole('button', { name: 'Connect Polar' })).toBeVisible();
+    // No shared Nolio app and no personal app yet: Nolio needs setup first.
+    await expect(dialog.getByRole('button', { name: 'Connect Nolio' })).toHaveCount(0);
+    await page.screenshot({ path: testInfo.outputPath('connected-apps-top.png') });
+
+    await expect(dialog.getByRole('button', { name: 'Connect Zwift' })).toHaveCount(0);
+    await dialog.getByRole('button', { name: 'How to ride a workout in Zwift' }).click();
+    await expect(dialog.getByText(/Documents\/Zwift\/Workouts/)).toBeVisible();
+
+    await page.screenshot({ path: testInfo.outputPath('connected-apps.png'), fullPage: true });
+    expect(problems.errors).toEqual([]);
+  });
+});
+
 test.describe('dialogs', () => {
   test.beforeEach(() => resetMockApi());
 
@@ -617,6 +651,62 @@ test.describe('privacy policy', () => {
       /Politique de confidentialité/,
     );
     await expectNoHorizontalOverflow(page);
+    expect(problems.errors).toEqual([]);
+  });
+});
+
+test.describe('import from text', () => {
+  test.beforeEach(() => resetMockApi());
+
+  test('imports a batch of workouts into the library', async ({ page, problems }) => {
+    await page.goto('/trainings');
+    await page.getByTestId('import-workouts-btn').click();
+    await page
+      .getByTestId('notation-text')
+      .fill(
+        [
+          'RUN | Smoke threshold 3x10 | THRESHOLD | 15min W - 3x(10min 95%) r2min - 10min C',
+          'BIKE | Smoke endurance | ENDURANCE | 90min Z2',
+        ].join('\n'),
+      );
+    await expect(page.getByTestId('notation-workouts').locator('li')).toHaveCount(2);
+    await page.getByTestId('notation-submit').click();
+
+    await expect(page.getByTestId('notation-text')).toBeHidden();
+    await expect(page.locator('.history-item', { hasText: 'Smoke threshold 3x10' })).toBeVisible();
+    await expect(page.locator('.history-item', { hasText: 'Smoke endurance' })).toBeVisible();
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('shows line errors and keeps the import disabled', async ({ page, problems }) => {
+    await page.goto('/trainings');
+    await page.getByTestId('import-workouts-btn').click();
+    await page.getByTestId('notation-text').fill('RUN | Broken | ???');
+    await expect(page.getByTestId('notation-errors')).toContainText('L1');
+    await expect(page.getByTestId('notation-submit')).toBeDisabled();
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('creates a plan from text and opens it', async ({ page, problems }) => {
+    await page.goto('/plans');
+    await page.getByTestId('plan-from-text-btn').click();
+    await page
+      .getByTestId('notation-text')
+      .fill(
+        [
+          'PLAN Smoke FTP block | BIKE',
+          '@ss = Smoke sweet spot | SWEET_SPOT | 10min W - 2x(20min 90%) r5min - 10min C',
+          'W1 Base',
+          '  TUE @ss',
+          'W2 = W1',
+        ].join('\n'),
+      );
+    await expect(page.getByTestId('notation-workouts').locator('li')).toHaveCount(1);
+    await page.getByTestId('notation-submit').click();
+
+    await expect(page).toHaveURL(/\/plans\/plans-/);
+    await page.goto('/trainings');
+    await expect(page.locator('.history-item', { hasText: 'Smoke sweet spot' })).toBeVisible();
     expect(problems.errors).toEqual([]);
   });
 });

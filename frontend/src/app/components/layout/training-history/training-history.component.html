@@ -20,6 +20,29 @@
       >
         ✦
       </button>
+      <button
+        type="button"
+        class="btn-icon ai-btn"
+        data-testid="import-workouts-btn"
+        [title]="'TRAINING_HISTORY.BTN_IMPORT' | translate"
+        [attr.aria-label]="'TRAINING_HISTORY.BTN_IMPORT' | translate"
+        (click)="importWorkouts.emit()"
+      >
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M4 6h16M4 12h10M4 18h7" />
+          <path d="M18 14v6M15 17l3 3 3-3" />
+        </svg>
+      </button>
       <a class="btn-primary new-btn" routerLink="/trainings/new">
         <span aria-hidden="true">+</span> {{ 'TRAINING_HISTORY.BTN_NEW' | translate }}
       </a>

@@ -8,6 +8,8 @@ import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.compon
 import { PlanSportType, PlanStatus, TrainingPlan } from '../../../../models/plan.model';
 import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
 import { CloseOnEscapeDirective } from '../../../shared/close-on-escape/close-on-escape.directive';
+import { NotationImportModalComponent } from '../../../shared/notation-import-modal/notation-import-modal.component';
+import { PlanImportResponse } from '../../../../models/notation.model';
 
 @Component({
   selector: 'app-plan-list-page',
@@ -19,6 +21,7 @@ import { CloseOnEscapeDirective } from '../../../shared/close-on-escape/close-on
     SportIconComponent,
     ModalShellComponent,
     CloseOnEscapeDirective,
+    NotationImportModalComponent,
   ],
   templateUrl: './plan-list-page.component.html',
   styleUrl: './plan-list-page.component.css',
@@ -45,6 +48,16 @@ export class PlanListPageComponent {
 
   // Delete confirmation
   planToDelete: TrainingPlan | null = null;
+
+  /** "Plan from text" dialog. */
+  showImportModal = false;
+
+  /** A plan created from text: refresh the list and open it. */
+  onPlanImported(result: PlanImportResponse): void {
+    this.showImportModal = false;
+    this.planService.loadPlans();
+    this.router.navigate(['/plans', result.planId]);
+  }
 
   statusClass(status: PlanStatus): string {
     return 'status-' + status.toLowerCase();

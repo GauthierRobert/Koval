@@ -1,20 +1,36 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 
-/** A provider setting shown as a labelled on/off switch (auto-push, auto-sync). */
+/**
+ * A provider setting shown as a labelled on/off switch (auto-push, auto-sync).
+ *
+ * Controlled: a click asks for the change but the switch keeps showing `checked` until the parent
+ * passes the saved value. A failed save therefore never leaves the switch in a state the server
+ * did not accept.
+ */
 @Component({
   selector: 'app-connected-app-switch',
   standalone: true,
   imports: [TranslatePipe],
   template: `
-    <label class="app-option app-option--switch">
-      <span>{{ labelKey() | translate }}</span>
+    <label class="app-option app-option--switch" [class.app-option--busy]="busy()">
+      <span class="app-option__text">
+        <span class="app-option__label">{{ labelKey() | translate }}</span>
+        @if (hintKey()) {
+          <span class="app-option__hint">{{ hintKey() | translate }}</span>
+        }
+      </span>
+      @if (busy()) {
+        <span class="btn-spinner" aria-hidden="true"></span>
+      }
       <input
         type="checkbox"
         role="switch"
         class="app-switch"
         [checked]="checked()"
-        (change)="toggled.emit($any($event.target).checked)"
+        [disabled]="busy()"
+        [attr.aria-busy]="busy()"
+        (change)="onChange($event)"
       />
     </label>
   `,
@@ -23,8 +39,17 @@ import { TranslatePipe } from '@ngx-translate/core';
 })
 export class ConnectedAppSwitchComponent {
   readonly labelKey = input.required<string>();
+  readonly hintKey = input('');
   readonly checked = input(false);
+  readonly busy = input(false);
   readonly toggled = output<boolean>();
+
+  onChange(event: Event): void {
+    const box = event.target as HTMLInputElement;
+    const wanted = box.checked;
+    box.checked = this.checked();
+    this.toggled.emit(wanted);
+  }
 }
 
 /** "Import your past activities" with its button and progress state. */

@@ -1,5 +1,9 @@
 <div class="selection-layout" [class.has-detail]="(isListView$ | async) === false">
-  <app-training-history class="library-panel" (createWithAi)="showAiModal = true" />
+  <app-training-history
+    class="library-panel"
+    (createWithAi)="showAiModal = true"
+    (importWorkouts)="showImportModal = true"
+  />
 
   <main class="selection-main">
     @if (selectedTraining$ | async; as training) {
@@ -65,4 +69,12 @@
     (closed)="showAiModal = false"
     (created)="onAiCreated($event)"
   />
+
+  @if (showImportModal) {
+    <app-notation-import-modal
+      mode="batch"
+      (closed)="showImportModal = false"
+      (batchImported)="onBatchImported()"
+    />
+  }
 </div>

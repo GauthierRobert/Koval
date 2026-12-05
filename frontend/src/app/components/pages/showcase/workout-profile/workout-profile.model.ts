@@ -1,5 +1,4 @@
-import { parseNotation, parseNotationToSets } from '../../../../services/workout-notation-parser';
-import { WorkoutBlock } from '../../../../models/training.model';
+import { flattenElements, WorkoutBlock } from '../../../../models/training.model';
 import { blockColor, intensityToColor } from '../../../../services/zone-classification.service';
 import {
   SetSpan,
@@ -9,11 +8,49 @@ import {
 
 /**
  * The landing-page demo session, written in the same notation the workout builder accepts.
- * Everything on the chart is derived from this one line by the app's own parser.
+ * The page is public (no account, no API), so {@link DEMO_SETS} holds what the backend parser
+ * reads from this line; keep the two in step.
  */
 export const DEMO_NOTATION =
   '15min45>75%@90 - 3x(1min110%@105-1min50%) - 5min60% - 2x(3x(2min105%-1min92%)-5min55%)' +
   ' - 8min85>100%@95 - 6x(140s88%@85-10s150%@110) - 6minF - 10min65>40%';
+
+const ramp = (s: number, from: number, to: number, cadence?: number): WorkoutBlock => ({
+  type: 'RAMP',
+  label: `Ramp ${from}→${to}%`,
+  durationSeconds: s,
+  intensityStart: from,
+  intensityEnd: to,
+  cadenceTarget: cadence,
+});
+const work = (s: number, pct: number, cadence?: number, inSet = true): WorkoutBlock => ({
+  type: inSet ? 'INTERVAL' : 'STEADY',
+  label: `${inSet ? 'Interval' : 'Steady'} ${pct}%`,
+  durationSeconds: s,
+  intensityTarget: pct,
+  cadenceTarget: cadence,
+});
+const repeat = (reps: number, elements: WorkoutBlock[]): WorkoutBlock => ({
+  type: 'INTERVAL',
+  label: `${reps}x`,
+  repetitions: reps,
+  elements,
+});
+
+/** {@link DEMO_NOTATION} as blocks, repeats kept as sets. */
+export const DEMO_SETS: WorkoutBlock[] = [
+  ramp(900, 45, 75, 90),
+  repeat(3, [work(60, 110, 105), work(60, 50)]),
+  work(300, 60, undefined, false),
+  repeat(2, [repeat(3, [work(120, 105), work(60, 92)]), work(300, 55)]),
+  ramp(480, 85, 100, 95),
+  repeat(6, [work(140, 88, 85), work(10, 150, 110)]),
+  { type: 'FREE', label: 'Free', durationSeconds: 360 },
+  ramp(600, 65, 40),
+];
+
+/** The demo session block by block, repeats expanded. */
+export const DEMO_BLOCKS: WorkoutBlock[] = flattenElements(DEMO_SETS);
 
 /** Chart ceiling, in % of FTP (leaves headroom above neuromuscular bursts). */
 export const PROFILE_MAX_PCT = 160;
@@ -145,13 +182,23 @@ export function timeTicks(blocks: WorkoutBlock[], everySeconds: number): Profile
   return ticks;
 }
 
-export function summarize(notation: string, ftpWatts: number): ProfileSummary {
-  const { blocks, totalDurationSeconds, estimatedIf, estimatedTss } = parseNotation(notation);
+/** Summary of a session given as sets (repeats kept), with load estimated from its % of FTP. */
+export function summarize(sets: WorkoutBlock[], ftpWatts: number): ProfileSummary {
+  const blocks = flattenElements(sets);
+  const totalDurationSeconds = totalSeconds(blocks);
+  const weighted = blocks.reduce(
+    (sum, b) => sum + (b.durationSeconds ?? 0) * effectivePct(b) ** 2,
+    0,
+  );
+  const estimatedIf =
+    totalDurationSeconds > 0
+      ? Math.round((Math.sqrt(weighted / totalDurationSeconds) / 100) * 100) / 100
+      : 0;
   const countSets = (els: WorkoutBlock[]): number =>
     els.reduce((n, el) => n + (el.elements?.length ? 1 + countSets(el.elements) : 0), 0);
   return {
     durationSeconds: totalDurationSeconds,
-    tss: estimatedTss,
+    tss: Math.round((totalDurationSeconds / 3600) * estimatedIf * estimatedIf * 100),
     intensity: estimatedIf,
     workKj: blocks.reduce(
       (kj, b) => kj + ((effectivePct(b) / 100) * ftpWatts * (b.durationSeconds ?? 0)) / 1000,
@@ -161,6 +208,6 @@ export function summarize(notation: string, ftpWatts: number): ProfileSummary {
       .filter((b) => effectivePct(b) >= 100)
       .reduce((sum, b) => sum + (b.durationSeconds ?? 0), 0),
     blockCount: blocks.length,
-    setCount: countSets(parseNotationToSets(notation)),
+    setCount: countSets(sets),
   };
 }

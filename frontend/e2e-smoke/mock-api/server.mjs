@@ -101,6 +101,17 @@ const nolioPersonalApp = () => ({
   sharedAppAvailable: false, // prod has no shared Nolio app
 });
 route('GET', '/api/integration/nolio/personal-app', nolioPersonalApp);
+// Some providers unconfigured, to exercise the "Unavailable" rows of Connected apps.
+route('GET', '/api/integration/availability', () => ({
+  strava: true,
+  google: true,
+  garmin: false,
+  polar: true,
+  coros: false,
+  suunto: true,
+  nolioSharedApp: false,
+  zwiftAccount: false,
+}));
 route('PUT', '/api/integration/nolio/personal-app', (req) => {
   state.nolioPersonalApp = { ...state.nolioPersonalApp, ...req.body };
   return nolioPersonalApp();
@@ -876,6 +887,151 @@ route('GET', '/api/races/:id/briefing', (req) => {
   };
 });
 collection('/api/races', 'races');
+// ---- Notation import (simplified: the real grammar lives in the backend) --------
+const NOTATION_SPORTS = {
+  BIKE: 'CYCLING',
+  CYCLING: 'CYCLING',
+  RUN: 'RUNNING',
+  RUNNING: 'RUNNING',
+  SWIM: 'SWIMMING',
+  SWIMMING: 'SWIMMING',
+  BRICK: 'BRICK',
+};
+const notationMinutes = (s) =>
+  [...s.matchAll(/(\d+)\s*min/g)].reduce((n, m) => n + Number(m[1]), 0);
+/** `SPORT | Title | TYPE | notation` → a preview; a line without minutes is an error. */
+const notationWorkout = (spec, line, fallbackSport = 'CYCLING') => {
+  const parts = spec.split('|').map((p) => p.trim());
+  const sport = NOTATION_SPORTS[parts[0]?.toUpperCase()] ?? null;
+  const fields = sport ? parts.slice(1) : parts;
+  const notation = fields.at(-1) ?? '';
+  const minutes = notationMinutes(notation);
+  if (!minutes) return { error: { line, message: `Cannot read "${notation}"` } };
+  const title = fields.length > 1 ? fields[0] : `Workout ${minutes}min`;
+  return {
+    workout: {
+      line,
+      title,
+      sport: sport ?? fallbackSport,
+      trainingType: 'MIXED',
+      durationSeconds: minutes * 60,
+      estimatedTss: Math.round(minutes * 0.8),
+      existing: false,
+    },
+  };
+};
+const notationBatch = (text) => {
+  const workouts = [];
+  const errors = [];
+  text.split('\n').forEach((raw, i) => {
+    const l = raw.trim();
+    if (!l || l.startsWith('#')) return;
+    const r = notationWorkout(l, i + 1);
+    r.error ? errors.push(r.error) : workouts.push(r.workout);
+  });
+  if (!workouts.length && !errors.length) errors.push({ line: 0, message: 'No workout found' });
+  return { workouts, errors, valid: errors.length === 0 };
+};
+const notationPlan = (text) => {
+  const lines = text.split('\n');
+  const header = lines[0]?.trim() ?? '';
+  const errors = header.toUpperCase().startsWith('PLAN ')
+    ? []
+    : [{ line: 1, message: 'The first line must be PLAN <title>' }];
+  const workouts = [];
+  let weeks = 0;
+  lines.forEach((raw, i) => {
+    const l = raw.trim();
+    const alias = l.match(/^@(\w+)\s*=\s*(.+)$/);
+    if (alias) {
+      const r = notationWorkout(alias[2], i + 1);
+      r.error ? errors.push(r.error) : workouts.push({ ...r.workout, key: alias[1] });
+    }
+    for (const w of l.matchAll(/^W(\d+)(?:-W(\d+))?/gi))
+      weeks = Math.max(weeks, Number(w[2] ?? w[1]));
+  });
+  const title = header.slice(5).split('|')[0].trim();
+  const valid = errors.length === 0 && workouts.length > 0 && weeks > 0;
+  return {
+    title,
+    sport: 'CYCLING',
+    description: null,
+    durationWeeks: weeks,
+    workouts,
+    weeks: Array.from({ length: weeks }, (_, k) => ({
+      weekNumber: k + 1,
+      label: null,
+      targetTss: null,
+      estimatedTss: 0,
+      days: [],
+    })),
+    errors,
+    valid,
+  };
+};
+const createNotationTrainings = (workouts) =>
+  workouts.map((w, k) => {
+    const t = {
+      id: `t-notation-${Date.now()}-${k}`,
+      title: w.title,
+      sportType: w.sport,
+      trainingType: w.trainingType,
+      estimatedDurationSeconds: w.durationSeconds,
+      estimatedTss: w.estimatedTss,
+      blocks: [],
+      createdAt: new Date().toISOString(),
+    };
+    state.trainings.unshift(t);
+    return { id: t.id, title: t.title, sport: w.sport };
+  });
+const invalidNotation = (errors) => {
+  const message = errors.map((e) => `Line ${e.line}: ${e.message}`).join('; ');
+  throw new HttpError(400, message, 'NOTATION_INVALID');
+};
+route('POST', '/api/trainings/notation/parse', (req) => {
+  const minutes = notationMinutes(req.body?.notation ?? '');
+  return minutes
+    ? {
+        blocks: [
+          { type: 'STEADY', durationSeconds: minutes * 60, intensityTarget: 75, label: 'Steady' },
+        ],
+        error: null,
+      }
+    : { blocks: [], error: { message: 'Cannot read this', position: 0 } };
+});
+route('POST', '/api/trainings/notation/batch/preview', (req) =>
+  notationBatch(req.body?.text ?? ''),
+);
+route('POST', '/api/trainings/notation/batch', (req) => {
+  const p = notationBatch(req.body?.text ?? '');
+  return p.valid ? { trainings: createNotationTrainings(p.workouts) } : invalidNotation(p.errors);
+});
+route('POST', '/api/plans/notation/preview', (req) => notationPlan(req.body?.text ?? ''));
+route('POST', '/api/plans/notation', (req) => {
+  const p = notationPlan(req.body?.text ?? '');
+  if (!p.valid) return invalidNotation(p.errors);
+  const plan = {
+    id: `plans-${Date.now()}`,
+    title: p.title,
+    sportType: p.sport,
+    status: 'DRAFT',
+    createdBy: state.user.id,
+    startDate: null,
+    athleteIds: [],
+    durationWeeks: p.durationWeeks,
+    weeks: p.weeks.map((w) => ({ weekNumber: w.weekNumber, days: [] })),
+  };
+  state.plans.push(plan);
+  return {
+    planId: plan.id,
+    title: plan.title,
+    sport: plan.sportType,
+    durationWeeks: plan.durationWeeks,
+    plannedWorkouts: 0,
+    trainings: createNotationTrainings(p.workouts),
+  };
+});
+
 route('GET', '/api/plans/active', () => null);
 // The backend stamps new plans as DRAFT owned by the caller.
 route('POST', '/api/plans', (req) => {

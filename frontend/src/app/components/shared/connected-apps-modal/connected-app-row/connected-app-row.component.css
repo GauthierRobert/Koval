@@ -1,13 +1,12 @@
 :host {
   display: block;
-  padding: var(--space-sm) var(--space-md);
+  padding: var(--space-md);
 }
 
 .app-row {
   display: flex;
   align-items: center;
   gap: var(--space-md);
-  min-height: 52px;
 }
 
 .app-row__logo {
@@ -26,30 +25,34 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
+  gap: 2px;
 }
 
 .app-row__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-sm);
   font-size: var(--text-base);
   font-weight: var(--weight-semibold);
   color: var(--text-color);
 }
 
-.app-row__status {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-xs) var(--space-sm);
+.app-row__desc {
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  color: var(--text-muted);
 }
 
 .app-row__note {
   font-size: var(--text-xs);
+  line-height: 1.4;
   color: var(--text-dim);
 }
 
 .app-row__action {
   flex-shrink: 0;
-  min-width: 96px;
+  min-width: 104px;
   min-height: 40px;
 }
 
@@ -57,11 +60,17 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
-  margin: var(--space-sm) 0 var(--space-xs) calc(40px + var(--space-md));
+  margin: var(--space-sm) 0 0 calc(40px + var(--space-md));
 }
 
 .app-row__extras:empty {
   display: none;
+}
+
+/* Not configured on this server: readable, but clearly out of reach. */
+:host(.connected-app-row--muted) .app-row__logo,
+:host(.connected-app-row--muted) .app-row__desc {
+  opacity: 0.5;
 }
 
 @media (max-width: 480px) {
@@ -70,7 +79,7 @@
   }
 
   .app-row__action {
-    min-width: 84px;
+    min-width: 88px;
     min-height: 44px;
   }
 

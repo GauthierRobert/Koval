@@ -52,7 +52,10 @@
         </svg>
       }
       @case ('suunto') {
-        <img src="assets/suunto.svg" width="22" height="22" alt="" />
+        <!-- The Suunto wordmark is unreadable at 22px: show its red triangle mark instead. -->
+        <svg viewBox="0 0 24 24" width="22" height="22">
+          <path d="M12 4l9 16H3z" fill="#FF3340" />
+        </svg>
       }
       @case ('zwift') {
         <svg viewBox="0 0 24 24" width="22" height="22">
@@ -66,37 +69,46 @@
   </span>
 
   <div class="app-row__text">
-    <span class="app-row__name">{{ name() }}</span>
-    <span class="app-row__status">
-      <span class="ui-tag" [class.ui-tag--success]="connected()">
-        {{ (connected() ? 'SETTINGS.APP_CONNECTED' : 'SETTINGS.APP_NOT_CONNECTED') | translate }}
-      </span>
-      @if (note()) {
-        <span class="app-row__note">{{ note() }}</span>
+    <span class="app-row__name">
+      {{ name() }}
+      @if (statusKey()) {
+        <span
+          class="ui-tag"
+          [class.ui-tag--success]="state() === 'connected'"
+          [class.ui-tag--accent]="state() === 'file'"
+        >
+          {{ statusKey() | translate }}
+        </span>
       }
     </span>
+    <span class="app-row__desc">{{ descriptionKey() | translate }}</span>
+    @if (note()) {
+      <span class="app-row__note">{{ note() }}</span>
+    }
   </div>
 
-  @if (connected()) {
-    <button
-      type="button"
-      class="btn-ghost-neutral app-row__action"
-      [disabled]="unlinkDisabled()"
-      [attr.aria-label]="('SETTINGS.BTN_UNLINK' | translate) + ' ' + name()"
-      (click)="unlink.emit()"
-    >
-      {{ 'SETTINGS.BTN_UNLINK' | translate }}
-    </button>
-  } @else {
-    <button
-      type="button"
-      class="btn-accent-subtle app-row__action"
-      [disabled]="connectDisabled()"
-      [attr.aria-label]="('SETTINGS.BTN_CONNECT' | translate) + ' ' + name()"
-      (click)="connect.emit()"
-    >
-      {{ 'SETTINGS.BTN_CONNECT' | translate }}
-    </button>
+  @switch (state()) {
+    @case ('connected') {
+      <button
+        type="button"
+        class="btn-ghost-neutral app-row__action"
+        [disabled]="unlinkDisabled()"
+        [attr.aria-label]="('SETTINGS.BTN_UNLINK' | translate) + ' ' + name()"
+        (click)="unlink.emit()"
+      >
+        {{ 'SETTINGS.BTN_UNLINK' | translate }}
+      </button>
+    }
+    @case ('available') {
+      <button
+        type="button"
+        class="btn-accent-subtle app-row__action"
+        [attr.aria-label]="('SETTINGS.BTN_CONNECT' | translate) + ' ' + name()"
+        (click)="connect.emit()"
+      >
+        {{ 'SETTINGS.BTN_CONNECT' | translate }}
+      </button>
+    }
   }
 </div>
 

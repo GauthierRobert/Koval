@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { parseNotation, parseNotationToSets } from '../../../../services/workout-notation-parser';
 import {
-  DEMO_NOTATION,
+  DEMO_BLOCKS,
+  DEMO_SETS,
   cadenceLane,
   setBrackets,
   summarize,
@@ -15,10 +15,10 @@ import {
 } from '../../../shared/workout-visualization/set-brackets.util';
 
 describe('workout-profile model', () => {
-  const blocks = parseNotation(DEMO_NOTATION).blocks;
+  const blocks = DEMO_BLOCKS;
 
-  it('summarizes the demo session from the real notation parser', () => {
-    expect(summarize(DEMO_NOTATION, 280)).toEqual(
+  it('summarizes the demo session', () => {
+    expect(summarize(DEMO_SETS, 280)).toEqual(
       expect.objectContaining({
         durationSeconds: 5580,
         tss: 97,
@@ -44,7 +44,7 @@ describe('workout-profile model', () => {
   });
 
   it('brackets each top-level set and describes nested ones', () => {
-    const brackets = setBrackets(parseNotationToSets(DEMO_NOTATION));
+    const brackets = setBrackets(DEMO_SETS);
     expect(brackets.map((b) => b.label)).toEqual([
       '3 × (1′ 110%, 1′ 50%)',
       '2 × (3 × (2′ 105%, 1′ 92%), 5′ 55%)',
