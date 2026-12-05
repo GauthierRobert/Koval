@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DecouplingAnalysis } from '../analysis/decoupling';
-import { driftGeometry, paceTicks } from './drift-chart.geometry';
+import { driftGeometry, signedPct, smoothPath } from './drift-chart.geometry';
 
 function analysis(over: Partial<DecouplingAnalysis> = {}): DecouplingAnalysis {
   const points = Array.from({ length: 10 }, (_, i) => ({
@@ -29,19 +29,21 @@ function analysis(over: Partial<DecouplingAnalysis> = {}): DecouplingAnalysis {
 }
 
 describe('drift chart geometry', () => {
-  it('lines both series up on their first-half average', () => {
+  it('puts both series on one axis, zero at their first-half average', () => {
     const g = driftGeometry(analysis(), 600, 240)!;
-    // 200 W and 144 bpm are the averages: both sit on the reference line.
-    const w200 = g.outTicks.find((t) => t.label === '200');
-    expect(w200?.y).toBeCloseTo(g.ref);
-    expect(g.hrTicks.length).toBeGreaterThan(1);
+    const zero = g.yTicks.find((t) => t.zero)!;
+    expect(zero.label).toBe('0');
+    expect(zero.y).toBeCloseTo(g.ref);
+    expect(g.yTicks.some((t) => t.label.startsWith('+'))).toBe(true);
     expect(g.terrain).toBeNull();
   });
 
   it('draws the terrain of a run with real relief only', () => {
     const terrain = Array.from({ length: 50 }, (_, i) => ({ sec: i * 72, alt: 100 + i }));
     const run = analysis({ usePower: false, baseOutput: 3.5, terrain });
-    expect(driftGeometry(run, 600, 240)!.terrain).toMatch(/^M.*Z$/);
+    const t = driftGeometry(run, 600, 240)!.terrain!;
+    expect(t.area).toMatch(/^M.*Z$/);
+    expect(t.ridge).not.toContain('Z');
     const flat = terrain.map((p) => ({ ...p, alt: 100 + (p.sec % 2) }));
     expect(driftGeometry({ ...run, terrain: flat }, 600, 240)!.terrain).toBeNull();
   });
@@ -51,10 +53,29 @@ describe('drift chart geometry', () => {
     expect(driftGeometry(analysis({ points: [] }), 600, 240)).toBeNull();
   });
 
-  it('labels the pace axis with round paces, faster ones higher', () => {
-    // 3.5 m/s ≈ 4:46 /km; 90–110 % covers roughly 4:20 to 5:17, labelled every 15 s.
-    const ticks = paceTicks(3.5, 90, 110);
-    expect(ticks.map((t) => t.label)).toEqual(['4:30', '4:45', '5:00', '5:15']);
-    expect(ticks[0].pct).toBeGreaterThan(ticks[1].pct);
+  it('draws smooth curves that never overshoot the samples', () => {
+    const d = smoothPath([
+      [0, 10],
+      [10, 0],
+      [20, 0],
+      [30, 10],
+    ]);
+    expect(d.startsWith('M0.0,10.0C')).toBe(true);
+    // Control points stay within the data's vertical range on the flat middle stretch.
+    const ys = [...d.matchAll(/[ C](-?[\d.]+),(-?[\d.]+)/g)].map((m) => Number(m[2]));
+    expect(Math.min(...ys)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...ys)).toBeLessThanOrEqual(10);
+    expect(
+      smoothPath([
+        [0, 1],
+        [5, 2],
+      ]),
+    ).toBe('M0.0,1.0L5.0,2.0');
+  });
+
+  it('signs deviations', () => {
+    expect(signedPct(4.6)).toBe('+5%');
+    expect(signedPct(-2.2)).toBe('−2%');
+    expect(signedPct(0.3)).toBe('0');
   });
 });

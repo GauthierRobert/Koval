@@ -1,19 +1,14 @@
 import { DecouplingAnalysis } from '../analysis/decoupling';
-import { formatAxisTime, formatPaceValue, niceTicks, timeTicks } from '../analysis/series';
+import { formatAxisTime, niceTicks, timeTicks } from '../analysis/series';
 
-export const DRIFT_MARGIN = { top: 26, right: 44, bottom: 24, left: 36 };
+export const DRIFT_MARGIN = { top: 30, right: 12, bottom: 26, left: 44 };
 const M = DRIFT_MARGIN;
 /** Share of the plot height the terrain profile may fill, from the bottom. */
-const TERRAIN_SHARE = 0.4;
+const TERRAIN_SHARE = 0.38;
 /** Below this altitude range (m) the terrain is flat enough to leave out. */
 const MIN_TERRAIN_RANGE_M = 5;
-/** Pace tick steps, seconds per km. */
-const PACE_STEPS = [5, 10, 15, 20, 30, 60, 120];
 
-export interface AxisTick {
-  y: number;
-  label: string;
-}
+type Pt = readonly [number, number];
 
 export interface DriftGeometry {
   w: number;
@@ -21,7 +16,7 @@ export interface DriftGeometry {
   x: (sec: number) => number;
   /** Vertical position of a value relative to its first-half average, in %. */
   y: (pct: number) => number;
-  /** The first-half average line (100 %). */
+  /** The first-half average (0 % deviation). */
   ref: number;
   warmupW: number;
   splitX: number;
@@ -31,49 +26,43 @@ export interface DriftGeometry {
   gap: string;
   clipUp: string;
   clipDown: string;
-  /** Altitude profile behind the lines (running), or null. */
-  terrain: string | null;
-  /** Heart rate (bpm), left axis; also draws the grid. */
-  hrTicks: AxisTick[];
-  /** Power (W) or pace (min/km), right axis. */
-  outTicks: AxisTick[];
+  /** Altitude profile behind the lines (runs): filled area and its ridge line, or null. */
+  terrain: { area: string; ridge: string } | null;
+  /** Single axis: deviation from the first-half average, in %. */
+  yTicks: { y: number; label: string; zero: boolean }[];
   xTicks: { v: number; x: number; label: string }[];
 }
 
 /**
- * Lays out the drift chart. Both lines are drawn relative to their own first-half average, so
- * they meet on the reference line and the gap between them is the drift; the two axes translate
- * those positions back into bpm and watts (or pace).
+ * Lays out the drift chart on one axis: each series as a deviation from its own first-half
+ * average, so both lines meet on the zero line and the gap between them is the drift. Real
+ * values (bpm, W, min/km) are given by the readout, never by a second axis.
  */
 export function driftGeometry(d: DecouplingAnalysis, w: number, h: number): DriftGeometry | null {
   const pts = d.points;
-  if (w < 120 || pts.length < 2 || d.baseOutput <= 0 || d.baseHr <= 0) return null;
+  if (w < 120 || pts.length < 2) return null;
   const base = h - M.bottom;
   const plotW = w - M.left - M.right;
   const end = Math.max(d.endSec, pts[pts.length - 1].sec);
 
   const vals = pts.flatMap((p) => [p.outputPct, p.hrPct]);
-  const lo = Math.min(92, Math.floor(Math.min(...vals) - 2));
-  const hi = Math.max(108, Math.ceil(Math.max(...vals) + 2));
+  const lo = Math.min(92, Math.floor(Math.min(...vals) - 3));
+  const hi = Math.max(108, Math.ceil(Math.max(...vals) + 3));
   const x = (sec: number) => M.left + (sec / (end || 1)) * plotW;
   const y = (v: number) => base - ((v - lo) / (hi - lo)) * (base - M.top);
 
-  const out = pts.map((p) => [x(p.sec), y(p.outputPct)] as const);
-  const hr = pts.map((p) => [x(p.sec), y(p.hrPct)] as const);
-  const outLine = path(out);
-  const hrLine = path(hr);
-  const x0 = out[0][0];
-  const x1 = out[out.length - 1][0];
-  const back = [...out].reverse().map(([px, py]) => `L${px.toFixed(1)},${py.toFixed(1)}`);
+  const out: Pt[] = pts.map((p) => [x(p.sec), y(p.outputPct)]);
+  const hr: Pt[] = pts.map((p) => [x(p.sec), y(p.hrPct)]);
+  const outLine = smoothPath(out);
+  const hrLine = smoothPath(hr);
+  const x0 = out[0][0].toFixed(1);
+  const x1 = out[out.length - 1][0].toFixed(1);
+  const outBack = smoothPath([...out].reverse()).replace(/^M/, 'L');
 
-  const inRange = (pct: number) => pct > lo && pct < hi;
-  const hrTicks = niceTicks((lo * d.baseHr) / 100, (hi * d.baseHr) / 100, 4)
-    .map((bpm) => ({ pct: (bpm / d.baseHr) * 100, label: `${bpm}` }))
-    .filter((t) => inRange(t.pct))
-    .map((t) => ({ y: y(t.pct), label: t.label }));
-  const outTicks = (d.usePower ? powerTicks(d.baseOutput, lo, hi) : paceTicks(d.baseOutput, lo, hi))
-    .filter((t) => inRange(t.pct))
-    .map((t) => ({ y: y(t.pct), label: t.label }));
+  const yTicks = niceTicks(lo - 100, hi - 100, 4)
+    .filter((v) => v + 100 > lo && v + 100 < hi)
+    .map((v) => ({ y: y(v + 100), label: signedPct(v), zero: v === 0 }));
+  if (!yTicks.some((t) => t.zero)) yTicks.push({ y: y(100), label: '0', zero: true });
 
   return {
     w,
@@ -85,48 +74,75 @@ export function driftGeometry(d: DecouplingAnalysis, w: number, h: number): Drif
     splitX: x(d.splitSec),
     outLine,
     hrLine,
-    gap: `${hrLine}${back.join('')}Z`,
+    gap: `${hrLine}${outBack}Z`,
     clipUp: `${outLine}L${x1},${M.top - 1}L${x0},${M.top - 1}Z`,
     clipDown: `${outLine}L${x1},${base}L${x0},${base}Z`,
-    terrain: terrainPath(d, x, base, end),
-    hrTicks,
-    outTicks,
+    terrain: terrainPaths(d, x, base, end),
+    yTicks,
     xTicks: timeTicks(0, end, plotW, 64).map((v) => ({ v, x: x(v), label: formatAxisTime(v) })),
   };
 }
 
-function path(xy: readonly (readonly [number, number])[]): string {
-  return xy.map(([px, py], i) => `${i ? 'L' : 'M'}${px.toFixed(1)},${py.toFixed(1)}`).join('');
-}
-
-function powerTicks(baseW: number, lo: number, hi: number) {
-  return niceTicks((lo * baseW) / 100, (hi * baseW) / 100, 4).map((w) => ({
-    pct: (w / baseW) * 100,
-    label: `${w}`,
-  }));
+/** `+6%`, `−2%`, `0`. */
+export function signedPct(v: number): string {
+  const r = Math.round(v);
+  if (r === 0) return '0';
+  return `${r > 0 ? '+' : '−'}${Math.abs(r)}%`;
 }
 
 /**
- * Pace labels for the right axis. Speed grows upwards, so faster paces sit higher; ticks fall
- * on round paces (every 10 s, 15 s… per km), hence not quite evenly spaced.
+ * Monotone cubic (Fritsch–Carlson) through the points: smooth, but never overshoots between
+ * two samples, so a curve never shows a peak the data does not have.
  */
-export function paceTicks(baseSpeed: number, lo: number, hi: number) {
-  const fastest = 1000 / ((hi * baseSpeed) / 100);
-  const slowest = 1000 / ((lo * baseSpeed) / 100);
-  const step = PACE_STEPS.find((s) => (slowest - fastest) / s <= 4) ?? 300;
-  const ticks: { pct: number; label: string }[] = [];
-  for (let p = Math.ceil(fastest / step) * step; p <= slowest; p += step) {
-    ticks.push({ pct: (1000 / p / baseSpeed) * 100, label: formatPaceValue(p) });
+export function smoothPath(p: readonly Pt[]): string {
+  const n = p.length;
+  if (!n) return '';
+  const f = (v: number) => v.toFixed(1);
+  if (n < 3) return p.map(([px, py], i) => `${i ? 'L' : 'M'}${f(px)},${f(py)}`).join('');
+
+  const dx: number[] = [];
+  const slope: number[] = [];
+  for (let i = 0; i < n - 1; i++) {
+    dx.push(p[i + 1][0] - p[i][0]);
+    slope.push(dx[i] === 0 ? 0 : (p[i + 1][1] - p[i][1]) / dx[i]);
   }
-  return ticks;
+  const t: number[] = [slope[0]];
+  for (let i = 1; i < n - 1; i++) {
+    t.push(slope[i - 1] * slope[i] <= 0 ? 0 : (slope[i - 1] + slope[i]) / 2);
+  }
+  t.push(slope[n - 2]);
+  for (let i = 0; i < n - 1; i++) {
+    if (slope[i] === 0) {
+      t[i] = t[i + 1] = 0;
+      continue;
+    }
+    const a = t[i] / slope[i];
+    const b = t[i + 1] / slope[i];
+    const s = a * a + b * b;
+    if (s > 9) {
+      const k = 3 / Math.sqrt(s);
+      t[i] = k * a * slope[i];
+      t[i + 1] = k * b * slope[i];
+    }
+  }
+
+  let d = `M${f(p[0][0])},${f(p[0][1])}`;
+  for (let i = 0; i < n - 1; i++) {
+    const h = dx[i] / 3;
+    d +=
+      `C${f(p[i][0] + h)},${f(p[i][1] + t[i] * h)}` +
+      ` ${f(p[i + 1][0] - h)},${f(p[i + 1][1] - t[i + 1] * h)}` +
+      ` ${f(p[i + 1][0])},${f(p[i + 1][1])}`;
+  }
+  return d;
 }
 
-function terrainPath(
+function terrainPaths(
   d: DecouplingAnalysis,
   x: (sec: number) => number,
   base: number,
   end: number,
-): string | null {
+): { area: string; ridge: string } | null {
   const pts = d.terrain.filter((p) => p.sec <= end);
   if (pts.length < 2) return null;
   const alts = pts.map((p) => p.alt);
@@ -134,6 +150,8 @@ function terrainPath(
   const range = Math.max(...alts) - min;
   if (range < MIN_TERRAIN_RANGE_M) return null;
   const top = (base - M.top) * TERRAIN_SHARE;
-  const line = path(pts.map((p) => [x(p.sec), base - ((p.alt - min) / range) * top] as const));
-  return `${line}L${x(pts[pts.length - 1].sec).toFixed(1)},${base}L${x(pts[0].sec).toFixed(1)},${base}Z`;
+  const ridge = smoothPath(pts.map((p) => [x(p.sec), base - ((p.alt - min) / range) * top] as Pt));
+  const first = x(pts[0].sec).toFixed(1);
+  const last = x(pts[pts.length - 1].sec).toFixed(1);
+  return { ridge, area: `${ridge}L${last},${base}L${first},${base}Z` };
 }
