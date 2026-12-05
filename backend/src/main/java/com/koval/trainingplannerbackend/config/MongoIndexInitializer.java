@@ -1,10 +1,9 @@
 package com.koval.trainingplannerbackend.config;
 
+import com.koval.trainingplannerbackend.config.startup.StartupTask;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.context.event.EventListener;
 import org.springframework.data.mapping.context.MappingContext;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.index.IndexDefinition;
@@ -15,22 +14,33 @@ import org.springframework.data.mongodb.core.mapping.MongoPersistentEntity;
 import org.springframework.data.mongodb.core.mapping.MongoPersistentProperty;
 import org.springframework.stereotype.Component;
 
-import java.util.HashSet;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
  * Creates the indexes declared via {@code @Indexed} / {@code @CompoundIndex} on {@code @Document}
- * classes once the application is ready.
+ * classes, as a background {@link StartupTask}.
  *
  * <p>{@code spring.data.mongodb.auto-index-creation} stays off on purpose: with it on, a single
  * index that cannot be built (e.g. a unique index over existing duplicate data, or an index whose
  * options changed) aborts startup. Here each index is created independently and failures are only
- * logged, so the app always boots. Index creation is idempotent, so re-running on every start is
- * cheap. Disable with {@code mongo.index-initializer.enabled=false}.
+ * logged, so the app always boots.
+ *
+ * <p>The task id is a fingerprint of the declared index set: one {@code createIndex} round trip per
+ * index (100+) only happens when an index is added or changed, not on every cold start. A run with
+ * failures is retried on the next start. To force a run, delete the {@code mongo-indexes:*}
+ * document from {@code startup_tasks}. Disable with {@code mongo.index-initializer.enabled=false}.
  */
 @Component
 @ConditionalOnProperty(name = "mongo.index-initializer.enabled", havingValue = "true", matchIfMissing = true)
-public class MongoIndexInitializer {
+public class MongoIndexInitializer implements StartupTask {
 
     private static final Logger log = LoggerFactory.getLogger(MongoIndexInitializer.class);
 
@@ -40,9 +50,14 @@ public class MongoIndexInitializer {
         this.mongoTemplate = mongoTemplate;
     }
 
-    @EventListener(ApplicationReadyEvent.class)
-    public void onApplicationReady() {
-        ensureIndexes();
+    @Override
+    public String id() {
+        return "mongo-indexes:" + fingerprint(resolveDeclaredIndexes().keySet());
+    }
+
+    @Override
+    public boolean run() {
+        return ensureIndexes() == 0;
     }
 
     /**
@@ -51,13 +66,23 @@ public class MongoIndexInitializer {
      * @return number of indexes that failed to be created
      */
     public int ensureIndexes() {
+        int created = 0;
+        int failed = 0;
+        for (IndexDefinitionHolder holder : resolveDeclaredIndexes().values()) {
+            if (createIndex(holder)) created++;
+            else failed++;
+        }
+        log.info("Mongo index initialization finished: {} ensured, {} failed", created, failed);
+        return failed;
+    }
+
+    /** Declared indexes keyed by collection, keys and options; inherited duplicates appear once. */
+    private Map<String, IndexDefinitionHolder> resolveDeclaredIndexes() {
         MappingContext<? extends MongoPersistentEntity<?>, MongoPersistentProperty> mappingContext =
                 mongoTemplate.getConverter().getMappingContext();
         MongoPersistentEntityIndexResolver resolver = new MongoPersistentEntityIndexResolver(mappingContext);
 
-        Set<String> seen = new HashSet<>();
-        int created = 0;
-        int failed = 0;
+        Map<String, IndexDefinitionHolder> indexes = new LinkedHashMap<>();
         for (MongoPersistentEntity<?> entity : mappingContext.getPersistentEntities()) {
             if (!entity.isAnnotationPresent(Document.class)) {
                 continue;
@@ -65,15 +90,26 @@ public class MongoIndexInitializer {
             for (IndexDefinitionHolder holder : resolveSafely(resolver, entity)) {
                 String key = holder.getCollection() + "|" + holder.getIndexKeys().toJson()
                         + "|" + holder.getIndexOptions().toJson();
-                if (!seen.add(key)) {
-                    continue; // same index declared through an inherited @Document (e.g. Training subtypes)
-                }
-                if (createIndex(holder)) created++;
-                else failed++;
+                // Same index declared through an inherited @Document (e.g. Training subtypes) is kept once.
+                indexes.putIfAbsent(key, holder);
             }
         }
-        log.info("Mongo index initialization finished: {} ensured, {} failed", created, failed);
-        return failed;
+        return indexes;
+    }
+
+    static String fingerprint(Set<String> indexKeys) {
+        List<String> sorted = new ArrayList<>(indexKeys);
+        sorted.sort(null);
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            for (String key : sorted) {
+                digest.update(key.getBytes(StandardCharsets.UTF_8));
+                digest.update((byte) '\n');
+            }
+            return HexFormat.of().formatHex(digest.digest()).substring(0, 16);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 unavailable", e);
+        }
     }
 
     private Iterable<IndexDefinitionHolder> resolveSafely(MongoPersistentEntityIndexResolver resolver,

@@ -40,7 +40,7 @@ class PlanDayMultiWorkoutMigrationTest extends BaseIntegrationTest {
 
         mongoTemplate.getCollection("training_plans").insertOne(legacyPlan);
 
-        migration.run(null);
+        migration.run();
 
         Document migrated = mongoTemplate.getCollection("training_plans")
                 .find(new Document("_id", "plan-legacy"))
@@ -65,7 +65,7 @@ class PlanDayMultiWorkoutMigrationTest extends BaseIntegrationTest {
 
         mongoTemplate.getCollection("training_plans").insertOne(plan);
 
-        migration.run(null);
+        migration.run();
 
         Document migrated = mongoTemplate.getCollection("training_plans")
                 .find(new Document("_id", "plan-bare"))
@@ -91,8 +91,8 @@ class PlanDayMultiWorkoutMigrationTest extends BaseIntegrationTest {
 
         mongoTemplate.getCollection("training_plans").insertOne(plan);
 
-        migration.run(null);
-        migration.run(null);
+        migration.run();
+        migration.run();
 
         Document migrated = mongoTemplate.getCollection("training_plans")
                 .find(new Document("_id", "plan-already"))
@@ -118,7 +118,7 @@ class PlanDayMultiWorkoutMigrationTest extends BaseIntegrationTest {
 
         mongoTemplate.getCollection("training_plans").insertOne(plan);
 
-        migration.run(null);
+        migration.run();
 
         Document migrated = mongoTemplate.getCollection("training_plans")
                 .find(new Document("_id", "plan-mixed"))

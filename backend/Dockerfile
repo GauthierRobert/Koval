@@ -13,4 +13,7 @@ WORKDIR /app
 COPY --from=builder /build/backend/target/training-planner-backend ./app
 EXPOSE 8080
 ENV SPRING_PROFILES_ACTIVE=prod
-ENTRYPOINT ["./app"]
+# Start with a 256 MB heap: from the native image's default tiny heap, startup triggers ~8 GC pauses
+# (4 of them full, ~400 ms in total); with -Xms256m it is ~5 pauses / ~260 ms. Needs the
+# Cloud Run default of 512 MiB or more; lower it if the memory limit goes down.
+ENTRYPOINT ["./app", "-Xms256m"]

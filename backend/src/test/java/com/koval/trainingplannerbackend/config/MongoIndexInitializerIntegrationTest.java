@@ -44,6 +44,15 @@ class MongoIndexInitializerIntegrationTest extends BaseIntegrationTest {
         assertThat(indexNames("club_training_sessions")).contains("clubId_scheduledAt_idx");
     }
 
+    @Test
+    void id_isAStableFingerprintOfTheDeclaredIndexes() {
+        String id = initializer.id();
+
+        assertThat(id).matches("mongo-indexes:[0-9a-f]{16}").isEqualTo(initializer.id());
+        assertThat(MongoIndexInitializer.fingerprint(java.util.Set.of("a|{}|{}")))
+                .isNotEqualTo(MongoIndexInitializer.fingerprint(java.util.Set.of("b|{}|{}")));
+    }
+
     private List<String> indexNames(String collection) {
         return mongoTemplate.indexOps(collection).getIndexInfo().stream().map(IndexInfo::getName).toList();
     }

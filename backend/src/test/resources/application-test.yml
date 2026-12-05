@@ -43,6 +43,9 @@ firebase:
 app:
   ai:
     debug-calls: false
+  # Run index creation and backfills inline at context start, as before, so tests never race them.
+  startup-tasks:
+    async: false
 
 logging:
   level:
