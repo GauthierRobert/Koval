@@ -11,18 +11,19 @@ import {
   inject,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { CommonModule } from '@angular/common';
+import { AsyncPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { BehaviorSubject, combineLatest, map, Observable } from 'rxjs';
 import { CoachService, InviteCode } from '../../../services/coach.service';
 import { Group, GroupService } from '../../../services/group.service';
 import { ModalShellComponent } from '../modal-shell/modal-shell.component';
+import { ConfirmDialogService } from '../confirm-dialog/confirm-dialog.service';
 
 @Component({
   selector: 'app-invite-code-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslatePipe, ModalShellComponent],
+  imports: [AsyncPipe, FormsModule, TranslatePipe, ModalShellComponent],
   templateUrl: './invite-code-modal.component.html',
   styleUrl: './invite-code-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -37,6 +38,8 @@ export class InviteCodeModalComponent implements OnChanges {
   private groupService = inject(GroupService);
   private destroyRef = inject(DestroyRef);
   private cdr = inject(ChangeDetectorRef);
+  private confirmDialog = inject(ConfirmDialogService);
+  private translate = inject(TranslateService);
 
   selectedTagId: string | null = null;
   maxUses = 0;
@@ -126,11 +129,13 @@ export class InviteCodeModalComponent implements OnChanges {
               next: (inviteCode) => {
                 this.generatedCode = inviteCode.code;
                 this.generating = false;
+                this.cdr.markForCheck();
                 this.codeGenerated.emit(inviteCode);
                 this.loadCodes();
               },
               error: () => {
                 this.generating = false;
+                this.cdr.markForCheck();
               },
             });
         },
@@ -152,11 +157,13 @@ export class InviteCodeModalComponent implements OnChanges {
         next: (code) => {
           this.generatedCode = code.code;
           this.generating = false;
+          this.cdr.markForCheck();
           this.codeGenerated.emit(code);
           this.loadCodes();
         },
         error: () => {
           this.generating = false;
+          this.cdr.markForCheck();
         },
       });
   }
@@ -185,7 +192,13 @@ export class InviteCodeModalComponent implements OnChanges {
     }, 2000);
   }
 
-  deactivate(code: InviteCode): void {
+  async deactivate(code: InviteCode): Promise<void> {
+    const confirmed = await this.confirmDialog.ask({
+      message: this.translate.instant('INVITE_CODE.CONFIRM_DEACTIVATE', { code: code.code }),
+      confirmLabel: this.translate.instant('INVITE_CODE.BTN_DEACTIVATE_TITLE'),
+      danger: true,
+    });
+    if (!confirmed) return;
     this.coachService
       .deactivateInviteCode(code.id)
       .pipe(takeUntilDestroyed(this.destroyRef))

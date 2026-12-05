@@ -24,6 +24,7 @@
     <header
       class="modal-shell-header"
       [class.has-title]="!!title() || showCloseButton()"
+      [class.is-draggable]="dismissible()"
       (pointerdown)="onDragStart($event)"
       (pointermove)="onDragMove($event)"
       (pointerup)="onDragEnd($event)"

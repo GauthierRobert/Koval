@@ -16,6 +16,7 @@ import {
   NolioPersonalAppService,
 } from '../../../../services/nolio-personal-app.service';
 import { ErrorToastService } from '../../../../services/error-toast.service';
+import { ConfirmDialogService } from '../../confirm-dialog/confirm-dialog.service';
 
 type CopyField = 'redirect' | 'scopes' | 'webhook';
 
@@ -32,6 +33,7 @@ export class NolioPersonalAppComponent implements OnInit {
   private service = inject(NolioPersonalAppService);
   private toast = inject(ErrorToastService);
   private translate = inject(TranslateService);
+  private confirmDialog = inject(ConfirmDialogService);
   private destroyRef = inject(DestroyRef);
   private cdr = inject(ChangeDetectorRef);
 
@@ -89,8 +91,13 @@ export class NolioPersonalAppComponent implements OnInit {
       });
   }
 
-  remove(): void {
-    if (!window.confirm(this.translate.instant('SETTINGS.NOLIO_BYO_REMOVE_CONFIRM'))) return;
+  async remove(): Promise<void> {
+    const confirmed = await this.confirmDialog.ask({
+      message: this.translate.instant('SETTINGS.NOLIO_BYO_REMOVE_CONFIRM'),
+      confirmLabel: this.translate.instant('COMMON.REMOVE'),
+      danger: true,
+    });
+    if (!confirmed) return;
     this.saving = true;
     this.service
       .remove()

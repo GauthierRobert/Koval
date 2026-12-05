@@ -193,7 +193,8 @@
     "NOLIO_BYO_SAVED": "App Nolio enregistrée. Cliquez sur Connecter sur la ligne Nolio pour terminer.",
     "NOLIO_BYO_REMOVE_CONFIRM": "Supprimer votre app Nolio ? Nolio sera déconnecté.",
     "THEME_PACK_LABEL": "Thème",
-    "THEME_PACK_DARK_ONLY": "Ce thème n'existe qu'en sombre, il reste donc sombre. Choisis un autre thème pour utiliser le mode clair."
+    "THEME_PACK_DARK_ONLY": "Ce thème n'existe qu'en sombre, il reste donc sombre. Choisis un autre thème pour utiliser le mode clair.",
+    "IMPORT_HISTORY_HINT": "Importer vos activités passées"
   },
   "OAUTH_CLIENTS": {
     "TITLE": "Applications connectées",
@@ -2464,7 +2465,9 @@
     "BTN_DEACTIVATE_TITLE": "Désactiver",
     "BADGE_INACTIVE": "Inactif",
     "BTN_COPY_LINK": "Copier le lien d'invitation",
-    "HINT_PICK_GROUP": "Choisis un groupe, ou saisis le nom d'un nouveau groupe, pour que les athlètes qui rejoignent apparaissent dans ta liste."
+    "HINT_PICK_GROUP": "Choisis un groupe, ou saisis le nom d'un nouveau groupe, pour que les athlètes qui rejoignent apparaissent dans ta liste.",
+    "TITLE": "Inviter des athlètes",
+    "CONFIRM_DEACTIVATE": "Désactiver le code {{code}} ? Les athlètes ne pourront plus l'utiliser pour rejoindre."
   },
   "MEMBERSHIPS": {
     "HEADING_MY_MEMBERSHIPS": "Mes abonnements",
@@ -2492,7 +2495,8 @@
     "LABEL_SHARE_WITH_TAGS": "Partager avec des groupes par étiquette",
     "HINT_NO_TAGS": "Aucune étiquette disponible. Ajoute d'abord des étiquettes à tes athlètes.",
     "BTN_SAVE": "Enregistrer",
-    "BTN_SAVING": "Enregistrement..."
+    "BTN_SAVING": "Enregistrement...",
+    "TITLE": "Partager une séance"
   },
   "TRAINING_ACTION": {
     "MODAL_TITLE_LINK_TRAINING": "Lier un entraînement",

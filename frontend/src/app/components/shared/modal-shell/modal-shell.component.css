@@ -246,6 +246,13 @@
 
   .modal-shell-header {
     padding-top: var(--space-sm, 8px);
+  }
+
+  .modal-shell-header:not(.is-draggable) .modal-shell-handle {
+    visibility: hidden;
+  }
+
+  .modal-shell-header.is-draggable {
     touch-action: none;
     cursor: grab;
     user-select: none;
