@@ -184,7 +184,8 @@ export class MetricsService {
           power: Math.round(r.power || 0),
           heartRate: Math.round(r.heart_rate || 0),
           cadence: Math.round(r.cadence || 0),
-          speed: r.speed || 0,
+          // Recent watches (most Garmin/COROS runs) write only enhanced_speed: no pace without it.
+          speed: r.enhanced_speed || r.speed || 0,
           distance: r.distance || 0,
           elevation: r.enhanced_altitude ?? r.altitude ?? undefined,
           lat: r.position_lat ?? undefined,

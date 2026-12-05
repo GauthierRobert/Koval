@@ -70,63 +70,71 @@ class StravaActivitySyncServiceTest {
                 "expected epoch ~" + expected + " but was " + actual);
     }
 
+    private void verifyWindow(int days) {
+        ArgumentCaptor<Long> after = ArgumentCaptor.forClass(Long.class);
+        ArgumentCaptor<Long> before = ArgumentCaptor.forClass(Long.class);
+        verify(stravaApiClient).fetchActivitiesBetween(eq(user), after.capture(), before.capture());
+        assertEpochClose(epoch(LocalDateTime.now().minusDays(days)), after.getValue());
+        assertEpochClose(epoch(LocalDateTime.now()), before.getValue());
+    }
+
     @Test
-    void firstImport_windowEndsAtLinkDate_notNow() {
-        // Linked 14 days ago: the last 2 weeks arrive via webhook, so a 90-day
-        // import must fetch [now-90d, linkedAt] — 2.5 months, not 1 week.
+    void import_windowRunsUpToNow_evenAfterLinkDate() {
+        // Activities after the link normally come by webhook; a missed one must still be
+        // recoverable, so the window is [now - days, now], not bounded by the link date.
         user.setStravaLinkedAt(LocalDateTime.now().minusDays(14));
 
         service.importHistory("u1", 90);
 
-        ArgumentCaptor<Long> after = ArgumentCaptor.forClass(Long.class);
-        ArgumentCaptor<Long> before = ArgumentCaptor.forClass(Long.class);
-        verify(stravaApiClient).fetchActivitiesBetween(eq(user), after.capture(), before.capture());
-        assertEpochClose(epoch(LocalDateTime.now().minusDays(90)), after.getValue());
-        assertEpochClose(epoch(user.getStravaLinkedAt()), before.getValue());
-        assertNotNull(user.getStravaOldestImportedAt());
+        verifyWindow(90);
         assertEpochClose(epoch(LocalDateTime.now().minusDays(90)), epoch(user.getStravaOldestImportedAt()));
     }
 
     @Test
-    void reImport_sameRange_fetchesNothing() {
-        user.setStravaLinkedAt(LocalDateTime.now());
+    void reImport_sameRange_fetchesAgain_andImportsMissedActivity() {
+        // Last week was imported before, but the latest activity's webhook was lost.
+        user.setStravaLinkedAt(LocalDateTime.now().minusDays(30));
         user.setStravaOldestImportedAt(LocalDateTime.now().minusDays(7));
+        when(sessionRepository.findStravaActivityIdsByUserId("u1")).thenReturn(List.of(stravaSession("111")));
+        when(stravaApiClient.fetchActivitiesBetween(any(), anyLong(), anyLong()))
+                .thenReturn(List.of(activity(111L), activity(222L)));
+        when(sessionService.saveSession(any(), eq("u1"), eq(false))).thenAnswer(inv -> inv.getArgument(0));
 
         StravaActivitySyncService.SyncResult result = service.importHistory("u1", 7);
 
-        assertEquals(0, result.totalFetched());
-        assertEquals(0, result.newlyImported());
-        verify(stravaApiClient, never()).fetchActivitiesBetween(any(), anyLong(), anyLong());
-        verify(userRepository, never()).save(any());
+        verifyWindow(7);
+        assertEquals(2, result.totalFetched());
+        assertEquals(1, result.skippedDuplicates());
+        assertEquals(1, result.newlyImported());
+        assertEquals("222", result.importedSessions().getFirst().getStravaActivityId());
     }
 
     @Test
-    void secondImport_largerRange_fetchesOnlyTheOlderSlice() {
-        // Already imported 1 week; asking for 1 month must fetch only the 3 weeks before it.
-        user.setStravaLinkedAt(LocalDateTime.now());
-        LocalDateTime oldestImported = LocalDateTime.now().minusDays(7);
+    void shorterReImport_keepsOldestImportedAt() {
+        LocalDateTime oldestImported = LocalDateTime.now().minusDays(90);
         user.setStravaOldestImportedAt(oldestImported);
 
-        service.importHistory("u1", 30);
+        service.importHistory("u1", 7);
 
-        ArgumentCaptor<Long> after = ArgumentCaptor.forClass(Long.class);
-        ArgumentCaptor<Long> before = ArgumentCaptor.forClass(Long.class);
-        verify(stravaApiClient).fetchActivitiesBetween(eq(user), after.capture(), before.capture());
-        assertEpochClose(epoch(LocalDateTime.now().minusDays(30)), after.getValue());
-        assertEpochClose(epoch(oldestImported), before.getValue());
-        assertEpochClose(epoch(LocalDateTime.now().minusDays(30)), epoch(user.getStravaOldestImportedAt()));
+        verifyWindow(7);
+        assertEquals(oldestImported, user.getStravaOldestImportedAt());
     }
 
-    @Test
-    void legacyUser_withoutLinkDate_fallsBackToCreatedAt() {
-        // Users linked before stravaLinkedAt existed: createdAt bounds the window.
-        assertNull(user.getStravaLinkedAt());
+    private static com.koval.trainingplannerbackend.training.history.CompletedSession stravaSession(String stravaId) {
+        var s = new com.koval.trainingplannerbackend.training.history.CompletedSession();
+        s.setStravaActivityId(stravaId);
+        return s;
+    }
 
-        service.importHistory("u1", 30);
-
-        ArgumentCaptor<Long> before = ArgumentCaptor.forClass(Long.class);
-        verify(stravaApiClient).fetchActivitiesBetween(eq(user), anyLong(), before.capture());
-        assertEpochClose(epoch(user.getCreatedAt()), before.getValue());
+    private static java.util.Map<String, Object> activity(long id) {
+        return java.util.Map.of(
+                "id", id,
+                "name", "Run " + id,
+                "type", "Run",
+                "start_date", "2026-12-04T07:00:00Z",
+                "elapsed_time", 1800,
+                "moving_time", 1800,
+                "distance", 6000.0);
     }
 
     @Test
