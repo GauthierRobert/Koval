@@ -248,6 +248,7 @@ components:
           type: integer
         zoneSystemId:
           type: string
+          description: Zone system used to resolve zone targets. Must be accessible to the author (403 otherwise); an id that no longer exists is dropped.
         groupIds:
           type: array
           items:

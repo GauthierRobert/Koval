@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ZoneSystem } from '../../../services/zone';
-import { resolveReference, zoneBarWeight, zoneRange } from './zone-range.utils';
+import { customPaceUnit, resolveReference, zoneBarWeight, zoneRange } from './zone-range.utils';
 
 const sys = (over: Partial<ZoneSystem>): ZoneSystem => ({
   id: 's1',
@@ -64,5 +64,18 @@ describe('zoneBarWeight', () => {
   it('caps open-ended zones', () => {
     expect(zoneBarWeight({ label: 'Z7', low: 150, high: 300 }, 'CYCLING')).toBe(30);
     expect(zoneBarWeight({ label: 'Z1', low: 0, high: 55 }, 'CYCLING')).toBe(15);
+  });
+});
+
+describe('customPaceUnit', () => {
+  it('recognises pace units however they are written', () => {
+    expect(customPaceUnit('min/km')).toEqual({ unit: '/km', distanceM: 1000 });
+    expect(customPaceUnit('sec / 100 m')).toEqual({ unit: '/100m', distanceM: 100 });
+    expect(customPaceUnit('/mi')).toEqual({ unit: '/mi', distanceM: 1609.34 });
+  });
+
+  it('returns null for a non-pace unit', () => {
+    expect(customPaceUnit('W')).toBeNull();
+    expect(customPaceUnit(undefined)).toBeNull();
   });
 });

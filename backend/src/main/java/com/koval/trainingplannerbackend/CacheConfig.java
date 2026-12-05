@@ -45,14 +45,9 @@ public class CacheConfig {
                 build("coachZoneSystems", 5_000, Duration.ofMinutes(30)),
                 // Active member ids for a club (announcement fan-out, feed enrichment).
                 // Evicted on join/leave/approve/reject/role-change.
-                build("clubActiveMemberIds", 10_000, Duration.ofMinutes(10)),
-                // Zone systems visible to an athlete (via their coaches). Evicting cleanly
-                // would require knowing every athlete linked to a coach, so we rely on
-                // a short TTL instead.
-                build("athleteZoneSystems", 50_000, Duration.ofMinutes(5)),
-                // Zone systems from coaches in clubs the user belongs to. TTL-only for
-                // the same fan-out reason as athleteZoneSystems.
-                build("clubCoachZoneSystems", 50_000, Duration.ofMinutes(5))
+                build("clubActiveMemberIds", 10_000, Duration.ofMinutes(10))
+                // Zone systems shared through coaching or clubs are deliberately not cached:
+                // a stale list kept showing deleted systems and ones the user lost access to.
         ));
         return manager;
     }

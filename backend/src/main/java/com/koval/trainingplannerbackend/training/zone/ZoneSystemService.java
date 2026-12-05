@@ -11,11 +11,16 @@ import com.koval.trainingplannerbackend.training.group.GroupService;
 import com.koval.trainingplannerbackend.training.model.SportType;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -33,6 +38,7 @@ public class ZoneSystemService {
     private final ZoneSystemRepository zoneSystemRepository;
     private final GroupService groupService;
     private final ClubMembershipRepository clubMembershipRepository;
+    private final MongoTemplate mongoTemplate;
 
     private record CacheEntry(List<ZoneSystem> value, long timestamp) {
         boolean isExpired() {
@@ -43,10 +49,11 @@ public class ZoneSystemService {
     private final Map<String, CacheEntry> defaultZoneCache = new ConcurrentHashMap<>();
 
     public ZoneSystemService(ZoneSystemRepository zoneSystemRepository, GroupService groupService,
-                             ClubMembershipRepository clubMembershipRepository) {
+                             ClubMembershipRepository clubMembershipRepository, MongoTemplate mongoTemplate) {
         this.zoneSystemRepository = zoneSystemRepository;
         this.groupService = groupService;
         this.clubMembershipRepository = clubMembershipRepository;
+        this.mongoTemplate = mongoTemplate;
     }
 
     /**
@@ -59,9 +66,15 @@ public class ZoneSystemService {
     public ZoneSystem createZoneSystem(ZoneSystem zoneSystem) {
         // Never honour a client-supplied id on create: save() would overwrite that document.
         zoneSystem.setId(null);
+        validate(zoneSystem);
         zoneSystem.setCreatedAt(LocalDateTime.now());
         zoneSystem.setUpdatedAt(LocalDateTime.now());
+        boolean isDefault = Boolean.TRUE.equals(zoneSystem.getDefaultForSport());
+        zoneSystem.setDefaultForSport(isDefault);
         ZoneSystem saved = zoneSystemRepository.save(zoneSystem);
+        if (isDefault) {
+            unsetPreviousDefault(saved.getCoachId(), saved.getSportType(), saved.getId());
+        }
         defaultZoneCache.remove(zoneSystem.getCoachId());
         return saved;
     }
@@ -72,19 +85,20 @@ public class ZoneSystemService {
      * @param id      the ID of the zone system to update
      * @param updates a zone system object carrying the new field values
      * @return the updated and persisted zone system
-     * @throws IllegalArgumentException if the zone system is not found or the coach ID differs
+     * @throws ResourceNotFoundException if the zone system is not found
+     * @throws ForbiddenOperationException if {@code updates.coachId} is not the owner
+     * @throws ValidationException if the new content is malformed
      */
     @CacheEvict(value = "coachZoneSystems", key = "#updates.coachId")
     public ZoneSystem updateZoneSystem(String id, ZoneSystem updates) {
-        ZoneSystem existing = zoneSystemRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("ZoneSystem not found: " + id));
-
-        if (!Objects.equals(existing.getCoachId(), updates.getCoachId())) {
-            throw new ValidationException("Cannot change coachId of a ZoneSystem");
-        }
+        ZoneSystem existing = getOwnedZoneSystem(id, updates.getCoachId());
+        validate(updates);
 
         applyUpdates(existing, updates);
         ZoneSystem saved = zoneSystemRepository.save(existing);
+        if (Boolean.TRUE.equals(saved.getDefaultForSport())) {
+            unsetPreviousDefault(saved.getCoachId(), saved.getSportType(), saved.getId());
+        }
         defaultZoneCache.remove(existing.getCoachId());
         return saved;
     }
@@ -101,6 +115,10 @@ public class ZoneSystemService {
         getOwnedZoneSystem(id, coachId);
         zoneSystemRepository.deleteById(id);
         defaultZoneCache.remove(coachId);
+        // Athletes' custom reference values are keyed by zone system id: drop the orphans.
+        String field = "customZoneReferenceValues." + id;
+        mongoTemplate.updateMulti(Query.query(Criteria.where(field).exists(true)),
+                new Update().unset(field), "users");
     }
 
     /**
@@ -149,13 +167,71 @@ public class ZoneSystemService {
      */
     public ZoneSystem getZoneSystemWithAccess(String id, String userId) {
         ZoneSystem zs = getZoneSystem(id);
-        if (userId.equals(zs.getCoachId())) return zs;
-        List<String> coachIds = groupService.getCoachIdsForAthlete(userId);
-        if (coachIds.contains(zs.getCoachId())) return zs;
-        // Check if user shares a club with the zone system's coach
-        List<ZoneSystem> clubZones = getZoneSystemsFromClubCoaches(userId);
-        if (clubZones.stream().anyMatch(z -> z.getId().equals(id))) return zs;
-        throw new AccessDeniedException("You do not have access to this zone system");
+        if (!canAccess(zs, userId)) {
+            throw new AccessDeniedException("You do not have access to this zone system");
+        }
+        return zs;
+    }
+
+    /**
+     * Checks a zone system id a client wants to attach to a training. Returns the id to store:
+     * {@code null} when it is blank or no longer exists (resolution then falls back to defaults,
+     * as it already does for a system deleted later).
+     *
+     * @throws ForbiddenOperationException if the system exists but the user cannot access it
+     */
+    public String checkAttachableZoneSystemId(String zoneSystemId, String userId) {
+        if (zoneSystemId == null || zoneSystemId.isBlank()) return null;
+        Optional<ZoneSystem> zs = zoneSystemRepository.findById(zoneSystemId);
+        if (zs.isEmpty()) return null;
+        if (!canAccess(zs.get(), userId)) {
+            throw new ForbiddenOperationException("You do not have access to zone system " + zoneSystemId);
+        }
+        return zoneSystemId;
+    }
+
+    /**
+     * Returns the zone system an athlete may store a custom reference value for: it must exist,
+     * be accessible to them, and be anchored on a {@code CUSTOM} reference.
+     *
+     * @throws ResourceNotFoundException if the zone system does not exist
+     * @throws AccessDeniedException if the user cannot access it
+     * @throws ValidationException if it is not a CUSTOM zone system
+     */
+    public ZoneSystem requireCustomReferenceTarget(String zoneSystemId, String userId) {
+        if (zoneSystemId == null || zoneSystemId.isBlank()) {
+            throw new ValidationException("zoneSystemId is required", "ZONE_SYSTEM_ID_REQUIRED");
+        }
+        ZoneSystem zs = getZoneSystemWithAccess(zoneSystemId, userId);
+        if (zs.getReferenceType() != ZoneReferenceType.CUSTOM) {
+            throw new ValidationException("Only CUSTOM zone systems take a custom reference value",
+                    "ZONE_SYSTEM_NOT_CUSTOM");
+        }
+        return zs;
+    }
+
+    /**
+     * True when the user may read and use the zone system: they own it, its owner coaches them,
+     * or its owner is a coach/owner of a club where the user is an active member.
+     */
+    public boolean canAccess(ZoneSystem zs, String userId) {
+        String ownerId = zs.getCoachId();
+        if (userId == null || ownerId == null) return false;
+        if (userId.equals(ownerId)) return true;
+        if (groupService.getCoachIdsForAthlete(userId).contains(ownerId)) return true;
+        return findClubCoachIds(userId).contains(ownerId);
+    }
+
+    /**
+     * Every zone system the user can use, deduplicated, in this order: the ones they own (any role,
+     * e.g. an athlete's own systems created through MCP), their coaches', then their club coaches'.
+     */
+    public List<ZoneSystem> getAccessibleZoneSystems(String userId) {
+        Map<String, ZoneSystem> byId = new LinkedHashMap<>();
+        zoneSystemRepository.findByCoachId(userId).forEach(z -> byId.putIfAbsent(z.getId(), z));
+        getZoneSystemsForAthlete(userId).forEach(z -> byId.putIfAbsent(z.getId(), z));
+        getZoneSystemsFromClubCoaches(userId).forEach(z -> byId.putIfAbsent(z.getId(), z));
+        return new ArrayList<>(byId.values());
     }
 
     /**
@@ -191,7 +267,7 @@ public class ZoneSystemService {
      * @return an {@link Optional} containing the default zone system, or empty if none is set
      */
     public Optional<ZoneSystem> getDefaultZoneSystem(String coachId, SportType sportType) {
-        return zoneSystemRepository.findByCoachIdAndSportTypeAndDefaultForSportTrue(coachId, sportType);
+        return zoneSystemRepository.findFirstByCoachIdAndSportTypeAndDefaultForSportTrue(coachId, sportType);
     }
 
     /**
@@ -214,9 +290,11 @@ public class ZoneSystemService {
      * Returns all zone systems from coaches who coach the given athlete (via group relationships).
      *
      * @param athleteId the athlete's user ID
+     * Not cached: the result depends on coaching relationships that change elsewhere, and a stale
+     * list would keep showing a deleted system or one the athlete no longer has access to.
+     *
      * @return the list of zone systems from the athlete's coaches, or an empty list if the athlete has no coaches
      */
-    @Cacheable(value = "athleteZoneSystems", key = "#athleteId")
     public List<ZoneSystem> getZoneSystemsForAthlete(String athleteId) {
         List<String> coachIds = groupService.getCoachIdsForAthlete(athleteId);
         if (coachIds.isEmpty()) return List.of();
@@ -224,18 +302,13 @@ public class ZoneSystemService {
     }
 
     /**
-     * Returns zone systems from all coaches in clubs where the user is an active member.
+     * Returns zone systems from all coaches/owners of clubs where the user is an active member.
+     * Not cached, for the same reason as {@link #getZoneSystemsForAthlete(String)}.
      */
-    @Cacheable(value = "clubCoachZoneSystems", key = "#userId")
     public List<ZoneSystem> getZoneSystemsFromClubCoaches(String userId) {
-        List<ClubMembership> userMemberships = clubMembershipRepository.findByUserId(userId).stream()
-                .filter(m -> m.getStatus() == ClubMemberStatus.ACTIVE)
-                .toList();
-        if (userMemberships.isEmpty()) return List.of();
-
-        List<String> clubCoachIds = findClubCoachIds(userMemberships, userId);
+        List<String> clubCoachIds = findClubCoachIds(userId);
         if (clubCoachIds.isEmpty()) return List.of();
-        return zoneSystemRepository.findByCoachIdIn(clubCoachIds.stream().distinct().toList());
+        return zoneSystemRepository.findByCoachIdIn(clubCoachIds);
     }
 
     /**
@@ -248,7 +321,7 @@ public class ZoneSystemService {
         existing.setReferenceName(updates.getReferenceName());
         existing.setReferenceUnit(updates.getReferenceUnit());
         existing.setZones(new ArrayList<>(updates.getZones()));
-        existing.setDefaultForSport(updates.getDefaultForSport());
+        existing.setDefaultForSport(Boolean.TRUE.equals(updates.getDefaultForSport()));
         existing.setAnnotations(updates.getAnnotations());
         existing.setUpdatedAt(LocalDateTime.now());
     }
@@ -271,26 +344,55 @@ public class ZoneSystemService {
      * excluding the specified zone system ID.
      */
     private void unsetPreviousDefault(String coachId, SportType sport, String excludeId) {
-        zoneSystemRepository.findByCoachIdAndSportTypeAndDefaultForSportTrue(coachId, sport)
-                .ifPresent(current -> {
-                    if (!current.getId().equals(excludeId)) {
-                        current.setDefaultForSport(false);
-                        current.setUpdatedAt(LocalDateTime.now());
-                        zoneSystemRepository.save(current);
-                    }
+        zoneSystemRepository.findByCoachIdAndSportTypeAndDefaultForSportTrue(coachId, sport).stream()
+                .filter(current -> !current.getId().equals(excludeId))
+                .forEach(current -> {
+                    current.setDefaultForSport(false);
+                    current.setUpdatedAt(LocalDateTime.now());
+                    zoneSystemRepository.save(current);
                 });
     }
 
     /**
-     * Collects user IDs of coaches/owners from the clubs represented by the given memberships,
-     * excluding the specified user.
+     * Collects the user IDs of active coaches/owners of the clubs where the user is an active
+     * member, excluding the user.
      */
-    private List<String> findClubCoachIds(List<ClubMembership> memberships, String excludeUserId) {
-        List<String> clubIds = memberships.stream().map(ClubMembership::getClubId).toList();
+    private List<String> findClubCoachIds(String userId) {
+        List<String> clubIds = clubMembershipRepository.findByUserId(userId).stream()
+                .filter(m -> m.getStatus() == ClubMemberStatus.ACTIVE)
+                .map(ClubMembership::getClubId)
+                .toList();
+        if (clubIds.isEmpty()) return List.of();
         return clubMembershipRepository.findByClubIdInAndStatus(clubIds, ClubMemberStatus.ACTIVE).stream()
                 .filter(m -> m.getRole() == ClubMemberRole.COACH || m.getRole() == ClubMemberRole.OWNER)
-                .filter(m -> !m.getUserId().equals(excludeUserId))
                 .map(ClubMembership::getUserId)
+                .filter(id -> !id.equals(userId))
+                .distinct()
                 .toList();
+    }
+
+    /** Rejects a zone system that the zone math cannot work with. */
+    private static void validate(ZoneSystem zs) {
+        if (zs.getName() == null || zs.getName().isBlank()) {
+            throw new ValidationException("Zone system name is required", "ZONE_NAME_REQUIRED");
+        }
+        if (zs.getSportType() == null) {
+            throw new ValidationException("Zone system sportType is required", "ZONE_SPORT_REQUIRED");
+        }
+        if (zs.getReferenceType() == null) {
+            throw new ValidationException("Zone system referenceType is required", "ZONE_REFERENCE_REQUIRED");
+        }
+        if (zs.getZones() == null || zs.getZones().isEmpty()) {
+            throw new ValidationException("A zone system needs at least one zone", "ZONES_REQUIRED");
+        }
+        for (Zone z : zs.getZones()) {
+            if (z == null || z.label() == null || z.label().isBlank()) {
+                throw new ValidationException("Every zone needs a label", "ZONE_LABEL_REQUIRED");
+            }
+            if (z.low() < 0 || z.high() < z.low()) {
+                throw new ValidationException("Zone " + z.label() + " has invalid bounds " + z.low() + "-" + z.high(),
+                        "ZONE_BOUNDS_INVALID");
+            }
+        }
     }
 }

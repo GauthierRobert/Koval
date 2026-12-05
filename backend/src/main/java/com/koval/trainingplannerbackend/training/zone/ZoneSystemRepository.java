@@ -17,7 +17,10 @@ public interface ZoneSystemRepository extends MongoRepository<ZoneSystem, String
 
     Optional<ZoneSystem> findByCoachIdAndName(String coachId, String name);
 
-    Optional<ZoneSystem> findByCoachIdAndSportTypeAndDefaultForSportTrue(String coachId, SportType sportType);
+    /** All defaults for a sport: normally one, but legacy data may hold several. */
+    List<ZoneSystem> findByCoachIdAndSportTypeAndDefaultForSportTrue(String coachId, SportType sportType);
+
+    Optional<ZoneSystem> findFirstByCoachIdAndSportTypeAndDefaultForSportTrue(String coachId, SportType sportType);
 
     List<ZoneSystem> findByCoachIdAndDefaultForSportTrue(String coachId);
 
