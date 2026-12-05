@@ -56,60 +56,56 @@
         }
       </div>
 
-      @if (tabs().length > 0) {
-        <section class="deep-dive" [attr.aria-label]="'ANALYSIS.TABS_LABEL' | translate">
-          @if (tabs().length > 1) {
-            <app-analysis-tabs
-              class="tabs"
-              [tabs]="tabs()"
-              [active]="activeTab() ?? 'overview'"
-              (activeChange)="selectTab($event)"
-            />
-          }
-          <div
-            class="tab-panel"
-            role="tabpanel"
-            [id]="'analysis-panel-' + activeTab()"
-            [attr.aria-labelledby]="tabs().length > 1 ? 'analysis-tab-' + activeTab() : null"
-          >
-            @switch (activeTab()) {
-              @case ('overview') {
-                <app-overview-tab
-                  [sport]="session.sportType"
-                  [ftp]="ftp"
-                  [activeKey]="activeKey()"
-                  (pinned)="pin($event.key, $event.range)"
-                  (tabRequested)="openTab($event)"
-                  (zoneSystemChange)="onZoneSystemChange($event)"
-                />
-              }
-              @case ('intervals') {
-                <app-intervals-panel
-                  [laps]="(zones.laps$ | async) ?? []"
-                  [autoSegments]="(zones.autoSegments$ | async) ?? []"
-                  [sport]="session.sportType"
-                  [ftp]="ftp"
-                  [activeKey]="activeKey()"
-                  (pinned)="pin($event.key, $event)"
-                />
-              }
-              @case ('power') {
-                <app-power-tab [ftp]="ftp" (pinned)="pin($event.key, $event.range)" />
-              }
-              @case ('endurance') {
-                <app-endurance-tab [sport]="session.sportType" />
-              }
-              @case ('terrain') {
-                <app-climbs-panel
-                  [records]="fit.records"
-                  [climbs]="(store.climbs$ | async) ?? []"
-                  [sport]="session.sportType"
-                  [activeKey]="activeKey()"
-                  (pinned)="pin('climb-' + $event.index, $event)"
-                />
-              }
+      <!-- Deep-dive sections, one under the other: only those this session has data for. -->
+      @for (section of sections(); track section.id) {
+        <section
+          class="deep-section"
+          [id]="sectionId(section.id)"
+          [attr.aria-labelledby]="sectionId(section.id) + '-title'"
+        >
+          <h2 class="section-heading" [id]="sectionId(section.id) + '-title'">
+            {{ section.labelKey | translate }}
+            @if (section.count) {
+              <span class="section-count">{{ section.count }}</span>
             }
-          </div>
+          </h2>
+          @switch (section.id) {
+            @case ('overview') {
+              <app-overview-tab
+                [sport]="session.sportType"
+                [ftp]="ftp"
+                [activeKey]="activeKey()"
+                (pinned)="pin($event.key, $event.range)"
+                (sectionRequested)="openSection($event)"
+                (zoneSystemChange)="onZoneSystemChange($event)"
+              />
+            }
+            @case ('intervals') {
+              <app-intervals-panel
+                [laps]="(zones.laps$ | async) ?? []"
+                [autoSegments]="(zones.autoSegments$ | async) ?? []"
+                [sport]="session.sportType"
+                [ftp]="ftp"
+                [activeKey]="activeKey()"
+                (pinned)="pin($event.key, $event)"
+              />
+            }
+            @case ('power') {
+              <app-power-tab [ftp]="ftp" (pinned)="pin($event.key, $event.range)" />
+            }
+            @case ('endurance') {
+              <app-endurance-tab [sport]="session.sportType" />
+            }
+            @case ('terrain') {
+              <app-climbs-panel
+                [records]="fit.records"
+                [climbs]="(store.climbs$ | async) ?? []"
+                [sport]="session.sportType"
+                [activeKey]="activeKey()"
+                (pinned)="pin('climb-' + $event.index, $event)"
+              />
+            }
+          }
         </section>
       }
     }

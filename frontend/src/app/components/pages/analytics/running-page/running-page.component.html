@@ -1,0 +1,112 @@
+<div class="page running-page">
+  @let vm = vm$ | async;
+  <header class="running-header">
+    <div>
+      <p class="page-subtitle">{{ 'RUNNING.SUBTITLE' | translate }}</p>
+      <h1 class="page-title">{{ 'RUNNING.TITLE' | translate }}</h1>
+    </div>
+    @if (vm && !vm.empty) {
+      <div class="ui-seg" role="group" [attr.aria-label]="'RUNNING.PERIOD_LABEL' | translate">
+        @for (p of periods; track p.id) {
+          <button
+            type="button"
+            class="ui-seg__btn"
+            [attr.aria-pressed]="vm.periodId === p.id"
+            (click)="selectPeriod(p.id)"
+          >
+            {{ p.key | translate }}
+          </button>
+        }
+      </div>
+    }
+  </header>
+
+  @if (!vm) {
+    <app-chart-panel-skeleton height="420px" [showHeader]="false" />
+  } @else if (vm.empty) {
+    <div class="empty-state glass" data-testid="running-empty">
+      <svg
+        class="empty-icon"
+        width="32"
+        height="32"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        aria-hidden="true"
+      >
+        <path
+          d="M4 16v-2.4C4 11.5 3 10.5 3 8c0-2.7 1.5-6 4.5-6C9.4 2 10 3.8 10 5.5c0 3.1-2 5.7-2 8.7V16a2 2 0 1 1-4 0Z"
+        />
+        <path
+          d="M20 20v-2.4c0-2.1 1-3.1 1-5.6 0-2.7-1.5-6-4.5-6C14.6 6 14 7.8 14 9.5c0 3.1 2 5.7 2 8.7V20a2 2 0 1 0 4 0Z"
+        />
+      </svg>
+      <h2>{{ 'RUNNING.EMPTY_TITLE' | translate }}</h2>
+      <p>{{ 'RUNNING.EMPTY_BODY' | translate }}</p>
+      <a class="btn-ghost-neutral" routerLink="/history">{{ 'RUNNING.EMPTY_CTA' | translate }}</a>
+    </div>
+  } @else {
+    <!-- Section 1: pace curve, critical speed, race predictions -->
+    <section class="run-section" aria-labelledby="running-pace-title" data-testid="running-pace">
+      <h2 id="running-pace-title" class="section-heading">
+        {{ 'RUNNING.PACE_SECTION' | translate }}
+      </h2>
+      @if (vm.paceLoading) {
+        <app-chart-panel-skeleton height="420px" [showHeader]="false" />
+      } @else if (vm.pace; as pace) {
+        @if (vm.paceHeadline; as h) {
+          <p class="headline" data-testid="running-headline">{{ h.key | translate: h.params }}</p>
+        }
+        <div class="main-grid">
+          <div class="curve-card glass">
+            <app-pace-curve-plot
+              [allTime]="pace.allTime"
+              [period]="pace.period"
+              [criticalSpeed]="pace.criticalSpeed?.speedMps ?? null"
+              [selected]="vm.selected"
+              [periodLabel]="vm.periodKey | translate"
+              (selectDuration)="selectDuration($event)"
+            />
+          </div>
+          <app-pace-insights
+            [criticalSpeed]="pace.criticalSpeed"
+            [predictions]="pace.predictions"
+            [currentThreshold]="pace.thresholdPaceSecondsPerKm"
+            [suggestedThreshold]="pace.suggestedThresholdPaceSecondsPerKm"
+            [applyState]="vm.applyState"
+            (apply)="applyThreshold()"
+          />
+        </div>
+      }
+    </section>
+
+    <!-- Section 2: aerobic efficiency of easy runs -->
+    <section
+      class="run-section"
+      aria-labelledby="running-aerobic-title"
+      data-testid="running-aerobic"
+    >
+      <h2 id="running-aerobic-title" class="section-heading">
+        {{ 'RUNNING.AEROBIC_SECTION' | translate }}
+      </h2>
+      @if (vm.aerobicLoading) {
+        <app-chart-panel-skeleton height="320px" [showHeader]="false" />
+      } @else if (vm.aerobic; as aerobic) {
+        @if (vm.aerobicHeadline; as h) {
+          <p class="headline" data-testid="aerobic-headline">{{ h.key | translate: h.params }}</p>
+        }
+        <div class="main-grid">
+          <div class="curve-card glass">
+            @if (aerobic.weeks.length) {
+              <app-aerobic-trend-chart [trend]="aerobic" />
+            } @else {
+              <p class="chart-empty">{{ 'RUNNING.AEROBIC_CHART_EMPTY' | translate }}</p>
+            }
+          </div>
+          <app-aerobic-summary [trend]="aerobic" />
+        </div>
+      }
+    </section>
+  }
+</div>

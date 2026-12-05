@@ -1,0 +1,100 @@
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
+import { PaceRecord } from '../../../../../services/running-analytics.service';
+import { durationLabel, formatPace, paceOf } from '../running.utils';
+
+const T_MIN = 30;
+const T_MAX = 10800;
+const H = 340;
+const X_TICKS = [30, 60, 300, 1200, 3600, 10800];
+
+const xOf = (t: number) =>
+  ((Math.log(t) - Math.log(T_MIN)) / (Math.log(T_MAX) - Math.log(T_MIN))) * 1000;
+
+/**
+ * Best pace against duration on a log axis: the period over the all-time best, with critical
+ * speed for reference. Faster is higher. Clicking the plot selects the nearest duration.
+ */
+@Component({
+  selector: 'app-pace-curve-plot',
+  standalone: true,
+  imports: [TranslatePipe],
+  templateUrl: './pace-curve-plot.component.html',
+  // Same look as the power curve on the Power page.
+  styleUrl: '../../power-page/power-curve-plot/power-curve-plot.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class PaceCurvePlotComponent {
+  readonly allTime = input.required<PaceRecord[]>();
+  readonly period = input<PaceRecord[]>([]);
+  /** Critical speed (m/s) drawn as a reference line; null hides it. */
+  readonly criticalSpeed = input<number | null>(null);
+  readonly selected = input<number | null>(null);
+  readonly periodLabel = input('');
+  readonly selectDuration = output<number>();
+
+  readonly geometry = computed(() => {
+    const all = this.allTime();
+    const per = this.period();
+    const cs = this.criticalSpeed();
+    const speeds = [...all, ...per].map((r) => r.speedMps).concat(cs ? [cs] : []);
+    const top = Math.max(...speeds, 1);
+    const bottom = Math.min(...speeds, top);
+    const pad = Math.max(0.15, (top - bottom) * 0.12);
+    const yMax = top + pad;
+    const yMin = Math.max(0, bottom - pad);
+    const y = (v: number) => H - 10 - ((v - yMin) / (yMax - yMin)) * (H - 30);
+    const path = (rs: PaceRecord[]) =>
+      rs
+        .map(
+          (r, i) =>
+            `${i ? 'L' : 'M'}${xOf(r.durationSeconds).toFixed(1)} ${y(r.speedMps).toFixed(1)}`,
+        )
+        .join('');
+    const perPath = path(per);
+    const grid = [1, 2, 3].map((i) => {
+      const v = yMin + ((yMax - yMin) * i) / 4;
+      return { value: formatPace(paceOf(v)), y: y(v), top: (y(v) / H) * 100 };
+    });
+    const sel = this.selected();
+    const selAll = all.find((r) => r.durationSeconds === sel);
+    const selPer = per.find((r) => r.durationSeconds === sel);
+    const selX = sel ? xOf(sel) / 10 : null;
+    return {
+      allPath: path(all),
+      periodPath: perPath,
+      periodArea:
+        per.length > 1
+          ? `${perPath}L${xOf(per[per.length - 1].durationSeconds).toFixed(1)} ${H}L${xOf(per[0].durationSeconds).toFixed(1)} ${H}Z`
+          : '',
+      csY: cs ? y(cs) : null,
+      csLabel: cs ? `${formatPace(paceOf(cs))}/km` : '',
+      grid,
+      ticks: X_TICKS.map((t) => ({ pct: xOf(t) / 10, label: durationLabel(t) })),
+      dots: per.map((r) => ({ left: xOf(r.durationSeconds) / 10, top: (y(r.speedMps) / H) * 100 })),
+      selection:
+        selX !== null && selAll
+          ? {
+              left: selX,
+              allTop: (y(selAll.speedMps) / H) * 100,
+              perTop: selPer ? (y(selPer.speedMps) / H) * 100 : null,
+              label: durationLabel(sel!),
+              best: `${formatPace(selAll.paceSecondsPerKm)}/km`,
+              period: selPer ? `${formatPace(selPer.paceSecondsPerKm)}/km` : '—',
+              // Flip early: the default 20 min selection sits right of centre and phones are narrow.
+              flip: selX > 45,
+            }
+          : null,
+    };
+  });
+
+  onClick(event: MouseEvent): void {
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    const durations = this.allTime().map((r) => r.durationSeconds);
+    if (!rect.width || !durations.length) return;
+    const x = ((event.clientX - rect.left) / rect.width) * 1000;
+    this.selectDuration.emit(
+      durations.reduce((a, b) => (Math.abs(xOf(b) - x) < Math.abs(xOf(a) - x) ? b : a)),
+    );
+  }
+}

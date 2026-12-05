@@ -15,6 +15,7 @@ import http from 'node:http';
 import { readFileSync } from 'node:fs';
 import { buildFixtures } from './fixtures.mjs';
 import { buildActivityFit } from './fit.mjs';
+import { aerobicTrend, paceProfile } from './running.mjs';
 import {
   clubRaceGoals,
   clubTestDetail,
@@ -219,6 +220,15 @@ route('GET', '/api/sessions/power-records', (req) => {
       date: String(ride.completedAt).slice(0, 10),
     };
   });
+});
+// Running analytics (pace profile, aerobic trend, threshold pace from critical speed).
+route('GET', '/api/sessions/running/pace-profile', (req) => paceProfile(state, req.query));
+route('GET', '/api/sessions/running/aerobic-trend', (req) => aerobicTrend(state, req.query));
+route('POST', '/api/sessions/running/threshold-pace', (req) => {
+  const { suggestedThresholdPaceSecondsPerKm: pace } = paceProfile(state, req.query);
+  const previous = state.user.functionalThresholdPace ?? null;
+  state.user.functionalThresholdPace = pace ?? previous;
+  return { thresholdPaceSecondsPerKm: state.user.functionalThresholdPace, previousSecondsPerKm: previous };
 });
 route('GET', '/api/sessions/:id/power-curve', () => state.powerCurve);
 route('GET', '/api/sessions/:id/link-candidates', () => []);

@@ -2,8 +2,8 @@ import { Climb } from './climbs';
 import { DecouplingAnalysis } from './decoupling';
 import { BestEffort, IntensityProfile, SessionOverview } from './overview';
 import { ZoneDistEntry } from './zones';
+import { AnalysisSectionId } from '../analysis-sections';
 
-export type InsightTab = 'overview' | 'intervals' | 'power' | 'endurance' | 'terrain';
 export type InsightIcon = 'intensity' | 'zone' | 'heart' | 'mountain' | 'bolt';
 
 /** One plain-language finding, with the section that explains it. */
@@ -14,7 +14,7 @@ export interface Insight {
   titleParams?: Record<string, string | number>;
   detailKey: string;
   detailParams?: Record<string, string | number>;
-  tab: InsightTab;
+  section: AnalysisSectionId;
   /** Status tone, only for findings that are a verdict (good / watch / poor). */
   tone?: 'good' | 'watch' | 'poor';
 }
@@ -41,7 +41,7 @@ export function buildInsights(i: InsightInputs): Insight[] {
       titleKey: `ANALYSIS.INSIGHT.MODEL_${model.toUpperCase()}`,
       detailKey: 'ANALYSIS.INSIGHT.MODEL_DETAIL',
       detailParams: { low: lowPct, moderate: moderatePct, high: highPct },
-      tab: 'overview',
+      section: 'overview',
     });
   }
 
@@ -57,7 +57,7 @@ export function buildInsights(i: InsightInputs): Insight[] {
       titleParams: { zone: dominant.label },
       detailKey: 'ANALYSIS.INSIGHT.ZONE_DETAIL',
       detailParams: { pct: dominant.percentage, desc: dominant.description || dominant.label },
-      tab: 'overview',
+      section: 'overview',
     });
   }
 
@@ -69,7 +69,7 @@ export function buildInsights(i: InsightInputs): Insight[] {
       titleKey: `ANALYSIS.INSIGHT.DECOUPLING_${d.level.toUpperCase()}`,
       detailKey: 'ANALYSIS.INSIGHT.DECOUPLING_DETAIL',
       detailParams: { pct: (d.pct >= 0 ? '+' : '') + d.pct.toFixed(1) },
-      tab: 'endurance',
+      section: 'endurance',
       tone: d.level === 'good' ? 'good' : d.level === 'moderate' ? 'watch' : 'poor',
     });
   }
@@ -84,7 +84,7 @@ export function buildInsights(i: InsightInputs): Insight[] {
       titleParams: { count: i.climbs.length },
       detailKey: 'ANALYSIS.INSIGHT.CLIMBS_DETAIL',
       detailParams: { gain: hardest.gainM, grade: hardest.gradePct.toFixed(1) },
-      tab: 'terrain',
+      section: 'terrain',
     });
   }
 
@@ -97,7 +97,7 @@ export function buildInsights(i: InsightInputs): Insight[] {
       titleParams: { window: peak.label, watts: peak.value },
       detailKey: 'ANALYSIS.INSIGHT.PEAK_DETAIL',
       detailParams: { pct: Math.round((peak.value / i.ftp) * 100) },
-      tab: 'power',
+      section: 'power',
     });
   }
   return out.slice(0, 4);

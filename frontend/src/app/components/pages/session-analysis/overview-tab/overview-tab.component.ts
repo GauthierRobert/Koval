@@ -6,7 +6,8 @@ import { SessionZonesStore } from '../session-zones.store';
 import { ZonesPanelComponent } from '../zones-panel/zones-panel.component';
 import { BestEffortsPanelComponent } from '../best-efforts-panel/best-efforts-panel.component';
 import { BestEffort } from '../analysis/overview';
-import { buildInsights, Insight, InsightTab } from '../analysis/insights';
+import { buildInsights, Insight } from '../analysis/insights';
+import { AnalysisSectionId } from '../analysis-sections';
 import { IndexRange } from '../session-chart/session-chart.component';
 
 /**
@@ -30,7 +31,7 @@ export class OverviewTabComponent {
   readonly activeKey = input<string | null>(null);
 
   readonly pinned = output<{ key: string; range: IndexRange }>();
-  readonly tabRequested = output<InsightTab>();
+  readonly sectionRequested = output<AnalysisSectionId>();
   readonly zoneSystemChange = output<string | null>();
 
   readonly distribution = toSignal(this.zones.distribution$, { initialValue: [] });
@@ -62,12 +63,12 @@ export class OverviewTabComponent {
 
   /** Findings about the distribution point at the zones panel right below. */
   openInsight(i: Insight): void {
-    if (i.tab === 'overview') {
+    if (i.section === 'overview') {
       document
         .getElementById('zones-panel')
         ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
     }
-    this.tabRequested.emit(i.tab);
+    this.sectionRequested.emit(i.section);
   }
 }
