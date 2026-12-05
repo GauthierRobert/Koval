@@ -27,48 +27,10 @@
           class="hour__icon"
           width="24"
           height="24"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.75"
-          stroke-linecap="round"
-          stroke-linejoin="round"
+          [appIcon]="weatherIcons[h.kind] ?? 'rain'"
           role="img"
           [attr.aria-label]="'RACE_BRIEFING.WEATHER_' + h.kind.toUpperCase() | translate"
-        >
-          @switch (h.kind) {
-            @case ('clear') {
-              <circle cx="12" cy="12" r="4" />
-              <path
-                d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
-              />
-            }
-            @case ('partly') {
-              <path d="M12 2v2M4.9 4.9l1.4 1.4M20 12h2M19.1 4.9l-1.4 1.4" />
-              <path d="M15.9 13A4 4 0 0 0 8.1 11" />
-              <path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z" />
-            }
-            @case ('cloudy') {
-              <path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9Z" />
-            }
-            @case ('fog') {
-              <path d="M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2" />
-              <path d="M16 17H7M17 21H9" />
-            }
-            @case ('snow') {
-              <path d="M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2" />
-              <path d="M8 15h.01M8 19h.01M12 17h.01M12 21h.01M16 15h.01M16 19h.01" />
-            }
-            @case ('storm') {
-              <path d="M6 16.3A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 .5 9" />
-              <path d="m13 12-3 5h4l-3 5" />
-            }
-            @default {
-              <path d="M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2" />
-              <path d="M16 14v6M8 14v6M12 16v6" />
-            }
-          }
-        </svg>
+        ></svg>
         <span class="hour__temp">{{ h.temperatureC | number: '1.0-0' }}°</span>
         <span class="hour__wind" [title]="'RACE_BRIEFING.WIND_TITLE' | translate">
           {{ h.windSpeedKmh | number: '1.0-0' }} km/h

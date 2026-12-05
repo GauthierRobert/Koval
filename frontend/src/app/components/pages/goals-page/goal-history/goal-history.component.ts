@@ -7,13 +7,15 @@ import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.compon
 import { uiLocale } from '../../../../utils/locale.util';
 import { GoalView, sportIcon } from '../goal-utils';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 const COLLAPSED_COUNT = 4;
 
 /** Past goals, most recent first, with a link to the session recorded on race day. */
 @Component({
   selector: 'app-goal-history',
   standalone: true,
-  imports: [DatePipe, RouterLink, TranslatePipe, SportIconComponent],
+  imports: [IconComponent, DatePipe, RouterLink, TranslatePipe, SportIconComponent],
   templateUrl: './goal-history.component.html',
   styleUrl: './goal-history.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

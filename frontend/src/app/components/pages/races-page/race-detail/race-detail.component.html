@@ -10,17 +10,7 @@
       }
       @if (r.verified) {
         <span class="ui-tag ui-tag--success">
-          <svg
-            width="11"
-            height="11"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="3"
-            aria-hidden="true"
-          >
-            <path d="M20 6 9 17l-5-5" />
-          </svg>
+          <svg appIcon="check" width="11" height="11" stroke-width="3" aria-hidden="true"></svg>
           {{ 'RACES.VERIFIED_BADGE' | translate }}
         </span>
       }
@@ -79,17 +69,7 @@
   <div class="actions">
     @if (inGoals()) {
       <a class="btn-ghost-neutral actions__main" routerLink="/goals">
-        <svg
-          width="14"
-          height="14"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.5"
-          aria-hidden="true"
-        >
-          <path d="M20 6 9 17l-5-5" />
-        </svg>
+        <svg appIcon="check" width="14" height="14" stroke-width="2.5" aria-hidden="true"></svg>
         {{ 'RACES.BTN_IN_GOALS' | translate }}
       </a>
     } @else {
@@ -122,18 +102,7 @@
         [attr.aria-label]="'RACES.BTN_EDIT_RACE_TITLE' | translate"
         [title]="'RACES.BTN_EDIT_RACE_TITLE' | translate"
       >
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          aria-hidden="true"
-        >
-          <path d="M12 20h9" />
-          <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
-        </svg>
+        <svg appIcon="edit" width="16" height="16" stroke-width="2" aria-hidden="true"></svg>
       </button>
     }
   </div>
@@ -212,16 +181,12 @@
         <a class="link" [href]="r.website" target="_blank" rel="noopener">
           {{ 'RACES.WEBSITE' | translate }}
           <svg
+            appIcon="arrow-up-right"
             width="12"
             height="12"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
             stroke-width="2"
             aria-hidden="true"
-          >
-            <path d="M7 17 17 7M8 7h9v9" />
-          </svg>
+          ></svg>
         </a>
       }
     </section>

@@ -5,11 +5,13 @@ import { CountryFacet, SportFacet } from '../../../../services/race.service';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import { raceSportIcon } from '../races-page.utils';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 /** Search box, country picker, filters button and the sport pills above the race list. */
 @Component({
   selector: 'app-race-catalog-toolbar',
   standalone: true,
-  imports: [FormsModule, TranslatePipe, SportIconComponent],
+  imports: [IconComponent, FormsModule, TranslatePipe, SportIconComponent],
   templateUrl: './race-catalog-toolbar.component.html',
   styleUrl: './race-catalog-toolbar.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

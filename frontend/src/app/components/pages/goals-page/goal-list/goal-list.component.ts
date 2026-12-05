@@ -6,11 +6,13 @@ import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.compon
 import { uiLocale } from '../../../../utils/locale.util';
 import { GoalMonthGroup, sportIcon } from '../goal-utils';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 /** Upcoming goals grouped by month; each row opens the goal. */
 @Component({
   selector: 'app-goal-list',
   standalone: true,
-  imports: [DatePipe, TranslatePipe, SportIconComponent],
+  imports: [IconComponent, DatePipe, TranslatePipe, SportIconComponent],
   templateUrl: './goal-list.component.html',
   styleUrl: './goal-list.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -7,6 +7,8 @@ import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.compon
 import { uiLocale } from '../../../../utils/locale.util';
 import { GoalView, preparationProgress, sportIcon } from '../goal-utils';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 const RING_RADIUS = 52;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
@@ -14,7 +16,7 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 @Component({
   selector: 'app-goal-focus-card',
   standalone: true,
-  imports: [DatePipe, RouterLink, TranslatePipe, SportIconComponent],
+  imports: [IconComponent, DatePipe, RouterLink, TranslatePipe, SportIconComponent],
   templateUrl: './goal-focus-card.component.html',
   styleUrl: './goal-focus-card.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

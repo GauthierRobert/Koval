@@ -26,6 +26,8 @@ import { DashboardCardSkeletonComponent } from './dashboard-card-skeleton/dashbo
 import { buildWeekView } from './dashboard-week-strip/week-strip.utils';
 import { FORM_LABEL_KEYS, formSnapshot } from './dashboard-form.utils';
 
+import { IconComponent } from '../../shared/icon/icon.component';
+
 /** Weeks of volume shown by the training-load chart (it plots the last 10). */
 const VOLUME_DAYS = 70;
 
@@ -43,6 +45,7 @@ function firstLoadDone(loading$: Observable<boolean>): Observable<boolean> {
   selector: 'app-dashboard',
   standalone: true,
   imports: [
+    IconComponent,
     AsyncPipe,
     DatePipe,
     TranslatePipe,

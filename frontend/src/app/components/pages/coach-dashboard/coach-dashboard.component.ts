@@ -53,10 +53,13 @@ import {
   toDateKey,
 } from './coach-dashboard.utils';
 
+import { IconComponent } from '../../shared/icon/icon.component';
+
 @Component({
   selector: 'app-coach-dashboard',
   standalone: true,
   imports: [
+    IconComponent,
     CommonModule,
     FormsModule,
     RouterModule,

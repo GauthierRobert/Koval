@@ -13,16 +13,7 @@
       <li class="past">
         <button type="button" class="past__open" (click)="open.emit(v.goal)">
           <span class="past__check" aria-hidden="true">
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.5"
-            >
-              <path d="M20 6 9 17l-5-5" />
-            </svg>
+            <svg appIcon="check" width="14" height="14" stroke-width="2.5" aria-hidden="true"></svg>
           </span>
           <span class="past__body">
             <span class="past__name">{{ v.goal.title }}</span>

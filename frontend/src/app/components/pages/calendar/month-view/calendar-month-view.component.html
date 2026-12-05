@@ -43,9 +43,7 @@
               [title]="'CALENDAR_WEEK.BTN_ADD_TRAINING_TITLE' | translate"
               [attr.aria-label]="'CALENDAR_WEEK.BTN_ADD_TRAINING_TITLE' | translate"
             >
-              <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 5v14M5 12h14" />
-              </svg>
+              <svg appIcon="plus" width="14" height="14" aria-hidden="true"></svg>
             </button>
           </div>
 
@@ -118,9 +116,7 @@
         class="agenda-add"
         (click)="action.emit({ type: 'add', dateKey: d.day.key })"
       >
-        <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 5v14M5 12h14" />
-        </svg>
+        <svg appIcon="plus" width="14" height="14" aria-hidden="true"></svg>
         {{ 'CALENDAR.ADD' | translate }}
       </button>
     </header>

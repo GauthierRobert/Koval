@@ -12,6 +12,8 @@ import { DashboardCardSkeletonComponent } from '../dashboard-card-skeleton/dashb
 import { uiLocale } from '../../../../utils/locale.util';
 import { isSameDay } from '../../../../utils/date.utils';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 export interface ClubRow {
   club: ClubSummary;
   initials: string;
@@ -28,7 +30,7 @@ const LOOKAHEAD_DAYS = 14;
 @Component({
   selector: 'app-dashboard-club-cards',
   standalone: true,
-  imports: [AsyncPipe, RouterLink, TranslatePipe, DashboardCardSkeletonComponent],
+  imports: [IconComponent, AsyncPipe, RouterLink, TranslatePipe, DashboardCardSkeletonComponent],
   templateUrl: './dashboard-club-cards.component.html',
   styleUrl: './dashboard-club-cards.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

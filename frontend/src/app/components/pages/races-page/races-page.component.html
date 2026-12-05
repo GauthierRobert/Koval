@@ -5,17 +5,7 @@
       <p class="page-subtitle">{{ 'RACES.PAGE_SUBTITLE' | translate }}</p>
     </div>
     <button type="button" class="btn-primary" (click)="createPrefill.set('')">
-      <svg
-        width="14"
-        height="14"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2.5"
-        aria-hidden="true"
-      >
-        <path d="M12 5v14M5 12h14" />
-      </svg>
+      <svg appIcon="plus" width="14" height="14" stroke-width="2.5" aria-hidden="true"></svg>
       {{ 'RACES.BTN_CREATE' | translate }}
     </button>
   </header>
@@ -25,18 +15,7 @@
       [title]="'RACES.EMPTY_CATALOG_TITLE' | translate"
       [caption]="'RACES.BROWSE_EMPTY_CATALOG' | translate"
     >
-      <svg
-        icon
-        width="28"
-        height="28"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.5"
-      >
-        <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
-        <path d="M4 22v-7" />
-      </svg>
+      <svg appIcon="flag" width="28" height="28" stroke-width="1.5" icon aria-hidden="true"></svg>
       <button type="button" class="btn-primary" (click)="createPrefill.set('')">
         {{ 'RACES.BTN_CREATE_FIRST' | translate }}
       </button>

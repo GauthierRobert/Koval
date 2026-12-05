@@ -3,13 +3,15 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { BriefingGearGroup } from '../../../../services/race.service';
 import { gearItemId } from '../briefing-utils';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 const STORAGE_PREFIX = 'koval.briefing.gear.';
 
 /** Packing checklist the athlete ticks off; ticks are kept on this device, per race. */
 @Component({
   selector: 'app-briefing-gear',
   standalone: true,
-  imports: [TranslatePipe],
+  imports: [IconComponent, TranslatePipe],
   templateUrl: './briefing-gear.component.html',
   styleUrl: './briefing-gear.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

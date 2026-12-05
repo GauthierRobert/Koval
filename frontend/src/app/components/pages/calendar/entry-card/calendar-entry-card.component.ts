@@ -17,6 +17,8 @@ import { CalendarAction, CalendarDragState } from '../calendar-actions';
 import { CalendarEntry, formatDurationShort, toDateKey } from '../calendar.utils';
 import { buildCardView, CardMenuItem } from './calendar-entry-card.view';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 const SPORT_VARS: Record<string, string> = {
   CYCLING: 'var(--sport-cycling)',
   RUNNING: 'var(--sport-running)',
@@ -31,7 +33,7 @@ const SPORT_VARS: Record<string, string> = {
 @Component({
   selector: 'app-calendar-entry-card',
   standalone: true,
-  imports: [RouterLink, SportIconComponent, TranslatePipe],
+  imports: [IconComponent, RouterLink, SportIconComponent, TranslatePipe],
   templateUrl: './calendar-entry-card.component.html',
   styleUrl: './calendar-entry-card.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

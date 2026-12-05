@@ -6,10 +6,12 @@ import { Group } from '../../../../services/group.service';
 import { MyClubRoleEntry } from '../../../../services/club.service';
 import { Observable } from 'rxjs';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 @Component({
   selector: 'app-athlete-list-sidebar',
   standalone: true,
-  imports: [CommonModule, TranslatePipe],
+  imports: [IconComponent, CommonModule, TranslatePipe],
   templateUrl: './athlete-list-sidebar.component.html',
   styleUrl: './athlete-list-sidebar.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

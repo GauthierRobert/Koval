@@ -14,6 +14,8 @@ import { BriefingWeatherComponent } from './briefing-weather/briefing-weather.co
 import { BriefingZonesComponent } from './briefing-zones/briefing-zones.component';
 import { BriefingGearComponent } from './briefing-gear/briefing-gear.component';
 
+import { IconComponent } from '../../shared/icon/icon.component';
+
 interface BriefingState {
   briefing: RaceBriefing | null;
   error: boolean;
@@ -32,6 +34,7 @@ interface BriefingState {
   selector: 'app-race-briefing',
   standalone: true,
   imports: [
+    IconComponent,
     AsyncPipe,
     DatePipe,
     RouterLink,

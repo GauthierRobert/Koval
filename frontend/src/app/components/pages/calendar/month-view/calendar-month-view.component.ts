@@ -14,6 +14,8 @@ import {
   WeekRowVm,
 } from '../calendar.utils';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 /** Entries shown in a desktop month cell before "+n more". */
 const VISIBLE_PER_CELL = 3;
 
@@ -25,6 +27,7 @@ const VISIBLE_PER_CELL = 3;
   selector: 'app-calendar-month-view',
   standalone: true,
   imports: [
+    IconComponent,
     DatePipe,
     DecimalPipe,
     RouterLink,
