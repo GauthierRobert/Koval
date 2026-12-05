@@ -11,6 +11,7 @@ import {
   NgZone,
   OnChanges,
   OnDestroy,
+  OnInit,
   Output,
   SimpleChanges,
   ViewChild,
@@ -39,8 +40,9 @@ type Phase = 'picking' | 'loading' | 'racing';
 const HUD_INTERVAL_S = 0.1;
 
 /**
- * "Grandma Overtakes You": a 3D ride on hardcoded routes, driven by the home-trainer's
- * live power. Hold the workout target to keep a rocket-powered grandma behind you.
+ * "Ride with grandma": a 3D ride on hardcoded routes, driven by the home-trainer's live power.
+ * Grandma is a riding companion: she stays beside you while you hold the workout target,
+ * rolls ahead and waits when you fade, and lights her rockets to follow you when you overdo it.
  */
 @Component({
   selector: 'app-grandma-game',
@@ -59,7 +61,7 @@ const HUD_INTERVAL_S = 0.1;
   styleUrl: './grandma-game.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class GrandmaGameComponent implements OnChanges, OnDestroy {
+export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
   @Input() targetPower = 0;
   @Input() currentPower = 0;
   @Input() cadence = 0;
@@ -104,6 +106,11 @@ export class GrandmaGameComponent implements OnChanges, OnDestroy {
     this.audio.muted = this.prefs.muted;
   }
 
+  /** Riders who already picked a route go straight back on it; first-timers choose one. */
+  ngOnInit(): void {
+    if (this.prefs.rodeBefore) void this.startRide(this.prefs.mapId);
+  }
+
   ngOnChanges(changes: SimpleChanges): void {
     const block = changes['blockIndex'];
     if (block && !block.firstChange && this.session)
@@ -128,6 +135,7 @@ export class GrandmaGameComponent implements OnChanges, OnDestroy {
   }
 
   async startRide(id: MapId): Promise<void> {
+    this.prefs.rodeBefore = true;
     this.selectRoute(id);
     this.stopRide();
     this.map = findMap(id);
@@ -157,11 +165,6 @@ export class GrandmaGameComponent implements OnChanges, OnDestroy {
 
   closeGame(): void {
     this.gameEnded.emit();
-  }
-
-  rematch(): void {
-    this.session?.rematch();
-    this.refreshHud();
   }
 
   cycleCamera(): void {
@@ -224,7 +227,7 @@ export class GrandmaGameComponent implements OnChanges, OnDestroy {
       targetW: this.targetPower,
       paused: this.paused,
     });
-    this.react(tick);
+    this.react(tick, session);
     const lower = this.view.render(dt, tick, this.prefs.quality);
     if (lower) this.ngZone.run(() => void this.buildScene(lower));
     this.positionBubble();
@@ -237,11 +240,11 @@ export class GrandmaGameComponent implements OnChanges, OnDestroy {
   };
 
   /** Sounds, quotes and toasts for what just happened in the race. */
-  private react(tick: SessionTick): void {
+  private react(tick: SessionTick, session: GameSession): void {
     const t = tick.race.rideSeconds;
-    if (tick.race.justOvertook) {
+    if (tick.race.justRegrouped) {
       this.audio.bell();
-      this.narrator.overtaken(t);
+      this.narrator.regrouped(t);
     }
     if (tick.race.justFinishedLap) {
       this.audio.lap();
@@ -254,7 +257,7 @@ export class GrandmaGameComponent implements OnChanges, OnDestroy {
     const boosting = tick.race.rocket > 0;
     if (boosting && !this.wasBoosting) this.audio.rocket();
     this.wasBoosting = boosting;
-    this.narrator.update(t, tick.race.mood);
+    this.narrator.update(t, tick.race.mood, session.track.gradientAt(tick.race.riderDist));
   }
 
   private refreshHud(): void {
@@ -274,7 +277,7 @@ export class GrandmaGameComponent implements OnChanges, OnDestroy {
     const el = this.bubbleRef?.nativeElement;
     if (!el) return;
     const p = this.view.grandmaHeadOnScreen();
-    if (!p || this.session?.race.gameOver) {
+    if (!p) {
       el.style.visibility = 'hidden';
       return;
     }

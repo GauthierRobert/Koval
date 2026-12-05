@@ -1,18 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
-  gapOf,
   initialRaceState,
-  MAX_GAP,
-  MAX_OVERTAKES,
+  leadOf,
+  MAX_LEAD,
   powerZone,
   RaceState,
   RaceTrack,
   RaceWorld,
-  rematch,
-  START_GAP,
+  SIDE_BY_SIDE,
   stepRace,
 } from './grandma-race';
-import { NO_EFFECTS } from './race-events';
+import { EventEffects, NO_EFFECTS } from './race-events';
 
 const flat = (length = 10_000, gradient = 0): RaceTrack => ({
   length,
@@ -21,11 +19,10 @@ const flat = (length = 10_000, gradient = 0): RaceTrack => ({
   elevationAt: (d) => d * gradient,
 });
 
-const world = (track = flat()): RaceWorld => ({
+const world = (track = flat(), effects: EventEffects = NO_EFFECTS): RaceWorld => ({
   track,
   rider: { massKg: 83, cda: 0.32, crr: 0.004 },
-  grandma: { massKg: 83, cda: 0.32, crr: 0.004 },
-  effects: NO_EFFECTS,
+  effects,
   surfaceAt: () => 1,
 });
 
@@ -66,46 +63,44 @@ describe('stepRace', () => {
     expect(s.climbed).toBeGreaterThan(10);
   });
 
-  it('pulls away from grandma while in the zone and counts zone time', () => {
+  it('keeps grandma side by side while the rider holds the target', () => {
     const s = ride(initialRaceState(), 120, 200);
-    expect(gapOf(s)).toBeGreaterThan(START_GAP);
+    expect(Math.abs(leadOf(s))).toBeLessThanOrEqual(SIDE_BY_SIDE);
     expect(s.inZoneSeconds).toBeGreaterThan(119);
-    expect(s.mood).toBe('cruising');
+    expect(s.togetherSeconds).toBeGreaterThan(119);
+    expect(s.mood).toBe('together');
   });
 
-  it('never lets the rider escape further than MAX_GAP', () => {
-    const s = ride(initialRaceState(), 900, 200);
-    expect(gapOf(s)).toBeLessThanOrEqual(MAX_GAP + 0.01);
+  it('rolls ahead and waits when power fades, never further than MAX_LEAD', () => {
+    const s = ride(initialRaceState(), 120, 100);
+    expect(leadOf(s)).toBeGreaterThan(SIDE_BY_SIDE);
+    expect(leadOf(s)).toBeLessThanOrEqual(MAX_LEAD);
+    expect(s.mood).toBe('waiting');
   });
 
-  it('lets grandma ride past when power fades, then respawns her behind', () => {
-    let s = ride(initialRaceState(), 30, 200);
-    let overtook = false;
-    for (let t = 0; t < 300 && !overtook; t += 0.1) {
-      s = stepRace(s, 0.1, { powerW: 100, targetW: 200, paused: false }, world());
-      overtook = s.justOvertook;
+  it('comes back beside the rider and flags the regroup', () => {
+    let s = ride(initialRaceState(), 60, 100);
+    let regrouped = false;
+    for (let t = 0; t < 60 && !regrouped; t += 0.1) {
+      s = stepRace(s, 0.1, { powerW: 200, targetW: 200, paused: false }, world());
+      regrouped = s.justRegrouped;
     }
-    expect(overtook).toBe(true);
-    expect(s.overtakes).toBe(1);
-    expect(gapOf(s)).toBeGreaterThan(0);
-    expect(s.mood).toBe('chasing');
+    expect(regrouped).toBe(true);
+    expect(Math.abs(leadOf(s))).toBeLessThanOrEqual(SIDE_BY_SIDE);
   });
 
-  it('fires the rockets when the rider goes way over target', () => {
-    const s = ride(initialRaceState(), 5, 300);
+  it('fires the rockets to stay with a rider way over target, never dropping behind', () => {
+    const s = ride(initialRaceState(), 30, 300);
     expect(s.mood).toBe('boosting');
     expect(s.rocket).toBe(1);
+    expect(leadOf(s)).toBeGreaterThan(-SIDE_BY_SIDE);
   });
 
-  it('ends the game after the maximum number of overtakes and supports a rematch', () => {
-    const s = ride(initialRaceState(), 1200, 60);
-    expect(s.overtakes).toBe(MAX_OVERTAKES);
-    expect(s.gameOver).toBe(true);
-    expect(s.mood).toBe('beaten');
-    const again = rematch(s);
-    expect(again.gameOver).toBe(false);
-    expect(again.overtakes).toBe(0);
-    expect(again.riderDist).toBe(s.riderDist);
+  it('only lets a mishap leave her just behind the rider', () => {
+    const puncture = { ...NO_EFFECTS, grandmaPowerFactor: 0 };
+    const s = ride(initialRaceState(), 30, 200, world(flat(), puncture));
+    expect(leadOf(s)).toBeLessThan(0);
+    expect(leadOf(s)).toBeGreaterThanOrEqual(-SIDE_BY_SIDE);
   });
 
   it('freezes while the workout is paused', () => {
@@ -115,11 +110,11 @@ describe('stepRace', () => {
     expect(paused.riderSpeed).toBe(0);
   });
 
-  it('counts laps and keeps the gap across the line', () => {
+  it('counts laps and keeps grandma beside the rider across the line', () => {
     const w = world(flat(500));
     const s = ride(initialRaceState(), 90, 250, w, 250);
     expect(s.lap).toBeGreaterThan(1);
     expect(s.riderDist).toBeLessThan(500);
-    expect(gapOf(s)).toBeGreaterThan(0);
+    expect(Math.abs(leadOf(s))).toBeLessThanOrEqual(SIDE_BY_SIDE);
   });
 });

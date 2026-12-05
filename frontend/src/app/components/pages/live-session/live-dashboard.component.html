@@ -1,7 +1,38 @@
 @if (state$ | async; as state) {
-  <div class="live-container">
-    <div class="top-bar">
-      <div class="workout-title">{{ state.training?.title }}</div>
+  @let gameView = isGameView(state);
+  <div class="live-container" [class.game-view]="gameView">
+    <header class="top-bar">
+      <div class="title-group">
+        <span class="live-dot" [class.paused]="state.isPaused" aria-hidden="true"></span>
+        <div class="title-text">
+          <span class="eyebrow">{{
+            (state.isPaused ? 'LIVE_SESSION.STATUS_PAUSED' : 'LIVE_SESSION.STATUS_LIVE') | translate
+          }}</span>
+          <h1 class="workout-title">{{ state.training?.title }}</h1>
+        </div>
+      </div>
+      <div
+        class="view-switch"
+        role="group"
+        [attr.aria-label]="'LIVE_SESSION.VIEW_LABEL' | translate"
+      >
+        <button
+          type="button"
+          [class.active]="gameView"
+          [attr.aria-pressed]="gameView"
+          (click)="setView('game')"
+        >
+          <span aria-hidden="true">👵</span>{{ 'LIVE_SESSION.VIEW_GRANDMA' | translate }}
+        </button>
+        <button
+          type="button"
+          [class.active]="!gameView"
+          [attr.aria-pressed]="!gameView"
+          (click)="setView('data')"
+        >
+          <span aria-hidden="true">📊</span>{{ 'LIVE_SESSION.VIEW_DATA' | translate }}
+        </button>
+      </div>
       <div class="top-controls">
         <button class="control-btn secondary" (click)="openDevices()">
           {{ 'LIVE_SESSION.BTN_DEVICES' | translate }}
@@ -10,7 +41,7 @@
           {{ 'LIVE_SESSION.STOP_WORKOUT_BTN' | translate }}
         </button>
       </div>
-    </div>
+    </header>
 
     @if (ergState$ | async; as erg) {
       @if (state.isActive && (erg.status === 'suspended' || erg.status === 'error')) {
@@ -26,108 +57,112 @@
       </p>
     }
 
-    <div class="metrics-grid">
-      <!-- Power Block -->
-      <div class="metric-card power-block main-block">
-        <div class="header">
-          <span class="label">{{ 'LIVE_SESSION.METRIC_TARGET' | translate }}</span>
-          <span class="target-value"
-            >{{ calculateIntensityValue(getCurrentTargetIntensity(state), state.training)
-            }}{{ getSportUnit(state.training) }}</span
-          >
-        </div>
-        <div class="main-display">
-          <div class="live-value" [style.color]="getPowerColor(state)">
-            {{ state.training?.sportType === 'CYCLING' ? (metrics$ | async)?.power : '---' }}
-          </div>
-          <div class="unit">{{ getSportLabel(state.training) }}</div>
-        </div>
-        <div class="footer-stats">
-          <div class="stat">
-            <span class="stat-label">{{ 'LIVE_SESSION.STAT_SESS_AVG' | translate }}</span>
-            <span class="stat-value"
-              >{{ state.training?.sportType === 'CYCLING' ? state.averages.power : '---'
+    @if (!gameView) {
+      <div class="metrics-grid">
+        <!-- Power Block -->
+        <div class="metric-card power-block main-block">
+          <div class="header">
+            <span class="label">{{ 'LIVE_SESSION.METRIC_TARGET' | translate }}</span>
+            <span class="target-value"
+              >{{ calculateIntensityValue(getCurrentTargetIntensity(state), state.training)
               }}{{ getSportUnit(state.training) }}</span
             >
           </div>
-          <div class="stat">
-            <span class="stat-label">{{ 'LIVE_SESSION.STAT_BLOCK_AVG' | translate }}</span>
-            <span class="stat-value highlight"
-              >{{
-                state.training?.sportType === 'CYCLING' ? state.currentBlockAverages.power : '---'
-              }}{{ getSportUnit(state.training) }}</span
-            >
+          <div class="main-display">
+            <div class="live-value" [style.color]="getPowerColor(state)">
+              {{ state.training?.sportType === 'CYCLING' ? (metrics$ | async)?.power : '---' }}
+            </div>
+            <div class="unit">{{ getSportLabel(state.training) }}</div>
+          </div>
+          <div class="footer-stats">
+            <div class="stat">
+              <span class="stat-label">{{ 'LIVE_SESSION.STAT_SESS_AVG' | translate }}</span>
+              <span class="stat-value"
+                >{{ state.training?.sportType === 'CYCLING' ? state.averages.power : '---'
+                }}{{ getSportUnit(state.training) }}</span
+              >
+            </div>
+            <div class="stat">
+              <span class="stat-label">{{ 'LIVE_SESSION.STAT_BLOCK_AVG' | translate }}</span>
+              <span class="stat-value highlight"
+                >{{
+                  state.training?.sportType === 'CYCLING'
+                    ? state.currentBlockAverages.power
+                    : '---'
+                }}{{ getSportUnit(state.training) }}</span
+              >
+            </div>
           </div>
         </div>
-      </div>
 
-      <!-- Cadence Block -->
-      <div class="metric-card secondary-block">
-        <div class="header">
-          <span class="label">{{ 'LIVE_SESSION.METRIC_CADENCE' | translate }}</span>
-        </div>
-        <div class="main-display">
-          <div class="value">{{ (metrics$ | async)?.cadence }}</div>
-          <div class="unit">RPM</div>
-        </div>
-        <div class="footer-stats">
-          <div class="stat">
-            <span class="stat-label">{{ 'LIVE_SESSION.STAT_SESS' | translate }}</span>
-            <span class="stat-value">{{ state.averages.cadence }}</span>
+        <!-- Cadence Block -->
+        <div class="metric-card secondary-block">
+          <div class="header">
+            <span class="label">{{ 'LIVE_SESSION.METRIC_CADENCE' | translate }}</span>
           </div>
-          <div class="stat">
-            <span class="stat-label">{{ 'LIVE_SESSION.STAT_BLOCK' | translate }}</span>
-            <span class="stat-value highlight">{{ state.currentBlockAverages.cadence }}</span>
+          <div class="main-display">
+            <div class="value">{{ (metrics$ | async)?.cadence }}</div>
+            <div class="unit">RPM</div>
+          </div>
+          <div class="footer-stats">
+            <div class="stat">
+              <span class="stat-label">{{ 'LIVE_SESSION.STAT_SESS' | translate }}</span>
+              <span class="stat-value">{{ state.averages.cadence }}</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">{{ 'LIVE_SESSION.STAT_BLOCK' | translate }}</span>
+              <span class="stat-value highlight">{{ state.currentBlockAverages.cadence }}</span>
+            </div>
           </div>
         </div>
-      </div>
 
-      <!-- Heart Rate Block -->
-      <div class="metric-card secondary-block">
-        <div class="header">
-          <span class="label">{{ 'LIVE_SESSION.METRIC_HEART_RATE' | translate }}</span>
-        </div>
-        <div class="main-display">
-          <div class="value hr">{{ (metrics$ | async)?.heartRate || '--' }}</div>
-          <div class="unit">BPM</div>
-        </div>
-        <div class="footer-stats">
-          <div class="stat">
-            <span class="stat-label">{{ 'LIVE_SESSION.STAT_SESS' | translate }}</span>
-            <span class="stat-value">{{ state.averages.heartRate }}</span>
+        <!-- Heart Rate Block -->
+        <div class="metric-card secondary-block">
+          <div class="header">
+            <span class="label">{{ 'LIVE_SESSION.METRIC_HEART_RATE' | translate }}</span>
           </div>
-          <div class="stat">
-            <span class="stat-label">{{ 'LIVE_SESSION.STAT_BLOCK' | translate }}</span>
-            <span class="stat-value highlight">{{ state.currentBlockAverages.heartRate }}</span>
+          <div class="main-display">
+            <div class="value hr">{{ (metrics$ | async)?.heartRate || '--' }}</div>
+            <div class="unit">BPM</div>
+          </div>
+          <div class="footer-stats">
+            <div class="stat">
+              <span class="stat-label">{{ 'LIVE_SESSION.STAT_SESS' | translate }}</span>
+              <span class="stat-value">{{ state.averages.heartRate }}</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">{{ 'LIVE_SESSION.STAT_BLOCK' | translate }}</span>
+              <span class="stat-value highlight">{{ state.currentBlockAverages.heartRate }}</span>
+            </div>
           </div>
         </div>
-      </div>
 
-      <!-- Speed Block -->
-      <div class="metric-card secondary-block">
-        <div class="header">
-          <span class="label">{{ 'LIVE_SESSION.METRIC_SPEED' | translate }}</span>
-        </div>
-        <div class="main-display">
-          <div class="value">
-            {{ $safeNavigationMigration((metrics$ | async)?.speed) | number: '1.1-1' }}
+        <!-- Speed Block -->
+        <div class="metric-card secondary-block">
+          <div class="header">
+            <span class="label">{{ 'LIVE_SESSION.METRIC_SPEED' | translate }}</span>
           </div>
-          <div class="unit">{{ 'LIVE_SESSION.METRIC_SPEED_UNIT' | translate }}</div>
-        </div>
-        <div class="footer-stats">
-          <div class="stat">
-            <span class="stat-label">{{ 'LIVE_SESSION.STAT_SESS' | translate }}</span>
-            <span class="stat-value">{{ state.averages.speed | number: '1.1-1' }}</span>
+          <div class="main-display">
+            <div class="value">
+              {{ $safeNavigationMigration((metrics$ | async)?.speed) | number: '1.1-1' }}
+            </div>
+            <div class="unit">{{ 'LIVE_SESSION.METRIC_SPEED_UNIT' | translate }}</div>
           </div>
-          <div class="stat">
-            <span class="stat-label">{{ 'LIVE_SESSION.STAT_BLOCK' | translate }}</span>
-            <span class="stat-value highlight">{{
-              state.currentBlockAverages.speed | number: '1.1-1'
-            }}</span>
+          <div class="footer-stats">
+            <div class="stat">
+              <span class="stat-label">{{ 'LIVE_SESSION.STAT_SESS' | translate }}</span>
+              <span class="stat-value">{{ state.averages.speed | number: '1.1-1' }}</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">{{ 'LIVE_SESSION.STAT_BLOCK' | translate }}</span>
+              <span class="stat-value highlight">{{
+                state.currentBlockAverages.speed | number: '1.1-1'
+              }}</span>
+            </div>
           </div>
         </div>
       </div>
-    </div>
+    }
 
     <!-- Progress Section -->
     <div class="progress-section">
@@ -156,8 +191,8 @@
 
     <!-- Live Graph or Game -->
     <div class="graph-area">
-      <canvas #canvas [hidden]="showGame"></canvas>
-      @if (showGame && (metrics$ | async); as metrics) {
+      <canvas #canvas [hidden]="gameView"></canvas>
+      @if (gameView && (metrics$ | async); as metrics) {
         <app-grandma-game
           [targetPower]="getTargetPower(state)"
           [currentPower]="metrics.power"
@@ -168,7 +203,7 @@
           [blockLabel]="state.flatBlocks[state.currentBlockIndex]?.label ?? ''"
           [blockRemainingSeconds]="state.remainingBlockSeconds"
           [nextBlockLabel]="state.flatBlocks[state.currentBlockIndex + 1]?.label ?? ''"
-          (gameEnded)="showGame = false"
+          (gameEnded)="setView('data')"
         />
       }
     </div>
@@ -180,13 +215,6 @@
           isPipActive
             ? ('LIVE_SESSION.BTN_CLOSE_POP_OUT' | translate)
             : ('LIVE_SESSION.BTN_POP_OUT_METRICS' | translate)
-        }}
-      </button>
-      <button class="control-btn secondary" (click)="toggleGame()">
-        {{
-          showGame
-            ? ('LIVE_SESSION.BTN_HIDE_GAME' | translate)
-            : ('LIVE_SESSION.BTN_START_MINI_GAME' | translate)
         }}
       </button>
       <button class="control-btn secondary" (click)="skipBlock()">

@@ -82,28 +82,53 @@ function canvasTexture(w: number, h: number, draw: (ctx: CanvasRenderingContext2
   return t;
 }
 
-/** Team jersey wrapped around the torso capsule (u = around, v = up). */
-export function jerseyTexture(main: string, panel: string, band: string): THREE.CanvasTexture {
+/**
+ * Modern race kit wrapped around the torso capsule (v = up): dark shoulder yoke, a white
+ * pinstripe, then a warm gradient body with a darker hem, and faint diagonal sublimation lines.
+ */
+export function kitTexture(yoke: string, top: string, bottom: string): THREE.CanvasTexture {
   return canvasTexture(256, 256, (ctx) => {
-    ctx.fillStyle = main;
+    const body = ctx.createLinearGradient(0, 70, 0, 256);
+    body.addColorStop(0, top);
+    body.addColorStop(1, bottom);
+    ctx.fillStyle = body;
     ctx.fillRect(0, 0, 256, 256);
-    // Side panels.
-    ctx.fillStyle = panel;
-    ctx.fillRect(48, 0, 36, 256);
-    ctx.fillRect(172, 0, 36, 256);
-    // Chest band and collar.
-    ctx.fillStyle = band;
-    ctx.fillRect(0, 70, 256, 18);
-    ctx.fillStyle = panel;
-    ctx.fillRect(0, 0, 256, 14);
-    // Zip.
-    ctx.fillStyle = 'rgba(0,0,0,0.25)';
-    ctx.fillRect(126, 0, 4, 256);
-    // Subtle fabric weave.
-    for (let i = 0; i < 4000; i++) {
-      ctx.fillStyle = `rgba(255,255,255,${Math.random() * 0.05})`;
+    ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+    ctx.lineWidth = 10;
+    for (let x = -256; x < 256; x += 34) {
+      ctx.beginPath();
+      ctx.moveTo(x, 256);
+      ctx.lineTo(x + 256, 0);
+      ctx.stroke();
+    }
+    ctx.fillStyle = yoke;
+    ctx.fillRect(0, 0, 256, 62);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 62, 256, 5);
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.fillRect(0, 236, 256, 20);
+    for (let i = 0; i < 3000; i++) {
+      ctx.fillStyle = `rgba(255,255,255,${Math.random() * 0.04})`;
       ctx.fillRect(Math.random() * 256, Math.random() * 256, 1, 2);
     }
+  });
+}
+
+/** Race number pinned on the back of the jersey. */
+export function bibTexture(label: string, number: string, accent: string): THREE.CanvasTexture {
+  return canvasTexture(128, 96, (ctx) => {
+    ctx.fillStyle = '#f7f7f4';
+    ctx.fillRect(0, 0, 128, 96);
+    ctx.fillStyle = accent;
+    ctx.fillRect(0, 0, 128, 20);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 15px Inter, Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, 64, 11);
+    ctx.fillStyle = '#14161b';
+    ctx.font = 'bold 58px Inter, Arial, sans-serif';
+    ctx.fillText(number, 64, 60);
   });
 }
 

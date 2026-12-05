@@ -64,13 +64,15 @@
   position: absolute;
   top: 0;
   left: 0;
-  max-width: 240px;
-  padding: var(--space-xs) var(--space-sm);
-  border-radius: var(--radius-md);
+  max-width: 260px;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-lg);
   background: var(--text-color);
   color: var(--bg-color);
+  box-shadow: var(--shadow-lg);
   font-size: var(--text-sm);
   font-weight: 600;
+  line-height: 1.35;
   text-align: center;
   pointer-events: none;
   visibility: hidden;
@@ -92,13 +94,13 @@
 .minimap-card {
   position: absolute;
   right: var(--space-sm);
-  top: 116px;
-  width: 190px;
+  top: 148px;
+  width: 230px;
   padding: var(--space-xs);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   background: var(--overlay-backdrop);
   border: 1px solid var(--glass-border);
-  backdrop-filter: blur(8px);
+  backdrop-filter: blur(12px);
   z-index: 2;
 }
 
@@ -135,39 +137,21 @@
   inset: 0;
   display: grid;
   place-items: center;
-  background: var(--overlay-backdrop);
-  color: var(--text-color);
-  font-size: var(--text-2xl);
-  font-weight: 800;
+  background: color-mix(in srgb, var(--bg-color) 35%, transparent);
+  backdrop-filter: grayscale(0.6);
   pointer-events: none;
   z-index: 2;
 }
 
-.game-overlay {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-sm);
-  padding: var(--space-lg);
-  text-align: center;
-  background: var(--overlay-backdrop);
-  backdrop-filter: blur(6px);
+.paused-pill {
+  padding: var(--space-sm) var(--space-lg);
+  border-radius: var(--radius-pill, 999px);
+  background: color-mix(in srgb, var(--bg-color) 80%, transparent);
+  border: 1px solid var(--glass-border);
   color: var(--text-color);
-  z-index: 4;
-}
-
-.overlay-emoji {
-  font-size: 3rem;
-}
-
-.overlay-actions {
-  display: flex;
-  gap: var(--space-sm);
-  flex-wrap: wrap;
-  justify-content: center;
+  font-size: var(--text-xl);
+  font-weight: 700;
+  box-shadow: var(--shadow-lg);
 }
 
 @keyframes ride {
@@ -178,8 +162,8 @@
 
 @media (max-width: 768px) {
   .minimap-card {
-    width: 150px;
-    top: 116px;
+    width: 170px;
+    top: 136px;
   }
 
   .menu-dock {
@@ -193,7 +177,7 @@
   }
 
   .profile-card {
-    width: calc(100vw - 2 * var(--space-lg));
+    width: calc(100cqw - 2 * var(--space-sm));
   }
 
   .bottom-dock {
@@ -213,7 +197,7 @@
 }
 
 /* A short embedded viewport has no room for the minimap between the HUD and the toolbar. */
-@container game (max-height: 460px) {
+@container game (max-height: 520px) {
   .minimap-card {
     display: none;
   }

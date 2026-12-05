@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import {
   blobShadow,
-  jerseyTexture,
+  bibTexture,
+  kitTexture,
   knitTexture,
   Limb,
   solveTwoBone,
@@ -77,12 +78,17 @@ export abstract class BikeRig {
     },
     torsoLength: number,
     torsoRadius: number,
+    /** Start/end radii of the leg segments (athletes get proper thighs and calves). */
+    legRadii: { thigh: [number, number]; shin: [number, number] } = {
+      thigh: [0.075, 0.056],
+      shin: [0.054, 0.038],
+    },
   ) {
     this.bike = bike;
     this.root.add(bike.root, blobShadow(shadowTexture()));
     const side = [0, 1];
-    this.thighs = side.map(() => new Limb(spec.thigh, 0.075, 0.056, mats.thigh));
-    this.shins = side.map(() => new Limb(spec.shin, 0.054, 0.038, mats.shin));
+    this.thighs = side.map(() => new Limb(spec.thigh, ...legRadii.thigh, mats.thigh));
+    this.shins = side.map(() => new Limb(spec.shin, ...legRadii.shin, mats.shin));
     this.upperArms = side.map(() => new Limb(spec.upperArm, 0.05, 0.042, mats.upperArm));
     this.forearms = side.map(() => new Limb(spec.forearm, 0.04, 0.032, mats.forearm, false));
     this.shoes = side.map(() => {
@@ -198,6 +204,11 @@ function bikeMaterials(paint: number, accent: number, roughPaint = 0.32): Materi
   };
 }
 
+export interface RiderPose extends PoseInput {
+  /** -1..1: turn the head towards a companion on the left (+) or right (-). */
+  glance?: number;
+}
+
 export class RiderRig extends BikeRig {
   protected readonly neckOffset = v3(0, 0.1, -0.1);
   private readonly knees: THREE.Mesh[];
@@ -205,19 +216,20 @@ export class RiderRig extends BikeRig {
   private stand = 0;
 
   constructor() {
-    const skin = standard(0xd9a27a, 0.55);
-    const bibs = standard(0x15171c, 0.45, 0.05);
-    const jersey = standard(0xffffff, 0.62, 0, {
-      map: jerseyTexture('#ff8a00', '#1d2433', '#ffffff'),
+    const skin = standard(0xd29a72, 0.55);
+    const bibs = standard(0x111318, 0.42, 0.05);
+    const navy = standard(0x1a2233, 0.6);
+    const jersey = standard(0xffffff, 0.58, 0, {
+      map: kitTexture('#1a2233', '#ff8a1f', '#e2471b'),
     });
     const white = standard(0xf4f4f2, 0.4);
     super(
-      roadBike(bikeMaterials(0x1e3a5f, 0x22c55e)),
+      roadBike({ ...bikeMaterials(0x15171c, 0xff7a1a, 0.5), paint: standard(0x15171c, 0.5, 0.5) }),
       { thigh: 0.45, shin: 0.45, upperArm: 0.3, forearm: 0.29, hipHalf: 0.09, shoulderHalf: 0.17 },
       {
         thigh: bibs,
         shin: skin,
-        upperArm: jersey,
+        upperArm: navy,
         forearm: skin,
         torso: jersey,
         skin,
@@ -226,34 +238,117 @@ export class RiderRig extends BikeRig {
       },
       0.4,
       0.13,
+      { thigh: [0.082, 0.06], shin: [0.06, 0.036] },
     );
-    this.knees = [0, 1].map(() => new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 8), skin));
-    this.socks = [0, 1].map(() => new Limb(0.09, 0.042, 0.046, white, false));
+    this.knees = [0, 1].map(() => new THREE.Mesh(new THREE.SphereGeometry(0.058, 12, 8), skin));
+    this.socks = [0, 1].map(() => new Limb(0.1, 0.04, 0.045, white, false));
+    const sockBand = standard(0xff7a1a, 0.5);
+    this.socks.forEach((s) => {
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.046, 0.018, 14), sockBand);
+      band.position.y = 0.075;
+      s.mesh.add(band);
+    });
     this.root.add(...this.knees, ...this.socks.map((s) => s.mesh));
+    this.dressTorso();
+    this.dressShoes();
+    this.buildHead(skin);
+  }
 
-    // Head: skull, aero helmet with stripe, wrap-around shades.
-    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.098, 20, 14), skin);
-    skull.scale.set(0.92, 1, 1.05);
-    const helmet = new THREE.Mesh(
-      new THREE.SphereGeometry(0.122, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.56),
-      standard(0xf7f7f7, 0.35, 0.1),
+  /** Bib number and the three rear pockets, on the back (+Z) of the jersey. */
+  private dressTorso(): void {
+    const bib = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.15, 0.11),
+      standard(0xffffff, 0.7, 0, { map: bibTexture('KOVAL', '42', '#e2471b') }),
     );
-    helmet.scale.set(1, 0.92, 1.3);
-    helmet.position.set(0, 0.02, 0.02);
-    helmet.rotation.x = -0.25;
+    bib.position.set(0, 0.24, 0.117);
+    bib.rotation.x = -0.12;
+    const pocketMat = standard(0xd93f17, 0.6);
+    const pockets = [-1, 0, 1].map((i) => {
+      const p = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.07, 0.02), pocketMat);
+      p.position.set(i * 0.085, 0.02, 0.105 - Math.abs(i) * 0.02);
+      p.rotation.y = i * 0.35;
+      return p;
+    });
+    this.torso.mesh.add(bib, ...pockets);
+  }
+
+  /** Two-tone road shoes: white upper, carbon sole, a little retention dial. */
+  private dressShoes(): void {
+    const sole = standard(0x1b1d22, 0.35, 0.4);
+    const dial = standard(0xff7a1a, 0.4, 0.2);
+    this.shoes.forEach((shoe) => {
+      const s = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.24, 0.022), sole);
+      s.position.z = 0.032;
+      const d = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.012, 12), dial);
+      d.position.set(0, -0.02, -0.04);
+      d.rotation.x = Math.PI / 2;
+      shoe.add(s, d);
+    });
+  }
+
+  /** Skull with ears and nose, vented road helmet with straps, mirrored wrap-around shades. */
+  private buildHead(skin: THREE.Material): void {
+    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.098, 22, 16), skin);
+    skull.scale.set(0.9, 1, 1.05);
+    const jaw = new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 10), skin);
+    jaw.scale.set(1, 0.75, 1);
+    jaw.position.set(0, -0.05, -0.03);
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.04, 8), skin);
+    nose.rotation.x = -Math.PI / 2;
+    nose.position.set(0, -0.012, -0.108);
+    const ears = [-1, 1].map((s) => {
+      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), skin);
+      ear.scale.set(0.45, 1, 0.8);
+      ear.position.set(s * 0.088, -0.005, 0.005);
+      return ear;
+    });
+
+    const shell = standard(0xf5f6f7, 0.3, 0.15);
+    const helmet = new THREE.Mesh(
+      new THREE.SphereGeometry(0.123, 28, 14, 0, Math.PI * 2, 0, Math.PI * 0.55),
+      shell,
+    );
+    helmet.scale.set(1, 0.9, 1.28);
+    helmet.position.set(0, 0.025, 0.02);
+    helmet.rotation.x = -0.22;
+    const vent = standard(0x15171c, 0.6);
+    const vents = [-0.055, 0, 0.055].map((x) => {
+      const v = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.1, 4, 8), vent);
+      v.rotation.x = Math.PI / 2 - 0.3;
+      v.position.set(x, 0.135 - Math.abs(x) * 0.4, 0.0);
+      return v;
+    });
     const stripe = new THREE.Mesh(
-      new THREE.SphereGeometry(0.124, 24, 12, Math.PI * 0.92, Math.PI * 0.16, 0, Math.PI * 0.5),
-      standard(0xff8a00, 0.4),
+      new THREE.SphereGeometry(0.125, 28, 12, Math.PI * 0.94, Math.PI * 0.12, 0, Math.PI * 0.5),
+      standard(0xff7a1a, 0.4),
     );
     stripe.scale.copy(helmet.scale);
     stripe.position.copy(helmet.position);
     stripe.rotation.copy(helmet.rotation);
-    const shades = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.1, 0.1, 0.04, 24, 1, true, Math.PI * 0.62, Math.PI * 0.76),
-      standard(0x10131a, 0.22, 0.9, { side: THREE.DoubleSide, envMapIntensity: 1.6 }),
+    const strapMat = standard(0x15171c, 0.7);
+    const straps = [-1, 1].map((s) => {
+      const strap = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.11, 5), strapMat);
+      strap.position.set(s * 0.082, -0.04, -0.01);
+      strap.rotation.z = s * 0.12;
+      return strap;
+    });
+
+    const frame = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.102, 0.102, 0.012, 28, 1, true, Math.PI * 0.6, Math.PI * 0.8),
+      standard(0xffffff, 0.35, 0, { side: THREE.DoubleSide }),
     );
-    shades.position.set(0, 0.005, -0.012);
-    this.head.add(skull, helmet, stripe, shades);
+    frame.position.set(0, 0.03, -0.012);
+    const lens = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.101, 0.098, 0.045, 28, 1, true, Math.PI * 0.62, Math.PI * 0.76),
+      standard(0x3b2bd8, 0.12, 1, {
+        side: THREE.DoubleSide,
+        emissive: 0x1a0f5c,
+        emissiveIntensity: 0.4,
+        envMapIntensity: 2,
+      }),
+    );
+    lens.position.set(0, 0.002, -0.014);
+    this.head.add(skull, jaw, nose, ...ears, helmet, ...vents, stripe, ...straps, frame, lens);
   }
 
   protected override onLeg(
@@ -263,12 +358,12 @@ export class RiderRig extends BikeRig {
     ankle: THREE.Vector3,
   ): void {
     this.knees[i].position.copy(knee);
-    const up = knee.clone().sub(ankle).normalize().multiplyScalar(0.09).add(ankle);
+    const up = knee.clone().sub(ankle).normalize().multiplyScalar(0.1).add(ankle);
     this.socks[i].point(ankle, up);
   }
 
   /** Climbs steeper than ~7% make the rider stand and rock the bike ("en danseuse"). */
-  pose(input: PoseInput): void {
+  pose(input: RiderPose): void {
     const stopped = this.spin(input);
     const target = input.gradient > 0.07 && !stopped ? 1 : 0;
     this.stand = THREE.MathUtils.damp(this.stand, target, 4, input.dt);
@@ -285,13 +380,17 @@ export class RiderRig extends BikeRig {
     this.handTargets[1].set(-g.x, g.y, g.z);
     this.root.rotation.z = s * sway * 0.13;
     this.solveBody();
-    this.head.rotation.set(-0.15 - s * 0.1, 0, -this.root.rotation.z * 0.6);
+    const glance = (input.glance ?? 0) * (1 - s);
+    this.head.rotation.set(-0.15 - s * 0.1, glance * 0.55, -this.root.rotation.z * 0.6);
   }
 }
 
 export interface GrandmaPose extends PoseInput {
   rocket: number;
+  /** Riding ahead: she looks back over her shoulder and waves you on. */
   waving: boolean;
+  /** Side by side: she turns to you while she talks, with a little nod. */
+  chatting: boolean;
   selfie: boolean;
   hasBaguette: boolean;
   catInBasket: boolean;
@@ -557,12 +656,12 @@ export class GrandmaRig extends BikeRig {
     this.shoulder.set(0, 1.49 + bob + shake, 0.16);
     const g = this.bike.geometry.grip;
     this.handTargets[0].set(g.x, g.y, g.z);
+    // You ride on her right: she waves with her right hand, selfies with her left.
+    this.handTargets[1].set(-g.x, g.y, g.z);
     if (input.selfie) {
       this.handTargets[1].set(-0.32, 1.82, 0.42);
     } else if (input.waving) {
-      this.handTargets[1].set(-0.42 + Math.sin(input.time * 9) * 0.06, 1.92, 0.12);
-    } else {
-      this.handTargets[1].set(-g.x, g.y, g.z);
+      this.handTargets[0].set(0.42 + Math.sin(input.time * 9) * 0.06, 1.92, 0.12);
     }
     this.solveBody();
 
@@ -578,11 +677,15 @@ export class GrandmaRig extends BikeRig {
         .normalize(),
     );
 
-    this.head.rotation.set(
-      0.05,
-      input.selfie ? 0.9 : input.waving ? 0.6 : Math.sin(input.time * 0.7) * 0.12,
-      0,
-    );
+    const nod = input.chatting ? Math.max(0, Math.sin(input.time * 3.1)) * 0.08 : 0;
+    const yaw = input.selfie
+      ? 0.9
+      : input.waving
+        ? -1.25
+        : input.chatting
+          ? -0.5 + Math.sin(input.time * 1.3) * 0.12
+          : Math.sin(input.time * 0.7) * 0.12;
+    this.head.rotation.set(0.05 + nod, yaw, 0);
     this.phone.visible = input.selfie;
     if (input.selfie) {
       this.phone.position.copy(this.hands[1].position).add(v3(0, 0.05, -0.02));

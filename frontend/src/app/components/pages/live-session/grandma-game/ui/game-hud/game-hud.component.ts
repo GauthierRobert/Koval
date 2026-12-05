@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { HudSnapshot } from '../../engine/game-session';
-import { MAX_GAP, MAX_OVERTAKES } from '../../engine/grandma-race';
+import { MAX_LEAD } from '../../engine/grandma-race';
 import { formatTimeMS } from '../../../../../shared/format/format.utils';
 
 export interface GameToast {
@@ -15,9 +15,9 @@ export interface GameToast {
 const GAUGE_SPAN = 1.5;
 
 /**
- * Race overlay in three bands, like a broadcast: the power panel (top left), the ride
- * stat strip (top centre), the race board (top right) and the duel bar (bottom centre)
- * that shows where grandma is relative to you.
+ * Ride overlay, like a broadcast: the power panel (top left) with a coaching chip, the ride
+ * stat strip (top centre) and the companion card (top right) that tells where grandma rides
+ * and how long you have ridden side by side.
  */
 @Component({
   selector: 'app-game-hud',
@@ -35,22 +35,27 @@ export class GameHudComponent {
   @Input() heartRate = 0;
   @Input() toast: GameToast | null = null;
 
-  readonly overtakeSlots = Array.from({ length: MAX_OVERTAKES }, (_, i) => i);
   readonly bandStart = (0.95 / GAUGE_SPAN) * 100;
   readonly bandWidth = ((1.15 - 0.95) / GAUGE_SPAN) * 100;
   readonly closeStart = (0.85 / GAUGE_SPAN) * 100;
   readonly closeWidth = ((0.95 - 0.85) / GAUGE_SPAN) * 100;
 
-  get inZone(): string {
-    return formatTimeMS(Math.floor(this.hud.inZoneSeconds));
-  }
-
   get rideTime(): string {
     return formatTimeMS(Math.floor(this.hud.rideSeconds));
   }
 
-  get absGap(): number {
-    return Math.abs(this.hud.gap);
+  get togetherTime(): string {
+    return formatTimeMS(Math.floor(this.hud.togetherSeconds));
+  }
+
+  /** Share of the ride spent side by side, in percent. */
+  get togetherShare(): number {
+    if (this.hud.rideSeconds < 1) return 100;
+    return Math.round((this.hud.togetherSeconds / this.hud.rideSeconds) * 100);
+  }
+
+  get leadMetres(): number {
+    return Math.max(0, Math.round(this.hud.lead));
   }
 
   /** Needle position on the power gauge, in percent of its width. */
@@ -59,9 +64,9 @@ export class GameHudComponent {
     return Math.min(100, (this.currentPower / this.targetPower / GAUGE_SPAN) * 100);
   }
 
-  /** Grandma's marker on the duel bar: centre is level, left is behind you. */
+  /** Grandma's marker on the proximity bar: beside you on the left, ahead to the right. */
   get grandmaPct(): number {
-    const g = Math.max(-MAX_GAP, Math.min(MAX_GAP, this.hud.gap));
-    return 50 - (g / MAX_GAP) * 46;
+    const lead = Math.max(0, Math.min(MAX_LEAD, this.hud.lead));
+    return 26 + (lead / MAX_LEAD) * 64;
   }
 }
