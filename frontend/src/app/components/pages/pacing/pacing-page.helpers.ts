@@ -1,52 +1,77 @@
 import { TranslateService } from '@ngx-translate/core';
 import { Race } from '../../../services/race.service';
 import {
+  AthleteProfile,
   PacingPlanResponse,
   PacingSegment,
   RouteCoordinate,
 } from '../../../services/pacing.service';
+import { GpxCourse } from './gpx-course.util';
+
+export function needsSwim(discipline: string): boolean {
+  return discipline === 'SWIM' || discipline === 'TRIATHLON';
+}
+
+export function needsBike(discipline: string): boolean {
+  return discipline === 'BIKE' || discipline === 'TRIATHLON';
+}
+
+export function needsRun(discipline: string): boolean {
+  return discipline === 'RUN' || discipline === 'TRIATHLON';
+}
+
+/** "m:ss" from seconds, or null when there is nothing to show. */
+export function formatMinSec(seconds: number | null | undefined): string | null {
+  if (!seconds || seconds <= 0) return null;
+  const s = Math.round(seconds);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+export function targetPowerWatts(ftp: number | undefined, pct: number | null): number | null {
+  return pct && ftp ? Math.round((ftp * pct) / 100) : null;
+}
+
+export function targetPaceSec(thresholdSec: number | undefined, pct: number | null): number | null {
+  return pct && thresholdSec ? Math.round((thresholdSec * pct) / 100) : null;
+}
+
+/** Profile sent to the engine: absolute targets recomputed from the % inputs. */
+export function withTargets(
+  profile: AthleteProfile,
+  powerPct: number | null,
+  pacePct: number | null,
+): AthleteProfile {
+  return {
+    ...profile,
+    targetPowerWatts: targetPowerWatts(profile.ftp, powerPct) ?? undefined,
+    targetPaceSecPerKm: targetPaceSec(profile.thresholdPaceSec, pacePct) ?? undefined,
+  };
+}
 
 export interface GenerateBlockedInput {
   discipline: string;
   linkedRace: Race | null;
-  bikeGpxFile: File | null;
-  runGpxFile: File | null;
-  gpxFile: File | null;
+  bikeCourse: GpxCourse | null;
+  runCourse: GpxCourse | null;
 }
 
 export function generateBlockedReason(
   input: GenerateBlockedInput,
   translate: TranslateService,
 ): string | null {
-  const { discipline, linkedRace, bikeGpxFile, runGpxFile, gpxFile } = input;
+  const { discipline, linkedRace } = input;
+  const hasBike = linkedRace ? !!linkedRace.hasBikeGpx : !!input.bikeCourse;
+  const hasRun = linkedRace ? !!linkedRace.hasRunGpx : !!input.runCourse;
 
-  if (linkedRace) {
-    if (discipline === 'SWIM') return null;
-    if (discipline === 'TRIATHLON') {
-      const missing: string[] = [];
-      if (!linkedRace.hasBikeGpx) missing.push(translate.instant('PACING.GPX_INDICATOR_BIKE'));
-      if (!linkedRace.hasRunGpx) missing.push(translate.instant('PACING.GPX_INDICATOR_RUN'));
-      return missing.length
-        ? translate.instant('PACING.BLOCKED_RACE_MISSING_MULTI', { missing: missing.join(' + ') })
-        : null;
-    }
-    if (discipline === 'BIKE') {
-      return linkedRace.hasBikeGpx ? null : translate.instant('PACING.BLOCKED_RACE_MISSING_BIKE');
-    }
-    if (discipline === 'RUN') {
-      return linkedRace.hasRunGpx ? null : translate.instant('PACING.BLOCKED_RACE_MISSING_RUN');
-    }
-  }
-  if (discipline === 'SWIM') return null;
-  if (discipline === 'TRIATHLON') {
-    const missing: string[] = [];
-    if (!bikeGpxFile) missing.push(translate.instant('PACING.GPX_INDICATOR_BIKE'));
-    if (!runGpxFile) missing.push(translate.instant('PACING.GPX_INDICATOR_RUN'));
-    return missing.length
-      ? translate.instant('PACING.ERROR_UPLOAD_BIKE_RUN', { missing: missing.join(' + ') })
-      : null;
-  }
-  return gpxFile ? null : translate.instant('PACING.ERROR_UPLOAD_REQUIRED');
+  const missing: string[] = [];
+  if (needsBike(discipline) && !hasBike)
+    missing.push(translate.instant('PACING.GPX_INDICATOR_BIKE'));
+  if (needsRun(discipline) && !hasRun) missing.push(translate.instant('PACING.GPX_INDICATOR_RUN'));
+  if (!missing.length) return null;
+  return translate.instant(
+    linkedRace ? 'PACING.BLOCKED_RACE_MISSING_MULTI' : 'PACING.ERROR_UPLOAD_BIKE_RUN',
+    { missing: missing.join(' + ') },
+  );
 }
 
 export function disciplineFromRaceSport(sport: string | undefined): string | null {

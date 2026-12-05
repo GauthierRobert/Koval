@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, expectNoHorizontalOverflow, resetMockApi, test } from './fixtures';
 
@@ -7,7 +8,11 @@ const NICE_GPX = path.join(__dirname, '../../backend/src/test/resources/gpx/IM 7
 test.describe('pacing plan', () => {
   test.beforeEach(() => resetMockApi());
 
-  test('generates a bike plan and explores it by terrain section', async ({ page, problems, isMobile }) => {
+  test('generates a bike plan and explores it by terrain section', async ({
+    page,
+    problems,
+    isMobile,
+  }) => {
     await page.goto('/pacing');
     const bike = page.locator('.disc-pill', { hasText: 'Bike' });
     await expect(async () => {
@@ -39,7 +44,9 @@ test.describe('pacing plan', () => {
     const normal = await rows.count();
     expect(normal).toBeGreaterThanOrEqual(5);
     expect(normal).toBeLessThanOrEqual(15);
-    await expect(page.getByText(`${normal} sections, split where the terrain changes`)).toBeVisible();
+    await expect(
+      page.getByText(`${normal} sections, split where the terrain changes`),
+    ).toBeVisible();
     await expect(rows.first()).toContainText('Rolling');
     await expect(page.getByRole('cell', { name: /Climb/ }).first()).toBeVisible();
 
@@ -75,6 +82,51 @@ test.describe('pacing plan', () => {
     // Back to the form
     await page.getByRole('button', { name: 'New plan' }).click();
     await expect(page.getByRole('button', { name: 'Generate plan' })).toBeVisible();
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('accepts a GPX picked on a phone without extension or GPX type', async ({
+    page,
+    problems,
+    isMobile,
+  }) => {
+    await page.goto('/pacing');
+    const bikeZone = page.getByTestId('gpx-zone-bike');
+    const bikeInput = bikeZone.locator('input[type="file"]');
+    // Phone pickers grey out files when `accept` names an extension they do not know.
+    if (isMobile) await expect(bikeInput).not.toHaveAttribute('accept');
+
+    const generate = page.getByRole('button', { name: 'Generate plan' });
+    await expect(generate).toBeDisabled();
+    await expect(page.getByText('Upload the Bike GPX + Run GPX to generate a plan')).toBeVisible();
+
+    // Shared from Drive / Messages: no extension, generic MIME type.
+    await bikeInput.setInputFiles({
+      name: 'Download',
+      mimeType: 'application/octet-stream',
+      buffer: readFileSync(NICE_GPX),
+    });
+    await expect(bikeZone).toContainText('91.6 km · +1,442 m');
+    await expect(page.getByText('Upload the Run GPX to generate a plan')).toBeVisible();
+
+    // A file that is not a GPX is refused right away, whatever its name.
+    const runZone = page.getByTestId('gpx-zone-run');
+    await runZone.locator('input[type="file"]').setInputFiles({
+      name: 'run.gpx',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('not a course'),
+    });
+    await expect(runZone.getByRole('alert')).toContainText('not a GPX course');
+    await expect(generate).toBeDisabled();
+
+    await runZone.locator('input[type="file"]').setInputFiles({
+      name: 'run',
+      mimeType: 'text/plain',
+      buffer: readFileSync(NICE_GPX),
+    });
+    await expect(runZone.getByRole('alert')).toHaveCount(0);
+    await expect(generate).toBeEnabled();
+    await expectNoHorizontalOverflow(page);
     expect(problems.errors).toEqual([]);
   });
 });

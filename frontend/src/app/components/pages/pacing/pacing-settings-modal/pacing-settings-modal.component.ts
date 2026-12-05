@@ -1,42 +1,41 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
-import { A11yModule } from '@angular/cdk/a11y';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AthleteProfile } from '../../../../services/pacing.service';
+import { Race } from '../../../../services/race.service';
+import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
 import { GpxUploadZoneComponent } from '../gpx-upload-zone/gpx-upload-zone.component';
 import { DisciplineSelectorComponent } from '../discipline-selector/discipline-selector.component';
-import { CloseOnEscapeDirective } from '../../../shared/close-on-escape/close-on-escape.directive';
+import { PacingAthleteFieldsComponent } from '../pacing-athlete-fields/pacing-athlete-fields.component';
+import { PacingStrategyFieldsComponent } from '../pacing-strategy-fields/pacing-strategy-fields.component';
+import { GpxCourse } from '../gpx-course.util';
+import { needsBike, needsRun } from '../pacing-page.helpers';
 
+/** Edit the inputs of a generated plan and regenerate it, without leaving the results. */
 @Component({
   selector: 'app-pacing-settings-modal',
   standalone: true,
   imports: [
-    A11yModule,
-    CloseOnEscapeDirective,
-    CommonModule,
-    FormsModule,
     TranslatePipe,
+    ModalShellComponent,
     GpxUploadZoneComponent,
     DisciplineSelectorComponent,
+    PacingAthleteFieldsComponent,
+    PacingStrategyFieldsComponent,
   ],
   templateUrl: './pacing-settings-modal.component.html',
   styleUrl: './pacing-settings-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PacingSettingsModalComponent {
-  @Input() isOpen = false;
-  @Input() profile!: AthleteProfile;
+  @Input({ required: true }) profile!: AthleteProfile;
   @Input() discipline = 'TRIATHLON';
-  @Input() gpxFileName = '';
-  @Input() bikeGpxFileName = '';
-  @Input() runGpxFileName = '';
+  @Input() linkedRace: Race | null = null;
+  @Input() bikeCourse: GpxCourse | null = null;
+  @Input() runCourse: GpxCourse | null = null;
   @Input() bikeLoops = 1;
   @Input() runLoops = 1;
   @Input() targetPowerPct: number | null = null;
   @Input() targetPacePct: number | null = null;
-  @Input() computedPowerWatts: number | null = null;
-  @Input() computedPaceDisplay: string | null = null;
   @Input() loading = false;
   @Input() blockedReason: string | null = null;
   @Input() error: string | null = null;
@@ -48,29 +47,10 @@ export class PacingSettingsModalComponent {
   @Output() profileChange = new EventEmitter<AthleteProfile>();
   @Output() targetPowerPctChange = new EventEmitter<number | null>();
   @Output() targetPacePctChange = new EventEmitter<number | null>();
-  @Output() gpxFileSelected = new EventEmitter<File>();
-  @Output() bikeGpxFileSelected = new EventEmitter<File>();
-  @Output() runGpxFileSelected = new EventEmitter<File>();
+  @Output() courseSelected = new EventEmitter<{ leg: 'bike' | 'run'; course: GpxCourse }>();
   @Output() bikeLoopsChange = new EventEmitter<number>();
   @Output() runLoopsChange = new EventEmitter<number>();
 
-  needsSwim(): boolean {
-    return this.discipline === 'SWIM' || this.discipline === 'TRIATHLON';
-  }
-
-  needsBike(): boolean {
-    return this.discipline === 'BIKE' || this.discipline === 'TRIATHLON';
-  }
-
-  needsRun(): boolean {
-    return this.discipline === 'RUN' || this.discipline === 'TRIATHLON';
-  }
-
-  canGenerate(): boolean {
-    return !this.blockedReason && !this.loading;
-  }
-
-  onProfileFieldChange(): void {
-    this.profileChange.emit({ ...this.profile });
-  }
+  readonly needsBike = needsBike;
+  readonly needsRun = needsRun;
 }

@@ -1,155 +1,172 @@
-/* ═══ GPX Upload Zone — Redesigned ═══ */
-
-@keyframes marchingAnts {
-  to {
-    stroke-dashoffset: -20;
-  }
-}
-
-.gpx-with-loops {
-  display: flex;
-  gap: 12px;
-  align-items: stretch;
-}
-
-.gpx-with-loops .gpx-dropzone-labeled {
-  flex: 1;
-}
-
-.gpx-dropzone-labeled {
+.gpx-zone {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-sm);
+  min-width: 0;
 }
 
-.dropzone-label {
-  font-size: 10px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--text-dim);
-}
-
-/* The dropzone itself */
-.gpx-dropzone {
-  position: relative;
-  min-height: 140px;
-  border-radius: var(--radius-xl);
-  padding: var(--space-lg);
-  text-align: center;
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  color: var(--text-dim);
-  font-size: 12px;
-  font-weight: 500;
-  background: var(--overlay-3);
-  border: 2px dashed var(--overlay-15);
-  transition: all 0.3s var(--ease-spring-gentle);
-  overflow: hidden;
-}
-
-/* Gradient border shine */
-.gpx-dropzone::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1px;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.04), transparent 50%);
-  -webkit-mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  pointer-events: none;
-}
-
-.gpx-dropzone svg {
-  color: var(--text-muted);
-  opacity: 0.5;
-  transition: all 0.3s var(--ease-spring-gentle);
-}
-
-/* Hover */
-.gpx-dropzone:hover {
-  border-color: var(--accent-color);
-  background: color-mix(in oklch, var(--accent-color) 4%, transparent);
-  transform: translateY(-2px);
-  box-shadow: 0 4px 20px oklch(0.75 0.18 65 / 0.08);
-}
-
-.gpx-dropzone:hover svg {
-  color: var(--accent-text);
-  opacity: 1;
-  transform: translateY(-2px);
-}
-
-/* Dragging */
-.gpx-dropzone.dragging {
-  border-color: var(--accent-color);
-  border-style: solid;
-  background: color-mix(in oklch, var(--accent-color) 6%, transparent);
-  transform: scale(1.02);
-  box-shadow: 0 0 24px oklch(0.75 0.18 65 / 0.12);
-}
-
-/* Has file */
-.gpx-dropzone.has-file {
-  border-color: var(--accent-color);
-  border-style: solid;
-  background: color-mix(in oklch, var(--accent-color) 4%, transparent);
-}
-
-.gpx-dropzone .file-name {
-  font-family: var(--font-display);
-  color: var(--accent-text);
-  font-weight: 700;
-  font-size: 14px;
-}
-
-/* Loop input */
-.loop-input {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  justify-content: center;
-  min-width: 60px;
-}
-
-.loop-input label {
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--text-dim);
-}
-
-.loop-input input {
-  width: 54px;
-  background: var(--overlay-5);
-  border: 1px solid var(--overlay-10);
-  border-radius: var(--radius-md);
-  padding: 10px 6px;
-  color: var(--text-color);
-  font-size: 14px;
+.zone-label {
+  font-size: var(--text-sm);
   font-weight: 600;
-  font-family: inherit;
-  outline: none;
+  color: var(--text-color);
+}
+
+/* The whole row is a <label>: tapping anywhere opens the native file picker. */
+.drop {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  min-height: 72px;
+  padding: var(--space-md);
+  border: 1px dashed var(--overlay-20);
+  border-radius: var(--radius-lg);
+  background: var(--overlay-3);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    border-color var(--transition-fast),
+    background var(--transition-fast);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.drop:hover,
+.drop.is-dragging {
+  border-color: var(--accent-color);
+  background: var(--accent-subtle);
+}
+
+.drop:focus-within {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.drop.has-file {
+  border-style: solid;
+  border-color: var(--accent-border);
+  background: var(--accent-subtle);
+}
+
+.drop.has-error {
+  border-color: var(--danger-border);
+}
+
+.drop-icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  background: var(--overlay-5);
+  color: var(--text-muted);
+}
+
+.drop-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.has-file .drop-icon {
+  background: var(--accent-subtle);
+  color: var(--accent-text);
+}
+
+.drop-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.drop-title {
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--text-color);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.drop-meta {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.drop-action {
+  flex-shrink: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--accent-text);
+}
+
+.zone-error {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--danger-color);
+}
+
+/* Loops stepper */
+.loops {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.loops-label {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: var(--radius-md);
+  background: var(--overlay-5);
+}
+
+.step-btn {
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: calc(var(--radius-md) - 2px);
+  background: none;
+  color: var(--text-color);
+  font-size: var(--text-lg);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.step-btn:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+
+.step-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.stepper input {
+  width: 44px;
+  min-height: 36px;
+  padding: 0;
+  border: none;
+  background: none;
   text-align: center;
-  transition: all 0.25s var(--ease-spring-gentle);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   -moz-appearance: textfield;
 }
 
-.loop-input input::-webkit-inner-spin-button,
-.loop-input input::-webkit-outer-spin-button {
+.stepper input::-webkit-inner-spin-button,
+.stepper input::-webkit-outer-spin-button {
   -webkit-appearance: none;
 }
 
-.loop-input input:focus {
-  border-color: var(--accent-color);
-  box-shadow: 0 0 0 3px color-mix(in oklch, var(--accent-color) 12%, transparent);
+.loops-total {
+  font-size: var(--text-sm);
+  color: var(--text-dim);
 }

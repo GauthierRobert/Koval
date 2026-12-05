@@ -1,26 +1,50 @@
-<div class="gpx-with-loops">
-  <div class="gpx-dropzone-labeled">
-    @if (label) {
-      <span class="dropzone-label">{{ label }}</span>
-    }
-    <div
-      class="gpx-dropzone"
-      [class.dragging]="isDragging"
-      [class.has-file]="hasFile"
-      (dragover)="onDragOver($event)"
-      (dragleave)="onDragLeave()"
-      (drop)="onDrop($event)"
-      (click)="fileInput.click()"
-    >
-      <input #fileInput type="file" accept=".gpx" hidden (change)="onFileInput($event)" />
-      @if (!hasFile) {
+@let c = course();
+<div class="gpx-zone" [attr.data-testid]="'gpx-zone-' + kind()">
+  @if (label()) {
+    <span class="zone-label" [id]="inputId + '-label'">{{ label() }}</span>
+  }
+
+  <label
+    class="drop"
+    [for]="inputId"
+    [class.is-dragging]="dragging()"
+    [class.has-file]="!!c"
+    [class.has-error]="!!error()"
+    (dragover)="onDragOver($event)"
+    (dragleave)="onDragLeave()"
+    (drop)="onDrop($event)"
+  >
+    <input
+      class="sr-only"
+      type="file"
+      [id]="inputId"
+      [attr.accept]="accept"
+      [attr.aria-labelledby]="label() ? inputId + '-label' : null"
+      [attr.aria-describedby]="inputId + '-status'"
+      (change)="onFileInput($event)"
+    />
+
+    <span class="drop-icon" aria-hidden="true">
+      @if (reading()) {
+        <span class="btn-spinner"></span>
+      } @else if (c) {
         <svg
-          width="24"
-          height="24"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          stroke-width="1.5"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M3 17l5-6 4 4 3-5 6 7" />
+          <path d="M3 21h18" />
+        </svg>
+      } @else {
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
           stroke-linecap="round"
           stroke-linejoin="round"
         >
@@ -29,25 +53,73 @@
           <line x1="12" y1="3" x2="12" y2="15" />
         </svg>
       }
-      @if (!hasFile && hint) {
-        <span>{{ hint }}</span>
+    </span>
+
+    <span class="drop-text" [id]="inputId + '-status'">
+      @if (reading()) {
+        <span class="drop-title">{{ 'PACING.GPX_READING' | translate }}</span>
+      } @else if (c) {
+        <span class="drop-title file-name">{{ c.title || c.name }}</span>
+        @let climb =
+          c.elevationGainM !== null ? ' · +' + (c.elevationGainM | number: '1.0-0') + ' m' : '';
+        <span class="drop-meta">{{ c.distanceKm | number: '1.1-1' }} km{{ climb }}</span>
+      } @else {
+        <span class="drop-title">{{ 'PACING.GPX_CHOOSE' | translate }}</span>
+        <span class="drop-meta">
+          <span class="desktop-only">{{ 'PACING.GPX_DROP_HINT' | translate }}</span>
+          <span class="mobile-only">{{ 'PACING.GPX_TAP_HINT' | translate }}</span>
+        </span>
       }
-      @if (hasFile) {
-        <span class="file-name">{{ fileName }}</span>
+    </span>
+
+    @if (c && !reading()) {
+      <span class="drop-action">{{ 'PACING.GPX_REPLACE' | translate }}</span>
+    }
+  </label>
+
+  @if (error(); as code) {
+    <p class="zone-error" role="alert">{{ 'PACING.GPX_ERROR_' + code | translate }}</p>
+  }
+
+  @if (showLoops()) {
+    <div class="loops">
+      <span class="loops-label" [id]="inputId + '-loops'">{{
+        'PACING.LOOPS_LABEL' | translate
+      }}</span>
+      <div class="stepper" role="group" [attr.aria-labelledby]="inputId + '-loops'">
+        <button
+          type="button"
+          class="step-btn"
+          [disabled]="loops() <= 1"
+          [attr.aria-label]="'PACING.LOOPS_LESS' | translate"
+          (click)="stepLoops(-1)"
+        >
+          −
+        </button>
+        <input
+          type="number"
+          inputmode="numeric"
+          min="1"
+          max="50"
+          [value]="loops()"
+          [attr.aria-labelledby]="inputId + '-loops'"
+          (change)="setLoops($any($event.target).value)"
+        />
+        <button
+          type="button"
+          class="step-btn"
+          [disabled]="loops() >= 50"
+          [attr.aria-label]="'PACING.LOOPS_MORE' | translate"
+          (click)="stepLoops(1)"
+        >
+          +
+        </button>
+      </div>
+      @if (c && loops() > 1) {
+        <span class="loops-total">{{
+          'PACING.LOOPS_TOTAL' | translate: { km: (totalKm() | number: '1.1-1') }
+        }}</span>
       }
-    </div>
-  </div>
-  @if (showLoops) {
-    <div class="loop-input">
-      <label>{{ 'PACING.LOOPS_LABEL' | translate }}</label>
-      <input
-        [attr.aria-label]="'PACING.LOOPS_LABEL' | translate"
-        type="number"
-        [ngModel]="loops"
-        (ngModelChange)="onLoopsChange($event)"
-        min="1"
-        max="50"
-      />
     </div>
   }
 </div>
