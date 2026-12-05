@@ -19,6 +19,7 @@ import { NotificationService } from './services/notification.service';
 import { NotificationToastComponent } from './components/shared/notification-toast/notification-toast.component';
 import { ErrorToastComponent } from './components/shared/error-toast/error-toast.component';
 import { CguModalComponent } from './components/shared/cgu-modal/cgu-modal.component';
+import { ConfirmDialogHostComponent } from './components/shared/confirm-dialog/confirm-dialog-host.component';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { initialLang } from './utils/locale.util';
 
@@ -49,6 +50,7 @@ function hasToken(): boolean {
     NotificationToastComponent,
     ErrorToastComponent,
     CguModalComponent,
+    ConfirmDialogHostComponent,
     TranslatePipe,
   ],
   templateUrl: './app.component.html',

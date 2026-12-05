@@ -1,7 +1,6 @@
 @if (store.state$ | async; as f) {
   <app-modal-shell
     size="sm"
-    [sheet]="true"
     [title]="'WORKOUT_HISTORY.FILTERS_TITLE' | translate"
     (closed)="closed.emit()"
   >

@@ -120,7 +120,7 @@
 </div>
 
 @if (compact() && sheetOpen() && selectedRace(); as race) {
-  <app-modal-shell size="lg" [sheet]="true" (closed)="sheetOpen.set(false)">
+  <app-modal-shell size="lg" (closed)="sheetOpen.set(false)">
     <ng-container *ngTemplateOutlet="detail; context: { $implicit: race }" />
   </app-modal-shell>
 }

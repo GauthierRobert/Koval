@@ -14,12 +14,7 @@ import { buildRange } from '../calendar.utils';
   standalone: true,
   imports: [DatePipe, TranslatePipe, ModalShellComponent],
   template: `
-    <app-modal-shell
-      [title]="'CALENDAR.MOVE_TITLE' | translate"
-      size="sm"
-      [sheet]="true"
-      (closed)="closed.emit()"
-    >
+    <app-modal-shell [title]="'CALENDAR.MOVE_TITLE' | translate" size="sm" (closed)="closed.emit()">
       <p class="move-name">
         {{
           workout().trainingTitle ||

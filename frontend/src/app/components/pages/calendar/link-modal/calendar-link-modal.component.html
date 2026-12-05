@@ -1,4 +1,4 @@
-<app-modal-shell [title]="titleKey() | translate" size="sm" [sheet]="true" (closed)="closed.emit()">
+<app-modal-shell [title]="titleKey() | translate" size="sm" (closed)="closed.emit()">
   <p class="link-source">
     <app-sport-icon [sport]="$any(session().sportType)" [size]="14" />
     <strong>{{ session().title }}</strong>

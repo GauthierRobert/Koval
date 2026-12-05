@@ -1,9 +1,4 @@
-<app-modal-shell
-  size="md"
-  [sheet]="true"
-  [title]="'RACES.SECTION_EDIT' | translate"
-  (closed)="closed.emit()"
->
+<app-modal-shell size="md" [title]="'RACES.SECTION_EDIT' | translate" (closed)="closed.emit()">
   @if (needsDetails()) {
     <p class="notice" role="status">{{ 'RACES.AI_COMPLETE_FAILED' | translate }}</p>
   }

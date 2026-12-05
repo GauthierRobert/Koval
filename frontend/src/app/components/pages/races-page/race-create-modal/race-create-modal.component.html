@@ -1,6 +1,5 @@
 <app-modal-shell
   size="sm"
-  [sheet]="true"
   [title]="'RACES.CREATE_TITLE' | translate"
   [closeOnBackdrop]="!working()"
   (closed)="working() ? null : closed.emit()"

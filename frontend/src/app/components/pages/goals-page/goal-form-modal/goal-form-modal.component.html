@@ -1,5 +1,5 @@
 @let saving = saving$ | async;
-<app-modal-shell size="md" [sheet]="true" [title]="title" (closed)="closed.emit()">
+<app-modal-shell size="md" [title]="title" (closed)="closed.emit()">
   @if (step() === 'search') {
     <div class="search">
       <label class="sr-only" for="goal-race-search">{{ 'GOALS.SEARCH_LABEL' | translate }}</label>

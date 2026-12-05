@@ -1,9 +1,4 @@
-<app-modal-shell
-  size="sm"
-  [sheet]="true"
-  [title]="'RACES.FILTERS_TITLE' | translate"
-  (closed)="closed.emit()"
->
+<app-modal-shell size="sm" [title]="'RACES.FILTERS_TITLE' | translate" (closed)="closed.emit()">
   <div class="filters">
     @if (distancePresets().length > 0) {
       <fieldset class="group">

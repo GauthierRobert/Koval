@@ -1,83 +1,154 @@
+/*
+ * Dialog frame — not encapsulated (prefix every selector with `modal-shell-`).
+ * Desktop: centred card. Phone (≤ 768px): bottom sheet or full-screen page.
+ */
+
+.modal-shell-host {
+  display: contents;
+}
+
 .modal-shell-backdrop {
+  --modal-keyboard-inset: 0px;
+
   position: fixed;
   inset: 0;
-  background: var(--overlay-backdrop, rgba(0, 0, 0, 0.55));
-  backdrop-filter: blur(16px) saturate(1.3);
-  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  z-index: 1200;
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
-  animation: modal-shell-fade-in 0.25s var(--ease-out-expo, ease-out);
+  padding: var(--space-lg, 24px);
+  background: var(--overlay-backdrop);
+  backdrop-filter: blur(6px) saturate(1.1);
+  -webkit-backdrop-filter: blur(6px) saturate(1.1);
+  overscroll-behavior: contain;
+  animation: modal-shell-fade-in 0.2s ease-out both;
 }
 
+.modal-shell-backdrop.is-closing {
+  animation: modal-shell-fade-out 0.2s ease-in both;
+}
+
+/* ── Panel ─────────────────────────────────────────────────────── */
+
 .modal-shell-panel {
-  border-radius: var(--radius-xl, 20px);
-  padding: var(--space-xl, 32px) var(--space-xl, 32px) var(--space-lg, 24px);
+  --modal-pad-x: var(--space-lg, 24px);
+  --modal-drag-offset: 0px;
+
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--space-md, 16px);
-  max-height: 85vh;
-  overflow-y: auto;
-  animation: modal-shell-pop 0.3s var(--ease-out-expo, ease-out);
+  width: 560px;
+  max-width: 100%;
+  max-height: min(88dvh, 900px);
+  overflow: hidden;
+  color: var(--text-color);
+  background: var(--surface-color);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-xl, 20px);
+  box-shadow: var(--shadow-elevated, var(--shadow-lg));
+  outline: none;
+  animation: modal-shell-pop 0.24s var(--ease-out-expo, ease-out) both;
 }
 
 .modal-shell-panel.size-sm {
-  width: 400px;
-  max-width: 92vw;
+  width: 420px;
 }
 .modal-shell-panel.size-md {
   width: 560px;
-  max-width: 92vw;
 }
 .modal-shell-panel.size-lg {
   width: 760px;
-  max-width: 92vw;
 }
 .modal-shell-panel.size-xl {
-  width: 960px;
-  max-width: 92vw;
+  width: 980px;
 }
 
+.is-closing .modal-shell-panel {
+  animation: modal-shell-pop-out 0.2s ease-in both;
+}
+
+/* ── Header ────────────────────────────────────────────────────── */
+
 .modal-shell-header {
+  flex-shrink: 0;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-md, 16px);
-  padding-bottom: var(--space-sm, 8px);
-  border-bottom: 1px solid var(--glass-border, rgba(255, 255, 255, 0.07));
+  flex-direction: column;
+  gap: var(--space-sm, 8px);
+  padding: var(--space-lg, 24px) var(--modal-pad-x) 0;
+}
+
+.modal-shell-header:not(.has-title) {
+  padding-top: 0;
+}
+
+.modal-shell-handle {
+  display: none;
+}
+
+.modal-shell-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm, 8px);
+}
+
+.modal-shell-titles {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .modal-shell-title {
   margin: 0;
   font-family: var(--font-display, sans-serif);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
-  letter-spacing: var(--tracking-snug);
+  font-size: var(--text-xl, 1.25rem);
+  font-weight: var(--weight-bold, 700);
+  line-height: 1.25;
+  letter-spacing: var(--tracking-snug, normal);
   color: var(--text-color);
+  overflow-wrap: anywhere;
+}
+
+.modal-shell-subtitle {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  color: var(--text-muted);
 }
 
 .modal-shell-close {
-  background: transparent;
-  border: none;
-  color: var(--text-muted);
-  font-size: 28px;
-  line-height: 1;
-  cursor: pointer;
-  width: 32px;
-  height: 32px;
-  display: flex;
+  flex-shrink: 0;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--radius-sm, 6px);
+  width: 36px;
+  height: 36px;
+  margin: -4px -8px 0 0;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--overlay-5);
+  color: var(--text-muted);
+  cursor: pointer;
   transition:
-    background 0.15s ease,
-    color 0.15s ease;
+    background var(--transition-fast, 0.15s),
+    color var(--transition-fast, 0.15s),
+    transform var(--transition-fast, 0.15s);
 }
 
-.modal-shell-close:hover {
-  background: var(--surface-hover);
+.modal-shell-close:hover:not(:disabled) {
+  background: var(--overlay-10);
   color: var(--text-color);
+}
+
+.modal-shell-close:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.modal-shell-close:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 .modal-shell-close:focus-visible {
@@ -85,79 +156,199 @@
   outline-offset: 2px;
 }
 
+/* ── Body ──────────────────────────────────────────────────────── */
+
 .modal-shell-body {
   flex: 1 1 auto;
   min-height: 0;
-  /* Tall bodies scroll on their own so the footer stays visible. */
   overflow-y: auto;
-  margin: 0 -4px;
-  padding: 0 4px;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: var(--space-md, 16px) var(--modal-pad-x) var(--space-lg, 24px);
+}
+
+.modal-shell-body.is-flush {
+  padding: 0;
+}
+
+/* ── Footer (sticky actions) ───────────────────────────────────── */
+
+.modal-shell-footer {
+  flex-shrink: 0;
+  padding: var(--space-md, 16px) var(--modal-pad-x);
+  border-top: 1px solid var(--glass-border);
+  background: var(--surface-color);
 }
 
 .modal-shell-footer:empty {
   display: none;
 }
 
+.modal-shell-footer > [modal-footer] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-sm, 8px);
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.modal-shell-footer > [modal-footer] > button,
+.modal-shell-footer > [modal-footer] > a {
+  min-height: 40px;
+  justify-content: center;
+}
+
+/* Push following actions to the right (e.g. a destructive action on the left). */
+.modal-shell-footer .modal-footer-spacer {
+  flex: 1 1 auto;
+}
+
+/* ── Phone: bottom sheet ───────────────────────────────────────── */
+
+@media (max-width: 768px) {
+  .modal-shell-backdrop {
+    align-items: flex-end;
+    padding: env(safe-area-inset-top, 0px) 0 var(--modal-keyboard-inset) 0;
+  }
+
+  .modal-shell-panel,
+  .modal-shell-panel.size-sm,
+  .modal-shell-panel.size-md,
+  .modal-shell-panel.size-lg,
+  .modal-shell-panel.size-xl {
+    --modal-pad-x: var(--space-md, 16px);
+
+    width: 100%;
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 12px - var(--modal-keyboard-inset));
+    border-bottom: none;
+    border-radius: 24px 24px 0 0;
+    transform: translateY(var(--modal-drag-offset));
+    transition: transform 0.28s var(--ease-out-expo, ease-out);
+    animation: modal-shell-sheet-up 0.32s var(--ease-out-expo, ease-out) both;
+  }
+
+  .modal-shell-panel.is-dragging {
+    transition: none;
+  }
+
+  /* Once the user has touched the sheet the entry animation must not fight the transform. */
+  .modal-shell-panel.is-dragged {
+    animation: none;
+  }
+
+  .is-closing .modal-shell-panel,
+  .is-closing .modal-shell-panel.is-dragged {
+    animation: modal-shell-sheet-down 0.2s ease-in both;
+  }
+
+  .modal-shell-header {
+    padding-top: var(--space-sm, 8px);
+    touch-action: none;
+    cursor: grab;
+    user-select: none;
+  }
+
+  .modal-shell-header:not(.has-title) {
+    padding-top: var(--space-sm, 8px);
+  }
+
+  .modal-shell-handle {
+    display: block;
+    align-self: center;
+    flex-shrink: 0;
+    width: 40px;
+    height: 5px;
+    margin-bottom: var(--space-xs, 4px);
+    border-radius: 3px;
+    background: var(--overlay-20);
+  }
+
+  .modal-shell-title {
+    font-size: var(--text-lg, 1rem);
+  }
+
+  .modal-shell-close {
+    margin: -2px -4px 0 0;
+  }
+
+  .modal-shell-body {
+    padding-bottom: var(--space-md, 16px);
+  }
+
+  /* No footer: keep the last line clear of the home indicator. */
+  .modal-shell-panel:has(> .modal-shell-footer:empty) .modal-shell-body {
+    padding-bottom: calc(var(--space-lg, 24px) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .modal-shell-footer {
+    padding: var(--space-sm, 8px) var(--modal-pad-x)
+      calc(var(--space-sm, 8px) + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Thumb-friendly: actions share the row, primary last (rightmost). */
+  .modal-shell-footer > [modal-footer] > button,
+  .modal-shell-footer > [modal-footer] > a {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 48px;
+  }
+
+  .modal-shell-footer .modal-footer-spacer {
+    display: none;
+  }
+
+  /* ── Phone: full-screen page (long forms, pickers) ── */
+
+  .modal-shell-backdrop.is-fullscreen {
+    padding: 0 0 var(--modal-keyboard-inset) 0;
+  }
+
+  .is-fullscreen .modal-shell-panel {
+    height: calc(100dvh - var(--modal-keyboard-inset));
+    max-height: none;
+    border: none;
+    border-radius: 0;
+  }
+
+  .is-fullscreen .modal-shell-header {
+    padding-top: calc(var(--space-md, 16px) + env(safe-area-inset-top, 0px));
+    touch-action: auto;
+    cursor: auto;
+  }
+
+  .is-fullscreen .modal-shell-handle {
+    display: none;
+  }
+}
+
+/* ── Motion ────────────────────────────────────────────────────── */
+
 @keyframes modal-shell-fade-in {
   from {
     opacity: 0;
   }
+}
+
+@keyframes modal-shell-fade-out {
   to {
-    opacity: 1;
+    opacity: 0;
   }
 }
 
 @keyframes modal-shell-pop {
   from {
     opacity: 0;
-    transform: translateY(8px) scale(0.98);
+    transform: translateY(12px) scale(0.97);
   }
+}
+
+@keyframes modal-shell-pop-out {
   to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@media (max-width: 768px) {
-  .modal-shell-backdrop {
-    align-items: center;
-    padding: var(--space-md, 16px);
-  }
-  .modal-shell-panel {
-    width: 100% !important;
-    max-width: 100%;
-    padding: var(--space-lg, 24px) var(--space-md, 16px) var(--space-md, 16px);
-  }
-}
-
-/* Bottom sheet variant (opt-in via [sheet]): thumb-friendly on phones, sticky footer. */
-@media (max-width: 768px) {
-  .modal-shell-backdrop.is-sheet {
-    align-items: flex-end;
-    padding: 0;
-  }
-  .is-sheet .modal-shell-panel {
-    width: 100%;
-    max-width: 100%;
-    max-height: 92dvh;
-    border-radius: var(--radius-xl, 20px) var(--radius-xl, 20px) 0 0;
-    padding: var(--space-sm, 8px) var(--space-md, 16px)
-      calc(var(--space-md, 16px) + env(safe-area-inset-bottom));
-    overflow: hidden;
-    animation: modal-shell-sheet-up 0.3s var(--ease-out-expo, ease-out);
-  }
-  .is-sheet .modal-shell-panel::before {
-    content: '';
-    align-self: center;
-    flex-shrink: 0;
-    width: 36px;
-    height: 4px;
-    border-radius: 2px;
-    background: var(--overlay-20);
-  }
-  .is-sheet .modal-shell-footer {
-    padding-top: var(--space-sm, 8px);
-    border-top: 1px solid var(--glass-border);
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
   }
 }
 
@@ -165,15 +356,23 @@
   from {
     transform: translateY(100%);
   }
+}
+
+@keyframes modal-shell-sheet-down {
+  from {
+    transform: translateY(var(--modal-drag-offset));
+  }
   to {
-    transform: translateY(0);
+    transform: translateY(100%);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .modal-shell-backdrop,
+  .modal-shell-backdrop.is-closing,
   .modal-shell-panel,
-  .is-sheet .modal-shell-panel {
-    animation: none;
+  .is-closing .modal-shell-panel {
+    animation: none !important;
+    transition: none !important;
   }
 }
