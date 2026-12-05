@@ -7,10 +7,11 @@ import {
   OnChanges,
   Output,
   SimpleChanges,
+  signal,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { AsyncPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
-import { BehaviorSubject, Observable, of } from 'rxjs';
+import { BehaviorSubject, of } from 'rxjs';
 import { catchError, finalize, tap } from 'rxjs/operators';
 import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
@@ -25,7 +26,7 @@ import { uiLocale } from '../../../../utils/locale.util';
 @Component({
   selector: 'app-link-to-schedule-modal',
   standalone: true,
-  imports: [CommonModule, TranslatePipe, ModalShellComponent, SportIconComponent],
+  imports: [AsyncPipe, TranslatePipe, ModalShellComponent, SportIconComponent],
   templateUrl: './link-to-schedule-modal.component.html',
   styleUrl: './link-to-schedule-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -50,14 +51,14 @@ export class LinkToScheduleModalComponent implements OnChanges {
   private submittingSubject = new BehaviorSubject<boolean>(false);
   submitting$ = this.submittingSubject.asObservable();
 
-  selectedId: string | null = null;
+  readonly selectedId = signal<string | null>(null);
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['open'] && this.open && this.session) {
       this.loadCandidates(this.session.id);
     }
     if (!this.open) {
-      this.selectedId = null;
+      this.selectedId.set(null);
     }
   }
 
@@ -70,11 +71,12 @@ export class LinkToScheduleModalComponent implements OnChanges {
         tap((list) => {
           this.candidatesSubject.next(list);
           const suggested = this.session?.suggestedScheduledWorkoutId;
-          this.selectedId =
+          this.selectedId.set(
             (suggested &&
               list.find((c) => c.scheduledWorkoutId === suggested)?.scheduledWorkoutId) ||
-            list[0]?.scheduledWorkoutId ||
-            null;
+              list[0]?.scheduledWorkoutId ||
+              null,
+          );
         }),
         catchError(() => {
           this.candidatesSubject.next([]);
@@ -86,17 +88,18 @@ export class LinkToScheduleModalComponent implements OnChanges {
   }
 
   select(id: string): void {
-    this.selectedId = id;
+    this.selectedId.set(id);
   }
 
   confirm(): void {
-    if (!this.session || !this.selectedId) return;
+    const selectedId = this.selectedId();
+    if (!this.session || !selectedId) return;
     this.submittingSubject.next(true);
     this.historyService
-      .linkToScheduledWorkout(this.session.id, this.selectedId)
+      .linkToScheduledWorkout(this.session.id, selectedId)
       .pipe(finalize(() => this.submittingSubject.next(false)))
       .subscribe({
-        next: () => this.linked.emit(this.selectedId!),
+        next: () => this.linked.emit(selectedId),
         error: () => {
           // Toast surfaces via global error interceptor — just keep modal open.
         },
@@ -118,7 +121,7 @@ export class LinkToScheduleModalComponent implements OnChanges {
     this.closed.emit();
   }
 
-  formatDate(iso: string): string {
+  formatDate(iso: string | Date): string {
     return new Date(iso).toLocaleDateString(uiLocale(), { month: 'short', day: 'numeric' });
   }
 
@@ -136,6 +139,4 @@ export class LinkToScheduleModalComponent implements OnChanges {
     if (value >= max) return 'full';
     return 'partial';
   }
-
-  trackByCandidate = (_i: number, c: LinkCandidate): string => c.scheduledWorkoutId;
 }

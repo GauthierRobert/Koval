@@ -6,9 +6,8 @@ import {
   OnChanges,
   Output,
   SimpleChanges,
+  signal,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
@@ -31,7 +30,7 @@ export interface LinkChange {
 @Component({
   selector: 'app-link-sessions-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslatePipe, ModalShellComponent, SportIconComponent],
+  imports: [TranslatePipe, ModalShellComponent, SportIconComponent],
   templateUrl: './link-sessions-modal.component.html',
   styleUrl: './link-sessions-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -44,8 +43,8 @@ export class LinkSessionsModalComponent implements OnChanges {
   @Output() closed = new EventEmitter<void>();
   @Output() apply = new EventEmitter<LinkChange>();
 
-  selected = new Set<string>();
-  submitting = false;
+  readonly selected = signal<ReadonlySet<string>>(new Set());
+  readonly submitting = signal(false);
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['open'] && this.open) {
@@ -54,22 +53,25 @@ export class LinkSessionsModalComponent implements OnChanges {
   }
 
   private seedSelection(): void {
-    this.selected = new Set<string>();
     const gid = this.anchor?.groupId;
+    const seeded = new Set<string>();
     if (gid) {
       for (const c of this.candidates) {
-        if (c.groupId === gid) this.selected.add(c.id);
+        if (c.groupId === gid) seeded.add(c.id);
       }
     }
-    this.submitting = false;
+    this.selected.set(seeded);
+    this.submitting.set(false);
   }
 
   toggle(sessionId: string): void {
-    if (this.selected.has(sessionId)) {
-      this.selected.delete(sessionId);
+    const next = new Set(this.selected());
+    if (next.has(sessionId)) {
+      next.delete(sessionId);
     } else {
-      this.selected.add(sessionId);
+      next.add(sessionId);
     }
+    this.selected.set(next);
   }
 
   formatTime(seconds: number): string {
@@ -84,15 +86,17 @@ export class LinkSessionsModalComponent implements OnChanges {
   private removedFromOldGroup(): string[] {
     if (!this.anchor?.groupId) return [];
     const oldGid = this.anchor.groupId;
+    const selected = this.selected();
     return this.candidates
-      .filter((c) => c.groupId === oldGid && !this.selected.has(c.id))
+      .filter((c) => c.groupId === oldGid && !selected.has(c.id))
       .map((c) => c.id);
   }
 
   onSubmit(): void {
     if (!this.anchor) return;
-    this.submitting = true;
-    const memberIds = this.selected.size > 0 ? [this.anchor.id, ...Array.from(this.selected)] : [];
+    this.submitting.set(true);
+    const selected = this.selected();
+    const memberIds = selected.size > 0 ? [this.anchor.id, ...Array.from(selected)] : [];
     // Reuse the existing groupId when keeping the same anchor group, otherwise mint one from the anchor's own id.
     const groupId = this.anchor.groupId ?? this.anchor.id;
     this.apply.emit({
@@ -103,7 +107,7 @@ export class LinkSessionsModalComponent implements OnChanges {
   }
 
   finish(): void {
-    this.submitting = false;
+    this.submitting.set(false);
     this.closed.emit();
   }
 }

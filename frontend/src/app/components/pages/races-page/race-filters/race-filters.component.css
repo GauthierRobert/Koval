@@ -1,36 +1,25 @@
-.filters {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-lg);
-}
-
-.group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-sm);
+/* Native <fieldset> defaults would fight the .modal-section layout. */
+.filter-group {
+  min-width: 0;
   margin: 0;
   padding: 0;
   border: none;
-  min-width: 0;
 }
 
-.group__label {
-  padding: 0;
+.filter-group > legend {
   margin-bottom: var(--space-sm);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-  color: var(--text-color);
+  padding: 0;
 }
 
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--space-sm);
 }
 
 .chip {
-  min-height: 34px;
-  padding: 4px 12px;
+  min-height: var(--touch-target-min);
+  padding: 4px 14px;
   background: none;
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-pill);
@@ -60,23 +49,6 @@
   align-self: flex-start;
 }
 
-.footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-sm);
-  padding-top: var(--space-md);
-  border-top: 1px solid var(--glass-border);
-}
-
-@media (max-width: 768px) {
-  .footer {
-    padding-top: 0;
-    border-top: none;
-  }
-
-  .footer .btn-primary {
-    flex: 1 1 auto;
-    justify-content: center;
-  }
+.ui-seg__btn {
+  min-height: 38px;
 }

@@ -511,7 +511,9 @@
     "LINK_CLUB_EMPTY": "No club session you joined within 3 days of this activity.",
     "MOVE_TITLE": "Move workout",
     "MOVE_OTHER_DATE": "Another date",
-    "MOVE_TIP": "Tip: you can also drag a workout onto another day."
+    "MOVE_TIP": "Tip: you can also drag a workout onto another day.",
+    "LINK_CONFIRM": "Link",
+    "MOVE_CONFIRM": "Move"
   },
   "CALENDAR_WEEK": {
     "ANALYSIS_LINK_TITLE": "View analysis",

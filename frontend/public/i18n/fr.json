@@ -511,7 +511,9 @@
     "LINK_CLUB_EMPTY": "Aucune séance de club rejointe à moins de 3 jours de cette activité.",
     "MOVE_TITLE": "Déplacer la séance",
     "MOVE_OTHER_DATE": "Autre date",
-    "MOVE_TIP": "Astuce : vous pouvez aussi glisser une séance sur un autre jour."
+    "MOVE_TIP": "Astuce : vous pouvez aussi glisser une séance sur un autre jour.",
+    "LINK_CONFIRM": "Lier",
+    "MOVE_CONFIRM": "Déplacer"
   },
   "CALENDAR_WEEK": {
     "ANALYSIS_LINK_TITLE": "Voir l'analyse",

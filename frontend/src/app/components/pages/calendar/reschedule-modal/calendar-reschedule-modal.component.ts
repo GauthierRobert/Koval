@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ScheduledWorkout } from '../../../../services/coach.service';
@@ -6,7 +6,7 @@ import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.com
 import { buildRange } from '../calendar.utils';
 
 /**
- * Moves a planned workout: one tap on a day of its week, or any date from the picker.
+ * Moves a planned workout: pick a day of its week (or any date), then confirm.
  * (On desktop the quicker path is dragging the card to another day.)
  */
 @Component({
@@ -14,47 +14,61 @@ import { buildRange } from '../calendar.utils';
   standalone: true,
   imports: [DatePipe, TranslatePipe, ModalShellComponent],
   template: `
-    <app-modal-shell [title]="'CALENDAR.MOVE_TITLE' | translate" size="sm" (closed)="closed.emit()">
-      <p class="move-name">
-        {{
-          workout().trainingTitle ||
-            workout().title ||
-            ('CALENDAR_WEEK.WORKOUT_FALLBACK_TITLE' | translate)
-        }}
-      </p>
-      <div class="move-days" role="group" [attr.aria-label]="'CALENDAR.MOVE_TITLE' | translate">
-        @for (day of week(); track day.key) {
-          <button
-            type="button"
-            class="move-day"
-            [class.is-current]="day.key === workout().scheduledDate"
-            [class.is-today]="day.isToday"
-            [disabled]="day.key === workout().scheduledDate"
-            (click)="picked.emit(day.key)"
-          >
-            <span class="move-dow">{{ day.date | date: 'EEE' }}</span>
-            <span class="move-num">{{ day.date | date: 'd' }}</span>
-          </button>
-        }
+    <app-modal-shell
+      #modal
+      [title]="'CALENDAR.MOVE_TITLE' | translate"
+      [subtitle]="
+        (workout().trainingTitle ||
+          workout().title ||
+          ('CALENDAR_WEEK.WORKOUT_FALLBACK_TITLE' | translate)) +
+        ' · ' +
+        (workout().scheduledDate | date: 'EEE d MMM')
+      "
+      size="sm"
+      (closed)="closed.emit()"
+    >
+      <div class="modal-stack">
+        <div class="move-days" role="group" [attr.aria-label]="'CALENDAR.MOVE_TITLE' | translate">
+          @for (day of week(); track day.key) {
+            @let isCurrent = day.key === workout().scheduledDate;
+            <button
+              type="button"
+              class="move-day"
+              [class.is-today]="day.isToday"
+              [attr.aria-pressed]="day.key === target()"
+              [attr.aria-current]="isCurrent ? 'date' : null"
+              [attr.aria-label]="day.date | date: 'fullDate'"
+              [disabled]="isCurrent"
+              (click)="target.set(day.key)"
+            >
+              <span class="move-dow">{{ day.date | date: 'EEE' }}</span>
+              <span class="move-num">{{ day.date | date: 'd' }}</span>
+            </button>
+          }
+        </div>
+        <label class="modal-field">
+          <span>{{ 'CALENDAR.MOVE_OTHER_DATE' | translate }}</span>
+          <input
+            type="date"
+            class="reschedule-date-input"
+            [value]="target() ?? workout().scheduledDate"
+            (change)="onDate($any($event.target).value)"
+          />
+        </label>
+        <p class="modal-hint desktop-only">{{ 'CALENDAR.MOVE_TIP' | translate }}</p>
       </div>
-      <label class="move-other">
-        <span>{{ 'CALENDAR.MOVE_OTHER_DATE' | translate }}</span>
-        <input
-          type="date"
-          class="reschedule-date-input"
-          [value]="workout().scheduledDate"
-          (change)="onDate($any($event.target).value)"
-        />
-      </label>
-      <p class="move-tip desktop-only">{{ 'CALENDAR.MOVE_TIP' | translate }}</p>
+
+      <div modal-footer>
+        <button type="button" class="btn-ghost-neutral" (click)="modal.dismiss()">
+          {{ 'COMMON.CANCEL' | translate }}
+        </button>
+        <button type="button" class="btn-primary" [disabled]="!target()" (click)="confirm()">
+          {{ 'CALENDAR.MOVE_CONFIRM' | translate }}
+        </button>
+      </div>
     </app-modal-shell>
   `,
   styles: `
-    .move-name {
-      margin: 0 0 var(--space-md);
-      font-size: var(--text-sm);
-      font-weight: 600;
-    }
     .move-days {
       display: grid;
       grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -64,11 +78,13 @@ import { buildRange } from '../calendar.utils';
       display: flex;
       flex-direction: column;
       align-items: center;
+      justify-content: center;
       gap: 2px;
+      min-height: 56px;
       padding: 8px 0;
-      border: 1px solid var(--overlay-8);
+      border: 1px solid var(--glass-border);
       border-radius: var(--radius-md);
-      background: transparent;
+      background: var(--overlay-3);
       color: var(--text-color);
       cursor: pointer;
       transition:
@@ -77,15 +93,18 @@ import { buildRange } from '../calendar.utils';
     }
     .move-day:hover:not(:disabled) {
       background: var(--overlay-8);
-      border-color: var(--overlay-15);
     }
-    .move-day.is-current {
-      background: var(--overlay-10);
+    .move-day[aria-pressed='true'] {
+      background: var(--accent-subtle);
+      border-color: var(--accent-border);
+    }
+    .move-day:disabled {
       color: var(--text-dim);
+      background: var(--overlay-10);
       cursor: default;
     }
     .move-day.is-today .move-num {
-      color: var(--accent-color);
+      color: var(--accent-text);
     }
     .move-dow {
       font-size: var(--text-xs);
@@ -93,22 +112,8 @@ import { buildRange } from '../calendar.utils';
     }
     .move-num {
       font-size: var(--text-sm);
-      font-weight: 700;
+      font-weight: var(--weight-bold);
       font-variant-numeric: tabular-nums;
-    }
-    .move-other {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: var(--space-sm);
-      margin-top: var(--space-md);
-      font-size: var(--text-sm);
-      color: var(--text-muted);
-    }
-    .move-tip {
-      margin: var(--space-md) 0 0;
-      font-size: var(--text-xs);
-      color: var(--text-dim);
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -118,11 +123,19 @@ export class CalendarRescheduleModalComponent {
   readonly picked = output<string>();
   readonly closed = output<void>();
 
+  /** The day the workout will move to, once the user picked one. */
+  readonly target = signal<string | null>(null);
+
   readonly week = computed(
     () => buildRange('week', new Date(this.workout().scheduledDate + 'T00:00:00')).days,
   );
 
   onDate(value: string): void {
-    if (value && value !== this.workout().scheduledDate) this.picked.emit(value);
+    this.target.set(value && value !== this.workout().scheduledDate ? value : null);
+  }
+
+  confirm(): void {
+    const target = this.target();
+    if (target) this.picked.emit(target);
   }
 }

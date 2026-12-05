@@ -1,8 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { AsyncPipe, DatePipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
-import { map, Observable, switchMap } from 'rxjs';
+import { map, Observable, shareReplay, switchMap, tap } from 'rxjs';
 import { CalendarService } from '../../../../services/calendar.service';
 import { SavedSession } from '../../../../services/history.service';
 import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
@@ -46,17 +54,33 @@ export class CalendarLinkModalComponent {
     this.target() === 'plan' ? 'CALENDAR.LINK_PLAN_EMPTY' : 'CALENDAR.LINK_CLUB_EMPTY',
   );
 
+  readonly selectedId = signal<string | null>(null);
+  readonly linking = signal(false);
+
   readonly candidates$: Observable<Candidate[]> = toObservable(
     computed(() => ({ session: this.session(), target: this.target() })),
-  ).pipe(switchMap(({ session, target }) => this.load(session, target)));
+  ).pipe(
+    switchMap(({ session, target }) => this.load(session, target)),
+    // Preselect the closest match when there is only one; otherwise let the user choose.
+    tap((list) => this.selectedId.set(list.length === 1 ? list[0].id : null)),
+    // The list and the footer both read it: load once.
+    shareReplay({ bufferSize: 1, refCount: true }),
+  );
 
-  pick(candidate: Candidate): void {
+  confirm(): void {
+    const candidateId = this.selectedId();
+    if (!candidateId || this.linking()) return;
     const sessionId = this.session().id;
     const request =
       this.target() === 'plan'
-        ? this.calendar.linkSessionToSchedule(sessionId, candidate.id)
-        : this.calendar.linkSessionToClubSession(sessionId, candidate.id);
-    request.subscribe(() => this.linked.emit());
+        ? this.calendar.linkSessionToSchedule(sessionId, candidateId)
+        : this.calendar.linkSessionToClubSession(sessionId, candidateId);
+    this.linking.set(true);
+    request.subscribe({
+      next: () => this.linked.emit(),
+      // The error toast comes from the interceptor; stay open so the user can retry.
+      error: () => this.linking.set(false),
+    });
   }
 
   private load(session: SavedSession, target: LinkTarget): Observable<Candidate[]> {

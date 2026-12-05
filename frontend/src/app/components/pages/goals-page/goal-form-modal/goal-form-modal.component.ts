@@ -1,57 +1,42 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
+  ElementRef,
   inject,
+  Injector,
   input,
   OnInit,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { AsyncPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
-import { A11yModule } from '@angular/cdk/a11y';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import {
-  BehaviorSubject,
-  catchError,
-  debounceTime,
-  distinctUntilChanged,
-  map,
-  Observable,
-  of,
-  startWith,
-  switchMap,
-} from 'rxjs';
+import { BehaviorSubject } from 'rxjs';
 import { RaceGoal, RaceGoalService } from '../../../../services/race-goal.service';
-import { Race, RaceService } from '../../../../services/race.service';
+import { Race } from '../../../../services/race.service';
 import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
+import { ConfirmDialogService } from '../../../shared/confirm-dialog/confirm-dialog.service';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import { uiLocale } from '../../../../utils/locale.util';
 import { GOAL_PRIORITIES, GOAL_SPORTS, parseGoalDate, sportIcon } from '../goal-utils';
-
-interface SearchState {
-  query: string;
-  results: Race[];
-  searching: boolean;
-}
-
-const MIN_QUERY = 2;
+import { GoalRaceSearchComponent } from './goal-race-search/goal-race-search.component';
 
 /** Two-step goal form: pick a race from the catalog, then set priority, target and notes. */
 @Component({
   selector: 'app-goal-form-modal',
   standalone: true,
   imports: [
-    A11yModule,
     AsyncPipe,
     DatePipe,
     FormsModule,
-    RouterLink,
     TranslatePipe,
     ModalShellComponent,
     SportIconComponent,
+    GoalRaceSearchComponent,
   ],
   templateUrl: './goal-form-modal.component.html',
   styleUrl: './goal-form-modal.component.css',
@@ -59,8 +44,11 @@ const MIN_QUERY = 2;
 })
 export class GoalFormModalComponent implements OnInit {
   private readonly raceGoalService = inject(RaceGoalService);
-  private readonly raceService = inject(RaceService);
   private readonly translate = inject(TranslateService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly injector = inject(Injector);
+  private readonly search = viewChild(GoalRaceSearchComponent);
+  private readonly detailsForm = viewChild<ElementRef<HTMLElement>>('detailsForm');
 
   readonly goal = input<RaceGoal | null>(null);
   readonly race = input<Race | null>(null);
@@ -68,7 +56,6 @@ export class GoalFormModalComponent implements OnInit {
 
   readonly sports = GOAL_SPORTS;
   readonly priorities = GOAL_PRIORITIES;
-  readonly minQuery = MIN_QUERY;
   readonly locale = uiLocale();
   readonly sportIcon = sportIcon;
   readonly parseDate = parseGoalDate;
@@ -81,23 +68,6 @@ export class GoalFormModalComponent implements OnInit {
   form: Partial<RaceGoal> = { sport: 'CYCLING', priority: 'A' };
   query = '';
 
-  private readonly query$ = new BehaviorSubject<string>('');
-  readonly search$: Observable<SearchState> = this.query$.pipe(
-    map((q) => q.trim()),
-    debounceTime(250),
-    distinctUntilChanged(),
-    switchMap((q) =>
-      q.length < MIN_QUERY
-        ? of({ query: q, results: [], searching: false })
-        : this.raceService.searchRaces(q).pipe(
-            // A failed search must not kill the typeahead stream.
-            catchError(() => of([] as Race[])),
-            map((results) => ({ query: q, results, searching: false })),
-            startWith({ query: q, results: [] as Race[], searching: true }),
-          ),
-    ),
-  );
-
   ngOnInit(): void {
     const goal = this.goal();
     if (goal) {
@@ -105,22 +75,18 @@ export class GoalFormModalComponent implements OnInit {
       this.selectedRace.set(goal.race ?? null);
       this.step.set('details');
     } else if (this.race()) {
-      this.selectRace(this.race()!);
+      this.selectRace(this.race()!, false);
     }
   }
 
-  get title(): string {
-    if (this.isEditing()) return this.translate.instant('GOALS.MODAL_EDIT_TITLE');
-    return this.translate.instant(
-      this.step() === 'search' ? 'GOALS.MODAL_FIND_RACE_TITLE' : 'GOALS.MODAL_GOAL_DETAILS_TITLE',
-    );
-  }
+  readonly titleKey = computed(() => {
+    if (this.isEditing()) return 'GOALS.MODAL_EDIT_TITLE';
+    return this.step() === 'search'
+      ? 'GOALS.MODAL_FIND_RACE_TITLE'
+      : 'GOALS.MODAL_GOAL_DETAILS_TITLE';
+  });
 
-  onQueryChange(query: string): void {
-    this.query$.next(query);
-  }
-
-  selectRace(race: Race): void {
+  selectRace(race: Race, moveFocus = true): void {
     this.selectedRace.set(race);
     this.form = {
       ...this.form,
@@ -133,10 +99,17 @@ export class GoalFormModalComponent implements OnInit {
       distance: race.distance ?? this.form.distance,
     };
     this.step.set('details');
+    // The pressed result is gone: keep focus inside the dialog, on the new step.
+    if (moveFocus) {
+      afterNextRender(() => this.detailsForm()?.nativeElement.focus({ preventScroll: true }), {
+        injector: this.injector,
+      });
+    }
   }
 
   backToSearch(): void {
     this.step.set('search');
+    afterNextRender(() => this.search()?.focus(), { injector: this.injector });
   }
 
   save(): void {
@@ -155,12 +128,15 @@ export class GoalFormModalComponent implements OnInit {
     });
   }
 
-  remove(): void {
+  async remove(): Promise<void> {
     const goal = this.goal();
     if (!goal) return;
-    if (confirm(this.translate.instant('GOALS.DELETE_CONFIRM', { title: goal.title }))) {
-      this.raceGoalService.deleteGoal(goal.id);
-      this.closed.emit();
-    }
+    const confirmed = await this.confirmDialog.ask({
+      message: this.translate.instant('GOALS.DELETE_CONFIRM', { title: goal.title }),
+      danger: true,
+    });
+    if (!confirmed) return;
+    this.raceGoalService.deleteGoal(goal.id);
+    this.closed.emit();
   }
 }
