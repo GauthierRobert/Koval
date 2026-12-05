@@ -70,7 +70,8 @@ export class ModalStackService {
     this.stack.push(entry);
     this.ensureListening();
     this.syncScrollLock();
-    if (options.history !== false) this.pushHistory(entry.id);
+    // A dialog opened by a navigation guard must not add an entry the router then overwrites.
+    if (options.history !== false && !this.isNavigating()) this.pushHistory(entry.id);
 
     let released = false;
     return {

@@ -15,6 +15,7 @@ import { combineLatest, filter, map, take } from 'rxjs';
 import { Training } from '../../../models/training.model';
 import { TrainingService } from '../../../services/training.service';
 import { ErrorToastService } from '../../../services/error-toast.service';
+import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
 import { BuilderStateService } from './builder-state.service';
 import { BuilderUnitsService } from './builder-units.service';
 import { BuilderHeaderComponent } from './builder-header/builder-header.component';
@@ -63,6 +64,7 @@ export class WorkoutBuilderComponent implements OnInit {
   private trainingService = inject(TrainingService);
   private destroyRef = inject(DestroyRef);
   private toast = inject(ErrorToastService);
+  private confirmDialog = inject(ConfirmDialogService);
   private translate = inject(TranslateService);
   private cdr = inject(ChangeDetectorRef);
   private state = inject(BuilderStateService);
@@ -186,11 +188,14 @@ export class WorkoutBuilderComponent implements OnInit {
     return this.snapshot() !== this.savedSnapshot;
   }
 
-  /** Used by the route's canDeactivate guard. */
-  confirmLeave(): boolean {
-    return (
-      !this.hasUnsavedChanges() || window.confirm(this.translate.instant('BUILDER.LEAVE_CONFIRM'))
-    );
+  /** Used by the route's canDeactivate guard: asks in-app before discarding unsaved changes. */
+  confirmLeave(): boolean | Promise<boolean> {
+    if (!this.hasUnsavedChanges()) return true;
+    return this.confirmDialog.ask({
+      message: this.translate.instant('BUILDER.LEAVE_CONFIRM'),
+      confirmLabel: this.translate.instant('COMMON.LEAVE'),
+      danger: true,
+    });
   }
 
   @HostListener('window:beforeunload', ['$event'])

@@ -53,6 +53,7 @@ import { ZoneSystem } from '../../../services/zone';
 import { environment } from '../../../../environments/environment';
 import { normalizeSport } from '../block-helpers/block-helpers';
 import { ZoneClassificationService } from '../../../services/zone-classification.service';
+import { ConfirmDialogService } from '../confirm-dialog/confirm-dialog.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 export interface ZoneRepartitionEntry {
@@ -96,6 +97,7 @@ export class WorkoutVisualizationComponent implements OnChanges {
   private zoneService = inject(ZoneService);
   private zoneCls = inject(ZoneClassificationService);
   private sheetService = inject(WorkoutSheetService);
+  private confirmDialog = inject(ConfirmDialogService);
 
   private router = inject(Router);
   private translate = inject(TranslateService);
@@ -175,15 +177,17 @@ export class WorkoutVisualizationComponent implements OnChanges {
       });
   }
 
-  deleteTraining(): void {
-    if (!this.training?.id) return;
+  async deleteTraining(): Promise<void> {
+    const id = this.training?.id;
+    if (!id) return;
     this.closeDropdownListener();
-    const msg = this.translate.instant('WORKOUT_VIZ.CONFIRM_DELETE', {
-      title: this.training.title,
+    const message = this.translate.instant('WORKOUT_VIZ.CONFIRM_DELETE', {
+      title: this.training?.title,
     });
-    if (!window.confirm(msg)) return;
+    const confirmLabel = this.translate.instant('COMMON.DELETE');
+    if (!(await this.confirmDialog.ask({ message, confirmLabel, danger: true }))) return;
     this.trainingService
-      .deleteTraining(this.training.id)
+      .deleteTraining(id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {

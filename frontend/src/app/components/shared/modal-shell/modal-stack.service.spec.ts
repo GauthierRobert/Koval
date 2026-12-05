@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MODAL_HISTORY_KEY, ModalStackService } from './modal-stack.service';
 
@@ -96,6 +97,15 @@ describe('ModalStackService', () => {
     ref.release();
     await new Promise((r) => setTimeout(r));
     expect(back).toHaveBeenCalledTimes(1);
+  });
+
+  it('adds no history entry for a dialog opened during a navigation (guards)', () => {
+    const push = vi.spyOn(history, 'pushState');
+    const router = TestBed.inject(Router);
+    vi.spyOn(router, 'currentNavigation').mockReturnValue({} as never);
+    const ref = service.register({ dismiss: () => {} });
+    expect(push).not.toHaveBeenCalled();
+    ref.release();
   });
 
   it('does not go back when a navigation replaced the entry', async () => {
