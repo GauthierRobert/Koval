@@ -1,0 +1,52 @@
+/* Field grid shared by the athlete and strategy field groups (page + edit modal). */
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
+  gap: var(--space-md);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.field label,
+.field-label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.field input,
+.field select {
+  width: 100%;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  /* 16px stops iOS Safari from zooming into the field on focus. */
+  font-size: max(16px, var(--text-base));
+}
+
+.field input:focus,
+.field select:focus {
+  border-color: var(--accent-color);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-subtle);
+}
+
+.field-hint {
+  min-height: 1.2em;
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.field-hint.is-computed {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.field--wide {
+  grid-column: 1 / -1;
+}

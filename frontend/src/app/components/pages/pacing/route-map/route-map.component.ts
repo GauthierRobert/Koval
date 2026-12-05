@@ -240,13 +240,13 @@ export class RouteMapComponent implements AfterViewInit, OnChanges, OnDestroy {
       .bindTooltip('Finish', { permanent: false })
       .addTo(this.map);
 
+    if (fitToRoute) {
+      // Auto-zoom to fit the route
+      const allLatLngs: L.LatLngExpression[] = coords.map((c) => [c.lat, c.lon] as L.LatLngTuple);
+      this.map.fitBounds(L.latLngBounds(allLatLngs), { padding: [30, 30] });
+    }
+    // After the view is set: a highlight added to a map without a view has no SVG path yet.
     this.updateHighlight();
-    if (!fitToRoute) return;
-
-    // Auto-zoom to fit the route
-    const allLatLngs: L.LatLngExpression[] = coords.map((c) => [c.lat, c.lon] as L.LatLngTuple);
-    const bounds = L.latLngBounds(allLatLngs);
-    this.map.fitBounds(bounds, { padding: [30, 30] });
   }
 
   private updateHighlight(): void {
@@ -301,8 +301,8 @@ export class RouteMapComponent implements AfterViewInit, OnChanges, OnDestroy {
       opacity: 0.6,
     }).addTo(this.map);
 
-    // Send highlight below segment polylines
-    this.highlightPolyline.bringToBack();
+    // Send highlight below segment polylines (only once Leaflet has drawn it).
+    if (this.highlightPolyline.getElement()) this.highlightPolyline.bringToBack();
   }
 
   private gradientColor(gradient: number): string {
