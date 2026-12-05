@@ -6,6 +6,11 @@ spring:
     multipart:
       max-file-size: 25MB
       max-request-size: 30MB
+  mvc:
+    servlet:
+      # Initialize the DispatcherServlet (handler mappings, message converters) at startup instead of
+      # on the first request: with scale to zero the first request is a user's.
+      load-on-startup: 1
   application:
     name: training-planner-backend
   ai:
@@ -24,6 +29,10 @@ spring:
         max-interval: 10s
     mcp:
       server:
+        # Tools are registered as ToolCallbackProviders (mcp/McpServerConfig), not with MCP
+        # annotations: the scanner would only walk every bean's methods on each cold start.
+        annotation-scanner:
+          enabled: false
         name: koval-training-planner
         version: 1.0.0
         type: SYNC
@@ -102,11 +111,18 @@ storage:
       enabled: ${STORAGE_FIT_MIGRATION_ENABLED:false}
       batch-size: ${STORAGE_FIT_MIGRATION_BATCH_SIZE:50}
 
-# Creates @Indexed/@CompoundIndex indexes at startup (see MongoIndexInitializer). Failures are
-# logged per index and never block startup. spring.data.mongodb.auto-index-creation stays off.
+# Creates @Indexed/@CompoundIndex indexes in the background after startup, only when the declared
+# index set changed (see MongoIndexInitializer). Failures are logged per index and never block
+# startup. spring.data.mongodb.auto-index-creation stays off.
 mongo:
   index-initializer:
     enabled: ${MONGO_INDEX_INITIALIZER_ENABLED:true}
+  # The pool minimum is opened in the background as soon as the Mongo client exists, so the first
+  # requests after a cold start skip the TLS + auth handshake (MongoConnectionWarmer, MongoConfig).
+  pool:
+    min-size: ${MONGO_POOL_MIN_SIZE:4}
+  warmup:
+    enabled: ${MONGO_WARMUP_ENABLED:true}
   transactions:
     # Turn @Transactional into real Mongo transactions (requires a replica set, e.g. Atlas).
     # See config/MongoTransactionConfig.
@@ -224,8 +240,16 @@ firebase:
   service-account-path: ${FIREBASE_SERVICE_ACCOUNT_PATH:}
   project-id: ${FIREBASE_PROJECT_ID:}
 
-# AI debug flags
 app:
+  # Index creation, backfills and migrations (StartupTask) run in the background after startup,
+  # once per change across instances (config/startup/StartupTaskRunner).
+  startup-tasks:
+    enabled: ${STARTUP_TASKS_ENABLED:true}
+    delay: ${STARTUP_TASKS_DELAY:PT3S}
+  # Logs the slowest startup steps once ready (config/startup/StartupReport).
+  startup-report:
+    enabled: ${STARTUP_REPORT_ENABLED:false}
+  # AI debug flags
   ai:
     debug-calls: true
     log-prompts: false
@@ -261,13 +285,9 @@ management:
       enabled: false
     mongodb:
       enabled: true
-  metrics:
-    tags:
-      application: training-planner-ai
-  prometheus:
-    metrics:
-      export:
-        enabled: true
+  # No endpoint serves metrics (see exposure above) and nothing scrapes them, so Micrometer's
+  # metrics/observation auto-configuration is excluded in pom.xml (spring-boot-starter-actuator).
+  # To add metrics, remove that exclusion and add a registry (e.g. micrometer-registry-prometheus).
 
 auth:
   mobile:

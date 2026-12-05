@@ -75,10 +75,20 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
+            <exclusions>
+                <!-- Only health/info are exposed and nothing reads metrics: without Micrometer's
+                     metrics/observation auto-configuration a cold start builds fewer beans and
+                     requests skip the observation filters, Mongo command and repository timers. -->
+                <exclusion>
+                    <groupId>org.springframework.boot</groupId>
+                    <artifactId>spring-boot-starter-micrometer-metrics</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
+        <!-- Annotations only (@Timed in ai/AIService); no registry or auto-configuration. -->
         <dependency>
             <groupId>io.micrometer</groupId>
-            <artifactId>micrometer-registry-prometheus</artifactId>
+            <artifactId>micrometer-core</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -170,12 +180,56 @@
         <dependency>
             <groupId>com.google.cloud</groupId>
             <artifactId>google-cloud-pubsub</artifactId>
+            <exclusions>
+                <!-- xDS / Cloud-to-Prod name resolution is only used with DirectPath, which the
+                     Pub/Sub client does not enable: ~16 MB of native code and its metadata. -->
+                <exclusion>
+                    <groupId>io.grpc</groupId>
+                    <artifactId>grpc-xds</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>io.grpc</groupId>
+                    <artifactId>grpc-googleapis</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>dev.cel</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 
         <!-- Google Cloud Storage for media (photos) -->
         <dependency>
             <groupId>com.google.cloud</groupId>
             <artifactId>google-cloud-storage</artifactId>
+            <exclusions>
+                <!-- Client-side metrics export to Cloud Monitoring belongs to the gRPC transport;
+                     media storage uses the HTTP one (StorageOptions.newBuilder()). -->
+                <exclusion>
+                    <groupId>com.google.cloud</groupId>
+                    <artifactId>google-cloud-monitoring</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>com.google.api.grpc</groupId>
+                    <artifactId>proto-google-cloud-monitoring-v3</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>com.google.cloud.opentelemetry</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>io.opentelemetry.contrib</groupId>
+                    <artifactId>opentelemetry-gcp-resources</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>io.grpc</groupId>
+                    <artifactId>grpc-xds</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>io.grpc</groupId>
+                    <artifactId>grpc-googleapis</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 
         <!-- Image resizing (pure Java, no native deps) for media optimization pipeline -->

@@ -45,12 +45,15 @@ export class ZoneManagerComponent implements OnInit {
   private router = inject(Router);
   private translate = inject(TranslateService);
 
-  private zoneSystemsSubject = new BehaviorSubject<ZoneSystem[]>([]);
+  /** Null until the first load settles, so the list shows a skeleton instead of "no systems". */
+  private zoneSystemsSubject = new BehaviorSubject<ZoneSystem[] | null>(null);
   private sportFilterSubject = new BehaviorSubject<SportType | null>(null);
 
   zoneSystems$ = this.zoneSystemsSubject.asObservable();
   filteredSystems$ = combineLatest([this.zoneSystemsSubject, this.sportFilterSubject]).pipe(
-    map(([systems, filter]) => (filter ? systems.filter((s) => s.sportType === filter) : systems)),
+    map(([systems, filter]) =>
+      systems && filter ? systems.filter((s) => s.sportType === filter) : systems,
+    ),
   );
 
   get activeSportFilter(): SportType | null {
@@ -138,7 +141,10 @@ export class ZoneManagerComponent implements OnInit {
   loadZoneSystems() {
     this.zoneService.getCoachZoneSystems().subscribe({
       next: (systems) => this.zoneSystemsSubject.next(systems),
-      error: (err) => console.error('Failed to load zone systems', err),
+      error: (err) => {
+        console.error('Failed to load zone systems', err);
+        this.zoneSystemsSubject.next(this.zoneSystemsSubject.value ?? []);
+      },
     });
   }
 
@@ -181,7 +187,7 @@ export class ZoneManagerComponent implements OnInit {
 
     this.zoneService.createZoneSystem(newSystem).subscribe({
       next: (saved) => {
-        this.zoneSystemsSubject.next([...this.zoneSystemsSubject.value, saved]);
+        this.zoneSystemsSubject.next([...(this.zoneSystemsSubject.value ?? []), saved]);
         this.selectSystem(saved);
         this.showCreateMenu = false;
       },
@@ -211,7 +217,7 @@ export class ZoneManagerComponent implements OnInit {
     this.zoneService.updateZoneSystem(this.editingSystem.id, this.editingSystem).subscribe({
       next: (updated) => {
         const finalize = (final: ZoneSystem) => {
-          const systems = this.zoneSystemsSubject.value;
+          const systems = this.zoneSystemsSubject.value ?? [];
           const index = systems.findIndex((s) => s.id === final.id);
           if (index !== -1) {
             const next = [...systems];
@@ -249,7 +255,7 @@ export class ZoneManagerComponent implements OnInit {
     this.zoneService.deleteZoneSystem(this.selectedSystem.id).subscribe({
       next: () => {
         this.zoneSystemsSubject.next(
-          this.zoneSystemsSubject.value.filter((s) => s.id !== this.selectedSystem!.id),
+          (this.zoneSystemsSubject.value ?? []).filter((s) => s.id !== this.selectedSystem!.id),
         );
         this.selectedSystem = null;
         this.editingSystem = null;

@@ -1,5 +1,6 @@
 @let view = view$ | async;
 @let userId = currentUserId$ | async;
+@let loading = loading$ | async;
 
 @if (vm$ | async; as vm) {
   <div class="ui-head">
@@ -87,7 +88,19 @@
     </div>
   </div>
 
-  @if (vm.rows.length === 0) {
+  @if (loading) {
+    <ul class="ui-list races" aria-busy="true">
+      @for (i of [0, 1, 2, 3]; track i) {
+        <li class="race-row" aria-hidden="true">
+          <div class="skeleton skeleton-block--md race-skeleton__date"></div>
+          <div class="race-row__body skeleton-stack skeleton-stack--tight">
+            <div class="skeleton skeleton-cell--sm race-skeleton__title"></div>
+            <div class="skeleton skeleton-cell--sm race-skeleton__meta"></div>
+          </div>
+        </li>
+      }
+    </ul>
+  } @else if (vm.rows.length === 0) {
     <app-empty-state
       [title]="'CLUB_RACE_GOALS.EMPTY_TITLE' | translate: { season: seasonLabel(vm.season) }"
       [caption]="'CLUB_RACE_GOALS.EMPTY_HINT' | translate"

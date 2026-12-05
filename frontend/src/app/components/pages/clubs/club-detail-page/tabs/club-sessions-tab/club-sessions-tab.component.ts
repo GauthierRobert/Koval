@@ -97,6 +97,7 @@ export class ClubSessionsTabComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
 
   sessions$ = this.clubSessionService.sessions$;
+  sessionsLoading$ = this.clubSessionService.sessionsLoading$;
   currentUserId: string | null = null;
 
   calendarWeekStart: Date = getMonday(new Date());

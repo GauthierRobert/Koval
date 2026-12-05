@@ -67,7 +67,13 @@
     </div>
 
     @let daySessions = getSessionsForDay(filtered, selectedDay);
-    @if (daySessions.length > 0) {
+    @if (daySessions.length === 0 && (openSessionsLoading$ | async)) {
+      <div class="day-sessions" aria-busy="true">
+        @for (i of [0, 1]; track i) {
+          <div class="skeleton skeleton-block day-sessions__skeleton" aria-hidden="true"></div>
+        }
+      </div>
+    } @else if (daySessions.length > 0) {
       <div class="day-sessions">
         @for (session of daySessions; track session.id) {
           <app-session-card

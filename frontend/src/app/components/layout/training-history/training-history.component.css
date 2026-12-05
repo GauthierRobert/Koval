@@ -345,6 +345,28 @@
   opacity: 0.8;
 }
 
+.list-skeleton {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: 10px var(--space-sm);
+}
+
+.list-skeleton__icon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+}
+
+.list-skeleton__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.list-skeleton__meta {
+  width: 55%;
+}
+
 .history-list {
   display: flex;
   flex-direction: column;

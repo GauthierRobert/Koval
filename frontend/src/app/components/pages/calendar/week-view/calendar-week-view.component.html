@@ -4,7 +4,7 @@
       class="day-column"
       [class.today]="d.day.isToday"
       [class.is-past]="d.day.isPast"
-      [class.is-empty]="!d.entries.length && !d.goals.length"
+      [class.is-empty]="!loading() && !d.entries.length && !d.goals.length"
       [class.is-drop]="drag.overKey() === d.day.key"
       [attr.aria-label]="d.day.date | date: 'fullDate'"
       (dragover)="drag.over(d.day.key, $event)"
@@ -37,15 +37,19 @@
         @for (goal of d.goals; track goal.id) {
           <app-calendar-race-chip [goal]="goal" />
         }
-        @for (entry of d.entries; track trackEntry(entry)) {
-          <app-calendar-entry-card
-            [entry]="entry"
-            [past]="d.day.isPast"
-            (action)="action.emit($event)"
-          />
-        }
-        @if (!d.entries.length && !d.goals.length) {
-          <p class="day-rest">{{ 'CALENDAR_WEEK.REST_DAY' | translate }}</p>
+        @if (loading()) {
+          <div class="skeleton skeleton-block--md entry-skeleton" aria-hidden="true"></div>
+        } @else {
+          @for (entry of d.entries; track trackEntry(entry)) {
+            <app-calendar-entry-card
+              [entry]="entry"
+              [past]="d.day.isPast"
+              (action)="action.emit($event)"
+            />
+          }
+          @if (!d.entries.length && !d.goals.length) {
+            <p class="day-rest">{{ 'CALENDAR_WEEK.REST_DAY' | translate }}</p>
+          }
         }
         <button
           type="button"

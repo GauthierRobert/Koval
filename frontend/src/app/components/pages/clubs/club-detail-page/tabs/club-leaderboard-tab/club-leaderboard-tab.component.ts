@@ -27,6 +27,7 @@ export class ClubLeaderboardTabComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
 
   leaderboard$ = this.clubFeedService.leaderboard$;
+  loading$ = this.clubFeedService.leaderboardLoading$;
   currentUserId: string | null = null;
 
   ngOnInit(): void {

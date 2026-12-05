@@ -31,7 +31,23 @@
     <app-volume-metric-toggle [(metric)]="volumeMetric" />
   </div>
 
-  @if (volume$ | async; as entries) {
+  @if (loading$ | async) {
+    <div aria-busy="true">
+      <div class="chart-container glass" aria-hidden="true">
+        <div class="skeleton skeleton-block--md volume-chart-skeleton"></div>
+      </div>
+      <div class="volume-table glass skeleton-stack skeleton-stack--tight" aria-hidden="true">
+        @for (row of skeletonRows; track row) {
+          <div class="skeleton-row">
+            <div class="skeleton skeleton-cell--sm"></div>
+            <div class="skeleton skeleton-cell--sm"></div>
+            <div class="skeleton skeleton-cell--sm"></div>
+            <div class="skeleton skeleton-cell--sm"></div>
+          </div>
+        }
+      </div>
+    </div>
+  } @else if (volume$ | async; as entries) {
     @if (entries.length === 0) {
       <div class="empty-state">
         <h3>{{ 'ANALYTICS.NO_VOLUME_DATA' | translate }}</h3>

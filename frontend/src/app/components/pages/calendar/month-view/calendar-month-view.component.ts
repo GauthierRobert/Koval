@@ -38,6 +38,8 @@ const VISIBLE_PER_CELL = 3;
 })
 export class CalendarMonthViewComponent {
   readonly rows = input.required<WeekRowVm[]>();
+  /** The window's entries are still loading: placeholders instead of empty days. */
+  readonly loading = input(false);
   readonly selected = input<DayVm | null>(null);
   readonly action = output<CalendarAction>();
   readonly daySelected = output<string>();

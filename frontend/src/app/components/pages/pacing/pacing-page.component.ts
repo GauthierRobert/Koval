@@ -10,7 +10,16 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AsyncPipe } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { BehaviorSubject, catchError, map, Observable, of, shareReplay, switchMap } from 'rxjs';
+import {
+  BehaviorSubject,
+  catchError,
+  map,
+  Observable,
+  of,
+  shareReplay,
+  startWith,
+  switchMap,
+} from 'rxjs';
 import {
   AthleteProfile,
   PacingPlanResponse,
@@ -79,6 +88,17 @@ export class PacingPageComponent implements OnInit {
   /** Race the plan is generated for, when the page was opened from a race goal. */
   readonly linkedRace$: Observable<Race | null> = this.linkedRaceContext$.pipe(
     map((ctx) => ctx.race),
+  );
+  /** True while the race named in `?raceId=` is loading. */
+  readonly linkedRaceLoading$: Observable<boolean> = this.route.queryParamMap.pipe(
+    switchMap((params) =>
+      params.get('raceId')
+        ? this.linkedRaceContext$.pipe(
+            map(() => false),
+            startWith(true),
+          )
+        : of(false),
+    ),
   );
   private linkedGoalId: string | null = null;
 

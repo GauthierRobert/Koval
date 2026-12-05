@@ -17,6 +17,8 @@ import { DayVm, entryTrackKey } from '../calendar.utils';
 })
 export class CalendarWeekViewComponent {
   readonly days = input.required<DayVm[]>();
+  /** The window's entries are still loading: placeholders instead of "rest day". */
+  readonly loading = input(false);
   readonly action = output<CalendarAction>();
 
   readonly drag = inject(CalendarDragState);

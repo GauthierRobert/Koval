@@ -213,3 +213,7 @@
     justify-content: space-between;
   }
 }
+
+.day-sessions__skeleton {
+  height: 112px;
+}

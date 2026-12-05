@@ -20,6 +20,10 @@ export class TrainingService {
   private trainingsSubject = new BehaviorSubject<Training[]>([]);
   trainings$ = this.trainingsSubject.asObservable();
 
+  /** True while {@link loadTrainings} is fetching the list. */
+  private trainingsLoadingSubject = new BehaviorSubject<boolean>(false);
+  trainingsLoading$ = this.trainingsLoadingSubject.asObservable();
+
   private selectedTrainingSubject = new BehaviorSubject<Training | null>(null);
   selectedTraining$ = this.selectedTrainingSubject.asObservable();
 
@@ -63,10 +67,12 @@ export class TrainingService {
     // Returns a hot, replayable observable so callers can either fire-and-forget
     // (`loadTrainings()`) or await the populated list (`loadTrainings().subscribe(...)`).
     // shareReplay + the eager subscribe below guarantee a single HTTP request.
+    this.trainingsLoadingSubject.next(true);
     const req$ = this.http.get<Training[]>(this.apiUrl).pipe(
       tap({
         next: (trainings) => this.trainingsSubject.next(trainings),
         error: () => this.trainingsSubject.next([]),
+        finalize: () => this.trainingsLoadingSubject.next(false),
       }),
       shareReplay({ bufferSize: 1, refCount: false }),
     );

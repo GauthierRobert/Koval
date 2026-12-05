@@ -34,6 +34,7 @@ export class VolumePageComponent implements OnInit {
   dateTo = '';
   volumeGroupBy: 'week' | 'month' = 'week';
   volumeMetric: VolumeMetric = 'time';
+  readonly skeletonRows = [0, 1, 2, 3, 4, 5];
 
   ngOnInit(): void {
     const to = new Date();

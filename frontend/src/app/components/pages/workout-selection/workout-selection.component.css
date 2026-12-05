@@ -25,6 +25,34 @@
   display: none;
 }
 
+/* ── Workout loading ─────────────────────────────────────── */
+.detail-skeleton {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: var(--space-md) var(--space-lg) var(--space-lg);
+}
+
+.detail-skeleton__title {
+  width: min(360px, 70%);
+  height: 28px;
+}
+
+.detail-skeleton__meta {
+  width: min(240px, 50%);
+}
+
+.detail-skeleton__stat {
+  height: 56px;
+}
+
+.detail-skeleton__chart {
+  flex: 1;
+  min-height: 220px;
+  max-height: 420px;
+}
+
 /* ── Nothing selected (desktop) ─────────────────────────── */
 .empty-state-centered {
   flex: 1;

@@ -23,6 +23,13 @@
       />
     </section>
   } @else {
-    <div class="context-loading">{{ 'COMMON.LOADING' | translate }}</div>
+    <div class="context-loading" aria-busy="true">
+      @for (i of [0, 1]; track i) {
+        <div class="skeleton-stack skeleton-stack--tight" aria-hidden="true">
+          <div class="skeleton skeleton-cell--sm context-loading__heading"></div>
+          <div class="skeleton skeleton-block context-loading__editor"></div>
+        </div>
+      }
+    </div>
   }
 </div>

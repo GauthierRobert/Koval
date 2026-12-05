@@ -1,10 +1,9 @@
 package com.koval.trainingplannerbackend.plan;
 
+import com.koval.trainingplannerbackend.config.startup.StartupTask;
 import org.bson.Document;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.ApplicationArguments;
-import org.springframework.boot.ApplicationRunner;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.stereotype.Component;
 
@@ -17,12 +16,12 @@ import java.util.List;
  * becomes
  *   {trainingIds: ["x"], scheduledWorkoutIds: ["y"]}
  *
- * Idempotent: skips plans where every day has already been migrated, and unsets
- * legacy fields after copying. Runs once at startup; cost is one read + one write
- * per plan with at least one legacy day.
+ * Idempotent: only reads plans with at least one day still in the legacy shape, and
+ * unsets legacy fields after copying. Runs once, in the background, as a
+ * {@link StartupTask}; cost is one read + one write per plan to migrate.
  */
 @Component
-class PlanDayMultiWorkoutMigration implements ApplicationRunner {
+class PlanDayMultiWorkoutMigration implements StartupTask {
 
     private static final Logger log = LoggerFactory.getLogger(PlanDayMultiWorkoutMigration.class);
     private static final String COLLECTION = "training_plans";
@@ -33,10 +32,23 @@ class PlanDayMultiWorkoutMigration implements ApplicationRunner {
         this.mongoTemplate = mongoTemplate;
     }
 
+    /** Plans with a day that still has a legacy field or lacks one of the list fields. */
+    private static final Document NEEDS_MIGRATION = new Document("weeks.days", new Document("$elemMatch",
+            new Document("$or", List.of(
+                    new Document("trainingId", new Document("$exists", true)),
+                    new Document("scheduledWorkoutId", new Document("$exists", true)),
+                    new Document("trainingIds", new Document("$exists", false)),
+                    new Document("scheduledWorkoutIds", new Document("$exists", false))))));
+
     @Override
-    public void run(ApplicationArguments args) {
+    public String id() {
+        return "plan-day-multi-workout-v1";
+    }
+
+    @Override
+    public boolean run() {
         long migrated = 0;
-        for (Document plan : mongoTemplate.getCollection(COLLECTION).find()) {
+        for (Document plan : mongoTemplate.getCollection(COLLECTION).find(NEEDS_MIGRATION)) {
             if (migratePlan(plan)) {
                 mongoTemplate.getCollection(COLLECTION).replaceOne(
                         new Document("_id", plan.get("_id")), plan);
@@ -46,6 +58,7 @@ class PlanDayMultiWorkoutMigration implements ApplicationRunner {
         if (migrated > 0) {
             log.info("PlanDayMultiWorkoutMigration: migrated {} plan(s) to multi-workout day shape.", migrated);
         }
+        return true;
     }
 
     private static boolean migratePlan(Document plan) {

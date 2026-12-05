@@ -1,10 +1,15 @@
 package com.koval.trainingplannerbackend;
 
 import org.springframework.aop.interceptor.SimpleAsyncUncaughtExceptionHandler;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Role;
+import org.springframework.scheduling.annotation.AsyncAnnotationBeanPostProcessor;
 import org.springframework.scheduling.annotation.AsyncConfigurer;
+import org.springframework.scheduling.config.TaskManagementConfigUtils;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 
 import java.util.concurrent.Executor;
@@ -18,6 +23,30 @@ import java.util.concurrent.ThreadPoolExecutor;
  */
 @Configuration
 public class AsyncConfig implements AsyncConfigurer {
+
+    private static final String APP_PACKAGE = "com.koval.trainingplannerbackend.";
+
+    /**
+     * Enables {@code @Async} as {@code @EnableAsync} would, with this class's executor and handler,
+     * except that only this application's classes are checked for {@code @Async}:
+     * {@code @EnableAsync} inspects every method of every bean the context creates, framework beans
+     * included, which costs each cold start.
+     */
+    @Bean(name = TaskManagementConfigUtils.ASYNC_ANNOTATION_PROCESSOR_BEAN_NAME)
+    @Role(BeanDefinition.ROLE_INFRASTRUCTURE)
+    static AsyncAnnotationBeanPostProcessor asyncAnnotationProcessor(ObjectProvider<AsyncConfigurer> configurer) {
+        AsyncAnnotationBeanPostProcessor processor = new AppAsyncAnnotationBeanPostProcessor();
+        processor.configure(() -> configurer.getObject().getAsyncExecutor(),
+                () -> configurer.getObject().getAsyncUncaughtExceptionHandler());
+        return processor;
+    }
+
+    static class AppAsyncAnnotationBeanPostProcessor extends AsyncAnnotationBeanPostProcessor {
+        @Override
+        protected boolean isEligible(Class<?> targetClass) {
+            return targetClass.getName().startsWith(APP_PACKAGE) && super.isEligible(targetClass);
+        }
+    }
 
     @Value("${async.executor.core-size:8}")
     private int coreSize;

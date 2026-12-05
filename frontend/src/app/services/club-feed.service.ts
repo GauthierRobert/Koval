@@ -50,9 +50,13 @@ export class ClubFeedService {
 
   private leaderboardSubject = new BehaviorSubject<LeaderboardEntry[]>([]);
   leaderboard$ = this.leaderboardSubject.asObservable();
+  private leaderboardLoadingSubject = new BehaviorSubject<boolean>(false);
+  leaderboardLoading$ = this.leaderboardLoadingSubject.asObservable();
 
   private raceGoalsSubject = new BehaviorSubject<ClubRaceGoalResponse[]>([]);
   raceGoals$ = this.raceGoalsSubject.asObservable();
+  private raceGoalsLoadingSubject = new BehaviorSubject<boolean>(false);
+  raceGoalsLoading$ = this.raceGoalsLoadingSubject.asObservable();
 
   private feedEventsSubject = new BehaviorSubject<ClubFeedResponse | null>(null);
   feedEvents$ = this.feedEventsSubject.asObservable();
@@ -90,18 +94,30 @@ export class ClubFeedService {
   }
 
   loadLeaderboard(id: string): void {
+    this.leaderboardLoadingSubject.next(true);
     this.http
       .get<LeaderboardEntry[]>(`${this.apiUrl}/${id}/leaderboard`)
       .pipe(catchError(() => of([] as LeaderboardEntry[])))
-      .subscribe((lb) => this.ngZone.run(() => this.leaderboardSubject.next(lb)));
+      .subscribe((lb) =>
+        this.ngZone.run(() => {
+          this.leaderboardSubject.next(lb);
+          this.leaderboardLoadingSubject.next(false);
+        }),
+      );
   }
 
   loadRaceGoals(id: string, season?: number): void {
     const options = season != null ? { params: { season: season.toString() } } : {};
+    this.raceGoalsLoadingSubject.next(true);
     this.http
       .get<ClubRaceGoalResponse[]>(`${this.apiUrl}/${id}/race-goals`, options)
       .pipe(catchError(() => of([] as ClubRaceGoalResponse[])))
-      .subscribe((goals) => this.ngZone.run(() => this.raceGoalsSubject.next(goals)));
+      .subscribe((goals) =>
+        this.ngZone.run(() => {
+          this.raceGoalsSubject.next(goals);
+          this.raceGoalsLoadingSubject.next(false);
+        }),
+      );
   }
 
   loadFeedEvents(clubId: string, page = 0, size = 20): void {

@@ -3,7 +3,14 @@ import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { BehaviorSubject, Observable, combineLatest, of } from 'rxjs';
-import { catchError, distinctUntilChanged, map, startWith, switchMap } from 'rxjs/operators';
+import {
+  catchError,
+  distinctUntilChanged,
+  map,
+  shareReplay,
+  startWith,
+  switchMap,
+} from 'rxjs/operators';
 import {
   SavedSession,
   sessionDistanceMeters,
@@ -64,16 +71,20 @@ export class LastActivityCardComponent {
 
   session$: Observable<SavedSession | null> = this.sessionSubject.asObservable();
 
-  private records$: Observable<FitRecord[]> = this.sessionSubject.pipe(
+  /** FIT records of the session; null while they load. */
+  private records$: Observable<FitRecord[] | null> = this.sessionSubject.pipe(
     distinctUntilChanged((a, b) => a?.fitFileId === b?.fitFileId && a?.id === b?.id),
     switchMap((s) => {
       if (!s?.fitFileId) return of([] as FitRecord[]);
       return this.metricsService.getCachedFitRecords(s.id).pipe(
         catchError(() => of([] as FitRecord[])),
-        startWith([] as FitRecord[]),
+        startWith(null),
       );
     }),
+    shareReplay({ bufferSize: 1, refCount: true }),
   );
+
+  chartLoading$: Observable<boolean> = this.records$.pipe(map((records) => records === null));
 
   chart$: Observable<ChartData | null> = combineLatest([
     this.sessionSubject,
@@ -81,7 +92,7 @@ export class LastActivityCardComponent {
     this.authService.user$,
   ]).pipe(
     map(([session, records, user]) => {
-      if (!session || !records.length) return null;
+      if (!session || !records?.length) return null;
       const sport = this.resolveSport(session.sportType);
       const showPrimary = hasPrimarySeries(records, sport);
       const showHR = !showPrimary && records.some((r) => r.heartRate > 0);

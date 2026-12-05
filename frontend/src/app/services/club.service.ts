@@ -40,6 +40,7 @@ export class ClubService {
   readonly selectedClub$ = this.crud.selectedClub$;
   readonly myClubRoles$ = this.crud.myClubRoles$;
   readonly members$ = this.membership.members$;
+  readonly membersLoading$ = this.membership.membersLoading$;
   readonly pending$ = this.membership.pending$;
   readonly groups$ = this.groups.groups$;
   readonly inviteCodes$ = this.invites.inviteCodes$;

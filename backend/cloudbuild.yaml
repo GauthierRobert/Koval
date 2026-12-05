@@ -19,6 +19,7 @@ steps:
       - '--platform=managed'
       - '--allow-unauthenticated'
       - '--port=8080'
+      - '--cpu-boost'
       - '--min-instances=1'
       - '--max-instances=3'
       - '--memory=512Mi'

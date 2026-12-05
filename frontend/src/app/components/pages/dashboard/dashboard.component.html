@@ -3,8 +3,9 @@
     <app-dashboard-header
       [userName]="vm.user?.displayName ?? ''"
       [today]="today"
-      [formLabelKey]="vm.form.state ? formLabelKeys[vm.form.state] : null"
-      [goal]="vm.nextGoal"
+      [formLabelKey]="vm.form?.state ? formLabelKeys[vm.form!.state!] : null"
+      [goal]="vm.nextGoal ?? null"
+      [statusLoading]="vm.form === null || vm.nextGoal === undefined"
     />
 
     @if (vm.user?.role === 'COACH' && vm.reminders.length > 0) {
@@ -47,53 +48,50 @@
     <app-dashboard-getting-started />
 
     <div class="dash-row">
-      <app-dashboard-focus-card
-        class="dash-wide"
-        [upcomingWorkouts]="vm.upcoming"
-        [todayKey]="todayKey"
-        [ftp]="vm.user?.ftp ?? null"
-        (openDetail)="openDetail($event)"
-      />
-      <app-dashboard-readiness-card class="dash-narrow" [form]="vm.form" />
+      @if (vm.upcoming; as upcoming) {
+        <app-dashboard-focus-card
+          class="dash-wide"
+          [upcomingWorkouts]="upcoming"
+          [todayKey]="todayKey"
+          [ftp]="vm.user?.ftp ?? null"
+          (openDetail)="openDetail($event)"
+        />
+      } @else {
+        <app-dashboard-card-skeleton class="dash-wide" variant="focus" />
+      }
+      @if (vm.form; as form) {
+        <app-dashboard-readiness-card class="dash-narrow" [form]="form" />
+      } @else {
+        <app-dashboard-card-skeleton class="dash-narrow" variant="readiness" />
+      }
     </div>
 
-    <app-dashboard-week-strip [view]="vm.week" (openWorkout)="openDetail($event)" />
+    @if (vm.week; as week) {
+      <app-dashboard-week-strip [view]="week" (openWorkout)="openDetail($event)" />
+    } @else {
+      <app-dashboard-card-skeleton variant="week" />
+    }
 
     <div class="dash-row">
-      <app-dashboard-load-card class="dash-wide" [volume]="vm.volume" [pmc]="vm.pmc" />
-      @if (vm.latestFit; as latest) {
+      @if (vm.volume && vm.pmc) {
+        <app-dashboard-load-card class="dash-wide" [volume]="vm.volume" [pmc]="vm.pmc" />
+      } @else {
+        <app-dashboard-card-skeleton class="dash-wide" variant="load" />
+      }
+      @if (vm.latestFit === undefined) {
+        <app-dashboard-card-skeleton class="dash-narrow" variant="activity" />
+      } @else if (vm.latestFit; as latest) {
         <app-last-activity-card class="dash-narrow" [session]="latest" />
       }
     </div>
 
     <div class="dash-row">
-      <app-dashboard-goal-card class="dash-narrow" [goal]="vm.nextGoal" />
+      @if (vm.nextGoal === undefined) {
+        <app-dashboard-card-skeleton class="dash-narrow" variant="goal" />
+      } @else {
+        <app-dashboard-goal-card class="dash-narrow" [goal]="vm.nextGoal" />
+      }
       <app-dashboard-club-cards class="dash-wide" />
-    </div>
-  </div>
-} @else {
-  <div class="dash" aria-busy="true">
-    <div class="skeleton skeleton-block skeleton-header" aria-hidden="true"></div>
-    <div class="dash-row">
-      <div
-        class="skeleton skeleton-block skeleton-block--xl dash-wide skeleton-hero"
-        aria-hidden="true"
-      ></div>
-      <div
-        class="skeleton skeleton-block skeleton-block--xl dash-narrow skeleton-hero"
-        aria-hidden="true"
-      ></div>
-    </div>
-    <div class="skeleton skeleton-block skeleton-block--xl skeleton-week" aria-hidden="true"></div>
-    <div class="dash-row">
-      <div
-        class="skeleton skeleton-block skeleton-block--xl dash-wide skeleton-chart"
-        aria-hidden="true"
-      ></div>
-      <div
-        class="skeleton skeleton-block skeleton-block--xl dash-narrow skeleton-chart"
-        aria-hidden="true"
-      ></div>
     </div>
   </div>
 }
