@@ -1,0 +1,71 @@
+<app-analysis-panel
+  [heading]="'ANALYSIS.ENDURANCE.DECOUPLING_TITLE' | translate"
+  [subtitle]="
+    (data().usePower
+      ? 'ANALYSIS.ENDURANCE.DECOUPLING_SUB_POWER'
+      : 'ANALYSIS.ENDURANCE.DECOUPLING_SUB_PACE'
+    ) | translate
+  "
+>
+  <div class="decoupling-body">
+    <div class="summary">
+      <div class="verdict">
+        <span class="big">{{ signedPct() }}<small>%</small></span>
+        <span class="level" [attr.data-level]="data().level">
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            @if (data().level === 'good') {
+              <path d="M3.5 8.5l3 3 6-7" />
+            } @else {
+              <path d="M8 3.5v5.5M8 12v.5" />
+            }
+          </svg>
+          {{ 'ANALYSIS.ENDURANCE.LEVEL_' + data().level.toUpperCase() | translate }}
+        </span>
+      </div>
+      <app-decoupling-gauge class="gauge" [pct]="data().pct" [level]="data().level" />
+      <p class="explain">
+        {{ 'ANALYSIS.ENDURANCE.LEVEL_' + data().level.toUpperCase() + '_DETAIL' | translate }}
+      </p>
+
+      @if (data().variable) {
+        <p class="caution" role="note">
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M8 2.5l6 11H2z M8 6.5v3.5M8 12v.2" />
+          </svg>
+          {{
+            (data().usePower
+              ? 'ANALYSIS.ENDURANCE.VARIABLE_NOTE_POWER'
+              : 'ANALYSIS.ENDURANCE.VARIABLE_NOTE_PACE'
+            ) | translate: { value: variability() }
+          }}
+        </p>
+      }
+
+      <div class="halves" role="table" [attr.aria-label]="'ANALYSIS.ENDURANCE.HALVES' | translate">
+        <div class="h-row head" role="row">
+          <span role="columnheader"></span>
+          <span role="columnheader">{{ 'ANALYSIS.ENDURANCE.FIRST_HALF' | translate }}</span>
+          <span role="columnheader">{{ 'ANALYSIS.ENDURANCE.SECOND_HALF' | translate }}</span>
+          <span role="columnheader">{{ 'ANALYSIS.ENDURANCE.CHANGE' | translate }}</span>
+        </div>
+        @for (r of rows(); track r.labelKey) {
+          <div class="h-row" role="row" [class.key]="r.key">
+            <span role="rowheader">{{ r.labelKey | translate }}</span>
+            <span role="cell">{{ r.first }}</span>
+            <span role="cell">{{ r.second }}</span>
+            <span role="cell" class="delta" [class.worse]="r.worse">{{ r.change }}</span>
+          </div>
+        }
+      </div>
+
+      <ul class="method" [attr.aria-label]="'ANALYSIS.ENDURANCE.METHOD_ARIA' | translate">
+        @for (c of method(); track c.key) {
+          <li>{{ c.key | translate: c.params }}</li>
+        }
+      </ul>
+    </div>
+    @if (data().points.length > 2) {
+      <app-drift-chart [data]="data()" />
+    }
+  </div>
+</app-analysis-panel>

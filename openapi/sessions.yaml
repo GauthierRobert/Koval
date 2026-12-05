@@ -648,7 +648,9 @@ components:
           type: number
           format: double
           nullable: true
-          description: Efficiency lost from the first to the second half, in %
+          description: >-
+            Grade-adjusted efficiency lost from the first to the second half of the steady part
+            (warm-up, cool-down and stops left out), in %
         included:
           type: boolean
           description: True when the run counts in the trend

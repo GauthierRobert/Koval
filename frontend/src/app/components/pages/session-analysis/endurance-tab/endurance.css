@@ -81,6 +81,10 @@
   stroke-linejoin: round;
 }
 
+.gauge {
+  margin-top: var(--space-md);
+}
+
 .explain {
   margin: var(--space-sm) 0 var(--space-md);
   max-width: 62ch;
@@ -115,8 +119,15 @@
   color: var(--text-muted);
 }
 
-.h-row .delta.up {
-  color: var(--an-hr);
+/* A change against the athlete; the sign carries it too, never the colour alone. */
+.h-row .delta.worse {
+  color: color-mix(in srgb, var(--danger-color) 80%, var(--text-color));
+}
+
+/* Efficiency: the figure the decoupling is computed from. */
+.h-row.key [role='rowheader'] {
+  color: var(--text-color);
+  font-weight: 600;
 }
 
 .h-row [role='rowheader'] {
@@ -132,6 +143,49 @@
 
 .h-row.head > :not(:first-child) {
   font-weight: 500;
+}
+
+.caution {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  margin: 0 0 var(--space-md);
+  padding: var(--space-sm);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, oklch(0.8 0.14 85) 10%, transparent);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.caution svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 1px;
+  fill: none;
+  stroke: oklch(0.8 0.14 85);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* What the figure was computed from. */
+.method {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin: var(--space-md) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.method li {
+  padding: 3px var(--space-sm);
+  border-radius: 999px;
+  background: var(--overlay-5);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
 }
 
 /* ── Cadence ─────────────────────────────────────────────── */

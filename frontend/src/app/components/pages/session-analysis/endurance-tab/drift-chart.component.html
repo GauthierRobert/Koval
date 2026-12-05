@@ -17,8 +17,12 @@
     <dt>
       <span class="key key-out"></span>
       {{
-        (data().usePower ? 'ANALYSIS.ENDURANCE.LEGEND_POWER' : 'ANALYSIS.ENDURANCE.LEGEND_PACE')
-          | translate
+        (data().usePower
+          ? 'ANALYSIS.ENDURANCE.LEGEND_POWER'
+          : data().gradeAdjusted
+            ? 'ANALYSIS.ENDURANCE.LEGEND_GAP_PACE'
+            : 'ANALYSIS.ENDURANCE.LEGEND_PACE'
+        ) | translate
       }}
     </dt>
     <dd>
@@ -90,6 +94,22 @@
         @if (g.warmupW >= 72) {
           <text class="zone-label" [attr.x]="m.left + 8" [attr.y]="g.base - 8">
             {{ 'ANALYSIS.ENDURANCE.WARMUP' | translate }}
+          </text>
+        }
+      }
+
+      @if (g.cooldownX !== null && g.endX - g.cooldownX > 1) {
+        <rect
+          class="warmup"
+          [attr.x]="g.cooldownX"
+          [attr.y]="m.top"
+          [attr.width]="g.endX - g.cooldownX"
+          [attr.height]="g.base - m.top"
+          rx="6"
+        />
+        @if (g.endX - g.cooldownX >= 96) {
+          <text class="zone-label" [attr.x]="g.endX - 8" [attr.y]="g.base - 8" text-anchor="end">
+            {{ 'ANALYSIS.ENDURANCE.COOLDOWN' | translate }}
           </text>
         }
       }

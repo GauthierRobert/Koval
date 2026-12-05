@@ -126,6 +126,40 @@ class RunProfileCalculatorTest {
     }
 
     @Test
+    void coolDown_isLeftOutOfTheDecoupling() {
+        // Steady run, then a 7 min walk-jog with a heart rate that stays high (under the 15 % cap).
+        RunProfile p = profileOf(new RunBuilder().run(3600, 3.0, 140).run(420, 1.5, 135));
+
+        assertEquals(0.0, p.decouplingPct(), 0.3);
+        assertTrue(p.steadySeconds() <= 3600 - 360, "steady " + p.steadySeconds());
+    }
+
+    @Test
+    void climbAndDescent_doNotReadAsDrift() {
+        // Same effort throughout: slower up a 6 % climb, faster back down, in the second half.
+        double up = 3.0 / AerobicSignal.gradeFactor(0.06);
+        double down = 3.0 / AerobicSignal.gradeFactor(-0.06);
+        RunProfile p = profileOf(new RunBuilder()
+                .run(2200, 3.0, 150)
+                .run(500, up, 150, up * 0.06)
+                .run(500, down, 150, -down * 0.06)
+                .run(400, 3.0, 150));
+
+        assertEquals(0.0, p.decouplingPct(), 2.0);
+    }
+
+    @Test
+    void standingStill_andHeartRateSpikes_doNotCount() {
+        // A 5 min stop without auto-pause (watch still recording) and a strap spike every 7 min.
+        RunBuilder run = new RunBuilder().run(1800, 3.0, 145).run(300, 0.0, 100);
+        for (int i = 0; i < 4; i++) run.run(1, 3.0, 215).run(419, 3.0, 145);
+        RunProfile p = profileOf(run);
+
+        assertEquals(0.0, p.decouplingPct(), 0.3);
+        assertEquals(145, p.avgHeartRate(), 0.5);
+    }
+
+    @Test
     void intervals_showHighPaceVariability() {
         RunBuilder run = new RunBuilder().run(600, 3.0, 140);
         for (int i = 0; i < 6; i++) run.run(180, 5.0, 175).run(120, 2.0, 150);

@@ -19,6 +19,10 @@ export interface DriftGeometry {
   /** The first-half average (0 % deviation). */
   ref: number;
   warmupW: number;
+  /** Left edge of the cool-down band, null when none was left out. */
+  cooldownX: number | null;
+  /** Right edge of the plot. */
+  endX: number;
   splitX: number;
   outLine: string;
   hrLine: string;
@@ -43,7 +47,7 @@ export function driftGeometry(d: DecouplingAnalysis, w: number, h: number): Drif
   if (w < 120 || pts.length < 2) return null;
   const base = h - M.bottom;
   const plotW = w - M.left - M.right;
-  const end = Math.max(d.endSec, pts[pts.length - 1].sec);
+  const end = Math.max(d.sessionSec, d.endSec, pts[pts.length - 1].sec);
 
   const vals = pts.flatMap((p) => [p.outputPct, p.hrPct]);
   const lo = Math.min(92, Math.floor(Math.min(...vals) - 3));
@@ -71,6 +75,8 @@ export function driftGeometry(d: DecouplingAnalysis, w: number, h: number): Drif
     y,
     ref: y(100),
     warmupW: x(d.warmupSec) - M.left,
+    cooldownX: d.cooldownSec == null ? null : x(d.cooldownSec),
+    endX: x(end),
     splitX: x(d.splitSec),
     outLine,
     hrLine,

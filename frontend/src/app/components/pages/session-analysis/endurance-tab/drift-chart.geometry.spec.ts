@@ -17,8 +17,16 @@ function analysis(over: Partial<DecouplingAnalysis> = {}): DecouplingAnalysis {
     pct: 3.4,
     level: 'good',
     warmupSec: 360,
+    cooldownSec: null,
     splitSec: 1950,
     endSec: 3600,
+    sessionSec: 3600,
+    steadySec: 3240,
+    warmupDropSec: 360,
+    cooldownDropSec: 0,
+    gradeAdjusted: false,
+    variability: 1.02,
+    variable: false,
     baseOutput: 200,
     baseHr: 144,
     points,
@@ -36,6 +44,13 @@ describe('drift chart geometry', () => {
     expect(zero.y).toBeCloseTo(g.ref);
     expect(g.yTicks.some((t) => t.label.startsWith('+'))).toBe(true);
     expect(g.terrain).toBeNull();
+    expect(g.cooldownX).toBeNull();
+  });
+
+  it('marks the cool-down that was left out', () => {
+    const g = driftGeometry(analysis({ cooldownSec: 3300, sessionSec: 3900 }), 600, 240)!;
+    expect(g.cooldownX).toBeGreaterThan(g.splitX);
+    expect(g.endX).toBeGreaterThan(g.cooldownX!);
   });
 
   it('draws the terrain of a run with real relief only', () => {

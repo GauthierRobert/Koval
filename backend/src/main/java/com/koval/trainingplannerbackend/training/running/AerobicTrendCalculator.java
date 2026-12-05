@@ -27,7 +27,7 @@ public final class AerobicTrendCalculator {
     static final double EASY_HR_FRACTION = 0.85;
     /** Steady: 1-minute speeds vary by at most 12 % (intervals and fartleks vary more). */
     static final double MAX_PACE_VARIABILITY = 0.12;
-    /** Flat enough: speed is not grade-adjusted, so hilly runs would read as less efficient. */
+    /** Flat enough: efficiency uses raw speed (only the decoupling is grade-adjusted), so hilly runs would read as less efficient. */
     static final double MAX_CLIMB_PER_KM = 15;
     static final int MIN_TREND_RUNS = 4;
     static final int MIN_TREND_DAYS = 14;

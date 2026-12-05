@@ -9,10 +9,11 @@ import java.util.Map;
  * Turns one run's samples into a {@link RunProfile}: the mean-max pace curve and the aerobic
  * figures (efficiency, decoupling) that the trend compares between runs. Pure computation.
  *
- * <p>The decoupling follows the session analysis page: the warm-up (10 % of the run, at most
- * 10 min) is dropped, and the efficiency (speed per heartbeat) of the two halves of the rest is
- * compared. Speed is not grade-adjusted (altitude data is too noisy for that, see
- * {@code NormalizedSpeedCalculator}); the trend leaves hilly runs out instead.
+ * <p>The steady part follows the session analysis page: moving seconds (stops left out) with
+ * cleaned heart rate, without the warm-up (10 % of moving time, at most 10 min) and the
+ * cool-down (the easy tail, at most 10 min); see {@link AerobicSignal}. The decoupling compares
+ * the efficiency (grade-adjusted speed per heartbeat) of its two halves. Efficiency and average
+ * speed use the raw speed: the trend compares them between runs and leaves hilly runs out.
  */
 public final class RunProfileCalculator {
 
@@ -28,6 +29,8 @@ public final class RunProfileCalculator {
     private static final int HR_MAX_WINDOW = 30;
     private static final int CHUNK_SECONDS = 60;
     private static final double CLIMB_HYSTERESIS_M = 3.0;
+    /** Below this speed (m/s) the runner is standing (traffic light, café), not running. */
+    private static final double STOP_SPEED = 0.5;
 
     private RunProfileCalculator() {}
 
@@ -42,7 +45,7 @@ public final class RunProfileCalculator {
         Double decoupling = null;
         if (steady.seconds.size() >= MIN_EFFICIENCY_SECONDS && steady.avgHr > 0 && steady.avgSpeed > 0) {
             efficiency = round(steady.avgSpeed * 60 / steady.avgHr, 3);
-            if (steady.seconds.size() >= MIN_DECOUPLING_SECONDS) decoupling = decoupling(stream, steady.seconds);
+            if (steady.seconds.size() >= MIN_DECOUPLING_SECONDS) decoupling = decoupling(steady);
         }
         return new RunProfile(RunProfile.CURRENT_VERSION, curve,
                 steady.seconds.size(),
@@ -70,40 +73,59 @@ public final class RunProfileCalculator {
         return curve;
     }
 
-    private record Steady(List<Integer> seconds, double avgSpeed, double avgHr) {}
+    /**
+     * The steady part: stream seconds kept, cleaned heart rate and grade-adjusted distance per
+     * stream second, and the raw averages over the kept seconds.
+     */
+    private record Steady(List<Integer> seconds, int[] hr, double[] gradedStep, double avgSpeed, double avgHr) {}
 
-    /** Seconds after the warm-up that carry heart rate and forward movement. */
+    /** Moving seconds after the warm-up and before the cool-down that carry heart rate. */
     private static Steady steady(RunStream s) {
         int total = s.seconds();
-        int warmup = (int) Math.min(WARMUP_CAP_SECONDS, total * WARMUP_FRACTION);
+        int[] hr = AerobicSignal.cleanHeartRate(s.heartRate);
+        double[] factors = AerobicSignal.gradeFactors(s.distance, s.altitude);
+        double[] graded = new double[total + 1];
+        List<Integer> moving = new ArrayList<>();
+        for (int k = 1; k <= total; k++) {
+            double step = s.distance[k] - s.distance[k - 1];
+            graded[k] = step * (factors == null ? 1 : factors[k]);
+            if (step >= STOP_SPEED) moving.add(k);
+        }
+        double[] output = moving.stream().mapToDouble(k -> graded[k]).toArray();
+        int warmup = (int) Math.min(WARMUP_CAP_SECONDS, moving.size() * WARMUP_FRACTION);
+        int cooldown = AerobicSignal.cooldownStart(output, warmup, moving.size());
+
         List<Integer> seconds = new ArrayList<>();
         double dist = 0;
-        double hr = 0;
-        for (int k = Math.max(1, warmup); k <= total; k++) {
-            double step = s.distance[k] - s.distance[k - 1];
-            if (s.heartRate[k] <= 0 || step <= 0) continue;
+        double hrSum = 0;
+        for (int k : moving.subList(warmup, cooldown)) {
+            if (hr[k] <= 0) continue;
             seconds.add(k);
-            dist += step;
-            hr += s.heartRate[k];
+            dist += s.distance[k] - s.distance[k - 1];
+            hrSum += hr[k];
         }
         int count = seconds.size();
-        return count == 0 ? new Steady(seconds, 0, 0) : new Steady(seconds, dist / count, hr / count);
+        return count == 0
+                ? new Steady(seconds, hr, graded, 0, 0)
+                : new Steady(seconds, hr, graded, dist / count, hrSum / count);
     }
 
-    private static Double decoupling(RunStream s, List<Integer> seconds) {
+    private static Double decoupling(Steady steady) {
+        List<Integer> seconds = steady.seconds;
         int mid = seconds.size() / 2;
-        double first = efficiency(s, seconds.subList(0, mid));
-        double second = efficiency(s, seconds.subList(mid, seconds.size()));
+        double first = efficiency(steady, seconds.subList(0, mid));
+        double second = efficiency(steady, seconds.subList(mid, seconds.size()));
         if (first <= 0 || second <= 0) return null;
         return round((first - second) / first * 100, 1);
     }
 
-    private static double efficiency(RunStream s, List<Integer> seconds) {
+    /** Grade-adjusted distance per heartbeat. */
+    private static double efficiency(Steady steady, List<Integer> seconds) {
         double dist = 0;
         double hr = 0;
         for (int k : seconds) {
-            dist += s.distance[k] - s.distance[k - 1];
-            hr += s.heartRate[k];
+            dist += steady.gradedStep[k];
+            hr += steady.hr[k];
         }
         return hr > 0 ? dist / hr : 0;
     }
