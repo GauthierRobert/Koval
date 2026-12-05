@@ -6,6 +6,7 @@ import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.ContextClosedEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.core.MethodIntrospector;
 import org.springframework.core.annotation.AnnotatedElementUtils;
@@ -45,6 +46,7 @@ public class DeferredBeanInitializer {
     private final ConfigurableListableBeanFactory beanFactory;
     private final Duration delay;
     private final boolean async;
+    private volatile boolean closing;
 
     public DeferredBeanInitializer(ConfigurableListableBeanFactory beanFactory,
                                    @Value("${app.startup-tasks.delay:PT3S}") Duration delay,
@@ -70,10 +72,17 @@ public class DeferredBeanInitializer {
         });
     }
 
+    /** An instance stopped within the delay (scale-in) must not start creating beans. */
+    @EventListener(ContextClosedEvent.class)
+    public void onContextClosed() {
+        closing = true;
+    }
+
     /** Creates every background-job bean that does not exist yet; returns how many it created. */
     int initializeDeferredBeans() {
         int created = 0;
         for (String name : beanFactory.getBeanDefinitionNames()) {
+            if (closing) break;
             if (beanFactory.containsSingleton(name) || !isBackgroundJobBean(name)) continue;
             try {
                 beanFactory.getBean(name);

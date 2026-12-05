@@ -285,13 +285,12 @@ management:
       enabled: false
     mongodb:
       enabled: true
-  metrics:
-    tags:
-      application: training-planner-ai
-  prometheus:
+  # No endpoint serves metrics (see exposure above) and nothing scrapes them: don't record any.
+  # Re-enable with a registry (e.g. micrometer-registry-prometheus) once a scraper exists.
+  defaults:
     metrics:
       export:
-        enabled: true
+        enabled: false
 
 auth:
   mobile:

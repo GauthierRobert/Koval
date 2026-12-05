@@ -118,10 +118,11 @@ jobs:
           secrets: ${{ steps.secrets.outputs.list }}
           # Scale to zero: every cold start is on a user's request. --cpu-boost doubles the CPU
           # while the instance starts (and for 10 s after) at no cost outside that window. The image
-          # starts with -Xms256m (backend/Dockerfile): keep the service at 512Mi or more.
+          # caps the heap at 256 MB (backend/Dockerfile) and peaks at ~370 MB resident: keep 512Mi.
           flags: >-
             --allow-unauthenticated
             --port=8080
+            --memory=512Mi
             --cpu-boost
             --service-account=${{ secrets.CLOUD_RUN_RUNTIME_SA }}
 
