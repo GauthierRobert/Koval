@@ -25,8 +25,10 @@ class LazyStartupIntegrationTest extends BaseIntegrationTest {
     void lazyContext_createsScheduledBeansAfterReadyAndServesRequests() throws Exception {
         String scheduledBean = beanFactory.getBeanNamesForType(ClubFeedSseBroadcaster.class)[0];
         assertThat(beanFactory.getBeanDefinition(scheduledBean).isLazyInit()).isTrue();
-        assertThat(beanFactory.containsBeanDefinition(DeferredBeanInitializer.BOOT_SCHEDULED_FILTER)).isFalse();
+        assertThat(beanFactory.containsBeanDefinition(LazyInitializationTuning.BOOT_SCHEDULED_FILTER)).isFalse();
         assertThat(beanFactory.containsSingleton(scheduledBean)).isTrue();
+        // Spring Data registers repositories as explicitly eager; the lazy context makes them lazy.
+        assertThat(beanFactory.getBeanDefinition("raceRepository").isLazyInit()).isTrue();
 
         String token = loginUser("lazy-user", "Lazy", "ATHLETE");
         mockMvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + token))

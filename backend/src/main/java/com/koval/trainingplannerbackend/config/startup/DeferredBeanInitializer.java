@@ -5,15 +5,11 @@ import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
-import org.springframework.beans.factory.support.BeanDefinitionRegistry;
-import org.springframework.beans.factory.support.BeanDefinitionRegistryPostProcessor;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.event.EventListener;
 import org.springframework.core.MethodIntrospector;
 import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.core.annotation.AnnotationUtils;
-import org.springframework.core.env.Environment;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.scheduling.annotation.Schedules;
 import org.springframework.stereotype.Component;
@@ -36,16 +32,13 @@ import java.util.List;
  * that late are scheduled at once. In an eager context (dev, tests) they already exist and this
  * does nothing. With {@code app.startup-tasks.async=false} it runs inline.
  *
- * <p>Spring Boot would keep {@code @Scheduled} beans eager under lazy initialization, through a
- * filter that inspects every method of every bean type while the context starts (tens of ms on a
- * cold start); {@link #dropEagerScheduledBeansFilter} removes that filter in a lazy context.
+ * <p>Spring Boot would keep {@code @Scheduled} beans eager under lazy initialization;
+ * {@link LazyInitializationTuning} removes the filter that does it.
  */
 @Component
 public class DeferredBeanInitializer {
 
     private static final Logger log = LoggerFactory.getLogger(DeferredBeanInitializer.class);
-    /** Bean name of Spring Boot's {@code ScheduledBeanLazyInitializationExcludeFilter}. */
-    static final String BOOT_SCHEDULED_FILTER = "scheduledBeanLazyInitializationExcludeFilter";
     private static final List<Class<? extends Annotation>> REGISTERED_ON_CREATION =
             List.of(Scheduled.class, Schedules.class, RabbitListener.class);
 
@@ -59,25 +52,6 @@ public class DeferredBeanInitializer {
         this.beanFactory = beanFactory;
         this.delay = delay;
         this.async = async;
-    }
-
-    /** Runs before Spring Boot's lazy-initialization post-processor looks up its exclude filters. */
-    @Bean
-    static BeanDefinitionRegistryPostProcessor dropEagerScheduledBeansFilter(Environment environment) {
-        return new BeanDefinitionRegistryPostProcessor() {
-            @Override
-            public void postProcessBeanDefinitionRegistry(BeanDefinitionRegistry registry) {
-                boolean lazy = environment.getProperty("spring.main.lazy-initialization", Boolean.class, false);
-                if (lazy && registry.containsBeanDefinition(BOOT_SCHEDULED_FILTER)) {
-                    registry.removeBeanDefinition(BOOT_SCHEDULED_FILTER);
-                }
-            }
-
-            @Override
-            public void postProcessBeanFactory(ConfigurableListableBeanFactory beanFactory) {
-                // Nothing to do: the work is done on the registry.
-            }
-        };
     }
 
     @EventListener(ApplicationReadyEvent.class)
