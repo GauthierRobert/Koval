@@ -6,11 +6,11 @@ import {
   inject,
   Input,
   OnChanges,
+  OnDestroy,
   SimpleChanges,
   ViewChild,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ComparisonSessionEntry } from '../../../../services/session-comparison.service';
 import {
   CURVE_MARGINS_Y,
@@ -40,12 +40,12 @@ interface CurveSeries {
 @Component({
   selector: 'app-comparison-power-curve',
   standalone: true,
-  imports: [CommonModule],
+  imports: [TranslatePipe],
   templateUrl: './comparison-power-curve.component.html',
   styleUrl: './comparison-power-curve.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ComparisonPowerCurveComponent implements AfterViewInit, OnChanges {
+export class ComparisonPowerCurveComponent implements AfterViewInit, OnChanges, OnDestroy {
   @Input({ required: true }) sessions: ComparisonSessionEntry[] = [];
   @Input() colors: string[] = [];
 
@@ -64,6 +64,11 @@ export class ComparisonPowerCurveComponent implements AfterViewInit, OnChanges {
 
   ngOnChanges(_: SimpleChanges): void {
     if (this.canvasRef) this.render();
+  }
+
+  ngOnDestroy(): void {
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
   }
 
   series(): CurveSeries[] {
@@ -134,7 +139,7 @@ export class ComparisonPowerCurveComponent implements AfterViewInit, OnChanges {
     }
 
     // Axis spine
-    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.strokeStyle = theme.gridColor;
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(mL, mT);
