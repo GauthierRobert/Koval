@@ -14,6 +14,8 @@ import { SkeletonComponent } from '../../../shared/skeleton/skeleton.component';
 import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 /** Role/status shown on a club card, derived from `membershipStatus` (e.g. `ACTIVE_OWNER`). */
 type MembershipBadge = 'OWNER' | 'ADMIN' | 'COACH' | 'MEMBER' | 'PENDING' | null;
 
@@ -21,6 +23,7 @@ type MembershipBadge = 'OWNER' | 'ADMIN' | 'COACH' | 'MEMBER' | 'PENDING' | null
   selector: 'app-clubs-list-page',
   standalone: true,
   imports: [
+    IconComponent,
     CommonModule,
     FormsModule,
     RouterModule,

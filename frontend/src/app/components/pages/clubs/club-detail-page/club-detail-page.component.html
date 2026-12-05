@@ -9,16 +9,12 @@
     <header class="club-header">
       <a class="crumb" routerLink="/clubs" data-testid="back-btn">
         <svg
+          appIcon="chevron-left"
           width="14"
           height="14"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
           stroke-width="2.5"
           aria-hidden="true"
-        >
-          <path d="m15 18-6-6 6-6" />
-        </svg>
+        ></svg>
         {{ 'CLUB_DETAIL.BACK_TO_CLUBS' | translate }}
       </a>
 
@@ -73,30 +69,21 @@
             >
               @if (copiedClubCodeId === code.id) {
                 <svg
+                  appIcon="check"
                   width="15"
                   height="15"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
                   stroke-width="2.5"
                   aria-hidden="true"
-                >
-                  <path d="M20 6 9 17l-5-5" />
-                </svg>
+                ></svg>
                 {{ 'CLUB_DETAIL.INVITE_BTN_COPIED' | translate }}
               } @else {
                 <svg
+                  appIcon="link"
                   width="15"
                   height="15"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
                   stroke-width="2"
                   aria-hidden="true"
-                >
-                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-                </svg>
+                ></svg>
                 {{ 'CLUB_DETAIL.INVITE_BTN' | translate }}
                 <span class="invite-code" data-testid="invite-code-chip">{{ code.code }}</span>
               }
@@ -151,17 +138,13 @@
           "
         >
           <svg
-            icon
+            appIcon="lock"
             width="32"
             height="32"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
             stroke-width="1.5"
-          >
-            <rect x="4" y="11" width="16" height="10" rx="2" />
-            <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-          </svg>
+            icon
+            aria-hidden="true"
+          ></svg>
         </app-empty-state>
       </main>
     } @else {

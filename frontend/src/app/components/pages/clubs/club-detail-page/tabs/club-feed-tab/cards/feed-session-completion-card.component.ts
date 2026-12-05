@@ -9,10 +9,13 @@ import { FeedCommentsSectionComponent } from './feed-comments-section.component'
 import { feedTimeAgo } from './feed-time';
 import { uiLocale } from '../../../../../../../utils/locale.util';
 
+import { IconComponent } from '../../../../../../shared/icon/icon.component';
+
 @Component({
   selector: 'app-feed-session-completion-card',
   standalone: true,
   imports: [
+    IconComponent,
     CommonModule,
     FormsModule,
     TranslatePipe,
@@ -63,18 +66,14 @@ import { uiLocale } from '../../../../../../../utils/locale.util';
             }}
           </span>
           <svg
-            class="chevron"
-            [class.rotated]="expanded"
+            appIcon="chevron-down"
             width="14"
             height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
             stroke-width="2"
+            class="chevron"
+            [class.rotated]="expanded"
             aria-hidden="true"
-          >
-            <polyline points="6 9 12 15 18 9" />
-          </svg>
+          ></svg>
         </button>
         <div class="summary-action">
           @if (!hasGivenKudos) {

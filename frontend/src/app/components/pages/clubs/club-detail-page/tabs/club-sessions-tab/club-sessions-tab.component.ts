@@ -67,10 +67,13 @@ import {
 } from './club-sessions-tab.helpers';
 import { ModalShellComponent } from '../../../../../shared/modal-shell/modal-shell.component';
 
+import { IconComponent } from '../../../../../shared/icon/icon.component';
+
 @Component({
   selector: 'app-club-sessions-tab',
   standalone: true,
   imports: [
+    IconComponent,
     CommonModule,
     ModalShellComponent,
     RouterModule,

@@ -57,18 +57,14 @@
       (click)="expanded = !expanded"
     >
       <svg
-        class="ra__chevron"
-        [class.is-open]="expanded"
+        appIcon="chevron-down"
         width="14"
         height="14"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
         stroke-width="2"
+        class="ra__chevron"
+        [class.is-open]="expanded"
         aria-hidden="true"
-      >
-        <path d="m6 9 6 6 6-6" />
-      </svg>
+      ></svg>
       {{ (expanded ? 'CLUB_STATS.HIDE_ATHLETES' : 'CLUB_STATS.SHOW_ATHLETES') | translate }}
     </button>
 
@@ -94,17 +90,13 @@
                       <span class="sr-only">{{ 'CLUB_STATS.PRESENCE_NA' | translate }}</span>
                     } @else if (present) {
                       <svg
-                        class="ra__yes"
+                        appIcon="check"
                         width="14"
                         height="14"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
                         stroke-width="2.5"
+                        class="ra__yes"
                         aria-hidden="true"
-                      >
-                        <path d="M20 6 9 17l-5-5" />
-                      </svg>
+                      ></svg>
                       <span class="sr-only">{{ 'CLUB_STATS.PRESENCE_YES' | translate }}</span>
                     } @else {
                       <span class="ra__no" aria-hidden="true">–</span>

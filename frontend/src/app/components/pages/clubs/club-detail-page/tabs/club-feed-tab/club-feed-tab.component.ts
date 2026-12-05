@@ -37,10 +37,13 @@ import { KovalMentionInputComponent } from '../../../../../shared/koval-mention-
 import { CreateSpotlightData, ReactionEmoji } from '../../../../../../models/club.model';
 import { uiLocale } from '../../../../../../utils/locale.util';
 
+import { IconComponent } from '../../../../../shared/icon/icon.component';
+
 @Component({
   selector: 'app-club-feed-tab',
   standalone: true,
   imports: [
+    IconComponent,
     CommonModule,
     FormsModule,
     TranslatePipe,

@@ -16,6 +16,8 @@ import { KovalMentionTextComponent } from '../../../../../../shared/koval-mentio
 import { FeedReactionBarComponent } from '../../../../../../shared/feed-reaction-bar/feed-reaction-bar.component';
 import { feedTimeAgo } from './feed-time';
 
+import { IconComponent } from '../../../../../../shared/icon/icon.component';
+
 interface CommentReplyEvent {
   eventId: string;
   parentCommentId: string;
@@ -33,6 +35,7 @@ interface CommentReactionEvent {
   selector: 'app-feed-comments-section',
   standalone: true,
   imports: [
+    IconComponent,
     CommonModule,
     FormsModule,
     TranslatePipe,
@@ -49,17 +52,7 @@ interface CommentReactionEvent {
       [attr.aria-expanded]="expanded"
       (click)="toggleExpanded($event)"
     >
-      <svg
-        width="15"
-        height="15"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        aria-hidden="true"
-      >
-        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-      </svg>
+      <svg appIcon="message" width="15" height="15" stroke-width="2" aria-hidden="true"></svg>
       @if (commentCount === 0) {
         {{ 'CLUB_FEED.COMMENT_ACTION' | translate }}
       } @else if (commentCount === 1) {

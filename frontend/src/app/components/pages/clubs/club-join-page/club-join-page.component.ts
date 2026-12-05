@@ -10,13 +10,15 @@ import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ClubDetail, ClubService } from '../../../../services/club.service';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 type JoinState = 'loading' | 'success' | 'already_member' | 'error';
 
 /** Landing page of a club invite link (`/clubs/join/:code`): redeems the code, then opens the club. */
 @Component({
   selector: 'app-club-join-page',
   standalone: true,
-  imports: [RouterModule, TranslatePipe],
+  imports: [IconComponent, RouterModule, TranslatePipe],
   templateUrl: './club-join-page.component.html',
   styleUrl: './club-join-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

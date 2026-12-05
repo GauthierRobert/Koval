@@ -27,16 +27,12 @@
             [attr.aria-label]="'CLUB_SESSIONS.NAV_PREV_WEEK' | translate"
           >
             <svg
+              appIcon="chevron-left"
               width="16"
               height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
               stroke-width="2"
               aria-hidden="true"
-            >
-              <path d="m15 18-6-6 6-6" />
-            </svg>
+            ></svg>
           </button>
           <button
             type="button"
@@ -55,16 +51,12 @@
             [attr.aria-label]="'CLUB_SESSIONS.NAV_NEXT_WEEK' | translate"
           >
             <svg
+              appIcon="chevron-right"
               width="16"
               height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
               stroke-width="2"
               aria-hidden="true"
-            >
-              <path d="m9 18 6-6-6-6" />
-            </svg>
+            ></svg>
           </button>
         </div>
         @if (canCreateSingle) {
@@ -78,16 +70,12 @@
               data-testid="btn-add-session"
             >
               <svg
+                appIcon="plus"
                 width="14"
                 height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
                 stroke-width="2.5"
                 aria-hidden="true"
-              >
-                <path d="M12 5v14M5 12h14" />
-              </svg>
+              ></svg>
               {{ 'CLUB_SESSIONS.BTN_CREATE_SESSION' | translate }}
             </button>
             @if (isCreateMenuOpen) {
@@ -241,18 +229,7 @@
       </div>
     } @else {
       <div class="week-empty">
-        <svg
-          width="28"
-          height="28"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.5"
-          aria-hidden="true"
-        >
-          <rect x="3" y="4" width="18" height="18" rx="2" />
-          <path d="M16 2v4M8 2v4M3 10h18" />
-        </svg>
+        <svg appIcon="calendar" width="28" height="28" stroke-width="1.5" aria-hidden="true"></svg>
         <p class="week-empty__title">{{ 'CLUB_SESSIONS.EMPTY_WEEK_TITLE' | translate }}</p>
         <p class="week-empty__text">
           {{

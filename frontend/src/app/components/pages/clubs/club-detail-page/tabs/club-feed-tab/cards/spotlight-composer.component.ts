@@ -19,13 +19,15 @@ import {
 } from '../../../../../../../services/club.service';
 import { KovalMentionInputComponent } from '../../../../../../shared/koval-mention-input/koval-mention-input.component';
 
+import { IconComponent } from '../../../../../../shared/icon/icon.component';
+
 const BADGES: SpotlightBadge[] = ['MILESTONE', 'COMEBACK', 'NEW_MEMBER', 'PR', 'GRIT', 'CUSTOM'];
 const EXPIRY_OPTIONS = [3, 7, 14];
 
 @Component({
   selector: 'app-spotlight-composer',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslatePipe, KovalMentionInputComponent],
+  imports: [IconComponent, CommonModule, FormsModule, TranslatePipe, KovalMentionInputComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="composer" data-testid="spotlight-composer" aria-labelledby="spotlight-title">
@@ -37,17 +39,7 @@ const EXPIRY_OPTIONS = [3, 7, 14];
           (click)="cancelled.emit()"
           [attr.aria-label]="'COMMON.CANCEL' | translate"
         >
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.5"
-            aria-hidden="true"
-          >
-            <path d="M18 6 6 18M6 6l12 12" />
-          </svg>
+          <svg appIcon="close" width="14" height="14" stroke-width="2.5" aria-hidden="true"></svg>
         </button>
       </header>
 

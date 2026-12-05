@@ -18,17 +18,7 @@
         data-testid="create-club-btn"
         (click)="openCreate()"
       >
-        <svg
-          width="14"
-          height="14"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.5"
-          aria-hidden="true"
-        >
-          <path d="M12 5v14M5 12h14" />
-        </svg>
+        <svg appIcon="plus" width="14" height="14" stroke-width="2.5" aria-hidden="true"></svg>
         {{ 'CLUBS_LIST.BTN_CREATE_CLUB' | translate }}
       </button>
     </div>
@@ -118,19 +108,13 @@
           [caption]="'CLUBS_LIST.EMPTY_SUBTITLE' | translate"
         >
           <svg
-            icon
+            appIcon="users"
             width="32"
             height="32"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
             stroke-width="1.5"
-          >
-            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-            <circle cx="9" cy="7" r="4" />
-            <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-          </svg>
+            icon
+            aria-hidden="true"
+          ></svg>
           <div class="empty-actions">
             <button type="button" class="btn-primary" (click)="openCreate()">
               {{ 'CLUBS_LIST.BTN_CREATE_FIRST_CLUB' | translate }}
@@ -153,18 +137,7 @@
           <p class="ui-head__sub">{{ 'CLUBS_LIST.SECTION_BROWSE_SUB' | translate }}</p>
         </div>
         <label class="search">
-          <svg
-            width="15"
-            height="15"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            aria-hidden="true"
-          >
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-3.5-3.5" />
-          </svg>
+          <svg appIcon="search" width="15" height="15" stroke-width="2" aria-hidden="true"></svg>
           <span class="sr-only">{{ 'CLUBS_LIST.SEARCH_LABEL' | translate }}</span>
           <input
             type="search"

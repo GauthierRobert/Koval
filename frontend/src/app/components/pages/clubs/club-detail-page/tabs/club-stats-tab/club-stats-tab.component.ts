@@ -13,6 +13,8 @@ import { EmptyStateComponent } from '../../../../../shared/empty-state/empty-sta
 import { EngagementInsightsPanelComponent } from '../club-members-tab/engagement-insights-panel/engagement-insights-panel.component';
 import { RecurringAttendanceComponent } from './recurring-attendance/recurring-attendance.component';
 
+import { IconComponent } from '../../../../../shared/icon/icon.component';
+
 type TrendKey = 'totalTss' | 'totalHours' | 'sessionCount' | 'attendanceRate';
 
 interface TrendBar {
@@ -41,6 +43,7 @@ const SPORT_COLORS: Record<string, string> = {
   selector: 'app-club-stats-tab',
   standalone: true,
   imports: [
+    IconComponent,
     CommonModule,
     TranslatePipe,
     EmptyStateComponent,

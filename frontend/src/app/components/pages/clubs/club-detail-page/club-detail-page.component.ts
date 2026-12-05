@@ -39,6 +39,8 @@ import { ActionContext } from '../../../../services/ai-action.service';
 import { BehaviorSubject, distinctUntilChanged, map, Observable, shareReplay, take } from 'rxjs';
 import { uiLocale } from '../../../../utils/locale.util';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 type TabId =
   'feed' | 'sessions' | 'members' | 'stats' | 'leaderboard' | 'race-goals' | 'chat' | 'tests';
 
@@ -46,6 +48,7 @@ type TabId =
   selector: 'app-club-detail-page',
   standalone: true,
   imports: [
+    IconComponent,
     CommonModule,
     RouterModule,
     TranslatePipe,

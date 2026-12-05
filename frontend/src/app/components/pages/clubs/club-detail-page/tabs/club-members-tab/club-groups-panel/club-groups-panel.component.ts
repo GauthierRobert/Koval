@@ -4,11 +4,13 @@ import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ClubService } from '../../../../../../../services/club.service';
 
+import { IconComponent } from '../../../../../../shared/icon/icon.component';
+
 /** Training groups of a club: list with member counts, plus create/delete for admins. */
 @Component({
   selector: 'app-club-groups-panel',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslatePipe],
+  imports: [IconComponent, CommonModule, FormsModule, TranslatePipe],
   templateUrl: './club-groups-panel.component.html',
   styleUrl: './club-groups-panel.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

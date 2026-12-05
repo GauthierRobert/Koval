@@ -18,17 +18,12 @@
           @if (vm.showSearch) {
             <label class="search">
               <svg
+                appIcon="search"
                 width="15"
                 height="15"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
                 stroke-width="2"
                 aria-hidden="true"
-              >
-                <circle cx="11" cy="11" r="7" />
-                <path d="m20 20-3.5-3.5" />
-              </svg>
+              ></svg>
               <span class="sr-only">{{ 'CLUB_MEMBERS.SEARCH_LABEL' | translate }}</span>
               <input
                 type="search"
@@ -76,16 +71,12 @@
                           "
                         >
                           <svg
+                            appIcon="close"
                             width="10"
                             height="10"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
                             stroke-width="3"
                             aria-hidden="true"
-                          >
-                            <path d="M18 6 6 18M6 6l12 12" />
-                          </svg>
+                          ></svg>
                         </button>
                       }
                     </span>
