@@ -484,98 +484,123 @@ const dayOffset = (d, hour = 7) => {
   t.setHours(hour, 0, 0, 0);
   return t.toISOString().slice(0, 19);
 };
+const clubSessionsFor = (clubId) => [
+    {
+      id: 'cs-1',
+      clubId,
+      createdBy: 'u-coach',
+      title: 'Saturday group ride',
+      sport: 'CYCLING',
+      scheduledAt: dayOffset(-3),
+      participantIds: [state.user.id],
+      createdAt: dayOffset(-10),
+    },
+    {
+      id: 'cs-2',
+      clubId,
+      createdBy: 'u-coach',
+      title: 'Track intervals',
+      sport: 'RUNNING',
+      scheduledAt: dayOffset(-2, 19),
+      participantIds: ['u-other'],
+      createdAt: dayOffset(-10),
+    },
+    {
+      id: 'cs-3',
+      clubId,
+      createdBy: 'u-3',
+      title: 'Evening recovery spin',
+      sport: 'CYCLING',
+      scheduledAt: dayOffset(0, 18),
+      durationMinutes: 60,
+      location: 'Bois de la Cambre',
+      recurringTemplateId: 'rt-1',
+      maxParticipants: 12,
+      participantIds: ['u-2', 'u-3'],
+      createdAt: dayOffset(-10),
+      linkedTrainings: [
+        {
+          trainingId: 't-1',
+          trainingTitle: 'Z2 endurance 60min',
+          trainingDescription: 'Steady zone 2 with 3 short cadence drills.',
+        },
+      ],
+    },
+    {
+      id: 'cs-4',
+      clubId,
+      createdBy: 'u-me',
+      title: 'Saturday long ride',
+      sport: 'CYCLING',
+      scheduledAt: dayOffset(1, 8),
+      durationMinutes: 180,
+      location: 'Place Flagey',
+      meetingPointLat: 50.827,
+      meetingPointLon: 4.372,
+      maxParticipants: 3,
+      participantIds: ['u-me', 'u-2', 'u-3'],
+      waitingList: [{ userId: 'u-4', joinedAt: dayOffset(-1) }],
+      createdAt: dayOffset(-5),
+      description:
+        'Rolling 90 km through the Pajottenland. Regroup on every climb, coffee stop in Gooik.',
+    },
+    {
+      id: 'cs-5',
+      clubId,
+      createdBy: 'u-3',
+      title: 'Pool technique',
+      sport: 'SWIMMING',
+      scheduledAt: dayOffset(1, 12),
+      durationMinutes: 45,
+      location: 'Piscine Victor Boin',
+      participantIds: [],
+      createdAt: dayOffset(-5),
+      cancelled: true,
+      cancellationReason: 'Pool closed for maintenance.',
+    },
+    {
+      id: 'cs-6',
+      clubId,
+      createdBy: 'u-2',
+      title: 'Sunday easy run',
+      sport: 'RUNNING',
+      scheduledAt: dayOffset(2, 9),
+      durationMinutes: 50,
+      location: 'Parc de Woluwe',
+      category: 'OPEN',
+      participantIds: ['u-2'],
+      createdAt: dayOffset(-2),
+    },
+  ];
 route('GET', '/api/clubs/:id/sessions', (req) =>
-  state.clubs.some((c) => c.id === req.params.id)
-    ? [
-        {
-          id: 'cs-1',
-          clubId: req.params.id,
-          createdBy: 'u-coach',
-          title: 'Saturday group ride',
-          sport: 'CYCLING',
-          scheduledAt: dayOffset(-3),
-          participantIds: [state.user.id],
-          createdAt: dayOffset(-10),
-        },
-        {
-          id: 'cs-2',
-          clubId: req.params.id,
-          createdBy: 'u-coach',
-          title: 'Track intervals',
-          sport: 'RUNNING',
-          scheduledAt: dayOffset(-2, 19),
-          participantIds: ['u-other'],
-          createdAt: dayOffset(-10),
-        },
-        {
-          id: 'cs-3',
-          clubId: req.params.id,
-          createdBy: 'u-3',
-          title: 'Evening recovery spin',
-          sport: 'CYCLING',
-          scheduledAt: dayOffset(0, 18),
-          durationMinutes: 60,
-          location: 'Bois de la Cambre',
-          recurringTemplateId: 'rt-1',
-          maxParticipants: 12,
-          participantIds: ['u-2', 'u-3'],
-          createdAt: dayOffset(-10),
-          linkedTrainings: [
-            {
-              trainingId: 't-1',
-              trainingTitle: 'Z2 endurance 60min',
-              trainingDescription: 'Steady zone 2 with 3 short cadence drills.',
-            },
-          ],
-        },
-        {
-          id: 'cs-4',
-          clubId: req.params.id,
-          createdBy: 'u-me',
-          title: 'Saturday long ride',
-          sport: 'CYCLING',
-          scheduledAt: dayOffset(1, 8),
-          durationMinutes: 180,
-          location: 'Place Flagey',
-          meetingPointLat: 50.827,
-          meetingPointLon: 4.372,
-          maxParticipants: 3,
-          participantIds: ['u-me', 'u-2', 'u-3'],
-          waitingList: [{ userId: 'u-4', joinedAt: dayOffset(-1) }],
-          createdAt: dayOffset(-5),
-          description:
-            'Rolling 90 km through the Pajottenland. Regroup on every climb, coffee stop in Gooik.',
-        },
-        {
-          id: 'cs-5',
-          clubId: req.params.id,
-          createdBy: 'u-3',
-          title: 'Pool technique',
-          sport: 'SWIMMING',
-          scheduledAt: dayOffset(1, 12),
-          durationMinutes: 45,
-          location: 'Piscine Victor Boin',
-          participantIds: [],
-          createdAt: dayOffset(-5),
-          cancelled: true,
-          cancellationReason: 'Pool closed for maintenance.',
-        },
-        {
-          id: 'cs-6',
-          clubId: req.params.id,
-          createdBy: 'u-2',
-          title: 'Sunday easy run',
-          sport: 'RUNNING',
-          scheduledAt: dayOffset(2, 9),
-          durationMinutes: 50,
-          location: 'Parc de Woluwe',
-          category: 'OPEN',
-          participantIds: ['u-2'],
-          createdAt: dayOffset(-2),
-        },
-      ]
-    : [],
+  state.clubs.some((c) => c.id === req.params.id) ? clubSessionsFor(req.params.id) : [],
 );
+// The calendar's view of the same sessions, from the caller's side (joined / waiting list).
+const rsvp = () => (state.clubSessionRsvp ??= {});
+const calendarClubSession = (club, cs) => {
+  const override = rsvp()[cs.id];
+  const participantIds = (cs.participantIds ?? []).filter((id) => id !== state.user.id);
+  const waiting = (cs.waitingList ?? []).findIndex((w) => w.userId === state.user.id);
+  const joined = override ?? cs.participantIds?.includes(state.user.id) ?? false;
+  return {
+    ...cs,
+    clubName: club.name,
+    participantIds: joined ? [...participantIds, state.user.id] : participantIds,
+    joined,
+    onWaitingList: override === undefined && waiting >= 0,
+    waitingListPosition: waiting + 1,
+    linkedTrainingTitle: cs.linkedTrainings?.[0]?.trainingTitle,
+  };
+};
+route('GET', '/api/schedule/club-sessions', () =>
+  state.clubs.flatMap((club) => clubSessionsFor(club.id).map((cs) => calendarClubSession(club, cs))),
+);
+for (const [method, joined] of [['POST', true], ['DELETE', false]]) {
+  route(method, '/api/clubs/:id/sessions/:sessionId/join', (req) => {
+    rsvp()[req.params.sessionId] = joined;
+    return null;
+  });
+}
 const currentEdition = (clubId) => ({
   id: 'ge-1',
   clubId,

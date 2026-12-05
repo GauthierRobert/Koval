@@ -1,0 +1,66 @@
+<div
+  class="panel"
+  role="dialog"
+  [attr.aria-label]="'CALENDAR.PREFS_HEADER' | translate"
+  data-testid="prefs-dropdown"
+>
+  <header class="panel-head">
+    <span class="panel-title">{{ 'CALENDAR.PREFS_HEADER' | translate }}</span>
+    <button type="button" class="panel-reset" (click)="showAll()">
+      {{ 'CALENDAR.FILTER_SHOW_ALL' | translate }}
+    </button>
+  </header>
+
+  @if (!options().clubs.length) {
+    <p class="panel-empty">{{ 'CALENDAR.PREFS_EMPTY' | translate }}</p>
+  }
+
+  @for (club of options().clubs; track club.clubId) {
+    <div class="prefs-club-row">
+      <label class="row row--club">
+        <input
+          type="checkbox"
+          [checked]="isShown('hiddenClubIds', club.clubId)"
+          (change)="toggle('hiddenClubIds', club.clubId)"
+        />
+        <span>{{ club.clubName }}</span>
+      </label>
+
+      @if (isShown('hiddenClubIds', club.clubId)) {
+        @if (club.groups.length) {
+          <span class="sub-label">{{ 'CALENDAR.FILTER_GROUPS' | translate }}</span>
+          @for (group of club.groups; track group.id) {
+            <label class="row">
+              <input
+                type="checkbox"
+                [checked]="isShown('hiddenGroupIds', group.id)"
+                (change)="toggle('hiddenGroupIds', group.id)"
+              />
+              <span>{{ group.name }}</span>
+            </label>
+          }
+        }
+        @if (club.series.length) {
+          <span class="sub-label">{{ 'CALENDAR.PREFS_RECURRING_HEADER' | translate }}</span>
+          @for (series of club.series; track series.templateId) {
+            <label class="row">
+              <input
+                type="checkbox"
+                [checked]="isShown('hiddenRecurringTemplateIds', series.templateId)"
+                (change)="toggle('hiddenRecurringTemplateIds', series.templateId)"
+              />
+              <span>{{ series.title }}</span>
+            </label>
+          }
+        }
+      }
+    </div>
+  }
+
+  @if (options().hasSingleSessions) {
+    <label class="row row--club row--single">
+      <input type="checkbox" [checked]="!prefs().hideSingleSessions" (change)="toggleSingle()" />
+      <span>{{ 'CALENDAR.PREFS_SINGLE_SESSIONS' | translate }}</span>
+    </label>
+  }
+</div>

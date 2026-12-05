@@ -1,1030 +1,250 @@
 :host {
-  display: contents;
+  display: block;
 }
 
-/* ── Week view plan banners ──────────────────────────────── */
-
-.week-plan-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 4px 12px;
-  background: var(--sport-bg, rgba(255, 157, 0, 0.15));
-  border-radius: 6px;
-  text-decoration: none;
-  cursor: pointer;
-  transition: all 0.2s var(--ease-spring-gentle);
-  min-height: 24px;
-}
-
-.week-plan-banner:hover {
-  opacity: 0.85;
-}
-
-.week-banner-title {
-  font-size: 11px;
-  font-weight: 800;
-  color: var(--sport-text, #ff9d00);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.week-banner-meta {
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--sport-text, #ff9d00);
-  opacity: 0.8;
-  flex-shrink: 0;
-}
-
-.calendar-grid {
-  flex: 1;
+/* One surface, seven columns split by hairlines. */
+.week {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 0.5rem;
-  overflow-y: auto;
-  min-height: 0;
+  border: 1px solid var(--overlay-8);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--surface-color) 55%, transparent);
 }
 
 .day-column {
-  padding: 0.6rem;
-  border-radius: 10px;
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
   min-width: 0;
-  overflow: hidden;
-  background: var(--surface-card);
-  border: 1px solid var(--glass-border);
+  min-height: max(420px, calc(var(--app-content-height) - 220px));
+  border-left: 1px solid var(--overlay-8);
+  transition: background var(--transition-fast);
+}
+
+.day-column:first-child {
+  border-left: 0;
+  border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+}
+
+.day-column:last-child {
+  border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
 }
 
 .day-column.today {
-  background: rgba(255, 157, 0, 0.06);
-  border: 1px solid var(--accent-border);
+  background: color-mix(in srgb, var(--accent-color) 4%, transparent);
 }
 
-.day-header {
+.day-column.is-drop {
+  background: color-mix(in srgb, var(--accent-color) 10%, transparent);
+  outline: 1px solid color-mix(in srgb, var(--accent-color) 45%, transparent);
+  outline-offset: -1px;
+}
+
+.day-head {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding-bottom: 0.6rem;
-  border-bottom: 1px solid var(--glass-border);
-}
-
-.weekday {
-  font-size: 0.7rem;
-  color: var(--text-muted);
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-}
-
-.day-number {
-  font-size: 1.2rem;
-  font-weight: 800;
-  color: var(--text-color);
-  font-family: 'Inter', sans-serif;
-}
-
-.workout-slot {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-  overflow-y: auto;
-  min-height: 0;
-}
-
-/* ══════════════════════════════════════════════════════════════════════
-   CARD BASE — inspired by reference: left accent, pill + action, title, metrics
-   ══════════════════════════════════════════════════════════════════════ */
-.workout-card {
-  --card-color: var(--text-muted);
-  background: var(--surface-elevated);
-  padding: 0.55rem 0.65rem;
-  border-radius: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  position: relative;
-  border: none;
-  overflow: visible;
-  transition:
-    background 0.15s,
-    box-shadow 0.15s;
-}
-
-.workout-card.clickable {
-  cursor: pointer;
-}
-
-.workout-card.clickable:hover {
-  background: var(--surface-hover);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
-}
-
-/* ── Scheduled (pending) — accent/orange ─────────────────────────── */
-.workout-card:not(.workout-card--completed):not(.workout-card--skipped):not(
-    .workout-card--fused
-  ):not(.workout-card--session):not(.workout-card--club-session) {
-  --card-color: var(--accent-color);
-}
-
-/* ── Completed — colored by sport (fallback to success) ─────────── */
-.workout-card--completed {
-  --card-color: var(--sport-text, var(--success-color));
-  background: var(--sport-bg, var(--success-subtle));
-}
-.workout-card--completed.clickable:hover {
-  background: color-mix(in srgb, var(--sport-text, var(--success-color)) 18%, transparent);
-}
-
-/* ── Skipped — muted red ─────────────────────────────────────────── */
-.workout-card--skipped {
-  --card-color: var(--danger-color);
-  background: var(--danger-subtle);
-  opacity: 0.6;
-}
-
-/* ── Fused (completed with plan) — colored by sport ──────────────── */
-.workout-card--fused {
-  --card-color: var(--sport-text, var(--success-color));
-  background: var(--sport-bg, var(--success-subtle));
-}
-.workout-card--fused.clickable:hover {
-  background: color-mix(in srgb, var(--sport-text, var(--success-color)) 18%, transparent);
-}
-
-/* ── Standalone session — cyan/info ──────────────────────────────── */
-.workout-card--session {
-  --card-color: var(--info-color);
-  background: var(--info-subtle);
-}
-.workout-card--session.clickable:hover {
-  background: var(--info-hover);
-}
-
-/* ── Club session — primary/accent ───────────────────────────────── */
-.workout-card--club-session {
-  --card-color: var(--accent-color);
-  background: var(--accent-subtle);
-}
-
-.workout-card--cs-attending {
-  --card-color: var(--accent-color);
-  background: var(--accent-subtle);
-}
-
-.workout-card--cs-waiting {
-  --card-color: var(--accent-color);
-  background: var(--accent-subtle);
-  opacity: 0.85;
-}
-
-.workout-card--club-session.not-joined {
-  --card-color: var(--text-dim);
-  background: var(--surface-elevated);
-  opacity: 0.75;
-}
-
-.workout-card--club-session.cancelled {
-  --card-color: var(--danger-color);
-  opacity: 0.55;
-  background: var(--danger-subtle);
-}
-
-/* ══════════════════════════════════════════════════════════════════════
-   CARD TOP ROW — pill left, actions right
-   ══════════════════════════════════════════════════════════════════════ */
-.card-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 4px;
-}
-
-.card-top-left {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  overflow: hidden;
-}
-
-.card-top-right {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
-}
-
-/* ── Type pill (tag) — uses training-type color ──────────────────── */
-.type-indicator {
-  display: inline-block;
-  font-size: 0.55rem;
-  font-weight: 800;
-  color: color-mix(
-    in srgb,
-    var(--type-color, var(--accent-color)) var(--text-tint-mix),
-    var(--text-tint-target)
-  );
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  white-space: nowrap;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  padding: 0.15rem 0.45rem;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--type-color, var(--accent-color)) 12%, transparent);
-  border: none;
-}
-
-.type-dot {
-  display: none; /* replaced by pill color */
-}
-
-/* ── Status badge — uses card color ──────────────────────────────── */
-.status-badge {
-  font-size: 0.52rem;
-  font-weight: 800;
-  padding: 0.12rem 0.4rem;
-  border-radius: 4px;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  background: color-mix(in srgb, var(--card-color) 12%, transparent);
-  color: color-mix(in srgb, var(--card-color) var(--text-tint-mix), var(--text-tint-target));
-  border: none;
-}
-
-.workout-card--completed .status-badge {
-  background: color-mix(in srgb, var(--sport-text, var(--success-color)) 12%, transparent);
-  color: var(--sport-text, var(--success-color));
-}
-
-.status-badge--missed {
-  background: color-mix(in srgb, var(--accent-color) 12%, transparent);
-  color: var(--accent-text);
-}
-
-.workout-card--skipped .status-badge {
-  background: color-mix(in srgb, var(--danger-color) 12%, transparent);
-  color: var(--danger-color);
-}
-
-/* ── Hover-to-reveal action buttons ──────────────────────────────── */
-.card-actions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-@media (hover: hover) {
-  /* Hidden actions take no space, so the type pill isn't squeezed until the card is hovered. */
-  .card-actions {
-    display: none;
-  }
-  .workout-card:hover .card-actions,
-  .workout-card:focus-within .card-actions {
-    display: flex;
-  }
-}
-
-/* ── Action buttons — outlined style like reference "LEAVE" ──────── */
-.btn-complete,
-.btn-skip {
-  width: 18px;
-  height: 18px;
-  padding: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 4px;
-  border: none;
-  cursor: pointer;
-  transition: all 0.15s;
-  background: transparent;
-}
-
-.btn-complete {
-  color: color-mix(in srgb, var(--card-color) var(--text-tint-mix), var(--text-tint-target));
-}
-
-.btn-complete:hover {
-  background: color-mix(in srgb, var(--card-color) 15%, transparent);
-}
-
-.btn-complete:disabled {
-  opacity: 0.3;
-  cursor: not-allowed;
-}
-
-.btn-skip {
-  color: var(--text-muted);
-}
-
-.btn-skip:hover {
-  color: var(--text-color);
-}
-
-.delete-btn {
-  background: none;
-  border: none;
-  color: var(--text-muted);
-  font-size: 14px;
-  cursor: pointer;
-  padding: 0;
-  width: 18px;
-  height: 18px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  line-height: 1;
-  opacity: 0.35;
-  transition:
-    opacity 0.15s,
-    color 0.15s;
-}
-
-.delete-btn:hover {
-  opacity: 1;
-  color: var(--danger-color);
-}
-
-.btn-reschedule {
-  background: none;
-  border: none;
-  color: var(--text-muted);
-  cursor: pointer;
-  padding: 0;
-  width: 18px;
-  height: 18px;
-  line-height: 1;
-  opacity: 0.35;
-  transition:
-    opacity 0.15s,
-    color 0.15s;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.btn-reschedule:hover {
-  opacity: 1;
-  color: color-mix(in srgb, var(--card-color) var(--text-tint-mix), var(--text-tint-target));
-}
-
-/* ── Link dropdown (single button → two options) ─────────────────── */
-.link-dropdown-wrapper {
-  position: relative;
-}
-
-.btn-link-icon {
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 5px;
-  border: none;
-  background: transparent;
-  color: color-mix(in srgb, var(--card-color) var(--text-tint-mix), var(--text-tint-target));
-  cursor: pointer;
-  transition: all 0.15s;
-}
-
-.btn-link-icon:hover {
-  background: color-mix(in srgb, var(--card-color) 15%, transparent);
-}
-
-.link-dropdown {
-  position: absolute;
-  top: calc(100% + 4px);
-  right: 0;
-  z-index: 100;
-  background: var(--surface-color);
-  border: 1px solid var(--glass-border);
-  border-radius: 8px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-  min-width: 140px;
-  padding: 4px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.link-dropdown-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 10px;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text-color);
-  font-size: 0.65rem;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background 0.12s;
-}
-
-.link-dropdown-item:hover {
-  background: color-mix(in srgb, var(--card-color) 12%, transparent);
-  color: color-mix(in srgb, var(--card-color) var(--text-tint-mix), var(--text-tint-target));
-}
-
-/* ══════════════════════════════════════════════════════════════════════
-   CARD BODY — bold title + icon metrics
-   ══════════════════════════════════════════════════════════════════════ */
-.workout-info {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-}
-
-.title-row {
-  display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: 6px;
-  min-width: 0;
-  overflow: hidden;
+  padding: 12px 12px 10px;
 }
 
-.workout-title {
-  font-weight: 700;
-  font-size: 0.78rem;
-  line-height: 1.25;
-  color: var(--text-color);
-  overflow: hidden;
-  /* Narrow day columns: show up to two lines instead of clipping to a few letters. */
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow-wrap: anywhere;
-}
-
-/* ── Metrics row — icon-style like reference ─────────────────────── */
-.metrics-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.15rem 0.55rem;
-  padding: 0.2rem 0 0;
-}
-
-.metric {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-}
-
-.metric-val {
-  font-size: 0.68rem;
-  font-weight: 700;
+.day-name {
+  font-size: var(--text-xs);
+  font-weight: 600;
   color: var(--text-muted);
+}
+
+.day-num {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 
-.metric-unit {
-  font-size: 0.48rem;
+.is-past .day-num,
+.is-past .day-name {
   color: var(--text-dim);
-  text-transform: uppercase;
-  font-weight: 700;
 }
 
-/* Dots dangle at line starts once the row wraps; the flex gap separates metrics. */
-.metric-sep {
-  display: none;
-  width: 2px;
-  height: 2px;
-  border-radius: 50%;
-  background: var(--text-dim);
-  flex-shrink: 0;
+.today .day-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 6px;
+  margin: -6px 0;
+  border-radius: var(--radius-pill);
+  background: var(--accent-color);
+  color: var(--on-accent-color, #000);
+  font-size: var(--text-sm);
   align-self: center;
 }
 
-/* ── Analysis link ───────────────────────────────────────────────── */
-.analysis-link {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: color-mix(in srgb, var(--card-color) var(--text-tint-mix), var(--text-tint-target));
-  opacity: 0.7;
+.today .day-name {
+  color: var(--accent-color);
+}
+
+.day-load {
+  margin-left: auto;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.day-load abbr {
   text-decoration: none;
-  transition: opacity 0.15s;
-}
-
-.analysis-link:hover {
-  opacity: 1;
-}
-
-/* ══════════════════════════════════════════════════════════════════════
-   FUSED CARD (completed with plan)
-   ══════════════════════════════════════════════════════════════════════ */
-.fused-badge {
-  font-size: 0.52rem;
-  font-weight: 800;
-  padding: 0.12rem 0.4rem;
-  border-radius: 4px;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  background: color-mix(in srgb, var(--sport-text, var(--success-color)) 12%, transparent);
-  color: var(--sport-text, var(--success-color));
-  border: none;
-}
-
-.fused-metrics {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.4rem;
-}
-.fused-col {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-}
-.fused-label {
-  font-size: 0.46rem;
-  font-weight: 900;
-  text-transform: uppercase;
-  letter-spacing: 0.8px;
+  font-weight: 500;
   color: var(--text-dim);
 }
-.fused-col--actual .fused-label {
-  color: var(--sport-text, var(--success-color));
-}
-.fused-divider {
-  width: 1px;
-  background: var(--glass-border);
-  align-self: stretch;
-  margin: 0.15rem 0;
-}
 
-/* Inside each fused column the metrics stack vertically (TSS first, duration
-   below) so neither value gets clipped in the narrow two-column layout. */
-.fused-col .metrics-row {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.1rem;
-}
-
-/* ══════════════════════════════════════════════════════════════════════
-   SESSION BADGE
-   ══════════════════════════════════════════════════════════════════════ */
-.session-badge {
-  font-size: 0.52rem;
-  font-weight: 800;
-  padding: 0.12rem 0.4rem;
-  border-radius: 4px;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  background: color-mix(in srgb, var(--info-color) 12%, transparent);
-  color: var(--info-color);
-  border: none;
-}
-
-/* ══════════════════════════════════════════════════════════════════════
-   CLUB SESSION
-   ══════════════════════════════════════════════════════════════════════ */
-.club-session-badge {
-  font-size: 0.52rem;
-  font-weight: 800;
-  padding: 0.12rem 0.4rem;
-  border-radius: 4px;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  background: color-mix(in srgb, var(--card-color) 12%, transparent);
-  color: color-mix(in srgb, var(--card-color) var(--text-tint-mix), var(--text-tint-target));
-  border: none;
-  white-space: nowrap;
-}
-
-.club-session-time {
-  font-size: 0.62rem;
-  color: var(--text-muted);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.club-session-location {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.58rem;
-  color: var(--text-muted);
-}
-
-.club-session-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-top: 4px;
-  margin-top: 2px;
-  font-size: 0.62rem;
-  color: var(--text-muted);
-}
-
-.club-session-status {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.club-session-count {
-  font-weight: 800;
-  color: var(--text-color);
-  display: flex;
-  align-items: center;
-  gap: 3px;
-}
-
-.club-session-actions {
-  display: flex;
-  gap: 4px;
-  flex-wrap: wrap;
-  flex-shrink: 0;
-}
-
-.cs-status-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
-.cs-status-dot--attending {
-  background: var(--accent-color);
-}
-.cs-status-dot--waiting {
-  background: var(--overlay-30);
-}
-
-.linked-training-row {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 0.62rem;
-  color: color-mix(in srgb, var(--card-color) var(--text-tint-mix), var(--text-tint-target));
-  opacity: 0.85;
-  overflow: hidden;
-}
-
-.linked-training-title {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 700;
-}
-
-.linked-training-compact {
-  font-size: 0.58rem;
-  color: color-mix(in srgb, var(--card-color) var(--text-tint-mix), var(--text-tint-target));
-  opacity: 0.8;
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* ── Cancelled ───────────────────────────────────────────────────── */
-.cancelled-badge {
-  font-size: 0.52rem;
-  font-weight: 800;
-  padding: 0.12rem 0.4rem;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--danger-color) 12%, transparent);
-  color: var(--danger-color);
-  border: none;
-  letter-spacing: 0.5px;
-}
-
-.title-cancelled {
-  text-decoration: line-through;
-  opacity: 0.7;
-}
-
-.cancellation-reason {
-  font-size: 0.62rem;
-  font-style: italic;
-  color: var(--danger-color);
-  opacity: 0.8;
-  padding: 2px 0;
-}
-
-/* ── Club session row ────────────────────────────────────────────── */
-.club-session-row {
-  display: flex;
-  gap: 0.4rem;
-}
-
-.club-session-row .workout-card {
-  flex: 1;
-  min-width: 0;
-}
-
-.workout-card--compact .club-session-footer {
+.day-add-inline {
   display: none;
 }
 
-/* ══════════════════════════════════════════════════════════════════════
-   GOAL PILL
-   ══════════════════════════════════════════════════════════════════════ */
-.goal-pill {
+.day-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 8px 8px;
+}
+
+.day-rest {
+  margin: 0;
+  padding: 6px 4px;
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+}
+
+/* "Add" sits under the day's entries: faint until the column is hovered. */
+.add-btn {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 10px;
-  border-radius: 8px;
-  border: 1.5px solid;
-  font-size: 0.78rem;
-  margin-bottom: 4px;
-  cursor: default;
-  overflow: hidden;
-  order: -1;
-}
-
-.goal-pill-title {
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 700;
-}
-
-.goal-pill-priority {
-  font-weight: 800;
-  font-size: 0.72rem;
-  flex-shrink: 0;
-}
-
-/* ══════════════════════════════════════════════════════════════════════
-   ADD BUTTON + REST DAY
-   ══════════════════════════════════════════════════════════════════════ */
-.add-btn {
-  background: var(--surface-elevated);
-  border: 1px dashed var(--overlay-12);
-  border-radius: 6px;
-  color: var(--text-muted);
-  padding: 4px;
+  width: 100%;
+  min-height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-dim);
+  font-size: var(--text-xs);
+  font-weight: 600;
   cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.15s;
+  opacity: 0.55;
+  transition:
+    opacity var(--transition-fast),
+    background var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.day-column:hover .add-btn,
+.add-btn:focus-visible {
+  opacity: 1;
 }
 
 .add-btn:hover {
-  border-color: var(--accent-color);
-  color: var(--accent-text);
-  background: var(--accent-subtle);
-}
-
-.more-chip {
-  background: var(--surface-elevated);
-  border: 1px solid var(--overlay-12);
-  border-radius: 999px;
-  color: var(--text-muted);
-  padding: 3px 10px;
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.3px;
-  cursor: pointer;
-  transition: all 0.15s;
-  align-self: center;
-}
-
-.more-chip:hover {
-  color: var(--accent-text);
-  border-color: var(--accent-color);
-  background: var(--accent-subtle);
-}
-
-.more-chip--collapse {
-  opacity: 0.75;
-}
-
-.rest-day {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-dim);
-  font-weight: 900;
-  letter-spacing: 3px;
-  font-size: 0.7rem;
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
-}
-
-/* ══════════════════════════════════════════════════════════════════════
-   MODALS (reschedule + link picker)
-   ══════════════════════════════════════════════════════════════════════ */
-.link-modal-overlay,
-.reschedule-overlay {
-  position: fixed;
-  inset: 0;
-  background: var(--overlay-backdrop);
-  z-index: 1000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  backdrop-filter: blur(2px);
-}
-
-.link-modal,
-.reschedule-modal {
-  background: var(--surface-color);
-  border: 1px solid var(--glass-border);
-  border-radius: 14px;
-  padding: 1.5rem;
-  max-width: 90vw;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.link-modal {
-  width: 420px;
-}
-.reschedule-modal {
-  width: 320px;
-  align-items: center;
-}
-
-.link-modal-header {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.link-modal-title,
-.reschedule-title {
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 1px;
-  color: var(--text-color);
-  text-transform: uppercase;
-}
-
-.link-modal-session {
-  font-size: 11px;
-  color: var(--text-muted);
-}
-
-.link-modal-session strong {
-  color: var(--info-text);
-}
-
-.link-modal-list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  max-height: 240px;
-  overflow-y: auto;
-}
-
-.link-picker-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  cursor: pointer;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--text-color);
-  background: var(--info-subtle);
-  border: 1px solid var(--info-border);
-  transition: all 0.15s;
-}
-
-.link-picker-item:hover {
-  background: rgba(8, 145, 178, 0.15);
-  border-color: rgba(8, 145, 178, 0.4);
-}
-
-.link-picker-meta {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-  margin-left: auto;
-}
-
-.link-picker-empty {
-  font-size: 0.75rem;
-  color: var(--text-muted);
-  text-align: center;
-  padding: 1rem;
-  font-style: italic;
-}
-
-.link-modal-footer {
-  display: flex;
-  justify-content: flex-end;
-}
-
-.link-picker-cancel {
-  background: var(--surface-hover);
-  border: 1px solid var(--glass-border);
-  color: var(--text-muted);
-  font-size: 0.7rem;
-  font-weight: 800;
-  letter-spacing: 0.5px;
-  cursor: pointer;
-  padding: 6px 14px;
-  border-radius: 6px;
-  text-transform: uppercase;
-  transition: all 0.15s;
-}
-
-.link-picker-cancel:hover {
-  background: var(--overlay-10);
+  background: var(--overlay-5);
   color: var(--text-color);
 }
 
-.reschedule-workout-name {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--accent-text);
+.add-btn svg,
+.day-add-inline svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
 }
 
-.reschedule-date-input {
-  background: var(--surface-elevated);
-  border: 1px solid var(--glass-border);
-  border-radius: 8px;
-  padding: 8px 12px;
-  font-size: 13px;
-  color: var(--text-color);
-  outline: none;
-  transition: border-color 0.15s;
-  color-scheme: dark;
-  width: 100%;
-  text-align: center;
+.week.is-dragging .add-btn {
+  visibility: hidden;
 }
 
-.reschedule-date-input:focus {
-  border-color: var(--accent-color);
-}
-
-/* ══════════════════════════════════════════════════════════════════════
-   RESPONSIVE
-   ══════════════════════════════════════════════════════════════════════ */
+/* ── Phones: agenda, one day per row ───────────────────────────── */
 @media (max-width: 768px) {
-  .calendar-grid {
+  .week {
     grid-template-columns: 1fr;
-    gap: 0.35rem;
-    overflow-y: auto;
-    flex: 1;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
   }
 
-  .day-column {
-    padding: 0.5rem;
-    overflow: visible;
+  .day-column,
+  .day-column:first-child,
+  .day-column:last-child {
+    min-height: 0;
+    border-left: 0;
+    border-radius: 0;
+    border-top: 1px solid var(--overlay-8);
   }
 
-  .workout-slot {
-    overflow: visible;
+  .day-column:first-child {
+    border-top: 0;
   }
 
-  .day-header {
-    flex-direction: row;
-    justify-content: space-between;
+  .day-column.today {
+    background: transparent;
+  }
+
+  .day-head {
     align-items: center;
-    padding-bottom: 0.4rem;
+    padding: 12px 0 8px;
   }
 
-  .workout-card {
-    padding: 0.5rem;
+  .day-name {
+    order: 2;
+    font-size: var(--text-sm);
   }
 
-  .card-top {
-    flex-wrap: wrap;
-    gap: 4px;
+  .day-num {
+    order: 1;
+    min-width: 28px;
+    font-size: var(--text-base, 1rem);
   }
 
-  .metrics-row {
-    flex-wrap: wrap;
+  .today .day-num {
+    margin: 0;
+    height: 28px;
   }
 
-  .card-actions {
-    opacity: 1 !important;
-    pointer-events: auto !important;
+  .day-load {
+    order: 3;
   }
 
-  .club-session-row {
-    flex-direction: column;
+  .day-add-inline {
+    order: 4;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    margin-left: 4px;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: var(--overlay-5);
+    color: var(--text-muted);
   }
 
-  .rest-day {
-    writing-mode: horizontal-tb;
-    transform: none;
-    padding: 0.3rem 0;
-    font-size: 0.6rem;
+  .day-load + .day-add-inline {
+    margin-left: 8px;
+  }
+
+  .day-num + .day-add-inline {
+    margin-left: auto;
+  }
+
+  .day-body {
+    padding: 0 0 12px;
+  }
+
+  /* An empty day folds into its header line. */
+  .is-empty .day-body {
+    display: none;
+  }
+
+  .add-btn {
+    display: none;
   }
 }

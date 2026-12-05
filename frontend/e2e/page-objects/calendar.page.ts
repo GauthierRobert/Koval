@@ -58,7 +58,14 @@ export class CalendarPage {
     await this.page.waitForTimeout(300);
   }
 
-  // Workout actions
+  // Workout actions (complete sits on the card; the rest live in its "⋯" menu)
+  async openCardMenu(title: string) {
+    const card = this.getWorkoutCard(title);
+    await card.hover();
+    await card.locator('[data-testid="btn-card-menu"]').click();
+    return card;
+  }
+
   async completeWorkout(title: string) {
     const card = this.getWorkoutCard(title);
     await card.locator('[data-testid="btn-complete"]').click();
@@ -66,13 +73,13 @@ export class CalendarPage {
   }
 
   async skipWorkout(title: string) {
-    const card = this.getWorkoutCard(title);
+    const card = await this.openCardMenu(title);
     await card.locator('[data-testid="btn-skip"]').click();
     await this.page.waitForTimeout(300);
   }
 
   async deleteWorkout(title: string) {
-    const card = this.getWorkoutCard(title);
+    const card = await this.openCardMenu(title);
     await card.locator('[data-testid="btn-delete"]').click();
     await this.page.waitForTimeout(300);
   }
