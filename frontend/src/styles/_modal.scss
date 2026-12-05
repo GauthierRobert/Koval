@@ -14,6 +14,11 @@ html.modal-open body {
 // iOS zooms the page when a focused field is under 16px: never inside a dialog.
 @media (pointer: coarse) {
   .modal-shell-panel {
+    // Segmented controls are compact on desktop pages; inside a dialog they are main choices.
+    .ui-seg__btn {
+      min-height: 40px;
+    }
+
     input:not([type='checkbox']):not([type='radio']):not([type='range']),
     select,
     textarea {
@@ -51,6 +56,11 @@ html.modal-open body {
   margin: 0;
   padding: 0;
   border: none;
+
+  // A legend sits outside the fieldset's flex box, so the gap does not apply to it.
+  > legend {
+    margin-bottom: 6px;
+  }
 
   > label,
   > legend,

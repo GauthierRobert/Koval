@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { Injectable, NgZone, inject } from '@angular/core';
+import { Injectable, NgZone, OnDestroy, inject } from '@angular/core';
 import { Router } from '@angular/router';
 
 /** History-state key marking an entry pushed for an open dialog. */
@@ -15,6 +15,8 @@ export interface ModalStackOptions {
    * instead of leaving the page. Default true.
    */
   history?: boolean;
+  /** Stop the page behind from scrolling while open. Default true. */
+  lockScroll?: boolean;
 }
 
 export interface ModalStackRef {
@@ -37,7 +39,7 @@ interface Entry {
  * - the page behind stops scrolling while any dialog is open.
  */
 @Injectable({ providedIn: 'root' })
-export class ModalStackService {
+export class ModalStackService implements OnDestroy {
   private readonly document = inject(DOCUMENT);
   private readonly zone = inject(NgZone);
   private readonly router = inject(Router, { optional: true });
@@ -60,6 +62,13 @@ export class ModalStackService {
     const target = (event.state as Record<string, unknown> | null)?.[MODAL_HISTORY_KEY];
     this.zone.run(() => this.unwindHistoryTo(typeof target === 'number' ? target : null));
   };
+
+  ngOnDestroy(): void {
+    this.stack.length = 0;
+    this.historyIds.length = 0;
+    this.stopListening();
+    this.syncScrollLock();
+  }
 
   get openCount(): number {
     return this.stack.length;
@@ -175,6 +184,7 @@ export class ModalStackService {
   }
 
   private syncScrollLock(): void {
-    this.document.documentElement.classList.toggle('modal-open', this.stack.length > 0);
+    const locked = this.stack.some((e) => e.options.lockScroll !== false);
+    this.document.documentElement.classList.toggle('modal-open', locked);
   }
 }

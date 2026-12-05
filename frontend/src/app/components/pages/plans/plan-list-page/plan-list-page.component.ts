@@ -7,11 +7,19 @@ import { PlanService } from '../../../../services/plan.service';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import { PlanSportType, PlanStatus, TrainingPlan } from '../../../../models/plan.model';
 import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
+import { CloseOnEscapeDirective } from '../../../shared/close-on-escape/close-on-escape.directive';
 
 @Component({
   selector: 'app-plan-list-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslatePipe, SportIconComponent, ModalShellComponent],
+  imports: [
+    CommonModule,
+    FormsModule,
+    TranslatePipe,
+    SportIconComponent,
+    ModalShellComponent,
+    CloseOnEscapeDirective,
+  ],
   templateUrl: './plan-list-page.component.html',
   styleUrl: './plan-list-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

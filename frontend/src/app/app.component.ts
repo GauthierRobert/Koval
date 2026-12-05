@@ -20,6 +20,7 @@ import { NotificationToastComponent } from './components/shared/notification-toa
 import { ErrorToastComponent } from './components/shared/error-toast/error-toast.component';
 import { CguModalComponent } from './components/shared/cgu-modal/cgu-modal.component';
 import { ConfirmDialogHostComponent } from './components/shared/confirm-dialog/confirm-dialog-host.component';
+import { ConfirmDialogService } from './components/shared/confirm-dialog/confirm-dialog.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { initialLang } from './utils/locale.util';
 
@@ -64,6 +65,8 @@ export class AppComponent {
   showChrome$: Observable<boolean>;
   /** The live dashboard as a global overlay, except on /active-session which renders it itself. */
   showLiveOverlay$: Observable<boolean>;
+  needsCgu$: Observable<boolean>;
+  readonly confirmPending$ = inject(ConfirmDialogService).current$.pipe(map(Boolean));
 
   private destroyRef = inject(DestroyRef);
 
@@ -100,6 +103,9 @@ export class AppComponent {
     this.selectedTraining$ = this.trainingService.selectedTraining$;
     this.showDeviceManager$ = this.bluetoothService.showDeviceManager$;
     this.showSettings$ = this.authService.showSettings$;
+    this.needsCgu$ = this.authService.user$.pipe(
+      map((u) => !!u?.needsCguAcceptance && !u.needsOnboarding),
+    );
 
     // Same resolution as the LOCALE_ID provider in app.config.ts, so pipes and copy agree.
     const lang = initialLang();

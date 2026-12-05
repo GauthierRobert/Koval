@@ -20,6 +20,7 @@
     [attr.aria-busy]="dismissible() ? null : 'true'"
     tabindex="-1"
     cdkTrapFocus
+    (focusout)="onFocusOut($event)"
   >
     <header
       class="modal-shell-header"

@@ -22,6 +22,7 @@ export class CloseOnEscapeDirective implements OnInit, OnDestroy {
     this.ref = this.stack.register({
       dismiss: () => this.appCloseOnEscape.emit(),
       history: false,
+      lockScroll: false,
     });
   }
 

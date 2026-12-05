@@ -68,6 +68,12 @@ describe('ModalStackService', () => {
     expect(document.documentElement.classList.contains('modal-open')).toBe(false);
   });
 
+  it('lets lightweight overlays opt out of the scroll lock', () => {
+    const ref = service.register({ dismiss: () => {}, history: false, lockScroll: false });
+    expect(document.documentElement.classList.contains('modal-open')).toBe(false);
+    ref.release();
+  });
+
   it('the back button closes dialogs opened after the entry it lands on', () => {
     const push = vi.spyOn(history, 'pushState');
     const outer = vi.fn();

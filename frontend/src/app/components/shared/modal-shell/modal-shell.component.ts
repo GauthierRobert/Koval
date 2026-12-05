@@ -198,6 +198,20 @@ export class ModalShellComponent implements OnInit, OnDestroy {
     if (el && el.isConnected && typeof el.focus === 'function') el.focus({ preventScroll: true });
   }
 
+  /**
+   * When the focused element disappears (a step changes, a list re-renders) focus falls back to
+   * <body>, outside the trap: bring it back to the dialog.
+   */
+  onFocusOut(event: FocusEvent): void {
+    if (event.relatedTarget) return;
+    setTimeout(() => {
+      const active = this.document.activeElement;
+      if (this.stackRef?.isTop() && (!active || active === this.document.body)) {
+        this.panel().nativeElement.focus({ preventScroll: true });
+      }
+    });
+  }
+
   // ── On-screen keyboard ─────────────────────────────────────────
 
   /** Lift the sheet above the virtual keyboard so the focused field and footer stay visible. */
