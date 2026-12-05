@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { ALLOWED_REACTION_EMOJI, ReactionEmoji } from '../../../models/club.model';
 
+import { IconComponent } from '../icon/icon.component';
+
 const EMOJI_GLYPH: Record<ReactionEmoji, string> = {
   fire: '\u{1F525}',
   muscle: '\u{1F4AA}',
@@ -20,6 +22,7 @@ interface ReactionRow {
 @Component({
   selector: 'app-feed-reaction-bar',
   standalone: true,
+  imports: [IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="reaction-bar" data-testid="reaction-bar" (click)="$event.stopPropagation()">
@@ -49,23 +52,7 @@ interface ReactionRow {
         [attr.aria-label]="'add reaction'"
       >
         @if (!pickerOpen()) {
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <circle cx="12" cy="12" r="10" />
-            <path d="M8 14s1.5 2 4 2 4-2 4-2" />
-            <line x1="9" y1="9" x2="9.01" y2="9" />
-            <line x1="15" y1="9" x2="15.01" y2="9" />
-            <line x1="19" y1="3" x2="19" y2="7" />
-            <line x1="17" y1="5" x2="21" y2="5" />
-          </svg>
+          <svg appIcon="smile" width="14" height="14" stroke-width="2" aria-hidden="true"></svg>
         } @else {
           ×
         }

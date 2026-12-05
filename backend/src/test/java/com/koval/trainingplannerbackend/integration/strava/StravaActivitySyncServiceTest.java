@@ -40,6 +40,8 @@ class StravaActivitySyncServiceTest {
     private UserRepository userRepository;
     @Mock
     private FitFileStore fitFileStore;
+    @Mock
+    private StravaUploadService uploadService;
 
     private StravaActivitySyncService service;
     private User user;
@@ -47,7 +49,7 @@ class StravaActivitySyncServiceTest {
     @BeforeEach
     void setUp() {
         service = new StravaActivitySyncService(stravaApiClient, sessionRepository,
-                sessionService, fitFileService, userRepository, fitFileStore);
+                sessionService, fitFileService, userRepository, fitFileStore, uploadService);
         user = new User();
         user.setId("u1");
         user.setStravaRefreshToken("refresh");

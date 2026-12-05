@@ -7,15 +7,14 @@
 >
   <span class="guide-toggle__label">{{ 'SETTINGS.ZWIFT_GUIDE_TITLE' | translate }}</span>
   <svg
-    class="guide-chevron"
-    [class.open]="expanded()"
-    viewBox="0 0 24 24"
+    appIcon="chevron-down"
     width="16"
     height="16"
+    stroke-width="2"
+    class="guide-chevron"
+    [class.open]="expanded()"
     aria-hidden="true"
-  >
-    <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" />
-  </svg>
+  ></svg>
 </button>
 
 @if (expanded()) {

@@ -21,16 +21,7 @@
           </h1>
         } @else {
           <span class="join-mark join-mark--success" aria-hidden="true">
-            <svg
-              width="22"
-              height="22"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.5"
-            >
-              <path d="M20 6 9 17l-5-5" />
-            </svg>
+            <svg appIcon="check" width="22" height="22" stroke-width="2.5" aria-hidden="true"></svg>
           </span>
           <h1 class="join-title">{{ 'CLUB_JOIN.TITLE_SUCCESS' | translate }}</h1>
         }
@@ -41,17 +32,7 @@
       }
       @case ('already_member') {
         <span class="join-mark" aria-hidden="true">
-          <svg
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-          >
-            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-            <circle cx="9" cy="7" r="4" />
-          </svg>
+          <svg appIcon="user" width="22" height="22" stroke-width="2" aria-hidden="true"></svg>
         </span>
         <h1 class="join-title">{{ 'CLUB_JOIN.TITLE_ALREADY_MEMBER' | translate }}</h1>
         <p class="join-text">{{ 'CLUB_JOIN.MSG_ALREADY_MEMBER' | translate }}</p>
@@ -60,16 +41,12 @@
       @case ('error') {
         <span class="join-mark join-mark--error" aria-hidden="true">
           <svg
+            appIcon="alert-circle"
             width="22"
             height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
             stroke-width="2"
-          >
-            <circle cx="12" cy="12" r="9" />
-            <path d="M12 8v4M12 16h.01" />
-          </svg>
+            aria-hidden="true"
+          ></svg>
         </span>
         <h1 class="join-title">{{ 'CLUB_JOIN.TITLE_ERROR' | translate }}</h1>
         <p class="join-text" role="alert">{{ errorMessage() | translate }}</p>

@@ -66,6 +66,31 @@ paths:
               schema:
                 type: object
 
+  /api/integration/strava/sessions/{sessionId}/upload:
+    post:
+      operationId: uploadSessionToStrava
+      summary: Upload one of the caller's sessions (its FIT file) to Strava
+      description: >
+        Called when a home-trainer ride ends. Sends the session's FIT file to Strava's upload API
+        (needs the activity:write scope) and links the created activity to the session, so the
+        Strava webhook does not import it back. Outcomes that need the athlete are reported in
+        `status`, not as errors.
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Upload outcome
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StravaUploadResult"
+        "404":
+          description: Session not found for the caller
+
 components:
   securitySchemes:
     bearerAuth:
@@ -74,6 +99,16 @@ components:
       bearerFormat: JWT
 
   schemas:
+    StravaUploadResult:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [UPLOADED, PROCESSING, ALREADY_ON_STRAVA, NOT_CONNECTED, RECONNECT_REQUIRED, NO_FIT, FAILED]
+        stravaActivityId:
+          type: string
+          nullable: true
     SyncResult:
       type: object
       properties:

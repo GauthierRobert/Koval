@@ -6,6 +6,8 @@ import { formatPaceValue } from '../analysis/series';
 import { DecouplingGaugeComponent } from './decoupling-gauge.component';
 import { DriftChartComponent } from './drift-chart.component';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 /** One line of the halves comparison. */
 interface CompareRow {
   labelKey: string;
@@ -26,7 +28,13 @@ interface CompareRow {
 @Component({
   selector: 'app-decoupling-panel',
   standalone: true,
-  imports: [TranslatePipe, AnalysisPanelComponent, DecouplingGaugeComponent, DriftChartComponent],
+  imports: [
+    IconComponent,
+    TranslatePipe,
+    AnalysisPanelComponent,
+    DecouplingGaugeComponent,
+    DriftChartComponent,
+  ],
   templateUrl: './decoupling-panel.component.html',
   styleUrl: './endurance.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

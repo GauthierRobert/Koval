@@ -6,11 +6,19 @@ import { CalendarRaceChipComponent } from '../race-chip/calendar-race-chip.compo
 import { CalendarAction, CalendarDragState } from '../calendar-actions';
 import { DayVm, entryTrackKey } from '../calendar.utils';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 /** Seven day columns on desktop; a day-by-day agenda on phones. */
 @Component({
   selector: 'app-calendar-week-view',
   standalone: true,
-  imports: [DatePipe, TranslatePipe, CalendarEntryCardComponent, CalendarRaceChipComponent],
+  imports: [
+    IconComponent,
+    DatePipe,
+    TranslatePipe,
+    CalendarEntryCardComponent,
+    CalendarRaceChipComponent,
+  ],
   templateUrl: './calendar-week-view.component.html',
   styleUrl: './calendar-week-view.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

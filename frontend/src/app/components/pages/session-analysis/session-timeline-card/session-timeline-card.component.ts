@@ -16,6 +16,8 @@ import { IntervalRow } from '../analysis/intervals';
 import { IndexRange, SessionChartComponent } from '../session-chart/session-chart.component';
 import { metricLabel } from '../session-chart/chart-readout';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 export interface TimelineFit {
   loading: boolean;
   error: boolean;
@@ -34,7 +36,7 @@ const SMOOTHING_STEPS = [0, 5, 30] as const;
 @Component({
   selector: 'app-session-timeline-card',
   standalone: true,
-  imports: [TranslatePipe, SessionChartComponent, ChartPanelSkeletonComponent],
+  imports: [IconComponent, TranslatePipe, SessionChartComponent, ChartPanelSkeletonComponent],
   templateUrl: './session-timeline-card.component.html',
   styleUrl: './session-timeline-card.component.css',
   host: { class: 'glass' },

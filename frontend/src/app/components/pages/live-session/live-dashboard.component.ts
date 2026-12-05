@@ -47,7 +47,8 @@ export class LiveDashboardComponent implements AfterViewInit, OnDestroy {
   metrics$ = this.bluetoothService.metrics$;
   ergState$ = this.bluetoothService.ergState$;
   ftp$ = this.trainingService.ftp$;
-  showGame = false;
+  /** Chosen view; until the rider picks one, cycling rides open on the grandma ride. */
+  view: 'game' | 'data' | null = null;
   isPipActive = false;
   showExitConfirm = false;
   private pipService = inject(PipService);
@@ -322,8 +323,12 @@ export class LiveDashboardComponent implements AfterViewInit, OnDestroy {
     this.executionService.skipBlock();
   }
 
-  toggleGame() {
-    this.showGame = !this.showGame;
+  isGameView(state: ActiveSessionState): boolean {
+    return this.view ? this.view === 'game' : state.training?.sportType === 'CYCLING';
+  }
+
+  setView(view: 'game' | 'data') {
+    this.view = view;
   }
 
   private resumeOnCancel = false;

@@ -12,13 +12,10 @@
       <div class="verdict">
         <span class="big">{{ signedPct() }}<small>%</small></span>
         <span class="level" [attr.data-level]="data().level">
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            @if (data().level === 'good') {
-              <path d="M3.5 8.5l3 3 6-7" />
-            } @else {
-              <path d="M8 3.5v5.5M8 12v.5" />
-            }
-          </svg>
+          <svg
+            [appIcon]="data().level === 'good' ? 'check' : 'exclamation'"
+            aria-hidden="true"
+          ></svg>
           {{ 'ANALYSIS.ENDURANCE.LEVEL_' + data().level.toUpperCase() | translate }}
         </span>
       </div>
@@ -29,9 +26,7 @@
 
       @if (data().variable) {
         <p class="caution" role="note">
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M8 2.5l6 11H2z M8 6.5v3.5M8 12v.2" />
-          </svg>
+          <svg appIcon="alert-triangle" aria-hidden="true"></svg>
           {{
             (data().usePower
               ? 'ANALYSIS.ENDURANCE.VARIABLE_NOTE_POWER'

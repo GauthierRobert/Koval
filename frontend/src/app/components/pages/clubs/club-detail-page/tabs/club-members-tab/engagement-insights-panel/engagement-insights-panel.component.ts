@@ -6,6 +6,8 @@ import { ClubFeedService } from '../../../../../../../services/club-feed.service
 import { MemberEngagement } from '../../../../../../../models/club.model';
 import { uiLocale } from '../../../../../../../utils/locale.util';
 
+import { IconComponent } from '../../../../../../shared/icon/icon.component';
+
 type SortColumn = 'name' | 'comments' | 'reactions' | 'sessions' | 'lastActive';
 interface SortState {
   col: SortColumn;
@@ -16,7 +18,7 @@ interface SortState {
 @Component({
   selector: 'app-engagement-insights-panel',
   standalone: true,
-  imports: [CommonModule, TranslatePipe],
+  imports: [IconComponent, CommonModule, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './engagement-insights-panel.component.html',
   styleUrl: './engagement-insights-panel.component.css',

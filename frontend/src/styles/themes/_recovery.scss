@@ -1,0 +1,94 @@
+// ═══════════════════════════════════════════════════════════════
+// RECOVERY DAY — compression socks, a blanket and a nap. Pastel
+// lavender and mint, pillow-soft corners, everything moves
+// slowly. No uppercase, no shouting: today we rest.
+// ═══════════════════════════════════════════════════════════════
+
+[data-theme-pack='recovery'] {
+  --primary-color: oklch(0.8 0.1 300); // lavender
+  --secondary-color: oklch(0.82 0.1 170); // mint
+  --success-color: oklch(0.8 0.12 160);
+  --danger-color: oklch(0.72 0.14 20);
+  --info-color: oklch(0.78 0.09 240);
+  --info-text: oklch(0.82 0.08 240);
+
+  --accent-color: var(--primary-color);
+  --accent-color-2: oklch(0.82 0.1 170);
+  --accent-glow: oklch(0.8 0.1 300 / 0.3);
+  --accent-glow-soft: oklch(0.8 0.1 300 / 0.1);
+
+  --on-primary-color: #1c1726;
+  --on-accent-color: #1c1726;
+
+  --bg-color: #15131c;
+  --surface-color: #1d1a27;
+  --surface-card: rgba(30, 27, 40, 0.9);
+  --sidebar-color: #181620;
+  --glass-bg: rgba(36, 32, 48, 0.86);
+  --surface-hover: rgba(220, 205, 255, 0.07);
+  --surface-elevated: rgba(220, 205, 255, 0.04);
+  --surface-raised: rgba(220, 205, 255, 0.03);
+
+  --text-color: #eeeaf7;
+  --text-muted: #b2aac6;
+  --text-dim: #938ba8;
+
+  --border-color: rgba(220, 205, 255, 0.1);
+  --border-color-strong: rgba(220, 205, 255, 0.22);
+
+  // Pillows
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-xl: 30px;
+
+  --weight-display: 600;
+  --tracking-display: -0.01em;
+
+  --glass-blur: 24px;
+  --glass-saturation: 1.2;
+
+  --orb-opacity: 0.12;
+  --orb-blur: 130px;
+  --orb-1-color: oklch(0.75 0.12 300);
+  --orb-2-color: oklch(0.78 0.11 170);
+  --orb-3-color: oklch(0.75 0.1 240);
+
+  --mesh-stop-1: oklch(0.3 0.06 300 / 0.45);
+  --mesh-stop-2: oklch(0.28 0.05 170 / 0.35);
+  --mesh-stop-3: transparent;
+
+  // Slow and gentle
+  --transition-fast: 0.3s var(--ease-spring-gentle);
+  --transition-base: 0.5s var(--ease-spring-gentle);
+  --transition-slow: 0.8s var(--ease-out-expo);
+
+  // Light variant — fresh sheets, mid-afternoon nap
+  &[data-theme='light'] {
+    --primary-color: oklch(0.7 0.13 300);
+    --accent-color: oklch(0.7 0.13 300);
+    --accent-glow: oklch(0.7 0.13 300 / 0.25);
+    --on-primary-color: #1c1726;
+    --on-accent-color: #1c1726;
+    --info-text: oklch(0.5 0.1 240);
+
+    --bg-color: #f6f3fb;
+    --surface-color: #ffffff;
+    --surface-card: rgba(255, 255, 255, 0.9);
+    --sidebar-color: #efeaf7;
+    --glass-bg: rgba(255, 255, 255, 0.84);
+    --surface-hover: rgba(80, 60, 120, 0.05);
+    --surface-elevated: rgba(80, 60, 120, 0.025);
+    --surface-raised: rgba(80, 60, 120, 0.02);
+
+    --text-color: #231d33;
+    --text-muted: #574e6e;
+    --text-dim: #6c6384;
+
+    --border-color: rgba(80, 60, 120, 0.1);
+    --border-color-strong: rgba(80, 60, 120, 0.2);
+
+    --mesh-stop-1: oklch(0.92 0.05 300 / 0.6);
+    --mesh-stop-2: oklch(0.93 0.05 170 / 0.5);
+  }
+}

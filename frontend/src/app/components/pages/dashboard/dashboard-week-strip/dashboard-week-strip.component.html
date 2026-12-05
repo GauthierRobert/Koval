@@ -56,16 +56,12 @@
               <span class="ws-status">
                 @if (item.kind === 'done' || item.kind === 'unplanned') {
                   <svg
+                    appIcon="check"
                     width="12"
                     height="12"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
                     stroke-width="3"
                     aria-hidden="true"
-                  >
-                    <path d="M5 12l5 5L20 7" />
-                  </svg>
+                  ></svg>
                 }
                 {{ statusKeys[item.kind] | translate }}
               </span>

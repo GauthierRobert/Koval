@@ -7,6 +7,7 @@ import { BluetoothService } from './bluetooth.service';
 import { DurationEstimationService } from './duration-estimation.service';
 import { FtmsOp } from './ftms-control.util';
 import { HistoryService } from './history.service';
+import { StravaUploadService } from './strava-upload.service';
 import { TrainingService } from './training.service';
 import { VirtualBluetooth } from './virtual-trainer/virtual-gatt';
 import { VirtualHeartRateStrap } from './virtual-trainer/virtual-heart-rate-strap';
@@ -62,6 +63,7 @@ describe('home-trainer ride (virtual FTMS trainer, end to end)', () => {
         { provide: TrainingService, useValue: { currentFtp: null } },
         { provide: HistoryService, useValue: { saveSession } },
         { provide: DurationEstimationService, useValue: { estimateDuration: () => 0 } },
+        { provide: StravaUploadService, useValue: { shareRide: vi.fn(), reset: vi.fn() } },
       ],
     });
   });

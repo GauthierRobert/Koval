@@ -25,16 +25,7 @@
         <label class="item" [class.is-done]="checked().has(id)">
           <input type="checkbox" [checked]="checked().has(id)" (change)="toggle(id)" />
           <span class="item__box" aria-hidden="true">
-            <svg
-              width="12"
-              height="12"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="3.5"
-            >
-              <path d="m5 12 5 5 9-10" />
-            </svg>
+            <svg appIcon="check" width="12" height="12" stroke-width="3.5" aria-hidden="true"></svg>
           </span>
           <span class="item__text">{{ item }}</span>
         </label>

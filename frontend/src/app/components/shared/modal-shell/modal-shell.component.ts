@@ -21,6 +21,8 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { ModalStackRef, ModalStackService } from './modal-stack.service';
 import { SheetDragTracker, sheetDragOffset, shouldDismissSheet } from './sheet-drag';
 
+import { IconComponent } from '../icon/icon.component';
+
 export type ModalSize = 'sm' | 'md' | 'lg' | 'xl';
 /** How the dialog presents on phones (≤ 768px): a bottom sheet, or a full-screen page. */
 export type ModalMobileMode = 'sheet' | 'fullscreen';
@@ -41,7 +43,7 @@ let nextModalId = 0;
 @Component({
   selector: 'app-modal-shell',
   standalone: true,
-  imports: [A11yModule, TranslatePipe],
+  imports: [IconComponent, A11yModule, TranslatePipe],
   templateUrl: './modal-shell.component.html',
   styleUrl: './modal-shell.component.css',
   // Styles are prefixed `modal-shell-*` and must reach projected footer buttons.

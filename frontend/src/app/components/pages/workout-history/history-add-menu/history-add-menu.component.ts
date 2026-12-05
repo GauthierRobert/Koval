@@ -6,6 +6,8 @@ import { StravaSyncService } from '../../../../services/strava-sync.service';
 import { ShellUiService } from '../../../../services/shell-ui.service';
 import { StravaImportComponent } from '../strava-import/strava-import.component';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 const POSITIONS: ConnectedPosition[] = [
   { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top', offsetY: 6 },
   { originX: 'start', originY: 'bottom', overlayX: 'start', overlayY: 'top', offsetY: 6 },
@@ -20,7 +22,14 @@ const POSITIONS: ConnectedPosition[] = [
 @Component({
   selector: 'app-history-add-menu',
   standalone: true,
-  imports: [AsyncPipe, TranslatePipe, CdkConnectedOverlay, CdkOverlayOrigin, StravaImportComponent],
+  imports: [
+    IconComponent,
+    AsyncPipe,
+    TranslatePipe,
+    CdkConnectedOverlay,
+    CdkOverlayOrigin,
+    StravaImportComponent,
+  ],
   templateUrl: './history-add-menu.component.html',
   styleUrl: './history-add-menu.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

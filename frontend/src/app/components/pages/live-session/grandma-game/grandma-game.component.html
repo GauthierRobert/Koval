@@ -25,7 +25,7 @@
           [rider]="riderPoint"
           [grandma]="grandmaPoint"
           [heading]="heading"
-          [gap]="hud.gap"
+          [gap]="-hud.lead"
           [quoteKey]="narrator.quoteKey"
           (retry3d)="retry3d()"
         />
@@ -81,28 +81,9 @@
           }
         </div>
 
-        @if (paused && !hud.gameOver) {
-          <div class="paused-veil">⏸ {{ 'GRANDMA_GAME.PAUSED' | translate }}</div>
-        }
-
-        @if (hud.gameOver) {
-          <div
-            class="game-overlay"
-            role="dialog"
-            aria-modal="true"
-            [attr.aria-label]="'GRANDMA_GAME.GAME_OVER_TITLE' | translate"
-          >
-            <div class="overlay-emoji" aria-hidden="true">👵🚀🏆</div>
-            <h2>{{ 'GRANDMA_GAME.GAME_OVER_TITLE' | translate }}</h2>
-            <p>{{ 'GRANDMA_GAME.QUOTE_BEATEN_1' | translate }}</p>
-            <div class="overlay-actions">
-              <button class="btn-primary" (click)="rematch()">
-                {{ 'GRANDMA_GAME.BTN_REMATCH' | translate }}
-              </button>
-              <button class="btn-ghost-neutral" (click)="openPicker()">
-                {{ 'GRANDMA_GAME.BTN_CHANGE_ROUTE' | translate }}
-              </button>
-            </div>
+        @if (paused) {
+          <div class="paused-veil">
+            <span class="paused-pill">⏸ {{ 'GRANDMA_GAME.PAUSED' | translate }}</span>
           </div>
         }
       }

@@ -13,11 +13,13 @@ import {
   raceSportIcon,
 } from '../races-page.utils';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 /** One race in the catalog list: date, name, place, distances and readiness (GPX). */
 @Component({
   selector: 'app-race-list-item',
   standalone: true,
-  imports: [DatePipe, TranslatePipe, SportIconComponent],
+  imports: [IconComponent, DatePipe, TranslatePipe, SportIconComponent],
   templateUrl: './race-list-item.component.html',
   styleUrl: './race-list-item.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

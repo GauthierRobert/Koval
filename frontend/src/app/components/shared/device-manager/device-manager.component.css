@@ -22,11 +22,12 @@
   height: 40px;
   border-radius: var(--radius-md);
   background: var(--overlay-5);
-  font-size: 20px;
+  color: var(--text-muted);
 }
 
 .device-item.is-linked .device-icon {
   background: var(--success-subtle);
+  color: var(--success-color);
 }
 
 .device-info {

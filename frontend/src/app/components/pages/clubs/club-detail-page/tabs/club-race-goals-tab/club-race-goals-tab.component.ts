@@ -20,6 +20,8 @@ import {
 } from './add-race-goal-modal/add-race-goal-modal.component';
 import { RaceRow, toRaceRows, toSeasonMonths } from './race-goals.utils';
 
+import { IconComponent } from '../../../../../shared/icon/icon.component';
+
 type ViewMode = 'timeline' | 'list';
 
 /** A season runs 1 November → 31 October; races dated Jan–Oct belong to the previous November. */
@@ -31,6 +33,7 @@ function currentSeasonStartYear(now = new Date()): number {
   selector: 'app-club-race-goals-tab',
   standalone: true,
   imports: [
+    IconComponent,
     CommonModule,
     RouterLink,
     TranslatePipe,

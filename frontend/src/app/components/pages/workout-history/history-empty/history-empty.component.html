@@ -1,17 +1,6 @@
 <div class="empty">
   <span class="empty__icon" aria-hidden="true">
-    <svg
-      width="22"
-      height="22"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    >
-      <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
-    </svg>
+    <svg appIcon="activity" width="22" height="22" stroke-width="2" aria-hidden="true"></svg>
   </span>
   @if (kind() === 'quiet') {
     <p class="empty__title">{{ 'WORKOUT_HISTORY.EMPTY_RECENT' | translate }}</p>
@@ -44,40 +33,14 @@
         </button>
       }
       <button type="button" class="way" [disabled]="importing()" (click)="uploadFit.emit()">
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-          <path d="M17 8l-5-5-5 5M12 3v12" />
-        </svg>
+        <svg appIcon="upload" width="16" height="16" stroke-width="2" aria-hidden="true"></svg>
         <span class="way__text">
           <span class="way__title">{{ 'WORKOUT_HISTORY.BTN_IMPORT_FIT_FILE' | translate }}</span>
           <span class="way__hint">{{ 'WORKOUT_HISTORY.ADD_FIT_HINT' | translate }}</span>
         </span>
       </button>
       <button type="button" class="way" (click)="addManual.emit()">
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M12 20h9" />
-          <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
-        </svg>
+        <svg appIcon="edit" width="16" height="16" stroke-width="2" aria-hidden="true"></svg>
         <span class="way__text">
           <span class="way__title">{{ 'WORKOUT_HISTORY.BTN_MANUAL_ADD' | translate }}</span>
           <span class="way__hint">{{ 'WORKOUT_HISTORY.ADD_MANUAL_HINT' | translate }}</span>

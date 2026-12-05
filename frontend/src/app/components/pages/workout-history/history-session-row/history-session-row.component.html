@@ -75,11 +75,7 @@
       [attr.aria-label]="'WORKOUT_HISTORY.ROW_ACTIONS' | translate: { title: s.title }"
       (click)="toggleMenu($event)"
     >
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <circle cx="5" cy="12" r="1.8" />
-        <circle cx="12" cy="12" r="1.8" />
-        <circle cx="19" cy="12" r="1.8" />
-      </svg>
+      <svg appIcon="more" width="16" height="16" aria-hidden="true"></svg>
     </button>
 
     <ng-template
@@ -95,31 +91,19 @@
     >
       <div class="ui-menu" role="menu">
         <button type="button" role="menuitem" class="ui-menu__item" (click)="run('compare')">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M3 3v18h18" />
-            <path d="M7 14l4-4 4 4 5-5" />
-          </svg>
+          <svg appIcon="chart" aria-hidden="true"></svg>
           {{ 'WORKOUT_HISTORY.BTN_COMPARE' | translate }}
         </button>
         <button type="button" role="menuitem" class="ui-menu__item" (click)="run('linkPlan')">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="3" y="4" width="18" height="18" rx="2" />
-            <path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4" />
-          </svg>
+          <svg appIcon="calendar-check" aria-hidden="true"></svg>
           {{ 'WORKOUT_HISTORY.BTN_LINK_TO_PLAN' | translate }}
         </button>
         <button type="button" role="menuitem" class="ui-menu__item" (click)="run('linkSessions')">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1 1" />
-            <path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1-1" />
-          </svg>
+          <svg appIcon="link" aria-hidden="true"></svg>
           {{ 'WORKOUT_HISTORY.BTN_LINK_SESSIONS' | translate }}
         </button>
         <button type="button" role="menuitem" class="ui-menu__item" (click)="run('download')">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-            <path d="M7 10l5 5 5-5M12 15V3" />
-          </svg>
+          <svg appIcon="download" aria-hidden="true"></svg>
           {{ 'WORKOUT_HISTORY.BTN_DOWNLOAD_FIT' | translate }}
         </button>
       </div>

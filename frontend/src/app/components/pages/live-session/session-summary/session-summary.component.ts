@@ -14,6 +14,7 @@ import {
   SessionSummary,
 } from '../../../../services/workout-execution.service';
 import { FitExportService } from '../../../../services/fit-export.service';
+import { StravaUploadService } from '../../../../services/strava-upload.service';
 import { formatTimeMS } from '../../../shared/format/format.utils';
 
 @Component({
@@ -31,6 +32,13 @@ export class SessionSummaryComponent {
   @Output() retrySave = new EventEmitter<void>();
   private fitExport = inject(FitExportService);
   private translate = inject(TranslateService);
+  private stravaUpload = inject(StravaUploadService);
+  /** Where this ride stands on Strava (idle when Strava is not linked). */
+  readonly stravaStatus$ = this.stravaUpload.status$;
+
+  retryStrava(): void {
+    this.stravaUpload.retry();
+  }
 
   formatTime(seconds: number): string {
     return formatTimeMS(seconds);

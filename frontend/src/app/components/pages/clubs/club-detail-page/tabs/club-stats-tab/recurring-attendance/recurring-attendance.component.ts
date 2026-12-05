@@ -4,6 +4,8 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { RecurringTemplateAttendance } from '../../../../../../../models/club.model';
 import { SportIconComponent } from '../../../../../../shared/sport-icon/sport-icon.component';
 
+import { IconComponent } from '../../../../../../shared/icon/icon.component';
+
 type SportId = 'CYCLING' | 'RUNNING' | 'SWIMMING' | 'BRICK' | 'GYM';
 
 /**
@@ -13,7 +15,7 @@ type SportId = 'CYCLING' | 'RUNNING' | 'SWIMMING' | 'BRICK' | 'GYM';
 @Component({
   selector: 'app-recurring-attendance',
   standalone: true,
-  imports: [CommonModule, TranslatePipe, SportIconComponent],
+  imports: [IconComponent, CommonModule, TranslatePipe, SportIconComponent],
   templateUrl: './recurring-attendance.component.html',
   styleUrl: './recurring-attendance.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

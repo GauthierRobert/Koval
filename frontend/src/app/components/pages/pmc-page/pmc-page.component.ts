@@ -16,6 +16,8 @@ import { FormStatusComponent } from './form-status/form-status.component';
 import { FormInsightsComponent } from './form-insights/form-insights.component';
 import { daysBetween, projectGoal, weeklyFitnessChange, weeklyLoad } from './form.utils';
 
+import { IconComponent } from '../../shared/icon/icon.component';
+
 const HISTORY_DAYS = 365;
 const PROJECTION_DAYS = 120;
 const DEFAULT_FUTURE_DAYS = 28;
@@ -46,6 +48,7 @@ const addDays = (days: number) => {
   selector: 'app-pmc-page',
   standalone: true,
   imports: [
+    IconComponent,
     AsyncPipe,
     RouterLink,
     TranslatePipe,

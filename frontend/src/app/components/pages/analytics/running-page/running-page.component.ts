@@ -19,6 +19,8 @@ import { AerobicTrendChartComponent } from './aerobic-trend-chart/aerobic-trend-
 import { AerobicSummaryComponent } from './aerobic-summary/aerobic-summary.component';
 import { aerobicHeadline, paceHeadline, paceRows } from './running.utils';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 type Period = 'W6' | 'W12' | 'W24';
 
 const WEEKS: Record<Period, number> = { W6: 6, W12: 12, W24: 24 };
@@ -48,6 +50,7 @@ function load<T>(source: Observable<T>): Observable<Load<T>> {
   selector: 'app-running-page',
   standalone: true,
   imports: [
+    IconComponent,
     AsyncPipe,
     RouterLink,
     TranslatePipe,

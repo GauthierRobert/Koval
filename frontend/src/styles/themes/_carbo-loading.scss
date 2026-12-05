@@ -1,0 +1,103 @@
+// ═══════════════════════════════════════════════════════════════
+// CARBO LOADING — the pasta party the night before the race.
+// Tomato sauce, basil, parmesan, a red gingham tablecloth and a
+// candle in a wine bottle. Italic serif titles, warm and round.
+// ═══════════════════════════════════════════════════════════════
+
+[data-theme-pack='carbo-loading'] {
+  --gingham: rgba(214, 64, 44, 0.06);
+
+  --primary-color: #e8553a; // pomodoro
+  --secondary-color: #5fa84a; // basilico
+  --success-color: #6dbb55;
+  --danger-color: #d9332b;
+  --info-color: #e2c27a; // parmigiano
+  --info-text: #e8c98a;
+
+  --accent-color: var(--primary-color);
+  --accent-color-2: #c83a24;
+  --accent-glow: rgba(232, 85, 58, 0.35);
+  --accent-glow-soft: rgba(232, 85, 58, 0.1);
+
+  --on-primary-color: #1b0f0a;
+  --on-accent-color: #1b0f0a;
+
+  // Trattoria by candlelight
+  --bg-color: #17100c;
+  --surface-color: #211812;
+  --surface-card: rgba(36, 26, 19, 0.95);
+  --sidebar-color: #1b130e;
+  --glass-bg: rgba(42, 30, 22, 0.93);
+  --surface-hover: rgba(255, 225, 190, 0.07);
+  --surface-elevated: rgba(255, 225, 190, 0.04);
+  --surface-raised: rgba(255, 225, 190, 0.03);
+
+  --text-color: #f6ead8;
+  --text-muted: #c5ad8d;
+  --text-dim: #a38f74;
+
+  --border-color: rgba(255, 225, 190, 0.13);
+  --border-color-strong: rgba(255, 225, 190, 0.28);
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 26px;
+
+  --font-display: Georgia, 'Palatino Linotype', 'Book Antiqua', serif;
+  --weight-display: 700;
+  --tracking-display: -0.01em;
+
+  --noise-opacity: 0.04;
+  --noise-blend-mode: overlay;
+
+  // Candle glow
+  --orb-opacity: 0.1;
+  --orb-1-color: #f0a040;
+  --orb-2-color: #e8553a;
+  --orb-3-color: #5fa84a;
+
+  --mesh-stop-1: rgba(240, 160, 64, 0.14);
+  --mesh-stop-2: rgba(232, 85, 58, 0.1);
+  --mesh-stop-3: transparent;
+
+  // Red gingham tablecloth
+  body::before {
+    background:
+      repeating-linear-gradient(0deg, var(--gingham) 0 24px, transparent 24px 48px),
+      repeating-linear-gradient(90deg, var(--gingham) 0 24px, transparent 24px 48px),
+      radial-gradient(ellipse 80% 60% at 20% -10%, var(--mesh-stop-1), transparent 60%),
+      radial-gradient(ellipse 60% 50% at 85% 110%, var(--mesh-stop-2), transparent 55%);
+  }
+
+  // Light variant — lunch on the terrace
+  &[data-theme='light'] {
+    --gingham: rgba(214, 64, 44, 0.07);
+    --primary-color: #c83a24;
+    --accent-color: #c83a24;
+    --accent-color-2: #a82e1b;
+    --on-primary-color: #ffffff;
+    --on-accent-color: #ffffff;
+    --info-text: #8a6516;
+
+    --bg-color: #fbf5ea;
+    --surface-color: #fffcf6;
+    --surface-card: rgba(255, 252, 246, 0.96);
+    --sidebar-color: #f6eddd;
+    --glass-bg: rgba(255, 252, 246, 0.92);
+    --surface-hover: rgba(90, 40, 20, 0.05);
+    --surface-elevated: rgba(90, 40, 20, 0.025);
+    --surface-raised: rgba(90, 40, 20, 0.02);
+
+    --text-color: #2a1810;
+    --text-muted: #69503f;
+    --text-dim: #7a6352;
+
+    --border-color: rgba(90, 40, 20, 0.12);
+    --border-color-strong: rgba(90, 40, 20, 0.26);
+
+    --noise-opacity: 0;
+    --mesh-stop-1: rgba(240, 160, 64, 0.12);
+    --mesh-stop-2: rgba(95, 168, 74, 0.08);
+  }
+}

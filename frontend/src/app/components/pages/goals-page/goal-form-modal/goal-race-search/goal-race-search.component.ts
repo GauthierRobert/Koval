@@ -28,6 +28,8 @@ import { SportIconComponent } from '../../../../shared/sport-icon/sport-icon.com
 import { uiLocale } from '../../../../../utils/locale.util';
 import { parseGoalDate, sportIcon } from '../../goal-utils';
 
+import { IconComponent } from '../../../../shared/icon/icon.component';
+
 interface SearchState {
   query: string;
   results: Race[];
@@ -40,7 +42,15 @@ const MIN_QUERY = 2;
 @Component({
   selector: 'app-goal-race-search',
   standalone: true,
-  imports: [AsyncPipe, DatePipe, FormsModule, RouterLink, TranslatePipe, SportIconComponent],
+  imports: [
+    IconComponent,
+    AsyncPipe,
+    DatePipe,
+    FormsModule,
+    RouterLink,
+    TranslatePipe,
+    SportIconComponent,
+  ],
   templateUrl: './goal-race-search.component.html',
   styleUrl: './goal-race-search.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

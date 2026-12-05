@@ -4,6 +4,8 @@ import { formatPace, PlanDetail, TerrainSection } from '../../pacing-terrain-sec
 import { ProfileMetric } from '../course-profile/course-profile.geometry';
 import { formatKm, formatPacingClock, formatPacingSplit } from '../pacing-results.format';
 
+import { IconComponent } from '../../../../shared/icon/icon.component';
+
 interface PlanRow {
   index: number;
   kindKey: string;
@@ -27,7 +29,7 @@ const DETAILS: PlanDetail[] = ['coarse', 'normal', 'fine'];
 @Component({
   selector: 'app-pacing-plan-table',
   standalone: true,
-  imports: [TranslatePipe],
+  imports: [IconComponent, TranslatePipe],
   templateUrl: './pacing-plan-table.component.html',
   styleUrl: './pacing-plan-table.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

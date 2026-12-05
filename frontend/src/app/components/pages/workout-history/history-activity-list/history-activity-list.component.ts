@@ -26,6 +26,8 @@ import {
 import { HistoryGroupRowComponent } from '../history-group-row/history-group-row.component';
 import { HistoryEmptyComponent } from '../history-empty/history-empty.component';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 /**
  * Body of the activity list: activities folded by week (the latest week open), with each
  * week's volume, gaps between active weeks, and "load older" / CSV export at the end.
@@ -34,6 +36,7 @@ import { HistoryEmptyComponent } from '../history-empty/history-empty.component'
   selector: 'app-history-activity-list',
   standalone: true,
   imports: [
+    IconComponent,
     TranslatePipe,
     SkeletonComponent,
     HistorySessionRowComponent,

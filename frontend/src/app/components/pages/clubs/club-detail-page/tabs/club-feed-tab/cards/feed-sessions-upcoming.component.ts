@@ -21,6 +21,8 @@ import {
 import { FeedSessionCardComponent } from './feed-session-card.component';
 import { FeedGoalPanelComponent } from './feed-goal-panel.component';
 
+import { IconComponent } from '../../../../../../shared/icon/icon.component';
+
 interface SessionView {
   session: ClubTrainingSession;
   participation: SessionParticipation;
@@ -36,6 +38,7 @@ interface FeedSessionsView {
   selector: 'app-feed-sessions-upcoming',
   standalone: true,
   imports: [
+    IconComponent,
     CommonModule,
     RouterModule,
     TranslatePipe,
@@ -59,16 +62,12 @@ interface FeedSessionsView {
             (click)="weekChange.emit(-1)"
           >
             <svg
+              appIcon="chevron-left"
               width="14"
               height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
               stroke-width="2.5"
               aria-hidden="true"
-            >
-              <polyline points="15 18 9 12 15 6" />
-            </svg>
+            ></svg>
           </button>
           <button
             type="button"
@@ -77,16 +76,12 @@ interface FeedSessionsView {
             (click)="weekChange.emit(1)"
           >
             <svg
+              appIcon="chevron-right"
               width="14"
               height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
               stroke-width="2.5"
               aria-hidden="true"
-            >
-              <polyline points="9 18 15 12 9 6" />
-            </svg>
+            ></svg>
           </button>
         </div>
       </header>

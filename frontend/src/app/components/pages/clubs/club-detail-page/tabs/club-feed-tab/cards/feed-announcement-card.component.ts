@@ -21,10 +21,13 @@ import { FeedReactionBarComponent } from '../../../../../../shared/feed-reaction
 import { FeedCommentsSectionComponent } from './feed-comments-section.component';
 import { feedTimeAgo } from './feed-time';
 
+import { IconComponent } from '../../../../../../shared/icon/icon.component';
+
 @Component({
   selector: 'app-feed-announcement-card',
   standalone: true,
   imports: [
+    IconComponent,
     CommonModule,
     FormsModule,
     TranslatePipe,
@@ -126,17 +129,12 @@ import { feedTimeAgo } from './feed-time';
                   [download]="a.file?.originalFileName || ''"
                 >
                   <svg
+                    appIcon="file"
                     width="16"
                     height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
                     stroke-width="2"
                     aria-hidden="true"
-                  >
-                    <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5z" />
-                    <polyline points="14 2 14 8 20 8" />
-                  </svg>
+                  ></svg>
                   <span class="file-name" [title]="a.file?.originalFileName || ''">
                     {{ a.file?.originalFileName || ('CLUB_FEED.DOWNLOAD' | translate) }}
                   </span>
@@ -145,19 +143,13 @@ import { feedTimeAgo } from './feed-time';
                     {{ formatBytes(a.file?.sizeBytes) }}</span
                   >
                   <svg
-                    class="file-dl"
+                    appIcon="download"
                     width="14"
                     height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
                     stroke-width="2"
+                    class="file-dl"
                     aria-hidden="true"
-                  >
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                    <polyline points="7 10 12 15 17 10" />
-                    <line x1="12" y1="15" x2="12" y2="3" />
-                  </svg>
+                  ></svg>
                 </a>
               </li>
             }

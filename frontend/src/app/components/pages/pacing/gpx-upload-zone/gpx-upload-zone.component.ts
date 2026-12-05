@@ -9,6 +9,8 @@ import {
   readGpxCourse,
 } from '../gpx-course.util';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 let nextId = 0;
 
 /**
@@ -19,7 +21,7 @@ let nextId = 0;
 @Component({
   selector: 'app-gpx-upload-zone',
   standalone: true,
-  imports: [DecimalPipe, TranslatePipe],
+  imports: [IconComponent, DecimalPipe, TranslatePipe],
   templateUrl: './gpx-upload-zone.component.html',
   styleUrl: './gpx-upload-zone.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

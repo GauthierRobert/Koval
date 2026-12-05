@@ -7,6 +7,7 @@ import { DurationEstimationService } from './duration-estimation.service';
 import { HistoryService } from './history.service';
 import { TrainingService } from './training.service';
 import { ScreenWakeLock } from './screen-wake-lock.util';
+import { StravaUploadService } from './strava-upload.service';
 import { clearCheckpoint, loadCheckpoint, saveCheckpoint } from './workout-recovery.util';
 import { WorkoutRecording } from './workout-recording';
 import {
@@ -46,6 +47,7 @@ export class WorkoutExecutionService {
   private readonly trainingService = inject(TrainingService);
   private readonly historyService = inject(HistoryService);
   private readonly durations = inject(DurationEstimationService);
+  private readonly stravaUpload = inject(StravaUploadService);
   private readonly wakeLock = new ScreenWakeLock();
 
   private rec: WorkoutRecording | null = null;
@@ -220,11 +222,13 @@ export class WorkoutExecutionService {
       .saveSession(summary, undefined, summary.completedAt)
       .pipe(take(1))
       .subscribe({
-        next: () => {
+        next: (saved) => {
           if (this.finalSummary !== summary) return; // a new ride started meanwhile
           this.saveStatus = 'saved';
           clearCheckpoint();
           this.emit();
+          // Emitted once the FIT file is stored: the ride can go to Strava.
+          this.stravaUpload.shareRide(saved.id);
         },
         error: () => {
           if (this.finalSummary !== summary) return;
@@ -273,6 +277,7 @@ export class WorkoutExecutionService {
     this.finalSummary = null;
     this.saveStatus = 'idle';
     this.recovered = false;
+    this.stravaUpload.reset();
   }
 
   private checkpoint(): void {

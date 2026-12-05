@@ -2,14 +2,16 @@ import { RiderBody, RoadConditions, stepSpeed } from './cycling-physics';
 import { EventEffects, NO_EFFECTS } from './race-events';
 
 /**
- * Race rules for "Grandma Overtakes You" — pure functions, no rendering, no Angular.
+ * Ride rules for "Ride with grandma": pure functions, no rendering, no Angular.
  *
- * Both riders move along the same route with real physics (gradient, wind, drafting).
- * Grandma rides near the workout's target power: hold your target and you slowly pull away,
- * fade and she rides past you ringing her bell, go way over target and her rockets fire.
+ * You move along the route with real physics (gradient, wind, drafting, cobbles). Grandma is
+ * your riding companion: she rides beside you while you hold the workout target, rolls a few
+ * metres ahead and waits for you when you fade, and fires her rockets to stay with you when
+ * you go way over target. She never drops behind you, except briefly during a mishap
+ * (puncture, runaway cat), after which she catches up.
  */
 
-export type GrandmaMood = 'chasing' | 'cruising' | 'boosting' | 'beaten';
+export type GrandmaMood = 'together' | 'encouraging' | 'waiting' | 'boosting';
 export type PowerZone = 'low' | 'close' | 'zone' | 'over';
 
 /** What the race needs to know about the route. Implemented by RouteTrack. */
@@ -23,7 +25,6 @@ export interface RaceTrack {
 export interface RaceWorld {
   track: RaceTrack;
   rider: RiderBody;
-  grandma: RiderBody;
   effects: EventEffects;
   /** Rolling-resistance multiplier of the surface at a distance (cobbles > 1). */
   surfaceAt: (distance: number) => number;
@@ -38,12 +39,13 @@ export interface RaceInputs {
 export interface RaceState {
   /** Distance ridden in the current lap, metres. */
   riderDist: number;
-  /** Grandma's distance on the same lap reference (may be negative or exceed the lap). */
+  /** Grandma's distance on the same lap reference (may exceed the lap). */
   grandmaDist: number;
   riderSpeed: number;
   grandmaSpeed: number;
-  overtakes: number;
   inZoneSeconds: number;
+  /** Time spent riding side by side with grandma. */
+  togetherSeconds: number;
   rideSeconds: number;
   totalDistance: number;
   climbed: number;
@@ -52,26 +54,25 @@ export interface RaceState {
   mood: GrandmaMood;
   /** 0..1, how hard grandma's rockets are firing. */
   rocket: number;
-  justOvertook: boolean;
   justFinishedLap: boolean;
-  gameOver: boolean;
+  /** Grandma went well ahead to wait for you and has not been beside you since. */
+  apart: boolean;
+  /** Grandma was waiting ahead and you are side by side again. */
+  justRegrouped: boolean;
 }
 
-export const MAX_OVERTAKES = 3;
-export const START_GAP = 30;
-/** Grandma counts as having overtaken you once she is this far ahead. */
-export const OVERTAKE_LEAD = 12;
-/** She never lets you get further ahead than this (she tucks in behind a tractor). */
-export const MAX_GAP = 80;
-/** After an overtake she "takes a shortcut through the bakery" and reappears behind. */
-const RESPAWN_GAP = 45;
-
-const GRANDMA_FACTOR: Record<Exclude<PowerZone, 'over'>, number> = {
-  low: 1.06,
-  close: 1.0,
-  zone: 0.93,
-};
-const ROCKET_FACTOR = 1.25;
+/** Grandma counts as "beside you" within this many metres. */
+export const SIDE_BY_SIDE = 3;
+/** The furthest she rolls ahead while waiting for you. */
+export const MAX_LEAD = 18;
+/** A mishap (cows, puncture) can leave her just behind your wheel, never further. */
+const MAX_LAG = 3;
+/** Lead she settles at, per power zone: never behind you. */
+const LEAD_BY_ZONE: Record<PowerZone, number> = { zone: 0, over: 0, close: 6, low: 15 };
+/** Above this lead she counts as "gone ahead": coming back beside you is a regroup. */
+const REGROUP_FROM = 8;
+/** 1/s: how quickly she drifts towards her wanted lead. */
+const LEAD_RATE = 0.35;
 
 export function powerZone(currentPower: number, targetPower: number): PowerZone {
   const ratio = targetPower > 0 ? currentPower / targetPower : 1;
@@ -81,42 +82,37 @@ export function powerZone(currentPower: number, targetPower: number): PowerZone 
   return 'over';
 }
 
-export function gapOf(state: RaceState): number {
-  return state.riderDist - state.grandmaDist;
+/** Metres grandma rides ahead of you (negative: she is behind after a mishap). */
+export function leadOf(state: RaceState): number {
+  return state.grandmaDist - state.riderDist;
 }
 
 export function initialRaceState(): RaceState {
   return {
     riderDist: 0,
-    grandmaDist: -START_GAP,
+    grandmaDist: 0,
     riderSpeed: 0,
     grandmaSpeed: 0,
-    overtakes: 0,
     inZoneSeconds: 0,
+    togetherSeconds: 0,
     rideSeconds: 0,
     totalDistance: 0,
     climbed: 0,
     lap: 1,
     zone: 'zone',
-    mood: 'cruising',
+    mood: 'together',
     rocket: 0,
-    justOvertook: false,
     justFinishedLap: false,
-    gameOver: false,
+    apart: false,
+    justRegrouped: false,
   };
 }
 
-/** Start a new duel against grandma without moving the rider. */
-export function rematch(state: RaceState): RaceState {
-  return {
-    ...state,
-    grandmaDist: state.riderDist - START_GAP,
-    grandmaSpeed: state.riderSpeed,
-    overtakes: 0,
-    gameOver: false,
-    mood: 'cruising',
-    justOvertook: false,
-  };
+/** The lead grandma wants right now: by zone, swayed by mishaps, with a little wobble. */
+export function wantedLead(zone: PowerZone, effects: EventEffects, rideSeconds: number): number {
+  const mishap = Math.max(-MAX_LAG, Math.min(4, (effects.grandmaPowerFactor - 1) * 10));
+  const wobble = zone === 'zone' || zone === 'over' ? Math.sin(rideSeconds * 0.23) * 0.8 : 0;
+  return Math.min(MAX_LEAD, LEAD_BY_ZONE[zone] + mishap + wobble);
 }
 
 export function stepRace(
@@ -125,71 +121,54 @@ export function stepRace(
   input: RaceInputs,
   world: RaceWorld,
 ): RaceState {
-  const flags = { justOvertook: false, justFinishedLap: false };
+  const flags = { justFinishedLap: false, justRegrouped: false };
   if (input.paused || dt <= 0) {
     return { ...state, ...flags, riderSpeed: 0, grandmaSpeed: 0, rocket: 0 };
   }
 
   const fx = world.effects ?? NO_EFFECTS;
   const zone = powerZone(input.powerW, input.targetW);
-  const road = (distance: number): RoadConditions => ({
-    gradient: world.track.gradientAt(distance),
+  const road: RoadConditions = {
+    gradient: world.track.gradientAt(state.riderDist),
     windMs: fx.windMs,
     dragFactor: fx.dragFactor,
-    rollingFactor: fx.rollingFactor * world.surfaceAt(distance),
-  });
-
-  const riderSpeed = stepSpeed(
-    state.riderSpeed,
-    input.powerW,
-    dt,
-    world.rider,
-    road(state.riderDist),
-  );
-  const rocket = zone === 'over' && !state.gameOver ? 1 : 0;
-  const grandmaPower =
-    (rocket
-      ? Math.max(input.powerW * ROCKET_FACTOR, input.targetW)
-      : input.targetW * GRANDMA_FACTOR[zone as 'low']) * fx.grandmaPowerFactor;
-  const grandmaSpeed = state.gameOver
-    ? riderSpeed
-    : stepSpeed(state.grandmaSpeed, grandmaPower, dt, world.grandma, road(state.grandmaDist));
-
+    rollingFactor: fx.rollingFactor * world.surfaceAt(state.riderDist),
+  };
+  const riderSpeed = stepSpeed(state.riderSpeed, input.powerW, dt, world.rider, road);
   const riderStep = riderSpeed * dt;
   const riderDist = state.riderDist + riderStep;
-  let grandmaDist = state.grandmaDist + grandmaSpeed * dt;
-  let overtakes = state.overtakes;
 
-  if (riderDist - grandmaDist > MAX_GAP) grandmaDist = riderDist - MAX_GAP;
-  if (!state.gameOver && grandmaDist - riderDist >= OVERTAKE_LEAD) {
-    overtakes++;
-    flags.justOvertook = true;
-    grandmaDist = riderDist - RESPAWN_GAP;
-  }
+  const lead = leadOf(state);
+  const wanted = wantedLead(zone, fx, state.rideSeconds);
+  const nextLead = lead + (wanted - lead) * (1 - Math.exp(-LEAD_RATE * dt));
+  const grandmaDist = riderDist + nextLead;
+  const grandmaSpeed = Math.max(0, (grandmaDist - state.grandmaDist) / dt);
+
+  const together = Math.abs(nextLead) <= SIDE_BY_SIDE;
+  flags.justRegrouped = together && state.apart;
 
   const rise = world.track.elevationAt(riderDist) - world.track.elevationAt(state.riderDist);
-  const gameOver = state.gameOver || overtakes >= MAX_OVERTAKES;
   const next: RaceState = {
     ...state,
     ...flags,
     riderDist,
     grandmaDist,
     riderSpeed,
-    grandmaSpeed: gameOver ? riderSpeed : grandmaSpeed,
-    overtakes,
+    grandmaSpeed,
     inZoneSeconds: state.inZoneSeconds + (zone === 'zone' ? dt : 0),
+    togetherSeconds: state.togetherSeconds + (together ? dt : 0),
     rideSeconds: state.rideSeconds + dt,
     totalDistance: state.totalDistance + riderStep,
     climbed: state.climbed + (rise > 0 && rise < 5 ? rise : 0),
+    apart: nextLead >= REGROUP_FROM || (state.apart && !together),
     zone,
-    mood: moodFor(zone, gameOver),
-    rocket,
-    gameOver,
+    mood: moodFor(zone),
+    rocket: zone === 'over' ? 1 : 0,
   };
   return wrapLap(next, world.track);
 }
 
-/** Crossing the line starts a new lap; both riders shift back so the gap is preserved. */
+/** Crossing the line starts a new lap; both riders shift back so the lead is preserved. */
 function wrapLap(state: RaceState, track: RaceTrack): RaceState {
   if (state.riderDist < track.length) return state;
   return {
@@ -201,31 +180,9 @@ function wrapLap(state: RaceState, track: RaceTrack): RaceState {
   };
 }
 
-function moodFor(zone: PowerZone, gameOver: boolean): GrandmaMood {
-  if (gameOver) return 'beaten';
+function moodFor(zone: PowerZone): GrandmaMood {
   if (zone === 'over') return 'boosting';
-  if (zone === 'zone') return 'cruising';
-  return 'chasing';
+  if (zone === 'zone') return 'together';
+  if (zone === 'close') return 'encouraging';
+  return 'waiting';
 }
-
-/** i18n keys for grandma's speech bubble, per mood. */
-export const GRANDMA_QUOTES: Record<GrandmaMood, string[]> = {
-  chasing: [
-    'GRANDMA_GAME.QUOTE_CHASING_1',
-    'GRANDMA_GAME.QUOTE_CHASING_2',
-    'GRANDMA_GAME.QUOTE_CHASING_3',
-    'GRANDMA_GAME.QUOTE_CHASING_4',
-  ],
-  cruising: [
-    'GRANDMA_GAME.QUOTE_CRUISING_1',
-    'GRANDMA_GAME.QUOTE_CRUISING_2',
-    'GRANDMA_GAME.QUOTE_CRUISING_3',
-    'GRANDMA_GAME.QUOTE_CRUISING_4',
-  ],
-  boosting: [
-    'GRANDMA_GAME.QUOTE_BOOSTING_1',
-    'GRANDMA_GAME.QUOTE_BOOSTING_2',
-    'GRANDMA_GAME.QUOTE_BOOSTING_3',
-  ],
-  beaten: ['GRANDMA_GAME.QUOTE_BEATEN_1'],
-};

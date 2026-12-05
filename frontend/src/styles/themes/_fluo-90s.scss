@@ -1,0 +1,113 @@
+// ═══════════════════════════════════════════════════════════════
+// FLUO 90s — the kit your coach still wears: fluo yellow, hot
+// pink and teal lycra, wraparound shades, zero subtlety. Square
+// corners, chunky borders, hard pink offset shadows.
+// ═══════════════════════════════════════════════════════════════
+
+[data-theme-pack='fluo-90s'] {
+  --primary-color: #d4ff00; // fluo yellow
+  --secondary-color: #ff2e93; // hot pink
+  --success-color: #3ee07a;
+  --danger-color: #ff4d4d;
+  --info-color: #00d1c1; // teal
+  --info-text: #00d1c1;
+
+  --accent-color: var(--primary-color);
+  --accent-color-2: #00d1c1;
+  --accent-glow: rgba(212, 255, 0, 0.35);
+  --accent-glow-soft: rgba(212, 255, 0, 0.1);
+  --gradient-angle: 115deg;
+
+  --on-primary-color: #0b0b14;
+  --on-accent-color: #0b0b14;
+
+  --bg-color: #0b0b14;
+  --surface-color: #15152a;
+  --surface-card: rgba(21, 21, 42, 0.95);
+  --sidebar-color: #10101f;
+  --glass-bg: rgba(26, 26, 50, 0.94);
+  --surface-hover: rgba(212, 255, 0, 0.07);
+  --surface-elevated: rgba(255, 255, 255, 0.04);
+  --surface-raised: rgba(255, 255, 255, 0.03);
+
+  --text-color: #f4f4ff;
+  --text-muted: #b4b4d0;
+  --text-dim: #9090ae;
+
+  --border-width: 2px;
+  --border-width-strong: 3px;
+  --border-color: rgba(255, 46, 147, 0.35);
+  --border-color-strong: rgba(255, 46, 147, 0.7);
+
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-pill: 0px;
+
+  --font-display: 'Arial Black', 'Helvetica Neue', Arial, sans-serif;
+  --weight-display: 900;
+  --tracking-display: -0.02em;
+  --display-transform: uppercase;
+  --btn-text-transform: uppercase;
+  --btn-letter-spacing: 0.04em;
+
+  --glass-blur: 0px;
+  --glass-saturation: 1;
+
+  --orb-opacity: 0.16;
+  --orb-blur: 90px;
+  --orb-1-color: #d4ff00;
+  --orb-2-color: #ff2e93;
+  --orb-3-color: #00d1c1;
+
+  --mesh-stop-1: rgba(255, 46, 147, 0.16);
+  --mesh-stop-2: rgba(0, 209, 193, 0.14);
+  --mesh-stop-3: rgba(212, 255, 0, 0.05);
+
+  // Hard offset shadows, like a sticker on a top tube
+  --shadow-sm: 2px 2px 0 #ff2e93;
+  --shadow-md: 3px 3px 0 #ff2e93;
+  --shadow-lg: 5px 5px 0 #ff2e93;
+  --shadow-glass: inset 0 0 0 var(--border-width) var(--border-color), 4px 4px 0 #00d1c1;
+  --shadow-elevated: inset 0 0 0 var(--border-width) var(--border-color-strong), 6px 6px 0 #00d1c1;
+  --shadow-inner-light: none;
+  --shadow-accent-glow: 3px 3px 0 #ff2e93;
+
+  --transition-fast: 0.08s steps(2);
+  --transition-base: 0.14s steps(3);
+  --transition-slow: 0.24s steps(4);
+
+  --focus-ring-color: #ff2e93;
+
+  // Light variant — white lycra, fluo everywhere
+  &[data-theme='light'] {
+    --primary-color: #c6f000;
+    --accent-color: #c6f000;
+    --info-text: #007d73;
+
+    --bg-color: #fbfbf2;
+    --surface-color: #ffffff;
+    --surface-card: rgba(255, 255, 255, 0.98);
+    --sidebar-color: #f3f3e6;
+    --glass-bg: rgba(255, 255, 255, 0.96);
+    --surface-hover: rgba(255, 46, 147, 0.07);
+    --surface-elevated: rgba(0, 0, 0, 0.025);
+    --surface-raised: rgba(0, 0, 0, 0.02);
+
+    --text-color: #0b0b14;
+    --text-muted: #45455c;
+    --text-dim: #5d5d74;
+
+    --border-color: rgba(11, 11, 20, 0.5);
+    --border-color-strong: #0b0b14;
+
+    --mesh-stop-1: rgba(255, 46, 147, 0.1);
+    --mesh-stop-2: rgba(0, 209, 193, 0.1);
+    --mesh-stop-3: transparent;
+
+    --shadow-glass: inset 0 0 0 var(--border-width) var(--border-color-strong), 4px 4px 0 #ff2e93;
+    --shadow-elevated:
+      inset 0 0 0 var(--border-width) var(--border-color-strong), 6px 6px 0 #ff2e93;
+  }
+}

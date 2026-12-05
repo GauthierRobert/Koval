@@ -7,8 +7,9 @@ import { hoverItems, rangeItems, ReadoutItem } from './chart-readout';
 import { IndexRange } from './session-chart.component';
 
 /**
- * Readout above the timeline: the values under the cursor, else the selection's averages, else
- * the whole session's, plus the zoom and selection actions.
+ * Readout above the timeline: the selection's averages whenever a selection exists (hovering never
+ * replaces them), else the values under the cursor, else the whole session's, plus the zoom and
+ * selection actions.
  */
 @Component({
   selector: 'app-chart-readout-bar',
@@ -113,19 +114,21 @@ export class ChartReadoutBarComponent {
   });
 
   readonly readoutMode = computed<'hover' | 'selection' | 'session'>(() =>
-    this.hoverIdx() != null ? 'hover' : this.selectionStats() ? 'selection' : 'session',
+    this.selectionStats() ? 'selection' : this.hoverIdx() != null ? 'hover' : 'session',
   );
 
   readonly readout = computed<ReadoutItem[]>(() => {
-    const idx = this.hoverIdx();
     const keys = this.keys();
+    const selection = this.selectionStats();
+    if (selection) return rangeItems(keys, selection, this.series(), this.sport());
+    const idx = this.hoverIdx();
     if (idx != null) {
       const sm = this.smoothed();
       const values: Partial<Record<MetricKey, number>> = {};
       for (const k of keys) values[k] = sm[k]?.[idx] ?? NaN;
       return hoverItems(keys, values, this.series(), this.sport());
     }
-    const stats = this.selectionStats() ?? this.sessionStats();
+    const stats = this.sessionStats();
     return stats ? rangeItems(keys, stats, this.series(), this.sport()) : [];
   });
 

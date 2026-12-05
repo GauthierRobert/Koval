@@ -36,18 +36,14 @@
                   >
                     {{ c.label | translate }}
                     <svg
-                      class="sort-icon"
-                      [class.is-asc]="vm.sort.dir === 'asc'"
+                      appIcon="chevron-down"
                       width="12"
                       height="12"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
                       stroke-width="2.5"
+                      class="sort-icon"
+                      [class.is-asc]="vm.sort.dir === 'asc'"
                       aria-hidden="true"
-                    >
-                      <path d="m6 9 6 6 6-6" />
-                    </svg>
+                    ></svg>
                   </button>
                 </th>
               }

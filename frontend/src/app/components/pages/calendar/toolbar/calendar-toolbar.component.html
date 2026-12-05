@@ -35,9 +35,7 @@
             | translate
         "
       >
-        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="m15 18-6-6 6-6" />
-        </svg>
+        <svg appIcon="chevron-left" width="16" height="16" aria-hidden="true"></svg>
       </button>
       <button
         type="button"
@@ -62,9 +60,7 @@
             | translate
         "
       >
-        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="m9 18 6-6-6-6" />
-        </svg>
+        <svg appIcon="chevron-right" width="16" height="16" aria-hidden="true"></svg>
       </button>
     </div>
 
@@ -105,9 +101,7 @@
         [title]="'CALENDAR.FILTER_BTN_TITLE' | translate"
         data-testid="prefs-btn"
       >
-        <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M4 6h16M7 12h10M10 18h4" />
-        </svg>
+        <svg appIcon="filter" width="15" height="15" aria-hidden="true"></svg>
         <span class="ctrl-label">{{ 'CALENDAR.FILTER' | translate }}</span>
         @if (hiddenFilters() > 0) {
           <span class="filter-count">{{ hiddenFilters() }}</span>

@@ -23,11 +23,14 @@ import {
 } from '../model/builder-blocks';
 import { isSet } from '../../../../models/training.model';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 /** Edits the selected block in place: every change applies at once and can be undone. */
 @Component({
   selector: 'app-builder-inspector',
   standalone: true,
   imports: [
+    IconComponent,
     AsyncPipe,
     TranslatePipe,
     BuilderAmountComponent,

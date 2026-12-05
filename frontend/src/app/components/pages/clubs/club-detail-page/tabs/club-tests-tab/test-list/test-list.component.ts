@@ -17,10 +17,18 @@ import {
 import { TestFormModalComponent } from '../test-form-modal/test-form-modal.component';
 import { EmptyStateComponent } from '../../../../../../shared/empty-state/empty-state.component';
 
+import { IconComponent } from '../../../../../../shared/icon/icon.component';
+
 @Component({
   selector: 'app-test-list',
   standalone: true,
-  imports: [CommonModule, TranslatePipe, TestFormModalComponent, EmptyStateComponent],
+  imports: [
+    IconComponent,
+    CommonModule,
+    TranslatePipe,
+    TestFormModalComponent,
+    EmptyStateComponent,
+  ],
   templateUrl: './test-list.component.html',
   styleUrl: './test-list.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

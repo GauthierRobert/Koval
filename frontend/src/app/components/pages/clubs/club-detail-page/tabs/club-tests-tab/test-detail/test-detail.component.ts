@@ -38,10 +38,13 @@ import { sportLabelKey, targetLabelKey, unitLabelKey } from '../test-display.uti
 import { toDateKey } from '../../../../../../../utils/date.utils';
 import { map, Observable } from 'rxjs';
 
+import { IconComponent } from '../../../../../../shared/icon/icon.component';
+
 @Component({
   selector: 'app-test-detail',
   standalone: true,
   imports: [
+    IconComponent,
     CommonModule,
     FormsModule,
     TranslatePipe,

@@ -3,11 +3,13 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { RaceGoal } from '../../../../services/race-goal.service';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 /** A race-day marker: the goal's name and its A/B/C priority, linking to the goals page. */
 @Component({
   selector: 'app-calendar-race-chip',
   standalone: true,
-  imports: [RouterLink, TranslatePipe],
+  imports: [IconComponent, RouterLink, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <a
@@ -17,10 +19,7 @@ import { RaceGoal } from '../../../../services/race-goal.service';
       routerLink="/goals"
       [title]="goal().title"
     >
-      <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M4 22V4" />
-        <path d="M4 4h13l-2 4 2 4H4" />
-      </svg>
+      <svg appIcon="flag" width="12" height="12" aria-hidden="true"></svg>
       <span class="race-title">{{ goal().title }}</span>
       <span class="race-priority" [attr.aria-label]="'CALENDAR.RACE_PRIORITY' | translate">{{
         goal().priority

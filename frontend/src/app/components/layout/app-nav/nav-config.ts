@@ -7,20 +7,20 @@
 export type NavIconName =
   | 'home'
   | 'calendar'
-  | 'dumbbell'
-  | 'layers'
+  | 'workout'
+  | 'plan'
   | 'history'
   | 'target'
   | 'flag'
-  | 'gauge'
+  | 'stopwatch'
   | 'sliders'
   | 'trending'
   | 'zap'
-  | 'footprints'
+  | 'shoe'
   | 'bar-chart'
   | 'trophy'
   | 'heart'
-  | 'ruler'
+  | 'threshold'
   | 'users'
   | 'whistle'
   | 'tag'
@@ -95,7 +95,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     id: 'trainings',
     labelKey: 'NAV.WORKOUTS',
     route: '/trainings',
-    icon: 'dumbbell',
+    icon: 'workout',
     group: 'training',
     keywords: 'library workouts sessions trainings',
   },
@@ -103,7 +103,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     id: 'plans',
     labelKey: 'NAV.PLANS',
     route: '/plans',
-    icon: 'layers',
+    icon: 'plan',
     group: 'training',
     keywords: 'program block periodization',
   },
@@ -135,7 +135,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     id: 'pacing',
     labelKey: 'NAV.PACING',
     route: '/pacing',
-    icon: 'gauge',
+    icon: 'stopwatch',
     group: 'training',
     keywords: 'gpx strategy course',
   },
@@ -161,7 +161,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     id: 'running',
     labelKey: 'NAV.RUNNING',
     route: '/analytics/running',
-    icon: 'footprints',
+    icon: 'shoe',
     group: 'analytics',
     keywords:
       'run running pace critical speed threshold race prediction 5k 10k marathon aerobic efficiency decoupling',
@@ -178,7 +178,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     id: 'thresholds',
     labelKey: 'NAV.THRESHOLDS',
     route: '/thresholds',
-    icon: 'ruler',
+    icon: 'threshold',
     group: 'analytics',
     keywords: 'ftp threshold pace css weight zones physiology reference values vo2 critical power',
   },

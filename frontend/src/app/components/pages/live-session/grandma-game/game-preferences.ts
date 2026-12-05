@@ -9,6 +9,8 @@ export interface GamePreferences {
   quality: QualityPreference;
   camera: CameraMode;
   muted: boolean;
+  /** Set once a route has been ridden: the game then starts on it without the picker. */
+  rodeBefore: boolean;
 }
 
 const KEY = 'koval.grandmaGame.prefs';
@@ -17,6 +19,7 @@ const DEFAULTS: GamePreferences = {
   quality: 'auto',
   camera: 'chase',
   muted: false,
+  rodeBefore: false,
 };
 
 export function loadPreferences(): GamePreferences {

@@ -81,6 +81,23 @@
           }
         }
       </span>
+      @if (stravaStatus$ | async; as strava) {
+        @if (strava !== 'idle') {
+          <span
+            class="save-status strava-status"
+            [class.error]="strava === 'failed' || strava === 'reconnect'"
+            role="status"
+            aria-live="polite"
+          >
+            {{ 'SESSION_SUMMARY.STRAVA_' + strava.toUpperCase() | translate }}
+            @if (strava === 'failed') {
+              <button class="fit-btn" (click)="retryStrava()">
+                {{ 'SESSION_SUMMARY.BTN_RETRY_STRAVA' | translate }}
+              </button>
+            }
+          </span>
+        }
+      }
       <button class="fit-btn" (click)="downloadFit()">
         <svg
           width="13"

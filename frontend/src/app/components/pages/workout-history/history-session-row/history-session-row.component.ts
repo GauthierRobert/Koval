@@ -13,6 +13,8 @@ import {
   sportColor,
 } from '../history-list.utils';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 export type SessionRowAction = 'compare' | 'linkPlan' | 'linkSessions' | 'download';
 
 const MENU_POSITIONS: ConnectedPosition[] = [
@@ -28,7 +30,13 @@ const MENU_POSITIONS: ConnectedPosition[] = [
 @Component({
   selector: 'app-history-session-row',
   standalone: true,
-  imports: [TranslatePipe, SportIconComponent, CdkConnectedOverlay, CdkOverlayOrigin],
+  imports: [
+    IconComponent,
+    TranslatePipe,
+    SportIconComponent,
+    CdkConnectedOverlay,
+    CdkOverlayOrigin,
+  ],
   templateUrl: './history-session-row.component.html',
   styleUrl: './history-session-row.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -21,6 +21,8 @@ import {
   totalDistanceKm,
 } from '../races-page.utils';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 export interface GpxEvent {
   race: Race;
   discipline: string;
@@ -31,7 +33,7 @@ export interface GpxEvent {
 @Component({
   selector: 'app-race-detail',
   standalone: true,
-  imports: [DatePipe, DecimalPipe, RouterLink, TranslatePipe, SportIconComponent],
+  imports: [IconComponent, DatePipe, DecimalPipe, RouterLink, TranslatePipe, SportIconComponent],
   templateUrl: './race-detail.component.html',
   styleUrl: './race-detail.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

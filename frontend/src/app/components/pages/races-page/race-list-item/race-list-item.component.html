@@ -20,18 +20,14 @@
       <span class="item__name">{{ r.title }}</span>
       @if (r.verified) {
         <svg
-          class="item__verified"
+          appIcon="check"
           width="14"
           height="14"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
           stroke-width="2.5"
+          class="item__verified"
           role="img"
           [attr.aria-label]="'RACES.VERIFIED_TITLE' | translate"
-        >
-          <path d="M20 6 9 17l-5-5" />
-        </svg>
+        ></svg>
       }
     </span>
     <span class="ui-meta item__meta">

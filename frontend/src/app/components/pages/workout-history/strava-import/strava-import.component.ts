@@ -43,6 +43,16 @@ export class StravaImportComponent {
   import(days: number): void {
     this.started.emit(days);
     this.stravaSync.importHistory(days).subscribe((result) => {
+      if (result.skippedErrors > 0) {
+        // Failed activities are not "up to date": say so instead of hiding them.
+        this.toast.show(
+          this.translate.instant('WORKOUT_HISTORY.SYNC_RESULT_FAILED', {
+            count: result.skippedErrors,
+          }),
+          'warning',
+        );
+        if (result.newlyImported === 0) return;
+      }
       const imported = result.newlyImported > 0;
       const message = imported
         ? this.translate.instant('WORKOUT_HISTORY.SYNC_RESULT_IMPORTED', {

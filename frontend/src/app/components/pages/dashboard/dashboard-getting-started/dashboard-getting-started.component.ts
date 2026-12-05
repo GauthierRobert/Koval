@@ -16,6 +16,8 @@ import {
   shouldShowGettingStarted,
 } from './getting-started.utils';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 const DISMISSED_KEY = 'koval.dashboard.gettingStartedDismissed';
 const DAY_MS = 86_400_000;
 
@@ -34,7 +36,7 @@ function readDismissed(): boolean {
 @Component({
   selector: 'app-dashboard-getting-started',
   standalone: true,
-  imports: [AsyncPipe, RouterLink, TranslatePipe],
+  imports: [IconComponent, AsyncPipe, RouterLink, TranslatePipe],
   templateUrl: './dashboard-getting-started.component.html',
   styleUrl: './dashboard-getting-started.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -6,10 +6,12 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../../services/auth.service';
 import { cguUrl } from '../../../utils/locale.util';
 
+import { IconComponent } from '../../shared/icon/icon.component';
+
 @Component({
   selector: 'app-onboarding',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslatePipe],
+  imports: [IconComponent, CommonModule, FormsModule, TranslatePipe],
   templateUrl: './onboarding.component.html',
   styleUrl: './onboarding.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

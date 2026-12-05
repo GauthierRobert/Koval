@@ -11,6 +11,8 @@ import {
   sessionIdentity,
 } from '../comparison.utils';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 interface LineupCard {
   id: string;
   title: string;
@@ -28,7 +30,7 @@ interface LineupCard {
 @Component({
   selector: 'app-comparison-lineup',
   standalone: true,
-  imports: [RouterLink, TranslatePipe],
+  imports: [IconComponent, RouterLink, TranslatePipe],
   templateUrl: './comparison-lineup.component.html',
   styleUrl: './comparison-lineup.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -50,7 +50,8 @@ public class StravaOAuthService {
                 "&response_type=code" +
                 "&redirect_uri=" + effectiveRedirectUri +
                 "&approval_prompt=auto" +
-                "&scope=read,activity:read_all,profile:read_all";
+                // activity:write lets home-trainer rides recorded in Koval be uploaded to Strava.
+                "&scope=read,activity:read_all,activity:write,profile:read_all";
     }
 
     /**

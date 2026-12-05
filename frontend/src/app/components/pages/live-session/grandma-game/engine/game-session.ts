@@ -1,5 +1,5 @@
 import { RiderBody } from './cycling-physics';
-import { gapOf, GrandmaMood, initialRaceState, RaceState, rematch, stepRace } from './grandma-race';
+import { GrandmaMood, initialRaceState, leadOf, RaceState, stepRace } from './grandma-race';
 import { ActiveEvent, EventDirector, EventKind } from './race-events';
 import { RouteTrack } from './route-track';
 import { seedFrom } from './seeded-random';
@@ -26,9 +26,8 @@ export interface SessionTick {
 export interface HudSnapshot {
   zone: RaceState['zone'];
   mood: GrandmaMood;
-  overtakes: number;
-  gameOver: boolean;
-  gap: number;
+  /** Metres grandma rides ahead of you (about 0 when side by side). */
+  lead: number;
   speedKmh: number;
   distanceKm: number;
   lap: number;
@@ -37,6 +36,7 @@ export interface HudSnapshot {
   altitude: number;
   climbed: number;
   inZoneSeconds: number;
+  togetherSeconds: number;
   rideSeconds: number;
   riderDist: number;
   grandmaDist: number;
@@ -46,13 +46,11 @@ export interface HudSnapshot {
 
 const DEFAULT_MASS = 75;
 const BIKE_MASS = 8;
-const GRANDMA_CDA = 0.36;
 
 export class GameSession {
   readonly track: RouteTrack;
   private readonly director: EventDirector;
   private readonly rider: RiderBody;
-  private readonly grandma: RiderBody;
   private readonly cobbles: [number, number][];
   private state: RaceState = initialRaceState();
 
@@ -66,8 +64,6 @@ export class GameSession {
       (riderMassKg && riderMassKg > 35 && riderMassKg < 200 ? riderMassKg : DEFAULT_MASS) +
       BIKE_MASS;
     this.rider = { massKg: mass, cda: 0.32, crr: 0.004 };
-    // Same mass as you (she is surprisingly dense), sits upright on a Dutch bike.
-    this.grandma = { massKg: mass, cda: GRANDMA_CDA, crr: 0.005 };
     this.cobbles = map.sections
       .filter((s) => s.kind === 'cobbles')
       .map((s) => [s.from * this.track.length, s.to * this.track.length]);
@@ -83,7 +79,7 @@ export class GameSession {
 
   step(dt: number, input: SessionInput): SessionTick {
     const effects = this.director.effects(this.state.rideSeconds);
-    // Grandma rides near target; without a target (free ride) she sticks to your power.
+    // Without a target (free ride) grandma treats your own power as the target.
     const targetW = input.targetW > 0 ? input.targetW : input.powerW;
     this.state = stepRace(
       this.state,
@@ -92,7 +88,6 @@ export class GameSession {
       {
         track: this.track,
         rider: this.rider,
-        grandma: this.grandma,
         effects,
         surfaceAt: (d) => this.surfaceAt(d),
       },
@@ -101,7 +96,7 @@ export class GameSession {
       ? []
       : this.director.update(this.state.rideSeconds, {
           gradient: this.track.gradientAt(this.state.riderDist),
-          gap: gapOf(this.state),
+          gap: -leadOf(this.state),
         });
     return {
       race: this.state,
@@ -109,10 +104,6 @@ export class GameSession {
       startedEvents,
       surface: this.surfaceAt(this.state.riderDist),
     };
-  }
-
-  rematch(): void {
-    this.state = rematch(this.state);
   }
 
   /** Forces an event right now (used for the first ride's warm welcome and by tests). */
@@ -130,9 +121,7 @@ export class GameSession {
     return {
       zone: s.zone,
       mood: s.mood,
-      overtakes: s.overtakes,
-      gameOver: s.gameOver,
-      gap: gapOf(s),
+      lead: leadOf(s),
       speedKmh: s.riderSpeed * 3.6,
       distanceKm: s.totalDistance / 1000,
       lap: s.lap,
@@ -141,6 +130,7 @@ export class GameSession {
       altitude: this.track.elevationAt(s.riderDist),
       climbed: s.climbed,
       inZoneSeconds: s.inZoneSeconds,
+      togetherSeconds: s.togetherSeconds,
       rideSeconds: s.rideSeconds,
       riderDist: this.track.wrap(s.riderDist),
       grandmaDist: this.track.wrap(s.grandmaDist),

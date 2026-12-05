@@ -10,22 +10,51 @@ import {
   DeviceRole,
 } from '../../../models/bluetooth-types.model';
 import { ModalShellComponent } from '../modal-shell/modal-shell.component';
+import { IconShapeComponent } from '../icon/icon.component';
+import { circle, IconShape } from '../icon/icon-shape';
+import { SPORT_SHAPES } from '../sport-icon/sport-icon.shapes';
+import { NAV_ICON_SHAPES } from '../../layout/app-nav/nav-icon.shapes';
+
+/** Crank and chainring with a rotation arrow. */
+const CADENCE_SHAPE: IconShape = {
+  tint: [circle(11, 13, 6)],
+  stroke: [
+    circle(11, 13, 6),
+    'm11 13 5 5',
+    'M15 18.5h3.5',
+    'M3.5 8.5A9 9 0 0 1 15 4.2',
+    'm13 2.5 2 1.7-1.6 2.1',
+  ],
+  solid: [circle(11, 13, 1.6)],
+};
 
 interface RoleView {
   role: DeviceRole;
-  icon: string;
+  icon: IconShape;
   nameKey: string;
 }
 
 const ROLE_VIEWS: Record<DeviceRole, RoleView> = {
-  trainer: { role: 'trainer', icon: '🚲', nameKey: 'DEVICE_MANAGER.DEVICE_SMART_TRAINER' },
+  trainer: {
+    role: 'trainer',
+    icon: SPORT_SHAPES.CYCLING,
+    nameKey: 'DEVICE_MANAGER.DEVICE_SMART_TRAINER',
+  },
   heartRate: {
     role: 'heartRate',
-    icon: '❤️',
+    icon: NAV_ICON_SHAPES.heart,
     nameKey: 'DEVICE_MANAGER.DEVICE_HEART_RATE_MONITOR',
   },
-  powerMeter: { role: 'powerMeter', icon: '⚡', nameKey: 'DEVICE_MANAGER.DEVICE_POWER_METER' },
-  cadence: { role: 'cadence', icon: '🔄', nameKey: 'DEVICE_MANAGER.DEVICE_CADENCE_SENSOR' },
+  powerMeter: {
+    role: 'powerMeter',
+    icon: NAV_ICON_SHAPES.zap,
+    nameKey: 'DEVICE_MANAGER.DEVICE_POWER_METER',
+  },
+  cadence: {
+    role: 'cadence',
+    icon: CADENCE_SHAPE,
+    nameKey: 'DEVICE_MANAGER.DEVICE_CADENCE_SENSOR',
+  },
 };
 
 const BUSY: ReadonlySet<ConnectionStatus> = new Set(['scanning', 'connecting']);
@@ -34,7 +63,7 @@ const LINKED: ReadonlySet<ConnectionStatus> = new Set(['connected', 'reconnectin
 @Component({
   selector: 'app-device-manager',
   standalone: true,
-  imports: [AsyncPipe, TranslatePipe, ModalShellComponent],
+  imports: [AsyncPipe, TranslatePipe, ModalShellComponent, IconShapeComponent],
   templateUrl: './device-manager.component.html',
   styleUrl: './device-manager.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

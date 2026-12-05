@@ -27,6 +27,8 @@ import { EmbeddedChatComponent } from '../../../../../shared/embedded-chat/embed
 import { ChatMessage, ChatRoomScope, ChatRoomSummary } from '../../../../../../models/chat.models';
 import { ClubGroup, ClubRaceGoalResponse } from '../../../../../../models/club.model';
 
+import { IconComponent } from '../../../../../shared/icon/icon.component';
+
 interface ChatTarget {
   key: string;
   scope: ChatRoomScope;
@@ -46,7 +48,13 @@ interface ChatTarget {
 @Component({
   selector: 'app-club-chat-tab',
   standalone: true,
-  imports: [CommonModule, TranslatePipe, EmbeddedChatComponent, FitRemainingHeightDirective],
+  imports: [
+    IconComponent,
+    CommonModule,
+    TranslatePipe,
+    EmbeddedChatComponent,
+    FitRemainingHeightDirective,
+  ],
   templateUrl: './club-chat-tab.component.html',
   styleUrl: './club-chat-tab.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

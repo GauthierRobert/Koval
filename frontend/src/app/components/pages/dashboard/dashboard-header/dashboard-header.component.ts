@@ -6,11 +6,13 @@ import { RaceGoal } from '../../../../services/race-goal.service';
 import { daysUntil } from '../../../shared/format/format.utils';
 import { isoWeekNumber } from '../../../../utils/date.utils';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 /** Dashboard greeting: date, week, a one-line status (form, next goal) and the primary action. */
 @Component({
   selector: 'app-dashboard-header',
   standalone: true,
-  imports: [DatePipe, RouterLink, TranslatePipe],
+  imports: [IconComponent, DatePipe, RouterLink, TranslatePipe],
   templateUrl: './dashboard-header.component.html',
   styleUrl: './dashboard-header.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -14,13 +14,15 @@ import { BuilderStateService } from '../builder-state.service';
 import { BuilderUnitsService } from '../builder-units.service';
 import { formatClock, parseClock, roundSeconds } from '../model/builder-metrics';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 type RestMode = 'NONE' | 'ACTIVE' | 'PASSIVE';
 
 /** Edits a repeat: rounds, optional rest between rounds, and its name. */
 @Component({
   selector: 'app-builder-repeat-inspector',
   standalone: true,
-  imports: [AsyncPipe, TranslatePipe],
+  imports: [IconComponent, AsyncPipe, TranslatePipe],
   templateUrl: './builder-repeat-inspector.component.html',
   styleUrl: '../builder-inspector/builder-inspector.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

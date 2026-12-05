@@ -7,11 +7,13 @@ import {
 } from '../filter-panel/calendar-filter-panel.component';
 import { CalendarMode, CalendarRange, ClubCalendarPreferences } from '../calendar.utils';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 /** The period as the page title, then prev / today / next, week / month and the club filter. */
 @Component({
   selector: 'app-calendar-toolbar',
   standalone: true,
-  imports: [DatePipe, TranslatePipe, CalendarFilterPanelComponent],
+  imports: [IconComponent, DatePipe, TranslatePipe, CalendarFilterPanelComponent],
   templateUrl: './calendar-toolbar.component.html',
   styleUrl: './calendar-toolbar.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

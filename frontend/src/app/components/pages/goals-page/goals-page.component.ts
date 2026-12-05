@@ -21,6 +21,8 @@ import { GoalHistoryComponent } from './goal-history/goal-history.component';
 import { GoalFormModalComponent } from './goal-form-modal/goal-form-modal.component';
 import { GoalSeasonComponent } from './goal-season/goal-season.component';
 
+import { IconComponent } from '../../shared/icon/icon.component';
+
 export type GoalsView = 'list' | 'season';
 
 /** What the form modal edits: an existing goal, or a new one (optionally for a chosen race). */
@@ -35,6 +37,7 @@ const VIEW_STORAGE_KEY = 'koval.goals.view';
   selector: 'app-goals-page',
   standalone: true,
   imports: [
+    IconComponent,
     AsyncPipe,
     TranslatePipe,
     SkeletonComponent,

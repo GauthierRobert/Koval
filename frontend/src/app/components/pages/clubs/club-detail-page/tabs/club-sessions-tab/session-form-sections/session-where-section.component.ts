@@ -7,11 +7,13 @@ import {
 } from '../../../../../../shared/meeting-point-picker/meeting-point-picker.component';
 import { SessionFormPayload } from '../session-form-mapper';
 
+import { IconComponent } from '../../../../../../shared/icon/icon.component';
+
 /** "Where" block shared by every session dialog: location, meeting point, GPX route. */
 @Component({
   selector: 'app-session-where-section',
   standalone: true,
-  imports: [FormsModule, TranslatePipe, MeetingPointPickerComponent],
+  imports: [IconComponent, FormsModule, TranslatePipe, MeetingPointPickerComponent],
   styleUrl: '../session-form.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -57,17 +59,7 @@ import { SessionFormPayload } from '../session-form-mapper';
           </div>
         }
         <label class="sf-file">
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            aria-hidden="true"
-          >
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" />
-          </svg>
+          <svg appIcon="upload" width="16" height="16" stroke-width="2" aria-hidden="true"></svg>
           <span class="sf-file__name" [class.is-set]="gpxFile">{{
             gpxFile?.name || ('CLUB_SESSIONS.FORM_GPX_NONE' | translate)
           }}</span>

@@ -10,11 +10,13 @@ import { BlockPath } from '../model/builder-blocks';
 import { AddKind, addKindsFor } from '../model/builder-presets';
 import { buildRows } from '../model/builder-view';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 /** The block list: rows, repeats with their rounds, and the bar that adds blocks. */
 @Component({
   selector: 'app-builder-block-list',
   standalone: true,
-  imports: [AsyncPipe, DragDropModule, TranslatePipe, BuilderBlockRowComponent],
+  imports: [IconComponent, AsyncPipe, DragDropModule, TranslatePipe, BuilderBlockRowComponent],
   templateUrl: './builder-block-list.component.html',
   styleUrl: './builder-block-list.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

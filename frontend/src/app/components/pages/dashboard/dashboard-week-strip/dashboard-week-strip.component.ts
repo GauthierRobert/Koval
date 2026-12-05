@@ -14,11 +14,13 @@ import { sportMeta } from '../../../../models/sport.registry';
 import { formatTrainingDuration } from '../../../shared/format/format.utils';
 import { WeekItem, WeekView } from './week-strip.utils';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 /** Monday–Sunday strip of the current week: what's done, what's today, what's next. */
 @Component({
   selector: 'app-dashboard-week-strip',
   standalone: true,
-  imports: [DatePipe, TranslatePipe],
+  imports: [IconComponent, DatePipe, TranslatePipe],
   templateUrl: './dashboard-week-strip.component.html',
   styleUrl: './dashboard-week-strip.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

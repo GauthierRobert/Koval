@@ -37,6 +37,8 @@ import {
   RaceCreateModalComponent,
 } from './race-create-modal/race-create-modal.component';
 
+import { IconComponent } from '../../shared/icon/icon.component';
+
 /** Below this width the detail panel no longer fits next to the list: it opens as a sheet. */
 const COMPACT_QUERY = '(max-width: 1023px)';
 
@@ -44,6 +46,7 @@ const COMPACT_QUERY = '(max-width: 1023px)';
   selector: 'app-races-page',
   standalone: true,
   imports: [
+    IconComponent,
     NgTemplateOutlet,
     TranslatePipe,
     ModalShellComponent,

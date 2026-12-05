@@ -12,10 +12,12 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { ClubFeedService } from '../../../../../../services/club-feed.service';
 import { AuthService } from '../../../../../../services/auth.service';
 
+import { IconComponent } from '../../../../../shared/icon/icon.component';
+
 @Component({
   selector: 'app-club-leaderboard-tab',
   standalone: true,
-  imports: [CommonModule, TranslatePipe],
+  imports: [IconComponent, CommonModule, TranslatePipe],
   templateUrl: './club-leaderboard-tab.component.html',
   styleUrl: './club-leaderboard-tab.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

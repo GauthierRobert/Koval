@@ -12,6 +12,8 @@ import { TrainingHistoryComponent } from '../../layout/training-history/training
 import { CreateWithAiModalComponent } from '../../shared/create-with-ai-modal/create-with-ai-modal.component';
 import { NotationImportModalComponent } from '../../shared/notation-import-modal/notation-import-modal.component';
 
+import { IconComponent } from '../../shared/icon/icon.component';
+
 /**
  * Workout library: the library panel (search, filters, list) next to the selected workout.
  * Phones show one at a time — the list on `/trainings`, the detail on `/trainings/:id`.
@@ -20,6 +22,7 @@ import { NotationImportModalComponent } from '../../shared/notation-import-modal
   selector: 'app-workout-selection',
   standalone: true,
   imports: [
+    IconComponent,
     CommonModule,
     TranslatePipe,
     WorkoutVisualizationComponent,

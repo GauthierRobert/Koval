@@ -10,7 +10,8 @@ describe('GameSession', () => {
     const hud = session.snapshot();
     expect(hud.distanceKm).toBeGreaterThan(0.5);
     expect(hud.speedKmh).toBeGreaterThan(10);
-    expect(hud.gap).toBeGreaterThan(0);
+    expect(Math.abs(hud.lead)).toBeLessThan(4);
+    expect(hud.togetherSeconds).toBeGreaterThan(60);
     expect(hud.lapFraction).toBeGreaterThan(0);
     expect(hud.altitude).toBeGreaterThan(150);
   });

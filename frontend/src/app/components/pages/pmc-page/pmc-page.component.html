@@ -38,18 +38,13 @@
     } @else if (vm.empty) {
       <div class="empty-state glass">
         <svg
-          class="empty-icon"
+          appIcon="trending-up"
           width="32"
           height="32"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
           stroke-width="1.5"
+          class="empty-icon"
           aria-hidden="true"
-        >
-          <polyline points="3 17 9 11 13 15 21 7" />
-          <polyline points="14 7 21 7 21 14" />
-        </svg>
+        ></svg>
         <h2>{{ 'FORM.EMPTY_TITLE' | translate }}</h2>
         <p>{{ 'FORM.EMPTY_BODY' | translate }}</p>
       </div>

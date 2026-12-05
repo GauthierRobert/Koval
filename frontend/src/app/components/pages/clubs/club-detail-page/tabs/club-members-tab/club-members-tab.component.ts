@@ -17,6 +17,8 @@ import { uiLocale } from '../../../../../../utils/locale.util';
 import { PendingRequestsComponent } from './pending-requests/pending-requests.component';
 import { ClubGroupsPanelComponent } from './club-groups-panel/club-groups-panel.component';
 
+import { IconComponent } from '../../../../../shared/icon/icon.component';
+
 /** One member row, with the group data it needs precomputed. */
 interface MemberRow {
   member: ClubMember;
@@ -31,6 +33,7 @@ const SEARCH_THRESHOLD = 8;
   selector: 'app-club-members-tab',
   standalone: true,
   imports: [
+    IconComponent,
     CommonModule,
     FormsModule,
     TranslatePipe,

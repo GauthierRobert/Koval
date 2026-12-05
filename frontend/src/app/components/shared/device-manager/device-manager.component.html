@@ -16,7 +16,9 @@
         @let state = vm.devices[view.role];
         <li class="device-item" [class.is-linked]="isLinked(state)">
           <div class="device-row">
-            <span class="device-icon" aria-hidden="true">{{ view.icon }}</span>
+            <span class="device-icon" aria-hidden="true"
+              ><svg [iconShape]="view.icon" width="22" height="22" aria-hidden="true"></svg
+            ></span>
             <div class="device-info">
               <span class="device-name">{{ view.nameKey | translate }}</span>
               <span

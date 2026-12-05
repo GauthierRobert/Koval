@@ -2,6 +2,8 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 export type MetricToggleKey = 'showPrimary' | 'showHR' | 'showCadence' | 'showSpeed' | 'showDrift';
 
 /**
@@ -12,7 +14,7 @@ export type MetricToggleKey = 'showPrimary' | 'showHR' | 'showCadence' | 'showSp
 @Component({
   selector: 'app-metric-toggles',
   standalone: true,
-  imports: [TranslatePipe, CommonModule],
+  imports: [IconComponent, TranslatePipe, CommonModule],
   templateUrl: './metric-toggles.component.html',
   styleUrl: './metric-toggles.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

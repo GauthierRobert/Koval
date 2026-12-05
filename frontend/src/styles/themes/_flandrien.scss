@@ -1,0 +1,136 @@
+// ═══════════════════════════════════════════════════════════════
+// FLANDRIEN — Belgian classics weather: wet cobbles, mud on the
+// shins, drizzle, a frietkot at the top of the Kwaremont and the
+// black-yellow-red flag waving at the roadside. Gritty grain,
+// heavy block lettering, no glass (it's raining).
+// ═══════════════════════════════════════════════════════════════
+
+[data-theme-pack='flandrien'] {
+  --cobble: rgba(255, 255, 255, 0.025);
+
+  --primary-color: #fdda24; // flag yellow
+  --secondary-color: #ef3340; // flag red
+  --success-color: #7cbf5a;
+  --danger-color: #ef3340;
+  --info-color: #8fa5b8; // drizzle
+  --info-text: #a6b9ca;
+
+  --accent-color: var(--primary-color);
+  --accent-color-2: #ef3340;
+  --accent-glow: rgba(253, 218, 36, 0.3);
+  --accent-glow-soft: rgba(253, 218, 36, 0.08);
+
+  --on-primary-color: #121110;
+  --on-accent-color: #121110;
+
+  // Wet cobbles and mud
+  --bg-color: #121110;
+  --surface-color: #1c1a17;
+  --surface-card: rgba(30, 28, 24, 0.95);
+  --sidebar-color: #171512;
+  --glass-bg: rgba(36, 33, 28, 0.94);
+  --surface-hover: rgba(240, 230, 200, 0.07);
+  --surface-elevated: rgba(240, 230, 200, 0.04);
+  --surface-raised: rgba(240, 230, 200, 0.03);
+
+  --text-color: #efe9da;
+  --text-muted: #b5ac96;
+  --text-dim: #958d79;
+
+  --border-width: 2px;
+  --border-color: rgba(240, 230, 200, 0.12);
+  --border-color-strong: rgba(240, 230, 200, 0.26);
+
+  --radius-sm: 3px;
+  --radius-md: 5px;
+  --radius-lg: 7px;
+  --radius-xl: 10px;
+  --radius-pill: 5px;
+
+  // Block letters painted on the road
+  --font-display: 'Arial Black', 'Helvetica Neue', Arial, sans-serif;
+  --weight-display: 900;
+  --tracking-display: 0.02em;
+  --display-transform: uppercase;
+  --btn-text-transform: uppercase;
+  --btn-letter-spacing: 0.06em;
+
+  --glass-blur: 0px;
+  --glass-saturation: 1;
+
+  // Mud
+  --noise-opacity: 0.08;
+  --noise-blend-mode: overlay;
+
+  --orb-opacity: 0.06;
+  --orb-1-color: #fdda24;
+  --orb-2-color: #ef3340;
+  --orb-3-color: #6b5a3c;
+
+  --mesh-stop-1: rgba(110, 90, 60, 0.25);
+  --mesh-stop-2: rgba(80, 95, 110, 0.2);
+  --mesh-stop-3: transparent;
+
+  --shadow-sm: 2px 2px 0 rgba(0, 0, 0, 0.45);
+  --shadow-md: 3px 3px 0 rgba(0, 0, 0, 0.5);
+  --shadow-lg: 5px 5px 0 rgba(0, 0, 0, 0.55);
+  --shadow-glass:
+    inset 0 0 0 var(--border-width) var(--border-color), 3px 3px 0 rgba(0, 0, 0, 0.45);
+  --shadow-elevated:
+    inset 0 0 0 var(--border-width) var(--border-color-strong), 4px 4px 0 rgba(0, 0, 0, 0.5);
+  --shadow-inner-light: none;
+
+  --transition-fast: 0.1s ease-out;
+  --transition-base: 0.16s ease-out;
+  --transition-slow: 0.28s ease-out;
+
+  // Cobbles, with the flag along the left edge
+  body::before {
+    background:
+      linear-gradient(90deg, #1a1a1a 0 4px, #fdda24 4px 8px, #ef3340 8px 12px, transparent 12px),
+      radial-gradient(ellipse 22px 14px at 50% 50%, var(--cobble) 0 70%, transparent 72%) 0 0 / 52px
+        34px,
+      radial-gradient(ellipse 22px 14px at 50% 50%, var(--cobble) 0 70%, transparent 72%) 26px
+        17px / 52px 34px,
+      radial-gradient(ellipse 80% 60% at 20% -10%, var(--mesh-stop-1), transparent 60%),
+      radial-gradient(ellipse 60% 50% at 85% 110%, var(--mesh-stop-2), transparent 55%);
+  }
+
+  // Light variant — grey Flemish sky
+  &[data-theme='light'] {
+    --cobble: rgba(60, 55, 45, 0.05);
+    --primary-color: #f5cc00;
+    --accent-color: #f5cc00;
+    --info-text: #3f5a73;
+
+    --bg-color: #e9e7e1;
+    --surface-color: #f6f5f1;
+    --surface-card: rgba(246, 245, 241, 0.97);
+    --sidebar-color: #e1ded6;
+    --glass-bg: rgba(246, 245, 241, 0.95);
+    --surface-hover: rgba(40, 35, 25, 0.06);
+    --surface-elevated: rgba(40, 35, 25, 0.03);
+    --surface-raised: rgba(40, 35, 25, 0.02);
+
+    --text-color: #1b1914;
+    --text-muted: #4e4a3f;
+    --text-dim: #625d50;
+
+    --border-color: rgba(40, 35, 25, 0.16);
+    --border-color-strong: rgba(40, 35, 25, 0.34);
+
+    --noise-opacity: 0.05;
+    --noise-blend-mode: multiply;
+
+    --mesh-stop-1: rgba(140, 150, 160, 0.25);
+    --mesh-stop-2: rgba(110, 90, 60, 0.12);
+
+    --shadow-sm: 2px 2px 0 rgba(40, 35, 25, 0.15);
+    --shadow-md: 3px 3px 0 rgba(40, 35, 25, 0.18);
+    --shadow-lg: 5px 5px 0 rgba(40, 35, 25, 0.2);
+    --shadow-glass:
+      inset 0 0 0 var(--border-width) var(--border-color), 3px 3px 0 rgba(40, 35, 25, 0.14);
+    --shadow-elevated:
+      inset 0 0 0 var(--border-width) var(--border-color-strong), 4px 4px 0 rgba(40, 35, 25, 0.18);
+  }
+}

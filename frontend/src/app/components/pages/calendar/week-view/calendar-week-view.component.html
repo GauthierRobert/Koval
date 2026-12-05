@@ -27,9 +27,7 @@
           (click)="action.emit({ type: 'add', dateKey: d.day.key })"
           [attr.aria-label]="'CALENDAR.ADD_ON' | translate: { date: (d.day.date | date: 'EEEE d') }"
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
+          <svg appIcon="plus" width="16" height="16" aria-hidden="true"></svg>
         </button>
       </header>
 
@@ -58,9 +56,7 @@
           [title]="'CALENDAR_WEEK.BTN_ADD_TRAINING_TITLE' | translate"
           data-testid="add-training-btn"
         >
-          <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
+          <svg appIcon="plus" width="14" height="14" aria-hidden="true"></svg>
           <span>{{ 'CALENDAR.ADD' | translate }}</span>
         </button>
       </div>

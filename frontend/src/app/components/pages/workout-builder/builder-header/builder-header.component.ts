@@ -15,13 +15,15 @@ import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.compon
 import { BuilderStateService } from '../builder-state.service';
 import { BuilderSport } from '../model/builder-presets';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 const SPORTS: BuilderSport[] = ['CYCLING', 'RUNNING', 'SWIMMING', 'BRICK'];
 
 /** What the workout is (title, sport, type, description) plus undo/redo and save. */
 @Component({
   selector: 'app-builder-header',
   standalone: true,
-  imports: [AsyncPipe, RouterLink, TranslatePipe, SportIconComponent],
+  imports: [IconComponent, AsyncPipe, RouterLink, TranslatePipe, SportIconComponent],
   templateUrl: './builder-header.component.html',
   styleUrl: './builder-header.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -14,7 +14,7 @@ Nolio is the only app that also sends **planned workouts inbound** (a coach plan
 
 | App | Activities in | How | Planned workouts out | Planned workouts in |
 |---|---|---|---|---|
-| Strava | yes | webhook + manual import (up to 90 days) | — (no API) | — |
+| Strava | yes | webhook + manual import (up to 90 days); home-trainer rides uploaded out | — (no API) | — |
 | Garmin | yes | push only (`activities`, `activityFiles` feeds) + backfill request (30 days) | auto-push switch → Garmin Connect calendar | — |
 | Polar | yes | webhook + manual import | — (AccessLink cannot create workouts) | — |
 | Suunto | yes | webhook + manual import (30 days) | auto-push switch → SuuntoPlus guides | — |
@@ -26,6 +26,23 @@ Every inbound import is idempotent: sessions carry the provider's activity id
 (`stravaActivityId`, `nolioActivityId`, …), so a webhook retry or a second manual import never
 creates a duplicate. A Nolio activity that matches a Strava session (same sport, start within
 ±2 min) is merged into it instead of creating a second one (`NolioActivityIngestService`).
+
+## Outbound: home-trainer rides to Strava (`strava/StravaUploadService`)
+
+When a home-trainer ride ends, the app saves the session, uploads its FIT file, then calls
+`POST /api/integration/strava/sessions/{id}/upload` (only when Strava is linked). The backend sends
+the FIT to Strava's upload API with `trainer=1` and `external_id = koval-<sessionId>.fit`, waits up
+to ~12 s for Strava to process it and stores the activity id on the session (`stravaActivityId`).
+The ride summary shows the outcome (sent, processing, reconnect needed, failed + retry).
+
+- **Scope**: uploading needs `activity:write`, requested since December 2026. Athletes linked before
+  get `RECONNECT_REQUIRED` until they reconnect Strava from Connected apps.
+- **No echo**: Strava's webhook then announces the new activity. Before importing, the webhook and
+  the manual import call `claimUploadedActivity`: an activity whose `external_id` names one of the
+  athlete's sessions is linked to it instead of imported again (this also covers uploads still
+  processing when the request returned). A Strava "duplicate of …" answer links the existing
+  activity.
+- Calling the endpoint twice never uploads twice (`ALREADY_ON_STRAVA`).
 
 ## Outbound: the calendar auto-push (`integration/sync/`)
 

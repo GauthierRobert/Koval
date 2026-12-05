@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
+import { IconComponent } from '../icon/icon.component';
+
 /**
  * Star button for marking a training as favorite. Filled when active, outline
  * when not — never hidden, so the affordance is always visible.
@@ -12,7 +14,7 @@ import { CommonModule } from '@angular/common';
 @Component({
   selector: 'app-favorite-star',
   standalone: true,
-  imports: [CommonModule],
+  imports: [IconComponent, CommonModule],
   templateUrl: './favorite-star.component.html',
   styleUrl: './favorite-star.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -21,10 +21,13 @@ import { SportIconComponent } from '../../shared/sport-icon/sport-icon.component
 import { CreateWithAiModalComponent } from '../../shared/create-with-ai-modal/create-with-ai-modal.component';
 import { ActionResult } from '../../../services/ai-action.service';
 
+import { IconComponent } from '../../shared/icon/icon.component';
+
 @Component({
   selector: 'app-zone-manager',
   standalone: true,
   imports: [
+    IconComponent,
     CommonModule,
     FormsModule,
     TranslatePipe,

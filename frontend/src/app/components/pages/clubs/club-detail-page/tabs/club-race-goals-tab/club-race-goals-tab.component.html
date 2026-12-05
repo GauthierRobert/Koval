@@ -25,16 +25,12 @@
           [attr.aria-label]="'CLUB_RACE_GOALS.SEASON_PREV' | translate"
         >
           <svg
+            appIcon="chevron-left"
             width="16"
             height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
             stroke-width="2"
             aria-hidden="true"
-          >
-            <path d="m15 18-6-6 6-6" />
-          </svg>
+          ></svg>
         </button>
         <span class="season__label" aria-live="polite">
           {{ 'CLUB_RACE_GOALS.SEASON_LABEL' | translate: { season: seasonLabel(vm.season) } }}
@@ -46,16 +42,12 @@
           [attr.aria-label]="'CLUB_RACE_GOALS.SEASON_NEXT' | translate"
         >
           <svg
+            appIcon="chevron-right"
             width="16"
             height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
             stroke-width="2"
             aria-hidden="true"
-          >
-            <path d="m9 18 6-6-6-6" />
-          </svg>
+          ></svg>
         </button>
       </div>
       @if (vm.season !== currentSeason) {
@@ -105,18 +97,7 @@
       [title]="'CLUB_RACE_GOALS.EMPTY_TITLE' | translate: { season: seasonLabel(vm.season) }"
       [caption]="'CLUB_RACE_GOALS.EMPTY_HINT' | translate"
     >
-      <svg
-        icon
-        width="28"
-        height="28"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.5"
-      >
-        <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
-        <path d="M4 22v-7" />
-      </svg>
+      <svg appIcon="flag" width="28" height="28" stroke-width="1.5" icon aria-hidden="true"></svg>
       <a class="btn-secondary small" routerLink="/goals">{{
         'CLUB_RACE_GOALS.EMPTY_CTA' | translate
       }}</a>

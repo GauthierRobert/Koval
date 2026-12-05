@@ -25,9 +25,7 @@
     }
     <span class="mini-title">{{ v.title || (v.titleKey ?? '' | translate) }}</span>
     @if (v.state === 'done') {
-      <svg class="mini-check" width="11" height="11" viewBox="0 0 24 24" aria-hidden="true">
-        <polyline points="20 6 9 17 4 12" />
-      </svg>
+      <svg appIcon="check" width="11" height="11" class="mini-check" aria-hidden="true"></svg>
     } @else if (v.state === 'missed') {
       <span class="mini-flag" [title]="'CALENDAR_WEEK.STATUS_MISSED' | translate"></span>
     } @else if (v.tss) {
@@ -82,11 +80,7 @@
     @if (v.clubSession) {
       <div class="card-club">
         <span class="card-people">
-          <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-            <circle cx="9" cy="7" r="4" />
-            <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-          </svg>
+          <svg appIcon="users" width="12" height="12" aria-hidden="true"></svg>
           {{ v.participants }}
           @if (v.state === 'waitlist') {
             · #{{ v.clubSession.waitingListPosition }}
@@ -130,9 +124,7 @@
             [attr.aria-label]="'CALENDAR.ACTION_COMPLETE' | translate"
             data-testid="btn-complete"
           >
-            <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
-              <polyline points="20 6 9 17 4 12" />
-            </svg>
+            <svg appIcon="check" width="14" height="14" aria-hidden="true"></svg>
           </button>
         }
         @if (v.analysisId) {
@@ -143,9 +135,7 @@
             [title]="'CALENDAR_WEEK.ANALYSIS_LINK_TITLE' | translate"
             [attr.aria-label]="'CALENDAR_WEEK.ANALYSIS_LINK_TITLE' | translate"
           >
-            <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
-              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
-            </svg>
+            <svg appIcon="activity" width="14" height="14" aria-hidden="true"></svg>
           </a>
         }
         @if (v.menu.length) {
@@ -159,11 +149,7 @@
             [title]="'CALENDAR.ACTION_MORE' | translate"
             data-testid="btn-card-menu"
           >
-            <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="5" cy="12" r="1.2" />
-              <circle cx="12" cy="12" r="1.2" />
-              <circle cx="19" cy="12" r="1.2" />
-            </svg>
+            <svg appIcon="more" width="14" height="14" aria-hidden="true"></svg>
           </button>
         }
       </div>

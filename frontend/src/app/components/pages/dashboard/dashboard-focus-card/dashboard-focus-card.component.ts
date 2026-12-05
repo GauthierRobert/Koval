@@ -22,6 +22,8 @@ import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.compon
 import { WorkoutChartBarComponent } from '../../../shared/workout-visualization/workout-chart-bar/workout-chart-bar.component';
 import { formatTrainingDuration } from '../../../shared/format/format.utils';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 /** Extra metrics some schedule payloads carry beyond the `ScheduledWorkout` contract. */
 type ScheduledWorkoutMetrics = ScheduledWorkout & {
   distanceMeters?: number;
@@ -35,6 +37,7 @@ type ScheduledWorkoutMetrics = ScheduledWorkout & {
   selector: 'app-dashboard-focus-card',
   standalone: true,
   imports: [
+    IconComponent,
     DatePipe,
     DecimalPipe,
     RouterLink,

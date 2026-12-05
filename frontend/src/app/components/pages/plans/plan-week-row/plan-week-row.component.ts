@@ -18,6 +18,8 @@ import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.compon
 import { uiLocale } from '../../../../utils/locale.util';
 import { PLAN_DAYS, weekTotals, WeekTotals, WorkoutSlot } from '../plan-editing';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 /** Where a dragged workout landed. */
 export interface WorkoutDrop {
   from: WorkoutSlot;
@@ -34,7 +36,14 @@ export type WeekAction = 'duplicate' | 'copyToFollowing' | 'clear' | 'remove';
 @Component({
   selector: 'app-plan-week-row',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslatePipe, DragDropModule, SportIconComponent],
+  imports: [
+    IconComponent,
+    CommonModule,
+    FormsModule,
+    TranslatePipe,
+    DragDropModule,
+    SportIconComponent,
+  ],
   templateUrl: './plan-week-row.component.html',
   styleUrl: './plan-week-row.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

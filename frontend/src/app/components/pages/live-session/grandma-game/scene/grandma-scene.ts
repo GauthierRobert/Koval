@@ -24,8 +24,11 @@ export interface SceneFrame {
   surface: number;
 }
 
-const RIDER_LANE = 1.3;
-const GRANDMA_LANE = -1.1;
+/** Side by side, chatting distance: you on the right, grandma on the left. */
+const RIDER_LANE = 0.8;
+const GRANDMA_LANE = -0.8;
+/** Lateral point the cameras frame: between the two riders, a touch towards you. */
+const PAIR_FOCUS = 0.25;
 const CINEMATIC_SHOT_S = 14;
 const CINEMATIC_SEQUENCE: CameraMode[] = ['chase', 'side', 'front', 'drone'];
 const TEXTURE_KEYS = [
@@ -60,6 +63,8 @@ export class GrandmaScene {
   private readonly camLook = new THREE.Vector3();
   private readonly tmpPos = new THREE.Vector3();
   private readonly tmpLook = new THREE.Vector3();
+  private readonly tmpBase = new THREE.Vector3();
+  private readonly tmpRight = new THREE.Vector3();
   private readonly headAnchor = new THREE.Vector3();
   private readonly reducedMotion =
     matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
@@ -170,11 +175,15 @@ export class GrandmaScene {
     this.track.sample(race.grandmaDist, this.grandmaSample);
     this.placeRider(this.riderHolder, this.riderSample, RIDER_LANE);
     this.placeRider(this.grandmaHolder, this.grandmaSample, GRANDMA_LANE);
+    const lead = race.grandmaDist - race.riderDist;
+    const together = Math.abs(lead) < 3;
     this.rider.pose({
       dt,
       time: this.time,
       speed: race.riderSpeed,
       gradient: this.riderSample.gradient,
+      // Now and then you glance at grandma while she talks.
+      glance: together && Math.sin(this.time * 0.35) > 0.6 ? 1 : 0,
     });
     this.grandma.pose({
       dt,
@@ -182,7 +191,8 @@ export class GrandmaScene {
       speed: race.grandmaSpeed,
       gradient: this.grandmaSample.gradient,
       rocket: race.rocket,
-      waving: race.grandmaDist > race.riderDist || race.gameOver,
+      waving: lead > 6,
+      chatting: together,
       selfie: active('selfie'),
       hasBaguette: !active('seagull'),
       catInBasket: !active('cat'),
@@ -331,16 +341,18 @@ export class GrandmaScene {
     const fz = -Math.sin(h);
     const rx = Math.sin(h);
     const rz = Math.cos(h);
-    const base = this.riderHolder.position;
+    const base = this.tmpBase
+      .copy(this.riderHolder.position)
+      .addScaledVector(this.tmpRight.set(rx, 0, rz), PAIR_FOCUS - RIDER_LANE);
     const pos = this.tmpPos;
     const look = this.tmpLook;
     const climb = Math.max(0, s.gradient) * 6;
     switch (mode) {
       case 'chase':
         pos.set(
-          base.x - fx * 5.4 + rx * 0.9,
-          base.y + 1.95 + climb * 0.4,
-          base.z - fz * 5.4 + rz * 0.9,
+          base.x - fx * 6.2 + rx * 0.5,
+          base.y + 2.15 + climb * 0.4,
+          base.z - fz * 6.2 + rz * 0.5,
         );
         look.set(base.x + fx * 7, base.y + 1.05 + climb, base.z + fz * 7);
         break;

@@ -16,6 +16,8 @@ import { BehaviorSubject, combineLatest, Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { TrainingFilterService } from '../../../services/training-filter.service';
 
+import { IconComponent } from '../icon/icon.component';
+
 /**
  * Inline chip-style editor for user-defined training tags.
  *
@@ -32,7 +34,7 @@ import { TrainingFilterService } from '../../../services/training-filter.service
 @Component({
   selector: 'app-training-tag-editor',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslatePipe],
+  imports: [IconComponent, CommonModule, FormsModule, TranslatePipe],
   templateUrl: './training-tag-editor.component.html',
   styleUrl: './training-tag-editor.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

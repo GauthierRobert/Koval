@@ -6,6 +6,8 @@ import { SportIconComponent } from '../../../../../../shared/sport-icon/sport-ic
 import { SessionParticipation } from '../../../../../../../services/club/club-session-participation.service';
 import { uiLocale } from '../../../../../../../utils/locale.util';
 
+import { IconComponent } from '../../../../../../shared/icon/icon.component';
+
 /**
  * One session in the feed's "This week" rail: date block, title, time and attendance,
  * with the join / leave action always in reach. Clicking the row reveals the details.
@@ -13,7 +15,7 @@ import { uiLocale } from '../../../../../../../utils/locale.util';
 @Component({
   selector: 'app-feed-session-card',
   standalone: true,
-  imports: [CommonModule, TranslatePipe, SportIconComponent],
+  imports: [IconComponent, CommonModule, TranslatePipe, SportIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="row" [class.row--cancelled]="session.cancelled" [class.row--open]="selected">
@@ -50,17 +52,7 @@ import { uiLocale } from '../../../../../../../utils/locale.util';
           <span class="ui-tag ui-tag--danger">{{ 'CLUB_FEED.CANCELLED' | translate }}</span>
         } @else if (participation.joined) {
           <span class="going">
-            <svg
-              width="13"
-              height="13"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.5"
-              aria-hidden="true"
-            >
-              <polyline points="20 6 9 17 4 12" />
-            </svg>
+            <svg appIcon="check" width="13" height="13" stroke-width="2.5" aria-hidden="true"></svg>
             {{ 'CLUB_FEED.JOINED' | translate }}
           </span>
         } @else if (participation.onWaitingList) {
