@@ -60,7 +60,8 @@
   border-radius: 12px;
   margin-bottom: 1.5rem;
 }
-.chart-container app-volume-chart {
+.chart-container app-volume-chart,
+.volume-chart-skeleton {
   height: 300px;
 }
 
@@ -106,7 +107,8 @@
   .chart-container {
     padding: 1rem;
   }
-  .chart-container app-volume-chart {
+  .chart-container app-volume-chart,
+  .volume-chart-skeleton {
     height: 240px;
   }
   .volume-table {

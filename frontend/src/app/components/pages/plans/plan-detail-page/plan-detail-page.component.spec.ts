@@ -59,6 +59,7 @@ describe('PlanDetailPageComponent — editing', () => {
           provide: PlanService,
           useValue: {
             selectedPlan$: of(null),
+            selectedPlanLoading$: of(false),
             progress$: of(null),
             analytics$: of(null),
             updatePlan,

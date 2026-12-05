@@ -21,7 +21,8 @@ import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GroupManagementComponent implements OnInit {
-  private groupsSubject = new BehaviorSubject<Group[]>([]);
+  /** Null until the groups have loaded (the page shows a skeleton meanwhile). */
+  private groupsSubject = new BehaviorSubject<Group[] | null>(null);
   private athletesSubject = new BehaviorSubject<User[]>([]);
   private inviteCodesSubject = new BehaviorSubject<InviteCode[]>([]);
 
@@ -30,15 +31,16 @@ export class GroupManagementComponent implements OnInit {
     this.athletesSubject,
     this.inviteCodesSubject,
   ]).pipe(
-    map(([groups, athletes, codes]) =>
-      groups.map((group) => {
-        const matchingCode = codes.find((c) => c.groupIds.includes(group.id) && c.active);
-        return {
-          ...group,
-          groupAthletes: athletes.filter((a) => a.groups?.includes(group.name)),
-          inviteCode: matchingCode?.code,
-        };
-      }),
+    map(
+      ([groups, athletes, codes]) =>
+        groups?.map((group) => {
+          const matchingCode = codes.find((c) => c.groupIds.includes(group.id) && c.active);
+          return {
+            ...group,
+            groupAthletes: athletes.filter((a) => a.groups?.includes(group.name)),
+            inviteCode: matchingCode?.code,
+          };
+        }) ?? null,
     ),
   );
 

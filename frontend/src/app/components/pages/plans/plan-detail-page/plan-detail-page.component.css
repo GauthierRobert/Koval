@@ -10,6 +10,40 @@
   z-index: 1;
 }
 
+/* ── Loading skeleton ── */
+.skel-back {
+  width: 120px;
+}
+
+.skel-title {
+  width: min(420px, 80%);
+  height: 36px;
+}
+
+.skel-hero {
+  gap: var(--space-md);
+  min-height: 190px;
+  padding: var(--space-lg);
+  margin-bottom: var(--space-xl);
+  box-sizing: border-box;
+}
+
+.skel-meta {
+  width: min(560px, 90%);
+}
+
+.skel-meta--short {
+  width: min(320px, 60%);
+}
+
+.skel-progress {
+  height: 96px;
+}
+
+.skel-week {
+  height: 160px;
+}
+
 /* ── Back Link ───────────────────────────────────────────── */
 .back-link {
   color: var(--text-muted);

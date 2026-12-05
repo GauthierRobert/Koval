@@ -2,7 +2,6 @@ package com.koval.trainingplannerbackend;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.mongodb.autoconfigure.MongoClientSettingsBuilderCustomizer;
-import org.springframework.cache.annotation.EnableCaching;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.convert.converter.Converter;
@@ -21,14 +20,17 @@ import java.util.concurrent.TimeUnit;
  * preventing timezone shifts (e.g. 2025-02-14 stored as 2025-02-13T23:00Z in CET).
  */
 @Configuration
-@EnableCaching
 public class MongoConfig {
 
     @Value("${mongo.pool.max-size:100}")
     private int poolMaxSize;
 
-    @Value("${mongo.pool.min-size:10}")
+    /** Opened right away by {@link com.koval.trainingplannerbackend.config.MongoConnectionWarmer}. */
+    @Value("${mongo.pool.min-size:4}")
     private int poolMinSize;
+
+    @Value("${mongo.pool.max-connecting:4}")
+    private int poolMaxConnecting;
 
     @Value("${mongo.pool.max-wait-ms:5000}")
     private int poolMaxWaitMs;
@@ -51,15 +53,17 @@ public class MongoConfig {
     }
 
     /**
-     * Tunes the MongoDB connection pool. Defaults are sized for a single Spring Boot instance
-     * handling AI tool storms (each chat turn fans out to several Mongo reads).
-     * Override per-environment via the {@code mongo.pool.*} properties.
+     * Tunes the MongoDB connection pool. The minimum is kept small: with scale to zero every cold
+     * start opens it (a TLS + auth handshake per connection, competing with startup for CPU), and
+     * the pool grows on demand. {@code maxConnecting} lets a page's parallel first calls open their
+     * connections at once (driver default: 2). Override via the {@code mongo.pool.*} properties.
      */
     @Bean
     public MongoClientSettingsBuilderCustomizer mongoPoolCustomizer() {
         return builder -> builder.applyToConnectionPoolSettings(pool -> pool
                 .maxSize(poolMaxSize)
                 .minSize(poolMinSize)
+                .maxConnecting(Math.max(2, poolMaxConnecting))
                 .maxWaitTime(poolMaxWaitMs, TimeUnit.MILLISECONDS)
                 .maxConnectionIdleTime(poolMaxConnectionIdleMs, TimeUnit.MILLISECONDS)
                 .maxConnectionLifeTime(poolMaxConnectionLifeMs, TimeUnit.MILLISECONDS));

@@ -110,6 +110,18 @@
   gap: var(--space-sm);
 }
 
+.row-skeleton {
+  align-self: stretch;
+}
+
+.row-skeleton-title {
+  width: 40%;
+}
+
+.row-skeleton-meta {
+  width: 25%;
+}
+
 .skill-row {
   display: flex;
   align-items: flex-start;

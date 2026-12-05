@@ -3,7 +3,9 @@
   <div class="zone-header">
     <div class="header-left">
       <h1 class="zone-title">{{ 'NAV.ZONES' | translate }}</h1>
-      <span class="zone-count">{{ (zoneSystems$ | async)?.length }}</span>
+      @if (zoneSystems$ | async; as all) {
+        <span class="zone-count">{{ all.length }}</span>
+      }
     </div>
     <div class="header-right">
       <div class="sport-filters">
@@ -41,8 +43,13 @@
 
   <div class="zone-content">
     <!-- Systems list (left) -->
-    <div class="systems-list">
-      @if (filteredSystems$ | async; as systems) {
+    @let systems = filteredSystems$ | async;
+    <div class="systems-list" [attr.aria-busy]="systems === null">
+      @if (systems === null) {
+        @for (i of [0, 1, 2, 3]; track i) {
+          <div class="skeleton skeleton-block--md system-skeleton" aria-hidden="true"></div>
+        }
+      } @else {
         @for (system of systems; track system.id) {
           <div
             class="system-card"

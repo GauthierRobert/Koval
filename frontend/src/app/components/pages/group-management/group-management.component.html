@@ -48,7 +48,14 @@
   </div>
 
   <div class="tags-body">
-    @if (groupData$ | async; as tags) {
+    @let tags = groupData$ | async;
+    @if (tags === null) {
+      <div class="tags-list" aria-busy="true">
+        @for (i of [0, 1, 2]; track i) {
+          <div class="skeleton skeleton-block--md group-skeleton" aria-hidden="true"></div>
+        }
+      </div>
+    } @else {
       @if (tags.length === 0) {
         <div class="empty-state-dashed">
           {{ 'GROUP_MANAGEMENT.EMPTY_GROUPS' | translate }}

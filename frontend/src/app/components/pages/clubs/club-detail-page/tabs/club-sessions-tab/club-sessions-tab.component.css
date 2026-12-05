@@ -228,6 +228,14 @@
   margin-top: var(--space-sm);
 }
 
+.agenda-skeleton__label {
+  width: 140px;
+}
+
+.agenda-skeleton__card {
+  height: 112px;
+}
+
 .agenda-day {
   display: flex;
   flex-direction: column;

@@ -1,6 +1,12 @@
 <div class="leaderboard-tab">
   <h4 class="section-title">{{ 'CLUB_LEADERBOARD.SECTION_TITLE' | translate }}</h4>
-  @if (leaderboard$ | async; as entries) {
+  @if (loading$ | async) {
+    <div class="leaderboard-list" aria-busy="true">
+      @for (i of [0, 1, 2, 3, 4]; track i) {
+        <div class="skeleton skeleton-block--md leaderboard-skeleton" aria-hidden="true"></div>
+      }
+    </div>
+  } @else if (leaderboard$ | async; as entries) {
     @if (entries.length > 0) {
       <div class="leaderboard-list">
         @for (entry of entries; track entry) {

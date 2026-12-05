@@ -51,11 +51,26 @@ export class AnalyticsService {
   private loadingSubject = new BehaviorSubject<boolean>(false);
   loading$ = this.loadingSubject.asObservable();
 
-  loadVolume(from: string, to: string, groupBy: 'week' | 'month' = 'week'): void {
+  /** Volume per period in a date range, for callers that keep their own state. */
+  getVolume(
+    from: string,
+    to: string,
+    groupBy: 'week' | 'month' = 'week',
+  ): Observable<VolumeEntry[]> {
     const params = new HttpParams().set('from', from).set('to', to).set('groupBy', groupBy);
-    this.http.get<VolumeEntry[]>(`${this.apiUrl}/volume`, { params }).subscribe({
-      next: (data) => this.ngZone.run(() => this.volumeSubject.next(data)),
-      error: () => {},
+    return this.http.get<VolumeEntry[]>(`${this.apiUrl}/volume`, { params });
+  }
+
+  /** Loads volume into {@link volume$}; {@link loading$} is true until the request settles. */
+  loadVolume(from: string, to: string, groupBy: 'week' | 'month' = 'week'): void {
+    this.loadingSubject.next(true);
+    this.getVolume(from, to, groupBy).subscribe({
+      next: (data) =>
+        this.ngZone.run(() => {
+          this.volumeSubject.next(data);
+          this.loadingSubject.next(false);
+        }),
+      error: () => this.ngZone.run(() => this.loadingSubject.next(false)),
     });
   }
 

@@ -48,6 +48,33 @@
   color: var(--text-dim);
 }
 
+.list__count-skeleton {
+  display: block;
+  width: 96px;
+}
+
+.list__skeleton-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  padding: 12px var(--space-md);
+}
+
+.list__skeleton-date {
+  flex: none;
+  width: 40px;
+  height: 48px;
+}
+
+.list__skeleton-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.list__skeleton-meta {
+  width: 60%;
+}
+
 .list .ui-list {
   margin: 0;
   padding: 0;

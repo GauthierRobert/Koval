@@ -318,4 +318,17 @@
       </div>
     </app-modal-shell>
   }
+} @else if (planLoading$ | async) {
+  <div class="plan-detail" aria-busy="true">
+    <div class="skeleton skeleton-cell--sm skel-back" aria-hidden="true"></div>
+    <div class="skeleton-panel skeleton-panel--xl skel-hero" aria-hidden="true">
+      <div class="skeleton skel-title"></div>
+      <div class="skeleton skeleton-cell--sm skel-meta"></div>
+      <div class="skeleton skeleton-cell--sm skel-meta skel-meta--short"></div>
+    </div>
+    <div class="skeleton skeleton-block skel-progress" aria-hidden="true"></div>
+    @for (w of [0, 1, 2, 3]; track w) {
+      <div class="skeleton skeleton-block skel-week" aria-hidden="true"></div>
+    }
+  </div>
 }

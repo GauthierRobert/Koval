@@ -116,9 +116,14 @@ jobs:
             OAUTH_ISSUER=${{ vars.BACKEND_URL }}
             OAUTH_FRONTEND_URL=${{ vars.FRONTEND_URL }}
           secrets: ${{ steps.secrets.outputs.list }}
+          # Scale to zero: every cold start is on a user's request. --cpu-boost doubles the CPU
+          # while the instance starts (and for 10 s after) at no cost outside that window. The image
+          # caps the heap at 256 MB (backend/Dockerfile) and peaks at ~370 MB resident: keep 512Mi.
           flags: >-
             --allow-unauthenticated
             --port=8080
+            --memory=512Mi
+            --cpu-boost
             --service-account=${{ secrets.CLOUD_RUN_RUNTIME_SA }}
 
   frontend:
