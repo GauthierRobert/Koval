@@ -136,6 +136,14 @@ public class RaceGoalService {
         }
     }
 
+    /**
+     * The goal as the API returns it, with its race embedded: the goal's date is the race's
+     * scheduledDate, so a response without the race shows a goal without a date.
+     */
+    public RaceGoalResponse toResponse(RaceGoal goal) {
+        return toResponse(goal, raceEffortSessionsByRaceId(goal.getAthleteId()));
+    }
+
     private RaceGoalResponse toResponse(RaceGoal goal, Map<String, String> sessionByRace) {
         Race race = null;
         String linkedSessionId = null;

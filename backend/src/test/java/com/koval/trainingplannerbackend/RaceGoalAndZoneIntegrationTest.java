@@ -142,7 +142,9 @@ class RaceGoalAndZoneIntegrationTest extends BaseIntegrationTest {
                                     "raceId": "%s"
                                 }
                                 """.formatted(savedRace.getId())))
-                .andExpect(status().isCreated());
+                .andExpect(status().isCreated())
+                // The create response embeds the race too, so the new goal shows its date at once
+                .andExpect(jsonPath("$.race.scheduledDate").value(scheduledDate));
 
         // Listing the goal should embed the race and expose its scheduledDate
         mockMvc.perform(get("/api/goals")

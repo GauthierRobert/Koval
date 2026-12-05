@@ -123,9 +123,6 @@ components:
           type: string
         sport:
           type: string
-        raceDate:
-          type: string
-          format: date
         priority:
           type: string
           enum: [A, B, C]
@@ -139,6 +136,18 @@ components:
           type: string
         raceId:
           type: string
+        race:
+          type: object
+          readOnly: true
+          nullable: true
+          description: >-
+            The linked race (see races.yaml RaceSummary), embedded in every response. The goal's
+            date is race.scheduledDate; it is null when the goal has no linked race.
+        linkedSessionId:
+          type: string
+          readOnly: true
+          nullable: true
+          description: Completed session classified as this race's effort, if any.
         createdAt:
           type: string
           format: date-time

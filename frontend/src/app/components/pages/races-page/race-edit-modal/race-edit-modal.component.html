@@ -4,7 +4,7 @@
   mobile="fullscreen"
   [title]="'RACES.SECTION_EDIT' | translate"
   [subtitle]="race().title"
-  [dismissible]="!saving()"
+  [dismissible]="!saving() && !completing()"
   (closed)="closed.emit()"
 >
   <form id="race-edit-form" class="modal-stack" novalidate (ngSubmit)="save()">
@@ -13,6 +13,25 @@
         {{ 'RACES.AI_COMPLETE_FAILED' | translate }}
       </p>
     }
+
+    <div class="ai-complete">
+      <button
+        type="button"
+        class="btn-ghost-neutral small"
+        [disabled]="completing() || saving()"
+        (click)="aiComplete()"
+      >
+        @if (completing()) {
+          <span class="btn-spinner" aria-hidden="true"></span>
+          {{ 'RACES.BTN_AI_COMPLETING' | translate }}
+        } @else {
+          {{ 'RACES.BTN_AI_COMPLETE' | translate }}
+        }
+      </button>
+      @if (completeFailed()) {
+        <p class="modal-hint" role="status">{{ 'RACES.AI_COMPLETE_NOTHING_FOUND' | translate }}</p>
+      }
+    </div>
 
     <div class="modal-form">
       <div class="modal-field modal-field--full">
@@ -168,7 +187,7 @@
       type="submit"
       form="race-edit-form"
       class="btn-primary"
-      [disabled]="saving() || !form.title?.trim()"
+      [disabled]="saving() || completing() || !form.title?.trim()"
     >
       @if (saving()) {
         <span class="btn-spinner" aria-hidden="true"></span>
