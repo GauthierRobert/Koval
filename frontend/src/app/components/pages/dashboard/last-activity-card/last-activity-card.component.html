@@ -12,7 +12,9 @@
       <h3 id="la-title" class="la-title">{{ fit.title }}</h3>
     </div>
 
-    @if (chart$ | async; as chart) {
+    @if (chartLoading$ | async) {
+      <div class="la-chart-skeleton skeleton skeleton-block" aria-hidden="true"></div>
+    } @else if (chart$ | async; as chart) {
       <div
         class="la-chart"
         role="img"

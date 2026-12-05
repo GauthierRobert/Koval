@@ -11,7 +11,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AsyncPipe } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { combineLatest, filter, map, take } from 'rxjs';
+import { BehaviorSubject, catchError, combineLatest, map, of, take } from 'rxjs';
 import { Training } from '../../../models/training.model';
 import { TrainingService } from '../../../services/training.service';
 import { ErrorToastService } from '../../../services/error-toast.service';
@@ -75,6 +75,9 @@ export class WorkoutBuilderComponent implements OnInit {
   private trainingId: string | null = null;
   private savedSnapshot = this.snapshot();
 
+  /** True while the workout being edited loads (the page shows a skeleton meanwhile). */
+  readonly editLoading$ = new BehaviorSubject<boolean>(false);
+
   readonly vm$ = combineLatest([
     this.state.blocks$,
     this.state.selectionPath$,
@@ -111,15 +114,17 @@ export class WorkoutBuilderComponent implements OnInit {
     if (!id) return;
     this.trainingId = id;
     this.isEditing = true;
-    this.trainingService.loadTrainings();
-    this.trainingService.trainings$
+    this.editLoading$.next(true);
+    this.trainingService
+      .loadTrainings()
       .pipe(
-        map((trainings) => trainings.find((t) => t.id === id)),
-        filter((t): t is Training => !!t),
-        take(1),
+        map((trainings): Training | null => trainings.find((t) => t.id === id) ?? null),
+        catchError(() => of(null)),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((t) => {
+        this.editLoading$.next(false);
+        if (!t) return;
         this.state.load(
           {
             title: t.title,

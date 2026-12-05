@@ -27,6 +27,12 @@
   font-size: var(--text-base);
 }
 
+.dh-status-skeleton {
+  width: min(320px, 80vw);
+  height: 14px;
+  margin: 2px 0;
+}
+
 .dh-cta {
   display: inline-flex;
   align-items: center;

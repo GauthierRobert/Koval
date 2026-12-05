@@ -1,4 +1,7 @@
-@if (rows$ | async; as rows) {
+@let rows = rows$ | async;
+@if (rows === null) {
+  <app-dashboard-card-skeleton variant="clubs" />
+} @else {
   @if (rows.length > 0) {
     <section class="cc glass" aria-labelledby="cc-title">
       <header class="ui-head cc-head">

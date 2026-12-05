@@ -79,6 +79,7 @@ export class PlanDetailPageComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
 
   plan$ = this.planService.selectedPlan$;
+  planLoading$ = this.planService.selectedPlanLoading$;
   progress$ = this.planService.progress$;
   analytics$ = this.planService.analytics$;
   trainings$ = this.trainingService.trainings$;

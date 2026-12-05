@@ -16,7 +16,7 @@
 
   <div class="cmp-col-chart">
     @if (!fit || fit.loading) {
-      <div class="cmp-col-loading">…</div>
+      <div class="cmp-col-loading skeleton skeleton-block--md" aria-hidden="true"></div>
     } @else if (fit.error || !fit.records.length) {
       <div class="cmp-col-empty">{{ 'SESSION_ANALYSIS.NO_FIT_DATA' | translate }}</div>
     } @else {

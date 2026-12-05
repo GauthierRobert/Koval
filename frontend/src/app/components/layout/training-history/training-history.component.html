@@ -143,75 +143,89 @@
     </ul>
   }
 
-  <div class="list-scroll">
-    @for (section of sections$ | async; track section.labelKey) {
-      <section class="list-section">
-        @if (section.labelKey) {
-          <h2 class="section-label">
-            {{ section.labelKey | translate }}
-            <span class="section-count">{{ section.items.length }}</span>
-          </h2>
+  <div class="list-scroll" [attr.aria-busy]="listLoading$ | async">
+    @if (listLoading$ | async) {
+      <ul class="history-list" aria-hidden="true">
+        @for (i of [0, 1, 2, 3, 4, 5]; track i) {
+          <li class="list-skeleton">
+            <span class="skeleton skeleton-block--md list-skeleton__icon"></span>
+            <span class="skeleton-stack skeleton-stack--tight list-skeleton__body">
+              <span class="skeleton skeleton-cell--sm"></span>
+              <span class="skeleton skeleton-cell--sm list-skeleton__meta"></span>
+            </span>
+          </li>
         }
-        <ul class="history-list">
-          @for (training of section.items; track training.id) {
-            <li
-              app-training-list-item
-              class="history-item"
-              [training]="training"
-              [selected]="activeId === training.id"
-              [showActions]="isMine"
-              (opened)="onSelect()"
-            ></li>
+      </ul>
+    } @else {
+      @for (section of sections$ | async; track section.labelKey) {
+        <section class="list-section">
+          @if (section.labelKey) {
+            <h2 class="section-label">
+              {{ section.labelKey | translate }}
+              <span class="section-count">{{ section.items.length }}</span>
+            </h2>
           }
-        </ul>
-      </section>
-    } @empty {
-      @if (hasActiveFilters$ | async) {
-        <div class="empty-list">
-          <svg
-            class="empty-icon"
-            width="36"
-            height="36"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linecap="round"
-            aria-hidden="true"
-          >
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-3.5-3.5" />
-          </svg>
-          <p class="empty-title">{{ 'TRAINING_HISTORY.EMPTY_NO_MATCH' | translate }}</p>
-          <p class="empty-hint">{{ 'TRAINING_HISTORY.EMPTY_NO_MATCH_HINT' | translate }}</p>
-          <button type="button" class="btn-ghost-neutral" (click)="clearFilters()">
-            {{ 'TRAINING_HISTORY.BTN_CLEAR_FILTERS' | translate }}
-          </button>
-        </div>
-      } @else {
-        <div class="empty-list">
-          <svg
-            class="empty-icon"
-            width="36"
-            height="36"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <rect x="3" y="5" width="18" height="14" rx="2" />
-            <path d="M3 10h18" />
-            <path d="M8 15h4" />
-          </svg>
-          <p class="empty-title">{{ 'TRAINING_HISTORY.EMPTY_NO_TRAININGS' | translate }}</p>
-          <p class="empty-hint">{{ 'TRAINING_HISTORY.EMPTY_HINT' | translate }}</p>
-          <a class="btn-primary empty-cta" routerLink="/trainings/new">
-            + {{ 'WORKOUT_SELECTION.BTN_CREATE_WORKOUT' | translate }}
-          </a>
-        </div>
+          <ul class="history-list">
+            @for (training of section.items; track training.id) {
+              <li
+                app-training-list-item
+                class="history-item"
+                [training]="training"
+                [selected]="activeId === training.id"
+                [showActions]="isMine"
+                (opened)="onSelect()"
+              ></li>
+            }
+          </ul>
+        </section>
+      } @empty {
+        @if (hasActiveFilters$ | async) {
+          <div class="empty-list">
+            <svg
+              class="empty-icon"
+              width="36"
+              height="36"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            <p class="empty-title">{{ 'TRAINING_HISTORY.EMPTY_NO_MATCH' | translate }}</p>
+            <p class="empty-hint">{{ 'TRAINING_HISTORY.EMPTY_NO_MATCH_HINT' | translate }}</p>
+            <button type="button" class="btn-ghost-neutral" (click)="clearFilters()">
+              {{ 'TRAINING_HISTORY.BTN_CLEAR_FILTERS' | translate }}
+            </button>
+          </div>
+        } @else {
+          <div class="empty-list">
+            <svg
+              class="empty-icon"
+              width="36"
+              height="36"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="3" y="5" width="18" height="14" rx="2" />
+              <path d="M3 10h18" />
+              <path d="M8 15h4" />
+            </svg>
+            <p class="empty-title">{{ 'TRAINING_HISTORY.EMPTY_NO_TRAININGS' | translate }}</p>
+            <p class="empty-hint">{{ 'TRAINING_HISTORY.EMPTY_HINT' | translate }}</p>
+            <a class="btn-primary empty-cta" routerLink="/trainings/new">
+              + {{ 'WORKOUT_SELECTION.BTN_CREATE_WORKOUT' | translate }}
+            </a>
+          </div>
+        }
       }
     }
   </div>

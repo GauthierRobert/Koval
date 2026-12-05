@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { BehaviorSubject, Observable, combineLatest, of } from 'rxjs';
-import { catchError, map, shareReplay, switchMap } from 'rxjs/operators';
+import { catchError, map, shareReplay, startWith, switchMap } from 'rxjs/operators';
 import {
   ComparisonReport,
   SessionComparisonService,
@@ -136,6 +136,7 @@ export class SessionComparisonPageComponent {
       return this.service.compare(ids).pipe(
         map((report) => ({ loading: false, error: false, report })),
         catchError(() => of<PageState>({ loading: false, error: true, report: null })),
+        startWith<PageState>({ loading: true, error: false, report: null }),
       );
     }),
     shareReplay(1),

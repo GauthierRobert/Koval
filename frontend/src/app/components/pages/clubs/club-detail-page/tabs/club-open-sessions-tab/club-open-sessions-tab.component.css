@@ -320,3 +320,7 @@ textarea.input {
     grid-template-columns: 1fr;
   }
 }
+
+.day-sessions__skeleton {
+  height: 112px;
+}

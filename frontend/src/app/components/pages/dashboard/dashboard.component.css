@@ -82,24 +82,6 @@
   min-height: 36px;
 }
 
-/* ── Loading skeleton ── */
-.skeleton-header {
-  height: 96px;
-  max-width: 520px;
-}
-
-.skeleton-hero {
-  height: 380px;
-}
-
-.skeleton-week {
-  height: 200px;
-}
-
-.skeleton-chart {
-  height: 360px;
-}
-
 @media (max-width: 768px) {
   .dash {
     gap: var(--space-md);

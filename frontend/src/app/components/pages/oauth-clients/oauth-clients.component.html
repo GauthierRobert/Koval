@@ -31,7 +31,19 @@
     </div>
     <p class="skills-description">{{ 'OAUTH_CLIENTS.SKILLS_DESCRIPTION' | translate }}</p>
 
-    @if ((skills$ | async); as skills) {
+    @let skills = skills$ | async;
+    @if (skills === null) {
+      <div class="skills-list" aria-busy="true">
+        @for (i of [0, 1]; track i) {
+          <div class="skill-row" aria-hidden="true">
+            <div class="skill-info row-skeleton skeleton-stack skeleton-stack--tight">
+              <span class="skeleton skeleton-cell--sm row-skeleton-title"></span>
+              <span class="skeleton skeleton-cell--sm"></span>
+            </div>
+          </div>
+        }
+      </div>
+    } @else {
       @if (skills.length === 0) {
         <p class="empty-state">{{ 'OAUTH_CLIENTS.SKILLS_EMPTY' | translate }}</p>
       } @else {
@@ -55,7 +67,19 @@
   <!-- Connected Clients -->
   <section class="card clients-section">
     <h2 class="section-label">{{ 'OAUTH_CLIENTS.SECTION_CLIENTS' | translate }}</h2>
-    @if ((clients$ | async); as clients) {
+    @let clients = clients$ | async;
+    @if (clients === null) {
+      <div class="clients-list" aria-busy="true">
+        @for (i of [0, 1]; track i) {
+          <div class="client-row" aria-hidden="true">
+            <div class="client-info row-skeleton skeleton-stack skeleton-stack--tight">
+              <span class="skeleton skeleton-cell--sm row-skeleton-title"></span>
+              <span class="skeleton skeleton-cell--sm row-skeleton-meta"></span>
+            </div>
+          </div>
+        }
+      </div>
+    } @else {
       @if (clients.length === 0) {
         <p class="empty-state">{{ 'OAUTH_CLIENTS.EMPTY_STATE' | translate }}</p>
       } @else {
@@ -67,9 +91,15 @@
                 <code class="client-id">{{ client.clientIdPrefix }}...</code>
               </div>
               <div class="client-meta">
-                <span class="client-date">{{ 'OAUTH_CLIENTS.CREATED' | translate }} {{ formatDate(client.createdAt) }}</span>
+                <span class="client-date"
+                  >{{ 'OAUTH_CLIENTS.CREATED' | translate }}
+                  {{ formatDate(client.createdAt) }}</span
+                >
                 @if (client.lastUsedAt) {
-                  <span class="client-date">{{ 'OAUTH_CLIENTS.LAST_USED' | translate }} {{ formatDate(client.lastUsedAt) }}</span>
+                  <span class="client-date"
+                    >{{ 'OAUTH_CLIENTS.LAST_USED' | translate }}
+                    {{ formatDate(client.lastUsedAt) }}</span
+                  >
                 } @else {
                   <span class="client-date">{{ 'OAUTH_CLIENTS.NEVER_USED' | translate }}</span>
                 }
@@ -79,7 +109,11 @@
                 [disabled]="(revoking$ | async) === client.id"
                 (click)="revokeClient(client)"
               >
-                {{ (revoking$ | async) === client.id ? ('OAUTH_CLIENTS.BTN_REVOKING' | translate) : ('OAUTH_CLIENTS.BTN_REVOKE' | translate) }}
+                {{
+                  (revoking$ | async) === client.id
+                    ? ('OAUTH_CLIENTS.BTN_REVOKING' | translate)
+                    : ('OAUTH_CLIENTS.BTN_REVOKE' | translate)
+                }}
               </button>
             </div>
           }

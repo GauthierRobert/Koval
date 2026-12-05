@@ -14,15 +14,21 @@ export class ClubMembershipService {
 
   private membersSubject = new BehaviorSubject<ClubMember[]>([]);
   members$ = this.membersSubject.asObservable();
+  private membersLoadingSubject = new BehaviorSubject<boolean>(false);
+  membersLoading$ = this.membersLoadingSubject.asObservable();
 
   private pendingSubject = new BehaviorSubject<ClubMember[]>([]);
   pending$ = this.pendingSubject.asObservable();
 
   loadMembers(clubId: string): void {
+    this.membersLoadingSubject.next(true);
     this.http
       .get<ClubMember[]>(`${this.apiUrl}/${clubId}/members`)
       .pipe(catchError(() => of([] as ClubMember[])))
-      .subscribe((members) => this.membersSubject.next(members));
+      .subscribe((members) => {
+        this.membersSubject.next(members);
+        this.membersLoadingSubject.next(false);
+      });
   }
 
   loadPendingRequests(clubId: string): void {

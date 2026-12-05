@@ -47,6 +47,7 @@ export class ClubMembersTabComponent {
 
   private clubService = inject(ClubService);
   readonly groups$ = this.clubService.groups$;
+  readonly membersLoading$ = this.clubService.membersLoading$;
   readonly query$ = new BehaviorSubject('');
 
   readonly vm$ = combineLatest([this.clubService.members$, this.groups$, this.query$]).pipe(

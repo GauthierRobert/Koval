@@ -76,6 +76,21 @@
   margin: 0;
 }
 
+.cmp-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.cmp-skeleton__controls {
+  height: 52px;
+}
+.cmp-skeleton__column {
+  height: 420px;
+}
+.cmp-skeleton__panel {
+  height: 280px;
+  margin: 0 16px;
+}
 .cmp-controls {
   display: flex;
   flex-wrap: wrap;

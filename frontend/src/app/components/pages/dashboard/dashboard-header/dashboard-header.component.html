@@ -9,7 +9,9 @@
         <span>, {{ userName }}</span>
       }
     </h1>
-    @if (formLabelKey || goalDays !== null) {
+    @if (statusLoading) {
+      <span class="skeleton skeleton-cell--sm dh-status-skeleton" aria-hidden="true"></span>
+    } @else if (formLabelKey || goalDays !== null) {
       <ul class="ui-meta dh-status">
         @if (formLabelKey) {
           <li>{{ 'DASHBOARD.HEADER_FORM' | translate: { form: (formLabelKey | translate) } }}</li>

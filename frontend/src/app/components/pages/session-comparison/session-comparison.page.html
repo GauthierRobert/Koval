@@ -22,7 +22,17 @@
       }
     </header>
 
-    @if (state.error) {
+    @if (state.loading) {
+      <div class="cmp-skeleton" aria-busy="true">
+        <div class="skeleton skeleton-block--md cmp-skeleton__controls" aria-hidden="true"></div>
+        <div class="cmp-grid">
+          @for (i of [0, 1]; track i) {
+            <div class="skeleton skeleton-block cmp-skeleton__column" aria-hidden="true"></div>
+          }
+        </div>
+        <div class="skeleton skeleton-block cmp-skeleton__panel" aria-hidden="true"></div>
+      </div>
+    } @else if (state.error) {
       <div class="empty-state glass">
         <h2>{{ 'SESSION_COMPARE.ERROR_TITLE' | translate }}</h2>
         <p>{{ 'SESSION_COMPARE.ERROR_DESC' | translate }}</p>

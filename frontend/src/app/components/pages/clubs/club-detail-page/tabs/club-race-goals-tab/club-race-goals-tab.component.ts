@@ -57,6 +57,8 @@ export class ClubRaceGoalsTabComponent implements OnInit {
   readonly view$ = new BehaviorSubject<ViewMode>('timeline');
   readonly currentUserId$ = this.authService.user$.pipe(map((u) => u?.id ?? null));
 
+  readonly loading$ = this.clubFeedService.raceGoalsLoading$;
+
   readonly vm$ = combineLatest([this.clubFeedService.raceGoals$, this.season$]).pipe(
     map(([goals, season]) => {
       const rows = toRaceRows(goals);

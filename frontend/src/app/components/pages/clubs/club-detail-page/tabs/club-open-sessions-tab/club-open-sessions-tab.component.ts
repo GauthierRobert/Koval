@@ -67,6 +67,7 @@ export class ClubOpenSessionsTabComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
 
   openSessions$ = this.clubSessionService.openSessions$;
+  openSessionsLoading$ = this.clubSessionService.openSessionsLoading$;
   readonly currentUserId$: Observable<string | null> = this.authService.user$.pipe(
     map((u) => u?.id ?? null),
   );

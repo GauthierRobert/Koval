@@ -53,6 +53,9 @@
             @for (goal of d.goals; track goal.id) {
               <app-calendar-race-chip [goal]="goal" [compact]="true" />
             }
+            @if (loading()) {
+              <div class="skeleton skeleton-block--md cell-skeleton" aria-hidden="true"></div>
+            }
             @for (entry of d.entries.slice(0, visible); track trackEntry(entry)) {
               <app-calendar-entry-card
                 [entry]="entry"
@@ -131,7 +134,9 @@
         (action)="action.emit($event)"
       />
     }
-    @if (!d.entries.length && !d.goals.length) {
+    @if (loading()) {
+      <div class="skeleton skeleton-block--md agenda-skeleton" aria-hidden="true"></div>
+    } @else if (!d.entries.length && !d.goals.length) {
       <p class="agenda-empty">{{ 'CALENDAR.NOTHING_PLANNED' | translate }}</p>
     }
   </section>

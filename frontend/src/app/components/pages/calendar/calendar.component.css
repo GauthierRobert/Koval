@@ -16,10 +16,6 @@
   transition: opacity var(--transition-fast);
 }
 
-.body.is-loading {
-  opacity: 0.55;
-}
-
 @media (max-width: 768px) {
   .calendar-page {
     gap: var(--space-md);

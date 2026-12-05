@@ -64,6 +64,10 @@
   background: var(--overlay-5);
 }
 
+.la-chart-skeleton {
+  height: 96px;
+}
+
 /* The compact chart fills its parent's height: give the host one, or it collapses to 0. */
 .la-chart app-fit-timeseries-chart {
   height: 100%;

@@ -31,6 +31,10 @@ export class PlanService {
   private loadingSubject = new BehaviorSubject<boolean>(false);
   loading$ = this.loadingSubject.asObservable();
 
+  /** True while {@link loadPlan} is fetching the selected plan. */
+  private selectedPlanLoadingSubject = new BehaviorSubject<boolean>(false);
+  selectedPlanLoading$ = this.selectedPlanLoadingSubject.asObservable();
+
   constructor() {
     this.authService.user$.pipe(filter((u) => !!u)).subscribe(() => {
       this.loadPlans();
@@ -51,9 +55,19 @@ export class PlanService {
   }
 
   loadPlan(id: string): void {
+    // Never show the previously opened plan while another one loads.
+    if (this.selectedPlanSubject.value?.id !== id) this.selectedPlanSubject.next(null);
+    this.selectedPlanLoadingSubject.next(true);
     this.http.get<TrainingPlan>(`${this.apiUrl}/${id}`).subscribe({
-      next: (plan) => this.ngZone.run(() => this.selectedPlanSubject.next(plan)),
-      error: (err) => console.error('Failed to load plan', err),
+      next: (plan) =>
+        this.ngZone.run(() => {
+          this.selectedPlanSubject.next(plan);
+          this.selectedPlanLoadingSubject.next(false);
+        }),
+      error: (err) => {
+        console.error('Failed to load plan', err);
+        this.ngZone.run(() => this.selectedPlanLoadingSubject.next(false));
+      },
     });
   }
 

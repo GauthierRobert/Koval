@@ -2,7 +2,8 @@
   <app-training-history class="library-panel" (createWithAi)="showAiModal = true" />
 
   <main class="selection-main">
-    @if (selectedTraining$ | async; as training) {
+    @let training = selectedTraining$ | async;
+    @if (training) {
       <!-- Phones: the detail replaces the list; this bar leads back to it. -->
       <nav class="back-bar">
         <a class="back-link" routerLink="/trainings">
@@ -23,6 +24,17 @@
         </a>
       </nav>
       <app-workout-visualization [training]="training" />
+    } @else if (training === undefined) {
+      <div class="detail-skeleton" aria-busy="true">
+        <div class="skeleton skeleton-cell detail-skeleton__title" aria-hidden="true"></div>
+        <div class="skeleton skeleton-cell--sm detail-skeleton__meta" aria-hidden="true"></div>
+        <div class="skeleton-row detail-skeleton__stats" aria-hidden="true">
+          @for (i of [0, 1, 2, 3]; track i) {
+            <div class="skeleton skeleton-block--md detail-skeleton__stat"></div>
+          }
+        </div>
+        <div class="skeleton skeleton-block detail-skeleton__chart" aria-hidden="true"></div>
+      </div>
     } @else {
       <div class="empty-state-centered">
         <div class="hero-content glass">

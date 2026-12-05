@@ -16,7 +16,8 @@ export class OAuthClientService {
   private apiUrl = `${environment.apiUrl}/api/oauth/clients`;
   private readonly http = inject(HttpClient);
 
-  private clientsSubject = new BehaviorSubject<OAuthClientItem[]>([]);
+  /** Null until the first load settles. */
+  private clientsSubject = new BehaviorSubject<OAuthClientItem[] | null>(null);
   clients$ = this.clientsSubject.asObservable();
 
   loadClients(): void {
