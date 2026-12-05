@@ -285,12 +285,9 @@ management:
       enabled: false
     mongodb:
       enabled: true
-  # No endpoint serves metrics (see exposure above) and nothing scrapes them: don't record any.
-  # Re-enable with a registry (e.g. micrometer-registry-prometheus) once a scraper exists.
-  defaults:
-    metrics:
-      export:
-        enabled: false
+  # No endpoint serves metrics (see exposure above) and nothing scrapes them, so Micrometer's
+  # metrics/observation auto-configuration is excluded in pom.xml (spring-boot-starter-actuator).
+  # To add metrics, remove that exclusion and add a registry (e.g. micrometer-registry-prometheus).
 
 auth:
   mobile:
