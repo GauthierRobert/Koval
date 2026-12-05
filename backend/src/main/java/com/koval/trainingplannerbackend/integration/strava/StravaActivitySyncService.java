@@ -32,19 +32,22 @@ public class StravaActivitySyncService {
     private final SessionFitFileService fitFileService;
     private final UserRepository userRepository;
     private final FitFileStore fitFileStore;
+    private final StravaUploadService uploadService;
 
     public StravaActivitySyncService(StravaApiClient stravaApiClient,
                                      CompletedSessionRepository sessionRepository,
                                      SessionService sessionService,
                                      SessionFitFileService fitFileService,
                                      UserRepository userRepository,
-                                     FitFileStore fitFileStore) {
+                                     FitFileStore fitFileStore,
+                                     StravaUploadService uploadService) {
         this.stravaApiClient = stravaApiClient;
         this.sessionRepository = sessionRepository;
         this.sessionService = sessionService;
         this.fitFileService = fitFileService;
         this.userRepository = userRepository;
         this.fitFileStore = fitFileStore;
+        this.uploadService = uploadService;
     }
 
     private static final int MAX_LOOKBACK_DAYS = 90;
@@ -91,8 +94,15 @@ public class StravaActivitySyncService {
         for (Map<String, Object> activity : activities) {
             String stravaId = String.valueOf(activity.get("id"));
 
-            if (existingIds.contains(stravaId)) {
+            if (existingIds.contains(stravaId) || uploadService.claimUploadedActivity(userId, activity)) {
+                // Already in the history, or a ride Koval uploaded to Strava itself.
                 skippedDuplicates++;
+                continue;
+            }
+            if (sessionRepository.existsByStravaActivityId(stravaId)) {
+                // Unique index on stravaActivityId: another account already holds this activity.
+                log.warn("Strava activity {} is already attached to another account — skipping", stravaId);
+                skippedErrors++;
                 continue;
             }
 
@@ -123,7 +133,7 @@ public class StravaActivitySyncService {
 
                 importedSessions.add(saved);
             } catch (RuntimeException e) {
-                log.warn("Failed to import Strava activity {}: {}", stravaId, e.getMessage());
+                log.warn("Failed to import Strava activity {} for user {}", stravaId, userId, e);
                 skippedErrors++;
             }
         }
@@ -162,6 +172,11 @@ public class StravaActivitySyncService {
         // activities: only import an activity that this user's Strava athlete actually owns.
         if (!isOwnedBy(activity, user)) {
             log.warn("Strava activity {} does not belong to athlete {} — skipping", stravaActivityId, user.getStravaId());
+            return;
+        }
+        if (uploadService.claimUploadedActivity(user.getId(), activity)) {
+            // A home-trainer ride Koval uploaded: linked to its session instead of imported twice.
+            log.debug("Strava activity {} was uploaded by Koval, linked to its session", stravaActivityId);
             return;
         }
         if (sessionRepository.existsByStravaActivityId(stravaActivityId)) {

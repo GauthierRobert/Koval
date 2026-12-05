@@ -17,6 +17,10 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.http.MediaType;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -28,6 +32,7 @@ public class StravaApiClient {
 
     private static final Logger log = LoggerFactory.getLogger(StravaApiClient.class);
     private static final String ACTIVITIES_URL = "https://www.strava.com/api/v3/athlete/activities";
+    private static final String UPLOADS_URL = "https://www.strava.com/api/v3/uploads";
     private static final int PAGE_SIZE = 200;
     private static final long TOKEN_EXPIRY_BUFFER_SECONDS = 60;
 
@@ -139,6 +144,57 @@ public class StravaApiClient {
         } catch (RestClientException e) {
             log.warn("Failed to fetch laps for activity {}: {}", activityId, e.getMessage());
             return List.of();
+        }
+    }
+
+    /**
+     * Uploads a FIT file as a new activity on the user's Strava account (needs the
+     * {@code activity:write} scope). Returns Strava's upload status: {@code id},
+     * {@code status}, {@code error} and, once processed, {@code activity_id}.
+     * Throws {@link HttpClientErrorException} on 4xx (401/403: write permission missing).
+     */
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> uploadFit(User user, byte[] fit, String name, String description,
+                                         String externalId, boolean trainer) {
+        String token = ensureValidToken(user);
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(token);
+        headers.setContentType(MediaType.MULTIPART_FORM_DATA);
+
+        MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
+        body.add("file", new ByteArrayResource(fit) {
+            @Override
+            public String getFilename() {
+                return externalId;
+            }
+        });
+        body.add("data_type", "fit");
+        body.add("external_id", externalId);
+        if (name != null && !name.isBlank()) body.add("name", name);
+        if (description != null) body.add("description", description);
+        if (trainer) body.add("trainer", "1");
+
+        try {
+            ResponseEntity<Map> response = restTemplate.postForEntity(
+                    UPLOADS_URL, new HttpEntity<>(body, headers), Map.class);
+            return response.getBody() != null ? response.getBody() : Map.of();
+        } catch (HttpClientErrorException.TooManyRequests e) {
+            throw new RateLimitException("Strava API rate limit exceeded");
+        }
+    }
+
+    /** Current status of an upload started with {@link #uploadFit}. */
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> fetchUpload(User user, String uploadId) {
+        String token = ensureValidToken(user);
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(token);
+        try {
+            ResponseEntity<Map> response = restTemplate.exchange(
+                    UPLOADS_URL + "/" + uploadId, HttpMethod.GET, new HttpEntity<>(headers), Map.class);
+            return response.getBody() != null ? response.getBody() : Map.of();
+        } catch (HttpClientErrorException.TooManyRequests e) {
+            throw new RateLimitException("Strava API rate limit exceeded");
         }
     }
 

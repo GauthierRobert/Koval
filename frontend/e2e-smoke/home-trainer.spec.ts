@@ -67,6 +67,8 @@ test.describe('home trainer (virtual FTMS trainer over Web Bluetooth)', () => {
     const first = await probe(page);
     expect(first.ergTarget).toBeGreaterThanOrEqual(115);
     expect(first.ergTarget).toBeLessThan(140);
+    // Cycling rides open on the grandma ride; the numbers live in the data view.
+    await page.getByRole('button', { name: 'Data', exact: true }).click();
     await expect(page.locator('.live-value').first()).not.toHaveText(/^\s*0\s*$/);
 
     // Radio dropout: the app reconnects, takes control again and restores the target.
@@ -89,6 +91,8 @@ test.describe('home trainer (virtual FTMS trainer over Web Bluetooth)', () => {
     expect(body.totalDurationSeconds).toBeGreaterThanOrEqual(5);
     expect(body.avgPower).toBeGreaterThan(60); // ~120 W, minus the seconds lost to the dropout
     await expect(page.getByText('Saved to your history')).toBeVisible();
+    // Strava is linked in the fixtures: the saved ride is uploaded there too.
+    await expect(page.getByText('Sent to Strava')).toBeVisible();
     // The load is released once the ride is over.
     await expect.poll(async () => (await probe(page)).mode).toBe('sim');
     expect(problems.errors).toEqual([]);
