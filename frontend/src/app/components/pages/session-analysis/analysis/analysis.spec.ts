@@ -99,7 +99,13 @@ describe('decoupling', () => {
     expect(d.level).not.toBe('good');
     expect(d.warmupSec).toBe(360);
     expect(d.points.length).toBeGreaterThan(5);
-    expect(d.points[0].relPct).toBeGreaterThan(d.points[d.points.length - 1].relPct);
+    const first = d.points[0];
+    const last = d.points[d.points.length - 1];
+    // Output stays flat while heart rate climbs: the gap between the two lines opens up.
+    expect(Math.abs(last.outputPct - 100)).toBeLessThan(0.5);
+    expect(last.hrPct - last.outputPct).toBeGreaterThan(first.hrPct - first.outputPct + 5);
+    expect(d.splitSec).toBeGreaterThan(d.warmupSec);
+    expect(d.endSec).toBe(3599);
   });
 
   it('needs 20 minutes of steady data and a power meter on the bike', () => {

@@ -9,12 +9,22 @@ export interface DecouplingHalf {
   ef: number;
 }
 
-/** Efficiency factor over a short chunk of the steady part, for the drift chart. */
-export interface EfficiencyPoint {
+/**
+ * Output and heart rate around a short chunk of the steady part, for the drift chart. Both are
+ * also given relative to their first-half average, so they start together at 100 % and a heart
+ * rate rising above the output line is the drift itself.
+ */
+export interface DriftPoint {
   /** Chunk midpoint, elapsed seconds. */
   sec: number;
-  /** Efficiency relative to the first half's, in % (100 = unchanged). */
-  relPct: number;
+  /** Average power (W) for cycling, average speed (m/s) for running. */
+  output: number;
+  /** Average heart rate (bpm). */
+  hr: number;
+  /** Output relative to the first half's average, in % (100 = unchanged). */
+  outputPct: number;
+  /** Heart rate relative to the first half's average, in % (100 = unchanged). */
+  hrPct: number;
 }
 
 export type DecouplingLevel = 'good' | 'moderate' | 'high';
@@ -28,13 +38,20 @@ export interface DecouplingAnalysis {
   level: DecouplingLevel;
   /** Elapsed seconds dropped at the start as warm-up. */
   warmupSec: number;
-  points: EfficiencyPoint[];
+  /** Elapsed second where the second half starts. */
+  splitSec: number;
+  /** Elapsed second of the last steady record. */
+  endSec: number;
+  points: DriftPoint[];
 }
 
 const MIN_STEADY_SEC = 20 * 60;
 const WARMUP_FRACTION = 0.1;
 const WARMUP_CAP_SEC = 10 * 60;
-const CHUNK_SEC = 5 * 60;
+/** Drift-chart chunks: about this many over the steady part, 2 to 5 minutes each. */
+const DRIFT_POINTS = 24;
+const MIN_CHUNK_SEC = 2 * 60;
+const MAX_CHUNK_SEC = 5 * 60;
 const NP_WINDOW = 30;
 
 export function decouplingLevel(pct: number): DecouplingLevel {
@@ -69,22 +86,15 @@ export function computeDecouplingAnalysis(
 
   const mid = steady[0].timestamp + span / 2;
   const splitAt = steady.findIndex((r) => r.timestamp >= mid);
-  const first = half(steady.slice(0, splitAt), usePower);
+  const firstHalf = steady.slice(0, splitAt);
+  const first = half(firstHalf, usePower);
   const second = half(steady.slice(splitAt), usePower);
   if (!first || !second || first.ef <= 0) return null;
 
   const pct = ((first.ef - second.ef) / first.ef) * 100;
-  const points: EfficiencyPoint[] = [];
-  for (
-    let start = steady[0].timestamp;
-    start < steady[steady.length - 1].timestamp;
-    start += CHUNK_SEC
-  ) {
-    const chunk = steady.filter((r) => r.timestamp >= start && r.timestamp < start + CHUNK_SEC);
-    if (chunk.length < CHUNK_SEC / 4) continue;
-    const c = half(chunk, usePower, false);
-    if (c) points.push({ sec: start - t0 + CHUNK_SEC / 2, relPct: (c.ef / first.ef) * 100 });
-  }
+  const output = (r: FitRecord) => (usePower ? r.power : r.speed);
+  const baseOutput = firstHalf.reduce((a, r) => a + output(r), 0) / firstHalf.length;
+  const points = driftPoints(steady, t0, span, output, baseOutput, first.hr);
 
   return {
     usePower,
@@ -93,11 +103,69 @@ export function computeDecouplingAnalysis(
     pct: Math.round(pct * 10) / 10,
     level: decouplingLevel(pct),
     warmupSec: Math.round(warmupSec),
+    splitSec: mid - t0,
+    endSec: steady[steady.length - 1].timestamp - t0,
     points,
   };
 }
 
-function half(slice: FitRecord[], usePower: boolean, normalized = true): DecouplingHalf | null {
+/**
+ * Averages over consecutive chunks of the steady part, lightly smoothed; sparse chunks (pauses)
+ * are skipped.
+ */
+function driftPoints(
+  steady: FitRecord[],
+  t0: number,
+  span: number,
+  output: (r: FitRecord) => number,
+  baseOutput: number,
+  baseHr: number,
+): DriftPoint[] {
+  const chunk = Math.min(
+    MAX_CHUNK_SEC,
+    Math.max(MIN_CHUNK_SEC, Math.round(span / DRIFT_POINTS / 30) * 30),
+  );
+  const raw: { sec: number; output: number; hr: number }[] = [];
+  let start = steady[0].timestamp;
+  let sumOut = 0;
+  let sumHr = 0;
+  let n = 0;
+  let from = 0;
+  let to = 0;
+  const flush = () => {
+    if (n >= chunk / 4) raw.push({ sec: (from + to) / 2 - t0, output: sumOut / n, hr: sumHr / n });
+    sumOut = sumHr = n = 0;
+  };
+  for (const r of steady) {
+    if (r.timestamp >= start + chunk) {
+      flush();
+      start += Math.floor((r.timestamp - start) / chunk) * chunk;
+    }
+    if (!n) from = r.timestamp;
+    to = r.timestamp;
+    sumOut += output(r);
+    sumHr += r.heartRate;
+    n++;
+  }
+  flush();
+  if (baseOutput <= 0 || baseHr <= 0) return [];
+
+  // Centred 3-chunk average: intervals and the heart rate's lag behind them stop hiding the trend.
+  return raw.map((p, i) => {
+    const near = raw.slice(Math.max(0, i - 1), i + 2);
+    const out = near.reduce((a, q) => a + q.output, 0) / near.length;
+    const hr = near.reduce((a, q) => a + q.hr, 0) / near.length;
+    return {
+      sec: p.sec,
+      output: out,
+      hr,
+      outputPct: (out / baseOutput) * 100,
+      hrPct: (hr / baseHr) * 100,
+    };
+  });
+}
+
+function half(slice: FitRecord[], usePower: boolean): DecouplingHalf | null {
   if (!slice.length) return null;
   let hr = 0;
   let speed = 0;
@@ -106,11 +174,7 @@ function half(slice: FitRecord[], usePower: boolean, normalized = true): Decoupl
     speed += r.speed;
   }
   hr /= slice.length;
-  const output = usePower
-    ? normalized
-      ? normalizedPower(slice.map((r) => r.power))
-      : slice.reduce((a, r) => a + r.power, 0) / slice.length
-    : speed / slice.length;
+  const output = usePower ? normalizedPower(slice.map((r) => r.power)) : speed / slice.length;
   if (hr <= 0 || output <= 0) return null;
   return { output, hr, ef: output / hr };
 }

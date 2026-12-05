@@ -1,9 +1,29 @@
 :host {
   display: block;
   min-width: 0;
+  container: endurance-panel / inline-size;
 }
 
 /* ── Decoupling ──────────────────────────────────────────── */
+
+/* Summary above the drift chart; side by side once the panel is wide enough. */
+.decoupling-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-md);
+}
+
+.summary {
+  min-width: 0;
+}
+
+@container endurance-panel (min-width: 1000px) {
+  .decoupling-body {
+    grid-template-columns: minmax(280px, 2fr) minmax(0, 3fr);
+    gap: var(--space-xl);
+    align-items: start;
+  }
+}
 
 .verdict {
   display: flex;
@@ -68,16 +88,17 @@
   color: var(--text-muted);
 }
 
+/* Rows share the table's columns (subgrid), so values line up and fit their content. */
 .halves {
-  display: flex;
-  flex-direction: column;
-  margin-bottom: var(--space-md);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(3, max-content);
+  column-gap: var(--space-md);
 }
 
 .h-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) repeat(2, minmax(84px, 120px));
-  gap: var(--space-sm);
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
   min-height: 36px;
   border-top: 1px solid var(--glass-border);
@@ -88,6 +109,14 @@
 .h-row > :not(:first-child) {
   text-align: right;
   font-weight: 600;
+}
+
+.h-row .delta {
+  color: var(--text-muted);
+}
+
+.h-row .delta.up {
+  color: var(--an-hr);
 }
 
 .h-row [role='rowheader'] {
@@ -103,59 +132,6 @@
 
 .h-row.head > :not(:first-child) {
   font-weight: 500;
-}
-
-.chart-title {
-  margin: var(--space-md) 0 var(--space-sm);
-  font-size: var(--text-sm);
-  font-weight: 600;
-}
-
-.box {
-  width: 100%;
-}
-
-svg {
-  display: block;
-  overflow: visible;
-}
-
-.grid {
-  stroke: var(--overlay-10);
-}
-
-.tick {
-  fill: var(--text-dim);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-}
-
-.band {
-  fill: color-mix(in srgb, var(--success-color) 8%, transparent);
-}
-
-.ref {
-  stroke: var(--text-muted);
-  stroke-dasharray: 4 4;
-}
-
-.drift {
-  fill: none;
-  stroke: var(--an-hr);
-  stroke-width: 2;
-  stroke-linejoin: round;
-}
-
-.drift-dot {
-  fill: var(--an-hr);
-  stroke: var(--surface-color);
-  stroke-width: 2;
-}
-
-.hint {
-  margin: var(--space-sm) 0 0;
-  font-size: var(--text-xs);
-  color: var(--text-dim);
 }
 
 /* ── Cadence ─────────────────────────────────────────────── */
