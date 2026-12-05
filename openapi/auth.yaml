@@ -281,6 +281,7 @@ paths:
     patch:
       operationId: updateZoneReference
       summary: Update a custom zone reference value
+      description: The zone system must be a CUSTOM one the caller can access (owned, from a coach, or from a club coach).
       requestBody:
         required: true
         content:
@@ -293,9 +294,16 @@ paths:
                   type: string
                 value:
                   type: integer
+                  minimum: 1
       responses:
         "200":
           description: Updated
+        "400":
+          description: Value not positive, or the zone system is not a CUSTOM one
+        "403":
+          description: Zone system not accessible to the caller
+        "404":
+          description: Zone system not found
 
   /api/auth/onboarding:
     post:
@@ -403,6 +411,12 @@ components:
     SettingsRequest:
       type: object
       properties:
+        customZoneReferenceValues:
+          type: object
+          description: Custom zone reference values keyed by zone system id, merged into the saved ones. A null value removes that entry; other values must be positive.
+          additionalProperties:
+            type: integer
+            nullable: true
         ftp:
           type: integer
         weightKg:

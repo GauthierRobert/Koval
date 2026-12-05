@@ -1,5 +1,7 @@
 import { expect, expectNoHorizontalOverflow, resetMockApi, test } from './fixtures';
 
+const MOCK_API = process.env['MOCK_API_URL'] ?? 'http://localhost:8080';
+
 test.describe('workout library', () => {
   test.beforeEach(() => resetMockApi());
 
@@ -599,6 +601,58 @@ test.describe('form, power and thresholds', () => {
     await pace.blur();
     await expect(pace).toHaveAttribute('aria-invalid', 'true');
     await expect(page.getByText('Type the pace as minutes:seconds')).toBeVisible();
+    expect(problems.errors).toEqual([]);
+  });
+});
+
+test.describe('custom zone references', () => {
+  test.beforeEach(() => resetMockApi());
+
+  test('a custom reference drives its zone system and can be cleared', async ({
+    page,
+    problems,
+  }) => {
+    await page.goto('/thresholds');
+    const field = page.locator('#ref-custom-z-cp');
+    await expect(field).toHaveValue('250');
+
+    // The zones of the custom system are computed from the athlete's own value.
+    await page.getByTestId('zone-system-select').selectOption('z-cp');
+    const rows = page.getByTestId('zone-row');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(1)).toContainText('228–263 W');
+
+    // Typing updates the ranges live, before saving.
+    await field.fill('300');
+    await expect(rows.nth(1)).toContainText('273–315 W');
+
+    // Clearing sends null, which removes the stored value.
+    await field.fill('');
+    await expect(rows.nth(1)).toContainText('—');
+    const bar = page.getByTestId('thresholds-save-bar');
+    await bar.getByRole('button', { name: 'Save' }).click();
+    await expect(bar).toBeHidden();
+    const sent = await (await fetch(`${MOCK_API}/__mock/last-settings`)).json();
+    expect(sent.customZoneReferenceValues).toEqual({ 'z-cp': null });
+    await page.reload();
+    await expect(page.locator('#ref-custom-z-cp')).toHaveValue('');
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('a custom pace reference is typed as min:ss', async ({ page, problems }) => {
+    await page.goto('/thresholds');
+    await page.getByRole('button', { name: 'Run' }).click();
+    const field = page.locator('#ref-custom-z-trail');
+    await field.fill('5:00');
+    await field.blur();
+    await page.getByTestId('zone-system-select').selectOption('z-trail');
+    // Hard = 81–105 % of the reference speed: 6:10–4:46 /km for a 5:00 /km reference.
+    await expect(page.getByTestId('zone-row').nth(1)).toContainText('6:10–4:46 /km');
+    const bar = page.getByTestId('thresholds-save-bar');
+    await bar.getByRole('button', { name: 'Save' }).click();
+    await expect(bar).toBeHidden();
+    const sent = await (await fetch(`${MOCK_API}/__mock/last-settings`)).json();
+    expect(sent.customZoneReferenceValues).toEqual({ 'z-cp': 250, 'z-trail': 300 });
     expect(problems.errors).toEqual([]);
   });
 });

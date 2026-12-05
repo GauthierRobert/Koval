@@ -28,6 +28,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ZoneSystem"
+        "400":
+          description: Invalid zone system (missing name, sport, reference type or zones, a zone without label, or bounds with low < 0 or high < low)
         "403":
           description: Not a coach
 
@@ -80,15 +82,21 @@ paths:
               $ref: "#/components/schemas/ZoneSystem"
       responses:
         "200":
-          description: Updated
+          description: Updated. Setting defaultForSport unsets the previous default of the same sport.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ZoneSystem"
+        "400":
+          description: Invalid zone system
+        "403":
+          description: Not the owner
+        "404":
+          description: Zone system not found
 
     delete:
       operationId: deleteZoneSystem
-      summary: Delete a zone system
+      summary: Delete a zone system (also removes users' custom reference values for it)
       parameters:
         - name: id
           in: path
@@ -98,6 +106,10 @@ paths:
       responses:
         "204":
           description: Deleted
+        "403":
+          description: Not the owner
+        "404":
+          description: Zone system not found
 
   /api/zones/coach/{id}/default:
     put:
@@ -121,11 +133,15 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ZoneSystem"
+        "403":
+          description: Not the owner
+        "404":
+          description: Zone system not found
 
   /api/zones/my-zones:
     get:
       operationId: getMyZoneSystems
-      summary: Get all zone systems accessible to the current user (own + coach's)
+      summary: Get all zone systems accessible to the current user (own, their coaches', and the coaches/owners of clubs they are an active member of)
       responses:
         "200":
           description: Zone systems

@@ -74,8 +74,7 @@ class McpContextToolsTest {
                 .thenReturn(List.of());
         when(scheduledWorkoutService.getAthleteSchedule(any(), any(), any())).thenReturn(List.of());
         when(planService.listPlans(any())).thenReturn(List.of());
-        when(zoneSystemService.getZoneSystemsForCoach(any())).thenReturn(List.of());
-        when(zoneSystemService.getZoneSystemsForAthlete(any())).thenReturn(List.of());
+        when(zoneSystemService.getAccessibleZoneSystems(any())).thenReturn(List.of());
     }
 
     @AfterEach
@@ -115,13 +114,13 @@ class McpContextToolsTest {
     }
 
     @Test
-    void foldsInZoneSystems_dedupedWithFullBoundsAndDefaultFlag() {
+    void foldsInZoneSystems_withFullBoundsAndDefaultFlag() {
         authenticateAs("ath-1", "ATHLETE");
         when(userService.getUserById("ath-1")).thenReturn(user("ath-1", UserRole.ATHLETE));
         when(contextService.getAthleteSelfContext("ath-1")).thenReturn(Optional.empty());
-        // Same system reachable as both owned and coach-provided — must appear once, owned wins.
-        when(zoneSystemService.getZoneSystemsForCoach("ath-1")).thenReturn(List.of(cyclingDefault()));
-        when(zoneSystemService.getZoneSystemsForAthlete("ath-1")).thenReturn(List.of(cyclingDefault()));
+        // Deduplication across owned / coach / club systems is ZoneSystemService's job
+        // (covered by ZoneSharingIntegrationTest); the context folds in its list as is.
+        when(zoneSystemService.getAccessibleZoneSystems("ath-1")).thenReturn(List.of(cyclingDefault()));
 
         var payload = tools.getAthleteContext(null);
 
