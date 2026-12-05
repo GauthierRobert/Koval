@@ -20,7 +20,7 @@ Monorepo layout:
 - `frontend/` — Angular 22 (standalone components, lazy routes), TypeScript 6.0, RxJS, Vitest, Playwright. Node 24 (pinned via Volta in `frontend/package.json`). i18n uses `@ngx-translate` 18: import the standalone `TranslatePipe` (there is no `TranslateModule`), and `TranslateService.currentLang` is a signal (use `getCurrentLang()` for a plain value).
 - `skills/` — End-user skill markdown bundles distributed alongside the MCP connector (NOT developer skills).
 - `openapi/` — Per-domain OpenAPI specs (auth, ai, clubs, coach, coros, garmin, goals, groups, notifications, pacing, plans, races, schedule, sessions, strava, suunto, trainings, zones).
-- `docs/` — Design notes (club gazette plan, local GCS setup).
+- `docs/` — Design notes (club gazette plan, local GCS setup, `integrations-sync.md`: how each connected app syncs activities and planned workouts).
 - `.claude/skills/` — Developer skills enforced when editing code in this repo (see "Required Skills" below).
 
 ## Required Skills

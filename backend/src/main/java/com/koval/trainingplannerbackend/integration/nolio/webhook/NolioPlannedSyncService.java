@@ -9,6 +9,10 @@ import com.koval.trainingplannerbackend.integration.nolio.NolioObjects;
 import com.koval.trainingplannerbackend.integration.nolio.write.NolioApiClient;
 import com.koval.trainingplannerbackend.integration.nolio.write.NolioOAuthService;
 import com.koval.trainingplannerbackend.integration.nolio.write.NolioSyncStatus;
+import com.koval.trainingplannerbackend.integration.nolio.write.NolioWorkoutSyncProvider;
+import com.koval.trainingplannerbackend.integration.sync.WorkoutSyncRecord;
+import com.koval.trainingplannerbackend.integration.sync.WorkoutSyncRecordRepository;
+import com.koval.trainingplannerbackend.integration.sync.WorkoutSyncStatus;
 import com.koval.trainingplannerbackend.training.TrainingRepository;
 import com.koval.trainingplannerbackend.training.model.Training;
 import org.slf4j.Logger;
@@ -26,8 +30,13 @@ import java.util.Optional;
  * a Nolio-native planned training is imported as a {@link Training} plus a
  * {@link ScheduledWorkout} on the planned date; edits and deletions in Nolio follow through.
  *
- * Echo handling: our own pushes come back as events too. They are recognised by
- * {@code nolioRemoteId}, set from the {@code ptrn_} id the create call returned, and skipped.
+ * Echo handling: our own pushes come back as events too, and are skipped. They are recognised by
+ * the {@code ptrn_} id the create call returned: kept on the {@link WorkoutSyncRecord} for the
+ * calendar auto-sync, and in {@code Training.nolioRemoteId} for a manual "Push to Nolio". Koval
+ * stays the source of truth for what it pushed: an edit made in Nolio to such a workout is not
+ * copied back, and deleting it in Nolio only drops the link (a later change in Koval re-creates it).
+ * The webhook dispatcher delays {@code created} events a little, so the record of a push that is
+ * still in flight is saved before its echo is looked up.
  */
 @Service
 public class NolioPlannedSyncService {
@@ -39,22 +48,31 @@ public class NolioPlannedSyncService {
     private final NolioPlannedTrainingImportMapper mapper;
     private final TrainingRepository trainingRepository;
     private final ScheduledWorkoutRepository scheduledWorkoutRepository;
+    private final WorkoutSyncRecordRepository syncRecordRepository;
 
     public NolioPlannedSyncService(UserRepository userRepository,
                                    NolioApiClient apiClient,
                                    NolioPlannedTrainingImportMapper mapper,
                                    TrainingRepository trainingRepository,
-                                   ScheduledWorkoutRepository scheduledWorkoutRepository) {
+                                   ScheduledWorkoutRepository scheduledWorkoutRepository,
+                                   WorkoutSyncRecordRepository syncRecordRepository) {
         this.userRepository = userRepository;
         this.apiClient = apiClient;
         this.mapper = mapper;
         this.trainingRepository = trainingRepository;
         this.scheduledWorkoutRepository = scheduledWorkoutRepository;
+        this.syncRecordRepository = syncRecordRepository;
     }
 
     void handle(NolioWebhookEvent event) {
         String remoteId = event.objectId();
         if (remoteId == null) return;
+        Optional<WorkoutSyncRecord> pushed = calendarPush(remoteId, event);
+        if (pushed.isPresent()) {
+            if (event.isDeletion()) onPushedCopyDeleted(pushed.get());
+            else log.debug("Skipping echo of our calendar push {}", remoteId);
+            return;
+        }
         if (event.isDeletion()) {
             for (Training training : trainingRepository.findByNolioRemoteId(remoteId)) {
                 if (!event.concerns(training.getCreatedBy())) continue;
@@ -79,6 +97,21 @@ public class NolioPlannedSyncService {
             }
             upsertImported(user, event.object(), remoteId, known.orElse(null));
         }
+    }
+
+    /** The calendar auto-sync record that created {@code remoteId}, if it was ours. */
+    private Optional<WorkoutSyncRecord> calendarPush(String remoteId, NolioWebhookEvent event) {
+        return syncRecordRepository.findFirstByProviderIdAndExternalRef(NolioWorkoutSyncProvider.PROVIDER_ID, remoteId)
+                .filter(record -> event.concerns(record.getAthleteId()));
+    }
+
+    /** The athlete removed our pushed copy in Nolio: forget its id so a later change re-creates it. */
+    private void onPushedCopyDeleted(WorkoutSyncRecord record) {
+        record.setExternalRef(null);
+        record.setStatus(WorkoutSyncStatus.DELETED);
+        record.setNextRetryAt(null);
+        syncRecordRepository.save(record);
+        log.info("Nolio-side delete of calendar push {}/{}: sync link cleared", record.getSourceType(), record.getSourceId());
     }
 
     private static boolean isPushedByUs(Training training) {

@@ -13,12 +13,14 @@ import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundExcept
 import com.koval.trainingplannerbackend.training.group.Group;
 import com.koval.trainingplannerbackend.training.group.GroupRepository;
 import com.koval.trainingplannerbackend.integration.nolio.write.NolioPushService;
+import com.koval.trainingplannerbackend.integration.sync.events.TrainingContentChangedEvent;
 import com.koval.trainingplannerbackend.integration.nolio.write.NolioSyncStatus;
 import com.koval.trainingplannerbackend.integration.zwift.ZwiftWorkoutService;
 import com.koval.trainingplannerbackend.training.metrics.TrainingMetricsService;
 import com.koval.trainingplannerbackend.training.model.Training;
 import com.koval.trainingplannerbackend.training.zone.ZoneSystem;
 import com.koval.trainingplannerbackend.training.zone.ZoneSystemService;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -50,6 +52,7 @@ public class TrainingService {
     private final ClubMembershipRepository membershipRepository;
     private final ZwiftWorkoutService zwiftWorkoutService;
     private final NolioPushService nolioPushService;
+    private final ApplicationEventPublisher eventPublisher;
     private final UserService userService;
     private final ObjectMapper objectMapper;
     private final WorkoutBlockStandardizer blockStandardizer;
@@ -67,7 +70,8 @@ public class TrainingService {
                            WorkoutBlockStandardizer blockStandardizer,
                            GroupRepository groupRepository,
                            ClubGroupRepository clubGroupRepository,
-                           ZoneSystemService zoneSystemService) {
+                           ZoneSystemService zoneSystemService,
+                           ApplicationEventPublisher eventPublisher) {
         this.trainingRepository = trainingRepository;
         this.metricsService = metricsService;
         this.membershipRepository = membershipRepository;
@@ -79,6 +83,7 @@ public class TrainingService {
         this.groupRepository = groupRepository;
         this.clubGroupRepository = clubGroupRepository;
         this.zoneSystemService = zoneSystemService;
+        this.eventPublisher = eventPublisher;
     }
 
     /**
@@ -126,7 +131,6 @@ public class TrainingService {
         training.setBlocks(blockStandardizer.standardize(training.getBlocks(), zoneSystem));
         Training saved = trainingRepository.save(training);
         zwiftWorkoutService.autoSyncIfEnabled(userId, saved);
-        nolioPushService.autoSyncIfEnabled(userId, saved);
         return saved;
     }
 
@@ -163,7 +167,8 @@ public class TrainingService {
 
         metricsService.calculateTrainingMetrics(training, training.getCreatedBy());
         Training saved = trainingRepository.save(training);
-        nolioPushService.autoSyncIfEnabled(saved.getCreatedBy(), saved);
+        // Copies already pushed to athletes' calendars (Garmin, Suunto, Nolio) are refreshed.
+        eventPublisher.publishEvent(new TrainingContentChangedEvent(saved.getId()));
         return saved;
     }
 

@@ -149,6 +149,7 @@
             @if (apps.nolio.state === 'connected') {
               <app-connected-app-switch
                 labelKey="SETTINGS.NOLIO_AUTO_SYNC_WORKOUTS"
+                hintKey="SETTINGS.NOLIO_AUTO_SYNC_HINT"
                 [checked]="!!user.nolioAutoSyncWorkouts"
                 [busy]="savingSwitch() === 'nolioAutoSync'"
                 (toggled)="toggleNolioAutoSync($event)"

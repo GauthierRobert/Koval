@@ -8,6 +8,7 @@ import com.koval.trainingplannerbackend.auth.UserRepository;
 import com.koval.trainingplannerbackend.auth.UserResponseMapper;
 import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
 import com.koval.trainingplannerbackend.config.exceptions.ValidationException;
+import com.koval.trainingplannerbackend.integration.sync.WorkoutSyncDispatcher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
@@ -47,19 +48,22 @@ public class SuuntoIntegrationController {
     private final UserRepository userRepository;
     private final UserResponseMapper userResponseMapper;
     private final OAuthStateSigner stateSigner;
+    private final WorkoutSyncDispatcher workoutSyncDispatcher;
 
     public SuuntoIntegrationController(SuuntoOAuthService oauthService,
                                         SuuntoActivitySyncService syncService,
                                         AccountLinkingService accountLinkingService,
                                         UserRepository userRepository,
                                         UserResponseMapper userResponseMapper,
-                                        OAuthStateSigner stateSigner) {
+                                        OAuthStateSigner stateSigner,
+                                        WorkoutSyncDispatcher workoutSyncDispatcher) {
         this.oauthService = oauthService;
         this.syncService = syncService;
         this.accountLinkingService = accountLinkingService;
         this.userRepository = userRepository;
         this.userResponseMapper = userResponseMapper;
         this.stateSigner = stateSigner;
+        this.workoutSyncDispatcher = workoutSyncDispatcher;
     }
 
     @GetMapping("/auth")
@@ -114,8 +118,11 @@ public class SuuntoIntegrationController {
             return ResponseEntity.badRequest()
                     .body(Map.of("error", "Suunto is not connected for this user"));
         }
+        boolean switchedOn = enabled && !Boolean.TRUE.equals(user.getSuuntoAutoPushWorkouts());
         user.setSuuntoAutoPushWorkouts(enabled);
         userRepository.save(user);
+        // Push the coming weeks at once instead of waiting for each workout to change.
+        if (switchedOn) workoutSyncDispatcher.syncUpcomingAsync(userId, SuuntoWorkoutSyncProvider.PROVIDER_ID);
         return ResponseEntity.ok(userResponseMapper.userToMap(user));
     }
 }

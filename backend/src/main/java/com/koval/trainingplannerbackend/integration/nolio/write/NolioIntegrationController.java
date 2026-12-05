@@ -7,6 +7,7 @@ import com.koval.trainingplannerbackend.auth.UserRepository;
 import com.koval.trainingplannerbackend.auth.UserService;
 import com.koval.trainingplannerbackend.config.exceptions.ValidationException;
 import com.koval.trainingplannerbackend.integration.nolio.NolioConnectionService;
+import com.koval.trainingplannerbackend.integration.sync.WorkoutSyncDispatcher;
 import com.koval.trainingplannerbackend.training.model.Training;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -34,17 +35,20 @@ public class NolioIntegrationController {
     private final UserService userService;
     private final UserRepository userRepository;
     private final OAuthStateSigner stateSigner;
+    private final WorkoutSyncDispatcher workoutSyncDispatcher;
 
     public NolioIntegrationController(NolioConnectionService connectionService,
                                       NolioPushService pushService,
                                       UserService userService,
                                       UserRepository userRepository,
-                                      OAuthStateSigner stateSigner) {
+                                      OAuthStateSigner stateSigner,
+                                      WorkoutSyncDispatcher workoutSyncDispatcher) {
         this.connectionService = connectionService;
         this.pushService = pushService;
         this.userService = userService;
         this.userRepository = userRepository;
         this.stateSigner = stateSigner;
+        this.workoutSyncDispatcher = workoutSyncDispatcher;
     }
 
     @GetMapping("/authorize")
@@ -83,12 +87,21 @@ public class NolioIntegrationController {
         return pushService.push(SecurityUtils.getCurrentUserId(), trainingId);
     }
 
+    /**
+     * {@code autoSyncWorkouts}: put the workouts of the athlete's Koval calendar on their Nolio
+     * calendar. Switching it on pushes the next four weeks at once.
+     */
     @PatchMapping("/settings")
     public ResponseEntity<Map<String, Object>> updateSettings(@RequestBody Map<String, Object> body) {
         User user = userService.getUserById(SecurityUtils.getCurrentUserId());
         if (body.get("autoSyncWorkouts") instanceof Boolean flag) {
+            if (flag && !NolioOAuthService.isConnected(user)) {
+                throw new ValidationException("Connect Nolio first.", "NOLIO_NOT_CONNECTED");
+            }
+            boolean switchedOn = flag && !Boolean.TRUE.equals(user.getNolioAutoSyncWorkouts());
             user.setNolioAutoSyncWorkouts(flag);
             userRepository.save(user);
+            if (switchedOn) workoutSyncDispatcher.syncUpcomingAsync(user.getId(), NolioWorkoutSyncProvider.PROVIDER_ID);
         }
         return ResponseEntity.ok(Map.of("nolioAutoSyncWorkouts", Boolean.TRUE.equals(user.getNolioAutoSyncWorkouts())));
     }

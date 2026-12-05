@@ -7,7 +7,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
-import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -51,11 +50,10 @@ public class GarminTrainingTargetService {
         Ref ref = Ref.parse(externalRef);
         if (ref == null) return pushTraining(athlete, training, scheduledDate);
 
-        Map<String, Object> payload = mapper.map(training);
-        try {
-            apiClient.updateWorkout(token, ref.workoutId(), payload);
-        } catch (RuntimeException e) {
-            log.warn("Garmin updateWorkout failed, falling back to create: {}", e.getMessage());
+        // Only a workout Garmin no longer has is re-created. Any other failure is thrown and retried:
+        // re-creating on a transient error would leave two copies on the athlete's calendar.
+        if (!apiClient.updateWorkout(token, ref.workoutId(), mapper.map(training))) {
+            log.info("Garmin workout {} is gone (deleted in Garmin Connect): recreating it", ref.workoutId());
             return pushTraining(athlete, training, scheduledDate);
         }
 

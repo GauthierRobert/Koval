@@ -6,10 +6,13 @@ import com.koval.trainingplannerbackend.integration.nolio.NolioConnectionService
 import com.koval.trainingplannerbackend.integration.nolio.NolioObjects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.TaskScheduler;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
@@ -23,6 +26,7 @@ import java.util.Set;
 public class NolioWebhookDispatcher {
 
     private static final Logger log = LoggerFactory.getLogger(NolioWebhookDispatcher.class);
+    private static final String PLANNED_CREATED = "planned.training.created";
 
     private final NolioSessionSyncService sessionSyncService;
     private final NolioPlannedSyncService plannedSyncService;
@@ -30,16 +34,36 @@ public class NolioWebhookDispatcher {
     private final Cache<String, Boolean> seenEvents = Caffeine.newBuilder()
             .maximumSize(50_000).expireAfterWrite(Duration.ofDays(1)).build();
 
+    private final TaskScheduler taskScheduler;
+    private final Duration plannedCreatedDelay;
+
     public NolioWebhookDispatcher(NolioSessionSyncService sessionSyncService,
                                   NolioPlannedSyncService plannedSyncService,
-                                  NolioConnectionService connectionService) {
+                                  NolioConnectionService connectionService,
+                                  TaskScheduler taskScheduler,
+                                  @Value("${nolio.webhook.planned-created-delay:PT20S}") Duration plannedCreatedDelay) {
         this.sessionSyncService = sessionSyncService;
         this.plannedSyncService = plannedSyncService;
         this.connectionService = connectionService;
+        this.taskScheduler = taskScheduler;
+        this.plannedCreatedDelay = plannedCreatedDelay;
     }
 
+    /**
+     * {@code planned.training.created} is handled {@code plannedCreatedDelay} later: when it is the
+     * echo of our own push, Nolio may deliver it before the push has saved the new id, and handling
+     * it at once would import our own workout back as a duplicate.
+     */
     @Async
     public void dispatchAsync(NolioWebhookEvent event) {
+        if (PLANNED_CREATED.equals(event.type()) && !plannedCreatedDelay.isZero()) {
+            taskScheduler.schedule(() -> dispatchSafely(event), Instant.now().plus(plannedCreatedDelay));
+            return;
+        }
+        dispatchSafely(event);
+    }
+
+    private void dispatchSafely(NolioWebhookEvent event) {
         try {
             dispatch(event);
         } catch (RuntimeException e) {

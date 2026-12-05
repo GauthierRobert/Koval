@@ -2,6 +2,10 @@ package com.koval.trainingplannerbackend.integration.sync;
 
 import com.koval.trainingplannerbackend.auth.User;
 import com.koval.trainingplannerbackend.auth.UserRepository;
+import com.koval.trainingplannerbackend.coach.ScheduleStatus;
+import com.koval.trainingplannerbackend.coach.ScheduledWorkout;
+import com.koval.trainingplannerbackend.coach.ScheduledWorkoutRepository;
+import com.koval.trainingplannerbackend.integration.sync.events.TrainingContentChangedEvent;
 import com.koval.trainingplannerbackend.integration.sync.events.WorkoutSyncCancelledEvent;
 import com.koval.trainingplannerbackend.integration.sync.events.WorkoutSyncCreatedEvent;
 import com.koval.trainingplannerbackend.integration.sync.events.WorkoutSyncEvent;
@@ -12,50 +16,63 @@ import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
 /**
- * Single async listener that fans WorkoutSyncEvent instances out to every registered
- * {@link WorkoutSyncProvider} bean. Each provider decides — via {@link WorkoutSyncProvider#isEnabled}
- * — whether to handle the event for this athlete, so adding a new integration is one new
- * {@code @Component} with no edits to this class or to any of the publishing services.
+ * Pushes the athlete's calendar to every connected provider (Garmin, Suunto, Nolio...).
  *
- * <p>State is held in {@link WorkoutSyncRecord} so reschedule/cancel can update or delete the
- * provider-side entry instead of creating duplicates. Failures are recorded on the record and
- * never propagate — they ran on a separate thread, the user-facing mutation already returned.
+ * <p>Schedule mutations publish {@link WorkoutSyncEvent}s; this single async listener fans them out
+ * to every {@link WorkoutSyncProvider} the athlete enabled. Adding an integration is one new
+ * {@code @Component}, with no edit here or in the publishing services. The provider calls
+ * themselves, and the bookkeeping on {@link WorkoutSyncRecord}, are in {@link WorkoutSyncExecutor}.
+ *
+ * <p>Besides schedule events it also reacts to:
+ * <ul>
+ *   <li>{@link TrainingContentChangedEvent}: upcoming copies of an edited training are refreshed;</li>
+ *   <li>{@link #syncUpcomingAsync}: when an athlete switches auto-push on, the next
+ *       {@value #UPCOMING_DAYS} days of their calendar are pushed at once.</li>
+ * </ul>
+ * Everything runs off the request thread: the user-facing mutation has already returned.
  */
 @Component
 public class WorkoutSyncDispatcher {
 
     private static final Logger log = LoggerFactory.getLogger(WorkoutSyncDispatcher.class);
+    static final int UPCOMING_DAYS = 28;
 
     private final List<WorkoutSyncProvider> providers;
     private final WorkoutSyncRecordRepository recordRepository;
     private final WorkoutSyncPayloadResolver resolver;
+    private final WorkoutSyncExecutor executor;
     private final UserRepository userRepository;
+    private final ScheduledWorkoutRepository scheduledWorkoutRepository;
 
     public WorkoutSyncDispatcher(List<WorkoutSyncProvider> providers,
                                  WorkoutSyncRecordRepository recordRepository,
                                  WorkoutSyncPayloadResolver resolver,
-                                 UserRepository userRepository) {
+                                 WorkoutSyncExecutor executor,
+                                 UserRepository userRepository,
+                                 ScheduledWorkoutRepository scheduledWorkoutRepository) {
         this.providers = providers;
         this.recordRepository = recordRepository;
         this.resolver = resolver;
+        this.executor = executor;
         this.userRepository = userRepository;
+        this.scheduledWorkoutRepository = scheduledWorkoutRepository;
     }
 
     @EventListener
     @Async
     public void onCreated(WorkoutSyncCreatedEvent event) {
-        handleUpsert(event, false);
+        handleUpsert(event);
     }
 
     @EventListener
     @Async
     public void onUpdated(WorkoutSyncUpdatedEvent event) {
-        handleUpsert(event, true);
+        handleUpsert(event);
     }
 
     @EventListener
@@ -63,85 +80,93 @@ public class WorkoutSyncDispatcher {
     public void onCancelled(WorkoutSyncCancelledEvent event) {
         User athlete = userRepository.findById(event.athleteId()).orElse(null);
         if (athlete == null) return;
-        List<WorkoutSyncRecord> records = recordRepository
-                .findByAthleteIdAndSourceTypeAndSourceId(event.athleteId(), event.sourceType(), event.sourceId());
-        for (WorkoutSyncRecord record : records) {
-            providerById(record.getProviderId()).ifPresent(provider -> deleteRemote(provider, athlete, record));
+        for (WorkoutSyncRecord record : recordRepository
+                .findByAthleteIdAndSourceTypeAndSourceId(event.athleteId(), event.sourceType(), event.sourceId())) {
+            if (record.getStatus() == WorkoutSyncStatus.DELETED) continue;
+            providerById(record.getProviderId()).ifPresent(provider -> executor.delete(provider, athlete, record));
         }
     }
 
-    private void handleUpsert(WorkoutSyncEvent event, boolean updateIfExists) {
+    /** Refreshes the pushed copies of an edited training on every upcoming scheduled date. */
+    @EventListener
+    @Async
+    public void onTrainingChanged(TrainingContentChangedEvent event) {
+        LocalDate today = LocalDate.now();
+        for (ScheduledWorkout workout : scheduledWorkoutRepository.findByTrainingId(event.trainingId())) {
+            if (!isUpcomingPending(workout, today)) continue;
+            boolean pushed = recordRepository.findByAthleteIdAndSourceTypeAndSourceId(workout.getAthleteId(),
+                            WorkoutSyncSourceType.SCHEDULED_WORKOUT, workout.getId()).stream()
+                    .anyMatch(r -> r.getStatus() != WorkoutSyncStatus.DELETED);
+            if (pushed) {
+                handleUpsert(new WorkoutSyncUpdatedEvent(workout.getAthleteId(),
+                        WorkoutSyncSourceType.SCHEDULED_WORKOUT, workout.getId()));
+            }
+        }
+    }
+
+    /**
+     * Pushes the athlete's next {@value #UPCOMING_DAYS} days of planned workouts to one provider,
+     * skipping those already synced. Called when the athlete switches auto-push on.
+     */
+    @Async
+    public void syncUpcomingAsync(String athleteId, String providerId) {
+        try {
+            syncUpcoming(athleteId, providerId);
+        } catch (RuntimeException e) {
+            log.warn("Backfill to {} failed for athlete {}: {}", providerId, athleteId, e.getMessage());
+        }
+    }
+
+    int syncUpcoming(String athleteId, String providerId) {
+        User athlete = userRepository.findById(athleteId).orElse(null);
+        WorkoutSyncProvider provider = providerById(providerId).orElse(null);
+        if (athlete == null || provider == null || !provider.isEnabled(athlete)) return 0;
+
+        LocalDate today = LocalDate.now();
+        int pushed = 0;
+        for (ScheduledWorkout workout : scheduledWorkoutRepository
+                .findByAthleteIdAndScheduledDateBetween(athleteId, today, today.plusDays(UPCOMING_DAYS))) {
+            if (!isUpcomingPending(workout, today) || alreadySynced(athleteId, workout.getId(), providerId)) continue;
+            Optional<WorkoutSyncPayload> payload = resolver.resolve(athleteId,
+                    WorkoutSyncSourceType.SCHEDULED_WORKOUT, workout.getId());
+            if (payload.isEmpty()) continue;
+            executor.upsert(provider, athlete, payload.get());
+            pushed++;
+        }
+        log.info("Backfilled {} upcoming workouts to {} for athlete {}", pushed, providerId, athleteId);
+        return pushed;
+    }
+
+    private void handleUpsert(WorkoutSyncEvent event) {
         User athlete = userRepository.findById(event.athleteId()).orElse(null);
         if (athlete == null) return;
 
-        Optional<WorkoutSyncPayload> payloadOpt = resolver.resolve(
-                event.athleteId(), event.sourceType(), event.sourceId());
-        if (payloadOpt.isEmpty()) {
-            log.debug("No payload resolved for {}/{} — skipping push", event.sourceType(), event.sourceId());
+        Optional<WorkoutSyncPayload> payload = resolver.resolve(event.athleteId(), event.sourceType(), event.sourceId());
+        if (payload.isEmpty()) {
+            log.debug("No payload resolved for {}/{}: skipping push", event.sourceType(), event.sourceId());
             return;
         }
-        WorkoutSyncPayload payload = payloadOpt.get();
-
         for (WorkoutSyncProvider provider : providers) {
-            if (!provider.isEnabled(athlete)) continue;
-            syncOne(provider, athlete, payload, updateIfExists);
-        }
-    }
-
-    private void syncOne(WorkoutSyncProvider provider, User athlete, WorkoutSyncPayload payload,
-                         boolean updateIfExists) {
-        WorkoutSyncRecord record = recordRepository
-                .findByAthleteIdAndSourceTypeAndSourceIdAndProviderId(
-                        payload.athleteId(), payload.sourceType(), payload.sourceId(), provider.providerId())
-                .orElseGet(() -> new WorkoutSyncRecord(payload.athleteId(), payload.sourceType(),
-                        payload.sourceId(), provider.providerId()));
-
-        try {
-            Optional<String> externalRef;
-            if (updateIfExists && record.getExternalRef() != null) {
-                externalRef = provider.update(athlete, payload, record.getExternalRef());
-            } else {
-                externalRef = provider.push(athlete, payload);
+            if (provider.isEnabled(athlete)) {
+                executor.upsert(provider, athlete, payload.get());
             }
-            record.setExternalRef(externalRef.orElse(record.getExternalRef()));
-            record.setStatus(externalRef.isPresent() ? WorkoutSyncStatus.SYNCED : WorkoutSyncStatus.FAILED);
-            record.setError(externalRef.isPresent() ? null : "Provider returned no external ref");
-            record.setLastSyncedAt(LocalDateTime.now());
-        } catch (RuntimeException e) {
-            log.warn("Provider {} failed to sync {}/{} for athlete {}: {}",
-                    provider.providerId(), payload.sourceType(), payload.sourceId(),
-                    payload.athleteId(), e.getMessage());
-            record.setStatus(WorkoutSyncStatus.FAILED);
-            record.setError(truncate(e.getMessage()));
         }
-        recordRepository.save(record);
     }
 
-    private void deleteRemote(WorkoutSyncProvider provider, User athlete, WorkoutSyncRecord record) {
-        if (record.getExternalRef() == null) {
-            recordRepository.delete(record);
-            return;
-        }
-        // We can't resolve a full payload (source may be gone) — pass a minimal stub.
-        WorkoutSyncPayload stub = new WorkoutSyncPayload(record.getAthleteId(), record.getSourceType(),
-                record.getSourceId(), null, null, null, null);
-        try {
-            provider.delete(athlete, stub, record.getExternalRef());
-        } catch (RuntimeException e) {
-            log.warn("Provider {} failed to delete {}/{}: {}", provider.providerId(),
-                    record.getSourceType(), record.getSourceId(), e.getMessage());
-        }
-        record.setStatus(WorkoutSyncStatus.DELETED);
-        record.setLastSyncedAt(LocalDateTime.now());
-        recordRepository.save(record);
+    private boolean alreadySynced(String athleteId, String sourceId, String providerId) {
+        return recordRepository.findByAthleteIdAndSourceTypeAndSourceIdAndProviderId(athleteId,
+                        WorkoutSyncSourceType.SCHEDULED_WORKOUT, sourceId, providerId)
+                .map(r -> r.getStatus() == WorkoutSyncStatus.SYNCED)
+                .orElse(false);
     }
 
-    private Optional<WorkoutSyncProvider> providerById(String id) {
+    private static boolean isUpcomingPending(ScheduledWorkout workout, LocalDate today) {
+        return workout.getScheduledDate() != null
+                && !workout.getScheduledDate().isBefore(today)
+                && (workout.getStatus() == null || workout.getStatus() == ScheduleStatus.PENDING);
+    }
+
+    Optional<WorkoutSyncProvider> providerById(String id) {
         return providers.stream().filter(p -> p.providerId().equals(id)).findFirst();
-    }
-
-    private static String truncate(String message) {
-        if (message == null) return null;
-        return message.length() > 500 ? message.substring(0, 500) : message;
     }
 }
