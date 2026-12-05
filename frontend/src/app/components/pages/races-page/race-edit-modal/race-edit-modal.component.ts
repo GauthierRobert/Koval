@@ -32,15 +32,41 @@ export class RaceEditModalComponent implements OnInit {
   /** Set when AI completion failed right after creation: explains why the form is open. */
   readonly needsDetails = input(false);
   readonly saved = output<Race>();
+  /** The race was filled in by AI completion (already persisted); the form stays open to review. */
+  readonly completed = output<Race>();
   readonly closed = output<void>();
 
   readonly sports = ['CYCLING', 'RUNNING', 'SWIMMING', 'TRIATHLON', 'OTHER'];
   readonly presetsBySport = DISTANCE_PRESETS_BY_SPORT;
   readonly saving = signal(false);
+  readonly completing = signal(false);
+  readonly completeFailed = signal(false);
   form: Partial<Race> = {};
 
   ngOnInit(): void {
     this.form = buildEditFormFromRace(this.race());
+  }
+
+  /** Looks the race up (web search, then model knowledge) and fills the form with what it finds. */
+  aiComplete(): void {
+    if (this.completing() || this.saving()) return;
+    this.completing.set(true);
+    this.completeFailed.set(false);
+    this.raceService
+      .aiComplete(this.race().id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (race) => {
+          this.completing.set(false);
+          // Keep a title the user may have just typed; take everything else from the lookup.
+          this.form = { ...buildEditFormFromRace(race), title: this.form.title || race.title };
+          this.completed.emit(race);
+        },
+        error: () => {
+          this.completing.set(false);
+          this.completeFailed.set(true);
+        },
+      });
   }
 
   save(): void {
