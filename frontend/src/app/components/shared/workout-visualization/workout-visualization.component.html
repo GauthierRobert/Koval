@@ -64,6 +64,11 @@
               <button class="btn-primary" (click)="openScheduleModal()" data-testid="viz-schedule">
                 {{ 'WORKOUT_VIZ.BTN_SCHEDULE' | translate }}
               </button>
+              @if (training.sportType === 'CYCLING') {
+                <button class="btn-secondary" (click)="startWorkout()" data-testid="viz-ride">
+                  {{ 'WORKOUT_VIZ.BTN_RIDE_ON_TRAINER' | translate }}
+                </button>
+              }
               @if (isOwner()) {
                 <button
                   class="btn-secondary desktop-only"

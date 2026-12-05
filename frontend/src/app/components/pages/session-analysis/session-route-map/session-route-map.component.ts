@@ -104,7 +104,7 @@ export class SessionRouteMapComponent implements AfterViewInit, OnChanges, OnDes
   private zone = inject(NgZone);
 
   private map: L.Map | null = null;
-  private tileLayer: L.TileLayer | null = null;
+  private tileLayer: L.Layer | null = null;
   private segments: L.Polyline[] = [];
   private startMarker: L.CircleMarker | null = null;
   private finishMarker: L.CircleMarker | null = null;

@@ -89,6 +89,8 @@ export class WorkoutExecutionService {
     this.active = true;
     this.listenToSensors();
     this.emit();
+    // Nothing to ride with yet: offer pairing (or the simulator) straight away.
+    if (!this.bluetooth.hasLiveSource) this.bluetooth.toggleDeviceManager(true);
     return true;
   }
 

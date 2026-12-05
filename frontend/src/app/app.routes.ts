@@ -21,6 +21,16 @@ export const routes: Routes = [
     ],
   },
   {
+    // Public privacy policy: the stable URL given to third-party providers.
+    path: 'privacy',
+    loadComponent: () =>
+      import('./components/pages/privacy-policy/privacy-policy.component').then(
+        (m) => m.PrivacyPolicyComponent,
+      ),
+    title: 'Privacy Policy — Koval',
+  },
+  { path: 'privacy-policy', redirectTo: '/privacy', pathMatch: 'full' },
+  {
     path: 'discover',
     loadComponent: () =>
       import('./components/pages/showcase/showcase.component').then((m) => m.ShowcaseComponent),

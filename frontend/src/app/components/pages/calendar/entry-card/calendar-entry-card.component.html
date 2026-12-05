@@ -1,0 +1,189 @@
+@let v = view();
+<article
+  class="card"
+  [class.workout-card]="density() === 'full'"
+  [class.mini-card]="density() === 'compact'"
+  [class.workout-card--club-session]="v.clubSession && density() === 'full'"
+  [class.is-dragging]="isDragging()"
+  [class.menu-open]="menuOpen()"
+  [attr.data-state]="v.state"
+  [style.--sport]="sportColor()"
+  [attr.draggable]="v.draggable ? 'true' : null"
+  (dragstart)="onDragStart($event)"
+  (dragend)="onDragEnd()"
+>
+  <button type="button" class="card-hit" (click)="open()">
+    <span class="sr-only">{{ v.title || (v.titleKey ?? '' | translate) }}</span>
+  </button>
+
+  @if (density() === 'compact') {
+    <span class="mini-icon" aria-hidden="true"
+      ><app-sport-icon [sport]="$any(v.sport)" [size]="11" color="currentColor"
+    /></span>
+    @if (v.time) {
+      <span class="mini-time">{{ v.time }}</span>
+    }
+    <span class="mini-title">{{ v.title || (v.titleKey ?? '' | translate) }}</span>
+    @if (v.state === 'done') {
+      <svg class="mini-check" width="11" height="11" viewBox="0 0 24 24" aria-hidden="true">
+        <polyline points="20 6 9 17 4 12" />
+      </svg>
+    } @else if (v.state === 'missed') {
+      <span class="mini-flag" [title]="'CALENDAR_WEEK.STATUS_MISSED' | translate"></span>
+    } @else if (v.tss) {
+      <span class="mini-tss">{{ v.tss }}</span>
+    }
+  } @else {
+    <div class="card-head">
+      <span class="card-sport" aria-hidden="true"
+        ><app-sport-icon [sport]="$any(v.sport)" [size]="14" color="currentColor"
+      /></span>
+      @if (v.time) {
+        <span class="card-time">{{ v.time }}</span>
+      }
+      @if (v.trainingType) {
+        <span class="card-type">
+          <span class="type-dot" [style.background]="typeColor()"></span>
+          {{ 'TRAINING_TYPE.' + v.trainingType | translate }}
+        </span>
+      } @else if (v.clubName) {
+        <span class="card-type">{{ v.clubName }}</span>
+      }
+    </div>
+
+    <p class="card-title">{{ v.title || (v.titleKey ?? '' | translate) }}</p>
+
+    @if (v.duration || v.tss || v.tagKey) {
+      <p class="card-meta">
+        @if (v.duration) {
+          <span>{{ v.duration }}</span>
+        }
+        @if (v.tss) {
+          <span>{{ v.tss }} <abbr>TSS</abbr></span>
+        }
+        @if (v.planned && (v.planned.duration || v.planned.tss)) {
+          <span class="card-planned"
+            >{{ 'CALENDAR.CARD_PLANNED' | translate }} {{ v.planned.duration
+            }}{{ v.planned.duration && v.planned.tss ? ' · ' : ''
+            }}{{ v.planned.tss ? v.planned.tss : '' }}</span
+          >
+        }
+        @if (v.tagKey) {
+          <span
+            class="status-badge"
+            [class.status-badge--missed]="v.state === 'missed'"
+            [title]="v.state === 'missed' ? ('CALENDAR_WEEK.STATUS_MISSED_HINT' | translate) : ''"
+            >{{ v.tagKey | translate }}</span
+          >
+        }
+      </p>
+    }
+
+    @if (v.clubSession) {
+      <div class="card-club">
+        <span class="card-people">
+          <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+          </svg>
+          {{ v.participants }}
+          @if (v.state === 'waitlist') {
+            · #{{ v.clubSession.waitingListPosition }}
+          }
+        </span>
+        @if (v.state !== 'cancelled') {
+          <button
+            type="button"
+            class="card-rsvp"
+            [class.is-join]="v.state === 'open'"
+            (click)="joinOrLeave($event)"
+            [attr.data-testid]="
+              v.state === 'open' ? 'btn-join-club-session' : 'btn-cancel-club-session'
+            "
+          >
+            {{
+              (v.state === 'open'
+                ? 'CALENDAR_WEEK.CLUB_SESSION_BTN_JOIN'
+                : v.state === 'waitlist'
+                  ? 'CALENDAR_WEEK.CLUB_SESSION_BTN_LEAVE_WAITLIST'
+                  : 'CALENDAR_WEEK.CLUB_SESSION_BTN_CANCEL'
+              ) | translate
+            }}
+          </button>
+        }
+      </div>
+      @if (v.clubSession.cancelled && v.clubSession.cancellationReason) {
+        <p class="card-note">{{ v.clubSession.cancellationReason }}</p>
+      }
+    }
+
+    @if (v.workout || v.analysisId || v.menu.length) {
+      <div class="card-actions">
+        @if (v.workout) {
+          <button
+            type="button"
+            class="icon-btn icon-btn--done"
+            [disabled]="completeDisabled()"
+            (click)="complete($event)"
+            [title]="'CALENDAR.ACTION_COMPLETE' | translate"
+            [attr.aria-label]="'CALENDAR.ACTION_COMPLETE' | translate"
+            data-testid="btn-complete"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+          </button>
+        }
+        @if (v.analysisId) {
+          <a
+            class="icon-btn"
+            [routerLink]="['/history', v.analysisId]"
+            (click)="$event.stopPropagation()"
+            [title]="'CALENDAR_WEEK.ANALYSIS_LINK_TITLE' | translate"
+            [attr.aria-label]="'CALENDAR_WEEK.ANALYSIS_LINK_TITLE' | translate"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+            </svg>
+          </a>
+        }
+        @if (v.menu.length) {
+          <button
+            type="button"
+            class="icon-btn"
+            (click)="toggleMenu($event)"
+            [attr.aria-expanded]="menuOpen()"
+            aria-haspopup="menu"
+            [attr.aria-label]="'CALENDAR.ACTION_MORE' | translate"
+            [title]="'CALENDAR.ACTION_MORE' | translate"
+            data-testid="btn-card-menu"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="5" cy="12" r="1.2" />
+              <circle cx="12" cy="12" r="1.2" />
+              <circle cx="19" cy="12" r="1.2" />
+            </svg>
+          </button>
+        }
+      </div>
+    }
+
+    @if (menuOpen()) {
+      <div class="card-menu" role="menu">
+        @for (item of v.menu; track item.id) {
+          <button
+            type="button"
+            role="menuitem"
+            class="card-menu-item"
+            [class.is-danger]="item.danger"
+            (click)="runMenuItem(item, $event)"
+            [attr.data-testid]="item.testId"
+          >
+            {{ item.labelKey | translate }}
+          </button>
+        }
+      </div>
+    }
+  }
+</article>

@@ -30,6 +30,20 @@
   mix-blend-mode: normal;
 }
 
+// OpenFreeMap vector base map (MapLibre GL inside Leaflet): the subset of maplibre-gl.css it
+// needs. Leaflet keeps the interaction, so the GL canvas never takes pointer events.
+.leaflet-gl-layer.maplibregl-map {
+  overflow: hidden;
+  position: absolute;
+  pointer-events: none;
+}
+
+.leaflet-gl-layer .maplibregl-canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
 // Fallback OpenStreetMap tiles have no dark style: dim them so the map matches dark themes.
 .leaflet-container .koval-tiles-dim img.leaflet-tile {
   filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.85) saturate(0.6);

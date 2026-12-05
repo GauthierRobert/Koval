@@ -157,6 +157,45 @@ test.describe('calendar', () => {
     await expect(page.locator('.status-badge--missed')).toHaveText(/missed/i);
     expect(problems.errors).toEqual([]);
   });
+
+  test('drags a planned workout to another day', async ({ page, problems, isMobile }) => {
+    test.skip(isMobile, 'drag and drop is a desktop gesture');
+    await page.goto('/calendar');
+    const card = page.locator('.workout-card', { hasText: 'Tempo run' });
+    const target = page.locator('.day-column').nth(1);
+    await expect(card).toHaveCount(1);
+    await card.dragTo(target);
+    await expect(target.locator('.workout-card', { hasText: 'Tempo run' })).toHaveCount(1);
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('skips a workout from the card menu', async ({ page, problems }) => {
+    await page.goto('/calendar');
+    const card = page.locator('.workout-card', { hasText: 'Tempo run' });
+    await card.hover();
+    await card.locator('[data-testid="btn-card-menu"]').click();
+    await card.locator('[data-testid="btn-skip"]').click();
+    await expect(card).toHaveAttribute('data-state', 'skipped');
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('joins a club session from the calendar', async ({ page, problems, isMobile }) => {
+    test.skip(isMobile, 'week grid assertions target the desktop layout');
+    await page.goto('/calendar');
+    const card = page.locator('.workout-card--club-session', { hasText: 'Track intervals' });
+    await card.locator('[data-testid="btn-join-club-session"]').click();
+    await expect(card.locator('[data-testid="btn-cancel-club-session"]')).toBeVisible();
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('month view opens a day on phones', async ({ page, problems, isMobile }) => {
+    test.skip(!isMobile, 'the day agenda only exists on phones');
+    await page.goto('/calendar');
+    await page.locator('[data-testid="view-selector-month"]').click();
+    await page.locator('.month-cell:not(.other-month)').first().locator('.cell-tap').click();
+    await expect(page.locator('.agenda h2')).toBeVisible();
+    expect(problems.errors).toEqual([]);
+  });
 });
 
 test.describe('command palette', () => {
@@ -198,7 +237,8 @@ test.describe('scheduling from the calendar', () => {
     await dialog.getByText('Recovery spin').first().click();
     await dialog.getByRole('button', { name: 'Schedule', exact: true }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(page.locator('.workout-card', { hasText: 'Recovery spin' })).toHaveCount(2);
+    const recoverySpin = page.getByText('Recovery spin', { exact: true });
+    await expect(page.locator('.workout-card').filter({ has: recoverySpin })).toHaveCount(2);
     expect(problems.errors).toEqual([]);
   });
 
@@ -473,7 +513,9 @@ test.describe('live session (simulated trainer)', () => {
 
     await page.getByRole('button', { name: 'Devices' }).click();
     const dialog = page.getByRole('dialog', { name: 'Devices' });
-    await expect(dialog.getByLabel('Simulate sensor data (no hardware)')).toBeChecked();
+    await expect(
+      dialog.getByLabel('Simulate a smart trainer and heart-rate strap (no hardware)'),
+    ).toBeChecked();
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
 
@@ -557,6 +599,24 @@ test.describe('form, power and thresholds', () => {
     await pace.blur();
     await expect(pace).toHaveAttribute('aria-invalid', 'true');
     await expect(page.getByText('Type the pace as minutes:seconds')).toBeVisible();
+    expect(problems.errors).toEqual([]);
+  });
+});
+
+test.describe('privacy policy', () => {
+  test.beforeEach(() => resetMockApi());
+
+  test('is public, outside the app shell, and switches language', async ({ page, problems }) => {
+    await page.context().clearCookies();
+    await page.addInitScript(() => localStorage.removeItem('token'));
+    await page.goto('/privacy');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Privacy Policy/);
+    await expect(page.locator('app-nav')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Français' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      /Politique de confidentialité/,
+    );
+    await expectNoHorizontalOverflow(page);
     expect(problems.errors).toEqual([]);
   });
 });

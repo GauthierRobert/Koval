@@ -1,0 +1,28 @@
+<div class="summary" role="group" [attr.aria-label]="'CALENDAR.SUMMARY_LABEL' | translate">
+  @for (m of metrics(); track m.labelKey) {
+    <div class="metric">
+      <span class="metric-label">{{ m.labelKey | translate }}</span>
+      <span class="metric-value">
+        {{ m.done }}
+        @if (m.planned) {
+          <span class="metric-of">/ {{ m.planned }}</span>
+        }
+      </span>
+      <span class="metric-bar" [class.is-empty]="m.ratio === null" aria-hidden="true">
+        <span class="metric-fill" [style.width.%]="(m.ratio ?? 0) * 100"></span>
+      </span>
+    </div>
+  }
+
+  @if (plan(); as p) {
+    <a class="plan" [routerLink]="['/plans', p.id]">
+      <span class="plan-title">{{ p.title }}</span>
+      <span class="plan-week">
+        {{ 'CALENDAR.PLAN_WEEK_OF' | translate: { n: p.week, total: p.totalWeeks } }}
+        @if (p.label) {
+          · {{ p.label }}
+        }
+      </span>
+    </a>
+  }
+</div>

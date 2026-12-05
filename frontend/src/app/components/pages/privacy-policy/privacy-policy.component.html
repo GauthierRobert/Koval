@@ -1,0 +1,42 @@
+<div class="privacy-page">
+  <header class="privacy-header">
+    <a routerLink="/" class="brand">
+      <img src="/assets/logo.svg" alt="" width="28" height="28" />
+      <span>Koval</span>
+    </a>
+    @if (lang$ | async; as lang) {
+      <div class="lang-switch" role="group" [attr.aria-label]="'PRIVACY_PAGE.LANGUAGE' | translate">
+        <button
+          type="button"
+          class="btn-ghost-neutral"
+          [class.active]="lang === 'en'"
+          [attr.aria-pressed]="lang === 'en'"
+          (click)="setLang('en')"
+        >
+          English
+        </button>
+        <button
+          type="button"
+          class="btn-ghost-neutral"
+          [class.active]="lang === 'fr'"
+          [attr.aria-pressed]="lang === 'fr'"
+          (click)="setLang('fr')"
+        >
+          Français
+        </button>
+      </div>
+    }
+  </header>
+
+  <article class="policy glass" [attr.aria-label]="'PRIVACY_PAGE.TITLE' | translate">
+    @if (policy$ | async; as policy) {
+      <div [innerHTML]="policy"></div>
+    } @else {
+      <div class="skeleton policy-skeleton"></div>
+    }
+  </article>
+
+  <footer class="privacy-footer">
+    <a routerLink="/">{{ 'PRIVACY_PAGE.BACK_HOME' | translate }}</a>
+  </footer>
+</div>

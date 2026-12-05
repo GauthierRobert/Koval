@@ -1,0 +1,128 @@
+<header class="toolbar">
+  <div class="period">
+    <h1 class="period-title" aria-live="polite">
+      <span class="sr-only">{{ 'CALENDAR.HEADING' | translate }}: </span>
+      @if (range().mode === 'week') {
+        {{ range().periodStart | date: 'MMM d' }} –
+        {{
+          range().periodEnd
+            | date
+              : (range().periodStart.getMonth() === range().periodEnd.getMonth() ? 'd' : 'MMM d')
+        }}
+      } @else {
+        {{ range().periodStart | date: 'MMMM' }}
+      }
+      <span class="period-year">{{ range().periodEnd | date: 'y' }}</span>
+    </h1>
+    @if (range().mode === 'week') {
+      <span class="period-sub">{{ 'CALENDAR.WEEK_SHORT' | translate: { n: isoWeek() } }}</span>
+    }
+  </div>
+
+  <div class="controls">
+    <div class="stepper">
+      <button
+        type="button"
+        class="ctrl ctrl--icon"
+        (click)="step.emit(-1)"
+        data-testid="nav-btn-prev"
+        [title]="
+          ((range().mode === 'week' ? 'CALENDAR.NAV_PREV_WEEK' : 'CALENDAR.NAV_PREV_MONTH')
+            | translate) + ' (←)'
+        "
+        [attr.aria-label]="
+          (range().mode === 'week' ? 'CALENDAR.NAV_PREV_WEEK' : 'CALENDAR.NAV_PREV_MONTH')
+            | translate
+        "
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m15 18-6-6 6-6" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        class="ctrl"
+        (click)="today.emit()"
+        data-testid="nav-btn-today"
+        [title]="('CALENDAR.NAV_TODAY' | translate) + ' (T)'"
+      >
+        {{ 'CALENDAR.NAV_TODAY' | translate }}
+      </button>
+      <button
+        type="button"
+        class="ctrl ctrl--icon"
+        (click)="step.emit(1)"
+        data-testid="nav-btn-next"
+        [title]="
+          ((range().mode === 'week' ? 'CALENDAR.NAV_NEXT_WEEK' : 'CALENDAR.NAV_NEXT_MONTH')
+            | translate) + ' (→)'
+        "
+        [attr.aria-label]="
+          (range().mode === 'week' ? 'CALENDAR.NAV_NEXT_WEEK' : 'CALENDAR.NAV_NEXT_MONTH')
+            | translate
+        "
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m9 18 6-6-6-6" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="segmented" role="radiogroup" [attr.aria-label]="'CALENDAR.VIEW_LABEL' | translate">
+      <button
+        type="button"
+        role="radio"
+        class="seg"
+        [class.active]="range().mode === 'week'"
+        [attr.aria-checked]="range().mode === 'week'"
+        (click)="mode.emit('week')"
+        [title]="('CALENDAR.VIEW_WEEK' | translate) + ' (W)'"
+        data-testid="view-selector-week"
+      >
+        {{ 'CALENDAR.VIEW_WEEK' | translate }}
+      </button>
+      <button
+        type="button"
+        role="radio"
+        class="seg"
+        [class.active]="range().mode === 'month'"
+        [attr.aria-checked]="range().mode === 'month'"
+        (click)="mode.emit('month')"
+        [title]="('CALENDAR.VIEW_MONTH' | translate) + ' (M)'"
+        data-testid="view-selector-month"
+      >
+        {{ 'CALENDAR.VIEW_MONTH' | translate }}
+      </button>
+    </div>
+
+    <div class="filter-wrap">
+      <button
+        type="button"
+        class="ctrl"
+        [class.is-filtered]="hiddenFilters() > 0"
+        (click)="filterOpen.set(!filterOpen())"
+        [attr.aria-expanded]="filterOpen()"
+        [title]="'CALENDAR.FILTER_BTN_TITLE' | translate"
+        data-testid="prefs-btn"
+      >
+        <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 6h16M7 12h10M10 18h4" />
+        </svg>
+        <span class="ctrl-label">{{ 'CALENDAR.FILTER' | translate }}</span>
+        @if (hiddenFilters() > 0) {
+          <span class="filter-count">{{ hiddenFilters() }}</span>
+        }
+      </button>
+      @if (filterOpen()) {
+        @if (filterOptions(); as options) {
+          <app-calendar-filter-panel
+            [options]="options"
+            [prefs]="prefs()"
+            (prefsChange)="prefsChange.emit($event)"
+            (closed)="filterOpen.set(false)"
+          />
+        }
+      }
+    </div>
+  </div>
+</header>

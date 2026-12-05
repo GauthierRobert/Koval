@@ -1,0 +1,74 @@
+<div class="fields">
+  @if (needsBike(discipline)) {
+    <div class="field">
+      <label [for]="idPrefix + '-ftp'">{{ 'PACING.FIELD_FTP_LABEL' | translate }}</label>
+      <input
+        [id]="idPrefix + '-ftp'"
+        type="number"
+        inputmode="numeric"
+        min="50"
+        max="600"
+        placeholder="250"
+        [ngModel]="profile.ftp"
+        (ngModelChange)="patch({ ftp: $event ?? undefined })"
+      />
+      <span class="field-hint"></span>
+    </div>
+    <div class="field">
+      <label [for]="idPrefix + '-weight'">{{ 'PACING.FIELD_WEIGHT_LABEL' | translate }}</label>
+      <input
+        [id]="idPrefix + '-weight'"
+        type="number"
+        inputmode="decimal"
+        min="30"
+        max="200"
+        placeholder="75"
+        [ngModel]="profile.weightKg"
+        (ngModelChange)="patch({ weightKg: $event ?? undefined })"
+      />
+      <span class="field-hint"></span>
+    </div>
+  }
+  @if (needsRun(discipline)) {
+    <div class="field">
+      <label [for]="idPrefix + '-threshold'">{{
+        'PACING.FIELD_THRESHOLD_PACE_LABEL' | translate
+      }}</label>
+      <input
+        [id]="idPrefix + '-threshold'"
+        type="number"
+        inputmode="numeric"
+        min="120"
+        max="600"
+        placeholder="270"
+        [ngModel]="profile.thresholdPaceSec"
+        (ngModelChange)="patch({ thresholdPaceSec: $event ?? undefined })"
+      />
+      <span class="field-hint">
+        @if (formatMinSec(profile.thresholdPaceSec); as p) {
+          {{ p }} /km
+        }
+      </span>
+    </div>
+  }
+  @if (needsSwim(discipline)) {
+    <div class="field">
+      <label [for]="idPrefix + '-css'">{{ 'PACING.FIELD_SWIM_CSS_LABEL' | translate }}</label>
+      <input
+        [id]="idPrefix + '-css'"
+        type="number"
+        inputmode="numeric"
+        min="40"
+        max="200"
+        placeholder="95"
+        [ngModel]="profile.swimCssSec"
+        (ngModelChange)="patch({ swimCssSec: $event ?? undefined })"
+      />
+      <span class="field-hint">
+        @if (formatMinSec(profile.swimCssSec); as p) {
+          {{ p }} /100 m
+        }
+      </span>
+    </div>
+  }
+</div>

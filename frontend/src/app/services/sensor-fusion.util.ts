@@ -9,19 +9,19 @@ export interface LiveMetrics {
   timestamp: Date;
 }
 
-export type SensorSource = DeviceRole | 'simulation';
+export type SensorSource = DeviceRole;
 type Field = keyof SensorReading;
 
 /**
  * Which source wins for each metric, best first. A dedicated sensor beats the trainer's own
  * estimate (a crank power meter is more accurate than the trainer's power, a chest strap is the
- * only real HR), and simulated data only shows when nothing real is reporting.
+ * only real HR).
  */
 const PRIORITY: Record<Field, readonly SensorSource[]> = {
-  power: ['powerMeter', 'trainer', 'simulation'],
-  cadence: ['cadence', 'powerMeter', 'trainer', 'simulation'],
-  speed: ['trainer', 'cadence', 'simulation'],
-  heartRate: ['heartRate', 'trainer', 'simulation'],
+  power: ['powerMeter', 'trainer'],
+  cadence: ['cadence', 'powerMeter', 'trainer'],
+  speed: ['trainer', 'cadence'],
+  heartRate: ['heartRate', 'trainer'],
 };
 
 /** A value older than this is no longer shown (sensor out of range, rider stopped, dropout). */

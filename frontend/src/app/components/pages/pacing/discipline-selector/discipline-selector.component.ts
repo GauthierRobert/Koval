@@ -1,11 +1,13 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
+
+export const PACING_DISCIPLINES = ['TRIATHLON', 'BIKE', 'RUN', 'SWIM'] as const;
+export const BIKE_TYPES = ['TT', 'ROAD_AERO', 'ROAD'] as const;
 
 @Component({
   selector: 'app-discipline-selector',
   standalone: true,
-  imports: [CommonModule, TranslatePipe],
+  imports: [TranslatePipe],
   templateUrl: './discipline-selector.component.html',
   styleUrl: './discipline-selector.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -18,11 +20,6 @@ export class DisciplineSelectorComponent {
   @Output() disciplineChange = new EventEmitter<string>();
   @Output() bikeTypeChange = new EventEmitter<string>();
 
-  setDiscipline(value: string): void {
-    this.disciplineChange.emit(value);
-  }
-
-  setBikeType(value: string): void {
-    this.bikeTypeChange.emit(value);
-  }
+  readonly disciplines = PACING_DISCIPLINES;
+  readonly bikeTypes = BIKE_TYPES;
 }

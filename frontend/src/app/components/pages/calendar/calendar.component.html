@@ -1,227 +1,62 @@
-<div class="calendar-layout">
-  <div class="ambient-orbs">
-    <div class="orb orb--accent"></div>
-    <div class="orb orb--secondary"></div>
-  </div>
-  <div class="header">
-    <h1>{{ 'CALENDAR.HEADING' | translate }}</h1>
-    <div class="header-right">
-      <div class="prefs-wrapper">
-        <button
-          class="prefs-btn"
-          (click)="togglePrefsDropdown()"
-          [title]="'CALENDAR.FILTER_BTN_TITLE' | translate"
-          data-testid="prefs-btn"
-        >
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
-          </svg>
-        </button>
-        @if (showPrefsDropdown) {
-          <div class="prefs-dropdown" data-testid="prefs-dropdown">
-            <div class="prefs-header">{{ 'CALENDAR.PREFS_HEADER' | translate }}</div>
-            @if (!myClubRoles.length) {
-              <div class="prefs-empty">{{ 'CALENDAR.PREFS_EMPTY' | translate }}</div>
-            }
-            @for (role of myClubRoles; track role.clubId) {
-              <div class="prefs-club-row">
-                <label class="prefs-toggle">
-                  <input
-                    type="checkbox"
-                    [checked]="isClubVisible(role.clubId)"
-                    (change)="toggleClub(role.clubId)"
-                  />
-                  <span class="prefs-club-name">{{ role.clubName }}</span>
-                </label>
-                @if (clubGroupsMap.get(role.clubId)?.length) {
-                  <div class="prefs-groups">
-                    @for (group of clubGroupsMap.get(role.clubId); track group.id) {
-                      <div class="prefs-group-row">
-                        <label class="prefs-toggle">
-                          <input
-                            type="checkbox"
-                            [checked]="isGroupVisible(group.id)"
-                            (change)="toggleGroup(group.id)"
-                          />
-                          <span class="prefs-group-name">{{ group.name }}</span>
-                        </label>
-                      </div>
-                    }
-                  </div>
-                }
-                @if (recurringSeriesFor(role.clubId).length) {
-                  <div class="prefs-subheader">
-                    {{ 'CALENDAR.PREFS_RECURRING_HEADER' | translate }}
-                  </div>
-                  <div class="prefs-groups">
-                    @for (series of recurringSeriesFor(role.clubId); track series.templateId) {
-                      <div class="prefs-group-row">
-                        <label class="prefs-toggle">
-                          <input
-                            type="checkbox"
-                            [checked]="isRecurringSeriesVisible(series.templateId)"
-                            (change)="toggleRecurringSeries(series.templateId)"
-                          />
-                          <span class="prefs-group-name">{{ series.title }}</span>
-                        </label>
-                      </div>
-                    }
-                  </div>
-                }
-              </div>
-            }
-            @if (hasSingleSessions) {
-              <div class="prefs-single-row">
-                <label class="prefs-toggle">
-                  <input
-                    type="checkbox"
-                    [checked]="isSingleSessionsVisible()"
-                    (change)="toggleSingleSessions()"
-                  />
-                  <span class="prefs-club-name">{{
-                    'CALENDAR.PREFS_SINGLE_SESSIONS' | translate
-                  }}</span>
-                </label>
-              </div>
-            }
-          </div>
-        }
-      </div>
-      <div class="view-selector">
-        <button
-          [class.active]="viewMode === 'week'"
-          (click)="setViewMode('week')"
-          data-testid="view-selector-week"
-        >
-          {{ 'CALENDAR.VIEW_WEEK' | translate }}
-        </button>
-        <button
-          [class.active]="viewMode === 'month'"
-          (click)="setViewMode('month')"
-          data-testid="view-selector-month"
-        >
-          {{ 'CALENDAR.VIEW_MONTH' | translate }}
-        </button>
-      </div>
-      <div class="nav-controls">
-        <button class="today-btn" (click)="goToToday()" data-testid="nav-btn-today">
-          {{ 'CALENDAR.NAV_TODAY' | translate }}
-        </button>
-        <button
-          class="step-btn"
-          (click)="navigateWeek(-1)"
-          data-testid="nav-btn-prev"
-          [attr.aria-label]="
-            (viewMode === 'week' ? 'CALENDAR.NAV_PREV_WEEK' : 'CALENDAR.NAV_PREV_MONTH') | translate
-          "
-        >
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="m15 18-6-6 6-6" />
-          </svg>
-        </button>
-        <button
-          class="step-btn"
-          (click)="navigateWeek(1)"
-          data-testid="nav-btn-next"
-          [attr.aria-label]="
-            (viewMode === 'week' ? 'CALENDAR.NAV_NEXT_WEEK' : 'CALENDAR.NAV_NEXT_MONTH') | translate
-          "
-        >
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="m9 18 6-6-6-6" />
-          </svg>
-        </button>
-        <span class="date-range" aria-live="polite">
-          @if (viewMode === 'week') {
-            {{ startDate | date: ('CALENDAR.RANGE_START_FORMAT' | translate) }} –
-            {{ endDate | date: ('CALENDAR.RANGE_END_FORMAT' | translate) }}
-          } @else {
-            {{ startDate | date: 'MMMM yyyy' }}
-          }
-        </span>
-      </div>
+@if (vm$ | async; as vm) {
+  <div class="calendar-page">
+    <app-calendar-toolbar
+      [range]="vm.range"
+      [isoWeek]="vm.isoWeek"
+      [hiddenFilters]="vm.hiddenFilters"
+      [filterOptions]="filterOptions$ | async"
+      [prefs]="(prefs$ | async)!"
+      (step)="step($event)"
+      (today)="goToToday()"
+      (mode)="setMode($event)"
+      (prefsChange)="updatePrefs($event)"
+    />
+
+    <app-calendar-summary [summary]="vm.summary" [plan]="vm.plan" />
+
+    <div class="body" [class.is-loading]="vm.loading" [attr.aria-busy]="vm.loading">
+      @if (vm.range.mode === 'week') {
+        <app-calendar-week-view [days]="vm.days" (action)="onAction($event)" />
+      } @else {
+        <app-calendar-month-view
+          [rows]="vm.rows"
+          [selected]="vm.selected"
+          (daySelected)="selectDay($event)"
+          (action)="onAction($event)"
+        />
+      }
     </div>
   </div>
-
-  @if (entriesByDay$ | async; as ebd) {
-    @if (viewMode === 'week') {
-      <app-calendar-week-view
-        [days]="weekDays"
-        [entriesByDay]="ebd"
-        [workoutsByDay]="(scheduleByDay$ | async) || emptyMap"
-        [goalsByDay]="(goalsByDay$ | async) || emptyGoalsMap"
-        [visiblePlans]="(visiblePlans$ | async) || []"
-        (addDay)="openScheduleModal($event)"
-        (workoutSelected)="selectWorkout($event)"
-        (sessionSelected)="selectSession($event)"
-        (complete)="markComplete($event)"
-        (skip)="markSkipped($event)"
-        (workoutDeleted)="deleteWorkout($event)"
-        (rescheduled)="onReschedule($event.workout, $event.newDate)"
-        (linked)="reload$.next()"
-        (joinClubSession)="joinClubSession($event)"
-        (cancelClubSession)="cancelClubSession($event)"
-      />
-    }
-
-    @if (viewMode === 'month') {
-      <app-calendar-month-view
-        [days]="monthDays"
-        [entriesByDay]="ebd"
-        [startDate]="startDate"
-        [goalsByDay]="(goalsByDay$ | async) || emptyGoalsMap"
-        [bannersByRow]="(bannersByRow$ | async) || emptyBannersMap"
-        (addDay)="openScheduleModal($event)"
-        (workoutSelected)="selectWorkout($event)"
-        (sessionSelected)="selectSession($event)"
-        (rescheduled)="onReschedule($event.workout, $event.newDate)"
-        (joinClubSession)="joinClubSession($event)"
-        (cancelClubSession)="cancelClubSession($event)"
-      />
-    }
-  }
-</div>
+}
 
 <app-training-action-modal
-  [isOpen]="isScheduleModalOpen"
+  [isOpen]="!!addDate()"
   mode="self-schedule"
-  [preselectedDate]="selectedDate ?? undefined"
-  (closed)="isScheduleModalOpen = false"
+  [preselectedDate]="addDate() ?? undefined"
+  (closed)="addDate.set(null)"
   (completed)="onScheduled()"
 />
 
 <app-workout-detail-modal
-  [workout]="selectedWorkout"
-  (closed)="onDetailClosed()"
-  (started)="onDetailStarted()"
-  (statusChanged)="onDetailStatusChanged()"
+  [workout]="detailWorkout()"
+  (closed)="detailWorkout.set(null)"
+  (started)="detailWorkout.set(null)"
+  (statusChanged)="onDetailChanged()"
 />
+
+@if (rescheduleTarget(); as workout) {
+  <app-calendar-reschedule-modal
+    [workout]="workout"
+    (picked)="moveWorkout(workout, $event)"
+    (closed)="rescheduleTarget.set(null)"
+  />
+}
+
+@if (linkRequest(); as req) {
+  <app-calendar-link-modal
+    [session]="req.session"
+    [target]="req.target"
+    (linked)="onLinked()"
+    (closed)="linkRequest.set(null)"
+  />
+}

@@ -1,0 +1,130 @@
+<div class="fields">
+  @if (needsBike(discipline)) {
+    <div class="field">
+      <label [for]="idPrefix + '-power-pct'">{{
+        'PACING.FIELD_TARGET_POWER_LABEL' | translate
+      }}</label>
+      <input
+        [id]="idPrefix + '-power-pct'"
+        type="number"
+        inputmode="numeric"
+        min="30"
+        max="120"
+        [placeholder]="'PACING.FIELD_HINT_AUTO' | translate"
+        [ngModel]="targetPowerPct"
+        (ngModelChange)="targetPowerPctChange.emit(pct($event))"
+      />
+      @if (targetPowerWatts(profile.ftp, targetPowerPct); as w) {
+        <span class="field-hint is-computed">= {{ w }} W</span>
+      } @else {
+        <span class="field-hint">{{ 'PACING.HINT_AUTO' | translate }}</span>
+      }
+    </div>
+  }
+  @if (needsRun(discipline)) {
+    <div class="field">
+      <label [for]="idPrefix + '-pace-pct'">{{
+        'PACING.FIELD_TARGET_PACE_LABEL' | translate
+      }}</label>
+      <input
+        [id]="idPrefix + '-pace-pct'"
+        type="number"
+        inputmode="numeric"
+        min="80"
+        max="150"
+        [placeholder]="'PACING.FIELD_HINT_AUTO' | translate"
+        [ngModel]="targetPacePct"
+        (ngModelChange)="targetPacePctChange.emit(pct($event))"
+      />
+      @if (formatMinSec(targetPaceSec(profile.thresholdPaceSec, targetPacePct)); as p) {
+        <span class="field-hint is-computed">= {{ p }} /km</span>
+      } @else {
+        <span class="field-hint">{{ 'PACING.HINT_AUTO' | translate }}</span>
+      }
+    </div>
+  }
+  @if (needsSwim(discipline)) {
+    <div class="field">
+      <label [for]="idPrefix + '-swim-distance'">{{
+        'PACING.FIELD_SWIM_DISTANCE_LABEL' | translate
+      }}</label>
+      <input
+        [id]="idPrefix + '-swim-distance'"
+        type="number"
+        inputmode="numeric"
+        min="100"
+        max="10000"
+        placeholder="1900"
+        [ngModel]="profile.swimDistanceM"
+        (ngModelChange)="patch({ swimDistanceM: $event ?? undefined })"
+      />
+      <span class="field-hint"></span>
+    </div>
+    <div class="field">
+      <label [for]="idPrefix + '-swim-pace'">{{
+        'PACING.FIELD_SWIM_PACE_LABEL' | translate
+      }}</label>
+      <input
+        [id]="idPrefix + '-swim-pace'"
+        type="number"
+        inputmode="numeric"
+        min="40"
+        max="300"
+        [placeholder]="'PACING.FIELD_HINT_AUTO' | translate"
+        [ngModel]="profile.targetSwimPaceSecPer100m"
+        (ngModelChange)="patch({ targetSwimPaceSecPer100m: $event ?? undefined })"
+      />
+      @if (formatMinSec(profile.targetSwimPaceSecPer100m); as p) {
+        <span class="field-hint is-computed">= {{ p }} /100 m</span>
+      } @else {
+        <span class="field-hint">{{ 'PACING.HINT_AUTO' | translate }}</span>
+      }
+    </div>
+  }
+
+  <div class="field field--wide">
+    <span class="field-label" [id]="idPrefix + '-nutrition'">{{
+      'PACING.FIELD_NUTRITION_LABEL' | translate
+    }}</span>
+    <div class="ui-seg nutrition" role="group" [attr.aria-labelledby]="idPrefix + '-nutrition'">
+      @for (n of nutritionOptions; track n) {
+        <button
+          type="button"
+          class="ui-seg__btn"
+          [attr.aria-pressed]="(profile.nutritionPreference ?? 'MIXED') === n"
+          (click)="patch({ nutritionPreference: n })"
+        >
+          {{ 'PACING.NUTRITION_' + n | translate }}
+        </button>
+      }
+    </div>
+  </div>
+</div>
+
+@if (needsBike(discipline)) {
+  <details class="guide">
+    <summary>{{ 'PACING.TOOLTIP_TRIATHLON_TITLE' | translate }}</summary>
+    <div class="table-scroll-wrapper">
+      <table class="guide-table">
+        <thead>
+          <tr>
+            <th scope="col">{{ 'PACING.TOOLTIP_DISTANCE' | translate }}</th>
+            <th scope="col">{{ 'PACING.TOOLTIP_BEGINNER' | translate }}</th>
+            <th scope="col">{{ 'PACING.TOOLTIP_INTERMEDIATE' | translate }}</th>
+            <th scope="col">{{ 'PACING.TOOLTIP_ELITE' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of powerGuide; track row.key) {
+            <tr>
+              <th scope="row">{{ 'PACING.' + row.key | translate }}</th>
+              @for (r of row.ranges; track $index) {
+                <td>{{ r }}</td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </details>
+}

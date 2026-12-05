@@ -1,57 +1,93 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
+import {
+  gpxAcceptAttribute,
+  GpxCourse,
+  GpxErrorCode,
+  GpxFileError,
+  readGpxCourse,
+} from '../gpx-course.util';
 
+let nextId = 0;
+
+/**
+ * One course file picker. The file input sits inside a <label>, so a tap opens the native
+ * picker on every phone (no programmatic click on a hidden input). The file is read in the
+ * browser: the athlete sees distance and climb right away, and a wrong file is refused here.
+ */
 @Component({
   selector: 'app-gpx-upload-zone',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslatePipe],
+  imports: [DecimalPipe, TranslatePipe],
   templateUrl: './gpx-upload-zone.component.html',
   styleUrl: './gpx-upload-zone.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GpxUploadZoneComponent {
-  @Input() fileName: string | null = null;
-  @Input() label = '';
-  @Input() loops = 1;
-  @Input() showLoops = true;
-  @Input() hint = '';
+  readonly label = input('');
+  readonly course = input<GpxCourse | null>(null);
+  readonly loops = input(1);
+  readonly showLoops = input(true);
+  /** Name used in data-testid / ids, e.g. "bike". */
+  readonly kind = input('course');
 
-  @Output() fileSelected = new EventEmitter<File>();
-  @Output() loopsChange = new EventEmitter<number>();
+  readonly courseSelected = output<GpxCourse>();
+  readonly loopsChange = output<number>();
 
-  isDragging = false;
+  readonly inputId = `gpx-input-${nextId++}`;
+  readonly accept = gpxAcceptAttribute();
+  readonly dragging = signal(false);
+  readonly reading = signal(false);
+  readonly error = signal<GpxErrorCode | null>(null);
 
-  get hasFile(): boolean {
-    return !!this.fileName;
-  }
+  readonly totalKm = computed(() => {
+    const c = this.course();
+    return c ? c.distanceKm * Math.max(1, this.loops()) : 0;
+  });
 
   onDragOver(event: DragEvent): void {
     event.preventDefault();
-    this.isDragging = true;
+    this.dragging.set(true);
   }
 
   onDragLeave(): void {
-    this.isDragging = false;
+    this.dragging.set(false);
   }
 
   onDrop(event: DragEvent): void {
     event.preventDefault();
-    this.isDragging = false;
-    if (event.dataTransfer?.files.length) {
-      this.fileSelected.emit(event.dataTransfer.files[0]);
-    }
+    this.dragging.set(false);
+    const file = event.dataTransfer?.files?.[0];
+    if (file) this.load(file);
   }
 
   onFileInput(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    if (input.files && input.files.length > 0) {
-      this.fileSelected.emit(input.files[0]);
-    }
+    const el = event.target as HTMLInputElement;
+    const file = el.files?.[0];
+    // Reset so picking the same file again still fires `change`.
+    el.value = '';
+    if (file) this.load(file);
   }
 
-  onLoopsChange(value: number): void {
-    this.loopsChange.emit(value);
+  stepLoops(delta: number): void {
+    this.setLoops(this.loops() + delta);
+  }
+
+  setLoops(value: number | string): void {
+    const n = Math.round(Number(value));
+    if (Number.isFinite(n)) this.loopsChange.emit(Math.min(50, Math.max(1, n)));
+  }
+
+  private async load(file: File): Promise<void> {
+    this.reading.set(true);
+    this.error.set(null);
+    try {
+      this.courseSelected.emit(await readGpxCourse(file));
+    } catch (e) {
+      this.error.set(e instanceof GpxFileError ? e.code : 'UNREADABLE');
+    } finally {
+      this.reading.set(false);
+    }
   }
 }
