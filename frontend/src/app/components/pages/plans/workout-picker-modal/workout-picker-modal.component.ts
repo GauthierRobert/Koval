@@ -6,25 +6,23 @@ import {
   Output,
   OnChanges,
 } from '@angular/core';
-import { A11yModule } from '@angular/cdk/a11y';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { TrainingSearchListComponent } from '../../../shared/training-action-modal/training-search-list/training-search-list.component';
 import { Training } from '../../../../models/training.model';
 import { DayOfWeek, DAY_LABELS } from '../../../../models/plan.model';
-import { CloseOnEscapeDirective } from '../../../shared/close-on-escape/close-on-escape.directive';
+import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
 
 @Component({
   selector: 'app-workout-picker-modal',
   standalone: true,
   imports: [
-    A11yModule,
-    CloseOnEscapeDirective,
     CommonModule,
     FormsModule,
     TranslatePipe,
     TrainingSearchListComponent,
+    ModalShellComponent,
   ],
   templateUrl: './workout-picker-modal.component.html',
   styleUrl: './workout-picker-modal.component.css',

@@ -1,0 +1,89 @@
+<section class="form-section">
+  <header class="form-section__head">
+    <div>
+      <h3 class="form-section__title">{{ 'CLUB_TESTS.FORM_SECTION_SEGMENTS' | translate }}</h3>
+      <p class="form-section__subtitle">{{ 'CLUB_TESTS.SEGMENTS_SUBTITLE' | translate }}</p>
+    </div>
+    <button
+      type="button"
+      class="btn-secondary"
+      (click)="add()"
+      [disabled]="locked"
+      data-testid="btn-add-segment"
+    >
+      + {{ 'CLUB_TESTS.ADD_SEGMENT' | translate }}
+    </button>
+  </header>
+
+  @if (locked) {
+    <p class="modal-notice modal-notice--accent">{{ 'CLUB_TESTS.EDIT_LOCK_HINT' | translate }}</p>
+  }
+
+  @if (segments.length === 0) {
+    <p class="form-section__empty">{{ 'CLUB_TESTS.SEGMENTS_SUBTITLE' | translate }}</p>
+  }
+
+  @for (s of segments; track s) {
+    <div class="card segment">
+      <div class="segment__head">
+        <span class="segment__index mono">{{ $index + 1 }}</span>
+        <label class="modal-field segment__label">
+          <span class="modal-label">{{ 'CLUB_TESTS.SEGMENT_LABEL' | translate }}</span>
+          <input type="text" autocomplete="off" [(ngModel)]="s.label" />
+        </label>
+        <button
+          type="button"
+          class="btn-remove"
+          (click)="remove($index)"
+          [disabled]="locked"
+          [attr.aria-label]="'COMMON.REMOVE' | translate"
+        >
+          ×
+        </button>
+      </div>
+      <div class="segment__fields">
+        <label class="modal-field">
+          <span class="modal-label">{{ 'CLUB_TESTS.SEGMENT_SPORT' | translate }}</span>
+          <select [(ngModel)]="s.sportType" [disabled]="locked">
+            @for (sp of sports; track sp) {
+              <option [value]="sp">{{ sportLabelKey(sp) | translate }}</option>
+            }
+          </select>
+        </label>
+        <label class="modal-field">
+          <span class="modal-label">{{ 'CLUB_TESTS.SEGMENT_DISTANCE' | translate }}</span>
+          <input
+            type="number"
+            inputmode="numeric"
+            [(ngModel)]="s.distanceMeters"
+            [placeholder]="'CLUB_TESTS.DISTANCE_M' | translate"
+            [disabled]="locked"
+          />
+        </label>
+        <label class="modal-field">
+          <span class="modal-label">{{ 'CLUB_TESTS.SEGMENT_DURATION' | translate }}</span>
+          <input
+            type="number"
+            inputmode="numeric"
+            [(ngModel)]="s.durationSeconds"
+            [placeholder]="'CLUB_TESTS.DURATION_S' | translate"
+            [disabled]="locked"
+          />
+        </label>
+        <label class="modal-field">
+          <span class="modal-label">{{ 'CLUB_TESTS.SEGMENT_UNIT' | translate }}</span>
+          <select [(ngModel)]="s.resultUnit" [disabled]="locked">
+            @for (u of units; track u) {
+              <option [value]="u">{{ unitLabelKey(u) | translate }}</option>
+            }
+          </select>
+        </label>
+      </div>
+      @if (showVariables && s.id) {
+        <code class="segment__variable" [title]="'CLUB_TESTS.SEGMENT_VARIABLE_HINT' | translate">
+          {{ variable(s) }}
+        </code>
+      }
+    </div>
+  }
+</section>

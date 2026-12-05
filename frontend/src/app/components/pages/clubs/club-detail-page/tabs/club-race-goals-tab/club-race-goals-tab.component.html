@@ -185,50 +185,52 @@
 <!-- ═══ Who's racing ═══ -->
 @if (selected$ | async; as sel) {
   <app-modal-shell size="sm" [title]="sel.goal.title" (closed)="selected$.next(null)">
-    <p class="sheet-meta ui-meta">
-      @if (sel.date) {
-        <span>{{ sel.date | date: 'EEE d MMM y' : undefined : locale }}</span>
-      }
-      @if (sel.goal.distance) {
-        <span>{{ sel.goal.distance }}</span>
-      }
-      @if (sel.goal.location) {
-        <span>{{ sel.goal.location }}</span>
-      }
-    </p>
-    <h3 class="sheet-label">
-      {{
-        (sel.goal.participants.length === 1
-          ? 'CLUB_RACE_GOALS.MODAL_RACING_SINGULAR'
-          : 'CLUB_RACE_GOALS.MODAL_RACING_PLURAL'
-        ) | translate: { count: sel.goal.participants.length }
-      }}
-    </h3>
-    <ul class="ui-list sheet" role="list">
-      @for (p of sel.goal.participants; track p.userId) {
-        <li class="sheet-row">
-          @if (p.profilePicture) {
-            <img class="sheet-av" [src]="p.profilePicture" alt="" />
-          } @else {
-            <span class="sheet-av sheet-av--initial" aria-hidden="true">{{
-              p.displayName.charAt(0).toUpperCase()
-            }}</span>
-          }
-          <span class="sheet-name">{{ p.displayName }}</span>
-          @if (p.targetTime) {
-            <span class="sheet-target">{{ p.targetTime }}</span>
-          }
-          <span
-            class="ui-tag"
-            [class.ui-tag--accent]="p.priority === 'A'"
-            [attr.title]="'CLUB_RACE_GOALS.PRIORITY_' + p.priority | translate"
-            >{{ 'CLUB_RACE_GOALS.PRIORITY_SHORT_' + p.priority | translate }}</span
-          >
-        </li>
-      }
-    </ul>
+    <div class="modal-stack">
+      <p class="sheet-meta ui-meta">
+        @if (sel.date) {
+          <span>{{ sel.date | date: 'EEE d MMM y' : undefined : locale }}</span>
+        }
+        @if (sel.goal.distance) {
+          <span>{{ sel.goal.distance }}</span>
+        }
+        @if (sel.goal.location) {
+          <span>{{ sel.goal.location }}</span>
+        }
+      </p>
+      <h3 class="modal-section-title">
+        {{
+          (sel.goal.participants.length === 1
+            ? 'CLUB_RACE_GOALS.MODAL_RACING_SINGULAR'
+            : 'CLUB_RACE_GOALS.MODAL_RACING_PLURAL'
+          ) | translate: { count: sel.goal.participants.length }
+        }}
+      </h3>
+      <ul class="ui-list sheet" role="list">
+        @for (p of sel.goal.participants; track p.userId) {
+          <li class="sheet-row">
+            @if (p.profilePicture) {
+              <img class="sheet-av" [src]="p.profilePicture" alt="" />
+            } @else {
+              <span class="sheet-av sheet-av--initial" aria-hidden="true">{{
+                p.displayName.charAt(0).toUpperCase()
+              }}</span>
+            }
+            <span class="sheet-name">{{ p.displayName }}</span>
+            @if (p.targetTime) {
+              <span class="sheet-target">{{ p.targetTime }}</span>
+            }
+            <span
+              class="ui-tag"
+              [class.ui-tag--accent]="p.priority === 'A'"
+              [attr.title]="'CLUB_RACE_GOALS.PRIORITY_' + p.priority | translate"
+              >{{ 'CLUB_RACE_GOALS.PRIORITY_SHORT_' + p.priority | translate }}</span
+            >
+          </li>
+        }
+      </ul>
+    </div>
     @if (!isParticipant(sel.goal, userId) && !sel.isPast) {
-      <div modal-footer class="sheet-actions">
+      <div modal-footer>
         <button type="button" class="btn-primary" (click)="openAdd(sel.goal)">
           {{ 'CLUB_RACE_GOALS.BTN_ADD_RACE' | translate }}
         </button>

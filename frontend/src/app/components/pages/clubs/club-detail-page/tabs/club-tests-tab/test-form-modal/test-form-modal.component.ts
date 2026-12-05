@@ -19,47 +19,30 @@ import {
   CreateClubTestRequest,
   RankingDirection,
   RankingMetric,
-  ReferenceTarget,
   ReferenceUpdateRule,
-  SegmentResultUnit,
-  SportType,
   TestPreset,
   TestSegment,
 } from '../../../../../../../services/club-test.service';
 import { ModalShellComponent } from '../../../../../../shared/modal-shell/modal-shell.component';
-import { metricLabelKey, sportLabelKey, targetLabelKey, unitLabelKey } from '../test-display.utils';
+import { metricLabelKey, targetLabelKey } from '../test-display.utils';
+import { TestSegmentsEditorComponent } from './test-segments-editor/test-segments-editor.component';
+import { TestRulesEditorComponent } from './test-rules-editor/test-rules-editor.component';
 
-const SPORTS: SportType[] = ['CYCLING', 'RUNNING', 'SWIMMING', 'BRICK'];
-const UNITS: SegmentResultUnit[] = [
-  'SECONDS',
-  'WATTS',
-  'PACE_S_PER_KM',
-  'PACE_S_PER_100M',
-  'METERS',
-];
-const TARGETS: ReferenceTarget[] = [
-  'FTP',
-  'CRITICAL_SWIM_SPEED',
-  'FUNCTIONAL_THRESHOLD_PACE',
-  'PACE_5K',
-  'PACE_10K',
-  'PACE_HALF_MARATHON',
-  'PACE_MARATHON',
-  'VO2MAX_POWER',
-  'VO2MAX_PACE',
-  'POWER_3MIN',
-  'POWER_12MIN',
-  'WEIGHT_KG',
-  'CUSTOM',
-];
 const METRICS: RankingMetric[] = ['TIME_OF_SEGMENT', 'SUM_OF_TIMES', 'COMPUTED_REFERENCE'];
 
 @Component({
   selector: 'app-test-form-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslatePipe, ModalShellComponent],
+  imports: [
+    CommonModule,
+    FormsModule,
+    TranslatePipe,
+    ModalShellComponent,
+    TestSegmentsEditorComponent,
+    TestRulesEditorComponent,
+  ],
   templateUrl: './test-form-modal.component.html',
-  styleUrl: './test-form-modal.component.css',
+  styleUrls: ['./test-form-shared.css', './test-form-modal.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TestFormModalComponent implements OnInit {
@@ -74,10 +57,9 @@ export class TestFormModalComponent implements OnInit {
   readonly presets$ = this.testService.presets$;
   private cachedPresets: TestPreset[] = [];
 
-  readonly sports = SPORTS;
-  readonly units = UNITS;
-  readonly targets = TARGETS;
   readonly metrics = METRICS;
+  readonly metricLabelKey = metricLabelKey;
+  readonly targetLabelKey = targetLabelKey;
 
   name = '';
   description = '';
@@ -133,93 +115,6 @@ export class TestFormModalComponent implements OnInit {
     if (!id) return;
     const match = this.cachedPresets.find((p) => p.id === id);
     if (match) this.onPresetSelected(match);
-  }
-
-  addSegment(): void {
-    if (this.hasResults) return;
-    this.segments = [
-      ...this.segments,
-      {
-        id: TestFormModalComponent.newId(
-          's',
-          this.segments.map((x) => x.id),
-        ),
-        order: this.segments.length,
-        label: '',
-        sportType: 'CYCLING',
-        distanceMeters: null,
-        durationSeconds: null,
-        resultUnit: 'SECONDS',
-      },
-    ];
-  }
-
-  removeSegment(idx: number): void {
-    if (this.hasResults) return;
-    this.segments = this.segments.filter((_, i) => i !== idx);
-  }
-
-  addRule(): void {
-    if (this.hasResults) return;
-    this.rules = [
-      ...this.rules,
-      {
-        id: TestFormModalComponent.newId(
-          'r',
-          this.rules.map((x) => x.id),
-        ),
-        target: 'FTP',
-        customKey: null,
-        label: '',
-        unit: '',
-        formulaExpression: '',
-        autoApply: true,
-      },
-    ];
-  }
-
-  /** SpEL-safe short ID — `<prefix><8 hex chars>`. Retries on the rare collision with existing IDs. */
-  private static newId(prefix: 's' | 'r', existing: string[]): string {
-    const taken = new Set(existing);
-    for (let i = 0; i < 8; i++) {
-      const candidate = prefix + Math.random().toString(16).slice(2, 10).padEnd(8, '0');
-      if (!taken.has(candidate)) return candidate;
-    }
-    return prefix + Date.now().toString(16);
-  }
-
-  removeRule(idx: number): void {
-    if (this.hasResults) return;
-    this.rules = this.rules.filter((_, i) => i !== idx);
-  }
-
-  trackById(_index: number, x: { id: string }): string {
-    return x.id;
-  }
-
-  sportLabelKey(s: SportType | string): string {
-    return sportLabelKey(s);
-  }
-  unitLabelKey(u: SegmentResultUnit | string): string {
-    return unitLabelKey(u);
-  }
-  targetLabelKey(t: ReferenceTarget | string): string {
-    return targetLabelKey(t);
-  }
-  metricLabelKey(m: RankingMetric | string): string {
-    return metricLabelKey(m);
-  }
-
-  variableHint(seg: TestSegment): string {
-    if (!seg.id) return '';
-    return `#seg_${seg.id}`;
-  }
-
-  insertVariable(rule: ReferenceUpdateRule, seg: TestSegment): void {
-    const token = this.variableHint(seg);
-    if (!token) return;
-    const current = rule.formulaExpression ?? '';
-    rule.formulaExpression = current.length === 0 ? token : `${current.trimEnd()} ${token}`;
   }
 
   submit(): void {

@@ -7,7 +7,6 @@ import {
   Output,
   SimpleChanges,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import {
@@ -15,10 +14,9 @@ import {
   ClubMember,
   ClubTrainingSession,
 } from '../../../../../../../services/club.service';
-import {
-  MeetingPoint,
-  MeetingPointPickerComponent,
-} from '../../../../../../shared/meeting-point-picker/meeting-point-picker.component';
+import { SessionWhatSectionComponent } from '../session-form-sections/session-what-section.component';
+import { SessionWhereSectionComponent } from '../session-form-sections/session-where-section.component';
+import { SessionWhoSectionComponent } from '../session-form-sections/session-who-section.component';
 import { SessionFormPayload } from '../session-form-mapper';
 import { ModalShellComponent } from '../../../../../../shared/modal-shell/modal-shell.component';
 
@@ -33,11 +31,12 @@ export interface SessionFormSaveEvent {
   selector: 'app-session-form-modal',
   standalone: true,
   imports: [
-    CommonModule,
     FormsModule,
     TranslatePipe,
-    MeetingPointPickerComponent,
     ModalShellComponent,
+    SessionWhatSectionComponent,
+    SessionWhereSectionComponent,
+    SessionWhoSectionComponent,
   ],
   templateUrl: './session-form-modal.component.html',
   styleUrl: '../session-form.css',
@@ -94,16 +93,6 @@ export class SessionFormModalComponent implements OnChanges {
     const d = new Date(isoStr);
     const pad = (n: number) => n.toString().padStart(2, '0');
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-  }
-
-  onMeetingPointChanged(point: MeetingPoint | null): void {
-    this.form['meetingPointLat'] = point?.lat ?? null;
-    this.form['meetingPointLon'] = point?.lon ?? null;
-  }
-
-  onGpxFileSelected(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    this.gpxFile = input.files?.[0] ?? null;
   }
 
   removeGpx(): void {

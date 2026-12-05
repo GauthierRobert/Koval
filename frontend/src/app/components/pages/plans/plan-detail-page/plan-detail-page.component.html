@@ -235,133 +235,87 @@
     }
   </div>
 
-  <!-- Activation Dialog (specialized) -->
+  <!-- Activation dialog -->
   @if (confirmAction === 'activate') {
-    <div class="modal-backdrop" (click)="closeConfirm()" (appCloseOnEscape)="closeConfirm()">
-      <div
-        class="modal glass small-modal"
-        role="dialog"
-        cdkTrapFocus
-        cdkTrapFocusAutoCapture
-        aria-modal="true"
-        (click)="$event.stopPropagation()"
-      >
-        <div class="modal-header">
-          <h3>{{ 'PLANS.ACTIVATE_DIALOG_TITLE' | translate }}</h3>
-          <button class="close-btn" (click)="closeConfirm()">&times;</button>
+    <app-modal-shell
+      #activateModal
+      [title]="'PLANS.ACTIVATE_DIALOG_TITLE' | translate"
+      [subtitle]="plan.title"
+      (closed)="closeConfirm()"
+    >
+      <div class="modal-stack">
+        <p class="confirm-text">{{ 'PLANS.ACTIVATE_DIALOG_BODY' | translate }}</p>
+        <div class="modal-field">
+          <label for="plan-activation-start">{{
+            'PLANS.ACTIVATE_DIALOG_START_DATE' | translate
+          }}</label>
+          <input
+            id="plan-activation-start"
+            type="date"
+            cdkFocusInitial
+            [(ngModel)]="activationStartDate"
+          />
         </div>
-        <div class="modal-body">
-          <p class="confirm-text">{{ 'PLANS.ACTIVATE_DIALOG_BODY' | translate }}</p>
-          <div class="form-row">
-            <label>{{ 'PLANS.ACTIVATE_DIALOG_START_DATE' | translate }}</label>
-            <input
-              [attr.aria-label]="'PLANS.ACTIVATE_DIALOG_START_DATE' | translate"
-              type="date"
-              [(ngModel)]="activationStartDate"
-              class="form-input"
-            />
-          </div>
-          @let athletes = (athletes$ | async) ?? [];
-          @if (isCoach && athletes.length) {
-            <div class="form-row">
-              <label>{{ 'PLANS.ACTIVATE_DIALOG_ATHLETES' | translate }}</label>
-              <div class="athlete-picker">
-                @for (athlete of athletes; track athlete.id) {
-                  <label class="athlete-checkbox">
-                    <input
-                      type="checkbox"
-                      [checked]="isAthleteSelected(athlete.id)"
-                      (change)="toggleAthlete(athlete.id)"
-                    />
-                    <span>{{ athlete.displayName || athlete.alias }}</span>
-                  </label>
-                }
-                @if (!athletes.length) {
-                  <span class="athlete-picker-empty">{{
-                    'PLANS.ACTIVATE_DIALOG_NO_ATHLETES' | translate
-                  }}</span>
-                }
-              </div>
+        @let athletes = (athletes$ | async) ?? [];
+        @if (isCoach && athletes.length) {
+          <fieldset class="modal-field">
+            <legend>{{ 'PLANS.ACTIVATE_DIALOG_ATHLETES' | translate }}</legend>
+            <div class="athlete-picker">
+              @for (athlete of athletes; track athlete.id) {
+                <label class="athlete-checkbox">
+                  <input
+                    type="checkbox"
+                    [checked]="isAthleteSelected(athlete.id)"
+                    (change)="toggleAthlete(athlete.id)"
+                  />
+                  <span>{{ athlete.displayName || athlete.alias }}</span>
+                </label>
+              }
             </div>
-          }
-          <div class="confirm-actions">
-            <button class="btn-secondary" (click)="closeConfirm()">
-              {{ 'COMMON.CANCEL' | translate }}
-            </button>
-            <button
-              class="btn-primary"
-              (click)="executeConfirmedAction(plan)"
-              [disabled]="!activationStartDate"
-            >
-              {{ 'PLANS.ACTIVATE_DIALOG_BTN' | translate }}
-            </button>
-          </div>
-        </div>
+          </fieldset>
+        }
       </div>
-    </div>
+      <div modal-footer>
+        <button type="button" class="btn-ghost-neutral" (click)="activateModal.dismiss()">
+          {{ 'COMMON.CANCEL' | translate }}
+        </button>
+        <button
+          type="button"
+          class="btn-primary"
+          (click)="executeConfirmedAction(plan)"
+          [disabled]="!activationStartDate"
+        >
+          {{ 'PLANS.ACTIVATE_DIALOG_BTN' | translate }}
+        </button>
+      </div>
+    </app-modal-shell>
   }
 
-  <!-- Generic Confirmation Dialog (delete/pause/complete) -->
+  <!-- Status confirmation (delete / pause / complete) -->
   @if (confirmAction && confirmAction !== 'activate') {
-    <div class="modal-backdrop" (click)="closeConfirm()" (appCloseOnEscape)="closeConfirm()">
-      <div
-        class="modal glass small-modal"
-        role="dialog"
-        cdkTrapFocus
-        cdkTrapFocusAutoCapture
-        aria-modal="true"
-        (click)="$event.stopPropagation()"
-      >
-        <div class="modal-header">
-          @switch (confirmAction) {
-            @case ('delete') {
-              <h3>{{ 'PLANS.CONFIRM_DELETE_TITLE' | translate }}</h3>
-            }
-            @case ('pause') {
-              <h3>{{ 'PLANS.CONFIRM_PAUSE_TITLE' | translate }}</h3>
-            }
-            @case ('complete') {
-              <h3>{{ 'PLANS.CONFIRM_COMPLETE_TITLE' | translate }}</h3>
-            }
-          }
-          <button class="close-btn" (click)="closeConfirm()">&times;</button>
-        </div>
-        <div class="modal-body">
-          @switch (confirmAction) {
-            @case ('delete') {
-              <p class="confirm-text">{{ 'PLANS.CONFIRM_DELETE_BODY' | translate }}</p>
-            }
-            @case ('pause') {
-              <p class="confirm-text">{{ 'PLANS.CONFIRM_PAUSE_BODY' | translate }}</p>
-            }
-            @case ('complete') {
-              <p class="confirm-text">{{ 'PLANS.CONFIRM_COMPLETE_BODY' | translate }}</p>
-            }
-          }
-          <div class="confirm-actions">
-            <button class="btn-secondary" (click)="closeConfirm()">
-              {{ 'COMMON.CANCEL' | translate }}
-            </button>
-            @switch (confirmAction) {
-              @case ('delete') {
-                <button class="btn-danger" (click)="executeConfirmedAction(plan)">
-                  {{ 'PLANS.CONFIRM_DELETE_BTN' | translate }}
-                </button>
-              }
-              @case ('pause') {
-                <button class="btn-warning" (click)="executeConfirmedAction(plan)">
-                  {{ 'PLANS.CONFIRM_PAUSE_BTN' | translate }}
-                </button>
-              }
-              @case ('complete') {
-                <button class="btn-primary" (click)="executeConfirmedAction(plan)">
-                  {{ 'PLANS.CONFIRM_COMPLETE_BTN' | translate }}
-                </button>
-              }
-            }
-          </div>
-        </div>
+    @let confirmKey = confirmAction.toUpperCase();
+    <app-modal-shell
+      #confirmModal
+      size="sm"
+      role="alertdialog"
+      [title]="'PLANS.CONFIRM_' + confirmKey + '_TITLE' | translate"
+      [subtitle]="plan.title"
+      (closed)="closeConfirm()"
+    >
+      <p class="confirm-text">{{ 'PLANS.CONFIRM_' + confirmKey + '_BODY' | translate }}</p>
+      <div modal-footer>
+        <button type="button" class="btn-ghost-neutral" (click)="confirmModal.dismiss()">
+          {{ 'COMMON.CANCEL' | translate }}
+        </button>
+        <button
+          type="button"
+          [class]="confirmAction === 'delete' ? 'btn-danger' : 'btn-primary'"
+          cdkFocusInitial
+          (click)="executeConfirmedAction(plan)"
+        >
+          {{ 'PLANS.CONFIRM_' + confirmKey + '_BTN' | translate }}
+        </button>
       </div>
-    </div>
+    </app-modal-shell>
   }
 }

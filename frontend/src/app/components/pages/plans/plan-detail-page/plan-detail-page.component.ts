@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit } from '@angular/core';
-import { A11yModule } from '@angular/cdk/a11y';
 import { DragDropModule } from '@angular/cdk/drag-drop';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
@@ -16,7 +15,8 @@ import { User } from '../../../../models/user.model';
 import { DayOfWeek, PlanWeek, TrainingPlan } from '../../../../models/plan.model';
 import { Training } from '../../../../models/training.model';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
-import { CloseOnEscapeDirective } from '../../../shared/close-on-escape/close-on-escape.directive';
+import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
+import { ConfirmDialogService } from '../../../shared/confirm-dialog/confirm-dialog.service';
 import { WorkoutPickerModalComponent } from '../workout-picker-modal/workout-picker-modal.component';
 import { PlanAnalyticsPanelComponent } from '../plan-analytics-panel/plan-analytics-panel.component';
 import {
@@ -51,8 +51,6 @@ type ConfirmAction = 'delete' | 'activate' | 'pause' | 'complete';
   selector: 'app-plan-detail-page',
   standalone: true,
   imports: [
-    A11yModule,
-    CloseOnEscapeDirective,
     CommonModule,
     DragDropModule,
     FormsModule,
@@ -62,6 +60,7 @@ type ConfirmAction = 'delete' | 'activate' | 'pause' | 'complete';
     WorkoutPickerModalComponent,
     PlanWeekRowComponent,
     PlanAnalyticsPanelComponent,
+    ModalShellComponent,
   ],
   templateUrl: './plan-detail-page.component.html',
   styleUrl: './plan-detail-page.component.css',
@@ -76,6 +75,7 @@ export class PlanDetailPageComponent implements OnInit {
   private coachService = inject(CoachService);
   private toast = inject(ErrorToastService);
   private translate = inject(TranslateService);
+  private confirmDialog = inject(ConfirmDialogService);
   private destroyRef = inject(DestroyRef);
 
   plan$ = this.planService.selectedPlan$;
@@ -161,13 +161,21 @@ export class PlanDetailPageComponent implements OnInit {
         this.apply(plan, clearWeek(plan, week.weekNumber));
         break;
       case 'remove':
-        if (weekTotals(week, new Map()).workouts > 0) {
-          const msg = this.translate.instant('PLANS.CONFIRM_REMOVE_WEEK', { n: week.weekNumber });
-          if (!window.confirm(msg)) return;
-        }
-        this.apply(plan, removeWeek(plan, week.weekNumber));
+        void this.confirmRemoveWeek(plan, week);
         break;
     }
+  }
+
+  /** Removing a week that still holds workouts asks first. */
+  private async confirmRemoveWeek(plan: TrainingPlan, week: PlanWeek): Promise<void> {
+    if (weekTotals(week, new Map()).workouts > 0) {
+      const confirmed = await this.confirmDialog.ask({
+        message: this.translate.instant('PLANS.CONFIRM_REMOVE_WEEK', { n: week.weekNumber }),
+        danger: true,
+      });
+      if (!confirmed) return;
+    }
+    this.apply(plan, removeWeek(plan, week.weekNumber));
   }
 
   onWeekMeta(

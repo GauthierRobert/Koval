@@ -1,0 +1,113 @@
+<header class="form-section__head">
+  <div>
+    <h4 class="form-section__title form-section__title--inner">
+      {{ 'CLUB_TESTS.FORM_SECTION_UPDATES' | translate }}
+    </h4>
+    <p class="form-section__subtitle">{{ 'CLUB_TESTS.REFERENCE_RULES_SUBTITLE' | translate }}</p>
+  </div>
+  <button
+    type="button"
+    class="btn-secondary"
+    (click)="add()"
+    [disabled]="locked"
+    data-testid="btn-add-rule"
+  >
+    + {{ 'CLUB_TESTS.ADD_RULE' | translate }}
+  </button>
+</header>
+
+@if (rules.length === 0) {
+  <p class="form-section__empty">{{ 'CLUB_TESTS.REFERENCE_RULES_EMPTY' | translate }}</p>
+}
+
+@for (r of rules; track r) {
+  <div class="card rule">
+    <div class="rule__top">
+      <label class="modal-field">
+        <span class="modal-label">{{ 'CLUB_TESTS.RULE_TARGET' | translate }}</span>
+        <select [(ngModel)]="r.target" [disabled]="locked">
+          @for (t of targets; track t) {
+            <option [value]="t">{{ targetLabelKey(t) | translate }}</option>
+          }
+        </select>
+      </label>
+      @if (r.target === 'CUSTOM') {
+        <label class="modal-field">
+          <span class="modal-label">{{ 'CLUB_TESTS.CUSTOM_KEY' | translate }}</span>
+          <input
+            type="text"
+            autocomplete="off"
+            [(ngModel)]="r.customKey"
+            [placeholder]="'CLUB_TESTS.CUSTOM_KEY' | translate"
+          />
+        </label>
+      }
+      <label class="modal-field">
+        <span class="modal-label">{{ 'CLUB_TESTS.RULE_LABEL' | translate }}</span>
+        <input
+          type="text"
+          autocomplete="off"
+          [(ngModel)]="r.label"
+          [placeholder]="'CLUB_TESTS.RULE_LABEL_PLACEHOLDER' | translate"
+        />
+      </label>
+      <label class="modal-field">
+        <span class="modal-label">{{ 'CLUB_TESTS.RULE_UNIT' | translate }}</span>
+        <input
+          type="text"
+          autocomplete="off"
+          [(ngModel)]="r.unit"
+          [placeholder]="'CLUB_TESTS.RULE_UNIT_PLACEHOLDER' | translate"
+        />
+      </label>
+      <button
+        type="button"
+        class="btn-remove"
+        (click)="remove($index)"
+        [disabled]="locked"
+        [attr.aria-label]="'COMMON.REMOVE' | translate"
+      >
+        ×
+      </button>
+    </div>
+    <div class="modal-field">
+      <label class="modal-label" [for]="'rule-formula-' + r.id">{{
+        'CLUB_TESTS.RULE_FORMULA' | translate
+      }}</label>
+      <input
+        [id]="'rule-formula-' + r.id"
+        type="text"
+        class="rule__formula"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        [(ngModel)]="r.formulaExpression"
+        [placeholder]="'CLUB_TESTS.RULE_FORMULA_PLACEHOLDER' | translate"
+        data-testid="rule-formula-input"
+      />
+      @if (segments.length > 0) {
+        <div class="rule__vars">
+          <span class="rule__vars-label">{{ 'CLUB_TESTS.AVAILABLE_VARS' | translate }}:</span>
+          @for (s of segments; track s.id) {
+            <button
+              type="button"
+              class="var-chip"
+              (click)="insertVariable(r, s)"
+              [title]="'CLUB_TESTS.INSERT_VAR_HINT' | translate"
+            >
+              <code>{{ variable(s) }}</code>
+              @if (s.label) {
+                <span class="var-chip__label">{{ s.label }}</span>
+              }
+            </button>
+          }
+        </div>
+      }
+    </div>
+    <label class="auto-apply">
+      <input type="checkbox" [(ngModel)]="r.autoApply" />
+      <span>{{ 'CLUB_TESTS.AUTO_APPLY' | translate }}</span>
+    </label>
+  </div>
+}
+<p class="modal-notice">{{ 'CLUB_TESTS.RULE_FORMULA_HELP' | translate }}</p>

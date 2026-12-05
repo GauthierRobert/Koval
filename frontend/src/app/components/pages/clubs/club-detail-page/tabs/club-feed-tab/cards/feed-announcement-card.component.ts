@@ -15,6 +15,7 @@ import {
   ReactionEmoji,
 } from '../../../../../../../services/club.service';
 import { KovalImageComponent } from '../../../../../../shared/koval-image/koval-image.component';
+import { ConfirmDialogService } from '../../../../../../shared/confirm-dialog/confirm-dialog.service';
 import { KovalMentionTextComponent } from '../../../../../../shared/koval-mention-text/koval-mention-text.component';
 import { FeedReactionBarComponent } from '../../../../../../shared/feed-reaction-bar/feed-reaction-bar.component';
 import { FeedCommentsSectionComponent } from './feed-comments-section.component';
@@ -297,6 +298,7 @@ export class FeedAnnouncementCardComponent {
   @Output() announcementDeleted = new EventEmitter<string>();
 
   private translate = inject(TranslateService);
+  private confirmDialog = inject(ConfirmDialogService);
 
   isEditing = false;
   editText = '';
@@ -328,8 +330,12 @@ export class FeedAnnouncementCardComponent {
     this.isEditing = false;
   }
 
-  onDelete(): void {
-    if (!confirm(this.translate.instant('CLUB_FEED.CONFIRM_DELETE_ANNOUNCEMENT'))) return;
+  async onDelete(): Promise<void> {
+    const confirmed = await this.confirmDialog.ask({
+      message: this.translate.instant('CLUB_FEED.CONFIRM_DELETE_ANNOUNCEMENT'),
+      danger: true,
+    });
+    if (!confirmed) return;
     this.announcementDeleted.emit(this.event.id);
   }
 

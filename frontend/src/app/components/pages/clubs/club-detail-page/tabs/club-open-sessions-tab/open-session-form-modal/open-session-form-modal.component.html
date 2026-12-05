@@ -1,0 +1,71 @@
+<app-modal-shell
+  #modal
+  size="md"
+  mobile="fullscreen"
+  [title]="
+    (editingSession ? 'CLUB_OPEN_SESSIONS.FORM_EDIT_TITLE' : 'CLUB_OPEN_SESSIONS.FORM_CREATE_TITLE')
+      | translate
+  "
+  [subtitle]="editingSession?.title ?? ''"
+  [dismissible]="!isSaving"
+  (closed)="closed.emit()"
+>
+  <div class="sf">
+    <app-session-what-section [form]="form" [sports]="sports" />
+    <fieldset class="sf-section">
+      <legend class="sf-section__title">
+        {{ 'CLUB_SESSIONS.FORM_SECTION_WHEN' | translate }}
+      </legend>
+      <div class="modal-form">
+        <label class="modal-field">
+          <span class="modal-label">{{ 'CLUB_SESSIONS.FORM_LABEL_DATE_TIME' | translate }}</span>
+          <input type="datetime-local" [(ngModel)]="form['scheduledAt']" />
+        </label>
+        <label class="modal-field">
+          <span class="modal-label">
+            {{ 'CLUB_SESSIONS.FORM_LABEL_DURATION' | translate }}
+            <span class="sf-optional">{{ 'CLUB_SESSIONS.FORM_OPTIONAL' | translate }}</span>
+          </span>
+          <input
+            type="number"
+            inputmode="numeric"
+            [(ngModel)]="form['durationMinutes']"
+            [placeholder]="'CLUB_SESSIONS.FORM_PLACEHOLDER_DURATION' | translate"
+            min="15"
+            step="15"
+          />
+        </label>
+      </div>
+    </fieldset>
+    <app-session-where-section
+      [form]="form"
+      [(gpxFile)]="gpxFile"
+      [existingGpxName]="editingSession?.gpxFileName"
+      (removeGpx)="removeGpx.emit()"
+    />
+    <app-session-who-section [form]="form" />
+  </div>
+  <div modal-footer>
+    @if (missingHintKey; as hint) {
+      <span id="open-session-hint" class="sf-missing">{{ hint | translate }}</span>
+    }
+    <button type="button" class="btn-ghost-neutral" [disabled]="isSaving" (click)="modal.dismiss()">
+      {{ 'COMMON.CANCEL' | translate }}
+    </button>
+    <button
+      type="button"
+      class="btn-primary"
+      (click)="save()"
+      [disabled]="!!missingHintKey || isSaving"
+      [attr.aria-describedby]="missingHintKey ? 'open-session-hint' : null"
+    >
+      @if (isSaving) {
+        <span class="btn-spinner"></span>
+      }
+      {{
+        (editingSession ? 'CLUB_SESSIONS.BTN_SAVE' : 'CLUB_OPEN_SESSIONS.BTN_PROPOSE_SESSION')
+          | translate
+      }}
+    </button>
+  </div>
+</app-modal-shell>

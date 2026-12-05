@@ -14,6 +14,7 @@ import {
   SpotlightBadge,
 } from '../../../../../../../services/club.service';
 import { KovalImageComponent } from '../../../../../../shared/koval-image/koval-image.component';
+import { ConfirmDialogService } from '../../../../../../shared/confirm-dialog/confirm-dialog.service';
 import { KovalMentionTextComponent } from '../../../../../../shared/koval-mention-text/koval-mention-text.component';
 import { FeedReactionBarComponent } from '../../../../../../shared/feed-reaction-bar/feed-reaction-bar.component';
 import { FeedCommentsSectionComponent } from './feed-comments-section.component';
@@ -181,6 +182,7 @@ export class FeedSpotlightCardComponent {
   @Output() spotlightDeleted = new EventEmitter<string>();
 
   private translate = inject(TranslateService);
+  private confirmDialog = inject(ConfirmDialogService);
 
   get badgeGlyph(): string {
     return this.event.spotlightBadge ? BADGE_GLYPH[this.event.spotlightBadge] : '\u{2728}';
@@ -206,8 +208,12 @@ export class FeedSpotlightCardComponent {
     return this.translate.instant('CLUB_FEED.SPOTLIGHT_ENDS_IN', { days });
   }
 
-  onDelete(): void {
-    if (!confirm(this.translate.instant('CLUB_FEED.CONFIRM_DELETE_SPOTLIGHT'))) return;
+  async onDelete(): Promise<void> {
+    const confirmed = await this.confirmDialog.ask({
+      message: this.translate.instant('CLUB_FEED.CONFIRM_DELETE_SPOTLIGHT'),
+      danger: true,
+    });
+    if (!confirmed) return;
     this.spotlightDeleted.emit(this.event.id);
   }
 }

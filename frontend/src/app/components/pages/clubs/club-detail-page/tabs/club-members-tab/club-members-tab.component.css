@@ -233,13 +233,7 @@
   margin: 0;
   font-size: var(--text-base);
   line-height: var(--leading-normal);
-  color: var(--text-muted);
-}
-
-.remove-confirm-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-sm);
+  color: var(--text-color);
 }
 
 /* ── Responsive ─────────────────────────────────────────── */
