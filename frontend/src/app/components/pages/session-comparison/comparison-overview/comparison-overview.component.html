@@ -1,0 +1,33 @@
+<div class="overview">
+  <app-comparison-insights [insights]="insights()" />
+
+  <section aria-labelledby="cmp-metrics-title">
+    <header class="ui-head">
+      <div class="ui-head__text">
+        <h2 id="cmp-metrics-title" class="ui-head__title">
+          {{ 'SESSION_COMPARE.METRICS_TITLE' | translate }}
+        </h2>
+        <p class="ui-head__sub">{{ 'SESSION_COMPARE.METRICS_SUB' | translate }}</p>
+      </div>
+    </header>
+
+    <div class="metric-grid">
+      @for (row of rows(); track row.key) {
+        <article class="metric-card glass">
+          <header class="metric-head">
+            <h3 class="metric-title">{{ row.labelKey | translate }}</h3>
+            @if (row.hintKey) {
+              <p class="metric-hint">{{ row.hintKey | translate }}</p>
+            }
+          </header>
+          <app-comparison-bars [items]="row.items" [unit]="row.unit" />
+        </article>
+      } @empty {
+        <div class="empty-state">
+          <span aria-hidden="true">📊</span>
+          <span>{{ 'SESSION_COMPARE.METRICS_EMPTY' | translate }}</span>
+        </div>
+      }
+    </div>
+  </section>
+</div>

@@ -1,0 +1,74 @@
+<section class="intervals" aria-labelledby="cmp-intervals-title">
+  <header class="ui-head">
+    <div class="ui-head__text">
+      <h2 id="cmp-intervals-title" class="ui-head__title">
+        {{ 'SESSION_COMPARE.INTERVALS_TITLE' | translate }}
+      </h2>
+      <p class="ui-head__sub">
+        {{ 'SESSION_COMPARE.INTERVALS_SUB' | translate: { reference: referenceLetter } }}
+      </p>
+    </div>
+    @if (canFilter()) {
+      <div class="ui-head__actions">
+        <div
+          class="ui-seg"
+          role="group"
+          [attr.aria-label]="'SESSION_COMPARE.INTERVALS_FILTER' | translate"
+        >
+          <button
+            type="button"
+            class="ui-seg__btn"
+            [attr.aria-pressed]="filter() === 'work'"
+            (click)="setFilter('work')"
+          >
+            {{ 'SESSION_COMPARE.INTERVALS_WORK' | translate }}
+          </button>
+          <button
+            type="button"
+            class="ui-seg__btn"
+            [attr.aria-pressed]="filter() === 'all'"
+            (click)="setFilter('all')"
+          >
+            {{ 'SESSION_COMPARE.INTERVALS_ALL' | translate }}
+          </button>
+        </div>
+      </div>
+    }
+  </header>
+
+  @if (summary().length) {
+    <ul class="summary">
+      @for (s of summary(); track s.letter) {
+        <li class="summary-item glass" [style.--series]="s.color">
+          <span class="letter" aria-hidden="true">{{ s.letter }}</span>
+          <span class="summary-text">
+            <strong>{{ formatPct(s.pct) }}</strong>
+            {{
+              (metric() === 'power'
+                ? 'SESSION_COMPARE.INTERVALS_AVG_POWER'
+                : 'SESSION_COMPARE.INTERVALS_AVG_HR'
+              ) | translate: { session: s.letter, reference: referenceLetter }
+            }}
+          </span>
+        </li>
+      }
+    </ul>
+  }
+
+  <div class="grid">
+    @for (row of visibleRows(); track row.key) {
+      <article class="interval-card glass">
+        <header class="interval-head">
+          <h3 class="interval-title" [title]="row.label">{{ row.label }}</h3>
+          <span class="ui-tag">{{ 'BLOCK_TYPE.' + row.type | translate }}</span>
+          @if (row.targetPower > 0) {
+            <span class="target">
+              {{ 'SESSION_COMPARE.INTERVALS_TARGET' | translate: { value: row.targetPower } }}
+            </span>
+          }
+        </header>
+        <app-comparison-bars [items]="row.items" [unit]="row.metric === 'power' ? 'W' : 'bpm'" />
+      </article>
+    }
+  </div>
+</section>

@@ -1,0 +1,78 @@
+<section class="insights glass" aria-labelledby="cmp-insights-title">
+  <header class="head">
+    <h2 id="cmp-insights-title" class="head-title">
+      {{ 'SESSION_COMPARE.INSIGHTS_TITLE' | translate }}
+    </h2>
+    <p class="head-sub">{{ 'SESSION_COMPARE.INSIGHTS_SUB' | translate }}</p>
+  </header>
+  @if (insights().length) {
+    <ul class="list">
+      @for (insight of insights(); track $index) {
+        <li class="item" [attr.data-tone]="insight.tone">
+          <span class="icon" aria-hidden="true">
+            @switch (insight.icon) {
+              @case ('load') {
+                <svg viewBox="0 0 24 24" width="16" height="16">
+                  <path
+                    d="M4 20V10M10 20V4M16 20v-7M22 20H2"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                  />
+                </svg>
+              }
+              @case ('heart') {
+                <svg viewBox="0 0 24 24" width="16" height="16">
+                  <path
+                    d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              }
+              @case ('time') {
+                <svg viewBox="0 0 24 24" width="16" height="16">
+                  <circle
+                    cx="12"
+                    cy="12"
+                    r="8"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  />
+                  <path
+                    d="M12 8v4l3 2"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                  />
+                </svg>
+              }
+              @case ('bolt') {
+                <svg viewBox="0 0 24 24" width="16" height="16">
+                  <path
+                    d="M13 3L5 14h6l-1 7 8-11h-6z"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              }
+            }
+          </span>
+          <span class="letter" [style.--series]="insight.subject.color" aria-hidden="true">{{
+            insight.subject.letter
+          }}</span>
+          <p class="text">{{ insight.key | translate: insight.params }}</p>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="empty">{{ 'SESSION_COMPARE.INSIGHTS_EMPTY' | translate }}</p>
+  }
+</section>

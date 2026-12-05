@@ -1,0 +1,71 @@
+<div class="power">
+  <section class="curve-card glass" aria-labelledby="cmp-curve-title">
+    <header class="ui-head">
+      <div class="ui-head__text">
+        <h2 id="cmp-curve-title" class="ui-head__title">
+          {{ 'SESSION_COMPARE.POWER_CURVE_TITLE' | translate }}
+        </h2>
+        <p class="ui-head__sub">{{ 'SESSION_COMPARE.POWER_CURVE_SUB' | translate }}</p>
+      </div>
+    </header>
+    <ul class="legend">
+      @for (s of identities(); track s.id) {
+        <li class="legend-item" [style.--series]="s.color">
+          <span class="letter" aria-hidden="true">{{ s.letter }}</span>
+          <span class="legend-title">{{ s.title }}</span>
+        </li>
+      }
+    </ul>
+    <app-comparison-power-curve [sessions]="sessions()" [colors]="colors()" />
+  </section>
+
+  @if (rows().length) {
+    <section class="efforts glass" aria-labelledby="cmp-efforts-title">
+      <header class="ui-head">
+        <div class="ui-head__text">
+          <h2 id="cmp-efforts-title" class="ui-head__title">
+            {{ 'SESSION_COMPARE.BEST_EFFORTS_TITLE' | translate }}
+          </h2>
+          <p class="ui-head__sub">{{ 'SESSION_COMPARE.BEST_EFFORTS_SUB' | translate }}</p>
+        </div>
+      </header>
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col" class="dur-col">
+              {{ 'SESSION_COMPARE.BEST_EFFORTS_DURATION' | translate }}
+            </th>
+            @for (s of identities(); track s.id) {
+              <th scope="col" [style.--series]="s.color" [attr.aria-label]="s.title">
+                <span class="letter">{{ s.letter }}</span>
+              </th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row.label) {
+            <tr>
+              <th scope="row" class="dur-col">{{ row.label }}</th>
+              @for (item of row.items; track item.letter) {
+                <td [class.is-best]="item.isBest" [style.--series]="item.color">
+                  @if (item.display !== null) {
+                    <span class="watts">{{ item.display }}<small>W</small></span>
+                    @if (item.delta) {
+                      <span class="delta" [attr.data-tone]="item.delta.tone">{{
+                        item.delta.tone === 'same'
+                          ? ('SESSION_COMPARE.DELTA_SAME' | translate)
+                          : item.delta.text
+                      }}</span>
+                    }
+                  } @else {
+                    <span class="none">—</span>
+                  }
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  }
+</div>
