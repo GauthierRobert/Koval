@@ -29,6 +29,8 @@ import { ComparisonTimelineComponent } from './comparison-timeline/comparison-ti
 import { ComparisonIntervalsComponent } from './comparison-intervals/comparison-intervals.component';
 import { ComparisonBestEffortsComponent } from './comparison-best-efforts/comparison-best-efforts.component';
 
+import { IconComponent } from '../../shared/icon/icon.component';
+
 export type CompareTab = 'overview' | 'timeline' | 'intervals' | 'power';
 
 interface TabDef {
@@ -59,6 +61,7 @@ const TAB_IDS: CompareTab[] = ['overview', 'timeline', 'intervals', 'power'];
   selector: 'app-session-comparison-page',
   standalone: true,
   imports: [
+    IconComponent,
     AsyncPipe,
     RouterLink,
     TranslatePipe,

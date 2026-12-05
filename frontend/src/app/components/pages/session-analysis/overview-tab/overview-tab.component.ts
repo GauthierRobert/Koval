@@ -9,6 +9,17 @@ import { BestEffort } from '../analysis/overview';
 import { buildInsights, Insight } from '../analysis/insights';
 import { AnalysisSectionId } from '../analysis-sections';
 import { IndexRange } from '../session-chart/session-chart.component';
+import { IconComponent } from '../../../shared/icon/icon.component';
+import { UiIconName } from '../../../shared/icon/ui-icon.shapes';
+import { InsightIcon } from '../analysis/insights';
+
+const INSIGHT_ICONS: Record<InsightIcon, UiIconName> = {
+  intensity: 'bar-chart',
+  zone: 'clock',
+  heart: 'heart',
+  mountain: 'mountain',
+  bolt: 'bolt',
+};
 
 /**
  * Overview section: what stands out (plain-language findings, each opening the section that
@@ -17,7 +28,7 @@ import { IndexRange } from '../session-chart/session-chart.component';
 @Component({
   selector: 'app-overview-tab',
   standalone: true,
-  imports: [TranslatePipe, ZonesPanelComponent, BestEffortsPanelComponent],
+  imports: [IconComponent, TranslatePipe, ZonesPanelComponent, BestEffortsPanelComponent],
   templateUrl: './overview-tab.component.html',
   styleUrl: './overview-tab.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -26,6 +37,7 @@ export class OverviewTabComponent {
   private readonly store = inject(SessionAnalysisStore);
   readonly zones = inject(SessionZonesStore);
 
+  protected readonly insightIcons = INSIGHT_ICONS;
   readonly sport = input.required<string>();
   readonly ftp = input<number | null>(null);
   readonly activeKey = input<string | null>(null);

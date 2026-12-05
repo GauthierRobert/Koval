@@ -4,11 +4,13 @@ import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.compon
 import { SessionGroup } from '../workout-history-grouping';
 import { formatShortDate, formatShortDuration, sessionTss } from '../history-list.utils';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 /** A brick or race (sessions chained on one day) shown as one row; opens its first leg. */
 @Component({
   selector: 'app-history-group-row',
   standalone: true,
-  imports: [TranslatePipe, SportIconComponent],
+  imports: [IconComponent, TranslatePipe, SportIconComponent],
   templateUrl: './history-group-row.component.html',
   styleUrl: '../history-session-row/history-session-row.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

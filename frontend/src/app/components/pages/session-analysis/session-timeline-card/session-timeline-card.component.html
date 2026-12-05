@@ -118,9 +118,7 @@
   <app-chart-panel-skeleton height="360px" [showHeader]="false" />
 } @else {
   <div class="empty-state timeline-empty" [class.is-error]="fit().error">
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M3 12h4l2-6 4 12 2-6h6" />
-    </svg>
+    <svg appIcon="activity" aria-hidden="true"></svg>
     <span class="empty-title">
       {{ (fit().error ? 'ANALYSIS.CHART.LOAD_ERROR' : 'ANALYSIS.CHART.NO_DATA') | translate }}
     </span>

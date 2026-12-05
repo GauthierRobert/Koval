@@ -4,6 +4,8 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { CoachService } from '../../../services/coach.service';
 
+import { IconComponent } from '../../shared/icon/icon.component';
+
 type JoinState = 'confirm' | 'joining' | 'joined' | 'error';
 
 /**
@@ -13,7 +15,7 @@ type JoinState = 'confirm' | 'joining' | 'joined' | 'error';
 @Component({
   selector: 'app-join-page',
   standalone: true,
-  imports: [RouterLink, TranslatePipe],
+  imports: [IconComponent, RouterLink, TranslatePipe],
   templateUrl: './join-page.component.html',
   styleUrl: '../clubs/club-join-page/club-join-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

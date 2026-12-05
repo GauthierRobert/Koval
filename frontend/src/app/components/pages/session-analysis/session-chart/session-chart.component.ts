@@ -48,8 +48,8 @@ const MIN_SPAN_SEC = 20;
 
 /**
  * The session timeline: stacked lanes (power, heart rate, speed/pace, cadence, elevation) sharing
- * one x axis, a live readout above them (values under the cursor, the selection's averages, or
- * the session's), a lap ribbon, drag-to-select and zoom. Canvas-rendered: a base layer for data
+ * one x axis, a live readout above them (the selection's averages while one exists, else the
+ * values under the cursor, else the session's), a lap ribbon, drag-to-select and zoom. Canvas-rendered: a base layer for data
  * and an overlay for the cursor and selection, so hovering never repaints the series.
  */
 @Component({
@@ -168,7 +168,7 @@ export class SessionChartComponent {
       const pointer = new ChartPointer(this.plotRef().nativeElement, {
         hover: (x) => this.setHover(x),
         select: (a, b, done) => this.dragSelect(a, b, done),
-        tap: (x) => this.tap(x),
+        tap: () => this.tap(),
         zoom: (x, f) => this.zoomAt(x, f),
         pan: (dx) => this.panBy(dx),
         reset: () => this.resetZoom(),
@@ -268,11 +268,9 @@ export class SessionChartComponent {
     if (done) this.selectionChange.emit(this.selection());
   }
 
-  private tap(px: number): void {
-    const sel = this.selection();
-    if (!sel) return;
-    const idx = this.idxAt(px);
-    if (idx < sel.startIdx || idx > sel.endIdx) this.clearSelection();
+  /** A single click anywhere on the plot dismisses the selection; the zoom window is kept. */
+  private tap(): void {
+    if (this.selection()) this.clearSelection();
   }
 
   selectSegment(seg: IntervalRow): void {

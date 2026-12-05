@@ -14,6 +14,8 @@ import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.compon
 import { SavedSession } from '../../../../services/history.service';
 import { formatTimeText } from '../../../shared/format/format.utils';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 /**
  * Final state of the group after the user confirms.
  * - `memberIds`: every session that should share the same group (always includes the anchor).
@@ -30,7 +32,7 @@ export interface LinkChange {
 @Component({
   selector: 'app-link-sessions-modal',
   standalone: true,
-  imports: [TranslatePipe, ModalShellComponent, SportIconComponent],
+  imports: [IconComponent, TranslatePipe, ModalShellComponent, SportIconComponent],
   templateUrl: './link-sessions-modal.component.html',
   styleUrl: './link-sessions-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

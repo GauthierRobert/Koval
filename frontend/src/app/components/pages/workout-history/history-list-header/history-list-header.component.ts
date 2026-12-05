@@ -5,6 +5,8 @@ import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.compon
 import { HistoryAddMenuComponent } from '../history-add-menu/history-add-menu.component';
 import { HistoryFiltersStore, HistorySport } from '../history-filters.store';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 const SPORTS: { value: HistorySport; labelKey: string }[] = [
   { value: null, labelKey: 'WORKOUT_HISTORY.SPORT_FILTER_ALL' },
   { value: 'CYCLING', labelKey: 'WORKOUT_HISTORY.SPORT_FILTER_BIKE' },
@@ -16,7 +18,7 @@ const SPORTS: { value: HistorySport; labelKey: string }[] = [
 @Component({
   selector: 'app-history-list-header',
   standalone: true,
-  imports: [AsyncPipe, TranslatePipe, SportIconComponent, HistoryAddMenuComponent],
+  imports: [IconComponent, AsyncPipe, TranslatePipe, SportIconComponent, HistoryAddMenuComponent],
   templateUrl: './history-list-header.component.html',
   styleUrl: './history-list-header.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

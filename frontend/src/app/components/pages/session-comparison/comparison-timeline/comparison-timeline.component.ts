@@ -20,6 +20,8 @@ import { SESSION_COLORS, SESSION_LETTERS } from '../comparison.utils';
 import { ComparisonSessionChartComponent } from '../comparison-session-chart/comparison-session-chart.component';
 import { BlockMode, ChartDisplay, DEFAULT_CHART_DISPLAY, ResolvedZones } from './chart-display';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 type Layout = 'stack' | 'grid';
 
 /**
@@ -30,6 +32,7 @@ type Layout = 'stack' | 'grid';
   selector: 'app-comparison-timeline',
   standalone: true,
   imports: [
+    IconComponent,
     AsyncPipe,
     TranslatePipe,
     ZoneFilterChipsComponent,

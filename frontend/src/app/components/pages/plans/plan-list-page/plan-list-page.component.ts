@@ -11,10 +11,13 @@ import { CloseOnEscapeDirective } from '../../../shared/close-on-escape/close-on
 import { NotationImportModalComponent } from '../../../shared/notation-import-modal/notation-import-modal.component';
 import { PlanImportResponse } from '../../../../models/notation.model';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 @Component({
   selector: 'app-plan-list-page',
   standalone: true,
   imports: [
+    IconComponent,
     CommonModule,
     FormsModule,
     TranslatePipe,

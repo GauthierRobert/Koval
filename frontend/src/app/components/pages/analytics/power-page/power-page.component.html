@@ -48,17 +48,13 @@
   } @else if (vm.empty) {
     <div class="empty-state glass" data-testid="power-empty">
       <svg
-        class="empty-icon"
+        appIcon="bolt"
         width="32"
         height="32"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
         stroke-width="1.5"
+        class="empty-icon"
         aria-hidden="true"
-      >
-        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-      </svg>
+      ></svg>
       <h2>{{ 'POWER.EMPTY_TITLE' | translate }}</h2>
       <p>{{ 'POWER.EMPTY_BODY' | translate }}</p>
       <a class="btn-ghost-neutral" routerLink="/history">{{ 'POWER.EMPTY_CTA' | translate }}</a>

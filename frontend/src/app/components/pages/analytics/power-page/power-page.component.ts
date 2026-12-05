@@ -21,6 +21,8 @@ import {
   shouldSuggestFtp,
 } from './power-profile.utils';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 type Period = 'D42' | 'D90' | 'YEAR';
 type Unit = 'W' | 'WKG';
 
@@ -49,6 +51,7 @@ const formatDay = (date: string | null | undefined) =>
   selector: 'app-power-page',
   standalone: true,
   imports: [
+    IconComponent,
     AsyncPipe,
     RouterLink,
     TranslatePipe,

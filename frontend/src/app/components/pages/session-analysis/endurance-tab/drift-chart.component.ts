@@ -13,6 +13,8 @@ import { formatElapsed, formatPaceValue } from '../analysis/series';
 import { elementWidth } from '../analysis/use-width';
 import { DRIFT_MARGIN, driftGeometry, signedPct } from './drift-chart.geometry';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 let nextId = 0;
 
 /** What the readout above the chart shows: one moment, or the second half when idle. */
@@ -39,7 +41,7 @@ interface Readout {
 @Component({
   selector: 'app-drift-chart',
   standalone: true,
-  imports: [TranslatePipe],
+  imports: [IconComponent, TranslatePipe],
   templateUrl: './drift-chart.component.html',
   styleUrl: './drift-chart.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

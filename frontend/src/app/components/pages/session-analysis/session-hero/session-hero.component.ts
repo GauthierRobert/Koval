@@ -12,6 +12,8 @@ import { formatElapsed } from '../analysis/series';
 import { formatKm, intensityBand, loadLevel, SessionOverview } from '../analysis/overview';
 import { heroMetrics, heroSpeed } from './hero-metrics';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 const LOAD_STEPS = ['light', 'moderate', 'hard', 'extreme'] as const;
 
 /**
@@ -22,6 +24,7 @@ const LOAD_STEPS = ['light', 'moderate', 'hard', 'extreme'] as const;
   selector: 'app-session-hero',
   standalone: true,
   imports: [
+    IconComponent,
     DecimalPipe,
     RouterLink,
     TranslatePipe,

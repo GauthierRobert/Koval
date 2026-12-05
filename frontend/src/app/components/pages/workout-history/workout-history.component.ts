@@ -42,6 +42,8 @@ import {
 } from './link-sessions-modal/link-sessions-modal.component';
 import { LinkToScheduleModalComponent } from './link-to-schedule-modal/link-to-schedule-modal.component';
 
+import { IconComponent } from '../../shared/icon/icon.component';
+
 const LIST_COLLAPSED_KEY = 'koval.history.listCollapsed';
 
 /** The activity list starts as an icon rail unless the user expanded it last time. */
@@ -67,6 +69,7 @@ function sameDayCandidates(anchor: SavedSession, all: SavedSession[]): SavedSess
   selector: 'app-workout-history',
   standalone: true,
   imports: [
+    IconComponent,
     AsyncPipe,
     TranslatePipe,
     SessionAnalysisComponent,

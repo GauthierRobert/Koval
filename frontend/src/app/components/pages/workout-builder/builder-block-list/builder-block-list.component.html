@@ -16,14 +16,7 @@
             [attr.aria-label]="'WORKOUT_BUILDER.DRAG' | translate"
             [title]="'WORKOUT_BUILDER.DRAG' | translate"
           >
-            <svg width="12" height="18" viewBox="0 0 12 18" fill="currentColor" aria-hidden="true">
-              <circle cx="3" cy="3" r="1.5" />
-              <circle cx="9" cy="3" r="1.5" />
-              <circle cx="3" cy="9" r="1.5" />
-              <circle cx="9" cy="9" r="1.5" />
-              <circle cx="3" cy="15" r="1.5" />
-              <circle cx="9" cy="15" r="1.5" />
-            </svg>
+            <svg appIcon="grip" width="12" height="18" aria-hidden="true"></svg>
           </span>
           @if (r.kind === 'leaf') {
             <app-builder-block-row
@@ -48,21 +41,12 @@
                   (click)="pick(top(i))"
                 >
                   <svg
+                    appIcon="repeat"
                     width="17"
                     height="17"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
                     stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
                     aria-hidden="true"
-                  >
-                    <path d="m17 2 4 4-4 4" />
-                    <path d="M3 11v-1a4 4 0 0 1 4-4h14" />
-                    <path d="m7 22-4-4 4-4" />
-                    <path d="M21 13v1a4 4 0 0 1-4 4H3" />
-                  </svg>
+                  ></svg>
                   <strong>{{
                     r.repeat.customName || ('WORKOUT_BUILDER.REPEAT' | translate)
                   }}</strong>
@@ -109,18 +93,12 @@
                   (click)="ungroup(i)"
                 >
                   <svg
+                    appIcon="list"
                     width="17"
                     height="17"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
                     stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
                     aria-hidden="true"
-                  >
-                    <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
-                  </svg>
+                  ></svg>
                 </button>
                 <button
                   type="button"
@@ -130,20 +108,12 @@
                   (click)="remove(top(i))"
                 >
                   <svg
+                    appIcon="trash"
                     width="17"
                     height="17"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
                     stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
                     aria-hidden="true"
-                  >
-                    <path d="M3 6h18" />
-                    <path d="M19 6l-1 14H6L5 6" />
-                    <path d="M10 11v6M14 11v6" />
-                  </svg>
+                  ></svg>
                 </button>
               </div>
               @for (s of r.repeat.steps; track $index) {

@@ -5,11 +5,14 @@ import { WorkoutProfileComponent } from './workout-profile/workout-profile.compo
 import { ClaudeSectionComponent } from './claude-section/claude-section.component';
 import { PlatformIndexComponent } from './platform-index/platform-index.component';
 
+import { IconComponent } from '../../shared/icon/icon.component';
+
 /** Public landing page (`/` when signed out, and `/discover`). All copy lives under SHOWCASE.* */
 @Component({
   selector: 'app-showcase',
   standalone: true,
   imports: [
+    IconComponent,
     RouterLink,
     TranslatePipe,
     WorkoutProfileComponent,

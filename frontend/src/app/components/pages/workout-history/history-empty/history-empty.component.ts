@@ -5,6 +5,8 @@ import { StravaSyncService } from '../../../../services/strava-sync.service';
 import { ShellUiService } from '../../../../services/shell-ui.service';
 import { StravaImportComponent } from '../strava-import/strava-import.component';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 /**
  * Empty activity list. `new`: nothing recorded yet, offers every way to add activities;
  * `quiet`: older activities exist, the recent weeks are just empty.
@@ -12,7 +14,7 @@ import { StravaImportComponent } from '../strava-import/strava-import.component'
 @Component({
   selector: 'app-history-empty',
   standalone: true,
-  imports: [AsyncPipe, TranslatePipe, StravaImportComponent],
+  imports: [IconComponent, AsyncPipe, TranslatePipe, StravaImportComponent],
   templateUrl: './history-empty.component.html',
   styleUrl: './history-empty.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

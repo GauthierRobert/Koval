@@ -51,16 +51,12 @@
             @if (r.feeds) {
               <div class="feed-line" [attr.title]="r.feedSuggestion">
                 <svg
+                  appIcon="bottle"
                   width="12"
                   height="12"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
                   stroke-width="2"
                   aria-hidden="true"
-                >
-                  <path d="M12 2v6M8 8h8l-1 14H9L8 8z" />
-                </svg>
+                ></svg>
                 <span>{{ 'PACING.RESULTS.FUEL_LINE' | translate: { where: r.feeds } }}</span>
               </div>
             }

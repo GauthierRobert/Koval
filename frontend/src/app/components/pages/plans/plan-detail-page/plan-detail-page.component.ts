@@ -41,6 +41,8 @@ import {
 } from '../plan-editing';
 import { toDateKey } from '../../../../utils/date.utils';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 type ConfirmAction = 'delete' | 'activate' | 'pause' | 'complete';
 
 /**
@@ -51,6 +53,7 @@ type ConfirmAction = 'delete' | 'activate' | 'pause' | 'complete';
   selector: 'app-plan-detail-page',
   standalone: true,
   imports: [
+    IconComponent,
     CommonModule,
     DragDropModule,
     FormsModule,

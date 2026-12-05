@@ -21,17 +21,7 @@
             [class.active]="role === 'ATHLETE'"
             (click)="role = 'ATHLETE'"
           >
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <circle cx="12" cy="7" r="4" />
-              <path d="M5.2 20a7 7 0 0 1 13.6 0" />
-            </svg>
+            <svg appIcon="user" width="18" height="18" stroke-width="2" aria-hidden="true"></svg>
             {{ 'ONBOARDING.ROLE_BTN_ATHLETE' | translate }}
           </button>
           <button
@@ -40,19 +30,7 @@
             [class.active]="role === 'COACH'"
             (click)="role = 'COACH'"
           >
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-              <circle cx="9" cy="7" r="4" />
-              <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-            </svg>
+            <svg appIcon="users" width="18" height="18" stroke-width="2" aria-hidden="true"></svg>
             {{ 'ONBOARDING.ROLE_BTN_COACH' | translate }}
           </button>
         </div>
@@ -176,17 +154,12 @@
 
       <div class="unset-note">
         <svg
+          appIcon="alert-circle"
           width="14"
           height="14"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
           stroke-width="2"
-        >
-          <circle cx="12" cy="12" r="10" />
-          <line x1="12" y1="8" x2="12" y2="12" />
-          <line x1="12" y1="16" x2="12.01" y2="16" />
-        </svg>
+          aria-hidden="true"
+        ></svg>
         {{ 'ONBOARDING.UNSET_NOTE' | translate }}
       </div>
 
