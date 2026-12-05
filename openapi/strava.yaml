@@ -14,11 +14,11 @@ paths:
   /api/integration/strava/import-history:
     post:
       operationId: importStravaHistory
-      summary: Backfill Strava activities from before the Strava link as completed sessions
+      summary: Import the last days of Strava activities as completed sessions
       description: >
-        Imports activities from the last `days` days (clamped to 1-90) that predate the
-        Strava connection — activities since the link arrive via webhook. Ranges covered
-        by a previous import are skipped, so re-clicking the same range fetches nothing.
+        Imports activities from the last `days` days (clamped to 1-90), up to now, that are
+        not in the history yet. New activities normally arrive via webhook; re-running an
+        import recovers any the webhook missed. Already imported activities are skipped.
       parameters:
         - name: days
           in: query
