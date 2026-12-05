@@ -1,12 +1,14 @@
 <app-modal-shell
+  #modal
   [title]="'PACING.MODAL_MODIFY_TITLE' | translate"
   size="lg"
-  [sheet]="true"
+  mobile="fullscreen"
+  [dismissible]="!loading"
   (closed)="closed.emit()"
 >
-  <div class="modal-form">
-    <section class="block">
-      <h3 class="block-title">{{ 'PACING.STEP_RACE' | translate }}</h3>
+  <div class="settings">
+    <section class="modal-section">
+      <h3 class="modal-section-title">{{ 'PACING.STEP_RACE' | translate }}</h3>
       <app-discipline-selector
         [discipline]="discipline"
         [bikeType]="profile.bikeType || 'ROAD_AERO'"
@@ -17,8 +19,8 @@
     </section>
 
     @if (!linkedRace && (needsBike(discipline) || needsRun(discipline))) {
-      <section class="block">
-        <h3 class="block-title">{{ 'PACING.STEP_COURSE' | translate }}</h3>
+      <section class="modal-section">
+        <h3 class="modal-section-title">{{ 'PACING.STEP_COURSE' | translate }}</h3>
         <div class="course-grid">
           @if (needsBike(discipline)) {
             <app-gpx-upload-zone
@@ -44,8 +46,8 @@
       </section>
     }
 
-    <section class="block">
-      <h3 class="block-title">{{ 'PACING.STEP_ATHLETE' | translate }}</h3>
+    <section class="modal-section">
+      <h3 class="modal-section-title">{{ 'PACING.STEP_ATHLETE' | translate }}</h3>
       <app-pacing-athlete-fields
         idPrefix="pacing-modal"
         [profile]="profile"
@@ -54,8 +56,8 @@
       />
     </section>
 
-    <section class="block">
-      <h3 class="block-title">{{ 'PACING.STEP_STRATEGY' | translate }}</h3>
+    <section class="modal-section">
+      <h3 class="modal-section-title">{{ 'PACING.STEP_STRATEGY' | translate }}</h3>
       <app-pacing-strategy-fields
         idPrefix="pacing-modal"
         [profile]="profile"
@@ -69,15 +71,13 @@
     </section>
   </div>
 
-  <div modal-footer class="modal-actions">
-    <div class="status">
-      @if (error) {
-        <p class="status-error" role="alert">{{ error }}</p>
-      } @else if (blockedReason) {
-        <p class="status-hint" role="status">{{ blockedReason }}</p>
-      }
-    </div>
-    <button type="button" class="btn-ghost-neutral" (click)="closed.emit()">
+  <div modal-footer>
+    @if (error) {
+      <p class="status modal-notice modal-notice--danger" role="alert">{{ error }}</p>
+    } @else if (blockedReason) {
+      <p class="status modal-hint" role="status">{{ blockedReason }}</p>
+    }
+    <button type="button" class="btn-ghost-neutral" [disabled]="loading" (click)="modal.dismiss()">
       {{ 'PACING.BTN_CANCEL' | translate }}
     </button>
     <button
@@ -87,7 +87,7 @@
       (click)="regenerate.emit()"
     >
       @if (loading) {
-        <span class="btn-spinner"></span>
+        <span class="btn-spinner" aria-hidden="true"></span>
         {{ 'PACING.BTN_GENERATING' | translate }}
       } @else {
         {{ 'PACING.BTN_REGENERATE_PLAN' | translate }}

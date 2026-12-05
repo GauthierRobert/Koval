@@ -1,115 +1,11 @@
-/* ── Search step ────────────────────────────────────────── */
-.search {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-md);
-  min-height: 240px;
+/* A rendered <legend> sits outside the fieldset's flex box, so `gap` does not space it. */
+fieldset.modal-field > legend {
+  margin-bottom: 6px;
 }
 
-.search__field {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.search__field svg {
-  position: absolute;
-  left: 12px;
-  color: var(--text-dim);
-  pointer-events: none;
-}
-
-.search__field input {
-  width: 100%;
-  min-height: var(--touch-target-min);
-  padding-left: 38px;
-  font-size: var(--text-base);
-}
-
-.search__hint {
-  margin: 0;
-  padding: var(--space-md) 0;
-  text-align: center;
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-}
-
-.search__hint a {
-  color: var(--accent-text);
-  font-weight: var(--weight-semibold);
-}
-
-.results {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.result {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: var(--touch-target-min);
-  padding: 8px 10px;
-  background: none;
-  border: none;
-  border-radius: var(--radius-md);
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background var(--transition-fast);
-}
-
-.result:hover,
-.result:focus-visible {
-  background: var(--surface-hover);
-}
-
-.result__icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-md);
-  background: var(--overlay-5);
-}
-
-.result__body,
-.race-card__body {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  flex: 1 1 auto;
-}
-
-.result__title,
-.race-card__title {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-  color: var(--text-color);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.result__meta,
-.race-card__meta {
-  font-size: var(--text-xs);
-}
-
-/* ── Details step ───────────────────────────────────────── */
-.details {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-md);
+/* Focus lands here after picking a race; no ring on a container. */
+.goal-form:focus {
+  outline: none;
 }
 
 .race-card {
@@ -122,35 +18,36 @@
   background: var(--overlay-3);
 }
 
-.field {
+.race-card__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  background: var(--overlay-5);
+}
+
+.race-card__body {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
-  gap: 6px;
+  gap: 2px;
   min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: none;
 }
 
-.field__label {
-  padding: 0;
+.race-card__title {
+  overflow: hidden;
   font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  color: var(--text-muted);
+  font-weight: var(--weight-semibold);
+  color: var(--text-color);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
-.field input,
-.field textarea {
-  width: 100%;
-}
-
-.field-row {
-  display: flex;
-  gap: var(--space-md);
-}
-
-.field-row > .field {
-  flex: 1 1 0;
+.race-card__meta {
+  font-size: var(--text-xs);
 }
 
 /* Priority: three cards, the choice explains itself. */
@@ -161,9 +58,10 @@
 
 .prio-option {
   --opt-color: var(--text-muted);
+
   position: relative;
-  flex: 1 1 0;
   display: flex;
+  flex: 1 1 0;
   flex-direction: column;
   gap: 6px;
   min-width: 0;
@@ -179,6 +77,7 @@
 .prio-option[data-priority='A'] {
   --opt-color: var(--accent-text);
 }
+
 .prio-option[data-priority='B'] {
   --opt-color: var(--info-color);
 }
@@ -201,9 +100,9 @@
 .prio-option input,
 .sport-option input {
   position: absolute;
-  opacity: 0;
   width: 1px;
   height: 1px;
+  opacity: 0;
   pointer-events: none;
 }
 
@@ -211,11 +110,12 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   width: 26px;
   height: 26px;
   border-radius: var(--radius-sm);
-  font-weight: var(--weight-bold);
   font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
   color: var(--opt-color);
   background: color-mix(in srgb, var(--opt-color) 14%, transparent);
 }
@@ -242,7 +142,7 @@
 .sport-options {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--space-sm);
 }
 
 .sport-option {
@@ -250,8 +150,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 36px;
-  padding: 4px 12px;
+  min-height: var(--touch-target-min);
+  padding: 4px 14px;
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-pill);
   font-size: var(--text-sm);
@@ -275,47 +175,15 @@
   background: var(--overlay-8);
 }
 
-/* ── Footer ─────────────────────────────────────────────── */
-.footer {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-sm);
-  padding-top: var(--space-md);
-  border-top: 1px solid var(--glass-border);
-}
-
-.footer__delete {
-  margin-right: auto;
-}
-
 @media (max-width: 768px) {
+  /* Compact horizontal cards on phones: badge left, text right. */
   .prio-options {
     flex-direction: column;
   }
 
-  /* Compact horizontal cards on phones: badge left, text right. */
   .prio-option {
     flex-direction: row;
     align-items: center;
     gap: 12px;
-  }
-
-  .prio-option__badge {
-    flex-shrink: 0;
-  }
-
-  .field-row {
-    gap: var(--space-sm);
-  }
-
-  .footer {
-    padding-top: 0;
-    border-top: none;
-  }
-
-  .footer .btn-primary {
-    flex: 1 1 auto;
-    justify-content: center;
   }
 }

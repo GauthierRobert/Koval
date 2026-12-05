@@ -1,117 +1,129 @@
 @if (open) {
   <app-modal-shell
+    #modal
     [title]="'WORKOUT_HISTORY.MANUAL_TITLE' | translate"
     size="md"
+    mobile="fullscreen"
+    [dismissible]="!submitting()"
     (closed)="closed.emit()"
   >
-    <form class="manual-form" (ngSubmit)="onSubmit()">
-      <div class="row two">
-        <label class="field">
-          <span>{{ 'WORKOUT_HISTORY.MANUAL_FIELD_TITLE' | translate }}</span>
-          <input
-            type="text"
-            class="input"
-            [(ngModel)]="title"
-            name="title"
-            placeholder="{{ 'WORKOUT_HISTORY.MANUAL_TITLE_PLACEHOLDER' | translate }}"
-            maxlength="120"
-          />
-        </label>
-        <label class="field">
-          <span>{{ 'WORKOUT_HISTORY.MANUAL_FIELD_SPORT' | translate }}</span>
-          <select class="input" [(ngModel)]="sportType" name="sport">
-            <option value="CYCLING">{{ 'WORKOUT_HISTORY.SPORT_FILTER_BIKE' | translate }}</option>
-            <option value="RUNNING">{{ 'WORKOUT_HISTORY.SPORT_FILTER_RUN' | translate }}</option>
-            <option value="SWIMMING">{{ 'WORKOUT_HISTORY.SPORT_FILTER_SWIM' | translate }}</option>
-          </select>
-        </label>
-      </div>
+    <form id="manual-session-form" class="modal-form" novalidate (ngSubmit)="onSubmit()">
+      <fieldset class="modal-field modal-field--full">
+        <legend>{{ 'WORKOUT_HISTORY.MANUAL_FIELD_SPORT' | translate }}</legend>
+        <div class="ui-seg sport-seg">
+          @for (s of sports; track s.value) {
+            <button
+              type="button"
+              class="ui-seg__btn"
+              [attr.aria-pressed]="sportType === s.value"
+              (click)="sportType = s.value"
+            >
+              {{ s.labelKey | translate }}
+            </button>
+          }
+        </div>
+      </fieldset>
 
-      <label class="field">
-        <span>{{ 'WORKOUT_HISTORY.MANUAL_FIELD_DATE' | translate }}</span>
+      <label class="modal-field modal-field--full">
+        <span>{{ 'WORKOUT_HISTORY.MANUAL_FIELD_TITLE' | translate }}</span>
         <input
-          type="datetime-local"
-          class="input"
-          [(ngModel)]="completedAt"
-          name="completedAt"
-          required
+          type="text"
+          [(ngModel)]="title"
+          name="title"
+          autocomplete="off"
+          enterkeyhint="next"
+          [placeholder]="'WORKOUT_HISTORY.MANUAL_TITLE_PLACEHOLDER' | translate"
+          maxlength="120"
+          cdkFocusInitial
         />
       </label>
 
-      <div class="row">
-        <span class="group-label">{{ 'WORKOUT_HISTORY.MANUAL_FIELD_DURATION' | translate }}</span>
-        <div class="duration-row">
-          <label class="field tiny">
-            <span>h</span>
-            <input type="number" min="0" max="24" class="input" [(ngModel)]="hours" name="hours" />
-          </label>
-          <label class="field tiny">
-            <span>min</span>
-            <input
-              type="number"
-              min="0"
-              max="59"
-              class="input"
-              [(ngModel)]="minutes"
-              name="minutes"
-            />
-          </label>
-          <label class="field tiny">
-            <span>s</span>
-            <input
-              type="number"
-              min="0"
-              max="59"
-              class="input"
-              [(ngModel)]="seconds"
-              name="seconds"
-            />
-          </label>
-        </div>
-      </div>
+      <label class="modal-field">
+        <span>{{ 'WORKOUT_HISTORY.MANUAL_FIELD_DATE' | translate }}</span>
+        <input type="datetime-local" [(ngModel)]="completedAt" name="completedAt" required />
+      </label>
 
-      <label class="field">
+      <label class="modal-field">
         <span>{{ 'WORKOUT_HISTORY.MANUAL_FIELD_DISTANCE_KM' | translate }}</span>
         <input
           type="number"
           step="0.01"
           min="0"
-          class="input"
+          inputmode="decimal"
           [(ngModel)]="distanceKm"
           name="distance"
-          placeholder="{{ 'WORKOUT_HISTORY.MANUAL_OPTIONAL' | translate }}"
+          [placeholder]="'WORKOUT_HISTORY.MANUAL_OPTIONAL' | translate"
         />
       </label>
 
-      <div class="row three">
-        <label class="field">
+      <fieldset class="modal-field modal-field--full">
+        <legend>{{ 'WORKOUT_HISTORY.MANUAL_FIELD_DURATION' | translate }}</legend>
+        <div class="trio">
+          <label class="unit-field">
+            <input
+              type="number"
+              min="0"
+              max="24"
+              inputmode="numeric"
+              [(ngModel)]="hours"
+              name="hours"
+            />
+            <span>h</span>
+          </label>
+          <label class="unit-field">
+            <input
+              type="number"
+              min="0"
+              max="59"
+              inputmode="numeric"
+              [(ngModel)]="minutes"
+              name="minutes"
+            />
+            <span>min</span>
+          </label>
+          <label class="unit-field">
+            <input
+              type="number"
+              min="0"
+              max="59"
+              inputmode="numeric"
+              [(ngModel)]="seconds"
+              name="seconds"
+            />
+            <span>s</span>
+          </label>
+        </div>
+      </fieldset>
+
+      <div class="trio modal-field--full">
+        <label class="modal-field">
           <span>{{ 'WORKOUT_HISTORY.MANUAL_FIELD_AVG_POWER' | translate }}</span>
           <input
             type="number"
             min="0"
-            class="input"
+            inputmode="numeric"
             [(ngModel)]="avgPower"
             name="avgPower"
             placeholder="W"
           />
         </label>
-        <label class="field">
+        <label class="modal-field">
           <span>{{ 'WORKOUT_HISTORY.MANUAL_FIELD_AVG_HR' | translate }}</span>
           <input
             type="number"
             min="0"
-            class="input"
+            inputmode="numeric"
             [(ngModel)]="avgHR"
             name="avgHR"
             placeholder="bpm"
           />
         </label>
-        <label class="field">
+        <label class="modal-field">
           <span>{{ 'WORKOUT_HISTORY.MANUAL_FIELD_AVG_CADENCE' | translate }}</span>
           <input
             type="number"
             min="0"
-            class="input"
+            inputmode="numeric"
             [(ngModel)]="avgCadence"
             name="avgCadence"
             placeholder="rpm"
@@ -119,35 +131,43 @@
         </label>
       </div>
 
-      <label class="field">
+      <label class="modal-field">
         <span>{{ 'WORKOUT_HISTORY.MANUAL_FIELD_RPE' | translate }}</span>
         <input
           type="number"
           min="1"
           max="10"
-          class="input"
+          inputmode="numeric"
           [(ngModel)]="rpe"
           name="rpe"
           placeholder="1–10"
         />
       </label>
 
-      @if (formError) {
-        <p class="form-error">{{ formError | translate }}</p>
+      @if (formError()) {
+        <p class="modal-notice modal-notice--danger modal-field--full" role="alert">
+          {{ formError() | translate }}
+        </p>
       }
-
-      <div class="modal-footer">
-        <button type="button" class="btn ghost" (click)="closed.emit()" [disabled]="submitting">
-          {{ 'COMMON.CANCEL' | translate }}
-        </button>
-        <button type="submit" class="btn primary" [disabled]="!canSubmit">
-          @if (submitting) {
-            {{ 'COMMON.SAVING' | translate }}
-          } @else {
-            {{ 'WORKOUT_HISTORY.MANUAL_SAVE' | translate }}
-          }
-        </button>
-      </div>
     </form>
+
+    <div modal-footer>
+      <button
+        type="button"
+        class="btn-ghost-neutral"
+        (click)="modal.dismiss()"
+        [disabled]="submitting()"
+      >
+        {{ 'COMMON.CANCEL' | translate }}
+      </button>
+      <button type="submit" form="manual-session-form" class="btn-primary" [disabled]="!canSubmit">
+        @if (submitting()) {
+          <span class="btn-spinner" aria-hidden="true"></span>
+          {{ 'COMMON.SAVING' | translate }}
+        } @else {
+          {{ 'WORKOUT_HISTORY.MANUAL_SAVE' | translate }}
+        }
+      </button>
+    </div>
   </app-modal-shell>
 }

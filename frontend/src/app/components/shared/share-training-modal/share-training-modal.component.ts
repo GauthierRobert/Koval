@@ -1,5 +1,6 @@
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   DestroyRef,
   EventEmitter,
@@ -10,7 +11,7 @@ import {
   inject,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { CommonModule, AsyncPipe } from '@angular/common';
+import { AsyncPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Observable } from 'rxjs';
@@ -23,7 +24,7 @@ import { ModalShellComponent } from '../modal-shell/modal-shell.component';
 @Component({
   selector: 'app-share-training-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslatePipe, ModalShellComponent, AsyncPipe],
+  imports: [AsyncPipe, FormsModule, TranslatePipe, ModalShellComponent],
   templateUrl: './share-training-modal.component.html',
   styleUrl: './share-training-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -37,6 +38,7 @@ export class ShareTrainingModalComponent implements OnChanges {
 
   private trainingService = inject(TrainingService);
   private destroyRef = inject(DestroyRef);
+  private cdr = inject(ChangeDetectorRef);
 
   trainings$: Observable<Training[]> = this.trainingService.trainings$;
   selectedTrainingId = '';
@@ -63,6 +65,7 @@ export class ShareTrainingModalComponent implements OnChanges {
     this.trainings$.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe((trainings) => {
       this.activeTraining = trainings.find((t) => t.id === this.selectedTrainingId) || null;
       this.selectedTagIds = [...(this.activeTraining?.groupIds || [])];
+      this.cdr.markForCheck();
     });
   }
 
@@ -89,6 +92,7 @@ export class ShareTrainingModalComponent implements OnChanges {
         },
         error: () => {
           this.saving = false;
+          this.cdr.markForCheck();
         },
       });
   }

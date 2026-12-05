@@ -9,7 +9,6 @@ import {
   OnInit,
   Output,
 } from '@angular/core';
-import { A11yModule } from '@angular/cdk/a11y';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -23,7 +22,6 @@ import {
   ClubMember,
   ClubService,
   ClubTrainingSession,
-  CreateSessionData,
   GroupLinkedTraining,
   isClubCoach,
 } from '../../../../../../services/club.service';
@@ -31,22 +29,23 @@ import { ClubSessionService } from '../../../../../../services/club-session.serv
 import { AuthService } from '../../../../../../services/auth.service';
 import { TrainingService } from '../../../../../../services/training.service';
 import { SPORT_BANNER_COLORS } from '../../../../../../models/plan.model';
-import { MeetingPointPickerComponent } from '../../../../../shared/meeting-point-picker/meeting-point-picker.component';
 import { SessionCardComponent } from '../../../../../shared/session-card/session-card.component';
-import { SessionFormPayload } from '../club-sessions-tab/session-form-mapper';
 import { uiLocale } from '../../../../../../utils/locale.util';
-import { CloseOnEscapeDirective } from '../../../../../shared/close-on-escape/close-on-escape.directive';
+import { ModalShellComponent } from '../../../../../shared/modal-shell/modal-shell.component';
+import {
+  OpenSessionFormModalComponent,
+  OpenSessionSaveEvent,
+} from './open-session-form-modal/open-session-form-modal.component';
 
 @Component({
   selector: 'app-club-open-sessions-tab',
   standalone: true,
   imports: [
-    A11yModule,
-    CloseOnEscapeDirective,
     CommonModule,
     FormsModule,
     TranslatePipe,
-    MeetingPointPickerComponent,
+    ModalShellComponent,
+    OpenSessionFormModalComponent,
     SessionCardComponent,
   ],
   templateUrl: './club-open-sessions-tab.component.html',
@@ -81,8 +80,6 @@ export class ClubOpenSessionsTabComponent implements OnInit {
 
   isFormOpen = false;
   editingSession: ClubTrainingSession | null = null;
-  form: SessionFormPayload = {};
-  gpxFile: File | null = null;
 
   expandedSessionId: string | null = null;
 
@@ -198,28 +195,6 @@ export class ClubOpenSessionsTabComponent implements OnInit {
 
   openForm(session?: ClubTrainingSession): void {
     this.editingSession = session ?? null;
-    this.gpxFile = null;
-    this.form = session
-      ? {
-          title: session.title,
-          sport: session.sport ?? 'CYCLING',
-          scheduledAt: session.scheduledAt?.substring(0, 16) ?? '',
-          location: session.location ?? '',
-          meetingPointLat: session.meetingPointLat,
-          meetingPointLon: session.meetingPointLon,
-          description: session.description ?? '',
-          maxParticipants: session.maxParticipants,
-          durationMinutes: session.durationMinutes,
-        }
-      : {
-          title: '',
-          sport: 'CYCLING',
-          scheduledAt: '',
-          location: '',
-          description: '',
-          maxParticipants: null,
-          durationMinutes: null,
-        };
     this.isFormOpen = true;
     this.cdr.markForCheck();
   }
@@ -230,32 +205,7 @@ export class ClubOpenSessionsTabComponent implements OnInit {
     this.cdr.markForCheck();
   }
 
-  onGpxFileSelected(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    this.gpxFile = input.files?.[0] ?? null;
-  }
-
-  onMeetingPointSelected(point: { lat: number; lon: number } | null): void {
-    this.form['meetingPointLat'] = point?.lat ?? null;
-    this.form['meetingPointLon'] = point?.lon ?? null;
-  }
-
-  save(): void {
-    if (!this.form['title'] || !this.form['scheduledAt']) return;
-
-    const data: CreateSessionData = {
-      category: 'OPEN',
-      title: this.form['title'],
-      sport: this.form['sport'],
-      scheduledAt: this.form['scheduledAt'],
-      location: this.form['location'] || undefined,
-      meetingPointLat: this.form['meetingPointLat'],
-      meetingPointLon: this.form['meetingPointLon'],
-      description: this.form['description'] || undefined,
-      maxParticipants: this.form['maxParticipants'] || undefined,
-      durationMinutes: this.form['durationMinutes'] || undefined,
-    };
-
+  save({ data, gpxFile }: OpenSessionSaveEvent): void {
     const save$ = this.editingSession
       ? this.clubSessionService.updateSession(this.club.id, this.editingSession.id, data)
       : this.clubSessionService.createSession(this.club.id, data);
@@ -263,9 +213,9 @@ export class ClubOpenSessionsTabComponent implements OnInit {
     this.isSavingSession$.next(true);
     save$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (session) => {
-        if (this.gpxFile) {
+        if (gpxFile) {
           this.clubSessionService
-            .uploadSessionGpx(this.club.id, session.id, this.gpxFile)
+            .uploadSessionGpx(this.club.id, session.id, gpxFile)
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe({
               next: () => this.afterSave(),

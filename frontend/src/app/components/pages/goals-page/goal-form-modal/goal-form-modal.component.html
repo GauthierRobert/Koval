@@ -1,78 +1,25 @@
-@let saving = saving$ | async;
-<app-modal-shell size="md" [sheet]="true" [title]="title" (closed)="closed.emit()">
+@let saving = (saving$ | async) === true;
+<app-modal-shell
+  #modal
+  size="md"
+  mobile="fullscreen"
+  [title]="titleKey() | translate"
+  [dismissible]="!saving"
+  (closed)="closed.emit()"
+>
   @if (step() === 'search') {
-    <div class="search">
-      <label class="sr-only" for="goal-race-search">{{ 'GOALS.SEARCH_LABEL' | translate }}</label>
-      <div class="search__field">
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          aria-hidden="true"
-        >
-          <circle cx="11" cy="11" r="7" />
-          <path d="m20 20-3.5-3.5" />
-        </svg>
-        <input
-          id="goal-race-search"
-          type="search"
-          autocomplete="off"
-          enterkeyhint="search"
-          cdkFocusInitial
-          [(ngModel)]="query"
-          (ngModelChange)="onQueryChange($event)"
-          [placeholder]="'GOALS.SEARCH_PLACEHOLDER' | translate"
-        />
-      </div>
-
-      @let s = search$ | async;
-      @if (!s || s.query.length < minQuery) {
-        <p class="search__hint">{{ 'GOALS.SEARCH_HINT' | translate }}</p>
-      } @else if (s.searching) {
-        <p class="search__hint" role="status">{{ 'COMMON.LOADING' | translate }}</p>
-      } @else if (s.results.length === 0) {
-        <p class="search__hint" role="status">
-          {{ 'GOALS.NO_RACES_FOUND' | translate: { query: s.query } }}
-          <a routerLink="/races" [queryParams]="{ create: s.query }" (click)="closed.emit()">
-            {{ 'GOALS.ADD_RACE_TO_CATALOG' | translate }}
-          </a>
-        </p>
-      } @else {
-        <ul class="results" role="list">
-          @for (r of s.results; track r.id) {
-            <li>
-              <button type="button" class="result" (click)="selectRace(r)">
-                <span class="result__icon" aria-hidden="true">
-                  <app-sport-icon [sport]="sportIcon(r.sport)" [size]="16" />
-                </span>
-                <span class="result__body">
-                  <span class="result__title">{{ r.title }}</span>
-                  <span class="ui-meta result__meta">
-                    @if (parseDate(r.scheduledDate); as d) {
-                      <span>{{ d | date: 'd MMM y' : undefined : locale }}</span>
-                    }
-                    @if (r.location) {
-                      <span>{{ r.location }}</span>
-                    }
-                    @if (r.distance) {
-                      <span>{{ r.distance }}</span>
-                    }
-                  </span>
-                </span>
-              </button>
-            </li>
-          }
-        </ul>
-      }
-    </div>
+    <app-goal-race-search [(query)]="query" (picked)="selectRace($event)" (leave)="closed.emit()" />
   } @else {
-    <div class="details">
+    <form
+      id="goal-form"
+      class="modal-form goal-form"
+      tabindex="-1"
+      #detailsForm
+      (ngSubmit)="save()"
+    >
       @if (selectedRace(); as r) {
-        <div class="race-card">
-          <span class="result__icon" aria-hidden="true">
+        <div class="race-card modal-field--full">
+          <span class="race-card__icon" aria-hidden="true">
             <app-sport-icon [sport]="sportIcon(r.sport)" [size]="16" />
           </span>
           <div class="race-card__body">
@@ -89,15 +36,15 @@
             </div>
           </div>
           @if (!isEditing()) {
-            <button type="button" class="btn-ghost small" (click)="backToSearch()">
+            <button type="button" class="btn-ghost-neutral small" (click)="backToSearch()">
               {{ 'GOALS.BTN_CHANGE' | translate }}
             </button>
           }
         </div>
       }
 
-      <fieldset class="field">
-        <legend class="field__label">{{ 'GOALS.FIELD_PRIORITY_LABEL' | translate }}</legend>
+      <fieldset class="modal-field modal-field--full">
+        <legend>{{ 'GOALS.FIELD_PRIORITY_LABEL' | translate }}</legend>
         <div class="prio-options">
           @for (p of priorities; track p) {
             <label class="prio-option" [attr.data-priority]="p">
@@ -116,20 +63,21 @@
         </div>
       </fieldset>
 
-      <div class="field">
-        <label class="field__label" for="goal-title">{{
-          'GOALS.FIELD_RACE_NAME_LABEL' | translate
-        }}</label>
+      <div class="modal-field modal-field--full">
+        <label for="goal-title">{{ 'GOALS.FIELD_RACE_NAME_LABEL' | translate }}</label>
         <input
           id="goal-title"
+          name="title"
           type="text"
+          autocomplete="off"
+          required
           [(ngModel)]="form.title"
           [placeholder]="'GOALS.FIELD_RACE_NAME_PLACEHOLDER' | translate"
         />
       </div>
 
-      <fieldset class="field">
-        <legend class="field__label">{{ 'GOALS.FIELD_SPORT_LABEL' | translate }}</legend>
+      <fieldset class="modal-field modal-field--full">
+        <legend>{{ 'GOALS.FIELD_SPORT_LABEL' | translate }}</legend>
         <div class="sport-options">
           @for (s of sports; track s) {
             <label class="sport-option">
@@ -141,76 +89,74 @@
         </div>
       </fieldset>
 
-      <div class="field-row">
-        <div class="field">
-          <label class="field__label" for="goal-target">{{
-            'GOALS.FIELD_TARGET_TIME_LABEL' | translate
-          }}</label>
-          <input
-            id="goal-target"
-            type="text"
-            inputmode="numeric"
-            [(ngModel)]="form.targetTime"
-            [placeholder]="'GOALS.FIELD_TARGET_TIME_PLACEHOLDER' | translate"
-          />
-        </div>
-        <div class="field">
-          <label class="field__label" for="goal-distance">{{
-            'GOALS.FIELD_DISTANCE_LABEL' | translate
-          }}</label>
-          <input
-            id="goal-distance"
-            type="text"
-            [(ngModel)]="form.distance"
-            [placeholder]="'GOALS.FIELD_DISTANCE_PLACEHOLDER' | translate"
-          />
-        </div>
+      <div class="modal-field">
+        <label for="goal-target">{{ 'GOALS.FIELD_TARGET_TIME_LABEL' | translate }}</label>
+        <input
+          id="goal-target"
+          name="targetTime"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          [(ngModel)]="form.targetTime"
+          [placeholder]="'GOALS.FIELD_TARGET_TIME_PLACEHOLDER' | translate"
+        />
+      </div>
+      <div class="modal-field">
+        <label for="goal-distance">{{ 'GOALS.FIELD_DISTANCE_LABEL' | translate }}</label>
+        <input
+          id="goal-distance"
+          name="distance"
+          type="text"
+          autocomplete="off"
+          [(ngModel)]="form.distance"
+          [placeholder]="'GOALS.FIELD_DISTANCE_PLACEHOLDER' | translate"
+        />
       </div>
 
-      <div class="field">
-        <label class="field__label" for="goal-location">{{
-          'GOALS.FIELD_LOCATION_LABEL' | translate
-        }}</label>
+      <div class="modal-field modal-field--full">
+        <label for="goal-location">{{ 'GOALS.FIELD_LOCATION_LABEL' | translate }}</label>
         <input
           id="goal-location"
+          name="location"
           type="text"
+          autocomplete="address-level2"
           [(ngModel)]="form.location"
           [placeholder]="'GOALS.FIELD_LOCATION_PLACEHOLDER' | translate"
         />
       </div>
 
-      <div class="field">
-        <label class="field__label" for="goal-notes">{{
-          'GOALS.FIELD_NOTES_LABEL' | translate
-        }}</label>
+      <div class="modal-field modal-field--full">
+        <label for="goal-notes">{{ 'GOALS.FIELD_NOTES_LABEL' | translate }}</label>
         <textarea
           id="goal-notes"
+          name="notes"
           rows="3"
           [(ngModel)]="form.notes"
           [placeholder]="'GOALS.FIELD_NOTES_PLACEHOLDER' | translate"
         ></textarea>
       </div>
-    </div>
+    </form>
   }
 
   @if (step() === 'details') {
-    <div modal-footer class="footer">
+    <div modal-footer>
       @if (isEditing()) {
-        <button type="button" class="btn-ghost-danger footer__delete" (click)="remove()">
+        <button type="button" class="btn-ghost-danger" [disabled]="saving" (click)="remove()">
           {{ 'GOALS.BTN_DELETE_TITLE' | translate }}
         </button>
+        <span class="modal-footer-spacer"></span>
       }
-      <button type="button" class="btn-ghost" (click)="closed.emit()">
+      <button type="button" class="btn-ghost-neutral" [disabled]="saving" (click)="modal.dismiss()">
         {{ 'GOALS.BTN_CANCEL' | translate }}
       </button>
       <button
-        type="button"
+        type="submit"
+        form="goal-form"
         class="btn-primary"
-        (click)="save()"
         [disabled]="!form.title?.trim() || saving"
       >
         @if (saving) {
-          <span class="btn-spinner"></span>
+          <span class="btn-spinner" aria-hidden="true"></span>
         }
         {{ 'GOALS.BTN_SAVE' | translate }}
       </button>

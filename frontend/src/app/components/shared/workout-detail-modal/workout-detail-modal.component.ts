@@ -3,15 +3,14 @@ import {
   Component,
   DestroyRef,
   EventEmitter,
-  HostListener,
   inject,
   Input,
   Output,
+  signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Router, RouterModule } from '@angular/router';
-import { A11yModule } from '@angular/cdk/a11y';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BehaviorSubject, Observable, of } from 'rxjs';
 import { catchError, map, startWith, switchMap } from 'rxjs/operators';
@@ -24,6 +23,7 @@ import { ZoneService } from '../../../services/zone.service';
 import { ZoneSystem } from '../../../services/zone';
 import { AuthService } from '../../../services/auth.service';
 import { uiLocale } from '../../../utils/locale.util';
+import { ModalShellComponent } from '../modal-shell/modal-shell.component';
 import { WorkoutSheet } from '../workout-sheet/workout-sheet.model';
 import { WorkoutSheetService } from '../workout-sheet/workout-sheet.service';
 import { WorkoutSheetSummaryComponent } from '../workout-sheet/workout-sheet-summary/workout-sheet-summary.component';
@@ -48,7 +48,7 @@ const LOADING_STATE: TrainingState = { training: null, sheet: null, loading: tru
     CommonModule,
     TranslatePipe,
     RouterModule,
-    A11yModule,
+    ModalShellComponent,
     WorkoutSheetSummaryComponent,
     WorkoutSheetChartComponent,
     WorkoutSheetSetsComponent,
@@ -75,6 +75,8 @@ export class WorkoutDetailModalComponent {
   private destroyRef = inject(DestroyRef);
 
   workout$ = new BehaviorSubject<ScheduledWorkout | null>(null);
+  /** Status change in flight: locks the actions and the dialog until it answers. */
+  readonly busy = signal<'complete' | 'skip' | null>(null);
 
   trainingState$ = this.workout$.pipe(
     switchMap((w) => {
@@ -117,17 +119,9 @@ export class WorkoutDetailModalComponent {
     this.closed.emit();
   }
 
-  @HostListener('document:keydown.escape')
-  onEscapeKey(): void {
-    if (this.workout$.value) {
-      this.close();
-    }
-  }
-
-  onBackdropClick(event: MouseEvent): void {
-    if ((event.target as HTMLElement).classList.contains('modal-backdrop')) {
-      this.close();
-    }
+  /** Cycling workouts can be ridden on a smart trainer straight from here. */
+  canStart(workout: ScheduledWorkout, training: Training): boolean {
+    return workout.status === 'PENDING' && training.sportType === 'CYCLING';
   }
 
   startTraining(training: Training): void {
@@ -138,31 +132,35 @@ export class WorkoutDetailModalComponent {
 
   markComplete(): void {
     const workout = this.workout$.value;
-    if (!workout) return;
+    if (!workout || this.busy()) return;
+    this.busy.set('complete');
     this.calendarService
       .markCompleted(workout.id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
+          this.busy.set(null);
           this.statusChanged.emit();
           this.close();
         },
-        error: () => undefined, // errors surfaced by the error interceptor
+        error: () => this.busy.set(null), // errors surfaced by the error interceptor
       });
   }
 
   markSkipped(): void {
     const workout = this.workout$.value;
-    if (!workout) return;
+    if (!workout || this.busy()) return;
+    this.busy.set('skip');
     this.calendarService
       .markSkipped(workout.id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
+          this.busy.set(null);
           this.statusChanged.emit();
           this.close();
         },
-        error: () => undefined, // errors surfaced by the error interceptor
+        error: () => this.busy.set(null), // errors surfaced by the error interceptor
       });
   }
 

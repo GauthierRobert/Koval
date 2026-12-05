@@ -6,13 +6,19 @@ import {
   OnChanges,
   Output,
   SimpleChanges,
+  signal,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
 
 export type ManualSportType = 'CYCLING' | 'RUNNING' | 'SWIMMING';
+
+const SPORTS: { value: ManualSportType; labelKey: string }[] = [
+  { value: 'CYCLING', labelKey: 'WORKOUT_HISTORY.SPORT_FILTER_BIKE' },
+  { value: 'RUNNING', labelKey: 'WORKOUT_HISTORY.SPORT_FILTER_RUN' },
+  { value: 'SWIMMING', labelKey: 'WORKOUT_HISTORY.SPORT_FILTER_SWIM' },
+];
 
 export interface ManualSessionInput {
   title: string;
@@ -35,7 +41,7 @@ export interface ManualSessionInput {
 @Component({
   selector: 'app-manual-session-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslatePipe, ModalShellComponent],
+  imports: [FormsModule, TranslatePipe, ModalShellComponent],
   templateUrl: './manual-session-modal.component.html',
   styleUrl: './manual-session-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -44,6 +50,8 @@ export class ManualSessionModalComponent implements OnChanges {
   @Input() open = false;
   @Output() closed = new EventEmitter<void>();
   @Output() create = new EventEmitter<ManualSessionInput>();
+
+  readonly sports = SPORTS;
 
   title = '';
   sportType: ManualSportType = 'CYCLING';
@@ -58,8 +66,9 @@ export class ManualSessionModalComponent implements OnChanges {
   avgCadence: number | null = null;
   rpe: number | null = null;
 
-  submitting = false;
-  formError = '';
+  /** Signals: the parent flips these from outside (setError / clearAndClose) under OnPush. */
+  readonly submitting = signal(false);
+  readonly formError = signal('');
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['open'] && this.open) {
@@ -79,8 +88,8 @@ export class ManualSessionModalComponent implements OnChanges {
     this.avgHR = null;
     this.avgCadence = null;
     this.rpe = null;
-    this.submitting = false;
-    this.formError = '';
+    this.submitting.set(false);
+    this.formError.set('');
   }
 
   /** YYYY-MM-DDTHH:mm in local time, suitable as the default value of datetime-local. */
@@ -95,18 +104,21 @@ export class ManualSessionModalComponent implements OnChanges {
   }
 
   get canSubmit(): boolean {
-    return !this.submitting && !!this.completedAt && this.durationSeconds > 0;
+    return !this.submitting() && !!this.completedAt && this.durationSeconds > 0;
   }
 
   onSubmit(): void {
     if (!this.canSubmit) {
-      this.formError = !this.completedAt
-        ? 'WORKOUT_HISTORY.MANUAL_ERR_DATE_REQUIRED'
-        : 'WORKOUT_HISTORY.MANUAL_ERR_DURATION';
+      if (this.submitting()) return;
+      this.formError.set(
+        !this.completedAt
+          ? 'WORKOUT_HISTORY.MANUAL_ERR_DATE_REQUIRED'
+          : 'WORKOUT_HISTORY.MANUAL_ERR_DURATION',
+      );
       return;
     }
-    this.formError = '';
-    this.submitting = true;
+    this.formError.set('');
+    this.submitting.set(true);
     const payload: ManualSessionInput = {
       title: this.title?.trim() || this.defaultTitle(),
       sportType: this.sportType,
@@ -129,13 +141,13 @@ export class ManualSessionModalComponent implements OnChanges {
 
   /** Parent calls this to surface a backend error and re-enable the submit button. */
   setError(msg: string): void {
-    this.submitting = false;
-    this.formError = msg;
+    this.submitting.set(false);
+    this.formError.set(msg);
   }
 
   /** Parent calls this once the session is persisted. */
   clearAndClose(): void {
-    this.submitting = false;
+    this.submitting.set(false);
     this.closed.emit();
   }
 }

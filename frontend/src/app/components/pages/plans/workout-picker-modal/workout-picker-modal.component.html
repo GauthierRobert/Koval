@@ -1,76 +1,61 @@
 @if (isOpen) {
-  <div class="modal-backdrop" (click)="close()" (appCloseOnEscape)="close()">
-    <div
-      class="modal glass"
-      role="dialog"
-      cdkTrapFocus
-      cdkTrapFocusAutoCapture
-      aria-modal="true"
-      aria-labelledby="workout-picker-title"
-      (click)="$event.stopPropagation()"
-    >
-      <div class="modal-header">
-        <h3 id="workout-picker-title">
-          {{
-            (currentTrainingId ? 'PLANS.PICKER_TITLE_REPLACE' : 'PLANS.PICKER_TITLE_ADD')
-              | translate
-          }}
-          <span class="picker-when"
-            >{{ DAY_LABELS[dayOfWeek] }} · {{ 'PLANS.WEEK' | translate }} {{ weekNumber }}</span
-          >
-        </h3>
-        <button class="close-btn" (click)="close()" [attr.aria-label]="'COMMON.CLOSE' | translate">
-          &times;
+  <app-modal-shell
+    #modal
+    [title]="
+      (currentTrainingId ? 'PLANS.PICKER_TITLE_REPLACE' : 'PLANS.PICKER_TITLE_ADD') | translate
+    "
+    [subtitle]="DAY_LABELS[dayOfWeek] + ' · ' + ('PLANS.WEEK' | translate) + ' ' + weekNumber"
+    size="md"
+    mobile="fullscreen"
+    (closed)="close()"
+  >
+    <div class="modal-stack">
+      <app-training-search-list
+        [trainings]="trainings"
+        [selectedTrainingId]="selectedTrainingId"
+        [searchQuery]="searchQuery"
+        (searchChange)="onSearchChange($event)"
+        (selectTraining)="onSelectTraining($event)"
+        (chooseTraining)="onChooseTraining($event)"
+      />
+      <p class="modal-hint">{{ 'PLANS.PICKER_TIP' | translate }}</p>
+
+      @if (!showNotes) {
+        <button type="button" class="link-btn" (click)="showNotes = true">
+          + {{ 'PLANS.ADD_DAY_NOTE' | translate }}
         </button>
-      </div>
-      <div class="modal-body">
-        <app-training-search-list
-          [trainings]="trainings"
-          [selectedTrainingId]="selectedTrainingId"
-          [searchQuery]="searchQuery"
-          (searchChange)="onSearchChange($event)"
-          (selectTraining)="onSelectTraining($event)"
-          (chooseTraining)="onChooseTraining($event)"
-        />
-        <p class="picker-tip">{{ 'PLANS.PICKER_TIP' | translate }}</p>
-
-        @if (!showNotes) {
-          <button type="button" class="link-btn" (click)="showNotes = true">
-            + {{ 'PLANS.ADD_DAY_NOTE' | translate }}
-          </button>
-        } @else {
-          <div class="form-row">
-            <label for="workout-picker-notes">{{
-              'PLANS.DAY_NOTES_PLACEHOLDER' | translate
-            }}</label>
-            <textarea
-              id="workout-picker-notes"
-              class="form-input"
-              [(ngModel)]="notes"
-              rows="2"
-              [placeholder]="'PLANS.DAY_NOTES_PLACEHOLDER' | translate"
-            ></textarea>
-          </div>
-        }
-
-        <div class="modal-actions">
-          @if (currentTrainingId) {
-            <button class="btn-danger-outline" (click)="removeWorkout()">
-              {{ 'PLANS.REMOVE_WORKOUT' | translate }}
-            </button>
-          }
-          <div class="spacer"></div>
-          <button class="btn-secondary" (click)="close()">{{ 'COMMON.CANCEL' | translate }}</button>
-          <button
-            class="btn-primary"
-            (click)="confirm()"
-            [disabled]="!selectedTrainingId"
-            data-testid="picker-confirm"
-          >
-            {{ (currentTrainingId ? 'PLANS.PICKER_REPLACE' : 'PLANS.PICKER_ADD') | translate }}
-          </button>
+      } @else {
+        <div class="modal-field">
+          <label for="workout-picker-notes">{{ 'PLANS.DAY_NOTES_PLACEHOLDER' | translate }}</label>
+          <textarea
+            id="workout-picker-notes"
+            [(ngModel)]="notes"
+            rows="2"
+            [placeholder]="'PLANS.DAY_NOTES_PLACEHOLDER' | translate"
+          ></textarea>
         </div>
-      </div>
+      }
     </div>
-  </div>
+
+    <div modal-footer>
+      @if (currentTrainingId) {
+        <button type="button" class="btn-ghost" (click)="removeWorkout()">
+          {{ 'PLANS.REMOVE_WORKOUT' | translate }}
+        </button>
+        <span class="modal-footer-spacer"></span>
+      }
+      <button type="button" class="btn-ghost-neutral" (click)="modal.dismiss()">
+        {{ 'COMMON.CANCEL' | translate }}
+      </button>
+      <button
+        type="button"
+        class="btn-primary"
+        (click)="confirm()"
+        [disabled]="!selectedTrainingId"
+        data-testid="picker-confirm"
+      >
+        {{ (currentTrainingId ? 'PLANS.PICKER_REPLACE' : 'PLANS.PICKER_ADD') | translate }}
+      </button>
+    </div>
+  </app-modal-shell>
 }

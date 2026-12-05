@@ -1,95 +1,12 @@
-/* Desktop: a floating card anchored under the panel toolbar (static position of an
-   absolutely positioned element), dismissed by an invisible full-screen backdrop. */
-:host {
-  display: block;
-  position: relative;
-  z-index: 20;
-}
-
-.sheet-backdrop {
-  position: fixed;
-  inset: 0;
-  display: none;
-}
-
-.sheet-backdrop.open {
-  display: block;
-}
-
-.sheet {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: var(--space-xs);
+.filters {
   display: flex;
   flex-direction: column;
-  max-height: min(70vh, 560px);
-  background: var(--surface-color);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg);
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(-4px);
-  transition:
-    opacity 140ms ease,
-    transform 140ms ease,
-    visibility 0s linear 140ms;
+  gap: var(--space-lg);
 }
 
-.sheet.open {
-  opacity: 1;
-  visibility: visible;
-  transform: none;
-  transition:
-    opacity 140ms ease,
-    transform 140ms ease;
-}
-
-.grabber {
-  display: none;
-}
-
-.sheet-hd {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-sm);
-  padding: var(--space-sm) var(--space-sm) 0 var(--space-md);
-}
-
-.sheet-hd h2 {
-  margin: 0;
-  font-size: var(--text-sm);
-  font-weight: 700;
-  color: var(--text-color);
-}
-
-.sheet-body {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-md);
-  padding: var(--space-sm) var(--space-md) var(--space-md);
-}
-
-.group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-sm);
-  min-width: 0;
-}
-
-.group-label {
-  margin: 0;
-  font-size: var(--text-xs);
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--text-dim);
+/* .modal-section adds its own top margin between siblings; the column gap already spaces them. */
+.filters > .modal-section + .modal-section {
+  margin-top: 0;
 }
 
 /* Favorites switch row */
@@ -99,15 +16,15 @@
   justify-content: space-between;
   gap: var(--space-sm);
   width: 100%;
-  min-height: var(--touch-target-min, 32px);
-  padding: var(--space-sm) var(--space-sm) var(--space-sm) 12px;
+  min-height: 52px;
+  padding: var(--space-sm) 12px;
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-md);
   background: var(--overlay-3);
   color: var(--text-color);
   font: inherit;
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   cursor: pointer;
   transition: background var(--transition-fast);
 }
@@ -124,23 +41,23 @@
 }
 
 .star {
+  flex-shrink: 0;
   width: 14px;
   height: 14px;
-  flex-shrink: 0;
   color: var(--accent-color);
 }
 
 .count {
   font-size: var(--text-xs);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--text-muted);
 }
 
 .switch {
   position: relative;
   flex-shrink: 0;
-  width: 34px;
-  height: 20px;
+  width: 38px;
+  height: 22px;
   border-radius: var(--radius-pill);
   background: var(--overlay-12);
   transition: background var(--transition-fast);
@@ -151,8 +68,8 @@
   position: absolute;
   top: 3px;
   left: 3px;
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
   background: var(--surface-color);
   box-shadow: var(--shadow-sm);
@@ -164,14 +81,14 @@
 }
 
 .switch.on::after {
-  transform: translateX(14px);
+  transform: translateX(16px);
 }
 
 /* User tags */
 .tag-pills {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--space-sm);
 }
 
 .tag-pill {
@@ -179,16 +96,20 @@
   align-items: center;
   gap: var(--space-xs);
   max-width: 100%;
-  padding: 5px 10px;
-  border-radius: var(--radius-pill);
+  min-height: 36px;
+  padding: 5px 12px;
   border: 1px solid transparent;
+  border-radius: var(--radius-pill);
   background: var(--overlay-5);
   color: var(--text-muted);
   font: inherit;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
   cursor: pointer;
-  transition: all 0.2s var(--ease-spring-gentle);
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
 }
 
 .tag-pill:hover {
@@ -207,85 +128,12 @@
 }
 
 .tag-count {
-  font-size: 10px;
+  font-size: var(--text-xs);
   opacity: 0.7;
 }
 
-.sheet-ft {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-sm);
-  padding: var(--space-sm) var(--space-md);
-  border-top: 1px solid var(--glass-border);
-}
-
-.show-btn {
-  flex: 1;
-  max-width: 220px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* Phones: a bottom sheet above the tab bar, with a dimmed backdrop. */
-@media (max-width: 768px) {
-  :host {
-    position: static;
-  }
-
-  .sheet-backdrop.open {
-    z-index: 1000;
-    background: var(--overlay-backdrop, color-mix(in srgb, var(--bg-color) 60%, transparent));
-    backdrop-filter: blur(2px);
-  }
-
-  /* The page content is its own stacking context (container query root), so the sheet can't
-     rise over the app tab bar: it sits right on top of it instead. */
-  .sheet {
-    position: fixed;
-    top: auto;
-    bottom: calc(var(--mobile-tabbar-height) + env(safe-area-inset-bottom, 0px));
-    left: 0;
-    right: 0;
-    z-index: 1001;
-    max-height: calc(
-      100dvh - var(--mobile-tabbar-height) - var(--mobile-header-height) -
-        env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - var(--space-lg)
-    );
-    border-radius: var(--radius-xl, 20px) var(--radius-xl, 20px) 0 0;
-    border-bottom: none;
-    opacity: 1;
-    transform: translateY(calc(100% + var(--mobile-tabbar-height) + 40px));
-    transition:
-      transform 200ms ease,
-      visibility 0s linear 200ms;
-  }
-
-  .sheet.open {
-    transform: none;
-    transition: transform 200ms ease;
-  }
-
-  .grabber {
-    display: block;
-    width: 36px;
-    height: 4px;
-    margin: var(--space-sm) auto 0;
-    border-radius: var(--radius-pill);
-    background: var(--overlay-15);
-  }
-
-  .sheet-hd h2 {
-    font-size: var(--text-base, 1rem);
-  }
-
-  .show-btn {
-    max-width: none;
-    min-height: 44px;
-  }
-
-  .sheet-ft .btn-ghost-neutral {
-    min-height: 44px;
+@media (pointer: coarse) {
+  .tag-pill {
+    min-height: var(--touch-target-min);
   }
 }

@@ -1,8 +1,8 @@
-<!-- Athlete chip (coach-assign: single pre-selected) -->
+<!-- Athlete chip (coach-assign: pre-selected athletes) -->
 @if (showAthleteChip && preselectedAthletes.length > 0) {
-  <div class="form-group">
-    <label class="field-label">{{ 'TRAINING_ACTION.LABEL_ATHLETE' | translate }}</label>
-    <div class="athlete-chips">
+  <div class="modal-field">
+    <span class="modal-label">{{ 'TRAINING_ACTION.LABEL_ATHLETE' | translate }}</span>
+    <div class="chip-row">
       @for (a of preselectedAthletes; track a.id) {
         <span class="athlete-chip">{{ a.displayName }}</span>
       }
@@ -12,28 +12,41 @@
 
 <!-- Tag filter + athlete multi-select (group-assign) -->
 @if (showTagFilter) {
-  <div class="form-group">
-    <label class="field-label">{{ 'TRAINING_ACTION.LABEL_GROUP_FILTER' | translate }}</label>
-    <div class="tag-filter-row">
+  <div class="modal-field">
+    <span class="modal-label" id="ta-tag-filter-label">{{
+      'TRAINING_ACTION.LABEL_GROUP_FILTER' | translate
+    }}</span>
+    <div class="chip-row" role="group" aria-labelledby="ta-tag-filter-label">
       @for (tag of availableTags; track tag) {
-        <span class="modal-tag-chip"
-              [class.active]="isTagActive(tag)"
-              (click)="onToggleTag(tag)">{{ tag }}</span>
+        <button
+          type="button"
+          class="modal-tag-chip"
+          [attr.aria-pressed]="isTagActive(tag)"
+          [disabled]="loading"
+          (click)="onToggleTag(tag)"
+        >
+          {{ tag }}
+        </button>
       }
     </div>
   </div>
 }
 
 @if (showAthleteSelect && availableAthletes.length > 0) {
-  <div class="form-group">
-    <label class="field-label">{{ 'TRAINING_ACTION.LABEL_ATHLETES' | translate }}</label>
+  <fieldset class="modal-field">
+    <legend>{{ 'TRAINING_ACTION.LABEL_ATHLETES' | translate }}</legend>
     <div class="athlete-checkboxes">
       @for (a of availableAthletes; track a.id) {
         <label class="checkbox-label">
-          <input type="checkbox" [checked]="isAthleteSelected(a.id)" (change)="onToggleAthlete(a.id)" />
+          <input
+            type="checkbox"
+            [checked]="isAthleteSelected(a.id)"
+            [disabled]="loading"
+            (change)="onToggleAthlete(a.id)"
+          />
           <span>{{ a.displayName }}</span>
         </label>
       }
     </div>
-  </div>
+  </fieldset>
 }

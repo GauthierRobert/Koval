@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, ElementRef, inject, ViewChild } from '@angular/core';
-import { A11yModule } from '@angular/cdk/a11y';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -7,18 +6,19 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { PlanService } from '../../../../services/plan.service';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import { PlanSportType, PlanStatus, TrainingPlan } from '../../../../models/plan.model';
+import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
 import { CloseOnEscapeDirective } from '../../../shared/close-on-escape/close-on-escape.directive';
 
 @Component({
   selector: 'app-plan-list-page',
   standalone: true,
   imports: [
-    A11yModule,
-    CloseOnEscapeDirective,
     CommonModule,
     FormsModule,
     TranslatePipe,
     SportIconComponent,
+    ModalShellComponent,
+    CloseOnEscapeDirective,
   ],
   templateUrl: './plan-list-page.component.html',
   styleUrl: './plan-list-page.component.css',

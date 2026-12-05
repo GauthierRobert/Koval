@@ -1,128 +1,126 @@
-<div class="modal-backdrop" (click)="onBackdropClick()">
-  <div
-    class="modal glass"
-    (click)="$event.stopPropagation()"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="modal-title-memberships"
-    cdkTrapFocus
-    cdkTrapFocusAutoCapture
-    tabindex="-1"
-  >
-    <div class="modal-header">
-      <h3 id="modal-title-memberships">{{ 'MEMBERSHIPS.HEADING_MY_MEMBERSHIPS' | translate }}</h3>
-      <button
-        class="close-btn"
-        (click)="closed.emit()"
-        [attr.aria-label]="'COMMON.CLOSE' | translate"
-      >
-        &times;
+<app-modal-shell
+  [title]="'MEMBERSHIPS.HEADING_MY_MEMBERSHIPS' | translate"
+  size="md"
+  (closed)="closed.emit()"
+>
+  <!-- Join with an invite code -->
+  <section class="modal-section">
+    <h3 class="modal-section-title" id="memberships-join-title">
+      {{ 'MEMBERSHIPS.SECTION_JOIN_WITH_CODE' | translate }}
+    </h3>
+    <form class="invite-row" (ngSubmit)="redeemCode()">
+      <input
+        name="inviteCode"
+        type="text"
+        autocomplete="off"
+        autocapitalize="characters"
+        spellcheck="false"
+        enterkeyhint="go"
+        aria-labelledby="memberships-join-title"
+        cdkFocusInitial
+        [placeholder]="'MEMBERSHIPS.PLACEHOLDER_INVITE_CODE' | translate"
+        [(ngModel)]="inviteCode"
+      />
+      <button type="submit" class="btn-primary" [disabled]="!inviteCode.trim()">
+        {{ 'MEMBERSHIPS.BTN_JOIN' | translate }}
       </button>
-    </div>
+    </form>
+    @if (message$ | async; as msg) {
+      @if ((messageType$ | async) === 'error') {
+        <p class="modal-notice modal-notice--danger" role="alert">{{ msg }}</p>
+      } @else {
+        <p class="modal-notice modal-notice--success" role="status">{{ msg }}</p>
+      }
+    }
+  </section>
 
-    <div class="modal-body">
-      <!-- Invite code section -->
-      <div class="section">
-        <div class="section-label">{{ 'MEMBERSHIPS.SECTION_JOIN_WITH_CODE' | translate }}</div>
-        <div class="invite-row">
-          <input
-            class="form-input"
-            [(ngModel)]="inviteCode"
-            [placeholder]="'MEMBERSHIPS.PLACEHOLDER_INVITE_CODE' | translate"
-            (keydown.enter)="redeemCode()"
-          />
-          <button class="btn-primary" (click)="redeemCode()" [disabled]="!inviteCode.trim()">
-            {{ 'MEMBERSHIPS.BTN_JOIN' | translate }}
-          </button>
-        </div>
-        @if (message$ | async; as msg) {
-          <div
-            class="message"
-            aria-live="polite"
-            [class.success]="(messageType$ | async) === 'success'"
-            [class.error]="(messageType$ | async) === 'error'"
-          >
-            {{ msg }}
-          </div>
-        }
+  <!-- Clubs and their groups -->
+  <section class="modal-section">
+    <h3 class="modal-section-title">{{ 'MEMBERSHIPS.SECTION_CLUBS' | translate }}</h3>
+    @if (loading$ | async) {
+      <div class="skeleton-stack skeleton-stack--tight" aria-hidden="true">
+        <div class="skeleton skeleton-block--md membership-skeleton"></div>
+        <div class="skeleton skeleton-block--md membership-skeleton"></div>
       </div>
-
-      <!-- Clubs section -->
-      <div class="section">
-        <div class="section-label">{{ 'MEMBERSHIPS.SECTION_CLUBS' | translate }}</div>
-        @if (clubsWithGroups$ | async; as clubsWithGroups) {
-          @if (clubsWithGroups.length > 0) {
-            <div class="membership-list">
-              @for (cwg of clubsWithGroups; track cwg.club.id) {
-                <div class="membership-group">
-                  <div class="membership-item">
-                    <div class="item-info">
-                      <span class="item-name">{{ cwg.club.name }}</span>
-                      <span class="role-badge">{{ getRoleBadge(cwg.club) }}</span>
-                    </div>
-                    @if (!isOwner(cwg.club)) {
-                      <button class="btn-leave" (click)="leaveClub(cwg.club.id)">
-                        {{ 'MEMBERSHIPS.BTN_LEAVE' | translate }}
-                      </button>
-                    }
-                  </div>
+    } @else {
+      @let clubsWithGroups = (clubsWithGroups$ | async) ?? [];
+      @if (clubsWithGroups.length > 0) {
+        <ul class="ui-list">
+          @for (cwg of clubsWithGroups; track cwg.club.id) {
+            <li>
+              <div class="membership-row">
+                <div class="membership-row__text">
+                  <span class="membership-row__name">{{ cwg.club.name }}</span>
+                  <span class="ui-tag">{{ getRoleBadge(cwg.club) }}</span>
+                </div>
+                @if (!isOwner(cwg.club)) {
+                  <button
+                    type="button"
+                    class="btn-ghost-danger membership-row__action"
+                    (click)="leaveClub(cwg.club.id)"
+                  >
+                    {{ 'MEMBERSHIPS.BTN_LEAVE' | translate }}
+                  </button>
+                }
+              </div>
+              @if (cwg.groups.length > 0) {
+                <ul class="group-list">
                   @for (gm of cwg.groups; track gm.group.id) {
-                    <div class="sub-item">
-                      <div class="item-info">
-                        <span class="sub-indent"></span>
-                        <span class="item-name sub" [class.not-member]="!gm.isMember">{{
-                          gm.group.name
-                        }}</span>
-                      </div>
+                    <li class="membership-row membership-row--group">
+                      <span class="membership-row__name" [class.is-muted]="!gm.isMember">
+                        {{ gm.group.name }}
+                      </span>
                       @if (gm.isMember) {
                         <button
-                          class="btn-leave"
+                          type="button"
+                          class="btn-ghost-danger membership-row__action"
                           (click)="leaveClubGroup(cwg.club.id, gm.group.id)"
                         >
                           {{ 'MEMBERSHIPS.BTN_LEAVE' | translate }}
                         </button>
-                      }
-                      @if (!gm.isMember) {
+                      } @else {
                         <button
-                          class="btn-join-group"
+                          type="button"
+                          class="btn-accent-subtle membership-row__action"
                           (click)="joinClubGroup(cwg.club.id, gm.group.id)"
                         >
                           {{ 'MEMBERSHIPS.BTN_JOIN_GROUP' | translate }}
                         </button>
                       }
-                    </div>
+                    </li>
                   }
-                </div>
+                </ul>
               }
-            </div>
-          } @else {
-            <div class="empty-state">{{ 'MEMBERSHIPS.EMPTY_NO_CLUBS' | translate }}</div>
+            </li>
           }
-        }
-      </div>
+        </ul>
+      } @else {
+        <p class="membership-empty">{{ 'MEMBERSHIPS.EMPTY_NO_CLUBS' | translate }}</p>
+      }
+    }
+  </section>
 
-      <!-- Training groups section -->
-      <div class="section">
-        <div class="section-label">{{ 'MEMBERSHIPS.SECTION_TRAINING_GROUPS' | translate }}</div>
-        @if (coachGroups$ | async; as groups) {
-          @if (groups.length > 0) {
-            <div class="membership-list">
-              @for (group of groups; track group.id) {
-                <div class="membership-item">
-                  <div class="item-info">
-                    <span class="item-name">{{ group.name }}</span>
-                  </div>
-                  <button class="btn-leave" (click)="leaveCoachGroup(group.id)">
-                    {{ 'MEMBERSHIPS.BTN_LEAVE' | translate }}
-                  </button>
-                </div>
-              }
-            </div>
-          } @else {
-            <div class="empty-state">{{ 'MEMBERSHIPS.EMPTY_NO_TRAINING_GROUPS' | translate }}</div>
-          }
+  <!-- Coach training groups -->
+  <section class="modal-section">
+    <h3 class="modal-section-title">{{ 'MEMBERSHIPS.SECTION_TRAINING_GROUPS' | translate }}</h3>
+    @let groups = (coachGroups$ | async) ?? [];
+    @if (groups.length > 0) {
+      <ul class="ui-list">
+        @for (group of groups; track group.id) {
+          <li class="membership-row">
+            <span class="membership-row__name">{{ group.name }}</span>
+            <button
+              type="button"
+              class="btn-ghost-danger membership-row__action"
+              (click)="leaveCoachGroup(group.id)"
+            >
+              {{ 'MEMBERSHIPS.BTN_LEAVE' | translate }}
+            </button>
+          </li>
         }
-      </div>
-    </div>
-  </div>
-</div>
+      </ul>
+    } @else {
+      <p class="membership-empty">{{ 'MEMBERSHIPS.EMPTY_NO_TRAINING_GROUPS' | translate }}</p>
+    }
+  </section>
+</app-modal-shell>

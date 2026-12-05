@@ -1,113 +1,118 @@
 @if (store.state$ | async; as f) {
   <app-modal-shell
+    #modal
     size="sm"
-    [sheet]="true"
     [title]="'WORKOUT_HISTORY.FILTERS_TITLE' | translate"
     (closed)="closed.emit()"
   >
-    <div class="filters">
-      <fieldset class="group">
-        <legend class="group__label">{{ 'WORKOUT_HISTORY.FILTERS_DATE_RANGE' | translate }}</legend>
-        <div class="chips">
-          @for (p of presets; track p.labelKey) {
-            @let active = isPreset(p, f.from, f.to);
-            <button
-              type="button"
-              class="chip"
-              [attr.aria-pressed]="active"
-              (click)="applyPreset(p, active)"
-            >
-              {{ p.labelKey | translate }}
-            </button>
-          }
-        </div>
-        <div class="pair">
-          <label class="field">
-            <span>{{ 'WORKOUT_HISTORY.DATE_FILTER_FROM' | translate }}</span>
-            <input
-              data-testid="date-from"
-              type="date"
-              [ngModel]="f.from"
-              (ngModelChange)="setText('from', $event)"
-            />
-          </label>
-          <label class="field">
-            <span>{{ 'WORKOUT_HISTORY.DATE_FILTER_TO' | translate }}</span>
-            <input
-              data-testid="date-to"
-              type="date"
-              [ngModel]="f.to"
-              (ngModelChange)="setText('to', $event)"
-            />
-          </label>
-        </div>
-      </fieldset>
+    <fieldset class="modal-section filter-group">
+      <legend class="modal-section-title">
+        {{ 'WORKOUT_HISTORY.FILTERS_DATE_RANGE' | translate }}
+      </legend>
+      <div class="chips">
+        @for (p of presets; track p.labelKey) {
+          @let active = isPreset(p, f.from, f.to);
+          <button
+            type="button"
+            class="chip"
+            [attr.aria-pressed]="active"
+            (click)="applyPreset(p, active)"
+          >
+            {{ p.labelKey | translate }}
+          </button>
+        }
+      </div>
+      <div class="pair">
+        <label class="modal-field">
+          <span class="modal-label">{{ 'WORKOUT_HISTORY.DATE_FILTER_FROM' | translate }}</span>
+          <input
+            data-testid="date-from"
+            type="date"
+            [max]="f.to || null"
+            [ngModel]="f.from"
+            (ngModelChange)="setText('from', $event)"
+          />
+        </label>
+        <label class="modal-field">
+          <span class="modal-label">{{ 'WORKOUT_HISTORY.DATE_FILTER_TO' | translate }}</span>
+          <input
+            data-testid="date-to"
+            type="date"
+            [min]="f.from || null"
+            [ngModel]="f.to"
+            (ngModelChange)="setText('to', $event)"
+          />
+        </label>
+      </div>
+    </fieldset>
 
-      <fieldset class="group">
-        <legend class="group__label">
-          {{ 'WORKOUT_HISTORY.FILTERS_DURATION_RANGE' | translate }}
-        </legend>
-        <div class="pair">
-          <label class="field">
-            <span>{{ 'WORKOUT_HISTORY.FILTER_MIN' | translate }}</span>
-            <input
-              type="number"
-              min="0"
-              inputmode="numeric"
-              [ngModel]="f.durationMin"
-              (ngModelChange)="setNumber('durationMin', $event)"
-            />
-          </label>
-          <label class="field">
-            <span>{{ 'WORKOUT_HISTORY.FILTER_MAX' | translate }}</span>
-            <input
-              type="number"
-              min="0"
-              inputmode="numeric"
-              [ngModel]="f.durationMax"
-              (ngModelChange)="setNumber('durationMax', $event)"
-            />
-          </label>
-        </div>
-      </fieldset>
+    <fieldset class="modal-section filter-group">
+      <legend class="modal-section-title">
+        {{ 'WORKOUT_HISTORY.FILTERS_DURATION_RANGE' | translate }}
+      </legend>
+      <div class="pair">
+        <label class="modal-field">
+          <span class="modal-label">{{ 'WORKOUT_HISTORY.FILTER_MIN' | translate }}</span>
+          <input
+            type="number"
+            min="0"
+            inputmode="numeric"
+            [ngModel]="f.durationMin"
+            (ngModelChange)="setNumber('durationMin', $event)"
+          />
+        </label>
+        <label class="modal-field">
+          <span class="modal-label">{{ 'WORKOUT_HISTORY.FILTER_MAX' | translate }}</span>
+          <input
+            type="number"
+            min="0"
+            inputmode="numeric"
+            [ngModel]="f.durationMax"
+            (ngModelChange)="setNumber('durationMax', $event)"
+          />
+        </label>
+      </div>
+    </fieldset>
 
-      <fieldset class="group">
-        <legend class="group__label">{{ 'WORKOUT_HISTORY.FILTERS_TSS_RANGE' | translate }}</legend>
-        <div class="pair">
-          <label class="field">
-            <span>{{ 'WORKOUT_HISTORY.FILTER_MIN' | translate }}</span>
-            <input
-              type="number"
-              min="0"
-              inputmode="numeric"
-              [ngModel]="f.tssMin"
-              (ngModelChange)="setNumber('tssMin', $event)"
-            />
-          </label>
-          <label class="field">
-            <span>{{ 'WORKOUT_HISTORY.FILTER_MAX' | translate }}</span>
-            <input
-              type="number"
-              min="0"
-              inputmode="numeric"
-              [ngModel]="f.tssMax"
-              (ngModelChange)="setNumber('tssMax', $event)"
-            />
-          </label>
-        </div>
-      </fieldset>
-    </div>
+    <fieldset class="modal-section filter-group">
+      <legend class="modal-section-title">
+        {{ 'WORKOUT_HISTORY.FILTERS_TSS_RANGE' | translate }}
+      </legend>
+      <div class="pair">
+        <label class="modal-field">
+          <span class="modal-label">{{ 'WORKOUT_HISTORY.FILTER_MIN' | translate }}</span>
+          <input
+            type="number"
+            min="0"
+            inputmode="numeric"
+            [ngModel]="f.tssMin"
+            (ngModelChange)="setNumber('tssMin', $event)"
+          />
+        </label>
+        <label class="modal-field">
+          <span class="modal-label">{{ 'WORKOUT_HISTORY.FILTER_MAX' | translate }}</span>
+          <input
+            type="number"
+            min="0"
+            inputmode="numeric"
+            [ngModel]="f.tssMax"
+            (ngModelChange)="setNumber('tssMax', $event)"
+          />
+        </label>
+      </div>
+    </fieldset>
 
-    <div modal-footer class="footer">
+    <div modal-footer>
       <button
         type="button"
-        class="btn-ghost"
+        class="btn-ghost-neutral"
         [disabled]="(store.advancedCount$ | async) === 0"
         (click)="store.resetAdvanced()"
       >
         {{ 'WORKOUT_HISTORY.FILTERS_RESET' | translate }}
       </button>
-      <button type="button" class="btn-primary" (click)="closed.emit()">
+      <span class="modal-footer-spacer"></span>
+      <button type="button" class="btn-primary" (click)="modal.dismiss()">
         {{ 'WORKOUT_HISTORY.FILTERS_DONE' | translate }}
       </button>
     </div>

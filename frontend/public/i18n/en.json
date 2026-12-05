@@ -193,7 +193,8 @@
     "NOLIO_BYO_SAVED": "Nolio app saved. Click Connect on the Nolio row to finish.",
     "NOLIO_BYO_REMOVE_CONFIRM": "Remove your Nolio app? Nolio will be disconnected.",
     "THEME_PACK_LABEL": "Theme",
-    "THEME_PACK_DARK_ONLY": "This theme only comes in dark, so it stays dark. Pick another theme to use light mode."
+    "THEME_PACK_DARK_ONLY": "This theme only comes in dark, so it stays dark. Pick another theme to use light mode.",
+    "IMPORT_HISTORY_HINT": "Import your past activities"
   },
   "OAUTH_CLIENTS": {
     "TITLE": "Connected applications",
@@ -510,7 +511,9 @@
     "LINK_CLUB_EMPTY": "No club session you joined within 3 days of this activity.",
     "MOVE_TITLE": "Move workout",
     "MOVE_OTHER_DATE": "Another date",
-    "MOVE_TIP": "Tip: you can also drag a workout onto another day."
+    "MOVE_TIP": "Tip: you can also drag a workout onto another day.",
+    "LINK_CONFIRM": "Link",
+    "MOVE_CONFIRM": "Move"
   },
   "CALENDAR_WEEK": {
     "ANALYSIS_LINK_TITLE": "View analysis",
@@ -2464,7 +2467,9 @@
     "BTN_DEACTIVATE_TITLE": "Deactivate",
     "BADGE_INACTIVE": "Inactive",
     "BTN_COPY_LINK": "Copy invite link",
-    "HINT_PICK_GROUP": "Choose a group, or type a new group name, so athletes who join appear on your roster."
+    "HINT_PICK_GROUP": "Choose a group, or type a new group name, so athletes who join appear on your roster.",
+    "TITLE": "Invite athletes",
+    "CONFIRM_DEACTIVATE": "Deactivate code {{code}}? Athletes can no longer use it to join."
   },
   "MEMBERSHIPS": {
     "HEADING_MY_MEMBERSHIPS": "My memberships",
@@ -2492,7 +2497,8 @@
     "LABEL_SHARE_WITH_TAGS": "Share with tag groups",
     "HINT_NO_TAGS": "No tags available. Add tags to your athletes first.",
     "BTN_SAVE": "Save",
-    "BTN_SAVING": "Saving..."
+    "BTN_SAVING": "Saving...",
+    "TITLE": "Share a workout"
   },
   "TRAINING_ACTION": {
     "MODAL_TITLE_LINK_TRAINING": "Link training",

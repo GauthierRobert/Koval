@@ -16,6 +16,7 @@ import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.compon
 import { FavoriteStarComponent } from '../../../shared/favorite-star/favorite-star.component';
 import { TrainingService } from '../../../../services/training.service';
 import { DurationEstimationService } from '../../../../services/duration-estimation.service';
+import { ConfirmDialogService } from '../../../shared/confirm-dialog/confirm-dialog.service';
 import {
   hasDurationEstimate,
   Training,
@@ -38,6 +39,7 @@ export class TrainingListItemComponent {
   private trainingService = inject(TrainingService);
   private durationService = inject(DurationEstimationService);
   private translate = inject(TranslateService);
+  private confirmDialog = inject(ConfirmDialogService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private destroyRef = inject(DestroyRef);
@@ -97,10 +99,15 @@ export class TrainingListItemComponent {
       });
   }
 
-  onDelete(event: Event): void {
+  async onDelete(event: Event): Promise<void> {
     event.stopPropagation();
     const { id, title } = this.training;
-    if (!confirm(this.translate.instant('TRAINING_HISTORY.DELETE_CONFIRM', { title }))) return;
+    const confirmed = await this.confirmDialog.ask({
+      message: this.translate.instant('TRAINING_HISTORY.DELETE_CONFIRM', { title }),
+      confirmLabel: this.translate.instant('COMMON.DELETE'),
+      danger: true,
+    });
+    if (!confirmed) return;
     const wasActive = this.route.snapshot.paramMap.get('id') === id;
     const done = () => {
       this.trainingService.removeTrainingLocally(id);

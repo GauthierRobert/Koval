@@ -1,45 +1,50 @@
 <app-modal-shell
+  #modal
   size="sm"
-  [sheet]="true"
   [title]="'RACES.CREATE_TITLE' | translate"
-  [closeOnBackdrop]="!working()"
-  (closed)="working() ? null : closed.emit()"
+  [dismissible]="!working()"
+  (closed)="closed.emit()"
 >
-  <form class="create" (ngSubmit)="submit()">
-    <label class="create__label" for="race-create-title">
-      {{ 'RACES.FIELD_RACE_TITLE_LABEL' | translate }}
+  <form id="race-create-form" class="modal-stack" (ngSubmit)="submit()">
+    <label class="modal-field">
+      <span>{{ 'RACES.FIELD_RACE_TITLE_LABEL' | translate }}</span>
+      <input
+        id="race-create-title"
+        name="title"
+        type="text"
+        class="rp-create-input"
+        autocomplete="off"
+        enterkeyhint="go"
+        cdkFocusInitial
+        [(ngModel)]="title"
+        [disabled]="working()"
+        [placeholder]="'RACES.FIELD_RACE_TITLE_PLACEHOLDER' | translate"
+      />
     </label>
-    <input
-      id="race-create-title"
-      name="title"
-      type="text"
-      class="rp-create-input"
-      autocomplete="off"
-      cdkFocusInitial
-      [(ngModel)]="title"
-      [disabled]="working()"
-      [placeholder]="'RACES.FIELD_RACE_TITLE_PLACEHOLDER' | translate"
-    />
-    <p class="create__hint">
-      @if (working()) {
-        <span class="btn-spinner"></span>
+    @if (working()) {
+      <p class="modal-notice modal-notice--accent" role="status">
+        <span class="btn-spinner" aria-hidden="true"></span>
         {{ 'RACES.BTN_AI_COMPLETING' | translate }}
-      } @else {
-        {{ 'RACES.CREATE_HINT' | translate }}
-      }
-    </p>
-    <button type="submit" class="sr-only" tabindex="-1" aria-hidden="true"></button>
+      </p>
+    } @else {
+      <p class="modal-hint">{{ 'RACES.CREATE_HINT' | translate }}</p>
+    }
   </form>
 
-  <div modal-footer class="footer">
-    <button type="button" class="btn-ghost" [disabled]="working()" (click)="closed.emit()">
+  <div modal-footer>
+    <button
+      type="button"
+      class="btn-ghost-neutral"
+      [disabled]="working()"
+      (click)="modal.dismiss()"
+    >
       {{ 'RACES.BTN_CANCEL' | translate }}
     </button>
     <button
-      type="button"
+      type="submit"
+      form="race-create-form"
       class="btn-primary"
       [disabled]="!title.trim() || working()"
-      (click)="submit()"
     >
       {{ 'RACES.BTN_CREATE_AI_COMPLETE' | translate }}
     </button>

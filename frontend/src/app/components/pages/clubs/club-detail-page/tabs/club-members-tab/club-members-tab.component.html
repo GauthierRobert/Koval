@@ -167,9 +167,11 @@
 <!-- Remove member confirmation -->
 @if (memberToRemove) {
   <app-modal-shell
+    #removeModal
     [title]="'CLUB_MEMBERS.REMOVE_CONFIRM_TITLE' | translate"
     size="sm"
-    [closeOnBackdrop]="!removeInProgress"
+    role="alertdialog"
+    [dismissible]="!removeInProgress"
     (closed)="cancelRemove()"
   >
     <p class="remove-confirm-text">
@@ -178,11 +180,11 @@
           | translate: { name: memberToRemove.displayName || memberToRemove.userId }
       }}
     </p>
-    <div modal-footer class="remove-confirm-actions">
+    <div modal-footer>
       <button
         type="button"
-        class="btn-secondary"
-        (click)="cancelRemove()"
+        class="btn-ghost-neutral"
+        (click)="removeModal.dismiss()"
         [disabled]="removeInProgress"
       >
         {{ 'COMMON.CANCEL' | translate }}

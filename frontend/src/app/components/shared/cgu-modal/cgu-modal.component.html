@@ -1,44 +1,48 @@
 @if (user$ | async; as user) {
   @if (user.needsCguAcceptance && !user.needsOnboarding) {
-    <div class="cgu-overlay">
-      <div
-        class="cgu-card glass"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="modal-title-cgu"
-        cdkTrapFocus
-        cdkTrapFocusAutoCapture
-        tabindex="-1"
-      >
-        <div class="cgu-header">
-          <img class="logo-mark" src="/assets/logo.svg" alt="" width="40" height="40" />
-          <h2 id="modal-title-cgu">{{ 'ONBOARDING.CGU_MODAL_TITLE' | translate }}</h2>
-          <p class="cgu-desc">{{ 'ONBOARDING.CGU_MODAL_DESC' | translate }}</p>
-        </div>
-        <div class="cgu-content">
-          <!-- Static src per language: iframe [src] bindings would need a sanitizer bypass. -->
-          @if (isFrench) {
-            <iframe
-              src="/assets/cgu.fr.html"
-              class="cgu-iframe"
-              [title]="'ONBOARDING.CGU_IFRAME_TITLE' | translate"
-            ></iframe>
-          } @else {
-            <iframe
-              src="/assets/cgu.html"
-              class="cgu-iframe"
-              [title]="'ONBOARDING.CGU_IFRAME_TITLE' | translate"
-            ></iframe>
-          }
-        </div>
+    <!-- Blocking: the app stays unusable until the terms are accepted. -->
+    <app-modal-shell
+      [title]="'ONBOARDING.CGU_MODAL_TITLE' | translate"
+      [subtitle]="'ONBOARDING.CGU_MODAL_DESC' | translate"
+      size="md"
+      mobile="fullscreen"
+      [flush]="true"
+      [showCloseButton]="false"
+      [closeOnBackdrop]="false"
+      [closeOnBack]="false"
+      [dismissible]="false"
+    >
+      <div class="cgu-content">
+        <!-- Static src per language: iframe [src] bindings would need a sanitizer bypass. -->
+        @if (isFrench) {
+          <iframe
+            src="/assets/cgu.fr.html"
+            class="cgu-iframe"
+            [title]="'ONBOARDING.CGU_IFRAME_TITLE' | translate"
+          ></iframe>
+        } @else {
+          <iframe
+            src="/assets/cgu.html"
+            class="cgu-iframe"
+            [title]="'ONBOARDING.CGU_IFRAME_TITLE' | translate"
+          ></iframe>
+        }
+      </div>
+      <div modal-footer>
+        @let accepting = (accepting$ | async) === true;
         <button
-          class="cgu-accept-btn"
+          type="button"
+          class="btn-primary cgu-accept-btn"
+          cdkFocusInitial
+          [disabled]="accepting"
           (click)="accept()"
-          [disabled]="(accepting$ | async) === true"
         >
-          {{ (accepting$ | async) === true ? '...' : ('ONBOARDING.CGU_MODAL_ACCEPT' | translate) }}
+          @if (accepting) {
+            <span class="btn-spinner" aria-hidden="true"></span>
+          }
+          {{ 'ONBOARDING.CGU_MODAL_ACCEPT' | translate }}
         </button>
       </div>
-    </div>
+    </app-modal-shell>
   }
 }

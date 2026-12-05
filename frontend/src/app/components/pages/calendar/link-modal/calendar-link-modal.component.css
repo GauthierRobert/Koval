@@ -1,64 +1,18 @@
-.link-source {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 var(--space-md);
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-}
-
-.link-source strong {
-  color: var(--text-color);
-  font-weight: 600;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.link-source span {
-  margin-left: auto;
-  flex-shrink: 0;
-}
-
 .link-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-}
-
-.link-option {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--overlay-8);
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--text-color);
-  font-size: var(--text-sm);
-  text-align: left;
-  cursor: pointer;
-  transition:
-    background var(--transition-fast),
-    border-color var(--transition-fast);
-}
-
-.link-option:hover {
-  background: var(--overlay-5);
-  border-color: var(--overlay-15);
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .link-option-title {
   flex: 1;
   min-width: 0;
-  font-weight: 600;
   overflow: hidden;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -77,6 +31,6 @@
 }
 
 .link-skeleton {
-  height: 44px;
+  height: 52px;
   border-radius: var(--radius-md);
 }

@@ -1,5 +1,11 @@
-<app-modal-shell [title]="title | translate" size="sm" (closed)="closed.emit()">
-  <div class="align-modal-body">
+<app-modal-shell
+  #modal
+  [title]="title | translate"
+  size="md"
+  [dismissible]="!saving"
+  (closed)="closed.emit()"
+>
+  <div class="modal-stack">
     <!-- Deterministic estimate / planned-vs-actual suggestion -->
     @let estimateState = estimateState$ | async;
     @if (!estimateState || estimateState.loading) {
@@ -45,8 +51,8 @@
     }
 
     <!-- Score input -->
-    <label class="field">
-      <span class="field-label">
+    <label class="modal-field">
+      <span class="modal-label field-label">
         {{ 'ALIGNMENT.SCORE_LABEL' | translate }}
         <app-alignment-badge [score]="score" />
       </span>
@@ -63,6 +69,7 @@
         />
         <input
           type="number"
+          inputmode="numeric"
           class="score-number"
           [min]="minScore"
           [max]="maxScore"
@@ -73,8 +80,8 @@
     </label>
 
     <!-- Note -->
-    <label class="field">
-      <span class="field-label">{{ 'ALIGNMENT.NOTE_LABEL' | translate }}</span>
+    <label class="modal-field">
+      <span class="modal-label">{{ 'ALIGNMENT.NOTE_LABEL' | translate }}</span>
       <textarea
         rows="3"
         [(ngModel)]="note"
@@ -83,17 +90,19 @@
     </label>
 
     @if (error) {
-      <p class="error-msg" role="alert">{{ 'ALIGNMENT.SAVE_ERROR' | translate }}</p>
+      <p class="modal-notice modal-notice--danger" role="alert">
+        {{ 'ALIGNMENT.SAVE_ERROR' | translate }}
+      </p>
     }
   </div>
 
-  <div modal-footer class="align-modal-footer">
-    <button type="button" class="btn-ghost-neutral" (click)="closed.emit()">
+  <div modal-footer>
+    <button type="button" class="btn-ghost-neutral" (click)="modal.dismiss()">
       {{ 'COMMON.CANCEL' | translate }}
     </button>
     <button type="button" class="btn-primary" [disabled]="saving" (click)="save()">
       @if (saving) {
-        <span class="btn-spinner"></span>
+        <span class="btn-spinner" aria-hidden="true"></span>
       }
       {{ 'COMMON.SAVE' | translate }}
     </button>

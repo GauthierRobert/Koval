@@ -16,17 +16,17 @@ export class TrainingModalPage {
 
   constructor(page: Page) {
     this.page = page;
-    this.modal = page.locator('.modal-panel');
-    this.closeBtn = page.locator('.modal-panel .close-btn');
+    this.modal = page.getByRole('dialog');
+    this.closeBtn = page.locator('.modal-shell-close');
     this.tabAi = page.locator('[data-testid="tab-ai"]');
     this.tabSelect = page.locator('[data-testid="tab-select"]');
-    this.searchInput = page.locator('.modal-panel .search-input');
+    this.searchInput = page.getByRole('dialog').locator('.search-input');
     this.datePicker = page.locator('[data-testid="form-date-picker"]');
-    this.notesTextarea = page.locator('.modal-panel .prompt-textarea').last();
-    this.cancelBtn = page.locator('.modal-panel .btn-ghost');
-    this.submitBtn = page.locator('.modal-panel .btn-primary');
-    this.errorMessage = page.locator('.status-message.error');
-    this.successMessage = page.locator('.status-message.success');
+    this.notesTextarea = page.locator('#ta-notes');
+    this.cancelBtn = page.locator('.modal-shell-footer .btn-ghost-neutral');
+    this.submitBtn = page.locator('.modal-shell-footer .btn-primary');
+    this.errorMessage = page.getByRole('dialog').locator('.modal-notice--danger');
+    this.successMessage = page.getByRole('dialog').locator('.modal-notice--success');
   }
 
   async switchToSelectTab() {

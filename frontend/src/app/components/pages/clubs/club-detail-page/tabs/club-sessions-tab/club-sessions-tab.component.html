@@ -286,42 +286,45 @@
 
 @if (showEditRecurringChoice) {
   <app-modal-shell
+    #editChoiceModal
     size="sm"
     data-testid="recurring-edit-dialog"
     [title]="'CLUB_SESSIONS.RECURRING_EDIT_DIALOG_TITLE' | translate"
     (closed)="closeEditRecurringChoice()"
   >
-    <p class="choice-intro">{{ 'CLUB_SESSIONS.RECURRING_EDIT_PART_OF_SERIES' | translate }}</p>
-    <div class="choice-list">
-      <button
-        type="button"
-        class="choice"
-        (click)="editThisSessionOnly()"
-        data-testid="btn-edit-this-only"
-      >
-        <span class="choice__title">{{
-          'CLUB_SESSIONS.RECURRING_EDIT_THIS_ONLY' | translate
-        }}</span>
-        <span class="choice__hint">{{
-          'CLUB_SESSIONS.RECURRING_EDIT_THIS_ONLY_HINT' | translate
-        }}</span>
-      </button>
-      <button
-        type="button"
-        class="choice"
-        (click)="editEntireTemplate()"
-        data-testid="btn-edit-all-future"
-      >
-        <span class="choice__title">{{
-          'CLUB_SESSIONS.RECURRING_EDIT_ALL_FUTURE' | translate
-        }}</span>
-        <span class="choice__hint">{{
-          'CLUB_SESSIONS.RECURRING_EDIT_ALL_FUTURE_HINT' | translate
-        }}</span>
-      </button>
+    <div class="modal-stack">
+      <p class="choice-intro">{{ 'CLUB_SESSIONS.RECURRING_EDIT_PART_OF_SERIES' | translate }}</p>
+      <div class="choice-list">
+        <button
+          type="button"
+          class="modal-option choice"
+          (click)="editThisSessionOnly()"
+          data-testid="btn-edit-this-only"
+        >
+          <span class="choice__title">{{
+            'CLUB_SESSIONS.RECURRING_EDIT_THIS_ONLY' | translate
+          }}</span>
+          <span class="choice__hint">{{
+            'CLUB_SESSIONS.RECURRING_EDIT_THIS_ONLY_HINT' | translate
+          }}</span>
+        </button>
+        <button
+          type="button"
+          class="modal-option choice"
+          (click)="editEntireTemplate()"
+          data-testid="btn-edit-all-future"
+        >
+          <span class="choice__title">{{
+            'CLUB_SESSIONS.RECURRING_EDIT_ALL_FUTURE' | translate
+          }}</span>
+          <span class="choice__hint">{{
+            'CLUB_SESSIONS.RECURRING_EDIT_ALL_FUTURE_HINT' | translate
+          }}</span>
+        </button>
+      </div>
     </div>
-    <div modal-footer class="modal-actions">
-      <button type="button" class="btn-ghost-neutral" (click)="closeEditRecurringChoice()">
+    <div modal-footer>
+      <button type="button" class="btn-ghost-neutral" (click)="editChoiceModal.dismiss()">
         {{ 'CLUB_SESSIONS.RECURRING_CANCEL_GO_BACK' | translate }}
       </button>
     </div>

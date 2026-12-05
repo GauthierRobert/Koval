@@ -1,0 +1,70 @@
+<div class="modal-stack search">
+  <label class="sr-only" for="goal-race-search">{{ 'GOALS.SEARCH_LABEL' | translate }}</label>
+  <div class="search__field">
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      aria-hidden="true"
+    >
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5" />
+    </svg>
+    <input
+      #searchInput
+      id="goal-race-search"
+      type="search"
+      autocomplete="off"
+      enterkeyhint="search"
+      cdkFocusInitial
+      [ngModel]="query()"
+      (ngModelChange)="onQueryChange($event)"
+      [placeholder]="'GOALS.SEARCH_PLACEHOLDER' | translate"
+    />
+  </div>
+
+  @let s = search$ | async;
+  @if (!s || s.query.length < minQuery) {
+    <p class="search__hint">{{ 'GOALS.SEARCH_HINT' | translate }}</p>
+  } @else if (s.searching) {
+    <p class="search__hint" role="status">
+      <span class="btn-spinner" aria-hidden="true"></span>{{ 'COMMON.LOADING' | translate }}
+    </p>
+  } @else if (s.results.length === 0) {
+    <p class="search__hint" role="status">
+      {{ 'GOALS.NO_RACES_FOUND' | translate: { query: s.query } }}
+      <a routerLink="/races" [queryParams]="{ create: s.query }" (click)="leave.emit()">
+        {{ 'GOALS.ADD_RACE_TO_CATALOG' | translate }}
+      </a>
+    </p>
+  } @else {
+    <ul class="results" role="list">
+      @for (r of s.results; track r.id) {
+        <li>
+          <button type="button" class="result" (click)="picked.emit(r)">
+            <span class="race-icon" aria-hidden="true">
+              <app-sport-icon [sport]="sportIcon(r.sport)" [size]="16" />
+            </span>
+            <span class="result__body">
+              <span class="result__title">{{ r.title }}</span>
+              <span class="ui-meta result__meta">
+                @if (parseDate(r.scheduledDate); as d) {
+                  <span>{{ d | date: 'd MMM y' : undefined : locale }}</span>
+                }
+                @if (r.location) {
+                  <span>{{ r.location }}</span>
+                }
+                @if (r.distance) {
+                  <span>{{ r.distance }}</span>
+                }
+              </span>
+            </span>
+          </button>
+        </li>
+      }
+    </ul>
+  }
+</div>

@@ -11,6 +11,7 @@ import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { FeedCommentEntry, ReactionEmoji } from '../../../../../../../services/club.service';
 import { KovalMentionInputComponent } from '../../../../../../shared/koval-mention-input/koval-mention-input.component';
+import { ConfirmDialogService } from '../../../../../../shared/confirm-dialog/confirm-dialog.service';
 import { KovalMentionTextComponent } from '../../../../../../shared/koval-mention-text/koval-mention-text.component';
 import { FeedReactionBarComponent } from '../../../../../../shared/feed-reaction-bar/feed-reaction-bar.component';
 import { feedTimeAgo } from './feed-time';
@@ -244,6 +245,7 @@ export class FeedCommentsSectionComponent {
   @Output() commentReacted = new EventEmitter<CommentReactionEvent>();
 
   private translate = inject(TranslateService);
+  private confirmDialog = inject(ConfirmDialogService);
 
   expanded = false;
   commentText = '';
@@ -332,8 +334,12 @@ export class FeedCommentsSectionComponent {
     this.cancelEdit();
   }
 
-  confirmDelete(c: FeedCommentEntry): void {
-    if (!confirm(this.translate.instant('CLUB_FEED.CONFIRM_DELETE_COMMENT'))) return;
+  async confirmDelete(c: FeedCommentEntry): Promise<void> {
+    const confirmed = await this.confirmDialog.ask({
+      message: this.translate.instant('CLUB_FEED.CONFIRM_DELETE_COMMENT'),
+      danger: true,
+    });
+    if (!confirmed) return;
     this.commentDeleted.emit({ eventId: this.eventId, commentId: c.id });
   }
 

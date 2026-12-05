@@ -8,10 +8,10 @@ import {
   Output,
   SimpleChanges,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { AsyncPipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { BehaviorSubject, combineLatest, Observable, of } from 'rxjs';
-import { catchError, map, switchMap } from 'rxjs/operators';
+import { catchError, map, startWith, switchMap } from 'rxjs/operators';
 import { ModalShellComponent } from '../modal-shell/modal-shell.component';
 import { SportIconComponent } from '../sport-icon/sport-icon.component';
 import {
@@ -36,7 +36,14 @@ interface PickerView {
 @Component({
   selector: 'app-session-picker-modal',
   standalone: true,
-  imports: [CommonModule, TranslatePipe, ModalShellComponent, SportIconComponent],
+  imports: [
+    AsyncPipe,
+    DecimalPipe,
+    NgTemplateOutlet,
+    TranslatePipe,
+    ModalShellComponent,
+    SportIconComponent,
+  ],
   templateUrl: './session-picker-modal.component.html',
   styleUrl: './session-picker-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -70,6 +77,7 @@ export class SessionPickerModalComponent implements OnChanges {
           return { similar: top, others, loading: false };
         }),
         catchError(() => of<PickerView>({ similar: [], others: [], loading: false })),
+        startWith<PickerView>({ similar: [], others: [], loading: true }),
       );
     }),
   );

@@ -1,112 +1,181 @@
 <app-modal-shell
+  #modal
   size="md"
-  [sheet]="true"
+  mobile="fullscreen"
   [title]="'RACES.SECTION_EDIT' | translate"
+  [subtitle]="race().title"
+  [dismissible]="!saving()"
   (closed)="closed.emit()"
 >
-  @if (needsDetails()) {
-    <p class="notice" role="status">{{ 'RACES.AI_COMPLETE_FAILED' | translate }}</p>
-  }
+  <form id="race-edit-form" class="modal-stack" novalidate (ngSubmit)="save()">
+    @if (needsDetails()) {
+      <p class="modal-notice modal-notice--accent" role="status">
+        {{ 'RACES.AI_COMPLETE_FAILED' | translate }}
+      </p>
+    }
 
-  <div class="form">
-    <div class="field field--full">
-      <label for="race-edit-title">{{ 'RACES.EDIT_FIELD_TITLE' | translate }}</label>
-      <input id="race-edit-title" type="text" cdkFocusInitial [(ngModel)]="form.title" />
-    </div>
-
-    <div class="field">
-      <label for="race-edit-sport">{{ 'RACES.EDIT_FIELD_SPORT' | translate }}</label>
-      <select id="race-edit-sport" [(ngModel)]="form.sport">
-        @for (s of sports; track s) {
-          <option [value]="s">{{ 'RACES.SPORT_' + s | translate }}</option>
-        }
-      </select>
-    </div>
-    <div class="field">
-      <label for="race-edit-date">{{ 'RACES.EDIT_FIELD_SCHEDULED_DATE' | translate }}</label>
-      <input id="race-edit-date" type="date" [(ngModel)]="form.scheduledDate" />
-    </div>
-
-    <div class="field">
-      <label for="race-edit-location">{{ 'RACES.EDIT_FIELD_LOCATION' | translate }}</label>
-      <input id="race-edit-location" type="text" [(ngModel)]="form.location" />
-    </div>
-    <div class="field">
-      <label for="race-edit-country">{{ 'RACES.EDIT_FIELD_COUNTRY' | translate }}</label>
-      <input id="race-edit-country" type="text" [(ngModel)]="form.country" />
-    </div>
-
-    <div class="field">
-      <label for="race-edit-distance">{{ 'RACES.EDIT_FIELD_DISTANCE' | translate }}</label>
-      <input
-        id="race-edit-distance"
-        type="text"
-        [(ngModel)]="form.distance"
-        [placeholder]="'RACES.EDIT_FIELD_DISTANCE_PLACEHOLDER' | translate"
-      />
-    </div>
-    <div class="field">
-      <label for="race-edit-category">{{ 'RACES.EDIT_FIELD_DISTANCE_CATEGORY' | translate }}</label>
-      <select id="race-edit-category" [(ngModel)]="form.distanceCategory">
-        <option [ngValue]="undefined">—</option>
-        @for (d of presetsBySport[form.sport ?? ''] ?? []; track d.value) {
-          <option [ngValue]="d.value">{{ d.label | translate }}</option>
-        }
-      </select>
-    </div>
-
-    <fieldset class="field field--full split">
-      <legend>{{ 'RACES.EDIT_SPLITS' | translate }}</legend>
-      <div class="split__row">
-        <label>
-          <span>{{ 'RACES.EDIT_FIELD_SWIM' | translate }}</span>
-          <input type="number" min="0" inputmode="numeric" [(ngModel)]="form.swimDistanceM" />
-        </label>
-        <label>
-          <span>{{ 'RACES.EDIT_FIELD_BIKE' | translate }}</span>
-          <input type="number" min="0" inputmode="numeric" [(ngModel)]="form.bikeDistanceM" />
-        </label>
-        <label>
-          <span>{{ 'RACES.EDIT_FIELD_RUN' | translate }}</span>
-          <input type="number" min="0" inputmode="numeric" [(ngModel)]="form.runDistanceM" />
-        </label>
-        <label>
-          <span>{{ 'RACES.EDIT_FIELD_ELEVATION' | translate }}</span>
-          <input type="number" min="0" inputmode="numeric" [(ngModel)]="form.elevationGainM" />
-        </label>
+    <div class="modal-form">
+      <div class="modal-field modal-field--full">
+        <label for="race-edit-title">{{ 'RACES.EDIT_FIELD_TITLE' | translate }}</label>
+        <input
+          id="race-edit-title"
+          name="title"
+          type="text"
+          autocomplete="off"
+          required
+          cdkFocusInitial
+          [(ngModel)]="form.title"
+        />
       </div>
-    </fieldset>
 
-    <div class="field field--full">
-      <label for="race-edit-website">{{ 'RACES.EDIT_FIELD_WEBSITE' | translate }}</label>
-      <input
-        id="race-edit-website"
-        type="url"
-        inputmode="url"
-        placeholder="https://…"
-        [(ngModel)]="form.website"
-      />
-    </div>
-    <div class="field field--full">
-      <label for="race-edit-description">{{ 'RACES.EDIT_FIELD_DESCRIPTION' | translate }}</label>
-      <textarea id="race-edit-description" rows="4" [(ngModel)]="form.description"></textarea>
-    </div>
-  </div>
+      <div class="modal-field">
+        <label for="race-edit-sport">{{ 'RACES.EDIT_FIELD_SPORT' | translate }}</label>
+        <select id="race-edit-sport" name="sport" [(ngModel)]="form.sport">
+          @for (s of sports; track s) {
+            <option [value]="s">{{ 'RACES.SPORT_' + s | translate }}</option>
+          }
+        </select>
+      </div>
+      <div class="modal-field">
+        <label for="race-edit-date">{{ 'RACES.EDIT_FIELD_SCHEDULED_DATE' | translate }}</label>
+        <input
+          id="race-edit-date"
+          name="scheduledDate"
+          type="date"
+          [(ngModel)]="form.scheduledDate"
+        />
+      </div>
 
-  <div modal-footer class="footer">
-    <button type="button" class="btn-ghost" [disabled]="saving()" (click)="closed.emit()">
+      <div class="modal-field">
+        <label for="race-edit-location">{{ 'RACES.EDIT_FIELD_LOCATION' | translate }}</label>
+        <input
+          id="race-edit-location"
+          name="location"
+          type="text"
+          autocomplete="address-level2"
+          [(ngModel)]="form.location"
+        />
+      </div>
+      <div class="modal-field">
+        <label for="race-edit-country">{{ 'RACES.EDIT_FIELD_COUNTRY' | translate }}</label>
+        <input
+          id="race-edit-country"
+          name="country"
+          type="text"
+          autocomplete="country-name"
+          [(ngModel)]="form.country"
+        />
+      </div>
+
+      <div class="modal-field">
+        <label for="race-edit-distance">{{ 'RACES.EDIT_FIELD_DISTANCE' | translate }}</label>
+        <input
+          id="race-edit-distance"
+          name="distance"
+          type="text"
+          autocomplete="off"
+          [(ngModel)]="form.distance"
+          [placeholder]="'RACES.EDIT_FIELD_DISTANCE_PLACEHOLDER' | translate"
+        />
+      </div>
+      <div class="modal-field">
+        <label for="race-edit-category">{{
+          'RACES.EDIT_FIELD_DISTANCE_CATEGORY' | translate
+        }}</label>
+        <select id="race-edit-category" name="distanceCategory" [(ngModel)]="form.distanceCategory">
+          <option [ngValue]="undefined">—</option>
+          @for (d of presetsBySport[form.sport ?? ''] ?? []; track d.value) {
+            <option [ngValue]="d.value">{{ d.label | translate }}</option>
+          }
+        </select>
+      </div>
+
+      <fieldset class="modal-field modal-field--full">
+        <legend>{{ 'RACES.EDIT_SPLITS' | translate }}</legend>
+        <div class="split__row">
+          <label>
+            <span>{{ 'RACES.EDIT_FIELD_SWIM' | translate }}</span>
+            <input
+              name="swimDistanceM"
+              type="number"
+              min="0"
+              inputmode="numeric"
+              [(ngModel)]="form.swimDistanceM"
+            />
+          </label>
+          <label>
+            <span>{{ 'RACES.EDIT_FIELD_BIKE' | translate }}</span>
+            <input
+              name="bikeDistanceM"
+              type="number"
+              min="0"
+              inputmode="numeric"
+              [(ngModel)]="form.bikeDistanceM"
+            />
+          </label>
+          <label>
+            <span>{{ 'RACES.EDIT_FIELD_RUN' | translate }}</span>
+            <input
+              name="runDistanceM"
+              type="number"
+              min="0"
+              inputmode="numeric"
+              [(ngModel)]="form.runDistanceM"
+            />
+          </label>
+          <label>
+            <span>{{ 'RACES.EDIT_FIELD_ELEVATION' | translate }}</span>
+            <input
+              name="elevationGainM"
+              type="number"
+              min="0"
+              inputmode="numeric"
+              [(ngModel)]="form.elevationGainM"
+            />
+          </label>
+        </div>
+      </fieldset>
+
+      <div class="modal-field modal-field--full">
+        <label for="race-edit-website">{{ 'RACES.EDIT_FIELD_WEBSITE' | translate }}</label>
+        <input
+          id="race-edit-website"
+          name="website"
+          type="url"
+          inputmode="url"
+          autocomplete="url"
+          placeholder="https://…"
+          [(ngModel)]="form.website"
+        />
+      </div>
+      <div class="modal-field modal-field--full">
+        <label for="race-edit-description">{{ 'RACES.EDIT_FIELD_DESCRIPTION' | translate }}</label>
+        <textarea
+          id="race-edit-description"
+          name="description"
+          rows="4"
+          [(ngModel)]="form.description"
+        ></textarea>
+      </div>
+    </div>
+  </form>
+
+  <div modal-footer>
+    <button type="button" class="btn-ghost-neutral" [disabled]="saving()" (click)="modal.dismiss()">
       {{ 'RACES.BTN_CANCEL' | translate }}
     </button>
     <button
-      type="button"
+      type="submit"
+      form="race-edit-form"
       class="btn-primary"
       [disabled]="saving() || !form.title?.trim()"
-      (click)="save()"
     >
       @if (saving()) {
-        <span class="btn-spinner"></span>
+        <span class="btn-spinner" aria-hidden="true"></span>
+        {{ 'RACES.BTN_SAVING' | translate }}
+      } @else {
+        {{ 'RACES.BTN_SAVE' | translate }}
       }
-      {{ 'RACES.BTN_SAVE' | translate }}
     </button>
   </div>
 </app-modal-shell>

@@ -197,12 +197,32 @@ Cards are the primary content container. Follow the glassmorphism system.
 
 ### Modals
 
-- **Dark backdrop:** `var(--overlay-backdrop)` with `backdrop-filter: blur(2px)`
-- **Click backdrop to close** — always
-- **Escape key to close** — always (`@HostListener('document:keydown.escape')`)
-- **Focus trap** — use `cdkTrapFocus cdkTrapFocusAutoCapture` from `@angular/cdk/a11y`
-- **Max width:** 440-480px for forms, 320px for confirmations
-- **`role="dialog"` + `aria-modal="true"` + `aria-labelledby`** — always
+**Every dialog uses `<app-modal-shell>`** (`components/shared/modal-shell/`). Never hand-roll a backdrop,
+panel, close button, focus trap or Escape listener. The shell already provides: centred card on desktop;
+**bottom sheet with swipe-down-to-close on phones** (or `mobile="fullscreen"` for long forms/pickers);
+the phone/browser **back button closes the dialog**; Escape closes only the top dialog; page scroll lock;
+focus trap + restore; safe-area and on-screen-keyboard handling; enter/exit animations; teleport to `<body>`.
+
+```html
+<app-modal-shell #modal [title]="'X.TITLE' | translate" size="md" [dismissible]="!saving()" (closed)="close()">
+  <div class="modal-form">…fields (.modal-field)…</div>
+  <div modal-footer>
+    <button type="button" class="btn-ghost-neutral" (click)="modal.dismiss()">{{ 'COMMON.CANCEL' | translate }}</button>
+    <button type="button" class="btn-primary" (click)="save()">{{ 'X.SAVE' | translate }}</button>
+  </div>
+</app-modal-shell>
+```
+
+- **Sizes:** `sm` confirmations, `md` forms (default), `lg`/`xl` rich content. Long forms, pickers, wizards → `mobile="fullscreen"`.
+- **Footer (`[modal-footer]`) holds the actions** and stays visible; the shell lays it out (don't restyle it).
+  Primary action last, labelled with its verb; destructive action first, then `<span class="modal-footer-spacer">`.
+- **Cancel** buttons call `modal.dismiss()` (animated); while saving set `[dismissible]="false"`.
+- **Content helpers** (`styles/_modal.scss`): `.modal-form`, `.modal-stack`, `.modal-field`, `.modal-hint`,
+  `.modal-section(-title)`, `.modal-notice--danger|accent|success|info`, `.modal-option`.
+- Slots: `[modal-header]` (tabs/segmented control under the title), `[modal-header-actions]`.
+- **Confirmations:** never `window.confirm()` — `await inject(ConfirmDialogService).ask({ message, danger: true })`.
+- Mark the first field `cdkFocusInitial` (desktop only; touch devices don't auto-focus, so the keyboard doesn't pop).
+- Lightweight non-dialog overlays (drawers, palettes) use `(appCloseOnEscape)`, which shares the shell's Escape stack.
 
 ### Dropdowns
 

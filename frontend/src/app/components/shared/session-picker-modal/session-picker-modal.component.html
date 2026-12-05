@@ -1,111 +1,125 @@
 @if (open && anchor) {
   <app-modal-shell
+    #modal
     [title]="'SESSION_COMPARE.PICKER_TITLE' | translate"
+    [subtitle]="'SESSION_COMPARE.PICKER_DESC' | translate: { sport: anchor.sportType }"
     size="lg"
+    mobile="fullscreen"
     (closed)="onClose()"
   >
-    <p class="desc">
-      {{ 'SESSION_COMPARE.PICKER_DESC' | translate: { sport: anchor.sportType } }}
-    </p>
-
-    <div class="anchor">
-      <app-sport-icon [sport]="anchor.sportType" [size]="16" />
-      <div class="anchor-info">
-        <span class="anchor-title">{{ anchor.title }}</span>
-        <span class="anchor-meta">
-          {{ formatDate(anchor.date.toISOString()) }} · {{ formatDuration(anchor.totalDuration) }}
+    <div modal-header class="picker-header">
+      <div class="anchor">
+        <app-sport-icon [sport]="anchor.sportType" [size]="16" />
+        <div class="anchor-info">
+          <span class="anchor-title">{{ anchor.title }}</span>
+          <span class="anchor-meta">
+            {{ formatDate(anchor.date.toISOString()) }} · {{ formatDuration(anchor.totalDuration) }}
+          </span>
+        </div>
+        <span class="ui-tag ui-tag--accent">
+          {{ 'SESSION_COMPARE.PICKER_ANCHOR_TAG' | translate }}
         </span>
       </div>
-      <span class="anchor-pin">{{ 'SESSION_COMPARE.PICKER_ANCHOR_TAG' | translate }}</span>
-    </div>
-
-    @if (view$ | async; as view) {
-      @if (view.similar.length > 0) {
-        <h4 class="section-label">⭐ {{ 'SESSION_COMPARE.PICKER_SIMILAR' | translate }}</h4>
-        <ul class="candidate-list">
-          @for (c of view.similar; track c.id) {
-            <li
-              class="candidate"
-              [class.selected]="selected.has(c.id)"
-              [class.disabled]="isAtCap(c.id)"
-              (click)="toggle(c.id)"
-            >
-              <span class="check" [class.checked]="selected.has(c.id)">
-                @if (selected.has(c.id)) {
-                  ✓
-                }
-              </span>
-              <app-sport-icon [sport]="$any(c.sportType)" [size]="14" />
-              <div class="candidate-info">
-                <span class="candidate-title">{{ c.title }}</span>
-                <span class="candidate-meta">
-                  {{ formatDate(c.completedAt) }} ·
-                  {{ formatDuration(c.totalDurationSeconds) }}
-                  @if (c.tss !== null) {
-                    · TSS {{ c.tss | number: '1.0-0' }}
-                  }
-                  @if (c.intensityFactor !== null) {
-                    · IF {{ c.intensityFactor | number: '1.2-2' }}
-                  }
-                </span>
-              </div>
-              <span class="sim-badge">{{ c.similarityPercent }}%</span>
-            </li>
-          }
-        </ul>
-      }
-
-      @if (view.others.length > 0) {
-        <h4 class="section-label">
-          {{ 'SESSION_COMPARE.PICKER_OTHERS' | translate }}
-        </h4>
-        <ul class="candidate-list">
-          @for (c of view.others; track c.id) {
-            <li
-              class="candidate"
-              [class.selected]="selected.has(c.id)"
-              [class.disabled]="isAtCap(c.id)"
-              (click)="toggle(c.id)"
-            >
-              <span class="check" [class.checked]="selected.has(c.id)">
-                @if (selected.has(c.id)) {
-                  ✓
-                }
-              </span>
-              <app-sport-icon [sport]="$any(c.sportType)" [size]="14" />
-              <div class="candidate-info">
-                <span class="candidate-title">{{ c.title }}</span>
-                <span class="candidate-meta">
-                  {{ formatDate(c.completedAt) }} ·
-                  {{ formatDuration(c.totalDurationSeconds) }}
-                </span>
-              </div>
-              <span class="sim-badge muted">{{ c.similarityPercent }}%</span>
-            </li>
-          }
-        </ul>
-      }
-
-      @if (view.similar.length === 0 && view.others.length === 0) {
-        <p class="empty">{{ 'SESSION_COMPARE.PICKER_EMPTY' | translate }}</p>
-      }
-    }
-
-    <div modal-footer class="footer">
-      <span class="counter">
+      <span class="counter" role="status">
         {{
           'SESSION_COMPARE.PICKER_SELECTED'
             | translate: { count: selected.size, max: maxSelectable }
         }}
       </span>
-      <button type="button" class="btn ghost" (click)="onClose()">
+    </div>
+
+    @if (view$ | async; as view) {
+      @if (view.loading) {
+        <div class="skeleton-stack skeleton-stack--tight" aria-hidden="true">
+          @for (i of [1, 2, 3, 4]; track i) {
+            <div class="skeleton skeleton-block--md candidate-skeleton"></div>
+          }
+        </div>
+      } @else {
+        @if (view.similar.length > 0) {
+          <section class="modal-section">
+            <h3 class="modal-section-title">{{ 'SESSION_COMPARE.PICKER_SIMILAR' | translate }}</h3>
+            <ul class="candidate-list">
+              @for (c of view.similar; track c.id) {
+                <li>
+                  <ng-container
+                    *ngTemplateOutlet="candidate; context: { $implicit: c, similar: true }"
+                  />
+                </li>
+              }
+            </ul>
+          </section>
+        }
+
+        @if (view.others.length > 0) {
+          <section class="modal-section">
+            <h3 class="modal-section-title">{{ 'SESSION_COMPARE.PICKER_OTHERS' | translate }}</h3>
+            <ul class="candidate-list">
+              @for (c of view.others; track c.id) {
+                <li>
+                  <ng-container
+                    *ngTemplateOutlet="candidate; context: { $implicit: c, similar: false }"
+                  />
+                </li>
+              }
+            </ul>
+          </section>
+        }
+
+        @if (view.similar.length === 0 && view.others.length === 0) {
+          <p class="empty">{{ 'SESSION_COMPARE.PICKER_EMPTY' | translate }}</p>
+        }
+      }
+    }
+
+    <ng-template #candidate let-c let-similar="similar">
+      <button
+        type="button"
+        class="modal-option candidate"
+        [attr.aria-pressed]="selected.has(c.id)"
+        [disabled]="isAtCap(c.id)"
+        (click)="toggle(c.id)"
+      >
+        <span class="check" [class.checked]="selected.has(c.id)" aria-hidden="true">
+          @if (selected.has(c.id)) {
+            <svg viewBox="0 0 24 24" width="14" height="14">
+              <path
+                d="M5 12.5l4.5 4.5L19 7.5"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="3"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          }
+        </span>
+        <app-sport-icon [sport]="$any(c.sportType)" [size]="14" />
+        <span class="candidate-info">
+          <span class="candidate-title">{{ c.title }}</span>
+          <span class="candidate-meta">
+            {{ formatDate(c.completedAt) }} · {{ formatDuration(c.totalDurationSeconds) }}
+            @if (similar && c.tss !== null) {
+              · TSS {{ c.tss | number: '1.0-0' }}
+            }
+            @if (similar && c.intensityFactor !== null) {
+              · IF {{ c.intensityFactor | number: '1.2-2' }}
+            }
+          </span>
+        </span>
+        <span class="ui-tag" [class.ui-tag--success]="similar">{{ c.similarityPercent }}%</span>
+      </button>
+    </ng-template>
+
+    <div modal-footer>
+      <button type="button" class="btn-ghost-neutral" (click)="modal.dismiss()">
         {{ 'COMMON.CANCEL' | translate }}
       </button>
       <button
         type="button"
-        class="btn primary"
-        (click)="onSubmit()"
+        class="btn-primary"
         [disabled]="selected.size === 0"
+        (click)="onSubmit()"
       >
         {{ 'SESSION_COMPARE.PICKER_CONFIRM' | translate }}
       </button>
