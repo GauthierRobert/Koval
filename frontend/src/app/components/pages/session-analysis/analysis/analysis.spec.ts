@@ -11,7 +11,14 @@ import {
   smoothSeries,
   timeTicks,
 } from './series';
-import { computeDecouplingAnalysis, decouplingLevel, normalizedPower } from './decoupling';
+import {
+  climbPerKm,
+  computeDecouplingAnalysis,
+  decouplingLevel,
+  normalizedPower,
+  terrainProfile,
+} from './decoupling';
+import { gradeFactor } from './decoupling-stream';
 import { categorize, findClimbs } from './climbs';
 import {
   computeCadenceDistribution,
@@ -99,7 +106,110 @@ describe('decoupling', () => {
     expect(d.level).not.toBe('good');
     expect(d.warmupSec).toBe(360);
     expect(d.points.length).toBeGreaterThan(5);
-    expect(d.points[0].relPct).toBeGreaterThan(d.points[d.points.length - 1].relPct);
+    const first = d.points[0];
+    const last = d.points[d.points.length - 1];
+    // Output stays flat while heart rate climbs: the gap between the two lines opens up.
+    expect(Math.abs(last.outputPct - 100)).toBeLessThan(0.5);
+    expect(last.hrPct - last.outputPct).toBeGreaterThan(first.hrPct - first.outputPct + 5);
+    expect(d.splitSec).toBeGreaterThan(d.warmupSec);
+    expect(d.endSec).toBe(3599);
+  });
+
+  it('gives runs their terrain and how hilly they are', () => {
+    const recs = ride(3600, (i) => ({
+      speed: 3.5,
+      distance: i * 3.5,
+      heartRate: 150,
+      elevation: 100 + 100 * Math.sin(i / 300),
+    }));
+    const d = computeDecouplingAnalysis(recs, 'RUNNING')!;
+    expect(d.terrain.length).toBeGreaterThan(100);
+    expect(d.climbPerKm).toBeGreaterThan(15);
+    expect(d.baseHr).toBeCloseTo(150);
+    expect(d.gradeAdjusted).toBe(true);
+    expect(
+      computeDecouplingAnalysis(
+        ride(3600, () => ({ power: 200, heartRate: 140 })),
+        'CYCLING',
+      )!.terrain,
+    ).toEqual([]);
+  });
+
+  it('leaves the cool-down out', () => {
+    const recs = ride(4200, (i) => ({ power: i < 3600 ? 200 : 90, heartRate: 140 }));
+    const d = computeDecouplingAnalysis(recs, 'CYCLING')!;
+    expect(d.cooldownDropSec).toBeGreaterThan(540);
+    expect(d.cooldownDropSec).toBeLessThanOrEqual(600);
+    expect(d.cooldownSec).toBeGreaterThan(3500);
+    expect(Math.abs(d.pct)).toBeLessThan(0.5);
+    // A session that ends at pace keeps its whole tail.
+    const flat = computeDecouplingAnalysis(
+      ride(3600, () => ({ power: 200, heartRate: 140 })),
+      'CYCLING',
+    )!;
+    expect(flat.cooldownSec).toBeNull();
+    expect(flat.cooldownDropSec).toBe(0);
+  });
+
+  it('is not fooled by heart-rate spikes or stops', () => {
+    const recs = ride(3600, (i) => ({
+      power: i >= 1800 && i < 2100 ? 0 : 200,
+      speed: i >= 1800 && i < 2100 ? 0 : 9,
+      // The stop: heart rate falls while standing; plus a sensor spike every 7 minutes.
+      heartRate: i >= 1800 && i < 2100 ? 100 : i % 420 === 0 ? 215 : 140,
+      distance: Math.min(i, 1800) * 9 + Math.max(0, i - 2100) * 9,
+    }));
+    const d = computeDecouplingAnalysis(recs, 'CYCLING')!;
+    expect(Math.abs(d.pct)).toBeLessThan(0.5);
+    expect(d.steadySec).toBeLessThan(3600 - 300 - 300);
+    expect(d.first.hr).toBeCloseTo(140, 0);
+  });
+
+  it('adjusts a run for the slope, so hills and descents do not read as drift', () => {
+    // Same effort and heart rate throughout; the runner slows uphill, speeds up downhill.
+    const run = (grade: (i: number) => number) => {
+      let dist = 0;
+      let alt = 100;
+      return ride(3600, (i) => {
+        const speed = 3.5 / gradeFactor(grade(i));
+        dist += speed;
+        alt += speed * grade(i);
+        return { speed, distance: dist, elevation: alt, heartRate: 150 };
+      });
+    };
+    const noAltitude = (recs: FitRecord[]) => recs.map((r) => ({ ...r, elevation: undefined }));
+
+    // A climb in the second half: raw speed reads as drift, grade-adjusted speed does not.
+    const climb = run((i) => (i >= 2400 && i < 3000 ? 0.06 : 0));
+    const raw = computeDecouplingAnalysis(noAltitude(climb), 'RUNNING')!;
+    expect(raw.gradeAdjusted).toBe(false);
+    expect(raw.pct).toBeGreaterThan(4);
+    const graded = computeDecouplingAnalysis(climb, 'RUNNING')!;
+    expect(graded.gradeAdjusted).toBe(true);
+    expect(Math.abs(graded.pct)).toBeLessThan(2);
+
+    // The climb and the descent back down.
+    const loop = run((i) => (i >= 2200 && i < 2700 ? 0.06 : i >= 2700 && i < 3200 ? -0.06 : 0));
+    expect(Math.abs(computeDecouplingAnalysis(loop, 'RUNNING')!.pct)).toBeLessThan(2);
+  });
+
+  it('flags interval sessions as variable', () => {
+    const intervals = ride(3600, (i) => ({ power: i % 600 < 240 ? 320 : 120, heartRate: 150 }));
+    expect(computeDecouplingAnalysis(intervals, 'CYCLING')!.variable).toBe(true);
+    const steady = ride(3600, () => ({ power: 200, heartRate: 150 }));
+    expect(computeDecouplingAnalysis(steady, 'CYCLING')!.variable).toBe(false);
+  });
+
+  it('ignores altimeter noise when adding up the climbing', () => {
+    const flat = ride(1200, (i) => ({ distance: i * 3, elevation: 50 + (i % 2) * 2 }));
+    expect(climbPerKm(flat)).toBe(0);
+    expect(climbPerKm(ride(1200, (i) => ({ distance: i * 3 })))).toBeNull();
+    expect(
+      terrainProfile(
+        ride(10, () => ({})),
+        1000,
+      ),
+    ).toEqual([]);
   });
 
   it('needs 20 minutes of steady data and a power meter on the bike', () => {

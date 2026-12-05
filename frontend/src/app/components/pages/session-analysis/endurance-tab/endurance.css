@@ -1,9 +1,29 @@
 :host {
   display: block;
   min-width: 0;
+  container: endurance-panel / inline-size;
 }
 
 /* ── Decoupling ──────────────────────────────────────────── */
+
+/* Summary above the drift chart; side by side once the panel is wide enough. */
+.decoupling-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-md);
+}
+
+.summary {
+  min-width: 0;
+}
+
+@container endurance-panel (min-width: 1000px) {
+  .decoupling-body {
+    grid-template-columns: minmax(280px, 2fr) minmax(0, 3fr);
+    gap: var(--space-xl);
+    align-items: start;
+  }
+}
 
 .verdict {
   display: flex;
@@ -61,6 +81,10 @@
   stroke-linejoin: round;
 }
 
+.gauge {
+  margin-top: var(--space-md);
+}
+
 .explain {
   margin: var(--space-sm) 0 var(--space-md);
   max-width: 62ch;
@@ -68,16 +92,17 @@
   color: var(--text-muted);
 }
 
+/* Rows share the table's columns (subgrid), so values line up and fit their content. */
 .halves {
-  display: flex;
-  flex-direction: column;
-  margin-bottom: var(--space-md);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(3, max-content);
+  column-gap: var(--space-md);
 }
 
 .h-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) repeat(2, minmax(84px, 120px));
-  gap: var(--space-sm);
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
   min-height: 36px;
   border-top: 1px solid var(--glass-border);
@@ -87,6 +112,21 @@
 
 .h-row > :not(:first-child) {
   text-align: right;
+  font-weight: 600;
+}
+
+.h-row .delta {
+  color: var(--text-muted);
+}
+
+/* A change against the athlete; the sign carries it too, never the colour alone. */
+.h-row .delta.worse {
+  color: color-mix(in srgb, var(--danger-color) 80%, var(--text-color));
+}
+
+/* Efficiency: the figure the decoupling is computed from. */
+.h-row.key [role='rowheader'] {
+  color: var(--text-color);
   font-weight: 600;
 }
 
@@ -105,57 +145,47 @@
   font-weight: 500;
 }
 
-.chart-title {
-  margin: var(--space-md) 0 var(--space-sm);
-  font-size: var(--text-sm);
-  font-weight: 600;
+.caution {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  margin: 0 0 var(--space-md);
+  padding: var(--space-sm);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, oklch(0.8 0.14 85) 10%, transparent);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--text-muted);
 }
 
-.box {
-  width: 100%;
-}
-
-svg {
-  display: block;
-  overflow: visible;
-}
-
-.grid {
-  stroke: var(--overlay-10);
-}
-
-.tick {
-  fill: var(--text-dim);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-}
-
-.band {
-  fill: color-mix(in srgb, var(--success-color) 8%, transparent);
-}
-
-.ref {
-  stroke: var(--text-muted);
-  stroke-dasharray: 4 4;
-}
-
-.drift {
+.caution svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 1px;
   fill: none;
-  stroke: var(--an-hr);
-  stroke-width: 2;
+  stroke: oklch(0.8 0.14 85);
+  stroke-width: 1.6;
+  stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-.drift-dot {
-  fill: var(--an-hr);
-  stroke: var(--surface-color);
-  stroke-width: 2;
+/* What the figure was computed from. */
+.method {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin: var(--space-md) 0 0;
+  padding: 0;
+  list-style: none;
 }
 
-.hint {
-  margin: var(--space-sm) 0 0;
+.method li {
+  padding: 3px var(--space-sm);
+  border-radius: 999px;
+  background: var(--overlay-5);
   font-size: var(--text-xs);
-  color: var(--text-dim);
+  color: var(--text-muted);
 }
 
 /* ── Cadence ─────────────────────────────────────────────── */

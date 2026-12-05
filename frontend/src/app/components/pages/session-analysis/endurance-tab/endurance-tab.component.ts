@@ -22,13 +22,6 @@ import { CadencePanelComponent } from './cadence-panel.component';
       display: grid;
       grid-template-columns: minmax(0, 1fr);
       gap: var(--space-md);
-      container: endurance / inline-size;
-    }
-    @container endurance (min-width: 960px) {
-      :host {
-        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-        align-items: start;
-      }
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
