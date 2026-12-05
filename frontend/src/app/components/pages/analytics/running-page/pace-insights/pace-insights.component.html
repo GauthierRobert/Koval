@@ -1,0 +1,81 @@
+@if (applyState() === 'saved') {
+  <p class="saved" role="status" data-testid="threshold-saved">
+    {{ 'RUNNING.THRESHOLD_SAVED' | translate: { pace: pace(currentThreshold()) } }}
+    <a routerLink="/thresholds">{{ 'RUNNING.THRESHOLD_REVIEW_ZONES' | translate }}</a>
+  </p>
+} @else if (suggestedThreshold(); as suggested) {
+  <section class="suggest" data-testid="threshold-suggestion">
+    <h3>
+      {{
+        (currentThreshold() ? 'RUNNING.THRESHOLD_FASTER_TITLE' : 'RUNNING.THRESHOLD_MISSING_TITLE')
+          | translate
+      }}
+    </h3>
+    <p>
+      {{ 'RUNNING.THRESHOLD_BODY' | translate: { pace: pace(suggested) } }}
+      @if (currentThreshold(); as current) {
+        {{ 'RUNNING.THRESHOLD_CURRENT' | translate: { pace: pace(current) } }}
+      }
+    </p>
+    <button
+      type="button"
+      class="btn-primary"
+      [disabled]="applyState() === 'saving'"
+      (click)="apply.emit()"
+    >
+      @if (applyState() === 'saving') {
+        <span class="btn-spinner" aria-hidden="true"></span>
+      }
+      {{ 'RUNNING.THRESHOLD_APPLY' | translate: { pace: pace(suggested) } }}
+    </button>
+    @if (applyState() === 'error') {
+      <p class="error" role="alert">{{ 'RUNNING.THRESHOLD_ERROR' | translate }}</p>
+    }
+  </section>
+}
+
+<section class="facts glass">
+  <h3>{{ 'RUNNING.CURVE_SAYS' | translate }}</h3>
+  <dl class="cs">
+    <div>
+      <dt>{{ 'RUNNING.CS' | translate }}</dt>
+      <dd class="fact mono">
+        {{ criticalSpeed() ? pace(criticalSpeed()!.paceSecondsPerKm) + '/km' : '—' }}
+      </dd>
+      <dd class="hint">
+        {{ (criticalSpeed() ? 'RUNNING.CS_HINT' : 'RUNNING.CS_MISSING') | translate }}
+      </dd>
+    </div>
+    <div>
+      <dt>{{ 'RUNNING.D_PRIME' | translate }}</dt>
+      <dd class="fact mono">{{ criticalSpeed() ? criticalSpeed()!.dPrimeMeters + ' m' : '—' }}</dd>
+      <dd class="hint">{{ 'RUNNING.D_PRIME_HINT' | translate }}</dd>
+    </div>
+  </dl>
+</section>
+
+<section class="facts glass" data-testid="race-predictions">
+  <h3>{{ 'RUNNING.PREDICTIONS' | translate }}</h3>
+  @if (predictions().length) {
+    <ul class="predictions">
+      @for (p of predictions(); track p.race) {
+        <li
+          [title]="
+            'RUNNING.PREDICTION_BASIS'
+              | translate: { duration: duration(p.basisDurationSeconds), date: day(p.basisDate) }
+          "
+        >
+          <span class="race">{{ 'RUNNING.RACE_' + p.race | translate }}</span>
+          <span class="time mono">{{ raceTime(p.timeSeconds) }}</span>
+          <span class="race-pace mono">{{ pace(p.paceSecondsPerKm) }}/km</span>
+          <span class="confidence" [attr.data-confidence]="p.confidence">{{
+            'RUNNING.CONFIDENCE_' + p.confidence | translate
+          }}</span>
+        </li>
+      }
+    </ul>
+    <p class="hint">{{ 'RUNNING.PREDICTIONS_HINT' | translate }}</p>
+  } @else {
+    <p class="hint">{{ 'RUNNING.PREDICTIONS_NONE' | translate }}</p>
+  }
+</section>

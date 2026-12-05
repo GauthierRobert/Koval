@@ -324,6 +324,12 @@
     "allDeclaredFields": true
   },
   {
+    "name": "com.koval.trainingplannerbackend.training.running.RunProfile",
+    "allDeclaredMethods": true,
+    "allDeclaredConstructors": true,
+    "allDeclaredFields": true
+  },
+  {
     "name": "com.koval.trainingplannerbackend.training.history.AlignmentScore",
     "allDeclaredMethods": true,
     "allDeclaredConstructors": true,

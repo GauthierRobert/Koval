@@ -1,0 +1,59 @@
+@let v = view();
+<section class="facts glass" data-testid="aerobic-summary">
+  <dl>
+    <div>
+      <dt>{{ 'RUNNING.AEROBIC_EF' | translate }}</dt>
+      <dd class="fact mono">{{ v.fit ? (v.fit.endEfficiency | number: '1.2-2') : '—' }}</dd>
+      <dd class="hint">{{ 'RUNNING.AEROBIC_EF_HINT' | translate }}</dd>
+    </div>
+    <div>
+      <dt>{{ 'RUNNING.AEROBIC_CHANGE' | translate }}</dt>
+      <dd
+        class="fact mono"
+        [attr.data-sign]="v.fit ? (v.fit.changePct >= 0 ? 'up' : 'down') : null"
+      >
+        @if (v.fit) {
+          {{ v.fit.changePct > 0 ? '+' : '' }}{{ v.fit.changePct | number: '1.1-1' }} %
+        } @else {
+          —
+        }
+      </dd>
+    </div>
+    <div>
+      <dt>{{ 'RUNNING.AEROBIC_DECOUPLING' | translate }}</dt>
+      <dd class="fact">
+        @if (v.decoupling !== null) {
+          <span class="mono">{{ v.decoupling | number: '1.1-1' }} %</span>
+          <span class="level" [attr.data-level]="v.decouplingLevel">{{
+            'RUNNING.DECOUPLING_' + v.decouplingLevel!.toUpperCase() | translate
+          }}</span>
+        } @else {
+          <span class="mono">—</span>
+        }
+      </dd>
+      <dd class="hint">{{ 'RUNNING.AEROBIC_DECOUPLING_HINT' | translate }}</dd>
+    </div>
+  </dl>
+</section>
+
+<section class="facts glass">
+  <h3>
+    {{ 'RUNNING.AEROBIC_COUNTED' | translate: { counted: v.counted, total: v.total } }}
+  </h3>
+  <p class="hint">
+    {{
+      (v.ceiling ? 'RUNNING.AEROBIC_RULES_HR' : 'RUNNING.AEROBIC_RULES')
+        | translate: { hr: v.ceiling }
+    }}
+  </p>
+  @if (v.excluded.length) {
+    <ul class="excluded">
+      @for (e of v.excluded; track e.reason) {
+        <li>
+          <span>{{ 'RUNNING.EXCLUSION_' + e.reason | translate }}</span>
+          <span class="mono">{{ e.count }}</span>
+        </li>
+      }
+    </ul>
+  }
+</section>

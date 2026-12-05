@@ -185,6 +185,14 @@ export const routes: Routes = [
       ),
     canActivate: [authGuard],
   },
+  {
+    path: 'analytics/running',
+    loadComponent: () =>
+      import('./components/pages/analytics/running-page/running-page.component').then(
+        (m) => m.RunningPageComponent,
+      ),
+    canActivate: [authGuard],
+  },
   // Power curve and records were merged into the Power page.
   { path: 'analytics/power-curve', redirectTo: 'analytics/power', pathMatch: 'full' },
   { path: 'analytics/records', redirectTo: 'analytics/power', pathMatch: 'full' },

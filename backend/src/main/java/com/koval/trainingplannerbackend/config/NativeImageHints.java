@@ -15,6 +15,16 @@ import com.koval.trainingplannerbackend.club.feed.ClubFeedBroadcastMessage;
 import com.koval.trainingplannerbackend.training.history.AnalyticsService;
 import com.koval.trainingplannerbackend.training.history.CompletedSession;
 import com.koval.trainingplannerbackend.training.metrics.PowerCurveService;
+import com.koval.trainingplannerbackend.training.running.RunProfile;
+import com.koval.trainingplannerbackend.training.running.dto.AerobicRun;
+import com.koval.trainingplannerbackend.training.running.dto.AerobicTrend;
+import com.koval.trainingplannerbackend.training.running.dto.AerobicTrendResponse;
+import com.koval.trainingplannerbackend.training.running.dto.AerobicWeek;
+import com.koval.trainingplannerbackend.training.running.dto.CriticalSpeed;
+import com.koval.trainingplannerbackend.training.running.dto.PaceProfileResponse;
+import com.koval.trainingplannerbackend.training.running.dto.PaceRecord;
+import com.koval.trainingplannerbackend.training.running.dto.RacePrediction;
+import com.koval.trainingplannerbackend.training.running.dto.ThresholdPaceResponse;
 import com.koval.trainingplannerbackend.mcp.McpClubTools;
 import com.koval.trainingplannerbackend.mcp.McpCoachTools;
 import com.koval.trainingplannerbackend.mcp.McpContextTools;
@@ -24,6 +34,7 @@ import com.koval.trainingplannerbackend.mcp.McpHistoryTools;
 import com.koval.trainingplannerbackend.mcp.McpPlanTools;
 import com.koval.trainingplannerbackend.mcp.McpProfileTools;
 import com.koval.trainingplannerbackend.mcp.McpRaceTools;
+import com.koval.trainingplannerbackend.mcp.McpRunningTools;
 import com.koval.trainingplannerbackend.mcp.McpSchedulingTools;
 import com.koval.trainingplannerbackend.mcp.McpTrainingTools;
 import com.koval.trainingplannerbackend.mcp.McpZoneTools;
@@ -55,7 +66,18 @@ public class NativeImageHints {
                     ClubFeedBroadcastMessage.class,
                     AnalyticsService.PmcDataPoint.class,
                     CompletedSession.BlockSummary.class,
-                    PowerCurveService.VolumeEntry.class
+                    PowerCurveService.VolumeEntry.class,
+                    // Running analytics: REST/MCP responses and the profile stored on sessions.
+                    RunProfile.class,
+                    PaceProfileResponse.class,
+                    PaceRecord.class,
+                    CriticalSpeed.class,
+                    RacePrediction.class,
+                    AerobicTrendResponse.class,
+                    AerobicRun.class,
+                    AerobicWeek.class,
+                    AerobicTrend.class,
+                    ThresholdPaceResponse.class
             };
             for (Class<?> type : recordTypes) {
                 hints.reflection().registerType(type,
@@ -102,7 +124,8 @@ public class NativeImageHints {
                     McpRaceTools.class,
                     McpProfileTools.class,
                     McpContextTools.class,
-                    McpEffectivenessTools.class
+                    McpEffectivenessTools.class,
+                    McpRunningTools.class
             };
 
             for (Class<?> toolService : toolServices) {
