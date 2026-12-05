@@ -4,8 +4,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
 import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
+import org.springframework.beans.factory.support.BeanDefinitionRegistry;
+import org.springframework.beans.factory.support.BeanDefinitionRegistryPostProcessor;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.event.EventListener;
@@ -31,16 +32,20 @@ import java.util.List;
  * created on first use. Beans with {@code @Scheduled} or {@code @RabbitListener} methods are only
  * registered with the scheduler/listener container once they exist, and nothing asks for them, so
  * they (and what they inject: notifications, Firebase, media storage, ...) are created here, in a
- * virtual thread {@code app.startup-tasks.delay} after the application is ready (Spring Boot would
- * keep {@code @Scheduled} beans eager; {@link #deferBackgroundJobBeans} marks them lazy). Jobs registered
- * that late are scheduled at once. In an eager context (dev, tests) they already exist and this does
- * nothing. With {@code app.startup-tasks.async=false} it runs inline.
+ * virtual thread {@code app.startup-tasks.delay} after the application is ready. Jobs registered
+ * that late are scheduled at once. In an eager context (dev, tests) they already exist and this
+ * does nothing. With {@code app.startup-tasks.async=false} it runs inline.
+ *
+ * <p>Spring Boot would keep {@code @Scheduled} beans eager under lazy initialization, through a
+ * filter that inspects every method of every bean type while the context starts (tens of ms on a
+ * cold start); {@link #dropEagerScheduledBeansFilter} removes that filter in a lazy context.
  */
 @Component
 public class DeferredBeanInitializer {
 
     private static final Logger log = LoggerFactory.getLogger(DeferredBeanInitializer.class);
-    private static final String APP_PACKAGE = "com.koval.trainingplannerbackend.";
+    /** Bean name of Spring Boot's {@code ScheduledBeanLazyInitializationExcludeFilter}. */
+    static final String BOOT_SCHEDULED_FILTER = "scheduledBeanLazyInitializationExcludeFilter";
     private static final List<Class<? extends Annotation>> REGISTERED_ON_CREATION =
             List.of(Scheduled.class, Schedules.class, RabbitListener.class);
 
@@ -56,18 +61,21 @@ public class DeferredBeanInitializer {
         this.async = async;
     }
 
-    /**
-     * Runs after Spring Boot's lazy-initialization post-processor, which leaves {@code @Scheduled}
-     * beans eager, and marks the background-job beans lazy when the context is lazy.
-     */
+    /** Runs before Spring Boot's lazy-initialization post-processor looks up its exclude filters. */
     @Bean
-    static BeanFactoryPostProcessor deferBackgroundJobBeans(Environment environment) {
-        return beanFactory -> {
-            if (!environment.getProperty("spring.main.lazy-initialization", Boolean.class, false)) return;
-            for (String name : beanFactory.getBeanDefinitionNames()) {
-                if (isBackgroundJobBean(beanFactory, name)) {
-                    beanFactory.getBeanDefinition(name).setLazyInit(true);
+    static BeanDefinitionRegistryPostProcessor dropEagerScheduledBeansFilter(Environment environment) {
+        return new BeanDefinitionRegistryPostProcessor() {
+            @Override
+            public void postProcessBeanDefinitionRegistry(BeanDefinitionRegistry registry) {
+                boolean lazy = environment.getProperty("spring.main.lazy-initialization", Boolean.class, false);
+                if (lazy && registry.containsBeanDefinition(BOOT_SCHEDULED_FILTER)) {
+                    registry.removeBeanDefinition(BOOT_SCHEDULED_FILTER);
                 }
+            }
+
+            @Override
+            public void postProcessBeanFactory(ConfigurableListableBeanFactory beanFactory) {
+                // Nothing to do: the work is done on the registry.
             }
         };
     }
@@ -92,7 +100,7 @@ public class DeferredBeanInitializer {
     int initializeDeferredBeans() {
         int created = 0;
         for (String name : beanFactory.getBeanDefinitionNames()) {
-            if (beanFactory.containsSingleton(name) || !isBackgroundJobBean(beanFactory, name)) continue;
+            if (beanFactory.containsSingleton(name) || !isBackgroundJobBean(name)) continue;
             try {
                 beanFactory.getBean(name);
                 created++;
@@ -104,20 +112,15 @@ public class DeferredBeanInitializer {
         return created;
     }
 
-    /** A singleton component of this application with {@code @Scheduled}/{@code @RabbitListener} methods. */
-    private static boolean isBackgroundJobBean(ConfigurableListableBeanFactory beanFactory, String name) {
-        // The class name check skips resolving the type of every framework bean definition.
-        String className = beanFactory.getBeanDefinition(name).getBeanClassName();
-        if (className == null || !className.startsWith(APP_PACKAGE) || !beanFactory.isSingleton(name)) {
-            return false;
-        }
+    private boolean isBackgroundJobBean(String name) {
+        if (beanFactory.getBeanDefinition(name).isAbstract() || !beanFactory.isSingleton(name)) return false;
         Class<?> type = beanFactory.getType(name, false);
         return type != null && registersOnCreation(type);
     }
 
+    /** Whether the type has {@code @Scheduled}/{@code @RabbitListener} methods (or is a listener). */
     static boolean registersOnCreation(Class<?> beanType) {
         Class<?> type = ClassUtils.getUserClass(beanType);
-        if (!type.getName().startsWith(APP_PACKAGE)) return false;
         if (REGISTERED_ON_CREATION.stream().noneMatch(a -> AnnotationUtils.isCandidateClass(type, a))) {
             return false;
         }

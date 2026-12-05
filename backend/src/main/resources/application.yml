@@ -29,6 +29,10 @@ spring:
         max-interval: 10s
     mcp:
       server:
+        # Tools are registered as ToolCallbackProviders (mcp/McpServerConfig), not with MCP
+        # annotations: the scanner would only walk every bean's methods on each cold start.
+        annotation-scanner:
+          enabled: false
         name: koval-training-planner
         version: 1.0.0
         type: SYNC

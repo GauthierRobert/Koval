@@ -5,6 +5,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.data.mapping.context.MappingContext;
+import org.springframework.data.mongodb.MongoManagedTypes;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.index.IndexDefinition;
 import org.springframework.data.mongodb.core.index.MongoPersistentEntityIndexResolver;
@@ -45,9 +46,11 @@ public class MongoIndexInitializer implements StartupTask {
     private static final Logger log = LoggerFactory.getLogger(MongoIndexInitializer.class);
 
     private final MongoTemplate mongoTemplate;
+    private final MongoManagedTypes managedTypes;
 
-    public MongoIndexInitializer(MongoTemplate mongoTemplate) {
+    public MongoIndexInitializer(MongoTemplate mongoTemplate, MongoManagedTypes managedTypes) {
         this.mongoTemplate = mongoTemplate;
+        this.managedTypes = managedTypes;
     }
 
     @Override
@@ -81,6 +84,9 @@ public class MongoIndexInitializer implements StartupTask {
         MappingContext<? extends MongoPersistentEntity<?>, MongoPersistentProperty> mappingContext =
                 mongoTemplate.getConverter().getMappingContext();
         MongoPersistentEntityIndexResolver resolver = new MongoPersistentEntityIndexResolver(mappingContext);
+        // The mapping context learns its entities in the background (MongoMappingContextWarmer):
+        // register every @Document type before listing them.
+        managedTypes.forEach(mappingContext::getPersistentEntity);
 
         Map<String, IndexDefinitionHolder> indexes = new LinkedHashMap<>();
         for (MongoPersistentEntity<?> entity : mappingContext.getPersistentEntities()) {
