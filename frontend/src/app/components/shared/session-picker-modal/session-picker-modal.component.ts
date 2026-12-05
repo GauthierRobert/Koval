@@ -25,6 +25,8 @@ import {
   sessionIdentity,
 } from '../../pages/session-comparison/comparison.utils';
 
+import { IconComponent } from '../icon/icon.component';
+
 /** The session everything is compared against. `SavedSession` fits this shape. */
 export interface ComparePickerAnchor {
   id: string;
@@ -62,7 +64,14 @@ const BEST_MATCH_COUNT = 5;
 @Component({
   selector: 'app-session-picker-modal',
   standalone: true,
-  imports: [AsyncPipe, LowerCasePipe, NgTemplateOutlet, TranslatePipe, ModalShellComponent],
+  imports: [
+    IconComponent,
+    AsyncPipe,
+    LowerCasePipe,
+    NgTemplateOutlet,
+    TranslatePipe,
+    ModalShellComponent,
+  ],
   templateUrl: './session-picker-modal.component.html',
   styleUrl: './session-picker-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

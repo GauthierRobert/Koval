@@ -513,6 +513,16 @@
   justify-content: center;
 }
 
+/* The collapsed rail is narrower than the menu and clips its overflow: open the
+   menu beside the rail, positioned against the viewport so the rail cannot cut it. */
+@media (min-width: 769px) {
+  .is-collapsed .user-menu {
+    position: fixed;
+    bottom: 12px;
+    left: calc(var(--nav-w-collapsed) + 8px);
+  }
+}
+
 /* ── Mobile chrome (hidden on desktop) ───────────────────── */
 .mobile-header,
 .tabbar,

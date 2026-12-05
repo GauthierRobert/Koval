@@ -17,6 +17,7 @@ import {
 } from '../../../../services/nolio-personal-app.service';
 import { ErrorToastService } from '../../../../services/error-toast.service';
 import { ConfirmDialogService } from '../../confirm-dialog/confirm-dialog.service';
+import { IconComponent } from '../../icon/icon.component';
 
 type CopyField = 'redirect' | 'scopes' | 'webhook';
 
@@ -24,7 +25,7 @@ type CopyField = 'redirect' | 'scopes' | 'webhook';
 @Component({
   selector: 'app-nolio-personal-app',
   standalone: true,
-  imports: [AsyncPipe, FormsModule, TranslatePipe],
+  imports: [IconComponent, AsyncPipe, FormsModule, TranslatePipe],
   templateUrl: './nolio-personal-app.component.html',
   styleUrl: './nolio-personal-app.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

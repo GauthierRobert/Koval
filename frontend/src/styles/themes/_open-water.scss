@@ -1,0 +1,80 @@
+// ═══════════════════════════════════════════════════════════════
+// OPEN WATER — the 6 a.m. lake swim: deep blue water, wetsuit
+// neoprene, a bright orange buoy to sight on and sunlight wobbling
+// through the surface. Heavy blur, like looking through goggles.
+// Dark only (it's deep down there).
+// ═══════════════════════════════════════════════════════════════
+
+[data-theme-pack='open-water'] {
+  --primary-color: #ff6a13; // sighting buoy
+  --secondary-color: #2ec4d6; // shallow aqua
+  --success-color: #3ddc97;
+  --danger-color: #ff4f5e;
+  --info-color: #2ec4d6;
+  --info-text: #5ad5e3;
+
+  --accent-color: var(--primary-color);
+  --accent-color-2: #ff9a3c;
+  --accent-glow: rgba(255, 106, 19, 0.4);
+  --accent-glow-soft: rgba(255, 106, 19, 0.1);
+
+  --on-primary-color: #04121c;
+  --on-accent-color: #04121c;
+
+  // Deep water, neoprene panels
+  --bg-color: #031420;
+  --surface-color: #07202f;
+  --surface-card: rgba(6, 26, 38, 0.82);
+  --sidebar-color: rgba(4, 20, 31, 0.9);
+  --glass-bg: rgba(8, 34, 50, 0.72);
+  --surface-hover: rgba(120, 220, 240, 0.07);
+  --surface-elevated: rgba(120, 220, 240, 0.04);
+  --surface-raised: rgba(120, 220, 240, 0.03);
+
+  --text-color: #e4f6fb;
+  --text-muted: #8fb6c4;
+  --text-dim: #7698a6;
+
+  --border-color: rgba(120, 220, 240, 0.13);
+  --border-color-strong: rgba(120, 220, 240, 0.3);
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+
+  // Through the goggles
+  --glass-blur: 30px;
+  --glass-saturation: 1.6;
+
+  --noise-opacity: 0.03;
+  --noise-blend-mode: soft-light;
+
+  // Sunlight shafts
+  --orb-opacity: 0.2;
+  --orb-blur: 140px;
+  --orb-1-color: #2ec4d6;
+  --orb-2-color: #1a6fa8;
+  --orb-3-color: #ff6a13;
+
+  --mesh-stop-1: rgba(46, 196, 214, 0.22);
+  --mesh-stop-2: rgba(10, 60, 110, 0.5);
+  --mesh-stop-3: rgba(46, 196, 214, 0.05);
+
+  --shadow-glass:
+    0 0 0 1px rgba(120, 220, 240, 0.1), 0 8px 30px rgba(0, 8, 16, 0.55),
+    inset 0 1px 0 rgba(160, 235, 250, 0.08);
+  --shadow-elevated:
+    0 0 0 1px rgba(120, 220, 240, 0.16), 0 12px 40px rgba(0, 8, 16, 0.65),
+    inset 0 1px 0 rgba(160, 235, 250, 0.1);
+  --shadow-inner-light: inset 0 1px 0 rgba(160, 235, 250, 0.1);
+  --shadow-accent-glow: 0 0 22px var(--accent-glow);
+
+  --gradient-angle: 160deg;
+
+  // Slightly floaty
+  --transition-base: 0.35s var(--ease-spring-gentle);
+  --transition-slow: 0.55s var(--ease-out-expo);
+
+  // No light variant — sight on the buoy and keep swimming.
+}

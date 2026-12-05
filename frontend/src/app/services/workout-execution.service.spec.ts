@@ -6,6 +6,7 @@ import { AuthService } from './auth.service';
 import { BluetoothService, LiveMetrics } from './bluetooth.service';
 import { DurationEstimationService } from './duration-estimation.service';
 import { HistoryService } from './history.service';
+import { StravaUploadService } from './strava-upload.service';
 import { TrainingService } from './training.service';
 import { WorkoutExecutionService } from './workout-execution.service';
 import { loadCheckpoint } from './workout-recovery.util';
@@ -34,6 +35,7 @@ describe('WorkoutExecutionService', () => {
   };
   let saveSession: ReturnType<typeof vi.fn>;
   let user$: BehaviorSubject<typeof USER | null>;
+  const stravaUpload = { shareRide: vi.fn(), reset: vi.fn() };
 
   function setup(): WorkoutExecutionService {
     TestBed.configureTestingModule({
@@ -43,6 +45,7 @@ describe('WorkoutExecutionService', () => {
         { provide: TrainingService, useValue: { currentFtp: null } },
         { provide: HistoryService, useValue: { saveSession } },
         { provide: DurationEstimationService, useValue: { estimateDuration: () => 0 } },
+        { provide: StravaUploadService, useValue: stravaUpload },
       ],
     });
     return TestBed.inject(WorkoutExecutionService);
@@ -140,6 +143,8 @@ describe('WorkoutExecutionService', () => {
     expect(saveSession).toHaveBeenCalledOnce();
     expect(s.saveStatus).toBe('saved');
     expect(loadCheckpoint(USER.id)).toBeNull();
+    // Once saved (FIT included), the ride is sent to Strava.
+    expect(stravaUpload.shareRide).toHaveBeenCalledWith('s1');
   });
 
   it('keeps the ride for a retry when saving fails', () => {

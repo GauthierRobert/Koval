@@ -34,10 +34,13 @@ import { HistoryService } from '../../../services/history.service';
 import { TranslatePipe } from '@ngx-translate/core';
 import { TrainingListItemComponent } from './training-list-item/training-list-item.component';
 
+import { IconComponent } from '../../shared/icon/icon.component';
+
 @Component({
   selector: 'app-training-history',
   standalone: true,
   imports: [
+    IconComponent,
     CommonModule,
     RouterLink,
     SportIconComponent,

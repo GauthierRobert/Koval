@@ -1,7 +1,7 @@
 # Koval Theming System
 
 The app's look is driven entirely by **CSS custom properties** defined in
-`_tokens.scss`. Swapping the look (retro, futuristic, modern, …) is a matter
+`_tokens.scss`. Swapping the look (BTC club kit, pain cave, maillot jaune, …) is a matter
 of overriding those tokens — no component CSS needs to change.
 
 ## File layout
@@ -14,10 +14,14 @@ src/styles/
 ├── _mixins.scss
 └── themes/
     ├── _index.scss     ← forwards every pack
-    ├── _retro.scss
-    ├── _futuristic.scss
-    ├── _modern.scss
-    └── _synthwave.scss
+    ├── _btc.scss            ← Brussels Triathlon Club kit
+    ├── _pain-cave.scss      ← dark only
+    ├── _maillot-jaune.scss
+    ├── _fluo-90s.scss
+    ├── _carbo-loading.scss
+    ├── _recovery.scss
+    ├── _open-water.scss     ← dark only
+    └── _flandrien.scss
 ```
 
 `src/styles.scss` imports `tokens`, `themes`, `buttons`, `forms`, then layers
@@ -30,13 +34,13 @@ global utility classes on top.
 | Attribute          | Values                                                          |
 | ------------------ | --------------------------------------------------------------- |
 | `data-theme`       | `dark` \| `light` — color scheme axis (system-resolved)         |
-| `data-theme-pack`  | `retro` \| `futuristic` \| `modern` \| `synthwave` \| `custom`  |
+| `data-theme-pack`  | a slug from `THEME_PACKS` (`btc`, `pain-cave`, …) \| `custom`  |
 | _(no attribute)_   | default pack                                                    |
 
 Packs may declare their own light variant inside their file:
 
 ```scss
-[data-theme-pack='retro'] {
+[data-theme-pack='btc'] {
   // dark variant tokens
   &[data-theme='light'] {
     // light variant tokens
@@ -77,6 +81,12 @@ polarity (e.g. light theme uses dark overlays) just set:
    `[data-theme-pack='<slug>'] { … }`.
 2. Override the tokens you want to change. Anything not overridden inherits
    from `_tokens.scss`.
+   In a light variant, re-declare **every** token the dark block sets
+   (surfaces, text, borders, shadows, mesh): the pack block and the global
+   `[data-theme='light']` block have the same specificity and the pack wins,
+   so a dark value left alone leaks into light mode. A pack may also restyle
+   `body::before` (the fixed background layer) for a pattern: the BTC chest
+   band, polka dots, gingham, cobbles.
 3. `@use 'newpack';` in `themes/_index.scss`.
 4. Register it in `THEME_PACKS` inside `theme.service.ts` (slug, label, preview swatch, supportsLight).
 5. Add i18n keys `SETTINGS.THEME_PACK_<SLUG>` to `en.json` / `fr.json`.

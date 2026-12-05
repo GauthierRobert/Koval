@@ -1,0 +1,122 @@
+// ═══════════════════════════════════════════════════════════════
+// BTC — Brussels Triathlon Club kit: black jersey crossed by the
+// club's chest band (blue · orange · yellow · pink, white piping).
+// Orange leads, blue follows, the stripes show up in the page
+// background and in every primary button.
+// ═══════════════════════════════════════════════════════════════
+
+[data-theme-pack='btc'] {
+  --btc-blue: #2f7fd6;
+  --btc-orange: #f07d1f;
+  --btc-yellow: #f5c518;
+  --btc-pink: #e2307e;
+  --btc-band-alpha: 0.2;
+
+  --primary-color: var(--btc-orange);
+  --secondary-color: var(--btc-blue);
+  --success-color: oklch(0.76 0.16 150);
+  --danger-color: var(--btc-pink);
+  --info-color: var(--btc-blue);
+  --info-text: oklch(0.72 0.14 250);
+
+  --accent-color: var(--btc-orange);
+  --accent-color-2: var(--btc-pink);
+  --accent-glow: rgba(240, 125, 31, 0.35);
+  --accent-glow-soft: rgba(240, 125, 31, 0.1);
+  --gradient-angle: 100deg;
+  --accent-gradient: linear-gradient(
+    var(--gradient-angle),
+    var(--btc-orange),
+    var(--btc-yellow) 45%,
+    var(--btc-pink)
+  );
+
+  --on-primary-color: #0a0a0a;
+  --on-accent-color: #0a0a0a;
+
+  // Surfaces — jersey black
+  --bg-color: #0a0a0a;
+  --surface-color: #141414;
+  --surface-card: rgba(20, 20, 20, 0.94);
+  --sidebar-color: #0f0f0f;
+  --glass-bg: rgba(26, 26, 26, 0.92);
+  --surface-hover: rgba(255, 255, 255, 0.07);
+  --surface-elevated: rgba(255, 255, 255, 0.04);
+  --surface-raised: rgba(255, 255, 255, 0.03);
+
+  --text-color: #f7f7f7;
+  --text-muted: #b0b0b0;
+  --text-dim: #8f8f8f;
+
+  --border-color: rgba(255, 255, 255, 0.12);
+  --border-color-strong: rgba(255, 255, 255, 0.28);
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+
+  // Club-kit lettering
+  --weight-display: 800;
+  --tracking-display: 0.03em;
+  --display-transform: uppercase;
+  --btn-text-transform: uppercase;
+  --btn-letter-spacing: 0.06em;
+
+  --orb-opacity: 0.08;
+  --orb-1-color: var(--btc-orange);
+  --orb-2-color: var(--btc-blue);
+  --orb-3-color: var(--btc-pink);
+
+  --mesh-stop-1: rgba(47, 127, 214, 0.12);
+  --mesh-stop-2: rgba(226, 48, 126, 0.1);
+  --mesh-stop-3: transparent;
+
+  --shadow-accent-glow: 0 4px 20px var(--accent-glow);
+  --focus-ring-color: var(--btc-blue);
+
+  // The chest band, drawn across the page background behind the content.
+  body::before {
+    background:
+      linear-gradient(
+        162deg,
+        transparent 0 16%,
+        rgba(47, 127, 214, var(--btc-band-alpha)) 16% 18.4%,
+        rgba(255, 255, 255, var(--btc-band-alpha)) 18.4% 19%,
+        rgba(240, 125, 31, var(--btc-band-alpha)) 19% 21.4%,
+        rgba(255, 255, 255, var(--btc-band-alpha)) 21.4% 22%,
+        rgba(245, 197, 24, var(--btc-band-alpha)) 22% 24.4%,
+        rgba(255, 255, 255, var(--btc-band-alpha)) 24.4% 25%,
+        rgba(226, 48, 126, var(--btc-band-alpha)) 25% 27.4%,
+        rgba(255, 255, 255, var(--btc-band-alpha)) 27.4% 28%,
+        transparent 28%
+      ),
+      radial-gradient(ellipse 80% 60% at 20% -10%, var(--mesh-stop-1), transparent 60%),
+      radial-gradient(ellipse 60% 50% at 85% 110%, var(--mesh-stop-2), transparent 55%);
+  }
+
+  // Light variant — the white training top, same band.
+  &[data-theme='light'] {
+    --btc-band-alpha: 0.28;
+
+    --bg-color: #f6f6f4;
+    --surface-color: #ffffff;
+    --surface-card: rgba(255, 255, 255, 0.96);
+    --sidebar-color: #efefec;
+    --glass-bg: rgba(255, 255, 255, 0.9);
+    --surface-hover: rgba(0, 0, 0, 0.05);
+    --surface-elevated: rgba(0, 0, 0, 0.025);
+    --surface-raised: rgba(0, 0, 0, 0.02);
+
+    --text-color: #111111;
+    --text-muted: #4a4a4a;
+    --text-dim: #636363;
+    --info-text: #1f62ad;
+
+    --border-color: rgba(0, 0, 0, 0.1);
+    --border-color-strong: rgba(0, 0, 0, 0.22);
+
+    --mesh-stop-1: rgba(47, 127, 214, 0.08);
+    --mesh-stop-2: rgba(226, 48, 126, 0.06);
+  }
+}

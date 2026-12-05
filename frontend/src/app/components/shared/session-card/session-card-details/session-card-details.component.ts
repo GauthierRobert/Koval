@@ -11,11 +11,13 @@ import {
 import { RouteMapComponent } from '../../../pages/pacing/route-map/route-map.component';
 import { RouteCoordinate } from '../../../../services/pacing.service';
 
+import { IconComponent } from '../../icon/icon.component';
+
 /** Expanded body of a session card: description, workout, route and attendee list. */
 @Component({
   selector: 'app-session-card-details',
   standalone: true,
-  imports: [CommonModule, TranslatePipe, RouteMapComponent],
+  imports: [IconComponent, CommonModule, TranslatePipe, RouteMapComponent],
   templateUrl: './session-card-details.component.html',
   styleUrl: './session-card-details.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

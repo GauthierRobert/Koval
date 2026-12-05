@@ -40,15 +40,13 @@
               [attr.aria-label]="'SESSION_COMPARE.REMOVE_ARIA' | translate: { title: c.title }"
               (click)="toggle(c)"
             >
-              <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true">
-                <path
-                  d="M6 6l12 12M18 6L6 18"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2.4"
-                  stroke-linecap="round"
-                />
-              </svg>
+              <svg
+                appIcon="close"
+                width="12"
+                height="12"
+                stroke-width="2.4"
+                aria-hidden="true"
+              ></svg>
             </button>
           </li>
         }
@@ -61,16 +59,7 @@
       </ul>
 
       <label class="search">
-        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-          <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2" />
-          <path
-            d="M16 16l4.5 4.5"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-          />
-        </svg>
+        <svg appIcon="search" width="16" height="16" stroke-width="2" aria-hidden="true"></svg>
         <input
           type="search"
           [value]="query$ | async"

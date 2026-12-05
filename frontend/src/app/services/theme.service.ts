@@ -12,11 +12,14 @@ export type ColorSchemeMode = 'dark' | 'light' | 'system';
  */
 export type ThemePack =
   | 'default'
-  | 'retro'
-  | 'futuristic'
-  | 'modern'
-  | 'synthwave'
-  | 'almanac'
+  | 'btc'
+  | 'pain-cave'
+  | 'maillot-jaune'
+  | 'fluo-90s'
+  | 'carbo-loading'
+  | 'recovery'
+  | 'open-water'
+  | 'flandrien'
   | 'custom';
 
 export interface ThemePackMeta {
@@ -24,6 +27,7 @@ export interface ThemePackMeta {
   labelKey: string; // i18n key (or fallback label)
   fallbackLabel: string;
   supportsLight: boolean;
+  /** Swatch colours for the picker; `accent` may be a gradient (stripes, flags). */
   preview: { bg: string; accent: string; surface: string; text: string };
 }
 
@@ -33,42 +37,109 @@ export const THEME_PACKS: readonly ThemePackMeta[] = [
     labelKey: 'SETTINGS.THEME_PACK_DEFAULT',
     fallbackLabel: 'Default',
     supportsLight: true,
-    preview: { bg: '#0a0a0f', accent: 'oklch(0.75 0.18 65)', surface: '#14141b', text: '#ececf1' },
+    preview: {
+      bg: '#0a0a0f',
+      accent: 'oklch(0.75 0.18 65)',
+      surface: '#14141b',
+      text: '#ececf1',
+    },
   },
   {
-    slug: 'retro',
-    labelKey: 'SETTINGS.THEME_PACK_RETRO',
-    fallbackLabel: 'Retro',
+    slug: 'btc',
+    labelKey: 'SETTINGS.THEME_PACK_BTC',
+    fallbackLabel: 'BTC Brussels',
     supportsLight: true,
-    preview: { bg: '#1a130c', accent: 'oklch(0.7 0.16 55)', surface: '#251a10', text: '#f4e4c8' },
+    preview: {
+      bg: '#0a0a0a',
+      accent:
+        'linear-gradient(160deg, #2f7fd6 0 22%, #fff 22% 26%, #f07d1f 26% 48%, #fff 48% 52%, #f5c518 52% 74%, #fff 74% 78%, #e2307e 78%)',
+      surface: '#141414',
+      text: '#f7f7f7',
+    },
   },
   {
-    slug: 'futuristic',
-    labelKey: 'SETTINGS.THEME_PACK_FUTURISTIC',
-    fallbackLabel: 'Futuristic',
+    slug: 'pain-cave',
+    labelKey: 'SETTINGS.THEME_PACK_PAIN_CAVE',
+    fallbackLabel: 'Pain cave',
     supportsLight: false,
-    preview: { bg: '#04060d', accent: 'oklch(0.78 0.18 200)', surface: '#070b18', text: '#e0f4ff' },
+    preview: {
+      bg: '#0c0707',
+      accent: 'oklch(0.63 0.22 27)',
+      surface: '#161010',
+      text: '#f3e6e4',
+    },
   },
   {
-    slug: 'modern',
-    labelKey: 'SETTINGS.THEME_PACK_MODERN',
-    fallbackLabel: 'Modern',
+    slug: 'maillot-jaune',
+    labelKey: 'SETTINGS.THEME_PACK_MAILLOT_JAUNE',
+    fallbackLabel: 'Maillot jaune',
     supportsLight: true,
-    preview: { bg: '#0e0f12', accent: 'oklch(0.55 0.04 250)', surface: '#16181d', text: '#f0f1f4' },
+    preview: {
+      bg: '#111111',
+      accent: '#ffd400',
+      surface: '#1a1a1a',
+      text: '#fbf7ea',
+    },
   },
   {
-    slug: 'synthwave',
-    labelKey: 'SETTINGS.THEME_PACK_SYNTHWAVE',
-    fallbackLabel: 'Synthwave',
+    slug: 'fluo-90s',
+    labelKey: 'SETTINGS.THEME_PACK_FLUO_90S',
+    fallbackLabel: 'Fluo 90s',
+    supportsLight: true,
+    preview: {
+      bg: '#0b0b14',
+      accent: 'linear-gradient(115deg, #d4ff00 0 40%, #ff2e93 40% 70%, #00d1c1 70%)',
+      surface: '#15152a',
+      text: '#f4f4ff',
+    },
+  },
+  {
+    slug: 'carbo-loading',
+    labelKey: 'SETTINGS.THEME_PACK_CARBO_LOADING',
+    fallbackLabel: 'Carbo loading',
+    supportsLight: true,
+    preview: {
+      bg: '#17100c',
+      accent: '#e8553a',
+      surface: '#211812',
+      text: '#f6ead8',
+    },
+  },
+  {
+    slug: 'recovery',
+    labelKey: 'SETTINGS.THEME_PACK_RECOVERY',
+    fallbackLabel: 'Recovery day',
+    supportsLight: true,
+    preview: {
+      bg: '#15131c',
+      accent: 'oklch(0.8 0.1 300)',
+      surface: '#1d1a27',
+      text: '#eeeaf7',
+    },
+  },
+  {
+    slug: 'open-water',
+    labelKey: 'SETTINGS.THEME_PACK_OPEN_WATER',
+    fallbackLabel: 'Open water',
     supportsLight: false,
-    preview: { bg: '#110821', accent: 'oklch(0.72 0.28 340)', surface: '#1a0c2e', text: '#ffe6ff' },
+    preview: {
+      bg: '#031420',
+      accent: '#ff6a13',
+      surface: '#07202f',
+      text: '#e4f6fb',
+    },
   },
   {
-    slug: 'almanac',
-    labelKey: 'SETTINGS.THEME_PACK_ALMANAC',
-    fallbackLabel: 'Almanac',
+    slug: 'flandrien',
+    labelKey: 'SETTINGS.THEME_PACK_FLANDRIEN',
+    fallbackLabel: 'Flandrien',
     supportsLight: true,
-    preview: { bg: '#ece3cf', accent: '#2f7a72', surface: '#f5ecd9', text: '#1c1408' },
+    preview: {
+      bg: '#121110',
+      accent: 'linear-gradient(90deg, #1a1a1a 0 33%, #fdda24 33% 66%, #ef3340 66%)',
+      surface: '#1c1a17',
+      text: '#efe9da',
+    },
   },
 ];
 
@@ -217,17 +288,10 @@ export class ThemeService {
 
   private loadPack(): ThemePack {
     const stored = localStorage.getItem(PACK_STORAGE_KEY);
-    if (
-      stored === 'default' ||
-      stored === 'retro' ||
-      stored === 'futuristic' ||
-      stored === 'modern' ||
-      stored === 'synthwave' ||
-      stored === 'almanac' ||
-      stored === 'custom'
-    ) {
-      return stored;
+    if (stored === 'custom' || THEME_PACKS.some((p) => p.slug === stored)) {
+      return stored as ThemePack;
     }
+    // Unknown or retired pack (e.g. the old retro/synthwave themes) → default.
     return 'default';
   }
 

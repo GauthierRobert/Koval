@@ -23,6 +23,8 @@ import {
 } from '../../../shared/filter-pills/filter-pills.component';
 import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 /**
  * Every secondary filter of the workout library (source, favorites, groups, type, tags).
  * A dialog on desktop, a bottom sheet on phones: all pills wrap, nothing scrolls sideways.
@@ -31,7 +33,7 @@ import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.com
 @Component({
   selector: 'app-training-filter-sheet',
   standalone: true,
-  imports: [AsyncPipe, TranslatePipe, FilterPillsComponent, ModalShellComponent],
+  imports: [IconComponent, AsyncPipe, TranslatePipe, FilterPillsComponent, ModalShellComponent],
   templateUrl: './training-filter-sheet.component.html',
   styleUrl: './training-filter-sheet.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -34,22 +34,14 @@
         <h3 class="sc-title">{{ session.title }}</h3>
         @if (session.recurringTemplateId) {
           <svg
+            appIcon="repeat"
             class="sc-recurring"
             width="13"
             height="13"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
             stroke-width="2"
             role="img"
             [attr.aria-label]="'CLUB_SESSIONS.RECURRING_ARIA' | translate"
-          >
-            <title>{{ 'CLUB_SESSIONS.RECURRING_ARIA' | translate }}</title>
-            <path d="M17 2l4 4-4 4" />
-            <path d="M3 11v-1a4 4 0 0 1 4-4h14" />
-            <path d="M7 22l-4-4 4-4" />
-            <path d="M21 13v1a4 4 0 0 1-4 4H3" />
-          </svg>
+          ></svg>
         }
         @if (cancelled) {
           <span class="ui-tag ui-tag--danger sc-status-pill sc-status-pill--cancelled">{{
@@ -83,16 +75,12 @@
               (click)="onNavigateToTraining(glt.trainingId, $event)"
             >
               <svg
+                appIcon="workout"
                 width="13"
                 height="13"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
                 stroke-width="2"
                 aria-hidden="true"
-              >
-                <path d="M6.5 6.5h11M6.5 17.5h11M3 9.5v5M21 9.5v5M6.5 4v16M17.5 4v16" />
-              </svg>
+              ></svg>
               <span class="sc-linked__title">{{
                 glt.trainingTitle || ('CLUB_SESSIONS.LINKED_TRAINING_FALLBACK' | translate)
               }}</span>
@@ -112,17 +100,7 @@
     <div class="sc-attend">
       @if (going && !cancelled) {
         <span class="ui-tag ui-tag--success sc-status-pill sc-status-pill--attending">
-          <svg
-            width="11"
-            height="11"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="3"
-            aria-hidden="true"
-          >
-            <path d="M20 6 9 17l-5-5" />
-          </svg>
+          <svg appIcon="check" width="11" height="11" stroke-width="3" aria-hidden="true"></svg>
           {{ 'CLUB_SESSIONS.BADGE_ATTENDING' | translate }}
         </span>
       } @else if (waiting && !cancelled) {
@@ -145,18 +123,7 @@
             }
           </span>
         } @else {
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            aria-hidden="true"
-          >
-            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-            <circle cx="9" cy="7" r="4" />
-          </svg>
+          <svg appIcon="user" width="14" height="14" stroke-width="2" aria-hidden="true"></svg>
         }
         <span class="sc-count__num" [class.is-full]="isFull()">{{ getCapacityText() }}</span>
       </span>
@@ -173,18 +140,7 @@
             [title]="'CLUB_SESSIONS.BTN_EDIT_SESSION_TITLE' | translate"
             [attr.aria-label]="'CLUB_SESSIONS.BTN_EDIT_SESSION_TITLE' | translate"
           >
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              aria-hidden="true"
-            >
-              <path d="M12 20h9" />
-              <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
-            </svg>
+            <svg appIcon="edit" width="14" height="14" stroke-width="2" aria-hidden="true"></svg>
           </button>
           <button
             type="button"
@@ -193,18 +149,7 @@
             [title]="'CLUB_SESSIONS.BTN_DUPLICATE_SESSION' | translate"
             [attr.aria-label]="'CLUB_SESSIONS.BTN_DUPLICATE_SESSION' | translate"
           >
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              aria-hidden="true"
-            >
-              <rect x="9" y="9" width="13" height="13" rx="2" />
-              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-            </svg>
+            <svg appIcon="copy" width="14" height="14" stroke-width="2" aria-hidden="true"></svg>
           </button>
           <button
             type="button"
@@ -213,17 +158,7 @@
             [title]="'CLUB_SESSIONS.BTN_CANCEL_SESSION' | translate"
             [attr.aria-label]="'CLUB_SESSIONS.BTN_CANCEL_SESSION' | translate"
           >
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              aria-hidden="true"
-            >
-              <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" />
-            </svg>
+            <svg appIcon="trash" width="14" height="14" stroke-width="2" aria-hidden="true"></svg>
           </button>
         </div>
       }
@@ -254,17 +189,13 @@
       }
 
       <svg
-        class="sc-chevron"
+        appIcon="chevron-down"
         width="16"
         height="16"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
         stroke-width="2"
+        class="sc-chevron"
         aria-hidden="true"
-      >
-        <path d="m6 9 6 6 6-6" />
-      </svg>
+      ></svg>
     </div>
   </div>
 

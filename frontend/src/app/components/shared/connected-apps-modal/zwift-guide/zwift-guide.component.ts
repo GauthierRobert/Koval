@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
+import { IconComponent } from '../../icon/icon.component';
 
 /**
  * How to ride a Koval workout in Zwift. Zwift has no public API (third-party apps need its
@@ -8,7 +9,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 @Component({
   selector: 'app-zwift-guide',
   standalone: true,
-  imports: [TranslatePipe],
+  imports: [IconComponent, TranslatePipe],
   templateUrl: './zwift-guide.component.html',
   styleUrl: './zwift-guide.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

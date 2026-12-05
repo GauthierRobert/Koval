@@ -19,6 +19,8 @@ import { SportIconComponent } from '../sport-icon/sport-icon.component';
 import { SessionCardDetailsComponent } from './session-card-details/session-card-details.component';
 import { uiLocale } from '../../../utils/locale.util';
 
+import { IconComponent } from '../icon/icon.component';
+
 /**
  * One club session as an agenda row: time, identity, attendance and the join/leave action.
  * Clicking the row (or the chevron) expands description, workout, attendees and route.
@@ -26,7 +28,13 @@ import { uiLocale } from '../../../utils/locale.util';
 @Component({
   selector: 'app-session-card',
   standalone: true,
-  imports: [CommonModule, TranslatePipe, SportIconComponent, SessionCardDetailsComponent],
+  imports: [
+    IconComponent,
+    CommonModule,
+    TranslatePipe,
+    SportIconComponent,
+    SessionCardDetailsComponent,
+  ],
   templateUrl: './session-card.component.html',
   styleUrl: './session-card.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

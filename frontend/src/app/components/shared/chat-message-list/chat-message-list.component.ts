@@ -18,6 +18,8 @@ import { ScrollingModule as ExperimentalScrollingModule } from '@angular/cdk-exp
 import { ChatMessage, ChatRoomDetail, ChatRoomScope } from '../../../models/chat.models';
 import { isGroupStart, isNewDay, formatChatDate } from '../../../utils/chat-message.utils';
 
+import { IconComponent } from '../icon/icon.component';
+
 /**
  * Pure presentational component that renders a chat message list with composer.
  *
@@ -29,7 +31,14 @@ import { isGroupStart, isNewDay, formatChatDate } from '../../../utils/chat-mess
 @Component({
   selector: 'app-chat-message-list',
   standalone: true,
-  imports: [TranslatePipe, CommonModule, FormsModule, ScrollingModule, ExperimentalScrollingModule],
+  imports: [
+    IconComponent,
+    TranslatePipe,
+    CommonModule,
+    FormsModule,
+    ScrollingModule,
+    ExperimentalScrollingModule,
+  ],
   templateUrl: './chat-message-list.component.html',
   styleUrl: './chat-message-list.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

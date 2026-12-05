@@ -14,17 +14,7 @@
         <h4 class="d-label">{{ 'CLUB_SESSIONS.SECTION_LINKED_TRAININGS' | translate }}</h4>
         @if (isCoach && canLinkMore && !cancelled) {
           <button type="button" class="d-link-btn" (click)="linkTraining.emit($event)">
-            <svg
-              width="13"
-              height="13"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              aria-hidden="true"
-            >
-              <path d="M12 5v14M5 12h14" />
-            </svg>
+            <svg appIcon="plus" width="13" height="13" stroke-width="2" aria-hidden="true"></svg>
             {{ 'CLUB_SESSIONS.BTN_LINK_TRAINING' | translate }}
           </button>
         }
@@ -56,16 +46,12 @@
                   [attr.aria-label]="'CLUB_SESSIONS.UNLINK_TRAINING_ARIA' | translate"
                 >
                   <svg
+                    appIcon="close"
                     width="14"
                     height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
                     stroke-width="2"
                     aria-hidden="true"
-                  >
-                    <path d="M18 6 6 18M6 6l12 12" />
-                  </svg>
+                  ></svg>
                 </button>
               }
             </li>
@@ -101,8 +87,7 @@
       <ol class="d-people d-people--waiting">
         @for (name of waiting; track $index) {
           <li>
-            <span class="d-pos">{{ $index + 1 }}</span
-            >{{ name }}
+            <span class="d-pos">{{ $index + 1 }}</span>{{ name }}
           </li>
         }
       </ol>
@@ -148,16 +133,12 @@
           </ul>
           <button type="button" class="btn-ghost-neutral small" (click)="downloadGpx.emit($event)">
             <svg
+              appIcon="download"
               width="14"
               height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
               stroke-width="2"
               aria-hidden="true"
-            >
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
-            </svg>
+            ></svg>
             {{ 'CLUB_SESSIONS.BTN_DOWNLOAD_GPX' | translate }}
           </button>
         </div>

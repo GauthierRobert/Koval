@@ -1,0 +1,102 @@
+// ═══════════════════════════════════════════════════════════════
+// MAILLOT JAUNE — dress like you lead the Tour. Race-leader yellow
+// on fresh asphalt, the green points jersey for success, the red
+// polka dots of the King of the Mountains scattered in the
+// background. Serif headlines, like the morning paper.
+// ═══════════════════════════════════════════════════════════════
+
+[data-theme-pack='maillot-jaune'] {
+  --mj-yellow: #ffd400;
+  --mj-polka: rgba(215, 38, 30, 0.1);
+
+  --primary-color: var(--mj-yellow);
+  --secondary-color: oklch(0.68 0.17 150); // maillot vert
+  --success-color: oklch(0.72 0.17 150);
+  --danger-color: oklch(0.62 0.21 27); // polka-dot red
+  --info-color: oklch(0.7 0.12 240);
+  --info-text: oklch(0.76 0.11 240);
+
+  --accent-color: var(--mj-yellow);
+  --accent-color-2: #ffb300;
+  --accent-glow: rgba(255, 212, 0, 0.35);
+  --accent-glow-soft: rgba(255, 212, 0, 0.1);
+
+  --on-primary-color: #111111;
+  --on-accent-color: #111111;
+
+  // Asphalt
+  --bg-color: #111111;
+  --surface-color: #1a1a1a;
+  --surface-card: rgba(26, 26, 26, 0.94);
+  --sidebar-color: #151515;
+  --glass-bg: rgba(32, 32, 32, 0.92);
+  --surface-hover: rgba(255, 240, 180, 0.07);
+  --surface-elevated: rgba(255, 240, 180, 0.04);
+  --surface-raised: rgba(255, 240, 180, 0.03);
+
+  --text-color: #fbf7ea;
+  --text-muted: #b8b2a0;
+  --text-dim: #969080;
+
+  --border-color: rgba(255, 240, 180, 0.12);
+  --border-color-strong: rgba(255, 212, 0, 0.4);
+
+  --radius-sm: 3px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+
+  // Front page of the sports paper
+  --font-display: Georgia, 'Times New Roman', serif;
+  --weight-display: 700;
+  --tracking-display: -0.01em;
+  --btn-text-transform: uppercase;
+  --btn-letter-spacing: 0.05em;
+
+  --orb-opacity: 0.1;
+  --orb-1-color: var(--mj-yellow);
+  --orb-2-color: oklch(0.6 0.17 150);
+  --orb-3-color: oklch(0.55 0.2 27);
+
+  --mesh-stop-1: rgba(255, 212, 0, 0.1);
+  --mesh-stop-2: rgba(31, 166, 74, 0.07);
+  --mesh-stop-3: transparent;
+
+  --shadow-accent-glow: 0 4px 22px var(--accent-glow);
+
+  // King of the Mountains polka dots behind everything
+  body::before {
+    background:
+      radial-gradient(circle at 50% 50%, var(--mj-polka) 0 9px, transparent 10px) 0 0 / 56px 56px,
+      radial-gradient(circle at 50% 50%, var(--mj-polka) 0 9px, transparent 10px) 28px 28px / 56px
+        56px,
+      radial-gradient(ellipse 80% 60% at 20% -10%, var(--mesh-stop-1), transparent 60%),
+      radial-gradient(ellipse 60% 50% at 85% 110%, var(--mesh-stop-2), transparent 55%);
+  }
+
+  // Light variant — the yellow jersey itself
+  &[data-theme='light'] {
+    --mj-polka: rgba(215, 38, 30, 0.08);
+    --accent-color: #f2c200;
+
+    --bg-color: #fffbe8;
+    --surface-color: #fffef6;
+    --surface-card: rgba(255, 254, 246, 0.96);
+    --sidebar-color: #fff5cc;
+    --glass-bg: rgba(255, 254, 246, 0.92);
+    --surface-hover: rgba(60, 50, 0, 0.05);
+    --surface-elevated: rgba(60, 50, 0, 0.025);
+    --surface-raised: rgba(60, 50, 0, 0.02);
+
+    --text-color: #1a1702;
+    --text-muted: #57501f;
+    --text-dim: #6b6438;
+    --info-text: #2a5ea8;
+
+    --border-color: rgba(60, 50, 0, 0.12);
+    --border-color-strong: rgba(60, 50, 0, 0.28);
+
+    --mesh-stop-1: rgba(255, 212, 0, 0.22);
+    --mesh-stop-2: rgba(31, 166, 74, 0.06);
+  }
+}

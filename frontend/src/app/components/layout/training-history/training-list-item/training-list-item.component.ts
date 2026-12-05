@@ -23,6 +23,8 @@ import {
   TRAINING_TYPE_COLORS,
 } from '../../../../models/training.model';
 
+import { IconComponent } from '../../../shared/icon/icon.component';
+
 /** Max inline tags on a row; the surplus shows as "+N". */
 const MAX_INLINE_TAGS = 2;
 
@@ -30,7 +32,14 @@ const MAX_INLINE_TAGS = 2;
 @Component({
   selector: 'li[app-training-list-item]',
   standalone: true,
-  imports: [CommonModule, RouterLink, TranslatePipe, SportIconComponent, FavoriteStarComponent],
+  imports: [
+    IconComponent,
+    CommonModule,
+    RouterLink,
+    TranslatePipe,
+    SportIconComponent,
+    FavoriteStarComponent,
+  ],
   templateUrl: './training-list-item.component.html',
   styleUrl: './training-list-item.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

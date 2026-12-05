@@ -30,6 +30,8 @@ import { WorkoutSheetSummaryComponent } from '../workout-sheet/workout-sheet-sum
 import { WorkoutSheetChartComponent } from '../workout-sheet/workout-sheet-chart/workout-sheet-chart.component';
 import { WorkoutSheetSetsComponent } from '../workout-sheet/workout-sheet-sets/workout-sheet-sets.component';
 
+import { IconComponent } from '../icon/icon.component';
+
 interface TrainingState {
   training: Training | null;
   /** Sport-aware read model of the training; null while loading or on error. */
@@ -45,6 +47,7 @@ const LOADING_STATE: TrainingState = { training: null, sheet: null, loading: tru
   selector: 'app-workout-detail-modal',
   standalone: true,
   imports: [
+    IconComponent,
     CommonModule,
     TranslatePipe,
     RouterModule,
