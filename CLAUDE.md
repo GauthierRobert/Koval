@@ -19,7 +19,7 @@ Monorepo layout:
 - `backend/` — Spring Boot 4.2.0, Java 25, MongoDB, Spring AI 2.1.0 (Anthropic). Package root: `com.koval.trainingplannerbackend`.
 - `frontend/` — Angular 22 (standalone components, lazy routes), TypeScript 6.0, RxJS, Vitest, Playwright. Node 24 (pinned via Volta in `frontend/package.json`). i18n uses `@ngx-translate` 18: import the standalone `TranslatePipe` (there is no `TranslateModule`), and `TranslateService.currentLang` is a signal (use `getCurrentLang()` for a plain value).
 - `skills/` — End-user skill markdown bundles distributed alongside the MCP connector (NOT developer skills).
-- `openapi/` — Per-domain OpenAPI specs (auth, ai, clubs, coach, coros, garmin, goals, groups, notifications, pacing, races, schedule, sessions, strava, suunto, trainings, zones).
+- `openapi/` — Per-domain OpenAPI specs (auth, ai, clubs, coach, coros, garmin, goals, groups, notifications, pacing, plans, races, schedule, sessions, strava, suunto, trainings, zones).
 - `docs/` — Design notes (club gazette plan, local GCS setup).
 - `.claude/skills/` — Developer skills enforced when editing code in this repo (see "Required Skills" below).
 
@@ -127,7 +127,7 @@ services/        # ~50 services — feature services + utility services + cache 
 guards/          # authGuard, coachGuard
 interceptors/    # JWT, error, etc.
 models/          # TS interfaces shared across services
-utils/           # workout-notation parser, training math, parsers
+utils/           # training math, parsers
 ```
 
 App shell: `components/layout/app-nav/` renders the collapsible left sidebar on desktop and a header + bottom tab bar (sidebar as drawer) on mobile, plus the ⌘K/Ctrl+K command palette. **All destinations are declared once in `app-nav/nav-config.ts`** (`NAV_ITEMS`, `ACCOUNT_ITEMS`, `MOBILE_TAB_IDS`) — add new pages there, not in templates. Shell state (collapsed sidebar, folded groups, drawer, palette) lives in `services/shell-ui.service.ts`. Pages that need full height use `var(--app-content-height)`, never `calc(100vh - …)`.
@@ -175,7 +175,8 @@ The Claude Code plugin distribution lives in a separate repository ([`GauthierRo
 - Durations are **seconds**.
 - Sport types: `CYCLING`, `RUNNING`, `SWIMMING`, `BRICK` (multi-discipline). Polymorphic `Training` deserialization keyed on `sport`.
 - Zones are stored per-athlete per-sport in `ZoneSystem`s (default plus custom). `ZoneClassificationService` maps measured power/HR/pace to zone labels.
-- Workout notation parser (`workout-notation-parser.ts`) converts text like `4x(5min @ 105%, 3min @ 60%)` into `WorkoutElement[]`.
+- **Workout notation** (text such as `15min W - 3x(10min 95%) r2min - 10min C`) has a single parser, in the backend: `training/notation/` (`WorkoutNotationParser`, batch format `BatchNotationParser`, REST `/api/trainings/notation/*`) and `plan/notation/` (multi-week plan text, `/api/plans/notation`). The builder text editor, the import dialog (`components/shared/notation-import-modal/`) and the MCP tools (`McpNotationTools`: `previewNotation`, `importTrainingsFromNotation`, `createPlanFromNotation`) all call it. Watts/paces are converted to % with the athlete thresholds; heart-rate targets are not supported (no LTHR).
+- The notation is documented for users in `frontend/public/prompts/koval-*-prompt.md` (the "Copy AI prompt" button) and copied verbatim into the end-user skills `skills/koval-workout-text/` and `skills/koval-plan-text/`. When the grammar changes, update `NotationGrammar` (MCP descriptions), both prompts and their skill copies: `NotationDocsTest` fails if the copies differ or an example (```koval-workouts / ```koval-plan fences) stops parsing.
 
 ## Deployment
 
