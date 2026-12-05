@@ -110,3 +110,37 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+
+.sw-terrain {
+  height: 10px;
+  background: color-mix(in srgb, var(--an-elevation) 22%, transparent);
+}
+
+.terrain {
+  fill: color-mix(in srgb, var(--an-elevation) 14%, transparent);
+}
+
+/* Each axis takes the colour of its line, so the two scales are never confused. */
+.tick.axis-hr,
+.unit.axis-hr {
+  fill: color-mix(in srgb, var(--an-hr) 75%, var(--text-dim));
+}
+
+.tick.axis-out,
+.unit.axis-out {
+  fill: color-mix(in srgb, var(--an-power) 75%, var(--text-dim));
+}
+
+.unit {
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.terrain-note {
+  margin: var(--space-sm) 0 0;
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-sm);
+  background: var(--overlay-5);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}

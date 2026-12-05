@@ -102,8 +102,8 @@ export class DecouplingPanelComponent {
 
   readonly hrChange = computed(() => {
     const { first, second } = this.data();
-    const pct = ((second.hr - first.hr) / first.hr) * 100;
-    return { label: signed(pct, '%'), up: Math.round(pct) > 0 };
+    const bpm = second.hr - first.hr;
+    return { label: signed(bpm, ' bpm'), up: Math.round(bpm) > 0 };
   });
 }
 

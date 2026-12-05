@@ -27,6 +27,14 @@ export interface DriftPoint {
   hrPct: number;
 }
 
+/** Altitude at one moment, for the terrain drawn behind the drift chart. */
+export interface TerrainPoint {
+  /** Elapsed seconds. */
+  sec: number;
+  /** Altitude, m. */
+  alt: number;
+}
+
 export type DecouplingLevel = 'good' | 'moderate' | 'high';
 
 export interface DecouplingAnalysis {
@@ -42,7 +50,14 @@ export interface DecouplingAnalysis {
   splitSec: number;
   /** Elapsed second of the last steady record. */
   endSec: number;
+  /** First-half averages the drift points are relative to: W or m/s, and bpm. */
+  baseOutput: number;
+  baseHr: number;
   points: DriftPoint[];
+  /** Running only: the altitude profile when the file has one, else empty. */
+  terrain: TerrainPoint[];
+  /** Running only: climbing per km of the steady part, when the file has altitude. */
+  climbPerKm: number | null;
 }
 
 const MIN_STEADY_SEC = 20 * 60;
@@ -53,6 +68,15 @@ const DRIFT_POINTS = 24;
 const MIN_CHUNK_SEC = 2 * 60;
 const MAX_CHUNK_SEC = 5 * 60;
 const NP_WINDOW = 30;
+/** Terrain profile resolution (points over the whole session). */
+const TERRAIN_POINTS = 240;
+/** Altimeter noise ignored when adding up the climbing, m. */
+const CLIMB_HYSTERESIS_M = 3;
+/**
+ * Above this the run counts as hilly: speed is not grade-adjusted, so the pace follows the
+ * slopes. Same threshold the aerobic trend uses to leave runs out (AerobicTrendCalculator).
+ */
+export const HILLY_CLIMB_PER_KM = 15;
 
 export function decouplingLevel(pct: number): DecouplingLevel {
   if (pct < 5) return 'good';
@@ -105,7 +129,11 @@ export function computeDecouplingAnalysis(
     warmupSec: Math.round(warmupSec),
     splitSec: mid - t0,
     endSec: steady[steady.length - 1].timestamp - t0,
+    baseOutput,
+    baseHr: first.hr,
     points,
+    terrain: usePower ? [] : terrainProfile(records, t0),
+    climbPerKm: usePower ? null : climbPerKm(steady),
   };
 }
 
@@ -163,6 +191,41 @@ function driftPoints(
       hrPct: (hr / baseHr) * 100,
     };
   });
+}
+
+/** Altitude downsampled to about TERRAIN_POINTS points; empty without altitude data. */
+export function terrainProfile(records: FitRecord[], t0: number): TerrainPoint[] {
+  const withAlt = records.filter((r) => r.elevation != null && Number.isFinite(r.elevation));
+  if (withAlt.length < 2) return [];
+  const step = Math.max(1, Math.floor(withAlt.length / TERRAIN_POINTS));
+  const out: TerrainPoint[] = [];
+  for (let i = 0; i < withAlt.length; i += step) {
+    // Mean over the step, so a single altimeter spike does not draw a needle.
+    const slice = withAlt.slice(i, i + step);
+    const alt = slice.reduce((a, r) => a + (r.elevation as number), 0) / slice.length;
+    out.push({ sec: slice[Math.floor(slice.length / 2)].timestamp - t0, alt });
+  }
+  return out;
+}
+
+/** Ascent per km with a small hysteresis so altimeter noise does not add up; null if unknown. */
+export function climbPerKm(records: FitRecord[]): number | null {
+  const withAlt = records.filter((r) => r.elevation != null && Number.isFinite(r.elevation));
+  if (withAlt.length < 2) return null;
+  const km = (withAlt[withAlt.length - 1].distance - withAlt[0].distance) / 1000;
+  if (km < 1) return null;
+  let ref = withAlt[0].elevation as number;
+  let gain = 0;
+  for (const r of withAlt) {
+    const alt = r.elevation as number;
+    if (alt - ref >= CLIMB_HYSTERESIS_M) {
+      gain += alt - ref;
+      ref = alt;
+    } else if (ref - alt >= CLIMB_HYSTERESIS_M) {
+      ref = alt;
+    }
+  }
+  return Math.round((gain / km) * 10) / 10;
 }
 
 function half(slice: FitRecord[], usePower: boolean): DecouplingHalf | null {

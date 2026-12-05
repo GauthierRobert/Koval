@@ -8,23 +8,18 @@ import {
   viewChild,
 } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
-import { DecouplingAnalysis, DriftPoint } from '../analysis/decoupling';
-import {
-  formatAxisTime,
-  formatElapsed,
-  formatPaceValue,
-  niceTicks,
-  timeTicks,
-} from '../analysis/series';
+import { DecouplingAnalysis, DriftPoint, HILLY_CLIMB_PER_KM } from '../analysis/decoupling';
+import { formatElapsed, formatPaceValue } from '../analysis/series';
 import { elementWidth } from '../analysis/use-width';
+import { DRIFT_MARGIN, driftGeometry } from './drift-chart.geometry';
 
-const M = { top: 22, right: 12, bottom: 24, left: 40 };
 let nextId = 0;
 
 /**
- * Cardiac drift: output and heart rate across the steady part, each relative to its own
- * first-half average. Both start near 100 %; when the heart rate climbs while the output holds,
- * the shaded gap between the two lines is the drift.
+ * Cardiac drift: heart rate and output (power, or pace for runs) across the steady part. Each
+ * line is drawn relative to its own first-half average, so they meet on the reference line and
+ * the shaded gap between them is the drift; the axes read in bpm and W or min/km. Runs show the
+ * terrain behind, since speed is not grade-adjusted and follows the slopes.
  */
 @Component({
   selector: 'app-drift-chart',
@@ -34,17 +29,20 @@ let nextId = 0;
     <div class="drift-head">
       <h4 class="chart-title">{{ 'ANALYSIS.ENDURANCE.DRIFT_TITLE' | translate }}</h4>
       <ul class="legend">
+        <li><span class="sw sw-hr"></span>{{ 'ANALYSIS.ENDURANCE.LEGEND_HR' | translate }}</li>
         <li>
           <span class="sw sw-out"></span>
           {{
-            (data().usePower
-              ? 'ANALYSIS.ENDURANCE.LEGEND_POWER'
-              : 'ANALYSIS.ENDURANCE.LEGEND_SPEED'
-            ) | translate
+            (data().usePower ? 'ANALYSIS.ENDURANCE.LEGEND_POWER' : 'ANALYSIS.ENDURANCE.LEGEND_PACE')
+              | translate
           }}
         </li>
-        <li><span class="sw sw-hr"></span>{{ 'ANALYSIS.ENDURANCE.LEGEND_HR' | translate }}</li>
         <li><span class="sw sw-gap"></span>{{ 'ANALYSIS.ENDURANCE.LEGEND_GAP' | translate }}</li>
+        @if (geo()?.terrain) {
+          <li>
+            <span class="sw sw-terrain"></span>{{ 'ANALYSIS.ENDURANCE.LEGEND_TERRAIN' | translate }}
+          </li>
+        }
       </ul>
     </div>
     <div #box class="box" [style.height.px]="height()">
@@ -61,6 +59,9 @@ let nextId = 0;
             <clipPath [attr.id]="clipId + '-up'"><path [attr.d]="g.clipUp" /></clipPath>
             <clipPath [attr.id]="clipId + '-down'"><path [attr.d]="g.clipDown" /></clipPath>
           </defs>
+          @if (g.terrain) {
+            <path class="terrain" [attr.d]="g.terrain" />
+          }
           @if (g.warmupW > 0) {
             <rect
               class="warmup"
@@ -75,7 +76,7 @@ let nextId = 0;
               </text>
             }
           }
-          @for (t of g.yTicks; track t.v) {
+          @for (t of g.hrTicks; track t.label) {
             <line
               class="grid"
               [attr.x1]="m.left"
@@ -84,15 +85,29 @@ let nextId = 0;
               [attr.y2]="t.y"
             />
             <text
-              class="tick"
-              [attr.x]="m.left - 8"
+              class="tick axis-hr"
+              [attr.x]="m.left - 6"
               [attr.y]="t.y"
               text-anchor="end"
               dominant-baseline="middle"
             >
-              {{ t.v }}%
+              {{ t.label }}
             </text>
           }
+          @for (t of g.outTicks; track t.label) {
+            <text
+              class="tick axis-out"
+              [attr.x]="g.w - m.right + 6"
+              [attr.y]="t.y"
+              dominant-baseline="middle"
+            >
+              {{ t.label }}
+            </text>
+          }
+          <text class="unit axis-hr" [attr.x]="m.left - 6" y="10" text-anchor="end">bpm</text>
+          <text class="unit axis-out" [attr.x]="g.w - m.right + 6" y="10">
+            {{ data().usePower ? 'W' : '/km' }}
+          </text>
           @for (t of g.xTicks; track t.v) {
             <text class="tick" [attr.x]="t.x" [attr.y]="g.base + 16" text-anchor="middle">
               {{ t.label }}
@@ -139,20 +154,30 @@ let nextId = 0;
         @if (hoverGeo(); as h) {
           <div class="tip" [style.left.px]="h.x" [class.flip]="h.x > g.w * 0.6">
             <span class="tip-time">{{ h.time }}</span>
-            <span class="tip-row"><span class="sw sw-out"></span>{{ h.output }}</span>
             <span class="tip-row"><span class="sw sw-hr"></span>{{ h.hr }} bpm</span>
+            <span class="tip-row"><span class="sw sw-out"></span>{{ h.output }}</span>
             <span class="tip-sub">
-              {{ 'ANALYSIS.ENDURANCE.TIP_GAP' | translate: { gap: h.gap } }}
+              {{
+                (data().usePower
+                  ? 'ANALYSIS.ENDURANCE.TIP_GAP_POWER'
+                  : 'ANALYSIS.ENDURANCE.TIP_GAP_PACE'
+                ) | translate: { gap: h.gap }
+              }}
             </span>
           </div>
         }
       }
     </div>
+    @if (hillyClimb(); as climb) {
+      <p class="terrain-note" role="note">
+        {{ 'ANALYSIS.ENDURANCE.HILLY_NOTE' | translate: { climb: climb } }}
+      </p>
+    }
     <p class="hint">
       {{
         (data().usePower
           ? 'ANALYSIS.ENDURANCE.DRIFT_HINT_POWER'
-          : 'ANALYSIS.ENDURANCE.DRIFT_HINT_SPEED'
+          : 'ANALYSIS.ENDURANCE.DRIFT_HINT_PACE'
         ) | translate
       }}
     </p>
@@ -163,61 +188,20 @@ let nextId = 0;
 export class DriftChartComponent {
   readonly data = input.required<DecouplingAnalysis>();
 
-  readonly m = M;
+  readonly m = DRIFT_MARGIN;
   readonly clipId = `drift-clip-${nextId++}`;
   private readonly boxRef = viewChild<ElementRef<HTMLElement>>('box');
   private readonly width = elementWidth(() => this.boxRef());
-  readonly height = computed(() => (this.width() < 500 ? 190 : 230));
+  readonly height = computed(() => (this.width() < 500 ? 200 : 240));
   /** Index of the hovered point. */
   readonly hover = signal<number | null>(null);
 
-  readonly geo = computed(() => {
-    const d = this.data();
-    const pts = d.points;
-    const w = this.width();
-    if (w < 120 || pts.length < 2) return null;
-    const base = this.height() - M.bottom;
-    const plotW = w - M.left - M.right;
-    const end = Math.max(d.endSec, pts[pts.length - 1].sec);
+  readonly geo = computed(() => driftGeometry(this.data(), this.width(), this.height()));
 
-    const vals = pts.flatMap((p) => [p.outputPct, p.hrPct]);
-    const lo = Math.min(92, Math.floor(Math.min(...vals) - 2));
-    const hi = Math.max(108, Math.ceil(Math.max(...vals) + 2));
-    const x = (sec: number) => M.left + (sec / (end || 1)) * plotW;
-    const y = (v: number) => base - ((v - lo) / (hi - lo)) * (base - M.top);
-
-    const out = pts.map((p) => [x(p.sec), y(p.outputPct)] as const);
-    const hr = pts.map((p) => [x(p.sec), y(p.hrPct)] as const);
-    const path = (xy: readonly (readonly [number, number])[]) =>
-      xy.map(([px, py], i) => `${i ? 'L' : 'M'}${px.toFixed(1)},${py.toFixed(1)}`).join('');
-    const outLine = path(out);
-    const x0 = out[0][0];
-    const x1 = out[out.length - 1][0];
-    const back = [...out].reverse().map(([px, py]) => `L${px.toFixed(1)},${py.toFixed(1)}`);
-
-    return {
-      w,
-      base,
-      x,
-      y,
-      ref: y(100),
-      warmupW: x(d.warmupSec) - M.left,
-      splitX: x(d.splitSec),
-      outLine,
-      hrLine: path(hr),
-      // Region between the two lines; clipped above the output line it is drift, below it gain.
-      gap: `${path(hr)}${back.join('')}Z`,
-      clipUp: `${outLine}L${x1},${M.top - 1}L${x0},${M.top - 1}Z`,
-      clipDown: `${outLine}L${x1},${base}L${x0},${base}Z`,
-      yTicks: [...new Set([...niceTicks(lo, hi, 4), 100])]
-        .filter((v) => v > lo && v < hi)
-        .map((v) => ({ v, y: y(v) })),
-      xTicks: timeTicks(0, end, plotW, 64).map((v) => ({
-        v,
-        x: x(v),
-        label: formatAxisTime(v),
-      })),
-    };
+  /** Climbing per km when the run is hilly enough to blur the drift, else null. */
+  readonly hillyClimb = computed(() => {
+    const c = this.data().climbPerKm;
+    return c != null && c > HILLY_CLIMB_PER_KM ? Math.round(c) : null;
   });
 
   readonly hoverGeo = computed(() => {

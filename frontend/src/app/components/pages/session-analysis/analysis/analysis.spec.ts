@@ -11,7 +11,13 @@ import {
   smoothSeries,
   timeTicks,
 } from './series';
-import { computeDecouplingAnalysis, decouplingLevel, normalizedPower } from './decoupling';
+import {
+  climbPerKm,
+  computeDecouplingAnalysis,
+  decouplingLevel,
+  normalizedPower,
+  terrainProfile,
+} from './decoupling';
 import { categorize, findClimbs } from './climbs';
 import {
   computeCadenceDistribution,
@@ -106,6 +112,38 @@ describe('decoupling', () => {
     expect(last.hrPct - last.outputPct).toBeGreaterThan(first.hrPct - first.outputPct + 5);
     expect(d.splitSec).toBeGreaterThan(d.warmupSec);
     expect(d.endSec).toBe(3599);
+  });
+
+  it('gives runs their terrain and how hilly they are', () => {
+    const recs = ride(3600, (i) => ({
+      speed: 3.5,
+      distance: i * 3.5,
+      heartRate: 150,
+      elevation: 100 + 100 * Math.sin(i / 300),
+    }));
+    const d = computeDecouplingAnalysis(recs, 'RUNNING')!;
+    expect(d.terrain.length).toBeGreaterThan(100);
+    expect(d.climbPerKm).toBeGreaterThan(15);
+    expect(d.baseHr).toBeCloseTo(150);
+    expect(d.baseOutput).toBeCloseTo(3.5);
+    expect(
+      computeDecouplingAnalysis(
+        ride(3600, () => ({ power: 200, heartRate: 140 })),
+        'CYCLING',
+      )!.terrain,
+    ).toEqual([]);
+  });
+
+  it('ignores altimeter noise when adding up the climbing', () => {
+    const flat = ride(1200, (i) => ({ distance: i * 3, elevation: 50 + (i % 2) * 2 }));
+    expect(climbPerKm(flat)).toBe(0);
+    expect(climbPerKm(ride(1200, (i) => ({ distance: i * 3 })))).toBeNull();
+    expect(
+      terrainProfile(
+        ride(10, () => ({})),
+        1000,
+      ),
+    ).toEqual([]);
   });
 
   it('needs 20 minutes of steady data and a power meter on the bike', () => {
