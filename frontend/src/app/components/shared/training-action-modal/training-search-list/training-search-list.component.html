@@ -1,4 +1,4 @@
-<p class="hint">
+<p class="modal-hint">
   {{
     'TRAINING_ACTION.HINT_PICK_TRAINING'
       | translate
@@ -11,10 +11,13 @@
   }}
 </p>
 
-<div class="form-group">
+<div class="modal-field">
   <input
-    type="text"
+    type="search"
     class="search-input"
+    inputmode="search"
+    autocomplete="off"
+    enterkeyhint="search"
     [ngModel]="searchQuery"
     (ngModelChange)="onSearchChange($event)"
     [placeholder]="'TRAINING_ACTION.PLACEHOLDER_SEARCH' | translate"
@@ -24,11 +27,10 @@
 </div>
 
 @if (mode === 'session' && sessionAvailableGroups.length > 0) {
-  <div class="form-group">
-    <label class="field-label">{{ 'TRAINING_ACTION.LABEL_LINK_FOR_GROUP' | translate }}</label>
+  <div class="modal-field">
+    <label for="ta-link-group">{{ 'TRAINING_ACTION.LABEL_LINK_FOR_GROUP' | translate }}</label>
     <select
-      [attr.aria-label]="'TRAINING_ACTION.LABEL_LINK_FOR_GROUP' | translate"
-      class="field-select"
+      id="ta-link-group"
       [ngModel]="selectedGroupId"
       (ngModelChange)="onGroupChange($event)"
       [disabled]="loading"
@@ -44,12 +46,17 @@
 }
 
 @if (sports.length > 1) {
-  <div class="sport-filter" role="radiogroup" [attr.aria-label]="'BUILDER.FIELD_SPORT' | translate">
+  <div
+    class="ui-seg sport-filter"
+    role="radiogroup"
+    [attr.aria-label]="'BUILDER.FIELD_SPORT' | translate"
+  >
     <button
       type="button"
+      class="ui-seg__btn"
       role="radio"
       [attr.aria-checked]="!sportFilter"
-      [class.active]="!sportFilter"
+      [class.is-active]="!sportFilter"
       (click)="sportFilter = null"
     >
       {{ 'TRAINING_ACTION.FILTER_ALL_SPORTS' | translate }}
@@ -57,9 +64,10 @@
     @for (s of sports; track s) {
       <button
         type="button"
+        class="ui-seg__btn"
         role="radio"
         [attr.aria-checked]="sportFilter === s"
-        [class.active]="sportFilter === s"
+        [class.is-active]="sportFilter === s"
         (click)="sportFilter = s"
       >
         {{ 'SPORT.' + s | translate }}

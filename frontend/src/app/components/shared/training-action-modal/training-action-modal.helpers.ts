@@ -15,6 +15,16 @@ export function getModalTitle(mode: TrainingActionMode, translate: TranslateServ
   }
 }
 
+/** One-line context for the session being linked: "Cycling · Tue 18:00 · Group A". */
+export function getSessionSubtitle(
+  info: { scheduledAt?: string; sport?: string; clubGroupName?: string } | null,
+  translate: TranslateService,
+): string {
+  if (!info) return '';
+  const sport = info.sport ? translate.instant('SPORT.' + info.sport) : '';
+  return [sport, info.scheduledAt, info.clubGroupName].filter(Boolean).join(' · ');
+}
+
 export function getSubmitLabel(
   mode: TrainingActionMode,
   tab: 'ai' | 'select',

@@ -8,7 +8,6 @@ import {
   Output,
   SimpleChanges,
 } from '@angular/core';
-import { A11yModule } from '@angular/cdk/a11y';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -23,10 +22,11 @@ import { ClubSessionService } from '../../../services/club-session.service';
 import { ZoneService } from '../../../services/zone.service';
 import { ZoneSystem } from '../../../services/zone';
 import { TrainingService } from '../../../services/training.service';
-import { Training, TRAINING_TYPE_COLORS, TrainingType } from '../../../models/training.model';
-import { SPORT_BANNER_COLORS } from '../../../models/plan.model';
-import { BehaviorSubject, combineLatest, map, Observable } from 'rxjs';
-import { CloseOnEscapeDirective } from '../close-on-escape/close-on-escape.directive';
+import { Training } from '../../../models/training.model';
+import { BehaviorSubject } from 'rxjs';
+import { ModalShellComponent } from '../modal-shell/modal-shell.component';
+import { TrainingSearchListComponent } from '../training-action-modal/training-search-list/training-search-list.component';
+import { getSessionSubtitle } from '../training-action-modal/training-action-modal.helpers';
 
 interface ModalState {
   loading: boolean;
@@ -38,7 +38,13 @@ interface ModalState {
 @Component({
   selector: 'app-create-with-ai-modal',
   standalone: true,
-  imports: [A11yModule, CloseOnEscapeDirective, CommonModule, FormsModule, TranslatePipe],
+  imports: [
+    CommonModule,
+    FormsModule,
+    TranslatePipe,
+    ModalShellComponent,
+    TrainingSearchListComponent,
+  ],
   templateUrl: './create-with-ai-modal.component.html',
   styleUrl: './create-with-ai-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -47,7 +53,8 @@ export class CreateWithAiModalComponent implements OnChanges {
   @Input() isOpen = false;
   @Input() actionType: AIActionType = 'TRAINING_WITH_SESSION';
   @Input() context: ActionContext = {};
-  @Input() label = 'Create with AI';
+  /** Dialog title; defaults to the translated "Create with AI". */
+  @Input() label = '';
   @Input() sessionInfo: { scheduledAt?: string; sport?: string; clubGroupName?: string } | null =
     null;
 
@@ -79,19 +86,6 @@ export class CreateWithAiModalComponent implements OnChanges {
 
   private trainingsSubject = new BehaviorSubject<Training[]>([]);
   trainings$ = this.trainingsSubject.asObservable();
-  private searchQuerySubject = new BehaviorSubject<string>('');
-  filteredTrainings$: Observable<Training[]> = combineLatest([
-    this.trainingsSubject,
-    this.searchQuerySubject,
-  ]).pipe(
-    map(([trainings, query]) => {
-      if (!query.trim()) return trainings;
-      const q = query.toLowerCase();
-      return trainings.filter(
-        (t) => t.title?.toLowerCase().includes(q) || t.description?.toLowerCase().includes(q),
-      );
-    }),
-  );
 
   prompt = '';
   selectedGroupId = '';
@@ -111,6 +105,10 @@ export class CreateWithAiModalComponent implements OnChanges {
       default:
         return this.translate.instant('CREATE_WITH_AI.PLACEHOLDER_PROMPT_DEFAULT');
     }
+  }
+
+  get sessionSubtitle(): string {
+    return getSessionSubtitle(this.sessionInfo, this.translate);
   }
 
   get showSportSelector(): boolean {
@@ -168,7 +166,6 @@ export class CreateWithAiModalComponent implements OnChanges {
 
   onSearchQueryChange(query: string): void {
     this.searchQuery = query;
-    this.searchQuerySubject.next(query);
   }
 
   setMode(mode: 'ai' | 'select'): void {
@@ -249,20 +246,6 @@ export class CreateWithAiModalComponent implements OnChanges {
     this.closed.emit();
   }
 
-  sportColor(sport: string): { bg: string; border: string; text: string } {
-    return (
-      SPORT_BANNER_COLORS[sport] ?? {
-        bg: 'rgba(255,157,0,0.15)',
-        border: '#ff9d00',
-        text: '#ff9d00',
-      }
-    );
-  }
-
-  getTypeColor(type: string): string {
-    return TRAINING_TYPE_COLORS[type as TrainingType] || '#888';
-  }
-
   private patchState(patch: Partial<ModalState>): void {
     this.stateSubject.next({ ...this.stateSubject.value, ...patch });
   }
@@ -280,6 +263,5 @@ export class CreateWithAiModalComponent implements OnChanges {
     this.allZoneSystemsSubject.next([]);
     this.filteredZoneSystemsSubject.next([]);
     this.trainingsSubject.next([]);
-    this.searchQuerySubject.next('');
   }
 }
