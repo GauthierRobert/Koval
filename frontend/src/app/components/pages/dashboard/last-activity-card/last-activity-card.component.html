@@ -13,45 +13,42 @@
     </div>
 
     @if (chart$ | async; as chart) {
-      @if (chart.records.length > 0) {
-        <div class="la-chart">
-          <app-fit-timeseries-chart
-            [records]="chart.records"
-            [sportType]="chart.sportType"
-            [ftp]="chart.ftp"
-            [zoneBlocks]="chart.zoneBlocks"
-            [showToggles]="false"
-            [showXAxis]="false"
-            [compact]="true"
-            [showHR]="false"
-            [showCadence]="false"
-            [showDrift]="false"
-            [showElevation]="false"
-            [showSpeedWithPower]="false"
-          />
-        </div>
-      }
+      <div
+        class="la-chart"
+        role="img"
+        [attr.aria-label]="
+          (chart.showPrimary ? 'DASHBOARD.CHART_PRIMARY_LABEL' : 'DASHBOARD.CHART_HR_LABEL')
+            | translate
+        "
+      >
+        <app-fit-timeseries-chart
+          [records]="chart.records"
+          [sportType]="chart.sportType"
+          [ftp]="chart.ftp"
+          [zoneBlocks]="chart.zoneBlocks"
+          [showToggles]="false"
+          [showXAxis]="false"
+          [compact]="true"
+          [showPrimary]="chart.showPrimary"
+          [showHR]="chart.showHR"
+          [showCadence]="false"
+          [showDrift]="false"
+          [showElevation]="false"
+          [showSpeedWithPower]="false"
+        />
+      </div>
     }
 
     <dl class="la-stats">
-      <div>
-        <dt>{{ 'DASHBOARD.STATS_DURATION' | translate }}</dt>
-        <dd class="mono">{{ formatDuration(movingSeconds(fit)) }}</dd>
-      </div>
-      <div>
-        <dt>{{ 'DASHBOARD.STATS_DISTANCE' | translate }}</dt>
-        <dd class="mono">{{ formatFitDistance(fit) }}</dd>
-      </div>
-      @if (fit.avgPower) {
-        <div>
-          <dt>{{ 'DASHBOARD.STATS_AVG_POWER' | translate }}</dt>
-          <dd class="mono">{{ fit.avgPower | number: '1.0-0' }}<small> W</small></dd>
-        </div>
-      }
-      @if (fit.tss) {
-        <div>
-          <dt>{{ 'DASHBOARD.STATS_TSS' | translate }}</dt>
-          <dd class="mono">{{ fit.tss | number: '1.0-0' }}</dd>
+      @for (stat of stats$ | async; track stat.labelKey) {
+        <div class="la-stat">
+          <dt>{{ stat.labelKey | translate }}</dt>
+          <dd class="mono">
+            {{ stat.value }}
+            @if (stat.unit) {
+              <small>{{ stat.unit }}</small>
+            }
+          </dd>
         </div>
       }
     </dl>
