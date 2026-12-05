@@ -16,7 +16,7 @@ import { ZoneInterpolationService } from '../../../../services/zone-interpolatio
 import { SportType, ZoneBlock } from '../../../../services/zone';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import { FitTimeseriesChartComponent } from '../../session-analysis/fit-timeseries-chart/fit-timeseries-chart.component';
-import { formatTrainingDuration } from '../../../shared/format/format.utils';
+import { formatPaceWithUnit, formatTrainingDuration } from '../../../shared/format/format.utils';
 import { sportMeta } from '../../../../models/sport.registry';
 import { uiLocale } from '../../../../utils/locale.util';
 
@@ -25,6 +25,15 @@ interface ChartData {
   zoneBlocks: ZoneBlock[];
   sportType: SportType;
   ftp: number | null;
+  /** Main series (power / pace) has data; otherwise the chart falls back to heart rate. */
+  showPrimary: boolean;
+  showHR: boolean;
+}
+
+export interface ActivityStat {
+  labelKey: string;
+  value: string;
+  unit?: string;
 }
 
 const SMOOTH_FACTOR = 10;
@@ -74,9 +83,13 @@ export class LastActivityCardComponent {
     map(([session, records, user]) => {
       if (!session || !records.length) return null;
       const sport = this.resolveSport(session.sportType);
+      const showPrimary = hasPrimarySeries(records, sport);
+      const showHR = !showPrimary && records.some((r) => r.heartRate > 0);
+      if (!showPrimary && !showHR) return null;
       const ref = sportMeta(sport).resolveThreshold(user);
       const ftp = user?.ftp ?? null;
-      if (!ref) return { records, zoneBlocks: [] as ZoneBlock[], sportType: sport, ftp };
+      const base = { records, sportType: sport, ftp, showPrimary, showHR };
+      if (!ref || !showPrimary) return { ...base, zoneBlocks: [] as ZoneBlock[] };
       const zones = this.zoneCls.defaultZonesBySport[sport];
       const zoneBlocks = this.zoneInterp.computeZoneBlocks(
         records,
@@ -85,27 +98,16 @@ export class LastActivityCardComponent {
         sport,
         SMOOTH_FACTOR,
       );
-      return { records, zoneBlocks, sportType: sport, ftp };
+      return { ...base, zoneBlocks };
     }),
   );
 
-  formatDuration(s: number): string {
-    return formatTrainingDuration(s);
-  }
+  stats$: Observable<ActivityStat[]> = this.sessionSubject.pipe(
+    map((s) => (s ? buildActivityStats(s) : [])),
+  );
 
   formatDate(date: Date): string {
     return new Date(date).toLocaleDateString(uiLocale(), { month: 'short', day: 'numeric' });
-  }
-
-  movingSeconds(session: SavedSession): number {
-    return sessionMovingSeconds(session);
-  }
-
-  formatFitDistance(session: SavedSession): string {
-    const meters = sessionDistanceMeters(session);
-    if (meters <= 0) return '—';
-    if (session.sportType === 'SWIMMING') return `${Math.round(meters)}m`;
-    return `${(meters / 1000).toFixed(1)} km`;
   }
 
   sportColor(sport: string): string {
@@ -119,4 +121,57 @@ export class LastActivityCardComponent {
   private resolveSport(sport: SavedSession['sportType']): SportType {
     return sport === 'RUNNING' || sport === 'SWIMMING' ? sport : 'CYCLING';
   }
+}
+
+/** True when the chart's main panel would draw something: power for rides, speed otherwise. */
+function hasPrimarySeries(records: FitRecord[], sport: SportType): boolean {
+  if (sport === 'CYCLING') return records.some((r) => r.power > 0 || r.speed > 0);
+  return records.some((r) => r.speed > 0);
+}
+
+/** Headline numbers for the card, sport-aware; metrics the session lacks are left out. */
+export function buildActivityStats(s: SavedSession): ActivityStat[] {
+  const seconds = sessionMovingSeconds(s);
+  const meters = sessionDistanceMeters(s);
+  const stats: ActivityStat[] = [
+    { labelKey: 'DASHBOARD.STATS_DURATION', value: formatTrainingDuration(seconds) },
+  ];
+  if (meters > 0) {
+    stats.push(
+      s.sportType === 'SWIMMING'
+        ? { labelKey: 'DASHBOARD.STATS_DISTANCE', value: `${Math.round(meters)}`, unit: 'm' }
+        : { labelKey: 'DASHBOARD.STATS_DISTANCE', value: (meters / 1000).toFixed(1), unit: 'km' },
+    );
+  }
+  if (s.sportType === 'RUNNING' || s.sportType === 'SWIMMING') {
+    if (meters > 0 && seconds > 0) {
+      const per = s.sportType === 'SWIMMING' ? 100 : 1000;
+      const pace = formatPaceWithUnit((seconds / meters) * per, s.sportType);
+      const [value, unit] = pace.split('/');
+      stats.push({ labelKey: 'DASHBOARD.STATS_AVG_PACE', value, unit: `/${unit}` });
+    }
+  } else if (s.avgPower > 0) {
+    stats.push({
+      labelKey: 'DASHBOARD.STATS_AVG_POWER',
+      value: `${Math.round(s.avgPower)}`,
+      unit: 'W',
+    });
+  } else if (meters > 0 && seconds > 0) {
+    stats.push({
+      labelKey: 'DASHBOARD.STATS_AVG_SPEED',
+      value: ((meters / seconds) * 3.6).toFixed(1),
+      unit: 'km/h',
+    });
+  }
+  if (s.avgHR > 0) {
+    stats.push({
+      labelKey: 'DASHBOARD.STATS_AVG_HR',
+      value: `${Math.round(s.avgHR)}`,
+      unit: 'bpm',
+    });
+  }
+  if (s.tss) {
+    stats.push({ labelKey: 'DASHBOARD.STATS_TSS', value: `${Math.round(s.tss)}` });
+  }
+  return stats;
 }
