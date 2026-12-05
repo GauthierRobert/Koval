@@ -160,11 +160,12 @@
             @for (sys of vm.customSystems; track sys.id) {
               <app-threshold-field
                 [fieldId]="'ref-custom-' + sys.id"
-                [labelKey]="sys.referenceName || sys.name"
-                [unit]="sys.referenceUnit || ''"
+                [labelKey]="sys.label"
+                [unit]="sys.unit"
+                [kind]="sys.kind"
                 [compact]="true"
-                [value]="vm.draft.custom[sys.id!] ?? null"
-                (valueChange)="setCustom(sys.id!, $event)"
+                [value]="vm.draft.custom[sys.id] ?? null"
+                (valueChange)="setCustom(sys.id, $event)"
               />
             }
           </div>
@@ -173,7 +174,7 @@
         <p class="used-for">{{ 'THRESHOLDS.USED_FOR' | translate }}</p>
       </section>
 
-      <app-zones-panel [values]="vm.draft" [systems]="vm.systems" [sport]="vm.sport" />
+      <app-zones-panel [values]="vm.zoneValues" [systems]="vm.systems" [sport]="vm.sport" />
     </div>
   }
 </div>

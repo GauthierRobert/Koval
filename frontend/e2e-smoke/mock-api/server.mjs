@@ -61,7 +61,20 @@ route('POST', '/__mock/reset', (req) => {
 route('GET', '/api/auth/me', () => state.user);
 route('PUT', '/api/auth/me', (req) => Object.assign(state.user, req.body));
 route('PATCH', '/api/auth/me', (req) => Object.assign(state.user, req.body));
-route('PUT', '/api/auth/settings', (req) => Object.assign(state.user, req.body));
+// Like the backend: custom zone references are merged, a null value removes one.
+route('PUT', '/api/auth/settings', (req) => {
+  const { customZoneReferenceValues: custom, ...rest } = req.body ?? {};
+  Object.assign(state.user, rest);
+  const merged = { ...(state.user.customZoneReferenceValues ?? {}) };
+  for (const [id, value] of Object.entries(custom ?? {})) {
+    if (value == null) delete merged[id];
+    else merged[id] = value;
+  }
+  state.user.customZoneReferenceValues = merged;
+  state.lastSettings = req.body;
+  return state.user;
+});
+route('GET', '/__mock/last-settings', () => state.lastSettings ?? null);
 route('PATCH', '/api/auth/me/zone-reference', () => null);
 route('POST', '/api/auth/cgu/accept', () => ({ ...state.user, needsCguAcceptance: false }));
 route('POST', '/api/auth/onboarding', (req) => {

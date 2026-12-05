@@ -5,6 +5,7 @@ import {
   isDirty,
   parsePace,
   toSettings,
+  zoneValues,
 } from './threshold-draft';
 
 describe('parsePace', () => {
@@ -42,6 +43,17 @@ describe('draft', () => {
     expect(settings.ftp).toBeUndefined();
     expect(settings.functionalThresholdPace).toBeNull();
     expect(settings.customZoneReferenceValues).toEqual({ a: 50 });
+  });
+
+  it('sends a cleared custom reference as null so the backend removes it', () => {
+    const settings = toSettings({ ...draftFromUser(user), custom: { a: null, b: 300 } });
+    expect(settings.customZoneReferenceValues).toEqual({ a: null, b: 300 });
+  });
+
+  it('exposes the custom references to the zones panel under their saved name', () => {
+    const values = zoneValues({ ...draftFromUser(user), custom: { a: 61 } });
+    expect(values.customZoneReferenceValues).toEqual({ a: 61 });
+    expect(values.ftp).toBe(280);
   });
 });
 

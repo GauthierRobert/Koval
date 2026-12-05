@@ -1,6 +1,7 @@
 package com.koval.trainingplannerbackend.auth;
 
 import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
+import com.koval.trainingplannerbackend.config.exceptions.ValidationException;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
@@ -9,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 @Service
 public class UserService {
@@ -168,6 +170,32 @@ public class UserService {
         return previous;
     }
 
+    /** Mongo map keys must not contain '.' or start with '$'; zone system ids never do. */
+    private static final Pattern CUSTOM_REFERENCE_KEY =
+            Pattern.compile("[A-Za-z0-9_-]{1,64}");
+
+    /**
+     * Merges custom zone reference values into the user's: a {@code null} value clears that
+     * entry, a positive value sets it. Keys are zone system ids.
+     *
+     * @throws ValidationException on an unsafe key or a value that is not positive
+     */
+    private static void mergeCustomZoneReferences(User user, Map<String, Integer> values) {
+        values.forEach((key, value) -> {
+            if (key == null || !CUSTOM_REFERENCE_KEY.matcher(key).matches()) {
+                throw new ValidationException("Invalid custom zone reference key", "CUSTOM_REFERENCE_KEY_INVALID");
+            }
+            if (value != null && value <= 0) {
+                throw new ValidationException("Custom zone reference values must be positive",
+                        "CUSTOM_REFERENCE_VALUE_INVALID");
+            }
+        });
+        values.forEach((key, value) -> {
+            if (value == null) user.getCustomZoneReferenceValues().remove(key);
+            else user.getCustomZoneReferenceValues().put(key, value);
+        });
+    }
+
     public User updateSettings(String userId, Integer ftp, Integer weightKg, Integer functionalThresholdPace,
             Integer criticalSwimSpeed, Integer pace5k, Integer pace10k,
             Integer paceHalfMarathon, Integer paceMarathon,
@@ -194,7 +222,7 @@ public class UserService {
         user.setPower12MinW(power12MinW);
         applyCriticalPowerModel(user, power3MinW, power12MinW);
         if (customZoneReferenceValues != null) {
-            user.getCustomZoneReferenceValues().putAll(customZoneReferenceValues);
+            mergeCustomZoneReferences(user, customZoneReferenceValues);
         }
         user.setAiPrePrompt(aiPrePrompt);
         if (aiPrePromptEnabled != null) {

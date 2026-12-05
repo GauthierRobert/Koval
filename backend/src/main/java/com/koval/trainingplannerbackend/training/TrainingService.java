@@ -18,6 +18,7 @@ import com.koval.trainingplannerbackend.integration.zwift.ZwiftWorkoutService;
 import com.koval.trainingplannerbackend.training.metrics.TrainingMetricsService;
 import com.koval.trainingplannerbackend.training.model.Training;
 import com.koval.trainingplannerbackend.training.zone.ZoneSystem;
+import com.koval.trainingplannerbackend.training.zone.ZoneSystemService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -54,6 +55,7 @@ public class TrainingService {
     private final WorkoutBlockStandardizer blockStandardizer;
     private final GroupRepository groupRepository;
     private final ClubGroupRepository clubGroupRepository;
+    private final ZoneSystemService zoneSystemService;
 
     public TrainingService(TrainingRepository trainingRepository,
                            TrainingMetricsService metricsService,
@@ -64,7 +66,8 @@ public class TrainingService {
                            ObjectMapper objectMapper,
                            WorkoutBlockStandardizer blockStandardizer,
                            GroupRepository groupRepository,
-                           ClubGroupRepository clubGroupRepository) {
+                           ClubGroupRepository clubGroupRepository,
+                           ZoneSystemService zoneSystemService) {
         this.trainingRepository = trainingRepository;
         this.metricsService = metricsService;
         this.membershipRepository = membershipRepository;
@@ -75,6 +78,7 @@ public class TrainingService {
         this.blockStandardizer = blockStandardizer;
         this.groupRepository = groupRepository;
         this.clubGroupRepository = clubGroupRepository;
+        this.zoneSystemService = zoneSystemService;
     }
 
     /**
@@ -110,6 +114,7 @@ public class TrainingService {
         training.setId(null);
         training.setCreatedBy(userId);
         training.setCreatedAt(LocalDateTime.now());
+        training.setZoneSystemId(zoneSystemService.checkAttachableZoneSystemId(training.getZoneSystemId(), userId));
         resetNolioState(training);
         training.setClubIds(ofNullable(training.getClubIds()).orElseGet(ArrayList::new));
         training.setClubGroupIds(ofNullable(training.getClubGroupIds()).orElseGet(ArrayList::new));
@@ -148,6 +153,12 @@ public class TrainingService {
                 ofNullable(updates.getClubGroupIds()).orElse(training.getClubGroupIds()),
                 ofNullable(updates.getGroupIds()).orElse(training.getGroupIds()),
                 actorId);
+        if (updates.getZoneSystemId() != null
+                && !updates.getZoneSystemId().equals(training.getZoneSystemId())) {
+            // Never store a null here: applyPartialUpdates treats null as "unchanged".
+            String checked = zoneSystemService.checkAttachableZoneSystemId(updates.getZoneSystemId(), actorId);
+            updates.setZoneSystemId(checked != null ? checked : "");
+        }
         applyPartialUpdates(training, updates);
 
         metricsService.calculateTrainingMetrics(training, training.getCreatedBy());

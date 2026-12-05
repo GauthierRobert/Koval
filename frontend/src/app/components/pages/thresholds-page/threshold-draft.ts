@@ -1,4 +1,5 @@
 import { User } from '../../../models/user.model';
+import { ReferenceValues } from '../../shared/zones-panel/zone-range.utils';
 
 /** Every reference value edited on the thresholds page. Paces are seconds per km (100 m for CSS). */
 export const POWER_KEYS = ['ftp', 'weightKg', 'vo2maxPower', 'power3MinW', 'power12MinW'] as const;
@@ -36,16 +37,20 @@ export function isDirty(draft: ThresholdDraft, user: Partial<User> | null): bool
 /**
  * The settings payload. Power values left empty are not sent (the backend keeps them); paces
  * left empty are sent as null, which clears them, as the earlier reference values page did.
+ * Custom references are sent as edited: a cleared one goes as null, which removes it.
  */
 export function toSettings(draft: ThresholdDraft): Partial<User> {
   const settings: Record<string, unknown> = {};
   for (const key of POWER_KEYS) settings[key] = draft[key] ?? undefined;
   for (const key of PACE_KEYS) settings[key] = draft[key];
-  const custom = Object.fromEntries(
-    Object.entries(draft.custom).filter((e): e is [string, number] => e[1] != null),
-  );
+  const custom = Object.fromEntries(Object.entries(draft.custom).map(([id, v]) => [id, v ?? null]));
   if (Object.keys(custom).length) settings['customZoneReferenceValues'] = custom;
   return settings as Partial<User>;
+}
+
+/** The values the zones panel computes ranges from: the draft, custom references included. */
+export function zoneValues(draft: ThresholdDraft): ReferenceValues {
+  return { ...draft, customZoneReferenceValues: draft.custom };
 }
 
 /**
