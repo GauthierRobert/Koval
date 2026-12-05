@@ -42,11 +42,13 @@ const TERRAIN_THRESHOLD = 2;
 /** Gradients are smoothed over ±300 m so GPS noise does not split a section; short bumps merge later. */
 const SMOOTHING_HALF_WINDOW_M = 300;
 const STEEP_GRADIENT = 5;
+/** Gradient gap (%) under which both neighbours count as equally close to a short span. */
+const GRADIENT_TIE = 0.5;
 
 /** Shortest section per detail level: shorter stretches merge into the longer neighbour. */
 const MIN_SECTION_M: Record<PacingSport, Record<PlanDetail, number>> = {
-  BIKE: { coarse: 5000, normal: 2000, fine: 1000 },
-  RUN: { coarse: 3000, normal: 1000, fine: 500 },
+  BIKE: { coarse: 2000, normal: 1000, fine: 500 },
+  RUN: { coarse: 1000, normal: 500, fine: 250 },
 };
 
 interface Span {
@@ -132,9 +134,7 @@ function mergeShortSpans(spans: Span[], segments: PacingSegment[], minLength: nu
     if (shortest < 0 || spans.length === 1) return spans;
 
     const span = spans[shortest];
-    const prev = spans[shortest - 1];
-    const next = spans[shortest + 1];
-    const target = !prev ? next : !next ? prev : length(prev) >= length(next) ? prev : next;
+    const target = mergeTarget(span, spans[shortest - 1], spans[shortest + 1], segments, length);
     target.start = Math.min(target.start, span.start);
     target.end = Math.max(target.end, span.end);
     spans.splice(shortest, 1);
@@ -145,6 +145,39 @@ function mergeShortSpans(spans: Span[], segments: PacingSegment[], minLength: nu
       }
     }
   }
+}
+
+/**
+ * The neighbour a short span joins: the one whose real (unsmoothed) mean gradient is closest, so the
+ * dip just past a summit joins the flat or descent after it instead of the climb, and the plan never
+ * tells the rider to hold climbing power downhill. On a tie (a bump between two flats) the longer
+ * neighbour wins.
+ */
+function mergeTarget(
+  span: Span,
+  prev: Span | undefined,
+  next: Span | undefined,
+  segments: PacingSegment[],
+  length: (s: Span) => number,
+): Span {
+  if (!prev) return next!;
+  if (!next) return prev;
+  const own = meanGradient(segments, span);
+  const toPrev = Math.abs(meanGradient(segments, prev) - own);
+  const toNext = Math.abs(meanGradient(segments, next) - own);
+  if (Math.abs(toPrev - toNext) > GRADIENT_TIE) return toPrev < toNext ? prev : next;
+  return length(prev) >= length(next) ? prev : next;
+}
+
+function meanGradient(segments: PacingSegment[], span: Span): number {
+  let weighted = 0;
+  let length = 0;
+  for (let i = span.start; i <= span.end; i++) {
+    const len = segments[i].endDistance - segments[i].startDistance;
+    weighted += segments[i].gradient * len;
+    length += len;
+  }
+  return length > 0 ? weighted / length : 0;
 }
 
 function cumulativeTimes(segments: PacingSegment[]): number[] {
