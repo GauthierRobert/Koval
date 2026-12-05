@@ -2,7 +2,7 @@ spring:
   main:
     log-startup-info: true
     # Scale to zero: create beans on first use so a cold start only builds what serves requests.
-    # @Scheduled / @RabbitListener beans stay eager (config/startup/LazyInitializationConfig).
+    # @Scheduled / @RabbitListener beans are created after ready (config/startup/DeferredBeanInitializer).
     lazy-initialization: ${LAZY_INITIALIZATION:true}
   mongodb:
     uri: ${MONGODB_URI}

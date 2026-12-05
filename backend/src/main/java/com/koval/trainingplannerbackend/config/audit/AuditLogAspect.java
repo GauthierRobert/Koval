@@ -30,7 +30,8 @@ public class AuditLogAspect {
         this.auditEntryWriter = auditEntryWriter;
     }
 
-    @Around("@annotation(auditLog)")
+    // within(...) lets the proxy creator skip framework beans without matching each of their methods.
+    @Around("within(com.koval.trainingplannerbackend..*) && @annotation(auditLog)")
     public Object logAudit(ProceedingJoinPoint joinPoint, AuditLog auditLog) throws Throwable {
         String userId;
         try {

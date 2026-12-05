@@ -13,7 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * Prod starts the context with {@code spring.main.lazy-initialization=true}: the app must still
- * serve requests and keep its scheduled beans eager.
+ * serve requests, and its scheduled beans are created after ready (inline in tests).
  */
 @TestPropertySource(properties = "spring.main.lazy-initialization=true")
 class LazyStartupIntegrationTest extends BaseIntegrationTest {
@@ -22,9 +22,9 @@ class LazyStartupIntegrationTest extends BaseIntegrationTest {
     private ConfigurableListableBeanFactory beanFactory;
 
     @Test
-    void lazyContext_keepsScheduledBeansEagerAndServesRequests() throws Exception {
+    void lazyContext_createsScheduledBeansAfterReadyAndServesRequests() throws Exception {
         String scheduledBean = beanFactory.getBeanNamesForType(ClubFeedSseBroadcaster.class)[0];
-        assertThat(beanFactory.getBeanDefinition(scheduledBean).isLazyInit()).isFalse();
+        assertThat(beanFactory.getBeanDefinition(scheduledBean).isLazyInit()).isTrue();
         assertThat(beanFactory.containsSingleton(scheduledBean)).isTrue();
 
         String token = loginUser("lazy-user", "Lazy", "ATHLETE");
