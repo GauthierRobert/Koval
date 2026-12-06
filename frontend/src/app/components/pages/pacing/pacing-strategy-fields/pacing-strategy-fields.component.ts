@@ -1,14 +1,19 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
-import { AthleteProfile } from '../../../../services/pacing.service';
+import { AthleteProfile, PacingContext } from '../../../../services/pacing.service';
+import { compassPoint, parseWindDirection } from '../../../../utils/wind.util';
+import { WindArrowComponent } from '../../../shared/wind-arrow/wind-arrow.component';
 import {
+  fatigueResistanceHint,
   formatMinSec,
   needsBike,
   needsRun,
   needsSwim,
   targetPaceSec,
   targetPowerWatts,
+  windDirectionHint,
+  windHint,
 } from '../pacing-page.helpers';
 
 type Nutrition = NonNullable<AthleteProfile['nutritionPreference']>;
@@ -25,7 +30,7 @@ const POWER_GUIDE = [
 @Component({
   selector: 'app-pacing-strategy-fields',
   standalone: true,
-  imports: [FormsModule, TranslatePipe],
+  imports: [FormsModule, TranslatePipe, WindArrowComponent],
   templateUrl: './pacing-strategy-fields.component.html',
   styleUrls: ['../pacing-fields.css', './pacing-strategy-fields.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -36,6 +41,8 @@ export class PacingStrategyFieldsComponent {
   @Input() targetPowerPct: number | null = null;
   @Input() targetPacePct: number | null = null;
   @Input() idPrefix = 'pacing';
+  /** Where the fatigue-resistance and wind defaults come from (shown as hints). */
+  @Input() context: PacingContext | null = null;
 
   @Output() profileChange = new EventEmitter<AthleteProfile>();
   @Output() targetPowerPctChange = new EventEmitter<number | null>();
@@ -49,9 +56,36 @@ export class PacingStrategyFieldsComponent {
   readonly targetPaceSec = targetPaceSec;
   readonly nutritionOptions: Nutrition[] = ['MIXED', 'GELS', 'DRINK', 'SOLID'];
   readonly powerGuide = POWER_GUIDE;
+  readonly fatigueResistanceHint = fatigueResistanceHint;
+  readonly windHint = windHint;
+  readonly windDirectionHint = windDirectionHint;
+  readonly compassPoint = compassPoint;
 
   patch(change: Partial<AthleteProfile>): void {
     this.profileChange.emit({ ...this.profile, ...change });
+  }
+
+  /** Fatigue resistance shown as 0–100 in the form, stored as 0–1. */
+  fatiguePct(): number | null {
+    const fr = this.profile.fatigueResistance;
+    return fr == null ? null : Math.round(fr * 100);
+  }
+
+  setFatiguePct(value: number | string | null): void {
+    const n = Number(value);
+    if (value === null || value === '' || !Number.isFinite(n)) return;
+    this.patch({ fatigueResistance: Math.min(100, Math.max(0, n)) / 100 });
+  }
+
+  setWind(value: number | string | null): void {
+    const n = Number(value);
+    const valid = value !== null && value !== '' && Number.isFinite(n) && n >= 0;
+    this.patch({ windSpeedKmh: valid ? Math.min(n, 120) : undefined });
+  }
+
+  /** Direction the wind blows FROM (0–360°); empty = any direction (equivalent-headwind model). */
+  setWindDirection(value: number | string | null): void {
+    this.patch({ windDirectionDeg: parseWindDirection(value) });
   }
 
   pct(value: number | string | null): number | null {

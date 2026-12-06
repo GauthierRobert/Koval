@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
-import { AthleteProfile } from '../../../../services/pacing.service';
+import { AthleteProfile, PacingContext } from '../../../../services/pacing.service';
 import { Race } from '../../../../services/race.service';
 import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
 import { GpxUploadZoneComponent } from '../gpx-upload-zone/gpx-upload-zone.component';
@@ -39,6 +39,7 @@ export class PacingSettingsModalComponent {
   @Input() loading = false;
   @Input() blockedReason: string | null = null;
   @Input() error: string | null = null;
+  @Input() context: PacingContext | null = null;
 
   @Output() closed = new EventEmitter<void>();
   @Output() regenerate = new EventEmitter<void>();

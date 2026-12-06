@@ -34,6 +34,8 @@ export interface TerrainSection {
   paceFast?: number;
   paceSlow?: number;
   meanSpeedKmh: number;
+  /** Bike: distance-weighted head (+) / tail (-) wind over the section (km/h), when wind was modelled. */
+  headwindKmh?: number;
   feeds: SectionFeed[];
 }
 
@@ -198,6 +200,8 @@ function summarize(
   let weightedPower = 0;
   let gain = 0;
   let loss = 0;
+  let windDistance = 0;
+  let weightedWind = 0;
   const powers: number[] = [];
   const paces: number[] = [];
   const feeds: SectionFeed[] = [];
@@ -207,6 +211,10 @@ function summarize(
     distance += len;
     weightedGradient += seg.gradient * len;
     time += seg.estimatedSegmentTime;
+    if (seg.headwindKmh != null) {
+      windDistance += len;
+      weightedWind += seg.headwindKmh * len;
+    }
     if (seg.targetPower != null) {
       weightedPower += seg.targetPower * seg.estimatedSegmentTime;
       powers.push(seg.targetPower);
@@ -245,6 +253,7 @@ function summarize(
     section.powerLow = percentile(powers, 0.1);
     section.powerHigh = percentile(powers, 0.9);
   }
+  if (windDistance > 0) section.headwindKmh = Math.round((weightedWind / windDistance) * 10) / 10;
   if (paces.length && distance > 0) {
     section.paceSecPerKm = time / (distance / 1000);
     section.paceFast = percentile(paces, 0.1);

@@ -40,6 +40,16 @@ describe('buildTerrainSections', () => {
     [4000, 0.5],
   ]);
 
+  it('averages the head/tail wind over each section, by distance', () => {
+    const windy = course([[4000, 0]], 200, (i) => ({
+      targetPower: 200,
+      headwindKmh: i < 10 ? 10 : -6,
+    }));
+    const [only] = buildTerrainSections(windy, 'BIKE', 'coarse');
+    expect(only.headwindKmh).toBe(2);
+    expect(buildTerrainSections(hilly, 'BIKE', 'normal')[0].headwindKmh).toBeUndefined();
+  });
+
   it('splits the course where the terrain changes', () => {
     const sections = buildTerrainSections(hilly, 'BIKE', 'normal');
     expect(sections.map((s) => s.kind)).toEqual(['rolling', 'climb', 'descent', 'rolling']);

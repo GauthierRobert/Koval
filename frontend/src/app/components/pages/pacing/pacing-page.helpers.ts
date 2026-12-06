@@ -2,6 +2,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { Race } from '../../../services/race.service';
 import {
   AthleteProfile,
+  PacingContext,
   PacingPlanResponse,
   PacingSegment,
   RouteCoordinate,
@@ -46,6 +47,68 @@ export function withTargets(
     targetPowerWatts: targetPowerWatts(profile.ftp, powerPct) ?? undefined,
     targetPaceSecPerKm: targetPaceSec(profile.thresholdPaceSec, pacePct) ?? undefined,
   };
+}
+
+/** A translation key with its parameters. */
+export interface HintKey {
+  key: string;
+  params?: Record<string, string | number>;
+}
+
+/** Explains where the fatigue-resistance default comes from. */
+export function fatigueResistanceHint(context: PacingContext | null): HintKey {
+  if (context?.fatigueResistanceSource === 'FRI' && context.fri != null) {
+    return {
+      key: 'PACING.HINT_FATIGUE_FROM_FRI',
+      params: { fri: context.fri.toFixed(2) },
+    };
+  }
+  return { key: 'PACING.HINT_FATIGUE_DEFAULT' };
+}
+
+/** Explains the race-day wind default. */
+export function windHint(context: PacingContext | null): HintKey {
+  if (context?.windSource === 'FORECAST' && context.windSpeedKmh != null) {
+    return { key: 'PACING.HINT_WIND_FORECAST', params: { kmh: Math.round(context.windSpeedKmh) } };
+  }
+  if (context?.windSource === 'UNAVAILABLE') return { key: 'PACING.HINT_WIND_UNAVAILABLE' };
+  return { key: 'PACING.HINT_WIND_CALM' };
+}
+
+/** Explains the race-day wind direction default. */
+export function windDirectionHint(context: PacingContext | null): HintKey {
+  if (context?.windSource === 'FORECAST' && context.windDirectionDeg != null) {
+    return {
+      key: 'PACING.HINT_WIND_DIRECTION_FORECAST',
+      params: { deg: Math.round(context.windDirectionDeg) },
+    };
+  }
+  return { key: 'PACING.HINT_WIND_DIRECTION_ANY' };
+}
+
+/**
+ * Applies the context defaults to the form profile without overriding what the athlete typed:
+ * each value is only filled while the field is still empty.
+ */
+export function applyContextDefaults(
+  profile: AthleteProfile,
+  context: PacingContext,
+): AthleteProfile {
+  const next = { ...profile };
+  if (next.fatigueResistance == null) next.fatigueResistance = context.fatigueResistance;
+  if (
+    next.windSpeedKmh == null &&
+    context.windSource === 'FORECAST' &&
+    context.windSpeedKmh != null
+  )
+    next.windSpeedKmh = Math.round(context.windSpeedKmh);
+  if (
+    next.windDirectionDeg == null &&
+    context.windSource === 'FORECAST' &&
+    context.windDirectionDeg != null
+  )
+    next.windDirectionDeg = Math.round(context.windDirectionDeg) % 360;
+  return next;
 }
 
 export interface GenerateBlockedInput {

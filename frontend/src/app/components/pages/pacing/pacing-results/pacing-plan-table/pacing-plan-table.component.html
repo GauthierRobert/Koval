@@ -60,6 +60,11 @@
                 <span>{{ 'PACING.RESULTS.FUEL_LINE' | translate: { where: r.feeds } }}</span>
               </div>
             }
+            @if (r.wind; as w) {
+              <div class="wind-line" [class]="'wind-line wind-' + w.effect" data-testid="plan-wind">
+                {{ 'PACING.RESULTS.WIND_' + w.effect.toUpperCase() | translate: { kmh: w.kmh } }}
+              </div>
+            }
           </td>
           <td class="muted nowrap col-optional">{{ r.range }}</td>
           <td class="num nowrap">

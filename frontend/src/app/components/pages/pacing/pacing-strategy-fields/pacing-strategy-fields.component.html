@@ -82,6 +82,72 @@
     </div>
   }
 
+  @if (needsBike(discipline) || needsRun(discipline)) {
+    <div class="field">
+      <label [for]="idPrefix + '-fatigue'">{{
+        'PACING.FIELD_FATIGUE_RESISTANCE_LABEL' | translate
+      }}</label>
+      <input
+        [id]="idPrefix + '-fatigue'"
+        type="number"
+        inputmode="numeric"
+        min="0"
+        max="100"
+        step="5"
+        [ngModel]="fatiguePct()"
+        (ngModelChange)="setFatiguePct($event)"
+      />
+      @let fh = fatigueResistanceHint(context);
+      <span class="field-hint">{{ fh.key | translate: fh.params }}</span>
+    </div>
+  }
+  @if (needsBike(discipline)) {
+    <div class="field">
+      <label [for]="idPrefix + '-wind'">{{ 'PACING.FIELD_WIND_LABEL' | translate }}</label>
+      <input
+        [id]="idPrefix + '-wind'"
+        type="number"
+        inputmode="numeric"
+        min="0"
+        max="120"
+        placeholder="0"
+        [ngModel]="profile.windSpeedKmh"
+        (ngModelChange)="setWind($event)"
+      />
+      @let wh = windHint(context);
+      <span class="field-hint">{{ wh.key | translate: wh.params }}</span>
+    </div>
+    <div class="field">
+      <label [for]="idPrefix + '-wind-dir'">{{
+        'PACING.FIELD_WIND_DIRECTION_LABEL' | translate
+      }}</label>
+      <input
+        [id]="idPrefix + '-wind-dir'"
+        type="number"
+        inputmode="numeric"
+        min="0"
+        max="360"
+        step="5"
+        [placeholder]="'PACING.FIELD_WIND_DIRECTION_PLACEHOLDER' | translate"
+        [ngModel]="profile.windDirectionDeg"
+        (ngModelChange)="setWindDirection($event)"
+      />
+      @if (typeof profile.windDirectionDeg === 'number') {
+        <span class="field-hint is-computed wind-dir-hint">
+          <app-wind-arrow [fromDeg]="profile.windDirectionDeg" />
+          {{
+            'PACING.HINT_WIND_DIRECTION_FROM'
+              | translate
+                : { from: ('COMMON.COMPASS_' + compassPoint(profile.windDirectionDeg) | translate) }
+          }}
+        </span>
+      } @else {
+        @let wdh = windDirectionHint(context);
+        <span class="field-hint">{{ wdh.key | translate: wdh.params }}</span>
+      }
+    </div>
+  }
+
   <div class="field field--wide">
     <span class="field-label" [id]="idPrefix + '-nutrition'">{{
       'PACING.FIELD_NUTRITION_LABEL' | translate

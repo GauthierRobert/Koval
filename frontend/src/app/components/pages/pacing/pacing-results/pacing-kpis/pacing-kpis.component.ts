@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { TranslatePipe } from '@ngx-translate/core';
 import { PacingPlanResponse, PacingSegment } from '../../../../../services/pacing.service';
 import { formatPacingClock } from '../pacing-results.format';
+import { windEffect } from '../../../../../utils/wind.util';
 
 interface Kpi {
   labelKey: string;
@@ -102,6 +103,8 @@ export class PacingKpisComponent {
       sub: summary.nutritionPlan,
     });
     kpis.push({ labelKey: 'PACING.RESULTS.KPI_ENERGY', value: `${summary.totalCalories} kcal` });
+    if (tab !== 'RUN' && summary.averageHeadwindKmh != null)
+      kpis.push(windKpi(summary.averageHeadwindKmh));
     return kpis;
   });
 
@@ -119,6 +122,16 @@ export class PacingKpisComponent {
       subParams: params,
     };
   }
+}
+
+/** Mean head (+) / tail (-) wind over the bike leg. */
+function windKpi(headwindKmh: number): Kpi {
+  const effect = windEffect(headwindKmh);
+  return {
+    labelKey: 'PACING.RESULTS.KPI_WIND',
+    value: `${headwindKmh > 0 ? '+' : ''}${headwindKmh.toFixed(1)} km/h`,
+    subKey: `PACING.RESULTS.KPI_WIND_${effect.toUpperCase()}`,
+  };
 }
 
 function feedCount(segments: PacingSegment[]): number {
