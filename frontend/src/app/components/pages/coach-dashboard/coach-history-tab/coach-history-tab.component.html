@@ -20,7 +20,14 @@
           <span>{{ 'COACH_DASHBOARD.HISTORY_COL_ALIGN' | translate }}</span>
         </div>
         @for (s of sessions; track trackSessionById(s)) {
-          <div class="hist-row clickable" (click)="openSessionAnalysis.emit(s)">
+          <div
+            class="hist-row clickable"
+            role="button"
+            tabindex="0"
+            (click)="openSessionAnalysis.emit(s)"
+            (keydown.enter)="openSessionAnalysis.emit(s)"
+            (keydown.space)="$event.preventDefault(); openSessionAnalysis.emit(s)"
+          >
             <span>{{ s.completedAt | date: 'MMM d' }}</span>
             <span><app-sport-icon [sport]="$any(s.sportType)" [size]="12" /></span>
             <span class="hist-title">{{ s.title }}</span>

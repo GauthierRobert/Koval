@@ -284,3 +284,22 @@
     padding: 0;
   }
 }
+
+/* Touch screens: a one-line text link needs a taller hit area. */
+@media (pointer: coarse) {
+  .crumb {
+    position: relative;
+  }
+
+  .crumb::after {
+    content: '';
+    position: absolute;
+    inset: -12px -6px;
+  }
+}
+
+/* Shown for the instant a tab's code is loading (each tab is its own lazy chunk). */
+.tab-placeholder {
+  height: 240px;
+  border-radius: var(--radius-lg);
+}

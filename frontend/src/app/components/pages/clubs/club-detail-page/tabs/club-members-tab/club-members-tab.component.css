@@ -312,3 +312,16 @@
   display: block;
   margin: var(--space-md) auto 0;
 }
+
+/* Touch screens: the button stays small but its hit area grows to about 40px. */
+@media (pointer: coarse) {
+  .club-tag__remove {
+    position: relative;
+  }
+
+  .club-tag__remove::after {
+    content: '';
+    position: absolute;
+    inset: -8px;
+  }
+}

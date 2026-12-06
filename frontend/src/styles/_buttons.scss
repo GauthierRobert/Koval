@@ -228,6 +228,12 @@ $btn-inner-light: var(--shadow-inner-light);
     width: 28px;
     height: 28px;
     border-radius: var(--radius-md);
+
+    // Touch screens: keep the compact look's density but make it hittable.
+    @media (pointer: coarse) {
+      width: 36px;
+      height: 36px;
+    }
   }
 }
 
