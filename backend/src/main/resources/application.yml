@@ -248,6 +248,14 @@ firebase:
   service-account-path: ${FIREBASE_SERVICE_ACCOUNT_PATH:}
   project-id: ${FIREBASE_PROJECT_ID:}
 
+race:
+  # Places races on the catalog map from location + country (Open-Meteo geocoding, no key).
+  geocoding:
+    enabled: ${RACE_GEOCODING_ENABLED:true}
+  catalog:
+    # Imports the curated race catalog (races/catalog.json) once per version of the file.
+    import-enabled: ${RACE_CATALOG_IMPORT_ENABLED:true}
+
 app:
   # Index creation, backfills and migrations (StartupTask) run in the background after startup,
   # once per change across instances (config/startup/StartupTaskRunner).

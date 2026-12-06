@@ -68,6 +68,8 @@ public class CacheConfig {
                 // Aggregated facets — recomputed by allEntries evict on race mutation; TTL bounds the rebuild storm.
                 build("raceSportFacets", 16, Duration.ofMinutes(15)),
                 build("raceCountryFacets", 64, Duration.ofMinutes(15)),
+                // Every upcoming race with a location, for the catalog map. One entry; evicted on race mutation.
+                build("raceMapPins", 4, Duration.ofMinutes(15)),
                 // Parsed GPX routes — keyed per (raceId, discipline). Big payloads, modest count.
                 build("raceRoutes", 1_000, Duration.ofHours(2)),
                 // Power curves derived from FIT samples — heavy compute, per-session immutable post-ingest.

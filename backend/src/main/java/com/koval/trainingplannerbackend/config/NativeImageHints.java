@@ -100,7 +100,10 @@ public class NativeImageHints {
                     PlanPreviewResponse.class,
                     PlanPreviewResponse.WeekPreview.class,
                     PlanPreviewResponse.DayPreview.class,
-                    PlanImportResponse.class
+                    PlanImportResponse.class,
+                    // Race catalog map pins and the bundled catalog entries (read with Jackson).
+                    com.koval.trainingplannerbackend.race.RaceMapPin.class,
+                    com.koval.trainingplannerbackend.race.RaceCatalogEntry.class
             };
             for (Class<?> type : recordTypes) {
                 hints.reflection().registerType(type,
@@ -111,6 +114,15 @@ public class NativeImageHints {
 
             // Package-private records used as MongoTemplate aggregation projection targets.
             // Spring Data Mongo invokes the canonical constructor and accessors via reflection.
+            // Open-Meteo geocoding responses (package-private, read by Jackson through RestTemplate).
+            for (String type : new String[] {
+                    "com.koval.trainingplannerbackend.race.RaceGeocoder$SearchResponse",
+                    "com.koval.trainingplannerbackend.race.RaceGeocoder$Result"}) {
+                hints.reflection().registerType(TypeReference.of(type),
+                        MemberCategory.ACCESS_DECLARED_FIELDS,
+                        MemberCategory.INVOKE_DECLARED_CONSTRUCTORS);
+            }
+
             String[] packagePrivateRecordTypes = {
                     "com.koval.trainingplannerbackend.chat.ChatMessageCustomRepository$UnreadCountResult"
             };
@@ -192,6 +204,8 @@ public class NativeImageHints {
             for (String prompt : prompts) {
                 hints.resources().registerPattern(prompt);
             }
+            // Curated race catalog imported by RaceCatalogImport.
+            hints.resources().registerPattern("races/catalog.json");
 
             // Koval skill folders served by SkillController. Each skill has a SKILL.md
             // at the root and optional resources/ assets — register all of them.

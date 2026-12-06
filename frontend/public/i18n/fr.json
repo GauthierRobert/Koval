@@ -2885,7 +2885,12 @@
     "EDIT_SPLITS": "Distances par discipline",
     "CREATE_TITLE": "Ajouter une course",
     "CREATE_HINT": "Saisissez le nom de la course : Koval complète la date, le lieu et les distances.",
-    "RESULTS_COUNT_ONE": "1 course"
+    "RESULTS_COUNT_ONE": "1 course",
+    "MAP_LABEL": "Carte des courses",
+    "MAP_COUNT": "{{count}} courses sur la carte",
+    "MAP_LEGEND_CONFIRMED": "Date confirmée",
+    "MAP_LEGEND_TBC": "Date à confirmer",
+    "MAP_SHOW_ALL": "Tout afficher"
   },
   "ZONE_MANAGER": {
     "BTN_CREATE_WITH_AI": "Créer avec l'ia",

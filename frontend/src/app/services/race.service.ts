@@ -53,6 +53,9 @@ export interface Race {
   description?: string;
   website?: string;
   scheduledDate?: string;
+  /** Start location (WGS84); absent until known. */
+  latitude?: number;
+  longitude?: number;
   hasSwimGpx?: boolean;
   hasBikeGpx?: boolean;
   hasRunGpx?: boolean;
@@ -61,6 +64,20 @@ export interface Race {
   runGpxLoops?: number;
   createdBy?: string;
   verified?: boolean;
+}
+
+/** One upcoming race on the catalog map (GET /api/races/map). */
+export interface RaceMapPin {
+  id: string;
+  title: string;
+  sport: string;
+  location?: string;
+  country?: string;
+  scheduledDate?: string;
+  distanceCategory?: DistanceCategory;
+  verified: boolean;
+  latitude: number;
+  longitude: number;
 }
 
 export interface SimulationRequest {
@@ -241,6 +258,11 @@ export class RaceService {
 
   getBriefing(raceId: string): Observable<RaceBriefing> {
     return this.http.get<RaceBriefing>(`${this.apiUrl}/${raceId}/briefing`);
+  }
+
+  /** Every upcoming race with a known location, as light pins for the catalog map. */
+  getMapPins(): Observable<RaceMapPin[]> {
+    return this.http.get<RaceMapPin[]>(`${this.apiUrl}/map`);
   }
 
   getSportFacets(): Observable<SportFacet[]> {

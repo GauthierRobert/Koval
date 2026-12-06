@@ -14,7 +14,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { TranslatePipe } from '@ngx-translate/core';
 import { map } from 'rxjs/operators';
-import { DistanceCategory, Race } from '../../../services/race.service';
+import { DistanceCategory, Race, RaceMapPin } from '../../../services/race.service';
 import { RaceGoalService } from '../../../services/race-goal.service';
 import { AuthService } from '../../../services/auth.service';
 import { ModalShellComponent } from '../../shared/modal-shell/modal-shell.component';
@@ -22,6 +22,9 @@ import { EmptyStateComponent } from '../../shared/empty-state/empty-state.compon
 import {
   activeFilterCount,
   applyRaceFilters,
+  byDateThenTitle,
+  keepsSelection,
+  pinsForSport,
   DatePreset,
   DISTANCE_PRESETS_BY_SPORT,
   VerifiedFilter,
@@ -29,7 +32,8 @@ import {
 import { RaceCatalogStore } from './race-catalog.store';
 import { RaceCatalogToolbarComponent } from './race-catalog-toolbar/race-catalog-toolbar.component';
 import { RaceFiltersComponent } from './race-filters/race-filters.component';
-import { RaceListItemComponent } from './race-list-item/race-list-item.component';
+import { RaceMapComponent } from './race-map/race-map.component';
+import { RaceResultsComponent } from './race-results/race-results.component';
 import { GpxEvent, RaceDetailComponent } from './race-detail/race-detail.component';
 import { RaceEditModalComponent } from './race-edit-modal/race-edit-modal.component';
 import {
@@ -53,7 +57,8 @@ const COMPACT_QUERY = '(max-width: 1023px)';
     EmptyStateComponent,
     RaceCatalogToolbarComponent,
     RaceFiltersComponent,
-    RaceListItemComponent,
+    RaceResultsComponent,
+    RaceMapComponent,
     RaceDetailComponent,
     RaceEditModalComponent,
     RaceCreateModalComponent,
@@ -110,13 +115,21 @@ export class RacesPageComponent implements OnInit {
     }),
   );
 
+  private readonly criteria = computed(() => ({
+    query: this.searchQuery().trim().toLowerCase(),
+    distances: this.distanceFilters(),
+    verified: this.verifiedFilter(),
+    datePreset: this.datePreset(),
+  }));
+
+  /** Chronological: the next race first, so the list reads like a season calendar. */
   readonly filteredRaces = computed<Race[]>(() =>
-    applyRaceFilters(this.catalog.races(), {
-      query: this.searchQuery().trim().toLowerCase(),
-      distances: this.distanceFilters(),
-      verified: this.verifiedFilter(),
-      datePreset: this.datePreset(),
-    }).sort((a, b) => (a.scheduledDate ?? '').localeCompare(b.scheduledDate ?? '')),
+    applyRaceFilters(this.catalog.races(), this.criteria()).sort(byDateThenTitle),
+  );
+
+  /** The selected sport in every country, with the list's filters (no request per change). */
+  readonly mapPins = computed<RaceMapPin[]>(() =>
+    pinsForSport(this.catalog.mapPins(), this.catalog.selectedSport(), this.criteria()),
   );
 
   readonly selectedRace = computed<Race | null>(() => {
@@ -129,7 +142,8 @@ export class RacesPageComponent implements OnInit {
     effect(() => {
       const list = this.filteredRaces();
       const current = this.selectedRaceId();
-      if (!this.compact() && list.length > 0 && !list.some((r) => r.id === current)) {
+      const kept = current ? this.catalog.find(current) : null;
+      if (!this.compact() && !keepsSelection(list, kept, this.catalog.selectedSport())) {
         this.selectedRaceId.set(list[0].id);
       }
     });
@@ -137,6 +151,7 @@ export class RacesPageComponent implements OnInit {
 
   ngOnInit(): void {
     this.catalog.loadSportFacets();
+    this.catalog.loadMapPins();
     // `/races?create=Name` (from the goal search) opens the create dialog pre-filled.
     const prefill = this.route.snapshot.queryParamMap.get('create');
     if (prefill) {
@@ -164,6 +179,16 @@ export class RacesPageComponent implements OnInit {
     this.verifiedFilter.set('all');
   }
 
+  /** A pin was clicked: open that race, and browse its country so the list shows it too. */
+  selectPin(pin: RaceMapPin): void {
+    if (pin.country && pin.country !== this.catalog.selectedCountry()) {
+      this.catalog.selectCountry(pin.country);
+    }
+    this.catalog.fetch(pin.id);
+    this.selectedRaceId.set(pin.id);
+    if (this.compact()) this.sheetOpen.set(true);
+  }
+
   selectRace(race: Race): void {
     this.selectedRaceId.set(race.id);
     if (this.compact()) this.sheetOpen.set(true);
@@ -180,6 +205,7 @@ export class RacesPageComponent implements OnInit {
 
   onCreated({ race, needsDetails }: RaceCreated): void {
     this.createPrefill.set(null);
+    this.catalog.loadMapPins();
     this.catalog.store(race);
     this.selectRace(race);
     // A race the AI could not complete has no sport or date: open its form to finish it.
@@ -189,6 +215,7 @@ export class RacesPageComponent implements OnInit {
 
   onSaved(race: Race): void {
     this.editing.set(null);
+    this.catalog.loadMapPins();
     this.catalog.store(race);
     this.catalog.loadSportFacets();
   }

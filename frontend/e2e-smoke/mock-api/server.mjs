@@ -595,6 +595,35 @@ route('GET', '/api/races/browse', (req) =>
     ),
   ),
 );
+route('GET', '/api/races/map', () =>
+  state.races
+    .filter((r) => r.latitude != null && r.longitude != null)
+    .map(
+      ({
+        id,
+        title,
+        sport,
+        location,
+        country,
+        scheduledDate,
+        distanceCategory,
+        verified,
+        latitude,
+        longitude,
+      }) => ({
+        id,
+        title,
+        sport,
+        location,
+        country,
+        scheduledDate,
+        distanceCategory,
+        verified: !!verified,
+        latitude,
+        longitude,
+      }),
+    ),
+);
 route('GET', '/api/races/facets/sports', () =>
   [...new Set(state.races.map((r) => r.sport))].map((sport) => ({
     sport,

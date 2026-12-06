@@ -441,12 +441,32 @@ test.describe('race catalog', () => {
     expect(problems.errors).toEqual([]);
   });
 
+  test('the map shows every country and a pin opens its race in the list', async ({
+    page,
+    problems,
+  }) => {
+    await page.goto('/races');
+    // Triathlon is browsed in the Netherlands first; the map still shows Belgium too.
+    await expect(page.locator('.race-map__pin')).toHaveCount(2);
+    await expect(page.getByText('2 races on the map')).toBeVisible();
+    await page.locator('.race-map__pin[title="Triathlon de Namur"]').click();
+    await expect(page.getByRole('heading', { name: 'Triathlon de Namur' })).toBeVisible();
+    await expect(
+      page.locator('app-race-list-item').getByText('Triathlon de Namur').first(),
+    ).toBeAttached();
+    expect(problems.errors).toEqual([]);
+  });
+
   test('a race opens its briefing, whose gear checklist survives a reload', async ({
     page,
     problems,
   }) => {
     await page.goto('/races');
-    await page.getByRole('button', { name: /Ironman 70.3 Westfriesland/ }).click();
+    // Scoped to the list: the map pin of the race is a button with the same name.
+    await page
+      .locator('app-race-results')
+      .getByRole('button', { name: /Ironman 70.3 Westfriesland/ })
+      .click();
     await page.getByRole('link', { name: 'Briefing' }).first().click();
     await expect(page).toHaveURL(/\/races\/r-1\/briefing$/);
     await expect(page.getByRole('heading', { name: 'Ironman 70.3 Westfriesland' })).toBeVisible();
