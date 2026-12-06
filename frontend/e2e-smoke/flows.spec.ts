@@ -441,18 +441,22 @@ test.describe('race catalog', () => {
     expect(problems.errors).toEqual([]);
   });
 
-  test('the map shows every country and a pin opens its race in the list', async ({
+  test('the map shows every sport and country, and a pin opens its race in the list', async ({
     page,
     problems,
   }) => {
     await page.goto('/races');
-    // Triathlon is browsed in the Netherlands first; the map still shows Belgium too.
-    // The athlete's A race is a goal flag, never hidden in a cluster.
+    // Every sport by default; the athlete's goals are flags, never hidden in a cluster.
+    await expect(page.getByRole('button', { name: /All sports/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect(page.getByText('4 races on the map')).toBeVisible();
     await expect(page.locator('.race-map__pin')).toHaveCount(1);
+    await expect(page.locator('.race-map__goal')).toHaveCount(3);
     await expect(page.locator('.race-map__goal[title="Ironman 70.3 Westfriesland"]')).toHaveText(
       'A',
     );
-    await expect(page.getByText('2 races on the map')).toBeVisible();
     await page.locator('.race-map__pin[title="Triathlon de Namur"]').click();
     await expect(page.getByRole('heading', { name: 'Triathlon de Namur' })).toBeVisible();
     await expect(
@@ -461,25 +465,45 @@ test.describe('race catalog', () => {
     expect(problems.errors).toEqual([]);
   });
 
+  test('sports combine: one sport, several, or all of them', async ({ page, problems }) => {
+    await page.goto('/races');
+    const sports = page.locator('app-race-catalog-toolbar nav');
+    await sports.getByRole('button', { name: /Triathlon/ }).click();
+    await expect(page.getByText('2 races on the map')).toBeVisible();
+    await sports.getByRole('button', { name: /Running/ }).click();
+    await expect(page.getByText('3 races on the map')).toBeVisible();
+    await expect(sports.getByRole('button', { name: /All sports/ })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+    // Unpicking a sport removes it again; "All sports" clears the pick.
+    await sports.getByRole('button', { name: /Triathlon/ }).click();
+    await expect(page.getByText('1 races on the map')).toBeVisible();
+    await sports.getByRole('button', { name: /All sports/ }).click();
+    await expect(page.getByText('4 races on the map')).toBeVisible();
+    expect(problems.errors).toEqual([]);
+  });
+
   test('the season strip narrows the map and the list to one month', async ({ page, problems }) => {
     await page.goto('/races');
     const strip = page.locator('app-race-season-strip');
     await expect(strip.getByText('Your season')).toBeVisible();
-    await expect(page.getByText('2 races on the map')).toBeVisible();
-    // The month of the A goal carries its flag; picking it keeps only that month's races.
+    await expect(page.getByText('4 races on the map')).toBeVisible();
+    // A goal's month carries its flag; picking it keeps only that month's races.
     const goalMonth = strip
       .locator('.season__month:not([disabled])')
-      .filter({ has: page.locator('.season__flag') });
+      .filter({ has: page.locator('.season__flag') })
+      .first();
     await goalMonth.click();
     await expect(goalMonth).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('.race-map__goal')).toHaveCount(1);
     await strip.getByRole('button', { name: 'All months' }).click();
-    await expect(page.getByText('2 races on the map')).toBeVisible();
+    await expect(page.getByText('4 races on the map')).toBeVisible();
     // Hiding races too soon to train for never hides a goal.
     const toggle = strip.getByRole('button', { name: 'Only races I can prepare for' });
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('.race-map__goal')).toHaveCount(1);
+    await expect(page.locator('.race-map__goal')).toHaveCount(3);
     expect(problems.errors).toEqual([]);
   });
 

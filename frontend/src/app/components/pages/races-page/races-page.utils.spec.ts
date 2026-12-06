@@ -5,7 +5,8 @@ import {
   applyRaceFilters,
   byDateThenTitle,
   keepsSelection,
-  pinsForSport,
+  pinsForSports,
+  distancePresetsFor,
   datePresets,
   RaceFilterCriteria,
   raceSportIcon,
@@ -100,14 +101,29 @@ describe('map and list helpers', () => {
     longitude: 4,
   });
 
-  it('pinsForSport keeps upcoming pins of the selected sport only', () => {
+  it('pinsForSports keeps upcoming pins of the picked sports, every sport when none', () => {
     const pins = [
       pin('run', 'RUNNING', '2027-04-04'),
       pin('bike', 'CYCLING', '2027-04-04'),
+      pin('swim', 'SWIMMING', '2027-04-04'),
       pin('past', 'RUNNING', '2026-12-01'),
     ];
-    expect(pinsForSport(pins, 'running', all, now).map((p) => p.id)).toEqual(['run']);
-    expect(pinsForSport(pins, null, all, now)).toEqual([]);
+    const ids = (sports: string[]) =>
+      pinsForSports(pins, new Set(sports), all, now).map((p) => p.id);
+    expect(ids(['RUNNING'])).toEqual(['run']);
+    expect(ids(['RUNNING', 'CYCLING'])).toEqual(['run', 'bike']);
+    expect(ids([])).toEqual(['run', 'bike', 'swim']);
+  });
+
+  it("distancePresetsFor offers the picked sports' distances, all of them when none", () => {
+    expect(distancePresetsFor(new Set(['CYCLING'])).map((p) => p.value)).toEqual([
+      'BIKE_GRAN_FONDO',
+      'BIKE_MEDIO_FONDO',
+      'BIKE_TT',
+      'BIKE_ULTRA',
+    ]);
+    expect(distancePresetsFor(new Set(['CYCLING', 'RUNNING']))).toHaveLength(9);
+    expect(distancePresetsFor(new Set())).toHaveLength(25);
   });
 
   it('byDateThenTitle sorts chronologically, then by name', () => {
@@ -119,14 +135,16 @@ describe('map and list helpers', () => {
     expect([...races].sort(byDateThenTitle).map((r) => r.id)).toEqual(['3', '2', '1']);
   });
 
-  it('keepsSelection keeps a race picked on the map while it matches the sport', () => {
+  it('keepsSelection keeps a race picked on the map while its sport is shown', () => {
     const listed = { id: 'a', title: 'A', sport: 'RUNNING' } as Race;
     const fromMap = { id: 'm', title: 'M', sport: 'RUNNING' } as Race;
     const otherSport = { id: 'o', title: 'O', sport: 'CYCLING' } as Race;
-    expect(keepsSelection([listed], listed, 'RUNNING')).toBe(true);
-    expect(keepsSelection([listed], fromMap, 'RUNNING')).toBe(true);
-    expect(keepsSelection([listed], otherSport, 'RUNNING')).toBe(false);
-    expect(keepsSelection([listed], null, 'RUNNING')).toBe(false);
-    expect(keepsSelection([], null, 'RUNNING')).toBe(true);
+    const running = new Set(['RUNNING']);
+    expect(keepsSelection([listed], listed, running)).toBe(true);
+    expect(keepsSelection([listed], fromMap, running)).toBe(true);
+    expect(keepsSelection([listed], otherSport, running)).toBe(false);
+    expect(keepsSelection([listed], otherSport, new Set())).toBe(true);
+    expect(keepsSelection([listed], null, running)).toBe(false);
+    expect(keepsSelection([], null, running)).toBe(true);
   });
 });

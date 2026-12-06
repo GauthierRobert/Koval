@@ -14,6 +14,7 @@ import { replaceRaceInPage } from './races-page.utils';
 /**
  * Catalog state of the races page: sport and country facets, the browsed page of races and
  * every race fetched or edited since. Provided by the page, so it lives as long as the page.
+ * Sports combine: none picked shows every sport, otherwise any of the picked ones.
  */
 @Injectable()
 export class RaceCatalogStore {
@@ -22,7 +23,8 @@ export class RaceCatalogStore {
 
   readonly sportFacets = signal<SportFacet[]>([]);
   readonly countryFacets = signal<CountryFacet[]>([]);
-  readonly selectedSport = signal<string | null>(null);
+  /** Picked sports (upper case); empty = every sport. */
+  readonly selectedSports = signal<ReadonlySet<string>>(new Set());
   readonly selectedCountry = signal<string | null>(null);
   readonly facetsLoaded = signal(false);
   readonly loading = signal(false);
@@ -32,6 +34,8 @@ export class RaceCatalogStore {
 
   private readonly page = signal<PageResponse<Race> | null>(null);
   private readonly pageIndex = signal(0);
+  /** Latest country request: quick chip taps must not let an older answer win. */
+  private countryRequest = 0;
   /** Races fetched or edited since the page loaded: newer data wins over the browse page. */
   private readonly cache = signal<Record<string, Race>>({});
 
@@ -73,32 +77,57 @@ export class RaceCatalogStore {
         next: (all) => {
           // Races without a sport cannot be browsed and have no label.
           const facets = all.filter((f) => !!f.sport);
+          const first = !this.facetsLoaded();
           this.sportFacets.set(facets);
           this.facetsLoaded.set(true);
-          if (!this.selectedSport() && facets.length > 0) this.selectSport(facets[0].sport);
+          if (first && facets.length > 0) this.loadCountries();
         },
         error: () => this.facetsLoaded.set(true),
       });
   }
 
-  selectSport(sport: string): void {
-    if (this.selectedSport() === sport) return;
-    this.selectedSport.set(sport);
-    this.selectedCountry.set(null);
-    this.countryFacets.set([]);
+  /** Adds or removes a sport from the selection. */
+  toggleSport(sport: string): void {
+    const next = new Set(this.selectedSports());
+    if (!next.delete(sport.toUpperCase())) next.add(sport.toUpperCase());
+    this.selectedSports.set(next);
+    this.loadCountries();
+  }
+
+  /** Back to every sport. */
+  showAllSports(): void {
+    if (this.selectedSports().size === 0) return;
+    this.selectedSports.set(new Set());
+    this.loadCountries();
+  }
+
+  /** Countries of the picked sports; keeps the browsed country when it still has races. */
+  private loadCountries(): void {
+    const keep = this.selectedCountry();
+    const request = ++this.countryRequest;
     this.page.set(null);
     this.loading.set(true);
     this.raceService
-      .getCountryFacets(sport)
+      .getCountryFacets(this.sportList())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (facets) => {
+          if (request !== this.countryRequest) return;
           this.countryFacets.set(facets);
-          if (facets.length > 0) this.selectCountry(facets[0].country);
-          else this.loading.set(false);
+          const country = facets.find((f) => f.country === keep) ?? facets[0];
+          if (country) this.selectCountry(country.country);
+          else {
+            this.selectedCountry.set(null);
+            this.loading.set(false);
+          }
         },
         error: () => this.loading.set(false),
       });
+  }
+
+  /** Sorted, so the same selection always makes the same request (and backend cache entry). */
+  private sportList(): string[] {
+    return [...this.selectedSports()].sort();
   }
 
   selectCountry(country: string): void {
@@ -146,12 +175,11 @@ export class RaceCatalogStore {
   }
 
   private loadPage(): void {
-    const sport = this.selectedSport();
     const country = this.selectedCountry();
-    if (!sport || !country) return;
+    if (!country) return;
     this.loading.set(true);
     this.raceService
-      .browseRaces(sport, country, this.pageIndex(), 50)
+      .browseRaces(this.sportList(), country, this.pageIndex(), 50)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (page) => {

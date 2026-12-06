@@ -37,12 +37,21 @@
 </div>
 
 <nav class="sports" [attr.aria-label]="'RACES.FILTER_SPORT' | translate">
+  <button
+    type="button"
+    class="sport"
+    [attr.aria-pressed]="selectedSports().size === 0"
+    (click)="allSports.emit()"
+  >
+    {{ 'RACES.SPORT_ALL' | translate }}
+    <span class="sport__count">{{ totalCount() }}</span>
+  </button>
   @for (s of sports(); track s.sport) {
     <button
       type="button"
       class="sport"
-      [attr.aria-pressed]="sport() === s.sport"
-      (click)="sportChange.emit(s.sport)"
+      [attr.aria-pressed]="isPicked(s.sport)"
+      (click)="toggleSport.emit(s.sport)"
     >
       <app-sport-icon [sport]="raceSportIcon(s.sport)" [size]="15" />
       {{ 'RACES.SPORT_' + s.sport.toUpperCase() | translate }}

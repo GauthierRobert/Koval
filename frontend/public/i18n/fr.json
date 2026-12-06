@@ -2819,6 +2819,7 @@
     "SPORT_CYCLING": "Cyclisme",
     "SPORT_RUNNING": "Course à pied",
     "SPORT_SWIMMING": "Natation",
+    "SPORT_ALL": "Tous les sports",
     "SPORT_TRIATHLON": "Triathlon",
     "SPORT_OTHER": "Autre",
     "BTN_SAVE": "Enregistrer",

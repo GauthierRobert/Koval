@@ -149,19 +149,20 @@ public class RaceController {
         return ResponseEntity.ok(raceService.getSportFacets());
     }
 
+    /** Countries with races of the given sports (any of them); every sport when none is given. */
     @GetMapping("/facets/countries")
     public ResponseEntity<List<CountryFacet>> getCountryFacets(
-            @RequestParam("sport") String sport) {
-        return ResponseEntity.ok(raceService.getCountryFacets(sport));
+            @RequestParam(value = "sport", required = false) List<String> sports) {
+        return ResponseEntity.ok(raceService.getCountryFacets(normalizeSports(sports)));
     }
 
     @GetMapping("/browse")
     public ResponseEntity<Page<RaceSummary>> browseRaces(
-            @RequestParam("sport") String sport,
+            @RequestParam(value = "sport", required = false) List<String> sports,
             @RequestParam("country") String country,
             @RequestParam(value = "page", defaultValue = "0") int page,
             @RequestParam(value = "size", defaultValue = "20") int size) {
-        Page<RaceSummary> summaries = raceService.browse(sport, country, PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, 100)))
+        Page<RaceSummary> summaries = raceService.browse(normalizeSports(sports), country, PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, 100)))
                 .map(RaceSummary::from);
         return ResponseEntity.ok(summaries);
     }
@@ -190,6 +191,22 @@ public class RaceController {
         aiRateLimits.checkWebSearch(SecurityUtils.getCurrentUserId());
         Race result = webSearchService.searchRaceDetails(request.query().trim());
         return ResponseEntity.ok(RaceSummary.from(result));
+    }
+
+    /**
+     * Sports as one stable list (upper case, sorted, no blanks or duplicates) so that the same
+     * selection always hits the same cache entry. Accepts repeated params and comma lists.
+     */
+    static List<String> normalizeSports(List<String> sports) {
+        if (sports == null) return List.of();
+        return sports.stream()
+                .flatMap(s -> java.util.Arrays.stream(s.split(",")))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .map(s -> s.toUpperCase(java.util.Locale.ROOT))
+                .distinct()
+                .sorted()
+                .toList();
     }
 
     public record WebSearchRequest(String query) {}

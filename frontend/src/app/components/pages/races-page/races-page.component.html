@@ -23,12 +23,13 @@
   } @else {
     <app-race-catalog-toolbar
       [sports]="catalog.sportFacets()"
-      [sport]="catalog.selectedSport()"
+      [selectedSports]="catalog.selectedSports()"
       [countries]="catalog.countryFacets()"
       [country]="catalog.selectedCountry()"
       [query]="searchQuery()"
       [filterCount]="filterCount()"
-      (sportChange)="selectSport($event)"
+      (toggleSport)="catalog.toggleSport($event)"
+      (allSports)="catalog.showAllSports()"
       (countryChange)="catalog.selectCountry($event)"
       (queryChange)="searchQuery.set($event)"
       (openFilters)="filtersOpen.set(true)"
@@ -90,7 +91,7 @@
 @if (filtersOpen()) {
   <app-race-filters
     [distancePresets]="distancePresets()"
-    [distances]="distanceFilters()"
+    [distances]="activeDistances()"
     [datePreset]="datePreset()"
     [verified]="verifiedFilter()"
     [resultCount]="filteredRaces().length"

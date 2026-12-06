@@ -350,8 +350,12 @@ route('DELETE', '/api/analytics/explorer/charts/:id', (req) => {
   state.savedCharts = (state.savedCharts ?? []).filter((c) => c.id !== req.params.id);
   return null;
 });
-route('GET', '/api/analytics/intensity-distribution', (req) => intensityDistribution(state, req.query));
-route('GET', '/api/analytics/power/critical-power', (req) => criticalPowerHistory(state, req.query));
+route('GET', '/api/analytics/intensity-distribution', (req) =>
+  intensityDistribution(state, req.query),
+);
+route('GET', '/api/analytics/power/critical-power', (req) =>
+  criticalPowerHistory(state, req.query),
+);
 route('GET', '/api/analytics/power/durability', (req) => durability(state, req.query));
 route('GET', '/api/sessions/:id/link-candidates', () => []);
 route('GET', '/api/sessions/:id/race-candidates', () => []);
@@ -607,14 +611,16 @@ const pagedModel = (content) => ({
   content,
   page: { size: 20, number: 0, totalElements: content.length, totalPages: 1 },
 });
+// `sport` may repeat or be absent (every sport), like the backend.
+const ofSports = (req) => {
+  const sports = req.query
+    .getAll('sport')
+    .flatMap((v) => v.split(','))
+    .filter(Boolean);
+  return state.races.filter((r) => r.sport && (sports.length === 0 || sports.includes(r.sport)));
+};
 route('GET', '/api/races/browse', (req) =>
-  pagedModel(
-    state.races.filter(
-      (r) =>
-        r.sport === req.query.get('sport') &&
-        (r.country ?? '') === (req.query.get('country') ?? ''),
-    ),
-  ),
+  pagedModel(ofSports(req).filter((r) => (r.country ?? '') === (req.query.get('country') ?? ''))),
 );
 route('GET', '/api/races/map', () =>
   state.races
@@ -653,7 +659,7 @@ route('GET', '/api/races/facets/sports', () =>
   })),
 );
 route('GET', '/api/races/facets/countries', (req) => {
-  const races = state.races.filter((r) => r.sport === req.query.get('sport'));
+  const races = ofSports(req);
   return [...new Set(races.map((r) => r.country ?? ''))].map((country) => ({
     country,
     raceCount: races.filter((r) => (r.country ?? '') === country).length,

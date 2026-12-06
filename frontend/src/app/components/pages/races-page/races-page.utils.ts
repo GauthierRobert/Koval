@@ -289,16 +289,27 @@ export function byDateThenTitle(a: Race, b: Race): number {
   );
 }
 
-/** Map pins of one sport (every country) that pass the list filters. */
-export function pinsForSport(
+/** Whether a race's sport is among the picked ones; nothing picked means every sport. */
+export function matchesSports(sport: string | undefined, sports: ReadonlySet<string>): boolean {
+  return sports.size === 0 || (!!sport && sports.has(sport.toUpperCase()));
+}
+
+/** Distance chips offered for the picked sports (every sport's when nothing is picked). */
+export function distancePresetsFor(sports: ReadonlySet<string>): RacesDistancePreset[] {
+  return Object.entries(DISTANCE_PRESETS_BY_SPORT)
+    .filter(([sport]) => sports.size === 0 || sports.has(sport))
+    .flatMap(([, presets]) => presets);
+}
+
+/** Map pins of the picked sports (every country) that pass the list filters. */
+export function pinsForSports(
   pins: RaceMapPin[],
-  sport: string | null,
+  sports: ReadonlySet<string>,
   criteria: RaceFilterCriteria,
   now = new Date(),
 ): RaceMapPin[] {
-  const wanted = sport?.toUpperCase();
   return applyRaceFilters(
-    pins.filter((p) => p.sport?.toUpperCase() === wanted),
+    pins.filter((p) => matchesSports(p.sport, sports)),
     criteria,
     now,
   );
@@ -306,11 +317,15 @@ export function pinsForSport(
 
 /**
  * Whether the open race stays open: always when the list shows it, and also when it was picked on
- * the map (not on the browsed page) as long as it belongs to the sport shown. An empty list keeps
- * whatever is open.
+ * the map (not on the browsed page) as long as its sport is shown. An empty list keeps whatever
+ * is open.
  */
-export function keepsSelection(list: Race[], open: Race | null, sport: string | null): boolean {
+export function keepsSelection(
+  list: Race[],
+  open: Race | null,
+  sports: ReadonlySet<string>,
+): boolean {
   if (list.length === 0) return true;
   if (!open) return false;
-  return list.some((r) => r.id === open.id) || open.sport === sport;
+  return list.some((r) => r.id === open.id) || matchesSports(open.sport, sports);
 }

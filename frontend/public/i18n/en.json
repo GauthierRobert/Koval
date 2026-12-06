@@ -2819,6 +2819,7 @@
     "SPORT_CYCLING": "Cycling",
     "SPORT_RUNNING": "Running",
     "SPORT_SWIMMING": "Swimming",
+    "SPORT_ALL": "All sports",
     "SPORT_TRIATHLON": "Triathlon",
     "SPORT_OTHER": "Other",
     "BTN_SAVE": "Save",

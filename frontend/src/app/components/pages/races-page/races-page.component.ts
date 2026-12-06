@@ -24,9 +24,9 @@ import {
   applyRaceFilters,
   byDateThenTitle,
   keepsSelection,
-  pinsForSport,
+  pinsForSports,
   DatePreset,
-  DISTANCE_PRESETS_BY_SPORT,
+  distancePresetsFor,
   VerifiedFilter,
 } from './races-page.utils';
 import { RaceCatalogStore } from './race-catalog.store';
@@ -109,13 +109,17 @@ export class RacesPageComponent implements OnInit {
     { initialValue: new Set<string>() },
   );
 
-  readonly distancePresets = computed(
-    () => DISTANCE_PRESETS_BY_SPORT[this.catalog.selectedSport() ?? ''] ?? [],
-  );
+  readonly distancePresets = computed(() => distancePresetsFor(this.catalog.selectedSports()));
+
+  /** Picked distances of the sports shown (a hidden sport's picks wait until it is back). */
+  readonly activeDistances = computed<ReadonlySet<DistanceCategory>>(() => {
+    const offered = new Set(this.distancePresets().map((p) => p.value));
+    return new Set([...this.distanceFilters()].filter((d) => offered.has(d)));
+  });
 
   readonly filterCount = computed(() =>
     activeFilterCount({
-      distances: this.distanceFilters(),
+      distances: this.activeDistances(),
       datePreset: this.datePreset(),
       verified: this.verifiedFilter(),
     }),
@@ -123,7 +127,7 @@ export class RacesPageComponent implements OnInit {
 
   private readonly criteria = computed(() => ({
     query: this.searchQuery().trim().toLowerCase(),
-    distances: this.distanceFilters(),
+    distances: this.activeDistances(),
     verified: this.verifiedFilter(),
     datePreset: this.datePreset(),
   }));
@@ -136,12 +140,12 @@ export class RacesPageComponent implements OnInit {
   );
 
   /**
-   * The selected sport in every country, with the list's filters (no request per change), seen
+   * The picked sports in every country, with the list's filters (no request per change), seen
    * through the athlete's training: prep window from today, goals, clashes, tune-ups.
    */
   private readonly seasonMarkers = computed<RaceMapMarker[]>(() =>
     this.lens.markers(
-      pinsForSport(this.catalog.mapPins(), this.catalog.selectedSport(), this.criteria()),
+      pinsForSports(this.catalog.mapPins(), this.catalog.selectedSports(), this.criteria()),
     ),
   );
 
@@ -159,7 +163,9 @@ export class RacesPageComponent implements OnInit {
       const list = this.filteredRaces();
       const current = this.selectedRaceId();
       const kept = current ? this.catalog.find(current) : null;
-      if (!this.compact() && !keepsSelection(list, kept, this.catalog.selectedSport())) {
+      // Picked on the map and still loading: wait for it instead of opening another race.
+      if (current && !kept) return;
+      if (!this.compact() && !keepsSelection(list, kept, this.catalog.selectedSports())) {
         this.selectedRaceId.set(list[0].id);
       }
     });
@@ -174,12 +180,6 @@ export class RacesPageComponent implements OnInit {
       this.createPrefill.set(prefill);
       this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
     }
-  }
-
-  selectSport(sport: string): void {
-    this.distanceFilters.set(new Set());
-    this.lens.month.set(null);
-    this.catalog.selectSport(sport);
   }
 
   toggleDistance(category: DistanceCategory): void {

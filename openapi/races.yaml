@@ -269,13 +269,18 @@ paths:
   /api/races/facets/countries:
     get:
       operationId: getCountryFacets
-      summary: Get available countries for a sport
+      summary: Get available countries for one or more sports (every sport when omitted)
       parameters:
         - name: sport
           in: query
-          required: true
+          required: false
+          description: Sports to include (any of them; repeat the parameter or comma-separate). Omit for every sport.
+          style: form
+          explode: true
           schema:
-            type: string
+            type: array
+            items:
+              type: string
       responses:
         "200":
           description: Country facets
@@ -294,13 +299,18 @@ paths:
   /api/races/browse:
     get:
       operationId: browseRaces
-      summary: Browse races by sport and country with pagination
+      summary: Browse a country's races of one or more sports (every sport when omitted), with pagination
       parameters:
         - name: sport
           in: query
-          required: true
+          required: false
+          description: Sports to include (any of them; repeat the parameter or comma-separate). Omit for every sport.
+          style: form
+          explode: true
           schema:
-            type: string
+            type: array
+            items:
+              type: string
         - name: country
           in: query
           required: true

@@ -323,11 +323,11 @@ public class RaceService {
                 .toList();
     }
 
-    @Cacheable(value = "raceCountryFacets", key = "#sport")
-    public List<RaceController.CountryFacet> getCountryFacets(String sport) {
+    /** Countries with races of any of {@code sports} (normalized; empty = every sport). */
+    @Cacheable(value = "raceCountryFacets", key = "#sports")
+    public List<RaceController.CountryFacet> getCountryFacets(List<String> sports) {
         Aggregation agg = Aggregation.newAggregation(
-                Aggregation.match(Criteria.where("sport").regex("^" + java.util.regex.Pattern.quote(sport) + "$", "i")
-                        .and("country").nin(null, "")),
+                Aggregation.match(sportCriteria(sports).and("country").nin(null, "")),
                 Aggregation.group("country")
                         .count().as("raceCount"),
                 Aggregation.project("raceCount")
@@ -343,11 +343,29 @@ public class RaceService {
                 .toList();
     }
 
-    public Page<Race> browse(String sport, String country, Pageable pageable) {
+    /** Races of one country and any of {@code sports} (empty = every sport), by date. */
+    public Page<Race> browse(List<String> sports, String country, Pageable pageable) {
         Pageable sorted = PageRequest.of(
                 pageable.getPageNumber(),
                 Math.min(Math.max(pageable.getPageSize(), 1), MAX_SEARCH_PAGE_SIZE),
                 Sort.by(Sort.Direction.ASC, "scheduledDate"));
-        return repository.findBySportIgnoreCaseAndCountryIgnoreCase(sport, country, sorted);
+        Query query = new Query(sportCriteria(sports)
+                .and("country").regex(exactIgnoreCase(country)));
+        long total = mongoTemplate.count(query, Race.class);
+        Query page = Query.of(query).with(sorted);
+        page.fields().exclude("swimGpx", "bikeGpx", "runGpx"); // like RaceRepository.GPX_EXCLUDED
+        List<Race> content = mongoTemplate.find(page, Race.class);
+        return new org.springframework.data.domain.PageImpl<>(content, sorted, total);
+    }
+
+    /** Any of the sports, case-insensitive; races with a sport when the list is empty. */
+    private static Criteria sportCriteria(List<String> sports) {
+        if (sports.isEmpty()) return Criteria.where("sport").nin(null, "");
+        return Criteria.where("sport").in(sports.stream().map(RaceService::exactIgnoreCase).toList());
+    }
+
+    private static java.util.regex.Pattern exactIgnoreCase(String value) {
+        return java.util.regex.Pattern.compile(
+                "^" + java.util.regex.Pattern.quote(value) + "$", java.util.regex.Pattern.CASE_INSENSITIVE);
     }
 }

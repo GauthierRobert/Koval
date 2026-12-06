@@ -269,16 +269,24 @@ export class RaceService {
     return this.http.get<SportFacet[]>(`${this.apiUrl}/facets/sports`);
   }
 
-  getCountryFacets(sport: string): Observable<CountryFacet[]> {
+  /** Countries with races of any of `sports` (empty = every sport). */
+  getCountryFacets(sports: string[]): Observable<CountryFacet[]> {
     return this.http.get<CountryFacet[]>(`${this.apiUrl}/facets/countries`, {
-      params: { sport },
+      params: sports.length ? { sport: sports } : {},
     });
   }
 
-  browseRaces(sport: string, country: string, page = 0, size = 20): Observable<PageResponse<Race>> {
+  /** One country's races of any of `sports` (empty = every sport), by date. */
+  browseRaces(
+    sports: string[],
+    country: string,
+    page = 0,
+    size = 20,
+  ): Observable<PageResponse<Race>> {
+    const params = { country, page: page.toString(), size: size.toString() };
     return this.http
       .get<PageResponse<Race>>(`${this.apiUrl}/browse`, {
-        params: { sport, country, page: page.toString(), size: size.toString() },
+        params: sports.length ? { ...params, sport: sports } : params,
       })
       .pipe(map((raw) => toPageResponse(raw)));
   }
