@@ -1,0 +1,93 @@
+<div class="notes-tab" role="tabpanel" aria-labelledby="coach-tab-notes">
+  <div class="note-compose glass">
+    <label class="section-label" for="coach-note-draft">{{
+      'COACH_NOTES.NEW_NOTE' | translate
+    }}</label>
+    <textarea
+      id="coach-note-draft"
+      class="note-input"
+      rows="3"
+      data-testid="coach-note-draft"
+      [maxLength]="maxLength"
+      [placeholder]="'COACH_NOTES.PLACEHOLDER' | translate"
+      [value]="draft()"
+      (input)="setDraft($any($event.target).value)"
+    ></textarea>
+    <div class="note-compose-actions">
+      <span class="note-hint">{{ 'COACH_NOTES.HINT' | translate }}</span>
+      <button
+        type="button"
+        class="btn-primary small"
+        data-testid="coach-note-add"
+        [disabled]="busy() || !draft().trim()"
+        (click)="add()"
+      >
+        {{ 'COACH_NOTES.BTN_ADD' | translate }}
+      </button>
+    </div>
+  </div>
+
+  @if (state$ | async; as state) {
+    @if (state.loading) {
+      @for (r of [0, 1]; track r) {
+        <div class="note-card glass note-skeleton" aria-hidden="true">
+          <span class="skeleton skeleton-cell skeleton-cell--sm"></span>
+          <span class="skeleton skeleton-cell"></span>
+        </div>
+      }
+    } @else if (state.notes.length === 0) {
+      <div class="empty-state">
+        <span aria-hidden="true">📝</span>
+        <span>{{ 'COACH_NOTES.EMPTY' | translate }}</span>
+      </div>
+    } @else {
+      <ul class="note-list">
+        @for (note of state.notes; track note.id) {
+          <li class="note-card glass" data-testid="coach-note">
+            <div class="note-meta">
+              <span>{{ note.createdAt | date: 'medium' }}</span>
+              @if (note.updatedAt && note.updatedAt !== note.createdAt) {
+                <span>· {{ 'COACH_NOTES.EDITED' | translate }}</span>
+              }
+              @if (isMine(note) && editingId() !== note.id) {
+                <span class="note-actions">
+                  <button type="button" class="btn-ghost-neutral small" (click)="startEdit(note)">
+                    {{ 'COMMON.EDIT' | translate }}
+                  </button>
+                  <button type="button" class="btn-ghost small" (click)="remove(note)">
+                    {{ 'COMMON.DELETE' | translate }}
+                  </button>
+                </span>
+              }
+            </div>
+            @if (editingId() === note.id) {
+              <textarea
+                class="note-input"
+                rows="4"
+                [attr.aria-label]="'COACH_NOTES.EDIT_LABEL' | translate"
+                [maxLength]="maxLength"
+                [value]="editDraft()"
+                (input)="setEditDraft($any($event.target).value)"
+              ></textarea>
+              <div class="note-compose-actions note-compose-actions--end">
+                <button type="button" class="btn-ghost-neutral small" (click)="cancelEdit()">
+                  {{ 'COMMON.CANCEL' | translate }}
+                </button>
+                <button
+                  type="button"
+                  class="btn-primary small"
+                  [disabled]="busy() || !editDraft().trim()"
+                  (click)="saveEdit(note)"
+                >
+                  {{ 'COMMON.SAVE' | translate }}
+                </button>
+              </div>
+            } @else {
+              <p class="note-body">{{ note.body }}</p>
+            }
+          </li>
+        }
+      </ul>
+    }
+  }
+</div>

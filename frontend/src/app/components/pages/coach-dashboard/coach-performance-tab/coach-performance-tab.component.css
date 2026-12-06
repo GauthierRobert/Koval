@@ -111,7 +111,7 @@
   border-radius: 4px;
   padding: 0 6px;
   cursor: pointer;
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.4;
 }
 
@@ -192,6 +192,47 @@
 
 .t-status.pending {
   color: var(--accent-text);
+}
+
+.t-status.missed {
+  color: var(--danger-color);
+}
+
+/* Athlete feedback under the workout title */
+.feedback-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-xs);
+  margin-top: 2px;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--text-muted);
+  min-width: 0;
+}
+
+.feedback-feeling {
+  font-weight: 700;
+  color: var(--text-color);
+}
+
+.feedback-feeling[data-feeling='1'],
+.feedback-feeling[data-feeling='2'] {
+  color: var(--danger-color);
+}
+
+.feedback-feeling[data-feeling='4'],
+.feedback-feeling[data-feeling='5'] {
+  color: var(--success-color);
+}
+
+.feedback-comment {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-style: italic;
 }
 
 .schedule-type-badge {

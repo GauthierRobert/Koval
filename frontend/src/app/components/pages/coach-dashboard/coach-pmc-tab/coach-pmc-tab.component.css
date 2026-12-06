@@ -1,0 +1,54 @@
+:host {
+  display: block;
+}
+
+.coach-pmc-panel {
+  margin-top: var(--space-md);
+  padding: var(--card-padding);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-glass);
+  border-radius: var(--radius-lg);
+}
+
+.coach-pmc-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.section-title {
+  font-size: var(--text-xs);
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: var(--text-muted);
+  display: flex;
+  justify-content: space-between;
+  padding: 0 4px;
+}
+
+.view-pmc-btn {
+  background: var(--accent-subtle);
+  color: var(--accent-text);
+  border: 1px solid var(--accent-border);
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: all 0.25s var(--ease-spring-gentle);
+}
+
+.view-pmc-btn:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-color);
+}
+
+.empty-tab {
+  padding: var(--page-padding);
+  text-align: center;
+  color: var(--text-dim);
+  font-size: var(--text-sm);
+  font-style: italic;
+}

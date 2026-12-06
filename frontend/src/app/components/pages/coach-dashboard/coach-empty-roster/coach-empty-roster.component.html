@@ -1,0 +1,15 @@
+<div class="empty-detail">
+  <div class="empty-icon-ring">
+    <svg appIcon="user" width="28" height="28" stroke-width="1.5" aria-hidden="true"></svg>
+  </div>
+  @if (loaded) {
+    <h3>{{ 'COACH_DASHBOARD.NO_ATHLETES_YET' | translate }}</h3>
+    <p>{{ 'COACH_DASHBOARD.EMPTY_ROSTER_HINT' | translate }}</p>
+    <button type="button" class="btn-primary" (click)="invite.emit()">
+      {{ 'COACH_DASHBOARD.BTN_INVITE_ATHLETES' | translate }}
+    </button>
+  } @else {
+    <h3>{{ 'COACH_DASHBOARD.PLACEHOLDER_SELECT_ATHLETE' | translate }}</h3>
+    <p>{{ 'COACH_DASHBOARD.PLACEHOLDER_SELECT_ATHLETE_DESC' | translate }}</p>
+  }
+</div>
