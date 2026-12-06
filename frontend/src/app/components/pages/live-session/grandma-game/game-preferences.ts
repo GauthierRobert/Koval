@@ -1,7 +1,7 @@
 import { MapId } from './maps/map-types';
 import { ROUTE_MAPS } from './maps/route-catalog';
 import type { QualityLevel, QualityPreference } from './scene/quality';
-import type { CameraMode } from './scene/camera-modes';
+import { CAMERA_MODES, type CameraMode } from './scene/camera-modes';
 
 /** Game settings remembered between sessions (localStorage, failures ignored). */
 export interface GamePreferences {
@@ -33,6 +33,7 @@ export function loadPreferences(): GamePreferences {
     const prefs = { ...DEFAULTS, ...raw };
     if (!ROUTE_MAPS.some((m) => m.id === prefs.mapId)) prefs.mapId = DEFAULTS.mapId;
     if (!['auto', 'low', 'medium', 'high'].includes(prefs.quality)) prefs.quality = 'auto';
+    if (!CAMERA_MODES.includes(prefs.camera)) prefs.camera = DEFAULTS.camera;
     if (prefs.autoLevel && !['low', 'medium', 'high'].includes(prefs.autoLevel))
       delete prefs.autoLevel;
     return prefs;

@@ -23,6 +23,10 @@ export interface SceneFrame {
   events: readonly ActiveEvent[];
   /** Rolling-resistance multiplier under the rider (cobbles shake the camera). */
   surface: number;
+  /** Rider's real cadence from the sensors (rpm, 0 = unknown). */
+  cadence?: number;
+  /** Rider's power over the target (1 = on target). */
+  effort?: number;
 }
 
 /** Side by side, chatting distance: you on the right, grandma on the left. */
@@ -31,7 +35,11 @@ const GRANDMA_LANE = -0.8;
 /** Lateral point the cameras frame: between the two riders, a touch towards you. */
 const PAIR_FOCUS = 0.25;
 const CINEMATIC_SHOT_S = 14;
-const CINEMATIC_SEQUENCE: CameraMode[] = ['chase', 'side', 'front', 'drone'];
+/** Metres ahead used to measure how sharply the road bends. */
+const LEAN_LOOKAHEAD_M = 6;
+/** About 25°: plenty for a fast bend, never a crash pose. */
+const MAX_LEAN = 0.45;
+const CINEMATIC_SEQUENCE: CameraMode[] = ['chase', 'moto', 'side', 'front', 'drone'];
 const TEXTURE_KEYS = [
   'map',
   'bumpMap',
@@ -71,6 +79,8 @@ export class GrandmaScene {
   private readonly reducedMotion =
     matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
   private cameraMode: CameraMode = 'chase';
+  private riderLean = 0;
+  private grandmaLean = 0;
   private cameraReady = false;
   private camHeading = 0;
   private time = 0;
@@ -184,8 +194,10 @@ export class GrandmaScene {
 
     this.track.sample(race.riderDist, this.riderSample);
     this.track.sample(race.grandmaDist, this.grandmaSample);
-    this.placeRider(this.riderHolder, this.riderSample, RIDER_LANE);
-    this.placeRider(this.grandmaHolder, this.grandmaSample, GRANDMA_LANE);
+    this.riderLean = this.leanInto(this.riderLean, race.riderDist, race.riderSpeed, dt);
+    this.grandmaLean = this.leanInto(this.grandmaLean, race.grandmaDist, race.grandmaSpeed, dt);
+    this.placeRider(this.riderHolder, this.riderSample, RIDER_LANE, this.riderLean);
+    this.placeRider(this.grandmaHolder, this.grandmaSample, GRANDMA_LANE, this.grandmaLean);
     const lead = race.grandmaDist - race.riderDist;
     const together = Math.abs(lead) < 3;
     this.rider.pose({
@@ -193,6 +205,8 @@ export class GrandmaScene {
       time: this.time,
       speed: race.riderSpeed,
       gradient: this.riderSample.gradient,
+      cadence: frame.cadence,
+      effort: frame.effort,
       // Now and then you glance at grandma while she talks.
       glance: together && Math.sin(this.time * 0.35) > 0.6 ? 1 : 0,
     });
@@ -271,13 +285,29 @@ export class GrandmaScene {
     this.renderer.domElement.remove();
   }
 
-  private placeRider(holder: THREE.Group, s: TrackSample, lane: number): void {
+  private placeRider(holder: THREE.Group, s: TrackSample, lane: number, lean: number): void {
     holder.position.set(
       s.x + Math.sin(s.heading) * lane,
       s.z + 0.03,
       -(s.y - Math.cos(s.heading) * lane),
     );
-    holder.rotation.set(Math.atan(s.gradient), s.heading - Math.PI / 2, 0);
+    holder.rotation.set(Math.atan(s.gradient), s.heading - Math.PI / 2, lean);
+  }
+
+  /**
+   * Bikes lean into bends like real ones: tan(lean) = v² · curvature / g, from the change
+   * of heading just ahead. Smoothed so the lean rolls in and out.
+   */
+  private leanInto(current: number, distance: number, speed: number, dt: number): number {
+    const a = this.track.sample(distance, this.scratchSample).heading;
+    const b = this.track.sample(distance + LEAN_LOOKAHEAD_M, this.scratchSample).heading;
+    const curvature = Math.atan2(Math.sin(b - a), Math.cos(b - a)) / LEAN_LOOKAHEAD_M;
+    const wanted = THREE.MathUtils.clamp(
+      Math.atan((speed * speed * curvature) / 9.81),
+      -MAX_LEAN,
+      MAX_LEAN,
+    );
+    return THREE.MathUtils.damp(current, this.reducedMotion ? 0 : wanted, 3, dt);
   }
 
   private readonly actorContext: ActorContext = {
@@ -373,6 +403,11 @@ export class GrandmaScene {
         pos.set(base.x + rx * 6.5 - fx * 2.2, base.y + 1.4, base.z + rz * 6.5 - fz * 2.2);
         look.set(base.x - fx * 1.5, base.y + 0.95, base.z - fz * 1.5);
         break;
+      case 'moto':
+        // TV motorbike alongside, a little ahead: a close three-quarter shot of both riders.
+        pos.set(base.x + rx * 3.4 + fx * 2.6, base.y + 1.25, base.z + rz * 3.4 + fz * 2.6);
+        look.set(base.x + fx * 0.2, base.y + 1.0, base.z + fz * 0.2);
+        break;
       case 'front':
         pos.set(base.x + fx * 7.5 - rx * 1.2, base.y + 1.5, base.z + fz * 7.5 - rz * 1.2);
         look.set(base.x - fx * 2.5, base.y + 1.0, base.z - fz * 2.5);
@@ -384,6 +419,10 @@ export class GrandmaScene {
     }
     const ground = this.field.height(pos.x, -pos.z) + 0.9;
     pos.y = Math.max(pos.y, ground);
+    // Smooth the framing relative to the riders, not in world space: the camera then never
+    // trails behind at speed or on a slow machine, while shot changes still glide.
+    pos.sub(base);
+    look.sub(base);
     if (!this.cameraReady) {
       this.camPos.copy(pos);
       this.camLook.copy(look);
@@ -392,7 +431,10 @@ export class GrandmaScene {
     const k = 1 - Math.exp(-4 * dt);
     this.camPos.lerp(pos, k);
     this.camLook.lerp(look, Math.min(1, k * 1.6));
-    this.camera.position.copy(this.camPos);
+    this.camera.position.copy(base).add(this.camPos);
+    const minY = this.field.height(this.camera.position.x, -this.camera.position.z) + 0.9;
+    this.camera.position.y = Math.max(this.camera.position.y, minY);
+    look.copy(base).add(this.camLook);
     if (!this.reducedMotion) {
       const speed = frame.race.riderSpeed;
       if (frame.surface > 1.2 && speed > 1) {
@@ -406,6 +448,6 @@ export class GrandmaScene {
         this.camera.updateProjectionMatrix();
       }
     }
-    this.camera.lookAt(this.camLook);
+    this.camera.lookAt(look);
   }
 }

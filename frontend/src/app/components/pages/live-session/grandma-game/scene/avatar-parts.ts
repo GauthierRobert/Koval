@@ -25,6 +25,62 @@ export function solveTwoBone(
   outEnd.copy(root).addScaledVector(d, dist);
 }
 
+/**
+ * Muscle shape along a limb: [position 0..1 from the start joint, radius multiplier]. The
+ * multiplier scales the straight taper between the start and end radii.
+ */
+export type MuscleProfile = readonly (readonly [number, number])[];
+
+/** Quadriceps bulge in the upper third, slimming to the knee. */
+export const THIGH_PROFILE: MuscleProfile = [
+  [0, 1],
+  [0.18, 1.1],
+  [0.42, 1.12],
+  [0.75, 1.0],
+  [0.92, 0.9],
+  [1, 0.92],
+];
+/** Calf bulge just below the knee, then a slim Achilles above the ankle. */
+export const CALF_PROFILE: MuscleProfile = [
+  [0, 0.95],
+  [0.12, 1.08],
+  [0.3, 1.2],
+  [0.55, 1.02],
+  [0.82, 0.86],
+  [1, 0.92],
+];
+/** Deltoid and biceps on the upper arm. */
+export const UPPER_ARM_PROFILE: MuscleProfile = [
+  [0, 1.12],
+  [0.2, 1.05],
+  [0.55, 1.08],
+  [0.85, 0.95],
+  [1, 0.95],
+];
+/** Forearm: fuller near the elbow, slim wrist. */
+export const FOREARM_PROFILE: MuscleProfile = [
+  [0, 1.05],
+  [0.25, 1.12],
+  [0.7, 0.95],
+  [1, 0.85],
+];
+
+/** Closed lathe along +Y with the given radii (bottom to top). */
+function limbGeometry(
+  length: number,
+  rStart: number,
+  rEnd: number,
+  profile: MuscleProfile,
+  segments: number,
+): THREE.BufferGeometry {
+  const points = [new THREE.Vector2(0, 0)];
+  for (const [t, k] of profile) {
+    points.push(new THREE.Vector2(THREE.MathUtils.lerp(rStart, rEnd, t) * k, t * length));
+  }
+  points.push(new THREE.Vector2(0, length));
+  return new THREE.LatheGeometry(points, segments);
+}
+
 /** A tapered segment of fixed length that can be pointed from one joint to the next. */
 export class Limb {
   readonly mesh: THREE.Mesh;
@@ -36,9 +92,11 @@ export class Limb {
     rEnd: number,
     material: THREE.Material,
     jointSphere = true,
+    profile?: MuscleProfile,
   ) {
-    const geo = new THREE.CylinderGeometry(rEnd, rStart, length, 14, 1);
-    geo.translate(0, length / 2, 0);
+    const geo = profile
+      ? limbGeometry(length, rStart, rEnd, profile, 14)
+      : new THREE.CylinderGeometry(rEnd, rStart, length, 14, 1).translate(0, length / 2, 0);
     this.mesh = new THREE.Mesh(geo, material);
     if (jointSphere) {
       const cap = new THREE.Mesh(new THREE.SphereGeometry(rEnd, 14, 10), material);
@@ -58,10 +116,32 @@ export class Trunk {
   readonly mesh: THREE.Mesh;
   private readonly dir = new THREE.Vector3();
 
-  constructor(length: number, radius: number, material: THREE.Material, width = 1.3, depth = 0.85) {
-    const geo = new THREE.CapsuleGeometry(radius, length, 6, 18);
+  /**
+   * `chest`/`waist`: width multipliers at the shoulders and the waist, so an athlete gets a
+   * V-shaped back and grandma a rounder middle.
+   */
+  constructor(
+    length: number,
+    radius: number,
+    material: THREE.Material,
+    width = 1.3,
+    depth = 0.85,
+    shape: { chest: number; waist: number } = { chest: 1, waist: 1 },
+  ) {
+    const geo = new THREE.CapsuleGeometry(radius, length, 8, 20);
     geo.translate(0, length / 2, 0);
+    const pos = geo.attributes['position'] as THREE.BufferAttribute;
+    for (let i = 0; i < pos.count; i++) {
+      const t = THREE.MathUtils.clamp(pos.getY(i) / length, 0, 1);
+      // Waist just above the hips, widest across the chest, rounding off at the shoulders.
+      const k =
+        t < 0.3
+          ? THREE.MathUtils.lerp(1, shape.waist, t / 0.3)
+          : THREE.MathUtils.lerp(shape.waist, shape.chest, Math.min(1, (t - 0.3) / 0.5));
+      pos.setX(i, pos.getX(i) * k);
+    }
     geo.scale(width, 1, depth);
+    geo.computeVertexNormals();
     this.mesh = new THREE.Mesh(geo, material);
   }
 
@@ -69,6 +149,32 @@ export class Trunk {
     this.mesh.position.copy(from);
     this.mesh.quaternion.setFromUnitVectors(UP, this.dir.subVectors(to, from).normalize());
   }
+}
+
+/**
+ * Cloth: lycra and wool catch light at grazing angles (sheen), which is what makes kit read
+ * as fabric rather than plastic. Lite shading turns it into plain matte.
+ */
+export function fabric(
+  color: number,
+  roughness: number,
+  sheen: { color: number; amount: number; roughness: number },
+  extra: THREE.MeshPhysicalMaterialParameters = {},
+): THREE.MeshPhysicalMaterial {
+  return new THREE.MeshPhysicalMaterial({
+    color,
+    roughness,
+    metalness: 0,
+    sheen: sheen.amount,
+    sheenColor: new THREE.Color(sheen.color),
+    sheenRoughness: sheen.roughness,
+    ...extra,
+  });
+}
+
+/** Skin: soft highlights and a faint warm sheen instead of a plastic shine. */
+export function skinMaterial(color: number): THREE.MeshPhysicalMaterial {
+  return fabric(color, 0.62, { color: 0xffc9b0, amount: 0.35, roughness: 0.6 });
 }
 
 function canvasTexture(w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void) {

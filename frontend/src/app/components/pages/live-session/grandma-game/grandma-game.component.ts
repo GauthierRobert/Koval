@@ -40,6 +40,8 @@ type Phase = 'picking' | 'loading' | 'racing';
 const HUD_INTERVAL_S = 0.1;
 /** Longest gap between two frames that still counts as riding time. */
 const MAX_FRAME_GAP_S = 1;
+/** Longest animation step per frame (camera smoothing stays stable). */
+const MAX_RENDER_STEP_S = 0.5;
 /** Frame interval while the workout is paused. */
 const PAUSED_FRAME_S = 0.2;
 
@@ -248,9 +250,15 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
     // Paused: the world stands still, so a few frames a second spare the laptop's battery.
     this.sinceRender += elapsed;
     if (!this.paused || this.sinceRender >= PAUSED_FRAME_S) {
+      // Animation and camera follow the same real time as the ride, or the camera would
+      // fall behind the riders on a machine drawing only a few frames a second.
       const lower = this.view.render(
-        Math.min(0.1, this.sinceRender),
-        tick,
+        Math.min(MAX_RENDER_STEP_S, this.sinceRender),
+        {
+          ...tick,
+          cadence: this.cadence,
+          effort: this.targetPower > 0 ? this.currentPower / this.targetPower : 1,
+        },
         this.prefs.quality,
         !this.paused,
       );

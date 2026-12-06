@@ -1464,6 +1464,7 @@
     "CAMERA_SIDE": "Side",
     "CAMERA_DRONE": "Drone",
     "CAMERA_FRONT": "Front",
+    "CAMERA_MOTO": "Moto",
     "CAMERA_CINEMATIC": "Cinematic",
     "QUALITY_LABEL": "Graphics quality",
     "QUALITY_AUTO": "Auto",

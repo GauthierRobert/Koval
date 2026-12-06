@@ -2,11 +2,17 @@ import * as THREE from 'three';
 import {
   blobShadow,
   bibTexture,
+  CALF_PROFILE,
+  fabric,
+  FOREARM_PROFILE,
   kitTexture,
   knitTexture,
   Limb,
+  skinMaterial,
   solveTwoBone,
+  THIGH_PROFILE,
   Trunk,
+  UPPER_ARM_PROFILE,
   wickerTexture,
 } from './avatar-parts';
 import { BuiltBike, dutchBike, Materials, roadBike, standard, v3 } from './bike-builder';
@@ -24,6 +30,10 @@ export interface PoseInput {
   /** m/s */
   speed: number;
   gradient: number;
+  /** Real pedalling cadence from the sensors (rpm); derived from speed when missing. */
+  cadence?: number;
+  /** Power over target (1 = on target): drives posture, breathing and the face. */
+  effort?: number;
 }
 
 interface BodySpec {
@@ -57,6 +67,13 @@ export abstract class BikeRig {
   protected readonly hip = new THREE.Vector3();
   protected readonly shoulder = new THREE.Vector3();
   protected readonly handTargets = [new THREE.Vector3(), new THREE.Vector3()];
+  protected readonly deltoids: THREE.Mesh[];
+  /** 0..1: feet leave the pedals and stretch forward (grandma on rockets). */
+  protected feetUp = 0;
+  /** Where lifted feet go (right side; left is mirrored). */
+  protected readonly liftedFoot = v3(0.2, 0.6, -0.55);
+  /** 0..1 coasting: the cranks stop with the pedals level. */
+  protected coast = 0;
   protected readonly armPoles = [v3(1, -0.4, 0.6), v3(-1, -0.4, 0.6)];
   private readonly a = new THREE.Vector3();
   private readonly b = new THREE.Vector3();
@@ -83,21 +100,41 @@ export abstract class BikeRig {
       thigh: [0.075, 0.056],
       shin: [0.054, 0.038],
     },
+    torsoShape = { chest: 1, waist: 1 },
   ) {
     this.bike = bike;
     this.root.add(bike.root, blobShadow(shadowTexture()));
     const side = [0, 1];
-    this.thighs = side.map(() => new Limb(spec.thigh, ...legRadii.thigh, mats.thigh));
-    this.shins = side.map(() => new Limb(spec.shin, ...legRadii.shin, mats.shin));
-    this.upperArms = side.map(() => new Limb(spec.upperArm, 0.05, 0.042, mats.upperArm));
-    this.forearms = side.map(() => new Limb(spec.forearm, 0.04, 0.032, mats.forearm, false));
+    this.thighs = side.map(
+      () => new Limb(spec.thigh, ...legRadii.thigh, mats.thigh, true, THIGH_PROFILE),
+    );
+    this.shins = side.map(
+      () => new Limb(spec.shin, ...legRadii.shin, mats.shin, true, CALF_PROFILE),
+    );
+    this.upperArms = side.map(
+      () => new Limb(spec.upperArm, 0.05, 0.042, mats.upperArm, true, UPPER_ARM_PROFILE),
+    );
+    this.forearms = side.map(
+      () => new Limb(spec.forearm, 0.04, 0.031, mats.forearm, false, FOREARM_PROFILE),
+    );
+    // Rounded shoulders where the arms meet the trunk.
+    this.deltoids = side.map(() => {
+      const d = new THREE.Mesh(new THREE.SphereGeometry(0.062, 14, 10), mats.upperArm);
+      d.scale.set(1, 0.9, 1.05);
+      return d;
+    });
     this.shoes = side.map(() => {
       const shoe = new THREE.Mesh(new THREE.CapsuleGeometry(0.042, 0.17, 4, 10), mats.shoe);
       shoe.rotation.order = 'YXZ';
       return shoe;
     });
-    this.hands = side.map(() => new THREE.Mesh(new THREE.SphereGeometry(0.042, 12, 8), mats.glove));
-    this.torso = new Trunk(torsoLength, torsoRadius, mats.torso);
+    this.hands = side.map(() => {
+      // A closed fist around the bar, longer than it is wide.
+      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.042, 12, 8), mats.glove);
+      hand.scale.set(0.95, 0.85, 1.3);
+      return hand;
+    });
+    this.torso = new Trunk(torsoLength, torsoRadius, mats.torso, 1.3, 0.85, torsoShape);
     this.neck = new Limb(0.09, 0.048, 0.045, mats.skin, false);
     const pelvis = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), mats.thigh);
     pelvis.scale.set(0.16, 0.1, 0.14);
@@ -109,6 +146,7 @@ export abstract class BikeRig {
       ...this.forearms.map((l) => l.mesh),
       ...this.shoes,
       ...this.hands,
+      ...this.deltoids,
       this.torso.mesh,
       this.neck.mesh,
       this.head,
@@ -119,16 +157,29 @@ export abstract class BikeRig {
 
   protected readonly pelvis: THREE.Mesh;
 
+  /** Cadence when no sensor reports one: ~85-95 rpm on the flat, lower on steep climbs. */
+  protected naturalCadence(input: PoseInput): number {
+    return Math.min(95, 45 + input.speed * 6) - Math.max(0, input.gradient) * 120;
+  }
+
   protected spin(input: PoseInput): boolean {
     const travel = input.speed * input.dt;
     const r = this.bike.geometry.wheelRadius;
     this.bike.wheels.forEach((w) => (w.rotation.x -= travel / r));
     const stopped = input.speed < 0.3;
-    // ~85-95 rpm on the flat, lower on steep climbs.
     const rpm = stopped
       ? 0
-      : Math.min(95, 45 + input.speed * 6) - Math.max(0, input.gradient) * 120;
-    this.crank += ((Math.max(0, rpm) * Math.PI * 2) / 60) * input.dt;
+      : input.cadence && input.cadence > 0
+        ? Math.min(140, input.cadence)
+        : this.naturalCadence(input);
+    const pedalling = (Math.max(0, rpm) * Math.PI * 2) / 60;
+    if (this.coast > 0.5) {
+      // Freewheeling: the cranks settle with the pedals level, the way riders descend.
+      const level = Math.PI / 2 + Math.round((this.crank - Math.PI / 2) / Math.PI) * Math.PI;
+      this.crank = THREE.MathUtils.damp(this.crank, level, 5, input.dt);
+    } else {
+      this.crank += pedalling * input.dt;
+    }
     this.bike.crankset.rotation.x = -this.crank;
     this.bike.pedals[0].rotation.x = this.crank;
     this.bike.pedals[1].rotation.x = this.crank - Math.PI;
@@ -150,13 +201,18 @@ export abstract class BikeRig {
         g.bb.z - c * Math.sin(angle),
       );
       const ankle = this.b.copy(pedal).add(v3(0, 0.075, 0.055));
+      if (this.feetUp > 0) {
+        const lifted = v3(s * this.liftedFoot.x, this.liftedFoot.y, this.liftedFoot.z);
+        ankle.lerp(lifted, this.feetUp);
+        pedal.lerp(lifted, this.feetUp);
+      }
       const hip = v3(s * hipHalf, this.hip.y, this.hip.z);
       solveTwoBone(hip, ankle, thigh, shin, KNEE_POLE, this.joint, this.end);
       this.thighs[i].point(hip, this.joint);
       this.shins[i].point(this.joint, this.end);
       const shoe = this.shoes[i];
       shoe.position.copy(pedal).add(v3(0, 0.035, -0.02));
-      shoe.rotation.set(Math.PI / 2 + Math.sin(angle) * 0.22, 0, 0);
+      shoe.rotation.set(Math.PI / 2 + Math.sin(angle) * 0.22 * (1 - this.feetUp), 0, 0);
       this.onLeg(i, hip, this.joint, this.end);
 
       const shoulder = v3(s * shoulderHalf, this.shoulder.y, this.shoulder.z);
@@ -170,6 +226,7 @@ export abstract class BikeRig {
         this.end,
       );
       this.upperArms[i].point(shoulder, this.joint);
+      this.deltoids[i].position.copy(shoulder).add(v3(s * 0.012, 0.015, 0));
       this.forearms[i].point(this.joint, this.end);
       this.hands[i].position.copy(this.end);
     }
@@ -213,15 +270,23 @@ export class RiderRig extends BikeRig {
   protected readonly neckOffset = v3(0, 0.1, -0.1);
   private readonly knees: THREE.Mesh[];
   private readonly socks: Limb[];
+  private readonly mouth: THREE.Mesh;
   private stand = 0;
+  private tuck = 0;
+  private effort = 1;
+  private breath = 0;
 
   constructor() {
-    const skin = standard(0xd29a72, 0.55);
-    const bibs = standard(0x111318, 0.42, 0.05);
-    const navy = standard(0x1a2233, 0.6);
-    const jersey = standard(0xffffff, 0.58, 0, {
-      map: kitTexture('#1a2233', '#ff8a1f', '#e2471b'),
-    });
+    const skin = skinMaterial(0xd29a72);
+    // Lycra: dark bibs with a cool sheen, the jersey with a sheen of its own colour.
+    const bibs = fabric(0x111318, 0.5, { color: 0x8a94a8, amount: 0.6, roughness: 0.35 });
+    const navy = fabric(0x1a2233, 0.6, { color: 0x6c7ea0, amount: 0.5, roughness: 0.4 });
+    const jersey = fabric(
+      0xffffff,
+      0.6,
+      { color: 0xffc08a, amount: 0.45, roughness: 0.4 },
+      { map: kitTexture('#1a2233', '#ff8a1f', '#e2471b') },
+    );
     const white = standard(0xf4f4f2, 0.4);
     super(
       roadBike({ ...bikeMaterials(0x15171c, 0xff7a1a, 0.5), paint: standard(0x15171c, 0.5, 0.5) }),
@@ -239,6 +304,8 @@ export class RiderRig extends BikeRig {
       0.4,
       0.13,
       { thigh: [0.082, 0.06], shin: [0.06, 0.036] },
+      // Athletic V: broad across the shoulders, narrow at the waist.
+      { chest: 1.08, waist: 0.86 },
     );
     this.knees = [0, 1].map(() => new THREE.Mesh(new THREE.SphereGeometry(0.058, 12, 8), skin));
     this.socks = [0, 1].map(() => new Limb(0.1, 0.04, 0.045, white, false));
@@ -251,7 +318,7 @@ export class RiderRig extends BikeRig {
     this.root.add(...this.knees, ...this.socks.map((s) => s.mesh));
     this.dressTorso();
     this.dressShoes();
-    this.buildHead(skin);
+    this.mouth = this.buildHead(skin);
   }
 
   /** Bib number and the three rear pockets, on the back (+Z) of the jersey. */
@@ -287,7 +354,7 @@ export class RiderRig extends BikeRig {
   }
 
   /** Skull with ears and nose, vented road helmet with straps, mirrored wrap-around shades. */
-  private buildHead(skin: THREE.Material): void {
+  private buildHead(skin: THREE.Material): THREE.Mesh {
     const skull = new THREE.Mesh(new THREE.SphereGeometry(0.098, 22, 16), skin);
     skull.scale.set(0.9, 1, 1.05);
     const jaw = new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 10), skin);
@@ -348,7 +415,24 @@ export class RiderRig extends BikeRig {
       }),
     );
     lens.position.set(0, 0.002, -0.014);
-    this.head.add(skull, jaw, nose, ...ears, helmet, ...vents, stripe, ...straps, frame, lens);
+    // Mouth: a thin line that opens as the effort climbs (breathing hard on intervals).
+    const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.018, 12, 8), standard(0x3a1a1a, 0.7));
+    mouth.scale.set(1.2, 0.25, 0.5);
+    mouth.position.set(0, -0.062, -0.088);
+    this.head.add(
+      skull,
+      jaw,
+      nose,
+      ...ears,
+      helmet,
+      ...vents,
+      stripe,
+      ...straps,
+      frame,
+      lens,
+      mouth,
+    );
+    return mouth;
   }
 
   protected override onLeg(
@@ -362,26 +446,60 @@ export class RiderRig extends BikeRig {
     this.socks[i].point(ankle, up);
   }
 
-  /** Climbs steeper than ~7% make the rider stand and rock the bike ("en danseuse"). */
+  /**
+   * Body language: stands and rocks the bike on climbs steeper than ~7% ("en danseuse"),
+   * tucks low with the pedals level when freewheeling downhill, digs in (lower, elbows bent,
+   * shoulders working, breathing hard) above target and sits up easy below it.
+   */
   pose(input: RiderPose): void {
+    const dt = input.dt;
+    this.effort = THREE.MathUtils.damp(this.effort, input.effort ?? 1, 2, dt);
+    const e = THREE.MathUtils.clamp(this.effort, 0, 1.6);
+    const descending = input.gradient < -0.025 && (e < 0.4 || input.speed > 12);
+    this.coast = THREE.MathUtils.damp(this.coast, descending ? 1 : 0, 3, dt);
+    const tuck = (this.tuck = THREE.MathUtils.damp(this.tuck, descending ? 1 : 0, 2.5, dt));
     const stopped = this.spin(input);
-    const target = input.gradient > 0.07 && !stopped ? 1 : 0;
-    this.stand = THREE.MathUtils.damp(this.stand, target, 4, input.dt);
+    const climbing = input.gradient > 0.07 && !stopped && !descending;
+    this.stand = THREE.MathUtils.damp(this.stand, climbing ? 1 : 0, 4, dt);
     const s = this.stand;
     const sway = Math.sin(this.crank);
-    this.hip.set(sway * 0.006 * (1 - s), 1.0 + s * 0.17, 0.27 - s * 0.2);
+    // Above target the shoulders start to work with each pedal stroke.
+    const dig = Math.max(0, e - 0.95) * (1 - tuck);
+    const easy = Math.max(0, 0.8 - e) * (1 - tuck);
+    this.hip.set(
+      sway * (0.006 + dig * 0.01) * (1 - s),
+      1.0 + s * 0.17,
+      0.27 - s * 0.2 + tuck * 0.03,
+    );
     this.shoulder.set(
-      sway * 0.02 * s,
-      1.36 + s * 0.06 + Math.sin(input.time * 2.4) * 0.004,
-      -0.22 - s * 0.1,
+      sway * (0.02 * s + dig * 0.03),
+      1.36 + s * 0.06 - tuck * 0.15 - dig * 0.05 + easy * 0.06 + Math.sin(input.time * 2.4) * 0.004,
+      -0.22 - s * 0.1 - tuck * 0.1 - dig * 0.05 + easy * 0.05,
     );
     const g = this.bike.geometry.grip;
-    this.handTargets[0].set(g.x, g.y, g.z);
-    this.handTargets[1].set(-g.x, g.y, g.z);
+    // In the tuck the hands move down to the drops.
+    const gy = g.y - tuck * 0.11;
+    const gz = g.z + tuck * 0.06;
+    this.handTargets[0].set(g.x - tuck * 0.02, gy, gz);
+    this.handTargets[1].set(-g.x + tuck * 0.02, gy, gz);
     this.root.rotation.z = s * sway * 0.13;
     this.solveBody();
-    const glance = (input.glance ?? 0) * (1 - s);
-    this.head.rotation.set(-0.15 - s * 0.1, glance * 0.55, -this.root.rotation.z * 0.6);
+
+    // Breathing: faster and deeper with effort, the mouth opens when it gets hard.
+    this.breath += dt * Math.PI * 2 * (0.25 + e * 0.4);
+    const chest = Math.sin(this.breath);
+    const depth = 0.012 + Math.max(0, e - 0.7) * 0.03;
+    this.torso.mesh.scale.set(1 + chest * depth, 1, 1 + chest * depth * 1.3);
+    const open = THREE.MathUtils.clamp((e - 0.85) * 2.5, 0, 1) * (0.6 + 0.4 * chest);
+    this.mouth.scale.set(1.2 - open * 0.3, 0.25 + open * 0.75, 0.5);
+
+    const glance = (input.glance ?? 0) * (1 - s) * (1 - tuck);
+    // Head up to see the road: more so when low on the bike.
+    this.head.rotation.set(
+      -0.15 - s * 0.1 - tuck * 0.25 - dig * 0.1,
+      glance * 0.55,
+      -this.root.rotation.z * 0.6,
+    );
   }
 }
 
@@ -411,11 +529,21 @@ export class GrandmaRig extends BikeRig {
   private puffTimer = 0;
   private nextPuff = 0;
   private readonly tmp = new THREE.Vector3();
+  private smile!: THREE.Mesh;
+  private wow!: THREE.Mesh;
+  private skirtFlutter = 0;
 
   constructor() {
-    const skin = standard(0xf0c8a8, 0.55);
-    const tights = standard(0xa8876c, 0.7);
-    const cardigan = standard(0xffffff, 0.9, 0, { map: knitTexture('#e7799f', '#f6a7c3') });
+    const skin = skinMaterial(0xf0c8a8);
+    // Sheer tights with a little shine, and a fuzzy wool cardigan whose knit has relief.
+    const tights = fabric(0xa8876c, 0.55, { color: 0xe8c8b0, amount: 0.5, roughness: 0.3 });
+    const knit = knitTexture('#e7799f', '#f6a7c3');
+    const cardigan = fabric(
+      0xffffff,
+      0.95,
+      { color: 0xffd6e6, amount: 0.9, roughness: 0.85 },
+      { map: knit, bumpMap: knit, bumpScale: 1.5 },
+    );
     const shoes = standard(0x1d1a1a, 0.35, 0.1);
     const bike = dutchBike(
       bikeMaterials(0x2f6f5a, 0x7a4a2a, 0.4),
@@ -436,6 +564,9 @@ export class GrandmaRig extends BikeRig {
       },
       0.32,
       0.145,
+      { thigh: [0.078, 0.055], shin: [0.052, 0.035] },
+      // Grandma's shape: rounder in the middle, narrower shoulders.
+      { chest: 0.95, waist: 1.05 },
     );
     this.armPoles[0].set(1, -0.6, 0.3);
     this.armPoles[1].set(-1, -0.6, 0.3);
@@ -449,7 +580,12 @@ export class GrandmaRig extends BikeRig {
     ].map(([r, y]) => new THREE.Vector2(r, y));
     this.skirt = new THREE.Mesh(
       new THREE.LatheGeometry(profile, 28),
-      standard(0x6b3f8f, 0.85, 0, { side: THREE.DoubleSide }),
+      fabric(
+        0x6b3f8f,
+        0.85,
+        { color: 0xc9a6e8, amount: 0.6, roughness: 0.7 },
+        { side: THREE.DoubleSide },
+      ),
     );
     this.root.add(this.skirt);
     const buttons = [0.08, 0.16, 0.24].map((y) => {
@@ -549,7 +685,14 @@ export class GrandmaRig extends BikeRig {
     );
     smile.rotation.z = Math.PI;
     smile.position.set(0, -0.035, -0.094);
-    this.head.add(skull, ...curls, bun, ...face, bridge, nose, smile);
+    // "Wheee!": a round open mouth while the rockets are lit.
+    const wow = new THREE.Mesh(new THREE.SphereGeometry(0.017, 12, 8), standard(0x5a1f2a, 0.6));
+    wow.scale.set(0.9, 1.2, 0.5);
+    wow.position.set(0, -0.04, -0.092);
+    wow.visible = false;
+    this.smile = smile;
+    this.wow = wow;
+    this.head.add(skull, ...curls, bun, ...face, bridge, nose, smile, wow);
   }
 
   private buildCat(): THREE.Group {
@@ -648,8 +791,20 @@ export class GrandmaRig extends BikeRig {
     this.knees[i].copy(knee);
   }
 
+  /** Upright Dutch bike, big gear: an unhurried 55-75 rpm. */
+  protected override naturalCadence(input: PoseInput): number {
+    return Math.min(75, 50 + input.speed * 3) - Math.max(0, input.gradient) * 90;
+  }
+
   pose(input: GrandmaPose): void {
+    // On rockets she takes her feet off the pedals and stretches her legs out in front.
+    const lifted = input.rocket > 0.5 ? 1 : 0;
+    this.feetUp = THREE.MathUtils.damp(this.feetUp, lifted, 3, input.dt);
+    this.coast = this.feetUp;
+    this.liftedFoot.set(0.2, 0.62 + Math.sin(input.time * 5) * 0.03, -0.58);
     this.spin(input);
+    this.smile.visible = this.feetUp < 0.5;
+    this.wow.visible = !this.smile.visible;
     const shake = input.rocket > 0.5 ? Math.sin(input.time * 50) * 0.01 : 0;
     const bob = Math.sin(this.crank * 2) * 0.006;
     this.hip.set(0, 1.03 + bob, 0.33);
@@ -668,6 +823,14 @@ export class GrandmaRig extends BikeRig {
     // Skirt hangs from the waist towards the knees.
     const mid = this.tmp.copy(this.knees[0]).add(this.knees[1]).multiplyScalar(0.5);
     this.skirt.position.copy(this.hip).add(v3(0, 0.06, 0));
+    // The hem flutters in the wind of her speed (a lot more on rockets).
+    this.skirtFlutter += input.dt * (6 + input.speed * 1.2);
+    const flutter = Math.min(1, input.speed / 9) * 0.035 + input.rocket * 0.06;
+    this.skirt.scale.set(
+      1 + Math.sin(this.skirtFlutter) * flutter,
+      1 - input.rocket * 0.08,
+      1 + Math.sin(this.skirtFlutter * 1.3 + 1) * flutter,
+    );
     this.skirt.quaternion.setFromUnitVectors(
       v3(0, -1, 0),
       mid
