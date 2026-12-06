@@ -1,0 +1,58 @@
+@let vm = vm$ | async;
+<section class="trends" data-testid="power-trends">
+  <header class="trends-head">
+    <div>
+      <h2 class="trends-title">{{ 'POWER_TRENDS.TITLE' | translate }}</h2>
+      <p class="ui-meta">{{ 'POWER_TRENDS.SUBTITLE' | translate }}</p>
+    </div>
+    <div class="ui-seg" role="group" [attr.aria-label]="'POWER_TRENDS.SPAN_LABEL' | translate">
+      @for (s of spans; track s.months) {
+        <button
+          type="button"
+          class="ui-seg__btn"
+          [attr.aria-pressed]="vm?.months === s.months"
+          (click)="setSpan(s.months)"
+        >
+          {{ s.key | translate }}
+        </button>
+      }
+    </div>
+  </header>
+
+  @if (!vm || vm.loading) {
+    <div class="skeleton trends-skeleton" aria-hidden="true"></div>
+  } @else {
+    @if (vm.pending) {
+      <p class="ui-meta" role="status">
+        {{ 'POWER_TRENDS.PENDING' | translate: { count: vm.pending } }}
+      </p>
+    }
+    <div class="cards">
+      <article class="card-cp glass">
+        <h3 class="section-label">{{ 'POWER_TRENDS.CP_TITLE' | translate }}</h3>
+        @if (vm.change; as c) {
+          <p class="lead">
+            {{
+              (c.watts >= 0 ? 'POWER_TRENDS.CP_UP' : 'POWER_TRENDS.CP_DOWN')
+                | translate
+                  : { watts: c.watts < 0 ? -c.watts : c.watts, pct: c.pct < 0 ? -c.pct : c.pct }
+            }}
+            @if (vm.latestCp !== null && ftp(); as f) {
+              {{ 'POWER_TRENDS.CP_VS_FTP' | translate: { cp: vm.latestCp, ftp: f } }}
+            }
+          </p>
+        }
+        @if (vm.cp) {
+          <app-cp-history-chart [points]="vm.cp.months" [windowDays]="vm.cp.windowDays" />
+        }
+      </article>
+      <article class="card-durability glass">
+        <h3 class="section-label">{{ 'POWER_TRENDS.DURABILITY_TITLE' | translate }}</h3>
+        <p class="ui-meta explain">{{ 'POWER_TRENDS.DURABILITY_EXPLAIN' | translate }}</p>
+        @if (vm.durability) {
+          <app-durability-panel [durability]="vm.durability" />
+        }
+      </article>
+    </div>
+  }
+</section>

@@ -21,7 +21,8 @@ const xOf = (t: number) =>
 
 /**
  * Best power against duration on a log axis: the selected period over the all-time best, with
- * FTP for reference. Clicking the plot selects the nearest duration, as the records table does.
+ * FTP for reference and optionally another period to compare with. Clicking the plot selects the
+ * nearest duration, as the records table does.
  */
 @Component({
   selector: 'app-power-curve-plot',
@@ -39,6 +40,9 @@ export class PowerCurvePlotComponent {
   readonly ftp = input<number | null>(null);
   readonly selected = input<number | null>(null);
   readonly periodLabel = input('');
+  /** Another period's bests drawn for comparison (empty draws nothing). */
+  readonly compare = input<PowerRecord[]>([]);
+  readonly compareLabel = input('');
   readonly selectDuration = output<number>();
 
   readonly geometry = computed(() => {
@@ -46,7 +50,8 @@ export class PowerCurvePlotComponent {
     const v = (w: number) => (kg ? w / kg : w);
     const all = this.allTime();
     const per = this.period();
-    const peak = Math.max(1, ...all.map((r) => v(r.watts)));
+    const cmp = this.compare();
+    const peak = Math.max(1, ...all.map((r) => v(r.watts)), ...cmp.map((r) => v(r.watts)));
     const step = kg ? 2 : 100;
     const yMax = Math.ceil((peak * 1.08) / step) * step;
     const y = (val: number) => H - 10 - (val / yMax) * (H - 30);
@@ -70,6 +75,7 @@ export class PowerCurvePlotComponent {
     const fmt = (w: number) => (kg ? `${(w / kg).toFixed(2)} W/kg` : `${Math.round(w)} W`);
     return {
       allPath: path(all),
+      comparePath: path(cmp),
       periodPath: perPath,
       periodArea:
         per.length > 1

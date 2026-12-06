@@ -8,7 +8,7 @@ import java.util.Arrays;
  * ({@code frontend/.../session-analysis/analysis/decoupling-stream.ts}) so a run shows the same
  * decoupling there and in the running analytics; change both together. Pure computation.
  */
-final class AerobicSignal {
+public final class AerobicSignal {
 
     /** Heart rates outside this range are sensor glitches. */
     static final int HR_MIN = 40;
@@ -40,7 +40,7 @@ final class AerobicSignal {
      * Drops impossible values and smooths single-sample spikes (optical sensors, straps losing
      * contact) with a short running median. 0 = no reading.
      */
-    static int[] cleanHeartRate(int[] hr) {
+    public static int[] cleanHeartRate(int[] hr) {
         int n = hr.length;
         int[] valid = new int[n];
         for (int i = 0; i < n; i++) valid[i] = hr[i] >= HR_MIN && hr[i] <= HR_MAX ? hr[i] : 0;
@@ -97,7 +97,7 @@ final class AerobicSignal {
      * centred minute, stays below 80 % of the median of that range, at most 10 min or 15 % of it.
      * Returns {@code to} when the session ends at pace.
      */
-    static int cooldownStart(double[] output, int from, int to) {
+    public static int cooldownStart(double[] output, int from, int to) {
         int len = to - from;
         if (len < 2 * COOLDOWN_WINDOW_SECONDS) return to;
         double[] rolling = movingMean(Arrays.copyOfRange(output, from, to), COOLDOWN_WINDOW_SECONDS / 2);

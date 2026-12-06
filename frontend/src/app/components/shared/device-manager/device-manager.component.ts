@@ -73,6 +73,7 @@ export class DeviceManagerComponent {
 
   readonly roles = DEVICE_ROLES.map((r) => ROLE_VIEWS[r]);
   readonly isSupported = this.bluetoothService.isSupported;
+  readonly unsupportedKey = this.bluetoothService.unsupportedKey;
   readonly vm$ = combineLatest({
     devices: this.bluetoothService.devices$,
     erg: this.bluetoothService.ergState$,

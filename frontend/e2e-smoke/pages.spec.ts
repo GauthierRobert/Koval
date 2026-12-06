@@ -17,6 +17,7 @@ const ROUTES = [
   '/pacing',
   '/pmc',
   '/analytics/power',
+  '/analytics/explorer',
   '/analytics/running',
   '/analytics/volume',
   '/thresholds',

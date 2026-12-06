@@ -79,6 +79,17 @@ import type { MessagePayload } from 'firebase/messaging';
         animation: slideIn 0.3s ease-out;
         backdrop-filter: none;
       }
+      @media (max-width: 768px) {
+        .toast-container {
+          top: calc(env(safe-area-inset-top, 0px) + 12px);
+          left: 12px;
+          right: 12px;
+        }
+        .toast {
+          min-width: 0;
+          max-width: none;
+        }
+      }
       .toast-content {
         display: flex;
         flex-direction: column;

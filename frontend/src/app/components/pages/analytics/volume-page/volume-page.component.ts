@@ -8,6 +8,7 @@ import { VolumeMetricToggleComponent } from '../../../shared/volume-chart/volume
 import { VolumeMetric } from '../../../shared/volume-chart/volume-chart.utils';
 import { toDateKey } from '../../../../utils/date.utils';
 import { formatPeriodLabel } from './period-label';
+import { IntensityDistributionComponent } from './intensity-distribution/intensity-distribution.component';
 
 @Component({
   selector: 'app-volume-page',
@@ -18,6 +19,7 @@ import { formatPeriodLabel } from './period-label';
     TranslatePipe,
     VolumeChartComponent,
     VolumeMetricToggleComponent,
+    IntensityDistributionComponent,
   ],
   templateUrl: './volume-page.component.html',
   styleUrl: './volume-page.component.css',

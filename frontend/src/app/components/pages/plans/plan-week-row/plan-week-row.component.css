@@ -63,7 +63,7 @@
   border-radius: 999px;
   background: var(--accent-gradient);
   color: var(--on-accent-color);
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -423,5 +423,14 @@
 @media (max-width: 480px) {
   .week-header {
     flex-wrap: wrap;
+  }
+}
+
+/* Touch screens: the button stays small but its hit area grows to about 40px. */
+@media (pointer: coarse) {
+  .workout-remove::after {
+    content: '';
+    position: absolute;
+    inset: -10px;
   }
 }

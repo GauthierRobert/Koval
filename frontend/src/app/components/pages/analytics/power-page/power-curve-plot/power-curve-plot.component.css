@@ -30,6 +30,9 @@
 .key-all {
   background: var(--text-dim);
 }
+.key-compare {
+  background: var(--info-color);
+}
 .key-ftp {
   height: 0;
   border-top: 1px dashed var(--text-muted);
@@ -97,6 +100,14 @@ svg {
 .period {
   stroke: var(--accent-color);
   stroke-width: 2.5;
+}
+
+.compare {
+  fill: none;
+  stroke: var(--info-color);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+  stroke-linejoin: round;
 }
 
 .dot,

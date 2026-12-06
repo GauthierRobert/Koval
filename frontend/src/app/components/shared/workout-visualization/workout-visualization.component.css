@@ -684,6 +684,23 @@
   line-height: 1;
 }
 
+/* Phones: primary action on its own full-width row, secondary actions + "more" share the next. */
+@media (max-width: 768px) {
+  .hero-actions > .btn-primary {
+    flex: 1 0 100%;
+  }
+
+  .hero-actions > .btn-secondary {
+    flex: 1 1 0;
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  .hero-actions .export-dropdown {
+    flex: none;
+  }
+}
+
 .hero-actions .dropdown-menu {
   top: calc(100% + 4px);
   left: auto;

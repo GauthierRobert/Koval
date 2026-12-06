@@ -125,6 +125,17 @@ export const NAV_ICON_SHAPES: Record<NavIconName, IconShape> = {
     tint: ['M3.5 16.5H22v1a1.5 1.5 0 0 1-1.5 1.5h-16a1.5 1.5 0 0 1-1.5-1.5Z'],
     stroke: [SHOE, 'M3.5 16.5H22', 'M12.3 10.3 14 9', 'M14 12l1.7-1.3'],
   },
+  // Scatter plot: axes, a fitted line and three points around it.
+  scatter: {
+    tint: [circle(8, 15, 1.8), circle(12.5, 10.5, 1.8), circle(17.5, 7, 1.8)],
+    stroke: [
+      'M3.5 3.5v17h17',
+      'M6.5 17.5 19.5 5.5',
+      circle(8, 15, 1.8),
+      circle(12.5, 10.5, 1.8),
+      circle(17.5, 7, 1.8),
+    ],
+  },
   'bar-chart': {
     tint: VOLUME_BARS.map((d) => `${d}Z`),
     stroke: ['M3 20.5h18', ...VOLUME_BARS],

@@ -2,6 +2,9 @@
 <ul class="legend">
   <li><span class="key key-period"></span>{{ periodLabel() }}</li>
   <li><span class="key key-all"></span>{{ 'POWER.ALL_TIME_BEST' | translate }}</li>
+  @if (g.comparePath) {
+    <li><span class="key key-compare"></span>{{ compareLabel() }}</li>
+  }
   @if (g.ftpY !== null) {
     <li><span class="key key-ftp"></span>FTP {{ g.ftpLabel }}</li>
   }
@@ -28,6 +31,9 @@
       }
       <path class="area" [attr.d]="g.periodArea" />
       <path class="all" [attr.d]="g.allPath" vector-effect="non-scaling-stroke" />
+      @if (g.comparePath) {
+        <path class="compare" [attr.d]="g.comparePath" vector-effect="non-scaling-stroke" />
+      }
       <path class="period" [attr.d]="g.periodPath" vector-effect="non-scaling-stroke" />
     </svg>
     @for (d of g.dots; track d.left) {

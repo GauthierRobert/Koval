@@ -1,0 +1,77 @@
+@if (bars().length > 1) {
+  <ul class="bars">
+    @for (b of bars(); track b.afterKj) {
+      <li class="bar-row">
+        <span class="level">
+          {{
+            b.afterKj === 0
+              ? ('POWER_TRENDS.FRESH' | translate)
+              : ('POWER_TRENDS.AFTER_KJ' | translate: { kj: b.afterKj })
+          }}
+          <span class="rides ui-meta">{{
+            'POWER_TRENDS.RIDES_COUNT' | translate: { count: b.rides }
+          }}</span>
+        </span>
+        <span class="pair">
+          <span class="track" [title]="'5 min'">
+            <span class="fill five" [style.width.%]="b.width5"></span>
+          </span>
+          <span class="val mono">
+            5′ {{ b.best5min !== null ? (b.best5min | number: '1.0-0') + ' W' : '—' }}
+            @if (b.drop5Pct !== null) {
+              <span class="drop">−{{ b.drop5Pct }} %</span>
+            }
+          </span>
+        </span>
+        <span class="pair">
+          <span class="track" [title]="'20 min'">
+            <span class="fill twenty" [style.width.%]="b.width20"></span>
+          </span>
+          <span class="val mono">
+            20′ {{ b.best20min !== null ? (b.best20min | number: '1.0-0') + ' W' : '—' }}
+            @if (b.drop20Pct !== null) {
+              <span class="drop">−{{ b.drop20Pct }} %</span>
+            }
+          </span>
+        </span>
+      </li>
+    }
+  </ul>
+} @else {
+  <p class="none">{{ 'POWER_TRENDS.DURABILITY_NONE' | translate }}</p>
+}
+
+@if (months().length) {
+  <p id="durability-months-title" class="months-title ui-meta">
+    {{ 'POWER_TRENDS.DURABILITY_MONTHS' | translate }}
+  </p>
+  <div class="table-scroll-wrapper">
+    <table class="months" aria-labelledby="durability-months-title">
+      <thead>
+        <tr>
+          <th scope="col">{{ 'POWER_TRENDS.MONTH' | translate }}</th>
+          @for (kj of levels; track kj) {
+            <th scope="col">
+              {{ kj === 0 ? ('POWER_TRENDS.FRESH' | translate) : kj + ' kJ' }}
+            </th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (m of months(); track m.month) {
+          <tr>
+            <th scope="row">{{ m.label }}</th>
+            @for (c of m.cells; track c.afterKj) {
+              <td class="mono">
+                {{ c.watts !== null ? (c.watts | number: '1.0-0') : '—' }}
+                @if (c.drop !== null) {
+                  <span class="drop">−{{ c.drop }} %</span>
+                }
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

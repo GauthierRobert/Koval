@@ -261,16 +261,22 @@
 
 .system-card-meta {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 4px 6px;
   margin-bottom: 6px;
   padding-left: 22px;
 }
 
 .meta-badge {
-  font-size: 8px;
-  font-weight: 800;
-  padding: 1px 5px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
   border-radius: 3px;
   background: var(--glass-border);
   color: var(--text-muted);
@@ -278,7 +284,8 @@
 }
 
 .meta-count {
-  font-size: 9px;
+  white-space: nowrap;
+  font-size: 11px;
   color: var(--text-muted);
 }
 
@@ -372,7 +379,7 @@
 }
 
 .config-item label {
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 800;
   letter-spacing: 1px;
   color: var(--text-muted);
@@ -497,7 +504,7 @@
 }
 
 .vis-label {
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 800;
   color: rgba(0, 0, 0, 0.7);
   letter-spacing: 0.5px;
@@ -515,7 +522,7 @@
   grid-template-columns: 28px 72px 180px 1fr 36px;
   padding: 8px 0;
   border-bottom: 1px solid var(--overlay-8);
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 800;
   letter-spacing: 1px;
   color: var(--text-muted);
@@ -692,7 +699,7 @@
 /* ── Default badge on system card ── */
 
 .default-badge {
-  font-size: 8px;
+  font-size: 10px;
   font-weight: 800;
   padding: 1px 5px;
   border-radius: 3px;
@@ -711,7 +718,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 800;
   letter-spacing: 1px;
   color: var(--text-muted);
@@ -758,7 +765,7 @@
 }
 
 .annotations-label {
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 800;
   letter-spacing: 1px;
   color: var(--text-muted);
@@ -806,6 +813,11 @@
     max-height: 200px;
     border-right: none;
     border-bottom: 1px solid var(--glass-border);
+  }
+
+  /* Nothing selected yet: the list is the page, so show all of it. */
+  .zone-content:has(.empty-editor) .systems-list {
+    max-height: none;
   }
 
   .editor {

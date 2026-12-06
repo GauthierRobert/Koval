@@ -54,7 +54,12 @@
           <div
             class="system-card"
             [class.selected]="selectedSystem?.id === system.id"
+            role="button"
+            tabindex="0"
+            [attr.aria-pressed]="selectedSystem?.id === system.id"
             (click)="selectSystem(system)"
+            (keydown.enter)="selectSystem(system)"
+            (keydown.space)="$event.preventDefault(); selectSystem(system)"
           >
             <div class="system-card-top">
               <app-sport-icon [sport]="system.sportType" [size]="14" />

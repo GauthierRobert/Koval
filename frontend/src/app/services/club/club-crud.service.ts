@@ -1,17 +1,12 @@
-import {HttpClient} from '@angular/common/http';
-import {inject, Injectable} from '@angular/core';
-import {BehaviorSubject, Observable, of} from 'rxjs';
-import {catchError, tap} from 'rxjs/operators';
-import {environment} from '../../../environments/environment';
-import {
-  ClubDetail,
-  ClubSummary,
-  CreateClubData,
-  MyClubRoleEntry,
-} from '../../models/club.model';
-import {AuthService} from '../auth.service';
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { BehaviorSubject, Observable, of, Subscription } from 'rxjs';
+import { catchError, finalize, tap } from 'rxjs/operators';
+import { environment } from '../../../environments/environment';
+import { ClubDetail, ClubSummary, CreateClubData, MyClubRoleEntry } from '../../models/club.model';
+import { AuthService } from '../auth.service';
 
-@Injectable({providedIn: 'root'})
+@Injectable({ providedIn: 'root' })
 export class ClubCrudService {
   private readonly apiUrl = `${environment.apiUrl}/api/clubs`;
   private http = inject(HttpClient);
@@ -40,11 +35,18 @@ export class ClubCrudService {
     });
   }
 
+  /** Request in flight, shared so the shell and a page asking at once trigger one GET. */
+  private userClubsRequest: Subscription | null = null;
+
   loadUserClubs(): void {
+    if (this.userClubsRequest) return;
     this.userClubsLoadingSubject.next(true);
-    this.http
+    this.userClubsRequest = this.http
       .get<ClubSummary[]>(this.apiUrl)
-      .pipe(catchError(() => of([] as ClubSummary[])))
+      .pipe(
+        catchError(() => of([] as ClubSummary[])),
+        finalize(() => (this.userClubsRequest = null)),
+      )
       .subscribe((clubs) => {
         this.userClubsSubject.next(clubs);
         this.userClubsLoadingSubject.next(false);
@@ -53,14 +55,14 @@ export class ClubCrudService {
 
   browsePublicClubs(page = 0): Observable<ClubSummary[]> {
     return this.http
-      .get<ClubSummary[]>(`${this.apiUrl}/public`, {params: {page: page.toString(), size: '20'}})
+      .get<ClubSummary[]>(`${this.apiUrl}/public`, {
+        params: { page: page.toString(), size: '20' },
+      })
       .pipe(catchError(() => of([] as ClubSummary[])));
   }
 
   createClub(data: CreateClubData): Observable<ClubSummary> {
-    return this.http
-      .post<ClubSummary>(this.apiUrl, data)
-      .pipe(tap(() => this.loadUserClubs()));
+    return this.http.post<ClubSummary>(this.apiUrl, data).pipe(tap(() => this.loadUserClubs()));
   }
 
   loadClubDetail(id: string): void {

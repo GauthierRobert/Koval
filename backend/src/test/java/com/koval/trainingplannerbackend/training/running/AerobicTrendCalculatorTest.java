@@ -30,7 +30,7 @@ class AerobicTrendCalculatorTest {
         s.setCompletedAt(day.atTime(7, 0));
         s.setTotalDistance(10000.0);
         RunProfile p = new RunProfile(1, Map.of(60, 3.5), steadySec, efficiency * hr / 60, hr, efficiency,
-                decoupling, maxHr, variability, climb);
+                decoupling, maxHr, variability, climb, Map.of());
         return new ProfiledRun(s, p);
     }
 

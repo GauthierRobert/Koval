@@ -43,6 +43,11 @@ public final class RateLimitRules {
                 RateLimitRule.of("athlete-import", "POST", 20, ONE_HOUR, Key.USER,
                         "/api/coach/athletes/import"),
 
+                // Cross-session analytics read many sessions (and may parse run FIT files inline).
+                RateLimitRule.of("analytics-read", "GET", 300, TEN_MINUTES, Key.USER,
+                        "/api/analytics/explorer/sessions", "/api/analytics/intensity-distribution",
+                        "/api/analytics/power/*"),
+
                 // Workout/plan notation: previews follow typing in the editor, imports write documents.
                 RateLimitRule.of("notation-preview", "POST", 300, TEN_MINUTES, Key.USER,
                         "/api/trainings/notation/parse", "/api/trainings/notation/batch/preview",

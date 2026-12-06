@@ -23,7 +23,7 @@
 }
 
 .m-label {
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 800;
   color: var(--text-dim);
   letter-spacing: 1px;
@@ -56,7 +56,7 @@
 }
 
 .m-condition {
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.5px;
   color: var(--text-muted);
@@ -144,7 +144,7 @@
 }
 
 .table-header {
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 800;
   color: var(--text-dim);
   letter-spacing: 0.5px;
@@ -184,7 +184,7 @@
 }
 
 .t-status {
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -236,7 +236,7 @@
 }
 
 .schedule-type-badge {
-  font-size: 8px;
+  font-size: 10px;
   font-weight: 800;
   padding: 2px 6px;
   border-radius: var(--radius-pill);
@@ -267,7 +267,7 @@
 }
 
 .club-badge {
-  font-size: 8px;
+  font-size: 10px;
   font-weight: 800;
   padding: 1px 6px;
   border-radius: var(--radius-sm);
@@ -320,7 +320,7 @@
   grid-template-columns: 24px 1fr 60px 60px;
   gap: 8px;
   padding: 4px 6px;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--text-muted);
@@ -354,7 +354,7 @@
 }
 
 .sm-badge {
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
   padding: 2px 6px;
   border-radius: 4px;
