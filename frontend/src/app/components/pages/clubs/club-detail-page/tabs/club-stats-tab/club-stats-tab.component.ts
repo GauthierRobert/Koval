@@ -15,7 +15,9 @@ import { RecurringAttendanceComponent } from './recurring-attendance/recurring-a
 
 import { IconComponent } from '../../../../../shared/icon/icon.component';
 
-type TrendKey = 'totalTss' | 'totalHours' | 'sessionCount' | 'attendanceRate';
+type TrendKey = 'totalTss' | 'totalHours' | 'sessionCount' | 'attendanceRate' | 'signUpRate';
+
+const RATE_KEYS: ReadonlySet<TrendKey> = new Set<TrendKey>(['attendanceRate', 'signUpRate']);
 
 interface TrendBar {
   label: string;
@@ -80,6 +82,7 @@ export class ClubStatsTabComponent {
     totalHours: 'CLUB_STATS.TRAINING_TIME',
     sessionCount: 'CLUB_STATS.STAT_SESSIONS',
     attendanceRate: 'CLUB_STATS.ATTENDANCE_RATE',
+    signUpRate: 'CLUB_STATS.SIGN_UP_RATE',
   };
 
   get canSeeInsights(): boolean {
@@ -124,18 +127,19 @@ export class ClubStatsTabComponent {
   ): Array<{ key: TrendKey; bars: TrendBar[]; delta: number | null; unit: '%' | 'pt' }> {
     if (!trends.length) return [];
     const keys: TrendKey[] = ['totalHours', 'sessionCount', 'totalTss', 'attendanceRate'];
+    if (trends.some((t) => t.signUpRate != null)) keys.push('signUpRate');
     return keys.map((key) => {
-      const max = key === 'attendanceRate' ? 1 : Math.max(...trends.map((t) => t[key]), 0) || 1;
+      const max = RATE_KEYS.has(key) ? 1 : Math.max(...trends.map((t) => t[key] ?? 0), 0) || 1;
       return {
         key,
         delta: this.weekOverWeek(trends, key),
-        unit: key === 'attendanceRate' ? 'pt' : '%',
+        unit: RATE_KEYS.has(key) ? 'pt' : '%',
         bars: trends.map((t) => ({
           label: t.weekLabel,
-          value: t[key],
-          display: this.formatTrend(key, t[key]),
+          value: t[key] ?? 0,
+          display: this.formatTrend(key, t[key] ?? 0),
           // Keep a sliver visible for zero weeks so the baseline reads as data, not a gap.
-          height: Math.max((t[key] / max) * 100, 2),
+          height: Math.max(((t[key] ?? 0) / max) * 100, 2),
         })),
       };
     });
@@ -144,15 +148,15 @@ export class ClubStatsTabComponent {
   /** Last week vs the one before: % change, or percentage points for attendance. */
   private weekOverWeek(trends: WeeklyTrend[], key: TrendKey): number | null {
     if (trends.length < 2) return null;
-    const cur = trends[trends.length - 1][key];
-    const prev = trends[trends.length - 2][key];
-    if (key === 'attendanceRate') return Math.round((cur - prev) * 100);
+    const cur = trends[trends.length - 1][key] ?? 0;
+    const prev = trends[trends.length - 2][key] ?? 0;
+    if (RATE_KEYS.has(key)) return Math.round((cur - prev) * 100);
     if (!prev) return null;
     return Math.round(((cur - prev) / prev) * 100);
   }
 
   private formatTrend(key: TrendKey, v: number): string {
-    if (key === 'attendanceRate') return `${Math.round(v * 100)}%`;
+    if (RATE_KEYS.has(key)) return `${Math.round(v * 100)}%`;
     if (key === 'totalHours') return this.formatHours(v);
     return Math.round(v).toLocaleString();
   }

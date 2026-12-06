@@ -239,7 +239,7 @@ export class SpotlightComposerComponent implements OnInit {
 
   private clubService = inject(ClubService);
 
-  members$: Observable<ClubMember[]> = this.clubService.members$;
+  members$: Observable<ClubMember[]> = this.clubService.allMembers$;
 
   spotlightedUserId = '';
   title = '';
@@ -252,7 +252,7 @@ export class SpotlightComposerComponent implements OnInit {
   expiryOptions = EXPIRY_OPTIONS;
 
   ngOnInit(): void {
-    this.clubService.loadMembers(this.clubId);
+    this.clubService.loadAllMembers(this.clubId);
   }
 
   get canSubmit(): boolean {

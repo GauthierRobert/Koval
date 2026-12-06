@@ -1,0 +1,105 @@
+<app-modal-shell
+  #modal
+  size="md"
+  mobile="fullscreen"
+  [title]="'WELLNESS.LOG_TITLE' | translate"
+  [dismissible]="(saving$ | async) !== true"
+  (closed)="closed.emit()"
+>
+  <form class="modal-stack" (ngSubmit)="save()">
+    <div class="wl-numbers">
+      <div class="modal-field">
+        <label for="wl-hrv">{{ 'WELLNESS.HRV_LABEL' | translate }}</label>
+        <input
+          id="wl-hrv"
+          name="hrvRmssd"
+          type="number"
+          inputmode="decimal"
+          min="1"
+          max="300"
+          step="0.1"
+          [(ngModel)]="model.hrvRmssd"
+        />
+      </div>
+      <div class="modal-field">
+        <label for="wl-rhr">{{ 'WELLNESS.RESTING_HR_LABEL' | translate }}</label>
+        <input
+          id="wl-rhr"
+          name="restingHr"
+          type="number"
+          inputmode="numeric"
+          min="25"
+          max="130"
+          step="1"
+          [(ngModel)]="model.restingHr"
+        />
+      </div>
+      <div class="modal-field">
+        <label for="wl-sleep">{{ 'WELLNESS.SLEEP_HOURS_LABEL' | translate }}</label>
+        <input
+          id="wl-sleep"
+          name="sleepHours"
+          type="number"
+          inputmode="decimal"
+          min="0"
+          max="24"
+          step="0.25"
+          [(ngModel)]="model.sleepHours"
+        />
+      </div>
+    </div>
+    <p class="modal-hint">{{ 'WELLNESS.HRV_HINT' | translate }}</p>
+
+    @for (row of scoreRows; track row.field) {
+      <fieldset class="modal-field wl-score">
+        <legend>
+          {{ row.labelKey | translate }}
+          <span class="wl-score-hint">{{ row.hintKey | translate }}</span>
+        </legend>
+        <div class="ui-seg wl-seg" role="radiogroup" [attr.aria-label]="row.labelKey | translate">
+          @for (s of scores; track s) {
+            <button
+              type="button"
+              class="ui-seg__btn"
+              role="radio"
+              [attr.aria-checked]="model[row.field] === s"
+              [class.is-active]="model[row.field] === s"
+              (click)="setScore(row.field, s)"
+            >
+              {{ s }}
+            </button>
+          }
+        </div>
+      </fieldset>
+    }
+
+    <div class="modal-field">
+      <label for="wl-notes">{{ 'WELLNESS.NOTES_LABEL' | translate }}</label>
+      <textarea
+        id="wl-notes"
+        name="notes"
+        rows="2"
+        maxlength="1000"
+        [(ngModel)]="model.notes"
+      ></textarea>
+    </div>
+
+    @if (error$ | async) {
+      <p class="modal-notice modal-notice--danger" role="alert">
+        {{ 'WELLNESS.SAVE_ERROR' | translate }}
+      </p>
+    }
+  </form>
+
+  <div modal-footer>
+    <button type="button" class="btn-ghost-neutral" (click)="modal.dismiss()">
+      {{ 'COMMON.CANCEL' | translate }}
+    </button>
+    <button type="button" class="btn-primary" [disabled]="saving$ | async" (click)="save()">
+      @if (saving$ | async) {
+        <span class="btn-spinner" aria-hidden="true"></span>
+      }
+      {{ 'WELLNESS.SAVE' | translate }}
+    </button>
+  </div>
+</app-modal-shell>

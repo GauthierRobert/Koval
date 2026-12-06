@@ -21,16 +21,23 @@ import { TrainingService } from '../../../services/training.service';
 import { Training } from '../../../models/training.model';
 import { GrandmaGameComponent } from './grandma-game/grandma-game.component';
 import { SessionSummaryComponent } from './session-summary/session-summary.component';
+import { RideControlsComponent } from './ride-controls/ride-controls.component';
 import { PipService } from '../../../services/pip.service';
 import { targetPercentAt } from '../../../services/workout-session.util';
 import { AuthService } from '../../../services/auth.service';
 import { formatPace, formatTimeMS } from '../../shared/format/format.utils';
-import { filter, take } from 'rxjs/operators';
+import { filter, switchMap, take } from 'rxjs/operators';
 
 @Component({
   selector: 'app-live-dashboard',
   standalone: true,
-  imports: [CommonModule, TranslatePipe, GrandmaGameComponent, SessionSummaryComponent],
+  imports: [
+    CommonModule,
+    TranslatePipe,
+    GrandmaGameComponent,
+    SessionSummaryComponent,
+    RideControlsComponent,
+  ],
   templateUrl: './live-dashboard.component.html',
   styleUrl: './live-dashboard.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -195,7 +202,10 @@ export class LiveDashboardComponent implements AfterViewInit, OnDestroy {
       color: this.getPowerColor(state),
       blockLabel: block?.label || 'WORKOUT',
       nextStepLabel: next?.label || 'FINISH',
-      nextStepPower: next && ftp ? Math.round((ftp * (next.intensityTarget || 0)) / 100) : 0,
+      nextStepPower:
+        next && ftp
+          ? Math.round((ftp * (next.intensityTarget || 0) * state.intensityPercent) / 10000)
+          : 0,
       totalTime: this.formatTime(state.elapsedTotalSeconds),
       isPaused: state.isPaused,
     };
@@ -224,12 +234,15 @@ export class LiveDashboardComponent implements AfterViewInit, OnDestroy {
       .pipe(
         filter((list) => list.length > 0),
         take(1),
+        // The library holds summaries only: fetch the full workout (blocks) to ride it.
+        switchMap((list) =>
+          this.trainingService.getTrainingById(
+            (list.find((t) => t.sportType === 'CYCLING') ?? list[0]).id,
+          ),
+        ),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe((list) => {
-        const cycling = list.find((t) => t.sportType === 'CYCLING') ?? list[0];
-        this.executionService.startWorkout(cycling);
-      });
+      .subscribe((training) => this.executionService.startWorkout(training));
   }
 
   formatTime(seconds: number | undefined): string {
@@ -251,7 +264,8 @@ export class LiveDashboardComponent implements AfterViewInit, OnDestroy {
   getCurrentTargetIntensity(state: ActiveSessionState): number {
     const block = state.flatBlocks[state.currentBlockIndex];
     if (!block) return 0;
-    return Math.round(targetPercentAt(block, state.blockElapsedSeconds) ?? 0);
+    const planned = targetPercentAt(block, state.blockElapsedSeconds) ?? 0;
+    return Math.round((planned * state.intensityPercent) / 100);
   }
 
   calculateIntensityValue(

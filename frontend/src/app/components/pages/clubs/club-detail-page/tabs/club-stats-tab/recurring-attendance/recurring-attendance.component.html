@@ -43,6 +43,11 @@
           <span class="ra__value">
             {{ w.fillPercent | number: '1.0-0' }}%
             <span class="ra__count">{{ w.participantCount }}/{{ w.eligibleCount }}</span>
+            @if (w.attendedCount !== null && w.attendedCount !== undefined) {
+              <span class="ra__attended" [attr.title]="'CLUB_STATS.ATTENDANCE_HINT' | translate">
+                {{ 'CLUB_STATS.ATTENDED_COUNT' | translate: { count: w.attendedCount } }}
+              </span>
+            }
           </span>
         }
       </li>
@@ -84,10 +89,27 @@
               <tr>
                 <th scope="row" class="ra__athlete">{{ a.displayName }}</th>
                 @for (present of a.weekPresence; track $index) {
+                  @let attended = a.weekAttended?.[$index] ?? null;
                   <td class="ra__cell">
                     @if (present === null) {
                       <span class="ra__na" aria-hidden="true">·</span>
                       <span class="sr-only">{{ 'CLUB_STATS.PRESENCE_NA' | translate }}</span>
+                    } @else if (present && attended === false) {
+                      <span
+                        class="ra__signed"
+                        aria-hidden="true"
+                        [attr.title]="'CLUB_STATS.PRESENCE_SIGNED_ONLY' | translate"
+                      ></span>
+                      <span class="sr-only">{{
+                        'CLUB_STATS.PRESENCE_SIGNED_ONLY' | translate
+                      }}</span>
+                    } @else if (present && attended === null) {
+                      <span
+                        class="ra__signed ra__signed--upcoming"
+                        aria-hidden="true"
+                        [attr.title]="'CLUB_STATS.PRESENCE_SIGNED_UP' | translate"
+                      ></span>
+                      <span class="sr-only">{{ 'CLUB_STATS.PRESENCE_SIGNED_UP' | translate }}</span>
                     } @else if (present) {
                       <svg
                         appIcon="check"
@@ -109,6 +131,23 @@
           </tbody>
         </table>
       </div>
+      <ul class="ra__legend" role="list" [attr.title]="'CLUB_STATS.ATTENDANCE_HINT' | translate">
+        <li>
+          <svg
+            appIcon="check"
+            width="12"
+            height="12"
+            stroke-width="2.5"
+            class="ra__yes"
+            aria-hidden="true"
+          ></svg>
+          {{ 'CLUB_STATS.LEGEND_ATTENDED' | translate }}
+        </li>
+        <li>
+          <span class="ra__signed" aria-hidden="true"></span>
+          {{ 'CLUB_STATS.LEGEND_SIGNED_ONLY' | translate }}
+        </li>
+      </ul>
     }
   }
 </article>

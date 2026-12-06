@@ -1,0 +1,36 @@
+@if (tracks$ | async; as tracks) {
+  @if (tracks.length) {
+    <section class="history glass" data-testid="threshold-history">
+      <h2 class="section-label">{{ 'THRESHOLDS.HISTORY_TITLE' | translate }}</h2>
+      <p class="history-help">{{ 'THRESHOLDS.HISTORY_HELP' | translate }}</p>
+      <ul class="tracks">
+        @for (t of tracks; track t.type) {
+          <li class="track">
+            <div class="track-head">
+              <span class="track-label">{{ 'THRESHOLDS.HISTORY_TYPE_' + t.type | translate }}</span>
+              <span class="track-current mono">{{ t.current }}</span>
+            </div>
+            @if (t.path) {
+              <svg
+                class="track-line"
+                viewBox="0 0 100 30"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <path [attr.d]="t.path" vector-effect="non-scaling-stroke" />
+              </svg>
+            }
+            <ol class="changes">
+              @for (c of t.changes; track $index) {
+                <li>
+                  <span class="change-date">{{ formatDate(c.date) }}</span>
+                  <span class="mono">{{ c.label }}</span>
+                </li>
+              }
+            </ol>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+}

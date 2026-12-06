@@ -307,3 +307,8 @@
     width: 112px;
   }
 }
+
+.load-more {
+  display: block;
+  margin: var(--space-md) auto 0;
+}

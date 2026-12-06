@@ -127,6 +127,40 @@
   color: var(--text-muted);
 }
 
+.rc-wellness {
+  --rcw-color: var(--success-color);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--rcw-color) 10%, transparent);
+}
+
+.rc-wellness[data-signal='CAUTION'] {
+  --rcw-color: var(--accent-text);
+}
+
+.rc-wellness[data-signal='LOW'] {
+  --rcw-color: var(--danger-color);
+}
+
+.rc-wellness-tag {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--rcw-color);
+}
+
+.rc-wellness-meta {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.rc-wellness-base {
+  margin-left: var(--space-xs);
+  color: var(--text-dim);
+}
+
 .rc-stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

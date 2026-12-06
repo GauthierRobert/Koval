@@ -46,7 +46,7 @@
 .rank {
   width: 28px;
   text-align: center;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 800;
   color: var(--text-muted);
   flex-shrink: 0;
@@ -81,7 +81,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 800;
   flex-shrink: 0;
 }
@@ -95,7 +95,7 @@
 }
 
 .entry-name {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--text-color);
   white-space: nowrap;
@@ -125,7 +125,7 @@
 }
 
 .tss-value {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 800;
   color: var(--text-color);
 }
@@ -150,7 +150,7 @@
 }
 
 .empty-tab p {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   margin: 0;
 }

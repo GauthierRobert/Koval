@@ -39,10 +39,22 @@
               }}</span>
             </dd>
           </div>
-          <div class="kpi">
+          <div class="kpi" [attr.title]="'CLUB_STATS.ATTENDANCE_HINT' | translate">
             <dt>{{ 'CLUB_STATS.ATTENDANCE_RATE' | translate }}</dt>
             <dd>
               {{ s.attendanceRate * 100 | number: '1.0-0' }}%
+              @if (s.signUpRate !== null && s.signUpRate !== undefined) {
+                <span class="kpi__aside">{{
+                  'CLUB_STATS.SIGNED_UP_PCT'
+                    | translate: { value: (s.signUpRate * 100 | number: '1.0-0') }
+                }}</span>
+              }
+              @if (s.totalSignUps) {
+                <span class="kpi__aside">{{
+                  'CLUB_STATS.SHOWED_UP'
+                    | translate: { attended: s.totalAttended ?? 0, signedUp: s.totalSignUps }
+                }}</span>
+              }
               <span class="kpi__aside">{{ 'CLUB_STATS.PAST_4_WEEKS' | translate }}</span>
             </dd>
           </div>

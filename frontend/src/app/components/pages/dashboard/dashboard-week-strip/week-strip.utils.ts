@@ -114,6 +114,7 @@ export function buildWeekView(
 function itemKind(w: ScheduledWorkout, hasSession: boolean, todayKey: string): WeekItemKind {
   if (w.status === 'COMPLETED' || hasSession) return 'done';
   if (w.status === 'SKIPPED') return 'skipped';
+  if (w.status === 'MISSED') return 'missed';
   return w.scheduledDate < todayKey ? 'missed' : 'planned';
 }
 

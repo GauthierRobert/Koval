@@ -1,0 +1,157 @@
+@let erg = erg$ | async;
+<div
+  class="ride-controls"
+  role="toolbar"
+  [attr.aria-label]="'LIVE_SESSION.RIDE_CONTROLS_LABEL' | translate"
+>
+  <div class="group" role="group" [attr.aria-label]="'LIVE_SESSION.INTENSITY_LABEL' | translate">
+    <span class="group-label" aria-hidden="true">{{
+      'LIVE_SESSION.INTENSITY_LABEL' | translate
+    }}</span>
+    <button
+      type="button"
+      class="step-btn"
+      [disabled]="state.intensityPercent <= minIntensity"
+      [attr.aria-label]="'LIVE_SESSION.INTENSITY_DOWN_5' | translate"
+      [title]="'LIVE_SESSION.INTENSITY_DOWN_5' | translate"
+      aria-keyshortcuts="Shift+ArrowDown"
+      (click)="adjustIntensity(-5)"
+    >
+      −5
+    </button>
+    <button
+      type="button"
+      class="step-btn"
+      [disabled]="state.intensityPercent <= minIntensity"
+      [attr.aria-label]="'LIVE_SESSION.INTENSITY_DOWN_1' | translate"
+      [title]="'LIVE_SESSION.INTENSITY_DOWN_1' | translate"
+      aria-keyshortcuts="ArrowDown"
+      (click)="adjustIntensity(-1)"
+    >
+      −1
+    </button>
+    <button
+      type="button"
+      class="value-btn"
+      [class.adjusted]="state.intensityPercent !== 100"
+      [title]="'LIVE_SESSION.INTENSITY_RESET' | translate"
+      [attr.aria-label]="
+        'LIVE_SESSION.INTENSITY_VALUE' | translate: { value: state.intensityPercent }
+      "
+      (click)="resetIntensity()"
+    >
+      <span aria-live="polite">{{ state.intensityPercent }}%</span>
+    </button>
+    <button
+      type="button"
+      class="step-btn"
+      [disabled]="state.intensityPercent >= maxIntensity"
+      [attr.aria-label]="'LIVE_SESSION.INTENSITY_UP_1' | translate"
+      [title]="'LIVE_SESSION.INTENSITY_UP_1' | translate"
+      aria-keyshortcuts="ArrowUp"
+      (click)="adjustIntensity(1)"
+    >
+      +1
+    </button>
+    <button
+      type="button"
+      class="step-btn"
+      [disabled]="state.intensityPercent >= maxIntensity"
+      [attr.aria-label]="'LIVE_SESSION.INTENSITY_UP_5' | translate"
+      [title]="'LIVE_SESSION.INTENSITY_UP_5' | translate"
+      aria-keyshortcuts="Shift+ArrowUp"
+      (click)="adjustIntensity(5)"
+    >
+      +5
+    </button>
+  </div>
+
+  <div
+    class="group"
+    role="group"
+    [attr.aria-label]="'LIVE_SESSION.BLOCK_CONTROLS_LABEL' | translate"
+  >
+    <button
+      type="button"
+      class="step-btn wide"
+      [title]="'LIVE_SESSION.BTN_PREVIOUS_BLOCK_HINT' | translate"
+      aria-keyshortcuts="B"
+      (click)="previousBlock()"
+    >
+      <span aria-hidden="true">⏮</span> {{ 'LIVE_SESSION.BTN_PREVIOUS_BLOCK' | translate }}
+    </button>
+    <button
+      type="button"
+      class="step-btn wide"
+      [disabled]="!isTimedBlock(state)"
+      [title]="'LIVE_SESSION.BTN_EXTEND_BLOCK_HINT' | translate"
+      aria-keyshortcuts="E"
+      (click)="extendBlock()"
+    >
+      {{ 'LIVE_SESSION.BTN_EXTEND_BLOCK' | translate }}
+    </button>
+  </div>
+
+  @if (
+    erg &&
+    state.training?.sportType === 'CYCLING' &&
+    (erg.simulationSupported || erg.status !== 'off')
+  ) {
+    <div
+      class="group"
+      role="group"
+      [attr.aria-label]="'LIVE_SESSION.RESISTANCE_MODE_LABEL' | translate"
+    >
+      <div class="segmented">
+        <button
+          type="button"
+          [class.active]="erg.enabled && erg.mode === 'erg'"
+          [attr.aria-pressed]="erg.enabled && erg.mode === 'erg'"
+          [title]="'LIVE_SESSION.MODE_ERG_HINT' | translate"
+          (click)="setMode('erg')"
+        >
+          {{ 'LIVE_SESSION.MODE_ERG' | translate }}
+        </button>
+        <button
+          type="button"
+          [class.active]="erg.enabled && erg.mode === 'sim'"
+          [attr.aria-pressed]="erg.enabled && erg.mode === 'sim'"
+          [disabled]="!erg.simulationSupported"
+          [title]="'LIVE_SESSION.MODE_SIM_HINT' | translate"
+          (click)="setMode('sim')"
+        >
+          {{ 'LIVE_SESSION.MODE_SIM' | translate }}
+        </button>
+      </div>
+      @if (erg.mode === 'sim' && erg.enabled) {
+        <button
+          type="button"
+          class="step-btn"
+          [disabled]="erg.gradePercent <= minGrade"
+          [attr.aria-label]="'LIVE_SESSION.GRADE_DOWN' | translate"
+          [title]="'LIVE_SESSION.GRADE_DOWN' | translate"
+          aria-keyshortcuts="PageDown"
+          (click)="adjustGrade(-1)"
+        >
+          −
+        </button>
+        <span class="grade-value" aria-live="polite">
+          {{
+            'LIVE_SESSION.GRADE_VALUE' | translate: { value: (erg.gradePercent | number: '1.1-1') }
+          }}
+        </span>
+        <button
+          type="button"
+          class="step-btn"
+          [disabled]="erg.gradePercent >= maxGrade"
+          [attr.aria-label]="'LIVE_SESSION.GRADE_UP' | translate"
+          [title]="'LIVE_SESSION.GRADE_UP' | translate"
+          aria-keyshortcuts="PageUp"
+          (click)="adjustGrade(1)"
+        >
+          +
+        </button>
+      }
+    </div>
+  }
+</div>

@@ -25,6 +25,9 @@ import { DashboardGettingStartedComponent } from './dashboard-getting-started/da
 import { DashboardCardSkeletonComponent } from './dashboard-card-skeleton/dashboard-card-skeleton.component';
 import { buildWeekView } from './dashboard-week-strip/week-strip.utils';
 import { FORM_LABEL_KEYS, formSnapshot } from './dashboard-form.utils';
+import { DashboardWellnessCardComponent } from './dashboard-wellness-card/dashboard-wellness-card.component';
+import { wellnessReadiness } from './dashboard-wellness-card/wellness.utils';
+import { WellnessService } from '../../../services/wellness.service';
 
 import { IconComponent } from '../../shared/icon/icon.component';
 
@@ -60,6 +63,7 @@ function firstLoadDone(loading$: Observable<boolean>): Observable<boolean> {
     LastActivityCardComponent,
     DashboardGettingStartedComponent,
     DashboardCardSkeletonComponent,
+    DashboardWellnessCardComponent,
   ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.css',
@@ -73,6 +77,7 @@ export class DashboardComponent {
   private raceGoalService = inject(RaceGoalService);
   private coachService = inject(CoachService);
   private analyticsService = inject(AnalyticsService);
+  private wellnessService = inject(WellnessService);
   private router = inject(Router);
 
   readonly today = new Date();
@@ -148,6 +153,22 @@ export class DashboardComponent {
     startWith([] as ScheduledWorkout[]),
   );
 
+  /** Undefined while loading, null when the trend could not be loaded. */
+  private wellness$ = this.user$.pipe(
+    take(1),
+    switchMap(() => {
+      this.wellnessService.loadTrend();
+      return this.wellnessService.trend$;
+    }),
+    startWith(undefined),
+    shareReplay({ bufferSize: 1, refCount: true }),
+  );
+
+  /** Wellness signal shown in the readiness card next to the load-based form. */
+  private wellnessReadiness$ = combineLatest([this.wellness$, this.form$]).pipe(
+    map(([trend, form]) => wellnessReadiness(trend, form?.state ?? null, this.todayKey)),
+  );
+
   private volume$ = this.user$.pipe(
     switchMap(() =>
       this.analyticsService
@@ -167,6 +188,8 @@ export class DashboardComponent {
     reminders: this.reminders$,
     volume: this.volume$,
     pmc: this.pmc$,
+    wellness: this.wellness$,
+    wellnessReadiness: this.wellnessReadiness$,
   });
 
   readonly formLabelKeys = FORM_LABEL_KEYS;

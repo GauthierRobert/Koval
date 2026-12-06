@@ -162,13 +162,15 @@ export class ClubSessionsTabComponent implements OnInit {
         this.clubGroups = groups;
         this.cdr.markForCheck();
       });
-      this.clubService.members$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((members) => {
-        this.coachMembers = members.filter(
-          (m) => m.role === 'COACH' || m.role === 'ADMIN' || m.role === 'OWNER',
-        );
-        this.allMembers = members;
-        this.cdr.markForCheck();
-      });
+      this.clubService.allMembers$
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe((members) => {
+          this.coachMembers = members.filter(
+            (m) => m.role === 'COACH' || m.role === 'ADMIN' || m.role === 'OWNER',
+          );
+          this.allMembers = members;
+          this.cdr.markForCheck();
+        });
     }
   }
 

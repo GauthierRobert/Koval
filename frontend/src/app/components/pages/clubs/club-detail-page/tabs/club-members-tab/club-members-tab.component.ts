@@ -53,8 +53,14 @@ export class ClubMembersTabComponent {
   readonly membersLoading$ = this.clubService.membersLoading$;
   readonly query$ = new BehaviorSubject('');
 
-  readonly vm$ = combineLatest([this.clubService.members$, this.groups$, this.query$]).pipe(
-    map(([members, groups, query]) => {
+  readonly vm$ = combineLatest([
+    this.clubService.members$,
+    this.groups$,
+    this.query$,
+    this.clubService.hasMoreMembers$,
+    this.clubService.loadingMoreMembers$,
+  ]).pipe(
+    map(([members, groups, query, hasMore, loadingMore]) => {
       const q = query.trim().toLowerCase();
       const visible = q
         ? members.filter(
@@ -75,9 +81,16 @@ export class ClubMembersTabComponent {
         total: members.length,
         rows,
         showSearch: members.length > SEARCH_THRESHOLD || !!q,
+        // Search filters the loaded members only; the next page stays reachable.
+        hasMore,
+        loadingMore,
       };
     }),
   );
+
+  loadMore(): void {
+    this.clubService.loadMoreMembers(this.club.id);
+  }
 
   roleChangeInProgress = new Set<string>();
   removeInProgress = false;

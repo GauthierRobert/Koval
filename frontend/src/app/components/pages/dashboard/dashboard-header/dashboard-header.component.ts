@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { RaceGoal } from '../../../../services/race-goal.service';
+import { goalDate, RaceGoal } from '../../../../services/race-goal.service';
 import { daysUntil } from '../../../shared/format/format.utils';
 import { isoWeekNumber } from '../../../../utils/date.utils';
 
@@ -38,7 +38,7 @@ export class DashboardHeaderComponent {
   }
 
   get goalDays(): number | null {
-    const date = this.goal?.race?.scheduledDate;
+    const date = goalDate(this.goal);
     const days = date ? daysUntil(date) : null;
     return days != null && days >= 0 ? days : null;
   }
