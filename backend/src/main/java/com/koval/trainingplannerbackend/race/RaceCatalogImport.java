@@ -37,6 +37,10 @@ import java.util.regex.Pattern;
  * the community already created under the same title and sport is never overwritten: it only
  * receives the fields it is missing (coordinates, website, date...). The task id is derived from
  * the file's hash, so the import runs again only when the file changes.
+ *
+ * <p>Every entry was checked against at least two internet sources (listed in its {@code sources}
+ * field, not stored). The file carries no coordinates: each race is placed on the map by geocoding
+ * its town with {@link RaceGeocoder}; a town that cannot be found leaves the race off the map.
  */
 @Component
 @ConditionalOnProperty(name = "race.catalog.import-enabled", havingValue = "true", matchIfMissing = true)
@@ -46,17 +50,21 @@ public class RaceCatalogImport implements StartupTask {
     static final String RESOURCE = "races/catalog.json";
     private static final Pattern NON_ALNUM = Pattern.compile("[^a-z0-9]+");
     private static final Pattern DATE = Pattern.compile("\\d{4}-\\d{2}-\\d{2}");
+    private static final long GEOCODE_PAUSE_MS = 150;
     private static final List<String> CACHES = List.of("races", "raceSportFacets", "raceCountryFacets", "raceMapPins");
 
     private final MongoTemplate mongoTemplate;
     private final ObjectMapper objectMapper;
     private final CacheManager cacheManager;
+    private final RaceGeocoder geocoder;
     private final byte[] content;
 
-    public RaceCatalogImport(MongoTemplate mongoTemplate, ObjectMapper objectMapper, CacheManager cacheManager) {
+    public RaceCatalogImport(MongoTemplate mongoTemplate, ObjectMapper objectMapper, CacheManager cacheManager,
+                             RaceGeocoder geocoder) {
         this.mongoTemplate = mongoTemplate;
         this.objectMapper = objectMapper;
         this.cacheManager = cacheManager;
+        this.geocoder = geocoder;
         this.content = readResource();
     }
 
@@ -124,8 +132,9 @@ public class RaceCatalogImport implements StartupTask {
         Race existing = mongoTemplate.findOne(query, Race.class);
         if (existing == null) return false;
         Update update = new Update();
-        setIfMissing(update, existing.getLatitude(), "latitude", e.latitude());
-        setIfMissing(update, existing.getLongitude(), "longitude", e.longitude());
+        if (existing.getLatitude() == null) {
+            coordinates(e).ifPresent(c -> update.set("latitude", c.latitude()).set("longitude", c.longitude()));
+        }
         setIfMissing(update, existing.getWebsite(), "website", e.website());
         setIfMissing(update, existing.getLocation(), "location", e.location());
         setIfMissing(update, existing.getCountry(), "country", e.country());
@@ -163,14 +172,28 @@ public class RaceCatalogImport implements StartupTask {
                 .set("elevationGainM", e.elevationGainM())
                 .set("description", description(e))
                 .set("website", e.website())
-                .set("scheduledDate", e.scheduledDate())
-                .set("latitude", e.latitude())
-                .set("longitude", e.longitude())
+                .set("scheduledDate", e.scheduledDate());
+        coordinates(e).ifPresent(c -> update.set("latitude", c.latitude()).set("longitude", c.longitude()));
+        update
                 // Editorial flag: only a date confirmed by the organiser counts as verified.
                 .set("verified", Boolean.TRUE.equals(e.dateConfirmed()))
                 .setOnInsert("createdAt", LocalDateTime.now());
         mongoTemplate.upsert(new Query(Criteria.where("catalogKey").is(catalogKey(e))),
                 update.set("catalogKey", catalogKey(e)), Race.class);
+    }
+
+    /** The entry's own coordinates, else its town geocoded (paced, to stay polite to the API). */
+    private java.util.Optional<RaceGeocoder.Coordinates> coordinates(RaceCatalogEntry e) {
+        if (e.latitude() != null && e.longitude() != null) {
+            return java.util.Optional.of(new RaceGeocoder.Coordinates(e.latitude(), e.longitude()));
+        }
+        java.util.Optional<RaceGeocoder.Coordinates> found = geocoder.geocode(e.location(), e.country());
+        try {
+            Thread.sleep(GEOCODE_PAUSE_MS);
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+        }
+        return found;
     }
 
     private static DistanceCategory category(RaceCatalogEntry e) {

@@ -64,7 +64,8 @@ class RaceMapIntegrationTest extends BaseIntegrationTest {
         community.setCreatedBy("someone");
         raceRepository.save(community);
 
-        RaceCatalogImport catalogImport = new RaceCatalogImport(mongoTemplate, objectMapper, cacheManager);
+        RaceCatalogImport catalogImport = new RaceCatalogImport(mongoTemplate, objectMapper, cacheManager,
+                new RaceGeocoder(false));
         assertThat(catalogImport.run()).isTrue();
         long afterFirst = raceRepository.count();
         assertThat(catalogImport.run()).isTrue();
@@ -75,7 +76,7 @@ class RaceMapIntegrationTest extends BaseIntegrationTest {
         Race merged = antwerp.getFirst();
         assertThat(merged.getCreatedBy()).isEqualTo("someone");
         assertThat(merged.getCatalogKey()).isNull();
-        assertThat(merged.getLatitude()).isNotNull();
+        assertThat(merged.getDistance()).isEqualTo("42.195 km");
         assertThat(merged.getScheduledDate()).startsWith("2027");
     }
 

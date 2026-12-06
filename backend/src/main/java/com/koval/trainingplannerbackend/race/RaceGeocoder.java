@@ -56,8 +56,10 @@ public class RaceGeocoder {
     /** First populated place named {@code location}, in {@code country} when one is given. */
     public Optional<Coordinates> geocode(String location, String country) {
         if (!enabled || location == null || location.isBlank()) return Optional.empty();
-        // "Hoorn, Noord-Holland" → "Hoorn": the API matches place names, not addresses.
-        String place = location.split(",")[0].trim();
+        // "Hoorn, Noord-Holland" / "Coo (Stavelot)" → "Hoorn" / "Coo": the API matches place
+        // names, not addresses.
+        String place = location.split("[,(/]")[0].trim();
+        if (place.isEmpty()) return Optional.empty();
         String url = UriComponentsBuilder.fromUriString(ENDPOINT)
                 .queryParam("name", place)
                 .queryParam("count", 10)
@@ -79,8 +81,15 @@ public class RaceGeocoder {
         }
     }
 
+    /** Country names the geocoder spells differently from the catalog. */
+    private static final java.util.Map<String, String> COUNTRY_ALIASES = java.util.Map.of(
+            "czech republic", "czechia",
+            "turkey", "türkiye",
+            "the netherlands", "netherlands");
+
     private static boolean sameCountry(String country, Result r) {
-        String wanted = country.trim().toLowerCase(Locale.ROOT);
+        String raw = country.trim().toLowerCase(Locale.ROOT);
+        String wanted = COUNTRY_ALIASES.getOrDefault(raw, raw);
         return (r.country != null && r.country.toLowerCase(Locale.ROOT).equals(wanted))
                 || (r.country_code != null && r.country_code.toLowerCase(Locale.ROOT).equals(wanted));
     }

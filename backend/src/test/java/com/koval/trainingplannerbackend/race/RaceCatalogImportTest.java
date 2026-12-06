@@ -1,11 +1,13 @@
 package com.koval.trainingplannerbackend.race;
 
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
 
 import java.io.InputStream;
+import java.net.URI;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -25,14 +27,29 @@ class RaceCatalogImportTest {
         Set<String> keys = new HashSet<>();
         for (RaceCatalogEntry e : entries) {
             assertThat(RaceCatalogImport.isValid(e)).as(e.title()).isTrue();
-            assertThat(e.latitude()).as(e.title()).isNotNull();
-            assertThat(e.longitude()).as(e.title()).isNotNull();
             assertThat(keys.add(RaceCatalogImport.catalogKey(e))).as("duplicate " + e.title()).isTrue();
             if (e.distanceCategory() != null) {
                 assertThat(DistanceCategory.allowedFor(e.sport()))
                         .as(e.title())
                         .contains(DistanceCategory.valueOf(e.distanceCategory()));
             }
+        }
+    }
+
+    /** Every race was checked against at least two independent websites, listed in {@code sources}. */
+    @Test
+    void bundledCatalog_everyEntryCitesTwoIndependentSources() throws Exception {
+        JsonNode entries;
+        try (InputStream in = new ClassPathResource(RaceCatalogImport.RESOURCE).getInputStream()) {
+            entries = new ObjectMapper().readTree(in);
+        }
+        for (JsonNode entry : entries) {
+            Set<String> hosts = new HashSet<>();
+            entry.path("sources").forEach(url -> {
+                String host = URI.create(url.asText()).getHost();
+                if (host != null) hosts.add(host.replaceFirst("^www\\.", ""));
+            });
+            assertThat(hosts).as(entry.path("title").asText()).hasSizeGreaterThanOrEqualTo(2);
         }
     }
 
