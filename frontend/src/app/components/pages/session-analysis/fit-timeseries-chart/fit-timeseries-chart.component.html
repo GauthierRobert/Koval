@@ -1,10 +1,10 @@
 <div class="chart-wrap" [class.compact]="compact">
   <div class="charts-stack" #stack (mouseleave)="onMouseLeave()">
-    @if (isZoomed) {
+    @if (view.isZoomed) {
       <button
         type="button"
         class="zoom-reset"
-        (click)="resetZoom()"
+        (click)="interaction.resetZoom()"
         [title]="'SESSION_ANALYSIS.RESET_ZOOM_TITLE' | translate"
       >
         {{ 'SESSION_ANALYSIS.RESET_ZOOM' | translate }}
@@ -14,89 +14,85 @@
       <canvas
         #primaryCanvas
         class="mc primary-h"
-        (mousemove)="onHover($event)"
-        (mousedown)="onMouseDown($event)"
-        (touchstart)="onTouchStart($event)"
-        (touchend)="onTouchEnd($event)"
-        (touchcancel)="onTouchEnd($event)"
+        (mousemove)="interaction.onMouseMove($event)"
+        (mousedown)="interaction.onMouseDown($event)"
+        (touchstart)="touch.onTouchStart($event)"
+        (touchend)="touch.onTouchEnd($event)"
+        (touchcancel)="touch.onTouchEnd($event)"
       ></canvas>
     }
     @if (showSpeedPanel) {
       <canvas
         #speedCanvas
         class="mc speed-h"
-        (mousemove)="onHover($event)"
-        (mousedown)="onMouseDown($event)"
-        (touchstart)="onTouchStart($event)"
-        (touchend)="onTouchEnd($event)"
-        (touchcancel)="onTouchEnd($event)"
+        (mousemove)="interaction.onMouseMove($event)"
+        (mousedown)="interaction.onMouseDown($event)"
+        (touchstart)="touch.onTouchStart($event)"
+        (touchend)="touch.onTouchEnd($event)"
+        (touchcancel)="touch.onTouchEnd($event)"
       ></canvas>
     }
     @if (showHR) {
       <canvas
         #hrCanvas
         class="mc hr-h"
-        (mousemove)="onHover($event)"
-        (mousedown)="onMouseDown($event)"
-        (touchstart)="onTouchStart($event)"
-        (touchend)="onTouchEnd($event)"
-        (touchcancel)="onTouchEnd($event)"
+        (mousemove)="interaction.onMouseMove($event)"
+        (mousedown)="interaction.onMouseDown($event)"
+        (touchstart)="touch.onTouchStart($event)"
+        (touchend)="touch.onTouchEnd($event)"
+        (touchcancel)="touch.onTouchEnd($event)"
       ></canvas>
     }
     @if (showCadence) {
       <canvas
         #cadCanvas
         class="mc cad-h"
-        (mousemove)="onHover($event)"
-        (mousedown)="onMouseDown($event)"
-        (touchstart)="onTouchStart($event)"
-        (touchend)="onTouchEnd($event)"
-        (touchcancel)="onTouchEnd($event)"
+        (mousemove)="interaction.onMouseMove($event)"
+        (mousedown)="interaction.onMouseDown($event)"
+        (touchstart)="touch.onTouchStart($event)"
+        (touchend)="touch.onTouchEnd($event)"
+        (touchcancel)="touch.onTouchEnd($event)"
       ></canvas>
     }
-    @if (_hasDrift && showDrift) {
+    @if (series.hasDrift && showDrift) {
       <canvas
         #driftCanvas
         class="mc drift-h"
-        (mousemove)="onHover($event)"
-        (mousedown)="onMouseDown($event)"
-        (touchstart)="onTouchStart($event)"
-        (touchend)="onTouchEnd($event)"
-        (touchcancel)="onTouchEnd($event)"
+        (mousemove)="interaction.onMouseMove($event)"
+        (mousedown)="interaction.onMouseDown($event)"
+        (touchstart)="touch.onTouchStart($event)"
+        (touchend)="touch.onTouchEnd($event)"
+        (touchcancel)="touch.onTouchEnd($event)"
       ></canvas>
     }
-    @if (_hasElevation && showElevation) {
+    @if (series.hasElevation && showElevation) {
       <canvas
         #elevCanvas
         class="mc elev-h"
-        (mousemove)="onHover($event)"
-        (mousedown)="onMouseDown($event)"
-        (touchstart)="onTouchStart($event)"
-        (touchend)="onTouchEnd($event)"
-        (touchcancel)="onTouchEnd($event)"
+        (mousemove)="interaction.onMouseMove($event)"
+        (mousedown)="interaction.onMouseDown($event)"
+        (touchstart)="touch.onTouchStart($event)"
+        (touchend)="touch.onTouchEnd($event)"
+        (touchcancel)="touch.onTouchEnd($event)"
       ></canvas>
     }
-    @if (enableBrush && selectionStartIdx !== null && selectionWidthPx > 0) {
-      <div
-        class="brush-rect"
-        [style.left.px]="selectionLeftPx"
-        [style.width.px]="selectionWidthPx"
-      ></div>
+    @if (enableBrush && brush.startIdx !== null && brush.widthPx > 0) {
+      <div class="brush-rect" [style.left.px]="brush.leftPx" [style.width.px]="brush.widthPx"></div>
     }
     @if (showXAxis) {
       <canvas #xCanvas class="mc xaxis-h"></canvas>
     }
-    @if (hoverIdx !== null && showTooltip) {
+    @if (hover.idx !== null && showTooltip) {
       <div
         #ttEl
         class="tt"
-        [style.left.px]="ttX"
-        [style.top.px]="ttY"
-        [style.transform]="'translate(calc(-50% + ' + ttShift + 'px), -100%)'"
+        [style.left.px]="hover.x"
+        [style.top.px]="hover.y"
+        [style.transform]="'translate(calc(-50% + ' + hover.shift + 'px), -100%)'"
       >
-        <div class="tt-hdr">{{ ttHeader }}</div>
+        <div class="tt-hdr">{{ hover.header }}</div>
         <div class="tt-sep"></div>
-        @for (r of ttRows; track r.label) {
+        @for (r of hover.rows; track r.label) {
           <div class="tt-row">
             <span class="tt-lbl">{{ r.label }}</span>
             <span class="tt-val" [style.color]="r.color">{{ r.value }}</span>

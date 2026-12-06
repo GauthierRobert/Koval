@@ -89,7 +89,10 @@
       }
     </div>
     <div class="kpi" data-testid="stat-card">
-      <dt>{{ 'ANALYSIS.HERO.LOAD' | translate }} <abbr title="Training Stress Score">TSS</abbr></dt>
+      <dt>
+        {{ 'ANALYSIS.HERO.LOAD' | translate }}
+        <abbr [title]="'ANALYSIS.HERO.TSS_TITLE' | translate">TSS</abbr>
+      </dt>
       <dd class="kpi-value">{{ tss() ?? '—' }}</dd>
       @if (load(); as l) {
         <dd class="kpi-reading">
@@ -105,9 +108,17 @@
           <a routerLink="/thresholds">{{ 'ANALYSIS.HERO.LOAD_NEEDS_REFERENCE' | translate }}</a>
         </dd>
       }
+      @if (estimatedFrom(); as src) {
+        <dd class="kpi-source" data-testid="tss-source">
+          {{ 'ANALYSIS.HERO.TSS_SOURCE_' + src | translate }}
+        </dd>
+      }
     </div>
     <div class="kpi" data-testid="stat-card">
-      <dt>{{ 'ANALYSIS.HERO.INTENSITY' | translate }} <abbr title="Intensity Factor">IF</abbr></dt>
+      <dt>
+        {{ 'ANALYSIS.HERO.INTENSITY' | translate }}
+        <abbr [title]="'ANALYSIS.HERO.IF_TITLE' | translate">IF</abbr>
+      </dt>
       <dd class="kpi-value">
         {{ intensityFactor() ? (intensityFactor() | number: '1.2-2') : '—' }}
       </dd>

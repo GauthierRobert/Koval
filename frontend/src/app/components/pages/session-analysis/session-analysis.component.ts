@@ -186,6 +186,7 @@ export class SessionAnalysisComponent {
     if (rpeBased) {
       updated.tss = Math.round(this.metrics.computeTssFromRpe(session.totalDuration, rpe));
       updated.tssFromRpe = true;
+      updated.tssSource = 'RPE';
     }
     this.store.sessionSubject.next(updated);
     this.rpeUpdate$.next({ id: session.id, rpe });
