@@ -1,5 +1,6 @@
 import {
   BluetoothDevice,
+  BluetoothDeviceEvent,
   BluetoothPlugin,
   BluetoothRemoteGATTCharacteristic,
   BluetoothRemoteGATTServer,
@@ -175,6 +176,7 @@ export class VirtualDevice implements BluetoothDevice {
   readonly connectCount = { value: 0 };
   private readonly services = new Map<string, VirtualService>();
   private readonly disconnectListeners = new Set<Listener>();
+  private readonly advertisementListeners = new Set<Listener>();
   private readonly linkListeners = new Set<(connected: boolean) => void>();
 
   constructor(
@@ -209,12 +211,32 @@ export class VirtualDevice implements BluetoothDevice {
     this.linkListeners.add(listener);
   }
 
-  addEventListener(_type: 'gattserverdisconnected', listener: Listener): void {
-    this.disconnectListeners.add(listener);
+  addEventListener(type: BluetoothDeviceEvent, listener: Listener): void {
+    this.listenersFor(type).add(listener);
   }
 
-  removeEventListener(_type: 'gattserverdisconnected', listener: Listener): void {
-    this.disconnectListeners.delete(listener);
+  removeEventListener(type: BluetoothDeviceEvent, listener: Listener): void {
+    this.listenersFor(type).delete(listener);
+  }
+
+  /**
+   * Like Chromium: advertises every 100 ms while watched and reachable, until the signal aborts.
+   * A device the page got from `getDevices()` is connected after its first advertisement.
+   */
+  async watchAdvertisements(options: { signal?: AbortSignal } = {}): Promise<void> {
+    if (options.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+    const timer = setInterval(() => {
+      if (this.unreachable) return;
+      const event = { type: 'advertisementreceived', target: this } as unknown as Event;
+      this.advertisementListeners.forEach((l) => l(event));
+    }, 100);
+    options.signal?.addEventListener('abort', () => clearInterval(timer), { once: true });
+  }
+
+  private listenersFor(type: BluetoothDeviceEvent): Set<Listener> {
+    return type === 'advertisementreceived'
+      ? this.advertisementListeners
+      : this.disconnectListeners;
   }
 
   assertConnected(): void {

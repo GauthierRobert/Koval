@@ -9,6 +9,19 @@ Web Bluetooth, from the browser, no app to install. Works in Chrome, Edge and Op
 (Windows, macOS, ChromeOS, Linux) and in Chrome on Android, over HTTPS. Safari, Firefox and every
 iOS browser lack Web Bluetooth (Bluefy, a third-party iOS browser, is the usual workaround).
 
+On iPhone/iPad the device manager says so and points to Bluefy, the WebBLE Safari extension
+(iOS 26+), or sending the workout to a Garmin (`known-devices.util.ts`, `unsupportedBluetoothKey`).
+
+**Reconnecting on the next visit.** Each real device that connects is remembered per role by its
+browser id (`localStorage`, `koval.bluetooth.knownDevices`; ids only). When the device manager
+opens (also on "Start training" with nothing paired), `BluetoothService.restoreKnownDevices`
+calls `navigator.bluetooth.getDevices()` and, for each remembered device the browser still grants,
+`SensorConnection.restore` waits for one advertisement (`watchAdvertisements`, which Chromium
+requires before connecting a `getDevices()` device; 10 s max) and connects without the chooser.
+A device that is off stays "Not connected" without an error. "Forget" drops it from the list;
+simulated devices are never remembered. Where `getDevices()` is missing (older Chromium, or the
+permissions backend is off), pairing works as before.
+
 | Protocol | Service | Used for |
 | --- | --- | --- |
 | FTMS (Fitness Machine Service) | `0x1826` | Data (Indoor Bike Data `0x2AD2`), ERG (Set Target Power `0x05`), flat road (Indoor Bike Simulation `0x11`), control ownership (Request Control `0x00`, Machine Status `0x2ADA`) |

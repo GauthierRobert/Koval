@@ -35,9 +35,16 @@ export interface BluetoothDevice {
   id: string;
   name?: string;
   gatt?: BluetoothRemoteGATTServer;
-  addEventListener(type: 'gattserverdisconnected', listener: (event: Event) => void): void;
-  removeEventListener(type: 'gattserverdisconnected', listener: (event: Event) => void): void;
+  /**
+   * Starts listening for the device's advertisements (Chromium). A device returned by
+   * `getDevices()` can only be connected once it has been heard advertising.
+   */
+  watchAdvertisements?(options?: { signal?: AbortSignal }): Promise<void>;
+  addEventListener(type: BluetoothDeviceEvent, listener: (event: Event) => void): void;
+  removeEventListener(type: BluetoothDeviceEvent, listener: (event: Event) => void): void;
 }
+
+export type BluetoothDeviceEvent = 'gattserverdisconnected' | 'advertisementreceived';
 
 export interface BluetoothRequestDeviceOptions {
   filters?: ReadonlyArray<{ services?: BluetoothUuid[]; name?: string; namePrefix?: string }>;
