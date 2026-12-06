@@ -19,7 +19,10 @@ paths:
     delete:
       operationId: disconnectGarmin
       summary: Disconnect Garmin
-      description: Deregisters the user at Garmin (best effort) and clears the stored tokens.
+      description: >
+        Deregisters the user at Garmin (best effort) and clears the stored tokens.
+        Served by the uniform `DELETE /api/integration/{provider}` (see auth.yaml); returns the
+        updated user profile.
       responses:
         "200":
           description: Updated user
@@ -128,7 +131,8 @@ paths:
         Register this URL for the activities, activityFiles, deregistrations and
         userPermissionsChange feeds in the Garmin Developer Portal. Garmin does not sign
         notifications: when `GARMIN_WEBHOOK_TOKEN` is configured the URL must carry it as
-        `?token=`. Processing runs asynchronously after the 200. `activityFiles` callback URLs
+        `?token=`. Each feed entry is stored durably before the 200 and processed
+        asynchronously, with retries and back-off on failure. `activityFiles` callback URLs
         are only followed on https://apis.garmin.com/wellness-api/rest/activityFile.
       security: []
       parameters:
@@ -167,6 +171,8 @@ paths:
           description: Body is not a JSON object
         "401":
           description: Token missing or wrong (only when GARMIN_WEBHOOK_TOKEN is configured)
+        "429":
+          description: Too many webhook calls from this IP (per-provider limit, default 600/min)
 
 components:
   securitySchemes:

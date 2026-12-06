@@ -19,7 +19,7 @@ Read `coach-profile.md` for `defaultVisibility`, `restDay`, `longSessionDay`. Us
    - Otherwise `queryTrainings(query, sport, minDurationMin, maxDurationMin)` and confirm with the coach if multiple matches.
 2. **Resolve the target**:
    - **One athlete** — match name via `listAthletes`. If ambiguous, ask one short question with the candidate list. If not on the roster, refuse.
-   - **A group** — list the coach's groups; map "Tuesday group" → group id. Iterate athletes in that group.
+   - **A group** — `listAthletes` returns each athlete's `groups`; keep the athletes whose groups match ("Tuesday group") and assign to each.
    - **A club session** — use `createClubSession` instead of `assignTraining` (see `club-sessions.md`).
 3. **Resolve the date(s)**:
    - "Tuesday" → next Tuesday from today.

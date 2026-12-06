@@ -13,7 +13,7 @@ import java.util.Base64;
 
 /**
  * Encrypts third-party OAuth tokens (Strava, Garmin, Polar, Suunto, COROS, Zwift, Nolio) before they are
- * stored on the {@link User} document, so a leaked database or backup does not hand out live access
+ * stored in the user's {@link ConnectedAccount}s, so a leaked database or backup does not hand out live access
  * to users' provider accounts.
  *
  * <p>AES-256-GCM with a random 96-bit IV per value; stored as {@code enc:v1:<base64(iv||ciphertext)>}.
@@ -26,8 +26,8 @@ import java.util.Base64;
  * </ul>
  * Losing the key makes stored tokens unreadable: users would have to reconnect their providers.
  *
- * <p>Wired statically (not as a bean) because the Mongo mapper populates {@code User} fields
- * directly; {@code User}'s token getters/setters call it.
+ * <p>Wired statically (not as a bean) because the Mongo mapper populates {@code ConnectedAccount}
+ * fields directly; its token getters/setters call it.
  */
 public final class TokenCipher {
 

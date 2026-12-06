@@ -48,6 +48,45 @@ paths:
         "200":
           description: Unregistered
 
+  /api/notifications/time-zone:
+    put:
+      operationId: updateTimeZone
+      summary: Store the caller's IANA time zone (sent by the browser)
+      description: >
+        Daily workout reminders go out at 07:00 in this zone. Users who never reported a zone
+        default to Europe/Brussels.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [timeZone]
+              properties:
+                timeZone:
+                  type: string
+                  example: Europe/Paris
+      responses:
+        "204":
+          description: Stored (or unchanged)
+        "400":
+          description: Unknown time zone id
+
+  /api/notifications/read-all:
+    post:
+      operationId: markAllNotificationsRead
+      summary: Mark every unread in-app notification of the caller as read
+      responses:
+        "200":
+          description: Number of notifications marked
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  marked:
+                    type: integer
+
 components:
   securitySchemes:
     bearerAuth:

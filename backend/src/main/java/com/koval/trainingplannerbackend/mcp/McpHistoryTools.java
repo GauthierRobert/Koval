@@ -5,11 +5,12 @@ import com.koval.trainingplannerbackend.config.Provenance;
 import com.koval.trainingplannerbackend.training.history.AiAnalysis;
 import com.koval.trainingplannerbackend.training.history.AiAnalysisService;
 import com.koval.trainingplannerbackend.training.history.AlignmentScore;
-import com.koval.trainingplannerbackend.training.history.AnalyticsService;
 import com.koval.trainingplannerbackend.training.history.AnalyticsService.PmcDataPoint;
 import com.koval.trainingplannerbackend.training.history.CompletedSession;
 import com.koval.trainingplannerbackend.training.history.CompletedSession.BlockSummary;
 import com.koval.trainingplannerbackend.training.history.CompletedSessionRepository;
+import com.koval.trainingplannerbackend.training.history.PmcService;
+import com.koval.trainingplannerbackend.training.history.PmcSport;
 import com.koval.trainingplannerbackend.training.history.SessionService;
 import com.koval.trainingplannerbackend.training.metrics.PowerCurveService;
 import com.koval.trainingplannerbackend.training.metrics.PowerCurveService.VolumeEntry;
@@ -29,26 +30,26 @@ import java.util.Optional;
 /**
  * MCP tool adapter for workout history, power curves, volume aggregation and session
  * mutation. Delegates to {@link SessionService}, {@link PowerCurveService} and
- * {@link AnalyticsService}.
+ * {@link PmcService}.
  */
 @Service
 public class McpHistoryTools {
 
     private final CompletedSessionRepository sessionRepository;
-    private final AnalyticsService analyticsService;
+    private final PmcService pmcService;
     private final SessionService sessionService;
     private final PowerCurveService powerCurveService;
     private final AiAnalysisService aiAnalysisService;
     private final McpAccessResolver accessResolver;
 
     public McpHistoryTools(CompletedSessionRepository sessionRepository,
-                           AnalyticsService analyticsService,
+                           PmcService pmcService,
                            SessionService sessionService,
                            PowerCurveService powerCurveService,
                            AiAnalysisService aiAnalysisService,
                            McpAccessResolver accessResolver) {
         this.sessionRepository = sessionRepository;
-        this.analyticsService = analyticsService;
+        this.pmcService = pmcService;
         this.sessionService = sessionService;
         this.powerCurveService = powerCurveService;
         this.aiAnalysisService = aiAnalysisService;
@@ -87,13 +88,16 @@ public class McpHistoryTools {
         };
     }
 
-    @Tool(description = "Get Performance Management Chart (PMC) data for a date range. Returns daily CTL (Chronic Training Load / fitness), ATL (Acute Training Load / fatigue), and TSB (Training Stress Balance / form) values. Useful for analyzing training load progression. Omit athleteId for your own PMC; pass a coached athlete's id to read theirs (requires COACH role and a coaching relationship).")
+    @Tool(description = "Get Performance Management Chart (PMC) data for a date range. Returns daily CTL (Chronic Training Load / fitness), ATL (Acute Training Load / fatigue), and TSB (Training Stress Balance / form) values. Useful for analyzing training load progression. Optionally restrict the load to one sport, and add forecast points after the end date predicted from the athlete's pending scheduled workouts (marked as predicted). Omit athleteId for your own PMC; pass a coached athlete's id to read theirs (requires COACH role and a coaching relationship).")
     public List<PmcDataPoint> getPmcData(
             @ToolParam(description = "Start date (YYYY-MM-DD)") LocalDate from,
             @ToolParam(description = "End date (YYYY-MM-DD)") LocalDate to,
-            @ToolParam(required = false, description = "Coached athlete's user ID. Omit/null for your own PMC.") String athleteId) {
+            @ToolParam(required = false, description = "Coached athlete's user ID. Omit/null for your own PMC.") String athleteId,
+            @ToolParam(required = false, description = "Sport filter: ALL (default), CYCLING, RUNNING or SWIMMING") String sport,
+            @ToolParam(required = false, description = "Days of forecast after the end date, from planned workouts (default 0, max 180)") Integer forecastDays) {
         String userId = accessResolver.resolve(athleteId).subjectId();
-        return analyticsService.generatePmc(userId, from, to);
+        return pmcService.getPmc(userId, from, to, PmcSport.fromString(sport),
+                forecastDays != null ? forecastDays : 0);
     }
 
     @Tool(description = "Get full detail of a single completed session: title, sport, duration, average power/HR/cadence, TSS, IF, RPE, total distance, whether a FIT file is attached, and the per-block summary list. Use this when the user asks 'how was my last ride' or wants a deep dive on a specific session. Omit athleteId for your own session; pass a coached athlete's id to read theirs (requires COACH role and a coaching relationship).")

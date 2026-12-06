@@ -374,10 +374,6 @@ public class SessionService {
                 .orElse(false);
     }
 
-    public List<CompletedSession> listSessions(String userId) {
-        return repository.findByUserIdOrderByCompletedAtDesc(userId);
-    }
-
     public Page<CompletedSession> listSessions(String userId, Pageable pageable) {
         return repository.findByUserIdOrderByCompletedAtDesc(userId, pageable);
     }
@@ -456,6 +452,7 @@ public class SessionService {
                 session.setTss(Math.round(tss * 10.0) / 10.0);
                 session.setIntensityFactor(Math.round(intensityFactor * 1000.0) / 1000.0);
                 session.setTssFromRpe(true);
+                session.setTssSource(TssSource.RPE);
             }
         }
     }

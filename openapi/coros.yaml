@@ -17,7 +17,10 @@ paths:
     delete:
       operationId: disconnectCoros
       summary: Disconnect COROS
-      description: Revokes the token at COROS (best effort) and clears the stored tokens.
+      description: >
+        Revokes the token at COROS (best effort) and clears the stored tokens.
+        Served by the uniform `DELETE /api/integration/{provider}` (see auth.yaml); returns the
+        updated user profile.
       responses:
         "200":
           description: Updated user
@@ -92,7 +95,10 @@ paths:
       summary: Receive a COROS activity push (unauthenticated, called by COROS)
       description: >
         COROS authenticates the call with the partner client id and secret in the `client` and
-        `secret` headers. Records for unknown openIds are ignored; imports run asynchronously.
+        `secret` headers. Each record is stored durably before the 200 and imported
+        asynchronously, with retries and back-off on failure. Records for unknown openIds are
+        ignored. An activity already imported from another app (same start ±2 min, sport and
+        similar duration) is merged into the existing session.
         FIT URLs are only followed over HTTPS on the COROS domain.
       security: []
       parameters:
@@ -150,6 +156,8 @@ paths:
                     example: OK
         "401":
           description: Missing or wrong client credentials
+        "429":
+          description: Too many webhook calls from this IP (per-provider limit, default 600/min)
 
 components:
   securitySchemes:

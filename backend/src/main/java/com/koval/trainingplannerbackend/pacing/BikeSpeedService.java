@@ -24,7 +24,8 @@ class BikeSpeedService {
 
     /**
      * Steady-state speed (m/s) from power using simplified physics.
-     * P = (Crr * m * g * v) + (0.5 * CdA * rho * (v+w)^2 * v) + (m * g * grade * v)
+     * P = (Crr * m * g * v) + (0.5 * CdA * rho * (v+w)|v+w| * v) + (m * g * grade * v), w = headwind (m/s,
+     * negative for a tailwind) taken from {@code env.windSpeed()}.
      * Solved via Newton's method.
      */
     double steadyStateSpeed(double power, double gradient, double elevation, BikePacingService.BikeEnvironment env) {
@@ -41,13 +42,16 @@ class BikeSpeedService {
         // making it negative and causing Newton to diverge to the 1.0 m/s floor.
         double v = gradient < -0.01 ? MAX_SPEED_MS : INITIAL_SPEED_GUESS_MS;
         for (int i = 0; i < NEWTON_ITERATIONS; i++) {
+            // Signed drag: a tailwind stronger than the rider pushes (airSpeed < 0) instead of braking.
             double airSpeed = v + windSpeed;
+            double absAir = Math.abs(airSpeed);
             double resistancePower = crr * mass * GRAVITY * v
-                    + 0.5 * cda * rho * airSpeed * airSpeed * v
+                    + 0.5 * cda * rho * airSpeed * absAir * v
                     + mass * GRAVITY * gradient * v;
             double derivative = crr * mass * GRAVITY
-                    + 0.5 * cda * rho * (airSpeed * airSpeed + 2.0 * v * airSpeed)
+                    + 0.5 * cda * rho * (airSpeed * absAir + 2.0 * v * absAir)
                     + mass * GRAVITY * gradient;
+            if (derivative == 0.0 || !Double.isFinite(derivative)) break;
 
             double error = resistancePower - effectivePower;
             v -= error / derivative;

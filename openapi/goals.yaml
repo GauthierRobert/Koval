@@ -15,6 +15,7 @@ paths:
     get:
       operationId: listGoals
       summary: List all race goals for the current user
+      description: Sorted by effective `date` (soonest first); goals without a date come last.
       responses:
         "200":
           description: Goals
@@ -35,12 +36,16 @@ paths:
             schema:
               $ref: "#/components/schemas/RaceGoal"
       responses:
-        "200":
+        "201":
           description: Created goal
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/RaceGoal"
+        "400":
+          description: DUPLICATE_RACE_GOAL when the race is already one of the athlete's goals
+        "404":
+          description: "`raceId` names no race"
 
   /api/goals/{id}:
     put:
@@ -65,6 +70,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RaceGoal"
+        "400":
+          description: DUPLICATE_RACE_GOAL when another of the athlete's goals already holds the race
+        "403":
+          description: Not the caller's goal
+        "404":
+          description: Goal or race not found
 
     delete:
       operationId: deleteGoal
@@ -101,6 +112,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RaceGoal"
+        "400":
+          description: DUPLICATE_RACE_GOAL when another of the athlete's goals already holds the race
+        "403":
+          description: Not the caller's goal
+        "404":
+          description: Goal or race not found
 
 components:
   securitySchemes:
@@ -141,8 +158,21 @@ components:
           readOnly: true
           nullable: true
           description: >-
-            The linked race (see races.yaml RaceSummary), embedded in every response. The goal's
-            date is race.scheduledDate; it is null when the goal has no linked race.
+            The linked race (see races.yaml RaceSummary), embedded in every response; null when
+            the goal has no linked race.
+        targetDate:
+          type: string
+          format: date
+          nullable: true
+          description: The goal's own date, used when no race with a date is linked.
+        date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          description: >-
+            Effective date: the linked race's scheduledDate, else `targetDate`; null when the goal
+            has neither.
         linkedSessionId:
           type: string
           readOnly: true

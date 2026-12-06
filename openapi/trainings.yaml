@@ -69,6 +69,62 @@ paths:
               schema:
                 $ref: "#/components/schemas/PageTraining"
 
+  /api/trainings/summary:
+    get:
+      operationId: listTrainingSummaries
+      summary: List the current user's trainings without their blocks (lightweight)
+      responses:
+        "200":
+          description: Training summaries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TrainingSummary"
+
+  /api/trainings/summary?page:
+    get:
+      operationId: listTrainingSummariesPaginated
+      summary: Page through the current user's training summaries (workout library list)
+      parameters:
+        - name: page
+          in: query
+          required: true
+          schema:
+            type: integer
+        - name: size
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: sort
+          in: query
+          description: Repeatable, e.g. `sort=favorite,desc&sort=createdAt,desc&sort=id,desc`.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Spring `PagedModel` of training summaries (totals under `page`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PagedTrainingSummary"
+
+  /api/trainings/club-trainings/summary:
+    get:
+      operationId: listClubTrainingSummaries
+      summary: List trainings from the user's clubs without their blocks
+      responses:
+        "200":
+          description: Training summaries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TrainingSummary"
+
   /api/trainings/{id}:
     get:
       operationId: getTraining
@@ -366,6 +422,73 @@ components:
           type: integer
         size:
           type: integer
+
+    TrainingSummary:
+      type: object
+      description: A training without its `blocks`; load `/api/trainings/{id}` for the structure.
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        sportType:
+          $ref: "#/components/schemas/SportType"
+        trainingType:
+          $ref: "#/components/schemas/TrainingType"
+        estimatedTss:
+          type: integer
+        estimatedIf:
+          type: number
+        estimatedDurationSeconds:
+          type: integer
+        estimatedDistance:
+          type: integer
+        zoneSystemId:
+          type: string
+        createdBy:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        clubIds:
+          type: array
+          items:
+            type: string
+        clubGroupIds:
+          type: array
+          items:
+            type: string
+        groupIds:
+          type: array
+          items:
+            type: string
+        tags:
+          type: array
+          items:
+            type: string
+        favorite:
+          type: boolean
+
+    PagedTrainingSummary:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/TrainingSummary"
+        page:
+          type: object
+          properties:
+            size:
+              type: integer
+            number:
+              type: integer
+            totalElements:
+              type: integer
+            totalPages:
+              type: integer
 
     NotationParseRequest:
       type: object

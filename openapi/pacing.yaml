@@ -92,7 +92,7 @@ paths:
   /api/pacing/defaults:
     get:
       operationId: getDefaultProfile
-      summary: Get default athlete profile from user settings
+      summary: Get default athlete profile from user settings (fatigue resistance from the athlete's FRI)
       responses:
         "200":
           description: Athlete profile
@@ -100,6 +100,108 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AthleteProfile"
+
+  /api/pacing/context:
+    get:
+      operationId: getPacingContext
+      summary: Where the pacing defaults come from (FRI-based fatigue resistance, race-day wind forecast)
+      parameters:
+        - name: raceId
+          in: query
+          description: Dated race whose race-day wind forecast to include.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Pacing context
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PacingContext"
+        "404":
+          description: Race not found
+
+  /api/pacing/plans:
+    post:
+      operationId: savePacingPlan
+      summary: Save a generated pacing plan with the inputs behind it
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SavePacingPlanRequest"
+      responses:
+        "201":
+          description: Saved plan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SavedPacingPlan"
+        "400":
+          description: Invalid request or plan too large
+    get:
+      operationId: listPacingPlans
+      summary: The caller's saved plans, newest first (summaries only, no segments or route)
+      responses:
+        "200":
+          description: Saved plans
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SavedPacingPlan"
+
+  /api/pacing/plans/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: getPacingPlan
+      summary: A saved plan with its segments and route (owner only)
+      responses:
+        "200":
+          description: Saved plan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SavedPacingPlan"
+        "404":
+          description: Not found or not the caller's plan
+    delete:
+      operationId: deletePacingPlan
+      summary: Delete a saved plan (owner only)
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found or not the caller's plan
+
+  /api/pacing/plans/{id}/export.csv:
+    get:
+      operationId: exportPacingPlanCsv
+      summary: Download a saved plan as CSV (one row per segment; swim leg as a single row)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: >
+            CSV with columns discipline, start_km, end_km, gradient_pct, elevation_m, target_power_w,
+            target_pace, speed_kmh, segment_time_s, cumulative_time, cumulative_fatigue, nutrition.
+          content:
+            text/csv:
+              schema:
+                type: string
+        "404":
+          description: Not found or not the caller's plan
 
   /api/pacing/simulation-requests:
     post:
@@ -179,47 +281,56 @@ components:
         bikeRouteCoordinates:
           type: array
           items:
-            type: object
-            properties:
-              lat:
-                type: number
-              lon:
-                type: number
-              ele:
-                type: number
+            $ref: "#/components/schemas/RouteCoordinate"
         runRouteCoordinates:
           type: array
           items:
-            type: object
-            properties:
-              lat:
-                type: number
-              lon:
-                type: number
-              ele:
-                type: number
+            $ref: "#/components/schemas/RouteCoordinate"
 
     PacingSegment:
       type: object
       properties:
-        startKm:
+        startDistance:
           type: number
-        endKm:
+          description: Metres.
+        endDistance:
           type: number
-        distanceM:
-          type: number
-        elevationGain:
-          type: number
-        elevationLoss:
-          type: number
-        avgGradient:
-          type: number
+          description: Metres.
+        discipline:
+          type: string
+          enum: [BIKE, RUN]
         targetPower:
+          type: integer
+          nullable: true
+        targetPace:
+          type: string
+          nullable: true
+        estimatedSpeedKmh:
           type: number
-        targetSpeed:
+          nullable: true
+        estimatedSegmentTime:
           type: number
-        estimatedTime:
+          description: Seconds.
+        cumulativeFatigue:
           type: number
+        nutritionSuggestion:
+          type: string
+          nullable: true
+        gradient:
+          type: number
+          description: Percent.
+        elevation:
+          type: number
+          description: Metres.
+        headwindKmh:
+          type: number
+          format: double
+          nullable: true
+          description: >
+            Bike only. Wind applied to this section along the direction of travel, km/h: positive =
+            headwind, negative = tailwind. With a wind direction it is the head/tail component
+            w·cos(windFrom − section bearing) (crosswind ignored); without one, the equivalent constant
+            headwind of a wind from any direction. Absent when no wind was given.
 
     PacingSummary:
       type: object
@@ -238,6 +349,11 @@ components:
           type: integer
           nullable: true
           description: Bike only. Normalized power of the plan (W); the bike target is held as NP.
+        averageHeadwindKmh:
+          type: number
+          format: double
+          nullable: true
+          description: Bike only. Distance-weighted mean of the per-section headwindKmh (negative = net tailwind).
         averagePace:
           type: string
           nullable: true
@@ -255,15 +371,173 @@ components:
 
     AthleteProfile:
       type: object
+      description: Pacing inputs. Missing values are filled from the user's settings.
       properties:
         ftp:
           type: integer
         weightKg:
           type: integer
-        functionalThresholdPace:
+        thresholdPaceSec:
           type: integer
-        criticalSwimSpeed:
+          description: Run threshold pace, seconds per km.
+        swimCssSec:
           type: integer
+          description: Critical swim speed, seconds per 100 m.
+        fatigueResistance:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 1
+          description: >
+            0–1, 0.5 neutral. Run: scales the late-race pace fade. Bike: shifts the computed target
+            power by up to ±3% on long courses. Defaults to the value derived from the athlete's FRI.
+        nutritionPreference:
+          type: string
+          enum: [GELS, DRINK, SOLID, MIXED]
+        targetPowerWatts:
+          type: integer
+          nullable: true
+        targetPaceSecPerKm:
+          type: integer
+          nullable: true
+        swimDistanceM:
+          type: integer
+          nullable: true
+        targetSwimPaceSecPer100m:
+          type: integer
+          nullable: true
+        bikeType:
+          type: string
+          enum: [TT, ROAD_AERO, ROAD]
+        windSpeedKmh:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 120
+          nullable: true
+          description: >
+            Race-day wind speed (km/h), bike only. With windDirectionDeg it is resolved into a head/tail
+            component per course section; without it, modelled as an equivalent constant headwind.
+        windDirectionDeg:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 360
+          nullable: true
+          description: >
+            Direction the wind blows FROM, degrees clockwise from north (meteorological convention,
+            270 = westerly). Optional; the client defaults it to PacingContext.windDirectionDeg.
+
+    PacingContext:
+      type: object
+      required: [fatigueResistance, fatigueResistanceSource, windSource]
+      properties:
+        fatigueResistance:
+          type: number
+          format: double
+          description: Suggested fatigue-resistance factor (0–1).
+        fatigueResistanceSource:
+          type: string
+          enum: [FRI, DEFAULT]
+        fri:
+          type: number
+          format: double
+          nullable: true
+          description: Fatigue Resistance Index (60-min / 5-min best power over the last 90 days).
+        friLevel:
+          type: string
+          nullable: true
+          enum: [excellent, good, moderate, developing]
+        windSpeedKmh:
+          type: number
+          format: double
+          nullable: true
+          description: Mean forecast wind speed (km/h) between 06:00 and 18:00 local time on race day.
+        windDirectionDeg:
+          type: number
+          format: double
+          nullable: true
+          description: >
+            Mean forecast wind direction (degrees the wind blows FROM, 0 = north) over the same window:
+            circular mean of the hourly directions weighted by wind speed. Null when unknown or when the
+            hourly directions cancel out.
+        windSource:
+          type: string
+          enum: [FORECAST, UNAVAILABLE, NONE]
+        raceDate:
+          type: string
+          format: date
+          nullable: true
+
+    RouteCoordinate:
+      type: object
+      properties:
+        lat:
+          type: number
+        lon:
+          type: number
+        elevation:
+          type: number
+        distance:
+          type: number
+          description: Metres from the start.
+
+    SavePacingPlanRequest:
+      type: object
+      required: [label, discipline, plan]
+      properties:
+        label:
+          type: string
+          maxLength: 120
+        raceId:
+          type: string
+          nullable: true
+        goalId:
+          type: string
+          nullable: true
+        discipline:
+          type: string
+          enum: [SWIM, BIKE, RUN, TRIATHLON]
+        athleteProfile:
+          $ref: "#/components/schemas/AthleteProfile"
+        bikeLoops:
+          type: integer
+          minimum: 1
+          maximum: 100
+        runLoops:
+          type: integer
+          minimum: 1
+          maximum: 100
+        plan:
+          $ref: "#/components/schemas/PacingPlanResponse"
+
+    SavedPacingPlan:
+      type: object
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        raceId:
+          type: string
+          nullable: true
+        goalId:
+          type: string
+          nullable: true
+        discipline:
+          type: string
+          enum: [SWIM, BIKE, RUN, TRIATHLON]
+        athleteProfile:
+          $ref: "#/components/schemas/AthleteProfile"
+        bikeLoops:
+          type: integer
+        runLoops:
+          type: integer
+        plan:
+          $ref: "#/components/schemas/PacingPlanResponse"
+        createdAt:
+          type: string
+          format: date-time
 
     SimulationRequest:
       type: object

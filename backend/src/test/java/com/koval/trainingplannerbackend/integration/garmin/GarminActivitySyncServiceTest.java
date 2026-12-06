@@ -2,6 +2,8 @@ package com.koval.trainingplannerbackend.integration.garmin;
 
 import com.koval.trainingplannerbackend.auth.User;
 import com.koval.trainingplannerbackend.auth.UserRepository;
+import com.koval.trainingplannerbackend.integration.activity.ActivityImporter;
+import com.koval.trainingplannerbackend.integration.activity.CrossProviderDeduplicationService;
 import com.koval.trainingplannerbackend.training.history.CompletedSession;
 import com.koval.trainingplannerbackend.training.history.CompletedSessionRepository;
 import com.koval.trainingplannerbackend.training.history.SessionFitFileService;
@@ -46,7 +48,9 @@ class GarminActivitySyncServiceTest {
         sessionService = mock(SessionService.class);
         fitFileService = mock(SessionFitFileService.class);
         fitFileStore = mock(FitFileStore.class);
-        service = new GarminActivitySyncService(oauthService, apiClient, sessionRepository, sessionService,
+        ActivityImporter importer = new ActivityImporter(new CrossProviderDeduplicationService(sessionRepository),
+                sessionService, fitFileStore, fitFileService);
+        service = new GarminActivitySyncService(oauthService, apiClient, sessionRepository, importer,
                 fitFileService, fitFileStore, mock(UserRepository.class));
         user = new User();
         user.setId("u1");

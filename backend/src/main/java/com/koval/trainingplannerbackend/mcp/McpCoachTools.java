@@ -1,6 +1,8 @@
 package com.koval.trainingplannerbackend.mcp;
 
 import com.koval.trainingplannerbackend.auth.SecurityUtils;
+import com.koval.trainingplannerbackend.coach.CoachBulkScheduleService;
+import com.koval.trainingplannerbackend.coach.CoachComplianceService;
 import com.koval.trainingplannerbackend.coach.CoachNote;
 import com.koval.trainingplannerbackend.coach.CoachNoteService;
 import com.koval.trainingplannerbackend.coach.CoachService;
@@ -8,7 +10,9 @@ import com.koval.trainingplannerbackend.coach.ScheduledWorkout;
 import com.koval.trainingplannerbackend.coach.dto.AthleteResponse;
 import com.koval.trainingplannerbackend.config.Provenance;
 import java.util.Map;
+import java.util.stream.Collectors;
 import com.koval.trainingplannerbackend.training.TrainingService;
+import com.koval.trainingplannerbackend.training.group.GroupService;
 import com.koval.trainingplannerbackend.training.history.AlignmentScore;
 import com.koval.trainingplannerbackend.training.history.SessionAlignmentService;
 import org.springframework.ai.tool.annotation.Tool;
@@ -32,11 +36,20 @@ public class McpCoachTools {
     private final TrainingService trainingService;
     private final CoachNoteService coachNoteService;
     private final SessionAlignmentService alignmentService;
+    private final CoachComplianceService complianceService;
+    private final CoachBulkScheduleService bulkScheduleService;
+    private final GroupService groupService;
 
     public McpCoachTools(CoachService coachService,
                          TrainingService trainingService,
                          CoachNoteService coachNoteService,
-                         SessionAlignmentService alignmentService) {
+                         SessionAlignmentService alignmentService,
+                         CoachComplianceService complianceService,
+                         CoachBulkScheduleService bulkScheduleService,
+                         GroupService groupService) {
+        this.complianceService = complianceService;
+        this.bulkScheduleService = bulkScheduleService;
+        this.groupService = groupService;
         this.coachService = coachService;
         this.trainingService = trainingService;
         this.coachNoteService = coachNoteService;
@@ -123,6 +136,94 @@ public class McpCoachTools {
             alignmentService.setCoachScore(sessionId, alignmentScore, body, AlignmentScore.SOURCE_AI, coachId);
         }
         return CoachNoteSummary.from(saved);
+    }
+
+    @Tool(description = "Replace the body of one of your own coach notes (written with appendCoachNote). "
+            + "Only the coach who wrote the note can edit it. Returns the updated note. Requires COACH role.")
+    public CoachNoteSummary updateCoachNote(
+            @ToolParam(description = "Coach note ID (from appendCoachNote)") String noteId,
+            @ToolParam(description = "New note body in markdown (max 10000 chars)") String body) {
+        SecurityUtils.requireCoach();
+        return CoachNoteSummary.from(coachNoteService.update(SecurityUtils.getCurrentUserId(), noteId, body));
+    }
+
+    @Tool(description = "Get the weekly plan compliance of every athlete you coach for the Monday-to-Sunday week "
+            + "containing the given day: planned workouts (count, duration, estimated TSS = Training Stress Score) "
+            + "and what became of them (completed, skipped, missed, still pending). The compliance percent = completed / "
+            + "due, where due counts workouts whose day has passed or that already have an outcome; it is null "
+            + "when nothing is due yet. Athletes are identified by their anonymous alias. Requires COACH role.")
+    public WeeklyCompliance getWeeklyCompliance(
+            @ToolParam(required = false, description = "Any day of the week to report (YYYY-MM-DD). Default: today.") LocalDate day) {
+        SecurityUtils.requireCoach();
+        String coachId = SecurityUtils.getCurrentUserId();
+        CoachComplianceService.WeeklyComplianceResponse week =
+                complianceService.getWeeklyCompliance(coachId, day != null ? day : LocalDate.now());
+        Map<String, String> aliases = coachService.getAthletes(coachId).stream()
+                .filter(a -> a.alias() != null)
+                .collect(Collectors.toMap(AthleteResponse::id, AthleteResponse::alias, (a, b) -> a));
+        return new WeeklyCompliance(week.weekStart().toString(), week.weekEnd().toString(),
+                week.athletes().stream().map(a -> AthleteComplianceSummary.from(a, aliases.get(a.athleteId()))).toList());
+    }
+
+    public record WeeklyCompliance(String weekStart, String weekEnd, List<AthleteComplianceSummary> athletes) {}
+
+    /** Compliance row without real name or picture: the alias identifies the athlete. */
+    public record AthleteComplianceSummary(String athleteId, String alias, int planned, int plannedMinutes,
+                                           int plannedTss, int completed, int completedMinutes, int completedTss,
+                                           int skipped, int missed, int pending, Integer compliancePercent) {
+        static AthleteComplianceSummary from(CoachComplianceService.AthleteCompliance a, String alias) {
+            return new AthleteComplianceSummary(a.athleteId(), alias, a.planned(), a.plannedDurationSeconds() / 60,
+                    a.plannedTss(), a.completed(), a.completedDurationSeconds() / 60, a.completedTss(),
+                    a.skipped(), a.missed(), a.pending(), a.compliancePercent());
+        }
+    }
+
+    @Tool(description = "Copy every scheduled workout of one athlete's week (Monday to Sunday) to another week, "
+            + "keeping the weekday, for the same athlete or for other athletes you coach. Copies start PENDING and "
+            + "keep the coach notes but not results or feedback; workouts whose training you cannot read are "
+            + "skipped. Max 200 target athletes. Returns how many workouts were created and skipped. Works on "
+            + "yourself or on athletes you coach.")
+    public CopyWeekSummary copyScheduleWeek(
+            @ToolParam(description = "Athlete whose week is copied (your own user ID or a coached athlete's)") String sourceAthleteId,
+            @ToolParam(description = "Any day of the source week (YYYY-MM-DD)") LocalDate sourceWeekStart,
+            @ToolParam(description = "Any day of the target week (YYYY-MM-DD)") LocalDate targetWeekStart,
+            @ToolParam(required = false, description = "Athlete IDs receiving the copy. Omit/empty = the source athlete.") List<String> targetAthleteIds) {
+        CoachBulkScheduleService.CopyWeekResult result = bulkScheduleService.copyWeek(
+                SecurityUtils.getCurrentUserId(),
+                new CoachBulkScheduleService.CopyWeekRequest(sourceAthleteId, sourceWeekStart, targetWeekStart,
+                        targetAthleteIds));
+        return new CopyWeekSummary(result.created(), result.skipped(), result.scheduledWorkoutIds());
+    }
+
+    /** {@code skipped}: source workouts whose training the caller cannot read. */
+    public record CopyWeekSummary(int created, int skipped, List<String> scheduledWorkoutIds) {}
+
+    @Tool(description = "List your coach groups (the athlete groupings you manage): id, name and number of "
+            + "athletes. Use the id with assignWorkoutToGroup. Requires COACH role.")
+    public List<CoachGroupSummary> listCoachGroups() {
+        SecurityUtils.requireCoach();
+        return groupService.getGroupsForCoach(SecurityUtils.getCurrentUserId()).stream()
+                .map(g -> new CoachGroupSummary(g.getId(), g.getName(),
+                        g.getAthleteIds() != null ? g.getAthleteIds().size() : 0))
+                .toList();
+    }
+
+    public record CoachGroupSummary(String id, String name, int athleteCount) {}
+
+    @Tool(description = "Assign one training workout to every athlete of one of your coach groups on a date "
+            + "(same as assignTraining for each member; the athletes are notified). Get group IDs from "
+            + "listCoachGroups. Requires COACH role and that the group is yours.")
+    public Object assignWorkoutToGroup(
+            @ToolParam(description = "Coach group ID") String groupId,
+            @ToolParam(description = "Training ID to assign") String trainingId,
+            @ToolParam(description = "Date to schedule (YYYY-MM-DD)") LocalDate scheduledDate,
+            @ToolParam(required = false, description = "Optional notes for the athletes") String notes) {
+        SecurityUtils.requireCoach();
+        String coachId = SecurityUtils.getCurrentUserId();
+        List<ScheduledWorkout> workouts = bulkScheduleService.assignToGroup(coachId,
+                new CoachBulkScheduleService.AssignGroupRequest(groupId, trainingId, scheduledDate, notes));
+        String title = trainingService.getTrainingById(trainingId).getTitle();
+        return workouts.stream().map(sw -> McpSchedulingTools.ScheduleSummary.from(sw, title)).toList();
     }
 
     public record CoachNoteSummary(String id, String coachId, String athleteId, String sessionId,

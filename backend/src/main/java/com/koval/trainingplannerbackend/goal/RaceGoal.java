@@ -7,6 +7,7 @@ import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Getter
@@ -30,6 +31,8 @@ public class RaceGoal {
     private String location;
     private String notes;
     private String targetTime;
+    /** Own date of a goal without a linked race; a linked race's scheduledDate takes precedence. */
+    private LocalDate targetDate;
     private LocalDateTime createdAt;
 
     @Indexed

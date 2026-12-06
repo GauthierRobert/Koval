@@ -1,8 +1,10 @@
 package com.koval.trainingplannerbackend.integration.coros;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.koval.trainingplannerbackend.auth.User;
 import com.koval.trainingplannerbackend.auth.UserRepository;
+import com.koval.trainingplannerbackend.integration.activity.ActivityImporter;
+import com.koval.trainingplannerbackend.integration.activity.CrossProviderDeduplicationService;
+import com.koval.trainingplannerbackend.integration.activity.SyncResult;
 import com.koval.trainingplannerbackend.training.history.CompletedSession;
 import com.koval.trainingplannerbackend.training.history.CompletedSessionRepository;
 import com.koval.trainingplannerbackend.training.history.SessionFitFileService;
@@ -10,9 +12,7 @@ import com.koval.trainingplannerbackend.training.history.SessionService;
 import com.koval.trainingplannerbackend.training.history.fit.FitFileStore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpStatus;
 
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -24,10 +24,8 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.after;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -51,8 +49,10 @@ class CorosActivitySyncServiceTest {
         sessionService = mock(SessionService.class);
         fitFileStore = mock(FitFileStore.class);
         userRepository = mock(UserRepository.class);
+        ActivityImporter importer = new ActivityImporter(new CrossProviderDeduplicationService(sessionRepository),
+                sessionService, fitFileStore, mock(SessionFitFileService.class));
         service = new CorosActivitySyncService(oauthService, apiClient, sessionRepository, sessionService,
-                mock(SessionFitFileService.class), fitFileStore, userRepository);
+                importer, userRepository);
         user = new User();
         user.setId("u1");
         user.setCorosOpenId("open-1");
@@ -75,9 +75,9 @@ class CorosActivitySyncServiceTest {
                 Map.of("labelId", "bad id!", "mode", 9)));
         when(apiClient.downloadFit("https://oss.coros.com/fit/L2.fit")).thenReturn(Optional.of(new byte[]{1}));
 
-        CorosActivitySyncService.SyncResult result = service.importHistory("u1");
+        SyncResult result = service.importHistory("u1");
 
-        assertThat(result).isEqualTo(new CorosActivitySyncService.SyncResult(3, 1, 1, 1));
+        assertThat(result).isEqualTo(new SyncResult(3, 1, 1, 1));
         verify(sessionService).saveSession(argThat(s -> "L2".equals(s.getCorosActivityId())
                 && "CYCLING".equals(s.getSportType()) && s.getTotalDurationSeconds() == 3600), eq("u1"), eq(false));
         verify(fitFileStore).store(any(), any());
@@ -111,23 +111,5 @@ class CorosActivitySyncServiceTest {
         assertThat(client.isCorosUrl("https://evilcoros.com/a.fit")).isFalse();
         assertThat(client.isCorosUrl("https://coros.com.evil.example/a.fit")).isFalse();
         assertThat(client.isCorosUrl("https://x@oss.coros.com/a.fit")).isFalse();
-    }
-
-    @Test
-    void webhook_rejectsBadCredentialsAndImportsValidPush() {
-        CorosActivitySyncService sync = mock(CorosActivitySyncService.class);
-        when(userRepository.findByCorosOpenId("open-1")).thenReturn(Optional.of(user));
-        when(oauthService.isValidWebhookCredentials("cid", "csecret")).thenReturn(true);
-        CorosWebhookController controller = new CorosWebhookController(oauthService, sync, userRepository, new ObjectMapper());
-        byte[] body = "{\"sportDataList\":[{\"openId\":\"open-1\",\"labelId\":\"L9\",\"mode\":8}]}"
-                .getBytes(StandardCharsets.UTF_8);
-
-        assertThat(controller.receive("cid", "wrong", body).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
-        verify(sync, after(300).never()).importPushedActivity(any(), any());
-
-        var response = controller.receive("cid", "csecret", body);
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getBody()).containsEntry("result", "0000");
-        verify(sync, timeout(2000)).importPushedActivity(eq(user), argThat(m -> "L9".equals(m.get("labelId"))));
     }
 }

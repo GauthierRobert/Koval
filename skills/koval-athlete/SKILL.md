@@ -53,18 +53,20 @@ Eight pre-defined endurance training methodologies the athlete can opt into duri
 
 ## Tool surface (Koval MCP)
 
-The connector exposes ~60 tools. The ones every athlete workflow uses:
+The connector exposes ~70 tools. The ones every athlete workflow uses:
 
 - **Context (start here)**: `getAthleteContext` — one call returns your profile + reference values, current fitness/fatigue/form (CTL/ATL/TSB), upcoming goals, recent sessions, the next 7 days of scheduled workouts, the active plan's current week, your zone systems (each sport's intensity zones with full bounds, the default flagged), and your stored self-context. Prefer it over the per-domain reads below.
-- **Profile**: `updateProfile` (FTP, weight, threshold pace, swim CSS — pass only the fields you're changing), `updateMyContext` (save your self-context as section title → markdown)
-- **Zones**: `createZoneSystem`, `deleteZoneSystem` (read your zone systems — bounds + default flag — from `getAthleteContext` → `zoneSystems`; `getZoneSystem(systemId)` fetches one by id)
-- **Goals & races**: `getGoal`, `createGoal`, `searchRaces`, `getRace`, `linkRaceToGoal` (the goal list is in `getAthleteContext`)
+- **Profile**: `updateProfile` (FTP, weight, threshold pace, swim CSS, max/threshold/resting heart rate — pass only the fields you're changing), `getThresholdHistory` (dated history of those values), `updateMyContext` (save your self-context as section title → markdown)
+- **Zones**: `createZoneSystem`, `deleteZoneSystem`, `listZoneSystems` (the systems you created; read the zones you train with — bounds + default flag — from `getAthleteContext` → `zoneSystems`; `getZoneSystem(systemId)` fetches one by id)
+- **Goals & races**: `listGoals`, `getGoal`, `createGoal`, `updateGoal`, `deleteGoal`, `searchRaces`, `getRace`, `createRace` (when the race is not in the catalog), `linkRaceToGoal`; a goal without a catalog race takes a `targetDate`
+- **Pacing**: `generatePacingPlanForRace` (from the race's GPX courses, saved to your pacing plans), `listPacingPlans`, `getPacingPlan`
 - **Trainings**: `queryTrainings`, `createTraining`, `getTraining`, `updateTraining`, `deleteTraining`
-- **Schedule**: `scheduleTraining`, `getSchedule` (arbitrary date range), `getScheduledWorkoutDetail`, `rescheduleWorkout`, `unassignWorkout` (a session is marked done automatically when the matching activity syncs; `linkSessionToScheduled` links it by hand)
-- **Sessions / history**: `getSessions` (mode='recent' or 'range'), `getSessionDetail`, `getSessionBlocks`, `getSessionPowerCurve`, `linkSessionToScheduled`
-- **Analytics**: `getPmcData`, `getPersonalRecords`, `getBestPowerCurve`, `getVolume`
+- **Schedule**: `scheduleTraining`, `getSchedule` (arbitrary date range; status PENDING, COMPLETED, SKIPPED or MISSED), `getScheduledWorkoutDetail`, `rescheduleWorkout`, `unassignWorkout` (removes it), `markWorkoutSkipped`, `markWorkoutCompleted` (done without a recorded activity), `saveWorkoutFeedback` (feeling 1-5, RPE, comment for your coach). A session is marked done automatically when the matching activity syncs; `linkSessionToScheduled` links it by hand
+- **Wellness**: `logWellness` (HRV, resting HR, sleep, fatigue/soreness/stress/mood for a day), `getWellnessTrend` (7/28-day averages, HRV baseline, readiness signal)
+- **Sessions / history**: `getSessions` (mode='recent' or 'range'), `getSessionDetail`, `getSessionBlocks`, `getSessionPowerCurve`, `linkSessionToScheduled`, `setSessionRpe` (how hard it felt, 1-10), `publishSessionAnalysis` (save your analysis on the session), `syncActivities` (import now from a connected app when an activity is missing)
+- **Analytics**: `getPmcData` (optional `sport` filter and `forecastDays` from planned workouts), `getPersonalRecords`, `getBestPowerCurve`, `getVolume`, `evaluateTrainingResponse` (which workout types gave the most fitness return)
 - **Running analytics**: `getRunningPaceProfile` (best efforts, critical speed ≈ threshold pace, 5K–marathon predictions), `getRunningAerobicTrend` (efficiency of easy runs over time, aerobic decoupling)
-- **Plans**: `listPlans`, `getPlan`, `createPlan`, `addDayToPlan`, `setPlanStatus` (status='ACTIVE' with a start date to schedule, 'PAUSED' to pause, 'ACTIVE' with no date to resume)
+- **Plans**: `listPlans`, `getPlan`, `createPlan`, `clonePlan` (reuse a plan as a template), `addDayToPlan`, `setPlanStatus` (status='ACTIVE' with a start date to schedule, 'PAUSED' to pause, 'ACTIVE' with no date to resume)
 
 These tools return JSON — you turn the numbers into output. Build compact markdown yourself: small tables, plus unicode sparklines (`▁▂▃▄▅▆▇█`) or bar rows (`█▉▊▋▌▍▎▏`) when a trend or comparison helps. No images required.
 

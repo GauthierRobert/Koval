@@ -3,6 +3,9 @@ package com.koval.trainingplannerbackend.integration.zwift;
 import com.koval.trainingplannerbackend.auth.User;
 import com.koval.trainingplannerbackend.auth.UserRepository;
 import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
+import com.koval.trainingplannerbackend.integration.activity.ActivityImporter;
+import com.koval.trainingplannerbackend.integration.activity.ActivityProvider;
+import com.koval.trainingplannerbackend.integration.activity.SyncResult;
 import com.koval.trainingplannerbackend.training.history.CompletedSession;
 import com.koval.trainingplannerbackend.training.history.CompletedSessionRepository;
 import com.koval.trainingplannerbackend.training.history.SessionService;
@@ -27,15 +30,18 @@ public class ZwiftActivitySyncService {
     private final CompletedSessionRepository sessionRepository;
     private final SessionService sessionService;
     private final UserRepository userRepository;
+    private final ActivityImporter importer;
 
     public ZwiftActivitySyncService(ZwiftApiClient zwiftApiClient,
                                      CompletedSessionRepository sessionRepository,
                                      SessionService sessionService,
-                                     UserRepository userRepository) {
+                                     UserRepository userRepository,
+                                     ActivityImporter importer) {
         this.zwiftApiClient = zwiftApiClient;
         this.sessionRepository = sessionRepository;
         this.sessionService = sessionService;
         this.userRepository = userRepository;
+        this.importer = importer;
     }
 
     public SyncResult importHistory(String userId) {
@@ -71,7 +77,12 @@ public class ZwiftActivitySyncService {
 
             try {
                 CompletedSession session = mapper.map(activity);
-                CompletedSession saved = sessionService.saveSession(session, userId, false);
+                ActivityImporter.Outcome outcome = importer.saveOrMerge(userId, session, ActivityProvider.ZWIFT, false);
+                if (outcome.merged()) {
+                    skippedDuplicates++;
+                    continue;
+                }
+                CompletedSession saved = outcome.session();
                 importedSessions.add(saved);
             } catch (RuntimeException e) {
                 log.warn("Failed to import Zwift activity {}: {}", zwiftId, e.getMessage());
@@ -85,5 +96,4 @@ public class ZwiftActivitySyncService {
         return new SyncResult(activities.size(), importedSessions.size(), skippedDuplicates, skippedErrors);
     }
 
-    public record SyncResult(int totalFetched, int newlyImported, int skippedDuplicates, int skippedErrors) {}
 }

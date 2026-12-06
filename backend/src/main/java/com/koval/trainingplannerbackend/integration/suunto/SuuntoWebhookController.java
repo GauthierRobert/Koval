@@ -2,8 +2,9 @@ package com.koval.trainingplannerbackend.integration.suunto;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.koval.trainingplannerbackend.auth.User;
-import com.koval.trainingplannerbackend.auth.UserRepository;
+import com.koval.trainingplannerbackend.integration.webhook.InboundWebhookStore;
+import com.koval.trainingplannerbackend.integration.webhook.WebhookRateLimiter;
+import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -16,7 +17,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
-import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
 
@@ -38,33 +38,36 @@ public class SuuntoWebhookController {
     private static final Logger log = LoggerFactory.getLogger(SuuntoWebhookController.class);
     private static final Pattern USERNAME = Pattern.compile("^[A-Za-z0-9_.@-]{1,128}$");
 
-    private final SuuntoActivitySyncService syncService;
-    private final UserRepository userRepository;
+    private final InboundWebhookStore webhookStore;
+    private final WebhookRateLimiter rateLimiter;
     private final SuuntoWebhookSignatureVerifier signatureVerifier;
     private final ObjectMapper objectMapper;
     private final AtomicBoolean unsignedWarningLogged = new AtomicBoolean(false);
 
-    public SuuntoWebhookController(SuuntoActivitySyncService syncService,
-                                   UserRepository userRepository,
+    public SuuntoWebhookController(InboundWebhookStore webhookStore,
+                                   WebhookRateLimiter rateLimiter,
                                    SuuntoWebhookSignatureVerifier signatureVerifier,
                                    ObjectMapper objectMapper) {
-        this.syncService = syncService;
-        this.userRepository = userRepository;
+        this.webhookStore = webhookStore;
+        this.rateLimiter = rateLimiter;
         this.signatureVerifier = signatureVerifier;
         this.objectMapper = objectMapper;
     }
 
     /**
-     * Acks immediately and imports asynchronously. Accepts the parameters either as query
-     * params or as a JSON body — Suunto's docs only guarantee the names, not the transport.
+     * Stores the notification, acks, and imports asynchronously with retries
+     * ({@link SuuntoWebhookHandler}). Accepts the parameters either as query params or as a JSON
+     * body — Suunto's docs only guarantee the names, not the transport.
      */
     @PostMapping
     public ResponseEntity<Void> receive(
             @RequestParam(value = "username", required = false) String usernameParam,
             @RequestParam(value = "workoutid", required = false) String workoutIdParam,
             @RequestHeader(value = SuuntoWebhookSignatureVerifier.SIGNATURE_HEADER, required = false) String signature,
-            @RequestBody(required = false) byte[] rawBody) {
+            @RequestBody(required = false) byte[] rawBody,
+            HttpServletRequest request) {
 
+        rateLimiter.check(SuuntoWebhookHandler.PROVIDER, request);
         byte[] body = rawBody != null ? rawBody : new byte[0];
         if (signatureVerifier.isConfigured()) {
             if (!signatureVerifier.isValid(body, signature)) {
@@ -89,19 +92,12 @@ public class SuuntoWebhookController {
             return ResponseEntity.badRequest().build();
         }
 
-        Thread.startVirtualThread(() -> {
-            try {
-                Optional<User> userOpt = userRepository.findBySuuntoUserId(username);
-                if (userOpt.isEmpty()) {
-                    log.debug("No user found for Suunto username {}", username);
-                    return;
-                }
-                syncService.importSingleWorkout(userOpt.get(), workoutId);
-            } catch (RuntimeException e) {
-                log.warn("Failed to process Suunto webhook for workout {}: {}", workoutId, e.getMessage());
-            }
-        });
-
+        String payload = objectMapper.createObjectNode()
+                .put("username", username)
+                .put("workoutid", workoutId)
+                .toString();
+        webhookStore.accept(new InboundWebhookStore.Event(SuuntoWebhookHandler.PROVIDER, "workout",
+                username + ":" + workoutId, payload));
         return ResponseEntity.ok().build();
     }
 

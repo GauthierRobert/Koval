@@ -76,13 +76,17 @@ public class CacheConfig {
                 build("userClubs", 50_000, Duration.ofMinutes(10)),
                 // Invite codes for a club. Mutates on redeem; short TTL is a safety net.
                 build("clubInviteCodes", 5_000, Duration.ofMinutes(10)),
-                // Goals for an athlete; evicted on goal mutation.
-                build("athleteGoals", 50_000, Duration.ofMinutes(15)),
                 // Coach-defined zone systems; evicted on system mutation.
                 build("coachZoneSystems", 5_000, Duration.ofMinutes(30)),
                 // Active member ids for a club (announcement fan-out, feed enrichment).
                 // Evicted on join/leave/approve/reject/role-change.
-                build("clubActiveMemberIds", 10_000, Duration.ofMinutes(10))
+                build("clubActiveMemberIds", 10_000, Duration.ofMinutes(10)),
+                // Club stats per (club, week start), computed over every member's sessions.
+                // Not evicted: the short TTL bounds how stale a newly imported activity looks.
+                // Callers check club access before reading (the key omits the caller).
+                build("clubWeeklyStats", 2_000, Duration.ofMinutes(5)),
+                build("clubLeaderboard", 2_000, Duration.ofMinutes(5)),
+                build("clubExtendedStats", 2_000, Duration.ofMinutes(5))
                 // Zone systems shared through coaching or clubs are deliberately not cached:
                 // a stale list kept showing deleted systems and ones the user lost access to.
         ));

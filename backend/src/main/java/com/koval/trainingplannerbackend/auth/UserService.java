@@ -1,29 +1,43 @@
 package com.koval.trainingplannerbackend.auth;
 
+import com.koval.trainingplannerbackend.auth.threshold.ThresholdHistoryService;
+import com.koval.trainingplannerbackend.auth.threshold.ThresholdSource;
+import com.koval.trainingplannerbackend.auth.threshold.ThresholdType;
 import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
 import com.koval.trainingplannerbackend.config.exceptions.ValidationException;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 @Service
 public class UserService {
 
+    /** Thresholds session load is computed from: a change triggers the TSS backfill. */
+    private static final Set<ThresholdType> LOAD_THRESHOLDS = EnumSet.of(ThresholdType.FTP,
+            ThresholdType.THRESHOLD_PACE, ThresholdType.CSS, ThresholdType.LTHR,
+            ThresholdType.MAX_HR, ThresholdType.RESTING_HR);
+
     private final UserRepository userRepository;
     private final AliasGenerator aliasGenerator;
     private final ApplicationEventPublisher eventPublisher;
+    private final ThresholdHistoryService thresholdHistoryService;
 
     public UserService(UserRepository userRepository, AliasGenerator aliasGenerator,
-                       ApplicationEventPublisher eventPublisher) {
+                       ApplicationEventPublisher eventPublisher,
+                       ThresholdHistoryService thresholdHistoryService) {
         this.userRepository = userRepository;
         this.aliasGenerator = aliasGenerator;
         this.eventPublisher = eventPublisher;
+        this.thresholdHistoryService = thresholdHistoryService;
     }
 
     public User getUserById(String userId) {
@@ -73,11 +87,9 @@ public class UserService {
 
     public User updateFtp(String userId, Integer ftp) {
         User user = getUserById(userId);
-        Integer previousFtp = user.getFtp();
+        Map<ThresholdType, Integer> before = ThresholdType.snapshotOf(user);
         user.setFtp(ftp);
-        User saved = userRepository.save(user);
-        publishIfThresholdChanged(userId, previousFtp, ftp);
-        return saved;
+        return saveRecordingThresholds(user, before, ThresholdSource.ATHLETE);
     }
 
     public User updateProfile(String userId, String displayName, String email) {
@@ -114,6 +126,7 @@ public class UserService {
                                              String customKey,
                                              Integer newValue) {
         User user = getUserById(userId);
+        Map<ThresholdType, Integer> before = ThresholdType.snapshotOf(user);
         Integer previous = switch (target) {
             case FTP -> user.getFtp();
             case CRITICAL_SWIM_SPEED -> user.getCriticalSwimSpeed();
@@ -161,12 +174,7 @@ public class UserService {
                 }
             }
         }
-        userRepository.save(user);
-        switch (target) {
-            case FTP, FUNCTIONAL_THRESHOLD_PACE, CRITICAL_SWIM_SPEED ->
-                    publishIfThresholdChanged(userId, previous, newValue);
-            default -> { }
-        }
+        saveRecordingThresholds(user, before, ThresholdSource.TEST);
         return previous;
     }
 
@@ -203,11 +211,36 @@ public class UserService {
             Integer power3MinW, Integer power12MinW,
             Map<String, Integer> customZoneReferenceValues,
             String aiPrePrompt, Boolean aiPrePromptEnabled) {
+        User current = getUserById(userId);
+        return updateSettings(userId, ftp, weightKg, functionalThresholdPace, criticalSwimSpeed,
+                pace5k, pace10k, paceHalfMarathon, paceMarathon, vo2maxPower, vo2maxPace,
+                power3MinW, power12MinW,
+                new HeartRateReferences(current.getMaxHr(), current.getLthr(), current.getRestingHr()),
+                customZoneReferenceValues, aiPrePrompt, aiPrePromptEnabled);
+    }
+
+    /** Heart-rate references in bpm; {@code null} clears a value. */
+    public record HeartRateReferences(Integer maxHr, Integer lthr, Integer restingHr) {}
+
+    /**
+     * Replaces the athlete's reference values (null clears a value), heart-rate references
+     * included. Every threshold that changes is appended to the threshold history.
+     */
+    public User updateSettings(String userId, Integer ftp, Integer weightKg, Integer functionalThresholdPace,
+            Integer criticalSwimSpeed, Integer pace5k, Integer pace10k,
+            Integer paceHalfMarathon, Integer paceMarathon,
+            Integer vo2maxPower, Integer vo2maxPace,
+            Integer power3MinW, Integer power12MinW,
+            HeartRateReferences heartRate,
+            Map<String, Integer> customZoneReferenceValues,
+            String aiPrePrompt, Boolean aiPrePromptEnabled) {
         User user = getUserById(userId);
-        boolean thresholdChanged = !Objects.equals(user.getFtp(), ftp)
-                || !Objects.equals(user.getFunctionalThresholdPace(), functionalThresholdPace)
-                || !Objects.equals(user.getCriticalSwimSpeed(), criticalSwimSpeed);
+        validateHeartRate(heartRate);
+        Map<ThresholdType, Integer> before = ThresholdType.snapshotOf(user);
         // Always set all fields — null means "clear this value"
+        user.setMaxHr(heartRate.maxHr());
+        user.setLthr(heartRate.lthr());
+        user.setRestingHr(heartRate.restingHr());
         user.setFtp(ftp);
         user.setWeightKg(weightKg);
         user.setFunctionalThresholdPace(functionalThresholdPace);
@@ -228,20 +261,35 @@ public class UserService {
         if (aiPrePromptEnabled != null) {
             user.setAiPrePromptEnabled(aiPrePromptEnabled);
         }
-        User saved = userRepository.save(user);
-        if (thresholdChanged) {
-            eventPublisher.publishEvent(new ThresholdReferenceChangedEvent(userId));
+        return saveRecordingThresholds(user, before, ThresholdSource.ATHLETE);
+    }
+
+    /** Rejects heart-rate references outside a physiological range or in the wrong order. */
+    private static void validateHeartRate(HeartRateReferences hr) {
+        for (Integer bpm : new Integer[]{hr.maxHr(), hr.lthr(), hr.restingHr()}) {
+            if (bpm != null && (bpm < 25 || bpm > 250)) {
+                throw new ValidationException("Heart rate values must be between 25 and 250 bpm",
+                        "HEART_RATE_OUT_OF_RANGE");
+            }
         }
-        return saved;
+        if (hr.maxHr() != null && hr.lthr() != null && hr.lthr() > hr.maxHr()) {
+            throw new ValidationException("Threshold heart rate cannot exceed max heart rate",
+                    "LTHR_ABOVE_MAX_HR");
+        }
+        if (hr.restingHr() != null && hr.lthr() != null && hr.restingHr() >= hr.lthr()) {
+            throw new ValidationException("Resting heart rate must be below threshold heart rate",
+                    "RESTING_HR_ABOVE_LTHR");
+        }
+        if (hr.restingHr() != null && hr.maxHr() != null && hr.restingHr() >= hr.maxHr()) {
+            throw new ValidationException("Resting heart rate must be below max heart rate",
+                    "RESTING_HR_ABOVE_MAX_HR");
+        }
     }
 
     public User completeOnboarding(String userId, UserRole role, Integer ftp, Integer weightKg,
             Integer criticalSwimSpeed, Integer functionalThresholdPace, Boolean cguAccepted) {
         User user = getUserById(userId);
-        boolean thresholdChanged = (ftp != null && !Objects.equals(user.getFtp(), ftp))
-                || (criticalSwimSpeed != null && !Objects.equals(user.getCriticalSwimSpeed(), criticalSwimSpeed))
-                || (functionalThresholdPace != null
-                        && !Objects.equals(user.getFunctionalThresholdPace(), functionalThresholdPace));
+        Map<ThresholdType, Integer> before = ThresholdType.snapshotOf(user);
         if (role != null) user.setRole(role);
         if (ftp != null) user.setFtp(ftp);
         if (weightKg != null) user.setWeightKg(weightKg);
@@ -252,11 +300,7 @@ public class UserService {
             user.setCguVersion(CguConstants.CURRENT_VERSION);
         }
         user.setNeedsOnboarding(false);
-        User saved = userRepository.save(user);
-        if (thresholdChanged) {
-            eventPublisher.publishEvent(new ThresholdReferenceChangedEvent(userId));
-        }
-        return saved;
+        return saveRecordingThresholds(user, before, ThresholdSource.ONBOARDING);
     }
 
     public User acceptCgu(String userId) {
@@ -267,13 +311,23 @@ public class UserService {
     }
 
     /**
-     * Notifies listeners (e.g. session TSS backfill) that a threshold reference value
-     * (FTP, functional threshold pace, critical swim speed) actually changed.
+     * Saves the user, appends every changed threshold to the history (before notifying, so the
+     * listeners resolve thresholds by date against it) and, when a load threshold changed, notifies
+     * listeners (e.g. the session TSS backfill).
      */
-    private void publishIfThresholdChanged(String userId, Integer previous, Integer updated) {
-        if (!Objects.equals(previous, updated)) {
-            eventPublisher.publishEvent(new ThresholdReferenceChangedEvent(userId));
+    private User saveRecordingThresholds(User user, Map<ThresholdType, Integer> before, ThresholdSource source) {
+        User saved = userRepository.save(user);
+        Set<ThresholdType> changed = thresholdHistoryService.recordChanges(saved, before, source, currentActorOr(saved.getId()));
+        if (changed.stream().anyMatch(LOAD_THRESHOLDS::contains)) {
+            eventPublisher.publishEvent(new ThresholdReferenceChangedEvent(saved.getId()));
         }
+        return saved;
+    }
+
+    /** The authenticated caller (a coach recording a test, the athlete), or the fallback. */
+    private static String currentActorOr(String fallback) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        return auth != null && auth.getPrincipal() instanceof String id ? id : fallback;
     }
 
     /**

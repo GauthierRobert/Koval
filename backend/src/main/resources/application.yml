@@ -65,6 +65,14 @@ club-feed:
       project-id: ${GCP_PROJECT_ID:}
       topic: club-feed-events
 
+# Cross-instance fan-out of real-time chat events (same broker choices as the club feed).
+chat:
+  broker:
+    type: ${CHAT_BROKER_TYPE:${CLUB_FEED_BROKER_TYPE:none}} # rabbitmq, pubsub, none
+    pubsub:
+      project-id: ${GCP_PROJECT_ID:}
+      topic: ${CHAT_PUBSUB_TOPIC:chat-events}
+
 # Google Cloud Storage for user-uploaded media (photos)
 # Authentication uses GOOGLE_APPLICATION_CREDENTIALS env var
 # (Workload Identity in GKE/Cloud Run, JSON key file in dev).
@@ -264,6 +272,11 @@ logging:
     org.springframework.ai: INFO
     # Keep INFO level for application code
     com.koval.trainingplannerbackend: INFO
+  # Readable console locally (Spring Boot's default layout). config/logging/RequestContextMdcFilter
+  # fills requestId/userId in the MDC; they are shown before the logger name. The prod profile
+  # switches the console to one JSON object per line (Cloud Logging structured logs).
+  pattern:
+    correlation: "[%X{requestId:-} %X{userId:-}] "
 
 management:
   endpoints:
@@ -295,6 +308,11 @@ auth:
     # exchanges via POST /api/auth/mobile/exchange — switch once the app supports it.
     deep-link-mode: ${AUTH_MOBILE_DEEP_LINK_MODE:token}
     code-ttl-seconds: 120
+
+# Store behind config/RequestRateLimiter: "memory" (per instance, default) or "mongo" (fixed window
+# shared by every instance in rate_limit_counters, TTL purged; fails open if Mongo is down).
+rate-limit:
+  store: ${RATE_LIMIT_STORE:memory}
 
 oauth:
   issuer: ${OAUTH_ISSUER:http://localhost:8080}

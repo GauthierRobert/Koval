@@ -38,7 +38,9 @@ class McpOptionalParamsSchemaTest {
     private static final List<Class<?>> ADAPTERS = List.of(
             McpTrainingTools.class, McpSchedulingTools.class, McpHistoryTools.class, McpCoachTools.class,
             McpZoneTools.class, McpPlanTools.class, McpGoalTools.class, McpClubTools.class,
-            McpRaceTools.class, McpProfileTools.class, McpContextTools.class, McpEffectivenessTools.class);
+            McpRaceTools.class, McpProfileTools.class, McpContextTools.class, McpEffectivenessTools.class,
+            McpRunningTools.class, McpNotationTools.class, McpIntegrationTools.class, McpWellnessTools.class,
+            McpPacingTools.class);
 
     @Test
     void parametersDocumentedAsOptionalAreNotRequired() throws Exception {

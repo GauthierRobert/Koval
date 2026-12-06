@@ -251,7 +251,7 @@ class ScheduleAndSessionFlowIntegrationTest extends BaseIntegrationTest {
         mockMvc.perform(get("/api/sessions")
                         .header("Authorization", bearer(athleteToken)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(1)));
+                .andExpect(jsonPath("$.content", hasSize(1)));
     }
 
     @Test
@@ -381,7 +381,7 @@ class ScheduleAndSessionFlowIntegrationTest extends BaseIntegrationTest {
 
         mockMvc.perform(get("/api/sessions")
                         .header("Authorization", bearer(athleteToken)))
-                .andExpect(jsonPath("$", hasSize(0)));
+                .andExpect(jsonPath("$.content", hasSize(0)));
     }
 
     @Test
@@ -485,6 +485,6 @@ class ScheduleAndSessionFlowIntegrationTest extends BaseIntegrationTest {
         String athlete2Token = loginAthlete("athlete2");
         mockMvc.perform(get("/api/sessions")
                         .header("Authorization", bearer(athlete2Token)))
-                .andExpect(jsonPath("$", hasSize(0)));
+                .andExpect(jsonPath("$.content", hasSize(0)));
     }
 }

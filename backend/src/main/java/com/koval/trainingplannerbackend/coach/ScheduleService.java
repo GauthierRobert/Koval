@@ -45,6 +45,7 @@ public class ScheduleService {
     private final ScheduledWorkoutEnrichmentService enrichmentService;
     private final ApplicationEventPublisher eventPublisher;
     private final TrainingAccessService trainingAccessService;
+    private final ScheduledWorkoutAccessService accessService;
 
     public ScheduleService(ScheduledWorkoutRepository scheduledWorkoutRepository,
             TrainingRepository trainingRepository,
@@ -55,7 +56,9 @@ public class ScheduleService {
             UserRepository userRepository,
             ScheduledWorkoutEnrichmentService enrichmentService,
             ApplicationEventPublisher eventPublisher,
-            TrainingAccessService trainingAccessService) {
+            TrainingAccessService trainingAccessService,
+            ScheduledWorkoutAccessService accessService) {
+        this.accessService = accessService;
         this.scheduledWorkoutRepository = scheduledWorkoutRepository;
         this.trainingRepository = trainingRepository;
         this.scheduledWorkoutService = scheduledWorkoutService;
@@ -81,6 +84,19 @@ public class ScheduleService {
      * @throws ResourceNotFoundException if the scheduled workout is not found
      */
     public ScheduledWorkout markCompleted(String scheduledWorkoutId) {
+        return markCompleted(scheduledWorkoutId, null, null);
+    }
+
+    /**
+     * Mark a scheduled workout as completed, optionally overriding the load the synthetic session
+     * records (a coach entering the athlete's reported TSS/IF). The overrides are ignored when a
+     * real recorded session is already linked: its measured values win.
+     *
+     * @param tssOverride             TSS to record instead of the planned estimate, or null
+     * @param intensityFactorOverride IF to record instead of the planned estimate, or null
+     */
+    public ScheduledWorkout markCompleted(String scheduledWorkoutId, Integer tssOverride,
+                                          Double intensityFactorOverride) {
         ScheduledWorkout workout = scheduledWorkoutRepository.findById(scheduledWorkoutId)
                 .orElseThrow(() -> new ResourceNotFoundException("Scheduled workout", scheduledWorkoutId));
 
@@ -96,6 +112,8 @@ public class ScheduleService {
 
         Training training = trainingRepository.findById(workout.getTrainingId()).orElse(null);
         CompletedSession session = buildSyntheticSession(workout, training);
+        Optional.ofNullable(tssOverride).map(Integer::doubleValue).ifPresent(session::setTss);
+        Optional.ofNullable(intensityFactorOverride).ifPresent(session::setIntensityFactor);
 
         CompletedSession saved = completedSessionRepository.save(session);
         analyticsService.recomputeAndSaveUserLoad(workout.getAthleteId());
@@ -191,19 +209,16 @@ public class ScheduleService {
     }
 
     public ScheduledWorkoutResponse rescheduleWorkout(String userId, String id, LocalDate newDate) {
-        ScheduledWorkout workout = scheduledWorkoutRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Scheduled workout", id));
-
-        boolean isOwner = userId.equals(workout.getAthleteId());
-        boolean isAssigner = userId.equals(workout.getAssignedBy());
-        if (!isOwner && !isAssigner) {
-            throw new ForbiddenOperationException("Not authorized to reschedule this workout");
-        }
-        if (workout.getStatus() != ScheduleStatus.PENDING) {
-            throw new ValidationException("Only pending workouts can be rescheduled");
+        // Same rule as complete/skip: the athlete, the assigner or any coach of the athlete.
+        ScheduledWorkout workout = accessService.requireAccessible(userId, id);
+        if (workout.getStatus() == null || !workout.getStatus().isOpen()) {
+            throw new ValidationException("Only pending or missed workouts can be rescheduled");
         }
 
         workout.setScheduledDate(newDate);
+        // A missed workout moved to a new date is planned again (the nightly job re-marks it
+        // MISSED if the new date is also in the past).
+        workout.setStatus(ScheduleStatus.PENDING);
         ScheduledWorkout saved = scheduledWorkoutRepository.save(workout);
         eventPublisher.publishEvent(new WorkoutSyncUpdatedEvent(
                 saved.getAthleteId(), WorkoutSyncSourceType.SCHEDULED_WORKOUT, saved.getId()));

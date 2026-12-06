@@ -19,10 +19,12 @@ import com.koval.trainingplannerbackend.club.recurring.RecurringSessionTemplate;
 import com.koval.trainingplannerbackend.club.recurring.RecurringSessionTemplateRepository;
 import com.koval.trainingplannerbackend.config.exceptions.ForbiddenOperationException;
 import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
+import com.koval.trainingplannerbackend.config.exceptions.ValidationException;
 import com.koval.trainingplannerbackend.notification.NotificationService;
 import org.springframework.stereotype.Service;
 
 import com.koval.trainingplannerbackend.training.model.Training;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -169,16 +171,35 @@ public class ClubSessionService {
         return listSessions(userId, clubId, (SessionCategory) null);
     }
 
+    /**
+     * Sessions in the default window (the last {@code defaultPastWeeks} to the next
+     * {@code defaultFutureWeeks}), newest first. Never loads the club's whole session history:
+     * callers that need other dates pass an explicit range.
+     */
     public List<ClubTrainingSession> listSessions(String userId, String clubId, SessionCategory category) {
-        requireSessionReadAccess(userId, clubId);
-        List<ClubTrainingSession> all = category != null
-                ? sessionRepository.findByClubIdAndCategoryOrderByScheduledAtDesc(clubId, category)
-                : sessionRepository.findByClubIdOrderByScheduledAtDesc(clubId);
         LocalDate today = LocalDate.now();
         LocalDateTime defaultFrom = today.minusWeeks(clubProperties.getSession().getDefaultPastWeeks()).atStartOfDay();
         LocalDateTime defaultTo = today.plusWeeks(clubProperties.getSession().getDefaultFutureWeeks()).atStartOfDay();
-        List<ClubTrainingSession> merged = mergeWithVirtuals(clubId, defaultFrom, defaultTo, all, category);
-        return filterByGroupVisibility(userId, clubId, merged);
+        List<ClubTrainingSession> sessions = new ArrayList<>(listSessions(userId, clubId, category, defaultFrom, defaultTo));
+        sessions.sort(Comparator.comparing(ClubTrainingSession::getScheduledAt,
+                Comparator.nullsLast(Comparator.<LocalDateTime>naturalOrder())).reversed());
+        return sessions;
+    }
+
+    /** Longest range a session list may cover, so one request cannot pull a club's whole history. */
+    public static final long MAX_LIST_RANGE_DAYS = 400;
+
+    static void validateRange(LocalDateTime from, LocalDateTime to) {
+        if (from == null || to == null) {
+            throw new ValidationException("Both 'from' and 'to' are required", "INVALID_DATE_RANGE");
+        }
+        if (to.isBefore(from)) {
+            throw new ValidationException("'to' must not be before 'from'", "INVALID_DATE_RANGE");
+        }
+        if (Duration.between(from, to).toDays() > MAX_LIST_RANGE_DAYS) {
+            throw new ValidationException("Date range must not exceed " + MAX_LIST_RANGE_DAYS + " days",
+                    "DATE_RANGE_TOO_LARGE");
+        }
     }
 
     public List<ClubTrainingSession> listSessions(String userId, String clubId, LocalDateTime from, LocalDateTime to) {
@@ -188,6 +209,7 @@ public class ClubSessionService {
     public List<ClubTrainingSession> listSessions(String userId, String clubId, SessionCategory category,
                                                     LocalDateTime from, LocalDateTime to) {
         requireSessionReadAccess(userId, clubId);
+        validateRange(from, to);
         List<ClubTrainingSession> materialized = category != null
                 ? sessionRepository.findByClubIdAndCategoryAndScheduledAtBetween(clubId, category, from, to)
                 : sessionRepository.findByClubIdAndScheduledAtBetween(clubId, from, to);

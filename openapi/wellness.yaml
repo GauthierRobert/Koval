@@ -1,0 +1,261 @@
+openapi: 3.1.0
+info:
+  title: Training Planner - Wellness API
+  version: 1.0.0
+  description: >
+    Daily wellness log per athlete (HRV, resting heart rate, sleep, subjective 1-5 scores)
+    with 7/28-day trends. Athletes read and write their own entries; a coach of the athlete
+    may read them.
+
+servers:
+  - url: http://localhost:8080
+
+security:
+  - bearerAuth: []
+
+paths:
+  /api/wellness:
+    get:
+      operationId: listWellnessEntries
+      summary: List the caller's wellness entries (oldest first)
+      description: Defaults to the last 28 days. The range may not exceed 400 days.
+      parameters:
+        - $ref: "#/components/parameters/From"
+        - $ref: "#/components/parameters/To"
+      responses:
+        "200":
+          description: Entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WellnessEntry"
+        "400":
+          description: Invalid or too large date range
+
+  /api/wellness/trend:
+    get:
+      operationId: getWellnessTrend
+      summary: Wellness trend of the caller (7/28-day averages, HRV and resting HR baselines)
+      parameters:
+        - $ref: "#/components/parameters/AsOf"
+      responses:
+        "200":
+          description: Trend
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WellnessTrend"
+
+  /api/wellness/{date}:
+    parameters:
+      - name: date
+        in: path
+        required: true
+        schema:
+          type: string
+          format: date
+    put:
+      operationId: upsertWellnessEntry
+      summary: Create or replace the caller's entry for a day
+      description: Dates more than one day in the future are refused.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WellnessEntryRequest"
+      responses:
+        "200":
+          description: Saved entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WellnessEntry"
+        "400":
+          description: Value out of range or future date
+    delete:
+      operationId: deleteWellnessEntry
+      summary: Delete the caller's entry for a day
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: No entry for that day
+
+  /api/wellness/athletes/{athleteId}:
+    get:
+      operationId: listAthleteWellnessEntries
+      summary: List a coached athlete's wellness entries
+      parameters:
+        - $ref: "#/components/parameters/AthleteId"
+        - $ref: "#/components/parameters/From"
+        - $ref: "#/components/parameters/To"
+      responses:
+        "200":
+          description: Entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WellnessEntry"
+        "403":
+          description: Caller does not coach this athlete
+
+  /api/wellness/athletes/{athleteId}/trend:
+    get:
+      operationId: getAthleteWellnessTrend
+      summary: Wellness trend of a coached athlete
+      parameters:
+        - $ref: "#/components/parameters/AthleteId"
+        - $ref: "#/components/parameters/AsOf"
+      responses:
+        "200":
+          description: Trend
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WellnessTrend"
+        "403":
+          description: Caller does not coach this athlete
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    From:
+      name: from
+      in: query
+      required: false
+      schema:
+        type: string
+        format: date
+    To:
+      name: to
+      in: query
+      required: false
+      schema:
+        type: string
+        format: date
+    AsOf:
+      name: asOf
+      in: query
+      required: false
+      description: Day the trend is computed for (defaults to today, UTC).
+      schema:
+        type: string
+        format: date
+    AthleteId:
+      name: athleteId
+      in: path
+      required: true
+      schema:
+        type: string
+
+  schemas:
+    WellnessEntryRequest:
+      type: object
+      properties:
+        hrvRmssd:
+          type: number
+          minimum: 1
+          maximum: 300
+          description: HRV (RMSSD) in milliseconds
+        restingHr:
+          type: integer
+          minimum: 25
+          maximum: 130
+        sleepHours:
+          type: number
+          minimum: 0
+          maximum: 24
+        sleepQuality:
+          $ref: "#/components/schemas/Score"
+        fatigue:
+          $ref: "#/components/schemas/Score"
+        soreness:
+          $ref: "#/components/schemas/Score"
+        stress:
+          $ref: "#/components/schemas/Score"
+        mood:
+          $ref: "#/components/schemas/Score"
+        notes:
+          type: string
+          maxLength: 1000
+
+    WellnessEntry:
+      allOf:
+        - $ref: "#/components/schemas/WellnessEntryRequest"
+        - type: object
+          properties:
+            id:
+              type: string
+              readOnly: true
+            date:
+              type: string
+              format: date
+
+    Score:
+      type: integer
+      minimum: 1
+      maximum: 5
+
+    WellnessAverages:
+      type: object
+      properties:
+        entries:
+          type: integer
+        hrvRmssd:
+          type: [number, "null"]
+        restingHr:
+          type: [number, "null"]
+        sleepHours:
+          type: [number, "null"]
+        sleepQuality:
+          type: [number, "null"]
+        fatigue:
+          type: [number, "null"]
+        soreness:
+          type: [number, "null"]
+        stress:
+          type: [number, "null"]
+        mood:
+          type: [number, "null"]
+
+    WellnessTrend:
+      type: object
+      properties:
+        asOf:
+          type: string
+          format: date
+        latest:
+          oneOf:
+            - $ref: "#/components/schemas/WellnessEntry"
+            - type: "null"
+        last7:
+          $ref: "#/components/schemas/WellnessAverages"
+        last28:
+          $ref: "#/components/schemas/WellnessAverages"
+        hrvBaseline:
+          type: [number, "null"]
+          description: Mean HRV of the 7 days before the latest entry (needs 3 values)
+        hrvDeviationPct:
+          type: [number, "null"]
+        restingHrBaseline:
+          type: [number, "null"]
+        restingHrDeviation:
+          type: [number, "null"]
+          description: Latest resting HR minus baseline, in bpm
+        signal:
+          type: [string, "null"]
+          enum: [GOOD, CAUTION, LOW, null]
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/WellnessEntry"

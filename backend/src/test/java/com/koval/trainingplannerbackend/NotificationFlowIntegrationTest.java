@@ -1,9 +1,18 @@
 package com.koval.trainingplannerbackend;
 
+import com.koval.trainingplannerbackend.auth.User;
+import com.koval.trainingplannerbackend.notification.Notification;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.http.MediaType;
+
+import java.util.List;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -141,6 +150,52 @@ class NotificationFlowIntegrationTest extends BaseIntegrationTest {
                         .header("Authorization", bearer(athleteToken)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.marked").value(0));
+    }
+
+    @Test
+    @DisplayName("Mark-all-read flags only the caller's unread notifications, in one bulk update")
+    void markAllRead_marksOnlyCallersUnread() throws Exception {
+        mongoTemplate.insert(new Notification("athlete1", "T", "a", "b", Map.of()));
+        mongoTemplate.insert(new Notification("athlete1", "T", "c", "d", Map.of()));
+        Notification alreadyRead = new Notification("athlete1", "T", "e", "f", Map.of());
+        alreadyRead.setRead(true);
+        mongoTemplate.insert(alreadyRead);
+        mongoTemplate.insert(new Notification("someone-else", "T", "g", "h", Map.of()));
+
+        mockMvc.perform(post("/api/notifications/read-all")
+                        .header("Authorization", bearer(athleteToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.marked").value(2));
+
+        List<Notification> mine = mongoTemplate.find(
+                Query.query(Criteria.where("userId").is("athlete1")), Notification.class);
+        assertThat(mine).allMatch(Notification::isRead);
+        assertThat(mine).filteredOn(n -> n.getReadAt() != null).hasSize(2);
+        Notification other = mongoTemplate.findOne(
+                Query.query(Criteria.where("userId").is("someone-else")), Notification.class);
+        assertThat(other.isRead()).isFalse();
+    }
+
+    @Test
+    @DisplayName("PUT time-zone stores a valid IANA zone and rejects unknown ones")
+    void updateTimeZone_validAndInvalid() throws Exception {
+        mockMvc.perform(put("/api/notifications/time-zone")
+                        .header("Authorization", bearer(athleteToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"timeZone": "America/New_York"}
+                                """))
+                .andExpect(status().isNoContent());
+        assertThat(mongoTemplate.findById("athlete1", User.class).getTimeZone()).isEqualTo("America/New_York");
+
+        mockMvc.perform(put("/api/notifications/time-zone")
+                        .header("Authorization", bearer(athleteToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"timeZone": "Mars/Olympus"}
+                                """))
+                .andExpect(status().isBadRequest());
+        assertThat(mongoTemplate.findById("athlete1", User.class).getTimeZone()).isEqualTo("America/New_York");
     }
 
     @Test

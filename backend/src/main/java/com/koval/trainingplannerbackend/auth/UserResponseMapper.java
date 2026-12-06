@@ -44,6 +44,9 @@ public class UserResponseMapper {
         map.put("power12MinW", user.getPower12MinW());
         map.put("criticalPower", user.getCriticalPower());
         map.put("wPrimeJ", user.getWPrimeJ());
+        map.put("maxHr", user.getMaxHr());
+        map.put("lthr", user.getLthr());
+        map.put("restingHr", user.getRestingHr());
 
         map.put("hasCoach", groupService.athleteHasCoach(user.getId()));
         List<Group> userGroups = groupService.getGroupsForAthlete(user.getId());

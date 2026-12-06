@@ -65,6 +65,7 @@ public class UserAccountController {
             Integer paceHalfMarathon, Integer paceMarathon,
             Integer vo2maxPower, Integer vo2maxPace,
             @Positive Integer power3MinW, @Positive Integer power12MinW,
+            @Positive Integer maxHr, @Positive Integer lthr, @Positive Integer restingHr,
             Map<String, Integer> customZoneReferenceValues,
             String aiPrePrompt, Boolean aiPrePromptEnabled) {
     }
@@ -78,6 +79,7 @@ public class UserAccountController {
                 request.paceHalfMarathon(), request.paceMarathon(),
                 request.vo2maxPower(), request.vo2maxPace(),
                 request.power3MinW(), request.power12MinW(),
+                new UserService.HeartRateReferences(request.maxHr(), request.lthr(), request.restingHr()),
                 request.customZoneReferenceValues(),
                 request.aiPrePrompt(), request.aiPrePromptEnabled());
         return ResponseEntity.ok(userResponseMapper.userToMap(user));

@@ -11,6 +11,7 @@ import com.koval.trainingplannerbackend.ai.tools.race.RaceToolService;
 import com.koval.trainingplannerbackend.ai.tools.scheduling.SchedulingToolService;
 import com.koval.trainingplannerbackend.ai.tools.training.TrainingToolService;
 import com.koval.trainingplannerbackend.ai.tools.zone.ZoneToolService;
+import com.koval.trainingplannerbackend.chat.ChatBroadcastMessage;
 import com.koval.trainingplannerbackend.club.feed.ClubFeedBroadcastMessage;
 import com.koval.trainingplannerbackend.training.history.AnalyticsService;
 import com.koval.trainingplannerbackend.training.history.CompletedSession;
@@ -38,6 +39,7 @@ import com.koval.trainingplannerbackend.mcp.McpContextTools;
 import com.koval.trainingplannerbackend.mcp.McpEffectivenessTools;
 import com.koval.trainingplannerbackend.mcp.McpGoalTools;
 import com.koval.trainingplannerbackend.mcp.McpHistoryTools;
+import com.koval.trainingplannerbackend.mcp.McpIntegrationTools;
 import com.koval.trainingplannerbackend.mcp.McpNotationTools;
 import com.koval.trainingplannerbackend.mcp.McpPlanTools;
 import com.koval.trainingplannerbackend.mcp.McpProfileTools;
@@ -46,6 +48,8 @@ import com.koval.trainingplannerbackend.mcp.McpRunningTools;
 import com.koval.trainingplannerbackend.mcp.McpSchedulingTools;
 import com.koval.trainingplannerbackend.mcp.McpTrainingTools;
 import com.koval.trainingplannerbackend.mcp.McpZoneTools;
+import com.koval.trainingplannerbackend.mcp.McpWellnessTools;
+import com.koval.trainingplannerbackend.mcp.McpPacingTools;
 import org.springframework.aot.hint.MemberCategory;
 import org.springframework.aot.hint.RuntimeHints;
 import org.springframework.aot.hint.RuntimeHintsRegistrar;
@@ -72,6 +76,7 @@ public class NativeImageHints {
             // loop; these are external records returned from MCP tools.
             Class<?>[] recordTypes = {
                     ClubFeedBroadcastMessage.class,
+                    ChatBroadcastMessage.class,
                     AnalyticsService.PmcDataPoint.class,
                     CompletedSession.BlockSummary.class,
                     PowerCurveService.VolumeEntry.class,
@@ -144,7 +149,10 @@ public class NativeImageHints {
                     McpContextTools.class,
                     McpEffectivenessTools.class,
                     McpRunningTools.class,
-                    McpNotationTools.class
+                    McpNotationTools.class,
+                    McpIntegrationTools.class,
+                    McpWellnessTools.class,
+                    McpPacingTools.class
             };
 
             for (Class<?> toolService : toolServices) {

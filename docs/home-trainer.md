@@ -23,6 +23,17 @@ to the Supported Power Range; everything re-sent after a reconnect or a "control
 status (another app took the trainer); load released on pause, free blocks and below 45 rpm for
 3 s (ERG death spiral), restored once the rider spins above 65 rpm.
 
+SIM (slope) mode, switched from the live dashboard: the rider sets a slope (−10 to 20 %, 0.5 %
+steps) and the driver sends it instead of the target power, through FTMS Indoor Bike Simulation
+`0x11` (grade in 0.01 %, Crr 0.004, Cw 0.51) or FE-C page 51 track resistance. Same guarantees as
+ERG: one command in flight, sent on change, re-sent after a reconnect or lost control. The
+low-cadence guard does not apply. SIM is offered only when the trainer supports simulation.
+
+In-ride adjustments (`workout-execution.service.ts`, `live-session/ride-controls/`): intensity
+±1/±5 % of the planned targets (↑/↓, Shift for ±5, clamped 50–150 %, kept in the crash-recovery
+checkpoint), extend the current block by one minute (E; ramps hold their end value over the extra
+time) and back to the previous block (B). Recorded block targets use the adjusted values.
+
 ## Brand matrix
 
 | Brand / models | Control over BLE | Notes |

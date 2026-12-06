@@ -1,6 +1,8 @@
 package com.koval.trainingplannerbackend.training.history;
 
 import com.koval.trainingplannerbackend.auth.User;
+import com.koval.trainingplannerbackend.auth.threshold.ThresholdHistoryRepository;
+import com.koval.trainingplannerbackend.auth.threshold.ThresholdHistoryService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -29,7 +31,8 @@ class AnalyticsServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new AnalyticsService(sessionRepository, userRepository);
+        service = new AnalyticsService(sessionRepository, userRepository,
+                new ThresholdHistoryService(mock(ThresholdHistoryRepository.class)));
     }
 
     private User userWithFtp(int ftp) {
@@ -153,6 +156,72 @@ class AnalyticsServiceTest {
             service.computeAndAttachMetrics(s, userWithCss(90));
 
             assertEquals(1.0, s.getIntensityFactor(), 0.01);
+            assertEquals(TssSource.PACE, s.getTssSource());
+        }
+
+        @Test
+        void swimming_usesCubicSwimTss() {
+            // 90% of CSS speed for 1h → sTSS = 0.9³ × 100 = 72.9 (not 0.9² × 100 = 81)
+            CompletedSession s = session("SWIMMING", 3600, 0, 0.9 * 100.0 / 90.0);
+            service.computeAndAttachMetrics(s, userWithCss(90));
+
+            assertEquals(72.9, s.getTss(), 0.1);
+        }
+
+        @Test
+        void heartRateOnly_usesHrTssFromLthr() {
+            User u = new User();
+            u.setLthr(170);
+            CompletedSession s = session("CYCLING", 3600, 0, 0);
+            s.setAvgHR(153); // 90% LTHR
+            s.setRpe(9);
+
+            service.computeAndAttachMetrics(s, u);
+
+            assertEquals(0.9, s.getIntensityFactor(), 0.001);
+            assertEquals(81.0, s.getTss(), 0.1);
+            assertEquals(TssSource.HEART_RATE, s.getTssSource());
+            assertFalse(s.getTssFromRpe(), "Heart rate takes precedence over RPE");
+        }
+
+        @Test
+        void heartRateWithoutLthr_usesTrimpFromMaxAndRestingHr() {
+            User u = new User();
+            u.setMaxHr(190);
+            u.setRestingHr(50);
+            CompletedSession s = session("RUNNING", 3600, 0, 0);
+            s.setAvgHR(169); // HRR = 0.85 → the assumed threshold: one hour = 100
+
+            service.computeAndAttachMetrics(s, u);
+
+            assertEquals(100.0, s.getTss(), 0.5);
+            assertEquals(1.0, s.getIntensityFactor(), 0.01);
+            assertEquals(TssSource.TRIMP, s.getTssSource());
+        }
+
+        @Test
+        void powerTakesPrecedenceOverHeartRate() {
+            User u = userWithFtp(250);
+            u.setLthr(170);
+            CompletedSession s = session("CYCLING", 3600, 200, 0);
+            s.setAvgHR(160);
+
+            service.computeAndAttachMetrics(s, u);
+
+            assertEquals(64.0, s.getTss(), 0.1);
+            assertEquals(TssSource.POWER, s.getTssSource());
+        }
+
+        @Test
+        void heartRateWithoutReferences_fallsBackToRpe() {
+            CompletedSession s = session("CYCLING", 3600, 0, 0);
+            s.setAvgHR(150);
+            s.setRpe(7);
+
+            service.computeAndAttachMetrics(s, new User());
+
+            assertEquals(TssSource.RPE, s.getTssSource());
+            assertTrue(s.getTssFromRpe());
         }
 
         @Test
@@ -275,17 +344,60 @@ class AnalyticsServiceTest {
             assertTrue(day1.tsb() < 0, "TSB should be negative after a training day");
         }
 
-        @Test
-        void swimmingSessions_excludedFromPmc() {
+        private List<CompletedSession> triathlonDay() {
             CompletedSession swim = session("SWIMMING", 3600, 0, 1.0);
             swim.setTss(80.0);
-            swim.setCompletedAt(LocalDateTime.of(2024, 1, 1, 10, 0));
+            swim.setCompletedAt(LocalDateTime.of(2024, 1, 1, 7, 0));
+            CompletedSession bike = session("CYCLING", 3600, 200, 0);
+            bike.setTss(60.0);
+            bike.setCompletedAt(LocalDateTime.of(2024, 1, 1, 10, 0));
+            CompletedSession run = session("RUNNING", 1800, 0, 3.0);
+            run.setTss(30.0);
+            run.setCompletedAt(LocalDateTime.of(2024, 1, 1, 17, 0));
+            return List.of(swim, bike, run);
+        }
 
-            when(sessionRepository.findLoadInputsByUserIdSince(eq("u1"), any())).thenReturn(List.of(swim));
+        @Test
+        void swimmingSessions_includedInOverallPmc() {
+            when(sessionRepository.findLoadInputsByUserIdSince(eq("u1"), any())).thenReturn(triathlonDay());
 
             var pmc = service.generatePmc("u1", LocalDate.of(2024, 1, 1), LocalDate.of(2024, 1, 1));
 
-            assertEquals(0, pmc.get(0).dailyTss(), 0.001, "Swimming TSS should be excluded from PMC");
+            assertEquals(170, pmc.get(0).dailyTss(), 0.001);
+            assertEquals(80.0, pmc.get(0).sportTss().get("SWIMMING"), 0.001);
+        }
+
+        @Test
+        void sportFilter_keepsOnlyThatSport() {
+            when(sessionRepository.findLoadInputsByUserIdSince(eq("u1"), any())).thenReturn(triathlonDay());
+            LocalDate day = LocalDate.of(2024, 1, 1);
+
+            assertEquals(80, service.generatePmc("u1", day, day, PmcSport.SWIMMING).get(0).dailyTss(), 0.001);
+            assertEquals(60, service.generatePmc("u1", day, day, PmcSport.CYCLING).get(0).dailyTss(), 0.001);
+            var running = service.generatePmc("u1", day, day, PmcSport.RUNNING).get(0);
+            assertEquals(30, running.dailyTss(), 0.001);
+            assertEquals(java.util.Set.of("RUNNING"), running.sportTss().keySet());
+        }
+
+        @Test
+        void forecast_continuesEmaFromPlannedTss() {
+            CompletedSession s = session("CYCLING", 3600, 250, 0);
+            s.setTss(100.0);
+            s.setCompletedAt(LocalDateTime.of(2024, 1, 1, 10, 0));
+            when(sessionRepository.findLoadInputsByUserIdSince(eq("u1"), any())).thenReturn(List.of(s));
+            LocalDate day = LocalDate.of(2024, 1, 1);
+            var planned = java.util.Map.of(day.plusDays(2), java.util.Map.of("RUNNING", 50.0));
+
+            var pmc = service.generatePmc("u1", day, day, PmcSport.ALL, planned, 3);
+
+            assertEquals(4, pmc.size());
+            assertFalse(pmc.get(0).predicted());
+            assertTrue(pmc.subList(1, 4).stream().allMatch(AnalyticsService.PmcDataPoint::predicted));
+            assertEquals(0, pmc.get(1).dailyTss(), 0.001);
+            assertEquals(50, pmc.get(2).dailyTss(), 0.001);
+            assertTrue(pmc.get(1).atl() < pmc.get(0).atl(), "Rest day decays fatigue");
+            assertTrue(pmc.get(2).atl() > pmc.get(1).atl(), "Planned load raises fatigue");
+            assertEquals(day.plusDays(3), pmc.get(3).date());
         }
 
         @Test

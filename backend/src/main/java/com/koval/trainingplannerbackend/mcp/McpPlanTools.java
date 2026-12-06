@@ -44,7 +44,7 @@ public class McpPlanTools {
                 .toList();
     }
 
-    @Tool(description = "Create a new multi-week training plan. The plan starts in DRAFT status with empty weeks. Use addDayToPlan to assign workouts to specific days, then activatePlan to populate the calendar.")
+    @Tool(description = "Create a new multi-week training plan. The plan starts in DRAFT status with empty weeks. Use addDayToPlan to assign workouts to specific days, then setPlanStatus with status=ACTIVE and a startDate to populate the calendar.")
     public Object createPlan(
             @ToolParam(description = "Plan title (e.g. '8-Week FTP Builder')") String title,
             @ToolParam(description = "Description with periodization rationale") String description,
@@ -130,6 +130,19 @@ public class McpPlanTools {
             case "PAUSED" -> PlanSummary.from(planService.pausePlan(planId, userId));
             default -> throw new IllegalArgumentException("status must be 'ACTIVE' or 'PAUSED'.");
         };
+    }
+
+    @Tool(description = "Copy an existing training plan (yours, or one assigned to you) as a new DRAFT plan "
+            + "with the same weeks, days, workouts and notes, e.g. to reuse a plan as a template for the next "
+            + "season. Workouts you cannot read are left out of the copy. The copy is not on the calendar: "
+            + "activate it with setPlanStatus (status=ACTIVE and a startDate). Returns the new plan summary.")
+    public PlanSummary clonePlan(
+            @ToolParam(description = "ID of the plan to copy (from listPlans)") String planId,
+            @ToolParam(required = false, description = "Title of the copy (default: original title + ' (copy)')") String newTitle,
+            @ToolParam(required = false, description = "Optional start date of the copy (YYYY-MM-DD, ideally a Monday)") LocalDate newStartDate) {
+        if (planId == null || planId.isBlank()) throw new IllegalArgumentException("planId is required.");
+        return PlanSummary.from(planService.clonePlan(planId, newTitle, newStartDate,
+                SecurityUtils.getCurrentUserId()));
     }
 
     @Tool(description = "Get the full structure of a training plan: title, description, sport, status, start date, weeks with their target TSS labels, and the planned workouts per day (training id, day of week, notes).")

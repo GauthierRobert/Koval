@@ -10,7 +10,6 @@ import com.koval.trainingplannerbackend.integration.nolio.NolioConnectionService
 import com.koval.trainingplannerbackend.integration.sync.WorkoutSyncDispatcher;
 import com.koval.trainingplannerbackend.training.model.Training;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -76,11 +75,7 @@ public class NolioIntegrationController {
                 "canPushWorkouts", connection.canPushWorkouts()));
     }
 
-    @DeleteMapping
-    public ResponseEntity<Void> disconnect() {
-        connectionService.disconnect(SecurityUtils.getCurrentUserId());
-        return ResponseEntity.noContent().build();
-    }
+    // Disconnect: DELETE /api/integration/nolio is served by IntegrationConnectionController.
 
     @PostMapping("/workouts/{trainingId}/push")
     public Training pushWorkout(@PathVariable String trainingId) {

@@ -98,6 +98,28 @@ class ScheduledWorkoutResponseTest {
             assertEquals(3, r.weekNumber());
             assertEquals("Build 1", r.weekLabel());
         }
+
+        @Test
+        void carriesPlannedDistance() {
+            ScheduledWorkout sw = newScheduled("sw1", "t1", "a1", ScheduleStatus.PENDING, 70, 0.8);
+            ScheduledWorkoutResponse r = ScheduledWorkoutResponse.from(sw,
+                    "T", TrainingType.ENDURANCE, 3600, SportType.RUNNING,
+                    null, null,
+                    null, null, null, null, 12000);
+
+            assertEquals(12000, r.estimatedDistance());
+        }
+
+        @Test
+        void legacyFactory_leavesDistanceNull() {
+            ScheduledWorkout sw = newScheduled("sw1", "t1", "a1", ScheduleStatus.PENDING, 70, 0.8);
+            ScheduledWorkoutResponse r = ScheduledWorkoutResponse.from(sw,
+                    "T", TrainingType.ENDURANCE, 3600, SportType.RUNNING,
+                    null, null,
+                    null, null, null, null);
+
+            assertNull(r.estimatedDistance());
+        }
     }
 
     @Nested
@@ -166,10 +188,12 @@ class ScheduledWorkoutResponseTest {
             t.setEstimatedTss(120);
             t.setEstimatedIf(0.95);
             t.setEstimatedDurationSeconds(5400);
+            t.setEstimatedDistance(40000);
             t.setSportType(SportType.CYCLING);
             t.setTrainingType(TrainingType.THRESHOLD);
 
             ScheduledWorkoutResponse r = ScheduledWorkoutResponse.fromClubSession(s, "C", "G", t);
+            assertEquals(40000, r.estimatedDistance());
 
             assertEquals("Linked FTP Workout", r.trainingTitle());
             assertEquals(120, r.tss());

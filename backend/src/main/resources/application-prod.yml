@@ -62,8 +62,19 @@ club-feed:
     pubsub:
       project-id: ${GCP_PROJECT_ID:}
 
+# Fixed (not env-driven) like club-feed: the native image evaluates @ConditionalOnProperty at build time.
+chat:
+  broker:
+    type: pubsub
+    pubsub:
+      project-id: ${GCP_PROJECT_ID:}
+
 zwift:
   enabled: ${ZWIFT_ENABLED:false}
+
+# Cloud Run runs several instances: count limited requests in Mongo so limits hold across them.
+rate-limit:
+  store: ${RATE_LIMIT_STORE:mongo}
 
 google:
   redirect-uri: ${GOOGLE_REDIRECT_URI:}
@@ -87,6 +98,12 @@ app:
       training-creation-per-month: 5
 
 logging:
+  # One JSON object per line on stdout, parsed by Cloud Logging (severity, trace correlation,
+  # requestId/userId fields, stack_trace for Error Reporting). Override with LOG_FORMAT, e.g.
+  # "logstash" or "ecs", or a Spring Boot StructuredLogFormatter class name.
+  structured:
+    format:
+      console: ${LOG_FORMAT:com.koval.trainingplannerbackend.config.logging.GcpStructuredLogFormatter}
   level:
     org.springframework.ai.anthropic.api.AnthropicApi: WARN
     org.springframework.ai.anthropic: WARN

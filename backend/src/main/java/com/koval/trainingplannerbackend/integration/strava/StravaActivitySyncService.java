@@ -3,6 +3,9 @@ package com.koval.trainingplannerbackend.integration.strava;
 import com.koval.trainingplannerbackend.auth.User;
 import com.koval.trainingplannerbackend.auth.UserRepository;
 import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
+import com.koval.trainingplannerbackend.integration.activity.ActivityProvider;
+import com.koval.trainingplannerbackend.integration.activity.CrossProviderDeduplicationService;
+import com.koval.trainingplannerbackend.integration.activity.SyncResult;
 import com.koval.trainingplannerbackend.training.history.CompletedSession;
 import com.koval.trainingplannerbackend.training.history.CompletedSessionRepository;
 import com.koval.trainingplannerbackend.training.history.SessionFitFileService;
@@ -17,6 +20,7 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -33,6 +37,7 @@ public class StravaActivitySyncService {
     private final UserRepository userRepository;
     private final FitFileStore fitFileStore;
     private final StravaUploadService uploadService;
+    private final CrossProviderDeduplicationService deduplicationService;
 
     public StravaActivitySyncService(StravaApiClient stravaApiClient,
                                      CompletedSessionRepository sessionRepository,
@@ -40,7 +45,8 @@ public class StravaActivitySyncService {
                                      SessionFitFileService fitFileService,
                                      UserRepository userRepository,
                                      FitFileStore fitFileStore,
-                                     StravaUploadService uploadService) {
+                                     StravaUploadService uploadService,
+                                     CrossProviderDeduplicationService deduplicationService) {
         this.stravaApiClient = stravaApiClient;
         this.sessionRepository = sessionRepository;
         this.sessionService = sessionService;
@@ -48,6 +54,7 @@ public class StravaActivitySyncService {
         this.userRepository = userRepository;
         this.fitFileStore = fitFileStore;
         this.uploadService = uploadService;
+        this.deduplicationService = deduplicationService;
     }
 
     private static final int MAX_LOOKBACK_DAYS = 90;
@@ -107,31 +114,12 @@ public class StravaActivitySyncService {
             }
 
             try {
-                CompletedSession session = mapper.map(activity);
-
-                // Fetch laps for per-lap block breakdown (non-fatal)
-                boolean deviceWatts = Boolean.TRUE.equals(activity.get("device_watts"));
-                List<Map<String, Object>> laps = List.of();
-                try {
-                    laps = stravaApiClient.fetchLaps(user, stravaId);
-                    List<CompletedSession.BlockSummary> lapBlocks = mapper.mapLaps(laps, session.getSportType(), deviceWatts);
-                    if (lapBlocks != null) {
-                        session.setBlockSummaries(lapBlocks);
-                    }
-                } catch (RuntimeException lapEx) {
-                    log.warn("Failed to fetch laps for Strava activity {}: {}", stravaId, lapEx.getMessage());
+                ImportOutcome outcome = importMapped(user, activity, stravaId, false);
+                if (outcome.merged()) {
+                    skippedDuplicates++;
+                } else {
+                    importedSessions.add(outcome.session());
                 }
-
-                CompletedSession saved = sessionService.saveSession(session, userId, false);
-
-                // Fetch streams and build FIT file (non-fatal if it fails)
-                try {
-                    saved = buildAndStoreFit(saved, user, laps);
-                } catch (RuntimeException fitEx) {
-                    log.warn("Failed to build FIT for Strava activity {}: {}", stravaId, fitEx.getMessage());
-                }
-
-                importedSessions.add(saved);
             } catch (RuntimeException e) {
                 log.warn("Failed to import Strava activity {} for user {}", stravaId, userId, e);
                 skippedErrors++;
@@ -186,6 +174,16 @@ public class StravaActivitySyncService {
             return;
         }
 
+        importMapped(user, activity, stravaActivityId, true);
+    }
+
+    /**
+     * Maps a Strava activity, then either merges it into the session another app already imported
+     * for the same workout or saves it as a new session. A FIT file is built from the Strava
+     * streams when the resulting session has none (non-fatal).
+     */
+    private ImportOutcome importMapped(User user, Map<String, Object> activity, String stravaActivityId,
+                                       boolean notifyUser) {
         CompletedSession session = mapper.map(activity);
 
         boolean deviceWatts = Boolean.TRUE.equals(activity.get("device_watts"));
@@ -200,14 +198,21 @@ public class StravaActivitySyncService {
             log.warn("Failed to fetch laps for Strava activity {}: {}", stravaActivityId, lapEx.getMessage());
         }
 
-        CompletedSession saved = sessionService.saveSession(session, user.getId());
+        Optional<CompletedSession> merged = deduplicationService.mergeIfDuplicate(
+                user.getId(), session, ActivityProvider.STRAVA);
+        CompletedSession saved = merged.orElseGet(() -> sessionService.saveSession(session, user.getId(), notifyUser));
 
-        try {
-            buildAndStoreFit(saved, user, laps);
-        } catch (RuntimeException fitEx) {
-            log.warn("Failed to build FIT for Strava activity {}: {}", stravaActivityId, fitEx.getMessage());
+        if (saved.getFitFileId() == null && saved.getFitGcsObject() == null) {
+            try {
+                saved = buildAndStoreFit(saved, user, laps);
+            } catch (RuntimeException fitEx) {
+                log.warn("Failed to build FIT for Strava activity {}: {}", stravaActivityId, fitEx.getMessage());
+            }
         }
+        return new ImportOutcome(saved, merged.isPresent());
     }
+
+    private record ImportOutcome(CompletedSession session, boolean merged) {}
 
     /** True when the fetched activity's {@code athlete.id} equals the user's linked Strava athlete id. */
     static boolean isOwnedBy(Map<String, Object> activity, User user) {
@@ -278,14 +283,6 @@ public class StravaActivitySyncService {
 
         fitFileStore.store(session, fitBytes);
         return fitFileService.recomputeMetricsAfterFitChange(session);
-    }
-
-    public record SyncResult(
-            int totalFetched,
-            int newlyImported,
-            int skippedDuplicates,
-            int skippedErrors,
-            List<CompletedSession> importedSessions) {
     }
 
     public record SyncStatus(

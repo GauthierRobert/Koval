@@ -24,8 +24,71 @@ Nolio is the only app that also sends **planned workouts inbound** (a coach plan
 
 Every inbound import is idempotent: sessions carry the provider's activity id
 (`stravaActivityId`, `nolioActivityId`, …), so a webhook retry or a second manual import never
-creates a duplicate. A Nolio activity that matches a Strava session (same sport, start within
-±2 min) is merged into it instead of creating a second one (`NolioActivityIngestService`).
+creates a duplicate.
+
+### Where connections are stored
+
+Each connected app is one entry of `users.connectedAccounts` (`STRAVA`, `GARMIN`, `POLAR`,
+`SUUNTO`, `COROS`, `ZWIFT`, `NOLIO`): `externalId` (the provider's id for the athlete, which
+webhooks are matched on; unique sparse index), `accessToken` / `refreshToken` (encrypted by
+`TokenCipher` when `TOKEN_ENCRYPTION_KEY` is set), `expiresAt` (epoch s), `scopes`,
+`connectedAt`, `lastSyncAt`, `oldestImportedAt` (Strava), `autoSync` (the auto-push switch),
+`apiVersion` (Nolio) and `tokenSecret` (Garmin OAuth 1.0a leftovers). Disconnecting removes the
+entry: `DELETE /api/integration/{provider}` for every app (revoking at the provider first where
+it has an API: Garmin, COROS, Nolio). The former flat fields (`stravaId`, `garminAccessToken`…)
+are moved by the `ConnectedAccountsMigration` startup task and still read until then.
+
+### One activity, several apps (`integration/activity/`)
+
+A watch that syncs to Garmin, Strava and Nolio produces the same ride three times. Every import
+(webhook or manual, all providers) goes through `ActivityImporter` /
+`CrossProviderDeduplicationService`: an activity is merged into an existing session of the same
+athlete when
+
+- the existing session came from **another** app (it carries some provider id, but not this one's),
+- the start times are within **±2 min**,
+- the sports match (when both are known), and
+- the durations are within **max(2 min, 10 %)**.
+
+The merge adds the new provider id to the session and only fills fields that were empty (power,
+HR, cadence, speed, distance, moving time, title); it never publishes a second "session completed"
+event. Sessions recorded in Koval or entered by hand (no provider id) are never merge targets. A
+history import counts merged activities as `skippedDuplicates`.
+
+### Webhook delivery (`integration/webhook/`)
+
+All provider webhooks (Strava, Garmin, Polar, Suunto, COROS, Nolio) share one pipeline:
+
+1. The controller checks the signature/token and the **per-IP rate limit** (`WebhookRateLimiter`,
+   429 above `integration.webhook.rate-limit-per-minute`, default 600 per provider; the client IP
+   is the last `X-Forwarded-For` hop, the one Cloud Run adds).
+2. The event is stored in `inbound_webhook_events` (`InboundWebhookStore`) before the 200. A unique
+   `dedupeKey` per provider (event id, or a hash of the payload) makes provider retries no-ops.
+3. `InboundWebhookProcessor` handles it asynchronously through the provider's
+   `InboundWebhookHandler`. Each attempt claims the event atomically (status `PROCESSING` with a
+   lease), so two instances never run it twice.
+4. On failure the event becomes `FAILED` and is retried with exponential back-off (1 min, 2 min,
+   4 min … capped at 6 h) by `InboundWebhookRetryJob` (every 2 min, once across instances). After
+   `max-attempts` (8) it is `DEAD`; an event whose lease expired (instance killed mid-processing) is
+   picked up again.
+5. A TTL index removes `DONE` events after 7 days and `DEAD` ones after 30 days.
+
+Settings (`integration.webhook.*`, all optional): `max-attempts` (8), `retry-base` (PT1M),
+`retry-max` (PT6H), `lease` (PT10M), `retry-interval` (PT2M), `done-retention` (P7D),
+`dead-retention` (P30D), `rate-limit-per-minute` (600). To inspect a stuck import, look for
+`status: "DEAD"` in `inbound_webhook_events`; `lastError` holds the cause.
+
+### Strava events (`strava/StravaWebhookHandler`, `StravaActivityLifecycleService`)
+
+The Strava webhook is not signed, so every non-create event is checked against the Strava API
+before anything changes.
+
+| Event | Effect |
+|---|---|
+| activity `create` | imported (or linked to the Koval ride it came from, see uploads below) |
+| activity `update` | title refreshed from Strava; the sport too when the session is Strava-only. Not imported yet → imported |
+| activity `delete` | ignored while Strava still returns the activity. A Strava-only session is deleted like a manual delete (FIT removed, the planned workout back to pending); a session merged with another app, or recorded in Koval and uploaded, only loses its Strava link |
+| athlete `authorized=false` | ignored if the stored token still works; otherwise the Strava tokens are cleared (the athlete id stays, so reconnecting finds the account) |
 
 ## Outbound: home-trainer rides to Strava (`strava/StravaUploadService`)
 
@@ -101,12 +164,13 @@ webhooks are matched on; users can connect through Koval's shared app or their o
 
 ### Inbound (webhooks, `nolio/webhook/`)
 
-Webhooks are HMAC-verified, acknowledged at once and processed asynchronously; Nolio's retries are
-deduplicated by event id. Events received through a user's own app may only change that user's data.
+Webhooks are HMAC-verified, stored and processed through the shared webhook pipeline (see
+"Webhook delivery"); Nolio's retries are deduplicated by event id. Events received through a user's
+own app may only change that user's data.
 
 | Event | Effect |
 |---|---|
-| `real.training.created/updated` | session created, or refreshed (merged into a matching Strava session) |
+| `real.training.created/updated` | session created, or refreshed (merged into a matching session from another app) |
 | `real.training.deleted` | Nolio-only session deleted; a Strava-backed session only loses its Nolio link |
 | `planned.training.created/updated` | a workout planned in Nolio is imported as a training + scheduled workout on its date, and follows edits/moves |
 | `planned.training.deleted` | the imported workout and its schedule entries are removed |
@@ -125,7 +189,8 @@ and skipped:
 - manual push: the id is in `Training.nolioRemoteId` / `nolioWorkoutId`.
 
 `planned.training.created` is processed 20 s late (`nolio.webhook.planned-created-delay`), so the
-record of a push still in flight is saved before its echo is looked up.
+record of a push still in flight is saved before its echo is looked up. The event is stored first,
+so the delay survives a restart (the retry job picks it up).
 
 Rules that keep the two calendars from ping-ponging:
 

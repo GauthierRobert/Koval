@@ -5,8 +5,10 @@ import com.koval.trainingplannerbackend.training.history.CompletedSession;
 import com.koval.trainingplannerbackend.training.history.CompletedSessionRepository;
 import com.koval.trainingplannerbackend.training.history.SessionService;
 import com.koval.trainingplannerbackend.training.metrics.PowerCurveService;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -25,6 +27,10 @@ public class SessionComparisonService {
     /** Max sessions allowed in a single comparison call; keeps charts legible and payload bounded. */
     public static final int MAX_COMPARE = 4;
     public static final int DEFAULT_SIMILAR_LIMIT = 10;
+    /** Similar sessions are looked for within this many days either side of the seed. */
+    static final int SIMILAR_WINDOW_DAYS = 365;
+    /** Most recent same-sport sessions scored per call. */
+    static final int MAX_SIMILAR_CANDIDATES = 500;
 
     private final CompletedSessionRepository repository;
     private final SessionService sessionService;
@@ -44,13 +50,16 @@ public class SessionComparisonService {
                 .orElseThrow(() -> new ValidationException("Session not found: " + seedId));
         if (seed.getSportType() == null) return List.of();
 
-        List<CompletedSession> candidates =
-                repository.findByUserIdOrderByCompletedAtDesc(seed.getUserId());
+        // Bounded by sport, a date window around the seed and a candidate cap; projected rows only.
+        LocalDateTime pivot = Optional.ofNullable(seed.getCompletedAt()).orElseGet(LocalDateTime::now);
+        List<CompletedSession> candidates = repository.findSimilarityCandidates(
+                seed.getUserId(), seed.getSportType(),
+                pivot.minusDays(SIMILAR_WINDOW_DAYS), pivot.plusDays(SIMILAR_WINDOW_DAYS),
+                PageRequest.of(0, MAX_SIMILAR_CANDIDATES));
 
         int cap = Math.max(1, Math.min(limit, 50));
         return candidates.stream()
                 .filter(c -> !Objects.equals(c.getId(), seed.getId()))
-                .filter(c -> seed.getSportType().equals(c.getSportType()))
                 .map(c -> toSimilarDto(c, SessionSimilarityScorer.score(seed, c)))
                 .sorted(Comparator.comparingInt(SimilarSessionDto::similarityPercent).reversed())
                 .limit(cap)

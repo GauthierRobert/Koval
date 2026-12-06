@@ -56,10 +56,42 @@ public interface CompletedSessionRepository extends MongoRepository<CompletedSes
             sort = "{ 'completedAt': 1 }")
     List<CompletedSession> findLoadInputsByUserIdSince(String userId, LocalDateTime from);
 
+    /**
+     * Cycling sessions (a missing sport counts as cycling, for legacy rows) in {@code [from, to)},
+     * projected to what the power-curve and power-record maths read: no block summaries, no run
+     * profile. Served by the {@code userId_completedAt_idx} index.
+     */
+    @Query(value = "{ 'userId': ?0, 'completedAt': { $gte: ?1, $lt: ?2 }, 'sportType': { $in: [null, 'CYCLING', 'cycling', 'Cycling'] } }",
+            fields = "{ 'title': 1, 'completedAt': 1, 'sportType': 1, 'powerCurve': 1, 'fitFileId': 1, 'fitGcsObject': 1 }")
+    List<CompletedSession> findPowerCurveInputs(String userId, LocalDateTime from, LocalDateTime to);
+
+    /** Sessions in {@code [from, to)} projected to the fields the volume aggregation reads. */
+    @Query(value = "{ 'userId': ?0, 'completedAt': { $gte: ?1, $lt: ?2 } }",
+            fields = "{ 'completedAt': 1, 'tss': 1, 'sportType': 1, 'movingTimeSeconds': 1, 'totalDurationSeconds': 1, 'totalDistance': 1, 'blockSummaries': 1 }")
+    List<CompletedSession> findVolumeInputs(String userId, LocalDateTime from, LocalDateTime to);
+
+    /** The user's sessions oldest first, projected to {@code completedAt}; page with size 1 for the earliest one. */
+    @Query(value = "{ 'userId': ?0, 'completedAt': { $ne: null } }",
+            fields = "{ 'completedAt': 1 }",
+            sort = "{ 'completedAt': 1 }")
+    List<CompletedSession> findCompletedAtAscending(String userId, Pageable pageable);
+
+    /**
+     * Same-sport sessions in {@code [from, to)}, most recent first, projected to the fields
+     * {@code SessionSimilarityScorer} reads. Served by the {@code userId_sport_completedAt_idx} index.
+     */
+    @Query(value = "{ 'userId': ?0, 'sportType': ?1, 'completedAt': { $gte: ?2, $lt: ?3 } }",
+            fields = "{ 'title': 1, 'sportType': 1, 'completedAt': 1, 'totalDurationSeconds': 1, 'tss': 1, 'intensityFactor': 1, 'normalizedPower': 1, 'avgPower': 1, 'totalDistance': 1, 'blockSummaries': 1 }",
+            sort = "{ 'completedAt': -1 }")
+    List<CompletedSession> findSimilarityCandidates(String userId, String sportType,
+                                                    LocalDateTime from, LocalDateTime to, Pageable pageable);
+
     boolean existsByStravaActivityId(String stravaActivityId);
 
     /** Per-user dedupe for Strava imports (served by the userId index + the unique stravaActivityId index). */
     boolean existsByUserIdAndStravaActivityId(String userId, String stravaActivityId);
+
+    Optional<CompletedSession> findByUserIdAndStravaActivityId(String userId, String stravaActivityId);
 
     boolean existsByGarminActivityId(String garminActivityId);
 
@@ -87,10 +119,12 @@ public interface CompletedSessionRepository extends MongoRepository<CompletedSes
     List<CompletedSession> findByUserIdAndGroupId(String userId, String groupId);
 
     /**
-     * Sessions whose TSS is missing or only RPE-estimated — i.e. candidates for a metrics
-     * recompute once the user's threshold references (FTP/FTPace/CSS) become available.
+     * Sessions whose TSS is missing or only estimated from heart rate / TRIMP / RPE — i.e.
+     * candidates for a metrics recompute once the user's threshold references (FTP/FTPace/CSS,
+     * LTHR, max/resting HR) become available or change.
      */
-    @Query("{ 'userId': ?0, $or: [ { 'tss': null }, { 'tssFromRpe': true } ] }")
+    @Query("{ 'userId': ?0, $or: [ { 'tss': null }, { 'tssFromRpe': true },"
+            + " { 'tssSource': { $in: ['HEART_RATE', 'TRIMP', 'RPE'] } } ] }")
     List<CompletedSession> findMetricsBackfillCandidatesByUserId(String userId);
 
     /**

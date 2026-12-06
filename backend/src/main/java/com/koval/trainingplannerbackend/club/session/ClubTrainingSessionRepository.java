@@ -15,8 +15,6 @@ public interface ClubTrainingSessionRepository extends MongoRepository<ClubTrain
      */
     String WITHOUT_GPX = "{ 'gpxData': 0 }";
 
-    @Query(fields = WITHOUT_GPX)
-    List<ClubTrainingSession> findByClubIdOrderByScheduledAtDesc(String clubId);
     List<ClubTrainingSession> findByRecurringTemplateId(String recurringTemplateId);
     List<ClubTrainingSession> findByRecurringTemplateIdAndScheduledAtBetween(String recurringTemplateId, LocalDateTime start, LocalDateTime end);
     @Query(fields = WITHOUT_GPX)
@@ -49,6 +47,4 @@ public interface ClubTrainingSessionRepository extends MongoRepository<ClubTrain
     @Query(fields = WITHOUT_GPX)
     List<ClubTrainingSession> findByClubIdAndCategoryAndScheduledAtBetween(
             String clubId, SessionCategory category, LocalDateTime start, LocalDateTime end);
-    @Query(fields = WITHOUT_GPX)
-    List<ClubTrainingSession> findByClubIdAndCategoryOrderByScheduledAtDesc(String clubId, SessionCategory category);
 }

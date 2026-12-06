@@ -317,9 +317,9 @@ class EndToEndFlowIntegrationTest extends BaseIntegrationTest {
         mockMvc.perform(get("/api/sessions")
                         .header("Authorization", bearer(athleteToken)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].title").value("Over-Under Intervals"))
-                .andExpect(jsonPath("$[0].avgPower").value(245.0));
+                .andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].title").value("Over-Under Intervals"))
+                .andExpect(jsonPath("$.content[0].avgPower").value(245.0));
 
         // ======= STEP 16: Coach views athlete's sessions =======
         mockMvc.perform(get("/api/coach/athletes/athlete-bob/sessions")

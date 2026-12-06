@@ -56,6 +56,7 @@ class TrainingAssignmentAccessTest {
     @Mock private CompletedSessionRepository completedSessionRepository;
     @Mock private AnalyticsService analyticsService;
     @Mock private ScheduledWorkoutEnrichmentService enrichmentService;
+    @Mock private ScheduledWorkoutAccessService scheduledWorkoutAccessService;
 
     private CoachService coachService;
     private ScheduleService scheduleService;
@@ -68,7 +69,8 @@ class TrainingAssignmentAccessTest {
                 trainingAccessService);
         scheduleService = new ScheduleService(scheduledWorkoutRepository, trainingRepository,
                 scheduledWorkoutService, completedSessionRepository, analyticsService, notificationService,
-                userRepository, enrichmentService, eventPublisher, trainingAccessService);
+                userRepository, enrichmentService, eventPublisher, trainingAccessService,
+                scheduledWorkoutAccessService);
         User coach = new User();
         coach.setId("coach-1");
         coach.setRole(UserRole.COACH);
@@ -99,6 +101,42 @@ class TrainingAssignmentAccessTest {
         assertThrows(AccessDeniedException.class, () -> scheduleService.scheduleWorkout(
                 "ath-1", new ScheduleRequest("t-foreign", DATE, null)));
         verify(scheduledWorkoutRepository, never()).save(any());
+    }
+
+    @Test
+    void rescheduleWorkout_givenCoachOfAthleteWhoDidNotAssign_movesMissedWorkoutBackToPending() {
+        ScheduledWorkout sw = new ScheduledWorkout();
+        sw.setId("sw-1");
+        sw.setAthleteId("ath-1");
+        sw.setAssignedBy("ath-1");
+        sw.setStatus(ScheduleStatus.MISSED);
+        when(scheduledWorkoutAccessService.requireAccessible("coach-2", "sw-1")).thenReturn(sw);
+        when(scheduledWorkoutRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        scheduleService.rescheduleWorkout("coach-2", "sw-1", DATE);
+
+        assertEquals(DATE, sw.getScheduledDate());
+        assertEquals(ScheduleStatus.PENDING, sw.getStatus());
+    }
+
+    @Test
+    void rescheduleWorkout_givenCallerWithoutAccess_isRejected() {
+        when(scheduledWorkoutAccessService.requireAccessible("stranger", "sw-1"))
+                .thenThrow(new com.koval.trainingplannerbackend.config.exceptions.ForbiddenOperationException("no"));
+        assertThrows(com.koval.trainingplannerbackend.config.exceptions.ForbiddenOperationException.class,
+                () -> scheduleService.rescheduleWorkout("stranger", "sw-1", DATE));
+        verify(scheduledWorkoutRepository, never()).save(any());
+    }
+
+    @Test
+    void rescheduleWorkout_givenCompletedWorkout_isRejected() {
+        ScheduledWorkout sw = new ScheduledWorkout();
+        sw.setId("sw-1");
+        sw.setAthleteId("ath-1");
+        sw.setStatus(ScheduleStatus.COMPLETED);
+        when(scheduledWorkoutAccessService.requireAccessible("ath-1", "sw-1")).thenReturn(sw);
+        assertThrows(com.koval.trainingplannerbackend.config.exceptions.ValidationException.class,
+                () -> scheduleService.rescheduleWorkout("ath-1", "sw-1", DATE));
     }
 
     @Test

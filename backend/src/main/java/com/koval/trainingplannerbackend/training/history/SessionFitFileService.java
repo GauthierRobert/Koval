@@ -117,6 +117,7 @@ public class SessionFitFileService {
         session.setTss(null);
         session.setIntensityFactor(null);
         session.setTssFromRpe(null);
+        session.setTssSource(null);
         userRepository.findById(session.getUserId())
                 .ifPresent(user -> analyticsService.computeAndAttachMetrics(session, user));
     }

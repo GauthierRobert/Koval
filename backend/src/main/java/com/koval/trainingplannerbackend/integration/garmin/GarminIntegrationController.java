@@ -7,7 +7,6 @@ import com.koval.trainingplannerbackend.auth.UserResponseMapper;
 import com.koval.trainingplannerbackend.config.exceptions.ValidationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -81,12 +80,8 @@ public class GarminIntegrationController {
         return ResponseEntity.status(result.accepted() ? HttpStatus.ACCEPTED : HttpStatus.CONFLICT).body(result);
     }
 
-    /** Disconnects Garmin: deregisters the user at Garmin (best effort) and clears the stored tokens. */
-    @DeleteMapping
-    public ResponseEntity<Map<String, Object>> disconnect() {
-        User user = connectionService.disconnect(SecurityUtils.getCurrentUserId());
-        return ResponseEntity.ok(userResponseMapper.userToMap(user));
-    }
+    // Disconnect (deregisters at Garmin, then clears the tokens): DELETE /api/integration/garmin is
+    // served by IntegrationConnectionController.
 
     /** Toggle auto-push of scheduled workouts to Garmin Connect. */
     @PutMapping("/auto-push")

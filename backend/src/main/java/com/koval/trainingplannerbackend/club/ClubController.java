@@ -83,9 +83,14 @@ public class ClubController {
     }
 
     @GetMapping("/{id}/members")
-    public ResponseEntity<List<ClubMemberResponse>> getMembers(@PathVariable String id) {
+    public ResponseEntity<List<ClubMemberResponse>> getMembers(
+            @PathVariable String id,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "" + ClubMembershipService.DEFAULT_MEMBERS_PAGE_SIZE) int size) {
         String userId = SecurityUtils.getCurrentUserId();
-        return ResponseEntity.ok(clubMembershipService.getMembers(userId, id));
+        // A page shorter than `size` is the last one.
+        return ResponseEntity.ok(clubMembershipService.getMembers(userId, id, PageRequest.of(
+                Math.max(page, 0), Math.min(Math.max(size, 1), ClubMembershipService.MAX_MEMBERS_PAGE_SIZE))));
     }
 
     @GetMapping("/{id}/members/pending")

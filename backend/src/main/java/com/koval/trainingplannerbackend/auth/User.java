@@ -9,26 +9,37 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
+import org.springframework.data.mongodb.core.index.CompoundIndexes;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 @Setter
 @Getter
 @Document(collection = "users")
-public class User {
+@CompoundIndexes({
+        // Webhooks and sign-in find the user by the provider's id for them.
+        @CompoundIndex(name = "connected_strava_id", def = "{'connectedAccounts.STRAVA.externalId': 1}", unique = true, sparse = true),
+        @CompoundIndex(name = "connected_garmin_id", def = "{'connectedAccounts.GARMIN.externalId': 1}", unique = true, sparse = true),
+        @CompoundIndex(name = "connected_polar_id", def = "{'connectedAccounts.POLAR.externalId': 1}", unique = true, sparse = true),
+        @CompoundIndex(name = "connected_suunto_id", def = "{'connectedAccounts.SUUNTO.externalId': 1}", unique = true, sparse = true),
+        @CompoundIndex(name = "connected_coros_id", def = "{'connectedAccounts.COROS.externalId': 1}", unique = true, sparse = true),
+        @CompoundIndex(name = "connected_zwift_id", def = "{'connectedAccounts.ZWIFT.externalId': 1}", unique = true, sparse = true),
+        @CompoundIndex(name = "connected_nolio_id", def = "{'connectedAccounts.NOLIO.externalId': 1}", unique = true, sparse = true)
+})
+public class User implements ProviderAccountAccessors {
     // Getters and Setters
     @Id
     private String id;
-
-    @Indexed(unique = true, sparse = true)
-    private String stravaId;
 
     @Indexed(unique = true, sparse = true)
     private String googleId;
@@ -72,128 +83,36 @@ public class User {
     private LocalDateTime createdAt;
     private LocalDateTime lastLogin;
 
-    // Strava tokens for API access
-    private String stravaAccessToken;
-    private String stravaRefreshToken;
-    private Long stravaTokenExpiresAt;
-    private LocalDateTime stravaLastSyncAt;
-    // When Strava was connected. Activities after this arrive via webhook; the manual
-    // history import only backfills activities older than this. Null for legacy users
-    // (falls back to createdAt).
-    private LocalDateTime stravaLinkedAt;
-    // Oldest boundary already covered by a manual history import — re-imports only
-    // fetch activities older than this, so re-clicking a range never re-scans it.
-    private LocalDateTime stravaOldestImportedAt;
-
-    // Garmin Connect Developer Program (OAuth 2.0 PKCE). A connection only counts when a refresh
-    // token is stored: links made with the retired OAuth 1.0a flow (access token + secret, no
-    // refresh token) must reconnect once. garminAccessTokenSecret is kept only to clear it.
-    @Indexed(unique = true, sparse = true)
-    private String garminUserId;
-    private String garminAccessToken;
-    private String garminAccessTokenSecret;
-    private String garminRefreshToken;
-    private Long garminTokenExpiresAt;
-    private LocalDateTime garminLastSyncAt;
-    private Boolean garminAutoPushWorkouts = false;
-
-    // Polar AccessLink (OAuth 2.0). polarUserId is the numeric id returned by Polar.
-    @Indexed(unique = true, sparse = true)
-    private String polarUserId;
-    private String polarAccessToken;
-    private String polarRefreshToken;
-    private Long polarTokenExpiresAt;
-    private LocalDateTime polarLastSyncAt;
-
-    // Suunto Cloud API (OAuth 2.0). suuntoUserId is the username returned by Suunto.
-    @Indexed(unique = true, sparse = true)
-    private String suuntoUserId;
-    private String suuntoAccessToken;
-    private String suuntoRefreshToken;
-    private Long suuntoTokenExpiresAt;
-    private LocalDateTime suuntoLastSyncAt;
-    private Boolean suuntoAutoPushWorkouts = false;
-
-    // COROS Partner API (OAuth 2.0). corosOpenId is the per-user openId returned with the token.
-    @Indexed(unique = true, sparse = true)
-    private String corosOpenId;
-    private String corosAccessToken;
-    private String corosRefreshToken;
-    private Long corosTokenExpiresAt;
-    private LocalDateTime corosLastSyncAt;
-
-    // Zwift tokens (unofficial API)
-    @Indexed(unique = true, sparse = true)
-    private String zwiftUserId;
-    private String zwiftAccessToken;
-    private String zwiftRefreshToken;
-    private LocalDateTime zwiftLastSyncAt;
-    private Boolean zwiftAutoSyncWorkouts = false;
-
-    // Nolio direct OAuth tokens (workout push + inbound webhook sync)
-    @Indexed(unique = true, sparse = true)
-    private String nolioUserId;
-    private String nolioAccessToken;
-    private String nolioRefreshToken;
-    private Long nolioTokenExpiresAt;
-    private LocalDateTime nolioLastSyncAt;
-    private Boolean nolioAutoSyncWorkouts = false;
     /**
-     * Nolio API version the stored tokens were issued for. v1 tokens (null here) do not work on
-     * API v2, so a connection only counts when this is 2: older links must reconnect once.
+     * Third-party connections (tokens, provider user id, sync state), one entry per provider:
+     * {@code connectedAccounts.STRAVA.externalId} etc. Read and written through
+     * {@link ProviderAccountAccessors}. Documents written before this map existed hold flat fields
+     * ({@code stravaId}, {@code garminAccessToken}...): {@link ConnectedAccountsMigration} moves them
+     * here (they are not read before that).
      */
-    private Integer nolioApiVersion;
+    private Map<IntegrationProvider, ConnectedAccount> connectedAccounts = new EnumMap<>(IntegrationProvider.class);
 
     public User() {
         this.createdAt = LocalDateTime.now();
     }
 
-    // --- Third-party OAuth tokens: encrypted at rest by TokenCipher (fields hold the stored form) ---
+    @Override
+    public ConnectedAccount connectedAccount(IntegrationProvider provider) {
+        return connectedAccounts == null ? null : connectedAccounts.get(provider);
+    }
 
-    public String getStravaAccessToken() { return TokenCipher.open(stravaAccessToken); }
-    public void setStravaAccessToken(String value) { this.stravaAccessToken = TokenCipher.seal(value); }
+    @Override
+    public void updateConnectedAccount(IntegrationProvider provider, Consumer<ConnectedAccount> change) {
+        if (connectedAccounts == null) connectedAccounts = new EnumMap<>(IntegrationProvider.class);
+        ConnectedAccount account = connectedAccounts.computeIfAbsent(provider, p -> new ConnectedAccount());
+        change.accept(account);
+        if (account.isEmpty()) connectedAccounts.remove(provider);
+    }
 
-    public String getStravaRefreshToken() { return TokenCipher.open(stravaRefreshToken); }
-    public void setStravaRefreshToken(String value) { this.stravaRefreshToken = TokenCipher.seal(value); }
-
-    public String getGarminAccessToken() { return TokenCipher.open(garminAccessToken); }
-    public void setGarminAccessToken(String value) { this.garminAccessToken = TokenCipher.seal(value); }
-
-    public String getGarminAccessTokenSecret() { return TokenCipher.open(garminAccessTokenSecret); }
-    public void setGarminAccessTokenSecret(String value) { this.garminAccessTokenSecret = TokenCipher.seal(value); }
-
-    public String getGarminRefreshToken() { return TokenCipher.open(garminRefreshToken); }
-    public void setGarminRefreshToken(String value) { this.garminRefreshToken = TokenCipher.seal(value); }
-
-    public String getCorosAccessToken() { return TokenCipher.open(corosAccessToken); }
-    public void setCorosAccessToken(String value) { this.corosAccessToken = TokenCipher.seal(value); }
-
-    public String getCorosRefreshToken() { return TokenCipher.open(corosRefreshToken); }
-    public void setCorosRefreshToken(String value) { this.corosRefreshToken = TokenCipher.seal(value); }
-
-    public String getPolarAccessToken() { return TokenCipher.open(polarAccessToken); }
-    public void setPolarAccessToken(String value) { this.polarAccessToken = TokenCipher.seal(value); }
-
-    public String getPolarRefreshToken() { return TokenCipher.open(polarRefreshToken); }
-    public void setPolarRefreshToken(String value) { this.polarRefreshToken = TokenCipher.seal(value); }
-
-    public String getSuuntoAccessToken() { return TokenCipher.open(suuntoAccessToken); }
-    public void setSuuntoAccessToken(String value) { this.suuntoAccessToken = TokenCipher.seal(value); }
-
-    public String getSuuntoRefreshToken() { return TokenCipher.open(suuntoRefreshToken); }
-    public void setSuuntoRefreshToken(String value) { this.suuntoRefreshToken = TokenCipher.seal(value); }
-
-    public String getZwiftAccessToken() { return TokenCipher.open(zwiftAccessToken); }
-    public void setZwiftAccessToken(String value) { this.zwiftAccessToken = TokenCipher.seal(value); }
-
-    public String getZwiftRefreshToken() { return TokenCipher.open(zwiftRefreshToken); }
-    public void setZwiftRefreshToken(String value) { this.zwiftRefreshToken = TokenCipher.seal(value); }
-
-    public String getNolioAccessToken() { return TokenCipher.open(nolioAccessToken); }
-    public void setNolioAccessToken(String value) { this.nolioAccessToken = TokenCipher.seal(value); }
-
-    public String getNolioRefreshToken() { return TokenCipher.open(nolioRefreshToken); }
-    public void setNolioRefreshToken(String value) { this.nolioRefreshToken = TokenCipher.seal(value); }
+    /** Forgets everything stored for {@code provider} (tokens, id, sync state, switches). */
+    public void disconnect(IntegrationProvider provider) {
+        if (connectedAccounts != null) connectedAccounts.remove(provider);
+    }
 
     private Integer functionalThresholdPace;
     private Integer criticalSwimSpeed;
@@ -211,6 +130,11 @@ public class User {
     private Integer criticalPower; // Watts — derived from the two-test linear model
     private Integer wPrimeJ;       // Joules — derived from the two-test linear model
 
+    // Heart-rate references (bpm): drive HR zones and the heart-rate TSS fallback (hrTSS / TRIMP).
+    private Integer maxHr;
+    private Integer lthr;          // Lactate threshold heart rate
+    private Integer restingHr;
+
     private Boolean needsOnboarding = false;
 
     private LocalDateTime cguAcceptedAt;
@@ -226,6 +150,9 @@ public class User {
     private List<String> fcmTokens = new ArrayList<>();
 
     private NotificationPreferences notificationPreferences = new NotificationPreferences();
+
+    /** IANA time zone reported by the user's browser (e.g. {@code Europe/Brussels}); null until known. */
+    private String timeZone;
 
     // Helper methods
     public boolean isCoach() {

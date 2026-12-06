@@ -17,6 +17,52 @@ public final class TssCalculator {
     }
 
     /**
+     * Swim TSS (sTSS) from duration and the intensity factor relative to CSS speed. Water
+     * resistance grows with the cube of speed, so sTSS = durationHours × IF³ × 100.
+     */
+    public static double computeSwimTss(double durationSeconds, double intensityFactor) {
+        double durationHours = durationSeconds / 3600.0;
+        return durationHours * Math.pow(intensityFactor, 3) * 100.0;
+    }
+
+    /**
+     * Heart-rate intensity factor for hrTSS: average heart rate over lactate threshold heart rate.
+     * An hour at LTHR is 100 TSS, as for power.
+     */
+    public static double intensityFactorFromHeartRate(double avgHr, int lthr) {
+        if (lthr <= 0 || avgHr <= 0) return 0.0;
+        return avgHr / lthr;
+    }
+
+    /**
+     * Heart-rate reserve fraction at threshold assumed when only max and resting heart rate are
+     * known (lactate threshold sits around 85–90% of HRR in trained athletes).
+     */
+    static final double THRESHOLD_HEART_RATE_RESERVE = 0.85;
+
+    /**
+     * Banister TRIMP: minutes × HRr × 0.64 × e^(1.92 × HRr), with HRr the heart-rate reserve
+     * fraction {@code (avgHr − rest) / (max − rest)}. Returns 0 when the inputs are unusable.
+     */
+    public static double trimp(double durationSeconds, double avgHr, int restingHr, int maxHr) {
+        if (maxHr <= restingHr || restingHr <= 0 || avgHr <= restingHr) return 0.0;
+        double hrr = Math.min(1.0, (avgHr - restingHr) / (maxHr - restingHr));
+        return (durationSeconds / 60.0) * hrr * 0.64 * Math.exp(1.92 * hrr);
+    }
+
+    /**
+     * TSS from Banister TRIMP, scaled so one hour at the assumed threshold heart-rate reserve
+     * ({@value #THRESHOLD_HEART_RATE_RESERVE}) is 100, like an hour at FTP.
+     */
+    public static double tssFromTrimp(double durationSeconds, double avgHr, int restingHr, int maxHr) {
+        double trimp = trimp(durationSeconds, avgHr, restingHr, maxHr);
+        if (trimp <= 0) return 0.0;
+        double hrr = THRESHOLD_HEART_RATE_RESERVE;
+        double thresholdHourTrimp = 60.0 * hrr * 0.64 * Math.exp(1.92 * hrr);
+        return trimp / thresholdHourTrimp * 100.0;
+    }
+
+    /**
      * Computes Intensity Factor from TSS and duration.
      * IF = sqrt(TSS / (durationHours × 100))
      *

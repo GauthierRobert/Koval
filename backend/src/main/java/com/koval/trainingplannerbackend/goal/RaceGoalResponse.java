@@ -2,8 +2,16 @@ package com.koval.trainingplannerbackend.goal;
 
 import com.koval.trainingplannerbackend.race.Race;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+/**
+ * A goal as the API returns it.
+ *
+ * @param targetDate the goal's own date, set when no race is linked
+ * @param date       the effective date ({@code YYYY-MM-DD}): the linked race's scheduledDate,
+ *                   else {@code targetDate}; null when the goal has neither
+ */
 public record RaceGoalResponse(
         String id,
         String athleteId,
@@ -17,7 +25,9 @@ public record RaceGoalResponse(
         LocalDateTime createdAt,
         String raceId,
         Race race,
-        String linkedSessionId) {
+        String linkedSessionId,
+        LocalDate targetDate,
+        String date) {
 
     public static RaceGoalResponse from(RaceGoal goal, Race race) {
         return from(goal, race, null);
@@ -29,11 +39,19 @@ public record RaceGoalResponse(
                 goal.getId(), goal.getAthleteId(), goal.getTitle(), goal.getSport(),
                 goal.getPriority(), goal.getDistance(), goal.getLocation(),
                 goal.getNotes(), goal.getTargetTime(), goal.getCreatedAt(), goal.getRaceId(), race,
-                linkedSessionId);
+                linkedSessionId, goal.getTargetDate(), effectiveDate(race, goal.getTargetDate()));
     }
 
-    /** Convenience accessor — date is sourced from the linked race's scheduledDate. */
+    /** The linked race's scheduledDate when it has one, else the goal's own target date. */
+    static String effectiveDate(Race race, LocalDate targetDate) {
+        if (race != null && race.getScheduledDate() != null && !race.getScheduledDate().isBlank()) {
+            return race.getScheduledDate();
+        }
+        return targetDate != null ? targetDate.toString() : null;
+    }
+
+    /** Effective date of the goal (race date, else target date); kept under its historical name. */
     public String raceDate() {
-        return race != null ? race.getScheduledDate() : null;
+        return date;
     }
 }

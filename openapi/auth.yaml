@@ -217,6 +217,105 @@ paths:
               schema:
                 $ref: "#/components/schemas/UserProfile"
 
+  /api/integration/{provider}:
+    delete:
+      operationId: disconnectIntegration
+      summary: Disconnect a connected app
+      description: >
+        Uniform disconnect for every connected app. Providers with a revocation API are told
+        first (Garmin deregistration, COROS and Nolio deauthorize; best effort), then every stored
+        token, provider id, sync state and auto-push switch for that provider is removed.
+        Strava cannot be disconnected while it is the account's only sign-in method.
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          description: Provider id, case-insensitive.
+          schema:
+            type: string
+            enum: [strava, garmin, polar, suunto, coros, zwift, nolio]
+      responses:
+        "200":
+          description: Updated user profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+        "400":
+          description: Strava is the only sign-in method
+        "404":
+          description: Unknown provider
+
+  /api/auth/link/strava:
+    delete:
+      operationId: unlinkStravaDeprecated
+      deprecated: true
+      summary: Disconnect Strava (deprecated alias)
+      description: Same as `DELETE /api/integration/strava`.
+      responses:
+        "200":
+          description: Updated user profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+
+  /api/auth/link/polar:
+    delete:
+      operationId: unlinkPolarDeprecated
+      deprecated: true
+      summary: Disconnect Polar (deprecated alias)
+      description: Same as `DELETE /api/integration/polar`.
+      responses:
+        "200":
+          description: Updated user profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+
+  /api/auth/link/suunto:
+    delete:
+      operationId: unlinkSuuntoDeprecated
+      deprecated: true
+      summary: Disconnect Suunto (deprecated alias)
+      description: Same as `DELETE /api/integration/suunto`.
+      responses:
+        "200":
+          description: Updated user profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+
+  /api/auth/link/zwift:
+    delete:
+      operationId: unlinkZwiftDeprecated
+      deprecated: true
+      summary: Disconnect Zwift (deprecated alias)
+      description: Same as `DELETE /api/integration/zwift`.
+      responses:
+        "200":
+          description: Updated user profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+
+  /api/auth/link/nolio-write:
+    delete:
+      operationId: unlinkNolioDeprecated
+      deprecated: true
+      summary: Disconnect Nolio (deprecated alias)
+      description: Same as `DELETE /api/integration/nolio`.
+      responses:
+        "200":
+          description: Updated user profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+
   /api/auth/role:
     post:
       operationId: setRole
@@ -276,6 +375,31 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/UserProfile"
+
+  /api/thresholds/history:
+    get:
+      operationId: getThresholdHistory
+      summary: Dated history of threshold values (FTP, threshold pace, CSS, heart rate, weight)
+      description: >
+        Every change of a threshold value, oldest first. Session TSS is computed against the value
+        valid on the session date. A coach may pass `athleteId` for one of their athletes.
+      parameters:
+        - name: athleteId
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Threshold history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ThresholdHistoryItem"
+        "403":
+          description: Not a coach of this athlete
 
   /api/auth/me/zone-reference:
     patch:
@@ -384,6 +508,15 @@ components:
           type: integer
         vo2maxPace:
           type: integer
+        maxHr:
+          type: integer
+          description: Maximum heart rate (bpm)
+        lthr:
+          type: integer
+          description: Lactate threshold heart rate (bpm)
+        restingHr:
+          type: integer
+          description: Resting heart rate (bpm)
         needsOnboarding:
           type: boolean
         customZoneReferenceValues:
@@ -437,6 +570,41 @@ components:
           type: integer
         vo2maxPace:
           type: integer
+        maxHr:
+          type: integer
+          minimum: 25
+          maximum: 250
+          description: Maximum heart rate (bpm); null clears it.
+        lthr:
+          type: integer
+          minimum: 25
+          maximum: 250
+          description: Lactate threshold heart rate (bpm), at most maxHr; null clears it.
+        restingHr:
+          type: integer
+          minimum: 25
+          maximum: 250
+          description: Resting heart rate (bpm), below lthr and maxHr; null clears it.
+
+    ThresholdHistoryItem:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [FTP, THRESHOLD_PACE, CSS, LTHR, MAX_HR, RESTING_HR, WEIGHT_KG]
+        value:
+          type: integer
+          nullable: true
+          description: Watts, sec/km, sec/100m, bpm or kg; null when the value was cleared.
+        effectiveFrom:
+          type: string
+          format: date
+        source:
+          type: string
+          enum: [ATHLETE, ONBOARDING, TEST, BASELINE]
+        recordedAt:
+          type: string
+          format: date-time
 
     OnboardingRequest:
       type: object

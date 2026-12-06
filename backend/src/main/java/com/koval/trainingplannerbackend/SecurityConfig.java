@@ -1,6 +1,9 @@
 package com.koval.trainingplannerbackend;
 
 import com.koval.trainingplannerbackend.auth.JwtAuthenticationFilter;
+import com.koval.trainingplannerbackend.config.SecurityHeaders;
+import com.koval.trainingplannerbackend.config.logging.RequestContextMdcFilter;
+import com.koval.trainingplannerbackend.config.logging.UserMdcFilter;
 import jakarta.servlet.DispatcherType;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -45,6 +48,7 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .headers(headers -> SecurityHeaders.apply(headers, prod))
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint((request, response, authException) -> {
                             String path = request.getServletPath();
@@ -82,7 +86,8 @@ public class SecurityConfig {
                             .requestMatchers(HttpMethod.GET, "/api/skills", "/api/skills/**").permitAll()
                             .anyRequest().authenticated();
                 })
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterAfter(new UserMdcFilter(), JwtAuthenticationFilter.class);
 
         return http.build();
     }
@@ -96,6 +101,9 @@ public class SecurityConfig {
         configuration.setAllowedHeaders(List.of("*"));
         configuration.addExposedHeader("Content-Disposition");
         configuration.addExposedHeader("X-Chat-History-Id");
+        configuration.addExposedHeader(RequestContextMdcFilter.REQUEST_ID_HEADER);
+        configuration.addExposedHeader("Retry-After");
+        configuration.addExposedHeader("X-Power-Curve-Pending");
         configuration.setAllowCredentials(true);
         configuration.setMaxAge(86400L);
 

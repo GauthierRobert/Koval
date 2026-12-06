@@ -183,7 +183,9 @@ public class GpxParser {
                 Math.round(elevGain * 10.0) / 10.0,
                 Math.round(elevLoss * 10.0) / 10.0,
                 Math.round(prev.elevation() * 10.0) / 10.0,
-                Math.round(curr.elevation() * 10.0) / 10.0
+                Math.round(curr.elevation() * 10.0) / 10.0,
+                new GeoPoint(prev.lat(), prev.lon()),
+                new GeoPoint(curr.lat(), curr.lon())
         );
     }
 
@@ -220,7 +222,9 @@ public class GpxParser {
                     Math.round(elevGain * 10.0) / 10.0,
                     Math.round(elevLoss * 10.0) / 10.0,
                     Math.round(startElev * 10.0) / 10.0,
-                    Math.round(endElev * 10.0) / 10.0
+                    Math.round(endElev * 10.0) / 10.0,
+                    pointAt(segments, cursor),
+                    pointAt(segments, segEnd)
             ));
 
             cursor = segEnd;
@@ -243,6 +247,23 @@ public class GpxParser {
             }
         }
         return segments.getLast().endElevation();
+    }
+
+    /**
+     * Interpolate the position at a given distance along the course (kept so resampled sections still
+     * have a travel bearing), or {@code null} when the course carries no coordinates.
+     */
+    private GeoPoint pointAt(List<CourseSegment> segments, double distance) {
+        for (CourseSegment seg : segments) {
+            if (distance <= seg.endDistance()) {
+                if (seg.startPoint() == null || seg.endPoint() == null) return null;
+                double segLength = seg.endDistance() - seg.startDistance();
+                if (segLength <= 0) return seg.startPoint();
+                double fraction = Math.max(0, Math.min(1, (distance - seg.startDistance()) / segLength));
+                return seg.startPoint().towards(seg.endPoint(), fraction);
+            }
+        }
+        return segments.getLast().endPoint();
     }
 
 }

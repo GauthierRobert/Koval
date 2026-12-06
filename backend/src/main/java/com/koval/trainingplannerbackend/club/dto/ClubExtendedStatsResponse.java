@@ -13,7 +13,8 @@ public record ClubExtendedStatsResponse(
         double totalDurationHours,
         double totalTss,
 
-        // Attendance
+        // Attendance (past, non-cancelled club sessions of the last four weeks)
+        /** Average share of members who actually attended (completed a matching session). */
         double attendanceRate,
         int clubSessionsThisWeek,
         List<RecurringTemplateAttendance> recurringAttendance,
@@ -24,7 +25,14 @@ public record ClubExtendedStatsResponse(
         List<WeeklyTrend> weeklyTrends,
 
         // Member highlights
-        List<MemberHighlight> mostActiveMembers
+        List<MemberHighlight> mostActiveMembers,
+
+        /** Average share of members who signed up. */
+        double signUpRate,
+        /** Attended sign-ups / all sign-ups (0 when nobody signed up). */
+        double showUpRate,
+        int totalSignUps,
+        int totalAttended
 ) {
     public record RecurringTemplateAttendance(
             String templateId, String templateTitle, String sport,
@@ -35,19 +43,29 @@ public record ClubExtendedStatsResponse(
             List<AthletePresence> athleteGrid
     ) {}
 
+    /**
+     * One week of a recurring session. {@code participantCount} counts sign-ups;
+     * {@code attendedCount} is null while the session is still to come.
+     */
     public record WeekAttendance(
             String weekLabel, String sessionId,
             boolean cancelled, int participantCount,
-            int eligibleCount, double fillPercent
+            int eligibleCount, double fillPercent,
+            Integer attendedCount
     ) {}
 
+    /**
+     * {@code weekPresence}: signed up per week (null = no session or cancelled);
+     * {@code weekAttended}: actually attended per week (null = no session, cancelled or not yet held).
+     */
     public record AthletePresence(
             String userId, String displayName, String profilePicture,
-            List<Boolean> weekPresence
+            List<Boolean> weekPresence,
+            List<Boolean> weekAttended
     ) {}
 
     public record WeeklyTrend(String weekLabel, double totalTss, double totalHours,
-                              int sessionCount, double attendanceRate) {}
+                              int sessionCount, double attendanceRate, double signUpRate) {}
 
     public record MemberHighlight(String userId, String displayName, String profilePicture,
                                   double totalHours, int sessionCount, double totalTss) {}

@@ -23,6 +23,9 @@ import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.cache.annotation.Caching;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -162,9 +165,26 @@ public class ClubMembershipService {
         membershipRepository.delete(target);
     }
 
+    public static final int DEFAULT_MEMBERS_PAGE_SIZE = 100;
+    public static final int MAX_MEMBERS_PAGE_SIZE = 200;
+
+    /** All active members, for internal callers (AI/MCP tools) that summarise a club. */
     public List<ClubMemberResponse> getMembers(String userId, String clubId) {
+        return getMembers(userId, clubId, Pageable.unpaged());
+    }
+
+    /**
+     * One page of active members, oldest membership first (the owner comes first). A page
+     * shorter than the requested size is the last one.
+     */
+    public List<ClubMemberResponse> getMembers(String userId, String clubId, Pageable pageable) {
         authorizationService.requireActiveMember(userId, clubId);
-        List<ClubMembership> memberships = membershipRepository.findByClubIdAndStatus(clubId, ClubMemberStatus.ACTIVE);
+        Pageable sorted = pageable.isPaged()
+                ? PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),
+                        Sort.by(Sort.Order.asc("joinedAt"), Sort.Order.asc("_id")))
+                : pageable;
+        List<ClubMembership> memberships = membershipRepository.findByClubIdAndStatus(
+                clubId, ClubMemberStatus.ACTIVE, sorted);
 
         List<ClubGroup> allGroups = clubGroupRepository.findByClubId(clubId);
         Map<String, List<String>> userGroupsMap = allGroups.stream()

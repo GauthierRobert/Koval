@@ -1,6 +1,6 @@
 package com.koval.trainingplannerbackend.auth;
 
-import com.koval.trainingplannerbackend.integration.nolio.NolioConnectionService;
+import com.koval.trainingplannerbackend.integration.IntegrationDisconnectService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -10,7 +10,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
 
-/** Connect or disconnect additional providers on the signed-in user's account. */
+/**
+ * Connect or disconnect additional providers on the signed-in user's account. The per-provider
+ * {@code DELETE /link/*} routes are deprecated aliases of {@code DELETE /api/integration/{provider}}
+ * (same service, same response); Google is a sign-in identity, not an integration, and stays here.
+ */
 @RestController
 @RequestMapping("/api/auth")
 public class AccountLinkController {
@@ -19,12 +23,12 @@ public class AccountLinkController {
     private final GoogleOAuthService googleOAuthService;
     private final AccountLinkingService accountLinkingService;
     private final UserResponseMapper userResponseMapper;
-    private final NolioConnectionService nolioConnectionService;
+    private final IntegrationDisconnectService disconnectService;
 
     public AccountLinkController(StravaOAuthService stravaOAuthService, GoogleOAuthService googleOAuthService,
                                  AccountLinkingService accountLinkingService, UserResponseMapper userResponseMapper,
-                                 NolioConnectionService nolioConnectionService) {
-        this.nolioConnectionService = nolioConnectionService;
+                                 IntegrationDisconnectService disconnectService) {
+        this.disconnectService = disconnectService;
         this.stravaOAuthService = stravaOAuthService;
         this.googleOAuthService = googleOAuthService;
         this.accountLinkingService = accountLinkingService;
@@ -53,47 +57,52 @@ public class AccountLinkController {
         return ResponseEntity.ok(userResponseMapper.userToMap(user));
     }
 
+    /** @deprecated use {@code DELETE /api/integration/polar}. */
+    @Deprecated
     @DeleteMapping("/link/polar")
     public ResponseEntity<Map<String, Object>> unlinkPolar() {
-        String userId = SecurityUtils.getCurrentUserId();
-        User user = accountLinkingService.unlinkPolar(userId);
-        return ResponseEntity.ok(userResponseMapper.userToMap(user));
+        return disconnect(IntegrationProvider.POLAR);
     }
 
+    /** @deprecated use {@code DELETE /api/integration/suunto}. */
+    @Deprecated
     @DeleteMapping("/link/suunto")
     public ResponseEntity<Map<String, Object>> unlinkSuunto() {
-        String userId = SecurityUtils.getCurrentUserId();
-        User user = accountLinkingService.unlinkSuunto(userId);
-        return ResponseEntity.ok(userResponseMapper.userToMap(user));
+        return disconnect(IntegrationProvider.SUUNTO);
     }
 
+    /** @deprecated use {@code DELETE /api/integration/zwift}. */
+    @Deprecated
     @DeleteMapping("/link/zwift")
     public ResponseEntity<Map<String, Object>> unlinkZwift() {
-        String userId = SecurityUtils.getCurrentUserId();
-        User user = accountLinkingService.unlinkZwift(userId);
-        return ResponseEntity.ok(userResponseMapper.userToMap(user));
+        return disconnect(IntegrationProvider.ZWIFT);
     }
 
+    /** @deprecated use {@code DELETE /api/integration/nolio}. */
+    @Deprecated
     @DeleteMapping("/link/nolio-write")
     public ResponseEntity<Map<String, Object>> unlinkNolioWrite() {
-        String userId = SecurityUtils.getCurrentUserId();
-        User user = nolioConnectionService.disconnect(userId);
-        return ResponseEntity.ok(userResponseMapper.userToMap(user));
+        return disconnect(IntegrationProvider.NOLIO);
     }
 
     // --- Unlinking ---
 
+    /** @deprecated use {@code DELETE /api/integration/strava}. */
+    @Deprecated
     @DeleteMapping("/link/strava")
     public ResponseEntity<Map<String, Object>> unlinkStrava() {
-        String userId = SecurityUtils.getCurrentUserId();
-        User user = accountLinkingService.unlinkStrava(userId);
-        return ResponseEntity.ok(userResponseMapper.userToMap(user));
+        return disconnect(IntegrationProvider.STRAVA);
     }
 
     @DeleteMapping("/link/google")
     public ResponseEntity<Map<String, Object>> unlinkGoogle() {
         String userId = SecurityUtils.getCurrentUserId();
         User user = accountLinkingService.unlinkGoogle(userId);
+        return ResponseEntity.ok(userResponseMapper.userToMap(user));
+    }
+
+    private ResponseEntity<Map<String, Object>> disconnect(IntegrationProvider provider) {
+        User user = disconnectService.disconnect(SecurityUtils.getCurrentUserId(), provider);
         return ResponseEntity.ok(userResponseMapper.userToMap(user));
     }
 }

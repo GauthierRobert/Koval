@@ -56,10 +56,24 @@ class BikePacingService {
     private static final double[] FTP_PCTS      = {0.95,  0.90,  0.82,   0.72};
     private static final double[] TRI_FTP_PCTS  = {0.88,  0.83,  0.77,   0.68};
 
+    /** Fatigue resistance on bike: ±6% × (fr − 0.5), i.e. at most ±3% of the target, phased in by distance. */
+    private static final double DURABILITY_SCALE = 0.06;
+    private static final double DURABILITY_FROM_M = 40_000;
+    private static final double DURABILITY_FULL_M = 180_000;
+
+    /** Wind: reference rider speed for the equivalent-headwind conversion, and a sanity cap. */
+    private static final double WIND_REFERENCE_SPEED_MS = 10.0;
+    private static final double MAX_WIND_KMH = 80.0;
+
     record BikeAero(double cda, double crr) {}
 
+    /** {@code windSpeed}: headwind along the direction of travel (m/s), negative for a tailwind. */
     record BikeEnvironment(int riderWeightKg, double windSpeed, BikeAero aero) {
         double totalMass() { return riderWeightKg + BIKE_WEIGHT_KG; }
+
+        BikeEnvironment withWind(double headwindMs) {
+            return headwindMs == windSpeed ? this : new BikeEnvironment(riderWeightKg, headwindMs, aero);
+        }
     }
 
     record BikeTarget(int power, String basis, Integer computed) {}
@@ -76,11 +90,66 @@ class BikePacingService {
             return new BikeTarget(profile.targetPowerWatts(), null, null);
         }
 
-        int power = computeTarget(totalDistance, totalElevGain, profile.ftp(), isTriathlon);
+        int base = computeTarget(totalDistance, totalElevGain, profile.ftp(), isTriathlon);
+        double durability = durabilityFactor(totalDistance, profile.fatigueResistance());
+        int power = (int) Math.round(base * durability);
         int pct = (int) Math.round(100.0 * power / profile.ftp());
         String basis = pct + "% FTP for " + PacingUtils.formatDistKm(totalDistance) + " course"
-                + (totalElevGain > 50 ? " (" + (int) totalElevGain + "m climbing)" : "");
+                + (totalElevGain > 50 ? " (" + (int) totalElevGain + "m climbing)" : "")
+                + (Math.abs(durability - 1.0) >= 0.005
+                        ? (durability > 1 ? ", raised" : ", lowered") + " for fatigue resistance"
+                        : "");
         return new BikeTarget(power, basis, power);
+    }
+
+    /**
+     * Bike effect of fatigue resistance: the distance → %FTP table describes an average rider; a durable
+     * rider (factor above 0.5) holds a higher share of FTP on long courses, a less durable one a lower share.
+     * The adjustment is {@code ±DURABILITY_SCALE × (fr − 0.5)}, phased in linearly from
+     * {@value #DURABILITY_FROM_M} m (no effect on short TTs) to {@value #DURABILITY_FULL_M} m (full effect),
+     * so at most ±3% on an Ironman bike. Only the computed target moves: a manual target power is kept.
+     */
+    static double durabilityFactor(double totalDistM, Double fatigueResistance) {
+        if (fatigueResistance == null) return 1.0;
+        double fr = Math.max(0.0, Math.min(1.0, fatigueResistance));
+        double weight = Math.max(0.0, Math.min(1.0,
+                (totalDistM - DURABILITY_FROM_M) / (DURABILITY_FULL_M - DURABILITY_FROM_M)));
+        return 1.0 + DURABILITY_SCALE * (fr - AthleteProfile.NEUTRAL_FATIGUE_RESISTANCE) * weight;
+    }
+
+    /**
+     * Equivalent constant headwind (m/s) of a wind of {@code windKmh} blowing from a random direction
+     * relative to the rider. Averaged over headings, aero drag goes as {@code v² + w²/2}, so the steady
+     * headwind with the same cost at the reference speed is {@code √(v² + w²/2) − v}. Head and tail
+     * sections do not cancel out: wind always costs time.
+     */
+    static double equivalentHeadwindMs(Double windKmh) {
+        if (windKmh == null || windKmh <= 0) return 0.0;
+        double w = Math.min(windKmh, MAX_WIND_KMH) / 3.6;
+        return Math.sqrt(WIND_REFERENCE_SPEED_MS * WIND_REFERENCE_SPEED_MS + w * w / 2.0) - WIND_REFERENCE_SPEED_MS;
+    }
+
+    /**
+     * Headwind (m/s, negative = tailwind) applied to each section.
+     * <ul>
+     *   <li>No wind: 0 everywhere.</li>
+     *   <li>Speed only: the {@link #equivalentHeadwindMs equivalent headwind} everywhere (unchanged model).</li>
+     *   <li>Speed and direction ({@code windFromDeg}, where the wind blows from): the signed head/tail
+     *       component {@code w · cos(windFrom − bearing)} along each section's GPX travel bearing. The
+     *       crosswind part is ignored (no yaw penalty). A section without coordinates falls back to the
+     *       equivalent headwind.</li>
+     * </ul>
+     */
+    static double[] sectionHeadwindsMs(List<CourseSegment> course, Double windKmh, Double windFromDeg) {
+        double[] headwinds = new double[course.size()];
+        if (windKmh == null || windKmh <= 0) return headwinds;
+        double equivalent = equivalentHeadwindMs(windKmh);
+        double w = Math.min(windKmh, MAX_WIND_KMH) / 3.6;
+        for (int i = 0; i < headwinds.length; i++) {
+            Double bearing = windFromDeg == null ? null : course.get(i).bearingDeg();
+            headwinds[i] = bearing == null ? equivalent : WindModel.headwindComponent(w, windFromDeg, bearing);
+        }
+        return headwinds;
     }
 
     private int computeTarget(double totalDistM, double elevGainM, int ftp, boolean isTriathlon) {
@@ -114,21 +183,25 @@ class BikePacingService {
     List<PacingSegment> generateSegments(List<CourseSegment> course, AthleteProfile profile) {
         int ftp = profile.ftp();
         BikeEnvironment env = new BikeEnvironment(profile.weightKg(), 0.0, getBikeAero(profile.bikeType()));
+        double[] headwinds = sectionHeadwindsMs(course, profile.windSpeedKmh(), profile.windDirectionDeg());
+        boolean windy = profile.windSpeedKmh() != null && profile.windSpeedKmh() > 0;
         double gtp = profile.targetPowerWatts();
 
-        double[] powers = allocateRawPowers(course, gtp, env);
-        powers = balanceNormalizedPower(powers, course, gtp, env);
+        double[] powers = allocateRawPowers(course, gtp, env, headwinds);
+        powers = balanceNormalizedPower(powers, course, gtp, env, headwinds);
         smoothTransitions(powers, gtp);
-        powers = balanceNormalizedPower(powers, course, gtp, env);
-        return buildOutputSegments(powers, course, ftp, profile, env);
+        powers = balanceNormalizedPower(powers, course, gtp, env, headwinds);
+        return buildOutputSegments(powers, course, ftp, profile, env, headwinds, windy);
     }
 
-    private double[] allocateRawPowers(List<CourseSegment> course, double gtp, BikeEnvironment env) {
+    private double[] allocateRawPowers(List<CourseSegment> course, double gtp, BikeEnvironment baseEnv,
+                                       double[] headwinds) {
         int n = course.size();
         double[] powers = new double[n];
 
         for (int i = 0; i < n; i++) {
             CourseSegment seg = course.get(i);
+            BikeEnvironment env = baseEnv.withWind(headwinds[i]);
             double gradDecimal = seg.averageGradient() / 100.0;
 
             double gradFactor = PacingUtils.interpolate(gradDecimal, GRAD_KNOTS, GRAD_FACTORS);
@@ -146,7 +219,7 @@ class BikePacingService {
     }
 
     private double[] balanceNormalizedPower(double[] powers, List<CourseSegment> course, double gtp,
-                                            BikeEnvironment env) {
+                                            BikeEnvironment env, double[] headwinds) {
         int n = powers.length;
         double[] balanced = powers.clone();
         double[] times = new double[n];
@@ -155,7 +228,8 @@ class BikePacingService {
             for (int i = 0; i < n; i++) {
                 CourseSegment seg = course.get(i);
                 double grad = seg.averageGradient() / 100.0;
-                double speed = speedService.steadyStateSpeed(balanced[i], grad, seg.startElevation(), env);
+                double speed = speedService.steadyStateSpeed(balanced[i], grad, seg.startElevation(),
+                        env.withWind(headwinds[i]));
                 times[i] = seg.length() / Math.max(speed, MIN_SPEED_MS);
             }
 
@@ -202,7 +276,8 @@ class BikePacingService {
     }
 
     private List<PacingSegment> buildOutputSegments(double[] powers, List<CourseSegment> course, int ftp,
-                                                     AthleteProfile profile, BikeEnvironment env) {
+                                                     AthleteProfile profile, BikeEnvironment baseEnv,
+                                                     double[] headwinds, boolean windy) {
         int n = course.size();
         List<PacingSegment> result = new ArrayList<>();
         double fatigue = 0.0;
@@ -212,6 +287,7 @@ class BikePacingService {
 
         for (int i = 0; i < n; i++) {
             CourseSegment seg = course.get(i);
+            BikeEnvironment env = baseEnv.withWind(headwinds[i]);
             double power = powers[i];
             double gradient = seg.averageGradient() / 100.0;
 
@@ -246,7 +322,8 @@ class BikePacingService {
                     (int) Math.round(power), null, speedKmh,
                     Math.round(segmentTime * 10.0) / 10.0,
                     Math.round(fatigue * 1000.0) / 1000.0,
-                    nutrition, seg.averageGradient(), seg.startElevation()
+                    nutrition, seg.averageGradient(), seg.startElevation(),
+                    windy ? Math.round(headwinds[i] * 3.6 * 10.0) / 10.0 : null
             ));
         }
 
@@ -282,8 +359,22 @@ class BikePacingService {
                 carbsNeeded + "g carbs over " + totalMinutes + " min (~80g/hr)",
                 targetBasis,
                 computedTarget,
-                (int) Math.round(normalizedPower)
+                (int) Math.round(normalizedPower),
+                averageHeadwindKmh(segments)
         );
+    }
+
+    /** Distance-weighted mean of the per-section head/tail wind (km/h), or {@code null} when no wind applied. */
+    static Double averageHeadwindKmh(List<PacingSegment> segments) {
+        double dist = 0;
+        double sum = 0;
+        for (PacingSegment s : segments) {
+            if (s.headwindKmh() == null) continue;
+            double len = s.endDistance() - s.startDistance();
+            dist += len;
+            sum += s.headwindKmh() * len;
+        }
+        return dist > 0 ? Math.round(sum / dist * 10.0) / 10.0 : null;
     }
 
     // ---- PHYSICS ----

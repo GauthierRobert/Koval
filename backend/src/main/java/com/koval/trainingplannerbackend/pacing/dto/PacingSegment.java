@@ -14,5 +14,7 @@ public record PacingSegment(
         double cumulativeFatigue,
         String nutritionSuggestion,
         double gradient,
-        double elevation
+        double elevation,
+        /** Bike only: head (+) / tail (-) wind applied to this section, km/h; null when no wind was given. */
+        Double headwindKmh
 ) {}

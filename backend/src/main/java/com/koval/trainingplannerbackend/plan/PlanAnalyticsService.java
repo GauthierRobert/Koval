@@ -4,6 +4,7 @@ import com.koval.trainingplannerbackend.coach.ScheduleStatus;
 import com.koval.trainingplannerbackend.coach.ScheduledWorkout;
 import com.koval.trainingplannerbackend.coach.ScheduledWorkoutRepository;
 import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
+import com.koval.trainingplannerbackend.config.exceptions.ValidationException;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -11,12 +12,20 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
  * Read-only analytics over training plans: progress counts, weekly TSS breakdown,
  * active-plan dashboard summary, per-athlete progress for the coach view.
+ *
+ * <p>A plan can be activated for several athletes ({@link TrainingPlan#getAthleteIds()}): each
+ * gets their own {@link ScheduledWorkout}s carrying the plan id. Figures are therefore scoped to
+ * one athlete wherever one is known (the coach's athlete view, an athlete looking at a plan
+ * assigned to them). The unscoped {@link #getProgress(String)} / {@link #getAnalytics(String)}
+ * aggregate every athlete; there the weekly TSS target is multiplied by the number of athletes so
+ * the adherence ratio stays meaningful.
  *
  * <p>Lives alongside {@link TrainingPlanService} (which owns lifecycle / writes) but
  * intentionally does not modify any state.
@@ -34,8 +43,8 @@ public class PlanAnalyticsService {
     }
 
     /**
-     * Returns plan summaries for an athlete including progress and analytics,
-     * used by the coach dashboard.
+     * Returns plan summaries for an athlete including progress and analytics scoped to that
+     * athlete's own scheduled workouts, used by the coach dashboard.
      */
     public List<AthletePlanSummary> listPlansByAthleteWithProgress(String athleteId) {
         List<TrainingPlan> plans = planRepository.findByAthleteIdsContaining(athleteId);
@@ -43,7 +52,7 @@ public class PlanAnalyticsService {
 
         List<String> planIds = plans.stream().map(TrainingPlan::getId).toList();
         Map<String, List<ScheduledWorkout>> workoutsByPlan = scheduledWorkoutRepository
-                .findByPlanIdIn(planIds).stream()
+                .findByPlanIdInAndAthleteId(planIds, athleteId).stream()
                 .collect(Collectors.groupingBy(ScheduledWorkout::getPlanId));
 
         return plans.stream()
@@ -52,14 +61,15 @@ public class PlanAnalyticsService {
                     return AthletePlanSummary.from(plan,
                             computeCurrentWeek(plan.getStartDate()),
                             computeProgress(plan, workouts),
-                            computeAnalytics(plan, workouts));
+                            computeAnalytics(plan, workouts, athleteId));
                 })
                 .toList();
     }
 
     /**
      * Returns a lightweight summary of the user's active plan for dashboard display.
-     * Checks plans created by the user and plans assigned to the user as athlete.
+     * Checks plans created by the user and plans assigned to the user as athlete. Counts are the
+     * user's own workouts when they follow the plan, else every athlete's (a coach's own plan).
      */
     public ActivePlanSummary getActivePlan(String userId) {
         TrainingPlan plan = planRepository.findByCreatedByAndStatus(userId, PlanStatus.ACTIVE).stream()
@@ -71,7 +81,7 @@ public class PlanAnalyticsService {
         if (plan == null) return null;
 
         int currentWeek = computeCurrentWeek(plan.getStartDate());
-        List<ScheduledWorkout> planWorkouts = scheduledWorkoutRepository.findByPlanId(plan.getId());
+        List<ScheduledWorkout> planWorkouts = loadWorkouts(plan.getId(), followsPlan(plan, userId) ? userId : null);
 
         // Build scheduledWorkoutId → weekNumber index. Two scheduled workouts on the
         // same day across weeks would collide; ((a, b) -> a) keeps the first week seen.
@@ -111,33 +121,82 @@ public class PlanAnalyticsService {
                 weekActualTss);
     }
 
+    /** Progress over every athlete of the plan (MCP / AI tools). */
     public PlanProgress getProgress(String planId) {
-        TrainingPlan plan = requirePlan(planId);
-        return computeProgress(plan, scheduledWorkoutRepository.findByPlanId(planId));
+        return getProgress(planId, null);
     }
 
-    private PlanProgress computeProgress(TrainingPlan plan, List<ScheduledWorkout> planWorkouts) {
+    /** Progress of one athlete on the plan, or of every athlete when {@code athleteId} is null. */
+    public PlanProgress getProgress(String planId, String athleteId) {
+        TrainingPlan plan = requirePlan(planId);
+        return computeProgress(plan, loadWorkouts(planId, athleteId));
+    }
+
+    /** Analytics over every athlete of the plan (MCP / AI tools). */
+    public PlanAnalytics getAnalytics(String planId) {
+        return getAnalytics(planId, null);
+    }
+
+    /**
+     * Computes detailed analytics for a training plan including per-week actual vs target TSS
+     * comparison and overall adherence, for one athlete or (null) every athlete of the plan.
+     */
+    public PlanAnalytics getAnalytics(String planId, String athleteId) {
+        TrainingPlan plan = requirePlan(planId);
+        return computeAnalytics(plan, loadWorkouts(planId, athleteId), athleteId);
+    }
+
+    /**
+     * Which athlete a caller who passed the plan access check sees figures for.
+     * An athlete following a plan they don't own only ever sees their own; the owner sees the
+     * requested athlete (who must follow the plan), else the aggregate — or their own when they
+     * are the plan's only athlete.
+     *
+     * @return the athlete id to scope to, or null for the aggregate
+     * @throws ValidationException when the requested athlete does not follow the plan
+     */
+    public String resolveScope(String planId, String callerId, String requestedAthleteId) {
+        TrainingPlan plan = requirePlan(planId);
+        boolean owner = callerId.equals(plan.getCreatedBy());
+        if (!owner) return callerId;
+        if (requestedAthleteId != null && !requestedAthleteId.isBlank()) {
+            if (!requestedAthleteId.equals(callerId) && !followsPlan(plan, requestedAthleteId)) {
+                throw new ValidationException("This athlete does not follow the plan");
+            }
+            return requestedAthleteId;
+        }
+        return plan.getAthleteIds() == null || plan.getAthleteIds().isEmpty() ? callerId : null;
+    }
+
+    private static boolean followsPlan(TrainingPlan plan, String userId) {
+        List<String> athletes = plan.getAthleteIds();
+        if (athletes == null || athletes.isEmpty()) return userId.equals(plan.getCreatedBy());
+        return athletes.contains(userId);
+    }
+
+    private List<ScheduledWorkout> loadWorkouts(String planId, String athleteId) {
+        return athleteId == null
+                ? scheduledWorkoutRepository.findByPlanId(planId)
+                : scheduledWorkoutRepository.findByPlanIdAndAthleteId(planId, athleteId);
+    }
+
+    static PlanProgress computeProgress(TrainingPlan plan, List<ScheduledWorkout> planWorkouts) {
         Map<ScheduleStatus, Long> counts = planWorkouts.stream()
-                .collect(Collectors.groupingBy(ScheduledWorkout::getStatus, Collectors.counting()));
+                .collect(Collectors.groupingBy(
+                        sw -> Optional.ofNullable(sw.getStatus()).orElse(ScheduleStatus.PENDING),
+                        Collectors.counting()));
 
         int completed = counts.getOrDefault(ScheduleStatus.COMPLETED, 0L).intValue();
         int skipped = counts.getOrDefault(ScheduleStatus.SKIPPED, 0L).intValue();
         int pending = counts.getOrDefault(ScheduleStatus.PENDING, 0L).intValue();
+        int missed = counts.getOrDefault(ScheduleStatus.MISSED, 0L).intValue();
 
-        return PlanProgress.of(plan.getId(), completed + skipped + pending, completed, skipped, pending,
+        return PlanProgress.of(plan.getId(), completed, skipped, pending, missed,
                 computeCurrentWeek(plan.getStartDate()));
     }
 
-    /**
-     * Computes detailed analytics for a training plan including per-week
-     * actual vs target TSS comparison and overall adherence.
-     */
-    public PlanAnalytics getAnalytics(String planId) {
-        TrainingPlan plan = requirePlan(planId);
-        return computeAnalytics(plan, scheduledWorkoutRepository.findByPlanId(planId));
-    }
-
-    private PlanAnalytics computeAnalytics(TrainingPlan plan, List<ScheduledWorkout> planWorkouts) {
+    static PlanAnalytics computeAnalytics(TrainingPlan plan, List<ScheduledWorkout> planWorkouts,
+                                          String athleteId) {
         Map<String, Integer> swToWeek = new HashMap<>();
         for (PlanWeek week : plan.getWeeks()) {
             for (PlanDay day : week.getDays()) {
@@ -154,6 +213,10 @@ public class PlanAnalyticsService {
             byWeek.computeIfAbsent(weekNum, k -> new ArrayList<>()).add(sw);
         }
 
+        // Aggregate view: each athlete has the full weekly target.
+        int athleteCount = athleteId != null ? 1 : (int) Math.max(1, planWorkouts.stream()
+                .map(ScheduledWorkout::getAthleteId).filter(Objects::nonNull).distinct().count());
+
         int totalTargetTss = 0;
         int totalActualTss = 0;
         int totalCompleted = 0;
@@ -166,30 +229,30 @@ public class PlanAnalyticsService {
             int weekCompleted = 0;
 
             for (ScheduledWorkout sw : weekWorkouts) {
-                if (sw.getStatus() == ScheduleStatus.COMPLETED && sw.getTss() != null) {
-                    weekActualTss += sw.getTss();
+                if (sw.getStatus() == ScheduleStatus.COMPLETED) {
                     weekCompleted++;
-                } else if (sw.getStatus() == ScheduleStatus.COMPLETED) {
-                    weekCompleted++;
+                    if (sw.getTss() != null) weekActualTss += sw.getTss();
                 }
             }
 
-            if (week.getTargetTss() != null) totalTargetTss += week.getTargetTss();
+            Integer weekTarget = week.getTargetTss() == null ? null : week.getTargetTss() * athleteCount;
+            if (weekTarget != null) totalTargetTss += weekTarget;
             totalActualTss += weekActualTss;
             totalCompleted += weekCompleted;
 
             weeklyBreakdown.add(PlanWeekAnalytics.of(
-                    week.getWeekNumber(), week.getLabel(), week.getTargetTss(),
+                    week.getWeekNumber(), week.getLabel(), weekTarget,
                     weekActualTss, weekCompleted, weekWorkouts.size()));
         }
 
         int currentWeek = computeCurrentWeek(plan.getStartDate());
         int completionPercent = totalWorkouts > 0 ? 100 * totalCompleted / totalWorkouts : 0;
-        double adherence = totalTargetTss > 0 ? Math.min(100.0, 100.0 * totalActualTss / totalTargetTss) : 0.0;
+        double rawAdherence = PlanWeekAnalytics.rawAdherence(totalActualTss, totalTargetTss);
 
         return new PlanAnalytics(plan.getId(), plan.getTitle(), plan.getStatus(),
-                currentWeek, plan.getDurationWeeks(), completionPercent, adherence,
-                totalTargetTss, totalActualTss, weeklyBreakdown);
+                currentWeek, plan.getDurationWeeks(), completionPercent,
+                Math.min(100.0, rawAdherence), rawAdherence,
+                totalTargetTss, totalActualTss, weeklyBreakdown, athleteId);
     }
 
     private TrainingPlan requirePlan(String planId) {
