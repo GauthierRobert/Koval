@@ -3,12 +3,13 @@
 @let count = (filteredCount$ | async) ?? 0;
 @let isMine = (activeContext$ | async) === 'mine';
 @let activeId = activeTrainingId$ | async;
+@let hasMore = isMine && !!(hasMore$ | async);
 
 <div class="panel">
   <header class="panel-hd">
     <h1 class="panel-title">
       {{ 'WORKOUT_SELECTION.PANEL_TITLE' | translate }}
-      <span class="panel-count">{{ count }}</span>
+      <span class="panel-count">{{ count }}{{ hasMore ? '+' : '' }}</span>
     </h1>
     <div class="panel-actions">
       <button
@@ -171,7 +172,9 @@
           </ul>
         </section>
       } @empty {
-        @if (hasActiveFilters$ | async) {
+        @if (hasMore) {
+          <!-- Nothing matches in the loaded pages yet: the footer below loads the next one. -->
+        } @else if (hasActiveFilters$ | async) {
           <div class="empty-list">
             <svg
               appIcon="search"
@@ -204,6 +207,27 @@
             </a>
           </div>
         }
+      }
+      @if (hasMore) {
+        <!-- Scrolling to this button loads the next page; it stays a button for keyboards. -->
+        <div class="list-more">
+          <button
+            type="button"
+            class="btn-ghost-neutral list-more__btn"
+            data-testid="trainings-load-more"
+            [disabled]="loadingMore$ | async"
+            [infiniteScrollKey]="loadedCount$ | async"
+            (click)="loadMore()"
+            (appInfiniteScroll)="loadMore()"
+          >
+            {{
+              ((loadingMore$ | async)
+                ? 'TRAINING_HISTORY.LOADING_MORE'
+                : 'TRAINING_HISTORY.LOAD_MORE'
+              ) | translate
+            }}
+          </button>
+        </div>
       }
     }
   </div>

@@ -22,6 +22,7 @@ import { ChatRoomCacheService } from '../../../services/chat-room-cache.service'
 import { ChatSseService } from '../../../services/chat-sse.service';
 import { ChatMessage, ChatRoomDetail, ChatRoomScope } from '../../../models/chat.models';
 import { ChatMessageListComponent } from '../chat-message-list/chat-message-list.component';
+import { ChatMessageEdit } from '../chat-message-list/chat-composer/chat-composer.component';
 
 /**
  * Self-contained embedded chat with **isolated** state (no singleton dependency).
@@ -52,6 +53,7 @@ import { ChatMessageListComponent } from '../chat-message-list/chat-message-list
         [showBackButton]="showBackButton"
         (sendMessage)="onSend($event)"
         (deleteMsg)="onDelete($event)"
+        (editMsg)="onEdit($event)"
         (scrolledNearTop)="onLoadOlder()"
         (joinRoom)="api.joinRoom(roomDetail!.id).subscribe()"
         (leaveRoom)="api.leaveRoom(roomDetail!.id).subscribe()"
@@ -80,7 +82,9 @@ import { ChatMessageListComponent } from '../chat-message-list/chat-message-list
 })
 export class EmbeddedChatComponent implements OnInit, OnChanges {
   @Input({ required: true }) scope!: ChatRoomScope;
-  @Input({ required: true }) clubId!: string;
+  /** Parent club; empty for a DIRECT room. */
+  @Input() clubId = '';
+  /** Scope reference; for a DIRECT room, the id of the other user. */
   @Input() refId?: string;
   @Input() title?: string;
   @Input() showHeader = false;
@@ -113,16 +117,25 @@ export class EmbeddedChatComponent implements OnInit, OnChanges {
     this.sse.onChatMessage$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((msg) => this.handleIncomingMessage(msg));
+    this.sse.onChatMessageUpdated$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((msg) => this.applyUpdate(msg));
   }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (
       (changes['scope'] || changes['clubId'] || changes['refId'] || changes['title']) &&
       this.scope &&
-      this.clubId
+      (this.clubId || (this.scope === 'DIRECT' && this.refId))
     ) {
       this.resolveRoom();
     }
+  }
+
+  onEdit(edit: ChatMessageEdit): void {
+    this.api.editMessage(edit.messageId, edit.content).subscribe({
+      next: (msg) => this.applyUpdate(msg),
+    });
   }
 
   onSend(text: string): void {
@@ -198,6 +211,14 @@ export class EmbeddedChatComponent implements OnInit, OnChanges {
     this.cdr.markForCheck();
   }
 
+  /** Replace a known message with its edited/deleted state (own action or SSE). */
+  private applyUpdate(msg: ChatMessage): void {
+    if (msg.roomId !== this.roomId || !this.messages.some((m) => m.id === msg.id)) return;
+    this.messages = this.messages.map((m) => (m.id === msg.id ? msg : m));
+    if (this.cacheKey) this.cache.updateMessage(this.cacheKey, msg.id, msg);
+    this.cdr.markForCheck();
+  }
+
   private resolveRoom(): void {
     const key = ChatRoomCacheService.keyFor(this.scope, this.clubId, this.refId, this.title);
     this.cacheKey = key;
@@ -251,7 +272,11 @@ export class EmbeddedChatComponent implements OnInit, OnChanges {
   }
 
   private fetchByParent(key: string): void {
-    this.api.findByParent(this.scope, this.clubId, this.refId, this.title).subscribe({
+    const room$ =
+      this.scope === 'DIRECT' && this.refId
+        ? this.api.createDirect(this.refId)
+        : this.api.findByParent(this.scope, this.clubId, this.refId, this.title);
+    room$.subscribe({
       next: (detail) => {
         if (this.cacheKey !== key) return;
         this.roomId = detail.id;

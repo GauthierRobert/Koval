@@ -46,7 +46,7 @@ export function createTrainingActionVm(
   const athletes$: Observable<User[]> = openContext$.pipe(
     switchMap((ctx) =>
       ctx?.clubId && ctx.mode === 'group-assign'
-        ? combineLatest([clubService.members$, clubService.groups$]).pipe(
+        ? combineLatest([clubService.allMembers$, clubService.groups$]).pipe(
             map(([members, groups]) => membersToAthletes(members, groups)),
           )
         : of([] as User[]),

@@ -61,7 +61,7 @@
 .brand-name {
   font-family: var(--font-display);
   font-weight: var(--weight-bold);
-  font-size: 17px;
+  font-size: 15px;
   letter-spacing: -0.02em;
   white-space: nowrap;
 }

@@ -77,7 +77,13 @@ import { IconComponent } from '../icon/icon.component';
             <ul class="notif-list">
               @for (n of items; track n.id) {
                 <li class="notif-item" [class.unread]="!n.read" (click)="onClick(n)">
-                  <div class="notif-content">
+                  <div
+                    class="notif-content"
+                    role="button"
+                    tabindex="0"
+                    (keydown.enter)="onClick(n)"
+                    (keydown.space)="$event.preventDefault(); onClick(n)"
+                  >
                     <div class="notif-title">{{ n.title }}</div>
                     <div class="notif-body">{{ n.body }}</div>
                     <div class="notif-time">{{ n.createdAt | date: 'short' }}</div>
@@ -274,6 +280,11 @@ export class NotificationCenterComponent implements OnInit {
       this.router.navigate(['/history', data['sessionId']]);
     } else if ((type === 'workoutAssigned' || type === 'TRAINING_ASSIGNED') && data['trainingId']) {
       this.router.navigate(['/dashboard']);
+    } else if (type === 'WORKOUT_FEEDBACK') {
+      this.router.navigate(
+        ['/coach'],
+        data['athleteId'] ? { queryParams: { athleteId: data['athleteId'] } } : {},
+      );
     } else if ((type === 'clubSessionCreated' || type === 'SESSION_CREATED') && data['clubId']) {
       this.router.navigate(['/clubs', data['clubId']]);
     } else if (data['clubId']) {

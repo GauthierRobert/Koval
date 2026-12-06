@@ -316,7 +316,13 @@
   font-variant-numeric: tabular-nums;
 }
 
-.chat-message-delete {
+.chat-message-edited {
+  font-size: var(--text-xs);
+  font-style: italic;
+  color: var(--text-dim);
+}
+
+.chat-message-action {
   padding: 2px;
   border: none;
   background: none;
@@ -328,17 +334,21 @@
     color var(--transition-fast);
 }
 
+.chat-message-action:hover {
+  color: var(--text-color);
+}
+
 .chat-message-delete:hover {
   color: var(--danger-color);
 }
 
 @media (hover: hover) {
-  .chat-message-delete {
+  .chat-message-action {
     opacity: 0;
   }
 
-  .chat-message:hover .chat-message-delete,
-  .chat-message-delete:focus-visible {
+  .chat-message:hover .chat-message-action,
+  .chat-message-action:focus-visible {
     opacity: 1;
   }
 }
@@ -363,37 +373,6 @@
 
 .chat-panel-composer.locked:not(:has(button)) {
   justify-content: center;
-}
-
-.chat-composer-input {
-  flex: 1;
-  min-height: 40px;
-  max-height: 140px;
-  padding: 9px 14px;
-  border-radius: 20px;
-  line-height: var(--leading-normal);
-  resize: none;
-}
-
-.chat-composer-send {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
-  border: none;
-  border-radius: 50%;
-  background: var(--accent-color);
-  color: var(--on-accent-color);
-  cursor: pointer;
-  transition: opacity var(--transition-fast);
-}
-
-.chat-composer-send:disabled {
-  background: var(--overlay-10);
-  color: var(--text-dim);
-  cursor: not-allowed;
 }
 
 @media (max-width: 768px) {

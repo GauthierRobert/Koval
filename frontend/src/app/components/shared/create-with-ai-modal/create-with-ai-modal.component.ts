@@ -150,7 +150,7 @@ export class CreateWithAiModalComponent implements OnChanges {
         this.trainingService.trainings$.subscribe((trainings) =>
           this.trainingsSubject.next(trainings),
         );
-        this.trainingService.loadTrainings();
+        this.trainingService.loadAllTrainings({ refresh: true });
       }
     }
   }

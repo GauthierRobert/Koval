@@ -65,10 +65,13 @@ export class TrainingListItemComponent {
 
   duration(): string {
     const t = this.training;
-    if (!t.blocks?.length) return '';
+    // Library rows are summaries (no blocks): rely on the server estimate first.
     const totalSec =
       t.estimatedDurationSeconds ||
-      t.blocks.reduce((sum, b) => sum + this.durationService.estimateDuration(b, t, null), 0);
+      (t.blocks ?? []).reduce(
+        (sum, b) => sum + this.durationService.estimateDuration(b, t, null),
+        0,
+      );
     if (totalSec === 0) return '';
     const h = Math.floor(totalSec / 3600);
     const m = Math.floor((totalSec % 3600) / 60);

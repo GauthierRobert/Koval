@@ -16,7 +16,8 @@ import { BehaviorSubject, Observable, of } from 'rxjs';
 import { catchError, map, startWith, switchMap } from 'rxjs/operators';
 import { TrainingService } from '../../../services/training.service';
 import { hasDurationEstimate, Training } from '../../../models/training.model';
-import { ScheduledWorkout } from '../../../services/coach.service';
+import { isOpenStatus, ScheduledWorkout } from '../../../services/coach.service';
+import { WorkoutFeedbackComponent } from '../workout-feedback/workout-feedback.component';
 import { CalendarService } from '../../../services/calendar.service';
 import { WorkoutExecutionService } from '../../../services/workout-execution.service';
 import { ZoneService } from '../../../services/zone.service';
@@ -55,6 +56,7 @@ const LOADING_STATE: TrainingState = { training: null, sheet: null, loading: tru
     WorkoutSheetSummaryComponent,
     WorkoutSheetChartComponent,
     WorkoutSheetSetsComponent,
+    WorkoutFeedbackComponent,
   ],
   templateUrl: './workout-detail-modal.component.html',
   styleUrl: './workout-detail-modal.component.css',
@@ -124,7 +126,25 @@ export class WorkoutDetailModalComponent {
 
   /** Cycling workouts can be ridden on a smart trainer straight from here. */
   canStart(workout: ScheduledWorkout, training: Training): boolean {
-    return workout.status === 'PENDING' && training.sportType === 'CYCLING';
+    return isOpenStatus(workout.status) && training.sportType === 'CYCLING';
+  }
+
+  /** PENDING or MISSED: can still be completed (late), skipped or ridden. */
+  isOpen(workout: ScheduledWorkout): boolean {
+    return isOpenStatus(workout.status);
+  }
+
+  /** Only the athlete writes feedback, once the workout is done, skipped, missed or due. */
+  canGiveFeedback(workout: ScheduledWorkout): boolean {
+    const me = this.authService.currentUser?.id;
+    if (!me || workout.athleteId !== me) return false;
+    return workout.status !== 'PENDING' || !this.isFutureDate(workout.scheduledDate);
+  }
+
+  onFeedbackSaved(): void {
+    // The parent reloads its schedule so the new feedback shows everywhere.
+    this.statusChanged.emit();
+    this.close();
   }
 
   startTraining(training: Training): void {

@@ -12,7 +12,9 @@ type ReferenceKey =
   | 'pace5k'
   | 'pace10k'
   | 'paceHalfMarathon'
-  | 'paceMarathon';
+  | 'paceMarathon'
+  | 'lthr'
+  | 'maxHr';
 
 /** The values zones are computed from: a saved user, or an unsaved draft (where null = cleared). */
 export type ReferenceValues = { [K in ReferenceKey]?: User[K] | null } & {
@@ -35,6 +37,8 @@ export interface ZoneRangeText {
 
 const PER_KM = (value: number | null | undefined): ZoneReference | null =>
   value ? { kind: 'pace', value, unit: '/km', distanceM: 1000 } : null;
+const BPM = (value: number | null | undefined): ZoneReference | null =>
+  value ? { kind: 'number', value, unit: 'bpm', distanceM: 0 } : null;
 const WATTS = (value: number | null | undefined): ZoneReference | null =>
   value ? { kind: 'power', value, unit: 'W', distanceM: 0 } : null;
 
@@ -72,6 +76,10 @@ export function resolveReference(
       return v.criticalSwimSpeed
         ? { kind: 'pace', value: v.criticalSwimSpeed, unit: '/100m', distanceM: 100 }
         : null;
+    case 'THRESHOLD_HR':
+      return BPM(v.lthr);
+    case 'MAX_HR':
+      return BPM(v.maxHr);
     case 'CUSTOM':
       return customReference(sys, v);
     default:
