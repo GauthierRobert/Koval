@@ -87,15 +87,25 @@
       <div class="week-total">
         <span class="week-no">{{ 'CALENDAR.WEEK_SHORT' | translate: { n: row.isoWeek } }}</span>
         @if (row.summary.doneSec || row.summary.plannedSec) {
-          <span class="week-time">{{
-            formatDuration(row.summary.doneSec || row.summary.plannedSec)
-          }}</span>
+          <span class="week-time"
+            >{{ formatDuration(row.summary.doneSec) || '0m' }}
+            @if (row.summary.plannedSec) {
+              <span class="week-of">/ {{ formatDuration(row.summary.plannedSec) }}</span>
+            }
+          </span>
           <span class="week-tss"
-            >{{ row.summary.doneTss || row.summary.plannedTss | number: '1.0-0' }} TSS</span
+            >{{ row.summary.doneTss | number: '1.0-0' }}
+            @if (row.summary.plannedTss) {
+              / {{ row.summary.plannedTss | number: '1.0-0' }}
+            }
+            TSS</span
           >
           @if (!row.summary.doneSec) {
             <span class="week-kind">{{ 'CALENDAR.PLANNED' | translate }}</span>
           }
+        }
+        @if (row.sports.length) {
+          <app-calendar-sport-totals [sports]="row.sports" density="compact" />
         }
         @if (row.plan) {
           <a class="week-plan" [routerLink]="['/plans', row.plan.id]" [title]="row.plan.title">

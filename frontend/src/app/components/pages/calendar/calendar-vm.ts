@@ -26,6 +26,7 @@ import {
   planWeekAt,
   WeekRowVm,
 } from './calendar.utils';
+import { SportTotals, sportTotals } from './calendar-totals.util';
 
 export interface CalendarData {
   /** `startKey|endKey` of the window this data was fetched for. */
@@ -35,12 +36,19 @@ export interface CalendarData {
   clubSessions: CalendarClubSession[];
 }
 
+/** A month row with its per-sport totals. */
+export interface MonthRowVm extends WeekRowVm {
+  sports: SportTotals[];
+}
+
 export interface CalendarVm {
   range: CalendarRange;
   isoWeek: number;
   loading: boolean;
   days: DayVm[];
-  rows: WeekRowVm[];
+  rows: MonthRowVm[];
+  /** Per-sport totals of the visible period (the week, or the month itself). */
+  sports: SportTotals[];
   selected: DayVm | null;
   summary: LoadSummary;
   plan: PlanWeekLabel | null;
@@ -81,12 +89,28 @@ export function buildVm(input: {
     isoWeek: isoWeek(range.days[0].date),
     loading: !fresh,
     days,
-    rows: view.mode === 'month' ? buildWeekRows(days, plans) : [],
+    rows:
+      view.mode === 'month'
+        ? buildWeekRows(days, plans).map((row) => ({
+            ...row,
+            sports: sportTotals(row.days.flatMap((d) => d.entries)),
+          }))
+        : [],
+    sports: sportTotals(inPeriod.flatMap((d) => d.entries)),
     selected,
     summary: mergeSummaries(inPeriod.map((d) => d.summary)),
     plan: view.mode === 'week' ? planWeekAt(plans, range.days[0].date) : null,
     hiddenFilters: hiddenFilterCount(prefs),
   };
+}
+
+/** The planned workouts (any status but skipped) on the days of the period itself. */
+export function plannedWorkoutsInPeriod(vm: CalendarVm): ScheduledWorkout[] {
+  return vm.days
+    .filter((d) => d.inPeriod)
+    .flatMap((d) => d.entries)
+    .flatMap((e) => (e.kind === 'scheduled' || e.kind === 'fused' ? [e.scheduled] : []))
+    .filter((sw) => sw.status !== 'SKIPPED');
 }
 
 export function buildFilterOptions(

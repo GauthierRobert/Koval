@@ -11,7 +11,7 @@
 .month-head,
 .month-row {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr)) 112px;
+  grid-template-columns: repeat(7, minmax(0, 1fr)) 132px;
 }
 
 .month-head span {
@@ -184,9 +184,20 @@
   margin-bottom: 4px;
 }
 
+.week-total {
+  min-width: 0;
+}
+
 .week-time {
   font-size: var(--text-sm);
   font-weight: 700;
+  white-space: nowrap;
+}
+
+.week-of {
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--text-dim);
 }
 
 .week-tss {

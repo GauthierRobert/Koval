@@ -10,6 +10,7 @@
       (today)="goToToday()"
       (mode)="setMode($event)"
       (prefsChange)="updatePrefs($event)"
+      (exportIcs)="exportIcs(vm)"
     />
 
     <app-calendar-summary [summary]="vm.summary" [plan]="vm.plan" [loading]="vm.loading" />
@@ -31,6 +32,10 @@
         />
       }
     </div>
+
+    @if (vm.range.mode === 'week' && !vm.loading) {
+      <app-calendar-sport-totals [sports]="vm.sports" />
+    }
   </div>
 }
 
@@ -54,6 +59,15 @@
     [workout]="workout"
     (picked)="moveWorkout(workout, $event)"
     (closed)="rescheduleTarget.set(null)"
+  />
+}
+
+@if (copyTarget(); as workout) {
+  <app-calendar-reschedule-modal
+    [workout]="workout"
+    mode="copy"
+    (picked)="copyWorkout(workout, $event)"
+    (closed)="copyTarget.set(null)"
   />
 }
 

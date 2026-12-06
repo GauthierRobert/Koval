@@ -1,0 +1,77 @@
+@if (density() === 'compact') {
+  <ul class="compact" [attr.aria-label]="'CALENDAR.SPORT_TOTALS_LABEL' | translate">
+    @for (r of rows(); track r.sport) {
+      <li
+        class="compact-row"
+        [style.--sport]="r.color"
+        [title]="('SPORT.' + r.sport | translate) + ' · ' + r.detail"
+      >
+        <span class="compact-icon"
+          ><app-sport-icon [sport]="$any(r.sport)" [size]="11" color="currentColor"
+        /></span>
+        <span class="sr-only">{{ 'SPORT.' + r.sport | translate }}</span>
+        <span class="compact-value"
+          >{{ r.time.done }}
+          @if (r.time.planned) {
+            <span class="of">/{{ r.time.planned }}</span>
+          }
+        </span>
+        @if (r.distance; as d) {
+          <span class="compact-dist"
+            >{{ d.done }}
+            @if (d.planned) {
+              <span class="of">/{{ d.planned }}</span>
+            }
+          </span>
+        }
+      </li>
+    }
+  </ul>
+} @else if (rows().length) {
+  <section class="totals" [attr.aria-label]="'CALENDAR.SPORT_TOTALS_LABEL' | translate">
+    <h2 class="section-label">{{ 'CALENDAR.SPORT_TOTALS_TITLE' | translate }}</h2>
+    <div class="totals-grid">
+      @for (r of rows(); track r.sport) {
+        <article class="sport-card" [style.--sport]="r.color">
+          <header class="sport-head">
+            <span class="sport-icon"
+              ><app-sport-icon [sport]="$any(r.sport)" [size]="14" color="currentColor"
+            /></span>
+            <span class="sport-name">{{ 'SPORT.' + r.sport | translate }}</span>
+          </header>
+          <dl class="sport-metrics">
+            <div class="metric">
+              <dt>{{ 'CALENDAR.SUMMARY_TIME' | translate }}</dt>
+              <dd>
+                {{ r.time.done }}
+                @if (r.time.planned) {
+                  <span class="of">/ {{ r.time.planned }}</span>
+                }
+              </dd>
+            </div>
+            <div class="metric">
+              <dt>TSS</dt>
+              <dd>
+                {{ r.tss.done }}
+                @if (r.tss.planned) {
+                  <span class="of">/ {{ r.tss.planned }}</span>
+                }
+              </dd>
+            </div>
+            @if (r.distance; as d) {
+              <div class="metric">
+                <dt>{{ 'CALENDAR.SUMMARY_DISTANCE' | translate }}</dt>
+                <dd>
+                  {{ d.done }}
+                  @if (d.planned) {
+                    <span class="of">/ {{ d.planned }}</span>
+                  }
+                </dd>
+              </div>
+            }
+          </dl>
+        </article>
+      }
+    </div>
+  </section>
+}

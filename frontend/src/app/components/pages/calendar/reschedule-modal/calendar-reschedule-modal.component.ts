@@ -16,7 +16,7 @@ import { buildRange } from '../calendar.utils';
   template: `
     <app-modal-shell
       #modal
-      [title]="'CALENDAR.MOVE_TITLE' | translate"
+      [title]="labels().title | translate"
       [subtitle]="
         (workout().trainingTitle ||
           workout().title ||
@@ -28,7 +28,7 @@ import { buildRange } from '../calendar.utils';
       (closed)="closed.emit()"
     >
       <div class="modal-stack">
-        <div class="move-days" role="group" [attr.aria-label]="'CALENDAR.MOVE_TITLE' | translate">
+        <div class="move-days" role="group" [attr.aria-label]="labels().title | translate">
           @for (day of week(); track day.key) {
             @let isCurrent = day.key === workout().scheduledDate;
             <button
@@ -38,7 +38,7 @@ import { buildRange } from '../calendar.utils';
               [attr.aria-pressed]="day.key === target()"
               [attr.aria-current]="isCurrent ? 'date' : null"
               [attr.aria-label]="day.date | date: 'fullDate'"
-              [disabled]="isCurrent"
+              [disabled]="isCurrent && mode() === 'move'"
               (click)="target.set(day.key)"
             >
               <span class="move-dow">{{ day.date | date: 'EEE' }}</span>
@@ -55,7 +55,7 @@ import { buildRange } from '../calendar.utils';
             (change)="onDate($any($event.target).value)"
           />
         </label>
-        <p class="modal-hint desktop-only">{{ 'CALENDAR.MOVE_TIP' | translate }}</p>
+        <p class="modal-hint desktop-only">{{ labels().tip | translate }}</p>
       </div>
 
       <div modal-footer>
@@ -63,7 +63,7 @@ import { buildRange } from '../calendar.utils';
           {{ 'COMMON.CANCEL' | translate }}
         </button>
         <button type="button" class="btn-primary" [disabled]="!target()" (click)="confirm()">
-          {{ 'CALENDAR.MOVE_CONFIRM' | translate }}
+          {{ labels().confirm | translate }}
         </button>
       </div>
     </app-modal-shell>
@@ -120,18 +120,31 @@ import { buildRange } from '../calendar.utils';
 })
 export class CalendarRescheduleModalComponent {
   readonly workout = input.required<ScheduledWorkout>();
+  /** `move` reschedules the workout; `copy` plans the same training again on the picked day. */
+  readonly mode = input<'move' | 'copy'>('move');
   readonly picked = output<string>();
   readonly closed = output<void>();
 
-  /** The day the workout will move to, once the user picked one. */
+  /** The day the workout will move (or be copied) to, once the user picked one. */
   readonly target = signal<string | null>(null);
+
+  readonly labels = computed(() =>
+    this.mode() === 'copy'
+      ? { title: 'CALENDAR.COPY_TITLE', tip: 'CALENDAR.COPY_TIP', confirm: 'CALENDAR.COPY_CONFIRM' }
+      : {
+          title: 'CALENDAR.MOVE_TITLE',
+          tip: 'CALENDAR.MOVE_TIP',
+          confirm: 'CALENDAR.MOVE_CONFIRM',
+        },
+  );
 
   readonly week = computed(
     () => buildRange('week', new Date(this.workout().scheduledDate + 'T00:00:00')).days,
   );
 
   onDate(value: string): void {
-    this.target.set(value && value !== this.workout().scheduledDate ? value : null);
+    const sameDay = value === this.workout().scheduledDate && this.mode() === 'move';
+    this.target.set(value && !sameDay ? value : null);
   }
 
   confirm(): void {

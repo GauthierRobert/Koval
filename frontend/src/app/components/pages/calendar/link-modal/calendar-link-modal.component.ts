@@ -12,6 +12,7 @@ import { AsyncPipe, DatePipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { map, Observable, shareReplay, switchMap, tap } from 'rxjs';
 import { CalendarService } from '../../../../services/calendar.service';
+import { isOpenStatus } from '../../../../services/coach.service';
 import { SavedSession } from '../../../../services/history.service';
 import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
@@ -95,7 +96,7 @@ export class CalendarLinkModalComponent {
       return this.calendar.getMySchedule(start, end).pipe(
         map((list) =>
           list
-            .filter((w) => w.status === 'PENDING' && !w.sessionId)
+            .filter((w) => isOpenStatus(w.status) && !w.sessionId)
             .map((w) => ({
               id: w.id,
               title: w.trainingTitle || w.title || '',

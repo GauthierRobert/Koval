@@ -92,7 +92,8 @@ export class CalendarEntryCardComponent {
         if (workout) this.action.emit({ type: item.id, workout });
         break;
       case 'delete':
-        if (removable) this.action.emit({ type: 'delete', workout: removable });
+      case 'copy':
+        if (removable) this.action.emit({ type: item.id, workout: removable });
         break;
       case 'link-plan':
       case 'link-club':
@@ -114,7 +115,7 @@ export class CalendarEntryCardComponent {
     if (!workout || !this.drag) return;
     this.menuOpen.set(false);
     event.dataTransfer?.setData('text/plain', workout.id);
-    if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
+    if (event.dataTransfer) event.dataTransfer.effectAllowed = 'copyMove';
     this.drag.start(workout);
   }
 

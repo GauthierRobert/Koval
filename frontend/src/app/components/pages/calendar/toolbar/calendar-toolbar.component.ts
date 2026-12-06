@@ -29,6 +29,7 @@ export class CalendarToolbarComponent {
   readonly today = output<void>();
   readonly mode = output<CalendarMode>();
   readonly prefsChange = output<ClubCalendarPreferences>();
+  readonly exportIcs = output<void>();
 
   readonly filterOpen = signal(false);
 }
