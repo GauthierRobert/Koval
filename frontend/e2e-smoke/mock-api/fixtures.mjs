@@ -675,7 +675,11 @@ export function buildFixtures({ empty = false, role = 'COACH' } = {}) {
       memberCount: 18,
       totalDurationHours: 74.5,
       totalTss: 4210,
-      attendanceRate: 0.68,
+      attendanceRate: 0.52,
+      signUpRate: 0.84,
+      showUpRate: 0.76,
+      totalSignUps: 49,
+      totalAttended: 37,
       clubSessionsThisWeek: 3,
       recurringAttendance: [
         {
@@ -696,6 +700,7 @@ export function buildFixtures({ empty = false, role = 'COACH' } = {}) {
               participantCount: 7,
               eligibleCount: 8,
               fillPercent: 87.5,
+              attendedCount: 6,
             },
             {
               weekLabel: 'Nov 17',
@@ -704,6 +709,7 @@ export function buildFixtures({ empty = false, role = 'COACH' } = {}) {
               participantCount: 5,
               eligibleCount: 8,
               fillPercent: 62.5,
+              attendedCount: 4,
             },
             {
               weekLabel: 'Nov 24',
@@ -720,6 +726,7 @@ export function buildFixtures({ empty = false, role = 'COACH' } = {}) {
               participantCount: 3,
               eligibleCount: 8,
               fillPercent: 37.5,
+              attendedCount: null,
             },
           ],
           athleteGrid: [
@@ -728,12 +735,14 @@ export function buildFixtures({ empty = false, role = 'COACH' } = {}) {
               displayName: 'CalmHeron-19',
               profilePicture: null,
               weekPresence: [true, true, null, false],
+              weekAttended: [true, false, null, null],
             },
             {
               userId: 'u-5',
               displayName: 'RapidWren-88',
               profilePicture: null,
               weekPresence: [true, false, null, true],
+              weekAttended: [true, false, null, null],
             },
           ],
         },
@@ -747,6 +756,7 @@ export function buildFixtures({ empty = false, role = 'COACH' } = {}) {
           totalHours: 66,
           sessionCount: 52,
           attendanceRate: 0.72,
+          signUpRate: 0.86,
         },
         {
           weekLabel: 'Nov 17',
@@ -754,6 +764,7 @@ export function buildFixtures({ empty = false, role = 'COACH' } = {}) {
           totalHours: 70,
           sessionCount: 57,
           attendanceRate: 0.64,
+          signUpRate: 0.8,
         },
         {
           weekLabel: 'Nov 24',
@@ -761,6 +772,7 @@ export function buildFixtures({ empty = false, role = 'COACH' } = {}) {
           totalHours: 55,
           sessionCount: 44,
           attendanceRate: 0.51,
+          signUpRate: 0.7,
         },
         {
           weekLabel: 'Dec 1',
@@ -768,6 +780,7 @@ export function buildFixtures({ empty = false, role = 'COACH' } = {}) {
           totalHours: 74.5,
           sessionCount: 61,
           attendanceRate: 0.68,
+          signUpRate: 0.84,
         },
       ],
       mostActiveMembers: [

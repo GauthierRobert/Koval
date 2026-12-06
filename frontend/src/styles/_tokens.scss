@@ -129,15 +129,18 @@
   --font-body: 'Inter', sans-serif;
   --font-mono: 'JetBrains Mono', 'SF Mono', Consolas, monospace;
 
-  --text-xs: 0.6875rem; // 11px — smallest legible size
-  --text-sm: 0.75rem;
-  --text-base: 0.875rem;
-  --text-lg: 1rem;
-  --text-xl: 1.25rem;
-  --text-2xl: 1.5rem;
-  --text-3xl: 2rem;
-  --text-4xl: 2.75rem;
-  --text-5xl: 3.5rem;
+  // ~90% of the former 11/12/14/16/20/24/32/44/56px ramp.
+  --text-xs: 0.625rem; // 10px — smallest legible size
+  --text-sm: 0.6875rem; // 11px
+  --text-base: 0.8125rem; // 13px
+  --text-lg: 0.875rem; // 14px
+  --text-xl: 1.125rem; // 18px
+  --text-2xl: 1.375rem; // 22px
+  --text-3xl: 1.75rem; // 28px
+  --text-4xl: 2.5rem; // 40px
+  --text-5xl: 3.125rem; // 50px
+  // Text with no explicit size (was the browser default, 16px).
+  --text-body: 0.875rem; // 14px
 
   --weight-regular: 400;
   --weight-medium: 500;
@@ -240,7 +243,7 @@
   --btn-radius-square: var(--radius-md);
   --btn-padding-y: 7px;
   --btn-padding-x: 16px;
-  --btn-font-size: 13px;
+  --btn-font-size: 12px;
   --btn-font-weight: var(--weight-semibold);
   --btn-letter-spacing: 0;
   --btn-text-transform: none;

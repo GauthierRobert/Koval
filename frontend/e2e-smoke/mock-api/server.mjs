@@ -59,6 +59,24 @@ route('POST', '/__mock/reset', (req) => {
 
 // ---- Auth ----------------------------------------------------------------------
 route('GET', '/api/auth/me', () => state.user);
+// Dated threshold history: a baseline FTP raised a month ago, plus the current HR values.
+route('GET', '/api/thresholds/history', () => {
+  const day = (offset) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
+  const u = state.user;
+  const items = [];
+  if (u.ftp) {
+    items.push({ type: 'FTP', value: u.ftp - 12, effectiveFrom: day(-150), source: 'BASELINE' });
+    items.push({ type: 'FTP', value: u.ftp, effectiveFrom: day(-30), source: 'ATHLETE' });
+  }
+  for (const [type, key] of [
+    ['LTHR', 'lthr'],
+    ['MAX_HR', 'maxHr'],
+    ['RESTING_HR', 'restingHr'],
+  ]) {
+    if (u[key]) items.push({ type, value: u[key], effectiveFrom: day(-10), source: 'ATHLETE' });
+  }
+  return items;
+});
 route('PUT', '/api/auth/me', (req) => Object.assign(state.user, req.body));
 route('PATCH', '/api/auth/me', (req) => Object.assign(state.user, req.body));
 // Like the backend: custom zone references are merged, a null value removes one.
@@ -110,6 +128,24 @@ route('POST', '/api/integration/strava/sessions/:id/upload', () =>
 );
 route('GET', '/api/auth/nolio/callback', () => ({ token: 'mock-token', user: state.user }));
 
+// ---- Connected apps: uniform disconnect (DELETE /api/integration/{provider}) ------
+const LINKED_ACCOUNT_KEY = { nolio: 'nolioWrite' };
+const AUTO_SYNC_KEY = {
+  garmin: 'garminAutoPushWorkouts',
+  suunto: 'suuntoAutoPushWorkouts',
+  zwift: 'zwiftAutoSyncWorkouts',
+  nolio: 'nolioAutoSyncWorkouts',
+};
+route('DELETE', '/api/integration/:provider', (req) => {
+  const provider = req.params.provider.toLowerCase();
+  state.user.linkedAccounts = {
+    ...state.user.linkedAccounts,
+    [LINKED_ACCOUNT_KEY[provider] ?? provider]: false,
+  };
+  if (AUTO_SYNC_KEY[provider]) state.user[AUTO_SYNC_KEY[provider]] = false;
+  return state.user;
+});
+
 // ---- Nolio: user's own API app ---------------------------------------------------
 const nolioPersonalApp = () => ({
   configured: !!state.nolioPersonalApp,
@@ -143,6 +179,24 @@ route('DELETE', '/api/integration/nolio/personal-app', () => {
 
 // ---- Trainings -----------------------------------------------------------------
 route('GET', '/api/trainings', () => state.trainings);
+// Library list: paged summaries (no blocks), favorites first then newest, like the backend.
+route('GET', '/api/trainings/summary', (req) => {
+  const size = Number(req.query.get('size') ?? 20);
+  const number = Number(req.query.get('page') ?? 0);
+  const sorted = [...state.trainings].sort(
+    (a, b) =>
+      Number(!!b.favorite) - Number(!!a.favorite) ||
+      String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? '')),
+  );
+  const content = sorted
+    .slice(number * size, (number + 1) * size)
+    .map(({ blocks: _blocks, ...summary }) => summary);
+  const totalElements = sorted.length;
+  return {
+    content,
+    page: { size, number, totalElements, totalPages: Math.ceil(totalElements / size) },
+  };
+});
 route('GET', '/api/trainings/received', () => state.received);
 route('GET', '/api/trainings/tags', () => [
   ...new Set(state.trainings.flatMap((t) => t.tags ?? [])),
@@ -189,7 +243,18 @@ route('GET', '/api/sessions', (req) => {
       hasMore: false,
     };
   }
-  return sessions;
+  // Like the backend: always one page (default size 50, capped at 200).
+  const size = Math.min(Math.max(Number(req.query.get('size') ?? 50) || 50, 1), 200);
+  const page = Math.max(Number(req.query.get('page') ?? 0) || 0, 0);
+  return {
+    content: sessions.slice(page * size, (page + 1) * size),
+    page: {
+      size,
+      number: page,
+      totalElements: sessions.length,
+      totalPages: Math.ceil(sessions.length / size),
+    },
+  };
 });
 // Saving a session: like the backend, a re-upload (same finish time + duration) is a duplicate.
 route('POST', '/api/sessions', (req) => {
@@ -233,12 +298,14 @@ route('GET', '/api/sessions/calendar', () => state.sessions);
 route('GET', '/api/sessions/volume', (req) => volume(req.query.get('groupBy') ?? 'week'));
 route('GET', '/api/sessions/power-curve', () => state.powerCurve);
 route('GET', '/api/sessions/personal-records', () => state.powerCurve);
-// Best effort per duration with the ride it came from. Queries starting before 2022 are the
+// Best effort per duration with the ride it came from. Queries without `from` or starting before 2022 are the
 // all-time view; a recent window gets slightly lower values, with new bests at 1 and 20 min.
 route('GET', '/api/sessions/power-records', (req) => {
   const rides = state.sessions.filter((s) => s.sportType === 'CYCLING');
   if (!rides.length) return [];
-  const allTime = (req.query.get('from') ?? '') < '2022';
+  // No `from` is the all-time view (the backend starts at the athlete's first ride).
+  const from = req.query.get('from');
+  const allTime = !from || from < '2022';
   const best = { ...state.powerCurve, 1200: 292 };
   return Object.entries(best).map(([d, watts], i) => {
     const pr = d === '60' || d === '1200';
@@ -303,6 +370,7 @@ route('POST', '/api/schedule', (req) => {
     title: training?.title,
     tss: training?.estimatedTss,
     totalDurationSeconds: training?.estimatedDurationSeconds,
+    estimatedDistance: training?.estimatedDistance,
     ...req.body,
   };
   state.schedule.push(sw);
@@ -317,7 +385,17 @@ for (const action of ['complete', 'skip']) {
 }
 route('PATCH', '/api/schedule/:id/reschedule', (req) => {
   const sw = state.schedule.find((s) => s.id === req.params.id);
-  if (sw) sw.scheduledDate = req.body.newDate ?? req.body.scheduledDate ?? sw.scheduledDate;
+  if (sw) {
+    sw.scheduledDate = req.body.newDate ?? req.body.scheduledDate ?? sw.scheduledDate;
+    sw.status = 'PENDING'; // a moved MISSED workout is planned again
+  }
+  return sw;
+});
+route('PUT', '/api/schedule/:id/feedback', (req) => {
+  const sw = state.schedule.find((s) => s.id === req.params.id);
+  if (!sw) notFound();
+  const { comment = null, feeling = null, rpe = null } = req.body ?? {};
+  sw.feedback = { comment, feeling, rpe, updatedAt: new Date().toISOString() };
   return sw;
 });
 route('DELETE', '/api/schedule/:id', (req) => {
@@ -467,7 +545,12 @@ const clubFeed = () => ({
 route('GET', '/api/clubs/:id/feed', () =>
   state.clubs.length ? clubFeed() : { pinned: [], items: [], page: 0, hasMore: false },
 );
-route('GET', '/api/clubs/:id/members', () => state.clubMembers);
+// Paged like the backend: a page shorter than `size` is the last one.
+route('GET', '/api/clubs/:id/members', (req) => {
+  const page = Math.max(Number(req.query.get('page') ?? 0), 0);
+  const size = Math.min(Math.max(Number(req.query.get('size') ?? 100), 1), 200);
+  return (state.clubMembers ?? []).slice(page * size, (page + 1) * size);
+});
 route('GET', '/api/clubs/:id/invite-codes', (req) => [
   { id: 'ic-1', code: 'RIDE4K2X', clubId: req.params.id, active: true, currentUses: 3, maxUses: 0 },
 ]);
@@ -825,10 +908,114 @@ route('POST', '/api/chat/rooms/:roomId/messages', (req) => {
   chatMessages().push(m);
   return m;
 });
+route('PATCH', '/api/chat/messages/:id', (req) => {
+  const m = chatMessages().find((x) => x.id === req.params.id);
+  if (!m) throw new HttpError(404, 'Message not found');
+  Object.assign(m, { content: req.body.content, editedAt: new Date().toISOString().slice(0, 19) });
+  return m;
+});
+route('POST', '/api/chat/rooms/direct', (req) => ({
+  ...chatRoom(null),
+  scope: 'DIRECT',
+  scopeRefId: [state.user.id, req.body.otherUserId].sort().join('_'),
+  title: 'Direct message',
+  joinable: false,
+  otherUserId: req.body.otherUserId,
+}));
 route('GET', '/api/clubs/mine', () => state.clubs);
 route('GET', '/api/clubs/public', () => state.publicClubs);
 collection('/api/clubs', 'clubs');
 collection('/api/goals', 'goals');
+
+// ---- Wellness (daily HRV / resting HR / sleep log) ---------------------------------
+// Entries live in state.wellnessEntries (none for a brand-new account); the trend is a
+// simplified version of the backend's (averages + 7-day HRV / resting-HR baseline).
+const wellnessEntries = () => (state.wellnessEntries ??= []);
+const wellnessAvg = (list, key) => {
+  const vals = list.map((e) => e[key]).filter((v) => typeof v === 'number');
+  return vals.length ? Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 10) / 10 : null;
+};
+const wellnessAverages = (list) => ({
+  entries: list.length,
+  ...Object.fromEntries(
+    [
+      'hrvRmssd',
+      'restingHr',
+      'sleepHours',
+      'sleepQuality',
+      'fatigue',
+      'soreness',
+      'stress',
+      'mood',
+    ].map((k) => [k, wellnessAvg(list, k)]),
+  ),
+});
+const dayKeyOffset = (key, days) => {
+  const d = new Date(`${key}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+};
+route('GET', '/api/wellness', (req) => {
+  const to = req.query.get('to') ?? new Date().toISOString().slice(0, 10);
+  const from = req.query.get('from') ?? dayKeyOffset(to, -27);
+  return wellnessEntries()
+    .filter((e) => e.date >= from && e.date <= to)
+    .sort((a, b) => a.date.localeCompare(b.date));
+});
+route('GET', '/api/wellness/trend', (req) => {
+  const asOf = req.query.get('asOf') ?? new Date().toISOString().slice(0, 10);
+  const window = wellnessEntries()
+    .filter((e) => e.date <= asOf && e.date > dayKeyOffset(asOf, -28))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const latest = window.at(-1) ?? null;
+  const before = latest
+    ? window.filter((e) => e.date < latest.date && e.date >= dayKeyOffset(latest.date, -7))
+    : [];
+  const hrvBaseline = before.length >= 3 ? wellnessAvg(before, 'hrvRmssd') : null;
+  const restingHrBaseline = before.length >= 3 ? wellnessAvg(before, 'restingHr') : null;
+  const hrvDeviationPct =
+    hrvBaseline && latest?.hrvRmssd != null
+      ? Math.round(((latest.hrvRmssd - hrvBaseline) / hrvBaseline) * 1000) / 10
+      : null;
+  const restingHrDeviation =
+    restingHrBaseline && latest?.restingHr != null ? latest.restingHr - restingHrBaseline : null;
+  const hrv = hrvDeviationPct ?? 0;
+  const rhr = restingHrDeviation ?? 0;
+  const signal =
+    hrvDeviationPct == null && restingHrDeviation == null
+      ? null
+      : hrv <= -15 || rhr >= 7
+        ? 'LOW'
+        : hrv <= -7 || rhr >= 4
+          ? 'CAUTION'
+          : 'GOOD';
+  return {
+    asOf,
+    latest,
+    last7: wellnessAverages(window.filter((e) => e.date > dayKeyOffset(asOf, -7))),
+    last28: wellnessAverages(window),
+    hrvBaseline,
+    hrvDeviationPct,
+    restingHrBaseline,
+    restingHrDeviation,
+    signal,
+    entries: window,
+  };
+});
+route('GET', '/api/wellness/athletes/:athleteId', () => []);
+route('PUT', '/api/wellness/:date', (req) => {
+  const list = wellnessEntries();
+  const entry = { id: `wellness-${req.params.date}`, date: req.params.date, ...req.body };
+  const i = list.findIndex((e) => e.date === req.params.date);
+  if (i >= 0) list[i] = entry;
+  else list.push(entry);
+  return entry;
+});
+route('DELETE', '/api/wellness/:date', (req) => {
+  state.wellnessEntries = wellnessEntries().filter((e) => e.date !== req.params.date);
+  return null;
+});
+// ---- End wellness ------------------------------------------------------------------
 route('GET', '/api/races', (req) => {
   const q = (req.query.get('q') ?? '').toLowerCase();
   const content = state.races.filter((r) => !q || r.title.toLowerCase().includes(q));
@@ -903,6 +1090,7 @@ route('GET', '/api/races/:id/briefing', (req) => {
         temperatureC: 12 + Math.round(8 * Math.sin(((h - 6) / 24) * Math.PI)),
         precipitationMm: h >= 15 && h <= 17 ? 0.6 : 0,
         windSpeedKmh: 14 + (h % 5) * 2,
+        windDirectionDeg: (250 + h * 3) % 360,
         weatherCode: h < 9 ? 2 : h >= 15 && h <= 17 ? 61 : 1,
       })),
     },
@@ -1121,6 +1309,10 @@ route('POST', '/api/notifications/read-all', () => {
   state.notifications.forEach((n) => (n.read = true));
   return { marked };
 });
+route('PUT', '/api/notifications/time-zone', (req) => {
+  state.user.timeZone = req.body.timeZone;
+  return null;
+});
 route('POST', '/api/notifications/:id/read', (req) => {
   const n = state.notifications.find((x) => x.id === req.params.id);
   if (n) n.read = true;
@@ -1137,17 +1329,137 @@ route('GET', '/api/pacing/defaults', () => ({
   swimCssSec: state.user.criticalSwimSpeed,
 }));
 // Real plan from the backend's pacing engine (IRONMAN 70.3 Nice bike GPX, FTP 265 W, 70 kg, road + aero).
-const pacingPlan = JSON.parse(
+const basePacingPlan = JSON.parse(
   readFileSync(new URL('./pacing-plan-nice-70.3-bike.json', import.meta.url), 'utf8'),
 );
+// Per-section head (+) / tail (-) wind, as the backend returns when a wind direction is given.
+const windySegments = (basePacingPlan.bikeSegments ?? []).map((s) => ({
+  ...s,
+  headwindKmh: Math.round(12 * Math.cos(s.startDistance / 15000) * 10) / 10,
+}));
+const windyLength = windySegments.reduce((sum, s) => sum + (s.endDistance - s.startDistance), 0);
+const pacingPlan = {
+  ...basePacingPlan,
+  bikeSegments: windySegments,
+  bikeSummary: basePacingPlan.bikeSummary && {
+    ...basePacingPlan.bikeSummary,
+    averageHeadwindKmh:
+      Math.round(
+        (windySegments.reduce(
+          (sum, s) => sum + s.headwindKmh * (s.endDistance - s.startDistance),
+          0,
+        ) /
+          (windyLength || 1)) *
+          10,
+      ) / 10,
+  },
+};
 route('POST', '/api/pacing/generate', () => pacingPlan);
 route('POST', '/api/pacing/generate-from-race', () => pacingPlan);
+// ---- Pacing: context + saved plans (begin) ----
+route('GET', '/api/pacing/context', (req) => ({
+  fatigueResistance: 0.5,
+  fatigueResistanceSource: 'DEFAULT',
+  windSource: req.query.get('raceId') ? 'UNAVAILABLE' : 'NONE',
+}));
+const savedPacingPlans = [];
+const pacingSummaryOnly = (p) => ({
+  ...p,
+  plan: {
+    ...p.plan,
+    bikeSegments: undefined,
+    runSegments: undefined,
+    bikeRouteCoordinates: undefined,
+    runRouteCoordinates: undefined,
+  },
+});
+const findSavedPacingPlan = (id) => savedPacingPlans.find((p) => p.id === id) ?? notFound();
+route('GET', '/api/pacing/plans', () => savedPacingPlans.map(pacingSummaryOnly));
+route('POST', '/api/pacing/plans', (req) => {
+  const saved = {
+    ...req.body,
+    id: `pacing-plan-${savedPacingPlans.length + 1}`,
+    createdAt: new Date().toISOString(),
+  };
+  savedPacingPlans.unshift(saved);
+  return saved;
+});
+route('GET', '/api/pacing/plans/:id/export.csv', (req) =>
+  Buffer.from(
+    `discipline,start_km,end_km\n"BIKE",0.00,0.20\n# ${findSavedPacingPlan(req.params.id).label}\n`,
+  ),
+);
+route('GET', '/api/pacing/plans/:id', (req) => findSavedPacingPlan(req.params.id));
+route('DELETE', '/api/pacing/plans/:id', (req) => {
+  savedPacingPlans.splice(savedPacingPlans.indexOf(findSavedPacingPlan(req.params.id)), 1);
+  return null;
+});
+// ---- Pacing: context + saved plans (end) ----
 route('GET', '/api/coach/athletes', () => state.athletes);
 route('POST', '/api/coach/redeem-invite', (req) => {
   if (req.body?.code === 'EXPIRED') throw new HttpError(400, 'Invite code has expired');
   return { type: 'GROUP', message: 'Joined training group' };
 });
 route('GET', '/api/coach/invite-codes', () => []);
+route('GET', '/api/coach/compliance', (req) => {
+  const weekStart = req.query.get('weekStart') ?? new Date().toISOString().slice(0, 10);
+  const end = new Date(`${weekStart}T00:00:00Z`);
+  end.setUTCDate(end.getUTCDate() + 6);
+  return {
+    weekStart,
+    weekEnd: end.toISOString().slice(0, 10),
+    athletes: state.athletes.map((a, i) => ({
+      athleteId: a.id,
+      displayName: a.displayName,
+      profilePicture: null,
+      planned: 4,
+      plannedDurationSeconds: 4 * 3600,
+      plannedTss: 240,
+      completed: 3 - i,
+      completedDurationSeconds: (3 - i) * 3600,
+      completedTss: (3 - i) * 60,
+      skipped: 0,
+      missed: i,
+      pending: 1,
+      due: 3,
+      compliancePercent: Math.round(((3 - i) * 100) / 3),
+    })),
+  };
+});
+route('POST', '/api/coach/schedule/copy-week', (req) => ({
+  created: 2 * Math.max(1, req.body?.targetAthleteIds?.length ?? 1),
+  skipped: 0,
+  scheduledWorkoutIds: [],
+}));
+route('POST', '/api/coach/assign-group', () => []);
+const coachNotes = () => (state.coachNotes ??= []);
+route('GET', '/api/coach/athletes/:athleteId/notes', (req) =>
+  coachNotes().filter((n) => n.athleteId === req.params.athleteId),
+);
+route('POST', '/api/coach/athletes/:athleteId/notes', (req) => {
+  const now = new Date().toISOString();
+  const note = {
+    id: `note-${Date.now()}`,
+    coachId: state.user.id,
+    athleteId: req.params.athleteId,
+    sessionId: req.body?.sessionId ?? null,
+    body: req.body?.body ?? '',
+    provenance: { source: 'WEB' },
+    createdAt: now,
+    updatedAt: now,
+  };
+  coachNotes().unshift(note);
+  return note;
+});
+route('PUT', '/api/coach/notes/:id', (req) => {
+  const note = coachNotes().find((n) => n.id === req.params.id);
+  if (!note) notFound();
+  return Object.assign(note, { body: req.body?.body, updatedAt: new Date().toISOString() });
+});
+route('DELETE', '/api/coach/notes/:id', (req) => {
+  state.coachNotes = coachNotes().filter((n) => n.id !== req.params.id);
+  return null;
+});
 
 function volume(groupBy) {
   const buckets = new Map();
