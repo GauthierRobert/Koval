@@ -37,7 +37,7 @@
 h1 {
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 22px;
+  font-size: 20px;
   letter-spacing: 1.5px;
   color: var(--text-color, #e0e0e0);
   margin: 0;
@@ -49,7 +49,7 @@ h1 .accent {
 }
 
 .title {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 700;
   color: var(--text-color, #e0e0e0);
   margin: 0;
@@ -57,7 +57,7 @@ h1 .accent {
 
 .subtitle,
 .status {
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.5;
   color: var(--text-muted, #888);
   margin: 0;
@@ -72,7 +72,7 @@ h1 .accent {
   border-radius: 50%;
   background: rgba(34, 197, 94, 0.15);
   color: #22c55e;
-  font-size: 28px;
+  font-size: 25px;
   font-weight: 700;
 }
 
@@ -88,7 +88,7 @@ h1 .accent {
 .btn-ghost {
   padding: 14px 32px;
   border-radius: var(--radius-pill);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.25s var(--ease-spring-gentle);

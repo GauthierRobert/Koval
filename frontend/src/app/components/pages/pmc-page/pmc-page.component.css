@@ -27,6 +27,18 @@
   gap: var(--space-md);
 }
 
+.form-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  max-width: 100%;
+}
+
+.form-filters .ui-seg {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
 .form-header .page-subtitle {
   margin: 0 0 var(--space-xs);
 }

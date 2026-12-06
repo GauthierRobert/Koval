@@ -98,7 +98,8 @@
                   }}{{ tag.maxAthletes > 0 ? ' / ' + tag.maxAthletes : '' }}</span
                 >
                 @if (tag.inviteCode) {
-                  <span
+                  <button
+                    type="button"
                     class="invite-code"
                     [class.copied]="copiedCodeId === tag.id"
                     (click)="copyCode(tag); $event.stopPropagation()"
@@ -109,7 +110,7 @@
                         ? ('GROUP_MANAGEMENT.COPIED_LABEL' | translate)
                         : tag.inviteCode
                     }}
-                  </span>
+                  </button>
                 }
 
                 <button
@@ -143,7 +144,12 @@
                 @for (athlete of tag.groupAthletes; track athlete.id) {
                   <div
                     class="athlete-row"
+                    role="link"
+                    tabindex="0"
                     (click)="navigateToCoach(athlete.id)"
+                    (keydown.enter)="
+                      $event.target === $event.currentTarget && navigateToCoach(athlete.id)
+                    "
                     [title]="'GROUP_MANAGEMENT.ATHLETE_ROW_TITLE' | translate"
                   >
                     <div class="avatar-sm">

@@ -117,7 +117,8 @@
                 <label>{{ 'ZONE_MANAGER.LABEL_REFERENCE' | translate }}</label>
                 <select
                   [attr.aria-label]="'ZONE_MANAGER.LABEL_REFERENCE' | translate"
-                  [(ngModel)]="editingSystem.referenceType"
+                  [ngModel]="editingSystem.referenceType"
+                  (ngModelChange)="onReferenceTypeChange($event)"
                 >
                   @for (r of availableReferenceTypes; track r.value) {
                     <option [value]="r.value">{{ r.label }}</option>

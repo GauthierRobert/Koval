@@ -35,7 +35,7 @@
   background: transparent;
   color: var(--text-color);
   font-family: var(--font-mono);
-  font-size: var(--text-2xl);
+  font-size: var(--text-xl);
   font-weight: var(--weight-medium);
   text-align: center;
 }
@@ -63,7 +63,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 40px;
+  min-height: var(--wb-control-h, 32px);
   padding: 0 10px;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-pill);
@@ -80,7 +80,7 @@
 }
 
 .chip.small {
-  min-height: 34px;
+  min-height: calc(var(--wb-control-h, 32px) - 4px);
 }
 
 .chip.active {

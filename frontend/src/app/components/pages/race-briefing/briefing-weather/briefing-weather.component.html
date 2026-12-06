@@ -33,6 +33,9 @@
         ></svg>
         <span class="hour__temp">{{ h.temperatureC | number: '1.0-0' }}°</span>
         <span class="hour__wind" [title]="'RACE_BRIEFING.WIND_TITLE' | translate">
+          @if (typeof h.windDirectionDeg === 'number') {
+            <app-wind-arrow [fromDeg]="h.windDirectionDeg" [size]="12" />
+          }
           {{ h.windSpeedKmh | number: '1.0-0' }} km/h
         </span>
         <span class="hour__rain" [title]="'RACE_BRIEFING.PRECIPITATION_TITLE' | translate">

@@ -212,7 +212,7 @@ export class WorkoutHistoryComponent implements OnInit {
   exportCsv(): void {
     combineLatest([this.sessions$, this.ftp$])
       .pipe(take(1))
-      .subscribe(([sessions, ftp]) => this.csvExport.exportSessions(sessions, ftp));
+      .subscribe(([sessions]) => this.csvExport.exportSessions(sessions));
   }
 
   open(sessionId: string): void {

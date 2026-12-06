@@ -4,7 +4,12 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { BehaviorSubject, combineLatest, Observable, of } from 'rxjs';
 import { catchError, map, shareReplay, startWith, switchMap } from 'rxjs/operators';
-import { AnalyticsService, PowerRecord } from '../../../../services/analytics.service';
+import {
+  AnalyticsService,
+  PowerRecord,
+  PowerRecordsResult,
+} from '../../../../services/analytics.service';
+import { pollWhilePending } from './power-pending.util';
 import { AuthService } from '../../../../services/auth.service';
 import { toDateKey } from '../../../../utils/date.utils';
 import { uiLocale } from '../../../../utils/locale.util';
@@ -26,7 +31,7 @@ import { IconComponent } from '../../../shared/icon/icon.component';
 type Period = 'D42' | 'D90' | 'YEAR';
 type Unit = 'W' | 'WKG';
 
-const ALL_TIME_FROM = '2020-01-01';
+const NO_RECORDS: PowerRecordsResult = { records: [], pendingSessions: 0 };
 
 const periodStart = (p: Period): string => {
   const d = new Date();
@@ -80,34 +85,42 @@ export class PowerPageComponent {
 
   private readonly today = toDateKey(new Date());
 
-  /** `null` while loading. */
-  private readonly allTime$: Observable<PowerRecord[] | null> = this.analytics
-    .getPowerRecords(ALL_TIME_FROM, this.today)
-    .pipe(
-      catchError(() => of([] as PowerRecord[])),
-      startWith(null),
-      shareReplay({ bufferSize: 1, refCount: true }),
-    );
+  /**
+   * All-time records (from the first ride), `null` while loading. Re-fetched while the
+   * backend still analyses rides, so their efforts show up without a reload.
+   */
+  private readonly allTimeResult$: Observable<PowerRecordsResult | null> = pollWhilePending(() =>
+    this.analytics.getPowerRecordsWithStatus(null, this.today),
+  ).pipe(
+    catchError(() => of(NO_RECORDS)),
+    startWith(null),
+    shareReplay({ bufferSize: 1, refCount: true }),
+  );
 
   private readonly periodRecords$: Observable<PowerRecord[]> = this.period$.pipe(
     switchMap((p) =>
-      this.analytics
-        .getPowerRecords(periodStart(p), this.today)
-        .pipe(catchError(() => of([] as PowerRecord[]))),
+      pollWhilePending(() =>
+        this.analytics.getPowerRecordsWithStatus(periodStart(p), this.today),
+      ).pipe(
+        map((r) => r.records),
+        catchError(() => of([] as PowerRecord[])),
+      ),
     ),
   );
 
   readonly vm$ = combineLatest({
-    all: this.allTime$,
+    allResult: this.allTimeResult$,
     period: this.periodRecords$,
     periodId: this.period$,
     unit: this.unit$,
     selected: this.selected$,
     user: this.auth.user$,
   }).pipe(
-    map(({ all, period, periodId, unit, selected, user }) => {
-      if (all === null) return { loading: true as const, empty: false as const };
-      if (!all.length) return { loading: false as const, empty: true as const };
+    map(({ allResult, period, periodId, unit, selected, user }) => {
+      if (allResult === null) return { loading: true as const, empty: false as const };
+      const all = allResult.records;
+      const pending = allResult.pendingSessions;
+      if (!all.length) return { loading: false as const, empty: true as const, pending };
       const rows = recordRows(all, period);
       const weight = user?.weightKg ?? null;
       const ftp = user?.ftp ?? null;
@@ -123,6 +136,7 @@ export class PowerPageComponent {
       return {
         loading: false as const,
         empty: false as const,
+        pending,
         all,
         period,
         rows,

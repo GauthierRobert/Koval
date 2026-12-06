@@ -3,6 +3,9 @@
 }
 
 .builder-page {
+  /* Compact controls with a mouse; roomier touch targets on touch screens (see below). */
+  --wb-control-h: 32px;
+  --wb-control-h-lg: 36px;
   max-width: 1360px;
   margin: 0 auto;
   padding: var(--space-lg) var(--page-padding, var(--space-lg)) var(--space-2xl);
@@ -26,7 +29,7 @@
 
 .stat-number {
   font-family: var(--font-display);
-  font-size: var(--text-2xl);
+  font-size: var(--text-xl);
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
 }
@@ -112,7 +115,7 @@
 }
 
 .chip {
-  min-height: 40px;
+  min-height: var(--wb-control-h);
   padding: 0 14px;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-pill);
@@ -130,6 +133,7 @@
 .inspector {
   flex: 1 1 340px;
   min-width: 0;
+  font-size: var(--text-base);
   padding: var(--space-md) 18px;
   position: sticky;
   top: var(--space-md);
@@ -188,5 +192,12 @@
 
   .stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (pointer: coarse) {
+  .builder-page {
+    --wb-control-h: 40px;
+    --wb-control-h-lg: 44px;
   }
 }

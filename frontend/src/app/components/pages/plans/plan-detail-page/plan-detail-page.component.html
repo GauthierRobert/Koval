@@ -121,6 +121,11 @@
           <span class="stat skipped"
             >{{ progress.skippedWorkouts }} {{ 'PLANS.SKIPPED' | translate }}</span
           >
+          @if (progress.missedWorkouts) {
+            <span class="stat skipped"
+              >{{ progress.missedWorkouts }} {{ 'PLANS.MISSED' | translate }}</span
+            >
+          }
         </div>
       </div>
     }

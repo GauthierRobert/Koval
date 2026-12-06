@@ -55,6 +55,21 @@ describe('goal-utils', () => {
     expect(views.find((v) => v.goal.id === 'yesterday')!.upcoming).toBe(false);
   });
 
+  it('dates a goal without a race by its own target date; a race date wins', () => {
+    const views = buildGoalViews(
+      [
+        goal('race', 'A', '2027-01-10', { targetDate: '2026-12-20' }),
+        goal('own', 'B', undefined, { targetDate: '2026-12-10' }),
+        goal('none', 'C'),
+      ],
+      TODAY,
+    );
+    expect(views.map((v) => v.goal.id)).toEqual(['own', 'race', 'none']);
+    expect(views[0].days).toBe(6);
+    expect(views[1].days).toBe(37);
+    expect(views[2].date).toBeNull();
+  });
+
   it('picks the next A race as primary, else the next race', () => {
     const withA = buildGoalViews(
       [goal('b', 'B', '2026-12-16'), goal('a', 'A', '2027-02-02')],

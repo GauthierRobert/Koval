@@ -3,9 +3,8 @@ import { AsyncPipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { BehaviorSubject, combineLatest, Observable, of } from 'rxjs';
-import { catchError, map, shareReplay, startWith } from 'rxjs/operators';
-import { MetricsService, PmcDataPoint } from '../../../services/metrics.service';
-import { CalendarService } from '../../../services/calendar.service';
+import { catchError, map, shareReplay, startWith, switchMap } from 'rxjs/operators';
+import { MetricsService, PmcDataPoint, PmcSport } from '../../../services/metrics.service';
 import { CoachService } from '../../../services/coach.service';
 import { goalDate, RaceGoal, RaceGoalService } from '../../../services/race-goal.service';
 import { ChartPanelSkeletonComponent } from '../../shared/skeleton/chart-panel-skeleton/chart-panel-skeleton.component';
@@ -14,7 +13,14 @@ import { uiLocale } from '../../../utils/locale.util';
 import { FormChartComponent } from './form-chart/form-chart.component';
 import { FormStatusComponent } from './form-status/form-status.component';
 import { FormInsightsComponent } from './form-insights/form-insights.component';
-import { daysBetween, projectGoal, weeklyFitnessChange, weeklyLoad } from './form.utils';
+import {
+  daysBetween,
+  PMC_SPORTS,
+  projectGoal,
+  splitForecast,
+  weeklyFitnessChange,
+  weeklyLoad,
+} from './form.utils';
 
 import { IconComponent } from '../../shared/icon/icon.component';
 
@@ -29,11 +35,6 @@ export const FORM_RANGES = [
   { days: 365, key: 'FORM.RANGE_1Y' },
 ] as const;
 
-interface Schedule {
-  byDay: Map<string, Record<string, number>>;
-  count: number;
-}
-
 const addDays = (days: number) => {
   const d = new Date();
   d.setDate(d.getDate() + days);
@@ -42,7 +43,8 @@ const addDays = (days: number) => {
 
 /**
  * Form: how the athlete is today (fitness, fatigue, form in plain words), where the plan takes
- * them, and the load behind it. With `?athleteId=` a coach sees an athlete's (no schedule).
+ * them, and the load behind it, overall or per sport. The forecast comes from the backend
+ * (pending scheduled workouts). With `?athleteId=` a coach sees an athlete's.
  */
 @Component({
   selector: 'app-pmc-page',
@@ -63,7 +65,6 @@ const addDays = (days: number) => {
 })
 export class PmcPageComponent {
   private metricsService = inject(MetricsService);
-  private calendarService = inject(CalendarService);
   private coachService = inject(CoachService);
   private raceGoalService = inject(RaceGoalService);
 
@@ -75,40 +76,36 @@ export class PmcPageComponent {
     month: 'long',
   });
 
+  readonly sports = PMC_SPORTS;
+
   private readonly range$ = new BehaviorSubject<number>(90);
   readonly selectedRange$ = this.range$.asObservable();
+  private readonly sport$ = new BehaviorSubject<PmcSport>('ALL');
+  readonly selectedSport$ = this.sport$.asObservable();
 
   private readonly today = toDateKey(new Date());
 
-  /** `null` while loading. */
-  private readonly real$: Observable<PmcDataPoint[] | null> = (this.athleteId
-    ? this.coachService.getAthletePmc(this.athleteId, addDays(-HISTORY_DAYS), this.today)
-    : this.metricsService.getPmc(addDays(-HISTORY_DAYS), this.today)
-  ).pipe(
-    map((data) => data.filter((p) => !p.predicted)),
-    catchError(() => of([] as PmcDataPoint[])),
-    startWith(null),
-    shareReplay({ bufferSize: 1, refCount: true }),
-  );
-
-  private readonly schedule$: Observable<Schedule> = this.athleteId
-    ? of({ byDay: new Map(), count: 0 })
-    : this.calendarService.getMySchedule(this.today, addDays(PROJECTION_DAYS)).pipe(
-        map((workouts) => {
-          const byDay = new Map<string, Record<string, number>>();
-          let count = 0;
-          for (const w of workouts) {
-            if (w.status !== 'PENDING' || !w.tss) continue;
-            const sport = w.sportType || 'CYCLING';
-            const day = byDay.get(w.scheduledDate) ?? {};
-            day[sport] = (day[sport] ?? 0) + w.tss;
-            byDay.set(w.scheduledDate, day);
-            count++;
-          }
-          return { byDay, count };
-        }),
-        startWith({ byDay: new Map(), count: 0 }),
-      );
+  /**
+   * Actual points and the backend forecast from pending scheduled workouts (same data the MCP
+   * tools see), for the selected sport. `null` while loading.
+   */
+  private readonly pmc$: Observable<{ real: PmcDataPoint[]; predicted: PmcDataPoint[] } | null> =
+    this.sport$.pipe(
+      switchMap((sport) => {
+        const options = { sport, forecastDays: PROJECTION_DAYS };
+        const from = addDays(-HISTORY_DAYS);
+        return (
+          this.athleteId
+            ? this.coachService.getAthletePmc(this.athleteId, from, this.today, options)
+            : this.metricsService.getPmc(from, this.today, options)
+        ).pipe(
+          map((data) => splitForecast(data)),
+          catchError(() => of(splitForecast([]))),
+          startWith(null),
+        );
+      }),
+      shareReplay({ bufferSize: 1, refCount: true }),
+    );
 
   private readonly goals$: Observable<RaceGoal[]> = this.athleteId
     ? this.raceGoalService.getAthleteGoals(this.athleteId).pipe(
@@ -117,15 +114,12 @@ export class PmcPageComponent {
       )
     : this.raceGoalService.goals$;
 
-  readonly vm$ = combineLatest([this.real$, this.schedule$, this.goals$, this.range$]).pipe(
-    map(([real, schedule, goals, range]) => {
-      if (real === null) return { loading: true as const, empty: false as const };
+  readonly vm$ = combineLatest([this.pmc$, this.goals$, this.range$]).pipe(
+    map(([pmc, goals, range]) => {
+      if (pmc === null) return { loading: true as const, empty: false as const };
+      const { real, predicted } = pmc;
       if (!real.length) return { loading: false as const, empty: true as const };
-      const predicted = this.metricsService.projectPmcFromSchedule(
-        real,
-        schedule.byDay,
-        PROJECTION_DAYS,
-      );
+      const plannedDays = predicted.filter((p) => p.dailyTss > 0).length;
       const projection = projectGoal(goals, predicted, this.today);
       const futureDays = projection
         ? Math.min(PROJECTION_DAYS, daysBetween(this.today, projection.date) + 7)
@@ -146,10 +140,10 @@ export class PmcPageComponent {
         markers,
         projection,
         peak:
-          schedule.count && peakAt && peakAt.tsb > 0
+          plannedDays && peakAt && peakAt.tsb > 0
             ? (predicted.find((p) => p.date === peakAt.date) ?? null)
             : null,
-        scheduledCount: schedule.count,
+        scheduledCount: plannedDays,
         ramp: weeklyFitnessChange(real),
         load: weeklyLoad(real, predicted),
       };
@@ -158,5 +152,9 @@ export class PmcPageComponent {
 
   selectRange(days: number): void {
     this.range$.next(days);
+  }
+
+  selectSport(sport: PmcSport): void {
+    this.sport$.next(sport);
   }
 }

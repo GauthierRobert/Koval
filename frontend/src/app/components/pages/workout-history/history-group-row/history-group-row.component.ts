@@ -27,7 +27,7 @@ export class HistoryGroupRowComponent {
   readonly date = computed(() => formatShortDate(this.group().startTime));
   readonly duration = computed(() => formatShortDuration(this.group().movingSeconds));
   readonly tss = computed(() =>
-    this.group().sessions.reduce((acc, s) => acc + (sessionTss(s, this.ftp()) ?? 0), 0),
+    this.group().sessions.reduce((acc, s) => acc + (sessionTss(s) ?? 0), 0),
   );
   readonly railTitle = computed(() => `${this.title()} · ${this.date()}`);
 }

@@ -76,6 +76,22 @@
         />
       </div>
 
+      @if (!selectedRace()?.scheduledDate) {
+        <div class="modal-field modal-field--full">
+          <label for="goal-target-date">{{ 'GOALS.FIELD_TARGET_DATE_LABEL' | translate }}</label>
+          <input
+            id="goal-target-date"
+            name="targetDate"
+            type="date"
+            aria-describedby="goal-target-date-hint"
+            [(ngModel)]="form.targetDate"
+          />
+          <small id="goal-target-date-hint" class="ui-meta">{{
+            'GOALS.FIELD_TARGET_DATE_HINT' | translate
+          }}</small>
+        </div>
+      }
+
       <fieldset class="modal-field modal-field--full">
         <legend>{{ 'GOALS.FIELD_SPORT_LABEL' | translate }}</legend>
         <div class="sport-options">
