@@ -5,6 +5,7 @@ import {
   CountryFacet,
   PageResponse,
   Race,
+  RaceMapPin,
   RaceService,
   SportFacet,
 } from '../../../services/race.service';
@@ -26,6 +27,8 @@ export class RaceCatalogStore {
   readonly facetsLoaded = signal(false);
   readonly loading = signal(false);
   readonly gpxUploading = signal<Record<string, boolean>>({});
+  /** Every upcoming race with a location (all sports, all countries), for the map. */
+  readonly mapPins = signal<RaceMapPin[]>([]);
 
   private readonly page = signal<PageResponse<Race> | null>(null);
   private readonly pageIndex = signal(0);
@@ -44,6 +47,22 @@ export class RaceCatalogStore {
 
   find(id: string): Race | null {
     return this.cache()[id] ?? this.page()?.content.find((r) => r.id === id) ?? null;
+  }
+
+  loadMapPins(): void {
+    this.raceService
+      .getMapPins()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: (pins) => this.mapPins.set(pins) });
+  }
+
+  /** Makes a race available to {@link find} even when it is not on the browsed page. */
+  fetch(id: string): void {
+    if (this.find(id)) return;
+    this.raceService
+      .getRace(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: (race) => this.store(race) });
   }
 
   loadSportFacets(): void {

@@ -64,6 +64,8 @@ public class WebSearchRaceService {
             - description (String): 5-10 sentence description of the race, correctly structured/formatted.
             - website (String): Official website URL, null if unknown
             - scheduledDate (String): Next upcoming edition date in YYYY-MM-DD format, null if unknown
+            - latitude (Double): Latitude of the start location (WGS84, 4 decimals), null if unknown
+            - longitude (Double): Longitude of the start location (WGS84, 4 decimals), null if unknown
 
             After searching, return ONLY the JSON. No markdown fences, no explanation.
             If you cannot find reliable information for a field, set it to null.
