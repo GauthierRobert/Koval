@@ -49,21 +49,27 @@
 
   @if (allTags.length > 0) {
     <div class="tag-filters">
-      <span
+      <button
+        type="button"
         class="tag-filter-chip"
         data-testid="tag-filter-all"
         [class.active]="!activeTagFilter && !activeClubFilter"
+        [attr.aria-pressed]="!activeTagFilter && !activeClubFilter"
         (click)="clearFilters.emit()"
-        >{{ 'COACH_DASHBOARD.ALL_FILTER' | translate: { count: totalAthleteCount } }}</span
       >
+        {{ 'COACH_DASHBOARD.ALL_FILTER' | translate: { count: totalAthleteCount } }}
+      </button>
       @for (tag of allTags; track trackTagByName(tag)) {
-        <span
+        <button
+          type="button"
           class="tag-filter-chip"
           data-testid="tag-filter-chip"
           [class.active]="activeTagFilter === tag.name"
+          [attr.aria-pressed]="activeTagFilter === tag.name"
           (click)="toggleTagFilter.emit(tag.name)"
-          >{{ tag.name }} ({{ getTagCount(tag.name) }})</span
         >
+          {{ tag.name }} ({{ getTagCount(tag.name) }})
+        </button>
       }
     </div>
   }
@@ -73,13 +79,15 @@
       <div class="filter-section-label">{{ 'COACH_DASHBOARD.CLUBS_FILTER_LABEL' | translate }}</div>
       <div class="tag-filters">
         @for (entry of clubRoles; track entry) {
-          <span
+          <button
+            type="button"
             class="tag-filter-chip"
             [class.active]="activeClubFilter === entry.clubName"
+            [attr.aria-pressed]="activeClubFilter === entry.clubName"
             (click)="toggleClubFilter.emit(entry.clubName)"
           >
             {{ entry.clubName }} ({{ getClubCount(entry.clubName) }})
-          </span>
+          </button>
         }
       </div>
     </div>
@@ -100,7 +108,11 @@
           data-testid="athlete-row"
           [class.selected]="selectedAthlete?.id === athlete.id"
           [class.multi-selected]="isSelected(athlete.id)"
+          role="button"
+          tabindex="0"
           (click)="onAthleteRowClick(athlete)"
+          (keydown.enter)="onAthleteRowClick(athlete)"
+          (keydown.space)="$event.preventDefault(); onAthleteRowClick(athlete)"
         >
           @if (multiSelectMode) {
             <input
@@ -115,7 +127,7 @@
             <div class="info-header">
               <span class="name-stack">
                 <span class="name">{{ athlete.displayName }}</span>
-                @if (athlete.alias) {
+                @if (athlete.alias && athlete.alias !== athlete.displayName) {
                   <span class="alias">{{ athlete.alias }}</span>
                 }
               </span>
@@ -148,12 +160,6 @@
                   >{{ 'COACH_DASHBOARD.CHIP_FORM' | translate }} {{ m.tsb > 0 ? '+' : ''
                   }}{{ m.tsb | number: '1.0-0' }}</span
                 >
-              </div>
-            } @else {
-              <div class="mini-metrics">
-                <span class="chip fitness">{{ 'COACH_DASHBOARD.CHIP_FITNESS' | translate }} —</span>
-                <span class="chip fatigue">{{ 'COACH_DASHBOARD.CHIP_FATIGUE' | translate }} —</span>
-                <span class="chip form">{{ 'COACH_DASHBOARD.CHIP_FORM' | translate }} —</span>
               </div>
             }
           </div>

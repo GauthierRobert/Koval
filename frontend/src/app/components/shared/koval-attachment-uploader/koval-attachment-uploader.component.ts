@@ -178,7 +178,7 @@ const DEFAULT_ACCEPT =
       .kau-size {
         color: var(--text-muted);
         font-family: monospace;
-        font-size: 9px;
+        font-size: 10px;
         flex-shrink: 0;
       }
       .kau-status {

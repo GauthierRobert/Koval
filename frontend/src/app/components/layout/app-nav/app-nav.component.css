@@ -557,6 +557,15 @@
     transform: translateX(0);
   }
 
+  /* Touch targets in the drawer: group toggles and club links are tapped, not clicked. */
+  .nav-group-label {
+    min-height: 36px;
+  }
+
+  .club-item {
+    height: 40px;
+  }
+
   /* The drawer always renders expanded. */
   .sidenav.is-collapsed :is(.brand-name, .nav-label, .search-label, .user-meta, .user-chevron) {
     display: revert;

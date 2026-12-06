@@ -114,6 +114,13 @@
   }
 }
 
+// Touch screens: a 30px segment is too small to hit reliably.
+@media (pointer: coarse) {
+  .ui-seg__btn {
+    min-height: 36px;
+  }
+}
+
 // ── Section heading with optional actions ──────────────────────
 .ui-head {
   display: flex;

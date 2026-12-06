@@ -215,3 +215,16 @@
     padding: var(--space-sm);
   }
 }
+
+/* Touch screens: a one-line text link needs a taller hit area. */
+@media (pointer: coarse) {
+  .rc-link {
+    position: relative;
+  }
+
+  .rc-link::after {
+    content: '';
+    position: absolute;
+    inset: -12px -6px;
+  }
+}

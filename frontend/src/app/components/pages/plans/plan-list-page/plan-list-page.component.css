@@ -312,7 +312,7 @@
 
 /* ── Status badges (with dot indicator) ──────────────── */
 .status-badge {
-  font-size: 9px;
+  font-size: 10px;
   font-weight: var(--weight-extrabold);
   text-transform: uppercase;
   letter-spacing: var(--tracking-widest);

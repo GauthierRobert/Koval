@@ -86,3 +86,16 @@
     transform: scale(1);
   }
 }
+
+/* Touch screens: the button stays small but its hit area grows to about 40px. */
+@media (pointer: coarse) {
+  .fav-btn {
+    position: relative;
+  }
+
+  .fav-btn::after {
+    content: '';
+    position: absolute;
+    inset: -8px;
+  }
+}
