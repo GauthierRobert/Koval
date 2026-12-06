@@ -19,6 +19,14 @@ import {
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '../../../../services/auth.service';
 import { GameAudio } from './audio/game-audio';
+import {
+  loadCookieTotal,
+  newlyUnlocked,
+  nextOutfit,
+  OutfitId,
+  saveCookieTotal,
+  unlockedOutfits,
+} from './engine/cookie-jar';
 import { GameNarrator } from './engine/game-narrator';
 import { GameSession, HudSnapshot, SessionTick } from './engine/game-session';
 import { loadPreferences, savePreferences } from './game-preferences';
@@ -99,6 +107,9 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
   heading = 0;
   readonly narrator = new GameNarrator();
   readonly view = new SceneHost(() => this.cdr.markForCheck());
+  /** Lifetime cookies (all rides), and the outfits they unlocked for grandma. */
+  jarTotal = loadCookieTotal();
+  outfits: OutfitId[] = unlockedOutfits(this.jarTotal);
 
   private session?: GameSession;
   private readonly audio = new GameAudio();
@@ -223,6 +234,7 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
       this.prefs.camera,
       level,
       this.prefs.autoLevel,
+      this.outfits,
     );
   }
 
@@ -277,6 +289,7 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
   /** Sounds, quotes and toasts for what just happened in the race. */
   private react(tick: SessionTick, session: GameSession): void {
     const t = tick.race.rideSeconds;
+    this.playGames(tick, t);
     if (tick.race.justRegrouped) {
       this.audio.bell();
       this.narrator.regrouped(t);
@@ -293,6 +306,41 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
     if (boosting && !this.wasBoosting) this.audio.rocket();
     this.wasBoosting = boosting;
     this.narrator.update(t, tick.race.mood, session.track.gradientAt(tick.race.riderDist));
+  }
+
+  /** Grandma's attacks and the cookies: sounds, quotes, the jar and unlocked outfits. */
+  private playGames(tick: SessionTick, t: number): void {
+    const play = tick.play;
+    if (play.attackStarted) {
+      this.audio.attack();
+      this.narrator.attackStarted(t);
+    }
+    if (play.attackCaught) {
+      this.audio.fanfare();
+      this.narrator.attackCaught(t);
+    }
+    if (play.attackEscaped) this.narrator.attackEscaped(t);
+    if (play.cookiesSnatched > 0) this.narrator.cookieSnatched(t);
+    if (play.cookiesCollected > 0) {
+      if (!play.attackCaught) this.audio.cookie();
+      const before = this.jarTotal;
+      this.jarTotal += play.cookiesCollected;
+      saveCookieTotal(this.jarTotal);
+      const unlocked = newlyUnlocked(before, this.jarTotal);
+      if (unlocked.length) {
+        this.outfits = unlockedOutfits(this.jarTotal);
+        this.view.setOutfits(this.outfits);
+        const last = unlocked[unlocked.length - 1];
+        this.audio.fanfare();
+        this.narrator.outfitUnlocked(last.icon, outfitToastKey(last.id), t);
+      }
+    }
+  }
+
+  /** Cookies still needed for grandma's next outfit (null when she has them all). */
+  get cookiesToNextOutfit(): number | null {
+    const next = nextOutfit(this.jarTotal);
+    return next ? next.cookies - this.jarTotal : null;
   }
 
   private refreshHud(): void {
@@ -319,4 +367,8 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
     el.style.visibility = 'visible';
     el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, calc(-100% - 8px))`;
   }
+}
+
+function outfitToastKey(id: OutfitId): string {
+  return 'GRANDMA_GAME.TOAST_OUTFIT_' + id.replace(/[A-Z]/g, (c) => '_' + c).toUpperCase();
 }

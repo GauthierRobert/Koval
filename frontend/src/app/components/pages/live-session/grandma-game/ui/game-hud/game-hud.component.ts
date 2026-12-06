@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { HudSnapshot } from '../../engine/game-session';
+import { ATTACK_GAP_M, CAUGHT_GAP_M } from '../../engine/grandma-attack';
 import { MAX_LEAD } from '../../engine/grandma-race';
 import { formatTimeMS } from '../../../../../shared/format/format.utils';
 
@@ -34,6 +35,8 @@ export class GameHudComponent {
   @Input() cadence = 0;
   @Input() heartRate = 0;
   @Input() toast: GameToast | null = null;
+  /** Cookies still needed for grandma's next outfit (null: she has them all). */
+  @Input() cookiesToNext: number | null = null;
 
   readonly bandStart = (0.95 / GAUGE_SPAN) * 100;
   readonly bandWidth = ((1.15 - 0.95) / GAUGE_SPAN) * 100;
@@ -52,6 +55,17 @@ export class GameHudComponent {
   get togetherShare(): number {
     if (this.hud.rideSeconds < 1) return 100;
     return Math.round((this.hud.togetherSeconds / this.hud.rideSeconds) * 100);
+  }
+
+  get attackTimeLeft(): string {
+    return formatTimeMS(Math.ceil(this.hud.attack.timeLeft));
+  }
+
+  /** How much of the attack gap is closed, for the banner's progress bar. */
+  get attackClosedPct(): number {
+    if (this.hud.attack.phase !== 'chase') return 0;
+    const closed = 1 - (this.hud.attack.gap - CAUGHT_GAP_M) / (ATTACK_GAP_M - CAUGHT_GAP_M);
+    return Math.round(Math.min(1, Math.max(0, closed)) * 100);
   }
 
   get leadMetres(): number {

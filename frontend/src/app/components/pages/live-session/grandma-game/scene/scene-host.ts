@@ -9,6 +9,7 @@ import {
   QualityPreference,
   supportsWebGL2,
 } from './quality';
+import type { OutfitId } from '../engine/cookie-jar';
 import { RouteTrack } from '../engine/route-track';
 import { RouteMap } from '../maps/map-types';
 
@@ -31,6 +32,7 @@ export class SceneHost {
   private resizeObserver?: ResizeObserver;
   private readonly governor = new FpsGovernor();
   private contextLosses = 0;
+  private outfits: readonly OutfitId[] = [];
   private disposed = false;
   private build = 0;
 
@@ -45,7 +47,9 @@ export class SceneHost {
     camera: CameraMode,
     level?: QualityLevel,
     autoCeiling?: QualityLevel,
+    outfits: readonly OutfitId[] = this.outfits,
   ): Promise<void> {
+    this.outfits = outfits;
     this.teardown();
     this.stage = stage;
     if (!this.show3d) return;
@@ -60,6 +64,7 @@ export class SceneHost {
         this.onContextLost(map, track, preference, camera),
       );
       this.scene.setCameraMode(camera);
+      this.scene.setOutfits(this.outfits);
       this.activeQuality = quality;
       this.governor.reset(QUALITY[quality].minRenderScale);
       this.resizeObserver = new ResizeObserver(() =>
@@ -95,6 +100,11 @@ export class SceneHost {
 
   grandmaHeadOnScreen(): { x: number; y: number } | null {
     return this.scene?.grandmaHeadOnScreen() ?? null;
+  }
+
+  setOutfits(outfits: readonly OutfitId[]): void {
+    this.outfits = outfits;
+    this.scene?.setOutfits(outfits);
   }
 
   setCamera(mode: CameraMode): void {

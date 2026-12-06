@@ -48,6 +48,31 @@
   </div>
 </section>
 
+@if (hud.attack.phase !== 'idle') {
+  <div class="attack" role="status" [attr.data-phase]="hud.attack.phase">
+    <span class="attack-icon" aria-hidden="true">🚀</span>
+    <div class="attack-body">
+      <span class="attack-title">
+        {{
+          (hud.attack.phase === 'sprint'
+            ? 'GRANDMA_GAME.ATTACK_SPRINT'
+            : 'GRANDMA_GAME.ATTACK_CHASE'
+          ) | translate
+        }}
+      </span>
+      <span class="attack-track" aria-hidden="true">
+        <span class="attack-fill" [style.width.%]="attackClosedPct"></span>
+      </span>
+    </div>
+    <span class="attack-gap">
+      {{ 'GRANDMA_GAME.ATTACK_GAP' | translate: { gap: (hud.attack.gap | number: '1.0-0') } }}
+      @if (hud.attack.phase === 'chase') {
+        <small>{{ attackTimeLeft }}</small>
+      }
+    </span>
+  </div>
+}
+
 @if (toast) {
   <div class="toast" role="status" aria-live="polite">
     <span class="toast-icon" aria-hidden="true">{{ toast.icon }}</span>
@@ -77,5 +102,17 @@
     <small>{{ 'GRANDMA_GAME.LABEL_TOGETHER' | translate }}</small>
     <b>{{ togetherTime }}</b>
     <span class="together-share">{{ togetherShare }} %</span>
+  </div>
+  <div
+    class="cookies"
+    [title]="
+      cookiesToNext === null
+        ? ('GRANDMA_GAME.COOKIES_ALL' | translate)
+        : ('GRANDMA_GAME.COOKIES_NEXT' | translate: { left: cookiesToNext })
+    "
+  >
+    <span class="cookie-icon" aria-hidden="true">🍪</span>
+    <b class="cookie-count">{{ hud.cookies }}</b>
+    <small>{{ 'GRANDMA_GAME.LABEL_COOKIES' | translate }}</small>
   </div>
 </section>

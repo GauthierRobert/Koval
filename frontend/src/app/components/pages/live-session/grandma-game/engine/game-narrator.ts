@@ -32,6 +32,8 @@ const QUOTE_ROTATE_S = 7;
 const TOAST_S = 4.5;
 /** Every n-th rotation she quotes (and mangles) a cult movie. */
 const MOVIE_EVERY = 3;
+/** Quiet time between two "that cookie was yours" remarks. */
+const SNATCH_QUIET_S = 30;
 
 const eventKey = (kind: EventKind) => kind.replace(/[A-Z]/g, (c) => '_' + c).toUpperCase();
 
@@ -45,6 +47,7 @@ export class GameNarrator {
   private lastMood: GrandmaMood = 'together';
   private rotations = 0;
   private nextToastId = 1;
+  private snatchQuietUntil = 0;
 
   constructor(random: () => number = Math.random) {
     this.bag = new QuoteBag(random);
@@ -88,6 +91,33 @@ export class GameNarrator {
   newInterval(now: number): void {
     this.say('GRANDMA_GAME.QUOTE_INTERVAL', now, 4);
     this.show('⏱️', 'GRANDMA_GAME.TOAST_NEW_INTERVAL', now);
+  }
+
+  attackStarted(now: number): void {
+    this.say('GRANDMA_GAME.QUOTE_ATTACK', now, 7);
+    this.show('🚀', 'GRANDMA_GAME.TOAST_ATTACK', now);
+  }
+
+  attackCaught(now: number): void {
+    this.say('GRANDMA_GAME.QUOTE_ATTACK_CAUGHT', now, 6);
+    this.show('🏅', 'GRANDMA_GAME.TOAST_ATTACK_CAUGHT', now);
+  }
+
+  attackEscaped(now: number): void {
+    this.say('GRANDMA_GAME.QUOTE_ATTACK_ESCAPED', now, 6);
+    this.show('💨', 'GRANDMA_GAME.TOAST_ATTACK_ESCAPED', now);
+  }
+
+  /** She eats one of your cookies: said at most every half minute, never over a toast. */
+  cookieSnatched(now: number): void {
+    if (now < this.snatchQuietUntil || now < this.overrideUntil) return;
+    this.snatchQuietUntil = now + SNATCH_QUIET_S;
+    this.say('GRANDMA_GAME.QUOTE_COOKIE_SNATCHED', now, 5);
+  }
+
+  outfitUnlocked(icon: string, titleKey: string, now: number): void {
+    this.say('GRANDMA_GAME.QUOTE_OUTFIT', now, 6);
+    this.show(icon, titleKey, now);
   }
 
   welcome(now: number): void {

@@ -7,6 +7,7 @@
         (selectedIdChange)="selectRoute($event)"
         (ride)="startRide($event)"
         [canCancel]="true"
+        [jarTotal]="jarTotal"
         (back)="closeGame()"
       />
     }
@@ -39,6 +40,7 @@
           [cadence]="cadence"
           [heartRate]="heartRate"
           [toast]="narrator.toast"
+          [cookiesToNext]="cookiesToNextOutfit"
         />
 
         @if (view.show3d) {

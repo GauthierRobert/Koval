@@ -290,6 +290,107 @@ small {
   color: var(--text-muted);
 }
 
+/* ---- Cookies ------------------------------------------------------------ */
+
+.cookies {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-xs);
+  margin-top: var(--space-xs);
+  padding-top: var(--space-xs);
+  border-top: 1px solid var(--hud-edge);
+  pointer-events: auto;
+}
+
+.cookie-icon {
+  font-size: var(--text-md, 1rem);
+}
+
+.cookie-count {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 800;
+  color: var(--accent-color);
+}
+
+/* ---- Attack banner ------------------------------------------------------ */
+
+.attack {
+  position: absolute;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  width: min(380px, 46%);
+  padding: var(--space-xs) var(--space-md);
+  border-radius: var(--radius-pill, 999px);
+  background: color-mix(in srgb, var(--grandma-color) 26%, var(--bg-color) 74%);
+  border: 1px solid color-mix(in srgb, var(--grandma-color) 60%, transparent);
+  box-shadow:
+    var(--shadow-lg),
+    0 0 24px color-mix(in srgb, var(--grandma-color) 35%, transparent);
+  color: var(--text-color);
+  animation: drop-in 0.25s ease-out;
+}
+
+.attack[data-phase='sprint'] .attack-icon {
+  animation: shake 0.15s linear infinite;
+}
+
+.attack-icon {
+  font-size: var(--text-xl);
+}
+
+.attack-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.attack-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-sm);
+  font-weight: 800;
+}
+
+.attack-track {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--overlay-10);
+  overflow: hidden;
+}
+
+.attack-fill {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--grandma-color), var(--success-color));
+  transition: width 0.2s linear;
+}
+
+.attack-gap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+@keyframes shake {
+  50% {
+    transform: translate(1px, -1px) rotate(-6deg);
+  }
+}
+
 /* ---- Toast -------------------------------------------------------------- */
 
 .toast {
@@ -364,6 +465,12 @@ small {
   .together-share {
     display: none;
   }
+
+  .attack {
+    top: auto;
+    bottom: 104px;
+    width: min(340px, 70%);
+  }
 }
 
 @container game (max-width: 560px) {
@@ -381,8 +488,14 @@ small {
   }
 
   .proximity,
-  .stat-strip {
+  .stat-strip,
+  .cookies small {
     display: none;
+  }
+
+  .attack {
+    bottom: 150px;
+    width: calc(100% - 2 * var(--space-sm));
   }
 
   .toast {
@@ -431,7 +544,9 @@ small {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .toast {
+  .toast,
+  .attack,
+  .attack[data-phase='sprint'] .attack-icon {
     animation: none;
   }
 }

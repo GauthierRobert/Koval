@@ -1,10 +1,13 @@
 import * as THREE from 'three';
+import type { OutfitId } from '../engine/cookie-jar';
+import type { Cookie } from '../engine/cookie-trail';
 import { RaceState } from '../engine/grandma-race';
 import { ActiveEvent } from '../engine/race-events';
 import { emptySample, RouteTrack, TrackSample } from '../engine/route-track';
 import { RouteMap } from '../maps/map-types';
 import { Atmosphere } from './atmosphere';
 import { CameraMode } from './camera-modes';
+import { CookieProps } from './cookie-props';
 import { ActorContext, disposeActor, EventActor, spawnEventActor } from './event-props';
 import { GrassField } from './grass-field';
 import { LandmarkObject } from './landmarks';
@@ -13,6 +16,7 @@ import { PostFx } from './post-fx';
 import { QualitySettings } from './quality';
 import { GrandmaRig, RiderRig } from './rider-models';
 import { buildScenery, Scenery } from './scenery-builder';
+import { softShadow } from './surface-textures';
 import { TerrainField } from './terrain-field';
 import { buildWorld, TerrainColorer, World } from './world-builder';
 
@@ -27,6 +31,8 @@ export interface SceneFrame {
   cadence?: number;
   /** Rider's power over the target (1 = on target). */
   effort?: number;
+  /** Grandma's cookies on the road ahead. */
+  cookies?: readonly Cookie[];
 }
 
 /** Side by side, chatting distance: you on the right, grandma on the left. */
@@ -65,6 +71,7 @@ export class GrandmaScene {
   private readonly grandma = new GrandmaRig();
   private readonly riderHolder = new THREE.Group();
   private readonly grandmaHolder = new THREE.Group();
+  private readonly cookies = new CookieProps(softShadow());
   private readonly animated: LandmarkObject[];
   private readonly actors = new Map<number, { actor: EventActor; event: ActiveEvent }>();
   private readonly riderSample: TrackSample = emptySample();
@@ -148,13 +155,8 @@ export class GrandmaScene {
     this.grandmaHolder.add(this.grandma.root);
     this.riderHolder.rotation.order = 'YXZ';
     this.grandmaHolder.rotation.order = 'YXZ';
-    [this.rider.root, this.grandma.root].forEach((r) =>
-      r.traverse((o) => {
-        if (o instanceof THREE.Mesh && !(o.material as THREE.Material).transparent)
-          o.castShadow = quality.shadowMapSize > 0;
-      }),
-    );
-    this.scene.add(this.riderHolder, this.grandmaHolder, this.grandma.smoke);
+    [this.rider.root, this.grandma.root].forEach((r) => this.castShadows(r));
+    this.scene.add(this.riderHolder, this.grandmaHolder, this.grandma.smoke, this.cookies.group);
 
     if (quality.liteShading) {
       this.lite = new LiteShading();
@@ -164,6 +166,20 @@ export class GrandmaScene {
     }
     if (quality.postFx !== 'none')
       this.post = new PostFx(this.renderer, this.scene, this.camera, quality);
+  }
+
+  /** Dresses grandma in the outfits unlocked with cookies. */
+  setOutfits(outfits: readonly OutfitId[]): void {
+    this.grandma.setOutfits(outfits);
+    this.castShadows(this.grandma.root);
+    this.lite?.apply(this.grandma.root);
+  }
+
+  private castShadows(root: THREE.Object3D): void {
+    root.traverse((o) => {
+      if (o instanceof THREE.Mesh && !(o.material as THREE.Material).transparent)
+        o.castShadow = this.quality.shadowMapSize > 0;
+    });
   }
 
   setCameraMode(mode: CameraMode): void {
@@ -223,6 +239,13 @@ export class GrandmaScene {
       catInBasket: !active('cat'),
     });
 
+    this.cookies.update(
+      frame.cookies ?? [],
+      race,
+      this.time,
+      (obj, distance, lateral) => this.actorContext.place(obj, distance, lateral, 0, 0, true),
+      this.grandmaHolder.position,
+    );
     this.updateActors(dt, frame);
     this.animated.forEach((a) => a.animate?.(dt, this.time));
     const raining = active('rain');

@@ -63,4 +63,23 @@ describe('GameSession', () => {
     expect(Math.abs(a.distanceKm - b.distanceKm) / a.distanceKm).toBeLessThan(0.01);
     vi.restoreAllMocks();
   });
+
+  it('plays the attack and cookie games during a long ride on target', () => {
+    const session = new GameSession(findMap('polder'), 70);
+    const seen = { started: 0, caught: 0, cookies: 0, rockets: false };
+    for (let t = 0; t < 900; t += 0.25) {
+      const tick = session.advance(0.25, { powerW: 230, targetW: 230, paused: false });
+      seen.started += tick.play.attackStarted ? 1 : 0;
+      seen.caught += tick.play.attackCaught ? 1 : 0;
+      seen.cookies += tick.play.cookiesCollected;
+      seen.rockets ||= tick.race.rocket > 0;
+    }
+    expect(seen.started).toBeGreaterThan(0);
+    // Every finished attack was caught (the last one may still be on when the ride ends).
+    expect(seen.caught).toBeGreaterThanOrEqual(seen.started - 1);
+    expect(seen.caught).toBeGreaterThan(0);
+    expect(seen.rockets).toBe(true);
+    expect(session.snapshot().cookies).toBe(seen.cookies);
+    expect(seen.cookies).toBeGreaterThan(10);
+  });
 });
