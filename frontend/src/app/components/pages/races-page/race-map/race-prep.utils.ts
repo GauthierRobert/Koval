@@ -40,8 +40,14 @@ const BUILD_WEEKS: Record<DistanceCategory, BuildWeeks> = {
 /** Race of unknown distance: a middle-of-the-road build. */
 const DEFAULT_BUILD: BuildWeeks = [6, 12];
 
-/** A goal race wants this many quiet days on each side (taper before, recovery after). */
-export const GOAL_CLASH_DAYS = 14;
+/**
+ * Quiet days a goal wants on each side (taper before, recovery after), by priority. C goals are
+ * training races: racing near them is fine.
+ */
+export const GOAL_CLASH_DAYS: Record<MapGoal['priority'], number> = { A: 14, B: 7, C: 0 };
+
+/** A same-sport race this many days before an A goal is a classic tune-up (sharpening, rehearsal). */
+export const TUNE_UP_DAYS = { min: 21, max: 56 } as const;
 
 /** What the map needs to know about one of the athlete's goals. */
 export interface MapGoal {
@@ -50,10 +56,20 @@ export interface MapGoal {
   /** `YYYY-MM-DD`. */
   date: string;
   priority: 'A' | 'B' | 'C';
+  /** Goal sport (same vocabulary as race sports), for tune-up suggestions. */
+  sport?: string;
+  /** Distance of the goal's race, when known: a tune-up must be a shorter build. */
+  distanceCategory?: DistanceCategory;
 }
 
 /** Another goal too close to a race: `days` < 0 means the race comes before the goal. */
 export interface GoalClash {
+  goal: MapGoal;
+  days: number;
+}
+
+/** An A goal a race prepares for: `days` before it. */
+export interface TuneUp {
   goal: MapGoal;
   days: number;
 }
@@ -64,11 +80,26 @@ export interface RaceMapMarker extends RaceMapPin {
   weeksOut: number;
   /** Typical build length for the race's distance. */
   buildWeeks: number;
+  /** Prep window; a tune-up is `ready` since the goal's build covers it. */
   prep: PrepStatus;
   /** Priority when the race is one of the athlete's goals. */
   goalPriority?: 'A' | 'B' | 'C';
   clash?: GoalClash;
+  /** Set when the race is a good tune-up for an A goal (never together with a clash). */
+  tuneUp?: TuneUp;
 }
+
+/** The race fields the training view reads: shared by map pins and full races. */
+export type AssessableRace = Pick<
+  RaceMapPin,
+  'id' | 'sport' | 'scheduledDate' | 'distanceCategory'
+>;
+
+/** How a race fits the athlete's season. */
+export type RaceAssessment = Pick<
+  RaceMapMarker,
+  'weeksOut' | 'buildWeeks' | 'prep' | 'goalPriority' | 'clash' | 'tuneUp'
+>;
 
 const DAY_MS = 86_400_000;
 
@@ -90,7 +121,7 @@ export function prepStatus(weeksOut: number, category?: DistanceCategory): PrepS
   return weeksOut >= typical ? 'ready' : weeksOut >= short ? 'tight' : 'late';
 }
 
-/** The nearest other goal within {@link GOAL_CLASH_DAYS} of the race, if any. */
+/** The nearest other goal whose quiet window ({@link GOAL_CLASH_DAYS}) holds the race, if any. */
 export function goalClash(
   pin: Pick<RaceMapPin, 'id' | 'scheduledDate'>,
   goals: MapGoal[],
@@ -99,9 +130,10 @@ export function goalClash(
   const day = dayIndex(pin.scheduledDate);
   let best: GoalClash | undefined;
   for (const goal of goals) {
-    if (goal.raceId === pin.id) continue;
+    const window = GOAL_CLASH_DAYS[goal.priority];
+    if (goal.raceId === pin.id || window === 0) continue;
     const days = day - dayIndex(goal.date);
-    if (Math.abs(days) > GOAL_CLASH_DAYS) continue;
+    if (Math.abs(days) > window) continue;
     const better =
       !best ||
       Math.abs(days) < Math.abs(best.days) ||
@@ -111,24 +143,66 @@ export function goalClash(
   return best;
 }
 
+/**
+ * The nearest A goal of the same sport the race falls 3 to 8 weeks before, when the race is a
+ * shorter build than the goal (or the goal's distance is unknown).
+ */
+export function tuneUpFor(race: AssessableRace, goals: MapGoal[]): TuneUp | undefined {
+  if (!race.scheduledDate || !race.sport) return undefined;
+  const sport = race.sport.toUpperCase();
+  const day = dayIndex(race.scheduledDate);
+  let best: TuneUp | undefined;
+  for (const goal of goals) {
+    if (goal.priority !== 'A' || goal.raceId === race.id || goal.sport?.toUpperCase() !== sport) {
+      continue;
+    }
+    const days = dayIndex(goal.date) - day;
+    if (days < TUNE_UP_DAYS.min || days > TUNE_UP_DAYS.max) continue;
+    if (
+      goal.distanceCategory &&
+      buildWeeks(race.distanceCategory)[1] >= buildWeeks(goal.distanceCategory)[1]
+    ) {
+      continue;
+    }
+    if (!best || days < best.days) best = { goal, days };
+  }
+  return best;
+}
+
+/** How a dated race fits the athlete's season from today; null when it has no date. */
+export function assessRace(
+  race: AssessableRace,
+  goals: MapGoal[],
+  now = new Date(),
+): RaceAssessment | null {
+  if (!race.scheduledDate) return null;
+  const weeksOut = Math.max(0, Math.floor((dayIndex(race.scheduledDate) - todayIndex(now)) / 7));
+  const goalPriority = goals.find((g) => g.raceId === race.id)?.priority;
+  const clash = goalClash(race, goals);
+  const tuneUp = goalPriority || clash ? undefined : tuneUpFor(race, goals);
+  return {
+    weeksOut,
+    buildWeeks: buildWeeks(race.distanceCategory)[1],
+    prep: tuneUp ? 'ready' : prepStatus(weeksOut, race.distanceCategory),
+    goalPriority,
+    clash,
+    tuneUp,
+  };
+}
+
 /** Adds the training view to every pin that has a date (pins without one cannot be placed in time). */
 export function toMarkers(pins: RaceMapPin[], goals: MapGoal[], now = new Date()): RaceMapMarker[] {
-  const today = todayIndex(now);
-  const goalByRace = new Map(goals.filter((g) => g.raceId).map((g) => [g.raceId!, g]));
   const markers: RaceMapMarker[] = [];
   for (const pin of pins) {
-    if (!pin.scheduledDate) continue;
-    const weeksOut = Math.max(0, Math.floor((dayIndex(pin.scheduledDate) - today) / 7));
-    markers.push({
-      ...pin,
-      weeksOut,
-      buildWeeks: buildWeeks(pin.distanceCategory)[1],
-      prep: prepStatus(weeksOut, pin.distanceCategory),
-      goalPriority: goalByRace.get(pin.id)?.priority,
-      clash: goalClash(pin, goals),
-    });
+    const assessment = assessRace(pin, goals, now);
+    if (assessment) markers.push({ ...pin, ...assessment });
   }
   return markers;
+}
+
+/** Whether an athlete can still get ready for the race: not too soon, or one of their goals. */
+export function isPreparable(a: RaceAssessment | null): boolean {
+  return !!a && (a.prep !== 'late' || !!a.goalPriority);
 }
 
 /** One month of the season strip. */

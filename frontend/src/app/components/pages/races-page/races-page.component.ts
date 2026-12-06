@@ -33,7 +33,14 @@ import { RaceCatalogStore } from './race-catalog.store';
 import { RaceCatalogToolbarComponent } from './race-catalog-toolbar/race-catalog-toolbar.component';
 import { RaceFiltersComponent } from './race-filters/race-filters.component';
 import { RaceMapComponent } from './race-map/race-map.component';
-import { MapGoal, RaceMapMarker, seasonMonths, toMarkers } from './race-map/race-prep.utils';
+import {
+  assessRace,
+  isPreparable,
+  MapGoal,
+  RaceMapMarker,
+  seasonMonths,
+  toMarkers,
+} from './race-map/race-prep.utils';
 import { RaceSeasonStripComponent } from './race-season-strip/race-season-strip.component';
 import { RaceResultsComponent } from './race-results/race-results.component';
 import { GpxEvent, RaceDetailComponent } from './race-detail/race-detail.component';
@@ -92,6 +99,8 @@ export class RacesPageComponent implements OnInit {
   readonly verifiedFilter = signal<VerifiedFilter>('all');
   /** Month picked on the season strip (`YYYY-MM`): narrows the map and the list. */
   readonly month = signal<string | null>(null);
+  /** Hide races too soon to train for (goals always stay): map, season strip and list. */
+  readonly preparableOnly = signal(false);
 
   // ── UI state ──
   readonly selectedRaceId = signal<string | null>(null);
@@ -108,13 +117,17 @@ export class RacesPageComponent implements OnInit {
     { initialValue: new Set<string>() },
   );
 
-  /** The athlete's dated goals, for the map's goal flags and clash warnings. */
+  /** The athlete's dated goals, for the map's goal flags, clash warnings and tune-ups. */
   private readonly mapGoals: Signal<MapGoal[]> = toSignal(
     this.raceGoalService.goals$.pipe(
       map((goals) =>
         goals.flatMap((g) => {
           const date = goalDate(g);
-          return date ? [{ raceId: g.raceId, title: g.title, date, priority: g.priority }] : [];
+          if (!date) return [];
+          const { raceId, title, priority, sport } = g;
+          return [
+            { raceId, title, date, priority, sport, distanceCategory: g.race?.distanceCategory },
+          ];
         }),
       ),
     ),
@@ -143,8 +156,11 @@ export class RacesPageComponent implements OnInit {
   /** Chronological: the next race first, so the list reads like a season calendar. */
   readonly filteredRaces = computed<Race[]>(() => {
     const month = this.month();
+    const goals = this.mapGoals();
+    const preparableOnly = this.preparableOnly();
     return applyRaceFilters(this.catalog.races(), this.criteria())
       .filter((r) => !month || r.scheduledDate?.startsWith(month))
+      .filter((r) => !preparableOnly || isPreparable(assessRace(r, goals)))
       .sort(byDateThenTitle);
   });
 
@@ -152,12 +168,13 @@ export class RacesPageComponent implements OnInit {
    * The selected sport in every country, with the list's filters (no request per change), seen
    * through the athlete's training: prep window from today, goals, clashes with goals.
    */
-  private readonly seasonMarkers = computed<RaceMapMarker[]>(() =>
-    toMarkers(
+  private readonly seasonMarkers = computed<RaceMapMarker[]>(() => {
+    const markers = toMarkers(
       pinsForSport(this.catalog.mapPins(), this.catalog.selectedSport(), this.criteria()),
       this.mapGoals(),
-    ),
-  );
+    );
+    return this.preparableOnly() ? markers.filter(isPreparable) : markers;
+  });
 
   readonly seasonMonths = computed(() => seasonMonths(this.seasonMarkers(), this.mapGoals()));
 
@@ -214,6 +231,7 @@ export class RacesPageComponent implements OnInit {
     this.datePreset.set('12m');
     this.verifiedFilter.set('all');
     this.month.set(null);
+    this.preparableOnly.set(false);
   }
 
   /** A pin was clicked: open that race, and browse its country so the list shows it too. */

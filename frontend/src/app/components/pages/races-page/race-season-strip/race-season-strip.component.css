@@ -76,9 +76,80 @@
   background: transparent;
 }
 
+.season__key--tuneup {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--info-color);
+  background: transparent;
+}
+
 .season__key--tbc {
   border: 2px solid var(--text-muted);
   background: transparent;
+}
+
+/* "Only races I can prepare for": a small switch, the strip's one filter. */
+.season__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-xs) var(--space-sm);
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.season__toggle:hover {
+  background: var(--overlay-5);
+  color: var(--text-color);
+}
+
+.season__toggle:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 1px;
+}
+
+.season__toggle.is-on {
+  border-color: color-mix(in srgb, var(--success-color) 40%, transparent);
+  background: color-mix(in srgb, var(--success-color) 12%, transparent);
+  color: var(--text-color);
+}
+
+.season__switch {
+  position: relative;
+  width: 22px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--overlay-20);
+  transition: background 0.15s ease;
+}
+
+.season__switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-color);
+  transition: transform 0.15s ease;
+}
+
+.season__toggle.is-on .season__switch {
+  background: var(--success-color);
+}
+
+.season__toggle.is-on .season__switch::after {
+  transform: translateX(10px);
 }
 
 /* ── Bars ── */

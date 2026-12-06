@@ -45,7 +45,9 @@
       <app-race-season-strip
         [months]="seasonMonths()"
         [selected]="month()"
+        [preparableOnly]="preparableOnly()"
         (selectedChange)="month.set($event)"
+        (preparableOnlyChange)="preparableOnly.set($event)"
       />
     }
 
@@ -55,7 +57,7 @@
         [loading]="(catalog.loading() || !catalog.facetsLoaded()) && !filteredRaces().length"
         [selectedId]="compact() ? null : selectedRaceId()"
         [goalRaceIds]="goalRaceIds()"
-        [canReset]="filterCount() > 0 || !!searchQuery() || !!month()"
+        [canReset]="filterCount() > 0 || !!searchQuery() || !!month() || preparableOnly()"
         [hasMore]="catalog.hasMore()"
         (pick)="selectRace($event)"
         (resetFilters)="resetFilters(); searchQuery.set('')"

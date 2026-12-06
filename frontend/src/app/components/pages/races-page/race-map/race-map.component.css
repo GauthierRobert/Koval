@@ -83,14 +83,14 @@ app-race-map {
   border-color: var(--surface-color);
 }
 
-/* Too close to a goal: the pin keeps its size, a dashed ring around it says "clash". */
-.race-map .race-map__pin--clash {
+/* Ringed pins (clash or tune-up) keep the dot's size; the ring is drawn around it. */
+.race-map .race-map__pin--ringed {
   border-width: 0;
   background: transparent;
   box-shadow: none;
 }
 
-.race-map .race-map__pin--clash::after {
+.race-map .race-map__pin--ringed::after {
   content: '';
   position: absolute;
   inset: 4px;
@@ -101,16 +101,21 @@ app-race-map {
   box-shadow: var(--shadow-sm);
 }
 
-.race-map .race-map__pin--clash.race-map__pin--confirmed::after {
+.race-map .race-map__pin--ringed.race-map__pin--confirmed::after {
   border-color: var(--surface-color);
   background: var(--pin);
 }
 
-.race-map .race-map__clash-ring {
+.race-map .race-map__ring {
   position: absolute;
   inset: 0;
   border: 2px dashed var(--danger-color);
   border-radius: 50%;
+}
+
+.race-map .race-map__ring--tuneup {
+  border: 2px solid var(--info-color);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--info-color) 20%, transparent);
 }
 
 .race-map .race-map__pin:hover,
@@ -213,13 +218,14 @@ app-race-map {
   padding: var(--space-xs) var(--space-sm);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-sm);
-  background: var(--surface-elevated);
+  /* Solid: --surface-elevated is translucent and the map would show through the text. */
+  background: var(--surface-color);
   box-shadow: var(--shadow-md);
   color: var(--text-color);
 }
 
 .race-map .leaflet-tooltip-top::before {
-  border-top-color: var(--surface-elevated);
+  border-top-color: var(--surface-color);
 }
 
 .race-map__tip-title {
@@ -248,6 +254,12 @@ app-race-map {
 
 .race-map__tip-prep--late {
   color: var(--text-muted);
+}
+
+.race-map__tip-tuneup {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--info-color);
 }
 
 .race-map__tip-clash {

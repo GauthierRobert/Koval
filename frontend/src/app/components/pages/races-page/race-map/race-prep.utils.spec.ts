@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { RaceMapPin } from '../../../../services/race.service';
 import {
+  assessRace,
   goalClash,
+  isPreparable,
   MapGoal,
   prepShares,
   prepStatus,
   seasonMonths,
   toMarkers,
+  tuneUpFor,
 } from './race-prep.utils';
 
 const NOW = new Date(2027, 0, 10); // Sunday 10 January 2027
@@ -44,11 +47,18 @@ describe('goalClash', () => {
   const goals: MapGoal[] = [
     { raceId: 'g1', title: 'Nice', date: '2027-06-27', priority: 'A' },
     { title: 'Club 10k', date: '2027-06-20', priority: 'C' },
+    { title: 'Half', date: '2027-09-12', priority: 'B' },
   ];
 
-  it('finds the nearest goal within two weeks, before or after', () => {
-    expect(goalClash(pin('x', '2027-06-17'), goals)).toEqual({ goal: goals[1], days: -3 });
+  it('finds a race within two weeks of an A goal, before or after', () => {
+    expect(goalClash(pin('x', '2027-06-17'), goals)).toEqual({ goal: goals[0], days: -10 });
     expect(goalClash(pin('x', '2027-07-04'), goals)).toEqual({ goal: goals[0], days: 7 });
+  });
+
+  it('gives B goals one week and never flags C goals (training races)', () => {
+    expect(goalClash(pin('x', '2027-09-06'), goals)).toEqual({ goal: goals[2], days: -6 });
+    expect(goalClash(pin('x', '2027-09-03'), goals)).toBeUndefined();
+    expect(goalClash(pin('x', '2027-06-20'), [goals[1]])).toBeUndefined();
   });
 
   it('ignores goals further away and the race that is itself the goal', () => {
@@ -58,10 +68,55 @@ describe('goalClash', () => {
 
   it('prefers the higher priority when two goals are as close', () => {
     const tie: MapGoal[] = [
-      { title: 'C race', date: '2027-03-01', priority: 'C' },
+      { title: 'B race', date: '2027-03-01', priority: 'B' },
       { title: 'A race', date: '2027-03-11', priority: 'A' },
     ];
     expect(goalClash(pin('x', '2027-03-06'), tie)?.goal.title).toBe('A race');
+  });
+});
+
+describe('tuneUpFor / assessRace', () => {
+  const ironman: MapGoal = {
+    raceId: 'im',
+    title: 'Ironman',
+    date: '2027-07-04',
+    priority: 'A',
+    sport: 'TRIATHLON',
+    distanceCategory: 'TRI_IRONMAN',
+  };
+  const tri = (id: string, date: string, distanceCategory: RaceMapPin['distanceCategory']) =>
+    pin(id, date, { sport: 'TRIATHLON', distanceCategory });
+
+  it('suggests a shorter same-sport race 3 to 8 weeks before an A goal', () => {
+    expect(tuneUpFor(tri('x', '2027-06-06', 'TRI_HALF'), [ironman])).toEqual({
+      goal: ironman,
+      days: 28,
+    });
+    expect(tuneUpFor(tri('x', '2027-06-20', 'TRI_HALF'), [ironman])).toBeUndefined();
+    expect(tuneUpFor(tri('x', '2027-04-25', 'TRI_HALF'), [ironman])).toBeUndefined();
+    expect(tuneUpFor(tri('x', '2027-06-06', 'TRI_ULTRA'), [ironman])).toBeUndefined();
+    expect(tuneUpFor(pin('x', '2027-06-06'), [ironman])).toBeUndefined();
+    expect(tuneUpFor(tri('x', '2027-06-06', 'TRI_HALF'), [{ ...ironman, priority: 'B' }])).toBe(
+      undefined,
+    );
+  });
+
+  it('counts a tune-up as preparable even when its own build would not fit', () => {
+    const now = new Date(2027, 4, 10); // 10 May 2027: 4 weeks to the half
+    const half = tri('x', '2027-06-06', 'TRI_HALF');
+    expect(assessRace(half, [], now)).toMatchObject({ prep: 'late' });
+    expect(isPreparable(assessRace(half, [], now))).toBe(false);
+    const withGoal = assessRace(half, [ironman], now);
+    expect(withGoal).toMatchObject({ prep: 'ready', tuneUp: { days: 28 } });
+    expect(isPreparable(withGoal)).toBe(true);
+  });
+
+  it('keeps goals preparable and undated races out', () => {
+    const now = new Date(2027, 5, 28);
+    expect(isPreparable(assessRace(tri('im', '2027-07-04', 'TRI_IRONMAN'), [ironman], now))).toBe(
+      true,
+    );
+    expect(assessRace(pin('x', undefined as unknown as string), [], now)).toBeNull();
   });
 });
 

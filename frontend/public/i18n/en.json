@@ -2928,7 +2928,12 @@
     "SEASON_TITLE": "Your season",
     "SEASON_PICK": "Show one month",
     "SEASON_ALL_MONTHS": "All months",
-    "SEASON_MONTH_ARIA": "{{month}}: {{count}} on the map, {{ready}} with time to prepare"
+    "SEASON_MONTH_ARIA": "{{month}}: {{count}} on the map, {{ready}} with time to prepare",
+    "MAP_PREP_TUNE_UP": "your goal build covers it",
+    "MAP_TUNE_UP": "Good tune-up: {{weeks}} weeks before your A race {{title}}",
+    "MAP_LEGEND_TUNE_UP": "Tune-up for an A goal",
+    "MAP_CLUSTER_TITLE": "{{count}} races, {{preparable}} you can prepare for",
+    "SEASON_PREPARABLE_ONLY": "Only races I can prepare for"
   },
   "ZONE_MANAGER": {
     "BTN_CREATE_WITH_AI": "Create with AI",

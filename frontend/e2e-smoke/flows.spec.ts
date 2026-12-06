@@ -475,6 +475,11 @@ test.describe('race catalog', () => {
     await expect(page.locator('.race-map__goal')).toHaveCount(1);
     await strip.getByRole('button', { name: 'All months' }).click();
     await expect(page.getByText('2 races on the map')).toBeVisible();
+    // Hiding races too soon to train for never hides a goal.
+    const toggle = strip.getByRole('button', { name: 'Only races I can prepare for' });
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.race-map__goal')).toHaveCount(1);
     expect(problems.errors).toEqual([]);
   });
 

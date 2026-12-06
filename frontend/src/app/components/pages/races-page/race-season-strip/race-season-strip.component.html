@@ -17,6 +17,10 @@
         <span class="season__key season__key--goal"></span>{{ 'RACES.MAP_LEGEND_GOAL' | translate }}
       </li>
       <li>
+        <span class="season__key season__key--tuneup"></span
+        >{{ 'RACES.MAP_LEGEND_TUNE_UP' | translate }}
+      </li>
+      <li>
         <span class="season__key season__key--clash"></span
         >{{ 'RACES.MAP_LEGEND_CLASH' | translate }}
       </li>
@@ -24,6 +28,16 @@
         <span class="season__key season__key--tbc"></span>{{ 'RACES.MAP_LEGEND_TBC' | translate }}
       </li>
     </ul>
+    <button
+      type="button"
+      class="season__toggle"
+      [class.is-on]="preparableOnly()"
+      [attr.aria-pressed]="preparableOnly()"
+      (click)="preparableOnlyChange.emit(!preparableOnly())"
+    >
+      <span class="season__switch" aria-hidden="true"></span>
+      {{ 'RACES.SEASON_PREPARABLE_ONLY' | translate }}
+    </button>
     @if (selected()) {
       <button type="button" class="btn-ghost-neutral small" (click)="selectedChange.emit(null)">
         {{ 'RACES.SEASON_ALL_MONTHS' | translate }}

@@ -2928,7 +2928,12 @@
     "SEASON_TITLE": "Votre saison",
     "SEASON_PICK": "Afficher un mois",
     "SEASON_ALL_MONTHS": "Tous les mois",
-    "SEASON_MONTH_ARIA": "{{month}} : {{count}} sur la carte, {{ready}} avec le temps de se préparer"
+    "SEASON_MONTH_ARIA": "{{month}} : {{count}} sur la carte, {{ready}} avec le temps de se préparer",
+    "MAP_PREP_TUNE_UP": "couverte par la préparation de votre objectif",
+    "MAP_TUNE_UP": "Bonne course de préparation : {{weeks}} semaines avant votre course A {{title}}",
+    "MAP_LEGEND_TUNE_UP": "Préparation d’un objectif A",
+    "MAP_CLUSTER_TITLE": "{{count}} courses, dont {{preparable}} pour lesquelles vous pouvez vous préparer",
+    "SEASON_PREPARABLE_ONLY": "Seulement les courses que je peux préparer"
   },
   "ZONE_MANAGER": {
     "BTN_CREATE_WITH_AI": "Créer avec l'ia",

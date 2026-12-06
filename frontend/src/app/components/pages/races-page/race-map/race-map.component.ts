@@ -21,7 +21,7 @@ import { ThemeService } from '../../../../services/theme.service';
 import { uiLocale } from '../../../../utils/locale.util';
 import { createBaseLayer } from '../../../shared/leaflet/tile-themes';
 import { clusterPoints, clusterSize, escapeHtml, PinCluster } from './race-map.utils';
-import { prepShares, RaceMapMarker } from './race-prep.utils';
+import { isPreparable, prepShares, RaceMapMarker } from './race-prep.utils';
 
 /** Europe at a glance: the catalog's home view. */
 const HOME_CENTER: L.LatLngTuple = [50.5, 9];
@@ -186,17 +186,19 @@ export class RaceMapComponent implements AfterViewInit, OnDestroy {
   }
 
   private pinMarker(pin: RaceMapMarker, selected: string | null): L.Marker {
+    // Outer ring: dashed red = too close to a goal, solid = a good tune-up for an A goal.
+    const ring = pin.clash ? 'clash' : pin.tuneUp ? 'tuneup' : null;
     const classes = [
       'race-map__pin',
       `race-map__pin--${pin.prep}`,
       pin.verified ? 'race-map__pin--confirmed' : '',
-      pin.clash ? 'race-map__pin--clash' : '',
+      ring ? 'race-map__pin--ringed' : '',
       pin.id === selected ? 'race-map__pin--selected' : '',
     ].join(' ');
-    const size = pin.clash ? 26 : 18;
+    const size = ring ? 26 : 18;
     const icon = L.divIcon({
       className: classes,
-      html: pin.clash ? '<span class="race-map__clash-ring"></span>' : '',
+      html: ring ? `<span class="race-map__ring race-map__ring--${ring}"></span>` : '',
       iconSize: [size, size],
       iconAnchor: [size / 2, size / 2],
     });
@@ -247,7 +249,10 @@ export class RaceMapComponent implements AfterViewInit, OnDestroy {
         iconAnchor: [size / 2, size / 2],
       }),
       keyboard: true,
-      title: String(count),
+      title: this.translate.instant('RACES.MAP_CLUSTER_TITLE', {
+        count,
+        preparable: cluster.items.filter(isPreparable).length,
+      }),
     });
     marker.on('click', () => {
       const bounds = L.latLngBounds(
@@ -276,7 +281,9 @@ export class RaceMapComponent implements AfterViewInit, OnDestroy {
         : t('RACES.MAP_WEEKS_OUT', { weeks: pin.weeksOut });
     const prep = pin.goalPriority
       ? t('RACES.MAP_GOAL', { priority: pin.goalPriority })
-      : t(`RACES.MAP_PREP_${pin.prep.toUpperCase()}`, { weeks: pin.buildWeeks });
+      : pin.tuneUp
+        ? t('RACES.MAP_PREP_TUNE_UP')
+        : t(`RACES.MAP_PREP_${pin.prep.toUpperCase()}`, { weeks: pin.buildWeeks });
     const lines = [
       `<strong class="race-map__tip-title">${escapeHtml(pin.title)}</strong>`,
       meta ? `<span class="race-map__tip-meta">${escapeHtml(meta)}</span>` : '',
@@ -297,6 +304,14 @@ export class RaceMapComponent implements AfterViewInit, OnDestroy {
           days: Math.abs(days),
           priority: goal.priority,
           title: goal.title,
+        })}</span>`,
+      );
+    }
+    if (pin.tuneUp) {
+      lines.push(
+        `<span class="race-map__tip-tuneup">${t('RACES.MAP_TUNE_UP', {
+          weeks: Math.round(pin.tuneUp.days / 7),
+          title: pin.tuneUp.goal.title,
         })}</span>`,
       );
     }

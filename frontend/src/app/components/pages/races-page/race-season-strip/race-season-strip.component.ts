@@ -15,7 +15,8 @@ interface MonthBar extends SeasonMonth {
 /**
  * The races on the map spread over the coming months, each bar split by prep window (green: a
  * full build fits, orange: tight, grey: too soon) with the athlete's goals flagged above their
- * month. Clicking a month narrows the map and the list to it; clicking it again clears it.
+ * month. Clicking a month narrows the map and the list to it; clicking it again clears it. A
+ * toggle hides the races too soon to train for.
  */
 @Component({
   selector: 'app-race-season-strip',
@@ -30,6 +31,9 @@ export class RaceSeasonStripComponent {
   /** Selected month (`YYYY-MM`), or null for every month. */
   readonly selected = input<string | null>(null);
   readonly selectedChange = output<string | null>();
+  /** Whether races too soon to train for are hidden. */
+  readonly preparableOnly = input(false);
+  readonly preparableOnlyChange = output<boolean>();
 
   private readonly monthFormat = new Intl.DateTimeFormat(uiLocale(), { month: 'short' });
   private readonly longFormat = new Intl.DateTimeFormat(uiLocale(), {
