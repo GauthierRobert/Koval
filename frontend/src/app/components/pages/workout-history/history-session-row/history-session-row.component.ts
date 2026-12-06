@@ -15,7 +15,7 @@ import {
 
 import { IconComponent } from '../../../shared/icon/icon.component';
 
-export type SessionRowAction = 'compare' | 'linkPlan' | 'linkSessions' | 'download';
+export type SessionRowAction = 'compare' | 'linkPlan' | 'linkSessions' | 'download' | 'delete';
 
 const MENU_POSITIONS: ConnectedPosition[] = [
   { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top', offsetY: 4 },

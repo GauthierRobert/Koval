@@ -324,6 +324,12 @@
   }
 }
 
+// Destructive entry (delete): red label and icon.
+.ui-menu__item--danger,
+.ui-menu__item--danger > svg {
+  color: var(--danger-color);
+}
+
 .ui-menu__sep {
   height: 1px;
   margin: var(--space-xs) 0;

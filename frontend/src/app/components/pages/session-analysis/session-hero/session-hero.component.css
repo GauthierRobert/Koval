@@ -123,6 +123,11 @@
   background: var(--overlay-5);
 }
 
+.icon-btn--danger:hover {
+  color: var(--danger-color);
+  border-color: color-mix(in srgb, var(--danger-color) 35%, transparent);
+}
+
 /* ── Headline figures ────────────────────────────────────── */
 
 .kpis {

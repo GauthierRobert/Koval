@@ -1842,7 +1842,10 @@
     "PENDING_RACE": "Jour de course ?",
     "PENDING_LINK": "Prévue ?",
     "ROW_ACTIONS": "Plus d’actions pour {{title}}",
-    "EMPTY_MAIN_NO_DATA": "L’analyse de vos activités apparaîtra ici."
+    "EMPTY_MAIN_NO_DATA": "L’analyse de vos activités apparaîtra ici.",
+    "BTN_DELETE": "Supprimer",
+    "DELETE_TITLE": "Supprimer cette activité ?",
+    "DELETE_CONFIRM": "« {{title}} » et son fichier seront retirés de votre historique. La séance planifiée qu'elle validait repasse en attente. Cette action est irréversible."
   },
   "SESSION_ANALYSIS": {
     "CHART_ROUTE_MAP": "Parcours",
@@ -4081,6 +4084,7 @@
       "COMPARE": "Comparer",
       "LINK": "Lier des séances",
       "DOWNLOAD": "Télécharger .FIT",
+      "DELETE": "Supprimer l'activité",
       "DURATION": "Durée",
       "MOVING": "En mouvement",
       "DISTANCE": "Distance",

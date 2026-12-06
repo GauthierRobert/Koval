@@ -51,6 +51,18 @@
       >
         <svg appIcon="download" aria-hidden="true"></svg>
       </button>
+      @if (!coachAthleteId()) {
+        <button
+          type="button"
+          class="icon-btn icon-btn--danger"
+          data-testid="session-delete-btn"
+          (click)="deleteClicked.emit()"
+          [title]="'ANALYSIS.HERO.DELETE' | translate"
+          [attr.aria-label]="'ANALYSIS.HERO.DELETE' | translate"
+        >
+          <svg appIcon="trash" aria-hidden="true"></svg>
+        </button>
+      }
     </div>
   </div>
 

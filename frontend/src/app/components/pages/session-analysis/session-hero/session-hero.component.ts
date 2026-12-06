@@ -51,6 +51,8 @@ export class SessionHeroComponent {
   readonly linkClicked = output<void>();
   readonly downloadClicked = output<void>();
   readonly compareClicked = output<void>();
+  /** Only offered to the owner (hidden in the coach's view of an athlete). */
+  readonly deleteClicked = output<void>();
   readonly alignmentChanged = output<AlignmentScore>();
 
   readonly rpeValues = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];

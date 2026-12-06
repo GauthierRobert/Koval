@@ -1842,7 +1842,10 @@
     "PENDING_RACE": "Race day?",
     "PENDING_LINK": "Planned?",
     "ROW_ACTIONS": "More actions for {{title}}",
-    "EMPTY_MAIN_NO_DATA": "The analysis of your activities will appear here."
+    "EMPTY_MAIN_NO_DATA": "The analysis of your activities will appear here.",
+    "BTN_DELETE": "Delete",
+    "DELETE_TITLE": "Delete this activity?",
+    "DELETE_CONFIRM": "\"{{title}}\" and its file will be removed from your history. A planned workout it completed goes back to pending. This cannot be undone."
   },
   "SESSION_ANALYSIS": {
     "CHART_ROUTE_MAP": "Route",
@@ -4081,6 +4084,7 @@
       "COMPARE": "Compare",
       "LINK": "Link sessions",
       "DOWNLOAD": "Download .FIT",
+      "DELETE": "Delete activity",
       "DURATION": "Duration",
       "MOVING": "Moving",
       "DISTANCE": "Distance",

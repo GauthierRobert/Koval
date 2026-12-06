@@ -8,6 +8,7 @@ import com.koval.trainingplannerbackend.coach.CoachService;
 import com.koval.trainingplannerbackend.coach.ScheduledWorkout;
 import com.koval.trainingplannerbackend.coach.ScheduledWorkoutService;
 import com.koval.trainingplannerbackend.config.exceptions.ForbiddenOperationException;
+import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
 import com.koval.trainingplannerbackend.config.exceptions.ValidationException;
 import com.koval.trainingplannerbackend.goal.RaceGoalService;
 import com.koval.trainingplannerbackend.race.Race;
@@ -308,12 +309,18 @@ public class SessionService {
 
         session.setScheduledWorkoutId(null);
         CompletedSession saved = repository.save(session);
-        try {
-            scheduledWorkoutService.revertToPending(swId);
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            log.warn("Failed to revert scheduled workout {} to pending: {}", swId, e.getMessage());
-        }
+        revertScheduledWorkoutQuietly(swId);
         return saved;
+    }
+
+    /** Put a planned workout back to PENDING once its completing session is gone or unlinked. */
+    private void revertScheduledWorkoutQuietly(String scheduledWorkoutId) {
+        if (scheduledWorkoutId == null) return;
+        try {
+            scheduledWorkoutService.revertToPending(scheduledWorkoutId);
+        } catch (ResourceNotFoundException | IllegalArgumentException | IllegalStateException e) {
+            log.warn("Failed to revert scheduled workout {} to pending: {}", scheduledWorkoutId, e.getMessage());
+        }
     }
 
     /**
@@ -361,6 +368,7 @@ public class SessionService {
                 .map(s -> {
                     fitFileService.deleteFitFileQuietly(s);
                     repository.delete(s);
+                    revertScheduledWorkoutQuietly(s.getScheduledWorkoutId());
                     return true;
                 })
                 .orElse(false);

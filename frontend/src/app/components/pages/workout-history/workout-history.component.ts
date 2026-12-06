@@ -13,7 +13,8 @@ import { AsyncPipe } from '@angular/common';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { combineLatest, forkJoin, of } from 'rxjs';
-import { debounceTime, map, skip, take } from 'rxjs/operators';
+import { debounceTime, map, skip, switchMap, take } from 'rxjs/operators';
+import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
 import { ResponsiveService } from '../../../services/responsive.service';
 import { HistoryService, SavedSession } from '../../../services/history.service';
 import { FitExportService } from '../../../services/fit-export.service';
@@ -106,6 +107,7 @@ export class WorkoutHistoryComponent implements OnInit {
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
   private readonly responsive = inject(ResponsiveService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
 
   readonly sessions$ = this.historyService.historySessions$;
   readonly historyState$ = this.historyService.historyState$;
@@ -231,7 +233,38 @@ export class WorkoutHistoryComponent implements OnInit {
       case 'download':
         this.download(session);
         break;
+      case 'delete':
+        this.deleteSession(session);
+        break;
     }
+  }
+
+  // ── Delete ─────────────────────────────────────────────────────
+  /** Asks first; when the open activity is deleted, moves to the latest one (or the list on mobile). */
+  async deleteSession(session: SavedSession): Promise<void> {
+    const confirmed = await this.confirmDialog.ask({
+      title: this.translate.instant('WORKOUT_HISTORY.DELETE_TITLE'),
+      message: this.translate.instant('WORKOUT_HISTORY.DELETE_CONFIRM', { title: session.title }),
+      confirmLabel: this.translate.instant('WORKOUT_HISTORY.BTN_DELETE'),
+      danger: true,
+    });
+    if (!confirmed) return;
+    const wasOpen = this.route.snapshot.paramMap.get('sessionId') === session.id;
+    this.historyService
+      .deleteSession(session.id)
+      .pipe(
+        switchMap(() => combineLatest([this.sessions$, this.responsive.isMobile$]).pipe(take(1))),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: ([remaining, mobile]) => {
+          if (!wasOpen) return;
+          const next =
+            !mobile && remaining.length > 0 ? ['/history', remaining[0].id] : ['/history'];
+          this.router.navigate(next, { replaceUrl: true });
+        },
+        error: () => undefined, // surfaced by the error interceptor
+      });
   }
 
   // ── Compare / link / download ──────────────────────────────────

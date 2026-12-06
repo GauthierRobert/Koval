@@ -482,11 +482,9 @@ export class HistoryService {
     return this.updateSession(id, { groupId } as Partial<SavedSession>);
   }
 
-  deleteSession(id: string): void {
-    this.http.delete(`${this.apiUrl}/${id}`).subscribe({
-      next: () => this.removeLocally(id),
-      error: () => this.removeLocally(id),
-    });
+  /** Delete a completed session; local state is only updated once the backend confirms. */
+  deleteSession(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/${id}`).pipe(tap(() => this.removeLocally(id)));
   }
 
   private removeLocally(id: string): void {
