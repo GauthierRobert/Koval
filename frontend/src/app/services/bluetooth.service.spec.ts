@@ -183,6 +183,45 @@ describe('BluetoothService (against virtual GATT devices)', () => {
     expect(erg().status).toBe('active');
   });
 
+  it('switches an FTMS trainer to SIM mode at the rider slope and back to ERG', async () => {
+    install();
+    await settle(svc.pair('trainer'));
+    svc.setTargetPower(250);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(erg().simulationSupported).toBe(true);
+
+    svc.setResistanceMode('sim');
+    svc.setGrade(6);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(trainer.physics).toMatchObject({ mode: 'sim' });
+    expect(trainer.physics.sim.grade).toBe(6);
+    expect(erg()).toMatchObject({ mode: 'sim', gradePercent: 6, status: 'active' });
+    // The rider's own effort on a 6 % slope: slower than on the flat.
+    expect(svc.currentMetrics.power).toBeCloseTo(150, -1);
+    expect(svc.currentMetrics.speed).toBeLessThan(20);
+
+    // A reconnect re-sends the slope, not a target power.
+    trainer.device.dropLink();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(trainer.physics.sim.grade).toBe(6);
+    expect(trainer.log.at(-1)?.op).toBe(FtmsOp.SetSimulation);
+
+    svc.setResistanceMode('erg');
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(trainer.physics).toMatchObject({ mode: 'erg', ergTarget: 250 });
+  });
+
+  it('drives the slope of an FE-C trainer with track resistance (page 51)', async () => {
+    install({ protocols: ['tacx-fec'] });
+    await settle(svc.pair('trainer'));
+    svc.setResistanceMode('sim');
+    svc.setGrade(-3.5);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(trainer.acceptedOps.at(-1)).toBe(FecPage.TrackResistance);
+    expect(trainer.physics.mode).toBe('sim');
+    expect(trainer.physics.sim.grade).toBeCloseTo(-3.5, 5);
+  });
+
   it('prefers FTMS when a trainer offers both protocols', async () => {
     install({ protocols: ['ftms', 'tacx-fec'] });
     await settle(svc.pair('trainer'));

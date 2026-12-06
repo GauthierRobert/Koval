@@ -12,7 +12,9 @@ import {
   projectPmcFromSchedule as _projectPmcFromSchedule,
 } from './training-math.util';
 
-import FitParser from 'fit-file-parser';
+// Type-only: the parser itself is loaded on demand in `parseFitFile`, so it stays out of the
+// initial bundle (this service is reached from the app shell).
+import type FitParser from 'fit-file-parser';
 
 /**
  * Local shim of `fit-file-parser`'s output. The library doesn't re-export
@@ -40,6 +42,23 @@ export interface PmcDataPoint {
   /** Today's still-pending scheduled TSS per sport, rendered in the scheduled (semi-transparent, dashed) style. */
   scheduledSportTss?: Record<string, number>;
   predicted: boolean;
+}
+
+/** Sessions feeding the PMC; ALL includes brick sessions. */
+export type PmcSport = 'ALL' | 'CYCLING' | 'RUNNING' | 'SWIMMING';
+
+export interface PmcOptions {
+  sport?: PmcSport;
+  /** Predicted days appended after `to` (backend caps at 180). */
+  forecastDays?: number;
+}
+
+/** Query params for the PMC endpoints; defaults (ALL, no forecast) are left out. */
+export function pmcParams(from: string, to: string, options: PmcOptions): Record<string, string> {
+  const params: Record<string, string> = { from, to };
+  if (options.sport && options.sport !== 'ALL') params['sport'] = options.sport;
+  if (options.forecastDays) params['forecastDays'] = String(options.forecastDays);
+  return params;
 }
 
 export interface FitRecord {
@@ -102,15 +121,24 @@ export class MetricsService {
 
   // ── PMC HTTP calls ────────────────────────────────────────────────────────
 
-  getPmc(from: string, to: string): Observable<PmcDataPoint[]> {
+  /**
+   * PMC from completed sessions (swimming included), optionally for one sport and followed by
+   * `forecastDays` backend-predicted points (`predicted: true`) from pending scheduled workouts.
+   */
+  getPmc(from: string, to: string, options: PmcOptions = {}): Observable<PmcDataPoint[]> {
     return this.http.get<PmcDataPoint[]>(`${this.apiUrl}/sessions/pmc`, {
-      params: { from, to },
+      params: pmcParams(from, to, options),
     });
   }
 
-  getAthletePmc(athleteId: string, from: string, to: string): Observable<PmcDataPoint[]> {
+  getAthletePmc(
+    athleteId: string,
+    from: string,
+    to: string,
+    options: PmcOptions = {},
+  ): Observable<PmcDataPoint[]> {
     return this.http.get<PmcDataPoint[]>(`${this.apiUrl}/coach/athletes/${athleteId}/pmc`, {
-      params: { from, to },
+      params: pmcParams(from, to, options),
     });
   }
 
@@ -171,9 +199,10 @@ export class MetricsService {
     return this.parseFitFile(buffer).then((r) => r.records);
   }
 
-  parseFitFile(buffer: ArrayBuffer): Promise<FitParseResult> {
+  async parseFitFile(buffer: ArrayBuffer): Promise<FitParseResult> {
+    const { default: FitParserImpl } = await import('fit-file-parser');
     return new Promise((resolve, reject) => {
-      const parser = new FitParser({ force: true, mode: 'list' });
+      const parser: FitParser = new FitParserImpl({ force: true, mode: 'list' });
       parser.parse(buffer, (error, data) => {
         if (error || !data) {
           reject(new Error(error || 'Empty FIT parse result'));

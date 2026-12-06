@@ -60,15 +60,24 @@ export function encodeTargetPower(watts: number): Uint8Array {
   return new Uint8Array(buf.buffer);
 }
 
-/** Flat-road simulation: lets the rider pedal freely (FREE blocks, ERG off). */
-export function encodeFlatSimulation(): Uint8Array {
+/**
+ * Indoor Bike Simulation (op 0x11): a road at `gradePercent` with no wind, Crr 0.004 and
+ * Cw 0.51 kg/m. The trainer computes the resistance from the rider's speed (SIM mode).
+ */
+export function encodeSimulation(gradePercent: number): Uint8Array {
+  const grade = Math.round(Math.min(Math.max(gradePercent, -327), 327) * 100);
   const buf = new DataView(new ArrayBuffer(7));
   buf.setUint8(0, FtmsOp.SetSimulation);
   buf.setInt16(1, 0, true); // wind speed, 0.001 m/s
-  buf.setInt16(3, 0, true); // grade, 0.01 %
+  buf.setInt16(3, grade, true); // grade, 0.01 %
   buf.setUint8(5, 40); // rolling resistance coefficient, 0.0001 → 0.004
   buf.setUint8(6, 51); // wind resistance coefficient, 0.01 kg/m → 0.51
   return new Uint8Array(buf.buffer);
+}
+
+/** Flat-road simulation: lets the rider pedal freely (FREE blocks, ERG off). */
+export function encodeFlatSimulation(): Uint8Array {
+  return encodeSimulation(0);
 }
 
 /** Fitness Machine Status (0x2ADA): the op code is the first byte. */
@@ -149,6 +158,13 @@ export class FtmsController implements TrainerController {
     const { minPower, maxPower } = this.capabilities;
     const clamped = Math.min(Math.max(watts, minPower), maxPower);
     return this.command(encodeTargetPower(clamped));
+  }
+
+  setSimulation(gradePercent: number): Promise<void> {
+    if (!this.capabilities.simulation) {
+      return Promise.reject(new FtmsControlError(FtmsOp.SetSimulation, FtmsResult.NotSupported));
+    }
+    return this.command(encodeSimulation(gradePercent));
   }
 
   /** Releases resistance: flat-road simulation when supported, otherwise a reset. */

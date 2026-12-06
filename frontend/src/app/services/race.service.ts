@@ -169,6 +169,8 @@ export interface BriefingHourly {
   precipitationMm?: number;
   windSpeedKmh?: number;
   weatherCode?: number;
+  /** Direction the wind blows FROM (degrees, 0 = north), when the forecast provides it. */
+  windDirectionDeg?: number;
 }
 
 export interface BriefingGearChecklist {

@@ -1,59 +1,15 @@
-import { inject, Injectable, NgZone } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, Observable } from 'rxjs';
-import { tap } from 'rxjs/operators';
+import { Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { AuthService, User } from './auth.service';
-
-export interface PolarAuthUrlResponse {
-  authUrl: string;
-}
-
-export interface PolarSyncResult {
-  totalFetched: number;
-  newlyImported: number;
-  skippedDuplicates: number;
-  skippedErrors: number;
-}
+import { OAuthProviderSyncService, ProviderSyncResult } from './provider-sync.base';
 
 // Polar AccessLink is read-only for training data — it has no API to create planned workouts,
 // so there is no push / auto-push surface here. Polar is an import-only integration.
 @Injectable({ providedIn: 'root' })
-export class PolarSyncService {
-  private readonly polarUrl = `${environment.apiUrl}/api/integration/polar`;
-  private readonly authLinkUrl = `${environment.apiUrl}/api/auth/link`;
+export class PolarSyncService extends OAuthProviderSyncService {
+  protected readonly baseUrl = `${environment.apiUrl}/api/integration/polar`;
 
-  private http = inject(HttpClient);
-  private authService = inject(AuthService);
-  private ngZone = inject(NgZone);
-
-  private importingSubject = new BehaviorSubject<boolean>(false);
-  importing$ = this.importingSubject.asObservable();
-
-  getAuthUrl(): Observable<PolarAuthUrlResponse> {
-    return this.http.get<PolarAuthUrlResponse>(`${this.polarUrl}/auth`);
-  }
-
-  completeOAuth(code: string, state: string): Observable<User> {
-    const params = new URLSearchParams({ code, state });
-    return this.http
-      .post<User>(`${this.polarUrl}/callback?${params.toString()}`, {})
-      .pipe(tap((user) => this.ngZone.run(() => this.authService.updateUser(user))));
-  }
-
-  disconnect(): Observable<User> {
-    return this.http
-      .delete<User>(`${this.authLinkUrl}/polar`)
-      .pipe(tap((user) => this.ngZone.run(() => this.authService.updateUser(user))));
-  }
-
-  importHistory(): Observable<PolarSyncResult> {
-    this.importingSubject.next(true);
-    return this.http.post<PolarSyncResult>(`${this.polarUrl}/import-history`, {}).pipe(
-      tap({
-        next: () => this.ngZone.run(() => this.importingSubject.next(false)),
-        error: () => this.ngZone.run(() => this.importingSubject.next(false)),
-      }),
-    );
+  importHistory(): Observable<ProviderSyncResult> {
+    return this.importHistoryRequest();
   }
 }

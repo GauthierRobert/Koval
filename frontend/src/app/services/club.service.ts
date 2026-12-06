@@ -40,7 +40,11 @@ export class ClubService {
   readonly selectedClub$ = this.crud.selectedClub$;
   readonly myClubRoles$ = this.crud.myClubRoles$;
   readonly members$ = this.membership.members$;
+  /** Every member of the club loaded by {@link loadAllMembers} (pickers, lookups). */
+  readonly allMembers$ = this.membership.allMembers$;
   readonly membersLoading$ = this.membership.membersLoading$;
+  readonly hasMoreMembers$ = this.membership.hasMoreMembers$;
+  readonly loadingMoreMembers$ = this.membership.loadingMoreMembers$;
   readonly pending$ = this.membership.pending$;
   readonly groups$ = this.groups.groups$;
   readonly inviteCodes$ = this.invites.inviteCodes$;
@@ -74,6 +78,12 @@ export class ClubService {
   }
   loadMembers(id: string): void {
     this.membership.loadMembers(id);
+  }
+  loadAllMembers(id: string): void {
+    this.membership.loadAllMembers(id);
+  }
+  loadMoreMembers(id: string): void {
+    this.membership.loadMoreMembers(id);
   }
   loadPendingRequests(id: string): void {
     this.membership.loadPendingRequests(id);

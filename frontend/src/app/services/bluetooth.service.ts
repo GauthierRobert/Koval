@@ -8,6 +8,7 @@ import {
   DeviceRole,
   ErgState,
   NavigatorWithBluetooth,
+  ResistanceMode,
   SensorReading,
   TrainerCapabilities,
   TrainerProtocol,
@@ -101,6 +102,7 @@ function readOnlyTrainer(capabilities: TrainerCapabilities): TrainerController {
   return {
     capabilities,
     setTargetPower: refuse,
+    setSimulation: refuse,
     release: refuse,
     forgetControl: () => undefined,
     dispose: () => undefined,
@@ -239,6 +241,20 @@ export class BluetoothService {
   /** Sets the power the trainer should hold (watts), or null for no target. */
   setTargetPower(watts: number | null): void {
     this.erg.setTarget(watts);
+  }
+
+  /** ERG (the trainer holds the workout target) or SIM (resistance from a slope the rider sets). */
+  setResistanceMode(mode: ResistanceMode): void {
+    this.erg.setMode(mode);
+  }
+
+  /** Slope for SIM mode, in %. */
+  setGrade(percent: number): void {
+    this.erg.setGrade(percent);
+  }
+
+  get currentErgState(): ErgState {
+    return this.ergSubject.value;
   }
 
   /** Pairing a real device into a simulated role ends the simulation for that role. */

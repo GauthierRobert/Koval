@@ -1,0 +1,75 @@
+import { TestBed } from '@angular/core/testing';
+import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Router } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { authInterceptor } from './auth.interceptor';
+
+describe('authInterceptor', () => {
+  const navigate = vi.fn();
+  let http: HttpClient;
+  let backend: HttpTestingController;
+
+  beforeEach(() => {
+    localStorage.clear();
+    navigate.mockReset();
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(withInterceptors([authInterceptor])),
+        provideHttpClientTesting(),
+        { provide: Router, useValue: { navigate } },
+      ],
+    });
+    http = TestBed.inject(HttpClient);
+    backend = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    backend.verify();
+    localStorage.clear();
+  });
+
+  it('adds the stored token as a Bearer Authorization header', () => {
+    localStorage.setItem('token', 'abc.def');
+    http.get('/api/x').subscribe();
+
+    const req = backend.expectOne('/api/x');
+    expect(req.request.headers.get('Authorization')).toBe('Bearer abc.def');
+    req.flush({});
+  });
+
+  it('sends the request untouched when no token is stored', () => {
+    http.get('/api/x').subscribe();
+
+    const req = backend.expectOne('/api/x');
+    expect(req.request.headers.has('Authorization')).toBe(false);
+    req.flush({});
+  });
+
+  it('clears the token and goes to /login on a 401, still propagating the error', async () => {
+    localStorage.setItem('token', 'expired');
+    const result = firstValueFrom(http.get('/api/x'));
+
+    backend.expectOne('/api/x').flush(null, { status: 401, statusText: 'Unauthorized' });
+
+    await expect(result).rejects.toMatchObject({ status: 401 });
+    expect(localStorage.getItem('token')).toBeNull();
+    expect(navigate).toHaveBeenCalledWith(['/login']);
+  });
+
+  it('keeps the session on other errors (e.g. 403, 503)', async () => {
+    localStorage.setItem('token', 'valid');
+    const forbidden = firstValueFrom(http.get('/api/a'));
+    backend.expectOne('/api/a').flush(null, { status: 403, statusText: 'Forbidden' });
+    await expect(forbidden).rejects.toMatchObject({ status: 403 });
+
+    const unavailable = firstValueFrom(http.get('/api/b'));
+    backend.expectOne('/api/b').flush(null, { status: 503, statusText: 'Unavailable' });
+    await expect(unavailable).rejects.toMatchObject({ status: 503 });
+
+    expect(localStorage.getItem('token')).toBe('valid');
+    expect(navigate).not.toHaveBeenCalled();
+  });
+});

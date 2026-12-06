@@ -1,17 +1,11 @@
 import { inject, Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, merge, Observable, of, Subject } from 'rxjs';
+import { merge, Observable, of, Subject, BehaviorSubject } from 'rxjs';
 import { catchError, distinctUntilChanged, map, shareReplay, switchMap, tap } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
-import { AuthService } from './auth.service';
 import { HistoryService } from './history.service';
+import { ProviderSyncResult, ProviderSyncService } from './provider-sync.base';
 
-export interface SyncResult {
-  totalFetched: number;
-  newlyImported: number;
-  skippedDuplicates: number;
-  skippedErrors: number;
-}
+export type SyncResult = ProviderSyncResult;
 
 export interface SyncStatus {
   stravaConnected: boolean;
@@ -22,15 +16,17 @@ export interface SyncStatus {
 /** Lookback windows offered for the manual history import (the backend clamps to 90 days). */
 export const STRAVA_IMPORT_RANGES = [7, 30, 90] as const;
 
+/**
+ * Strava history import, status and FIT rebuild. Linking goes through the sign-in flow
+ * (`AuthService.linkStravaWithCode`); disconnect is the shared `DELETE /api/integration/strava`.
+ */
 @Injectable({ providedIn: 'root' })
-export class StravaSyncService {
-  private readonly apiUrl = `${environment.apiUrl}/api/integration/strava`;
-  private http = inject(HttpClient);
-  private authService = inject(AuthService);
+export class StravaSyncService extends ProviderSyncService {
+  protected readonly baseUrl = `${environment.apiUrl}/api/integration/strava`;
   private historyService = inject(HistoryService);
 
-  private syncingSubject = new BehaviorSubject<boolean>(false);
-  syncing$ = this.syncingSubject.asObservable();
+  /** True while a manual history import runs. */
+  readonly syncing$ = this.importing$;
 
   private lastResultSubject = new BehaviorSubject<SyncResult | null>(null);
   lastResult$ = this.lastResultSubject.asObservable();
@@ -61,26 +57,20 @@ export class StravaSyncService {
   );
 
   importHistory(days = 30): Observable<SyncResult> {
-    this.syncingSubject.next(true);
     this.lastResultSubject.next(null);
-
-    return this.http.post<SyncResult>(`${this.apiUrl}/import-history?days=${days}`, {}).pipe(
-      tap({
-        next: (result) => {
-          this.syncingSubject.next(false);
-          this.lastResultSubject.next(result);
-          this.refreshStatus$.next();
-          if (result.newlyImported > 0) {
-            this.historyService.reload();
-          }
-        },
-        error: () => this.syncingSubject.next(false),
+    return this.importHistoryRequest<SyncResult>({ days }).pipe(
+      tap((result) => {
+        this.lastResultSubject.next(result);
+        this.refreshStatus$.next();
+        if (result.newlyImported > 0) {
+          this.historyService.reload();
+        }
       }),
     );
   }
 
   getStatus(): Observable<SyncStatus> {
-    return this.http.get<SyncStatus>(`${this.apiUrl}/status`);
+    return this.http.get<SyncStatus>(`${this.baseUrl}/status`);
   }
 
   /**
@@ -89,7 +79,7 @@ export class StravaSyncService {
    */
   buildFit(sessionId: string): Observable<void> {
     return this.http
-      .post<void>(`${this.apiUrl}/sessions/${sessionId}/build-fit`, {})
+      .post<void>(`${this.baseUrl}/sessions/${sessionId}/build-fit`, {})
       .pipe(tap(() => this.historyService.reload()));
   }
 }

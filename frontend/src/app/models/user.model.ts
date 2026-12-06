@@ -32,6 +32,10 @@ export interface User {
   criticalPower?: number;
   /** Derived from power3MinW + power12MinW on the backend; read-only from the client. */
   wPrimeJ?: number;
+  /** Heart-rate references in bpm (drive HR zones and the heart-rate TSS fallback). */
+  maxHr?: number;
+  lthr?: number;
+  restingHr?: number;
   groups?: string[];
   clubs?: string[];
   customZoneReferenceValues?: Record<string, number>;

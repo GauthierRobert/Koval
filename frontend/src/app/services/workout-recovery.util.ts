@@ -17,6 +17,8 @@ export interface SessionCheckpoint {
   blockElapsedSeconds: number;
   blockSummaries: BlockSummary[];
   history: LiveMetrics[];
+  /** Intensity adjustment in % of the planned targets; absent in older checkpoints (= 100). */
+  intensityPercent?: number;
 }
 
 /** Samples are stored as compact tuples: [epochMs, power, cadence, speed, heartRate]. */

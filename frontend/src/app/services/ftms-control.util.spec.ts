@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { BluetoothRemoteGATTCharacteristic } from '../models/bluetooth-types.model';
 import {
+  encodeSimulation,
   encodeTargetPower,
   FtmsController,
   FtmsResult,
@@ -104,5 +105,16 @@ describe('FtmsController', () => {
     await c.init();
     await c.release();
     expect(writes.at(-1)?.[0]).toBe(0x11);
+  });
+
+  it('sends the rider slope as an Indoor Bike Simulation (op 0x11, grade in 0.01 %)', async () => {
+    expect([...encodeSimulation(-2.5)]).toEqual([0x11, 0, 0, 0x06, 0xff, 40, 51]); // -250
+    const { cp, writes } = fakeControlPoint();
+    const c = new FtmsController(cp, CAPS);
+    await c.init();
+    await c.setSimulation(4.5);
+    expect(new DataView(new Uint8Array(writes.at(-1)!).buffer).getInt16(3, true)).toBe(450);
+    const ergOnly = new FtmsController(fakeControlPoint().cp, { ...CAPS, simulation: false });
+    await expect(ergOnly.setSimulation(3)).rejects.toThrow(/failed/);
   });
 });

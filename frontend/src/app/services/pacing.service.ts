@@ -16,6 +16,23 @@ export interface AthleteProfile {
   swimDistanceM?: number;
   targetSwimPaceSecPer100m?: number;
   bikeType?: 'TT' | 'ROAD_AERO' | 'ROAD';
+  /** Race-day wind speed (km/h); bike only. Without a direction it counts as a wind from any direction. */
+  windSpeedKmh?: number;
+  /** Direction the wind blows FROM (degrees, 0 = north, 90 = east); bike only, optional. */
+  windDirectionDeg?: number;
+}
+
+/** Where the pacing defaults come from (fatigue resistance from the FRI, race-day wind forecast). */
+export interface PacingContext {
+  fatigueResistance: number;
+  fatigueResistanceSource: 'FRI' | 'DEFAULT';
+  fri?: number;
+  friLevel?: string;
+  windSpeedKmh?: number;
+  /** Mean forecast direction the wind blows FROM (degrees); absent when unknown or variable. */
+  windDirectionDeg?: number;
+  windSource: 'FORECAST' | 'UNAVAILABLE' | 'NONE';
+  raceDate?: string;
 }
 
 export interface SegmentRange {
@@ -35,6 +52,8 @@ export interface PacingSegment {
   nutritionSuggestion?: string;
   gradient: number;
   elevation: number;
+  /** Bike only: wind along the direction of travel (km/h), positive = headwind, negative = tailwind. */
+  headwindKmh?: number;
 }
 
 export interface RouteCoordinate {
@@ -55,6 +74,8 @@ export interface PacingSummary {
   nutritionPlan: string;
   targetBasis?: string;
   computedTarget?: number;
+  /** Bike only: distance-weighted mean head (+) / tail (-) wind over the leg (km/h). */
+  averageHeadwindKmh?: number;
 }
 
 export interface PacingPlanResponse {
@@ -110,6 +131,17 @@ export class PacingService {
 
   getDefaults(): Observable<AthleteProfile> {
     return this.http.get<AthleteProfile>(`${this.apiUrl}/defaults`);
+  }
+
+  /** Fatigue-resistance default (from the FRI) and, for a dated race, the race-day wind forecast. */
+  getContext(raceId?: string | null): Observable<PacingContext> {
+    const params: Record<string, string> = raceId ? { raceId } : {};
+    return this.http.get<PacingContext>(`${this.apiUrl}/context`, { params });
+  }
+
+  /** Shows an already computed plan (e.g. a saved one) without generating it again. */
+  showPlan(plan: PacingPlanResponse): void {
+    this.pacingPlanSubject.next(plan);
   }
 
   generateFromRace(

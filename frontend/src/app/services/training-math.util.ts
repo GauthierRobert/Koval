@@ -1,10 +1,42 @@
 import { PmcDataPoint } from './metrics.service';
 
+/** How the backend computed a session's TSS (power → pace → heart rate → TRIMP → RPE). */
+export type TssSource = 'POWER' | 'PACE' | 'HEART_RATE' | 'TRIMP' | 'RPE';
+
+/** The load of a saved session as the backend computed it. */
+export interface StoredLoad {
+  /** Rounded TSS, null when the backend could not derive one. */
+  tss: number | null;
+  intensityFactor: number | null;
+  source: TssSource | null;
+}
+
+/**
+ * Load of a saved session: always the backend-computed TSS/IF (single source of truth, computed
+ * against the thresholds valid on the session date). No client fallback: a session without a
+ * stored TSS shows none. Client computation is only for unsaved live/planned estimates.
+ */
+export function storedSessionLoad(session: {
+  tss?: number | null;
+  intensityFactor?: number | null;
+  tssSource?: TssSource | null;
+  tssFromRpe?: boolean | null;
+}): StoredLoad {
+  const tss = session.tss != null && session.tss > 0 ? Math.round(session.tss) : null;
+  return {
+    tss,
+    intensityFactor: tss != null && session.intensityFactor ? session.intensityFactor : null,
+    source: tss == null ? null : (session.tssSource ?? (session.tssFromRpe ? 'RPE' : null)),
+  };
+}
+
+/** Live/planned estimate only — saved sessions use {@link storedSessionLoad}. */
 export function computeIF(avgPower: number, ftp: number): number {
   if (!ftp || ftp <= 0 || !avgPower) return 0;
   return avgPower / ftp;
 }
 
+/** Live/planned estimate only — saved sessions use {@link storedSessionLoad}. */
 export function computeTss(durationSeconds: number, avgPower: number, ftp: number): number {
   if (!ftp || ftp <= 0 || !avgPower || !durationSeconds) return 0;
   const intensityFactor = computeIF(avgPower, ftp);

@@ -1,10 +1,10 @@
-import { inject, Injectable, NgZone } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { Injectable } from '@angular/core';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { tap } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
-import { AuthService } from './auth.service';
+import { User } from './auth.service';
 import { Training } from '../models/training.model';
+import { ProviderSyncService } from './provider-sync.base';
 
 export interface NolioAuthUrlResponse {
   authUrl: string;
@@ -16,40 +16,39 @@ export interface NolioConnectResponse {
   canPushWorkouts: boolean;
 }
 
+/**
+ * Nolio linking (`GET /authorize` + `GET /callback`, which answer with the connection rather than
+ * the user, so the user is reloaded afterwards), workout push and calendar auto-sync. Disconnect
+ * is the shared `DELETE /api/integration/nolio`.
+ */
 @Injectable({ providedIn: 'root' })
-export class NolioSyncService {
-  private readonly nolioUrl = `${environment.apiUrl}/api/integration/nolio`;
-  private readonly authLinkUrl = `${environment.apiUrl}/api/auth/link`;
-
-  private http = inject(HttpClient);
-  private authService = inject(AuthService);
-  private ngZone = inject(NgZone);
+export class NolioSyncService extends ProviderSyncService {
+  protected readonly baseUrl = `${environment.apiUrl}/api/integration/nolio`;
 
   private pushingSubject = new BehaviorSubject<string | null>(null);
   pushing$ = this.pushingSubject.asObservable();
 
   /** Nolio's authorization page (opened by the caller in the link popup). */
   getAuthUrl(): Observable<NolioAuthUrlResponse> {
-    return this.http.get<NolioAuthUrlResponse>(`${this.nolioUrl}/authorize`);
+    return this.http.get<NolioAuthUrlResponse>(`${this.baseUrl}/authorize`);
   }
 
   /** Completes the OAuth flow from the /auth/nolio/callback popup. */
   completeOAuth(code: string, state: string): Observable<NolioConnectResponse> {
     const params = new URLSearchParams({ code, state });
-    return this.http
-      .get<NolioConnectResponse>(`${this.nolioUrl}/callback?${params.toString()}`)
-      .pipe(tap(() => this.ngZone.run(() => this.authService.refreshUser())));
+    return this.withUserRefresh(
+      this.http.get<NolioConnectResponse>(`${this.baseUrl}/callback?${params.toString()}`),
+    );
   }
 
-  disconnectWrite(): Observable<void> {
-    return this.http
-      .delete<void>(`${this.authLinkUrl}/nolio-write`)
-      .pipe(tap(() => this.ngZone.run(() => this.authService.refreshUser())));
+  /** Disconnects Nolio (revokes the grant on Nolio's side) and publishes the updated user. */
+  disconnectWrite(): Observable<User> {
+    return this.disconnect();
   }
 
   pushTraining(trainingId: string): Observable<Training> {
     this.pushingSubject.next(trainingId);
-    return this.http.post<Training>(`${this.nolioUrl}/workouts/${trainingId}/push`, {}).pipe(
+    return this.http.post<Training>(`${this.baseUrl}/workouts/${trainingId}/push`, {}).pipe(
       tap({
         next: () => this.pushingSubject.next(null),
         error: () => this.pushingSubject.next(null),
@@ -58,8 +57,8 @@ export class NolioSyncService {
   }
 
   setAutoSync(enabled: boolean): Observable<void> {
-    return this.http
-      .patch<void>(`${this.nolioUrl}/settings`, { autoSyncWorkouts: enabled })
-      .pipe(tap(() => this.ngZone.run(() => this.authService.refreshUser())));
+    return this.withUserRefresh(
+      this.http.patch<void>(`${this.baseUrl}/settings`, { autoSyncWorkouts: enabled }),
+    );
   }
 }

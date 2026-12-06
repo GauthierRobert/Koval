@@ -150,6 +150,11 @@ export class FecController implements TrainerController {
     return this.write(encodeFecTargetPower(Math.min(Math.max(watts, minPower), maxPower)));
   }
 
+  /** Page 51 track resistance at the rider's slope (SIM mode). */
+  setSimulation(gradePercent: number): Promise<void> {
+    return this.write(encodeFecTrackResistance(gradePercent));
+  }
+
   release(): Promise<void> {
     return this.write(encodeFecTrackResistance(0));
   }

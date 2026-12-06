@@ -1,10 +1,24 @@
-import {inject, Injectable, NgZone} from '@angular/core';
-import {HttpClient} from '@angular/common/http';
-import {BehaviorSubject} from 'rxjs';
-import {environment} from '../../environments/environment';
-import {FirebaseApp, initializeApp} from 'firebase/app';
-import {getMessaging, getToken, MessagePayload, Messaging, onMessage} from 'firebase/messaging';
+import { inject, Injectable, NgZone } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { BehaviorSubject } from 'rxjs';
+import { environment } from '../../environments/environment';
+import type { MessagePayload, Messaging } from 'firebase/messaging';
 
+const TIME_ZONE_SYNC_KEY = 'koval.timeZoneSynced';
+
+/** The browser's IANA zone (e.g. `Europe/Brussels`), or null when the runtime can't tell. */
+export function browserTimeZone(): string | null {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Firebase Cloud Messaging bridge. The Firebase SDK is loaded with a dynamic import the first
+ * time messaging is needed, so it stays out of the initial bundle.
+ */
 @Injectable({
   providedIn: 'root',
 })
@@ -13,31 +27,54 @@ export class NotificationService {
   private readonly ngZone = inject(NgZone);
   private readonly apiUrl = `${environment.apiUrl}/api/notifications`;
 
-  private app: FirebaseApp | null = null;
-  private messaging: Messaging | null = null;
+  private messagingPromise: Promise<Messaging | null> | null = null;
   private currentToken: string | null = null;
 
   private foregroundMessageSubject = new BehaviorSubject<MessagePayload | null>(null);
   foregroundNotification$ = this.foregroundMessageSubject.asObservable();
 
-  init(): void {
-    try {
-      this.app = initializeApp(environment.firebase);
-      this.messaging = getMessaging(this.app);
+  /**
+   * Report the browser's IANA time zone so daily reminders arrive at the user's local morning.
+   * Sent once per user and zone (remembered in localStorage); failures are retried next load.
+   */
+  syncTimeZone(userId: string): void {
+    const zone = browserTimeZone();
+    if (!zone) return;
+    const marker = `${userId}|${zone}`;
+    if (localStorage.getItem(TIME_ZONE_SYNC_KEY) === marker) return;
+    this.http.put<void>(`${this.apiUrl}/time-zone`, { timeZone: zone }).subscribe({
+      next: () => localStorage.setItem(TIME_ZONE_SYNC_KEY, marker),
+      error: () => undefined,
+    });
+  }
 
-      onMessage(this.messaging, (payload) => {
+  /** Loads Firebase and starts listening for foreground messages. Safe to call more than once. */
+  init(): Promise<Messaging | null> {
+    this.messagingPromise ??= this.loadMessaging();
+    return this.messagingPromise;
+  }
+
+  private async loadMessaging(): Promise<Messaging | null> {
+    try {
+      const [{ initializeApp }, { getMessaging, onMessage }] = await Promise.all([
+        import('firebase/app'),
+        import('firebase/messaging'),
+      ]);
+      const app = initializeApp(environment.firebase);
+      const messaging = getMessaging(app);
+      onMessage(messaging, (payload) => {
         this.ngZone.run(() => this.foregroundMessageSubject.next(payload));
       });
+      return messaging;
     } catch (e) {
       console.warn('Firebase messaging init failed:', e);
+      return null;
     }
   }
 
   async requestPermissionAndRegisterToken(): Promise<void> {
-    if (!this.messaging) {
-      this.init();
-    }
-    if (!this.messaging) return;
+    const messaging = await this.init();
+    if (!messaging) return;
 
     try {
       const permission = await Notification.requestPermission();
@@ -54,7 +91,8 @@ export class NotificationService {
       }
       await navigator.serviceWorker.ready;
 
-      const token = await getToken(this.messaging, {
+      const { getToken } = await import('firebase/messaging');
+      const token = await getToken(messaging, {
         vapidKey: environment.firebaseVapidKey,
         serviceWorkerRegistration: swRegistration,
       });

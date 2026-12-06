@@ -2,22 +2,17 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
-import {
-  ChatMessage,
-  ChatRoomDetail,
-  ChatRoomScope,
-  ChatRoomSummary,
-} from '../models/chat.models';
+import { ChatMessage, ChatRoomDetail, ChatRoomScope, ChatRoomSummary } from '../models/chat.models';
 import { generateNonce } from '../utils/chat-message.utils';
 
 /**
  * Pure HTTP client for the chat REST API. No state, no BehaviorSubjects.
  *
- * Consumed only from inside the club detail page — by {@link ClubChatTabComponent}
- * (rooms list for last-message previews) and {@link EmbeddedChatComponent}
- * (isolated per-room state). The chat API must never be called outside the
- * club page; do not import this service from app boot, layout, or any other
- * route.
+ * Consumed only by {@link ClubChatTabComponent} (rooms list for last-message
+ * previews) and {@link EmbeddedChatComponent} (isolated per-room state), which
+ * is shown in the club detail page and in the coach's direct-message dialog.
+ * Chat is opened on demand: do not import this service from app boot, layout,
+ * or any other route.
  */
 @Injectable({ providedIn: 'root' })
 export class ChatApiService {
@@ -45,6 +40,10 @@ export class ChatApiService {
     });
   }
 
+  editMessage(messageId: string, content: string): Observable<ChatMessage> {
+    return this.http.patch<ChatMessage>(`${this.base}/messages/${messageId}`, { content });
+  }
+
   deleteMessage(messageId: string): Observable<void> {
     return this.http.delete<void>(`${this.base}/messages/${messageId}`);
   }
@@ -69,7 +68,12 @@ export class ChatApiService {
     return this.http.post<ChatRoomDetail>(`${this.base}/rooms/direct`, { otherUserId });
   }
 
-  findByParent(scope: ChatRoomScope, clubId: string, refId?: string, title?: string): Observable<ChatRoomDetail> {
+  findByParent(
+    scope: ChatRoomScope,
+    clubId: string,
+    refId?: string,
+    title?: string,
+  ): Observable<ChatRoomDetail> {
     let url = `${this.base}/rooms/by-parent?scope=${scope}&clubId=${encodeURIComponent(clubId)}`;
     if (refId) url += `&refId=${encodeURIComponent(refId)}`;
     if (title) url += `&title=${encodeURIComponent(title)}`;

@@ -1,12 +1,12 @@
-import {HttpClient} from '@angular/common/http';
-import {inject, Injectable} from '@angular/core';
-import {BehaviorSubject, Observable, of} from 'rxjs';
-import {catchError, tap} from 'rxjs/operators';
-import {environment} from '../../../environments/environment';
-import {ClubGroup} from '../../models/club.model';
-import {ClubMembershipService} from './club-membership.service';
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { BehaviorSubject, Observable, of } from 'rxjs';
+import { catchError, tap } from 'rxjs/operators';
+import { environment } from '../../../environments/environment';
+import { ClubGroup } from '../../models/club.model';
+import { ClubMembershipService } from './club-membership.service';
 
-@Injectable({providedIn: 'root'})
+@Injectable({ providedIn: 'root' })
 export class ClubGroupService {
   private readonly apiUrl = `${environment.apiUrl}/api/clubs`;
   private http = inject(HttpClient);
@@ -30,7 +30,7 @@ export class ClubGroupService {
 
   createGroup(clubId: string, name: string): Observable<ClubGroup> {
     return this.http
-      .post<ClubGroup>(`${this.apiUrl}/${clubId}/groups`, {name})
+      .post<ClubGroup>(`${this.apiUrl}/${clubId}/groups`, { name })
       .pipe(tap(() => this.loadGroups(clubId)));
   }
 
@@ -38,7 +38,7 @@ export class ClubGroupService {
     return this.http.delete<void>(`${this.apiUrl}/${clubId}/groups/${groupId}`).pipe(
       tap(() => {
         this.loadGroups(clubId);
-        this.membership.loadMembers(clubId);
+        this.membership.refreshMembers(clubId);
       }),
     );
   }
@@ -49,22 +49,18 @@ export class ClubGroupService {
       .pipe(
         tap(() => {
           this.loadGroups(clubId);
-          this.membership.loadMembers(clubId);
+          this.membership.refreshMembers(clubId);
         }),
       );
   }
 
-  removeMemberFromGroup(
-    clubId: string,
-    groupId: string,
-    userId: string,
-  ): Observable<ClubGroup> {
+  removeMemberFromGroup(clubId: string, groupId: string, userId: string): Observable<ClubGroup> {
     return this.http
       .delete<ClubGroup>(`${this.apiUrl}/${clubId}/groups/${groupId}/members/${userId}`)
       .pipe(
         tap(() => {
           this.loadGroups(clubId);
-          this.membership.loadMembers(clubId);
+          this.membership.refreshMembers(clubId);
         }),
       );
   }

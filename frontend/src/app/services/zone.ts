@@ -10,6 +10,8 @@ export type ZoneReferenceType =
   | 'PACE_10K'
   | 'PACE_HALF_MARATHON'
   | 'PACE_MARATHON'
+  | 'THRESHOLD_HR'
+  | 'MAX_HR'
   | 'CUSTOM';
 
 export interface Zone {

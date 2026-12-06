@@ -20,6 +20,8 @@ interface RawCalendarSession {
   completedAt: string | number | Date;
   tss?: number | null;
   intensityFactor?: number | null;
+  /** Meters. */
+  totalDistance?: number | null;
   fitFileId?: string | null;
   scheduledWorkoutId?: string | null;
   clubSessionId?: string | null;
@@ -101,6 +103,17 @@ export class CalendarService {
     return this.http.post<ScheduledWorkout>(`${this.apiUrl}/${scheduledWorkoutId}/skip`, {});
   }
 
+  /** The athlete's feedback on one of their workouts (feeling 1–5, RPE 1–10, comment). */
+  saveFeedback(
+    scheduledWorkoutId: string,
+    feedback: { comment?: string | null; feeling?: number | null; rpe?: number | null },
+  ): Observable<ScheduledWorkout> {
+    return this.http.put<ScheduledWorkout>(
+      `${this.apiUrl}/${scheduledWorkoutId}/feedback`,
+      feedback,
+    );
+  }
+
   rescheduleWorkout(id: string, newDate: string): Observable<ScheduledWorkout> {
     return this.http.patch<ScheduledWorkout>(`${this.apiUrl}/${id}/reschedule`, {
       scheduledDate: newDate,
@@ -130,6 +143,7 @@ export class CalendarService {
                 syncedToGarmin: false,
                 tss: s.tss ?? undefined,
                 intensityFactor: s.intensityFactor ?? undefined,
+                totalDistance: s.totalDistance ?? null,
                 fitFileId: s.fitFileId ?? undefined,
                 scheduledWorkoutId: s.scheduledWorkoutId ?? undefined,
                 clubSessionId: s.clubSessionId ?? undefined,

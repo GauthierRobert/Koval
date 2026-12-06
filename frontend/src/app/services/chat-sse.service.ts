@@ -20,6 +20,10 @@ export class ChatSseService {
   private chatMessageSubject = new Subject<ChatMessage>();
   onChatMessage$ = this.chatMessageSubject.asObservable();
 
+  /** A message was edited or deleted (the payload is its new state). */
+  private chatMessageUpdatedSubject = new Subject<ChatMessage>();
+  onChatMessageUpdated$ = this.chatMessageUpdatedSubject.asObservable();
+
   connect(): void {
     if (this.connected) return;
     const token = localStorage.getItem('token');
@@ -105,6 +109,8 @@ export class ChatSseService {
       this.ngZone.run(() => {
         if (eventName === 'chat_message') {
           this.chatMessageSubject.next(payload as ChatMessage);
+        } else if (eventName === 'chat_message_updated') {
+          this.chatMessageUpdatedSubject.next(payload as ChatMessage);
         }
       });
     } catch {
