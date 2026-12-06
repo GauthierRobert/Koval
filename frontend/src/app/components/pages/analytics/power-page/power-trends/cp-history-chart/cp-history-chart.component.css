@@ -1,0 +1,72 @@
+.plot {
+  cursor: default;
+}
+
+svg {
+  height: 240px;
+}
+
+.legend .window {
+  margin-left: auto;
+  color: var(--text-dim);
+}
+
+.cp-dot {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: var(--radius-circle);
+  background: var(--accent-color);
+}
+
+.ticks span {
+  white-space: nowrap;
+}
+
+.none {
+  margin: 0;
+  padding: var(--space-lg) 0;
+  color: var(--text-muted);
+}
+
+.cp-table {
+  width: 100%;
+  margin-top: var(--space-md);
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.cp-table th,
+.cp-table td {
+  padding: var(--space-xs) var(--space-sm);
+  text-align: right;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--overlay-8);
+}
+
+.cp-table th:first-child {
+  text-align: left;
+}
+
+.cp-table thead th {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--text-dim);
+}
+
+.cp-table tbody th {
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.strong {
+  font-weight: 700;
+  color: var(--text-color);
+}
+
+@media (max-width: 480px) {
+  svg {
+    height: 200px;
+  }
+}

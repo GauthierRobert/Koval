@@ -100,8 +100,8 @@ class PaceModelsTest {
         Map<Integer, Double> slow = new LinkedHashMap<>(Map.of(300, 3.5, 1200, 3.4));
         Map<Integer, Double> fast = new LinkedHashMap<>(Map.of(300, 4.2));
         List<ProfiledRun> runs = List.of(
-                new ProfiledRun(session("slow", DAY), new RunProfile(1, slow, null, null, null, null, null, null, null, null)),
-                new ProfiledRun(session("fast", DAY.plusDays(1)), new RunProfile(1, fast, null, null, null, null, null, null, null, null)),
+                new ProfiledRun(session("slow", DAY), new RunProfile(1, slow, null, null, null, null, null, null, null, null, Map.of())),
+                new ProfiledRun(session("fast", DAY.plusDays(1)), new RunProfile(1, fast, null, null, null, null, null, null, null, null, Map.of())),
                 new ProfiledRun(session("nofile", DAY.plusDays(2)), null));
 
         List<PaceRecord> best = PaceModels.bestEfforts(runs);

@@ -1,0 +1,88 @@
+@let c = config();
+<div class="controls glass">
+  <div class="field">
+    <span class="section-label">{{ 'EXPLORER.CHART_TYPE' | translate }}</span>
+    <div class="ui-seg" role="group" [attr.aria-label]="'EXPLORER.CHART_TYPE' | translate">
+      @for (t of chartTypes; track t.id) {
+        <button
+          type="button"
+          class="ui-seg__btn"
+          [attr.aria-pressed]="c.chartType === t.id"
+          (click)="setType(t.id)"
+        >
+          {{ t.key | translate }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <div class="field metrics">
+    @if (c.chartType === 'SCATTER') {
+      <label class="metric">
+        <span class="section-label">{{ 'EXPLORER.X_AXIS' | translate }}</span>
+        <select data-testid="explorer-x-metric" (change)="setXMetric($any($event.target).value)">
+          @for (g of groups; track g.id) {
+            <optgroup [label]="g.labelKey | translate">
+              @for (m of g.metrics; track m.key) {
+                <option [value]="m.key" [selected]="m.key === c.xMetric">
+                  {{ m.labelKey | translate }} ({{ counts()[m.key] ?? 0 }})
+                </option>
+              }
+            </optgroup>
+          }
+        </select>
+      </label>
+      <button
+        type="button"
+        class="btn-ghost-neutral swap"
+        [title]="'EXPLORER.SWAP_AXES' | translate"
+        [attr.aria-label]="'EXPLORER.SWAP_AXES' | translate"
+        (click)="swapAxes()"
+      >
+        ⇄
+      </button>
+    }
+    <label class="metric">
+      <span class="section-label">{{
+        (c.chartType === 'SCATTER' ? 'EXPLORER.Y_AXIS' : 'EXPLORER.METRIC') | translate
+      }}</span>
+      <select data-testid="explorer-metric" (change)="setMetric($any($event.target).value)">
+        @for (g of groups; track g.id) {
+          <optgroup [label]="g.labelKey | translate">
+            @for (m of g.metrics; track m.key) {
+              <option [value]="m.key" [selected]="m.key === c.metric">
+                {{ m.labelKey | translate }} ({{ counts()[m.key] ?? 0 }})
+              </option>
+            }
+          </optgroup>
+        }
+      </select>
+    </label>
+  </div>
+
+  <div class="field">
+    <span class="section-label">{{ 'EXPLORER.SPORTS' | translate }}</span>
+    <div class="chips" role="group" [attr.aria-label]="'EXPLORER.SPORTS' | translate">
+      @for (s of sports; track s.id) {
+        <button
+          type="button"
+          class="ui-tag chip"
+          [class.on]="c.sports.includes(s.id)"
+          [attr.aria-pressed]="c.sports.includes(s.id)"
+          (click)="toggleSport(s.id)"
+        >
+          {{ s.key | translate }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <label class="field">
+    <span class="section-label">{{ 'EXPLORER.RACES' | translate }}</span>
+    <select (change)="setRaceFilter($any($event.target).value)">
+      @for (r of raceFilters; track r.id) {
+        <option [value]="r.id" [selected]="r.id === c.raceFilter">{{ r.key | translate }}</option>
+      }
+    </select>
+  </label>
+</div>

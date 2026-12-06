@@ -115,3 +115,7 @@
     overflow-x: auto;
   }
 }
+
+app-intensity-distribution {
+  margin-top: var(--space-lg);
+}

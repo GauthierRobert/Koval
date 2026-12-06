@@ -1,0 +1,114 @@
+@let vm = vm$ | async;
+<section class="tid glass" data-testid="intensity-distribution">
+  <header class="tid-head">
+    <div>
+      <h2 class="tid-title">{{ 'TID.TITLE' | translate }}</h2>
+      <p class="ui-meta">{{ 'TID.SUBTITLE' | translate }}</p>
+    </div>
+    <div class="ui-seg" role="group" [attr.aria-label]="'TID.BASIS_LABEL' | translate">
+      <button
+        type="button"
+        class="ui-seg__btn"
+        [attr.aria-pressed]="vm?.basis === 'POWER'"
+        (click)="setBasis('POWER')"
+      >
+        {{ 'TID.BASIS_POWER' | translate }}
+      </button>
+      <button
+        type="button"
+        class="ui-seg__btn"
+        [attr.aria-pressed]="vm?.basis === 'HEART_RATE'"
+        (click)="setBasis('HEART_RATE')"
+      >
+        {{ 'TID.BASIS_HEART_RATE' | translate }}
+      </button>
+    </div>
+  </header>
+
+  @if (!vm || vm.loading) {
+    <div class="skeleton tid-skeleton" aria-hidden="true"></div>
+  } @else if (vm.empty || !vm.data) {
+    <p class="tid-empty">
+      {{ (vm.basis === 'POWER' ? 'TID.EMPTY_POWER' : 'TID.EMPTY_HEART_RATE') | translate }}
+    </p>
+  } @else {
+    @let d = vm.data;
+    <div class="total">
+      <div class="stack" role="img" [attr.aria-label]="'TID.TOTAL_ARIA' | translate: vm.shares">
+        @if (vm.shares.z1) {
+          <span class="seg z1" [style.flex-grow]="vm.shares.z1">{{ vm.shares.z1 }} %</span>
+        }
+        @if (vm.shares.z2) {
+          <span class="seg z2" [style.flex-grow]="vm.shares.z2">{{ vm.shares.z2 }} %</span>
+        }
+        @if (vm.shares.z3) {
+          <span class="seg z3" [style.flex-grow]="vm.shares.z3">{{ vm.shares.z3 }} %</span>
+        }
+      </div>
+      <p class="verdict">
+        @if (vm.totalModel) {
+          <span class="ui-tag model">{{ 'TID.MODEL_' + vm.totalModel | translate }}</span>
+        }
+        <span class="ui-meta">
+          {{ 'TID.TOTAL_SUMMARY' | translate: { hours: vm.hours, sessions: d.total.sessions } }}
+          @if (d.total.polarizationIndex !== null) {
+            · {{ 'TID.PI' | translate }} {{ d.total.polarizationIndex | number: '1.2-2' }}
+          }
+        </span>
+      </p>
+    </div>
+
+    <ul class="legend">
+      <li>
+        <span class="key z1"></span>
+        {{ 'TID.ZONE_1' | translate: { lower: d.lowerBoundPct } }}
+      </li>
+      <li>
+        <span class="key z2"></span>
+        {{ 'TID.ZONE_2' | translate: { lower: d.lowerBoundPct, upper: d.upperBoundPct } }}
+      </li>
+      <li>
+        <span class="key z3"></span>
+        {{ 'TID.ZONE_3' | translate: { upper: d.upperBoundPct } }}
+      </li>
+      <li class="ref mono">{{ vm.basis === 'POWER' ? 'FTP' : 'LTHR' }}</li>
+    </ul>
+
+    @if (vm.columns.length > 1) {
+      <div class="weeks" role="list" [attr.aria-label]="'TID.WEEKS_ARIA' | translate">
+        @for (c of vm.columns; track c.weekStart) {
+          <div class="week" role="listitem" [title]="c.title" [attr.aria-label]="c.title">
+            <div class="col">
+              <span class="z3" [style.height.%]="c.shares.z3"></span>
+              <span class="z2" [style.height.%]="c.shares.z2"></span>
+              <span class="z1" [style.height.%]="c.shares.z1"></span>
+            </div>
+            <span class="week-model" [class.named]="c.model">{{
+              (c.model ? 'TID.SHORT_' + c.model : 'TID.SHORT_NONE') | translate
+            }}</span>
+            <span class="week-label mono">{{ c.label }}</span>
+          </div>
+        }
+      </div>
+    }
+
+    @if (vm.usualModel) {
+      <p class="ui-meta">
+        {{ 'TID.USUAL_MODEL' | translate: { model: ('TID.MODEL_' + vm.usualModel | translate) } }}
+      </p>
+    }
+    @if (d.sessionsWithoutThreshold) {
+      <p class="ui-meta warn" role="note">
+        {{
+          (vm.basis === 'POWER' ? 'TID.MISSING_FTP' : 'TID.MISSING_LTHR')
+            | translate: { count: d.sessionsWithoutThreshold }
+        }}
+      </p>
+    }
+    @if (d.pendingRides) {
+      <p class="ui-meta" role="status">
+        {{ 'TID.PENDING' | translate: { count: d.pendingRides } }}
+      </p>
+    }
+  }
+</section>

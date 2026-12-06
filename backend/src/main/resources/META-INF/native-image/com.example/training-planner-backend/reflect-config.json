@@ -366,6 +366,36 @@
     "allDeclaredFields": true
   },
   {
+    "name": "com.koval.trainingplannerbackend.training.cycling.RideProfile",
+    "allDeclaredMethods": true,
+    "allDeclaredConstructors": true,
+    "allDeclaredFields": true
+  },
+  {
+    "name": "com.koval.trainingplannerbackend.training.cycling.RideProfile$DurabilityPoint",
+    "allDeclaredMethods": true,
+    "allDeclaredConstructors": true,
+    "allDeclaredFields": true
+  },
+  {
+    "name": "com.koval.trainingplannerbackend.training.analytics.SavedChart",
+    "allDeclaredMethods": true,
+    "allDeclaredConstructors": true,
+    "allDeclaredFields": true
+  },
+  {
+    "name": "com.koval.trainingplannerbackend.training.analytics.ExplorerChartType",
+    "allDeclaredMethods": true,
+    "allDeclaredConstructors": true,
+    "allDeclaredFields": true
+  },
+  {
+    "name": "com.koval.trainingplannerbackend.training.analytics.RaceFilter",
+    "allDeclaredMethods": true,
+    "allDeclaredConstructors": true,
+    "allDeclaredFields": true
+  },
+  {
     "name": "com.koval.trainingplannerbackend.training.history.AlignmentScore",
     "allDeclaredMethods": true,
     "allDeclaredConstructors": true,

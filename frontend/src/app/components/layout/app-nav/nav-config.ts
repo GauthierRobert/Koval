@@ -18,6 +18,7 @@ export type NavIconName =
   | 'zap'
   | 'shoe'
   | 'bar-chart'
+  | 'scatter'
   | 'trophy'
   | 'heart'
   | 'threshold'
@@ -165,6 +166,15 @@ export const NAV_ITEMS: readonly NavItem[] = [
     group: 'analytics',
     keywords:
       'run running pace critical speed threshold race prediction 5k 10k marathon aerobic efficiency decoupling',
+  },
+  {
+    id: 'explorer',
+    labelKey: 'NAV.EXPLORER',
+    route: '/analytics/explorer',
+    icon: 'scatter',
+    group: 'analytics',
+    keywords:
+      'explorer metrics chart scatter correlation trend distribution efficiency factor decoupling durability kj data',
   },
   {
     id: 'volume',

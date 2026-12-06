@@ -1,0 +1,79 @@
+:host {
+  display: block;
+}
+
+.saved {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--card-padding);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.head h2 {
+  margin: 0;
+}
+
+.name-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.name-form input {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: var(--overlay-5);
+}
+
+.item button {
+  border: 0;
+  background: transparent;
+  color: var(--text-color);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.open {
+  padding: var(--space-xs) var(--space-sm);
+}
+
+.open:hover {
+  color: var(--accent-color);
+}
+
+.item .delete {
+  padding: var(--space-xs) var(--space-sm) var(--space-xs) 0;
+  color: var(--text-dim);
+}
+
+.item .delete:hover {
+  color: var(--danger-color);
+}
+
+.hint {
+  margin: 0;
+}

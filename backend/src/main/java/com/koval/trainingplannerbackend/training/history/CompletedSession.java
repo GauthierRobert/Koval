@@ -1,6 +1,7 @@
 package com.koval.trainingplannerbackend.training.history;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.koval.trainingplannerbackend.training.cycling.RideProfile;
 import com.koval.trainingplannerbackend.training.running.RunProfile;
 import lombok.Getter;
 import lombok.Setter;
@@ -104,6 +105,9 @@ public class CompletedSession {
     /** Running analysis of the FIT file (pace curve, aerobic efficiency); internal, not served. */
     @JsonIgnore
     private RunProfile runProfile;
+    /** Cycling analysis of the FIT file (work, efficiency, zones, durability); internal, not served. */
+    @JsonIgnore
+    private RideProfile rideProfile;
 
     @Indexed(unique = true, sparse = true)
     private String stravaActivityId;

@@ -51,6 +51,15 @@ public class RunProfileService {
                 .toList();
     }
 
+    /**
+     * The run's profile, computed from its FIT file and stored when missing or outdated; null when
+     * the session is not a run or has no readable FIT file.
+     */
+    public RunProfile profileOf(CompletedSession session) {
+        if (session == null || !RUNNING.equalsIgnoreCase(session.getSportType())) return null;
+        return ensureProfile(session);
+    }
+
     private RunProfile ensureProfile(CompletedSession session) {
         RunProfile existing = session.getRunProfile();
         if (existing != null && existing.isCurrent()) return existing;

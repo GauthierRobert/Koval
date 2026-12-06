@@ -1,0 +1,70 @@
+.plot {
+  cursor: default;
+}
+
+svg {
+  height: 320px;
+}
+
+.key-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-circle);
+  background: var(--info-color);
+}
+
+.key-bar {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: color-mix(in oklch, var(--accent-color) 60%, transparent);
+}
+
+.legend .unit {
+  margin-left: auto;
+  color: var(--text-dim);
+}
+
+.bar {
+  fill: color-mix(in oklch, var(--accent-color) 55%, transparent);
+}
+
+.bar:hover {
+  fill: var(--accent-color);
+}
+
+/* One button per session: hover shows it, click opens it. */
+.pt {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-circle);
+  background: color-mix(in oklch, var(--info-color) 70%, transparent);
+  cursor: pointer;
+}
+
+.pt:hover,
+.pt:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--info-color) 35%, transparent);
+}
+
+.ticks span {
+  white-space: nowrap;
+}
+
+.x-unit {
+  margin: var(--space-xs) 0 0;
+  text-align: right;
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+}
+
+@media (max-width: 480px) {
+  svg {
+    height: 240px;
+  }
+}
