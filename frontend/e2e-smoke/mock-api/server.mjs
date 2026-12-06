@@ -18,6 +18,12 @@ import { buildActivityFit } from './fit.mjs';
 import { aerobicTrend, paceProfile } from './running.mjs';
 import { compareSessions, similarSessions } from './compare.mjs';
 import {
+  criticalPowerHistory,
+  durability,
+  explorerSessions,
+  intensityDistribution,
+} from './analytics.mjs';
+import {
   clubRaceGoals,
   clubTestDetail,
   clubTestIterations,
@@ -332,6 +338,21 @@ route('POST', '/api/sessions/running/threshold-pace', (req) => {
   };
 });
 route('GET', '/api/sessions/:id/power-curve', () => state.powerCurve);
+// Cross-session analytics (analytics.mjs): explorer, intensity distribution, CP history, durability.
+route('GET', '/api/analytics/explorer/sessions', (req) => explorerSessions(state, req.query));
+route('GET', '/api/analytics/explorer/charts', () => (state.savedCharts ??= []));
+route('POST', '/api/analytics/explorer/charts', (req) => {
+  const chart = { ...req.body, id: `chart-${Date.now()}`, createdAt: new Date().toISOString() };
+  (state.savedCharts ??= []).unshift(chart);
+  return chart;
+});
+route('DELETE', '/api/analytics/explorer/charts/:id', (req) => {
+  state.savedCharts = (state.savedCharts ?? []).filter((c) => c.id !== req.params.id);
+  return null;
+});
+route('GET', '/api/analytics/intensity-distribution', (req) => intensityDistribution(state, req.query));
+route('GET', '/api/analytics/power/critical-power', (req) => criticalPowerHistory(state, req.query));
+route('GET', '/api/analytics/power/durability', (req) => durability(state, req.query));
 route('GET', '/api/sessions/:id/link-candidates', () => []);
 route('GET', '/api/sessions/:id/race-candidates', () => []);
 route('GET', '/api/sessions/:id/similar', (req) => similarSessions(state, req.params.id));

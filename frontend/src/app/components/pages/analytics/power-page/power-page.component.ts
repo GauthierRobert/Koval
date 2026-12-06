@@ -27,6 +27,8 @@ import {
 } from './power-profile.utils';
 
 import { IconComponent } from '../../../shared/icon/icon.component';
+import { ComparePeriod, compareRange } from './power-compare.util';
+import { PowerTrendsComponent } from './power-trends/power-trends.component';
 
 type Period = 'D42' | 'D90' | 'YEAR';
 type Unit = 'W' | 'WKG';
@@ -64,6 +66,7 @@ const formatDay = (date: string | null | undefined) =>
     PowerCurvePlotComponent,
     PowerRecordsTableComponent,
     PowerInsightsComponent,
+    PowerTrendsComponent,
   ],
   templateUrl: './power-page.component.html',
   styleUrl: './power-page.component.css',
@@ -79,7 +82,14 @@ export class PowerPageComponent {
     { id: 'YEAR', key: 'POWER.PERIOD_YEAR' },
   ];
 
+  readonly compareModes: { id: ComparePeriod; key: string }[] = [
+    { id: 'NONE', key: 'POWER.COMPARE_NONE' },
+    { id: 'PREVIOUS', key: 'POWER.COMPARE_PREVIOUS' },
+    { id: 'LAST_YEAR', key: 'POWER.COMPARE_LAST_YEAR' },
+  ];
+
   private readonly period$ = new BehaviorSubject<Period>('D42');
+  private readonly compare$ = new BehaviorSubject<ComparePeriod>('NONE');
   private readonly unit$ = new BehaviorSubject<Unit>('W');
   private readonly selected$ = new BehaviorSubject<number>(1200);
 
@@ -108,15 +118,33 @@ export class PowerPageComponent {
     ),
   );
 
+  /** Bests of the comparison period (empty without one). */
+  private readonly compareRecords$: Observable<PowerRecord[]> = combineLatest([
+    this.period$,
+    this.compare$,
+  ]).pipe(
+    switchMap(([p, mode]) => {
+      const range = compareRange(periodStart(p), this.today, mode);
+      if (!range) return of([] as PowerRecord[]);
+      return this.analytics.getPowerRecordsWithStatus(range.from, range.to).pipe(
+        map((r) => r.records),
+        catchError(() => of([] as PowerRecord[])),
+        startWith([] as PowerRecord[]),
+      );
+    }),
+  );
+
   readonly vm$ = combineLatest({
     allResult: this.allTimeResult$,
     period: this.periodRecords$,
+    compare: this.compareRecords$,
+    compareMode: this.compare$,
     periodId: this.period$,
     unit: this.unit$,
     selected: this.selected$,
     user: this.auth.user$,
   }).pipe(
-    map(({ allResult, period, periodId, unit, selected, user }) => {
+    map(({ allResult, period, compare, compareMode, periodId, unit, selected, user }) => {
       if (allResult === null) return { loading: true as const, empty: false as const };
       const all = allResult.records;
       const pending = allResult.pendingSessions;
@@ -139,6 +167,9 @@ export class PowerPageComponent {
         pending,
         all,
         period,
+        compare,
+        compareMode,
+        compareKey: this.compareModes.find((m) => m.id === compareMode)!.key,
         rows,
         periodId,
         periodKey: this.periods.find((p) => p.id === periodId)!.key,
@@ -159,6 +190,10 @@ export class PowerPageComponent {
 
   selectPeriod(p: Period): void {
     this.period$.next(p);
+  }
+
+  selectCompare(mode: ComparePeriod): void {
+    this.compare$.next(mode);
   }
 
   selectUnit(u: Unit): void {

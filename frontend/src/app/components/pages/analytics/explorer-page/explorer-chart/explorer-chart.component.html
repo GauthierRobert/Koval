@@ -1,0 +1,80 @@
+@let g = geometry();
+<ul class="legend">
+  @switch (type()) {
+    @case ('TREND') {
+      <li><span class="key key-dot"></span>{{ 'EXPLORER.LEGEND_SESSION' | translate }}</li>
+      <li><span class="key key-period"></span>{{ 'EXPLORER.LEGEND_ROLLING' | translate }}</li>
+      @if (g.fitPath) {
+        <li><span class="key key-ftp"></span>{{ 'EXPLORER.LEGEND_TREND' | translate }}</li>
+      }
+    }
+    @case ('SCATTER') {
+      <li><span class="key key-dot"></span>{{ 'EXPLORER.LEGEND_SESSION' | translate }}</li>
+      @if (g.fitPath) {
+        <li><span class="key key-ftp"></span>{{ 'EXPLORER.LEGEND_FIT' | translate }}</li>
+      }
+    }
+    @case ('DISTRIBUTION') {
+      <li><span class="key key-bar"></span>{{ 'EXPLORER.LEGEND_SESSIONS_PER_BIN' | translate }}</li>
+    }
+  }
+  @if (yUnit()) {
+    <li class="unit mono">{{ yUnit() }}</li>
+  }
+</ul>
+
+<div class="plot-wrap">
+  <div class="y-axis mono" aria-hidden="true">
+    @for (line of g.grid; track line.y) {
+      <span [style.top.%]="line.top">{{ line.label }}</span>
+    }
+  </div>
+  <div class="plot">
+    <svg
+      [attr.viewBox]="viewBox"
+      preserveAspectRatio="none"
+      role="img"
+      [attr.aria-label]="ariaLabel()"
+    >
+      @for (line of g.grid; track line.y) {
+        <path class="grid" [attr.d]="'M0 ' + line.y + 'H1000'" vector-effect="non-scaling-stroke" />
+      }
+      @for (b of g.bars; track b.x) {
+        <rect
+          class="bar"
+          [attr.x]="b.x"
+          [attr.y]="b.y"
+          [attr.width]="b.width"
+          [attr.height]="b.height"
+        >
+          <title>{{ b.title }}</title>
+        </rect>
+      }
+      @if (g.fitPath) {
+        <path class="ftp" [attr.d]="g.fitPath" vector-effect="non-scaling-stroke" />
+      }
+      @if (g.linePath) {
+        <path class="period" [attr.d]="g.linePath" vector-effect="non-scaling-stroke" />
+      }
+    </svg>
+    @for (d of g.dots; track d.id) {
+      <button
+        type="button"
+        class="pt"
+        [style.left.%]="d.left"
+        [style.top.%]="d.top"
+        [title]="d.title"
+        [attr.aria-label]="d.title"
+        (click)="openSession.emit(d.id)"
+      ></button>
+    }
+  </div>
+</div>
+<div class="ticks mono" aria-hidden="true">
+  @for (t of g.ticks; track t.pct) {
+    <span [style.left.%]="t.pct">{{ t.label }}</span>
+  }
+</div>
+@if (xUnit()) {
+  <p class="x-unit mono">{{ xUnit() }}</p>
+}
