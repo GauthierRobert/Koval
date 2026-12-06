@@ -47,6 +47,13 @@ app:
   startup-tasks:
     async: false
 
+race:
+  # No network lookups and no bulk catalog import in tests.
+  geocoding:
+    enabled: false
+  catalog:
+    import-enabled: false
+
 logging:
   level:
     org.springframework.ai: OFF

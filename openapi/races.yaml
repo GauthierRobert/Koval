@@ -207,6 +207,23 @@ paths:
                 items:
                   $ref: "#/components/schemas/RouteCoordinate"
 
+  /api/races/map:
+    get:
+      operationId: getRaceMapPins
+      summary: Every upcoming race with a known start location, as light pins for the catalog map
+      description: >
+        Races dated today or later that have coordinates, sorted by date. One list for the whole
+        catalog; clients filter it by sport, date and distance. Cached for 5 minutes.
+      responses:
+        "200":
+          description: Map pins
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RaceMapPin"
+
   /api/races/facets/sports:
     get:
       operationId: getSportFacets
@@ -383,6 +400,16 @@ components:
           type: string
         scheduledDate:
           type: string
+        latitude:
+          type: number
+          format: double
+          nullable: true
+          description: Start latitude (WGS84). Geocoded from location + country when omitted.
+        longitude:
+          type: number
+          format: double
+          nullable: true
+          description: Start longitude (WGS84). Geocoded from location + country when omitted.
         swimGpxLoops:
           type: integer
         bikeGpxLoops:
@@ -421,6 +448,14 @@ components:
           type: string
         scheduledDate:
           type: string
+        latitude:
+          type: number
+          format: double
+          nullable: true
+        longitude:
+          type: number
+          format: double
+          nullable: true
         createdBy:
           type: string
         createdAt:
@@ -428,6 +463,37 @@ components:
           format: date-time
         verified:
           type: boolean
+
+    RaceMapPin:
+      type: object
+      required: [id, title, sport, verified, latitude, longitude]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        sport:
+          type: string
+        location:
+          type: string
+          nullable: true
+        country:
+          type: string
+          nullable: true
+        scheduledDate:
+          type: string
+          description: YYYY-MM-DD
+        distanceCategory:
+          type: string
+          nullable: true
+        verified:
+          type: boolean
+        latitude:
+          type: number
+          format: double
+        longitude:
+          type: number
+          format: double
 
     RouteCoordinate:
       type: object

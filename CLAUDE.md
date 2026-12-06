@@ -97,7 +97,7 @@ Top-level packages map to product domains, not technical layers:
 
 `club/` — Group features. Sub-packages: `feed/` (SSE-driven activity feed; broker abstracted over RabbitMQ vs GCP Pub/Sub via `CLUB_FEED_BROKER_TYPE`), `gazette/` (publish PDF newsletters), `session/` + `recurring/` (club workouts), `invite/`, `membership/`, `stats/`, `activity/`.
 
-`race/` — `Race`, `RaceService`, `WebSearchRaceService` (search public races), `RaceCompletionService`, `DistanceCategory`. `goal/` — `RaceGoal` linking races to plans.
+`race/` — `Race`, `RaceService`, `WebSearchRaceService` (search public races), `RaceCompletionService`, `DistanceCategory`. Races carry start coordinates (`latitude`/`longitude`) for the catalog map (`GET /api/races/map`, light `RaceMapPin`s of every upcoming located race, cached): set by the AI completion, or geocoded from location + country by `RaceGeocoder` (Open-Meteo, `RACE_GEOCODING_ENABLED`; `RaceGeocodeBackfill` places older races). `RaceCatalogImport` (a `StartupTask`) upserts the curated catalog `resources/races/catalog.json` (Belgian running/cycling/triathlon events + major European races) by `catalogKey`, re-running only when the file changes and never overwriting a community race of the same title (it only fills its missing fields); disable with `RACE_CATALOG_IMPORT_ENABLED=false`. `goal/` — `RaceGoal` linking races to plans.
 
 `auth/` — Strava + Google OAuth, `User`/`UserRole` (ATHLETE/COACH), `JwtAuthenticationFilter`, `AccountLinkingService`, `CguConstants`, `SecurityUtils`.
 

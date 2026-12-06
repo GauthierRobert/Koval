@@ -136,6 +136,14 @@ public class RaceController {
         }
     }
 
+    /** Every upcoming race with a known location, as light pins for the catalog map. */
+    @GetMapping("/map")
+    public ResponseEntity<List<RaceMapPin>> getMapPins() {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.maxAge(Duration.ofMinutes(5)).cachePrivate())
+                .body(raceService.getMapPins());
+    }
+
     @GetMapping("/facets/sports")
     public ResponseEntity<List<SportFacet>> getSportFacets() {
         return ResponseEntity.ok(raceService.getSportFacets());

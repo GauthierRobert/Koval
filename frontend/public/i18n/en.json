@@ -2737,7 +2737,12 @@
     "EDIT_SPLITS": "Distances per discipline",
     "CREATE_TITLE": "Add a race",
     "CREATE_HINT": "Type the race name: Koval fills in the date, place and distances for you.",
-    "RESULTS_COUNT_ONE": "1 race"
+    "RESULTS_COUNT_ONE": "1 race",
+    "MAP_LABEL": "Race map",
+    "MAP_COUNT": "{{count}} races on the map",
+    "MAP_LEGEND_CONFIRMED": "Date confirmed",
+    "MAP_LEGEND_TBC": "Date to be confirmed",
+    "MAP_SHOW_ALL": "Show all"
   },
   "ZONE_MANAGER": {
     "BTN_CREATE_WITH_AI": "Create with AI",
