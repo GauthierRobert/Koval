@@ -23,10 +23,10 @@ import {
 export class RaceSeasonLens {
   /** Month picked on the season strip (`YYYY-MM`). */
   readonly month = signal<string | null>(null);
-  /** Hide races too soon to train for (goals always stay). */
+  /** Hide races too soon to train for. */
   readonly preparableOnly = signal(false);
 
-  /** The athlete's dated goals, for goal flags, clash warnings and tune-ups. */
+  /** The athlete's dated goals, for clash warnings and tune-ups (goals themselves are not shown). */
   readonly goals = toSignal(
     inject(RaceGoalService).goals$.pipe(
       map((goals) =>
@@ -62,7 +62,7 @@ export class RaceSeasonLens {
   }
 
   months(markers: RaceMapMarker[]): SeasonMonth[] {
-    return seasonMonths(markers, this.goals());
+    return seasonMonths(markers);
   }
 
   inMonth(markers: RaceMapMarker[]): RaceMapMarker[] {

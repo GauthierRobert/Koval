@@ -74,7 +74,10 @@ export interface TuneUp {
   days: number;
 }
 
-/** A map pin seen through the athlete's training: prep window, goal and clash. */
+/**
+ * A map pin seen through the athlete's training: prep window, clash with a goal, tune-up. The
+ * athlete's own goals are not highlighted: the map is for finding the next race.
+ */
 export interface RaceMapMarker extends RaceMapPin {
   /** Whole weeks between today and the race (0 = this week). */
   weeksOut: number;
@@ -82,8 +85,6 @@ export interface RaceMapMarker extends RaceMapPin {
   buildWeeks: number;
   /** Prep window; a tune-up is `ready` since the goal's build covers it. */
   prep: PrepStatus;
-  /** Priority when the race is one of the athlete's goals. */
-  goalPriority?: 'A' | 'B' | 'C';
   clash?: GoalClash;
   /** Set when the race is a good tune-up for an A goal (never together with a clash). */
   tuneUp?: TuneUp;
@@ -98,7 +99,7 @@ export type AssessableRace = Pick<
 /** How a race fits the athlete's season. */
 export type RaceAssessment = Pick<
   RaceMapMarker,
-  'weeksOut' | 'buildWeeks' | 'prep' | 'goalPriority' | 'clash' | 'tuneUp'
+  'weeksOut' | 'buildWeeks' | 'prep' | 'clash' | 'tuneUp'
 >;
 
 const DAY_MS = 86_400_000;
@@ -177,14 +178,13 @@ export function assessRace(
 ): RaceAssessment | null {
   if (!race.scheduledDate) return null;
   const weeksOut = Math.max(0, Math.floor((dayIndex(race.scheduledDate) - todayIndex(now)) / 7));
-  const goalPriority = goals.find((g) => g.raceId === race.id)?.priority;
+  const isGoal = goals.some((g) => g.raceId === race.id);
   const clash = goalClash(race, goals);
-  const tuneUp = goalPriority || clash ? undefined : tuneUpFor(race, goals);
+  const tuneUp = isGoal || clash ? undefined : tuneUpFor(race, goals);
   return {
     weeksOut,
     buildWeeks: buildWeeks(race.distanceCategory)[1],
     prep: tuneUp ? 'ready' : prepStatus(weeksOut, race.distanceCategory),
-    goalPriority,
     clash,
     tuneUp,
   };
@@ -200,9 +200,9 @@ export function toMarkers(pins: RaceMapPin[], goals: MapGoal[], now = new Date()
   return markers;
 }
 
-/** Whether an athlete can still get ready for the race: not too soon, or one of their goals. */
+/** Whether an athlete can still get ready for the race (not too soon). */
 export function isPreparable(a: RaceAssessment | null): boolean {
-  return !!a && (a.prep !== 'late' || !!a.goalPriority);
+  return !!a && a.prep !== 'late';
 }
 
 /** One month of the season strip. */
@@ -213,8 +213,6 @@ export interface SeasonMonth {
   ready: number;
   tight: number;
   late: number;
-  /** Best priority of the athlete's goals that month. */
-  goalPriority?: 'A' | 'B' | 'C';
 }
 
 /** Longest strip drawn: two seasons. */
@@ -222,13 +220,9 @@ const MAX_MONTHS = 24;
 
 /**
  * Race counts per month, from the current month (or the first race) to the last race, with no
- * gap so the strip reads as a calendar. Goals outside the races' range do not extend it.
+ * gap so the strip reads as a calendar.
  */
-export function seasonMonths(
-  markers: RaceMapMarker[],
-  goals: MapGoal[],
-  now = new Date(),
-): SeasonMonth[] {
+export function seasonMonths(markers: RaceMapMarker[], now = new Date()): SeasonMonth[] {
   if (markers.length === 0) return [];
   const keys = markers.map((m) => m.scheduledDate!.slice(0, 7)).sort();
   const current = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
@@ -252,12 +246,6 @@ export function seasonMonths(
     if (!month) continue;
     month.total++;
     month[marker.prep]++;
-  }
-  for (const goal of goals) {
-    const month = byKey.get(goal.date.slice(0, 7));
-    if (month && (!month.goalPriority || goal.priority < month.goalPriority)) {
-      month.goalPriority = goal.priority;
-    }
   }
   return months;
 }

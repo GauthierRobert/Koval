@@ -14,9 +14,6 @@
         <span class="season__key season__key--late"></span>{{ 'RACES.MAP_LEGEND_LATE' | translate }}
       </li>
       <li>
-        <span class="season__key season__key--goal"></span>{{ 'RACES.MAP_LEGEND_GOAL' | translate }}
-      </li>
-      <li>
         <span class="season__key season__key--tuneup"></span
         >{{ 'RACES.MAP_LEGEND_TUNE_UP' | translate }}
       </li>
@@ -64,13 +61,6 @@
         "
         (click)="toggle(m.key)"
       >
-        <span class="season__flag-slot">
-          @if (m.goalPriority) {
-            <span class="season__flag season__flag--{{ m.goalPriority.toLowerCase() }}">
-              {{ m.goalPriority }}
-            </span>
-          }
-        </span>
         <span class="season__track">
           <span class="season__bar" [style.height.%]="m.height">
             <span class="season__seg season__seg--late" [style.flex-grow]="m.late"></span>

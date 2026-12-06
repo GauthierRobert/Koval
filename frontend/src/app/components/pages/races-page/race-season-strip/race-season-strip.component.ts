@@ -14,8 +14,7 @@ interface MonthBar extends SeasonMonth {
 
 /**
  * The races on the map spread over the coming months, each bar split by prep window (green: a
- * full build fits, orange: tight, grey: too soon) with the athlete's goals flagged above their
- * month. Clicking a month narrows the map and the list to it; clicking it again clears it. A
+ * full build fits, orange: tight, grey: too soon). Clicking a month narrows the map and the list to it; clicking it again clears it. A
  * toggle hides the races too soon to train for.
  */
 @Component({

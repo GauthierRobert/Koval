@@ -62,13 +62,6 @@
   --key: var(--text-dim);
 }
 
-.season__key--goal {
-  --key: var(--accent-color);
-  width: 10px;
-  height: 12px;
-  border-radius: 50% 50% 50% 0;
-}
-
 .season__key--clash {
   width: 12px;
   height: 12px;
@@ -201,35 +194,6 @@
 
 .season__month.is-dimmed {
   opacity: 0.45;
-}
-
-.season__flag-slot {
-  display: flex;
-  align-items: flex-end;
-  height: 16px;
-}
-
-.season__flag {
-  --goal: var(--accent-color);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 14px;
-  height: 14px;
-  border-radius: 50% 50% 50% 0;
-  background: var(--goal);
-  color: var(--bg-color);
-  font-size: var(--text-xs);
-  font-weight: 800;
-  line-height: 1;
-}
-
-.season__flag--b {
-  --goal: var(--info-color);
-}
-
-.season__flag--c {
-  --goal: var(--text-muted);
 }
 
 .season__track {

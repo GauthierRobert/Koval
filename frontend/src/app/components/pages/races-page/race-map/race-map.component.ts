@@ -34,8 +34,8 @@ const NO_CLUSTER_ZOOM = 11;
  * Pannable, zoomable map of the races the page filters show, seen through the athlete's training.
  * A pin's colour says whether there is still time to build for the race from today (full build,
  * tight, too soon); hollow pins have a date still to be confirmed; a dashed ring marks a race too
- * close to one of the athlete's goals. Goal races are flags that never hide inside a cluster.
- * Nearby races are grouped into counted bubbles whose ring shows their prep mix (a click zooms in).
+ * close to one of the athlete's goals and a solid one a good tune-up for an A goal. The athlete's
+ * own goals are not highlighted: the map is for finding the next race. Nearby races are grouped into counted bubbles whose ring shows their prep mix (a click zooms in).
  */
 @Component({
   selector: 'app-race-map',
@@ -162,14 +162,10 @@ export class RaceMapComponent implements AfterViewInit, OnDestroy {
     const map = this.map;
     if (!map) return;
     const zoom = map.getZoom();
-    const pins = this.pins();
-    // Goals always stand on their own: the athlete must find them at any zoom.
-    const points = pins
-      .filter((pin) => !pin.goalPriority)
-      .map((pin) => {
-        const p = map.project([pin.latitude, pin.longitude], zoom);
-        return { item: pin, x: p.x, y: p.y };
-      });
+    const points = this.pins().map((pin) => {
+      const p = map.project([pin.latitude, pin.longitude], zoom);
+      return { item: pin, x: p.x, y: p.y };
+    });
     const clusters = clusterPoints(points, zoom >= NO_CLUSTER_ZOOM ? 0 : CLUSTER_CELL_PX);
     const selected = this.selectedId();
     this.markers.clearLayers();
@@ -179,9 +175,6 @@ export class RaceMapComponent implements AfterViewInit, OnDestroy {
           ? this.pinMarker(cluster.items[0], selected)
           : this.clusterMarker(cluster, map.unproject([cluster.x, cluster.y], zoom));
       marker.addTo(this.markers);
-    }
-    for (const goal of pins.filter((pin) => pin.goalPriority)) {
-      this.goalMarker(goal, selected).addTo(this.markers);
     }
   }
 
@@ -203,23 +196,6 @@ export class RaceMapComponent implements AfterViewInit, OnDestroy {
       iconAnchor: [size / 2, size / 2],
     });
     return this.selectable(pin, icon, pin.id === selected ? 1000 : 0);
-  }
-
-  /** A goal race: a flag with its priority letter, above every other marker. */
-  private goalMarker(pin: RaceMapMarker, selected: string | null): L.Marker {
-    const classes = [
-      'race-map__goal',
-      `race-map__goal--${pin.goalPriority!.toLowerCase()}`,
-      pin.id === selected ? 'race-map__goal--selected' : '',
-    ].join(' ');
-    const icon = L.divIcon({
-      className: classes,
-      html: `<span>${pin.goalPriority}</span>`,
-      iconSize: [28, 34],
-      iconAnchor: [14, 34],
-      tooltipAnchor: [0, -26],
-    });
-    return this.selectable(pin, icon, 2000);
   }
 
   private selectable(pin: RaceMapMarker, icon: L.DivIcon, zIndexOffset: number): L.Marker {
@@ -279,15 +255,13 @@ export class RaceMapComponent implements AfterViewInit, OnDestroy {
       pin.weeksOut === 0
         ? t('RACES.MAP_THIS_WEEK')
         : t('RACES.MAP_WEEKS_OUT', { weeks: pin.weeksOut });
-    const prep = pin.goalPriority
-      ? t('RACES.MAP_GOAL', { priority: pin.goalPriority })
-      : pin.tuneUp
-        ? t('RACES.MAP_PREP_TUNE_UP')
-        : t(`RACES.MAP_PREP_${pin.prep.toUpperCase()}`, { weeks: pin.buildWeeks });
+    const prep = pin.tuneUp
+      ? t('RACES.MAP_PREP_TUNE_UP')
+      : t(`RACES.MAP_PREP_${pin.prep.toUpperCase()}`, { weeks: pin.buildWeeks });
     const lines = [
       `<strong class="race-map__tip-title">${escapeHtml(pin.title)}</strong>`,
       meta ? `<span class="race-map__tip-meta">${escapeHtml(meta)}</span>` : '',
-      `<span class="race-map__tip-prep race-map__tip-prep--${pin.goalPriority ? 'goal' : pin.prep}">` +
+      `<span class="race-map__tip-prep race-map__tip-prep--${pin.prep}">` +
         `${when} · ${prep}</span>`,
       pin.verified ? '' : `<span class="race-map__tip-meta">${t('RACES.MAP_LEGEND_TBC')}</span>`,
     ];

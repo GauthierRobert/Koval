@@ -111,17 +111,17 @@ describe('tuneUpFor / assessRace', () => {
     expect(isPreparable(withGoal)).toBe(true);
   });
 
-  it('keeps goals preparable and undated races out', () => {
-    const now = new Date(2027, 5, 28);
-    expect(isPreparable(assessRace(tri('im', '2027-07-04', 'TRI_IRONMAN'), [ironman], now))).toBe(
-      true,
-    );
+  it('never suggests a goal as a tune-up, and leaves undated races out', () => {
+    const now = new Date(2027, 4, 10);
+    const ownHalf: MapGoal = { ...ironman, raceId: 'half', priority: 'B', date: '2027-06-06' };
+    const half = tri('half', '2027-06-06', 'TRI_HALF');
+    expect(assessRace(half, [ironman, ownHalf], now)?.tuneUp).toBeUndefined();
     expect(assessRace(pin('x', undefined as unknown as string), [], now)).toBeNull();
   });
 });
 
 describe('toMarkers', () => {
-  it('adds weeks out, prep window and goal priority, and drops undated pins', () => {
+  it('adds weeks out and prep window, and drops undated pins', () => {
     const goals: MapGoal[] = [{ raceId: 'b', title: 'B', date: '2027-02-07', priority: 'A' }];
     const markers = toMarkers(
       [
@@ -134,19 +134,20 @@ describe('toMarkers', () => {
     );
     expect(markers.map((m) => m.id)).toEqual(['a', 'b']);
     expect(markers[0]).toMatchObject({ weeksOut: 21, buildWeeks: 18, prep: 'ready' });
-    expect(markers[1]).toMatchObject({ weeksOut: 4, prep: 'late', goalPriority: 'A' });
+    expect(markers[1]).toMatchObject({ weeksOut: 4, prep: 'late' });
+    expect(markers[1]).not.toHaveProperty('goalPriority');
     expect(markers[1].clash).toBeUndefined();
   });
 });
 
 describe('seasonMonths', () => {
-  it('counts every month from now to the last race, without gaps, and flags goal months', () => {
+  it('counts every month from now to the last race, without gaps', () => {
     const markers = toMarkers(
       [pin('a', '2027-01-20'), pin('b', '2027-04-04'), pin('c', '2027-04-25')],
       [],
       NOW,
     );
-    const months = seasonMonths(markers, [{ title: 'G', date: '2027-04-25', priority: 'B' }], NOW);
+    const months = seasonMonths(markers, NOW);
     expect(months.map((m) => [m.key, m.total])).toEqual([
       ['2027-01', 1],
       ['2027-02', 0],
@@ -154,11 +155,11 @@ describe('seasonMonths', () => {
       ['2027-04', 2],
     ]);
     expect(months[0]).toMatchObject({ late: 1, ready: 0 });
-    expect(months[3]).toMatchObject({ ready: 2, goalPriority: 'B' });
+    expect(months[3]).toMatchObject({ ready: 2 });
   });
 
   it('is empty without races', () => {
-    expect(seasonMonths([], [], NOW)).toEqual([]);
+    expect(seasonMonths([], NOW)).toEqual([]);
   });
 });
 

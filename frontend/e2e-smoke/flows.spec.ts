@@ -446,17 +446,15 @@ test.describe('race catalog', () => {
     problems,
   }) => {
     await page.goto('/races');
-    // Every sport by default; the athlete's goals are flags, never hidden in a cluster.
+    // Every sport by default. The athlete's goals are ordinary pins: the map is for finding races.
     await expect(page.getByRole('button', { name: /All sports/ })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
     await expect(page.getByText('4 races on the map')).toBeVisible();
-    await expect(page.locator('.race-map__pin')).toHaveCount(1);
-    await expect(page.locator('.race-map__goal')).toHaveCount(3);
-    await expect(page.locator('.race-map__goal[title="Ironman 70.3 Westfriesland"]')).toHaveText(
-      'A',
-    );
+    await expect(page.locator('.race-map__pin')).toHaveCount(4);
+    await expect(page.locator('.race-map__pin[title="Ironman 70.3 Westfriesland"]')).toHaveCount(1);
+    await expect(page.locator('.race-map__goal')).toHaveCount(0);
     await page.locator('.race-map__pin[title="Triathlon de Namur"]').click();
     await expect(page.getByRole('heading', { name: 'Triathlon de Namur' })).toBeVisible();
     await expect(
@@ -489,21 +487,19 @@ test.describe('race catalog', () => {
     const strip = page.locator('app-race-season-strip');
     await expect(strip.getByText('Your season')).toBeVisible();
     await expect(page.getByText('4 races on the map')).toBeVisible();
-    // A goal's month carries its flag; picking it keeps only that month's races.
-    const goalMonth = strip
-      .locator('.season__month:not([disabled])')
-      .filter({ has: page.locator('.season__flag') })
-      .first();
-    await goalMonth.click();
-    await expect(goalMonth).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('.race-map__goal')).toHaveCount(1);
+    // Picking a month keeps only that month's races (one each in the fixtures).
+    const month = strip.locator('.season__month:not([disabled])').first();
+    await month.click();
+    await expect(month).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByText('1 races on the map')).toBeVisible();
     await strip.getByRole('button', { name: 'All months' }).click();
     await expect(page.getByText('4 races on the map')).toBeVisible();
-    // Hiding races too soon to train for never hides a goal.
+    // Hiding races too soon to train for leaves fewer on the map.
     const toggle = strip.getByRole('button', { name: 'Only races I can prepare for' });
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('.race-map__goal')).toHaveCount(3);
+    await expect(page.getByText('4 races on the map')).toBeHidden();
+    await expect(strip.locator('.season__flag')).toHaveCount(0);
     expect(problems.errors).toEqual([]);
   });
 
