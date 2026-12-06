@@ -15,7 +15,7 @@ import { BreakpointObserver } from '@angular/cdk/layout';
 import { TranslatePipe } from '@ngx-translate/core';
 import { map } from 'rxjs/operators';
 import { DistanceCategory, Race, RaceMapPin } from '../../../services/race.service';
-import { goalDate, RaceGoalService } from '../../../services/race-goal.service';
+import { RaceGoalService } from '../../../services/race-goal.service';
 import { AuthService } from '../../../services/auth.service';
 import { ModalShellComponent } from '../../shared/modal-shell/modal-shell.component';
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
@@ -33,14 +33,8 @@ import { RaceCatalogStore } from './race-catalog.store';
 import { RaceCatalogToolbarComponent } from './race-catalog-toolbar/race-catalog-toolbar.component';
 import { RaceFiltersComponent } from './race-filters/race-filters.component';
 import { RaceMapComponent } from './race-map/race-map.component';
-import {
-  assessRace,
-  isPreparable,
-  MapGoal,
-  RaceMapMarker,
-  seasonMonths,
-  toMarkers,
-} from './race-map/race-prep.utils';
+import { RaceMapMarker } from './race-map/race-prep.utils';
+import { RaceSeasonLens } from './race-season-lens';
 import { RaceSeasonStripComponent } from './race-season-strip/race-season-strip.component';
 import { RaceResultsComponent } from './race-results/race-results.component';
 import { GpxEvent, RaceDetailComponent } from './race-detail/race-detail.component';
@@ -73,7 +67,7 @@ const COMPACT_QUERY = '(max-width: 1023px)';
     RaceEditModalComponent,
     RaceCreateModalComponent,
   ],
-  providers: [RaceCatalogStore],
+  providers: [RaceCatalogStore, RaceSeasonLens],
   templateUrl: './races-page.component.html',
   styleUrl: './races-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -84,6 +78,8 @@ export class RacesPageComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   readonly catalog = inject(RaceCatalogStore);
+  /** Season month and "only races I can prepare for": narrow the map, the strip and the list. */
+  readonly lens = inject(RaceSeasonLens);
 
   readonly compact = toSignal(
     inject(BreakpointObserver)
@@ -97,10 +93,6 @@ export class RacesPageComponent implements OnInit {
   readonly distanceFilters = signal<ReadonlySet<DistanceCategory>>(new Set());
   readonly datePreset = signal<DatePreset>('12m');
   readonly verifiedFilter = signal<VerifiedFilter>('all');
-  /** Month picked on the season strip (`YYYY-MM`): narrows the map and the list. */
-  readonly month = signal<string | null>(null);
-  /** Hide races too soon to train for (goals always stay): map, season strip and list. */
-  readonly preparableOnly = signal(false);
 
   // ── UI state ──
   readonly selectedRaceId = signal<string | null>(null);
@@ -115,23 +107,6 @@ export class RacesPageComponent implements OnInit {
       map((goals) => new Set(goals.flatMap((g) => (g.raceId ? [g.raceId] : [])))),
     ),
     { initialValue: new Set<string>() },
-  );
-
-  /** The athlete's dated goals, for the map's goal flags, clash warnings and tune-ups. */
-  private readonly mapGoals: Signal<MapGoal[]> = toSignal(
-    this.raceGoalService.goals$.pipe(
-      map((goals) =>
-        goals.flatMap((g) => {
-          const date = goalDate(g);
-          if (!date) return [];
-          const { raceId, title, priority, sport } = g;
-          return [
-            { raceId, title, date, priority, sport, distanceCategory: g.race?.distanceCategory },
-          ];
-        }),
-      ),
-    ),
-    { initialValue: [] },
   );
 
   readonly distancePresets = computed(
@@ -154,35 +129,24 @@ export class RacesPageComponent implements OnInit {
   }));
 
   /** Chronological: the next race first, so the list reads like a season calendar. */
-  readonly filteredRaces = computed<Race[]>(() => {
-    const month = this.month();
-    const goals = this.mapGoals();
-    const preparableOnly = this.preparableOnly();
-    return applyRaceFilters(this.catalog.races(), this.criteria())
-      .filter((r) => !month || r.scheduledDate?.startsWith(month))
-      .filter((r) => !preparableOnly || isPreparable(assessRace(r, goals)))
-      .sort(byDateThenTitle);
-  });
+  readonly filteredRaces = computed<Race[]>(() =>
+    applyRaceFilters(this.catalog.races(), this.criteria())
+      .filter(this.lens.accepts())
+      .sort(byDateThenTitle),
+  );
 
   /**
    * The selected sport in every country, with the list's filters (no request per change), seen
-   * through the athlete's training: prep window from today, goals, clashes with goals.
+   * through the athlete's training: prep window from today, goals, clashes, tune-ups.
    */
-  private readonly seasonMarkers = computed<RaceMapMarker[]>(() => {
-    const markers = toMarkers(
+  private readonly seasonMarkers = computed<RaceMapMarker[]>(() =>
+    this.lens.markers(
       pinsForSport(this.catalog.mapPins(), this.catalog.selectedSport(), this.criteria()),
-      this.mapGoals(),
-    );
-    return this.preparableOnly() ? markers.filter(isPreparable) : markers;
-  });
+    ),
+  );
 
-  readonly seasonMonths = computed(() => seasonMonths(this.seasonMarkers(), this.mapGoals()));
-
-  readonly mapPins = computed<RaceMapMarker[]>(() => {
-    const month = this.month();
-    const markers = this.seasonMarkers();
-    return month ? markers.filter((m) => m.scheduledDate?.startsWith(month)) : markers;
-  });
+  readonly seasonMonths = computed(() => this.lens.months(this.seasonMarkers()));
+  readonly mapPins = computed(() => this.lens.inMonth(this.seasonMarkers()));
 
   readonly selectedRace = computed<Race | null>(() => {
     const id = this.selectedRaceId();
@@ -214,7 +178,7 @@ export class RacesPageComponent implements OnInit {
 
   selectSport(sport: string): void {
     this.distanceFilters.set(new Set());
-    this.month.set(null);
+    this.lens.month.set(null);
     this.catalog.selectSport(sport);
   }
 
@@ -230,8 +194,7 @@ export class RacesPageComponent implements OnInit {
     this.distanceFilters.set(new Set());
     this.datePreset.set('12m');
     this.verifiedFilter.set('all');
-    this.month.set(null);
-    this.preparableOnly.set(false);
+    this.lens.reset();
   }
 
   /** A pin was clicked: open that race, and browse its country so the list shows it too. */
