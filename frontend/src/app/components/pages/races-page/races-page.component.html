@@ -41,13 +41,21 @@
       (pick)="selectPin($event)"
     />
 
+    @if (seasonMonths().length > 0) {
+      <app-race-season-strip
+        [months]="seasonMonths()"
+        [selected]="month()"
+        (selectedChange)="month.set($event)"
+      />
+    }
+
     <div class="layout">
       <app-race-results
         [races]="filteredRaces()"
         [loading]="(catalog.loading() || !catalog.facetsLoaded()) && !filteredRaces().length"
         [selectedId]="compact() ? null : selectedRaceId()"
         [goalRaceIds]="goalRaceIds()"
-        [canReset]="filterCount() > 0 || !!searchQuery()"
+        [canReset]="filterCount() > 0 || !!searchQuery() || !!month()"
         [hasMore]="catalog.hasMore()"
         (pick)="selectRace($event)"
         (resetFilters)="resetFilters(); searchQuery.set('')"

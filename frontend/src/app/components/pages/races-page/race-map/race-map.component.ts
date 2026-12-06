@@ -15,13 +15,13 @@ import {
   ViewEncapsulation,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import * as L from 'leaflet';
-import { RaceMapPin } from '../../../../services/race.service';
 import { ThemeService } from '../../../../services/theme.service';
 import { uiLocale } from '../../../../utils/locale.util';
 import { createBaseLayer } from '../../../shared/leaflet/tile-themes';
 import { clusterPoints, clusterSize, escapeHtml, PinCluster } from './race-map.utils';
+import { prepShares, RaceMapMarker } from './race-prep.utils';
 
 /** Europe at a glance: the catalog's home view. */
 const HOME_CENTER: L.LatLngTuple = [50.5, 9];
@@ -31,9 +31,11 @@ const CLUSTER_CELL_PX = 56;
 const NO_CLUSTER_ZOOM = 11;
 
 /**
- * Pannable, zoomable map of the races the page filters show. Nearby races are grouped into
- * counted bubbles (a click zooms in on them); a single race is a pin that selects it. Filled pins
- * have a confirmed date, hollow ones a date still to be confirmed.
+ * Pannable, zoomable map of the races the page filters show, seen through the athlete's training.
+ * A pin's colour says whether there is still time to build for the race from today (full build,
+ * tight, too soon); hollow pins have a date still to be confirmed; a dashed ring marks a race too
+ * close to one of the athlete's goals. Goal races are flags that never hide inside a cluster.
+ * Nearby races are grouped into counted bubbles whose ring shows their prep mix (a click zooms in).
  */
 @Component({
   selector: 'app-race-map',
@@ -48,16 +50,17 @@ const NO_CLUSTER_ZOOM = 11;
 })
 export class RaceMapComponent implements AfterViewInit, OnDestroy {
   /** Races to show, already filtered by the page. */
-  readonly pins = input.required<RaceMapPin[]>();
+  readonly pins = input.required<RaceMapMarker[]>();
   readonly selectedId = input<string | null>(null);
   /** Country the list is browsing: the map frames it when it changes. */
   readonly country = input<string | null>(null);
-  readonly pick = output<RaceMapPin>();
+  readonly pick = output<RaceMapMarker>();
 
   private readonly container = viewChild.required<ElementRef<HTMLDivElement>>('map');
   private readonly theme = inject(ThemeService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly zone = inject(NgZone);
+  private readonly translate = inject(TranslateService);
   private readonly dateFormat = new Intl.DateTimeFormat(uiLocale(), {
     day: 'numeric',
     month: 'short',
@@ -107,6 +110,10 @@ export class RaceMapComponent implements AfterViewInit, OnDestroy {
       if (this.baseLayer) this.map.removeLayer(this.baseLayer);
       this.baseLayer = createBaseLayer(theme).addTo(this.map);
     });
+    // Tooltips are built in TS: rebuild them in the new language.
+    this.translate.onLangChange
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.render());
     // Inputs may have arrived before the map existed.
     const pins = this.pins();
     if (pins.length > 0) {
@@ -131,7 +138,7 @@ export class RaceMapComponent implements AfterViewInit, OnDestroy {
    * Fits the map to the country's races (or every race). Data-driven framing is not animated: a
    * second fit fired while a zoom animation runs (sport then country loading) would be dropped.
    */
-  private frame(pins: RaceMapPin[], country: string | null, animate = false): void {
+  private frame(pins: RaceMapMarker[], country: string | null, animate = false): void {
     if (!this.map) return;
     const inCountry = country ? pins.filter((p) => p.country === country) : [];
     const target = inCountry.length > 0 ? inCountry : pins;
@@ -155,53 +162,87 @@ export class RaceMapComponent implements AfterViewInit, OnDestroy {
     const map = this.map;
     if (!map) return;
     const zoom = map.getZoom();
-    const points = this.pins().map((pin) => {
-      const p = map.project([pin.latitude, pin.longitude], zoom);
-      return { item: pin, x: p.x, y: p.y };
-    });
+    const pins = this.pins();
+    // Goals always stand on their own: the athlete must find them at any zoom.
+    const points = pins
+      .filter((pin) => !pin.goalPriority)
+      .map((pin) => {
+        const p = map.project([pin.latitude, pin.longitude], zoom);
+        return { item: pin, x: p.x, y: p.y };
+      });
     const clusters = clusterPoints(points, zoom >= NO_CLUSTER_ZOOM ? 0 : CLUSTER_CELL_PX);
     const selected = this.selectedId();
     this.markers.clearLayers();
     for (const cluster of clusters) {
-      const at = map.unproject([cluster.x, cluster.y], zoom);
       const marker =
         cluster.items.length === 1
-          ? this.pinMarker(
-              cluster.items[0],
-              selected,
-              cluster.items[0].latitude,
-              cluster.items[0].longitude,
-            )
-          : this.clusterMarker(cluster, at);
+          ? this.pinMarker(cluster.items[0], selected)
+          : this.clusterMarker(cluster, map.unproject([cluster.x, cluster.y], zoom));
       marker.addTo(this.markers);
+    }
+    for (const goal of pins.filter((pin) => pin.goalPriority)) {
+      this.goalMarker(goal, selected).addTo(this.markers);
     }
   }
 
-  private pinMarker(pin: RaceMapPin, selected: string | null, lat: number, lng: number): L.Marker {
+  private pinMarker(pin: RaceMapMarker, selected: string | null): L.Marker {
     const classes = [
       'race-map__pin',
+      `race-map__pin--${pin.prep}`,
       pin.verified ? 'race-map__pin--confirmed' : '',
+      pin.clash ? 'race-map__pin--clash' : '',
       pin.id === selected ? 'race-map__pin--selected' : '',
     ].join(' ');
-    const marker = L.marker([lat, lng], {
-      icon: L.divIcon({ className: classes, iconSize: [18, 18], iconAnchor: [9, 9] }),
+    const size = pin.clash ? 26 : 18;
+    const icon = L.divIcon({
+      className: classes,
+      html: pin.clash ? '<span class="race-map__clash-ring"></span>' : '',
+      iconSize: [size, size],
+      iconAnchor: [size / 2, size / 2],
+    });
+    return this.selectable(pin, icon, pin.id === selected ? 1000 : 0);
+  }
+
+  /** A goal race: a flag with its priority letter, above every other marker. */
+  private goalMarker(pin: RaceMapMarker, selected: string | null): L.Marker {
+    const classes = [
+      'race-map__goal',
+      `race-map__goal--${pin.goalPriority!.toLowerCase()}`,
+      pin.id === selected ? 'race-map__goal--selected' : '',
+    ].join(' ');
+    const icon = L.divIcon({
+      className: classes,
+      html: `<span>${pin.goalPriority}</span>`,
+      iconSize: [28, 34],
+      iconAnchor: [14, 34],
+      tooltipAnchor: [0, -26],
+    });
+    return this.selectable(pin, icon, 2000);
+  }
+
+  private selectable(pin: RaceMapMarker, icon: L.DivIcon, zIndexOffset: number): L.Marker {
+    const marker = L.marker([pin.latitude, pin.longitude], {
+      icon,
       keyboard: true,
       title: pin.title,
       riseOnHover: true,
-      zIndexOffset: pin.id === selected ? 1000 : 0,
+      zIndexOffset,
     });
     marker.bindTooltip(this.tooltip(pin), { direction: 'top', offset: [0, -10] });
     marker.on('click', () => this.zone.run(() => this.pick.emit(pin)));
     return marker;
   }
 
-  private clusterMarker(cluster: PinCluster<RaceMapPin>, at: L.LatLng): L.Marker {
+  private clusterMarker(cluster: PinCluster<RaceMapMarker>, at: L.LatLng): L.Marker {
     const count = cluster.items.length;
     const size = { sm: 32, md: 40, lg: 48 }[clusterSize(count)];
+    // The ring is the group's prep mix: green can be trained for, orange is tight, grey too soon.
+    const share = prepShares(cluster.items);
+    const ring = `--ready:${share.ready}%;--tight:${share.ready + share.tight}%`;
     const marker = L.marker(at, {
       icon: L.divIcon({
         className: `race-map__cluster race-map__cluster--${clusterSize(count)}`,
-        html: `<span>${count}</span>`,
+        html: `<span class="race-map__cluster-ring" style="${ring}"></span><span>${count}</span>`,
         iconSize: [size, size],
         iconAnchor: [size / 2, size / 2],
       }),
@@ -222,15 +263,43 @@ export class RaceMapComponent implements AfterViewInit, OnDestroy {
     return marker;
   }
 
-  private tooltip(pin: RaceMapPin): string {
+  private tooltip(pin: RaceMapMarker): string {
+    const t = (key: string, params?: object) => escapeHtml(this.translate.instant(key, params));
     const date = pin.scheduledDate
       ? this.dateFormat.format(new Date(pin.scheduledDate + 'T00:00:00'))
       : '';
     const place = [pin.location, pin.country].filter(Boolean).join(', ');
     const meta = [date, place].filter(Boolean).join(' · ');
-    return (
-      `<strong class="race-map__tip-title">${escapeHtml(pin.title)}</strong>` +
-      (meta ? `<span class="race-map__tip-meta">${escapeHtml(meta)}</span>` : '')
-    );
+    const when =
+      pin.weeksOut === 0
+        ? t('RACES.MAP_THIS_WEEK')
+        : t('RACES.MAP_WEEKS_OUT', { weeks: pin.weeksOut });
+    const prep = pin.goalPriority
+      ? t('RACES.MAP_GOAL', { priority: pin.goalPriority })
+      : t(`RACES.MAP_PREP_${pin.prep.toUpperCase()}`, { weeks: pin.buildWeeks });
+    const lines = [
+      `<strong class="race-map__tip-title">${escapeHtml(pin.title)}</strong>`,
+      meta ? `<span class="race-map__tip-meta">${escapeHtml(meta)}</span>` : '',
+      `<span class="race-map__tip-prep race-map__tip-prep--${pin.goalPriority ? 'goal' : pin.prep}">` +
+        `${when} · ${prep}</span>`,
+      pin.verified ? '' : `<span class="race-map__tip-meta">${t('RACES.MAP_LEGEND_TBC')}</span>`,
+    ];
+    if (pin.clash) {
+      const { goal, days } = pin.clash;
+      const key =
+        days === 0
+          ? 'RACES.MAP_CLASH_SAME'
+          : days < 0
+            ? 'RACES.MAP_CLASH_BEFORE'
+            : 'RACES.MAP_CLASH_AFTER';
+      lines.push(
+        `<span class="race-map__tip-clash">${t(key, {
+          days: Math.abs(days),
+          priority: goal.priority,
+          title: goal.title,
+        })}</span>`,
+      );
+    }
+    return lines.join('');
   }
 }

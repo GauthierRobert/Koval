@@ -1,0 +1,73 @@
+<section class="season glass" [attr.aria-label]="'RACES.SEASON_LABEL' | translate">
+  <div class="season__head">
+    <span class="season__title">{{ 'RACES.SEASON_TITLE' | translate }}</span>
+    <ul class="season__legend">
+      <li>
+        <span class="season__key season__key--ready"></span
+        >{{ 'RACES.MAP_LEGEND_READY' | translate }}
+      </li>
+      <li>
+        <span class="season__key season__key--tight"></span
+        >{{ 'RACES.MAP_LEGEND_TIGHT' | translate }}
+      </li>
+      <li>
+        <span class="season__key season__key--late"></span>{{ 'RACES.MAP_LEGEND_LATE' | translate }}
+      </li>
+      <li>
+        <span class="season__key season__key--goal"></span>{{ 'RACES.MAP_LEGEND_GOAL' | translate }}
+      </li>
+      <li>
+        <span class="season__key season__key--clash"></span
+        >{{ 'RACES.MAP_LEGEND_CLASH' | translate }}
+      </li>
+      <li>
+        <span class="season__key season__key--tbc"></span>{{ 'RACES.MAP_LEGEND_TBC' | translate }}
+      </li>
+    </ul>
+    @if (selected()) {
+      <button type="button" class="btn-ghost-neutral small" (click)="selectedChange.emit(null)">
+        {{ 'RACES.SEASON_ALL_MONTHS' | translate }}
+      </button>
+    }
+  </div>
+
+  <div class="season__bars" role="group" [attr.aria-label]="'RACES.SEASON_PICK' | translate">
+    @for (m of bars(); track m.key) {
+      <button
+        type="button"
+        class="season__month"
+        [class.is-selected]="selected() === m.key"
+        [class.is-dimmed]="!!selected() && selected() !== m.key"
+        [disabled]="m.total === 0"
+        [attr.aria-pressed]="selected() === m.key"
+        [attr.aria-label]="
+          'RACES.SEASON_MONTH_ARIA'
+            | translate: { month: m.ariaLabel, count: m.total, ready: m.ready }
+        "
+        [title]="
+          'RACES.SEASON_MONTH_ARIA'
+            | translate: { month: m.ariaLabel, count: m.total, ready: m.ready }
+        "
+        (click)="toggle(m.key)"
+      >
+        <span class="season__flag-slot">
+          @if (m.goalPriority) {
+            <span class="season__flag season__flag--{{ m.goalPriority.toLowerCase() }}">
+              {{ m.goalPriority }}
+            </span>
+          }
+        </span>
+        <span class="season__track">
+          <span class="season__bar" [style.height.%]="m.height">
+            <span class="season__seg season__seg--late" [style.flex-grow]="m.late"></span>
+            <span class="season__seg season__seg--tight" [style.flex-grow]="m.tight"></span>
+            <span class="season__seg season__seg--ready" [style.flex-grow]="m.ready"></span>
+          </span>
+        </span>
+        <span class="season__count">{{ m.total || '' }}</span>
+        <span class="season__label">{{ m.label }}</span>
+        <span class="season__year">{{ m.year }}</span>
+      </button>
+    }
+  </div>
+</section>

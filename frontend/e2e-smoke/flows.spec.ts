@@ -447,13 +447,34 @@ test.describe('race catalog', () => {
   }) => {
     await page.goto('/races');
     // Triathlon is browsed in the Netherlands first; the map still shows Belgium too.
-    await expect(page.locator('.race-map__pin')).toHaveCount(2);
+    // The athlete's A race is a goal flag, never hidden in a cluster.
+    await expect(page.locator('.race-map__pin')).toHaveCount(1);
+    await expect(page.locator('.race-map__goal[title="Ironman 70.3 Westfriesland"]')).toHaveText(
+      'A',
+    );
     await expect(page.getByText('2 races on the map')).toBeVisible();
     await page.locator('.race-map__pin[title="Triathlon de Namur"]').click();
     await expect(page.getByRole('heading', { name: 'Triathlon de Namur' })).toBeVisible();
     await expect(
       page.locator('app-race-list-item').getByText('Triathlon de Namur').first(),
     ).toBeAttached();
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('the season strip narrows the map and the list to one month', async ({ page, problems }) => {
+    await page.goto('/races');
+    const strip = page.locator('app-race-season-strip');
+    await expect(strip.getByText('Your season')).toBeVisible();
+    await expect(page.getByText('2 races on the map')).toBeVisible();
+    // The month of the A goal carries its flag; picking it keeps only that month's races.
+    const goalMonth = strip
+      .locator('.season__month:not([disabled])')
+      .filter({ has: page.locator('.season__flag') });
+    await goalMonth.click();
+    await expect(goalMonth).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.race-map__goal')).toHaveCount(1);
+    await strip.getByRole('button', { name: 'All months' }).click();
+    await expect(page.getByText('2 races on the map')).toBeVisible();
     expect(problems.errors).toEqual([]);
   });
 
