@@ -65,6 +65,15 @@ public interface CompletedSessionRepository extends MongoRepository<CompletedSes
             fields = "{ 'title': 1, 'completedAt': 1, 'sportType': 1, 'powerCurve': 1, 'fitFileId': 1, 'fitGcsObject': 1 }")
     List<CompletedSession> findPowerCurveInputs(String userId, LocalDateTime from, LocalDateTime to);
 
+    /**
+     * Sessions in {@code [from, to)}, oldest first, with everything cross-session analytics reads
+     * (metrics, stored profiles, FIT pointers) but without the block summaries.
+     */
+    @Query(value = "{ 'userId': ?0, 'completedAt': { $gte: ?1, $lt: ?2 } }",
+            fields = "{ 'blockSummaries': 0, 'alignmentScore': 0 }",
+            sort = "{ 'completedAt': 1 }")
+    List<CompletedSession> findAnalyticsInputs(String userId, LocalDateTime from, LocalDateTime to);
+
     /** Sessions in {@code [from, to)} projected to the fields the volume aggregation reads. */
     @Query(value = "{ 'userId': ?0, 'completedAt': { $gte: ?1, $lt: ?2 } }",
             fields = "{ 'completedAt': 1, 'tss': 1, 'sportType': 1, 'movingTimeSeconds': 1, 'totalDurationSeconds': 1, 'totalDistance': 1, 'blockSummaries': 1 }")

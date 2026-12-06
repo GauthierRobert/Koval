@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 /**
  * Turns one run's samples into a {@link RunProfile}: the mean-max pace curve and the aerobic
@@ -54,7 +55,8 @@ public final class RunProfileCalculator {
                 efficiency, decoupling,
                 maxHeartRate(stream.heartRate),
                 paceVariability(stream, steady.seconds),
-                climbPerKm(stream));
+                climbPerKm(stream),
+                heartRateHistogram(steady.hr));
     }
 
     /** Best average speed (m/s) per curve duration, from the cumulative distance per second. */
@@ -146,6 +148,13 @@ public final class RunProfileCalculator {
             if (i >= HR_MAX_WINDOW - 1 && missing == 0) best = Math.max(best, (double) sum / HR_MAX_WINDOW);
         }
         return best > 0 ? (int) Math.round(best) : null;
+    }
+
+    /** Seconds per beat per minute over the moving stream (0 = no reading, left out). */
+    static Map<Integer, Integer> heartRateHistogram(int[] cleanedHr) {
+        Map<Integer, Integer> out = new TreeMap<>();
+        for (int k = 1; k < cleanedHr.length; k++) if (cleanedHr[k] > 0) out.merge(cleanedHr[k], 1, Integer::sum);
+        return out;
     }
 
     /** Coefficient of variation of the 1-minute speeds of the steady part; null below 3 minutes. */

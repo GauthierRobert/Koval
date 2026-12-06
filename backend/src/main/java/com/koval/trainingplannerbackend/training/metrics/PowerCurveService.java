@@ -103,6 +103,7 @@ public class PowerCurveService {
     public void invalidateSessionPowerCurve(String sessionId) {
         sessionRepository.findById(sessionId).ifPresent(s -> {
             s.setPowerCurve(null);
+            s.setRideProfile(null);
             sessionRepository.save(s);
             backfill.computeMissing(List.of(sessionId));
         });
