@@ -5,6 +5,10 @@ import com.koval.trainingplannerbackend.auth.UserRepository;
 import com.koval.trainingplannerbackend.config.exceptions.ValidationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.http.MediaType;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
@@ -32,15 +36,18 @@ public class NotificationService {
     private final FirebaseConfig fcmConfig;
     private final RestClient fcmRestClient;
     private final NotificationRepository notificationRepository;
+    private final MongoTemplate mongoTemplate;
 
     public NotificationService(UserRepository userRepository,
                                FirebaseConfig fcmConfig,
                                RestClient fcmRestClient,
-                               NotificationRepository notificationRepository) {
+                               NotificationRepository notificationRepository,
+                               MongoTemplate mongoTemplate) {
         this.userRepository = userRepository;
         this.fcmConfig = fcmConfig;
         this.fcmRestClient = fcmRestClient;
         this.notificationRepository = notificationRepository;
+        this.mongoTemplate = mongoTemplate;
     }
 
     @Async
@@ -295,17 +302,23 @@ public class NotificationService {
         });
     }
 
+    /** One bulk update, however many notifications are unread. */
     public int markAllRead(String userId) {
-        List<Notification> unread = notificationRepository.findByUserIdAndReadFalse(userId);
-        Instant now = Instant.now();
-        for (Notification n : unread) {
-            n.setRead(true);
-            n.setReadAt(now);
-        }
-        if (!unread.isEmpty()) {
-            notificationRepository.saveAll(unread);
-        }
-        return unread.size();
+        return Math.toIntExact(notificationRepository.markAllReadByUserId(userId, Instant.now()));
+    }
+
+    /**
+     * Store the user's IANA time zone (sent by the browser) so daily reminders go out at their local
+     * morning. Unknown ids are rejected; an unchanged zone is not re-saved.
+     */
+    public void updateTimeZone(String userId, String timeZone) {
+        String zone = UserTimeZones.normalize(timeZone)
+                .orElseThrow(() -> new ValidationException("Unknown time zone: " + timeZone, "INVALID_TIME_ZONE"));
+        // Targeted write (no read-modify-save of the whole user): runs on every app load.
+        mongoTemplate.updateFirst(
+                Query.query(Criteria.where("_id").is(userId).and("timeZone").ne(zone)),
+                Update.update("timeZone", zone),
+                User.class);
     }
 
     public void deleteNotification(String userId, String notificationId) {

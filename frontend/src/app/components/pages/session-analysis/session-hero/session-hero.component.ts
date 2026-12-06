@@ -1,9 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SavedSession, sessionDistanceMeters } from '../../../../services/history.service';
-import { MetricsService } from '../../../../services/metrics.service';
+import { storedSessionLoad } from '../../../../services/training-math.util';
 import { AlignmentScore } from '../../../../models/alignment.model';
 import { uiLocale } from '../../../../utils/locale.util';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
@@ -36,8 +36,6 @@ const LOAD_STEPS = ['light', 'moderate', 'hard', 'extreme'] as const;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SessionHeroComponent {
-  private readonly metrics = inject(MetricsService);
-
   readonly session = input.required<SavedSession>();
   readonly ftp = input<number | null>(null);
   readonly movingTime = input<number | null>(null);
@@ -51,6 +49,8 @@ export class SessionHeroComponent {
   readonly linkClicked = output<void>();
   readonly downloadClicked = output<void>();
   readonly compareClicked = output<void>();
+  /** Only offered to the owner (hidden in the coach's view of an athlete). */
+  readonly deleteClicked = output<void>();
   readonly alignmentChanged = output<AlignmentScore>();
 
   readonly rpeValues = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
@@ -71,22 +71,17 @@ export class SessionHeroComponent {
   );
   readonly speed = computed(() => heroSpeed(this.session().avgSpeed, this.session().sportType));
 
-  readonly tss = computed<number | null>(() => {
-    const s = this.session();
-    if (s.tss != null && s.tss > 0) return Math.round(s.tss);
-    if (s.rpe != null && s.rpe > 0)
-      return Math.round(this.metrics.computeTssFromRpe(s.totalDuration, s.rpe));
-    const ftp = this.ftp();
-    return ftp
-      ? Math.round(this.metrics.computeTss(s.totalDuration, s.avgPower, ftp)) || null
-      : null;
-  });
-
-  readonly intensityFactor = computed<number | null>(() => {
-    const s = this.session();
-    if (s.intensityFactor != null) return s.intensityFactor;
-    const ftp = this.ftp();
-    return ftp ? this.metrics.computeIF(s.avgPower, ftp) || null : null;
+  /**
+   * The backend-computed load, same precedence everywhere (power → pace → heart rate → RPE).
+   * An RPE change is reflected optimistically by the parent updating `session.tss`.
+   */
+  private readonly storedLoad = computed(() => storedSessionLoad(this.session()));
+  readonly tss = computed<number | null>(() => this.storedLoad().tss);
+  readonly intensityFactor = computed<number | null>(() => this.storedLoad().intensityFactor);
+  /** Shown under the TSS when it is only an estimate (heart rate, TRIMP or RPE). */
+  readonly estimatedFrom = computed(() => {
+    const source = this.storedLoad().source;
+    return source === 'HEART_RATE' || source === 'TRIMP' || source === 'RPE' ? source : null;
   });
 
   readonly load = computed(() => loadLevel(this.tss()));

@@ -1,6 +1,6 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable } from '@angular/core';
 import { SavedSession } from './history.service';
-import { MetricsService } from './metrics.service';
+import { storedSessionLoad } from './training-math.util';
 import { toDateKey } from '../utils/date.utils';
 
 const HEADERS = [
@@ -14,18 +14,17 @@ const HEADERS = [
   'avgSpeed',
   'tss',
   'intensityFactor',
+  'tssSource',
   'rpe',
 ];
 
 @Injectable({ providedIn: 'root' })
 export class CsvExportService {
-  private metricsService = inject(MetricsService);
-
-  exportSessions(sessions: SavedSession[], ftp: number | null): void {
+  /** Exports the sessions with the backend-computed load (TSS, IF and how it was computed). */
+  exportSessions(sessions: SavedSession[]): void {
     const rows: string[] = [HEADERS.join(',')];
     for (const s of sessions) {
-      const tss = this.computeTss(s, ftp);
-      const intensity = this.computeIf(s, ftp);
+      const load = storedSessionLoad(s);
       rows.push(
         [
           this.escape(s.title),
@@ -36,8 +35,9 @@ export class CsvExportService {
           this.numeric(s.avgHR),
           this.numeric(s.avgCadence),
           this.numeric(s.avgSpeed),
-          this.numeric(tss),
-          this.numeric(intensity),
+          this.numeric(load.tss),
+          this.numeric(load.intensityFactor),
+          this.escape(load.source ?? ''),
           this.numeric(s.rpe),
         ].join(','),
       );
@@ -54,18 +54,6 @@ export class CsvExportService {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-  }
-
-  private computeTss(session: SavedSession, ftp: number | null): number | null {
-    if (session.tss != null) return Math.round(session.tss);
-    if (!ftp) return null;
-    return Math.round(this.metricsService.computeTss(session.totalDuration, session.avgPower, ftp));
-  }
-
-  private computeIf(session: SavedSession, ftp: number | null): number | null {
-    if (session.intensityFactor != null) return session.intensityFactor;
-    if (!ftp) return null;
-    return this.metricsService.computeIF(session.avgPower, ftp);
   }
 
   private toIsoDate(date: Date | string): string {

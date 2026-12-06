@@ -126,16 +126,58 @@ export class WorkoutExecutionService {
   }
 
   skipBlock(): void {
+    this.changeRide((rec) => {
+      if (rec.skip()) return true;
+      this.finish();
+      return false;
+    });
+  }
+
+  /** Goes back to the start of the previous block (restarts the first one). */
+  previousBlock(): void {
+    this.changeRide((rec) => {
+      rec.previous();
+      return true;
+    });
+  }
+
+  /** Adds time to the current timed block (default one minute). */
+  extendBlock(seconds = 60): void {
+    this.changeRide((rec) => rec.extendCurrentBlock(seconds));
+  }
+
+  /**
+   * Shifts every target of the rest of the ride by `deltaPercent` points of the planned value
+   * (e.g. +5 → 105 %, clamped to 50–150 %). ERG follows at once; recorded targets use the
+   * adjusted values.
+   */
+  adjustIntensity(deltaPercent: number): void {
+    this.changeRide((rec) => {
+      rec.setIntensity(rec.intensityPercent + deltaPercent);
+      return true;
+    });
+  }
+
+  /** Back to the planned targets. */
+  resetIntensity(): void {
+    this.changeRide((rec) => {
+      rec.setIntensity(100);
+      return true;
+    });
+  }
+
+  /**
+   * Records the seconds already elapsed (so they keep the old target), applies `change`, then
+   * pushes the new target to the trainer. `change` returns false when nothing changed.
+   */
+  private changeRide(change: (rec: WorkoutRecording) => boolean): void {
     if (!this.active || !this.rec) return;
     this.pump();
-    if (!this.active) return;
-    if (this.rec.skip()) {
-      this.applyTarget();
-      this.checkpoint();
-      this.emit();
-    } else {
-      this.finish();
-    }
+    if (!this.active || !this.rec) return; // the last block ended while catching up
+    if (!change(this.rec)) return;
+    this.applyTarget();
+    this.checkpoint();
+    this.emit();
   }
 
   /** Ends the ride and saves it. */
@@ -324,6 +366,7 @@ export class WorkoutExecutionService {
       averages: rec?.session.averages() ?? ZERO_AVERAGES,
       currentBlockAverages: rec?.blockAverages() ?? ZERO_AVERAGES,
       targetWatts: this.active ? (rec?.currentTarget() ?? null) : null,
+      intensityPercent: rec?.intensityPercent ?? 100,
       saveStatus: this.saveStatus,
       recovered: this.recovered,
     };

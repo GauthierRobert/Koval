@@ -24,6 +24,8 @@ interface ZoneContext {
   sport: SportType;
   zones: Zone[];
   referenceValue: number;
+  /** True for a heart-rate zone system: samples are classified by heart rate (bpm). */
+  heartRate?: boolean;
 }
 
 /** How the timeline paints its primary lane by zone. */
@@ -81,6 +83,8 @@ export class SessionZonesStore {
   );
 
   private classify(ctx: ZoneContext, r: FitRecord): number {
+    if (ctx.heartRate)
+      return this.zoneCls.classifyHeartRate(r.heartRate, ctx.referenceValue, ctx.zones);
     return this.zoneCls.classifyRecord(r.power, r.speed, ctx.sport, ctx.referenceValue, ctx.zones);
   }
 

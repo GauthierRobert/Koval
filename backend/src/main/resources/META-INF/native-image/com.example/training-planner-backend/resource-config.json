@@ -12,6 +12,7 @@
       {"pattern": "\\Qprompts/race-completion.md\\E"},
       {"pattern": "\\Qprompts/scheduling.md\\E"},
       {"pattern": "\\Qprompts/training-creation.md\\E"},
+      {"pattern": "\\Qraces/catalog.json\\E"},
       {"pattern": "\\Qapplication.yml\\E"},
       {"pattern": "\\Qapplication-prod.yml\\E"},
       {"pattern": "META-INF/services/.*"}

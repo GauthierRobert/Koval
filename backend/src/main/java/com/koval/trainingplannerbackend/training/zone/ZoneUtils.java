@@ -54,6 +54,53 @@ public final class ZoneUtils {
     /** Brick uses cycling defaults — bike legs dominate intensity targets. */
     private static final ZoneSystem BRICK_DEFAULT = CYCLING_DEFAULT;
 
+    /** Friel 7-zone cycling heart-rate model — % LTHR. */
+    private static final ZoneSystem CYCLING_HR_DEFAULT = build(
+            SportType.CYCLING, "Default Cycling HR Zones (% LTHR)",
+            ZoneReferenceType.THRESHOLD_HR, "LTHR", "%",
+            new Zone("Z1", 0,   80,  "Recovery"),
+            new Zone("Z2", 81,  89,  "Aerobic"),
+            new Zone("Z3", 90,  93,  "Tempo"),
+            new Zone("Z4", 94,  99,  "Sub-threshold"),
+            new Zone("Z5a", 100, 102, "Super-threshold"),
+            new Zone("Z5b", 103, 106, "Aerobic capacity"),
+            new Zone("Z5c", 107, 130, "Anaerobic capacity"));
+
+    /** Friel 7-zone running heart-rate model — % LTHR. */
+    private static final ZoneSystem RUNNING_HR_DEFAULT = build(
+            SportType.RUNNING, "Default Running HR Zones (% LTHR)",
+            ZoneReferenceType.THRESHOLD_HR, "LTHR", "%",
+            new Zone("Z1", 0,   84,  "Recovery"),
+            new Zone("Z2", 85,  89,  "Aerobic"),
+            new Zone("Z3", 90,  94,  "Tempo"),
+            new Zone("Z4", 95,  99,  "Sub-threshold"),
+            new Zone("Z5a", 100, 102, "Super-threshold"),
+            new Zone("Z5b", 103, 106, "Aerobic capacity"),
+            new Zone("Z5c", 107, 130, "Anaerobic capacity"));
+
+    /** 5-zone swim heart-rate model — % max HR (swim HR runs lower; LTHR is rarely tested in water). */
+    private static final ZoneSystem SWIMMING_HR_DEFAULT = build(
+            SportType.SWIMMING, "Default Swim HR Zones (% Max HR)",
+            ZoneReferenceType.MAX_HR, "Max HR", "%",
+            new Zone("Z1", 0,  60,  "Recovery"),
+            new Zone("Z2", 61, 70,  "Endurance"),
+            new Zone("Z3", 71, 80,  "Tempo"),
+            new Zone("Z4", 81, 90,  "Threshold"),
+            new Zone("Z5", 91, 100, "VO2max"));
+
+    /**
+     * Returns the built-in heart-rate zone system for the given sport (Friel % LTHR for cycling,
+     * running and brick, % max HR for swimming). Never {@code null}; cycling when {@code sport} is null.
+     */
+    public static ZoneSystem getDefaultHeartRateZoneSystem(SportType sport) {
+        if (sport == null) return CYCLING_HR_DEFAULT;
+        return switch (sport) {
+            case CYCLING, BRICK -> CYCLING_HR_DEFAULT;
+            case RUNNING -> RUNNING_HR_DEFAULT;
+            case SWIMMING -> SWIMMING_HR_DEFAULT;
+        };
+    }
+
     /**
      * Returns the built-in default zone system for the given sport. Never {@code null};
      * falls back to cycling when {@code sport} is {@code null}.

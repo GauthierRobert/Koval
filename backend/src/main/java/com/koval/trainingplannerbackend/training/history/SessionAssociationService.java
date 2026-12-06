@@ -90,7 +90,7 @@ public class SessionAssociationService {
 
     /**
      * Returns ranked link candidates within ±{@link #PICKER_WINDOW_DAYS} days of the session,
-     * same sport, status {@code PENDING}, not yet linked to any session. Each entry exposes the
+     * same sport, status {@code PENDING} or {@code MISSED}, not yet linked to any session. Each entry exposes the
      * score breakdown so the UI can render confidence cues.
      */
     public List<LinkCandidate> listCandidates(CompletedSession session) {
@@ -101,7 +101,7 @@ public class SessionAssociationService {
                         day.minusDays(PICKER_WINDOW_DAYS),
                         day.plusDays(PICKER_WINDOW_DAYS))
                 .stream()
-                .filter(sw -> sw.getStatus() == ScheduleStatus.PENDING)
+                .filter(sw -> sw.getStatus() != null && sw.getStatus().isOpen()) // PENDING or MISSED (late upload)
                 .filter(sw -> sw.getSessionId() == null)
                 .toList();
 
@@ -137,7 +137,7 @@ public class SessionAssociationService {
                 .findByAthleteIdAndScheduledDate(userId, day);
 
         return candidates.stream()
-                .filter(sw -> sw.getStatus() == ScheduleStatus.PENDING)
+                .filter(sw -> sw.getStatus() != null && sw.getStatus().isOpen()) // PENDING or MISSED (late upload)
                 .filter(sw -> sw.getSessionId() == null)
                 .toList();
     }

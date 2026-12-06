@@ -7,7 +7,6 @@ import com.koval.trainingplannerbackend.race.Race;
 import com.koval.trainingplannerbackend.race.RaceService;
 import com.koval.trainingplannerbackend.training.history.CompletedSession;
 import com.koval.trainingplannerbackend.training.history.CompletedSessionRepository;
-import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -33,20 +32,18 @@ public class RaceGoalService {
         this.sessionRepository = sessionRepository;
     }
 
+    /** Goals of an athlete, soonest first; goals without any date (race or target) come last. */
     public List<RaceGoalResponse> getGoalsForAthlete(String athleteId) {
         Map<String, String> sessionByRace = raceEffortSessionsByRaceId(athleteId);
         return repository.findByAthleteId(athleteId).stream()
                 .map(goal -> toResponse(goal, sessionByRace))
-                .sorted(Comparator.comparing(
-                        (RaceGoalResponse r) -> r.raceDate() == null ? "9999-99-99" : r.raceDate()))
+                .sorted(Comparator.comparing(RaceGoalResponse::date,
+                        Comparator.nullsLast(Comparator.naturalOrder())))
                 .toList();
     }
 
-    @CacheEvict(value = "athleteGoals", key = "#athleteId")
     public RaceGoal createGoal(String athleteId, RaceGoal goal) {
-        if (goal.getRaceId() != null && repository.existsByAthleteIdAndRaceId(athleteId, goal.getRaceId())) {
-            throw new ValidationException("This race is already in your goals");
-        }
+        requireLinkableRace(athleteId, goal.getRaceId(), null);
         // Never honour a client-supplied id on create: save() would overwrite that document,
         // possibly another athlete's goal.
         goal.setId(null);
@@ -55,48 +52,60 @@ public class RaceGoalService {
         return repository.save(goal);
     }
 
-    @CacheEvict(value = "athleteGoals", key = "#athleteId")
     public RaceGoal updateGoal(String id, String athleteId, RaceGoal update) {
-        RaceGoal existing = repository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Goal not found"));
-        if (!existing.getAthleteId().equals(athleteId)) {
-            throw new ForbiddenOperationException("Not authorized");
-        }
+        RaceGoal existing = loadOwned(id, athleteId);
+        requireLinkableRace(athleteId, update.getRaceId(), id);
         update.setId(id);
         update.setAthleteId(athleteId);
         update.setCreatedAt(existing.getCreatedAt());
         return repository.save(update);
     }
 
-    @CacheEvict(value = "athleteGoals", key = "#athleteId")
     public void deleteGoal(String id, String athleteId) {
-        RaceGoal existing = repository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Goal not found"));
-        if (!existing.getAthleteId().equals(athleteId)) {
-            throw new ForbiddenOperationException("Not authorized");
-        }
+        loadOwned(id, athleteId);
         repository.deleteById(id);
     }
 
     /** Get a single race goal by id, scoped to the owning athlete. */
     public RaceGoalResponse getGoal(String id, String athleteId) {
+        return toResponse(loadOwned(id, athleteId), raceEffortSessionsByRaceId(athleteId));
+    }
+
+    /** Links a goal to a catalog race; the race must exist and not already be another of the athlete's goals. */
+    public RaceGoal linkToRace(String goalId, String athleteId, String raceId) {
+        RaceGoal goal = loadOwned(goalId, athleteId);
+        if (raceId == null || raceId.isBlank()) {
+            throw new ValidationException("A race id is required", "RACE_ID_REQUIRED");
+        }
+        requireLinkableRace(athleteId, raceId, goalId);
+        goal.setRaceId(raceId);
+        return repository.save(goal);
+    }
+
+    private RaceGoal loadOwned(String id, String athleteId) {
         RaceGoal goal = repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Goal not found"));
         if (!goal.getAthleteId().equals(athleteId)) {
             throw new ForbiddenOperationException("Not authorized");
         }
-        return toResponse(goal, raceEffortSessionsByRaceId(athleteId));
+        return goal;
     }
 
-    @CacheEvict(value = "athleteGoals", key = "#athleteId")
-    public RaceGoal linkToRace(String goalId, String athleteId, String raceId) {
-        RaceGoal goal = repository.findById(goalId)
-                .orElseThrow(() -> new ResourceNotFoundException("Goal not found"));
-        if (!goal.getAthleteId().equals(athleteId)) {
-            throw new ForbiddenOperationException("Not authorized");
+    /**
+     * A goal may reference a race only if the race exists and no other goal of the athlete
+     * already references it. {@code goalId} is the goal being changed (null on create).
+     */
+    private void requireLinkableRace(String athleteId, String raceId, String goalId) {
+        if (raceId == null || raceId.isBlank()) return;
+        if (loadRaceQuietly(raceId) == null) {
+            throw new ResourceNotFoundException("Race not found");
         }
-        goal.setRaceId(raceId);
-        return repository.save(goal);
+        boolean duplicate = goalId == null
+                ? repository.existsByAthleteIdAndRaceId(athleteId, raceId)
+                : repository.existsByAthleteIdAndRaceIdAndIdNot(athleteId, raceId, goalId);
+        if (duplicate) {
+            throw new ValidationException("This race is already in your goals", "DUPLICATE_RACE_GOAL");
+        }
     }
 
     /**

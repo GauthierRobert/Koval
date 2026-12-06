@@ -95,8 +95,16 @@ public record RaceBriefingResponse(
             Double temperatureC,
             Double precipitationMm,
             Double windSpeedKmh,
-            Integer weatherCode
-    ) {}
+            Integer weatherCode,
+            /** Direction the wind blows FROM (degrees, 0 = north, 90 = east), when the source gives it. */
+            Double windDirectionDeg
+    ) {
+        /** Hour without a wind direction. */
+        public HourlyForecast(String time, Double temperatureC, Double precipitationMm, Double windSpeedKmh,
+                              Integer weatherCode) {
+            this(time, temperatureC, precipitationMm, windSpeedKmh, weatherCode, null);
+        }
+    }
 
     public record GearChecklist(List<GearGroup> groups) {}
 

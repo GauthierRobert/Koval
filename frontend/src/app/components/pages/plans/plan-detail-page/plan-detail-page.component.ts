@@ -119,7 +119,7 @@ export class PlanDetailPageComponent implements OnInit {
       this.planService.loadProgress(id);
       this.planService.loadAnalytics(id);
     }
-    this.trainingService.loadTrainings();
+    this.trainingService.loadAllTrainings({ refresh: true });
     this.isCoach = this.authService.isCoach();
     if (this.isCoach) {
       // Cached so reopening the activation dialog doesn't refetch the roster.

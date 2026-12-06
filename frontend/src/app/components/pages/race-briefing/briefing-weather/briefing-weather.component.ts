@@ -4,6 +4,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { BriefingWeather } from '../../../../services/race.service';
 import { raceHours, weatherKind, weatherSummary } from '../briefing-utils';
 import { IconComponent } from '../../../shared/icon/icon.component';
+import { WindArrowComponent } from '../../../shared/wind-arrow/wind-arrow.component';
 import { UiIconName } from '../../../shared/icon/ui-icon.shapes';
 
 /** Icon per weather kind; anything else (rain, showers…) falls back to `rain`. */
@@ -20,7 +21,7 @@ const WEATHER_ICONS: Partial<Record<string, UiIconName>> = {
 @Component({
   selector: 'app-briefing-weather',
   standalone: true,
-  imports: [IconComponent, DecimalPipe, TranslatePipe],
+  imports: [IconComponent, DecimalPipe, TranslatePipe, WindArrowComponent],
   templateUrl: './briefing-weather.component.html',
   styleUrl: './briefing-weather.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

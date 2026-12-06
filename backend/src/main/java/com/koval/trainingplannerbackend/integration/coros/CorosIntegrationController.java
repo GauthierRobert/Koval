@@ -1,12 +1,12 @@
 package com.koval.trainingplannerbackend.integration.coros;
 
+import com.koval.trainingplannerbackend.integration.activity.SyncResult;
 import com.koval.trainingplannerbackend.auth.OAuthStateSigner;
 import com.koval.trainingplannerbackend.auth.SecurityUtils;
 import com.koval.trainingplannerbackend.auth.User;
 import com.koval.trainingplannerbackend.auth.UserResponseMapper;
 import com.koval.trainingplannerbackend.config.exceptions.ValidationException;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -65,13 +65,9 @@ public class CorosIntegrationController {
 
     /** Imports the last 30 days of COROS activities. Idempotent. */
     @PostMapping("/import-history")
-    public ResponseEntity<CorosActivitySyncService.SyncResult> importHistory() {
+    public ResponseEntity<SyncResult> importHistory() {
         return ResponseEntity.ok(syncService.importHistory(SecurityUtils.getCurrentUserId()));
     }
 
-    @DeleteMapping
-    public ResponseEntity<Map<String, Object>> disconnect() {
-        User user = connectionService.disconnect(SecurityUtils.getCurrentUserId());
-        return ResponseEntity.ok(userResponseMapper.userToMap(user));
-    }
+    // Disconnect: DELETE /api/integration/coros is served by IntegrationConnectionController.
 }

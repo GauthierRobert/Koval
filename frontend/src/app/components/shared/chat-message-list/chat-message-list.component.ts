@@ -12,13 +12,13 @@ import {
   inject,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 import { ScrollingModule, CdkVirtualScrollViewport } from '@angular/cdk/scrolling';
 import { ScrollingModule as ExperimentalScrollingModule } from '@angular/cdk-experimental/scrolling';
 import { ChatMessage, ChatRoomDetail, ChatRoomScope } from '../../../models/chat.models';
 import { isGroupStart, isNewDay, formatChatDate } from '../../../utils/chat-message.utils';
 
 import { IconComponent } from '../icon/icon.component';
+import { ChatComposerComponent, ChatMessageEdit } from './chat-composer/chat-composer.component';
 
 /**
  * Pure presentational component that renders a chat message list with composer.
@@ -35,7 +35,7 @@ import { IconComponent } from '../icon/icon.component';
     IconComponent,
     TranslatePipe,
     CommonModule,
-    FormsModule,
+    ChatComposerComponent,
     ScrollingModule,
     ExperimentalScrollingModule,
   ],
@@ -57,6 +57,7 @@ export class ChatMessageListComponent {
 
   @Output() sendMessage = new EventEmitter<string>();
   @Output() deleteMsg = new EventEmitter<string>();
+  @Output() editMsg = new EventEmitter<ChatMessageEdit>();
   @Output() scrolledNearTop = new EventEmitter<void>();
   @Output() joinRoom = new EventEmitter<void>();
   @Output() leaveRoom = new EventEmitter<void>();
@@ -68,7 +69,8 @@ export class ChatMessageListComponent {
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly translate = inject(TranslateService);
 
-  draft = '';
+  /** Own message being edited in the composer, if any. */
+  editing: ChatMessage | null = null;
   menuOpen = false;
   private nearBottom = true;
   private prevScrollTop = 0;
@@ -97,20 +99,25 @@ export class ChatMessageListComponent {
     return msg.senderId === this.currentUserId;
   }
 
-  onSend(): void {
-    const text = this.draft.trim();
-    if (!text || this.sending) return;
+  onSend(text: string): void {
     this.sendMessage.emit(text);
-    this.draft = '';
     this.nearBottom = true;
     requestAnimationFrame(() => this.scrollToBottom());
   }
 
-  onKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Enter' && !event.shiftKey) {
-      event.preventDefault();
-      this.onSend();
-    }
+  startEdit(msg: ChatMessage): void {
+    this.editing = msg;
+    this.cdr.markForCheck();
+  }
+
+  onSaveEdit(edit: ChatMessageEdit): void {
+    this.editMsg.emit(edit);
+    this.cancelEdit();
+  }
+
+  cancelEdit(): void {
+    this.editing = null;
+    this.cdr.markForCheck();
   }
 
   onScroll(): void {

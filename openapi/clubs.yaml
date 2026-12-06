@@ -141,16 +141,33 @@ paths:
   /api/clubs/{id}/members:
     get:
       operationId: listClubMembers
-      summary: List active club members
+      summary: List active club members, one page at a time
+      description: >-
+        Oldest membership first (the owner comes first). A page shorter than `size`
+        is the last one.
       parameters:
         - name: id
           in: path
           required: true
           schema:
             type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: size
+          in: query
+          description: Page size, capped at 200.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 100
       responses:
         "200":
-          description: Members
+          description: Members of the requested page
           content:
             application/json:
               schema:
@@ -546,12 +563,21 @@ paths:
     get:
       operationId: listClubSessions
       summary: List club sessions
+      description: >-
+        Without `from`/`to`, returns the default window (the last 2 weeks to the next 12 weeks),
+        newest first. With one bound only, the other is set 400 days away. A range longer than
+        400 days is rejected.
       parameters:
         - name: id
           in: path
           required: true
           schema:
             type: string
+        - name: category
+          in: query
+          schema:
+            type: string
+            enum: [SCHEDULED, OPEN]
         - name: from
           in: query
           schema:
@@ -571,6 +597,8 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ClubTrainingSession"
+        "400":
+          description: "Invalid range: 'to' before 'from' (INVALID_DATE_RANGE) or longer than 400 days (DATE_RANGE_TOO_LARGE)"
 
   /api/clubs/{id}/sessions/{sessionId}:
     put:
@@ -949,6 +977,31 @@ paths:
               schema:
                 type: object
 
+  /api/clubs/{id}/stats/extended:
+    get:
+      operationId: getClubExtendedStats
+      summary: Get club stats for the current week and the last four weeks
+      description: >-
+        Volume, load, trends and attendance. Sign-ups count participants of past, non-cancelled
+        club sessions; attendance counts those of them who completed a session of the same sport
+        on the same day, from 3 h before the start to 3 h after the planned end. Cached per club
+        and week for 5 minutes.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Extended stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClubExtendedStatsResponse"
+        "403":
+          description: Caller is not an active member
+
   /api/clubs/{id}/leaderboard:
     get:
       operationId: getClubLeaderboard
@@ -1000,6 +1053,105 @@ components:
     ClubMemberStatus:
       type: string
       enum: [ACTIVE, PENDING]
+
+    ClubExtendedStatsResponse:
+      type: object
+      properties:
+        totalSwimKm: { type: number }
+        totalBikeKm: { type: number }
+        totalRunKm: { type: number }
+        totalSessions: { type: integer }
+        memberCount: { type: integer }
+        totalDurationHours: { type: number }
+        totalTss: { type: number }
+        attendanceRate:
+          type: number
+          description: Average share of members who actually attended past club sessions (0-1).
+        signUpRate:
+          type: number
+          description: Average share of members who signed up for past club sessions (0-1).
+        showUpRate:
+          type: number
+          description: Attended sign-ups divided by all sign-ups (0-1).
+        totalSignUps: { type: integer }
+        totalAttended: { type: integer }
+        clubSessionsThisWeek: { type: integer }
+        recurringAttendance:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecurringTemplateAttendance"
+        sportDistribution:
+          type: object
+          additionalProperties: { type: number }
+        avgTssPerMember: { type: number }
+        weeklyTrends:
+          type: array
+          items:
+            type: object
+            properties:
+              weekLabel: { type: string }
+              totalTss: { type: number }
+              totalHours: { type: number }
+              sessionCount: { type: integer }
+              attendanceRate: { type: number }
+              signUpRate: { type: number }
+        mostActiveMembers:
+          type: array
+          items:
+            type: object
+            properties:
+              userId: { type: string }
+              displayName: { type: string }
+              profilePicture: { type: string, nullable: true }
+              totalHours: { type: number }
+              sessionCount: { type: integer }
+              totalTss: { type: number }
+
+    RecurringTemplateAttendance:
+      type: object
+      properties:
+        templateId: { type: string }
+        templateTitle: { type: string }
+        sport: { type: string }
+        dayOfWeek: { type: string, nullable: true }
+        timeOfDay: { type: string, nullable: true }
+        clubGroupId: { type: string, nullable: true }
+        clubGroupName: { type: string, nullable: true }
+        maxParticipants: { type: integer, nullable: true }
+        eligibleCount: { type: integer }
+        weeks:
+          type: array
+          items:
+            type: object
+            properties:
+              weekLabel: { type: string }
+              sessionId: { type: string, nullable: true }
+              cancelled: { type: boolean }
+              participantCount:
+                type: integer
+                description: Sign-ups.
+              eligibleCount: { type: integer }
+              fillPercent: { type: number }
+              attendedCount:
+                type: integer
+                nullable: true
+                description: Sign-ups who attended; null while the session is still to come.
+        athleteGrid:
+          type: array
+          items:
+            type: object
+            properties:
+              userId: { type: string }
+              displayName: { type: string }
+              profilePicture: { type: string, nullable: true }
+              weekPresence:
+                type: array
+                description: Signed up per week (null = no session or cancelled).
+                items: { type: boolean, nullable: true }
+              weekAttended:
+                type: array
+                description: Attended per week (null = no session, cancelled or not held yet).
+                items: { type: boolean, nullable: true }
 
     CreateClubRequest:
       type: object

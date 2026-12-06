@@ -155,3 +155,43 @@
 .ra__na {
   color: var(--text-dim);
 }
+
+.ra__attended {
+  display: block;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+  color: var(--success-color);
+}
+
+/* Signed up without a matching activity: a hollow ring, distinct from the attended check. */
+.ra__signed {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  vertical-align: middle;
+  border: 2px solid var(--text-muted);
+  border-radius: 50%;
+}
+
+/* Signed up for a session not held yet. */
+.ra__signed--upcoming {
+  border-style: dashed;
+  border-color: var(--text-dim);
+}
+
+.ra__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+}
+
+.ra__legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

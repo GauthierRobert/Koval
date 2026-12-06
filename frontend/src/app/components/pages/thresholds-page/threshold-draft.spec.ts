@@ -45,6 +45,18 @@ describe('draft', () => {
     expect(settings.customZoneReferenceValues).toEqual({ a: 50 });
   });
 
+  it('edits heart-rate references and clears an emptied one', () => {
+    const hrUser = { ...user, lthr: 170, maxHr: 190 };
+    const draft = draftFromUser(hrUser);
+    expect(draft.lthr).toBe(170);
+    expect(draft.restingHr).toBeNull();
+    expect(isDirty({ ...draft, restingHr: 48 }, hrUser)).toBe(true);
+    const settings = toSettings({ ...draft, maxHr: null, restingHr: 48 });
+    expect(settings.lthr).toBe(170);
+    expect(settings.maxHr).toBeNull();
+    expect(settings.restingHr).toBe(48);
+  });
+
   it('sends a cleared custom reference as null so the backend removes it', () => {
     const settings = toSettings({ ...draftFromUser(user), custom: { a: null, b: 300 } });
     expect(settings.customZoneReferenceValues).toEqual({ a: null, b: 300 });

@@ -3,6 +3,9 @@ package com.koval.trainingplannerbackend.integration.suunto;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.koval.trainingplannerbackend.auth.User;
 import com.koval.trainingplannerbackend.auth.UserRepository;
+import com.koval.trainingplannerbackend.integration.webhook.InboundWebhookEvent;
+import com.koval.trainingplannerbackend.integration.webhook.InboundWebhookStore;
+import com.koval.trainingplannerbackend.integration.webhook.WebhookRateLimiter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -15,10 +18,10 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.after;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.timeout;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -30,12 +33,14 @@ class SuuntoWebhookControllerTest {
             """.getBytes(StandardCharsets.UTF_8);
 
     private SuuntoActivitySyncService syncService;
+    private InboundWebhookStore store;
     private UserRepository userRepository;
     private User user;
 
     @BeforeEach
     void setUp() {
         syncService = mock(SuuntoActivitySyncService.class);
+        store = mock(InboundWebhookStore.class);
         userRepository = mock(UserRepository.class);
         user = new User();
         user.setId("user-1");
@@ -43,7 +48,7 @@ class SuuntoWebhookControllerTest {
     }
 
     private SuuntoWebhookController controller(String secret) {
-        return new SuuntoWebhookController(syncService, userRepository,
+        return new SuuntoWebhookController(store, mock(WebhookRateLimiter.class),
                 new SuuntoWebhookSignatureVerifier(secret), new ObjectMapper());
     }
 
@@ -51,10 +56,10 @@ class SuuntoWebhookControllerTest {
     void validHexSignature_importsWorkout() {
         SuuntoWebhookSignatureVerifier verifier = new SuuntoWebhookSignatureVerifier(SECRET);
 
-        ResponseEntity<Void> response = controller(SECRET).receive(null, null, verifier.sign(BODY), BODY);
+        ResponseEntity<Void> response = controller(SECRET).receive(null, null, verifier.sign(BODY), BODY, null);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        verify(syncService, timeout(2000)).importSingleWorkout(user, "5f1e2d3c4b5a");
+        verify(store).accept(argThat(e -> "suunto-athlete:5f1e2d3c4b5a".equals(e.dedupeKey())));
     }
 
     @Test
@@ -62,40 +67,40 @@ class SuuntoWebhookControllerTest {
         SuuntoWebhookSignatureVerifier verifier = new SuuntoWebhookSignatureVerifier(SECRET);
         String base64 = Base64.getEncoder().encodeToString(HexFormat.of().parseHex(verifier.sign(BODY)));
 
-        ResponseEntity<Void> response = controller(SECRET).receive(null, null, base64, BODY);
+        ResponseEntity<Void> response = controller(SECRET).receive(null, null, base64, BODY, null);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
     }
 
     @Test
     void invalidSignature_isRejectedWhenSecretConfigured() {
-        ResponseEntity<Void> response = controller(SECRET).receive(null, null, "deadbeef", BODY);
+        ResponseEntity<Void> response = controller(SECRET).receive(null, null, "deadbeef", BODY, null);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
-        verify(syncService, after(300).never()).importSingleWorkout(any(), anyString());
+        verify(store, never()).accept(any());
     }
 
     @Test
     void missingSignature_isRejectedWhenSecretConfigured() {
-        ResponseEntity<Void> response = controller(SECRET).receive("suunto-athlete", "5f1e2d3c4b5a", null, null);
+        ResponseEntity<Void> response = controller(SECRET).receive("suunto-athlete", "5f1e2d3c4b5a", null, null, null);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
     }
 
     @Test
     void noSecretConfigured_stillProcessesUnsignedNotifications() {
-        ResponseEntity<Void> response = controller("").receive("suunto-athlete", "5f1e2d3c4b5a", null, null);
+        ResponseEntity<Void> response = controller("").receive("suunto-athlete", "5f1e2d3c4b5a", null, null, null);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        verify(syncService, timeout(2000)).importSingleWorkout(user, "5f1e2d3c4b5a");
+        verify(store).accept(argThat(e -> "suunto-athlete:5f1e2d3c4b5a".equals(e.dedupeKey())));
     }
 
     @Test
     void pathTraversalWorkoutId_isRejected() {
-        ResponseEntity<Void> response = controller("").receive("suunto-athlete", "../../v2/user", null, null);
+        ResponseEntity<Void> response = controller("").receive("suunto-athlete", "../../v2/user", null, null, null);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        verify(syncService, after(300).never()).importSingleWorkout(any(), anyString());
+        verify(store, never()).accept(any());
     }
 
     @Test
@@ -105,5 +110,15 @@ class SuuntoWebhookControllerTest {
         assertThat(SuuntoApiClient.isValidResourceId("a?b=c")).isFalse();
         assertThat(SuuntoApiClient.isValidResourceId("")).isFalse();
         assertThat(SuuntoApiClient.isValidResourceId(null)).isFalse();
+    }
+
+    @Test
+    void handler_importsTheNotifiedWorkout() {
+        InboundWebhookEvent event = new InboundWebhookEvent();
+        event.setPayload("{\"username\":\"suunto-athlete\",\"workoutid\":\"5f1e2d3c4b5a\"}");
+
+        new SuuntoWebhookHandler(syncService, userRepository, new ObjectMapper()).handle(event);
+
+        verify(syncService).importSingleWorkout(user, "5f1e2d3c4b5a");
     }
 }

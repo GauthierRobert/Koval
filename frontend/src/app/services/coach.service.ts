@@ -4,7 +4,7 @@ import { Observable, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { User } from './auth.service';
 import { Group } from './group.service';
-import { PmcDataPoint } from './metrics.service';
+import { PmcDataPoint, PmcOptions, pmcParams } from './metrics.service';
 import { PlanAnalytics, PlanProgress } from '../models/plan.model';
 import { environment } from '../../environments/environment';
 import { VolumeEntry } from './analytics.service';
@@ -28,13 +28,32 @@ export interface InviteCode {
   createdAt: string;
 }
 
+/** MISSED: set nightly on PENDING workouts dated before yesterday; still completable. */
+export type ScheduleStatus = 'PENDING' | 'COMPLETED' | 'SKIPPED' | 'MISSED';
+
+/** Athlete feedback on a scheduled workout (written by the athlete, read by the coach). */
+export interface WorkoutFeedback {
+  comment?: string | null;
+  /** 1 = very bad … 5 = very good. */
+  feeling?: number | null;
+  /** Rating of perceived exertion, 1–10. */
+  rpe?: number | null;
+  updatedAt?: string;
+}
+
+/** Statuses a workout can still be completed, skipped or moved from. */
+export function isOpenStatus(status: ScheduleStatus | undefined | null): boolean {
+  return status === 'PENDING' || status === 'MISSED';
+}
+
 export interface ScheduledWorkout {
   id: string;
   trainingId: string;
   athleteId: string;
   assignedBy: string;
   scheduledDate: string;
-  status: 'PENDING' | 'COMPLETED' | 'SKIPPED';
+  status: ScheduleStatus;
+  feedback?: WorkoutFeedback | null;
   notes?: string;
   tss?: number;
   intensityFactor?: number;
@@ -55,6 +74,8 @@ export interface ScheduledWorkout {
   planTitle?: string;
   weekNumber?: number;
   weekLabel?: string;
+  /** Planned distance of the training, in meters. */
+  estimatedDistance?: number | null;
 }
 
 export interface ImportRowError {
@@ -203,10 +224,15 @@ export class CoachService {
     return this.http.get<SessionData>(`${environment.apiUrl}/api/sessions/${sessionId}`);
   }
 
-  getAthletePmc(athleteId: string, from: string, to: string): Observable<PmcDataPoint[]> {
+  getAthletePmc(
+    athleteId: string,
+    from: string,
+    to: string,
+    options: PmcOptions = {},
+  ): Observable<PmcDataPoint[]> {
     return this.http
       .get<PmcDataPoint[]>(`${this.apiUrl}/athletes/${athleteId}/pmc`, {
-        params: { from, to },
+        params: pmcParams(from, to, options),
       })
       .pipe(catchError(() => of([] as PmcDataPoint[])));
   }

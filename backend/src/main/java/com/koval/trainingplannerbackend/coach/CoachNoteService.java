@@ -31,12 +31,7 @@ public class CoachNoteService {
         if (athleteId == null || athleteId.isBlank()) {
             throw new ValidationException("athleteId is required");
         }
-        if (body == null || body.isBlank()) {
-            throw new ValidationException("body is required");
-        }
-        if (body.length() > MAX_BODY_LENGTH) {
-            throw new ValidationException("body too long (max " + MAX_BODY_LENGTH + " chars)");
-        }
+        validateBody(body);
         if (!coachService.isCoachOfAthlete(coachId, athleteId)) {
             throw new ForbiddenOperationException("Not authorized: you are not the coach of this athlete");
         }
@@ -64,6 +59,28 @@ public class CoachNoteService {
         int effective = (limit != null && limit > 0) ? Math.min(limit, MAX_LIMIT) : DEFAULT_LIMIT;
         Pageable page = PageRequest.of(0, effective);
         return repository.findByAthleteIdOrderByCreatedAtDesc(athleteId, page);
+    }
+
+    /** Replace the body of one of the caller's own notes. */
+    public CoachNote update(String requesterId, String noteId, String body) {
+        CoachNote existing = repository.findById(noteId)
+                .orElseThrow(() -> new ResourceNotFoundException("CoachNote", noteId));
+        if (!requesterId.equals(existing.getCoachId())) {
+            throw new ForbiddenOperationException("Not authorized to edit this note");
+        }
+        validateBody(body);
+        existing.setBody(body);
+        existing.setUpdatedAt(LocalDateTime.now());
+        return repository.save(existing);
+    }
+
+    private static void validateBody(String body) {
+        if (body == null || body.isBlank()) {
+            throw new ValidationException("body is required");
+        }
+        if (body.length() > MAX_BODY_LENGTH) {
+            throw new ValidationException("body too long (max " + MAX_BODY_LENGTH + " chars)");
+        }
     }
 
     public void delete(String requesterId, String noteId) {

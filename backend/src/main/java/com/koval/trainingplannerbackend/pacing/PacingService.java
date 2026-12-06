@@ -37,13 +37,7 @@ public class PacingService {
         BikePacingService.BikeTarget bikeTarget = bikePacing.computeEffectiveTarget(bikeSource, profile, isTriathlon);
         RunPacingService.RunTarget runTarget = runPacing.computeEffectiveTarget(runSource, profile);
 
-        AthleteProfile effectiveProfile = new AthleteProfile(
-                profile.ftp(), profile.weightKg(), profile.thresholdPaceSec(), profile.swimCssSec(),
-                profile.fatigueResistance(), profile.nutritionPreference(),
-                bikeTarget.power(), runTarget.pace(),
-                profile.swimDistanceM(), profile.targetSwimPaceSecPer100m(),
-                profile.bikeType()
-        );
+        AthleteProfile effectiveProfile = profile.withTargets(bikeTarget.power(), runTarget.pace());
 
         List<PacingSegment> bikePacingSegments = null;
         List<PacingSegment> runPacingSegments = null;

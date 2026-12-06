@@ -14,7 +14,7 @@ Read `coach-profile.md`. Pull configured `overreachTsb` (default -25), `detraine
 ## Workflow
 
 1. `getAthleteContext` → confirm COACH (`subject.role`, already gated, double-check).
-2. `listAthletes` → coach's roster.
+2. `listAthletes` → coach's roster. `getWeeklyCompliance(today)` → each athlete's week: planned vs completed / skipped / missed workouts and compliance %.
 3. For each athlete (parallel batches of 3-5 to keep latency reasonable):
    - `getAthleteContext(athleteId)` → name, FTP (`subject`), current CTL/ATL/TSB (`trainingLoad`), and the most recent 3 sessions (first 3 of `recentSessions`)
    - `getPmcData(athleteId, from=today-14d, to=today)` → last-week TSS sum and form trend
@@ -22,6 +22,7 @@ Read `coach-profile.md`. Pull configured `overreachTsb` (default -25), `detraine
    - **🔴 Overreached** — TSB < `overreachTsb`
    - **🟡 Inactive** — no sessions in the last `missedSessionAlertN` days
    - **🟡 Detraining** — TSB > `detrainedTsb`
+   - **🟡 Low compliance** — compliance under 70% or 2+ MISSED workouts this week
    - **🟡 New athlete** — no PMC data yet
    - **🟢 OK** — everything else
 5. Render the dashboard sorted by severity (red → yellow → green).
@@ -49,6 +50,7 @@ Keep prose minimal — the table + action items are the value. Action items in t
 ## Follow-ups
 - *"Want me to deep-dive on <athlete>?"* → `athlete-deepdive.md`
 - *"Want me to build a recovery week for <Bob>?"* → `build-plan.md` (preset: recovery)
+- *"Carla says she skipped Tuesday / did it without her watch"* → `markWorkoutSkipped(scheduledWorkoutId)` or `markWorkoutCompleted(scheduledWorkoutId)` (ids from `getSchedule(athleteId, …)`) so compliance stays accurate.
 - *"Send a message to <Carla>?"* — note that messaging is not yet exposed via MCP; suggest the coach use the in-app chat.
 
 ## Edge cases

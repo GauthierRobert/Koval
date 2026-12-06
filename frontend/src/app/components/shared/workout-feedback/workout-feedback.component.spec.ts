@@ -1,0 +1,83 @@
+import { TestBed } from '@angular/core/testing';
+import { provideTranslateService } from '@ngx-translate/core';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { of } from 'rxjs';
+
+import { hasFeedbackContent, WorkoutFeedbackComponent } from './workout-feedback.component';
+import { CalendarService } from '../../../services/calendar.service';
+import { ScheduledWorkout } from '../../../services/coach.service';
+
+const workout = (over: Partial<ScheduledWorkout> = {}): ScheduledWorkout =>
+  ({
+    id: 'sw-1',
+    trainingId: 't-1',
+    athleteId: 'me',
+    assignedBy: 'coach',
+    scheduledDate: '2026-12-01',
+    status: 'COMPLETED',
+    sportType: 'CYCLING',
+    ...over,
+  }) as ScheduledWorkout;
+
+describe('WorkoutFeedbackComponent', () => {
+  let saveFeedback: ReturnType<typeof vi.fn>;
+  let component: WorkoutFeedbackComponent;
+
+  beforeEach(() => {
+    TestBed.resetTestingModule();
+    saveFeedback = vi.fn((_id: string, f: object) =>
+      of(workout({ feedback: { ...f, updatedAt: '2026-12-01T10:00:00' } })),
+    );
+    TestBed.configureTestingModule({
+      imports: [WorkoutFeedbackComponent],
+      providers: [
+        provideTranslateService(),
+        { provide: CalendarService, useValue: { saveFeedback } },
+      ],
+    });
+    component = TestBed.createComponent(WorkoutFeedbackComponent).componentInstance;
+    component.workout = workout();
+    component.editable = true;
+  });
+
+  it('needs at least one value before saving', () => {
+    expect(component.canSave()).toBe(false);
+    component.setComment('   ');
+    expect(component.canSave()).toBe(false);
+    component.setFeeling(4);
+    expect(component.canSave()).toBe(true);
+    expect(hasFeedbackContent({ rpe: 7 })).toBe(true);
+  });
+
+  it('sends trimmed values and shows the saved feedback', () => {
+    const saved: ScheduledWorkout[] = [];
+    component.saved.subscribe((w) => saved.push(w));
+    component.setFeeling(2);
+    component.setRpe('8');
+    component.setComment('  heavy legs ');
+    component.save();
+
+    expect(saveFeedback).toHaveBeenCalledWith('sw-1', {
+      comment: 'heavy legs',
+      feeling: 2,
+      rpe: 8,
+    });
+    expect(component.feedback()?.feeling).toBe(2);
+    expect(component.editing()).toBe(false);
+    expect(saved).toHaveLength(1);
+  });
+
+  it('toggles a feeling off when clicked twice', () => {
+    component.setFeeling(3);
+    component.setFeeling(3);
+    expect(component.feeling()).toBeNull();
+  });
+
+  it('prefills the form from existing feedback when editing', () => {
+    component.workout = workout({ feedback: { feeling: 5, rpe: 4, comment: 'easy' } });
+    component.startEditing();
+    expect(component.feeling()).toBe(5);
+    expect(component.rpe()).toBe(4);
+    expect(component.comment()).toBe('easy');
+  });
+});

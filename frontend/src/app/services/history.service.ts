@@ -12,6 +12,7 @@ import { ErrorToastService } from './error-toast.service';
 import { TranslateService } from '@ngx-translate/core';
 import { environment } from '../../environments/environment';
 import { AlignmentScore } from '../models/alignment.model';
+import type { TssSource } from './training-math.util';
 
 export type RaceRole = 'RACE' | 'WARMUP' | 'NONE';
 
@@ -23,6 +24,8 @@ export interface SavedSession extends SessionSummary {
   tss?: number;
   /** True when {@link tss} was derived from RPE — UI may recompute optimistically on RPE change. */
   tssFromRpe?: boolean;
+  /** How the backend computed {@link tss}: power, pace, heart rate (hrTSS), TRIMP or RPE. */
+  tssSource?: TssSource;
   intensityFactor?: number;
   /** Cycling Normalized Power in watts (NP), computed from the FIT power stream. */
   normalizedPower?: number;
@@ -482,11 +485,9 @@ export class HistoryService {
     return this.updateSession(id, { groupId } as Partial<SavedSession>);
   }
 
-  deleteSession(id: string): void {
-    this.http.delete(`${this.apiUrl}/${id}`).subscribe({
-      next: () => this.removeLocally(id),
-      error: () => this.removeLocally(id),
-    });
+  /** Delete a completed session; local state is only updated once the backend confirms. */
+  deleteSession(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/${id}`).pipe(tap(() => this.removeLocally(id)));
   }
 
   private removeLocally(id: string): void {

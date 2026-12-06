@@ -54,7 +54,12 @@
           <div
             class="system-card"
             [class.selected]="selectedSystem?.id === system.id"
+            role="button"
+            tabindex="0"
+            [attr.aria-pressed]="selectedSystem?.id === system.id"
             (click)="selectSystem(system)"
+            (keydown.enter)="selectSystem(system)"
+            (keydown.space)="$event.preventDefault(); selectSystem(system)"
           >
             <div class="system-card-top">
               <app-sport-icon [sport]="system.sportType" [size]="14" />
@@ -117,7 +122,8 @@
                 <label>{{ 'ZONE_MANAGER.LABEL_REFERENCE' | translate }}</label>
                 <select
                   [attr.aria-label]="'ZONE_MANAGER.LABEL_REFERENCE' | translate"
-                  [(ngModel)]="editingSystem.referenceType"
+                  [ngModel]="editingSystem.referenceType"
+                  (ngModelChange)="onReferenceTypeChange($event)"
                 >
                   @for (r of availableReferenceTypes; track r.value) {
                     <option [value]="r.value">{{ r.label }}</option>

@@ -23,20 +23,28 @@ public interface UserRepository extends MongoRepository<User, String> {
     List<User> findByFcmTokensContaining(String token);
 
 
+    /** Lookups by a provider's id for the user (unique sparse index on each {@code connectedAccounts.<PROVIDER>.externalId}). */
+    @Query("{ 'connectedAccounts.STRAVA.externalId': ?0 }")
     Optional<User> findByStravaId(String stravaId);
 
     Optional<User> findByGoogleId(String googleId);
 
+    @Query("{ 'connectedAccounts.GARMIN.externalId': ?0 }")
     Optional<User> findByGarminUserId(String garminUserId);
 
+    @Query("{ 'connectedAccounts.POLAR.externalId': ?0 }")
     Optional<User> findByPolarUserId(String polarUserId);
 
+    @Query("{ 'connectedAccounts.SUUNTO.externalId': ?0 }")
     Optional<User> findBySuuntoUserId(String suuntoUserId);
 
+    @Query("{ 'connectedAccounts.COROS.externalId': ?0 }")
     Optional<User> findByCorosOpenId(String corosOpenId);
 
+    @Query("{ 'connectedAccounts.ZWIFT.externalId': ?0 }")
     Optional<User> findByZwiftUserId(String zwiftUserId);
 
+    @Query("{ 'connectedAccounts.NOLIO.externalId': ?0 }")
     Optional<User> findByNolioUserId(String nolioUserId);
 
     Optional<User> findByEmail(String email);

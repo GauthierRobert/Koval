@@ -110,6 +110,23 @@ export function inputFacts(
       params: { pace: formatPace(profile.swimCssSec) },
     });
   }
+  if ((bike || run) && profile.fatigueResistance != null) {
+    facts.push({
+      key: 'PACING.RESULTS.FACT_FATIGUE_RESISTANCE',
+      params: { pct: Math.round(profile.fatigueResistance * 100) },
+    });
+  }
+  if (bike && profile.windSpeedKmh) {
+    const kmh = Math.round(profile.windSpeedKmh);
+    facts.push(
+      profile.windDirectionDeg != null
+        ? {
+            key: 'PACING.RESULTS.FACT_WIND_FROM',
+            params: { kmh, deg: Math.round(profile.windDirectionDeg) },
+          }
+        : { key: 'PACING.RESULTS.FACT_WIND', params: { kmh } },
+    );
+  }
   facts.push({ key: `PACING.RESULTS.FACT_NUTRITION_${profile.nutritionPreference ?? 'MIXED'}` });
   return facts;
 }

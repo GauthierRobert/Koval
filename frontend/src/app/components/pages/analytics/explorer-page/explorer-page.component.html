@@ -1,0 +1,105 @@
+<div class="page explorer-page">
+  @let vm = vm$ | async;
+  <header class="explorer-header">
+    <div>
+      <p class="page-subtitle">{{ 'EXPLORER.SUBTITLE' | translate }}</p>
+      <h1 class="page-title">{{ 'EXPLORER.TITLE' | translate }}</h1>
+    </div>
+    @if (vm) {
+      <div class="ui-seg" role="group" [attr.aria-label]="'EXPLORER.RANGE_LABEL' | translate">
+        @for (r of ranges; track r.days) {
+          <button
+            type="button"
+            class="ui-seg__btn"
+            [attr.aria-pressed]="vm.config.rangeDays === r.days"
+            (click)="setRange(r.days)"
+          >
+            {{ r.key | translate }}
+          </button>
+        }
+      </div>
+    }
+  </header>
+
+  @if (vm) {
+    <app-explorer-controls
+      [config]="vm.config"
+      [counts]="vm.view?.counts ?? {}"
+      (configChange)="setConfig($event)"
+    />
+
+    @if (vm.loading) {
+      <app-chart-panel-skeleton height="380px" [showHeader]="false" />
+    } @else if (vm.total === 0) {
+      <div class="empty-state glass" data-testid="explorer-empty">
+        <h2>{{ 'EXPLORER.EMPTY_TITLE' | translate }}</h2>
+        <p>{{ 'EXPLORER.EMPTY_BODY' | translate }}</p>
+      </div>
+    } @else if (vm.view; as view) {
+      @if (view.headline; as h) {
+        <p class="headline" data-testid="explorer-headline">
+          {{ h.key | translate: h.params }}
+        </p>
+      }
+      @if (vm.pending) {
+        <p class="ui-meta" role="status">
+          {{ 'EXPLORER.PENDING' | translate: { count: vm.pending } }}
+        </p>
+      }
+
+      <section class="chart-card glass">
+        @if (view.geometry; as g) {
+          <app-explorer-chart
+            [type]="vm.config.chartType"
+            [geometry]="g"
+            [yUnit]="vm.config.chartType === 'DISTRIBUTION' ? '' : view.y.unit"
+            [xUnit]="vm.config.chartType === 'DISTRIBUTION' ? view.y.unit : (view.x?.unit ?? '')"
+            [ariaLabel]="view.y.labelKey | translate"
+            (openSession)="openSession($event)"
+          />
+          <p class="ui-meta plotted">
+            {{ 'EXPLORER.PLOTTED' | translate: { plotted: view.plotted, filtered: view.filtered } }}
+          </p>
+        } @else {
+          <p class="no-points" data-testid="explorer-no-points">
+            {{ 'EXPLORER.NO_POINTS' | translate }}
+          </p>
+        }
+      </section>
+
+      @if (view.summary; as s) {
+        <dl class="summary glass">
+          <div>
+            <dt>{{ 'EXPLORER.STAT_COUNT' | translate }}</dt>
+            <dd class="mono">{{ s.count }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'EXPLORER.STAT_MEDIAN' | translate }}</dt>
+            <dd class="mono">{{ s.median }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'EXPLORER.STAT_MEAN' | translate }}</dt>
+            <dd class="mono">{{ s.mean }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'EXPLORER.STAT_MIN' | translate }}</dt>
+            <dd class="mono">{{ s.min }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'EXPLORER.STAT_MAX' | translate }}</dt>
+            <dd class="mono">{{ s.max }}</dd>
+          </div>
+        </dl>
+      }
+    }
+
+    <app-explorer-saved-charts
+      [charts]="(savedCharts$ | async) ?? []"
+      [suggestedName]="vm.suggestedName"
+      [saving]="(saving$ | async) ?? false"
+      (apply)="applySaved($event)"
+      (remove)="deleteChart($event)"
+      (save)="saveChart($event)"
+    />
+  }
+</div>

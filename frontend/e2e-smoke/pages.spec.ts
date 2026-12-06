@@ -17,6 +17,7 @@ const ROUTES = [
   '/pacing',
   '/pmc',
   '/analytics/power',
+  '/analytics/explorer',
   '/analytics/running',
   '/analytics/volume',
   '/thresholds',
@@ -36,7 +37,9 @@ for (const empty of [false, true]) {
     for (const route of ROUTES) {
       test(`renders ${route}`, async ({ page, problems }) => {
         await page.goto(route);
-        await expect(page).toHaveURL(new RegExp(`${route.replace(/\//g, '\\/')}$`));
+        // On desktop, /history opens its first session in the detail pane (/history/:id).
+        const detailSuffix = route === '/history' ? '(\\/[^/]+)?' : '';
+        await expect(page).toHaveURL(new RegExp(`${route.replace(/\//g, '\\/')}${detailSuffix}$`));
         await expect(page.locator('#main-content')).toBeVisible();
         await expect(page.locator('app-nav'), 'app shell (navigation)').toHaveCount(1);
         await expect(page.locator('.page-content')).not.toBeEmpty();

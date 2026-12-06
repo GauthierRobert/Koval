@@ -10,14 +10,15 @@ const caps: TrainerCapabilities = {
   maxPower: 2000,
 };
 
-function fakeTrainer(fail = false) {
-  const calls: (number | 'released')[] = [];
+function fakeTrainer(fail = false, capabilities: TrainerCapabilities = caps) {
+  const calls: (number | 'released' | string)[] = [];
   const controller: TrainerController = {
-    capabilities: caps,
+    capabilities,
     setTargetPower: vi.fn(async (w: number) => {
       calls.push(w);
       if (fail) throw new Error('nope');
     }),
+    setSimulation: vi.fn(async (grade: number) => void calls.push(`grade ${grade}`)),
     release: vi.fn(async () => void calls.push('released')),
     forgetControl: vi.fn(),
     dispose: vi.fn(),
@@ -119,5 +120,81 @@ describe('ErgDriver', () => {
     await settle();
     expect(calls).toEqual(['released', 300, 'released', 300]);
     expect(driver.current.status).toBe('active');
+  });
+
+  describe('SIM mode', () => {
+    it('sends the rider slope instead of the target, and goes back to ERG', async () => {
+      const driver = new ErgDriver(() => undefined);
+      const { controller, calls } = fakeTrainer();
+      driver.attach(controller);
+      driver.setTarget(250);
+      await settle();
+      driver.setMode('sim');
+      await settle();
+      driver.setTarget(260); // the workout keeps moving: no command in SIM mode
+      driver.setGrade(3.2);
+      await settle();
+      expect(driver.current).toMatchObject({
+        mode: 'sim',
+        gradePercent: 3,
+        status: 'active',
+        targetWatts: null,
+        simulationSupported: true,
+      });
+      driver.setMode('erg');
+      await settle();
+      expect(calls).toEqual(['released', 250, 'grade 0', 'grade 3', 260]);
+      expect(driver.current).toMatchObject({ mode: 'erg', targetWatts: 260 });
+    });
+
+    it('keeps one command in flight and only sends the latest slope', async () => {
+      const driver = new ErgDriver(() => undefined);
+      const { controller, calls } = fakeTrainer();
+      driver.attach(controller);
+      driver.setMode('sim');
+      driver.setGrade(1);
+      driver.setGrade(2);
+      driver.setGrade(2.5);
+      await settle();
+      expect(calls).toEqual(['released', 'grade 2.5']);
+      driver.setGrade(2.5);
+      await settle();
+      expect(calls).toEqual(['released', 'grade 2.5']); // unchanged: nothing sent
+    });
+
+    it('re-sends the slope after lost control or a reset, and ignores low cadence', async () => {
+      let now = 0;
+      const driver = new ErgDriver(
+        () => undefined,
+        () => now,
+      );
+      const { controller, calls } = fakeTrainer();
+      driver.attach(controller);
+      driver.setMode('sim');
+      driver.setGrade(4);
+      await settle();
+      driver.onMachineStatus(MachineStatus.ControlPermissionLost);
+      await settle();
+      driver.onMachineStatus(MachineStatus.Reset);
+      await settle();
+      for (now = 0; now <= 5000; now += 1000) driver.onCadence(20);
+      await settle();
+      expect(calls).toEqual(['released', 'grade 4', 'grade 4', 'grade 4']);
+      expect(driver.current.status).toBe('active');
+    });
+
+    it('clamps the slope and reports SIM as unavailable on an ERG-only trainer', async () => {
+      const driver = new ErgDriver(() => undefined);
+      const { controller, calls } = fakeTrainer(false, { ...caps, simulation: false });
+      driver.attach(controller);
+      driver.setGrade(40);
+      expect(driver.current.gradePercent).toBe(20);
+      driver.setGrade(-30);
+      expect(driver.current.gradePercent).toBe(-10);
+      driver.setMode('sim');
+      await settle();
+      expect(driver.current).toMatchObject({ status: 'unavailable', simulationSupported: false });
+      expect(calls).toEqual(['released']);
+    });
   });
 });

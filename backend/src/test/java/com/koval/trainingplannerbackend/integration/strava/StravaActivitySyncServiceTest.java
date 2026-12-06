@@ -2,6 +2,8 @@ package com.koval.trainingplannerbackend.integration.strava;
 
 import com.koval.trainingplannerbackend.auth.User;
 import com.koval.trainingplannerbackend.auth.UserRepository;
+import com.koval.trainingplannerbackend.integration.activity.CrossProviderDeduplicationService;
+import com.koval.trainingplannerbackend.integration.activity.SyncResult;
 import com.koval.trainingplannerbackend.training.history.CompletedSessionRepository;
 import com.koval.trainingplannerbackend.training.history.SessionFitFileService;
 import com.koval.trainingplannerbackend.training.history.SessionService;
@@ -49,7 +51,8 @@ class StravaActivitySyncServiceTest {
     @BeforeEach
     void setUp() {
         service = new StravaActivitySyncService(stravaApiClient, sessionRepository,
-                sessionService, fitFileService, userRepository, fitFileStore, uploadService);
+                sessionService, fitFileService, userRepository, fitFileStore, uploadService,
+                new CrossProviderDeduplicationService(sessionRepository));
         user = new User();
         user.setId("u1");
         user.setStravaRefreshToken("refresh");
@@ -102,7 +105,7 @@ class StravaActivitySyncServiceTest {
                 .thenReturn(List.of(activity(111L), activity(222L)));
         when(sessionService.saveSession(any(), eq("u1"), eq(false))).thenAnswer(inv -> inv.getArgument(0));
 
-        StravaActivitySyncService.SyncResult result = service.importHistory("u1", 7);
+        SyncResult result = service.importHistory("u1", 7);
 
         verifyWindow(7);
         assertEquals(2, result.totalFetched());

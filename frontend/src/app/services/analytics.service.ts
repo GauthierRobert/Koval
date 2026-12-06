@@ -1,6 +1,7 @@
 import { inject, Injectable, NgZone } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { BehaviorSubject, Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 
 export interface VolumeEntry {
@@ -22,6 +23,14 @@ export interface PowerRecord {
   sessionTitle?: string | null;
   /** `YYYY-MM-DD`, missing for very old sessions. */
   date?: string | null;
+}
+
+/** Response header: rides of the range whose power curve the backend is still computing. */
+export const PENDING_CURVES_HEADER = 'X-Power-Curve-Pending';
+
+export interface PowerRecordsResult {
+  records: PowerRecord[];
+  pendingSessions: number;
 }
 
 export const DURATION_LABELS: Record<number, string> = {
@@ -74,10 +83,29 @@ export class AnalyticsService {
     });
   }
 
-  /** Best power per duration in a date range, each with the session it was set in. */
-  getPowerRecords(from: string, to: string): Observable<PowerRecord[]> {
-    const params = new HttpParams().set('from', from).set('to', to);
-    return this.http.get<PowerRecord[]>(`${this.apiUrl}/power-records`, { params });
+  /**
+   * Best power per duration in a date range, each with the session it was set in.
+   * Pass `from = null` for all time (from the athlete's first session).
+   */
+  getPowerRecords(from: string | null, to: string): Observable<PowerRecord[]> {
+    return this.getPowerRecordsWithStatus(from, to).pipe(map((r) => r.records));
+  }
+
+  /**
+   * {@link getPowerRecords} plus how many rides still have their curve computed by the
+   * backend: while `pendingSessions > 0` the records may still rise.
+   */
+  getPowerRecordsWithStatus(from: string | null, to: string): Observable<PowerRecordsResult> {
+    let params = new HttpParams().set('to', to);
+    if (from) params = params.set('from', from);
+    return this.http
+      .get<PowerRecord[]>(`${this.apiUrl}/power-records`, { params, observe: 'response' })
+      .pipe(
+        map((res) => ({
+          records: res.body ?? [],
+          pendingSessions: Number(res.headers.get(PENDING_CURVES_HEADER)) || 0,
+        })),
+      );
   }
 
   /**

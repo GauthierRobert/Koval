@@ -3,13 +3,7 @@ export type PlanSportType = 'CYCLING' | 'RUNNING' | 'SWIMMING' | 'BRICK';
 export type PlanStatus = 'DRAFT' | 'ACTIVE' | 'PAUSED' | 'COMPLETED' | 'CANCELLED';
 
 export type DayOfWeek =
-  | 'MONDAY'
-  | 'TUESDAY'
-  | 'WEDNESDAY'
-  | 'THURSDAY'
-  | 'FRIDAY'
-  | 'SATURDAY'
-  | 'SUNDAY';
+  'MONDAY' | 'TUESDAY' | 'WEDNESDAY' | 'THURSDAY' | 'FRIDAY' | 'SATURDAY' | 'SUNDAY';
 
 export interface PlanDay {
   dayOfWeek: DayOfWeek;
@@ -48,6 +42,7 @@ export interface PlanProgress {
   completedWorkouts: number;
   skippedWorkouts: number;
   pendingWorkouts: number;
+  missedWorkouts?: number;
   completionPercent: number;
   currentWeek: number;
 }
@@ -59,7 +54,10 @@ export interface PlanWeekAnalytics {
   actualTss: number;
   workoutsCompleted: number;
   workoutsTotal: number;
+  /** Actual/target TSS capped at 100 (progress bars). */
   adherencePercent: number;
+  /** Uncapped actual/target TSS (overreaching shows above 100). */
+  adherenceRawPercent?: number;
 }
 
 export interface PlanAnalytics {
@@ -70,6 +68,7 @@ export interface PlanAnalytics {
   totalWeeks: number;
   overallCompletionPercent: number;
   overallAdherencePercent: number;
+  overallAdherenceRawPercent?: number;
   totalTargetTss: number;
   totalActualTss: number;
   weeklyBreakdown: PlanWeekAnalytics[];
@@ -89,10 +88,10 @@ export interface ActivePlanSummary {
 }
 
 export const SPORT_BANNER_COLORS: Record<string, { bg: string; border: string; text: string }> = {
-  CYCLING:  { bg: 'rgba(34, 197, 94, 0.15)', border: '#22c55e', text: '#22c55e' },
-  RUNNING:  { bg: 'rgba(239, 68, 68, 0.15)', border: '#ef4444', text: '#ef4444' },
+  CYCLING: { bg: 'rgba(34, 197, 94, 0.15)', border: '#22c55e', text: '#22c55e' },
+  RUNNING: { bg: 'rgba(239, 68, 68, 0.15)', border: '#ef4444', text: '#ef4444' },
   SWIMMING: { bg: 'rgba(59, 130, 246, 0.15)', border: '#3b82f6', text: '#3b82f6' },
-  BRICK:    { bg: 'rgba(255, 157, 0, 0.15)', border: '#ff9d00', text: '#ff9d00' },
+  BRICK: { bg: 'rgba(255, 157, 0, 0.15)', border: '#ff9d00', text: '#ff9d00' },
 };
 
 export const PLAN_STATUS_COLORS: Record<PlanStatus, string> = {

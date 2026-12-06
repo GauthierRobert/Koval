@@ -72,7 +72,7 @@ public class WeatherForecastClient {
         String url = UriComponentsBuilder.fromUriString(ENDPOINT)
                 .queryParam("latitude", lat)
                 .queryParam("longitude", lon)
-                .queryParam("hourly", "temperature_2m,precipitation,windspeed_10m,weathercode")
+                .queryParam("hourly", "temperature_2m,precipitation,windspeed_10m,winddirection_10m,weathercode")
                 .queryParam("timezone", "auto")
                 .queryParam("start_date", raceDay.toString())
                 .queryParam("end_date", raceDay.toString())
@@ -100,7 +100,8 @@ public class WeatherForecastClient {
                     valueAt(hourly.temperature_2m, i),
                     valueAt(hourly.precipitation, i),
                     valueAt(hourly.windspeed_10m, i),
-                    intAt(hourly.weathercode, i)
+                    intAt(hourly.weathercode, i),
+                    valueAt(hourly.winddirection_10m, i)
             ));
         }
         return out;
@@ -126,6 +127,7 @@ public class WeatherForecastClient {
         public List<Double> temperature_2m;
         public List<Double> precipitation;
         public List<Double> windspeed_10m;
+        public List<Double> winddirection_10m;
         public List<Integer> weathercode;
     }
 }

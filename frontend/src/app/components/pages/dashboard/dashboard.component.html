@@ -54,11 +54,21 @@
         <app-dashboard-card-skeleton class="dash-wide" variant="focus" />
       }
       @if (vm.form; as form) {
-        <app-dashboard-readiness-card class="dash-narrow" [form]="form" />
+        <app-dashboard-readiness-card
+          class="dash-narrow"
+          [form]="form"
+          [wellness]="vm.wellnessReadiness"
+        />
       } @else {
         <app-dashboard-card-skeleton class="dash-narrow" variant="readiness" />
       }
     </div>
+
+    @if (vm.wellness === undefined) {
+      <app-dashboard-card-skeleton variant="goal" />
+    } @else {
+      <app-dashboard-wellness-card [trend]="vm.wellness" [todayKey]="todayKey" />
+    }
 
     @if (vm.week; as week) {
       <app-dashboard-week-strip [view]="week" (openWorkout)="openDetail($event)" />
@@ -85,14 +95,22 @@
       } @else {
         <app-dashboard-goal-card class="dash-narrow" [goal]="vm.nextGoal" />
       }
-      <app-dashboard-club-cards class="dash-wide" />
+      <!-- Below the fold: its code and club requests wait until the row scrolls into view. -->
+      @defer (on viewport) {
+        <app-dashboard-club-cards class="dash-wide" />
+      } @placeholder {
+        <app-dashboard-card-skeleton class="dash-wide" variant="clubs" />
+      }
     </div>
   </div>
 }
 
-<app-workout-detail-modal
-  [workout]="selectedScheduledWorkout"
-  (closed)="closeDetail()"
-  (started)="closeDetail()"
-  (statusChanged)="onDetailStatusChanged()"
-/>
+<!-- The detail modal's chunk loads the first time a workout is opened, not with the page. -->
+@defer (when selectedScheduledWorkout) {
+  <app-workout-detail-modal
+    [workout]="selectedScheduledWorkout"
+    (closed)="closeDetail()"
+    (started)="closeDetail()"
+    (statusChanged)="onDetailStatusChanged()"
+  />
+}

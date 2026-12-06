@@ -72,6 +72,7 @@ public class SessionFitFileService {
         // The stored curve (or its "no power data" marker) belongs to the previous FIT.
         session.setPowerCurve(null);
         session.setRunProfile(null);
+        session.setRideProfile(null);
         CompletedSession saved = repository.save(session);
         if (saved.getUserId() != null) {
             analyticsService.recomputeAndSaveUserLoad(saved.getUserId());
@@ -117,6 +118,7 @@ public class SessionFitFileService {
         session.setTss(null);
         session.setIntensityFactor(null);
         session.setTssFromRpe(null);
+        session.setTssSource(null);
         userRepository.findById(session.getUserId())
                 .ifPresent(user -> analyticsService.computeAndAttachMetrics(session, user));
     }

@@ -13,7 +13,13 @@ export const PACE_KEYS = [
   'criticalSwimSpeed',
 ] as const;
 
-export type ThresholdKey = (typeof POWER_KEYS)[number] | (typeof PACE_KEYS)[number];
+/** Heart-rate references in bpm. Like paces, an empty one is sent as null and cleared. */
+export const HR_KEYS = ['maxHr', 'lthr', 'restingHr'] as const;
+
+export type ThresholdKey =
+  (typeof POWER_KEYS)[number] | (typeof PACE_KEYS)[number] | (typeof HR_KEYS)[number];
+
+const ALL_KEYS = [...POWER_KEYS, ...PACE_KEYS, ...HR_KEYS] as ThresholdKey[];
 
 export type ThresholdDraft = Record<ThresholdKey, number | null> & {
   custom: Record<string, number | null>;
@@ -21,28 +27,28 @@ export type ThresholdDraft = Record<ThresholdKey, number | null> & {
 
 export function draftFromUser(user: Partial<User> | null): ThresholdDraft {
   const draft = { custom: { ...(user?.customZoneReferenceValues ?? {}) } } as ThresholdDraft;
-  for (const key of [...POWER_KEYS, ...PACE_KEYS]) draft[key] = user?.[key] || null;
+  for (const key of ALL_KEYS) draft[key] = user?.[key] || null;
   return draft;
 }
 
 /** True when the draft differs from what is saved on the user. */
 export function isDirty(draft: ThresholdDraft, user: Partial<User> | null): boolean {
   const saved = draftFromUser(user);
-  const keys = [...POWER_KEYS, ...PACE_KEYS] as ThresholdKey[];
+  const keys = ALL_KEYS;
   if (keys.some((k) => draft[k] !== saved[k])) return true;
   const ids = new Set([...Object.keys(draft.custom), ...Object.keys(saved.custom)]);
   return [...ids].some((id) => (draft.custom[id] ?? null) !== (saved.custom[id] ?? null));
 }
 
 /**
- * The settings payload. Power values left empty are not sent (the backend keeps them); paces
- * left empty are sent as null, which clears them, as the earlier reference values page did.
+ * The settings payload. Power values left empty are not sent (the backend keeps them); paces and
+ * heart rates left empty are sent as null, which clears them.
  * Custom references are sent as edited: a cleared one goes as null, which removes it.
  */
 export function toSettings(draft: ThresholdDraft): Partial<User> {
   const settings: Record<string, unknown> = {};
   for (const key of POWER_KEYS) settings[key] = draft[key] ?? undefined;
-  for (const key of PACE_KEYS) settings[key] = draft[key];
+  for (const key of [...PACE_KEYS, ...HR_KEYS]) settings[key] = draft[key];
   const custom = Object.fromEntries(Object.entries(draft.custom).map(([id, v]) => [id, v ?? null]));
   if (Object.keys(custom).length) settings['customZoneReferenceValues'] = custom;
   return settings as Partial<User>;

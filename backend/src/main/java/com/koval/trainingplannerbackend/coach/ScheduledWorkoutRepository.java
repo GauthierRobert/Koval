@@ -33,5 +33,13 @@ public interface ScheduledWorkoutRepository extends MongoRepository<ScheduledWor
 
     List<ScheduledWorkout> findByPlanId(String planId);
 
+    List<ScheduledWorkout> findByPlanIdAndAthleteId(String planId, String athleteId);
+
+    List<ScheduledWorkout> findByPlanIdInAndAthleteId(Collection<String> planIds, String athleteId);
+
+    /** Exclusive bounds (Mongo $gt/$lt): widen by a day on each side for an inclusive range. */
+    List<ScheduledWorkout> findByAthleteIdInAndScheduledDateBetween(
+            Collection<String> athleteIds, LocalDate start, LocalDate end);
+
     List<ScheduledWorkout> findByScheduledDateAndStatus(LocalDate scheduledDate, ScheduleStatus status);
 }

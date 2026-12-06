@@ -1,0 +1,47 @@
+<details class="ui-fold" [open]="!!lthr() || !!maxHr()">
+  <summary>
+    {{ 'THRESHOLDS.HR_TITLE' | translate }}
+    @if (lthr(); as l) {
+      <span class="ui-fold__aside mono">LTHR {{ l }} bpm</span>
+    }
+  </summary>
+  <div class="hr-body">
+    <p class="hr-help">{{ 'THRESHOLDS.HR_HELP' | translate }}</p>
+    <div class="hr-grid">
+      <app-threshold-field
+        fieldId="ref-lthr"
+        labelKey="THRESHOLDS.LTHR"
+        hintKey="THRESHOLDS.LTHR_HINT"
+        unit="bpm"
+        [compact]="true"
+        [min]="80"
+        [max]="230"
+        [value]="lthr()"
+        (valueChange)="emit('lthr', $event)"
+      />
+      <app-threshold-field
+        fieldId="ref-max-hr"
+        labelKey="THRESHOLDS.MAX_HR"
+        unit="bpm"
+        [compact]="true"
+        [min]="100"
+        [max]="250"
+        [value]="maxHr()"
+        (valueChange)="emit('maxHr', $event)"
+      />
+      <app-threshold-field
+        fieldId="ref-resting-hr"
+        labelKey="THRESHOLDS.RESTING_HR"
+        unit="bpm"
+        [compact]="true"
+        [min]="25"
+        [max]="120"
+        [value]="restingHr()"
+        (valueChange)="emit('restingHr', $event)"
+      />
+    </div>
+    @if (invalid()) {
+      <p class="hr-warning" role="alert">{{ 'THRESHOLDS.HR_INVALID' | translate }}</p>
+    }
+  </div>
+</details>

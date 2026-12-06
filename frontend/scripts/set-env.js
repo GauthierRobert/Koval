@@ -156,10 +156,27 @@ self.addEventListener('notificationclick', (event) => {
 });
 `;
 
+// --- backend-wake.js ---
+// Loaded from index.html before the Angular bundles: the backend scales to zero, so this simple
+// GET (no custom header, hence no CORS preflight) starts the Cloud Run cold start while the app
+// downloads and bootstraps instead of after. Skipped on localhost (local backend, no cold start).
+const wake = `(function () {
+  var host = location.hostname;
+  if (host === 'localhost' || host === '127.0.0.1') return;
+  try {
+    fetch('${prodApiUrl}/actuator/health', { mode: 'no-cors', credentials: 'omit', cache: 'no-store' })
+      .catch(function () {});
+  } catch (e) {
+    /* best effort */
+  }
+})();
+`;
+
 // Write files
 const envsDir = path.join(frontendDir, 'src', 'environments');
 fs.writeFileSync(path.join(envsDir, 'environment.ts'), envDev);
 fs.writeFileSync(path.join(envsDir, 'environment.prod.ts'), envProd);
 fs.writeFileSync(path.join(frontendDir, 'src', 'custom-sw.js'), sw);
+fs.writeFileSync(path.join(frontendDir, 'src', 'backend-wake.js'), wake);
 
 console.log('Environment files generated from .env');

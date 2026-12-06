@@ -6,7 +6,8 @@ import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundExcept
 import com.koval.trainingplannerbackend.training.history.CompletedSession;
 import com.koval.trainingplannerbackend.training.history.CompletedSessionRepository;
 import com.koval.trainingplannerbackend.training.history.SessionFitFileService;
-import com.koval.trainingplannerbackend.training.history.SessionService;
+import com.koval.trainingplannerbackend.integration.activity.ActivityImporter;
+import com.koval.trainingplannerbackend.integration.activity.ActivityProvider;
 import com.koval.trainingplannerbackend.training.history.fit.FitFileStore;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -37,7 +38,7 @@ public class GarminActivitySyncService {
     private final GarminApiClient apiClient;
     private final GarminActivityMapper mapper = new GarminActivityMapper();
     private final CompletedSessionRepository sessionRepository;
-    private final SessionService sessionService;
+    private final ActivityImporter importer;
     private final SessionFitFileService fitFileService;
     private final FitFileStore fitFileStore;
     private final UserRepository userRepository;
@@ -45,14 +46,14 @@ public class GarminActivitySyncService {
     public GarminActivitySyncService(GarminOAuthService oauthService,
                                      GarminApiClient apiClient,
                                      CompletedSessionRepository sessionRepository,
-                                     SessionService sessionService,
+                                     ActivityImporter importer,
                                      SessionFitFileService fitFileService,
                                      FitFileStore fitFileStore,
                                      UserRepository userRepository) {
         this.oauthService = oauthService;
         this.apiClient = apiClient;
         this.sessionRepository = sessionRepository;
-        this.sessionService = sessionService;
+        this.importer = importer;
         this.fitFileService = fitFileService;
         this.fitFileStore = fitFileStore;
         this.userRepository = userRepository;
@@ -83,7 +84,7 @@ public class GarminActivitySyncService {
         String activityId = activityId(activity);
         if (activityId == null || sessionRepository.existsByGarminActivityId(activityId)) return;
         try {
-            sessionService.saveSession(mapper.map(activity), user.getId(), true);
+            importer.saveOrMerge(user.getId(), mapper.map(activity), ActivityProvider.GARMIN, true);
             log.info("Imported Garmin activity {} for user {}", activityId, user.getId());
         } catch (DuplicateKeyException e) {
             log.debug("Garmin activity {} imported concurrently", activityId);
@@ -120,7 +121,7 @@ public class GarminActivitySyncService {
             return user.getId().equals(existing.get().getUserId()) ? existing.get() : null;
         }
         try {
-            return sessionService.saveSession(mapper.map(entry), user.getId(), true);
+            return importer.saveOrMerge(user.getId(), mapper.map(entry), ActivityProvider.GARMIN, true).session();
         } catch (DuplicateKeyException e) {
             return sessionRepository.findByGarminActivityId(activityId).orElse(null);
         }

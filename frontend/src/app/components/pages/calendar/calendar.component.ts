@@ -20,7 +20,9 @@ import {
   switchMap,
 } from 'rxjs/operators';
 
+import { TranslateService } from '@ngx-translate/core';
 import { CalendarService } from '../../../services/calendar.service';
+import { ErrorToastService } from '../../../services/error-toast.service';
 import { AuthService } from '../../../services/auth.service';
 import { ScheduledWorkout } from '../../../services/coach.service';
 import { SavedSession } from '../../../services/history.service';
@@ -36,8 +38,18 @@ import { CalendarSummaryComponent } from './summary/calendar-summary.component';
 import { CalendarToolbarComponent } from './toolbar/calendar-toolbar.component';
 import { CalendarLinkModalComponent, LinkTarget } from './link-modal/calendar-link-modal.component';
 import { CalendarRescheduleModalComponent } from './reschedule-modal/calendar-reschedule-modal.component';
+import { CalendarSportTotalsComponent } from './sport-totals/calendar-sport-totals.component';
 import { CalendarAction, CalendarDragState } from './calendar-actions';
-import { buildFilterOptions, buildVm, CalendarData, ViewState, windowKey } from './calendar-vm';
+import {
+  buildFilterOptions,
+  buildVm,
+  CalendarData,
+  CalendarVm,
+  plannedWorkoutsInPeriod,
+  ViewState,
+  windowKey,
+} from './calendar-vm';
+import { exportPeriodIcs } from './calendar-ics.util';
 import {
   buildRange,
   CalendarEntry,
@@ -72,6 +84,7 @@ function readStorage<T>(key: string, fallback: T): T {
     CalendarToolbarComponent,
     CalendarLinkModalComponent,
     CalendarRescheduleModalComponent,
+    CalendarSportTotalsComponent,
   ],
   providers: [CalendarDragState],
   templateUrl: './calendar.component.html',
@@ -87,6 +100,8 @@ export class CalendarComponent {
   private readonly planService = inject(PlanService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly translate = inject(TranslateService);
+  private readonly toast = inject(ErrorToastService);
 
   private readonly view$ = new BehaviorSubject<ViewState>({
     mode: readStorage<{ mode: CalendarMode }>(MODE_KEY, { mode: 'week' }).mode,
@@ -101,6 +116,7 @@ export class CalendarComponent {
   readonly addDate = signal<string | null>(null);
   readonly detailWorkout = signal<ScheduledWorkout | null>(null);
   readonly rescheduleTarget = signal<ScheduledWorkout | null>(null);
+  readonly copyTarget = signal<ScheduledWorkout | null>(null);
   readonly linkRequest = signal<{ session: SavedSession; target: LinkTarget } | null>(null);
 
   /** Data for the visible window; refetched when the window changes or after an edit. */
@@ -231,6 +247,10 @@ export class CalendarComponent {
         return this.rescheduleTarget.set(action.workout);
       case 'move':
         return this.moveWorkout(action.workout, action.dateKey);
+      case 'copy':
+        return this.copyTarget.set(action.workout);
+      case 'duplicate':
+        return this.copyWorkout(action.workout, action.dateKey);
       case 'link-plan':
       case 'link-club':
         return this.linkRequest.set({
@@ -251,6 +271,26 @@ export class CalendarComponent {
   moveWorkout(workout: ScheduledWorkout, dateKey: string): void {
     this.rescheduleTarget.set(null);
     this.run(this.calendarService.rescheduleWorkout(workout.id, dateKey));
+  }
+
+  /** Plans the same training again on `dateKey`; the original stays where it is. */
+  copyWorkout(workout: ScheduledWorkout, dateKey: string): void {
+    this.copyTarget.set(null);
+    this.calendarService
+      .scheduleWorkout(workout.trainingId, dateKey, workout.notes)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.toast.show(this.translate.instant('CALENDAR.COPY_DONE'), 'success', 3000);
+        this.reload();
+      });
+  }
+
+  /** Downloads the planned workouts of the visible period as an .ics calendar file. */
+  exportIcs(vm: CalendarVm): void {
+    const t = (key: string): string => this.translate.instant(key);
+    if (!exportPeriodIcs(plannedWorkoutsInPeriod(vm), vm.range, t)) {
+      this.toast.show(t('CALENDAR.EXPORT_EMPTY'), 'info', 3000);
+    }
   }
 
   updatePrefs(prefs: ClubCalendarPreferences): void {

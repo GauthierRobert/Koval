@@ -32,7 +32,9 @@ public class ScheduledWorkoutService {
     }
 
     /**
-     * Mark a scheduled workout as completed.
+     * Low-level status write used when a recorded session is linked (works from PENDING or
+     * MISSED). User-facing "mark completed" goes through {@link ScheduleService#markCompleted},
+     * which also creates the synthetic session when none is linked.
      */
     public ScheduledWorkout markCompleted(String scheduledWorkoutId, Integer tss, Double intensityFactor,
             String sessionId) {
@@ -49,10 +51,6 @@ public class ScheduledWorkoutService {
             workout.setSessionId(sessionId);
 
         return scheduledWorkoutRepository.save(workout);
-    }
-
-    public ScheduledWorkout markCompleted(String scheduledWorkoutId, Integer tss, Double intensityFactor) {
-        return markCompleted(scheduledWorkoutId, tss, intensityFactor, null);
     }
 
     /**

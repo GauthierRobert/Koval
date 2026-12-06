@@ -35,9 +35,16 @@ export interface BluetoothDevice {
   id: string;
   name?: string;
   gatt?: BluetoothRemoteGATTServer;
-  addEventListener(type: 'gattserverdisconnected', listener: (event: Event) => void): void;
-  removeEventListener(type: 'gattserverdisconnected', listener: (event: Event) => void): void;
+  /**
+   * Starts listening for the device's advertisements (Chromium). A device returned by
+   * `getDevices()` can only be connected once it has been heard advertising.
+   */
+  watchAdvertisements?(options?: { signal?: AbortSignal }): Promise<void>;
+  addEventListener(type: BluetoothDeviceEvent, listener: (event: Event) => void): void;
+  removeEventListener(type: BluetoothDeviceEvent, listener: (event: Event) => void): void;
 }
+
+export type BluetoothDeviceEvent = 'gattserverdisconnected' | 'advertisementreceived';
 
 export interface BluetoothRequestDeviceOptions {
   filters?: ReadonlyArray<{ services?: BluetoothUuid[]; name?: string; namePrefix?: string }>;
@@ -105,4 +112,15 @@ export interface ErgState {
   status: ErgStatus;
   /** Last target sent to the trainer, in watts; null while resistance is released. */
   targetWatts: number | null;
+  mode: ResistanceMode;
+  /** Slope the rider asked for in `sim` mode, in %. */
+  gradePercent: number;
+  /** The paired trainer accepts slope (simulation) commands. */
+  simulationSupported: boolean;
 }
+
+/**
+ * How the trainer resistance is driven: `erg` holds the workout target power, `sim` simulates a
+ * road whose slope the rider sets (FTMS Indoor Bike Simulation, FE-C page 51 track resistance).
+ */
+export type ResistanceMode = 'erg' | 'sim';

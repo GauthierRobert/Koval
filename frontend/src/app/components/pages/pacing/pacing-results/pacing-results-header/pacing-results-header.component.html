@@ -41,6 +41,25 @@
   </div>
 </header>
 
+<div class="tools" role="group" [attr.aria-label]="'PACING.RESULTS.TOOLS_LABEL' | translate">
+  @if (saved()) {
+    <span class="saved-tag ui-tag" role="status">{{ 'PACING.RESULTS.SAVED' | translate }}</span>
+  } @else {
+    <button type="button" class="btn-ghost-neutral" [disabled]="busy()" (click)="savePlan.emit()">
+      @if (busy()) {
+        <span class="btn-spinner"></span>
+      }
+      {{ 'PACING.RESULTS.SAVE_PLAN' | translate }}
+    </button>
+  }
+  <button type="button" class="btn-ghost-neutral" [disabled]="busy()" (click)="exportCsv.emit()">
+    {{ 'PACING.RESULTS.EXPORT_CSV' | translate }}
+  </button>
+  <button type="button" class="btn-ghost-neutral" (click)="print.emit()">
+    {{ 'PACING.RESULTS.PRINT' | translate }}
+  </button>
+</div>
+
 @if (facts().length) {
   <div class="facts" data-testid="pacing-inputs">
     @for (f of facts(); track f.key) {

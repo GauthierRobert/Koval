@@ -19,6 +19,18 @@
             </button>
           }
         </div>
+        <div class="ui-seg" role="group" [attr.aria-label]="'POWER.COMPARE_LABEL' | translate">
+          @for (m of compareModes; track m.id) {
+            <button
+              type="button"
+              class="ui-seg__btn"
+              [attr.aria-pressed]="vm.compareMode === m.id"
+              (click)="selectCompare(m.id)"
+            >
+              {{ m.key | translate }}
+            </button>
+          }
+        </div>
         <div class="ui-seg" role="group" [attr.aria-label]="'POWER.UNIT_LABEL' | translate">
           <button
             type="button"
@@ -55,8 +67,13 @@
         class="empty-icon"
         aria-hidden="true"
       ></svg>
-      <h2>{{ 'POWER.EMPTY_TITLE' | translate }}</h2>
-      <p>{{ 'POWER.EMPTY_BODY' | translate }}</p>
+      @if (vm.pending) {
+        <h2>{{ 'POWER.PENDING_TITLE' | translate }}</h2>
+        <p role="status">{{ 'POWER.PENDING_BODY' | translate: { count: vm.pending } }}</p>
+      } @else {
+        <h2>{{ 'POWER.EMPTY_TITLE' | translate }}</h2>
+        <p>{{ 'POWER.EMPTY_BODY' | translate }}</p>
+      }
       <a class="btn-ghost-neutral" routerLink="/history">{{ 'POWER.EMPTY_CTA' | translate }}</a>
     </div>
   } @else {
@@ -65,6 +82,11 @@
         {{ h.key | translate: h.params }}
       }
     </p>
+    @if (vm.pending) {
+      <p class="pending-note ui-meta" role="status" data-testid="power-pending">
+        {{ 'POWER.PENDING_BODY' | translate: { count: vm.pending } }}
+      </p>
+    }
 
     <div class="main-grid">
       <section class="curve-card glass">
@@ -75,6 +97,8 @@
           [ftp]="vm.ftp"
           [selected]="vm.selected"
           [periodLabel]="vm.periodKey | translate"
+          [compare]="vm.compare"
+          [compareLabel]="vm.compareKey | translate"
           (selectDuration)="selectDuration($event)"
         />
       </section>
@@ -94,5 +118,7 @@
       [periodLabel]="vm.periodKey | translate"
       (selectDuration)="selectDuration($event)"
     />
+
+    <app-power-trends [ftp]="vm.ftp" />
   }
 </div>

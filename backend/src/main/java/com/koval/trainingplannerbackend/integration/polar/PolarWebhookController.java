@@ -2,7 +2,10 @@ package com.koval.trainingplannerbackend.integration.polar;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.koval.trainingplannerbackend.auth.UserRepository;
+import com.koval.trainingplannerbackend.integration.webhook.InboundWebhookStore;
+import com.koval.trainingplannerbackend.integration.webhook.WebhookPayloads;
+import com.koval.trainingplannerbackend.integration.webhook.WebhookRateLimiter;
+import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -32,17 +35,17 @@ public class PolarWebhookController {
     private static final Logger log = LoggerFactory.getLogger(PolarWebhookController.class);
 
     private final PolarWebhookSignatureVerifier signatureVerifier;
-    private final PolarActivitySyncService syncService;
-    private final UserRepository userRepository;
+    private final InboundWebhookStore webhookStore;
+    private final WebhookRateLimiter rateLimiter;
     private final ObjectMapper objectMapper;
 
     public PolarWebhookController(PolarWebhookSignatureVerifier signatureVerifier,
-                                  PolarActivitySyncService syncService,
-                                  UserRepository userRepository,
+                                  InboundWebhookStore webhookStore,
+                                  WebhookRateLimiter rateLimiter,
                                   ObjectMapper objectMapper) {
         this.signatureVerifier = signatureVerifier;
-        this.syncService = syncService;
-        this.userRepository = userRepository;
+        this.webhookStore = webhookStore;
+        this.rateLimiter = rateLimiter;
         this.objectMapper = objectMapper;
     }
 
@@ -50,8 +53,10 @@ public class PolarWebhookController {
     public ResponseEntity<Void> receive(
             @RequestHeader(value = "Polar-Webhook-Event", required = false) String eventHeader,
             @RequestHeader(value = "Polar-Webhook-Signature", required = false) String signature,
-            @RequestBody(required = false) byte[] rawBody) {
+            @RequestBody(required = false) byte[] rawBody,
+            HttpServletRequest request) {
 
+        rateLimiter.check(PolarWebhookHandler.PROVIDER, request);
         byte[] body = rawBody != null ? rawBody : new byte[0];
         JsonNode payload = parse(body);
         if (payload == null) {
@@ -79,23 +84,15 @@ public class PolarWebhookController {
         if (polarUserId == null || polarUserId.isNull()) {
             return ResponseEntity.ok().build();
         }
-        importFor(polarUserId.asText());
+        // Stored, then imported off the request thread with retries (PolarWebhookHandler): the
+        // import is several sequential AccessLink calls and Polar only needs a fast 200.
+        String stored = payload.toString();
+        String entityId = payload.path("entity_id").asText("");
+        String dedupeKey = entityId.isEmpty()
+                ? WebhookPayloads.sha256(stored)
+                : "EXERCISE:" + polarUserId.asText() + ":" + entityId;
+        webhookStore.accept(new InboundWebhookStore.Event(PolarWebhookHandler.PROVIDER, "EXERCISE", dedupeKey, stored));
         return ResponseEntity.ok().build();
-    }
-
-    private void importFor(String polarUserId) {
-        userRepository.findByPolarUserId(polarUserId)
-                .ifPresentOrElse(
-                        // Off the request thread: the import is several sequential AccessLink calls
-                        // and Polar only needs a fast 200 (same hand-off as the Strava webhook).
-                        u -> Thread.startVirtualThread(() -> {
-                            try {
-                                syncService.importNewExercises(u.getId());
-                            } catch (RuntimeException e) {
-                                log.warn("Polar webhook import failed for user {}: {}", u.getId(), e.getMessage());
-                            }
-                        }),
-                        () -> log.warn("Polar webhook for unknown polarUserId={}", polarUserId));
     }
 
     private JsonNode parse(byte[] body) {

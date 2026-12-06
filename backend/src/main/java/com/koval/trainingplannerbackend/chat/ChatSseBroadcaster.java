@@ -9,6 +9,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.time.Duration;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executor;
@@ -23,8 +26,10 @@ import java.util.concurrent.Executor;
  * A scheduled heartbeat every 30 seconds keeps connections alive across proxies
  * and detects stale emitters early (the send fails → emitter is cleaned up).
  *
- * Follows the {@code ClubFeedSseBroadcaster} pattern. Broker support is deferred;
- * for MVP we fan out locally only.
+ * Follows the {@code ClubFeedSseBroadcaster} pattern: with several instances (Cloud Run) a user's
+ * stream may live on another instance than the one handling the post, so events go through the
+ * {@link ChatBrokerPublisher} ({@code chat.broker.type}: pubsub, rabbitmq) when one is configured,
+ * and are delivered in-process otherwise (local dev, tests).
  */
 @Component
 public class ChatSseBroadcaster {
@@ -36,11 +41,14 @@ public class ChatSseBroadcaster {
 
     private final ConcurrentHashMap<String, CopyOnWriteArrayList<SseEmitter>> emitters = new ConcurrentHashMap<>();
     private final ObjectMapper objectMapper;
+    private final Optional<ChatBrokerPublisher> brokerPublisher;
     private final Executor sseExecutor;
 
     public ChatSseBroadcaster(ObjectMapper objectMapper,
+                              Optional<ChatBrokerPublisher> brokerPublisher,
                               @Qualifier("sseExecutor") Executor sseExecutor) {
         this.objectMapper = objectMapper;
+        this.brokerPublisher = brokerPublisher;
         this.sseExecutor = sseExecutor;
     }
 
@@ -59,10 +67,12 @@ public class ChatSseBroadcaster {
         return emitter;
     }
 
-    /** Serialize and push an event to all of the user's active connections. */
-    public void broadcast(String userId, String eventName, Object payload) {
-        var list = emitters.get(userId);
-        if (list == null || list.isEmpty()) return;
+    /**
+     * Serialize once and push an event to every connection of {@code userIds}: through the broker
+     * when one is configured (each instance then delivers to the streams it holds), else in-process.
+     */
+    public void broadcast(Collection<String> userIds, String eventName, Object payload) {
+        if (userIds == null || userIds.isEmpty()) return;
 
         String json;
         try {
@@ -72,9 +82,29 @@ public class ChatSseBroadcaster {
             return;
         }
 
-        for (SseEmitter emitter : list) {
-            sseExecutor.execute(() -> sendOrDrop(userId, emitter, eventName, json));
+        if (brokerPublisher.isPresent()) {
+            brokerPublisher.get().publish(new ChatBroadcastMessage(List.copyOf(userIds), eventName, json));
+        } else {
+            broadcastLocal(userIds, eventName, json);
         }
+    }
+
+    /** Push a pre-serialized payload to the streams this instance holds for {@code userIds}. */
+    public void broadcastLocal(Collection<String> userIds, String eventName, String json) {
+        if (userIds == null) return;
+        for (String userId : userIds) {
+            var list = emitters.get(userId);
+            if (list == null || list.isEmpty()) continue;
+            for (SseEmitter emitter : list) {
+                sseExecutor.execute(() -> sendOrDrop(userId, emitter, eventName, json));
+            }
+        }
+    }
+
+    /** Number of open local streams for a user (for tests and diagnostics). */
+    int openStreamCount(String userId) {
+        var list = emitters.get(userId);
+        return list == null ? 0 : list.size();
     }
 
     /**

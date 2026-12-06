@@ -6,9 +6,35 @@ import {
   formZone,
   gaugePercent,
   projectGoal,
+  splitForecast,
   weeklyFitnessChange,
   weeklyLoad,
 } from './form.utils';
+import { pmcParams } from '../../../services/metrics.service';
+
+describe('backend forecast', () => {
+  it('splits actual and predicted points', () => {
+    const points = [
+      { date: '2026-12-05', ctl: 50, atl: 60, tsb: -10, dailyTss: 80, predicted: false },
+      { date: '2026-12-06', ctl: 51, atl: 58, tsb: -7, dailyTss: 0, predicted: false },
+      { date: '2026-12-07', ctl: 52, atl: 61, tsb: -9, dailyTss: 90, predicted: true },
+    ];
+    const { real, predicted } = splitForecast(points);
+    expect(real.map((p) => p.date)).toEqual(['2026-12-05', '2026-12-06']);
+    expect(predicted.map((p) => p.date)).toEqual(['2026-12-07']);
+  });
+
+  it('sends the sport and forecast only when set', () => {
+    expect(pmcParams('a', 'b', {})).toEqual({ from: 'a', to: 'b' });
+    expect(pmcParams('a', 'b', { sport: 'ALL', forecastDays: 0 })).toEqual({ from: 'a', to: 'b' });
+    expect(pmcParams('a', 'b', { sport: 'SWIMMING', forecastDays: 120 })).toEqual({
+      from: 'a',
+      to: 'b',
+      sport: 'SWIMMING',
+      forecastDays: '120',
+    });
+  });
+});
 
 const day = (i: number) => {
   const d = new Date(2026, 11, 4 + i, 12);

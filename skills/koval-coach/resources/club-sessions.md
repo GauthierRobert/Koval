@@ -36,7 +36,9 @@ Future occurrences are materialised automatically by the backend. Editing one oc
 
 - Roster and status: `listClubSessions(clubId, from, to)` (participants count, cancelled flag, attached workouts).
 - Members RSVP with `joinClubSession(sessionId)` / `leaveClubSession(sessionId)`.
-- **Cancel** a session: `cancelSession(sessionId, reason)`. Club sessions are never deleted through Claude; `deleteSession` deletes a completed workout from history and must not be used here.
+- Attach or change the workout of an existing session: `linkTrainingToSession(clubId, sessionId, trainingId, clubGroupId)` (`clubGroupId` null = whole club).
+- Club activity this week ("how active was the club", "who trained most"): `getClubStats(clubId)` — swim/bike/run km, session count and the TSS leaderboard by member alias.
+- **Cancel** a session: `cancelSession(clubId, sessionId, reason)`. Club sessions are never deleted through Claude; `deleteSession` deletes a completed workout from history and must not be used here.
 
 ## Club tests
 

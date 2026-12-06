@@ -68,6 +68,8 @@ public class CacheConfig {
                 // Aggregated facets — recomputed by allEntries evict on race mutation; TTL bounds the rebuild storm.
                 build("raceSportFacets", 16, Duration.ofMinutes(15)),
                 build("raceCountryFacets", 64, Duration.ofMinutes(15)),
+                // Every upcoming race with a location, for the catalog map. One entry; evicted on race mutation.
+                build("raceMapPins", 4, Duration.ofMinutes(15)),
                 // Parsed GPX routes — keyed per (raceId, discipline). Big payloads, modest count.
                 build("raceRoutes", 1_000, Duration.ofHours(2)),
                 // Power curves derived from FIT samples — heavy compute, per-session immutable post-ingest.
@@ -76,13 +78,17 @@ public class CacheConfig {
                 build("userClubs", 50_000, Duration.ofMinutes(10)),
                 // Invite codes for a club. Mutates on redeem; short TTL is a safety net.
                 build("clubInviteCodes", 5_000, Duration.ofMinutes(10)),
-                // Goals for an athlete; evicted on goal mutation.
-                build("athleteGoals", 50_000, Duration.ofMinutes(15)),
                 // Coach-defined zone systems; evicted on system mutation.
                 build("coachZoneSystems", 5_000, Duration.ofMinutes(30)),
                 // Active member ids for a club (announcement fan-out, feed enrichment).
                 // Evicted on join/leave/approve/reject/role-change.
-                build("clubActiveMemberIds", 10_000, Duration.ofMinutes(10))
+                build("clubActiveMemberIds", 10_000, Duration.ofMinutes(10)),
+                // Club stats per (club, week start), computed over every member's sessions.
+                // Not evicted: the short TTL bounds how stale a newly imported activity looks.
+                // Callers check club access before reading (the key omits the caller).
+                build("clubWeeklyStats", 2_000, Duration.ofMinutes(5)),
+                build("clubLeaderboard", 2_000, Duration.ofMinutes(5)),
+                build("clubExtendedStats", 2_000, Duration.ofMinutes(5))
                 // Zone systems shared through coaching or clubs are deliberately not cached:
                 // a stale list kept showing deleted systems and ones the user lost access to.
         ));

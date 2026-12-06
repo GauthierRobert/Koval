@@ -118,10 +118,10 @@ export class WorkoutBuilderComponent implements OnInit {
     this.isEditing = true;
     this.editLoading$.next(true);
     this.trainingService
-      .loadTrainings()
+      // The library list only holds summaries: load the full workout (with blocks).
+      .getTrainingById(id)
       .pipe(
-        map((trainings): Training | null => trainings.find((t) => t.id === id) ?? null),
-        catchError(() => of(null)),
+        catchError(() => of(null as Training | null)),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((t) => {

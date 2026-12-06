@@ -12,21 +12,36 @@
       <p class="page-subtitle">{{ todayLabel }}</p>
       <h1 class="page-title">{{ 'FORM.TITLE' | translate }}</h1>
     </div>
-    @if (!vm?.empty) {
-      <div class="ui-seg" role="group" [attr.aria-label]="'FORM.RANGE_LABEL' | translate">
-        @let selected = selectedRange$ | async;
-        @for (r of ranges; track r.days) {
+    <div class="form-filters">
+      <div class="ui-seg" role="group" [attr.aria-label]="'FORM.SPORT_LABEL' | translate">
+        @let sport = selectedSport$ | async;
+        @for (s of sports; track s.sport) {
           <button
             type="button"
             class="ui-seg__btn"
-            [attr.aria-pressed]="selected === r.days"
-            (click)="selectRange(r.days)"
+            [attr.aria-pressed]="sport === s.sport"
+            (click)="selectSport(s.sport)"
           >
-            {{ r.key | translate }}
+            {{ s.key | translate }}
           </button>
         }
       </div>
-    }
+      @if (!vm?.empty) {
+        <div class="ui-seg" role="group" [attr.aria-label]="'FORM.RANGE_LABEL' | translate">
+          @let selected = selectedRange$ | async;
+          @for (r of ranges; track r.days) {
+            <button
+              type="button"
+              class="ui-seg__btn"
+              [attr.aria-pressed]="selected === r.days"
+              (click)="selectRange(r.days)"
+            >
+              {{ r.key | translate }}
+            </button>
+          }
+        </div>
+      }
+    </div>
   </header>
 
   @if (vm) {

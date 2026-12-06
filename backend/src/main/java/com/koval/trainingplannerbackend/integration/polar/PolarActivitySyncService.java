@@ -3,6 +3,9 @@ package com.koval.trainingplannerbackend.integration.polar;
 import com.koval.trainingplannerbackend.auth.User;
 import com.koval.trainingplannerbackend.auth.UserRepository;
 import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
+import com.koval.trainingplannerbackend.integration.activity.ActivityImporter;
+import com.koval.trainingplannerbackend.integration.activity.ActivityProvider;
+import com.koval.trainingplannerbackend.integration.activity.SyncResult;
 import com.koval.trainingplannerbackend.training.history.CompletedSession;
 import com.koval.trainingplannerbackend.training.history.CompletedSessionRepository;
 import com.koval.trainingplannerbackend.training.history.SessionService;
@@ -11,7 +14,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -32,17 +34,20 @@ public class PolarActivitySyncService {
     private final CompletedSessionRepository sessionRepository;
     private final SessionService sessionService;
     private final UserRepository userRepository;
+    private final ActivityImporter importer;
 
     public PolarActivitySyncService(PolarOAuthService oauthService,
                                      PolarApiClient apiClient,
                                      CompletedSessionRepository sessionRepository,
                                      SessionService sessionService,
-                                     UserRepository userRepository) {
+                                     UserRepository userRepository,
+                                     ActivityImporter importer) {
         this.oauthService = oauthService;
         this.apiClient = apiClient;
         this.sessionRepository = sessionRepository;
         this.sessionService = sessionService;
         this.userRepository = userRepository;
+        this.importer = importer;
     }
 
     /**
@@ -82,7 +87,7 @@ public class PolarActivitySyncService {
 
         int skippedDuplicates = 0;
         int skippedErrors = 0;
-        List<CompletedSession> imported = new ArrayList<>();
+        int imported = 0;
 
         for (String url : urls) {
             Map<String, Object> exercise = apiClient.fetchExercise(accessToken, url);
@@ -97,7 +102,8 @@ public class PolarActivitySyncService {
             }
             try {
                 CompletedSession mapped = mapper.map(exercise);
-                imported.add(sessionService.saveSession(mapped, userId, false));
+                if (importer.saveOrMerge(userId, mapped, ActivityProvider.POLAR, false).merged()) skippedDuplicates++;
+                else imported++;
             } catch (RuntimeException e) {
                 log.warn("Failed to import Polar exercise {}: {}", polarId, e.getMessage());
                 skippedErrors++;
@@ -108,8 +114,7 @@ public class PolarActivitySyncService {
         user.setPolarLastSyncAt(LocalDateTime.now());
         userRepository.save(user);
 
-        return new SyncResult(urls.size(), imported.size(), skippedDuplicates, skippedErrors);
+        return new SyncResult(urls.size(), imported, skippedDuplicates, skippedErrors);
     }
 
-    public record SyncResult(int totalFetched, int newlyImported, int skippedDuplicates, int skippedErrors) {}
 }

@@ -11,6 +11,7 @@ description: Use when editing Spring Boot controllers or files under `openapi/`.
 
 | Domain | Spec file | Owning backend package |
 |---|---|---|
+| Analytics | `analytics.yaml` | `training/analytics/` |
 | Auth | `auth.yaml` | `auth/` |
 | AI chat | `ai.yaml` | `ai/` (disabled — see `CLAUDE.md`) |
 | Clubs | `clubs.yaml` | `club/` |

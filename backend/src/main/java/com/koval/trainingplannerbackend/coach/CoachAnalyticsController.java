@@ -5,6 +5,8 @@ import com.koval.trainingplannerbackend.goal.RaceGoalResponse;
 import com.koval.trainingplannerbackend.goal.RaceGoalService;
 import com.koval.trainingplannerbackend.training.history.AnalyticsService;
 import com.koval.trainingplannerbackend.training.history.CompletedSession;
+import com.koval.trainingplannerbackend.training.history.PmcService;
+import com.koval.trainingplannerbackend.training.history.PmcSport;
 import com.koval.trainingplannerbackend.training.history.SessionService;
 import com.koval.trainingplannerbackend.training.metrics.PowerCurveService;
 import org.springframework.data.domain.PageRequest;
@@ -25,18 +27,18 @@ public class CoachAnalyticsController {
 
     private final CoachService coachService;
     private final SessionService sessionService;
-    private final AnalyticsService analyticsService;
+    private final PmcService pmcService;
     private final RaceGoalService raceGoalService;
     private final PowerCurveService powerCurveService;
 
     public CoachAnalyticsController(CoachService coachService,
                                     SessionService sessionService,
-                                    AnalyticsService analyticsService,
+                                    PmcService pmcService,
                                     RaceGoalService raceGoalService,
                                     PowerCurveService powerCurveService) {
         this.coachService = coachService;
         this.sessionService = sessionService;
-        this.analyticsService = analyticsService;
+        this.pmcService = pmcService;
         this.raceGoalService = raceGoalService;
         this.powerCurveService = powerCurveService;
     }
@@ -58,10 +60,12 @@ public class CoachAnalyticsController {
     public ResponseEntity<List<AnalyticsService.PmcDataPoint>> getAthletePmc(
             @PathVariable String athleteId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(required = false) String sport,
+            @RequestParam(defaultValue = "0") int forecastDays) {
         String coachId = SecurityUtils.getCurrentUserId();
         if (!coachService.isCoachOfAthlete(coachId, athleteId)) return ResponseEntity.notFound().build();
-        return ResponseEntity.ok(analyticsService.generatePmc(athleteId, from, to));
+        return ResponseEntity.ok(pmcService.getPmc(athleteId, from, to, PmcSport.fromString(sport), forecastDays));
     }
 
     @GetMapping("/athletes/{athleteId}/goals")

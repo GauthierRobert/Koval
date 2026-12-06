@@ -3,6 +3,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { formatPace, PlanDetail, TerrainSection } from '../../pacing-terrain-sections';
 import { ProfileMetric } from '../course-profile/course-profile.geometry';
 import { formatKm, formatPacingClock, formatPacingSplit } from '../pacing-results.format';
+import { WindEffect, windEffect } from '../../../../../utils/wind.util';
 
 import { IconComponent } from '../../../../shared/icon/icon.component';
 
@@ -21,6 +22,8 @@ interface PlanRow {
   clock: string;
   feeds: string;
   feedSuggestion: string | null;
+  /** Head/tail wind over the section, when wind was modelled. */
+  wind: { effect: WindEffect; kmh: number } | null;
 }
 
 const DETAILS: PlanDetail[] = ['coarse', 'normal', 'fine'];
@@ -85,6 +88,10 @@ export class PacingPlanTableComponent {
         clock: formatPacingClock(s.clockAtEnd),
         feeds: s.feeds.map((f) => `km ${formatKm(f.distance)}`).join(', '),
         feedSuggestion: s.feeds[0]?.suggestion ?? null,
+        wind:
+          s.headwindKmh != null
+            ? { effect: windEffect(s.headwindKmh), kmh: Math.round(Math.abs(s.headwindKmh)) }
+            : null,
       };
     });
   });

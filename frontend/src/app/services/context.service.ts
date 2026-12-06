@@ -36,15 +36,25 @@ export class ContextService {
     this.authService.user$.pipe(filter((u) => !!u)).subscribe(() => this.loadMyContext());
   }
 
+  /** True while a GET is in flight: the login load and the page's own load share it. */
+  private myContextLoading = false;
+
   loadMyContext(): void {
+    if (this.myContextLoading) return;
+    this.myContextLoading = true;
     this.loadingSubject.next(true);
     this.http.get<MyContext>(`${this.apiUrl}/context/me/athlete`).subscribe({
       next: (ctx) =>
         this.ngZone.run(() => {
+          this.myContextLoading = false;
           this.myContextSubject.next(ctx);
           this.loadingSubject.next(false);
         }),
-      error: () => this.ngZone.run(() => this.loadingSubject.next(false)),
+      error: () =>
+        this.ngZone.run(() => {
+          this.myContextLoading = false;
+          this.loadingSubject.next(false);
+        }),
     });
   }
 

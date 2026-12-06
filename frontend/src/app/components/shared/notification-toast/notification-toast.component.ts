@@ -15,7 +15,7 @@ import { BehaviorSubject } from 'rxjs';
 import { filter } from 'rxjs/operators';
 import { NotificationService } from '../../../services/notification.service';
 import { ClubSessionService } from '../../../services/club-session.service';
-import { MessagePayload } from 'firebase/messaging';
+import type { MessagePayload } from 'firebase/messaging';
 
 @Component({
   selector: 'app-notification-toast',
@@ -24,7 +24,14 @@ import { MessagePayload } from 'firebase/messaging';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (visible$ | async) {
-      <div class="toast-container" (click)="onToastClick()" role="status" aria-live="polite">
+      <div
+        class="toast-container"
+        (click)="onToastClick()"
+        (keydown.enter)="onToastKey($event)"
+        tabindex="0"
+        role="status"
+        aria-live="polite"
+      >
         <div class="toast" [class.toast-cancelled]="data['type'] === 'SESSION_CANCELLED'">
           <div class="toast-content">
             <strong>{{ title }}</strong>
@@ -71,6 +78,17 @@ import { MessagePayload } from 'firebase/messaging';
         box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
         animation: slideIn 0.3s ease-out;
         backdrop-filter: none;
+      }
+      @media (max-width: 768px) {
+        .toast-container {
+          top: calc(env(safe-area-inset-top, 0px) + 12px);
+          left: 12px;
+          right: 12px;
+        }
+        .toast {
+          min-width: 0;
+          max-width: none;
+        }
       }
       .toast-content {
         display: flex;
@@ -171,6 +189,9 @@ export class NotificationToastComponent implements OnInit, OnDestroy {
       this.router.navigate(['/history', this.data['sessionId']]);
     } else if (type === 'TRAINING_ASSIGNED') {
       this.router.navigate(['/calendar']);
+    } else if (type === 'WORKOUT_FEEDBACK') {
+      const athleteId = this.data['athleteId'];
+      this.router.navigate(['/coach'], athleteId ? { queryParams: { athleteId } } : {});
     } else if (
       type === 'SESSION_CREATED' ||
       type === 'WAITING_LIST_PROMOTED' ||
@@ -182,6 +203,11 @@ export class NotificationToastComponent implements OnInit, OnDestroy {
         this.router.navigate(['/clubs', clubId]);
       }
     }
+  }
+
+  /** Enter on the toast itself opens it; Enter on an inner button is left to that button. */
+  onToastKey(event: Event): void {
+    if (event.target === event.currentTarget) this.onToastClick();
   }
 
   onRefuse(event: Event): void {

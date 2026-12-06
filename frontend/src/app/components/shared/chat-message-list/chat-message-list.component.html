@@ -178,10 +178,31 @@
                   <div class="chat-message-text">{{ msg.content }}</div>
                 }
                 <div class="chat-message-meta">
+                  @if (msg.editedAt && !msg.deleted) {
+                    <span class="chat-message-edited">{{ 'CHAT.EDITED' | translate }}</span>
+                  }
                   <span class="chat-message-time">{{ msg.createdAt | date: 'shortTime' }}</span>
+                  @if (isOwn(msg) && !msg.deleted && roomDetail.currentUserIsMember) {
+                    <button
+                      type="button"
+                      class="chat-message-action"
+                      (click)="startEdit(msg)"
+                      [title]="'CHAT.EDIT_TITLE' | translate"
+                      [attr.aria-label]="'CHAT.EDIT_TITLE' | translate"
+                    >
+                      <svg
+                        appIcon="edit"
+                        width="12"
+                        height="12"
+                        stroke-width="2"
+                        aria-hidden="true"
+                      ></svg>
+                    </button>
+                  }
                   @if (isOwn(msg) && !msg.deleted) {
                     <button
-                      class="chat-message-delete"
+                      type="button"
+                      class="chat-message-action chat-message-delete"
                       (click)="deleteMsg.emit(msg.id)"
                       [title]="'CHAT.DELETE_TITLE' | translate"
                     >
@@ -204,25 +225,13 @@
   </div>
 
   @if (roomDetail.currentUserIsMember) {
-    <footer class="chat-panel-composer">
-      <textarea
-        class="chat-composer-input"
-        rows="1"
-        [attr.aria-label]="'CHAT.COMPOSER_PLACEHOLDER' | translate"
-        [placeholder]="'CHAT.COMPOSER_PLACEHOLDER' | translate"
-        [(ngModel)]="draft"
-        (keydown)="onKeydown($event)"
-      ></textarea>
-      <button
-        type="button"
-        class="chat-composer-send"
-        [disabled]="!draft.trim() || sending"
-        (click)="onSend()"
-        [attr.aria-label]="'CHAT.SEND_ARIA' | translate"
-      >
-        <svg appIcon="send" width="18" height="18" stroke-width="2" aria-hidden="true"></svg>
-      </button>
-    </footer>
+    <app-chat-composer
+      [sending]="sending"
+      [editing]="editing"
+      (send)="onSend($event)"
+      (saveEdit)="onSaveEdit($event)"
+      (cancelEdit)="cancelEdit()"
+    />
   } @else if (roomDetail.joinable) {
     <footer class="chat-panel-composer locked">
       <span>{{ 'CHAT.JOIN_TO_POST' | translate }}</span>

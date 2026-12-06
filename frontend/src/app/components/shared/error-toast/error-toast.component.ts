@@ -87,9 +87,25 @@ import { ErrorToastService } from '../../../services/error-toast.service';
         color: var(--text-muted);
         font-size: 18px;
         cursor: pointer;
-        padding: 0 4px;
+        min-width: 32px;
+        min-height: 32px;
+        margin: -6px -8px -6px 0;
         line-height: 1;
         flex-shrink: 0;
+      }
+
+      /* Phones: full width, above the bottom tab bar instead of on top of it. */
+      @media (max-width: 768px) {
+        .error-toast-container {
+          left: 12px;
+          right: 12px;
+          bottom: calc(var(--mobile-tabbar-height) + env(safe-area-inset-bottom, 0px) + 12px);
+          max-width: none;
+        }
+
+        .error-toast {
+          min-width: 0;
+        }
       }
 
       .error-toast-close:hover {

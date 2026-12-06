@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, inject, Output } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -13,7 +14,7 @@ import {
   TrainingType,
 } from '../../../models/training.model';
 import { combineLatest } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { filter, map } from 'rxjs/operators';
 import { TrainingFilterSheetComponent } from './training-filter-sheet/training-filter-sheet.component';
 
 /** An applied filter shown as a removable chip under the search field. */
@@ -35,6 +36,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { TrainingListItemComponent } from './training-list-item/training-list-item.component';
 
 import { IconComponent } from '../../shared/icon/icon.component';
+import { InfiniteScrollDirective } from '../../shared/infinite-scroll/infinite-scroll.directive';
 
 @Component({
   selector: 'app-training-history',
@@ -47,6 +49,7 @@ import { IconComponent } from '../../shared/icon/icon.component';
     TranslatePipe,
     TrainingFilterSheetComponent,
     TrainingListItemComponent,
+    InfiniteScrollDirective,
   ],
   templateUrl: './training-history.component.html',
   styleUrl: './training-history.component.css',
@@ -78,7 +81,23 @@ export class TrainingHistoryComponent {
     this.activeContext$,
   ]).pipe(map(([loading, list, context]) => loading && !list.length && context === 'mine'));
 
+  /** Paging of the personal library (received workouts are not paged). */
+  hasMore$ = this.trainingService.hasMoreTrainings$;
+  loadingMore$ = this.trainingService.loadingMoreTrainings$;
+  loadedCount$ = this.trainingService.trainings$.pipe(map((list) => list.length));
+
   readonly sportOptions = SPORT_OPTIONS;
+
+  constructor() {
+    // Search and filters only see loaded rows: pull the rest of the library while they narrow it.
+    this.hasActiveFilters$
+      .pipe(filter(Boolean), takeUntilDestroyed())
+      .subscribe(() => this.trainingService.loadAllTrainings());
+  }
+
+  loadMore(): void {
+    this.trainingService.loadMoreTrainings();
+  }
   filtersOpen = false;
 
   /** Favorites pinned in their own section; everything else below. */
@@ -128,6 +147,8 @@ export class TrainingHistoryComponent {
   );
 
   openFilters(): void {
+    // Tag and favorite counts in the sheet cover the whole library.
+    this.trainingService.loadAllTrainings();
     this.filtersOpen = true;
   }
 

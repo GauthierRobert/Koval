@@ -441,12 +441,32 @@ test.describe('race catalog', () => {
     expect(problems.errors).toEqual([]);
   });
 
+  test('the map shows every country and a pin opens its race in the list', async ({
+    page,
+    problems,
+  }) => {
+    await page.goto('/races');
+    // Triathlon is browsed in the Netherlands first; the map still shows Belgium too.
+    await expect(page.locator('.race-map__pin')).toHaveCount(2);
+    await expect(page.getByText('2 races on the map')).toBeVisible();
+    await page.locator('.race-map__pin[title="Triathlon de Namur"]').click();
+    await expect(page.getByRole('heading', { name: 'Triathlon de Namur' })).toBeVisible();
+    await expect(
+      page.locator('app-race-list-item').getByText('Triathlon de Namur').first(),
+    ).toBeAttached();
+    expect(problems.errors).toEqual([]);
+  });
+
   test('a race opens its briefing, whose gear checklist survives a reload', async ({
     page,
     problems,
   }) => {
     await page.goto('/races');
-    await page.getByRole('button', { name: /Ironman 70.3 Westfriesland/ }).click();
+    // Scoped to the list: the map pin of the race is a button with the same name.
+    await page
+      .locator('app-race-results')
+      .getByRole('button', { name: /Ironman 70.3 Westfriesland/ })
+      .click();
     await page.getByRole('link', { name: 'Briefing' }).first().click();
     await expect(page).toHaveURL(/\/races\/r-1\/briefing$/);
     await expect(page.getByRole('heading', { name: 'Ironman 70.3 Westfriesland' })).toBeVisible();
@@ -545,6 +565,8 @@ test.describe('live session (simulated trainer)', () => {
     await page.goto('/active-session?demo=1');
     await page.getByRole('button', { name: 'Start workout' }).click();
     await expect(page.locator('.total-progress')).toContainText('0:03', { timeout: 8_000 });
+    // Cycling rides open on the grandma ride: switch to the data view to read live metrics.
+    await page.getByRole('button', { name: /Data/ }).click();
     await expect(page.locator('.live-value')).not.toHaveText(/^\s*0\s*$/);
 
     await page.getByRole('button', { name: 'Devices' }).click();
@@ -635,6 +657,33 @@ test.describe('form, power and thresholds', () => {
     await pace.blur();
     await expect(pace).toHaveAttribute('aria-invalid', 'true');
     await expect(page.getByText('Type the pace as minutes:seconds')).toBeVisible();
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('heart-rate thresholds are saved and the history is shown', async ({ page, problems }) => {
+    await page.goto('/thresholds');
+    await expect(page.getByTestId('threshold-history')).toContainText('FTP');
+    await page.getByText('Heart rate', { exact: true }).click();
+    await page.locator('#ref-lthr').fill('172');
+    await page.locator('#ref-max-hr').fill('190');
+    const bar = page.getByTestId('thresholds-save-bar');
+    await bar.getByRole('button', { name: 'Save' }).click();
+    await expect(bar).toBeHidden();
+    const sent = await (await fetch(`${MOCK_API}/__mock/last-settings`)).json();
+    expect(sent).toMatchObject({ lthr: 172, maxHr: 190, restingHr: null });
+    await expect(page.getByTestId('threshold-history')).toContainText('172 bpm');
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('form filters the chart by sport', async ({ page, problems }) => {
+    await page.goto('/pmc');
+    await expect(page.getByTestId('pmc-chart')).toBeVisible();
+    await page.getByRole('button', { name: 'Swimming' }).click();
+    await expect(page.getByRole('button', { name: 'Swimming' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect(page.getByTestId('pmc-chart')).toBeVisible();
     expect(problems.errors).toEqual([]);
   });
 });

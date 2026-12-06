@@ -76,7 +76,7 @@ export class TestDetailComponent implements OnChanges {
   readonly iterations$ = this.testService.iterations$;
   readonly selectedIterationId$ = this.testService.selectedIterationId$;
   readonly results$ = this.testService.results$;
-  readonly members$ = this.clubService.members$;
+  readonly members$ = this.clubService.allMembers$;
 
   readonly currentUserId$: Observable<string | null> = this.authService.user$.pipe(
     map((u) => u?.id ?? null),
@@ -95,7 +95,7 @@ export class TestDetailComponent implements OnChanges {
     if (changes['testId']) {
       this.testService.loadTestDetail(this.club.id, this.testId);
       this.testService.loadIterations(this.club.id, this.testId);
-      if (this.isCoach) this.clubService.loadMembers(this.club.id);
+      if (this.isCoach) this.clubService.loadAllMembers(this.club.id);
     }
   }
 

@@ -23,6 +23,14 @@ export class PacingResultsHeaderComponent {
   readonly tabs = input<string[]>([]);
   readonly activeTab = input<string>('BIKE');
 
+  /** True once this plan is stored in the athlete's saved plans. */
+  readonly saved = input(false);
+  /** True while a save or export request is running. */
+  readonly busy = input(false);
+
+  readonly savePlan = output<void>();
+  readonly exportCsv = output<void>();
+  readonly print = output<void>();
   readonly tabChange = output<string>();
   readonly editInputs = output<void>();
   readonly newPlan = output<void>();

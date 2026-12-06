@@ -67,19 +67,34 @@ export class MetricsAccumulator {
 
 const NO_TARGET_TYPES: ReadonlySet<WorkoutBlock['type']> = new Set(['FREE', 'PAUSE', 'TRANSITION']);
 
+/** A block the rider lengthened during the ride: the extra time holds the final target. */
+export interface ExtendedBlock extends WorkoutBlock {
+  extendedSeconds?: number;
+}
+
+/** Copy of `block` lasting `seconds` longer (ramps keep their slope, then hold the end value). */
+export function extendBlock(block: WorkoutBlock, seconds: number): ExtendedBlock {
+  const extended = block as ExtendedBlock;
+  return {
+    ...block,
+    durationSeconds: (block.durationSeconds ?? 0) + seconds,
+    extendedSeconds: (extended.extendedSeconds ?? 0) + seconds,
+  };
+}
+
 /**
  * Target intensity (% of threshold) `secondsIn` seconds into a block, or null if none.
  * Any block with a start and end intensity ramps between them (RAMP, but also progressive
  * WARMUP/COOLDOWN blocks); otherwise the fixed target applies.
  */
-export function targetPercentAt(block: WorkoutBlock, secondsIn: number): number | null {
+export function targetPercentAt(block: ExtendedBlock, secondsIn: number): number | null {
   if (NO_TARGET_TYPES.has(block.type)) return null;
   const start = block.intensityStart;
   const end = block.intensityEnd;
   const ramps =
     start != null && end != null && (block.type === 'RAMP' || block.intensityTarget == null);
   if (ramps) {
-    const duration = block.durationSeconds ?? 0;
+    const duration = (block.durationSeconds ?? 0) - (block.extendedSeconds ?? 0);
     const progress = duration > 0 ? Math.min(Math.max(secondsIn / duration, 0), 1) : 0;
     return start + (end - start) * progress;
   }
@@ -188,8 +203,10 @@ export interface ActiveSessionState {
   scheduledWorkoutId: string | null;
   averages: MetricAverages;
   currentBlockAverages: MetricAverages;
-  /** Current target in watts (cycling with a known FTP), else null. */
+  /** Current target in watts (cycling with a known FTP), after the intensity adjustment, else null. */
   targetWatts: number | null;
+  /** Rider's intensity adjustment, in % of the planned targets (100 = as planned). */
+  intensityPercent: number;
   saveStatus: SaveStatus;
   /** True when the session was rebuilt from a checkpoint after a reload. */
   recovered: boolean;

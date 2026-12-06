@@ -26,6 +26,10 @@ interface UploadingFile {
       (dragover)="onDragOver($event)"
       (drop)="onDrop($event)"
       (click)="fileInput.click()"
+      (keydown.enter)="fileInput.click()"
+      (keydown.space)="$event.preventDefault(); fileInput.click()"
+      role="button"
+      tabindex="0"
     >
       <input
         #fileInput

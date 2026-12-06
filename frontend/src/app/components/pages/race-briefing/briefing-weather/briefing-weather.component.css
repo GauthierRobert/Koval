@@ -105,6 +105,12 @@
   font-variant-numeric: tabular-nums;
 }
 
+.hour__wind {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
 .hour__wind,
 .hour__rain {
   font-size: var(--text-xs);

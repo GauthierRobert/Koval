@@ -3,11 +3,12 @@ package com.koval.trainingplannerbackend.integration.coros;
 import com.koval.trainingplannerbackend.auth.User;
 import com.koval.trainingplannerbackend.auth.UserRepository;
 import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
+import com.koval.trainingplannerbackend.integration.activity.ActivityImporter;
+import com.koval.trainingplannerbackend.integration.activity.ActivityProvider;
+import com.koval.trainingplannerbackend.integration.activity.SyncResult;
 import com.koval.trainingplannerbackend.training.history.CompletedSession;
 import com.koval.trainingplannerbackend.training.history.CompletedSessionRepository;
-import com.koval.trainingplannerbackend.training.history.SessionFitFileService;
 import com.koval.trainingplannerbackend.training.history.SessionService;
-import com.koval.trainingplannerbackend.training.history.fit.FitFileStore;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DuplicateKeyException;
@@ -18,7 +19,6 @@ import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -26,7 +26,8 @@ import java.util.stream.Collectors;
 /**
  * Imports COROS activities into CompletedSession storage, from the manual history backfill and
  * from webhook pushes. Each record's {@code fitUrl} is downloaded so the regular FIT pipeline
- * computes power/HR/pace metrics. Dedupes on the COROS {@code labelId}.
+ * computes power/HR/pace metrics. Dedupes on the COROS {@code labelId}, and merges an activity
+ * another app already imported (see {@link ActivityImporter}).
  */
 @Service
 public class CorosActivitySyncService {
@@ -39,23 +40,20 @@ public class CorosActivitySyncService {
     private final CorosActivityMapper mapper = new CorosActivityMapper();
     private final CompletedSessionRepository sessionRepository;
     private final SessionService sessionService;
-    private final SessionFitFileService fitFileService;
-    private final FitFileStore fitFileStore;
+    private final ActivityImporter importer;
     private final UserRepository userRepository;
 
     public CorosActivitySyncService(CorosOAuthService oauthService,
                                     CorosApiClient apiClient,
                                     CompletedSessionRepository sessionRepository,
                                     SessionService sessionService,
-                                    SessionFitFileService fitFileService,
-                                    FitFileStore fitFileStore,
+                                    ActivityImporter importer,
                                     UserRepository userRepository) {
         this.oauthService = oauthService;
         this.apiClient = apiClient;
         this.sessionRepository = sessionRepository;
         this.sessionService = sessionService;
-        this.fitFileService = fitFileService;
-        this.fitFileStore = fitFileStore;
+        this.importer = importer;
         this.userRepository = userRepository;
     }
 
@@ -90,8 +88,8 @@ public class CorosActivitySyncService {
                 duplicates++;
             } else {
                 try {
-                    importOne(user, record, false);
-                    imported++;
+                    if (importOne(user, record, false).merged()) duplicates++;
+                    else imported++;
                 } catch (RuntimeException e) {
                     log.warn("Failed to import COROS activity {}: {}", labelId, e.getMessage());
                     errors++;
@@ -115,19 +113,10 @@ public class CorosActivitySyncService {
         }
     }
 
-    private void importOne(User user, Map<String, Object> record, boolean notifyUser) {
-        CompletedSession saved = sessionService.saveSession(mapper.map(record), user.getId(), notifyUser);
+    private ActivityImporter.Outcome importOne(User user, Map<String, Object> record, boolean notifyUser) {
         Object fitUrl = record.get("fitUrl");
-        if (fitUrl == null) return;
-        try {
-            Optional<byte[]> fit = apiClient.downloadFit(String.valueOf(fitUrl));
-            if (fit.isPresent()) {
-                fitFileStore.store(saved, fit.get());
-                fitFileService.recomputeMetricsAfterFitChange(saved);
-            }
-        } catch (RuntimeException e) {
-            log.warn("Failed to store FIT for COROS activity {}: {}", saved.getCorosActivityId(), e.getMessage());
-        }
+        return importer.importActivity(user.getId(), mapper.map(record), ActivityProvider.COROS, notifyUser,
+                fitUrl == null ? null : () -> apiClient.downloadFit(String.valueOf(fitUrl)));
     }
 
     static String labelId(Map<String, Object> record) {
@@ -136,6 +125,4 @@ public class CorosActivitySyncService {
         String value = String.valueOf(id);
         return LABEL_ID.matcher(value).matches() ? value : null;
     }
-
-    public record SyncResult(int totalFetched, int newlyImported, int skippedDuplicates, int skippedErrors) {}
 }

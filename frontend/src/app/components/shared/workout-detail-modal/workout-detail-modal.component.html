@@ -80,6 +80,14 @@
             }
             <app-workout-sheet-sets [sections]="sheet.sections" [sport]="sheet.sport" />
           }
+
+          @if (canGiveFeedback(workout) || workout.feedback) {
+            <app-workout-feedback
+              [workout]="workout"
+              [editable]="canGiveFeedback(workout)"
+              (saved)="onFeedbackSaved()"
+            />
+          }
         </div>
       }
 
@@ -89,7 +97,7 @@
             {{ 'WORKOUT_DETAIL.BTN_CLOSE' | translate }}
           </button>
         </div>
-      } @else if (state.training && workout.status === 'PENDING') {
+      } @else if (state.training && isOpen(workout)) {
         <div modal-footer>
           <button
             type="button"

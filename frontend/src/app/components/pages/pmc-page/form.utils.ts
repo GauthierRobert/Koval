@@ -1,5 +1,24 @@
-import { PmcDataPoint } from '../../../services/metrics.service';
+import { PmcDataPoint, PmcSport } from '../../../services/metrics.service';
 import { goalDate, RaceGoal } from '../../../services/race-goal.service';
+
+/** Sport filter of the Form page, with its label key. */
+export const PMC_SPORTS: readonly { sport: PmcSport; key: string }[] = [
+  { sport: 'ALL', key: 'FORM.SPORT_ALL' },
+  { sport: 'CYCLING', key: 'SPORT.CYCLING' },
+  { sport: 'RUNNING', key: 'SPORT.RUNNING' },
+  { sport: 'SWIMMING', key: 'SPORT.SWIMMING' },
+];
+
+/** Splits the backend PMC into actual points and its forecast (`predicted`) points. */
+export function splitForecast(points: PmcDataPoint[]): {
+  real: PmcDataPoint[];
+  predicted: PmcDataPoint[];
+} {
+  return {
+    real: points.filter((p) => !p.predicted),
+    predicted: points.filter((p) => p.predicted),
+  };
+}
 
 /** Plain-language reading of form (TSB = fitness − fatigue). */
 export type FormZone = 'overreaching' | 'productive' | 'neutral' | 'fresh' | 'detraining';

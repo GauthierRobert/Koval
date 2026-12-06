@@ -27,6 +27,8 @@ const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
 export class RoutePickerComponent {
   @Input() selectedId: MapId = 'polder';
   @Input() canCancel = false;
+  /** Lifetime cookies won with grandma. */
+  @Input() jarTotal = 0;
   @Output() selectedIdChange = new EventEmitter<MapId>();
   @Output() ride = new EventEmitter<MapId>();
   @Output() back = new EventEmitter<void>();

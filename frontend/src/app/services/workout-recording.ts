@@ -4,6 +4,7 @@ import { SessionCheckpoint } from './workout-recovery.util';
 import {
   BlockSummary,
   buildSessionSummary,
+  extendBlock,
   MetricAverages,
   MetricsAccumulator,
   SessionSummary,
@@ -13,6 +14,14 @@ import {
 /** Target watts `secondsIn` seconds into a block, or null when there is none. */
 export type TargetResolver = (block: WorkoutBlock | undefined, secondsIn: number) => number | null;
 
+/** Bounds of the rider's intensity adjustment, in % of the planned targets. */
+export const MIN_INTENSITY = 50;
+export const MAX_INTENSITY = 150;
+
+export function clampIntensity(percent: number): number {
+  return Math.min(MAX_INTENSITY, Math.max(MIN_INTENSITY, Math.round(percent)));
+}
+
 /**
  * The data of one ride: where we are in the workout and what was recorded, one sample per
  * second. Knows nothing about clocks, sensors or Angular.
@@ -20,6 +29,8 @@ export type TargetResolver = (block: WorkoutBlock | undefined, secondsIn: number
 export class WorkoutRecording {
   blockIndex = 0;
   blockElapsed = 0;
+  /** Scales every target from now on (100 = as planned). Recorded targets use the scaled value. */
+  intensityPercent = 100;
   readonly samples: LiveMetrics[] = [];
   readonly blockSummaries: BlockSummary[] = [];
   readonly session = new MetricsAccumulator();
@@ -42,12 +53,39 @@ export class WorkoutRecording {
     return duration > 0 ? Math.max(0, duration - this.blockElapsed) : 0;
   }
 
+  /** Target watts now, after the intensity adjustment. */
   currentTarget(): number | null {
-    return this.targetAt(this.currentBlock, this.blockElapsed);
+    return this.scaledTarget(this.currentBlock, this.blockElapsed);
   }
 
   blockAverages(): MetricAverages {
     return this.blockAcc.averages();
+  }
+
+  /** Sets the intensity adjustment (clamped to 50–150 %). */
+  setIntensity(percent: number): void {
+    this.intensityPercent = clampIntensity(percent);
+  }
+
+  /**
+   * Lengthens the current timed block (open-ended blocks already last until skipped).
+   * The block in `flatBlocks` is replaced by a longer copy, so the timeline and checkpoints
+   * follow; ramps keep their slope and hold the end value over the extra time.
+   */
+  extendCurrentBlock(seconds: number): boolean {
+    const block = this.currentBlock;
+    if (!block || seconds <= 0 || !((block.durationSeconds ?? 0) > 0)) return false;
+    this.flatBlocks[this.blockIndex] = extendBlock(block, seconds);
+    return true;
+  }
+
+  /**
+   * Goes back to the start of the previous block (or restarts the first one). What was ridden
+   * stays recorded: the partial block is archived like a skipped one.
+   */
+  previous(): void {
+    this.archiveBlock();
+    if (this.blockIndex > 0) this.blockIndex--;
   }
 
   /** Records one second. Returns false once the last block is complete. */
@@ -94,11 +132,13 @@ export class WorkoutRecording {
       blockElapsedSeconds: this.blockElapsed,
       blockSummaries: this.blockSummaries,
       history: this.samples,
+      intensityPercent: this.intensityPercent,
     };
   }
 
   static fromCheckpoint(cp: SessionCheckpoint, targetAt: TargetResolver): WorkoutRecording {
     const rec = new WorkoutRecording(cp.training, cp.flatBlocks, cp.scheduledWorkoutId, targetAt);
+    rec.setIntensity(cp.intensityPercent ?? 100);
     rec.blockIndex = Math.min(Math.max(cp.currentBlockIndex, 0), cp.flatBlocks.length - 1);
     rec.blockSummaries.push(...(cp.blockSummaries ?? []));
     rec.samples.push(...cp.history);
@@ -106,9 +146,14 @@ export class WorkoutRecording {
     const blockStart = Math.max(0, cp.history.length - Math.max(0, cp.blockElapsedSeconds));
     cp.history
       .slice(blockStart)
-      .forEach((s, i) => rec.blockAcc.add(s, targetAt(rec.currentBlock, i)));
+      .forEach((s, i) => rec.blockAcc.add(s, rec.scaledTarget(rec.currentBlock, i)));
     rec.blockElapsed = cp.history.length - blockStart;
     return rec;
+  }
+
+  private scaledTarget(block: WorkoutBlock | undefined, secondsIn: number): number | null {
+    const base = this.targetAt(block, secondsIn);
+    return base === null ? null : Math.round((base * this.intensityPercent) / 100);
   }
 
   private archiveBlock(): void {

@@ -1,5 +1,6 @@
 package com.koval.trainingplannerbackend.integration.zwift;
 
+import com.koval.trainingplannerbackend.integration.activity.SyncResult;
 import com.koval.trainingplannerbackend.auth.AccountLinkingService;
 import com.koval.trainingplannerbackend.auth.SecurityUtils;
 import com.koval.trainingplannerbackend.auth.User;
@@ -64,7 +65,7 @@ public class ZwiftIntegrationController {
     }
 
     @PostMapping("/import-history")
-    public ZwiftActivitySyncService.SyncResult importHistory() {
+    public SyncResult importHistory() {
         return syncService.importHistory(SecurityUtils.getCurrentUserId());
     }
 

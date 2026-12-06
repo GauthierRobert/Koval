@@ -114,6 +114,13 @@
   }
 }
 
+// Touch screens: a 30px segment is too small to hit reliably.
+@media (pointer: coarse) {
+  .ui-seg__btn {
+    min-height: 36px;
+  }
+}
+
 // ── Section heading with optional actions ──────────────────────
 .ui-head {
   display: flex;
@@ -322,6 +329,12 @@
     opacity: 0.5;
     cursor: not-allowed;
   }
+}
+
+// Destructive entry (delete): red label and icon.
+.ui-menu__item--danger,
+.ui-menu__item--danger > svg {
+  color: var(--danger-color);
 }
 
 .ui-menu__sep {

@@ -124,6 +124,38 @@ public class StravaApiClient {
     }
 
     /**
+     * Fetch a single activity, or empty when Strava answers 404 (deleted, or not visible to this
+     * athlete). Other errors are thrown so the caller can retry.
+     */
+    public java.util.Optional<Map<String, Object>> findActivity(User user, String activityId) {
+        try {
+            Map<String, Object> activity = fetchActivity(user, activityId);
+            return activity.isEmpty() ? java.util.Optional.empty() : java.util.Optional.of(activity);
+        } catch (HttpClientErrorException.NotFound e) {
+            return java.util.Optional.empty();
+        }
+    }
+
+    /**
+     * Whether Koval can still call Strava for this athlete. False when the token refresh or the
+     * athlete call is refused with 400/401 (access revoked on Strava); other errors are thrown.
+     */
+    public boolean hasValidAuthorization(User user) {
+        if (user.getStravaRefreshToken() == null || user.getStravaRefreshToken().isBlank()) return false;
+        try {
+            HttpHeaders headers = new HttpHeaders();
+            headers.setBearerAuth(ensureValidToken(user));
+            restTemplate.exchange("https://www.strava.com/api/v3/athlete", HttpMethod.GET,
+                    new HttpEntity<>(headers), Map.class);
+            return true;
+        } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.BadRequest e) {
+            return false;
+        } catch (HttpClientErrorException.TooManyRequests e) {
+            throw new RateLimitException("Strava API rate limit exceeded");
+        }
+    }
+
+    /**
      * Fetch laps for a single activity.
      */
     @SuppressWarnings("unchecked")

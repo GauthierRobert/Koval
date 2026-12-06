@@ -34,11 +34,10 @@ describe('history list utils', () => {
     expect(formatDistanceKm(0)).toBeNull();
   });
 
-  it('prefers stored TSS and estimates from power otherwise', () => {
-    expect(sessionTss(session({ tss: 49.6 }), null)).toBe(50);
-    expect(sessionTss(session(), 250)).toBe(64);
-    expect(sessionTss(session(), null)).toBeNull();
-    expect(sessionTss(session({ avgPower: 0 }), 250)).toBeNull();
+  it('shows only the backend-computed TSS, never a client estimate', () => {
+    expect(sessionTss(session({ tss: 49.6 }))).toBe(50);
+    expect(sessionTss(session({ tss: 72, tssSource: 'HEART_RATE' }))).toBe(72);
+    expect(sessionTss(session())).toBeNull();
   });
 
   it('asks to classify race days before suggesting a planned workout', () => {

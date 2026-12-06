@@ -1,6 +1,7 @@
 import { DestroyRef, inject, Injectable } from '@angular/core';
 import { BehaviorSubject, interval, Subscription } from 'rxjs';
 import {
+  BluetoothDevice,
   BluetoothRemoteGATTServer,
   BluetoothRemoteGATTService,
   DEVICE_ROLES,
@@ -8,6 +9,7 @@ import {
   DeviceRole,
   ErgState,
   NavigatorWithBluetooth,
+  ResistanceMode,
   SensorReading,
   TrainerCapabilities,
   TrainerProtocol,
@@ -23,6 +25,7 @@ import { ErgDriver, TrainerController } from './erg-driver';
 import { FTMS, FtmsController, parseCapabilities, parseMachineStatus } from './ftms-control.util';
 import { LiveMetrics, SensorFusion } from './sensor-fusion.util';
 import { FecController, parseFecData, TACX_FEC } from './tacx-fec.util';
+import { KnownDevices, unsupportedBluetoothKey } from './known-devices.util';
 import type { VirtualSensors } from './virtual-trainer/virtual-sensors';
 
 export type { LiveMetrics } from './sensor-fusion.util';
@@ -101,6 +104,7 @@ function readOnlyTrainer(capabilities: TrainerCapabilities): TrainerController {
   return {
     capabilities,
     setTargetPower: refuse,
+    setSimulation: refuse,
     release: refuse,
     forgetControl: () => undefined,
     dispose: () => undefined,
@@ -120,6 +124,8 @@ export class BluetoothService {
     ?.bluetooth;
   /** Web Bluetooth needs a supporting browser (Chromium) and a secure context. */
   readonly isSupported = !!this.bluetooth && globalThis.isSecureContext !== false;
+  /** i18n key telling the user why devices are unavailable (iOS gets its own workarounds). */
+  readonly unsupportedKey = unsupportedBluetoothKey();
 
   private readonly fusion = new SensorFusion();
   private readonly metricsSubject = new BehaviorSubject<LiveMetrics>(
@@ -151,6 +157,9 @@ export class BluetoothService {
   private readonly simulatedRoles = new Set<DeviceRole>();
   /** Bumped on every simulation toggle so a slow toggle cannot undo a newer one. */
   private simulationGeneration = 0;
+  /** Real devices paired before, reconnected without the chooser on the next visit. */
+  private readonly knownDevices = new KnownDevices();
+  private restoring: Promise<void> | null = null;
 
   constructor() {
     this.connections = Object.fromEntries(
@@ -169,7 +178,38 @@ export class BluetoothService {
   }
 
   toggleDeviceManager(show?: boolean): void {
-    this.showDeviceManagerSubject.next(show ?? !this.showDeviceManagerSubject.value);
+    const visible = show ?? !this.showDeviceManagerSubject.value;
+    this.showDeviceManagerSubject.next(visible);
+    if (visible) void this.restoreKnownDevices();
+  }
+
+  /**
+   * Reconnects the devices paired on an earlier visit, without the browser chooser, when the
+   * browser still grants them (`getDevices()`, Chromium). Roles already linked are left alone;
+   * devices that are off or out of range stay "not connected" quietly.
+   */
+  restoreKnownDevices(): Promise<void> {
+    this.restoring ??= this.restore().finally(() => (this.restoring = null));
+    return this.restoring;
+  }
+
+  private async restore(): Promise<void> {
+    const known = this.knownDevices.all();
+    if (!this.bluetooth?.getDevices || !this.isSupported || Object.keys(known).length === 0) return;
+    let granted: BluetoothDevice[];
+    try {
+      granted = await this.bluetooth.getDevices();
+    } catch {
+      return; // permission backend disabled: the chooser still works
+    }
+    const devices = this.devicesSubject.value;
+    await Promise.all(
+      DEVICE_ROLES.map((role) => {
+        const device = granted.find((d) => d.id === known[role]?.id);
+        if (!device || devices[role].status !== 'disconnected') return undefined;
+        return this.connections[role].restore(device);
+      }),
+    );
   }
 
   /** True when something (real or simulated) feeds live data: no need to pair first. */
@@ -192,8 +232,10 @@ export class BluetoothService {
     await this.connections[role].pair(this.bluetooth);
   }
 
+  /** Disconnects the device on purpose: it will not be reconnected on the next visit either. */
   forget(role: DeviceRole): void {
     this.releaseSimulatedRole(role);
+    this.knownDevices.forget(role);
     this.connections[role].forget();
   }
 
@@ -241,6 +283,20 @@ export class BluetoothService {
     this.erg.setTarget(watts);
   }
 
+  /** ERG (the trainer holds the workout target) or SIM (resistance from a slope the rider sets). */
+  setResistanceMode(mode: ResistanceMode): void {
+    this.erg.setMode(mode);
+  }
+
+  /** Slope for SIM mode, in %. */
+  setGrade(percent: number): void {
+    this.erg.setGrade(percent);
+  }
+
+  get currentErgState(): ErgState {
+    return this.ergSubject.value;
+  }
+
   /** Pairing a real device into a simulated role ends the simulation for that role. */
   private releaseSimulatedRole(role: DeviceRole): void {
     if (!this.simulatedRoles.delete(role)) return;
@@ -280,6 +336,10 @@ export class BluetoothService {
   }
 
   private setDeviceState(state: DeviceConnectionState): void {
+    const id = this.connections[state.role].deviceId;
+    if (state.status === 'connected' && id && !this.simulatedRoles.has(state.role)) {
+      this.knownDevices.remember(state.role, { id, name: state.deviceName });
+    }
     this.devicesSubject.next({ ...this.devicesSubject.value, [state.role]: state });
     this.refreshHeartbeat();
   }

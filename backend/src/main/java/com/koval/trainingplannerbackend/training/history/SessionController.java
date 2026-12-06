@@ -1,10 +1,12 @@
 package com.koval.trainingplannerbackend.training.history;
 
 import com.koval.trainingplannerbackend.auth.SecurityUtils;
+import com.koval.trainingplannerbackend.config.DateRangeGuard;
 import com.koval.trainingplannerbackend.race.Race;
 import com.koval.trainingplannerbackend.training.metrics.PowerCurveService;
 import com.koval.trainingplannerbackend.training.metrics.PowerRecord;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.CacheControl;
@@ -38,20 +40,20 @@ public class SessionController {
     private final SessionService sessionService;
     private final SessionHistoryQueryService historyQueryService;
     private final SessionFitFileService fitFileService;
-    private final AnalyticsService analyticsService;
+    private final PmcService pmcService;
     private final PowerCurveService powerCurveService;
     private final SessionAlignmentService alignmentService;
 
     public SessionController(SessionService sessionService,
                              SessionHistoryQueryService historyQueryService,
                              SessionFitFileService fitFileService,
-                             AnalyticsService analyticsService,
+                             PmcService pmcService,
                              PowerCurveService powerCurveService,
                              SessionAlignmentService alignmentService) {
         this.sessionService = sessionService;
         this.historyQueryService = historyQueryService;
         this.fitFileService = fitFileService;
-        this.analyticsService = analyticsService;
+        this.pmcService = pmcService;
         this.powerCurveService = powerCurveService;
         this.alignmentService = alignmentService;
     }
@@ -63,19 +65,22 @@ public class SessionController {
         return ResponseEntity.ok(sessionService.saveUploadedSession(session, userId));
     }
 
-    /** Lists all completed sessions for the authenticated user, most recent first. */
+    /**
+     * One page of the authenticated user's completed sessions, most recent first
+     * ({@code page} defaults to 0, {@code size} to {@value #DEFAULT_PAGE_SIZE}, capped at
+     * {@value #MAX_PAGE_SIZE}). There is no unpaged variant: a long history is thousands of rows.
+     */
     @GetMapping
-    public ResponseEntity<List<CompletedSession>> list() {
+    public ResponseEntity<Page<CompletedSession>> list(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "" + DEFAULT_PAGE_SIZE) int size) {
         String userId = SecurityUtils.getCurrentUserId();
-        return ResponseEntity.ok(sessionService.listSessions(userId));
-    }
-
-    /** Paginated variant of {@link #list()}. */
-    @GetMapping(params = "page")
-    public ResponseEntity<Page<CompletedSession>> list(Pageable pageable) {
-        String userId = SecurityUtils.getCurrentUserId();
+        Pageable pageable = PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, MAX_PAGE_SIZE));
         return ResponseEntity.ok(sessionService.listSessions(userId, pageable));
     }
+
+    static final int DEFAULT_PAGE_SIZE = 50;
+    static final int MAX_PAGE_SIZE = 200;
 
     /** Retrieves a single session by ID (accessible to the owner or their coach). */
     @GetMapping("/{id}")
@@ -91,6 +96,7 @@ public class SessionController {
     public ResponseEntity<List<CompletedSession>> listForCalendar(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate start,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate end) {
+        DateRangeGuard.requireValidRange(start, end);
         String userId = SecurityUtils.getCurrentUserId();
         return ResponseEntity.ok(sessionService.listForCalendar(userId, start, end));
     }
@@ -263,13 +269,18 @@ public class SessionController {
 
     // ── PMC endpoint ─────────────────────────────────────────────────────────
 
-    /** Returns PMC data points (CTL, ATL, TSB) for the given date range. */
+    /**
+     * Returns PMC data points (CTL, ATL, TSB) for the given date range, for every sport or one
+     * ({@code sport}), followed by {@code forecastDays} predicted points from pending scheduled workouts.
+     */
     @GetMapping("/pmc")
     public ResponseEntity<List<AnalyticsService.PmcDataPoint>> getPmc(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(required = false) String sport,
+            @RequestParam(defaultValue = "0") int forecastDays) {
         String userId = SecurityUtils.getCurrentUserId();
-        return ResponseEntity.ok(analyticsService.generatePmc(userId, from, to));
+        return ResponseEntity.ok(pmcService.getPmc(userId, from, to, PmcSport.fromString(sport), forecastDays));
     }
 
     // ── FIT file upload / download ────────────────────────────────────────────
@@ -303,13 +314,25 @@ public class SessionController {
 
     // ── Analytics endpoints ─────────────────────────────────────────────
 
-    /** Returns the best power curve across all sessions in the given date range. */
+    /**
+     * Header carrying how many sessions of the range still have their power curve computed in
+     * the background; absent or {@code 0} means the answer is complete.
+     */
+    public static final String PENDING_CURVES_HEADER = "X-Power-Curve-Pending";
+
+    /**
+     * Returns the best power curve across all sessions in the given date range. Sessions whose
+     * curve is still being computed are counted in {@link #PENDING_CURVES_HEADER}.
+     */
     @GetMapping("/power-curve")
     public ResponseEntity<Map<Integer, Double>> getPowerCurve(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
         String userId = SecurityUtils.getCurrentUserId();
-        return ResponseEntity.ok(powerCurveService.getBestPowerCurve(userId, from, to));
+        PowerCurveService.PowerCurveResult result = powerCurveService.getBestPowerCurveWithStatus(userId, from, to);
+        return ResponseEntity.ok()
+                .header(PENDING_CURVES_HEADER, String.valueOf(result.pendingSessions()))
+                .body(result.curve());
     }
 
     /**
@@ -338,14 +361,18 @@ public class SessionController {
 
     /**
      * Returns the best effort per duration in a date range, each with the session and day
-     * it was set. Use a wide range (e.g. from 2020-01-01) for all-time records.
+     * it was set. Omit {@code from} for all-time records (from the athlete's first session).
+     * Sessions still being computed are counted in {@link #PENDING_CURVES_HEADER}.
      */
     @GetMapping("/power-records")
     public ResponseEntity<List<PowerRecord>> getPowerRecords(
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
         String userId = SecurityUtils.getCurrentUserId();
-        return ResponseEntity.ok(powerCurveService.getPowerRecords(userId, from, to));
+        PowerCurveService.PowerRecordsResult result = powerCurveService.getPowerRecordsWithStatus(userId, from, to);
+        return ResponseEntity.ok()
+                .header(PENDING_CURVES_HEADER, String.valueOf(result.pendingSessions()))
+                .body(result.records());
     }
 
     /** Returns all-time personal power records (best average power by duration). */

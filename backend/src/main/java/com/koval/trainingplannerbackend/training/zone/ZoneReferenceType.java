@@ -11,6 +11,10 @@ public enum ZoneReferenceType {
     PACE_10K,
     PACE_HALF_MARATHON,
     PACE_MARATHON,
+    /** Lactate threshold heart rate (bpm); zones in % of LTHR. */
+    THRESHOLD_HR,
+    /** Maximum heart rate (bpm); zones in % of max HR. */
+    MAX_HR,
     CUSTOM;
 
     /**
@@ -21,7 +25,12 @@ public enum ZoneReferenceType {
     public boolean isPace() {
         return switch (this) {
             case THRESHOLD_PACE, VO2MAX_PACE, CSS, PACE_5K, PACE_10K, PACE_HALF_MARATHON, PACE_MARATHON -> true;
-            case FTP, VO2MAX_POWER, CUSTOM -> false;
+            case FTP, VO2MAX_POWER, THRESHOLD_HR, MAX_HR, CUSTOM -> false;
         };
+    }
+
+    /** True for heart-rate references (zones in % of a bpm value). */
+    public boolean isHeartRate() {
+        return this == THRESHOLD_HR || this == MAX_HR;
     }
 }

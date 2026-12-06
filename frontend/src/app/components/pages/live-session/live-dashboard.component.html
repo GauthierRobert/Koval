@@ -208,6 +208,10 @@
       }
     </div>
 
+    @if (state.isActive) {
+      <app-ride-controls [state]="state" />
+    }
+
     <!-- Controls -->
     <div class="controls">
       <button class="control-btn secondary" (click)="togglePip(state)">

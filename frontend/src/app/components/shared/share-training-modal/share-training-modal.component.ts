@@ -48,7 +48,7 @@ export class ShareTrainingModalComponent implements OnChanges {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['isOpen'] && this.isOpen) {
-      this.trainingService.loadTrainings();
+      this.trainingService.loadAllTrainings({ refresh: true });
       if (this.training) {
         this.activeTraining = this.training;
         this.selectedTrainingId = this.training.id;

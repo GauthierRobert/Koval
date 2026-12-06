@@ -22,6 +22,8 @@ In parallel:
 - `getBestPowerCurve(athleteId, from=today-90d, to=today)` — recent power curve (cycling)
 - `getSchedule(athleteId, from=today, to=today+14d)` — what's already booked
 - `getBestPowerCurve(athleteId, from=today-1095d, to=today)` — all-time PRs (cycling)
+- Optional, when the coach asks what is working: `evaluateTrainingResponse(athleteId)` — which workout families (endurance, sweet spot, VO2max...) drove the 20-min power gain over the last 90 days
+- Optional, for race context: `listGoals(athleteId)` — the athlete's goals with race dates and `daysUntil`
 
 Format the fetched data yourself — all of it is athlete-scoped because you passed the `athleteId` to each read above:
 - form trend → a CTL/ATL/TSB sparkline + latest-values table from `getPmcData`

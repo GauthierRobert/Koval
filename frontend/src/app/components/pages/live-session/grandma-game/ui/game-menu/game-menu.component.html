@@ -1,24 +1,24 @@
 <div class="menu" role="toolbar" [attr.aria-label]="'GRANDMA_GAME.MENU_LABEL' | translate">
   @if (show3d) {
     <button
+      type="button"
       class="tool"
       (click)="cycleCamera.emit()"
       [title]="'GRANDMA_GAME.BTN_CAMERA' | translate"
     >
-      🎥
+      <span class="tool-icon" aria-hidden="true">🎥</span>
       <span class="tool-label">{{
         'GRANDMA_GAME.CAMERA_' + camera.toUpperCase() | translate
       }}</span>
     </button>
     <label class="tool quality" [title]="'GRANDMA_GAME.QUALITY_LABEL' | translate">
-      ✨
+      <span class="tool-icon" aria-hidden="true">✨</span>
       <select
-        [value]="quality"
         (change)="onQuality($event)"
         [attr.aria-label]="'GRANDMA_GAME.QUALITY_LABEL' | translate"
       >
         @for (q of qualities; track q) {
-          <option [value]="q">
+          <option [value]="q" [selected]="q === quality">
             {{ 'GRANDMA_GAME.QUALITY_' + q.toUpperCase() | translate
             }}{{
               q === 'auto' && activeQuality
@@ -29,38 +29,50 @@
         }
       </select>
     </label>
+    <span class="divider" aria-hidden="true"></span>
   }
   <button
-    class="tool"
+    type="button"
+    class="tool icon-only"
     (click)="toggleSound.emit()"
     [attr.aria-pressed]="!muted"
     [title]="'GRANDMA_GAME.BTN_SOUND' | translate"
     [attr.aria-label]="'GRANDMA_GAME.BTN_SOUND' | translate"
   >
-    {{ muted ? '🔇' : '🔊' }}
+    <span class="tool-icon" aria-hidden="true">{{ muted ? '🔇' : '🔊' }}</span>
   </button>
   <button
+    type="button"
     class="tool"
     (click)="changeRoute.emit()"
     [title]="'GRANDMA_GAME.BTN_CHANGE_ROUTE' | translate"
   >
-    🗺️ <span class="tool-label">{{ 'GRANDMA_GAME.BTN_CHANGE_ROUTE' | translate }}</span>
+    <span class="tool-icon" aria-hidden="true">🗺️</span>
+    <span class="tool-label">{{ 'GRANDMA_GAME.BTN_CHANGE_ROUTE' | translate }}</span>
   </button>
   <button
-    class="tool"
+    type="button"
+    class="tool icon-only"
     (click)="toggleImmersive.emit()"
     [attr.aria-pressed]="immersive"
     [title]="'GRANDMA_GAME.BTN_IMMERSIVE' | translate"
     [attr.aria-label]="'GRANDMA_GAME.BTN_IMMERSIVE' | translate"
   >
-    {{ immersive ? '🗗' : '⛶' }}
+    <svg class="glyph" viewBox="0 0 16 16" aria-hidden="true">
+      @if (immersive) {
+        <path d="M6 2v4H2M10 2v4h4M6 14v-4H2M10 14v-4h4" />
+      } @else {
+        <path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4" />
+      }
+    </svg>
   </button>
   <button
-    class="tool"
+    type="button"
+    class="tool icon-only close"
     (click)="closeGame.emit()"
     [title]="'GRANDMA_GAME.BTN_CLOSE' | translate"
     [attr.aria-label]="'GRANDMA_GAME.BTN_CLOSE' | translate"
   >
-    ✕
+    <svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
   </button>
 </div>

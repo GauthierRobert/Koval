@@ -10,7 +10,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AsyncPipe, NgTemplateOutlet } from '@angular/common';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { combineLatest, filter, map } from 'rxjs';
+import { combineLatest, distinctUntilChanged, filter, map } from 'rxjs';
 import { AuthService } from '../../../services/auth.service';
 import { ClubService } from '../../../services/club.service';
 import { NotificationCenterService } from '../../../services/notification-center.service';
@@ -125,6 +125,9 @@ export class AppNavComponent {
     this.authService.user$
       .pipe(
         filter((u) => !!u),
+        // Profile edits re-emit the user: only a new sign-in reloads the shell's data.
+        map((u) => u!.id),
+        distinctUntilChanged(),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe(() => {
@@ -180,8 +183,8 @@ export class AppNavComponent {
 
   openNotifications(): void {
     this.shell.closeDrawer();
+    // The panel refreshes the unread count itself when it opens.
     this.showNotifCenter = true;
-    this.notificationCenter.refreshUnreadCount();
   }
 
   openSettings(): void {

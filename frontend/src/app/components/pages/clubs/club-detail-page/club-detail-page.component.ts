@@ -181,9 +181,8 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
       case 'feed':
         break;
       case 'sessions':
-        this.clubSessionService.loadRecurringTemplates(this.clubId);
-        this.clubService.loadMembers(this.clubId);
-        this.clubService.loadGroups(this.clubId);
+        // The sessions tab loads its recurring templates and groups itself.
+        this.clubService.loadAllMembers(this.clubId);
         break;
       case 'members':
         this.clubService.loadMembers(this.clubId);

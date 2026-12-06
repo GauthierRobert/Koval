@@ -22,9 +22,18 @@ import {
 } from 'rxjs';
 import {
   AthleteProfile,
+  PacingContext,
   PacingPlanResponse,
   PacingService,
 } from '../../../services/pacing.service';
+import {
+  defaultPlanLabel,
+  SavedPacingPlan,
+  SavePacingPlanRequest,
+} from '../../../services/pacing-plans.service';
+import { PacingSavedPlanStore } from './pacing-saved-plan.store';
+import { SavedPacingPlansComponent } from './saved-pacing-plans/saved-pacing-plans.component';
+import { planTitle } from './pacing-results/pacing-results.facts';
 import { Race, RaceService, SimulationRequest } from '../../../services/race.service';
 import { GpxUploadZoneComponent } from './gpx-upload-zone/gpx-upload-zone.component';
 import { DisciplineSelectorComponent } from './discipline-selector/discipline-selector.component';
@@ -34,6 +43,7 @@ import { PacingAthleteFieldsComponent } from './pacing-athlete-fields/pacing-ath
 import { PacingStrategyFieldsComponent } from './pacing-strategy-fields/pacing-strategy-fields.component';
 import { GpxCourse } from './gpx-course.util';
 import {
+  applyContextDefaults,
   disciplineFromRaceSport,
   generateBlockedReason,
   needsBike,
@@ -53,7 +63,9 @@ import {
     PacingStrategyFieldsComponent,
     PacingResultsComponent,
     PacingSettingsModalComponent,
+    SavedPacingPlansComponent,
   ],
+  providers: [PacingSavedPlanStore],
   templateUrl: './pacing-page.component.html',
   styleUrl: './pacing-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -65,6 +77,7 @@ export class PacingPageComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
   private translate = inject(TranslateService);
   private destroyRef = inject(DestroyRef);
+  private savedStore = inject(PacingSavedPlanStore);
 
   readonly pacingPlan$ = this.pacingService.pacingPlan$;
   readonly loading$ = this.pacingService.loading$;
@@ -102,21 +115,33 @@ export class PacingPageComponent implements OnInit {
   );
   private linkedGoalId: string | null = null;
 
+  /** Where the fatigue-resistance and wind defaults come from (FRI, race-day forecast). */
+  readonly context$: Observable<PacingContext | null> = this.linkedRaceContext$.pipe(
+    switchMap(({ race }) =>
+      this.pacingService.getContext(race?.id).pipe(catchError(() => of(null))),
+    ),
+    shareReplay({ bufferSize: 1, refCount: false }),
+  );
+  readonly savedPlans$ = this.savedStore.plans$;
+  readonly savedId$ = this.savedStore.savedId$;
+  readonly busyId$ = this.savedStore.busyId$;
+
   // Form model. Courses are kept per leg, so switching Bike → Triathlon keeps the bike file.
   discipline = 'TRIATHLON';
   bikeCourse: GpxCourse | null = null;
   runCourse: GpxCourse | null = null;
   bikeLoops = 1;
   runLoops = 1;
+  // Fatigue resistance and wind are filled from the pacing context (FRI, race-day forecast).
   profile: AthleteProfile = {
-    // TODO: Re-enable fatigue resistance once backend integrates it
-    fatigueResistance: 0.5,
     nutritionPreference: 'MIXED',
     bikeType: 'ROAD_AERO',
   };
   targetPowerPct: number | null = null;
   targetPacePct: number | null = null;
   showSettingsModal = false;
+  /** Label of the saved plan being shown, used as its title. */
+  openedLabel: string | null = null;
 
   private errorSubject = new BehaviorSubject<string | null>(null);
   readonly localError$ = this.errorSubject.asObservable();
@@ -136,6 +161,15 @@ export class PacingPageComponent implements OnInit {
         },
         error: () => undefined, // defaults unavailable: the athlete fills the fields
       });
+
+    // Fatigue resistance from the FRI and race-day wind, only into fields the athlete left empty.
+    this.context$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((context) => {
+      if (!context) return;
+      this.profile = applyContextDefaults(this.profile, context);
+      this.cdr.markForCheck();
+    });
+
+    this.savedStore.loadList();
 
     // Seed discipline / swim distance from the linked race; the race itself renders via linkedRace$.
     this.linkedRaceContext$
@@ -192,6 +226,55 @@ export class PacingPageComponent implements OnInit {
   clearPlan(): void {
     // Keep courses and inputs: "New plan" usually means "try other numbers".
     this.pacingService.clearPlan();
+    this.savedStore.markUnsaved();
+  }
+
+  savePlan(plan: PacingPlanResponse, linkedRace: Race | null): void {
+    this.savedStore.save(this.saveRequest(plan, linkedRace));
+  }
+
+  exportCsv(plan: PacingPlanResponse, linkedRace: Race | null): void {
+    this.savedStore.exportCsv(this.saveRequest(plan, linkedRace));
+  }
+
+  /** Reopens a saved plan with the inputs it was generated from. */
+  openSaved(id: string): void {
+    this.savedStore
+      .open(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (saved) => {
+          this.discipline = saved.discipline;
+          this.openedLabel = saved.label;
+          this.profile = { ...this.profile, ...saved.athleteProfile };
+          this.bikeLoops = saved.bikeLoops;
+          this.runLoops = saved.runLoops;
+          this.cdr.markForCheck();
+        },
+        error: () => undefined, // surfaced by the error interceptor
+      });
+  }
+
+  removeSaved(plan: SavedPacingPlan): void {
+    void this.savedStore.remove(plan);
+  }
+
+  private saveRequest(plan: PacingPlanResponse, linkedRace: Race | null): SavePacingPlanRequest {
+    const title = planTitle(linkedRace?.title ?? null, this.courseNames());
+    return {
+      label: defaultPlanLabel(
+        title,
+        this.translate.instant('PACING.DISCIPLINE_' + this.discipline),
+        this.translate.instant('PACING.SAVED.DEFAULT_LABEL'),
+      ),
+      raceId: linkedRace?.id,
+      goalId: this.linkedGoalId ?? undefined,
+      discipline: this.discipline,
+      athleteProfile: this.profile,
+      bikeLoops: this.bikeLoops,
+      runLoops: this.runLoops,
+      plan,
+    };
   }
 
   private runPlanGeneration(linkedRace: Race | null, opts: { saveRequest: boolean }): void {
@@ -224,6 +307,8 @@ export class PacingPageComponent implements OnInit {
 
     source$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
+        this.savedStore.markUnsaved();
+        this.openedLabel = null;
         this.cdr.markForCheck();
         if (opts.saveRequest && linkedRace) this.saveSimulationRequest(linkedRace);
       },

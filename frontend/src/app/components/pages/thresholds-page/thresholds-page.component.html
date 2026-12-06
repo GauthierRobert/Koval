@@ -154,6 +154,13 @@
           }
         }
 
+        <app-heart-rate-fields
+          [maxHr]="vm.draft.maxHr"
+          [lthr]="vm.draft.lthr"
+          [restingHr]="vm.draft.restingHr"
+          (valueChange)="set($event.key, $event.value)"
+        />
+
         @if (vm.customSystems.length) {
           <div class="custom">
             <h2 class="custom-title">{{ 'THRESHOLDS.CUSTOM_TITLE' | translate }}</h2>
@@ -176,5 +183,7 @@
 
       <app-zones-panel [values]="vm.zoneValues" [systems]="vm.systems" [sport]="vm.sport" />
     </div>
+
+    <app-threshold-history [sport]="vm.sport" />
   }
 </div>

@@ -122,8 +122,9 @@ export class AppComponent {
         filter((u) => u !== null),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe(() => {
+      .subscribe((user) => {
         this.notificationService.requestPermissionAndRegisterToken();
+        this.notificationService.syncTimeZone(user.id);
       });
   }
 }

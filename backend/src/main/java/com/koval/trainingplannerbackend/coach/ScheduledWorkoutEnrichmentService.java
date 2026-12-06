@@ -207,7 +207,8 @@ public class ScheduledWorkoutEnrichmentService {
                 pOpt.map(PlanWeekInfo::planId).orElse(null),
                 pOpt.map(PlanWeekInfo::planTitle).orElse(null),
                 pOpt.map(PlanWeekInfo::weekNumber).orElse(null),
-                pOpt.map(PlanWeekInfo::weekLabel).orElse(null));
+                pOpt.map(PlanWeekInfo::weekLabel).orElse(null),
+                tOpt.map(Training::getEstimatedDistance).orElse(null));
     }
 
     /** Lightweight holder for plan context associated with a scheduled workout. */

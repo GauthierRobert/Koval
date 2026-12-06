@@ -1,6 +1,7 @@
 package com.koval.trainingplannerbackend.integration.strava;
 
 import com.koval.trainingplannerbackend.auth.SecurityUtils;
+import com.koval.trainingplannerbackend.integration.activity.SyncResult;
 import com.koval.trainingplannerbackend.training.history.CompletedSession;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -23,7 +24,7 @@ public class StravaIntegrationController {
     }
 
     @PostMapping("/import-history")
-    public StravaActivitySyncService.SyncResult importHistory(
+    public SyncResult importHistory(
             @RequestParam(value = "days", required = false, defaultValue = "30") int days) {
         return syncService.importHistory(SecurityUtils.getCurrentUserId(), days);
     }

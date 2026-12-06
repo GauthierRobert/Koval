@@ -58,6 +58,16 @@ public class NotificationController {
         return ResponseEntity.ok(notificationService.updatePreferences(userId, prefs));
     }
 
+    record TimeZoneRequest(String timeZone) {}
+
+    /** The browser reports its IANA zone so daily reminders are sent at the user's local morning. */
+    @PutMapping("/time-zone")
+    public ResponseEntity<Void> updateTimeZone(@RequestBody TimeZoneRequest request) {
+        String userId = SecurityUtils.getCurrentUserId();
+        notificationService.updateTimeZone(userId, request.timeZone());
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/test")
     public ResponseEntity<Void> sendTestNotification() {
         if (env.matchesProfiles("prod")) {

@@ -18,6 +18,8 @@ import {
 } from '../analytics/power-page/power-profile.utils';
 import { CpTestComponent } from './cp-test/cp-test.component';
 import { ThresholdFieldComponent } from './threshold-field/threshold-field.component';
+import { HeartRateFieldsComponent } from './heart-rate-fields/heart-rate-fields.component';
+import { ThresholdHistoryComponent } from './threshold-history/threshold-history.component';
 import {
   draftFromUser,
   isDirty,
@@ -55,6 +57,8 @@ const RACE_PACES: { key: ThresholdKey; label: string }[] = [
     ZonesPanelComponent,
     ThresholdFieldComponent,
     CpTestComponent,
+    HeartRateFieldsComponent,
+    ThresholdHistoryComponent,
   ],
   templateUrl: './thresholds-page.component.html',
   styleUrl: './thresholds-page.component.css',

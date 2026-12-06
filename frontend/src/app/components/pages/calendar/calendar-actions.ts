@@ -8,11 +8,16 @@ import { CalendarEntry } from './calendar.utils';
 export type CalendarAction =
   | { type: 'open'; entry: CalendarEntry }
   | { type: 'add'; dateKey: string }
-  | { type: 'complete' | 'skip' | 'delete' | 'reschedule'; workout: ScheduledWorkout }
-  | { type: 'move'; workout: ScheduledWorkout; dateKey: string }
+  | { type: 'complete' | 'skip' | 'delete' | 'reschedule' | 'copy'; workout: ScheduledWorkout }
+  | { type: 'move' | 'duplicate'; workout: ScheduledWorkout; dateKey: string }
   | { type: 'link-plan' | 'link-club'; session: SavedSession }
   | { type: 'join' | 'leave'; clubSession: CalendarClubSession }
   | { type: 'focus-day'; dateKey: string };
+
+/** Alt (Option on macOS) or Ctrl held while dragging copies the workout instead of moving it. */
+export function isCopyGesture(event: { altKey: boolean; ctrlKey: boolean }): boolean {
+  return event.altKey || event.ctrlKey;
+}
 
 /**
  * Drag-and-drop state shared by the cards and the day cells of one calendar page: the workout
@@ -31,7 +36,7 @@ export class CalendarDragState {
     const workout = this.dragged();
     if (!workout) return;
     event.preventDefault();
-    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+    if (event.dataTransfer) event.dataTransfer.dropEffect = isCopyGesture(event) ? 'copy' : 'move';
     this.overKey.set(dateKey);
   }
 
@@ -39,12 +44,17 @@ export class CalendarDragState {
     if (this.overKey() === dateKey) this.overKey.set(null);
   }
 
-  /** Ends the drag; returns the move to make, or null when dropped where it already was. */
+  /**
+   * Ends the drag; returns the move (or, with Alt/Ctrl held, the copy) to make, or null when
+   * moved onto the day it already was on.
+   */
   drop(dateKey: string, event: DragEvent): CalendarAction | null {
     event.preventDefault();
     const workout = this.dragged();
     this.end();
-    if (!workout || workout.scheduledDate === dateKey) return null;
+    if (!workout) return null;
+    if (isCopyGesture(event)) return { type: 'duplicate', workout, dateKey };
+    if (workout.scheduledDate === dateKey) return null;
     return { type: 'move', workout, dateKey };
   }
 

@@ -19,6 +19,14 @@ import {
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '../../../../services/auth.service';
 import { GameAudio } from './audio/game-audio';
+import {
+  loadCookieTotal,
+  newlyUnlocked,
+  nextOutfit,
+  OutfitId,
+  saveCookieTotal,
+  unlockedOutfits,
+} from './engine/cookie-jar';
 import { GameNarrator } from './engine/game-narrator';
 import { GameSession, HudSnapshot, SessionTick } from './engine/game-session';
 import { loadPreferences, savePreferences } from './game-preferences';
@@ -38,6 +46,12 @@ import { WorkoutStripComponent } from './ui/workout-strip/workout-strip.componen
 
 type Phase = 'picking' | 'loading' | 'racing';
 const HUD_INTERVAL_S = 0.1;
+/** Longest gap between two frames that still counts as riding time. */
+const MAX_FRAME_GAP_S = 1;
+/** Longest animation step per frame (camera smoothing stays stable). */
+const MAX_RENDER_STEP_S = 0.5;
+/** Frame interval while the workout is paused. */
+const PAUSED_FRAME_S = 0.2;
 
 /**
  * "Ride with grandma": a 3D ride on hardcoded routes, driven by the home-trainer's live power.
@@ -93,6 +107,9 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
   heading = 0;
   readonly narrator = new GameNarrator();
   readonly view = new SceneHost(() => this.cdr.markForCheck());
+  /** Lifetime cookies (all rides), and the outfits they unlocked for grandma. */
+  jarTotal = loadCookieTotal();
+  outfits: OutfitId[] = unlockedOutfits(this.jarTotal);
 
   private session?: GameSession;
   private readonly audio = new GameAudio();
@@ -101,6 +118,7 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
   private hudTimer = 0;
   private destroyed = false;
   private wasBoosting = false;
+  private sinceRender = 0;
 
   constructor() {
     this.audio.muted = this.prefs.muted;
@@ -182,6 +200,8 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
 
   async setQuality(pref: QualityPreference): Promise<void> {
     this.prefs.quality = pref;
+    // Choosing Auto again gives the device a fresh chance at its detected tier.
+    delete this.prefs.autoLevel;
     savePreferences(this.prefs);
     if (this.phase === 'racing') await this.buildScene();
   }
@@ -196,6 +216,13 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
     void this.buildScene();
   }
 
+  /** The device struggled: rebuild a tier lower and remember it for the next ride. */
+  private lowerQuality(level: QualityLevel): void {
+    this.prefs.autoLevel = level;
+    savePreferences(this.prefs);
+    void this.buildScene(level);
+  }
+
   private async buildScene(level?: QualityLevel): Promise<void> {
     const stage = this.stageRef?.nativeElement;
     if (!stage || !this.session) return;
@@ -206,6 +233,8 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
       this.prefs.quality,
       this.prefs.camera,
       level,
+      this.prefs.autoLevel,
+      this.outfits,
     );
   }
 
@@ -217,21 +246,39 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   private loop = (now: number): void => {
-    const dt = Math.min(0.1, Math.max(0, (now - this.lastFrame) / 1000));
+    // Real elapsed time drives the ride (a slow machine must not ride slower); a long gap
+    // (tab in the background, debugger) is capped so nobody teleports down the road.
+    const elapsed = Math.min(MAX_FRAME_GAP_S, Math.max(0, (now - this.lastFrame) / 1000));
     this.lastFrame = now;
     const session = this.session;
     if (!session) return;
 
-    const tick = session.step(dt, {
+    const tick = session.advance(elapsed, {
       powerW: this.currentPower,
       targetW: this.targetPower,
       paused: this.paused,
     });
     this.react(tick, session);
-    const lower = this.view.render(dt, tick, this.prefs.quality);
-    if (lower) this.ngZone.run(() => void this.buildScene(lower));
+    // Paused: the world stands still, so a few frames a second spare the laptop's battery.
+    this.sinceRender += elapsed;
+    if (!this.paused || this.sinceRender >= PAUSED_FRAME_S) {
+      // Animation and camera follow the same real time as the ride, or the camera would
+      // fall behind the riders on a machine drawing only a few frames a second.
+      const lower = this.view.render(
+        Math.min(MAX_RENDER_STEP_S, this.sinceRender),
+        {
+          ...tick,
+          cadence: this.cadence,
+          effort: this.targetPower > 0 ? this.currentPower / this.targetPower : 1,
+        },
+        this.prefs.quality,
+        !this.paused,
+      );
+      this.sinceRender = 0;
+      if (lower) this.ngZone.run(() => this.lowerQuality(lower));
+    }
     this.positionBubble();
-    this.hudTimer += dt;
+    this.hudTimer += elapsed;
     if (this.hudTimer >= HUD_INTERVAL_S) {
       this.hudTimer = 0;
       this.refreshHud();
@@ -242,6 +289,7 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
   /** Sounds, quotes and toasts for what just happened in the race. */
   private react(tick: SessionTick, session: GameSession): void {
     const t = tick.race.rideSeconds;
+    this.playGames(tick, t);
     if (tick.race.justRegrouped) {
       this.audio.bell();
       this.narrator.regrouped(t);
@@ -258,6 +306,41 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
     if (boosting && !this.wasBoosting) this.audio.rocket();
     this.wasBoosting = boosting;
     this.narrator.update(t, tick.race.mood, session.track.gradientAt(tick.race.riderDist));
+  }
+
+  /** Grandma's attacks and the cookies: sounds, quotes, the jar and unlocked outfits. */
+  private playGames(tick: SessionTick, t: number): void {
+    const play = tick.play;
+    if (play.attackStarted) {
+      this.audio.attack();
+      this.narrator.attackStarted(t);
+    }
+    if (play.attackCaught) {
+      this.audio.fanfare();
+      this.narrator.attackCaught(t);
+    }
+    if (play.attackEscaped) this.narrator.attackEscaped(t);
+    if (play.cookiesSnatched > 0) this.narrator.cookieSnatched(t);
+    if (play.cookiesCollected > 0) {
+      if (!play.attackCaught) this.audio.cookie();
+      const before = this.jarTotal;
+      this.jarTotal += play.cookiesCollected;
+      saveCookieTotal(this.jarTotal);
+      const unlocked = newlyUnlocked(before, this.jarTotal);
+      if (unlocked.length) {
+        this.outfits = unlockedOutfits(this.jarTotal);
+        this.view.setOutfits(this.outfits);
+        const last = unlocked[unlocked.length - 1];
+        this.audio.fanfare();
+        this.narrator.outfitUnlocked(last.icon, outfitToastKey(last.id), t);
+      }
+    }
+  }
+
+  /** Cookies still needed for grandma's next outfit (null when she has them all). */
+  get cookiesToNextOutfit(): number | null {
+    const next = nextOutfit(this.jarTotal);
+    return next ? next.cookies - this.jarTotal : null;
   }
 
   private refreshHud(): void {
@@ -284,4 +367,8 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
     el.style.visibility = 'visible';
     el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, calc(-100% - 8px))`;
   }
+}
+
+function outfitToastKey(id: OutfitId): string {
+  return 'GRANDMA_GAME.TOAST_OUTFIT_' + id.replace(/[A-Z]/g, (c) => '_' + c).toUpperCase();
 }

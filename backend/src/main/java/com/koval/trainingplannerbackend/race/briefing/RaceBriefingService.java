@@ -64,10 +64,11 @@ public class RaceBriefingService {
                 .findFirst()
                 .orElse(null);
 
-        WeatherForecast weather = start == null
-                ? null
-                : weatherClient.fetchRaceDayForecast(start.lat(), start.lon(), race.getScheduledDate())
-                        .orElse(null);
+        // No GPX yet: the race's own start location still gives a race-day forecast.
+        Double lat = start != null ? Double.valueOf(start.lat()) : race.getLatitude();
+        Double lon = start != null ? Double.valueOf(start.lon()) : race.getLongitude();
+        WeatherForecast weather = weatherClient.fetchRaceDayForecast(lat, lon, race.getScheduledDate())
+                .orElse(null);
 
         return new RaceBriefingResponse(
                 toHeader(race),

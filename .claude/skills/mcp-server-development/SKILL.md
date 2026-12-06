@@ -214,17 +214,14 @@ public ToolCallbackProvider mcpTools(McpTrainingTools training, ...) {
 
 No API key or headers needed — Claude Desktop handles OAuth automatically via the discovery endpoint.
 
-## Markdown Rendering Tools
+## Return Format, Annotations and Observability
 
-Most MCP adapters return JSON records. The exception is **`McpAnalyticsTools`**, which returns ready-to-paste markdown (bar charts, sparklines, tables, week grids) so end-user skills don't have to format anything.
+All MCP adapters return lean JSON summary records (there is no markdown-rendering adapter). Keep formatting to the client.
 
-**Convention:**
-- Adapter lives at `mcp/McpAnalyticsTools.java`, all tools return `String`
-- Pure-Java rendering helpers live in `mcp/render/MarkdownChartRenderer.java` (no Spring deps, static methods, unicode block chars `█▉▊▋▌▍▎▏` for bars and `▁▂▃▄▅▆▇█` for sparklines)
-- Each render tool delegates to an existing analytics service (`PowerCurveService`, `AnalyticsService`, `SessionService`, `ScheduledWorkoutService`) for data and only adds formatting
-- **Zero new business logic** in the renderer or the adapter
-
-When adding a new "report"-style tool, follow this split: data lives in the service, formatting lives in `MarkdownChartRenderer`, and the adapter is the thin glue. Do not put rendering logic in any other `Mcp*Tools` adapter — those stay pure JSON.
+- `McpServerConfig.mcpTools` exposes `SyncToolSpecification`s; every tool gets read-only / destructive / idempotent / open-world hints from its verb via `McpToolAnnotationsPolicy`. A new verb prefix needs a rule there, or `McpToolDescriptionsTest` fails.
+- `McpToolDescriptionsTest` also fails when a description names a camelCase tool or parameter that doesn't exist, or is shorter than 40 characters: reference tools by their exact registered name.
+- `ObservedToolCallback` wraps every tool: it logs name, user id, outcome and latency (never arguments or results) and applies the per-user limit `mcp.rate-limit.calls-per-minute`. Don't add logging or rate limiting inside adapters.
+- New adapters must be added to `McpServerConfig`, `config/NativeImageHints` and the adapter list in `McpOptionalParamsSchemaTest`.
 
 ## Anti-Patterns
 

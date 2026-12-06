@@ -17,6 +17,7 @@ import { ZoneService } from '../../../services/zone.service';
 import { ZoneClassificationService } from '../../../services/zone-classification.service';
 import { AuthService } from '../../../services/auth.service';
 import { SportType, Zone, ZoneReferenceType, ZoneSystem } from '../../../services/zone';
+import { defaultHeartRateZones, isHeartRateReference } from './heart-rate-zones';
 import { SportIconComponent } from '../../shared/sport-icon/sport-icon.component';
 import { CreateWithAiModalComponent } from '../../shared/create-with-ai-modal/create-with-ai-modal.component';
 import { ActionResult } from '../../../services/ai-action.service';
@@ -74,6 +75,13 @@ export class ZoneManagerComponent implements OnInit {
   sportTypes: SportType[] = ['CYCLING', 'RUNNING', 'SWIMMING'];
 
   get referenceTypesBySport(): Record<SportType, { value: ZoneReferenceType; label: string }[]> {
+    const heartRate: { value: ZoneReferenceType; label: string }[] = [
+      {
+        value: 'THRESHOLD_HR',
+        label: this.translate.instant('ZONE_MANAGER.REF_THRESHOLD_HR_LABEL'),
+      },
+      { value: 'MAX_HR', label: this.translate.instant('ZONE_MANAGER.REF_MAX_HR_LABEL') },
+    ];
     return {
       CYCLING: [
         { value: 'FTP', label: this.translate.instant('ZONE_MANAGER.REF_FTP_LABEL') },
@@ -81,6 +89,7 @@ export class ZoneManagerComponent implements OnInit {
           value: 'VO2MAX_POWER',
           label: this.translate.instant('ZONE_MANAGER.REF_VO2MAX_POWER_LABEL'),
         },
+        ...heartRate,
         { value: 'CUSTOM', label: this.translate.instant('ZONE_MANAGER.REF_CUSTOM_LABEL') },
       ],
       RUNNING: [
@@ -102,10 +111,12 @@ export class ZoneManagerComponent implements OnInit {
           value: 'PACE_MARATHON',
           label: this.translate.instant('ZONE_MANAGER.REF_PACE_MARATHON_LABEL'),
         },
+        ...heartRate,
         { value: 'CUSTOM', label: this.translate.instant('ZONE_MANAGER.REF_CUSTOM_LABEL') },
       ],
       SWIMMING: [
         { value: 'CSS', label: this.translate.instant('ZONE_MANAGER.REF_CSS_LABEL') },
+        ...heartRate,
         { value: 'CUSTOM', label: this.translate.instant('ZONE_MANAGER.REF_CUSTOM_LABEL') },
       ],
     };
@@ -162,6 +173,18 @@ export class ZoneManagerComponent implements OnInit {
   get availableReferenceTypes(): { value: ZoneReferenceType; label: string }[] {
     if (!this.editingSystem) return [];
     return this.referenceTypesBySport[this.editingSystem.sportType] || [];
+  }
+
+  /** Switching between a heart-rate reference and a power/pace one loads matching default zones. */
+  onReferenceTypeChange(type: ZoneReferenceType): void {
+    const sys = this.editingSystem;
+    if (!sys) return;
+    const crossesKind = isHeartRateReference(sys.referenceType) !== isHeartRateReference(type);
+    sys.referenceType = type;
+    if (!crossesKind) return;
+    sys.zones = isHeartRateReference(type)
+      ? defaultHeartRateZones(sys.sportType, type)
+      : this.defaultZonesBySport[sys.sportType].map((z) => ({ ...z }));
   }
 
   setSportFilter(sport: SportType | null) {
@@ -325,6 +348,9 @@ export class ZoneManagerComponent implements OnInit {
         return this.translate.instant('ZONE_MANAGER.UNIT_MIN_PER_KM');
       case 'CSS':
         return this.translate.instant('ZONE_MANAGER.UNIT_MIN_PER_100M');
+      case 'THRESHOLD_HR':
+      case 'MAX_HR':
+        return this.translate.instant('ZONE_MANAGER.UNIT_BPM');
       default:
         return '';
     }

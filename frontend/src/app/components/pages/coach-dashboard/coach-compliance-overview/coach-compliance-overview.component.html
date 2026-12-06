@@ -1,0 +1,139 @@
+@if (view$ | async; as view) {
+  <section class="compliance glass" data-testid="compliance-overview">
+    <header class="compliance-head">
+      <div class="compliance-title">
+        <h2>{{ 'COACH_COMPLIANCE.TITLE' | translate }}</h2>
+        <span class="compliance-subtitle">{{ 'COACH_COMPLIANCE.SUBTITLE' | translate }}</span>
+      </div>
+      <div class="week-nav">
+        <button
+          type="button"
+          class="week-nav-btn"
+          data-testid="compliance-week-prev"
+          [attr.aria-label]="'COACH_COMPLIANCE.PREV_WEEK' | translate"
+          (click)="navigate(-1)"
+        >
+          ‹
+        </button>
+        <span class="week-label" data-testid="compliance-week-label">
+          {{ view.weekStart | date: 'MMM d' }} – {{ view.weekEnd | date: 'MMM d' }}
+        </span>
+        <button
+          type="button"
+          class="week-nav-btn"
+          data-testid="compliance-week-next"
+          [attr.aria-label]="'COACH_COMPLIANCE.NEXT_WEEK' | translate"
+          (click)="navigate(1)"
+        >
+          ›
+        </button>
+        @if (!isThisWeek(view.weekStart)) {
+          <button type="button" class="btn-ghost-neutral small" (click)="goToThisWeek()">
+            {{ 'COACH_COMPLIANCE.THIS_WEEK' | translate }}
+          </button>
+        }
+      </div>
+    </header>
+
+    <div class="compliance-totals">
+      <div class="total">
+        <span class="stat-value" [attr.data-tone]="tone(view.totals.compliancePercent)">
+          {{
+            view.totals.compliancePercent !== null && view.totals.compliancePercent !== undefined
+              ? view.totals.compliancePercent + '%'
+              : '–'
+          }}
+        </span>
+        <span class="stat-label">{{ 'COACH_COMPLIANCE.ROSTER_COMPLIANCE' | translate }}</span>
+      </div>
+      <div class="total">
+        <span class="stat-value">{{ view.totals.completed }}/{{ view.totals.planned }}</span>
+        <span class="stat-label">{{ 'COACH_COMPLIANCE.COMPLETED' | translate }}</span>
+      </div>
+      <div class="total">
+        <span class="stat-value">{{ view.totals.missed }}</span>
+        <span class="stat-label">{{ 'COACH_COMPLIANCE.MISSED' | translate }}</span>
+      </div>
+      <div class="total">
+        <span class="stat-value">{{ view.totals.skipped }}</span>
+        <span class="stat-label">{{ 'COACH_COMPLIANCE.SKIPPED' | translate }}</span>
+      </div>
+    </div>
+
+    <div class="table-scroll-wrapper">
+      <table class="compliance-table">
+        <thead>
+          <tr>
+            <th scope="col">{{ 'COACH_COMPLIANCE.COL_ATHLETE' | translate }}</th>
+            <th scope="col">{{ 'COACH_COMPLIANCE.COL_PLANNED' | translate }}</th>
+            <th scope="col">{{ 'COACH_COMPLIANCE.COL_DONE' | translate }}</th>
+            <th scope="col">{{ 'COACH_COMPLIANCE.COL_SKIPPED' | translate }}</th>
+            <th scope="col">{{ 'COACH_COMPLIANCE.COL_MISSED' | translate }}</th>
+            <th scope="col">{{ 'COACH_COMPLIANCE.COL_COMPLIANCE' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (view.loading) {
+            @for (r of [0, 1, 2]; track r) {
+              <tr aria-hidden="true">
+                @for (c of [0, 1, 2, 3, 4, 5]; track c) {
+                  <td><span class="skeleton skeleton-cell skeleton-cell--sm"></span></td>
+                }
+              </tr>
+            }
+          } @else {
+            @for (row of view.rows; track row.athleteId) {
+              <tr
+                class="compliance-row"
+                data-testid="compliance-row"
+                tabindex="0"
+                (click)="selectAthlete.emit(row.athleteId)"
+                (keydown.enter)="selectAthlete.emit(row.athleteId)"
+              >
+                <td class="c-athlete">{{ row.displayName || row.athleteId }}</td>
+                <td>
+                  <span class="c-main">{{ row.planned }}</span>
+                  @if (row.planned > 0) {
+                    <span class="c-sub"
+                      >{{ hours(row.plannedDurationSeconds) }} · {{ row.plannedTss }} TSS</span
+                    >
+                  }
+                </td>
+                <td>
+                  <span class="c-main">{{ row.completed }}</span>
+                  @if (row.completed > 0) {
+                    <span class="c-sub">{{ row.completedTss }} TSS</span>
+                  }
+                </td>
+                <td>{{ row.skipped }}</td>
+                <td [class.c-missed]="row.missed > 0">{{ row.missed }}</td>
+                <td>
+                  <span
+                    class="c-pill"
+                    data-testid="compliance-percent"
+                    [attr.data-tone]="tone(row.compliancePercent)"
+                  >
+                    {{
+                      row.compliancePercent !== null && row.compliancePercent !== undefined
+                        ? row.compliancePercent + '%'
+                        : ('COACH_COMPLIANCE.NOTHING_DUE' | translate)
+                    }}
+                  </span>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6">
+                  <div class="empty-state">
+                    <span aria-hidden="true">📅</span>
+                    <span>{{ 'COACH_COMPLIANCE.EMPTY' | translate }}</span>
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+}

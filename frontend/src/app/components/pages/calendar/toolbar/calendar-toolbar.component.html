@@ -91,6 +91,18 @@
       </button>
     </div>
 
+    <button
+      type="button"
+      class="ctrl ctrl--export"
+      (click)="exportIcs.emit()"
+      [title]="'CALENDAR.EXPORT_ICS_TITLE' | translate"
+      [attr.aria-label]="'CALENDAR.EXPORT_ICS_TITLE' | translate"
+      data-testid="export-ics-btn"
+    >
+      <svg appIcon="download" width="15" height="15" aria-hidden="true"></svg>
+      <span class="ctrl-label">{{ 'CALENDAR.EXPORT_ICS' | translate }}</span>
+    </button>
+
     <div class="filter-wrap">
       <button
         type="button"

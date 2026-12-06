@@ -1,0 +1,521 @@
+openapi: 3.1.0
+info:
+  title: Training Planner - Analytics API
+  version: 1.0.0
+  description: >-
+    Cross-session analytics for the caller: the metric explorer (every session with every metric)
+    and the charts the athlete keeps from it, the weekly training intensity distribution, and how
+    power changes over time (critical power history, durability). Ride metrics come from a profile
+    computed in the background from each ride's FIT file; `pendingRides` says how many are still
+    being computed (poll again to get them).
+
+servers:
+  - url: http://localhost:8080
+
+security:
+  - bearerAuth: []
+
+paths:
+  /api/analytics/explorer/sessions:
+    get:
+      operationId: getExplorerSessions
+      summary: Every session of a range with every explorer metric it has, oldest first
+      parameters:
+        - $ref: "#/components/parameters/From"
+        - $ref: "#/components/parameters/To"
+      responses:
+        "200":
+          description: The sessions and the metric keys the explorer knows
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExplorerResponse"
+        "400":
+          description: from is after to (INVALID_DATE_RANGE) or the range spans more than 1100 days (DATE_RANGE_TOO_LONG)
+        "429":
+          description: Too many analytics reads (300 per 10 minutes)
+
+  /api/analytics/explorer/charts:
+    get:
+      operationId: listSavedCharts
+      summary: The explorer charts the caller kept, oldest first
+      responses:
+        "200":
+          description: Saved charts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SavedChartResponse"
+    post:
+      operationId: saveChart
+      summary: Keep an explorer chart
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SavedChartRequest"
+      responses:
+        "201":
+          description: The saved chart
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SavedChartResponse"
+        "400":
+          description: >-
+            Invalid body, unknown metric (UNKNOWN_METRIC), unknown sport (INVALID_SPORT) or already
+            30 charts (TOO_MANY_SAVED_CHARTS)
+
+  /api/analytics/explorer/charts/{chartId}:
+    delete:
+      operationId: deleteSavedChart
+      summary: Delete one of the caller's saved charts
+      parameters:
+        - name: chartId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: No such chart among the caller's
+
+  /api/analytics/intensity-distribution:
+    get:
+      operationId: getIntensityDistribution
+      summary: Weekly time in three intensity zones, on ride power or on heart rate
+      description: >-
+        POWER counts ride time against the FTP valid on each ride's date: Z1 below 75 %, Z2 from 75
+        to 100 %, Z3 above. HEART_RATE counts ride and run time against the LTHR valid on the date:
+        Z1 below 89 %, Z2 from 89 to 100 %, Z3 above. Each week is named after the model its shares
+        fit (Treff et al., 2019).
+      parameters:
+        - $ref: "#/components/parameters/From"
+        - $ref: "#/components/parameters/To"
+        - name: basis
+          in: query
+          schema:
+            type: string
+            enum: [POWER, HEART_RATE]
+            default: POWER
+      responses:
+        "200":
+          description: The range total and one entry per week with data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IntensityDistributionResponse"
+        "400":
+          description: INVALID_DATE_RANGE or DATE_RANGE_TOO_LONG
+        "429":
+          description: Too many analytics reads
+
+  /api/analytics/power/critical-power:
+    get:
+      operationId: getCriticalPowerHistory
+      summary: Critical power and W′ at the end of each month of a range
+      description: >-
+        Each point fits CP and W′ on the best 5, 10 and 20 minute efforts of the 90 days up to the
+        month's end (or the range's end), as on the power page.
+      parameters:
+        - $ref: "#/components/parameters/From"
+        - $ref: "#/components/parameters/To"
+      responses:
+        "200":
+          description: One point per month, oldest first
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CriticalPowerHistoryResponse"
+        "400":
+          description: INVALID_DATE_RANGE or DATE_RANGE_TOO_LONG
+        "429":
+          description: Too many analytics reads
+
+  /api/analytics/power/durability:
+    get:
+      operationId: getDurability
+      summary: Best 5 and 20 minute power fresh and after 1000, 2000 and 3000 kJ of work
+      parameters:
+        - $ref: "#/components/parameters/From"
+        - $ref: "#/components/parameters/To"
+      responses:
+        "200":
+          description: The range's levels and the same per month
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DurabilityResponse"
+        "400":
+          description: INVALID_DATE_RANGE or DATE_RANGE_TOO_LONG
+        "429":
+          description: Too many analytics reads
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    From:
+      name: from
+      in: query
+      required: true
+      schema:
+        type: string
+        format: date
+    To:
+      name: to
+      in: query
+      required: true
+      schema:
+        type: string
+        format: date
+
+  schemas:
+    ExplorerResponse:
+      type: object
+      required: [from, to, metrics, sessions, pendingRides]
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        metrics:
+          type: array
+          description: Metric keys the explorer knows, in display order
+          items:
+            $ref: "#/components/schemas/ExplorerMetricKey"
+        sessions:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExplorerSession"
+        pendingRides:
+          type: integer
+          minimum: 0
+          description: Rides whose profile is still being computed; their ride metrics will follow
+
+    ExplorerSession:
+      type: object
+      required: [sessionId, completedAt, sport, race, metrics]
+      properties:
+        sessionId:
+          type: string
+        completedAt:
+          type: string
+          format: date-time
+        sport:
+          type: string
+          enum: [CYCLING, RUNNING, SWIMMING, BRICK]
+        title:
+          type: string
+          nullable: true
+        race:
+          type: boolean
+          description: The athlete classified the session as a race effort
+        metrics:
+          type: object
+          description: >-
+            Metric key → value, only the metrics the session has. Units: duration seconds (moving
+            time), distance meters, avgSpeed m/s, power watts, heart rate bpm, workKj kJ,
+            efficiencyFactor W/bpm, runEfficiency m/min per bpm, decoupling %, durability1000 and
+            durability2000 % of the ride's fresh best 5 min, paceVariability 0–1, climbPerKm m/km.
+          additionalProperties:
+            type: number
+            format: double
+
+    ExplorerMetricKey:
+      type: string
+      enum:
+        - duration
+        - distance
+        - tss
+        - intensityFactor
+        - avgHeartRate
+        - maxHeartRate
+        - avgPower
+        - normalizedPower
+        - avgCadence
+        - avgSpeed
+        - rpe
+        - decoupling
+        - workKj
+        - variabilityIndex
+        - efficiencyFactor
+        - best5min
+        - best20min
+        - best60min
+        - durability1000
+        - durability2000
+        - runEfficiency
+        - paceVariability
+        - climbPerKm
+
+    ExplorerChartType:
+      type: string
+      enum: [TREND, SCATTER, DISTRIBUTION]
+
+    RaceFilter:
+      type: string
+      enum: [ALL, RACES_ONLY, WITHOUT_RACES]
+
+    SavedChartRequest:
+      type: object
+      required: [name, chartType, metric, rangeDays]
+      properties:
+        name:
+          type: string
+          maxLength: 80
+        chartType:
+          $ref: "#/components/schemas/ExplorerChartType"
+        metric:
+          $ref: "#/components/schemas/ExplorerMetricKey"
+        xMetric:
+          description: X axis of a SCATTER (required then); ignored for other types
+          allOf:
+            - $ref: "#/components/schemas/ExplorerMetricKey"
+        sports:
+          type: array
+          maxItems: 4
+          description: Sports kept; empty keeps every sport
+          items:
+            type: string
+            enum: [CYCLING, RUNNING, SWIMMING, BRICK]
+        rangeDays:
+          type: integer
+          minimum: 7
+          maximum: 1100
+          description: How many days back from today the chart reads
+        raceFilter:
+          $ref: "#/components/schemas/RaceFilter"
+
+    SavedChartResponse:
+      type: object
+      required: [id, name, chartType, metric, sports, rangeDays, raceFilter, createdAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        chartType:
+          $ref: "#/components/schemas/ExplorerChartType"
+        metric:
+          $ref: "#/components/schemas/ExplorerMetricKey"
+        xMetric:
+          type: string
+          nullable: true
+        sports:
+          type: array
+          items:
+            type: string
+        rangeDays:
+          type: integer
+        raceFilter:
+          $ref: "#/components/schemas/RaceFilter"
+        createdAt:
+          type: string
+          format: date-time
+
+    IntensityModel:
+      type: string
+      enum: [POLARIZED, PYRAMIDAL, THRESHOLD, HIGH_INTENSITY]
+
+    IntensityZones:
+      type: object
+      required: [z1Seconds, z2Seconds, z3Seconds, sessions]
+      properties:
+        weekStart:
+          type: string
+          format: date
+          nullable: true
+          description: Monday of the week; null for the range total
+        z1Seconds:
+          type: integer
+          format: int64
+          minimum: 0
+        z2Seconds:
+          type: integer
+          format: int64
+          minimum: 0
+        z3Seconds:
+          type: integer
+          format: int64
+          minimum: 0
+        sessions:
+          type: integer
+        model:
+          nullable: true
+          description: Null under one hour of data or when the shares fit no model
+          allOf:
+            - $ref: "#/components/schemas/IntensityModel"
+        polarizationIndex:
+          type: number
+          format: double
+          nullable: true
+          description: log10(Z1/Z2 × Z3 × 100) on time shares (Z2 counts as 1 % when empty)
+
+    IntensityDistributionResponse:
+      type: object
+      required: [from, to, basis, lowerBoundPct, upperBoundPct, total, weeks, sessionsWithoutData,
+                 sessionsWithoutThreshold, pendingRides]
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        basis:
+          type: string
+          enum: [POWER, HEART_RATE]
+        lowerBoundPct:
+          type: integer
+          description: Z1/Z2 boundary, % of FTP or LTHR
+        upperBoundPct:
+          type: integer
+          description: Z2/Z3 boundary, % of FTP or LTHR
+        total:
+          $ref: "#/components/schemas/IntensityZones"
+        weeks:
+          type: array
+          items:
+            $ref: "#/components/schemas/IntensityZones"
+        sessionsWithoutData:
+          type: integer
+          description: Sessions of a counted sport without a usable power / heart-rate stream
+        sessionsWithoutThreshold:
+          type: integer
+          description: Sessions skipped because no FTP / LTHR was set on their date
+        pendingRides:
+          type: integer
+
+    CriticalPowerPoint:
+      type: object
+      required: [month, windowStart, windowEnd, rides]
+      properties:
+        month:
+          type: string
+          description: YYYY-MM
+        windowStart:
+          type: string
+          format: date
+        windowEnd:
+          type: string
+          format: date
+        cp:
+          type: integer
+          nullable: true
+          description: Critical power (W); null when the window lacks 5–20 min efforts
+        wPrimeKj:
+          type: number
+          format: double
+          nullable: true
+        best5min:
+          type: number
+          format: double
+          nullable: true
+        best10min:
+          type: number
+          format: double
+          nullable: true
+        best20min:
+          type: number
+          format: double
+          nullable: true
+        ftp:
+          type: integer
+          nullable: true
+          description: FTP saved on windowEnd, for comparison
+        rides:
+          type: integer
+          description: Rides with a power curve in the window
+
+    CriticalPowerHistoryResponse:
+      type: object
+      required: [from, to, windowDays, months, pendingRides]
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        windowDays:
+          type: integer
+        months:
+          type: array
+          items:
+            $ref: "#/components/schemas/CriticalPowerPoint"
+        pendingRides:
+          type: integer
+          description: Rides whose power curve is still being computed
+
+    DurabilityLevel:
+      type: object
+      required: [afterKj, rides]
+      properties:
+        afterKj:
+          type: integer
+          enum: [0, 1000, 2000, 3000]
+        best5min:
+          type: number
+          format: double
+          nullable: true
+        best20min:
+          type: number
+          format: double
+          nullable: true
+        rides:
+          type: integer
+          description: Rides that reached that much work
+        drop5Pct:
+          type: number
+          format: double
+          nullable: true
+          description: How much lower best5min is than the fresh one, %; null for the fresh level
+        drop20Pct:
+          type: number
+          format: double
+          nullable: true
+
+    DurabilityMonth:
+      type: object
+      required: [month, levels]
+      properties:
+        month:
+          type: string
+          description: YYYY-MM
+        levels:
+          type: array
+          items:
+            $ref: "#/components/schemas/DurabilityLevel"
+
+    DurabilityResponse:
+      type: object
+      required: [from, to, levels, months, pendingRides]
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        levels:
+          type: array
+          items:
+            $ref: "#/components/schemas/DurabilityLevel"
+        months:
+          type: array
+          items:
+            $ref: "#/components/schemas/DurabilityMonth"
+        pendingRides:
+          type: integer

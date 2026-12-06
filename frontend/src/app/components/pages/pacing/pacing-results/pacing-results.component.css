@@ -137,3 +137,25 @@ h2 {
     height: 300px;
   }
 }
+
+/* Printable plan: identity, key numbers, profile and the section table; no map or controls. */
+@media print {
+  :host {
+    max-width: none;
+  }
+
+  .panel {
+    background: none;
+    break-inside: avoid;
+  }
+
+  .map-panel,
+  .segmented,
+  .hint {
+    display: none !important;
+  }
+
+  .split {
+    display: block;
+  }
+}

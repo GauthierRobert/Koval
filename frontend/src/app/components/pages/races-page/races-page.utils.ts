@@ -1,4 +1,4 @@
-import { DistanceCategory, PageResponse, Race } from '../../../services/race.service';
+import { DistanceCategory, PageResponse, Race, RaceMapPin } from '../../../services/race.service';
 
 /** Returns a new page with the race replaced in-place; same reference if not found. */
 export function replaceRaceInPage(page: PageResponse<Race>, updated: Race): PageResponse<Race> {
@@ -169,11 +169,17 @@ export interface RaceFilterCriteria {
   datePreset: DatePreset;
 }
 
-export function applyRaceFilters(
-  races: Race[],
+/** The race fields the filters read: shared by full races (list) and map pins. */
+export type FilterableRace = Pick<
+  Race,
+  'title' | 'location' | 'country' | 'distance' | 'distanceCategory' | 'verified' | 'scheduledDate'
+>;
+
+export function applyRaceFilters<T extends FilterableRace>(
+  races: T[],
   criteria: RaceFilterCriteria,
   now = new Date(),
-): Race[] {
+): T[] {
   const today = new Date(now);
   today.setHours(0, 0, 0, 0);
   const in12Months = new Date(today);
@@ -273,4 +279,38 @@ export function buildEditFormFromRace(r: Race): Partial<Race> {
     website: r.website ?? '',
     scheduledDate: r.scheduledDate ?? '',
   };
+}
+
+/** Season-calendar order: the next race first; same day sorted by name. */
+export function byDateThenTitle(a: Race, b: Race): number {
+  return (
+    (a.scheduledDate ?? '').localeCompare(b.scheduledDate ?? '') ||
+    (a.title ?? '').localeCompare(b.title ?? '')
+  );
+}
+
+/** Map pins of one sport (every country) that pass the list filters. */
+export function pinsForSport(
+  pins: RaceMapPin[],
+  sport: string | null,
+  criteria: RaceFilterCriteria,
+  now = new Date(),
+): RaceMapPin[] {
+  const wanted = sport?.toUpperCase();
+  return applyRaceFilters(
+    pins.filter((p) => p.sport?.toUpperCase() === wanted),
+    criteria,
+    now,
+  );
+}
+
+/**
+ * Whether the open race stays open: always when the list shows it, and also when it was picked on
+ * the map (not on the browsed page) as long as it belongs to the sport shown. An empty list keeps
+ * whatever is open.
+ */
+export function keepsSelection(list: Race[], open: Race | null, sport: string | null): boolean {
+  if (list.length === 0) return true;
+  if (!open) return false;
+  return list.some((r) => r.id === open.id) || open.sport === sport;
 }

@@ -1,6 +1,7 @@
 package com.koval.trainingplannerbackend.integration.nolio;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.koval.trainingplannerbackend.auth.IntegrationProvider;
 import com.koval.trainingplannerbackend.auth.User;
 import com.koval.trainingplannerbackend.auth.UserRepository;
 import com.koval.trainingplannerbackend.auth.UserService;
@@ -12,6 +13,8 @@ import com.koval.trainingplannerbackend.integration.nolio.write.NolioOAuthServic
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
 
 /**
  * Links and unlinks a Koval account to Nolio (API v2 partner app). Connecting stores the
@@ -71,6 +74,7 @@ public class NolioConnectionService {
         String previousNolioUserId = user.getNolioUserId();
         oauthService.applyTokens(user, tokens);
         user.setNolioUserId(nolioUserId);
+        user.updateConnectedAccount(IntegrationProvider.NOLIO, account -> account.setConnectedAt(LocalDateTime.now()));
         userRepository.save(user);
 
         boolean canPush = tokens.grants(WRITE_SCOPE);
@@ -113,13 +117,7 @@ public class NolioConnectionService {
     }
 
     private static void clear(User user) {
-        user.setNolioUserId(null);
-        user.setNolioAccessToken(null);
-        user.setNolioRefreshToken(null);
-        user.setNolioTokenExpiresAt(null);
-        user.setNolioApiVersion(null);
-        user.setNolioLastSyncAt(null);
-        user.setNolioAutoSyncWorkouts(false);
+        user.disconnect(IntegrationProvider.NOLIO);
     }
 
     /** Result of a connect: the Nolio user id, and whether the granted scopes allow pushing workouts. */

@@ -270,7 +270,7 @@ export class AuthService {
 
   unlinkStrava(): Observable<User> {
     return this.http
-      .delete<User>(`${this.apiUrl}/link/strava`)
+      .delete<User>(`${environment.apiUrl}/api/integration/strava`)
       .pipe(tap((user) => this.userSubject.next(user)));
   }
 
@@ -294,7 +294,7 @@ export class AuthService {
 
   unlinkZwift(): Observable<User> {
     return this.http
-      .delete<User>(`${this.apiUrl}/link/zwift`)
+      .delete<User>(`${environment.apiUrl}/api/integration/zwift`)
       .pipe(tap((user) => this.userSubject.next(user)));
   }
 

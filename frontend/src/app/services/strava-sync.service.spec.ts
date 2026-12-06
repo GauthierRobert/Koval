@@ -76,4 +76,16 @@ describe('StravaSyncService', () => {
     expect(latest).toEqual(refreshed);
     expect(reload).toHaveBeenCalledTimes(1);
   });
+
+  it('flags the import while it runs and clears the flag when it fails', () => {
+    const flags: boolean[] = [];
+    service.syncing$.subscribe((v) => flags.push(v));
+
+    service.importHistory(7).subscribe({ error: () => undefined });
+    http
+      .expectOne((req) => req.url.endsWith('/api/integration/strava/import-history?days=7'))
+      .flush('x', { status: 502, statusText: 'Bad Gateway' });
+
+    expect(flags).toEqual([false, true, false]);
+  });
 });

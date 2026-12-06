@@ -34,7 +34,7 @@ const TOOL_VERB_PREFIXES = [
   'mark', 'cancel', 'pause', 'resume', 'activate', 'apply',
   'add', 'remove', 'render', 'preview', 'publish', 'discard',
   'record', 'start', 'link', 'leave', 'join', 'post',
-  'set', 'append', 'resolve',
+  'set', 'append', 'resolve', 'query', 'sync', 'evaluate',
 ];
 
 // camelCase identifiers in skill prose that match the verb-prefix heuristic
@@ -42,6 +42,7 @@ const TOOL_VERB_PREFIXES = [
 const ALLOWED_NON_TOOLS = new Set([
   'startDate',
   'startTime',
+  'query', // queryTrainings parameter
   'setSessionRpe', // confirmed valid — leave to canonical check
 ]);
 

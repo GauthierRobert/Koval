@@ -28,6 +28,10 @@ export interface RaceWorld {
   effects: EventEffects;
   /** Rolling-resistance multiplier of the surface at a distance (cobbles > 1). */
   surfaceAt: (distance: number) => number;
+  /** Lead an attack forces on grandma (null: she rides by the power-zone rules). */
+  leadOverride?: number | null;
+  /** Her rockets are lit by an attack, whatever your power. */
+  attackRockets?: boolean;
 }
 
 export interface RaceInputs {
@@ -73,6 +77,8 @@ const LEAD_BY_ZONE: Record<PowerZone, number> = { zone: 0, over: 0, close: 6, lo
 const REGROUP_FROM = 8;
 /** 1/s: how quickly she drifts towards her wanted lead. */
 const LEAD_RATE = 0.35;
+/** 1/s: how closely she follows the gap of an attack. */
+const ATTACK_LEAD_RATE = 2.5;
 
 export function powerZone(currentPower: number, targetPower: number): PowerZone {
   const ratio = targetPower > 0 ? currentPower / targetPower : 1;
@@ -139,8 +145,13 @@ export function stepRace(
   const riderDist = state.riderDist + riderStep;
 
   const lead = leadOf(state);
-  const wanted = wantedLead(zone, fx, state.rideSeconds);
-  const nextLead = lead + (wanted - lead) * (1 - Math.exp(-LEAD_RATE * dt));
+  const attacking = world.leadOverride !== undefined && world.leadOverride !== null;
+  const wanted = attacking
+    ? (world.leadOverride as number)
+    : wantedLead(zone, fx, state.rideSeconds);
+  // An attack moves her briskly; otherwise she drifts gently to her wanted lead.
+  const rate = attacking ? ATTACK_LEAD_RATE : LEAD_RATE;
+  const nextLead = lead + (wanted - lead) * (1 - Math.exp(-rate * dt));
   const grandmaDist = riderDist + nextLead;
   const grandmaSpeed = Math.max(0, (grandmaDist - state.grandmaDist) / dt);
 
@@ -162,8 +173,8 @@ export function stepRace(
     climbed: state.climbed + (rise > 0 && rise < 5 ? rise : 0),
     apart: nextLead >= REGROUP_FROM || (state.apart && !together),
     zone,
-    mood: moodFor(zone),
-    rocket: zone === 'over' ? 1 : 0,
+    mood: world.attackRockets ? 'boosting' : moodFor(zone),
+    rocket: zone === 'over' || world.attackRockets ? 1 : 0,
   };
   return wrapLap(next, world.track);
 }

@@ -123,6 +123,11 @@
   background: var(--overlay-5);
 }
 
+.icon-btn--danger:hover {
+  color: var(--danger-color);
+  border-color: color-mix(in srgb, var(--danger-color) 35%, transparent);
+}
+
 /* ── Headline figures ────────────────────────────────────── */
 
 .kpis {
@@ -181,6 +186,12 @@
   gap: 8px;
   font-size: var(--text-sm);
   color: var(--text-muted);
+}
+
+.kpi-source {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-dim);
 }
 
 .kpi-reading a {

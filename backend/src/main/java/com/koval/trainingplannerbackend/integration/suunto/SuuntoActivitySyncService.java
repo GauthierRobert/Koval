@@ -3,11 +3,12 @@ package com.koval.trainingplannerbackend.integration.suunto;
 import com.koval.trainingplannerbackend.auth.User;
 import com.koval.trainingplannerbackend.auth.UserRepository;
 import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
+import com.koval.trainingplannerbackend.integration.activity.ActivityImporter;
+import com.koval.trainingplannerbackend.integration.activity.ActivityProvider;
+import com.koval.trainingplannerbackend.integration.activity.SyncResult;
 import com.koval.trainingplannerbackend.training.history.CompletedSession;
 import com.koval.trainingplannerbackend.training.history.CompletedSessionRepository;
-import com.koval.trainingplannerbackend.training.history.SessionFitFileService;
 import com.koval.trainingplannerbackend.training.history.SessionService;
-import com.koval.trainingplannerbackend.training.history.fit.FitFileStore;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -17,7 +18,6 @@ import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -27,7 +27,8 @@ import java.util.stream.Collectors;
  * the regular FIT-based metrics (power curve, NP, normalized speed).
  *
  * <p>Two entry points: {@link #importHistory} (manual backfill from the connected-apps modal)
- * and {@link #importSingleWorkout} (webhook-triggered, one workout per notification).
+ * and {@link #importSingleWorkout} (webhook-triggered, one workout per notification). A workout
+ * another app already imported is merged into that session (see {@link ActivityImporter}).
  */
 @Service
 public class SuuntoActivitySyncService {
@@ -40,24 +41,21 @@ public class SuuntoActivitySyncService {
     private final SuuntoActivityMapper mapper = new SuuntoActivityMapper();
     private final CompletedSessionRepository sessionRepository;
     private final SessionService sessionService;
-    private final SessionFitFileService fitFileService;
+    private final ActivityImporter importer;
     private final UserRepository userRepository;
-    private final FitFileStore fitFileStore;
 
     public SuuntoActivitySyncService(SuuntoOAuthService oauthService,
                                      SuuntoApiClient apiClient,
                                      CompletedSessionRepository sessionRepository,
                                      SessionService sessionService,
-                                     SessionFitFileService fitFileService,
-                                     UserRepository userRepository,
-                                     FitFileStore fitFileStore) {
+                                     ActivityImporter importer,
+                                     UserRepository userRepository) {
         this.oauthService = oauthService;
         this.apiClient = apiClient;
         this.sessionRepository = sessionRepository;
         this.sessionService = sessionService;
-        this.fitFileService = fitFileService;
+        this.importer = importer;
         this.userRepository = userRepository;
-        this.fitFileStore = fitFileStore;
     }
 
     /**
@@ -94,8 +92,8 @@ public class SuuntoActivitySyncService {
                 continue;
             }
             try {
-                importOne(user, accessToken, workout, false);
-                imported++;
+                if (importOne(user, accessToken, workout, false).merged()) skippedDuplicates++;
+                else imported++;
             } catch (RuntimeException e) {
                 log.warn("Failed to import Suunto workout {}: {}", workoutKey, e.getMessage());
                 skippedErrors++;
@@ -134,21 +132,13 @@ public class SuuntoActivitySyncService {
         log.info("Imported Suunto workout {} for user {}", workoutKey, user.getId());
     }
 
-    /** Map → save → attach FIT (non-fatal). */
-    private void importOne(User user, String accessToken, Map<String, Object> workout, boolean notifyUser) {
+    /** Map → merge or save → attach FIT (non-fatal). */
+    private ActivityImporter.Outcome importOne(User user, String accessToken, Map<String, Object> workout,
+                                               boolean notifyUser) {
         CompletedSession session = mapper.map(workout);
-        CompletedSession saved = sessionService.saveSession(session, user.getId(), notifyUser);
-
-        try {
-            Optional<byte[]> fitBytes = apiClient.exportFit(accessToken, saved.getSuuntoActivityId());
-            if (fitBytes.isPresent()) {
-                fitFileStore.store(saved, fitBytes.get());
-                fitFileService.recomputeMetricsAfterFitChange(saved);
-            }
-        } catch (RuntimeException fitEx) {
-            log.warn("Failed to store FIT for Suunto workout {}: {}",
-                    saved.getSuuntoActivityId(), fitEx.getMessage());
-        }
+        String workoutKey = session.getSuuntoActivityId();
+        return importer.importActivity(user.getId(), session, ActivityProvider.SUUNTO, notifyUser,
+                () -> apiClient.exportFit(accessToken, workoutKey));
     }
 
     private Set<String> existingSuuntoIds(String userId) {
@@ -157,6 +147,4 @@ public class SuuntoActivitySyncService {
                 .map(CompletedSession::getSuuntoActivityId)
                 .collect(Collectors.toSet());
     }
-
-    public record SyncResult(int totalFetched, int newlyImported, int skippedDuplicates, int skippedErrors) {}
 }

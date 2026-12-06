@@ -2,8 +2,8 @@
   <div class="header">
     <div class="header-left">
       <div class="header-info">
-        <h1 class="header-title">{{ 'NAV.GROUPS' | translate }}</h1>
-        <span class="header-subtitle">{{ 'GROUP_MANAGEMENT.HEADER_SUBTITLE' | translate }}</span>
+        <h1 class="page-title">{{ 'NAV.GROUPS' | translate }}</h1>
+        <span class="page-subtitle">{{ 'GROUP_MANAGEMENT.HEADER_SUBTITLE' | translate }}</span>
       </div>
     </div>
     <div class="header-right"></div>
@@ -15,11 +15,11 @@
     </div>
     <div class="create-banner-fields">
       <div class="create-field">
-        <label class="create-field-label">{{
+        <label class="create-field-label" for="new-group-name">{{
           'GROUP_MANAGEMENT.FIELD_GROUP_NAME_LABEL' | translate
         }}</label>
         <input
-          [attr.aria-label]="'GROUP_MANAGEMENT.FIELD_GROUP_NAME_LABEL' | translate"
+          id="new-group-name"
           class="create-input"
           [(ngModel)]="newGroupName"
           [placeholder]="'GROUP_MANAGEMENT.FIELD_GROUP_NAME_PLACEHOLDER' | translate"
@@ -28,11 +28,11 @@
         />
       </div>
       <div class="create-field">
-        <label class="create-field-label">{{
+        <label class="create-field-label" for="new-group-max">{{
           'GROUP_MANAGEMENT.FIELD_MAX_ATHLETES_LABEL' | translate
         }}</label>
         <input
-          [attr.aria-label]="'GROUP_MANAGEMENT.FIELD_MAX_ATHLETES_LABEL' | translate"
+          id="new-group-max"
           class="create-input create-input--num"
           type="number"
           [(ngModel)]="newGroupMaxAthletes"
@@ -41,7 +41,12 @@
           [title]="'GROUP_MANAGEMENT.FIELD_MAX_ATHLETES_TITLE' | translate"
         />
       </div>
-      <button class="create-btn" (click)="createGroup()" [disabled]="!newGroupName.trim()">
+      <button
+        type="button"
+        class="create-btn"
+        (click)="createGroup()"
+        [disabled]="!newGroupName.trim()"
+      >
         {{ 'GROUP_MANAGEMENT.CREATE_GROUP_BTN' | translate }}
       </button>
     </div>
@@ -71,7 +76,10 @@
                   @if (editingGrouId !== tag.id) {
                     <span
                       class="tag-name"
+                      role="button"
+                      tabindex="0"
                       (click)="startEdit(tag)"
+                      (keydown.enter)="startEdit(tag)"
                       [title]="'GROUP_MANAGEMENT.RENAME_TITLE' | translate"
                       >{{ tag.name }}</span
                     >
@@ -98,7 +106,8 @@
                   }}{{ tag.maxAthletes > 0 ? ' / ' + tag.maxAthletes : '' }}</span
                 >
                 @if (tag.inviteCode) {
-                  <span
+                  <button
+                    type="button"
                     class="invite-code"
                     [class.copied]="copiedCodeId === tag.id"
                     (click)="copyCode(tag); $event.stopPropagation()"
@@ -109,7 +118,7 @@
                         ? ('GROUP_MANAGEMENT.COPIED_LABEL' | translate)
                         : tag.inviteCode
                     }}
-                  </span>
+                  </button>
                 }
 
                 <button
@@ -143,7 +152,12 @@
                 @for (athlete of tag.groupAthletes; track athlete.id) {
                   <div
                     class="athlete-row"
+                    role="link"
+                    tabindex="0"
                     (click)="navigateToCoach(athlete.id)"
+                    (keydown.enter)="
+                      $event.target === $event.currentTarget && navigateToCoach(athlete.id)
+                    "
                     [title]="'GROUP_MANAGEMENT.ATHLETE_ROW_TITLE' | translate"
                   >
                     <div class="avatar-sm">

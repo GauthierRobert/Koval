@@ -104,8 +104,8 @@ paths:
       summary: Receive a Suunto workout notification (unauthenticated, called by Suunto)
       description: >
         The callback URL is configured statically in the Suunto API zone app profile. Suunto
-        POSTs `username` and `workoutid` for each newly synced workout; the import runs
-        asynchronously. When `SUUNTO_WEBHOOK_SECRET` is configured the request must carry a
+        POSTs `username` and `workoutid` for each newly synced workout; the notification is
+        stored durably and the import runs asynchronously, with retries and back-off on failure. When `SUUNTO_WEBHOOK_SECRET` is configured the request must carry a
         valid `X-HMAC-SHA256-Signature` (HMAC-SHA256 of the raw body, hex or Base64);
         otherwise notifications are processed unsigned. `workoutid` must match
         `^[A-Za-z0-9_-]{1,128}$`.
@@ -144,6 +144,8 @@ paths:
           description: Malformed username or workoutid
         "401":
           description: Signature missing or invalid (only when the webhook secret is configured)
+        "429":
+          description: Too many webhook calls from this IP (per-provider limit, default 600/min)
 
 components:
   securitySchemes:

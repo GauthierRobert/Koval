@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { Race } from '../../../services/race.service';
+import { Race, RaceMapPin } from '../../../services/race.service';
 import {
   activeFilterCount,
   applyRaceFilters,
+  byDateThenTitle,
+  keepsSelection,
+  pinsForSport,
   datePresets,
   RaceFilterCriteria,
   raceSportIcon,
@@ -81,5 +84,49 @@ describe('races-page utils', () => {
     expect(raceSportIcon('TRIATHLON')).toBe('BRICK');
     expect(raceSportIcon('running')).toBe('RUNNING');
     expect(raceSportIcon(undefined)).toBe('GYM');
+  });
+});
+
+describe('map and list helpers', () => {
+  const all = criteria({ datePreset: 'all' });
+  const now = new Date('2027-01-10T12:00:00');
+  const pin = (id: string, sport: string, scheduledDate: string): RaceMapPin => ({
+    id,
+    title: id,
+    sport,
+    scheduledDate,
+    verified: true,
+    latitude: 50,
+    longitude: 4,
+  });
+
+  it('pinsForSport keeps upcoming pins of the selected sport only', () => {
+    const pins = [
+      pin('run', 'RUNNING', '2027-04-04'),
+      pin('bike', 'CYCLING', '2027-04-04'),
+      pin('past', 'RUNNING', '2026-12-01'),
+    ];
+    expect(pinsForSport(pins, 'running', all, now).map((p) => p.id)).toEqual(['run']);
+    expect(pinsForSport(pins, null, all, now)).toEqual([]);
+  });
+
+  it('byDateThenTitle sorts chronologically, then by name', () => {
+    const races = [
+      { id: '1', title: 'B', sport: 'RUNNING', scheduledDate: '2027-05-01' },
+      { id: '2', title: 'A', sport: 'RUNNING', scheduledDate: '2027-05-01' },
+      { id: '3', title: 'C', sport: 'RUNNING', scheduledDate: '2027-03-01' },
+    ] as Race[];
+    expect([...races].sort(byDateThenTitle).map((r) => r.id)).toEqual(['3', '2', '1']);
+  });
+
+  it('keepsSelection keeps a race picked on the map while it matches the sport', () => {
+    const listed = { id: 'a', title: 'A', sport: 'RUNNING' } as Race;
+    const fromMap = { id: 'm', title: 'M', sport: 'RUNNING' } as Race;
+    const otherSport = { id: 'o', title: 'O', sport: 'CYCLING' } as Race;
+    expect(keepsSelection([listed], listed, 'RUNNING')).toBe(true);
+    expect(keepsSelection([listed], fromMap, 'RUNNING')).toBe(true);
+    expect(keepsSelection([listed], otherSport, 'RUNNING')).toBe(false);
+    expect(keepsSelection([listed], null, 'RUNNING')).toBe(false);
+    expect(keepsSelection([], null, 'RUNNING')).toBe(true);
   });
 });

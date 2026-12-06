@@ -27,6 +27,8 @@ Method choice never overrides `forbiddenEfforts`. If a method's signature sharpe
 - `getAthleteContext` → from `goals`, pick the closest A-priority goal in the future, OR ask which goal if there are multiple.
 - `getGoal(goalId)` for full detail.
 - If the goal has a `raceId` → `getRace(raceId)` for distance, terrain, profile.
+- If the goal has no race yet → `searchRaces(title, sport)`; when the race is not in the catalog, `createRace` with the date and distance the user gives, then `linkRaceToGoal(goalId, raceId)` so the goal gets its date.
+- If the user changes the target ("aim for sub-5h", "make it my A race") → `updateGoal(goalId, …)` with only the changed fields.
 
 ### Step 2 — Compute window
 `daysToRace = targetDate - today`. Structure:

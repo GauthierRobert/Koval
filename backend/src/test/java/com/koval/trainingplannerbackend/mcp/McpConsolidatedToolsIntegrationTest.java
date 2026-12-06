@@ -62,10 +62,10 @@ class McpConsolidatedToolsIntegrationTest extends BaseIntegrationTest {
         authenticateAs("athlete-1");
 
         // Establish a known baseline across all four reference values.
-        profileTools.updateProfile(200, 70, 300, 100);
+        profileTools.updateProfile(200, 70, 300, 100, null, null, null);
 
         // Change only FTP; the other three must survive.
-        profileTools.updateProfile(250, null, null, null);
+        profileTools.updateProfile(250, null, null, null, null, null, null);
 
         User u = userService.getUserById("athlete-1");
         assertThat(u.getFtp()).isEqualTo(250);

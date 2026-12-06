@@ -37,6 +37,8 @@ From the request + profile:
 ## Step 2 — Create the plan shell
 `createPlan(title, sport, targetFtp, durationWeeks, startDate)`.
 
+If the athlete wants to repeat or adapt a plan they already have ("same block as last winter"), use `clonePlan(planId, newTitle, newStartDate)` on the plan from `listPlans` instead, then adjust days with `addDayToPlan` / `removeDayFromPlan` and skip to Step 4.
+
 Title format: `<focus> — <duration>w` (e.g. `"Base — 6w"`, `"Sweet Spot Build — 4w"`, `"Marathon Build — 12w"`).
 
 `targetFtp` defaults to the athlete's current FTP from `getAthleteContext` (`subject.ftp`). If they're aiming for a specific FTP at plan end, pass that value.

@@ -1,0 +1,75 @@
+@if (geometry(); as g) {
+  <ul class="legend">
+    <li><span class="key key-period"></span>CP</li>
+    <li><span class="key key-ftp"></span>FTP</li>
+    <li class="window">{{ 'POWER_TRENDS.CP_WINDOW' | translate: { days: windowDays() } }}</li>
+  </ul>
+  <div class="plot-wrap">
+    <div class="y-axis mono" aria-hidden="true">
+      @for (line of g.grid; track line.y) {
+        <span [style.top.%]="line.top">{{ line.label }}</span>
+      }
+    </div>
+    <div class="plot">
+      <svg
+        [attr.viewBox]="viewBox"
+        preserveAspectRatio="none"
+        role="img"
+        [attr.aria-label]="'POWER_TRENDS.CP_ARIA' | translate"
+      >
+        @for (line of g.grid; track line.y) {
+          <path
+            class="grid"
+            [attr.d]="'M0 ' + line.y + 'H1000'"
+            vector-effect="non-scaling-stroke"
+          />
+        }
+        <path class="ftp" [attr.d]="g.ftpPath" vector-effect="non-scaling-stroke" />
+        <path class="period" [attr.d]="g.cpPath" vector-effect="non-scaling-stroke" />
+      </svg>
+      @for (d of g.dots; track d.month) {
+        <span class="cp-dot" [style.left.%]="d.left" [style.top.%]="d.top" [title]="d.title"></span>
+      }
+    </div>
+  </div>
+  <div class="ticks mono" aria-hidden="true">
+    @for (t of g.ticks; track t.pct) {
+      <span [style.left.%]="t.pct">{{ t.label }}</span>
+    }
+  </div>
+} @else {
+  <p class="none">{{ 'POWER_TRENDS.CP_NONE' | translate }}</p>
+}
+
+@if (rows().length) {
+  <div class="table-scroll-wrapper">
+    <table class="cp-table">
+      <thead>
+        <tr>
+          <th scope="col">{{ 'POWER_TRENDS.MONTH' | translate }}</th>
+          <th scope="col">CP</th>
+          <th scope="col">W′</th>
+          <th scope="col">5 min</th>
+          <th scope="col">10 min</th>
+          <th scope="col">20 min</th>
+          <th scope="col">FTP</th>
+          <th scope="col">{{ 'POWER_TRENDS.RIDES' | translate }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (r of rows(); track r.month) {
+          <tr>
+            <th scope="row">{{ r.label }}</th>
+            <td class="mono strong">{{ r.cp !== null ? r.cp + ' W' : '—' }}</td>
+            <td class="mono">{{ r.wPrimeKj !== null ? r.wPrimeKj + ' kJ' : '—' }}</td>
+            <td class="mono">{{ r.best5min !== null ? (r.best5min | number: '1.0-0') : '—' }}</td>
+            <td class="mono">{{ r.best10min !== null ? (r.best10min | number: '1.0-0') : '—' }}</td>
+            <td class="mono">{{ r.best20min !== null ? (r.best20min | number: '1.0-0') : '—' }}</td>
+            <td class="mono">{{ r.ftp ?? '—' }}</td>
+            <td class="mono">{{ r.rides }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

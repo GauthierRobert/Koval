@@ -11,8 +11,9 @@ import {
   entrySport,
   entryTrackKey,
   formatDurationShort,
-  WeekRowVm,
 } from '../calendar.utils';
+import { MonthRowVm } from '../calendar-vm';
+import { CalendarSportTotalsComponent } from '../sport-totals/calendar-sport-totals.component';
 
 import { IconComponent } from '../../../shared/icon/icon.component';
 
@@ -34,13 +35,14 @@ const VISIBLE_PER_CELL = 3;
     TranslatePipe,
     CalendarEntryCardComponent,
     CalendarRaceChipComponent,
+    CalendarSportTotalsComponent,
   ],
   templateUrl: './calendar-month-view.component.html',
   styleUrl: './calendar-month-view.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CalendarMonthViewComponent {
-  readonly rows = input.required<WeekRowVm[]>();
+  readonly rows = input.required<MonthRowVm[]>();
   /** The window's entries are still loading: placeholders instead of empty days. */
   readonly loading = input(false);
   readonly selected = input<DayVm | null>(null);

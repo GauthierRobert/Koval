@@ -1,0 +1,90 @@
+@if (isOpen) {
+  <app-modal-shell
+    #modal
+    size="md"
+    [title]="'COACH_BULK.ASSIGN_GROUP_TITLE' | translate"
+    [subtitle]="'COACH_BULK.ASSIGN_GROUP_SUBTITLE' | translate"
+    [dismissible]="!saving()"
+    (closed)="close()"
+  >
+    @if (assignableGroups.length === 0) {
+      <p class="modal-notice modal-notice--info" role="status">
+        {{ 'COACH_BULK.NO_GROUPS' | translate }}
+      </p>
+    } @else {
+      <div class="modal-stack">
+        <label class="modal-field">
+          <span class="modal-label">{{ 'COACH_BULK.GROUP' | translate }}</span>
+          <select
+            data-testid="assign-group-group"
+            [value]="groupId()"
+            (change)="groupId.set($any($event.target).value)"
+          >
+            <option value="">{{ 'COACH_BULK.PICK_GROUP' | translate }}</option>
+            @for (g of assignableGroups; track g.id) {
+              <option [value]="g.id">
+                {{
+                  'COACH_BULK.GROUP_OPTION'
+                    | translate: { name: g.name, count: g.athleteIds.length }
+                }}
+              </option>
+            }
+          </select>
+        </label>
+
+        <label class="modal-field">
+          <span class="modal-label">{{ 'COACH_BULK.WORKOUT' | translate }}</span>
+          <select
+            data-testid="assign-group-training"
+            [value]="trainingId()"
+            (change)="trainingId.set($any($event.target).value)"
+          >
+            <option value="">{{ 'COACH_BULK.PICK_WORKOUT' | translate }}</option>
+            @for (t of trainings; track t.id) {
+              <option [value]="t.id">{{ t.title }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="modal-field">
+          <span class="modal-label">{{ 'COACH_BULK.DATE' | translate }}</span>
+          <input
+            type="date"
+            data-testid="assign-group-date"
+            [value]="date()"
+            (change)="date.set($any($event.target).value)"
+          />
+        </label>
+
+        <label class="modal-field">
+          <span class="modal-label">{{ 'COACH_BULK.NOTES' | translate }}</span>
+          <textarea
+            rows="2"
+            maxlength="1000"
+            [value]="notes()"
+            (input)="notes.set($any($event.target).value)"
+          ></textarea>
+        </label>
+      </div>
+    }
+
+    <div modal-footer>
+      <button type="button" class="btn-ghost-neutral" (click)="modal.dismiss()">
+        {{ 'COMMON.CANCEL' | translate }}
+      </button>
+      <span class="modal-footer-spacer"></span>
+      <button
+        type="button"
+        class="btn-primary"
+        data-testid="assign-group-submit"
+        [disabled]="!canSubmit()"
+        (click)="submit()"
+      >
+        @if (saving()) {
+          <span class="btn-spinner" aria-hidden="true"></span>
+        }
+        {{ 'COACH_BULK.ASSIGN_GROUP_BTN' | translate }}
+      </button>
+    </div>
+  </app-modal-shell>
+}

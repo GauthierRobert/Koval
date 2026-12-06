@@ -64,6 +64,16 @@ describe('buildWeekView', () => {
     expect(view.progress.plannedSeconds).toBe(3 * 3600); // skipped is not planned time
   });
 
+  it('shows a MISSED workout as missed, and as done once a session is linked', () => {
+    const view = buildWeekView(
+      [workout('late', '2026-11-30', 'MISSED'), workout('linked', '2026-12-01', 'MISSED')],
+      [session('s1', new Date(2026, 11, 3, 7), { scheduledWorkoutId: 'linked' })],
+      TODAY,
+    );
+    const kinds = view.days.flatMap((d) => d.items.map((i) => `${i.id}:${i.kind}`));
+    expect(kinds).toEqual(['late:missed', 'linked:done']);
+  });
+
   it('links sessions to their workout and lists unplanned ones', () => {
     const view = buildWeekView(
       [workout('w1', '2026-12-01', 'PENDING')],

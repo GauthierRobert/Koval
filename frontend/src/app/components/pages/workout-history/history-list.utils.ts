@@ -1,5 +1,5 @@
 import { SavedSession } from '../../../services/history.service';
-import { computeTss } from '../../../services/training-math.util';
+import { storedSessionLoad } from '../../../services/training-math.util';
 import { uiLocale } from '../../../utils/locale.util';
 import type { SessionActionKind } from '../session-analysis/session-action-panel/session-action-panel.component';
 import type { LinkChange } from './link-sessions-modal/link-sessions-modal.component';
@@ -27,11 +27,9 @@ export function dayTile(date: Date | string): { weekday: string; day: string } {
   };
 }
 
-/** Stored TSS when present, else estimated from average power and FTP; null when unknown. */
-export function sessionTss(session: SavedSession, ftp: number | null): number | null {
-  if (session.tss != null) return Math.round(session.tss);
-  if (!ftp || !session.avgPower) return null;
-  return Math.round(computeTss(session.totalDuration, session.avgPower, ftp));
+/** The backend-computed TSS (rounded); null when the backend could not derive one. */
+export function sessionTss(session: SavedSession): number | null {
+  return storedSessionLoad(session).tss;
 }
 
 /** Distance in km with one decimal under 100 km ("8.4 km"), null when not recorded. */

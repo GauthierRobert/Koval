@@ -3,7 +3,12 @@
   [class.rc-card--expanded]="isExpanded"
   [class.rc-card--past]="isPast()"
   [style.border-left-color]="getSportColor()"
+  role="button"
+  tabindex="0"
+  [attr.aria-expanded]="isExpanded"
   (click)="toggleExpand.emit(race)"
+  (keydown.enter)="onCardKey($event)"
+  (keydown.space)="onCardKey($event)"
 >
   <!-- ZONE 1: Header -->
   <div class="rc-header">

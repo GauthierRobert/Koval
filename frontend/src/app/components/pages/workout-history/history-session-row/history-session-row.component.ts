@@ -15,7 +15,7 @@ import {
 
 import { IconComponent } from '../../../shared/icon/icon.component';
 
-export type SessionRowAction = 'compare' | 'linkPlan' | 'linkSessions' | 'download';
+export type SessionRowAction = 'compare' | 'linkPlan' | 'linkSessions' | 'download' | 'delete';
 
 const MENU_POSITIONS: ConnectedPosition[] = [
   { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top', offsetY: 4 },
@@ -57,7 +57,7 @@ export class HistorySessionRowComponent {
   readonly date = computed(() => formatShortDate(this.session().date));
   readonly duration = computed(() => formatShortDuration(this.session().totalDuration));
   readonly distance = computed(() => formatDistanceKm(this.session().totalDistance));
-  readonly tss = computed(() => sessionTss(this.session(), this.ftp()));
+  readonly tss = computed(() => sessionTss(this.session()));
   readonly alignment = computed(() => {
     const score = effectiveAlignmentScore(this.session().alignmentScore);
     return score == null ? null : { score, zone: alignmentZone(score) };

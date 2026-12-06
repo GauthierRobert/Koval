@@ -1,4 +1,4 @@
-import { RaceGoal, RaceGoalSport } from '../../../services/race-goal.service';
+import { goalDate, RaceGoal, RaceGoalSport } from '../../../services/race-goal.service';
 
 export type GoalPriority = RaceGoal['priority'];
 export type GoalSportIcon = 'CYCLING' | 'RUNNING' | 'SWIMMING' | 'BRICK' | 'GYM';
@@ -69,7 +69,7 @@ export function daysBetween(from: Date, to: Date): number {
  */
 export function buildGoalViews(goals: RaceGoal[], today = new Date()): GoalView[] {
   const views: GoalView[] = goals.map((goal) => {
-    const date = parseGoalDate(goal.race?.scheduledDate);
+    const date = parseGoalDate(goalDate(goal));
     const days = date ? daysBetween(today, date) : null;
     return { goal, date, days, upcoming: days === null || days >= 0, isPrimary: false };
   });

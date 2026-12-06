@@ -251,7 +251,7 @@ class ScheduleAndSessionFlowIntegrationTest extends BaseIntegrationTest {
         mockMvc.perform(get("/api/sessions")
                         .header("Authorization", bearer(athleteToken)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(1)));
+                .andExpect(jsonPath("$.content", hasSize(1)));
     }
 
     @Test
@@ -381,7 +381,60 @@ class ScheduleAndSessionFlowIntegrationTest extends BaseIntegrationTest {
 
         mockMvc.perform(get("/api/sessions")
                         .header("Authorization", bearer(athleteToken)))
-                .andExpect(jsonPath("$", hasSize(0)));
+                .andExpect(jsonPath("$.content", hasSize(0)));
+    }
+
+    @Test
+    @DisplayName("Deleting a linked session puts its scheduled workout back to pending")
+    void deleteLinkedSession_revertsScheduledWorkout() throws Exception {
+        LocalDate date = LocalDate.now();
+        MvcResult schedResult = mockMvc.perform(post("/api/schedule")
+                        .header("Authorization", bearer(athleteToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"trainingId": "%s", "scheduledDate": "%s"}
+                                """.formatted(trainingId, date)))
+                .andReturn();
+        String scheduleId = objectMapper.readTree(
+                schedResult.getResponse().getContentAsString()).get("id").asText();
+
+        MvcResult sessionResult = mockMvc.perform(post("/api/sessions")
+                        .header("Authorization", bearer(athleteToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "trainingId": "%s",
+                                    "title": "Wrong import",
+                                    "completedAt": "%s",
+                                    "totalDurationSeconds": 1800,
+                                    "sportType": "CYCLING"
+                                }
+                                """.formatted(trainingId, LocalDateTime.now())))
+                .andReturn();
+        String sessionId = objectMapper.readTree(
+                sessionResult.getResponse().getContentAsString()).get("id").asText();
+
+        mockMvc.perform(post("/api/sessions/" + sessionId + "/link/" + scheduleId)
+                        .header("Authorization", bearer(athleteToken)))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/schedule")
+                        .header("Authorization", bearer(athleteToken))
+                        .param("start", date.toString())
+                        .param("end", date.toString()))
+                .andExpect(jsonPath("$[0].status").value("COMPLETED"));
+
+        mockMvc.perform(delete("/api/sessions/" + sessionId)
+                        .header("Authorization", bearer(athleteToken)))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/schedule")
+                        .header("Authorization", bearer(athleteToken))
+                        .param("start", date.toString())
+                        .param("end", date.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].status").value("PENDING"))
+                .andExpect(jsonPath("$[0].sessionId").doesNotExist());
     }
 
     @Test
@@ -432,6 +485,6 @@ class ScheduleAndSessionFlowIntegrationTest extends BaseIntegrationTest {
         String athlete2Token = loginAthlete("athlete2");
         mockMvc.perform(get("/api/sessions")
                         .header("Authorization", bearer(athlete2Token)))
-                .andExpect(jsonPath("$", hasSize(0)));
+                .andExpect(jsonPath("$.content", hasSize(0)));
     }
 }

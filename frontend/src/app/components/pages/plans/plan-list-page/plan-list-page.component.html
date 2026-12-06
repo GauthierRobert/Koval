@@ -144,7 +144,10 @@
           [attr.data-sport]="plan.sportType"
           [class.no-description]="!plan.description"
           [style.--stagger-delay.ms]="i * 50"
+          role="link"
+          tabindex="0"
           (click)="openPlan(plan)"
+          (keydown.enter)="$event.target === $event.currentTarget && openPlan(plan)"
         >
           <div class="plan-card-header">
             <div class="plan-title-row">

@@ -2,6 +2,11 @@ package com.koval.trainingplannerbackend.mcp;
 
 import com.koval.trainingplannerbackend.club.dto.ClubSummaryResponse;
 import com.koval.trainingplannerbackend.auth.SecurityUtils;
+import com.koval.trainingplannerbackend.auth.User;
+import com.koval.trainingplannerbackend.auth.UserService;
+import com.koval.trainingplannerbackend.club.dto.ClubWeeklyStatsResponse;
+import com.koval.trainingplannerbackend.club.dto.LeaderboardEntry;
+import com.koval.trainingplannerbackend.club.stats.ClubStatsService;
 import com.koval.trainingplannerbackend.club.ClubService;
 import com.koval.trainingplannerbackend.club.dto.ClubDetailResponse;
 import com.koval.trainingplannerbackend.club.dto.ClubMemberResponse;
@@ -23,7 +28,9 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 /**
  * MCP tool adapter for club management operations.
@@ -37,13 +44,19 @@ public class McpClubTools {
     private final ClubMembershipService membershipService;
     private final ClubService clubService;
     private final SessionParticipationService participationService;
+    private final ClubStatsService statsService;
+    private final UserService userService;
 
     public McpClubTools(ClubSessionService sessionService,
                         SessionTrainingLinkService trainingLinkService,
                         RecurringSessionService recurringService,
                         ClubMembershipService membershipService,
                         ClubService clubService,
-                        SessionParticipationService participationService) {
+                        SessionParticipationService participationService,
+                        ClubStatsService statsService,
+                        UserService userService) {
+        this.statsService = statsService;
+        this.userService = userService;
         this.sessionService = sessionService;
         this.trainingLinkService = trainingLinkService;
         this.recurringService = recurringService;
@@ -54,6 +67,7 @@ public class McpClubTools {
 
     private static final int MAX_SESSION_WINDOW_DAYS = 180;
     private static final int MAX_MEMBER_LIST_SIZE = 200;
+    private static final int MAX_LEADERBOARD_SIZE = 20;
 
     @Tool(description = "List the clubs the current user belongs to (or has asked to join): id, name, "
             + "description, visibility (PUBLIC/PRIVATE) and membership status (ACTIVE or PENDING). Call this "
@@ -148,7 +162,8 @@ public class McpClubTools {
                 participationService.cancelSessionParticipation(SecurityUtils.getCurrentUserId(), sessionId));
     }
 
-    @Tool(description = "Cancel a club session (notifies participants).")
+    @Tool(description = "Cancel a club session and notify its participants; the session stays listed as "
+            + "cancelled with the reason. Requires OWNER, ADMIN or COACH role in the club. Returns a confirmation.")
     public String cancelSession(
             @ToolParam(description = "Club ID (from listMyClubs)") String clubId,
             @ToolParam(description = "Session ID to cancel") String sessionId,
@@ -187,6 +202,39 @@ public class McpClubTools {
                     m.joinedAt(), m.groups());
         }
     }
+
+    @Tool(description = "Get this week's club activity (Monday to now): total swim/bike/run kilometres, number "
+            + "of completed sessions, member count, and the TSS (Training Stress Score) leaderboard of members "
+            + "who trained (rank, alias, weekly TSS, session count; top 20). Members are identified by their "
+            + "anonymous alias, never by real name. Requires active membership of the club.")
+    public ClubWeekStats getClubStats(
+            @ToolParam(description = "Club ID (from listMyClubs)") String clubId) {
+        if (clubId == null || clubId.isBlank()) throw new IllegalArgumentException("clubId is required.");
+        String userId = SecurityUtils.getCurrentUserId();
+        ClubWeeklyStatsResponse week = statsService.getWeeklyStats(userId, clubId);
+        List<LeaderboardEntry> board = statsService.getLeaderboard(userId, clubId);
+        List<LeaderboardEntry> top = board.size() <= MAX_LEADERBOARD_SIZE ? board : board.subList(0, MAX_LEADERBOARD_SIZE);
+        Map<String, String> aliases = userService.findAllById(top.stream().map(LeaderboardEntry::userId).toList())
+                .stream()
+                .filter(u -> u.getAlias() != null)
+                .collect(Collectors.toMap(User::getId, User::getAlias, (a, b) -> a));
+        List<LeaderboardRow> rows = top.stream()
+                .map(e -> new LeaderboardRow(e.rank(), aliases.getOrDefault(e.userId(), "Member-" + e.rank()),
+                        Math.round(e.weeklyTss()), e.sessionCount()))
+                .toList();
+        return new ClubWeekStats(round1(week.totalSwimKm()), round1(week.totalBikeKm()), round1(week.totalRunKm()),
+                week.totalSessions(), week.memberCount(), rows);
+    }
+
+    private static double round1(double v) {
+        return Math.round(v * 10.0) / 10.0;
+    }
+
+    /** MCP-only club week stats: aliases instead of real names / avatars. */
+    public record ClubWeekStats(double swimKm, double bikeKm, double runKm, int sessions, int memberCount,
+                                List<LeaderboardRow> leaderboard) {}
+
+    public record LeaderboardRow(int rank, String alias, long weeklyTss, int sessionCount) {}
 
     @Tool(description = "Get full detail of a single club: name, description, location, logo, visibility, member count, owner, and the current user's membership status/role within it. For a PRIVATE club the user is not an active member of, location, owner and creation date are omitted.")
     public ClubDetailResponse getClub(

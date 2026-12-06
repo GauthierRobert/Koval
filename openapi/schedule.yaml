@@ -59,6 +59,10 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ScheduledWorkoutResponse"
+        "400":
+          description: >-
+            INVALID_DATE_RANGE when `end` is before `start`, DATE_RANGE_TOO_LARGE when the range
+            spans more than 400 days.
 
   /api/schedule/{id}:
     delete:
@@ -96,6 +100,9 @@ paths:
     patch:
       operationId: rescheduleWorkout
       summary: Reschedule a workout to a new date
+      description: >
+        Allowed for the athlete, the assigner or any coach of the athlete. Only PENDING or MISSED
+        workouts can move; a moved workout is PENDING again.
       parameters:
         - name: id
           in: path
@@ -120,6 +127,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ScheduledWorkoutResponse"
+        "400":
+          description: Workout is completed or skipped
+        "403":
+          description: Caller is neither the athlete, the assigner nor a coach of the athlete
 
   /api/schedule/{id}/skip:
     post:
@@ -138,6 +149,39 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ScheduledWorkoutResponse"
+
+  /api/schedule/{id}/feedback:
+    put:
+      operationId: saveWorkoutFeedback
+      summary: Create or replace the athlete's feedback on one of their scheduled workouts
+      description: >
+        Only the athlete the workout belongs to may write it; their coaches read it in the schedule
+        responses. The assigning coach is notified the first time feedback is given.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FeedbackRequest"
+      responses:
+        "200":
+          description: Updated workout with its feedback
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScheduledWorkoutResponse"
+        "400":
+          description: Values out of range, comment too long, or nothing given
+        "403":
+          description: Caller is not the workout's athlete
+        "404":
+          description: Unknown scheduled workout
 
   /api/schedule/club-sessions:
     get:
@@ -165,6 +209,10 @@ paths:
                 type: array
                 items:
                   type: object
+        "400":
+          description: >-
+            INVALID_DATE_RANGE when `end` is before `start`, DATE_RANGE_TOO_LARGE when the range
+            spans more than 400 days.
 
 components:
   securitySchemes:
@@ -202,7 +250,8 @@ components:
           format: date
         status:
           type: string
-          enum: [PENDING, COMPLETED, SKIPPED]
+          description: MISSED is set nightly on PENDING workouts dated before yesterday.
+          enum: [PENDING, COMPLETED, SKIPPED, MISSED]
         notes:
           type: string
         tss:
@@ -231,3 +280,65 @@ components:
           type: string
         clubGroupName:
           type: string
+        estimatedDistance:
+          type: integer
+          format: int32
+          minimum: 0
+          nullable: true
+          description: Planned distance of the linked training, in meters (null when unknown).
+        planId:
+          type: string
+          nullable: true
+        planTitle:
+          type: string
+          nullable: true
+        weekNumber:
+          type: integer
+          nullable: true
+        weekLabel:
+          type: string
+          nullable: true
+        feedback:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/WorkoutFeedback"
+
+    WorkoutFeedback:
+      type: object
+      description: Athlete feedback on a scheduled workout, visible to their coaches.
+      properties:
+        comment:
+          type: string
+          nullable: true
+          maxLength: 2000
+        feeling:
+          type: integer
+          nullable: true
+          minimum: 1
+          maximum: 5
+          description: 1 = very bad … 5 = very good
+        rpe:
+          type: integer
+          nullable: true
+          minimum: 1
+          maximum: 10
+          description: Rating of perceived exertion
+        updatedAt:
+          type: string
+          format: date-time
+
+    FeedbackRequest:
+      type: object
+      description: At least one of comment, feeling or rpe is required.
+      properties:
+        comment:
+          type: string
+          maxLength: 2000
+        feeling:
+          type: integer
+          minimum: 1
+          maximum: 5
+        rpe:
+          type: integer
+          minimum: 1
+          maximum: 10

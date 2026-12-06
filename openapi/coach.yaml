@@ -265,6 +265,10 @@ paths:
     post:
       operationId: markCompleted
       summary: Mark a scheduled workout as completed
+      description: >
+        Same path as POST /api/schedule/{id}/complete (synthetic session when no recorded session is
+        linked, load recompute, coach notification). tss / intensityFactor override the values the
+        synthetic session records; they are ignored when a recorded session is linked.
       parameters:
         - name: id
           in: path
@@ -287,7 +291,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ScheduledWorkout"
+                $ref: "#/components/schemas/ScheduledWorkoutResponse"
 
   /api/coach/schedule/{id}/skip:
     post:
@@ -306,6 +310,184 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ScheduledWorkout"
+
+  /api/coach/schedule/copy-week:
+    post:
+      operationId: copyScheduleWeek
+      summary: Copy a week of an athlete's scheduled workouts to another week and/or other athletes
+      description: >
+        Every workout of the source week (any status) is copied, keeping its weekday, as a new
+        PENDING workout assigned by the caller (notes kept; plan link, result and feedback dropped).
+        Workouts whose training the caller cannot read are skipped. targetAthleteIds defaults to the
+        source athlete.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CopyWeekRequest"
+      responses:
+        "201":
+          description: Copies created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CopyWeekResult"
+        "400":
+          description: Missing fields, too many targets, or the same week onto the same athlete
+        "403":
+          description: Caller is not a coach of the source or of a target athlete
+
+  /api/coach/assign-group:
+    post:
+      operationId: assignTrainingToGroup
+      summary: Assign one training to every athlete of one of the caller's coach groups
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignGroupRequest"
+      responses:
+        "200":
+          description: Created assignments, one per athlete
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ScheduledWorkout"
+        "400":
+          description: Missing fields or empty group
+        "403":
+          description: Group belongs to another coach, or the training is not readable
+
+  /api/coach/compliance:
+    get:
+      operationId: getWeeklyCompliance
+      summary: Weekly plan compliance of every athlete the coach can see
+      description: >
+        compliancePercent = completed / due, where due counts workouts that are completed, skipped,
+        missed, or pending on a past day. Null when nothing is due yet.
+      parameters:
+        - name: weekStart
+          in: query
+          required: false
+          description: Any day of the wanted week (normalised to its Monday). Defaults to this week.
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Per-athlete compliance for the week
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WeeklyComplianceResponse"
+
+  /api/coach/athletes/{athleteId}/notes:
+    get:
+      operationId: listCoachNotes
+      summary: List coach notes about an athlete (the athlete or one of their coaches)
+      parameters:
+        - name: athleteId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: sessionId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        "200":
+          description: Notes, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CoachNote"
+        "403":
+          description: Caller is neither the athlete nor one of their coaches
+    post:
+      operationId: createCoachNote
+      summary: Write a note about one of the caller's athletes
+      parameters:
+        - name: athleteId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CoachNoteRequest"
+      responses:
+        "201":
+          description: Created note
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CoachNote"
+        "400":
+          description: Empty or too long body (max 10000 chars)
+        "403":
+          description: Caller is not a coach of this athlete
+
+  /api/coach/notes/{id}:
+    put:
+      operationId: updateCoachNote
+      summary: Edit the body of one of the caller's notes
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CoachNoteRequest"
+      responses:
+        "200":
+          description: Updated note
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CoachNote"
+        "400":
+          description: Empty or too long body
+        "403":
+          description: Note written by another coach
+        "404":
+          description: Unknown note
+    delete:
+      operationId: deleteCoachNote
+      summary: Delete one of the caller's notes
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+        "403":
+          description: Note written by another coach
 
   /api/coach/athletes/{athleteId}/sessions:
     get:
@@ -349,6 +531,22 @@ paths:
           schema:
             type: string
             format: date
+        - name: sport
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [ALL, CYCLING, RUNNING, SWIMMING]
+            default: ALL
+        - name: forecastDays
+          in: query
+          required: false
+          description: Predicted days appended after `to` from the athlete's pending scheduled workouts (0–180).
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 180
+            default: 0
       responses:
         "200":
           description: PMC data
@@ -482,7 +680,161 @@ components:
   schemas:
     ScheduleStatus:
       type: string
-      enum: [PENDING, COMPLETED, SKIPPED]
+      description: MISSED is set nightly on PENDING workouts dated before yesterday.
+      enum: [PENDING, COMPLETED, SKIPPED, MISSED]
+
+    WorkoutFeedback:
+      type: object
+      description: Athlete feedback on a scheduled workout (written by the athlete).
+      properties:
+        comment:
+          type: string
+          nullable: true
+        feeling:
+          type: integer
+          nullable: true
+          minimum: 1
+          maximum: 5
+        rpe:
+          type: integer
+          nullable: true
+          minimum: 1
+          maximum: 10
+        updatedAt:
+          type: string
+          format: date-time
+
+    CopyWeekRequest:
+      type: object
+      required: [sourceAthleteId, sourceWeekStart, targetWeekStart]
+      properties:
+        sourceAthleteId:
+          type: string
+        sourceWeekStart:
+          type: string
+          format: date
+          description: Any day of the source week
+        targetWeekStart:
+          type: string
+          format: date
+          description: Any day of the target week
+        targetAthleteIds:
+          type: array
+          maxItems: 200
+          items:
+            type: string
+
+    CopyWeekResult:
+      type: object
+      properties:
+        created:
+          type: integer
+        skipped:
+          type: integer
+          description: Source workouts whose training the caller cannot read
+        scheduledWorkoutIds:
+          type: array
+          items:
+            type: string
+
+    AssignGroupRequest:
+      type: object
+      required: [groupId, trainingId, scheduledDate]
+      properties:
+        groupId:
+          type: string
+        trainingId:
+          type: string
+        scheduledDate:
+          type: string
+          format: date
+        notes:
+          type: string
+
+    AthleteCompliance:
+      type: object
+      properties:
+        athleteId:
+          type: string
+        displayName:
+          type: string
+        profilePicture:
+          type: string
+          nullable: true
+        planned:
+          type: integer
+        plannedDurationSeconds:
+          type: integer
+          description: Seconds
+        plannedTss:
+          type: integer
+        completed:
+          type: integer
+        completedDurationSeconds:
+          type: integer
+          description: Seconds (planned duration of the completed workouts)
+        completedTss:
+          type: integer
+        skipped:
+          type: integer
+        missed:
+          type: integer
+        pending:
+          type: integer
+        due:
+          type: integer
+          description: Completed + skipped + missed + pending on a past day
+        compliancePercent:
+          type: integer
+          nullable: true
+
+    WeeklyComplianceResponse:
+      type: object
+      properties:
+        weekStart:
+          type: string
+          format: date
+        weekEnd:
+          type: string
+          format: date
+        athletes:
+          type: array
+          items:
+            $ref: "#/components/schemas/AthleteCompliance"
+
+    CoachNoteRequest:
+      type: object
+      required: [body]
+      properties:
+        body:
+          type: string
+          maxLength: 10000
+        sessionId:
+          type: string
+          nullable: true
+
+    CoachNote:
+      type: object
+      properties:
+        id:
+          type: string
+        coachId:
+          type: string
+        athleteId:
+          type: string
+        sessionId:
+          type: string
+          nullable: true
+        body:
+          type: string
+        provenance:
+          type: object
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
 
     AssignmentRequest:
       type: object
@@ -583,6 +935,22 @@ components:
           type: string
         clubGroupName:
           type: string
+        planId:
+          type: string
+          nullable: true
+        planTitle:
+          type: string
+          nullable: true
+        weekNumber:
+          type: integer
+          nullable: true
+        weekLabel:
+          type: string
+          nullable: true
+        feedback:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/WorkoutFeedback"
 
     Group:
       type: object

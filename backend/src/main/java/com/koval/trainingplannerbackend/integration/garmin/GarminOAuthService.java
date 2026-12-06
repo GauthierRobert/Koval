@@ -1,9 +1,11 @@
 package com.koval.trainingplannerbackend.integration.garmin;
 
+import com.koval.trainingplannerbackend.auth.IntegrationProvider;
 import com.koval.trainingplannerbackend.auth.User;
 import com.koval.trainingplannerbackend.auth.UserRepository;
 import com.koval.trainingplannerbackend.config.RestTemplates;
 import com.koval.trainingplannerbackend.config.exceptions.ExternalServiceException;
+import com.koval.trainingplannerbackend.integration.oauth.OAuthTokenRefresher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,6 +22,7 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -42,9 +45,9 @@ public class GarminOAuthService {
     static final String TOKEN_URL = "https://diauth.garmin.com/di-oauth2-service/oauth/token";
     static final String USER_ID_URL = "https://apis.garmin.com/wellness-api/rest/user/id";
     static final String REGISTRATION_URL = "https://apis.garmin.com/wellness-api/rest/user/registration";
-    private static final long TOKEN_EXPIRY_BUFFER_SECONDS = 300;
+    private static final Duration TOKEN_EXPIRY_BUFFER = Duration.ofSeconds(300);
 
-    private final UserRepository userRepository;
+    private final OAuthTokenRefresher tokenRefresher;
     private final RestTemplate restTemplate;
     private final GarminPkce pkce;
     private final String clientId;
@@ -61,7 +64,7 @@ public class GarminOAuthService {
 
     GarminOAuthService(UserRepository userRepository, RestTemplate restTemplate,
                        String clientId, String clientSecret, String redirectUri) {
-        this.userRepository = userRepository;
+        this.tokenRefresher = new OAuthTokenRefresher(userRepository);
         this.restTemplate = restTemplate;
         this.clientId = clientId;
         this.clientSecret = clientSecret;
@@ -119,24 +122,17 @@ public class GarminOAuthService {
 
     /** Returns a valid access token, refreshing (and persisting the rotated tokens) when needed. */
     public String ensureValidToken(User user) {
-        long now = Instant.now().getEpochSecond();
-        Long expiresAt = user.getGarminTokenExpiresAt();
-        if (expiresAt != null && expiresAt > now + TOKEN_EXPIRY_BUFFER_SECONDS
-                && user.getGarminAccessToken() != null) {
-            return user.getGarminAccessToken();
-        }
-        String refreshToken = user.getGarminRefreshToken();
-        if (refreshToken == null || refreshToken.isBlank()) {
-            throw new ExternalServiceException("Garmin",
-                    "Garmin is not connected with OAuth 2.0 for user " + user.getId() + "; reconnect required");
-        }
-        log.info("Refreshing Garmin token for user {}", user.getId());
-        GarminTokenResponse refreshed = refresh(refreshToken);
-        user.setGarminAccessToken(refreshed.accessToken());
-        if (refreshed.refreshToken() != null) user.setGarminRefreshToken(refreshed.refreshToken());
-        user.setGarminTokenExpiresAt(refreshed.expiresAt());
-        userRepository.save(user);
-        return refreshed.accessToken();
+        return tokenRefresher.ensureValidToken(user, IntegrationProvider.GARMIN, TOKEN_EXPIRY_BUFFER,
+                current -> {
+                    GarminTokenResponse refreshed = refresh(current.getGarminRefreshToken());
+                    current.setGarminAccessToken(refreshed.accessToken());
+                    if (refreshed.refreshToken() != null) current.setGarminRefreshToken(refreshed.refreshToken());
+                    current.setGarminTokenExpiresAt(refreshed.expiresAt());
+                },
+                current -> {
+                    throw new ExternalServiceException("Garmin",
+                            "Garmin is not connected with OAuth 2.0 for user " + current.getId() + "; reconnect required");
+                });
     }
 
     /** The stable Garmin user id, used to route push notifications to the Koval user. */

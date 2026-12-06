@@ -116,9 +116,11 @@ export class GoalFormModalComponent implements OnInit {
     if (!this.form.title?.trim() || this.saving$.value) return;
     this.saving$.next(true);
     const goal = this.goal();
+    // A cleared date input yields '': send null so the backend stores no date.
+    const payload: Partial<RaceGoal> = { ...this.form, targetDate: this.form.targetDate || null };
     const request$ = goal
-      ? this.raceGoalService.updateGoal(goal.id, this.form)
-      : this.raceGoalService.createGoal(this.form);
+      ? this.raceGoalService.updateGoal(goal.id, payload)
+      : this.raceGoalService.createGoal(payload);
     request$.subscribe({
       next: () => {
         this.saving$.next(false);

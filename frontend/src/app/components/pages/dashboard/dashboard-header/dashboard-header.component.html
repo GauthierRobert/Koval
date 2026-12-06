@@ -4,10 +4,8 @@
       {{ today | date: 'EEEE d MMMM' }} · {{ 'DASHBOARD.WEEK_NUMBER' | translate: { week } }}
     </span>
     <h1 class="dh-title">
-      {{ greetingKey | translate }}
-      @if (userName) {
-        <span>, {{ userName }}</span>
-      }
+      <!-- One interpolation: template whitespace would put a space before the comma. -->
+      {{ greetingKey | translate }}{{ userName ? ', ' + userName : '' }}
     </h1>
     @if (statusLoading) {
       <span class="skeleton skeleton-cell--sm dh-status-skeleton" aria-hidden="true"></span>

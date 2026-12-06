@@ -34,7 +34,7 @@
   margin-bottom: 40px;
 }
 .summary-header h1 {
-  font-size: 14px;
+  font-size: 13px;
   color: var(--accent-color);
   letter-spacing: 4px;
   margin-bottom: 8px;
@@ -42,7 +42,7 @@
   font-family: var(--font-display);
 }
 .workout-title {
-  font-size: 32px;
+  font-size: 29px;
   font-weight: 700;
   color: var(--text-color);
   font-family: var(--font-display);
@@ -69,7 +69,7 @@
   margin-bottom: 8px;
 }
 .stat-item .value {
-  font-size: 24px;
+  font-size: 22px;
   font-weight: 800;
   color: var(--text-color);
   font-family: var(--font-display);
@@ -101,7 +101,7 @@
 }
 .summary-table td {
   padding: 15px 20px;
-  font-size: 15px;
+  font-size: 14px;
   color: var(--text-color);
   border-bottom: 1px solid rgba(255, 255, 255, 0.03);
 }
@@ -156,7 +156,7 @@
   border: 1px solid var(--overlay-12);
   color: var(--text-70);
   padding: 15px 28px;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 800;
   border-radius: 40px;
   cursor: pointer;
@@ -173,7 +173,7 @@
   color: var(--on-primary-color);
   border: none;
   padding: 15px 60px;
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 800;
   border-radius: 40px;
   cursor: pointer;
@@ -198,7 +198,7 @@
     margin-bottom: 24px;
   }
   .workout-title {
-    font-size: 24px;
+    font-size: 22px;
   }
 
   .top-stats {
@@ -212,7 +212,7 @@
   }
 
   .stat-item .value {
-    font-size: 18px;
+    font-size: 16px;
   }
 
   .table-container {
@@ -245,7 +245,7 @@
   }
 
   .workout-title {
-    font-size: 20px;
+    font-size: 18px;
   }
 
   .top-stats {
@@ -260,7 +260,7 @@
   .summary-table th,
   .summary-table td {
     padding: 10px 12px;
-    font-size: 13px;
+    font-size: 12px;
   }
 }
 
@@ -268,7 +268,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 .save-status.error {

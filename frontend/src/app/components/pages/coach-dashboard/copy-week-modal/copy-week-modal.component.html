@@ -1,0 +1,93 @@
+@if (isOpen) {
+  <app-modal-shell
+    #modal
+    size="md"
+    mobile="fullscreen"
+    [title]="'COACH_BULK.COPY_WEEK_TITLE' | translate"
+    [subtitle]="
+      'COACH_BULK.COPY_WEEK_SUBTITLE'
+        | translate
+          : {
+              name: sourceAthlete?.displayName || sourceAthlete?.alias || '',
+              week: (sourceWeekStart | date: 'MMM d'),
+            }
+    "
+    [dismissible]="!saving()"
+    (closed)="close()"
+  >
+    @if (result(); as res) {
+      <p class="modal-notice modal-notice--success" role="status">
+        {{ 'COACH_BULK.COPY_WEEK_DONE' | translate: { count: res.created } }}
+      </p>
+      @if (res.skipped > 0) {
+        <p class="modal-notice modal-notice--accent" role="status">
+          {{ 'COACH_BULK.COPY_WEEK_SKIPPED' | translate: { count: res.skipped } }}
+        </p>
+      }
+    } @else {
+      <div class="modal-stack">
+        <label class="modal-field">
+          <span class="modal-label">{{ 'COACH_BULK.TARGET_WEEK' | translate }}</span>
+          <input
+            type="date"
+            data-testid="copy-week-target"
+            [value]="targetWeek()"
+            (change)="setTargetWeek($any($event.target).value)"
+          />
+          <span class="modal-hint">{{ 'COACH_BULK.TARGET_WEEK_HINT' | translate }}</span>
+        </label>
+
+        <div class="modal-field">
+          <span class="modal-label" id="copy-week-athletes">{{
+            'COACH_BULK.TARGET_ATHLETES' | translate
+          }}</span>
+          <div class="athlete-list" role="group" aria-labelledby="copy-week-athletes">
+            @for (a of athletes; track a.id) {
+              <button
+                type="button"
+                class="modal-option"
+                [attr.aria-pressed]="targetIds().has(a.id)"
+                (click)="toggle(a.id)"
+              >
+                <span class="check" aria-hidden="true">{{ targetIds().has(a.id) ? '✓' : '' }}</span>
+                <span class="athlete-name">{{ a.displayName || a.alias }}</span>
+              </button>
+            }
+          </div>
+        </div>
+
+        @if (isSelfDuplicate()) {
+          <p class="modal-notice modal-notice--danger" role="alert">
+            {{ 'COACH_BULK.COPY_WEEK_SAME' | translate }}
+          </p>
+        }
+      </div>
+    }
+
+    <div modal-footer>
+      @if (result()) {
+        <span class="modal-footer-spacer"></span>
+        <button type="button" class="btn-primary" (click)="modal.dismiss()">
+          {{ 'COMMON.CLOSE' | translate }}
+        </button>
+      } @else {
+        <button type="button" class="btn-ghost-neutral" (click)="modal.dismiss()">
+          {{ 'COMMON.CANCEL' | translate }}
+        </button>
+        <span class="modal-footer-spacer"></span>
+        <button
+          type="button"
+          class="btn-primary"
+          data-testid="copy-week-submit"
+          [disabled]="!canSubmit()"
+          (click)="submit()"
+        >
+          @if (saving()) {
+            <span class="btn-spinner" aria-hidden="true"></span>
+          }
+          {{ 'COACH_BULK.COPY_WEEK_BTN' | translate }}
+        </button>
+      }
+    </div>
+  </app-modal-shell>
+}

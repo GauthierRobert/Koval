@@ -166,7 +166,15 @@ describe('buildCardView', () => {
     const view = buildCardView({ kind: 'scheduled', scheduled: workout() }, true);
     expect(view.state).toBe('missed');
     expect(view.draggable).toBe(true);
-    expect(view.menu.map((m) => m.id)).toEqual(['skip', 'reschedule', 'delete']);
+    expect(view.menu.map((m) => m.id)).toEqual(['skip', 'reschedule', 'copy', 'delete']);
+  });
+
+  it('lets a completed workout be copied but not moved', () => {
+    const view = buildCardView(
+      { kind: 'scheduled', scheduled: workout({ status: 'COMPLETED' }) },
+      true,
+    );
+    expect(view.menu.map((m) => m.id)).toEqual(['copy', 'delete']);
   });
 
   it('shows actual numbers on a completed workout, with the plan alongside', () => {

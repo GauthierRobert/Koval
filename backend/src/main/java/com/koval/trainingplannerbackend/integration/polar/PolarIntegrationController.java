@@ -1,5 +1,6 @@
 package com.koval.trainingplannerbackend.integration.polar;
 
+import com.koval.trainingplannerbackend.integration.activity.SyncResult;
 import com.koval.trainingplannerbackend.auth.AccountLinkingService;
 import com.koval.trainingplannerbackend.auth.OAuthStateSigner;
 import com.koval.trainingplannerbackend.auth.SecurityUtils;
@@ -92,7 +93,7 @@ public class PolarIntegrationController {
     }
 
     @PostMapping("/import-history")
-    public PolarActivitySyncService.SyncResult importHistory() {
+    public SyncResult importHistory() {
         return syncService.importNewExercises(SecurityUtils.getCurrentUserId());
     }
 }

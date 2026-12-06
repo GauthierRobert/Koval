@@ -90,7 +90,7 @@ public class StravaActivityMapper {
         }).toList();
     }
 
-    private String mapSportType(String stravaType) {
+    static String mapSportType(String stravaType) {
         if (stravaType == null) return "OTHER";
         if (CYCLING_TYPES.contains(stravaType)) return "CYCLING";
         if (RUNNING_TYPES.contains(stravaType)) return "RUNNING";

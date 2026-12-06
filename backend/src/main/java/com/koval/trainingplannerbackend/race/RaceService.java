@@ -37,11 +37,14 @@ public class RaceService {
     private final RaceRepository repository;
     private final GpxParser gpxParser;
     private final MongoTemplate mongoTemplate;
+    private final RaceGeocoder geocoder;
 
-    public RaceService(RaceRepository repository, GpxParser gpxParser, MongoTemplate mongoTemplate) {
+    public RaceService(RaceRepository repository, GpxParser gpxParser, MongoTemplate mongoTemplate,
+                       RaceGeocoder geocoder) {
         this.repository = repository;
         this.gpxParser = gpxParser;
         this.mongoTemplate = mongoTemplate;
+        this.geocoder = geocoder;
     }
 
     public List<Race> searchRaces(String query, String sport, String region) {
@@ -78,7 +81,8 @@ public class RaceService {
 
     @Caching(evict = {
             @CacheEvict(value = "raceSportFacets", allEntries = true),
-            @CacheEvict(value = "raceCountryFacets", allEntries = true)
+            @CacheEvict(value = "raceCountryFacets", allEntries = true),
+            @CacheEvict(value = "raceMapPins", allEntries = true)
     })
     public Race createRace(String userId, Race race) {
         // Never honour a client-supplied id on create: save() would overwrite that document.
@@ -94,7 +98,9 @@ public class RaceService {
         race.setHasSwimGpx(null);
         race.setHasBikeGpx(null);
         race.setHasRunGpx(null);
+        race.setCatalogKey(null);
         backfillDistanceCategory(race);
+        placeOnMap(race);
         return repository.save(race);
     }
 
@@ -113,13 +119,21 @@ public class RaceService {
     @Caching(evict = {
             @CacheEvict(value = "races", key = "#raceId"),
             @CacheEvict(value = "raceSportFacets", allEntries = true),
-            @CacheEvict(value = "raceCountryFacets", allEntries = true)
+            @CacheEvict(value = "raceCountryFacets", allEntries = true),
+            @CacheEvict(value = "raceMapPins", allEntries = true)
     })
     public Race updateRace(String raceId, Race updates) {
         validateLoops(updates.getSwimGpxLoops());
         validateLoops(updates.getBikeGpxLoops());
         validateLoops(updates.getRunGpxLoops());
         Race existing = getRaceById(raceId);
+        boolean moved = changed(updates.getLocation(), existing.getLocation())
+                || changed(updates.getCountry(), existing.getCountry());
+        if (moved && updates.getLatitude() == null) {
+            // New place without explicit coordinates: geocode it again below.
+            existing.setLatitude(null);
+            existing.setLongitude(null);
+        }
         mergeIfPresent(updates.getTitle(), existing::setTitle);
         mergeIfPresent(updates.getSport(), existing::setSport);
         mergeIfPresent(updates.getLocation(), existing::setLocation);
@@ -137,8 +151,47 @@ public class RaceService {
         mergeIfPresent(updates.getSwimGpxLoops(), existing::setSwimGpxLoops);
         mergeIfPresent(updates.getBikeGpxLoops(), existing::setBikeGpxLoops);
         mergeIfPresent(updates.getRunGpxLoops(), existing::setRunGpxLoops);
+        if (updates.getLatitude() != null && updates.getLongitude() != null) {
+            existing.setLatitude(updates.getLatitude());
+            existing.setLongitude(updates.getLongitude());
+        }
         backfillDistanceCategory(existing);
+        placeOnMap(existing);
         return repository.save(existing);
+    }
+
+    private static boolean changed(String update, String current) {
+        return update != null && !update.equalsIgnoreCase(current == null ? "" : current);
+    }
+
+    /**
+     * Keeps client-supplied coordinates only when they are a real position, then geocodes the
+     * location when there are none. Best effort: a race without coordinates is simply not mapped.
+     */
+    private void placeOnMap(Race race) {
+        Double lat = race.getLatitude();
+        Double lng = race.getLongitude();
+        if (lat == null || lng == null || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+            race.setLatitude(null);
+            race.setLongitude(null);
+        }
+        geocoder.fillCoordinates(race);
+    }
+
+    /**
+     * Every upcoming race that has a position, as light map pins. One cached list for the whole
+     * catalog (a few hundred small records): the page filters it by sport, date and distance
+     * client-side, so switching sport or filter needs no request.
+     */
+    @Cacheable("raceMapPins")
+    public List<RaceMapPin> getMapPins() {
+        Query query = new Query(Criteria.where("latitude").ne(null)
+                .and("longitude").ne(null)
+                .and("scheduledDate").gte(java.time.LocalDate.now().toString()))
+                .with(Sort.by(Sort.Direction.ASC, "scheduledDate"));
+        query.fields().include("title", "sport", "location", "country", "scheduledDate",
+                "distanceCategory", "verified", "latitude", "longitude");
+        return mongoTemplate.find(query, Race.class).stream().map(RaceMapPin::from).toList();
     }
 
     private <T> void mergeIfPresent(T value, java.util.function.Consumer<T> setter) {

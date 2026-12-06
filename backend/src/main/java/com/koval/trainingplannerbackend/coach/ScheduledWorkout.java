@@ -36,6 +36,7 @@ public class ScheduledWorkout {
     private String sessionId; // Reference to CompletedSession
     private LocalDateTime completedAt;
     private LocalDateTime createdAt;
+    private WorkoutFeedback feedback; // Athlete feedback (feeling, RPE, comment), read by the coach
 
     public ScheduledWorkout() {
         this.createdAt = LocalDateTime.now();

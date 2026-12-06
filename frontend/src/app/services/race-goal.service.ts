@@ -23,11 +23,15 @@ export interface RaceGoal {
   raceId?: string;
   race?: Race; // full race data embedded by backend; race.scheduledDate is the goal's date
   linkedSessionId?: string; // id of the completed session classified as this race's effort, if any
+  /** Own date (`YYYY-MM-DD`) of a goal without a linked race. */
+  targetDate?: string | null;
+  /** Effective date from the backend: the race date, else `targetDate`. */
+  date?: string | null;
 }
 
-/** A goal's date is sourced from its linked race's scheduledDate. */
+/** A goal's date: its linked race's scheduledDate, else its own target date. */
 export function goalDate(goal: RaceGoal | null | undefined): string | undefined {
-  return goal?.race?.scheduledDate;
+  return goal?.race?.scheduledDate || goal?.targetDate || undefined;
 }
 
 export const PRIORITY_COLORS: Record<string, string> = {

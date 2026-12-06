@@ -1,5 +1,6 @@
 package com.koval.trainingplannerbackend.integration.suunto;
 
+import com.koval.trainingplannerbackend.integration.activity.SyncResult;
 import com.koval.trainingplannerbackend.auth.AccountLinkingService;
 import com.koval.trainingplannerbackend.auth.OAuthStateSigner;
 import com.koval.trainingplannerbackend.auth.SecurityUtils;
@@ -101,7 +102,7 @@ public class SuuntoIntegrationController {
 
     /** Backfill recent Suunto workouts. Idempotent — already-imported workouts are skipped. */
     @PostMapping("/import-history")
-    public ResponseEntity<SuuntoActivitySyncService.SyncResult> importHistory() {
+    public ResponseEntity<SyncResult> importHistory() {
         String userId = SecurityUtils.getCurrentUserId();
         return ResponseEntity.ok(syncService.importHistory(userId));
     }

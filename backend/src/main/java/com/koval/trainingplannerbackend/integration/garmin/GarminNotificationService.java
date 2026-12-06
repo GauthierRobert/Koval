@@ -9,6 +9,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.BiConsumer;
@@ -42,13 +43,56 @@ public class GarminNotificationService {
         this.objectMapper = objectMapper;
     }
 
+    /** Feeds handled, in processing order. */
+    public static final List<String> FEEDS = List.of("activities", "manuallyUpdatedActivities",
+            "activityFiles", "deregistrations", "userPermissionsChange");
+
+    /** Handles every entry of a whole push; a failing entry is logged and does not stop the others. */
     public void handle(JsonNode payload) {
         if (payload == null || !payload.isObject()) return;
-        forEachEntry(payload, "activities", syncService::importActivitySummary);
-        forEachEntry(payload, "manuallyUpdatedActivities", syncService::importActivitySummary);
-        forEachEntry(payload, "activityFiles", syncService::importActivityFile);
-        forEachEntry(payload, "deregistrations", (user, entry) -> deregister(user));
-        forEachEntry(payload, "userPermissionsChange", this::applyPermissions);
+        for (String feed : FEEDS) {
+            JsonNode entries = payload.get(feed);
+            if (entries == null || !entries.isArray()) continue;
+            for (JsonNode entry : entries) {
+                try {
+                    handleEntry(feed, entry);
+                } catch (RuntimeException e) {
+                    log.warn("Failed to process Garmin {} notification: {}", feed, e.getMessage());
+                }
+            }
+        }
+    }
+
+    /**
+     * Handles one entry of feed {@code feed}. Entries for unknown users or unknown feeds are
+     * ignored; a processing failure is thrown so the stored event can be retried.
+     */
+    public void handleEntry(String feed, JsonNode entry) {
+        BiConsumer<User, Map<String, Object>> handler = handlerFor(feed);
+        if (handler == null || entry == null) return;
+        String garminUserId = entry.path("userId").asText(null);
+        if (garminUserId == null || garminUserId.isBlank()) return;
+        Optional<User> user = userRepository.findByGarminUserId(garminUserId);
+        if (user.isEmpty()) {
+            log.debug("Garmin {} notification for unknown user", feed);
+            return;
+        }
+        handler.accept(user.get(), toMap(entry));
+    }
+
+    private BiConsumer<User, Map<String, Object>> handlerFor(String feed) {
+        return switch (feed) {
+            case "activities", "manuallyUpdatedActivities" -> syncService::importActivitySummary;
+            case "activityFiles" -> syncService::importActivityFile;
+            case "deregistrations" -> (user, entry) -> deregister(user);
+            case "userPermissionsChange" -> this::applyPermissions;
+            default -> null;
+        };
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> toMap(JsonNode entry) {
+        return objectMapper.convertValue(entry, Map.class);
     }
 
     private void deregister(User user) {
@@ -73,25 +117,5 @@ public class GarminNotificationService {
             if (value.equals(String.valueOf(item))) return true;
         }
         return false;
-    }
-
-    @SuppressWarnings("unchecked")
-    private void forEachEntry(JsonNode payload, String feed, BiConsumer<User, Map<String, Object>> handler) {
-        JsonNode entries = payload.get(feed);
-        if (entries == null || !entries.isArray()) return;
-        for (JsonNode node : entries) {
-            String garminUserId = node.path("userId").asText(null);
-            if (garminUserId == null || garminUserId.isBlank()) continue;
-            try {
-                Optional<User> user = userRepository.findByGarminUserId(garminUserId);
-                if (user.isEmpty()) {
-                    log.debug("Garmin {} notification for unknown user", feed);
-                    continue;
-                }
-                handler.accept(user.get(), objectMapper.convertValue(node, Map.class));
-            } catch (RuntimeException e) {
-                log.warn("Failed to process Garmin {} notification: {}", feed, e.getMessage());
-            }
-        }
     }
 }

@@ -36,6 +36,13 @@ export class RaceSummaryCardComponent {
   @Output() gpxFileSelected = new EventEmitter<{ race: Race; discipline: string; event: Event }>();
   @Output() loopsChanged = new EventEmitter<{ race: Race; discipline: string; event: Event }>();
 
+  /** Enter/Space on the card itself toggles it; keys on inner controls are left to them. */
+  onCardKey(event: Event): void {
+    if (event.target !== event.currentTarget) return;
+    event.preventDefault();
+    this.toggleExpand.emit(this.race);
+  }
+
   getSportColor(): string {
     return sportMeta(this.race.sport).color;
   }

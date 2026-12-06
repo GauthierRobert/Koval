@@ -29,12 +29,15 @@ public class CoachScheduleController {
     private final ClubTrainingSessionRepository clubSessionRepository;
     private final PlanAnalyticsService planAnalyticsService;
     private final ScheduledWorkoutAccessService accessService;
+    private final ScheduleService scheduleService;
 
     public CoachScheduleController(ScheduledWorkoutService scheduledWorkoutService,
                                    ScheduledWorkoutEnrichmentService enrichmentService,
                                    ClubTrainingSessionRepository clubSessionRepository,
                                    PlanAnalyticsService planAnalyticsService,
-                                   ScheduledWorkoutAccessService accessService) {
+                                   ScheduledWorkoutAccessService accessService,
+                                   ScheduleService scheduleService) {
+        this.scheduleService = scheduleService;
         this.scheduledWorkoutService = scheduledWorkoutService;
         this.enrichmentService = enrichmentService;
         this.clubSessionRepository = clubSessionRepository;
@@ -61,14 +64,17 @@ public class CoachScheduleController {
     }
 
     @PostMapping("/schedule/{id}/complete")
-    public ResponseEntity<ScheduledWorkout> markCompleted(
+    public ResponseEntity<ScheduledWorkoutResponse> markCompleted(
             @PathVariable String id,
             @RequestBody(required = false) CompletionRequest request) {
         accessService.requireAccessible(SecurityUtils.getCurrentUserId(), id);
         Optional<CompletionRequest> req = Optional.ofNullable(request);
-        return ResponseEntity.ok(scheduledWorkoutService.markCompleted(id,
+        // Same path as the athlete's /api/schedule/{id}/complete (synthetic session, load
+        // recompute, coach notification); the coach may override the recorded TSS/IF.
+        ScheduledWorkout updated = scheduleService.markCompleted(id,
                 req.map(CompletionRequest::tss).orElse(null),
-                req.map(CompletionRequest::intensityFactor).orElse(null)));
+                req.map(CompletionRequest::intensityFactor).orElse(null));
+        return ResponseEntity.ok(enrichmentService.enrichSingle(updated));
     }
 
     @PostMapping("/schedule/{id}/skip")

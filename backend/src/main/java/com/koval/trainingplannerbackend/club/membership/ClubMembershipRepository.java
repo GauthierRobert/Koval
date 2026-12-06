@@ -1,5 +1,6 @@
 package com.koval.trainingplannerbackend.club.membership;
 
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.mongodb.repository.MongoRepository;
 
 import java.util.List;
@@ -9,6 +10,7 @@ public interface ClubMembershipRepository extends MongoRepository<ClubMembership
     List<ClubMembership> findByUserId(String userId);
     List<ClubMembership> findByClubId(String clubId);
     List<ClubMembership> findByClubIdAndStatus(String clubId, ClubMemberStatus status);
+    List<ClubMembership> findByClubIdAndStatus(String clubId, ClubMemberStatus status, Pageable pageable);
     Optional<ClubMembership> findByClubIdAndUserId(String clubId, String userId);
     List<ClubMembership> findByClubIdInAndStatus(List<String> clubIds, ClubMemberStatus status);
 

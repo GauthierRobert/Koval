@@ -36,6 +36,9 @@ export interface SensorConnectionHooks {
   onDisconnected?(): void;
 }
 
+/** How long a remembered device may take to show up (advertise) after a page load. */
+export const RESTORE_TIMEOUT_MS = 10_000;
+
 /** Back-off between reconnect attempts after an unexpected drop (~2 minutes in total). */
 export const RECONNECT_DELAYS_MS = [1000, 2000, 4000, 8000, 15000, 30000, 30000, 30000];
 
@@ -74,6 +77,11 @@ export class SensorConnection {
     return this.device?.name;
   }
 
+  /** Browser id of the paired device: stable per site while the permission is kept. */
+  get deviceId(): string | undefined {
+    return this.device?.id;
+  }
+
   /** Opens the browser's device chooser, then connects. Must run from a user gesture. */
   async pair(bluetooth: BluetoothPlugin): Promise<void> {
     this.forget();
@@ -90,10 +98,8 @@ export class SensorConnection {
       return;
     }
     if (generation !== this.generation) return;
-    this.device = device;
-    device.addEventListener('gattserverdisconnected', this.onGattDisconnected);
     try {
-      await this.connect(generation, 'connecting');
+      await this.attach(device, generation);
     } catch (err) {
       if (generation !== this.generation) return;
       // The chooser filtered on the service, so a missing characteristic means an unusual device.
@@ -104,6 +110,36 @@ export class SensorConnection {
       this.teardown();
       this.emit('error', key);
     }
+  }
+
+  /**
+   * Reconnects, without the chooser, to a device the site was granted earlier (from
+   * `getDevices()`), e.g. after a page reload. Waits for the device to advertise when the browser
+   * requires it. Quiet on failure: a trainer that is off is not an error, the user can still pair.
+   * Resolves true when connected.
+   */
+  async restore(device: BluetoothDevice, timeoutMs = RESTORE_TIMEOUT_MS): Promise<boolean> {
+    this.forget();
+    const generation = this.generation;
+    this.device = device;
+    this.emit('connecting');
+    try {
+      await waitForAdvertisement(device, timeoutMs);
+      if (generation !== this.generation) return false;
+      await this.attach(device, generation);
+      return generation === this.generation;
+    } catch {
+      if (generation !== this.generation) return false;
+      this.teardown();
+      this.emit('disconnected');
+      return false;
+    }
+  }
+
+  private async attach(device: BluetoothDevice, generation: number): Promise<void> {
+    this.device = device;
+    device.addEventListener('gattserverdisconnected', this.onGattDisconnected);
+    await this.connect(generation, 'connecting');
   }
 
   /** Disconnects on purpose: no reconnect. */
@@ -199,6 +235,32 @@ export class SensorConnection {
       deviceName: this.device?.name,
       ...(errorKey ? { errorKey } : {}),
     });
+  }
+}
+
+/**
+ * Chromium only connects to a `getDevices()` device once it has heard it advertise, so watch
+ * for one advertisement first. Browsers without `watchAdvertisements` connect directly.
+ */
+async function waitForAdvertisement(device: BluetoothDevice, timeoutMs: number): Promise<void> {
+  if (!device.watchAdvertisements) return;
+  const abort = new AbortController();
+  let onAdvert: (() => void) | null = null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await new Promise<void>((resolve, reject) => {
+      onAdvert = () => resolve();
+      device.addEventListener('advertisementreceived', onAdvert);
+      timer = setTimeout(
+        () => reject(new DOMException('Device not advertising', 'NetworkError')),
+        timeoutMs,
+      );
+      device.watchAdvertisements!({ signal: abort.signal }).catch(reject);
+    });
+  } finally {
+    clearTimeout(timer);
+    if (onAdvert) device.removeEventListener('advertisementreceived', onAdvert);
+    abort.abort(); // stops the scan: it drains the battery and is no longer needed
   }
 }
 

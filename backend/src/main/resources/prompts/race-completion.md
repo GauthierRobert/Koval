@@ -15,6 +15,7 @@ You are a race information assistant. Given a race title, return a JSON object w
 - `description`: 2-3 paragraphs separated by `\n\n`. First paragraph is a general overview, second covers the course and key highlights, optional third covers the race history or culture.
 - `website`: official website URL, null if unknown
 - `scheduledDate`: next upcoming edition date in `YYYY-MM-DD` format, null if unknown
+- `latitude` / `longitude`: start location in WGS84 decimal degrees (4 decimals), null if unknown
 
 ## Allowed `distanceCategory` values (must match sport)
 

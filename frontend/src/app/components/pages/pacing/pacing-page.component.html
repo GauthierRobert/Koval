@@ -5,6 +5,10 @@
 @let error = localError$ | async;
 @let blocked = blockedReason(linkedRace);
 @let showCourse = needsBike(discipline) || needsRun(discipline);
+@let context = context$ | async;
+@let savedPlans = savedPlans$ | async;
+@let savedId = savedId$ | async;
+@let busyId = busyId$ | async;
 
 <div class="pacing-page" [class.results-active]="!!plan">
   @if (!plan) {
@@ -13,6 +17,15 @@
         <h1 class="page-title">{{ 'PACING.PAGE_TITLE' | translate }}</h1>
         <p class="page-subtitle">{{ 'PACING.PAGE_SUBTITLE' | translate }}</p>
       </header>
+
+      @if (savedPlans?.length) {
+        <app-saved-pacing-plans
+          [plans]="savedPlans!"
+          [busyId]="busyId"
+          (open)="openSaved($event)"
+          (remove)="removeSaved($event)"
+        />
+      }
 
       @if (raceLoading) {
         <div class="race-card glass" aria-busy="true">
@@ -153,6 +166,7 @@
           </div>
         </div>
         <app-pacing-strategy-fields
+          [context]="context"
           [profile]="profile"
           [discipline]="discipline"
           [targetPowerPct]="targetPowerPct"
@@ -198,9 +212,13 @@
       [fileNames]="courseNames()"
       [bikeLoops]="bikeLoops"
       [runLoops]="runLoops"
-      [raceTitle]="linkedRace?.title ?? null"
+      [raceTitle]="linkedRace?.title ?? openedLabel"
+      [saved]="!!savedId"
+      [busy]="busyId === 'current'"
       (editInputs)="showSettingsModal = true"
       (newPlan)="clearPlan()"
+      (savePlan)="savePlan(plan, linkedRace)"
+      (exportCsv)="exportCsv(plan, linkedRace)"
     />
   }
 
@@ -218,6 +236,7 @@
       [loading]="loading"
       [blockedReason]="blocked"
       [error]="error"
+      [context]="context"
       (closed)="showSettingsModal = false"
       (regenerate)="regenerate(linkedRace)"
       (disciplineChange)="discipline = $event"

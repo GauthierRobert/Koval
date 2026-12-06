@@ -1,5 +1,15 @@
+import { CATCH_BONUS } from './cookie-jar';
+import { Cookie, CookieTrail } from './cookie-trail';
 import { RiderBody } from './cycling-physics';
-import { GrandmaMood, initialRaceState, leadOf, RaceState, stepRace } from './grandma-race';
+import { AttackDirector, AttackStatus } from './grandma-attack';
+import {
+  GrandmaMood,
+  initialRaceState,
+  leadOf,
+  powerZone,
+  RaceState,
+  stepRace,
+} from './grandma-race';
 import { ActiveEvent, EventDirector, EventKind } from './race-events';
 import { RouteTrack } from './route-track';
 import { seedFrom } from './seeded-random';
@@ -16,11 +26,24 @@ export interface SessionInput {
   paused: boolean;
 }
 
+/** What happened in the attack and with the cookies during a tick. */
+export interface PlayEvents {
+  attackStarted: boolean;
+  attackCaught: boolean;
+  attackEscaped: boolean;
+  cookiesCollected: number;
+  cookiesSnatched: number;
+}
+
 export interface SessionTick {
   race: RaceState;
   events: readonly ActiveEvent[];
   startedEvents: ActiveEvent[];
   surface: number;
+  play: PlayEvents;
+  attack: AttackStatus;
+  /** Cookies on the road ahead (and those being picked up). */
+  cookies: readonly Cookie[];
 }
 
 export interface HudSnapshot {
@@ -34,6 +57,8 @@ export interface HudSnapshot {
   lapFraction: number;
   gradientPct: number;
   altitude: number;
+  /** Grandma's altitude, to place her on the elevation profile. */
+  grandmaAltitude: number;
   climbed: number;
   inZoneSeconds: number;
   togetherSeconds: number;
@@ -42,9 +67,14 @@ export interface HudSnapshot {
   grandmaDist: number;
   /** Metres to the next summit (top of the current climb), or null if not climbing. */
   toSummit: number | null;
+  /** Cookies won on this ride (bonuses included). */
+  cookies: number;
+  attack: AttackStatus;
 }
 
 const DEFAULT_MASS = 75;
+/** Longest physics step: keeps the ride accurate when frames are slow. */
+export const PHYSICS_STEP_S = 0.05;
 const BIKE_MASS = 8;
 
 export class GameSession {
@@ -52,6 +82,8 @@ export class GameSession {
   private readonly director: EventDirector;
   private readonly rider: RiderBody;
   private readonly cobbles: [number, number][];
+  private readonly attack: AttackDirector;
+  private readonly cookieTrail: CookieTrail;
   private state: RaceState = initialRaceState();
 
   constructor(
@@ -59,7 +91,10 @@ export class GameSession {
     riderMassKg: number | undefined,
   ) {
     this.track = RouteTrack.fromPlan(map.plan, map.elevation, map.loop);
-    this.director = new EventDirector(map.events, seedFrom(map.id) ^ Date.now());
+    const seed = seedFrom(map.id) ^ Date.now();
+    this.director = new EventDirector(map.events, seed);
+    this.attack = new AttackDirector(seed ^ 0x5bd1e995);
+    this.cookieTrail = new CookieTrail(seed ^ 0x27d4eb2f);
     const mass =
       (riderMassKg && riderMassKg > 35 && riderMassKg < 200 ? riderMassKg : DEFAULT_MASS) +
       BIKE_MASS;
@@ -77,10 +112,46 @@ export class GameSession {
     return this.director.activeEvents;
   }
 
+  /**
+   * Advances the ride by `elapsed` seconds of real time in small physics steps, so a
+   * computer drawing 5 frames a second rides exactly as far as one drawing 60. Events
+   * started and lap/regroup flags raised in any of the steps are all reported.
+   */
+  advance(elapsed: number, input: SessionInput): SessionTick {
+    const steps = Math.max(1, Math.ceil(elapsed / PHYSICS_STEP_S - 1e-9));
+    const dt = elapsed / steps;
+    let tick = this.step(dt, input);
+    for (let i = 1; i < steps; i++) {
+      const next = this.step(dt, input);
+      tick = {
+        ...next,
+        startedEvents: [...tick.startedEvents, ...next.startedEvents],
+        play: {
+          attackStarted: tick.play.attackStarted || next.play.attackStarted,
+          attackCaught: tick.play.attackCaught || next.play.attackCaught,
+          attackEscaped: tick.play.attackEscaped || next.play.attackEscaped,
+          cookiesCollected: tick.play.cookiesCollected + next.play.cookiesCollected,
+          cookiesSnatched: tick.play.cookiesSnatched + next.play.cookiesSnatched,
+        },
+        race: {
+          ...next.race,
+          justFinishedLap: next.race.justFinishedLap || tick.race.justFinishedLap,
+          justRegrouped: next.race.justRegrouped || tick.race.justRegrouped,
+        },
+      };
+    }
+    return tick;
+  }
+
   step(dt: number, input: SessionInput): SessionTick {
     const effects = this.director.effects(this.state.rideSeconds);
     // Without a target (free ride) grandma treats your own power as the target.
     const targetW = input.targetW > 0 ? input.targetW : input.powerW;
+    const hasTarget = input.targetW > 0;
+    const zone = powerZone(input.powerW, targetW);
+    const attack = input.paused
+      ? { lead: null, rockets: false, started: false, caught: false, escaped: false }
+      : this.attack.update(dt, this.state.rideSeconds, zone, hasTarget, leadOf(this.state));
     this.state = stepRace(
       this.state,
       dt,
@@ -90,8 +161,14 @@ export class GameSession {
         rider: this.rider,
         effects,
         surfaceAt: (d) => this.surfaceAt(d),
+        leadOverride: attack.lead,
+        attackRockets: attack.rockets,
       },
     );
+    const cookies = input.paused
+      ? { collected: 0, snatched: 0 }
+      : this.cookieTrail.update(this.state.rideSeconds, this.state.totalDistance, zone, hasTarget);
+    if (attack.caught) this.cookieTrail.award(CATCH_BONUS);
     const startedEvents = input.paused
       ? []
       : this.director.update(this.state.rideSeconds, {
@@ -103,6 +180,15 @@ export class GameSession {
       events: this.director.activeEvents,
       startedEvents,
       surface: this.surfaceAt(this.state.riderDist),
+      play: {
+        attackStarted: attack.started,
+        attackCaught: attack.caught,
+        attackEscaped: attack.escaped,
+        cookiesCollected: cookies.collected + (attack.caught ? CATCH_BONUS : 0),
+        cookiesSnatched: cookies.snatched,
+      },
+      attack: this.attack.status,
+      cookies: this.cookieTrail.cookies,
     };
   }
 
@@ -128,6 +214,7 @@ export class GameSession {
       lapFraction: this.track.wrap(s.riderDist) / this.track.length,
       gradientPct: this.track.gradientAt(s.riderDist) * 100,
       altitude: this.track.elevationAt(s.riderDist),
+      grandmaAltitude: this.track.elevationAt(s.grandmaDist),
       climbed: s.climbed,
       inZoneSeconds: s.inZoneSeconds,
       togetherSeconds: s.togetherSeconds,
@@ -135,6 +222,8 @@ export class GameSession {
       riderDist: this.track.wrap(s.riderDist),
       grandmaDist: this.track.wrap(s.grandmaDist),
       toSummit: this.distanceToSummit(s.riderDist),
+      cookies: this.cookieTrail.collected,
+      attack: this.attack.status,
     };
   }
 

@@ -37,11 +37,22 @@ public record ScheduledWorkoutResponse(
         String planId,
         String planTitle,
         Integer weekNumber,
-        String weekLabel) {
+        String weekLabel,
+        // Planned distance of the training, in meters (null when unknown)
+        Integer estimatedDistance,
+        // Athlete feedback (null until the athlete gives some)
+        WorkoutFeedback feedback) {
 
     public static ScheduledWorkoutResponse from(ScheduledWorkout sw, String trainingTitle, TrainingType trainingType,
             Integer totalDurationSeconds, SportType sportType, Integer estimatedTss, Double estimatedIf,
             String planId, String planTitle, Integer weekNumber, String weekLabel) {
+        return from(sw, trainingTitle, trainingType, totalDurationSeconds, sportType, estimatedTss, estimatedIf,
+                planId, planTitle, weekNumber, weekLabel, null);
+    }
+
+    public static ScheduledWorkoutResponse from(ScheduledWorkout sw, String trainingTitle, TrainingType trainingType,
+            Integer totalDurationSeconds, SportType sportType, Integer estimatedTss, Double estimatedIf,
+            String planId, String planTitle, Integer weekNumber, String weekLabel, Integer estimatedDistance) {
         return new ScheduledWorkoutResponse(
                 sw.getId(),
                 sw.getTrainingId(),
@@ -60,7 +71,8 @@ public record ScheduledWorkoutResponse(
                 sportType,
                 sw.getSessionId(),
                 false, null, null,
-                planId, planTitle, weekNumber, weekLabel);
+                planId, planTitle, weekNumber, weekLabel, estimatedDistance,
+                sw.getFeedback());
     }
 
     public static ScheduledWorkoutResponse fromClubSession(
@@ -72,6 +84,7 @@ public record ScheduledWorkoutResponse(
         Integer duration;
         SportType sport;
         TrainingType trainingType = null;
+        Integer distance = null;
 
         if (linkedTraining != null) {
             title = linkedTraining.getTitle();
@@ -80,6 +93,7 @@ public record ScheduledWorkoutResponse(
             duration = linkedTraining.getEstimatedDurationSeconds();
             sport = linkedTraining.getSportType();
             trainingType = linkedTraining.getTrainingType();
+            distance = linkedTraining.getEstimatedDistance();
         } else {
             title = session.getTitle();
             duration = Optional.ofNullable(session.getDurationMinutes()).map(m -> m * 60).orElse(null);
@@ -104,7 +118,8 @@ public record ScheduledWorkoutResponse(
                 sport,
                 null,
                 true, clubName, clubGroupName,
-                null, null, null, null);
+                null, null, null, null, distance,
+                null);
     }
 
 }

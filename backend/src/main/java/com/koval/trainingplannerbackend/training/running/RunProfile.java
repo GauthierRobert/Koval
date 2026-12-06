@@ -18,6 +18,7 @@ import java.util.Map;
  * @param maxHeartRate    highest 30-second average heart rate (spike-proof maximum)
  * @param paceVariability coefficient of variation of 1-minute speeds over the steady part (0–1)
  * @param climbPerKm      ascent in meters per kilometer
+ * @param heartRateHistogram seconds of moving time per beat per minute (cleaned heart rate)
  */
 public record RunProfile(int version,
                          Map<Integer, Double> paceCurve,
@@ -28,13 +29,17 @@ public record RunProfile(int version,
                          Double decouplingPct,
                          Integer maxHeartRate,
                          Double paceVariability,
-                         Double climbPerKm) {
+                         Double climbPerKm,
+                         Map<Integer, Integer> heartRateHistogram) {
 
-    /** 2: steady part without stops and cool-down, cleaned heart rate, grade-adjusted decoupling. */
-    public static final int CURRENT_VERSION = 2;
+    /**
+     * 2: steady part without stops and cool-down, cleaned heart rate, grade-adjusted decoupling.
+     * 3: heart-rate histogram for the intensity distribution.
+     */
+    public static final int CURRENT_VERSION = 3;
 
     static RunProfile noData() {
-        return new RunProfile(CURRENT_VERSION, Map.of(), null, null, null, null, null, null, null, null);
+        return new RunProfile(CURRENT_VERSION, Map.of(), null, null, null, null, null, null, null, null, Map.of());
     }
 
     public boolean isCurrent() {

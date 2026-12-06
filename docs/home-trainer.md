@@ -9,6 +9,19 @@ Web Bluetooth, from the browser, no app to install. Works in Chrome, Edge and Op
 (Windows, macOS, ChromeOS, Linux) and in Chrome on Android, over HTTPS. Safari, Firefox and every
 iOS browser lack Web Bluetooth (Bluefy, a third-party iOS browser, is the usual workaround).
 
+On iPhone/iPad the device manager says so and points to Bluefy, the WebBLE Safari extension
+(iOS 26+), or sending the workout to a Garmin (`known-devices.util.ts`, `unsupportedBluetoothKey`).
+
+**Reconnecting on the next visit.** Each real device that connects is remembered per role by its
+browser id (`localStorage`, `koval.bluetooth.knownDevices`; ids only). When the device manager
+opens (also on "Start training" with nothing paired), `BluetoothService.restoreKnownDevices`
+calls `navigator.bluetooth.getDevices()` and, for each remembered device the browser still grants,
+`SensorConnection.restore` waits for one advertisement (`watchAdvertisements`, which Chromium
+requires before connecting a `getDevices()` device; 10 s max) and connects without the chooser.
+A device that is off stays "Not connected" without an error. "Forget" drops it from the list;
+simulated devices are never remembered. Where `getDevices()` is missing (older Chromium, or the
+permissions backend is off), pairing works as before.
+
 | Protocol | Service | Used for |
 | --- | --- | --- |
 | FTMS (Fitness Machine Service) | `0x1826` | Data (Indoor Bike Data `0x2AD2`), ERG (Set Target Power `0x05`), flat road (Indoor Bike Simulation `0x11`), control ownership (Request Control `0x00`, Machine Status `0x2ADA`) |
@@ -22,6 +35,17 @@ Request Control → Start → target; targets sent only when they change (≤ 1 
 to the Supported Power Range; everything re-sent after a reconnect or a "control permission lost"
 status (another app took the trainer); load released on pause, free blocks and below 45 rpm for
 3 s (ERG death spiral), restored once the rider spins above 65 rpm.
+
+SIM (slope) mode, switched from the live dashboard: the rider sets a slope (−10 to 20 %, 0.5 %
+steps) and the driver sends it instead of the target power, through FTMS Indoor Bike Simulation
+`0x11` (grade in 0.01 %, Crr 0.004, Cw 0.51) or FE-C page 51 track resistance. Same guarantees as
+ERG: one command in flight, sent on change, re-sent after a reconnect or lost control. The
+low-cadence guard does not apply. SIM is offered only when the trainer supports simulation.
+
+In-ride adjustments (`workout-execution.service.ts`, `live-session/ride-controls/`): intensity
+±1/±5 % of the planned targets (↑/↓, Shift for ±5, clamped 50–150 %, kept in the crash-recovery
+checkpoint), extend the current block by one minute (E; ramps hold their end value over the extra
+time) and back to the previous block (B). Recorded block targets use the adjusted values.
 
 ## Brand matrix
 

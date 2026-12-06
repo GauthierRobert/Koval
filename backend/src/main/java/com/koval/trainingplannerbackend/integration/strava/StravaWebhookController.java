@@ -1,8 +1,12 @@
 package com.koval.trainingplannerbackend.integration.strava;
 
-import com.koval.trainingplannerbackend.auth.User;
-import com.koval.trainingplannerbackend.auth.UserService;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.koval.trainingplannerbackend.integration.strava.StravaWebhookSubscriptionService.StravaSubscriptionException;
+import com.koval.trainingplannerbackend.integration.webhook.InboundWebhookStore;
+import com.koval.trainingplannerbackend.integration.webhook.WebhookPayloads;
+import com.koval.trainingplannerbackend.integration.webhook.WebhookRateLimiter;
+import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -15,8 +19,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.io.IOException;
 import java.util.Map;
-import java.util.Optional;
 
 /**
  * Handles Strava webhook subscription validation and event reception.
@@ -28,19 +32,22 @@ public class StravaWebhookController {
 
     private static final Logger log = LoggerFactory.getLogger(StravaWebhookController.class);
 
-    private final StravaActivitySyncService syncService;
-    private final UserService userService;
+    private final InboundWebhookStore webhookStore;
+    private final WebhookRateLimiter rateLimiter;
+    private final ObjectMapper objectMapper;
     private final StravaWebhookSubscriptionService subscriptionService;
     private final String verifyToken;
     private final String adminSecret;
 
-    public StravaWebhookController(StravaActivitySyncService syncService,
-                                    UserService userService,
-                                    StravaWebhookSubscriptionService subscriptionService,
-                                    @Value("${strava.webhook-verify-token:strava-webhook-verify}") String verifyToken,
-                                    @Value("${admin.secret}") String adminSecret) {
-        this.syncService = syncService;
-        this.userService = userService;
+    public StravaWebhookController(InboundWebhookStore webhookStore,
+                                   WebhookRateLimiter rateLimiter,
+                                   ObjectMapper objectMapper,
+                                   StravaWebhookSubscriptionService subscriptionService,
+                                   @Value("${strava.webhook-verify-token:strava-webhook-verify}") String verifyToken,
+                                   @Value("${admin.secret}") String adminSecret) {
+        this.webhookStore = webhookStore;
+        this.rateLimiter = rateLimiter;
+        this.objectMapper = objectMapper;
         this.subscriptionService = subscriptionService;
         this.verifyToken = verifyToken;
         this.adminSecret = adminSecret;
@@ -67,46 +74,48 @@ public class StravaWebhookController {
     }
 
     /**
-     * Receives Strava webhook events.
-     * Must respond with 200 within 2 seconds — processing is done asynchronously.
+     * Receives Strava webhook events (activity create/update/delete, athlete deauthorization).
+     * Strava needs a 200 within 2 seconds: the event is stored and processed asynchronously,
+     * with retries (see {@code InboundWebhookStore}).
      */
     @PostMapping
-    public ResponseEntity<Void> receiveEvent(@RequestBody Map<String, Object> event) {
-        String objectType = (String) event.get("object_type");
-        String aspectType = (String) event.get("aspect_type");
-
-        if (!"activity".equals(objectType) || !"create".equals(aspectType)) {
-            log.debug("Ignoring Strava webhook event: {}:{}", objectType, aspectType);
+    public ResponseEntity<Void> receiveEvent(@RequestBody(required = false) byte[] body,
+                                             HttpServletRequest request) {
+        rateLimiter.check(StravaWebhookHandler.PROVIDER, request);
+        JsonNode event = parse(body);
+        if (event == null) {
+            return ResponseEntity.badRequest().build();
+        }
+        if (!StravaWebhookHandler.isSupported(event)) {
+            log.debug("Ignoring Strava webhook event {}:{}",
+                    event.path("object_type").asText(), event.path("aspect_type").asText());
             return ResponseEntity.ok().build();
         }
-
-        Number objectId = (Number) event.get("object_id");
-        Number ownerId = (Number) event.get("owner_id");
-
+        String objectId = StravaWebhookHandler.idText(event.path("object_id"));
+        String ownerId = StravaWebhookHandler.idText(event.path("owner_id"));
         if (objectId == null || ownerId == null) {
             log.warn("Strava webhook event missing object_id or owner_id");
             return ResponseEntity.ok().build();
         }
 
-        String stravaAthleteId = String.valueOf(ownerId.longValue());
-        String stravaActivityId = String.valueOf(objectId.longValue());
-
-        // Process asynchronously to respond within 2 seconds
-        Thread.startVirtualThread(() -> {
-            try {
-                Optional<User> userOpt = userService.findByStravaId(stravaAthleteId);
-                if (userOpt.isEmpty()) {
-                    log.debug("No user found for Strava athlete {}", stravaAthleteId);
-                    return;
-                }
-                syncService.importSingleActivity(userOpt.get(), stravaActivityId);
-                log.info("Imported Strava activity {} for athlete {}", stravaActivityId, stravaAthleteId);
-            } catch (RuntimeException e) {
-                log.warn("Failed to process Strava webhook for activity {}: {}", stravaActivityId, e.getMessage());
-            }
-        });
-
+        String payload = event.toString();
+        String type = event.path("object_type").asText() + ":" + event.path("aspect_type").asText();
+        String eventTime = event.path("event_time").asText("");
+        String dedupeKey = eventTime.isEmpty()
+                ? WebhookPayloads.sha256(payload)
+                : type + ":" + objectId + ":" + eventTime;
+        webhookStore.accept(new InboundWebhookStore.Event(StravaWebhookHandler.PROVIDER, type, dedupeKey, payload));
         return ResponseEntity.ok().build();
+    }
+
+    private JsonNode parse(byte[] body) {
+        if (body == null || body.length == 0) return null;
+        try {
+            JsonNode node = objectMapper.readTree(body);
+            return node != null && node.isObject() ? node : null;
+        } catch (IOException e) {
+            return null;
+        }
     }
 
     /** POST /api/integration/strava/webhook/subscribe — register the webhook with Strava. Call once per environment. */

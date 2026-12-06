@@ -14,16 +14,30 @@ paths:
   /api/sessions:
     get:
       operationId: listSessions
-      summary: List all completed sessions for the current user
+      summary: One page of the current user's completed sessions, most recent first
+      description: >-
+        Always paginated (there is no unpaged variant): `size` defaults to 50 and is capped at 200.
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 0
+            minimum: 0
+        - name: size
+          in: query
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 200
       responses:
         "200":
           description: Sessions ordered by completedAt desc
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/CompletedSession"
+                $ref: "#/components/schemas/PageCompletedSession"
 
     post:
       operationId: saveSession
@@ -58,29 +72,6 @@ paths:
           description: >-
             `id` names a session owned by another user, or `scheduledWorkoutId` is not the
             caller's scheduled workout.
-
-  /api/sessions?page:
-    get:
-      operationId: listSessionsPaginated
-      summary: List sessions with pagination
-      parameters:
-        - name: page
-          in: query
-          required: true
-          schema:
-            type: integer
-        - name: size
-          in: query
-          schema:
-            type: integer
-            default: 20
-      responses:
-        "200":
-          description: Paginated sessions
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PageCompletedSession"
 
   /api/sessions/{id}:
     get:
@@ -148,7 +139,7 @@ paths:
   /api/sessions/calendar:
     get:
       operationId: listSessionsForCalendar
-      summary: List sessions in a date range
+      summary: List sessions in a date range (at most 400 days)
       parameters:
         - name: start
           in: query
@@ -171,6 +162,10 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/CompletedSession"
+        "400":
+          description: >-
+            INVALID_DATE_RANGE when `end` is before `start`, DATE_RANGE_TOO_LARGE when the range
+            spans more than 400 days.
 
   /api/sessions/{sessionId}/link/{scheduledWorkoutId}:
     post:
@@ -201,6 +196,42 @@ paths:
     get:
       operationId: getPmc
       summary: Get PMC (Performance Management Chart) data
+      description: >
+        Actual CTL/ATL/TSB over [from, to] from completed sessions (swimming uses CSS-based sTSS),
+        optionally followed by `forecastDays` predicted points (`predicted: true`) projected from
+        pending scheduled workouts.
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - $ref: "#/components/parameters/PmcSport"
+        - $ref: "#/components/parameters/PmcForecastDays"
+      responses:
+        "200":
+          description: PMC data points
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PmcDataPoint"
+
+  /api/sessions/power-curve:
+    get:
+      operationId: getBestPowerCurve
+      summary: Best average power per duration (seconds → watts) across cycling sessions in a range
+      description: >-
+        Reads only stored curves; rides whose curve is still being computed in the background
+        are left out and counted in the `X-Power-Curve-Pending` response header.
       parameters:
         - name: from
           in: query
@@ -216,22 +247,29 @@ paths:
             format: date
       responses:
         "200":
-          description: PMC data points
+          description: Map keyed by duration in seconds
+          headers:
+            X-Power-Curve-Pending:
+              $ref: "#/components/headers/PowerCurvePending"
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/PmcDataPoint"
+                type: object
+                additionalProperties:
+                  type: number
 
   /api/sessions/power-records:
     get:
       operationId: getPowerRecords
       summary: Best power per duration in a date range, with the session it was set in
+      description: >-
+        Omit `from` for all-time records (from the athlete's first session). Rides whose power
+        curve is still being computed in the background are left out and counted in the
+        `X-Power-Curve-Pending` response header.
       parameters:
         - name: from
           in: query
-          required: true
+          required: false
           schema:
             type: string
             format: date
@@ -244,6 +282,9 @@ paths:
       responses:
         "200":
           description: One record per duration that has power data, ordered by duration
+          headers:
+            X-Power-Curve-Pending:
+              $ref: "#/components/headers/PowerCurvePending"
           content:
             application/json:
               schema:
@@ -386,11 +427,41 @@ paths:
           description: No FIT file
 
 components:
+  headers:
+    PowerCurvePending:
+      description: >-
+        Number of rides in the range whose power curve is still being computed in the
+        background; `0` means the answer is complete.
+      schema:
+        type: integer
+        minimum: 0
+
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
+
+  parameters:
+    PmcSport:
+      name: sport
+      in: query
+      required: false
+      description: Sessions feeding the chart; ALL (default) includes brick sessions.
+      schema:
+        type: string
+        enum: [ALL, CYCLING, RUNNING, SWIMMING]
+        default: ALL
+    PmcForecastDays:
+      name: forecastDays
+      in: query
+      required: false
+      description: Predicted days appended after `to` from pending scheduled workouts (0–180).
+      schema:
+        type: integer
+        minimum: 0
+        maximum: 180
+        default: 0
 
   schemas:
     BlockSummary:
@@ -451,6 +522,13 @@ components:
         tss:
           type: number
           readOnly: true
+        tssSource:
+          type: string
+          enum: [POWER, PACE, HEART_RATE, TRIMP, RPE]
+          readOnly: true
+          description: >
+            How tss was computed: power/FTP, pace vs threshold pace or CSS, heart rate vs LTHR
+            (hrTSS), Banister TRIMP from max/resting HR, or RPE. Absent on legacy sessions.
         intensityFactor:
           type: number
           readOnly: true
@@ -489,6 +567,7 @@ components:
             type: number
         predicted:
           type: boolean
+          description: True for forecast points projected from pending scheduled workouts.
 
     PowerRecord:
       type: object
@@ -741,11 +820,15 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/CompletedSession"
-        totalElements:
-          type: integer
-        totalPages:
-          type: integer
-        number:
-          type: integer
-        size:
-          type: integer
+        page:
+          description: Spring Data page metadata (PagedModel serialization)
+          type: object
+          properties:
+            size:
+              type: integer
+            number:
+              type: integer
+            totalElements:
+              type: integer
+            totalPages:
+              type: integer

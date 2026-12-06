@@ -235,6 +235,21 @@ public class ZoneSystemService {
     }
 
     /**
+     * The heart-rate zone system to classify the user's {@code sport} sessions with: an accessible
+     * heart-rate system for the sport (one marked default first), else the built-in Friel zones
+     * ({@link ZoneUtils#getDefaultHeartRateZoneSystem}).
+     */
+    public ZoneSystem getHeartRateZoneSystem(String userId, SportType sport) {
+        List<ZoneSystem> candidates = getAccessibleZoneSystems(userId).stream()
+                .filter(z -> z.getSportType() == sport && z.getReferenceType() != null
+                        && z.getReferenceType().isHeartRate())
+                .toList();
+        return candidates.stream().filter(z -> Boolean.TRUE.equals(z.getDefaultForSport())).findFirst()
+                .or(() -> candidates.stream().findFirst())
+                .orElseGet(() -> ZoneUtils.getDefaultHeartRateZoneSystem(sport));
+    }
+
+    /**
      * Sets or unsets a zone system as the default for its sport type. When setting as default,
      * any previous default for the same coach and sport is unset first.
      *

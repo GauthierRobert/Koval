@@ -1,6 +1,7 @@
 package com.koval.trainingplannerbackend.training.history;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.koval.trainingplannerbackend.training.cycling.RideProfile;
 import com.koval.trainingplannerbackend.training.running.RunProfile;
 import lombok.Getter;
 import lombok.Setter;
@@ -19,7 +20,9 @@ import java.util.Map;
 @Setter
 @Document(collection = "completed_sessions")
 @CompoundIndexes({
-        @CompoundIndex(name = "userId_completedAt_idx", def = "{'userId': 1, 'completedAt': -1}")
+        @CompoundIndex(name = "userId_completedAt_idx", def = "{'userId': 1, 'completedAt': -1}"),
+        // Same-sport history lookups ("find similar sessions").
+        @CompoundIndex(name = "userId_sport_completedAt_idx", def = "{'userId': 1, 'sportType': 1, 'completedAt': -1}")
 })
 public class CompletedSession {
 
@@ -70,6 +73,8 @@ public class CompletedSession {
     private Double tss;
     /** True when {@link #tss} was derived from RPE (no power/pace signal). Lets us recompute TSS when the athlete changes RPE without clobbering power-based values. */
     private Boolean tssFromRpe;
+    /** How {@link #tss} was computed (power, pace, heart rate, TRIMP or RPE); null on legacy sessions. */
+    private TssSource tssSource;
     private Double intensityFactor;
     private Double normalizedSpeed; // m/s — NGP for running, NSS for swimming, when computed from FIT
     private Double normalizedPower; // watts — NP for cycling, when computed from FIT
@@ -100,6 +105,9 @@ public class CompletedSession {
     /** Running analysis of the FIT file (pace curve, aerobic efficiency); internal, not served. */
     @JsonIgnore
     private RunProfile runProfile;
+    /** Cycling analysis of the FIT file (work, efficiency, zones, durability); internal, not served. */
+    @JsonIgnore
+    private RideProfile rideProfile;
 
     @Indexed(unique = true, sparse = true)
     private String stravaActivityId;

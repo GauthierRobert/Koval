@@ -106,6 +106,17 @@
           <svg appIcon="download" aria-hidden="true"></svg>
           {{ 'WORKOUT_HISTORY.BTN_DOWNLOAD_FIT' | translate }}
         </button>
+        <div class="ui-menu__sep" role="separator"></div>
+        <button
+          type="button"
+          role="menuitem"
+          class="ui-menu__item ui-menu__item--danger"
+          data-testid="row-delete-btn"
+          (click)="run('delete')"
+        >
+          <svg appIcon="trash" aria-hidden="true"></svg>
+          {{ 'WORKOUT_HISTORY.BTN_DELETE' | translate }}
+        </button>
       </div>
     </ng-template>
   }

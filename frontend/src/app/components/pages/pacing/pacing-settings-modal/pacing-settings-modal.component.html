@@ -60,6 +60,7 @@
       <h3 class="modal-section-title">{{ 'PACING.STEP_STRATEGY' | translate }}</h3>
       <app-pacing-strategy-fields
         idPrefix="pacing-modal"
+        [context]="context"
         [profile]="profile"
         [discipline]="discipline"
         [targetPowerPct]="targetPowerPct"

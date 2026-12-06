@@ -59,10 +59,14 @@ public class ClubSessionController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime to) {
         String userId = SecurityUtils.getCurrentUserId();
-        if (from != null && to != null) {
-            return ResponseEntity.ok(clubSessionService.listSessions(userId, id, category, from, to));
+        if (from == null && to == null) {
+            // Default window (recent past + coming weeks), never the club's whole history.
+            return ResponseEntity.ok(clubSessionService.listSessions(userId, id, category));
         }
-        return ResponseEntity.ok(clubSessionService.listSessions(userId, id, category));
+        // Only one bound given: the range is capped anyway, so fill the other side up to the cap.
+        LocalDateTime start = from != null ? from : to.minusDays(ClubSessionService.MAX_LIST_RANGE_DAYS);
+        LocalDateTime end = to != null ? to : from.plusDays(ClubSessionService.MAX_LIST_RANGE_DAYS);
+        return ResponseEntity.ok(clubSessionService.listSessions(userId, id, category, start, end));
     }
 
     @PutMapping("/{id}/sessions/{sessionId}")

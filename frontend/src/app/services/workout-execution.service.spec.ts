@@ -201,6 +201,81 @@ describe('WorkoutExecutionService', () => {
     expect(second.currentState.finalSummary?.totalDuration).toBe(9);
   });
 
+  it('scales the rest of the ride with the intensity adjustment and records adjusted targets', () => {
+    const svc = setup();
+    svc.startWorkout(training());
+    svc.resumeWorkout();
+    vi.advanceTimersByTime(1000); // 1 s at 100 W
+    svc.adjustIntensity(5);
+    svc.adjustIntensity(5);
+    expect(svc.currentState.intensityPercent).toBe(110);
+    expect(svc.currentState.targetWatts).toBe(110);
+    expect(bluetooth.setTargetPower).toHaveBeenLastCalledWith(110);
+    vi.advanceTimersByTime(2000); // 2 s at 110 W
+    expect(svc.currentState.blockSummaries[0].targetPower).toBe(107); // (100 + 2 × 110) / 3
+    vi.advanceTimersByTime(2000);
+    expect(bluetooth.setTargetPower).toHaveBeenLastCalledWith(165); // ramp halfway: 150 × 1.1
+
+    svc.adjustIntensity(-100);
+    expect(svc.currentState.intensityPercent).toBe(50); // clamped
+    svc.resetIntensity();
+    expect(svc.currentState.intensityPercent).toBe(100);
+    svc.pauseWorkout();
+    expect(loadCheckpoint(USER.id)?.intensityPercent).toBe(100);
+  });
+
+  it('keeps the intensity adjustment across a reload', () => {
+    const first = setup();
+    first.startWorkout(training());
+    first.resumeWorkout();
+    first.adjustIntensity(-10);
+    vi.advanceTimersByTime(1000);
+    first.pauseWorkout();
+    TestBed.resetTestingModule();
+
+    const second = setup();
+    expect(second.currentState.intensityPercent).toBe(90);
+    second.resumeWorkout();
+    expect(bluetooth.setTargetPower).toHaveBeenLastCalledWith(90);
+  });
+
+  it('extends the current block by a minute; a ramp then holds its end value', () => {
+    const svc = setup();
+    svc.startWorkout(training());
+    svc.resumeWorkout();
+    vi.advanceTimersByTime(3000); // into the ramp
+    svc.extendBlock(4);
+    expect(svc.currentState.flatBlocks[1].durationSeconds).toBe(8);
+    expect(svc.currentState.remainingBlockSeconds).toBe(8);
+    vi.advanceTimersByTime(2000);
+    expect(bluetooth.setTargetPower).toHaveBeenLastCalledWith(150); // same slope as planned
+    vi.advanceTimersByTime(4000);
+    expect(bluetooth.setTargetPower).toHaveBeenLastCalledWith(200); // ramp end, held
+    expect(svc.currentState.currentBlockIndex).toBe(1);
+    vi.advanceTimersByTime(2000);
+    expect(svc.currentState.currentBlockIndex).toBe(2);
+    expect(svc.currentState.blockSummaries[1].durationSeconds).toBe(8);
+  });
+
+  it('goes back to the start of the previous block, keeping what was recorded', () => {
+    const svc = setup();
+    svc.startWorkout(training());
+    svc.resumeWorkout();
+    vi.advanceTimersByTime(5000); // 3 s warm-up + 2 s of ramp
+    svc.previousBlock();
+    const s = svc.currentState;
+    expect(s.currentBlockIndex).toBe(0);
+    expect(s.blockElapsedSeconds).toBe(0);
+    expect(s.history).toHaveLength(5);
+    expect(s.blockSummaries.map((b) => [b.label, b.durationSeconds])).toEqual([
+      ['Warm', 3],
+      ['Ramp', 2],
+    ]);
+    expect(bluetooth.setTargetPower).toHaveBeenLastCalledWith(100);
+    svc.previousBlock(); // already first: restarts it
+    expect(svc.currentState.currentBlockIndex).toBe(0);
+  });
+
   it('refuses to replace a ride in progress', () => {
     const svc = setup();
     svc.startWorkout(training());

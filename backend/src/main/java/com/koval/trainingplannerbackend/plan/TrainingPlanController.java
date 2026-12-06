@@ -91,15 +91,21 @@ public class TrainingPlanController {
     }
 
     @GetMapping("/{id}/progress")
-    public ResponseEntity<PlanProgress> getProgress(@PathVariable String id) {
-        planService.getPlanForUser(id, SecurityUtils.getCurrentUserId());
-        return ResponseEntity.ok(analyticsService.getProgress(id));
+    public ResponseEntity<PlanProgress> getProgress(@PathVariable String id,
+                                                    @RequestParam(required = false) String athleteId) {
+        String userId = SecurityUtils.getCurrentUserId();
+        planService.getPlanForUser(id, userId);
+        return ResponseEntity.ok(analyticsService.getProgress(id,
+                analyticsService.resolveScope(id, userId, athleteId)));
     }
 
     @GetMapping("/{id}/analytics")
-    public ResponseEntity<PlanAnalytics> getAnalytics(@PathVariable String id) {
-        planService.getPlanForUser(id, SecurityUtils.getCurrentUserId());
-        return ResponseEntity.ok(analyticsService.getAnalytics(id));
+    public ResponseEntity<PlanAnalytics> getAnalytics(@PathVariable String id,
+                                                      @RequestParam(required = false) String athleteId) {
+        String userId = SecurityUtils.getCurrentUserId();
+        planService.getPlanForUser(id, userId);
+        return ResponseEntity.ok(analyticsService.getAnalytics(id,
+                analyticsService.resolveScope(id, userId, athleteId)));
     }
 
     @DeleteMapping("/{id}")

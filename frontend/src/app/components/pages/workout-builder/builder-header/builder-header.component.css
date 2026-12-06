@@ -1,6 +1,8 @@
 .header {
   display: flex;
   flex-direction: column;
+  /* The global .header centres its children; this header is a left-aligned column. */
+  align-items: stretch;
   gap: var(--space-sm);
 }
 
@@ -102,6 +104,7 @@
 }
 
 .description {
+  max-width: 720px;
   margin-left: 50px;
   padding: 10px 12px;
   border: 1px solid var(--border-color);

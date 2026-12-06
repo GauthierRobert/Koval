@@ -37,7 +37,13 @@ public class Race {
 
     private String description;
     private String website;
+    @Indexed
     private String scheduledDate; // YYYY-MM-DD
+
+    // Start location (WGS84), used to place the race on the catalog map. Null until known:
+    // set by the catalog import, AI completion, or geocoded from location + country.
+    private Double latitude;
+    private Double longitude;
 
     // Raw GPX stored as binary (typically 50-500KB each)
     @JsonIgnore
@@ -65,4 +71,8 @@ public class Race {
     private String createdBy;    // userId
     private LocalDateTime createdAt;
     private Boolean verified;
+
+    /** Stable key of a race imported from the bundled catalog ({@link RaceCatalogImport}); null otherwise. */
+    @Indexed(sparse = true)
+    private String catalogKey;
 }

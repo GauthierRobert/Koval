@@ -25,6 +25,27 @@ public class McpZoneTools {
         this.zoneSystemService = zoneSystemService;
     }
 
+    @Tool(description = "List the zone systems you created (custom zones; coaches share them with their "
+            + "athletes): id, name, sport, reference type (FTP, THRESHOLD_PACE, CSS...), number of zones and "
+            + "whether it is your default for that sport. Lean list without bounds: read one with "
+            + "getZoneSystem. Zones you use as an athlete (including your coach's) are in getAthleteContext.")
+    public List<ZoneSystemSummary> listZoneSystems() {
+        return zoneSystemService.getZoneSystemsForCoach(SecurityUtils.getCurrentUserId()).stream()
+                .map(ZoneSystemSummary::from)
+                .toList();
+    }
+
+    public record ZoneSystemSummary(String id, String name, String sport, String referenceType,
+                                    int zoneCount, boolean defaultForSport) {
+        static ZoneSystemSummary from(ZoneSystem zs) {
+            return new ZoneSystemSummary(zs.getId(), zs.getName(),
+                    zs.getSportType() != null ? zs.getSportType().name() : null,
+                    zs.getReferenceType() != null ? zs.getReferenceType().name() : null,
+                    zs.getZones() != null ? zs.getZones().size() : 0,
+                    Boolean.TRUE.equals(zs.getDefaultForSport()));
+        }
+    }
+
     @Tool(description = "Get a full zone system by id: name, sport, reference metric, and the ordered list of zones with their label and percentage bounds. The user's zone systems (with bounds and the per-sport default flag) are already returned by getAthleteContext — call this only when you need a system by id that isn't in that payload.")
     public ZoneSystem getZoneSystem(
             @ToolParam(description = "Zone system id") String systemId) {

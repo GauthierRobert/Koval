@@ -70,7 +70,7 @@ export class ClubOpenSessionsTabComponent implements OnInit {
   readonly currentUserId$: Observable<string | null> = this.authService.user$.pipe(
     map((u) => u?.id ?? null),
   );
-  readonly members$: Observable<ClubMember[]> = this.clubService.members$;
+  readonly members$: Observable<ClubMember[]> = this.clubService.allMembers$;
   readonly clubGroups$: Observable<ClubGroup[]> = this.clubService.groups$;
 
   calendarWeekStart: Date = ClubOpenSessionsTabComponent.getMonday(new Date());

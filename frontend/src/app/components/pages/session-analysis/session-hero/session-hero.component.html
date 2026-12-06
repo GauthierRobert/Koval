@@ -51,6 +51,18 @@
       >
         <svg appIcon="download" aria-hidden="true"></svg>
       </button>
+      @if (!coachAthleteId()) {
+        <button
+          type="button"
+          class="icon-btn icon-btn--danger"
+          data-testid="session-delete-btn"
+          (click)="deleteClicked.emit()"
+          [title]="'ANALYSIS.HERO.DELETE' | translate"
+          [attr.aria-label]="'ANALYSIS.HERO.DELETE' | translate"
+        >
+          <svg appIcon="trash" aria-hidden="true"></svg>
+        </button>
+      }
     </div>
   </div>
 
@@ -77,7 +89,10 @@
       }
     </div>
     <div class="kpi" data-testid="stat-card">
-      <dt>{{ 'ANALYSIS.HERO.LOAD' | translate }} <abbr title="Training Stress Score">TSS</abbr></dt>
+      <dt>
+        {{ 'ANALYSIS.HERO.LOAD' | translate }}
+        <abbr [title]="'ANALYSIS.HERO.TSS_TITLE' | translate">TSS</abbr>
+      </dt>
       <dd class="kpi-value">{{ tss() ?? '—' }}</dd>
       @if (load(); as l) {
         <dd class="kpi-reading">
@@ -93,9 +108,17 @@
           <a routerLink="/thresholds">{{ 'ANALYSIS.HERO.LOAD_NEEDS_REFERENCE' | translate }}</a>
         </dd>
       }
+      @if (estimatedFrom(); as src) {
+        <dd class="kpi-source" data-testid="tss-source">
+          {{ 'ANALYSIS.HERO.TSS_SOURCE_' + src | translate }}
+        </dd>
+      }
     </div>
     <div class="kpi" data-testid="stat-card">
-      <dt>{{ 'ANALYSIS.HERO.INTENSITY' | translate }} <abbr title="Intensity Factor">IF</abbr></dt>
+      <dt>
+        {{ 'ANALYSIS.HERO.INTENSITY' | translate }}
+        <abbr [title]="'ANALYSIS.HERO.IF_TITLE' | translate">IF</abbr>
+      </dt>
       <dd class="kpi-value">
         {{ intensityFactor() ? (intensityFactor() | number: '1.2-2') : '—' }}
       </dd>

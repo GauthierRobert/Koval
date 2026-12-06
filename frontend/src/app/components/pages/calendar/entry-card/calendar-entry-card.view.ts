@@ -15,7 +15,7 @@ export type CardState =
   | 'waitlist'
   | 'cancelled';
 
-export type CardMenuId = 'skip' | 'reschedule' | 'delete' | 'link-plan' | 'link-club';
+export type CardMenuId = 'skip' | 'reschedule' | 'copy' | 'delete' | 'link-plan' | 'link-club';
 
 export interface CardMenuItem {
   id: CardMenuId;
@@ -68,6 +68,12 @@ const MENU_DELETE: CardMenuItem = {
   danger: true,
 };
 
+const MENU_COPY: CardMenuItem = {
+  id: 'copy',
+  labelKey: 'CALENDAR.ACTION_COPY',
+  testId: 'btn-copy',
+};
+
 function tss(value: number | undefined | null): number | null {
   return value ? Math.round(value) : null;
 }
@@ -93,9 +99,10 @@ function base(state: CardState): Omit<CardView, 'sport' | 'title' | 'duration' |
 }
 
 function scheduledView(sw: ScheduledWorkout, past: boolean): CardView {
-  const pending = sw.status === 'PENDING';
+  // MISSED (set nightly) stays actionable like a past PENDING workout: complete, skip or move.
+  const pending = sw.status === 'PENDING' || sw.status === 'MISSED';
   const state: CardState = pending
-    ? past
+    ? past || sw.status === 'MISSED'
       ? 'missed'
       : 'planned'
     : sw.status === 'COMPLETED'
@@ -118,9 +125,10 @@ function scheduledView(sw: ScheduledWorkout, past: boolean): CardView {
       ? [
           { id: 'skip', labelKey: 'CALENDAR.ACTION_SKIP', testId: 'btn-skip' },
           { id: 'reschedule', labelKey: 'CALENDAR.ACTION_MOVE', testId: 'btn-reschedule' },
+          MENU_COPY,
           MENU_DELETE,
         ]
-      : [MENU_DELETE],
+      : [MENU_COPY, MENU_DELETE],
   };
 }
 

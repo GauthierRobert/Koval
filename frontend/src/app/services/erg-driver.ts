@@ -1,9 +1,11 @@
-import { ErgState, TrainerCapabilities } from '../models/bluetooth-types.model';
+import { ErgState, ResistanceMode, TrainerCapabilities } from '../models/bluetooth-types.model';
 
 /** What the ERG driver needs from a trainer protocol (FTMS or Tacx FE-C over BLE). */
 export interface TrainerController {
   readonly capabilities: TrainerCapabilities;
   setTargetPower(watts: number): Promise<void>;
+  /** Road simulation at this slope (%), for SIM mode. Needs `capabilities.simulation`. */
+  setSimulation(gradePercent: number): Promise<void>;
   /** Removes the ERG load: flat-road simulation, or a reset when that is not supported. */
   release(): Promise<void>;
   /** The trainer no longer considers us its controller (reconnect, another app took over). */
@@ -19,6 +21,16 @@ export const MachineStatus = {
 
 /** After a failed command, wait this long before trying again. */
 export const ERG_RETRY_MS = 5000;
+
+/** Slope range offered in SIM mode, in %. */
+export const MIN_GRADE = -10;
+export const MAX_GRADE = 20;
+
+/** Clamps a slope to the SIM range, in 0.5 % steps. */
+export function clampGrade(percent: number): number {
+  const rounded = Math.round(percent * 2) / 2;
+  return Math.min(MAX_GRADE, Math.max(MIN_GRADE, rounded)) || 0; // `|| 0` drops -0
+}
 
 /**
  * Low-cadence protection ("ERG death spiral"): at a fixed wattage, resistance rises as cadence
@@ -56,12 +68,14 @@ export class LowCadenceGuard {
   }
 }
 
-type Applied = number | 'released';
+/** A power in watts, released resistance, or a simulated slope (`grade:<percent>`). */
+type Applied = number | 'released' | `grade:${number}`;
 
 /**
- * Keeps the trainer's resistance in line with what the workout wants: one command in flight at a
- * time, only sent when the wanted state changes (ramps move at most once a second), re-sent after
- * a reconnect or a lost control, and retried after a failure.
+ * Keeps the trainer's resistance in line with what the ride wants (the target power in ERG
+ * mode, the rider's slope in SIM mode): one command in flight at a time, only sent when the
+ * wanted state changes (ramps move at most once a second), re-sent after a reconnect or a lost
+ * control, and retried after a failure.
  */
 export class ErgDriver {
   private control: TrainerController | null = null;
@@ -71,7 +85,14 @@ export class ErgDriver {
   private busy = false;
   private retryAt = 0;
   private readonly guard = new LowCadenceGuard();
-  private state: ErgState = { enabled: true, status: 'off', targetWatts: null };
+  private state: ErgState = {
+    enabled: true,
+    status: 'off',
+    targetWatts: null,
+    mode: 'erg',
+    gradePercent: 0,
+    simulationSupported: false,
+  };
 
   constructor(
     private readonly publish: (state: ErgState) => void,
@@ -85,7 +106,9 @@ export class ErgDriver {
   attach(control: TrainerController): void {
     this.detach();
     this.control = control;
-    if (!control.capabilities.controllable) {
+    const { controllable, simulation } = control.capabilities;
+    this.patch({ simulationSupported: controllable && simulation });
+    if (!controllable) {
       this.patch({ status: 'unavailable' });
       return;
     }
@@ -99,12 +122,25 @@ export class ErgDriver {
     this.busy = false;
     this.retryAt = 0;
     this.guard.reset();
-    this.patch({ status: 'off', targetWatts: null });
+    this.patch({ status: 'off', targetWatts: null, simulationSupported: false });
   }
 
   setEnabled(enabled: boolean): void {
     this.patch({ enabled });
     this.applied = null;
+    this.apply();
+  }
+
+  /** ERG (hold the target power) or SIM (the rider sets a slope). Picking a mode turns control on. */
+  setMode(mode: ResistanceMode): void {
+    if (mode === this.state.mode && this.state.enabled) return;
+    this.patch({ mode, enabled: true });
+    this.apply();
+  }
+
+  /** Slope for SIM mode, in % (see `clampGrade`). */
+  setGrade(percent: number): void {
+    this.patch({ gradePercent: clampGrade(percent) });
     this.apply();
   }
 
@@ -120,8 +156,8 @@ export class ErgDriver {
       this.control.forgetControl();
       this.applied = null;
       this.apply();
-    } else if (op === MachineStatus.Reset && typeof this.applied === 'number') {
-      // A reset we did not ask for dropped the ERG load: put it back.
+    } else if (op === MachineStatus.Reset && this.applied !== null && this.applied !== 'released') {
+      // A reset we did not ask for dropped the load: put it back.
       this.control.forgetControl();
       this.applied = null;
       this.apply();
@@ -133,16 +169,31 @@ export class ErgDriver {
   }
 
   private wanted(control: TrainerController): Applied {
-    const { enabled } = this.state;
-    const erg = enabled && control.capabilities.powerTarget && this.desired !== null;
+    const { enabled, mode, gradePercent } = this.state;
+    if (!enabled) return 'released';
+    if (mode === 'sim') {
+      return control.capabilities.simulation ? `grade:${gradePercent}` : 'released';
+    }
+    const erg = control.capabilities.powerTarget && this.desired !== null;
     return erg && !this.guard.suspended ? (this.desired as number) : 'released';
   }
 
   private statusFor(control: TrainerController, applied: Applied): ErgState['status'] {
-    if (!control.capabilities.powerTarget) return 'unavailable';
-    if (!this.state.enabled) return 'off';
-    if (applied === 'released' && this.desired !== null && this.guard.suspended) return 'suspended';
+    const { enabled, mode } = this.state;
+    const supported =
+      mode === 'sim' ? control.capabilities.simulation : control.capabilities.powerTarget;
+    if (!supported) return 'unavailable';
+    if (!enabled) return 'off';
+    if (mode === 'erg' && applied === 'released' && this.desired !== null && this.guard.suspended) {
+      return 'suspended';
+    }
     return 'active';
+  }
+
+  private command(control: TrainerController, wanted: Applied): Promise<void> {
+    if (wanted === 'released') return control.release();
+    if (typeof wanted === 'number') return control.setTargetPower(wanted);
+    return control.setSimulation(Number(wanted.slice('grade:'.length)));
   }
 
   private apply(): void {
@@ -158,19 +209,18 @@ export class ErgDriver {
 
     this.busy = true;
     if (this.applied === null) this.patch({ status: 'starting' });
-    const command = wanted === 'released' ? control.release() : control.setTargetPower(wanted);
-    command
+    this.command(control, wanted)
       .then(() => {
         if (this.control !== control) return;
         this.applied = wanted;
         this.patch({
           status: this.statusFor(control, wanted),
-          targetWatts: wanted === 'released' ? null : wanted,
+          targetWatts: typeof wanted === 'number' ? wanted : null,
         });
       })
       .catch((err) => {
         if (this.control !== control) return;
-        console.warn('[bluetooth] ERG command failed', err);
+        console.warn('[bluetooth] trainer command failed', err);
         this.applied = null;
         this.retryAt = this.now() + ERG_RETRY_MS;
         this.patch({ status: 'error' });
@@ -185,13 +235,8 @@ export class ErgDriver {
 
   private patch(patch: Partial<ErgState>): void {
     const next = { ...this.state, ...patch };
-    if (
-      next.enabled === this.state.enabled &&
-      next.status === this.state.status &&
-      next.targetWatts === this.state.targetWatts
-    ) {
-      return;
-    }
+    const keys = Object.keys(next) as (keyof ErgState)[];
+    if (keys.every((k) => next[k] === this.state[k])) return;
     this.state = next;
     this.publish(next);
   }

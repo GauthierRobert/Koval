@@ -57,8 +57,13 @@ export class PacingResultsComponent {
   readonly runLoops = input(1);
   readonly raceTitle = input<string | null>(null);
 
+  readonly saved = input(false);
+  readonly busy = input(false);
+
   readonly editInputs = output<void>();
   readonly newPlan = output<void>();
+  readonly savePlan = output<void>();
+  readonly exportCsv = output<void>();
 
   readonly tabs = computed(() => availableTabsForPlan(this.plan()));
   readonly activeTab = linkedSignal(() => {
@@ -119,6 +124,12 @@ export class PacingResultsComponent {
       this.targetPacePct(),
     ),
   );
+
+  /** Printable view: the browser print dialog, styled by the components' print rules. */
+  printPlan(): void {
+    this.clearFocus();
+    window.print();
+  }
 
   selectTab(tab: string): void {
     this.activeTab.set(tab);

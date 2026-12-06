@@ -2,6 +2,9 @@ package com.koval.trainingplannerbackend.integration.suunto;
 
 import com.koval.trainingplannerbackend.auth.User;
 import com.koval.trainingplannerbackend.auth.UserRepository;
+import com.koval.trainingplannerbackend.integration.activity.ActivityImporter;
+import com.koval.trainingplannerbackend.integration.activity.CrossProviderDeduplicationService;
+import com.koval.trainingplannerbackend.integration.activity.SyncResult;
 import com.koval.trainingplannerbackend.training.history.CompletedSession;
 import com.koval.trainingplannerbackend.training.history.CompletedSessionRepository;
 import com.koval.trainingplannerbackend.training.history.SessionFitFileService;
@@ -51,8 +54,10 @@ class SuuntoActivitySyncServiceTest {
 
     @BeforeEach
     void setUp() {
+        ActivityImporter importer = new ActivityImporter(new CrossProviderDeduplicationService(sessionRepository),
+                sessionService, fitFileStore, fitFileService);
         service = new SuuntoActivitySyncService(oauthService, apiClient, sessionRepository,
-                sessionService, fitFileService, userRepository, fitFileStore);
+                sessionService, importer, userRepository);
         user = new User();
         user.setId("u1");
         user.setSuuntoUserId("suunto-user");
@@ -79,7 +84,7 @@ class SuuntoActivitySyncServiceTest {
     void importHistory_newWorkout_savedWithoutNotification() {
         when(apiClient.listWorkouts(eq("token"), anyLong())).thenReturn(List.of(workout("w1")));
 
-        SuuntoActivitySyncService.SyncResult result = service.importHistory("u1");
+        SyncResult result = service.importHistory("u1");
 
         assertEquals(1, result.totalFetched());
         assertEquals(1, result.newlyImported());
@@ -93,7 +98,7 @@ class SuuntoActivitySyncServiceTest {
         when(sessionRepository.findSuuntoActivityIdsByUserId("u1")).thenReturn(List.of(existing));
         when(apiClient.listWorkouts(eq("token"), anyLong())).thenReturn(List.of(workout("w1")));
 
-        SuuntoActivitySyncService.SyncResult result = service.importHistory("u1");
+        SyncResult result = service.importHistory("u1");
 
         assertEquals(0, result.newlyImported());
         assertEquals(1, result.skippedDuplicates());
@@ -118,7 +123,7 @@ class SuuntoActivitySyncServiceTest {
         org.mockito.Mockito.doThrow(new IllegalStateException("boom"))
                 .when(fitFileStore).store(any(), any());
 
-        SuuntoActivitySyncService.SyncResult result = service.importHistory("u1");
+        SyncResult result = service.importHistory("u1");
 
         assertEquals(1, result.newlyImported());
         assertEquals(0, result.skippedErrors());

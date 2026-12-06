@@ -207,6 +207,46 @@ paths:
                 items:
                   $ref: "#/components/schemas/RouteCoordinate"
 
+  /api/races/{id}/briefing:
+    get:
+      operationId: getRaceBriefing
+      summary: Race-day briefing pack (course summary, target zones, weather forecast, gear checklist)
+      description: >
+        Anonymous callers get course, weather and gear; target zones come from the caller's default zone
+        systems. Cached privately for 30 minutes.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Briefing
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RaceBriefingResponse"
+        "404":
+          description: Race not found
+
+  /api/races/map:
+    get:
+      operationId: getRaceMapPins
+      summary: Every upcoming race with a known start location, as light pins for the catalog map
+      description: >
+        Races dated today or later that have coordinates, sorted by date. One list for the whole
+        catalog; clients filter it by sport, date and distance. Cached for 5 minutes.
+      responses:
+        "200":
+          description: Map pins
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RaceMapPin"
+
   /api/races/facets/sports:
     get:
       operationId: getSportFacets
@@ -383,6 +423,16 @@ components:
           type: string
         scheduledDate:
           type: string
+        latitude:
+          type: number
+          format: double
+          nullable: true
+          description: Start latitude (WGS84). Geocoded from location + country when omitted.
+        longitude:
+          type: number
+          format: double
+          nullable: true
+          description: Start longitude (WGS84). Geocoded from location + country when omitted.
         swimGpxLoops:
           type: integer
         bikeGpxLoops:
@@ -421,6 +471,14 @@ components:
           type: string
         scheduledDate:
           type: string
+        latitude:
+          type: number
+          format: double
+          nullable: true
+        longitude:
+          type: number
+          format: double
+          nullable: true
         createdBy:
           type: string
         createdAt:
@@ -428,6 +486,37 @@ components:
           format: date-time
         verified:
           type: boolean
+
+    RaceMapPin:
+      type: object
+      required: [id, title, sport, verified, latitude, longitude]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        sport:
+          type: string
+        location:
+          type: string
+          nullable: true
+        country:
+          type: string
+          nullable: true
+        scheduledDate:
+          type: string
+          description: YYYY-MM-DD
+        distanceCategory:
+          type: string
+          nullable: true
+        verified:
+          type: boolean
+        latitude:
+          type: number
+          format: double
+        longitude:
+          type: number
+          format: double
 
     RouteCoordinate:
       type: object
@@ -440,3 +529,79 @@ components:
           type: number
         distance:
           type: number
+
+    RaceBriefingResponse:
+      type: object
+      description: >
+        Race-day briefing. Only the weather section is detailed here; race, courses, targetZones and gear
+        mirror race/briefing/RaceBriefingResponse.java.
+      properties:
+        race:
+          type: object
+        courses:
+          type: array
+          items:
+            type: object
+        targetZones:
+          type: array
+          items:
+            type: object
+        weather:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/WeatherForecast"
+        gear:
+          type: object
+        generatedAt:
+          type: string
+          format: date-time
+
+    WeatherForecast:
+      type: object
+      description: Hourly race-day forecast at the race start (Open-Meteo, local time).
+      properties:
+        latitude:
+          type: number
+        longitude:
+          type: number
+        timezone:
+          type: string
+          nullable: true
+          description: IANA zone of the hourly times.
+        source:
+          type: string
+        hourly:
+          type: array
+          description: Empty when the race is beyond the 16-day forecast horizon.
+          items:
+            $ref: "#/components/schemas/HourlyForecast"
+        warning:
+          type: string
+          nullable: true
+
+    HourlyForecast:
+      type: object
+      properties:
+        time:
+          type: string
+          description: Local time, e.g. 2026-06-14T07:00.
+        temperatureC:
+          type: number
+          nullable: true
+        precipitationMm:
+          type: number
+          nullable: true
+        windSpeedKmh:
+          type: number
+          nullable: true
+          description: Wind speed at 10 m (km/h).
+        weatherCode:
+          type: integer
+          nullable: true
+          description: WMO weather code.
+        windDirectionDeg:
+          type: number
+          nullable: true
+          description: >
+            Direction the wind blows FROM at 10 m, degrees clockwise from north (meteorological
+            convention). New and optional: null when the source did not provide it.

@@ -212,7 +212,7 @@ export class TrainingActionModalComponent implements OnChanges {
       // Most people schedule something they already built: open on "Select existing"
       // whenever the library has workouts (AI creation stays one tab away).
       this.trainingService
-        .loadTrainings()
+        .loadAllTrainings({ refresh: true })
         .pipe(take(1))
         .subscribe({
           next: (list) => {
@@ -247,7 +247,7 @@ export class TrainingActionModalComponent implements OnChanges {
       if (this.clubId) {
         this.clubService.loadGroups(this.clubId);
         if (this.mode === 'group-assign') {
-          this.clubService.loadMembers(this.clubId);
+          this.clubService.loadAllMembers(this.clubId);
         }
       }
       this.openContext$.next({ clubId: this.clubId, mode: this.mode });
@@ -340,7 +340,7 @@ export class TrainingActionModalComponent implements OnChanges {
         ...this.submitCallbacks,
         onAiCreated: () => {
           this.prompt = '';
-          this.trainingService.loadTrainings();
+          this.trainingService.loadAllTrainings({ refresh: true });
           this.tab = 'select';
           this.cdr.markForCheck();
         },

@@ -141,7 +141,7 @@ class RunPacingService {
                     null, paceStr, null,
                     Math.round(segmentTime * 10.0) / 10.0,
                     Math.round(fatigue * 1000.0) / 1000.0,
-                    nutrition, seg.averageGradient(), seg.startElevation()
+                    nutrition, seg.averageGradient(), seg.startElevation(), null
             ));
         }
 
@@ -170,6 +170,7 @@ class RunPacingService {
                 carbsNeeded + "g carbs + electrolytes over " + totalMinutes + " min (~50g/hr)",
                 targetBasis,
                 computedTarget,
+                null,
                 null
         );
     }

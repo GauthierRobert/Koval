@@ -2,14 +2,13 @@ package com.koval.trainingplannerbackend.training.metrics;
 
 import com.koval.trainingplannerbackend.training.history.CompletedSession;
 import com.koval.trainingplannerbackend.training.history.CompletedSessionRepository;
-import com.koval.trainingplannerbackend.training.history.fit.FitFileStore;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -24,16 +23,14 @@ import java.util.stream.Collectors;
 /**
  * Power curve analysis and volume aggregation across completed sessions.
  *
- * <p>Curves are computed server-side from the FIT file backing each session (read via
- * {@link FitFileStore}, which routes between GridFS and GCS). The first request for a
- * given session parses the FIT, runs the mean-max algorithm, and persists the result
- * to {@link CompletedSession#powerCurve}. Subsequent requests are served from the cache or
- * the persisted field. Only cycling sessions are processed.
+ * <p>Curves are computed server-side from the FIT file backing each session and persisted
+ * to {@code CompletedSession.powerCurve}. Range queries read only projected fields and never
+ * parse FIT files inline: missing curves are computed by {@link SessionPowerCurveBackfill}
+ * in the background and the answer reports how many sessions are still pending. Only cycling
+ * sessions are processed.
  */
 @Service
 public class PowerCurveService {
-
-    private static final Logger log = LoggerFactory.getLogger(PowerCurveService.class);
 
     /** Standard durations (seconds) reported in the curve. Capped at 2h. */
     public static final int[] CURVE_DURATIONS = {
@@ -41,38 +38,52 @@ public class PowerCurveService {
     };
 
     private final CompletedSessionRepository sessionRepository;
-    private final FitFileStore fitFileStore;
+    private final SessionPowerCurveBackfill backfill;
 
     public PowerCurveService(CompletedSessionRepository sessionRepository,
-                             FitFileStore fitFileStore) {
+                             SessionPowerCurveBackfill backfill) {
         this.sessionRepository = sessionRepository;
-        this.fitFileStore = fitFileStore;
+        this.backfill = backfill;
     }
 
     /**
-     * Best power curve across cycling sessions in a date range. Lazily fills in any
-     * sessions whose curve has not yet been computed.
+     * A range curve together with the number of sessions whose curve is still being computed
+     * in the background ({@code pendingSessions > 0} means the curve may still rise).
+     */
+    public record PowerCurveResult(Map<Integer, Double> curve, int pendingSessions) {
+        public boolean partial() {
+            return pendingSessions > 0;
+        }
+    }
+
+    /** Power records for a range, with the number of sessions still being computed. */
+    public record PowerRecordsResult(List<PowerRecord> records, int pendingSessions) {
+        public boolean partial() {
+            return pendingSessions > 0;
+        }
+    }
+
+    /**
+     * Best power curve across cycling sessions in a date range. Sessions whose curve is not
+     * computed yet are left out and queued for background computation.
      */
     public Map<Integer, Double> getBestPowerCurve(String userId, LocalDate from, LocalDate to) {
-        List<CompletedSession> sessions = sessionRepository.findByUserIdAndCompletedAtBetween(
-                userId, from.atStartOfDay(), to.plusDays(1).atStartOfDay());
+        return getBestPowerCurveWithStatus(userId, from, to).curve();
+    }
 
+    /** {@link #getBestPowerCurve} plus how many sessions are still pending. */
+    public PowerCurveResult getBestPowerCurveWithStatus(String userId, LocalDate from, LocalDate to) {
+        CurveScan scan = scan(userId, from, to);
         Map<Integer, Double> bestCurve = initializeEmptyCurve();
-
-        sessions.stream()
-                .filter(PowerCurveService::isCycling)
-                .map(this::ensureSessionCurve)
-                .filter(c -> c != null && !c.isEmpty())
-                .forEach(c -> mergeBestValues(bestCurve, c));
-
+        scan.curves().values().forEach(c -> mergeBestValues(bestCurve, c));
         bestCurve.entrySet().removeIf(e -> e.getValue() <= 0);
-        return bestCurve;
+        return new PowerCurveResult(bestCurve, scan.pending());
     }
 
     /**
-     * Power curve for a single completed session. Computed lazily from the FIT file
-     * on first access and persisted on the session document for subsequent calls.
-     * Returns an empty map for non-cycling sessions or when no power data is available.
+     * Power curve for a single completed session. Computed from the FIT file on first access
+     * (a single file, so done inline) and persisted on the session document for subsequent
+     * calls. Returns an empty map for non-cycling sessions or when no power data is available.
      *
      * @param sessionId the completed session identifier
      * @param userId    the owning user identifier
@@ -92,13 +103,25 @@ public class PowerCurveService {
     public void invalidateSessionPowerCurve(String sessionId) {
         sessionRepository.findById(sessionId).ifPresent(s -> {
             s.setPowerCurve(null);
+            s.setRideProfile(null);
             sessionRepository.save(s);
+            backfill.computeMissing(List.of(sessionId));
         });
     }
 
     /** All-time personal records (best average power by duration) for a user. */
     public Map<Integer, Double> getPersonalRecords(String userId) {
-        return getBestPowerCurve(userId, LocalDate.of(2020, 1, 1), LocalDate.now());
+        LocalDate today = LocalDate.now();
+        return getBestPowerCurve(userId, earliestSessionDate(userId).orElse(today), today);
+    }
+
+    /** Day of the user's oldest completed session, the start of an "all-time" range. */
+    public Optional<LocalDate> earliestSessionDate(String userId) {
+        return sessionRepository.findCompletedAtAscending(userId, PageRequest.of(0, 1)).stream()
+                .map(CompletedSession::getCompletedAt)
+                .filter(Objects::nonNull)
+                .map(LocalDateTime::toLocalDate)
+                .findFirst();
     }
 
     /**
@@ -106,10 +129,18 @@ public class PowerCurveService {
      * Durations without any power data are left out; the list is ordered by duration.
      */
     public List<PowerRecord> getPowerRecords(String userId, LocalDate from, LocalDate to) {
-        List<CompletedSession> sessions = sessionRepository.findByUserIdAndCompletedAtBetween(
-                userId, from.atStartOfDay(), to.plusDays(1).atStartOfDay());
-        return bestEfforts(sessions.stream().filter(PowerCurveService::isCycling).toList(),
-                this::ensureSessionCurve);
+        return getPowerRecordsWithStatus(userId, from, to).records();
+    }
+
+    /**
+     * {@link #getPowerRecords} plus how many sessions are still pending. A {@code null}
+     * {@code from} means all time (from the user's earliest session).
+     */
+    public PowerRecordsResult getPowerRecordsWithStatus(String userId, LocalDate from, LocalDate to) {
+        LocalDate start = from != null ? from : earliestSessionDate(userId).orElse(to);
+        CurveScan scan = scan(userId, start, to);
+        List<PowerRecord> records = bestEfforts(scan.sessions(), s -> scan.curves().get(s.getId()));
+        return new PowerRecordsResult(records, scan.pending());
     }
 
     /** Keeps, for each curve duration, the session with the highest power (the first one listed on a tie). */
@@ -129,6 +160,28 @@ public class PowerCurveService {
             }
         }
         return Arrays.stream(CURVE_DURATIONS).mapToObj(best::get).filter(Objects::nonNull).toList();
+    }
+
+    /** Cycling sessions of a range with the curves available now; the missing ones are queued. */
+    private record CurveScan(List<CompletedSession> sessions,
+                             Map<String, Map<Integer, Double>> curves,
+                             int pending) {
+    }
+
+    private CurveScan scan(String userId, LocalDate from, LocalDate to) {
+        List<CompletedSession> sessions = sessionRepository.findPowerCurveInputs(
+                userId, from.atStartOfDay(), to.plusDays(1).atStartOfDay());
+        Map<String, Map<Integer, Double>> curves = new HashMap<>();
+        List<String> missing = new ArrayList<>();
+        for (CompletedSession s : sessions) {
+            if (s.getPowerCurve() != null) {
+                curves.put(s.getId(), s.getPowerCurve());
+            } else if (SessionPowerCurveBackfill.hasFit(s)) {
+                missing.add(s.getId());
+            }
+        }
+        if (!missing.isEmpty()) backfill.computeMissing(missing);
+        return new CurveScan(sessions, curves, missing.size());
     }
 
     // ── Fatigue Resistance Index ─────────────────────────────────────
@@ -173,7 +226,7 @@ public class PowerCurveService {
 
     /** Aggregate training volume by week or month. */
     public List<VolumeEntry> computeVolume(String userId, LocalDate from, LocalDate to, String groupBy) {
-        List<CompletedSession> sessions = sessionRepository.findByUserIdAndCompletedAtBetween(
+        List<CompletedSession> sessions = sessionRepository.findVolumeInputs(
                 userId, from.atStartOfDay(), to.plusDays(1).atStartOfDay());
 
         Map<String, List<CompletedSession>> grouped = groupSessionsByPeriod(sessions, groupBy);
@@ -194,30 +247,13 @@ public class PowerCurveService {
         if (!isCycling(session)) return Map.of();
 
         // Non-null means "already computed" — an empty map marks a FIT that holds no power data,
-        // so it is not downloaded and re-parsed on every power-curve / personal-records request.
+        // so it is not downloaded and re-parsed on every request.
         Map<Integer, Double> existing = session.getPowerCurve();
         if (existing != null) return existing;
+        if (!SessionPowerCurveBackfill.hasFit(session)) return Map.of();
 
-        if (session.getFitFileId() == null && session.getFitGcsObject() == null) return Map.of();
-
-        Map<Integer, Double> curve = computePowerCurveFromFit(session);
-        if (curve == null) return Map.of(); // FIT unreadable right now — retry on a later request
-
-        session.setPowerCurve(curve);
-        sessionRepository.save(session);
-        return curve;
-    }
-
-    private Map<Integer, Double> computePowerCurveFromFit(CompletedSession session) {
-        try {
-            Optional<byte[]> bytes = fitFileStore.read(session);
-            if (bytes.isEmpty()) return null;
-            List<Integer> samples = FitPowerExtractor.extractPower(bytes.get());
-            return computeMeanMaxCurve(samples);
-        } catch (Exception e) {
-            log.warn("Failed to compute power curve for session {}: {}", session.getId(), e.getMessage());
-            return null;
-        }
+        // FIT unreadable right now, or already being computed in the background: retry later.
+        return backfill.compute(session.getId()).orElse(Map.of());
     }
 
     /**
@@ -246,7 +282,7 @@ public class PowerCurveService {
 
     // ── Private helpers ─────────────────────────────────────────────
 
-    private static boolean isCycling(CompletedSession session) {
+    static boolean isCycling(CompletedSession session) {
         // Treat null as cycling for backwards compatibility with legacy sessions where
         // sportType was not yet stored — every other sport is excluded explicitly.
         String sport = session.getSportType();
@@ -321,7 +357,7 @@ public class PowerCurveService {
         if (s.getBlockSummaries() == null) return 0;
         return s.getBlockSummaries().stream()
                 .map(CompletedSession.BlockSummary::distanceMeters)
-                .filter(java.util.Objects::nonNull)
+                .filter(Objects::nonNull)
                 .mapToDouble(Double::doubleValue)
                 .sum();
     }

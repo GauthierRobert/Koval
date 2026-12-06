@@ -42,23 +42,28 @@
   color: var(--text-muted);
 }
 
+.chart {
+  position: relative;
+  height: 56px;
+}
+
 .profile {
   width: 100%;
-  height: 64px;
+  height: 100%;
   display: block;
   overflow: visible;
 }
 
 .area {
-  fill: var(--overlay-10);
+  fill: color-mix(in srgb, var(--text-color) 8%, transparent);
 }
 
 .done {
-  fill: var(--accent-subtle);
+  fill: color-mix(in srgb, var(--accent-color) 30%, transparent);
 }
 
 .cobbles {
-  fill: var(--overlay-10);
+  fill: color-mix(in srgb, var(--text-color) 6%, transparent);
   stroke: var(--text-dim);
   stroke-dasharray: 2 2;
   vector-effect: non-scaling-stroke;
@@ -66,22 +71,54 @@
 
 .line {
   fill: none;
-  stroke: var(--text-color);
+  stroke: color-mix(in srgb, var(--text-color) 75%, transparent);
   stroke-width: 1.5;
+  stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
 
-.rider {
-  stroke: var(--accent-color);
-  stroke-width: 2.5;
-  vector-effect: non-scaling-stroke;
+.cursor {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: linear-gradient(180deg, transparent, var(--accent-color));
+  opacity: 0.6;
 }
 
-.grandma {
-  stroke: var(--grandma-color);
-  stroke-width: 2;
-  stroke-dasharray: 3 2;
-  vector-effect: non-scaling-stroke;
+.dot {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  border: 2px solid var(--bg-color);
+  transition:
+    left 0.1s linear,
+    top 0.1s linear;
+}
+
+.dot.rider {
+  background: var(--accent-color);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-color) 35%, transparent);
+  z-index: 1;
+}
+
+.dot.grandma {
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  background: var(--grandma-color);
+}
+
+@container game (max-height: 360px) {
+  .chart {
+    height: 34px;
+  }
+
+  .profile-scale {
+    display: none;
+  }
 }
 
 .profile-scale {

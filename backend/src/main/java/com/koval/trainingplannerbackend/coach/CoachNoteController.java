@@ -2,10 +2,14 @@ package com.koval.trainingplannerbackend.coach;
 
 import com.koval.trainingplannerbackend.auth.SecurityUtils;
 import com.koval.trainingplannerbackend.config.Provenance;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -33,6 +37,27 @@ public class CoachNoteController {
                 .map(CoachNoteDto::from)
                 .toList();
         return ResponseEntity.ok(result);
+    }
+
+    /** Body of a note written from the web UI; {@code sessionId} optionally ties it to a session. */
+    public record CoachNoteRequest(String body, String sessionId) {}
+
+    @PostMapping("/athletes/{athleteId}/notes")
+    public ResponseEntity<CoachNoteDto> create(@PathVariable String athleteId,
+                                               @RequestBody CoachNoteRequest request) {
+        String userId = SecurityUtils.getCurrentUserId();
+        CoachNote note = noteService.append(userId, athleteId,
+                request == null ? null : request.sessionId(),
+                request == null ? null : request.body(),
+                Provenance.web());
+        return ResponseEntity.status(HttpStatus.CREATED).body(CoachNoteDto.from(note));
+    }
+
+    @PutMapping("/notes/{id}")
+    public ResponseEntity<CoachNoteDto> update(@PathVariable String id, @RequestBody CoachNoteRequest request) {
+        String userId = SecurityUtils.getCurrentUserId();
+        CoachNote note = noteService.update(userId, id, request == null ? null : request.body());
+        return ResponseEntity.ok(CoachNoteDto.from(note));
     }
 
     @DeleteMapping("/notes/{id}")

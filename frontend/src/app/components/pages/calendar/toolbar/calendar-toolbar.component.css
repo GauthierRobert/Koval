@@ -164,7 +164,8 @@
     display: none;
   }
 
-  .filter-wrap .ctrl {
+  .filter-wrap .ctrl,
+  .ctrl--export {
     width: 34px;
     padding: 0;
     position: relative;
@@ -174,5 +175,12 @@
     position: absolute;
     top: -5px;
     right: -5px;
+  }
+}
+
+/* Very narrow phones: keep the toolbar on one line; export stays available on wider screens. */
+@media (max-width: 380px) {
+  .ctrl--export {
+    display: none;
   }
 }

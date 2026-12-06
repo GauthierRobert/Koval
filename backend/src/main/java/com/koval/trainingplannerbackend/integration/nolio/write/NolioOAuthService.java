@@ -1,10 +1,12 @@
 package com.koval.trainingplannerbackend.integration.nolio.write;
 
+import com.koval.trainingplannerbackend.auth.IntegrationProvider;
 import com.koval.trainingplannerbackend.auth.User;
 import com.koval.trainingplannerbackend.auth.UserRepository;
 import com.koval.trainingplannerbackend.config.RestTemplates;
 import com.koval.trainingplannerbackend.integration.nolio.app.NolioAppCredentials;
 import com.koval.trainingplannerbackend.integration.nolio.app.NolioCredentialsResolver;
+import com.koval.trainingplannerbackend.integration.oauth.OAuthTokenRefresher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -21,7 +23,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 import java.time.Instant;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import java.time.Duration;
 import java.util.function.Consumer;
 
 /**
@@ -43,12 +45,11 @@ public class NolioOAuthService {
     public static final int API_VERSION = 2;
 
     private static final Logger log = LoggerFactory.getLogger(NolioOAuthService.class);
-    private static final long TOKEN_EXPIRY_BUFFER_SECONDS = 60;
+    private static final Duration TOKEN_EXPIRY_BUFFER = Duration.ofSeconds(60);
 
-    private final UserRepository userRepository;
+    private final OAuthTokenRefresher tokenRefresher;
     private final NolioCredentialsResolver credentialsResolver;
     private final RestTemplate restTemplate = RestTemplates.withTimeouts();
-    private final Map<String, Object> refreshLocks = new ConcurrentHashMap<>();
 
     private final String authUrl;
     private final String tokenUrl;
@@ -63,7 +64,7 @@ public class NolioOAuthService {
                              @Value("${nolio.deauthorize-url:https://www.nolio.io/api/deauthorize/}") String deauthorizeUrl,
                              @Value("${nolio.redirect-uri:http://localhost:4200/auth/nolio/callback}") String redirectUri,
                              @Value("${nolio.scope:real:read planned:read planned:write planned:delete}") String scope) {
-        this.userRepository = userRepository;
+        this.tokenRefresher = new OAuthTokenRefresher(userRepository);
         this.credentialsResolver = credentialsResolver;
         this.authUrl = authUrl;
         this.tokenUrl = tokenUrl;
@@ -125,31 +126,18 @@ public class NolioOAuthService {
 
     /** Returns a valid access token for the user, refreshing (once, serialized) if needed. */
     public String ensureValidToken(User user) {
-        if (hasFreshToken(user)) {
-            return user.getNolioAccessToken();
-        }
-        synchronized (refreshLocks.computeIfAbsent(user.getId(), id -> new Object())) {
-            // Another thread may have rotated the tokens while we waited: reload before refreshing,
-            // since the refresh token we hold is invalid once used.
-            User current = userRepository.findById(user.getId()).orElse(user);
-            if (hasFreshToken(current)) {
-                copyTokens(current, user);
-                return current.getNolioAccessToken();
-            }
-            if (current.getNolioRefreshToken() == null) {
-                throw new NolioAuthException("No Nolio refresh token stored for user " + user.getId());
-            }
-            NolioAppCredentials credentials = credentialsResolver.forUser(user.getId())
-                    .orElseThrow(() -> new NolioAuthException("No Nolio app configured for user " + user.getId()));
-            log.info("Refreshing Nolio token for user {} ({} app)", user.getId(),
-                    credentials.isPersonal() ? "personal" : "shared");
-            NolioTokenResponse refreshed = requestToken(credentials, form("refresh_token",
-                    body -> body.add("refresh_token", current.getNolioRefreshToken())));
-            applyTokens(current, refreshed);
-            userRepository.save(current);
-            copyTokens(current, user);
-            return refreshed.accessToken();
-        }
+        return tokenRefresher.ensureValidToken(user, IntegrationProvider.NOLIO, TOKEN_EXPIRY_BUFFER,
+                current -> {
+                    NolioAppCredentials credentials = credentialsResolver.forUser(current.getId())
+                            .orElseThrow(() -> new NolioAuthException("No Nolio app configured for user " + current.getId()));
+                    log.debug("Refreshing Nolio token for user {} ({} app)", current.getId(),
+                            credentials.isPersonal() ? "personal" : "shared");
+                    applyTokens(current, requestToken(credentials, form("refresh_token",
+                            body -> body.add("refresh_token", current.getNolioRefreshToken()))));
+                },
+                current -> {
+                    throw new NolioAuthException("No Nolio refresh token stored for user " + current.getId());
+                });
     }
 
     public void applyTokens(User user, NolioTokenResponse tokens) {
@@ -159,6 +147,9 @@ public class NolioOAuthService {
         }
         user.setNolioTokenExpiresAt(tokens.expiresAt());
         user.setNolioApiVersion(API_VERSION);
+        if (tokens.scope() != null) {
+            user.updateConnectedAccount(IntegrationProvider.NOLIO, account -> account.setScopes(tokens.scope()));
+        }
     }
 
     /** Best-effort revocation of the user's authorization on Nolio's side. */
@@ -171,20 +162,6 @@ public class NolioOAuthService {
         } catch (RuntimeException e) {
             log.info("Nolio deauthorize failed (ignored): {}", e.getMessage());
         }
-    }
-
-    private static boolean hasFreshToken(User user) {
-        long now = Instant.now().getEpochSecond();
-        return user.getNolioAccessToken() != null
-                && user.getNolioTokenExpiresAt() != null
-                && user.getNolioTokenExpiresAt() > now + TOKEN_EXPIRY_BUFFER_SECONDS;
-    }
-
-    private static void copyTokens(User from, User to) {
-        to.setNolioAccessToken(from.getNolioAccessToken());
-        to.setNolioRefreshToken(from.getNolioRefreshToken());
-        to.setNolioTokenExpiresAt(from.getNolioTokenExpiresAt());
-        to.setNolioApiVersion(from.getNolioApiVersion());
     }
 
     @SuppressWarnings("unchecked")

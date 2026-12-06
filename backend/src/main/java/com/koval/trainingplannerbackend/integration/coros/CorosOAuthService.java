@@ -1,9 +1,11 @@
 package com.koval.trainingplannerbackend.integration.coros;
 
+import com.koval.trainingplannerbackend.auth.IntegrationProvider;
 import com.koval.trainingplannerbackend.auth.User;
 import com.koval.trainingplannerbackend.auth.UserRepository;
 import com.koval.trainingplannerbackend.config.RestTemplates;
 import com.koval.trainingplannerbackend.config.exceptions.ExternalServiceException;
+import com.koval.trainingplannerbackend.integration.oauth.OAuthTokenRefresher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,7 +44,7 @@ public class CorosOAuthService {
     static final Duration DEFAULT_TOKEN_LIFETIME = Duration.ofDays(30);
     private static final Duration REFRESH_MARGIN = Duration.ofDays(2);
 
-    private final UserRepository userRepository;
+    private final OAuthTokenRefresher tokenRefresher;
     private final RestTemplate restTemplate;
     private final String baseUrl;
     private final String clientId;
@@ -60,7 +62,7 @@ public class CorosOAuthService {
 
     CorosOAuthService(UserRepository userRepository, RestTemplate restTemplate, String baseUrl,
                       String clientId, String clientSecret, String redirectUri) {
-        this.userRepository = userRepository;
+        this.tokenRefresher = new OAuthTokenRefresher(userRepository);
         this.restTemplate = restTemplate;
         this.baseUrl = baseUrl;
         this.clientId = clientId;
@@ -108,30 +110,23 @@ public class CorosOAuthService {
      * a new token or extends the current one, so the stored expiry moves forward either way.
      */
     public String ensureValidToken(User user) {
-        String accessToken = user.getCorosAccessToken();
-        if (accessToken == null) {
+        if (user.getCorosAccessToken() == null) {
             throw new ExternalServiceException("COROS", "No COROS access token stored for user " + user.getId());
         }
-        Long expiresAt = user.getCorosTokenExpiresAt();
-        long refreshAfter = Instant.now().plus(REFRESH_MARGIN).getEpochSecond();
-        if (expiresAt != null && expiresAt > refreshAfter) return accessToken;
-        if (user.getCorosRefreshToken() == null) return accessToken;
+        return tokenRefresher.ensureValidToken(user, IntegrationProvider.COROS, REFRESH_MARGIN, this::refreshTokens,
+                User::getCorosAccessToken);
+    }
 
-        log.info("Refreshing COROS token for user {}", user.getId());
+    private void refreshTokens(User user) {
         MultiValueMap<String, String> body = credentials();
         body.add("grant_type", "refresh_token");
         body.add("refresh_token", user.getCorosRefreshToken());
         Map<String, Object> payload = post("/oauth2/refresh-token", body);
         String refreshed = stringOrNull(payload.get("access_token"));
-        if (refreshed != null) {
-            user.setCorosAccessToken(refreshed);
-            accessToken = refreshed;
-        }
+        if (refreshed != null) user.setCorosAccessToken(refreshed);
         String newRefresh = stringOrNull(payload.get("refresh_token"));
         if (newRefresh != null) user.setCorosRefreshToken(newRefresh);
         user.setCorosTokenExpiresAt(expiresAt(payload));
-        userRepository.save(user);
-        return accessToken;
     }
 
     /** Best-effort revocation when the user disconnects COROS. */

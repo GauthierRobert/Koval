@@ -5,11 +5,13 @@ import com.koval.trainingplannerbackend.chat.dto.ChatMessageResponse;
 import com.koval.trainingplannerbackend.chat.dto.ChatRoomResponse;
 import com.koval.trainingplannerbackend.chat.dto.ChatRoomSummaryResponse;
 import com.koval.trainingplannerbackend.chat.dto.CreateDirectRoomRequest;
+import com.koval.trainingplannerbackend.chat.dto.EditMessageRequest;
 import com.koval.trainingplannerbackend.chat.dto.MembershipUpdateRequest;
 import com.koval.trainingplannerbackend.chat.dto.PostMessageRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -135,6 +137,12 @@ public class ChatController {
         chatAuthorizationService.requireCanDirectMessage(userId, req.otherUserId());
         ChatRoom room = chatRoomService.getOrCreateDirectRoom(userId, req.otherUserId());
         return ResponseEntity.ok(chatQueryService.getRoomDetail(userId, room.getId()));
+    }
+
+    @PatchMapping("/messages/{messageId}")
+    public ResponseEntity<ChatMessageResponse> editMessage(
+            @PathVariable String messageId, @RequestBody EditMessageRequest req) {
+        return ResponseEntity.ok(chatMessageService.edit(SecurityUtils.getCurrentUserId(), messageId, req.content()));
     }
 
     @DeleteMapping("/messages/{messageId}")

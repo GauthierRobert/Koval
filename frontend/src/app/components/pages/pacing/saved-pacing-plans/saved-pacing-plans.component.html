@@ -1,0 +1,41 @@
+<section class="saved glass" aria-labelledby="pacing-saved-title">
+  <h2 class="section-label" id="pacing-saved-title">{{ 'PACING.SAVED.TITLE' | translate }}</h2>
+  <ul class="saved-list">
+    @for (p of plans(); track p.id) {
+      <li class="saved-item">
+        <div class="saved-text">
+          <strong class="saved-label">{{ p.label }}</strong>
+          <span class="saved-meta">
+            {{ 'PACING.DISCIPLINE_' + p.discipline | translate }} ·
+            {{ p.createdAt | date: 'mediumDate' }}
+            @if (totalTime(p); as t) {
+              · {{ 'PACING.SAVED.FINISH' | translate: { time: formatClock(t) } }}
+            }
+          </span>
+        </div>
+        <div class="saved-actions">
+          <button
+            type="button"
+            class="btn-ghost"
+            [disabled]="busyId() === p.id"
+            [attr.aria-label]="'PACING.SAVED.DELETE_ARIA' | translate: { label: p.label }"
+            (click)="remove.emit(p)"
+          >
+            {{ 'PACING.SAVED.DELETE' | translate }}
+          </button>
+          <button
+            type="button"
+            class="btn-ghost-neutral"
+            [disabled]="busyId() === p.id"
+            (click)="open.emit(p.id)"
+          >
+            @if (busyId() === p.id) {
+              <span class="btn-spinner"></span>
+            }
+            {{ 'PACING.SAVED.OPEN' | translate }}
+          </button>
+        </div>
+      </li>
+    }
+  </ul>
+</section>

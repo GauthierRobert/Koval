@@ -177,45 +177,77 @@
       >
         @if (activeTab === 'feed') {
           <div role="tabpanel" id="tabpanel-feed" aria-labelledby="tab-btn-feed">
-            <app-club-feed-tab [club]="club" />
+            @defer (on immediate) {
+              <app-club-feed-tab [club]="club" />
+            } @placeholder {
+              <div class="skeleton skeleton-block tab-placeholder" aria-hidden="true"></div>
+            }
           </div>
         }
         @if (activeTab === 'sessions') {
           <div role="tabpanel" id="tabpanel-sessions" aria-labelledby="tab-btn-sessions">
-            <app-club-sessions-tab
-              [club]="club"
-              (createAiForSession)="openAiModalForSession($event)"
-            />
+            @defer (on immediate) {
+              <app-club-sessions-tab
+                [club]="club"
+                (createAiForSession)="openAiModalForSession($event)"
+              />
+            } @placeholder {
+              <div class="skeleton skeleton-block tab-placeholder" aria-hidden="true"></div>
+            }
           </div>
         }
         @if (activeTab === 'members') {
           <div role="tabpanel" id="tabpanel-members" aria-labelledby="tab-btn-members">
-            <app-club-members-tab [club]="club" />
+            @defer (on immediate) {
+              <app-club-members-tab [club]="club" />
+            } @placeholder {
+              <div class="skeleton skeleton-block tab-placeholder" aria-hidden="true"></div>
+            }
           </div>
         }
         @if (activeTab === 'stats') {
           <div role="tabpanel" id="tabpanel-stats" aria-labelledby="tab-btn-stats">
-            <app-club-stats-tab [club]="club" />
+            @defer (on immediate) {
+              <app-club-stats-tab [club]="club" />
+            } @placeholder {
+              <div class="skeleton skeleton-block tab-placeholder" aria-hidden="true"></div>
+            }
           </div>
         }
         @if (activeTab === 'leaderboard') {
           <div role="tabpanel" id="tabpanel-leaderboard" aria-labelledby="tab-btn-leaderboard">
-            <app-club-leaderboard-tab />
+            @defer (on immediate) {
+              <app-club-leaderboard-tab />
+            } @placeholder {
+              <div class="skeleton skeleton-block tab-placeholder" aria-hidden="true"></div>
+            }
           </div>
         }
         @if (activeTab === 'race-goals') {
           <div role="tabpanel" id="tabpanel-race-goals" aria-labelledby="tab-btn-race-goals">
-            <app-club-race-goals-tab />
+            @defer (on immediate) {
+              <app-club-race-goals-tab />
+            } @placeholder {
+              <div class="skeleton skeleton-block tab-placeholder" aria-hidden="true"></div>
+            }
           </div>
         }
         @if (activeTab === 'chat') {
           <div role="tabpanel" id="tabpanel-chat" aria-labelledby="tab-btn-chat">
-            <app-club-chat-tab [clubId]="clubId" (viewChange)="onChatViewChange($event)" />
+            @defer (on immediate) {
+              <app-club-chat-tab [clubId]="clubId" (viewChange)="onChatViewChange($event)" />
+            } @placeholder {
+              <div class="skeleton skeleton-block tab-placeholder" aria-hidden="true"></div>
+            }
           </div>
         }
         @if (activeTab === 'tests') {
           <div role="tabpanel" id="tabpanel-tests" aria-labelledby="tab-btn-tests">
-            <app-club-tests-tab [club]="club" />
+            @defer (on immediate) {
+              <app-club-tests-tab [club]="club" />
+            } @placeholder {
+              <div class="skeleton skeleton-block tab-placeholder" aria-hidden="true"></div>
+            }
           </div>
         }
       </main>

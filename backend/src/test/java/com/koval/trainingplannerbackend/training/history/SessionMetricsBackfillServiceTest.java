@@ -2,6 +2,11 @@ package com.koval.trainingplannerbackend.training.history;
 
 import com.koval.trainingplannerbackend.auth.ThresholdReferenceChangedEvent;
 import com.koval.trainingplannerbackend.auth.User;
+import com.koval.trainingplannerbackend.auth.threshold.ThresholdHistoryRepository;
+import com.koval.trainingplannerbackend.auth.threshold.ThresholdHistoryService;
+import com.koval.trainingplannerbackend.auth.threshold.ThresholdHistoryEntry;
+import com.koval.trainingplannerbackend.auth.threshold.ThresholdSource;
+import com.koval.trainingplannerbackend.auth.threshold.ThresholdType;
 import com.koval.trainingplannerbackend.auth.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,13 +30,42 @@ class SessionMetricsBackfillServiceTest {
     @Mock
     private UserRepository userRepository;
 
+    @Mock
+    private ThresholdHistoryRepository historyRepository;
+
     private AnalyticsService analyticsService;
     private SessionMetricsBackfillService service;
 
+    @Test
+    void heartRateSession_usesLthrValidOnTheSessionDate() {
+        User user = new User();
+        user.setId(USER_ID);
+        user.setLthr(180); // current value
+        CompletedSession s = new CompletedSession();
+        s.setUserId(USER_ID);
+        s.setSportType("RUNNING");
+        s.setTotalDurationSeconds(3600);
+        s.setAvgHR(153);
+        s.setCompletedAt(java.time.LocalDateTime.of(2025, 3, 1, 9, 0));
+        givenUserAndCandidates(user, s);
+        when(historyRepository.findByUserIdOrderByEffectiveFromAscRecordedAtAsc(USER_ID)).thenReturn(List.of(
+                new ThresholdHistoryEntry(USER_ID, ThresholdType.LTHR, 170, java.time.LocalDate.of(2025, 1, 1),
+                        ThresholdSource.ATHLETE, USER_ID),
+                new ThresholdHistoryEntry(USER_ID, ThresholdType.LTHR, 180, java.time.LocalDate.of(2025, 9, 1),
+                        ThresholdSource.ATHLETE, USER_ID)));
+
+        service.backfillMissingMetrics(USER_ID);
+
+        assertEquals(0.9, s.getIntensityFactor(), 0.001, "153 / 170, the LTHR in March");
+        assertEquals(TssSource.HEART_RATE, s.getTssSource());
+        verify(sessionRepository).save(s);
+    }
+
     @BeforeEach
     void setUp() {
-        analyticsService = spy(new AnalyticsService(sessionRepository, userRepository));
-        service = new SessionMetricsBackfillService(sessionRepository, userRepository, analyticsService);
+        ThresholdHistoryService history = new ThresholdHistoryService(historyRepository);
+        analyticsService = spy(new AnalyticsService(sessionRepository, userRepository, history));
+        service = new SessionMetricsBackfillService(sessionRepository, userRepository, analyticsService, history);
     }
 
     private User userWithFtp(Integer ftp) {

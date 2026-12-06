@@ -93,6 +93,7 @@ export class SessionAnalysisComponent {
   @Output() linkClicked = new EventEmitter<SavedSession>();
   @Output() downloadClicked = new EventEmitter<SavedSession>();
   @Output() compareClicked = new EventEmitter<SavedSession>();
+  @Output() deleteClicked = new EventEmitter<SavedSession>();
 
   /** Shared cursor between the timeline and the route map. */
   readonly hoverIdx = signal<number | null>(null);
@@ -185,6 +186,7 @@ export class SessionAnalysisComponent {
     if (rpeBased) {
       updated.tss = Math.round(this.metrics.computeTssFromRpe(session.totalDuration, rpe));
       updated.tssFromRpe = true;
+      updated.tssSource = 'RPE';
     }
     this.store.sessionSubject.next(updated);
     this.rpeUpdate$.next({ id: session.id, rpe });

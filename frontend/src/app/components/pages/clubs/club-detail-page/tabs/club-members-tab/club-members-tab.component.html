@@ -12,7 +12,7 @@
           <div class="ui-head__text">
             <h2 class="ui-head__title">
               {{ 'CLUB_MEMBERS.SECTION_MEMBERS' | translate }}
-              <span class="count">{{ vm.total }}</span>
+              <span class="count">{{ club.memberCount ?? vm.total }}</span>
             </h2>
           </div>
           @if (vm.showSearch) {
@@ -156,6 +156,20 @@
           </ul>
         } @else {
           <p class="quiet-empty">{{ 'CLUB_MEMBERS.EMPTY_NO_MEMBERS' | translate }}</p>
+        }
+        @if (vm.hasMore) {
+          <button
+            type="button"
+            class="btn-secondary small load-more"
+            data-testid="btn-load-more-members"
+            [disabled]="vm.loadingMore"
+            [attr.aria-busy]="vm.loadingMore"
+            (click)="loadMore()"
+          >
+            {{
+              (vm.loadingMore ? 'CLUB_MEMBERS.LOADING_MORE' : 'CLUB_MEMBERS.LOAD_MORE') | translate
+            }}
+          </button>
         }
       </section>
     </div>

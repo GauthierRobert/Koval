@@ -198,13 +198,18 @@ export interface WeekAttendanceEntry {
   participantCount: number;
   eligibleCount: number;
   fillPercent: number;
+  /** Sign-ups who actually attended; null while the session is still to come. */
+  attendedCount?: number | null;
 }
 
 export interface AthletePresenceEntry {
   userId: string;
   displayName: string;
   profilePicture: string | null;
+  /** Signed up per week (null = no session or cancelled). */
   weekPresence: (boolean | null)[];
+  /** Attended per week (null = no session, cancelled or not held yet). */
+  weekAttended?: (boolean | null)[];
 }
 
 export interface RecurringTemplateAttendance {
@@ -227,6 +232,7 @@ export interface WeeklyTrend {
   totalHours: number;
   sessionCount: number;
   attendanceRate: number;
+  signUpRate?: number;
 }
 
 export interface MemberHighlight {
@@ -246,7 +252,14 @@ export interface ClubExtendedStats {
   memberCount: number;
   totalDurationHours: number;
   totalTss: number;
+  /** Average share of members who actually attended past club sessions (0-1). */
   attendanceRate: number;
+  /** Average share of members who signed up (0-1). */
+  signUpRate?: number;
+  /** Attended sign-ups / all sign-ups (0-1). */
+  showUpRate?: number;
+  totalSignUps?: number;
+  totalAttended?: number;
   clubSessionsThisWeek: number;
   recurringAttendance: RecurringTemplateAttendance[];
   sportDistribution: Record<string, number>;
