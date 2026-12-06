@@ -18,7 +18,17 @@ export class ElevationProfileComponent {
   @Input() grandmaDist = 0;
   @Input() gradientPct = 0;
   @Input() altitude = 0;
+  @Input() grandmaAltitude = 0;
   @Input() toSummit: number | null = null;
+
+  /** Marker position in percent of the chart (HTML dots stay round on a stretched SVG). */
+  left(distance: number): number {
+    return (this.geometry.xAt(distance) / this.geometry.width) * 100;
+  }
+
+  top(altitude: number): number {
+    return (this.geometry.yAt(altitude) / this.geometry.height) * 100;
+  }
 
   get gradientClass(): string {
     const g = this.gradientPct;

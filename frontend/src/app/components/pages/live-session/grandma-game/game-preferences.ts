@@ -1,6 +1,6 @@
 import { MapId } from './maps/map-types';
 import { ROUTE_MAPS } from './maps/route-catalog';
-import type { QualityPreference } from './scene/quality';
+import type { QualityLevel, QualityPreference } from './scene/quality';
 import type { CameraMode } from './scene/camera-modes';
 
 /** Game settings remembered between sessions (localStorage, failures ignored). */
@@ -11,6 +11,11 @@ export interface GamePreferences {
   muted: boolean;
   /** Set once a route has been ridden: the game then starts on it without the picker. */
   rodeBefore: boolean;
+  /**
+   * Tier the automatic quality settled on for this device after slow frames. The next ride
+   * starts there instead of rebuilding mid-ride. Cleared when the rider picks Auto again.
+   */
+  autoLevel?: QualityLevel;
 }
 
 const KEY = 'koval.grandmaGame.prefs';
@@ -27,6 +32,9 @@ export function loadPreferences(): GamePreferences {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<GamePreferences>;
     const prefs = { ...DEFAULTS, ...raw };
     if (!ROUTE_MAPS.some((m) => m.id === prefs.mapId)) prefs.mapId = DEFAULTS.mapId;
+    if (!['auto', 'low', 'medium', 'high'].includes(prefs.quality)) prefs.quality = 'auto';
+    if (prefs.autoLevel && !['low', 'medium', 'high'].includes(prefs.autoLevel))
+      delete prefs.autoLevel;
     return prefs;
   } catch {
     return { ...DEFAULTS };

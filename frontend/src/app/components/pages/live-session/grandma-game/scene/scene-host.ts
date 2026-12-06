@@ -17,6 +17,12 @@ import { RouteMap } from '../maps/map-types';
  * frames are slow, rebuilds after a lost GPU context and falls back to 2D map mode when
  * 3D is impossible. Keeps the Angular component free of rendering plumbing.
  */
+const TIER_ORDER: readonly QualityLevel[] = ['low', 'medium', 'high'];
+
+function lowestOf(a: QualityLevel, b?: QualityLevel): QualityLevel {
+  return b && TIER_ORDER.indexOf(b) < TIER_ORDER.indexOf(a) ? b : a;
+}
+
 export class SceneHost {
   show3d = supportsWebGL2();
   activeQuality: QualityLevel | null = null;
@@ -38,12 +44,14 @@ export class SceneHost {
     preference: QualityPreference,
     camera: CameraMode,
     level?: QualityLevel,
+    autoCeiling?: QualityLevel,
   ): Promise<void> {
     this.teardown();
     this.stage = stage;
     if (!this.show3d) return;
     const build = ++this.build;
-    const quality = level ?? (preference === 'auto' ? detectQuality() : preference);
+    const quality =
+      level ?? (preference === 'auto' ? lowestOf(detectQuality(), autoCeiling) : preference);
     try {
       // Three.js is only downloaded when someone actually rides.
       const { GrandmaScene } = await import('./grandma-scene');
@@ -53,7 +61,7 @@ export class SceneHost {
       );
       this.scene.setCameraMode(camera);
       this.activeQuality = quality;
-      this.governor.reset();
+      this.governor.reset(QUALITY[quality].minRenderScale);
       this.resizeObserver = new ResizeObserver(() =>
         this.scene?.resize(stage.clientWidth, stage.clientHeight),
       );
@@ -65,10 +73,19 @@ export class SceneHost {
     this.onChange();
   }
 
-  /** Render one frame; returns a lower tier to rebuild with when the device struggles. */
-  render(dt: number, frame: SceneFrame, preference: QualityPreference): QualityLevel | null {
+  /**
+   * Render one frame; returns a lower tier to rebuild with when the device struggles.
+   * `measured` is false for frames deliberately slowed down (paused ride): not judged.
+   */
+  render(
+    dt: number,
+    frame: SceneFrame,
+    preference: QualityPreference,
+    measured = true,
+  ): QualityLevel | null {
     if (!this.scene) return null;
     this.scene.render(dt, frame);
+    if (!measured) return null;
     const advice = this.governor.sample(dt);
     if (advice === 'scale') this.scene.setRenderScale(this.governor.renderScale);
     if (advice === 'tier' && preference === 'auto' && this.activeQuality)

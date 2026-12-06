@@ -8,6 +8,7 @@ import { CameraMode } from './camera-modes';
 import { ActorContext, disposeActor, EventActor, spawnEventActor } from './event-props';
 import { GrassField } from './grass-field';
 import { LandmarkObject } from './landmarks';
+import { LiteShading } from './lite-shading';
 import { PostFx } from './post-fx';
 import { QualitySettings } from './quality';
 import { GrandmaRig, RiderRig } from './rider-models';
@@ -51,6 +52,7 @@ export class GrandmaScene {
   private readonly field: TerrainField;
   private readonly grass?: GrassField;
   private readonly post?: PostFx;
+  private readonly lite?: LiteShading;
   private readonly rider = new RiderRig();
   private readonly grandma = new GrandmaRig();
   private readonly riderHolder = new THREE.Group();
@@ -103,7 +105,10 @@ export class GrandmaScene {
     this.atmosphere = new Atmosphere(map.theme, quality);
     this.scene.fog = this.atmosphere.fog;
     this.scene.background = this.atmosphere.fog.color;
-    this.scene.environment = this.atmosphere.bakeEnvironment(this.renderer);
+    // Lite shading (weak GPUs) lights with the sun and sky only: no environment map to bake.
+    this.scene.environment = quality.liteShading
+      ? null
+      : this.atmosphere.bakeEnvironment(this.renderer);
     this.scene.environmentIntensity = 0.9;
     this.scene.add(
       this.atmosphere.sky,
@@ -141,6 +146,12 @@ export class GrandmaScene {
     );
     this.scene.add(this.riderHolder, this.grandmaHolder, this.grandma.smoke);
 
+    if (quality.liteShading) {
+      this.lite = new LiteShading();
+      this.lite.apply(this.scene);
+      // Matte materials get no light from the environment map: lift the sky fill instead.
+      this.atmosphere.hemiIntensity = 1.7;
+    }
     if (quality.postFx !== 'none')
       this.post = new PostFx(this.renderer, this.scene, this.camera, quality);
   }
@@ -206,6 +217,7 @@ export class GrandmaScene {
     this.scenery.update(this.time, wind);
     this.grass?.update(this.time, race.riderDist, wind);
 
+    this.lite?.sync();
     this.updateCamera(dt, frame);
     this.atmosphere.update(dt, this.time, this.camera, this.riderHolder.position, raining);
     if (this.post) this.post.render(dt, this.atmosphere.wet, Math.min(1, race.rocket));
@@ -251,6 +263,7 @@ export class GrandmaScene {
     });
     textures.forEach((t) => t.dispose());
     this.grass?.dispose();
+    this.lite?.dispose();
     this.atmosphere.dispose();
     this.post?.dispose();
     this.renderer.dispose();

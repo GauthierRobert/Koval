@@ -38,6 +38,10 @@ import { WorkoutStripComponent } from './ui/workout-strip/workout-strip.componen
 
 type Phase = 'picking' | 'loading' | 'racing';
 const HUD_INTERVAL_S = 0.1;
+/** Longest gap between two frames that still counts as riding time. */
+const MAX_FRAME_GAP_S = 1;
+/** Frame interval while the workout is paused. */
+const PAUSED_FRAME_S = 0.2;
 
 /**
  * "Ride with grandma": a 3D ride on hardcoded routes, driven by the home-trainer's live power.
@@ -101,6 +105,7 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
   private hudTimer = 0;
   private destroyed = false;
   private wasBoosting = false;
+  private sinceRender = 0;
 
   constructor() {
     this.audio.muted = this.prefs.muted;
@@ -182,6 +187,8 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
 
   async setQuality(pref: QualityPreference): Promise<void> {
     this.prefs.quality = pref;
+    // Choosing Auto again gives the device a fresh chance at its detected tier.
+    delete this.prefs.autoLevel;
     savePreferences(this.prefs);
     if (this.phase === 'racing') await this.buildScene();
   }
@@ -196,6 +203,13 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
     void this.buildScene();
   }
 
+  /** The device struggled: rebuild a tier lower and remember it for the next ride. */
+  private lowerQuality(level: QualityLevel): void {
+    this.prefs.autoLevel = level;
+    savePreferences(this.prefs);
+    void this.buildScene(level);
+  }
+
   private async buildScene(level?: QualityLevel): Promise<void> {
     const stage = this.stageRef?.nativeElement;
     if (!stage || !this.session) return;
@@ -206,6 +220,7 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
       this.prefs.quality,
       this.prefs.camera,
       level,
+      this.prefs.autoLevel,
     );
   }
 
@@ -217,21 +232,33 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   private loop = (now: number): void => {
-    const dt = Math.min(0.1, Math.max(0, (now - this.lastFrame) / 1000));
+    // Real elapsed time drives the ride (a slow machine must not ride slower); a long gap
+    // (tab in the background, debugger) is capped so nobody teleports down the road.
+    const elapsed = Math.min(MAX_FRAME_GAP_S, Math.max(0, (now - this.lastFrame) / 1000));
     this.lastFrame = now;
     const session = this.session;
     if (!session) return;
 
-    const tick = session.step(dt, {
+    const tick = session.advance(elapsed, {
       powerW: this.currentPower,
       targetW: this.targetPower,
       paused: this.paused,
     });
     this.react(tick, session);
-    const lower = this.view.render(dt, tick, this.prefs.quality);
-    if (lower) this.ngZone.run(() => void this.buildScene(lower));
+    // Paused: the world stands still, so a few frames a second spare the laptop's battery.
+    this.sinceRender += elapsed;
+    if (!this.paused || this.sinceRender >= PAUSED_FRAME_S) {
+      const lower = this.view.render(
+        Math.min(0.1, this.sinceRender),
+        tick,
+        this.prefs.quality,
+        !this.paused,
+      );
+      this.sinceRender = 0;
+      if (lower) this.ngZone.run(() => this.lowerQuality(lower));
+    }
     this.positionBubble();
-    this.hudTimer += dt;
+    this.hudTimer += elapsed;
     if (this.hudTimer >= HUD_INTERVAL_S) {
       this.hudTimer = 0;
       this.refreshHud();

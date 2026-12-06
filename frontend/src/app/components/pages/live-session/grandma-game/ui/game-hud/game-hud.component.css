@@ -3,8 +3,6 @@
   inset: 0;
   pointer-events: none;
   z-index: 2;
-  --hud-bg: color-mix(in srgb, var(--bg-color) 58%, transparent);
-  --hud-edge: color-mix(in srgb, var(--text-color) 12%, transparent);
   --zone-color: var(--success-color);
   font-variant-numeric: tabular-nums;
 }
@@ -13,14 +11,10 @@
   position: absolute;
   top: var(--space-sm);
   color: var(--text-color);
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--bg-color) 72%, transparent),
-    var(--hud-bg)
-  );
+  background: var(--hud-surface);
   border: 1px solid var(--hud-edge);
   border-radius: var(--radius-lg);
-  backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: var(--hud-blur);
   box-shadow: var(--shadow-md);
 }
 
@@ -309,9 +303,8 @@ small {
   max-width: 60%;
   padding: var(--space-xs) var(--space-md);
   border-radius: var(--radius-pill, 999px);
-  background: color-mix(in srgb, var(--bg-color) 80%, transparent);
+  background: color-mix(in srgb, var(--bg-color) 86%, transparent);
   border: 1px solid var(--accent-border, var(--hud-edge));
-  backdrop-filter: blur(12px);
   color: var(--text-color);
   font-weight: 700;
   box-shadow: var(--shadow-lg);
@@ -329,25 +322,33 @@ small {
   }
 }
 
-@media (max-width: 1100px) {
+/* Sizes follow the game viewport (embedded panel or full screen), not the window. */
+@container game (max-width: 1040px) {
   .stat.optional {
     display: none;
   }
 }
 
-@media (max-width: 900px) {
+@container game (max-width: 860px) {
   .stat-strip {
     top: auto;
-    bottom: 76px;
+    bottom: 52px;
+    left: auto;
+    right: var(--space-sm);
+    transform: none;
+  }
+
+  .stat {
+    min-width: 58px;
   }
 
   .toast {
-    top: auto;
-    bottom: 132px;
+    top: var(--space-sm);
+    max-width: 40%;
   }
 }
 
-@media (max-width: 768px) {
+@container game (max-width: 820px) {
   .power-panel {
     width: 190px;
   }
@@ -357,7 +358,7 @@ small {
   }
 
   .companion {
-    width: 170px;
+    width: 172px;
   }
 
   .together-share {
@@ -365,7 +366,7 @@ small {
   }
 }
 
-@media (max-width: 480px) {
+@container game (max-width: 560px) {
   .power-panel {
     width: 150px;
   }
@@ -379,18 +380,53 @@ small {
     width: 140px;
   }
 
-  .proximity {
-    display: none;
-  }
-
+  .proximity,
   .stat-strip {
     display: none;
   }
 
   .toast {
-    top: 176px;
-    bottom: auto;
+    top: auto;
+    bottom: 160px;
     max-width: 90%;
+  }
+}
+
+/* Short viewports (small laptops, embedded): compact cards keep the road in sight. */
+@container game (max-height: 420px) {
+  .panel {
+    top: var(--space-xs);
+  }
+
+  .power-panel,
+  .companion {
+    padding: var(--space-xs) var(--space-sm);
+  }
+
+  .power-value {
+    font-size: 1.9rem;
+  }
+
+  .gauge {
+    margin: 6px 0;
+  }
+
+  .avatar {
+    width: 28px;
+    height: 28px;
+    font-size: 14px;
+  }
+
+  .proximity {
+    display: none;
+  }
+
+  .together {
+    margin-top: 2px;
+  }
+
+  .stat b {
+    font-size: var(--text-lg);
   }
 }
 

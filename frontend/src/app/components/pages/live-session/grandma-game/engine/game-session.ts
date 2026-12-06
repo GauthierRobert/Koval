@@ -34,6 +34,8 @@ export interface HudSnapshot {
   lapFraction: number;
   gradientPct: number;
   altitude: number;
+  /** Grandma's altitude, to place her on the elevation profile. */
+  grandmaAltitude: number;
   climbed: number;
   inZoneSeconds: number;
   togetherSeconds: number;
@@ -45,6 +47,8 @@ export interface HudSnapshot {
 }
 
 const DEFAULT_MASS = 75;
+/** Longest physics step: keeps the ride accurate when frames are slow. */
+export const PHYSICS_STEP_S = 0.05;
 const BIKE_MASS = 8;
 
 export class GameSession {
@@ -75,6 +79,30 @@ export class GameSession {
 
   get activeEvents(): readonly ActiveEvent[] {
     return this.director.activeEvents;
+  }
+
+  /**
+   * Advances the ride by `elapsed` seconds of real time in small physics steps, so a
+   * computer drawing 5 frames a second rides exactly as far as one drawing 60. Events
+   * started and lap/regroup flags raised in any of the steps are all reported.
+   */
+  advance(elapsed: number, input: SessionInput): SessionTick {
+    const steps = Math.max(1, Math.ceil(elapsed / PHYSICS_STEP_S - 1e-9));
+    const dt = elapsed / steps;
+    let tick = this.step(dt, input);
+    for (let i = 1; i < steps; i++) {
+      const next = this.step(dt, input);
+      tick = {
+        ...next,
+        startedEvents: [...tick.startedEvents, ...next.startedEvents],
+        race: {
+          ...next.race,
+          justFinishedLap: next.race.justFinishedLap || tick.race.justFinishedLap,
+          justRegrouped: next.race.justRegrouped || tick.race.justRegrouped,
+        },
+      };
+    }
+    return tick;
   }
 
   step(dt: number, input: SessionInput): SessionTick {
@@ -128,6 +156,7 @@ export class GameSession {
       lapFraction: this.track.wrap(s.riderDist) / this.track.length,
       gradientPct: this.track.gradientAt(s.riderDist) * 100,
       altitude: this.track.elevationAt(s.riderDist),
+      grandmaAltitude: this.track.elevationAt(s.grandmaDist),
       climbed: s.climbed,
       inZoneSeconds: s.inZoneSeconds,
       togetherSeconds: s.togetherSeconds,

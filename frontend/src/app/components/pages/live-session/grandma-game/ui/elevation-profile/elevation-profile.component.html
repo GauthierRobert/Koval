@@ -9,43 +9,44 @@
     }}</span>
   }
 </div>
-<svg
-  class="profile"
-  [attr.viewBox]="'0 0 ' + geometry.width + ' ' + geometry.height"
-  preserveAspectRatio="none"
-  role="img"
-  [attr.aria-label]="'GRANDMA_GAME.PROFILE_LABEL' | translate"
->
-  <path class="area" [attr.d]="geometry.area" />
-  @for (c of geometry.cobbles; track c.x) {
-    <rect
-      class="cobbles"
-      [attr.x]="c.x"
-      y="0"
-      [attr.width]="c.width"
-      [attr.height]="geometry.height"
-    />
-  }
-  <clipPath id="grandma-game-profile-done">
-    <rect x="0" y="0" [attr.width]="geometry.xAt(riderDist)" [attr.height]="geometry.height" />
-  </clipPath>
-  <path class="done" [attr.d]="geometry.area" clip-path="url(#grandma-game-profile-done)" />
-  <path class="line" [attr.d]="geometry.line" />
-  <line
-    class="grandma"
-    [attr.x1]="geometry.xAt(grandmaDist)"
-    [attr.x2]="geometry.xAt(grandmaDist)"
-    y1="0"
-    [attr.y2]="geometry.height"
-  />
-  <line
-    class="rider"
-    [attr.x1]="geometry.xAt(riderDist)"
-    [attr.x2]="geometry.xAt(riderDist)"
-    y1="0"
-    [attr.y2]="geometry.height"
-  />
-</svg>
+<div class="chart">
+  <svg
+    class="profile"
+    [attr.viewBox]="'0 0 ' + geometry.width + ' ' + geometry.height"
+    preserveAspectRatio="none"
+    role="img"
+    [attr.aria-label]="'GRANDMA_GAME.PROFILE_LABEL' | translate"
+  >
+    <path class="area" [attr.d]="geometry.area" />
+    @for (c of geometry.cobbles; track c.x) {
+      <rect
+        class="cobbles"
+        [attr.x]="c.x"
+        y="0"
+        [attr.width]="c.width"
+        [attr.height]="geometry.height"
+      />
+    }
+    <clipPath id="grandma-game-profile-done">
+      <rect x="0" y="0" [attr.width]="geometry.xAt(riderDist)" [attr.height]="geometry.height" />
+    </clipPath>
+    <path class="done" [attr.d]="geometry.area" clip-path="url(#grandma-game-profile-done)" />
+    <path class="line" [attr.d]="geometry.line" />
+  </svg>
+  <span class="cursor" [style.left.%]="left(riderDist)" aria-hidden="true"></span>
+  <span
+    class="dot grandma"
+    [style.left.%]="left(grandmaDist)"
+    [style.top.%]="top(grandmaAltitude)"
+    aria-hidden="true"
+  ></span>
+  <span
+    class="dot rider"
+    [style.left.%]="left(riderDist)"
+    [style.top.%]="top(altitude)"
+    aria-hidden="true"
+  ></span>
+</div>
 <div class="profile-scale">
   <span>0</span>
   <span>{{ geometry.minZ | number: '1.0-0' }}–{{ geometry.maxZ | number: '1.0-0' }} m</span>
