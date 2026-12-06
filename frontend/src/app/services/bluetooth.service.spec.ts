@@ -36,6 +36,12 @@ describe('BluetoothService (against virtual GATT devices)', () => {
     }
     await work;
   };
+  /** Like a page reload: a fresh service, same browser grants and storage, the device stays on. */
+  const reload = () => {
+    svc.disconnectAll();
+    TestBed.resetTestingModule();
+    svc = TestBed.inject(BluetoothService);
+  };
   const devices = () => {
     let value!: Record<DeviceRole, DeviceConnectionState>;
     svc.devices$.subscribe((d) => (value = d)).unsubscribe();
@@ -49,6 +55,7 @@ describe('BluetoothService (against virtual GATT devices)', () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
+    localStorage.clear();
     Object.defineProperty(globalThis, 'isSecureContext', { value: true, configurable: true });
   });
 
@@ -259,5 +266,52 @@ describe('BluetoothService (against virtual GATT devices)', () => {
     await settle(svc.toggleSimulation(false));
     expect(devices().trainer.status).toBe('connected');
     expect(devices().heartRate.status).toBe('disconnected');
+  });
+  it('reconnects a trainer paired on an earlier visit without opening the chooser', async () => {
+    install();
+    await settle(svc.pair('trainer'));
+    reload();
+    expect(devices().trainer.status).toBe('disconnected');
+
+    svc.toggleDeviceManager(true);
+    await settle(svc.restoreKnownDevices());
+    await vi.advanceTimersByTimeAsync(100);
+    expect(devices().trainer).toMatchObject({ status: 'connected', deviceName: 'Test Trainer' });
+    expect(bluetooth.requests.length).toBe(1); // only the first pairing used the chooser
+
+    svc.setTargetPower(230);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(trainer.acceptedOps).toContain(FtmsOp.SetTargetPower);
+  });
+
+  it('stays quietly disconnected when a remembered trainer is switched off', async () => {
+    install();
+    await settle(svc.pair('trainer'));
+    reload();
+    trainer.device.unreachable = true;
+
+    const restoring = svc.restoreKnownDevices();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(devices().trainer.status).toBe('connecting');
+    await vi.advanceTimersByTimeAsync(11_000);
+    await restoring;
+    expect(devices().trainer.status).toBe('disconnected'); // no error: the user can just pair
+  });
+
+  it('does not reconnect a device the user forgot', async () => {
+    install();
+    await settle(svc.pair('trainer'));
+    svc.forget('trainer');
+    reload();
+    await settle(svc.restoreKnownDevices());
+    expect(devices().trainer.status).toBe('disconnected');
+    expect(trainer.device.connectCount.value).toBe(1);
+  });
+
+  it('does not remember simulated devices', async () => {
+    install();
+    await settle(svc.toggleSimulation(true));
+    await vi.advanceTimersByTimeAsync(100);
+    expect(localStorage.getItem('koval.bluetooth.knownDevices')).toBeNull();
   });
 });
