@@ -3,8 +3,6 @@
   inset: 0;
   pointer-events: none;
   z-index: 2;
-  --hud-bg: color-mix(in srgb, var(--bg-color) 58%, transparent);
-  --hud-edge: color-mix(in srgb, var(--text-color) 12%, transparent);
   --zone-color: var(--success-color);
   font-variant-numeric: tabular-nums;
 }
@@ -13,14 +11,10 @@
   position: absolute;
   top: var(--space-sm);
   color: var(--text-color);
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--bg-color) 72%, transparent),
-    var(--hud-bg)
-  );
+  background: var(--hud-surface);
   border: 1px solid var(--hud-edge);
   border-radius: var(--radius-lg);
-  backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: var(--hud-blur);
   box-shadow: var(--shadow-md);
 }
 
@@ -296,6 +290,107 @@ small {
   color: var(--text-muted);
 }
 
+/* ---- Cookies ------------------------------------------------------------ */
+
+.cookies {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-xs);
+  margin-top: var(--space-xs);
+  padding-top: var(--space-xs);
+  border-top: 1px solid var(--hud-edge);
+  pointer-events: auto;
+}
+
+.cookie-icon {
+  font-size: var(--text-md, 1rem);
+}
+
+.cookie-count {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 800;
+  color: var(--accent-color);
+}
+
+/* ---- Attack banner ------------------------------------------------------ */
+
+.attack {
+  position: absolute;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  width: min(380px, 46%);
+  padding: var(--space-xs) var(--space-md);
+  border-radius: var(--radius-pill, 999px);
+  background: color-mix(in srgb, var(--grandma-color) 26%, var(--bg-color) 74%);
+  border: 1px solid color-mix(in srgb, var(--grandma-color) 60%, transparent);
+  box-shadow:
+    var(--shadow-lg),
+    0 0 24px color-mix(in srgb, var(--grandma-color) 35%, transparent);
+  color: var(--text-color);
+  animation: drop-in 0.25s ease-out;
+}
+
+.attack[data-phase='sprint'] .attack-icon {
+  animation: shake 0.15s linear infinite;
+}
+
+.attack-icon {
+  font-size: var(--text-xl);
+}
+
+.attack-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.attack-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-sm);
+  font-weight: 800;
+}
+
+.attack-track {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--overlay-10);
+  overflow: hidden;
+}
+
+.attack-fill {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--grandma-color), var(--success-color));
+  transition: width 0.2s linear;
+}
+
+.attack-gap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+@keyframes shake {
+  50% {
+    transform: translate(1px, -1px) rotate(-6deg);
+  }
+}
+
 /* ---- Toast -------------------------------------------------------------- */
 
 .toast {
@@ -309,9 +404,8 @@ small {
   max-width: 60%;
   padding: var(--space-xs) var(--space-md);
   border-radius: var(--radius-pill, 999px);
-  background: color-mix(in srgb, var(--bg-color) 80%, transparent);
+  background: color-mix(in srgb, var(--bg-color) 86%, transparent);
   border: 1px solid var(--accent-border, var(--hud-edge));
-  backdrop-filter: blur(12px);
   color: var(--text-color);
   font-weight: 700;
   box-shadow: var(--shadow-lg);
@@ -329,25 +423,33 @@ small {
   }
 }
 
-@media (max-width: 1100px) {
+/* Sizes follow the game viewport (embedded panel or full screen), not the window. */
+@container game (max-width: 1040px) {
   .stat.optional {
     display: none;
   }
 }
 
-@media (max-width: 900px) {
+@container game (max-width: 860px) {
   .stat-strip {
     top: auto;
-    bottom: 76px;
+    bottom: 52px;
+    left: auto;
+    right: var(--space-sm);
+    transform: none;
+  }
+
+  .stat {
+    min-width: 58px;
   }
 
   .toast {
-    top: auto;
-    bottom: 132px;
+    top: var(--space-sm);
+    max-width: 40%;
   }
 }
 
-@media (max-width: 768px) {
+@container game (max-width: 820px) {
   .power-panel {
     width: 190px;
   }
@@ -357,15 +459,21 @@ small {
   }
 
   .companion {
-    width: 170px;
+    width: 172px;
   }
 
   .together-share {
     display: none;
   }
+
+  .attack {
+    top: auto;
+    bottom: 104px;
+    width: min(340px, 70%);
+  }
 }
 
-@media (max-width: 480px) {
+@container game (max-width: 560px) {
   .power-panel {
     width: 150px;
   }
@@ -379,23 +487,66 @@ small {
     width: 140px;
   }
 
-  .proximity {
+  .proximity,
+  .stat-strip,
+  .cookies small {
     display: none;
   }
 
-  .stat-strip {
-    display: none;
+  .attack {
+    bottom: 150px;
+    width: calc(100% - 2 * var(--space-sm));
   }
 
   .toast {
-    top: 176px;
-    bottom: auto;
+    top: auto;
+    bottom: 160px;
     max-width: 90%;
   }
 }
 
+/* Short viewports (small laptops, embedded): compact cards keep the road in sight. */
+@container game (max-height: 420px) {
+  .panel {
+    top: var(--space-xs);
+  }
+
+  .power-panel,
+  .companion {
+    padding: var(--space-xs) var(--space-sm);
+  }
+
+  .power-value {
+    font-size: 1.9rem;
+  }
+
+  .gauge {
+    margin: 6px 0;
+  }
+
+  .avatar {
+    width: 28px;
+    height: 28px;
+    font-size: 14px;
+  }
+
+  .proximity {
+    display: none;
+  }
+
+  .together {
+    margin-top: 2px;
+  }
+
+  .stat b {
+    font-size: var(--text-lg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .toast {
+  .toast,
+  .attack,
+  .attack[data-phase='sprint'] .attack-icon {
     animation: none;
   }
 }

@@ -1,17 +1,22 @@
 import * as THREE from 'three';
+import type { OutfitId } from '../engine/cookie-jar';
+import type { Cookie } from '../engine/cookie-trail';
 import { RaceState } from '../engine/grandma-race';
 import { ActiveEvent } from '../engine/race-events';
 import { emptySample, RouteTrack, TrackSample } from '../engine/route-track';
 import { RouteMap } from '../maps/map-types';
 import { Atmosphere } from './atmosphere';
 import { CameraMode } from './camera-modes';
+import { CookieProps } from './cookie-props';
 import { ActorContext, disposeActor, EventActor, spawnEventActor } from './event-props';
 import { GrassField } from './grass-field';
 import { LandmarkObject } from './landmarks';
+import { LiteShading } from './lite-shading';
 import { PostFx } from './post-fx';
 import { QualitySettings } from './quality';
 import { GrandmaRig, RiderRig } from './rider-models';
 import { buildScenery, Scenery } from './scenery-builder';
+import { softShadow } from './surface-textures';
 import { TerrainField } from './terrain-field';
 import { buildWorld, TerrainColorer, World } from './world-builder';
 
@@ -22,6 +27,12 @@ export interface SceneFrame {
   events: readonly ActiveEvent[];
   /** Rolling-resistance multiplier under the rider (cobbles shake the camera). */
   surface: number;
+  /** Rider's real cadence from the sensors (rpm, 0 = unknown). */
+  cadence?: number;
+  /** Rider's power over the target (1 = on target). */
+  effort?: number;
+  /** Grandma's cookies on the road ahead. */
+  cookies?: readonly Cookie[];
 }
 
 /** Side by side, chatting distance: you on the right, grandma on the left. */
@@ -30,7 +41,11 @@ const GRANDMA_LANE = -0.8;
 /** Lateral point the cameras frame: between the two riders, a touch towards you. */
 const PAIR_FOCUS = 0.25;
 const CINEMATIC_SHOT_S = 14;
-const CINEMATIC_SEQUENCE: CameraMode[] = ['chase', 'side', 'front', 'drone'];
+/** Metres ahead used to measure how sharply the road bends. */
+const LEAN_LOOKAHEAD_M = 6;
+/** About 25°: plenty for a fast bend, never a crash pose. */
+const MAX_LEAN = 0.45;
+const CINEMATIC_SEQUENCE: CameraMode[] = ['chase', 'moto', 'side', 'front', 'drone'];
 const TEXTURE_KEYS = [
   'map',
   'bumpMap',
@@ -51,10 +66,12 @@ export class GrandmaScene {
   private readonly field: TerrainField;
   private readonly grass?: GrassField;
   private readonly post?: PostFx;
+  private readonly lite?: LiteShading;
   private readonly rider = new RiderRig();
   private readonly grandma = new GrandmaRig();
   private readonly riderHolder = new THREE.Group();
   private readonly grandmaHolder = new THREE.Group();
+  private readonly cookies = new CookieProps(softShadow());
   private readonly animated: LandmarkObject[];
   private readonly actors = new Map<number, { actor: EventActor; event: ActiveEvent }>();
   private readonly riderSample: TrackSample = emptySample();
@@ -69,6 +86,8 @@ export class GrandmaScene {
   private readonly reducedMotion =
     matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
   private cameraMode: CameraMode = 'chase';
+  private riderLean = 0;
+  private grandmaLean = 0;
   private cameraReady = false;
   private camHeading = 0;
   private time = 0;
@@ -103,7 +122,10 @@ export class GrandmaScene {
     this.atmosphere = new Atmosphere(map.theme, quality);
     this.scene.fog = this.atmosphere.fog;
     this.scene.background = this.atmosphere.fog.color;
-    this.scene.environment = this.atmosphere.bakeEnvironment(this.renderer);
+    // Lite shading (weak GPUs) lights with the sun and sky only: no environment map to bake.
+    this.scene.environment = quality.liteShading
+      ? null
+      : this.atmosphere.bakeEnvironment(this.renderer);
     this.scene.environmentIntensity = 0.9;
     this.scene.add(
       this.atmosphere.sky,
@@ -133,16 +155,31 @@ export class GrandmaScene {
     this.grandmaHolder.add(this.grandma.root);
     this.riderHolder.rotation.order = 'YXZ';
     this.grandmaHolder.rotation.order = 'YXZ';
-    [this.rider.root, this.grandma.root].forEach((r) =>
-      r.traverse((o) => {
-        if (o instanceof THREE.Mesh && !(o.material as THREE.Material).transparent)
-          o.castShadow = quality.shadowMapSize > 0;
-      }),
-    );
-    this.scene.add(this.riderHolder, this.grandmaHolder, this.grandma.smoke);
+    [this.rider.root, this.grandma.root].forEach((r) => this.castShadows(r));
+    this.scene.add(this.riderHolder, this.grandmaHolder, this.grandma.smoke, this.cookies.group);
 
+    if (quality.liteShading) {
+      this.lite = new LiteShading();
+      this.lite.apply(this.scene);
+      // Matte materials get no light from the environment map: lift the sky fill instead.
+      this.atmosphere.hemiIntensity = 1.7;
+    }
     if (quality.postFx !== 'none')
       this.post = new PostFx(this.renderer, this.scene, this.camera, quality);
+  }
+
+  /** Dresses grandma in the outfits unlocked with cookies. */
+  setOutfits(outfits: readonly OutfitId[]): void {
+    this.grandma.setOutfits(outfits);
+    this.castShadows(this.grandma.root);
+    this.lite?.apply(this.grandma.root);
+  }
+
+  private castShadows(root: THREE.Object3D): void {
+    root.traverse((o) => {
+      if (o instanceof THREE.Mesh && !(o.material as THREE.Material).transparent)
+        o.castShadow = this.quality.shadowMapSize > 0;
+    });
   }
 
   setCameraMode(mode: CameraMode): void {
@@ -173,8 +210,10 @@ export class GrandmaScene {
 
     this.track.sample(race.riderDist, this.riderSample);
     this.track.sample(race.grandmaDist, this.grandmaSample);
-    this.placeRider(this.riderHolder, this.riderSample, RIDER_LANE);
-    this.placeRider(this.grandmaHolder, this.grandmaSample, GRANDMA_LANE);
+    this.riderLean = this.leanInto(this.riderLean, race.riderDist, race.riderSpeed, dt);
+    this.grandmaLean = this.leanInto(this.grandmaLean, race.grandmaDist, race.grandmaSpeed, dt);
+    this.placeRider(this.riderHolder, this.riderSample, RIDER_LANE, this.riderLean);
+    this.placeRider(this.grandmaHolder, this.grandmaSample, GRANDMA_LANE, this.grandmaLean);
     const lead = race.grandmaDist - race.riderDist;
     const together = Math.abs(lead) < 3;
     this.rider.pose({
@@ -182,6 +221,8 @@ export class GrandmaScene {
       time: this.time,
       speed: race.riderSpeed,
       gradient: this.riderSample.gradient,
+      cadence: frame.cadence,
+      effort: frame.effort,
       // Now and then you glance at grandma while she talks.
       glance: together && Math.sin(this.time * 0.35) > 0.6 ? 1 : 0,
     });
@@ -198,6 +239,13 @@ export class GrandmaScene {
       catInBasket: !active('cat'),
     });
 
+    this.cookies.update(
+      frame.cookies ?? [],
+      race,
+      this.time,
+      (obj, distance, lateral) => this.actorContext.place(obj, distance, lateral, 0, 0, true),
+      this.grandmaHolder.position,
+    );
     this.updateActors(dt, frame);
     this.animated.forEach((a) => a.animate?.(dt, this.time));
     const raining = active('rain');
@@ -206,6 +254,7 @@ export class GrandmaScene {
     this.scenery.update(this.time, wind);
     this.grass?.update(this.time, race.riderDist, wind);
 
+    this.lite?.sync();
     this.updateCamera(dt, frame);
     this.atmosphere.update(dt, this.time, this.camera, this.riderHolder.position, raining);
     if (this.post) this.post.render(dt, this.atmosphere.wet, Math.min(1, race.rocket));
@@ -251,6 +300,7 @@ export class GrandmaScene {
     });
     textures.forEach((t) => t.dispose());
     this.grass?.dispose();
+    this.lite?.dispose();
     this.atmosphere.dispose();
     this.post?.dispose();
     this.renderer.dispose();
@@ -258,13 +308,29 @@ export class GrandmaScene {
     this.renderer.domElement.remove();
   }
 
-  private placeRider(holder: THREE.Group, s: TrackSample, lane: number): void {
+  private placeRider(holder: THREE.Group, s: TrackSample, lane: number, lean: number): void {
     holder.position.set(
       s.x + Math.sin(s.heading) * lane,
       s.z + 0.03,
       -(s.y - Math.cos(s.heading) * lane),
     );
-    holder.rotation.set(Math.atan(s.gradient), s.heading - Math.PI / 2, 0);
+    holder.rotation.set(Math.atan(s.gradient), s.heading - Math.PI / 2, lean);
+  }
+
+  /**
+   * Bikes lean into bends like real ones: tan(lean) = v² · curvature / g, from the change
+   * of heading just ahead. Smoothed so the lean rolls in and out.
+   */
+  private leanInto(current: number, distance: number, speed: number, dt: number): number {
+    const a = this.track.sample(distance, this.scratchSample).heading;
+    const b = this.track.sample(distance + LEAN_LOOKAHEAD_M, this.scratchSample).heading;
+    const curvature = Math.atan2(Math.sin(b - a), Math.cos(b - a)) / LEAN_LOOKAHEAD_M;
+    const wanted = THREE.MathUtils.clamp(
+      Math.atan((speed * speed * curvature) / 9.81),
+      -MAX_LEAN,
+      MAX_LEAN,
+    );
+    return THREE.MathUtils.damp(current, this.reducedMotion ? 0 : wanted, 3, dt);
   }
 
   private readonly actorContext: ActorContext = {
@@ -360,6 +426,11 @@ export class GrandmaScene {
         pos.set(base.x + rx * 6.5 - fx * 2.2, base.y + 1.4, base.z + rz * 6.5 - fz * 2.2);
         look.set(base.x - fx * 1.5, base.y + 0.95, base.z - fz * 1.5);
         break;
+      case 'moto':
+        // TV motorbike alongside, a little ahead: a close three-quarter shot of both riders.
+        pos.set(base.x + rx * 3.4 + fx * 2.6, base.y + 1.25, base.z + rz * 3.4 + fz * 2.6);
+        look.set(base.x + fx * 0.2, base.y + 1.0, base.z + fz * 0.2);
+        break;
       case 'front':
         pos.set(base.x + fx * 7.5 - rx * 1.2, base.y + 1.5, base.z + fz * 7.5 - rz * 1.2);
         look.set(base.x - fx * 2.5, base.y + 1.0, base.z - fz * 2.5);
@@ -371,6 +442,10 @@ export class GrandmaScene {
     }
     const ground = this.field.height(pos.x, -pos.z) + 0.9;
     pos.y = Math.max(pos.y, ground);
+    // Smooth the framing relative to the riders, not in world space: the camera then never
+    // trails behind at speed or on a slow machine, while shot changes still glide.
+    pos.sub(base);
+    look.sub(base);
     if (!this.cameraReady) {
       this.camPos.copy(pos);
       this.camLook.copy(look);
@@ -379,7 +454,10 @@ export class GrandmaScene {
     const k = 1 - Math.exp(-4 * dt);
     this.camPos.lerp(pos, k);
     this.camLook.lerp(look, Math.min(1, k * 1.6));
-    this.camera.position.copy(this.camPos);
+    this.camera.position.copy(base).add(this.camPos);
+    const minY = this.field.height(this.camera.position.x, -this.camera.position.z) + 0.9;
+    this.camera.position.y = Math.max(this.camera.position.y, minY);
+    look.copy(base).add(this.camLook);
     if (!this.reducedMotion) {
       const speed = frame.race.riderSpeed;
       if (frame.surface > 1.2 && speed > 1) {
@@ -393,6 +471,6 @@ export class GrandmaScene {
         this.camera.updateProjectionMatrix();
       }
     }
-    this.camera.lookAt(this.camLook);
+    this.camera.lookAt(look);
   }
 }

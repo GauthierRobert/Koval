@@ -27,8 +27,12 @@ export interface QualitySettings {
   postFx: 'none' | 'grade' | 'full';
   /** Wind-blown grass tufts around the rider (0 = off). */
   grass: number;
+  /** Lowest render scale the FPS governor may fall to on this tier. */
+  minRenderScale: number;
   /** Octaves of noise in the procedural sky clouds. */
   skyDetail: number;
+  /** Matte/glossy (Lambert/Phong) shading instead of PBR: far cheaper per pixel. */
+  liteShading: boolean;
 }
 
 export const QUALITY: Record<QualityLevel, QualitySettings> = {
@@ -45,8 +49,10 @@ export const QUALITY: Record<QualityLevel, QualitySettings> = {
     shadowMapSize: 0,
     sceneryShadows: false,
     postFx: 'none',
-    grass: 2500,
+    grass: 1200,
     skyDetail: 3,
+    minRenderScale: 0.5,
+    liteShading: true,
   },
   medium: {
     level: 'medium',
@@ -63,6 +69,8 @@ export const QUALITY: Record<QualityLevel, QualitySettings> = {
     postFx: 'grade',
     grass: 10000,
     skyDetail: 4,
+    minRenderScale: 0.7,
+    liteShading: false,
   },
   high: {
     level: 'high',
@@ -79,6 +87,8 @@ export const QUALITY: Record<QualityLevel, QualitySettings> = {
     postFx: 'full',
     grass: 24000,
     skyDetail: 5,
+    minRenderScale: 0.7,
+    liteShading: false,
   },
 };
 
@@ -107,7 +117,10 @@ export function detectQuality(): QualityLevel {
 
   if (/swiftshader|llvmpipe|software|basic render/i.test(renderer)) return 'low';
   if (mobile || cores <= 2 || memory <= 2) return 'low';
-  if (/intel|mali|adreno|powervr|apple gpu/i.test(renderer) || cores <= 4) return 'medium';
+  const integrated = /intel|mali|adreno|powervr|apple gpu/i.test(renderer);
+  // Small laptops: an integrated GPU sharing little memory with few cores.
+  if (integrated && (cores <= 4 || memory <= 4)) return 'low';
+  if (integrated || cores <= 4) return 'medium';
   return 'high';
 }
 
@@ -132,38 +145,56 @@ export function lowerQuality(level: QualityLevel): QualityLevel | null {
   return null;
 }
 
+/** Below this frame rate the governor steps the render scale (then the tier) down. */
+const TARGET_FPS = 40;
+/** Frame times are averaged over this many seconds before any decision. */
+const WINDOW_S = 2;
+/** Seconds to wait after a change (or at start) before judging again: shaders warm up. */
+const SETTLE_S = 3;
+
 /**
- * Watches frame times. Suggests a lower render scale after sustained slow frames,
- * and finally a lower tier. Never raises quality on its own (avoids oscillation).
+ * Watches frame times. Suggests a lower render scale after sustained slow frames, and
+ * finally a lower tier. Judged over wall-clock windows, so a machine running at 4 FPS gets
+ * help within seconds instead of after hundreds of frames. Never raises quality on its own
+ * (avoids oscillation).
  */
 export class FpsGovernor {
-  private window: number[] = [];
-  private cooldown = 3;
+  private elapsed = 0;
+  private frames = 0;
+  private settle = SETTLE_S;
   renderScale = 1;
+
+  /** `minScale`: how far the resolution may drop before the tier is lowered instead. */
+  constructor(private minScale = 0.6) {}
 
   /** Returns 'scale' or 'tier' when an adjustment is needed. */
   sample(dt: number): 'scale' | 'tier' | null {
-    if (this.cooldown > 0) {
-      this.cooldown -= dt;
+    if (this.settle > 0) {
+      this.settle -= dt;
       return null;
     }
-    this.window.push(dt);
-    if (this.window.length < 90) return null;
-    const avg = this.window.reduce((a, b) => a + b, 0) / this.window.length;
-    this.window = [];
-    if (avg < 1 / 40) return null;
-    this.cooldown = 3;
-    if (this.renderScale > 0.6) {
-      this.renderScale = Math.max(0.6, this.renderScale - 0.15);
+    this.elapsed += dt;
+    this.frames++;
+    if (this.elapsed < WINDOW_S || this.frames < 10) return null;
+    const fps = this.frames / this.elapsed;
+    this.elapsed = 0;
+    this.frames = 0;
+    if (fps >= TARGET_FPS) return null;
+    this.settle = SETTLE_S;
+    if (this.renderScale > this.minScale + 1e-3) {
+      // Very slow frames take a bigger step so weak machines recover quickly.
+      const step = fps < TARGET_FPS / 2 ? 0.25 : 0.15;
+      this.renderScale = Math.max(this.minScale, this.renderScale - step);
       return 'scale';
     }
-    this.renderScale = 1;
     return 'tier';
   }
 
-  reset(): void {
-    this.window = [];
-    this.cooldown = 3;
+  reset(minScale = this.minScale): void {
+    this.minScale = minScale;
+    this.elapsed = 0;
+    this.frames = 0;
+    this.settle = SETTLE_S;
     this.renderScale = 1;
   }
 }

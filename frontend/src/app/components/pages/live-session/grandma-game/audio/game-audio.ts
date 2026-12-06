@@ -16,6 +16,25 @@ export class GameAudio {
     [523, 659, 784, 1047].forEach((f, i) => this.tone(f, i * 0.12, 0.25, 'square', 0.08));
   }
 
+  /** Crunchy little pling for a cookie. */
+  cookie(): void {
+    this.tone(1318, 0, 0.08, 'sine', 0.09);
+    this.tone(1976, 0.06, 0.12, 'sine', 0.07);
+  }
+
+  /** Attack: rising whoosh and a cheeky horn. */
+  attack(): void {
+    this.slide(300, 900, 0, 0.5, 'sawtooth', 0.06);
+    [784, 988].forEach((f, i) => this.tone(f, 0.5 + i * 0.14, 0.12, 'square', 0.06));
+  }
+
+  /** Caught her / unlocked an outfit: a short fanfare. */
+  fanfare(): void {
+    [523, 659, 784, 1047, 784, 1047].forEach((f, i) =>
+      this.tone(f, i * 0.1, i === 5 ? 0.4 : 0.1, 'triangle', 0.1),
+    );
+  }
+
   rocket(): void {
     this.noise(0.6, 0.12, 400);
   }

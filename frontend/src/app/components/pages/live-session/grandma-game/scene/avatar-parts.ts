@@ -1,7 +1,6 @@
 import * as THREE from 'three';
-import { UP } from './bike-builder';
 
-/** Body-building blocks for the avatars: limbs that follow IK, fabric textures. */
+/** Building blocks for the avatars: two-bone IK, cloth and skin materials, fabric textures. */
 
 const TMP_DIR = new THREE.Vector3();
 
@@ -25,50 +24,30 @@ export function solveTwoBone(
   outEnd.copy(root).addScaledVector(d, dist);
 }
 
-/** A tapered segment of fixed length that can be pointed from one joint to the next. */
-export class Limb {
-  readonly mesh: THREE.Mesh;
-  private readonly dir = new THREE.Vector3();
-
-  constructor(
-    length: number,
-    rStart: number,
-    rEnd: number,
-    material: THREE.Material,
-    jointSphere = true,
-  ) {
-    const geo = new THREE.CylinderGeometry(rEnd, rStart, length, 14, 1);
-    geo.translate(0, length / 2, 0);
-    this.mesh = new THREE.Mesh(geo, material);
-    if (jointSphere) {
-      const cap = new THREE.Mesh(new THREE.SphereGeometry(rEnd, 14, 10), material);
-      cap.position.y = length;
-      this.mesh.add(cap);
-    }
-  }
-
-  point(from: THREE.Vector3, to: THREE.Vector3): void {
-    this.mesh.position.copy(from);
-    this.mesh.quaternion.setFromUnitVectors(UP, this.dir.subVectors(to, from).normalize());
-  }
+/**
+ * Cloth: lycra and wool catch light at grazing angles (sheen), which is what makes kit read
+ * as fabric rather than plastic. Lite shading turns it into plain matte.
+ */
+export function fabric(
+  color: number,
+  roughness: number,
+  sheen: { color: number; amount: number; roughness: number },
+  extra: THREE.MeshPhysicalMaterialParameters = {},
+): THREE.MeshPhysicalMaterial {
+  return new THREE.MeshPhysicalMaterial({
+    color,
+    roughness,
+    metalness: 0,
+    sheen: sheen.amount,
+    sheenColor: new THREE.Color(sheen.color),
+    sheenRoughness: sheen.roughness,
+    ...extra,
+  });
 }
 
-/** A torso-like capsule spanning two points, scaled wider than deep. */
-export class Trunk {
-  readonly mesh: THREE.Mesh;
-  private readonly dir = new THREE.Vector3();
-
-  constructor(length: number, radius: number, material: THREE.Material, width = 1.3, depth = 0.85) {
-    const geo = new THREE.CapsuleGeometry(radius, length, 6, 18);
-    geo.translate(0, length / 2, 0);
-    geo.scale(width, 1, depth);
-    this.mesh = new THREE.Mesh(geo, material);
-  }
-
-  point(from: THREE.Vector3, to: THREE.Vector3): void {
-    this.mesh.position.copy(from);
-    this.mesh.quaternion.setFromUnitVectors(UP, this.dir.subVectors(to, from).normalize());
-  }
+/** Skin: soft highlights and a faint warm sheen instead of a plastic shine. */
+export function skinMaterial(color: number): THREE.MeshPhysicalMaterial {
+  return fabric(color, 0.62, { color: 0xffc9b0, amount: 0.35, roughness: 0.6 });
 }
 
 function canvasTexture(w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void) {

@@ -100,6 +100,8 @@ export class Atmosphere {
   private readonly baseCover: number;
   private readonly fogFar: number;
   private readonly sunIntensity = 3.3;
+  /** Sky fill light; raised when materials do not read the environment map (lite shading). */
+  hemiIntensity = 1.25;
   private wetness = 0;
 
   constructor(
@@ -214,7 +216,7 @@ export class Atmosphere {
     this.fog.color.copy(this.base.fog).lerp(RAIN_FOG, w * 0.85);
     this.fog.far = this.fogFar * (1 - w * 0.5);
     this.sun.intensity = this.sunIntensity * (1 - w * 0.65);
-    this.hemi.intensity = 1.25 + w * 0.3;
+    this.hemi.intensity = this.hemiIntensity + w * 0.3;
 
     this.sky.position.copy(camera.position);
     const far = (camera as THREE.PerspectiveCamera).far ?? 1000;

@@ -1,4 +1,4 @@
-<div class="game-viewport">
+<div class="game-viewport" [class.lite-ui]="view.activeQuality === 'low'">
   @switch (phase) {
     @case ('picking') {
       <app-route-picker
@@ -7,6 +7,7 @@
         (selectedIdChange)="selectRoute($event)"
         (ride)="startRide($event)"
         [canCancel]="true"
+        [jarTotal]="jarTotal"
         (back)="closeGame()"
       />
     }
@@ -39,6 +40,7 @@
           [cadence]="cadence"
           [heartRate]="heartRate"
           [toast]="narrator.toast"
+          [cookiesToNext]="cookiesToNextOutfit"
         />
 
         @if (view.show3d) {
@@ -76,6 +78,7 @@
               [grandmaDist]="hud.grandmaDist"
               [gradientPct]="hud.gradientPct"
               [altitude]="hud.altitude"
+              [grandmaAltitude]="hud.grandmaAltitude"
               [toSummit]="hud.toSummit"
             />
           }

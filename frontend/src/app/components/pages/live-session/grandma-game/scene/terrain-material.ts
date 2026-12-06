@@ -49,6 +49,13 @@ export function createTerrainMaterial(): THREE.MeshStandardMaterial {
         `#include <color_fragment>
          {
            vec2 p = vTerrainPos.xz;
+           #ifdef LITE_SHADING
+           // Weak GPUs: one grass tap and the macro variation, slopes just darken.
+           vec3 g = texture2D(grassDetail, p * 0.11).rgb * 1.2;
+           vec3 m = texture2D(macroDetail, p * 0.0042).rgb * 1.16;
+           float steep = smoothstep(0.82, 0.62, abs(normalize(vTerrainNormal).y));
+           diffuseColor.rgb *= mix(g, vec3(0.82), steep) * m;
+           #else
            vec3 g = texture2D(grassDetail, p * 0.22).rgb * texture2D(grassDetail, p * 0.037 + 0.31).rgb * 1.45;
            vec3 m = texture2D(macroDetail, p * 0.0042).rgb * 1.16;
            vec3 rx = texture2D(rockDetail, vTerrainPos.zy * 0.06).rgb;
@@ -57,6 +64,7 @@ export function createTerrainMaterial(): THREE.MeshStandardMaterial {
            vec3 r = mix(rx, rz, n.z / max(0.001, n.x + n.z)) * 1.25;
            float steep = smoothstep(0.82, 0.62, n.y);
            diffuseColor.rgb *= mix(g, r, steep) * m;
+           #endif
          }`,
       );
   };
