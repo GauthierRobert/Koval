@@ -98,7 +98,8 @@ public class ClubSessionService {
         session = sessionRepository.save(session);
         trainingLinkService.shareWithClub(linkedTraining, clubId);
 
-        activityService.emitActivity(clubId, ClubActivityType.SESSION_CREATED, userId, session.getId(), session.getTitle());
+        // The members are notified once, below, with their preferences: the activity is only recorded.
+        activityService.recordActivity(clubId, ClubActivityType.SESSION_CREATED, userId, session.getId(), session.getTitle());
 
         String prefType = (cat == SessionCategory.OPEN) ? "openSessionCreated" : "clubSessionCreated";
         String notifPrefix = (cat == SessionCategory.OPEN) ? "Open Session" : "New Session";
@@ -228,7 +229,9 @@ public class ClubSessionService {
         session.setCancellationReason(reason);
         session.setCancelledAt(LocalDateTime.now());
         ClubTrainingSession saved = sessionRepository.save(session);
-        activityService.emitActivity(clubId, ClubActivityType.SESSION_CANCELLED, userId, saved.getId(), saved.getTitle());
+        // Participants get the preference-filtered notice below; the activity pushes only to the others.
+        activityService.emitActivity(clubId, ClubActivityType.SESSION_CANCELLED, userId, saved.getId(), saved.getTitle(),
+                saved.getParticipantIds());
 
         if (!saved.getParticipantIds().isEmpty()) {
             String body = getClubName(clubId) + " — \"" + saved.getTitle() + "\" (" + formatSessionDate(saved) + ") has been cancelled"
@@ -259,7 +262,9 @@ public class ClubSessionService {
         String title = session.getTitle();
         String date = formatSessionDate(session);
         sessionRepository.delete(session);
-        activityService.emitActivity(clubId, ClubActivityType.SESSION_CANCELLED, userId, session.getId(), title);
+        // Participants get the preference-filtered notice below; the activity pushes only to the others.
+        activityService.emitActivity(clubId, ClubActivityType.SESSION_CANCELLED, userId, session.getId(), title,
+                participantIds);
 
         if (!participantIds.isEmpty()) {
             notificationService.sendToUsers(
