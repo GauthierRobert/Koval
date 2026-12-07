@@ -1438,7 +1438,8 @@
     "SETUP_ROUTE": "Route",
     "SENSORS_CONNECTED": "{{count}} sensor(s) connected",
     "SENSORS_NONE": "No sensor connected: pair your trainer or try the simulator",
-    "BTN_START_RIDE": "Start ride"
+    "BTN_START_RIDE": "Start ride",
+    "BTN_LOADING_RIDE": "Loading the ride…"
   },
   "SESSION_SUMMARY": {
     "WORKOUT_COMPLETE": "Workout complete",

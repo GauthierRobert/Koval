@@ -1438,7 +1438,8 @@
     "SETUP_ROUTE": "Parcours",
     "SENSORS_CONNECTED": "{{count}} capteur(s) connecté(s)",
     "SENSORS_NONE": "Aucun capteur connecté : associe ton home trainer ou essaie le simulateur",
-    "BTN_START_RIDE": "Démarrer la sortie"
+    "BTN_START_RIDE": "Démarrer la sortie",
+    "BTN_LOADING_RIDE": "Chargement de la sortie…"
   },
   "SESSION_SUMMARY": {
     "WORKOUT_COMPLETE": "Séance terminée",

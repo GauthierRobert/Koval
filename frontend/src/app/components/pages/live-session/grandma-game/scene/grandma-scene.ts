@@ -126,6 +126,9 @@ export class GrandmaScene {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.domElement.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
+      // `release` forces a context loss to free the GPU at once: that one is ours, not the
+      // driver's. Reporting it would count as a crash (and the second one drops to 2D).
+      if (this.disposed) return;
       onContextLost();
     });
     host.appendChild(this.renderer.domElement);

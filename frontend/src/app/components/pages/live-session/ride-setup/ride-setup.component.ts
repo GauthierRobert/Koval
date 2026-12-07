@@ -32,6 +32,8 @@ export class RideSetupComponent {
   @Input() ftp: number | null = null;
   /** Number of paired sensors sending data. */
   @Input() connectedSensors = 0;
+  /** The ride world is still being built: Start waits for it. */
+  @Input() loading = false;
   @Output() viewChange = new EventEmitter<RideView>();
   @Output() mapIdChange = new EventEmitter<MapId>();
   @Output() freeRide = new EventEmitter<void>();

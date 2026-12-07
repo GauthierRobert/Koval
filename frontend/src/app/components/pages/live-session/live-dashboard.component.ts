@@ -93,6 +93,8 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
   mapId: MapId = loadPreferences().mapId;
   showExitConfirm = false;
   isPipActive = false;
+  /** The grandma world is built: until then Start stays locked behind its loading screen. */
+  gameReady = false;
   /** The ride whose Start was pressed (its clock shows 0:00 for up to a second). */
   private startedTraining: unknown = null;
   private resumeOnCancel = false;
@@ -150,8 +152,15 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
     );
   }
 
+  onGameReady(ready: boolean): void {
+    this.gameReady = ready;
+    this.cdr.markForCheck();
+  }
+
   /** The one Start button: full screen for the game, slope mode for a free ride, go. */
   start(state: ActiveSessionState): void {
+    // The button is locked meanwhile; this also covers a keyboard or stale click.
+    if (this.canPlay(state) && this.view === 'game' && !this.gameReady) return;
     this.startedTraining = state.training;
     if (this.canPlay(state) && this.view === 'game')
       void document.documentElement.requestFullscreen?.().catch(() => undefined);
