@@ -33,8 +33,15 @@ import {
   MapSport,
   mapSport,
   PinCluster,
-  sportSegments,
 } from './race-map.utils';
+
+/** How a marker is drawn: highlighted sport, neutral ("All" view) or grey context. */
+type MarkerLook = 'sport' | 'neutral' | 'context';
+
+/** Context dots are small and only group when they would overlap. */
+function contextRadius(count: number): number {
+  return count <= 1 ? 3 : 4;
+}
 
 /** Europe at a glance: the catalog's home view. */
 const HOME_CENTER: L.LatLngTuple = [50.5, 9];
@@ -44,10 +51,10 @@ const MAX_ZOOM = 16;
 const CLOSE_UP_ZOOM = 12;
 
 /**
- * Pannable, zoomable map of the races the page filters show, every sport at once, one colour per
- * sport, with chips to hide sports. Each race is a small dot as long as it has room; dots that
- * would overlap merge into a bubble whose ring shows the sports inside. Filled dots have a
- * confirmed date, hollow ones a date still to be confirmed.
+ * Pannable, zoomable map of the races the page filters show. Every sport stays on the map, but
+ * only one is highlighted, in its own colour: the sport the list browses (a chip switches it).
+ * The other sports are small grey context dots; the "All" chip shows every race in one neutral
+ * look. Dots stay apart while they have room; overlapping ones merge into a counted bubble.
  */
 @Component({
   selector: 'app-race-map',
@@ -79,8 +86,18 @@ export class RaceMapComponent implements AfterViewInit, OnDestroy {
     year: 'numeric',
   });
 
-  /** Sports the user switched off on the map. */
-  readonly hiddenSports = signal<ReadonlySet<MapSport>>(new Set());
+  /** Sport the list browses: highlighted in its own colour, the other sports drawn as context. */
+  readonly sport = input<string | null>(null);
+  /** A sport chip was clicked: the list should browse that sport. */
+  readonly sportChange = output<MapSport>();
+
+  /** The "All" chip: every sport in one neutral look, none highlighted. */
+  readonly allSports = signal(false);
+
+  readonly spotlight = computed<MapSport | null>(() => {
+    const sport = this.sport();
+    return this.allSports() || !sport ? null : mapSport(sport);
+  });
 
   /** One chip per sport present, with its race count. */
   readonly sportChips = computed(() => {
@@ -89,19 +106,19 @@ export class RaceMapComponent implements AfterViewInit, OnDestroy {
       const sport = mapSport(pin.sport);
       counts.set(sport, (counts.get(sport) ?? 0) + 1);
     }
-    const hidden = this.hiddenSports();
+    const spotlight = this.spotlight();
     return MAP_SPORTS.filter((s) => counts.has(s)).map((sport) => ({
       sport,
       count: counts.get(sport)!,
-      shown: !hidden.has(sport),
+      active: sport === spotlight,
     }));
   });
 
-  readonly visiblePins = computed(() => {
-    const hidden = this.hiddenSports();
-    return hidden.size === 0
-      ? this.pins()
-      : this.pins().filter((p) => !hidden.has(mapSport(p.sport)));
+  /** Races of the highlighted sport, or every race in the "All" view. */
+  readonly highlighted = computed(() => {
+    const spotlight = this.spotlight();
+    const pins = this.pins();
+    return spotlight ? pins.filter((p) => mapSport(p.sport) === spotlight) : pins;
   });
 
   private map: L.Map | null = null;
@@ -114,7 +131,7 @@ export class RaceMapComponent implements AfterViewInit, OnDestroy {
     // Redraw on new pins or selection; frame the country the list switched to.
     effect(() => {
       const pins = this.pins();
-      this.visiblePins();
+      this.spotlight();
       const selected = this.selectedId();
       const country = this.country();
       untracked(() => {
@@ -168,17 +185,16 @@ export class RaceMapComponent implements AfterViewInit, OnDestroy {
 
   /** Back to every race shown. */
   showAll(): void {
-    this.frame(this.visiblePins(), null, true);
+    this.frame(this.highlighted(), null, true);
   }
 
-  /** Shows or hides a sport; a click on the only sport left shown brings every sport back. */
-  toggleSport(sport: MapSport): void {
-    this.hiddenSports.update((hidden) => {
-      const next = new Set(hidden);
-      if (!next.delete(sport)) next.add(sport);
-      const present = this.sportChips().map((c) => c.sport);
-      return present.every((s) => next.has(s)) ? new Set() : next;
-    });
+  showAllSports(): void {
+    this.allSports.set(true);
+  }
+
+  highlightSport(sport: MapSport): void {
+    this.allSports.set(false);
+    if (sport !== this.spotlight()) this.sportChange.emit(sport);
   }
 
   /**
@@ -205,73 +221,117 @@ export class RaceMapComponent implements AfterViewInit, OnDestroy {
     if (!this.map.getBounds().pad(-0.1).contains(at)) this.map.panTo(at);
   }
 
+  /**
+   * Draws the highlighted sport in its colour over grey context dots of the other sports (or, in
+   * the "All" view, every race in one neutral look). Each layer groups only overlapping markers.
+   */
   private render(): void {
     const map = this.map;
     if (!map) return;
     const zoom = map.getZoom();
-    const points = this.visiblePins().map((pin) => {
-      const p = map.project([pin.latitude, pin.longitude], zoom);
-      return { item: pin, x: p.x, y: p.y };
-    });
+    const project = (pins: RaceMapPin[]) =>
+      pins.map((pin) => {
+        const p = map.project([pin.latitude, pin.longitude], zoom);
+        return { item: pin, x: p.x, y: p.y };
+      });
+    const spotlight = this.spotlight();
+    const look: MarkerLook = spotlight ? 'sport' : 'neutral';
     const selected = this.selectedId();
     // A race list belongs to a bubble that a new zoom or filter may have split or hidden.
     map.closePopup();
     this.markers.clearLayers();
-    for (const cluster of clusterPoints(points)) {
+    if (spotlight) {
+      const context = this.pins().filter((p) => mapSport(p.sport) !== spotlight);
+      for (const cluster of clusterPoints(project(context), contextRadius, 1)) {
+        const marker =
+          cluster.items.length === 1
+            ? this.pinMarker(cluster.items[0], selected, 'context')
+            : this.contextGroupMarker(cluster, map.unproject([cluster.x, cluster.y], zoom));
+        marker.addTo(this.markers);
+      }
+    }
+    for (const cluster of clusterPoints(project(this.highlighted()))) {
       const marker =
         cluster.items.length === 1
-          ? this.pinMarker(cluster.items[0], selected)
-          : this.clusterMarker(cluster, map.unproject([cluster.x, cluster.y], zoom), selected);
+          ? this.pinMarker(cluster.items[0], selected, look)
+          : this.clusterMarker(
+              cluster,
+              map.unproject([cluster.x, cluster.y], zoom),
+              selected,
+              look,
+              spotlight,
+            );
       marker.addTo(this.markers);
     }
   }
 
-  private pinMarker(pin: RaceMapPin, selected: string | null): L.Marker {
+  private pinMarker(pin: RaceMapPin, selected: string | null, look: MarkerLook): L.Marker {
     const isSelected = pin.id === selected;
     const classes = [
       'race-map__pin',
+      `race-map__pin--${look}`,
       `race-map--${mapSport(pin.sport).toLowerCase()}`,
-      pin.verified ? 'race-map__pin--confirmed' : '',
       isSelected ? 'race-map__pin--selected' : '',
     ].join(' ');
-    const size = DOT_RADIUS * 2;
+    const size = 2 * (look === 'context' ? contextRadius(1) : DOT_RADIUS);
     const marker = L.marker([pin.latitude, pin.longitude], {
       icon: L.divIcon({
         className: classes,
         iconSize: [size, size],
         iconAnchor: [size / 2, size / 2],
       }),
-      keyboard: true,
+      keyboard: look !== 'context',
       title: pin.title,
       riseOnHover: true,
-      zIndexOffset: isSelected ? 1000 : 0,
+      zIndexOffset: isSelected ? 1000 : look === 'context' ? -1000 : 0,
     });
-    marker.bindTooltip(this.tooltip(pin), { direction: 'top', offset: [0, -DOT_RADIUS] });
+    marker.bindTooltip(this.tooltip(pin), { direction: 'top', offset: [0, -size / 2] });
     marker.on('click', () => this.choose(pin));
     return marker;
   }
 
+  /** Several overlapping races of the other sports: a slightly larger grey dot, no count. */
+  private contextGroupMarker(cluster: PinCluster<RaceMapPin>, at: L.LatLng): L.Marker {
+    const size = 2 * contextRadius(cluster.items.length);
+    const marker = L.marker(at, {
+      icon: L.divIcon({
+        className: 'race-map__pin race-map__pin--context',
+        iconSize: [size, size],
+        iconAnchor: [size / 2, size / 2],
+      }),
+      keyboard: false,
+      title: this.translate.instant('RACES.MAP_CLUSTER_TITLE', { count: cluster.items.length }),
+      zIndexOffset: -1000,
+    });
+    marker.on('click', () => this.openCluster(cluster, at));
+    return marker;
+  }
+
   /**
-   * Bubble of overlapping races: the ring shows the share of each sport, the centre the count. A
-   * click zooms until they separate; when they cannot (same town, or zoomed in fully) it lists them.
+   * Bubble of overlapping races: filled with the highlighted sport's colour (neutral glass in the
+   * "All" view) with the count. A click zooms until they separate; when they cannot (same town, or
+   * zoomed in fully) it lists them.
    */
   private clusterMarker(
     cluster: PinCluster<RaceMapPin>,
     at: L.LatLng,
     selected: string | null,
+    look: MarkerLook,
+    sport: MapSport | null,
   ): L.Marker {
     const count = cluster.items.length;
     const size = clusterRadius(count) * 2;
-    const ring = sportSegments(cluster.items.map((p) => mapSport(p.sport)))
-      .map((s) => `var(--sport-color-${s.sport.toLowerCase()}) ${s.from}% ${s.to}%`)
-      .join(', ');
     const hasSelected = !!selected && cluster.items.some((p) => p.id === selected);
+    const classes = [
+      'race-map__cluster',
+      `race-map__cluster--${look}`,
+      sport ? `race-map--${sport.toLowerCase()}` : '',
+      hasSelected ? 'race-map__cluster--selected' : '',
+    ].join(' ');
     const marker = L.marker(at, {
       icon: L.divIcon({
-        className: 'race-map__cluster' + (hasSelected ? ' race-map__cluster--selected' : ''),
-        html:
-          `<span class="race-map__cluster-ring" style="background: conic-gradient(${ring})"></span>` +
-          `<span class="race-map__cluster-count">${compactCount(count)}</span>`,
+        className: classes,
+        html: `<span>${compactCount(count)}</span>`,
         iconSize: [size, size],
         iconAnchor: [size / 2, size / 2],
       }),

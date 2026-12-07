@@ -179,11 +179,15 @@ export class RacesPageComponent implements OnInit {
     this.verifiedFilter.set('all');
   }
 
+  /** A sport chip on the map: the list browses that sport, which the map highlights. */
+  selectMapSport(sport: string): void {
+    const facet = this.facetFor(sport);
+    if (facet) this.selectSport(facet.sport);
+  }
+
   /** A pin was clicked: open that race, and browse its sport and country so the list shows it. */
   selectPin(pin: RaceMapPin): void {
-    const facet = this.catalog
-      .sportFacets()
-      .find((f) => f.sport.toUpperCase() === pin.sport?.toUpperCase());
+    const facet = this.facetFor(pin.sport);
     if (facet && facet.sport !== this.catalog.selectedSport()) {
       this.distanceFilters.set(new Set());
       this.catalog.selectSport(facet.sport, pin.country);
@@ -193,6 +197,10 @@ export class RacesPageComponent implements OnInit {
     this.catalog.fetch(pin.id);
     this.selectedRaceId.set(pin.id);
     if (this.compact()) this.sheetOpen.set(true);
+  }
+
+  private facetFor(sport?: string) {
+    return this.catalog.sportFacets().find((f) => f.sport.toUpperCase() === sport?.toUpperCase());
   }
 
   selectRace(race: Race): void {

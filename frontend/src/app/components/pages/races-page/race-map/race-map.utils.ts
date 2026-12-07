@@ -102,22 +102,6 @@ export function compactCount(count: number): string {
   return `${k < 10 ? Math.round(k * 10) / 10 : Math.round(k)}k`;
 }
 
-/** Share of each sport in a group, in {@link MAP_SPORTS} order, as cumulative percentages. */
-export function sportSegments(sports: MapSport[]): { sport: MapSport; from: number; to: number }[] {
-  const counts = new Map<MapSport, number>();
-  for (const s of sports) counts.set(s, (counts.get(s) ?? 0) + 1);
-  const segments: { sport: MapSport; from: number; to: number }[] = [];
-  let at = 0;
-  for (const sport of MAP_SPORTS) {
-    const n = counts.get(sport);
-    if (!n) continue;
-    const to = at + (n / sports.length) * 100;
-    segments.push({ sport, from: at, to });
-    at = to;
-  }
-  return segments;
-}
-
 /** Escapes text inserted into Leaflet's HTML icons and tooltips. */
 export function escapeHtml(text: string): string {
   return text

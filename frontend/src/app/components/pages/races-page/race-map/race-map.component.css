@@ -45,15 +45,19 @@ app-race-map {
   color: var(--text-color);
 }
 
-/* One colour per sport, shared by dots, bubbles, chips and the popup list. Running, cycling and
-   swimming follow the app's sport tokens; triathlon (the accent elsewhere, too close to running)
-   and other get hues of their own. */
+/* One colour per sport, used when that sport is highlighted (dots, bubbles, its chip, the popup
+   list). Running, cycling and swimming follow the app's sport tokens; triathlon (the accent
+   elsewhere, too close to running) and other get hues of their own, distinct from the grey of
+   context dots. */
 .race-map {
   --sport-color-running: var(--sport-running);
   --sport-color-cycling: var(--sport-cycling);
   --sport-color-triathlon: #f472b6;
   --sport-color-swimming: var(--sport-swimming);
-  --sport-color-other: #a1a1aa;
+  --sport-color-other: #60a5fa;
+  --context-dot: color-mix(in srgb, var(--text-muted) 60%, transparent);
+  --neutral-dot: color-mix(in srgb, var(--text-color) 80%, transparent);
+  --on-sport: #14110d;
 }
 
 .race-map .race-map--running {
@@ -80,6 +84,8 @@ app-race-map {
 }
 
 .race-map__sport {
+  --pin-color: var(--text-color);
+
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -94,7 +100,7 @@ app-race-map {
   font-weight: 600;
   cursor: pointer;
   transition:
-    opacity 0.15s ease,
+    background 0.15s ease,
     border-color 0.15s ease;
 }
 
@@ -107,9 +113,15 @@ app-race-map {
   outline-offset: 1px;
 }
 
-.race-map__sport[aria-pressed='false'] {
-  opacity: 0.45;
-  color: var(--text-muted);
+/* The highlighted sport's chip is filled with its colour. */
+.race-map__sport[aria-pressed='true'] {
+  border-color: var(--pin-color);
+  background: var(--pin-color);
+  color: var(--on-sport);
+}
+
+.race-map__sport--all[aria-pressed='true'] {
+  color: var(--surface-color);
 }
 
 .race-map__sport-dot {
@@ -119,35 +131,14 @@ app-race-map {
   background: var(--pin-color);
 }
 
-.race-map__sport[aria-pressed='false'] .race-map__sport-dot {
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px var(--pin-color);
+.race-map__sport[aria-pressed='true'] .race-map__sport-dot {
+  background: var(--on-sport);
 }
 
 .race-map__sport-count {
-  color: var(--text-muted);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-}
-
-.race-map__legend {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-xs);
-}
-
-.race-map__legend-dot {
-  width: 8px;
-  height: 8px;
-  margin-left: var(--space-xs);
-  border: 1.5px solid var(--text-muted);
-  border-radius: 50%;
-  background: transparent;
-}
-
-.race-map__legend-dot--confirmed {
-  margin-left: 0;
-  background: var(--text-muted);
+  opacity: 0.7;
 }
 
 .race-map__reset {
@@ -162,17 +153,23 @@ app-race-map {
 /* ── Markers ── */
 .race-map .race-map__pin {
   box-sizing: border-box;
-  border: 2px solid var(--pin-color);
   border-radius: 50%;
-  background: var(--surface-color);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--bg-color) 55%, transparent);
   cursor: pointer;
   transition: transform 0.15s ease;
 }
 
-.race-map .race-map__pin--confirmed {
+.race-map .race-map__pin--sport {
   background: var(--pin-color);
-  border-color: color-mix(in srgb, var(--pin-color) 70%, var(--surface-color));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--bg-color) 70%, transparent);
+}
+
+.race-map .race-map__pin--neutral {
+  background: var(--neutral-dot);
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--bg-color) 70%, transparent);
+}
+
+.race-map .race-map__pin--context {
+  background: var(--context-dot);
 }
 
 .race-map .race-map__pin:hover,
@@ -180,48 +177,43 @@ app-race-map {
   transform: scale(1.4);
 }
 
+.race-map .race-map__pin--context:hover {
+  transform: scale(1.8);
+}
+
 .race-map .race-map__pin--selected {
-  transform: scale(1.6);
+  transform: scale(1.5);
   box-shadow:
     0 0 0 3px var(--surface-color),
-    0 0 0 5px var(--pin-color),
+    0 0 0 5px var(--pin-color, var(--text-color)),
     var(--shadow-md);
 }
 
 .race-map .race-map__cluster {
-  /* Leaflet positions the icon absolutely: that also anchors the ring and count. */
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  box-shadow: var(--shadow-sm);
-  cursor: pointer;
-  transition: transform 0.15s ease;
-}
-
-/* Sport ring: a conic gradient, hollowed out to a 3px band. */
-.race-map .race-map__cluster-ring {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  -webkit-mask: radial-gradient(circle, transparent calc(50% - 3px), #000 calc(50% - 2.5px));
-  mask: radial-gradient(circle, transparent calc(50% - 3px), #000 calc(50% - 2.5px));
-}
-
-.race-map .race-map__cluster-count {
-  position: absolute;
-  inset: 3px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: var(--surface-color);
-  color: var(--text-color);
   font-size: 11px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
   line-height: 1;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.race-map .race-map__cluster--sport {
+  background: var(--pin-color);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--bg-color) 70%, transparent);
+  color: var(--on-sport);
+}
+
+.race-map .race-map__cluster--neutral {
+  border: 1px solid color-mix(in srgb, var(--text-color) 55%, transparent);
+  background: color-mix(in srgb, var(--surface-color) 70%, transparent);
+  backdrop-filter: blur(2px);
+  color: var(--text-color);
 }
 
 .race-map .race-map__cluster:hover,
@@ -231,7 +223,8 @@ app-race-map {
 
 .race-map .race-map__cluster--selected {
   box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--accent-color) 45%, transparent),
+    0 0 0 3px var(--surface-color),
+    0 0 0 5px var(--pin-color, var(--text-color)),
     var(--shadow-md);
 }
 
@@ -318,7 +311,6 @@ app-race-map {
     border-radius: var(--radius-lg);
   }
 
-  .race-map__legend,
   .race-map__count {
     display: none;
   }

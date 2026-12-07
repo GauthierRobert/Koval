@@ -446,13 +446,16 @@ test.describe('race catalog', () => {
     problems,
   }) => {
     await page.goto('/races');
-    // Triathlon is browsed in the Netherlands first; the map shows every sport, Belgium too.
+    // Triathlon is browsed first: its races are highlighted, the other sports are grey context.
+    await expect(page.locator('.race-map__count')).toHaveText('2 races on the map');
+    await expect(page.locator('.race-map__pin--sport')).toHaveCount(2);
+    await expect(page.locator('.race-map__pin--context')).toHaveCount(2);
+    // "All" shows every sport in one neutral look.
+    await page.locator('.race-map__sport', { hasText: 'All' }).click();
     await expect(page.locator('.race-map__count')).toHaveText('4 races on the map');
-    // Sport chips hide and show a sport on the map.
-    await page.locator('.race-map__sport', { hasText: 'Running' }).click();
-    await expect(page.locator('.race-map__count')).toHaveText('3 races on the map');
-    await page.locator('.race-map__sport', { hasText: 'Running' }).click();
-    await expect(page.locator('.race-map__count')).toHaveText('4 races on the map');
+    await expect(page.locator('.race-map__pin--neutral')).toHaveCount(4);
+    await page.locator('.race-map__sport', { hasText: 'Triathlon' }).click();
+    await expect(page.locator('.race-map__pin--sport')).toHaveCount(2);
 
     await page.locator('.race-map__pin[title="Triathlon de Namur"]').click();
     await expect(page.getByRole('heading', { name: 'Triathlon de Namur' })).toBeVisible();

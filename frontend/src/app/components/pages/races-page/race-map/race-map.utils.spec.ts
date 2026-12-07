@@ -6,7 +6,6 @@ import {
   DOT_RADIUS,
   escapeHtml,
   mapSport,
-  sportSegments,
 } from './race-map.utils';
 
 const ids = (clusters: { items: string[] }[]) => clusters.map((c) => [...c.items].sort());
@@ -92,15 +91,6 @@ describe('mapSport', () => {
     expect(mapSport('TRIATHLON')).toBe('TRIATHLON');
     expect(mapSport('DUATHLON')).toBe('OTHER');
     expect(mapSport(undefined)).toBe('OTHER');
-  });
-});
-
-describe('sportSegments', () => {
-  it('splits a group by sport share, in a stable order', () => {
-    expect(sportSegments(['CYCLING', 'RUNNING', 'RUNNING', 'CYCLING'])).toEqual([
-      { sport: 'RUNNING', from: 0, to: 50 },
-      { sport: 'CYCLING', from: 50, to: 100 },
-    ]);
   });
 });
 
