@@ -27,7 +27,6 @@
 
 .hist-row {
   font-size: 11px;
-  border-bottom: 1px solid var(--surface-raised);
   transition: background 0.15s;
 }
 
@@ -41,7 +40,6 @@
 
 .hist-row.clickable:hover {
   background: var(--accent-subtle);
-  border-left: 2px solid var(--accent-color);
 }
 
 .hist-row:last-child {
@@ -71,8 +69,8 @@
 }
 
 .back-btn {
-  background: none;
-  border: 1px solid var(--glass-border);
+  background: var(--overlay-5);
+  border: 1px solid transparent;
   color: var(--text-muted);
   padding: 6px 14px;
   border-radius: var(--radius-sm);

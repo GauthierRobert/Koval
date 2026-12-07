@@ -64,4 +64,22 @@ class McpZoneToolsResolveZoneTest {
         assertThat(tools.resolveZone("run", 283, 270)).startsWith("Zone 3 (Z3)");
         assertThat(run.getReferenceType()).isEqualTo(ZoneReferenceType.THRESHOLD_PACE);
     }
+
+    @Test
+    void valueOutsideEveryZone_fallsInTheNearestEnd() {
+        when(service.getZoneSystemWithAccess(any(), any())).thenReturn(ZoneUtils.getDefaultZoneSystem(SportType.SWIMMING));
+
+        // 1:00/100m slower than a 1:30 CSS = 75% of CSS speed, below swim Z1 (80-87)
+        assertThat(tools.resolveZone("swim", 120, 90)).startsWith("Zone 1 (Z1)");
+        // 200% of CSS speed, above Z5's 145
+        assertThat(tools.resolveZone("swim", 45, 90)).startsWith("Zone 5 (Z5)");
+    }
+
+    @Test
+    void lowBoundBelongsToItsZone() {
+        when(service.getZoneSystemWithAccess(any(), any())).thenReturn(ZoneUtils.getDefaultZoneSystem(SportType.CYCLING));
+
+        assertThat(tools.resolveZone("bike", 228, 250)).startsWith("Zone 4 (Z4)"); // 91.2%
+        assertThat(tools.resolveZone("bike", 226, 250)).startsWith("Zone 3 (Z3)"); // 90.4%
+    }
 }

@@ -5,7 +5,6 @@
 
 .modal-section + .modal-section {
   padding-top: var(--space-lg);
-  border-top: 1px solid var(--glass-border);
 }
 
 .course-grid {

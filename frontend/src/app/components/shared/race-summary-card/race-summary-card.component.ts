@@ -43,10 +43,6 @@ export class RaceSummaryCardComponent {
     this.toggleExpand.emit(this.race);
   }
 
-  getSportColor(): string {
-    return sportMeta(this.race.sport).color;
-  }
-
   isPast(): boolean {
     if (!this.race.scheduledDate) return false;
     return new Date(this.race.scheduledDate + 'T00:00:00') < new Date();

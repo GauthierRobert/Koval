@@ -49,10 +49,6 @@ thead th {
   color: var(--text-dim);
 }
 
-tbody tr {
-  border-top: 1px solid var(--overlay-5);
-}
-
 tbody tr:hover {
   background: var(--overlay-3);
 }

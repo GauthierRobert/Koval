@@ -187,11 +187,8 @@
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
   --shadow-md: 0 2px 6px rgba(0, 0, 0, 0.4);
   --shadow-lg: 0 8px 20px rgba(0, 0, 0, 0.5);
-  --shadow-glass:
-    0 0 0 1px rgba(255, 255, 255, 0.08), 0 1px 4px rgba(0, 0, 0, 0.3),
-    0 8px 24px rgba(0, 0, 0, 0.25);
-  --shadow-elevated:
-    0 0 0 1px rgba(255, 255, 255, 0.05), 0 2px 8px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.3);
+  --shadow-glass: 0 1px 4px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
+  --shadow-elevated: 0 2px 8px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.3);
   --shadow-inner-light: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   --shadow-accent-glow: 0 4px 20px var(--accent-glow);
 
@@ -234,7 +231,8 @@
   // Card
   --card-padding: 16px;
   --card-radius: var(--radius-lg);
-  --card-border: var(--border-width) var(--border-style) var(--glass-border);
+  // Cards and panels have no border: the fill separates them from the page.
+  --card-border: 0 none transparent;
   --card-bg: var(--glass-bg);
   --card-backdrop-filter: var(--glass-filter);
 
@@ -364,10 +362,8 @@
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06);
   --shadow-md: 0 2px 6px rgba(0, 0, 0, 0.08);
   --shadow-lg: 0 8px 10px rgba(0, 0, 0, 0.1);
-  --shadow-glass:
-    0 0 0 1px rgba(0, 0, 0, 0.06), 0 1px 4px rgba(0, 0, 0, 0.06), 0 4px 16px rgba(0, 0, 0, 0.04);
-  --shadow-elevated:
-    0 0 0 1px rgba(0, 0, 0, 0.07), 0 2px 8px rgba(0, 0, 0, 0.08), 0 8px 24px rgba(0, 0, 0, 0.06);
+  --shadow-glass: 0 1px 4px rgba(0, 0, 0, 0.06), 0 4px 16px rgba(0, 0, 0, 0.04);
+  --shadow-elevated: 0 2px 8px rgba(0, 0, 0, 0.08), 0 8px 24px rgba(0, 0, 0, 0.06);
   --shadow-inner-light: inset 0 1px 0 rgba(255, 255, 255, 0.5);
 
   --scrollbar-thumb: rgba(0, 0, 0, 0.15);

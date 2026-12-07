@@ -52,8 +52,8 @@
 
 .chip {
   cursor: pointer;
-  border: 1px solid var(--glass-border);
-  background: transparent;
+  border: 1px solid transparent;
+  background: var(--overlay-5);
 }
 
 .chip.on {

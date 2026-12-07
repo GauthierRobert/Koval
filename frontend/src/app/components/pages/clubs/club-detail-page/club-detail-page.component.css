@@ -64,7 +64,7 @@
   font-weight: var(--weight-bold);
   color: var(--accent-text);
   background: var(--accent-subtle);
-  border: 1px solid var(--accent-border);
+  border: 1px solid transparent;
 }
 
 .club-header__identity {
@@ -115,13 +115,12 @@
 }
 
 .invite-btn {
-  border-color: var(--glass-border);
+  border-color: transparent;
 }
 
 .invite-code {
   margin-left: 4px;
   padding-left: 8px;
-  border-left: 1px solid var(--glass-border);
   font-family: var(--font-mono);
   font-size: var(--text-sm);
   color: var(--text-muted);

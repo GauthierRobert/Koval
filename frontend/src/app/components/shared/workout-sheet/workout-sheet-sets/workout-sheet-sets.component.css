@@ -11,7 +11,7 @@
 /* ── Section: one framed card per warm-up / main set / cool-down / leg ── */
 
 .section {
-  border: 1px solid var(--glass-border);
+  border: 1px solid transparent;
   border-radius: var(--radius-md);
   background: var(--overlay-3);
   overflow: hidden;
@@ -28,7 +28,6 @@
   align-items: center;
   gap: var(--space-sm);
   padding: var(--space-sm) var(--space-md);
-  border-bottom: 1px solid var(--glass-border);
   background: var(--overlay-3);
 }
 
@@ -83,10 +82,6 @@ h4 {
 .rows > .line + .line,
 .rows > .line + .group,
 .rows > .group + .line,
-.rows > .group + .group {
-  border-top: 1px solid var(--glass-border);
-}
-
 .reps {
   grid-area: reps;
   display: flex;
@@ -162,7 +157,8 @@ h4 {
   font-size: var(--text-xs);
   padding: 1px var(--space-sm);
   border-radius: var(--radius-pill);
-  border: 1px solid var(--glass-border);
+  border: 1px solid transparent;
+  background: var(--overlay-5);
   color: var(--text-muted);
   white-space: nowrap;
 }
@@ -223,7 +219,7 @@ h4 {
 
 .group-body {
   margin: 0 var(--space-md);
-  border: 1px solid var(--glass-border);
+  border: 1px solid transparent;
   border-radius: var(--radius-sm);
   background: var(--overlay-3);
 }
@@ -234,10 +230,6 @@ h4 {
 
 .group-body > .line + .line,
 .group-body > .line + .group,
-.group-body > .group + .line {
-  border-top: 1px solid var(--glass-border);
-}
-
 .group-body .group-body {
   margin-inline: var(--space-sm);
 }

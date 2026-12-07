@@ -26,7 +26,7 @@
 
 .new-chat-btn {
   background: var(--surface-hover);
-  border: 1px solid var(--glass-border);
+  border: 1px solid transparent;
   color: var(--text-color);
   width: 24px;
   height: 24px;
@@ -102,7 +102,6 @@
 .system-context {
   margin-top: auto;
   padding: 1rem;
-  border-top: 1px solid var(--glass-border);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -133,7 +132,6 @@
 
 .chat-header-main {
   padding: 0.8rem 1.5rem;
-  border-bottom: 1px solid var(--glass-border);
 }
 
 .chat-header-main {
@@ -355,8 +353,8 @@
 }
 
 .agent-tab {
-  background: transparent;
-  border: 1px solid var(--glass-border);
+  background: var(--overlay-5);
+  border: 1px solid transparent;
   color: var(--text-muted);
   padding: 4px 12px;
   border-radius: var(--radius-pill);
@@ -529,7 +527,8 @@ textarea::placeholder {
 }
 
 .created-training-viz {
-  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.1));
+  border: 1px solid transparent;
+  background: var(--overlay-5);
   border-left: 3px solid var(--accent-color, #00d4ff);
   border-radius: var(--radius-sm);
   max-width: 600px;
@@ -622,7 +621,7 @@ textarea::placeholder {
 .plan-card {
   padding: 12px var(--space-md);
   background: var(--surface-elevated);
-  border: 1px solid var(--glass-border);
+  border: 1px solid transparent;
   border-radius: var(--radius-md);
   display: flex;
   flex-direction: column;
@@ -678,7 +677,7 @@ textarea::placeholder {
 /* ── Mobile sidebar toggle button ──────────────────────────────────── */
 .mobile-sidebar-toggle {
   background: var(--surface-elevated);
-  border: 1px solid var(--glass-border);
+  border: 1px solid transparent;
   color: var(--text-color);
   width: 36px;
   height: 36px;

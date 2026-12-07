@@ -2,11 +2,13 @@ import { Injectable } from '@angular/core';
 import { Zone, ZoneSystem, SportType } from './zone';
 import { User } from './auth.service';
 import { WorkoutBlock } from '../models/training.model';
+import { DEFAULT_ZONES_BY_SPORT, zoneIndex, zoneTargetPercent } from './default-zones';
 
 /**
  * Color stops along the intensity-percent axis, per sport. Stops are positioned so that each sport's
- * default zone means land on a distinct palette color: Z2→blue, Z3→green, Z4→yellow, Z5→orange, and
- * for cycling Z6→red, Z7→dark red. Run/swim (5 zones) reserve red / dark red for efforts above Z5.
+ * default zone targets (`default-zones.json`) land on a distinct palette color: Z2→blue, Z3→green,
+ * Z4→yellow, Z5→orange, and for cycling Z6→red, Z7→dark red. Run/swim (5 zones) reserve red / dark
+ * red for efforts well above their Z5 target.
  */
 export const INTENSITY_COLOR_STOPS_BY_SPORT: Record<
   SportType,
@@ -14,29 +16,29 @@ export const INTENSITY_COLOR_STOPS_BY_SPORT: Record<
 > = {
   CYCLING: [
     { percent: 0, hex: '#b2bec3' }, // gray      — recovery
-    { percent: 67, hex: '#3498db' }, // blue      — endurance (Z2 mean ~65)
-    { percent: 80, hex: '#2ecc71' }, // green     — tempo     (Z3 mean ~82)
-    { percent: 90, hex: '#f1c40f' }, // yellow    — threshold (Z4 mean ~97)
-    { percent: 102, hex: '#e67e22' }, // orange    — VO2max    (Z5 mean ~112)
-    { percent: 120, hex: '#e74c3c' }, // red       — anaerobic (Z6 mean ~135)
-    { percent: 150, hex: '#c0392b' }, // dark red  — neuromuscular (Z7)
+    { percent: 67, hex: '#3498db' }, // blue      — endurance (Z2 target 65)
+    { percent: 80, hex: '#2ecc71' }, // green     — tempo     (Z3 target 83)
+    { percent: 90, hex: '#f1c40f' }, // yellow    — threshold (Z4 target 98)
+    { percent: 102, hex: '#e67e22' }, // orange    — VO2max    (Z5 target 113)
+    { percent: 120, hex: '#e74c3c' }, // red       — anaerobic (Z6 target 135)
+    { percent: 150, hex: '#c0392b' }, // dark red  — neuromuscular (Z7 target 175)
   ],
   RUNNING: [
-    { percent: 0, hex: '#b2bec3' }, // gray      — Z1 easy    (mean ~37)
-    { percent: 78, hex: '#3498db' }, // blue      — Z2 aerobic (mean 80)
-    { percent: 86, hex: '#2ecc71' }, // green     — Z3 tempo   (mean 90)
-    { percent: 96, hex: '#f1c40f' }, // yellow    — Z4 threshold (mean 100)
-    { percent: 105, hex: '#e67e22' }, // orange    — Z5 VO2max  (mean ~112)
+    { percent: 0, hex: '#b2bec3' }, // gray      — Z1 easy      (target 70)
+    { percent: 78, hex: '#3498db' }, // blue      — Z2 endurance (target 80)
+    { percent: 86, hex: '#2ecc71' }, // green     — Z3 tempo     (target 90)
+    { percent: 96, hex: '#f1c40f' }, // yellow    — Z4 threshold (target 100)
+    { percent: 105, hex: '#e67e22' }, // orange    — Z5 VO2max    (target 110)
     { percent: 120, hex: '#e74c3c' }, // red       — above Z5
     { percent: 150, hex: '#c0392b' }, // dark red  — extreme
   ],
   SWIMMING: [
     { percent: 0, hex: '#b2bec3' }, // gray      — far below recovery
-    { percent: 80, hex: '#b2bec3' }, // gray      — Z1 recovery low (anchor — mean ~84)
-    { percent: 90, hex: '#3498db' }, // blue      — Z2 endurance (mean ~90)
-    { percent: 97, hex: '#2ecc71' }, // green     — Z3 tempo (mean ~97)
-    { percent: 103, hex: '#f1c40f' }, // yellow    — Z4 threshold (mean ~103)
-    { percent: 120, hex: '#e67e22' }, // orange    — Z5 VO2max region
+    { percent: 80, hex: '#b2bec3' }, // gray      — Z1 recovery low (anchor — target 84)
+    { percent: 90, hex: '#3498db' }, // blue      — Z2 endurance (target 90)
+    { percent: 97, hex: '#2ecc71' }, // green     — Z3 tempo (target 97)
+    { percent: 103, hex: '#f1c40f' }, // yellow    — Z4 threshold (target 103)
+    { percent: 120, hex: '#e67e22' }, // orange    — Z5 VO2max (target 112)
     { percent: 140, hex: '#e74c3c' }, // red       — Z5 sprint region
     { percent: 160, hex: '#c0392b' }, // dark red  — extreme
   ],
@@ -109,31 +111,8 @@ export class ZoneClassificationService {
   /** Absolute speed threshold for running — below this = walking (m/s) */
   readonly RUNNING_WALK_THRESHOLD_MS = 5 / 3.6;
 
-  readonly defaultZonesBySport: Record<SportType, Zone[]> = {
-    CYCLING: [
-      { label: 'Z1', low: 0, high: 55, description: 'Active Recovery' },
-      { label: 'Z2', low: 55, high: 75, description: 'Endurance' },
-      { label: 'Z3', low: 75, high: 90, description: 'Tempo' },
-      { label: 'Z4', low: 90, high: 105, description: 'Threshold' },
-      { label: 'Z5', low: 105, high: 120, description: 'VO2max' },
-      { label: 'Z6', low: 120, high: 150, description: 'Anaerobic' },
-      { label: 'Z7', low: 150, high: 300, description: 'Neuromuscular' },
-    ],
-    RUNNING: [
-      { label: 'Z1', low: 0, high: 75, description: 'Easy' },
-      { label: 'Z2', low: 75, high: 85, description: 'Aerobic' },
-      { label: 'Z3', low: 85, high: 95, description: 'Tempo' },
-      { label: 'Z4', low: 95, high: 105, description: 'Threshold' },
-      { label: 'Z5', low: 105, high: 120, description: 'VO2max' },
-    ],
-    SWIMMING: [
-      { label: 'Z1', low: 80, high: 87, description: 'Recovery' },
-      { label: 'Z2', low: 87, high: 93, description: 'Endurance' },
-      { label: 'Z3', low: 93, high: 100, description: 'Tempo' },
-      { label: 'Z4', low: 100, high: 105, description: 'Threshold' },
-      { label: 'Z5', low: 105, high: 145, description: 'VO2max / Sprint' },
-    ],
-  };
+  /** Koval's built-in power/pace zones (see `default-zones.ts`, mirrored from the backend). */
+  readonly defaultZonesBySport: Readonly<Record<SportType, Zone[]>> = DEFAULT_ZONES_BY_SPORT;
 
   /** Convert a FitRecord's primary metric to a percentage of the reference value. */
   recordPercent(power: number, speed: number, sport: SportType, referenceValue: number): number {
@@ -142,30 +121,12 @@ export class ZoneClassificationService {
   }
 
   /**
-   * Find which zone index a given percentage falls into.
-   *
-   * Boundaries are treated as [low, high): a value equal to the boundary belongs to the
-   * upper zone, so 90% on CYCLING defaults lands in Z4 (Threshold) not Z3 (Tempo).
-   * The top zone is inclusive on both ends so its ceiling is reachable.
+   * Find which zone index a given percentage falls into: the last zone whose `low` it reaches
+   * (shared rule with the backend, see `zoneIndex` in `default-zones.ts`). 90% on the default
+   * cycling zones is Z3 (76-90), 91% is Z4; below every zone is the lowest zone.
    */
   classifyZone(percent: number, zones: Zone[]): number {
-    const last = zones.length - 1;
-    for (let i = 0; i < zones.length; i++) {
-      const inUpper = i === last ? percent <= zones[i].high : percent < zones[i].high;
-      if (percent >= zones[i].low && inUpper) return i;
-    }
-    if (percent > zones[last].high) return last;
-    // Value in a gap — nearest boundary
-    let bestIdx = 0;
-    let bestDist = Infinity;
-    for (let i = 0; i < zones.length; i++) {
-      const dist = Math.min(Math.abs(percent - zones[i].low), Math.abs(percent - zones[i].high));
-      if (dist < bestDist) {
-        bestDist = dist;
-        bestIdx = i;
-      }
-    }
-    return bestIdx;
+    return zoneIndex(percent, zones);
   }
 
   /**
@@ -204,13 +165,13 @@ export class ZoneClassificationService {
     return blockColor(block, sport);
   }
 
-  /** Color for a zone — derived from the zone's mean intensity. */
+  /** Color for a zone — derived from the zone's representative intensity (its target). */
   getZoneColor(zoneIndex: number, zones?: Zone[], sport: SportType = 'CYCLING'): string {
     if (zoneIndex === this.WALKING_ZONE_INDEX) return this.WALKING_COLOR;
     const zs = zones ?? this.defaultZonesBySport[sport];
     const z = zs[zoneIndex];
     if (!z) return intensityToColor(999, sport);
-    return intensityToColor((z.low + z.high) / 2, sport);
+    return intensityToColor(zoneTargetPercent(z), sport);
   }
 
   getZoneLabel(zoneIndex: number, zones: Zone[]): string {

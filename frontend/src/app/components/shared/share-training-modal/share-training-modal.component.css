@@ -8,7 +8,7 @@
 .chip {
   min-height: 36px;
   padding: 6px 14px;
-  border: 1px solid var(--glass-border);
+  border: 1px solid transparent;
   border-radius: var(--radius-pill);
   background: var(--overlay-5);
   color: var(--text-muted);

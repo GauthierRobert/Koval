@@ -38,6 +38,8 @@ export interface CardView {
   tss: number | null;
   /** Planned numbers next to the actual ones of a completed workout. */
   planned: { duration: string; tss: number | null } | null;
+  /** Actual / planned (duration, else TSS) in percent, once a planned workout is done. */
+  compliance: number | null;
   clubName: string | null;
   participants: string | null;
   /** Session id whose analysis the card links to. */
@@ -86,6 +88,7 @@ function base(state: CardState): Omit<CardView, 'sport' | 'title' | 'duration' |
     state,
     tagKey: TAGS[state] ?? null,
     planned: null,
+    compliance: null,
     clubName: null,
     participants: null,
     analysisId: null,
@@ -160,6 +163,18 @@ function clubView(cs: CalendarClubSession, linked: SavedSession | undefined): Ca
   };
 }
 
+function ratio(actual: number | undefined, planned: number | undefined): number | null {
+  return actual && planned ? Math.round((actual / planned) * 100) : null;
+}
+
+/** How much of the plan was done: duration first (every sport has one), TSS as fallback. */
+function compliance(entry: Extract<CalendarEntry, { kind: 'fused' }>): number | null {
+  return (
+    ratio(entry.session.totalDuration, entry.scheduled.totalDurationSeconds) ??
+    ratio(entry.session.tss, entry.scheduled.tss)
+  );
+}
+
 export function buildCardView(entry: CalendarEntry, past: boolean): CardView {
   switch (entry.kind) {
     case 'scheduled':
@@ -171,6 +186,7 @@ export function buildCardView(entry: CalendarEntry, past: boolean): CardView {
         duration: formatDurationShort(entry.session.totalDuration),
         tss: tss(entry.session.tss),
         planned: { duration: planned.duration, tss: planned.tss },
+        compliance: compliance(entry),
         analysisId: entry.session.id,
       };
     }

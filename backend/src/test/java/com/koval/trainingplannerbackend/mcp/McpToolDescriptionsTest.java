@@ -38,7 +38,7 @@ class McpToolDescriptionsTest {
             "scheduledWorkoutId", "zoneSystemId", "systemId", "clubGroupId", "groupId",
             "durationSeconds", "speedMps", "paceSecondsPerKm", "distanceMeters", "criticalSpeed",
             "allTime", "distanceCategory", "powerTargetPercent", "powerStartPercent",
-            "powerEndPercent", "zoneTargets", "elementType", "defaultForSport",
+            "powerEndPercent", "zoneTargets", "elementType", "defaultForSport", "defaultZones",
             "weeklyTss", "sessionCount", "newlyImported", "totalFetched", "skippedDuplicates",
             "skippedErrors", "changePct", "daysUntil");
 

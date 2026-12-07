@@ -82,8 +82,8 @@ describe('ZoneInterpolationService', () => {
 
   it('keeps a short spike that is too far (> 2 zones) from its neighbours', () => {
     const powers = repeat(130, 60);
-    powers[30] = 300; // Z7 inside Z2
-    powers[31] = 300;
+    powers[30] = 310; // 155% FTP: Z7 (151%+) inside Z2
+    powers[31] = 310;
     const blocks = service.computeZoneBlocks(ride(powers), cycling, 200, 'CYCLING', 0);
     expect(blocks.map((b) => b.zoneLabel)).toEqual(['Z2', 'Z7', 'Z2']);
   });
@@ -92,7 +92,8 @@ describe('ZoneInterpolationService', () => {
     // Reference 4 m/s threshold speed; 1 m/s is below the 5 km/h walking cutoff.
     const records = [
       ...ride(repeat(0, 30), 1, false),
-      ...ride(repeat(0, 30), 3, false).map((r) => ({ ...r, timestamp: r.timestamp + 30 })),
+      // 3.2 m/s = 80% of threshold speed: running Z2 (76-85)
+      ...ride(repeat(0, 30), 3.2, false).map((r) => ({ ...r, timestamp: r.timestamp + 30 })),
     ];
     const blocks = service.computeZoneBlocks(records, running, 4, 'RUNNING', 2);
 

@@ -20,7 +20,7 @@
   padding: var(--card-padding);
   border-radius: var(--radius-lg);
   background: var(--glass-bg);
-  border: 1px solid var(--border-color);
+  border: 1px solid transparent;
 }
 
 .panel-head {
@@ -98,7 +98,7 @@ h2 {
   padding: 3px;
   border-radius: var(--radius-md);
   background: var(--overlay-5);
-  border: 1px solid var(--border-color);
+  border: 1px solid transparent;
 }
 
 .split {

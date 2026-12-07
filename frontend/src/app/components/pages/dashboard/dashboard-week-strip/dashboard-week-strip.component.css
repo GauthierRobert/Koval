@@ -70,13 +70,12 @@
   min-width: 0;
   min-height: 120px;
   padding: var(--space-sm);
-  border: 1px solid var(--glass-border, var(--overlay-8));
+  border: 1px solid transparent;
   border-radius: var(--radius-lg);
   background: var(--surface-elevated);
 }
 
 .ws-day.is-today {
-  border-color: var(--accent-border);
   background: var(--accent-subtle);
 }
 

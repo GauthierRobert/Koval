@@ -1,0 +1,280 @@
+{
+  "_comment": "Koval's built-in zones. Mirror of backend training/zone/ZoneUtils.java (the source of truth); DefaultZonesSyncTest fails when they differ. Bounds are integer % of the reference (FTP; threshold-pace or CSS speed, higher = faster; LTHR or max HR). A value belongs to the last zone whose low it reaches; a high of 200+ is open-ended. target = % a block gets when it asks for the zone by label.",
+  "power": {
+    "CYCLING": {
+      "referenceType": "FTP",
+      "zones": [
+        {
+          "label": "Z1",
+          "low": 0,
+          "high": 55,
+          "description": "Active Recovery",
+          "target": 50
+        },
+        {
+          "label": "Z2",
+          "low": 56,
+          "high": 75,
+          "description": "Endurance",
+          "target": 65
+        },
+        {
+          "label": "Z3",
+          "low": 76,
+          "high": 90,
+          "description": "Tempo",
+          "target": 83
+        },
+        {
+          "label": "Z4",
+          "low": 91,
+          "high": 105,
+          "description": "Threshold",
+          "target": 98
+        },
+        {
+          "label": "Z5",
+          "low": 106,
+          "high": 120,
+          "description": "VO2max",
+          "target": 113
+        },
+        {
+          "label": "Z6",
+          "low": 121,
+          "high": 150,
+          "description": "Anaerobic",
+          "target": 135
+        },
+        {
+          "label": "Z7",
+          "low": 151,
+          "high": 300,
+          "description": "Neuromuscular",
+          "target": 175
+        }
+      ]
+    },
+    "RUNNING": {
+      "referenceType": "THRESHOLD_PACE",
+      "zones": [
+        {
+          "label": "Z1",
+          "low": 0,
+          "high": 75,
+          "description": "Easy",
+          "target": 70
+        },
+        {
+          "label": "Z2",
+          "low": 76,
+          "high": 85,
+          "description": "Endurance",
+          "target": 80
+        },
+        {
+          "label": "Z3",
+          "low": 86,
+          "high": 95,
+          "description": "Tempo",
+          "target": 90
+        },
+        {
+          "label": "Z4",
+          "low": 96,
+          "high": 105,
+          "description": "Threshold",
+          "target": 100
+        },
+        {
+          "label": "Z5",
+          "low": 106,
+          "high": 300,
+          "description": "VO2max",
+          "target": 110
+        }
+      ]
+    },
+    "SWIMMING": {
+      "referenceType": "CSS",
+      "zones": [
+        {
+          "label": "Z1",
+          "low": 80,
+          "high": 87,
+          "description": "Recovery",
+          "target": 84
+        },
+        {
+          "label": "Z2",
+          "low": 88,
+          "high": 93,
+          "description": "Endurance",
+          "target": 90
+        },
+        {
+          "label": "Z3",
+          "low": 94,
+          "high": 100,
+          "description": "Tempo",
+          "target": 97
+        },
+        {
+          "label": "Z4",
+          "low": 101,
+          "high": 105,
+          "description": "Threshold",
+          "target": 103
+        },
+        {
+          "label": "Z5",
+          "low": 106,
+          "high": 145,
+          "description": "VO2max / Sprint",
+          "target": 112
+        }
+      ]
+    }
+  },
+  "heartRate": {
+    "CYCLING": {
+      "referenceType": "THRESHOLD_HR",
+      "zones": [
+        {
+          "label": "Z1",
+          "low": 0,
+          "high": 80,
+          "description": "Recovery"
+        },
+        {
+          "label": "Z2",
+          "low": 81,
+          "high": 89,
+          "description": "Aerobic"
+        },
+        {
+          "label": "Z3",
+          "low": 90,
+          "high": 93,
+          "description": "Tempo"
+        },
+        {
+          "label": "Z4",
+          "low": 94,
+          "high": 99,
+          "description": "Sub-threshold"
+        },
+        {
+          "label": "Z5a",
+          "low": 100,
+          "high": 102,
+          "description": "Super-threshold"
+        },
+        {
+          "label": "Z5b",
+          "low": 103,
+          "high": 106,
+          "description": "Aerobic capacity"
+        },
+        {
+          "label": "Z5c",
+          "low": 107,
+          "high": 130,
+          "description": "Anaerobic capacity"
+        }
+      ]
+    },
+    "RUNNING": {
+      "referenceType": "THRESHOLD_HR",
+      "zones": [
+        {
+          "label": "Z1",
+          "low": 0,
+          "high": 84,
+          "description": "Recovery"
+        },
+        {
+          "label": "Z2",
+          "low": 85,
+          "high": 89,
+          "description": "Aerobic"
+        },
+        {
+          "label": "Z3",
+          "low": 90,
+          "high": 94,
+          "description": "Tempo"
+        },
+        {
+          "label": "Z4",
+          "low": 95,
+          "high": 99,
+          "description": "Sub-threshold"
+        },
+        {
+          "label": "Z5a",
+          "low": 100,
+          "high": 102,
+          "description": "Super-threshold"
+        },
+        {
+          "label": "Z5b",
+          "low": 103,
+          "high": 106,
+          "description": "Aerobic capacity"
+        },
+        {
+          "label": "Z5c",
+          "low": 107,
+          "high": 130,
+          "description": "Anaerobic capacity"
+        }
+      ]
+    },
+    "SWIMMING": {
+      "referenceType": "MAX_HR",
+      "zones": [
+        {
+          "label": "Z1",
+          "low": 0,
+          "high": 60,
+          "description": "Recovery"
+        },
+        {
+          "label": "Z2",
+          "low": 61,
+          "high": 70,
+          "description": "Endurance"
+        },
+        {
+          "label": "Z3",
+          "low": 71,
+          "high": 80,
+          "description": "Tempo"
+        },
+        {
+          "label": "Z4",
+          "low": 81,
+          "high": 90,
+          "description": "Threshold"
+        },
+        {
+          "label": "Z5",
+          "low": 91,
+          "high": 100,
+          "description": "VO2max"
+        }
+      ]
+    }
+  },
+  "warmupPercent": {
+    "CYCLING": 55,
+    "RUNNING": 70,
+    "SWIMMING": 84
+  },
+  "cooldownPercent": {
+    "CYCLING": 50,
+    "RUNNING": 68,
+    "SWIMMING": 82
+  }
+}

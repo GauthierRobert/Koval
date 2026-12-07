@@ -26,9 +26,11 @@
   padding: 12px 14px;
   border-radius: var(--radius-md);
   background: var(--surface-raised);
-  border: 1px solid var(--overlay-5);
+  border: 1px solid transparent;
   cursor: pointer;
-  transition: border-color 0.15s, transform 0.15s;
+  transition:
+    border-color 0.15s,
+    transform 0.15s;
 }
 
 .plan-row:hover {
@@ -116,4 +118,6 @@
   font-style: italic;
 }
 
-.skeleton-plan-card { height: 120px; }
+.skeleton-plan-card {
+  height: 120px;
+}

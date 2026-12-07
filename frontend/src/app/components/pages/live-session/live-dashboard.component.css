@@ -7,7 +7,7 @@
   gap: var(--space-md);
   padding: var(--space-lg);
   background: var(--bg-color);
-  border: 1px solid var(--glass-border);
+  border: 1px solid transparent;
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-elevated, var(--shadow-lg));
   animation: fadeIn 0.2s ease-out;
@@ -92,7 +92,7 @@
   padding: 3px;
   border-radius: var(--radius-pill, 999px);
   background: var(--overlay-5);
-  border: 1px solid var(--glass-border);
+  border: 1px solid transparent;
 }
 
 .view-switch button {
@@ -156,7 +156,7 @@
   margin: 0;
   padding: var(--space-sm) var(--space-md);
   border-radius: var(--radius-md);
-  border: 1px solid var(--accent-border);
+  border: 1px solid transparent;
   background: var(--accent-subtle);
   color: var(--text-color);
   font-size: var(--text-sm);
@@ -177,7 +177,7 @@
   padding: var(--space-sm) var(--space-md);
   border-radius: var(--radius-lg);
   background: var(--surface-elevated);
-  border: 1px solid var(--glass-border);
+  border: 1px solid transparent;
 }
 
 .main-block {
@@ -238,7 +238,6 @@
   width: 100%;
   margin-top: auto;
   padding-top: var(--space-sm);
-  border-top: 1px solid var(--glass-border);
 }
 
 .stat {
@@ -279,7 +278,7 @@
   padding: var(--space-sm) var(--space-md);
   border-radius: var(--radius-lg);
   background: var(--overlay-5);
-  border: 1px solid var(--glass-border);
+  border: 1px solid transparent;
 }
 
 .block-info {
@@ -384,7 +383,7 @@
   overflow: hidden;
   border-radius: var(--radius-xl);
   background: var(--overlay-5);
-  border: 1px solid var(--glass-border);
+  border: 1px solid transparent;
 }
 
 canvas {
@@ -430,7 +429,7 @@ canvas {
 
 .control-btn.secondary {
   background: var(--surface-hover);
-  border: 1px solid var(--glass-border);
+  border: 1px solid transparent;
   color: var(--text-color);
 }
 

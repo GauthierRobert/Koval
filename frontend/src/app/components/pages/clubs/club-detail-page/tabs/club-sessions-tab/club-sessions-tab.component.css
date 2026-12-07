@@ -16,7 +16,8 @@
 .week-nav {
   display: inline-flex;
   align-items: center;
-  border: 1px solid var(--glass-border);
+  border: 1px solid transparent;
+  background: var(--overlay-5);
   border-radius: var(--radius-md);
   overflow: hidden;
 }
@@ -37,10 +38,6 @@
   transition:
     background var(--transition-fast),
     color var(--transition-fast);
-}
-
-.week-nav__btn + .week-nav__btn {
-  border-left: 1px solid var(--glass-border);
 }
 
 .week-nav__btn:hover:not(:disabled) {
@@ -184,7 +181,7 @@
 
 .day-cell.is-selected {
   background: var(--surface-color);
-  border-color: var(--glass-border);
+  border-color: transparent;
   box-shadow: var(--shadow-sm);
 }
 
@@ -272,7 +269,8 @@
   padding: var(--space-md);
   font-size: var(--text-base);
   color: var(--text-muted);
-  border: 1px dashed var(--glass-border);
+  border: 1px solid transparent;
+  background: var(--overlay-5);
   border-radius: var(--radius-lg);
 }
 
@@ -300,7 +298,8 @@
   padding: var(--space-xl) var(--space-lg);
   text-align: center;
   color: var(--text-dim);
-  border: 1px dashed var(--glass-border);
+  border: 1px solid transparent;
+  background: var(--overlay-5);
   border-radius: var(--radius-lg);
 }
 

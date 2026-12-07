@@ -10,7 +10,6 @@
 .ui-tabs {
   display: flex;
   gap: var(--space-lg);
-  border-bottom: 1px solid var(--glass-border);
   overflow-x: auto;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
@@ -222,12 +221,11 @@
   padding: 0;
   list-style: none;
   background: var(--surface-elevated);
-  border: 1px solid var(--glass-border);
   border-radius: var(--radius-lg);
   overflow: hidden;
 
   > * + * {
-    border-top: 1px solid var(--glass-border);
+    border-top: 1px solid var(--overlay-5);
   }
 }
 
@@ -235,7 +233,6 @@
 // <details class="ui-fold"><summary>Title <span class="ui-fold__aside">…</span></summary>…</details>
 .ui-fold {
   padding-top: var(--space-md);
-  border-top: 1px solid var(--overlay-8);
 
   > summary {
     display: flex;

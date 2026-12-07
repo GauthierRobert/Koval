@@ -13,7 +13,7 @@ fieldset.modal-field > legend {
   align-items: center;
   gap: 12px;
   padding: 10px 12px;
-  border: 1px solid var(--glass-border);
+  border: 1px solid transparent;
   border-radius: var(--radius-lg);
   background: var(--overlay-3);
 }
@@ -66,7 +66,8 @@ fieldset.modal-field > legend {
   gap: 6px;
   min-width: 0;
   padding: 10px 12px;
-  border: 1px solid var(--glass-border);
+  border: 1px solid transparent;
+  background: var(--overlay-5);
   border-radius: var(--radius-lg);
   cursor: pointer;
   transition:
@@ -152,7 +153,8 @@ fieldset.modal-field > legend {
   gap: 6px;
   min-height: var(--touch-target-min);
   padding: 4px 14px;
-  border: 1px solid var(--glass-border);
+  border: 1px solid transparent;
+  background: var(--overlay-5);
   border-radius: var(--radius-pill);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);

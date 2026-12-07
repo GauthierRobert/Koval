@@ -15,6 +15,7 @@ import { map } from 'rxjs/operators';
 import { Router } from '@angular/router';
 import { ZoneService } from '../../../services/zone.service';
 import { ZoneClassificationService } from '../../../services/zone-classification.service';
+import { DEFAULT_ZONES_BY_SPORT } from '../../../services/default-zones';
 import { AuthService } from '../../../services/auth.service';
 import { SportType, Zone, ZoneReferenceType, ZoneSystem } from '../../../services/zone';
 import { defaultHeartRateZones, isHeartRateReference } from './heart-rate-zones';
@@ -122,31 +123,8 @@ export class ZoneManagerComponent implements OnInit {
     };
   }
 
-  readonly defaultZonesBySport: Record<SportType, Zone[]> = {
-    CYCLING: [
-      { label: 'Z1', low: 0, high: 55, description: 'Active Recovery' },
-      { label: 'Z2', low: 56, high: 75, description: 'Endurance' },
-      { label: 'Z3', low: 76, high: 90, description: 'Tempo' },
-      { label: 'Z4', low: 91, high: 105, description: 'Threshold' },
-      { label: 'Z5', low: 106, high: 120, description: 'VO2max' },
-      { label: 'Z6', low: 121, high: 150, description: 'Anaerobic' },
-      { label: 'Z7', low: 151, high: 300, description: 'Neuromuscular' },
-    ],
-    RUNNING: [
-      { label: 'Z1', low: 0, high: 75, description: 'Easy' },
-      { label: 'Z2', low: 76, high: 85, description: 'Aerobic' },
-      { label: 'Z3', low: 86, high: 95, description: 'Tempo' },
-      { label: 'Z4', low: 96, high: 105, description: 'Threshold' },
-      { label: 'Z5', low: 106, high: 120, description: 'VO2max' },
-    ],
-    SWIMMING: [
-      { label: 'Z1', low: 80, high: 87, description: 'Recovery' },
-      { label: 'Z2', low: 88, high: 93, description: 'Endurance' },
-      { label: 'Z3', low: 94, high: 100, description: 'Tempo' },
-      { label: 'Z4', low: 101, high: 105, description: 'Threshold' },
-      { label: 'Z5', low: 106, high: 145, description: 'VO2max / Sprint' },
-    ],
-  };
+  /** Starting zones of a new system: Koval's defaults (`default-zones.json`), copied before editing. */
+  readonly defaultZonesBySport = DEFAULT_ZONES_BY_SPORT;
 
   ngOnInit() {
     this.loadZoneSystems();

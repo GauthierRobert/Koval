@@ -75,11 +75,10 @@ $btn-inner-light: var(--shadow-inner-light);
 @mixin btn-tint($color-prefix) {
   background: var(--#{$color-prefix}-subtle);
   color: var(--#{$color-prefix}-color);
-  border: 1px solid var(--#{$color-prefix}-border);
+  border: 1px solid transparent;
 
   &:hover:not(:disabled) {
     background: var(--#{$color-prefix}-hover);
-    border-color: var(--#{$color-prefix}-color);
   }
 }
 
@@ -147,12 +146,10 @@ $btn-inner-light: var(--shadow-inner-light);
   @extend %btn-base;
   background: var(--overlay-5);
   color: var(--text-muted);
-  border-color: var(--border-color);
 
   &:hover:not(:disabled) {
     background: var(--surface-hover);
     color: var(--text-color);
-    border-color: var(--border-color-strong);
   }
 }
 
@@ -286,8 +283,8 @@ $btn-inner-light: var(--shadow-inner-light);
 // ═══════════════════════════════════════════════════════════════
 
 .btn-copy {
-  background: none;
-  border: var(--border-width) var(--border-style) var(--glass-border);
+  background: var(--overlay-5);
+  border: var(--border-width) var(--border-style) transparent;
   border-radius: $btn-radius;
   padding: $btn-padding-sm;
   font-size: $btn-font-sm;
@@ -304,7 +301,7 @@ $btn-inner-light: var(--shadow-inner-light);
 
   &.copied {
     color: var(--success-color);
-    border-color: var(--success-border);
+    background: var(--success-subtle);
   }
 }
 

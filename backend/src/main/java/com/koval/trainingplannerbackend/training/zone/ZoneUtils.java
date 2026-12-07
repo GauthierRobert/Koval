@@ -5,13 +5,24 @@ import com.koval.trainingplannerbackend.training.model.SportType;
 import java.util.List;
 
 /**
- * Built-in {@link ZoneSystem} fallbacks per sport. Used when a training has no
- * {@code zoneSystemId} and the creator has not configured a default — gives
- * {@code matchZone} something to resolve labels like "Z1"/"Z2"/"Z4" against.
+ * Koval's built-in zones: the single source of truth for the default zone tables. Used when a
+ * training has no {@code zoneSystemId} and the creator has no default for the sport, published to
+ * MCP clients in {@code getAthleteContext} ({@code defaultZones}), and mirrored by the frontend
+ * ({@code frontend/src/app/services/default-zones.json}) and the end-user skills
+ * ({@code skills/koval-{athlete,coach}/resources/default-zones.md}); {@code DefaultZonesSyncTest}
+ * fails when a copy drifts.
+ *
+ * <p>Bounds are integer % of the reference (FTP; threshold-pace or CSS <em>speed</em>, so higher %
+ * = faster; LTHR or max HR). A value belongs to the last zone whose {@code low} it reaches
+ * ({@link #zoneIndex}); a {@code high} of {@value #OPEN_TOP}+ is open-ended. Each power/pace zone
+ * carries the {@code target} % a block gets when it asks for that zone by label.</p>
  *
  * <p>The returned instances are shared and must be treated as read-only.</p>
  */
 public final class ZoneUtils {
+
+    /** A zone {@code high} at or above this value has no upper limit. */
+    public static final int OPEN_TOP = 200;
 
     private ZoneUtils() {}
 
@@ -19,23 +30,23 @@ public final class ZoneUtils {
     private static final ZoneSystem CYCLING_DEFAULT = build(
             SportType.CYCLING, "Default Cycling Zones (% FTP)",
             ZoneReferenceType.FTP, "FTP", "%",
-            new Zone("Z1", 0,   55,  "Active Recovery"),
-            new Zone("Z2", 56,  75,  "Endurance"),
-            new Zone("Z3", 76,  90,  "Tempo"),
-            new Zone("Z4", 91,  105, "Threshold"),
-            new Zone("Z5", 106, 120, "VO2max"),
-            new Zone("Z6", 121, 150, "Anaerobic"),
-            new Zone("Z7", 151, 200, "Neuromuscular"));
+            new Zone("Z1", 0,   55,  "Active Recovery", 50),
+            new Zone("Z2", 56,  75,  "Endurance", 65),
+            new Zone("Z3", 76,  90,  "Tempo", 83),
+            new Zone("Z4", 91,  105, "Threshold", 98),
+            new Zone("Z5", 106, 120, "VO2max", 113),
+            new Zone("Z6", 121, 150, "Anaerobic", 135),
+            new Zone("Z7", 151, 300, "Neuromuscular", 175));
 
-    /** 5-zone running model — % threshold pace. */
+    /** 5-zone running model — % of threshold-pace speed (higher % = faster); Z5 is open-ended. */
     private static final ZoneSystem RUNNING_DEFAULT = build(
             SportType.RUNNING, "Default Running Zones (% Threshold Pace)",
             ZoneReferenceType.THRESHOLD_PACE, "Threshold Pace", "%",
-            new Zone("Z1", 0,   75,  "Easy"),
-            new Zone("Z2", 76,  85,  "Endurance"),
-            new Zone("Z3", 86,  95,  "Tempo"),
-            new Zone("Z4", 96,  105, "Threshold"),
-            new Zone("Z5", 106, 130, "VO2max"));
+            new Zone("Z1", 0,   75,  "Easy", 70),
+            new Zone("Z2", 76,  85,  "Endurance", 80),
+            new Zone("Z3", 86,  95,  "Tempo", 90),
+            new Zone("Z4", 96,  105, "Threshold", 100),
+            new Zone("Z5", 106, 300, "VO2max", 110));
 
     /**
      * 5-zone swim model — % of CSS speed (higher % = faster than CSS pace).
@@ -45,11 +56,11 @@ public final class ZoneUtils {
     private static final ZoneSystem SWIMMING_DEFAULT = build(
             SportType.SWIMMING, "Default Swim Zones (% CSS)",
             ZoneReferenceType.CSS, "CSS", "%",
-            new Zone("Z1", 80,  87,  "Recovery"),
-            new Zone("Z2", 88,  93,  "Endurance"),
-            new Zone("Z3", 94,  100, "Tempo"),
-            new Zone("Z4", 101, 105, "Threshold"),
-            new Zone("Z5", 106, 145, "VO2max / Sprint"));
+            new Zone("Z1", 80,  87,  "Recovery", 84),
+            new Zone("Z2", 88,  93,  "Endurance", 90),
+            new Zone("Z3", 94,  100, "Tempo", 97),
+            new Zone("Z4", 101, 105, "Threshold", 103),
+            new Zone("Z5", 106, 145, "VO2max / Sprint", 112));
 
     /** Brick uses cycling defaults — bike legs dominate intensity targets. */
     private static final ZoneSystem BRICK_DEFAULT = CYCLING_DEFAULT;
@@ -87,6 +98,49 @@ public final class ZoneUtils {
             new Zone("Z3", 71, 80,  "Tempo"),
             new Zone("Z4", 81, 90,  "Threshold"),
             new Zone("Z5", 91, 100, "VO2max"));
+
+    /**
+     * Index of the zone {@code percent} falls in: the last zone whose {@code low} it reaches, so
+     * the gap between two integer ranges (90.5 % between 76-90 and 91-105) belongs to the lower
+     * zone and a value equal to a zone's {@code low} to that zone. Below every zone → the lowest
+     * zone; above every {@code high} → the top zone. -1 only when there are no zones.
+     * The same rule is used by the frontend ({@code ZoneClassificationService.classifyZone}).
+     */
+    public static int zoneIndex(double percent, List<Zone> zones) {
+        if (zones == null || zones.isEmpty()) return -1;
+        int best = -1;
+        int lowest = 0;
+        for (int i = 0; i < zones.size(); i++) {
+            Zone z = zones.get(i);
+            if (z.low() < zones.get(lowest).low()) lowest = i;
+            if (z.low() <= percent && (best < 0 || z.low() > zones.get(best).low())) best = i;
+        }
+        return best >= 0 ? best : lowest;
+    }
+
+    /** Default % of a warm-up block with no target (notation {@code W}, builder presets). */
+    public static int warmupPercent(SportType sport) {
+        return switch (sport == null ? SportType.CYCLING : sport) {
+            case CYCLING, BRICK -> 55;
+            case RUNNING -> 70;
+            case SWIMMING -> 84;
+        };
+    }
+
+    /** Default % of a cool-down block with no target (notation {@code C}, builder presets). */
+    public static int cooldownPercent(SportType sport) {
+        return switch (sport == null ? SportType.CYCLING : sport) {
+            case CYCLING, BRICK -> 50;
+            case RUNNING -> 68;
+            case SWIMMING -> 82;
+        };
+    }
+
+    /** Every built-in zone system: power/pace first, then heart rate, for cycling, running, swimming. */
+    public static List<ZoneSystem> allDefaults() {
+        return List.of(CYCLING_DEFAULT, RUNNING_DEFAULT, SWIMMING_DEFAULT,
+                CYCLING_HR_DEFAULT, RUNNING_HR_DEFAULT, SWIMMING_HR_DEFAULT);
+    }
 
     /**
      * Returns the built-in heart-rate zone system for the given sport (Friel % LTHR for cycling,

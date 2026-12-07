@@ -57,21 +57,21 @@ If the coach's method does not suit the requested sport (e.g. `daniels` is run-s
 
 ## Intensity
 - **Cycling**: `intensityTarget` = %FTP.
-- **Running**: `intensityTarget` = %Threshold Pace, `cadenceTarget` ≈ 170+.
-- **Swimming**: `intensityTarget` = %CSS, `cadenceTarget` = SPM (50-80).
+- **Running**: `intensityTarget` = % of threshold-pace **speed** (higher = faster: easy ≈ 70, threshold 100), `cadenceTarget` ≈ 170+.
+- **Swimming**: `intensityTarget` = % of CSS **speed** (higher = faster; easy ≥ 80), `cadenceTarget` = SPM (50-80).
 
 ## Zone system
 Resolve the zone system in this order: per-request override > `coach-profile.defaultZoneSystem` > the sport's default in `getAthleteContext` → `zoneSystems` > `default-zones.md`. Then branch:
 
 **A. A custom zone system applies (coach profile or a default in `getAthleteContext` → `zoneSystems`)**
 - Set `zoneSystemId`, use zone labels in block labels, set `zoneTarget` to the label (e.g. `"Z4"`).
-- ONLY IF intensity not in the request: set `intensityTarget` to the **custom zone midpoint**.
+- ONLY IF intensity not in the request: set `intensityTarget` to the zone's `target` (or leave it out and set `zoneTarget`: the server applies the same value; without a `target`, the middle of the range).
 - Map coach references like "Z4" to the **custom zone** boundaries — not the project defaults.
 
 **B. No custom zone system → read `default-zones.md`**
 - Do NOT set `zoneSystemId`.
 - Use the labels and zone names from `default-zones.md` for `zoneTarget` and block `label`.
-- ONLY IF intensity not in the request: set `intensityTarget` to the **midpoint column** from `default-zones.md` (use the Intent → zone mapping table when the request only names a session "type" like "endurance" / "sweet spot" / "VO2").
+- ONLY IF intensity not in the request: set `intensityTarget` to the **Target column** from `default-zones.md` (use the Intent → zone mapping table when the request only names a session "type" like "endurance" / "sweet spot" / "VO2").
 - If the request explicitly gave an intensity (e.g. "85%", "@ threshold"), keep that value and only use `default-zones.md` to pick the matching zone label.
 
 In either case, `default-zones.md` is the source of truth for the **Coggan-style fallback** — never inline numbers from memory.

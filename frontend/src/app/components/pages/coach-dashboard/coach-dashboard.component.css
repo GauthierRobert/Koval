@@ -162,7 +162,7 @@
   padding: 2px 8px;
   border-radius: 10px;
   background: var(--accent-subtle);
-  border: 1px solid var(--accent-border);
+  border: 1px solid transparent;
   color: var(--accent-text);
   display: flex;
   align-items: center;
@@ -194,7 +194,7 @@
 
 .share-btn {
   background: var(--surface-elevated);
-  border: 1px solid var(--glass-border);
+  border: 1px solid transparent;
   color: var(--text-color);
   padding: var(--space-sm) var(--space-md);
   border-radius: var(--space-sm);
@@ -207,12 +207,12 @@
 
 .share-btn:hover {
   background: var(--surface-hover);
-  border-color: var(--overlay-15);
+  border-color: transparent;
 }
 
 .ai-btn-corner {
   border-radius: var(--space-sm);
-  border: 1px solid var(--glass-border);
+  border: 1px solid transparent;
   background: var(--overlay-5);
   color: var(--text-muted);
   cursor: pointer;
@@ -237,7 +237,6 @@
 .physiological-tabs {
   display: flex;
   gap: 0;
-  border-bottom: 1px solid var(--glass-border);
 }
 
 .tab {

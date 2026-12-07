@@ -150,7 +150,8 @@
   font-size: var(--text-sm);
   padding: var(--space-2xl);
   text-align: center;
-  border: 1px dashed var(--glass-border);
+  border: 1px solid transparent;
+  background: var(--overlay-5);
   border-radius: var(--radius-md);
   margin-top: var(--space-md);
 }
@@ -180,7 +181,6 @@
   align-items: center;
   gap: 8px;
   padding: 0.6rem 0.9rem;
-  border-bottom: 1px solid var(--glass-border);
   background: var(--surface-raised);
 }
 
@@ -243,7 +243,7 @@
 
 .delete-btn {
   background: none;
-  border: 1px solid var(--danger-border);
+  border: 1px solid transparent;
   color: var(--danger-color);
   border-radius: 4px;
   font-size: 0.6rem;

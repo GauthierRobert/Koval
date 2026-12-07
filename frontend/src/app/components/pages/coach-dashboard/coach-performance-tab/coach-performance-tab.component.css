@@ -19,7 +19,7 @@
 }
 
 .m-card:hover {
-  border-color: var(--overlay-12);
+  border-color: transparent;
 }
 
 .m-label {
@@ -105,8 +105,8 @@
 }
 
 .week-nav-btn {
-  background: none;
-  border: 1px solid var(--glass-border);
+  background: var(--overlay-5);
+  border: 1px solid transparent;
   color: var(--accent-text);
   border-radius: 4px;
   padding: 0 6px;
@@ -153,7 +153,6 @@
 
 .table-row {
   font-size: var(--text-sm);
-  border-bottom: 1px solid var(--surface-raised);
   transition: background 0.15s;
 }
 
@@ -262,10 +261,6 @@
 
 /* ── Club Session Rows ── */
 
-.club-session-row {
-  border-left: 3px solid var(--ai-color);
-}
-
 .club-badge {
   font-size: 10px;
   font-weight: 800;
@@ -304,7 +299,7 @@
   margin-top: var(--space-md);
   padding: var(--card-padding);
   background: var(--surface-raised);
-  border: 1px solid var(--overlay-8);
+  border: 1px solid transparent;
   border-radius: var(--radius-lg);
 }
 
@@ -363,13 +358,13 @@
 
 .sm-badge.tss {
   background: var(--accent-subtle);
-  border: 1px solid var(--accent-border);
+  border: 1px solid transparent;
   color: var(--accent-text);
 }
 
 .sm-badge.if {
   background: var(--overlay-5);
-  border: 1px solid var(--overlay-10);
+  border: 1px solid transparent;
   color: var(--text-muted);
 }
 

@@ -42,7 +42,7 @@ Time-crunched athletes (under ~5 h/week), pure speed/sprint athletes, and athlet
 When designing workouts under this method:
 
 1. **Phase awareness is critical.** Read the active phase from `athlete-profile.md` or ask the athlete which phase they're in. The same request ("5×1k") means different sessions in base vs. anaerobic phase.
-2. **Base phase**: design steady aerobic runs at "best aerobic effort" — roughly **75–85% threshold pace**, no intervals harder than Z2.
+2. **Base phase**: design steady aerobic runs at "best aerobic effort" — roughly **76–85% of threshold-pace speed** (Koval running Z2; e.g. 4:30/km threshold → 5:55–5:18/km), no intervals harder than Z2.
 3. **Hill phase**: use `INTERVAL` blocks with a `description` of the bound / spring / striding drill rather than power/pace targets. Add a `STEADY` jog between.
 4. **Anaerobic phase**: classic repeats (5–10×1k @ threshold, 20×400m, 50×200m). Heavier interval volume than other methods.
 5. **Sharpening**: short fast reps (R-pace in Daniels' language), 200m strides, race-pace time trials.

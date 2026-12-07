@@ -26,18 +26,18 @@
   gap: 12px;
   padding: 10px var(--space-md);
   background: var(--surface-elevated);
-  border: 1px solid var(--glass-border);
+  border: 1px solid transparent;
   border-radius: var(--radius-lg);
   transition: border-color var(--transition-fast);
 }
 
 .composer:hover {
-  border-color: var(--overlay-15);
+  border-color: transparent;
 }
 
 .composer--open,
 .composer--open:hover {
-  border-color: var(--overlay-25);
+  border-color: transparent;
 }
 
 .composer-avatar {
@@ -74,7 +74,6 @@
   align-items: center;
   gap: var(--space-xs);
   padding-top: var(--space-sm);
-  border-top: 1px solid var(--glass-border);
 }
 
 .composer-bar .spacer {
@@ -102,7 +101,7 @@
 
 .load-more {
   align-self: center;
-  border-color: var(--glass-border);
+  border-color: transparent;
 }
 
 /* ── Empty & loading ── */
@@ -114,7 +113,8 @@
   padding: var(--space-2xl) var(--space-lg);
   text-align: center;
   color: var(--text-dim);
-  border: 1px dashed var(--glass-border);
+  border: 1px solid transparent;
+  background: var(--overlay-5);
   border-radius: var(--radius-lg);
 }
 

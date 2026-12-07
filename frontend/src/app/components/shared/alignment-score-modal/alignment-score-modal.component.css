@@ -47,7 +47,8 @@
 
 .athlete-rating {
   padding: var(--space-sm) var(--space-md);
-  border: 1px solid var(--glass-border);
+  border: 1px solid transparent;
+  background: var(--overlay-5);
   border-radius: var(--radius-md);
 }
 

@@ -108,9 +108,9 @@
   place-items: center;
   width: 36px;
   height: 36px;
-  border: 1px solid var(--glass-border);
+  border: 1px solid transparent;
   border-radius: var(--radius-pill);
-  background: transparent;
+  background: var(--overlay-5);
   color: var(--text-muted);
   cursor: pointer;
   transition:
@@ -146,10 +146,6 @@
 
 .kpi:first-child {
   padding-left: 0;
-}
-
-.kpi + .kpi {
-  border-left: 1px solid var(--glass-border);
 }
 
 .kpi dt {
@@ -232,7 +228,6 @@
   gap: var(--space-lg) var(--space-xl);
   flex-wrap: wrap;
   padding-top: var(--space-md);
-  border-top: 1px solid var(--glass-border);
 }
 
 .details {

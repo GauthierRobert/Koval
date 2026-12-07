@@ -106,9 +106,9 @@ h1 .accent {
 }
 
 .btn-ghost {
-  background: transparent;
+  background: var(--overlay-5);
   color: var(--text-muted, #888);
-  border: 1px solid var(--glass-border);
+  border: 1px solid transparent;
 }
 
 .btn-ghost:hover {

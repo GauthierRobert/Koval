@@ -21,7 +21,7 @@ Two **double-threshold days per week** (AM + PM sessions) anchor the structure.
 
 ## Hallmark sessions
 
-- AM track threshold reps: **5–6 × 2 km @ ~2.5 mmol/L lactate** (~88–92% threshold pace / ~88–92% FTP).
+- AM track threshold reps: **5–6 × 2 km @ ~2.5 mmol/L lactate** (~88–92% of threshold-pace speed / ~88–92% FTP).
 - PM threshold reps: **10–20 × 400 m** or **25 × 200 m** on short rest, same lactate cap.
 - Long easy aerobic run/ride, conversational.
 
@@ -41,7 +41,7 @@ Beginners, athletes under ~6 h/week, anyone without lactate testing capability, 
 
 When designing workouts under this method:
 
-1. **Cap interval intensity at ~88–92%** of threshold (FTP / threshold pace / CSS). Do NOT prescribe Z5/VO2 unless the request is explicitly for a sharpening session.
+1. **Cap interval intensity at ~88–92%** of threshold (FTP, or threshold-pace / CSS speed: Koval Z3, high end). Do NOT prescribe Z5/VO2 unless the request is explicitly for a sharpening session.
 2. Prefer **many short-to-medium reps with brief recovery** (e.g. 6×8min @ 90% FTP, 1min rest) over a few long maximal efforts.
 3. Two interval days per week max; when persisting double-threshold days, label them `"AM Threshold"` / `"PM Threshold"`.
 4. Add `description` notes asking the athlete to **stop the session if RPE climbs above conversational threshold**, since lactate-guided pacing is the safety valve.

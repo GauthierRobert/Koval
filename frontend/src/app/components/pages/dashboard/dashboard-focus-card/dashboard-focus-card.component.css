@@ -124,7 +124,7 @@
   gap: var(--space-sm);
   width: 100%;
   padding: var(--space-md);
-  border: 1px solid var(--glass-border, var(--overlay-8));
+  border: 1px solid transparent;
   border-radius: var(--radius-lg);
   background: var(--surface-elevated);
   color: var(--text-color);

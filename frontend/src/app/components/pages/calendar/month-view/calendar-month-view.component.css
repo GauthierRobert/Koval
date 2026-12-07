@@ -3,15 +3,16 @@
 }
 
 .month {
-  border: 1px solid var(--overlay-8);
-  border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--surface-color) 55%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .month-head,
 .month-row {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr)) 132px;
+  gap: 4px;
 }
 
 .month-head span {
@@ -21,24 +22,17 @@
   color: var(--text-muted);
 }
 
-.month-row {
-  border-top: 1px solid var(--overlay-8);
-}
-
 .month-cell {
   position: relative;
   min-width: 0;
   min-height: 118px;
   padding: 6px 6px 8px;
-  border-left: 1px solid var(--overlay-8);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--surface-color) 55%, transparent);
   display: flex;
   flex-direction: column;
   gap: 4px;
   transition: background var(--transition-fast);
-}
-
-.month-cell:first-child {
-  border-left: 0;
 }
 
 .month-cell.other-month {
@@ -164,16 +158,12 @@
 }
 
 /* ── Weekly total column ───────────────────────────────────────── */
-.week-col-head {
-  border-left: 1px solid var(--overlay-8);
-}
-
 .week-total {
   display: flex;
   flex-direction: column;
   gap: 2px;
   padding: 10px 12px;
-  border-left: 1px solid var(--overlay-8);
+  border-radius: var(--radius-md);
   background: var(--overlay-3);
   font-variant-numeric: tabular-nums;
 }
@@ -231,12 +221,6 @@
 }
 
 @media (max-width: 768px) {
-  .month {
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-  }
-
   .month-head,
   .month-row {
     grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -245,10 +229,6 @@
   .month-head span {
     padding: 6px 0;
     text-align: center;
-  }
-
-  .month-row {
-    border-top: 0;
   }
 
   .week-col-head,
@@ -262,7 +242,6 @@
   .month-cell.other-month {
     min-height: 52px;
     padding: 4px 0;
-    border-left: 0;
     align-items: center;
     background: transparent;
     border-radius: var(--radius-md);
@@ -329,8 +308,6 @@
     flex-direction: column;
     gap: 8px;
     margin-top: var(--space-md);
-    padding-top: var(--space-md);
-    border-top: 1px solid var(--overlay-8);
   }
 
   .agenda-head {

@@ -32,7 +32,6 @@
 
 .goals-table td {
   padding: 0.65rem 0.75rem;
-  border-bottom: 1px solid var(--overlay-5);
   color: var(--text-80);
   vertical-align: top;
 }

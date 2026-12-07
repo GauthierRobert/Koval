@@ -180,7 +180,6 @@
   padding: 14px 18px;
   font-size: 13px;
   color: var(--text-color);
-  border-bottom: 1px solid var(--surface-raised);
 }
 
 .block-type {

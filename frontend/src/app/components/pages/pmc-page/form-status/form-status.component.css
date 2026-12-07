@@ -130,7 +130,6 @@
 
 .number {
   padding: 0 var(--space-lg);
-  border-left: 1px solid var(--overlay-8);
 }
 
 .number dt {

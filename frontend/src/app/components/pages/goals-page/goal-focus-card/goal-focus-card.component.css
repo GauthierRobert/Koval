@@ -15,7 +15,8 @@
       transparent 60%
     ),
     var(--surface-elevated);
-  border: 1px solid var(--glass-border);
+  border: 1px solid transparent;
+  background: var(--overlay-5);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-sm);
 }

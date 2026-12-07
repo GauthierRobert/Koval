@@ -62,14 +62,14 @@
   justify-content: center;
   min-height: 48px;
   padding: 4px 0;
-  border: 1px solid var(--glass-border);
+  border: 1px solid transparent;
+  background: var(--overlay-5);
   border-radius: var(--radius-md);
   line-height: 1.15;
 }
 
 .row.is-primary .row__date {
-  border-color: color-mix(in srgb, var(--accent-color) 40%, transparent);
-  background: color-mix(in srgb, var(--accent-color) 8%, transparent);
+  background: color-mix(in srgb, var(--accent-color) 14%, transparent);
 }
 
 .row__dow {

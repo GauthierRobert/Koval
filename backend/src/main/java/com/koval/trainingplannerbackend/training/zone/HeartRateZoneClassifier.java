@@ -29,16 +29,12 @@ public final class HeartRateZoneClassifier {
     }
 
     /**
-     * Index of the zone {@code bpm} falls in. Values between two zones' integer bounds go to the
-     * closest one; below the first zone → first, above the last → last. -1 for a missing sample.
+     * Index of the zone {@code bpm} falls in, by the shared rule of {@link ZoneUtils#zoneIndex}
+     * (the last zone whose lower bound it reaches). -1 for a missing sample.
      */
     public static int classify(int bpm, int referenceBpm, List<Zone> zones) {
         if (bpm <= 0 || referenceBpm <= 0 || zones == null || zones.isEmpty()) return -1;
-        long percent = Math.round(bpm * 100.0 / referenceBpm);
-        for (int i = 0; i < zones.size(); i++) {
-            if (percent <= zones.get(i).high()) return i;
-        }
-        return zones.size() - 1;
+        return ZoneUtils.zoneIndex(bpm * 100.0 / referenceBpm, zones);
     }
 
     /**

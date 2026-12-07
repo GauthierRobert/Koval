@@ -65,7 +65,7 @@
   justify-content: center;
   min-height: var(--wb-control-h, 32px);
   padding: 0 10px;
-  border: 1px solid var(--border-color);
+  border: 1px solid transparent;
   border-radius: var(--radius-pill);
   background: var(--overlay-5);
   color: var(--text-color);
@@ -76,7 +76,7 @@
 }
 
 .chip:hover {
-  border-color: var(--border-color-strong);
+  border-color: transparent;
 }
 
 .chip.small {

@@ -2,13 +2,11 @@
   display: block;
 }
 
-/* One surface, seven columns split by hairlines. */
+/* Seven separate columns, no hairlines: the gap does the splitting. */
 .week {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  border: 1px solid var(--overlay-8);
-  border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--surface-color) 55%, transparent);
+  gap: 6px;
 }
 
 .day-column {
@@ -16,21 +14,13 @@
   flex-direction: column;
   min-width: 0;
   min-height: max(420px, calc(var(--app-content-height) - 220px));
-  border-left: 1px solid var(--overlay-8);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--surface-color) 55%, transparent);
   transition: background var(--transition-fast);
 }
 
-.day-column:first-child {
-  border-left: 0;
-  border-radius: var(--radius-lg) 0 0 var(--radius-lg);
-}
-
-.day-column:last-child {
-  border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
-}
-
 .day-column.today {
-  background: color-mix(in srgb, var(--accent-color) 4%, transparent);
+  background: color-mix(in srgb, var(--accent-color) 6%, var(--surface-color));
 }
 
 .day-column.is-drop {
@@ -170,22 +160,13 @@
 @media (max-width: 768px) {
   .week {
     grid-template-columns: 1fr;
-    border: 0;
+    gap: var(--space-sm);
+  }
+
+  .day-column {
+    min-height: 0;
     border-radius: 0;
     background: transparent;
-  }
-
-  .day-column,
-  .day-column:first-child,
-  .day-column:last-child {
-    min-height: 0;
-    border-left: 0;
-    border-radius: 0;
-    border-top: 1px solid var(--overlay-8);
-  }
-
-  .day-column:first-child {
-    border-top: 0;
   }
 
   .day-column.today {

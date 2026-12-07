@@ -67,9 +67,9 @@
   gap: 6px;
   height: 28px;
   padding: 0 10px;
-  border: 1px solid var(--glass-border);
+  border: 1px solid transparent;
   border-radius: var(--radius-pill);
-  background: transparent;
+  background: var(--overlay-5);
   color: var(--text-color);
   font: inherit;
   font-size: var(--text-sm);

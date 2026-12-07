@@ -13,7 +13,7 @@
   padding: var(--space-xs);
   border-radius: var(--radius-pill, 999px);
   background: var(--overlay-5);
-  border: 1px solid var(--glass-border);
+  border: 1px solid transparent;
 }
 
 .group-label {

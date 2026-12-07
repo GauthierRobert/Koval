@@ -25,7 +25,7 @@
   max-width: 900px;
   padding: 40px;
   border-radius: 24px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid transparent;
   box-shadow: var(--shadow-glass);
 }
 
@@ -103,7 +103,6 @@
   padding: 15px 20px;
   font-size: 14px;
   color: var(--text-color);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.03);
 }
 
 .block-type {
@@ -153,7 +152,7 @@
   align-items: center;
   gap: 7px;
   background: var(--overlay-8);
-  border: 1px solid var(--overlay-12);
+  border: 1px solid transparent;
   color: var(--text-70);
   padding: 15px 28px;
   font-size: 12px;

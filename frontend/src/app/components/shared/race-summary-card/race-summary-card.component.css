@@ -5,8 +5,7 @@
 .rc-card {
   position: relative;
   background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
-  border-left: 3px solid var(--text-30);
+  border: 1px solid transparent;
   border-radius: var(--radius-md);
   padding: 0.85rem 1rem;
   cursor: pointer;
@@ -20,13 +19,13 @@
 }
 
 .rc-card:hover {
-  border-color: var(--overlay-15);
+  border-color: transparent;
   transform: translateY(-1px);
   box-shadow: var(--shadow-elevated);
 }
 
 .rc-card--expanded {
-  border-color: var(--overlay-20);
+  border-color: transparent;
   background: var(--surface-card);
 }
 
@@ -102,7 +101,7 @@
 .rc-chip--accent {
   color: var(--accent-text);
   background: var(--accent-subtle);
-  border: 1px solid var(--accent-border);
+  border: 1px solid transparent;
 }
 
 .rc-chip--elev {
@@ -167,7 +166,6 @@
   gap: 0.5rem;
   justify-content: flex-end;
   padding-top: 0.5rem;
-  border-top: 1px solid var(--overlay-5);
 }
 
 .rc-btn {
@@ -226,7 +224,7 @@
 
 .rc-btn--edit {
   background: var(--surface-hover);
-  border-color: var(--overlay-12);
+  border-color: transparent;
   color: var(--text-50);
   width: 28px;
   height: 28px;
@@ -259,7 +257,7 @@
 .rc-btn--secondary {
   background: var(--glass-border);
   color: var(--text-70);
-  border-color: var(--overlay-15);
+  border-color: transparent;
 }
 
 .rc-btn--secondary:hover {
@@ -270,7 +268,6 @@
 
 .rc-expanded {
   padding-top: 0.65rem;
-  border-top: 1px solid var(--overlay-8);
   display: flex;
   flex-direction: column;
   gap: 0.5rem;

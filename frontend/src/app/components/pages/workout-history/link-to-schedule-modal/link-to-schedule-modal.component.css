@@ -114,5 +114,5 @@
 
 .cue[data-state='none'] {
   color: var(--text-dim);
-  border-color: var(--glass-border);
+  border-color: transparent;
 }

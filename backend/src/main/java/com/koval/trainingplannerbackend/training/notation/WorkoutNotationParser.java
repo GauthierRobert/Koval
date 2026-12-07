@@ -1,10 +1,12 @@
 package com.koval.trainingplannerbackend.training.notation;
 
 import com.koval.trainingplannerbackend.training.model.BlockType;
+import com.koval.trainingplannerbackend.training.model.SportType;
 import com.koval.trainingplannerbackend.training.model.StrokeType;
 import com.koval.trainingplannerbackend.training.model.SwimEquipment;
 import com.koval.trainingplannerbackend.training.model.TransitionType;
 import com.koval.trainingplannerbackend.training.model.WorkoutElement;
+import com.koval.trainingplannerbackend.training.zone.ZoneUtils;
 import com.koval.trainingplannerbackend.training.notation.NotationToken.Type;
 
 import java.util.ArrayList;
@@ -31,8 +33,6 @@ import java.util.Map;
 public final class WorkoutNotationParser {
 
     private static final int DEFAULT_TRANSITION_SECONDS = 60;
-    private static final int DEFAULT_WARMUP_PERCENT = 55;
-    private static final int DEFAULT_COOLDOWN_PERCENT = 50;
 
     private static final Map<String, StrokeType> STROKES = Map.ofEntries(
             Map.entry("FR", StrokeType.FREESTYLE), Map.entry("FREESTYLE", StrokeType.FREESTYLE),
@@ -62,11 +62,14 @@ public final class WorkoutNotationParser {
 
     private final List<NotationToken> tokens;
     private final NotationThresholds thresholds;
+    /** Sets the default % of a 'W'/'C' block with no target ({@link ZoneUtils#warmupPercent}). */
+    private final SportType sport;
     private int index;
 
-    private WorkoutNotationParser(List<NotationToken> tokens, NotationThresholds thresholds) {
+    private WorkoutNotationParser(List<NotationToken> tokens, NotationThresholds thresholds, SportType sport) {
         this.tokens = tokens;
         this.thresholds = thresholds;
+        this.sport = sport;
     }
 
     /**
@@ -74,11 +77,21 @@ public final class WorkoutNotationParser {
      * {@code thresholds}. Throws {@link WorkoutNotationException} on invalid input.
      */
     public static List<WorkoutElement> parse(String notation, NotationThresholds thresholds) {
+        return parse(notation, thresholds, SportType.CYCLING);
+    }
+
+    /**
+     * Parses {@code notation} for a workout of {@code sport}, which sets the default intensity of a
+     * warm-up or cool-down written without a target (cycling 55/50 %, running 70/68 %, swimming
+     * 84/82 % of threshold; brick as cycling).
+     */
+    public static List<WorkoutElement> parse(String notation, NotationThresholds thresholds, SportType sport) {
         if (notation == null || notation.isBlank()) {
             throw new WorkoutNotationException("The workout is empty", 0);
         }
         WorkoutNotationParser parser = new WorkoutNotationParser(NotationLexer.tokenize(notation.trim()),
-                thresholds != null ? thresholds : NotationThresholds.NONE);
+                thresholds != null ? thresholds : NotationThresholds.NONE,
+                sport != null ? sport : SportType.CYCLING);
         List<WorkoutElement> blocks = parser.sequence(false);
         if (!parser.peek().is(Type.EOF)) {
             throw parser.error("Unexpected '" + parser.peek().value() + "'");
@@ -191,7 +204,7 @@ public final class WorkoutNotationParser {
             index++;
             boolean warmup = t.isWord("W", "WU");
             d.type = warmup ? BlockType.WARMUP : BlockType.COOLDOWN;
-            if (!target(d)) d.intensityTarget = warmup ? DEFAULT_WARMUP_PERCENT : DEFAULT_COOLDOWN_PERCENT;
+            if (!target(d)) d.intensityTarget = warmup ? ZoneUtils.warmupPercent(sport) : ZoneUtils.cooldownPercent(sport);
             return;
         }
         if (t.isWord("HR", "FC", "BPM")) {

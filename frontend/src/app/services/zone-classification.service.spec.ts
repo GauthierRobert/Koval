@@ -61,9 +61,11 @@ describe('ZoneClassificationService', () => {
   });
 
   describe('classifyZone', () => {
-    it('treats boundaries as [low, high): 90% FTP is Z4, not Z3', () => {
+    it('puts a value in the last zone whose low it reaches: 90% FTP is Z3, 91% is Z4', () => {
       expect(service.classifyZone(89.9, cycling)).toBe(2);
-      expect(service.classifyZone(90, cycling)).toBe(3);
+      expect(service.classifyZone(90, cycling)).toBe(2);
+      expect(service.classifyZone(90.5, cycling)).toBe(2);
+      expect(service.classifyZone(91, cycling)).toBe(3);
       expect(service.classifyZone(0, cycling)).toBe(0);
     });
 
@@ -72,14 +74,20 @@ describe('ZoneClassificationService', () => {
       expect(service.classifyZone(1000, cycling)).toBe(6);
     });
 
-    it('snaps values in a gap or below the first zone to the nearest boundary', () => {
+    it('keeps a value in a gap in the lower zone and below the first zone in the first', () => {
       const gappy: Zone[] = [
         { label: 'A', low: 0, high: 10 },
         { label: 'B', low: 20, high: 30 },
       ];
-      expect(service.classifyZone(14, gappy)).toBe(0);
-      expect(service.classifyZone(17, gappy)).toBe(1);
+      expect(service.classifyZone(17, gappy)).toBe(0);
+      expect(service.classifyZone(20, gappy)).toBe(1);
       expect(service.classifyZone(50, service.defaultZonesBySport.SWIMMING)).toBe(0);
+    });
+
+    it('has five running zones with an open-ended Z5', () => {
+      const running = service.defaultZonesBySport.RUNNING;
+      expect(running.map((z) => z.label)).toEqual(['Z1', 'Z2', 'Z3', 'Z4', 'Z5']);
+      expect(service.classifyZone(130, running)).toBe(4);
     });
   });
 

@@ -49,7 +49,6 @@ th {
 
 td {
   padding: 10px var(--space-sm);
-  border-top: 1px solid var(--border-color);
   vertical-align: top;
 }
 
@@ -153,7 +152,7 @@ tbody tr.highlighted {
   padding: 3px;
   border-radius: var(--radius-md);
   background: var(--overlay-5);
-  border: 1px solid var(--border-color);
+  border: 1px solid transparent;
 }
 
 .wind-line {

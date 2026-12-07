@@ -34,7 +34,7 @@
   } @else {
     <div class="card-head">
       <span class="card-sport" aria-hidden="true"
-        ><app-sport-icon [sport]="$any(v.sport)" [size]="14" color="currentColor"
+        ><app-sport-icon [sport]="$any(v.sport)" [size]="12" color="currentColor"
       /></span>
       @if (v.time) {
         <span class="card-time">{{ v.time }}</span>
@@ -47,26 +47,25 @@
       } @else if (v.clubName) {
         <span class="card-type">{{ v.clubName }}</span>
       }
+      @if (v.state === 'done') {
+        <span class="status-badge status-badge--done" [title]="v.tagKey ?? '' | translate">
+          <svg appIcon="check" width="10" height="10" aria-hidden="true"></svg>
+          <span class="sr-only">{{ v.tagKey ?? '' | translate }}</span>
+        </span>
+      }
     </div>
 
     <p class="card-title">{{ v.title || (v.titleKey ?? '' | translate) }}</p>
 
-    @if (v.duration || v.tss || v.tagKey) {
+    @if (v.duration || v.tss || (v.tagKey && v.state !== 'done')) {
       <p class="card-meta">
         @if (v.duration) {
-          <span>{{ v.duration }}</span>
+          <span class="card-num">{{ v.duration }}</span>
         }
         @if (v.tss) {
-          <span>{{ v.tss }} <abbr>TSS</abbr></span>
+          <span class="card-num">{{ v.tss }} <abbr>TSS</abbr></span>
         }
-        @if (v.planned && (v.planned.duration || v.planned.tss)) {
-          <span class="card-planned"
-            >{{ 'CALENDAR.CARD_PLANNED' | translate }} {{ v.planned.duration
-            }}{{ v.planned.duration && v.planned.tss ? ' · ' : ''
-            }}{{ v.planned.tss ? v.planned.tss : '' }}</span
-          >
-        }
-        @if (v.tagKey) {
+        @if (v.tagKey && v.state !== 'done') {
           <span
             class="status-badge"
             [class.status-badge--missed]="v.state === 'missed'"
@@ -75,6 +74,26 @@
           >
         }
       </p>
+    }
+
+    @if (v.planned && (v.planned.duration || v.planned.tss)) {
+      @let plannedText =
+        ('CALENDAR.CARD_PLANNED' | translate) +
+        ' ' +
+        v.planned.duration +
+        (v.planned.duration && v.planned.tss ? ' · ' : '') +
+        (v.planned.tss ? v.planned.tss + ' TSS' : '');
+      <div class="card-plan" [title]="plannedText">
+        @if (v.compliance !== null) {
+          <span class="card-bar" aria-hidden="true"
+            ><span [style.width.%]="v.compliance > 100 ? 100 : v.compliance"></span
+          ></span>
+          <span class="card-pct">{{ v.compliance }}%</span>
+        } @else {
+          <span class="card-planned">{{ plannedText }}</span>
+        }
+        <span class="sr-only">{{ plannedText }}</span>
+      </div>
     }
 
     @if (v.clubSession) {
