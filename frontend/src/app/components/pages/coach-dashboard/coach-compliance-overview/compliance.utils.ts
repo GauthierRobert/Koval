@@ -70,3 +70,29 @@ export function sortByAttention(rows: AthleteCompliance[]): AthleteCompliance[] 
     return (a.displayName ?? '').localeCompare(b.displayName ?? '');
   });
 }
+
+export type AttentionGroup = 'attention' | 'on-track' | 'idle';
+
+export interface ComplianceSection {
+  key: AttentionGroup;
+  rows: AthleteCompliance[];
+}
+
+/**
+ * Splits the roster for the overview: below 80 % first ("needs attention", worst first), then
+ * on track, then athletes with nothing due yet. Empty sections are left out.
+ */
+export function groupByAttention(rows: AthleteCompliance[]): ComplianceSection[] {
+  const sorted = sortByAttention(rows);
+  const pick = (key: AttentionGroup): ComplianceSection => ({
+    key,
+    rows: sorted.filter((r) => attentionGroup(r) === key),
+  });
+  return [pick('attention'), pick('on-track'), pick('idle')].filter((s) => s.rows.length > 0);
+}
+
+export function attentionGroup(row: AthleteCompliance): AttentionGroup {
+  const tone = complianceTone(row.compliancePercent);
+  if (tone === 'none') return 'idle';
+  return tone === 'good' ? 'on-track' : 'attention';
+}

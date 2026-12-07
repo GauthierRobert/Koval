@@ -1,0 +1,216 @@
+<section
+  class="roster"
+  data-testid="athlete-list"
+  [attr.aria-label]="'COACH_ROSTER.TITLE' | translate"
+>
+  <header class="roster-head">
+    <h2 class="roster-title">
+      {{ 'COACH_ROSTER.TITLE' | translate }}
+      @if (!loading) {
+        <span class="roster-count">{{ allAthletes.length }}</span>
+      }
+    </h2>
+    <div class="roster-head-actions">
+      @if (allAthletes.length > 0) {
+        <button
+          type="button"
+          class="btn-icon btn-icon--sm"
+          data-testid="bulk-select-toggle"
+          [class.is-on]="multiSelectMode"
+          [attr.aria-pressed]="multiSelectMode"
+          [attr.aria-label]="'COACH_ROSTER.SELECT_MODE' | translate"
+          [title]="'COACH_ROSTER.SELECT_MODE' | translate"
+          (click)="toggleMultiSelect.emit()"
+        >
+          <svg appIcon="clipboard-check" width="16" height="16" aria-hidden="true"></svg>
+        </button>
+      }
+      <button
+        type="button"
+        class="btn-accent-subtle small"
+        data-testid="invite-code-btn"
+        (click)="addAthlete.emit()"
+      >
+        <svg appIcon="user-plus" width="14" height="14" aria-hidden="true"></svg>
+        {{ 'COACH_ROSTER.INVITE' | translate }}
+      </button>
+    </div>
+  </header>
+
+  @if (allAthletes.length > 0) {
+    <label class="roster-search">
+      <svg appIcon="search" width="14" height="14" aria-hidden="true"></svg>
+      <input
+        type="search"
+        data-testid="roster-search"
+        autocomplete="off"
+        [value]="search"
+        [placeholder]="'COACH_ROSTER.SEARCH_PLACEHOLDER' | translate"
+        [attr.aria-label]="'COACH_ROSTER.SEARCH_PLACEHOLDER' | translate"
+        (input)="onSearch($event)"
+      />
+    </label>
+  }
+
+  @if (hasFilters && allAthletes.length > 0) {
+    <div class="roster-filters" role="group" [attr.aria-label]="'COACH_ROSTER.FILTERS' | translate">
+      <button
+        type="button"
+        class="filter-chip"
+        data-testid="tag-filter-all"
+        [attr.aria-pressed]="!activeTagFilter && !activeClubFilter"
+        (click)="clearFilters.emit()"
+      >
+        {{ 'COACH_ROSTER.ALL' | translate }}
+        <span class="filter-count">{{ allAthletes.length }}</span>
+      </button>
+      @for (tag of allTags; track tag.name) {
+        <button
+          type="button"
+          class="filter-chip"
+          data-testid="tag-filter-chip"
+          [attr.aria-pressed]="activeTagFilter === tag.name"
+          (click)="toggleTagFilter.emit(tag.name)"
+        >
+          {{ tag.name }}
+          <span class="filter-count">{{ groupCount(tag.name) }}</span>
+        </button>
+      }
+      @for (entry of clubRoles; track entry.clubName) {
+        <button
+          type="button"
+          class="filter-chip"
+          [attr.aria-pressed]="activeClubFilter === entry.clubName"
+          (click)="toggleClubFilter.emit(entry.clubName)"
+        >
+          <svg appIcon="users" width="12" height="12" aria-hidden="true"></svg>
+          {{ entry.clubName }}
+          <span class="filter-count">{{ clubCount(entry.clubName) }}</span>
+        </button>
+      }
+    </div>
+  }
+
+  <div class="roster-list">
+    @if (loading && allAthletes.length === 0) {
+      <div class="roster-rows" aria-busy="true" aria-hidden="true">
+        @for (i of skeletonRows; track i) {
+          <div class="row-skeleton">
+            <span class="skeleton skeleton-avatar"></span>
+            <span class="skeleton-lines">
+              <span class="skeleton skeleton-line"></span>
+              <span class="skeleton skeleton-line skeleton-line--short"></span>
+            </span>
+          </div>
+        }
+      </div>
+    } @else if (allAthletes.length === 0) {
+      <!-- Desktop shows the big empty state in the main area instead. -->
+      <div class="roster-empty mobile-only">
+        <span class="roster-empty-icon" aria-hidden="true">
+          <svg appIcon="users" width="22" height="22"></svg>
+        </span>
+        <p class="roster-empty-title">{{ 'COACH_DASHBOARD.NO_ATHLETES_YET' | translate }}</p>
+        <p class="roster-empty-hint">{{ 'COACH_DASHBOARD.EMPTY_ROSTER_HINT' | translate }}</p>
+        <button type="button" class="btn-primary" (click)="addAthlete.emit()">
+          {{ 'COACH_DASHBOARD.BTN_INVITE_ATHLETES' | translate }}
+        </button>
+      </div>
+    } @else {
+      <ul class="roster-rows" role="list">
+        @for (athlete of athletes; track athlete.id) {
+          @let c = complianceById.get(athlete.id);
+          @let selected = !multiSelectMode && selectedAthleteId === athlete.id;
+          @let checked = multiSelectedIds.has(athlete.id);
+          <li>
+            <button
+              type="button"
+              class="row"
+              data-testid="athlete-row"
+              [class.is-selected]="selected"
+              [class.is-checked]="checked"
+              [attr.aria-current]="selected ? 'true' : null"
+              [attr.aria-pressed]="multiSelectMode ? checked : null"
+              (click)="onRowClick(athlete)"
+            >
+              @if (multiSelectMode) {
+                <span class="row-check" aria-hidden="true">
+                  @if (checked) {
+                    <svg appIcon="check" width="12" height="12" stroke-width="3"></svg>
+                  }
+                </span>
+              }
+              <app-coach-avatar
+                [name]="athlete.displayName || athlete.alias"
+                [picture]="athlete.profilePicture"
+              />
+              <span class="row-text">
+                <span class="row-name">{{ athlete.displayName || athlete.alias }}</span>
+                @if (rowMeta(athlete); as meta) {
+                  <span class="row-meta">{{ meta }}</span>
+                }
+              </span>
+              @if (c && c.planned > 0) {
+                <span
+                  class="row-week"
+                  [title]="
+                    'COACH_ROSTER.WEEK_STATUS'
+                      | translate: { done: c.completed, planned: c.planned }
+                  "
+                >
+                  <span class="row-week-count">{{ c.completed }}/{{ c.planned }}</span>
+                  <app-compliance-ring [percent]="c.compliancePercent" />
+                </span>
+              } @else if (c) {
+                <span
+                  class="row-week row-week--idle"
+                  [title]="'COACH_ROSTER.NOTHING_PLANNED' | translate"
+                >
+                  {{ 'COACH_ROSTER.NOTHING_PLANNED_SHORT' | translate }}
+                </span>
+              }
+              @if (!multiSelectMode) {
+                <svg
+                  class="row-chevron mobile-only"
+                  appIcon="chevron-right"
+                  width="16"
+                  height="16"
+                  aria-hidden="true"
+                ></svg>
+              }
+            </button>
+          </li>
+        } @empty {
+          <li class="roster-no-match">
+            <p>{{ 'COACH_ROSTER.NO_MATCH' | translate }}</p>
+            @if (isFiltered) {
+              <button type="button" class="btn-ghost-neutral small" (click)="clearFilters.emit()">
+                {{ 'COACH_ROSTER.CLEAR_FILTERS' | translate }}
+              </button>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </div>
+
+  @if (multiSelectMode) {
+    <div class="bulk-bar" role="region" [attr.aria-label]="'COACH_ROSTER.BULK_REGION' | translate">
+      <span class="bulk-count" aria-live="polite">
+        {{ 'COACH_DASHBOARD.BULK_SELECTED_COUNT' | translate: { count: multiSelectedIds.size } }}
+      </span>
+      <button type="button" class="btn-ghost-neutral small" (click)="toggleMultiSelect.emit()">
+        {{ 'COACH_DASHBOARD.BULK_CANCEL' | translate }}
+      </button>
+      <button
+        type="button"
+        class="btn-primary small"
+        data-testid="bulk-assign-btn"
+        [disabled]="multiSelectedIds.size === 0"
+        (click)="bulkAssign.emit()"
+      >
+        {{ 'COACH_DASHBOARD.BULK_ASSIGN_ACTION' | translate }}
+      </button>
+    </div>
+  }
+</section>

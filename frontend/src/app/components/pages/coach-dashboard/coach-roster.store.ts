@@ -2,20 +2,24 @@ import { DestroyRef, Injectable, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BehaviorSubject, combineLatest, map, Observable } from 'rxjs';
 import { CoachService } from '../../../services/coach.service';
+import { AthleteCompliance, CoachPlanningService } from '../../../services/coach-planning.service';
 import { User } from '../../../services/auth.service';
 import { ClubService, MyClubRoleEntry } from '../../../services/club.service';
 import { Group } from '../../../services/group.service';
 import { filterAthletes } from './coach-dashboard.utils';
+import { weekStartKey } from './coach-compliance-overview/compliance.utils';
 
 /**
- * The coach's roster for the dashboard: athletes, groups, club roles, the sidebar
- * filters and the multi-select used for bulk assignment. Provided by the
+ * The coach's roster for the dashboard: athletes, groups, club roles, the roster
+ * search and filters, this week's compliance per athlete and the multi-select used
+ * for bulk assignment. Provided by the
  * dashboard component, so it lives and dies with it.
  */
 @Injectable()
 export class CoachRosterStore {
   private readonly coachService = inject(CoachService);
   private readonly clubService = inject(ClubService);
+  private readonly planningService = inject(CoachPlanningService);
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly athletesSubject = new BehaviorSubject<User[]>([]);
@@ -42,11 +46,21 @@ export class CoachRosterStore {
   private readonly multiSelectedIdsSubject = new BehaviorSubject<ReadonlySet<string>>(new Set());
   readonly multiSelectedIds$ = this.multiSelectedIdsSubject.asObservable();
 
+  private readonly searchSubject = new BehaviorSubject<string>('');
+  readonly search$ = this.searchSubject.asObservable();
+
+  private readonly complianceSubject = new BehaviorSubject<ReadonlyMap<string, AthleteCompliance>>(
+    new Map(),
+  );
+  /** This week's compliance, keyed by athlete id (empty until loaded or on failure). */
+  readonly complianceById$ = this.complianceSubject.asObservable();
+
   readonly filteredAthletes$: Observable<User[]> = combineLatest([
     this.athletes$,
     this.tagFilterSubject,
     this.clubFilterSubject,
-  ]).pipe(map(([athletes, tag, club]) => filterAthletes(athletes, tag, club)));
+    this.searchSubject,
+  ]).pipe(map(([athletes, tag, club, q]) => filterAthletes(athletes, tag, club, q)));
 
   /** Loads athletes, then hands them to `onLoaded` (used to honour `?athleteId=`). */
   loadAthletes(onLoaded?: (athletes: User[]) => void): void {
@@ -70,6 +84,15 @@ export class CoachRosterStore {
     });
   }
 
+  /** This week's planned vs done per athlete, shown next to each roster row. */
+  loadWeekCompliance(): void {
+    this.planningService.getWeeklyCompliance(weekStartKey(new Date())).subscribe({
+      next: (res) =>
+        this.complianceSubject.next(new Map(res.athletes.map((a) => [a.athleteId, a]))),
+      error: () => this.complianceSubject.next(new Map()),
+    });
+  }
+
   /** Clubs where the coach has a staff role (members are filtered out). */
   loadClubRoles(): void {
     this.clubService.loadMyClubRoles();
@@ -90,9 +113,14 @@ export class CoachRosterStore {
     this.clubFilterSubject.next(this.clubFilterSubject.value === clubName ? null : clubName);
   }
 
+  setSearch(query: string): void {
+    this.searchSubject.next(query);
+  }
+
   clearFilters(): void {
     this.tagFilterSubject.next(null);
     this.clubFilterSubject.next(null);
+    this.searchSubject.next('');
   }
 
   toggleMultiSelectMode(): void {

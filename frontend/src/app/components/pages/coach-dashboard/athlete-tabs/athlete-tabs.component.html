@@ -1,0 +1,83 @@
+@let week = detail.scheduleWeek$ | async;
+
+<nav
+  class="ui-tabs coach-tabs"
+  role="tablist"
+  [attr.aria-label]="'COACH_PAGE.ATHLETE_SECTIONS' | translate"
+  (keydown)="onTabKeydown($event)"
+>
+  @for (tab of tabs; track tab.id) {
+    <button
+      type="button"
+      class="ui-tab"
+      role="tab"
+      [id]="'coach-tab-' + tab.id"
+      [attr.data-testid]="'tab-' + tab.id"
+      [attr.aria-selected]="activeTab === tab.id"
+      [class.active]="activeTab === tab.id"
+      [tabIndex]="activeTab === tab.id ? 0 : -1"
+      (click)="tabChange.emit(tab.id)"
+    >
+      <svg [appIcon]="tab.icon" width="15" height="15" aria-hidden="true"></svg>
+      {{ tab.labelKey | translate }}
+    </button>
+  }
+</nav>
+
+<div class="panel">
+  @switch (activeTab) {
+    @case ('performance') {
+      <app-athlete-overview-tab
+        [weekStart]="week!.start"
+        [weekLabel]="week!.label"
+        [schedule]="detail.schedule$ | async"
+        [sessions]="detail.sessions$ | async"
+        [volume]="detail.volume$ | async"
+        (navigateWeek)="detail.navigateWeek($event)"
+        (assignWorkout)="assignWorkout.emit($event)"
+        (openSession)="openSessionAnalysis($event)"
+        (seeAllSessions)="tabChange.emit('history')"
+      />
+    }
+    @case ('physiology') {
+      <div role="tabpanel" aria-labelledby="coach-tab-physiology">
+        <app-athlete-zones [athlete]="athlete" />
+      </div>
+    }
+    @case ('history') {
+      <app-coach-history-tab
+        [athleteSessions$]="detail.sessions$"
+        [athleteSessionsError$]="detail.sessionsError$"
+        [selectedAthleteSession$]="detail.openedSession$"
+        [selectedAthlete]="athlete"
+        (openSessionAnalysis)="detail.openSession($event)"
+        (closeSessionAnalysis)="detail.closeSession()"
+      />
+    }
+    @case ('pmc') {
+      <app-coach-pmc-tab
+        [pmc$]="detail.fullPmc$"
+        [goals$]="detail.goals$"
+        (viewFullPmc)="viewFullPmc.emit()"
+      />
+    }
+    @case ('goals') {
+      <app-coach-goals-tab [athleteGoals$]="detail.goals$" />
+    }
+    @case ('plans') {
+      <app-coach-plans-tab [athleteId]="athlete.id" />
+    }
+    @case ('context') {
+      <app-coach-context-tab [athleteId]="athlete.id" />
+    }
+    @case ('alignment') {
+      <app-coach-alignment-tab [athleteId]="athlete.id" />
+    }
+    @case ('effectiveness') {
+      <app-coach-effectiveness-tab [athleteId]="athlete.id" />
+    }
+    @case ('notes') {
+      <app-coach-notes-tab [athleteId]="athlete.id" />
+    }
+  }
+</div>

@@ -1,5 +1,5 @@
 .plans-page {
-  max-width: 1200px;
+  max-width: none;
   margin: 0 auto;
   padding: var(--space-xl) var(--space-lg);
   position: relative;

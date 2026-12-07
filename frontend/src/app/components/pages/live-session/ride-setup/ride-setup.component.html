@@ -106,9 +106,22 @@
       <button type="button" class="btn-ghost-neutral" (click)="cancelled.emit()">
         {{ 'COMMON.CANCEL' | translate }}
       </button>
-      <button type="button" class="btn-primary start-btn" (click)="start.emit()">
-        <svg appIcon="play" width="18" height="18" aria-hidden="true"></svg>
-        {{ (free ? 'LIVE_SESSION.BTN_START_RIDE' : 'LIVE_SESSION.BTN_START_WORKOUT') | translate }}
+      <button
+        type="button"
+        class="btn-primary start-btn"
+        [disabled]="loading"
+        [attr.aria-busy]="loading"
+        (click)="start.emit()"
+      >
+        @if (loading) {
+          <span class="btn-spinner" aria-hidden="true"></span>
+          {{ 'LIVE_SESSION.BTN_LOADING_RIDE' | translate }}
+        } @else {
+          <svg appIcon="play" width="18" height="18" aria-hidden="true"></svg>
+          {{
+            (free ? 'LIVE_SESSION.BTN_START_RIDE' : 'LIVE_SESSION.BTN_START_WORKOUT') | translate
+          }}
+        }
       </button>
     </footer>
   }

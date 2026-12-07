@@ -94,6 +94,8 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
   @Input() started = true;
   /** Road gradient under the rider, in % (0.5 steps), for SIM mode on the trainer. */
   @Output() gradeChange = new EventEmitter<number>();
+  /** True once the world is built (3D, or the 2D map when 3D is impossible): rideable. */
+  @Output() readyChange = new EventEmitter<boolean>();
 
   @ViewChild('stage') private stageRef?: ElementRef<HTMLDivElement>;
   @ViewChild('bubble') private bubbleRef?: ElementRef<HTMLDivElement>;
@@ -115,7 +117,10 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
   grandmaPoint: geo.Point | null = null;
   heading = 0;
   readonly narrator = new GameNarrator(Math.random, localQuoteMemory());
-  readonly view = new SceneHost(() => this.cdr.markForCheck());
+  readonly view = new SceneHost(() => {
+    this.cdr.markForCheck();
+    this.emitReady();
+  });
   /** Lifetime cookies (all rides), and the outfits they unlocked for grandma. */
   jarTotal = loadCookieTotal();
   outfits: OutfitId[] = unlockedOutfits(this.jarTotal);
@@ -129,6 +134,7 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
   private wasBoosting = false;
   private sinceRender = 0;
   private lastGrade = Number.NaN;
+  private ready = false;
 
   constructor() {
     this.audio.muted = this.prefs.muted;
@@ -152,6 +158,15 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
     this.stopRide();
     this.view.dispose();
     this.audio.dispose();
+    if (this.ready) this.readyChange.emit(false);
+  }
+
+  /** Emitted on change only; `phase` and `view.loading` together say the ride is ready. */
+  private emitReady(): void {
+    const ready = !this.destroyed && this.phase === 'racing' && this.view.loading === null;
+    if (ready === this.ready) return;
+    this.ready = ready;
+    this.readyChange.emit(ready);
   }
 
   async startRide(id: MapId): Promise<void> {
@@ -161,6 +176,7 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
     this.stopRide();
     this.map = findMap(id);
     this.phase = 'loading';
+    this.emitReady();
     this.cdr.markForCheck();
     // Let the loading screen paint before the (synchronous) world build.
     await new Promise((resolve) => setTimeout(resolve, 30));
@@ -176,6 +192,8 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
     this.refreshHud();
     // Left or restarted while the world was building: that ride's loop must not start.
     if (this.destroyed || this.session !== session) return;
+    // Without 3D the scene host never reports: the 2D map is ready right away.
+    this.emitReady();
     this.ngZone.runOutsideAngular(() => {
       this.lastFrame = performance.now();
       this.animationId = requestAnimationFrame(this.loop);

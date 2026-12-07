@@ -82,9 +82,10 @@ export class SceneHost {
       // Three.js is only downloaded when someone actually rides (or about to: see prefetch).
       const { GrandmaScene } = await loadSceneModule();
       if (this.disposed || build !== this.build) return;
-      const scene = new GrandmaScene(stage, map, track, QUALITY[quality], () =>
-        this.onContextLost(map, track, preference, camera),
-      );
+      const scene: GrandmaScene = new GrandmaScene(stage, map, track, QUALITY[quality], () => {
+        // A scene that was already replaced (quality change, new route) is not a crash.
+        if (scene === this.scene) this.onContextLost(map, track, preference, camera);
+      });
       this.scene = scene;
       scene.setCameraMode(camera);
       scene.setOutfits(this.outfits);
@@ -187,6 +188,7 @@ export class SceneHost {
     preference: QualityPreference,
     camera: CameraMode,
   ): void {
+    if (this.disposed) return;
     this.contextLosses++;
     if (this.contextLosses >= 2 || !this.stage) {
       this.teardown();

@@ -80,6 +80,6 @@ export class CoachDashboardPage {
   }
 
   getGroupChips() {
-    return this.page.locator('.chip.tag');
+    return this.page.locator('app-athlete-header .group');
   }
 }

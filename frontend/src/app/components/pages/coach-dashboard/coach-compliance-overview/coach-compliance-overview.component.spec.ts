@@ -12,6 +12,7 @@ import {
 import {
   complianceTone,
   formatHours,
+  groupByAttention,
   rosterTotals,
   shiftWeekKey,
   sortByAttention,
@@ -75,6 +76,25 @@ describe('compliance utils', () => {
       row({ athleteId: 'bad', displayName: 'Cal', compliancePercent: 20 }),
     ]);
     expect(sorted.map((r) => r.athleteId)).toEqual(['bad', 'good', 'none']);
+  });
+});
+
+describe('groupByAttention', () => {
+  it('splits into attention, on track and nothing due, dropping empty groups', () => {
+    const sections = groupByAttention([
+      row({ athleteId: 'idle', compliancePercent: null }),
+      row({ athleteId: 'ok', compliancePercent: 90 }),
+      row({ athleteId: 'warn', compliancePercent: 60 }),
+      row({ athleteId: 'bad', compliancePercent: 10 }),
+    ]);
+    expect(sections.map((s) => [s.key, s.rows.map((r) => r.athleteId)])).toEqual([
+      ['attention', ['bad', 'warn']],
+      ['on-track', ['ok']],
+      ['idle', ['idle']],
+    ]);
+    expect(groupByAttention([row({ compliancePercent: 100 })]).map((s) => s.key)).toEqual([
+      'on-track',
+    ]);
   });
 });
 

@@ -3,7 +3,7 @@
 }
 
 .calendar-page {
-  max-width: 1600px;
+  max-width: none;
   margin: 0 auto;
   padding: var(--page-padding);
   display: flex;

@@ -1,5 +1,8 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, inject, Output } from '@angular/core';
 import { AsyncPipe, DatePipe } from '@angular/common';
+import { IconComponent } from '../../../shared/icon/icon.component';
+import { CoachAvatarComponent } from '../coach-avatar/coach-avatar.component';
+import { ComplianceRingComponent } from '../compliance-ring/compliance-ring.component';
 import { TranslatePipe } from '@ngx-translate/core';
 import { BehaviorSubject, Observable, of } from 'rxjs';
 import { catchError, map, startWith, switchMap } from 'rxjs/operators';
@@ -8,8 +11,11 @@ import {
   CoachPlanningService,
 } from '../../../../services/coach-planning.service';
 import {
+  AttentionGroup,
   complianceTone,
+  ComplianceSection,
   ComplianceTotals,
+  groupByAttention,
   formatHours,
   rosterTotals,
   shiftWeekKey,
@@ -23,6 +29,7 @@ export interface ComplianceView {
   weekStart: string;
   weekEnd: string;
   rows: AthleteCompliance[];
+  sections: ComplianceSection[];
   totals: ComplianceTotals;
 }
 
@@ -34,19 +41,27 @@ function emptyView(weekStart: string, loading: boolean): ComplianceView {
     weekStart,
     weekEnd: toDateKey(end),
     rows: [],
+    sections: [],
     totals: rosterTotals([]),
   };
 }
 
 /**
  * Roster overview for the coach: per athlete, the week's planned load and what became of it
- * (completed / skipped / missed) with a compliance percentage. Week navigation; clicking a row
- * opens the athlete.
+ * (completed / skipped / missed) with a compliance percentage, grouped into "needs attention",
+ * "on track" and "nothing due yet". Week navigation; clicking a row opens the athlete.
  */
 @Component({
   selector: 'app-coach-compliance-overview',
   standalone: true,
-  imports: [AsyncPipe, DatePipe, TranslatePipe],
+  imports: [
+    AsyncPipe,
+    DatePipe,
+    TranslatePipe,
+    IconComponent,
+    CoachAvatarComponent,
+    ComplianceRingComponent,
+  ],
   templateUrl: './coach-compliance-overview.component.html',
   styleUrl: './coach-compliance-overview.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -67,6 +82,7 @@ export class CoachComplianceOverviewComponent {
           weekStart: res.weekStart,
           weekEnd: res.weekEnd,
           rows: sortByAttention(res.athletes),
+          sections: groupByAttention(res.athletes),
           totals: rosterTotals(res.athletes),
         })),
         // HTTP errors are surfaced by the error interceptor; render the empty week.
@@ -78,6 +94,16 @@ export class CoachComplianceOverviewComponent {
 
   readonly tone = complianceTone;
   readonly hours = formatHours;
+  readonly sectionTitleKey: Record<AttentionGroup, string> = {
+    attention: 'COACH_PAGE.GROUP_ATTENTION',
+    'on-track': 'COACH_PAGE.GROUP_ON_TRACK',
+    idle: 'COACH_PAGE.GROUP_IDLE',
+  };
+
+  /** Share of the planned workouts in a state, for the stacked progress bar. */
+  share(count: number, planned: number): number {
+    return planned > 0 ? (count * 100) / planned : 0;
+  }
 
   navigate(weeks: -1 | 1): void {
     this.weekStart$.next(shiftWeekKey(this.weekStart$.value, weeks));

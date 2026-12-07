@@ -31,6 +31,7 @@
       [paused]="state.isPaused"
       [blockIndex]="state.currentBlockIndex"
       (gradeChange)="onGrade($event)"
+      (readyChange)="onGameReady($event)"
     >
       <ng-container gameDock>
         @if (gameShown && started) {
@@ -86,6 +87,7 @@
         [mapId]="mapId"
         [ftp]="ftp"
         [connectedSensors]="(connectedSensors$ | async) ?? 0"
+        [loading]="gameShown && !gameReady"
         (viewChange)="setView($event)"
         (mapIdChange)="setMap($event)"
         (freeRide)="startFreeRide()"

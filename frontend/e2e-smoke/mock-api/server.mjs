@@ -352,8 +352,12 @@ route('DELETE', '/api/analytics/explorer/charts/:id', (req) => {
   state.savedCharts = (state.savedCharts ?? []).filter((c) => c.id !== req.params.id);
   return null;
 });
-route('GET', '/api/analytics/intensity-distribution', (req) => intensityDistribution(state, req.query));
-route('GET', '/api/analytics/power/critical-power', (req) => criticalPowerHistory(state, req.query));
+route('GET', '/api/analytics/intensity-distribution', (req) =>
+  intensityDistribution(state, req.query),
+);
+route('GET', '/api/analytics/power/critical-power', (req) =>
+  criticalPowerHistory(state, req.query),
+);
 route('GET', '/api/analytics/power/durability', (req) => durability(state, req.query));
 route('GET', '/api/sessions/:id/link-candidates', () => []);
 route('GET', '/api/sessions/:id/race-candidates', () => []);
@@ -1504,6 +1508,39 @@ route('POST', '/api/coach/schedule/copy-week', (req) => ({
   scheduledWorkoutIds: [],
 }));
 route('POST', '/api/coach/assign-group', () => []);
+// Coach > Effectiveness tab: which workout families moved the athlete's power curve.
+route('GET', '/api/training/effectiveness', (req) => {
+  const day = (offset) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+  const family = (name, rank, sessionCount, totalTss, tssShare, wattsPer1000) => ({
+    family: name,
+    rank,
+    sessionCount,
+    totalTss,
+    tssShare,
+    totalDurationSeconds: sessionCount * 3600,
+    avgIntensityFactor: 0.82,
+    avgAlignment: 4,
+    avgRpe: 6,
+    estimatedWattsPer1000Tss: wattsPer1000,
+  });
+  return {
+    athleteId: req.query.get('athleteId') ?? 'u-me',
+    from: day(-90),
+    to: day(0),
+    splitDate: day(-45),
+    sessionCount: 24,
+    totalTss: 1680,
+    firstHalfCurve: { 300: 340, 1200: 281, 3600: 252 },
+    secondHalfCurve: { 300: 352, 1200: 290, 3600: 258 },
+    curveGains: { 300: 12, 1200: 9, 3600: 6 },
+    families: [
+      family('SWEET_SPOT', 1, 8, 640, 0.38, 14.1),
+      family('VO2MAX', 2, 4, 320, 0.19, 12.5),
+      family('ENDURANCE', 3, 12, 720, 0.43, 6.2),
+    ],
+    summary: 'Sweet spot blocks brought the largest 20-minute gain for the load spent.',
+  };
+});
 const coachNotes = () => (state.coachNotes ??= []);
 route('GET', '/api/coach/athletes/:athleteId/notes', (req) =>
   coachNotes().filter((n) => n.athleteId === req.params.athleteId),
