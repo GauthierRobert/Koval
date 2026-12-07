@@ -24,20 +24,20 @@ import java.util.function.Function;
 @Service
 public class ClubFeedPhotoService {
 
-    private final ClubFeedEventRepository feedEventRepository;
+    private final ClubFeedEventStore feedEventStore;
     private final ClubAuthorizationService authorizationService;
     private final MediaService mediaService;
     private final UserService userService;
     private final ClubFeedSseBroadcaster broadcaster;
     private final ClubFeedMediaResolver mediaResolver;
 
-    public ClubFeedPhotoService(ClubFeedEventRepository feedEventRepository,
+    public ClubFeedPhotoService(ClubFeedEventStore feedEventStore,
                                 ClubAuthorizationService authorizationService,
                                 MediaService mediaService,
                                 UserService userService,
                                 ClubFeedSseBroadcaster broadcaster,
                                 ClubFeedMediaResolver mediaResolver) {
-        this.feedEventRepository = feedEventRepository;
+        this.feedEventStore = feedEventStore;
         this.authorizationService = authorizationService;
         this.mediaService = mediaService;
         this.userService = userService;
@@ -55,11 +55,14 @@ public class ClubFeedPhotoService {
         if (mediaIds == null || mediaIds.isEmpty()) {
             throw new IllegalArgumentException("mediaIds is required");
         }
-        ClubFeedEvent event = requireEvent(clubId, feedEventId);
+        if (!feedEventStore.exists(clubId, feedEventId)) {
+            throw new IllegalArgumentException("Feed event not found");
+        }
 
         mediaService.requireOwnedAndConfirmed(userId, mediaIds, MediaPurpose.FEED_POST_ENRICHMENT);
 
         User author = userService.findById(userId).orElseThrow();
+        List<ClubFeedEvent.MediaEnrichment> enrichments = new ArrayList<>(mediaIds.size());
         List<PhotoEnrichmentResponse> added = new ArrayList<>();
         LocalDateTime now = LocalDateTime.now();
         Function<String, MediaResponse> media = mediaResolver.resolverForIds(mediaIds);
@@ -71,11 +74,13 @@ public class ClubFeedPhotoService {
                     author.getDisplayName(),
                     author.getProfilePicture(),
                     now);
-            event.getPhotoEnrichments().add(enrichment);
+            enrichments.add(enrichment);
             added.add(PhotoEnrichmentResponse.from(enrichment, media));
         }
-        event.setUpdatedAt(now);
-        feedEventRepository.save(event);
+        // Atomic $push: photos attached concurrently (and comments/reactions) are all kept.
+        if (!feedEventStore.pushPhotoEnrichments(clubId, feedEventId, enrichments, now)) {
+            throw new IllegalArgumentException("Feed event not found");
+        }
 
         Map<String, Object> payload = new HashMap<>();
         payload.put("feedEventId", feedEventId);
@@ -91,10 +96,11 @@ public class ClubFeedPhotoService {
      */
     public void detachPhoto(String userId, String clubId, String feedEventId, String enrichmentId) {
         authorizationService.requireActiveMember(userId, clubId);
-        ClubFeedEvent event = requireEvent(clubId, feedEventId);
+        ClubFeedEvent event = feedEventStore.findWithPhotoEnrichment(clubId, feedEventId, enrichmentId)
+                .orElseThrow(() -> new IllegalArgumentException("Feed event not found"));
 
+        // Partial document (only this enrichment loaded): never saved.
         ClubFeedEvent.MediaEnrichment target = event.getPhotoEnrichments().stream()
-                .filter(en -> en.id().equals(enrichmentId))
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Photo enrichment not found"));
 
@@ -104,19 +110,11 @@ public class ClubFeedPhotoService {
             throw new IllegalStateException("Only the contributor or an admin can remove this photo");
         }
 
-        event.getPhotoEnrichments().removeIf(en -> en.id().equals(enrichmentId));
-        event.setUpdatedAt(LocalDateTime.now());
-        feedEventRepository.save(event);
+        feedEventStore.pullPhotoEnrichment(clubId, feedEventId, enrichmentId, LocalDateTime.now());
 
         Map<String, Object> payload = new HashMap<>();
         payload.put("feedEventId", feedEventId);
         payload.put("enrichmentId", enrichmentId);
         broadcaster.broadcast(clubId, "feed_photo_removed", payload);
-    }
-
-    private ClubFeedEvent requireEvent(String clubId, String feedEventId) {
-        return feedEventRepository.findById(feedEventId)
-                .filter(e -> clubId.equals(e.getClubId()))
-                .orElseThrow(() -> new IllegalArgumentException("Feed event not found"));
     }
 }

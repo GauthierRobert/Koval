@@ -27,20 +27,20 @@ public class ClubFeedCommentService {
 
     private static final int NOTIFICATION_PREVIEW_CHARS = 100;
 
-    private final ClubFeedEventRepository feedEventRepository;
+    private final ClubFeedEventStore feedEventStore;
     private final ClubAuthorizationService authorizationService;
     private final UserService userService;
     private final NotificationService notificationService;
     private final ClubFeedSseBroadcaster broadcaster;
     private final MentionResolver mentionResolver;
 
-    public ClubFeedCommentService(ClubFeedEventRepository feedEventRepository,
+    public ClubFeedCommentService(ClubFeedEventStore feedEventStore,
                                   ClubAuthorizationService authorizationService,
                                   UserService userService,
                                   NotificationService notificationService,
                                   ClubFeedSseBroadcaster broadcaster,
                                   MentionResolver mentionResolver) {
-        this.feedEventRepository = feedEventRepository;
+        this.feedEventStore = feedEventStore;
         this.authorizationService = authorizationService;
         this.userService = userService;
         this.notificationService = notificationService;
@@ -57,17 +57,16 @@ public class ClubFeedCommentService {
                                                  List<String> mentionUserIds) {
         authorizationService.requireActiveMember(userId, clubId);
 
-        ClubFeedEvent event = requireEvent(clubId, feedEventId);
-
         ClubFeedEvent.CommentEntry parent = null;
         if (parentCommentId != null) {
-            parent = event.getComments().stream()
-                    .filter(c -> c.id().equals(parentCommentId))
+            parent = requireEventWithComment(clubId, feedEventId, parentCommentId).getComments().stream()
                     .findFirst()
                     .orElseThrow(() -> new IllegalArgumentException("Parent comment not found"));
             if (parent.parentCommentId() != null) {
                 throw new IllegalStateException("Replies are limited to one level deep");
             }
+        } else if (!feedEventStore.exists(clubId, feedEventId)) {
+            throw new IllegalArgumentException("Feed event not found");
         }
 
         User author = userService.findById(userId).orElseThrow();
@@ -90,9 +89,11 @@ public class ClubFeedCommentService {
                 new HashMap<>(),
                 mentions);
 
-        event.getComments().add(comment);
-        event.setUpdatedAt(LocalDateTime.now());
-        feedEventRepository.save(event);
+        // Atomic $push: concurrent comments on the same event are all kept. A reply is only added
+        // while its parent still exists.
+        if (!feedEventStore.pushComment(clubId, feedEventId, parentCommentId, comment, LocalDateTime.now())) {
+            throw new IllegalArgumentException(parentCommentId == null ? "Feed event not found" : "Parent comment not found");
+        }
 
         String broadcastEvent = parentCommentId == null ? "comment_update" : "comment_reply_added";
         broadcaster.broadcast(clubId, broadcastEvent, new CommentUpdatePayload(feedEventId, comment));
@@ -108,8 +109,7 @@ public class ClubFeedCommentService {
                                                     String commentId, String content) {
         authorizationService.requireActiveMember(userId, clubId);
 
-        ClubFeedEvent event = requireEvent(clubId, feedEventId);
-        ClubFeedEvent.CommentEntry existing = findComment(event, commentId);
+        ClubFeedEvent.CommentEntry existing = findComment(clubId, feedEventId, commentId);
 
         if (!userId.equals(existing.userId())) {
             throw new IllegalStateException("Only the author can edit this comment");
@@ -123,10 +123,10 @@ public class ClubFeedCommentService {
                 existing.reactions() != null ? existing.reactions() : new HashMap<>(),
                 existing.mentions() != null ? existing.mentions() : List.of());
 
-        int idx = event.getComments().indexOf(existing);
-        event.getComments().set(idx, updated);
-        event.setUpdatedAt(now);
-        feedEventRepository.save(event);
+        // Positional $set of the edited fields only: reactions/replies added meanwhile are kept.
+        if (!feedEventStore.editComment(clubId, feedEventId, commentId, content, now)) {
+            throw new IllegalArgumentException("Comment not found");
+        }
 
         broadcaster.broadcast(clubId, "comment_edited", new CommentUpdatePayload(feedEventId, updated));
         return updated;
@@ -139,8 +139,7 @@ public class ClubFeedCommentService {
     public void deleteComment(String userId, String clubId, String feedEventId, String commentId) {
         ClubMembership membership = authorizationService.requireActiveMember(userId, clubId);
 
-        ClubFeedEvent event = requireEvent(clubId, feedEventId);
-        ClubFeedEvent.CommentEntry existing = findComment(event, commentId);
+        ClubFeedEvent.CommentEntry existing = findComment(clubId, feedEventId, commentId);
 
         boolean isAuthor = userId.equals(existing.userId());
         // Same as isAdminOrCoach on the (already ACTIVE) membership loaded above.
@@ -150,10 +149,7 @@ public class ClubFeedCommentService {
         }
 
         boolean isTopLevel = existing.parentCommentId() == null;
-        event.getComments().removeIf(c -> c.id().equals(commentId)
-                || (isTopLevel && commentId.equals(c.parentCommentId())));
-        event.setUpdatedAt(LocalDateTime.now());
-        feedEventRepository.save(event);
+        feedEventStore.pullComment(clubId, feedEventId, commentId, isTopLevel, LocalDateTime.now());
 
         Map<String, Object> payload = new HashMap<>();
         payload.put("feedEventId", feedEventId);
@@ -161,15 +157,14 @@ public class ClubFeedCommentService {
         broadcaster.broadcast(clubId, "comment_deleted", payload);
     }
 
-    private ClubFeedEvent requireEvent(String clubId, String feedEventId) {
-        return feedEventRepository.findById(feedEventId)
-                .filter(e -> clubId.equals(e.getClubId()))
+    /** The event with only the given comment loaded (partial document: never save it). */
+    private ClubFeedEvent requireEventWithComment(String clubId, String feedEventId, String commentId) {
+        return feedEventStore.findWithComment(clubId, feedEventId, commentId)
                 .orElseThrow(() -> new IllegalArgumentException("Feed event not found"));
     }
 
-    private ClubFeedEvent.CommentEntry findComment(ClubFeedEvent event, String commentId) {
-        return event.getComments().stream()
-                .filter(c -> c.id().equals(commentId))
+    private ClubFeedEvent.CommentEntry findComment(String clubId, String feedEventId, String commentId) {
+        return requireEventWithComment(clubId, feedEventId, commentId).getComments().stream()
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Comment not found"));
     }
