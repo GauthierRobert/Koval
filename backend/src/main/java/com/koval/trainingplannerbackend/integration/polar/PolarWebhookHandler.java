@@ -56,6 +56,6 @@ public class PolarWebhookHandler implements InboundWebhookHandler {
             log.warn("Polar webhook for unknown polarUserId={}", polarUserId.asText());
             return;
         }
-        syncService.importNewExercises(user.get().getId());
+        syncService.importNewExercises(user.get());
     }
 }

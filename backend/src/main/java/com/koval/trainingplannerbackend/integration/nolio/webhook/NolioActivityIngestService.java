@@ -51,7 +51,22 @@ public class NolioActivityIngestService {
             log.debug("Nolio activity {} already ingested for user {}", candidate.getNolioActivityId(), user.getId());
             return;
         }
+        mergeOrSave(user, candidate);
+    }
 
+    /**
+     * Same as {@link #ingest} for a caller that has just looked up
+     * {@code findByUserIdAndNolioActivityId} for this activity and found nothing.
+     */
+    void ingestNotStored(User user, CompletedSession candidate) {
+        if (candidate.getNolioActivityId() == null) {
+            log.warn("Nolio activity payload missing its id - skipping");
+            return;
+        }
+        mergeOrSave(user, candidate);
+    }
+
+    private void mergeOrSave(User user, CompletedSession candidate) {
         if (deduplicationService.mergeIfDuplicate(user.getId(), candidate, ActivityProvider.NOLIO).isPresent()) {
             return;
         }
