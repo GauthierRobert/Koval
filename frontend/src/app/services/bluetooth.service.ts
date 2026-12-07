@@ -112,6 +112,9 @@ function readOnlyTrainer(capabilities: TrainerCapabilities): TrainerController {
   };
 }
 
+/** Seconds since each role's last packet; null when none arrived since it connected. */
+export type DataAge = Record<DeviceRole, number | null>;
+
 /** Roles the simulator fills with virtual devices. */
 const SIMULATED_ROLES: readonly DeviceRole[] = ['trainer', 'heartRate'];
 
@@ -151,6 +154,15 @@ export class BluetoothService {
 
   private readonly showDeviceManagerSubject = new BehaviorSubject<boolean>(false);
   readonly showDeviceManager$ = this.showDeviceManagerSubject.asObservable();
+
+  /** When each role last delivered a packet (any packet, zeros included), since it connected. */
+  private readonly lastDataAt: Partial<Record<DeviceRole, number>> = {};
+  private readonly dataAgeSubject = new BehaviorSubject<DataAge>(this.dataAges(Date.now()));
+  /**
+   * Seconds since each role's last packet, null when nothing arrived since it connected: tells
+   * "the trainer reports 0 W" apart from "nothing is coming in". Refreshed once a second.
+   */
+  readonly dataAge$ = this.dataAgeSubject.asObservable();
 
   private readonly connections: Record<DeviceRole, SensorConnection>;
   private heartbeat: Subscription | null = null;
@@ -333,6 +345,7 @@ export class BluetoothService {
         onReading: (reading) => this.ingest(role, reading),
         onState: (state) => this.setDeviceState(state),
         onDisconnected: () => {
+          delete this.lastDataAt[role];
           this.fusion.clear(role);
           if (role === 'trainer') this.erg.detach();
           this.publish();
@@ -348,6 +361,9 @@ export class BluetoothService {
 
   private ingest(source: DeviceRole, reading: SensorReading): void {
     const now = Date.now();
+    const first = this.lastDataAt[source] === undefined;
+    this.lastDataAt[source] = now;
+    if (first) this.dataAgeSubject.next(this.dataAges(now));
     this.fusion.update(source, reading, now);
     if (reading.cadence !== undefined) this.erg.onCadence(this.fusion.snapshot(now).cadence);
     this.publish();
@@ -355,6 +371,15 @@ export class BluetoothService {
 
   private publish(): void {
     this.metricsSubject.next(this.fusion.snapshot(Date.now()));
+  }
+
+  private dataAges(now: number): DataAge {
+    return Object.fromEntries(
+      DEVICE_ROLES.map((role) => {
+        const at = this.lastDataAt?.[role];
+        return [role, at === undefined ? null : Math.max(0, Math.floor((now - at) / 1000))];
+      }),
+    ) as DataAge;
   }
 
   private setDeviceState(state: DeviceConnectionState): void {
@@ -371,11 +396,15 @@ export class BluetoothService {
     const devices = this.devicesSubject.value;
     const live = DEVICE_ROLES.some((r) => devices[r].status !== 'disconnected');
     if (live && !this.heartbeat) {
-      this.heartbeat = interval(1000).subscribe(() => this.publish());
+      this.heartbeat = interval(1000).subscribe(() => {
+        this.publish();
+        this.dataAgeSubject.next(this.dataAges(Date.now()));
+      });
     } else if (!live && this.heartbeat) {
       this.heartbeat.unsubscribe();
       this.heartbeat = null;
       this.publish();
+      this.dataAgeSubject.next(this.dataAges(Date.now()));
     }
   }
 

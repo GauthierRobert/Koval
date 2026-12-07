@@ -57,6 +57,8 @@ const ROLE_VIEWS: Record<DeviceRole, RoleView> = {
   },
 };
 
+const STALE_DATA_S = 5;
+
 const BUSY: ReadonlySet<ConnectionStatus> = new Set(['scanning', 'connecting']);
 const LINKED: ReadonlySet<ConnectionStatus> = new Set(['connected', 'reconnecting']);
 
@@ -78,7 +80,11 @@ export class DeviceManagerComponent {
     devices: this.bluetoothService.devices$,
     erg: this.bluetoothService.ergState$,
     simulating: this.bluetoothService.simulating$,
+    dataAge: this.bluetoothService.dataAge$,
   });
+
+  /** Past this, a connected device that sent data before is shown as silent. */
+  readonly staleAfterS = STALE_DATA_S;
 
   private readonly diagnosticCopied = new BehaviorSubject(false);
   readonly diagnosticCopied$ = this.diagnosticCopied.asObservable();

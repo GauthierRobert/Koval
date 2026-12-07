@@ -3754,6 +3754,8 @@
     "BTN_COPY_DIAGNOSTIC": "Copier le diagnostic",
     "DIAGNOSTIC_COPIED": "Copié",
     "DIAGNOSTIC_HINT": "Connecté mais aucune donnée ? Copiez le diagnostic Bluetooth et envoyez-le-nous.",
+    "DATA_WAITING": "En attente de données…",
+    "DATA_RECEIVED": "Données reçues il y a {{seconds}} s",
     "STATUS_DISCONNECTED": "Non connecté",
     "STATUS_SCANNING": "Recherche…",
     "STATUS_CONNECTING": "Connexion…",

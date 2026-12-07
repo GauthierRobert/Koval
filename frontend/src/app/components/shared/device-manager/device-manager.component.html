@@ -33,6 +33,21 @@
                   · {{ state.deviceName }}
                 }
               </span>
+              @if (state.status === 'connected') {
+                @let age = vm.dataAge[view.role];
+                <span
+                  class="device-data"
+                  [class.is-live]="age !== null && age < staleAfterS"
+                  [class.is-silent]="age !== null && age >= staleAfterS"
+                >
+                  <span class="device-data__dot" aria-hidden="true"></span>
+                  {{
+                    age === null
+                      ? ('DEVICE_MANAGER.DATA_WAITING' | translate)
+                      : ('DEVICE_MANAGER.DATA_RECEIVED' | translate: { seconds: age })
+                  }}
+                </span>
+              }
               @if (state.status === 'error' && state.errorKey) {
                 <span class="device-error">{{ state.errorKey | translate }}</span>
               }

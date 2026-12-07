@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { vi } from 'vitest';
 import { DeviceConnectionState, DeviceRole, ErgState } from '../models/bluetooth-types.model';
-import { BluetoothService } from './bluetooth.service';
+import { BluetoothService, DataAge } from './bluetooth.service';
 import { FtmsOp } from './ftms-control.util';
 import { FecPage } from './tacx-fec.util';
 import { VirtualBluetooth } from './virtual-trainer/virtual-gatt';
@@ -113,6 +113,30 @@ describe('BluetoothService (against virtual GATT devices)', () => {
     svc.setTargetPower(1200);
     await vi.advanceTimersByTimeAsync(500);
     expect(trainer.physics.ergTarget).toBe(800);
+  });
+
+  it('reports how fresh each device data is, and traces the link for diagnostics', async () => {
+    const dataAge = () => {
+      let value!: DataAge;
+      svc.dataAge$.subscribe((a) => (value = a)).unsubscribe();
+      return value;
+    };
+    install();
+    expect(dataAge().trainer).toBeNull();
+
+    await settle(svc.pair('trainer'));
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(dataAge().trainer).toBeLessThan(2);
+    expect(dataAge().heartRate).toBeNull();
+
+    const report = svc.diagnosticsReport();
+    expect(report).toContain('protocol ftms');
+    expect(report).toContain('notifications started');
+    expect(report).toMatch(/trainer: \d+ packets/);
+
+    svc.forget('trainer');
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(dataAge().trainer).toBeNull();
   });
 
   it('copes with Indoor Bike Data split over several notifications', async () => {
