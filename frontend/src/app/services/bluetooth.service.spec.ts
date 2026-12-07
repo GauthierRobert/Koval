@@ -347,6 +347,37 @@ describe('BluetoothService (against virtual GATT devices)', () => {
     expect(trainer.acceptedOps).toContain(FtmsOp.SetTargetPower);
   });
 
+  it('reconnects last time trainer through a name-filtered chooser when getDevices is missing', async () => {
+    install();
+    await settle(svc.pair('trainer'));
+    reload();
+    // Chrome's default: no getDevices(), so no silent reconnection.
+    Object.defineProperty(bluetooth, 'getDevices', { value: undefined, configurable: true });
+
+    expect(svc.reconnectLastTrainer()).toBe(true);
+    expect(svc.hasLiveSource).toBe(true); // a ride starting now does not open the device manager
+    await settle(Promise.resolve());
+    await vi.advanceTimersByTimeAsync(500);
+
+    expect(devices().trainer).toMatchObject({ status: 'connected', deviceName: 'Test Trainer' });
+    // The chooser lists only that trainer, and every trainer service stays allowed.
+    expect(bluetooth.requests.at(-1)?.filters).toEqual([{ name: 'Test Trainer' }]);
+    expect(bluetooth.requests.at(-1)?.optionalServices).toEqual(
+      bluetooth.requests[0].optionalServices,
+    );
+    // Already connected: nothing more to do.
+    expect(svc.reconnectLastTrainer()).toBe(false);
+  });
+
+  it('leaves reconnection to the device manager where getDevices exists, or when nothing is known', async () => {
+    install();
+    expect(svc.reconnectLastTrainer()).toBe(false); // nothing paired before
+    await settle(svc.pair('trainer'));
+    reload();
+    expect(svc.reconnectLastTrainer()).toBe(false); // silent restore handles it
+    expect(bluetooth.requests.length).toBe(1);
+  });
+
   it('stays quietly disconnected when a remembered trainer is switched off', async () => {
     install();
     await settle(svc.pair('trainer'));

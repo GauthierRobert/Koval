@@ -115,6 +115,14 @@ function readOnlyTrainer(capabilities: TrainerCapabilities): TrainerController {
 /** Seconds since each role's last packet; null when none arrived since it connected. */
 export type DataAge = Record<DeviceRole, number | null>;
 
+/** True inside a click (or when the browser does not tell): the chooser needs a user gesture. */
+function hasUserActivation(): boolean {
+  const activation = (
+    globalThis.navigator as { userActivation?: { isActive: boolean } } | undefined
+  )?.userActivation;
+  return activation?.isActive ?? true;
+}
+
 /** Roles the simulator fills with virtual devices. */
 const SIMULATED_ROLES: readonly DeviceRole[] = ['trainer', 'heartRate'];
 
@@ -239,6 +247,27 @@ export class BluetoothService {
         return this.connections[role].restore(device);
       }),
     );
+  }
+
+  /**
+   * Called when a ride starts, from its click: brings back the trainer used last time. Where the
+   * browser cannot reconnect silently (no `getDevices()`, the default in Chrome), it opens the
+   * chooser filtered on that trainer's name, so one tap reconnects it. Returns true when a
+   * reconnection is under way (no need to open the device manager); on cancel or failure the
+   * device manager opens instead.
+   */
+  reconnectLastTrainer(): boolean {
+    if (!this.bluetooth || !this.isSupported || this.hasLiveSource) return false;
+    // With getDevices() the device manager reconnects silently as it opens.
+    if (this.bluetooth.getDevices) return false;
+    const name = this.knownDevices.all().trainer?.name;
+    // The chooser only opens inside a user gesture: elsewhere it would just fail with an error.
+    if (!name || !hasUserActivation()) return false;
+    this.diagnostics.log('trainer', `reconnecting last trainer "${name}" through the chooser`);
+    void this.connections.trainer.pair(this.bluetooth, [{ name }]).then(() => {
+      if (this.devicesSubject.value.trainer.status !== 'connected') this.toggleDeviceManager(true);
+    });
+    return true;
   }
 
   /** True when something (real or simulated) feeds live data: no need to pair first. */

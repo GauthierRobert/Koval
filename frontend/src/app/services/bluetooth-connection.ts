@@ -91,14 +91,23 @@ export class SensorConnection {
     return this.device?.id;
   }
 
-  /** Opens the browser's device chooser, then connects. Must run from a user gesture. */
-  async pair(bluetooth: BluetoothPlugin): Promise<void> {
+  /**
+   * Opens the browser's device chooser, then connects. Must run from a user gesture.
+   * `filters` narrows the chooser (e.g. to a remembered device's name); the profile's services
+   * stay allowed.
+   */
+  async pair(
+    bluetooth: BluetoothPlugin,
+    filters?: BluetoothRequestDeviceOptions['filters'],
+  ): Promise<void> {
     this.forget();
     const generation = this.generation;
     this.emit('scanning');
     let device: BluetoothDevice;
     try {
-      device = await bluetooth.requestDevice(this.profile.request);
+      device = await bluetooth.requestDevice(
+        filters ? { ...this.profile.request, filters } : this.profile.request,
+      );
     } catch (err) {
       this.trace(`chooser: ${describeError(err)}`);
       if (generation !== this.generation) return;

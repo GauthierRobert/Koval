@@ -20,7 +20,13 @@ calls `navigator.bluetooth.getDevices()` and, for each remembered device the bro
 requires before connecting a `getDevices()` device; 10 s max) and connects without the chooser.
 A device that is off stays "Not connected" without an error. "Forget" drops it from the list;
 simulated devices are never remembered. Where `getDevices()` is missing (older Chromium, or the
-permissions backend is off), pairing works as before.
+permissions backend is off, which is the default in desktop Chrome), starting a ride
+(`WorkoutExecutionService.startWorkout`, from its click) calls
+`BluetoothService.reconnectLastTrainer`: the chooser opens filtered on the remembered trainer's
+name, so one tap reconnects it; on cancel the device manager opens. The live page also tries the
+silent restore as it opens. The device manager shows, under each connected device, how long ago
+its last packet arrived (`dataAge$`), so a trainer reporting 0 W is not mistaken for a silent one,
+and "Copy diagnostic" copies a Bluetooth trace (services, protocol, first raw packets).
 
 | Protocol | Service | Used for |
 | --- | --- | --- |
