@@ -1,4 +1,10 @@
-import { expect, expectNoHorizontalOverflow, resetMockApi, test } from './fixtures';
+import {
+  expect,
+  expectNoHorizontalOverflow,
+  expectRideElapsedAtLeast,
+  resetMockApi,
+  test,
+} from './fixtures';
 
 const MOCK_API = process.env['MOCK_API_URL'] ?? 'http://localhost:8080';
 
@@ -584,7 +590,7 @@ test.describe('live session (simulated trainer)', () => {
     await expect(page.locator('app-grandma-game')).toBeVisible();
     // Switch to the data view to read live metrics: the ride goes on, it does not restart.
     await page.getByRole('button', { name: 'Data', exact: true }).click();
-    await expect(page.locator('.total-progress')).toContainText('0:03', { timeout: 8_000 });
+    await expectRideElapsedAtLeast(page, 3, 8_000);
     await expect(page.locator('.live-value')).not.toHaveText(/^\s*0\s*$/);
 
     await page.getByRole('button', { name: 'Devices' }).click();

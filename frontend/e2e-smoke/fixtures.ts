@@ -93,3 +93,28 @@ export async function expectNoHorizontalOverflow(page: Page): Promise<void> {
   );
   expect(overflow, 'horizontal overflow in px').toBeLessThanOrEqual(1);
 }
+
+/**
+ * Waits until the live ride clock (`.total-progress`, "Total Elapsed: m:ss") reaches at least
+ * `seconds`. The clock keeps ticking, so waiting for one exact value misses it on a slow runner.
+ */
+export async function expectRideElapsedAtLeast(
+  page: Page,
+  seconds: number,
+  timeout = 10_000,
+): Promise<void> {
+  await expect
+    .poll(
+      async () => {
+        const text = (await page.locator('.total-progress').textContent()) ?? '';
+        const parts =
+          text
+            .match(/(\d+(?::\d{2})+)/)?.[1]
+            .split(':')
+            .map(Number) ?? [];
+        return parts.reduce((total, part) => total * 60 + part, 0);
+      },
+      { timeout },
+    )
+    .toBeGreaterThanOrEqual(seconds);
+}
