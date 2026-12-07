@@ -69,7 +69,10 @@ public class SessionPowerCurveBackfill {
      * session has no readable FIT right now (left for a later retry).
      */
     Optional<Map<Integer, Double>> compute(String sessionId) {
-        CompletedSession session = mongoTemplate.findById(sessionId, CompletedSession.class);
+        // Projected to what this method and FitFileStore.read use; never saved.
+        Query byId = Query.query(Criteria.where("_id").is(sessionId));
+        byId.fields().include("sportType", "powerCurve", "fitFileId", "fitGcsObject");
+        CompletedSession session = mongoTemplate.findOne(byId, CompletedSession.class);
         if (session == null || !PowerCurveService.isCycling(session) || !hasFit(session)) {
             return Optional.empty();
         }

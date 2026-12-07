@@ -165,7 +165,12 @@ public class AnalyticsService {
     public List<PmcDataPoint> generatePmc(String userId, LocalDate from, LocalDate to, PmcSport sport,
                                           Map<LocalDate, Map<String, Double>> plannedDaily, int forecastDays) {
         LocalDateTime windowStart = from.minusDays(LOAD_HISTORY_WINDOW_DAYS).atStartOfDay();
-        List<CompletedSession> sessions = sessionRepository.findLoadInputsByUserIdSince(userId, windowStart);
+        // No day after max(to, from - 1) is ever read (warm-up ends at from - 1, points and the
+        // forecast start state end at to), and a session after it could only make startDate
+        // later than 'from', which is clamped back to 'from' below — so those are not loaded.
+        LocalDate lastDayRead = to.isAfter(from.minusDays(1)) ? to : from.minusDays(1);
+        List<CompletedSession> sessions = sessionRepository.findLoadInputsByUserIdBetween(
+                userId, windowStart, lastDayRead.plusDays(1).atStartOfDay());
         Map<LocalDate, Map<String, Double>> dailyTssMap = PmcCalculator.dailyTss(sessions, sport);
 
         // Start EMA from the earliest session or from 'from' date, whichever is earlier

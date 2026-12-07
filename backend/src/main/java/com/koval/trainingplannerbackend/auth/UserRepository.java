@@ -66,4 +66,12 @@ public interface UserRepository extends MongoRepository<User, String> {
     /** Users by id projected to their alias only ({@code _id} + {@code alias}); never save the result. */
     @Query(value = "{ '_id': { $in: ?0 } }", fields = "{ 'alias': 1 }")
     List<User> findAliasesByIdIn(Collection<String> ids);
+
+    /** A user projected to {@code displayName}, for name lookups. Never save the result. */
+    @Query(fields = "{ 'displayName': 1 }")
+    Optional<User> findDisplayNameById(String id);
+
+    /** Users projected to {@code displayName}, for batch name lookups. Never save the results. */
+    @Query(fields = "{ 'displayName': 1 }")
+    List<User> findDisplayNamesByIdIn(Collection<String> ids);
 }

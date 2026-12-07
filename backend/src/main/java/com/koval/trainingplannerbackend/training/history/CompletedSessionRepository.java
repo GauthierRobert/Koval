@@ -112,6 +112,64 @@ public interface CompletedSessionRepository extends MongoRepository<CompletedSes
 
     List<CompletedSession> findByUserIdOrderByCompletedAtDesc(String userId);
     Page<CompletedSession> findByUserIdOrderByCompletedAtDesc(String userId, Pageable pageable);
+
+    /**
+     * {@link #findByUserIdOrderByCompletedAtDesc(String, Pageable)} without the {@code @JsonIgnore}
+     * ride/run profiles, for list endpoints. Projected: never save the results.
+     */
+    @Query(value = "{ 'userId': ?0 }",
+            fields = "{ 'rideProfile': 0, 'runProfile': 0 }",
+            sort = "{ 'completedAt': -1 }")
+    Page<CompletedSession> findListPageByUserId(String userId, Pageable pageable);
+
+    /**
+     * Sessions in the exclusive range {@code (from, to)} (the semantics of the derived
+     * {@code CompletedAtBetween}) without the {@code @JsonIgnore} ride/run profiles, for list
+     * endpoints. Projected: never save the results.
+     */
+    @Query(value = "{ 'userId': ?0, 'completedAt': { $gt: ?1, $lt: ?2 } }",
+            fields = "{ 'rideProfile': 0, 'runProfile': 0 }")
+    List<CompletedSession> findListByUserIdAndCompletedAtBetween(String userId, LocalDateTime from, LocalDateTime to);
+
+    /**
+     * Sessions of one sport in the exclusive range {@code (from, to)}, oldest first, projected to
+     * what the run analytics and the run-profile computation read. Never save the results.
+     */
+    @Query(value = "{ 'userId': ?0, 'sportType': ?1, 'completedAt': { $gt: ?2, $lt: ?3 } }",
+            fields = "{ 'title': 1, 'completedAt': 1, 'sportType': 1, 'totalDistance': 1, 'runProfile': 1, 'fitFileId': 1, 'fitGcsObject': 1 }",
+            sort = "{ 'completedAt': 1 }")
+    List<CompletedSession> findRunProfileInputs(String userId, String sportType, LocalDateTime from, LocalDateTime to);
+
+    /**
+     * Rated sessions in the exclusive range {@code (from, to)}, oldest first, projected to the
+     * alignment-history fields. Never save the results.
+     */
+    @Query(value = "{ 'userId': ?0, 'completedAt': { $gt: ?1, $lt: ?2 }, 'alignmentScore': { $ne: null } }",
+            fields = "{ 'title': 1, 'completedAt': 1, 'sportType': 1, 'alignmentScore': 1 }",
+            sort = "{ 'completedAt': 1 }")
+    List<CompletedSession> findAlignmentHistory(String userId, LocalDateTime from, LocalDateTime to);
+
+    /**
+     * Sessions in the exclusive range {@code (from, to)} projected to what the training
+     * effectiveness report and its workout-family classifier read. Never save the results.
+     */
+    @Query(value = "{ 'userId': ?0, 'completedAt': { $gt: ?1, $lt: ?2 } }",
+            fields = "{ 'blockSummaries': 1, 'intensityFactor': 1, 'avgPower': 1, 'totalDurationSeconds': 1, 'tss': 1, 'rpe': 1, 'alignmentScore': 1 }")
+    List<CompletedSession> findEffectivenessInputs(String userId, LocalDateTime from, LocalDateTime to);
+
+    /** {@link #findLoadInputsByUserIdSince} bounded above: completed in {@code [from, to)}. */
+    @Query(value = "{ 'userId': ?0, 'completedAt': { $gte: ?1, $lt: ?2 } }",
+            fields = "{ 'completedAt': 1, 'tss': 1, 'sportType': 1 }",
+            sort = "{ 'completedAt': 1 }")
+    List<CompletedSession> findLoadInputsByUserIdBetween(String userId, LocalDateTime from, LocalDateTime to);
+
+    /** Only the owner of a session, for access checks. Never save the result. */
+    @Query(value = "{ '_id': ?0 }", fields = "{ 'userId': 1 }")
+    Optional<CompletedSession> findOwnerById(String id);
+
+    /** The owner and FIT pointers of a session, for FIT downloads. Never save the result. */
+    @Query(value = "{ '_id': ?0 }", fields = "{ 'userId': 1, 'fitFileId': 1, 'fitGcsObject': 1 }")
+    Optional<CompletedSession> findFitPointersById(String id);
     List<CompletedSession> findByUserIdOrderByCompletedAtAsc(String userId);
     List<CompletedSession> findByUserIdAndCompletedAtGreaterThanEqualOrderByCompletedAtAsc(
             String userId, LocalDateTime from);
@@ -137,12 +195,24 @@ public interface CompletedSessionRepository extends MongoRepository<CompletedSes
     List<CompletedSession> findMetricsBackfillCandidatesByUserId(String userId);
 
     /**
+     * {@link #findMetricsBackfillCandidatesByUserId} projected to what the session-load
+     * recompute reads and writes. Never save the results: write the changed fields with a $set.
+     */
+    @Query(value = "{ 'userId': ?0, $or: [ { 'tss': null }, { 'tssFromRpe': true },"
+            + " { 'tssSource': { $in: ['HEART_RATE', 'TRIMP', 'RPE'] } } ] }",
+            fields = "{ 'completedAt': 1, 'sportType': 1, 'totalDurationSeconds': 1, 'movingTimeSeconds': 1,"
+                    + " 'tss': 1, 'intensityFactor': 1, 'tssFromRpe': 1, 'tssSource': 1, 'normalizedPower': 1,"
+                    + " 'avgPower': 1, 'normalizedSpeed': 1, 'avgSpeed': 1, 'avgHR': 1, 'rpe': 1 }")
+    List<CompletedSession> findMetricsBackfillInputsByUserId(String userId);
+
+    /**
      * Sessions with a GridFS FIT pointer but no GCS object yet — i.e. waiting to
-     * be backfilled into Cloud Storage. Used by the one-shot migration runner.
+     * be backfilled into Cloud Storage. Used by the one-shot migration runner. Returns a
+     * list (not a page) so each batch costs no count query. Projected: never save the results.
      */
     @Query(value = "{ 'fitFileId': { $ne: null }, $or: [ { 'fitGcsObject': null }, { 'fitGcsObject': { $exists: false } } ] }",
             fields = "{ '_id': 1, 'userId': 1, 'fitFileId': 1, 'fitGcsObject': 1 }")
-    Page<CompletedSession> findFitMigrationCandidates(Pageable pageable);
+    List<CompletedSession> findFitMigrationCandidates(Pageable pageable);
 
     /**
      * The user's sessions, most recent first, projected to the fields {@code SessionSummary}

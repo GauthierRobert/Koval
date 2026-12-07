@@ -85,7 +85,8 @@ public class SessionFitFileService {
      * Returns empty when the session is missing, has no FIT file, or the requester lacks access.
      */
     public Optional<FitFileResult> downloadFitFile(String sessionId, String userId) {
-        return repository.findById(sessionId)
+        // Only the owner and the FIT pointers are needed (and FitFileStore.read reads nothing else).
+        return repository.findFitPointersById(sessionId)
                 .filter(s -> userId.equals(s.getUserId()) || isCoachOfOwner(userId, s.getUserId()))
                 .flatMap(s -> fitFileStore.read(s)
                         .map(bytes -> new FitFileResult(bytes, s.getId() + ".fit")));

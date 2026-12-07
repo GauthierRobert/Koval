@@ -5,6 +5,10 @@ import com.koval.trainingplannerbackend.training.history.CompletedSessionReposit
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -39,11 +43,14 @@ public class PowerCurveService {
 
     private final CompletedSessionRepository sessionRepository;
     private final SessionPowerCurveBackfill backfill;
+    private final MongoTemplate mongoTemplate;
 
     public PowerCurveService(CompletedSessionRepository sessionRepository,
-                             SessionPowerCurveBackfill backfill) {
+                             SessionPowerCurveBackfill backfill,
+                             MongoTemplate mongoTemplate) {
         this.sessionRepository = sessionRepository;
         this.backfill = backfill;
+        this.mongoTemplate = mongoTemplate;
     }
 
     /**
@@ -88,25 +95,31 @@ public class PowerCurveService {
      * @param sessionId the completed session identifier
      * @param userId    the owning user identifier
      */
-    @Cacheable(value = "sessionPowerCurves", key = "#sessionId")
+    // The ownership check runs inside the method, so the caller is part of the cache key:
+    // keyed on the session alone, another user would be served the owner's cached curve.
+    @Cacheable(value = "sessionPowerCurves", key = "#sessionId + '_' + #userId")
     public Map<Integer, Double> getSessionPowerCurve(String sessionId, String userId) {
-        return sessionRepository.findByIdAndUserId(sessionId, userId)
-                .map(this::ensureSessionCurve)
-                .orElse(Map.of());
+        Query owned = Query.query(Criteria.where("_id").is(sessionId).and("userId").is(userId));
+        owned.fields().include("sportType", "powerCurve", "fitFileId", "fitGcsObject");
+        CompletedSession session = mongoTemplate.findOne(owned, CompletedSession.class);
+        return session == null ? Map.of() : ensureSessionCurve(session);
     }
 
     /**
-     * Force-recompute the curve for a session and clear its cache entry. Call this when
-     * the FIT file attached to a session changes (upload/replace).
+     * Force-recompute the curve for a session and clear its cache entries. Call this when
+     * the FIT file attached to a session changes (upload/replace). Entries are keyed per
+     * caller, so the whole cache is cleared (FIT changes are rare).
      */
-    @CacheEvict(value = "sessionPowerCurves", key = "#sessionId")
+    @CacheEvict(value = "sessionPowerCurves", allEntries = true)
     public void invalidateSessionPowerCurve(String sessionId) {
-        sessionRepository.findById(sessionId).ifPresent(s -> {
-            s.setPowerCurve(null);
-            s.setRideProfile(null);
-            sessionRepository.save(s);
+        // Partial update: clears the two FIT-derived fields without rewriting the document.
+        var result = mongoTemplate.updateFirst(
+                Query.query(Criteria.where("_id").is(sessionId)),
+                new Update().unset("powerCurve").unset("rideProfile"),
+                CompletedSession.class);
+        if (result.getMatchedCount() > 0) {
             backfill.computeMissing(List.of(sessionId));
-        });
+        }
     }
 
     /** All-time personal records (best average power by duration) for a user. */
@@ -282,7 +295,7 @@ public class PowerCurveService {
 
     // ── Private helpers ─────────────────────────────────────────────
 
-    static boolean isCycling(CompletedSession session) {
+    public static boolean isCycling(CompletedSession session) {
         // Treat null as cycling for backwards compatibility with legacy sessions where
         // sportType was not yet stored — every other sport is excluded explicitly.
         String sport = session.getSportType();

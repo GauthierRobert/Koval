@@ -6,9 +6,14 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Component;
+
+import java.util.List;
 
 /**
  * One-shot backfill: copy every existing GridFS-stored FIT file into GCS so we
@@ -28,13 +33,16 @@ public class FitFileMigrationRunner implements ApplicationRunner {
     private final CompletedSessionRepository sessionRepository;
     private final FitFileStore fitFileStore;
     private final FitStorageProperties properties;
+    private final MongoTemplate mongoTemplate;
 
     public FitFileMigrationRunner(CompletedSessionRepository sessionRepository,
                                   FitFileStore fitFileStore,
-                                  FitStorageProperties properties) {
+                                  FitStorageProperties properties,
+                                  MongoTemplate mongoTemplate) {
         this.sessionRepository = sessionRepository;
         this.fitFileStore = fitFileStore;
         this.properties = properties;
+        this.mongoTemplate = mongoTemplate;
     }
 
     @Override
@@ -63,7 +71,7 @@ public class FitFileMigrationRunner implements ApplicationRunner {
         // when a page produces no copies (everything left has broken pointers or
         // keeps failing — manual intervention required, no point spinning).
         while (true) {
-            Page<CompletedSession> page = sessionRepository.findFitMigrationCandidates(
+            List<CompletedSession> page = sessionRepository.findFitMigrationCandidates(
                     PageRequest.of(0, batchSize));
             if (page.isEmpty()) break;
 
@@ -71,7 +79,12 @@ public class FitFileMigrationRunner implements ApplicationRunner {
             for (CompletedSession session : page) {
                 try {
                     if (fitFileStore.backfillToGcs(session)) {
-                        sessionRepository.save(session);
+                        // The candidate is a 4-field projection: saving it would erase every
+                        // other field of the session, so only the new pointer is written.
+                        mongoTemplate.updateFirst(
+                                Query.query(Criteria.where("_id").is(session.getId())),
+                                Update.update("fitGcsObject", session.getFitGcsObject()),
+                                CompletedSession.class);
                         pageCopied++;
                     } else {
                         skipped++;
@@ -86,7 +99,7 @@ public class FitFileMigrationRunner implements ApplicationRunner {
             if (pageCopied == 0) {
                 log.warn("FIT → GCS backfill stalled: {} remaining sessions could not be copied. "
                         + "Resolve manually (likely orphan GridFS pointers) and rerun.",
-                        page.getNumberOfElements());
+                        page.size());
                 break;
             }
         }

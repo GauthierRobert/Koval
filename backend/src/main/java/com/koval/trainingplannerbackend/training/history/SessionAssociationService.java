@@ -144,7 +144,8 @@ public class SessionAssociationService {
 
     private Map<String, Training> loadTrainingsByIds(List<ScheduledWorkout> pending) {
         List<String> trainingIds = pending.stream().map(ScheduledWorkout::getTrainingId).toList();
-        return trainingRepository.findAllById(trainingIds).stream()
+        // Without blocks: only title, sport and estimated duration are read.
+        return trainingRepository.findSummariesByIdIn(trainingIds).stream()
                 .collect(Collectors.toMap(Training::getId, Function.identity()));
     }
 

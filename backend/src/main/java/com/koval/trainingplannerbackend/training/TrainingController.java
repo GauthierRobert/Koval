@@ -65,7 +65,7 @@ public class TrainingController {
         String userId = SecurityUtils.getCurrentUserId();
         Training source = trainingService.getTrainingById(id);
         trainingAccessService.verifyAccess(userId, source);
-        Training copy = trainingService.duplicateTraining(id, userId);
+        Training copy = trainingService.duplicateTraining(source, userId);
         return ResponseEntity.status(HttpStatus.CREATED).body(copy);
     }
 
@@ -76,7 +76,7 @@ public class TrainingController {
         Training existing = trainingService.getTrainingById(id);
         String userId = SecurityUtils.getCurrentUserId();
         trainingAccessService.verifyWriteAccess(userId,existing);
-        Training updated = trainingService.updateTraining(id, updates, userId);
+        Training updated = trainingService.updateTraining(existing, updates, userId);
         return ResponseEntity.ok(updated);
     }
 
@@ -86,7 +86,7 @@ public class TrainingController {
         Training existing = trainingService.getTrainingById(id);
         String userId = SecurityUtils.getCurrentUserId();
         trainingAccessService.verifyWriteAccess(userId,existing);
-        trainingService.deleteTraining(id);
+        trainingService.deleteTraining(existing);
         return ResponseEntity.noContent().build();
     }
 
@@ -155,8 +155,8 @@ public class TrainingController {
     @PostMapping("/{id}/favorite")
     public ResponseEntity<Training> toggleFavorite(@PathVariable String id) {
         String userId = SecurityUtils.getCurrentUserId();
-        trainingAccessService.loadWritable(userId, id);
-        return ResponseEntity.ok(trainingService.toggleFavorite(id));
+        Training training = trainingAccessService.loadWritable(userId, id);
+        return ResponseEntity.ok(trainingService.toggleFavorite(training));
     }
 
     /** Replace the tag set on a training (normalized server-side). */
@@ -166,7 +166,7 @@ public class TrainingController {
         Training existing = trainingService.getTrainingById(id);
         String userId = SecurityUtils.getCurrentUserId();
         trainingAccessService.verifyWriteAccess(userId, existing);
-        return ResponseEntity.ok(trainingService.setTags(id, request.tags()));
+        return ResponseEntity.ok(trainingService.setTags(existing, request.tags()));
     }
 
     public record TagsRequest(List<String> tags) {}

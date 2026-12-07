@@ -34,13 +34,16 @@ public class ExplorerService {
     public ExplorerResponse sessions(String userId, LocalDate from, LocalDate to) {
         AnalyticsRange.validate(from, to);
         AnalyticsInputs inputs = rideProfileService.load(userId, from, to);
-        List<ExplorerSession> rows = inputs.sessions().stream().map(this::toRow).toList();
+        // Missing run profiles are computed in parallel up front rather than one by one per row.
+        Map<CompletedSession, RunProfile> runProfiles = runProfileService.profilesOf(inputs.sessions());
+        List<ExplorerSession> rows = inputs.sessions().stream()
+                .map(s -> toRow(s, runProfiles.get(s)))
+                .toList();
         List<String> keys = Arrays.stream(ExplorerMetric.values()).map(ExplorerMetric::key).toList();
         return new ExplorerResponse(from, to, keys, rows, inputs.pendingRides());
     }
 
-    private ExplorerSession toRow(CompletedSession s) {
-        RunProfile run = runProfileService.profileOf(s);
+    private ExplorerSession toRow(CompletedSession s, RunProfile run) {
         ExplorerMetric.Context ctx = new ExplorerMetric.Context(s, RideProfileService.usableProfile(s),
                 run != null && run.paceCurve() != null && !run.paceCurve().isEmpty() ? run : null);
         Map<String, Double> metrics = new LinkedHashMap<>();

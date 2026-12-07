@@ -61,7 +61,10 @@ public class RideProfileBackfill {
 
     /** Computes one ride's profile now and stores it; empty when the FIT cannot be read right now. */
     Optional<RideProfile> compute(String sessionId) {
-        CompletedSession session = mongoTemplate.findById(sessionId, CompletedSession.class);
+        // Projected to what this method and FitFileStore.read use; never saved.
+        Query byId = Query.query(Criteria.where("_id").is(sessionId));
+        byId.fields().include("sportType", "rideProfile", "fitFileId", "fitGcsObject");
+        CompletedSession session = mongoTemplate.findOne(byId, CompletedSession.class);
         if (session == null || !RideProfileService.isCycling(session) || !RideProfileService.hasFit(session)) {
             return Optional.empty();
         }

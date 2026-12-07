@@ -50,7 +50,7 @@ public class AiAnalysisService {
             throw new ValidationException("too many highlights (max " + MAX_HIGHLIGHTS + ")");
         }
 
-        CompletedSession session = sessionRepository.findById(sessionId)
+        CompletedSession session = sessionRepository.findOwnerById(sessionId)
                 .orElseThrow(() -> new ResourceNotFoundException("CompletedSession", sessionId));
         String athleteId = session.getUserId();
         if (!authorId.equals(athleteId) && !coachService.isCoachOfAthlete(authorId, athleteId)) {
@@ -73,7 +73,7 @@ public class AiAnalysisService {
     }
 
     public List<AiAnalysis> listForSession(String requesterId, String sessionId) {
-        CompletedSession session = sessionRepository.findById(sessionId)
+        CompletedSession session = sessionRepository.findOwnerById(sessionId)
                 .orElseThrow(() -> new ResourceNotFoundException("CompletedSession", sessionId));
         String athleteId = session.getUserId();
         if (!requesterId.equals(athleteId) && !coachService.isCoachOfAthlete(requesterId, athleteId)) {
