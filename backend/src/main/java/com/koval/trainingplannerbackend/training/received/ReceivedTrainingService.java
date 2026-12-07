@@ -16,6 +16,8 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -78,6 +80,39 @@ public class ReceivedTrainingService {
                 .filter(id -> !alreadyReceived.contains(id))
                 .map(id -> buildNewReceivedTraining(id, trainingId, assignedById, assignedByName, origin, originId, originName, now))
                 .toList();
+        if (!toSave.isEmpty()) {
+            receivedTrainingRepository.saveAll(toSave);
+        }
+    }
+
+    /**
+     * {@link #createReceivedTrainings} for several trainings (distinct ids, in order) with the
+     * same athletes: one name lookup, one query for what was already received, one batch save.
+     * Creates the same documents as one call per training.
+     */
+    public void createReceivedTrainingsForAll(List<String> trainingIds,
+                                              List<String> athleteIds,
+                                              String assignedById,
+                                              ReceivedTrainingOrigin origin,
+                                              String originId,
+                                              String originName) {
+        List<String> distinctTrainingIds = trainingIds.stream().distinct().toList();
+        if (distinctTrainingIds.isEmpty()) return;
+        String assignedByName = resolveAssignedByName(assignedById);
+        Map<String, Set<String>> alreadyReceived = new HashMap<>();
+        receivedTrainingRepository.findByTrainingIdInAndAthleteIdIn(distinctTrainingIds, athleteIds)
+                .forEach(rt -> alreadyReceived.computeIfAbsent(rt.getTrainingId(), k -> new HashSet<>())
+                        .add(rt.getAthleteId()));
+
+        List<ReceivedTraining> toSave = new ArrayList<>();
+        for (String trainingId : distinctTrainingIds) {
+            Set<String> received = alreadyReceived.getOrDefault(trainingId, java.util.Collections.emptySet());
+            LocalDateTime now = LocalDateTime.now();
+            athleteIds.stream()
+                    .filter(id -> !received.contains(id))
+                    .map(id -> buildNewReceivedTraining(id, trainingId, assignedById, assignedByName, origin, originId, originName, now))
+                    .forEach(toSave::add);
+        }
         if (!toSave.isEmpty()) {
             receivedTrainingRepository.saveAll(toSave);
         }

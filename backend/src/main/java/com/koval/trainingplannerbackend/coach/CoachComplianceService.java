@@ -84,7 +84,7 @@ public class CoachComplianceService {
         List<String> trainingIds = byAthlete.values().stream().flatMap(List::stream)
                 .map(ScheduledWorkout::getTrainingId).filter(Objects::nonNull).distinct().toList();
         Map<String, Training> trainingsById = trainingIds.isEmpty() ? Map.of()
-                : trainingRepository.findAllById(trainingIds).stream()
+                : trainingRepository.findSummariesByIdIn(trainingIds).stream()
                         .collect(Collectors.toMap(Training::getId, Function.identity(), (a, b) -> a));
 
         LocalDate today = LocalDate.now();

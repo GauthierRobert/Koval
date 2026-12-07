@@ -8,7 +8,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -75,5 +77,21 @@ class ScheduledWorkoutAccessServiceTest {
     @Test
     void requireAthleteAccess_givenSelf_doesNotConsultCoachService() {
         service.requireAthleteAccess("athlete-1", "athlete-1");
+    }
+
+    @Test
+    void requireAthleteAccessAll_givenSelfAndCoachedAthletes_passesWithOneBatchCheck() {
+        when(coachService.coachedAmong("coach-1", List.of("ath-1", "ath-2")))
+                .thenReturn(Set.of("ath-1", "ath-2"));
+        service.requireAthleteAccessAll("coach-1", List.of("coach-1", "ath-1", "ath-2"));
+    }
+
+    @Test
+    void requireAthleteAccessAll_givenStrangerOrNull_throwsForbidden() {
+        when(coachService.coachedAmong("coach-1", List.of("ath-1", "stranger"))).thenReturn(Set.of("ath-1"));
+        assertThrows(ForbiddenOperationException.class,
+                () -> service.requireAthleteAccessAll("coach-1", List.of("ath-1", "stranger")));
+        assertThrows(ForbiddenOperationException.class,
+                () -> service.requireAthleteAccessAll("coach-1", java.util.Arrays.asList("coach-1", null)));
     }
 }

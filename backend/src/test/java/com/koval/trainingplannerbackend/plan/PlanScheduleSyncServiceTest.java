@@ -27,6 +27,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyIterable;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
@@ -190,7 +191,7 @@ class PlanScheduleSyncServiceTest {
     @Test
     @DisplayName("fetchTrainingsForPlan flattens IDs across days and dedupes")
     void fetchFlattensAndDedupesIds() {
-        // Two days with overlapping trainings; expect a single deduped findAllById call.
+        // Two days with overlapping trainings; expect a single deduped (block-free) lookup.
         PlanDay mon = new PlanDay();
         mon.setDayOfWeek(DayOfWeek.MONDAY);
         mon.setTrainingIds(new ArrayList<>(List.of("bike-1", "swim-1")));
@@ -205,14 +206,14 @@ class PlanScheduleSyncServiceTest {
         TrainingPlan plan = new TrainingPlan();
         plan.setWeeks(new ArrayList<>(List.of(week)));
 
-        when(trainingRepository.findAllById(anyIterable())).thenReturn(List.of(
+        when(trainingRepository.findSummariesByIdIn(any())).thenReturn(List.of(
                 swim("swim-1", 30), bike("bike-1", 60, 0.8), bike("run-1", 45, 0.75)));
 
         Map<String, Training> map = service.fetchTrainingsForPlan(plan);
 
         @SuppressWarnings("unchecked")
-        ArgumentCaptor<Iterable<String>> captor = ArgumentCaptor.forClass(Iterable.class);
-        verify(trainingRepository).findAllById(captor.capture());
+        ArgumentCaptor<java.util.Collection<String>> captor = ArgumentCaptor.forClass(java.util.Collection.class);
+        verify(trainingRepository).findSummariesByIdIn(captor.capture());
         List<String> requestedIds = new ArrayList<>();
         captor.getValue().forEach(requestedIds::add);
         assertEquals(3, requestedIds.size(), "bike-1 should be deduped");

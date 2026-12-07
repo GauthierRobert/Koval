@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * Bulk athlete invitation from CSV files. Expected columns:
@@ -134,11 +135,19 @@ public class AthleteImportService {
 
         Map<String, GroupInvite> invitesByGroup = new LinkedHashMap<>();
         LocalDateTime expiresAt = LocalDateTime.now().plusDays(INVITE_VALIDITY_DAYS);
+        // Existing accounts for all rows in one query (exact, already lower-cased emails).
+        Map<String, List<User>> usersByEmail = pending.isEmpty() ? Map.of()
+                : userRepository.findIdsByEmailIn(pending.stream().map(PendingInvite::email).distinct().toList())
+                        .stream().collect(Collectors.groupingBy(User::getEmail));
         for (PendingInvite p : pending) {
             GroupInvite invite = invitesByGroup.computeIfAbsent(p.groupName(),
                     name -> createGroupInvite(coachId, name, pending, expiresAt));
-            userRepository.findByEmail(p.email())
-                    .filter(u -> !coachId.equals(u.getId()))
+            List<User> matches = usersByEmail.getOrDefault(p.email(), List.of());
+            // Several accounts share the email: findByEmail fails on them, as it always did.
+            Optional<User> user = matches.size() > 1
+                    ? userRepository.findByEmail(p.email())
+                    : matches.stream().findFirst();
+            user.filter(u -> !coachId.equals(u.getId()))
                     .ifPresent(athlete -> notifyInvitation(athlete, coach, invite));
         }
 

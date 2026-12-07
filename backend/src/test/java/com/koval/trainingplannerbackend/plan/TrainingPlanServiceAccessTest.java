@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -73,8 +74,8 @@ class TrainingPlanServiceAccessTest {
     @Test
     void createPlan_withUnreadableTraining_isRejected() {
         Training foreign = training("t-foreign", "victim");
-        when(trainingRepository.findAllById(List.of("t-foreign"))).thenReturn(List.of(foreign));
-        doThrow(new AccessDeniedException("no")).when(trainingAccessService).verifyAccess(USER, foreign);
+        when(trainingRepository.findSummariesByIdIn(List.of("t-foreign"))).thenReturn(List.of(foreign));
+        when(trainingAccessService.canReadAll(eq(USER), argThat(c -> c.contains(foreign)))).thenReturn(Set.of());
 
         assertThrows(AccessDeniedException.class, () -> service.createPlan(planWith("t-foreign"), USER));
         verify(planRepository, never()).save(any());
@@ -82,7 +83,7 @@ class TrainingPlanServiceAccessTest {
 
     @Test
     void createPlan_withMissingTraining_isNotFound() {
-        when(trainingRepository.findAllById(List.of("t-missing"))).thenReturn(List.of());
+        when(trainingRepository.findSummariesByIdIn(List.of("t-missing"))).thenReturn(List.of());
 
         assertThrows(ResourceNotFoundException.class, () -> service.createPlan(planWith("t-missing"), USER));
     }
@@ -91,7 +92,7 @@ class TrainingPlanServiceAccessTest {
     void createPlan_withUncoachedAthlete_isRejected() {
         TrainingPlan plan = planWith();
         plan.setAthleteIds(new ArrayList<>(List.of("stranger")));
-        when(coachService.isCoachOfAthlete(USER, "stranger")).thenReturn(false);
+        when(coachService.coachedAmong(USER, List.of("stranger"))).thenReturn(Set.of());
 
         assertThrows(ForbiddenOperationException.class, () -> service.createPlan(plan, USER));
         verify(planRepository, never()).save(any());
@@ -100,7 +101,8 @@ class TrainingPlanServiceAccessTest {
     @Test
     void createPlan_resetsServerOwnedFields() {
         Training own = training("t-own", USER);
-        when(trainingRepository.findAllById(List.of("t-own"))).thenReturn(List.of(own));
+        when(trainingRepository.findSummariesByIdIn(List.of("t-own"))).thenReturn(List.of(own));
+        when(trainingAccessService.canReadAll(eq(USER), any())).thenReturn(Set.of("t-own"));
         when(planRepository.save(any(TrainingPlan.class))).thenAnswer(i -> i.getArgument(0));
         TrainingPlan plan = planWith("t-own");
         plan.setStatus(PlanStatus.ACTIVE);
@@ -122,12 +124,13 @@ class TrainingPlanServiceAccessTest {
         existing.setStatus(PlanStatus.DRAFT);
         when(planRepository.findById("plan-1")).thenReturn(Optional.of(existing));
         Training foreign = training("t-new", "victim");
-        when(trainingRepository.findAllById(List.of("t-new"))).thenReturn(List.of(foreign));
-        doThrow(new AccessDeniedException("no")).when(trainingAccessService).verifyAccess(USER, foreign);
+        when(trainingRepository.findSummariesByIdIn(List.of("t-new"))).thenReturn(List.of(foreign));
+        when(trainingAccessService.canReadAll(eq(USER), any())).thenReturn(Set.of());
 
         assertThrows(AccessDeniedException.class,
                 () -> service.updatePlan("plan-1", planWith("t-legacy", "t-new"), USER));
-        verify(trainingAccessService, never()).verifyAccess(eq(USER), argThat(t -> "t-legacy".equals(t.getId())));
+        verify(trainingAccessService, never()).canReadAll(eq(USER),
+                argThat(c -> c.stream().anyMatch(t -> "t-legacy".equals(t.getId()))));
     }
 
     @Test

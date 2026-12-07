@@ -9,6 +9,12 @@ import com.koval.trainingplannerbackend.training.received.ReceivedTrainingServic
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+
 /**
  * Verifies that a user has access to a training based on ownership, coach relationship, or club membership.
  */
@@ -86,6 +92,31 @@ public class TrainingAccessService {
         } catch (AccessDeniedException e) {
             return false;
         }
+    }
+
+    /**
+     * {@link #canRead} for several trainings: the ids of those {@code userId} may read. Same rule,
+     * with the coach check made once per creator and the club check once per club.
+     */
+    public Set<String> canReadAll(String userId, Collection<? extends Training> trainings) {
+        Set<String> readable = new HashSet<>();
+        if (userId == null) return readable;
+        Map<String, Boolean> coachOfCreator = new HashMap<>();
+        Map<String, Boolean> activeInClub = new HashMap<>();
+        for (Training training : trainings) {
+            if (canRead(userId, training, coachOfCreator, activeInClub)) readable.add(training.getId());
+        }
+        return readable;
+    }
+
+    private boolean canRead(String userId, Training training, Map<String, Boolean> coachOfCreator,
+                            Map<String, Boolean> activeInClub) {
+        if (userId.equals(training.getCreatedBy())) return true;
+        if (coachOfCreator.computeIfAbsent(training.getCreatedBy(),
+                creator -> athleteAccessService.isCoachOfAthlete(userId, creator))) return true;
+        if (training.getClubIds() != null && training.getClubIds().stream().anyMatch(cid ->
+                activeInClub.computeIfAbsent(cid, id -> isActiveClubMember(userId, id)))) return true;
+        return receivedTrainingService.hasReceived(userId, training.getId());
     }
 
     /**

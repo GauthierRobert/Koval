@@ -16,11 +16,14 @@ import java.time.LocalDateTime;
 @CompoundIndex(name = "athlete_date_idx", def = "{'athleteId': 1, 'scheduledDate': 1}")
 // Daily reminder job: all workouts of a given day in a given status.
 @CompoundIndex(name = "date_status_idx", def = "{'scheduledDate': 1, 'status': 1}")
+// Missed-workout job and status-first scans: all workouts in a status before a date.
+@CompoundIndex(name = "status_date_idx", def = "{'status': 1, 'scheduledDate': 1}")
 public class ScheduledWorkout {
     // Getters and Setters
     @Id
     private String id;
 
+    @Indexed
     private String trainingId; // Reference to Training document
     @Indexed
     private String planId;     // Reference to TrainingPlan document (if part of a plan)

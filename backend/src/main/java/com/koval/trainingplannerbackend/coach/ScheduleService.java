@@ -18,6 +18,7 @@ import com.koval.trainingplannerbackend.training.history.CompletedSession;
 import com.koval.trainingplannerbackend.training.history.CompletedSessionRepository;
 import com.koval.trainingplannerbackend.training.model.Training;
 import org.springframework.stereotype.Service;
+import org.springframework.util.Assert;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -104,13 +105,17 @@ public class ScheduleService {
             boolean isSynthetic = completedSessionRepository.findById(workout.getSessionId())
                     .map(CompletedSession::getSyntheticCompletion).orElse(false);
             if (!isSynthetic) {
-                return scheduledWorkoutService.markCompleted(scheduledWorkoutId,
+                // The workout was just loaded (full document): complete it without reloading.
+                return scheduledWorkoutService.markCompleted(workout,
                         workout.getTss(), workout.getIntensityFactor(), workout.getSessionId());
             }
             completedSessionRepository.deleteById(workout.getSessionId());
         }
 
-        Training training = trainingRepository.findById(workout.getTrainingId()).orElse(null);
+        // Block-free: only the title, sport and estimates are read (here and in the notification).
+        Assert.notNull(workout.getTrainingId(), "The given id must not be null");
+        Training training = trainingRepository.findSummariesByIdIn(List.of(workout.getTrainingId())).stream()
+                .findFirst().orElse(null);
         CompletedSession session = buildSyntheticSession(workout, training);
         Optional.ofNullable(tssOverride).map(Integer::doubleValue).ifPresent(session::setTss);
         Optional.ofNullable(intensityFactorOverride).ifPresent(session::setIntensityFactor);
@@ -123,7 +128,7 @@ public class ScheduleService {
                 saved.getIntensityFactor(),
                 saved.getId());
 
-        notifyCoachOfCompletion(workout);
+        notifyCoachOfCompletion(workout, training);
 
         return result;
     }
@@ -147,13 +152,13 @@ public class ScheduleService {
         return session;
     }
 
-    private void notifyCoachOfCompletion(ScheduledWorkout workout) {
+    private void notifyCoachOfCompletion(ScheduledWorkout workout, Training training) {
         String coachId = workout.getAssignedBy();
         if (coachId == null || coachId.equals(workout.getAthleteId())) return;
 
         String athleteName = userRepository.findById(workout.getAthleteId())
                 .map(User::getDisplayName).orElse("An athlete");
-        String trainingTitle = trainingRepository.findById(workout.getTrainingId())
+        String trainingTitle = Optional.ofNullable(training)
                 .map(Training::getTitle).orElse("a workout");
 
         notificationService.sendToUsers(

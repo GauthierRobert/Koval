@@ -94,18 +94,20 @@ public class TrainingPlanController {
     public ResponseEntity<PlanProgress> getProgress(@PathVariable String id,
                                                     @RequestParam(required = false) String athleteId) {
         String userId = SecurityUtils.getCurrentUserId();
-        planService.getPlanForUser(id, userId);
-        return ResponseEntity.ok(analyticsService.getProgress(id,
-                analyticsService.resolveScope(id, userId, athleteId)));
+        // Loaded once: the access check, the scope and the figures use the same plan.
+        TrainingPlan plan = planService.getPlanForUser(id, userId);
+        return ResponseEntity.ok(analyticsService.getProgress(plan,
+                analyticsService.resolveScope(plan, userId, athleteId)));
     }
 
     @GetMapping("/{id}/analytics")
     public ResponseEntity<PlanAnalytics> getAnalytics(@PathVariable String id,
                                                       @RequestParam(required = false) String athleteId) {
         String userId = SecurityUtils.getCurrentUserId();
-        planService.getPlanForUser(id, userId);
-        return ResponseEntity.ok(analyticsService.getAnalytics(id,
-                analyticsService.resolveScope(id, userId, athleteId)));
+        // Loaded once: the access check, the scope and the figures use the same plan.
+        TrainingPlan plan = planService.getPlanForUser(id, userId);
+        return ResponseEntity.ok(analyticsService.getAnalytics(plan,
+                analyticsService.resolveScope(plan, userId, athleteId)));
     }
 
     @DeleteMapping("/{id}")

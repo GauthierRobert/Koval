@@ -49,6 +49,11 @@ class AthleteImportServiceTest {
         return u;
     }
 
+    private static User withEmail(User u, String email) {
+        u.setEmail(email);
+        return u;
+    }
+
     private static MockMultipartFile csv(String content) {
         return new MockMultipartFile("file", "athletes.csv", "text/csv",
                 content.getBytes(StandardCharsets.UTF_8));
@@ -69,8 +74,8 @@ class AthleteImportServiceTest {
     @Test
     void existingUser_isInvitedNotAddedToGroup() {
         when(userRepository.findById(COACH_ID)).thenReturn(Optional.of(user(COACH_ID, UserRole.COACH)));
-        when(userRepository.findByEmail("victim@example.com"))
-                .thenReturn(Optional.of(user("victim", UserRole.ATHLETE)));
+        when(userRepository.findIdsByEmailIn(List.of("victim@example.com")))
+                .thenReturn(List.of(withEmail(user("victim", UserRole.ATHLETE), "victim@example.com")));
         stubGroupAndCode("Imported", "g-imported", "ABCD2345");
 
         AthleteImportService.ImportResult result =
@@ -88,9 +93,8 @@ class AthleteImportServiceTest {
     @Test
     void unknownAndKnownEmails_reportIdenticalStatus() {
         when(userRepository.findById(COACH_ID)).thenReturn(Optional.of(user(COACH_ID, UserRole.COACH)));
-        when(userRepository.findByEmail("known@example.com"))
-                .thenReturn(Optional.of(user("known", UserRole.ATHLETE)));
-        when(userRepository.findByEmail("unknown@example.com")).thenReturn(Optional.empty());
+        when(userRepository.findIdsByEmailIn(List.of("known@example.com", "unknown@example.com")))
+                .thenReturn(List.of(withEmail(user("known", UserRole.ATHLETE), "known@example.com")));
         stubGroupAndCode("Imported", "g-imported", "ABCD2345");
 
         AthleteImportService.ImportResult result = service.importFromCsv(
@@ -113,13 +117,14 @@ class AthleteImportServiceTest {
         assertEquals("INVALID_EMAIL", result.rows().getFirst().status());
         assertTrue(result.inviteCodes().isEmpty());
         verify(userRepository, never()).findByEmail(anyString());
+        verify(userRepository, never()).findIdsByEmailIn(any());
         verifyNoInteractions(coachInviteService);
     }
 
     @Test
     void oneCodePerGroup_sizedToTheRowsTargetingIt() {
         when(userRepository.findById(COACH_ID)).thenReturn(Optional.of(user(COACH_ID, UserRole.COACH)));
-        when(userRepository.findByEmail(anyString())).thenReturn(Optional.empty());
+        when(userRepository.findIdsByEmailIn(any())).thenReturn(List.of());
         stubGroupAndCode("Elite", "g-elite", "ELITE234");
 
         AthleteImportService.ImportResult result = service.importFromCsv(
@@ -128,6 +133,20 @@ class AthleteImportServiceTest {
         verify(coachInviteService, times(1))
                 .generateInviteCode(eq(COACH_ID), eq(List.of("g-elite")), eq(2), any(), isNull());
         assertEquals(1, result.inviteCodes().size());
+    }
+
+    @Test
+    void emailSharedByTwoAccounts_failsLikeFindByEmail() {
+        when(userRepository.findById(COACH_ID)).thenReturn(Optional.of(user(COACH_ID, UserRole.COACH)));
+        when(userRepository.findIdsByEmailIn(List.of("twin@example.com"))).thenReturn(List.of(
+                withEmail(user("twin-1", UserRole.ATHLETE), "twin@example.com"),
+                withEmail(user("twin-2", UserRole.ATHLETE), "twin@example.com")));
+        when(userRepository.findByEmail("twin@example.com"))
+                .thenThrow(new org.springframework.dao.IncorrectResultSizeDataAccessException(1, 2));
+        stubGroupAndCode("Imported", "g-imported", "ABCD2345");
+
+        assertThrows(org.springframework.dao.IncorrectResultSizeDataAccessException.class,
+                () -> service.importFromCsv(csv("twin@example.com\n"), COACH_ID));
     }
 
     @Test

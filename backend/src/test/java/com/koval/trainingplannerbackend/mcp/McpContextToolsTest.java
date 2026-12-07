@@ -4,7 +4,6 @@ import com.koval.trainingplannerbackend.auth.User;
 import com.koval.trainingplannerbackend.auth.UserRole;
 import com.koval.trainingplannerbackend.auth.UserService;
 import com.koval.trainingplannerbackend.club.membership.ClubMembershipRepository;
-import com.koval.trainingplannerbackend.club.membership.ClubMembershipService;
 import com.koval.trainingplannerbackend.coach.AthleteAccessService;
 import com.koval.trainingplannerbackend.coach.ScheduledWorkoutService;
 import com.koval.trainingplannerbackend.config.exceptions.ForbiddenOperationException;
@@ -14,7 +13,7 @@ import com.koval.trainingplannerbackend.context.ContextService.ContextEntry;
 import com.koval.trainingplannerbackend.goal.RaceGoalService;
 import com.koval.trainingplannerbackend.plan.TrainingPlanService;
 import com.koval.trainingplannerbackend.training.TrainingRepository;
-import com.koval.trainingplannerbackend.training.group.GroupService;
+import com.koval.trainingplannerbackend.training.group.Group;
 import com.koval.trainingplannerbackend.training.history.AnalyticsService;
 import com.koval.trainingplannerbackend.training.history.CompletedSessionRepository;
 import com.koval.trainingplannerbackend.training.model.SportType;
@@ -30,6 +29,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -42,6 +43,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -55,8 +57,7 @@ class McpContextToolsTest {
     @Mock private TrainingRepository trainingRepository;
     @Mock private TrainingPlanService planService;
     @Mock private ContextService contextService;
-    @Mock private GroupService groupService;
-    @Mock private ClubMembershipService clubMembershipService;
+    @Mock private MongoTemplate mongoTemplate;
     @Mock private ClubMembershipRepository clubMembershipRepository;
     @Mock private AnalyticsService analyticsService;
     @Mock private ZoneSystemService zoneSystemService;
@@ -68,7 +69,7 @@ class McpContextToolsTest {
         tools = new McpContextTools(userService, raceGoalService, sessionRepository,
                 scheduledWorkoutService, trainingRepository, planService, contextService,
                 analyticsService, zoneSystemService, new McpAccessResolver(
-                new AthleteAccessService(groupService, clubMembershipService, clubMembershipRepository)));
+                new AthleteAccessService(mongoTemplate, clubMembershipRepository)));
         when(raceGoalService.getGoalsForAthlete(any())).thenReturn(List.of());
         when(sessionRepository.findByUserIdAndCompletedAtBetween(any(), any(), any()))
                 .thenReturn(List.of());
@@ -135,7 +136,8 @@ class McpContextToolsTest {
     @Test
     void coachMode_includesPhilosophyAndPrivateCoachContext() {
         authenticateAs("coach-1", "COACH");
-        when(groupService.getAthleteIdsForCoach("coach-1")).thenReturn(List.of("ath-1"));
+        // ath-1 is in one of coach-1's groups.
+        when(mongoTemplate.exists(any(Query.class), eq(Group.class))).thenReturn(true);
         when(userService.getUserById("ath-1")).thenReturn(user("ath-1", UserRole.ATHLETE));
         when(contextService.getAthleteSelfContext("ath-1")).thenReturn(athleteSelf());
         when(contextService.getCoachPhilosophy("coach-1")).thenReturn(coachPhilosophy());
@@ -156,8 +158,8 @@ class McpContextToolsTest {
     @Test
     void coachMode_withoutRelationship_throwsForbidden() {
         authenticateAs("coach-1", "COACH");
-        when(groupService.getAthleteIdsForCoach("coach-1")).thenReturn(List.of());
-        when(clubMembershipService.getMyClubRoles("coach-1")).thenReturn(List.of());
+        when(mongoTemplate.exists(any(Query.class), eq(Group.class))).thenReturn(false);
+        when(clubMembershipRepository.findByUserId("coach-1")).thenReturn(List.of());
 
         assertThatThrownBy(() -> tools.getAthleteContext("ath-1"))
                 .isInstanceOf(ForbiddenOperationException.class);

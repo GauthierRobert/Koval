@@ -98,7 +98,9 @@ public class ScheduledWorkoutEnrichmentService {
      * Enrich a single scheduled workout with training metadata and plan context.
      */
     public ScheduledWorkoutResponse enrichSingle(ScheduledWorkout sw) {
-        Optional<Training> tOpt = Optional.ofNullable(sw.getTrainingId()).flatMap(trainingRepository::findById);
+        // Block-free projection, as in enrichList.
+        Optional<Training> tOpt = Optional.ofNullable(sw.getTrainingId())
+                .flatMap(id -> trainingRepository.findSummariesByIdIn(List.of(id)).stream().findFirst());
         Optional<PlanWeekInfo> pOpt = Optional.ofNullable(sw.getPlanId())
                 .map(planId -> resolvePlanWeekInfo(planId, sw.getId()));
         return buildResponse(sw, tOpt, pOpt);
@@ -163,7 +165,7 @@ public class ScheduledWorkoutEnrichmentService {
                 .distinct()
                 .toList();
         Map<String, Training> linkedTrainings = linkedTrainingIds.isEmpty() ? Map.of()
-                : trainingRepository.findAllById(linkedTrainingIds).stream()
+                : trainingRepository.findSummariesByIdIn(linkedTrainingIds).stream()
                         .collect(Collectors.toMap(Training::getId, Function.identity()));
 
         // Resolve group names for only the groups actually referenced by relevant sessions,
