@@ -43,10 +43,11 @@ interface GpsPoint {
   standalone: true,
   imports: [CommonModule, TranslatePipe],
   template: `
-    <div class="route-card glass">
-      <div class="route-header section-label">
-        {{ 'SESSION_ANALYSIS.CHART_ROUTE_MAP' | translate }}
-      </div>
+    <div
+      class="route-card glass"
+      role="region"
+      [attr.aria-label]="'SESSION_ANALYSIS.CHART_ROUTE_MAP' | translate"
+    >
       <div #mapContainer class="map-container"></div>
     </div>
   `,
@@ -68,10 +69,6 @@ interface GpsPoint {
         padding: 0;
         overflow: hidden;
         min-height: 0;
-      }
-      .route-header {
-        padding: var(--space-md) var(--page-padding);
-        margin: 0;
       }
       .map-container {
         flex: 1;
