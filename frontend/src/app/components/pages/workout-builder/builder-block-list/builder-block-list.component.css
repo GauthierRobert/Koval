@@ -185,7 +185,7 @@
 
 .editor {
   display: block;
-  padding: var(--space-sm) var(--space-md) var(--space-md);
+  padding: var(--space-sm) var(--space-md);
   border: 1px solid var(--accent-border);
   border-radius: var(--radius-md);
   background: var(--surface-elevated);
@@ -193,6 +193,14 @@
 
 .editor--nested {
   margin-left: var(--space-lg);
+}
+
+.drop-line {
+  height: 4px;
+  margin: 2px 0;
+  border-radius: 2px;
+  background: var(--accent-color);
+  box-shadow: 0 0 0 3px var(--accent-glow-soft, transparent);
 }
 
 .slot {

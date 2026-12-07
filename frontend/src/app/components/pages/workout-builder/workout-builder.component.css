@@ -6,8 +6,6 @@
   /* Compact controls with a mouse; roomier touch targets on touch screens (see below). */
   --wb-control-h: 32px;
   --wb-control-h-lg: 36px;
-  max-width: 1360px;
-  margin: 0 auto;
   padding: var(--space-lg) var(--page-padding, var(--space-lg)) var(--space-2xl);
   display: flex;
   flex-direction: column;
@@ -84,21 +82,40 @@
   height: 56px;
 }
 
+/* Left: the shape panel. Right: stats, the graph (pinned while scrolling) and the blocks. */
 .workspace {
   display: flex;
   align-items: flex-start;
   gap: var(--space-md);
 }
 
-.deck {
-  flex: 0 0 208px;
+.deck-panel {
+  flex: 0 0 216px;
   position: sticky;
-  top: var(--space-md);
+  top: var(--space-sm);
+  max-height: calc(var(--app-content-height, 100vh) - var(--space-md));
+  overflow-y: auto;
 }
 
 .main {
   flex: 1 1 0;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.graph-dock {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  margin: 0 calc(-1 * var(--space-xs));
+  padding: var(--space-sm) var(--space-xs);
+  /* Opaque, so the blocks scrolling under it never show through. */
+  background: var(--bg-color);
+}
+
+.blocks {
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
@@ -119,9 +136,12 @@
     align-items: stretch;
   }
 
-  .deck {
+  /* The deck becomes a dock fixed above the tab bar (see the deck component). */
+  .deck-panel {
     flex: none;
     position: static;
+    max-height: none;
+    overflow: visible;
   }
 
   .stats {

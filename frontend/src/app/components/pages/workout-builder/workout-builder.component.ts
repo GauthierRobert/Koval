@@ -9,7 +9,6 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AsyncPipe } from '@angular/common';
-import { DragDropModule } from '@angular/cdk/drag-drop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { BehaviorSubject, catchError, combineLatest, map, of, take } from 'rxjs';
@@ -54,7 +53,6 @@ type Mode = 'BLOCKS' | 'TEXT';
     BuilderBlockListComponent,
     BuilderShapeDeckComponent,
     BuilderTextEditorComponent,
-    DragDropModule,
   ],
   providers: [BuilderStateService, BuilderUnitsService, BuilderDeckService],
   templateUrl: './workout-builder.component.html',

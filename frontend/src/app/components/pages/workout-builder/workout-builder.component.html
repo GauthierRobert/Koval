@@ -25,64 +25,70 @@
   } @else {
     <app-builder-header [isEditing]="isEditing" [saving]="saving" (save)="save()" />
     @if (vm$ | async; as vm) {
-      <section
-        class="stats"
-        [attr.aria-label]="'WORKOUT_BUILDER.SUMMARY' | translate"
-        aria-live="polite"
-      >
-        @for (s of vm.stats; track s.key) {
-          <div class="stat glass">
-            <span class="section-label">{{ s.key | translate }}</span>
-            <span class="stat-number" data-testid="builder-stat">{{ s.value }}</span>
-          </div>
-        }
-      </section>
+      <div class="workspace">
+        <aside class="deck-panel">
+          <app-builder-shape-deck [tapAppends]="mode === 'TEXT'" />
+        </aside>
 
-      <app-builder-profile
-        [segments]="vm.profile.segments"
-        [scale]="vm.profile.scale"
-        [seconds]="vm.profile.seconds"
-        [legend]="vm.legend"
-        [anySelected]="vm.hasSelection"
-        (pick)="select($event)"
-      />
-
-      <div class="workspace" cdkDropListGroup>
-        @if (mode === 'BLOCKS') {
-          <app-builder-shape-deck class="deck" />
-        }
-        <section class="main" [attr.aria-label]="'WORKOUT_BUILDER.BLOCKS' | translate">
-          <div
-            class="ui-seg mode"
-            role="tablist"
-            [attr.aria-label]="'WORKOUT_BUILDER.EDITOR_MODE' | translate"
+        <div class="main">
+          <section
+            class="stats"
+            [attr.aria-label]="'WORKOUT_BUILDER.SUMMARY' | translate"
+            aria-live="polite"
           >
-            <button
-              type="button"
-              role="tab"
-              class="ui-seg__btn"
-              [attr.aria-selected]="mode === 'BLOCKS'"
-              (click)="setMode('BLOCKS')"
-            >
-              {{ 'WORKOUT_BUILDER.MODE_BLOCKS' | translate }}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              class="ui-seg__btn"
-              [attr.aria-selected]="mode === 'TEXT'"
-              (click)="setMode('TEXT')"
-            >
-              {{ 'WORKOUT_BUILDER.MODE_TEXT' | translate }}
-            </button>
+            @for (s of vm.stats; track s.key) {
+              <div class="stat glass">
+                <span class="section-label">{{ s.key | translate }}</span>
+                <span class="stat-number" data-testid="builder-stat">{{ s.value }}</span>
+              </div>
+            }
+          </section>
+
+          <!-- Stays at the top while the blocks scroll, so shapes can always be dropped on it. -->
+          <div class="graph-dock">
+            <app-builder-profile
+              [segments]="vm.profile.segments"
+              [scale]="vm.profile.scale"
+              [seconds]="vm.profile.seconds"
+              [legend]="vm.legend"
+              [anySelected]="vm.hasSelection"
+              (pick)="select($event)"
+            />
           </div>
 
-          @if (mode === 'BLOCKS') {
-            <app-builder-block-list />
-          } @else {
-            <app-builder-text-editor />
-          }
-        </section>
+          <section class="blocks" [attr.aria-label]="'WORKOUT_BUILDER.BLOCKS' | translate">
+            <div
+              class="ui-seg mode"
+              role="tablist"
+              [attr.aria-label]="'WORKOUT_BUILDER.EDITOR_MODE' | translate"
+            >
+              <button
+                type="button"
+                role="tab"
+                class="ui-seg__btn"
+                [attr.aria-selected]="mode === 'BLOCKS'"
+                (click)="setMode('BLOCKS')"
+              >
+                {{ 'WORKOUT_BUILDER.MODE_BLOCKS' | translate }}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                class="ui-seg__btn"
+                [attr.aria-selected]="mode === 'TEXT'"
+                (click)="setMode('TEXT')"
+              >
+                {{ 'WORKOUT_BUILDER.MODE_TEXT' | translate }}
+              </button>
+            </div>
+
+            @if (mode === 'BLOCKS') {
+              <app-builder-block-list />
+            } @else {
+              <app-builder-text-editor />
+            }
+          </section>
+        </div>
       </div>
     }
   }

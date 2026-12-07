@@ -16,18 +16,27 @@ describe('BuilderStateService', () => {
     expect(s.snapshot.selection).toEqual({ index: 1, child: 0 });
   });
 
-  it('inserts blocks at a position, selects the first and clamps the index', () => {
+  it('inserts blocks at a position without opening them, and clamps the index', () => {
     const s = new BuilderStateService();
     s.add(kind('WARMUP').make('CYCLING'));
     s.add(kind('COOLDOWN').make('CYCLING'));
+    s.select(null);
     s.insertAt(1, kind('INTERVALS').make('CYCLING'));
     expect(s.blocks.map((b) => b.label)).toEqual(['Warm-up', '4x Set', 'Cool-down']);
-    expect(s.snapshot.selection).toEqual({ index: 1, child: 0 });
+    expect(s.snapshot.selection).toBeNull();
     s.insertAt(99, kind('STEADY').make('CYCLING'));
     expect(s.blocks).toHaveLength(4);
-    expect(s.snapshot.selection).toEqual({ index: 3, child: -1 });
     s.undo();
     expect(s.blocks).toHaveLength(3);
+  });
+
+  it('keeps an open block open when blocks are inserted before it', () => {
+    const s = new BuilderStateService();
+    s.add(kind('WARMUP').make('CYCLING'));
+    s.add(kind('COOLDOWN').make('CYCLING'));
+    s.insertAt(0, kind('STEADY').make('CYCLING'));
+    expect(s.snapshot.selection).toEqual({ index: 2, child: -1 });
+    expect(s.blocks[2].label).toBe('Cool-down');
   });
 
   it('edits the selected block and undoes the edit', async () => {
@@ -56,9 +65,10 @@ describe('BuilderStateService', () => {
     s.add(kind('INTERVALS').make('CYCLING'));
     s.changeReps(0, 1);
     expect(s.blocks[0].repetitions).toBe(5);
+    s.select(null);
     s.addStep(0);
     expect(s.blocks[0].elements).toHaveLength(3);
-    expect(s.snapshot.selection).toEqual({ index: 0, child: 2 });
+    expect(s.snapshot.selection).toBeNull();
     s.ungroup(0);
     expect(s.blocks).toHaveLength(15);
   });

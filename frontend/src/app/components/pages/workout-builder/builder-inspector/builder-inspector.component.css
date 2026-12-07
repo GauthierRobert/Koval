@@ -1,13 +1,78 @@
 :host {
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
+  gap: var(--space-sm);
 }
 
-.field {
+/* Label on the left, controls on the right: one line per setting. */
+.row {
+  display: grid;
+  grid-template-columns: var(--wb-label-w, 88px) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.extras {
+  margin-top: var(--space-xs);
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr) minmax(0, 2fr);
+  gap: var(--space-sm);
+}
+
+.mini {
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
+  gap: 4px;
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  .extras {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .mini--wide {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 480px) {
+  .field {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .field > :not(:first-child) {
+    grid-column: 1;
+  }
+
+  .field > :first-child {
+    grid-row: auto;
+    padding-top: 0;
+  }
+
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-xs);
+  }
+}
+
+/* Repeat editor: same label column, everything after the label stacks on the right. */
+.field {
+  display: grid;
+  grid-template-columns: var(--wb-label-w, 88px) minmax(0, 1fr);
+  align-items: center;
+  gap: 4px var(--space-sm);
+}
+
+.field > :not(:first-child) {
+  grid-column: 2;
+  justify-self: start;
+}
+
+.field > :first-child {
+  grid-row: span 3;
+  align-self: start;
+  padding-top: 8px;
 }
 
 .inline-field {
@@ -20,12 +85,12 @@
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 4px;
 }
 
 .chip {
-  min-height: var(--wb-control-h, 32px);
-  padding: 0 12px;
+  min-height: 28px;
+  padding: 0 10px;
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
   background: var(--overlay-5);
@@ -46,7 +111,9 @@
 }
 
 .input {
-  min-height: var(--wb-control-h-lg, 36px);
+  width: 100%;
+  min-width: 0;
+  min-height: var(--wb-control-h, 32px);
   padding: 0 12px;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
@@ -56,7 +123,7 @@
 }
 
 .input.small {
-  width: 96px;
+  width: 88px;
   text-align: center;
 }
 
@@ -72,8 +139,8 @@
 }
 
 .chip.big {
-  width: var(--wb-control-h-lg, 36px);
-  min-height: var(--wb-control-h-lg, 36px);
+  width: 28px;
+  min-height: 28px;
   padding: 0;
   font-size: var(--text-base);
 }
@@ -82,7 +149,7 @@
   min-width: 64px;
   text-align: center;
   font-family: var(--font-display);
-  font-size: var(--text-2xl);
+  font-size: var(--text-lg);
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
 }

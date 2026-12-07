@@ -1,4 +1,18 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
+import {
+  AfterViewInit,
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  EventEmitter,
+  inject,
+  Input,
+  Output,
+  ViewChild,
+} from '@angular/core';
+import { AsyncPipe } from '@angular/common';
+import { BehaviorSubject, combineLatest, distinctUntilChanged, map } from 'rxjs';
+import { BuilderDeckService } from '../builder-deck.service';
 import { TranslatePipe } from '@ngx-translate/core';
 import { BlockPath } from '../model/builder-blocks';
 import { formatClock } from '../model/builder-metrics';
@@ -19,20 +33,45 @@ interface Tick {
 
 const TICK_STEPS = [60, 120, 300, 600, 900, 1800, 3600];
 
-/** The workout's shape: one bar per played block, coloured by zone. Click a bar to edit it. */
+/**
+ * The workout's shape: one bar per played block, coloured by zone. Click a bar to edit it; drop a
+ * shape from the deck on it to insert the shape there.
+ */
 @Component({
   selector: 'app-builder-profile',
   standalone: true,
-  imports: [TranslatePipe],
+  imports: [AsyncPipe, TranslatePipe],
   templateUrl: './builder-profile.component.html',
   styleUrl: './builder-profile.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class BuilderProfileComponent {
-  @Input({ required: true }) segments: SegmentView[] = [];
+export class BuilderProfileComponent implements AfterViewInit {
+  private deck = inject(BuilderDeckService);
+  private destroyRef = inject(DestroyRef);
+  private segments$ = new BehaviorSubject<SegmentView[]>([]);
+
+  @ViewChild('plot', { static: true }) private plot!: ElementRef<HTMLElement>;
+
+  @Input({ required: true }) set segments(value: SegmentView[]) {
+    this.segments$.next(value);
+  }
+  get segments(): SegmentView[] {
+    return this.segments$.value;
+  }
   @Input() anySelected = false;
   @Input() legend: ZoneOption[] = [];
   @Output() pick = new EventEmitter<BlockPath>();
+
+  /** Where a dragged shape would land: the gap before the target block's first bar, in px. */
+  readonly marker$ = combineLatest([
+    this.deck.drag$.pipe(
+      map((d) => d?.index ?? null),
+      distinctUntilChanged(),
+    ),
+    this.segments$,
+  ]).pipe(
+    map(([index]) => (index == null ? null : { left: markerLeft(this.plot.nativeElement, index) })),
+  );
 
   lines: GridLine[] = [];
   ticks: Tick[] = [];
@@ -62,4 +101,41 @@ export class BuilderProfileComponent {
     ticks.push({ left: 100, label: formatClock(total), align: 'end' });
     this.ticks = ticks;
   }
+
+  ngAfterViewInit(): void {
+    const el = this.plot.nativeElement;
+    const unregister = this.deck.register({ el, indexAt: (x) => indexAtX(el, x) });
+    this.destroyRef.onDestroy(unregister);
+  }
+}
+
+/**
+ * Left offset (px, from the plot's left edge) of the gap before the first bar of top-level block
+ * `index`, or after the last bar when dropping at the end. Measured on the bars themselves: their
+ * gaps and minimum width make positions drift from a pure share of the time.
+ */
+function markerLeft(plot: HTMLElement, index: number): number {
+  const bars = Array.from(plot.querySelectorAll<HTMLElement>('.bar[data-index]'));
+  if (!bars.length) return 0;
+  const origin = plot.getBoundingClientRect().left;
+  const first = bars.find((bar) => Number(bar.dataset['index']) >= index);
+  if (first) return first.getBoundingClientRect().left - origin - 1;
+  return bars[bars.length - 1].getBoundingClientRect().right - origin + 1;
+}
+
+/** Top-level index for a drop at viewport x: before or after the block under the pointer. */
+function indexAtX(plot: HTMLElement, x: number): number {
+  const spans = new Map<number, { left: number; right: number }>();
+  plot.querySelectorAll<HTMLElement>('.bar[data-index]').forEach((bar) => {
+    const i = Number(bar.dataset['index']);
+    const r = bar.getBoundingClientRect();
+    const span = spans.get(i);
+    spans.set(i, span ? { left: span.left, right: r.right } : { left: r.left, right: r.right });
+  });
+  let last = -1;
+  for (const [i, span] of spans) {
+    if (x < (span.left + span.right) / 2) return i;
+    last = i;
+  }
+  return last + 1;
 }

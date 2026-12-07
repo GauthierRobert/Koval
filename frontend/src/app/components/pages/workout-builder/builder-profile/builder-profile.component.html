@@ -10,7 +10,7 @@
     </ul>
   </div>
 
-  <div class="plot">
+  <div class="plot" #plot data-testid="builder-profile-plot">
     @for (l of lines; track l.label) {
       <div class="line" [class.threshold]="l.threshold" [style.bottom.%]="l.bottom">
         <span class="line-label">{{
@@ -26,6 +26,7 @@
         <button
           type="button"
           class="bar"
+          [attr.data-index]="s.path.index"
           [class.selected]="s.selected"
           [class.dim]="anySelected && !s.selected"
           [style.flex-grow]="s.grow"
@@ -43,6 +44,9 @@
         ></button>
       }
     </div>
+    @if (marker$ | async; as m) {
+      <div class="drop-marker" [style.left.px]="m.left" data-testid="builder-drop-marker"></div>
+    }
   </div>
 
   <div class="ticks" aria-hidden="true">
