@@ -65,6 +65,8 @@ public interface ProviderAccountAccessors {
     default void setGarminAccessTokenSecret(String value) { write(GARMIN, ConnectedAccount::setTokenSecret, value); }
     default String getGarminRefreshToken() { return read(GARMIN, ConnectedAccount::getRefreshToken); }
     default void setGarminRefreshToken(String value) { write(GARMIN, ConnectedAccount::setRefreshToken, value); }
+    /** Whether a Garmin refresh token is stored, without decrypting it. */
+    default boolean hasGarminRefreshToken() { return Boolean.TRUE.equals(read(GARMIN, ConnectedAccount::hasRefreshToken)); }
     default Long getGarminTokenExpiresAt() { return read(GARMIN, ConnectedAccount::getExpiresAt); }
     default void setGarminTokenExpiresAt(Long value) { write(GARMIN, ConnectedAccount::setExpiresAt, value); }
     default LocalDateTime getGarminLastSyncAt() { return read(GARMIN, ConnectedAccount::getLastSyncAt); }
@@ -127,6 +129,8 @@ public interface ProviderAccountAccessors {
     default void setNolioUserId(String value) { write(NOLIO, ConnectedAccount::setExternalId, value); }
     default String getNolioAccessToken() { return read(NOLIO, ConnectedAccount::getAccessToken); }
     default void setNolioAccessToken(String value) { write(NOLIO, ConnectedAccount::setAccessToken, value); }
+    /** Whether a Nolio access token is stored, without decrypting it. */
+    default boolean hasNolioAccessToken() { return Boolean.TRUE.equals(read(NOLIO, ConnectedAccount::hasAccessToken)); }
     default String getNolioRefreshToken() { return read(NOLIO, ConnectedAccount::getRefreshToken); }
     default void setNolioRefreshToken(String value) { write(NOLIO, ConnectedAccount::setRefreshToken, value); }
     default Long getNolioTokenExpiresAt() { return read(NOLIO, ConnectedAccount::getExpiresAt); }

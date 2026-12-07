@@ -47,6 +47,15 @@ public class ConnectedAccount {
     public String getTokenSecret() { return TokenCipher.open(tokenSecret); }
     public void setTokenSecret(String value) { this.tokenSecret = TokenCipher.seal(value); }
 
+    /**
+     * True when an access token is stored. Reads the stored (sealed) form without decrypting it, so
+     * connection-status checks need neither the encryption key nor a cipher round trip.
+     */
+    public boolean hasAccessToken() { return accessToken != null; }
+
+    /** True when a refresh token is stored; like {@link #hasAccessToken()}, nothing is decrypted. */
+    public boolean hasRefreshToken() { return refreshToken != null; }
+
     /** Copies the token fields and their API version (stored form, no re-encryption) from {@code other}. */
     public void copyTokensFrom(ConnectedAccount other) {
         this.accessToken = other.accessToken;
