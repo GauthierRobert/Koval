@@ -5,7 +5,7 @@
 }
 
 .goals-page {
-  max-width: 1040px;
+  max-width: none;
   margin: 0 auto;
   padding: var(--space-xl) var(--page-padding) var(--space-2xl);
   display: flex;

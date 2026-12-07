@@ -1,5 +1,5 @@
 .page-container {
-  max-width: 820px;
+  max-width: none;
   margin: 0 auto;
   padding: var(--space-lg);
   display: flex;

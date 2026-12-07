@@ -6,7 +6,7 @@
 .page-header,
 .context-card,
 .skeleton-card {
-  max-width: 880px;
+  max-width: none;
   margin-left: auto;
   margin-right: auto;
 }
