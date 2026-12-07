@@ -97,14 +97,15 @@ public class RaceBriefingService {
 
     private List<DisciplineCourseSummary> buildCourses(Race race) {
         List<DisciplineCourseSummary> out = new ArrayList<>(3);
-        addCourseIfPresent(out, race, "swim", race.getSwimGpx());
-        addCourseIfPresent(out, race, "bike", race.getBikeGpx());
-        addCourseIfPresent(out, race, "run", race.getRunGpx());
+        // Presence flags: the cached race carries no GPX bytes (empty uploads are rejected).
+        addCourseIfPresent(out, race, "swim", race.swimGpxPresent());
+        addCourseIfPresent(out, race, "bike", race.bikeGpxPresent());
+        addCourseIfPresent(out, race, "run", race.runGpxPresent());
         return out;
     }
 
-    private void addCourseIfPresent(List<DisciplineCourseSummary> out, Race race, String discipline, byte[] gpx) {
-        if (gpx == null || gpx.length == 0) return;
+    private void addCourseIfPresent(List<DisciplineCourseSummary> out, Race race, String discipline, boolean present) {
+        if (!present) return;
         try {
             GpxParseResult parsed = raceService.parseGpx(race.getId(), discipline);
             out.add(summarize(discipline, parsed));

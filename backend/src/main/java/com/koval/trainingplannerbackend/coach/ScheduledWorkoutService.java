@@ -40,7 +40,15 @@ public class ScheduledWorkoutService {
             String sessionId) {
         ScheduledWorkout workout = scheduledWorkoutRepository.findById(scheduledWorkoutId)
                 .orElseThrow(() -> new ResourceNotFoundException("Scheduled workout", scheduledWorkoutId));
+        return markCompleted(workout, tss, intensityFactor, sessionId);
+    }
 
+    /**
+     * {@link #markCompleted(String, Integer, Double, String)} on a workout the caller just loaded
+     * (the full document: it is saved back whole).
+     */
+    public ScheduledWorkout markCompleted(ScheduledWorkout workout, Integer tss, Double intensityFactor,
+            String sessionId) {
         workout.setStatus(ScheduleStatus.COMPLETED);
         workout.setCompletedAt(LocalDateTime.now());
         if (tss != null)

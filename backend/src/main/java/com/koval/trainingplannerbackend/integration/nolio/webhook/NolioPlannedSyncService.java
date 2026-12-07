@@ -199,7 +199,8 @@ public class NolioPlannedSyncService {
     }
 
     private List<ScheduledWorkout> importedSchedules(User user, Training training) {
-        return scheduledWorkoutRepository.findByTrainingId(training.getId()).stream()
+        return scheduledWorkoutRepository.findByTrainingIdAndAthleteId(training.getId(), user.getId()).stream()
+                // Safety net: the query applies the same predicate.
                 .filter(w -> user.getId().equals(w.getAthleteId()))
                 .toList();
     }

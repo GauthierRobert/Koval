@@ -1,7 +1,7 @@
 package com.koval.trainingplannerbackend.club.feed;
 
 import com.koval.trainingplannerbackend.auth.User;
-import com.koval.trainingplannerbackend.auth.UserService;
+import com.koval.trainingplannerbackend.auth.UserRepository;
 import com.koval.trainingplannerbackend.club.feed.dto.EngagementInsightsResponse;
 import com.koval.trainingplannerbackend.club.feed.dto.EngagementInsightsResponse.MemberEngagement;
 import com.koval.trainingplannerbackend.club.membership.ClubAuthorizationService;
@@ -9,7 +9,9 @@ import com.koval.trainingplannerbackend.club.membership.ClubMemberStatus;
 import com.koval.trainingplannerbackend.club.membership.ClubMembership;
 import com.koval.trainingplannerbackend.club.membership.ClubMembershipRepository;
 import com.koval.trainingplannerbackend.training.history.CompletedSession;
-import com.koval.trainingplannerbackend.training.history.CompletedSessionRepository;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -35,19 +37,19 @@ public class ClubEngagementInsightsService {
     private final ClubAuthorizationService authorizationService;
     private final ClubMembershipRepository membershipRepository;
     private final ClubFeedEventRepository feedEventRepository;
-    private final CompletedSessionRepository completedSessionRepository;
-    private final UserService userService;
+    private final MongoTemplate mongoTemplate;
+    private final UserRepository userRepository;
 
     public ClubEngagementInsightsService(ClubAuthorizationService authorizationService,
                                          ClubMembershipRepository membershipRepository,
                                          ClubFeedEventRepository feedEventRepository,
-                                         CompletedSessionRepository completedSessionRepository,
-                                         UserService userService) {
+                                         MongoTemplate mongoTemplate,
+                                         UserRepository userRepository) {
         this.authorizationService = authorizationService;
         this.membershipRepository = membershipRepository;
         this.feedEventRepository = feedEventRepository;
-        this.completedSessionRepository = completedSessionRepository;
-        this.userService = userService;
+        this.mongoTemplate = mongoTemplate;
+        this.userRepository = userRepository;
     }
 
     public EngagementInsightsResponse getInsights(String userId, String clubId, int days) {
@@ -62,7 +64,7 @@ public class ClubEngagementInsightsService {
 
         List<String> memberIds = activeMembers.stream().map(ClubMembership::getUserId).toList();
         Map<String, User> userById = new HashMap<>();
-        for (User u : userService.findAllById(memberIds)) {
+        for (User u : userRepository.findDisplayInfoByIdIn(memberIds)) {
             userById.put(u.getId(), u);
         }
 
@@ -102,8 +104,12 @@ public class ClubEngagementInsightsService {
 
         // Sessions completed within window for these members.
         Map<String, Integer> sessionsByUser = new HashMap<>();
-        List<CompletedSession> recentSessions = completedSessionRepository.findByUserIdInAndCompletedAtBetween(
-                memberIds, cutoff, LocalDateTime.now());
+        // Only userId + completedAt are read: projected query instead of whole session documents
+        // (exclusive bounds, like the derived "Between" it replaces).
+        Query sessionQuery = Query.query(Criteria.where("userId").in(memberIds)
+                .and("completedAt").gt(cutoff).lt(LocalDateTime.now()));
+        sessionQuery.fields().include("userId", "completedAt");
+        List<CompletedSession> recentSessions = mongoTemplate.find(sessionQuery, CompletedSession.class);
         for (CompletedSession s : recentSessions) {
             sessionsByUser.merge(s.getUserId(), 1, Integer::sum);
             if (s.getCompletedAt() != null) {

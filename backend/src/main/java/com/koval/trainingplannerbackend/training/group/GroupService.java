@@ -141,7 +141,7 @@ public class GroupService {
      * Get all unique coach IDs for an athlete.
      */
     public List<String> getCoachIdsForAthlete(String athleteId) {
-        return groupRepository.findByAthleteIdsContaining(athleteId).stream()
+        return groupRepository.findCoachIdsByAthleteId(athleteId).stream()
                 .map(Group::getCoachId)
                 .distinct()
                 .toList();

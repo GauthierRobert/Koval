@@ -1,7 +1,7 @@
 package com.koval.trainingplannerbackend.club.feed;
 
 import com.koval.trainingplannerbackend.auth.User;
-import com.koval.trainingplannerbackend.auth.UserService;
+import com.koval.trainingplannerbackend.club.ClubUserDirectory;
 import com.koval.trainingplannerbackend.club.membership.ClubMemberStatus;
 import com.koval.trainingplannerbackend.club.membership.ClubMembership;
 import com.koval.trainingplannerbackend.club.membership.ClubMembershipRepository;
@@ -31,11 +31,11 @@ public class MentionResolver {
     public static final String CONTEXT_SPOTLIGHT = "SPOTLIGHT";
 
     private final ClubMembershipRepository membershipRepository;
-    private final UserService userService;
+    private final ClubUserDirectory userDirectory;
 
-    public MentionResolver(ClubMembershipRepository membershipRepository, UserService userService) {
+    public MentionResolver(ClubMembershipRepository membershipRepository, ClubUserDirectory userDirectory) {
         this.membershipRepository = membershipRepository;
-        this.userService = userService;
+        this.userDirectory = userDirectory;
     }
 
     public List<ClubFeedEvent.MentionRef> resolve(String clubId,
@@ -52,8 +52,9 @@ public class MentionResolver {
                 .toList();
         if (unique.isEmpty()) return List.of();
 
-        // Validate active membership in this club.
-        Set<String> activeMembers = membershipRepository.findByClubIdAndStatus(clubId, ClubMemberStatus.ACTIVE)
+        // Validate active membership in this club (only the mentioned users' memberships are loaded).
+        Set<String> activeMembers = membershipRepository
+                .findByClubIdAndStatusAndUserIdIn(clubId, ClubMemberStatus.ACTIVE, unique)
                 .stream()
                 .map(ClubMembership::getUserId)
                 .collect(Collectors.toSet());
@@ -61,7 +62,7 @@ public class MentionResolver {
         List<String> validIds = unique.stream().filter(activeMembers::contains).toList();
         if (validIds.isEmpty()) return List.of();
 
-        Map<String, String> nameById = userService.findAllById(validIds).stream()
+        Map<String, String> nameById = userDirectory.findDisplayInfo(validIds).stream()
                 .collect(Collectors.toMap(User::getId, u ->
                         u.getDisplayName() != null ? u.getDisplayName() : ""));
 

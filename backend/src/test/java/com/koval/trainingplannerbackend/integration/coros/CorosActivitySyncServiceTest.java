@@ -3,7 +3,9 @@ package com.koval.trainingplannerbackend.integration.coros;
 import com.koval.trainingplannerbackend.auth.User;
 import com.koval.trainingplannerbackend.auth.UserRepository;
 import com.koval.trainingplannerbackend.integration.activity.ActivityImporter;
+import com.koval.trainingplannerbackend.integration.activity.ActivityProvider;
 import com.koval.trainingplannerbackend.integration.activity.CrossProviderDeduplicationService;
+import com.koval.trainingplannerbackend.integration.activity.ImportedActivityLookup;
 import com.koval.trainingplannerbackend.integration.activity.SyncResult;
 import com.koval.trainingplannerbackend.training.history.CompletedSession;
 import com.koval.trainingplannerbackend.training.history.CompletedSessionRepository;
@@ -16,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Supplier;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -37,6 +40,7 @@ class CorosActivitySyncServiceTest {
     private SessionService sessionService;
     private FitFileStore fitFileStore;
     private UserRepository userRepository;
+    private ImportedActivityLookup importedActivityLookup;
     private CorosActivitySyncService service;
     private User user;
 
@@ -49,10 +53,11 @@ class CorosActivitySyncServiceTest {
         sessionService = mock(SessionService.class);
         fitFileStore = mock(FitFileStore.class);
         userRepository = mock(UserRepository.class);
+        importedActivityLookup = mock(ImportedActivityLookup.class);
         ActivityImporter importer = new ActivityImporter(new CrossProviderDeduplicationService(sessionRepository),
                 sessionService, fitFileStore, mock(SessionFitFileService.class));
         service = new CorosActivitySyncService(oauthService, apiClient, sessionRepository, sessionService,
-                importer, userRepository);
+                importer, userRepository, importedActivityLookup);
         user = new User();
         user.setId("u1");
         user.setCorosOpenId("open-1");
@@ -65,9 +70,8 @@ class CorosActivitySyncServiceTest {
 
     @Test
     void history_importsNewRecordsAndSkipsKnownOnes() {
-        CompletedSession known = new CompletedSession();
-        known.setCorosActivityId("L1");
-        when(sessionRepository.findCorosActivityIdsByUserId("u1")).thenReturn(List.of(known));
+        when(importedActivityLookup.find("u1", ActivityProvider.COROS, List.of("L1", "L2")))
+                .thenReturn(new ImportedActivityLookup.ImportedIds(Set.of("L1"), Set.of()));
         when(apiClient.listActivities(eq("at"), eq("open-1"), any(), any())).thenReturn(List.of(
                 Map.of("labelId", "L1", "mode", 8),
                 Map.of("labelId", "L2", "mode", 9, "startTime", 1_700_000_000, "totalTime", 3600,

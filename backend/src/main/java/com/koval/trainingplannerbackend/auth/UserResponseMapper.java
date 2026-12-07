@@ -48,8 +48,9 @@ public class UserResponseMapper {
         map.put("lthr", user.getLthr());
         map.put("restingHr", user.getRestingHr());
 
-        map.put("hasCoach", groupService.athleteHasCoach(user.getId()));
+        // One query: the athlete has a coach exactly when they belong to at least one group.
         List<Group> userGroups = groupService.getGroupsForAthlete(user.getId());
+        map.put("hasCoach", !userGroups.isEmpty());
         map.put("groups", userGroups.stream().map(Group::getName).toList());
 
         map.put("ctl", user.getCtl());

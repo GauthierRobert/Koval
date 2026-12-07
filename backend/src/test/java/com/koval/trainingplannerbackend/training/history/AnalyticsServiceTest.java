@@ -305,7 +305,7 @@ class AnalyticsServiceTest {
 
         @Test
         void emptyHistory_producesDecayOnlyPoints() {
-            when(sessionRepository.findLoadInputsByUserIdSince(eq("u1"), any())).thenReturn(List.of());
+            when(sessionRepository.findLoadInputsByUserIdBetween(eq("u1"), any(), any())).thenReturn(List.of());
 
             LocalDate from = LocalDate.of(2024, 1, 1);
             LocalDate to = LocalDate.of(2024, 1, 3);
@@ -326,7 +326,7 @@ class AnalyticsServiceTest {
             s.setTss(100.0);
             s.setCompletedAt(LocalDateTime.of(2024, 1, 1, 10, 0));
 
-            when(sessionRepository.findLoadInputsByUserIdSince(eq("u1"), any())).thenReturn(List.of(s));
+            when(sessionRepository.findLoadInputsByUserIdBetween(eq("u1"), any(), any())).thenReturn(List.of(s));
 
             LocalDate from = LocalDate.of(2024, 1, 1);
             LocalDate to = LocalDate.of(2024, 1, 2);
@@ -359,7 +359,7 @@ class AnalyticsServiceTest {
 
         @Test
         void swimmingSessions_includedInOverallPmc() {
-            when(sessionRepository.findLoadInputsByUserIdSince(eq("u1"), any())).thenReturn(triathlonDay());
+            when(sessionRepository.findLoadInputsByUserIdBetween(eq("u1"), any(), any())).thenReturn(triathlonDay());
 
             var pmc = service.generatePmc("u1", LocalDate.of(2024, 1, 1), LocalDate.of(2024, 1, 1));
 
@@ -369,7 +369,7 @@ class AnalyticsServiceTest {
 
         @Test
         void sportFilter_keepsOnlyThatSport() {
-            when(sessionRepository.findLoadInputsByUserIdSince(eq("u1"), any())).thenReturn(triathlonDay());
+            when(sessionRepository.findLoadInputsByUserIdBetween(eq("u1"), any(), any())).thenReturn(triathlonDay());
             LocalDate day = LocalDate.of(2024, 1, 1);
 
             assertEquals(80, service.generatePmc("u1", day, day, PmcSport.SWIMMING).get(0).dailyTss(), 0.001);
@@ -384,7 +384,7 @@ class AnalyticsServiceTest {
             CompletedSession s = session("CYCLING", 3600, 250, 0);
             s.setTss(100.0);
             s.setCompletedAt(LocalDateTime.of(2024, 1, 1, 10, 0));
-            when(sessionRepository.findLoadInputsByUserIdSince(eq("u1"), any())).thenReturn(List.of(s));
+            when(sessionRepository.findLoadInputsByUserIdBetween(eq("u1"), any(), any())).thenReturn(List.of(s));
             LocalDate day = LocalDate.of(2024, 1, 1);
             var planned = java.util.Map.of(day.plusDays(2), java.util.Map.of("RUNNING", 50.0));
 
@@ -406,7 +406,7 @@ class AnalyticsServiceTest {
             s.setTss(100.0);
             s.setCompletedAt(LocalDateTime.of(2024, 1, 1, 10, 0));
 
-            when(sessionRepository.findLoadInputsByUserIdSince(eq("u1"), any())).thenReturn(List.of(s));
+            when(sessionRepository.findLoadInputsByUserIdBetween(eq("u1"), any(), any())).thenReturn(List.of(s));
 
             var pmc = service.generatePmc("u1", LocalDate.of(2024, 1, 1), LocalDate.of(2024, 1, 5));
 

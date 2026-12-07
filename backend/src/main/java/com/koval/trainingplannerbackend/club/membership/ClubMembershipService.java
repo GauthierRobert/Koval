@@ -1,7 +1,7 @@
 package com.koval.trainingplannerbackend.club.membership;
 
 import com.koval.trainingplannerbackend.auth.User;
-import com.koval.trainingplannerbackend.auth.UserService;
+import com.koval.trainingplannerbackend.auth.UserRepository;
 import com.koval.trainingplannerbackend.chat.ChatMemberRole;
 import com.koval.trainingplannerbackend.chat.ChatMembershipService;
 import com.koval.trainingplannerbackend.chat.ChatRoom;
@@ -43,7 +43,7 @@ public class ClubMembershipService {
     private final ClubRepository clubRepository;
     private final ClubMembershipRepository membershipRepository;
     private final ClubGroupRepository clubGroupRepository;
-    private final UserService userService;
+    private final UserRepository userRepository;
     private final ClubAuthorizationService authorizationService;
     private final ClubActivityService activityService;
     private final ChatRoomService chatRoomService;
@@ -53,7 +53,7 @@ public class ClubMembershipService {
     public ClubMembershipService(ClubRepository clubRepository,
                                  ClubMembershipRepository membershipRepository,
                                  ClubGroupRepository clubGroupRepository,
-                                 UserService userService,
+                                 UserRepository userRepository,
                                  ClubAuthorizationService authorizationService,
                                  ClubActivityService activityService,
                                  ChatRoomService chatRoomService,
@@ -62,7 +62,7 @@ public class ClubMembershipService {
         this.clubRepository = clubRepository;
         this.membershipRepository = membershipRepository;
         this.clubGroupRepository = clubGroupRepository;
-        this.userService = userService;
+        this.userRepository = userRepository;
         this.authorizationService = authorizationService;
         this.activityService = activityService;
         this.chatRoomService = chatRoomService;
@@ -93,8 +93,7 @@ public class ClubMembershipService {
         if (club.getVisibility() == ClubVisibility.PUBLIC) {
             membership.setStatus(ClubMemberStatus.ACTIVE);
             membership.setJoinedAt(LocalDateTime.now());
-            club.setMemberCount(club.getMemberCount() + 1);
-            clubRepository.save(club);
+            clubRepository.incrementMemberCount(clubId);
             activityService.emitActivity(clubId, ClubActivityType.MEMBER_JOINED, userId, null, null);
             // Auto-join the club chat room on immediate activation.
             ChatRoom clubRoom = chatRoomService.getOrCreateClubRoom(clubId);
@@ -119,10 +118,7 @@ public class ClubMembershipService {
         }
 
         if (membership.getStatus() == ClubMemberStatus.ACTIVE) {
-            Club club = clubRepository.findById(clubId)
-                    .orElseThrow(() -> new ResourceNotFoundException("Club not found"));
-            club.setMemberCount(Math.max(0, club.getMemberCount() - 1));
-            clubRepository.save(club);
+            decrementMemberCount(clubId);
             activityService.emitActivity(clubId, ClubActivityType.MEMBER_LEFT, userId, null, null);
         }
         membershipRepository.delete(membership);
@@ -145,10 +141,9 @@ public class ClubMembershipService {
         target.setJoinedAt(LocalDateTime.now());
         membershipRepository.save(target);
 
-        Club club = clubRepository.findById(target.getClubId())
-                .orElseThrow(() -> new ResourceNotFoundException("Club not found"));
-        club.setMemberCount(club.getMemberCount() + 1);
-        clubRepository.save(club);
+        if (clubRepository.incrementMemberCount(target.getClubId()) == 0) {
+            throw new ResourceNotFoundException("Club not found");
+        }
         activityService.emitActivity(target.getClubId(), ClubActivityType.MEMBER_JOINED, target.getUserId(), null, null);
         // Add the newly approved member to the club chat room.
         ChatRoom clubRoom = chatRoomService.getOrCreateClubRoom(target.getClubId());
@@ -194,7 +189,7 @@ public class ClubMembershipService {
 
         // Batch user lookup (N+1 fix)
         List<String> userIds = memberships.stream().map(ClubMembership::getUserId).toList();
-        Map<String, User> userMap = userService.findAllById(userIds).stream()
+        Map<String, User> userMap = findDisplayInfo(userIds).stream()
                 .collect(Collectors.toMap(User::getId, u -> u));
 
         return memberships.stream().map(m -> {
@@ -209,13 +204,18 @@ public class ClubMembershipService {
         }).toList();
     }
 
+    /** Only displayName/alias/profilePicture are read: projected lookup. */
+    private List<User> findDisplayInfo(List<String> userIds) {
+        return userIds.isEmpty() ? List.of() : userRepository.findDisplayInfoByIdIn(userIds);
+    }
+
     public List<ClubMemberResponse> getPendingRequests(String adminId, String clubId) {
         authorizationService.requireAdminOrOwner(adminId, clubId);
         List<ClubMembership> pending = membershipRepository.findByClubIdAndStatus(clubId, ClubMemberStatus.PENDING);
 
         // Batch user lookup (N+1 fix)
         List<String> userIds = pending.stream().map(ClubMembership::getUserId).toList();
-        Map<String, User> userMap = userService.findAllById(userIds).stream()
+        Map<String, User> userMap = findDisplayInfo(userIds).stream()
                 .collect(Collectors.toMap(User::getId, u -> u));
 
         return pending.stream().map(m -> {
@@ -281,15 +281,22 @@ public class ClubMembershipService {
 
         String removedUserId = target.getUserId();
         if (target.getStatus() == ClubMemberStatus.ACTIVE) {
-            Club club = clubRepository.findById(clubId)
-                    .orElseThrow(() -> new ResourceNotFoundException("Club not found"));
-            club.setMemberCount(Math.max(0, club.getMemberCount() - 1));
-            clubRepository.save(club);
+            decrementMemberCount(clubId);
             activityService.emitActivity(clubId, ClubActivityType.MEMBER_LEFT, removedUserId, null, null);
         }
         membershipRepository.delete(target);
         revokeClubAccess(clubId, removedUserId);
         return removedUserId;
+    }
+
+    /**
+     * Atomic {@code memberCount - 1}, clamped at 0. Throws, like the read it replaces, when the club
+     * does not exist (only checked when nothing was decremented).
+     */
+    private void decrementMemberCount(String clubId) {
+        if (clubRepository.decrementMemberCount(clubId) == 0 && !clubRepository.existsById(clubId)) {
+            throw new ResourceNotFoundException("Club not found");
+        }
     }
 
     /**

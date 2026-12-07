@@ -1,7 +1,7 @@
 package com.koval.trainingplannerbackend.club.feed;
 
 import com.koval.trainingplannerbackend.auth.SecurityUtils;
-import com.koval.trainingplannerbackend.auth.UserService;
+import com.koval.trainingplannerbackend.club.ClubUserDirectory;
 import com.koval.trainingplannerbackend.club.feed.dto.AddCommentRequest;
 import com.koval.trainingplannerbackend.club.feed.dto.AttachPhotosRequest;
 import com.koval.trainingplannerbackend.club.feed.dto.ClubFeedEventResponse;
@@ -56,7 +56,7 @@ public class ClubFeedController {
     private final StravaKudosService kudosService;
     private final ClubAuthorizationService authorizationService;
     private final ClubMembershipRepository membershipRepository;
-    private final UserService userService;
+    private final ClubUserDirectory userDirectory;
 
     public ClubFeedController(ClubFeedService feedService,
                               ClubAnnouncementService announcementService,
@@ -69,7 +69,7 @@ public class ClubFeedController {
                               StravaKudosService kudosService,
                               ClubAuthorizationService authorizationService,
                               ClubMembershipRepository membershipRepository,
-                              UserService userService) {
+                              ClubUserDirectory userDirectory) {
         this.feedService = feedService;
         this.announcementService = announcementService;
         this.commentService = commentService;
@@ -81,7 +81,7 @@ public class ClubFeedController {
         this.kudosService = kudosService;
         this.authorizationService = authorizationService;
         this.membershipRepository = membershipRepository;
-        this.userService = userService;
+        this.userDirectory = userDirectory;
     }
 
     @GetMapping
@@ -258,7 +258,7 @@ public class ClubFeedController {
                 .collect(Collectors.toMap(ClubMembership::getUserId, m -> m, (a, b) -> a));
 
         String needle = q == null ? "" : q.trim().toLowerCase();
-        return ResponseEntity.ok(userService.findAllById(ids).stream()
+        return ResponseEntity.ok(userDirectory.findDisplayInfo(ids).stream()
                 .filter(u -> needle.isEmpty()
                         || (u.getDisplayName() != null && u.getDisplayName().toLowerCase().contains(needle)))
                 .sorted((a, b) -> safe(a.getDisplayName()).compareToIgnoreCase(safe(b.getDisplayName())))

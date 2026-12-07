@@ -5,6 +5,10 @@ import com.koval.trainingplannerbackend.training.history.CompletedSessionReposit
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -39,11 +43,14 @@ public class PowerCurveService {
 
     private final CompletedSessionRepository sessionRepository;
     private final SessionPowerCurveBackfill backfill;
+    private final MongoTemplate mongoTemplate;
 
     public PowerCurveService(CompletedSessionRepository sessionRepository,
-                             SessionPowerCurveBackfill backfill) {
+                             SessionPowerCurveBackfill backfill,
+                             MongoTemplate mongoTemplate) {
         this.sessionRepository = sessionRepository;
         this.backfill = backfill;
+        this.mongoTemplate = mongoTemplate;
     }
 
     /**
@@ -74,10 +81,35 @@ public class PowerCurveService {
     /** {@link #getBestPowerCurve} plus how many sessions are still pending. */
     public PowerCurveResult getBestPowerCurveWithStatus(String userId, LocalDate from, LocalDate to) {
         CurveScan scan = scan(userId, from, to);
+        return new PowerCurveResult(bestCurve(scan), scan.pending());
+    }
+
+    /** Best curves of two adjacent ranges, {@code [from, split]} and {@code [split + 1 day, to]}. */
+    public record SplitPowerCurves(Map<Integer, Double> first, Map<Integer, Double> second) {}
+
+    /**
+     * Same result as {@link #getBestPowerCurve} for {@code [from, split]} and for
+     * {@code [split + 1 day, to]} (each half's missing curves queued in its own
+     * {@link SessionPowerCurveBackfill#computeMissing} call, as two calls would), with one query.
+     */
+    public SplitPowerCurves getBestPowerCurves(String userId, LocalDate from, LocalDate split, LocalDate to) {
+        LocalDateTime boundary = split.plusDays(1).atStartOfDay();
+        List<CompletedSession> sessions = sessionRepository.findPowerCurveInputs(
+                userId, from.atStartOfDay(), to.plusDays(1).atStartOfDay());
+        List<CompletedSession> first = new ArrayList<>();
+        List<CompletedSession> second = new ArrayList<>();
+        for (CompletedSession s : sessions) {
+            if (s.getCompletedAt().isBefore(boundary)) first.add(s);
+            else second.add(s);
+        }
+        return new SplitPowerCurves(bestCurve(scan(first)), bestCurve(scan(second)));
+    }
+
+    private Map<Integer, Double> bestCurve(CurveScan scan) {
         Map<Integer, Double> bestCurve = initializeEmptyCurve();
         scan.curves().values().forEach(c -> mergeBestValues(bestCurve, c));
         bestCurve.entrySet().removeIf(e -> e.getValue() <= 0);
-        return new PowerCurveResult(bestCurve, scan.pending());
+        return bestCurve;
     }
 
     /**
@@ -88,25 +120,31 @@ public class PowerCurveService {
      * @param sessionId the completed session identifier
      * @param userId    the owning user identifier
      */
-    @Cacheable(value = "sessionPowerCurves", key = "#sessionId")
+    // The ownership check runs inside the method, so the caller is part of the cache key:
+    // keyed on the session alone, another user would be served the owner's cached curve.
+    @Cacheable(value = "sessionPowerCurves", key = "#sessionId + '_' + #userId")
     public Map<Integer, Double> getSessionPowerCurve(String sessionId, String userId) {
-        return sessionRepository.findByIdAndUserId(sessionId, userId)
-                .map(this::ensureSessionCurve)
-                .orElse(Map.of());
+        Query owned = Query.query(Criteria.where("_id").is(sessionId).and("userId").is(userId));
+        owned.fields().include("sportType", "powerCurve", "fitFileId", "fitGcsObject");
+        CompletedSession session = mongoTemplate.findOne(owned, CompletedSession.class);
+        return session == null ? Map.of() : ensureSessionCurve(session);
     }
 
     /**
-     * Force-recompute the curve for a session and clear its cache entry. Call this when
-     * the FIT file attached to a session changes (upload/replace).
+     * Force-recompute the curve for a session and clear its cache entries. Call this when
+     * the FIT file attached to a session changes (upload/replace). Entries are keyed per
+     * caller, so the whole cache is cleared (FIT changes are rare).
      */
-    @CacheEvict(value = "sessionPowerCurves", key = "#sessionId")
+    @CacheEvict(value = "sessionPowerCurves", allEntries = true)
     public void invalidateSessionPowerCurve(String sessionId) {
-        sessionRepository.findById(sessionId).ifPresent(s -> {
-            s.setPowerCurve(null);
-            s.setRideProfile(null);
-            sessionRepository.save(s);
+        // Partial update: clears the two FIT-derived fields without rewriting the document.
+        var result = mongoTemplate.updateFirst(
+                Query.query(Criteria.where("_id").is(sessionId)),
+                new Update().unset("powerCurve").unset("rideProfile"),
+                CompletedSession.class);
+        if (result.getMatchedCount() > 0) {
             backfill.computeMissing(List.of(sessionId));
-        });
+        }
     }
 
     /** All-time personal records (best average power by duration) for a user. */
@@ -169,8 +207,11 @@ public class PowerCurveService {
     }
 
     private CurveScan scan(String userId, LocalDate from, LocalDate to) {
-        List<CompletedSession> sessions = sessionRepository.findPowerCurveInputs(
-                userId, from.atStartOfDay(), to.plusDays(1).atStartOfDay());
+        return scan(sessionRepository.findPowerCurveInputs(
+                userId, from.atStartOfDay(), to.plusDays(1).atStartOfDay()));
+    }
+
+    private CurveScan scan(List<CompletedSession> sessions) {
         Map<String, Map<Integer, Double>> curves = new HashMap<>();
         List<String> missing = new ArrayList<>();
         for (CompletedSession s : sessions) {
@@ -282,7 +323,7 @@ public class PowerCurveService {
 
     // ── Private helpers ─────────────────────────────────────────────
 
-    static boolean isCycling(CompletedSession session) {
+    public static boolean isCycling(CompletedSession session) {
         // Treat null as cycling for backwards compatibility with legacy sessions where
         // sportType was not yet stored — every other sport is excluded explicitly.
         String sport = session.getSportType();

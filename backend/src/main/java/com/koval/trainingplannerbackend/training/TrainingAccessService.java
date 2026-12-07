@@ -9,6 +9,16 @@ import com.koval.trainingplannerbackend.training.received.ReceivedTrainingServic
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+import java.util.Objects;
+
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+
 /**
  * Verifies that a user has access to a training based on ownership, coach relationship, or club membership.
  */
@@ -72,8 +82,7 @@ public class TrainingAccessService {
         if (userId == null) throw new AccessDeniedException("You do not have access to this training");
         if (userId.equals(training.getCreatedBy())) return;
         if (athleteAccessService.isCoachOfAthlete(userId, training.getCreatedBy())) return;
-        if (training.getClubIds() != null &&
-                training.getClubIds().stream().anyMatch(cid -> isActiveClubMember(userId, cid))) return;
+        if (isActiveMemberOfAnyClub(userId, training.getClubIds())) return;
         if (receivedTrainingService.hasReceived(userId, training.getId())) return;
         throw new AccessDeniedException("You do not have access to this training");
     }
@@ -89,6 +98,31 @@ public class TrainingAccessService {
     }
 
     /**
+     * {@link #canRead} for several trainings: the ids of those {@code userId} may read. Same rule,
+     * with the coach check made once per creator and the club check once per club.
+     */
+    public Set<String> canReadAll(String userId, Collection<? extends Training> trainings) {
+        Set<String> readable = new HashSet<>();
+        if (userId == null) return readable;
+        Map<String, Boolean> coachOfCreator = new HashMap<>();
+        Map<String, Boolean> activeInClub = new HashMap<>();
+        for (Training training : trainings) {
+            if (canRead(userId, training, coachOfCreator, activeInClub)) readable.add(training.getId());
+        }
+        return readable;
+    }
+
+    private boolean canRead(String userId, Training training, Map<String, Boolean> coachOfCreator,
+                            Map<String, Boolean> activeInClub) {
+        if (userId.equals(training.getCreatedBy())) return true;
+        if (coachOfCreator.computeIfAbsent(training.getCreatedBy(),
+                creator -> athleteAccessService.isCoachOfAthlete(userId, creator))) return true;
+        if (training.getClubIds() != null && training.getClubIds().stream().anyMatch(cid ->
+                activeInClub.computeIfAbsent(cid, id -> isActiveMemberOfAnyClub(userId, Collections.singletonList(id))))) return true;
+        return receivedTrainingService.hasReceived(userId, training.getId());
+    }
+
+    /**
      * Verifies that the given user may modify or delete the training. Unlike {@link #verifyAccess},
      * club membership or having received the training is NOT enough: only the creator or a coach of
      * the creator may mutate the shared document.
@@ -101,10 +135,11 @@ public class TrainingAccessService {
         throw new AccessDeniedException("You do not have permission to modify this training");
     }
 
-    private boolean isActiveClubMember(String userId, String clubId) {
-        if (clubId == null) return false;
-        return membershipRepository.findByClubIdAndUserId(clubId, userId)
-                .map(m -> m.getStatus() == ClubMemberStatus.ACTIVE)
-                .orElse(false);
+    /** One query for all the training's clubs instead of one per club. */
+    private boolean isActiveMemberOfAnyClub(String userId, List<String> clubIds) {
+        if (clubIds == null) return false;
+        List<String> ids = clubIds.stream().filter(Objects::nonNull).toList();
+        return !ids.isEmpty()
+                && membershipRepository.existsByClubIdInAndUserIdAndStatus(ids, userId, ClubMemberStatus.ACTIVE);
     }
 }

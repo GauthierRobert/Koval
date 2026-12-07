@@ -248,72 +248,31 @@ public class StravaApiClient {
     }
 
     /**
-     * Fetch per-second streams for a single activity.
-     * Returns a map keyed by stream type (time, watts, heartrate, cadence, velocity_smooth,
-     * distance, altitude). The {@code latlng} stream — Strava returns it as a list of
-     * {@code [lat, lng]} pairs — is split into two parallel scalar streams keyed "lat" and
-     * "lng" so it flows through the same {@code Number}-typed pipeline as the rest.
-     * Each value is a List of Numbers.
+     * Fetch per-second streams for a single activity (time, watts, heartrate, cadence,
+     * velocity_smooth, distance, altitude, latlng), read straight from the response into primitive
+     * arrays (see {@link StravaStreams}; the {@code latlng} pairs become the parallel "lat"/"lng"
+     * streams, with {@code NaN} for a missing pair). Returns {@link StravaStreams#empty()} when the
+     * request or the response fails.
      */
-    @SuppressWarnings("unchecked")
-    public Map<String, List<? extends Number>> fetchStreams(User user, String activityId) {
+    public StravaStreams fetchStreams(User user, String activityId) {
         String token = ensureValidToken(user);
         String url = "https://www.strava.com/api/v3/activities/" + activityId
                 + "/streams?keys=time,watts,heartrate,cadence,velocity_smooth,distance,altitude,latlng&key_by_type=true";
 
-        HttpHeaders headers = new HttpHeaders();
-        headers.setBearerAuth(token);
-
         try {
-            ResponseEntity<Map> response = restTemplate.exchange(
-                    url, HttpMethod.GET, new HttpEntity<>(headers), Map.class);
-
-            Map<String, Object> body = response.getBody();
-            if (body == null) return Map.of();
-
-            // Strava returns { "time": { "data": [...] }, "watts": { "data": [...] }, ... }
-            Map<String, List<? extends Number>> result = new java.util.HashMap<>();
-            for (Map.Entry<String, Object> entry : body.entrySet()) {
-                if (entry.getValue() instanceof Map<?, ?> streamObj) {
-                    Object data = ((Map<String, Object>) streamObj).get("data");
-                    if (data instanceof List<?> list) {
-                        if ("latlng".equals(entry.getKey())) {
-                            addLatLngStreams(result, list);
-                        } else {
-                            result.put(entry.getKey(), (List<? extends Number>) list);
-                        }
-                    }
-                }
-            }
-            return result;
+            StravaStreams streams = restTemplate.execute(url, HttpMethod.GET,
+                    request -> {
+                        request.getHeaders().setBearerAuth(token);
+                        request.getHeaders().setAccept(List.of(MediaType.APPLICATION_JSON,
+                                new MediaType("application", "*+json")));
+                    },
+                    response -> StravaStreams.parse(response.getBody()));
+            return streams != null ? streams : StravaStreams.empty();
         } catch (HttpClientErrorException.TooManyRequests e) {
             throw new RateLimitException("Strava API rate limit exceeded");
         } catch (RestClientException e) {
             log.warn("Failed to fetch streams for activity {}: {}", activityId, e.getMessage());
-            return Map.of();
+            return StravaStreams.empty();
         }
-    }
-
-    /**
-     * Split Strava's {@code latlng} stream (a list of {@code [lat, lng]} pairs) into two
-     * index-aligned scalar streams "lat" and "lng". Samples that are missing or malformed
-     * become {@code null} so the lists stay aligned with the other per-second streams;
-     * {@link FitFileBuilder} encodes those as the FIT "invalid" sentinel.
-     */
-    private void addLatLngStreams(Map<String, List<? extends Number>> result, List<?> pairs) {
-        List<Double> lat = new ArrayList<>(pairs.size());
-        List<Double> lng = new ArrayList<>(pairs.size());
-        for (Object pair : pairs) {
-            if (pair instanceof List<?> p && p.size() == 2
-                    && p.get(0) instanceof Number latVal && p.get(1) instanceof Number lngVal) {
-                lat.add(latVal.doubleValue());
-                lng.add(lngVal.doubleValue());
-            } else {
-                lat.add(null);
-                lng.add(null);
-            }
-        }
-        result.put("lat", lat);
-        result.put("lng", lng);
     }
 }

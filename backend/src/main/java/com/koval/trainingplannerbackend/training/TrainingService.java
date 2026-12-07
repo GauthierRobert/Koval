@@ -91,7 +91,11 @@ public class TrainingService {
      * id, a "(copy)" suffix on the title, and is detached from any club assignments.
      */
     public Training duplicateTraining(String trainingId, String userId) {
-        Training source = getTrainingById(trainingId);
+        return duplicateTraining(getTrainingById(trainingId), userId);
+    }
+
+    /** {@link #duplicateTraining(String, String)} for a training the caller already loaded. */
+    public Training duplicateTraining(Training source, String userId) {
         Training copy;
         try {
             // JSON round-trip handles polymorphism (CyclingTraining, RunningTraining, etc.)
@@ -150,7 +154,14 @@ public class TrainingService {
     public Training updateTraining(String trainingId, Training updates, String callerId) {
         Training training = trainingRepository.findById(trainingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Training", trainingId));
+        return updateTraining(training, updates, callerId);
+    }
 
+    /**
+     * {@link #updateTraining(String, Training, String)} for a training the caller already loaded
+     * (e.g. for its write-access check); {@code training} is modified and saved.
+     */
+    public Training updateTraining(Training training, Training updates, String callerId) {
         String actorId = callerId != null ? callerId : training.getCreatedBy();
         validateSharingTargets(training,
                 ofNullable(updates.getClubIds()).orElse(training.getClubIds()),
@@ -210,9 +221,18 @@ public class TrainingService {
         List<String> currentGroupIds = existing != null ? ofNullable(existing.getGroupIds()).orElse(List.of()) : List.of();
 
         List<String> addedClubIds = newIds(clubIds, currentClubIds);
-        for (String clubId : addedClubIds) {
-            if (!isActiveClubMember(userId, clubId)) {
-                throw new ForbiddenOperationException("You are not an active member of club " + clubId);
+        if (!addedClubIds.isEmpty()) {
+            // One query for every added club; the first one (in request order) without an ACTIVE
+            // membership is reported, as before.
+            Set<String> activeClubIds = userId == null ? Set.of()
+                    : membershipRepository.findByUserIdAndClubIdInAndStatus(userId, addedClubIds,
+                            ClubMemberStatus.ACTIVE).stream()
+                    .map(ClubMembership::getClubId)
+                    .collect(Collectors.toSet());
+            for (String clubId : addedClubIds) {
+                if (!activeClubIds.contains(clubId)) {
+                    throw new ForbiddenOperationException("You are not an active member of club " + clubId);
+                }
             }
         }
 
@@ -294,6 +314,11 @@ public class TrainingService {
     public Training toggleFavorite(String trainingId) {
         Training training = trainingRepository.findById(trainingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Training", trainingId));
+        return toggleFavorite(training);
+    }
+
+    /** {@link #toggleFavorite(String)} for a training the caller already loaded. */
+    public Training toggleFavorite(Training training) {
         training.setFavorite(!Boolean.TRUE.equals(training.getFavorite()));
         return trainingRepository.save(training);
     }
@@ -305,6 +330,11 @@ public class TrainingService {
     public Training setTags(String trainingId, List<String> tags) {
         Training training = trainingRepository.findById(trainingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Training", trainingId));
+        return setTags(training, tags);
+    }
+
+    /** {@link #setTags(String, List)} for a training the caller already loaded. */
+    public Training setTags(Training training, List<String> tags) {
         training.setTags(normalizeTags(tags));
         return trainingRepository.save(training);
     }
@@ -315,11 +345,15 @@ public class TrainingService {
     public void deleteTraining(String trainingId) {
         Training training = trainingRepository.findById(trainingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Training", trainingId));
+        deleteTraining(training);
+    }
 
+    /** {@link #deleteTraining(String)} for a training the caller already loaded. */
+    public void deleteTraining(Training training) {
         String nolioWorkoutId = training.getNolioWorkoutId();
         String ownerId = training.getCreatedBy();
 
-        trainingRepository.deleteById(trainingId);
+        trainingRepository.deleteById(training.getId());
 
         if (nolioWorkoutId != null && ownerId != null) {
             userService.findById(ownerId).ifPresent(owner ->

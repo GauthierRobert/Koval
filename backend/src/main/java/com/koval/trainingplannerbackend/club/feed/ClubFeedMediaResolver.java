@@ -41,6 +41,12 @@ public class ClubFeedMediaResolver {
                 e.getAnnouncementAttachments().forEach(a -> mediaIds.add(a.mediaId()));
             }
         }
+        return resolverForIds(mediaIds);
+    }
+
+    /** Resolver for a known set of media ids: one query for all of them. */
+    public Function<String, MediaResponse> resolverForIds(Collection<String> ids) {
+        Set<String> mediaIds = new HashSet<>(ids);
         mediaIds.remove(null);
         Map<String, Media> byId = mediaService.findAllById(mediaIds);
         Map<String, MediaResponse> resolved = new HashMap<>();

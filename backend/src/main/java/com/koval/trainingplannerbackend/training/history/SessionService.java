@@ -112,7 +112,7 @@ public class SessionService {
                         userId, session.getCompletedAt(), session.getTotalDurationSeconds())) {
             throw new ValidationException("This activity is already in your history", "SESSION_DUPLICATE");
         }
-        return saveSession(session, userId, true);
+        return saveSession(session, userId, true, existing);
     }
 
     /**
@@ -153,7 +153,13 @@ public class SessionService {
      * so the athlete is not pushed one notification per imported activity.
      */
     public CompletedSession saveSession(CompletedSession session, String userId, boolean notifyUser) {
-        guardForeignReferences(session, userId);
+        return saveSession(session, userId, notifyUser, null);
+    }
+
+    /** {@code existing}: the stored document of {@code session}'s id when the caller already loaded it. */
+    private CompletedSession saveSession(CompletedSession session, String userId, boolean notifyUser,
+                                         CompletedSession existing) {
+        guardForeignReferences(session, userId, existing);
         prepareSession(session, userId);
         deleteSyntheticIfLinked(session);
 
@@ -375,7 +381,8 @@ public class SessionService {
     }
 
     public Page<CompletedSession> listSessions(String userId, Pageable pageable) {
-        return repository.findByUserIdOrderByCompletedAtDesc(userId, pageable);
+        // Without the @JsonIgnore ride/run profiles; the page is only serialized, never saved.
+        return repository.findListPageByUserId(userId, pageable);
     }
 
     /**
@@ -390,7 +397,8 @@ public class SessionService {
      * List completed sessions for a user within a date range, suitable for calendar views.
      */
     public List<CompletedSession> listForCalendar(String userId, LocalDate start, LocalDate end) {
-        return repository.findByUserIdAndCompletedAtBetween(
+        // Without the @JsonIgnore ride/run profiles; the list is only serialized, never saved.
+        return repository.findListByUserIdAndCompletedAtBetween(
                 userId, start.atStartOfDay(), end.atTime(23, 59, 59));
     }
 
@@ -489,10 +497,12 @@ public class SessionService {
      * Reject client-supplied ids that point at another user's data: an existing session id owned by
      * someone else (save would otherwise overwrite it) or a scheduled workout that is not the caller's.
      */
-    private void guardForeignReferences(CompletedSession session, String userId) {
+    private void guardForeignReferences(CompletedSession session, String userId, CompletedSession loaded) {
         if (session.getId() != null) {
-            repository.findById(session.getId())
-                    .filter(existing -> !userId.equals(existing.getUserId()))
+            Optional<CompletedSession> stored = loaded != null && session.getId().equals(loaded.getId())
+                    ? Optional.of(loaded)
+                    : repository.findById(session.getId());
+            stored.filter(existing -> !userId.equals(existing.getUserId()))
                     .ifPresent(existing -> {
                         throw new ForbiddenOperationException("Not authorized to modify this session");
                     });

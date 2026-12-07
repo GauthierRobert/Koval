@@ -128,8 +128,12 @@ public class PlanAnalyticsService {
 
     /** Progress of one athlete on the plan, or of every athlete when {@code athleteId} is null. */
     public PlanProgress getProgress(String planId, String athleteId) {
-        TrainingPlan plan = requirePlan(planId);
-        return computeProgress(plan, loadWorkouts(planId, athleteId));
+        return getProgress(requirePlan(planId), athleteId);
+    }
+
+    /** {@link #getProgress(String, String)} on a plan the caller already loaded. */
+    public PlanProgress getProgress(TrainingPlan plan, String athleteId) {
+        return computeProgress(plan, loadWorkouts(plan.getId(), athleteId));
     }
 
     /** Analytics over every athlete of the plan (MCP / AI tools). */
@@ -142,8 +146,12 @@ public class PlanAnalyticsService {
      * comparison and overall adherence, for one athlete or (null) every athlete of the plan.
      */
     public PlanAnalytics getAnalytics(String planId, String athleteId) {
-        TrainingPlan plan = requirePlan(planId);
-        return computeAnalytics(plan, loadWorkouts(planId, athleteId), athleteId);
+        return getAnalytics(requirePlan(planId), athleteId);
+    }
+
+    /** {@link #getAnalytics(String, String)} on a plan the caller already loaded. */
+    public PlanAnalytics getAnalytics(TrainingPlan plan, String athleteId) {
+        return computeAnalytics(plan, loadWorkouts(plan.getId(), athleteId), athleteId);
     }
 
     /**
@@ -156,7 +164,11 @@ public class PlanAnalyticsService {
      * @throws ValidationException when the requested athlete does not follow the plan
      */
     public String resolveScope(String planId, String callerId, String requestedAthleteId) {
-        TrainingPlan plan = requirePlan(planId);
+        return resolveScope(requirePlan(planId), callerId, requestedAthleteId);
+    }
+
+    /** {@link #resolveScope(String, String, String)} on a plan the caller already loaded. */
+    public String resolveScope(TrainingPlan plan, String callerId, String requestedAthleteId) {
         boolean owner = callerId.equals(plan.getCreatedBy());
         if (!owner) return callerId;
         if (requestedAthleteId != null && !requestedAthleteId.isBlank()) {

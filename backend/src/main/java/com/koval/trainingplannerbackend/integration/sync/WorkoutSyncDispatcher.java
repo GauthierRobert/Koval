@@ -78,10 +78,13 @@ public class WorkoutSyncDispatcher {
     @EventListener
     @Async
     public void onCancelled(WorkoutSyncCancelledEvent event) {
+        // Most cancelled workouts were never pushed: look at the records before loading the user.
+        List<WorkoutSyncRecord> records = recordRepository
+                .findByAthleteIdAndSourceTypeAndSourceId(event.athleteId(), event.sourceType(), event.sourceId());
+        if (records.isEmpty()) return;
         User athlete = userRepository.findById(event.athleteId()).orElse(null);
         if (athlete == null) return;
-        for (WorkoutSyncRecord record : recordRepository
-                .findByAthleteIdAndSourceTypeAndSourceId(event.athleteId(), event.sourceType(), event.sourceId())) {
+        for (WorkoutSyncRecord record : records) {
             if (record.getStatus() == WorkoutSyncStatus.DELETED) continue;
             providerById(record.getProviderId()).ifPresent(provider -> executor.delete(provider, athlete, record));
         }
@@ -92,7 +95,8 @@ public class WorkoutSyncDispatcher {
     @Async
     public void onTrainingChanged(TrainingContentChangedEvent event) {
         LocalDate today = LocalDate.now();
-        for (ScheduledWorkout workout : scheduledWorkoutRepository.findByTrainingId(event.trainingId())) {
+        for (ScheduledWorkout workout : scheduledWorkoutRepository.findUpcomingPendingByTrainingId(event.trainingId(), today)) {
+            // Safety net: the query applies the same predicate.
             if (!isUpcomingPending(workout, today)) continue;
             boolean pushed = recordRepository.findByAthleteIdAndSourceTypeAndSourceId(workout.getAthleteId(),
                             WorkoutSyncSourceType.SCHEDULED_WORKOUT, workout.getId()).stream()
@@ -140,6 +144,8 @@ public class WorkoutSyncDispatcher {
     private void handleUpsert(WorkoutSyncEvent event) {
         User athlete = userRepository.findById(event.athleteId()).orElse(null);
         if (athlete == null) return;
+        // Resolving reads the workout and its training: skip it when nothing would be pushed.
+        if (providers.stream().noneMatch(provider -> provider.isEnabled(athlete))) return;
 
         Optional<WorkoutSyncPayload> payload = resolver.resolve(event.athleteId(), event.sourceType(), event.sourceId());
         if (payload.isEmpty()) {

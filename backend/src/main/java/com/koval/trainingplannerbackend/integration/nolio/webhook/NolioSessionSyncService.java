@@ -65,7 +65,7 @@ public class NolioSessionSyncService {
             sessionRepository.save(session);
             log.info("Refreshed session {} from Nolio training {}", session.getId(), mapped.getNolioActivityId());
         } else {
-            ingestService.ingest(user, mapped);
+            ingestService.ingestNotStored(user, mapped);
         }
     }
 

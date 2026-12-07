@@ -9,13 +9,16 @@ import org.springframework.context.annotation.ImportRuntimeHints;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
 import java.io.ByteArrayInputStream;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.List;
 
 @Configuration
@@ -84,7 +87,8 @@ public class FirebaseConfig {
     }
 
     public boolean isAvailable() {
-        ensureInitialized();
+        // Lock-free once initialized: only the first calls contend on ensureInitialized().
+        if (available == null) ensureInitialized();
         return available;
     }
 
@@ -93,15 +97,23 @@ public class FirebaseConfig {
     }
 
     public String getAccessToken() throws IOException {
-        ensureInitialized();
+        if (available == null) ensureInitialized();
         credentials.refreshIfExpired();
         return credentials.getAccessToken().getTokenValue();
     }
 
     @Bean
     public RestClient fcmRestClient() {
+        // Same JDK HttpClient-based factory RestClient picks by default, with timeouts so a hung
+        // FCM connection cannot hold a send thread forever.
+        HttpClient httpClient = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(10))
+                .build();
+        JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
+        requestFactory.setReadTimeout(Duration.ofSeconds(30));
         return RestClient.builder()
                 .baseUrl("https://fcm.googleapis.com")
+                .requestFactory(requestFactory)
                 .build();
     }
 }

@@ -25,6 +25,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -124,6 +125,57 @@ class MediaStorageServiceTest {
         when(storage.delete(BlobId.of(BUCKET, "a.png"))).thenReturn(true);
 
         assertThat(service.deleteObject("a.png")).isTrue();
+    }
+
+    @Test
+    void deleteObjects_deletesInOneBatchAndRetriesOnlyTheObjectsNotDeleted() {
+        BlobId a = BlobId.of(BUCKET, "a.png");
+        BlobId b = BlobId.of(BUCKET, "b.png");
+        BlobId c = BlobId.of(BUCKET, "c.png");
+        when(storage.delete(List.of(a, b, c))).thenReturn(List.of(true, false, true));
+        when(storage.delete(b)).thenReturn(false);
+
+        service.deleteObjects(List.of("a.png", "b.png", "c.png"));
+
+        verify(storage).delete(b);
+        verify(storage, never()).delete(a);
+        verify(storage, never()).delete(c);
+    }
+
+    @Test
+    void deleteObjects_givenBatchUnsupported_deletesOneByOne() {
+        when(storage.delete(org.mockito.ArgumentMatchers.<Iterable<BlobId>>any()))
+                .thenThrow(new RuntimeException("batch not supported"));
+        when(storage.delete(BlobId.of(BUCKET, "a.png"))).thenReturn(true);
+        when(storage.delete(BlobId.of(BUCKET, "b.png"))).thenThrow(new RuntimeException("boom"));
+
+        service.deleteObjects(List.of("a.png", "b.png"));
+
+        verify(storage).delete(BlobId.of(BUCKET, "a.png"));
+        verify(storage).delete(BlobId.of(BUCKET, "b.png"));
+    }
+
+    @Test
+    void deleteObjects_splitsIntoBatchesOfAHundred() {
+        List<String> names = java.util.stream.IntStream.range(0, 150).mapToObj(i -> "o" + i).toList();
+        when(storage.delete(org.mockito.ArgumentMatchers.<Iterable<BlobId>>any())).thenAnswer(inv -> {
+            List<Boolean> ok = new java.util.ArrayList<>();
+            inv.<Iterable<BlobId>>getArgument(0).forEach(id -> ok.add(true));
+            return ok;
+        });
+
+        service.deleteObjects(names);
+
+        verify(storage, org.mockito.Mockito.times(2)).delete(org.mockito.ArgumentMatchers.<Iterable<BlobId>>any());
+        verify(storage, never()).delete(any(BlobId.class));
+    }
+
+    @Test
+    void deleteObjects_givenStorageNotConfigured_throws() {
+        when(storageProvider.getIfAvailable()).thenReturn(null);
+
+        assertThatThrownBy(() -> service.deleteObjects(List.of("a.png")))
+                .isInstanceOf(IllegalStateException.class);
     }
 
     @Test

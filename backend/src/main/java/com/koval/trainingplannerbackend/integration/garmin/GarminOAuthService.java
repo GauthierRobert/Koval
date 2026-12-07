@@ -82,7 +82,7 @@ public class GarminOAuthService {
      * flow have no refresh token and must reconnect.
      */
     public static boolean isConnected(User user) {
-        return user.getGarminUserId() != null && user.getGarminRefreshToken() != null;
+        return user.getGarminUserId() != null && user.hasGarminRefreshToken();
     }
 
     /** URL the user's browser visits to authorize Koval. {@code state} must be the signed state. */

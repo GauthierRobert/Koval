@@ -29,6 +29,15 @@ public interface ScheduledWorkoutRepository extends MongoRepository<ScheduledWor
 
     List<ScheduledWorkout> findByTrainingId(String trainingId);
 
+    /**
+     * Workouts of a training scheduled on or after {@code from} and still pending (status PENDING
+     * or not set): the upcoming ones a training edit must refresh.
+     */
+    @Query("{ 'trainingId': ?0, 'scheduledDate': { $gte: ?1 }, $or: [ { 'status': null }, { 'status': 'PENDING' } ] }")
+    List<ScheduledWorkout> findUpcomingPendingByTrainingId(String trainingId, LocalDate from);
+
+    List<ScheduledWorkout> findByTrainingIdAndAthleteId(String trainingId, String athleteId);
+
     List<ScheduledWorkout> findByAthleteIdAndScheduledDate(String athleteId, LocalDate date);
 
     List<ScheduledWorkout> findByPlanId(String planId);
@@ -42,4 +51,18 @@ public interface ScheduledWorkoutRepository extends MongoRepository<ScheduledWor
             Collection<String> athleteIds, LocalDate start, LocalDate end);
 
     List<ScheduledWorkout> findByScheduledDateAndStatus(LocalDate scheduledDate, ScheduleStatus status);
+
+    // Plan schedule cleanup: only the id and athlete of the matching workouts are needed
+    // (to delete them and publish one cancellation per athlete). Never save these.
+
+    @Query(fields = "{ 'athleteId': 1 }")
+    List<ScheduledWorkout> findIdsByPlanIdAndStatus(String planId, ScheduleStatus status);
+
+    @Query(fields = "{ 'athleteId': 1 }")
+    List<ScheduledWorkout> findIdsByPlanIdAndStatusAndScheduledDateGreaterThanEqual(
+            String planId, ScheduleStatus status, LocalDate from);
+
+    @Query(fields = "{ 'athleteId': 1 }")
+    List<ScheduledWorkout> findIdsByPlanIdAndStatusAndScheduledDateGreaterThan(
+            String planId, ScheduleStatus status, LocalDate after);
 }

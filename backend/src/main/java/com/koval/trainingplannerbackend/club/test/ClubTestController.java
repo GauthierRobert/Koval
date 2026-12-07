@@ -3,6 +3,7 @@ package com.koval.trainingplannerbackend.club.test;
 import com.koval.trainingplannerbackend.auth.SecurityUtils;
 import com.koval.trainingplannerbackend.auth.User;
 import com.koval.trainingplannerbackend.auth.UserService;
+import com.koval.trainingplannerbackend.club.ClubUserDirectory;
 import com.koval.trainingplannerbackend.club.membership.ClubAuthorizationService;
 import com.koval.trainingplannerbackend.club.test.dto.ApplyReferencesRequest;
 import com.koval.trainingplannerbackend.club.test.dto.ClubTestDetailResponse;
@@ -39,6 +40,8 @@ public class ClubTestController {
     private final ClubTestResultService resultService;
     private final TestPresetCatalog presetCatalog;
     private final UserService userService;
+    private final ClubUserDirectory userDirectory;
+    private final ClubTestCountQueries countQueries;
     private final ClubAuthorizationService clubAuth;
 
     public ClubTestController(ClubTestService testService,
@@ -46,12 +49,16 @@ public class ClubTestController {
                                ClubTestResultService resultService,
                                TestPresetCatalog presetCatalog,
                                UserService userService,
+                               ClubUserDirectory userDirectory,
+                               ClubTestCountQueries countQueries,
                                ClubAuthorizationService clubAuth) {
         this.testService = testService;
         this.iterationService = iterationService;
         this.resultService = resultService;
         this.presetCatalog = presetCatalog;
         this.userService = userService;
+        this.userDirectory = userDirectory;
+        this.countQueries = countQueries;
         this.clubAuth = clubAuth;
     }
 
@@ -74,12 +81,26 @@ public class ClubTestController {
                                                                 @RequestParam(defaultValue = "false") boolean includeArchived) {
         String userId = SecurityUtils.getCurrentUserId();
         List<ClubTest> tests = testService.listForClub(userId, clubId, includeArchived);
+        // Batched: one count query and one open-iteration query for the whole list.
+        Map<String, Long> iterationCounts = countQueries.iterationCountsByTest(
+                tests.stream().map(ClubTest::getId).toList());
+        Map<String, List<ClubTestIteration>> openByTest = countQueries.openIterationsByTest(
+                tests.stream().filter(t -> t.getCurrentIterationId() != null).map(ClubTest::getId).toList());
         return ResponseEntity.ok(tests.stream().map(t -> {
-            long iterations = iterationService.countForTest(t.getId());
+            long iterations = iterationCounts.getOrDefault(t.getId(), 0L);
             String currentLabel = t.getCurrentIterationId() == null ? null
-                    : iterationService.findOpenForTest(t.getId()).map(ClubTestIteration::getLabel).orElse(null);
+                    : openIterationLabel(t.getId(), openByTest.getOrDefault(t.getId(), List.of()));
             return ClubTestMapper.toSummary(t, iterations, currentLabel);
         }).toList());
+    }
+
+    /** Label of the test's single OPEN iteration (null when none). */
+    private String openIterationLabel(String testId, List<ClubTestIteration> open) {
+        if (open.size() > 1) {
+            // Inconsistent data: keep the single-result lookup's behaviour (it rejects several matches).
+            return iterationService.findOpenForTest(testId).map(ClubTestIteration::getLabel).orElse(null);
+        }
+        return open.isEmpty() ? null : open.getFirst().getLabel();
     }
 
     @GetMapping("/{testId}")
@@ -113,8 +134,10 @@ public class ClubTestController {
                                                                            @PathVariable String testId) {
         String userId = SecurityUtils.getCurrentUserId();
         List<ClubTestIteration> iterations = iterationService.listForTest(userId, clubId, testId);
+        Map<String, Long> resultCounts = countQueries.resultCountsByIteration(
+                iterations.stream().map(ClubTestIteration::getId).toList());
         return ResponseEntity.ok(iterations.stream()
-                .map(it -> ClubTestMapper.toDto(it, resultService.countForIteration(it.getId())))
+                .map(it -> ClubTestMapper.toDto(it, resultCounts.getOrDefault(it.getId(), 0L)))
                 .toList());
     }
 
@@ -181,7 +204,7 @@ public class ClubTestController {
         if (results.isEmpty()) return List.of();
         List<String> athleteIds = results.stream().map(ClubTestResult::getAthleteId).distinct().toList();
         Map<String, User> usersById = new HashMap<>();
-        for (User u : userService.findAllById(athleteIds)) usersById.put(u.getId(), u);
+        for (User u : userDirectory.findDisplayInfo(athleteIds)) usersById.put(u.getId(), u);
         return results.stream()
                 .map(r -> ClubTestMapper.toDto(r, usersById.get(r.getAthleteId())))
                 .toList();

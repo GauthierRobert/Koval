@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockHttpServletRequest;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -17,7 +18,6 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 class GarminWebhookControllerTest {
@@ -38,11 +38,12 @@ class GarminWebhookControllerTest {
     void validToken_storesOneEventPerFeedEntry() {
         assertThat(controller("tok").receive("tok", BODY, request).getStatusCode()).isEqualTo(HttpStatus.OK);
 
-        ArgumentCaptor<InboundWebhookStore.Event> events = ArgumentCaptor.forClass(InboundWebhookStore.Event.class);
-        verify(store, times(2)).accept(events.capture());
-        assertThat(events.getAllValues()).extracting(InboundWebhookStore.Event::eventType)
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<InboundWebhookStore.Event>> events = ArgumentCaptor.forClass(List.class);
+        verify(store).acceptAll(events.capture());
+        assertThat(events.getValue()).extracting(InboundWebhookStore.Event::eventType)
                 .containsExactly("activities", "activityFiles");
-        assertThat(events.getAllValues()).allMatch(e -> GarminWebhookHandler.PROVIDER.equals(e.provider()));
+        assertThat(events.getValue()).allMatch(e -> GarminWebhookHandler.PROVIDER.equals(e.provider()));
     }
 
     @Test
@@ -50,12 +51,13 @@ class GarminWebhookControllerTest {
         assertThat(controller("tok").receive("nope", BODY, request).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
         assertThat(controller("tok").receive(null, BODY, request).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
         verify(store, never()).accept(any());
+        verify(store, never()).acceptAll(any());
     }
 
     @Test
     void noTokenConfigured_acceptsNotifications() {
         assertThat(controller("").receive(null, BODY, request).getStatusCode()).isEqualTo(HttpStatus.OK);
-        verify(store, times(2)).accept(any());
+        verify(store).acceptAll(argThat(list -> list.size() == 2));
     }
 
     @Test

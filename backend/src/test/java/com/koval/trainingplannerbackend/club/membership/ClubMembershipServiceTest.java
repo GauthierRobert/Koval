@@ -1,9 +1,8 @@
 package com.koval.trainingplannerbackend.club.membership;
 
-import com.koval.trainingplannerbackend.auth.UserService;
+import com.koval.trainingplannerbackend.auth.UserRepository;
 import com.koval.trainingplannerbackend.chat.ChatMembershipService;
 import com.koval.trainingplannerbackend.chat.ChatRoomService;
-import com.koval.trainingplannerbackend.club.Club;
 import com.koval.trainingplannerbackend.club.ClubRepository;
 import com.koval.trainingplannerbackend.club.activity.ClubActivityService;
 import com.koval.trainingplannerbackend.club.group.ClubGroup;
@@ -48,7 +47,7 @@ class ClubMembershipServiceTest {
         chatMembershipService = mock(ChatMembershipService.class);
         eventPublisher = mock(ApplicationEventPublisher.class);
         service = new ClubMembershipService(clubRepository, membershipRepository, groupRepository,
-                mock(UserService.class), new ClubAuthorizationService(membershipRepository),
+                mock(UserRepository.class), new ClubAuthorizationService(membershipRepository),
                 mock(ClubActivityService.class), mock(ChatRoomService.class), chatMembershipService,
                 eventPublisher);
         when(membershipRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
@@ -109,9 +108,7 @@ class ClubMembershipServiceTest {
         stub(membership("owner-a", CLUB_A, "owner", ClubMemberRole.OWNER, ClubMemberStatus.ACTIVE));
         ClubMembership target = membership("t", CLUB_A, "u2", ClubMemberRole.MEMBER, ClubMemberStatus.ACTIVE);
         when(membershipRepository.findById("t")).thenReturn(Optional.of(target));
-        Club club = new Club();
-        club.setMemberCount(2);
-        when(clubRepository.findById(CLUB_A)).thenReturn(Optional.of(club));
+        when(clubRepository.decrementMemberCount(CLUB_A)).thenReturn(1L);
         ClubGroup group = new ClubGroup();
         group.setClubId(CLUB_A);
         group.setMemberIds(new ArrayList<>(List.of("u2", "u3")));
@@ -128,9 +125,7 @@ class ClubMembershipServiceTest {
     @Test
     void leaveClub_stripsGroupsAndPublishesMembershipEnded() {
         stub(membership("m", CLUB_A, "u2", ClubMemberRole.MEMBER, ClubMemberStatus.ACTIVE));
-        Club club = new Club();
-        club.setMemberCount(2);
-        when(clubRepository.findById(CLUB_A)).thenReturn(Optional.of(club));
+        when(clubRepository.decrementMemberCount(CLUB_A)).thenReturn(1L);
         ClubGroup group = new ClubGroup();
         group.setMemberIds(new ArrayList<>(List.of("u2")));
         when(groupRepository.findByClubIdAndMemberIdsContaining(CLUB_A, "u2")).thenReturn(List.of(group));

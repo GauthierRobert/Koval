@@ -11,6 +11,7 @@ import org.springframework.scheduling.annotation.AsyncAnnotationBeanPostProcesso
 import org.springframework.scheduling.annotation.AsyncConfigurer;
 import org.springframework.scheduling.config.TaskManagementConfigUtils;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
+import org.springframework.core.task.SimpleAsyncTaskExecutor;
 
 import java.util.concurrent.Executor;
 import java.util.concurrent.ThreadPoolExecutor;
@@ -54,7 +55,8 @@ public class AsyncConfig implements AsyncConfigurer {
     @Value("${async.executor.max-size:32}")
     private int maxSize;
 
-    @Value("${async.executor.queue-capacity:500}")
+    /** Small queue: the pool only grows past core size once the queue is full. */
+    @Value("${async.executor.queue-capacity:50}")
     private int queueCapacity;
 
     @Value("${async.executor.keep-alive-seconds:60}")
@@ -82,25 +84,16 @@ public class AsyncConfig implements AsyncConfigurer {
     }
 
     /**
-     * Dedicated pool for SSE fan-out so a slow consumer can't starve other
-     * {@code @Async} work, and one club's broadcast can't block another's.
-     * Per-send timeouts plus this pool's bounded queue cap the worst case.
+     * Dedicated executor for SSE fan-out so a slow consumer can't starve other
+     * {@code @Async} work, and one club's broadcast can't block another's. Sends are blocking
+     * socket writes, so each runs on its own virtual thread; per-send timeouts cap the worst case.
+     * Shutdown waits up to 15 s for sends in flight.
      */
     @Bean(name = "sseExecutor")
-    public Executor sseExecutor(
-            @Value("${async.sse-executor.core-size:4}") int coreSize,
-            @Value("${async.sse-executor.max-size:16}") int maxSize,
-            @Value("${async.sse-executor.queue-capacity:1000}") int queueCapacity) {
-        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
-        executor.setCorePoolSize(coreSize);
-        executor.setMaxPoolSize(maxSize);
-        executor.setQueueCapacity(queueCapacity);
-        executor.setKeepAliveSeconds(60);
-        executor.setThreadNamePrefix("sse-");
-        executor.setRejectedExecutionHandler(new ThreadPoolExecutor.CallerRunsPolicy());
-        executor.setWaitForTasksToCompleteOnShutdown(true);
-        executor.setAwaitTerminationSeconds(15);
-        executor.initialize();
+    public Executor sseExecutor() {
+        SimpleAsyncTaskExecutor executor = new SimpleAsyncTaskExecutor("sse-");
+        executor.setVirtualThreads(true);
+        executor.setTaskTerminationTimeout(15_000);
         return executor;
     }
 }

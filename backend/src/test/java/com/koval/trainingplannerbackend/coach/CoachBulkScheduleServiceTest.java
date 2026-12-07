@@ -103,11 +103,11 @@ class CoachBulkScheduleServiceTest {
                 && "easy".equals(c.getNotes())));
         assertEquals(List.of(TARGET_MONDAY, TARGET_MONDAY, TARGET_MONDAY.plusDays(3), TARGET_MONDAY.plusDays(3)),
                 copies.stream().map(ScheduledWorkout::getScheduledDate).toList());
-        verify(accessService).requireAthleteAccess("coach-1", "ath-1");
-        verify(accessService).requireAthleteAccess("coach-1", "ath-2");
-        verify(accessService).requireAthleteAccess("coach-1", "ath-3");
-        verify(receivedTrainingService).createReceivedTrainings(eq("t-1"), eq(List.of("ath-2", "ath-3")),
-                eq("coach-1"), eq(ReceivedTrainingOrigin.COACH_GROUP), isNull(), isNull());
+        // Source first, then the targets in order.
+        verify(accessService).requireAthleteAccessAll("coach-1", List.of("ath-1", "ath-2", "ath-3"));
+        verify(receivedTrainingService).createReceivedTrainingsForAll(eq(List.of("t-1", "t-2")),
+                eq(List.of("ath-2", "ath-3")), eq("coach-1"), eq(ReceivedTrainingOrigin.COACH_GROUP),
+                isNull(), isNull());
     }
 
     @Test
@@ -126,7 +126,8 @@ class CoachBulkScheduleServiceTest {
 
     @Test
     void copyWeek_givenTargetAthleteOfAnotherCoach_isForbiddenBeforeAnyWrite() {
-        doThrow(new ForbiddenOperationException("no")).when(accessService).requireAthleteAccess("coach-1", "stranger");
+        doThrow(new ForbiddenOperationException("no")).when(accessService)
+                .requireAthleteAccessAll("coach-1", List.of("ath-1", "stranger"));
 
         assertThrows(ForbiddenOperationException.class, () -> service.copyWeek("coach-1",
                 new CoachBulkScheduleService.CopyWeekRequest("ath-1", SOURCE_MONDAY, TARGET_MONDAY,

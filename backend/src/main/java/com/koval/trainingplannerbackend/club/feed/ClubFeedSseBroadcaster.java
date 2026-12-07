@@ -42,7 +42,12 @@ public class ClubFeedSseBroadcaster {
 
     public SseEmitter register(String clubId, String userId) {
         SseEmitter emitter = new SseEmitter(EMITTER_TIMEOUT_MS);
-        emitters.computeIfAbsent(clubId, k -> new CopyOnWriteArrayList<>()).add(new Subscription(userId, emitter));
+        // Atomic per key with removeEmitter: the add can never land in a list just dropped from the map.
+        emitters.compute(clubId, (k, list) -> {
+            CopyOnWriteArrayList<Subscription> target = list != null ? list : new CopyOnWriteArrayList<>();
+            target.add(new Subscription(userId, emitter));
+            return target;
+        });
         emitter.onCompletion(() -> removeEmitter(clubId, emitter));
         emitter.onTimeout(() -> removeEmitter(clubId, emitter));
         emitter.onError(e -> removeEmitter(clubId, emitter));
@@ -127,7 +132,9 @@ public class ClubFeedSseBroadcaster {
                 });
             }
         });
-        emitters.entrySet().removeIf(e -> e.getValue().isEmpty());
+        for (String clubId : emitters.keySet()) {
+            emitters.computeIfPresent(clubId, (k, list) -> list.isEmpty() ? null : list);
+        }
     }
 
     /** A user who left or was removed from a club must stop receiving its live feed. */
@@ -163,12 +170,10 @@ public class ClubFeedSseBroadcaster {
     }
 
     private void removeEmitter(String clubId, SseEmitter emitter) {
-        var list = emitters.get(clubId);
-        if (list != null) {
+        // Remove + drop-if-empty atomically, so a concurrent register() for the same club is never lost.
+        emitters.computeIfPresent(clubId, (k, list) -> {
             list.removeIf(sub -> sub.emitter() == emitter);
-            if (list.isEmpty()) {
-                emitters.remove(clubId);
-            }
-        }
+            return list.isEmpty() ? null : list;
+        });
     }
 }

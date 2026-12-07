@@ -20,6 +20,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -51,8 +52,8 @@ public class PowerTrendService {
 
     public CriticalPowerHistoryResponse criticalPowerHistory(String userId, LocalDate from, LocalDate to) {
         AnalyticsRange.validate(from, to);
-        List<CompletedSession> rides = rideProfileService.load(userId, from.minusDays(CP_WINDOW_DAYS - 1), to)
-                .sessions().stream().filter(RideProfileService::isCycling).toList();
+        List<CompletedSession> rides = rideProfileService.loadRides(userId, from.minusDays(CP_WINDOW_DAYS - 1), to)
+                .sessions();
         List<String> missing = rides.stream()
                 .filter(s -> s.getPowerCurve() == null && RideProfileService.hasFit(s))
                 .map(CompletedSession::getId)
@@ -60,15 +61,24 @@ public class PowerTrendService {
         if (!missing.isEmpty()) powerCurveBackfill.computeMissing(missing);
         ThresholdTimeline timeline = thresholdHistoryService.timeline(userService.getUserById(userId));
 
+        // Rides ordered by day, so each month only visits the rides of its own window (two
+        // pointers moving forward) instead of every ride; a maximum does not depend on order.
+        List<CompletedSession> byDay = rides.stream()
+                .sorted(Comparator.comparing(s -> s.getCompletedAt().toLocalDate()))
+                .toList();
+        int lo = 0;
+        int hi = 0;
         List<CriticalPowerPoint> points = new ArrayList<>();
         for (YearMonth m = YearMonth.from(from); !m.isAfter(YearMonth.from(to)); m = m.plusMonths(1)) {
             LocalDate end = m.atEndOfMonth().isAfter(to) ? to : m.atEndOfMonth();
             LocalDate start = end.minusDays(CP_WINDOW_DAYS - 1);
+            while (lo < byDay.size() && byDay.get(lo).getCompletedAt().toLocalDate().isBefore(start)) lo++;
+            if (hi < lo) hi = lo;
+            while (hi < byDay.size() && !byDay.get(hi).getCompletedAt().toLocalDate().isAfter(end)) hi++;
             Map<Integer, Double> best = new HashMap<>();
             int count = 0;
-            for (CompletedSession s : rides) {
-                LocalDate day = s.getCompletedAt().toLocalDate();
-                if (day.isBefore(start) || day.isAfter(end) || s.getPowerCurve() == null) continue;
+            for (CompletedSession s : byDay.subList(lo, hi)) {
+                if (s.getPowerCurve() == null) continue;
                 count++;
                 for (int d : CP_REPORTED) {
                     Double w = s.getPowerCurve().get(d);

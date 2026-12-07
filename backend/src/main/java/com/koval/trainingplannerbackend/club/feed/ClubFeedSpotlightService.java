@@ -11,6 +11,7 @@ import com.koval.trainingplannerbackend.club.membership.ClubMembership;
 import com.koval.trainingplannerbackend.club.membership.ClubMembershipRepository;
 import com.koval.trainingplannerbackend.media.MediaPurpose;
 import com.koval.trainingplannerbackend.media.MediaService;
+import com.koval.trainingplannerbackend.media.dto.MediaResponse;
 import com.koval.trainingplannerbackend.notification.NotificationService;
 import org.springframework.stereotype.Service;
 
@@ -21,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -129,7 +131,7 @@ public class ClubFeedSpotlightService {
             feedEventRepository.save(event);
         }
 
-        ClubFeedEventResponse response = ClubFeedEventResponse.from(event, mediaResolver::resolve);
+        ClubFeedEventResponse response = ClubFeedEventResponse.from(event, mediaResolver.resolverFor(List.of(event)));
         broadcaster.broadcast(clubId, "new_feed_event", response);
 
         // Notify the spotlighted user (priority)
@@ -222,7 +224,7 @@ public class ClubFeedSpotlightService {
         event.setUpdatedAt(now);
         feedEventRepository.save(event);
 
-        ClubFeedEventResponse response = ClubFeedEventResponse.from(event, mediaResolver::resolve);
+        ClubFeedEventResponse response = ClubFeedEventResponse.from(event, mediaResolver.resolverFor(List.of(event)));
         broadcaster.broadcast(clubId, "feed_event_updated", response);
         return response;
     }
@@ -245,12 +247,13 @@ public class ClubFeedSpotlightService {
     public int unpinExpiredSpotlights(LocalDateTime cutoff) {
         List<ClubFeedEvent> expired = feedEventRepository.findByTypeAndPinnedTrueAndSpotlightExpiresAtBefore(
                 ClubFeedEventType.MEMBER_SPOTLIGHT, cutoff);
+        Function<String, MediaResponse> media = mediaResolver.resolverFor(expired);
         for (ClubFeedEvent event : expired) {
             event.setPinned(false);
             event.setUpdatedAt(LocalDateTime.now());
             feedEventRepository.save(event);
             broadcaster.broadcast(event.getClubId(), "feed_event_updated",
-                    ClubFeedEventResponse.from(event, mediaResolver::resolve));
+                    ClubFeedEventResponse.from(event, media));
         }
         return expired.size();
     }

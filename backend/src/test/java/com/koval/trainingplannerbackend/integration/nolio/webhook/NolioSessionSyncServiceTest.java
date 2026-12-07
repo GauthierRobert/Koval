@@ -59,6 +59,7 @@ class NolioSessionSyncServiceTest {
 
         verify(mapper, never()).map(any(), any());
         verify(ingest, never()).ingest(any(), any());
+        verify(ingest, never()).ingestNotStored(any(), any());
     }
 
     private static CompletedSession session(String userId) {

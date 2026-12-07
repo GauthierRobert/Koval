@@ -9,6 +9,7 @@ import com.koval.trainingplannerbackend.config.exceptions.ForbiddenOperationExce
 import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -68,7 +69,9 @@ public class ChatAuthorizationService {
 
     private boolean shareActiveClub(String userA, String userB) {
         Set<String> aClubs = getActiveClubIds(userA);
-        return !aClubs.isEmpty() && getActiveClubIds(userB).stream().anyMatch(aClubs::contains);
+        // One existence check instead of loading all of userB's memberships.
+        return !aClubs.isEmpty() && clubMembershipRepository.existsByClubIdInAndUserIdAndStatus(
+                new ArrayList<>(aClubs), userB, ClubMemberStatus.ACTIVE);
     }
 
     /**

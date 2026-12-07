@@ -9,6 +9,7 @@ import com.koval.trainingplannerbackend.training.TrainingRepository;
 import com.koval.trainingplannerbackend.training.model.Training;
 import com.koval.trainingplannerbackend.training.received.ReceivedTrainingOrigin;
 import com.koval.trainingplannerbackend.training.received.ReceivedTrainingService;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,6 +17,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -60,6 +62,11 @@ public class TrainingPlanService {
     }
 
     public TrainingPlan createPlan(TrainingPlan plan, String userId) {
+        return createPlan(plan, userId, Map.of());
+    }
+
+    /** {@code loadedTrainings}: trainings already fetched by the caller, reused for the checks. */
+    private TrainingPlan createPlan(TrainingPlan plan, String userId, Map<String, Training> loadedTrainings) {
         // Never honour a client-supplied id on create: save() would overwrite that document.
         plan.setId(null);
         plan.setCreatedBy(userId);
@@ -71,7 +78,7 @@ public class TrainingPlanService {
         // Scheduled-workout ids are written by activation only.
         plan.getWeeks().forEach(w -> w.getDays().forEach(d -> d.setScheduledWorkoutIds(new ArrayList<>())));
         verifyAssignableAthletes(plan.getAthleteIds(), List.of(), userId);
-        verifyReadableTrainings(TrainingPlanPopulated.collectTrainingIds(plan), userId);
+        verifyReadableTrainings(TrainingPlanPopulated.collectTrainingIds(plan), userId, true, loadedTrainings);
         return planRepository.save(plan);
     }
 
@@ -107,11 +114,14 @@ public class TrainingPlanService {
     /**
      * The user's ACTIVE plan — one they created, else one assigned to them — queried by status
      * instead of loading every plan (with all weeks and days) to filter in memory.
+     *
+     * <p>Header only: id, title, status, start date and duration ({@link TrainingPlanRepository#ACTIVE_PLAN_HEADER});
+     * weeks are not loaded. Never save the returned plan.
      */
     public Optional<TrainingPlan> findActivePlan(String userId) {
-        return planRepository.findByCreatedByAndStatus(userId, PlanStatus.ACTIVE).stream()
+        return planRepository.findHeadersByCreatedByAndStatus(userId, PlanStatus.ACTIVE).stream()
                 .findFirst()
-                .or(() -> planRepository.findByAthleteIdsContainingAndStatus(userId, PlanStatus.ACTIVE).stream()
+                .or(() -> planRepository.findHeadersByAthleteIdsContainingAndStatus(userId, PlanStatus.ACTIVE).stream()
                         .findFirst());
     }
 
@@ -193,8 +203,10 @@ public class TrainingPlanService {
         // Activation pushes every referenced workout to the athletes' calendars and devices:
         // the plan owner must be able to read each of them. Trainings deleted since the plan was
         // built are tolerated (they were already handled that way before this check).
-        verifyReadableTrainings(TrainingPlanPopulated.collectTrainingIds(plan), userId, false);
+        // One block-free load serves the access check, the schedule (estimated TSS / IF) and the
+        // received trainings below.
         Map<String, Training> trainingById = scheduleSyncService.fetchTrainingsForPlan(plan);
+        verifyReadableTrainings(TrainingPlanPopulated.collectTrainingIds(plan), userId, false, trainingById);
         scheduleSyncService.buildAndPersistScheduledWorkouts(plan, targetAthleteIds, userId, LocalDate.now(), trainingById);
 
         plan.setStatus(PlanStatus.ACTIVE);
@@ -202,9 +214,8 @@ public class TrainingPlanService {
         TrainingPlan savedPlan = planRepository.save(plan);
 
         if (!plan.getAthleteIds().isEmpty()) {
-            trainingById.keySet().forEach(trainingId ->
-                    receivedTrainingService.createReceivedTrainings(trainingId, plan.getAthleteIds(),
-                            userId, ReceivedTrainingOrigin.PLAN, planId, plan.getTitle()));
+            receivedTrainingService.createReceivedTrainingsForAll(List.copyOf(trainingById.keySet()),
+                    plan.getAthleteIds(), userId, ReceivedTrainingOrigin.PLAN, planId, plan.getTitle());
 
             notificationService.sendToUsers(
                     plan.getAthleteIds(),
@@ -276,8 +287,12 @@ public class TrainingPlanService {
         copy.setDurationWeeks(source.getDurationWeeks());
         copy.setTargetFtp(source.getTargetFtp());
         copy.setGoalRaceId(source.getGoalRaceId());
-        Set<String> readableTrainingIds = readableTrainingIds(
-                TrainingPlanPopulated.collectTrainingIds(source), userId);
+        List<String> sourceTrainingIds = TrainingPlanPopulated.collectTrainingIds(source);
+        // Loaded once (without blocks): filtered here, then reused by createPlan's access check.
+        Map<String, Training> sourceTrainings = scheduleSyncService.fetchTrainingSummaries(sourceTrainingIds);
+        Set<String> readableTrainingIds = sourceTrainingIds.isEmpty()
+                ? Set.of()
+                : trainingAccessService.canReadAll(userId, sourceTrainings.values());
 
         List<PlanWeek> weeksCopy = new ArrayList<>();
         for (PlanWeek w : source.getWeeks()) {
@@ -301,7 +316,7 @@ public class TrainingPlanService {
             weeksCopy.add(wc);
         }
         copy.setWeeks(weeksCopy);
-        return createPlan(copy, userId);
+        return createPlan(copy, userId, sourceTrainings);
     }
 
     public void deletePlan(String planId, String userId) {
@@ -340,31 +355,40 @@ public class TrainingPlanService {
      * @throws org.springframework.security.access.AccessDeniedException if one is not readable
      */
     private void verifyReadableTrainings(List<String> trainingIds, String userId) {
-        verifyReadableTrainings(trainingIds, userId, true);
+        verifyReadableTrainings(trainingIds, userId, true, Map.of());
     }
 
-    private void verifyReadableTrainings(List<String> trainingIds, String userId, boolean requireExisting) {
+    /**
+     * Checks each distinct id in order; the first missing (when {@code requireExisting}) or
+     * unreadable one throws. Trainings found in {@code loaded} are not fetched again; the others
+     * are loaded without their blocks (the check reads the creator and clubs only).
+     */
+    private void verifyReadableTrainings(List<String> trainingIds, String userId, boolean requireExisting,
+                                         Map<String, Training> loaded) {
         if (trainingIds.isEmpty()) return;
         List<String> distinct = trainingIds.stream().filter(Objects::nonNull).distinct().toList();
-        Map<String, Training> found = StreamSupport
-                .stream(trainingRepository.findAllById(distinct).spliterator(), false)
-                .collect(Collectors.toMap(Training::getId, t -> t, (a, b) -> a));
+        Map<String, Training> found = new HashMap<>();
+        List<String> missing = new ArrayList<>();
+        for (String id : distinct) {
+            Training training = loaded.get(id);
+            if (training != null) found.put(id, training);
+            else missing.add(id);
+        }
+        if (!missing.isEmpty()) {
+            trainingRepository.findSummariesByIdIn(missing).forEach(t -> found.putIfAbsent(t.getId(), t));
+        }
+        Set<String> readable = trainingAccessService.canReadAll(userId, found.values());
         for (String id : distinct) {
             Training training = found.get(id);
             if (training == null) {
                 if (requireExisting) throw new ResourceNotFoundException("Training", id);
                 continue;
             }
-            trainingAccessService.verifyAccess(userId, training);
+            if (!readable.contains(id)) {
+                // Same exception (and message) as TrainingAccessService.verifyAccess.
+                throw new AccessDeniedException("You do not have access to this training");
+            }
         }
-    }
-
-    private Set<String> readableTrainingIds(List<String> trainingIds, String userId) {
-        if (trainingIds.isEmpty()) return Set.of();
-        return StreamSupport.stream(trainingRepository.findAllById(trainingIds).spliterator(), false)
-                .filter(t -> trainingAccessService.canRead(userId, t))
-                .map(Training::getId)
-                .collect(Collectors.toSet());
     }
 
     private void verifyOwnership(TrainingPlan plan, String userId) {
@@ -378,10 +402,15 @@ public class TrainingPlanService {
      * athletes must be the caller themself or athletes the caller coaches.
      */
     private void verifyAssignableAthletes(List<String> requested, List<String> current, String userId) {
-        for (String athleteId : requested) {
-            if (athleteId == null || athleteId.equals(userId)) continue;
-            if (current != null && current.contains(athleteId)) continue;
-            if (!coachService.isCoachOfAthlete(userId, athleteId)) {
+        List<String> toCheck = requested.stream()
+                .filter(id -> id != null && !id.equals(userId))
+                .filter(id -> current == null || !current.contains(id))
+                .toList();
+        if (toCheck.isEmpty()) return;
+        // One batched coach check, then the first refused athlete (in request order) throws.
+        Set<String> coached = coachService.coachedAmong(userId, toCheck);
+        for (String athleteId : toCheck) {
+            if (!coached.contains(athleteId)) {
                 throw new ForbiddenOperationException("Athlete " + athleteId + " is not coached by you");
             }
         }

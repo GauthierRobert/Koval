@@ -54,7 +54,12 @@ public class ChatSseBroadcaster {
 
     public SseEmitter register(String userId) {
         SseEmitter emitter = new SseEmitter(EMITTER_TIMEOUT_MS);
-        emitters.computeIfAbsent(userId, k -> new CopyOnWriteArrayList<>()).add(emitter);
+        // Atomic per key with removeEmitter: the add can never land in a list just dropped from the map.
+        emitters.compute(userId, (k, list) -> {
+            CopyOnWriteArrayList<SseEmitter> target = list != null ? list : new CopyOnWriteArrayList<>();
+            target.add(emitter);
+            return target;
+        });
         emitter.onCompletion(() -> removeEmitter(userId, emitter));
         emitter.onTimeout(() -> removeEmitter(userId, emitter));
         emitter.onError(e -> removeEmitter(userId, emitter));
@@ -141,12 +146,10 @@ public class ChatSseBroadcaster {
     }
 
     private void removeEmitter(String userId, SseEmitter emitter) {
-        var list = emitters.get(userId);
-        if (list != null) {
+        // Remove + drop-if-empty atomically, so a concurrent register() for the same user is never lost.
+        emitters.computeIfPresent(userId, (k, list) -> {
             list.remove(emitter);
-            if (list.isEmpty()) {
-                emitters.remove(userId);
-            }
-        }
+            return list.isEmpty() ? null : list;
+        });
     }
 }

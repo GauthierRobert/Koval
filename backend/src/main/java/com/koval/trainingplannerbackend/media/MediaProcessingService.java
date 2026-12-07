@@ -9,10 +9,16 @@ import org.springframework.stereotype.Service;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.FilterInputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Semaphore;
+import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 
 import javax.imageio.ImageIO;
 
@@ -41,6 +47,12 @@ public class MediaProcessingService {
     private static final int BLURHASH_X_COMPONENTS = 4;
     private static final int BLURHASH_Y_COMPONENTS = 3;
 
+    private static final String ORIGINAL_UNREADABLE = "Original could not be read from storage";
+
+    /** Images decoded at once per instance: each full-resolution bitmap can take tens of MB. */
+    private static final int MAX_CONCURRENT_DECODES = 2;
+    private static final Semaphore DECODE_PERMITS = new Semaphore(MAX_CONCURRENT_DECODES);
+
     private static final List<VariantSpec> VARIANTS = List.of(
             new VariantSpec("thumb", 240),
             new VariantSpec("small", 480),
@@ -58,7 +70,7 @@ public class MediaProcessingService {
 
     /**
      * Async entry point used by upload confirmation: re-fetches the Media doc by id (so we don't
-     * race on the caller's reference), downloads the original from GCS here — off the request
+     * race on the caller's reference), streams the original from GCS here — off the request
      * thread, and only for images, since other attachments are served as-is — and runs the
      * pipeline on the bounded async pool.
      *
@@ -68,28 +80,36 @@ public class MediaProcessingService {
     @Async
     public void processAsync(String mediaId) {
         mediaRepository.findById(mediaId).ifPresent(m -> {
-            byte[] originalBytes = null;
-            if (isImage(m)) {
-                try {
-                    originalBytes = storage.getBlob(m.getObjectName()).map(b -> b.getContent()).orElse(null);
-                } catch (RuntimeException e) {
-                    log.warn("Could not download media {} for processing: {}", m.getId(), e.getMessage());
-                }
-                if (originalBytes == null) {
-                    m.setProcessingStatus(MediaProcessingStatus.FAILED);
-                    m.setProcessingError("Original could not be read from storage");
-                    m.setProcessedAt(LocalDateTime.now());
-                    mediaRepository.save(m);
-                    return;
-                }
+            if (!isImage(m)) {
+                process(m, null);
+                return;
             }
-            process(m, originalBytes);
+            InputStream original;
+            try {
+                original = storage.openReadStream(m.getObjectName());
+            } catch (RuntimeException e) {
+                log.warn("Could not download media {} for processing: {}", m.getId(), e.getMessage());
+                markOriginalUnreadable(m);
+                mediaRepository.save(m);
+                return;
+            }
+            try (ReadFailureTrackingInputStream tracked = new ReadFailureTrackingInputStream(original)) {
+                processImage(m, () -> tracked, tracked::failed);
+            } catch (IOException e) {
+                log.debug("Could not close storage stream of media {}: {}", m.getId(), e.getMessage());
+            }
         });
     }
 
     private static boolean isImage(Media media) {
         String contentType = media.getContentType();
         return contentType != null && contentType.startsWith("image/");
+    }
+
+    private static void markOriginalUnreadable(Media media) {
+        media.setProcessingStatus(MediaProcessingStatus.FAILED);
+        media.setProcessingError(ORIGINAL_UNREADABLE);
+        media.setProcessedAt(LocalDateTime.now());
     }
 
     /**
@@ -106,14 +126,53 @@ public class MediaProcessingService {
             mediaRepository.save(media);
             return;
         }
+        processImage(media, () -> new ByteArrayInputStream(originalBytes), () -> false);
+    }
 
+    /**
+     * Decodes and resizes one image, then saves the Media doc. At most
+     * {@link #MAX_CONCURRENT_DECODES} images are decoded at once per instance, so a burst of
+     * confirmations cannot hold many full-resolution bitmaps in the heap together.
+     *
+     * @param originalReadFailed tells whether reading the original from storage failed; such
+     *                           a failure ends as "original could not be read from storage"
+     */
+    private void processImage(Media media, Supplier<InputStream> original, BooleanSupplier originalReadFailed) {
+        DECODE_PERMITS.acquireUninterruptibly();
+        try {
+            decodeAndStore(media, original, originalReadFailed);
+        } finally {
+            DECODE_PERMITS.release();
+        }
+        mediaRepository.save(media);
+    }
+
+    private void decodeAndStore(Media media, Supplier<InputStream> original, BooleanSupplier originalReadFailed) {
         media.setProcessingStatus(MediaProcessingStatus.PENDING);
         try {
             BufferedImage source;
             try {
-                source = ImageIO.read(new ByteArrayInputStream(originalBytes));
+                InputStream in = original.get();
+                source = ImageIO.read(in);
+                drainQuietly(in);
             } catch (IOException e) {
+                if (originalReadFailed.getAsBoolean()) {
+                    markOriginalUnreadable(media);
+                    return;
+                }
                 throw new IllegalStateException("Cannot decode image: " + e.getMessage(), e);
+            } catch (RuntimeException e) {
+                if (originalReadFailed.getAsBoolean()) {
+                    markOriginalUnreadable(media);
+                    return;
+                }
+                throw e;
+            }
+            // ImageIO swallows some stream errors (e.g. while probing the format) and stops
+            // before the end of the object, so check the whole read, not only the decode outcome.
+            if (originalReadFailed.getAsBoolean()) {
+                markOriginalUnreadable(media);
+                return;
             }
             if (source == null) {
                 throw new IllegalStateException(
@@ -135,7 +194,15 @@ public class MediaProcessingService {
             media.setProcessingError(truncate(e.getMessage(), 500));
             media.setProcessedAt(LocalDateTime.now());
         }
-        mediaRepository.save(media);
+    }
+
+    /** Reads the rest of the original, so a storage failure anywhere in it is noticed. */
+    private static void drainQuietly(InputStream in) {
+        try {
+            in.transferTo(OutputStream.nullOutputStream());
+        } catch (IOException | RuntimeException e) {
+            // Recorded by the read-failure tracking stream; nothing else to do here.
+        }
     }
 
     private String computeBlurHash(BufferedImage source) throws IOException {
@@ -191,4 +258,47 @@ public class MediaProcessingService {
     }
 
     private record VariantSpec(String label, int targetWidth) {}
+
+    /** Remembers whether the wrapped storage stream failed, so decode errors can be told apart. */
+    private static final class ReadFailureTrackingInputStream extends FilterInputStream {
+        private boolean failed;
+
+        ReadFailureTrackingInputStream(InputStream in) {
+            super(in);
+        }
+
+        boolean failed() {
+            return failed;
+        }
+
+        @Override
+        public int read() throws IOException {
+            try {
+                return super.read();
+            } catch (IOException | RuntimeException e) {
+                failed = true;
+                throw e;
+            }
+        }
+
+        @Override
+        public int read(byte[] b, int off, int len) throws IOException {
+            try {
+                return super.read(b, off, len);
+            } catch (IOException | RuntimeException e) {
+                failed = true;
+                throw e;
+            }
+        }
+
+        @Override
+        public long skip(long n) throws IOException {
+            try {
+                return super.skip(n);
+            } catch (IOException | RuntimeException e) {
+                failed = true;
+                throw e;
+            }
+        }
+    }
 }

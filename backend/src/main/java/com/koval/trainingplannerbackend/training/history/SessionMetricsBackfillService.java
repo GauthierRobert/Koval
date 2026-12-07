@@ -8,6 +8,11 @@ import com.koval.trainingplannerbackend.auth.threshold.ThresholdTimeline;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.event.EventListener;
+import org.springframework.data.mongodb.core.BulkOperations;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
@@ -34,15 +39,18 @@ public class SessionMetricsBackfillService {
     private final UserRepository userRepository;
     private final AnalyticsService analyticsService;
     private final ThresholdHistoryService thresholdHistoryService;
+    private final MongoTemplate mongoTemplate;
 
     public SessionMetricsBackfillService(CompletedSessionRepository sessionRepository,
                                          UserRepository userRepository,
                                          AnalyticsService analyticsService,
-                                         ThresholdHistoryService thresholdHistoryService) {
+                                         ThresholdHistoryService thresholdHistoryService,
+                                         MongoTemplate mongoTemplate) {
         this.sessionRepository = sessionRepository;
         this.userRepository = userRepository;
         this.analyticsService = analyticsService;
         this.thresholdHistoryService = thresholdHistoryService;
+        this.mongoTemplate = mongoTemplate;
     }
 
     @EventListener
@@ -63,18 +71,38 @@ public class SessionMetricsBackfillService {
         User user = userRepository.findById(userId).orElse(null);
         if (user == null) return;
 
-        List<CompletedSession> candidates = sessionRepository.findMetricsBackfillCandidatesByUserId(userId);
+        // Projected to the fields the recompute reads: never saved, the changes go out as $set.
+        List<CompletedSession> candidates = sessionRepository.findMetricsBackfillInputsByUserId(userId);
         if (candidates.isEmpty()) return;
         ThresholdTimeline timeline = thresholdHistoryService.timeline(user);
-        long updated = candidates.stream()
+        List<CompletedSession> changed = candidates.stream()
                 .filter(session -> recomputeMetrics(session, timeline))
-                .peek(sessionRepository::save)
-                .count();
+                .toList();
+        long updated = changed.size();
+        if (updated > 0) {
+            BulkOperations bulk = mongoTemplate.bulkOps(BulkOperations.BulkMode.ORDERED, CompletedSession.class);
+            for (CompletedSession session : changed) {
+                bulk.updateOne(Query.query(Criteria.where("_id").is(session.getId())), loadUpdate(session));
+            }
+            bulk.execute();
+        }
 
         if (updated > 0) {
             analyticsService.recomputeAndSaveUserLoad(userId);
             log.info("Backfilled TSS/IF on {} session(s) for user {}", updated, userId);
         }
+    }
+
+    /**
+     * The four fields {@link #recomputeMetrics} writes. A changed session always carries a
+     * computed load, so all four are set (a full save would have written the same values).
+     */
+    private static Update loadUpdate(CompletedSession session) {
+        return new Update()
+                .set("tss", session.getTss())
+                .set("intensityFactor", session.getIntensityFactor())
+                .set("tssFromRpe", session.getTssFromRpe())
+                .set("tssSource", session.getTssSource());
     }
 
     /**

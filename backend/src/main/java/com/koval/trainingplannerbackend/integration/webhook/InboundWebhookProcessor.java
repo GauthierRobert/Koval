@@ -37,7 +37,6 @@ public class InboundWebhookProcessor {
             InboundWebhookStatus.PENDING, InboundWebhookStatus.FAILED, InboundWebhookStatus.PROCESSING);
     private static final int MAX_ERROR_LENGTH = 500;
 
-    private final InboundWebhookRepository repository;
     private final MongoTemplate mongoTemplate;
     private final Map<String, InboundWebhookHandler> handlers;
     private final int maxAttempts;
@@ -47,8 +46,7 @@ public class InboundWebhookProcessor {
     private final Duration doneRetention;
     private final Duration deadRetention;
 
-    public InboundWebhookProcessor(InboundWebhookRepository repository,
-                                   MongoTemplate mongoTemplate,
+    public InboundWebhookProcessor(MongoTemplate mongoTemplate,
                                    List<InboundWebhookHandler> handlers,
                                    @Value("${integration.webhook.max-attempts:8}") int maxAttempts,
                                    @Value("${integration.webhook.retry-base:PT1M}") Duration retryBase,
@@ -56,7 +54,6 @@ public class InboundWebhookProcessor {
                                    @Value("${integration.webhook.lease:PT10M}") Duration lease,
                                    @Value("${integration.webhook.done-retention:P7D}") Duration doneRetention,
                                    @Value("${integration.webhook.dead-retention:P30D}") Duration deadRetention) {
-        this.repository = repository;
         this.mongoTemplate = mongoTemplate;
         this.handlers = handlers.stream()
                 .collect(Collectors.toMap(InboundWebhookHandler::provider, Function.identity()));
@@ -119,7 +116,7 @@ public class InboundWebhookProcessor {
         event.setNextAttemptAt(null);
         event.setLastError(null);
         event.setExpireAt(now.plus(doneRetention));
-        repository.save(event);
+        saveOutcome(event);
     }
 
     private void markFailed(InboundWebhookEvent event, RuntimeException error) {
@@ -136,7 +133,7 @@ public class InboundWebhookProcessor {
         event.setStatus(InboundWebhookStatus.FAILED);
         event.setLastError(message);
         event.setNextAttemptAt(Instant.now().plus(delay));
-        repository.save(event);
+        saveOutcome(event);
     }
 
     private void markDead(InboundWebhookEvent event, String reason) {
@@ -146,7 +143,32 @@ public class InboundWebhookProcessor {
         event.setProcessedAt(now);
         event.setNextAttemptAt(null);
         event.setExpireAt(now.plus(deadRetention));
-        repository.save(event);
+        saveOutcome(event);
+    }
+
+    /**
+     * Writes the processing outcome without re-sending the payload: only the fields a mark* method
+     * changes (plus {@code attempts}, as a full save would) are written. Null values are unset, as
+     * a full save leaves null properties out of the document.
+     */
+    private void saveOutcome(InboundWebhookEvent event) {
+        Update update = new Update()
+                .set("status", event.getStatus())
+                .set("attempts", event.getAttempts());
+        setOrUnset(update, "nextAttemptAt", event.getNextAttemptAt());
+        setOrUnset(update, "lastError", event.getLastError());
+        setOrUnset(update, "processedAt", event.getProcessedAt());
+        setOrUnset(update, "expireAt", event.getExpireAt());
+        mongoTemplate.updateFirst(new Query(Criteria.where("_id").is(event.getId())), update,
+                InboundWebhookEvent.class);
+    }
+
+    private static void setOrUnset(Update update, String field, Object value) {
+        if (value == null) {
+            update.unset(field);
+        } else {
+            update.set(field, value);
+        }
     }
 
     /** {@code retryBase * 2^(attempts-1)}, capped at {@code retryMax}. */

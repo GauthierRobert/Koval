@@ -13,9 +13,12 @@ import com.koval.trainingplannerbackend.club.session.GroupLinkedTraining;
 import com.koval.trainingplannerbackend.club.session.ClubTrainingSession;
 import com.koval.trainingplannerbackend.club.session.ClubTrainingSessionRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.util.Assert;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -84,6 +87,39 @@ public class ReceivedTrainingService {
     }
 
     /**
+     * {@link #createReceivedTrainings} for several trainings (distinct ids, in order) with the
+     * same athletes: one name lookup, one query for what was already received, one batch save.
+     * Creates the same documents as one call per training.
+     */
+    public void createReceivedTrainingsForAll(List<String> trainingIds,
+                                              List<String> athleteIds,
+                                              String assignedById,
+                                              ReceivedTrainingOrigin origin,
+                                              String originId,
+                                              String originName) {
+        List<String> distinctTrainingIds = trainingIds.stream().distinct().toList();
+        if (distinctTrainingIds.isEmpty()) return;
+        String assignedByName = resolveAssignedByName(assignedById);
+        Map<String, Set<String>> alreadyReceived = new HashMap<>();
+        receivedTrainingRepository.findByTrainingIdInAndAthleteIdIn(distinctTrainingIds, athleteIds)
+                .forEach(rt -> alreadyReceived.computeIfAbsent(rt.getTrainingId(), k -> new HashSet<>())
+                        .add(rt.getAthleteId()));
+
+        List<ReceivedTraining> toSave = new ArrayList<>();
+        for (String trainingId : distinctTrainingIds) {
+            Set<String> received = alreadyReceived.getOrDefault(trainingId, java.util.Collections.emptySet());
+            LocalDateTime now = LocalDateTime.now();
+            athleteIds.stream()
+                    .filter(id -> !received.contains(id))
+                    .map(id -> buildNewReceivedTraining(id, trainingId, assignedById, assignedByName, origin, originId, originName, now))
+                    .forEach(toSave::add);
+        }
+        if (!toSave.isEmpty()) {
+            receivedTrainingRepository.saveAll(toSave);
+        }
+    }
+
+    /**
      * Returns all trainings received by the given athlete, combining explicit
      * {@link ReceivedTraining} documents with virtual entries inferred from active
      * club session participation. Explicit entries take priority when a training
@@ -122,7 +158,8 @@ public class ReceivedTrainingService {
     // ── Private helpers for createReceivedTrainings ──────────────────────
 
     private String resolveAssignedByName(String assignedById) {
-        return userRepository.findById(assignedById)
+        Assert.notNull(assignedById, "The given id must not be null"); // as findById
+        return userRepository.findDisplayNameById(assignedById)
                 .map(User::getDisplayName)
                 .orElse("Unknown");
     }
@@ -227,7 +264,7 @@ public class ReceivedTrainingService {
                 .filter(Objects::nonNull)
                 .distinct()
                 .toList();
-        return userRepository.findAllById(coachIds).stream()
+        return userRepository.findDisplayNamesByIdIn(coachIds).stream()
                 .collect(Collectors.toMap(User::getId, User::getDisplayName));
     }
 

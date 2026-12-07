@@ -18,7 +18,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
-import java.util.stream.StreamSupport;
 
 /**
  * Keeps the calendar of {@link ScheduledWorkout}s in sync with a {@link TrainingPlan}'s
@@ -56,7 +55,10 @@ public class PlanScheduleSyncService {
                 sw.getAthleteId(), WorkoutSyncSourceType.SCHEDULED_WORKOUT, sw.getId())));
     }
 
-    /** Fetches every distinct training referenced by a plan in a single query. */
+    /**
+     * Fetches every distinct training referenced by a plan in a single query, without workout
+     * blocks: schedule generation only reads the estimated TSS / IF.
+     */
     public Map<String, Training> fetchTrainingsForPlan(TrainingPlan plan) {
         List<String> ids = plan.getWeeks().stream()
                 .flatMap(w -> w.getDays().stream())
@@ -64,8 +66,13 @@ public class PlanScheduleSyncService {
                 .filter(Objects::nonNull)
                 .distinct()
                 .toList();
+        return fetchTrainingSummaries(ids);
+    }
+
+    /** The trainings with these (distinct, non-null) ids that exist, by id, without blocks. */
+    public Map<String, Training> fetchTrainingSummaries(List<String> ids) {
         if (ids.isEmpty()) return Map.of();
-        return StreamSupport.stream(trainingRepository.findAllById(ids).spliterator(), false)
+        return trainingRepository.findSummariesByIdIn(ids).stream()
                 .collect(Collectors.toMap(Training::getId, t -> t, (a, b) -> a));
     }
 
@@ -76,10 +83,9 @@ public class PlanScheduleSyncService {
     public void syncFutureScheduledWorkouts(TrainingPlan plan, String fallbackAthleteId) {
         LocalDate today = LocalDate.now();
 
-        List<ScheduledWorkout> futurePending = scheduledWorkoutRepository.findByPlanId(plan.getId()).stream()
-                .filter(sw -> sw.getStatus() == ScheduleStatus.PENDING
-                        && !sw.getScheduledDate().isBefore(today))
-                .toList();
+        // PENDING and on or after today (!isBefore(today)).
+        List<ScheduledWorkout> futurePending = scheduledWorkoutRepository
+                .findIdsByPlanIdAndStatusAndScheduledDateGreaterThanEqual(plan.getId(), ScheduleStatus.PENDING, today);
         scheduledWorkoutRepository.deleteAllById(futurePending.stream().map(ScheduledWorkout::getId).toList());
         publishCancelled(futurePending);
 
@@ -141,10 +147,9 @@ public class PlanScheduleSyncService {
     public void cancelFuturePendingForPlan(TrainingPlan plan) {
         LocalDate today = LocalDate.now();
 
-        List<ScheduledWorkout> future = scheduledWorkoutRepository.findByPlanId(plan.getId()).stream()
-                .filter(sw -> sw.getStatus() == ScheduleStatus.PENDING
-                        && sw.getScheduledDate().isAfter(today))
-                .toList();
+        // PENDING and strictly after today (isAfter(today)).
+        List<ScheduledWorkout> future = scheduledWorkoutRepository
+                .findIdsByPlanIdAndStatusAndScheduledDateGreaterThan(plan.getId(), ScheduleStatus.PENDING, today);
         scheduledWorkoutRepository.deleteAllById(future.stream().map(ScheduledWorkout::getId).toList());
         publishCancelled(future);
 
@@ -156,9 +161,8 @@ public class PlanScheduleSyncService {
 
     /** Delete only PENDING scheduled workouts for the plan; completed/skipped history is kept. */
     public void deletePendingForPlan(String planId) {
-        List<ScheduledWorkout> pending = scheduledWorkoutRepository.findByPlanId(planId).stream()
-                .filter(sw -> sw.getStatus() == ScheduleStatus.PENDING)
-                .toList();
+        List<ScheduledWorkout> pending = scheduledWorkoutRepository
+                .findIdsByPlanIdAndStatus(planId, ScheduleStatus.PENDING);
         scheduledWorkoutRepository.deleteAllById(pending.stream().map(ScheduledWorkout::getId).toList());
         publishCancelled(pending);
     }

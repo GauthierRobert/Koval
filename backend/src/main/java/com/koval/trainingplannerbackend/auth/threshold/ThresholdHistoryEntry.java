@@ -5,6 +5,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.CompoundIndex;
+import org.springframework.data.mongodb.core.index.CompoundIndexes;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
@@ -19,7 +20,11 @@ import java.time.LocalDate;
 @Setter
 @NoArgsConstructor
 @Document(collection = "threshold_history")
-@CompoundIndex(name = "user_type_date", def = "{ 'userId': 1, 'type': 1, 'effectiveFrom': 1 }")
+@CompoundIndexes({
+        @CompoundIndex(name = "user_type_date", def = "{ 'userId': 1, 'type': 1, 'effectiveFrom': 1 }"),
+        // Serves the per-user history read sorted by effectiveFrom then recordedAt.
+        @CompoundIndex(name = "user_date_recorded", def = "{ 'userId': 1, 'effectiveFrom': 1, 'recordedAt': 1 }")
+})
 public class ThresholdHistoryEntry {
 
     @Id

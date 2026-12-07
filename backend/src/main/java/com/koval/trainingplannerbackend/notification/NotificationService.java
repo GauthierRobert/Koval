@@ -6,8 +6,10 @@ import com.koval.trainingplannerbackend.config.exceptions.ValidationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.mongodb.core.MongoTemplate;
+import com.mongodb.client.result.UpdateResult;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.schema.JsonSchemaObject;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.http.MediaType;
 import org.springframework.scheduling.annotation.Async;
@@ -73,7 +75,8 @@ public class NotificationService {
         List<String> allTokens = new ArrayList<>();
         Map<String, List<String>> tokensByUser = new HashMap<>();
 
-        List<User> users = userRepository.findAllById(userIds);
+        // Only the push targets are read (tokens + preferences), not whole user documents.
+        List<User> users = userRepository.findNotificationTargetsByIdIn(userIds);
         String type = Optional.ofNullable(data).map(d -> d.getOrDefault("type", preferenceType)).orElse(preferenceType);
 
         List<Notification> inApp = new ArrayList<>(users.size());
@@ -217,19 +220,16 @@ public class NotificationService {
                 .toList();
         if (affectedUserIds.isEmpty()) return;
 
-        List<User> users = userRepository.findAllById(affectedUserIds);
-        List<User> toSave = new ArrayList<>();
-        for (User user : users) {
-            List<String> userTokens = tokensByUser.get(user.getId());
-            List<String> toRemove = userTokens.stream().filter(staleTokens::contains).toList();
-            if (!toRemove.isEmpty() && user.getFcmTokens() != null) {
-                user.getFcmTokens().removeAll(toRemove);
-                toSave.add(user);
-                log.info("Removed {} stale FCM tokens from user {}", toRemove.size(), user.getId());
+        // Targeted $pullAll per user instead of re-reading and re-saving whole user documents.
+        for (String userId : affectedUserIds) {
+            List<String> toRemove = tokensByUser.get(userId).stream().filter(staleTokens::contains).toList();
+            UpdateResult result = mongoTemplate.updateFirst(
+                    Query.query(Criteria.where("_id").is(userId).and("fcmTokens").in(toRemove)),
+                    new Update().pullAll("fcmTokens", toRemove.toArray()),
+                    User.class);
+            if (result.getMatchedCount() > 0) {
+                log.info("Removed {} stale FCM tokens from user {}", toRemove.size(), userId);
             }
-        }
-        if (!toSave.isEmpty()) {
-            userRepository.saveAll(toSave);
         }
     }
 
@@ -239,20 +239,24 @@ public class NotificationService {
         }
         // A device token identifies one physical device: when another account signs in on it,
         // detach the token from the previous account so its pushes stop reaching this device.
-        for (User other : userRepository.findByFcmTokensContaining(token)) {
-            if (!userId.equals(other.getId()) && other.getFcmTokens() != null
-                    && other.getFcmTokens().remove(token)) {
-                userRepository.save(other);
-            }
-        }
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found: " + userId));
-        if (user.getFcmTokens() == null) {
-            user.setFcmTokens(new ArrayList<>());
-        }
-        if (!user.getFcmTokens().contains(token)) {
-            user.getFcmTokens().add(token);
-            userRepository.save(user);
+        // Targeted updates: no read-modify-save of whole user documents.
+        mongoTemplate.updateMulti(
+                Query.query(Criteria.where("fcmTokens").is(token).and("_id").ne(userId)),
+                new Update().pull("fcmTokens", token),
+                User.class);
+        // $addToSet adds the token only when absent; it needs an array (or a missing field).
+        UpdateResult added = mongoTemplate.updateFirst(
+                Query.query(Criteria.where("_id").is(userId).and("fcmTokens").not().type(JsonSchemaObject.Type.NULL)),
+                new Update().addToSet("fcmTokens", token),
+                User.class);
+        if (added.getMatchedCount() > 0) return;
+        // Explicit null token list: start a new one.
+        UpdateResult created = mongoTemplate.updateFirst(
+                Query.query(Criteria.where("_id").is(userId).and("fcmTokens").type(JsonSchemaObject.Type.NULL)),
+                Update.update("fcmTokens", new ArrayList<>(List.of(token))),
+                User.class);
+        if (created.getMatchedCount() == 0) {
+            throw new IllegalArgumentException("User not found: " + userId);
         }
     }
 

@@ -76,7 +76,7 @@ public class NolioOAuthService {
     /** True when the user holds tokens from the v2 partner app; v1 tokens are refused by API v2. */
     public static boolean isConnected(User user) {
         return user != null
-                && user.getNolioAccessToken() != null
+                && user.hasNolioAccessToken()
                 && Integer.valueOf(API_VERSION).equals(user.getNolioApiVersion());
     }
 

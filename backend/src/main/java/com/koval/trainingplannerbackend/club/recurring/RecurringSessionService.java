@@ -126,12 +126,9 @@ public class RecurringSessionService {
         }
         authorizationService.requireAdminOrCoach(userId, clubId);
 
-        List<ClubTrainingSession> futureInstances = sessionRepository
-                .findByRecurringTemplateIdAndScheduledAtAfter(templateId, LocalDateTime.now());
-        int deletedCount = futureInstances.size();
-        if (!futureInstances.isEmpty()) {
-            sessionRepository.deleteAll(futureInstances);
-        }
+        // One delete query instead of loading every future instance and deleting them one by one.
+        int deletedCount = Math.toIntExact(sessionRepository
+                .deleteByRecurringTemplateIdAndScheduledAtAfter(templateId, LocalDateTime.now()));
         templateRepository.delete(template);
 
         clubActivityService.emitActivity(clubId, ClubActivityType.RECURRING_SERIES_CANCELLED,
@@ -142,7 +139,7 @@ public class RecurringSessionService {
 
     public List<RecurringSessionTemplate> listTemplates(String userId, String clubId) {
         authorizationService.requireActiveMember(userId, clubId);
-        return templateRepository.findByClubId(clubId);
+        return templateRepository.findByClubIdWithoutGpxData(clubId);
     }
 
     /**

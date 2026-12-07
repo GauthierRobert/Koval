@@ -5,6 +5,7 @@ import com.koval.trainingplannerbackend.auth.UserRepository;
 import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
 import com.koval.trainingplannerbackend.integration.activity.ActivityImporter;
 import com.koval.trainingplannerbackend.integration.activity.ActivityProvider;
+import com.koval.trainingplannerbackend.integration.activity.ImportedActivityLookup;
 import com.koval.trainingplannerbackend.integration.activity.SyncResult;
 import com.koval.trainingplannerbackend.training.history.CompletedSession;
 import com.koval.trainingplannerbackend.training.history.CompletedSessionRepository;
@@ -18,7 +19,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 @Service
 public class ZwiftActivitySyncService {
@@ -31,17 +31,20 @@ public class ZwiftActivitySyncService {
     private final SessionService sessionService;
     private final UserRepository userRepository;
     private final ActivityImporter importer;
+    private final ImportedActivityLookup importedActivityLookup;
 
     public ZwiftActivitySyncService(ZwiftApiClient zwiftApiClient,
                                      CompletedSessionRepository sessionRepository,
                                      SessionService sessionService,
                                      UserRepository userRepository,
-                                     ActivityImporter importer) {
+                                     ActivityImporter importer,
+                                     ImportedActivityLookup importedActivityLookup) {
         this.zwiftApiClient = zwiftApiClient;
         this.sessionRepository = sessionRepository;
         this.sessionService = sessionService;
         this.userRepository = userRepository;
         this.importer = importer;
+        this.importedActivityLookup = importedActivityLookup;
     }
 
     public SyncResult importHistory(String userId) {
@@ -58,10 +61,8 @@ public class ZwiftActivitySyncService {
 
         List<Map<String, Object>> activities = zwiftApiClient.fetchActivities(user, 50);
 
-        Set<String> existingIds = sessionRepository.findZwiftActivityIdsByUserId(userId)
-                .stream()
-                .map(CompletedSession::getZwiftActivityId)
-                .collect(Collectors.toSet());
+        Set<String> existingIds = importedActivityLookup.find(userId, ActivityProvider.ZWIFT,
+                activities.stream().map(activity -> String.valueOf(activity.get("id"))).toList()).mine();
 
         int skippedDuplicates = 0;
         int skippedErrors = 0;

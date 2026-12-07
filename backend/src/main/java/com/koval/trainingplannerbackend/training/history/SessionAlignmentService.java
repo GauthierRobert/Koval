@@ -14,7 +14,6 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -104,10 +103,10 @@ public class SessionAlignmentService {
      */
     public List<AlignmentHistoryPoint> history(String callerId, String athleteId, LocalDate from, LocalDate to) {
         String subjectId = resolveSubject(callerId, athleteId);
-        return repository.findByUserIdAndCompletedAtBetween(
+        // Rated sessions only, projected and sorted oldest first by the database.
+        return repository.findAlignmentHistory(
                         subjectId, from.atStartOfDay(), to.atTime(23, 59, 59)).stream()
                 .filter(s -> s.getAlignmentScore() != null && s.getAlignmentScore().effectiveScore() != null)
-                .sorted(Comparator.comparing(CompletedSession::getCompletedAt))
                 .map(AlignmentHistoryPoint::from)
                 .toList();
     }

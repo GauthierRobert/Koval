@@ -57,8 +57,14 @@ public class IntensityDistributionService {
         Map<LocalDate, Integer> counts = new TreeMap<>();
         int withoutData = 0;
         int withoutThreshold = 0;
+        // The run profiles histogram() reads (heart rate only, non-cycling sessions), computed in
+        // parallel up front rather than one by one in the loop.
+        Map<CompletedSession, RunProfile> runProfiles = b == IntensityBasis.HEART_RATE
+                ? runProfileService.profilesOf(inputs.sessions().stream()
+                        .filter(s -> !RideProfileService.isCycling(s)).toList())
+                : Map.of();
         for (CompletedSession s : inputs.sessions()) {
-            Map<Integer, Integer> histogram = histogram(s, b);
+            Map<Integer, Integer> histogram = histogram(s, b, runProfiles);
             if (histogram == null || histogram.isEmpty()) {
                 if (countsForBasis(s, b)) withoutData++;
                 continue;
@@ -96,14 +102,15 @@ public class IntensityDistributionService {
                 withoutThreshold, inputs.pendingRides());
     }
 
-    private Map<Integer, Integer> histogram(CompletedSession s, IntensityBasis basis) {
+    private Map<Integer, Integer> histogram(CompletedSession s, IntensityBasis basis,
+                                            Map<CompletedSession, RunProfile> runProfiles) {
         if (RideProfileService.isCycling(s)) {
             RideProfile p = RideProfileService.usableProfile(s);
             if (p == null) return null;
             return basis == IntensityBasis.POWER ? p.powerHistogram() : p.heartRateHistogram();
         }
         if (basis == IntensityBasis.HEART_RATE) {
-            RunProfile run = runProfileService.profileOf(s);
+            RunProfile run = runProfiles.get(s);
             return run == null ? null : run.heartRateHistogram();
         }
         return null;

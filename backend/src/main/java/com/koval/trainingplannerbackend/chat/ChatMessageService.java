@@ -1,7 +1,7 @@
 package com.koval.trainingplannerbackend.chat;
 
 import com.koval.trainingplannerbackend.auth.User;
-import com.koval.trainingplannerbackend.auth.UserService;
+import com.koval.trainingplannerbackend.auth.UserRepository;
 import com.koval.trainingplannerbackend.chat.dto.ChatMessageResponse;
 import com.koval.trainingplannerbackend.config.RequestRateLimiter;
 import com.koval.trainingplannerbackend.config.exceptions.ForbiddenOperationException;
@@ -43,7 +43,7 @@ public class ChatMessageService {
     private final ChatRoomService chatRoomService;
     private final ChatSseBroadcaster broadcaster;
     private final ChatNotificationService chatNotificationService;
-    private final UserService userService;
+    private final UserRepository userRepository;
     private final RequestRateLimiter rateLimiter;
 
     public ChatMessageService(ChatMessageRepository messageRepository,
@@ -52,7 +52,7 @@ public class ChatMessageService {
                               ChatRoomService chatRoomService,
                               ChatSseBroadcaster broadcaster,
                               ChatNotificationService chatNotificationService,
-                              UserService userService,
+                              UserRepository userRepository,
                               RequestRateLimiter rateLimiter) {
         this.messageRepository = messageRepository;
         this.membershipRepository = membershipRepository;
@@ -60,7 +60,7 @@ public class ChatMessageService {
         this.chatRoomService = chatRoomService;
         this.broadcaster = broadcaster;
         this.chatNotificationService = chatNotificationService;
-        this.userService = userService;
+        this.userRepository = userRepository;
         this.rateLimiter = rateLimiter;
     }
 
@@ -90,7 +90,8 @@ public class ChatMessageService {
         msg.setType(ChatMessageType.TEXT);
         msg = messageRepository.save(msg);
 
-        chatRoomService.updateLastMessage(roomId, msg.getCreatedAt(), preview(content), userId);
+        ChatRoom room = chatRoomService.updateLastMessage(roomId, msg.getCreatedAt(), preview(content), userId)
+                .orElse(null);
 
         ChatMessageResponse response = toResponse(msg, lookupDisplayNames(List.of(userId)));
 
@@ -99,7 +100,7 @@ public class ChatMessageService {
         broadcaster.broadcast(memberIds(members), EVENT_MESSAGE, response);
 
         // Push notification for members who aren't connected via SSE (async dispatch).
-        chatNotificationService.notifyNewMessage(response, members);
+        chatNotificationService.notifyNewMessage(response, members, room);
 
         return response;
     }
@@ -207,7 +208,8 @@ public class ChatMessageService {
 
     private Map<String, User> lookupDisplayNames(List<String> userIds) {
         if (userIds.isEmpty()) return Map.of();
-        return userService.findAllById(userIds).stream()
+        // Only displayName/profilePicture are read: projected lookup.
+        return userRepository.findDisplayInfoByIdIn(userIds).stream()
                 .collect(Collectors.toMap(User::getId, u -> u));
     }
 

@@ -251,7 +251,62 @@ class ClubSessionWaitingListIntegrationTest extends BaseIntegrationTest {
         }
     }
 
+    @Test
+    @DisplayName("Creating a session notifies each other member exactly once")
+    void createSession_notifiesEachMemberOnce() throws Exception {
+        String sessionId = createSession(5);
+
+        assertSingleNotification(member1Token, "SESSION_CREATED", sessionId);
+        assertSingleNotification(member2Token, "SESSION_CREATED", sessionId);
+    }
+
+    @Test
+    @DisplayName("Cancelling a session notifies participants and other members exactly once")
+    void cancelEntireSession_notifiesEachMemberOnce() throws Exception {
+        String sessionId = createSession(5);
+        joinSession(member1Token, sessionId);
+
+        mockMvc.perform(put("/api/clubs/" + clubId + "/sessions/" + sessionId + "/cancel")
+                        .header("Authorization", bearer(ownerToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"reason": "Bad weather"}
+                                """))
+                .andExpect(status().isOk());
+
+        assertSingleNotification(member1Token, "SESSION_CANCELLED", sessionId);
+        assertSingleNotification(member2Token, "SESSION_CANCELLED", sessionId);
+    }
+
+    @Test
+    @DisplayName("Deleting a session notifies participants and other members exactly once")
+    void deleteSession_notifiesEachMemberOnce() throws Exception {
+        String sessionId = createSession(5);
+        joinSession(member1Token, sessionId);
+
+        mockMvc.perform(delete("/api/clubs/" + clubId + "/sessions/" + sessionId)
+                        .header("Authorization", bearer(ownerToken)))
+                .andExpect(status().is2xxSuccessful());
+
+        assertSingleNotification(member1Token, "SESSION_CANCELLED", sessionId);
+        assertSingleNotification(member2Token, "SESSION_CANCELLED", sessionId);
+    }
+
     // ---------- helpers ----------
+
+    /** Notifications are dispatched @Async: wait for one, then check no second one follows. */
+    private void assertSingleNotification(String token, String type, String sessionId) {
+        String filter = "$.notifications[?(@.type=='" + type + "' && @.data.sessionId=='" + sessionId + "')]";
+        Awaitility.await().atMost(Duration.ofSeconds(5)).untilAsserted(() ->
+                mockMvc.perform(get("/api/notifications").header("Authorization", bearer(token)))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath(filter, hasSize(1))));
+        Awaitility.await().during(Duration.ofMillis(500)).atMost(Duration.ofSeconds(5)).untilAsserted(() ->
+                mockMvc.perform(get("/api/notifications").header("Authorization", bearer(token)))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath(filter, hasSize(1))));
+    }
+
 
     private String createClub() throws Exception {
         MvcResult result = mockMvc.perform(post("/api/clubs")
