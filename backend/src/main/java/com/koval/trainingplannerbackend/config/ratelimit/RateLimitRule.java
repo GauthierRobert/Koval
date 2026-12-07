@@ -31,8 +31,16 @@ public record RateLimitRule(String bucket, String method, List<PathPattern> patt
     }
 
     public boolean matches(String requestMethod, String path) {
-        if (!method.equalsIgnoreCase(requestMethod)) return false;
-        PathContainer container = PathContainer.parsePath(path);
-        return patterns.stream().anyMatch(p -> p.matches(container));
+        return matchesMethod(requestMethod) && matchesPath(PathContainer.parsePath(path));
+    }
+
+    /** True when the request method is this rule's (case-insensitive). */
+    public boolean matchesMethod(String requestMethod) {
+        return method.equalsIgnoreCase(requestMethod);
+    }
+
+    /** True when one of this rule's patterns matches the already parsed request path. */
+    public boolean matchesPath(PathContainer path) {
+        return patterns.stream().anyMatch(p -> p.matches(path));
     }
 }

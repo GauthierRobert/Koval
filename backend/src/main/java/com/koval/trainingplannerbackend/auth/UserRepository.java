@@ -6,6 +6,7 @@ import org.springframework.data.mongodb.repository.Update;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -61,4 +62,8 @@ public interface UserRepository extends MongoRepository<User, String> {
     @Query("{ '_id': ?0 }")
     @Update("{ '$set': { 'ctl': ?1, 'atl': ?2, 'tsb': ?3 } }")
     void updateLoadMetrics(String userId, double ctl, double atl, double tsb);
+
+    /** Users by id projected to their alias only ({@code _id} + {@code alias}); never save the result. */
+    @Query(value = "{ '_id': { $in: ?0 } }", fields = "{ 'alias': 1 }")
+    List<User> findAliasesByIdIn(Collection<String> ids);
 }

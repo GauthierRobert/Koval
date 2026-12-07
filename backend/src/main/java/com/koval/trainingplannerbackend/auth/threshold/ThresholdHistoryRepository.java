@@ -4,7 +4,8 @@ import org.springframework.data.mongodb.repository.MongoRepository;
 
 import java.util.List;
 
-public interface ThresholdHistoryRepository extends MongoRepository<ThresholdHistoryEntry, String> {
+public interface ThresholdHistoryRepository extends MongoRepository<ThresholdHistoryEntry, String>,
+        ThresholdHistoryRepositoryCustom {
 
     List<ThresholdHistoryEntry> findByUserIdOrderByEffectiveFromAscRecordedAtAsc(String userId);
 

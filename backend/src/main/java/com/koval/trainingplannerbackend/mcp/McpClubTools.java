@@ -2,7 +2,6 @@ package com.koval.trainingplannerbackend.mcp;
 
 import com.koval.trainingplannerbackend.club.dto.ClubSummaryResponse;
 import com.koval.trainingplannerbackend.auth.SecurityUtils;
-import com.koval.trainingplannerbackend.auth.User;
 import com.koval.trainingplannerbackend.auth.UserService;
 import com.koval.trainingplannerbackend.club.dto.ClubWeeklyStatsResponse;
 import com.koval.trainingplannerbackend.club.dto.LeaderboardEntry;
@@ -30,7 +29,6 @@ import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 /**
  * MCP tool adapter for club management operations.
@@ -214,10 +212,7 @@ public class McpClubTools {
         ClubWeeklyStatsResponse week = statsService.getWeeklyStats(userId, clubId);
         List<LeaderboardEntry> board = statsService.getLeaderboard(userId, clubId);
         List<LeaderboardEntry> top = board.size() <= MAX_LEADERBOARD_SIZE ? board : board.subList(0, MAX_LEADERBOARD_SIZE);
-        Map<String, String> aliases = userService.findAllById(top.stream().map(LeaderboardEntry::userId).toList())
-                .stream()
-                .filter(u -> u.getAlias() != null)
-                .collect(Collectors.toMap(User::getId, User::getAlias, (a, b) -> a));
+        Map<String, String> aliases = userService.findAliasesById(top.stream().map(LeaderboardEntry::userId).toList());
         List<LeaderboardRow> rows = top.stream()
                 .map(e -> new LeaderboardRow(e.rank(), aliases.getOrDefault(e.userId(), "Member-" + e.rank()),
                         Math.round(e.weeklyTss()), e.sessionCount()))

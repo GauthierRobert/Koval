@@ -69,7 +69,7 @@ public class McpHistoryTools {
             case "recent" -> {
                 int effectiveLimit = (limit != null && limit > 0) ? Math.min(limit, 50) : 10;
                 yield sessionRepository
-                        .findByUserIdOrderByCompletedAtDesc(userId, PageRequest.of(0, effectiveLimit))
+                        .findSessionSummariesByUserIdOrderByCompletedAtDesc(userId, PageRequest.of(0, effectiveLimit))
                         .stream()
                         .map(SessionSummary::from)
                         .toList();
@@ -78,7 +78,7 @@ public class McpHistoryTools {
                 if (from == null || to == null) {
                     throw new IllegalArgumentException("mode='range' requires both from and to dates (YYYY-MM-DD).");
                 }
-                yield sessionRepository.findByUserIdAndCompletedAtBetween(
+                yield sessionRepository.findSessionSummariesByUserIdAndCompletedAtBetween(
                                 userId, LocalDateTime.of(from, LocalTime.MIN), LocalDateTime.of(to, LocalTime.MAX))
                         .stream()
                         .map(SessionSummary::from)

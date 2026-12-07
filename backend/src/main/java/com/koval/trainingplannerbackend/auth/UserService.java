@@ -11,12 +11,14 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 @Service
 public class UserService {
@@ -66,6 +68,17 @@ public class UserService {
     public List<User> findAllById(List<String> userIds) {
         if (userIds == null || userIds.isEmpty()) return List.of();
         return userRepository.findAllById(userIds);
+    }
+
+    /**
+     * Alias of each of the given users that has one (users without an alias are left out), read
+     * with a projection on {@code alias} only.
+     */
+    public Map<String, String> findAliasesById(Collection<String> userIds) {
+        if (userIds == null || userIds.isEmpty()) return Map.of();
+        return userRepository.findAliasesByIdIn(userIds).stream()
+                .filter(u -> u.getAlias() != null)
+                .collect(Collectors.toMap(User::getId, User::getAlias, (a, b) -> a));
     }
 
     public Optional<User> findByStravaId(String stravaId) {

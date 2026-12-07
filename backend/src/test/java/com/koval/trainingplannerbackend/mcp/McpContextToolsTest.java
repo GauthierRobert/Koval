@@ -9,7 +9,6 @@ import com.koval.trainingplannerbackend.coach.AthleteAccessService;
 import com.koval.trainingplannerbackend.coach.ScheduledWorkoutService;
 import com.koval.trainingplannerbackend.config.exceptions.ForbiddenOperationException;
 import com.koval.trainingplannerbackend.context.ContextService;
-import com.koval.trainingplannerbackend.context.ContextService.CoachAthleteContext;
 import com.koval.trainingplannerbackend.context.ContextService.ContextEntry;
 import com.koval.trainingplannerbackend.goal.RaceGoalService;
 import com.koval.trainingplannerbackend.plan.TrainingPlanService;
@@ -70,7 +69,7 @@ class McpContextToolsTest {
                 analyticsService, zoneSystemService, new McpAccessResolver(
                 new AthleteAccessService(groupService, clubMembershipService, clubMembershipRepository)));
         when(raceGoalService.getGoalsForAthlete(any())).thenReturn(List.of());
-        when(sessionRepository.findByUserIdAndCompletedAtBetween(any(), any(), any()))
+        when(sessionRepository.findSessionSummariesByUserIdAndCompletedAtBetween(any(), any(), any()))
                 .thenReturn(List.of());
         when(scheduledWorkoutService.getAthleteSchedule(any(), any(), any())).thenReturn(List.of());
         when(planService.listPlans(any())).thenReturn(List.of());
@@ -139,9 +138,8 @@ class McpContextToolsTest {
         when(userService.getUserById("ath-1")).thenReturn(user("ath-1", UserRole.ATHLETE));
         when(contextService.getAthleteSelfContext("ath-1")).thenReturn(athleteSelf());
         when(contextService.getCoachPhilosophy("coach-1")).thenReturn(coachPhilosophy());
-        when(contextService.getCoachViewOfAthlete("coach-1", "ath-1"))
-                .thenReturn(new CoachAthleteContext(
-                        new ContextEntry(Map.of("Voice & communication", "terse"), null, null),
+        when(contextService.getCoachPrivateContext("coach-1", "ath-1"))
+                .thenReturn(Optional.of(
                         new ContextEntry(Map.of("Plan for this athlete", "6-week threshold"), null, null)));
 
         var payload = tools.getAthleteContext("ath-1");

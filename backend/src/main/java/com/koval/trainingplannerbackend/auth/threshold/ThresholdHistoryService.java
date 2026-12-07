@@ -52,9 +52,7 @@ public class ThresholdHistoryService {
         }
         if (changed.isEmpty()) return changed;
 
-        Set<ThresholdType> known = EnumSet.noneOf(ThresholdType.class);
-        repository.findByUserIdOrderByEffectiveFromAscRecordedAtAsc(user.getId())
-                .forEach(e -> known.add(e.getType()));
+        Set<ThresholdType> known = repository.findRecordedTypes(user.getId());
 
         LocalDate today = LocalDate.now();
         List<ThresholdHistoryEntry> toSave = new ArrayList<>();
