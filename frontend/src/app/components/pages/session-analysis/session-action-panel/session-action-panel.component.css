@@ -6,7 +6,6 @@
   flex-direction: column;
   gap: var(--space-md);
   padding: var(--card-padding);
-  border-left: 3px solid var(--panel-color);
 }
 
 .action-panel.race {
@@ -74,7 +73,7 @@
   text-align: left;
   color: inherit;
   background: var(--glass-bg);
-  border: 1px solid var(--border-color);
+  border: 1px solid transparent;
   border-radius: var(--radius-md);
   padding: var(--space-sm) var(--space-md);
   cursor: pointer;
@@ -188,7 +187,7 @@
 .cue[data-state='none'] {
   background: var(--glass-bg);
   color: var(--text-muted);
-  border-color: var(--border-color);
+  border-color: transparent;
   opacity: 0.55;
 }
 

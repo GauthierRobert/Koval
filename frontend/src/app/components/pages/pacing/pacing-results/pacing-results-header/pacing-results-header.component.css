@@ -47,7 +47,7 @@
   padding: 3px;
   border-radius: var(--radius-md);
   background: var(--overlay-5);
-  border: 1px solid var(--border-color);
+  border: 1px solid transparent;
 }
 
 .facts {
@@ -58,7 +58,7 @@
   padding: 12px var(--space-md);
   border-radius: var(--radius-lg);
   background: var(--surface-elevated);
-  border: 1px solid var(--border-color);
+  border: 1px solid transparent;
   font-size: var(--text-base);
   color: var(--text-muted);
 }

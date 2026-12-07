@@ -75,7 +75,8 @@
 .membership-empty {
   margin: 0;
   padding: var(--space-md);
-  border: 1px dashed var(--glass-border);
+  border: 1px solid transparent;
+  background: var(--overlay-5);
   border-radius: var(--radius-md);
   font-size: var(--text-sm);
   text-align: center;

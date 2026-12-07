@@ -20,8 +20,8 @@
 .chip {
   min-height: var(--touch-target-min);
   padding: 4px 14px;
-  background: none;
-  border: 1px solid var(--glass-border);
+  background: var(--overlay-5);
+  border: 1px solid transparent;
   border-radius: var(--radius-pill);
   font: inherit;
   font-size: var(--text-sm);

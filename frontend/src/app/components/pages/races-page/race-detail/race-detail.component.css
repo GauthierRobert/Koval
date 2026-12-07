@@ -89,7 +89,7 @@
   padding: 10px 12px;
   border-radius: var(--radius-md);
   background: var(--overlay-3);
-  border: 1px solid var(--glass-border);
+  border: 1px solid transparent;
 }
 
 .stat dt {
@@ -260,7 +260,6 @@
 .foot {
   margin: 0;
   padding-top: var(--space-md);
-  border-top: 1px solid var(--glass-border);
   font-size: var(--text-xs);
   color: var(--text-dim);
 }

@@ -153,7 +153,7 @@
 .post {
   flex-shrink: 0;
   min-height: 38px;
-  border-color: var(--glass-border);
+  border-color: transparent;
 }
 .input-row app-koval-mention-input {
   flex: 1;

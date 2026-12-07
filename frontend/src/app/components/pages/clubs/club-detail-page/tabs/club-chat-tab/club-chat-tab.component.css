@@ -10,7 +10,7 @@
   height: var(--fit-height, calc(var(--app-content-height) - 45px - 2 * var(--space-lg)));
   min-height: 480px;
   background: var(--surface-elevated);
-  border: 1px solid var(--glass-border);
+  border: 1px solid transparent;
   border-radius: var(--radius-lg);
   overflow: hidden;
 }
@@ -30,7 +30,6 @@
   margin: 0;
   padding: 0 var(--space-md);
   box-sizing: border-box;
-  border-bottom: 1px solid var(--glass-border);
   font-size: var(--text-lg);
   font-weight: var(--weight-semibold);
   color: var(--text-color);
@@ -159,10 +158,6 @@
   .rooms__list {
     padding: 0;
     overflow: visible;
-  }
-
-  .rooms__list li + li {
-    border-top: 1px solid var(--glass-border);
   }
 
   .room-row {

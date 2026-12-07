@@ -16,7 +16,6 @@
 /* A hairline between consecutive sections (fieldsets or section components). */
 .sf > * + * {
   padding-top: var(--space-lg);
-  border-top: 1px solid var(--glass-border);
 }
 
 .sf-section {

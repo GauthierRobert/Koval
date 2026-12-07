@@ -330,9 +330,9 @@
 }
 
 .btn-delete {
-  background: transparent;
+  background: var(--overlay-5);
   color: var(--text-muted);
-  border: 1px solid var(--glass-border);
+  border: 1px solid transparent;
 }
 
 .btn-delete:hover {
@@ -672,9 +672,9 @@
   align-self: flex-start;
   min-height: 40px;
   padding: 0 var(--space-lg);
-  border: 1px dashed var(--glass-border);
+  border: 1px solid transparent;
   border-radius: var(--radius-md);
-  background: transparent;
+  background: var(--overlay-5);
   color: var(--text-muted);
   font-size: var(--text-sm);
   font-weight: 600;
@@ -716,7 +716,7 @@
   overflow-y: auto;
   padding: var(--space-xs);
   background: var(--surface-elevated);
-  border: 1px solid var(--glass-border);
+  border: 1px solid transparent;
   border-radius: var(--radius-sm);
 }
 

@@ -55,8 +55,8 @@
   width: 28px;
   height: 28px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--glass-border);
-  background: transparent;
+  border: 1px solid transparent;
+  background: var(--overlay-5);
   color: var(--text-muted);
   font-size: 16px;
   font-weight: 700;
@@ -117,8 +117,8 @@
   gap: 4px;
   padding: 10px 4px 12px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--glass-border);
-  background: transparent;
+  border: 1px solid transparent;
+  background: var(--overlay-5);
   color: var(--text-muted);
   cursor: pointer;
   transition: all 0.25s var(--ease-spring-gentle);

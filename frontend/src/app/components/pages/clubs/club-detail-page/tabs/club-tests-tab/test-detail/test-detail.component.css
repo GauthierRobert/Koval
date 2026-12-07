@@ -80,7 +80,6 @@
   flex-wrap: wrap;
   gap: 12px;
   padding-bottom: var(--space-md);
-  border-bottom: 1px solid var(--glass-border);
 }
 
 .period__pick {
@@ -166,7 +165,8 @@
   text-align: center;
   font-size: var(--text-base);
   color: var(--text-muted);
-  border: 1px dashed var(--glass-border);
+  border: 1px solid transparent;
+  background: var(--overlay-5);
   border-radius: var(--radius-lg);
 }
 
@@ -174,7 +174,7 @@
 .protocol {
   padding: var(--space-md);
   background: var(--surface-elevated);
-  border: 1px solid var(--glass-border);
+  border: 1px solid transparent;
   border-radius: var(--radius-lg);
 }
 

@@ -117,7 +117,7 @@
 .chip {
   min-height: var(--wb-control-h);
   padding: 0 14px;
-  border: 1px solid var(--border-color);
+  border: 1px solid transparent;
   border-radius: var(--radius-pill);
   background: var(--overlay-5);
   color: var(--text-color);
@@ -127,7 +127,7 @@
 }
 
 .chip:hover {
-  border-color: var(--border-color-strong);
+  border-color: transparent;
 }
 
 .inspector {

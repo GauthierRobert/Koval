@@ -41,7 +41,7 @@
 
 .add-btn {
   background: var(--accent-subtle);
-  border: 1px solid var(--accent-border);
+  border: 1px solid transparent;
   color: var(--accent-text);
   padding: var(--space-xs) 10px;
   border-radius: var(--radius-sm);
@@ -163,7 +163,6 @@
   flex-wrap: wrap;
   margin-bottom: 8px;
   padding-bottom: 8px;
-  border-bottom: 1px solid var(--glass-border);
 }
 
 .tag-filter-chip {
@@ -173,7 +172,7 @@
   padding: 4px 10px;
   border-radius: 999px;
   background: var(--glass-border);
-  border: 1px solid var(--overlay-15);
+  border: 1px solid transparent;
   color: var(--text-muted);
   cursor: pointer;
   transition: all 0.25s var(--ease-spring-gentle);
@@ -223,7 +222,6 @@
 .club-filters {
   margin-bottom: 8px;
   padding-bottom: 8px;
-  border-bottom: 1px solid var(--glass-border);
 }
 
 .filter-section-label {
@@ -283,7 +281,7 @@
   padding: var(--space-sm) var(--space-sm) var(--space-sm);
   margin-bottom: var(--space-sm);
   background: var(--accent-subtle);
-  border: 1px solid var(--accent-border);
+  border: 1px solid transparent;
   border-radius: var(--radius-md);
 }
 
@@ -328,7 +326,6 @@
 }
 .athlete-row.multi-selected {
   background: rgba(94, 177, 255, 0.1);
-  border-left: 3px solid var(--accent-color);
 }
 .athlete-multi-checkbox {
   margin-right: 8px;

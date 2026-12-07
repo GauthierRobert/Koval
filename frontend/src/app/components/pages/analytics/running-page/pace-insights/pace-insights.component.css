@@ -17,7 +17,7 @@ h3 {
   align-items: flex-start;
   gap: var(--space-sm);
   padding: var(--space-md) var(--space-lg) var(--space-lg);
-  border: 1px solid var(--accent-border);
+  border: 1px solid transparent;
   border-radius: var(--radius-md);
   background: var(--accent-subtle);
 }
@@ -39,7 +39,7 @@ h3 {
 
 .saved {
   padding: var(--space-md) var(--space-lg);
-  border: 1px solid var(--success-border);
+  border: 1px solid transparent;
   border-radius: var(--radius-md);
   background: var(--success-subtle);
 }
@@ -106,7 +106,6 @@ dd {
   align-items: baseline;
   gap: var(--space-sm);
   padding: var(--space-sm) 0;
-  border-bottom: 1px solid var(--overlay-5);
   font-size: var(--text-sm);
 }
 

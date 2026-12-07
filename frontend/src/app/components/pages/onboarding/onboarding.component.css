@@ -94,7 +94,7 @@
   justify-content: center;
   gap: 0.6rem;
   padding: 0.9rem;
-  border: 1.5px solid var(--glass-border);
+  border: 1.5px solid transparent;
   border-radius: var(--radius-lg);
   background: var(--surface-hover);
   color: var(--text-muted);
@@ -112,7 +112,7 @@
 }
 
 .role-btn:hover:not(.active) {
-  border-color: var(--overlay-20);
+  border-color: transparent;
   color: var(--text-color);
 }
 
@@ -230,7 +230,6 @@
   text-transform: uppercase;
   letter-spacing: 0.8px;
   color: var(--text-muted);
-  border-bottom: 1px solid var(--glass-border);
   padding-bottom: 0.5rem;
   margin-top: 0.25rem;
 }
@@ -257,7 +256,7 @@
   font-size: 0.7rem;
   color: var(--text-muted);
   background: var(--surface-raised);
-  border: 1px solid var(--glass-border);
+  border: 1px solid transparent;
   border-radius: var(--space-sm);
   padding: 0.75rem;
   line-height: 1.5;

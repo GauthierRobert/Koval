@@ -37,7 +37,8 @@
   justify-content: center;
   min-height: 48px;
   padding: 4px 0;
-  border: 1px solid var(--glass-border);
+  border: 1px solid transparent;
+  background: var(--overlay-5);
   border-radius: var(--radius-md);
   line-height: 1.15;
 }

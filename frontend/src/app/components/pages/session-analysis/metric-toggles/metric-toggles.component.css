@@ -72,7 +72,7 @@
   height: 18px;
   border-radius: 50%;
   background: var(--overlay-5);
-  border: 1px solid var(--overlay-10, rgba(255, 255, 255, 0.1));
+  border: 1px solid transparent;
   color: var(--text-muted);
   font: bold 10px/1 monospace;
   cursor: help;
@@ -194,7 +194,6 @@
 .info-rule-of-thumb {
   margin-top: 8px;
   padding-top: 8px;
-  border-top: 1px solid var(--overlay-10, rgba(255, 255, 255, 0.1));
   color: var(--text-muted);
   font-size: 10px;
 }

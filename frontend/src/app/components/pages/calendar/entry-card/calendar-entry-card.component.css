@@ -4,41 +4,39 @@
 }
 
 /* ── Shared surface ──────────────────────────────────────────────
-   Planned = outlined, nothing in it yet. Done = filled with the sport tint.
-   That one rule carries most of the meaning; tags only add what it cannot. */
+   No borders: the fill carries the state.
+   Planned = neutral fill, sport icon in a light chip.
+   Done / recorded / going = sport-tinted fill, the chip turns solid, numbers stand out.
+   Missed = faint red fill. Skipped / cancelled = almost transparent, struck through. */
 .card {
+  --card-fill: var(--overlay-5);
   position: relative;
   border-radius: var(--radius-md);
-  border: 1px solid var(--overlay-10);
-  background: var(--surface-color);
+  background: var(--card-fill);
   color: var(--text-color);
   transition:
-    border-color var(--transition-fast),
     background var(--transition-fast),
+    box-shadow var(--transition-fast),
     opacity var(--transition-fast);
 }
 
 .card:hover {
-  border-color: var(--overlay-20);
+  background: color-mix(in srgb, var(--card-fill), var(--text-color) 4%);
 }
 
 .card[data-state='done'],
 .card[data-state='recorded'],
 .card[data-state='going'] {
-  background: color-mix(in srgb, var(--sport) 13%, var(--surface-color));
-  border-color: color-mix(in srgb, var(--sport) 22%, transparent);
+  --card-fill: color-mix(in srgb, var(--sport) 11%, var(--surface-color));
 }
 
-.card[data-state='done']:hover,
-.card[data-state='recorded']:hover,
-.card[data-state='going']:hover {
-  border-color: color-mix(in srgb, var(--sport) 45%, transparent);
+.card[data-state='missed'] {
+  --card-fill: color-mix(in srgb, var(--danger-color) 9%, var(--surface-color));
 }
 
 .card[data-state='skipped'],
 .card[data-state='cancelled'] {
-  background: transparent;
-  border-style: dashed;
+  --card-fill: var(--overlay-3);
   color: var(--text-dim);
 }
 
@@ -48,10 +46,6 @@
 .card[data-state='cancelled'] .mini-title {
   text-decoration: line-through;
   text-decoration-color: var(--overlay-30);
-}
-
-.card[data-state='missed'] {
-  border-color: color-mix(in srgb, var(--danger-color) 35%, transparent);
 }
 
 .card[draggable='true'] {
@@ -104,8 +98,28 @@
 
 .card-sport {
   display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--sport) 16%, transparent);
   color: var(--sport);
   flex-shrink: 0;
+}
+
+/* Done: the chip turns solid, the clearest "this happened" signal at a glance. */
+.card[data-state='done'] .card-sport,
+.card[data-state='recorded'] .card-sport,
+.card[data-state='going'] .card-sport {
+  background: var(--sport);
+  color: var(--bg-color);
+}
+
+.card[data-state='skipped'] .card-sport,
+.card[data-state='cancelled'] .card-sport {
+  background: var(--overlay-5);
+  color: var(--text-dim);
 }
 
 .card-time {
@@ -138,9 +152,29 @@
   color: var(--text-muted);
 }
 
-.card[data-state='done'] .status-badge,
 .card[data-state='going'] .status-badge {
   color: var(--success-color);
+}
+
+/* Round green check at the end of the head row (hidden behind the hover actions). */
+.status-badge--done {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--success-color);
+  color: var(--bg-color);
+}
+
+.status-badge--done svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .status-badge--missed,
@@ -182,7 +216,46 @@
   color: var(--text-dim);
 }
 
+.card[data-state='done'] .card-num,
+.card[data-state='recorded'] .card-num,
+.card[data-state='going'] .card-num {
+  font-weight: 600;
+  color: var(--text-color);
+}
+
+/* Plan compliance: a thin bar in the sport colour + percent of the planned duration. */
+.card-plan {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  pointer-events: none;
+}
+
+.card-bar {
+  flex: 1;
+  height: 3px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--sport) 18%, transparent);
+  overflow: hidden;
+}
+
+.card-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--sport);
+}
+
+.card-pct {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .card-planned {
+  font-size: var(--text-xs);
   color: var(--text-dim);
 }
 
@@ -219,8 +292,8 @@
   height: 24px;
   padding: 0 10px;
   border-radius: var(--radius-pill);
-  border: 1px solid var(--overlay-15);
-  background: transparent;
+  border: 0;
+  background: var(--overlay-8);
   color: var(--text-muted);
   font-size: var(--text-xs);
   font-weight: 600;
@@ -231,18 +304,17 @@
 }
 
 .card-rsvp:hover {
-  background: var(--overlay-8);
+  background: var(--overlay-15);
   color: var(--text-color);
 }
 
 .card-rsvp.is-join {
-  border-color: transparent;
   background: var(--accent-color);
   color: var(--on-accent-color, #000);
 }
 
 .card-rsvp.is-join:hover {
-  background: var(--accent-hover);
+  background: color-mix(in srgb, var(--accent-color) 88%, white);
 }
 
 .card-note {

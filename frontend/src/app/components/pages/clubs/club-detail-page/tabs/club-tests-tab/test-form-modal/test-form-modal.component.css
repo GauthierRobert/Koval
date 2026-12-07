@@ -8,10 +8,6 @@
   padding-top: var(--space-sm);
 }
 
-.form-body > * + * {
-  border-top: 1px solid var(--glass-border);
-}
-
 .ranking-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

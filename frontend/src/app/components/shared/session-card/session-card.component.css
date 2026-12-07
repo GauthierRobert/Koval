@@ -6,7 +6,7 @@
 .sc {
   position: relative;
   background: var(--surface-elevated);
-  border: 1px solid var(--glass-border);
+  border: 1px solid transparent;
   border-radius: var(--radius-lg);
   overflow: hidden;
   transition:
@@ -15,7 +15,7 @@
 }
 
 .sc:hover {
-  border-color: var(--overlay-20);
+  border-color: transparent;
 }
 
 .sc--cancelled {
@@ -264,7 +264,6 @@
 /* ── Expanded details ────────────────────────────────── */
 .sc-details {
   padding: var(--space-md) var(--space-md) var(--space-md) 100px;
-  border-top: 1px solid var(--glass-border);
 }
 
 /* ── Responsive ──────────────────────────────────────── */

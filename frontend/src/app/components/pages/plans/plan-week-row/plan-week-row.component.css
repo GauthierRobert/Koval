@@ -30,7 +30,6 @@
   align-items: center;
   gap: var(--space-md);
   padding: var(--space-sm) var(--space-md);
-  border-bottom: 1px solid var(--glass-border);
   min-height: 48px;
 }
 
@@ -201,7 +200,6 @@
   gap: 6px;
   min-height: 112px;
   padding: var(--space-sm);
-  border-right: 1px solid var(--glass-border);
 }
 
 .day-slot:last-child {
@@ -247,7 +245,6 @@
   position: relative;
   display: flex;
   border-radius: var(--radius-sm);
-  border-left: 3px solid var(--type-color);
   background: color-mix(in srgb, var(--type-color) 10%, var(--surface-color));
   cursor: grab;
 }
@@ -330,9 +327,9 @@
   gap: 4px;
   min-height: 28px;
   margin-top: auto;
-  border: 1px dashed var(--glass-border);
+  border: 1px solid transparent;
   border-radius: var(--radius-sm);
-  background: transparent;
+  background: var(--overlay-5);
   color: var(--text-dim);
   font-size: var(--text-sm);
   cursor: pointer;
@@ -390,7 +387,6 @@
     align-items: center;
     min-height: 0;
     border-right: none;
-    border-bottom: 1px solid var(--glass-border);
   }
 
   .day-slot:last-child {

@@ -33,19 +33,9 @@
   }
 }
 
-.finding-list li {
-  border-top: 1px solid var(--glass-border);
-}
-
 /* First row of each column has no hairline above it. */
 .finding-list li:nth-child(-n + 2) {
   border-top: 0;
-}
-
-@container overview (max-width: 720px) {
-  .finding-list li:nth-child(2) {
-    border-top: 1px solid var(--glass-border);
-  }
 }
 
 .finding {

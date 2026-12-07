@@ -58,27 +58,30 @@
   gap: 6px;
   height: 34px;
   padding: 0 12px;
-  border: 1px solid var(--overlay-10);
+  border: 0;
   border-radius: var(--radius-md);
-  background: transparent;
+  background: var(--overlay-5);
   color: var(--text-color);
   font-size: var(--text-sm);
   font-weight: 600;
   cursor: pointer;
   transition:
     background var(--transition-fast),
-    border-color var(--transition-fast);
+    color var(--transition-fast);
 }
 
 .ctrl:hover {
-  background: var(--overlay-5);
-  border-color: var(--overlay-15);
+  background: var(--overlay-10);
 }
 
 .ctrl--icon {
   width: 34px;
   padding: 0;
-  border-color: transparent;
+  background: transparent;
+}
+
+.ctrl--icon:hover {
+  background: var(--overlay-8);
 }
 
 .ctrl svg {
@@ -90,7 +93,8 @@
 }
 
 .ctrl.is-filtered {
-  border-color: color-mix(in srgb, var(--accent-color) 45%, transparent);
+  background: var(--accent-subtle);
+  color: var(--accent-text);
 }
 
 .filter-count {

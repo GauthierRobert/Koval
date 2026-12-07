@@ -12,7 +12,6 @@
 
 .guide {
   margin-top: var(--space-md);
-  border-top: 1px solid var(--glass-border);
   padding-top: var(--space-sm);
 }
 

@@ -60,10 +60,6 @@ svg {
   list-style: none;
 }
 
-.list li + li {
-  border-top: 1px solid var(--glass-border);
-}
-
 .row {
   display: grid;
   grid-template-columns: 28px minmax(0, 1fr) 84px 72px 72px;

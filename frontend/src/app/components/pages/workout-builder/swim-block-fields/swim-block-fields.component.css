@@ -26,8 +26,8 @@
   min-height: var(--touch-target-min, 32px);
   padding: 0 10px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--glass-border);
-  background: transparent;
+  border: 1px solid transparent;
+  background: var(--overlay-5);
   color: var(--text-color);
   font-size: var(--text-xs);
   cursor: pointer;

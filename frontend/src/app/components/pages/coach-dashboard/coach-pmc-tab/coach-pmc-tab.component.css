@@ -30,7 +30,7 @@
 .view-pmc-btn {
   background: var(--accent-subtle);
   color: var(--accent-text);
-  border: 1px solid var(--accent-border);
+  border: 1px solid transparent;
   padding: 5px 12px;
   border-radius: var(--radius-pill);
   font-size: 10px;

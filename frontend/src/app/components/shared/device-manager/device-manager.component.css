@@ -91,7 +91,8 @@
 
 .device-option--card {
   margin-top: var(--space-md);
-  border: 1px solid var(--glass-border);
+  border: 1px solid transparent;
+  background: var(--overlay-5);
 }
 
 .device-option__text {

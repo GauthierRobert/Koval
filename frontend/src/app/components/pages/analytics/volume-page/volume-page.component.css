@@ -89,7 +89,6 @@
   font-size: 0.8rem;
   color: var(--text-color);
   padding: 0.5rem;
-  border-bottom: 1px solid var(--overlay-5);
 }
 
 @media (max-width: 768px) {

@@ -3,7 +3,6 @@
   flex-direction: column;
   gap: 12px;
   padding: var(--space-md) var(--space-md) 12px;
-  border-bottom: 1px solid var(--glass-border);
 }
 
 .head {
@@ -30,8 +29,8 @@
   width: 34px;
   height: 34px;
   padding: 0;
-  background: none;
-  border: 1px solid var(--glass-border);
+  background: var(--overlay-5);
+  border: 1px solid transparent;
   border-radius: var(--radius-sm);
   color: var(--text-muted);
   cursor: pointer;
@@ -86,8 +85,8 @@
   flex-shrink: 0;
   min-height: 30px;
   padding: 0 10px;
-  background: none;
-  border: 1px solid var(--glass-border);
+  background: var(--overlay-5);
+  border: 1px solid transparent;
   border-radius: 999px;
   font: inherit;
   font-size: var(--text-sm);
