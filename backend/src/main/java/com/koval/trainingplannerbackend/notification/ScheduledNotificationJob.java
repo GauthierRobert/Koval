@@ -17,6 +17,8 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -78,24 +80,33 @@ public class ScheduledNotificationJob {
 
         Map<String, List<ScheduledWorkout>> byAthlete = pending.stream()
                 .collect(Collectors.groupingBy(ScheduledWorkout::getAthleteId));
-        Map<String, User> users = userRepository.findAllById(byAthlete.keySet()).stream()
+        // Only the time zone is read: projected lookup instead of whole user documents.
+        Map<String, User> users = userRepository.findTimeZonesByIdIn(byAthlete.keySet()).stream()
                 .collect(Collectors.toMap(User::getId, Function.identity()));
 
-        int reminded = 0;
+        // Athletes with the same workout count get the same message: one send per distinct count
+        // (the per-user preference check, in-app notification and push are unchanged).
+        Map<Long, List<String>> athletesByCount = new LinkedHashMap<>();
         for (var entry : byAthlete.entrySet()) {
             User user = users.get(entry.getKey());
             if (user == null) continue;
             long count = countDueNow(entry.getValue(), UserTimeZones.resolve(user.getTimeZone()), now);
             if (count == 0) continue;
+            athletesByCount.computeIfAbsent(count, c -> new ArrayList<>()).add(user.getId());
+        }
+
+        int reminded = 0;
+        for (var entry : athletesByCount.entrySet()) {
+            long count = entry.getKey();
             notificationService.sendToUsers(
-                    List.of(user.getId()),
+                    entry.getValue(),
                     "Workout Reminder",
                     count == 1
                             ? "You have 1 workout scheduled for today. Let's go!"
                             : "You have " + count + " workouts scheduled for today. Let's go!",
                     Map.of("type", "WORKOUT_REMINDER"),
                     "workoutReminder");
-            reminded++;
+            reminded += entry.getValue().size();
         }
         if (reminded > 0) {
             log.info("Sent workout reminders to {} athletes", reminded);

@@ -6,6 +6,11 @@ import com.koval.trainingplannerbackend.club.group.ClubGroupRepository;
 import com.koval.trainingplannerbackend.club.membership.ClubAuthorizationService;
 import com.koval.trainingplannerbackend.config.exceptions.ForbiddenOperationException;
 import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
+import org.springframework.data.mongodb.core.FindAndModifyOptions;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,17 +31,20 @@ public class ChatRoomService {
     private final ClubRepository clubRepository;
     private final ClubGroupRepository clubGroupRepository;
     private final ClubAuthorizationService clubAuthorizationService;
+    private final MongoTemplate mongoTemplate;
 
     public ChatRoomService(ChatRoomRepository roomRepository,
                            ChatMembershipService membershipService,
                            ClubRepository clubRepository,
                            ClubGroupRepository clubGroupRepository,
-                           ClubAuthorizationService clubAuthorizationService) {
+                           ClubAuthorizationService clubAuthorizationService,
+                           MongoTemplate mongoTemplate) {
         this.roomRepository = roomRepository;
         this.membershipService = membershipService;
         this.clubRepository = clubRepository;
         this.clubGroupRepository = clubGroupRepository;
         this.clubAuthorizationService = clubAuthorizationService;
+        this.mongoTemplate = mongoTemplate;
     }
 
     /**
@@ -161,14 +169,22 @@ public class ChatRoomService {
                 });
     }
 
+    /**
+     * Sets the room's last-message preview in one targeted write (no read-modify-save of the room).
+     *
+     * @return the updated room, or empty when the room does not exist (nothing is written then)
+     */
     @Transactional
-    public void updateLastMessage(String roomId, Instant at, String preview, String senderId) {
-        roomRepository.findById(roomId).ifPresent(room -> {
-            room.setLastMessageAt(at);
-            room.setLastMessagePreview(preview);
-            room.setLastMessageSenderId(senderId);
-            roomRepository.save(room);
-        });
+    public Optional<ChatRoom> updateLastMessage(String roomId, Instant at, String preview, String senderId) {
+        ChatRoom updated = mongoTemplate.findAndModify(
+                Query.query(Criteria.where("_id").is(roomId)),
+                new Update()
+                        .set("lastMessageAt", at)
+                        .set("lastMessagePreview", preview)
+                        .set("lastMessageSenderId", senderId),
+                FindAndModifyOptions.options().returnNew(true),
+                ChatRoom.class);
+        return Optional.ofNullable(updated);
     }
 
     @Transactional

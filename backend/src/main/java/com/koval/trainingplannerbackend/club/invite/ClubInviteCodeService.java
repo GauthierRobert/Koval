@@ -1,6 +1,5 @@
 package com.koval.trainingplannerbackend.club.invite;
 
-import com.koval.trainingplannerbackend.club.Club;
 import com.koval.trainingplannerbackend.club.ClubRepository;
 import com.koval.trainingplannerbackend.club.activity.ClubActivityService;
 import com.koval.trainingplannerbackend.club.activity.ClubActivityType;
@@ -226,10 +225,10 @@ public class ClubInviteCodeService {
     }
 
     private void incrementMemberCountAndEmitJoined(String clubId, String userId) {
-        Club club = clubRepository.findById(clubId)
-                .orElseThrow(() -> new ResourceNotFoundException("Club not found"));
-        club.setMemberCount(club.getMemberCount() + 1);
-        clubRepository.save(club);
+        // Atomic $inc instead of read-modify-save; 0 matched means the club does not exist.
+        if (clubRepository.incrementMemberCount(clubId) == 0) {
+            throw new ResourceNotFoundException("Club not found");
+        }
         activityService.emitActivity(clubId, ClubActivityType.MEMBER_JOINED, userId, null, null);
     }
 

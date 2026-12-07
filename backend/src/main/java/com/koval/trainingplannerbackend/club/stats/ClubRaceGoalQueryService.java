@@ -1,7 +1,7 @@
 package com.koval.trainingplannerbackend.club.stats;
 
 import com.koval.trainingplannerbackend.auth.User;
-import com.koval.trainingplannerbackend.auth.UserService;
+import com.koval.trainingplannerbackend.club.ClubUserDirectory;
 import com.koval.trainingplannerbackend.club.dto.ClubRaceGoalResponse;
 import com.koval.trainingplannerbackend.club.membership.ClubAuthorizationService;
 import com.koval.trainingplannerbackend.club.membership.ClubMembershipService;
@@ -34,18 +34,18 @@ public class ClubRaceGoalQueryService {
 
     private final RaceGoalRepository raceGoalRepository;
     private final RaceRepository raceRepository;
-    private final UserService userService;
+    private final ClubUserDirectory userDirectory;
     private final ClubMembershipService clubMembershipService;
     private final ClubAuthorizationService authorizationService;
 
     public ClubRaceGoalQueryService(RaceGoalRepository raceGoalRepository,
                                     RaceRepository raceRepository,
-                                    UserService userService,
+                                    ClubUserDirectory userDirectory,
                                     ClubMembershipService clubMembershipService,
                                     ClubAuthorizationService authorizationService) {
         this.raceGoalRepository = raceGoalRepository;
         this.raceRepository = raceRepository;
-        this.userService = userService;
+        this.userDirectory = userDirectory;
         this.clubMembershipService = clubMembershipService;
         this.authorizationService = authorizationService;
     }
@@ -105,7 +105,7 @@ public class ClubRaceGoalQueryService {
                         LinkedHashMap::new, Collectors.toList()));
 
         List<String> athleteIds = goals.stream().map(RaceGoal::getAthleteId).distinct().toList();
-        Map<String, User> userMap = userService.findAllById(athleteIds).stream()
+        Map<String, User> userMap = userDirectory.findDisplayInfo(athleteIds).stream()
                 .collect(Collectors.toMap(User::getId, u -> u));
 
         return goalsByRace.values().stream().map(raceGoals -> {

@@ -1,7 +1,7 @@
 package com.koval.trainingplannerbackend.club.stats;
 
 import com.koval.trainingplannerbackend.auth.User;
-import com.koval.trainingplannerbackend.auth.UserService;
+import com.koval.trainingplannerbackend.club.ClubUserDirectory;
 import com.koval.trainingplannerbackend.club.dto.ClubExtendedStatsResponse;
 import com.koval.trainingplannerbackend.club.dto.ClubWeeklyStatsResponse;
 import com.koval.trainingplannerbackend.club.dto.LeaderboardEntry;
@@ -35,18 +35,18 @@ public class ClubStatsCalculator {
 
     private final ClubTrainingSessionRepository sessionRepository;
     private final MemberSessionStatQuery sessionStatQuery;
-    private final UserService userService;
+    private final ClubUserDirectory userDirectory;
     private final ClubMembershipService clubMembershipService;
     private final RecurringAttendanceCalculator recurringAttendanceCalculator;
 
     public ClubStatsCalculator(ClubTrainingSessionRepository sessionRepository,
                                MemberSessionStatQuery sessionStatQuery,
-                               UserService userService,
+                               ClubUserDirectory userDirectory,
                                ClubMembershipService clubMembershipService,
                                RecurringAttendanceCalculator recurringAttendanceCalculator) {
         this.sessionRepository = sessionRepository;
         this.sessionStatQuery = sessionStatQuery;
-        this.userService = userService;
+        this.userDirectory = userDirectory;
         this.clubMembershipService = clubMembershipService;
         this.recurringAttendanceCalculator = recurringAttendanceCalculator;
     }
@@ -281,7 +281,7 @@ public class ClubStatsCalculator {
     }
 
     private Map<String, User> usersById(List<String> ids) {
-        return userService.findAllById(ids).stream().collect(Collectors.toMap(User::getId, u -> u));
+        return userDirectory.findDisplayInfo(ids).stream().collect(Collectors.toMap(User::getId, u -> u));
     }
 
     private static double round1(double v) {

@@ -75,7 +75,7 @@ class ScheduledNotificationJobTest {
         when(workoutRepository.findByScheduledDateAndStatus(LocalDate.parse("2026-12-07"), ScheduleStatus.PENDING))
                 .thenReturn(List.of(workout("noZone", "2026-12-07"), workout("paris", "2026-12-07"),
                         workout("paris", "2026-12-07"), workout("newYork", "2026-12-07")));
-        when(userRepository.findAllById(any())).thenReturn(List.of(
+        when(userRepository.findTimeZonesByIdIn(any())).thenReturn(List.of(
                 user("noZone", null), user("paris", "Europe/Paris"), user("newYork", "America/New_York")));
 
         job.sendDailyWorkoutReminders(now);
@@ -93,7 +93,7 @@ class ScheduledNotificationJobTest {
         Instant now = Instant.parse("2026-12-07T12:00:00Z"); // 07:00 in New York (EST)
         when(workoutRepository.findByScheduledDateAndStatus(LocalDate.parse("2026-12-07"), ScheduleStatus.PENDING))
                 .thenReturn(List.of(workout("newYork", "2026-12-07"), workout("noZone", "2026-12-07")));
-        when(userRepository.findAllById(any())).thenReturn(List.of(
+        when(userRepository.findTimeZonesByIdIn(any())).thenReturn(List.of(
                 user("newYork", "America/New_York"), user("noZone", null)));
 
         job.sendDailyWorkoutReminders(now);

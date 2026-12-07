@@ -1,7 +1,7 @@
 package com.koval.trainingplannerbackend.club.stats;
 
 import com.koval.trainingplannerbackend.auth.User;
-import com.koval.trainingplannerbackend.auth.UserService;
+import com.koval.trainingplannerbackend.club.ClubUserDirectory;
 import com.koval.trainingplannerbackend.club.dto.ClubExtendedStatsResponse;
 import com.koval.trainingplannerbackend.club.group.ClubGroup;
 import com.koval.trainingplannerbackend.club.group.ClubGroupRepository;
@@ -30,14 +30,14 @@ public class RecurringAttendanceCalculator {
 
     private final RecurringSessionTemplateRepository recurringTemplateRepository;
     private final ClubGroupRepository clubGroupRepository;
-    private final UserService userService;
+    private final ClubUserDirectory userDirectory;
 
     public RecurringAttendanceCalculator(RecurringSessionTemplateRepository recurringTemplateRepository,
                                          ClubGroupRepository clubGroupRepository,
-                                         UserService userService) {
+                                         ClubUserDirectory userDirectory) {
         this.recurringTemplateRepository = recurringTemplateRepository;
         this.clubGroupRepository = clubGroupRepository;
-        this.userService = userService;
+        this.userDirectory = userDirectory;
     }
 
     /**
@@ -48,7 +48,7 @@ public class RecurringAttendanceCalculator {
             String clubId, List<ClubTrainingSession> allClubSessions, List<String> memberIds,
             List<LocalDate> weekStarts, Map<String, Set<String>> attendeesBySession) {
 
-        List<RecurringSessionTemplate> templates = recurringTemplateRepository.findByClubId(clubId);
+        List<RecurringSessionTemplate> templates = recurringTemplateRepository.findByClubIdWithoutGpxData(clubId);
         Map<String, ClubGroup> groupMap = clubGroupRepository.findByClubId(clubId).stream()
                 .collect(Collectors.toMap(ClubGroup::getId, g -> g));
         Map<String, List<ClubTrainingSession>> sessionsByTemplate = allClubSessions.stream()
@@ -70,7 +70,7 @@ public class RecurringAttendanceCalculator {
                     sessionsByTemplate.getOrDefault(template.getId(), List.of()), eligibleIds, clubGroupName));
         }
 
-        Map<String, User> userMap = userService.findAllById(new ArrayList<>(allEligibleIds)).stream()
+        Map<String, User> userMap = userDirectory.findDisplayInfo(new ArrayList<>(allEligibleIds)).stream()
                 .collect(Collectors.toMap(User::getId, u -> u));
         return templateDataList.stream()
                 .map(data -> buildTemplateAttendance(data, weekStarts, userMap, attendeesBySession))

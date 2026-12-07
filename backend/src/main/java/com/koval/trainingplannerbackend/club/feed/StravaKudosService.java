@@ -14,6 +14,8 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 @Service
 public class StravaKudosService {
@@ -65,25 +67,30 @@ public class StravaKudosService {
                 .filter(c -> !c.userId().equals(requestingUserId))
                 .toList();
 
-        // Each Strava POST is independent network I/O — fan out so total latency
-        // is dominated by the slowest call rather than the sum of all calls.
-        List<CompletableFuture<KudosCallOutcome>> futures = targets.stream()
-                .map(c -> CompletableFuture.supplyAsync(() -> postOneKudos(requestingUser, c)))
-                .toList();
-
         List<KudosResponse.KudosResultDto> results = new ArrayList<>();
         int successCount = 0;
         int failCount = 0;
-        LocalDateTime now = LocalDateTime.now();
 
-        for (CompletableFuture<KudosCallOutcome> f : futures) {
-            KudosCallOutcome o = f.join();
-            results.add(new KudosResponse.KudosResultDto(
-                    o.completion.displayName(), o.completion.stravaActivityId(), o.success, o.errorMessage));
-            event.getKudosResults().add(new ClubFeedEvent.KudosResult(
-                    o.completion.userId(), o.completion.stravaActivityId(),
-                    requestingUserId, o.success, o.errorMessage, now));
-            if (o.success) successCount++; else failCount++;
+        // Each Strava POST is independent network I/O — fan out so total latency
+        // is dominated by the slowest call rather than the sum of all calls. One virtual thread
+        // per blocking POST, so they never occupy the CPU-sized common ForkJoinPool.
+        try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            List<CompletableFuture<KudosCallOutcome>> futures = targets.stream()
+                    .map(c -> CompletableFuture.supplyAsync(() -> postOneKudos(requestingUser, c), executor))
+                    .toList();
+
+            LocalDateTime now = LocalDateTime.now();
+
+            // Joined in target order: results keep the same order as before.
+            for (CompletableFuture<KudosCallOutcome> f : futures) {
+                KudosCallOutcome o = f.join();
+                results.add(new KudosResponse.KudosResultDto(
+                        o.completion.displayName(), o.completion.stravaActivityId(), o.success, o.errorMessage));
+                event.getKudosResults().add(new ClubFeedEvent.KudosResult(
+                        o.completion.userId(), o.completion.stravaActivityId(),
+                        requestingUserId, o.success, o.errorMessage, now));
+                if (o.success) successCount++; else failCount++;
+            }
         }
 
         event.getKudosGivenBy().add(requestingUserId);

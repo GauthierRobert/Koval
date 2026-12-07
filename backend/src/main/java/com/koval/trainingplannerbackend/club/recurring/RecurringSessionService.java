@@ -142,7 +142,7 @@ public class RecurringSessionService {
 
     public List<RecurringSessionTemplate> listTemplates(String userId, String clubId) {
         authorizationService.requireActiveMember(userId, clubId);
-        return templateRepository.findByClubId(clubId);
+        return templateRepository.findByClubIdWithoutGpxData(clubId);
     }
 
     /**

@@ -41,28 +41,28 @@ public class SessionParticipantStore {
 
     /** Adds the user as participant iff the session is open, has capacity and the user is not yet registered. */
     public ClubTrainingSession tryAddParticipant(String sessionId, String userId) {
-        Query query = new Query(notRegistered(sessionId, userId).andOperator(hasCapacity()));
+        Query query = withoutGpxData(new Query(notRegistered(sessionId, userId).andOperator(hasCapacity())));
         Update update = new Update().addToSet("participantIds", userId);
         return mongoTemplate.findAndModify(query, update, RETURN_NEW, ClubTrainingSession.class);
     }
 
     /** Appends the user to the waiting list iff the session is open, full and the user is not yet registered. */
     public ClubTrainingSession tryAddToWaitingList(String sessionId, String userId, LocalDateTime joinedAt) {
-        Query query = new Query(notRegistered(sessionId, userId).andOperator(isFull()));
+        Query query = withoutGpxData(new Query(notRegistered(sessionId, userId).andOperator(isFull())));
         Update update = new Update().push("waitingList", new WaitingListEntry(userId, joinedAt));
         return mongoTemplate.findAndModify(query, update, RETURN_NEW, ClubTrainingSession.class);
     }
 
     /** Removes the user from the participants; {@code null} if they were not a participant. */
     public ClubTrainingSession removeParticipant(String sessionId, String userId) {
-        Query query = new Query(where("_id").is(sessionId).and("participantIds").is(userId));
+        Query query = withoutGpxData(new Query(where("_id").is(sessionId).and("participantIds").is(userId)));
         Update update = new Update().pull("participantIds", userId);
         return mongoTemplate.findAndModify(query, update, RETURN_NEW, ClubTrainingSession.class);
     }
 
     /** Removes the user's waiting-list entry (no-op if absent); {@code null} if the session is gone. */
     public ClubTrainingSession removeFromWaitingList(String sessionId, String userId) {
-        Query query = new Query(where("_id").is(sessionId));
+        Query query = withoutGpxData(new Query(where("_id").is(sessionId)));
         Update update = new Update().pull("waitingList", new org.bson.Document("userId", userId));
         return mongoTemplate.findAndModify(query, update, RETURN_NEW, ClubTrainingSession.class);
     }
@@ -72,13 +72,22 @@ public class SessionParticipantStore {
      * and a spot is free. {@code null} when the waiting list head changed or the session is full.
      */
     public ClubTrainingSession tryPromoteHead(String sessionId, String expectedHeadUserId) {
-        Query query = new Query(where("_id").is(sessionId)
+        Query query = withoutGpxData(new Query(where("_id").is(sessionId)
                 .and("waitingList.0.userId").is(expectedHeadUserId)
-                .andOperator(hasCapacity()));
+                .andOperator(hasCapacity())));
         Update update = new Update()
                 .pop("waitingList", Update.Position.FIRST)
                 .addToSet("participantIds", expectedHeadUserId);
         return mongoTemplate.findAndModify(query, update, RETURN_NEW, ClubTrainingSession.class);
+    }
+
+    /**
+     * The returned sessions are only read (responses, events, notifications; {@code gpxData} is
+     * {@code @JsonIgnore}d): don't send the GPX bytes back. Never save these results.
+     */
+    private static Query withoutGpxData(Query query) {
+        query.fields().exclude("gpxData");
+        return query;
     }
 
     private static Criteria notRegistered(String sessionId, String userId) {
