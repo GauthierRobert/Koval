@@ -102,6 +102,8 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     // Download and prepare the 3D ride in idle moments, so the start screen is quick.
     prefetchGrandmaScene(this.mapId);
+    // Devices paired on an earlier visit come back without the chooser where the browser allows.
+    void this.bluetooth.restoreKnownDevices();
     // ?demo=1 loads a workout with simulated sensors (promo capture, smoke tests).
     if (this.route.snapshot.queryParamMap.get('demo') === '1') this.activateDemoMode();
 

@@ -1,13 +1,35 @@
+/* The card is drawn by its blocks (head here, then the chart's pinned and lower blocks, or the
+   loading / empty body), so the chart's pinned block can stay sticky past the card's end. */
 :host {
-  display: block;
-  padding: var(--space-lg);
-  border-radius: var(--radius-xl);
+  display: contents;
+  --tl-pad: var(--space-lg);
+  --tl-radius: var(--radius-xl);
+}
+
+.tl-head,
+.tl-body {
   min-width: 0;
+  padding: var(--tl-pad);
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-filter);
+  -webkit-backdrop-filter: var(--glass-filter);
+}
+
+.tl-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding-bottom: var(--space-sm);
+  border-radius: var(--tl-radius) var(--tl-radius) 0 0;
+}
+
+.tl-body {
+  padding-top: var(--space-sm);
+  border-radius: 0 0 var(--tl-radius) var(--tl-radius);
 }
 
 .timeline-head {
   align-items: center;
-  margin-bottom: var(--space-md);
 }
 
 .controls {
@@ -22,8 +44,6 @@
   justify-content: space-between;
   gap: var(--space-sm) var(--space-md);
   flex-wrap: wrap;
-  margin-bottom: var(--space-md);
-  padding-bottom: var(--space-md);
 }
 
 .metric-toggles {
@@ -146,8 +166,8 @@
 
 @media (max-width: 768px) {
   :host {
-    padding: var(--space-md);
-    border-radius: var(--radius-lg);
+    --tl-pad: var(--space-md);
+    --tl-radius: var(--radius-lg);
   }
 
   .metric-toggles {

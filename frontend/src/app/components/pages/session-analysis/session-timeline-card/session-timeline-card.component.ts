@@ -39,7 +39,6 @@ const SMOOTHING_STEPS = [0, 5, 30] as const;
   imports: [IconComponent, TranslatePipe, SessionChartComponent, ChartPanelSkeletonComponent],
   templateUrl: './session-timeline-card.component.html',
   styleUrl: './session-timeline-card.component.css',
-  host: { class: 'glass' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SessionTimelineCardComponent {

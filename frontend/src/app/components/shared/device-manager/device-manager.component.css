@@ -170,3 +170,40 @@
     gap: var(--space-sm);
   }
 }
+
+.device-diagnostic {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  margin-top: var(--space-sm);
+}
+
+/* Proof of life: "0 W" from a live trainer must not look like "nothing coming in". */
+.device-data {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.device-data__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+
+.device-data.is-live .device-data__dot {
+  background: var(--success-color);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--success-color) 25%, transparent);
+}
+
+.device-data.is-silent {
+  color: var(--accent-text);
+}
+
+.device-data.is-silent .device-data__dot {
+  background: var(--accent-color);
+}

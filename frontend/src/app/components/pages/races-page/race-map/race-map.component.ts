@@ -99,9 +99,13 @@ export class RaceMapComponent implements AfterViewInit, OnDestroy {
     return this.allSports() || !sport ? null : mapSport(sport);
   });
 
-  /** One chip per sport present, with its race count. */
+  /** Sports of the catalog: each gets a chip, even with no race placed on the map yet. */
+  readonly sports = input<string[]>([]);
+
+  /** One chip per sport of the catalog or on the map, with its race count on the map. */
   readonly sportChips = computed(() => {
     const counts = new Map<MapSport, number>();
+    for (const sport of this.sports()) counts.set(mapSport(sport), 0);
     for (const pin of this.pins()) {
       const sport = mapSport(pin.sport);
       counts.set(sport, (counts.get(sport) ?? 0) + 1);

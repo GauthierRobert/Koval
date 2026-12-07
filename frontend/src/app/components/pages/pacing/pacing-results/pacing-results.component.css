@@ -136,6 +136,19 @@ h2 {
   .map-box {
     height: 300px;
   }
+
+  /* Phones: the route map comes first, above the course profile. */
+  .split {
+    display: contents;
+  }
+
+  .profile-panel {
+    order: 1;
+  }
+
+  .plan-panel {
+    order: 2;
+  }
 }
 
 /* Printable plan: identity, key numbers, profile and the section table; no map or controls. */

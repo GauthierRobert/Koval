@@ -663,7 +663,6 @@
     "SPORT_TOTALS_LABEL": "Done versus planned per sport"
   },
   "CALENDAR_WEEK": {
-    "ANALYSIS_LINK_TITLE": "View analysis",
     "CLUB_SESSION_BTN_JOIN": "Join",
     "CLUB_SESSION_BTN_LEAVE_WAITLIST": "Leave waitlist",
     "CLUB_SESSION_BTN_CANCEL": "Leave",
@@ -3751,6 +3750,11 @@
     "BTN_FORGET": "Forget",
     "BTN_PAIR": "Pair",
     "FOOTER_BLUETOOTH_HINT": "Ensure your devices are awake and Bluetooth is enabled. A trainer accepts only one or two apps at a time: close Zwift or the brand's app first. Paired devices reconnect automatically next time.",
+    "BTN_COPY_DIAGNOSTIC": "Copy diagnostic",
+    "DIAGNOSTIC_COPIED": "Copied",
+    "DIAGNOSTIC_HINT": "Connected but no data? Copy the Bluetooth diagnostic and send it to us.",
+    "DATA_WAITING": "Waiting for data…",
+    "DATA_RECEIVED": "Data received {{seconds}} s ago",
     "STATUS_DISCONNECTED": "Not connected",
     "STATUS_SCANNING": "Searching…",
     "STATUS_CONNECTING": "Connecting…",

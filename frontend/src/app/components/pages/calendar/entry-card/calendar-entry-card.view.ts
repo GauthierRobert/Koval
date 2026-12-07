@@ -42,8 +42,6 @@ export interface CardView {
   compliance: number | null;
   clubName: string | null;
   participants: string | null;
-  /** Session id whose analysis the card links to. */
-  analysisId: string | null;
   /** The pending workout this card can complete, skip, move or delete. */
   workout: ScheduledWorkout | null;
   /** The workout this card can remove (any status). */
@@ -91,7 +89,6 @@ function base(state: CardState): Omit<CardView, 'sport' | 'title' | 'duration' |
     compliance: null,
     clubName: null,
     participants: null,
-    analysisId: null,
     workout: null,
     removable: null,
     session: null,
@@ -120,7 +117,6 @@ function scheduledView(sw: ScheduledWorkout, past: boolean): CardView {
     trainingType: sw.trainingType ?? null,
     duration: formatDurationShort(sw.totalDurationSeconds) || sw.duration || '',
     tss: tss(sw.tss),
-    analysisId: sw.status === 'COMPLETED' ? (sw.sessionId ?? null) : null,
     workout: pending ? sw : null,
     removable: sw,
     draggable: pending,
@@ -158,7 +154,6 @@ function clubView(cs: CalendarClubSession, linked: SavedSession | undefined): Ca
     tss: linked ? tss(linked.tss) : null,
     clubName: cs.clubName,
     participants: participantsLabel(cs),
-    analysisId: linked?.id ?? null,
     clubSession: cs,
   };
 }
@@ -187,7 +182,6 @@ export function buildCardView(entry: CalendarEntry, past: boolean): CardView {
         tss: tss(entry.session.tss),
         planned: { duration: planned.duration, tss: planned.tss },
         compliance: compliance(entry),
-        analysisId: entry.session.id,
       };
     }
     case 'standalone':
@@ -197,7 +191,6 @@ export function buildCardView(entry: CalendarEntry, past: boolean): CardView {
         title: entry.session.title,
         duration: formatDurationShort(entry.session.totalDuration),
         tss: tss(entry.session.tss),
-        analysisId: entry.session.id,
         session: entry.session,
         menu: [
           { id: 'link-plan', labelKey: 'CALENDAR.ACTION_LINK_PLAN', testId: 'btn-link-plan' },

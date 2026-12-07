@@ -29,6 +29,7 @@ export interface BluetoothRemoteGATTServer {
   disconnect(): void;
   connected: boolean;
   getPrimaryService(uuid: BluetoothUuid): Promise<BluetoothRemoteGATTService>;
+  getPrimaryServices?(): Promise<BluetoothRemoteGATTService[]>;
 }
 
 export interface BluetoothDevice {

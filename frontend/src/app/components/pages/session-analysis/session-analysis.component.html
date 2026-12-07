@@ -30,85 +30,101 @@
 
     @if (store.fitState$ | async; as fit) {
       @let paint = zones.paint$ | async;
-      <div class="timeline-row" [class.has-map]="fit.hasGps">
-        <app-session-timeline-card
-          [fit]="fit"
-          [series]="store.series$ | async"
-          [sport]="session.sportType"
-          [ftp]="ftp"
-          [laps]="(zones.laps$ | async) ?? []"
-          [autoSegments]="(zones.autoSegments$ | async) ?? []"
-          [zoneColor]="paint?.color ?? null"
-          [zoneLane]="paint?.lane ?? null"
-          [zoneMask]="zones.mask$ | async"
-          [highlight]="highlight()"
-          [hoverIdx]="hoverIdx()"
-          (hoverIdxChange)="hoverIdx.set($event)"
-          (selectionChange)="onSelection($event)"
-        />
-        @if (fit.hasGps) {
+      @let recordColors = (zones.recordColors$ | async) ?? [];
+      @let placement = fit.hasGps ? mapPlacement() : null;
+      <!-- Timeline then sections in one column, so the chart's pinned block stays sticky over the
+           sections; on wide layouts the route map sits beside them, sticky as well. -->
+      <div class="workspace" [class.has-side-map]="placement === 'side'">
+        <div class="workspace-main">
+          <app-session-timeline-card
+            [fit]="fit"
+            [series]="store.series$ | async"
+            [sport]="session.sportType"
+            [ftp]="ftp"
+            [laps]="(zones.laps$ | async) ?? []"
+            [autoSegments]="(zones.autoSegments$ | async) ?? []"
+            [zoneColor]="paint?.color ?? null"
+            [zoneLane]="paint?.lane ?? null"
+            [zoneMask]="zones.mask$ | async"
+            [highlight]="highlight()"
+            [hoverIdx]="hoverIdx()"
+            (hoverIdxChange)="hoverIdx.set($event)"
+            (selectionChange)="onSelection($event)"
+          />
+          @if (placement === 'inline') {
+            <app-session-route-map
+              class="route-map route-map--inline"
+              [records]="fit.records"
+              [recordColors]="recordColors"
+              [hoverIdx]="hoverIdx()"
+              (hoverIndexChange)="hoverIdx.set($event)"
+            />
+          }
+
+          <!-- Deep-dive sections, one under the other: only those this session has data for. -->
+          @for (section of sections(); track section.id) {
+            <section
+              class="deep-section"
+              [id]="sectionId(section.id)"
+              [attr.aria-labelledby]="sectionId(section.id) + '-title'"
+            >
+              <h2 class="section-heading" [id]="sectionId(section.id) + '-title'">
+                {{ section.labelKey | translate }}
+                @if (section.count) {
+                  <span class="section-count">{{ section.count }}</span>
+                }
+              </h2>
+              @switch (section.id) {
+                @case ('overview') {
+                  <app-overview-tab
+                    [sport]="session.sportType"
+                    [ftp]="ftp"
+                    [activeKey]="activeKey()"
+                    (pinned)="pin($event.key, $event.range)"
+                    (sectionRequested)="openSection($event)"
+                    (zoneSystemChange)="onZoneSystemChange($event)"
+                  />
+                }
+                @case ('intervals') {
+                  <app-intervals-panel
+                    [laps]="(zones.laps$ | async) ?? []"
+                    [autoSegments]="(zones.autoSegments$ | async) ?? []"
+                    [sport]="session.sportType"
+                    [ftp]="ftp"
+                    [activeKey]="activeKey()"
+                    (pinned)="pin($event.key, $event)"
+                  />
+                }
+                @case ('power') {
+                  <app-power-tab [ftp]="ftp" (pinned)="pin($event.key, $event.range)" />
+                }
+                @case ('endurance') {
+                  <app-endurance-tab [sport]="session.sportType" />
+                }
+                @case ('terrain') {
+                  <app-climbs-panel
+                    [records]="fit.records"
+                    [climbs]="(store.climbs$ | async) ?? []"
+                    [sport]="session.sportType"
+                    [activeKey]="activeKey()"
+                    (pinned)="pin('climb-' + $event.index, $event)"
+                  />
+                }
+              }
+            </section>
+          }
+        </div>
+
+        @if (placement === 'side') {
           <app-session-route-map
-            class="route-map"
+            class="route-map route-map--side"
             [records]="fit.records"
-            [recordColors]="(zones.recordColors$ | async) ?? []"
+            [recordColors]="recordColors"
             [hoverIdx]="hoverIdx()"
             (hoverIndexChange)="hoverIdx.set($event)"
           />
         }
       </div>
-
-      <!-- Deep-dive sections, one under the other: only those this session has data for. -->
-      @for (section of sections(); track section.id) {
-        <section
-          class="deep-section"
-          [id]="sectionId(section.id)"
-          [attr.aria-labelledby]="sectionId(section.id) + '-title'"
-        >
-          <h2 class="section-heading" [id]="sectionId(section.id) + '-title'">
-            {{ section.labelKey | translate }}
-            @if (section.count) {
-              <span class="section-count">{{ section.count }}</span>
-            }
-          </h2>
-          @switch (section.id) {
-            @case ('overview') {
-              <app-overview-tab
-                [sport]="session.sportType"
-                [ftp]="ftp"
-                [activeKey]="activeKey()"
-                (pinned)="pin($event.key, $event.range)"
-                (sectionRequested)="openSection($event)"
-                (zoneSystemChange)="onZoneSystemChange($event)"
-              />
-            }
-            @case ('intervals') {
-              <app-intervals-panel
-                [laps]="(zones.laps$ | async) ?? []"
-                [autoSegments]="(zones.autoSegments$ | async) ?? []"
-                [sport]="session.sportType"
-                [ftp]="ftp"
-                [activeKey]="activeKey()"
-                (pinned)="pin($event.key, $event)"
-              />
-            }
-            @case ('power') {
-              <app-power-tab [ftp]="ftp" (pinned)="pin($event.key, $event.range)" />
-            }
-            @case ('endurance') {
-              <app-endurance-tab [sport]="session.sportType" />
-            }
-            @case ('terrain') {
-              <app-climbs-panel
-                [records]="fit.records"
-                [climbs]="(store.climbs$ | async) ?? []"
-                [sport]="session.sportType"
-                [activeKey]="activeKey()"
-                (pinned)="pin('climb-' + $event.index, $event)"
-              />
-            }
-          }
-        </section>
-      }
     }
 
     <!-- Analyses written by an external Claude client (MCP) -->

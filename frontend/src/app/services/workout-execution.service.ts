@@ -91,8 +91,11 @@ export class WorkoutExecutionService {
     this.active = true;
     this.listenToSensors();
     this.emit();
-    // Nothing to ride with yet: offer pairing (or the simulator) straight away.
-    if (!this.bluetooth.hasLiveSource) this.bluetooth.toggleDeviceManager(true);
+    // Nothing to ride with yet: bring back last time's trainer, else offer pairing (or the
+    // simulator) straight away. Opening the device manager also reconnects remembered devices
+    // silently where the browser allows it.
+    if (!this.bluetooth.hasLiveSource && !this.bluetooth.reconnectLastTrainer())
+      this.bluetooth.toggleDeviceManager(true);
     return true;
   }
 

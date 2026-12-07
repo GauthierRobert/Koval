@@ -9,6 +9,7 @@ import {
   DeviceRole,
   SensorReading,
 } from '../models/bluetooth-types.model';
+import { BluetoothDiagnostics, describeError } from './bluetooth-diagnostics';
 
 /** One way of reading a sensor: a service and the characteristic that notifies its data. */
 export interface SensorProtocol {
@@ -58,10 +59,13 @@ export class SensorConnection {
   private readonly onValue = (event: Event) => {
     const value = (event.target as unknown as { value?: DataView }).value;
     if (!value || !this.decode) return;
-    this.hooks.onReading(this.decode(value, Date.now()));
+    const reading = this.decode(value, Date.now());
+    this.diagnostics?.packet(this.role, value, reading);
+    this.hooks.onReading(reading);
   };
 
   private readonly onGattDisconnected = () => {
+    this.trace('GATT disconnected');
     this.detachCharacteristic();
     this.hooks.onDisconnected?.();
     this.scheduleReconnect();
@@ -71,7 +75,12 @@ export class SensorConnection {
     readonly role: DeviceRole,
     private readonly profile: SensorProfile,
     private readonly hooks: SensorConnectionHooks,
+    private readonly diagnostics?: BluetoothDiagnostics,
   ) {}
+
+  private trace(message: string): void {
+    this.diagnostics?.log(this.role, message);
+  }
 
   get deviceName(): string | undefined {
     return this.device?.name;
@@ -82,15 +91,25 @@ export class SensorConnection {
     return this.device?.id;
   }
 
-  /** Opens the browser's device chooser, then connects. Must run from a user gesture. */
-  async pair(bluetooth: BluetoothPlugin): Promise<void> {
+  /**
+   * Opens the browser's device chooser, then connects. Must run from a user gesture.
+   * `filters` narrows the chooser (e.g. to a remembered device's name); the profile's services
+   * stay allowed.
+   */
+  async pair(
+    bluetooth: BluetoothPlugin,
+    filters?: BluetoothRequestDeviceOptions['filters'],
+  ): Promise<void> {
     this.forget();
     const generation = this.generation;
     this.emit('scanning');
     let device: BluetoothDevice;
     try {
-      device = await bluetooth.requestDevice(this.profile.request);
+      device = await bluetooth.requestDevice(
+        filters ? { ...this.profile.request, filters } : this.profile.request,
+      );
     } catch (err) {
+      this.trace(`chooser: ${describeError(err)}`);
       if (generation !== this.generation) return;
       // NotFoundError here means the user closed the chooser: not an error worth showing.
       if (errorName(err) === 'NotFoundError') this.emit('disconnected');
@@ -98,9 +117,11 @@ export class SensorConnection {
       return;
     }
     if (generation !== this.generation) return;
+    this.trace(`picked "${device.name ?? '?'}"`);
     try {
       await this.attach(device, generation);
     } catch (err) {
+      this.trace(`connect failed: ${describeError(err)}`);
       if (generation !== this.generation) return;
       // The chooser filtered on the service, so a missing characteristic means an unusual device.
       const key =
@@ -128,7 +149,8 @@ export class SensorConnection {
       if (generation !== this.generation) return false;
       await this.attach(device, generation);
       return generation === this.generation;
-    } catch {
+    } catch (err) {
+      this.trace(`restore failed: ${describeError(err)}`);
       if (generation !== this.generation) return false;
       this.teardown();
       this.emit('disconnected');
@@ -156,22 +178,28 @@ export class SensorConnection {
     if (!gatt) throw new DOMException('No GATT server', 'NotSupportedError');
     this.emit(status);
     const server = await gatt.connect();
+    this.trace(`GATT ${status === 'connecting' ? 'connected' : 'reconnected'}`);
+    await this.traceServices(server);
     const { protocol, characteristic } = await this.resolve(server);
     if (generation !== this.generation) return;
+    this.trace(`protocol ${protocol.id}, notifying characteristic ${characteristic.uuid}`);
+    this.diagnostics?.resetPackets(this.role);
 
     this.decode = protocol.createDecoder();
     this.characteristic = characteristic;
     characteristic.addEventListener('characteristicvaluechanged', this.onValue);
     await characteristic.startNotifications();
+    this.trace('notifications started');
     if (generation !== this.generation) return;
 
     this.attempt = 0;
     this.emit('connected');
     if (this.hooks.onConnected) {
       // Control features are a bonus: a failure here must not cost us the data stream.
-      await this.hooks
-        .onConnected(server, protocol)
-        .catch((err) => console.warn(`[bluetooth] ${this.role} extra setup failed`, err));
+      await this.hooks.onConnected(server, protocol).catch((err) => {
+        this.trace(`extra setup failed: ${describeError(err)}`);
+        console.warn(`[bluetooth] ${this.role} extra setup failed`, err);
+      });
     }
   }
 
@@ -184,10 +212,22 @@ export class SensorConnection {
         const characteristic = await service.getCharacteristic(protocol.characteristic);
         return { protocol, characteristic };
       } catch (err) {
+        this.trace(`protocol ${protocol.id} unavailable: ${describeError(err)}`);
         lastError = err;
       }
     }
     throw lastError;
+  }
+
+  /** Lists the services the browser lets us see (only those in the request's filters/options). */
+  private async traceServices(server: BluetoothRemoteGATTServer): Promise<void> {
+    if (!this.diagnostics || !server.getPrimaryServices) return;
+    try {
+      const services = await server.getPrimaryServices();
+      this.trace(`services: ${services.map((s) => s.uuid ?? '?').join(', ') || 'none'}`);
+    } catch (err) {
+      this.trace(`services: ${describeError(err)}`);
+    }
   }
 
   private scheduleReconnect(): void {
@@ -199,6 +239,7 @@ export class SensorConnection {
     const generation = this.generation;
     const delay = RECONNECT_DELAYS_MS[this.attempt++];
     this.emit('reconnecting');
+    this.trace(`reconnect attempt ${this.attempt} in ${delay} ms`);
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = null;
       if (generation !== this.generation) return;

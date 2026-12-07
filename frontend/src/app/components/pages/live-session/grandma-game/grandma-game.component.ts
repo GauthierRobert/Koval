@@ -53,6 +53,10 @@ const MAX_FRAME_GAP_S = 1;
 const MAX_RENDER_STEP_S = 0.5;
 /** Frame interval while the workout is paused. */
 const PAUSED_FRAME_S = 0.2;
+/** Speech bubble: distance to the viewport edges, gap above the head, tail kept off the corners. */
+const BUBBLE_MARGIN_PX = 8;
+const BUBBLE_GAP_PX = 8;
+const BUBBLE_TAIL_INSET_PX = 14;
 
 /**
  * "Ride with grandma": a 3D ride on hardcoded routes, driven by the home-trainer's live power.
@@ -406,11 +410,25 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
       el.style.visibility = 'hidden';
       return;
     }
+    // Kept inside the viewport (on a phone grandma is often near an edge); the tail still points
+    // at her head. Sizes only change with the text, so these reads rarely force a layout.
+    const width = el.offsetWidth;
+    const height = el.offsetHeight;
+    const viewport = el.parentElement;
+    const maxX = (viewport?.clientWidth ?? width) - BUBBLE_MARGIN_PX - width;
+    const left = clamp(p.x - width / 2, BUBBLE_MARGIN_PX, Math.max(BUBBLE_MARGIN_PX, maxX));
+    const top = Math.max(BUBBLE_MARGIN_PX, p.y - height - BUBBLE_GAP_PX);
+    const tail = clamp(p.x - left, BUBBLE_TAIL_INSET_PX, width - BUBBLE_TAIL_INSET_PX);
     el.style.visibility = 'visible';
-    el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, calc(-100% - 8px))`;
+    el.style.transform = `translate(${left}px, ${top}px)`;
+    el.style.setProperty('--tail-x', `${tail}px`);
   }
 }
 
 function outfitToastKey(id: OutfitId): string {
   return 'GRANDMA_GAME.TOAST_OUTFIT_' + id.replace(/[A-Z]/g, (c) => '_' + c).toUpperCase();
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(Math.max(value, min), max);
 }

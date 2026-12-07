@@ -1,9 +1,7 @@
 import {
-  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
-  DestroyRef,
   effect,
   ElementRef,
   inject,
@@ -30,13 +28,18 @@ import { IntervalRow } from '../analysis/intervals';
 import {
   axisTicks,
   clampView,
+  Lane,
   layoutLanes,
+  pinnedHeight,
   plotHeight,
+  primaryLane,
   stepIndex,
   zoomWindow,
 } from './chart-layout';
-import { drawBase, drawOverlay, prepareCanvas, themePalette } from './chart-renderer';
-import { ChartPointer } from './chart-pointer';
+import { BaseFrame, OverlayFrame, PlotBox, themePalette } from './chart-renderer';
+import { PointerCallbacks } from './chart-pointer';
+import { ChartPlotComponent, PlotLabel } from './chart-plot.component';
+import { pinOverlapped } from './pin-overlap';
 
 export interface IndexRange {
   startIdx: number;
@@ -44,18 +47,25 @@ export interface IndexRange {
 }
 
 const AXIS_H = 26;
+const PLOT_TOP = 6;
+/** Bottom margin of the lower plot when the pinned lane above it carries the x axis. */
+const PLOT_BOTTOM = 6;
 const MIN_SPAN_SEC = 20;
 
 /**
  * The session timeline: stacked lanes (power, heart rate, speed/pace, cadence, elevation) sharing
  * one x axis, a live readout above them (the selection's averages while one exists, else the
- * values under the cursor, else the session's), a lap ribbon, drag-to-select and zoom. Canvas-rendered: a base layer for data
- * and an overlay for the cursor and selection, so hovering never repaints the series.
+ * values under the cursor, else the session's), a lap ribbon, drag-to-select and zoom.
+ *
+ * Rendered as two blocks with `display: contents` on the host, so the page can keep the first
+ * one sticky: the pinned block (readout, ribbon, primary lane — power, else speed / pace — and
+ * the x axis) stays at the top while the page scrolls; the other lanes sit in the block under
+ * it and scroll away. Both plots share the x window, cursor and selection.
  */
 @Component({
   selector: 'app-session-chart',
   standalone: true,
-  imports: [TranslatePipe, ChartReadoutBarComponent, ChartRibbonComponent],
+  imports: [TranslatePipe, ChartReadoutBarComponent, ChartRibbonComponent, ChartPlotComponent],
   templateUrl: './session-chart.component.html',
   styleUrl: './session-chart.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -80,12 +90,16 @@ export class SessionChartComponent {
   readonly selectionChange = output<IndexRange | null>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly plotRef = viewChild.required<ElementRef<HTMLDivElement>>('plot');
-  private readonly baseRef = viewChild.required<ElementRef<HTMLCanvasElement>>('base');
-  private readonly overlayRef = viewChild.required<ElementRef<HTMLCanvasElement>>('overlay');
+  private readonly pinRef = viewChild.required<ElementRef<HTMLDivElement>>('pin');
+  private readonly restRef = viewChild.required<ElementRef<HTMLDivElement>>('rest');
 
-  readonly width = elementWidth(() => this.plotRef());
+  readonly width = elementWidth(() => this.pinRef());
   private readonly palette = themePalette(() => this.host.nativeElement);
+  /** The lanes under the pinned block have scrolled behind it: it now floats over the page. */
+  readonly overlapped = pinOverlapped(
+    () => this.pinRef(),
+    () => this.restRef(),
+  );
   /** Visible x window; null = whole session. */
   readonly view = signal<[number, number] | null>(null);
   readonly hoverIdx = signal<number | null>(null);
@@ -106,6 +120,8 @@ export class SessionChartComponent {
   readonly zoomed = computed(() => this.view() !== null);
 
   readonly keys = computed(() => this.visible().filter((k) => !!this.series().metrics[k]));
+  readonly primaryKey = computed(() => primaryLane(this.keys()));
+  readonly restKeys = computed(() => this.keys().filter((k) => k !== this.primaryKey()));
 
   readonly smoothed = computed(() => {
     const s = this.series();
@@ -117,16 +133,25 @@ export class SessionChartComponent {
     return out;
   });
 
+  /** Horizontal frame shared by both plots, so their x positions line up. */
   readonly box = computed(() => {
     const left = this.gutter();
-    return {
-      left,
-      top: 6,
-      width: Math.max(10, this.width() - left - 6),
-      height: plotHeight(this.keys(), this.compact()),
-    };
+    return { left, width: Math.max(10, this.width() - left - 6) };
   });
-  readonly canvasHeight = computed(() => this.box().top + this.box().height + AXIS_H);
+  private readonly pinBox = computed<PlotBox>(() => ({
+    ...this.box(),
+    top: PLOT_TOP,
+    height: this.primaryKey() ? pinnedHeight(this.compact()) : 0,
+  }));
+  private readonly restBox = computed<PlotBox>(() => ({
+    ...this.box(),
+    top: PLOT_TOP,
+    height: plotHeight(this.restKeys(), this.compact()),
+  }));
+  readonly pinHeight = computed(() => PLOT_TOP + this.pinBox().height + AXIS_H);
+  readonly restHeight = computed(
+    () => PLOT_TOP + this.restBox().height + (this.primaryKey() ? PLOT_BOTTOM : AXIS_H),
+  );
 
   private readonly columns = computed(() => {
     const [x0, x1] = this.window();
@@ -144,15 +169,14 @@ export class SessionChartComponent {
     return bucketColumns(m, this.xs(), x0, x1, Math.round(this.box().width)).mean;
   });
 
-  private readonly lanes = computed(() =>
-    layoutLanes(this.keys(), this.columns(), this.box().height, this.series().paceMode, {
-      power: this.ftp() ?? undefined,
-    }),
-  );
+  private readonly pinLanes = computed(() => {
+    const key = this.primaryKey();
+    return key ? this.layout([key], this.pinBox().height) : [];
+  });
+  private readonly restLanes = computed(() => this.layout(this.restKeys(), this.restBox().height));
 
-  readonly laneLabels = computed(() =>
-    this.lanes().map((l) => ({ key: l.key, top: l.top + this.box().top })),
-  );
+  readonly pinLabels = computed(() => this.labels(this.pinLanes()));
+  readonly restLabels = computed(() => this.labels(this.restLanes()));
 
   private readonly xTicks = computed(() =>
     axisTicks(
@@ -162,58 +186,25 @@ export class SessionChartComponent {
     ),
   );
 
+  /** The x axis is labelled under the pinned lane; the lower plot keeps only its grid. */
+  readonly pinBase = computed(() => this.baseFrame(this.pinBox(), this.pinLanes(), true));
+  readonly restBase = computed(() =>
+    this.baseFrame(this.restBox(), this.restLanes(), !this.primaryKey()),
+  );
+  readonly pinOverlay = computed(() => this.overlayFrame(this.pinBox(), this.pinLanes()));
+  readonly restOverlay = computed(() => this.overlayFrame(this.restBox(), this.restLanes()));
+
+  /** Gestures from either plot, in plot-relative pixels (both plots share the x frame). */
+  readonly pointer: PointerCallbacks = {
+    hover: (x) => this.setHover(x),
+    select: (a, b, done) => this.dragSelect(a, b, done),
+    tap: () => this.tap(),
+    zoom: (x, f) => this.zoomAt(x, f),
+    pan: (dx) => this.panBy(dx),
+    reset: () => this.resetZoom(),
+  };
+
   constructor() {
-    const destroyRef = inject(DestroyRef);
-    afterNextRender(() => {
-      const pointer = new ChartPointer(this.plotRef().nativeElement, {
-        hover: (x) => this.setHover(x),
-        select: (a, b, done) => this.dragSelect(a, b, done),
-        tap: () => this.tap(),
-        zoom: (x, f) => this.zoomAt(x, f),
-        pan: (dx) => this.panBy(dx),
-        reset: () => this.resetZoom(),
-      });
-      destroyRef.onDestroy(() => pointer.destroy());
-    });
-
-    effect(() => {
-      const palette = this.palette();
-      if (!palette || this.width() === 0) return;
-      const ctx = prepareCanvas(this.baseRef().nativeElement, this.width(), this.canvasHeight());
-      drawBase(ctx, {
-        box: this.box(),
-        lanes: this.lanes(),
-        columns: this.columns(),
-        mask: this.maskColumns(),
-        zoneColor: this.zoneColor(),
-        zoneLane: this.zoneLane(),
-        refLines: this.ftp()
-          ? [{ key: 'power', value: this.ftp()!, label: `FTP ${this.ftp()}` }]
-          : [],
-        xTicks: this.xTicks(),
-        palette,
-      });
-    });
-
-    effect(() => {
-      const palette = this.palette();
-      if (!palette || this.width() === 0) return;
-      const ctx = prepareCanvas(this.overlayRef().nativeElement, this.width(), this.canvasHeight());
-      const idx = this.hoverIdx();
-      const sel = this.selection();
-      const sm = this.smoothed();
-      drawOverlay(ctx, {
-        box: this.box(),
-        lanes: this.lanes(),
-        palette,
-        cursorX: idx != null ? this.xToPx(this.xs()[idx]) : null,
-        dots: idx != null ? this.keys().map((key) => ({ key, value: sm[key]?.[idx] ?? NaN })) : [],
-        selection: sel
-          ? [this.xToPx(this.xs()[sel.startIdx]), this.xToPx(this.xs()[sel.endIdx])]
-          : null,
-      });
-    });
-
     // A best effort / climb / lap picked elsewhere on the page becomes the selection.
     effect(() => {
       const h = this.highlight();
@@ -232,6 +223,63 @@ export class SessionChartComponent {
       this.xMode();
       untracked(() => this.view.set(null));
     });
+  }
+
+  // ── Frames ──────────────────────────────────────────────────────────
+
+  private layout(keys: MetricKey[], height: number): Lane[] {
+    return layoutLanes(keys, this.columns(), height, this.series().paceMode, {
+      power: this.ftp() ?? undefined,
+    });
+  }
+
+  private labels(lanes: Lane[]): PlotLabel[] {
+    const pace = this.series().paceMode !== 'none';
+    return lanes.map((l) => ({
+      key: l.key,
+      labelKey:
+        l.key === 'speed' && pace
+          ? 'ANALYSIS.METRIC_PACE'
+          : `ANALYSIS.METRIC_${l.key.toUpperCase()}`,
+      top: l.top + PLOT_TOP,
+      left: this.box().left + 6,
+    }));
+  }
+
+  private baseFrame(box: PlotBox, lanes: Lane[], axisLabels: boolean): BaseFrame | null {
+    const palette = this.palette();
+    if (!palette) return null;
+    const ticks = this.xTicks();
+    const ftp = this.ftp();
+    return {
+      box,
+      lanes,
+      columns: this.columns(),
+      mask: this.maskColumns(),
+      zoneColor: this.zoneColor(),
+      zoneLane: this.zoneLane(),
+      refLines: ftp ? [{ key: 'power', value: ftp, label: `FTP ${ftp}` }] : [],
+      xTicks: axisLabels ? ticks : ticks.map((t) => ({ ...t, label: '' })),
+      palette,
+    };
+  }
+
+  private overlayFrame(box: PlotBox, lanes: Lane[]): OverlayFrame | null {
+    const palette = this.palette();
+    if (!palette) return null;
+    const idx = this.hoverIdx();
+    const sel = this.selection();
+    const sm = this.smoothed();
+    return {
+      box,
+      lanes,
+      palette,
+      cursorX: idx != null ? this.xToPx(this.xs()[idx]) : null,
+      dots: idx != null ? this.keys().map((key) => ({ key, value: sm[key]?.[idx] ?? NaN })) : [],
+      selection: sel
+        ? [this.xToPx(this.xs()[sel.startIdx]), this.xToPx(this.xs()[sel.endIdx])]
+        : null,
+    };
   }
 
   // ── Interaction ─────────────────────────────────────────────────────

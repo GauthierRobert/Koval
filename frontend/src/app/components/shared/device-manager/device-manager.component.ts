@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
-import { combineLatest } from 'rxjs';
+import { BehaviorSubject, combineLatest } from 'rxjs';
 import { BluetoothService } from '../../../services/bluetooth.service';
 import {
   ConnectionStatus,
@@ -57,6 +57,8 @@ const ROLE_VIEWS: Record<DeviceRole, RoleView> = {
   },
 };
 
+const STALE_DATA_S = 5;
+
 const BUSY: ReadonlySet<ConnectionStatus> = new Set(['scanning', 'connecting']);
 const LINKED: ReadonlySet<ConnectionStatus> = new Set(['connected', 'reconnecting']);
 
@@ -78,7 +80,27 @@ export class DeviceManagerComponent {
     devices: this.bluetoothService.devices$,
     erg: this.bluetoothService.ergState$,
     simulating: this.bluetoothService.simulating$,
+    dataAge: this.bluetoothService.dataAge$,
   });
+
+  /** Past this, a connected device that sent data before is shown as silent. */
+  readonly staleAfterS = STALE_DATA_S;
+
+  private readonly diagnosticCopied = new BehaviorSubject(false);
+  readonly diagnosticCopied$ = this.diagnosticCopied.asObservable();
+
+  /** Copies the Bluetooth trace so the user can send it when a device misbehaves. */
+  copyDiagnostics(): void {
+    const report = this.bluetoothService.diagnosticsReport();
+    console.info(report);
+    navigator.clipboard
+      ?.writeText(report)
+      .then(() => {
+        this.diagnosticCopied.next(true);
+        setTimeout(() => this.diagnosticCopied.next(false), 2500);
+      })
+      .catch(() => undefined);
+  }
 
   statusKey(state: DeviceConnectionState): string {
     return 'DEVICE_MANAGER.STATUS_' + state.status.toUpperCase();

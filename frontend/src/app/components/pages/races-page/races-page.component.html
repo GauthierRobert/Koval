@@ -22,13 +22,10 @@
     </app-empty-state>
   } @else {
     <app-race-catalog-toolbar
-      [sports]="catalog.sportFacets()"
-      [sport]="catalog.selectedSport()"
       [countries]="catalog.countryFacets()"
       [country]="catalog.selectedCountry()"
       [query]="searchQuery()"
       [filterCount]="filterCount()"
-      (sportChange)="selectSport($event)"
       (countryChange)="catalog.selectCountry($event)"
       (queryChange)="searchQuery.set($event)"
       (openFilters)="filtersOpen.set(true)"
@@ -39,6 +36,7 @@
       [selectedId]="selectedRaceId()"
       [country]="catalog.selectedCountry()"
       [sport]="catalog.selectedSport()"
+      [sports]="mapSports()"
       (sportChange)="selectMapSport($event)"
       (pick)="selectPin($event)"
     />

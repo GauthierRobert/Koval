@@ -663,7 +663,6 @@
     "SPORT_TOTALS_LABEL": "Réalisé et prévu par sport"
   },
   "CALENDAR_WEEK": {
-    "ANALYSIS_LINK_TITLE": "Voir l'analyse",
     "CLUB_SESSION_BTN_JOIN": "Rejoindre",
     "CLUB_SESSION_BTN_LEAVE_WAITLIST": "Quitter la liste d'attente",
     "CLUB_SESSION_BTN_CANCEL": "Quitter",
@@ -3751,6 +3750,11 @@
     "BTN_FORGET": "Oublier",
     "BTN_PAIR": "Appairer",
     "FOOTER_BLUETOOTH_HINT": "Vérifie que tes appareils sont réveillés et que le Bluetooth est activé. Un home-trainer n'accepte qu'une ou deux apps à la fois : ferme d'abord Zwift ou l'app de la marque. Les appareils appairés se reconnectent automatiquement la fois suivante.",
+    "BTN_COPY_DIAGNOSTIC": "Copier le diagnostic",
+    "DIAGNOSTIC_COPIED": "Copié",
+    "DIAGNOSTIC_HINT": "Connecté mais aucune donnée ? Copiez le diagnostic Bluetooth et envoyez-le-nous.",
+    "DATA_WAITING": "En attente de données…",
+    "DATA_RECEIVED": "Données reçues il y a {{seconds}} s",
     "STATUS_DISCONNECTED": "Non connecté",
     "STATUS_SCANNING": "Recherche…",
     "STATUS_CONNECTING": "Connexion…",

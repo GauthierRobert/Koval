@@ -33,6 +33,21 @@
                   · {{ state.deviceName }}
                 }
               </span>
+              @if (state.status === 'connected') {
+                @let age = vm.dataAge[view.role];
+                <span
+                  class="device-data"
+                  [class.is-live]="age !== null && age < staleAfterS"
+                  [class.is-silent]="age !== null && age >= staleAfterS"
+                >
+                  <span class="device-data__dot" aria-hidden="true"></span>
+                  {{
+                    age === null
+                      ? ('DEVICE_MANAGER.DATA_WAITING' | translate)
+                      : ('DEVICE_MANAGER.DATA_RECEIVED' | translate: { seconds: age })
+                  }}
+                </span>
+              }
               @if (state.status === 'error' && state.errorKey) {
                 <span class="device-error">{{ state.errorKey | translate }}</span>
               }
@@ -97,6 +112,18 @@
   }
 
   <p class="modal-hint device-hint">{{ 'DEVICE_MANAGER.FOOTER_BLUETOOTH_HINT' | translate }}</p>
+
+  <div class="device-diagnostic">
+    <span class="modal-hint">{{ 'DEVICE_MANAGER.DIAGNOSTIC_HINT' | translate }}</span>
+    <button type="button" class="btn-ghost-neutral" (click)="copyDiagnostics()">
+      {{
+        ((diagnosticCopied$ | async)
+          ? 'DEVICE_MANAGER.DIAGNOSTIC_COPIED'
+          : 'DEVICE_MANAGER.BTN_COPY_DIAGNOSTIC'
+        ) | translate
+      }}
+    </button>
+  </div>
 
   <div modal-footer>
     <button type="button" class="btn-primary" (click)="modal.dismiss()">

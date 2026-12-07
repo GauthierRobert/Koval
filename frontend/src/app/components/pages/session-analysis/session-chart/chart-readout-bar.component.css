@@ -32,8 +32,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
-  padding: 0 0 var(--space-md);
-  min-height: 84px;
+  padding: 0 0 var(--space-sm);
+  min-height: 76px;
 }
 
 .readout-head {
@@ -161,27 +161,24 @@
     min-height: 0;
   }
 
+  /* One row that scrolls sideways: the readout sits in the pinned block, keep it short. */
   .readout-values {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-sm);
+    flex-wrap: nowrap;
+    gap: var(--space-md);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .readout-values::-webkit-scrollbar {
+    display: none;
   }
 
   .readout-item {
+    flex: none;
     min-width: 0;
   }
 
   .readout-item dd .num {
     font-size: var(--text-lg);
-  }
-
-  .readout-item dd {
-    flex-wrap: wrap;
-    row-gap: 0;
-  }
-
-  .readout-item dd .sub {
-    flex-basis: 100%;
-    margin-left: 0;
   }
 }

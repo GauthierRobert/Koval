@@ -66,84 +66,86 @@
     </div>
   </div>
 
-  <dl class="kpis">
-    <div class="kpi" data-testid="stat-card">
-      <dt>{{ 'ANALYSIS.HERO.DURATION' | translate }}</dt>
-      <dd class="kpi-value">{{ formatElapsed(s.totalDuration) }}</dd>
-      @if (movingTime(); as mt) {
-        <dd class="kpi-reading">
-          {{ 'ANALYSIS.HERO.MOVING' | translate }} {{ formatElapsed(mt) }}
-        </dd>
-      }
-    </div>
-    <div class="kpi" data-testid="stat-card">
-      <dt>{{ 'ANALYSIS.HERO.DISTANCE' | translate }}</dt>
-      <dd class="kpi-value">
-        {{ distanceKm() }}
-        @if (distanceKm() !== '—') {
-          <span class="unit">km</span>
-        }
-      </dd>
-      @if (speed(); as sp) {
-        <dd class="kpi-reading">{{ sp.value }} {{ sp.unit }}</dd>
-      }
-    </div>
-    <div class="kpi" data-testid="stat-card">
-      <dt>
-        {{ 'ANALYSIS.HERO.LOAD' | translate }}
-        <abbr [title]="'ANALYSIS.HERO.TSS_TITLE' | translate">TSS</abbr>
-      </dt>
-      <dd class="kpi-value">{{ tss() ?? '—' }}</dd>
-      @if (load(); as l) {
-        <dd class="kpi-reading">
-          <span class="load-steps" aria-hidden="true">
-            @for (step of loadSteps; track step; let i = $index) {
-              <span class="load-step" [class.on]="i <= loadIndex()"></span>
-            }
-          </span>
-          {{ 'ANALYSIS.HERO.LOAD_' + l.toUpperCase() | translate }}
-        </dd>
-      } @else if (!intensityFactor() && !coachAthleteId()) {
-        <dd class="kpi-reading">
-          <a routerLink="/thresholds">{{ 'ANALYSIS.HERO.LOAD_NEEDS_REFERENCE' | translate }}</a>
-        </dd>
-      }
-      @if (estimatedFrom(); as src) {
-        <dd class="kpi-source" data-testid="tss-source">
-          {{ 'ANALYSIS.HERO.TSS_SOURCE_' + src | translate }}
-        </dd>
-      }
-    </div>
-    <div class="kpi" data-testid="stat-card">
-      <dt>
-        {{ 'ANALYSIS.HERO.INTENSITY' | translate }}
-        <abbr [title]="'ANALYSIS.HERO.IF_TITLE' | translate">IF</abbr>
-      </dt>
-      <dd class="kpi-value">
-        {{ intensityFactor() ? (intensityFactor() | number: '1.2-2') : '—' }}
-      </dd>
-      @if (band(); as b) {
-        <dd class="kpi-reading">{{ 'ANALYSIS.HERO.BAND_' + b.toUpperCase() | translate }}</dd>
-      }
-    </div>
-  </dl>
-
-  <div class="hero-bottom">
-    @if (details().length > 0) {
-      <dl class="details">
-        @for (d of details(); track d.labelKey) {
-          <div class="detail">
-            <dt>{{ d.labelKey | translate }}</dt>
-            <dd>
-              {{ d.value }}
-              @if (d.unit) {
-                <span class="unit">{{ d.unit }}</span>
-              }
+  <!-- Figures on the left (headline figures, details under them), effort rating beside. -->
+  <div class="hero-body">
+    <div class="figures">
+      <dl class="kpis">
+        <div class="kpi" data-testid="stat-card">
+          <dt>{{ 'ANALYSIS.HERO.DURATION' | translate }}</dt>
+          <dd class="kpi-value">{{ formatElapsed(s.totalDuration) }}</dd>
+          @if (movingTime(); as mt) {
+            <dd class="kpi-reading">
+              {{ 'ANALYSIS.HERO.MOVING' | translate }} {{ formatElapsed(mt) }}
             </dd>
-          </div>
-        }
+          }
+        </div>
+        <div class="kpi" data-testid="stat-card">
+          <dt>{{ 'ANALYSIS.HERO.DISTANCE' | translate }}</dt>
+          <dd class="kpi-value">
+            {{ distanceKm() }}
+            @if (distanceKm() !== '—') {
+              <span class="unit">km</span>
+            }
+          </dd>
+          @if (speed(); as sp) {
+            <dd class="kpi-reading">{{ sp.value }} {{ sp.unit }}</dd>
+          }
+        </div>
+        <div class="kpi" data-testid="stat-card">
+          <dt>
+            {{ 'ANALYSIS.HERO.LOAD' | translate }}
+            <abbr [title]="'ANALYSIS.HERO.TSS_TITLE' | translate">TSS</abbr>
+          </dt>
+          <dd class="kpi-value">{{ tss() ?? '—' }}</dd>
+          @if (load(); as l) {
+            <dd class="kpi-reading">
+              <span class="load-steps" aria-hidden="true">
+                @for (step of loadSteps; track step; let i = $index) {
+                  <span class="load-step" [class.on]="i <= loadIndex()"></span>
+                }
+              </span>
+              {{ 'ANALYSIS.HERO.LOAD_' + l.toUpperCase() | translate }}
+            </dd>
+          } @else if (!intensityFactor() && !coachAthleteId()) {
+            <dd class="kpi-reading">
+              <a routerLink="/thresholds">{{ 'ANALYSIS.HERO.LOAD_NEEDS_REFERENCE' | translate }}</a>
+            </dd>
+          }
+          @if (estimatedFrom(); as src) {
+            <dd class="kpi-source" data-testid="tss-source">
+              {{ 'ANALYSIS.HERO.TSS_SOURCE_' + src | translate }}
+            </dd>
+          }
+        </div>
+        <div class="kpi" data-testid="stat-card">
+          <dt>
+            {{ 'ANALYSIS.HERO.INTENSITY' | translate }}
+            <abbr [title]="'ANALYSIS.HERO.IF_TITLE' | translate">IF</abbr>
+          </dt>
+          <dd class="kpi-value">
+            {{ intensityFactor() ? (intensityFactor() | number: '1.2-2') : '—' }}
+          </dd>
+          @if (band(); as b) {
+            <dd class="kpi-reading">{{ 'ANALYSIS.HERO.BAND_' + b.toUpperCase() | translate }}</dd>
+          }
+        </div>
       </dl>
-    }
+      @if (details().length > 0) {
+        <dl class="details">
+          @for (d of details(); track d.labelKey) {
+            <div class="detail">
+              <dt>{{ d.labelKey | translate }}</dt>
+              <dd>
+                {{ d.value }}
+                @if (d.unit) {
+                  <span class="unit">{{ d.unit }}</span>
+                }
+              </dd>
+            </div>
+          }
+        </dl>
+      }
+    </div>
 
     <div class="rpe" role="group" aria-labelledby="rpe-label">
       <div class="rpe-head">

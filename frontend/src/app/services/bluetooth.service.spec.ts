@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { vi } from 'vitest';
 import { DeviceConnectionState, DeviceRole, ErgState } from '../models/bluetooth-types.model';
-import { BluetoothService } from './bluetooth.service';
+import { BluetoothService, DataAge } from './bluetooth.service';
 import { FtmsOp } from './ftms-control.util';
 import { FecPage } from './tacx-fec.util';
 import { VirtualBluetooth } from './virtual-trainer/virtual-gatt';
@@ -113,6 +113,30 @@ describe('BluetoothService (against virtual GATT devices)', () => {
     svc.setTargetPower(1200);
     await vi.advanceTimersByTimeAsync(500);
     expect(trainer.physics.ergTarget).toBe(800);
+  });
+
+  it('reports how fresh each device data is, and traces the link for diagnostics', async () => {
+    const dataAge = () => {
+      let value!: DataAge;
+      svc.dataAge$.subscribe((a) => (value = a)).unsubscribe();
+      return value;
+    };
+    install();
+    expect(dataAge().trainer).toBeNull();
+
+    await settle(svc.pair('trainer'));
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(dataAge().trainer).toBeLessThan(2);
+    expect(dataAge().heartRate).toBeNull();
+
+    const report = svc.diagnosticsReport();
+    expect(report).toContain('protocol ftms');
+    expect(report).toContain('notifications started');
+    expect(report).toMatch(/trainer: \d+ packets/);
+
+    svc.forget('trainer');
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(dataAge().trainer).toBeNull();
   });
 
   it('copes with Indoor Bike Data split over several notifications', async () => {
@@ -321,6 +345,37 @@ describe('BluetoothService (against virtual GATT devices)', () => {
     svc.setTargetPower(230);
     await vi.advanceTimersByTimeAsync(3000);
     expect(trainer.acceptedOps).toContain(FtmsOp.SetTargetPower);
+  });
+
+  it('reconnects last time trainer through a name-filtered chooser when getDevices is missing', async () => {
+    install();
+    await settle(svc.pair('trainer'));
+    reload();
+    // Chrome's default: no getDevices(), so no silent reconnection.
+    Object.defineProperty(bluetooth, 'getDevices', { value: undefined, configurable: true });
+
+    expect(svc.reconnectLastTrainer()).toBe(true);
+    expect(svc.hasLiveSource).toBe(true); // a ride starting now does not open the device manager
+    await settle(Promise.resolve());
+    await vi.advanceTimersByTimeAsync(500);
+
+    expect(devices().trainer).toMatchObject({ status: 'connected', deviceName: 'Test Trainer' });
+    // The chooser lists only that trainer, and every trainer service stays allowed.
+    expect(bluetooth.requests.at(-1)?.filters).toEqual([{ name: 'Test Trainer' }]);
+    expect(bluetooth.requests.at(-1)?.optionalServices).toEqual(
+      bluetooth.requests[0].optionalServices,
+    );
+    // Already connected: nothing more to do.
+    expect(svc.reconnectLastTrainer()).toBe(false);
+  });
+
+  it('leaves reconnection to the device manager where getDevices exists, or when nothing is known', async () => {
+    install();
+    expect(svc.reconnectLastTrainer()).toBe(false); // nothing paired before
+    await settle(svc.pair('trainer'));
+    reload();
+    expect(svc.reconnectLastTrainer()).toBe(false); // silent restore handles it
+    expect(bluetooth.requests.length).toBe(1);
   });
 
   it('stays quietly disconnected when a remembered trainer is switched off', async () => {
