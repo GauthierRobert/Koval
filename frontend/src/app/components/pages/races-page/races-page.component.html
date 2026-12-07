@@ -38,6 +38,8 @@
       [pins]="mapPins()"
       [selectedId]="selectedRaceId()"
       [country]="catalog.selectedCountry()"
+      [sport]="catalog.selectedSport()"
+      (sportChange)="selectMapSport($event)"
       (pick)="selectPin($event)"
     />
 

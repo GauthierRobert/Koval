@@ -2908,9 +2908,11 @@
     "RESULTS_COUNT_ONE": "1 race",
     "MAP_LABEL": "Race map",
     "MAP_COUNT": "{{count}} races on the map",
-    "MAP_LEGEND_CONFIRMED": "Date confirmed",
-    "MAP_LEGEND_TBC": "Date to be confirmed",
-    "MAP_SHOW_ALL": "Show all"
+    "MAP_ALL_SPORTS": "All",
+    "MAP_SHOW_ALL": "Show all",
+    "MAP_SPORTS_LABEL": "Sports shown on the map",
+    "MAP_CLUSTER_TITLE": "{{count}} races here",
+    "MAP_DATE_TBC": "date to be confirmed"
   },
   "ZONE_MANAGER": {
     "BTN_CREATE_WITH_AI": "Create with AI",

@@ -24,7 +24,7 @@ import {
   applyRaceFilters,
   byDateThenTitle,
   keepsSelection,
-  pinsForSport,
+  pinsForMap,
   DatePreset,
   DISTANCE_PRESETS_BY_SPORT,
   VerifiedFilter,
@@ -127,9 +127,9 @@ export class RacesPageComponent implements OnInit {
     applyRaceFilters(this.catalog.races(), this.criteria()).sort(byDateThenTitle),
   );
 
-  /** The selected sport in every country, with the list's filters (no request per change). */
+  /** Every sport in every country, with the list's filters (no request per change). */
   readonly mapPins = computed<RaceMapPin[]>(() =>
-    pinsForSport(this.catalog.mapPins(), this.catalog.selectedSport(), this.criteria()),
+    pinsForMap(this.catalog.mapPins(), this.catalog.selectedSport(), this.criteria()),
   );
 
   readonly selectedRace = computed<Race | null>(() => {
@@ -179,14 +179,28 @@ export class RacesPageComponent implements OnInit {
     this.verifiedFilter.set('all');
   }
 
-  /** A pin was clicked: open that race, and browse its country so the list shows it too. */
+  /** A sport chip on the map: the list browses that sport, which the map highlights. */
+  selectMapSport(sport: string): void {
+    const facet = this.facetFor(sport);
+    if (facet) this.selectSport(facet.sport);
+  }
+
+  /** A pin was clicked: open that race, and browse its sport and country so the list shows it. */
   selectPin(pin: RaceMapPin): void {
-    if (pin.country && pin.country !== this.catalog.selectedCountry()) {
+    const facet = this.facetFor(pin.sport);
+    if (facet && facet.sport !== this.catalog.selectedSport()) {
+      this.distanceFilters.set(new Set());
+      this.catalog.selectSport(facet.sport, pin.country);
+    } else if (pin.country && pin.country !== this.catalog.selectedCountry()) {
       this.catalog.selectCountry(pin.country);
     }
     this.catalog.fetch(pin.id);
     this.selectedRaceId.set(pin.id);
     if (this.compact()) this.sheetOpen.set(true);
+  }
+
+  private facetFor(sport?: string) {
+    return this.catalog.sportFacets().find((f) => f.sport.toUpperCase() === sport?.toUpperCase());
   }
 
   selectRace(race: Race): void {

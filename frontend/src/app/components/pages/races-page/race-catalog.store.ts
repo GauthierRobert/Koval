@@ -81,7 +81,8 @@ export class RaceCatalogStore {
       });
   }
 
-  selectSport(sport: string): void {
+  /** Browses a sport, in `country` when it has races there, else in its first country. */
+  selectSport(sport: string, country?: string): void {
     if (this.selectedSport() === sport) return;
     this.selectedSport.set(sport);
     this.selectedCountry.set(null);
@@ -94,7 +95,8 @@ export class RaceCatalogStore {
       .subscribe({
         next: (facets) => {
           this.countryFacets.set(facets);
-          if (facets.length > 0) this.selectCountry(facets[0].country);
+          const wanted = facets.find((f) => !!country && f.country === country) ?? facets[0];
+          if (wanted) this.selectCountry(wanted.country);
           else this.loading.set(false);
         },
         error: () => this.loading.set(false),
