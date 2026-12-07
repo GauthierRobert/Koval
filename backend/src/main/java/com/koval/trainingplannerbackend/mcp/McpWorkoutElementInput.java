@@ -46,7 +46,8 @@ public record McpWorkoutElementInput(
 
         @JsonProperty(required = false)
         @JsonPropertyDescription("""
-                Intensity (% of FTP/threshold pace/CSS) during the rest between reps. Only relevant when
+                Intensity (% of FTP, or of threshold-pace / CSS speed: higher = faster) during the rest
+                between reps. Only relevant when
                 restDurationSeconds > 0. null or 0 means PASSIVE rest (no target, full pause). A typical
                 ACTIVE rest value is 60. Set-only field.""")
         Integer restIntensity,
@@ -74,15 +75,15 @@ public record McpWorkoutElementInput(
         String description,
 
         @JsonProperty(required = false)
-        @JsonPropertyDescription("Constant intensity target as percent of reference (FTP / threshold pace / CSS). Example: 90 means 90% of FTP. Use for STEADY/INTERVAL.")
+        @JsonPropertyDescription("Constant intensity target as % of the sport's reference: FTP for cycling; threshold-pace SPEED for running and CSS SPEED for swimming, so higher % = faster (an easy run is ~70, never 130). Example: 90 = 90% of FTP. Use for STEADY/INTERVAL.")
         Integer intensityTarget,
 
         @JsonProperty(required = false)
-        @JsonPropertyDescription("Start intensity % for RAMP blocks. Use together with intensityEnd.")
+        @JsonPropertyDescription("Start intensity % for RAMP blocks (same scale as intensityTarget). Use together with intensityEnd.")
         Integer intensityStart,
 
         @JsonProperty(required = false)
-        @JsonPropertyDescription("End intensity % for RAMP blocks. Use together with intensityStart.")
+        @JsonPropertyDescription("End intensity % for RAMP blocks (same scale as intensityTarget). Use together with intensityStart.")
         Integer intensityEnd,
 
         @JsonProperty(required = false)
@@ -90,7 +91,7 @@ public record McpWorkoutElementInput(
         Integer cadenceTarget,
 
         @JsonProperty(required = false)
-        @JsonPropertyDescription("Zone label (e.g. 'Z3') for zone-based targeting. Alternative to intensityTarget; resolved server-side using the user's zone system.")
+        @JsonPropertyDescription("Zone label (e.g. 'Z3') for zone-based targeting. Alternative to intensityTarget: resolved server-side to the zone's target % using the training's zone system, else the creator's default power/pace system for the sport, else Koval's built-in zones (getAthleteContext defaultZones; running has Z1-Z5, cycling Z1-Z7).")
         String zoneTarget,
 
         @JsonProperty(required = false)

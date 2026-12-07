@@ -212,6 +212,13 @@ components:
         description:
           type: string
           description: "e.g. 'Recovery', 'Endurance', 'Tempo'"
+        target:
+          type: integer
+          nullable: true
+          description: >-
+            % a workout block gets when it targets this zone by label (between low and high).
+            Absent: 90% of high for a zone starting at 0, low + 10 for an open-ended zone (high >= 200),
+            else the middle of the range.
 
     ZoneSystem:
       type: object

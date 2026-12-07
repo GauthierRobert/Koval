@@ -1,6 +1,7 @@
 package com.koval.trainingplannerbackend.notation;
 
 import com.koval.trainingplannerbackend.training.model.BlockType;
+import com.koval.trainingplannerbackend.training.model.SportType;
 import com.koval.trainingplannerbackend.training.model.StrokeType;
 import com.koval.trainingplannerbackend.training.model.SwimEquipment;
 import com.koval.trainingplannerbackend.training.model.TransitionType;
@@ -194,5 +195,18 @@ class WorkoutNotationParserTest {
             "10min 4:75/km", "\"unclosed"})
     void invalidNotation_throws(String notation) {
         assertThatThrownBy(() -> parse(notation)).isInstanceOf(WorkoutNotationException.class);
+    }
+
+    @Test
+    void warmupAndCooldownWithoutTarget_useTheSportDefaults() {
+        assertThat(WorkoutNotationParser.parse("10min W - 10min C", T, SportType.CYCLING))
+                .extracting(WorkoutElement::intensityTarget).containsExactly(55, 50);
+        assertThat(WorkoutNotationParser.parse("10min W - 10min C", T, SportType.RUNNING))
+                .extracting(WorkoutElement::intensityTarget).containsExactly(70, 68);
+        // Never below swim Z1 (80% of CSS speed)
+        assertThat(WorkoutNotationParser.parse("400m W - 200m C", T, SportType.SWIMMING))
+                .extracting(WorkoutElement::intensityTarget).containsExactly(84, 82);
+        assertThat(parse("10min W - 10min C"))
+                .extracting(WorkoutElement::intensityTarget).containsExactly(55, 50);
     }
 }

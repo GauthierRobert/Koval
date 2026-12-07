@@ -18,8 +18,8 @@ Three-tier pyramid where **volume decreases as intensity rises**: lots of easy w
 
 ## Hallmark sessions
 
-- **20–40 min steady tempo** @ ~85–90% LTHR / FTP.
-- **2–3 × 15–20 min @ threshold** (~95–100% FTP / threshold pace).
+- **20–40 min steady tempo** @ ~83–90% FTP (Z3) — about 90–94% LTHR by heart rate.
+- **2–3 × 15–20 min @ threshold** (~95–100% FTP / threshold-pace speed).
 - **Marathon-pace long run** with 60–90 min at goal effort.
 
 ## Periodization
@@ -39,7 +39,7 @@ Short-event athletes who need above-VO2max stimulus; athletes prone to "grey-zon
 When designing workouts under this method:
 
 1. Within a week aim for **one tempo/threshold session + one short VO2 or hill session + the rest easy**. The tempo day is the signature, not optional.
-2. Tempo blocks: prefer `STEADY` 20–40 min @ **83–95% FTP / threshold pace / CSS**. Threshold reps: 2–3 × 15–20 min @ **95–100%**.
+2. Tempo blocks: prefer `STEADY` 20–40 min @ **83–95% of FTP / threshold-pace speed / CSS speed**. Threshold reps: 2–3 × 15–20 min @ **95–100%**.
 3. Keep VO2 work short — `3–5 × 3 min @ 110–115%` is enough.
 4. Long sessions can include **race-pace segments** (e.g. 90min easy + 30min at marathon pace) — distinctive vs. polarized.
 5. Label tempo blocks `"Z3 Tempo"` or `"Sweet Spot"`; threshold blocks `"Z4 Threshold"`.

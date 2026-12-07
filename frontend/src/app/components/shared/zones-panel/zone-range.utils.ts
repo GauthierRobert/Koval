@@ -1,6 +1,7 @@
 import { User } from '../../../models/user.model';
 import { SportType, Zone, ZoneSystem } from '../../../services/zone';
 import { formatPace } from '../format/format.utils';
+import { OPEN_TOP } from '../../../services/default-zones';
 
 /** The athlete values a zone system can be anchored on. */
 type ReferenceKey =
@@ -106,9 +107,9 @@ function customReference(sys: ZoneSystem, v: ReferenceValues): ZoneReference | n
   return { kind: 'number', value, unit: sys.referenceUnit ?? '', distanceM: 0 };
 }
 
-/** A zone whose upper bound is open (the last power zone, stored with a high of 200%+). */
+/** A zone whose upper bound is open (the top cycling/running zone, stored with a high of 200%+). */
 export function isOpenTop(zone: Zone): boolean {
-  return zone.high >= 200;
+  return zone.high >= OPEN_TOP;
 }
 
 /** The zone's absolute range for a reference, e.g. "154–210 W", "5:22–4:48 /km", "≥ 420 W". */
@@ -121,6 +122,8 @@ export function zoneRange(zone: Zone, ref: ZoneReference): ZoneRangeText {
   }
   // A higher percentage is faster, so fewer seconds per distance.
   const range = (scale: number): string => {
+    // Open-ended top zone: anything faster than its floor.
+    if (isOpenTop(zone)) return `< ${formatPace((ref.value / (zone.low / 100)) * scale)}`;
     const fast = formatPace((ref.value / (zone.high / 100)) * scale);
     if (zone.low <= 0) return `> ${fast}`;
     return `${formatPace((ref.value / (zone.low / 100)) * scale)}–${fast}`;

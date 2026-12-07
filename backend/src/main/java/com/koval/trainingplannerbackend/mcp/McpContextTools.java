@@ -23,6 +23,7 @@ import com.koval.trainingplannerbackend.training.model.Training;
 import com.koval.trainingplannerbackend.training.zone.Zone;
 import com.koval.trainingplannerbackend.training.zone.ZoneSystem;
 import com.koval.trainingplannerbackend.training.zone.ZoneSystemService;
+import com.koval.trainingplannerbackend.training.zone.ZoneUtils;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Service;
@@ -85,11 +86,13 @@ public class McpContextTools {
     @Tool(description = "Load everything you need to reason about an athlete in ONE call. Omit "
             + "athleteId to load your own context; pass an athleteId to load a coached athlete's "
             + "(requires COACH role and a coaching relationship). Returns identity + reference "
-            + "values (FTP, weight, threshold pace, swim CSS), current training load (CTL=fitness, "
+            + "values (FTP, weight, threshold pace, swim CSS, LTHR, max HR), current training load (CTL=fitness, "
             + "ATL=fatigue, TSB=form), upcoming race goals, the last ~2 weeks of completed "
             + "sessions, the next 7 days of scheduled workouts, the active plan's current week, "
             + "the athlete's zone systems (each sport's intensity zones with full %% bounds, the "
-            + "default flagged), and the stored context: the athlete's self-described "
+            + "default flagged), Koval's built-in zones used when a sport has no default "
+            + "(defaultZones: power/pace and heart rate per sport, with each zone's target %%), "
+            + "and the stored context: the athlete's self-described "
             + "preferences/habits, plus — when you are the coach — your coaching philosophy and "
             + "your private notes about this athlete. The zone bounds plus the reference values "
             + "let you classify any power/pace/HR value yourself. Prefer this over calling "
@@ -153,6 +156,7 @@ public class McpContextTools {
                 upcoming,
                 activePlan,
                 zoneSystems,
+                DEFAULT_ZONES,
                 athleteContext,
                 coachAboutAthlete,
                 coachPhilosophy);
@@ -165,6 +169,10 @@ public class McpContextTools {
      * Each view carries the full zone bounds so the caller can classify a measured value against
      * the subject's reference values without a separate lookup.
      */
+    /** Koval's built-in zone tables ({@link ZoneUtils#allDefaults()}), the same for everyone. */
+    private static final List<ZoneSystemView> DEFAULT_ZONES = ZoneUtils.allDefaults().stream()
+            .map(ZoneSystemView::from).toList();
+
     private List<ZoneSystemView> resolveZoneSystems(String subjectId) {
         return zoneSystemService.getAccessibleZoneSystems(subjectId).stream()
                 .map(ZoneSystemView::from).toList();
@@ -251,6 +259,7 @@ public class McpContextTools {
             List<McpSchedulingTools.ScheduleSummary> upcomingSchedule,
             ActivePlanInfo activePlan,
             List<ZoneSystemView> zoneSystems,
+            List<ZoneSystemView> defaultZones,
             Map<String, String> athleteContext,
             Map<String, String> coachContextAboutAthlete,
             Map<String, String> coachPhilosophy) {}
@@ -275,13 +284,13 @@ public class McpContextTools {
 
     public record Subject(String id, String alias, String role, Integer ftp, Integer weightKg,
                           Integer functionalThresholdPace, Integer criticalSwimSpeed,
-                          Integer pace5k, Integer pace10k) {
+                          Integer pace5k, Integer pace10k, Integer lthr, Integer maxHr) {
         static Subject from(User u) {
             return new Subject(u.getId(), u.getAlias(),
                     u.getRole() != null ? u.getRole().name() : null,
                     u.getFtp(), u.getWeightKg(),
                     u.getFunctionalThresholdPace(), u.getCriticalSwimSpeed(),
-                    u.getPace5k(), u.getPace10k());
+                    u.getPace5k(), u.getPace10k(), u.getLthr(), u.getMaxHr());
         }
     }
 

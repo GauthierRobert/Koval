@@ -8,7 +8,7 @@ Also called **Sweet Spot Training (SST)**, **threshold-focused** or **high-volum
 
 ## Core principle
 
-The **"sweet spot"** lives between high Zone 3 and low Zone 4 — **84–97% FTP** — high enough to drive meaningful FTP and aerobic-power adaptation, low enough to recover from quickly. Goal: **maximize TSS per hour** of available training time.
+The **"sweet spot"** lives between high Zone 3 and low Zone 4 — **88–94% FTP** (Koval Z3 76-90, Z4 91-105) — high enough to drive meaningful FTP and aerobic-power adaptation, low enough to recover from quickly. Goal: **maximize TSS per hour** of available training time.
 
 ## Weekly intensity distribution
 

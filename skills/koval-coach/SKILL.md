@@ -38,7 +38,7 @@ Every workflow below reads `coach-profile.md` from the skill folder as ground tr
 
 ## Zone reference — `resources/default-zones.md`
 
-Canonical Coggan-style zone tables (cycling %FTP, running %threshold pace, swimming %CSS) plus midpoints and intent → zone mapping. Workflows fall back to these whenever the coach has no `defaultZoneSystem` in their profile AND `getAthleteContext` → `zoneSystems` has no default for the sport — used by `create-workout.md` and `build-plan.md` for `zoneTarget` labels and to derive `intensityTarget` when neither the coach nor the request specified one.
+Koval's built-in zone tables (cycling % FTP 7 zones, running % threshold-pace speed 5 zones, swimming % CSS speed 5 zones, plus heart-rate zones for analysis) with each zone's target %, the boundary rule and intent → zone mapping; identical to `getAthleteContext` → `defaultZones`. Workflows fall back to these whenever the coach has no `defaultZoneSystem` in their profile AND `getAthleteContext` → `zoneSystems` has no default for the sport — used by `create-workout.md` and `build-plan.md` for `zoneTarget` labels and to derive `intensityTarget` when neither the coach nor the request specified one.
 
 ## Training methods — `resources/training-methods.md` (+ `resources/training-methods/<slug>.md`)
 

@@ -67,22 +67,22 @@ On a set, two fields control rest between reps:
 
 ## Intensity
 - **Cycling**: `intensityTarget` = %FTP.
-- **Running**: `intensityTarget` = %Threshold Pace, `cadenceTarget` ≈ 170+.
-- **Swimming**: `intensityTarget` = %CSS, `cadenceTarget` = SPM (50-80).
+- **Running**: `intensityTarget` = % of threshold-pace **speed** (higher = faster: easy ≈ 70, threshold 100), `cadenceTarget` ≈ 170+.
+- **Swimming**: `intensityTarget` = % of CSS **speed** (higher = faster; easy ≥ 80), `cadenceTarget` = SPM (50-80).
 
 ## Zone system
-Find the sport's default in `getAthleteContext` → `zoneSystems` (the entry with `isDefault: true` for this `sportType`) and branch:
+Find the sport's default in `getAthleteContext` → `zoneSystems` (the entry with `isDefault: true` for this `sportType` and a power/pace `referenceType`; heart-rate systems never drive workout targets) and branch:
 
 **A. Custom Default Zone System exists for the sport**
 - Set `zoneSystemId`, use zone labels in block labels, set `zoneTarget` to the label (e.g. `"Z2"`).
-- ONLY IF intensity is missing from the request: set `intensityTarget` to the **custom zone midpoint**.
+- ONLY IF intensity is missing from the request: set `intensityTarget` to the zone's `target` (or leave it out and set `zoneTarget`: the server applies the same value; without a `target`, the middle of the range).
 - Respect zone **annotations** (coach conventions).
 - When the user references zones by name, map to the **custom zone** boundaries — not the project defaults.
 
 **B. No custom zone system → read `default-zones.md`**
 - Do NOT set `zoneSystemId`.
 - Use the labels and zone names from `default-zones.md` for `zoneTarget` and block `label`.
-- ONLY IF intensity is missing from the request: set `intensityTarget` to the **midpoint column** from `default-zones.md` for the chosen zone (use the Intent → zone mapping table when the user only gives a session "type" like "endurance" / "tempo" / "VO2").
+- ONLY IF intensity is missing from the request: set `intensityTarget` to the **Target column** from `default-zones.md` for the chosen zone (use the Intent → zone mapping table when the user only gives a session "type" like "endurance" / "tempo" / "VO2").
 - If the user explicitly gave an intensity (e.g. "at 85%", "4×8 @ threshold"), keep their value and only use `default-zones.md` to pick the matching zone label.
 
 In either case, `default-zones.md` is the source of truth for the **Coggan-style fallback** referenced throughout this skill — never inline numbers from memory.

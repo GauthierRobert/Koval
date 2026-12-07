@@ -14,10 +14,12 @@ public final class NotationGrammar {
             WORKOUT NOTATION. Segments separated by '-' (also ',' '+' or a newline). \
             Amount: 10min, 1.5h, 30s, 2km, 400m. \
             Targets (percent of FTP for bike, of threshold-pace speed for run, of CSS speed for swim): \
-            '10min 85%' steady; '10min 60>90%' ramp; '10min Z2' zone of the athlete's zone system; \
+            '10min 85%' steady; '10min 60>90%' ramp; '10min Z2' zone of the athlete's default power/pace zone \
+            system, else Koval's built-in zones (bike Z1-Z7, run and swim Z1-Z5), taken at the zone's target %; \
             '20min 250W' watts and '4:30/km' run pace and '1:45/100m' swim pace (converted to % with the \
             athlete's FTP / threshold pace / CSS, which must be set); '5:00>4:30/km' pace ramp. \
-            Kinds: 'W' warm-up and 'C' cool-down (optionally followed by a target: '15min W60%', '10min C Z1'), \
+            Kinds: 'W' warm-up and 'C' cool-down (optionally followed by a target: '15min W60%', '10min C Z1'; \
+            without one: bike 55/50%, run 70/68%, swim 84/82%), \
             'P' passive recovery ('2min P'), 'F' free (no target). No target = free. \
             Repeats: '5x(3min 110% - 2min 50%)', nested repeats allowed, single-block repeat '8x400m 95%'; \
             rest between repetitions after the repeat: 'r2min' passive or 'r2min 60%' active \
@@ -28,7 +30,8 @@ public final class NotationGrammar {
             in double quotes; block note {free text} in braces. \
             Brick (multisport): put 'T1' (swim to bike) or 'T2' (bike to run) between legs, optionally with \
             a duration '2min T2' (default 1min); legs are read as swim / bike / run around the transitions. \
-            Heart-rate targets are not supported (use zones). \
+            Heart-rate targets are not supported: targets are % of FTP / pace / CSS; heart-rate zones \
+            (LTHR, max HR) only analyse completed sessions. Use power/pace zones or % instead. \
             Examples — run: '15min W - 3x(10min 95%) r3min - 10min C'; \
             swim: '400m W FR - 8x(50m DRILL +fins /1:10) - 4x(100m FR 1:40/100m) r20s - 200m C'; \
             brick: '60min Z2 - 2min T2 - 20min 4:45/km'.""";
