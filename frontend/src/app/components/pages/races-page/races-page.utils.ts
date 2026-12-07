@@ -289,19 +289,22 @@ export function byDateThenTitle(a: Race, b: Race): number {
   );
 }
 
-/** Map pins of one sport (every country) that pass the list filters. */
-export function pinsForSport(
+/**
+ * Map pins of every sport and country that pass the list filters. Distance chips belong to the
+ * sport the list browses, so they only narrow that sport's pins.
+ */
+export function pinsForMap(
   pins: RaceMapPin[],
   sport: string | null,
   criteria: RaceFilterCriteria,
   now = new Date(),
 ): RaceMapPin[] {
   const wanted = sport?.toUpperCase();
-  return applyRaceFilters(
-    pins.filter((p) => p.sport?.toUpperCase() === wanted),
-    criteria,
-    now,
-  );
+  const noDistance = { ...criteria, distances: new Set<DistanceCategory>() };
+  return pins.filter((p) => {
+    const own = criteria.distances.size > 0 && p.sport?.toUpperCase() === wanted;
+    return applyRaceFilters([p], own ? criteria : noDistance, now).length === 1;
+  });
 }
 
 /**

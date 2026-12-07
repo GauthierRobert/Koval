@@ -2,8 +2,28 @@
   <div #map class="race-map__canvas"></div>
   <div class="race-map__overlay">
     <span class="race-map__count">
-      {{ 'RACES.MAP_COUNT' | translate: { count: pins().length } }}
+      {{ 'RACES.MAP_COUNT' | translate: { count: visiblePins().length } }}
     </span>
+    @if (sportChips().length > 1) {
+      <div
+        class="race-map__sports"
+        role="group"
+        [attr.aria-label]="'RACES.MAP_SPORTS_LABEL' | translate"
+      >
+        @for (chip of sportChips(); track chip.sport) {
+          <button
+            type="button"
+            class="race-map__sport race-map--{{ chip.sport.toLowerCase() }}"
+            [attr.aria-pressed]="chip.shown"
+            (click)="toggleSport(chip.sport)"
+          >
+            <span class="race-map__sport-dot" aria-hidden="true"></span>
+            {{ 'RACES.SPORT_' + chip.sport | translate }}
+            <span class="race-map__sport-count">{{ chip.count }}</span>
+          </button>
+        }
+      </div>
+    }
     <span class="race-map__legend" aria-hidden="true">
       <span class="race-map__legend-dot race-map__legend-dot--confirmed"></span>
       {{ 'RACES.MAP_LEGEND_CONFIRMED' | translate }}

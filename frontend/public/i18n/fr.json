@@ -2910,7 +2910,10 @@
     "MAP_COUNT": "{{count}} courses sur la carte",
     "MAP_LEGEND_CONFIRMED": "Date confirmée",
     "MAP_LEGEND_TBC": "Date à confirmer",
-    "MAP_SHOW_ALL": "Tout afficher"
+    "MAP_SHOW_ALL": "Tout afficher",
+    "MAP_SPORTS_LABEL": "Sports affichés sur la carte",
+    "MAP_CLUSTER_TITLE": "{{count}} courses ici",
+    "MAP_DATE_TBC": "date à confirmer"
   },
   "ZONE_MANAGER": {
     "BTN_CREATE_WITH_AI": "Créer avec l'ia",

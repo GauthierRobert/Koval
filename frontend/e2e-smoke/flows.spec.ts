@@ -441,18 +441,32 @@ test.describe('race catalog', () => {
     expect(problems.errors).toEqual([]);
   });
 
-  test('the map shows every country and a pin opens its race in the list', async ({
+  test('the map shows every sport and country, and a pin opens its race in the list', async ({
     page,
     problems,
   }) => {
     await page.goto('/races');
-    // Triathlon is browsed in the Netherlands first; the map still shows Belgium too.
-    await expect(page.locator('.race-map__pin')).toHaveCount(2);
-    await expect(page.getByText('2 races on the map')).toBeVisible();
+    // Triathlon is browsed in the Netherlands first; the map shows every sport, Belgium too.
+    await expect(page.locator('.race-map__count')).toHaveText('4 races on the map');
+    // Sport chips hide and show a sport on the map.
+    await page.locator('.race-map__sport', { hasText: 'Running' }).click();
+    await expect(page.locator('.race-map__count')).toHaveText('3 races on the map');
+    await page.locator('.race-map__sport', { hasText: 'Running' }).click();
+    await expect(page.locator('.race-map__count')).toHaveText('4 races on the map');
+
     await page.locator('.race-map__pin[title="Triathlon de Namur"]').click();
     await expect(page.getByRole('heading', { name: 'Triathlon de Namur' })).toBeVisible();
     await expect(
       page.locator('app-race-list-item').getByText('Triathlon de Namur').first(),
+    ).toBeAttached();
+
+    // A race of another sport switches the list to that sport.
+    await page.keyboard.press('Escape');
+    // The phone's sticky sport bar can cover the pin: dispatch the click on the marker itself.
+    await page.locator('.race-map__pin[title="20 km de Bruxelles"]').dispatchEvent('click');
+    await expect(page.getByRole('heading', { name: '20 km de Bruxelles' })).toBeVisible();
+    await expect(
+      page.locator('app-race-list-item').getByText('20 km de Bruxelles').first(),
     ).toBeAttached();
     expect(problems.errors).toEqual([]);
   });

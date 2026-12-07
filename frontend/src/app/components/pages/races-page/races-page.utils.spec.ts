@@ -5,7 +5,7 @@ import {
   applyRaceFilters,
   byDateThenTitle,
   keepsSelection,
-  pinsForSport,
+  pinsForMap,
   datePresets,
   RaceFilterCriteria,
   raceSportIcon,
@@ -100,14 +100,30 @@ describe('map and list helpers', () => {
     longitude: 4,
   });
 
-  it('pinsForSport keeps upcoming pins of the selected sport only', () => {
+  it('pinsForMap keeps upcoming pins of every sport', () => {
     const pins = [
       pin('run', 'RUNNING', '2027-04-04'),
       pin('bike', 'CYCLING', '2027-04-04'),
       pin('past', 'RUNNING', '2026-12-01'),
     ];
-    expect(pinsForSport(pins, 'running', all, now).map((p) => p.id)).toEqual(['run']);
-    expect(pinsForSport(pins, null, all, now)).toEqual([]);
+    expect(pinsForMap(pins, 'running', all, now).map((p) => p.id)).toEqual(['run', 'bike']);
+    expect(pinsForMap(pins, null, all, now).map((p) => p.id)).toEqual(['run', 'bike']);
+  });
+
+  it('pinsForMap applies distance chips to the browsed sport only', () => {
+    const pins = [
+      { ...pin('marathon', 'RUNNING', '2027-04-04'), distanceCategory: 'RUN_MARATHON' },
+      { ...pin('10k', 'RUNNING', '2027-04-04'), distanceCategory: 'RUN_10K' },
+      pin('bike', 'CYCLING', '2027-04-04'),
+    ] as RaceMapPin[];
+    const marathons = criteria({
+      datePreset: 'all',
+      distances: new Set(['RUN_MARATHON'] as const),
+    });
+    expect(pinsForMap(pins, 'RUNNING', marathons, now).map((p) => p.id)).toEqual([
+      'marathon',
+      'bike',
+    ]);
   });
 
   it('byDateThenTitle sorts chronologically, then by name', () => {
