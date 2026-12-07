@@ -138,7 +138,8 @@
 }
 
 .zones {
-  scroll-margin-top: 64px;
+  /* Clears the timeline block pinned at the top (--pinned-offset: session-analysis). */
+  scroll-margin-top: calc(var(--pinned-offset, 48px) + var(--space-md));
 }
 
 @media (max-width: 768px) {

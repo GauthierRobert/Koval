@@ -35,18 +35,3 @@
     }
   </button>
 </div>
-
-<nav class="sports" [attr.aria-label]="'RACES.FILTER_SPORT' | translate">
-  @for (s of sports(); track s.sport) {
-    <button
-      type="button"
-      class="sport"
-      [attr.aria-pressed]="sport() === s.sport"
-      (click)="sportChange.emit(s.sport)"
-    >
-      <app-sport-icon [sport]="raceSportIcon(s.sport)" [size]="15" />
-      {{ 'RACES.SPORT_' + s.sport.toUpperCase() | translate }}
-      <span class="sport__count">{{ s.raceCount }}</span>
-    </button>
-  }
-</nav>

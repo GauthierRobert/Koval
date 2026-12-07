@@ -41,6 +41,18 @@ export function plotHeight(keys: MetricKey[], compact: boolean): number {
   return Math.round(weights * unit + Math.max(0, keys.length - 1) * LANE_GAP);
 }
 
+/** The lane kept pinned at the top of the page while scrolling: power, else speed / pace. */
+export function primaryLane(keys: MetricKey[]): MetricKey | null {
+  if (keys.includes('power')) return 'power';
+  if (keys.includes('speed')) return 'speed';
+  return null;
+}
+
+/** Height of the pinned primary lane; it keeps it while the page scrolls. */
+export function pinnedHeight(compact: boolean): number {
+  return compact ? 110 : 156;
+}
+
 /**
  * Stacks the lanes top to bottom and fits each y-scale to what is visible in the current window
  * (so zooming into an interval rescales its lanes). `refs` adds values that must stay in view,

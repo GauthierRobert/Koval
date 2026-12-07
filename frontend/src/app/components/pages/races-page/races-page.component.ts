@@ -132,6 +132,9 @@ export class RacesPageComponent implements OnInit {
     pinsForMap(this.catalog.mapPins(), this.catalog.selectedSport(), this.criteria()),
   );
 
+  /** Sports the map's chips offer: the only sport picker of the page. */
+  readonly mapSports = computed(() => this.catalog.sportFacets().map((f) => f.sport));
+
   readonly selectedRace = computed<Race | null>(() => {
     const id = this.selectedRaceId();
     return id ? this.catalog.find(id) : null;

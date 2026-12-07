@@ -36,11 +36,17 @@ import { PowerTabComponent } from './power-tab/power-tab.component';
 import { EnduranceTabComponent } from './endurance-tab/endurance-tab.component';
 import { ClimbsPanelComponent } from './climbs-panel/climbs-panel.component';
 import { IndexRange } from './session-chart/session-chart.component';
+import { elementWidth } from './analysis/use-width';
+
+/** From this page width the route map sits beside the timeline and sections. */
+const SIDE_MAP_MIN_WIDTH = 1100;
 
 /**
- * Session analysis page: hero summary, the timeline (with the route map beside it), then the
- * deep-dive sections stacked one under the other — only the ones this session has data for.
- * Anything picked in a section (an effort, a lap, a climb) is highlighted on the timeline.
+ * Session analysis page: hero summary, the timeline, then the deep-dive sections stacked one
+ * under the other — only the ones this session has data for. The timeline's primary lane
+ * (power, else speed / pace) stays pinned at the top while the page scrolls; on wide layouts the
+ * route map stays beside it. Anything picked in a section (an effort, a lap, a climb) is
+ * highlighted on the pinned timeline.
  */
 @Component({
   selector: 'app-session-analysis',
@@ -101,6 +107,17 @@ export class SessionAnalysisComponent {
   readonly highlight = signal<IndexRange | null>(null);
   /** Key of the effort / lap / climb currently pinned (marks it active in its list). */
   readonly activeKey = signal<string | null>(null);
+
+  private readonly width = elementWidth(() => this.host);
+  /**
+   * Where the route map goes: beside the timeline and sections on wide layouts, under the
+   * timeline otherwise; null until the page width is known, so the map is created only once.
+   */
+  readonly mapPlacement = computed<'side' | 'inline' | null>(() => {
+    const w = this.width();
+    if (w === 0) return null;
+    return w >= SIDE_MAP_MIN_WIDTH ? 'side' : 'inline';
+  });
 
   private readonly records = toSignal(this.store.records$, { initialValue: [] });
   private readonly sport = toSignal(this.store.sport$, { initialValue: 'CYCLING' });
@@ -163,11 +180,13 @@ export class SessionAnalysisComponent {
     this.scrollTo(`#${sectionElementId(id)}`);
   }
 
-  /** An effort, lap or climb was picked: pin its range on the timeline and bring it into view. */
+  /**
+   * An effort, lap or climb was picked: highlight its range on the timeline. No scrolling: the
+   * timeline's pinned block is already in view at the top of the page.
+   */
   pin(key: string, range: IndexRange): void {
     this.activeKey.set(key);
     this.highlight.set({ ...range });
-    this.scrollTo('app-session-timeline-card');
   }
 
   onSelection(range: IndexRange | null): void {

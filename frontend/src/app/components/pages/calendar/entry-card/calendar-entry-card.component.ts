@@ -10,7 +10,6 @@ import {
   signal,
 } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
-import { RouterLink } from '@angular/router';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import { TRAINING_TYPE_COLORS, TrainingType } from '../../../../models/training.model';
 import { CalendarAction, CalendarDragState } from '../calendar-actions';
@@ -33,7 +32,7 @@ const SPORT_VARS: Record<string, string> = {
 @Component({
   selector: 'app-calendar-entry-card',
   standalone: true,
-  imports: [IconComponent, RouterLink, SportIconComponent, TranslatePipe],
+  imports: [IconComponent, SportIconComponent, TranslatePipe],
   templateUrl: './calendar-entry-card.component.html',
   styleUrl: './calendar-entry-card.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

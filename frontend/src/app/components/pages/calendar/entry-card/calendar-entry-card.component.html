@@ -131,7 +131,7 @@
       }
     }
 
-    @if (v.workout || v.analysisId || v.menu.length) {
+    @if (v.workout || v.menu.length) {
       <div class="card-actions">
         @if (v.workout) {
           <button
@@ -145,17 +145,6 @@
           >
             <svg appIcon="check" width="14" height="14" aria-hidden="true"></svg>
           </button>
-        }
-        @if (v.analysisId) {
-          <a
-            class="icon-btn"
-            [routerLink]="['/history', v.analysisId]"
-            (click)="$event.stopPropagation()"
-            [title]="'CALENDAR_WEEK.ANALYSIS_LINK_TITLE' | translate"
-            [attr.aria-label]="'CALENDAR_WEEK.ANALYSIS_LINK_TITLE' | translate"
-          >
-            <svg appIcon="activity" width="14" height="14" aria-hidden="true"></svg>
-          </a>
         }
         @if (v.menu.length) {
           <button

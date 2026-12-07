@@ -7,7 +7,7 @@
 .hero {
   display: flex;
   flex-direction: column;
-  gap: var(--space-lg);
+  gap: var(--space-md);
   padding: var(--space-lg);
   border-radius: var(--radius-xl);
 }
@@ -219,23 +219,30 @@
   background: var(--text-color);
 }
 
-/* ── Details + RPE ───────────────────────────────────────── */
+/* ── Body: figures + RPE ─────────────────────────────────── */
 
-.hero-bottom {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--space-lg) var(--space-xl);
-  flex-wrap: wrap;
-  padding-top: var(--space-md);
+.hero-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+  align-items: center;
+  gap: var(--space-md) var(--space-xl);
 }
 
+.figures {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  min-width: 0;
+}
+
+/* Secondary figures right under the headline ones, starting on the same left edge. */
 .details {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-sm) var(--space-lg);
+  gap: var(--space-sm) var(--space-xl);
   margin: 0;
-  flex: 1 1 420px;
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--overlay-5);
 }
 
 .detail dt {
@@ -261,7 +268,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  flex: 0 1 340px;
+  min-width: 0;
 }
 
 .rpe-head {
@@ -347,6 +354,13 @@
   text-overflow: ellipsis;
 }
 
+/* Narrow page: the effort rating goes under the figures. */
+@container analysis (max-width: 1000px) {
+  .hero-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 900px) {
   .kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -403,15 +417,10 @@
   .details {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    flex-basis: 100%;
   }
 
   .detail dd {
     font-size: var(--text-base);
-  }
-
-  .rpe {
-    flex-basis: 100%;
   }
 
   .rpe-tick {
