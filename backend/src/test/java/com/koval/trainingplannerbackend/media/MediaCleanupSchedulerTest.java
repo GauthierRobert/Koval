@@ -17,6 +17,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyIterable;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -83,6 +84,7 @@ class MediaCleanupSchedulerTest {
 
         verify(mediaRepository, never()).deleteAllById(anyIterable());
         verify(storage, never()).deleteObject(any());
+        verify(storage, never()).deleteObjects(any());
     }
 
     @Test
@@ -106,8 +108,8 @@ class MediaCleanupSchedulerTest {
 
         scheduler.purgeUnconfirmedMedia();
 
-        verify(storage).deleteObject("a.png");
-        verify(storage).deleteObject("b.png");
+        verify(storage).deleteObjects(List.of("a.png", "b.png"));
+        verify(storage, never()).deleteObject(any());
         verify(mediaRepository).deleteAllById(List.of("id-a.png", "id-b.png"));
     }
 
@@ -116,10 +118,12 @@ class MediaCleanupSchedulerTest {
         enabledWithRetention(Duration.ofHours(24));
         List<Media> stale = List.of(media("a.png"), media("b.png"));
         when(mediaRepository.findByConfirmedFalseAndCreatedAtBefore(any())).thenReturn(stale);
+        doThrow(new IllegalStateException("GCS not configured")).when(storage).deleteObjects(any());
         org.mockito.Mockito.lenient().when(storage.deleteObject("a.png")).thenThrow(new IllegalStateException("GCS not configured"));
 
         scheduler.purgeUnconfirmedMedia();
 
+        verify(storage).deleteObject("a.png");
         verify(storage).deleteObject("b.png");
         verify(mediaRepository).deleteAllById(List.of("id-a.png", "id-b.png"));
     }

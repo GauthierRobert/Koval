@@ -47,11 +47,16 @@ public class MediaCleanupScheduler {
             return;
         }
         log.info("Purging {} unconfirmed media older than {}", stale.size(), cutoff);
-        for (Media media : stale) {
-            try {
-                storage.deleteObject(media.getObjectName());
-            } catch (Exception e) {
-                log.warn("Failed to delete stale GCS object {}: {}", media.getObjectName(), e.getMessage());
+        try {
+            // Batched deletes; objects the batch did not remove are retried one by one.
+            storage.deleteObjects(stale.stream().map(Media::getObjectName).toList());
+        } catch (Exception batchFailure) {
+            for (Media media : stale) {
+                try {
+                    storage.deleteObject(media.getObjectName());
+                } catch (Exception e) {
+                    log.warn("Failed to delete stale GCS object {}: {}", media.getObjectName(), e.getMessage());
+                }
             }
         }
         // One delete with $in instead of one round trip per document.

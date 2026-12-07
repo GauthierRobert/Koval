@@ -16,7 +16,9 @@ import java.io.InputStream;
 import java.net.URL;
 import java.nio.channels.Channels;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
@@ -33,6 +35,8 @@ import java.util.concurrent.TimeUnit;
 public class MediaStorageService {
 
     private static final Logger log = LoggerFactory.getLogger(MediaStorageService.class);
+    /** GCS JSON API batch requests hold at most 100 calls. */
+    static final int DELETE_BATCH_SIZE = 100;
 
     private final ObjectProvider<Storage> storageProvider;
     private final MediaStorageProperties properties;
@@ -182,6 +186,35 @@ public class MediaStorageService {
         } catch (Exception e) {
             log.warn("Failed to delete GCS object {}: {}", objectName, e.getMessage());
             return false;
+        }
+    }
+
+    /**
+     * Delete several objects with batched requests ({@value #DELETE_BATCH_SIZE} per batch), with
+     * the same outcome as {@link #deleteObject} called for each name: an object whose batch result
+     * is not {@code true} (missing, or the call failed) and every object of a batch that failed as
+     * a whole (e.g. an emulator without batch support) goes through {@link #deleteObject}.
+     *
+     * @throws IllegalStateException when storage is not configured (before deleting anything)
+     */
+    public void deleteObjects(List<String> objectNames) {
+        Storage storage = requireStorage();
+        for (int from = 0; from < objectNames.size(); from += DELETE_BATCH_SIZE) {
+            List<String> chunk = objectNames.subList(from, Math.min(from + DELETE_BATCH_SIZE, objectNames.size()));
+            List<Boolean> results = null;
+            try {
+                List<BlobId> ids = new ArrayList<>(chunk.size());
+                for (String objectName : chunk) ids.add(BlobId.of(properties.getBucket(), objectName));
+                results = storage.delete(ids);
+            } catch (Exception e) {
+                log.debug("Batch delete of {} GCS objects failed, deleting one by one: {}", chunk.size(), e.getMessage());
+            }
+            boolean usable = results != null && results.size() == chunk.size();
+            for (int i = 0; i < chunk.size(); i++) {
+                if (!usable || !Boolean.TRUE.equals(results.get(i))) {
+                    deleteObject(chunk.get(i));
+                }
+            }
         }
     }
 
