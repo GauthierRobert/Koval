@@ -404,6 +404,9 @@ $btn-inner-light: var(--shadow-inner-light);
 
 // ═══════════════════════════════════════════════════════════════
 // MOBILE TOUCH TARGETS
+// Buttons stay visually compact (36px, 30px for .small) and an invisible
+// ::after stretches the tappable area to --touch-target-min (44px), so a
+// row of buttons reads light without becoming hard to hit.
 // ═══════════════════════════════════════════════════════════════
 
 @media (max-width: 768px) {
@@ -418,6 +421,26 @@ $btn-inner-light: var(--shadow-inner-light);
   .btn-ghost-neutral,
   .btn-approve,
   .btn-reject,
+  .btn-accent-subtle {
+    position: relative;
+    min-height: 36px;
+    padding: 8px 16px;
+    font-size: 13px;
+
+    &.small {
+      min-height: 30px;
+      padding: 5px 12px;
+      font-size: $btn-font-sm;
+    }
+
+    // Vertical hit-area extension: (44px - own height) / 2 above and below, never negative.
+    &::after {
+      content: '';
+      position: absolute;
+      inset: min(0px, calc((100% - var(--touch-target-min)) / 2)) 0;
+    }
+  }
+
   .premium-button {
     min-height: var(--touch-target-min);
   }

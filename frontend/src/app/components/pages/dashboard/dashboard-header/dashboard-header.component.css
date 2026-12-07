@@ -37,7 +37,6 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-sm);
-  min-height: 44px;
   text-decoration: none;
 }
 
