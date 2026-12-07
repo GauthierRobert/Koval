@@ -4,6 +4,8 @@ import com.koval.trainingplannerbackend.auth.User;
 import com.koval.trainingplannerbackend.auth.UserService;
 import com.koval.trainingplannerbackend.club.feed.dto.ClubFeedEventResponse;
 import com.koval.trainingplannerbackend.club.membership.ClubAuthorizationService;
+import com.koval.trainingplannerbackend.club.membership.ClubMemberRole;
+import com.koval.trainingplannerbackend.club.membership.ClubMembership;
 import com.koval.trainingplannerbackend.club.membership.ClubMembershipService;
 import com.koval.trainingplannerbackend.media.MediaPurpose;
 import com.koval.trainingplannerbackend.media.MediaService;
@@ -98,7 +100,7 @@ public class ClubAnnouncementService {
             feedEventRepository.save(event);
         }
 
-        ClubFeedEventResponse response = ClubFeedEventResponse.from(event, mediaResolver::resolve);
+        ClubFeedEventResponse response = ClubFeedEventResponse.from(event, mediaResolver.resolverFor(List.of(event)));
         broadcaster.broadcast(clubId, "new_feed_event", response);
 
         notifyMembers(clubId, userId, author, content, event.getId(), refs);
@@ -152,7 +154,7 @@ public class ClubAnnouncementService {
 
         feedEventRepository.save(event);
 
-        ClubFeedEventResponse response = ClubFeedEventResponse.from(event, mediaResolver::resolve);
+        ClubFeedEventResponse response = ClubFeedEventResponse.from(event, mediaResolver.resolverFor(List.of(event)));
         broadcaster.broadcast(clubId, "feed_event_updated", response);
         return response;
     }
@@ -162,12 +164,13 @@ public class ClubAnnouncementService {
      * also delete for moderation.
      */
     public void delete(String userId, String clubId, String feedEventId) {
-        authorizationService.requireActiveMember(userId, clubId);
+        ClubMembership membership = authorizationService.requireActiveMember(userId, clubId);
 
         ClubFeedEvent event = requireAnnouncement(clubId, feedEventId);
 
         boolean isAuthor = userId.equals(event.getAuthorId());
-        boolean isAdmin = authorizationService.isAdminOrCoach(userId, clubId);
+        // Same as isAdminOrCoach on the (already ACTIVE) membership loaded above.
+        boolean isAdmin = membership.getRole() != ClubMemberRole.MEMBER;
         if (!isAuthor && !isAdmin) {
             throw new IllegalStateException("Only the author or an admin can delete this announcement");
         }

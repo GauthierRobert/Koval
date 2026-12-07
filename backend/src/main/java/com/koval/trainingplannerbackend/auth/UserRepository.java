@@ -74,4 +74,28 @@ public interface UserRepository extends MongoRepository<User, String> {
     /** Users projected to {@code displayName}, for batch name lookups. Never save the results. */
     @Query(fields = "{ 'displayName': 1 }")
     List<User> findDisplayNamesByIdIn(Collection<String> ids);
+
+    // Projected, read-only lookups: the returned users hold only the listed fields (plus _id).
+    // Never save them, the missing fields would be erased.
+
+    /** Public identity of users (club/chat member lists, mentions): displayName, alias, profilePicture. */
+    @Query(value = "{ '_id': { $in: ?0 } }", fields = "{ 'displayName': 1, 'alias': 1, 'profilePicture': 1 }")
+    List<User> findDisplayInfoByIdIn(Collection<String> ids);
+
+    /** Time zone of users (daily reminder job). */
+    @Query(value = "{ '_id': { $in: ?0 } }", fields = "{ 'timeZone': 1 }")
+    List<User> findTimeZonesByIdIn(Collection<String> ids);
+
+    /** Push targets of users: FCM tokens and notification preferences. */
+    @Query(value = "{ '_id': { $in: ?0 } }", fields = "{ 'fcmTokens': 1, 'notificationPreferences': 1 }")
+    List<User> findNotificationTargetsByIdIn(Collection<String> ids);
+
+    /** Same filter as {@link #findUsersWithStaleFcmTokens}, only the token lists loaded. */
+    @Query(value = "{ 'lastLogin': { $lt: ?0 }, 'fcmTokens.0': { $exists: true } }", fields = "{ 'fcmTokens': 1 }")
+    List<User> findFcmTokensOfStaleUsers(LocalDateTime lastLoginBefore);
+
+    /** Empties the FCM token list of every user matched by {@link #findUsersWithStaleFcmTokens}; returns the modified count. */
+    @Query("{ 'lastLogin': { $lt: ?0 }, 'fcmTokens.0': { $exists: true } }")
+    @Update("{ '$set': { 'fcmTokens': [] } }")
+    long clearFcmTokensOfStaleUsers(LocalDateTime lastLoginBefore);
 }

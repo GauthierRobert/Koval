@@ -45,7 +45,7 @@ class ClubGroupServiceTest {
 
         service.joinGroupSelf("bob", "club", "g");
 
-        verify(chatMembershipService).syncAutoMembers("room", Set.of("alice", "bob"));
+        verify(chatMembershipService).syncAutoMembers(room, Set.of("alice", "bob"));
     }
 
     private static ClubMembership active(String userId) {

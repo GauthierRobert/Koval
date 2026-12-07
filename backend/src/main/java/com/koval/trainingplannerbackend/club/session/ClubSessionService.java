@@ -12,6 +12,7 @@ import com.koval.trainingplannerbackend.club.group.ClubGroup;
 import com.koval.trainingplannerbackend.club.group.ClubGroupRepository;
 import com.koval.trainingplannerbackend.club.membership.ClubAuthorizationService;
 import com.koval.trainingplannerbackend.club.membership.ClubMemberStatus;
+import com.koval.trainingplannerbackend.club.membership.ClubMemberRole;
 import com.koval.trainingplannerbackend.club.membership.ClubMembership;
 import com.koval.trainingplannerbackend.club.membership.ClubMembershipRepository;
 import com.koval.trainingplannerbackend.club.recurring.RecurringSessionMaterializer;
@@ -208,13 +209,13 @@ public class ClubSessionService {
 
     public List<ClubTrainingSession> listSessions(String userId, String clubId, SessionCategory category,
                                                     LocalDateTime from, LocalDateTime to) {
-        requireSessionReadAccess(userId, clubId);
+        Optional<ClubMembership> membership = requireSessionReadAccess(userId, clubId);
         validateRange(from, to);
         List<ClubTrainingSession> materialized = category != null
                 ? sessionRepository.findByClubIdAndCategoryAndScheduledAtBetween(clubId, category, from, to)
                 : sessionRepository.findByClubIdAndScheduledAtBetween(clubId, from, to);
         List<ClubTrainingSession> merged = mergeWithVirtuals(clubId, from, to, materialized, category);
-        return filterByGroupVisibility(userId, clubId, merged);
+        return filterByGroupVisibility(userId, clubId, membership, merged);
     }
 
     public ClubTrainingSession cancelEntireSession(String userId, String clubId, String sessionId, String reason) {
@@ -419,21 +420,29 @@ public class ClubSessionService {
      * Session lists (participants, locations, schedules) are visible to active members of the club,
      * or to anyone for a PUBLIC club. Private clubs' sessions are not readable by outsiders.
      */
-    private void requireSessionReadAccess(String userId, String clubId) {
-        boolean activeMember = membershipRepository.findByClubIdAndUserId(clubId, userId)
+    private Optional<ClubMembership> requireSessionReadAccess(String userId, String clubId) {
+        Optional<ClubMembership> membership = membershipRepository.findByClubIdAndUserId(clubId, userId);
+        boolean activeMember = membership
                 .map(m -> m.getStatus() == ClubMemberStatus.ACTIVE)
                 .orElse(false);
-        if (activeMember) return;
+        if (activeMember) return membership;
         Club club = clubRepository.findById(clubId)
                 .orElseThrow(() -> new ResourceNotFoundException("Club not found"));
         if (club.getVisibility() != ClubVisibility.PUBLIC) {
             throw new ForbiddenOperationException("Not a member of this club", "CLUB_NOT_A_MEMBER");
         }
+        return membership;
     }
 
+    /** {@code membership}: the caller's membership, already loaded by {@link #requireSessionReadAccess}. */
     private List<ClubTrainingSession> filterByGroupVisibility(String userId, String clubId,
+                                                               Optional<ClubMembership> membership,
                                                                List<ClubTrainingSession> sessions) {
-        if (authorizationService.isAdminOrCoach(userId, clubId)) {
+        // Same test as ClubAuthorizationService.isAdminOrCoach, without reading the membership again.
+        boolean adminOrCoach = membership
+                .map(m -> m.getStatus() == ClubMemberStatus.ACTIVE && m.getRole() != ClubMemberRole.MEMBER)
+                .orElse(false);
+        if (adminOrCoach) {
             return sessions;
         }
         Set<String> userGroupIds = clubGroupRepository.findByClubIdAndMemberIdsContaining(clubId, userId)
@@ -448,8 +457,7 @@ public class ClubSessionService {
 
     private void notifyClubMembers(String clubId, ClubTrainingSession session,
                                      String title, String body, String type, String preferenceType) {
-        List<String> memberIds = membershipRepository.findByClubId(clubId).stream()
-                .filter(m -> m.getStatus() == ClubMemberStatus.ACTIVE)
+        List<String> memberIds = membershipRepository.findByClubIdAndStatus(clubId, ClubMemberStatus.ACTIVE).stream()
                 .map(ClubMembership::getUserId)
                 .filter(id -> !id.equals(session.getCreatedBy()))
                 .toList();

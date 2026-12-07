@@ -1,7 +1,7 @@
 package com.koval.trainingplannerbackend.chat;
 
 import com.koval.trainingplannerbackend.auth.User;
-import com.koval.trainingplannerbackend.auth.UserService;
+import com.koval.trainingplannerbackend.auth.UserRepository;
 import com.koval.trainingplannerbackend.chat.dto.ChatMessageResponse;
 import com.koval.trainingplannerbackend.config.RequestRateLimiter;
 import com.koval.trainingplannerbackend.config.exceptions.ForbiddenOperationException;
@@ -44,15 +44,15 @@ class ChatMessageServiceTest {
         authorizationService = mock(ChatAuthorizationService.class);
         chatRoomService = mock(ChatRoomService.class);
         broadcaster = mock(ChatSseBroadcaster.class);
-        UserService userService = mock(UserService.class);
+        UserRepository userRepository = mock(UserRepository.class);
         service = new ChatMessageService(messageRepository, membershipRepository, authorizationService,
-                chatRoomService, broadcaster, mock(ChatNotificationService.class), userService,
+                chatRoomService, broadcaster, mock(ChatNotificationService.class), userRepository,
                 new RequestRateLimiter());
 
         User alice = new User();
         alice.setId("alice");
         alice.setDisplayName("Alice");
-        when(userService.findAllById(anyList())).thenReturn(List.of(alice));
+        when(userRepository.findDisplayInfoByIdIn(anyList())).thenReturn(List.of(alice));
         when(messageRepository.save(any(ChatMessage.class))).thenAnswer(inv -> {
             ChatMessage m = inv.getArgument(0);
             if (m.getId() == null) m.setId("new-id");

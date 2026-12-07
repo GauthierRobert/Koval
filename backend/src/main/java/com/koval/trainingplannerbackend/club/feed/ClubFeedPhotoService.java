@@ -6,6 +6,7 @@ import com.koval.trainingplannerbackend.club.feed.dto.PhotoEnrichmentResponse;
 import com.koval.trainingplannerbackend.club.membership.ClubAuthorizationService;
 import com.koval.trainingplannerbackend.media.MediaPurpose;
 import com.koval.trainingplannerbackend.media.MediaService;
+import com.koval.trainingplannerbackend.media.dto.MediaResponse;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -14,6 +15,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
 
 /**
  * Photo enrichments attached by members to existing feed events
@@ -60,6 +62,7 @@ public class ClubFeedPhotoService {
         User author = userService.findById(userId).orElseThrow();
         List<PhotoEnrichmentResponse> added = new ArrayList<>();
         LocalDateTime now = LocalDateTime.now();
+        Function<String, MediaResponse> media = mediaResolver.resolverForIds(mediaIds);
         for (String mediaId : mediaIds) {
             ClubFeedEvent.MediaEnrichment enrichment = new ClubFeedEvent.MediaEnrichment(
                     UUID.randomUUID().toString(),
@@ -69,7 +72,7 @@ public class ClubFeedPhotoService {
                     author.getProfilePicture(),
                     now);
             event.getPhotoEnrichments().add(enrichment);
-            added.add(PhotoEnrichmentResponse.from(enrichment, mediaResolver::resolve));
+            added.add(PhotoEnrichmentResponse.from(enrichment, media));
         }
         event.setUpdatedAt(now);
         feedEventRepository.save(event);

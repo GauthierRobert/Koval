@@ -2,6 +2,7 @@ package com.koval.trainingplannerbackend.club.activity;
 
 import com.koval.trainingplannerbackend.auth.User;
 import com.koval.trainingplannerbackend.auth.UserService;
+import com.koval.trainingplannerbackend.club.ClubUserDirectory;
 import com.koval.trainingplannerbackend.club.dto.ClubActivityResponse;
 import com.koval.trainingplannerbackend.club.membership.ClubAuthorizationService;
 import com.koval.trainingplannerbackend.club.membership.ClubMemberStatus;
@@ -23,17 +24,20 @@ public class ClubActivityService {
     private final ClubActivityRepository activityRepository;
     private final ClubMembershipRepository membershipRepository;
     private final UserService userService;
+    private final ClubUserDirectory userDirectory;
     private final NotificationService notificationService;
     private final ClubAuthorizationService authorizationService;
 
     public ClubActivityService(ClubActivityRepository activityRepository,
                                ClubMembershipRepository membershipRepository,
                                UserService userService,
+                               ClubUserDirectory userDirectory,
                                NotificationService notificationService,
                                ClubAuthorizationService authorizationService) {
         this.activityRepository = activityRepository;
         this.membershipRepository = membershipRepository;
         this.userService = userService;
+        this.userDirectory = userDirectory;
         this.notificationService = notificationService;
         this.authorizationService = authorizationService;
     }
@@ -77,7 +81,7 @@ public class ClubActivityService {
         authorizationService.requireActiveMember(userId, clubId);
         List<ClubActivity> activities = activityRepository.findByClubIdOrderByOccurredAtDesc(clubId, pageable);
         List<String> actorIds = activities.stream().map(ClubActivity::getActorId).distinct().toList();
-        Map<String, User> userMap = userService.findAllById(actorIds).stream()
+        Map<String, User> userMap = userDirectory.findDisplayInfo(actorIds).stream()
                 .collect(Collectors.toMap(User::getId, u -> u));
         return activities.stream().map(a -> {
             String actorName = Optional.ofNullable(userMap.get(a.getActorId()))

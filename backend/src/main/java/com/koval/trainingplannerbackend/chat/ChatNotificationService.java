@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
 /**
  * Builds and dispatches push notifications for new chat messages.
@@ -32,6 +33,20 @@ public class ChatNotificationService {
      * members who muted the room. Dispatch is async inside NotificationService.
      */
     public void notifyNewMessage(ChatMessageResponse message, List<ChatRoomMembership> members) {
+        notifyNewMessage(message, members, () -> roomRepository.findById(message.roomId()).orElse(null));
+    }
+
+    /**
+     * Same as {@link #notifyNewMessage(ChatMessageResponse, List)} with the room the caller just
+     * updated ({@code null} when it does not exist), so it is not read again.
+     */
+    public void notifyNewMessage(ChatMessageResponse message, List<ChatRoomMembership> members, ChatRoom room) {
+        notifyNewMessage(message, members, () -> room);
+    }
+
+    /** The room is only resolved when there is someone to notify. */
+    private void notifyNewMessage(ChatMessageResponse message, List<ChatRoomMembership> members,
+                                  Supplier<ChatRoom> roomSupplier) {
         List<String> recipientIds = members.stream()
                 .filter(m -> !m.getUserId().equals(message.senderId()))
                 .filter(m -> !Boolean.TRUE.equals(m.getMuted()))
@@ -41,7 +56,7 @@ public class ChatNotificationService {
             return;
         }
 
-        ChatRoom room = roomRepository.findById(message.roomId()).orElse(null);
+        ChatRoom room = roomSupplier.get();
         String senderName = message.senderDisplayName();
         boolean useRoomTitle = room != null
                 && room.getScope() != ChatRoomScope.DIRECT

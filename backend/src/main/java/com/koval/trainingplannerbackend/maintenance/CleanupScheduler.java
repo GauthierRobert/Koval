@@ -17,7 +17,6 @@ import org.springframework.stereotype.Component;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -103,19 +102,17 @@ public class CleanupScheduler {
     @AuditLog(action = "CLEANUP_FCM_TOKENS")
     public void cleanExpiredFcmTokens() {
         LocalDateTime cutoff = LocalDateTime.now().minusDays(fcmTokenRetentionDays);
-        List<User> stale = userRepository.findUsersWithStaleFcmTokens(cutoff);
+        // Token lists only (for the count), then one targeted update instead of re-saving whole users.
+        List<User> stale = userRepository.findFcmTokensOfStaleUsers(cutoff);
         int cleared = 0;
         for (User u : stale) {
-            if (u.getFcmTokens() != null && !u.getFcmTokens().isEmpty()) {
+            if (u.getFcmTokens() != null) {
                 cleared += u.getFcmTokens().size();
-                u.setFcmTokens(new ArrayList<>());
             }
         }
-        if (!stale.isEmpty()) {
-            userRepository.saveAll(stale);
-        }
+        long users = stale.isEmpty() ? 0 : userRepository.clearFcmTokensOfStaleUsers(cutoff);
         log.info("CleanupScheduler: cleared {} FCM tokens from {} inactive users (cutoff {})",
-                cleared, stale.size(), cutoff);
+                cleared, users, cutoff);
     }
 
     @Scheduled(cron = "${cleanup.notifications.cron:0 45 3 * * *}")

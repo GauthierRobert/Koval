@@ -16,7 +16,9 @@ import java.util.Map;
 @Document(collection = "notifications")
 @CompoundIndexes({
         @CompoundIndex(name = "userId_createdAt", def = "{'userId': 1, 'createdAt': -1}"),
-        @CompoundIndex(name = "userId_read", def = "{'userId': 1, 'read': 1}")
+        @CompoundIndex(name = "userId_read", def = "{'userId': 1, 'read': 1}"),
+        // Nightly purge of old read notifications (CleanupScheduler: read = true, readAt < cutoff).
+        @CompoundIndex(name = "read_readAt", def = "{'read': 1, 'readAt': 1}")
 })
 public class Notification {
 

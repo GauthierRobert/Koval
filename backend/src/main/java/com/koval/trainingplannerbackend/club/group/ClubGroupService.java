@@ -131,7 +131,7 @@ public class ClubGroupService {
                 .stream().map(ClubMembership::getUserId).collect(Collectors.toSet());
         Set<String> expected = new HashSet<>(group.getMemberIds());
         expected.retainAll(activeClubMembers);
-        chatMembershipService.syncAutoMembers(room.getId(), expected);
+        chatMembershipService.syncAutoMembers(room, expected);
     }
 
     private ClubGroup requireGroupInClub(String clubId, String groupId) {

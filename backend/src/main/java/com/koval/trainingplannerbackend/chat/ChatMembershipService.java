@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -54,6 +55,11 @@ public class ChatMembershipService {
             }
             return dirty ? membershipRepository.save(m) : m;
         }
+        return membershipRepository.save(newMembership(room, userId, source, role));
+    }
+
+    private static ChatRoomMembership newMembership(ChatRoom room, String userId, MembershipSource source,
+                                                    ChatMemberRole role) {
         ChatRoomMembership m = new ChatRoomMembership();
         m.setRoomId(room.getId());
         m.setUserId(userId);
@@ -64,7 +70,7 @@ public class ChatMembershipService {
         m.setRole(role);
         m.setSource(source);
         m.setActive(true);
-        return membershipRepository.save(m);
+        return m;
     }
 
     /**
@@ -75,20 +81,32 @@ public class ChatMembershipService {
     public void syncAutoMembers(String roomId, Set<String> expectedUserIds) {
         ChatRoom room = roomRepository.findById(roomId)
                 .orElseThrow(() -> new ResourceNotFoundException("Chat room not found"));
-        List<ChatRoomMembership> all = membershipRepository.findByRoomId(roomId);
+        syncAutoMembers(room, expectedUserIds);
+    }
+
+    /** Same as {@link #syncAutoMembers(String, Set)} for a room the caller already loaded. */
+    @Transactional
+    public void syncAutoMembers(ChatRoom room, Set<String> expectedUserIds) {
+        List<ChatRoomMembership> all = membershipRepository.findByRoomId(room.getId());
         Map<String, ChatRoomMembership> byUser = all.stream()
                 .collect(Collectors.toMap(ChatRoomMembership::getUserId, m -> m, (a, b) -> a));
 
+        // Users without any membership on the room (known from the list above): built here and
+        // inserted in one batch instead of a lookup + insert each.
+        List<ChatRoomMembership> created = new ArrayList<>();
         for (String userId : expectedUserIds) {
             ChatRoomMembership existing = byUser.get(userId);
             if (existing == null) {
-                ensureMembership(room, userId, MembershipSource.AUTO, ChatMemberRole.MEMBER);
+                created.add(newMembership(room, userId, MembershipSource.AUTO, ChatMemberRole.MEMBER));
             } else if (!existing.getActive()) {
                 existing.setActive(true);
                 existing.setJoinedAt(Instant.now());
                 if (existing.getSource() == null) existing.setSource(MembershipSource.AUTO);
                 membershipRepository.save(existing);
             }
+        }
+        if (!created.isEmpty()) {
+            membershipRepository.saveAll(created);
         }
 
         Set<String> expectedSet = new HashSet<>(expectedUserIds);
