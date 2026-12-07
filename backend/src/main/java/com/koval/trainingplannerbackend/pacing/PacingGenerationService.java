@@ -77,9 +77,9 @@ public class PacingGenerationService {
     public PacingPlanResponse generateFromRace(String userId, String raceId, PacingDiscipline disc,
                                                AthleteProfile profile, int bikeLoops, int runLoops) {
         Race race = raceService.getRaceById(raceId);
-        GpxParseResult bike = disc.needsBike && race.getBikeGpx() != null
+        GpxParseResult bike = disc.needsBike && race.bikeGpxPresent()
                 ? applyLoops(raceService.parseGpx(raceId, "bike"), bikeLoops) : null;
-        GpxParseResult run = disc.needsRun && race.getRunGpx() != null
+        GpxParseResult run = disc.needsRun && race.runGpxPresent()
                 ? applyLoops(raceService.parseGpx(raceId, "run"), runLoops) : null;
         return generate(userId, disc, bike, run, profile);
     }

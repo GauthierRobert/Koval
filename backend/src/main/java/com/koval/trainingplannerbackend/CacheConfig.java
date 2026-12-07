@@ -1,6 +1,8 @@
 package com.koval.trainingplannerbackend;
 
 import com.github.benmanes.caffeine.cache.Caffeine;
+import com.github.benmanes.caffeine.cache.Weigher;
+import com.koval.trainingplannerbackend.race.Race;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.AnnotationCacheOperationSource;
@@ -60,8 +62,9 @@ public class CacheConfig {
     public CacheManager cacheManager() {
         SimpleCacheManager manager = new SimpleCacheManager();
         manager.setCaches(List.of(
-                // Per-race cached document — high read fan-out, evicted on race mutation.
-                build("races", 5_000, Duration.ofHours(1)),
+                // Per-race cached document (GPX blobs excluded) — high read fan-out, evicted on
+                // race mutation. Bounded by approximate bytes, not entry count.
+                buildWeighed("races", 24L * 1024 * 1024, CacheConfig::raceWeight, Duration.ofHours(1)),
                 // Web-search race lookups (Anthropic + web_search tool). Same query repeated
                 // during onboarding / search burns tokens; TTL bounds staleness for race dates.
                 build("raceSearch", 2_000, Duration.ofHours(24)),
@@ -70,8 +73,15 @@ public class CacheConfig {
                 build("raceCountryFacets", 64, Duration.ofMinutes(15)),
                 // Every upcoming race with a location, for the catalog map. One entry; evicted on race mutation.
                 build("raceMapPins", 4, Duration.ofMinutes(15)),
-                // Parsed GPX routes — keyed per (raceId, discipline). Big payloads, modest count.
-                build("raceRoutes", 1_000, Duration.ofHours(2)),
+                // Parsed GPX routes — keyed per (raceId, discipline). Big payloads: bounded by
+                // approximate bytes (one RouteCoordinate ≈ 56 bytes).
+                buildWeighed("raceRoutes", 16L * 1024 * 1024, CacheConfig::routeWeight, Duration.ofHours(2)),
+                // Parsed GPX course (segments + route) per (raceId, discipline), for pacing and the
+                // race briefing. Few entries: a long course is several MB of segments.
+                new CaffeineCache("raceGpxParsed", Caffeine.newBuilder()
+                        .maximumSize(20)
+                        .expireAfterWrite(Duration.ofHours(2))
+                        .build()),
                 // Power curves derived from FIT samples — heavy compute, per-session immutable post-ingest.
                 build("sessionPowerCurves", 10_000, Duration.ofHours(6)),
                 // User → club list. Cheap to recompute on miss; short TTL avoids stale roles.
@@ -101,6 +111,37 @@ public class CacheConfig {
                 .expireAfterWrite(ttl)
                 .recordStats()
                 .build());
+    }
+
+    /**
+     * Caffeine cache bounded by total weight instead of entry count (Caffeine does not allow both).
+     */
+    private static CaffeineCache buildWeighed(String name, long maxWeight, Weigher<Object, Object> weigher,
+                                              Duration ttl) {
+        return new CaffeineCache(name, Caffeine.newBuilder()
+                .maximumWeight(maxWeight)
+                .weigher(weigher)
+                .expireAfterWrite(ttl)
+                .build());
+    }
+
+    /** About 1 KB for the race fields, plus any GPX bytes it still carries. */
+    static int raceWeight(Object key, Object value) {
+        long weight = 1024;
+        if (value instanceof Race race) {
+            weight += length(race.getSwimGpx()) + length(race.getBikeGpx()) + length(race.getRunGpx());
+        }
+        return (int) Math.min(Integer.MAX_VALUE, weight);
+    }
+
+    /** About 56 bytes per route coordinate (object header + four doubles + list slot). */
+    static int routeWeight(Object key, Object value) {
+        long weight = value instanceof List<?> list ? 56L * list.size() : 56L;
+        return (int) Math.min(Integer.MAX_VALUE, Math.max(1, weight));
+    }
+
+    private static int length(byte[] bytes) {
+        return bytes == null ? 0 : bytes.length;
     }
 
     /** Annotation-based cache operations, looked up on this application's classes only. */

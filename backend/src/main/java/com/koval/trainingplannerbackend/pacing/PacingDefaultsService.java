@@ -186,12 +186,12 @@ public class PacingDefaultsService {
         return null;
     }
 
+    /** From the presence flags: the cached race carries no GPX bytes (empty uploads are rejected). */
     private static boolean hasGpx(Race race, String discipline) {
-        byte[] gpx = switch (discipline) {
-            case "bike" -> race.getBikeGpx();
-            case "run" -> race.getRunGpx();
-            default -> race.getSwimGpx();
+        return switch (discipline) {
+            case "bike" -> race.bikeGpxPresent();
+            case "run" -> race.runGpxPresent();
+            default -> race.swimGpxPresent();
         };
-        return gpx != null && gpx.length > 0;
     }
 }

@@ -8,6 +8,7 @@ import org.w3c.dom.NodeList;
 
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.parsers.ParserConfigurationException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,6 +21,31 @@ public class GpxParser {
     // Elevation smoothing: Gaussian kernel with this radius (in meters).
     // ~100m smooths GPS jitter while preserving real terrain features.
     private static final double SMOOTHING_RADIUS_M = 100.0;
+
+    /**
+     * Configured once (configuring a factory looks up the parser implementation, which is slow).
+     * {@link DocumentBuilder}s are not thread-safe, so one is still created per parse; creation is
+     * synchronized because factories are not guaranteed thread-safe either.
+     */
+    private static final DocumentBuilderFactory DOCUMENT_BUILDER_FACTORY = newDocumentBuilderFactory();
+
+    private static DocumentBuilderFactory newDocumentBuilderFactory() {
+        DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+        factory.setNamespaceAware(false);
+        try {
+            // Disable external entities for security
+            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+        } catch (ParserConfigurationException e) {
+            throw new IllegalStateException("XML parser does not support disallowing DOCTYPE", e);
+        }
+        return factory;
+    }
+
+    private static DocumentBuilder newDocumentBuilder() throws ParserConfigurationException {
+        synchronized (DOCUMENT_BUILDER_FACTORY) {
+            return DOCUMENT_BUILDER_FACTORY.newDocumentBuilder();
+        }
+    }
 
     /**
      * Parse a GPX input stream into point-to-point course segments (one per GPX track point pair).
@@ -74,11 +100,7 @@ public class GpxParser {
 
     private List<GpxTrackPoint> parseTrackPoints(InputStream gpxStream) {
         try {
-            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-            factory.setNamespaceAware(false);
-            // Disable external entities for security
-            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-            DocumentBuilder builder = factory.newDocumentBuilder();
+            DocumentBuilder builder = newDocumentBuilder();
             Document doc = builder.parse(gpxStream);
 
             NodeList trkpts = doc.getElementsByTagName("trkpt");
@@ -203,11 +225,16 @@ public class GpxParser {
 
         List<CourseSegment> result = new ArrayList<>();
         double cursor = segments.getFirst().startDistance();
+        // Index of the first segment whose end is at or after the current distance. The queried
+        // distances never decrease, so that index never decreases either: scan forward from it
+        // instead of from segment 0 for every point (same result, linear instead of quadratic).
+        int startIndex = segmentIndexAt(segments, cursor, 0);
 
         while (cursor < totalDistance) {
             double segEnd = Math.min(cursor + segmentLengthM, totalDistance);
-            double startElev = elevationAt(segments, cursor);
-            double endElev = elevationAt(segments, segEnd);
+            int endIndex = segmentIndexAt(segments, segEnd, startIndex);
+            double startElev = elevationAt(segments, startIndex, cursor);
+            double endElev = elevationAt(segments, endIndex, segEnd);
             double length = segEnd - cursor;
 
             double elevChange = endElev - startElev;
@@ -223,47 +250,54 @@ public class GpxParser {
                     Math.round(elevLoss * 10.0) / 10.0,
                     Math.round(startElev * 10.0) / 10.0,
                     Math.round(endElev * 10.0) / 10.0,
-                    pointAt(segments, cursor),
-                    pointAt(segments, segEnd)
+                    pointAt(segments, startIndex, cursor),
+                    pointAt(segments, endIndex, segEnd)
             ));
 
             cursor = segEnd;
+            startIndex = endIndex;
         }
 
         return result;
     }
 
     /**
-     * Interpolate elevation at a given distance along the course.
+     * The first index {@code >= from} whose segment ends at or after {@code distance}, or
+     * {@code segments.size()} when none does. With {@code from} the answer for a smaller or equal
+     * distance, this equals the first such index counted from 0.
      */
-    private double elevationAt(List<CourseSegment> segments, double distance) {
-        for (CourseSegment seg : segments) {
-            if (distance <= seg.endDistance()) {
-                double segLength = seg.endDistance() - seg.startDistance();
-                if (segLength <= 0) return seg.startElevation();
-                double fraction = (distance - seg.startDistance()) / segLength;
-                fraction = Math.max(0, Math.min(1, fraction));
-                return seg.startElevation() + fraction * (seg.endElevation() - seg.startElevation());
-            }
-        }
-        return segments.getLast().endElevation();
+    private static int segmentIndexAt(List<CourseSegment> segments, double distance, int from) {
+        int i = from;
+        while (i < segments.size() && !(distance <= segments.get(i).endDistance())) i++;
+        return i;
+    }
+
+    /**
+     * Interpolate elevation at a given distance along the course, in the segment found by
+     * {@link #segmentIndexAt} (past the end: the course's final elevation).
+     */
+    private static double elevationAt(List<CourseSegment> segments, int index, double distance) {
+        if (index >= segments.size()) return segments.getLast().endElevation();
+        CourseSegment seg = segments.get(index);
+        double segLength = seg.endDistance() - seg.startDistance();
+        if (segLength <= 0) return seg.startElevation();
+        double fraction = (distance - seg.startDistance()) / segLength;
+        fraction = Math.max(0, Math.min(1, fraction));
+        return seg.startElevation() + fraction * (seg.endElevation() - seg.startElevation());
     }
 
     /**
      * Interpolate the position at a given distance along the course (kept so resampled sections still
      * have a travel bearing), or {@code null} when the course carries no coordinates.
      */
-    private GeoPoint pointAt(List<CourseSegment> segments, double distance) {
-        for (CourseSegment seg : segments) {
-            if (distance <= seg.endDistance()) {
-                if (seg.startPoint() == null || seg.endPoint() == null) return null;
-                double segLength = seg.endDistance() - seg.startDistance();
-                if (segLength <= 0) return seg.startPoint();
-                double fraction = Math.max(0, Math.min(1, (distance - seg.startDistance()) / segLength));
-                return seg.startPoint().towards(seg.endPoint(), fraction);
-            }
-        }
-        return segments.getLast().endPoint();
+    private static GeoPoint pointAt(List<CourseSegment> segments, int index, double distance) {
+        if (index >= segments.size()) return segments.getLast().endPoint();
+        CourseSegment seg = segments.get(index);
+        if (seg.startPoint() == null || seg.endPoint() == null) return null;
+        double segLength = seg.endDistance() - seg.startDistance();
+        if (segLength <= 0) return seg.startPoint();
+        double fraction = Math.max(0, Math.min(1, (distance - seg.startDistance()) / segLength));
+        return seg.startPoint().towards(seg.endPoint(), fraction);
     }
 
 }

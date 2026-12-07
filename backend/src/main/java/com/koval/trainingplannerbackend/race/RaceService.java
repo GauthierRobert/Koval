@@ -19,6 +19,7 @@ import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
+import org.springframework.util.Assert;
 
 import java.io.ByteArrayInputStream;
 import java.time.LocalDateTime;
@@ -73,10 +74,33 @@ public class RaceService {
         return PageRequest.of(pageable.getPageNumber(), MAX_SEARCH_PAGE_SIZE, pageable.getSort());
     }
 
+    /**
+     * The race without its GPX blobs (cached: the blobs are 50-500 KB each). GPX presence is read
+     * from the {@code has*Gpx} flags ({@link Race#bikeGpxPresent()} etc.); the bytes come from
+     * {@link #getGpxBytes}. Never save the returned instance: it would erase the GPX files.
+     */
     @Cacheable(value = "races", key = "#id")
     public Race getRaceById(String id) {
+        Assert.notNull(id, "The given id must not be null");
+        return repository.findByIdWithoutGpx(id)
+                .orElseThrow(() -> new NoSuchElementException("Race not found"));
+    }
+
+    /** The full race document, GPX blobs included, for read-modify-save. Not cached. */
+    private Race loadFullRace(String id) {
         return repository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("Race not found"));
+    }
+
+    /** Only the requested fields of a race (plus its id), or "Race not found". */
+    private Race loadRaceFields(String id, String... fields) {
+        Query query = new Query(Criteria.where("_id").is(id));
+        query.fields().include(fields);
+        Race race = mongoTemplate.findOne(query, Race.class);
+        if (race == null) {
+            throw new NoSuchElementException("Race not found");
+        }
+        return race;
     }
 
     @Caching(evict = {
@@ -126,7 +150,8 @@ public class RaceService {
         validateLoops(updates.getSwimGpxLoops());
         validateLoops(updates.getBikeGpxLoops());
         validateLoops(updates.getRunGpxLoops());
-        Race existing = getRaceById(raceId);
+        // Full document: it is saved back whole, so the GPX blobs must be loaded with it.
+        Race existing = loadFullRace(raceId);
         boolean moved = changed(updates.getLocation(), existing.getLocation())
                 || changed(updates.getCountry(), existing.getCountry());
         if (moved && updates.getLatitude() == null) {
@@ -213,12 +238,13 @@ public class RaceService {
     @Caching(evict = {
         @CacheEvict(value = "races", key = "#raceId"),
         @CacheEvict(value = "raceRoutes", key = "#raceId + '_' + #discipline.toLowerCase()"),
+        @CacheEvict(value = "raceGpxParsed", key = "#raceId + '_' + #discipline.toLowerCase()"),
         @CacheEvict(value = "raceSportFacets", allEntries = true),
         @CacheEvict(value = "raceCountryFacets", allEntries = true)
     })
     public void uploadGpx(String userId, String raceId, String discipline, byte[] gpxBytes) {
         String field = gpxField(discipline);
-        Race race = getRaceById(raceId);
+        Race race = loadRaceFields(raceId, "createdBy");
         Criteria criteria = Criteria.where("_id").is(raceId);
         if (!isCreator(userId, race)) {
             if (race.getCreatedBy() != null) {
@@ -237,11 +263,12 @@ public class RaceService {
 
     @Caching(evict = {
         @CacheEvict(value = "races", key = "#raceId"),
-        @CacheEvict(value = "raceRoutes", key = "#raceId + '_' + #discipline.toLowerCase()")
+        @CacheEvict(value = "raceRoutes", key = "#raceId + '_' + #discipline.toLowerCase()"),
+        @CacheEvict(value = "raceGpxParsed", key = "#raceId + '_' + #discipline.toLowerCase()")
     })
     public void deleteGpx(String userId, String raceId, String discipline) {
         String field = gpxField(discipline);
-        Race race = getRaceById(raceId);
+        Race race = loadRaceFields(raceId, "createdBy");
         if (!isCreator(userId, race)) {
             throw gpxForbidden();
         }
@@ -271,7 +298,15 @@ public class RaceService {
     }
 
     public byte[] getGpxBytes(String raceId, String discipline) {
-        Race race = getRaceById(raceId);
+        // Load only the requested blob. An unknown discipline still reports "Race not found" first
+        // for a missing race, then fails in the switch below, as before.
+        String field = discipline == null ? null : switch (discipline.toLowerCase()) {
+            case "swim" -> "swimGpx";
+            case "bike" -> "bikeGpx";
+            case "run" -> "runGpx";
+            default -> null;
+        };
+        Race race = loadRaceFields(raceId, field != null ? field : "_id");
         byte[] gpx = switch (discipline.toLowerCase()) {
             case "swim" -> race.getSwimGpx();
             case "bike" -> race.getBikeGpx();
@@ -291,6 +326,12 @@ public class RaceService {
         return result.routeCoordinates();
     }
 
+    /**
+     * The parsed course of one discipline. Cached (a few entries: segments of a long course are
+     * large) because pacing and briefing parse the same course repeatedly. The result is an
+     * immutable record; callers derive new results from it and never modify its lists.
+     */
+    @Cacheable(value = "raceGpxParsed", key = "#raceId + '_' + #discipline.toLowerCase()")
     public GpxParseResult parseGpx(String raceId, String discipline) {
         byte[] gpxBytes = getGpxBytes(raceId, discipline);
         return gpxParser.parseWithCoordinates(new ByteArrayInputStream(gpxBytes));

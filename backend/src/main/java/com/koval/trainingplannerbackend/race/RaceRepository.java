@@ -6,6 +6,7 @@ import org.springframework.data.mongodb.repository.MongoRepository;
 import org.springframework.data.mongodb.repository.Query;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface RaceRepository extends MongoRepository<Race, String> {
 
@@ -17,6 +18,13 @@ public interface RaceRepository extends MongoRepository<Race, String> {
 
     @Query(value = "{}", fields = GPX_EXCLUDED)
     Page<Race> findAllWithoutGpx(Pageable pageable);
+
+    /**
+     * One race without its GPX blobs: what the {@code races} cache holds. Never save the result
+     * (the blobs would be erased); load the full document with {@link #findById} for that.
+     */
+    @Query(value = "{ '_id': ?0 }", fields = GPX_EXCLUDED)
+    Optional<Race> findByIdWithoutGpx(String id);
 
     List<Race> findByTitleContainingIgnoreCase(String query);
 
