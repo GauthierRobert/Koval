@@ -81,10 +81,35 @@ public class PowerCurveService {
     /** {@link #getBestPowerCurve} plus how many sessions are still pending. */
     public PowerCurveResult getBestPowerCurveWithStatus(String userId, LocalDate from, LocalDate to) {
         CurveScan scan = scan(userId, from, to);
+        return new PowerCurveResult(bestCurve(scan), scan.pending());
+    }
+
+    /** Best curves of two adjacent ranges, {@code [from, split]} and {@code [split + 1 day, to]}. */
+    public record SplitPowerCurves(Map<Integer, Double> first, Map<Integer, Double> second) {}
+
+    /**
+     * Same result as {@link #getBestPowerCurve} for {@code [from, split]} and for
+     * {@code [split + 1 day, to]} (each half's missing curves queued in its own
+     * {@link SessionPowerCurveBackfill#computeMissing} call, as two calls would), with one query.
+     */
+    public SplitPowerCurves getBestPowerCurves(String userId, LocalDate from, LocalDate split, LocalDate to) {
+        LocalDateTime boundary = split.plusDays(1).atStartOfDay();
+        List<CompletedSession> sessions = sessionRepository.findPowerCurveInputs(
+                userId, from.atStartOfDay(), to.plusDays(1).atStartOfDay());
+        List<CompletedSession> first = new ArrayList<>();
+        List<CompletedSession> second = new ArrayList<>();
+        for (CompletedSession s : sessions) {
+            if (s.getCompletedAt().isBefore(boundary)) first.add(s);
+            else second.add(s);
+        }
+        return new SplitPowerCurves(bestCurve(scan(first)), bestCurve(scan(second)));
+    }
+
+    private Map<Integer, Double> bestCurve(CurveScan scan) {
         Map<Integer, Double> bestCurve = initializeEmptyCurve();
         scan.curves().values().forEach(c -> mergeBestValues(bestCurve, c));
         bestCurve.entrySet().removeIf(e -> e.getValue() <= 0);
-        return new PowerCurveResult(bestCurve, scan.pending());
+        return bestCurve;
     }
 
     /**
@@ -182,8 +207,11 @@ public class PowerCurveService {
     }
 
     private CurveScan scan(String userId, LocalDate from, LocalDate to) {
-        List<CompletedSession> sessions = sessionRepository.findPowerCurveInputs(
-                userId, from.atStartOfDay(), to.plusDays(1).atStartOfDay());
+        return scan(sessionRepository.findPowerCurveInputs(
+                userId, from.atStartOfDay(), to.plusDays(1).atStartOfDay()));
+    }
+
+    private CurveScan scan(List<CompletedSession> sessions) {
         Map<String, Map<Integer, Double>> curves = new HashMap<>();
         List<String> missing = new ArrayList<>();
         for (CompletedSession s : sessions) {

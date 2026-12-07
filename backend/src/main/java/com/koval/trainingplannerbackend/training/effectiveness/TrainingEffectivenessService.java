@@ -64,10 +64,9 @@ public class TrainingEffectivenessService {
 
         LocalDate split = from.plusDays((to.toEpochDay() - from.toEpochDay()) / 2);
 
-        Map<Integer, Double> firstHalfCurve = filteredCurve(
-                powerCurveService.getBestPowerCurve(athleteId, from, split));
-        Map<Integer, Double> secondHalfCurve = filteredCurve(
-                powerCurveService.getBestPowerCurve(athleteId, split.plusDays(1), to));
+        PowerCurveService.SplitPowerCurves halves = powerCurveService.getBestPowerCurves(athleteId, from, split, to);
+        Map<Integer, Double> firstHalfCurve = filteredCurve(halves.first());
+        Map<Integer, Double> secondHalfCurve = filteredCurve(halves.second());
 
         Map<Integer, Double> gains = new HashMap<>();
         for (int d : REPORTED_DURATIONS) {

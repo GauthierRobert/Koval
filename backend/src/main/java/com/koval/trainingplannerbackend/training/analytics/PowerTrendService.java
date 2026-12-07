@@ -52,8 +52,8 @@ public class PowerTrendService {
 
     public CriticalPowerHistoryResponse criticalPowerHistory(String userId, LocalDate from, LocalDate to) {
         AnalyticsRange.validate(from, to);
-        List<CompletedSession> rides = rideProfileService.load(userId, from.minusDays(CP_WINDOW_DAYS - 1), to)
-                .sessions().stream().filter(RideProfileService::isCycling).toList();
+        List<CompletedSession> rides = rideProfileService.loadRides(userId, from.minusDays(CP_WINDOW_DAYS - 1), to)
+                .sessions();
         List<String> missing = rides.stream()
                 .filter(s -> s.getPowerCurve() == null && RideProfileService.hasFit(s))
                 .map(CompletedSession::getId)

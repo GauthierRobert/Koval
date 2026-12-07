@@ -74,6 +74,16 @@ public interface CompletedSessionRepository extends MongoRepository<CompletedSes
             sort = "{ 'completedAt': 1 }")
     List<CompletedSession> findAnalyticsInputs(String userId, LocalDateTime from, LocalDateTime to);
 
+    /**
+     * {@link #findAnalyticsInputs} restricted to rides: a missing sport or {@code cycling} in any
+     * letter case, as {@code RideProfileService.isCycling} reads it.
+     */
+    @Query(value = "{ 'userId': ?0, 'completedAt': { $gte: ?1, $lt: ?2 },"
+            + " $or: [ { 'sportType': null }, { 'sportType': { $regex: '^cycling$', $options: 'i' } } ] }",
+            fields = "{ 'blockSummaries': 0, 'alignmentScore': 0 }",
+            sort = "{ 'completedAt': 1 }")
+    List<CompletedSession> findCyclingAnalyticsInputs(String userId, LocalDateTime from, LocalDateTime to);
+
     /** Sessions in {@code [from, to)} projected to the fields the volume aggregation reads. */
     @Query(value = "{ 'userId': ?0, 'completedAt': { $gte: ?1, $lt: ?2 } }",
             fields = "{ 'completedAt': 1, 'tss': 1, 'sportType': 1, 'movingTimeSeconds': 1, 'totalDurationSeconds': 1, 'totalDistance': 1, 'blockSummaries': 1 }")

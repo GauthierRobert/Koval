@@ -33,9 +33,25 @@ public class RideProfileService {
     public record AnalyticsInputs(List<CompletedSession> sessions, int pendingRides) {}
 
     public AnalyticsInputs load(String userId, LocalDate from, LocalDate to) {
-        List<CompletedSession> sessions = sessionRepository.findAnalyticsInputs(
-                        userId, from.atStartOfDay(), to.plusDays(1).atStartOfDay())
-                .stream()
+        return queueMissing(sessionRepository.findAnalyticsInputs(
+                userId, from.atStartOfDay(), to.plusDays(1).atStartOfDay()));
+    }
+
+    /**
+     * {@link #load} keeping only the rides ({@link #isCycling}), filtered by the query: the same
+     * rides in the same order, the same profiles queued and the same {@code pendingRides} (only
+     * rides ever need a profile).
+     */
+    public AnalyticsInputs loadRides(String userId, LocalDate from, LocalDate to) {
+        AnalyticsInputs inputs = queueMissing(sessionRepository.findCyclingAnalyticsInputs(
+                userId, from.atStartOfDay(), to.plusDays(1).atStartOfDay()));
+        // Safety net: the query already applies the same predicate.
+        List<CompletedSession> rides = inputs.sessions().stream().filter(RideProfileService::isCycling).toList();
+        return new AnalyticsInputs(rides, inputs.pendingRides());
+    }
+
+    private AnalyticsInputs queueMissing(List<CompletedSession> found) {
+        List<CompletedSession> sessions = found.stream()
                 .filter(s -> s.getCompletedAt() != null)
                 .toList();
         List<String> missing = new ArrayList<>();
