@@ -7,8 +7,8 @@
     }
     @case ('leaf') {
       @if (vm.kind === 'leaf') {
-        <div class="field">
-          <span class="section-label" id="wb-purpose">{{
+        <div class="row">
+          <span class="section-label lbl" id="wb-purpose">{{
             'WORKOUT_BUILDER.PURPOSE_LABEL' | translate
           }}</span>
           <div class="chips" role="group" aria-labelledby="wb-purpose">
@@ -35,25 +35,9 @@
           />
         }
 
-        @if (vm.cadence) {
-          <div class="inline-field">
-            <label class="section-label" for="wb-cadence">{{ vm.cadenceKey | translate }}</label>
-            <input
-              id="wb-cadence"
-              class="input small"
-              type="number"
-              inputmode="numeric"
-              min="0"
-              [value]="vm.block.cadenceTarget ?? ''"
-              [placeholder]="'WORKOUT_BUILDER.CADENCE_FREE' | translate"
-              (change)="setCadence($any($event.target).value)"
-            />
-          </div>
-        }
-
         @if (vm.swim) {
-          <div class="field">
-            <span class="section-label">{{ 'BUILDER.SWIM_DETAILS' | translate }}</span>
+          <div class="row">
+            <span class="section-label lbl">{{ 'BUILDER.SWIM_DETAILS' | translate }}</span>
             <app-swim-block-fields
               [strokeType]="vm.block.strokeType ?? null"
               [equipment]="vm.block.equipment ?? []"
@@ -65,32 +49,50 @@
           </div>
         }
 
-        <div class="field">
-          <label class="section-label" for="wb-name">{{
-            'WORKOUT_BUILDER.NAME' | translate
-          }}</label>
-          <input
-            id="wb-name"
-            class="input"
-            type="text"
-            autocomplete="off"
-            [value]="vm.customName"
-            [placeholder]="'WORKOUT_BUILDER.PURPOSE.' + vm.purpose | translate"
-            (change)="setName(vm.purpose, $any($event.target).value)"
-          />
-        </div>
-
-        <div class="field">
-          <label class="section-label" for="wb-cue">{{ 'WORKOUT_BUILDER.CUE' | translate }}</label>
-          <input
-            id="wb-cue"
-            class="input"
-            type="text"
-            autocomplete="off"
-            [value]="vm.block.description ?? ''"
-            [placeholder]="'WORKOUT_BUILDER.CUE_PLACEHOLDER' | translate"
-            (change)="setCue($any($event.target).value)"
-          />
+        <div class="extras">
+          @if (vm.cadence) {
+            <div class="mini">
+              <label class="section-label" for="wb-cadence">{{ vm.cadenceKey | translate }}</label>
+              <input
+                id="wb-cadence"
+                class="input"
+                type="number"
+                inputmode="numeric"
+                min="0"
+                [value]="vm.block.cadenceTarget ?? ''"
+                [placeholder]="'WORKOUT_BUILDER.CADENCE_FREE' | translate"
+                (change)="setCadence($any($event.target).value)"
+              />
+            </div>
+          }
+          <div class="mini">
+            <label class="section-label" for="wb-name">{{
+              'WORKOUT_BUILDER.NAME' | translate
+            }}</label>
+            <input
+              id="wb-name"
+              class="input"
+              type="text"
+              autocomplete="off"
+              [value]="vm.customName"
+              [placeholder]="'WORKOUT_BUILDER.PURPOSE.' + vm.purpose | translate"
+              (change)="setName(vm.purpose, $any($event.target).value)"
+            />
+          </div>
+          <div class="mini mini--wide">
+            <label class="section-label" for="wb-cue">{{
+              'WORKOUT_BUILDER.CUE' | translate
+            }}</label>
+            <input
+              id="wb-cue"
+              class="input"
+              type="text"
+              autocomplete="off"
+              [value]="vm.block.description ?? ''"
+              [placeholder]="'WORKOUT_BUILDER.CUE_PLACEHOLDER' | translate"
+              (change)="setCue($any($event.target).value)"
+            />
+          </div>
         </div>
       }
     }

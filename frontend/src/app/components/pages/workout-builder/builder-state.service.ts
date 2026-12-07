@@ -113,13 +113,18 @@ export class BuilderStateService {
     this.commit(blocks, { index, child: isSet(added[0]) ? 0 : -1 });
   }
 
-  /** Insert blocks at a top-level position (a drop from the shape deck) and select the first. */
+  /**
+   * Insert blocks at a top-level position (a shape from the deck). Nothing opens: an open block
+   * stays open, moved along if the new blocks land before it.
+   */
   insertAt(index: number, added: WorkoutBlock[]): void {
     if (!added.length) return;
     const at = Math.max(0, Math.min(index, this.blocks.length));
     const blocks = [...this.blocks];
     blocks.splice(at, 0, ...added);
-    this.commit(blocks, { index: at, child: isSet(added[0]) ? 0 : -1 });
+    const sel = this.state.value.selection;
+    const kept = sel && sel.index >= at ? { ...sel, index: sel.index + added.length } : sel;
+    this.commit(blocks, kept);
   }
 
   /** Replace the whole workout (template or typed notation). */
@@ -157,6 +162,7 @@ export class BuilderStateService {
     this.commit(ungroupAt(this.blocks, index), null);
   }
 
+  /** Append a recovery step to a repeat (closed). */
   addStep(index: number): void {
     const step: WorkoutBlock = {
       type: 'STEADY',
@@ -164,8 +170,9 @@ export class BuilderStateService {
       durationSeconds: 120,
       intensityTarget: 50,
     };
+    // Added at the end of the repeat and left closed: whatever was open stays open.
     const r = appendStep(this.blocks, index, step);
-    this.commit(r.blocks, r.path);
+    this.commit(r.blocks, this.state.value.selection);
   }
 
   /** Edit the selected block in place. Rapid edits of the same field merge into one undo step. */

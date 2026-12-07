@@ -1,5 +1,5 @@
 @if (vm$ | async; as vm) {
-  <div class="list glass">
+  <div class="list glass" #zone>
     @if (!vm.rows.length && !vm.placing) {
       <div class="empty">
         <strong>{{ 'WORKOUT_BUILDER.EMPTY_TITLE' | translate }}</strong>
@@ -26,6 +26,9 @@
       data-testid="builder-items"
     >
       @for (r of vm.rows; track $index; let i = $index) {
+        @if (vm.dropAt === i) {
+          <div class="drop-line" data-testid="builder-drop-line"></div>
+        }
         @if (vm.placing) {
           <button type="button" class="slot" (click)="place(i)" data-testid="builder-slot">
             {{ 'WORKOUT_BUILDER.PLACE_HERE' | translate }}
@@ -162,6 +165,9 @@
             }
           </div>
         </div>
+      }
+      @if (vm.dropAt === vm.rows.length) {
+        <div class="drop-line" data-testid="builder-drop-line"></div>
       }
       @if (vm.placing) {
         <button

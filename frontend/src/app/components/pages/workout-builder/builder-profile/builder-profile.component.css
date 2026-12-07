@@ -37,7 +37,7 @@
 
 .plot {
   position: relative;
-  height: 220px;
+  height: 180px;
   margin-left: 44px;
 }
 
@@ -109,6 +109,18 @@
   box-shadow: inset 0 3px 0 var(--text-color);
 }
 
+.drop-marker {
+  position: absolute;
+  top: -6px;
+  bottom: 0;
+  width: 3px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: var(--accent-color);
+  box-shadow: 0 0 0 3px var(--accent-glow-soft, transparent);
+  pointer-events: none;
+}
+
 .ticks {
   position: relative;
   height: 20px;
@@ -133,8 +145,17 @@
 }
 
 @media (max-width: 768px) {
+  .profile {
+    padding-top: var(--space-sm);
+  }
+
+  /* Pinned on top of the page on phones: keep it short, the rows already show zone colours. */
+  .profile-head {
+    display: none;
+  }
+
   .plot {
-    height: 160px;
+    height: 110px;
     margin-left: 36px;
   }
 

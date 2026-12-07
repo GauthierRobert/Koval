@@ -31,6 +31,8 @@
   font: inherit;
   cursor: grab;
   touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
   transition:
     border-color 120ms ease,
     transform 120ms ease;
@@ -44,10 +46,6 @@
   border-color: var(--accent-color);
   background: linear-gradient(var(--accent-subtle), var(--accent-subtle)), var(--surface-color);
   transform: translateY(-2px);
-}
-
-.tile--ghost {
-  cursor: default;
 }
 
 .pic {
@@ -85,10 +83,21 @@
   min-height: var(--wb-control-h, 32px);
 }
 
-/* A dragged tile follows the pointer. */
-.cdk-drag-preview.tile {
+/* The tile under the pointer while dragging: same small size as in the deck. */
+.ghost {
+  position: fixed;
+  z-index: 1000;
+  width: 96px;
+  height: 64px;
+  pointer-events: none;
+  transform: translate(-50%, -60%) rotate(-3deg);
   box-shadow: var(--shadow-lg);
-  background: var(--surface-color);
+  opacity: 0.85;
+}
+
+.ghost.lands {
+  border-color: var(--accent-color);
+  opacity: 1;
 }
 
 /* Phones: a dock fixed above the tab bar, every shape visible at once (no horizontal scroll). */
@@ -121,6 +130,11 @@
   .pic {
     width: 40px;
     height: 22px;
+  }
+
+  .ghost {
+    width: 72px;
+    height: 52px;
   }
 
   .name {

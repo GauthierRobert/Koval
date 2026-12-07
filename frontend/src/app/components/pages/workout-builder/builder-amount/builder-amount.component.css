@@ -1,25 +1,26 @@
-.field {
-  display: flex;
-  flex-direction: column;
+.row {
+  display: grid;
+  grid-template-columns: var(--wb-label-w, 88px) minmax(0, 1fr);
+  align-items: center;
   gap: var(--space-sm);
 }
 
-.field-head {
+.controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-sm);
+  gap: 6px var(--space-sm);
 }
 
 .amount-row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
 }
 
 .value {
-  flex: 1;
-  min-width: 96px;
+  flex: none;
+  min-width: 72px;
   display: inline-flex;
   align-items: baseline;
   justify-content: center;
@@ -35,7 +36,7 @@
   background: transparent;
   color: var(--text-color);
   font-family: var(--font-mono);
-  font-size: var(--text-xl);
+  font-size: var(--text-lg);
   font-weight: var(--weight-medium);
   text-align: center;
 }
@@ -56,15 +57,22 @@
 .quick {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 4px;
+}
+
+@media (max-width: 480px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-xs);
+  }
 }
 
 .chip {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: var(--wb-control-h, 32px);
-  padding: 0 10px;
+  min-height: 28px;
+  padding: 0 9px;
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
   background: var(--overlay-5);
@@ -80,7 +88,9 @@
 }
 
 .chip.small {
-  min-height: calc(var(--wb-control-h, 32px) - 4px);
+  min-height: 26px;
+  padding: 0 8px;
+  font-size: var(--text-xs);
 }
 
 .chip.active {

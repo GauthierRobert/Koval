@@ -1,8 +1,15 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  inject,
+  ViewChild,
+} from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { combineLatest, map } from 'rxjs';
+import { combineLatest, distinctUntilChanged, map } from 'rxjs';
 import { BuilderStateService } from '../builder-state.service';
 import { BuilderUnitsService } from '../builder-units.service';
 import { BuilderDeckService } from '../builder-deck.service';
@@ -10,7 +17,6 @@ import { BuilderBlockRowComponent } from '../builder-block-row/builder-block-row
 import { BuilderInspectorComponent } from '../builder-inspector/builder-inspector.component';
 import { BlockPath } from '../model/builder-blocks';
 import { BuilderTemplate, TEMPLATES } from '../model/builder-presets';
-import { shapeByKey } from '../model/builder-shapes';
 import { buildRows } from '../model/builder-view';
 
 import { IconComponent } from '../../../shared/icon/icon.component';
@@ -39,6 +45,22 @@ export class BuilderBlockListComponent {
   private units = inject(BuilderUnitsService);
   private deck = inject(BuilderDeckService);
   private translate = inject(TranslateService);
+  private destroyRef = inject(DestroyRef);
+
+  private unregister?: () => void;
+
+  /** The list is a drop zone for deck shapes while it is rendered. */
+  @ViewChild('zone') set zone(ref: ElementRef<HTMLElement> | undefined) {
+    this.unregister?.();
+    const el = ref?.nativeElement;
+    this.unregister = el
+      ? this.deck.register({ el, indexAt: (_x, y) => indexAtY(el, y) })
+      : undefined;
+  }
+
+  constructor() {
+    this.destroyRef.onDestroy(() => this.unregister?.());
+  }
 
   readonly templates = TEMPLATES.filter((t) => t.key !== 'BLANK');
 
@@ -47,10 +69,15 @@ export class BuilderBlockListComponent {
     this.state.selectionPath$,
     this.units.units$,
     this.deck.held$,
+    this.deck.drag$.pipe(
+      map((d) => d?.index ?? null),
+      distinctUntilChanged(),
+    ),
   ]).pipe(
-    map(([blocks, selection, units, held]) => ({
+    map(([blocks, selection, units, held, dropAt]) => ({
       rows: buildRows(blocks, selection, units),
       placing: !!held,
+      dropAt,
     })),
   );
 
@@ -83,19 +110,14 @@ export class BuilderBlockListComponent {
     this.state.addStep(index);
   }
 
-  /** Put the shape picked up in the deck at this position. */
+  /** Put the shape held in the deck at this position. */
   place(index: number): void {
-    const key = this.deck.current;
-    if (key) this.insertShape(key, index);
+    this.deck.placeHeld(index);
   }
 
-  /** A drop from the deck inserts its shape; a drop from the list reorders. */
+  /** Reorder with the grip. */
   drop(event: CdkDragDrop<unknown>): void {
-    if (event.previousContainer === event.container) {
-      this.state.move(event.previousIndex, event.currentIndex);
-      return;
-    }
-    this.insertShape(String(event.item.data), event.currentIndex);
+    this.state.move(event.previousIndex, event.currentIndex);
   }
 
   useTemplate(template: BuilderTemplate): void {
@@ -110,10 +132,14 @@ export class BuilderBlockListComponent {
   top(index: number): BlockPath {
     return { index, child: -1 };
   }
+}
 
-  private insertShape(key: string, index: number): void {
-    const shape = shapeByKey(this.state.meta.sportType, key);
-    this.deck.clear();
-    if (shape) this.state.insertAt(index, shape.make());
-  }
+/** Top-level index for a drop at viewport y: before the first row whose middle is below it. */
+function indexAtY(list: HTMLElement, y: number): number {
+  const items = Array.from(list.querySelectorAll<HTMLElement>('[data-testid="builder-item"]'));
+  const i = items.findIndex((item) => {
+    const r = item.getBoundingClientRect();
+    return y < r.top + r.height / 2;
+  });
+  return i < 0 ? items.length : i;
 }
