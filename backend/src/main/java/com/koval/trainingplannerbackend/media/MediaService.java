@@ -11,10 +11,13 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -203,9 +206,21 @@ public class MediaService {
      * posts, feed enrichments) before persisting references.
      */
     public void requireOwnedAndConfirmed(String userId, Iterable<String> mediaIds, MediaPurpose expectedPurpose) {
-        for (String mediaId : mediaIds) {
-            Media m = mediaRepository.findById(mediaId)
-                    .orElseThrow(() -> new IllegalArgumentException("Media not found: " + mediaId));
+        List<String> ids = new ArrayList<>();
+        mediaIds.forEach(ids::add);
+        if (ids.isEmpty()) {
+            return;
+        }
+        // One query for all ids; checks still run in the caller's order, so the first
+        // failing id (and its message) is the same as when each id was loaded in turn.
+        Map<String, Media> byId = findAllById(ids.stream().filter(Objects::nonNull).distinct().toList());
+        for (String mediaId : ids) {
+            Media m = mediaId == null
+                    ? mediaRepository.findById(mediaId).orElse(null) // throws the repository's null-id error
+                    : byId.get(mediaId);
+            if (m == null) {
+                throw new IllegalArgumentException("Media not found: " + mediaId);
+            }
             if (!m.getOwnerId().equals(userId)) {
                 throw new IllegalStateException("Media " + mediaId + " not owned by user");
             }

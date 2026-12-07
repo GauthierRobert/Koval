@@ -10,6 +10,11 @@ import com.koval.trainingplannerbackend.training.history.CompletedSessionReposit
 import com.koval.trainingplannerbackend.training.model.Training;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.mongodb.core.BulkOperations;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
@@ -39,15 +44,18 @@ public class NolioLegacyIdMigrationService {
     private final NolioApiClient apiClient;
     private final TrainingRepository trainingRepository;
     private final CompletedSessionRepository sessionRepository;
+    private final MongoTemplate mongoTemplate;
 
     public NolioLegacyIdMigrationService(UserRepository userRepository,
                                          NolioApiClient apiClient,
                                          TrainingRepository trainingRepository,
-                                         CompletedSessionRepository sessionRepository) {
+                                         CompletedSessionRepository sessionRepository,
+                                         MongoTemplate mongoTemplate) {
         this.userRepository = userRepository;
         this.apiClient = apiClient;
         this.trainingRepository = trainingRepository;
         this.sessionRepository = sessionRepository;
+        this.mongoTemplate = mongoTemplate;
     }
 
     @Async
@@ -109,14 +117,16 @@ public class NolioLegacyIdMigrationService {
         if (v1Ids.isEmpty()) return;
         Map<Long, String> converted = apiClient.migrateIds(user, "real.event", v1Ids);
         int relinked = 0;
-        for (Map.Entry<Long, String> entry : converted.entrySet()) {
-            CompletedSession session = sessionRepository
-                    .findByUserIdAndNolioActivityId(user.getId(), String.valueOf(entry.getKey()))
-                    .orElse(null);
-            if (session == null) continue;
-            session.setNolioActivityId(entry.getValue());
-            sessionRepository.save(session);
-            relinked++;
+        if (!converted.isEmpty()) {
+            // One ordered round trip: like the former one-by-one updates, it stops at the first
+            // failure (e.g. a v2 id already held by another session), keeping the updates before it.
+            BulkOperations bulk = mongoTemplate.bulkOps(BulkOperations.BulkMode.ORDERED, CompletedSession.class);
+            for (Map.Entry<Long, String> entry : converted.entrySet()) {
+                bulk.updateOne(new Query(Criteria.where("userId").is(user.getId())
+                                .and("nolioActivityId").is(String.valueOf(entry.getKey()))),
+                        new Update().set("nolioActivityId", entry.getValue()));
+            }
+            relinked = bulk.execute().getMatchedCount();
         }
         log.info("Nolio id migration for user {}: {} of {} sessions relinked", user.getId(), relinked, v1Ids.size());
     }

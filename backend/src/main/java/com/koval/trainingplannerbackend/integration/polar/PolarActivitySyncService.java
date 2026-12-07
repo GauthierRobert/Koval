@@ -55,12 +55,17 @@ public class PolarActivitySyncService {
      * sessions we've already imported (deduped on Polar exercise id).
      */
     public SyncResult importNewExercises(String userId) {
-        return sessionService.importInBulk(userId, () -> doImportNewExercises(userId));
+        return sessionService.importInBulk(userId, () -> doImportNewExercises(userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"))));
     }
 
-    private SyncResult doImportNewExercises(String userId) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+    /** Same as {@link #importNewExercises(String)} for a user the caller has just loaded. */
+    public SyncResult importNewExercises(User user) {
+        return sessionService.importInBulk(user.getId(), () -> doImportNewExercises(user));
+    }
+
+    private SyncResult doImportNewExercises(User user) {
+        String userId = user.getId();
 
         if (user.getPolarUserId() == null || user.getPolarAccessToken() == null) {
             throw new IllegalStateException("Polar is not connected for this user");

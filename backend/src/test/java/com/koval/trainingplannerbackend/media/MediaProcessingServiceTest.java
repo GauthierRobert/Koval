@@ -1,6 +1,5 @@
 package com.koval.trainingplannerbackend.media;
 
-import com.google.cloud.storage.Blob;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -11,8 +10,11 @@ import javax.imageio.ImageIO;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.SequenceInputStream;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -20,7 +22,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -169,6 +170,16 @@ class MediaProcessingServiceTest {
     }
 
     @Test
+    void process_givenNullBytesForImage_marksFailed() {
+        Media m = media("image/png", "media/u/photo.png");
+
+        service.process(m, null);
+
+        assertThat(m.getProcessingStatus()).isEqualTo(MediaProcessingStatus.FAILED);
+        verify(mediaRepository).save(m);
+    }
+
+    @Test
     void process_givenVeryLongErrorMessage_truncatesTo500Chars() throws IOException {
         Media m = media("image/png", "media/u/photo.png");
         doThrow(new IllegalStateException("x".repeat(800)))
@@ -187,7 +198,7 @@ class MediaProcessingServiceTest {
 
         service.processAsync("m1");
 
-        verify(storage, never()).getBlob(anyString());
+        verify(storage, never()).openReadStream(anyString());
         verify(mediaRepository, never()).save(any());
     }
 
@@ -198,7 +209,7 @@ class MediaProcessingServiceTest {
 
         service.processAsync("m1");
 
-        verify(storage, never()).getBlob(anyString());
+        verify(storage, never()).openReadStream(anyString());
         assertThat(m.getProcessingStatus()).isEqualTo(MediaProcessingStatus.READY);
         verify(mediaRepository).save(m);
     }
@@ -207,7 +218,7 @@ class MediaProcessingServiceTest {
     void processAsync_givenMissingOriginal_marksFailed() {
         Media m = media("image/png", "media/u/photo.png");
         when(mediaRepository.findById("m1")).thenReturn(Optional.of(m));
-        when(storage.getBlob("media/u/photo.png")).thenReturn(Optional.empty());
+        when(storage.openReadStream("media/u/photo.png")).thenReturn(failingStream(new byte[0]));
 
         service.processAsync("m1");
 
@@ -217,24 +228,47 @@ class MediaProcessingServiceTest {
     }
 
     @Test
-    void processAsync_givenStorageError_marksFailed() {
+    void processAsync_givenStreamFailingAfterImageData_marksFailedWithoutVariants() throws IOException {
         Media m = media("image/png", "media/u/photo.png");
         when(mediaRepository.findById("m1")).thenReturn(Optional.of(m));
-        when(storage.getBlob("media/u/photo.png")).thenThrow(new IllegalStateException("GCS not configured"));
+        when(storage.openReadStream("media/u/photo.png")).thenReturn(failingStream(png(300, 150)));
 
         service.processAsync("m1");
 
         assertThat(m.getProcessingStatus()).isEqualTo(MediaProcessingStatus.FAILED);
+        assertThat(m.getProcessingError()).isEqualTo("Original could not be read from storage");
+        verify(storage, never()).uploadObject(anyString(), anyString(), any(), anyString());
+        verify(mediaRepository).save(m);
+    }
+
+    /** Serves {@code head}, then fails like a GCS read of a missing or broken object. */
+    private static InputStream failingStream(byte[] head) {
+        return new SequenceInputStream(new ByteArrayInputStream(head), new InputStream() {
+            @Override
+            public int read() throws IOException {
+                throw new IOException("404 Not Found");
+            }
+        });
+    }
+
+    @Test
+    void processAsync_givenStorageError_marksFailed() {
+        Media m = media("image/png", "media/u/photo.png");
+        when(mediaRepository.findById("m1")).thenReturn(Optional.of(m));
+        when(storage.openReadStream("media/u/photo.png")).thenThrow(new IllegalStateException("GCS not configured"));
+
+        service.processAsync("m1");
+
+        assertThat(m.getProcessingStatus()).isEqualTo(MediaProcessingStatus.FAILED);
+        assertThat(m.getProcessingError()).isEqualTo("Original could not be read from storage");
         verify(mediaRepository).save(m);
     }
 
     @Test
     void processAsync_givenImageOriginal_downloadsAndProcesses() throws IOException {
         Media m = media("image/png", "media/u/photo.png");
-        Blob blob = mock(Blob.class);
-        when(blob.getContent()).thenReturn(png(300, 150));
         when(mediaRepository.findById("m1")).thenReturn(Optional.of(m));
-        when(storage.getBlob("media/u/photo.png")).thenReturn(Optional.of(blob));
+        when(storage.openReadStream("media/u/photo.png")).thenReturn(new ByteArrayInputStream(png(300, 150)));
 
         service.processAsync("m1");
 

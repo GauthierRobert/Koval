@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Optional;
+import java.util.OptionalDouble;
 
 /**
  * Owns the lifecycle of FIT files attached to completed sessions: storage
@@ -59,7 +60,7 @@ public class SessionFitFileService {
 
         byte[] bytes = data.readAllBytes();
         fitFileStore.store(session, bytes);
-        return recomputeMetricsAfterFitChange(session);
+        return recomputeMetricsAfterFitChange(session, bytes);
     }
 
     /**
@@ -68,7 +69,23 @@ public class SessionFitFileService {
      * Caller is responsible for setting the storage pointers on the session before invoking.
      */
     public CompletedSession recomputeMetricsAfterFitChange(CompletedSession session) {
-        refreshNormalizedSpeedAndMetrics(session);
+        return recomputeMetrics(session, null);
+    }
+
+    /**
+     * Same as {@link #recomputeMetricsAfterFitChange(CompletedSession)} right after
+     * {@code fitFileStore.store(session, storedBytes)}: the metrics are computed from
+     * {@code storedBytes} instead of reading the file back from storage. When the store attached
+     * no copy to the session (no storage pointer set), nothing is read back either, as before.
+     */
+    public CompletedSession recomputeMetricsAfterFitChange(CompletedSession session, byte[] storedBytes) {
+        boolean stored = session.getFitFileId() != null || session.getFitGcsObject() != null;
+        return recomputeMetrics(session, stored ? Optional.ofNullable(storedBytes) : Optional.empty());
+    }
+
+    /** @param fit the FIT content to use, or null to read it from storage. */
+    private CompletedSession recomputeMetrics(CompletedSession session, Optional<byte[]> fit) {
+        refreshNormalizedSpeedAndMetrics(session, fit);
         // The stored curve (or its "no power data" marker) belongs to the previous FIT.
         session.setPowerCurve(null);
         session.setRunProfile(null);
@@ -103,15 +120,19 @@ public class SessionFitFileService {
         fitFileStore.delete(session);
     }
 
-    private void refreshNormalizedSpeedAndMetrics(CompletedSession session) {
+    private void refreshNormalizedSpeedAndMetrics(CompletedSession session, Optional<byte[]> fit) {
         SportType sport = SportType.fromString(session.getSportType());
         if (sport == SportType.CYCLING || sport == SportType.BRICK) {
-            normalizedSpeedService.computeNormalizedPowerFromFit(session, sport)
-                    .ifPresent(session::setNormalizedPower);
+            OptionalDouble np = fit == null
+                    ? normalizedSpeedService.computeNormalizedPowerFromFit(session, sport)
+                    : normalizedSpeedService.computeNormalizedPowerFromFit(fit.orElse(null), sport);
+            np.ifPresent(session::setNormalizedPower);
         }
         if (sport != SportType.CYCLING) {
-            normalizedSpeedService.computeFromFit(session, sport)
-                    .ifPresent(session::setNormalizedSpeed);
+            OptionalDouble normalizedSpeed = fit == null
+                    ? normalizedSpeedService.computeFromFit(session, sport)
+                    : normalizedSpeedService.computeFromFit(fit.orElse(null), sport);
+            normalizedSpeed.ifPresent(session::setNormalizedSpeed);
         }
         // Force IF/TSS recompute against the freshly-derived NP/NGP/NSS — the
         // previously persisted values were based on raw averages and would

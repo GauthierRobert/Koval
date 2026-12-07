@@ -126,6 +126,6 @@ class PolarWebhookControllerTest {
 
         new PolarWebhookHandler(syncService, userRepository, new ObjectMapper()).handle(event);
 
-        verify(syncService).importNewExercises("user-1");
+        verify(syncService).importNewExercises(argThat((User u) -> "user-1".equals(u.getId())));
     }
 }

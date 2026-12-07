@@ -4,6 +4,7 @@ import lombok.Getter;
 import lombok.Setter;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.CompoundIndex;
+import org.springframework.data.mongodb.core.index.CompoundIndexes;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
@@ -21,9 +22,13 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 @Document(collection = "workout_sync_records")
-@CompoundIndex(name = "sync_lookup_idx",
-        def = "{'athleteId': 1, 'sourceType': 1, 'sourceId': 1, 'providerId': 1}",
-        unique = true)
+@CompoundIndexes({
+        @CompoundIndex(name = "sync_lookup_idx",
+                def = "{'athleteId': 1, 'sourceType': 1, 'sourceId': 1, 'providerId': 1}",
+                unique = true),
+        // Webhook echo lookup: findFirstByProviderIdAndExternalRef.
+        @CompoundIndex(name = "provider_external_ref_idx", def = "{'providerId': 1, 'externalRef': 1}")
+})
 public class WorkoutSyncRecord {
 
     @Id

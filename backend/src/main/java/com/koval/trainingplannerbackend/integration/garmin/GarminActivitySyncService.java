@@ -101,15 +101,20 @@ public class GarminActivitySyncService {
         if (activityId == null || (fileType != null && !"FIT".equalsIgnoreCase(String.valueOf(fileType)))) {
             return;
         }
+        // The file would be dropped anyway when the activity's session belongs to another account
+        // or already has a FIT: skip the download.
+        Optional<CompletedSession> known = sessionRepository.findByGarminActivityId(activityId);
+        if (known.isPresent() && (!user.getId().equals(known.get().getUserId()) || hasFit(known.get()))) return;
+
         Optional<byte[]> fit = apiClient.downloadActivityFile(
                 oauthService.ensureValidToken(user), String.valueOf(file.get("callbackURL")));
         if (fit.isEmpty()) return;
 
         CompletedSession session = findOrCreateSession(user, activityId, file);
-        if (session == null || session.getFitFileId() != null || session.getFitGcsObject() != null) return;
+        if (session == null || hasFit(session)) return;
         try {
             fitFileStore.store(session, fit.get());
-            fitFileService.recomputeMetricsAfterFitChange(session);
+            fitFileService.recomputeMetricsAfterFitChange(session, fit.get());
         } catch (RuntimeException e) {
             log.warn("Failed to store FIT for Garmin activity {}: {}", activityId, e.getMessage());
         }
@@ -125,6 +130,10 @@ public class GarminActivitySyncService {
         } catch (DuplicateKeyException e) {
             return sessionRepository.findByGarminActivityId(activityId).orElse(null);
         }
+    }
+
+    private static boolean hasFit(CompletedSession session) {
+        return session.getFitFileId() != null || session.getFitGcsObject() != null;
     }
 
     private static String activityId(Map<String, Object> entry) {
