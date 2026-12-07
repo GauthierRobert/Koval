@@ -11,6 +11,8 @@
  * `--empty` serves a brand-new account (no workouts, sessions, clubs, ...) to
  * exercise empty states.
  */
+// First import: pins the mock's "today" to this week's Wednesday (see clock.mjs).
+import './clock.mjs';
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
 import { buildFixtures } from './fixtures.mjs';

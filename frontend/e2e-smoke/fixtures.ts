@@ -19,13 +19,45 @@ export interface PageProblems {
   errors: string[];
 }
 
-type Fixtures = { problems: PageProblems };
+type Fixtures = { problems: PageProblems; pinnedToday: void };
+
+/**
+ * Milliseconds to add to the real clock to land on this week's Wednesday. Same rule as
+ * `wednesdayShiftMs` in mock-api/clock.mjs, which shifts the mock API: browser and mock agree on
+ * "today", and the fixtures the calendar tests use stay inside the visible week (on a Monday,
+ * "yesterday" would fall in the previous week).
+ */
+function wednesdayShiftMs(now = new Date()): number {
+  return (3 - now.getDay()) * 86400e3;
+}
 
 /**
  * Logged-in page (mock token) that records console errors, page errors and failed API
  * calls; every test fails if any were recorded.
  */
 export const test = base.extend<Fixtures>({
+  pinnedToday: [
+    async ({ page }, use) => {
+      const offsetMs = wednesdayShiftMs();
+      if (offsetMs) {
+        await page.addInitScript((offset: number) => {
+          const RealDate = Date;
+          class ShiftedDate extends RealDate {
+            constructor(...args: ConstructorParameters<DateConstructor> | []) {
+              if (args.length === 0) super(RealDate.now() + offset);
+              else super(...(args as ConstructorParameters<DateConstructor>));
+            }
+            static override now(): number {
+              return RealDate.now() + offset;
+            }
+          }
+          globalThis.Date = ShiftedDate as DateConstructor;
+        }, offsetMs);
+      }
+      await use();
+    },
+    { auto: true },
+  ],
   problems: async ({ page }, use) => {
     const problems: PageProblems = { errors: [] };
     page.on('pageerror', (e) => problems.errors.push(`pageerror: ${e.message}`));
