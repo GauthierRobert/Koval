@@ -126,6 +126,21 @@ public class FitFileBuilder {
                                   Integer movingTimeSeconds,
                                   double avgPower, double avgHR, double avgCadence, double avgSpeed,
                                   List<Map<String, Object>> laps) {
+        return buildFromStreams(StravaStreams.fromLists(streams), sportType, startTime, totalDurationSeconds,
+                movingTimeSeconds, avgPower, avgHR, avgCadence, avgSpeed, laps);
+    }
+
+    /**
+     * Same as {@link #buildFromStreams(Map, String, LocalDateTime, int, Integer, double, double, double, double, List)}
+     * from streams already held in primitive arrays (see {@link StravaStreams}).
+     */
+    public byte[] buildFromStreams(StravaStreams streams,
+                                  String sportType,
+                                  LocalDateTime startTime,
+                                  int totalDurationSeconds,
+                                  Integer movingTimeSeconds,
+                                  double avgPower, double avgHR, double avgCadence, double avgSpeed,
+                                  List<Map<String, Object>> laps) {
 
         long startUnix = startTime.toEpochSecond(ZoneOffset.UTC);
         int startTs = toFitTs(startUnix);
@@ -199,29 +214,19 @@ public class FitFileBuilder {
      *   <li>Running/Swimming: timestamp, distance (cm), HR, cadence, speed, altitude</li>
      * </ul>
      */
-    private void writeRecords(Map<String, List<? extends Number>> streams, int startTs, boolean cycling) {
-        List<? extends Number> timeStream = streams.get("time");
-        if (timeStream == null || timeStream.isEmpty()) return;
+    private void writeRecords(StravaStreams streams, int startTs, boolean cycling) {
+        int[] timeStream = streams.time();
+        if (timeStream == null || timeStream.length == 0) return;
 
-        List<? extends Number> powerStream    = streams.get("watts");
-        List<? extends Number> hrStream       = streams.get("heartrate");
-        List<? extends Number> cadenceStream  = streams.get("cadence");
-        List<? extends Number> velocityStream = streams.get("velocity_smooth");
-        List<? extends Number> distanceStream = streams.get("distance");
-        List<? extends Number> altitudeStream = streams.get("altitude");
-        List<? extends Number> latStream      = streams.get("lat");
-        List<? extends Number> lngStream      = streams.get("lng");
-
-        boolean hasGps = latStream != null && !latStream.isEmpty()
-                && lngStream != null && !lngStream.isEmpty();
+        boolean hasGps = streams.lat() != null && streams.lat().length > 0
+                && streams.lng() != null && streams.lng().length > 0;
 
         defineRecordMsg(cycling, hasGps);
 
-        for (int i = 0; i < timeStream.size(); i++) {
-            int ts = startTs + timeStream.get(i).intValue();
+        for (int i = 0; i < timeStream.length; i++) {
+            int ts = startTs + timeStream[i];
             emitPauseEventsIfGap(timeStream, i, startTs);
-            writeOneRecord(cycling, hasGps, ts, i, powerStream, hrStream, cadenceStream,
-                    velocityStream, distanceStream, altitudeStream, latStream, lngStream);
+            writeOneRecord(cycling, hasGps, ts, i, streams);
         }
     }
 
@@ -254,30 +259,26 @@ public class FitFileBuilder {
      * If the gap between this record and the previous one exceeds the pause threshold,
      * emit a timer stop (at previous timestamp) and timer start (at current timestamp).
      */
-    private void emitPauseEventsIfGap(List<? extends Number> timeStream, int i, int startTs) {
+    private void emitPauseEventsIfGap(int[] timeStream, int i, int startTs) {
         if (i == 0) return;
-        int gap = timeStream.get(i).intValue() - timeStream.get(i - 1).intValue();
+        int gap = timeStream[i] - timeStream[i - 1];
         if (gap > PAUSE_GAP_THRESHOLD) {
-            writeTimerEvent(startTs + timeStream.get(i - 1).intValue(), false);
-            writeTimerEvent(startTs + timeStream.get(i).intValue(), true);
+            writeTimerEvent(startTs + timeStream[i - 1], false);
+            writeTimerEvent(startTs + timeStream[i], true);
         }
     }
 
     /** Write a single per-second record data message. */
-    private void writeOneRecord(boolean cycling, boolean hasGps, int ts, int i,
-                                List<? extends Number> powerStream, List<? extends Number> hrStream,
-                                List<? extends Number> cadenceStream, List<? extends Number> velocityStream,
-                                List<? extends Number> distanceStream, List<? extends Number> altitudeStream,
-                                List<? extends Number> latStream, List<? extends Number> lngStream) {
-        int hr       = intAt(hrStream, i);
-        int cad      = intAt(cadenceStream, i);
-        int speedRaw = (int) Math.round(doubleAt(velocityStream, i) * 1000);
-        int altRaw   = (int) Math.round((doubleAt(altitudeStream, i) + 500) * 5);
-        int first    = cycling ? intAt(powerStream, i) : (int) Math.round(doubleAt(distanceStream, i) * 100);
+    private void writeOneRecord(boolean cycling, boolean hasGps, int ts, int i, StravaStreams streams) {
+        int hr       = intAt(streams.heartrate(), i);
+        int cad      = intAt(streams.cadence(), i);
+        int speedRaw = (int) Math.round(doubleAt(streams.velocitySmooth(), i) * 1000);
+        int altRaw   = (int) Math.round((doubleAt(streams.altitude(), i) + 500) * 5);
+        int first    = cycling ? intAt(streams.watts(), i) : (int) Math.round(doubleAt(streams.distance(), i) * 100);
 
         if (hasGps) {
             writeMsg(1, new int[]{ts, first, hr, cad, speedRaw, altRaw,
-                    semicircleAt(latStream, i), semicircleAt(lngStream, i)});
+                    semicircleAt(streams.lat(), i), semicircleAt(streams.lng(), i)});
         } else {
             writeMsg(1, new int[]{ts, first, hr, cad, speedRaw, altRaw});
         }
@@ -285,14 +286,13 @@ public class FitFileBuilder {
 
     /**
      * Encode a latitude/longitude sample (degrees) as FIT semicircles, returning the FIT
-     * "invalid" sentinel when the sample is absent or out of the valid ±180° range so the
-     * parser skips it rather than placing the point at (0, 0).
+     * "invalid" sentinel when the sample is absent ({@code NaN}) or out of the valid ±180° range
+     * so the parser skips it rather than placing the point at (0, 0).
      */
-    private static int semicircleAt(List<? extends Number> list, int index) {
-        if (list == null || index >= list.size()) return SINT32_INVALID;
-        Number val = list.get(index);
-        if (val == null) return SINT32_INVALID;
-        double deg = val.doubleValue();
+    private static int semicircleAt(double[] values, int index) {
+        if (values == null || index >= values.length) return SINT32_INVALID;
+        double deg = values[index];
+        if (Double.isNaN(deg)) return SINT32_INVALID;
         if (deg < -180.0 || deg > 180.0) return SINT32_INVALID;
         long semicircles = Math.round(deg * SEMICIRCLES_PER_DEGREE);
         if (semicircles >= Integer.MAX_VALUE) return Integer.MAX_VALUE - 1; // avoid sentinel collision
@@ -550,17 +550,13 @@ public class FitFileBuilder {
         return 2; // CYCLING
     }
 
-    /** Safely read an integer from a nullable/short list, defaulting to 0. */
-    private static int intAt(List<? extends Number> list, int index) {
-        if (list == null || index >= list.size()) return 0;
-        Number val = list.get(index);
-        return val != null ? val.intValue() : 0;
+    /** Safely read an integer from a nullable/short stream, defaulting to 0. */
+    private static int intAt(int[] values, int index) {
+        return values == null || index >= values.length ? 0 : values[index];
     }
 
-    /** Safely read a double from a nullable/short list, defaulting to 0. */
-    private static double doubleAt(List<? extends Number> list, int index) {
-        if (list == null || index >= list.size()) return 0;
-        Number val = list.get(index);
-        return val != null ? val.doubleValue() : 0;
+    /** Safely read a double from a nullable/short stream, defaulting to 0. */
+    private static double doubleAt(double[] values, int index) {
+        return values == null || index >= values.length ? 0 : values[index];
     }
 }

@@ -20,6 +20,8 @@ import org.springframework.web.bind.annotation.RestController;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -76,15 +78,17 @@ public class GarminWebhookController {
         JsonNode payload = parse(body);
         if (payload == null) return ResponseEntity.badRequest().build();
 
+        List<InboundWebhookStore.Event> events = new ArrayList<>();
         for (String feed : GarminNotificationService.FEEDS) {
             JsonNode entries = payload.get(feed);
             if (entries == null || !entries.isArray()) continue;
             for (JsonNode entry : entries) {
                 String stored = entry.toString();
-                webhookStore.accept(new InboundWebhookStore.Event(GarminWebhookHandler.PROVIDER, feed,
+                events.add(new InboundWebhookStore.Event(GarminWebhookHandler.PROVIDER, feed,
                         feed + ":" + WebhookPayloads.sha256(stored), stored));
             }
         }
+        if (!events.isEmpty()) webhookStore.acceptAll(events);
         return ResponseEntity.ok().build();
     }
 

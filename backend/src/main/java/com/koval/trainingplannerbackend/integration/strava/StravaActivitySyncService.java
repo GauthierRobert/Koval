@@ -295,10 +295,9 @@ public class StravaActivitySyncService {
      * Fetch Strava streams, build a FIT binary, hand it to the storage layer, and update the session.
      */
     private CompletedSession buildAndStoreFit(CompletedSession session, User user, List<Map<String, Object>> laps) {
-        Map<String, List<? extends Number>> streams =
-                stravaApiClient.fetchStreams(user, session.getStravaActivityId());
+        StravaStreams streams = stravaApiClient.fetchStreams(user, session.getStravaActivityId());
 
-        if (streams.isEmpty() || !streams.containsKey("time")) {
+        if (streams.time() == null) {
             throw new IllegalStateException("No stream data available for activity " + session.getStravaActivityId());
         }
 
