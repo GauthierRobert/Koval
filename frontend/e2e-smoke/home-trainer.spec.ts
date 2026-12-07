@@ -1,4 +1,4 @@
-import { expect, resetMockApi, test } from './fixtures';
+import { expect, expectRideElapsedAtLeast, resetMockApi, test } from './fixtures';
 import { virtualBleScript } from './virtual-ble/bundle';
 
 /** What the test reads off the virtual trainer inside the page. */
@@ -81,7 +81,7 @@ test.describe('home trainer (virtual FTMS trainer over Web Bluetooth)', () => {
       })
       .toBe(true);
 
-    await expect(page.locator('.total-progress')).toContainText('0:05', { timeout: 10_000 });
+    await expectRideElapsedAtLeast(page, 5);
     await page.getByRole('button', { name: 'End ride' }).click();
     const save = page.waitForRequest(
       (r) => r.method() === 'POST' && /\/api\/sessions$/.test(r.url()),
