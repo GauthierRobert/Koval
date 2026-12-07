@@ -116,9 +116,12 @@ jobs:
             OAUTH_ISSUER=${{ vars.BACKEND_URL }}
             OAUTH_FRONTEND_URL=${{ vars.FRONTEND_URL }}
           secrets: ${{ steps.secrets.outputs.list }}
-          # Always on: --min-instances=1 keeps one warm instance, so users never wait on a cold
-          # start (billed at the idle rate while it serves nothing). Extra instances still start on
-          # demand: --cpu-boost doubles the CPU while one starts (and for 10 s after). The image
+          # Warm by day, scale to zero at night: the service-level minimum (not set here) is switched
+          # by two Cloud Scheduler jobs in europe-west1, backend-warm-day (08:00 Europe/Brussels, 1
+          # instance) and backend-scale-night (22:00, 0), which PATCH scaling.minInstanceCount through
+          # the Cloud Run Admin API as koval-run-scaler (no new revision). The revision minimum stays
+          # 0 (--min-instances=0) so it never overrides the night setting. Instances beyond the
+          # minimum start on demand: --cpu-boost doubles the CPU while one starts (and for 10 s after). The image
           # caps the heap at 256 MB (backend/Dockerfile) and peaks at ~370 MB resident: keep 512Mi
           # (also the gen2 minimum). gen2 (same price as gen1) instead of the gVisor gen1 sandbox,
           # where loading the ~200 MB native executable took ~2.5 s before main().
@@ -126,7 +129,7 @@ jobs:
             --allow-unauthenticated
             --port=8080
             --memory=512Mi
-            --min-instances=1
+            --min-instances=0
             --cpu-boost
             --execution-environment=gen2
             --service-account=${{ secrets.CLOUD_RUN_RUNTIME_SA }}
