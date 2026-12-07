@@ -13,6 +13,7 @@ import com.koval.trainingplannerbackend.club.session.GroupLinkedTraining;
 import com.koval.trainingplannerbackend.club.session.ClubTrainingSession;
 import com.koval.trainingplannerbackend.club.session.ClubTrainingSessionRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.util.Assert;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -122,7 +123,8 @@ public class ReceivedTrainingService {
     // ── Private helpers for createReceivedTrainings ──────────────────────
 
     private String resolveAssignedByName(String assignedById) {
-        return userRepository.findById(assignedById)
+        Assert.notNull(assignedById, "The given id must not be null"); // as findById
+        return userRepository.findDisplayNameById(assignedById)
                 .map(User::getDisplayName)
                 .orElse("Unknown");
     }
@@ -227,7 +229,7 @@ public class ReceivedTrainingService {
                 .filter(Objects::nonNull)
                 .distinct()
                 .toList();
-        return userRepository.findAllById(coachIds).stream()
+        return userRepository.findDisplayNamesByIdIn(coachIds).stream()
                 .collect(Collectors.toMap(User::getId, User::getDisplayName));
     }
 

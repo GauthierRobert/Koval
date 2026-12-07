@@ -64,12 +64,19 @@ class TrainingServiceSharingTest {
         when(blockStandardizer.standardize(any(), any())).thenReturn(new ArrayList<>());
     }
 
-    private void member(String clubId, ClubMemberStatus status) {
+    private static ClubMembership membership(String clubId, ClubMemberStatus status) {
         ClubMembership m = new ClubMembership();
         m.setClubId(clubId);
         m.setUserId(USER);
         m.setStatus(status);
-        when(membershipRepository.findByClubIdAndUserId(clubId, USER)).thenReturn(Optional.of(m));
+        return m;
+    }
+
+    /** The caller's membership of {@code clubId}, as the batch ACTIVE-membership query sees it. */
+    private void member(String clubId, ClubMemberStatus status) {
+        ClubMembership m = membership(clubId, status);
+        when(membershipRepository.findByUserIdAndClubIdInAndStatus(USER, List.of(clubId), ClubMemberStatus.ACTIVE))
+                .thenReturn(status == ClubMemberStatus.ACTIVE ? List.of(m) : List.of());
     }
 
     private static Training training() {
@@ -121,6 +128,9 @@ class TrainingServiceSharingTest {
         cg.setId("cg-a");
         cg.setClubId("club-a");
         when(clubGroupRepository.findAllById(List.of("cg-a"))).thenReturn(List.of(cg));
+        // The club-group check still reads the membership of the group's club.
+        when(membershipRepository.findByClubIdAndUserId("club-a", USER))
+                .thenReturn(Optional.of(membership("club-a", ClubMemberStatus.ACTIVE)));
         Group own = new Group();
         own.setId("g-own");
         own.setCoachId(USER);
@@ -152,6 +162,7 @@ class TrainingServiceSharingTest {
         service.updateTraining("t-1", updates, USER);
 
         verify(membershipRepository, never()).findByClubIdAndUserId(eq("club-legacy"), anyString());
+        verify(membershipRepository, never()).findByUserIdAndClubIdInAndStatus(any(), any(), any());
     }
 
     @Test
@@ -160,7 +171,8 @@ class TrainingServiceSharingTest {
         stored.setId("t-1");
         stored.setCreatedBy(USER);
         when(trainingRepository.findById("t-1")).thenReturn(Optional.of(stored));
-        when(membershipRepository.findByClubIdAndUserId("club-x", USER)).thenReturn(Optional.empty());
+        when(membershipRepository.findByUserIdAndClubIdInAndStatus(USER, List.of("club-x"), ClubMemberStatus.ACTIVE))
+                .thenReturn(List.of());
         Training updates = training();
         updates.setClubIds(new ArrayList<>(List.of("club-x")));
 

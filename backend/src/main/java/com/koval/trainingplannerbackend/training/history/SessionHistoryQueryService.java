@@ -85,6 +85,8 @@ public class SessionHistoryQueryService {
         applyNonDateFilters(criteria, f);
 
         Query query = new Query(criteria).with(Sort.by(Sort.Direction.DESC, "completedAt"));
+        // The profiles are @JsonIgnore'd and the list is only serialized: don't load them.
+        query.fields().exclude("rideProfile", "runProfile");
         List<CompletedSession> sessions = mongoTemplate.find(query, CompletedSession.class);
 
         return new SessionWindowResult(sessions, windowStart, windowEnd,

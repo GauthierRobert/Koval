@@ -15,4 +15,7 @@ public interface ClubMembershipRepository extends MongoRepository<ClubMembership
     List<ClubMembership> findByClubIdInAndStatus(List<String> clubIds, ClubMemberStatus status);
 
     boolean existsByClubIdInAndUserIdAndStatus(List<String> clubIds, String userId, ClubMemberStatus status);
+
+    /** The user's memberships with the given status among {@code clubIds} (one query for many clubs). */
+    List<ClubMembership> findByUserIdAndClubIdInAndStatus(String userId, List<String> clubIds, ClubMemberStatus status);
 }

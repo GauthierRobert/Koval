@@ -7,6 +7,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.function.ToIntFunction;
+import java.util.regex.Pattern;
 
 /**
  * Pure scoring function: produces a 0–100 similarity percent between two
@@ -30,6 +32,9 @@ public final class SessionSimilarityScorer {
     private static final Set<String> TITLE_STOPWORDS = Set.of(
             "the", "a", "an", "and", "ride", "run", "swim", "workout", "session", "training");
 
+    /** Splits a title into words (compiled once instead of on every {@code String.split}). */
+    private static final Pattern TITLE_SEPARATOR = Pattern.compile("[^\\p{IsAlphabetic}0-9]+");
+
     private SessionSimilarityScorer() {}
 
     /**
@@ -37,6 +42,22 @@ public final class SessionSimilarityScorer {
      */
     public static int score(CompletedSession seed, CompletedSession candidate) {
         if (seed == null || candidate == null) return 0;
+        return score(seed, blockSignature(seed.getBlockSummaries()), titleTokens(seed.getTitle()), candidate);
+    }
+
+    /**
+     * {@link #score} against one seed for many candidates: the seed's block signature and title
+     * tokens are computed once.
+     */
+    public static ToIntFunction<CompletedSession> scorer(CompletedSession seed) {
+        if (seed == null) return candidate -> 0;
+        Set<String> seedBlocks = blockSignature(seed.getBlockSummaries());
+        Set<String> seedTitle = titleTokens(seed.getTitle());
+        return candidate -> candidate == null ? 0 : score(seed, seedBlocks, seedTitle, candidate);
+    }
+
+    private static int score(CompletedSession seed, Set<String> seedBlocks, Set<String> seedTitle,
+                             CompletedSession candidate) {
         double distance = 0.0;
 
         distance += W_DURATION * normalizedAbsDiff(
@@ -46,8 +67,8 @@ public final class SessionSimilarityScorer {
         distance += W_POWER * normalizedAbsDiff(
                 preferredPower(seed), preferredPower(candidate));
         distance += W_DISTANCE * normalizedAbsDiff(seed.getTotalDistance(), candidate.getTotalDistance());
-        distance += W_BLOCKS * (1.0 - blockSignatureJaccard(seed, candidate));
-        distance += W_TITLE * (1.0 - titleJaccard(seed.getTitle(), candidate.getTitle()));
+        distance += W_BLOCKS * (1.0 - jaccard(seedBlocks, blockSignature(candidate.getBlockSummaries())));
+        distance += W_TITLE * (1.0 - jaccard(seedTitle, titleTokens(candidate.getTitle())));
 
         double similarity = Math.max(0.0, 1.0 - distance);
         return (int) Math.round(similarity * 100);
@@ -83,16 +104,17 @@ public final class SessionSimilarityScorer {
         return v;
     }
 
-    /** Jaccard similarity of block-type multisets, collapsed to type counts. */
-    private static double blockSignatureJaccard(CompletedSession a, CompletedSession b) {
-        Set<String> seedSig = blockSignature(a.getBlockSummaries());
-        Set<String> candSig = blockSignature(b.getBlockSummaries());
-        if (seedSig.isEmpty() && candSig.isEmpty()) return 1.0;
-        if (seedSig.isEmpty() || candSig.isEmpty()) return 0.0;
-        Set<String> intersect = new HashSet<>(seedSig);
-        intersect.retainAll(candSig);
-        Set<String> union = new HashSet<>(seedSig);
-        union.addAll(candSig);
+    /**
+     * Jaccard similarity of two token sets (block-type multisets collapsed to type counts, or
+     * title words): 1 when both are empty, 0 when only one is.
+     */
+    private static double jaccard(Set<String> a, Set<String> b) {
+        if (a.isEmpty() && b.isEmpty()) return 1.0;
+        if (a.isEmpty() || b.isEmpty()) return 0.0;
+        Set<String> intersect = new HashSet<>(a);
+        intersect.retainAll(b);
+        Set<String> union = new HashSet<>(a);
+        union.addAll(b);
         return (double) intersect.size() / union.size();
     }
 
@@ -120,21 +142,13 @@ public final class SessionSimilarityScorer {
 
     /** Token Jaccard over lower-cased, stopword-filtered title words. */
     static double titleJaccard(String a, String b) {
-        Set<String> ta = titleTokens(a);
-        Set<String> tb = titleTokens(b);
-        if (ta.isEmpty() && tb.isEmpty()) return 1.0;
-        if (ta.isEmpty() || tb.isEmpty()) return 0.0;
-        Set<String> intersect = new HashSet<>(ta);
-        intersect.retainAll(tb);
-        Set<String> union = new HashSet<>(ta);
-        union.addAll(tb);
-        return (double) intersect.size() / union.size();
+        return jaccard(titleTokens(a), titleTokens(b));
     }
 
     private static Set<String> titleTokens(String title) {
         if (title == null) return Set.of();
         Set<String> tokens = new HashSet<>(Arrays.asList(
-                title.toLowerCase(Locale.ROOT).split("[^\\p{IsAlphabetic}0-9]+")));
+                TITLE_SEPARATOR.split(title.toLowerCase(Locale.ROOT))));
         tokens.remove("");
         tokens.removeAll(TITLE_STOPWORDS);
         return tokens;

@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.ToIntFunction;
 
 /**
  * Orchestrates "find similar sessions" and "compare N sessions" use cases.
@@ -58,9 +59,10 @@ public class SessionComparisonService {
                 PageRequest.of(0, MAX_SIMILAR_CANDIDATES));
 
         int cap = Math.max(1, Math.min(limit, 50));
+        ToIntFunction<CompletedSession> similarity = SessionSimilarityScorer.scorer(seed);
         return candidates.stream()
                 .filter(c -> !Objects.equals(c.getId(), seed.getId()))
-                .map(c -> toSimilarDto(c, SessionSimilarityScorer.score(seed, c)))
+                .map(c -> toSimilarDto(c, similarity.applyAsInt(c)))
                 .sorted(Comparator.comparingInt(SimilarSessionDto::similarityPercent).reversed())
                 .limit(cap)
                 .toList();
@@ -120,10 +122,15 @@ public class SessionComparisonService {
 
     private ComparisonReport.SessionEntry toEntry(CompletedSession s) {
         Map<Integer, Double> curve;
-        try {
-            curve = powerCurveService.getSessionPowerCurve(s.getId(), s.getUserId());
-        } catch (RuntimeException ex) {
-            curve = Map.of();
+        if (s.getPowerCurve() != null && PowerCurveService.isCycling(s)) {
+            // Already loaded with the session: what getSessionPowerCurve would return for it.
+            curve = s.getPowerCurve();
+        } else {
+            try {
+                curve = powerCurveService.getSessionPowerCurve(s.getId(), s.getUserId());
+            } catch (RuntimeException ex) {
+                curve = Map.of();
+            }
         }
         return new ComparisonReport.SessionEntry(
                 s.getId(),

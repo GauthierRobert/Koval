@@ -11,8 +11,14 @@ import com.koval.trainingplannerbackend.auth.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.bson.Document;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.mongodb.core.BulkOperations;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 
 import java.util.List;
 import java.util.Optional;
@@ -32,6 +38,10 @@ class SessionMetricsBackfillServiceTest {
 
     @Mock
     private ThresholdHistoryRepository historyRepository;
+    @Mock
+    private MongoTemplate mongoTemplate;
+    @Mock
+    private BulkOperations bulk;
 
     private AnalyticsService analyticsService;
     private SessionMetricsBackfillService service;
@@ -48,6 +58,7 @@ class SessionMetricsBackfillServiceTest {
         s.setAvgHR(153);
         s.setCompletedAt(java.time.LocalDateTime.of(2025, 3, 1, 9, 0));
         givenUserAndCandidates(user, s);
+        givenBulkWrites();
         when(historyRepository.findByUserIdOrderByEffectiveFromAscRecordedAtAsc(USER_ID)).thenReturn(List.of(
                 new ThresholdHistoryEntry(USER_ID, ThresholdType.LTHR, 170, java.time.LocalDate.of(2025, 1, 1),
                         ThresholdSource.ATHLETE, USER_ID),
@@ -58,14 +69,15 @@ class SessionMetricsBackfillServiceTest {
 
         assertEquals(0.9, s.getIntensityFactor(), 0.001, "153 / 170, the LTHR in March");
         assertEquals(TssSource.HEART_RATE, s.getTssSource());
-        verify(sessionRepository).save(s);
+        verifySaved(s);
     }
 
     @BeforeEach
     void setUp() {
         ThresholdHistoryService history = new ThresholdHistoryService(historyRepository);
         analyticsService = spy(new AnalyticsService(sessionRepository, userRepository, history));
-        service = new SessionMetricsBackfillService(sessionRepository, userRepository, analyticsService, history);
+        service = new SessionMetricsBackfillService(sessionRepository, userRepository, analyticsService, history,
+                mongoTemplate);
     }
 
     private User userWithFtp(Integer ftp) {
@@ -86,21 +98,45 @@ class SessionMetricsBackfillServiceTest {
 
     private void givenUserAndCandidates(User user, CompletedSession... candidates) {
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
-        when(sessionRepository.findMetricsBackfillCandidatesByUserId(USER_ID))
+        when(sessionRepository.findMetricsBackfillInputsByUserId(USER_ID))
                 .thenReturn(List.of(candidates));
+    }
+
+    private void givenBulkWrites() {
+        when(mongoTemplate.bulkOps(BulkOperations.BulkMode.ORDERED, CompletedSession.class)).thenReturn(bulk);
+    }
+
+    /** The recomputed load of {@code s} was written with a single $set of its four load fields. */
+    private void verifySaved(CompletedSession s) {
+        ArgumentCaptor<Update> update = ArgumentCaptor.forClass(Update.class);
+        verify(bulk).updateOne(any(Query.class), update.capture());
+        verify(bulk).execute();
+        Document set = (Document) update.getValue().getUpdateObject().get("$set");
+        assertEquals(s.getTss(), set.get("tss"));
+        assertEquals(s.getIntensityFactor(), set.get("intensityFactor"));
+        assertEquals(s.getTssFromRpe(), set.get("tssFromRpe"));
+        assertEquals(s.getTssSource(), set.get("tssSource"));
+        assertEquals(4, set.size());
+        verify(sessionRepository, never()).save(any());
+    }
+
+    private void verifyNothingSaved() {
+        verify(mongoTemplate, never()).bulkOps(any(BulkOperations.BulkMode.class), any(Class.class));
+        verify(sessionRepository, never()).save(any());
     }
 
     @Test
     void nullTssSession_ftpNowSet_computesAndSaves() {
         CompletedSession s = cyclingSession(200);
         givenUserAndCandidates(userWithFtp(250), s);
+        givenBulkWrites();
 
         service.backfillMissingMetrics(USER_ID);
 
         assertEquals(0.8, s.getIntensityFactor(), 0.001);
         assertEquals(64.0, s.getTss(), 0.1);
         assertEquals(Boolean.FALSE, s.getTssFromRpe());
-        verify(sessionRepository).save(s);
+        verifySaved(s);
         verify(analyticsService).recomputeAndSaveUserLoad(USER_ID);
     }
 
@@ -112,13 +148,14 @@ class SessionMetricsBackfillServiceTest {
         s.setIntensityFactor(0.736);
         s.setTssFromRpe(true);
         givenUserAndCandidates(userWithFtp(250), s);
+        givenBulkWrites();
 
         service.backfillMissingMetrics(USER_ID);
 
         assertEquals(1.0, s.getIntensityFactor(), 0.001);
         assertEquals(100.0, s.getTss(), 0.1);
         assertEquals(Boolean.FALSE, s.getTssFromRpe());
-        verify(sessionRepository).save(s);
+        verifySaved(s);
     }
 
     @Test
@@ -129,7 +166,7 @@ class SessionMetricsBackfillServiceTest {
         service.backfillMissingMetrics(USER_ID);
 
         assertNull(s.getTss());
-        verify(sessionRepository, never()).save(any());
+        verifyNothingSaved();
         verify(analyticsService, never()).recomputeAndSaveUserLoad(any());
     }
 
@@ -145,7 +182,7 @@ class SessionMetricsBackfillServiceTest {
 
         service.backfillMissingMetrics(USER_ID);
 
-        verify(sessionRepository, never()).save(any());
+        verifyNothingSaved();
         verify(analyticsService, never()).recomputeAndSaveUserLoad(any());
     }
 
@@ -164,7 +201,7 @@ class SessionMetricsBackfillServiceTest {
         assertEquals(54.2, s.getTss(), 0.001);
         assertEquals(0.736, s.getIntensityFactor(), 0.001);
         assertEquals(Boolean.TRUE, s.getTssFromRpe());
-        verify(sessionRepository, never()).save(any());
+        verifyNothingSaved();
     }
 
     @Test
@@ -173,7 +210,7 @@ class SessionMetricsBackfillServiceTest {
 
         service.backfillMissingMetrics(USER_ID);
 
-        verify(sessionRepository, never()).findMetricsBackfillCandidatesByUserId(any());
+        verify(sessionRepository, never()).findMetricsBackfillInputsByUserId(any());
     }
 
     @Test

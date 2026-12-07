@@ -45,7 +45,7 @@ class AiAnalysisServiceTest {
 
     @Test
     void publish_asSessionOwner_persistsAnalysisWithProvenance() {
-        when(sessionRepository.findById("session-1")).thenReturn(Optional.of(sessionOwnedBy("athlete-1")));
+        when(sessionRepository.findOwnerById("session-1")).thenReturn(Optional.of(sessionOwnedBy("athlete-1")));
         when(repository.save(any(AiAnalysis.class))).thenAnswer(inv -> inv.getArgument(0));
 
         AiAnalysis result = service.publish("athlete-1", "session-1", "ok ride",
@@ -68,7 +68,7 @@ class AiAnalysisServiceTest {
 
     @Test
     void publish_asCoachOfAthlete_succeeds() {
-        when(sessionRepository.findById("session-1")).thenReturn(Optional.of(sessionOwnedBy("athlete-1")));
+        when(sessionRepository.findOwnerById("session-1")).thenReturn(Optional.of(sessionOwnedBy("athlete-1")));
         when(coachService.isCoachOfAthlete("coach-1", "athlete-1")).thenReturn(true);
         when(repository.save(any(AiAnalysis.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -82,7 +82,7 @@ class AiAnalysisServiceTest {
 
     @Test
     void publish_asUnrelatedUser_throwsForbidden() {
-        when(sessionRepository.findById("session-1")).thenReturn(Optional.of(sessionOwnedBy("athlete-1")));
+        when(sessionRepository.findOwnerById("session-1")).thenReturn(Optional.of(sessionOwnedBy("athlete-1")));
         when(coachService.isCoachOfAthlete("stranger", "athlete-1")).thenReturn(false);
 
         assertThrows(ForbiddenOperationException.class, () ->
@@ -92,7 +92,7 @@ class AiAnalysisServiceTest {
 
     @Test
     void publish_missingSession_throwsNotFound() {
-        when(sessionRepository.findById("ghost")).thenReturn(Optional.empty());
+        when(sessionRepository.findOwnerById("ghost")).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class, () ->
                 service.publish("athlete-1", "ghost", "s", "b", null, Provenance.mcp()));
@@ -119,7 +119,7 @@ class AiAnalysisServiceTest {
 
     @Test
     void listForSession_asOwner_returnsAnalyses() {
-        when(sessionRepository.findById("session-1")).thenReturn(Optional.of(sessionOwnedBy("athlete-1")));
+        when(sessionRepository.findOwnerById("session-1")).thenReturn(Optional.of(sessionOwnedBy("athlete-1")));
         AiAnalysis a = new AiAnalysis();
         when(repository.findBySessionIdOrderByCreatedAtDesc("session-1")).thenReturn(List.of(a));
 
@@ -129,7 +129,7 @@ class AiAnalysisServiceTest {
 
     @Test
     void listForSession_asUnrelated_throwsForbidden() {
-        when(sessionRepository.findById("session-1")).thenReturn(Optional.of(sessionOwnedBy("athlete-1")));
+        when(sessionRepository.findOwnerById("session-1")).thenReturn(Optional.of(sessionOwnedBy("athlete-1")));
         when(coachService.isCoachOfAthlete("stranger", "athlete-1")).thenReturn(false);
 
         assertThrows(ForbiddenOperationException.class, () ->

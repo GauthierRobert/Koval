@@ -59,7 +59,7 @@ public class TrainingEffectivenessService {
             throw new IllegalArgumentException("from must be before to (YYYY-MM-DD).");
         }
 
-        List<CompletedSession> sessions = sessionRepository.findByUserIdAndCompletedAtBetween(
+        List<CompletedSession> sessions = sessionRepository.findEffectivenessInputs(
                 athleteId, LocalDateTime.of(from, LocalTime.MIN), LocalDateTime.of(to, LocalTime.MAX));
 
         LocalDate split = from.plusDays((to.toEpochDay() - from.toEpochDay()) / 2);

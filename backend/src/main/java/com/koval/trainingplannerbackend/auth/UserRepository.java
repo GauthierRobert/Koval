@@ -6,6 +6,7 @@ import org.springframework.data.mongodb.repository.Update;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -61,4 +62,12 @@ public interface UserRepository extends MongoRepository<User, String> {
     @Query("{ '_id': ?0 }")
     @Update("{ '$set': { 'ctl': ?1, 'atl': ?2, 'tsb': ?3 } }")
     void updateLoadMetrics(String userId, double ctl, double atl, double tsb);
+
+    /** A user projected to {@code displayName}, for name lookups. Never save the result. */
+    @Query(fields = "{ 'displayName': 1 }")
+    Optional<User> findDisplayNameById(String id);
+
+    /** Users projected to {@code displayName}, for batch name lookups. Never save the results. */
+    @Query(fields = "{ 'displayName': 1 }")
+    List<User> findDisplayNamesByIdIn(Collection<String> ids);
 }
