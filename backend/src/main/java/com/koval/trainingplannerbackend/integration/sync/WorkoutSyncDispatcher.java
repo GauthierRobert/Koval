@@ -95,7 +95,8 @@ public class WorkoutSyncDispatcher {
     @Async
     public void onTrainingChanged(TrainingContentChangedEvent event) {
         LocalDate today = LocalDate.now();
-        for (ScheduledWorkout workout : scheduledWorkoutRepository.findByTrainingId(event.trainingId())) {
+        for (ScheduledWorkout workout : scheduledWorkoutRepository.findUpcomingPendingByTrainingId(event.trainingId(), today)) {
+            // Safety net: the query applies the same predicate.
             if (!isUpcomingPending(workout, today)) continue;
             boolean pushed = recordRepository.findByAthleteIdAndSourceTypeAndSourceId(workout.getAthleteId(),
                             WorkoutSyncSourceType.SCHEDULED_WORKOUT, workout.getId()).stream()

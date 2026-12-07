@@ -29,6 +29,15 @@ public interface ScheduledWorkoutRepository extends MongoRepository<ScheduledWor
 
     List<ScheduledWorkout> findByTrainingId(String trainingId);
 
+    /**
+     * Workouts of a training scheduled on or after {@code from} and still pending (status PENDING
+     * or not set): the upcoming ones a training edit must refresh.
+     */
+    @Query("{ 'trainingId': ?0, 'scheduledDate': { $gte: ?1 }, $or: [ { 'status': null }, { 'status': 'PENDING' } ] }")
+    List<ScheduledWorkout> findUpcomingPendingByTrainingId(String trainingId, LocalDate from);
+
+    List<ScheduledWorkout> findByTrainingIdAndAthleteId(String trainingId, String athleteId);
+
     List<ScheduledWorkout> findByAthleteIdAndScheduledDate(String athleteId, LocalDate date);
 
     List<ScheduledWorkout> findByPlanId(String planId);

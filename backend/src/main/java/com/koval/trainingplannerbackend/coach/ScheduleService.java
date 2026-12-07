@@ -102,8 +102,8 @@ public class ScheduleService {
                 .orElseThrow(() -> new ResourceNotFoundException("Scheduled workout", scheduledWorkoutId));
 
         if (workout.getSessionId() != null) {
-            boolean isSynthetic = completedSessionRepository.findById(workout.getSessionId())
-                    .map(CompletedSession::getSyntheticCompletion).orElse(false);
+            // A missing session or a null flag reads as not synthetic, as before.
+            boolean isSynthetic = completedSessionRepository.existsByIdAndSyntheticCompletionTrue(workout.getSessionId());
             if (!isSynthetic) {
                 // The workout was just loaded (full document): complete it without reloading.
                 return scheduledWorkoutService.markCompleted(workout,

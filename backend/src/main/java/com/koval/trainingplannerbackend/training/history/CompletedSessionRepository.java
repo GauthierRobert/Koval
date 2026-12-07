@@ -107,6 +107,9 @@ public interface CompletedSessionRepository extends MongoRepository<CompletedSes
 
     boolean existsByStravaActivityId(String stravaActivityId);
 
+    /** Whether the session exists and was created from planned data ({@code syntheticCompletion} true). */
+    boolean existsByIdAndSyntheticCompletionTrue(String id);
+
     /** Per-user dedupe for Strava imports (served by the userId index + the unique stravaActivityId index). */
     boolean existsByUserIdAndStravaActivityId(String userId, String stravaActivityId);
 
