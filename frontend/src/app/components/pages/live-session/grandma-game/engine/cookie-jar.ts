@@ -1,3 +1,4 @@
+import type { UiIconName } from '../../../../shared/icon/ui-icon.shapes';
 /**
  * Cookies kept across rides (localStorage) and the outfits they unlock for grandma.
  * Grandma wears everything unlocked; storage failures are ignored (private mode).
@@ -9,13 +10,13 @@ export interface Outfit {
   id: OutfitId;
   /** Lifetime cookies needed. */
   cookies: number;
-  icon: string;
+  icon: UiIconName;
 }
 
 export const OUTFITS: readonly Outfit[] = [
-  { id: 'flowerHelmet', cookies: 40, icon: '🌼' },
-  { id: 'leopardCardigan', cookies: 120, icon: '🐆' },
-  { id: 'goldenBike', cookies: 250, icon: '🏆' },
+  { id: 'flowerHelmet', cookies: 40, icon: 'sparkles' },
+  { id: 'leopardCardigan', cookies: 120, icon: 'star' },
+  { id: 'goldenBike', cookies: 250, icon: 'trophy' },
 ];
 
 /** Cookies won by catching grandma in an attack. */

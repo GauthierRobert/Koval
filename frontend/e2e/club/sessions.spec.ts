@@ -43,7 +43,7 @@ test.describe('Club - Sessions', () => {
 
     // Fill form
     await clubDetailPage.getSessionFormTitle().fill('E2E Session');
-    await clubDetailPage.getSessionFormDayOfWeek().selectOption('TUESDAY');
+    await clubDetailPage.getSessionFormDayOfWeek().getByTestId('form-day-of-week-TUESDAY').click();
     await clubDetailPage.getSessionFormTimeOfDay().fill('09:00');
 
     // Submit

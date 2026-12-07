@@ -42,10 +42,9 @@
   cursor: pointer;
 }
 
-.swatch {
-  width: 6px;
-  height: 34px;
-  border-radius: 3px;
+.pic {
+  width: 44px;
+  height: 26px;
   flex: none;
 }
 
@@ -114,7 +113,7 @@
 @media (max-width: 480px) {
   .name {
     min-width: 0;
-    flex-basis: calc(100% - 6px - var(--space-md));
+    flex-basis: calc(100% - 44px - var(--space-md));
   }
 
   .row.nested {

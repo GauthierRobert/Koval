@@ -71,6 +71,10 @@
   margin: 0;
 }
 
+.empty-state .btn-ghost-neutral {
+  margin-top: var(--space-md);
+}
+
 .empty-icon {
   color: var(--text-dim);
 }

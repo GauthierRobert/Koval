@@ -7,12 +7,13 @@ import {
   Output,
   SimpleChanges,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ClubGroup, ClubMember } from '../../../../../../../services/club.service';
 import { SessionWhatSectionComponent } from '../session-form-sections/session-what-section.component';
 import { SessionWhereSectionComponent } from '../session-form-sections/session-where-section.component';
 import { SessionWhoSectionComponent } from '../session-form-sections/session-who-section.component';
+import { SessionWhenSectionComponent } from '../session-form-sections/session-when-section.component';
+import { SessionSummaryComponent } from '../session-form-sections/session-summary.component';
 import { SessionFormPayload } from '../session-form-mapper';
 import { ModalShellComponent } from '../../../../../../shared/modal-shell/modal-shell.component';
 
@@ -25,12 +26,13 @@ export interface RecurringTemplateCreateEvent {
   selector: 'app-create-recurring-template-modal',
   standalone: true,
   imports: [
-    FormsModule,
     TranslatePipe,
     ModalShellComponent,
     SessionWhatSectionComponent,
     SessionWhereSectionComponent,
     SessionWhoSectionComponent,
+    SessionWhenSectionComponent,
+    SessionSummaryComponent,
   ],
   templateUrl: './create-recurring-template-modal.component.html',
   styleUrl: '../session-form.css',
@@ -79,12 +81,16 @@ export class CreateRecurringTemplateModalComponent implements OnChanges {
   }
 
   get isFormValid(): boolean {
-    return (
-      !!this.form['title'] &&
-      !!this.form['sport'] &&
-      !!this.form['dayOfWeek'] &&
-      !!this.form['timeOfDay']
-    );
+    return !this.missingHintKey;
+  }
+
+  /** What still has to be filled in before the template can be created. */
+  get missingHintKey(): string | null {
+    if (!this.form['title']) return 'CLUB_SESSIONS.HINT_TITLE_REQUIRED';
+    if (!this.form['sport']) return 'CLUB_SESSIONS.HINT_SPORT_REQUIRED';
+    if (!this.form['dayOfWeek']) return 'CLUB_SESSIONS.HINT_DAY_REQUIRED';
+    if (!this.form['timeOfDay']) return 'CLUB_SESSIONS.HINT_TIME_REQUIRED';
+    return null;
   }
 
   close(): void {

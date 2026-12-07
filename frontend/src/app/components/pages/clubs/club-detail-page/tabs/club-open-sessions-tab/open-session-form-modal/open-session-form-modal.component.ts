@@ -6,7 +6,6 @@ import {
   OnInit,
   Output,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ClubTrainingSession, CreateSessionData } from '../../../../../../../services/club.service';
 import { ModalShellComponent } from '../../../../../../shared/modal-shell/modal-shell.component';
@@ -14,6 +13,8 @@ import { SessionFormPayload } from '../../club-sessions-tab/session-form-mapper'
 import { SessionWhatSectionComponent } from '../../club-sessions-tab/session-form-sections/session-what-section.component';
 import { SessionWhereSectionComponent } from '../../club-sessions-tab/session-form-sections/session-where-section.component';
 import { SessionWhoSectionComponent } from '../../club-sessions-tab/session-form-sections/session-who-section.component';
+import { SessionWhenSectionComponent } from '../../club-sessions-tab/session-form-sections/session-when-section.component';
+import { SessionSummaryComponent } from '../../club-sessions-tab/session-form-sections/session-summary.component';
 
 export interface OpenSessionSaveEvent {
   data: CreateSessionData;
@@ -25,12 +26,13 @@ export interface OpenSessionSaveEvent {
   selector: 'app-open-session-form-modal',
   standalone: true,
   imports: [
-    FormsModule,
     TranslatePipe,
     ModalShellComponent,
     SessionWhatSectionComponent,
     SessionWhereSectionComponent,
     SessionWhoSectionComponent,
+    SessionWhenSectionComponent,
+    SessionSummaryComponent,
   ],
   templateUrl: './open-session-form-modal.component.html',
   styleUrl: '../../club-sessions-tab/session-form.css',

@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  inject,
+  OnInit,
+} from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -7,11 +15,16 @@ import { VolumeChartComponent } from '../../../shared/volume-chart/volume-chart.
 import { VolumeMetricToggleComponent } from '../../../shared/volume-chart/volume-metric-toggle.component';
 import { VolumeMetric } from '../../../shared/volume-chart/volume-chart.utils';
 import { toDateKey } from '../../../../utils/date.utils';
-import { formatPeriodLabel } from './period-label';
-import { IntensityDistributionComponent } from './intensity-distribution/intensity-distribution.component';
+import { formatPeriodLabel } from '../../analytics/volume-page/period-label';
+import { IconComponent } from '../../../shared/icon/icon.component';
+import { IntensityDistributionComponent } from '../../analytics/volume-page/intensity-distribution/intensity-distribution.component';
 
+/**
+ * Volume and intensity section of the Form page (formerly its own page, /analytics/volume):
+ * hours, TSS and distance per week or month, and the three-zone intensity split.
+ */
 @Component({
-  selector: 'app-volume-page',
+  selector: 'app-training-volume',
   standalone: true,
   imports: [
     CommonModule,
@@ -20,12 +33,13 @@ import { IntensityDistributionComponent } from './intensity-distribution/intensi
     VolumeChartComponent,
     VolumeMetricToggleComponent,
     IntensityDistributionComponent,
+    IconComponent,
   ],
-  templateUrl: './volume-page.component.html',
-  styleUrl: './volume-page.component.css',
+  templateUrl: './training-volume.component.html',
+  styleUrl: './training-volume.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class VolumePageComponent implements OnInit {
+export class TrainingVolumeComponent implements OnInit {
   private analyticsService = inject(AnalyticsService);
   private translate = inject(TranslateService);
 
@@ -37,6 +51,14 @@ export class VolumePageComponent implements OnInit {
   volumeGroupBy: 'week' | 'month' = 'week';
   volumeMetric: VolumeMetric = 'time';
   readonly skeletonRows = [0, 1, 2, 3, 4, 5];
+
+  constructor() {
+    // Links to the old volume page land on /pmc#volume: bring the section into view.
+    const host = inject(ElementRef<HTMLElement>);
+    if (inject(ActivatedRoute).snapshot.fragment === 'volume') {
+      afterNextRender(() => host.nativeElement.scrollIntoView({ block: 'start' }));
+    }
+  }
 
   ngOnInit(): void {
     const to = new Date();

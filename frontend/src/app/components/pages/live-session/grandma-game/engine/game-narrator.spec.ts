@@ -40,10 +40,11 @@ describe('GameNarrator', () => {
   it('lets events override quotes and shows a toast that expires', () => {
     const n = new GameNarrator();
     n.eventStarted({ id: 1, kind: 'iceCream', startedAt: 10, endsAt: 24 }, 10);
-    expect(n.quoteKey).toBe('GRANDMA_GAME.EVENT_QUOTE_ICE_CREAM');
+    const line = n.quoteKey;
+    expect(quoteKeys('EVENT_ICE_CREAM')).toContain(line);
     expect(n.toast?.titleKey).toBe('GRANDMA_GAME.EVENT_ICE_CREAM');
     n.update(12, 'waiting');
-    expect(n.quoteKey).toBe('GRANDMA_GAME.EVENT_QUOTE_ICE_CREAM');
+    expect(n.quoteKey).toBe(line);
     n.update(20, 'waiting');
     expect(n.toast).toBeNull();
     expect(quoteKeys('WAITING')).toContain(n.quoteKey);
@@ -52,7 +53,7 @@ describe('GameNarrator', () => {
   it('celebrates riding side by side again', () => {
     const n = new GameNarrator();
     n.regrouped(30);
-    expect(n.quoteKey).toBe('GRANDMA_GAME.QUOTE_REGROUP');
+    expect(quoteKeys('REGROUP')).toContain(n.quoteKey);
     expect(n.toast?.titleKey).toBe('GRANDMA_GAME.TOAST_REGROUPED');
   });
 });

@@ -1,13 +1,14 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
+import { IconComponent } from '../../../../../shared/icon/icon.component';
 import { ProfileGeometry } from '../map-geometry';
 
 /** Route elevation profile with live positions, gradient and distance to the summit. */
 @Component({
   selector: 'app-elevation-profile',
   standalone: true,
-  imports: [DecimalPipe, TranslatePipe],
+  imports: [DecimalPipe, TranslatePipe, IconComponent],
   templateUrl: './elevation-profile.component.html',
   styleUrl: './elevation-profile.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

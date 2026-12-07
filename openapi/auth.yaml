@@ -433,6 +433,10 @@ paths:
     post:
       operationId: completeOnboarding
       summary: Complete user onboarding
+      description: >-
+        Sets the role and first thresholds. An ATHLETE must end up with ftp,
+        functionalThresholdPace and criticalSwimSpeed set (sent here or already stored),
+        otherwise 400 ONBOARDING_THRESHOLDS_REQUIRED. Coaches may omit them.
       requestBody:
         required: true
         content:
@@ -446,6 +450,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/UserProfile"
+        "400":
+          description: An athlete is missing a threshold, or a value is not positive
 
 components:
   securitySchemes:
@@ -618,5 +624,7 @@ components:
           type: integer
         functionalThresholdPace:
           type: integer
+          description: Threshold run pace in sec/km. Required for athletes.
         criticalSwimSpeed:
           type: integer
+          description: CSS in sec/100m. Required for athletes.

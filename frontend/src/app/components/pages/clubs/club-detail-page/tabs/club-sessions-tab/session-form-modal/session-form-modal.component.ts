@@ -7,7 +7,6 @@ import {
   Output,
   SimpleChanges,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import {
   ClubGroup,
@@ -17,6 +16,8 @@ import {
 import { SessionWhatSectionComponent } from '../session-form-sections/session-what-section.component';
 import { SessionWhereSectionComponent } from '../session-form-sections/session-where-section.component';
 import { SessionWhoSectionComponent } from '../session-form-sections/session-who-section.component';
+import { SessionWhenSectionComponent } from '../session-form-sections/session-when-section.component';
+import { SessionSummaryComponent } from '../session-form-sections/session-summary.component';
 import { SessionFormPayload } from '../session-form-mapper';
 import { ModalShellComponent } from '../../../../../../shared/modal-shell/modal-shell.component';
 
@@ -31,12 +32,13 @@ export interface SessionFormSaveEvent {
   selector: 'app-session-form-modal',
   standalone: true,
   imports: [
-    FormsModule,
     TranslatePipe,
     ModalShellComponent,
     SessionWhatSectionComponent,
     SessionWhereSectionComponent,
     SessionWhoSectionComponent,
+    SessionWhenSectionComponent,
+    SessionSummaryComponent,
   ],
   templateUrl: './session-form-modal.component.html',
   styleUrl: '../session-form.css',
@@ -105,7 +107,18 @@ export class SessionFormModalComponent implements OnChanges {
   }
 
   get isFormValid(): boolean {
-    return !!this.form['title'] && !!this.form['sport'];
+    return !this.missingHintKey;
+  }
+
+  /** What still has to be filled in before the session can be saved. */
+  get missingHintKey(): string | null {
+    if (!this.form['title']) return 'CLUB_SESSIONS.HINT_TITLE_REQUIRED';
+    if (!this.form['sport']) return 'CLUB_SESSIONS.HINT_SPORT_REQUIRED';
+    // A dated session (and a series, whose day and time come from it) keeps a date.
+    if (this.editingSession?.scheduledAt && !this.form['scheduledAt']) {
+      return 'CLUB_SESSIONS.HINT_DATE_REQUIRED';
+    }
+    return null;
   }
 
   close(): void {

@@ -3,18 +3,22 @@ import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ClubGroup, ClubMember } from '../../../../../../../services/club.service';
 import { SessionFormPayload } from '../session-form-mapper';
+import { IconComponent } from '../../../../../../shared/icon/icon.component';
 
 /** "Who can join" block: group, capacity, responsible coach, open-to-all delay. */
 @Component({
   selector: 'app-session-who-section',
   standalone: true,
-  imports: [FormsModule, TranslatePipe],
+  imports: [FormsModule, TranslatePipe, IconComponent],
   styleUrl: '../session-form.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <fieldset class="sf-section">
-      <legend class="sf-section__title">
-        {{ 'CLUB_SESSIONS.FORM_SECTION_WHO' | translate }}
+      <legend class="sf-head">
+        <span class="sf-head__icon" aria-hidden="true">
+          <svg appIcon="users" width="16" height="16" stroke-width="2"></svg>
+        </span>
+        <span class="sf-head__title">{{ 'CLUB_SESSIONS.FORM_SECTION_WHO' | translate }}</span>
       </legend>
       <div class="modal-form">
         @if (clubGroups.length > 0) {
@@ -68,7 +72,7 @@ import { SessionFormPayload } from '../session-form-mapper';
           </span>
         </label>
         @if (form['openToAll']) {
-          <div class="modal-form">
+          <div class="modal-form sf-nested">
             <label class="modal-field">
               <span class="modal-label">{{
                 'CLUB_SESSIONS.FORM_LABEL_OPEN_TO_ALL_DELAY' | translate

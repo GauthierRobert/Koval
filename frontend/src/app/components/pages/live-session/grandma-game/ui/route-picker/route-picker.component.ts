@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
+import { IconComponent } from '../../../../../shared/icon/icon.component';
 import { MapId } from '../../maps/map-types';
 import { RouteSummary } from '../map-geometry';
 
@@ -15,23 +16,18 @@ export interface RouteCard {
 
 const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
 
-/** Choose one of the hardcoded routes before riding. */
+/** Route cards (painted poster, length, climbing) to choose where to ride. */
 @Component({
   selector: 'app-route-picker',
   standalone: true,
-  imports: [DecimalPipe, TranslatePipe],
+  imports: [DecimalPipe, TranslatePipe, IconComponent],
   templateUrl: './route-picker.component.html',
   styleUrl: './route-picker.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RoutePickerComponent {
   @Input() selectedId: MapId = 'polder';
-  @Input() canCancel = false;
-  /** Lifetime cookies won with grandma. */
-  @Input() jarTotal = 0;
   @Output() selectedIdChange = new EventEmitter<MapId>();
-  @Output() ride = new EventEmitter<MapId>();
-  @Output() back = new EventEmitter<void>();
 
   readonly difficultyDots = [1, 2, 3];
   cards: RouteCard[] = [];

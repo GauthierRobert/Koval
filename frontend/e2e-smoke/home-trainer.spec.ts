@@ -82,7 +82,7 @@ test.describe('home trainer (virtual FTMS trainer over Web Bluetooth)', () => {
       .toBe(true);
 
     await expect(page.locator('.total-progress')).toContainText('0:05', { timeout: 10_000 });
-    await page.getByRole('button', { name: 'Stop workout' }).click();
+    await page.getByRole('button', { name: 'End ride' }).click();
     const save = page.waitForRequest(
       (r) => r.method() === 'POST' && /\/api\/sessions$/.test(r.url()),
     );

@@ -1,24 +1,29 @@
 <div class="game-viewport" [class.lite-ui]="view.activeQuality === 'low'">
   @switch (phase) {
-    @case ('picking') {
-      <app-route-picker
-        [routes]="routes"
-        [selectedId]="prefs.mapId"
-        (selectedIdChange)="selectRoute($event)"
-        (ride)="startRide($event)"
-        [canCancel]="true"
-        [jarTotal]="jarTotal"
-        (back)="closeGame()"
-      />
-    }
     @case ('loading') {
       <div class="loading" role="status">
-        <div class="loading-emoji" aria-hidden="true">{{ map.flag }} 👵🚲</div>
+        <svg class="loading-mark" appIcon="bike" width="40" height="40" aria-hidden="true"></svg>
         <p>{{ 'GRANDMA_GAME.LOADING' | translate: { route: (map.nameKey | translate) } }}</p>
       </div>
     }
     @case ('racing') {
       <div #stage class="stage" [class.hidden]="!view.show3d"></div>
+
+      @if (view.loading !== null) {
+        <div class="loading loading-over" role="status">
+          <svg class="loading-mark" appIcon="bike" width="40" height="40" aria-hidden="true"></svg>
+          <p>{{ 'GRANDMA_GAME.LOADING' | translate: { route: (map.nameKey | translate) } }}</p>
+          <div
+            class="loading-bar"
+            role="progressbar"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            [attr.aria-valuenow]="view.loading * 100 | number: '1.0-0'"
+          >
+            <span [style.transform]="'scaleX(' + view.loading + ')'"></span>
+          </div>
+        </div>
+      }
 
       @if (!view.show3d && miniMap && hud) {
         <app-map-mode
@@ -47,8 +52,11 @@
           <div #bubble class="speech-bubble" aria-live="polite">
             {{ narrator.quoteKey | translate }}
           </div>
-          @if (miniMap) {
-            <div class="minimap-card">
+        }
+
+        <div class="side-stack">
+          @if (view.show3d && miniMap) {
+            <div class="hud-card minimap-card">
               <app-mini-map
                 [geometry]="miniMap"
                 [rider]="riderPoint"
@@ -57,22 +65,9 @@
               />
             </div>
           }
-        }
-
-        <div class="bottom-dock">
-          @if (immersive) {
-            <app-workout-strip
-              [blockLabel]="blockLabel"
-              [blockRemainingSeconds]="blockRemainingSeconds"
-              [nextBlockLabel]="nextBlockLabel"
-              [heartRate]="heartRate"
-              [cadence]="cadence"
-              [paused]="paused"
-            />
-          }
           @if (profile) {
             <app-elevation-profile
-              class="profile-card"
+              class="hud-card profile-card"
               [geometry]="profile"
               [riderDist]="hud.riderDist"
               [grandmaDist]="hud.grandmaDist"
@@ -84,28 +79,34 @@
           }
         </div>
 
-        @if (paused) {
+        @if (paused && started) {
           <div class="paused-veil">
-            <span class="paused-pill">⏸ {{ 'GRANDMA_GAME.PAUSED' | translate }}</span>
+            <span class="paused-pill">
+              <svg appIcon="pause" width="20" height="20" aria-hidden="true"></svg>
+              {{ 'GRANDMA_GAME.PAUSED' | translate }}
+            </span>
           </div>
         }
       }
 
-      <app-game-menu
-        class="menu-dock"
-        [camera]="prefs.camera"
-        [muted]="prefs.muted"
-        [quality]="prefs.quality"
-        [activeQuality]="view.activeQuality"
-        [immersive]="immersive"
-        [show3d]="view.show3d"
-        (cycleCamera)="cycleCamera()"
-        (toggleSound)="toggleSound()"
-        (qualityChange)="setQuality($event)"
-        (changeRoute)="openPicker()"
-        (toggleImmersive)="toggleImmersive()"
-        (closeGame)="closeGame()"
-      />
+      <div class="bottom-dock">
+        <div class="dock-main"><ng-content select="[gameDock]" /></div>
+        <app-game-menu
+          class="menu-dock"
+          [camera]="prefs.camera"
+          [muted]="prefs.muted"
+          [quality]="prefs.quality"
+          [activeQuality]="view.activeQuality"
+          [fullscreen]="browserFullscreen"
+          [show3d]="view.show3d"
+          (cycleCamera)="cycleCamera()"
+          (toggleSound)="toggleSound()"
+          (qualityChange)="setQuality($event)"
+          (toggleFullscreen)="toggleFullscreen()"
+        >
+          <ng-content select="[gameActions]" />
+        </app-game-menu>
+      </div>
     }
   }
 </div>

@@ -1,194 +1,125 @@
-<div class="onboarding-overlay">
-  <div class="onboarding-card glass">
-    <div class="onboarding-header">
-      <img class="logo-mark" src="/assets/logo.svg" alt="" width="48" height="48" />
-      <h1>
-        {{ 'ONBOARDING.WELCOME_LEAD' | translate }} <span class="accent">Koval Training</span>
-      </h1>
-      <p class="subtitle">{{ 'ONBOARDING.SUBTITLE' | translate }}</p>
+<div class="onboarding">
+  <form class="ob-card" novalidate (submit)="$event.preventDefault(); next()">
+    <header class="ob-header">
+      <div class="ob-brand">
+        <img src="/assets/logo.svg" alt="" width="28" height="28" />
+        <span>Koval Training</span>
+      </div>
+      <span class="ob-count">
+        {{ 'ONBOARDING.STEP_OF' | translate: { current: stepIndex() + 1, total: steps.length } }}
+      </span>
+    </header>
+
+    <div
+      class="ob-progress"
+      role="progressbar"
+      [attr.aria-valuenow]="stepIndex() + 1"
+      aria-valuemin="1"
+      [attr.aria-valuemax]="steps.length"
+      [attr.aria-label]="'ONBOARDING.PROGRESS_ARIA' | translate"
+    >
+      @for (s of steps; track s; let i = $index) {
+        <span
+          class="ob-seg"
+          [class.done]="i < stepIndex()"
+          [class.current]="i === stepIndex()"
+        ></span>
+      }
     </div>
 
-    <form class="onboarding-form" (ngSubmit)="submit()">
-      <!-- Role -->
-      <div class="field-group">
-        <label class="field-label"
-          >{{ 'ONBOARDING.ROLE_LABEL' | translate }} <span class="required">*</span></label
-        >
-        <div class="role-toggle">
-          <button
-            type="button"
-            class="role-btn"
-            [class.active]="role === 'ATHLETE'"
-            (click)="role = 'ATHLETE'"
-          >
-            <svg appIcon="user" width="18" height="18" stroke-width="2" aria-hidden="true"></svg>
-            {{ 'ONBOARDING.ROLE_BTN_ATHLETE' | translate }}
-          </button>
-          <button
-            type="button"
-            class="role-btn"
-            [class.active]="role === 'COACH'"
-            (click)="role = 'COACH'"
-          >
-            <svg appIcon="users" width="18" height="18" stroke-width="2" aria-hidden="true"></svg>
-            {{ 'ONBOARDING.ROLE_BTN_COACH' | translate }}
-          </button>
-        </div>
-      </div>
-
-      <div class="section-divider">
-        {{ 'ONBOARDING.SECTION_PHYSICAL_PROFILE' | translate }}
-        <span class="optional-group">{{
-          'ONBOARDING.SECTION_PHYSICAL_PROFILE_NOTE' | translate
-        }}</span>
-      </div>
-
-      <!-- Weight + FTP row -->
-      <div class="field-row-2">
-        <div class="field-group">
-          <label class="field-label"
-            >{{ 'ONBOARDING.FIELD_BODY_WEIGHT_LABEL' | translate }}
-            <span class="optional">{{
-              'ONBOARDING.FIELD_BODY_WEIGHT_OPTIONAL' | translate
-            }}</span></label
-          >
-          <div class="input-row">
-            <input
-              type="number"
-              class="field-input"
-              [(ngModel)]="weightKg"
-              name="weight"
-              min="30"
-              max="200"
-              placeholder="—"
-            />
-            <span class="field-unit">{{ 'ONBOARDING.FIELD_BODY_WEIGHT_UNIT' | translate }}</span>
+    <div class="ob-body">
+      @switch (step()) {
+        @case ('role') {
+          <div class="ob-step">
+            <p class="ob-eyebrow">{{ 'ONBOARDING.WELCOME' | translate }}</p>
+            <h1 #stepTitle class="ob-title" tabindex="-1">
+              {{ 'ONBOARDING.ROLE_STEP_TITLE' | translate }}
+            </h1>
+            <p class="ob-subtitle">{{ 'ONBOARDING.ROLE_STEP_SUBTITLE' | translate }}</p>
+            <app-role-step [role]="role()" (roleChange)="setRole($event)" />
           </div>
-          <span class="field-hint">{{ 'ONBOARDING.FIELD_BODY_WEIGHT_HINT' | translate }}</span>
-        </div>
-
-        <div class="field-group">
-          <label class="field-label"
-            >{{ 'ONBOARDING.FIELD_FTP_LABEL' | translate }}
-            <span class="optional">{{ 'ONBOARDING.FIELD_FTP_OPTIONAL' | translate }}</span></label
-          >
-          <div class="input-row">
-            <input
-              type="number"
-              class="field-input"
-              [(ngModel)]="ftp"
-              name="ftp"
-              min="50"
-              max="600"
-              placeholder="—"
+        }
+        @case ('finish') {
+          <div class="ob-step">
+            <h1 #stepTitle class="ob-title" tabindex="-1">
+              {{ 'ONBOARDING.FINISH_TITLE' | translate }}
+            </h1>
+            <p class="ob-subtitle">{{ 'ONBOARDING.FINISH_SUBTITLE' | translate }}</p>
+            <app-finish-step
+              [values]="values()"
+              [weightKg]="weightKg()"
+              [cguAccepted]="cguAccepted()"
+              [showErrors]="attempted()"
+              (weightChange)="weightKg.set($event)"
+              (cguChange)="cguAccepted.set($event)"
+              (edit)="editThreshold($event)"
             />
-            <span class="field-unit">{{ 'ONBOARDING.FIELD_FTP_UNIT' | translate }}</span>
           </div>
-          <span class="field-hint">{{ 'ONBOARDING.FIELD_FTP_HINT' | translate }}</span>
-        </div>
-      </div>
-
-      <!-- Threshold Run Pace -->
-      <div class="field-group">
-        <label class="field-label"
-          >{{ 'ONBOARDING.FIELD_THRESHOLD_PACE_LABEL' | translate }}
-          <span class="optional">{{
-            'ONBOARDING.FIELD_THRESHOLD_PACE_OPTIONAL' | translate
-          }}</span></label
-        >
-        <div class="pace-row">
-          <input
-            type="number"
-            class="pace-input"
-            [(ngModel)]="thresholdPaceMinutes"
-            name="tpMin"
-            min="2"
-            max="15"
-            placeholder="—"
-          />
-          <span class="pace-sep">:</span>
-          <input
-            type="number"
-            class="pace-input pace-sec"
-            [(ngModel)]="thresholdPaceSeconds"
-            name="tpSec"
-            min="0"
-            max="59"
-            placeholder="00"
-          />
-          <span class="field-unit">{{ 'ONBOARDING.FIELD_THRESHOLD_PACE_UNIT' | translate }}</span>
-        </div>
-        <span class="field-hint">{{ 'ONBOARDING.FIELD_THRESHOLD_PACE_HINT' | translate }}</span>
-      </div>
-
-      <!-- CSS -->
-      <div class="field-group">
-        <label class="field-label"
-          >{{ 'ONBOARDING.FIELD_CSS_LABEL' | translate }}
-          <span class="optional">{{ 'ONBOARDING.FIELD_CSS_OPTIONAL' | translate }}</span></label
-        >
-        <div class="pace-row">
-          <input
-            type="number"
-            class="pace-input"
-            [(ngModel)]="cssMinutes"
-            name="cssMin"
-            min="1"
-            max="5"
-            placeholder="—"
-          />
-          <span class="pace-sep">:</span>
-          <input
-            type="number"
-            class="pace-input pace-sec"
-            [(ngModel)]="cssSeconds"
-            name="cssSec"
-            min="0"
-            max="59"
-            placeholder="00"
-          />
-          <span class="field-unit">{{ 'ONBOARDING.FIELD_CSS_UNIT' | translate }}</span>
-        </div>
-        <span class="field-hint">{{ 'ONBOARDING.FIELD_CSS_HINT' | translate }}</span>
-      </div>
-
-      <div class="unset-note">
-        <svg
-          appIcon="alert-circle"
-          width="14"
-          height="14"
-          stroke-width="2"
-          aria-hidden="true"
-        ></svg>
-        {{ 'ONBOARDING.UNSET_NOTE' | translate }}
-      </div>
-
-      <div class="field-group cgu-section">
-        <label class="cgu-checkbox">
-          <input type="checkbox" [(ngModel)]="cguAccepted" name="cgu" />
-          <span
-            >{{ 'ONBOARDING.CGU_ACCEPT_PREFIX' | translate }}
-            <a [href]="cguUrl" target="_blank" class="cgu-link">{{
-              'ONBOARDING.CGU_LINK_TEXT' | translate
-            }}</a>
-          </span>
-          <span class="required">*</span>
-        </label>
-      </div>
-
-      @if (error) {
-        <div class="error-msg">{{ error }}</div>
+        }
+        @default {
+          @if (spec(); as s) {
+            <div class="ob-step">
+              <p class="ob-eyebrow">
+                {{ 'ONBOARDING.THRESHOLDS_EYEBROW' | translate }}
+                @if (!isCoach()) {
+                  · <span class="ob-required">{{ 'ONBOARDING.REQUIRED' | translate }}</span>
+                }
+              </p>
+              <h1 #stepTitle class="ob-title" tabindex="-1">{{ s.i18n + '.TITLE' | translate }}</h1>
+              @if (isCoach()) {
+                <p class="ob-subtitle">{{ 'ONBOARDING.COACH_THRESHOLD_NOTE' | translate }}</p>
+              }
+              <app-threshold-step
+                [spec]="s"
+                [value]="currentValue()"
+                [optional]="isCoach()"
+                [showErrors]="attempted()"
+                (valueChange)="setValue($event)"
+              />
+            </div>
+          }
+        }
       }
+    </div>
 
-      <button type="submit" class="submit-btn" [disabled]="saving || !cguAccepted">
-        {{
-          saving
-            ? ('ONBOARDING.BTN_SAVING' | translate)
-            : ('ONBOARDING.BTN_GET_STARTED' | translate)
-        }}
+    @if (error()) {
+      <p class="ob-error" role="alert">{{ error() }}</p>
+    }
+
+    <footer class="ob-footer">
+      @if (stepIndex() > 0) {
+        <button type="button" class="btn-ghost ob-back" [disabled]="saving()" (click)="back()">
+          <svg
+            appIcon="arrow-left"
+            width="16"
+            height="16"
+            stroke-width="2"
+            aria-hidden="true"
+          ></svg>
+          {{ 'ONBOARDING.BTN_BACK' | translate }}
+        </button>
+      }
+      <button
+        type="submit"
+        class="btn-primary ob-next"
+        [class.blocked]="!canContinue()"
+        [disabled]="saving()"
+        [attr.aria-disabled]="!canContinue()"
+      >
+        @if (saving()) {
+          <span class="btn-spinner" aria-hidden="true"></span>
+          {{ 'ONBOARDING.BTN_SAVING' | translate }}
+        } @else {
+          {{ primaryLabel() | translate }}
+          <svg
+            appIcon="arrow-right"
+            width="16"
+            height="16"
+            stroke-width="2"
+            aria-hidden="true"
+          ></svg>
+        }
       </button>
-
-      <p class="skip-note">{{ 'ONBOARDING.SKIP_NOTE' | translate }}</p>
-    </form>
-  </div>
+    </footer>
+  </form>
 </div>

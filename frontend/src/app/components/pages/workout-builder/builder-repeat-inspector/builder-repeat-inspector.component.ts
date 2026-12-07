@@ -1,11 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  EventEmitter,
-  inject,
-  Input,
-  Output,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, Input } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { BehaviorSubject, combineLatest, map } from 'rxjs';
@@ -14,15 +7,13 @@ import { BuilderStateService } from '../builder-state.service';
 import { BuilderUnitsService } from '../builder-units.service';
 import { formatClock, parseClock, roundSeconds } from '../model/builder-metrics';
 
-import { IconComponent } from '../../../shared/icon/icon.component';
-
 type RestMode = 'NONE' | 'ACTIVE' | 'PASSIVE';
 
 /** Edits a repeat: rounds, optional rest between rounds, and its name. */
 @Component({
   selector: 'app-builder-repeat-inspector',
   standalone: true,
-  imports: [IconComponent, AsyncPipe, TranslatePipe],
+  imports: [AsyncPipe, TranslatePipe],
   templateUrl: './builder-repeat-inspector.component.html',
   styleUrl: '../builder-inspector/builder-inspector.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,7 +26,6 @@ export class BuilderRepeatInspectorComponent {
   @Input({ required: true }) set index(value: number) {
     this.index$.next(value);
   }
-  @Output() closed = new EventEmitter<void>();
 
   readonly restModes: RestMode[] = ['NONE', 'ACTIVE', 'PASSIVE'];
 

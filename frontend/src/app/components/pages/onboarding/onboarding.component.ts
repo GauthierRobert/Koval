@@ -1,68 +1,193 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  Injector,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../../services/auth.service';
-import { cguUrl } from '../../../utils/locale.util';
-
 import { IconComponent } from '../../shared/icon/icon.component';
+import { FinishStepComponent } from './finish-step/finish-step.component';
+import {
+  isInRange,
+  OnboardingRole,
+  STEPS,
+  THRESHOLD_SPECS,
+  ThresholdKey,
+  ThresholdValues,
+} from './onboarding.model';
+import { RoleStepComponent } from './role-step/role-step.component';
+import { ThresholdStepComponent } from './threshold-step/threshold-step.component';
 
+/**
+ * First-run wizard: role, then the three training thresholds (bike FTP, run threshold pace,
+ * swim CSS), then a review with the optional body weight and the terms. Athletes cannot finish
+ * without the three thresholds: each step offers an estimate when they do not know the value.
+ * Coaches may skip them.
+ */
 @Component({
   selector: 'app-onboarding',
   standalone: true,
-  imports: [IconComponent, CommonModule, FormsModule, TranslatePipe],
+  imports: [
+    TranslatePipe,
+    IconComponent,
+    RoleStepComponent,
+    ThresholdStepComponent,
+    FinishStepComponent,
+  ],
   templateUrl: './onboarding.component.html',
   styleUrl: './onboarding.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OnboardingComponent {
-  readonly cguUrl = cguUrl();
-  role: 'ATHLETE' | 'COACH' = 'ATHLETE';
-  ftp: number | null = null;
-  weightKg: number | null = null;
+  private readonly translate = inject(TranslateService);
+  private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly injector = inject(Injector);
+  private readonly stepTitle = viewChild<ElementRef<HTMLElement>>('stepTitle');
 
-  cssMinutes: number | null = null;
-  cssSeconds: number | null = null;
+  private readonly user = this.authService.currentUser;
 
-  thresholdPaceMinutes: number | null = null;
-  thresholdPaceSeconds: number | null = null;
+  readonly steps = STEPS;
+  readonly stepIndex = signal(0);
+  readonly step = computed(() => STEPS[this.stepIndex()]);
+  readonly spec = computed(() => {
+    const step = this.step();
+    return step === 'role' || step === 'finish' ? null : THRESHOLD_SPECS[step];
+  });
 
-  cguAccepted = false;
-  saving = false;
-  error = '';
+  readonly role = signal<OnboardingRole>(this.user?.role === 'COACH' ? 'COACH' : 'ATHLETE');
+  readonly values = signal<ThresholdValues>({
+    ftp: this.user?.ftp || null,
+    functionalThresholdPace: this.user?.functionalThresholdPace || null,
+    criticalSwimSpeed: this.user?.criticalSwimSpeed || null,
+  });
+  readonly weightKg = signal<number | null>(this.user?.weightKg || null);
+  readonly cguAccepted = signal(false);
 
-  private translate = inject(TranslateService);
-  private authService = inject(AuthService);
-  private router = inject(Router);
+  /** The user pressed Continue on an incomplete step: show what is missing. */
+  readonly attempted = signal(false);
+  /** Editing a value from the review step: Continue goes straight back there. */
+  private readonly returnToFinish = signal(false);
+  readonly saving = signal(false);
+  readonly error = signal('');
 
-  get cssTotal(): number | undefined {
-    if (this.cssMinutes == null && this.cssSeconds == null) return undefined;
-    return (this.cssMinutes ?? 0) * 60 + (this.cssSeconds ?? 0);
+  readonly isCoach = computed(() => this.role() === 'COACH');
+  readonly currentValue = computed(() => {
+    const spec = this.spec();
+    return spec ? this.values()[spec.key] : null;
+  });
+
+  readonly canContinue = computed(() => {
+    const step = this.step();
+    if (step === 'role') return true;
+    if (step === 'finish') return this.cguAccepted() && !this.weightInvalid();
+    return this.thresholdOk(step);
+  });
+
+  /** Label of the main button: a coach leaving a threshold empty skips it. */
+  readonly primaryLabel = computed(() => {
+    if (this.step() === 'finish') return 'ONBOARDING.BTN_GET_STARTED';
+    if (this.spec() && this.isCoach() && this.currentValue() == null) return 'ONBOARDING.BTN_SKIP';
+    if (this.returnToFinish()) return 'ONBOARDING.BTN_BACK_TO_SUMMARY';
+    return 'ONBOARDING.BTN_CONTINUE';
+  });
+
+  private readonly weightInvalid = computed(() => {
+    const w = this.weightKg();
+    return w != null && (w < 30 || w > 200);
+  });
+
+  setRole(role: OnboardingRole): void {
+    this.role.set(role);
   }
 
-  get thresholdPaceTotal(): number | undefined {
-    if (this.thresholdPaceMinutes == null && this.thresholdPaceSeconds == null) return undefined;
-    return (this.thresholdPaceMinutes ?? 0) * 60 + (this.thresholdPaceSeconds ?? 0);
+  setValue(value: number | null): void {
+    const spec = this.spec();
+    if (!spec) return;
+    this.values.update((v) => ({ ...v, [spec.key]: value }));
   }
 
-  submit() {
-    this.saving = true;
-    this.error = '';
+  next(): void {
+    if (this.saving()) return;
+    if (!this.canContinue()) {
+      this.attempted.set(true);
+      return;
+    }
+    if (this.step() === 'finish') {
+      this.submit();
+      return;
+    }
+    if (this.returnToFinish()) {
+      this.returnToFinish.set(false);
+      this.goTo(STEPS.indexOf('finish'));
+      return;
+    }
+    this.goTo(this.stepIndex() + 1);
+  }
+
+  back(): void {
+    this.returnToFinish.set(false);
+    if (this.stepIndex() > 0) this.goTo(this.stepIndex() - 1);
+  }
+
+  editThreshold(key: ThresholdKey): void {
+    this.returnToFinish.set(true);
+    this.goTo(STEPS.indexOf(key));
+  }
+
+  private thresholdOk(key: ThresholdKey): boolean {
+    const value = this.values()[key];
+    if (this.isCoach() && value == null) return true;
+    return isInRange(THRESHOLD_SPECS[key], value);
+  }
+
+  private goTo(index: number): void {
+    this.stepIndex.set(index);
+    this.attempted.set(false);
+    this.error.set('');
+    // Move focus to the new step's title so screen readers announce it and Tab starts there.
+    afterNextRender(() => this.stepTitle()?.nativeElement.focus({ preventScroll: false }), {
+      injector: this.injector,
+    });
+  }
+
+  private submit(): void {
+    // Safety net: an athlete never leaves with a missing threshold.
+    const missing = (Object.keys(THRESHOLD_SPECS) as ThresholdKey[]).find(
+      (k) => !this.thresholdOk(k),
+    );
+    if (missing) {
+      this.goTo(STEPS.indexOf(missing));
+      this.attempted.set(true);
+      return;
+    }
+    const values = this.values();
+    const valid = (key: ThresholdKey) =>
+      isInRange(THRESHOLD_SPECS[key], values[key]) ? values[key]! : undefined;
+
+    this.saving.set(true);
+    this.error.set('');
     this.authService
       .completeOnboarding({
-        role: this.role,
-        ftp: this.ftp ?? undefined,
-        weightKg: this.weightKg ?? undefined,
-        criticalSwimSpeed: this.cssTotal,
-        functionalThresholdPace: this.thresholdPaceTotal,
-        cguAccepted: this.cguAccepted,
+        role: this.role(),
+        ftp: valid('ftp'),
+        functionalThresholdPace: valid('functionalThresholdPace'),
+        criticalSwimSpeed: valid('criticalSwimSpeed'),
+        weightKg: this.weightKg() ?? undefined,
+        cguAccepted: this.cguAccepted(),
       })
       .subscribe({
-        next: () => this.router.navigate([this.role === 'COACH' ? '/coach' : '/']),
+        next: () => this.router.navigate([this.isCoach() ? '/coach' : '/']),
         error: () => {
-          this.saving = false;
-          this.error = this.translate.instant('ONBOARDING.ERROR_SAVE_FAILED');
+          this.saving.set(false);
+          this.error.set(this.translate.instant('ONBOARDING.ERROR_SAVE_FAILED'));
         },
       });
   }

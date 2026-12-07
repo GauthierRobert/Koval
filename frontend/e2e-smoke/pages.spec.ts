@@ -19,7 +19,6 @@ const ROUTES = [
   '/analytics/power',
   '/analytics/explorer',
   '/analytics/running',
-  '/analytics/volume',
   '/thresholds',
   '/clubs',
   '/coach',
@@ -28,6 +27,7 @@ const ROUTES = [
   '/coach-context',
   '/context',
   '/oauth-clients',
+  '/active-session',
 ];
 
 for (const empty of [false, true]) {

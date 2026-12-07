@@ -4,8 +4,8 @@ import {
   Component,
   ElementRef,
   EventEmitter,
-  HostBinding,
   HostListener,
+  HostBinding,
   inject,
   Input,
   NgZone,
@@ -16,7 +16,9 @@ import {
   SimpleChanges,
   ViewChild,
 } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
+import { IconComponent } from '../../../shared/icon/icon.component';
 import { AuthService } from '../../../../services/auth.service';
 import { GameAudio } from './audio/game-audio';
 import {
@@ -28,10 +30,11 @@ import {
   unlockedOutfits,
 } from './engine/cookie-jar';
 import { GameNarrator } from './engine/game-narrator';
+import { localQuoteMemory } from './engine/grandma-quotes';
 import { GameSession, HudSnapshot, SessionTick } from './engine/game-session';
 import { loadPreferences, savePreferences } from './game-preferences';
 import { MapId, RouteMap } from './maps/map-types';
-import { findMap, ROUTE_MAPS } from './maps/route-catalog';
+import { findMap } from './maps/route-catalog';
 import { CAMERA_MODES } from './scene/camera-modes';
 import { QualityLevel, QualityPreference } from './scene/quality';
 import { SceneHost } from './scene/scene-host';
@@ -41,10 +44,8 @@ import { GameMenuComponent } from './ui/game-menu/game-menu.component';
 import * as geo from './ui/map-geometry';
 import { MapModeComponent } from './ui/map-mode/map-mode.component';
 import { MiniMapComponent } from './ui/mini-map/mini-map.component';
-import { RoutePickerComponent } from './ui/route-picker/route-picker.component';
-import { WorkoutStripComponent } from './ui/workout-strip/workout-strip.component';
 
-type Phase = 'picking' | 'loading' | 'racing';
+type Phase = 'loading' | 'racing';
 const HUD_INTERVAL_S = 0.1;
 /** Longest gap between two frames that still counts as riding time. */
 const MAX_FRAME_GAP_S = 1;
@@ -62,14 +63,14 @@ const PAUSED_FRAME_S = 0.2;
   selector: 'app-grandma-game',
   standalone: true,
   imports: [
+    DecimalPipe,
+    IconComponent,
     TranslatePipe,
-    RoutePickerComponent,
     GameHudComponent,
     GameMenuComponent,
     MiniMapComponent,
     MapModeComponent,
     ElevationProfileComponent,
-    WorkoutStripComponent,
   ],
   templateUrl: './grandma-game.component.html',
   styleUrl: './grandma-game.component.css',
@@ -82,22 +83,30 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
   @Input() heartRate = 0;
   @Input() paused = false;
   @Input() blockIndex = 0;
-  @Input() blockLabel = '';
-  @Input() blockRemainingSeconds = 0;
-  @Input() nextBlockLabel = '';
-  @Output() gameEnded = new EventEmitter<void>();
+  /** Route to ride; changing it rebuilds the world from the start line. */
+  @Input() mapId: MapId = loadPreferences().mapId;
+  /**
+   * False while another view is shown: the ride keeps going in the background (no jump
+   * back to the start line when the rider comes back) but nothing is drawn.
+   */
+  @Input() active = true;
+  /** False before the workout has started: the world waits behind the start menu. */
+  @Input() started = true;
+  /** Road gradient under the rider, in % (0.5 steps), for SIM mode on the trainer. */
+  @Output() gradeChange = new EventEmitter<number>();
 
   @ViewChild('stage') private stageRef?: ElementRef<HTMLDivElement>;
   @ViewChild('bubble') private bubbleRef?: ElementRef<HTMLDivElement>;
-  @HostBinding('class.immersive') immersive = false;
+  @HostBinding('class.hidden') get hidden(): boolean {
+    return !this.active;
+  }
 
   private readonly ngZone = inject(NgZone);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly auth = inject(AuthService);
 
   readonly prefs = loadPreferences();
-  readonly routes: geo.RouteSummary[] = ROUTE_MAPS.map(geo.summarize);
-  phase: Phase = 'picking';
+  phase: Phase = 'loading';
   map: RouteMap = findMap(this.prefs.mapId);
   hud: HudSnapshot | null = null;
   miniMap: geo.MiniMapGeometry | null = null;
@@ -105,7 +114,7 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
   riderPoint: geo.Point | null = null;
   grandmaPoint: geo.Point | null = null;
   heading = 0;
-  readonly narrator = new GameNarrator();
+  readonly narrator = new GameNarrator(Math.random, localQuoteMemory());
   readonly view = new SceneHost(() => this.cdr.markForCheck());
   /** Lifetime cookies (all rides), and the outfits they unlocked for grandma. */
   jarTotal = loadCookieTotal();
@@ -119,20 +128,23 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
   private destroyed = false;
   private wasBoosting = false;
   private sinceRender = 0;
+  private lastGrade = Number.NaN;
 
   constructor() {
     this.audio.muted = this.prefs.muted;
   }
 
-  /** Riders who already picked a route go straight back on it; first-timers choose one. */
   ngOnInit(): void {
-    if (this.prefs.rodeBefore) void this.startRide(this.prefs.mapId);
+    void this.startRide(this.mapId);
   }
 
   ngOnChanges(changes: SimpleChanges): void {
     const block = changes['blockIndex'];
     if (block && !block.firstChange && this.session)
       this.narrator.newInterval(this.session.race.rideSeconds);
+    const map = changes['mapId'];
+    if (map && !map.firstChange && map.currentValue !== this.map.id)
+      void this.startRide(map.currentValue);
   }
 
   ngOnDestroy(): void {
@@ -142,19 +154,10 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
     this.audio.dispose();
   }
 
-  @HostListener('document:keydown.escape')
-  onEscape(): void {
-    if (this.immersive) this.toggleImmersive();
-  }
-
-  selectRoute(id: MapId): void {
-    this.prefs.mapId = id;
-    savePreferences(this.prefs);
-  }
-
   async startRide(id: MapId): Promise<void> {
+    this.prefs.mapId = id;
     this.prefs.rodeBefore = true;
-    this.selectRoute(id);
+    savePreferences(this.prefs);
     this.stopRide();
     this.map = findMap(id);
     this.phase = 'loading';
@@ -162,7 +165,8 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
     // Let the loading screen paint before the (synchronous) world build.
     await new Promise((resolve) => setTimeout(resolve, 30));
     if (this.destroyed) return;
-    this.session = new GameSession(this.map, this.auth.currentUser?.weightKg);
+    const session = new GameSession(this.map, this.auth.currentUser?.weightKg);
+    this.session = session;
     this.miniMap = geo.miniMapGeometry(this.map, this.session.track);
     this.profile = geo.profileGeometry(this.map, this.session.track);
     this.narrator.welcome(0);
@@ -170,19 +174,12 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
     this.cdr.detectChanges();
     await this.buildScene();
     this.refreshHud();
+    // Left or restarted while the world was building: that ride's loop must not start.
+    if (this.destroyed || this.session !== session) return;
     this.ngZone.runOutsideAngular(() => {
       this.lastFrame = performance.now();
       this.animationId = requestAnimationFrame(this.loop);
     });
-  }
-
-  openPicker(): void {
-    this.stopRide();
-    this.phase = 'picking';
-  }
-
-  closeGame(): void {
-    this.gameEnded.emit();
   }
 
   cycleCamera(): void {
@@ -202,12 +199,23 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
     this.prefs.quality = pref;
     // Choosing Auto again gives the device a fresh chance at its detected tier.
     delete this.prefs.autoLevel;
+    delete this.prefs.autoLevelAt;
     savePreferences(this.prefs);
     if (this.phase === 'racing') await this.buildScene();
   }
 
-  toggleImmersive(): void {
-    this.immersive = !this.immersive;
+  /** Browser full screen on top of the in-page one (hides the browser chrome too). */
+  toggleFullscreen(): void {
+    if (document.fullscreenElement) void document.exitFullscreen?.();
+    else void document.documentElement.requestFullscreen?.().catch(() => undefined);
+  }
+
+  get browserFullscreen(): boolean {
+    return !!document.fullscreenElement;
+  }
+
+  @HostListener('document:fullscreenchange')
+  onFullscreenChange(): void {
     this.cdr.markForCheck();
   }
 
@@ -216,11 +224,15 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
     void this.buildScene();
   }
 
-  /** The device struggled: rebuild a tier lower and remember it for the next ride. */
+  /**
+   * The device struggled: step the running scene down in place (no rebuild, no loading
+   * screen) and remember the tier for the next rides on this device.
+   */
   private lowerQuality(level: QualityLevel): void {
     this.prefs.autoLevel = level;
+    this.prefs.autoLevelAt = Date.now();
     savePreferences(this.prefs);
-    void this.buildScene(level);
+    void this.view.degrade(level);
   }
 
   private async buildScene(level?: QualityLevel): Promise<void> {
@@ -259,9 +271,13 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
       paused: this.paused,
     });
     this.react(tick, session);
+    this.emitGrade(tick.race.riderDist, session);
     // Paused: the world stands still, so a few frames a second spare the laptop's battery.
+    // Hidden behind the data view: the ride goes on, nothing is drawn.
     this.sinceRender += elapsed;
-    if (!this.paused || this.sinceRender >= PAUSED_FRAME_S) {
+    if (!this.active) {
+      this.sinceRender = 0;
+    } else if (!this.paused || this.sinceRender >= PAUSED_FRAME_S) {
       // Animation and camera follow the same real time as the ride, or the camera would
       // fall behind the riders on a machine drawing only a few frames a second.
       const lower = this.view.render(
@@ -277,7 +293,7 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
       this.sinceRender = 0;
       if (lower) this.ngZone.run(() => this.lowerQuality(lower));
     }
-    this.positionBubble();
+    if (this.active) this.positionBubble();
     this.hudTimer += elapsed;
     if (this.hudTimer >= HUD_INTERVAL_S) {
       this.hudTimer = 0;
@@ -285,6 +301,14 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
     }
     this.animationId = requestAnimationFrame(this.loop);
   };
+
+  /** Rounded to 0.5 % and sent only on change: the trainer is not flooded with commands. */
+  private emitGrade(distance: number, session: GameSession): void {
+    const grade = Math.round(session.track.gradientAt(distance) * 200) / 2;
+    if (grade === this.lastGrade) return;
+    this.lastGrade = grade;
+    this.ngZone.run(() => this.gradeChange.emit(grade));
+  }
 
   /** Sounds, quotes and toasts for what just happened in the race. */
   private react(tick: SessionTick, session: GameSession): void {

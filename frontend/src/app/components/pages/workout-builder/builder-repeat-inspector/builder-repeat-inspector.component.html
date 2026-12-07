@@ -1,19 +1,4 @@
 @if (vm$ | async; as vm) {
-  <div class="head">
-    <div>
-      <span class="section-label">{{ 'WORKOUT_BUILDER.EDITING' | translate }}</span>
-      <h2>{{ vm.name || ('WORKOUT_BUILDER.REPEAT' | translate) }}</h2>
-    </div>
-    <button
-      type="button"
-      class="btn-icon"
-      [attr.aria-label]="'WORKOUT_BUILDER.CLOSE_EDITOR' | translate"
-      (click)="closed.emit()"
-    >
-      <svg appIcon="close" width="16" height="16" stroke-width="2" aria-hidden="true"></svg>
-    </button>
-  </div>
-
   <div class="field">
     <span class="section-label" id="wb-rounds">{{ 'WORKOUT_BUILDER.ROUNDS' | translate }}</span>
     <div class="rounds" role="group" aria-labelledby="wb-rounds">

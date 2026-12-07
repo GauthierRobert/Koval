@@ -16,6 +16,20 @@ describe('BuilderStateService', () => {
     expect(s.snapshot.selection).toEqual({ index: 1, child: 0 });
   });
 
+  it('inserts blocks at a position, selects the first and clamps the index', () => {
+    const s = new BuilderStateService();
+    s.add(kind('WARMUP').make('CYCLING'));
+    s.add(kind('COOLDOWN').make('CYCLING'));
+    s.insertAt(1, kind('INTERVALS').make('CYCLING'));
+    expect(s.blocks.map((b) => b.label)).toEqual(['Warm-up', '4x Set', 'Cool-down']);
+    expect(s.snapshot.selection).toEqual({ index: 1, child: 0 });
+    s.insertAt(99, kind('STEADY').make('CYCLING'));
+    expect(s.blocks).toHaveLength(4);
+    expect(s.snapshot.selection).toEqual({ index: 3, child: -1 });
+    s.undo();
+    expect(s.blocks).toHaveLength(3);
+  });
+
   it('edits the selected block and undoes the edit', async () => {
     const s = new BuilderStateService();
     s.add(kind('STEADY').make('CYCLING'));

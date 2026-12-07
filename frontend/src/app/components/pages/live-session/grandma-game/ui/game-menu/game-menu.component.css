@@ -1,4 +1,4 @@
-/* One glass pill along the bottom edge: camera, quality | sound, route, full screen, close. */
+/* One glass pill: camera, quality, sound, full screen | ride actions projected by the host. */
 .menu {
   display: flex;
   align-items: center;
@@ -42,30 +42,10 @@
   background: var(--overlay-10, var(--surface-hover));
 }
 
-.tool.close:hover {
-  background: color-mix(in srgb, var(--danger-color) 22%, transparent);
-  color: var(--danger-color);
-}
-
 .tool:focus-visible,
 .quality:focus-within {
   outline: 2px solid var(--accent-color);
   outline-offset: 1px;
-}
-
-.tool-icon {
-  font-size: 14px;
-  line-height: 1;
-}
-
-.glyph {
-  width: 14px;
-  height: 14px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 .divider {

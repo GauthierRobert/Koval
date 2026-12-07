@@ -127,3 +127,9 @@
   font-size: var(--text-xs);
   color: var(--text-dim);
 }
+
+.altitude {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}

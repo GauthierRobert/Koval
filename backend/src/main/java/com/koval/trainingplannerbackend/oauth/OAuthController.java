@@ -22,6 +22,8 @@ import java.util.Map;
 public class OAuthController {
 
     private static final int REGISTRATIONS_PER_HOUR_PER_IP = 20;
+    /** client-info may fetch a client's metadata document: bound how often one address can ask. */
+    private static final int CLIENT_INFO_PER_MINUTE_PER_IP = 30;
 
     private final OAuthService oAuthService;
     private final RequestRateLimiter rateLimiter;
@@ -63,7 +65,10 @@ public class OAuthController {
         meta.put("response_types_supported", List.of("code"));
         meta.put("grant_types_supported", List.of("authorization_code"));
         meta.put("code_challenge_methods_supported", List.of("S256"));
-        meta.put("token_endpoint_auth_methods_supported", List.of("client_secret_post"));
+        // client_secret_post: clients registered at registration_endpoint (RFC 7591).
+        // none: public clients whose client_id is a Client ID Metadata Document URL (MCP 2025-11-25).
+        meta.put("token_endpoint_auth_methods_supported", List.of("client_secret_post", "none"));
+        meta.put("client_id_metadata_document_supported", true);
         meta.put("scopes_supported", List.of("mcp"));
         return meta;
     }
@@ -113,7 +118,9 @@ public class OAuthController {
      * access. Returns only the human-readable client name — no secrets.
      */
     @GetMapping("/oauth/client-info")
-    public ResponseEntity<Map<String, Object>> clientInfo(@RequestParam("client_id") String clientId) {
+    public ResponseEntity<Map<String, Object>> clientInfo(@RequestParam("client_id") String clientId,
+                                                          HttpServletRequest httpRequest) {
+        rateLimiter.check("oauth-client-info", clientIp(httpRequest), CLIENT_INFO_PER_MINUTE_PER_IP, Duration.ofMinutes(1));
         return oAuthService.clientName(clientId)
                 .map(name -> ResponseEntity.ok(Map.<String, Object>of("clientName", name)))
                 .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND)
@@ -190,7 +197,7 @@ public class OAuthController {
             @RequestParam("code") String code,
             @RequestParam("redirect_uri") String redirectUri,
             @RequestParam("client_id") String clientId,
-            @RequestParam("client_secret") String clientSecret,
+            @RequestParam(value = "client_secret", required = false) String clientSecret,
             @RequestParam(value = "code_verifier", required = false) String codeVerifier) {
 
         if (!"authorization_code".equals(grantType)) {

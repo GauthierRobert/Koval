@@ -1,0 +1,79 @@
+.t-step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.t-hero {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-md);
+}
+
+.t-sport {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-lg);
+  background: var(--overlay-5);
+}
+
+.t-why {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.t-feedback {
+  min-height: 1.25rem;
+  margin-top: calc(-1 * var(--space-sm));
+  text-align: center;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+
+.t-hint {
+  color: var(--text-dim);
+}
+
+.t-error,
+.t-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font-weight: 600;
+}
+
+.t-error {
+  color: var(--danger-color);
+}
+
+.t-ok {
+  color: var(--success-color);
+}
+
+.t-help-toggle {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 32px;
+  padding: var(--space-xs) var(--space-md);
+  border: none;
+  border-radius: var(--radius-pill, 999px);
+  background: transparent;
+  color: var(--accent-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.t-help-toggle:hover {
+  background: var(--accent-subtle);
+}

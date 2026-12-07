@@ -116,8 +116,9 @@ jobs:
             OAUTH_ISSUER=${{ vars.BACKEND_URL }}
             OAUTH_FRONTEND_URL=${{ vars.FRONTEND_URL }}
           secrets: ${{ steps.secrets.outputs.list }}
-          # Scale to zero: every cold start is on a user's request. --cpu-boost doubles the CPU
-          # while the instance starts (and for 10 s after) at no cost outside that window. The image
+          # Always on: --min-instances=1 keeps one warm instance, so users never wait on a cold
+          # start (billed at the idle rate while it serves nothing). Extra instances still start on
+          # demand: --cpu-boost doubles the CPU while one starts (and for 10 s after). The image
           # caps the heap at 256 MB (backend/Dockerfile) and peaks at ~370 MB resident: keep 512Mi
           # (also the gen2 minimum). gen2 (same price as gen1) instead of the gVisor gen1 sandbox,
           # where loading the ~200 MB native executable took ~2.5 s before main().
@@ -125,6 +126,7 @@ jobs:
             --allow-unauthenticated
             --port=8080
             --memory=512Mi
+            --min-instances=1
             --cpu-boost
             --execution-environment=gen2
             --service-account=${{ secrets.CLOUD_RUN_RUNTIME_SA }}

@@ -3,7 +3,15 @@ import { RouteTrack } from '../engine/route-track';
 import { fractalNoise2D, SeededRandom, seedFrom } from '../engine/seeded-random';
 import { MapTheme, RouteMap } from '../maps/map-types';
 import { QualitySettings } from './quality';
-import { asphalt, bannerTexture, cobbles, RoadTextures, waterNormals } from './surface-textures';
+import {
+  asphalt,
+  bannerTexture,
+  CHECKER,
+  cobbles,
+  POLKA,
+  RoadTextures,
+  waterNormals,
+} from './surface-textures';
 import { createTerrainMaterial } from './terrain-material';
 import { TerrainField } from './terrain-field';
 
@@ -260,7 +268,7 @@ function corridorReach(cell: number): number {
 function corridorLaterals(cell: number): number[] {
   const side = [...CORRIDOR_LATERALS];
   const outer = corridorReach(cell);
-  for (let l = 34; l < outer; ) {
+  for (let l = 34; l < outer;) {
     l = Math.min(outer, l * 1.3);
     side.push(l);
   }
@@ -444,13 +452,13 @@ function buildArches(map: RouteMap, track: RouteTrack, quality: QualitySettings)
     g.traverse((o) => (o.castShadow = quality.shadowMapSize > 0));
     return g;
   };
-  const checker = bannerTexture('#ffffff', '#111111');
+  const checker = bannerTexture(CHECKER[0], CHECKER[1]);
   const objects: THREE.Object3D[] = [arch(1, checker, false)];
   if (!map.loop) objects.push(arch(track.length - 2, checker, false));
   if (track.totalAscent > 100) {
     let top = 0;
     for (let i = 1; i < track.count; i++) if (track.zs[i] > track.zs[top]) top = i;
-    objects.push(arch(top * track.step, bannerTexture('#ffffff', '#d32f2f', true), true));
+    objects.push(arch(top * track.step, bannerTexture(POLKA[0], POLKA[1], true), true));
   }
   return objects;
 }

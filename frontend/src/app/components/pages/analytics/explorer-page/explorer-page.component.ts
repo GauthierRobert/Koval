@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { BehaviorSubject, combineLatest, Observable, of } from 'rxjs';
@@ -26,6 +26,7 @@ import { ExplorerChartComponent } from './explorer-chart/explorer-chart.componen
 import { ExplorerControlsComponent } from './explorer-controls/explorer-controls.component';
 import { ExplorerSavedChartsComponent } from './explorer-saved-charts/explorer-saved-charts.component';
 import { metricDef } from './explorer-metrics';
+import { IconComponent } from '../../../shared/icon/icon.component';
 import { buildExplorerView, DEFAULT_CONFIG, ExplorerConfig } from './explorer-view';
 
 const RANGES = [90, 180, 365, 730, 1095];
@@ -39,7 +40,9 @@ const RANGES = [90, 180, 365, 730, 1095];
   standalone: true,
   imports: [
     AsyncPipe,
+    RouterLink,
     TranslatePipe,
+    IconComponent,
     ChartPanelSkeletonComponent,
     ExplorerChartComponent,
     ExplorerControlsComponent,

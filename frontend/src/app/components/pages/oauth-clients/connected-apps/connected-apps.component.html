@@ -1,0 +1,72 @@
+@let list = rows();
+<section class="card" aria-labelledby="apps-title">
+  <div class="section-head">
+    <h2 id="apps-title" class="section-label">{{ 'OAUTH_CLIENTS.SECTION_CLIENTS' | translate }}</h2>
+    @if (list && list.length > 0) {
+      <span class="count">{{ list.length }}</span>
+    }
+  </div>
+
+  @if (list === null) {
+    <ul class="app-list" aria-busy="true">
+      @for (i of [0, 1]; track i) {
+        <li class="app-row" aria-hidden="true">
+          <span class="skeleton avatar"></span>
+          <div class="app-info skeleton-stack skeleton-stack--tight">
+            <span class="skeleton skeleton-cell--sm skeleton-title"></span>
+            <span class="skeleton skeleton-cell--sm skeleton-meta"></span>
+          </div>
+        </li>
+      }
+    </ul>
+  } @else if (list.length === 0) {
+    <div class="empty">
+      <span class="empty-icon" aria-hidden="true">
+        <svg appIcon="plug" width="20" height="20"></svg>
+      </span>
+      <p class="empty-title">{{ 'OAUTH_CLIENTS.EMPTY_TITLE' | translate }}</p>
+      <p class="empty-text">{{ 'OAUTH_CLIENTS.EMPTY_STATE' | translate }}</p>
+    </div>
+  } @else {
+    <ul class="app-list">
+      @for (row of list; track row.client.id) {
+        <li class="app-row">
+          <span class="avatar" aria-hidden="true">{{ row.initial }}</span>
+          <div class="app-info">
+            <span class="app-name">{{ row.client.clientName }}</span>
+            <span class="app-meta">
+              {{ 'OAUTH_CLIENTS.CREATED' | translate }} {{ row.connectedOn }}
+              <span class="sep" aria-hidden="true">·</span>
+              @if (row.lastUsedOn) {
+                {{ 'OAUTH_CLIENTS.LAST_USED' | translate }} {{ row.lastUsedOn }}
+              } @else {
+                {{ 'OAUTH_CLIENTS.NEVER_USED' | translate }}
+              }
+            </span>
+          </div>
+          <button
+            type="button"
+            class="btn-ghost-danger btn-sm revoke-btn"
+            [disabled]="revokingId() === row.client.id"
+            [attr.aria-label]="
+              ('OAUTH_CLIENTS.BTN_REVOKE' | translate) + ' ' + row.client.clientName
+            "
+            (click)="revoke.emit(row.client)"
+          >
+            @if (revokingId() === row.client.id) {
+              <span class="btn-spinner" aria-hidden="true"></span>
+              {{ 'OAUTH_CLIENTS.BTN_REVOKING' | translate }}
+            } @else {
+              <svg appIcon="close" width="14" height="14" aria-hidden="true"></svg>
+              {{ 'OAUTH_CLIENTS.BTN_REVOKE' | translate }}
+            }
+          </button>
+        </li>
+      }
+    </ul>
+    <p class="footnote">
+      <svg appIcon="lock" width="12" height="12" aria-hidden="true"></svg>
+      {{ 'OAUTH_CLIENTS.REVOKE_HINT' | translate }}
+    </p>
+  }
+</section>

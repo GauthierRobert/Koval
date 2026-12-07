@@ -1,0 +1,117 @@
+<div class="bar">
+  <div class="where">
+    <div class="block-line">
+      <span class="block-label">{{
+        freeRide ? ('LIVE_SESSION.FREE_RIDE_TITLE' | translate) : blockLabel
+      }}</span>
+      <span class="clock">{{ clock }}</span>
+    </div>
+    @if (!freeRide && nextLabel) {
+      <span class="next">{{ 'LIVE_SESSION.NEXT_BLOCK' | translate: { label: nextLabel } }}</span>
+    }
+    @if (showChart) {
+      <div class="chart">
+        <app-ride-chart
+          variant="compact"
+          [blocks]="state.flatBlocks"
+          [history]="state.history"
+          [elapsed]="state.elapsedTotalSeconds"
+          [currentBlockIndex]="state.currentBlockIndex"
+          [blockElapsed]="state.blockElapsedSeconds"
+          [ftp]="ftp"
+          [intensityPercent]="state.intensityPercent"
+          [ariaLabel]="'LIVE_SESSION.RIDE_CHART_LABEL' | translate"
+        />
+      </div>
+    }
+  </div>
+
+  <div
+    class="actions"
+    role="toolbar"
+    [attr.aria-label]="'LIVE_SESSION.RIDE_CONTROLS_LABEL' | translate"
+  >
+    @if (!freeRide) {
+      <div
+        class="intensity"
+        role="group"
+        [attr.aria-label]="'LIVE_SESSION.INTENSITY_LABEL' | translate"
+      >
+        <button
+          type="button"
+          class="round small"
+          [disabled]="state.intensityPercent <= minIntensity"
+          [attr.aria-label]="'LIVE_SESSION.INTENSITY_DOWN_1' | translate"
+          [title]="'LIVE_SESSION.INTENSITY_DOWN_1' | translate"
+          (click)="adjustIntensity(-1)"
+        >
+          −
+        </button>
+        <span
+          class="intensity-value"
+          [class.adjusted]="state.intensityPercent !== 100"
+          aria-live="polite"
+        >
+          {{ state.intensityPercent }}%
+        </span>
+        <button
+          type="button"
+          class="round small"
+          [disabled]="state.intensityPercent >= maxIntensity"
+          [attr.aria-label]="'LIVE_SESSION.INTENSITY_UP_1' | translate"
+          [title]="'LIVE_SESSION.INTENSITY_UP_1' | translate"
+          (click)="adjustIntensity(1)"
+        >
+          +
+        </button>
+      </div>
+    }
+
+    <button
+      type="button"
+      class="round primary"
+      [attr.aria-label]="
+        (state.isPaused ? 'LIVE_SESSION.BTN_RESUME' : 'LIVE_SESSION.BTN_PAUSE') | translate
+      "
+      [title]="(state.isPaused ? 'LIVE_SESSION.BTN_RESUME' : 'LIVE_SESSION.BTN_PAUSE') | translate"
+      (click)="togglePause()"
+    >
+      <svg
+        [appIcon]="state.isPaused ? 'play' : 'pause'"
+        width="24"
+        height="24"
+        stroke-width="2"
+        aria-hidden="true"
+      ></svg>
+    </button>
+
+    @if (!freeRide) {
+      <button
+        type="button"
+        class="round"
+        [attr.aria-label]="'LIVE_SESSION.BTN_SKIP_STEP' | translate"
+        [title]="'LIVE_SESSION.BTN_SKIP_STEP' | translate"
+        (click)="skip()"
+      >
+        <svg appIcon="skip-forward" width="18" height="18" aria-hidden="true"></svg>
+      </button>
+    }
+
+    <div class="more">
+      <button
+        type="button"
+        class="round"
+        [attr.aria-expanded]="moreOpen"
+        [attr.aria-label]="'LIVE_SESSION.MORE_CONTROLS' | translate"
+        [title]="'LIVE_SESSION.MORE_CONTROLS' | translate"
+        (click)="toggleMore()"
+      >
+        <svg appIcon="sliders" width="18" height="18" aria-hidden="true"></svg>
+      </button>
+      <!-- Always mounted: its keyboard shortcuts stay active while the panel is closed. -->
+      <div class="more-panel" [class.open]="moreOpen" [attr.aria-hidden]="!moreOpen">
+        <app-ride-controls [state]="state" />
+      </div>
+    </div>
+  </div>
+</div>

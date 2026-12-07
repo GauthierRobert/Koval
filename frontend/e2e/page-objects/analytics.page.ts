@@ -22,7 +22,7 @@ export class AnalyticsPage {
   }
 
   async gotoVolume() {
-    await this.page.goto('/analytics/volume');
+    await this.page.goto('/pmc#volume');
     await this.page.waitForLoadState('networkidle');
   }
 

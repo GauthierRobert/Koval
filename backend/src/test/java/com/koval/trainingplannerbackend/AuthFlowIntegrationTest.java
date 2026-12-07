@@ -138,6 +138,39 @@ class AuthFlowIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
+    @DisplayName("POST /api/auth/onboarding as athlete stores the three thresholds")
+    void completeOnboarding_athleteWithThresholds_succeeds() throws Exception {
+        String token = loginAthlete("runner");
+
+        mockMvc.perform(post("/api/auth/onboarding")
+                        .header("Authorization", bearer(token))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"role": "ATHLETE", "ftp": 240, "functionalThresholdPace": 285,
+                                 "criticalSwimSpeed": 115, "cguAccepted": true}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.ftp").value(240))
+                .andExpect(jsonPath("$.user.functionalThresholdPace").value(285))
+                .andExpect(jsonPath("$.user.criticalSwimSpeed").value(115))
+                .andExpect(jsonPath("$.user.needsOnboarding").value(false));
+    }
+
+    @Test
+    @DisplayName("POST /api/auth/onboarding as athlete without every threshold is rejected")
+    void completeOnboarding_athleteMissingThreshold_returns400() throws Exception {
+        String token = loginAthlete("no-css");
+
+        mockMvc.perform(post("/api/auth/onboarding")
+                        .header("Authorization", bearer(token))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"role": "ATHLETE", "ftp": 240, "functionalThresholdPace": 285}
+                                """))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     @DisplayName("POST /api/auth/role changes user role")
     void setRole_changesRole() throws Exception {
         String token = loginAthlete("user1");

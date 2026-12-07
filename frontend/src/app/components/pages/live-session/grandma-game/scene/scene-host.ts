@@ -18,6 +18,22 @@ import { RouteMap } from '../maps/map-types';
  * frames are slow, rebuilds after a lost GPU context and falls back to 2D map mode when
  * 3D is impossible. Keeps the Angular component free of rendering plumbing.
  */
+type SceneModule = typeof import('./grandma-scene');
+let sceneModule: Promise<SceneModule> | undefined;
+
+/**
+ * The 3D chunk (Three.js and the scene code), downloaded once. Called early by
+ * `prefetchGrandmaScene` so the ride does not wait for it; a failed download is retried
+ * on the next call.
+ */
+export function loadSceneModule(): Promise<SceneModule> {
+  sceneModule ??= import('./grandma-scene').catch((error: unknown) => {
+    sceneModule = undefined;
+    throw error;
+  });
+  return sceneModule;
+}
+
 const TIER_ORDER: readonly QualityLevel[] = ['low', 'medium', 'high'];
 
 function lowestOf(a: QualityLevel, b?: QualityLevel): QualityLevel {
@@ -27,7 +43,11 @@ function lowestOf(a: QualityLevel, b?: QualityLevel): QualityLevel {
 export class SceneHost {
   show3d = supportsWebGL2();
   activeQuality: QualityLevel | null = null;
+  /** Build progress 0..1 while the world is being built, null otherwise. */
+  loading: number | null = null;
   private scene?: GrandmaScene;
+  /** True while shaders compile after a tier change: frames are skipped, the last one stays. */
+  private compiling = false;
   private stage?: HTMLElement;
   private resizeObserver?: ResizeObserver;
   private readonly governor = new FpsGovernor();
@@ -56,25 +76,36 @@ export class SceneHost {
     const build = ++this.build;
     const quality =
       level ?? (preference === 'auto' ? lowestOf(detectQuality(), autoCeiling) : preference);
+    this.loading = 0;
+    this.onChange();
     try {
-      // Three.js is only downloaded when someone actually rides.
-      const { GrandmaScene } = await import('./grandma-scene');
+      // Three.js is only downloaded when someone actually rides (or about to: see prefetch).
+      const { GrandmaScene } = await loadSceneModule();
       if (this.disposed || build !== this.build) return;
-      this.scene = new GrandmaScene(stage, map, track, QUALITY[quality], () =>
+      const scene = new GrandmaScene(stage, map, track, QUALITY[quality], () =>
         this.onContextLost(map, track, preference, camera),
       );
-      this.scene.setCameraMode(camera);
-      this.scene.setOutfits(this.outfits);
+      this.scene = scene;
+      scene.setCameraMode(camera);
+      scene.setOutfits(this.outfits);
+      scene.resize(stage.clientWidth, stage.clientHeight);
+      const built = await scene.build((done) => {
+        this.loading = done;
+        this.onChange();
+      });
+      if (!built || this.disposed || build !== this.build) return;
       this.activeQuality = quality;
       this.governor.reset(QUALITY[quality].minRenderScale);
       this.resizeObserver = new ResizeObserver(() =>
-        this.scene?.resize(stage.clientWidth, stage.clientHeight),
+        scene.resize(stage.clientWidth, stage.clientHeight),
       );
       this.resizeObserver.observe(stage);
-      this.scene.resize(stage.clientWidth, stage.clientHeight);
     } catch {
+      if (build !== this.build) return;
+      this.teardown();
       this.show3d = false;
     }
+    this.loading = null;
     this.onChange();
   }
 
@@ -88,7 +119,7 @@ export class SceneHost {
     preference: QualityPreference,
     measured = true,
   ): QualityLevel | null {
-    if (!this.scene) return null;
+    if (!this.scene || this.loading !== null || this.compiling) return null;
     this.scene.render(dt, frame);
     if (!measured) return null;
     const advice = this.governor.sample(dt);
@@ -100,6 +131,25 @@ export class SceneHost {
 
   grandmaHeadOnScreen(): { x: number; y: number } | null {
     return this.scene?.grandmaHeadOnScreen() ?? null;
+  }
+
+  /**
+   * Steps the running scene down to `level` in place (no world rebuild, no loading
+   * screen). Shaders that change compile in the background; the ride keeps going.
+   */
+  async degrade(level: QualityLevel): Promise<void> {
+    const scene = this.scene;
+    if (!scene || this.compiling) return;
+    this.compiling = true;
+    try {
+      await scene.degrade(QUALITY[level]);
+    } finally {
+      this.compiling = false;
+    }
+    if (scene !== this.scene) return;
+    this.activeQuality = level;
+    this.governor.reset(QUALITY[level].minRenderScale);
+    this.onChange();
   }
 
   setOutfits(outfits: readonly OutfitId[]): void {
@@ -118,6 +168,8 @@ export class SceneHost {
 
   teardown(): void {
     this.build++;
+    this.loading = null;
+    this.compiling = false;
     this.resizeObserver?.disconnect();
     this.resizeObserver = undefined;
     this.scene?.dispose();

@@ -110,23 +110,53 @@ export function supportsWebGL2(): boolean {
 /** Best-effort guess of what the device can handle, without rendering anything. */
 export function detectQuality(): QualityLevel {
   const nav = navigator as Navigator & { deviceMemory?: number };
-  const cores = nav.hardwareConcurrency ?? 4;
-  const memory = nav.deviceMemory ?? 4;
-  const mobile = /Android|iPhone|iPad|Mobile/i.test(nav.userAgent);
-  const renderer = gpuRenderer();
+  return classifyDevice({
+    renderer: gpuRenderer(),
+    cores: nav.hardwareConcurrency ?? 4,
+    memoryGb: nav.deviceMemory ?? 4,
+    mobile: /Android|iPhone|iPad|Mobile/i.test(nav.userAgent),
+  });
+}
 
-  if (/swiftshader|llvmpipe|software|basic render/i.test(renderer)) return 'low';
-  if (mobile || cores <= 2 || memory <= 2) return 'low';
-  const integrated = /intel|mali|adreno|powervr|apple gpu/i.test(renderer);
-  // Small laptops: an integrated GPU sharing little memory with few cores.
-  if (integrated && (cores <= 4 || memory <= 4)) return 'low';
-  if (integrated || cores <= 4) return 'medium';
-  return 'high';
+export interface DeviceInfo {
+  /** Unmasked WebGL renderer string, e.g. "ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 ...)". */
+  renderer: string;
+  cores: number;
+  /** navigator.deviceMemory: rounded down and capped at 8 by browsers. */
+  memoryGb: number;
+  mobile: boolean;
+}
+
+const SOFTWARE_GPU = /swiftshader|llvmpipe|software|basic render|microsoft basic/i;
+/** Dedicated cards, and Apple silicon (Safari only says "Apple GPU"). */
+const STRONG_GPU =
+  /nvidia|geforce|rtx|gtx|quadro|radeon rx|radeon pro|arc\(tm\) a\d|arc a\d|apple m\d|apple gpu/i;
+/** Older Intel HD/UHD and small mobile-class GPUs. */
+const WEAK_GPU = /intel.*\b(hd|uhd) graphics|mali|adreno|powervr|videocore/i;
+
+/**
+ * Starts as high as the device plausibly allows: the FPS governor now steps a struggling
+ * scene down in place within seconds, so guessing too high costs far less than a capable
+ * laptop stuck on the low tier. Modern integrated GPUs (Iris Xe, Radeon 680M, Intel Arc)
+ * on a well-equipped laptop start on high.
+ */
+export function classifyDevice({ renderer, cores, memoryGb, mobile }: DeviceInfo): QualityLevel {
+  if (SOFTWARE_GPU.test(renderer)) return 'low';
+  if (mobile || cores <= 2 || memoryGb <= 2) return 'low';
+  if (STRONG_GPU.test(renderer)) return cores >= 6 ? 'high' : 'medium';
+  if (WEAK_GPU.test(renderer)) return cores >= 8 && memoryGb >= 8 ? 'medium' : 'low';
+  // Other integrated GPUs (Iris Xe, Radeon Graphics, Intel Arc) or an unknown string.
+  if (cores >= 8 && memoryGb >= 8) return 'high';
+  return cores <= 4 ? 'low' : 'medium';
 }
 
 function gpuRenderer(): string {
   try {
-    const gl = document.createElement('canvas').getContext('webgl');
+    // Ask for the same GPU the game's renderer asks for: on dual-GPU laptops a default
+    // context can report the integrated chip while the game runs on the dedicated one.
+    const gl = document
+      .createElement('canvas')
+      .getContext('webgl2', { powerPreference: 'high-performance' });
     if (!gl) return '';
     const info = gl.getExtension('WEBGL_debug_renderer_info');
     const name = info
@@ -145,8 +175,12 @@ export function lowerQuality(level: QualityLevel): QualityLevel | null {
   return null;
 }
 
-/** Below this frame rate the governor steps the render scale (then the tier) down. */
-const TARGET_FPS = 40;
+/**
+ * Below this frame rate the governor steps the render scale (then the tier) down. Kept
+ * under 30: battery saver modes and some laptop panels cap the browser at 30 frames per
+ * second however fast the GPU is, and a 30 FPS ride on high looks better than 60 on low.
+ */
+const TARGET_FPS = 27;
 /** Frame times are averaged over this many seconds before any decision. */
 const WINDOW_S = 2;
 /** Seconds to wait after a change (or at start) before judging again: shaders warm up. */

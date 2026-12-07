@@ -109,7 +109,7 @@ public class UserAccountController {
     }
 
     public record OnboardingRequest(UserRole role, @Positive Integer ftp, @Positive Integer weightKg,
-            Integer criticalSwimSpeed, Integer functionalThresholdPace, Boolean cguAccepted) {
+            @Positive Integer criticalSwimSpeed, @Positive Integer functionalThresholdPace, Boolean cguAccepted) {
     }
 
     @PostMapping("/onboarding")

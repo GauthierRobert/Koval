@@ -32,8 +32,19 @@
       <app-chart-panel-skeleton height="380px" [showHeader]="false" />
     } @else if (vm.total === 0) {
       <div class="empty-state glass" data-testid="explorer-empty">
+        <svg
+          appIcon="chart"
+          width="32"
+          height="32"
+          stroke-width="1.5"
+          class="empty-icon"
+          aria-hidden="true"
+        ></svg>
         <h2>{{ 'EXPLORER.EMPTY_TITLE' | translate }}</h2>
         <p>{{ 'EXPLORER.EMPTY_BODY' | translate }}</p>
+        <a class="btn-ghost-neutral" routerLink="/history">{{
+          'EXPLORER.EMPTY_CTA' | translate
+        }}</a>
       </div>
     } @else if (vm.view; as view) {
       @if (view.headline; as h) {

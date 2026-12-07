@@ -1,124 +1,36 @@
+@let clients = clients$ | async;
 <div class="page-container">
-  <div class="page-header">
-    <h1 class="page-title">{{ 'OAUTH_CLIENTS.TITLE' | translate }}</h1>
-    <p class="page-subtitle">{{ 'OAUTH_CLIENTS.DESCRIPTION' | translate }}</p>
-  </div>
-
-  <!-- Setup Instructions -->
-  <section class="card setup-section">
-    <h2 class="section-label">{{ 'OAUTH_CLIENTS.SETUP_TITLE' | translate }}</h2>
-    <p class="setup-text">{{ 'OAUTH_CLIENTS.SETUP_TEXT' | translate }}</p>
-    @if (isProduction) {
-      <pre class="code-block"><code>{{ mcpUrl }}</code></pre>
-    } @else {
-      <pre class="code-block"><code>{{ '{' }}
-  "mcpServers": {{ '{' }}
-    "koval": {{ '{' }}
-      "url": "{{ mcpUrl }}"
-    {{ '}' }}
-  {{ '}' }}
-{{ '}' }}</code></pre>
-    }
-  </section>
-
-  <!-- Koval Skills -->
-  <section class="card skills-section">
-    <div class="skills-header">
-      <h2 class="section-label">{{ 'OAUTH_CLIENTS.SKILLS_TITLE' | translate }}</h2>
-      <a class="btn btn-primary btn-sm" [href]="skillsZipUrl" download>
-        {{ 'OAUTH_CLIENTS.BTN_DOWNLOAD_ALL' | translate }}
-      </a>
+  <header class="hero">
+    <span class="hero-icon" aria-hidden="true">
+      <svg appIcon="sparkles" width="22" height="22"></svg>
+    </span>
+    <div class="hero-text">
+      <h1 class="page-title">{{ 'OAUTH_CLIENTS.TITLE' | translate }}</h1>
+      <p class="page-subtitle">{{ 'OAUTH_CLIENTS.DESCRIPTION' | translate }}</p>
     </div>
-    <p class="skills-description">{{ 'OAUTH_CLIENTS.SKILLS_DESCRIPTION' | translate }}</p>
-
-    @let skills = skills$ | async;
-    @if (skills === null) {
-      <div class="skills-list" aria-busy="true">
-        @for (i of [0, 1]; track i) {
-          <div class="skill-row" aria-hidden="true">
-            <div class="skill-info row-skeleton skeleton-stack skeleton-stack--tight">
-              <span class="skeleton skeleton-cell--sm row-skeleton-title"></span>
-              <span class="skeleton skeleton-cell--sm"></span>
-            </div>
-          </div>
-        }
-      </div>
-    } @else {
-      @if (skills.length === 0) {
-        <p class="empty-state">{{ 'OAUTH_CLIENTS.SKILLS_EMPTY' | translate }}</p>
-      } @else {
-        <div class="skills-list">
-          @for (skill of skills; track skill.filename) {
-            <div class="skill-row">
-              <div class="skill-info">
-                <span class="skill-name">{{ skill.name }}</span>
-                <span class="skill-description">{{ skill.description }}</span>
-              </div>
-              <a class="btn btn-ghost btn-sm" [href]="skillDownloadUrl(skill.filename)" download>
-                {{ 'OAUTH_CLIENTS.BTN_DOWNLOAD' | translate }}
-              </a>
-            </div>
-          }
-        </div>
-      }
+    @if (clients !== null) {
+      <span class="status-pill" [class.status-pill--on]="clients.length > 0" role="status">
+        <span class="status-dot" aria-hidden="true"></span>
+        {{
+          clients.length > 0
+            ? ('OAUTH_CLIENTS.STATUS_CONNECTED' | translate: { count: clients.length })
+            : ('OAUTH_CLIENTS.STATUS_NOT_CONNECTED' | translate)
+        }}
+      </span>
     }
-  </section>
+  </header>
 
-  <!-- Connected Clients -->
-  <section class="card clients-section">
-    <h2 class="section-label">{{ 'OAUTH_CLIENTS.SECTION_CLIENTS' | translate }}</h2>
-    @let clients = clients$ | async;
-    @if (clients === null) {
-      <div class="clients-list" aria-busy="true">
-        @for (i of [0, 1]; track i) {
-          <div class="client-row" aria-hidden="true">
-            <div class="client-info row-skeleton skeleton-stack skeleton-stack--tight">
-              <span class="skeleton skeleton-cell--sm row-skeleton-title"></span>
-              <span class="skeleton skeleton-cell--sm row-skeleton-meta"></span>
-            </div>
-          </div>
-        }
-      </div>
-    } @else {
-      @if (clients.length === 0) {
-        <p class="empty-state">{{ 'OAUTH_CLIENTS.EMPTY_STATE' | translate }}</p>
-      } @else {
-        <div class="clients-list">
-          @for (client of clients; track client.id) {
-            <div class="client-row">
-              <div class="client-info">
-                <span class="client-name">{{ client.clientName }}</span>
-                <code class="client-id">{{ client.clientIdPrefix }}...</code>
-              </div>
-              <div class="client-meta">
-                <span class="client-date"
-                  >{{ 'OAUTH_CLIENTS.CREATED' | translate }}
-                  {{ formatDate(client.createdAt) }}</span
-                >
-                @if (client.lastUsedAt) {
-                  <span class="client-date"
-                    >{{ 'OAUTH_CLIENTS.LAST_USED' | translate }}
-                    {{ formatDate(client.lastUsedAt) }}</span
-                  >
-                } @else {
-                  <span class="client-date">{{ 'OAUTH_CLIENTS.NEVER_USED' | translate }}</span>
-                }
-              </div>
-              <button
-                class="btn btn-danger btn-sm"
-                [disabled]="(revoking$ | async) === client.id"
-                (click)="revokeClient(client)"
-              >
-                {{
-                  (revoking$ | async) === client.id
-                    ? ('OAUTH_CLIENTS.BTN_REVOKING' | translate)
-                    : ('OAUTH_CLIENTS.BTN_REVOKE' | translate)
-                }}
-              </button>
-            </div>
-          }
-        </div>
-      }
-    }
-  </section>
+  <app-connect-guide [mcpUrl]="mcpUrl" />
+
+  <app-connected-apps
+    [clients]="clients"
+    [revokingId]="revokingId$ | async"
+    (revoke)="revokeClient($event)"
+  />
+
+  <app-skills-library
+    [skills]="skills$ | async"
+    [zipUrl]="skillsZipUrl"
+    [downloadUrl]="skillDownloadUrl"
+  />
 </div>

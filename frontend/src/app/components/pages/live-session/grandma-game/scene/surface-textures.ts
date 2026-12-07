@@ -4,17 +4,55 @@ import { MapTheme } from '../maps/map-types';
 
 /**
  * Procedural, tileable surface textures drawn on canvases at load time: no image assets
- * to download, and every map gets its own colours.
+ * to download, and every map gets its own colours. Drawing them is the slowest part of a
+ * scene build, so the canvases are kept for the whole visit: a rebuild (another quality
+ * tier, a lost GPU context, the next ride) only wraps them in new textures. `textureWarmers`
+ * draws them ahead of time, while the rider is still warming up.
  */
 
 type Draw = (ctx: CanvasRenderingContext2D, size: number, rng: SeededRandom) => void;
 
-function canvas(size: number, seed: number, draw: Draw): HTMLCanvasElement {
-  const c = document.createElement('canvas');
-  c.width = size;
-  c.height = size;
-  draw(c.getContext('2d')!, size, new SeededRandom(seed));
-  return c;
+/** Arch banners: finish line and the climber's polka dots. */
+export const CHECKER = ['#ffffff', '#111111'] as const;
+export const POLKA = ['#ffffff', '#d32f2f'] as const;
+
+const drawn = new Map<string, HTMLCanvasElement | Uint8Array>();
+
+function memo<T extends HTMLCanvasElement | Uint8Array>(key: string, make: () => T): T {
+  let value = drawn.get(key) as T | undefined;
+  if (!value) {
+    value = make();
+    drawn.set(key, value);
+  }
+  return value;
+}
+
+function canvas(key: string, size: number, seed: number, draw: Draw): HTMLCanvasElement {
+  return memo(key, () => {
+    const c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    draw(c.getContext('2d')!, size, new SeededRandom(seed));
+    return c;
+  });
+}
+
+/**
+ * One drawing job per texture a map needs, to run one at a time in idle moments before the
+ * ride (each takes a few to a few tens of milliseconds).
+ */
+export function textureWarmers(theme: MapTheme): (() => void)[] {
+  return [
+    grassDetail,
+    rockDetail,
+    macroVariation,
+    () => asphalt(theme),
+    cobbles,
+    ...(theme.water ? [waterNormals] : []),
+    softShadow,
+    () => bannerTexture(CHECKER[0], CHECKER[1]),
+    () => bannerTexture(POLKA[0], POLKA[1], true),
+  ];
 }
 
 function texture(source: HTMLCanvasElement, srgb: boolean, anisotropy = 8): THREE.CanvasTexture {
@@ -74,7 +112,7 @@ function blotches(
 /** Grass / meadow detail, near-white so it multiplies the terrain's biome colours. */
 export function grassDetail(): THREE.CanvasTexture {
   return texture(
-    canvas(512, 11, (ctx, size, rng) => {
+    canvas('grass', 512, 11, (ctx, size, rng) => {
       ctx.fillStyle = grey(0.8);
       ctx.fillRect(0, 0, size, size);
       blotches(ctx, size, rng, 40, 0.14);
@@ -101,7 +139,7 @@ export function grassDetail(): THREE.CanvasTexture {
 /** Large-scale variation used at a second scale to break up visible tiling. */
 export function macroVariation(): THREE.CanvasTexture {
   return texture(
-    canvas(256, 21, (ctx, size, rng) => {
+    canvas('macro', 256, 21, (ctx, size, rng) => {
       ctx.fillStyle = grey(0.86);
       ctx.fillRect(0, 0, size, size);
       blotches(ctx, size, rng, 60, 0.2);
@@ -114,7 +152,7 @@ export function macroVariation(): THREE.CanvasTexture {
 /** Weathered rock with strata, for steep slopes. */
 export function rockDetail(): THREE.CanvasTexture {
   return texture(
-    canvas(512, 31, (ctx, size, rng) => {
+    canvas('rock', 512, 31, (ctx, size, rng) => {
       ctx.fillStyle = grey(0.78);
       ctx.fillRect(0, 0, size, size);
       blotches(ctx, size, rng, 50, 0.2);
@@ -159,6 +197,7 @@ export function asphalt(theme: MapTheme): RoadTextures {
   const line = `#${new THREE.Color(theme.roadLine).getHexString()}`;
   const W = 256;
   const H = 512;
+  const key = `asphalt:${theme.road}:${theme.roadEdge}:${theme.roadLine}`;
   const draw = (bump: boolean) => {
     const c = document.createElement('canvas');
     c.width = W;
@@ -219,7 +258,18 @@ export function asphalt(theme: MapTheme): RoadTextures {
     }
     return c;
   };
-  return { map: texture(draw(false), true, 16), bump: texture(draw(true), false, 16) };
+  return {
+    map: texture(
+      memo(key, () => draw(false)),
+      true,
+      16,
+    ),
+    bump: texture(
+      memo(key + ':bump', () => draw(true)),
+      false,
+      16,
+    ),
+  };
 }
 
 /** Rounded setts with dark joints ("pavé"), with matching relief. Tiled across the road. */
@@ -266,8 +316,16 @@ export function cobbles(): RoadTextures {
     }
     return c;
   };
-  const map = texture(draw(false), true, 16);
-  const bump = texture(draw(true), false, 16);
+  const map = texture(
+    memo('cobbles', () => draw(false)),
+    true,
+    16,
+  );
+  const bump = texture(
+    memo('cobbles:bump', () => draw(true)),
+    false,
+    16,
+  );
   map.repeat.set(4, 4);
   bump.repeat.set(4, 4);
   return { map, bump };
@@ -276,6 +334,22 @@ export function cobbles(): RoadTextures {
 /** Tileable ripple normal map (sum of periodic waves), animated by scrolling. */
 export function waterNormals(): THREE.DataTexture {
   const size = 128;
+  const t = new THREE.DataTexture(
+    memo('water', () => rippleData(size)),
+    size,
+    size,
+    THREE.RGBAFormat,
+  );
+  t.wrapS = THREE.RepeatWrapping;
+  t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.needsUpdate = true;
+  return t;
+}
+
+function rippleData(size: number): Uint8Array {
   const data = new Uint8Array(size * size * 4);
   const rng = new SeededRandom(41);
   const waves = Array.from({ length: 10 }, () => ({
@@ -302,19 +376,12 @@ export function waterNormals(): THREE.DataTexture {
       data[k + 3] = 255;
     }
   }
-  const t = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
-  t.wrapS = THREE.RepeatWrapping;
-  t.wrapT = THREE.RepeatWrapping;
-  t.magFilter = THREE.LinearFilter;
-  t.minFilter = THREE.LinearMipmapLinearFilter;
-  t.generateMipmaps = true;
-  t.needsUpdate = true;
-  return t;
+  return data;
 }
 
 /** Soft round shadow used under riders, trees and buildings (fake ambient occlusion). */
 export function softShadow(): THREE.CanvasTexture {
-  const c = canvas(128, 1, (ctx, size) => {
+  const c = canvas('shadow', 128, 1, (ctx, size) => {
     const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
     g.addColorStop(0, 'rgba(0,0,0,0.75)');
     g.addColorStop(0.45, 'rgba(0,0,0,0.45)');
@@ -329,6 +396,14 @@ export function softShadow(): THREE.CanvasTexture {
 
 /** Banner texture for arches: checkered flag or polka dots. */
 export function bannerTexture(a: string, b: string, polka = false): THREE.CanvasTexture {
+  const c = memo(`banner:${a}:${b}:${polka}`, () => drawBanner(a, b, polka));
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
+function drawBanner(a: string, b: string, polka: boolean): HTMLCanvasElement {
   const c = document.createElement('canvas');
   c.width = 256;
   c.height = 64;
@@ -345,8 +420,5 @@ export function bannerTexture(a: string, b: string, polka = false): THREE.Canvas
       } else if ((x + y) % 32 === 0) ctx.fillRect(x, y, 16, 16);
     }
   }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
-  return t;
+  return c;
 }

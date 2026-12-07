@@ -1,13 +1,17 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
+import { IconComponent } from '../../../../../shared/icon/icon.component';
 import type { CameraMode } from '../../scene/camera-modes';
 import type { QualityLevel, QualityPreference } from '../../scene/quality';
 
-/** Compact toolbar: camera, sound, graphics quality, route, immersive mode, close. */
+/**
+ * Game toolbar: camera, graphics quality, sound, browser full screen, then whatever the
+ * host projects (the ride actions: data view, end ride).
+ */
 @Component({
   selector: 'app-game-menu',
   standalone: true,
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, IconComponent],
   templateUrl: './game-menu.component.html',
   styleUrl: './game-menu.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -17,14 +21,12 @@ export class GameMenuComponent {
   @Input() muted = false;
   @Input() quality: QualityPreference = 'auto';
   @Input() activeQuality: QualityLevel | null = null;
-  @Input() immersive = false;
+  @Input() fullscreen = false;
   @Input() show3d = true;
   @Output() cycleCamera = new EventEmitter<void>();
   @Output() toggleSound = new EventEmitter<void>();
   @Output() qualityChange = new EventEmitter<QualityPreference>();
-  @Output() changeRoute = new EventEmitter<void>();
-  @Output() toggleImmersive = new EventEmitter<void>();
-  @Output() closeGame = new EventEmitter<void>();
+  @Output() toggleFullscreen = new EventEmitter<void>();
 
   readonly qualities: QualityPreference[] = ['auto', 'low', 'medium', 'high'];
 

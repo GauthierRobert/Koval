@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
+import { IconComponent } from '../../../../../shared/icon/icon.component';
 import { MiniMapComponent } from '../mini-map/mini-map.component';
 import { MiniMapGeometry, Point } from '../map-geometry';
 
@@ -7,7 +8,7 @@ import { MiniMapGeometry, Point } from '../map-geometry';
 @Component({
   selector: 'app-map-mode',
   standalone: true,
-  imports: [TranslatePipe, MiniMapComponent],
+  imports: [TranslatePipe, MiniMapComponent, IconComponent],
   templateUrl: './map-mode.component.html',
   styleUrl: './map-mode.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

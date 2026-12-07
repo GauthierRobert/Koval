@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, inject, Output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { combineLatest, map } from 'rxjs';
@@ -23,14 +23,11 @@ import {
 } from '../model/builder-blocks';
 import { isSet } from '../../../../models/training.model';
 
-import { IconComponent } from '../../../shared/icon/icon.component';
-
-/** Edits the selected block in place: every change applies at once and can be undone. */
+/** Edits the selected block inside its row: every change applies at once and can be undone. */
 @Component({
   selector: 'app-builder-inspector',
   standalone: true,
   imports: [
-    IconComponent,
     AsyncPipe,
     TranslatePipe,
     BuilderAmountComponent,
@@ -46,11 +43,8 @@ export class BuilderInspectorComponent {
   private state = inject(BuilderStateService);
   private units = inject(BuilderUnitsService);
 
-  /** Emitted when the user closes the editor (also clears the selection). */
-  @Output() closed = new EventEmitter<void>();
-
   readonly vm$ = combineLatest([this.state.selection$, this.units.units$, this.state.blocks$]).pipe(
-    map(([sel, units, blocks]) => {
+    map(([sel, units]) => {
       if (!sel) return { kind: 'none' as const };
       if (isSet(sel.block)) return { kind: 'repeat' as const, index: sel.path.index };
       const block = sel.block;
@@ -62,12 +56,6 @@ export class BuilderInspectorComponent {
         leg,
         units,
         purpose,
-        where: sel.parent
-          ? { key: 'WORKOUT_BUILDER.WHERE_STEP', params: { reps: sel.parent.repetitions ?? 1 } }
-          : {
-              key: 'WORKOUT_BUILDER.WHERE_BLOCK',
-              params: { n: sel.path.index + 1, total: blocks.length },
-            },
         customName: isAutoLabel(block.label) ? '' : block.label,
         purposes: PURPOSES.filter((p) => p !== 'TRANSITION' || units.sport === 'BRICK').map(
           (p) => ({
@@ -133,10 +121,5 @@ export class BuilderInspectorComponent {
 
   sendOff(value: number | null): void {
     this.setSwim({ sendOffSeconds: value ?? undefined });
-  }
-
-  close(): void {
-    this.state.select(null);
-    this.closed.emit();
   }
 }

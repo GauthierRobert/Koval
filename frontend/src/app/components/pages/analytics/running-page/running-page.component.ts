@@ -20,6 +20,7 @@ import { AerobicSummaryComponent } from './aerobic-summary/aerobic-summary.compo
 import { aerobicHeadline, paceHeadline, paceRows } from './running.utils';
 
 import { IconComponent } from '../../../shared/icon/icon.component';
+import { ExplorerLinkComponent } from '../explorer-link/explorer-link.component';
 
 type Period = 'W6' | 'W12' | 'W24';
 
@@ -59,6 +60,7 @@ function load<T>(source: Observable<T>): Observable<Load<T>> {
     PaceInsightsComponent,
     AerobicTrendChartComponent,
     AerobicSummaryComponent,
+    ExplorerLinkComponent,
   ],
   templateUrl: './running-page.component.html',
   styleUrl: './running-page.component.css',

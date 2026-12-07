@@ -1,0 +1,60 @@
+@let list = skills();
+<section class="card" aria-labelledby="skills-title">
+  <div class="skills-head">
+    <div class="skills-intro">
+      <h2 id="skills-title" class="section-label">
+        {{ 'OAUTH_CLIENTS.SKILLS_TITLE' | translate }}
+        <span class="optional">{{ 'OAUTH_CLIENTS.OPTIONAL' | translate }}</span>
+      </h2>
+      <p class="skills-description">{{ 'OAUTH_CLIENTS.SKILLS_DESCRIPTION' | translate }}</p>
+    </div>
+    @if (list && list.length > 0) {
+      <a class="btn-ghost-neutral btn-sm download-all" [href]="zipUrl()" download>
+        <svg appIcon="download" width="14" height="14" aria-hidden="true"></svg>
+        {{ 'OAUTH_CLIENTS.BTN_DOWNLOAD_ALL' | translate }}
+      </a>
+    }
+  </div>
+
+  @if (list === null) {
+    <div class="skills-grid" aria-busy="true">
+      @for (i of [0, 1]; track i) {
+        <div class="skill-tile" aria-hidden="true">
+          <div class="skeleton-stack skeleton-stack--tight">
+            <span class="skeleton skeleton-cell--sm skeleton-title"></span>
+            <span class="skeleton skeleton-cell--sm"></span>
+            <span class="skeleton skeleton-cell--sm"></span>
+          </div>
+        </div>
+      }
+    </div>
+  } @else if (list.length === 0) {
+    <p class="skills-empty">{{ 'OAUTH_CLIENTS.SKILLS_EMPTY' | translate }}</p>
+  } @else {
+    <div class="skills-grid">
+      @for (skill of list; track skill.filename) {
+        <a
+          class="skill-tile skill-tile--link"
+          [href]="downloadUrl()(skill.filename)"
+          download
+          [attr.aria-label]="('OAUTH_CLIENTS.BTN_DOWNLOAD' | translate) + ' ' + skill.name"
+        >
+          <span class="skill-top">
+            <span class="skill-icon" aria-hidden="true">
+              <svg appIcon="file" width="16" height="16"></svg>
+            </span>
+            <span class="skill-name">{{ skill.name }}</span>
+            <svg
+              appIcon="download"
+              width="15"
+              height="15"
+              class="skill-dl"
+              aria-hidden="true"
+            ></svg>
+          </span>
+          <span class="skill-description">{{ skill.description }}</span>
+        </a>
+      }
+    </div>
+  }
+</section>

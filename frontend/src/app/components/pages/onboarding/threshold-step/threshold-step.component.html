@@ -1,0 +1,70 @@
+<div class="t-step">
+  <div class="t-hero">
+    <span class="t-sport" aria-hidden="true">
+      <app-sport-icon [sport]="spec().sport" [size]="26" />
+    </span>
+    <p class="t-why">{{ spec().i18n + '.WHY' | translate }}</p>
+  </div>
+
+  <app-threshold-input
+    [spec]="spec()"
+    [value]="value()"
+    [invalid]="outOfRange() || missing()"
+    describedBy="threshold-feedback"
+    (valueChange)="onValue($event)"
+  />
+
+  <div id="threshold-feedback" class="t-feedback" aria-live="polite">
+    @if (outOfRange()) {
+      <span class="t-error" role="alert">
+        <svg
+          appIcon="alert-circle"
+          width="14"
+          height="14"
+          stroke-width="2"
+          aria-hidden="true"
+        ></svg>
+        {{ 'ONBOARDING.OUT_OF_RANGE' | translate: { range: rangeLabel() } }}
+      </span>
+    } @else if (missing()) {
+      <span class="t-error" role="alert">
+        <svg
+          appIcon="alert-circle"
+          width="14"
+          height="14"
+          stroke-width="2"
+          aria-hidden="true"
+        ></svg>
+        {{ spec().i18n + '.REQUIRED' | translate }}
+      </span>
+    } @else if (estimated()) {
+      <span class="t-ok" role="status">
+        <svg appIcon="check" width="14" height="14" stroke-width="2.5" aria-hidden="true"></svg>
+        {{ 'ONBOARDING.ESTIMATED_NOTE' | translate }}
+      </span>
+    } @else {
+      <span class="t-hint">{{ spec().i18n + '.HINT' | translate }}</span>
+    }
+  </div>
+
+  <button
+    type="button"
+    class="t-help-toggle"
+    [attr.aria-expanded]="helpOpen()"
+    aria-controls="threshold-help"
+    (click)="helpOpen.set(!helpOpen())"
+  >
+    <svg
+      [appIcon]="helpOpen() ? 'chevron-up' : 'chevron-down'"
+      width="16"
+      height="16"
+      stroke-width="2"
+      aria-hidden="true"
+    ></svg>
+    {{ spec().i18n + '.DONT_KNOW' | translate }}
+  </button>
+
+  @if (helpOpen()) {
+    <app-threshold-estimator id="threshold-help" [spec]="spec()" (estimate)="onEstimate($event)" />
+  }
+</div>

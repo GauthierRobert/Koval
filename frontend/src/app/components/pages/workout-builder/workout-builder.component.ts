@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AsyncPipe } from '@angular/common';
+import { DragDropModule } from '@angular/cdk/drag-drop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { BehaviorSubject, catchError, combineLatest, map, of, take } from 'rxjs';
@@ -21,7 +22,8 @@ import { BuilderUnitsService } from './builder-units.service';
 import { BuilderHeaderComponent } from './builder-header/builder-header.component';
 import { BuilderProfileComponent } from './builder-profile/builder-profile.component';
 import { BuilderBlockListComponent } from './builder-block-list/builder-block-list.component';
-import { BuilderInspectorComponent } from './builder-inspector/builder-inspector.component';
+import { BuilderShapeDeckComponent } from './builder-shape-deck/builder-shape-deck.component';
+import { BuilderDeckService } from './builder-deck.service';
 import { BuilderTextEditorComponent } from './builder-text-editor/builder-text-editor.component';
 import {
   buildTrainingSavePayload,
@@ -30,14 +32,14 @@ import {
   SecondsOf,
   storedSeconds,
 } from './model/builder-metrics';
-import { BuilderTemplate, TEMPLATES } from './model/builder-presets';
 import { buildSegments } from './model/builder-view';
 
 type Mode = 'BLOCKS' | 'TEXT';
 
 /**
- * Workout builder. The list and the profile show the workout; selecting a block opens it in the
- * inspector, where every change applies at once. Blocks can also be typed as notation in the Text
+ * Workout builder. Shapes from the deck are dragged (or tapped, then placed) into the list; tapping
+ * a block opens its editor inside the row, where every change applies at once. Blocks can also be
+ * typed as notation in the Text
  * tab. Ctrl+Z / Ctrl+Shift+Z undo and redo, Ctrl+S saves, Delete removes the selected block, and
  * leaving with unsaved changes asks for confirmation.
  */
@@ -50,10 +52,11 @@ type Mode = 'BLOCKS' | 'TEXT';
     BuilderHeaderComponent,
     BuilderProfileComponent,
     BuilderBlockListComponent,
-    BuilderInspectorComponent,
+    BuilderShapeDeckComponent,
     BuilderTextEditorComponent,
+    DragDropModule,
   ],
-  providers: [BuilderStateService, BuilderUnitsService],
+  providers: [BuilderStateService, BuilderUnitsService, BuilderDeckService],
   templateUrl: './workout-builder.component.html',
   styleUrl: './workout-builder.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -69,8 +72,8 @@ export class WorkoutBuilderComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
   private state = inject(BuilderStateService);
   private units = inject(BuilderUnitsService);
+  private deck = inject(BuilderDeckService);
 
-  readonly templates = TEMPLATES;
   mode: Mode = 'BLOCKS';
   isEditing = false;
   saving = false;
@@ -142,15 +145,7 @@ export class WorkoutBuilderComponent implements OnInit {
 
   setMode(mode: Mode): void {
     this.mode = mode;
-  }
-
-  useTemplate(template: BuilderTemplate): void {
-    this.state.replace(template.make(this.state.meta.sportType));
-    if (!this.state.meta.title.trim() && template.key !== 'BLANK') {
-      this.state.updateMeta({
-        title: this.translate.instant(`WORKOUT_BUILDER.TEMPLATE.${template.key}`),
-      });
-    }
+    this.deck.clear();
   }
 
   select(path: { index: number; child: number } | null): void {
@@ -229,7 +224,8 @@ export class WorkoutBuilderComponent implements OnInit {
     }
     if (inField) return;
     const sel = this.state.snapshot.selection;
-    if (key === 'escape' && sel) this.state.select(null);
+    if (key === 'escape' && this.deck.current) this.deck.clear();
+    else if (key === 'escape' && sel) this.state.select(null);
     else if ((key === 'delete' || key === 'backspace') && sel) {
       event.preventDefault();
       this.state.remove(sel);

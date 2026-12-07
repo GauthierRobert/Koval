@@ -1,0 +1,43 @@
+@if (vm$ | async; as vm) {
+  <section class="deck" [attr.aria-label]="'WORKOUT_BUILDER.SHAPE_DECK' | translate">
+    @if (vm.held) {
+      <div class="holding" role="status">
+        <span class="holding-name">{{ 'WORKOUT_BUILDER.SHAPES.' + vm.held | translate }}</span>
+        <button type="button" class="btn-ghost-neutral holding-cancel" (click)="cancel()">
+          {{ 'COMMON.CANCEL' | translate }}
+        </button>
+      </div>
+    }
+    <div
+      class="tiles"
+      cdkDropList
+      cdkDropListSortingDisabled
+      [id]="deckId"
+      [cdkDropListEnterPredicate]="noEntry"
+    >
+      @for (t of vm.tiles; track t.key) {
+        <button
+          type="button"
+          class="tile"
+          cdkDrag
+          [cdkDragData]="t.key"
+          [class.held]="t.held"
+          [attr.aria-pressed]="t.held"
+          [attr.data-testid]="'builder-shape-' + t.key"
+          (click)="toggle(t.key)"
+        >
+          <svg class="pic" viewBox="0 0 56 32" aria-hidden="true">
+            <path [attr.d]="t.d" [attr.fill]="t.color"></path>
+          </svg>
+          <span class="name">{{ 'WORKOUT_BUILDER.SHAPES.' + t.key | translate }}</span>
+          <div class="tile tile--ghost" *cdkDragPlaceholder>
+            <svg class="pic" viewBox="0 0 56 32" aria-hidden="true">
+              <path [attr.d]="t.d" [attr.fill]="t.color"></path>
+            </svg>
+            <span class="name">{{ 'WORKOUT_BUILDER.SHAPES.' + t.key | translate }}</span>
+          </div>
+        </button>
+      }
+    </div>
+  </section>
+}

@@ -1,268 +1,136 @@
 @if (state$ | async; as state) {
-  @let gameView = isGameView(state);
-  <div class="live-container" [class.game-view]="gameView">
-    <header class="top-bar">
-      <div class="title-group">
-        <span class="live-dot" [class.paused]="state.isPaused" aria-hidden="true"></span>
-        <div class="title-text">
-          <span class="eyebrow">{{
-            (state.isPaused ? 'LIVE_SESSION.STATUS_PAUSED' : 'LIVE_SESSION.STATUS_LIVE') | translate
-          }}</span>
-          <h1 class="workout-title">{{ state.training?.title }}</h1>
-        </div>
-      </div>
-      <div
-        class="view-switch"
-        role="group"
-        [attr.aria-label]="'LIVE_SESSION.VIEW_LABEL' | translate"
-      >
-        <button
-          type="button"
-          [class.active]="gameView"
-          [attr.aria-pressed]="gameView"
-          (click)="setView('game')"
-        >
-          <span aria-hidden="true">👵</span>{{ 'LIVE_SESSION.VIEW_GRANDMA' | translate }}
-        </button>
-        <button
-          type="button"
-          [class.active]="!gameView"
-          [attr.aria-pressed]="!gameView"
-          (click)="setView('data')"
-        >
-          <span aria-hidden="true">📊</span>{{ 'LIVE_SESSION.VIEW_DATA' | translate }}
-        </button>
-      </div>
-      <div class="top-controls">
-        <button class="control-btn secondary" (click)="openDevices()">
-          {{ 'LIVE_SESSION.BTN_DEVICES' | translate }}
-        </button>
-        <button class="stop-btn" (click)="stopWorkout()">
-          {{ 'LIVE_SESSION.STOP_WORKOUT_BTN' | translate }}
-        </button>
-      </div>
-    </header>
+  @let metrics = metrics$ | async;
+  @let user = user$ | async;
+  @let ftp = user?.ftp || (ftp$ | async);
+  @let started = hasStarted(state);
+  @let gameShown = canPlay(state) && view === 'game';
+  @let setup = !state.finalSummary && (!state.training || !started);
 
+  <ng-template #notices>
     @if (ergState$ | async; as erg) {
-      @if (state.isActive && (erg.status === 'suspended' || erg.status === 'error')) {
-        <p class="recovered-notice" role="status">
+      @if (started && state.isActive && (erg.status === 'suspended' || erg.status === 'error')) {
+        <p class="notice" role="status">
           {{ 'DEVICE_MANAGER.ERG_' + erg.status.toUpperCase() | translate }}
         </p>
       }
     }
-
     @if (state.recovered && state.isActive && state.isPaused) {
-      <p class="recovered-notice" role="status">
-        {{ 'LIVE_SESSION.RECOVERED_NOTICE' | translate }}
-      </p>
+      <p class="notice" role="status">{{ 'LIVE_SESSION.RECOVERED_NOTICE' | translate }}</p>
     }
+  </ng-template>
 
-    @if (!gameView) {
-      <div class="metrics-grid">
-        <!-- Power Block -->
-        <div class="metric-card power-block main-block">
-          <div class="header">
-            <span class="label">{{ 'LIVE_SESSION.METRIC_TARGET' | translate }}</span>
-            <span class="target-value"
-              >{{ calculateIntensityValue(getCurrentTargetIntensity(state), state.training)
-              }}{{ getSportUnit(state.training) }}</span
-            >
-          </div>
-          <div class="main-display">
-            <div class="live-value" [style.color]="getPowerColor(state)">
-              {{ state.training?.sportType === 'CYCLING' ? (metrics$ | async)?.power : '---' }}
-            </div>
-            <div class="unit">{{ getSportLabel(state.training) }}</div>
-          </div>
-          <div class="footer-stats">
-            <div class="stat">
-              <span class="stat-label">{{ 'LIVE_SESSION.STAT_SESS_AVG' | translate }}</span>
-              <span class="stat-value"
-                >{{ state.training?.sportType === 'CYCLING' ? state.averages.power : '---'
-                }}{{ getSportUnit(state.training) }}</span
-              >
-            </div>
-            <div class="stat">
-              <span class="stat-label">{{ 'LIVE_SESSION.STAT_BLOCK_AVG' | translate }}</span>
-              <span class="stat-value highlight"
-                >{{
-                  state.training?.sportType === 'CYCLING'
-                    ? state.currentBlockAverages.power
-                    : '---'
-                }}{{ getSportUnit(state.training) }}</span
-              >
-            </div>
-          </div>
-        </div>
-
-        <!-- Cadence Block -->
-        <div class="metric-card secondary-block">
-          <div class="header">
-            <span class="label">{{ 'LIVE_SESSION.METRIC_CADENCE' | translate }}</span>
-          </div>
-          <div class="main-display">
-            <div class="value">{{ (metrics$ | async)?.cadence }}</div>
-            <div class="unit">RPM</div>
-          </div>
-          <div class="footer-stats">
-            <div class="stat">
-              <span class="stat-label">{{ 'LIVE_SESSION.STAT_SESS' | translate }}</span>
-              <span class="stat-value">{{ state.averages.cadence }}</span>
-            </div>
-            <div class="stat">
-              <span class="stat-label">{{ 'LIVE_SESSION.STAT_BLOCK' | translate }}</span>
-              <span class="stat-value highlight">{{ state.currentBlockAverages.cadence }}</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Heart Rate Block -->
-        <div class="metric-card secondary-block">
-          <div class="header">
-            <span class="label">{{ 'LIVE_SESSION.METRIC_HEART_RATE' | translate }}</span>
-          </div>
-          <div class="main-display">
-            <div class="value hr">{{ (metrics$ | async)?.heartRate || '--' }}</div>
-            <div class="unit">BPM</div>
-          </div>
-          <div class="footer-stats">
-            <div class="stat">
-              <span class="stat-label">{{ 'LIVE_SESSION.STAT_SESS' | translate }}</span>
-              <span class="stat-value">{{ state.averages.heartRate }}</span>
-            </div>
-            <div class="stat">
-              <span class="stat-label">{{ 'LIVE_SESSION.STAT_BLOCK' | translate }}</span>
-              <span class="stat-value highlight">{{ state.currentBlockAverages.heartRate }}</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Speed Block -->
-        <div class="metric-card secondary-block">
-          <div class="header">
-            <span class="label">{{ 'LIVE_SESSION.METRIC_SPEED' | translate }}</span>
-          </div>
-          <div class="main-display">
-            <div class="value">
-              {{ $safeNavigationMigration((metrics$ | async)?.speed) | number: '1.1-1' }}
-            </div>
-            <div class="unit">{{ 'LIVE_SESSION.METRIC_SPEED_UNIT' | translate }}</div>
-          </div>
-          <div class="footer-stats">
-            <div class="stat">
-              <span class="stat-label">{{ 'LIVE_SESSION.STAT_SESS' | translate }}</span>
-              <span class="stat-value">{{ state.averages.speed | number: '1.1-1' }}</span>
-            </div>
-            <div class="stat">
-              <span class="stat-label">{{ 'LIVE_SESSION.STAT_BLOCK' | translate }}</span>
-              <span class="stat-value highlight">{{
-                state.currentBlockAverages.speed | number: '1.1-1'
-              }}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    }
-
-    <!-- Progress Section -->
-    <div class="progress-section">
-      <div class="block-info">
-        <div class="current-block">
-          <div class="block-tag">{{ 'LIVE_SESSION.BLOCK_TAG_CURRENT' | translate }}</div>
-          <div class="block-label">
-            {{ state.flatBlocks[state.currentBlockIndex]?.label }}
-          </div>
-        </div>
-        <div class="timer">{{ formatTime(blockClock(state)) }}</div>
-        @if (state.flatBlocks[state.currentBlockIndex + 1]; as next) {
-          <div class="next-block">
-            <div class="block-tag">{{ 'LIVE_SESSION.BLOCK_TAG_UP_NEXT' | translate }}</div>
-            <div class="block-label">{{ next.label }} ({{ formatTime(next.durationSeconds) }})</div>
-          </div>
+  @if (gameMounted && metrics) {
+    <app-grandma-game
+      [active]="gameShown"
+      [started]="started"
+      [mapId]="mapId"
+      [targetPower]="state.targetWatts ?? 0"
+      [currentPower]="metrics.power"
+      [cadence]="metrics.cadence"
+      [heartRate]="metrics.heartRate ?? 0"
+      [paused]="state.isPaused"
+      [blockIndex]="state.currentBlockIndex"
+      (gradeChange)="onGrade($event)"
+    >
+      <ng-container gameDock>
+        @if (gameShown && started) {
+          <app-ride-control-bar
+            appearance="game"
+            [state]="state"
+            [ftp]="ftp"
+            [showChart]="!isFree(state)"
+          />
         }
-      </div>
-      <div class="progress-bar-container">
-        <div class="progress-bar" [style.width.%]="getBlockProgress(state)"></div>
-      </div>
-      <div class="total-progress">
-        {{ 'LIVE_SESSION.TOTAL_ELAPSED' | translate }} {{ formatTime(state.elapsedTotalSeconds) }}
-      </div>
-    </div>
-
-    <!-- Live Graph or Game -->
-    <div class="graph-area">
-      <canvas #canvas [hidden]="gameView"></canvas>
-      @if (gameView && (metrics$ | async); as metrics) {
-        <app-grandma-game
-          [targetPower]="getTargetPower(state)"
-          [currentPower]="metrics.power"
-          [cadence]="metrics.cadence"
-          [heartRate]="metrics.heartRate ?? 0"
-          [paused]="state.isPaused"
-          [blockIndex]="state.currentBlockIndex"
-          [blockLabel]="state.flatBlocks[state.currentBlockIndex]?.label ?? ''"
-          [blockRemainingSeconds]="state.remainingBlockSeconds"
-          [nextBlockLabel]="state.flatBlocks[state.currentBlockIndex + 1]?.label ?? ''"
-          (gameEnded)="setView('data')"
-        />
-      }
-    </div>
-
-    @if (state.isActive) {
-      <app-ride-controls [state]="state" />
+      </ng-container>
+      <ng-container gameActions>
+        @if (started) {
+          <button
+            type="button"
+            class="game-action"
+            [title]="'LIVE_SESSION.VIEW_DATA' | translate"
+            (click)="setView('data')"
+          >
+            <svg appIcon="bar-chart" width="16" height="16" aria-hidden="true"></svg>
+            <span class="game-action-label">{{ 'LIVE_SESSION.VIEW_DATA' | translate }}</span>
+          </button>
+          <button
+            type="button"
+            class="game-action icon-only"
+            [title]="'LIVE_SESSION.BTN_DEVICES' | translate"
+            [attr.aria-label]="'LIVE_SESSION.BTN_DEVICES' | translate"
+            (click)="openDevices()"
+          >
+            <svg appIcon="bluetooth" width="16" height="16" aria-hidden="true"></svg>
+          </button>
+          <button type="button" class="game-action end" (click)="endRide()">
+            <svg appIcon="stop" width="16" height="16" aria-hidden="true"></svg>
+            <span class="game-action-label">{{ 'LIVE_SESSION.STOP_WORKOUT_BTN' | translate }}</span>
+          </button>
+        }
+      </ng-container>
+    </app-grandma-game>
+    @if (gameShown && started) {
+      <div class="game-notices"><ng-container [ngTemplateOutlet]="notices" /></div>
     }
+  }
 
-    <!-- Controls -->
-    <div class="controls">
-      <button class="control-btn secondary" (click)="togglePip(state)">
-        {{
-          isPipActive
-            ? ('LIVE_SESSION.BTN_CLOSE_POP_OUT' | translate)
-            : ('LIVE_SESSION.BTN_POP_OUT_METRICS' | translate)
-        }}
-      </button>
-      <button class="control-btn secondary" (click)="skipBlock()">
-        {{ 'LIVE_SESSION.BTN_SKIP_STEP' | translate }}
-      </button>
-      <button class="control-btn primary" (click)="togglePause(state)">
-        {{
-          state.isPaused
-            ? state.elapsedTotalSeconds === 0
-              ? ('LIVE_SESSION.BTN_START_WORKOUT' | translate)
-              : ('LIVE_SESSION.BTN_RESUME' | translate)
-            : ('LIVE_SESSION.BTN_PAUSE' | translate)
-        }}
-      </button>
-    </div>
-    <!-- Exit Confirmation Overlay -->
-    @if (showExitConfirm) {
-      <div class="summary-overlay top-center">
-        <div class="summary-card confirmation-card">
-          <h2>{{ 'LIVE_SESSION.STOP_CONFIRM_TITLE' | translate }}</h2>
-          <p>{{ 'LIVE_SESSION.STOP_CONFIRM_DESC' | translate }}</p>
-          <div class="confirm-actions">
-            <button class="control-btn secondary" (click)="cancelExit()">
-              {{ 'LIVE_SESSION.BTN_RESUME_CONFIRM' | translate }}
-            </button>
-            <button class="control-btn primary" (click)="saveAndSync()">
-              {{ 'LIVE_SESSION.BTN_SAVE_SYNC' | translate }}
-            </button>
-            <button class="control-btn danger" (click)="discardSession()">
-              {{ 'LIVE_SESSION.BTN_DISCARD' | translate }}
-            </button>
-          </div>
-        </div>
-      </div>
-    }
-
-    <!-- Session Summary Overlay -->
-    @if (state.finalSummary) {
-      <app-session-summary
-        [summary]="state.finalSummary"
-        [saveStatus]="state.saveStatus"
-        (retrySave)="retrySave()"
-        (closed)="closeSummary()"
+  @if (setup) {
+    <div
+      class="live-page setup-page"
+      [class.fixed]="!!state.training"
+      [class.over-game]="gameShown"
+    >
+      <app-ride-setup
+        [state]="state"
+        [view]="view"
+        [mapId]="mapId"
+        [ftp]="ftp"
+        [connectedSensors]="(connectedSensors$ | async) ?? 0"
+        (viewChange)="setView($event)"
+        (mapIdChange)="setMap($event)"
+        (freeRide)="startFreeRide()"
+        (start)="start(state)"
+        (cancelled)="cancelSetup()"
+        (openDevices)="openDevices()"
       />
-    }
-  </div>
+    </div>
+  } @else if (state.training && !gameShown && metrics) {
+    <div class="live-page fixed">
+      <app-ride-data-view
+        [state]="state"
+        [metrics]="metrics"
+        [thresholds]="{
+          ftp: ftp,
+          functionalThresholdPace: user?.functionalThresholdPace,
+          criticalSwimSpeed: user?.criticalSwimSpeed,
+        }"
+        [canPlay]="canPlay(state)"
+        [pipActive]="isPipActive"
+        (showGame)="setView('game')"
+        (openDevices)="openDevices()"
+        (togglePip)="togglePip()"
+        (end)="endRide()"
+      >
+        <ng-container [ngTemplateOutlet]="notices" />
+      </app-ride-data-view>
+    </div>
+  }
+
+  @if (showExitConfirm) {
+    <app-end-ride-dialog
+      [elapsedSeconds]="state.elapsedTotalSeconds"
+      (save)="saveRide()"
+      (discard)="discardRide()"
+      (keepRiding)="keepRiding()"
+    />
+  }
+
+  @if (state.finalSummary) {
+    <app-session-summary
+      [summary]="state.finalSummary"
+      [saveStatus]="state.saveStatus"
+      (retrySave)="retrySave()"
+      (closed)="closeSummary()"
+    />
+  }
 }

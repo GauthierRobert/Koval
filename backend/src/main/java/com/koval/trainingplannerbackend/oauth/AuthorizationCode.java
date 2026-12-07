@@ -19,6 +19,8 @@ public class AuthorizationCode {
     private String codeHash;
 
     private String clientId;
+    /** For metadata-document clients: the grant record whose clientId the token will carry. */
+    private String grantClientId;
     private String userId;
     private String redirectUri;
     private String codeChallenge;

@@ -101,6 +101,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
     keywords: 'library workouts sessions trainings',
   },
   {
+    id: 'ride',
+    labelKey: 'NAV.RIDE',
+    route: '/active-session',
+    icon: 'zap',
+    group: 'training',
+    keywords: 'home trainer free ride grandma smart trainer erg indoor',
+  },
+  {
     id: 'plans',
     labelKey: 'NAV.PLANS',
     route: '/plans',
@@ -148,7 +156,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
     icon: 'trending',
     group: 'analytics',
     shortLabelKey: 'NAV.TAB_FITNESS',
-    keywords: 'fitness fatigue form ctl atl tsb pmc race day ramp',
+    keywords:
+      'fitness fatigue form ctl atl tsb pmc race day ramp volume hours distance load intensity distribution polarized',
   },
   {
     id: 'power',
@@ -166,23 +175,6 @@ export const NAV_ITEMS: readonly NavItem[] = [
     group: 'analytics',
     keywords:
       'run running pace critical speed threshold race prediction 5k 10k marathon aerobic efficiency decoupling',
-  },
-  {
-    id: 'explorer',
-    labelKey: 'NAV.EXPLORER',
-    route: '/analytics/explorer',
-    icon: 'scatter',
-    group: 'analytics',
-    keywords:
-      'explorer metrics chart scatter correlation trend distribution efficiency factor decoupling durability kj data',
-  },
-  {
-    id: 'volume',
-    labelKey: 'NAV.VOLUME',
-    route: '/analytics/volume',
-    icon: 'bar-chart',
-    group: 'analytics',
-    keywords: 'hours distance load',
   },
   {
     id: 'thresholds',
@@ -271,8 +263,39 @@ export const ACCOUNT_ITEMS: readonly NavItem[] = [
   },
 ];
 
-/** Destinations pinned to the mobile bottom tab bar (the rest live behind "More"). */
-export const MOBILE_TAB_IDS: readonly string[] = ['dashboard', 'calendar', 'trainings', 'pmc'];
+/**
+ * Pages reached only from the command palette and from links inside other pages (the metric
+ * explorer is linked from Form, Power and Running), to keep the sidebar short.
+ */
+export const PALETTE_ITEMS: readonly NavItem[] = [
+  {
+    id: 'explorer',
+    labelKey: 'NAV.EXPLORER',
+    route: '/analytics/explorer',
+    icon: 'scatter',
+    group: 'analytics',
+    keywords:
+      'explorer metrics chart scatter correlation trend distribution efficiency factor decoupling durability kj data custom',
+  },
+];
+
+/**
+ * Destinations pinned to the mobile bottom tab bar (the rest live behind "More"): what an
+ * athlete does from a phone — today (with its week strip, so no separate calendar tab), what
+ * they did, their form, and riding. The calendar stays one tap away in "More".
+ */
+export const MOBILE_TAB_IDS: readonly string[] = ['dashboard', 'history', 'pmc', 'ride'];
+
+/**
+ * Riding needs Web Bluetooth (absent on iOS and Firefox); there the tab shows the workout
+ * library instead of a page that cannot pair a trainer.
+ */
+const NO_BLUETOOTH_TAB_FALLBACK: Record<string, string> = { ride: 'trainings' };
+
+/** The tab bar's ids for a browser with or without Web Bluetooth. */
+export function mobileTabIds(hasBluetooth: boolean): string[] {
+  return MOBILE_TAB_IDS.map((id) => (hasBluetooth ? id : (NO_BLUETOOTH_TAB_FALLBACK[id] ?? id)));
+}
 
 /** Sidebar destinations visible to the user. */
 export function navItemsFor(isCoach: boolean): NavItem[] {

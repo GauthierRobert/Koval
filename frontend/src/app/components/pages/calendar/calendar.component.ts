@@ -58,6 +58,7 @@ import {
   EMPTY_PREFS,
   shiftAnchor,
 } from './calendar.utils';
+import { CalendarEmptyHintComponent } from './empty-hint/calendar-empty-hint.component';
 
 const PREFS_KEY = 'calendarClubPrefs';
 const MODE_KEY = 'calendarViewMode';
@@ -85,6 +86,7 @@ function readStorage<T>(key: string, fallback: T): T {
     CalendarLinkModalComponent,
     CalendarRescheduleModalComponent,
     CalendarSportTotalsComponent,
+    CalendarEmptyHintComponent,
   ],
   providers: [CalendarDragState],
   templateUrl: './calendar.component.html',

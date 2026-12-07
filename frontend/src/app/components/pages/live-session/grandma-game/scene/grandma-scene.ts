@@ -18,9 +18,11 @@ import { GrandmaRig, RiderRig } from './rider-models';
 import { buildScenery, Scenery } from './scenery-builder';
 import { softShadow } from './surface-textures';
 import { TerrainField } from './terrain-field';
+import { placeAtStart, warmEventActors, yieldToBrowser } from './shader-warmup';
 import { buildWorld, TerrainColorer, World } from './world-builder';
 
 export type { CameraMode } from './camera-modes';
+export { prewarmJobs } from './shader-warmup';
 
 export interface SceneFrame {
   race: RaceState;
@@ -55,24 +57,30 @@ const TEXTURE_KEYS = [
   'roughnessMap',
 ] as const;
 
+/** Longest wait for parallel shader compilation before rendering anyway. */
+const COMPILE_TIMEOUT_MS = 8000;
+
 /** Owns the renderer, the scene graph and everything that moves each frame. */
 export class GrandmaScene {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(58, 1, 0.3, 12000);
   private readonly atmosphere: Atmosphere;
-  private readonly world: World;
-  private readonly scenery: Scenery;
-  private readonly field: TerrainField;
-  private readonly grass?: GrassField;
-  private readonly post?: PostFx;
-  private readonly lite?: LiteShading;
+  // Built step by step in `build()`, which the host awaits before the first render.
+  private world!: World;
+  private scenery!: Scenery;
+  private field!: TerrainField;
+  private grass?: GrassField;
+  private post?: PostFx;
+  private lite?: LiteShading;
+  /** One hidden copy of every event prop, so their shaders are compiled before the ride. */
+  private warmActors?: THREE.Group;
   private readonly rider = new RiderRig();
   private readonly grandma = new GrandmaRig();
   private readonly riderHolder = new THREE.Group();
   private readonly grandmaHolder = new THREE.Group();
   private readonly cookies = new CookieProps(softShadow());
-  private readonly animated: LandmarkObject[];
+  private animated: LandmarkObject[] = [];
   private readonly actors = new Map<number, { actor: EventActor; event: ActiveEvent }>();
   private readonly riderSample: TrackSample = emptySample();
   private readonly grandmaSample: TrackSample = emptySample();
@@ -94,12 +102,15 @@ export class GrandmaScene {
   private width = 1;
   private height = 1;
   private pixelRatio = 1;
+  private disposed = false;
+  /** Shader compilation in flight: GPU resources must outlive it (see `dispose`). */
+  private compiling: Promise<unknown> = Promise.resolve();
 
   constructor(
     host: HTMLElement,
     readonly map: RouteMap,
     readonly track: RouteTrack,
-    readonly quality: QualitySettings,
+    public quality: QualitySettings,
     onContextLost: () => void,
   ) {
     this.renderer = new THREE.WebGLRenderer({
@@ -122,10 +133,6 @@ export class GrandmaScene {
     this.atmosphere = new Atmosphere(map.theme, quality);
     this.scene.fog = this.atmosphere.fog;
     this.scene.background = this.atmosphere.fog.color;
-    // Lite shading (weak GPUs) lights with the sun and sky only: no environment map to bake.
-    this.scene.environment = quality.liteShading
-      ? null
-      : this.atmosphere.bakeEnvironment(this.renderer);
     this.scene.environmentIntensity = 0.9;
     this.scene.add(
       this.atmosphere.sky,
@@ -133,39 +140,139 @@ export class GrandmaScene {
       this.atmosphere.sun.target,
       this.atmosphere.hemi,
     );
-
-    this.field = new TerrainField(map, track);
-    this.world = buildWorld(map, track, this.field, quality);
-    this.scenery = buildScenery(map, track, this.field, quality);
-    this.animated = this.scenery.animated;
-    this.scene.add(this.world.group, this.scenery.group);
-    if (quality.grass > 0) {
-      this.grass = new GrassField(
-        map,
-        track,
-        this.field,
-        new TerrainColorer(map.theme, this.field),
-        quality.grass,
-        quality.shadowMapSize > 0,
-      );
-      this.scene.add(this.grass.mesh);
-    }
-
     this.riderHolder.add(this.rider.root);
     this.grandmaHolder.add(this.grandma.root);
     this.riderHolder.rotation.order = 'YXZ';
     this.grandmaHolder.rotation.order = 'YXZ';
-    [this.rider.root, this.grandma.root].forEach((r) => this.castShadows(r));
     this.scene.add(this.riderHolder, this.grandmaHolder, this.grandma.smoke, this.cookies.group);
+  }
 
-    if (quality.liteShading) {
-      this.lite = new LiteShading();
-      this.lite.apply(this.scene);
-      // Matte materials get no light from the environment map: lift the sky fill instead.
-      this.atmosphere.hemiIntensity = 1.7;
+  /**
+   * Builds the world in steps, handing the main thread back between them so the loading
+   * screen keeps painting its progress, then compiles every shader (in parallel where the
+   * GPU driver allows) so the first seconds of the ride do not stutter. Resolves false when
+   * the scene was disposed meanwhile.
+   */
+  async build(onProgress: (done: number) => void): Promise<boolean> {
+    const { map, track, quality } = this;
+    const steps: (() => void)[] = [
+      // Lite shading (weak GPUs) lights with the sun and sky only: no environment map to bake.
+      () =>
+        (this.scene.environment = quality.liteShading
+          ? null
+          : this.atmosphere.bakeEnvironment(this.renderer)),
+      () => (this.field = new TerrainField(map, track)),
+      () => {
+        this.world = buildWorld(map, track, this.field, quality);
+        this.scene.add(this.world.group);
+      },
+      () => {
+        this.scenery = buildScenery(map, track, this.field, quality);
+        this.animated = this.scenery.animated;
+        this.scene.add(this.scenery.group);
+      },
+      () => {
+        if (quality.grass <= 0) return;
+        this.grass = new GrassField(
+          map,
+          track,
+          this.field,
+          new TerrainColorer(map.theme, this.field),
+          quality.grass,
+          quality.shadowMapSize > 0,
+        );
+        this.scene.add(this.grass.mesh);
+      },
+      () => {
+        [this.rider.root, this.grandma.root].forEach((r) => this.castShadows(r));
+        if (quality.liteShading) this.useLiteShading();
+        if (quality.postFx !== 'none') this.createPostFx();
+        // Added after the lite conversion: real event props keep their own materials too.
+        this.warmActors = warmEventActors(quality.particles, quality.shadowMapSize > 0);
+        this.scene.add(this.warmActors);
+      },
+    ];
+    // The last share of the bar is the shader compilation.
+    const total = steps.length + 1;
+    for (let i = 0; i < steps.length; i++) {
+      steps[i]();
+      onProgress((i + 1) / total);
+      await yieldToBrowser();
+      if (this.disposed) return false;
     }
-    if (quality.postFx !== 'none')
-      this.post = new PostFx(this.renderer, this.scene, this.camera, quality);
+    await this.compileShaders();
+    if (this.disposed) return false;
+    onProgress(1);
+    return true;
+  }
+
+  /**
+   * Steps down to a cheaper tier without rebuilding the world: fewer grass tufts, cheaper
+   * or no post-processing, smaller or no shadows, matte shading. Terrain and scenery stay
+   * as built (the next ride starts on the lower tier). Shaders that change are compiled
+   * before the next frame, while the last image stays on screen.
+   */
+  async degrade(quality: QualitySettings): Promise<void> {
+    const from = this.quality;
+    this.quality = quality;
+    if (this.grass) {
+      if (quality.grass > 0) this.grass.setCount(quality.grass);
+      else {
+        this.grass.mesh.removeFromParent();
+        this.grass.dispose();
+        this.grass = undefined;
+      }
+    }
+    if (quality.postFx !== from.postFx) {
+      this.post?.dispose();
+      this.post = undefined;
+      if (quality.postFx !== 'none') this.createPostFx();
+    }
+    if (
+      quality.shadowMapSize !== from.shadowMapSize ||
+      quality.sceneryShadows !== from.sceneryShadows
+    ) {
+      this.renderer.shadowMap.enabled = quality.shadowMapSize > 0;
+      this.atmosphere.setShadows(quality);
+      if (!quality.sceneryShadows) this.scenery.group.traverse((o) => (o.castShadow = false));
+    }
+    if (quality.liteShading && !this.lite) this.useLiteShading();
+    this.setRenderScale(1);
+    await this.compileShaders();
+  }
+
+  private useLiteShading(): void {
+    this.lite = new LiteShading();
+    // Event props keep their materials (as when they spawn later), so leave the warm copies.
+    this.warmActors?.removeFromParent();
+    this.lite.apply(this.scene);
+    if (this.warmActors) this.scene.add(this.warmActors);
+    this.scene.environment = null;
+    // Matte materials get no light from the environment map: lift the sky fill instead.
+    this.atmosphere.hemiIntensity = 1.7;
+  }
+
+  private createPostFx(): void {
+    this.post = new PostFx(this.renderer, this.scene, this.camera, this.quality);
+    this.post.setSize(this.width, this.height, this.pixelRatio);
+  }
+
+  /**
+   * Compiles every material in the scene, then draws one frame from the start line so the
+   * shadow and post-processing passes compile too, all behind the loading screen.
+   */
+  private async compileShaders(): Promise<void> {
+    placeAtStart(this.camera, this.track);
+    this.atmosphere.update(0, 0, this.camera, this.camera.position, false);
+    // Bounded: a driver that never reports completion must not hold the ride back.
+    this.compiling = Promise.race([
+      this.renderer.compileAsync(this.scene, this.camera),
+      new Promise((resolve) => setTimeout(resolve, COMPILE_TIMEOUT_MS)),
+    ]);
+    await this.compiling;
+    if (this.disposed) return;
+    if (this.post) this.post.render(0, 0, 0);
+    else this.renderer.render(this.scene, this.camera);
   }
 
   /** Dresses grandma in the outfits unlocked with cookies. */
@@ -279,6 +386,14 @@ export class GrandmaScene {
   }
 
   dispose(): void {
+    this.disposed = true;
+    this.renderer.domElement.remove();
+    // Three's compile polling reads each material's program: releasing them while it runs
+    // would throw from its timer. Free everything once it has finished.
+    void this.compiling.then(() => this.release());
+  }
+
+  private release(): void {
     this.actors.forEach(({ actor }) => disposeActor(actor));
     this.actors.clear();
     const textures = new Set<THREE.Texture>();
@@ -305,7 +420,6 @@ export class GrandmaScene {
     this.post?.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
-    this.renderer.domElement.remove();
   }
 
   private placeRider(holder: THREE.Group, s: TrackSample, lane: number, lean: number): void {

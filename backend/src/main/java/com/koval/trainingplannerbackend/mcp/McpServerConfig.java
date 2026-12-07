@@ -2,11 +2,13 @@ package com.koval.trainingplannerbackend.mcp;
 
 import com.koval.trainingplannerbackend.config.RequestRateLimiter;
 import io.modelcontextprotocol.server.McpServerFeatures.SyncToolSpecification;
+import io.modelcontextprotocol.server.McpSyncServer;
 import io.modelcontextprotocol.spec.McpSchema;
 import org.springframework.ai.mcp.McpToolUtils;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.method.MethodToolCallbackProvider;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.LazyInitializationExcludeFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -65,6 +67,18 @@ public class McpServerConfig {
                 .map(cb -> new ObservedToolCallback(cb, rateLimiter, callsPerMinute, Duration.ofMinutes(1)))
                 .map(McpServerConfig::toAnnotatedSpecification)
                 .toList();
+    }
+
+    /**
+     * Keeps the MCP server eager under {@code spring.main.lazy-initialization} (prod). Nothing
+     * injects {@link McpSyncServer}, but creating it is what hands the session factory to the HTTP
+     * transport: left lazy, it is never created and every {@code initialize} on {@code /mcp/sse}
+     * fails with 500 "SessionFactory not configured". The native image fixes lazy flags at build
+     * time (AOT), so this cannot be toggled at runtime.
+     */
+    @Bean
+    static LazyInitializationExcludeFilter mcpServerEagerInitialization() {
+        return LazyInitializationExcludeFilter.forBeanTypes(McpSyncServer.class);
     }
 
     static SyncToolSpecification toAnnotatedSpecification(ToolCallback callback) {

@@ -26,11 +26,16 @@
   stroke-linecap: round;
 }
 
-.landmark,
+.landmark {
+  fill: var(--text-muted);
+  stroke: var(--bg-color);
+  stroke-width: 1;
+}
+
 .start {
-  font-size: 11px;
-  text-anchor: middle;
-  dominant-baseline: central;
+  fill: var(--bg-color);
+  stroke: var(--text-color);
+  stroke-width: 2;
 }
 
 .grandma {

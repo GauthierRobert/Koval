@@ -1350,6 +1350,26 @@ route('GET', '/api/zones/coach', () => state.zones);
 collection('/api/zones', 'zones');
 collection('/api/groups', 'groups');
 
+// AI assistants page (/oauth-clients): MCP clients holding a token, and the skill bundles.
+route('GET', '/api/oauth/clients', () => state.oauthClients);
+route('DELETE', '/api/oauth/clients/:id', (req) => {
+  state.oauthClients = state.oauthClients.filter((c) => c.id !== req.params.id);
+  return null;
+});
+route('GET', '/api/skills', () => [
+  {
+    filename: 'koval-athlete',
+    name: 'Koval athlete',
+    description: 'Analyse a ride, check your form, plan a week, prep a race and set up zones.',
+  },
+  {
+    filename: 'koval-coach',
+    name: 'Koval coach',
+    description:
+      'Weekly review, athlete deep-dive, assign workouts, build plans and club sessions.',
+  },
+]);
+
 route('GET', '/api/notifications', () => ({
   notifications: state.notifications,
   total: state.notifications.length,

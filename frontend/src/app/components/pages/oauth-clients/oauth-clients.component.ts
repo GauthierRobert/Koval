@@ -1,60 +1,70 @@
 import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { TranslatePipe } from '@ngx-translate/core';
-import { OAuthClientItem, OAuthClientService } from '../../../services/oauth-client.service';
-import { SkillsService, SkillSummary } from '../../../services/skills.service';
+import { AsyncPipe } from '@angular/common';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { BehaviorSubject, Observable, of } from 'rxjs';
 import { catchError, startWith } from 'rxjs/operators';
+import { OAuthClientItem, OAuthClientService } from '../../../services/oauth-client.service';
+import { SkillsService, SkillSummary } from '../../../services/skills.service';
+import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
+import { IconComponent } from '../../shared/icon/icon.component';
 import { environment } from '../../../../environments/environment';
-import { uiLocale } from '../../../utils/locale.util';
+import { ConnectGuideComponent } from './connect-guide/connect-guide.component';
+import { ConnectedAppsComponent } from './connected-apps/connected-apps.component';
+import { SkillsLibraryComponent } from './skills-library/skills-library.component';
 
+/** AI assistants page: connect Claude (or any MCP client) to Koval, manage access, get skills. */
 @Component({
   selector: 'app-oauth-clients',
   standalone: true,
-  imports: [CommonModule, TranslatePipe],
+  imports: [
+    AsyncPipe,
+    TranslatePipe,
+    IconComponent,
+    ConnectGuideComponent,
+    ConnectedAppsComponent,
+    SkillsLibraryComponent,
+  ],
   templateUrl: './oauth-clients.component.html',
   styleUrl: './oauth-clients.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OAuthClientsComponent implements OnInit {
-  private oauthClientService = inject(OAuthClientService);
-  private skillsService = inject(SkillsService);
+  private readonly oauthClientService = inject(OAuthClientService);
+  private readonly skillsService = inject(SkillsService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly translate = inject(TranslateService);
 
-  clients$ = this.oauthClientService.clients$;
-  revoking$ = new BehaviorSubject<string | null>(null);
+  readonly clients$ = this.oauthClientService.clients$;
+  readonly revokingId$ = new BehaviorSubject<string | null>(null);
 
   /** Null while the skills load. */
-  skills$: Observable<SkillSummary[] | null> = this.skillsService.getSkills().pipe(
+  readonly skills$: Observable<SkillSummary[] | null> = this.skillsService.getSkills().pipe(
     catchError(() => of([] as SkillSummary[])),
     startWith(null),
   );
 
   readonly mcpUrl = `${environment.apiUrl}/mcp/sse`;
-  readonly isProduction = environment.production;
   readonly skillsZipUrl = this.skillsService.getZipUrl();
+  readonly skillDownloadUrl = (filename: string) => this.skillsService.getDownloadUrl(filename);
 
   ngOnInit(): void {
     this.oauthClientService.loadClients();
   }
 
-  revokeClient(client: OAuthClientItem): void {
-    this.revoking$.next(client.id);
-    this.oauthClientService.revokeClient(client.id).subscribe({
-      next: () => this.revoking$.next(null),
-      error: () => this.revoking$.next(null),
+  async revokeClient(client: OAuthClientItem): Promise<void> {
+    const confirmed = await this.confirmDialog.ask({
+      title: this.translate.instant('OAUTH_CLIENTS.REVOKE_CONFIRM_TITLE', {
+        name: client.clientName,
+      }),
+      message: this.translate.instant('OAUTH_CLIENTS.REVOKE_CONFIRM_MESSAGE'),
+      confirmLabel: this.translate.instant('OAUTH_CLIENTS.BTN_REVOKE'),
+      danger: true,
     });
-  }
-
-  skillDownloadUrl(filename: string): string {
-    return this.skillsService.getDownloadUrl(filename);
-  }
-
-  formatDate(date: string | null): string {
-    if (!date) return '-';
-    return new Date(date).toLocaleDateString(uiLocale(), {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
+    if (!confirmed) return;
+    this.revokingId$.next(client.id);
+    this.oauthClientService.revokeClient(client.id).subscribe({
+      next: () => this.revokingId$.next(null),
+      error: () => this.revokingId$.next(null),
     });
   }
 }

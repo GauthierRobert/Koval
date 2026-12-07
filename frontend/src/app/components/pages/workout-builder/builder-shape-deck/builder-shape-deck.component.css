@@ -1,0 +1,129 @@
+:host {
+  display: block;
+}
+
+.deck {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm);
+}
+
+.tile {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  padding: var(--space-sm) var(--space-xs);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  /* Opaque, so theme backgrounds (the BTC stripes) never show through a tile. */
+  background:
+    linear-gradient(var(--surface-elevated), var(--surface-elevated)), var(--surface-color);
+  color: var(--text-color);
+  font: inherit;
+  cursor: grab;
+  touch-action: none;
+  transition:
+    border-color 120ms ease,
+    transform 120ms ease;
+}
+
+.tile:hover {
+  border-color: var(--accent-border);
+}
+
+.tile.held {
+  border-color: var(--accent-color);
+  background: linear-gradient(var(--accent-subtle), var(--accent-subtle)), var(--surface-color);
+  transform: translateY(-2px);
+}
+
+.tile--ghost {
+  cursor: default;
+}
+
+.pic {
+  width: 56px;
+  height: 32px;
+}
+
+.name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.holding {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.holding-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--accent-color);
+}
+
+.holding-cancel {
+  min-height: var(--wb-control-h, 32px);
+}
+
+/* A dragged tile follows the pointer. */
+.cdk-drag-preview.tile {
+  box-shadow: var(--shadow-lg);
+  background: var(--surface-color);
+}
+
+/* Phones: a dock fixed above the tab bar, every shape visible at once (no horizontal scroll). */
+@media (max-width: 768px) {
+  .deck {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(var(--mobile-tabbar-height) + env(safe-area-inset-bottom));
+    z-index: 800;
+    gap: 6px;
+    padding: var(--space-sm);
+    border-top: var(--border-width, 1px) solid var(--border-color);
+    background: color-mix(in srgb, var(--surface-color) 94%, transparent);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+
+  .tiles {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--space-xs);
+  }
+
+  .tile {
+    height: 52px;
+    padding: var(--space-xs) 2px;
+    gap: 2px;
+  }
+
+  .pic {
+    width: 40px;
+    height: 22px;
+  }
+
+  .name {
+    font-size: var(--text-xs);
+  }
+}

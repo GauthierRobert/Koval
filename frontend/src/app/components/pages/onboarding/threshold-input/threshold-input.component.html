@@ -1,0 +1,52 @@
+<div class="value-box" [class.invalid]="invalid()">
+  @if (spec().kind === 'power') {
+    <input
+      id="threshold-value"
+      class="value-field power"
+      type="number"
+      inputmode="numeric"
+      [attr.min]="spec().min"
+      [attr.max]="spec().max"
+      placeholder="—"
+      autocomplete="off"
+      [attr.aria-label]="spec().i18n + '.LABEL' | translate"
+      [attr.aria-describedby]="describedBy()"
+      [attr.aria-invalid]="invalid()"
+      [value]="value() ?? ''"
+      (input)="onPower($any($event.target).value)"
+    />
+  } @else {
+    <input
+      id="threshold-value"
+      class="value-field pace"
+      type="text"
+      inputmode="numeric"
+      maxlength="2"
+      placeholder="0"
+      autocomplete="off"
+      [attr.aria-label]="'ONBOARDING.PACE_MINUTES' | translate"
+      [attr.aria-describedby]="describedBy()"
+      [attr.aria-invalid]="invalid()"
+      [value]="minutes()"
+      (input)="
+        onPace('min', $any($event.target).value); autoAdvance($any($event.target).value, sec)
+      "
+    />
+    <span class="pace-sep" aria-hidden="true">:</span>
+    <input
+      #sec
+      class="value-field pace"
+      type="text"
+      inputmode="numeric"
+      maxlength="2"
+      placeholder="00"
+      autocomplete="off"
+      [attr.aria-label]="'ONBOARDING.PACE_SECONDS' | translate"
+      [attr.aria-describedby]="describedBy()"
+      [attr.aria-invalid]="invalid()"
+      [value]="seconds()"
+      (input)="onPace('sec', $any($event.target).value)"
+    />
+  }
+  <span class="value-unit" aria-hidden="true">{{ spec().unit }}</span>
+</div>

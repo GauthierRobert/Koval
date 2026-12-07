@@ -23,7 +23,8 @@
       <b>{{ cadence | number: '1.0-0' }}</b> <small>rpm</small>
     </span>
     <span class="hr" [title]="'GRANDMA_GAME.LABEL_HEART_RATE' | translate">
-      <span aria-hidden="true">♥</span> <b>{{ heartRate | number: '1.0-0' }}</b> <small>bpm</small>
+      <svg appIcon="heart" width="12" height="12" aria-hidden="true"></svg>
+      <b>{{ heartRate | number: '1.0-0' }}</b> <small>bpm</small>
     </span>
     <span class="zone-chip">{{ 'GRANDMA_GAME.COACH_' + hud.zone.toUpperCase() | translate }}</span>
   </div>
@@ -50,7 +51,7 @@
 
 @if (hud.attack.phase !== 'idle') {
   <div class="attack" role="status" [attr.data-phase]="hud.attack.phase">
-    <span class="attack-icon" aria-hidden="true">🚀</span>
+    <svg class="attack-icon" appIcon="rocket" width="22" height="22" aria-hidden="true"></svg>
     <div class="attack-body">
       <span class="attack-title">
         {{
@@ -75,7 +76,7 @@
 
 @if (toast) {
   <div class="toast" role="status" aria-live="polite">
-    <span class="toast-icon" aria-hidden="true">{{ toast.icon }}</span>
+    <svg class="toast-icon" [appIcon]="toast.icon" width="18" height="18" aria-hidden="true"></svg>
     <span>{{ toast.titleKey | translate }}</span>
   </div>
 }
@@ -86,7 +87,9 @@
   [attr.aria-label]="'GRANDMA_GAME.LABEL_COMPANION' | translate"
 >
   <div class="companion-head">
-    <span class="avatar" aria-hidden="true">👵</span>
+    <span class="avatar" aria-hidden="true">
+      <svg appIcon="grandma" width="22" height="22"></svg>
+    </span>
     <div class="companion-id">
       <span class="companion-name">{{ 'GRANDMA_GAME.RIDER_GRANDMA' | translate }}</span>
       <span class="companion-status">
@@ -95,8 +98,10 @@
     </div>
   </div>
   <div class="proximity" aria-hidden="true">
-    <span class="proximity-me">🚴</span>
-    <span class="proximity-grandma" [style.left.%]="grandmaPct">👵</span>
+    <span class="proximity-me"><svg appIcon="bike" width="14" height="14"></svg></span>
+    <span class="proximity-grandma" [style.left.%]="grandmaPct">
+      <svg appIcon="grandma" width="14" height="14"></svg>
+    </span>
   </div>
   <div class="together">
     <small>{{ 'GRANDMA_GAME.LABEL_TOGETHER' | translate }}</small>
@@ -111,7 +116,7 @@
         : ('GRANDMA_GAME.COOKIES_NEXT' | translate: { left: cookiesToNext })
     "
   >
-    <span class="cookie-icon" aria-hidden="true">🍪</span>
+    <svg class="cookie-icon" appIcon="cookie" width="18" height="18" aria-hidden="true"></svg>
     <b class="cookie-count">{{ hud.cookies }}</b>
     <small>{{ 'GRANDMA_GAME.LABEL_COOKIES' | translate }}</small>
   </div>

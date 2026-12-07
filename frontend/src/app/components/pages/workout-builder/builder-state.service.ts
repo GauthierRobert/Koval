@@ -113,6 +113,15 @@ export class BuilderStateService {
     this.commit(blocks, { index, child: isSet(added[0]) ? 0 : -1 });
   }
 
+  /** Insert blocks at a top-level position (a drop from the shape deck) and select the first. */
+  insertAt(index: number, added: WorkoutBlock[]): void {
+    if (!added.length) return;
+    const at = Math.max(0, Math.min(index, this.blocks.length));
+    const blocks = [...this.blocks];
+    blocks.splice(at, 0, ...added);
+    this.commit(blocks, { index: at, child: isSet(added[0]) ? 0 : -1 });
+  }
+
   /** Replace the whole workout (template or typed notation). */
   replace(blocks: WorkoutBlock[], coalesceKey?: string): void {
     this.commit(blocks, null, coalesceKey);

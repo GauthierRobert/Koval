@@ -1,6 +1,6 @@
 /*
- * Shared layout for the session dialogs (create one-off, create weekly, edit, propose meetup)
- * and their section blocks. Fields use the global `.modal-field` / `.modal-form` helpers.
+ * Shared layout for the session dialogs (create one-off, create weekly, edit, propose meetup),
+ * their section blocks and the live summary. Fields use the global `.modal-field` / `.modal-form` helpers.
  */
 
 :host {
@@ -10,30 +10,48 @@
 .sf {
   display: flex;
   flex-direction: column;
-  gap: var(--space-lg);
 }
 
-/* A hairline between consecutive sections (fieldsets or section components). */
+/* A hairline between consecutive sections (section components). */
 .sf > * + * {
+  margin-top: var(--space-lg);
   padding-top: var(--space-lg);
+  border-top: 1px solid var(--glass-border);
 }
 
 .sf-section {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-md);
   min-width: 0;
   margin: 0;
   padding: 0;
   border: none;
 }
 
-.sf-section__title {
-  /* Floated so the legend lays out as a normal flex item, not inside the border. */
+/* Section heading: tinted icon + title. Floated so the legend lays out as a flex item. */
+.sf-head {
   float: left;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   width: 100%;
   padding: 0;
-  margin-bottom: 2px;
+}
+
+.sf-head__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-subtle);
+  color: var(--accent-text);
+}
+
+.sf-head__title {
   font-size: var(--text-base);
   font-weight: var(--weight-semibold);
   color: var(--text-color);
@@ -41,8 +59,14 @@
 
 .sf-optional {
   margin-left: 4px;
+  font-size: var(--text-xs);
   font-weight: var(--weight-regular);
   color: var(--text-dim);
+}
+
+.sf-title-input {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
 }
 
 textarea {
@@ -50,12 +74,255 @@ textarea {
   min-height: 72px;
 }
 
-/* Toggle row */
+/* ── Chips (sport, duration) ─────────────────────────────────── */
+.sf-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.sf-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--touch-target-min);
+  padding: 4px 14px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: var(--overlay-5);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--text-muted);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color var(--transition-fast),
+    background var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.sf-chip:hover {
+  color: var(--text-color);
+  background: var(--surface-hover);
+}
+
+.sf-chip input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sf-chip.is-selected,
+.sf-chip:has(input:checked) {
+  color: var(--accent-text);
+  border-color: var(--accent-border);
+  background: var(--accent-subtle);
+}
+
+.sf-chip:has(input:focus-visible),
+.sf-chip:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+/* Free duration next to the presets. */
+.sf-minutes {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 104px;
+  align-items: center;
+}
+
+/* Width comes from the wrapper: the global `.modal-field input` rule makes it 100%. */
+.sf-minutes input {
+  padding-right: 38px;
+}
+
+.sf-minutes__unit {
+  position: absolute;
+  right: 12px;
+  font-size: var(--text-sm);
+  color: var(--text-dim);
+  pointer-events: none;
+}
+
+/* ── Day strip ───────────────────────────────────────────────── */
+.sf-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.sf-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 52px;
+  padding: 6px 2px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--overlay-5);
+  font: inherit;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    border-color var(--transition-fast),
+    background var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.sf-day:hover {
+  color: var(--text-color);
+  background: var(--surface-hover);
+}
+
+.sf-day:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+.sf-day__weekday {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  text-transform: capitalize;
+}
+
+.sf-day__num {
+  font-size: var(--text-base);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-color);
+}
+
+.sf-day.is-today .sf-day__weekday {
+  color: var(--accent-text);
+}
+
+.sf-day.is-selected {
+  border-color: var(--accent-color);
+  background: var(--accent-color);
+  color: var(--on-accent-color);
+}
+
+.sf-day.is-selected .sf-day__weekday,
+.sf-day.is-selected .sf-day__num {
+  color: var(--on-accent-color);
+}
+
+/* ── Optional add-ons (meeting point, GPX) ───────────────────── */
+.sf-addons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm);
+}
+
+.sf-addon {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 1px dashed var(--glass-border);
+  border-radius: var(--radius-md);
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    border-color var(--transition-fast),
+    background var(--transition-fast);
+}
+
+.sf-addon:hover,
+.sf-addon:focus-within {
+  border-color: var(--overlay-30);
+  background: var(--overlay-5);
+}
+
+.sf-addon:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+.sf-addon.is-set {
+  border-style: solid;
+  border-color: var(--accent-border);
+  color: var(--accent-text);
+}
+
+.sf-addon input[type='file'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.sf-addon__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.sf-addon__title {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--text-color);
+}
+
+.sf-addon__hint {
+  overflow: hidden;
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sf-addon__action {
+  flex-shrink: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--accent-text);
+}
+
+.sf-addon__chevron {
+  flex-shrink: 0;
+  transition: transform var(--transition-fast);
+}
+
+.sf-addon__chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.sf-map {
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.sf-remove {
+  align-self: flex-start;
+}
+
+/* ── Toggle row ──────────────────────────────────────────────── */
 .sf-toggle {
   display: flex;
   align-items: flex-start;
   gap: 12px;
   min-height: 44px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--overlay-5);
   cursor: pointer;
 }
 
@@ -114,61 +381,62 @@ textarea {
   color: var(--text-color);
 }
 
-/* File picker */
-.sf-file {
+.sf-nested {
+  padding-left: var(--space-md);
+}
+
+/* ── Live summary (dialog header) ────────────────────────────── */
+.sf-summary {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px dashed var(--glass-border);
+  gap: 12px;
+  margin-top: var(--space-sm);
+  padding: 10px 12px;
+  border: 1px solid var(--glass-border);
   border-radius: var(--radius-md);
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-  cursor: pointer;
-  transition: border-color var(--transition-fast);
+  background: var(--overlay-5);
 }
 
-.sf-file:hover,
-.sf-file:focus-within {
-  border-color: var(--overlay-30);
+.sf-summary__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  background: var(--surface-color);
 }
 
-.sf-file input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-}
-
-.sf-file__name {
+.sf-summary__text {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  gap: 2px;
   min-width: 0;
+}
+
+.sf-summary__title,
+.sf-summary__meta {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.sf-file__name.is-set {
-  color: var(--text-color);
-}
-
-.sf-file__action {
-  flex-shrink: 0;
+.sf-summary__title {
+  font-size: var(--text-base);
   font-weight: var(--weight-semibold);
-  color: var(--accent-text);
+  color: var(--text-color);
 }
 
-.sf-existing {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-sm);
-  padding: 6px 6px 6px 12px;
-  border-radius: var(--radius-md);
-  background: var(--overlay-5);
+.sf-summary__meta {
   font-size: var(--text-sm);
-  color: var(--text-color);
+  color: var(--text-muted);
+}
+
+.sf-summary .is-placeholder {
+  color: var(--text-dim);
+  font-weight: var(--weight-regular);
 }
 
 /* "What is still missing" next to a disabled primary action. */
@@ -179,9 +447,23 @@ textarea {
 }
 
 @media (max-width: 768px) {
+  .sf-addons {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .sf-missing {
     flex-basis: 100%;
     margin: 0;
     text-align: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .sf-days {
+    gap: 4px;
+  }
+
+  .sf-day {
+    min-height: 48px;
   }
 }

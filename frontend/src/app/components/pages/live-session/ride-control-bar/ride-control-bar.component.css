@@ -1,0 +1,190 @@
+:host {
+  display: block;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-xl);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Over the 3D world: the same translucent surface as the rest of the game HUD. */
+:host(.game) .bar {
+  background: var(--hud-surface, var(--glass-bg));
+  border-color: var(--hud-edge, var(--glass-border));
+  backdrop-filter: var(--hud-blur, blur(14px));
+  box-shadow: var(--shadow-md);
+}
+
+.where {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.block-line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.block-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--text-color);
+}
+
+.clock {
+  margin-left: auto;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-color);
+}
+
+.next {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.chart {
+  height: 56px;
+  margin-top: var(--space-xs);
+}
+
+.actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.round {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--glass-border);
+  border-radius: 50%;
+  background: var(--overlay-5);
+  color: var(--text-color);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    transform 0.15s;
+}
+
+.round:hover:not(:disabled) {
+  background: var(--overlay-10);
+}
+
+.round:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.round:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.round:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.round.small {
+  width: 32px;
+  height: 32px;
+  font-size: var(--text-lg);
+}
+
+/* The one dominant action of the ride. */
+.round.primary {
+  width: 60px;
+  height: 60px;
+  border: none;
+  background: var(--accent-color);
+  color: var(--bg-color);
+  box-shadow: var(--shadow-md);
+}
+
+.round.primary:hover:not(:disabled) {
+  background: var(--accent-color);
+  filter: brightness(1.08);
+}
+
+.intensity {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: 2px;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--overlay-5);
+}
+
+.intensity-value {
+  min-width: 44px;
+  text-align: center;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.intensity-value.adjusted {
+  color: var(--accent-color);
+}
+
+.more {
+  position: relative;
+}
+
+.more-panel {
+  display: none;
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + var(--space-sm));
+  width: max-content;
+  max-width: min(560px, 90vw);
+  padding: var(--space-md);
+  border-radius: var(--radius-lg);
+  background: var(--surface-color);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-lg);
+  z-index: 100;
+}
+
+.more-panel.open {
+  display: block;
+}
+
+@media (max-width: 640px) {
+  .bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-sm);
+  }
+
+  .actions {
+    justify-content: center;
+  }
+}

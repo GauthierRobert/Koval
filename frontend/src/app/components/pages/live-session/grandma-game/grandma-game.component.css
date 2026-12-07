@@ -1,20 +1,22 @@
 :host {
-  --grandma-color: #f687b3;
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-/* Immersive mode: the game takes over the whole home-trainer screen. */
-:host(.immersive) {
+  --grandma-color: var(--accent-color);
+  /* A game, not a panel: always the whole screen, above the app shell. */
   position: fixed;
   inset: 0;
   z-index: 2100;
+  display: block;
   background: var(--bg-color);
 }
 
-:host(.immersive) .game-viewport {
-  border-radius: 0;
+/* Behind the data view: kept alive (the ride goes on) but out of sight. */
+:host(.hidden) {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Positioned with an inline visibility each frame: hide it outright. */
+:host(.hidden) .speech-bubble {
+  display: none;
 }
 
 .game-viewport {
@@ -27,7 +29,6 @@
   height: 100%;
   min-height: 240px;
   overflow: hidden;
-  border-radius: var(--radius-xl);
   background: var(--bg-color);
   isolation: isolate;
   container: game / size;
@@ -59,9 +60,31 @@
   color: var(--text-muted);
 }
 
-.loading-emoji {
-  font-size: 3rem;
+.loading-mark {
+  color: var(--accent-color);
   animation: ride 1.2s ease-in-out infinite alternate;
+}
+
+/* Over the stage while the world builds: the canvas behind stays hidden until ready. */
+.loading-over {
+  z-index: 2;
+  background: var(--bg-color);
+}
+
+.loading-bar {
+  width: min(240px, 60%);
+  height: 6px;
+  border-radius: var(--radius-sm);
+  background: var(--overlay-10);
+  overflow: hidden;
+}
+
+.loading-bar span {
+  display: block;
+  height: 100%;
+  background: var(--grandma-color);
+  transform-origin: left;
+  transition: transform 0.25s ease-out;
 }
 
 .speech-bubble {
@@ -95,33 +118,7 @@
   border-top-color: var(--text-color);
 }
 
-.minimap-card {
-  position: absolute;
-  right: var(--space-sm);
-  top: 148px;
-  width: 230px;
-  padding: var(--space-xs);
-  border-radius: var(--radius-lg);
-  background: var(--hud-surface);
-  border: 1px solid var(--hud-edge);
-  backdrop-filter: var(--hud-blur);
-  box-shadow: var(--shadow-md);
-  z-index: 2;
-}
-
-.bottom-dock {
-  position: absolute;
-  left: var(--space-sm);
-  bottom: var(--space-sm);
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-xs);
-  z-index: 2;
-}
-
-.profile-card {
-  width: min(320px, 42cqw);
+.hud-card {
   padding: var(--space-xs) var(--space-sm);
   border-radius: var(--radius-lg);
   background: var(--hud-surface);
@@ -130,12 +127,41 @@
   box-shadow: var(--shadow-md);
 }
 
-.menu-dock {
+/* Right edge, under the companion card: where am I (map) and what is coming (profile). */
+.side-stack {
   position: absolute;
   right: var(--space-sm);
+  top: 148px;
+  width: 240px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  z-index: 2;
+}
+
+.minimap-card {
+  padding: var(--space-xs);
+}
+
+/* Bottom of the screen: the ride (workout, power, controls) and the game toolbar. */
+.bottom-dock {
+  position: absolute;
+  left: var(--space-sm);
+  right: var(--space-sm);
   bottom: var(--space-sm);
-  max-width: 50%;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-sm);
   z-index: 3;
+}
+
+.dock-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.menu-dock {
+  flex: none;
 }
 
 .paused-veil {
@@ -150,6 +176,9 @@
 }
 
 .paused-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
   padding: var(--space-sm) var(--space-lg);
   border-radius: var(--radius-pill, 999px);
   background: color-mix(in srgb, var(--bg-color) 80%, transparent);
@@ -175,32 +204,25 @@
   }
 }
 
-/* Sizes follow the game viewport (embedded panel or full screen), not the window. */
+/* Sizes follow the game viewport, not the window. */
 @container game (max-width: 820px) {
-  .minimap-card {
-    width: 170px;
+  .side-stack {
+    width: 180px;
   }
 }
 
-@container game (max-width: 560px) {
-  .minimap-card {
+@container game (max-width: 640px) {
+  .side-stack {
     display: none;
   }
 
-  .profile-card {
-    width: calc(100cqw - 2 * var(--space-sm));
-  }
-
   .bottom-dock {
-    right: var(--space-sm);
-    bottom: 52px;
+    flex-direction: column;
+    align-items: stretch;
   }
 
   .menu-dock {
-    left: var(--space-sm);
-    max-width: none;
-    display: flex;
-    justify-content: center;
+    align-self: flex-end;
   }
 
   .speech-bubble {
@@ -209,17 +231,15 @@
   }
 }
 
-/* A short embedded viewport has no room for the minimap between the HUD and the toolbar. */
-@container game (max-height: 520px) {
+@container game (max-height: 620px) {
   .minimap-card {
     display: none;
   }
 }
 
-/* Very short (small laptop, embedded): keep the road visible, shrink the profile card. */
-@container game (max-height: 360px) {
-  .profile-card {
-    width: min(240px, 40cqw);
+@container game (max-height: 420px) {
+  .side-stack {
+    display: none;
   }
 
   .speech-bubble {
@@ -230,7 +250,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .loading-emoji {
+  .loading-mark {
     animation: none;
   }
 }

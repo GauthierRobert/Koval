@@ -1,145 +1,64 @@
-.live-container {
-  position: fixed;
-  inset: var(--space-md);
-  z-index: 2000;
+/* Choosing what to ride: a normal page in the app shell. */
+.live-page {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-md);
+  justify-content: center;
+  align-items: flex-start;
+  box-sizing: border-box;
+  min-height: var(--app-content-height);
+  padding: var(--page-padding, var(--space-lg));
+}
+
+/* A ride is loaded: it takes over the screen (above the app shell). */
+.live-page.fixed {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  align-items: stretch;
+  min-height: 0;
   padding: var(--space-lg);
   background: var(--bg-color);
-  border: 1px solid transparent;
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-elevated, var(--shadow-lg));
-  animation: fadeIn 0.2s ease-out;
+  overflow-y: auto;
 }
 
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: scale(0.98);
-  }
-}
-
-/* ── Top bar ─────────────────────────────────────────────────────────────── */
-
-.top-bar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-md);
-}
-
-.title-group {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  flex: 1 1 0;
+.live-page.fixed > * {
+  flex: 1;
   min-width: 0;
 }
 
-.live-dot {
-  flex: none;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--danger-color);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--danger-color) 22%, transparent);
-  animation: live-pulse 1.6s ease-in-out infinite;
+.setup-page.fixed {
+  align-items: center;
 }
 
-.live-dot.paused {
-  background: var(--text-muted);
-  box-shadow: 0 0 0 4px var(--overlay-10);
-  animation: none;
-}
-
-@keyframes live-pulse {
-  50% {
-    box-shadow: 0 0 0 7px color-mix(in srgb, var(--danger-color) 8%, transparent);
-  }
-}
-
-.title-text {
+.setup-page.fixed > * {
+  flex: 0 1 720px;
   display: flex;
-  flex-direction: column;
-  min-width: 0;
+  max-height: 100%;
+  min-height: 0;
 }
 
-.eyebrow {
-  font-size: var(--text-xs);
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--text-dim, var(--text-muted));
+/* Over the paused 3D world, like a game's title screen. */
+.setup-page.over-game {
+  z-index: 2200;
+  background: color-mix(in srgb, var(--bg-color) 45%, transparent);
+  backdrop-filter: blur(3px);
 }
 
-.workout-title {
-  margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-family: var(--font-display);
-  font-size: var(--text-xl);
-  font-weight: 700;
-  letter-spacing: var(--tracking-tight, -0.01em);
-  color: var(--text-color);
-}
+/* ── Ride actions projected into the game toolbar ────────────────────────── */
 
-/* Segmented control: neutral track, the active view lifted. */
-.view-switch {
-  display: inline-flex;
-  flex: none;
-  gap: 2px;
-  padding: 3px;
-  border-radius: var(--radius-pill, 999px);
-  background: var(--overlay-5);
-  border: 1px solid transparent;
-}
-
-.view-switch button {
+.game-action {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-xs);
+  gap: 6px;
   min-height: 32px;
-  padding: 0 var(--space-md);
+  min-width: 32px;
+  padding: 0 var(--space-sm);
   border: none;
   border-radius: var(--radius-pill, 999px);
   background: transparent;
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    background 0.15s,
-    color 0.15s;
-}
-
-.view-switch button:hover {
   color: var(--text-color);
-}
-
-.view-switch button.active {
-  background: var(--surface-color);
-  color: var(--text-color);
-  box-shadow: var(--shadow-sm);
-}
-
-.top-controls {
-  display: flex;
-  flex: 1 1 0;
-  justify-content: flex-end;
-  align-items: center;
-  gap: var(--space-sm);
-}
-
-.stop-btn {
-  min-height: 36px;
-  padding: 0 var(--space-md);
-  border: 1px solid color-mix(in srgb, var(--danger-color) 45%, transparent);
-  border-radius: var(--radius-pill, 999px);
-  background: color-mix(in srgb, var(--danger-color) 12%, transparent);
-  color: var(--danger-color);
-  font-size: var(--text-sm);
-  font-weight: 600;
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
   transition:
@@ -147,418 +66,64 @@
     color 0.15s;
 }
 
-.stop-btn:hover {
-  background: var(--danger-color);
-  color: var(--bg-color);
+.game-action.icon-only {
+  justify-content: center;
+  padding: 0;
 }
 
-.recovered-notice {
+.game-action:hover {
+  background: var(--overlay-10);
+}
+
+.game-action.end:hover {
+  background: color-mix(in srgb, var(--danger-color) 22%, transparent);
+  color: var(--danger-color);
+}
+
+.game-action:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 1px;
+}
+
+/* ── Notices ─────────────────────────────────────────────────────────────── */
+
+.notice {
   margin: 0;
   padding: var(--space-sm) var(--space-md);
   border-radius: var(--radius-md);
-  border: 1px solid transparent;
   background: var(--accent-subtle);
+  border: 1px solid var(--accent-border);
   color: var(--text-color);
   font-size: var(--text-sm);
 }
 
-/* ── Metrics (data view) ─────────────────────────────────────────────────── */
-
-.metrics-grid {
-  display: grid;
-  grid-template-columns: 1.4fr 1fr 1fr 1fr;
-  gap: var(--space-sm);
-  height: 180px;
-}
-
-.metric-card {
+.game-notices {
+  position: fixed;
+  top: var(--space-md);
+  left: 50%;
+  z-index: 2150;
   display: flex;
   flex-direction: column;
-  padding: var(--space-sm) var(--space-md);
-  border-radius: var(--radius-lg);
-  background: var(--surface-elevated);
-  border: 1px solid transparent;
-}
-
-.main-block {
-  background: var(--surface-hover);
-}
-
-.header {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  width: 100%;
-  margin-bottom: auto;
-}
-
-.label {
-  font-size: var(--text-xs);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--text-muted);
-  text-transform: uppercase;
-}
-
-.main-display {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-}
-
-.live-value {
-  font-family: var(--font-display);
-  font-size: 3.25rem;
-  font-weight: 800;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-
-.secondary-block .value {
-  font-family: var(--font-display);
-  font-size: 2.25rem;
-  font-weight: 700;
-  color: var(--text-color);
-  font-variant-numeric: tabular-nums;
-}
-
-.unit {
-  margin-top: 2px;
-  font-size: var(--text-xs);
-  font-weight: 700;
-  color: var(--text-muted);
-}
-
-.footer-stats {
-  display: flex;
-  justify-content: space-around;
-  width: 100%;
-  margin-top: auto;
-  padding-top: var(--space-sm);
-}
-
-.stat {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.stat-label {
-  margin-bottom: 2px;
-  font-size: var(--text-xs);
-  color: var(--text-muted);
-}
-
-.stat-value {
-  font-size: var(--text-sm);
-  font-weight: 700;
-  color: var(--text-color);
-}
-
-.stat-value.highlight,
-.target-value {
-  color: var(--accent-color);
-}
-
-.target-value {
-  font-size: var(--text-md, 1rem);
-  font-weight: 700;
-}
-
-.value.hr {
-  color: var(--danger-color);
-}
-
-/* ── Block progress ──────────────────────────────────────────────────────── */
-
-.progress-section {
-  padding: var(--space-sm) var(--space-md);
-  border-radius: var(--radius-lg);
-  background: var(--overlay-5);
-  border: 1px solid transparent;
-}
-
-.block-info {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: var(--space-md);
-  margin-bottom: var(--space-sm);
-}
-
-.current-block,
-.next-block {
-  overflow: hidden;
-}
-
-.next-block {
-  text-align: right;
-}
-
-.block-tag {
-  margin-bottom: 2px;
-  font-size: var(--text-xs);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-dim, var(--text-muted));
-}
-
-.current-block .block-tag {
-  color: var(--accent-color);
-}
-
-.block-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--text-color);
-}
-
-.timer {
-  font-family: var(--font-display);
-  font-size: 2rem;
-  font-weight: 800;
-  line-height: 1;
-  color: var(--text-color);
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-}
-
-.progress-bar-container {
-  height: 6px;
-  margin-bottom: var(--space-xs);
-  border-radius: 3px;
-  background: var(--overlay-10);
-  overflow: hidden;
-}
-
-.progress-bar {
-  height: 100%;
-  border-radius: 3px;
-  background: var(--accent-gradient, var(--accent-color));
-  transition: width 0.2s ease-out;
-}
-
-.total-progress {
-  font-size: var(--text-xs);
-  font-weight: 600;
-  color: var(--text-muted);
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-/* In the grandma view the block progress is one slim row above the ride. */
-.game-view .progress-section {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(120px, 3fr) auto;
-  align-items: center;
-  gap: var(--space-md);
-}
-
-.game-view .block-info {
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  margin: 0;
-}
-
-.game-view .timer {
-  font-size: var(--text-xl);
-}
-
-.game-view .progress-bar-container {
-  margin: 0;
-}
-
-/* ── Graph / ride ────────────────────────────────────────────────────────── */
-
-.graph-area {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-  border-radius: var(--radius-xl);
-  background: var(--overlay-5);
-  border: 1px solid transparent;
-}
-
-canvas {
-  width: 100%;
-  height: 100%;
-}
-
-/* ── Controls ────────────────────────────────────────────────────────────── */
-
-.controls {
-  display: flex;
-  justify-content: center;
   gap: var(--space-sm);
+  width: min(520px, 90vw);
+  transform: translateX(-50%);
 }
 
-.control-btn {
-  min-height: 44px;
-  padding: 0 var(--space-lg);
-  border: none;
-  border-radius: var(--radius-pill, 999px);
-  font-size: var(--text-sm);
-  font-weight: 700;
-  cursor: pointer;
-  transition:
-    transform 0.15s,
-    background 0.15s;
+.game-notices:empty {
+  display: none;
 }
 
-.control-btn:hover {
-  transform: translateY(-1px);
-}
-
-.control-btn:active {
-  transform: translateY(0);
-}
-
-.control-btn.primary {
-  min-width: 180px;
-  background: var(--accent-color);
-  color: var(--bg-color);
-  box-shadow: var(--shadow-md);
-}
-
-.control-btn.secondary {
-  background: var(--surface-hover);
-  border: 1px solid transparent;
-  color: var(--text-color);
-}
-
-.control-btn.danger {
-  background: var(--danger-color);
-  color: var(--bg-color);
-}
-
-.top-controls .control-btn {
-  min-height: 36px;
-  padding: 0 var(--space-md);
-}
-
-/* ── Exit confirmation ───────────────────────────────────────────────────── */
-
-.top-center {
-  align-items: flex-start;
-  padding-top: 100px;
-}
-
-.confirmation-card {
-  width: min(560px, 90vw);
-  padding: var(--space-xl);
-}
-
-.confirmation-card h2 {
-  margin-bottom: var(--space-sm);
-  font-size: var(--text-2xl);
-  font-weight: 700;
-  color: var(--text-color);
-}
-
-.confirmation-card p {
-  margin-bottom: var(--space-lg);
-  font-size: var(--text-md, 1rem);
-  color: var(--text-muted);
-}
-
-.confirm-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-sm);
-}
-
-/* ── Tablet / large phone ── */
-@media (max-width: 900px) {
-  .top-bar {
-    flex-wrap: wrap;
+@media (max-width: 640px) {
+  .live-page.fixed {
+    padding: var(--space-sm);
   }
 
-  .view-switch {
-    order: 3;
-    width: 100%;
-  }
-
-  .view-switch button {
-    flex: 1;
-    justify-content: center;
-  }
-}
-
-@media (max-width: 768px) {
-  .live-container {
-    inset: 0;
-    gap: var(--space-sm);
-    padding: var(--space-md);
-    border: none;
-    border-radius: 0;
-    overflow-y: auto;
-  }
-
-  .metrics-grid {
-    grid-template-columns: 1fr 1fr;
-    height: auto;
-  }
-
-  .live-value {
-    font-size: 2rem;
-  }
-
-  .secondary-block .value,
-  .timer {
-    font-size: 1.5rem;
-  }
-
-  .game-view .progress-section {
-    grid-template-columns: 1fr;
-    gap: var(--space-xs);
-  }
-
-  .game-view .total-progress {
+  .game-action-label {
     display: none;
   }
 
-  /* Never let the stacked metrics squeeze the graph / game to nothing. */
-  .graph-area {
-    flex: 0 0 auto;
-    height: max(320px, 55vh);
-  }
-
-  .game-view .graph-area {
-    height: max(360px, 62vh);
-  }
-
-  .controls {
-    flex-wrap: wrap;
-  }
-
-  .control-btn {
-    padding: 0 var(--space-md);
-  }
-}
-
-/* ── Small phone ── */
-@media (max-width: 480px) {
-  .metrics-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .control-btn.primary {
-    min-width: 0;
-    flex: 1 1 100%;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .live-container,
-  .live-dot {
-    animation: none;
+  .game-action {
+    justify-content: center;
+    padding: 0;
   }
 }

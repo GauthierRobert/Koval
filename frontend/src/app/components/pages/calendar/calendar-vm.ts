@@ -27,6 +27,7 @@ import {
   WeekRowVm,
 } from './calendar.utils';
 import { SportTotals, sportTotals } from './calendar-totals.util';
+import { toDateKey } from '../../../utils/date.utils';
 
 export interface CalendarData {
   /** `startKey|endKey` of the window this data was fetched for. */
@@ -53,6 +54,11 @@ export interface CalendarVm {
   summary: LoadSummary;
   plan: PlanWeekLabel | null;
   hiddenFilters: number;
+  /**
+   * Nothing planned, done or targeted in a period that is not over yet: the page suggests how
+   * to fill it instead of showing a bare grid of rest days.
+   */
+  emptyAhead: boolean;
 }
 
 export interface ViewState {
@@ -78,6 +84,10 @@ export function buildVm(input: {
     : new Map();
   const days = buildDayVms(range, entries, groupGoalsByDay(goals));
   const inPeriod = days.filter((d) => d.inPeriod);
+  const emptyAhead =
+    fresh &&
+    range.endKey >= toDateKey(new Date()) &&
+    inPeriod.every((d) => d.entries.length === 0 && d.goals.length === 0);
   const selected =
     days.find((d) => d.day.key === selectedKey) ??
     inPeriod.find((d) => d.day.isToday) ??
@@ -101,6 +111,7 @@ export function buildVm(input: {
     summary: mergeSummaries(inPeriod.map((d) => d.summary)),
     plan: view.mode === 'week' ? planWeekAt(plans, range.days[0].date) : null,
     hiddenFilters: hiddenFilterCount(prefs),
+    emptyAhead,
   };
 }
 

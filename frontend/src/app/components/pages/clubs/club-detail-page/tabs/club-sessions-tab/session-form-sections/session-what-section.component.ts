@@ -1,24 +1,32 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
+import { SportIconComponent } from '../../../../../../shared/sport-icon/sport-icon.component';
+import { IconComponent } from '../../../../../../shared/icon/icon.component';
 import { SessionFormPayload } from '../session-form-mapper';
+import { sessionSportIcon } from './session-form-format';
 
-/** "Session" block shared by every session dialog: title, sport, description. */
+/** "Session" block shared by every session dialog: sport, title, description. */
 @Component({
   selector: 'app-session-what-section',
   standalone: true,
-  imports: [FormsModule, TranslatePipe],
+  imports: [FormsModule, TranslatePipe, SportIconComponent, IconComponent],
   styleUrl: '../session-form.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <fieldset class="sf-section">
-      <legend class="sf-section__title">
-        {{ 'CLUB_SESSIONS.FORM_SECTION_WHAT' | translate }}
+      <legend class="sf-head">
+        <span class="sf-head__icon" aria-hidden="true">
+          <svg appIcon="workout" width="16" height="16" stroke-width="2"></svg>
+        </span>
+        <span class="sf-head__title">{{ 'CLUB_SESSIONS.FORM_SECTION_WHAT' | translate }}</span>
       </legend>
+
       <label class="modal-field">
         <span class="modal-label">{{ 'CLUB_SESSIONS.FORM_FIELD_TITLE' | translate }}</span>
         <input
           type="text"
+          class="sf-title-input"
           cdkFocusInitial
           autocomplete="off"
           enterkeyhint="next"
@@ -28,14 +36,27 @@ import { SessionFormPayload } from '../session-form-mapper';
           data-testid="form-session-title"
         />
       </label>
-      <label class="modal-field">
-        <span class="modal-label">{{ 'CLUB_SESSIONS.FORM_FIELD_SPORT' | translate }}</span>
-        <select [(ngModel)]="form['sport']" data-testid="form-session-sport">
+
+      <div
+        class="modal-field"
+        role="radiogroup"
+        [attr.aria-label]="'CLUB_SESSIONS.FORM_FIELD_SPORT' | translate"
+        data-testid="form-session-sport"
+      >
+        <span class="modal-label" aria-hidden="true">{{
+          'CLUB_SESSIONS.FORM_FIELD_SPORT' | translate
+        }}</span>
+        <div class="sf-chips">
           @for (s of sports; track s) {
-            <option [value]="s">{{ 'SPORT.' + s | translate }}</option>
+            <label class="sf-chip sf-chip--sport" [attr.data-testid]="'form-session-sport-' + s">
+              <input type="radio" name="session-sport" [value]="s" [(ngModel)]="form['sport']" />
+              <app-sport-icon [sport]="icon(s)" [size]="16" />
+              {{ 'SPORT.' + s | translate }}
+            </label>
           }
-        </select>
-      </label>
+        </div>
+      </div>
+
       <label class="modal-field">
         <span class="modal-label">
           {{ 'CLUB_SESSIONS.FORM_LABEL_DESCRIPTION' | translate }}
@@ -54,4 +75,6 @@ import { SessionFormPayload } from '../session-form-mapper';
 export class SessionWhatSectionComponent {
   @Input({ required: true }) form!: SessionFormPayload;
   @Input() sports: readonly string[] = [];
+
+  readonly icon = sessionSportIcon;
 }

@@ -23,14 +23,7 @@ export type SceneryKind =
   | 'fence';
 
 export type LandmarkKind =
-  | 'windmill'
-  | 'lighthouse'
-  | 'church'
-  | 'skiLift'
-  | 'castle'
-  | 'peak'
-  | 'boat'
-  | 'bakery';
+  'windmill' | 'lighthouse' | 'church' | 'skiLift' | 'castle' | 'peak' | 'boat' | 'bakery';
 
 export interface SceneryRule {
   kind: SceneryKind;
@@ -111,7 +104,6 @@ export interface TerrainShape {
 
 export interface RouteMap {
   id: MapId;
-  flag: string;
   nameKey: string;
   descriptionKey: string;
   difficulty: 1 | 2 | 3;

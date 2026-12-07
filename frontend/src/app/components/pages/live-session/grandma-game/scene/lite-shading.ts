@@ -38,9 +38,15 @@ export class LiteShading {
     });
   }
 
+  /**
+   * Frees the lite copies and the GPU programs of the replaced originals, which are no
+   * longer in the scene graph (the scene's own disposal would not find them).
+   */
   dispose(): void {
     this.cache.forEach((lite, original) => {
-      if (lite !== original) lite.dispose();
+      if (lite === original) return;
+      lite.dispose();
+      original.dispose();
     });
     this.cache.clear();
   }

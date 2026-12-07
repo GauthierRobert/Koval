@@ -1,0 +1,71 @@
+<div class="finish">
+  <section aria-labelledby="summary-title">
+    <h3 id="summary-title" class="f-label">{{ 'ONBOARDING.SUMMARY_TITLE' | translate }}</h3>
+    <ul class="summary">
+      @for (row of rows(); track row.spec.key) {
+        <li class="summary-row">
+          <app-sport-icon [sport]="row.spec.sport" [size]="18" />
+          <span class="summary-name">{{ row.spec.i18n + '.LABEL' | translate }}</span>
+          <span class="summary-value" [class.unset]="!row.display">
+            {{ row.display ?? ('ONBOARDING.NOT_SET' | translate) }}
+          </span>
+          <button
+            type="button"
+            class="summary-edit"
+            [attr.aria-label]="
+              'ONBOARDING.EDIT_ARIA' | translate: { name: (row.spec.i18n + '.LABEL' | translate) }
+            "
+            (click)="edit.emit(row.spec.key)"
+          >
+            <svg appIcon="edit" width="14" height="14" stroke-width="2" aria-hidden="true"></svg>
+          </button>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <div class="f-field">
+    <label class="f-label" for="onboarding-weight">
+      {{ 'ONBOARDING.FIELD_BODY_WEIGHT_LABEL' | translate }}
+      <span class="f-optional">{{ 'ONBOARDING.OPTIONAL' | translate }}</span>
+    </label>
+    <div class="f-input-wrap" [class.invalid]="weightInvalid()">
+      <input
+        id="onboarding-weight"
+        type="number"
+        inputmode="numeric"
+        min="30"
+        max="200"
+        placeholder="—"
+        aria-describedby="onboarding-weight-hint"
+        [attr.aria-invalid]="weightInvalid()"
+        [value]="weightKg() ?? ''"
+        (input)="onWeight($any($event.target).value)"
+      />
+      <span class="f-unit" aria-hidden="true">kg</span>
+    </div>
+    <span id="onboarding-weight-hint" class="f-hint" [class.error]="weightInvalid()">
+      {{
+        (weightInvalid() ? 'ONBOARDING.WEIGHT_OUT_OF_RANGE' : 'ONBOARDING.FIELD_BODY_WEIGHT_HINT')
+          | translate
+      }}
+    </span>
+  </div>
+
+  <label class="cgu" [class.error]="showErrors() && !cguAccepted()">
+    <input
+      type="checkbox"
+      [checked]="cguAccepted()"
+      (change)="cguChange.emit($any($event.target).checked)"
+    />
+    <span>
+      {{ 'ONBOARDING.CGU_ACCEPT_PREFIX' | translate }}
+      <a [href]="cguUrl" target="_blank" rel="noopener" class="cgu-link">{{
+        'ONBOARDING.CGU_LINK_TEXT' | translate
+      }}</a>
+    </span>
+  </label>
+  @if (showErrors() && !cguAccepted()) {
+    <span class="f-hint error" role="alert">{{ 'ONBOARDING.CGU_REQUIRED' | translate }}</span>
+  }
+</div>

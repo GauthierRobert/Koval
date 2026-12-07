@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FpsGovernor, lowerQuality, QUALITY } from './quality';
+import { classifyDevice, FpsGovernor, lowerQuality, QUALITY } from './quality';
 
 /** Feeds the governor `seconds` of frames at a steady frame rate; returns its last advice. */
 function run(governor: FpsGovernor, fps: number, seconds: number): ('scale' | 'tier' | null)[] {
@@ -51,5 +51,35 @@ describe('quality tiers', () => {
     expect(QUALITY.low.postFx).toBe('none');
     expect(QUALITY.medium.liteShading).toBe(false);
     expect(QUALITY.high.liteShading).toBe(false);
+  });
+});
+
+describe('classifyDevice', () => {
+  const laptop = { cores: 12, memoryGb: 8, mobile: false };
+
+  it('starts a laptop with a dedicated card on high', () => {
+    const renderer = 'ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU Direct3D11 vs_5_0 ps_5_0)';
+    expect(classifyDevice({ ...laptop, renderer })).toBe('high');
+  });
+
+  it('starts Apple silicon and a well-equipped Iris Xe laptop on high', () => {
+    expect(classifyDevice({ ...laptop, renderer: 'Apple M2 Pro' })).toBe('high');
+    const iris = 'ANGLE (Intel, Intel(R) Iris(R) Xe Graphics Direct3D11 vs_5_0 ps_5_0, D3D11)';
+    expect(classifyDevice({ ...laptop, renderer: iris })).toBe('high');
+  });
+
+  it('keeps older Intel graphics and small machines lower', () => {
+    const uhd = 'ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11 vs_5_0 ps_5_0, D3D11)';
+    expect(classifyDevice({ ...laptop, renderer: uhd })).toBe('medium');
+    expect(classifyDevice({ renderer: uhd, cores: 4, memoryGb: 4, mobile: false })).toBe('low');
+  });
+
+  it('puts software rendering and phones on low', () => {
+    expect(classifyDevice({ ...laptop, renderer: 'Google SwiftShader' })).toBe('low');
+    expect(classifyDevice({ ...laptop, renderer: 'Apple GPU', mobile: true })).toBe('low');
+  });
+
+  it('does not judge a browser capped at 30 FPS (battery saver) as too slow', () => {
+    expect(run(new FpsGovernor(), 30, 30)).toEqual([]);
   });
 });

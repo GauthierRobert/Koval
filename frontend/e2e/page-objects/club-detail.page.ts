@@ -184,9 +184,9 @@ export class ClubDetailPage {
     await this.getAddSessionBtn().click();
     await this.getSessionFormTitle().fill(data.title);
     if (data.sport) {
-      await this.getSessionFormSport().selectOption(data.sport);
+      await this.getSessionFormSport().getByTestId(`form-session-sport-${data.sport}`).click();
     }
-    await this.getSessionFormDayOfWeek().selectOption(data.dayOfWeek);
+    await this.getSessionFormDayOfWeek().getByTestId(`form-day-of-week-${data.dayOfWeek}`).click();
     await this.getSessionFormTimeOfDay().fill(data.timeOfDay);
     if (data.location) {
       await this.getSessionFormLocation().fill(data.location);
@@ -278,5 +278,4 @@ export class ClubDetailPage {
   getProposeSessionBtn() {
     return this.page.locator('[data-testid="btn-propose-session"]');
   }
-
 }

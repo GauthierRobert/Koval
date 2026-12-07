@@ -47,46 +47,34 @@
         (pick)="select($event)"
       />
 
-      <div class="workspace">
+      <div class="workspace" cdkDropListGroup>
+        @if (mode === 'BLOCKS') {
+          <app-builder-shape-deck class="deck" />
+        }
         <section class="main" [attr.aria-label]="'WORKOUT_BUILDER.BLOCKS' | translate">
-          <div class="toolbar">
-            <div class="templates">
-              <span class="section-label">{{ 'WORKOUT_BUILDER.START_FROM' | translate }}</span>
-              @for (t of templates; track t.key) {
-                <button
-                  type="button"
-                  class="chip"
-                  (click)="useTemplate(t)"
-                  [attr.data-testid]="'builder-template-' + t.key"
-                >
-                  {{ 'WORKOUT_BUILDER.TEMPLATE.' + t.key | translate }}
-                </button>
-              }
-            </div>
-            <div
-              class="ui-seg"
-              role="tablist"
-              [attr.aria-label]="'WORKOUT_BUILDER.EDITOR_MODE' | translate"
+          <div
+            class="ui-seg mode"
+            role="tablist"
+            [attr.aria-label]="'WORKOUT_BUILDER.EDITOR_MODE' | translate"
+          >
+            <button
+              type="button"
+              role="tab"
+              class="ui-seg__btn"
+              [attr.aria-selected]="mode === 'BLOCKS'"
+              (click)="setMode('BLOCKS')"
             >
-              <button
-                type="button"
-                role="tab"
-                class="ui-seg__btn"
-                [attr.aria-selected]="mode === 'BLOCKS'"
-                (click)="setMode('BLOCKS')"
-              >
-                {{ 'WORKOUT_BUILDER.MODE_BLOCKS' | translate }}
-              </button>
-              <button
-                type="button"
-                role="tab"
-                class="ui-seg__btn"
-                [attr.aria-selected]="mode === 'TEXT'"
-                (click)="setMode('TEXT')"
-              >
-                {{ 'WORKOUT_BUILDER.MODE_TEXT' | translate }}
-              </button>
-            </div>
+              {{ 'WORKOUT_BUILDER.MODE_BLOCKS' | translate }}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              class="ui-seg__btn"
+              [attr.aria-selected]="mode === 'TEXT'"
+              (click)="setMode('TEXT')"
+            >
+              {{ 'WORKOUT_BUILDER.MODE_TEXT' | translate }}
+            </button>
           </div>
 
           @if (mode === 'BLOCKS') {
@@ -95,17 +83,6 @@
             <app-builder-text-editor />
           }
         </section>
-
-        @if (vm.hasSelection) {
-          <div class="sheet-backdrop" aria-hidden="true" (click)="select(null)"></div>
-        }
-        <aside
-          class="inspector glass"
-          [class.open]="vm.hasSelection"
-          [attr.aria-label]="'WORKOUT_BUILDER.INSPECTOR' | translate"
-        >
-          <app-builder-inspector />
-        </aside>
       </div>
     }
   }

@@ -52,7 +52,7 @@ export const THEME_PACKS: readonly ThemePackMeta[] = [
     preview: {
       bg: '#0a0a0a',
       accent:
-        'linear-gradient(160deg, #2f7fd6 0 22%, #fff 22% 26%, #f07d1f 26% 48%, #fff 48% 52%, #f5c518 52% 74%, #fff 74% 78%, #e2307e 78%)',
+        'linear-gradient(160deg, #fff 0 12%, #3cb4e6 12% 31%, #f0643c 31% 50%, #efc23e 50% 69%, #c8336a 69% 88%, #fff 88%)',
       surface: '#141414',
       text: '#f7f7f7',
     },

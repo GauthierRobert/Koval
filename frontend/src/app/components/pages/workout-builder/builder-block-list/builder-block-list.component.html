@@ -1,154 +1,176 @@
 @if (vm$ | async; as vm) {
   <div class="list glass">
-    @if (!vm.rows.length) {
+    @if (!vm.rows.length && !vm.placing) {
       <div class="empty">
         <strong>{{ 'WORKOUT_BUILDER.EMPTY_TITLE' | translate }}</strong>
-        <span>{{ 'WORKOUT_BUILDER.EMPTY_HINT' | translate }}</span>
+        <div class="templates">
+          @for (t of templates; track t.key) {
+            <button
+              type="button"
+              class="chip"
+              (click)="useTemplate(t)"
+              [attr.data-testid]="'builder-template-' + t.key"
+            >
+              {{ 'WORKOUT_BUILDER.TEMPLATE.' + t.key | translate }}
+            </button>
+          }
+        </div>
       </div>
     }
 
-    <div class="items" cdkDropList (cdkDropListDropped)="drop($event)">
+    <div
+      class="items"
+      cdkDropList
+      [class.items--empty]="!vm.rows.length"
+      (cdkDropListDropped)="drop($event)"
+      data-testid="builder-items"
+    >
       @for (r of vm.rows; track $index; let i = $index) {
-        <div class="item" cdkDrag cdkDragLockAxis="y">
+        @if (vm.placing) {
+          <button type="button" class="slot" (click)="place(i)" data-testid="builder-slot">
+            {{ 'WORKOUT_BUILDER.PLACE_HERE' | translate }}
+          </button>
+        }
+        <div class="item" cdkDrag cdkDragLockAxis="y" data-testid="builder-item">
           <span
             class="grip"
             cdkDragHandle
             [attr.aria-label]="'WORKOUT_BUILDER.DRAG' | translate"
             [title]="'WORKOUT_BUILDER.DRAG' | translate"
+            data-testid="builder-grip"
           >
             <svg appIcon="grip" width="12" height="18" aria-hidden="true"></svg>
           </span>
-          @if (r.kind === 'leaf') {
-            <app-builder-block-row
-              class="grow"
-              [row]="r.leaf"
-              (pick)="pick(r.leaf.path)"
-              (repeat)="repeat(i)"
-              (duplicate)="duplicate(r.leaf.path)"
-              (remove)="remove(r.leaf.path)"
-            />
-          } @else {
-            <div
-              class="repeat grow"
-              [class.selected]="r.repeat.selected"
-              data-testid="builder-repeat"
-            >
-              <div class="repeat-head">
-                <button
-                  type="button"
-                  class="repeat-title"
-                  [attr.aria-pressed]="r.repeat.selected"
-                  (click)="pick(top(i))"
-                >
-                  <svg
-                    appIcon="repeat"
-                    width="17"
-                    height="17"
-                    stroke-width="2"
-                    aria-hidden="true"
-                  ></svg>
-                  <strong>{{
-                    r.repeat.customName || ('WORKOUT_BUILDER.REPEAT' | translate)
-                  }}</strong>
-                  <span class="muted">
-                    {{ r.repeat.reps }} × {{ r.repeat.round }} = {{ r.repeat.total }}
-                    @if (r.repeat.rest) {
-                      ·
-                      {{
-                        'WORKOUT_BUILDER.REST_BETWEEN_SHORT' | translate: { time: r.repeat.rest }
-                      }}
-                    }
-                  </span>
-                </button>
-                <div
-                  class="stepper"
-                  role="group"
-                  [attr.aria-label]="'WORKOUT_BUILDER.ROUNDS' | translate"
-                >
+          <div class="grow stack">
+            @if (r.kind === 'leaf') {
+              <app-builder-block-row
+                [row]="r.leaf"
+                (pick)="pick(r.leaf.path, r.leaf.selected)"
+                (repeat)="repeat(i)"
+                (duplicate)="duplicate(r.leaf.path)"
+                (remove)="remove(r.leaf.path)"
+              />
+              @if (r.leaf.selected) {
+                <app-builder-inspector class="editor" />
+              }
+            } @else {
+              <div class="repeat" [class.selected]="r.repeat.selected" data-testid="builder-repeat">
+                <div class="repeat-head">
                   <button
                     type="button"
-                    class="btn-icon"
-                    [attr.aria-label]="'WORKOUT_BUILDER.FEWER_ROUNDS' | translate"
-                    (click)="reps(i, -1)"
+                    class="repeat-title"
+                    [attr.aria-expanded]="r.repeat.selected"
+                    (click)="pick(top(i), r.repeat.selected)"
                   >
-                    −
+                    <svg
+                      appIcon="repeat"
+                      width="17"
+                      height="17"
+                      stroke-width="2"
+                      aria-hidden="true"
+                    ></svg>
+                    <strong>{{
+                      r.repeat.customName || ('WORKOUT_BUILDER.REPEAT' | translate)
+                    }}</strong>
+                    <span class="muted">
+                      {{ r.repeat.reps }} × {{ r.repeat.round }} = {{ r.repeat.total }}
+                      @if (r.repeat.rest) {
+                        ·
+                        {{
+                          'WORKOUT_BUILDER.REST_BETWEEN_SHORT' | translate: { time: r.repeat.rest }
+                        }}
+                      }
+                    </span>
                   </button>
-                  <span class="reps" aria-live="polite" data-testid="builder-reps"
-                    >{{ r.repeat.reps }}×</span
+                  <div
+                    class="stepper"
+                    role="group"
+                    [attr.aria-label]="'WORKOUT_BUILDER.ROUNDS' | translate"
                   >
+                    <button
+                      type="button"
+                      class="btn-icon"
+                      [attr.aria-label]="'WORKOUT_BUILDER.FEWER_ROUNDS' | translate"
+                      (click)="reps(i, -1)"
+                    >
+                      −
+                    </button>
+                    <span class="reps" aria-live="polite" data-testid="builder-reps"
+                      >{{ r.repeat.reps }}×</span
+                    >
+                    <button
+                      type="button"
+                      class="btn-icon"
+                      [attr.aria-label]="'WORKOUT_BUILDER.MORE_ROUNDS' | translate"
+                      (click)="reps(i, 1)"
+                    >
+                      +
+                    </button>
+                  </div>
                   <button
                     type="button"
                     class="btn-icon"
-                    [attr.aria-label]="'WORKOUT_BUILDER.MORE_ROUNDS' | translate"
-                    (click)="reps(i, 1)"
+                    [title]="'WORKOUT_BUILDER.UNGROUP' | translate"
+                    [attr.aria-label]="'WORKOUT_BUILDER.UNGROUP' | translate"
+                    (click)="ungroup(i)"
                   >
-                    +
+                    <svg
+                      appIcon="list"
+                      width="17"
+                      height="17"
+                      stroke-width="2"
+                      aria-hidden="true"
+                    ></svg>
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-icon btn-icon--danger"
+                    [title]="'WORKOUT_BUILDER.DELETE_REPEAT' | translate"
+                    [attr.aria-label]="'WORKOUT_BUILDER.DELETE_REPEAT' | translate"
+                    (click)="remove(top(i))"
+                  >
+                    <svg
+                      appIcon="trash"
+                      width="17"
+                      height="17"
+                      stroke-width="2"
+                      aria-hidden="true"
+                    ></svg>
                   </button>
                 </div>
-                <button
-                  type="button"
-                  class="btn-icon"
-                  [title]="'WORKOUT_BUILDER.UNGROUP' | translate"
-                  [attr.aria-label]="'WORKOUT_BUILDER.UNGROUP' | translate"
-                  (click)="ungroup(i)"
-                >
-                  <svg
-                    appIcon="list"
-                    width="17"
-                    height="17"
-                    stroke-width="2"
-                    aria-hidden="true"
-                  ></svg>
-                </button>
-                <button
-                  type="button"
-                  class="btn-icon btn-icon--danger"
-                  [title]="'WORKOUT_BUILDER.DELETE_REPEAT' | translate"
-                  [attr.aria-label]="'WORKOUT_BUILDER.DELETE_REPEAT' | translate"
-                  (click)="remove(top(i))"
-                >
-                  <svg
-                    appIcon="trash"
-                    width="17"
-                    height="17"
-                    stroke-width="2"
-                    aria-hidden="true"
-                  ></svg>
-                </button>
+                @if (r.repeat.selected) {
+                  <app-builder-inspector class="editor" />
+                }
+                @for (s of r.repeat.steps; track $index) {
+                  <app-builder-block-row
+                    [row]="s"
+                    [nested]="true"
+                    (pick)="pick(s.path, s.selected)"
+                    (duplicate)="duplicate(s.path)"
+                    (remove)="remove(s.path)"
+                  />
+                  @if (s.selected) {
+                    <app-builder-inspector class="editor editor--nested" />
+                  }
+                }
+                <div class="repeat-foot">
+                  <button type="button" class="chip" (click)="addStep(i)">
+                    + {{ 'WORKOUT_BUILDER.ADD_STEP' | translate }}
+                  </button>
+                </div>
               </div>
-              @for (s of r.repeat.steps; track $index) {
-                <app-builder-block-row
-                  [row]="s"
-                  [nested]="true"
-                  (pick)="pick(s.path)"
-                  (duplicate)="duplicate(s.path)"
-                  (remove)="remove(s.path)"
-                />
-              }
-              <div class="repeat-foot">
-                <button type="button" class="chip" (click)="addStep(i)">
-                  + {{ 'WORKOUT_BUILDER.ADD_STEP' | translate }}
-                </button>
-              </div>
-            </div>
-          }
+            }
+          </div>
         </div>
       }
-    </div>
-
-    <div class="add-bar">
-      <span class="section-label">
-        {{ (vm.hasSelection ? 'WORKOUT_BUILDER.ADD_AFTER' : 'WORKOUT_BUILDER.ADD') | translate }}
-      </span>
-      @for (a of vm.addKinds; track a.kind.key) {
+      @if (vm.placing) {
         <button
           type="button"
-          class="chip"
-          (click)="add(a.kind)"
-          [attr.data-testid]="'builder-add-' + a.kind.key"
+          class="slot"
+          (click)="place(vm.rows.length)"
+          data-testid="builder-slot"
         >
-          <span class="dot" [style.background]="a.color" aria-hidden="true"></span>
-          {{ 'WORKOUT_BUILDER.ADD_KIND.' + a.kind.key | translate }}
+          {{ 'WORKOUT_BUILDER.PLACE_HERE' | translate }}
         </button>
       }
     </div>

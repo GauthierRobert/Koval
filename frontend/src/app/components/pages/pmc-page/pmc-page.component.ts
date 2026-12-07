@@ -13,6 +13,8 @@ import { uiLocale } from '../../../utils/locale.util';
 import { FormChartComponent } from './form-chart/form-chart.component';
 import { FormStatusComponent } from './form-status/form-status.component';
 import { FormInsightsComponent } from './form-insights/form-insights.component';
+import { TrainingVolumeComponent } from './training-volume/training-volume.component';
+import { ExplorerLinkComponent } from '../analytics/explorer-link/explorer-link.component';
 import {
   daysBetween,
   PMC_SPORTS,
@@ -44,7 +46,8 @@ const addDays = (days: number) => {
 /**
  * Form: how the athlete is today (fitness, fatigue, form in plain words), where the plan takes
  * them, and the load behind it, overall or per sport. The forecast comes from the backend
- * (pending scheduled workouts). With `?athleteId=` a coach sees an athlete's.
+ * (pending scheduled workouts). Below it, the athlete's volume and intensity split (formerly
+ * /analytics/volume). With `?athleteId=` a coach sees an athlete's form only.
  */
 @Component({
   selector: 'app-pmc-page',
@@ -58,6 +61,8 @@ const addDays = (days: number) => {
     FormChartComponent,
     FormStatusComponent,
     FormInsightsComponent,
+    TrainingVolumeComponent,
+    ExplorerLinkComponent,
   ],
   templateUrl: './pmc-page.component.html',
   styleUrl: './pmc-page.component.css',

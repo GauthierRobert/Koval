@@ -1,0 +1,118 @@
+<div class="estimator">
+  <section class="est-section" aria-labelledby="est-test-title">
+    <h3 id="est-test-title" class="est-title">
+      {{ spec().i18n + '.TEST_TITLE' | translate }}
+    </h3>
+    <p class="est-desc">{{ spec().i18n + '.TEST_DESC' | translate }}</p>
+
+    @switch (spec().key) {
+      @case ('ftp') {
+        <label class="est-field">
+          <span>{{ 'ONBOARDING.FTP.TEST_INPUT' | translate }}</span>
+          <span class="est-input-wrap">
+            <input
+              class="est-input"
+              type="number"
+              inputmode="numeric"
+              min="50"
+              max="700"
+              placeholder="—"
+              [value]="power20() ?? ''"
+              (input)="setPower($any($event.target).value)"
+            />
+            <span class="est-unit">W</span>
+          </span>
+        </label>
+      }
+      @case ('functionalThresholdPace') {
+        <div
+          class="est-chips"
+          role="radiogroup"
+          [attr.aria-label]="'ONBOARDING.RUN.TEST_DISTANCE' | translate"
+        >
+          @for (d of distances; track d) {
+            <button
+              type="button"
+              role="radio"
+              class="est-chip"
+              [class.active]="raceDistance() === d"
+              [attr.aria-checked]="raceDistance() === d"
+              (click)="raceDistance.set(d)"
+            >
+              {{ 'ONBOARDING.RUN.DISTANCE_' + d | translate }}
+            </button>
+          }
+        </div>
+        <label class="est-field">
+          <span>{{ 'ONBOARDING.RUN.TEST_INPUT' | translate }}</span>
+          <input
+            class="est-input"
+            type="text"
+            inputmode="decimal"
+            [placeholder]="raceDistance() === 'HALF' ? '1:45:00' : '45:00'"
+            [value]="raceTime()"
+            (input)="raceTime.set($any($event.target).value)"
+          />
+        </label>
+      }
+      @case ('criticalSwimSpeed') {
+        <div class="est-row">
+          <label class="est-field">
+            <span>{{ 'ONBOARDING.CSS.TEST_INPUT_400' | translate }}</span>
+            <input
+              class="est-input"
+              type="text"
+              inputmode="decimal"
+              placeholder="7:00"
+              [value]="time400()"
+              (input)="time400.set($any($event.target).value)"
+            />
+          </label>
+          <label class="est-field">
+            <span>{{ 'ONBOARDING.CSS.TEST_INPUT_200' | translate }}</span>
+            <input
+              class="est-input"
+              type="text"
+              inputmode="decimal"
+              placeholder="3:20"
+              [value]="time200()"
+              (input)="time200.set($any($event.target).value)"
+            />
+          </label>
+        </div>
+      }
+    }
+
+    <button
+      type="button"
+      class="btn-secondary est-use"
+      [disabled]="result() === null"
+      (click)="useResult()"
+    >
+      @if (result() !== null) {
+        {{ 'ONBOARDING.ESTIMATE_USE' | translate: { value: resultLabel() } }}
+      } @else {
+        {{ 'ONBOARDING.ESTIMATE_FILL' | translate }}
+      }
+    </button>
+  </section>
+
+  <div class="est-or" aria-hidden="true">
+    <span>{{ 'ONBOARDING.ESTIMATE_OR' | translate }}</span>
+  </div>
+
+  <section class="est-section" aria-labelledby="est-level-title">
+    <h3 id="est-level-title" class="est-title">{{ 'ONBOARDING.LEVEL_TITLE' | translate }}</h3>
+    <div class="est-levels">
+      @for (level of levels; track level) {
+        <button type="button" class="est-level" (click)="usePreset(level)">
+          <span class="est-level-name">{{ 'ONBOARDING.LEVEL_' + level | translate }}</span>
+          <span class="est-level-desc">{{
+            'ONBOARDING.LEVEL_' + level + '_DESC' | translate
+          }}</span>
+          <span class="est-level-value">{{ presetLabel(level) }}</span>
+        </button>
+      }
+    </div>
+  </section>
+</div>

@@ -77,7 +77,7 @@ class EndToEndFlowIntegrationTest extends BaseIntegrationTest {
                         .header("Authorization", bearer(athleteToken))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"role": "ATHLETE", "ftp": 250, "weightKg": 75}
+                                {"role": "ATHLETE", "ftp": 250, "weightKg": 75, "functionalThresholdPace": 280, "criticalSwimSpeed": 110}
                                 """))
                 .andReturn();
         athleteToken = objectMapper.readTree(

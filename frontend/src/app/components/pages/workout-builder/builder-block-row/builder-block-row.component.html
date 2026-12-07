@@ -1,10 +1,12 @@
 <div class="row" [class.selected]="row.selected" [class.nested]="nested" data-testid="builder-row">
-  <button type="button" class="row-main" [attr.aria-pressed]="row.selected" (click)="pick.emit()">
-    <span class="swatch" [style.background]="row.swatch" aria-hidden="true"></span>
+  <button type="button" class="row-main" [attr.aria-expanded]="row.selected" (click)="pick.emit()">
+    <svg class="pic" viewBox="0 0 56 32" aria-hidden="true">
+      <path [attr.d]="row.icon.d" [attr.fill]="row.icon.color"></path>
+    </svg>
     <span class="name">
       <strong
-        >{{ row.customName || ('WORKOUT_BUILDER.PURPOSE.' + row.purpose | translate) }}
-        @if (row.ramp) {
+        >{{ row.customName || (row.nameKey | translate) }}
+        @if (row.rampSuffix) {
           <span class="ramp"> · {{ 'WORKOUT_BUILDER.SHAPE_RAMP' | translate | lowercase }}</span>
         }
       </strong>

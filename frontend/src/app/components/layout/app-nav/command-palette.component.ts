@@ -17,7 +17,7 @@ import { AuthService } from '../../../services/auth.service';
 import { ShellUiService } from '../../../services/shell-ui.service';
 import { ThemeService } from '../../../services/theme.service';
 import { NavIconComponent } from './nav-icon.component';
-import { ACCOUNT_ITEMS, NavIconName, navItemsFor } from './nav-config';
+import { ACCOUNT_ITEMS, NavIconName, navItemsFor, PALETTE_ITEMS } from './nav-config';
 
 interface PaletteEntry {
   id: string;
@@ -61,7 +61,11 @@ export class CommandPaletteComponent {
   private readonly entries = computed<PaletteEntry[]>(() => {
     this.lang();
     const t = (k: string) => this.translate.instant(k) as string;
-    const pages = [...navItemsFor(this.isCoach()), ...ACCOUNT_ITEMS].map<PaletteEntry>((item) => ({
+    const pages = [
+      ...navItemsFor(this.isCoach()),
+      ...ACCOUNT_ITEMS,
+      ...PALETTE_ITEMS,
+    ].map<PaletteEntry>((item) => ({
       id: 'nav:' + item.id,
       label: t(item.labelKey),
       hint: t('NAV.PALETTE_HINT_PAGE'),

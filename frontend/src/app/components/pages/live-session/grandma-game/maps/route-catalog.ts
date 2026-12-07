@@ -41,7 +41,6 @@ const POLDER_PLAN: Point2[] = [
 
 const POLDER: RouteMap = {
   id: 'polder',
-  flag: '🇳🇱',
   nameKey: 'GRANDMA_GAME.MAP_POLDER_NAME',
   descriptionKey: 'GRANDMA_GAME.MAP_POLDER_DESC',
   difficulty: 1,
@@ -159,7 +158,6 @@ const ALPINE_START_F = ALPINE_CLIMB_START / ALPINE_TOTAL;
 
 const ALPINE: RouteMap = {
   id: 'alpine',
-  flag: '🇫🇷',
   nameKey: 'GRANDMA_GAME.MAP_ALPINE_NAME',
   descriptionKey: 'GRANDMA_GAME.MAP_ALPINE_DESC',
   difficulty: 3,
@@ -264,7 +262,6 @@ const RIVIERA_PLAN: Point2[] = [
 
 const RIVIERA: RouteMap = {
   id: 'riviera',
-  flag: '🇲🇨',
   nameKey: 'GRANDMA_GAME.MAP_RIVIERA_NAME',
   descriptionKey: 'GRANDMA_GAME.MAP_RIVIERA_DESC',
   difficulty: 2,
@@ -368,7 +365,6 @@ function ardennesPlan(): Point2[] {
 
 const ARDENNES: RouteMap = {
   id: 'ardennes',
-  flag: '🇧🇪',
   nameKey: 'GRANDMA_GAME.MAP_ARDENNES_NAME',
   descriptionKey: 'GRANDMA_GAME.MAP_ARDENNES_DESC',
   difficulty: 2,

@@ -62,6 +62,9 @@
         ></svg>
         <h2>{{ 'FORM.EMPTY_TITLE' | translate }}</h2>
         <p>{{ 'FORM.EMPTY_BODY' | translate }}</p>
+        @if (!athleteId) {
+          <a class="btn-ghost-neutral" routerLink="/history">{{ 'FORM.EMPTY_CTA' | translate }}</a>
+        }
       </div>
     } @else {
       <div class="stack">
@@ -80,6 +83,11 @@
           [ownData]="!athleteId"
         />
       </div>
+
+      @if (!athleteId) {
+        <app-training-volume />
+        <app-explorer-link />
+      }
     }
   }
 </div>

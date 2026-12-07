@@ -1,0 +1,110 @@
+<fieldset class="sf-section">
+  <legend class="sf-head">
+    <span class="sf-head__icon" aria-hidden="true">
+      <svg appIcon="clock" width="16" height="16" stroke-width="2"></svg>
+    </span>
+    <span class="sf-head__title">{{ 'CLUB_SESSIONS.FORM_SECTION_WHEN' | translate }}</span>
+  </legend>
+
+  @let dayLabel =
+    (mode === 'weekly' ? 'CLUB_SESSIONS.FORM_FIELD_REPEATS' : 'CLUB_SESSIONS.FORM_FIELD_DAY')
+      | translate;
+  <div
+    class="modal-field"
+    role="radiogroup"
+    [attr.aria-label]="dayLabel"
+    [attr.data-testid]="mode === 'weekly' ? 'form-day-of-week' : 'form-single-day'"
+  >
+    <span class="modal-label" aria-hidden="true">{{ dayLabel }}</span>
+    <div class="sf-days">
+      @for (d of days; track d.value) {
+        @let selected = selectedDay === d.value;
+        <button
+          type="button"
+          role="radio"
+          class="sf-day"
+          [class.is-selected]="selected"
+          [class.is-today]="d.value === todayKey"
+          [attr.aria-checked]="selected"
+          [attr.aria-label]="d.date | date: (mode === 'weekly' ? 'EEEE' : 'fullDate')"
+          [attr.data-testid]="
+            (mode === 'weekly' ? 'form-day-of-week-' : 'form-single-day-') + d.value
+          "
+          (click)="pickDay(d.value)"
+        >
+          <span class="sf-day__weekday">{{ d.date | date: 'EEE' }}</span>
+          @if (mode === 'once') {
+            <span class="sf-day__num">{{ d.date.getDate() }}</span>
+          }
+        </button>
+      }
+    </div>
+  </div>
+
+  <div class="modal-form">
+    @if (mode === 'once') {
+      <label class="modal-field">
+        <span class="modal-label">{{ 'CLUB_SESSIONS.FORM_FIELD_DATE' | translate }}</span>
+        <input
+          type="date"
+          [ngModel]="date"
+          (ngModelChange)="setDate($event)"
+          data-testid="form-single-date"
+        />
+      </label>
+    }
+    <label class="modal-field">
+      <span class="modal-label">{{ 'CLUB_SESSIONS.FORM_FIELD_START_TIME' | translate }}</span>
+      <input
+        type="time"
+        step="300"
+        [ngModel]="mode === 'weekly' ? form['timeOfDay'] : time"
+        (ngModelChange)="setTime($event)"
+        [attr.data-testid]="mode === 'weekly' ? 'form-time-of-day' : 'form-single-time'"
+      />
+    </label>
+    @if (mode === 'weekly') {
+      <label class="modal-field">
+        <span class="modal-label">
+          {{ 'CLUB_SESSIONS.FORM_FIELD_END_DATE' | translate }}
+          <span class="sf-optional">{{ 'CLUB_SESSIONS.FORM_OPTIONAL' | translate }}</span>
+        </span>
+        <input type="date" [(ngModel)]="form['endDate']" data-testid="form-end-date" />
+        <span class="modal-hint">{{ 'CLUB_SESSIONS.FORM_HINT_END_DATE' | translate }}</span>
+      </label>
+    }
+  </div>
+
+  <div class="modal-field">
+    <span class="modal-label" id="session-duration-label">
+      {{ 'CLUB_SESSIONS.FORM_FIELD_DURATION' | translate }}
+      <span class="sf-optional">{{ 'CLUB_SESSIONS.FORM_OPTIONAL' | translate }}</span>
+    </span>
+    <div class="sf-chips" role="group" aria-labelledby="session-duration-label">
+      @for (m of durationPresets; track m) {
+        <button
+          type="button"
+          class="sf-chip"
+          [class.is-selected]="isDuration(m)"
+          [attr.aria-pressed]="isDuration(m)"
+          (click)="pickDuration(m)"
+        >
+          {{ formatDuration(m) }}
+        </button>
+      }
+      <span class="sf-minutes">
+        <input
+          type="number"
+          inputmode="numeric"
+          min="5"
+          step="5"
+          [(ngModel)]="form['durationMinutes']"
+          [placeholder]="'CLUB_SESSIONS.FORM_PLACEHOLDER_DURATION' | translate"
+          [attr.aria-label]="'CLUB_SESSIONS.FORM_DURATION_CUSTOM_ARIA' | translate"
+          data-testid="form-duration-minutes"
+        />
+        <span class="sf-minutes__unit" aria-hidden="true">min</span>
+      </span>
+    </div>
+  </div>
+</fieldset>

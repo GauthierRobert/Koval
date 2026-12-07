@@ -25,7 +25,7 @@ import { CommandPaletteComponent } from './command-palette.component';
 import { NavIconComponent } from './nav-icon.component';
 import {
   ACCOUNT_ITEMS,
-  MOBILE_TAB_IDS,
+  mobileTabIds,
   NAV_GROUPS,
   NavGroup,
   NavItem,
@@ -97,9 +97,10 @@ export class AppNavComponent {
   readonly tabs$ = this.authService.isCoach$.pipe(
     map((isCoach) => {
       const items = navItemsFor(isCoach);
-      return MOBILE_TAB_IDS.map((id) => items.find((i) => i.id === id)).filter(
-        (i): i is NavItem => !!i,
-      );
+      const hasBluetooth = typeof navigator !== 'undefined' && 'bluetooth' in navigator;
+      return mobileTabIds(hasBluetooth)
+        .map((id) => items.find((i) => i.id === id))
+        .filter((i): i is NavItem => !!i);
     }),
   );
 

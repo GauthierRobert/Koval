@@ -1,0 +1,94 @@
+<section class="training-volume" id="volume" aria-labelledby="volume-title">
+  <header class="ui-head">
+    <div class="ui-head__text">
+      <h2 class="ui-head__title" id="volume-title">{{ 'ANALYTICS.VOLUME_TITLE' | translate }}</h2>
+      <p class="ui-head__sub">{{ 'FORM.VOLUME_SUBTITLE' | translate }}</p>
+    </div>
+    <div class="ui-head__actions date-filters">
+      <input
+        type="date"
+        [(ngModel)]="dateFrom"
+        [attr.aria-label]="'ANALYTICS.DATE_FROM' | translate"
+        (change)="loadData()"
+      />
+      <span class="date-sep" aria-hidden="true">—</span>
+      <input
+        type="date"
+        [(ngModel)]="dateTo"
+        [attr.aria-label]="'ANALYTICS.DATE_TO' | translate"
+        (change)="loadData()"
+      />
+    </div>
+  </header>
+
+  <div class="volume-card glass">
+    <div class="volume-controls">
+      <select
+        data-testid="volume-group-by"
+        [attr.aria-label]="'ANALYTICS.GROUP_BY' | translate"
+        [(ngModel)]="volumeGroupBy"
+        (ngModelChange)="loadData()"
+      >
+        <option value="week">{{ 'ANALYTICS.BY_WEEK' | translate }}</option>
+        <option value="month">{{ 'ANALYTICS.BY_MONTH' | translate }}</option>
+      </select>
+      <app-volume-metric-toggle [(metric)]="volumeMetric" />
+    </div>
+
+    @if (loading$ | async) {
+      <div aria-busy="true">
+        <div class="skeleton skeleton-block--md volume-chart-skeleton" aria-hidden="true"></div>
+        <div class="skeleton-stack skeleton-stack--tight" aria-hidden="true">
+          @for (row of skeletonRows; track row) {
+            <div class="skeleton-row">
+              <div class="skeleton skeleton-cell--sm"></div>
+              <div class="skeleton skeleton-cell--sm"></div>
+              <div class="skeleton skeleton-cell--sm"></div>
+              <div class="skeleton skeleton-cell--sm"></div>
+            </div>
+          }
+        </div>
+      </div>
+    } @else if (volume$ | async; as entries) {
+      @if (entries.length === 0) {
+        <div class="empty-state">
+          <svg
+            appIcon="bar-chart"
+            width="28"
+            height="28"
+            stroke-width="1.5"
+            aria-hidden="true"
+          ></svg>
+          <p>{{ 'ANALYTICS.NO_VOLUME_DATA' | translate }}</p>
+        </div>
+      } @else {
+        <app-volume-chart class="volume-chart" [data]="entries" [metric]="volumeMetric" />
+
+        <div class="volume-table">
+          <table>
+            <thead>
+              <tr>
+                <th>{{ 'ANALYTICS.PERIOD' | translate }}</th>
+                <th>TSS</th>
+                <th>{{ 'ANALYTICS.DURATION' | translate }}</th>
+                <th>{{ 'ANALYTICS.DISTANCE' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (entry of entries; track entry.period) {
+                <tr>
+                  <td>{{ periodLabel(entry.period) }}</td>
+                  <td>{{ entry.totalTss | number: '1.0-0' }}</td>
+                  <td>{{ formatDuration(entry.totalDurationSeconds) }}</td>
+                  <td>{{ formatDistance(entry.totalDistanceMeters) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+  </div>
+
+  <app-intensity-distribution [from]="dateFrom" [to]="dateTo" />
+</section>

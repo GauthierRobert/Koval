@@ -159,22 +159,31 @@ export class Atmosphere {
       new THREE.Color(theme.grass).multiplyScalar(0.4).lerp(this.base.horizon, 0.35),
       1.25,
     );
-    if (quality.shadowMapSize > 0) {
-      this.sun.castShadow = true;
-      this.sun.shadow.mapSize.set(quality.shadowMapSize, quality.shadowMapSize);
-      const extent = quality.sceneryShadows ? 60 : 24;
-      Object.assign(this.sun.shadow.camera, {
-        left: -extent,
-        right: extent,
-        top: extent,
-        bottom: -extent,
-        near: 1,
-        far: 400,
-      });
-      this.sun.shadow.bias = -0.0004;
-      this.sun.shadow.normalBias = 0.04;
-      this.sun.shadow.radius = 3;
-    }
+    this.setShadows(quality);
+  }
+
+  /** Sun shadows for a quality tier; can be called again to step down mid-ride. */
+  setShadows(quality: QualitySettings): void {
+    const shadow = this.sun.shadow;
+    this.sun.castShadow = quality.shadowMapSize > 0;
+    // A new size needs a new shadow map: the renderer allocates it on the next frame.
+    shadow.map?.dispose();
+    shadow.map = null;
+    if (!this.sun.castShadow) return;
+    shadow.mapSize.set(quality.shadowMapSize, quality.shadowMapSize);
+    const extent = quality.sceneryShadows ? 60 : 24;
+    Object.assign(shadow.camera, {
+      left: -extent,
+      right: extent,
+      top: extent,
+      bottom: -extent,
+      near: 1,
+      far: 400,
+    });
+    shadow.camera.updateProjectionMatrix();
+    shadow.bias = -0.0004;
+    shadow.normalBias = 0.04;
+    shadow.radius = 3;
   }
 
   /** Bakes the sky into an environment map used for reflections and ambient light. */

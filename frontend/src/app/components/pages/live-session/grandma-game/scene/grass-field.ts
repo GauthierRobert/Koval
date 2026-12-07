@@ -67,7 +67,7 @@ function tuftGeometry(): THREE.BufferGeometry {
 
 export class GrassField {
   readonly mesh: THREE.InstancedMesh;
-  private readonly perSlice: number;
+  private perSlice: number;
   private readonly owner = new Int32Array(SLICES).fill(-1 << 30);
   private readonly uniforms = { windTime: { value: 0 }, windStrength: { value: 1 } };
   private readonly matrix = new THREE.Matrix4();
@@ -133,6 +133,18 @@ export class GrassField {
       new THREE.Color(theme.grass).lerp(new THREE.Color(theme.sand), 0.35),
       new THREE.Color(theme.grassAlt).lerp(new THREE.Color(0xffffff), 0.12),
     ].map((c) => c.multiplyScalar(1.25));
+  }
+
+  /**
+   * Fewer tufts (a lower quality tier) without a new mesh: the instance buffer keeps its
+   * size, only the first slots are drawn, and every slice is refilled on the next update.
+   */
+  setCount(count: number): void {
+    const perSlice = Math.max(1, Math.floor(count / SLICES));
+    if (perSlice >= this.perSlice) return;
+    this.perSlice = perSlice;
+    this.mesh.count = perSlice * SLICES;
+    this.owner.fill(-1 << 30);
   }
 
   /** Refills slices entering the window around the rider. */

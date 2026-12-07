@@ -6,37 +6,21 @@
     (editingSession ? 'CLUB_OPEN_SESSIONS.FORM_EDIT_TITLE' : 'CLUB_OPEN_SESSIONS.FORM_CREATE_TITLE')
       | translate
   "
-  [subtitle]="editingSession?.title ?? ''"
   [dismissible]="!isSaving"
   (closed)="closed.emit()"
 >
+  <app-session-summary
+    modal-header
+    mode="once"
+    [title]="form['title']"
+    [sport]="form['sport']"
+    [scheduledAt]="form['scheduledAt']"
+    [durationMinutes]="form['durationMinutes']"
+    [location]="form['location']"
+  />
   <div class="sf">
     <app-session-what-section [form]="form" [sports]="sports" />
-    <fieldset class="sf-section">
-      <legend class="sf-section__title">
-        {{ 'CLUB_SESSIONS.FORM_SECTION_WHEN' | translate }}
-      </legend>
-      <div class="modal-form">
-        <label class="modal-field">
-          <span class="modal-label">{{ 'CLUB_SESSIONS.FORM_LABEL_DATE_TIME' | translate }}</span>
-          <input type="datetime-local" [(ngModel)]="form['scheduledAt']" />
-        </label>
-        <label class="modal-field">
-          <span class="modal-label">
-            {{ 'CLUB_SESSIONS.FORM_LABEL_DURATION' | translate }}
-            <span class="sf-optional">{{ 'CLUB_SESSIONS.FORM_OPTIONAL' | translate }}</span>
-          </span>
-          <input
-            type="number"
-            inputmode="numeric"
-            [(ngModel)]="form['durationMinutes']"
-            [placeholder]="'CLUB_SESSIONS.FORM_PLACEHOLDER_DURATION' | translate"
-            min="15"
-            step="15"
-          />
-        </label>
-      </div>
-    </fieldset>
+    <app-session-when-section [form]="form" mode="once" />
     <app-session-where-section
       [form]="form"
       [(gpxFile)]="gpxFile"

@@ -15,6 +15,10 @@
 
     <app-calendar-summary [summary]="vm.summary" [plan]="vm.plan" [loading]="vm.loading" />
 
+    @if (vm.emptyAhead) {
+      <app-calendar-empty-hint />
+    }
+
     <div class="body" [attr.aria-busy]="vm.loading">
       @if (vm.range.mode === 'week') {
         <app-calendar-week-view

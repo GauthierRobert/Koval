@@ -9,5 +9,6 @@ public interface OAuthClientRepository extends MongoRepository<OAuthClient, Stri
     Optional<OAuthClient> findByClientId(String clientId);
     boolean existsByClientId(String clientId);
     List<OAuthClient> findByUserId(String userId);
+    Optional<OAuthClient> findFirstByUserIdAndMetadataUrl(String userId, String metadataUrl);
     void deleteByIdAndUserId(String id, String userId);
 }

@@ -29,6 +29,7 @@ import {
 import { IconComponent } from '../../../shared/icon/icon.component';
 import { ComparePeriod, compareRange } from './power-compare.util';
 import { PowerTrendsComponent } from './power-trends/power-trends.component';
+import { ExplorerLinkComponent } from '../explorer-link/explorer-link.component';
 
 type Period = 'D42' | 'D90' | 'YEAR';
 type Unit = 'W' | 'WKG';
@@ -67,6 +68,7 @@ const formatDay = (date: string | null | undefined) =>
     PowerRecordsTableComponent,
     PowerInsightsComponent,
     PowerTrendsComponent,
+    ExplorerLinkComponent,
   ],
   templateUrl: './power-page.component.html',
   styleUrl: './power-page.component.css',

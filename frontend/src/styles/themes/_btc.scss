@@ -1,16 +1,37 @@
 // ═══════════════════════════════════════════════════════════════
 // BTC — Brussels Triathlon Club kit: black jersey crossed by the
-// club's chest band (blue · orange · yellow · pink, white piping).
+// club's chest band (blue · orange · yellow · pink).
 // Orange leads, blue follows, the stripes show up in the page
 // background and in every primary button.
 // ═══════════════════════════════════════════════════════════════
+
+// The chest band as on the jersey: a fan, wide on the left, narrowing towards the
+// top-right corner. White edge (a wedge that tapers to a point), blue, orange,
+// yellow, pink, white edge, no white between the colours. Colours sampled from the
+// club kit photo (btctriathlon.be, equipment page). Drawn in a 1440×900 box that is
+// stretched to the viewport.
+@function btc-band($alpha) {
+  $stripes: (
+    'rgb(255,255,255)' '0,170 1440,-60 1440,-59.3 0,197.6',
+    'rgb(60,180,230)' '0,197.6 1440,-59.3 1440,-43.9 0,241.3',
+    'rgb(240,100,60)' '0,241.3 1440,-43.9 1440,-28.5 0,285',
+    'rgb(239,194,62)' '0,285 1440,-28.5 1440,-13.1 0,328.7',
+    'rgb(200,51,106)' '0,328.7 1440,-13.1 1440,2.3 0,372.4',
+    'rgb(255,255,255)' '0,372.4 1440,2.3 1440,10 0,400'
+  );
+  $polygons: '';
+  @each $fill, $points in $stripes {
+    $polygons: $polygons + "%3Cpolygon fill='#{$fill}' points='#{$points}'/%3E";
+  }
+  @return url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 900' preserveAspectRatio='none'%3E%3Cg fill-opacity='#{$alpha}'%3E#{$polygons}%3C/g%3E%3C/svg%3E");
+}
 
 [data-theme-pack='btc'] {
   --btc-blue: #2f7fd6;
   --btc-orange: #f07d1f;
   --btc-yellow: #f5c518;
   --btc-pink: #e2307e;
-  --btc-band-alpha: 0.2;
+  --btc-band: #{btc-band(0.45)};
 
   --primary-color: var(--btc-orange);
   --secondary-color: var(--btc-blue);
@@ -75,29 +96,17 @@
   --shadow-accent-glow: 0 4px 20px var(--accent-glow);
   --focus-ring-color: var(--btc-blue);
 
-  // The chest band, drawn across the page background behind the content.
+  // The chest band (see btc-band above), behind the content.
   body::before {
     background:
-      linear-gradient(
-        162deg,
-        transparent 0 16%,
-        rgba(47, 127, 214, var(--btc-band-alpha)) 16% 18.4%,
-        rgba(255, 255, 255, var(--btc-band-alpha)) 18.4% 19%,
-        rgba(240, 125, 31, var(--btc-band-alpha)) 19% 21.4%,
-        rgba(255, 255, 255, var(--btc-band-alpha)) 21.4% 22%,
-        rgba(245, 197, 24, var(--btc-band-alpha)) 22% 24.4%,
-        rgba(255, 255, 255, var(--btc-band-alpha)) 24.4% 25%,
-        rgba(226, 48, 126, var(--btc-band-alpha)) 25% 27.4%,
-        rgba(255, 255, 255, var(--btc-band-alpha)) 27.4% 28%,
-        transparent 28%
-      ),
+      var(--btc-band) center / 100% 100% no-repeat,
       radial-gradient(ellipse 80% 60% at 20% -10%, var(--mesh-stop-1), transparent 60%),
       radial-gradient(ellipse 60% 50% at 85% 110%, var(--mesh-stop-2), transparent 55%);
   }
 
   // Light variant — the white training top, same band.
   &[data-theme='light'] {
-    --btc-band-alpha: 0.28;
+    --btc-band: #{btc-band(0.28)};
 
     --bg-color: #f6f6f4;
     --surface-color: #ffffff;

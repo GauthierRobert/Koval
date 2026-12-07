@@ -1,0 +1,147 @@
+<div class="data-view">
+  <header class="top-bar">
+    <div class="title-group">
+      <span class="live-dot" [class.paused]="state.isPaused" aria-hidden="true"></span>
+      <div class="title-text">
+        <span class="eyebrow">{{
+          (state.isPaused ? 'LIVE_SESSION.STATUS_PAUSED' : 'LIVE_SESSION.STATUS_LIVE') | translate
+        }}</span>
+        <h1 class="workout-title">{{ state.training?.title }}</h1>
+      </div>
+    </div>
+    <div class="top-actions">
+      @if (canPlay) {
+        <div
+          class="segmented"
+          role="group"
+          [attr.aria-label]="'LIVE_SESSION.VIEW_LABEL' | translate"
+        >
+          <button type="button" (click)="showGame.emit()">
+            <svg appIcon="grandma" width="16" height="16" aria-hidden="true"></svg>
+            <span class="seg-label">{{ 'LIVE_SESSION.VIEW_GRANDMA' | translate }}</span>
+          </button>
+          <button type="button" class="active" aria-pressed="true">
+            <svg appIcon="bar-chart" width="16" height="16" aria-hidden="true"></svg>
+            <span class="seg-label">{{ 'LIVE_SESSION.VIEW_DATA' | translate }}</span>
+          </button>
+        </div>
+      }
+      <button
+        type="button"
+        class="icon-btn"
+        [attr.aria-label]="'LIVE_SESSION.BTN_DEVICES' | translate"
+        [title]="'LIVE_SESSION.BTN_DEVICES' | translate"
+        (click)="openDevices.emit()"
+      >
+        <svg appIcon="bluetooth" width="18" height="18" aria-hidden="true"></svg>
+      </button>
+      <button
+        type="button"
+        class="icon-btn"
+        [attr.aria-pressed]="pipActive"
+        [attr.aria-label]="
+          (pipActive ? 'LIVE_SESSION.BTN_CLOSE_POP_OUT' : 'LIVE_SESSION.BTN_POP_OUT_METRICS')
+            | translate
+        "
+        [title]="
+          (pipActive ? 'LIVE_SESSION.BTN_CLOSE_POP_OUT' : 'LIVE_SESSION.BTN_POP_OUT_METRICS')
+            | translate
+        "
+        (click)="togglePip.emit()"
+      >
+        <svg appIcon="external-link" width="18" height="18" aria-hidden="true"></svg>
+      </button>
+      <button type="button" class="btn-ghost end-btn" (click)="end.emit()">
+        <svg appIcon="stop" width="16" height="16" aria-hidden="true"></svg>
+        {{ 'LIVE_SESSION.STOP_WORKOUT_BTN' | translate }}
+      </button>
+    </div>
+  </header>
+
+  <ng-content />
+
+  <div class="metrics">
+    <div class="tile power" [attr.data-match]="match">
+      <div class="tile-head">
+        <span class="tile-label">{{
+          (cycling ? 'LIVE_SESSION.SPORT_LABEL_POWER' : 'LIVE_SESSION.SPORT_LABEL_INTENSITY')
+            | translate
+        }}</span>
+        @if (targetText) {
+          <span class="target-chip">
+            <i class="zone-dot" [style.background]="zoneColor" aria-hidden="true"></i>
+            {{ 'LIVE_SESSION.METRIC_TARGET' | translate }} <b>{{ targetText }}</b> {{ unit }}
+          </span>
+        } @else if (freeRide) {
+          <span class="target-chip">{{ 'LIVE_SESSION.FREE_RIDE_TITLE' | translate }}</span>
+        }
+      </div>
+      <div class="hero">
+        <span class="live-value">{{ cycling ? metrics.power : '--' }}</span>
+        <span class="hero-unit">{{ cycling ? 'W' : '' }}</span>
+      </div>
+      <div class="tile-foot">
+        <span
+          >{{ 'LIVE_SESSION.STAT_SESS_AVG' | translate }}
+          <b>{{ cycling ? state.averages.power : '--' }}</b></span
+        >
+        <span
+          >{{ 'LIVE_SESSION.STAT_BLOCK_AVG' | translate }}
+          <b>{{ cycling ? state.currentBlockAverages.power : '--' }}</b></span
+        >
+      </div>
+    </div>
+
+    <div class="tile">
+      <span class="tile-label">
+        <svg appIcon="heart" width="14" height="14" aria-hidden="true"></svg>
+        {{ 'LIVE_SESSION.METRIC_HEART_RATE' | translate }}
+      </span>
+      <span class="value">{{ metrics.heartRate || '--' }}<small>bpm</small></span>
+      <span class="tile-foot"
+        >{{ 'LIVE_SESSION.STAT_SESS_AVG' | translate }} <b>{{ state.averages.heartRate }}</b></span
+      >
+    </div>
+    <div class="tile">
+      <span class="tile-label">{{ 'LIVE_SESSION.METRIC_CADENCE' | translate }}</span>
+      <span class="value">{{ metrics.cadence || '--' }}<small>rpm</small></span>
+      <span class="tile-foot"
+        >{{ 'LIVE_SESSION.STAT_SESS_AVG' | translate }} <b>{{ state.averages.cadence }}</b></span
+      >
+    </div>
+    <div class="tile">
+      <span class="tile-label">{{ 'LIVE_SESSION.METRIC_SPEED' | translate }}</span>
+      <span class="value"
+        >{{ metrics.speed | number: '1.1-1'
+        }}<small>{{ 'LIVE_SESSION.METRIC_SPEED_UNIT' | translate }}</small></span
+      >
+      <span class="tile-foot"
+        >{{ 'LIVE_SESSION.STAT_SESS_AVG' | translate }}
+        <b>{{ state.averages.speed | number: '1.1-1' }}</b></span
+      >
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-head">
+      <span class="tile-label">{{ 'LIVE_SESSION.RIDE_CHART_TITLE' | translate }}</span>
+      <span class="total-progress"
+        >{{ 'LIVE_SESSION.TOTAL_ELAPSED' | translate }} <b>{{ elapsed }}</b></span
+      >
+    </div>
+    <div class="chart">
+      <app-ride-chart
+        [blocks]="state.flatBlocks"
+        [history]="state.history"
+        [elapsed]="state.elapsedTotalSeconds"
+        [currentBlockIndex]="state.currentBlockIndex"
+        [blockElapsed]="state.blockElapsedSeconds"
+        [ftp]="thresholds.ftp ?? null"
+        [intensityPercent]="state.intensityPercent"
+        [ariaLabel]="'LIVE_SESSION.RIDE_CHART_LABEL' | translate"
+      />
+    </div>
+  </div>
+
+  <app-ride-control-bar class="control-bar" [state]="state" [ftp]="thresholds.ftp ?? null" />
+</div>

@@ -1,8 +1,11 @@
 <div class="profile-head">
   <span class="gradient" [attr.data-kind]="gradientClass">
-    {{ gradientPct > 0 ? '↗' : gradientPct < 0 ? '↘' : '→' }} {{ gradientPct | number: '1.1-1' }}%
+    {{ gradientPct | number: '1.1-1' }}%
   </span>
-  <span class="altitude">⛰ {{ altitude | number: '1.0-0' }} m</span>
+  <span class="altitude"
+    ><svg appIcon="mountain" width="12" height="12" aria-hidden="true"></svg>
+    {{ altitude | number: '1.0-0' }} m</span
+  >
   @if (toSummit !== null) {
     <span class="summit">{{
       'GRANDMA_GAME.TO_SUMMIT' | translate: { km: (toSummit / 1000 | number: '1.1-1') }

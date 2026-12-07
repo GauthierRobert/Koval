@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
+import { IconComponent } from '../../../../../shared/icon/icon.component';
+import { UiIconName } from '../../../../../shared/icon/ui-icon.shapes';
 import { HudSnapshot } from '../../engine/game-session';
 import { ATTACK_GAP_M, CAUGHT_GAP_M } from '../../engine/grandma-attack';
 import { MAX_LEAD } from '../../engine/grandma-race';
@@ -8,7 +10,7 @@ import { formatTimeMS } from '../../../../../shared/format/format.utils';
 
 export interface GameToast {
   id: number;
-  icon: string;
+  icon: UiIconName;
   titleKey: string;
 }
 
@@ -23,7 +25,7 @@ const GAUGE_SPAN = 1.5;
 @Component({
   selector: 'app-game-hud',
   standalone: true,
-  imports: [DecimalPipe, TranslatePipe],
+  imports: [DecimalPipe, TranslatePipe, IconComponent],
   templateUrl: './game-hud.component.html',
   styleUrl: './game-hud.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

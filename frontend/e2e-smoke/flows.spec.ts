@@ -45,7 +45,7 @@ test.describe('workout library', () => {
     expect(problems.errors).toEqual([]);
   });
 
-  test('a new workout can be built and saved', async ({ page, problems, isMobile }) => {
+  test('a new workout can be built and saved', async ({ page, problems }) => {
     await page.goto('/trainings/new');
     const create = page.getByRole('button', { name: 'Create', exact: true });
     await expect(create).toBeDisabled();
@@ -53,17 +53,16 @@ test.describe('workout library', () => {
 
     await page.getByLabel('Title', { exact: true }).fill('Smoke test tempo');
     await expect(page.getByText('Add at least one block to save')).toBeVisible();
-    // On phones the block editor is a bottom sheet; tapping outside closes it.
-    const closeSheet = async () => {
-      if (isMobile) await page.locator('.sheet-backdrop').click({ position: { x: 20, y: 20 } });
+    // Pick a shape up from the deck, then place it in the list.
+    const place = async (shape: string, slot: number) => {
+      await page.getByTestId(`builder-shape-${shape}`).click();
+      await page.getByTestId('builder-slot').nth(slot).click();
     };
-    await page.getByTestId('builder-add-WARMUP').click();
-    await closeSheet();
-    await page.getByTestId('builder-add-INTERVALS').click();
-    await closeSheet();
-    await expect(page.getByTestId('builder-reps')).toHaveText('4×');
-    await page.getByRole('button', { name: 'More rounds' }).first().click();
+    await place('RAMP_UP', 0);
+    await place('INTERVALS', 1);
     await expect(page.getByTestId('builder-reps')).toHaveText('5×');
+    await page.getByRole('button', { name: 'More rounds' }).first().click();
+    await expect(page.getByTestId('builder-reps')).toHaveText('6×');
 
     await expect(create).toBeEnabled();
     await create.click();
@@ -252,7 +251,7 @@ test.describe('command palette', () => {
     const input = page.getByPlaceholder(/search/i).last();
     await input.fill('volume');
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/analytics\/volume$/);
+    await expect(page).toHaveURL(/\/pmc$/);
     expect(problems.errors).toEqual([]);
   });
 });
@@ -580,10 +579,12 @@ test.describe('live session (simulated trainer)', () => {
   test('records a ride, shows the device manager and saves on stop', async ({ page, problems }) => {
     // ?demo=1 loads the first cycling workout and turns on simulated sensor data.
     await page.goto('/active-session?demo=1');
+    // One Start button on the start screen; cycling rides open on the full-screen grandma ride.
     await page.getByRole('button', { name: 'Start workout' }).click();
+    await expect(page.locator('app-grandma-game')).toBeVisible();
+    // Switch to the data view to read live metrics: the ride goes on, it does not restart.
+    await page.getByRole('button', { name: 'Data', exact: true }).click();
     await expect(page.locator('.total-progress')).toContainText('0:03', { timeout: 8_000 });
-    // Cycling rides open on the grandma ride: switch to the data view to read live metrics.
-    await page.getByRole('button', { name: /Data/ }).click();
     await expect(page.locator('.live-value')).not.toHaveText(/^\s*0\s*$/);
 
     await page.getByRole('button', { name: 'Devices' }).click();
@@ -594,7 +595,7 @@ test.describe('live session (simulated trainer)', () => {
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
 
-    await page.getByRole('button', { name: 'Stop workout' }).click();
+    await page.getByRole('button', { name: 'End ride' }).click();
     const save = page.waitForRequest(
       (r) => r.method() === 'POST' && /\/api\/sessions$/.test(r.url()),
     );
@@ -870,6 +871,40 @@ test.describe('session comparison', () => {
     await page.goto('/sessions/compare');
     await expect(page.getByText('Pick at least two sessions')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Go to history' })).toBeVisible();
+    expect(problems.errors).toEqual([]);
+  });
+});
+
+test.describe('empty calendar', () => {
+  test('a new account sees how to fill the week', async ({ page, problems }) => {
+    await resetMockApi({ empty: true });
+    await page.goto('/calendar');
+    const hint = page.getByTestId('calendar-empty-hint');
+    await expect(hint).toBeVisible();
+    await hint.getByRole('link', { name: 'Browse workouts' }).click();
+    await expect(page).toHaveURL(/\/trainings$/);
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('a week with workouts shows no hint', async ({ page, problems }) => {
+    await resetMockApi();
+    await page.goto('/calendar');
+    await expect(page.locator('app-calendar-week-view, app-calendar-month-view')).toBeVisible();
+    await page.waitForLoadState('networkidle').catch(() => undefined);
+    await expect(page.getByTestId('calendar-empty-hint')).toHaveCount(0);
+    expect(problems.errors).toEqual([]);
+  });
+});
+
+test.describe('form page', () => {
+  test.beforeEach(() => resetMockApi());
+
+  test('shows volume and links to the explorer', async ({ page, problems }) => {
+    await page.goto('/analytics/volume');
+    await expect(page).toHaveURL(/\/pmc#volume$/);
+    await expect(page.getByTestId('volume-group-by')).toBeVisible();
+    await page.getByTestId('explorer-link').click();
+    await expect(page).toHaveURL(/\/analytics\/explorer$/);
     expect(problems.errors).toEqual([]);
   });
 });

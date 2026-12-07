@@ -7,9 +7,16 @@
   <path class="route-shadow" [attr.d]="geometry.path" />
   <path class="route" [attr.d]="geometry.path" />
   @for (mark of geometry.landmarks; track $index) {
-    <text class="landmark" [attr.x]="mark.at.x" [attr.y]="mark.at.y">{{ mark.icon }}</text>
+    <rect
+      class="landmark"
+      [attr.x]="mark.at.x - 3"
+      [attr.y]="mark.at.y - 3"
+      width="6"
+      height="6"
+      [attr.transform]="'rotate(45 ' + mark.at.x + ' ' + mark.at.y + ')'"
+    />
   }
-  <text class="start" [attr.x]="geometry.start.x" [attr.y]="geometry.start.y">🏁</text>
+  <circle class="start" [attr.cx]="geometry.start.x" [attr.cy]="geometry.start.y" r="4.5" />
   @if (grandma) {
     <circle class="grandma" [attr.cx]="grandma.x" [attr.cy]="grandma.y" r="5" />
   }

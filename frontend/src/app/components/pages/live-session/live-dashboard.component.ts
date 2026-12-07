@@ -1,234 +1,241 @@
 import {
-  AfterViewInit,
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   DestroyRef,
-  ElementRef,
   inject,
   OnDestroy,
-  ViewChild,
+  OnInit,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { CommonModule } from '@angular/common';
+import { AsyncPipe, NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { interval } from 'rxjs';
+import { filter, map, switchMap, take, tap } from 'rxjs/operators';
 import {
   ActiveSessionState,
   WorkoutExecutionService,
 } from '../../../services/workout-execution.service';
 import { BluetoothService } from '../../../services/bluetooth.service';
 import { TrainingService } from '../../../services/training.service';
-import { Training } from '../../../models/training.model';
-import { GrandmaGameComponent } from './grandma-game/grandma-game.component';
-import { SessionSummaryComponent } from './session-summary/session-summary.component';
-import { RideControlsComponent } from './ride-controls/ride-controls.component';
-import { PipService } from '../../../services/pip.service';
-import { targetPercentAt } from '../../../services/workout-session.util';
 import { AuthService } from '../../../services/auth.service';
-import { formatPace, formatTimeMS } from '../../shared/format/format.utils';
-import { filter, switchMap, take } from 'rxjs/operators';
+import { PipService } from '../../../services/pip.service';
+import { freeRideTraining, isFreeRide } from '../../../services/free-ride';
+import { IconComponent } from '../../shared/icon/icon.component';
+import { EndRideDialogComponent } from './end-ride-dialog/end-ride-dialog.component';
+import { GrandmaGameComponent } from './grandma-game/grandma-game.component';
+import { loadPreferences, savePreferences } from './grandma-game/game-preferences';
+import { MapId } from './grandma-game/maps/map-types';
+import { prefetchGrandmaScene } from './grandma-game/scene/scene-prefetch';
+import { buildPipData, PipData } from './live-pip';
+import { RideControlBarComponent } from './ride-control-bar/ride-control-bar.component';
+import { RideDataViewComponent } from './ride-data-view/ride-data-view.component';
+import { RideSetupComponent, RideView } from './ride-setup/ride-setup.component';
+import { SessionSummaryComponent } from './session-summary/session-summary.component';
 
+const VIEW_KEY = 'koval.liveSession.view';
+
+/**
+ * The home-trainer ride: a start screen (free ride or workout, grandma or data, route,
+ * sensors, one Start button), then the ride itself on the full-screen grandma game or the
+ * data screen. Both views share one ride: the game stays mounted (hidden) behind the data
+ * screen, so switching never sends the rider back to the start line.
+ */
 @Component({
   selector: 'app-live-dashboard',
   standalone: true,
   imports: [
-    CommonModule,
+    AsyncPipe,
+    NgTemplateOutlet,
     TranslatePipe,
+    IconComponent,
+    EndRideDialogComponent,
     GrandmaGameComponent,
+    RideControlBarComponent,
+    RideDataViewComponent,
+    RideSetupComponent,
     SessionSummaryComponent,
-    RideControlsComponent,
   ],
   templateUrl: './live-dashboard.component.html',
   styleUrl: './live-dashboard.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class LiveDashboardComponent implements AfterViewInit, OnDestroy {
-  private translate = inject(TranslateService);
-  private executionService = inject(WorkoutExecutionService);
-  private bluetoothService = inject(BluetoothService);
-  private trainingService = inject(TrainingService);
-  private authService = inject(AuthService);
-  private route = inject(ActivatedRoute);
+export class LiveDashboardComponent implements OnInit, OnDestroy {
+  private readonly translate = inject(TranslateService);
+  private readonly execution = inject(WorkoutExecutionService);
+  private readonly bluetooth = inject(BluetoothService);
+  private readonly trainingService = inject(TrainingService);
+  private readonly auth = inject(AuthService);
+  private readonly pip = inject(PipService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly destroyRef = inject(DestroyRef);
 
-  state$ = this.executionService.state$;
-  metrics$ = this.bluetoothService.metrics$;
-  ergState$ = this.bluetoothService.ergState$;
-  ftp$ = this.trainingService.ftp$;
-  /** Chosen view; until the rider picks one, cycling rides open on the grandma ride. */
-  view: 'game' | 'data' | null = null;
-  isPipActive = false;
+  /** Once shown, the game stays mounted for the rest of the ride (see class comment). */
+  gameMounted = false;
+  readonly state$ = this.execution.state$.pipe(
+    tap(
+      (s) =>
+        (this.gameMounted =
+          s.isActive && this.canPlay(s) && (this.gameMounted || this.view === 'game')),
+    ),
+  );
+  readonly metrics$ = this.bluetooth.metrics$;
+  readonly ergState$ = this.bluetooth.ergState$;
+  readonly ftp$ = this.trainingService.ftp$;
+  readonly user$ = this.auth.user$;
+  readonly connectedSensors$ = this.bluetooth.devices$.pipe(
+    map((devices) => Object.values(devices).filter((d) => d.status === 'connected').length),
+  );
+
+  view: RideView = localStorage.getItem(VIEW_KEY) === 'data' ? 'data' : 'game';
+  mapId: MapId = loadPreferences().mapId;
   showExitConfirm = false;
-  private pipService = inject(PipService);
-  private destroyRef = inject(DestroyRef);
+  isPipActive = false;
+  /** The ride whose Start was pressed (its clock shows 0:00 for up to a second). */
+  private startedTraining: unknown = null;
+  private resumeOnCancel = false;
 
-  async togglePip(state: ActiveSessionState) {
-    await this.pipService.togglePip(this.pipData(state));
-    this.isPipActive = this.pipService.isPipActive;
+  ngOnInit(): void {
+    // Download and prepare the 3D ride in idle moments, so the start screen is quick.
+    prefetchGrandmaScene(this.mapId);
+    // ?demo=1 loads a workout with simulated sensors (promo capture, smoke tests).
+    if (this.route.snapshot.queryParamMap.get('demo') === '1') this.activateDemoMode();
+
+    const keep = takeUntilDestroyed<void>(this.destroyRef);
+    this.pip.onPlay.pipe(keep).subscribe(() => this.execution.resumeWorkout());
+    this.pip.onPause.pipe(keep).subscribe(() => this.execution.pauseWorkout());
+    this.pip.onStop.pipe(keep).subscribe(() => this.endRide());
+    interval(1000)
+      .pipe(
+        filter(() => this.isPipActive),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(() => this.pip.updateCanvas(this.pipData(this.execution.currentState)));
   }
 
-  @ViewChild('canvas') canvas!: ElementRef<HTMLCanvasElement>;
-  private ctx!: CanvasRenderingContext2D;
-  private animationFrame?: number;
-  private chartColors = {
-    grid: 'rgba(255, 255, 255, 0.1)',
-    label: 'rgba(255, 255, 255, 0.5)',
-    axis: 'rgba(255, 255, 255, 0.3)',
-    line: '#ff9d00',
-    fill: 'rgba(52, 152, 219, 0.1)',
-  };
-
-  ngAfterViewInit() {
-    this.ctx = this.canvas.nativeElement.getContext('2d')!;
-    this.resolveChartColors();
-    this.resizeCanvas();
-    this.drawGraph();
-
-    // Demo mode: ?demo=1 auto-loads a workout and toggles bluetooth simulation.
-    // Used by the promo capture spec; also exposes an entry point for first-time users
-    // who don't own a physical trainer.
-    if (this.route.snapshot.queryParamMap.get('demo') === '1') {
-      this.activateDemoMode();
-    }
-
-    // Wire PiP controls
-    this.pipService.onPlay.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      const state = this.executionService.currentState;
-      if (state.isPaused) this.togglePause(state);
-    });
-    this.pipService.onPause.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      const state = this.executionService.currentState;
-      if (!state.isPaused) this.togglePause(state);
-    });
-    this.pipService.onStop.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      this.stopWorkout();
-    });
+  ngOnDestroy(): void {
+    if (this.isPipActive) void this.pip.exitPip();
+    this.exitFullscreen();
   }
 
-  resizeCanvas() {
-    const parent = this.canvas.nativeElement.parentElement!;
-    this.canvas.nativeElement.width = parent.clientWidth;
-    this.canvas.nativeElement.height = parent.clientHeight;
+  canPlay(state: ActiveSessionState): boolean {
+    return state.training?.sportType === 'CYCLING';
   }
 
-  // Canvas APIs can't use var(), so we pull computed values once and cache them.
-  private resolveChartColors(): void {
-    const styles = getComputedStyle(document.documentElement);
-    const accent = styles.getPropertyValue('--accent-color').trim();
-    if (accent) this.chartColors.line = accent;
+  hasStarted(state: ActiveSessionState): boolean {
+    return state.elapsedTotalSeconds > 0 || this.startedTraining === state.training;
   }
 
-  drawGraph() {
-    const state = this.executionService.currentState;
-    const canvas = this.canvas.nativeElement;
-    const ctx = this.ctx;
-    const padding = { left: 40, right: 10, top: 10, bottom: 20 };
-    const chartWidth = canvas.width - padding.left - padding.right;
-    const chartHeight = canvas.height - padding.top - padding.bottom;
-
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    // Draw Y-Axis Labels & Grid
-    ctx.strokeStyle = this.chartColors.grid;
-    ctx.fillStyle = this.chartColors.label;
-    ctx.font = '10px Inter';
-    ctx.textAlign = 'right';
-    ctx.lineWidth = 1;
-
-    const maxPower = 400;
-    const ySteps = 4;
-    for (let i = 0; i <= ySteps; i++) {
-      const val = (maxPower / ySteps) * i;
-      const y = padding.top + chartHeight - (val / maxPower) * chartHeight;
-
-      // Grid Line
-      ctx.beginPath();
-      ctx.moveTo(padding.left, y);
-      ctx.lineTo(padding.left + chartWidth, y);
-      ctx.stroke();
-
-      // Label
-      const label = state.training?.sportType === 'CYCLING' ? `${val}W` : val.toString() + '%';
-      ctx.fillText(label, padding.left - 8, y + 4);
-    }
-
-    // Draw Base Line (X-Axis)
-    ctx.strokeStyle = this.chartColors.axis;
-    ctx.beginPath();
-    ctx.moveTo(padding.left, padding.top + chartHeight);
-    ctx.lineTo(padding.left + chartWidth, padding.top + chartHeight);
-    ctx.stroke();
-
-    if (state.history.length > 0) {
-      ctx.beginPath();
-      ctx.strokeStyle = this.chartColors.line;
-      ctx.lineWidth = 2;
-
-      const step = chartWidth / Math.max(state.history.length, 300);
-
-      state.history.forEach((m, i) => {
-        const x = padding.left + i * step;
-        const normalizedPower = Math.min(m.power, maxPower);
-        const y = padding.top + chartHeight - (normalizedPower / maxPower) * chartHeight;
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      });
-      ctx.stroke();
-
-      // Fill secondary area
-      ctx.lineTo(padding.left + (state.history.length - 1) * step, padding.top + chartHeight);
-      ctx.lineTo(padding.left, padding.top + chartHeight);
-      ctx.fillStyle = this.chartColors.fill;
-      ctx.fill();
-    }
-
-    this.animationFrame = requestAnimationFrame(() => this.drawGraph());
-
-    // Also update PiP if active
-    if (this.isPipActive) {
-      this.pipService.updateCanvas(this.pipData(this.executionService.currentState));
-    }
+  isFree(state: ActiveSessionState): boolean {
+    return isFreeRide(state.training);
   }
 
-  private pipData(state: ActiveSessionState) {
-    const metrics = this.bluetoothService.currentMetrics;
-    const block = state.flatBlocks[state.currentBlockIndex];
-    const next = state.flatBlocks[state.currentBlockIndex + 1];
-    const ftp = this.authService.currentUser?.ftp || this.trainingService.currentFtp;
-    return {
-      power: metrics.power,
-      target: this.getTargetPower(state),
-      hr: metrics.heartRate || 0,
-      time: this.formatTime(this.blockClock(state)),
-      color: this.getPowerColor(state),
-      blockLabel: block?.label || 'WORKOUT',
-      nextStepLabel: next?.label || 'FINISH',
-      nextStepPower:
-        next && ftp
-          ? Math.round((ftp * (next.intensityTarget || 0) * state.intensityPercent) / 10000)
-          : 0,
-      totalTime: this.formatTime(state.elapsedTotalSeconds),
-      isPaused: state.isPaused,
-    };
+  setView(view: RideView): void {
+    this.view = view;
+    localStorage.setItem(VIEW_KEY, view);
+    if (view === 'game') this.gameMounted = this.execution.currentState.isActive;
   }
 
-  /** Countdown for timed blocks; time spent for open-ended ones. */
-  blockClock(state: ActiveSessionState): number {
-    const duration = state.flatBlocks[state.currentBlockIndex]?.durationSeconds ?? 0;
-    return duration > 0 ? state.remainingBlockSeconds : state.blockElapsedSeconds;
+  setMap(id: MapId): void {
+    this.mapId = id;
+    savePreferences({ ...loadPreferences(), mapId: id });
+    prefetchGrandmaScene(id);
+  }
+
+  startFreeRide(): void {
+    this.execution.startWorkout(
+      freeRideTraining(this.translate.instant('LIVE_SESSION.FREE_RIDE_TITLE')),
+    );
+  }
+
+  /** The one Start button: full screen for the game, slope mode for a free ride, go. */
+  start(state: ActiveSessionState): void {
+    this.startedTraining = state.training;
+    if (this.canPlay(state) && this.view === 'game')
+      void document.documentElement.requestFullscreen?.().catch(() => undefined);
+    if (this.isFree(state) && this.bluetooth.currentErgState.simulationSupported)
+      this.bluetooth.setResistanceMode('sim');
+    this.execution.resumeWorkout();
+  }
+
+  cancelSetup(): void {
+    this.execution.discardWorkout();
+  }
+
+  /** Free ride in slope mode: the trainer follows grandma's road. */
+  onGrade(percent: number): void {
+    const erg = this.bluetooth.currentErgState;
+    if (this.isFree(this.execution.currentState) && erg.mode === 'sim')
+      this.bluetooth.setGrade(percent);
   }
 
   openDevices(): void {
-    this.bluetoothService.toggleDeviceManager(true);
+    this.bluetooth.toggleDeviceManager(true);
   }
 
-  ngOnDestroy() {
-    if (this.animationFrame) cancelAnimationFrame(this.animationFrame);
-    if (this.isPipActive) void this.pipService.exitPip();
+  async togglePip(): Promise<void> {
+    await this.pip.togglePip(this.pipData(this.execution.currentState));
+    this.isPipActive = this.pip.isPipActive;
+    this.cdr.markForCheck();
+  }
+
+  endRide(): void {
+    this.resumeOnCancel = !this.execution.currentState.isPaused;
+    this.execution.pauseWorkout();
+    this.showExitConfirm = true;
+    this.cdr.markForCheck();
+  }
+
+  keepRiding(): void {
+    this.showExitConfirm = false;
+    // Only resume a ride that was running when End was pressed.
+    if (this.resumeOnCancel) this.execution.resumeWorkout();
+  }
+
+  /** Ends the ride; the execution service saves it (with retry on failure). */
+  saveRide(): void {
+    this.showExitConfirm = false;
+    this.execution.stopWorkout();
+    this.leaveRide();
+  }
+
+  discardRide(): void {
+    this.showExitConfirm = false;
+    this.execution.discardWorkout();
+    this.leaveRide();
+  }
+
+  retrySave(): void {
+    this.execution.retrySave();
+  }
+
+  closeSummary(): void {
+    this.execution.closeSummary();
+  }
+
+  private leaveRide(): void {
+    this.exitFullscreen();
+    if (this.isPipActive) {
+      void this.pip.exitPip();
+      this.isPipActive = false;
+    }
+  }
+
+  private exitFullscreen(): void {
+    if (document.fullscreenElement) void document.exitFullscreen?.().catch(() => undefined);
+  }
+
+  private pipData(state: ActiveSessionState): PipData {
+    const ftp = this.auth.currentUser?.ftp || this.trainingService.currentFtp;
+    const finish = this.translate.instant('LIVE_SESSION.PIP_FINISH');
+    return buildPipData(state, this.bluetooth.currentMetrics, ftp, finish);
   }
 
   private activateDemoMode(): void {
-    void this.bluetoothService.toggleSimulation(true);
-    if (this.executionService.currentState.training) return;
+    void this.bluetooth.toggleSimulation(true);
+    if (this.execution.currentState.training) return;
     this.trainingService.loadTrainings();
     this.trainingService.trainings$
       .pipe(
@@ -242,148 +249,6 @@ export class LiveDashboardComponent implements AfterViewInit, OnDestroy {
         ),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe((training) => this.executionService.startWorkout(training));
-  }
-
-  formatTime(seconds: number | undefined): string {
-    return formatTimeMS(seconds);
-  }
-
-  getBlockProgress(state: ActiveSessionState): number {
-    const duration = state.flatBlocks[state.currentBlockIndex]?.durationSeconds || 0;
-    if (duration === 0) return 0;
-    return (state.blockElapsedSeconds / duration) * 100;
-  }
-
-  getTargetPower(state: ActiveSessionState): number {
-    if (!state.training) return 0;
-    if (state.training.sportType !== 'CYCLING') return this.getCurrentTargetIntensity(state);
-    return state.targetWatts ?? 0;
-  }
-
-  getCurrentTargetIntensity(state: ActiveSessionState): number {
-    const block = state.flatBlocks[state.currentBlockIndex];
-    if (!block) return 0;
-    const planned = targetPercentAt(block, state.blockElapsedSeconds) ?? 0;
-    return Math.round((planned * state.intensityPercent) / 100);
-  }
-
-  calculateIntensityValue(
-    percent: number | undefined,
-    training: Training | null | undefined,
-  ): string {
-    if (percent === undefined || !training) return '0';
-    const user = this.authService.currentUser;
-
-    if (training.sportType === 'CYCLING') {
-      if (!user?.ftp) return `${percent}%`;
-      return Math.round((percent * user.ftp) / 100).toString();
-    }
-
-    if (training.sportType === 'RUNNING') {
-      if (!user?.functionalThresholdPace) return `${percent}%`;
-      const secondsPerKm = user.functionalThresholdPace / (percent / 100);
-      return this.formatPaceValue(secondsPerKm);
-    }
-
-    if (training.sportType === 'SWIMMING') {
-      if (!user?.criticalSwimSpeed) return `${percent}%`;
-      const secondsPer100m = user.criticalSwimSpeed / (percent / 100);
-      return this.formatPaceValue(secondsPer100m);
-    }
-
-    return percent.toString();
-  }
-
-  getSportUnit(training: Training | null | undefined): string {
-    if (!training) return '';
-    if (training.sportType === 'CYCLING') return 'W';
-    if (training.sportType === 'RUNNING') return '/km';
-    if (training.sportType === 'SWIMMING') return '/100m';
-    return '%';
-  }
-
-  getSportLabel(training: Training | null | undefined): string {
-    if (!training) return this.translate.instant('LIVE_SESSION.SPORT_LABEL_POWER');
-    if (training.sportType === 'CYCLING')
-      return this.translate.instant('LIVE_SESSION.SPORT_LABEL_WATTS');
-    if (training.sportType === 'RUNNING' || training.sportType === 'SWIMMING')
-      return this.translate.instant('LIVE_SESSION.SPORT_LABEL_PACE');
-    return this.translate.instant('LIVE_SESSION.SPORT_LABEL_INTENSITY');
-  }
-
-  formatPaceValue(totalSeconds: number): string {
-    return formatPace(totalSeconds);
-  }
-
-  getPowerColor(state: ActiveSessionState): string {
-    if (state.targetWatts === null) return '#e5e7eb'; // No target: neutral
-    const diff = Math.abs(state.targetWatts - this.bluetoothService.currentMetrics.power);
-    const tolerance = Math.max(10, state.targetWatts * 0.05);
-    if (diff <= tolerance) return '#34d399'; // On target
-    if (diff <= tolerance * 3) return '#fbbf24'; // Drifting
-    return '#f87171'; // Off
-  }
-
-  async togglePause(state: ActiveSessionState) {
-    this.executionService.togglePause();
-    // Sync PiP state immediately if active
-    if (this.isPipActive) {
-      await this.pipService.updatePlaybackState(!state.isPaused);
-    }
-  }
-
-  skipBlock() {
-    this.executionService.skipBlock();
-  }
-
-  isGameView(state: ActiveSessionState): boolean {
-    return this.view ? this.view === 'game' : state.training?.sportType === 'CYCLING';
-  }
-
-  setView(view: 'game' | 'data') {
-    this.view = view;
-  }
-
-  private resumeOnCancel = false;
-
-  stopWorkout() {
-    this.resumeOnCancel = !this.executionService.currentState.isPaused;
-    this.executionService.pauseWorkout();
-    this.showExitConfirm = true;
-  }
-
-  cancelExit() {
-    this.showExitConfirm = false;
-    // Only resume a ride that was running when Stop was pressed.
-    if (this.resumeOnCancel) this.executionService.resumeWorkout();
-  }
-
-  /** Ends the ride; the execution service saves it (with retry on failure). */
-  saveAndSync() {
-    this.showExitConfirm = false;
-    this.executionService.stopWorkout();
-    this.closePip();
-  }
-
-  discardSession() {
-    this.showExitConfirm = false;
-    this.executionService.discardWorkout();
-    this.closePip();
-  }
-
-  retrySave() {
-    this.executionService.retrySave();
-  }
-
-  closeSummary() {
-    this.executionService.closeSummary();
-  }
-
-  private closePip() {
-    if (this.isPipActive) {
-      void this.pipService.exitPip();
-      this.isPipActive = false;
-    }
+      .subscribe((training) => this.execution.startWorkout(training));
   }
 }

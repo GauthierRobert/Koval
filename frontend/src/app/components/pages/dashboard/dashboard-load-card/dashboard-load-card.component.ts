@@ -17,7 +17,7 @@ import { VolumeMetric } from '../../../shared/volume-chart/volume-chart.utils';
       <header class="ui-head lc-head">
         <div class="ui-head__text">
           <h2 id="lc-title" class="section-label">{{ 'DASHBOARD.LOAD_TITLE' | translate }}</h2>
-          <a class="lc-sub" routerLink="/analytics/volume">{{
+          <a class="lc-sub" routerLink="/pmc" fragment="volume">{{
             'DASHBOARD.LOAD_SUBTITLE' | translate
           }}</a>
         </div>

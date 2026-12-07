@@ -308,12 +308,31 @@ public class UserService {
         if (weightKg != null) user.setWeightKg(weightKg);
         if (criticalSwimSpeed != null) user.setCriticalSwimSpeed(criticalSwimSpeed);
         if (functionalThresholdPace != null) user.setFunctionalThresholdPace(functionalThresholdPace);
+        requireAthleteThresholds(user);
         if (Boolean.TRUE.equals(cguAccepted)) {
             user.setCguAcceptedAt(LocalDateTime.now());
             user.setCguVersion(CguConstants.CURRENT_VERSION);
         }
         user.setNeedsOnboarding(false);
         return saveRecordingThresholds(user, before, ThresholdSource.ONBOARDING);
+    }
+
+    /**
+     * An athlete finishes onboarding only with the three thresholds every workout target, zone and
+     * load depends on (bike FTP, run threshold pace, swim CSS). Coaches may leave them empty.
+     */
+    private static void requireAthleteThresholds(User user) {
+        if (user.getRole() == UserRole.COACH) return;
+        if (isUnset(user.getFtp()) || isUnset(user.getFunctionalThresholdPace())
+                || isUnset(user.getCriticalSwimSpeed())) {
+            throw new ValidationException(
+                    "Athletes must set their FTP, threshold run pace and critical swim speed",
+                    "ONBOARDING_THRESHOLDS_REQUIRED");
+        }
+    }
+
+    private static boolean isUnset(Integer value) {
+        return value == null || value <= 0;
     }
 
     public User acceptCgu(String userId) {

@@ -9,54 +9,19 @@
     [dismissible]="!isSaving"
     (closed)="close()"
   >
+    <app-session-summary
+      modal-header
+      mode="weekly"
+      [title]="form['title']"
+      [sport]="form['sport']"
+      [dayOfWeek]="form['dayOfWeek']"
+      [timeOfDay]="form['timeOfDay']"
+      [durationMinutes]="form['durationMinutes']"
+      [location]="form['location']"
+    />
     <div class="sf">
       <app-session-what-section [form]="form" [sports]="sports" />
-      <fieldset class="sf-section">
-        <legend class="sf-section__title">
-          {{ 'CLUB_SESSIONS.FORM_SECTION_WHEN' | translate }}
-        </legend>
-        <div class="modal-form">
-          <label class="modal-field">
-            <span class="modal-label">{{
-              'CLUB_SESSIONS.FORM_FIELD_DAY_OF_WEEK' | translate
-            }}</span>
-            <select [(ngModel)]="form['dayOfWeek']" data-testid="form-day-of-week">
-              <option value="" disabled>
-                {{ 'CLUB_SESSIONS.FORM_PLACEHOLDER_DAY_OF_WEEK' | translate }}
-              </option>
-              @for (d of daysOfWeek; track d) {
-                <option [value]="d">{{ 'CLUB_SESSIONS.DAY_' + d | translate }}</option>
-              }
-            </select>
-          </label>
-          <label class="modal-field">
-            <span class="modal-label">{{ 'CLUB_SESSIONS.FORM_FIELD_TIME' | translate }}</span>
-            <input type="time" [(ngModel)]="form['timeOfDay']" data-testid="form-time-of-day" />
-          </label>
-          <label class="modal-field">
-            <span class="modal-label">
-              {{ 'CLUB_SESSIONS.FORM_LABEL_DURATION' | translate }}
-              <span class="sf-optional">{{ 'CLUB_SESSIONS.FORM_OPTIONAL' | translate }}</span>
-            </span>
-            <input
-              type="number"
-              inputmode="numeric"
-              [(ngModel)]="form['durationMinutes']"
-              [placeholder]="'CLUB_SESSIONS.FORM_PLACEHOLDER_DURATION' | translate"
-              min="15"
-              step="15"
-              data-testid="form-duration-minutes"
-            />
-          </label>
-          <label class="modal-field">
-            <span class="modal-label">
-              {{ 'CLUB_SESSIONS.FORM_FIELD_END_DATE' | translate }}
-              <span class="sf-optional">{{ 'CLUB_SESSIONS.FORM_OPTIONAL' | translate }}</span>
-            </span>
-            <input type="date" [(ngModel)]="form['endDate']" />
-          </label>
-        </div>
-      </fieldset>
+      <app-session-when-section [form]="form" mode="weekly" />
       <app-session-where-section [form]="form" [(gpxFile)]="gpxFile" />
       <app-session-who-section
         [form]="form"
@@ -65,6 +30,9 @@
       />
     </div>
     <div modal-footer>
+      @if (missingHintKey; as hint) {
+        <span id="recurring-session-hint" class="sf-missing">{{ hint | translate }}</span>
+      }
       <button
         type="button"
         class="btn-ghost-neutral"
@@ -78,7 +46,8 @@
         type="button"
         class="btn-primary"
         (click)="save()"
-        [disabled]="!isFormValid || isSaving"
+        [disabled]="!!missingHintKey || isSaving"
+        [attr.aria-describedby]="missingHintKey ? 'recurring-session-hint' : null"
         data-testid="btn-create-template"
       >
         @if (isSaving) {

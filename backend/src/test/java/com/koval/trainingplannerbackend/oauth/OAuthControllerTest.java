@@ -46,7 +46,7 @@ class OAuthControllerTest {
     void clientInfo_returnsClientName() {
         when(oAuthService.clientName("client-123")).thenReturn(Optional.of("Claude"));
 
-        ResponseEntity<Map<String, Object>> response = controller.clientInfo("client-123");
+        ResponseEntity<Map<String, Object>> response = controller.clientInfo("client-123", new org.springframework.mock.web.MockHttpServletRequest());
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).containsEntry("clientName", "Claude");
@@ -56,7 +56,7 @@ class OAuthControllerTest {
     void clientInfo_unknownClient_returns404() {
         when(oAuthService.clientName("nope")).thenReturn(Optional.empty());
 
-        ResponseEntity<Map<String, Object>> response = controller.clientInfo("nope");
+        ResponseEntity<Map<String, Object>> response = controller.clientInfo("nope", new org.springframework.mock.web.MockHttpServletRequest());
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
     }

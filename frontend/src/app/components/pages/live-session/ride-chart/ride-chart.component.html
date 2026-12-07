@@ -1,0 +1,72 @@
+@let g = geometry();
+@let full = variant() === 'full';
+<svg [attr.viewBox]="viewBox" preserveAspectRatio="none" role="img" [attr.aria-label]="ariaLabel()">
+  <defs>
+    <clipPath [attr.id]="clipId">
+      <rect x="0" y="0" [attr.width]="g.cursorX" [attr.height]="viewH" />
+    </clipPath>
+  </defs>
+
+  @if (full) {
+    @for (line of g.grid; track line.label) {
+      <path class="grid" [attr.d]="'M0 ' + line.y + 'H1000'" vector-effect="non-scaling-stroke" />
+    }
+  }
+
+  <g class="profile">
+    @for (b of g.blocks; track $index) {
+      <polygon [attr.points]="b.points" [class.neutral]="!b.color" [style.fill]="b.color" />
+    }
+  </g>
+  <g class="profile ridden" [attr.clip-path]="clipUrl">
+    @for (b of g.blocks; track $index) {
+      <polygon [attr.points]="b.points" [class.neutral]="!b.color" [style.fill]="b.color" />
+    }
+  </g>
+
+  @if (g.powerArea) {
+    <path class="power-area" [attr.d]="g.powerArea" />
+  }
+  @if (g.powerLine) {
+    <path class="power" [attr.d]="g.powerLine" vector-effect="non-scaling-stroke" />
+  }
+  <path
+    class="cursor"
+    [attr.d]="'M' + g.cursorX + ' 0V' + viewH"
+    vector-effect="non-scaling-stroke"
+  />
+</svg>
+
+@if (full) {
+  <div class="labels" aria-hidden="true">
+    @for (line of g.grid; track line.label) {
+      <span class="grid-label mono" [style.top.%]="line.top">{{ line.label }}</span>
+    }
+  </div>
+}
+
+@if (g.dotTop !== null) {
+  <span
+    class="dot"
+    aria-hidden="true"
+    [style.left.%]="g.cursorLeft"
+    [style.top.%]="g.dotTop"
+  ></span>
+}
+
+@if (full && g.currentPower !== null) {
+  <div
+    class="now mono"
+    aria-hidden="true"
+    [style.left.%]="g.cursorLeft"
+    [class.flip]="g.cursorLeft > 70"
+  >
+    @if (g.currentPower !== null) {
+      <span class="now-power">{{ g.currentPower }}</span>
+    }
+    @if (g.currentTarget !== null) {
+      <span class="now-target">/ {{ g.currentTarget }}</span>
+    }
+    <span class="now-unit">{{ g.unit }}</span>
+  </div>
+}

@@ -9,8 +9,8 @@
   <div class="side">
     <p class="note">{{ 'GRANDMA_GAME.MAP_MODE_NOTE' | translate }}</p>
     <div class="race-bar" aria-hidden="true">
-      <span [style.left.%]="riderLeft">🚴</span>
-      <span [style.left.%]="50">👵</span>
+      <span [style.left.%]="riderLeft"><svg appIcon="bike" width="16" height="16"></svg></span>
+      <span [style.left.%]="50"><svg appIcon="grandma" width="16" height="16"></svg></span>
     </div>
     <div class="quote">“{{ quoteKey | translate }}”</div>
     <button class="btn-ghost-neutral" (click)="retry3d.emit()">

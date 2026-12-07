@@ -12,6 +12,15 @@ function star(cx: number, cy: number, outer: number, inner: number): string {
   return `M${pts.join('L')}Z`;
 }
 
+/** Rounded rectangle with its top-left corner at (x, y). */
+function rect(x: number, y: number, w: number, h: number, r: number): string {
+  return (
+    `M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}` +
+    `a${r} ${r} 0 0 1 ${-r} ${r}h${2 * r - w}a${r} ${r} 0 0 1 ${-r} ${-r}` +
+    `v${2 * r - h}a${r} ${r} 0 0 1 ${r} ${-r}Z`
+  );
+}
+
 const STAR = star(12, 12.8, 9.5, 4.3);
 const HEART = 'M19.5 12.6 12 20l-7.5-7.4A4.6 4.6 0 0 1 12 6.2a4.6 4.6 0 0 1 7.5 6.4Z';
 const PENCIL = 'M15.5 4.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z';
@@ -49,6 +58,35 @@ const CLOUD_HIGH =
   'M7.5 14.5h10a3.8 3.8 0 0 0 .6-7.6 5.8 5.8 0 0 0-11.1-1.3A4.5 4.5 0 0 0 7.5 14.5Z';
 const CLOUD_LOW = 'M10 20.5h8a3.5 3.5 0 0 0 .5-7 5 5 0 0 0-9.6-1A4 4 0 0 0 10 20.5Z';
 const CHART_LINE = 'm7 14 4-4 4 4 5-5';
+const PLAY = 'M5.5 5a2 2 0 0 1 3-1.73l12 7a2 2 0 0 1 0 3.46l-12 7A2 2 0 0 1 5.5 19Z';
+const PAUSE_A = rect(6, 4.5, 4.5, 15, 1.2);
+const PAUSE_B = rect(13.5, 4.5, 4.5, 15, 1.2);
+const STOP = rect(5, 5, 14, 14, 2.5);
+const SKIP_FWD = 'M5 5.5v13a1 1 0 0 0 1.6.8l8.4-6.5a1 1 0 0 0 0-1.6L6.6 4.7A1 1 0 0 0 5 5.5Z';
+const SKIP_BACK = 'M19 5.5v13a1 1 0 0 1-1.6.8L9 12.8a1 1 0 0 1 0-1.6l8.4-6.5A1 1 0 0 1 19 5.5Z';
+const VIDEO_BODY = rect(2.5, 6, 13, 12, 2);
+const VIDEO_LENS = 'M15.5 10.2 21.5 7v10l-6-3.2';
+const SPEAKER = 'M11 5 6.5 9h-3a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h3l4.5 4Z';
+const PIN = 'M18 2.5a3 3 0 0 0-3 3c0 2.2 3 5 3 5s3-2.8 3-5a3 3 0 0 0-3-3Z';
+const ROCKET = 'M12 15 9 12c1.5-4.5 5-8 11.5-8.5C20 10 16.5 13.5 12 15Z';
+const BIKE_FRAME = 'M5.5 16 9 9.5h7L11 16Z';
+const CAMERA =
+  'M4 7.5h3L8.5 5h7L17 7.5h3a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 18V9A1.5 1.5 0 0 1 4 7.5Z';
+const CANOPY = 'M3 12a9 9 0 0 1 18 0Z';
+const ENVELOPE = 'M12 14.5C9 12.5 5.5 11 5.5 8.5a6.5 6.5 0 0 1 13 0c0 2.5-3.5 4-6.5 6Z';
+const BASKET = rect(10, 18, 4, 3, 0.8);
+const SCOOP = 'M6.5 11a5.5 5.5 0 0 1 11 0Z';
+const WRENCH =
+  'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94Z';
+const CAT = 'M4.5 13a7.5 7 0 0 0 15 0V3.5L15 7H9L4.5 3.5Z';
+const PAW_PAD =
+  'M12 12c-2.5 0-5 3-5 5.5 0 1.7 1.3 2.5 2.7 2.5.9 0 1.5-.5 2.3-.5s1.4.5 2.3.5c1.4 0 2.7-.8 2.7-2.5 0-2.5-2.5-5.5-5-5.5Z';
+const PAW_TOES = [
+  circle(5.5, 11, 1.8),
+  circle(9, 6.8, 2),
+  circle(15, 6.8, 2),
+  circle(18.5, 11, 1.8),
+];
 
 const plain = (...stroke: string[]): IconShape => ({ stroke });
 
@@ -295,6 +333,132 @@ export const UI_ICON_SHAPES = {
     stroke: [CLOUD_HIGH, 'M8.5 17.5 7.5 20.5', 'M12.5 17.5l-1 3', 'M16.5 17.5l-1 3'],
   },
   storm: { tint: [CLOUD_HIGH], stroke: [CLOUD_HIGH, 'm13 15.5-2.5 3.5h3.5L11.5 22.5'] },
+
+  // — Ride & game —
+  play: { tint: [PLAY], stroke: [PLAY] },
+  pause: { tint: [PAUSE_A, PAUSE_B], stroke: [PAUSE_A, PAUSE_B] },
+  stop: { tint: [STOP], stroke: [STOP] },
+  'skip-forward': { tint: [SKIP_FWD], stroke: [SKIP_FWD, 'M19 5v14'] },
+  'skip-back': { tint: [SKIP_BACK], stroke: [SKIP_BACK, 'M5 5v14'] },
+  video: {
+    tint: [VIDEO_BODY, `${VIDEO_LENS}Z`],
+    stroke: [VIDEO_BODY, VIDEO_LENS],
+  },
+  camera: {
+    tint: [CAMERA],
+    stroke: [CAMERA, circle(12, 13, 3.5)],
+    solid: [circle(18, 10, 0.9)],
+  },
+  volume: {
+    tint: [SPEAKER],
+    stroke: [SPEAKER, 'M15 9a4 4 0 0 1 0 6', 'M18 6a8.5 8.5 0 0 1 0 12'],
+  },
+  'volume-off': {
+    tint: [SPEAKER],
+    stroke: [SPEAKER, 'm16 9.5 5 5', 'm21 9.5-5 5'],
+  },
+  route: {
+    tint: [circle(6, 18.5, 2.5), PIN],
+    stroke: [
+      circle(6, 18.5, 2.5),
+      'M8.5 18.5H17a3.25 3.25 0 0 0 0-6.5H7a3.25 3.25 0 0 1 0-6.5h7',
+      PIN,
+    ],
+    solid: [circle(18, 5.5, 1.1)],
+  },
+  sparkles: NAV_ICON_SHAPES.sparkles,
+  rocket: {
+    tint: [ROCKET],
+    stroke: [
+      ROCKET,
+      'M9 12 5 11.5 7.5 8h4',
+      'm12 15 .5 4 3.5-2.5v-4',
+      'M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09Z',
+      circle(15.5, 8.5, 1.6),
+    ],
+  },
+  bike: {
+    tint: [BIKE_FRAME],
+    stroke: [
+      circle(5.5, 16, 3.5),
+      circle(18.5, 16, 3.5),
+      BIKE_FRAME,
+      'M11 16 8.2 7',
+      'M6.8 7h3',
+      'M18.5 16 15 7h2',
+    ],
+    solid: [circle(11, 16, 1)],
+  },
+  wind: plain(
+    'M12.8 19.6A2 2 0 1 0 14 16H2.5',
+    'M17.5 8a2.5 2.5 0 1 1 2 4h-17',
+    'M9.8 4.4A2 2 0 1 1 11 8H2.5',
+  ),
+  maximize: plain('M14.5 3.5h6v6', 'M9.5 20.5h-6v-6', 'm20.5 3.5-7 7', 'm3.5 20.5 7-7'),
+  minimize: plain('M4 14h6v6', 'M20 10h-6V4', 'm14 10 7-7', 'm3 21 7-7'),
+  sliders: NAV_ICON_SHAPES.sliders,
+  bluetooth: plain('m7 7 10 10-5 5V2l5 5L7 17'),
+  timer: NAV_ICON_SHAPES.stopwatch,
+  plug: NAV_ICON_SHAPES.link,
+  cookie: {
+    tint: [circle(12, 12, 9)],
+    stroke: [circle(12, 12, 9)],
+    solid: [
+      circle(8.5, 9, 1.2),
+      circle(14.5, 8, 1.2),
+      circle(15.5, 14, 1.2),
+      circle(9.5, 15, 1.2),
+      circle(12, 11.5, 0.9),
+    ],
+  },
+  'ice-cream': {
+    tint: [SCOOP],
+    stroke: [SCOOP, 'M7.5 11 12 21.5 16.5 11', 'M9 14.5h6', 'M10.3 18h3.4'],
+    solid: [circle(12, 3.8, 1.2)],
+  },
+  umbrella: {
+    tint: [CANOPY],
+    stroke: [
+      CANOPY,
+      'M12 2v1',
+      'M12 3a14 14 0 0 0-3.5 9',
+      'M12 3a14 14 0 0 1 3.5 9',
+      'M12 12v6.5a2 2 0 0 1-4 0',
+    ],
+  },
+  balloon: {
+    tint: [ENVELOPE],
+    stroke: [
+      ENVELOPE,
+      'M12 2c-2.5 3-2.5 9.5 0 12.5',
+      'M12 2c2.5 3 2.5 9.5 0 12.5',
+      'm10 13.2.8 4.8',
+      'm14 13.2-.8 4.8',
+      BASKET,
+    ],
+  },
+  tool: { tint: [WRENCH], stroke: [WRENCH] },
+  grandma: {
+    tint: ['M7.31 9.5a4.8 4.8 0 0 1 9.38 0Z', circle(12, 3.9, 1.8)],
+    stroke: [
+      circle(12, 3.9, 1.8),
+      circle(12, 10.5, 4.8),
+      circle(9.9, 11.8, 1.5),
+      circle(14.1, 11.8, 1.5),
+      'M11.4 11.8h1.2',
+      'M5 21.5a7 5 0 0 1 14 0',
+    ],
+  },
+  paw: { tint: [PAW_PAD, ...PAW_TOES], stroke: [PAW_PAD, ...PAW_TOES] },
+  cat: {
+    tint: [CAT],
+    stroke: [CAT, 'M2.5 15 7 15.5', 'M21.5 15 17 15.5'],
+    solid: [circle(9.5, 12, 1), circle(14.5, 12, 1), 'M11 15h2l-1 1.2Z'],
+  },
+  bird: plain(
+    'M2.5 10c3 0 5.5 1.5 9.5 5.5 4-4 6.5-5.5 9.5-5.5',
+    'M4 4.5c1.2 0 2.2.6 3.5 2 1.3-1.4 2.3-2 3.5-2',
+  ),
 } satisfies Record<string, IconShape>;
 
 export type UiIconName = keyof typeof UI_ICON_SHAPES;

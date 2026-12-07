@@ -7,7 +7,7 @@ export interface MiniMapGeometry {
   viewBox: string;
   path: string;
   start: Point;
-  landmarks: { icon: string; at: Point }[];
+  landmarks: { kind: LandmarkKind; at: Point }[];
   project(x: number, y: number): Point;
 }
 
@@ -40,14 +40,15 @@ export interface RouteSummary {
 const MAP_SIZE = 200;
 const MAP_PAD = 12;
 
-export const LANDMARK_ICONS: Partial<Record<LandmarkKind, string>> = {
-  windmill: '🌀',
-  lighthouse: '🗼',
-  church: '⛪',
-  castle: '🏰',
-  skiLift: '🚡',
-  bakery: '🥐',
-};
+/** Landmarks worth a marker on the mini-map (named in its tooltip). */
+export const MAPPED_LANDMARKS: ReadonlySet<LandmarkKind> = new Set([
+  'windmill',
+  'lighthouse',
+  'church',
+  'castle',
+  'skiLift',
+  'bakery',
+]);
 
 export function miniMapGeometry(map: RouteMap, track: RouteTrack): MiniMapGeometry {
   const b = track.bounds;
@@ -68,11 +69,11 @@ export function miniMapGeometry(map: RouteMap, track: RouteTrack): MiniMapGeomet
   const end = project(track.xs[track.count - 1], track.ys[track.count - 1]);
   parts.push(`L${end.x} ${end.y}`);
   const landmarks = map.landmarks
-    .filter((l) => LANDMARK_ICONS[l.kind] && Math.abs(l.lateral) < 400)
+    .filter((l) => MAPPED_LANDMARKS.has(l.kind) && Math.abs(l.lateral) < 400)
     .map((l) => {
       const s = track.sample(l.at * track.length);
       return {
-        icon: LANDMARK_ICONS[l.kind]!,
+        kind: l.kind,
         at: project(s.x + Math.sin(s.heading) * l.lateral, s.y - Math.cos(s.heading) * l.lateral),
       };
     });

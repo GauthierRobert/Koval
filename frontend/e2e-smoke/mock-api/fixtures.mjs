@@ -331,6 +331,7 @@ export function buildFixtures({ empty = false, role = 'COACH' } = {}) {
       zones: [],
       groups: [],
       notifications: [],
+      oauthClients: [],
       athletes: [],
       clubMembers: [],
       powerCurve: {},
@@ -566,6 +567,22 @@ export function buildFixtures({ empty = false, role = 'COACH' } = {}) {
       },
     ],
     groups: [],
+    oauthClients: [
+      {
+        id: 'oc-1',
+        clientName: 'Claude',
+        clientIdPrefix: 'mcp_7f3a',
+        createdAt: isoDateTime(-20, 9),
+        lastUsedAt: isoDateTime(-1, 18),
+      },
+      {
+        id: 'oc-2',
+        clientName: 'Claude Code',
+        clientIdPrefix: 'mcp_91bc',
+        createdAt: isoDateTime(-3, 12),
+        lastUsedAt: null,
+      },
+    ],
     notifications: [
       {
         id: 'n-1',

@@ -30,6 +30,7 @@ public class OAuthService {
     private final MongoTemplate mongoTemplate;
     private final JwtService jwtService;
     private final AuthPrincipalService principalService;
+    private final ClientMetadataResolver metadataResolver;
 
     @Value("${oauth.code-ttl:300}")
     private int codeTtlSeconds;
@@ -39,13 +40,15 @@ public class OAuthService {
                         UserService userService,
                         MongoTemplate mongoTemplate,
                         JwtService jwtService,
-                        AuthPrincipalService principalService) {
+                        AuthPrincipalService principalService,
+                        ClientMetadataResolver metadataResolver) {
         this.clientRepository = clientRepository;
         this.codeRepository = codeRepository;
         this.userService = userService;
         this.mongoTemplate = mongoTemplate;
         this.jwtService = jwtService;
         this.principalService = principalService;
+        this.metadataResolver = metadataResolver;
     }
 
     static final int MAX_REDIRECT_URIS = 10;
@@ -81,19 +84,30 @@ public class OAuthService {
         return new ClientRegistrationResult(clientId, clientSecret, clientName, redirectUris);
     }
 
-    /** Human-readable name of a registered client, for the consent screen. */
+    /** Human-readable name of a client, for the consent screen; empty when it is unknown or unusable. */
     public java.util.Optional<String> clientName(String clientId) {
-        return clientRepository.findByClientId(clientId).map(OAuthClient::getClientName);
+        if (ClientMetadataResolver.isMetadataDocumentUrl(clientId)) {
+            try {
+                return java.util.Optional.of(metadataResolver.resolve(clientId).clientName());
+            } catch (IllegalArgumentException e) {
+                return java.util.Optional.empty();
+            }
+        }
+        return clientRepository.findByClientId(clientId)
+                .filter(c -> c.getMetadataUrl() == null)
+                .map(OAuthClient::getClientName);
     }
 
     // --- Authorization ---
 
     public String authorize(String clientId, String redirectUri, String codeChallenge, String codeChallengeMethod, String userId) {
-        OAuthClient client = clientRepository.findByClientId(clientId)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown client_id"));
+        boolean metadataClient = ClientMetadataResolver.isMetadataDocumentUrl(clientId);
+        List<String> allowedRedirects = metadataClient
+                ? metadataResolver.resolve(clientId).redirectUris()
+                : registeredClient(clientId).getRedirectUris();
 
         // Re-check the policy here too: clients registered before it existed may hold unsafe URIs.
-        if (!client.getRedirectUris().contains(redirectUri) || !RedirectUriPolicy.isAllowed(redirectUri)) {
+        if (!allowedRedirects.contains(redirectUri) || !RedirectUriPolicy.isAllowed(redirectUri)) {
             throw new IllegalArgumentException("Invalid redirect_uri");
         }
         // OAuth 2.1 / MCP: PKCE is mandatory and only S256 is supported (as advertised in metadata).
@@ -104,9 +118,15 @@ public class OAuthService {
             throw new IllegalArgumentException("Unsupported code_challenge_method: only S256 is allowed");
         }
 
-        if (client.getUserId() == null) {
-            client.setUserId(userId);
-            clientRepository.save(client);
+        String grantClientId = null;
+        if (metadataClient) {
+            grantClientId = metadataGrant(clientId, userId).getClientId();
+        } else {
+            OAuthClient client = registeredClient(clientId);
+            if (client.getUserId() == null) {
+                client.setUserId(userId);
+                clientRepository.save(client);
+            }
         }
 
         String code = generateRandomHex(40);
@@ -114,6 +134,7 @@ public class OAuthService {
         AuthorizationCode authCode = new AuthorizationCode();
         authCode.setCodeHash(sha256(code));
         authCode.setClientId(clientId);
+        authCode.setGrantClientId(grantClientId);
         authCode.setUserId(userId);
         authCode.setRedirectUri(redirectUri);
         authCode.setCodeChallenge(codeChallenge);
@@ -130,13 +151,15 @@ public class OAuthService {
     public record TokenResult(String accessToken, String tokenType, long expiresIn) {}
 
     public TokenResult exchangeCode(String code, String redirectUri, String clientId, String clientSecret, String codeVerifier) {
-        OAuthClient client = clientRepository.findByClientId(clientId)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown client_id"));
-
-        if (clientSecret == null || !MessageDigest.isEqual(
-                client.getClientSecretHash().getBytes(StandardCharsets.US_ASCII),
-                sha256(clientSecret).getBytes(StandardCharsets.US_ASCII))) {
-            throw new IllegalArgumentException("Invalid client_secret");
+        // Metadata-document clients are public: the code is bound to them by PKCE, not a secret.
+        boolean metadataClient = ClientMetadataResolver.isMetadataDocumentUrl(clientId);
+        if (!metadataClient) {
+            OAuthClient client = registeredClient(clientId);
+            if (clientSecret == null || !MessageDigest.isEqual(
+                    client.getClientSecretHash().getBytes(StandardCharsets.US_ASCII),
+                    sha256(clientSecret).getBytes(StandardCharsets.US_ASCII))) {
+                throw new IllegalArgumentException("Invalid client_secret");
+            }
         }
 
         AuthorizationCode authCode = codeRepository.findByCodeHash(sha256(code))
@@ -174,13 +197,44 @@ public class OAuthService {
             throw new IllegalArgumentException("Authorization code already used");
         }
 
-        client.setLastUsedAt(Instant.now());
-        clientRepository.save(client);
+        // The token carries the id of the record whose deletion revokes it: the registered client,
+        // or the user's grant to a metadata-document client.
+        String tokenClientId = metadataClient ? authCode.getGrantClientId() : clientId;
+        OAuthClient tokenClient = clientRepository.findByClientId(tokenClientId)
+                .orElseThrow(() -> new IllegalArgumentException("Client access was revoked"));
+        tokenClient.setLastUsedAt(Instant.now());
+        clientRepository.save(tokenClient);
 
         User user = userService.getUserById(authCode.getUserId());
-        String jwt = jwtService.issueMcpToken(user, clientId);
+        String jwt = jwtService.issueMcpToken(user, tokenClientId);
 
         return new TokenResult(jwt, "Bearer", jwtService.expiresInSeconds());
+    }
+
+    /** A client registered through /oauth/register (never a metadata-document grant record). */
+    private OAuthClient registeredClient(String clientId) {
+        return clientRepository.findByClientId(clientId)
+                .filter(c -> c.getMetadataUrl() == null && c.getClientSecretHash() != null)
+                .orElseThrow(() -> new IllegalArgumentException("Unknown client_id"));
+    }
+
+    /**
+     * The user's grant to a metadata-document client, created on first consent. It shows in the
+     * user's connected apps like a registered client, and deleting it revokes the client's tokens.
+     */
+    private OAuthClient metadataGrant(String metadataUrl, String userId) {
+        String name = metadataResolver.resolve(metadataUrl).clientName();
+        OAuthClient grant = clientRepository.findFirstByUserIdAndMetadataUrl(userId, metadataUrl)
+                .orElseGet(() -> {
+                    OAuthClient created = new OAuthClient();
+                    created.setClientId("cimd-" + UUID.randomUUID());
+                    created.setMetadataUrl(metadataUrl);
+                    created.setUserId(userId);
+                    created.setCreatedAt(Instant.now());
+                    return created;
+                });
+        grant.setClientName(name);
+        return clientRepository.save(grant);
     }
 
     private boolean markCodeUsed(String authCodeId) {

@@ -7,12 +7,13 @@ import {
   Output,
   SimpleChanges,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ClubGroup, ClubMember } from '../../../../../../../services/club.service';
 import { SessionWhatSectionComponent } from '../session-form-sections/session-what-section.component';
 import { SessionWhereSectionComponent } from '../session-form-sections/session-where-section.component';
 import { SessionWhoSectionComponent } from '../session-form-sections/session-who-section.component';
+import { SessionWhenSectionComponent } from '../session-form-sections/session-when-section.component';
+import { SessionSummaryComponent } from '../session-form-sections/session-summary.component';
 import { SessionFormPayload } from '../session-form-mapper';
 import { ModalShellComponent } from '../../../../../../shared/modal-shell/modal-shell.component';
 
@@ -25,12 +26,13 @@ export interface SingleSessionCreateEvent {
   selector: 'app-create-single-session-modal',
   standalone: true,
   imports: [
-    FormsModule,
     TranslatePipe,
     ModalShellComponent,
     SessionWhatSectionComponent,
     SessionWhereSectionComponent,
     SessionWhoSectionComponent,
+    SessionWhenSectionComponent,
+    SessionSummaryComponent,
   ],
   templateUrl: './create-single-session-modal.component.html',
   styleUrl: '../session-form.css',

@@ -1,34 +1,12 @@
 @if (vm$ | async; as vm) {
   @switch (vm.kind) {
-    @case ('none') {
-      <div class="intro">
-        <h2>{{ 'WORKOUT_BUILDER.INSPECTOR_EMPTY_TITLE' | translate }}</h2>
-        <p>{{ 'WORKOUT_BUILDER.INSPECTOR_EMPTY_HINT' | translate }}</p>
-        <p>{{ 'WORKOUT_BUILDER.INSPECTOR_REPEAT_HINT' | translate }}</p>
-      </div>
-    }
     @case ('repeat') {
       @if (vm.kind === 'repeat') {
-        <app-builder-repeat-inspector [index]="vm.index" (closed)="close()" />
+        <app-builder-repeat-inspector [index]="vm.index" />
       }
     }
     @case ('leaf') {
       @if (vm.kind === 'leaf') {
-        <div class="head">
-          <div>
-            <span class="section-label">{{ vm.where.key | translate: vm.where.params }}</span>
-            <h2>{{ vm.customName || ('WORKOUT_BUILDER.PURPOSE.' + vm.purpose | translate) }}</h2>
-          </div>
-          <button
-            type="button"
-            class="btn-icon"
-            [attr.aria-label]="'WORKOUT_BUILDER.CLOSE_EDITOR' | translate"
-            (click)="close()"
-          >
-            <svg appIcon="close" width="16" height="16" stroke-width="2" aria-hidden="true"></svg>
-          </button>
-        </div>
-
         <div class="field">
           <span class="section-label" id="wb-purpose">{{
             'WORKOUT_BUILDER.PURPOSE_LABEL' | translate
@@ -114,8 +92,6 @@
             (change)="setCue($any($event.target).value)"
           />
         </div>
-
-        <p class="autosave">{{ 'WORKOUT_BUILDER.AUTOSAVE_HINT' | translate }}</p>
       }
     }
   }

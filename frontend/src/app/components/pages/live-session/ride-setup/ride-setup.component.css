@@ -1,0 +1,213 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.setup-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  width: min(720px, 100%);
+  max-height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: var(--space-lg);
+  border-radius: var(--radius-xl);
+  background: var(--surface-color);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-lg);
+}
+
+.setup-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.kicker,
+.field-label {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.setup-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  letter-spacing: var(--tracking-tight, -0.01em);
+  color: var(--text-color);
+}
+
+.setup-meta {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+}
+
+.choice {
+  flex: 1 1 240px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  padding: var(--space-lg);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg);
+  color: var(--text-color);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    transform 0.15s,
+    box-shadow 0.15s;
+}
+
+.choice:hover {
+  border-color: var(--accent-border);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+}
+
+.choice:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.choice-icon {
+  color: var(--accent-color);
+}
+
+.choice-title {
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+.choice-desc {
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.preview {
+  height: 140px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.segmented {
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--overlay-5);
+}
+
+.segmented button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 34px;
+  padding: 0 var(--space-md);
+  border: none;
+  border-radius: var(--radius-pill, 999px);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--text-base);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.segmented button.active {
+  background: var(--surface-elevated, var(--surface-color));
+  color: var(--text-color);
+  box-shadow: var(--shadow-sm);
+}
+
+.segmented button:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 1px;
+}
+
+.sensors {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-lg);
+  background: var(--overlay-5);
+  color: var(--text-muted);
+  font-size: var(--text-base);
+}
+
+.sensors.ready {
+  color: var(--success-color);
+}
+
+.sensors-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.sensors-btn {
+  color: var(--text-color);
+}
+
+/* Stays in view while the card scrolls: Start is never off screen. */
+.setup-actions {
+  position: sticky;
+  bottom: calc(-1 * var(--space-lg));
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+  margin: 0 calc(-1 * var(--space-lg)) calc(-1 * var(--space-lg));
+  padding: var(--space-md) var(--space-lg) var(--space-lg);
+  background: var(--surface-color);
+  border-top: 1px solid var(--glass-border);
+}
+
+.start-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 44px;
+  padding-inline: var(--space-xl);
+  font-size: var(--text-lg);
+}
+
+@media (max-width: 480px) {
+  .setup-card {
+    padding: var(--space-md);
+    border-radius: var(--radius-lg);
+  }
+
+  .setup-actions {
+    flex-direction: column-reverse;
+    bottom: calc(-1 * var(--space-md));
+    margin: 0 calc(-1 * var(--space-md)) calc(-1 * var(--space-md));
+    padding: var(--space-sm) var(--space-md) var(--space-md);
+  }
+
+  .start-btn {
+    justify-content: center;
+  }
+}

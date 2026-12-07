@@ -25,7 +25,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { initialLang } from './utils/locale.util';
 
 /** Routes rendered without the app shell (sidebar / tab bar). */
-const BARE_PATHS = ['', '/', '/login', '/oauth/authorize', '/privacy'];
+const BARE_PATHS = ['', '/', '/login', '/oauth/authorize', '/privacy', '/onboarding'];
 /** Path prefixes rendered without the app shell (OAuth callbacks). */
 const BARE_PREFIXES = ['/auth/'];
 

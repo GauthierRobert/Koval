@@ -215,13 +215,11 @@ export const routes: Routes = [
   // Reference values and physiology were merged into Thresholds & zones.
   { path: 'analytics/reference-values', redirectTo: 'thresholds', pathMatch: 'full' },
   { path: 'physiology', redirectTo: 'thresholds', pathMatch: 'full' },
+  // Volume is now a section of the Form page.
   {
     path: 'analytics/volume',
-    loadComponent: () =>
-      import('./components/pages/analytics/volume-page/volume-page.component').then(
-        (m) => m.VolumePageComponent,
-      ),
-    canActivate: [authGuard],
+    redirectTo: () => inject(Router).createUrlTree(['/pmc'], { fragment: 'volume' }),
+    pathMatch: 'full',
   },
   {
     path: 'groups',

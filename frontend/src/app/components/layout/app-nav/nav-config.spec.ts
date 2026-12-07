@@ -1,6 +1,14 @@
 import { describe, expect, it, beforeEach } from 'vitest';
 import { firstValueFrom } from 'rxjs';
-import { ACCOUNT_ITEMS, MOBILE_TAB_IDS, NAV_GROUPS, NAV_ITEMS, navItemsFor } from './nav-config';
+import {
+  ACCOUNT_ITEMS,
+  MOBILE_TAB_IDS,
+  mobileTabIds,
+  NAV_GROUPS,
+  NAV_ITEMS,
+  navItemsFor,
+  PALETTE_ITEMS,
+} from './nav-config';
 import { ShellUiService } from '../../../services/shell-ui.service';
 
 describe('nav-config', () => {
@@ -11,7 +19,7 @@ describe('nav-config', () => {
   });
 
   it('uses unique ids and routes across sidebar and account items', () => {
-    const all = [...NAV_ITEMS, ...ACCOUNT_ITEMS];
+    const all = [...NAV_ITEMS, ...ACCOUNT_ITEMS, ...PALETTE_ITEMS];
     expect(new Set(all.map((i) => i.id)).size).toBe(all.length);
     expect(new Set(all.map((i) => i.route)).size).toBe(all.length);
   });
@@ -24,6 +32,13 @@ describe('nav-config', () => {
   it('pins only athlete-visible destinations to the mobile tab bar', () => {
     const athleteIds = new Set(navItemsFor(false).map((i) => i.id));
     expect(MOBILE_TAB_IDS.every((id) => athleteIds.has(id))).toBe(true);
+    expect(mobileTabIds(false).every((id) => athleteIds.has(id))).toBe(true);
+  });
+
+  it('swaps the ride tab for the workout library without Web Bluetooth', () => {
+    expect(mobileTabIds(true)).toContain('ride');
+    expect(mobileTabIds(false)).not.toContain('ride');
+    expect(mobileTabIds(false)).toContain('trainings');
   });
 });
 

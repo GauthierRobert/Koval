@@ -86,108 +86,42 @@
 
 .workspace {
   display: flex;
-  flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--space-md);
 }
 
+.deck {
+  flex: 0 0 208px;
+  position: sticky;
+  top: var(--space-md);
+}
+
 .main {
-  flex: 999 1 560px;
+  flex: 1 1 0;
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
 }
 
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-sm);
-}
-
-.templates {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-sm);
-}
-
-.chip {
-  min-height: var(--wb-control-h);
-  padding: 0 14px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-pill);
-  background: var(--overlay-5);
-  color: var(--text-color);
-  font: inherit;
-  font-size: var(--text-sm);
-  cursor: pointer;
-}
-
-.chip:hover {
-  border-color: transparent;
-}
-
-.inspector {
-  flex: 1 1 340px;
-  min-width: 0;
-  font-size: var(--text-base);
-  padding: var(--space-md) 18px;
-  position: sticky;
-  top: var(--space-md);
-  max-height: calc(var(--app-content-height, 100vh) - var(--space-xl));
-  overflow-y: auto;
-}
-
-.sheet-backdrop {
-  display: none;
-}
-
-/* Phones and tablets: the inspector becomes a bottom sheet that opens on selection. */
-@media (max-width: 900px) {
-  .sheet-backdrop {
-    display: block;
-    position: fixed;
-    inset: 0;
-    z-index: 199;
-    background: color-mix(in srgb, var(--bg-color) 55%, transparent);
-  }
-
-  .inspector {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    top: auto;
-    z-index: 200;
-    max-height: 72vh;
-    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-    background: var(--surface-color);
-    box-shadow: var(--shadow-lg);
-    transform: translateY(105%);
-    visibility: hidden;
-    transition:
-      transform 180ms ease,
-      visibility 0s linear 180ms;
-    padding-bottom: calc(var(--space-lg) + env(safe-area-inset-bottom, 0px));
-  }
-
-  .inspector.open {
-    transform: none;
-    visibility: visible;
-    transition: transform 180ms ease;
-  }
-
-  .builder-page {
-    padding-bottom: 96px;
-  }
+.mode {
+  align-self: flex-end;
 }
 
 @media (max-width: 768px) {
   .builder-page {
-    padding: var(--space-md) var(--space-sm) 96px;
+    /* Room for the shape dock fixed above the tab bar. */
+    padding: var(--space-md) var(--space-sm) 168px;
+  }
+
+  .workspace {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .deck {
+    flex: none;
+    position: static;
   }
 
   .stats {

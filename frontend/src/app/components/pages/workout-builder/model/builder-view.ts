@@ -2,14 +2,21 @@ import { isSet, WorkoutBlock } from '../../../../models/training.model';
 import { BuilderUnits } from '../builder-units.service';
 import { BlockPath, isAutoLabel, isRamp, Purpose, purposeOf, samePath } from './builder-blocks';
 import { forEachLeaf, formatClock, formatMeters, roundSeconds } from './builder-metrics';
+import { shapeIcon } from './builder-shapes';
 
 /** One leaf block as the list shows it. */
 export interface LeafRowView {
   path: BlockPath;
   purpose: Purpose;
-  /** Name typed by the user; when empty the purpose's translated name is shown. */
+  /** Name typed by the user; when empty {@link nameKey} is shown. */
   customName: string;
+  /** Translation key of the default name: the purpose, or "Ramp up/down" for a plain ramp. */
+  nameKey: string;
+  /** Show "· ramp" after a purpose name (a warm-up or cool-down drawn as a ramp). */
+  rampSuffix: boolean;
   ramp: boolean;
+  /** Pictogram of the block, redrawn as its values change. */
+  icon: { d: string; color: string };
   amount: string;
   target: string;
   targetText: string;
@@ -72,11 +79,21 @@ function leafView(
   }
   const ca = hasTarget ? units.colorOf(from, leg) : units.color(b, leg);
   const cb = hasTarget ? units.colorOf(to, leg) : ca;
+  const purpose = purposeOf(b);
+  const plainRamp = ramp && (/^ramp/i.test(b.label ?? '') || purpose === 'STEADY');
   return {
     path,
-    purpose: purposeOf(b),
+    purpose,
     customName: isAutoLabel(b.label) ? '' : b.label,
+    nameKey: plainRamp
+      ? `WORKOUT_BUILDER.SHAPES.${to >= from ? 'RAMP_UP' : 'RAMP_DOWN'}`
+      : `WORKOUT_BUILDER.PURPOSE.${purpose}`,
+    rampSuffix: ramp && !plainRamp,
     ramp,
+    icon: {
+      d: shapeIcon([b], units.secondsOf).d,
+      color: hasTarget ? units.colorOf(Math.max(from, to), leg) : ca,
+    },
     amount: amountText(b),
     target: targetLabel(b),
     targetText,
