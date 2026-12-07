@@ -3,12 +3,16 @@ package com.koval.trainingplannerbackend.integration.webhook;
 import com.koval.trainingplannerbackend.config.ScheduledJobLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 
 /**
  * Re-processes stored webhook events whose processing failed, never ran (instance stopped right
@@ -22,14 +26,14 @@ public class InboundWebhookRetryJob {
     private static final Logger log = LoggerFactory.getLogger(InboundWebhookRetryJob.class);
     static final int BATCH_SIZE = 100;
 
-    private final InboundWebhookRepository repository;
+    private final MongoTemplate mongoTemplate;
     private final InboundWebhookProcessor processor;
     private final ScheduledJobLock jobLock;
 
-    public InboundWebhookRetryJob(InboundWebhookRepository repository,
+    public InboundWebhookRetryJob(MongoTemplate mongoTemplate,
                                   InboundWebhookProcessor processor,
                                   ScheduledJobLock jobLock) {
-        this.repository = repository;
+        this.mongoTemplate = mongoTemplate;
         this.processor = processor;
         this.jobLock = jobLock;
     }
@@ -42,16 +46,30 @@ public class InboundWebhookRetryJob {
 
     int runOnce() {
         int processed = 0;
-        for (InboundWebhookEvent event : repository
-                .findByStatusInAndNextAttemptAtLessThanEqualOrderByNextAttemptAtAsc(
-                        InboundWebhookProcessor.CLAIMABLE, Instant.now(), PageRequest.of(0, BATCH_SIZE))) {
+        for (String eventId : dueEventIds(Instant.now())) {
             try {
-                if (processor.process(event.getId())) processed++;
+                if (processor.process(eventId)) processed++;
             } catch (RuntimeException e) {
-                log.warn("Retry of webhook event {} failed: {}", event.getId(), e.getMessage());
+                log.warn("Retry of webhook event {} failed: {}", eventId, e.getMessage());
             }
         }
         if (processed > 0) log.info("Re-processed {} stored webhook events", processed);
         return processed;
+    }
+
+    /**
+     * Ids of the events due for (re)processing, oldest first (served by
+     * {@code status_next_attempt_idx}). Only ids are read: each event is claimed and loaded again
+     * by {@link InboundWebhookProcessor#process}, so the payloads are not fetched twice.
+     */
+    private List<String> dueEventIds(Instant now) {
+        Query query = new Query(Criteria.where("status").in(InboundWebhookProcessor.CLAIMABLE)
+                .and("nextAttemptAt").lte(now))
+                .with(Sort.by(Sort.Direction.ASC, "nextAttemptAt"))
+                .limit(BATCH_SIZE);
+        query.fields().include("_id");
+        return mongoTemplate.find(query, InboundWebhookEvent.class).stream()
+                .map(InboundWebhookEvent::getId)
+                .toList();
     }
 }
