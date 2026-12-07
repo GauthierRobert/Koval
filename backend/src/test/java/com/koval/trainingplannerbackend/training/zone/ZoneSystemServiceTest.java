@@ -555,10 +555,42 @@ class ZoneSystemServiceTest {
     @Test
     void getDefaultZoneSystem_delegatesToRepository() {
         ZoneSystem z = zs("z1", COACH);
-        when(repository.findFirstByCoachIdAndSportTypeAndDefaultForSportTrue(COACH, SportType.RUNNING))
-                .thenReturn(Optional.of(z));
+        when(repository.findByCoachIdAndSportTypeAndDefaultForSportTrue(COACH, SportType.RUNNING))
+                .thenReturn(List.of(z));
 
         assertThat(service.getDefaultZoneSystem(COACH, SportType.RUNNING)).containsSame(z);
+    }
+
+    @Test
+    void getDefaultZoneSystem_givenHeartRateDefault_skipsIt() {
+        ZoneSystem hr = zs("hr", COACH);
+        hr.setReferenceType(ZoneReferenceType.THRESHOLD_HR);
+        ZoneSystem power = zs("p", COACH);
+        power.setReferenceType(ZoneReferenceType.FTP);
+        when(repository.findByCoachIdAndSportTypeAndDefaultForSportTrue(COACH, SportType.CYCLING))
+                .thenReturn(List.of(hr, power));
+
+        assertThat(service.getDefaultZoneSystem(COACH, SportType.CYCLING)).containsSame(power);
+    }
+
+    @Test
+    void setDefaultForSport_givenHeartRateSystem_keepsThePowerDefault() {
+        ZoneSystem hr = zs("hr", COACH);
+        hr.setSportType(SportType.CYCLING);
+        hr.setReferenceType(ZoneReferenceType.THRESHOLD_HR);
+        ZoneSystem power = zs("p", COACH);
+        power.setSportType(SportType.CYCLING);
+        power.setReferenceType(ZoneReferenceType.FTP);
+        power.setDefaultForSport(true);
+        when(repository.findById("hr")).thenReturn(Optional.of(hr));
+        when(repository.findByCoachIdAndSportTypeAndDefaultForSportTrue(COACH, SportType.CYCLING))
+                .thenReturn(List.of(power));
+        when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        service.setDefaultForSport("hr", COACH, true);
+
+        assertThat(power.getDefaultForSport()).isTrue();
+        assertThat(hr.getDefaultForSport()).isTrue();
     }
 
     @Test

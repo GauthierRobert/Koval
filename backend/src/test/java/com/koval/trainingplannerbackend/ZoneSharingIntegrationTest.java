@@ -213,6 +213,10 @@ class ZoneSharingIntegrationTest extends BaseIntegrationTest {
                 {"name": "Inverted", "sportType": "CYCLING", "referenceType": "FTP", "zones": [{"label": "Z1", "low": 60, "high": 50}]}
                 """,
                 """
+                {"name": "Unordered", "sportType": "CYCLING", "referenceType": "FTP",
+                 "zones": [{"label": "Z2", "low": 56, "high": 75}, {"label": "Z1", "low": 0, "high": 55}]}
+                """,
+                """
                 {"name": "No ref", "sportType": "CYCLING", "zones": [{"label": "Z1", "low": 0, "high": 50}]}
                 """)) {
             mockMvc.perform(post("/api/zones/coach")

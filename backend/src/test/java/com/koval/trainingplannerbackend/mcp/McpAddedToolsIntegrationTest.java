@@ -100,7 +100,7 @@ class McpAddedToolsIntegrationTest extends BaseIntegrationTest {
     void listZoneSystems_givenCreatedSystem_returnsLeanSummary() {
         authenticateAs("added-coach-1");
         zoneTools.createZoneSystem("My power zones", SportType.CYCLING, ZoneReferenceType.FTP, "FTP", "W",
-                List.of(new Zone("Z1", 0, 55, null), new Zone("Z2", 56, 75, null)));
+                List.of(new Zone("Z1", 0, 55, null), new Zone("Z2", 56, 75, null)), null);
 
         assertThat(zoneTools.listZoneSystems())
                 .singleElement()

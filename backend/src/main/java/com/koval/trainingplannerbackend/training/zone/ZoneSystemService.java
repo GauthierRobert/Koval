@@ -73,7 +73,7 @@ public class ZoneSystemService {
         zoneSystem.setDefaultForSport(isDefault);
         ZoneSystem saved = zoneSystemRepository.save(zoneSystem);
         if (isDefault) {
-            unsetPreviousDefault(saved.getCoachId(), saved.getSportType(), saved.getId());
+            unsetPreviousDefault(saved.getCoachId(), saved, saved.getId());
         }
         defaultZoneCache.remove(zoneSystem.getCoachId());
         return saved;
@@ -97,7 +97,7 @@ public class ZoneSystemService {
         applyUpdates(existing, updates);
         ZoneSystem saved = zoneSystemRepository.save(existing);
         if (Boolean.TRUE.equals(saved.getDefaultForSport())) {
-            unsetPreviousDefault(saved.getCoachId(), saved.getSportType(), saved.getId());
+            unsetPreviousDefault(saved.getCoachId(), saved, saved.getId());
         }
         defaultZoneCache.remove(existing.getCoachId());
         return saved;
@@ -175,8 +175,8 @@ public class ZoneSystemService {
 
     /**
      * Checks a zone system id a client wants to attach to a training. Returns the id to store:
-     * {@code null} when it is blank or no longer exists (resolution then falls back to defaults,
-     * as it already does for a system deleted later).
+     * {@code null} when it is blank, no longer exists or is a heart-rate system (resolution then
+     * falls back to defaults, as it already does for a system deleted later).
      *
      * @throws ForbiddenOperationException if the system exists but the user cannot access it
      */
@@ -187,7 +187,8 @@ public class ZoneSystemService {
         if (!canAccess(zs.get(), userId)) {
             throw new ForbiddenOperationException("You do not have access to zone system " + zoneSystemId);
         }
-        return zoneSystemId;
+        // Workout targets are % of FTP / pace / CSS: a heart-rate system cannot resolve them.
+        return isWorkoutTargetSystem(zs.get()) ? zoneSystemId : null;
     }
 
     /**
@@ -250,8 +251,9 @@ public class ZoneSystemService {
     }
 
     /**
-     * Sets or unsets a zone system as the default for its sport type. When setting as default,
-     * any previous default for the same coach and sport is unset first.
+     * Sets or unsets a zone system as the default for its sport type. A sport has two independent
+     * defaults: one power/pace system (workout targets) and one heart-rate system (session
+     * analysis). When setting as default, the previous default of the same kind is unset first.
      *
      * @param zoneSystemId the ID of the zone system to update
      * @param coachId      the coach who must own the zone system
@@ -264,7 +266,7 @@ public class ZoneSystemService {
         ZoneSystem target = getOwnedZoneSystem(zoneSystemId, coachId);
 
         if (isDefault) {
-            unsetPreviousDefault(coachId, target.getSportType(), zoneSystemId);
+            unsetPreviousDefault(coachId, target, zoneSystemId);
         }
 
         target.setDefaultForSport(isDefault);
@@ -275,14 +277,25 @@ public class ZoneSystemService {
     }
 
     /**
-     * Returns the default zone system for a given coach and sport type, if one exists.
+     * Returns the coach's default power/pace zone system for a sport (the one workout zone targets
+     * such as "Z2" resolve against), if one exists. A default heart-rate system is never returned.
      *
      * @param coachId   the coach's user ID
      * @param sportType the sport type to look up
      * @return an {@link Optional} containing the default zone system, or empty if none is set
      */
     public Optional<ZoneSystem> getDefaultZoneSystem(String coachId, SportType sportType) {
-        return zoneSystemRepository.findFirstByCoachIdAndSportTypeAndDefaultForSportTrue(coachId, sportType);
+        return zoneSystemRepository.findByCoachIdAndSportTypeAndDefaultForSportTrue(coachId, sportType).stream()
+                .filter(ZoneSystemService::isWorkoutTargetSystem)
+                .findFirst();
+    }
+
+    /**
+     * True for a system workout targets can be resolved against (power, pace, CSS, custom):
+     * every reference except heart rate.
+     */
+    public static boolean isWorkoutTargetSystem(ZoneSystem zs) {
+        return zs != null && (zs.getReferenceType() == null || !zs.getReferenceType().isHeartRate());
     }
 
     /**
@@ -355,12 +368,14 @@ public class ZoneSystemService {
     }
 
     /**
-     * Finds and un-defaults the current default zone system for the given coach and sport,
-     * excluding the specified zone system ID.
+     * Un-defaults the coach's current default of the same sport and kind (power/pace or heart
+     * rate) as {@code newDefault}, excluding the specified zone system ID.
      */
-    private void unsetPreviousDefault(String coachId, SportType sport, String excludeId) {
-        zoneSystemRepository.findByCoachIdAndSportTypeAndDefaultForSportTrue(coachId, sport).stream()
+    private void unsetPreviousDefault(String coachId, ZoneSystem newDefault, String excludeId) {
+        boolean heartRate = !isWorkoutTargetSystem(newDefault);
+        zoneSystemRepository.findByCoachIdAndSportTypeAndDefaultForSportTrue(coachId, newDefault.getSportType()).stream()
                 .filter(current -> !current.getId().equals(excludeId))
+                .filter(current -> !isWorkoutTargetSystem(current) == heartRate)
                 .forEach(current -> {
                     current.setDefaultForSport(false);
                     current.setUpdatedAt(LocalDateTime.now());
@@ -407,6 +422,20 @@ public class ZoneSystemService {
             if (z.low() < 0 || z.high() < z.low()) {
                 throw new ValidationException("Zone " + z.label() + " has invalid bounds " + z.low() + "-" + z.high(),
                         "ZONE_BOUNDS_INVALID");
+            }
+            if (z.target() != null && (z.target() < z.low() || z.target() > z.high())) {
+                throw new ValidationException("Zone " + z.label() + " target " + z.target()
+                        + " is outside its bounds " + z.low() + "-" + z.high(), "ZONE_TARGET_INVALID");
+            }
+        }
+        // A value belongs to the last zone whose low it reaches: lows must go up, zone after zone.
+        for (int i = 1; i < zs.getZones().size(); i++) {
+            Zone prev = zs.getZones().get(i - 1);
+            Zone z = zs.getZones().get(i);
+            if (z.low() <= prev.low()) {
+                throw new ValidationException("Zones must be ordered from easiest to hardest: " + z.label()
+                        + " starts at " + z.low() + "%, not above " + prev.label() + " (" + prev.low() + "%)",
+                        "ZONES_NOT_ORDERED");
             }
         }
     }

@@ -40,8 +40,8 @@ Very short-event athletes (sub-5-min efforts), pure sprinters, and time-starved 
 When designing workouts under this method:
 
 1. Bias each week toward **one or two genuinely hard sessions + easy everything else**. No "medium" days.
-2. For interval sessions, use **Zone 5 (VO2max, ~106–120% FTP)** — not threshold. Classic 4×8 / 4×4 / 6×5 patterns.
-3. Easy sessions are capped at **Zone 2 upper bound** (75% FTP / equivalent pace / CSS). If the athlete asks for "Z2 with some tempo", flag the conflict — that's the grey zone.
+2. For interval sessions, use **Zone 5 (VO2max: ~106–120% FTP, 106%+ of threshold-pace speed)** — not threshold. Classic 4×8 / 4×4 / 6×5 patterns.
+3. Easy sessions are capped at **Zone 2 upper bound** (75% FTP / 85% of threshold-pace speed / 93% of CSS speed). If the athlete asks for "Z2 with some tempo", flag the conflict — that's the grey zone.
 4. Label interval blocks `"Z5 VO2max"`; label long easy blocks `"Z1-Z2 strictly easy"` and add a description: **"keep HR/power below the upper Z2 cap; this is not a tempo ride."**
 5. Avoid `STEADY` blocks in the tempo / sweet spot range — split into easier or harder.
 

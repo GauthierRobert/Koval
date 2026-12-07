@@ -1,4 +1,5 @@
 import { inject, Injectable } from '@angular/core';
+import { zoneTargetPercent } from './default-zones';
 import { AuthService, User } from './auth.service';
 import { Training, WorkoutBlock } from '../models/training.model';
 import { ZoneSystem } from './zone';
@@ -55,7 +56,7 @@ export class DurationEstimationService {
       const zone = zoneSystem.zones.find(
         (z) => z.label.toUpperCase() === block.zoneTarget!.toUpperCase(),
       );
-      if (zone) return (zone.low + zone.high) / 2;
+      if (zone) return zoneTargetPercent(zone);
     }
     return 50;
   }

@@ -1,5 +1,6 @@
 package com.koval.trainingplannerbackend.training;
 
+import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
 import com.koval.trainingplannerbackend.training.model.BlockType;
 import com.koval.trainingplannerbackend.training.model.SportType;
 import com.koval.trainingplannerbackend.training.model.Training;
@@ -42,16 +43,18 @@ public class WorkoutBlockStandardizer {
     }
 
     /**
-     * Resolves the zone system attached to a training: the custom one referenced
-     * by {@code zoneSystemId}, otherwise the creator's default for the sport, otherwise
-     * the built-in fallback from {@link ZoneUtils}. Always non-null.
+     * Resolves the zone system workout targets of a training resolve against: the custom one
+     * referenced by {@code zoneSystemId}, otherwise the creator's default power/pace system for the
+     * sport, otherwise the built-in fallback from {@link ZoneUtils}. Heart-rate systems are never
+     * used (targets are % of FTP / pace / CSS). Always non-null.
      */
     public ZoneSystem resolveZoneSystem(Training training, String userId) {
         if (training.getZoneSystemId() != null && !training.getZoneSystemId().isBlank()) {
             try {
-                return zoneSystemService.getZoneSystem(training.getZoneSystemId());
-            } catch (Exception ignored) {
-                // fall through to default
+                ZoneSystem attached = zoneSystemService.getZoneSystem(training.getZoneSystemId());
+                if (ZoneSystemService.isWorkoutTargetSystem(attached)) return attached;
+            } catch (ResourceNotFoundException ignored) {
+                // deleted since: fall through to default
             }
         }
         SportType sport = Optional.ofNullable(training.getSportType()).orElse(SportType.CYCLING);
@@ -95,8 +98,7 @@ public class WorkoutBlockStandardizer {
                 && !isPositive(element.intensityTarget())) {
             Zone matched = matchZone(element, zoneSystem);
             if (matched != null) {
-                int midpoint = (matched.low() + matched.high()) / 2;
-                return element.withResolvedIntensity(midpoint, formatZoneDisplayLabel(matched));
+                return element.withResolvedIntensity(matched.targetPercent(), formatZoneDisplayLabel(matched));
             }
             // Unmatched zoneTarget is preserved for later enrichment (zone system may
             // change, or be absent at create time).
@@ -149,11 +151,13 @@ public class WorkoutBlockStandardizer {
         return pattern.matcher(text).find();
     }
 
-    private static String formatZoneDisplayLabel(Zone z) {
+    /** "Z2 - Endurance (56-75%)", "Z7 - Neuromuscular (>151%)" for an open-ended zone. */
+    public static String formatZoneDisplayLabel(Zone z) {
         String desc = Optional.ofNullable(z.description())
                 .filter(d -> !d.isBlank())
                 .map(d -> " - " + d)
                 .orElse("");
-        return z.label() + desc + " (" + z.low() + "-" + z.high() + "%)";
+        String range = z.high() >= ZoneUtils.OPEN_TOP ? ">" + z.low() : z.low() + "-" + z.high();
+        return z.label() + desc + " (" + range + "%)";
     }
 }

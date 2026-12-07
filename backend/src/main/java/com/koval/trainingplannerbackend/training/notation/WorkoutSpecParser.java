@@ -84,7 +84,7 @@ public final class WorkoutSpecParser {
             }
         }
 
-        List<WorkoutElement> blocks = WorkoutNotationParser.parse(notation, thresholds);
+        List<WorkoutElement> blocks = WorkoutNotationParser.parse(notation, thresholds, sport);
         String finalTitle = title != null ? title : autoTitle(sport, blocks);
         return new WorkoutDraft(line, sport, finalTitle, Objects.requireNonNullElse(type, TrainingType.MIXED),
                 description, notation, blocks);

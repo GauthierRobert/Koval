@@ -50,7 +50,7 @@ public class TrainingNotationService {
     public NotationParseResponse parse(String notation, String sportType, String userId) {
         SportType sport = SportType.fromString(sportType);
         try {
-            var blocks = WorkoutNotationParser.parse(notation, thresholdsFor(userId));
+            var blocks = WorkoutNotationParser.parse(notation, thresholdsFor(userId), sport);
             WorkoutDraft draft = new WorkoutDraft(0, sport, null, null, null, notation, blocks);
             return NotationParseResponse.of(estimate(draft, userId));
         } catch (WorkoutNotationException e) {

@@ -1,4 +1,5 @@
 import { inject, Injectable } from '@angular/core';
+import { zoneTargetPercent } from '../../../services/default-zones';
 import { combineLatest, map, Observable, shareReplay } from 'rxjs';
 import { Training, WorkoutBlock } from '../../../models/training.model';
 import { SPORT_META } from '../../../models/sport.registry';
@@ -76,7 +77,7 @@ export class BuilderUnitsService {
             low: z.low,
             high: z.high,
             color: this.zones.getZoneColor(i, defs, key),
-            pick: z.high >= 200 ? z.low + 20 : Math.round((z.low + z.high) / 2),
+            pick: zoneTargetPercent(z),
           })),
         );
       }

@@ -15,7 +15,7 @@ import java.util.List;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record McpTrainingInput(
 
-        @JsonPropertyDescription("Sport discipline: CYCLING, RUNNING, SWIMMING, or BRICK. Drives which subclass of Training is created and how intensities are interpreted (FTP / threshold pace / CSS).")
+        @JsonPropertyDescription("Sport discipline: CYCLING, RUNNING, SWIMMING, or BRICK. Drives which subclass of Training is created and how intensities are interpreted (% of FTP / of threshold-pace speed / of CSS speed; higher % = faster).")
         String sportType,
 
         @JsonPropertyDescription("Workout title. Required.")

@@ -43,7 +43,7 @@ When designing workouts under this method:
 
 1. **Forbidden:** Z3, Z4, Z5 sessions during the base phase. If the athlete requests one, redesign as a long aerobic session and explain why, citing MAF.
 2. Every session prescribes an **HR ceiling** in the description: `"Cap HR at <MAF> bpm — walk if needed."` Use the athlete's age + adjustment from their profile to compute MAF if it's stored.
-3. Use `STEADY` blocks @ low intensity (e.g. cycling 55–65% FTP / running 70–80% threshold pace / swimming Z1–Z2 CSS).
+3. Use `STEADY` blocks @ low intensity (e.g. cycling 55–65% FTP / running 70–80% of threshold-pace speed, i.e. slower than threshold pace / swimming Z1–Z2, 84–90% of CSS speed). The HR cap in the description is what limits the session: heart rate is never a workout target in Koval.
 4. Schedule a **monthly MAF Test** as a structured session: warmup + 5 km (or 5-mile) time trial at MAF HR + cooldown. Persist as a recurring session.
 5. After the athlete plateaus or after 3+ months base (whichever first), allow **one** structured anaerobic session per week — but flag the transition explicitly.
 6. If the athlete's sport is cycling-only and they have an FTP but no HR target, fall back to **HR-equivalent power** (~55–65% FTP) and still cap by HR.

@@ -6,6 +6,7 @@ import com.koval.trainingplannerbackend.training.zone.Zone;
 import com.koval.trainingplannerbackend.training.zone.ZoneReferenceType;
 import com.koval.trainingplannerbackend.training.zone.ZoneSystem;
 import com.koval.trainingplannerbackend.training.zone.ZoneSystemService;
+import com.koval.trainingplannerbackend.training.zone.ZoneUtils;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Service;
@@ -53,11 +54,16 @@ public class McpZoneTools {
         return zoneSystemService.getZoneSystemWithAccess(systemId, userId);
     }
 
-    @Tool(description = "Given a raw value (e.g. watts for a power zone system, seconds/km for a pace zone system) and a reference value (FTP, threshold pace, CSS), resolve which zone label the value falls in. Returns the zone label, low/high percentage bounds and zone index. Returns 'Error:' if the zone system is not found or the value does not fall in any zone.")
+    @Tool(description = "Given a raw value (watts for a power zone system, seconds per km or per 100m for a "
+            + "pace/CSS system, bpm for a heart-rate system) and the reference value (FTP, threshold pace, CSS, "
+            + "LTHR or max HR), resolve which zone the value falls in. Pace is converted to % of reference SPEED "
+            + "(higher % = faster). A value belongs to the last zone whose low bound it reaches (90.5% between "
+            + "76-90 and 91-105 is the 76-90 zone); below the first zone it is the first zone, above the last "
+            + "the last. Returns the zone label, bounds and index.")
     public String resolveZone(
             @ToolParam(description = "Zone system id") String systemId,
-            @ToolParam(description = "Raw value to classify (e.g. 250 for 250W)") double value,
-            @ToolParam(description = "Reference value (e.g. FTP in watts)") double referenceValue) {
+            @ToolParam(description = "Raw value to classify (e.g. 250 for 250W, 270 for 4:30/km, 150 for 150 bpm)") double value,
+            @ToolParam(description = "Reference value in the same unit (e.g. FTP in watts, threshold pace in sec/km)") double referenceValue) {
         if (referenceValue <= 0) return "Error: referenceValue must be > 0.";
         String userId = SecurityUtils.getCurrentUserId();
         ZoneSystem zs = zoneSystemService.getZoneSystemWithAccess(systemId, userId);
@@ -67,16 +73,11 @@ public class McpZoneTools {
         // Pace zones are bounds in % of reference speed (higher % = faster): 4:50/km against a
         // 4:30/km threshold is 93%, not 107%.
         double percent = pace ? 100.0 * referenceValue / value : 100.0 * value / referenceValue;
-        for (int i = 0; i < zs.getZones().size(); i++) {
-            Zone z = zs.getZones().get(i);
-            if (percent >= z.low() && percent < z.high() + 1) { // integer bounds: 95.5% is still "86-95"
-                return String.format(java.util.Locale.US,
-                        "Zone %d (%s): %d-%d%% of reference — value %.1f = %.1f%%",
-                        i + 1, z.label(), z.low(), z.high(), value, percent);
-            }
-        }
+        int i = ZoneUtils.zoneIndex(percent, zs.getZones());
+        Zone z = zs.getZones().get(i);
         return String.format(java.util.Locale.US,
-                "Error: value %.1f (%.1f%% of reference) does not fall in any zone.", value, percent);
+                "Zone %d (%s): %d-%d%% of reference — value %.1f = %.1f%%",
+                i + 1, z.label(), z.low(), z.high(), value, percent);
     }
 
     @Tool(description = "Permanently delete a zone system you own (custom zones you created). Built-in defaults cannot be deleted. Returns a confirmation message.")
@@ -86,17 +87,26 @@ public class McpZoneTools {
         return "Zone system " + zoneSystemId + " deleted.";
     }
 
-    @Tool(description = "Create a new zone system defining intensity zones for a sport. Each zone has a label, low/high percentage bounds, and optional description. Reference types: FTP, VO2MAX_POWER, THRESHOLD_PACE, VO2MAX_PACE, CSS, PACE_5K, PACE_10K, CUSTOM. "
-            + "Bounds are integer percentages of the reference: for power, % of FTP; for pace and CSS, % of the "
-            + "reference SPEED, so higher % = faster (Z1 easy ~0-78%, threshold ~96-102%, VO2max >103%). "
-            + "Never express pace zones as % of pace time (e.g. 129-150% for easy running).")
+    @Tool(description = "Create a new zone system defining intensity zones for a sport. Each zone has a label, "
+            + "low/high integer bounds in % of the reference, an optional description and an optional target (the % a "
+            + "workout block gets when it asks for that zone by label, e.g. 'Z2'; default: middle of the range). "
+            + "Reference types: FTP, VO2MAX_POWER (power, % of watts); THRESHOLD_PACE, VO2MAX_PACE, CSS, PACE_5K, "
+            + "PACE_10K, PACE_HALF_MARATHON, PACE_MARATHON (pace: % of the reference SPEED, so higher % = faster: "
+            + "running Z1 easy 0-75%, threshold 96-105%, VO2max 106%+; never 129-150% for easy running); "
+            + "THRESHOLD_HR, MAX_HR (heart rate, % of LTHR or max HR: used to analyse sessions, never for workout "
+            + "targets); CUSTOM. Zones must be listed easiest first with increasing low bounds; a high of 200+ "
+            + "means no upper limit. Koval's built-in tables are in getAthleteContext (defaultZones). "
+            + "Set defaultForSport=true to make it the default for the sport: a sport has one default power/pace "
+            + "system (workout zone targets resolve against it) and one default heart-rate system.")
     public ZoneSystem createZoneSystem(
             @ToolParam(description = "Zone system name (e.g. 'Coggan Power Zones')") String name,
             @ToolParam(description = "Sport: CYCLING, RUNNING, SWIMMING, or BRICK") SportType sportType,
             @ToolParam(description = "Reference metric type") ZoneReferenceType referenceType,
-            @ToolParam(description = "Reference display name (e.g. 'FTP', 'CSS')") String referenceName,
-            @ToolParam(required = false, description = "Unit (e.g. 'W', 'sec/km'). Required for CUSTOM type.") String referenceUnit,
-            @ToolParam(description = "List of zones with label, low (%), high (%), and description") List<Zone> zones) {
+            @ToolParam(description = "Reference display name (e.g. 'FTP', 'CSS', 'LTHR')") String referenceName,
+            @ToolParam(required = false, description = "Unit (e.g. 'W', 'sec/km', 'bpm'). Required for CUSTOM type.") String referenceUnit,
+            @ToolParam(description = "Zones, easiest first: label, low (%), high (%); description and target (%) may be left out") List<Zone> zones,
+            @ToolParam(required = false, description = "true to make this the default for its sport and kind "
+                    + "(power/pace or heart rate), replacing the previous one. Default false.") Boolean defaultForSport) {
         String userId = SecurityUtils.getCurrentUserId();
         ZoneSystem zs = new ZoneSystem();
         zs.setCoachId(userId);
@@ -106,6 +116,18 @@ public class McpZoneTools {
         zs.setReferenceName(referenceName);
         zs.setReferenceUnit(referenceUnit);
         zs.setZones(zones);
+        zs.setDefaultForSport(Boolean.TRUE.equals(defaultForSport));
         return zoneSystemService.createZoneSystem(zs);
+    }
+
+    @Tool(description = "Make a zone system you own the default for its sport, or stop it being the default. "
+            + "A sport has one default power/pace system (workout zone targets such as 'Z2' resolve against it; "
+            + "without one, Koval's built-in zones are used) and one default heart-rate system (session analysis); "
+            + "setting a default replaces the previous default of the same kind only. Returns the updated system.")
+    public ZoneSystem setDefaultZoneSystem(
+            @ToolParam(description = "Zone system ID (from listZoneSystems or createZoneSystem)") String zoneSystemId,
+            @ToolParam(required = false, description = "true (default) to make it the default, false to unset it") Boolean isDefault) {
+        return zoneSystemService.setDefaultForSport(zoneSystemId, SecurityUtils.getCurrentUserId(),
+                !Boolean.FALSE.equals(isDefault));
     }
 }

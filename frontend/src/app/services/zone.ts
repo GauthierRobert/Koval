@@ -14,11 +14,17 @@ export type ZoneReferenceType =
   | 'MAX_HR'
   | 'CUSTOM';
 
+/**
+ * One zone: integer bounds in % of the system's reference (speed for paces, higher = faster). A
+ * value belongs to the last zone whose `low` it reaches; a `high` of 200+ is open-ended.
+ */
 export interface Zone {
   label: string;
   low: number;
   high: number;
   description?: string;
+  /** % a workout block gets when it targets this zone by label (default: see `zoneTargetPercent`). */
+  target?: number;
 }
 
 export interface ZoneSystem {

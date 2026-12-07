@@ -2,6 +2,8 @@ package com.koval.trainingplannerbackend.training.metrics;
 
 import com.koval.trainingplannerbackend.auth.User;
 import com.koval.trainingplannerbackend.auth.UserRepository;
+import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
+import com.koval.trainingplannerbackend.training.WorkoutBlockStandardizer;
 import com.koval.trainingplannerbackend.training.group.GroupService;
 import com.koval.trainingplannerbackend.training.model.SportType;
 import com.koval.trainingplannerbackend.training.model.Training;
@@ -9,6 +11,7 @@ import com.koval.trainingplannerbackend.training.model.WorkoutElement;
 import com.koval.trainingplannerbackend.training.model.WorkoutElementFlattener;
 import com.koval.trainingplannerbackend.training.zone.ZoneSystem;
 import com.koval.trainingplannerbackend.training.zone.ZoneSystemService;
+import com.koval.trainingplannerbackend.training.zone.ZoneUtils;
 import org.springframework.stereotype.Service;
 
 import java.util.HashMap;
@@ -129,8 +132,7 @@ public class TrainingMetricsService {
                 .filter(z -> z.label() != null)
                 .collect(Collectors.toMap(
                         z -> z.label().toUpperCase(),
-                        z -> new ZoneResolution((z.low() + z.high()) / 2,
-                                z.label() + " - " + Optional.ofNullable(z.description()).orElse("") + " (" + z.low() + "-" + z.high() + "%)"),
+                        z -> new ZoneResolution(z.targetPercent(), WorkoutBlockStandardizer.formatZoneDisplayLabel(z)),
                         (a, b) -> a));
     }
 
@@ -152,31 +154,35 @@ public class TrainingMetricsService {
                 && (element.intensityTarget() == null || element.intensityTarget() == 0)) {
             ZoneResolution resolution = zoneMap.get(element.zoneTarget().toUpperCase());
             if (resolution != null) {
-                return element.withResolvedIntensity(resolution.midpoint(), resolution.displayLabel());
+                return element.withResolvedIntensity(resolution.target(), resolution.displayLabel());
             }
         }
         return element;
     }
 
-    private record ZoneResolution(int midpoint, String displayLabel) {}
+    private record ZoneResolution(int target, String displayLabel) {}
 
     private ZoneSystem resolveZoneSystem(Training training, String userId, List<String> athleteCoachIds) {
-        // 1. Try training's explicit zone system
+        // 1. Try training's explicit zone system (never a heart-rate one: targets are % FTP/pace/CSS)
         if (training.getZoneSystemId() != null && !training.getZoneSystemId().isBlank()) {
             try {
-                return zoneSystemService.getZoneSystem(training.getZoneSystemId());
-            } catch (Exception ignored) {}
+                ZoneSystem attached = zoneSystemService.getZoneSystem(training.getZoneSystemId());
+                if (ZoneSystemService.isWorkoutTargetSystem(attached)) return attached;
+            } catch (ResourceNotFoundException ignored) {
+                // deleted since: fall through to defaults
+            }
         }
 
         SportType sport = Optional.ofNullable(training.getSportType()).orElse(SportType.CYCLING);
-        // 2. Default for the training creator, else first match across the requesting athlete's coaches.
+        // 2. Default for the training creator, else first match across the requesting athlete's coaches,
+        //    else Koval's built-in zones (the same fallback as WorkoutBlockStandardizer).
         String createdBy = Optional.ofNullable(training.getCreatedBy()).orElse(userId);
         return zoneSystemService.getDefaultZoneSystem(createdBy, sport)
                 .orElseGet(() -> athleteCoachIds.stream()
                         .map(coachId -> zoneSystemService.getDefaultZoneSystem(coachId, sport))
                         .flatMap(Optional::stream)
                         .findFirst()
-                        .orElse(null));
+                        .orElseGet(() -> ZoneUtils.getDefaultZoneSystem(sport)));
     }
 
     // ── Block-level metrics ─────────────────────────────────────────────────

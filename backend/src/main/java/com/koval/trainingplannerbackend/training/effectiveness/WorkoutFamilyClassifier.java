@@ -20,6 +20,10 @@ import java.util.List;
  *
  * <p>We classify on ratios of block target power to the session's mean power (NP proxy), which
  * frees the algorithm from needing each session's FTP at execution time.
+ *
+ * <p>These cut-offs deliberately do not follow the Coggan zones of {@code ZoneUtils}: they apply to
+ * a whole session's IF (NP-based, so a Z2 ride with surges reads higher than its average %) and to
+ * target/mean ratios, not to % of FTP. Use the zones to label an effort, this to name a session.
  */
 @Component
 public class WorkoutFamilyClassifier {
