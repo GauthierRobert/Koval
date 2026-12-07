@@ -1,5 +1,6 @@
 package com.koval.trainingplannerbackend.media;
 
+import com.koval.trainingplannerbackend.config.ScheduledJobLock;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -14,6 +15,9 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyIterable;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -24,16 +28,22 @@ class MediaCleanupSchedulerTest {
 
     @Mock private MediaRepository mediaRepository;
     @Mock private MediaStorageService storage;
+    @Mock private ScheduledJobLock jobLock;
 
     private MediaCleanupScheduler scheduler;
 
     @BeforeEach
     void setUp() {
-        scheduler = new MediaCleanupScheduler(mediaRepository, storage);
+        scheduler = new MediaCleanupScheduler(mediaRepository, storage, jobLock);
+        lenient().doAnswer(inv -> {
+            inv.<Runnable>getArgument(2).run();
+            return null;
+        }).when(jobLock).runExclusively(eq(MediaCleanupScheduler.JOB_NAME), any(), any());
     }
 
     private static Media media(String objectName) {
         Media m = new Media();
+        m.setId("id-" + objectName);
         m.setObjectName(objectName);
         return m;
     }
@@ -55,13 +65,23 @@ class MediaCleanupSchedulerTest {
     }
 
     @Test
+    void purgeUnconfirmedMedia_givenAnotherInstanceHoldsTheLease_doesNothing() {
+        when(storage.isEnabled()).thenReturn(true);
+        doNothing().when(jobLock).runExclusively(eq(MediaCleanupScheduler.JOB_NAME), any(), any());
+
+        scheduler.purgeUnconfirmedMedia();
+
+        verifyNoInteractions(mediaRepository);
+    }
+
+    @Test
     void purgeUnconfirmedMedia_givenNoStaleMedia_deletesNothing() {
         enabledWithRetention(Duration.ofHours(24));
         when(mediaRepository.findByConfirmedFalseAndCreatedAtBefore(any())).thenReturn(List.of());
 
         scheduler.purgeUnconfirmedMedia();
 
-        verify(mediaRepository, never()).deleteAll(anyIterable());
+        verify(mediaRepository, never()).deleteAllById(anyIterable());
         verify(storage, never()).deleteObject(any());
     }
 
@@ -88,7 +108,7 @@ class MediaCleanupSchedulerTest {
 
         verify(storage).deleteObject("a.png");
         verify(storage).deleteObject("b.png");
-        verify(mediaRepository).deleteAll(stale);
+        verify(mediaRepository).deleteAllById(List.of("id-a.png", "id-b.png"));
     }
 
     @Test
@@ -101,6 +121,6 @@ class MediaCleanupSchedulerTest {
         scheduler.purgeUnconfirmedMedia();
 
         verify(storage).deleteObject("b.png");
-        verify(mediaRepository).deleteAll(stale);
+        verify(mediaRepository).deleteAllById(List.of("id-a.png", "id-b.png"));
     }
 }

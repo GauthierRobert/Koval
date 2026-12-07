@@ -12,7 +12,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 
+import java.io.InputStream;
 import java.net.URL;
+import java.nio.channels.Channels;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
@@ -144,6 +146,16 @@ public class MediaStorageService {
         Storage storage = requireStorage();
         Blob blob = storage.get(BlobId.of(properties.getBucket(), objectName));
         return Optional.ofNullable(blob);
+    }
+
+    /**
+     * Open a streaming read of an object's content, without buffering it whole in memory.
+     * The read is lazy: a missing object or a transport failure surfaces as an exception
+     * from the returned stream's {@code read} calls. Callers must close the stream.
+     */
+    public InputStream openReadStream(String objectName) {
+        Storage storage = requireStorage();
+        return Channels.newInputStream(storage.reader(BlobId.of(properties.getBucket(), objectName)));
     }
 
     /**
