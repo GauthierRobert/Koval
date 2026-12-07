@@ -1,213 +1,125 @@
-@let selectedAthlete = detail.selectedAthlete$ | async;
+@let selected = detail.selectedAthlete$ | async;
 @let athletes = (roster.athletes$ | async) || [];
-@let athletesLoading = roster.athletesLoading$ | async;
-@let allTags = (roster.groups$ | async) || [];
-@let scheduleWeek = detail.scheduleWeek$ | async;
+@let loading = (roster.athletesLoading$ | async) ?? true;
+@let groups = (roster.groups$ | async) || [];
+@let week = detail.scheduleWeek$ | async;
+@let complianceById = (roster.complianceById$ | async) ?? emptyCompliance;
+@let activeTab = (activeTab$ | async) ?? 'performance';
 
-<div class="coach-container">
-  <!-- Left sidebar - full height -->
-  <app-athlete-list-sidebar
-    [athletes]="(roster.filteredAthletes$ | async) || []"
-    [allTags]="allTags"
-    [clubRoles]="(roster.clubRoles$ | async) || []"
-    [activeTagFilter]="roster.activeTagFilter$ | async"
-    [activeClubFilter]="roster.activeClubFilter$ | async"
-    [selectedAthlete]="selectedAthlete"
-    [multiSelectMode]="(roster.multiSelectMode$ | async) ?? false"
-    [multiSelectedIds]="(roster.multiSelectedIds$ | async) ?? emptyIds"
-    [athleteMetrics$]="detail.metrics$"
-    [totalAthleteCount]="athletes.length"
-    [loading]="athletesLoading ?? false"
-    (selectAthlete)="selectAthlete($event)"
-    (toggleTagFilter)="roster.toggleTagFilter($event)"
-    (toggleClubFilter)="roster.toggleClubFilter($event)"
-    (addAthlete)="addAthlete()"
-    (clearFilters)="roster.clearFilters()"
-    (toggleMultiSelect)="roster.toggleMultiSelectMode()"
-    (toggleAthleteSelection)="roster.toggleAthleteSelection($event)"
-    (bulkAssign)="bulkAssign()"
-  />
-
-  <!-- Right area: always visible, contains header + tabs -->
-  <div class="main-area">
-    <div class="header glass">
-      <div class="header-left">
-        <div class="header-info">
-          <h1 class="header-title">{{ 'NAV.ATHLETES' | translate }}</h1>
-          <span class="header-subtitle">{{ 'COACH_DASHBOARD.HEADER_SUBTITLE' | translate }}</span>
-        </div>
-      </div>
-      <div class="header-right">
+<div class="coach" [class.has-selection]="!!selected" [attr.data-mobile-view]="mobileView()">
+  @if (!selected && athletes.length > 0) {
+    <div class="mobile-switch mobile-only">
+      <div class="ui-seg" role="tablist" [attr.aria-label]="'COACH_PAGE.VIEW_SWITCH' | translate">
         <button
           type="button"
-          class="share-btn"
-          data-testid="assign-group-btn"
-          (click)="isAssignGroupOpen = true"
+          class="ui-seg__btn"
+          role="tab"
+          data-testid="mobile-view-roster"
+          [attr.aria-selected]="mobileView() === 'roster'"
+          (click)="mobileView.set('roster')"
         >
-          {{ 'COACH_BULK.ASSIGN_GROUP_BTN_OPEN' | translate }}
+          {{ 'COACH_ROSTER.TITLE' | translate }}
         </button>
-        <div class="stat">
-          <span class="label">{{ 'COACH_DASHBOARD.STAT_ROSTER' | translate }}</span>
-          @if (athletesLoading) {
-            <span class="skeleton skeleton-cell skeleton-stat-num" aria-hidden="true"></span>
-          } @else {
-            <span class="value">{{ athletes.length }}</span>
-          }
-        </div>
+        <button
+          type="button"
+          class="ui-seg__btn"
+          role="tab"
+          data-testid="mobile-view-week"
+          [attr.aria-selected]="mobileView() === 'week'"
+          (click)="mobileView.set('week')"
+        >
+          {{ 'COACH_COMPLIANCE.THIS_WEEK' | translate }}
+        </button>
       </div>
     </div>
+  }
 
-    <!-- Athlete detail -->
-    @if (selectedAthlete) {
-      <div class="athlete-detail">
-        <div class="detail-header">
-          <div class="profile-banner">
-            <div class="profile-left">
-              <div class="profile-avatar">
-                {{
-                  (selectedAthlete.displayName ||
-                    selectedAthlete.alias ||
-                    selectedAthlete.id)[0].toUpperCase()
-                }}
-              </div>
-              <div class="profile-identity">
-                <h2>{{ selectedAthlete.displayName || selectedAthlete.alias }}</h2>
-                @if (selectedAthlete.alias && selectedAthlete.displayName) {
-                  <div class="profile-alias">{{ selectedAthlete.alias }}</div>
-                }
-                <div class="detail-tags-row">
-                  @for (tag of selectedAthlete.groups || []; track tag) {
-                    <span class="editable-tag">
-                      {{ tag }}
-                      <button class="tag-remove" (click)="removeTag(selectedAthlete, tag)">
-                        &times;
-                      </button>
-                    </span>
-                  }
-                </div>
-              </div>
-            </div>
-            <div class="actions">
-              <button
-                type="button"
-                class="share-btn"
-                data-testid="message-btn"
-                (click)="isMessageModalOpen = true"
-              >
-                {{ 'COACH_DASHBOARD.MESSAGE_BTN' | translate }}
-              </button>
-              <button class="share-btn" data-testid="share-btn" (click)="openShareModal()">
-                {{ 'COACH_DASHBOARD.SHARE_BTN' | translate }}
-              </button>
-              <button class="share-btn" data-testid="copy-week-btn" (click)="isCopyWeekOpen = true">
-                {{ 'COACH_BULK.COPY_WEEK_BTN_OPEN' | translate }}
-              </button>
-              <button class="btn-primary small" data-testid="assign-btn" (click)="assignWorkout()">
-                {{ 'COACH_DASHBOARD.ASSIGN_BTN' | translate }}
-              </button>
-            </div>
-          </div>
+  <aside class="coach-roster">
+    <app-roster-pane
+      [athletes]="(roster.filteredAthletes$ | async) || []"
+      [allAthletes]="athletes"
+      [allTags]="groups"
+      [clubRoles]="(roster.clubRoles$ | async) || []"
+      [activeTagFilter]="roster.activeTagFilter$ | async"
+      [activeClubFilter]="roster.activeClubFilter$ | async"
+      [search]="(roster.search$ | async) ?? ''"
+      [selectedAthleteId]="selected?.id ?? null"
+      [multiSelectMode]="(roster.multiSelectMode$ | async) ?? false"
+      [multiSelectedIds]="(roster.multiSelectedIds$ | async) ?? emptyIds"
+      [complianceById]="complianceById"
+      [loading]="loading"
+      (selectAthlete)="selectAthlete($event)"
+      (toggleTagFilter)="roster.toggleTagFilter($event)"
+      (toggleClubFilter)="roster.toggleClubFilter($event)"
+      (searchChange)="roster.setSearch($event)"
+      (addAthlete)="addAthlete()"
+      (clearFilters)="roster.clearFilters()"
+      (toggleMultiSelect)="roster.toggleMultiSelectMode()"
+      (toggleAthleteSelection)="roster.toggleAthleteSelection($event)"
+      (bulkAssign)="bulkAssign()"
+    />
+  </aside>
 
-          <div class="physiological-tabs" role="tablist">
-            @for (tab of tabs; track tab.id) {
-              <div
-                class="tab"
-                role="tab"
-                [id]="'coach-tab-' + tab.id"
-                [attr.data-testid]="'tab-' + tab.id"
-                [attr.aria-selected]="activeTab === tab.id"
-                [class.active]="activeTab === tab.id"
-                (click)="activeTab = tab.id"
-                tabindex="0"
-                (keydown.enter)="activeTab = tab.id"
-              >
-                {{ tab.labelKey | translate }}
-              </div>
-            }
-          </div>
-        </div>
+  <main class="coach-main">
+    @if (selected) {
+      <div class="athlete">
+        <app-athlete-header
+          [athlete]="selected"
+          [metrics]="detail.metrics$ | async"
+          [compliance]="complianceById.get(selected.id)"
+          (back)="backToRoster()"
+          (assign)="assignWorkout()"
+          (messageAthlete)="isMessageModalOpen = true"
+          (share)="openShareModal()"
+          (copyWeek)="isCopyWeekOpen = true"
+          (removeGroup)="removeGroup(selected, $event)"
+        />
 
-        @switch (activeTab) {
-          @case ('performance') {
-            <app-coach-performance-tab
-              [athleteMetrics$]="detail.metrics$"
-              [athleteSchedule$]="detail.schedule$"
-              [athleteSessions$]="detail.sessions$"
-              [athleteVolume$]="detail.volume$"
-              [scheduleWeekStart]="scheduleWeek!.start"
-              [scheduleWeekEnd]="scheduleWeek!.end"
-              [scheduleWeekLabel]="scheduleWeek!.label"
-              [selectedAthlete]="selectedAthlete"
-              [coachTrainings$]="coachTrainings$"
-              (navigateWeek)="detail.navigateWeek($event)"
-              (openSessionAnalysis)="openSessionAnalysis($event)"
-              (assignWorkout)="assignWorkout()"
-            />
-          }
-          @case ('physiology') {
-            <div role="tabpanel" aria-labelledby="coach-tab-physiology">
-              <app-athlete-zones [athlete]="selectedAthlete" />
-            </div>
-          }
-          @case ('history') {
-            <app-coach-history-tab
-              [athleteSessions$]="detail.sessions$"
-              [athleteSessionsError$]="detail.sessionsError$"
-              [selectedAthleteSession$]="detail.openedSession$"
-              [selectedAthlete]="selectedAthlete"
-              (openSessionAnalysis)="openSessionAnalysis($event)"
-              (closeSessionAnalysis)="detail.closeSession()"
-            />
-          }
-          @case ('pmc') {
-            <app-coach-pmc-tab
-              [pmc$]="detail.fullPmc$"
-              [goals$]="detail.goals$"
-              (viewFullPmc)="viewAthletePmc(selectedAthlete.id)"
-            />
-          }
-          @case ('goals') {
-            <app-coach-goals-tab [athleteGoals$]="detail.goals$" />
-          }
-          @case ('plans') {
-            <app-coach-plans-tab [athleteId]="selectedAthlete.id" />
-          }
-          @case ('context') {
-            <app-coach-context-tab [athleteId]="selectedAthlete.id" />
-          }
-          @case ('alignment') {
-            <app-coach-alignment-tab [athleteId]="selectedAthlete.id" />
-          }
-          @case ('effectiveness') {
-            <app-coach-effectiveness-tab [athleteId]="selectedAthlete.id" />
-          }
-          @case ('notes') {
-            <app-coach-notes-tab [athleteId]="selectedAthlete.id" />
-          }
-        }
+        <app-athlete-tabs
+          [athlete]="selected"
+          [activeTab]="activeTab"
+          (tabChange)="setTab($event)"
+          (assignWorkout)="assignWorkout($event)"
+          (viewFullPmc)="viewAthletePmc(selected.id)"
+        />
       </div>
-    } @else if (athletes.length > 0) {
-      <!-- No athlete selected: the roster's week at a glance -->
-      <app-coach-compliance-overview (selectAthlete)="selectAthleteById($event)" />
+    } @else if (athletes.length > 0 || loading) {
+      <div class="home">
+        <header class="home-head">
+          <div class="home-title">
+            <p class="home-date">{{ today | date: 'EEEE d MMMM' }}</p>
+            <h1>{{ 'COACH_PAGE.HOME_TITLE' | translate }}</h1>
+          </div>
+          <div class="home-actions">
+            <button
+              type="button"
+              class="btn-ghost-neutral"
+              data-testid="assign-group-btn"
+              (click)="isAssignGroupOpen = true"
+            >
+              <svg appIcon="users" width="15" height="15" aria-hidden="true"></svg>
+              {{ 'COACH_BULK.ASSIGN_GROUP_BTN_OPEN' | translate }}
+            </button>
+            <button type="button" class="btn-primary desktop-only" (click)="addAthlete()">
+              <svg appIcon="user-plus" width="15" height="15" aria-hidden="true"></svg>
+              {{ 'COACH_DASHBOARD.BTN_INVITE_ATHLETES' | translate }}
+            </button>
+          </div>
+        </header>
+        <app-coach-compliance-overview (selectAthlete)="selectAthleteById($event)" />
+      </div>
     } @else {
-      <app-coach-empty-roster
-        class="placeholder-detail"
-        [loaded]="athletesLoading === false"
-        (invite)="addAthlete()"
-      />
+      <app-coach-empty-roster class="empty-roster" [loaded]="!loading" (invite)="addAthlete()" />
     }
-  </div>
+  </main>
 </div>
 
 <app-training-action-modal
   [isOpen]="isScheduleModalOpen"
   mode="coach-assign"
+  [preselectedDate]="assignDate"
   [preselectedAthletes]="
-    bulkAssignAthletes.length > 0
-      ? bulkAssignAthletes
-      : selectedAthlete
-        ? [selectedAthlete]
-        : undefined
+    bulkAssignAthletes.length > 0 ? bulkAssignAthletes : selected ? [selected] : undefined
   "
   (closed)="isScheduleModalOpen = false"
   (completed)="onScheduled()"
@@ -215,8 +127,8 @@
 
 <app-copy-week-modal
   [isOpen]="isCopyWeekOpen"
-  [sourceAthlete]="selectedAthlete"
-  [sourceWeekStart]="scheduleWeek!.start"
+  [sourceAthlete]="selected"
+  [sourceWeekStart]="week!.start"
   [athletes]="athletes"
   (closed)="isCopyWeekOpen = false"
   (copied)="onBulkScheduled()"
@@ -224,7 +136,7 @@
 
 <app-assign-group-modal
   [isOpen]="isAssignGroupOpen"
-  [groups]="allTags"
+  [groups]="groups"
   [trainings]="(coachTrainings$ | async) || []"
   (closed)="isAssignGroupOpen = false"
   (assigned)="onBulkScheduled()"
@@ -232,15 +144,15 @@
 
 <app-invite-code-modal
   [isOpen]="isInviteCodeModalOpen"
-  [availableTags]="allTags"
+  [availableTags]="groups"
   (closed)="isInviteCodeModalOpen = false"
   (codeGenerated)="onCodeGenerated()"
 />
 
-@if (isMessageModalOpen && selectedAthlete) {
+@if (isMessageModalOpen && selected) {
   <app-direct-message-modal
-    [userId]="selectedAthlete.id"
-    [displayName]="selectedAthlete.displayName || selectedAthlete.alias || ''"
+    [userId]="selected.id"
+    [displayName]="selected.displayName || selected.alias || ''"
     (closed)="isMessageModalOpen = false"
   />
 }
@@ -248,7 +160,7 @@
 <app-share-training-modal
   [isOpen]="isShareModalOpen"
   [training]="trainingToShare"
-  [availableTags]="allTags"
+  [availableTags]="groups"
   (closed)="isShareModalOpen = false"
   (shared)="isShareModalOpen = false"
 />

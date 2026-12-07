@@ -98,16 +98,49 @@ export function mapSessionToSavedSession(s: RawSessionDetail): SavedSession {
   };
 }
 
-/** Filters athletes by tag and club selections (null = no filter). */
-export function filterAthletes<T extends { groups?: string[]; clubs?: string[] }>(
-  athletes: T[],
-  tagFilter: string | null,
-  clubFilter: string | null,
-): T[] {
+/** Filters athletes by tag, club and a free-text query on name / alias (null or blank = no filter). */
+export function filterAthletes<
+  T extends { groups?: string[]; clubs?: string[]; displayName?: string; alias?: string },
+>(athletes: T[], tagFilter: string | null, clubFilter: string | null, query = ''): T[] {
   let result = athletes;
   if (tagFilter) result = result.filter((a) => a.groups?.includes(tagFilter));
   if (clubFilter) result = result.filter((a) => a.clubs?.includes(clubFilter));
+  const q = normalizeSearch(query);
+  if (q) {
+    result = result.filter(
+      (a) =>
+        normalizeSearch(a.displayName ?? '').includes(q) ||
+        normalizeSearch(a.alias ?? '').includes(q),
+    );
+  }
   return result;
+}
+
+/** Lower case, accents removed, trimmed: "Élodie " → "elodie". */
+export function normalizeSearch(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+/** Up to two initials from a display name ("Anna van Dijk" → "AD"); "?" when empty. */
+export function initialsOf(name: string | null | undefined): string {
+  const words = (name ?? '').trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return '?';
+  const first = words[0][0];
+  const last = words.length > 1 ? words[words.length - 1][0] : '';
+  return (first + last).toUpperCase();
+}
+
+/** Training-stress-balance reading used across the coach page. */
+export type FormState = 'fresh' | 'neutral' | 'tired';
+
+export function formState(tsb: number): FormState {
+  if (tsb > 5) return 'fresh';
+  if (tsb < -10) return 'tired';
+  return 'neutral';
 }
 
 export type { SessionData };

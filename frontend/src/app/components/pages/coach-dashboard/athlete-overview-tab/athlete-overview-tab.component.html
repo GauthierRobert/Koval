@@ -1,0 +1,94 @@
+<div class="overview" role="tabpanel" aria-labelledby="coach-tab-performance">
+  <app-week-board
+    [weekStart]="weekStart()"
+    [weekLabel]="weekLabel()"
+    [schedule]="schedule()"
+    (navigate)="navigateWeek.emit($event)"
+    (assign)="assignWorkout.emit($event)"
+  />
+
+  <div class="panels">
+    <section class="panel">
+      <header class="panel-head">
+        <h2>{{ 'COACH_DASHBOARD.WEEKLY_VOLUME' | translate }}</h2>
+        <app-volume-metric-toggle
+          [metric]="volumeMetric()"
+          (metricChange)="volumeMetric.set($event)"
+        />
+      </header>
+      <div class="volume-host">
+        <app-volume-chart [data]="volume() ?? []" [metric]="volumeMetric()" />
+      </div>
+    </section>
+
+    <section class="panel">
+      <header class="panel-head">
+        <h2>{{ 'COACH_DASHBOARD.RECENT_SESSIONS' | translate }}</h2>
+        @if (recent().length > 0) {
+          <button type="button" class="link-btn" (click)="seeAllSessions.emit()">
+            {{ 'COACH_PAGE.SEE_ALL' | translate }}
+          </button>
+        }
+      </header>
+
+      @if (sessions() === null) {
+        @for (i of [0, 1, 2]; track i) {
+          <span class="skeleton session-skeleton" aria-hidden="true"></span>
+        }
+      } @else if (recent().length === 0) {
+        <p class="panel-empty">{{ 'COACH_DASHBOARD.NO_RECORDED_SESSIONS' | translate }}</p>
+      } @else {
+        <ul class="sessions">
+          @for (s of recent(); track s.id) {
+            <li>
+              <button type="button" class="session" (click)="openSession.emit(s)">
+                <span class="session-sport">
+                  <app-sport-icon [sport]="$any(s.sportType)" [size]="14" />
+                </span>
+                <span class="session-text">
+                  <span class="session-title">{{
+                    s.title || ('SPORT.' + s.sportType | translate)
+                  }}</span>
+                  <span class="session-meta">
+                    {{ s.completedAt | date: 'EEE d MMM' }}
+                    @if (duration(s.totalDurationSeconds); as d) {
+                      · {{ d }}
+                    }
+                  </span>
+                </span>
+                <span class="session-load">
+                  @if (s.tss) {
+                    <span class="session-tss">{{ s.tss | number: '1.0-0' }}</span>
+                    <span class="session-unit">TSS</span>
+                  }
+                </span>
+              </button>
+            </li>
+          }
+        </ul>
+
+        @if (shares().length > 1) {
+          <div class="mix" [attr.aria-label]="'COACH_DASHBOARD.SPORT_DISTRIBUTION' | translate">
+            <div class="mix-bar" aria-hidden="true">
+              @for (d of shares(); track d.sport) {
+                <span
+                  class="mix-seg"
+                  [attr.data-sport]="d.sport"
+                  [style.flex-grow]="d.count"
+                ></span>
+              }
+            </div>
+            <ul class="mix-legend">
+              @for (d of shares(); track d.sport) {
+                <li>
+                  <span class="mix-dot" [attr.data-sport]="d.sport" aria-hidden="true"></span>
+                  {{ 'SPORT.' + d.sport | translate }} <strong>{{ d.pct }}%</strong>
+                </li>
+              }
+            </ul>
+          </div>
+        }
+      }
+    </section>
+  </div>
+</div>

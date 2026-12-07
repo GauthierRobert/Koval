@@ -1,66 +1,62 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  inject,
+  OnInit,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AsyncPipe } from '@angular/common';
+import { AsyncPipe, DatePipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Observable, take } from 'rxjs';
+import { combineLatest, distinctUntilChanged, filter, map, Observable, take } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService, User } from '../../../services/auth.service';
 import { TrainingService } from '../../../services/training.service';
+import { AthleteCompliance } from '../../../services/coach-planning.service';
 import { Training } from '../../../models/training.model';
-import { SessionData } from '../../../models/session-types.model';
+import { IconComponent } from '../../shared/icon/icon.component';
 import { TrainingActionModalComponent } from '../../shared/training-action-modal/training-action-modal.component';
 import { InviteCodeModalComponent } from '../../shared/invite-code-modal/invite-code-modal.component';
 import { ShareTrainingModalComponent } from '../../shared/share-training-modal/share-training-modal.component';
 import { DirectMessageModalComponent } from '../../shared/direct-message-modal/direct-message-modal.component';
-import { CoachPmcTabComponent } from './coach-pmc-tab/coach-pmc-tab.component';
 import { CoachEmptyRosterComponent } from './coach-empty-roster/coach-empty-roster.component';
-import { AthleteZonesComponent } from './athlete-zones/athlete-zones.component';
-import { AthleteListSidebarComponent } from './athlete-list-sidebar/athlete-list-sidebar.component';
-import { CoachPerformanceTabComponent } from './coach-performance-tab/coach-performance-tab.component';
-import { CoachGoalsTabComponent } from './coach-goals-tab/coach-goals-tab.component';
-import { CoachHistoryTabComponent } from './coach-history-tab/coach-history-tab.component';
-import { CoachPlansTabComponent } from './coach-plans-tab/coach-plans-tab.component';
-import { CoachContextTabComponent } from './coach-context-tab/coach-context-tab.component';
-import { CoachAlignmentTabComponent } from './coach-alignment-tab/coach-alignment-tab.component';
-import { CoachEffectivenessTabComponent } from './coach-effectiveness-tab/coach-effectiveness-tab.component';
-import { CoachNotesTabComponent } from './coach-notes-tab/coach-notes-tab.component';
+import { RosterPaneComponent } from './roster-pane/roster-pane.component';
+import { AthleteHeaderComponent } from './athlete-header/athlete-header.component';
+import { AthleteTabsComponent } from './athlete-tabs/athlete-tabs.component';
 import { CoachComplianceOverviewComponent } from './coach-compliance-overview/coach-compliance-overview.component';
 import { CopyWeekModalComponent } from './copy-week-modal/copy-week-modal.component';
 import { AssignGroupModalComponent } from './assign-group-modal/assign-group-modal.component';
 import { CoachRosterStore } from './coach-roster.store';
 import { CoachAthleteDetailStore } from './coach-athlete-detail.store';
-import { COACH_TABS, CoachTab } from './coach-dashboard-tabs';
+import { CoachTab, toCoachTab } from './coach-dashboard-tabs';
 
 /**
- * Coach roster page: athlete sidebar, the selected athlete's tabs, and the
- * dialogs launched from it. Data lives in the two component-scoped stores;
- * this class keeps routing and the dialog state.
+ * Coach page. Desktop: the roster on the left, the open athlete (or the roster's
+ * week when none is open) on the right. Phones: master/detail, the roster or the
+ * week first, the athlete full screen. The open athlete and tab live in the URL
+ * (`?athleteId=&tab=`), so links, notifications and the back button all work.
+ * Data lives in the two component-scoped stores; this class keeps routing and dialogs.
  */
 @Component({
   selector: 'app-coach-dashboard',
   standalone: true,
   imports: [
-    CoachEmptyRosterComponent,
     AsyncPipe,
+    DatePipe,
     TranslatePipe,
+    IconComponent,
+    CoachEmptyRosterComponent,
     TrainingActionModalComponent,
     InviteCodeModalComponent,
     ShareTrainingModalComponent,
     DirectMessageModalComponent,
-    AthleteZonesComponent,
-    AthleteListSidebarComponent,
-    CoachPerformanceTabComponent,
-    CoachGoalsTabComponent,
-    CoachHistoryTabComponent,
-    CoachPlansTabComponent,
-    CoachContextTabComponent,
-    CoachAlignmentTabComponent,
-    CoachEffectivenessTabComponent,
-    CoachNotesTabComponent,
+    RosterPaneComponent,
+    AthleteHeaderComponent,
+    AthleteTabsComponent,
     CoachComplianceOverviewComponent,
     CopyWeekModalComponent,
     AssignGroupModalComponent,
-    CoachPmcTabComponent,
   ],
   providers: [CoachRosterStore, CoachAthleteDetailStore],
   templateUrl: './coach-dashboard.component.html',
@@ -76,11 +72,20 @@ export class CoachDashboardComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly tabs = COACH_TABS;
-  activeTab: CoachTab = 'performance';
+  readonly today = new Date();
   readonly emptyIds: ReadonlySet<string> = new Set();
+  readonly emptyCompliance: ReadonlyMap<string, AthleteCompliance> = new Map();
+
+  readonly activeTab$: Observable<CoachTab> = this.route.queryParamMap.pipe(
+    map((params) => toCoachTab(params.get('tab'))),
+    distinctUntilChanged(),
+  );
+
+  /** Phones without an open athlete: the roster list or the roster's week. */
+  readonly mobileView = signal<'roster' | 'week'>('roster');
 
   bulkAssignAthletes: User[] = [];
+  assignDate: string | undefined;
   isScheduleModalOpen = false;
   isInviteCodeModalOpen = false;
   isShareModalOpen = false;
@@ -92,31 +97,71 @@ export class CoachDashboardComponent implements OnInit {
   coachTrainings$: Observable<Training[]> = this.trainingService.trainings$;
 
   ngOnInit(): void {
-    this.authService.user$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((u) => {
-      if (!u) return;
-      // A notification click lands here with ?athleteId= : open that athlete.
-      this.roster.loadAthletes((athletes) => {
-        const athleteId = this.route.snapshot.queryParamMap.get('athleteId');
-        const athlete = athleteId ? athletes.find((a) => a.id === athleteId) : undefined;
-        if (athlete) this.selectAthlete(athlete);
+    this.authService.user$
+      .pipe(filter(Boolean), take(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.roster.loadAthletes();
+        this.roster.loadGroups();
+        this.roster.loadClubRoles();
+        this.roster.loadWeekCompliance();
       });
-      this.roster.loadGroups();
-      this.roster.loadClubRoles();
-    });
     this.trainingService.loadTrainings();
+    this.syncSelectionWithUrl();
+  }
+
+  /** `?athleteId=` drives the open athlete, once the roster is loaded. */
+  private syncSelectionWithUrl(): void {
+    const athleteId$ = this.route.queryParamMap.pipe(
+      map((params) => params.get('athleteId')),
+      distinctUntilChanged(),
+    );
+    const loaded$ = this.roster.athletesLoading$.pipe(filter((loading) => !loading));
+    combineLatest([athleteId$, loaded$, this.roster.athletes$])
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(([athleteId, , athletes]) => {
+        if (!athleteId) {
+          if (this.detail.selectedAthlete) this.detail.clear();
+          return;
+        }
+        if (this.detail.selectedAthlete?.id === athleteId) return;
+        const athlete = athletes.find((a) => a.id === athleteId);
+        if (athlete) this.detail.select(athlete);
+      });
   }
 
   selectAthlete(athlete: User): void {
-    this.detail.select(athlete);
+    if (this.detail.selectedAthlete?.id === athlete.id) return;
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { athleteId: athlete.id, tab: null },
+      queryParamsHandling: 'merge',
+    });
   }
 
-  /** From the compliance overview: open the athlete the coach clicked. */
+  /** From the weekly overview: open the athlete the coach clicked. */
   selectAthleteById(athleteId: string): void {
     const athlete = this.roster.findAthlete(athleteId);
     if (athlete) this.selectAthlete(athlete);
   }
 
-  removeTag(athlete: User | null, tag: string): void {
+  backToRoster(): void {
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { athleteId: null, tab: null },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  setTab(tab: CoachTab): void {
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { tab: tab === 'performance' ? null : tab },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  removeGroup(athlete: User | null, tag: string): void {
     if (athlete) this.roster.removeGroup(athlete, tag);
   }
 
@@ -141,9 +186,10 @@ export class CoachDashboardComponent implements OnInit {
     });
   }
 
-  assignWorkout(): void {
+  assignWorkout(date?: string): void {
     if (!this.detail.selectedAthlete) return;
     this.bulkAssignAthletes = [];
+    this.assignDate = date;
     this.isScheduleModalOpen = true;
   }
 
@@ -151,6 +197,7 @@ export class CoachDashboardComponent implements OnInit {
     const athletes = this.roster.multiSelectedAthletes();
     if (athletes.length === 0) return;
     this.bulkAssignAthletes = athletes;
+    this.assignDate = undefined;
     this.isScheduleModalOpen = true;
   }
 
@@ -161,15 +208,13 @@ export class CoachDashboardComponent implements OnInit {
       this.roster.exitMultiSelect();
     }
     this.detail.reloadSchedule();
+    this.roster.loadWeekCompliance();
   }
 
   /** Copies and group assignments may land in the displayed week: refresh it. */
   onBulkScheduled(): void {
     this.isAssignGroupOpen = false;
     this.detail.reloadSchedule();
-  }
-
-  openSessionAnalysis(session: SessionData): void {
-    this.detail.openSession(session);
+    this.roster.loadWeekCompliance();
   }
 }

@@ -1,0 +1,145 @@
+<section class="board" [attr.aria-label]="'COACH_PAGE.WEEK_PLAN' | translate">
+  <header class="board-head">
+    <div class="board-title">
+      <h2>{{ 'COACH_PAGE.WEEK_PLAN' | translate }}</h2>
+      @if (totals().planned > 0) {
+        <p class="board-sub">
+          {{
+            'COACH_PAGE.WEEK_SUMMARY'
+              | translate: { done: totals().completed, planned: totals().planned }
+          }}
+          @if (totals().plannedSeconds > 0) {
+            · {{ duration(totals().plannedSeconds) }}
+          }
+          @if (totals().plannedTss > 0) {
+            · {{ totals().plannedTss }} TSS
+          }
+        </p>
+      }
+    </div>
+    <div class="week-nav">
+      <button
+        type="button"
+        class="btn-icon btn-icon--sm"
+        data-testid="schedule-week-prev"
+        [attr.aria-label]="'COACH_COMPLIANCE.PREV_WEEK' | translate"
+        (click)="navigate.emit(-1)"
+      >
+        <svg appIcon="chevron-left" width="16" height="16" aria-hidden="true"></svg>
+      </button>
+      <span class="week-label" aria-live="polite">{{ weekLabel() }}</span>
+      <button
+        type="button"
+        class="btn-icon btn-icon--sm"
+        data-testid="schedule-week-next"
+        [attr.aria-label]="'COACH_COMPLIANCE.NEXT_WEEK' | translate"
+        (click)="navigate.emit(1)"
+      >
+        <svg appIcon="chevron-right" width="16" height="16" aria-hidden="true"></svg>
+      </button>
+    </div>
+  </header>
+
+  <ol class="days" data-testid="schedule-table">
+    @for (day of days(); track day.key) {
+      <li class="day" [class.is-today]="day.isToday" [class.is-past]="day.isPast">
+        <div class="day-head">
+          <span class="day-name">{{ day.date | date: 'EEE' }}</span>
+          <span class="day-num">{{ day.date | date: 'd' }}</span>
+          @if (day.isToday) {
+            <span class="today-tag">{{ 'COACH_PAGE.TODAY' | translate }}</span>
+          }
+        </div>
+
+        <div class="day-body">
+          @if (loading()) {
+            <span class="skeleton workout-skeleton" aria-hidden="true"></span>
+          } @else {
+            @for (w of day.workouts; track w.id) {
+              <article class="workout" data-testid="schedule-row" [attr.data-status]="statusOf(w)">
+                <div class="workout-top">
+                  <app-sport-icon [sport]="$any(w.sportType)" [size]="12" />
+                  <span class="workout-status">
+                    @switch (statusOf(w)) {
+                      @case ('completed') {
+                        <svg
+                          appIcon="check"
+                          width="11"
+                          height="11"
+                          stroke-width="3"
+                          aria-hidden="true"
+                        ></svg>
+                      }
+                      @case ('missed') {
+                        <svg appIcon="alert-circle" width="11" height="11" aria-hidden="true"></svg>
+                      }
+                    }
+                    {{
+                      w.isClubSession
+                        ? w.clubName || ('COACH_DASHBOARD.CLUB_STATUS' | translate)
+                        : ('CALENDAR_WEEK.STATUS_' + w.status | translate)
+                    }}
+                  </span>
+                </div>
+                <h3 class="workout-title" [title]="title(w)">{{ title(w) }}</h3>
+                <p class="workout-meta">
+                  @if (duration(w.totalDurationSeconds); as d) {
+                    <span>{{ d }}</span>
+                  } @else if (w.duration) {
+                    <span>{{ w.duration }}</span>
+                  }
+                  @if (w.tss) {
+                    <span>{{ w.tss | number: '1.0-0' }} TSS</span>
+                  }
+                  @if (w.trainingType) {
+                    <span>{{ 'TRAINING_TYPE.' + w.trainingType | translate }}</span>
+                  }
+                </p>
+                @if (w.feedback; as fb) {
+                  <p class="feedback" data-testid="schedule-feedback" [title]="fb.comment || ''">
+                    @if (fb.feeling) {
+                      <span class="feeling" [attr.data-feeling]="fb.feeling">{{
+                        'WORKOUT_FEEDBACK.FEELING_' + fb.feeling | translate
+                      }}</span>
+                    }
+                    @if (fb.rpe) {
+                      <span>{{ 'WORKOUT_FEEDBACK.RPE_VALUE' | translate: { rpe: fb.rpe } }}</span>
+                    }
+                    @if (fb.comment) {
+                      <span class="feedback-comment">“{{ fb.comment }}”</span>
+                    }
+                  </p>
+                }
+              </article>
+            } @empty {
+              <span class="rest">{{ 'COACH_PAGE.REST' | translate }}</span>
+            }
+          }
+        </div>
+
+        @if (!day.isPast) {
+          <button
+            type="button"
+            class="day-add"
+            [attr.aria-label]="
+              'COACH_PAGE.ASSIGN_ON' | translate: { day: (day.date | date: 'EEEE d') }
+            "
+            [title]="'COACH_PAGE.ASSIGN_WORKOUT' | translate"
+            (click)="assign.emit(day.key)"
+          >
+            <svg appIcon="plus" width="14" height="14" stroke-width="2.5" aria-hidden="true"></svg>
+          </button>
+        }
+      </li>
+    }
+  </ol>
+
+  @if (!loading() && totals().planned === 0 && (schedule() ?? []).length === 0) {
+    <div class="board-empty">
+      <span>{{ 'COACH_DASHBOARD.SCHEDULE_EMPTY' | translate }}</span>
+      <button type="button" class="btn-accent-subtle small" (click)="assign.emit(undefined)">
+        {{ 'COACH_DASHBOARD.ASSIGN_WORKOUT_CTA' | translate }}
+      </button>
+    </div>
+  }
+</section>

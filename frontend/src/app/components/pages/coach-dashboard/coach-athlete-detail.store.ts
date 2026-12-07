@@ -127,6 +127,12 @@ export class CoachAthleteDetailStore {
     );
   }
 
+  /** Back to the roster: no athlete open. */
+  clear(): void {
+    this.openedSessionSubject.next(null);
+    this.selectedSubject.next(null);
+  }
+
   navigateWeek(dir: -1 | 1): void {
     const { start, end } = this.weekSubject.value;
     const nextStart = new Date(start);

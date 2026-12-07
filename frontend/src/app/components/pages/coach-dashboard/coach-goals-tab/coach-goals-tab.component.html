@@ -1,71 +1,73 @@
-@if (athleteGoals$ | async; as goals) {
-  @if (goals.length > 0) {
-    <div class="goals-tab-panel">
-      <div class="section-title">{{ 'COACH_DASHBOARD.RACE_GOALS' | translate }}</div>
-      <table class="goals-table">
-        <thead>
-          <tr>
-            <th>{{ 'COACH_DASHBOARD.GOALS_COL_PRIORITY' | translate }}</th>
-            <th>{{ 'COACH_DASHBOARD.GOALS_COL_RACE' | translate }}</th>
-            <th>{{ 'COACH_DASHBOARD.GOALS_COL_SPORT' | translate }}</th>
-            <th>{{ 'COACH_DASHBOARD.GOALS_COL_DATE' | translate }}</th>
-            <th>{{ 'COACH_DASHBOARD.GOALS_COL_DAYS' | translate }}</th>
-            <th>{{ 'COACH_DASHBOARD.GOALS_COL_DISTANCE' | translate }}</th>
-            <th>{{ 'COACH_DASHBOARD.GOALS_COL_TARGET_TIME' | translate }}</th>
-            <th>{{ 'COACH_DASHBOARD.GOALS_COL_LOCATION' | translate }}</th>
-            <th>{{ 'COACH_DASHBOARD.GOALS_COL_NOTES' | translate }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (goal of goals; track trackGoalById(goal)) {
-            <tr>
-              <td>
-                <span
-                  class="goal-priority-dot"
-                  [style.background-color]="getPriorityColor(goal.priority)"
-                  [title]="
-                    goal.priority === 'A'
-                      ? ('COACH_DASHBOARD.GOAL_PRIORITY_A_TITLE' | translate)
-                      : goal.priority === 'B'
-                        ? ('COACH_DASHBOARD.GOAL_PRIORITY_B_TITLE' | translate)
-                        : ('COACH_DASHBOARD.GOAL_PRIORITY_C_TITLE' | translate)
-                  "
-                >
-                  {{ goal.priority }}
+<div role="tabpanel" aria-labelledby="coach-tab-goals">
+  @if (athleteGoals$ | async; as goals) {
+    @if (goals.length > 0) {
+      <ul class="goals">
+        @for (goal of goals; track goal.id) {
+          @let date = goalDate(goal);
+          @let d = daysUntil(date);
+          <li
+            class="goal"
+            [class.is-past]="d !== null && d < 0"
+            [attr.data-priority]="goal.priority"
+          >
+            <div class="countdown">
+              @if (d === null) {
+                <span class="countdown-value">–</span>
+              } @else if (d === 0) {
+                <span class="countdown-value countdown-value--today">{{
+                  'COACH_PAGE.TODAY' | translate
+                }}</span>
+              } @else {
+                <span class="countdown-value">{{ d < 0 ? -d : d }}</span>
+                <span class="countdown-unit">{{
+                  (d < 0 ? 'COACH_PAGE.DAYS_AGO_UNIT' : 'COACH_PAGE.DAYS_TO_GO_UNIT') | translate
+                }}</span>
+              }
+            </div>
+
+            <div class="goal-body">
+              <div class="goal-top">
+                <span class="priority" [title]="priorityTitleKey[goal.priority] | translate">
+                  {{ goal.priority }} · {{ priorityTitleKey[goal.priority] | translate }}
                 </span>
-              </td>
-              <td class="goal-title-cell">{{ goal.title }}</td>
-              <td>{{ 'SPORT.' + goal.sport | translate }}</td>
-              <td>{{ goalDate(goal) ? (goalDate(goal) | date: 'MMM d, y') : '—' }}</td>
-              <td>
-                @if (daysUntil(goalDate(goal)); as d) {
-                  <span class="days-badge-coach" [class.past]="d < 0">
-                    {{
-                      d < 0
-                        ? ('COACH_DASHBOARD.DAYS_AGO' | translate: { n: d * -1 })
-                        : ('COACH_DASHBOARD.DAYS_AHEAD' | translate: { n: d })
-                    }}
-                  </span>
-                } @else {
-                  <span class="days-badge-coach">—</span>
+                <span class="goal-sport">{{ 'SPORT.' + goal.sport | translate }}</span>
+              </div>
+              <h3 class="goal-title">{{ goal.title }}</h3>
+              <ul class="ui-meta goal-meta">
+                @if (date) {
+                  <li>{{ date | date: 'EEE d MMM y' }}</li>
                 }
-              </td>
-              <td>{{ goal.distance || '—' }}</td>
-              <td>{{ goal.targetTime || '—' }}</td>
-              <td>{{ goal.location || '—' }}</td>
-              <td class="notes-cell">{{ goal.notes || '—' }}</td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  } @else {
-    <div class="empty-tab">{{ 'COACH_DASHBOARD.EMPTY_RACE_GOALS' | translate }}</div>
-  }
-} @else {
-  <div class="skeleton-stack skeleton-stack--tight" aria-busy="true" aria-hidden="true">
-    @for (r of [0, 1, 2, 3]; track r) {
-      <div class="skeleton skeleton-block skeleton-goal-card"></div>
+                @if (goal.location) {
+                  <li>{{ goal.location }}</li>
+                }
+                @if (goal.distance) {
+                  <li>{{ goal.distance }}</li>
+                }
+                @if (goal.targetTime) {
+                  <li>
+                    {{ 'COACH_DASHBOARD.GOALS_COL_TARGET_TIME' | translate }}
+                    <strong>{{ goal.targetTime }}</strong>
+                  </li>
+                }
+              </ul>
+              @if (goal.notes) {
+                <p class="goal-notes">{{ goal.notes }}</p>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    } @else {
+      <div class="empty-state">
+        <span aria-hidden="true">🏁</span>
+        <span>{{ 'COACH_DASHBOARD.EMPTY_RACE_GOALS' | translate }}</span>
+      </div>
     }
-  </div>
-}
+  } @else {
+    <div class="skeleton-stack skeleton-stack--tight" aria-busy="true" aria-hidden="true">
+      @for (r of [0, 1, 2]; track r) {
+        <div class="skeleton skeleton-block skeleton-goal-card"></div>
+      }
+    </div>
+  }
+</div>

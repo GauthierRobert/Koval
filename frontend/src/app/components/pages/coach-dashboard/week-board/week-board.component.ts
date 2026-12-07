@@ -1,0 +1,47 @@
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { DatePipe, DecimalPipe } from '@angular/common';
+import { TranslatePipe } from '@ngx-translate/core';
+import { ScheduledWorkout } from '../../../../services/coach.service';
+import { IconComponent } from '../../../shared/icon/icon.component';
+import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
+import {
+  buildWeekBoard,
+  compactDuration,
+  weekTotals,
+  workoutTitle,
+} from '../athlete-overview-tab/week-board.utils';
+
+/**
+ * The athlete's week as seven day columns (a day list on phones): each planned
+ * workout with its status and the athlete's feedback, plus week navigation and
+ * the week's totals. Assigning lives one click away on every day.
+ */
+@Component({
+  selector: 'app-week-board',
+  standalone: true,
+  imports: [DatePipe, DecimalPipe, TranslatePipe, IconComponent, SportIconComponent],
+  templateUrl: './week-board.component.html',
+  styleUrl: './week-board.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class WeekBoardComponent {
+  readonly weekStart = input.required<Date>();
+  readonly weekLabel = input('');
+  readonly schedule = input<ScheduledWorkout[] | null>(null);
+
+  readonly navigate = output<-1 | 1>();
+  /** Emits the day (YYYY-MM-DD) to plan on, or undefined for no particular day. */
+  readonly assign = output<string | undefined>();
+
+  readonly days = computed(() => buildWeekBoard(this.weekStart(), this.schedule() ?? []));
+  readonly totals = computed(() => weekTotals(this.schedule() ?? []));
+  readonly loading = computed(() => this.schedule() === null);
+
+  readonly title = workoutTitle;
+  readonly duration = compactDuration;
+
+  /** CSS status hook; club sessions get their own look whatever their status. */
+  statusOf(w: ScheduledWorkout): string {
+    return w.isClubSession ? 'club' : w.status.toLowerCase();
+  }
+}
