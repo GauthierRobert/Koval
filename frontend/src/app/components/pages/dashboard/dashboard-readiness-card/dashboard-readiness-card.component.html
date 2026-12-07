@@ -29,29 +29,6 @@
     </div>
   </div>
 
-  @if (wellness; as w) {
-    <div class="rc-wellness" [attr.data-signal]="w.signal" role="status">
-      <span class="rc-wellness-tag">
-        {{ 'WELLNESS.READINESS_LABEL' | translate }} · {{ w.labelKey | translate }}
-      </span>
-      <span class="rc-wellness-meta mono">
-        @if (w.hrvDeviationPct !== null) {
-          {{ 'WELLNESS.HRV' | translate }} {{ w.hrvDeviationPct > 0 ? '+' : ''
-          }}{{ w.hrvDeviationPct | number: '1.0-0' }}%
-        }
-        @if (w.hrvDeviationPct !== null && w.restingHrDeviation !== null) {
-          ·
-        }
-        @if (w.restingHrDeviation !== null) {
-          {{ 'WELLNESS.RESTING_HR_SHORT' | translate }} {{ w.restingHrDeviation > 0 ? '+' : ''
-          }}{{ w.restingHrDeviation | number: '1.0-0' }} bpm
-        }
-        <span class="rc-wellness-base">{{ 'WELLNESS.VS_BASELINE' | translate }}</span>
-      </span>
-      <p class="rc-advice">{{ w.noteKey | translate }}</p>
-    </div>
-  }
-
   <dl class="rc-stats">
     <div class="rc-stat">
       <dt>{{ 'DASHBOARD.LABEL_FITNESS' | translate }}</dt>

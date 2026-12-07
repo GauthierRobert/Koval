@@ -54,21 +54,11 @@
         <app-dashboard-card-skeleton class="dash-wide" variant="focus" />
       }
       @if (vm.form; as form) {
-        <app-dashboard-readiness-card
-          class="dash-narrow"
-          [form]="form"
-          [wellness]="vm.wellnessReadiness"
-        />
+        <app-dashboard-readiness-card class="dash-narrow" [form]="form" />
       } @else {
         <app-dashboard-card-skeleton class="dash-narrow" variant="readiness" />
       }
     </div>
-
-    @if (vm.wellness === undefined) {
-      <app-dashboard-card-skeleton variant="goal" />
-    } @else {
-      <app-dashboard-wellness-card [trend]="vm.wellness" [todayKey]="todayKey" />
-    }
 
     @if (vm.week; as week) {
       <app-dashboard-week-strip [view]="week" (openWorkout)="openDetail($event)" />

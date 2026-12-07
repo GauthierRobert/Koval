@@ -3,7 +3,6 @@ import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { FORM_ADVICE_KEYS, FORM_LABEL_KEYS, FormSnapshot } from '../dashboard-form.utils';
-import { WellnessReadiness } from '../dashboard-wellness-card/wellness.utils';
 
 /** Arc length of the 270° gauge (r = 50) and the TSB range it spans. */
 const GAUGE_ARC = 235.6;
@@ -21,8 +20,6 @@ const TSB_MAX = 25;
 })
 export class DashboardReadinessCardComponent {
   @Input({ required: true }) form!: FormSnapshot;
-  /** Wellness signal (HRV / resting HR vs 7-day baseline), shown when a recent reading exists. */
-  @Input() wellness: WellnessReadiness | null = null;
 
   readonly gaugeTrack = `${GAUGE_ARC} 314.16`;
 
