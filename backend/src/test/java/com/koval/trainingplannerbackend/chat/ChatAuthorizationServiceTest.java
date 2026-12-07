@@ -14,6 +14,8 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -35,6 +37,14 @@ class ChatAuthorizationServiceTest {
         service = new ChatAuthorizationService(mock(ChatRoomRepository.class), roomMembershipRepository,
                 clubMembershipRepository, mock(ClubAuthorizationService.class), athleteAccessService);
         when(clubMembershipRepository.findByUserId(anyString())).thenReturn(List.of());
+        // Same data as findByUserId: an ACTIVE membership of the user in one of the clubs.
+        when(clubMembershipRepository.existsByClubIdInAndUserIdAndStatus(anyList(), anyString(), any()))
+                .thenAnswer(inv -> {
+                    List<String> clubIds = inv.getArgument(0);
+                    ClubMemberStatus status = inv.getArgument(2);
+                    return clubMembershipRepository.findByUserId(inv.getArgument(1)).stream()
+                            .anyMatch(m -> m.getStatus() == status && clubIds.contains(m.getClubId()));
+                });
     }
 
     @Test

@@ -25,6 +25,8 @@ public interface ClubTrainingSessionRepository extends MongoRepository<ClubTrain
     List<ClubTrainingSession> findByResponsibleCoachIdAndLinkedTrainingIdIsNullAndScheduledAtBetween(
             String responsibleCoachId, LocalDateTime from, LocalDateTime to);
     List<ClubTrainingSession> findByRecurringTemplateIdAndScheduledAtAfter(String recurringTemplateId, LocalDateTime after);
+    /** Deletes, in one query, the sessions {@link #findByRecurringTemplateIdAndScheduledAtAfter} returns; the deleted count. */
+    long deleteByRecurringTemplateIdAndScheduledAtAfter(String recurringTemplateId, LocalDateTime after);
 
     /**
      * Non-cancelled sessions the user takes part in that carry a linked training, either the legacy

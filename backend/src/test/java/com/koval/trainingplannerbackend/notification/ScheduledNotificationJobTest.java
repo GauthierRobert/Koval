@@ -13,14 +13,18 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyMap;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -102,6 +106,26 @@ class ScheduledNotificationJobTest {
                 eq("workoutReminder"));
         verify(notificationService, never()).sendToUsers(eq(List.of("noZone")), anyString(), anyString(),
                 anyMap(), anyString());
+    }
+
+    @Test
+    void sendReminders_athletesWithTheSameCountShareOneSend() {
+        Instant now = Instant.parse("2026-12-07T06:00:00Z"); // 07:00 Brussels and Paris
+        when(workoutRepository.findByScheduledDateAndStatus(LocalDate.parse("2026-12-07"), ScheduleStatus.PENDING))
+                .thenReturn(List.of(workout("a", "2026-12-07"), workout("b", "2026-12-07"),
+                        workout("c", "2026-12-07"), workout("c", "2026-12-07")));
+        when(userRepository.findTimeZonesByIdIn(any())).thenReturn(List.of(
+                user("a", null), user("b", "Europe/Paris"), user("c", "Europe/Paris")));
+
+        job.sendDailyWorkoutReminders(now);
+
+        verify(notificationService).sendToUsers(argThat(ids -> ids.size() == 2 && ids.containsAll(List.of("a", "b"))),
+                eq("Workout Reminder"), eq("You have 1 workout scheduled for today. Let's go!"),
+                eq(Map.of("type", "WORKOUT_REMINDER")), eq("workoutReminder"));
+        verify(notificationService).sendToUsers(eq(List.of("c")), eq("Workout Reminder"),
+                eq("You have 2 workouts scheduled for today. Let's go!"),
+                eq(Map.of("type", "WORKOUT_REMINDER")), eq("workoutReminder"));
+        verify(notificationService, times(2)).sendToUsers(anyList(), anyString(), anyString(), anyMap(), anyString());
     }
 
     @Test

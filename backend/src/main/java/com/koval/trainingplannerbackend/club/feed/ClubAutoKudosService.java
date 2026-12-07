@@ -9,6 +9,10 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * Off-thread fan-out of Strava kudos when a club member completes a session
@@ -51,10 +55,13 @@ public class ClubAutoKudosService {
             return;
         }
 
+        Map<String, User> giversById = loadGivers(event, newCompletion);
         for (String kudosGiverId : event.getKudosGivenBy()) {
             if (kudosGiverId.equals(newCompletion.userId())) continue;
             try {
-                User giver = userService.findById(kudosGiverId).orElse(null);
+                User giver = giversById != null
+                        ? giversById.get(kudosGiverId)
+                        : userService.findById(kudosGiverId).orElse(null);
                 if (giver == null || giver.getStravaRefreshToken() == null) continue;
                 stravaApiClient.giveKudos(giver, newCompletion.stravaActivityId());
                 event.getKudosResults().add(new ClubFeedEvent.KudosResult(
@@ -69,5 +76,24 @@ public class ClubAutoKudosService {
             }
         }
         feedEventRepository.save(event);
+    }
+
+    /**
+     * Every giver in one query (full users: the Strava client may refresh and save their tokens).
+     * {@code null} when the batch read fails: the loop then falls back to one lookup per giver, so
+     * a failure is still recorded per giver as before.
+     */
+    private Map<String, User> loadGivers(ClubFeedEvent event, ClubFeedEvent.CompletionEntry newCompletion) {
+        List<String> giverIds = event.getKudosGivenBy().stream()
+                .filter(id -> !id.equals(newCompletion.userId()))
+                .distinct()
+                .toList();
+        try {
+            return userService.findAllById(giverIds).stream()
+                    .collect(Collectors.toMap(User::getId, Function.identity(), (a, b) -> a));
+        } catch (RuntimeException e) {
+            log.warn("Batch load of kudos givers failed, falling back to per-user lookups: {}", e.getMessage());
+            return null;
+        }
     }
 }

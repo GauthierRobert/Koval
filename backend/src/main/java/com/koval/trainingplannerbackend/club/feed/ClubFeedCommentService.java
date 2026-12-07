@@ -4,6 +4,8 @@ import com.koval.trainingplannerbackend.auth.User;
 import com.koval.trainingplannerbackend.auth.UserService;
 import com.koval.trainingplannerbackend.club.feed.dto.CommentUpdatePayload;
 import com.koval.trainingplannerbackend.club.membership.ClubAuthorizationService;
+import com.koval.trainingplannerbackend.club.membership.ClubMemberRole;
+import com.koval.trainingplannerbackend.club.membership.ClubMembership;
 import com.koval.trainingplannerbackend.notification.NotificationService;
 import org.springframework.stereotype.Service;
 
@@ -135,13 +137,14 @@ public class ClubFeedCommentService {
      * for moderation. Deleting a top-level comment cascades to its replies.
      */
     public void deleteComment(String userId, String clubId, String feedEventId, String commentId) {
-        authorizationService.requireActiveMember(userId, clubId);
+        ClubMembership membership = authorizationService.requireActiveMember(userId, clubId);
 
         ClubFeedEvent event = requireEvent(clubId, feedEventId);
         ClubFeedEvent.CommentEntry existing = findComment(event, commentId);
 
         boolean isAuthor = userId.equals(existing.userId());
-        boolean isAdmin = authorizationService.isAdminOrCoach(userId, clubId);
+        // Same as isAdminOrCoach on the (already ACTIVE) membership loaded above.
+        boolean isAdmin = membership.getRole() != ClubMemberRole.MEMBER;
         if (!isAuthor && !isAdmin) {
             throw new IllegalStateException("Only the author or an admin can delete this comment");
         }
