@@ -108,8 +108,11 @@ public class CoachBulkScheduleService {
             throw new ValidationException("Copying a week onto itself for the same athlete would duplicate it");
         }
 
-        accessService.requireAthleteAccess(callerId, request.sourceAthleteId());
-        targets.forEach(id -> accessService.requireAthleteAccess(callerId, id));
+        // Source first, then each target in order: the first one refused throws.
+        List<String> checked = new ArrayList<>(targets.size() + 1);
+        checked.add(request.sourceAthleteId());
+        checked.addAll(targets);
+        accessService.requireAthleteAccessAll(callerId, checked);
 
         List<ScheduledWorkout> source = scheduledWorkoutRepository
                 .findByAthleteIdAndScheduledDateBetween(request.sourceAthleteId(),
@@ -142,9 +145,9 @@ public class CoachBulkScheduleService {
         // Like a regular assignment: the athletes must be able to open the copied trainings.
         List<String> otherAthletes = targets.stream().filter(id -> !id.equals(callerId)).toList();
         if (!otherAthletes.isEmpty()) {
-            saved.stream().map(ScheduledWorkout::getTrainingId).distinct()
-                    .forEach(trainingId -> receivedTrainingService.createReceivedTrainings(trainingId,
-                            otherAthletes, callerId, ReceivedTrainingOrigin.COACH_GROUP, null, null));
+            receivedTrainingService.createReceivedTrainingsForAll(
+                    saved.stream().map(ScheduledWorkout::getTrainingId).distinct().toList(),
+                    otherAthletes, callerId, ReceivedTrainingOrigin.COACH_GROUP, null, null);
         }
         notifyAthletes(callerId, targets, "New week planned",
                 " planned your week of " + targetMonday, Map.of("type", "TRAINING_ASSIGNED",

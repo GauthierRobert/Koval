@@ -98,4 +98,18 @@ public interface UserRepository extends MongoRepository<User, String> {
     @Query("{ 'lastLogin': { $lt: ?0 }, 'fcmTokens.0': { $exists: true } }")
     @Update("{ '$set': { 'fcmTokens': [] } }")
     long clearFcmTokensOfStaleUsers(LocalDateTime lastLoginBefore);
+
+    /**
+     * {@link #findByIdIn}, projected to what a coach's athlete list shows
+     * ({@code coach.dto.AthleteResponse}). Never save these.
+     */
+    @Query(fields = "{ 'displayName': 1, 'alias': 1, 'profilePicture': 1, 'role': 1, 'ftp': 1, 'weightKg': 1,"
+            + " 'functionalThresholdPace': 1, 'criticalSwimSpeed': 1, 'pace5k': 1, 'pace10k': 1,"
+            + " 'paceHalfMarathon': 1, 'paceMarathon': 1, 'vo2maxPower': 1, 'vo2maxPace': 1,"
+            + " 'customZoneReferenceValues': 1 }")
+    List<User> findAthleteSummariesByIdIn(List<String> ids);
+
+    /** Users with one of these emails (exact match, like {@link #findByEmail}), id and email only. */
+    @Query(fields = "{ 'email': 1 }")
+    List<User> findIdsByEmailIn(Collection<String> emails);
 }

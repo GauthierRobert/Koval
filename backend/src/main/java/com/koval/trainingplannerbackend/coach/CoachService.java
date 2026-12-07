@@ -50,7 +50,6 @@ public class CoachService {
     private final UserRepository userRepository;
     private final ScheduledWorkoutRepository scheduledWorkoutRepository;
     private final GroupService groupService;
-    private final CoachGroupService coachGroupService;
     private final NotificationService notificationService;
     private final ReceivedTrainingService receivedTrainingService;
     private final ClubMembershipService clubMembershipService;
@@ -63,7 +62,6 @@ public class CoachService {
     public CoachService(UserRepository userRepository,
             ScheduledWorkoutRepository scheduledWorkoutRepository,
             GroupService groupService,
-            CoachGroupService coachGroupService,
             NotificationService notificationService,
             ReceivedTrainingService receivedTrainingService,
             ClubMembershipService clubMembershipService,
@@ -75,7 +73,6 @@ public class CoachService {
         this.userRepository = userRepository;
         this.scheduledWorkoutRepository = scheduledWorkoutRepository;
         this.groupService = groupService;
-        this.coachGroupService = coachGroupService;
         this.notificationService = notificationService;
         this.receivedTrainingService = receivedTrainingService;
         this.clubMembershipService = clubMembershipService;
@@ -263,6 +260,14 @@ public class CoachService {
     }
 
     /**
+     * The ids among {@code athleteIds} that the coach coaches (same rule as
+     * {@link #isCoachOfAthlete}), checked in a couple of queries instead of one round per athlete.
+     */
+    public Set<String> coachedAmong(String coachId, java.util.Collection<String> athleteIds) {
+        return athleteAccessService.coachedAmong(coachId, athleteIds);
+    }
+
+    /**
      * True only when the athlete joined one of the coach's personal groups (explicit consent via
      * an invite code) — club-derived coaching rights are not enough.
      */
@@ -279,8 +284,15 @@ public class CoachService {
      * (instead of one query per club).
      */
     public List<AthleteResponse> getAthletes(String coachId) {
-        List<User> groupAthletes = coachGroupService.getCoachAthletes(coachId);
+        // Groups loaded once: the group athletes (as CoachGroupService.getCoachAthletes lists them)
+        // and their group names both come from them. Users are projected to the listed fields.
         List<Group> coachGroups = groupService.getGroupsForCoach(coachId);
+        List<String> groupAthleteIdList = coachGroups.stream()
+                .flatMap(g -> g.getAthleteIds().stream())
+                .distinct()
+                .toList();
+        List<User> groupAthletes = groupAthleteIdList.isEmpty() ? List.of()
+                : userRepository.findAthleteSummariesByIdIn(groupAthleteIdList);
 
         List<MyClubRoleEntry> coachRoles = clubMembershipService.getMyClubRoles(coachId).stream()
                 .filter(r -> r.role() == ClubMemberRole.COACH
@@ -313,7 +325,8 @@ public class CoachService {
         Set<String> groupAthleteIds = groupAthletes.stream().map(User::getId).collect(Collectors.toSet());
         Set<String> clubOnlyIds = new HashSet<>(userClubNames.keySet());
         clubOnlyIds.removeAll(groupAthleteIds);
-        List<User> clubOnlyUsers = clubOnlyIds.isEmpty() ? List.of() : userRepository.findByIdIn(new ArrayList<>(clubOnlyIds));
+        List<User> clubOnlyUsers = clubOnlyIds.isEmpty() ? List.of()
+                : userRepository.findAthleteSummariesByIdIn(new ArrayList<>(clubOnlyIds));
 
         return Stream.concat(
                 groupAthletes.stream().map(athlete -> AthleteResponse.from(athlete,

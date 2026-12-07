@@ -1,16 +1,23 @@
 package com.koval.trainingplannerbackend.coach;
 
 import com.koval.trainingplannerbackend.auth.SecurityUtils;
-import com.koval.trainingplannerbackend.club.dto.MyClubRoleEntry;
+import com.koval.trainingplannerbackend.club.Club;
 import com.koval.trainingplannerbackend.club.membership.ClubMemberRole;
 import com.koval.trainingplannerbackend.club.membership.ClubMemberStatus;
+import com.koval.trainingplannerbackend.club.membership.ClubMembership;
 import com.koval.trainingplannerbackend.club.membership.ClubMembershipRepository;
-import com.koval.trainingplannerbackend.club.membership.ClubMembershipService;
 import com.koval.trainingplannerbackend.config.exceptions.ForbiddenOperationException;
-import com.koval.trainingplannerbackend.training.group.GroupService;
+import com.koval.trainingplannerbackend.training.group.Group;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Service;
 
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 
 /**
  * Single source of truth for "may this user act on that athlete's data?".
@@ -22,15 +29,15 @@ import java.util.List;
 @Service
 public class AthleteAccessService {
 
-    private final GroupService groupService;
-    private final ClubMembershipService clubMembershipService;
+    private static final Set<ClubMemberRole> MANAGING_ROLES =
+            Set.of(ClubMemberRole.COACH, ClubMemberRole.ADMIN, ClubMemberRole.OWNER);
+
+    private final MongoTemplate mongoTemplate;
     private final ClubMembershipRepository clubMembershipRepository;
 
-    public AthleteAccessService(GroupService groupService,
-                                ClubMembershipService clubMembershipService,
+    public AthleteAccessService(MongoTemplate mongoTemplate,
                                 ClubMembershipRepository clubMembershipRepository) {
-        this.groupService = groupService;
-        this.clubMembershipService = clubMembershipService;
+        this.mongoTemplate = mongoTemplate;
         this.clubMembershipRepository = clubMembershipRepository;
     }
 
@@ -39,7 +46,12 @@ public class AthleteAccessService {
      * one of the coach's invite codes). Club-derived coaching rights do not count.
      */
     public boolean isDirectCoachOfAthlete(String coachId, String athleteId) {
-        return groupService.getAthleteIdsForCoach(coachId).contains(athleteId);
+        if (athleteId == null) {
+            // {athleteIds: null} would also match groups without the field: no group lists null.
+            return directlyCoachedAmong(coachId, null).contains(null);
+        }
+        return mongoTemplate.exists(new Query(Criteria.where("coachId").is(coachId)
+                .and("athleteIds").is(athleteId)), Group.class);
     }
 
     /**
@@ -50,17 +62,71 @@ public class AthleteAccessService {
         if (isDirectCoachOfAthlete(coachId, athleteId)) {
             return true;
         }
-        List<String> managedClubIds = clubMembershipService.getMyClubRoles(coachId).stream()
-                .filter(r -> r.role() == ClubMemberRole.COACH
-                        || r.role() == ClubMemberRole.ADMIN
-                        || r.role() == ClubMemberRole.OWNER)
-                .map(MyClubRoleEntry::clubId)
-                .toList();
+        List<String> managedClubIds = managedClubIds(coachId);
         if (managedClubIds.isEmpty()) {
             return false;
         }
         return clubMembershipRepository.existsByClubIdInAndUserIdAndStatus(
                 managedClubIds, athleteId, ClubMemberStatus.ACTIVE);
+    }
+
+    /**
+     * The ids among {@code athleteIds} that {@code coachId} coaches, by the same rule as
+     * {@link #isCoachOfAthlete} (one query per rule instead of one round per athlete).
+     */
+    public Set<String> coachedAmong(String coachId, Collection<String> athleteIds) {
+        Set<String> wanted = new HashSet<>(athleteIds);
+        wanted.remove(null);
+        Set<String> coached = new HashSet<>();
+        if (wanted.isEmpty()) return coached;
+        coached.addAll(directlyCoachedAmong(coachId, wanted));
+        wanted.removeAll(coached);
+        if (wanted.isEmpty()) return coached;
+        List<String> managedClubIds = managedClubIds(coachId);
+        if (managedClubIds.isEmpty()) return coached;
+        Query members = new Query(Criteria.where("clubId").in(managedClubIds)
+                .and("userId").in(wanted)
+                .and("status").is(ClubMemberStatus.ACTIVE));
+        members.fields().include("userId");
+        mongoTemplate.find(members, ClubMembership.class).forEach(m -> coached.add(m.getUserId()));
+        return coached;
+    }
+
+    /**
+     * Athletes of the coach's personal groups, restricted to {@code among} when it is not null.
+     */
+    private Set<String> directlyCoachedAmong(String coachId, Set<String> among) {
+        Criteria criteria = Criteria.where("coachId").is(coachId);
+        if (among != null) criteria = criteria.and("athleteIds").in(among);
+        Query query = new Query(criteria);
+        query.fields().include("athleteIds");
+        Set<String> found = new HashSet<>();
+        for (Group group : mongoTemplate.find(query, Group.class)) {
+            for (String id : group.getAthleteIds()) {
+                if (among == null || among.contains(id)) found.add(id);
+            }
+        }
+        return found;
+    }
+
+    /**
+     * Clubs (that still exist) where the coach is an ACTIVE COACH/ADMIN/OWNER member: the same
+     * clubs {@code ClubMembershipService.getMyClubRoles} lists with such a role, ids only.
+     */
+    private List<String> managedClubIds(String coachId) {
+        List<String> candidates = clubMembershipRepository.findByUserId(coachId).stream()
+                .filter(m -> m.getStatus() == ClubMemberStatus.ACTIVE)
+                .filter(m -> MANAGING_ROLES.contains(m.getRole()))
+                .map(ClubMembership::getClubId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        if (candidates.isEmpty()) return List.of();
+        Query clubs = new Query(Criteria.where("_id").in(candidates));
+        clubs.fields().include("_id");
+        Set<String> existing = new HashSet<>();
+        mongoTemplate.find(clubs, Club.class).forEach(c -> existing.add(c.getId()));
+        return candidates.stream().filter(existing::contains).toList();
     }
 
     /**

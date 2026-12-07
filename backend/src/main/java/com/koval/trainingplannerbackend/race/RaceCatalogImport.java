@@ -21,8 +21,13 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.text.Normalizer;
 import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.regex.Pattern;
@@ -83,14 +88,16 @@ public class RaceCatalogImport implements StartupTask {
             return true; // retrying the same file cannot succeed
         }
         int imported = 0, merged = 0, skipped = 0;
+        Set<String> communityKeys = communityRaceKeys();
+        Map<List<String>, RaceGeocoder.Coordinates> geocoded = new HashMap<>();
         for (RaceCatalogEntry entry : entries) {
             if (!isValid(entry)) {
                 skipped++;
                 continue;
             }
-            if (mergeIntoCommunityRace(entry)) merged++;
+            if (mergeIntoCommunityRace(entry, communityKeys, geocoded)) merged++;
             else {
-                upsert(entry);
+                upsert(entry, geocoded);
                 imported++;
             }
         }
@@ -121,10 +128,47 @@ public class RaceCatalogImport implements StartupTask {
     }
 
     /**
+     * {@link #matchKey} of every community race (not from this catalog), loaded once so entries
+     * with no possible match skip the case-insensitive regex query (a collection scan each).
+     */
+    private Set<String> communityRaceKeys() {
+        Query query = new Query(Criteria.where("catalogKey").is(null));
+        query.fields().include("title", "sport");
+        Set<String> keys = new HashSet<>();
+        for (Race race : mongoTemplate.find(query, Race.class)) {
+            if (race.getTitle() == null || race.getSport() == null) continue;
+            keys.add(matchKey(withoutFinalNewline(race.getTitle()), withoutFinalNewline(race.getSport())));
+        }
+        return keys;
+    }
+
+    /** The regex's {@code $} also matches before one final newline. */
+    private static String withoutFinalNewline(String value) {
+        return value.endsWith("\n") ? value.substring(0, value.length() - 1) : value;
+    }
+
+    /**
+     * Case-folded (title, sport): equal for every pair the case-insensitive anchored regex of
+     * {@link #mergeIntoCommunityRace} can match (and possibly a few more). Only a pre-filter: a
+     * candidate still goes through that exact query.
+     */
+    static String matchKey(String title, String sport) {
+        return fold(title) + '\u0000' + fold(sport);
+    }
+
+    private static String fold(String value) {
+        StringBuilder out = new StringBuilder(value.length());
+        value.codePoints().forEach(cp -> out.appendCodePoint(Character.toLowerCase(Character.toUpperCase(cp))));
+        return out.toString();
+    }
+
+    /**
      * A race a user created with the same title and sport (not from this catalog): fill only its
      * missing fields. Returns false when there is none.
      */
-    private boolean mergeIntoCommunityRace(RaceCatalogEntry e) {
+    private boolean mergeIntoCommunityRace(RaceCatalogEntry e, Set<String> communityKeys,
+                                           Map<List<String>, RaceGeocoder.Coordinates> geocoded) {
+        if (!communityKeys.contains(matchKey(e.title().trim(), e.sport()))) return false;
         Query query = new Query(Criteria.where("catalogKey").is(null)
                 .and("title").regex("^" + Pattern.quote(e.title().trim()) + "$", "i")
                 .and("sport").regex("^" + Pattern.quote(e.sport()) + "$", "i"));
@@ -133,7 +177,7 @@ public class RaceCatalogImport implements StartupTask {
         if (existing == null) return false;
         Update update = new Update();
         if (existing.getLatitude() == null) {
-            coordinates(e).ifPresent(c -> update.set("latitude", c.latitude()).set("longitude", c.longitude()));
+            coordinates(e, geocoded).ifPresent(c -> update.set("latitude", c.latitude()).set("longitude", c.longitude()));
         }
         setIfMissing(update, existing.getWebsite(), "website", e.website());
         setIfMissing(update, existing.getLocation(), "location", e.location());
@@ -157,7 +201,7 @@ public class RaceCatalogImport implements StartupTask {
         if (missing && value != null) update.set(field, value);
     }
 
-    private void upsert(RaceCatalogEntry e) {
+    private void upsert(RaceCatalogEntry e, Map<List<String>, RaceGeocoder.Coordinates> geocoded) {
         Update update = new Update()
                 .set("title", e.title().trim())
                 .set("sport", e.sport().toUpperCase(Locale.ROOT))
@@ -173,7 +217,7 @@ public class RaceCatalogImport implements StartupTask {
                 .set("description", description(e))
                 .set("website", e.website())
                 .set("scheduledDate", e.scheduledDate());
-        coordinates(e).ifPresent(c -> update.set("latitude", c.latitude()).set("longitude", c.longitude()));
+        coordinates(e, geocoded).ifPresent(c -> update.set("latitude", c.latitude()).set("longitude", c.longitude()));
         update
                 // Editorial flag: only a date confirmed by the organiser counts as verified.
                 .set("verified", Boolean.TRUE.equals(e.dateConfirmed()))
@@ -182,12 +226,20 @@ public class RaceCatalogImport implements StartupTask {
                 update.set("catalogKey", catalogKey(e)), Race.class);
     }
 
-    /** The entry's own coordinates, else its town geocoded (paced, to stay polite to the API). */
-    private java.util.Optional<RaceGeocoder.Coordinates> coordinates(RaceCatalogEntry e) {
+    /**
+     * The entry's own coordinates, else its town geocoded (paced, to stay polite to the API). A
+     * town already found in this run is reused without a call or a pause.
+     */
+    private java.util.Optional<RaceGeocoder.Coordinates> coordinates(RaceCatalogEntry e,
+                                                                    Map<List<String>, RaceGeocoder.Coordinates> geocoded) {
         if (e.latitude() != null && e.longitude() != null) {
             return java.util.Optional.of(new RaceGeocoder.Coordinates(e.latitude(), e.longitude()));
         }
+        List<String> town = Arrays.asList(e.location(), e.country());
+        RaceGeocoder.Coordinates known = geocoded.get(town);
+        if (known != null) return java.util.Optional.of(known);
         java.util.Optional<RaceGeocoder.Coordinates> found = geocoder.geocode(e.location(), e.country());
+        found.ifPresent(c -> geocoded.put(town, c));
         try {
             Thread.sleep(GEOCODE_PAUSE_MS);
         } catch (InterruptedException ex) {

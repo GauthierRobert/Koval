@@ -1,6 +1,9 @@
 package com.koval.trainingplannerbackend.race;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
+import com.github.benmanes.caffeine.cache.Expiry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -26,8 +29,24 @@ public class RaceGeocoder {
     private static final Logger log = LoggerFactory.getLogger(RaceGeocoder.class);
     private static final String ENDPOINT = "https://geocoding-api.open-meteo.com/v1/search";
 
+    /** How long a found place is remembered; places do not move. */
+    private static final Duration FOUND_TTL = Duration.ofHours(24);
+    /** How long a place with no match is remembered (short: the catalog text may be fixed). */
+    private static final Duration NOT_FOUND_TTL = Duration.ofMinutes(10);
+
     private final RestTemplate restTemplate;
     private final boolean enabled;
+    /**
+     * Answers by (place as queried, country as compared): the same towns come back on every race
+     * save and catalog import. Request failures are not remembered.
+     */
+    private final Cache<LookupKey, Optional<Coordinates>> memo = Caffeine.newBuilder()
+            .maximumSize(2_000)
+            .expireAfter(Expiry.creating((LookupKey key, Optional<Coordinates> value) ->
+                    value.isPresent() ? FOUND_TTL : NOT_FOUND_TTL))
+            .build();
+
+    private record LookupKey(String place, String country) {}
 
     public RaceGeocoder(@Value("${race.geocoding.enabled:true}") boolean enabled) {
         var factory = new SimpleClientHttpRequestFactory();
@@ -60,6 +79,18 @@ public class RaceGeocoder {
         // names, not addresses.
         String place = location.split("[,(/]")[0].trim();
         if (place.isEmpty()) return Optional.empty();
+        // The country only filters the results, compared trimmed and lower-cased (blank = none).
+        String countryKey = country == null || country.isBlank() ? "" : country.trim().toLowerCase(Locale.ROOT);
+        LookupKey key = new LookupKey(place, countryKey);
+        Optional<Coordinates> known = memo.getIfPresent(key);
+        if (known != null) return known;
+        Optional<Coordinates> answer = lookup(place, country);
+        if (answer != null) memo.put(key, answer);
+        return answer == null ? Optional.empty() : answer;
+    }
+
+    /** The API's answer, or {@code null} when the request failed (not remembered). */
+    private Optional<Coordinates> lookup(String place, String country) {
         String url = UriComponentsBuilder.fromUriString(ENDPOINT)
                 .queryParam("name", place)
                 .queryParam("count", 10)
@@ -77,7 +108,7 @@ public class RaceGeocoder {
                     .map(r -> new Coordinates(r.latitude, r.longitude));
         } catch (RestClientException e) {
             log.debug("Geocoding failed for '{}' ({}): {}", place, country, e.getMessage());
-            return Optional.empty();
+            return null;
         }
     }
 

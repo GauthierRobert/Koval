@@ -42,7 +42,6 @@ class TrainingAssignmentAccessTest {
     @Mock private UserRepository userRepository;
     @Mock private ScheduledWorkoutRepository scheduledWorkoutRepository;
     @Mock private GroupService groupService;
-    @Mock private CoachGroupService coachGroupService;
     @Mock private NotificationService notificationService;
     @Mock private ReceivedTrainingService receivedTrainingService;
     @Mock private ClubMembershipService clubMembershipService;
@@ -64,7 +63,7 @@ class TrainingAssignmentAccessTest {
     @BeforeEach
     void setUp() {
         coachService = new CoachService(userRepository, scheduledWorkoutRepository, groupService,
-                coachGroupService, notificationService, receivedTrainingService, clubMembershipService,
+                notificationService, receivedTrainingService, clubMembershipService,
                 clubMembershipRepository, clubRepository, eventPublisher, athleteAccessService,
                 trainingAccessService);
         scheduleService = new ScheduleService(scheduledWorkoutRepository, trainingRepository,
