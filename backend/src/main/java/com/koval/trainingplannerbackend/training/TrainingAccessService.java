@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Objects;
 
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -117,7 +118,7 @@ public class TrainingAccessService {
         if (coachOfCreator.computeIfAbsent(training.getCreatedBy(),
                 creator -> athleteAccessService.isCoachOfAthlete(userId, creator))) return true;
         if (training.getClubIds() != null && training.getClubIds().stream().anyMatch(cid ->
-                activeInClub.computeIfAbsent(cid, id -> isActiveClubMember(userId, id)))) return true;
+                activeInClub.computeIfAbsent(cid, id -> isActiveMemberOfAnyClub(userId, Collections.singletonList(id))))) return true;
         return receivedTrainingService.hasReceived(userId, training.getId());
     }
 
@@ -140,12 +141,5 @@ public class TrainingAccessService {
         List<String> ids = clubIds.stream().filter(Objects::nonNull).toList();
         return !ids.isEmpty()
                 && membershipRepository.existsByClubIdInAndUserIdAndStatus(ids, userId, ClubMemberStatus.ACTIVE);
-    }
-
-    private boolean isActiveClubMember(String userId, String clubId) {
-        if (clubId == null) return false;
-        return membershipRepository.findByClubIdAndUserId(clubId, userId)
-                .map(m -> m.getStatus() == ClubMemberStatus.ACTIVE)
-                .orElse(false);
     }
 }

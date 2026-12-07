@@ -1,7 +1,6 @@
 package com.koval.trainingplannerbackend.training;
 
 import com.koval.trainingplannerbackend.club.membership.ClubMemberStatus;
-import com.koval.trainingplannerbackend.club.membership.ClubMembership;
 import com.koval.trainingplannerbackend.club.membership.ClubMembershipRepository;
 import com.koval.trainingplannerbackend.coach.AthleteAccessService;
 import com.koval.trainingplannerbackend.training.model.CyclingTraining;
@@ -17,7 +16,6 @@ import org.mockito.quality.Strictness;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -60,10 +58,8 @@ class TrainingAccessServiceCanReadAllTest {
         Training received = training("recv", "stranger");
         Training hidden = training("hidden", "stranger", "club-2");
         when(athleteAccessService.isCoachOfAthlete("me", "athlete")).thenReturn(true);
-        ClubMembership active = new ClubMembership();
-        active.setStatus(ClubMemberStatus.ACTIVE);
-        when(membershipRepository.findByClubIdAndUserId("club-1", "me")).thenReturn(Optional.of(active));
-        when(membershipRepository.findByClubIdAndUserId("club-2", "me")).thenReturn(Optional.empty());
+        when(membershipRepository.existsByClubIdInAndUserIdAndStatus(List.of("club-1"), "me", ClubMemberStatus.ACTIVE))
+                .thenReturn(true);
         when(receivedTrainingService.hasReceived("me", "recv")).thenReturn(true);
 
         List<Training> all = List.of(own, coached1, coached2, club, received, hidden);
