@@ -170,3 +170,11 @@
     gap: var(--space-sm);
   }
 }
+
+.device-diagnostic {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  margin-top: var(--space-sm);
+}

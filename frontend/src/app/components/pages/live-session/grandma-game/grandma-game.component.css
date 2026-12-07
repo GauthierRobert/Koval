@@ -104,13 +104,14 @@
   pointer-events: none;
   visibility: hidden;
   will-change: transform;
-  z-index: 1;
+  /* Above the HUD cards (same layer, later in the DOM): her words must stay readable. */
+  z-index: 2;
 }
 
 .speech-bubble::after {
   content: '';
   position: absolute;
-  left: 50%;
+  left: var(--tail-x, 50%);
   bottom: -6px;
   transform: translateX(-50%);
   border: 6px solid transparent;

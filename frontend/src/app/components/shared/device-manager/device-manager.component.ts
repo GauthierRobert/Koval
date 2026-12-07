@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
-import { combineLatest } from 'rxjs';
+import { BehaviorSubject, combineLatest } from 'rxjs';
 import { BluetoothService } from '../../../services/bluetooth.service';
 import {
   ConnectionStatus,
@@ -79,6 +79,22 @@ export class DeviceManagerComponent {
     erg: this.bluetoothService.ergState$,
     simulating: this.bluetoothService.simulating$,
   });
+
+  private readonly diagnosticCopied = new BehaviorSubject(false);
+  readonly diagnosticCopied$ = this.diagnosticCopied.asObservable();
+
+  /** Copies the Bluetooth trace so the user can send it when a device misbehaves. */
+  copyDiagnostics(): void {
+    const report = this.bluetoothService.diagnosticsReport();
+    console.info(report);
+    navigator.clipboard
+      ?.writeText(report)
+      .then(() => {
+        this.diagnosticCopied.next(true);
+        setTimeout(() => this.diagnosticCopied.next(false), 2500);
+      })
+      .catch(() => undefined);
+  }
 
   statusKey(state: DeviceConnectionState): string {
     return 'DEVICE_MANAGER.STATUS_' + state.status.toUpperCase();

@@ -21,6 +21,7 @@ import {
   parseIndoorBikeData,
 } from './bluetooth-parsers.util';
 import { SensorConnection, SensorProfile, SensorProtocol } from './bluetooth-connection';
+import { BluetoothDiagnostics, describeError, toHex } from './bluetooth-diagnostics';
 import { ErgDriver, TrainerController } from './erg-driver';
 import { FTMS, FtmsController, parseCapabilities, parseMachineStatus } from './ftms-control.util';
 import { LiveMetrics, SensorFusion } from './sensor-fusion.util';
@@ -128,6 +129,7 @@ export class BluetoothService {
   readonly unsupportedKey = unsupportedBluetoothKey();
 
   private readonly fusion = new SensorFusion();
+  private readonly diagnostics = new BluetoothDiagnostics();
   private readonly metricsSubject = new BehaviorSubject<LiveMetrics>(
     this.fusion.snapshot(Date.now()),
   );
@@ -167,6 +169,21 @@ export class BluetoothService {
     ) as Record<DeviceRole, SensorConnection>;
 
     inject(DestroyRef).onDestroy(() => this.disconnectAll());
+  }
+
+  /** Copyable trace of pairing, protocols and raw packets, for "connected but no data" reports. */
+  diagnosticsReport(): string {
+    const m = this.currentMetrics;
+    const devices = this.devicesSubject.value;
+    const states = DEVICE_ROLES.map((r) => `${r}=${devices[r].status}`).join(' ');
+    const erg = this.currentErgState;
+    return [
+      this.diagnostics.report(),
+      `devices: ${states}`,
+      `simulating: ${this.isSimulating}`,
+      `erg: ${JSON.stringify(erg)}`,
+      `metrics: power=${m.power} cadence=${m.cadence} speed=${m.speed} hr=${m.heartRate ?? '-'}`,
+    ].join('\n');
   }
 
   get currentMetrics(): LiveMetrics {
@@ -309,19 +326,24 @@ export class BluetoothService {
   }
 
   private createConnection(role: DeviceRole): SensorConnection {
-    return new SensorConnection(role, PROFILES[role], {
-      onReading: (reading) => this.ingest(role, reading),
-      onState: (state) => this.setDeviceState(state),
-      onDisconnected: () => {
-        this.fusion.clear(role);
-        if (role === 'trainer') this.erg.detach();
-        this.publish();
+    return new SensorConnection(
+      role,
+      PROFILES[role],
+      {
+        onReading: (reading) => this.ingest(role, reading),
+        onState: (state) => this.setDeviceState(state),
+        onDisconnected: () => {
+          this.fusion.clear(role);
+          if (role === 'trainer') this.erg.detach();
+          this.publish();
+        },
+        onConnected:
+          role === 'trainer'
+            ? (server, protocol) => this.setupTrainerControl(server, protocol)
+            : undefined,
       },
-      onConnected:
-        role === 'trainer'
-          ? (server, protocol) => this.setupTrainerControl(server, protocol)
-          : undefined,
-    });
+      this.diagnostics,
+    );
   }
 
   private ingest(source: DeviceRole, reading: SensorReading): void {
@@ -364,17 +386,22 @@ export class BluetoothService {
     protocol: SensorProtocol,
   ): Promise<void> {
     this.erg.detach();
+    const trace = (message: string) => this.diagnostics.log('trainer', message);
     if (protocol.id === 'tacx-fec') {
       const service = await server.getPrimaryService(TACX_FEC.service);
       this.erg.attach(new FecController(await service.getCharacteristic(TACX_FEC.tx)));
+      trace('control: Tacx FE-C attached');
       return;
     }
 
     const service = await server.getPrimaryService(FTMS.service);
     const readOptional = async (uuid: number) => {
       try {
-        return await (await service.getCharacteristic(uuid)).readValue();
-      } catch {
+        const value = await (await service.getCharacteristic(uuid)).readValue();
+        trace(`read 0x${uuid.toString(16)}: ${toHex(value)}`);
+        return value;
+      } catch (err) {
+        trace(`read 0x${uuid.toString(16)} failed: ${describeError(err)}`);
         return null;
       }
     };
@@ -382,6 +409,7 @@ export class BluetoothService {
       await readOptional(FTMS.feature),
       await readOptional(FTMS.supportedPowerRange),
     );
+    trace(`capabilities: ${JSON.stringify(capabilities)}`);
     if (!capabilities.controllable) {
       this.erg.attach(readOnlyTrainer(capabilities));
       return;
@@ -393,6 +421,7 @@ export class BluetoothService {
     await controller.init();
     await this.watchMachineStatus(service);
     this.erg.attach(controller);
+    trace('control: FTMS control point ready');
   }
 
   /** Optional characteristic: tells us when another app takes control of the trainer. */

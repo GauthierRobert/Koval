@@ -98,6 +98,18 @@
 
   <p class="modal-hint device-hint">{{ 'DEVICE_MANAGER.FOOTER_BLUETOOTH_HINT' | translate }}</p>
 
+  <div class="device-diagnostic">
+    <span class="modal-hint">{{ 'DEVICE_MANAGER.DIAGNOSTIC_HINT' | translate }}</span>
+    <button type="button" class="btn-ghost-neutral" (click)="copyDiagnostics()">
+      {{
+        ((diagnosticCopied$ | async)
+          ? 'DEVICE_MANAGER.DIAGNOSTIC_COPIED'
+          : 'DEVICE_MANAGER.BTN_COPY_DIAGNOSTIC'
+        ) | translate
+      }}
+    </button>
+  </div>
+
   <div modal-footer>
     <button type="button" class="btn-primary" (click)="modal.dismiss()">
       {{ 'COMMON.DONE' | translate }}
