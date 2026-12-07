@@ -5,6 +5,7 @@ import com.koval.trainingplannerbackend.auth.UserRepository;
 import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
 import com.koval.trainingplannerbackend.integration.activity.ActivityImporter;
 import com.koval.trainingplannerbackend.integration.activity.ActivityProvider;
+import com.koval.trainingplannerbackend.integration.activity.ImportedActivityLookup;
 import com.koval.trainingplannerbackend.integration.activity.SyncResult;
 import com.koval.trainingplannerbackend.training.history.CompletedSession;
 import com.koval.trainingplannerbackend.training.history.CompletedSessionRepository;
@@ -19,9 +20,9 @@ import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 /**
  * Imports COROS activities into CompletedSession storage, from the manual history backfill and
@@ -42,19 +43,22 @@ public class CorosActivitySyncService {
     private final SessionService sessionService;
     private final ActivityImporter importer;
     private final UserRepository userRepository;
+    private final ImportedActivityLookup importedActivityLookup;
 
     public CorosActivitySyncService(CorosOAuthService oauthService,
                                     CorosApiClient apiClient,
                                     CompletedSessionRepository sessionRepository,
                                     SessionService sessionService,
                                     ActivityImporter importer,
-                                    UserRepository userRepository) {
+                                    UserRepository userRepository,
+                                    ImportedActivityLookup importedActivityLookup) {
         this.oauthService = oauthService;
         this.apiClient = apiClient;
         this.sessionRepository = sessionRepository;
         this.sessionService = sessionService;
         this.importer = importer;
         this.userRepository = userRepository;
+        this.importedActivityLookup = importedActivityLookup;
     }
 
     /** Imports the last 30 days (one COROS request window). Idempotent. */
@@ -73,9 +77,8 @@ public class CorosActivitySyncService {
         LocalDate start = end.minusDays(CorosApiClient.MAX_RANGE_DAYS - 1L);
         List<Map<String, Object>> records = apiClient.listActivities(token, user.getCorosOpenId(), start, end);
 
-        Set<String> existing = sessionRepository.findCorosActivityIdsByUserId(userId).stream()
-                .map(CompletedSession::getCorosActivityId)
-                .collect(Collectors.toSet());
+        Set<String> existing = importedActivityLookup.find(userId, ActivityProvider.COROS,
+                records.stream().map(CorosActivitySyncService::labelId).filter(Objects::nonNull).toList()).mine();
 
         int imported = 0;
         int duplicates = 0;

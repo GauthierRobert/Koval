@@ -91,7 +91,7 @@ class GarminActivitySyncServiceTest {
         service.importActivityFile(user, Map.of("activityId", 11, "fileType", "FIT", "callbackURL", CALLBACK));
 
         verify(fitFileStore).store(existing, FIT);
-        verify(fitFileService).recomputeMetricsAfterFitChange(existing);
+        verify(fitFileService).recomputeMetricsAfterFitChange(existing, FIT);
         verify(sessionService, never()).saveSession(any(), anyString(), anyBoolean());
     }
 
@@ -112,7 +112,8 @@ class GarminActivitySyncServiceTest {
         CompletedSession winner = new CompletedSession();
         winner.setUserId("u1");
         when(apiClient.downloadActivityFile("at", CALLBACK)).thenReturn(Optional.of(FIT));
-        when(sessionRepository.findByGarminActivityId("11")).thenReturn(Optional.empty(), Optional.of(winner));
+        when(sessionRepository.findByGarminActivityId("11"))
+                .thenReturn(Optional.empty(), Optional.empty(), Optional.of(winner));
         when(sessionService.saveSession(any(), eq("u1"), eq(true))).thenThrow(new DuplicateKeyException("dup"));
 
         service.importActivityFile(user, Map.of("activityId", 11, "fileType", "FIT", "callbackURL", CALLBACK));
@@ -129,6 +130,20 @@ class GarminActivitySyncServiceTest {
 
         service.importActivityFile(user, Map.of("activityId", 11, "fileType", "FIT", "callbackURL", CALLBACK));
 
+        verify(fitFileStore, never()).store(any(), any());
+        verify(apiClient, never()).downloadActivityFile(anyString(), anyString());
+    }
+
+    @Test
+    void file_forSessionThatAlreadyHasFit_isNotDownloaded() {
+        CompletedSession existing = new CompletedSession();
+        existing.setUserId("u1");
+        existing.setFitFileId("abc");
+        when(sessionRepository.findByGarminActivityId("11")).thenReturn(Optional.of(existing));
+
+        service.importActivityFile(user, Map.of("activityId", 11, "fileType", "FIT", "callbackURL", CALLBACK));
+
+        verify(apiClient, never()).downloadActivityFile(anyString(), anyString());
         verify(fitFileStore, never()).store(any(), any());
     }
 

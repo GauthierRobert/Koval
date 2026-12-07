@@ -59,16 +59,31 @@ public class CrossProviderDeduplicationService {
      * Returns empty when there is no duplicate.
      */
     public Optional<CompletedSession> mergeIfDuplicate(String userId, CompletedSession candidate, ActivityProvider source) {
+        return findMergeTarget(userId, candidate, source).map(existing -> mergeInto(userId, existing, candidate, source));
+    }
+
+    /**
+     * The session {@link #mergeIfDuplicate} would merge {@code candidate} into, without merging:
+     * lets a caller skip work the merge makes useless before calling {@link #mergeInto}.
+     */
+    public Optional<CompletedSession> findMergeTarget(String userId, CompletedSession candidate, ActivityProvider source) {
+        if (source.idOf(candidate) == null) return Optional.empty();
+        return findDuplicate(userId, candidate, source);
+    }
+
+    /**
+     * Attaches {@code source}'s activity id of {@code candidate} to {@code existing} (a target from
+     * {@link #findMergeTarget}), fills in its missing metrics, saves and returns it.
+     */
+    public CompletedSession mergeInto(String userId, CompletedSession existing, CompletedSession candidate,
+                                      ActivityProvider source) {
         String activityId = source.idOf(candidate);
-        if (activityId == null) return Optional.empty();
-        return findDuplicate(userId, candidate, source).map(existing -> {
-            source.setId(existing, activityId);
-            enrichMissing(existing, candidate);
-            CompletedSession saved = sessionRepository.save(existing);
-            log.info("Merged {} activity {} into existing session {} for user {}",
-                    source, activityId, saved.getId(), userId);
-            return saved;
-        });
+        source.setId(existing, activityId);
+        enrichMissing(existing, candidate);
+        CompletedSession saved = sessionRepository.save(existing);
+        log.info("Merged {} activity {} into existing session {} for user {}",
+                source, activityId, saved.getId(), userId);
+        return saved;
     }
 
     static boolean isSameActivity(CompletedSession existing, CompletedSession candidate, ActivityProvider source) {

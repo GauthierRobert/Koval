@@ -5,6 +5,7 @@ import com.koval.trainingplannerbackend.auth.UserRepository;
 import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
 import com.koval.trainingplannerbackend.integration.activity.ActivityImporter;
 import com.koval.trainingplannerbackend.integration.activity.ActivityProvider;
+import com.koval.trainingplannerbackend.integration.activity.ImportedActivityLookup;
 import com.koval.trainingplannerbackend.integration.activity.SyncResult;
 import com.koval.trainingplannerbackend.training.history.CompletedSession;
 import com.koval.trainingplannerbackend.training.history.CompletedSessionRepository;
@@ -19,7 +20,6 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * Imports completed Suunto workouts into CompletedSession storage. Summaries come from the
@@ -43,19 +43,22 @@ public class SuuntoActivitySyncService {
     private final SessionService sessionService;
     private final ActivityImporter importer;
     private final UserRepository userRepository;
+    private final ImportedActivityLookup importedActivityLookup;
 
     public SuuntoActivitySyncService(SuuntoOAuthService oauthService,
                                      SuuntoApiClient apiClient,
                                      CompletedSessionRepository sessionRepository,
                                      SessionService sessionService,
                                      ActivityImporter importer,
-                                     UserRepository userRepository) {
+                                     UserRepository userRepository,
+                                     ImportedActivityLookup importedActivityLookup) {
         this.oauthService = oauthService;
         this.apiClient = apiClient;
         this.sessionRepository = sessionRepository;
         this.sessionService = sessionService;
         this.importer = importer;
         this.userRepository = userRepository;
+        this.importedActivityLookup = importedActivityLookup;
     }
 
     /**
@@ -79,7 +82,8 @@ public class SuuntoActivitySyncService {
 
         List<Map<String, Object>> workouts = apiClient.listWorkouts(accessToken, sinceMillis);
 
-        Set<String> existingIds = existingSuuntoIds(userId);
+        Set<String> existingIds = importedActivityLookup.find(userId, ActivityProvider.SUUNTO,
+                workouts.stream().map(workout -> String.valueOf(workout.get("workoutKey"))).toList()).mine();
 
         int skippedDuplicates = 0;
         int skippedErrors = 0;
@@ -139,12 +143,5 @@ public class SuuntoActivitySyncService {
         String workoutKey = session.getSuuntoActivityId();
         return importer.importActivity(user.getId(), session, ActivityProvider.SUUNTO, notifyUser,
                 () -> apiClient.exportFit(accessToken, workoutKey));
-    }
-
-    private Set<String> existingSuuntoIds(String userId) {
-        return sessionRepository.findSuuntoActivityIdsByUserId(userId)
-                .stream()
-                .map(CompletedSession::getSuuntoActivityId)
-                .collect(Collectors.toSet());
     }
 }

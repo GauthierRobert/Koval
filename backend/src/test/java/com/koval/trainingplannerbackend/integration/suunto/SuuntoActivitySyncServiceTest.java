@@ -3,7 +3,9 @@ package com.koval.trainingplannerbackend.integration.suunto;
 import com.koval.trainingplannerbackend.auth.User;
 import com.koval.trainingplannerbackend.auth.UserRepository;
 import com.koval.trainingplannerbackend.integration.activity.ActivityImporter;
+import com.koval.trainingplannerbackend.integration.activity.ActivityProvider;
 import com.koval.trainingplannerbackend.integration.activity.CrossProviderDeduplicationService;
+import com.koval.trainingplannerbackend.integration.activity.ImportedActivityLookup;
 import com.koval.trainingplannerbackend.integration.activity.SyncResult;
 import com.koval.trainingplannerbackend.training.history.CompletedSession;
 import com.koval.trainingplannerbackend.training.history.CompletedSessionRepository;
@@ -19,6 +21,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -48,6 +51,8 @@ class SuuntoActivitySyncServiceTest {
     private UserRepository userRepository;
     @Mock
     private FitFileStore fitFileStore;
+    @Mock
+    private ImportedActivityLookup importedActivityLookup;
 
     private SuuntoActivitySyncService service;
     private User user;
@@ -57,7 +62,7 @@ class SuuntoActivitySyncServiceTest {
         ActivityImporter importer = new ActivityImporter(new CrossProviderDeduplicationService(sessionRepository),
                 sessionService, fitFileStore, fitFileService);
         service = new SuuntoActivitySyncService(oauthService, apiClient, sessionRepository,
-                sessionService, importer, userRepository);
+                sessionService, importer, userRepository, importedActivityLookup);
         user = new User();
         user.setId("u1");
         user.setSuuntoUserId("suunto-user");
@@ -65,7 +70,8 @@ class SuuntoActivitySyncServiceTest {
         lenient().when(userRepository.findById("u1")).thenReturn(Optional.of(user));
         lenient().when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
         lenient().when(oauthService.ensureValidToken(user)).thenReturn("token");
-        lenient().when(sessionRepository.findSuuntoActivityIdsByUserId("u1")).thenReturn(List.of());
+        lenient().when(importedActivityLookup.find(eq("u1"), eq(ActivityProvider.SUUNTO), any()))
+                .thenReturn(new ImportedActivityLookup.ImportedIds(Set.of(), Set.of()));
         lenient().when(sessionService.importInBulk(anyString(), any()))
                 .thenAnswer(inv -> inv.<java.util.function.Supplier<?>>getArgument(1).get());
         lenient().when(sessionService.saveSession(any(CompletedSession.class), eq("u1"), eq(false)))
@@ -93,9 +99,8 @@ class SuuntoActivitySyncServiceTest {
 
     @Test
     void importHistory_alreadyImported_skipsDuplicate() {
-        CompletedSession existing = new CompletedSession();
-        existing.setSuuntoActivityId("w1");
-        when(sessionRepository.findSuuntoActivityIdsByUserId("u1")).thenReturn(List.of(existing));
+        when(importedActivityLookup.find("u1", ActivityProvider.SUUNTO, List.of("w1")))
+                .thenReturn(new ImportedActivityLookup.ImportedIds(Set.of("w1"), Set.of()));
         when(apiClient.listWorkouts(eq("token"), anyLong())).thenReturn(List.of(workout("w1")));
 
         SyncResult result = service.importHistory("u1");
@@ -113,7 +118,7 @@ class SuuntoActivitySyncServiceTest {
         service.importHistory("u1");
 
         verify(fitFileStore).store(any(CompletedSession.class), eq(new byte[]{1, 2, 3}));
-        verify(fitFileService).recomputeMetricsAfterFitChange(any(CompletedSession.class));
+        verify(fitFileService).recomputeMetricsAfterFitChange(any(CompletedSession.class), eq(new byte[]{1, 2, 3}));
     }
 
     @Test

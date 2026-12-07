@@ -46,9 +46,17 @@ public class ActivityImporter {
      */
     public Outcome importActivity(String userId, CompletedSession mapped, ActivityProvider provider,
                                   boolean notifyUser, Supplier<Optional<byte[]>> fitSource) {
-        Outcome outcome = saveOrMerge(userId, mapped, provider, notifyUser);
-        if (fitSource == null) return outcome;
-        return new Outcome(attachFitIfMissing(outcome.session(), provider, fitSource), outcome.merged());
+        Optional<CompletedSession> merged = deduplicationService.mergeIfDuplicate(userId, mapped, provider);
+        if (merged.isPresent()) {
+            CompletedSession session = merged.get();
+            return new Outcome(fitSource == null ? session : attachFitIfMissing(session, provider, fitSource), true);
+        }
+        // A new session recomputes the athlete's training load on save and again once its FIT
+        // metrics are known: defer both to a single recompute when the import ends.
+        return sessionService.importInBulk(userId, () -> {
+            CompletedSession saved = sessionService.saveSession(mapped, userId, notifyUser);
+            return new Outcome(fitSource == null ? saved : attachFitIfMissing(saved, provider, fitSource), false);
+        });
     }
 
     /**
@@ -69,7 +77,7 @@ public class ActivityImporter {
             Optional<byte[]> fit = fitSource.get();
             if (fit.isEmpty()) return session;
             fitFileStore.store(session, fit.get());
-            return fitFileService.recomputeMetricsAfterFitChange(session);
+            return fitFileService.recomputeMetricsAfterFitChange(session, fit.get());
         } catch (RuntimeException e) {
             log.warn("Failed to store FIT for {} activity {}: {}", provider, provider.idOf(session), e.getMessage());
             return session;

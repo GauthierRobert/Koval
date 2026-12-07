@@ -2,7 +2,9 @@ package com.koval.trainingplannerbackend.integration.strava;
 
 import com.koval.trainingplannerbackend.auth.User;
 import com.koval.trainingplannerbackend.auth.UserRepository;
+import com.koval.trainingplannerbackend.integration.activity.ActivityProvider;
 import com.koval.trainingplannerbackend.integration.activity.CrossProviderDeduplicationService;
+import com.koval.trainingplannerbackend.integration.activity.ImportedActivityLookup;
 import com.koval.trainingplannerbackend.integration.activity.SyncResult;
 import com.koval.trainingplannerbackend.training.history.CompletedSessionRepository;
 import com.koval.trainingplannerbackend.training.history.SessionFitFileService;
@@ -19,9 +21,11 @@ import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
@@ -44,6 +48,8 @@ class StravaActivitySyncServiceTest {
     private FitFileStore fitFileStore;
     @Mock
     private StravaUploadService uploadService;
+    @Mock
+    private ImportedActivityLookup importedActivityLookup;
 
     private StravaActivitySyncService service;
     private User user;
@@ -52,13 +58,14 @@ class StravaActivitySyncServiceTest {
     void setUp() {
         service = new StravaActivitySyncService(stravaApiClient, sessionRepository,
                 sessionService, fitFileService, userRepository, fitFileStore, uploadService,
-                new CrossProviderDeduplicationService(sessionRepository));
+                new CrossProviderDeduplicationService(sessionRepository), importedActivityLookup);
         user = new User();
         user.setId("u1");
         user.setStravaRefreshToken("refresh");
         lenient().when(userRepository.findById("u1")).thenReturn(Optional.of(user));
         lenient().when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
-        lenient().when(sessionRepository.findStravaActivityIdsByUserId("u1")).thenReturn(List.of());
+        lenient().when(importedActivityLookup.find(eq("u1"), eq(ActivityProvider.STRAVA), any()))
+                .thenReturn(new ImportedActivityLookup.ImportedIds(Set.of(), Set.of()));
         lenient().when(sessionService.importInBulk(anyString(), any()))
                 .thenAnswer(inv -> inv.<java.util.function.Supplier<?>>getArgument(1).get());
         lenient().when(stravaApiClient.fetchActivitiesBetween(any(), anyLong(), anyLong()))
@@ -100,7 +107,8 @@ class StravaActivitySyncServiceTest {
         // Last week was imported before, but the latest activity's webhook was lost.
         user.setStravaLinkedAt(LocalDateTime.now().minusDays(30));
         user.setStravaOldestImportedAt(LocalDateTime.now().minusDays(7));
-        when(sessionRepository.findStravaActivityIdsByUserId("u1")).thenReturn(List.of(stravaSession("111")));
+        when(importedActivityLookup.find("u1", ActivityProvider.STRAVA, List.of("111", "222")))
+                .thenReturn(new ImportedActivityLookup.ImportedIds(Set.of("111"), Set.of()));
         when(stravaApiClient.fetchActivitiesBetween(any(), anyLong(), anyLong()))
                 .thenReturn(List.of(activity(111L), activity(222L)));
         when(sessionService.saveSession(any(), eq("u1"), eq(false))).thenAnswer(inv -> inv.getArgument(0));
@@ -123,6 +131,43 @@ class StravaActivitySyncServiceTest {
 
         verifyWindow(7);
         assertEquals(oldestImported, user.getStravaOldestImportedAt());
+    }
+
+    @Test
+    void import_activityHeldByAnotherAccount_isCountedAsError() {
+        when(importedActivityLookup.find("u1", ActivityProvider.STRAVA, List.of("333")))
+                .thenReturn(new ImportedActivityLookup.ImportedIds(Set.of(), Set.of("333")));
+        when(stravaApiClient.fetchActivitiesBetween(any(), anyLong(), anyLong()))
+                .thenReturn(List.of(activity(333L)));
+
+        SyncResult result = service.importHistory("u1", 7);
+
+        assertEquals(1, result.skippedErrors());
+        assertEquals(0, result.newlyImported());
+        verify(sessionService, never()).saveSession(any(), anyString(), anyBoolean());
+    }
+
+    @Test
+    void import_mergedIntoSessionWithFit_doesNotFetchLaps() {
+        var existing = new com.koval.trainingplannerbackend.training.history.CompletedSession();
+        existing.setUserId("u1");
+        existing.setGarminActivityId("g1");
+        existing.setSportType("RUNNING");
+        existing.setCompletedAt(LocalDateTime.of(2026, 12, 4, 7, 0));
+        existing.setTotalDurationSeconds(1800);
+        existing.setFitFileId("fit-1");
+        when(sessionRepository.findByUserIdAndCompletedAtBetween(eq("u1"), any(), any()))
+                .thenReturn(List.of(existing));
+        when(sessionRepository.save(existing)).thenReturn(existing);
+        when(stravaApiClient.fetchActivitiesBetween(any(), anyLong(), anyLong()))
+                .thenReturn(List.of(activity(444L)));
+
+        SyncResult result = service.importHistory("u1", 7);
+
+        assertEquals(1, result.skippedDuplicates());
+        assertEquals("444", existing.getStravaActivityId());
+        verify(stravaApiClient, never()).fetchLaps(any(), anyString());
+        verify(stravaApiClient, never()).fetchStreams(any(), anyString());
     }
 
     private static com.koval.trainingplannerbackend.training.history.CompletedSession stravaSession(String stravaId) {
