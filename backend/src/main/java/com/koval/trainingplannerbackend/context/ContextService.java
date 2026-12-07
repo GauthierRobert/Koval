@@ -139,6 +139,15 @@ public class ContextService {
         return new CoachAthleteContext(athleteSelf, coachEntry);
     }
 
+    /**
+     * The coach's own private context about an athlete, without the coaching check: the caller
+     * must already have verified that {@code coachId} coaches {@code athleteId} (e.g. through
+     * {@code AthleteAccessService.resolveSubject}). Never includes other coaches' entries.
+     */
+    public Optional<ContextEntry> getCoachPrivateContext(String coachId, String athleteId) {
+        return athleteRepo.findByAthleteIdAndAuthorId(athleteId, coachId).map(ContextEntry::from);
+    }
+
     /** Upsert a coach's private context about an athlete. Requires the caller to coach them. */
     public AthleteContext upsertCoachAthleteContext(String coachId, String athleteId,
                                                     Map<String, String> sections, Provenance provenance) {

@@ -53,7 +53,7 @@ class ThresholdHistoryServiceTest {
 
     @Test
     void recordChanges_firstChange_recordsBaselineThenNewValue() {
-        when(repository.findByUserIdOrderByEffectiveFromAscRecordedAtAsc("u1")).thenReturn(List.of());
+        when(repository.findRecordedTypes("u1")).thenReturn(Set.of());
         User u = user(250, null);
         Map<ThresholdType, Integer> before = ThresholdType.snapshotOf(u);
         u.setFtp(270);
@@ -72,8 +72,7 @@ class ThresholdHistoryServiceTest {
 
     @Test
     void recordChanges_knownThreshold_appendsOnlyTheChange() {
-        when(repository.findByUserIdOrderByEffectiveFromAscRecordedAtAsc("u1"))
-                .thenReturn(List.of(entry(ThresholdType.LTHR, 165, LocalDate.of(2025, 2, 1))));
+        when(repository.findRecordedTypes("u1")).thenReturn(Set.of(ThresholdType.LTHR));
         User u = user(null, 165);
         Map<ThresholdType, Integer> before = ThresholdType.snapshotOf(u);
         u.setLthr(170);

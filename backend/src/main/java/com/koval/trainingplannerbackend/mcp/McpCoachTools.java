@@ -1,6 +1,7 @@
 package com.koval.trainingplannerbackend.mcp;
 
 import com.koval.trainingplannerbackend.auth.SecurityUtils;
+import com.koval.trainingplannerbackend.auth.UserService;
 import com.koval.trainingplannerbackend.coach.CoachBulkScheduleService;
 import com.koval.trainingplannerbackend.coach.CoachComplianceService;
 import com.koval.trainingplannerbackend.coach.CoachNote;
@@ -10,7 +11,6 @@ import com.koval.trainingplannerbackend.coach.ScheduledWorkout;
 import com.koval.trainingplannerbackend.coach.dto.AthleteResponse;
 import com.koval.trainingplannerbackend.config.Provenance;
 import java.util.Map;
-import java.util.stream.Collectors;
 import com.koval.trainingplannerbackend.training.TrainingService;
 import com.koval.trainingplannerbackend.training.group.GroupService;
 import com.koval.trainingplannerbackend.training.history.AlignmentScore;
@@ -39,6 +39,7 @@ public class McpCoachTools {
     private final CoachComplianceService complianceService;
     private final CoachBulkScheduleService bulkScheduleService;
     private final GroupService groupService;
+    private final UserService userService;
 
     public McpCoachTools(CoachService coachService,
                          TrainingService trainingService,
@@ -46,7 +47,9 @@ public class McpCoachTools {
                          SessionAlignmentService alignmentService,
                          CoachComplianceService complianceService,
                          CoachBulkScheduleService bulkScheduleService,
-                         GroupService groupService) {
+                         GroupService groupService,
+                         UserService userService) {
+        this.userService = userService;
         this.complianceService = complianceService;
         this.bulkScheduleService = bulkScheduleService;
         this.groupService = groupService;
@@ -158,9 +161,8 @@ public class McpCoachTools {
         String coachId = SecurityUtils.getCurrentUserId();
         CoachComplianceService.WeeklyComplianceResponse week =
                 complianceService.getWeeklyCompliance(coachId, day != null ? day : LocalDate.now());
-        Map<String, String> aliases = coachService.getAthletes(coachId).stream()
-                .filter(a -> a.alias() != null)
-                .collect(Collectors.toMap(AthleteResponse::id, AthleteResponse::alias, (a, b) -> a));
+        Map<String, String> aliases = userService.findAliasesById(week.athletes().stream()
+                .map(CoachComplianceService.AthleteCompliance::athleteId).toList());
         return new WeeklyCompliance(week.weekStart().toString(), week.weekEnd().toString(),
                 week.athletes().stream().map(a -> AthleteComplianceSummary.from(a, aliases.get(a.athleteId()))).toList());
     }

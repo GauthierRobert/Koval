@@ -3,6 +3,7 @@ package com.koval.trainingplannerbackend.config.ratelimit;
 import com.koval.trainingplannerbackend.config.RequestRateLimiter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.http.server.PathContainer;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -27,10 +28,12 @@ public class RateLimitInterceptor implements HandlerInterceptor {
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
-        String path = pathWithinApplication(request);
         String method = request.getMethod();
+        PathContainer path = null; // parsed once, on the first rule whose method matches
         for (RateLimitRule rule : rules) {
-            if (rule.matches(method, path)) {
+            if (!rule.matchesMethod(method)) continue;
+            if (path == null) path = PathContainer.parsePath(pathWithinApplication(request));
+            if (rule.matchesPath(path)) {
                 rateLimiter.check(rule.bucket(), callerKey(rule, request), rule.max(), rule.window());
             }
         }

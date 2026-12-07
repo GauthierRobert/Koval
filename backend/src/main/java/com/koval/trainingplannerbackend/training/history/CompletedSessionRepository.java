@@ -143,4 +143,26 @@ public interface CompletedSessionRepository extends MongoRepository<CompletedSes
     @Query(value = "{ 'fitFileId': { $ne: null }, $or: [ { 'fitGcsObject': null }, { 'fitGcsObject': { $exists: false } } ] }",
             fields = "{ '_id': 1, 'userId': 1, 'fitFileId': 1, 'fitGcsObject': 1 }")
     Page<CompletedSession> findFitMigrationCandidates(Pageable pageable);
+
+    /**
+     * The user's sessions, most recent first, projected to the fields {@code SessionSummary}
+     * (MCP) reads. Returns a list, so no count query runs for the page.
+     */
+    @Query(value = "{ 'userId': ?0 }",
+            fields = SESSION_SUMMARY_FIELDS,
+            sort = "{ 'completedAt': -1 }")
+    List<CompletedSession> findSessionSummariesByUserIdOrderByCompletedAtDesc(String userId, Pageable pageable);
+
+    /**
+     * Sessions with {@code from < completedAt < to} (exclusive, like the derived
+     * {@code findByUserIdAndCompletedAtBetween}), projected to the fields {@code SessionSummary} reads.
+     */
+    @Query(value = "{ 'userId': ?0, 'completedAt': { $gt: ?1, $lt: ?2 } }",
+            fields = SESSION_SUMMARY_FIELDS)
+    List<CompletedSession> findSessionSummariesByUserIdAndCompletedAtBetween(
+            String userId, LocalDateTime from, LocalDateTime to);
+
+    /** Fields read by the MCP {@code SessionSummary}; {@code _id} is always returned. */
+    String SESSION_SUMMARY_FIELDS = "{ 'title': 1, 'sportType': 1, 'completedAt': 1, 'totalDurationSeconds': 1, "
+            + "'avgPower': 1, 'avgHR': 1, 'tss': 1, 'intensityFactor': 1, 'alignmentScore': 1 }";
 }

@@ -20,6 +20,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -35,6 +36,8 @@ public class SkillService {
     private static final String SHARED_DIR = "_shared";
     private static final String NAME_KEY = "name:";
     private static final String DESC_KEY = "description:";
+    /** Cache key of the all-skills zip; not a valid skill name (skill names match [a-zA-Z0-9-]+). */
+    private static final String ALL_SKILLS_KEY = "*all*";
 
     /** Explicit list of skill folder names — used as fallback when classpath scanning
      *  returns nothing (e.g. GraalVM native image). Keep in sync with the skills/
@@ -100,6 +103,8 @@ public class SkillService {
 
     private volatile List<SkillSummary> cachedSummaries;
     private volatile Map<String, List<SkillFile>> cachedFiles;
+    /** Built zips by skill name, plus {@link #ALL_SKILLS_KEY} for the all-skills bundle. */
+    private final Map<String, byte[]> cachedZips = new ConcurrentHashMap<>();
 
     public List<SkillSummary> listSkills() {
         ensureLoaded();
@@ -107,14 +112,16 @@ public class SkillService {
     }
 
     /** Returns a zip of the named skill (folder layout: {@code <skillName>/SKILL.md} + resources),
-     *  or {@code null} when the skill does not exist. */
+     *  or {@code null} when the skill does not exist. Built once per skill, then served from memory
+     *  (the bundled files never change while the app runs). */
     public byte[] getSkillZip(String skillName) {
         ensureLoaded();
         List<SkillFile> files = cachedFiles.get(skillName);
         if (files == null) return null;
-        try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-            writeFilesAsZip(out, files);
-            return out.toByteArray();
+        byte[] zip = cachedZips.get(skillName);
+        if (zip != null) return zip;
+        try {
+            return memoize(skillName, buildZip(files));
         } catch (IOException e) {
             throw new IllegalStateException("Failed to build zip for skill " + skillName, e);
         }
@@ -122,10 +129,26 @@ public class SkillService {
 
     public void writeAllSkillsZip(OutputStream out) throws IOException {
         ensureLoaded();
-        List<SkillFile> all = cachedFiles.values().stream()
-                .flatMap(Collection::stream)
-                .toList();
-        writeFilesAsZip(out, all);
+        byte[] zip = cachedZips.get(ALL_SKILLS_KEY);
+        if (zip == null) {
+            List<SkillFile> all = cachedFiles.values().stream()
+                    .flatMap(Collection::stream)
+                    .toList();
+            zip = memoize(ALL_SKILLS_KEY, buildZip(all));
+        }
+        out.write(zip);
+    }
+
+    private byte[] memoize(String key, byte[] zip) {
+        byte[] previous = cachedZips.putIfAbsent(key, zip);
+        return previous != null ? previous : zip;
+    }
+
+    private byte[] buildZip(List<SkillFile> files) throws IOException {
+        try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            writeFilesAsZip(out, files);
+            return out.toByteArray();
+        }
     }
 
     private void writeFilesAsZip(OutputStream out, List<SkillFile> files) throws IOException {
@@ -140,7 +163,12 @@ public class SkillService {
         }
     }
 
-    private synchronized void ensureLoaded() {
+    private void ensureLoaded() {
+        if (cachedSummaries != null) return; // fast path once loaded, no lock
+        loadOnce();
+    }
+
+    private synchronized void loadOnce() {
         if (cachedSummaries != null) return;
 
         List<SkillSummary> summaries = new ArrayList<>();
@@ -182,8 +210,9 @@ public class SkillService {
         }
 
         summaries.sort((a, b) -> a.filename().compareTo(b.filename()));
-        this.cachedSummaries = Collections.unmodifiableList(summaries);
+        // cachedFiles first: ensureLoaded's unlocked fast path only checks cachedSummaries.
         this.cachedFiles = Collections.unmodifiableMap(filesBySkill);
+        this.cachedSummaries = Collections.unmodifiableList(summaries);
     }
 
     private SkillSummary buildSummary(String skillName, Resource skillMd) throws IOException {

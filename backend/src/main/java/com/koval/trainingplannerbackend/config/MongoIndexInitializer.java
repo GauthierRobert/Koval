@@ -53,9 +53,18 @@ public class MongoIndexInitializer implements StartupTask {
         this.managedTypes = managedTypes;
     }
 
+    /** Memoized {@link #id()}: the declared index set is fixed for the life of the process. */
+    private volatile String id;
+
     @Override
     public String id() {
-        return "mongo-indexes:" + fingerprint(resolveDeclaredIndexes().keySet());
+        String result = id;
+        if (result == null) {
+            // Deterministic, so a concurrent first call computing it twice is harmless.
+            result = "mongo-indexes:" + fingerprint(resolveDeclaredIndexes().keySet());
+            id = result;
+        }
+        return result;
     }
 
     @Override

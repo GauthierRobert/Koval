@@ -44,7 +44,7 @@ public class AuthPrincipalService {
 
     public boolean clientExists(String clientId) {
         if (clientId == null) return false;
-        return clients.get(clientId, id -> clientRepository.findByClientId(id).isPresent());
+        return clients.get(clientId, id -> clientRepository.existsByClientId(id));
     }
 
     public void evictUser(String userId) {

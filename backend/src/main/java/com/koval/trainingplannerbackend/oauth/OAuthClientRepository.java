@@ -7,6 +7,7 @@ import java.util.Optional;
 
 public interface OAuthClientRepository extends MongoRepository<OAuthClient, String> {
     Optional<OAuthClient> findByClientId(String clientId);
+    boolean existsByClientId(String clientId);
     List<OAuthClient> findByUserId(String userId);
     void deleteByIdAndUserId(String id, String userId);
 }

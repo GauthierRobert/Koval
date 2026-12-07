@@ -35,6 +35,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.Future;
 import java.util.stream.Collectors;
 
 /**
@@ -105,57 +106,79 @@ public class McpContextTools {
         User subject = userService.getUserById(subjectId);
         LocalDate today = LocalDate.now();
 
-        List<McpHistoryTools.SessionSummary> recentSessions = sessionRepository
-                .findByUserIdAndCompletedAtBetween(subjectId,
-                        LocalDateTime.of(today.minusDays(RECENT_SESSION_DAYS), LocalTime.MIN),
-                        LocalDateTime.of(today, LocalTime.MAX))
-                .stream()
-                .map(McpHistoryTools.SessionSummary::from)
-                .toList();
+        // The reads below are independent of one another: run them concurrently (blocking Mongo
+        // I/O on virtual threads), then assemble the payload exactly as a sequential run would.
+        try (ParallelReads reads = new ParallelReads()) {
+            Future<List<McpHistoryTools.SessionSummary>> recentSessions = reads.fork(() -> sessionRepository
+                    .findSessionSummariesByUserIdAndCompletedAtBetween(subjectId,
+                            LocalDateTime.of(today.minusDays(RECENT_SESSION_DAYS), LocalTime.MIN),
+                            LocalDateTime.of(today, LocalTime.MAX))
+                    .stream()
+                    .map(McpHistoryTools.SessionSummary::from)
+                    .toList());
 
-        List<McpGoalTools.GoalSummary> goals = raceGoalService.getGoalsForAthlete(subjectId).stream()
-                .map(McpGoalTools.GoalSummary::from)
-                .toList();
+            Future<List<McpGoalTools.GoalSummary>> goals = reads.fork(() ->
+                    raceGoalService.getGoalsForAthlete(subjectId).stream()
+                            .map(McpGoalTools.GoalSummary::from)
+                            .toList());
 
-        List<ScheduledWorkout> scheduled = scheduledWorkoutService.getAthleteSchedule(
-                subjectId, today, today.plusDays(SCHEDULE_LOOKAHEAD_DAYS));
-        Map<String, String> titles = batchResolveTitles(scheduled);
-        List<McpSchedulingTools.ScheduleSummary> upcoming = scheduled.stream()
-                .map(sw -> McpSchedulingTools.ScheduleSummary.from(
-                        sw, titles.getOrDefault(sw.getTrainingId(), "Unknown")))
-                .toList();
+            Future<List<McpSchedulingTools.ScheduleSummary>> upcoming = reads.fork(() -> {
+                List<ScheduledWorkout> scheduled = scheduledWorkoutService.getAthleteSchedule(
+                        subjectId, today, today.plusDays(SCHEDULE_LOOKAHEAD_DAYS));
+                Map<String, String> titles = batchResolveTitles(scheduled);
+                return scheduled.stream()
+                        .map(sw -> McpSchedulingTools.ScheduleSummary.from(
+                                sw, titles.getOrDefault(sw.getTrainingId(), "Unknown")))
+                        .toList();
+            });
 
-        ActivePlanInfo activePlan = findActivePlan(subjectId);
+            Future<ActivePlanInfo> activePlan = reads.fork(() -> findActivePlan(subjectId));
 
-        List<ZoneSystemView> zoneSystems = resolveZoneSystems(subjectId);
+            Future<List<ZoneSystemView>> zoneSystems = reads.fork(() -> resolveZoneSystems(subjectId));
 
-        Map<String, String> athleteContext = contextService.getAthleteSelfContext(subjectId)
-                .map(AthleteContext::getSections).orElse(null);
+            Future<Map<String, String>> athleteContext = reads.fork(() ->
+                    contextService.getAthleteSelfContext(subjectId)
+                            .map(AthleteContext::getSections).orElse(null));
 
-        Map<String, String> coachAboutAthlete = null;
-        Map<String, String> coachPhilosophy = null;
-        if (coachView) {
-            // The calling coach's own philosophy + their private context about this athlete.
-            coachPhilosophy = contextService.getCoachPhilosophy(callerId)
-                    .map(CoachContext::getSections).orElse(null);
-            ContextEntry coachEntry = contextService.getCoachViewOfAthlete(callerId, athleteId).coachContext();
-            coachAboutAthlete = coachEntry != null ? coachEntry.sections() : null;
-        } else if (subject.getRole() == UserRole.COACH) {
-            coachPhilosophy = contextService.getCoachPhilosophy(subjectId)
-                    .map(CoachContext::getSections).orElse(null);
+            Future<Map<String, String>> coachAboutAthlete = null;
+            Future<Map<String, String>> coachPhilosophy = null;
+            if (coachView) {
+                // The calling coach's own philosophy + their private context about this athlete.
+                // The coaching relationship was verified by accessResolver.resolve above.
+                coachPhilosophy = reads.fork(() -> contextService.getCoachPhilosophy(callerId)
+                        .map(CoachContext::getSections).orElse(null));
+                coachAboutAthlete = reads.fork(() -> contextService.getCoachPrivateContext(callerId, subjectId)
+                        .map(ContextEntry::sections).orElse(null));
+            } else if (subject.getRole() == UserRole.COACH) {
+                coachPhilosophy = reads.fork(() -> contextService.getCoachPhilosophy(subjectId)
+                        .map(CoachContext::getSections).orElse(null));
+            }
+
+            Future<TrainingLoad> trainingLoad = reads.fork(() -> currentTrainingLoad(subjectId, today, subject));
+
+            // Joined in the order the reads used to run, so the first failure is the one reported.
+            List<McpHistoryTools.SessionSummary> recentSessionsValue = ParallelReads.join(recentSessions);
+            List<McpGoalTools.GoalSummary> goalsValue = ParallelReads.join(goals);
+            List<McpSchedulingTools.ScheduleSummary> upcomingValue = ParallelReads.join(upcoming);
+            ActivePlanInfo activePlanValue = ParallelReads.join(activePlan);
+            List<ZoneSystemView> zoneSystemsValue = ParallelReads.join(zoneSystems);
+            Map<String, String> athleteContextValue = ParallelReads.join(athleteContext);
+            Map<String, String> coachPhilosophyValue = coachPhilosophy != null ? ParallelReads.join(coachPhilosophy) : null;
+            Map<String, String> coachAboutAthleteValue = coachAboutAthlete != null ? ParallelReads.join(coachAboutAthlete) : null;
+            TrainingLoad trainingLoadValue = ParallelReads.join(trainingLoad);
+
+            return new AthleteContextPayload(
+                    Subject.from(subject),
+                    trainingLoadValue,
+                    goalsValue,
+                    recentSessionsValue,
+                    upcomingValue,
+                    activePlanValue,
+                    zoneSystemsValue,
+                    athleteContextValue,
+                    coachAboutAthleteValue,
+                    coachPhilosophyValue);
         }
-
-        return new AthleteContextPayload(
-                Subject.from(subject),
-                currentTrainingLoad(subjectId, today, subject),
-                goals,
-                recentSessions,
-                upcoming,
-                activePlan,
-                zoneSystems,
-                athleteContext,
-                coachAboutAthlete,
-                coachPhilosophy);
     }
 
     /**
