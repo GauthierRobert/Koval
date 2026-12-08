@@ -1,7 +1,7 @@
 .members-tab {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-xl);
+  gap: var(--space-lg);
   align-items: start;
 }
 
@@ -12,12 +12,21 @@
 .members-main {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xl);
+  gap: var(--space-lg);
   min-width: 0;
 }
 
+/* Lists sit on the page background: same glass frame as the dashboard cards. */
+.block > .ui-list {
+  background: var(--card-bg);
+  border-radius: var(--card-radius);
+  backdrop-filter: var(--card-backdrop-filter);
+  -webkit-backdrop-filter: var(--card-backdrop-filter);
+  box-shadow: var(--shadow-glass);
+}
+
 .count {
-  margin-left: 6px;
+  margin-left: var(--space-sm);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   color: var(--text-dim);
@@ -31,8 +40,8 @@
   gap: var(--space-sm);
   width: 240px;
   max-width: 100%;
-  padding: 0 12px;
-  background: var(--surface-elevated);
+  padding: 0 var(--space-md);
+  background: var(--overlay-5);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-md);
   color: var(--text-dim);
@@ -58,8 +67,8 @@
 .row {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px var(--space-md);
+  gap: var(--space-md);
+  padding: var(--space-sm) var(--card-padding);
   min-height: 56px;
   box-sizing: border-box;
   transition: background var(--transition-fast);
@@ -134,7 +143,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-sm);
   min-width: 0;
 }
 
@@ -143,7 +152,7 @@
   align-items: center;
   gap: 2px;
   max-width: 100%;
-  padding: 2px 8px;
+  padding: 2px var(--space-sm);
   border-radius: var(--radius-sm);
   background: var(--overlay-5);
   font-size: var(--text-sm);
@@ -175,7 +184,7 @@
 .role-select {
   min-height: 30px;
   height: 30px;
-  padding: 0 26px 0 10px;
+  padding: 0 26px 0 var(--space-sm);
   font-size: var(--text-sm);
   border-radius: var(--radius-sm);
 }
@@ -199,7 +208,7 @@
 
 .role-badge {
   display: inline-block;
-  padding: 0 10px;
+  padding: 0 var(--space-sm);
   font-size: var(--text-sm);
   color: var(--text-dim);
 }
@@ -235,9 +244,12 @@
   text-align: center;
   font-size: var(--text-base);
   color: var(--text-muted);
-  border: 1px solid transparent;
-  background: var(--overlay-5);
-  border-radius: var(--radius-lg);
+  background: var(--card-bg);
+  border: var(--card-border);
+  border-radius: var(--card-radius);
+  backdrop-filter: var(--card-backdrop-filter);
+  -webkit-backdrop-filter: var(--card-backdrop-filter);
+  box-shadow: var(--shadow-glass);
 }
 
 .groups {
@@ -275,7 +287,7 @@
     grid-template-areas:
       'avatar who role'
       'avatar groups remove';
-    row-gap: 6px;
+    row-gap: var(--space-sm);
     align-items: center;
   }
 

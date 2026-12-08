@@ -140,10 +140,13 @@ const EXPIRY_OPTIONS = [3, 7, 14];
       display: flex;
       flex-direction: column;
       gap: var(--space-md);
-      padding: var(--space-md);
-      background: var(--surface-elevated);
-      border: 1px solid var(--glass-border);
-      border-radius: var(--radius-lg);
+      padding: var(--card-padding);
+      background: var(--card-bg);
+      border: var(--card-border);
+      border-radius: var(--card-radius);
+      backdrop-filter: var(--card-backdrop-filter);
+      -webkit-backdrop-filter: var(--card-backdrop-filter);
+      box-shadow: var(--shadow-glass);
     }
     .head {
       display: flex;
@@ -164,7 +167,7 @@ const EXPIRY_OPTIONS = [3, 7, 14];
     .field {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: var(--space-sm);
       min-width: 0;
     }
     .label {
@@ -180,10 +183,10 @@ const EXPIRY_OPTIONS = [3, 7, 14];
     .options {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: var(--space-sm);
     }
     .option {
-      padding: 5px 12px;
+      padding: var(--space-xs) var(--space-md);
       min-height: 32px;
       background: none;
       border: 1px solid var(--glass-border);
@@ -218,7 +221,7 @@ const EXPIRY_OPTIONS = [3, 7, 14];
     .expiry {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: var(--space-sm);
     }
     .actions {
       display: flex;

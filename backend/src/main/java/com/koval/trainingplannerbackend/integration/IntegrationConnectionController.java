@@ -28,7 +28,7 @@ public class IntegrationConnectionController {
     }
 
     /**
-     * Disconnects {@code provider} (strava, garmin, polar, suunto, coros, zwift, nolio) and returns
+     * Disconnects {@code provider} (strava, garmin, polar, suunto, coros, wahoo, zwift, nolio) and returns
      * the updated user, the same shape as {@code GET /api/auth/me}.
      */
     @DeleteMapping("/{provider}")

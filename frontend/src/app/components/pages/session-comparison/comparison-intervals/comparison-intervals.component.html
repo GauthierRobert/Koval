@@ -39,7 +39,7 @@
   @if (summary().length) {
     <ul class="summary">
       @for (s of summary(); track s.letter) {
-        <li class="summary-item glass" [style.--series]="s.color">
+        <li class="summary-item" [style.--series]="s.color">
           <span class="letter" aria-hidden="true">{{ s.letter }}</span>
           <span class="summary-text">
             <strong>{{ formatPct(s.pct) }}</strong>
@@ -57,7 +57,7 @@
 
   <div class="grid">
     @for (row of visibleRows(); track row.key) {
-      <article class="interval-card glass">
+      <article class="interval-card ui-panel">
         <header class="interval-head">
           <h3 class="interval-title" [title]="row.label">{{ row.label }}</h3>
           <span class="ui-tag">{{ 'BLOCK_TYPE.' + row.type | translate }}</span>

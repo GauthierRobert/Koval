@@ -2,8 +2,8 @@
    loading / empty body), so the chart's pinned block can stay sticky past the card's end. */
 :host {
   display: contents;
-  --tl-pad: var(--space-lg);
-  --tl-radius: var(--radius-xl);
+  --tl-pad: var(--card-padding);
+  --tl-radius: var(--card-radius);
 }
 
 .tl-head,

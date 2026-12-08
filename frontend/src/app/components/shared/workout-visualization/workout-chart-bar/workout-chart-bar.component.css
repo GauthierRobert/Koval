@@ -1,7 +1,7 @@
 .chart-wrapper {
   height: 420px;
   display: flex;
-  padding: 24px;
+  padding: var(--space-lg);
   position: relative;
 }
 
@@ -9,7 +9,7 @@
   position: relative;
   flex: 0 0 40px;
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
   border-right: 1px solid var(--glass-border);
 }
@@ -17,7 +17,7 @@
 /* Ticks sit on the bar scale (not spread evenly), so labels line up with the gridlines. */
 .y-tick {
   position: absolute;
-  right: 8px;
+  right: var(--space-sm);
   transform: translateY(50%);
   line-height: 1;
   white-space: nowrap;
@@ -51,7 +51,7 @@
   display: flex;
   align-items: flex-end;
   gap: 2px;
-  padding-left: 8px;
+  padding-left: var(--space-sm);
   /* Allow vertical page scroll; horizontal scrub is claimed via preventDefault in JS. */
   touch-action: pan-y;
   -webkit-user-select: none;
@@ -101,7 +101,7 @@
   bottom: 100%;
   left: 50%;
   transform: translateX(-50%) translateY(0);
-  padding: 12px;
+  padding: var(--space-md);
   min-width: 160px;
   z-index: 100;
   opacity: 0;
@@ -109,7 +109,7 @@
   transition: all 0.25s var(--ease-spring-gentle);
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-xs);
   pointer-events: none;
   box-shadow: var(--shadow-elevated);
 }
@@ -125,47 +125,55 @@
 }
 
 .tooltip-label {
-  font-size: 11px;
+  font-size: var(--text-sm);
   text-transform: uppercase;
   color: var(--text-muted);
 }
 
 .tooltip-type {
-  font-size: 9px;
+  font-size: var(--text-xs);
   color: var(--accent-text);
-  font-weight: bold;
+  font-weight: var(--weight-bold);
 }
 
 .tooltip-power {
-  font-size: 16px;
-  font-weight: 700;
+  font-family: var(--font-mono);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
   color: var(--text-color);
 }
 
 .tooltip-watts {
-  font-size: 16px;
+  font-family: var(--font-mono);
+  font-size: var(--text-xl);
   color: var(--accent-text);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .tooltip-duration {
-  font-size: 12px;
+  font-size: var(--text-base);
   color: var(--text-muted);
 }
 
 .tooltip-swim-meta {
-  margin-top: 4px;
+  margin-top: var(--space-xs);
 }
 
 .block-bar[data-type='FREE'] {
-  background: repeating-linear-gradient(45deg, #666, #666 10px, #555 10px, #555 20px) !important;
+  background: repeating-linear-gradient(
+    45deg,
+    var(--overlay-20),
+    var(--overlay-20) 10px,
+    var(--overlay-15) 10px,
+    var(--overlay-15) 20px
+  ) !important;
 }
 
 .block-bar[data-type='PAUSE'] {
   background: repeating-linear-gradient(
     45deg,
-    rgba(99, 110, 114, 0.2),
-    rgba(99, 110, 114, 0.2) 10px,
+    var(--overlay-5),
+    var(--overlay-5) 10px,
     var(--overlay-10) 10px,
     var(--overlay-10) 20px
   ) !important;
@@ -196,16 +204,16 @@
 }
 
 .block-label .label-intensity {
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
   color: var(--text-95);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
   white-space: nowrap;
 }
 
 .block-label .label-duration {
-  font-size: 11px;
-  font-weight: 500;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
   color: var(--text-70);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
   white-space: nowrap;
@@ -216,13 +224,13 @@
   bottom: 50%;
   transform: translateX(-50%) translateY(50%) rotate(-90deg);
   flex-direction: row;
-  gap: 4px;
+  gap: var(--space-xs);
   white-space: nowrap;
   max-width: none;
 }
 
 .block-label.vertical .label-intensity {
-  font-size: 10px;
+  font-size: var(--text-xs);
 }
 
 .block-label.vertical .label-duration {
@@ -236,7 +244,7 @@
 }
 
 :host-context(.compact) .block-label .label-intensity {
-  font-size: 10px;
+  font-size: var(--text-xs);
 }
 
 :host-context(.compact) .block-label .label-duration {
@@ -271,24 +279,24 @@
 @media (max-width: 768px) {
   .chart-wrapper {
     height: 250px;
-    padding: 12px;
+    padding: var(--space-sm);
   }
 
   :host-context(.profile-chart-card) .chart-wrapper {
     height: 200px;
-    padding: 10px 6px;
+    padding: var(--space-sm) var(--space-xs);
   }
 }
 
 @media (max-width: 480px) {
   .chart-wrapper {
     height: 280px;
-    padding: 12px;
+    padding: var(--space-sm);
   }
 
   :host-context(.profile-chart-card) .chart-wrapper {
     height: 200px;
-    padding: 10px 6px;
+    padding: var(--space-sm) var(--space-xs);
   }
 }
 

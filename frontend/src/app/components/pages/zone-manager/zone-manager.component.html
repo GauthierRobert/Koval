@@ -1,18 +1,21 @@
-<div class="zone-container" [class.embedded]="embedded">
-  <!-- Header -->
-  <div class="zone-header">
-    <div class="header-left">
-      <h1 class="zone-title">{{ 'NAV.ZONES' | translate }}</h1>
-      @if (zoneSystems$ | async; as all) {
-        <span class="zone-count">{{ all.length }}</span>
-      }
+<div class="page zone-container" [class.embedded]="embedded">
+  <header class="page-header zone-header">
+    <div class="page-header__text">
+      <h1 class="page-title zone-title">
+        {{ 'NAV.ZONES' | translate }}
+        @if (zoneSystems$ | async; as all) {
+          <span class="zone-count">{{ all.length }}</span>
+        }
+      </h1>
     </div>
-    <div class="header-right">
-      <div class="sport-filters">
+    <div class="page-header__actions header-right">
+      <div class="ui-seg sport-filters" role="group">
         @for (sport of sportTypes; track sport) {
           <button
-            class="sport-filter-btn"
+            type="button"
+            class="ui-seg__btn sport-filter-btn"
             [class.active]="activeSportFilter === sport"
+            [attr.aria-pressed]="activeSportFilter === sport"
             (click)="setSportFilter(sport)"
           >
             <app-sport-icon [sport]="sport" [size]="12" />
@@ -20,17 +23,28 @@
           </button>
         }
       </div>
-      <button class="ai-btn" (click)="showAiModal = true">
+      <button type="button" class="btn-ghost-neutral ai-btn" (click)="showAiModal = true">
         ✨ {{ 'ZONE_MANAGER.BTN_CREATE_WITH_AI' | translate }}
       </button>
       <div class="create-dropdown">
-        <button class="create-btn" (click)="showCreateMenu = !showCreateMenu">
+        <button
+          type="button"
+          class="btn-primary create-btn"
+          [attr.aria-expanded]="showCreateMenu"
+          aria-haspopup="menu"
+          (click)="showCreateMenu = !showCreateMenu"
+        >
           {{ 'ZONE_MANAGER.BTN_NEW' | translate }}
         </button>
         @if (showCreateMenu) {
-          <div class="create-menu">
+          <div class="ui-menu create-menu" role="menu">
             @for (sport of sportTypes; track sport) {
-              <button class="create-option" (click)="createNewSystem(sport)">
+              <button
+                type="button"
+                class="ui-menu__item create-option"
+                role="menuitem"
+                (click)="createNewSystem(sport)"
+              >
                 <app-sport-icon [sport]="sport" [size]="14" />
                 {{ 'ZONE_MANAGER.SPORT_ZONES_OPTION' | translate: { sport: getSportLabel(sport) } }}
               </button>
@@ -39,7 +53,7 @@
         }
       </div>
     </div>
-  </div>
+  </header>
 
   <div class="zone-content">
     <!-- Systems list (left) -->
@@ -108,7 +122,7 @@
             />
             <div class="editor-config">
               <div class="config-item">
-                <label>{{ 'ZONE_MANAGER.LABEL_SPORT' | translate }}</label>
+                <label class="section-label">{{ 'ZONE_MANAGER.LABEL_SPORT' | translate }}</label>
                 <select
                   [attr.aria-label]="'ZONE_MANAGER.LABEL_SPORT' | translate"
                   [(ngModel)]="editingSystem.sportType"
@@ -119,7 +133,9 @@
                 </select>
               </div>
               <div class="config-item">
-                <label>{{ 'ZONE_MANAGER.LABEL_REFERENCE' | translate }}</label>
+                <label class="section-label">{{
+                  'ZONE_MANAGER.LABEL_REFERENCE' | translate
+                }}</label>
                 <select
                   [attr.aria-label]="'ZONE_MANAGER.LABEL_REFERENCE' | translate"
                   [ngModel]="editingSystem.referenceType"
@@ -132,7 +148,9 @@
               </div>
               @if (editingSystem.referenceType === 'CUSTOM') {
                 <div class="config-item">
-                  <label>{{ 'ZONE_MANAGER.LABEL_REFERENCE_NAME' | translate }}</label>
+                  <label class="section-label">{{
+                    'ZONE_MANAGER.LABEL_REFERENCE_NAME' | translate
+                  }}</label>
                   <input
                     [attr.aria-label]="'ZONE_MANAGER.LABEL_REFERENCE_NAME' | translate"
                     class="config-input"
@@ -141,7 +159,7 @@
                   />
                 </div>
                 <div class="config-item">
-                  <label>{{ 'ZONE_MANAGER.LABEL_UNIT' | translate }}</label>
+                  <label class="section-label">{{ 'ZONE_MANAGER.LABEL_UNIT' | translate }}</label>
                   <input
                     [attr.aria-label]="'ZONE_MANAGER.LABEL_UNIT' | translate"
                     class="config-input"
@@ -151,7 +169,7 @@
                 </div>
               } @else {
                 <div class="config-item">
-                  <label>{{ 'ZONE_MANAGER.LABEL_UNIT' | translate }}</label>
+                  <label class="section-label">{{ 'ZONE_MANAGER.LABEL_UNIT' | translate }}</label>
                   <span class="config-readonly">{{
                     getDefaultUnit(editingSystem.referenceType)
                   }}</span>
@@ -170,7 +188,8 @@
           </div>
           <div class="editor-actions">
             <button
-              class="save-btn"
+              type="button"
+              class="btn-primary save-btn"
               [class.saved]="saved"
               (click)="saveSystem()"
               [disabled]="saving || saved"
@@ -185,7 +204,12 @@
                 <span>✓ {{ 'ZONE_MANAGER.BTN_SAVED' | translate }}</span>
               }
             </button>
-            <button class="delete-btn" (click)="deleteSystem()" [disabled]="deleting">
+            <button
+              type="button"
+              class="btn-ghost-danger delete-btn"
+              (click)="deleteSystem()"
+              [disabled]="deleting"
+            >
               {{ 'ZONE_MANAGER.BTN_DELETE' | translate }}
             </button>
           </div>
@@ -211,7 +235,7 @@
 
         <!-- Zones table -->
         <div class="zones-table">
-          <div class="zones-table-header">
+          <div class="section-label zones-table-header">
             <span class="col-color"></span>
             <span class="col-label">{{ 'ZONE_MANAGER.COL_LABEL' | translate }}</span>
             <span class="col-range">{{ 'ZONE_MANAGER.COL_RANGE' | translate }}</span>
@@ -241,7 +265,8 @@
               </span>
               <span class="col-actions">
                 <button
-                  class="row-action danger"
+                  type="button"
+                  class="btn-icon row-action danger"
                   (click)="removeZone(i)"
                   [title]="'ZONE_MANAGER.BTN_REMOVE_ZONE_TITLE' | translate"
                 >
@@ -250,14 +275,16 @@
               </span>
             </div>
           }
-          <button class="add-zone-row" (click)="addZone()">
+          <button type="button" class="btn-ghost-neutral add-zone-row" (click)="addZone()">
             {{ 'ZONE_MANAGER.BTN_ADD_ZONE' | translate }}
           </button>
         </div>
 
         <!-- AI Annotations -->
         <div class="annotations-section">
-          <label class="annotations-label">{{ 'ZONE_MANAGER.LABEL_AI_NOTES' | translate }}</label>
+          <label class="section-label annotations-label">{{
+            'ZONE_MANAGER.LABEL_AI_NOTES' | translate
+          }}</label>
           <textarea
             [attr.aria-label]="'ZONE_MANAGER.LABEL_AI_NOTES' | translate"
             class="annotations-input"
@@ -275,7 +302,7 @@
           <div class="empty-icon">
             <svg appIcon="table" width="40" height="40" stroke-width="1.5" aria-hidden="true"></svg>
           </div>
-          <h3>{{ 'ZONE_MANAGER.EMPTY_EDITOR_HEADING' | translate }}</h3>
+          <h2 class="ui-head__title">{{ 'ZONE_MANAGER.EMPTY_EDITOR_HEADING' | translate }}</h2>
           <p>{{ 'ZONE_MANAGER.EMPTY_EDITOR_DESC' | translate }}</p>
         </div>
       </div>

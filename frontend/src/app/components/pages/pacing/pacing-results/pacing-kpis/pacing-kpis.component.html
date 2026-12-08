@@ -1,10 +1,10 @@
 @for (k of kpis(); track k.labelKey) {
   <div class="kpi" [class.primary]="k.primary" data-testid="pacing-kpi">
-    <span class="kpi-label">{{ k.labelKey | translate }}</span>
+    <span class="section-label kpi-label">{{ k.labelKey | translate }}</span>
     @if (k.subKey && !k.value) {
-      <span class="kpi-value">{{ k.subKey | translate: k.subParams }}</span>
+      <span class="kpi-value mono">{{ k.subKey | translate: k.subParams }}</span>
     } @else {
-      <span class="kpi-value">{{ k.value }}</span>
+      <span class="kpi-value mono">{{ k.value }}</span>
     }
     @if (k.primary && raceTotal()) {
       <span class="kpi-sub">{{

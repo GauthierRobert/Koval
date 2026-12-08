@@ -51,14 +51,16 @@
       <div class="field">
         <span class="field-label">{{ 'LIVE_SESSION.SETUP_HOW' | translate }}</span>
         <div
-          class="segmented"
+          class="segmented ui-seg"
           role="radiogroup"
           [attr.aria-label]="'LIVE_SESSION.VIEW_LABEL' | translate"
         >
           <button
             type="button"
             role="radio"
+            class="ui-seg__btn"
             [class.active]="view === 'game'"
+            [class.is-active]="view === 'game'"
             [attr.aria-checked]="view === 'game'"
             (click)="viewChange.emit('game')"
           >
@@ -68,7 +70,9 @@
           <button
             type="button"
             role="radio"
+            class="ui-seg__btn"
             [class.active]="view === 'data'"
+            [class.is-active]="view === 'data'"
             [attr.aria-checked]="view === 'data'"
             (click)="viewChange.emit('data')"
           >

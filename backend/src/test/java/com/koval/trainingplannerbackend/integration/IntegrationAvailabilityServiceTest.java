@@ -6,6 +6,7 @@ import com.koval.trainingplannerbackend.integration.garmin.GarminOAuthService;
 import com.koval.trainingplannerbackend.integration.nolio.write.NolioOAuthService;
 import com.koval.trainingplannerbackend.integration.polar.PolarOAuthService;
 import com.koval.trainingplannerbackend.integration.suunto.SuuntoOAuthService;
+import com.koval.trainingplannerbackend.integration.wahoo.WahooOAuthService;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -18,17 +19,19 @@ class IntegrationAvailabilityServiceTest {
     private final GarminOAuthService garmin = mock(GarminOAuthService.class);
     private final PolarOAuthService polar = mock(PolarOAuthService.class);
     private final CorosOAuthService coros = mock(CorosOAuthService.class);
+    private final WahooOAuthService wahoo = mock(WahooOAuthService.class);
     private final SuuntoOAuthService suunto = mock(SuuntoOAuthService.class);
     private final NolioOAuthService nolio = mock(NolioOAuthService.class);
 
     private final IntegrationAvailabilityService service =
-            new IntegrationAvailabilityService(google, garmin, polar, coros, suunto, nolio);
+            new IntegrationAvailabilityService(google, garmin, polar, coros, wahoo, suunto, nolio);
 
     @Test
     void current_reportsEachProviderConfiguration() {
         when(google.isConfigured()).thenReturn(true);
         when(polar.isConfigured()).thenReturn(true);
         when(suunto.isConfigured()).thenReturn(true);
+        when(wahoo.isConfigured()).thenReturn(true);
 
         IntegrationAvailability availability = service.current();
 
@@ -36,6 +39,7 @@ class IntegrationAvailabilityServiceTest {
         assertThat(availability.google()).isTrue();
         assertThat(availability.polar()).isTrue();
         assertThat(availability.suunto()).isTrue();
+        assertThat(availability.wahoo()).isTrue();
         assertThat(availability.garmin()).isFalse();
         assertThat(availability.coros()).isFalse();
         assertThat(availability.nolioSharedApp()).isFalse();

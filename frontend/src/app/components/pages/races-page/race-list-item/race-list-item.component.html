@@ -54,7 +54,7 @@
   <span class="item__side">
     @let d = days();
     @if (d !== null && d >= 0) {
-      <span class="item__when" [class.is-soon]="d <= 14">
+      <span class="item__when mono" [class.is-soon]="d <= 14">
         {{ d === 0 ? ('RACES.TODAY' | translate) : ('RACES.IN_DAYS' | translate: { days: d }) }}
       </span>
     }

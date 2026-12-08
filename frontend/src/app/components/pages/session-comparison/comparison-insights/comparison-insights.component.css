@@ -1,21 +1,11 @@
-.insights {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-md);
-  padding: var(--card-padding);
-}
-
 .head {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-xs);
 }
 
 .head-title {
   margin: 0;
-  font-size: var(--text-lg);
-  font-weight: var(--weight-semibold);
-  color: var(--text-color);
 }
 
 .head-sub {
@@ -38,9 +28,8 @@
   align-items: flex-start;
   gap: var(--space-sm);
   padding: var(--space-sm) var(--space-md);
-  border-radius: var(--radius-md);
-  background: var(--overlay-3);
-  border: 1px solid transparent;
+  border-radius: var(--radius-lg);
+  background: var(--overlay-5);
 }
 
 .icon {
@@ -72,7 +61,7 @@
   justify-content: center;
   width: 20px;
   height: 20px;
-  margin-top: 4px;
+  margin-top: var(--space-xs);
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--series) 18%, transparent);
   color: var(--series);
@@ -82,7 +71,7 @@
 
 .text {
   margin: 0;
-  padding-top: 4px;
+  padding-top: var(--space-xs);
   font-size: var(--text-sm);
   line-height: var(--leading-normal);
   color: var(--text-color);

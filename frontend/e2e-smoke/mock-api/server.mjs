@@ -141,6 +141,7 @@ const LINKED_ACCOUNT_KEY = { nolio: 'nolioWrite' };
 const AUTO_SYNC_KEY = {
   garmin: 'garminAutoPushWorkouts',
   suunto: 'suuntoAutoPushWorkouts',
+  wahoo: 'wahooAutoPushWorkouts',
   zwift: 'zwiftAutoSyncWorkouts',
   nolio: 'nolioAutoSyncWorkouts',
 };
@@ -172,6 +173,7 @@ route('GET', '/api/integration/availability', () => ({
   garmin: false,
   polar: true,
   coros: false,
+  wahoo: false,
   suunto: true,
   nolioSharedApp: false,
   zwiftAccount: false,

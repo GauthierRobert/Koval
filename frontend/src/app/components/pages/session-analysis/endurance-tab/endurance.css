@@ -50,9 +50,9 @@
   --tone: var(--text-muted);
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: 999px;
+  gap: var(--space-xs);
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--tone) 14%, transparent);
   color: var(--tone);
   font-size: var(--text-xs);
@@ -149,8 +149,8 @@
   align-items: flex-start;
   gap: var(--space-sm);
   margin: 0 0 var(--space-md);
-  padding: var(--space-sm);
-  border-radius: var(--radius-md);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-lg);
   background: color-mix(in srgb, oklch(0.8 0.14 85) 10%, transparent);
   font-size: var(--text-xs);
   line-height: 1.5;

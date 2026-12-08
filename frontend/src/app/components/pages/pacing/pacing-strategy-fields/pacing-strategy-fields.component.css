@@ -5,7 +5,7 @@
 
 .nutrition .ui-seg__btn {
   min-height: 36px;
-  padding-inline: 6px;
+  padding-inline: var(--space-xs);
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -38,7 +38,7 @@
 
 .guide-table th,
 .guide-table td {
-  padding: 6px 8px;
+  padding: var(--space-xs) var(--space-sm);
   text-align: left;
   border-bottom: 1px solid var(--glass-border);
   white-space: nowrap;

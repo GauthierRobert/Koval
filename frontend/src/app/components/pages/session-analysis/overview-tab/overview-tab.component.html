@@ -1,6 +1,8 @@
 @if (insights().length > 0) {
-  <section class="findings glass" aria-labelledby="findings-title">
-    <h3 id="findings-title" class="findings-title">{{ 'ANALYSIS.INSIGHT.TITLE' | translate }}</h3>
+  <section class="findings ui-panel" aria-labelledby="findings-title">
+    <h3 id="findings-title" class="section-label findings-title">
+      {{ 'ANALYSIS.INSIGHT.TITLE' | translate }}
+    </h3>
     <ul class="finding-list">
       @for (i of insights(); track i.id) {
         <li>

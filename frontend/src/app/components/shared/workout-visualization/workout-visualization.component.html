@@ -87,7 +87,7 @@
               </button>
               @if (training.sportType === 'CYCLING') {
                 <button
-                  class="btn-secondary"
+                  class="btn-ghost-neutral"
                   (click)="startWorkout()"
                   [attr.aria-label]="'WORKOUT_VIZ.BTN_RIDE_ON_TRAINER' | translate"
                   data-testid="viz-ride"
@@ -100,7 +100,7 @@
               }
               @if (isOwner()) {
                 <button
-                  class="btn-secondary desktop-only"
+                  class="btn-ghost-neutral desktop-only"
                   (click)="enterEditMode()"
                   data-testid="viz-edit"
                 >
@@ -108,7 +108,7 @@
                 </button>
               }
               <button
-                class="btn-secondary"
+                class="btn-ghost-neutral"
                 (click)="duplicateAndEdit()"
                 [disabled]="duplicating"
                 [title]="'WORKOUT_VIZ.DUPLICATE_HINT' | translate"
@@ -118,25 +118,35 @@
               </button>
               <div class="export-dropdown">
                 <button
-                  class="btn-secondary more-btn"
+                  class="btn-ghost-neutral more-btn"
                   (click)="toggleExportDropdown($event)"
                   [attr.aria-expanded]="isExportDropdownOpen"
                   aria-haspopup="menu"
                   [attr.aria-label]="'WORKOUT_VIZ.MORE_ACTIONS' | translate"
                   data-testid="viz-more"
+                  cdkOverlayOrigin
+                  #moreOrigin="cdkOverlayOrigin"
                 >
                   ⋯
                 </button>
-                @if (isExportDropdownOpen) {
-                  <div class="dropdown-menu glass" role="menu">
+                <!-- In an overlay: the hero card scrolls and would clip a positioned menu. -->
+                <ng-template
+                  cdkConnectedOverlay
+                  [cdkConnectedOverlayOrigin]="moreOrigin"
+                  [cdkConnectedOverlayOpen]="isExportDropdownOpen"
+                  [cdkConnectedOverlayPositions]="morePositions"
+                  (overlayKeydown)="$event.key === 'Escape' && closeDropdownListener()"
+                  (detach)="closeDropdownListener()"
+                >
+                  <div class="ui-menu" role="menu">
                     @if (training.sportType === 'CYCLING') {
-                      <button class="dropdown-item" role="menuitem" (click)="exportToZwift()">
+                      <button class="ui-menu__item" role="menuitem" (click)="exportToZwift()">
                         {{ 'WORKOUT_VIZ.EXPORT_ZWIFT' | translate }}
                       </button>
                     }
                     @if (canPushToNolio()) {
                       <button
-                        class="dropdown-item"
+                        class="ui-menu__item"
                         role="menuitem"
                         (click)="pushToNolio()"
                         [disabled]="(nolioSync.pushing$ | async) === training.id"
@@ -144,12 +154,12 @@
                         {{ 'WORKOUT_VIZ.PUSH_TO_NOLIO' | translate }}
                       </button>
                     }
-                    <button class="dropdown-item" role="menuitem" (click)="exportToJSON()">
+                    <button class="ui-menu__item" role="menuitem" (click)="exportToJSON()">
                       {{ 'WORKOUT_VIZ.EXPORT_JSON' | translate }}
                     </button>
                     @if (isOwner()) {
                       <button
-                        class="dropdown-item danger"
+                        class="ui-menu__item ui-menu__item--danger"
                         role="menuitem"
                         (click)="deleteTraining()"
                       >
@@ -157,7 +167,7 @@
                       </button>
                     }
                   </div>
-                }
+                </ng-template>
               </div>
             </div>
             @if (sheet) {
@@ -174,8 +184,8 @@
 
           <!-- Blocks list panel -->
           <div class="panel blocks-list-panel glass">
-            <div class="panel-hd">
-              <h2 class="chart-title">
+            <div class="ui-panel__head panel-hd">
+              <h2 class="section-label">
                 {{ 'WORKOUT_VIZ.BLOCKS_STRUCTURE_HEADING' | translate }}
               </h2>
             </div>
@@ -190,9 +200,9 @@
       <div class="right-panel">
         @if (!compact) {
           <div class="panel profile-chart-card glass">
-            <div class="profile-chart-hd">
+            <div class="ui-panel__head profile-chart-hd">
               <div class="chart-heading">
-                <h2 class="chart-title">
+                <h2 class="section-label chart-title">
                   {{ 'WORKOUT_VIZ.CHART_TITLE_' + chartSportKey() | translate }}
                 </h2>
                 <span class="chart-subtitle">{{
@@ -201,13 +211,13 @@
               </div>
               @if (hasReferenceValue()) {
                 <div
-                  class="unit-switch"
+                  class="ui-seg unit-switch"
                   role="group"
                   [attr.aria-label]="'WORKOUT_VIZ.CHART_UNIT_LABEL' | translate"
                 >
                   <button
                     type="button"
-                    class="unit-switch__btn"
+                    class="ui-seg__btn unit-switch__btn"
                     [class.active]="displayUnit === 'PERCENT'"
                     [attr.aria-pressed]="displayUnit === 'PERCENT'"
                     (click)="setDisplayUnit('PERCENT')"
@@ -216,7 +226,7 @@
                   </button>
                   <button
                     type="button"
-                    class="unit-switch__btn"
+                    class="ui-seg__btn unit-switch__btn"
                     [class.active]="displayUnit === 'ABSOLUTE'"
                     [attr.aria-pressed]="displayUnit === 'ABSOLUTE'"
                     (click)="setDisplayUnit('ABSOLUTE')"
@@ -258,7 +268,7 @@
 
             @if (stats?.zoneRepartition?.length) {
               <section class="zone-dist">
-                <h3 class="zone-dist__title">
+                <h3 class="section-label zone-dist__title">
                   {{ 'WORKOUT_VIZ.ZONE_DISTRIBUTION_HEADING' | translate }}
                 </h3>
                 <div class="zone-stack" aria-hidden="true">

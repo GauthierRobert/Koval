@@ -17,7 +17,7 @@
   gap: var(--space-sm);
   width: 100%;
   min-height: 52px;
-  padding: var(--space-sm) 12px;
+  padding: var(--space-sm) var(--space-md);
   border: 1px solid transparent;
   border-radius: var(--radius-md);
   background: var(--overlay-3);
@@ -97,7 +97,7 @@
   gap: var(--space-xs);
   max-width: 100%;
   min-height: 36px;
-  padding: 5px 12px;
+  padding: var(--space-xs) var(--space-md);
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
   background: var(--overlay-5);

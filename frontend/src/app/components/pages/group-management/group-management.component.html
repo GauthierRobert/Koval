@@ -1,18 +1,17 @@
-<div class="tags-page">
-  <div class="header">
-    <div class="header-left">
-      <div class="header-info">
-        <h1 class="page-title">{{ 'NAV.GROUPS' | translate }}</h1>
-        <span class="page-subtitle">{{ 'GROUP_MANAGEMENT.HEADER_SUBTITLE' | translate }}</span>
-      </div>
+<div class="page tags-page">
+  <header class="page-header">
+    <div class="page-header__text">
+      <h1 class="page-title">{{ 'NAV.GROUPS' | translate }}</h1>
+      <p class="page-subtitle">{{ 'GROUP_MANAGEMENT.HEADER_SUBTITLE' | translate }}</p>
     </div>
-    <div class="header-right"></div>
-  </div>
-  <div class="glass create-banner">
-    <div class="create-banner-label">
-      <span class="create-banner-icon">+</span>
-      <span>{{ 'GROUP_MANAGEMENT.NEW_GROUP_LABEL' | translate }}</span>
-    </div>
+  </header>
+  <section class="ui-panel create-banner">
+    <header class="ui-panel__head">
+      <h2 class="section-label create-banner-label">
+        <span class="create-banner-icon" aria-hidden="true">+</span>
+        <span>{{ 'GROUP_MANAGEMENT.NEW_GROUP_LABEL' | translate }}</span>
+      </h2>
+    </header>
     <div class="create-banner-fields">
       <div class="create-field">
         <label class="create-field-label" for="new-group-name">{{
@@ -43,14 +42,14 @@
       </div>
       <button
         type="button"
-        class="create-btn"
+        class="btn-primary create-btn"
         (click)="createGroup()"
         [disabled]="!newGroupName.trim()"
       >
         {{ 'GROUP_MANAGEMENT.CREATE_GROUP_BTN' | translate }}
       </button>
     </div>
-  </div>
+  </section>
 
   <div class="tags-body">
     @let tags = groupData$ | async;
@@ -70,7 +69,7 @@
       @if (tags.length > 0) {
         <div class="tags-list">
           @for (tag of tags; track tag.id) {
-            <div class="glass tag-card">
+            <div class="ui-panel tag-card">
               <div class="tag-card-header">
                 <div class="tag-name-row">
                   @if (editingGrouId !== tag.id) {
@@ -84,7 +83,8 @@
                       >{{ tag.name }}</span
                     >
                     <button
-                      class="icon-btn edit-btn"
+                      type="button"
+                      class="btn-icon icon-btn edit-btn"
                       (click)="startEdit(tag)"
                       [title]="'GROUP_MANAGEMENT.RENAME_EDIT_ICON_TITLE' | translate"
                     >
@@ -101,7 +101,7 @@
                     />
                   }
                 </div>
-                <span class="tag-athlete-count"
+                <span class="mono tag-athlete-count"
                   >{{ tag.groupAthletes.length
                   }}{{ tag.maxAthletes > 0 ? ' / ' + tag.maxAthletes : '' }}</span
                 >
@@ -122,7 +122,8 @@
                 }
 
                 <button
-                  class="delete-btn"
+                  type="button"
+                  class="btn-ghost-danger small delete-btn"
                   (click)="deleteGroup(tag)"
                   [title]="'GROUP_MANAGEMENT.DELETE_GROUP_TITLE' | translate"
                 >
@@ -131,12 +132,13 @@
               </div>
 
               <div class="athletes-section">
-                <div class="athletes-label">
+                <div class="section-label athletes-label">
                   {{
                     'GROUP_MANAGEMENT.ATHLETES_SECTION_LABEL'
                       | translate: { count: tag.groupAthletes.length }
                   }}
                   <button
+                    type="button"
                     class="btn-primary small"
                     (click)="assignToGroup(tag)"
                     [title]="'GROUP_MANAGEMENT.ASSIGN_TRAINING_TITLE' | translate"
@@ -165,7 +167,8 @@
                     </div>
                     <span class="athlete-name">{{ athlete.displayName }}</span>
                     <button
-                      class="remove-btn"
+                      type="button"
+                      class="btn-icon remove-btn"
                       (click)="$event.stopPropagation(); removeAthleteFromTag(athlete, tag)"
                       [title]="'GROUP_MANAGEMENT.REMOVE_ATHLETE_TITLE' | translate"
                     >

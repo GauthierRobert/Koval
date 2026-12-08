@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { TranslatePipe } from '@ngx-translate/core';
 
 export type ConnectedAppProvider =
-  'strava' | 'google' | 'garmin' | 'polar' | 'coros' | 'suunto' | 'zwift' | 'nolio';
+  'strava' | 'google' | 'garmin' | 'polar' | 'coros' | 'wahoo' | 'suunto' | 'zwift' | 'nolio';
 
 /**
  * - `connected`: linked, offers Unlink.
@@ -19,6 +19,7 @@ const PROVIDER_NAMES: Record<ConnectedAppProvider, string> = {
   garmin: 'Garmin',
   polar: 'Polar',
   coros: 'COROS',
+  wahoo: 'Wahoo',
   suunto: 'Suunto',
   zwift: 'Zwift',
   nolio: 'Nolio',

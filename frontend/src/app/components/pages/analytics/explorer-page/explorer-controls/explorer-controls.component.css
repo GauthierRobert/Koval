@@ -3,11 +3,10 @@
 }
 
 .controls {
-  display: flex;
+  flex-direction: row;
   flex-wrap: wrap;
   align-items: flex-end;
   gap: var(--space-md) var(--space-lg);
-  padding: var(--card-padding);
 }
 
 .field {
@@ -59,7 +58,7 @@
 .chip.on {
   border-color: var(--accent-border);
   background: var(--accent-subtle);
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 @media (max-width: 768px) {

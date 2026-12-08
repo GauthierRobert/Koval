@@ -1,58 +1,19 @@
+/* The .page root scrolls; the host only hosts it. */
 :host {
   display: block;
-  height: var(--app-content-height);
-  overflow-y: auto;
-}
-
-.goals-page {
-  max-width: none;
-  margin: 0 auto;
-  padding: var(--space-xl) var(--page-padding) var(--space-2xl);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xl);
-}
-
-/* ── Header ─────────────────────────────────────────────── */
-.goals-header {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--space-md);
-}
-
-.goals-header__text {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
-  min-width: 0;
-}
-
-.goals-header .page-title,
-.goals-header .page-subtitle {
-  margin: 0;
-}
-
-.goals-header .page-subtitle {
-  font-size: var(--text-base);
-  max-width: 56ch;
-}
-
-.goals-header .btn-primary {
-  flex-shrink: 0;
 }
 
 /* ── Sections ───────────────────────────────────────────── */
-.goals-section .ui-head {
+.goals-section__actions {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  gap: var(--space-sm);
 }
 
 .count {
-  margin-left: 6px;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  color: var(--text-dim);
-  font-variant-numeric: tabular-nums;
+  margin-left: var(--space-xs);
+  color: var(--text-muted);
 }
 
 .goals-section__empty {
@@ -62,12 +23,11 @@
   font-size: var(--text-sm);
   color: var(--text-muted);
   background: var(--surface-elevated);
-  border: 1px solid transparent;
   border-radius: var(--radius-lg);
 }
 
 .link-btn {
-  margin-left: 4px;
+  margin-left: var(--space-xs);
   padding: 0;
   background: none;
   border: none;
@@ -91,9 +51,9 @@
   --chip-color: var(--text-muted);
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-xs);
   min-height: 32px;
-  padding: 4px 10px;
+  padding: var(--space-xs) var(--space-sm);
   background: var(--overlay-5);
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
@@ -186,15 +146,18 @@
   flex: 1 1 240px;
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: var(--space-md);
   padding: var(--card-padding);
-  background: var(--surface-elevated);
-  border: 1px solid transparent;
-  border-radius: var(--radius-lg);
+  background: var(--card-bg);
+  border: var(--card-border);
+  border-radius: var(--card-radius);
+  backdrop-filter: var(--card-backdrop-filter);
+  -webkit-backdrop-filter: var(--card-backdrop-filter);
+  box-shadow: var(--shadow-glass);
 }
 
 .explainer__title {
-  margin: 0 0 2px;
+  margin: 0 0 var(--space-xs);
   font-size: var(--text-base);
   font-weight: var(--weight-semibold);
   color: var(--text-color);
@@ -233,29 +196,19 @@
 
 @media (max-width: 768px) {
   .goals-page {
-    padding-top: var(--space-lg);
     /* Room for the floating button so it never hides the last row. */
     padding-bottom: calc(56px + var(--space-xl));
-    gap: var(--space-lg);
   }
 
-  .goals-header .page-subtitle {
-    font-size: var(--text-sm);
-  }
-
-  .goals-section .ui-head {
+  .goals-section .ui-panel__head {
     flex-direction: column;
     align-items: stretch;
     gap: var(--space-sm);
   }
 
-  .goals-section .ui-head__actions {
+  .goals-section__actions {
     justify-content: space-between;
     flex-wrap: nowrap;
-  }
-
-  .prio-chip {
-    padding: 4px 10px;
   }
 
   /* Letter-only chips on phones; the full label stays as the button's title. */

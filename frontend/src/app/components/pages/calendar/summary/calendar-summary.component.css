@@ -2,16 +2,24 @@
   display: block;
 }
 
+/* The period totals: a dashboard-style card. */
 .summary {
   display: flex;
   align-items: stretch;
   gap: var(--space-lg);
+  padding: var(--card-padding);
+  background: var(--card-bg);
+  border: var(--card-border);
+  border-radius: var(--card-radius);
+  backdrop-filter: var(--card-backdrop-filter);
+  -webkit-backdrop-filter: var(--card-backdrop-filter);
+  box-shadow: var(--shadow-glass);
 }
 
 .metric {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-xs);
   min-width: 112px;
 }
 
@@ -21,9 +29,9 @@
 }
 
 .metric-value {
-  font-family: var(--font-display);
+  font-family: var(--font-mono);
   font-size: var(--text-lg);
-  font-weight: 700;
+  font-weight: var(--weight-semibold);
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -37,7 +45,7 @@
 .metric-of {
   font-family: var(--font-body);
   font-size: var(--text-sm);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   color: var(--text-dim);
 }
 
@@ -68,8 +76,8 @@
   justify-content: center;
   gap: 2px;
   max-width: 260px;
-  padding: 8px 12px;
-  border-radius: var(--radius-md);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-lg);
   background: var(--overlay-5);
   color: var(--text-color);
   text-decoration: none;
@@ -82,7 +90,7 @@
 
 .plan-title {
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -105,7 +113,7 @@
   }
 
   .metric-value {
-    font-size: var(--text-base, 1rem);
+    font-size: var(--text-base);
   }
 
   .metric-of {

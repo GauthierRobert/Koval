@@ -4,6 +4,10 @@
   gap: var(--space-md);
 }
 
+h2 {
+  margin: 0;
+}
+
 .legs {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -47,7 +51,7 @@
 }
 
 .leg__distance {
-  font-family: var(--font-display);
+  font-family: var(--font-mono);
   font-size: var(--text-lg);
   font-weight: var(--weight-bold);
   color: var(--text-color);
@@ -78,7 +82,7 @@
 .track {
   position: relative;
   height: 6px;
-  margin-top: 22px;
+  margin-top: var(--space-lg);
   border-radius: 999px;
   background: var(--overlay-10);
 }
@@ -164,7 +168,7 @@
 }
 
 @media print {
-  .ui-head__title {
+  .section-label {
     color: var(--print-ink);
   }
 

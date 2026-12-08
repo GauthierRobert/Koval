@@ -23,12 +23,15 @@
 .composer {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  padding: 10px var(--space-md);
-  background: var(--surface-elevated);
-  border: 1px solid transparent;
-  border-radius: var(--radius-lg);
+  gap: var(--space-md);
+  padding: var(--card-padding);
   transition: border-color var(--transition-fast);
+  background: var(--card-bg);
+  border: var(--card-border);
+  border-radius: var(--card-radius);
+  backdrop-filter: var(--card-backdrop-filter);
+  -webkit-backdrop-filter: var(--card-backdrop-filter);
+  box-shadow: var(--shadow-glass);
 }
 
 .composer:hover {
@@ -93,10 +96,7 @@
 }
 
 .stream-label {
-  margin: 0 0 calc(var(--space-xs) * -1);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-  color: var(--text-muted);
+  margin: 0;
 }
 
 .load-more {
@@ -113,9 +113,12 @@
   padding: var(--space-2xl) var(--space-lg);
   text-align: center;
   color: var(--text-dim);
-  border: 1px solid transparent;
-  background: var(--overlay-5);
-  border-radius: var(--radius-lg);
+  background: var(--card-bg);
+  border: var(--card-border);
+  border-radius: var(--card-radius);
+  backdrop-filter: var(--card-backdrop-filter);
+  -webkit-backdrop-filter: var(--card-backdrop-filter);
+  box-shadow: var(--shadow-glass);
 }
 
 .empty svg {
@@ -145,7 +148,7 @@
 
 .skeleton-card {
   height: 140px;
-  border-radius: var(--radius-lg);
+  border-radius: var(--card-radius);
 }
 
 /* ── Responsive: the rail moves above the stream ── */
@@ -164,7 +167,7 @@
 
 @media (max-width: 480px) {
   .composer {
-    padding: 8px 12px;
+    padding: var(--space-sm) var(--space-md);
   }
 
   .composer-avatar {

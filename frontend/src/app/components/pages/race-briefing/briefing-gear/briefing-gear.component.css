@@ -5,9 +5,8 @@
   min-width: 0;
 }
 
-.gear-head {
-  margin-bottom: 0;
-  align-items: center;
+h2 {
+  margin: 0;
 }
 
 .progress {
@@ -110,7 +109,7 @@
 }
 
 @media print {
-  .ui-head__title {
+  .section-label {
     color: var(--print-ink);
   }
 

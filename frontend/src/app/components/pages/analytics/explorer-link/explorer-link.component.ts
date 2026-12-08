@@ -29,7 +29,8 @@ import { IconComponent } from '../../../shared/icon/icon.component';
       display: flex;
       align-items: center;
       gap: var(--space-md);
-      padding: var(--space-md) var(--space-lg);
+      padding: var(--space-md) var(--card-padding);
+      border-radius: var(--card-radius);
       color: var(--text-color);
       text-decoration: none;
       transition:

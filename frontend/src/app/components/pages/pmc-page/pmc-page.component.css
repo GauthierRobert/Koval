@@ -1,15 +1,3 @@
-.form-page {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xl);
-}
-
-.form-page > * {
-  width: 100%;
-  max-width: none;
-  margin-inline: auto;
-}
-
 .coach-banner {
   display: flex;
   flex-wrap: wrap;
@@ -19,18 +7,7 @@
   color: var(--text-muted);
 }
 
-.form-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--space-md);
-}
-
 .form-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
   max-width: 100%;
 }
 
@@ -39,30 +16,25 @@
   overflow-x: auto;
 }
 
-.form-header .page-subtitle {
-  margin: 0 0 var(--space-xs);
-}
-
-.form-header .page-title {
-  margin: 0;
-}
-
 .stack {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xl);
-}
-
-.chart-card {
-  padding: var(--space-lg) var(--space-lg) var(--space-md);
+  gap: var(--panel-gap);
 }
 
 .status-skeleton {
   height: 160px;
+  border-radius: var(--card-radius);
+}
+
+.empty-state {
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-2xl) var(--space-lg);
 }
 
 .empty-state h2 {
-  margin: var(--space-sm) 0 var(--space-xs);
+  margin: 0;
   font-size: var(--text-lg);
   color: var(--text-color);
 }
@@ -72,7 +44,7 @@
 }
 
 .empty-state .btn-ghost-neutral {
-  margin-top: var(--space-md);
+  margin-top: var(--space-sm);
 }
 
 .empty-icon {
@@ -80,12 +52,7 @@
 }
 
 @media (max-width: 768px) {
-  .form-page,
   .stack {
-    gap: var(--space-lg);
-  }
-
-  .chart-card {
-    padding: var(--card-padding);
+    gap: var(--panel-gap);
   }
 }

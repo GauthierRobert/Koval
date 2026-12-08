@@ -42,7 +42,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--text-sm);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--text-color);
 }
 
@@ -50,7 +50,7 @@
   margin-left: auto;
   font-family: var(--font-display);
   font-size: var(--text-xl);
-  font-weight: 800;
+  font-weight: var(--weight-extrabold);
   font-variant-numeric: tabular-nums;
   color: var(--text-color);
 }
@@ -82,11 +82,11 @@
   height: 44px;
   padding: 0;
   border: 1px solid var(--glass-border);
-  border-radius: 50%;
+  border-radius: var(--radius-circle);
   background: var(--overlay-5);
   color: var(--text-color);
   font-size: var(--text-lg);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   cursor: pointer;
   transition:
     background 0.15s,
@@ -137,7 +137,7 @@
   align-items: center;
   gap: var(--space-xs);
   padding: 2px;
-  border-radius: var(--radius-pill, 999px);
+  border-radius: var(--radius-pill);
   background: var(--overlay-5);
 }
 
@@ -145,7 +145,7 @@
   min-width: 44px;
   text-align: center;
   font-size: var(--text-sm);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
   color: var(--text-muted);
 }

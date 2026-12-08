@@ -6,7 +6,6 @@ import { catchError, startWith } from 'rxjs/operators';
 import { OAuthClientItem, OAuthClientService } from '../../../services/oauth-client.service';
 import { SkillsService, SkillSummary } from '../../../services/skills.service';
 import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
-import { IconComponent } from '../../shared/icon/icon.component';
 import { environment } from '../../../../environments/environment';
 import { ConnectGuideComponent } from './connect-guide/connect-guide.component';
 import { ConnectedAppsComponent } from './connected-apps/connected-apps.component';
@@ -19,7 +18,6 @@ import { SkillsLibraryComponent } from './skills-library/skills-library.componen
   imports: [
     AsyncPipe,
     TranslatePipe,
-    IconComponent,
     ConnectGuideComponent,
     ConnectedAppsComponent,
     SkillsLibraryComponent,

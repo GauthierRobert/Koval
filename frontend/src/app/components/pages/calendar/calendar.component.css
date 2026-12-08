@@ -2,13 +2,8 @@
   display: block;
 }
 
+/* Frame (padding, gap, scrolling) from the global .page. */
 .calendar-page {
-  max-width: none;
-  margin: 0 auto;
-  padding: var(--page-padding);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-lg);
   color: var(--text-color);
 }
 
@@ -16,8 +11,22 @@
   transition: opacity var(--transition-fast);
 }
 
-@media (max-width: 768px) {
+/* Desktop: the calendar fits the screen. The grid takes the height left by the header,
+   summary and sport totals; a busy day scrolls inside its own column. */
+@media (min-width: 769px) {
   .calendar-page {
-    gap: var(--space-md);
+    overflow: hidden;
+  }
+
+  .body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .body > * {
+    flex: 1;
+    min-height: 0;
   }
 }

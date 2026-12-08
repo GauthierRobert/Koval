@@ -27,7 +27,7 @@
   gap: 2px;
   flex-shrink: 0;
   min-height: 52px;
-  padding: 10px 12px;
+  padding: var(--space-sm) var(--space-md);
   background: var(--overlay-3);
   border: 1px solid transparent;
   border-radius: var(--radius-md);
@@ -72,12 +72,12 @@
 
 .training-badges {
   display: flex;
-  gap: 6px;
+  gap: var(--space-xs);
   flex-shrink: 0;
 }
 
 .badge {
-  padding: 2px 8px;
+  padding: 2px var(--space-sm);
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   font-size: var(--text-xs);

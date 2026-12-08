@@ -42,6 +42,14 @@ coros:
   base-url: ${COROS_BASE_URL:https://open.coros.com}
   fit-host-suffix: ${COROS_FIT_HOST_SUFFIX:coros.com}
 
+wahoo:
+  client-id: ${WAHOO_CLIENT_ID:}
+  client-secret: ${WAHOO_CLIENT_SECRET:}
+  redirect-uri: ${WAHOO_REDIRECT_URI:}
+  webhook-token: ${WAHOO_WEBHOOK_TOKEN:}
+  base-url: ${WAHOO_BASE_URL:https://api.wahooligan.com}
+  fit-host-suffixes: ${WAHOO_FIT_HOST_SUFFIXES:wahooligan.com}
+
 polar:
   client-id: ${POLAR_CLIENT_ID:}
   client-secret: ${POLAR_CLIENT_SECRET:}

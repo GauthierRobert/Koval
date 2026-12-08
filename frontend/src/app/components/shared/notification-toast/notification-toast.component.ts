@@ -59,31 +59,30 @@ import type { MessagePayload } from 'firebase/messaging';
     `
       .toast-container {
         position: fixed;
-        top: 16px;
-        right: 16px;
+        top: var(--space-md);
+        right: var(--space-md);
         z-index: 10000;
         cursor: pointer;
       }
+      /* Floating above the page: a solid surface, status shown by the title colour. */
       .toast {
-        background: var(--glass-bg);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        border-left: 4px solid var(--primary-color, #00c2ff);
-        border-radius: 10px;
-        padding: 14px 18px;
+        background: var(--surface-color);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-lg);
+        padding: var(--space-md);
         display: flex;
         align-items: flex-start;
-        gap: 12px;
+        gap: var(--space-sm);
         min-width: 300px;
         max-width: 420px;
-        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+        box-shadow: var(--shadow-elevated);
         animation: slideIn 0.3s ease-out;
-        backdrop-filter: none;
       }
       @media (max-width: 768px) {
         .toast-container {
-          top: calc(env(safe-area-inset-top, 0px) + 12px);
-          left: 12px;
-          right: 12px;
+          top: calc(env(safe-area-inset-top, 0px) + var(--space-sm));
+          left: var(--space-sm);
+          right: var(--space-sm);
         }
         .toast {
           min-width: 0;
@@ -93,45 +92,51 @@ import type { MessagePayload } from 'firebase/messaging';
       .toast-content {
         display: flex;
         flex-direction: column;
-        gap: 4px;
+        gap: var(--space-xs);
         flex: 1;
       }
       .toast-content strong {
         color: var(--text-color);
-        font-size: 14px;
+        font-size: var(--text-lg);
+        font-weight: var(--weight-semibold);
       }
       .toast-content span {
         color: var(--text-muted);
-        font-size: 13px;
+        font-size: var(--text-base);
       }
       .toast-close {
         background: none;
         border: none;
         color: var(--text-muted);
-        font-size: 18px;
+        font-size: var(--text-xl);
         cursor: pointer;
-        padding: 0 4px;
+        padding: 0 var(--space-xs);
+        border-radius: var(--radius-sm);
         line-height: 1;
       }
+      .toast-close:hover {
+        color: var(--text-color);
+        background: var(--overlay-8);
+      }
       .toast-actions {
-        margin-top: 8px;
+        margin-top: var(--space-sm);
       }
       .toast-refuse-btn {
         background: var(--danger-subtle);
-        color: var(--danger-color, #ef4444);
+        color: var(--danger-color);
         border: 1px solid var(--danger-border);
-        border-radius: 6px;
-        padding: 4px 12px;
-        font-size: 12px;
-        font-weight: 600;
+        border-radius: var(--radius-pill);
+        padding: var(--space-xs) var(--space-md);
+        font-size: var(--text-sm);
+        font-weight: var(--weight-semibold);
         cursor: pointer;
-        transition: background 0.15s;
+        transition: background var(--transition-fast);
       }
       .toast-refuse-btn:hover {
-        background: rgba(239, 68, 68, 0.25);
+        background: var(--danger-hover);
       }
-      .toast-cancelled {
-        border-left-color: var(--danger-color, #ef4444);
+      .toast-cancelled .toast-content strong {
+        color: var(--danger-color);
       }
       @keyframes slideIn {
         from {

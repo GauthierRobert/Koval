@@ -1,11 +1,11 @@
+/* Sits inside the workout detail dialog: a tinted block, not a second glass card. */
 .wf {
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
-  padding: var(--card-padding);
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  background: var(--glass-bg);
+  padding: var(--space-md);
+  border-radius: var(--radius-lg);
+  background: var(--surface-elevated);
 }
 
 .wf-head {
@@ -16,9 +16,7 @@
 }
 
 .wf-title {
-  font-size: var(--text-sm);
-  font-weight: 700;
-  color: var(--text-color);
+  margin: 0;
 }
 
 .wf-field {
@@ -55,9 +53,9 @@
   font: inherit;
   cursor: pointer;
   transition:
-    background 150ms ease,
-    border-color 150ms ease,
-    color 150ms ease;
+    background var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
 }
 
 .wf-feeling:hover {

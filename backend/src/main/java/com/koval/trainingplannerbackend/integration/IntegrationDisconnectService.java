@@ -6,11 +6,12 @@ import com.koval.trainingplannerbackend.auth.User;
 import com.koval.trainingplannerbackend.integration.coros.CorosConnectionService;
 import com.koval.trainingplannerbackend.integration.garmin.GarminConnectionService;
 import com.koval.trainingplannerbackend.integration.nolio.NolioConnectionService;
+import com.koval.trainingplannerbackend.integration.wahoo.WahooConnectionService;
 import org.springframework.stereotype.Service;
 
 /**
  * Disconnects a connected app from the signed-in user's account, whatever the provider. Providers
- * with a revocation API are told first (Garmin deregistration, COROS and Nolio deauthorize, best
+ * with a revocation API are told first (Garmin deregistration, COROS, Wahoo and Nolio deauthorize, best
  * effort); then the provider's {@code connectedAccounts} entry is removed. Every disconnect endpoint
  * (the uniform {@code DELETE /api/integration/{provider}} and the deprecated per-provider ones)
  * goes through here.
@@ -22,15 +23,18 @@ public class IntegrationDisconnectService {
     private final GarminConnectionService garminConnectionService;
     private final CorosConnectionService corosConnectionService;
     private final NolioConnectionService nolioConnectionService;
+    private final WahooConnectionService wahooConnectionService;
 
     public IntegrationDisconnectService(AccountLinkingService accountLinkingService,
                                         GarminConnectionService garminConnectionService,
                                         CorosConnectionService corosConnectionService,
-                                        NolioConnectionService nolioConnectionService) {
+                                        NolioConnectionService nolioConnectionService,
+                                        WahooConnectionService wahooConnectionService) {
         this.accountLinkingService = accountLinkingService;
         this.garminConnectionService = garminConnectionService;
         this.corosConnectionService = corosConnectionService;
         this.nolioConnectionService = nolioConnectionService;
+        this.wahooConnectionService = wahooConnectionService;
     }
 
     /**
@@ -42,6 +46,7 @@ public class IntegrationDisconnectService {
             case GARMIN -> garminConnectionService.disconnect(userId);
             case COROS -> corosConnectionService.disconnect(userId);
             case NOLIO -> nolioConnectionService.disconnect(userId);
+            case WAHOO -> wahooConnectionService.disconnect(userId);
             case STRAVA, POLAR, SUUNTO, ZWIFT -> accountLinkingService.unlink(userId, provider);
         };
     }

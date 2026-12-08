@@ -1,3 +1,4 @@
+import { CdkConnectedOverlay, CdkOverlayOrigin, ConnectedPosition } from '@angular/cdk/overlay';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -79,6 +80,8 @@ export interface WorkoutVizStats {
     WorkoutChartBarComponent,
     FavoriteStarComponent,
     TrainingTagEditorComponent,
+    CdkConnectedOverlay,
+    CdkOverlayOrigin,
   ],
   templateUrl: './workout-visualization.component.html',
   styleUrl: './workout-visualization.component.css',
@@ -265,7 +268,12 @@ export class WorkoutVisualizationComponent implements OnChanges {
     return sportUnitFor(this.training);
   }
 
-  private closeDropdownListener = () => {
+  readonly morePositions: ConnectedPosition[] = [
+    { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top', offsetY: 6 },
+    { originX: 'end', originY: 'top', overlayX: 'end', overlayY: 'bottom', offsetY: -6 },
+  ];
+
+  closeDropdownListener = () => {
     this.isExportDropdownOpen = false;
     document.removeEventListener('click', this.closeDropdownListener);
   };

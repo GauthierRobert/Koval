@@ -98,7 +98,7 @@
 }
 
 .ref-tag {
-  padding: 1px 6px;
+  padding: 1px var(--space-xs);
   border-radius: var(--radius-sm);
   background: var(--overlay-5);
   color: var(--text-dim);

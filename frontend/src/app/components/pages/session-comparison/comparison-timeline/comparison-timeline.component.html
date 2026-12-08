@@ -2,7 +2,10 @@
 @let chips = (zoneChips$ | async) ?? [];
 @let layout = layout$ | async;
 <div class="timeline">
-  <section class="controls glass" [attr.aria-label]="'SESSION_COMPARE.DISPLAY_OPTIONS' | translate">
+  <section
+    class="controls ui-panel"
+    [attr.aria-label]="'SESSION_COMPARE.DISPLAY_OPTIONS' | translate"
+  >
     <div class="controls-top">
       <p class="hint">
         <svg appIcon="arrows-h" width="14" height="14" stroke-width="2" aria-hidden="true"></svg>

@@ -7,10 +7,10 @@
     (assign)="assignWorkout.emit($event)"
   />
 
-  <div class="panels">
-    <section class="panel">
-      <header class="panel-head">
-        <h2>{{ 'COACH_DASHBOARD.WEEKLY_VOLUME' | translate }}</h2>
+  <div class="ui-panel-row">
+    <section class="ui-panel ui-panel-row__wide">
+      <header class="ui-panel__head">
+        <h2 class="section-label">{{ 'COACH_DASHBOARD.WEEKLY_VOLUME' | translate }}</h2>
         <app-volume-metric-toggle
           [metric]="volumeMetric()"
           (metricChange)="volumeMetric.set($event)"
@@ -21,11 +21,11 @@
       </div>
     </section>
 
-    <section class="panel">
-      <header class="panel-head">
-        <h2>{{ 'COACH_DASHBOARD.RECENT_SESSIONS' | translate }}</h2>
+    <section class="ui-panel ui-panel-row__narrow">
+      <header class="ui-panel__head">
+        <h2 class="section-label">{{ 'COACH_DASHBOARD.RECENT_SESSIONS' | translate }}</h2>
         @if (recent().length > 0) {
-          <button type="button" class="link-btn" (click)="seeAllSessions.emit()">
+          <button type="button" class="ui-panel__link" (click)="seeAllSessions.emit()">
             {{ 'COACH_PAGE.SEE_ALL' | translate }}
           </button>
         }

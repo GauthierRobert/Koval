@@ -30,11 +30,11 @@
     @let d = days();
     @if (d !== null) {
       @if (d >= 0) {
-        <span class="countdown">
+        <span class="ui-tag ui-tag--accent countdown mono">
           {{ d === 0 ? ('RACES.TODAY' | translate) : ('RACES.IN_DAYS' | translate: { days: d }) }}
         </span>
       } @else {
-        <span class="countdown countdown--past">{{ 'RACES.FINISHED' | translate }}</span>
+        <span class="ui-tag countdown countdown--past">{{ 'RACES.FINISHED' | translate }}</span>
       }
     }
   </header>
@@ -111,7 +111,7 @@
   }
 
   <section class="section">
-    <h3 class="section__title">{{ 'RACES.SECTION_COURSE' | translate }}</h3>
+    <h3 class="section-label section__title">{{ 'RACES.SECTION_COURSE' | translate }}</h3>
     <ul class="ui-list legs" role="list">
       @for (disc of disciplines(); track disc) {
         <li class="leg">
@@ -173,7 +173,7 @@
 
   @if (r.description || r.website) {
     <section class="section">
-      <h3 class="section__title">{{ 'RACES.SECTION_DESCRIPTION' | translate }}</h3>
+      <h3 class="section-label section__title">{{ 'RACES.SECTION_DESCRIPTION' | translate }}</h3>
       @if (r.description) {
         <p class="desc">{{ r.description }}</p>
       }

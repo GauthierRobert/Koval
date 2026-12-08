@@ -112,7 +112,7 @@ import { IconComponent } from '../../../../../../shared/icon/icon.component';
       grid-template-columns: minmax(0, 1fr) auto;
       align-items: center;
       gap: 0 var(--space-sm);
-      padding: 6px 6px 6px 0;
+      padding: var(--space-sm) var(--space-sm) var(--space-sm) 0;
       border-radius: var(--radius-md);
     }
     .row--cancelled .row-main {
@@ -121,9 +121,9 @@ import { IconComponent } from '../../../../../../shared/icon/icon.component';
     .row-main {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: var(--space-md);
       min-width: 0;
-      padding: 4px 6px;
+      padding: var(--space-xs) var(--space-sm);
       background: none;
       border: none;
       border-radius: var(--radius-md);
@@ -141,7 +141,7 @@ import { IconComponent } from '../../../../../../shared/icon/icon.component';
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 4px 0;
+      padding: var(--space-xs) 0;
       border-radius: var(--radius-sm);
       background: var(--overlay-5);
       line-height: 1.1;
@@ -168,7 +168,7 @@ import { IconComponent } from '../../../../../../shared/icon/icon.component';
     .title {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: var(--space-sm);
       font-size: var(--text-base);
       font-weight: var(--weight-semibold);
       color: var(--text-color);
@@ -193,7 +193,7 @@ import { IconComponent } from '../../../../../../shared/icon/icon.component';
     .going {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: var(--space-xs);
       font-size: var(--text-sm);
       font-weight: var(--weight-semibold);
       color: var(--success-color);
@@ -204,8 +204,8 @@ import { IconComponent } from '../../../../../../shared/icon/icon.component';
       display: flex;
       flex-direction: column;
       align-items: flex-start;
-      gap: 4px;
-      padding: 4px 6px 6px 56px;
+      gap: var(--space-xs);
+      padding: var(--space-xs) var(--space-sm) var(--space-sm) 56px;
     }
     .detail {
       font-size: var(--text-sm);

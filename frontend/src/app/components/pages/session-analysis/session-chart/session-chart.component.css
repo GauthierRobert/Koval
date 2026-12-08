@@ -37,10 +37,32 @@
     border-radius var(--transition-fast);
 }
 
-/* Stuck over the sections: a card of its own, a shadow separates it from what scrolls under it. */
+/* Stuck over the sections: an opaque card of its own (the glass laid over the page colour, so it
+   looks the same as before but nothing shows through), with a band of page colour above (the
+   air under the viewport top) and below it, so what scrolls under it never peeks out. */
 .tl-pin.is-floating {
   border-radius: var(--tl-radius, var(--radius-xl));
+  background: linear-gradient(var(--glass-bg), var(--glass-bg)), var(--bg-color);
   box-shadow: var(--shadow-md);
+}
+
+.tl-pin.is-floating::before,
+.tl-pin.is-floating::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  background: var(--bg-color);
+  pointer-events: none;
+}
+
+.tl-pin.is-floating::before {
+  bottom: 100%;
+  height: var(--pin-gap, 0px);
+}
+
+.tl-pin.is-floating::after {
+  top: 100%;
+  height: var(--pin-gap, 0px);
 }
 
 .tl-rest {

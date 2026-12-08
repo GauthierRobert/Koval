@@ -2,14 +2,7 @@
   display: block;
 }
 
-.briefing {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-md);
-  max-width: none;
-  margin: 0 auto;
-  padding: var(--page-padding);
-}
+/* The page frame (padding, gap, scrolling) comes from the global .page. */
 
 /* ── Toolbar ── */
 .toolbar {
@@ -20,62 +13,35 @@
 }
 
 .toolbar button {
-  gap: 6px;
+  gap: var(--space-xs);
   min-height: 36px;
 }
 
-/* ── Hero ── */
+/* ── Header (frame, title and subtitle from the global .page-header) ── */
 .sheet {
   display: flex;
   flex-direction: column;
-  gap: var(--space-lg);
+  gap: var(--panel-gap);
 }
 
 .hero {
-  display: flex;
+  flex-wrap: nowrap;
   align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-lg);
-}
-
-.hero__text {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
-  min-width: 0;
+  margin: 0;
 }
 
 .hero__eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  margin: 0;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-  color: var(--accent-text);
+  gap: var(--space-xs);
 }
 
 .hero__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--text-3xl, 2rem);
-  font-weight: var(--weight-bold);
-  letter-spacing: var(--tracking-tight);
-  line-height: 1.15;
-  color: var(--text-color);
   overflow-wrap: anywhere;
 }
 
 .hero__meta {
-  font-size: var(--text-sm);
-}
-
-.hero__desc {
-  max-width: 68ch;
-  margin: calc(var(--space-sm) * -1) 0 0;
-  font-size: var(--text-sm);
-  line-height: var(--leading-normal);
-  color: var(--text-muted);
+  font-size: var(--text-base);
 }
 
 .countdown {
@@ -86,7 +52,6 @@
   flex-shrink: 0;
   min-width: 96px;
   padding: var(--space-sm) var(--space-md);
-  border: 1px solid transparent;
   border-radius: var(--radius-lg);
   background: var(--accent-subtle);
   color: var(--accent-text);
@@ -94,7 +59,7 @@
 }
 
 .countdown__value {
-  font-family: var(--font-display);
+  font-family: var(--font-mono);
   font-size: var(--text-2xl);
   font-weight: var(--weight-bold);
   line-height: 1.1;
@@ -110,19 +75,22 @@
   font-weight: var(--weight-medium);
 }
 
-/* ── Sections ── */
+/* ── Sections: the dashboard card frame ── */
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-md);
+  gap: var(--panel-gap);
   align-items: start;
 }
 
 .section {
-  padding: var(--space-lg);
-  border: 1px solid transparent;
-  border-radius: var(--radius-xl);
-  background: var(--glass-bg);
+  box-sizing: border-box;
+  padding: var(--card-padding);
+  border-radius: var(--card-radius);
+  background: var(--card-bg);
+  backdrop-filter: var(--card-backdrop-filter);
+  -webkit-backdrop-filter: var(--card-backdrop-filter);
+  box-shadow: var(--shadow-glass);
 }
 
 .section--wide {
@@ -187,24 +155,13 @@
 
 .loading__card {
   height: 180px;
-  border-radius: var(--radius-xl) !important;
+  border-radius: var(--card-radius) !important;
 }
 
 @media (max-width: 768px) {
-  .briefing {
-    gap: var(--space-sm);
-  }
-
-  .sheet {
+  .sheet,
+  .grid {
     gap: var(--space-md);
-  }
-
-  .hero {
-    gap: var(--space-md);
-  }
-
-  .hero__title {
-    font-size: var(--text-2xl);
   }
 
   .countdown {
@@ -219,17 +176,14 @@
   .grid {
     grid-template-columns: minmax(0, 1fr);
   }
-
-  .section {
-    padding: var(--space-md);
-    border-radius: var(--radius-lg);
-  }
 }
 
 /* ── Print: one A4 sheet, black on white ── */
 @media print {
+  /* The page scrolls itself on screen; on paper it must grow with its content. */
   .briefing {
-    max-width: none;
+    height: auto;
+    overflow: visible;
     padding: 0;
   }
 
@@ -256,7 +210,7 @@
 
   .countdown {
     background: none;
-    border-color: var(--print-accent);
+    border: 1px solid var(--print-accent);
   }
 
   .grid {
@@ -266,9 +220,10 @@
   .section {
     margin-bottom: 10mm;
     padding: 0;
-    border: none;
     border-radius: 0;
     background: none;
+    box-shadow: none;
+    backdrop-filter: none;
     break-inside: avoid;
   }
 

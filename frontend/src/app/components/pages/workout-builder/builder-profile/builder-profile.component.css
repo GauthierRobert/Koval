@@ -1,5 +1,6 @@
 .profile {
-  padding: var(--space-md) var(--space-md) var(--space-sm);
+  padding: var(--card-padding) var(--card-padding) var(--space-md);
+  border-radius: var(--card-radius);
   min-width: 0;
 }
 
@@ -26,7 +27,7 @@
 .legend li {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-xs);
 }
 
 .dot {
@@ -124,7 +125,7 @@
 .ticks {
   position: relative;
   height: 20px;
-  margin: 6px 0 0 44px;
+  margin: var(--space-xs) 0 0 44px;
 }
 
 .tick {
@@ -146,7 +147,7 @@
 
 @media (max-width: 768px) {
   .profile {
-    padding-top: var(--space-sm);
+    padding: var(--space-md) var(--space-md) var(--space-sm);
   }
 
   /* Pinned on top of the page on phones: keep it short, the rows already show zone colours. */

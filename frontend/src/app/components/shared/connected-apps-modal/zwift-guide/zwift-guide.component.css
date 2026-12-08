@@ -84,7 +84,7 @@
 }
 
 .guide-folder code {
-  padding: 2px 6px;
+  padding: 2px var(--space-xs);
   border-radius: var(--radius-sm);
   background: var(--overlay-5);
   font-size: var(--text-xs);

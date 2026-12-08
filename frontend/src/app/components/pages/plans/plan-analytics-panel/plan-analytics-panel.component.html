@@ -1,29 +1,33 @@
-<div class="analytics-section glass">
-  <h2 class="analytics-title">{{ 'PLANS.ANALYTICS' | translate }}</h2>
+<section class="analytics-section ui-panel" aria-labelledby="plan-analytics-title">
+  <header class="ui-panel__head">
+    <h2 id="plan-analytics-title" class="section-label">{{ 'PLANS.ANALYTICS' | translate }}</h2>
+  </header>
 
   <!-- Overall Stats -->
   <div class="analytics-stats">
     <div class="analytics-stat">
-      <span class="analytics-stat-value">{{ analytics.overallCompletionPercent }}%</span>
+      <span class="analytics-stat-value mono">{{ analytics.overallCompletionPercent }}%</span>
       <span class="analytics-stat-label">{{ 'PLANS.ANALYTICS_COMPLETION' | translate }}</span>
     </div>
     <div class="analytics-stat">
-      <span class="analytics-stat-value">{{ analytics.overallAdherencePercent }}%</span>
+      <span class="analytics-stat-value mono">{{ analytics.overallAdherencePercent }}%</span>
       <span class="analytics-stat-label">{{ 'PLANS.ANALYTICS_ADHERENCE' | translate }}</span>
     </div>
     <div class="analytics-stat">
-      <span class="analytics-stat-value">{{ analytics.totalActualTss }}</span>
+      <span class="analytics-stat-value mono">{{ analytics.totalActualTss }}</span>
       <span class="analytics-stat-label">{{ 'PLANS.ANALYTICS_ACTUAL_TSS' | translate }}</span>
     </div>
     <div class="analytics-stat">
-      <span class="analytics-stat-value">{{ analytics.totalTargetTss }}</span>
+      <span class="analytics-stat-value mono">{{ analytics.totalTargetTss }}</span>
       <span class="analytics-stat-label">{{ 'PLANS.ANALYTICS_TARGET_TSS' | translate }}</span>
     </div>
   </div>
 
   <!-- Weekly Breakdown (past + current weeks only) -->
   <div class="analytics-weekly">
-    <h3 class="analytics-subtitle">{{ 'PLANS.ANALYTICS_WEEKLY_BREAKDOWN' | translate }}</h3>
+    <h3 class="section-label analytics-subtitle">
+      {{ 'PLANS.ANALYTICS_WEEKLY_BREAKDOWN' | translate }}
+    </h3>
     @for (week of analytics.weeklyBreakdown; track week.weekNumber) {
       @if (week.weekNumber <= analytics.currentWeek) {
         <div
@@ -38,9 +42,11 @@
               <span class="analytics-week-label">{{ week.label }}</span>
             }
             @if (week.weekNumber === analytics.currentWeek) {
-              <span class="current-badge">{{ 'PLANS.CURRENT' | translate }}</span>
+              <span class="ui-tag ui-tag--accent current-badge">{{
+                'PLANS.CURRENT' | translate
+              }}</span>
             }
-            <span class="analytics-week-workouts"
+            <span class="analytics-week-workouts mono"
               >{{ week.workoutsCompleted }}/{{ week.workoutsTotal }}
               {{ 'PLANS.ANALYTICS_WORKOUTS' | translate }}</span
             >
@@ -53,7 +59,7 @@
                 [style.background]="adherenceColor(week.adherencePercent)"
               ></div>
             </div>
-            <span class="analytics-bar-value"
+            <span class="analytics-bar-value mono"
               >{{ week.actualTss }}
               @if (week.targetTss) {
                 / {{ week.targetTss }}
@@ -65,4 +71,4 @@
       }
     }
   </div>
-</div>
+</section>

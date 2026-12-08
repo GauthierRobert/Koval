@@ -5,6 +5,93 @@
 // Tokens only: no raw colours, no gradients, no glows.
 // ═══════════════════════════════════════════════════════════════
 
+// ── Panel: the dashboard card frame ────────────────────────────
+// Every page section that sits on the page background uses this (or `.glass` with the same
+// radius/padding): glass fill, no border, --card-radius, --card-padding.
+// <section class="ui-panel">
+//   <header class="ui-panel__head"><h2 class="section-label">Title</h2><a class="ui-panel__link">See all →</a></header>
+//   …
+// </section>
+.ui-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  min-width: 0;
+  box-sizing: border-box;
+  padding: var(--card-padding);
+  background: var(--card-bg);
+  border: var(--card-border);
+  border-radius: var(--card-radius);
+  backdrop-filter: var(--card-backdrop-filter);
+  -webkit-backdrop-filter: var(--card-backdrop-filter);
+  box-shadow: var(--shadow-glass);
+}
+
+// Same glass surface without padding/layout: tables and lists that run edge to edge.
+.ui-surface {
+  background: var(--card-bg);
+  border: var(--card-border);
+  border-radius: var(--card-radius);
+  backdrop-filter: var(--card-backdrop-filter);
+  -webkit-backdrop-filter: var(--card-backdrop-filter);
+  box-shadow: var(--shadow-glass);
+  overflow: hidden;
+}
+
+.ui-panel__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm) var(--space-md);
+  margin: 0;
+
+  > h2,
+  > h3 {
+    margin: 0;
+  }
+}
+
+.ui-panel__link {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  text-decoration: none;
+  background: none;
+  border: none;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--text-color);
+  }
+}
+
+// Row of panels: a wide and a narrow one side by side, stacking when space runs out.
+.ui-panel-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--panel-gap);
+
+  > * {
+    min-width: 0;
+  }
+}
+
+.ui-panel-row__wide {
+  flex: 7 1 520px;
+}
+
+.ui-panel-row__narrow {
+  flex: 5 1 340px;
+}
+
+@media (max-width: 768px) {
+  .ui-panel-row__wide,
+  .ui-panel-row__narrow {
+    flex-basis: 100%;
+  }
+}
+
 // ── Underline tab bar ──────────────────────────────────────────
 // <nav class="ui-tabs" role="tablist"><button class="ui-tab" aria-selected="true">…
 .ui-tabs {
@@ -105,7 +192,9 @@
   }
 
   &.is-active,
+  &.active,
   &[aria-pressed='true'],
+  &[aria-checked='true'],
   &[aria-selected='true'] {
     background: var(--surface-color);
     color: var(--text-color);
@@ -133,7 +222,7 @@
 .ui-head__text {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-xs);
   min-width: 0;
 }
 
@@ -187,6 +276,11 @@
   &--danger {
     background: var(--danger-subtle);
     color: var(--danger-color);
+  }
+
+  &--info {
+    background: var(--info-subtle);
+    color: var(--info-text);
   }
 }
 

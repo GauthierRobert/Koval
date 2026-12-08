@@ -1,7 +1,7 @@
 .lineup {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-sm);
+  gap: var(--space-md);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -14,13 +14,16 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: var(--space-sm) var(--space-md) var(--space-md);
-  background: var(--glass-bg);
+  padding: var(--space-md) var(--card-padding) var(--card-padding);
+  background: var(--card-bg);
+  backdrop-filter: var(--card-backdrop-filter);
+  -webkit-backdrop-filter: var(--card-backdrop-filter);
+  box-shadow: var(--shadow-glass);
   border: 1px solid transparent;
-  border-radius: var(--radius-lg);
+  border-radius: var(--card-radius);
   transition:
-    border-color 150ms ease,
-    transform 150ms ease;
+    border-color var(--transition-fast),
+    transform var(--transition-fast);
 }
 
 .card-item:not(.add-item):hover {
@@ -29,7 +32,7 @@
 
 .card-item.is-reference {
   border-color: color-mix(in srgb, var(--series) 40%, var(--glass-border));
-  background: color-mix(in srgb, var(--series) 5%, var(--glass-bg));
+  background: color-mix(in srgb, var(--series) 5%, var(--card-bg));
 }
 
 .card-top {
@@ -64,7 +67,7 @@
 .card-actions {
   display: flex;
   gap: 2px;
-  transition: opacity 150ms ease;
+  transition: opacity var(--transition-fast);
 }
 
 @media (hover: hover) {
@@ -132,8 +135,12 @@
 
 .add-item {
   padding: 0;
+  border-color: var(--overlay-15);
   border-style: dashed;
   background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .add-btn {
@@ -185,7 +192,7 @@
 
 @media (max-width: 768px) {
   .card-item {
-    flex: 1 1 calc(50% - var(--space-sm));
+    flex: 1 1 calc(50% - var(--space-md));
   }
 
   .add-btn {

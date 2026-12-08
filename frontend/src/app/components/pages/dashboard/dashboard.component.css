@@ -7,10 +7,10 @@
 .dash {
   display: flex;
   flex-direction: column;
-  gap: var(--space-lg);
+  gap: var(--panel-gap);
   max-width: none;
   margin: 0 auto;
-  padding: var(--space-xl) var(--page-padding) var(--space-2xl);
+  padding: var(--page-padding);
   box-sizing: border-box;
 }
 
@@ -19,7 +19,7 @@
 .dash-row {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-lg);
+  gap: var(--panel-gap);
 }
 
 .dash-row > * {
@@ -84,11 +84,10 @@
 
 @media (max-width: 768px) {
   .dash {
-    gap: var(--space-md);
-    padding-top: var(--space-lg);
+    gap: var(--panel-gap);
   }
   .dash-row {
-    gap: var(--space-md);
+    gap: var(--panel-gap);
   }
   .dash-wide,
   .dash-narrow {

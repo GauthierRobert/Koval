@@ -93,7 +93,8 @@ final class LegacyConnectedAccountFields {
      */
     static Document extract(Document user, IntegrationProvider provider) {
         Document account = new Document();
-        FIELDS.get(provider).forEach((target, legacy) -> {
+        // Providers added after the migration (Wahoo) have no legacy flat fields.
+        FIELDS.getOrDefault(provider, Map.of()).forEach((target, legacy) -> {
             Object value = user.get(legacy);
             if (value == null) return;
             if (AUTO_SYNC.equals(target) && !Boolean.TRUE.equals(value)) return;

@@ -1,6 +1,6 @@
-<div class="ui-head gear-head">
+<header class="ui-panel__head gear-head">
   <div class="ui-head__text">
-    <h2 class="ui-head__title">{{ 'RACE_BRIEFING.SECTION_GEAR' | translate }}</h2>
+    <h2 class="section-label">{{ 'RACE_BRIEFING.SECTION_GEAR' | translate }}</h2>
     <p class="ui-head__sub" aria-live="polite">
       {{ 'RACE_BRIEFING.GEAR_PROGRESS' | translate: { done: done(), total: total() } }}
     </p>
@@ -10,7 +10,7 @@
       {{ 'RACE_BRIEFING.GEAR_RESET' | translate }}
     </button>
   }
-</div>
+</header>
 
 <div class="progress" aria-hidden="true">
   <span class="progress__fill" [style.width.%]="total() ? (done() / total()) * 100 : 0"></span>

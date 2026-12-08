@@ -6,27 +6,30 @@
   /* Compact controls with a mouse; roomier touch targets on touch screens (see below). */
   --wb-control-h: 32px;
   --wb-control-h-lg: 36px;
-  padding: var(--space-lg) var(--page-padding, var(--space-lg)) var(--space-2xl);
+  /* Same frame as .page, but the shell scrolls it: the deck and the graph stay sticky. */
+  box-sizing: border-box;
+  padding: var(--page-padding);
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
+  gap: var(--panel-gap);
 }
 
 .stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: var(--space-sm);
+  gap: var(--space-md);
 }
 
 .stat {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 14px var(--space-md);
+  gap: var(--space-xs);
+  padding: var(--space-md) var(--card-padding);
+  border-radius: var(--card-radius);
 }
 
 .stat-number {
-  font-family: var(--font-display);
+  font-family: var(--font-mono);
   font-size: var(--text-xl);
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
@@ -86,15 +89,24 @@
 .workspace {
   display: flex;
   align-items: flex-start;
-  gap: var(--space-md);
+  gap: var(--panel-gap);
 }
 
+/* The shape panel reads as a dashboard card next to the editor. */
 .deck-panel {
-  flex: 0 0 216px;
+  flex: 0 0 240px;
+  box-sizing: border-box;
   position: sticky;
-  top: var(--space-sm);
-  max-height: calc(var(--app-content-height, 100vh) - var(--space-md));
+  top: var(--space-md);
+  max-height: calc(var(--app-content-height, 100vh) - var(--space-xl));
   overflow-y: auto;
+  padding: var(--space-md);
+  background: var(--card-bg);
+  border: var(--card-border);
+  border-radius: var(--card-radius);
+  backdrop-filter: var(--card-backdrop-filter);
+  -webkit-backdrop-filter: var(--card-backdrop-filter);
+  box-shadow: var(--shadow-glass);
 }
 
 .main {
@@ -102,7 +114,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
+  gap: var(--space-md);
 }
 
 .graph-dock {
@@ -127,8 +139,9 @@
 
 @media (max-width: 768px) {
   .builder-page {
+    gap: var(--panel-gap);
     /* Room for the shape dock fixed above the tab bar. */
-    padding: var(--space-md) var(--space-sm) 168px;
+    padding: var(--page-padding) var(--page-padding) 168px;
   }
 
   .workspace {
@@ -142,6 +155,12 @@
     position: static;
     max-height: none;
     overflow: visible;
+    padding: 0;
+    background: none;
+    border-radius: 0;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
   }
 
   .stats {

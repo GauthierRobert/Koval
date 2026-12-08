@@ -2,24 +2,6 @@
   display: block;
 }
 
-.saved {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-sm);
-  padding: var(--card-padding);
-}
-
-.head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-sm);
-}
-
-.head h2 {
-  margin: 0;
-}
-
 .name-form {
   display: flex;
   flex-wrap: wrap;

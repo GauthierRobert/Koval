@@ -23,10 +23,10 @@
 />
 
 @if (activeTab() !== 'SWIM') {
-  <section class="panel profile-panel">
-    <div class="panel-head">
+  <section class="ui-panel panel profile-panel">
+    <header class="ui-panel__head panel-head">
       <div class="panel-title">
-        <h2>{{ 'PACING.RESULTS.PROFILE_TITLE' | translate }}</h2>
+        <h2 class="section-label">{{ 'PACING.RESULTS.PROFILE_TITLE' | translate }}</h2>
         <ul class="legend" [attr.aria-label]="'PACING.RESULTS.LEGEND_LABEL' | translate">
           <li>
             <span class="swatch terrain-climb"></span>{{ 'PACING.RESULTS.CLIMB' | translate }}
@@ -46,14 +46,14 @@
       </div>
       @if (activeTab() === 'BIKE') {
         <div
-          class="segmented"
+          class="ui-seg segmented"
           role="group"
           [attr.aria-label]="'PACING.RESULTS.METRIC_LABEL' | translate"
         >
           <button
             type="button"
-            class="btn-toggle"
-            [class.active]="bikeMetric() === 'power'"
+            class="ui-seg__btn"
+            [class.is-active]="bikeMetric() === 'power'"
             [attr.aria-pressed]="bikeMetric() === 'power'"
             (click)="bikeMetric.set('power')"
           >
@@ -61,8 +61,8 @@
           </button>
           <button
             type="button"
-            class="btn-toggle"
-            [class.active]="bikeMetric() === 'speed'"
+            class="ui-seg__btn"
+            [class.is-active]="bikeMetric() === 'speed'"
             [attr.aria-pressed]="bikeMetric() === 'speed'"
             (click)="bikeMetric.set('speed')"
           >
@@ -70,7 +70,7 @@
           </button>
         </div>
       }
-    </div>
+    </header>
     <app-course-profile
       [segments]="segments()"
       [sections]="sections()"
@@ -82,7 +82,10 @@
   </section>
 
   <div class="split">
-    <section class="panel map-panel" [attr.aria-label]="'PACING.RESULTS.ROUTE_TITLE' | translate">
+    <section
+      class="ui-panel panel map-panel"
+      [attr.aria-label]="'PACING.RESULTS.ROUTE_TITLE' | translate"
+    >
       <div class="map-box">
         @if (routeCoordinates()?.length) {
           @defer (on viewport) {
@@ -101,7 +104,7 @@
       <p class="hint">{{ 'PACING.RESULTS.ROUTE_HINT' | translate }}</p>
     </section>
 
-    <section class="panel plan-panel">
+    <section class="ui-panel panel plan-panel">
       <app-pacing-plan-table
         [sections]="sections()"
         [metric]="metric()"
@@ -113,8 +116,8 @@
     </section>
   </div>
 } @else {
-  <section class="panel swim-panel">
-    <h2>{{ 'PACING.SWIM_PANEL_TITLE' | translate }}</h2>
+  <section class="ui-panel panel swim-panel">
+    <h2 class="section-label">{{ 'PACING.SWIM_PANEL_TITLE' | translate }}</h2>
     <p class="hint">{{ 'PACING.RESULTS.SWIM_HINT' | translate }}</p>
   </section>
 }

@@ -70,10 +70,10 @@ import { ChatMessageEdit } from '../chat-message-list/chat-composer/chat-compose
         min-height: 480px;
       }
       .embedded-loading {
-        padding: 24px;
-        color: var(--text-muted, rgba(255, 255, 255, 0.5));
+        padding: var(--space-lg);
+        color: var(--text-muted);
         text-align: center;
-        font-size: 0.9rem;
+        font-size: var(--text-base);
         margin: auto;
       }
     `,

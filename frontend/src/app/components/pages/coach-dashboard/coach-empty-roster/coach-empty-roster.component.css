@@ -1,33 +1,35 @@
 .empty-detail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-sm);
+  max-width: 320px;
   text-align: center;
   color: var(--text-muted);
-  max-width: 320px;
 }
 
 .empty-icon-ring {
   width: 64px;
   height: 64px;
-  border-radius: 50%;
+  border-radius: var(--radius-circle);
   background: var(--accent-subtle);
-  border: 1px solid transparent;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin: 0 auto 1.5rem;
+  margin-bottom: var(--space-md);
   color: var(--accent-text);
-  opacity: 0.7;
 }
 
 .empty-detail h3 {
-  font-size: 1.1rem;
-  font-weight: 800;
-  letter-spacing: -0.5px;
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
   color: var(--text-color);
-  margin: 0 0 8px;
 }
 
 .empty-detail p {
+  margin: 0 0 var(--space-sm);
   font-size: var(--text-sm);
-  line-height: 1.7;
-  color: var(--text-dim);
+  line-height: var(--leading-normal);
+  color: var(--text-muted);
 }

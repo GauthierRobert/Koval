@@ -1,49 +1,16 @@
 :host {
   display: block;
-  height: var(--app-content-height);
-  overflow-y: auto;
 }
 
-.clubs-page {
-  max-width: none;
-  margin: 0 auto;
-  padding: var(--space-xl) var(--page-padding) var(--space-2xl);
+.clubs-section {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xl);
-}
-
-/* ── Header ─────────────────────────────────────────────── */
-.clubs-header {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
   gap: var(--space-md);
-  flex-wrap: wrap;
-}
-
-.clubs-header__text {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
-}
-
-.clubs-header .page-title {
-  margin: 0;
-}
-
-.clubs-header .page-subtitle {
-  margin: 0;
-  font-size: var(--text-base);
-}
-
-.clubs-header__actions {
-  display: flex;
-  gap: var(--space-sm);
+  min-width: 0;
 }
 
 .count {
-  margin-left: 6px;
+  margin-left: var(--space-xs);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   color: var(--text-dim);
@@ -53,7 +20,6 @@
 .clubs-skeleton-label {
   width: 120px;
   height: 18px;
-  margin-bottom: var(--space-md);
 }
 
 /* ── Club mark (logo / initial) ─────────────────────────── */
@@ -106,7 +72,7 @@
 .my-clubs {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: var(--space-md);
+  gap: var(--panel-gap);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -117,24 +83,30 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
-  padding: var(--space-md);
-  background: var(--surface-elevated);
-  border: 1px solid transparent;
-  border-radius: var(--radius-lg);
+  min-width: 0;
+  padding: var(--card-padding);
+  background: var(--card-bg);
+  border: var(--card-border);
+  border-radius: var(--card-radius);
+  backdrop-filter: var(--card-backdrop-filter);
+  -webkit-backdrop-filter: var(--card-backdrop-filter);
+  box-shadow: var(--shadow-glass);
   transition:
-    border-color var(--transition-fast),
-    background var(--transition-fast);
+    box-shadow var(--transition-fast),
+    transform var(--transition-fast);
 }
 
-.club-card:hover {
-  border-color: transparent;
-  background: var(--surface-hover);
+@media (hover: hover) {
+  .club-card:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-elevated);
+  }
 }
 
 .club-card__top {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-md);
   min-width: 0;
 }
 
@@ -198,14 +170,23 @@
 }
 
 /* ── Discover ───────────────────────────────────────────── */
+/* The list sits on the page background: same glass frame as the dashboard cards. */
+.discover {
+  background: var(--card-bg);
+  border-radius: var(--card-radius);
+  backdrop-filter: var(--card-backdrop-filter);
+  -webkit-backdrop-filter: var(--card-backdrop-filter);
+  box-shadow: var(--shadow-glass);
+}
+
 .search {
   display: flex;
   align-items: center;
   gap: var(--space-sm);
   width: 280px;
   max-width: 100%;
-  padding: 0 12px;
-  background: var(--surface-elevated);
+  padding: 0 var(--space-md);
+  background: var(--overlay-5);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-md);
   color: var(--text-dim);
@@ -233,7 +214,7 @@
   grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
   gap: var(--space-md);
-  padding: 12px var(--space-md);
+  padding: var(--space-md) var(--card-padding);
   transition: background var(--transition-fast);
 }
 
@@ -288,9 +269,9 @@
   text-align: center;
   font-size: var(--text-base);
   color: var(--text-muted);
-  border: 1px solid transparent;
-  background: var(--overlay-5);
-  border-radius: var(--radius-lg);
+  background: var(--card-bg);
+  border-radius: var(--card-radius);
+  box-shadow: var(--shadow-glass);
 }
 
 .empty-actions {
@@ -302,7 +283,7 @@
 
 /* ── Create club dialog ─────────────────────────────────── */
 .field__optional {
-  margin-left: 4px;
+  margin-left: var(--space-xs);
   font-weight: var(--weight-regular);
   color: var(--text-dim);
 }
@@ -322,7 +303,7 @@ textarea {
   align-items: flex-start;
   gap: var(--space-sm);
   min-height: 52px;
-  padding: 12px;
+  padding: var(--space-sm) var(--space-md);
   border: 1px solid transparent;
   background: var(--overlay-5);
   border-radius: var(--radius-md);
@@ -370,11 +351,6 @@ textarea {
 
 /* ── Responsive ─────────────────────────────────────────── */
 @media (max-width: 768px) {
-  .clubs-page {
-    padding-top: var(--space-lg);
-    gap: var(--space-lg);
-  }
-
   .clubs-header__actions {
     width: 100%;
   }

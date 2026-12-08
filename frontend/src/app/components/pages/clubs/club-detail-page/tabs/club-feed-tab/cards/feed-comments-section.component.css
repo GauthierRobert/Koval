@@ -6,9 +6,9 @@
 .toggle {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-sm);
   margin-left: auto;
-  padding: 4px 8px;
+  padding: var(--space-xs) var(--space-sm);
   min-height: 28px;
   background: none;
   border: none;
@@ -28,20 +28,20 @@
   flex-basis: 100%;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding-top: 4px;
+  gap: var(--space-md);
+  padding-top: var(--space-xs);
 }
 .thread-item {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .reply {
   margin-left: 38px;
 }
 .comment {
   display: flex;
-  gap: 10px;
+  gap: var(--space-sm);
   min-width: 0;
 }
 .avatar {
@@ -77,14 +77,14 @@
   align-self: flex-start;
   max-width: 100%;
   box-sizing: border-box;
-  padding: 8px 12px;
+  padding: var(--space-sm) var(--space-md);
   background: var(--overlay-5);
   border-radius: var(--radius-md);
 }
 .meta {
   display: flex;
   align-items: baseline;
-  gap: 6px;
+  gap: var(--space-sm);
   flex-wrap: wrap;
 }
 .author {
@@ -108,14 +108,14 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 2px 4px;
-  padding-left: 4px;
+  gap: 2px var(--space-xs);
+  padding-left: var(--space-xs);
 }
 .actions app-feed-reaction-bar {
-  margin-right: 4px;
+  margin-right: var(--space-xs);
 }
 .link {
-  padding: 2px 6px;
+  padding: 2px var(--space-sm);
   min-height: 24px;
   background: none;
   border: none;
@@ -137,8 +137,8 @@
 .edit-row {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-top: 4px;
+  gap: var(--space-sm);
+  margin-top: var(--space-xs);
 }
 .edit-row input {
   flex: 1;

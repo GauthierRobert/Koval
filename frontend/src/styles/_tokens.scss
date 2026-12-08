@@ -173,7 +173,10 @@
   --space-2xl: 48px;
   --space-3xl: 64px;
 
-  --page-padding: 32px;
+  // Space between panels (cards) on a page: half the section rhythm. 8px on phones.
+  --panel-gap: calc(var(--space-lg) / 2);
+  // Page margins use the same value, so edges and gaps line up.
+  --page-padding: var(--panel-gap);
   --page-max-width: 100%;
   --sidebar-width: 248px;
   --topbar-height: 0px; // legacy: desktop shell has no top bar any more
@@ -229,8 +232,9 @@
 
   // ── 10. Component tokens ─────────────────────────────────────
   // Card
-  --card-padding: 16px;
-  --card-radius: var(--radius-lg);
+  // Same frame as the dashboard cards: 24px (16px on small phones, via --space-lg).
+  --card-padding: var(--space-lg);
+  --card-radius: var(--radius-xl);
   // Cards and panels have no border: the fill separates them from the page.
   --card-border: 0 none transparent;
   --card-bg: var(--glass-bg);

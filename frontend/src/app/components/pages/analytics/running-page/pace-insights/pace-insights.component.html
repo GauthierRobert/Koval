@@ -5,7 +5,7 @@
   </p>
 } @else if (suggestedThreshold(); as suggested) {
   <section class="suggest" data-testid="threshold-suggestion">
-    <h3>
+    <h3 class="suggest-title">
       {{
         (currentThreshold() ? 'RUNNING.THRESHOLD_FASTER_TITLE' : 'RUNNING.THRESHOLD_MISSING_TITLE')
           | translate
@@ -34,8 +34,8 @@
   </section>
 }
 
-<section class="facts glass">
-  <h3>{{ 'RUNNING.CURVE_SAYS' | translate }}</h3>
+<section class="facts ui-panel">
+  <h3 class="section-label">{{ 'RUNNING.CURVE_SAYS' | translate }}</h3>
   <dl class="cs">
     <div>
       <dt>{{ 'RUNNING.CS' | translate }}</dt>
@@ -54,8 +54,8 @@
   </dl>
 </section>
 
-<section class="facts glass" data-testid="race-predictions">
-  <h3>{{ 'RUNNING.PREDICTIONS' | translate }}</h3>
+<section class="facts ui-panel" data-testid="race-predictions">
+  <h3 class="section-label">{{ 'RUNNING.PREDICTIONS' | translate }}</h3>
   @if (predictions().length) {
     <ul class="predictions">
       @for (p of predictions(); track p.race) {

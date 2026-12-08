@@ -2,14 +2,15 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
-  padding: var(--space-md);
+  padding: var(--card-padding);
+  border-radius: var(--card-radius);
 }
 
 textarea {
   width: 100%;
   box-sizing: border-box;
   resize: vertical;
-  padding: 14px;
+  padding: var(--space-md);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   background: var(--overlay-5);
@@ -47,8 +48,8 @@ textarea.invalid {
 .syntax div {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 10px 12px;
+  gap: var(--space-xs);
+  padding: var(--space-sm) var(--space-md);
   border-radius: var(--radius-md);
   background: var(--overlay-5);
 }

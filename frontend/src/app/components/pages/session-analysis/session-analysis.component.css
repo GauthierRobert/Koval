@@ -17,13 +17,12 @@
   --an-cadence: oklch(0.52 0.16 300);
 }
 
+/* Embedded in the history / coach detail pane: same gutters and rhythm as a `.page`. */
 .analysis {
   display: flex;
   flex-direction: column;
-  gap: var(--space-lg);
+  gap: var(--panel-gap);
   padding: var(--page-padding);
-  max-width: none;
-  margin: 0 auto;
 }
 
 /* ── Workspace: timeline + sections, route map beside ─────────
@@ -34,11 +33,11 @@
 .workspace {
   display: flex;
   align-items: flex-start;
-  gap: var(--space-md);
+  gap: var(--panel-gap);
   /* Height of the pinned timeline block: sections scrolled to stop under it. */
   --pinned-offset: 312px;
   /* Air between the viewport top and the stuck timeline / map. */
-  --pin-gap: var(--space-md);
+  --pin-gap: var(--space-sm);
 }
 
 .workspace-main {
@@ -49,13 +48,13 @@
 }
 
 .route-map {
-  border-radius: var(--radius-xl);
+  border-radius: var(--card-radius);
   overflow: hidden;
 }
 
 .route-map--inline {
   height: 260px;
-  margin-top: var(--space-md);
+  margin-top: var(--panel-gap);
 }
 
 .route-map--side {
@@ -83,12 +82,6 @@
   display: flex;
   align-items: center;
   gap: var(--space-sm);
-  margin: 0;
-  font-size: var(--text-lg);
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: var(--tracking-tight);
-  color: var(--text-color);
 }
 
 .section-count {
@@ -105,29 +98,19 @@
 
 .skeleton-hero {
   height: 200px;
-  border-radius: var(--radius-xl);
+  border-radius: var(--card-radius);
 }
 
 @media (max-width: 768px) {
   .analysis {
-    gap: var(--space-md);
+    gap: var(--panel-gap);
   }
 
   .workspace {
     --pinned-offset: 256px;
   }
 
-  .route-map {
-    border-radius: var(--radius-lg);
-  }
-
   .route-map--inline {
     height: 220px;
-  }
-}
-
-@media (max-width: 480px) {
-  .analysis {
-    padding: var(--space-sm);
   }
 }

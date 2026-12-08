@@ -197,7 +197,7 @@ import { IconComponent } from '../../../../../../shared/icon/icon.component';
     .images {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 6px;
+      gap: var(--space-sm);
     }
     .images--single {
       grid-template-columns: 1fr;
@@ -217,13 +217,13 @@ import { IconComponent } from '../../../../../../shared/icon/icon.component';
       padding: 0;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: var(--space-sm);
     }
     .file {
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 10px 12px;
+      gap: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
       border: 1px solid var(--glass-border);
       border-radius: var(--radius-md);
       color: var(--text-muted);

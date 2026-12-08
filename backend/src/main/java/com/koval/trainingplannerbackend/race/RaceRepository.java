@@ -35,7 +35,8 @@ public interface RaceRepository extends MongoRepository<Race, String> {
     List<Race> findByCountryIgnoreCaseOrRegionIgnoreCase(String country, String region);
 
     @Query(fields = GPX_EXCLUDED)
-    Page<Race> findBySportIgnoreCaseAndCountryIgnoreCase(String sport, String country, Pageable pageable);
+    Page<Race> findBySportIgnoreCaseAndCountryIgnoreCaseAndScheduledDateGreaterThanEqual(
+            String sport, String country, String fromDate, Pageable pageable);
 
     @Query(fields = GPX_EXCLUDED)
     Page<Race> findByTitleContainingIgnoreCase(String query, Pageable pageable);

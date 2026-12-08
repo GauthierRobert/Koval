@@ -283,7 +283,10 @@ app-race-map {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  max-width: 260px;
+  /* Absolutely positioned: without an explicit width it shrinks to its narrowest word when the
+     pin sits near the map's right edge, one word per line. */
+  width: max-content;
+  max-width: min(260px, 70vw);
   padding: var(--space-xs) var(--space-sm);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-sm);
@@ -314,23 +317,43 @@ app-race-map {
     border-radius: var(--radius-lg);
   }
 
+  /* Phones: the sport chips leave the map for a bar under it, where every chip fits on one or
+     two wrapped lines (no hidden chip, no sideways scrolling). The canvas takes the rest of the
+     height; its ResizeObserver tells Leaflet when the bar appears. */
+  .race-map {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .race-map__canvas {
+    position: relative;
+    inset: auto;
+    flex: 1;
+    min-height: 0;
+  }
+
   .race-map__count {
     display: none;
   }
 
   .race-map__overlay {
-    padding: 4px;
+    position: static;
+    order: 1;
+    max-width: none;
+    padding: var(--space-xs) var(--space-sm);
+    border: 0;
+    border-top: 1px solid var(--glass-border);
+    border-radius: 0;
+    background: var(--surface-color);
+    backdrop-filter: none;
   }
 
-  /* Phones: one swipeable row of sport chips instead of a block over the map. */
+  /* The bar is empty without chips (a single sport): drop it so the map keeps its full height. */
+  .race-map__overlay:not(:has(.race-map__sports)) {
+    display: none;
+  }
+
   .race-map__sports {
-    flex-wrap: nowrap;
-    max-width: 100%;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .race-map__sport {
-    flex: none;
+    width: 100%;
   }
 }

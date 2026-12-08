@@ -455,6 +455,10 @@ test.describe('race catalog', () => {
     await expect(page.locator('.race-map__count')).toHaveText('2 races on the map');
     await expect(page.locator('.race-map__pin--sport')).toHaveCount(2);
     await expect(page.locator('.race-map__pin--context')).toHaveCount(2);
+    // Every sport chip is shown whole, phones included: none hides behind a sideways scroll.
+    for (const chip of await page.locator('.race-map__sport').all()) {
+      await expect(chip).toBeInViewport({ ratio: 1 });
+    }
     // "All" shows every sport in one neutral look.
     await page.locator('.race-map__sport', { hasText: 'All' }).click();
     await expect(page.locator('.race-map__count')).toHaveText('4 races on the map');

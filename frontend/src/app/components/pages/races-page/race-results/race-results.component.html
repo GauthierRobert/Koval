@@ -1,11 +1,12 @@
 <section class="list" [attr.aria-busy]="loading()">
-  <p class="list__count" aria-live="polite">
-    @if (loading()) {
-      <span class="skeleton skeleton-cell--sm list__count-skeleton" aria-hidden="true"></span>
-    } @else if (races().length === 1) {
-      {{ 'RACES.RESULTS_COUNT_ONE' | translate }}
-    } @else {
-      {{ 'RACES.RESULTS_COUNT' | translate: { count: races().length } }}
+  <!-- Screen readers only: announces the number of results when filters change. -->
+  <p class="sr-only" aria-live="polite">
+    @if (!loading()) {
+      @if (races().length === 1) {
+        {{ 'RACES.RESULTS_COUNT_ONE' | translate }}
+      } @else {
+        {{ 'RACES.RESULTS_COUNT' | translate: { count: races().length } }}
+      }
     }
   </p>
 

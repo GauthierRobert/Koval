@@ -1,22 +1,28 @@
 <div class="page explorer-page">
   @let vm = vm$ | async;
-  <header class="explorer-header">
-    <div>
-      <p class="page-subtitle">{{ 'EXPLORER.SUBTITLE' | translate }}</p>
+  <header class="page-header">
+    <div class="page-header__text">
       <h1 class="page-title">{{ 'EXPLORER.TITLE' | translate }}</h1>
+      <p class="page-subtitle">{{ 'EXPLORER.SUBTITLE' | translate }}</p>
     </div>
     @if (vm) {
-      <div class="ui-seg" role="group" [attr.aria-label]="'EXPLORER.RANGE_LABEL' | translate">
-        @for (r of ranges; track r.days) {
-          <button
-            type="button"
-            class="ui-seg__btn"
-            [attr.aria-pressed]="vm.config.rangeDays === r.days"
-            (click)="setRange(r.days)"
-          >
-            {{ r.key | translate }}
-          </button>
-        }
+      <div class="page-header__actions">
+        <div
+          class="ui-seg range-seg"
+          role="group"
+          [attr.aria-label]="'EXPLORER.RANGE_LABEL' | translate"
+        >
+          @for (r of ranges; track r.days) {
+            <button
+              type="button"
+              class="ui-seg__btn"
+              [attr.aria-pressed]="vm.config.rangeDays === r.days"
+              (click)="setRange(r.days)"
+            >
+              {{ r.key | translate }}
+            </button>
+          }
+        </div>
       </div>
     }
   </header>
@@ -31,7 +37,7 @@
     @if (vm.loading) {
       <app-chart-panel-skeleton height="380px" [showHeader]="false" />
     } @else if (vm.total === 0) {
-      <div class="empty-state glass" data-testid="explorer-empty">
+      <div class="empty-state ui-panel" data-testid="explorer-empty">
         <svg
           appIcon="chart"
           width="32"
@@ -58,7 +64,7 @@
         </p>
       }
 
-      <section class="chart-card glass">
+      <section class="chart-card ui-panel">
         @if (view.geometry; as g) {
           <app-explorer-chart
             [type]="vm.config.chartType"
@@ -79,7 +85,7 @@
       </section>
 
       @if (view.summary; as s) {
-        <dl class="summary glass">
+        <dl class="summary ui-panel">
           <div>
             <dt>{{ 'EXPLORER.STAT_COUNT' | translate }}</dt>
             <dd class="mono">{{ s.count }}</dd>

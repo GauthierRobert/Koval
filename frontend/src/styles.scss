@@ -390,7 +390,23 @@ select option {
   border-radius: 0;
 }
 
+// ── Page frame: the dashboard is the reference ─────────────────
+// <div class="page">
+//   <header class="page-header">
+//     <div class="page-header__text">
+//       <span class="section-label">Eyebrow</span>   (optional)
+//       <h1 class="page-title">Title</h1>
+//       <p class="page-subtitle">One line of context</p> (optional)
+//     </div>
+//     <div class="page-header__actions">…one .btn-primary…</div>
+//   </header>
+//   …sections separated by the page gap…
+// </div>
 .page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--panel-gap);
+  box-sizing: border-box;
   padding: var(--page-padding);
   height: var(--app-content-height);
   overflow-y: auto;
@@ -398,26 +414,52 @@ select option {
 
 .page-header {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
+  align-items: flex-end;
   justify-content: space-between;
-  margin-bottom: var(--space-lg);
+  gap: var(--space-md);
+  margin: 0 0 var(--space-lg);
+}
+
+.page > .page-header {
+  margin-bottom: 0;
+}
+
+.page-header__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.page-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
 }
 
 .page-title {
+  margin: 0;
   font-family: var(--font-display);
-  font-size: var(--text-2xl);
-  font-weight: var(--weight-bold);
-  letter-spacing: var(--tracking-tight);
-  line-height: var(--leading-tight);
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-display, -0.02em);
+  line-height: 1.1;
+  color: var(--text-color);
   text-transform: var(--display-transform);
 }
 
 .page-subtitle {
-  font-size: var(--text-sm);
+  margin: 0;
+  max-width: 64ch;
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
   color: var(--text-muted);
 }
 
 .section-label {
+  margin: 0;
   font-size: var(--text-xs);
   font-weight: var(--weight-bold);
   letter-spacing: var(--tracking-widest);
@@ -494,7 +536,7 @@ textarea:focus-visible {
 // ── Responsive Breakpoints ──
 @media (max-width: 768px) {
   :root {
-    --page-padding: 16px;
+    --panel-gap: var(--space-sm);
     --page-max-width: 100%;
     --sidebar-width: 0px;
     --topbar-height: 56px;
@@ -503,14 +545,6 @@ textarea:focus-visible {
           safe-area-inset-top
         ) - env(safe-area-inset-bottom)
     );
-    --card-padding: 12px;
-  }
-  .page {
-    padding: var(--page-padding);
-  }
-  .page-header {
-    flex-wrap: wrap;
-    gap: var(--space-sm);
   }
   .desktop-only {
     display: none !important;
@@ -523,7 +557,6 @@ textarea:focus-visible {
 
 @media (max-width: 480px) {
   :root {
-    --page-padding: 12px;
     --space-lg: 16px;
     --space-xl: 24px;
     --space-2xl: 32px;
@@ -858,7 +891,8 @@ textarea:focus-visible {
   body,
   .app-container,
   .main-content,
-  .page-content {
+  .page-content,
+  .page {
     height: auto !important;
     min-height: 0 !important;
     overflow: visible !important;

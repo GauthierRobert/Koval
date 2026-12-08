@@ -186,9 +186,9 @@ import { IconComponent } from '../../../../../../shared/icon/icon.component';
     .summary-toggle {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: var(--space-sm);
       min-width: 0;
-      padding: 4px 6px 4px 0;
+      padding: var(--space-xs) var(--space-sm) var(--space-xs) 0;
       background: none;
       border: none;
       border-radius: var(--radius-sm);

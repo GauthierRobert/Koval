@@ -6,23 +6,16 @@
 .insights {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-md);
+  gap: var(--space-lg);
 }
 
 .insight {
-  display: flex;
   flex: 1 1 260px;
-  flex-direction: column;
   gap: var(--space-sm);
-  min-width: 0;
-  padding: var(--space-lg);
 }
 
-.insight-label {
+.insight h2 {
   margin: 0;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  color: var(--text-muted);
 }
 
 .insight-title {
@@ -100,7 +93,7 @@
 .bars {
   display: flex;
   align-items: flex-end;
-  gap: 6px;
+  gap: var(--space-xs);
   height: 64px;
   margin-top: auto;
   padding-top: var(--space-md);
@@ -144,10 +137,4 @@
   justify-content: space-between;
   font-size: var(--text-xs);
   color: var(--text-dim);
-}
-
-@media (max-width: 768px) {
-  .insight {
-    padding: var(--card-padding);
-  }
 }

@@ -4,9 +4,12 @@
 
 .table-wrap {
   overflow-x: auto;
-  background: var(--surface-elevated);
-  border: 1px solid transparent;
-  border-radius: var(--radius-lg);
+  background: var(--card-bg);
+  border: var(--card-border);
+  border-radius: var(--card-radius);
+  backdrop-filter: var(--card-backdrop-filter);
+  -webkit-backdrop-filter: var(--card-backdrop-filter);
+  box-shadow: var(--shadow-glass);
 }
 
 .insights-table {
@@ -25,7 +28,7 @@
 }
 
 .insights-table td {
-  padding: 10px var(--space-md);
+  padding: var(--space-sm) var(--space-md);
   color: var(--text-color);
   white-space: nowrap;
 }
@@ -46,8 +49,8 @@
 .sort-btn {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px 0;
+  gap: var(--space-xs);
+  padding: var(--space-xs) 0;
   background: none;
   border: none;
   font: inherit;
@@ -84,7 +87,7 @@
 .member {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-sm);
 }
 
 .avatar {
@@ -119,7 +122,7 @@
 
 .insights-skeleton {
   height: 180px;
-  border-radius: var(--radius-lg);
+  border-radius: var(--card-radius);
 }
 
 .insights-empty {
@@ -128,7 +131,10 @@
   text-align: center;
   font-size: var(--text-base);
   color: var(--text-muted);
-  border: 1px solid transparent;
-  background: var(--overlay-5);
-  border-radius: var(--radius-lg);
+  background: var(--card-bg);
+  border: var(--card-border);
+  border-radius: var(--card-radius);
+  backdrop-filter: var(--card-backdrop-filter);
+  -webkit-backdrop-filter: var(--card-backdrop-filter);
+  box-shadow: var(--shadow-glass);
 }

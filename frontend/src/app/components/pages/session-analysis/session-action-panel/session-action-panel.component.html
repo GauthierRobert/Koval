@@ -2,7 +2,7 @@
   @let isEditing = (editing$ | async) === true;
   @let linkedView = kind === 'race' && isLinkedRace(session) && !isEditing;
   <section
-    class="action-panel glass"
+    class="action-panel ui-panel"
     [class.race]="kind === 'race'"
     [class.link]="kind === 'link'"
     role="region"

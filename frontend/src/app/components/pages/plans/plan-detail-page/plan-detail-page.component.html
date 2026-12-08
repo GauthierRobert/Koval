@@ -1,113 +1,131 @@
 @if (plan$ | async; as plan) {
-  <div class="plan-detail">
-    <!-- Header -->
-    <div class="plan-header">
-      <a routerLink="/plans" class="back-link">&larr; {{ 'PLANS.BACK_TO_PLANS' | translate }}</a>
+  <div class="page plan-detail">
+    <a routerLink="/plans" class="back-link">&larr; {{ 'PLANS.BACK_TO_PLANS' | translate }}</a>
 
-      @if (!editingMeta) {
-        <div class="header-row">
-          <div class="header-left">
-            <div class="title-row">
-              <div class="sport-bubble-lg">
-                <app-sport-icon [sport]="plan.sportType" [size]="22" />
-              </div>
-              <h1>{{ plan.title }}</h1>
-              <span class="status-badge" [class]="'status-' + plan.status.toLowerCase()">{{
-                'PLANS.STATUS_' + plan.status | translate
-              }}</span>
-              @if (isEditable(plan)) {
-                <button
-                  class="btn-edit-inline"
-                  (click)="startEditMeta(plan)"
-                  [title]="'PLANS.EDIT' | translate"
-                >
-                  <svg
-                    appIcon="edit-box"
-                    width="14"
-                    height="14"
-                    stroke-width="2"
-                    aria-hidden="true"
-                  ></svg>
-                </button>
-              }
+    @if (!editingMeta) {
+      <header class="page-header plan-header">
+        <div class="page-header__text">
+          <div class="title-row">
+            <div class="sport-bubble-lg">
+              <app-sport-icon [sport]="plan.sportType" [size]="22" />
             </div>
-            @if (plan.description) {
-              <p class="description">{{ plan.description }}</p>
-            }
-            <div class="meta-row">
-              <span>{{ plan.durationWeeks }} {{ 'PLANS.WEEKS' | translate }}</span>
-              @if ((plan.status === 'ACTIVE' || plan.status === 'COMPLETED') && plan.startDate) {
-                <span class="meta-sep">·</span>
-                <span>{{ 'PLANS.STARTS' | translate }} {{ plan.startDate }}</span>
-              }
-            </div>
-            @if (plan.status === 'DRAFT' || plan.status === 'ACTIVE') {
-              <p class="lifecycle-hint">
-                {{
-                  (plan.status === 'DRAFT' ? 'PLANS.DRAFT_HINT' : 'PLANS.ACTIVE_HINT') | translate
-                }}
-              </p>
+            <h1 class="page-title">{{ plan.title }}</h1>
+            <span class="ui-tag status-badge" [class]="'status-' + plan.status.toLowerCase()">{{
+              'PLANS.STATUS_' + plan.status | translate
+            }}</span>
+            @if (isEditable(plan)) {
+              <button
+                type="button"
+                class="btn-icon btn-icon--sm btn-edit-inline"
+                (click)="startEditMeta(plan)"
+                [title]="'PLANS.EDIT' | translate"
+              >
+                <svg
+                  appIcon="edit-box"
+                  width="14"
+                  height="14"
+                  stroke-width="2"
+                  aria-hidden="true"
+                ></svg>
+              </button>
             }
           </div>
-          <div class="header-actions">
-            @if (plan.status === 'DRAFT' || plan.status === 'PAUSED') {
-              <button class="btn-activate" (click)="showConfirm('activate')">
-                {{ 'PLANS.BTN_ACTIVATE' | translate }}
-              </button>
+          @if (plan.description) {
+            <p class="page-subtitle description">{{ plan.description }}</p>
+          }
+          <ul class="ui-meta meta-row">
+            <li>
+              <span class="mono">{{ plan.durationWeeks }}</span> {{ 'PLANS.WEEKS' | translate }}
+            </li>
+            @if ((plan.status === 'ACTIVE' || plan.status === 'COMPLETED') && plan.startDate) {
+              <li>
+                {{ 'PLANS.STARTS' | translate }} <span class="mono">{{ plan.startDate }}</span>
+              </li>
             }
-            @if (plan.status === 'ACTIVE') {
-              <button class="btn-complete" (click)="showConfirm('complete')">
-                {{ 'PLANS.BTN_COMPLETE' | translate }}
-              </button>
-              <button class="btn-pause" (click)="showConfirm('pause')">
-                {{ 'PLANS.BTN_PAUSE' | translate }}
-              </button>
-            }
-            <button class="btn-delete" (click)="showConfirm('delete')">
-              {{ 'COMMON.DELETE' | translate }}
-            </button>
-          </div>
+          </ul>
+          @if (plan.status === 'DRAFT' || plan.status === 'ACTIVE') {
+            <p class="lifecycle-hint">
+              {{ (plan.status === 'DRAFT' ? 'PLANS.DRAFT_HINT' : 'PLANS.ACTIVE_HINT') | translate }}
+            </p>
+          }
         </div>
-      } @else {
-        <!-- Inline metadata editing -->
-        <div class="meta-edit-form glass">
-          <div class="form-row">
-            <label>{{ 'PLANS.FIELD_TITLE' | translate }}</label>
-            <input
-              [attr.aria-label]="'PLANS.FIELD_TITLE' | translate"
-              type="text"
-              [(ngModel)]="editTitle"
-              class="form-input"
-            />
-          </div>
-          <div class="form-row">
-            <label>{{ 'PLANS.FIELD_DESCRIPTION' | translate }}</label>
-            <textarea
-              [attr.aria-label]="'PLANS.FIELD_DESCRIPTION' | translate"
-              [(ngModel)]="editDescription"
-              rows="2"
-              class="form-input"
-            ></textarea>
-          </div>
-          <div class="form-actions">
-            <button class="btn-secondary" (click)="editingMeta = false">
-              {{ 'COMMON.CANCEL' | translate }}
+        <div class="page-header__actions">
+          @if (plan.status === 'DRAFT' || plan.status === 'PAUSED') {
+            <button
+              type="button"
+              class="btn-primary btn-activate"
+              (click)="showConfirm('activate')"
+            >
+              {{ 'PLANS.BTN_ACTIVATE' | translate }}
             </button>
-            <button class="btn-primary" (click)="saveMetaEdit(plan)" [disabled]="!editTitle.trim()">
-              {{ 'PLANS.SAVE' | translate }}
+          }
+          @if (plan.status === 'ACTIVE') {
+            <button
+              type="button"
+              class="btn-ghost-neutral btn-pause"
+              (click)="showConfirm('pause')"
+            >
+              {{ 'PLANS.BTN_PAUSE' | translate }}
             </button>
-          </div>
+            <button
+              type="button"
+              class="btn-primary btn-complete"
+              (click)="showConfirm('complete')"
+            >
+              {{ 'PLANS.BTN_COMPLETE' | translate }}
+            </button>
+          }
+          <button type="button" class="btn-ghost-danger btn-delete" (click)="showConfirm('delete')">
+            {{ 'COMMON.DELETE' | translate }}
+          </button>
         </div>
-      }
-    </div>
+      </header>
+    } @else {
+      <!-- Inline metadata editing -->
+      <div class="meta-edit-form ui-panel">
+        <div class="form-row">
+          <label>{{ 'PLANS.FIELD_TITLE' | translate }}</label>
+          <input
+            [attr.aria-label]="'PLANS.FIELD_TITLE' | translate"
+            type="text"
+            [(ngModel)]="editTitle"
+            class="form-input"
+          />
+        </div>
+        <div class="form-row">
+          <label>{{ 'PLANS.FIELD_DESCRIPTION' | translate }}</label>
+          <textarea
+            [attr.aria-label]="'PLANS.FIELD_DESCRIPTION' | translate"
+            [(ngModel)]="editDescription"
+            rows="2"
+            class="form-input"
+          ></textarea>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn-ghost-neutral" (click)="editingMeta = false">
+            {{ 'COMMON.CANCEL' | translate }}
+          </button>
+          <button
+            type="button"
+            class="btn-primary"
+            (click)="saveMetaEdit(plan)"
+            [disabled]="!editTitle.trim()"
+          >
+            {{ 'PLANS.SAVE' | translate }}
+          </button>
+        </div>
+      </div>
+    }
 
     <!-- Progress bar (only meaningful once the plan is on a calendar) -->
     @if (plan.status !== 'DRAFT' && (progress$ | async); as progress) {
-      <div class="progress-section glass">
-        <div class="progress-header">
-          <span class="progress-label">{{ 'PLANS.PROGRESS' | translate }}</span>
-          <span class="progress-percent">{{ progress.completionPercent }}%</span>
-        </div>
+      <section class="progress-section ui-panel" aria-labelledby="plan-progress-title">
+        <header class="ui-panel__head progress-header">
+          <h2 id="plan-progress-title" class="section-label progress-label">
+            {{ 'PLANS.PROGRESS' | translate }}
+          </h2>
+          <span class="progress-percent mono">{{ progress.completionPercent }}%</span>
+        </header>
         <div class="progress-bar">
           <div class="progress-fill" [style.width.%]="progress.completionPercent"></div>
         </div>
@@ -127,7 +145,7 @@
             >
           }
         </div>
-      </div>
+      </section>
     }
 
     @if (analytics$ | async; as analytics) {
@@ -141,22 +159,22 @@
       @let editable = isEditable(plan);
 
       <!-- Plan at a glance: volume + load per week (click a bar to jump to the week) -->
-      <section class="overview glass" [attr.aria-label]="'PLANS.OVERVIEW' | translate">
+      <section class="overview ui-panel" [attr.aria-label]="'PLANS.OVERVIEW' | translate">
         <div class="overview-stats">
           <div class="ov-stat">
-            <span class="ov-value">{{ plan.weeks.length }}</span>
+            <span class="ov-value mono">{{ plan.weeks.length }}</span>
             <span class="ov-label">{{ 'PLANS.WEEKS' | translate }}</span>
           </div>
           <div class="ov-stat">
-            <span class="ov-value">{{ totals.workouts }}</span>
+            <span class="ov-value mono">{{ totals.workouts }}</span>
             <span class="ov-label">{{ 'PLANS.ANALYTICS_WORKOUTS' | translate }}</span>
           </div>
           <div class="ov-stat">
-            <span class="ov-value">{{ totals.hours }}h</span>
+            <span class="ov-value mono">{{ totals.hours }}h</span>
             <span class="ov-label">{{ 'PLANS.PLANNED_TIME' | translate }}</span>
           </div>
           <div class="ov-stat">
-            <span class="ov-value">{{ totals.tss }}</span>
+            <span class="ov-value mono">{{ totals.tss }}</span>
             <span class="ov-label">TSS</span>
           </div>
         </div>
@@ -218,7 +236,12 @@
       </div>
 
       @if (editable) {
-        <button type="button" class="add-week" (click)="addWeek(plan)" data-testid="add-week">
+        <button
+          type="button"
+          class="btn-ghost-neutral add-week"
+          (click)="addWeek(plan)"
+          data-testid="add-week"
+        >
           + {{ 'PLANS.ADD_WEEK' | translate }}
         </button>
       }
@@ -320,7 +343,7 @@
     </app-modal-shell>
   }
 } @else if (planLoading$ | async) {
-  <div class="plan-detail" aria-busy="true">
+  <div class="page plan-detail" aria-busy="true">
     <div class="skeleton skeleton-cell--sm skel-back" aria-hidden="true"></div>
     <div class="skeleton-panel skeleton-panel--xl skel-hero" aria-hidden="true">
       <div class="skeleton skel-title"></div>

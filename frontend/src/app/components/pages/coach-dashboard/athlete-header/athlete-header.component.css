@@ -12,7 +12,7 @@
   align-items: center;
   gap: 2px;
   min-height: var(--touch-target-min);
-  margin: calc(-1 * var(--space-sm)) 0 calc(-1 * var(--space-sm)) -6px;
+  margin: calc(-1 * var(--space-sm)) 0 calc(-1 * var(--space-sm)) calc(-1 * var(--space-xs));
   padding: 0 var(--space-sm) 0 0;
   background: none;
   border: none;
@@ -27,7 +27,8 @@
 
 .identity-row {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
+  align-items: flex-end;
   justify-content: space-between;
   gap: var(--space-md);
 }
@@ -42,18 +43,11 @@
 .identity-text {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-sm);
   min-width: 0;
 }
 
 .name {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--text-3xl);
-  font-weight: var(--weight-bold);
-  letter-spacing: var(--tracking-tight);
-  line-height: var(--leading-tight);
-  color: var(--text-color);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -63,7 +57,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-xs);
   font-size: var(--text-sm);
   color: var(--text-muted);
 }
@@ -83,7 +77,7 @@
   align-items: center;
   gap: 2px;
   height: 22px;
-  padding: 0 4px 0 8px;
+  padding: 0 var(--space-xs) 0 var(--space-sm);
   border-radius: var(--radius-pill);
   background: var(--overlay-5);
   font-weight: var(--weight-medium);
@@ -137,13 +131,12 @@
 
 .menu {
   position: absolute;
-  top: calc(100% + 6px);
+  top: calc(100% + var(--space-xs));
   right: 0;
   z-index: 120;
   width: 260px;
   padding: var(--space-xs);
   border-radius: var(--radius-lg);
-  border: 1px solid var(--glass-border);
   background: var(--surface-color);
   box-shadow: var(--shadow-elevated);
   animation: menu-in 0.14s var(--ease-spring-gentle);
@@ -160,8 +153,8 @@
   width: 100%;
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  padding: 10px 12px;
+  gap: var(--space-sm);
+  padding: var(--space-sm);
   border: none;
   border-radius: var(--radius-md);
   background: none;
@@ -199,21 +192,26 @@
 
 /* ── KPI strip ──────────────────────────────────────── */
 
+/* A dashboard card on the page background. */
 .kpis {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   margin: 0;
-  border-radius: var(--radius-lg);
-  background: var(--surface-elevated);
-  border: 1px solid var(--glass-border);
+  padding: var(--space-sm) 0;
+  border: var(--card-border);
+  border-radius: var(--card-radius);
+  background: var(--card-bg);
+  backdrop-filter: var(--card-backdrop-filter);
+  -webkit-backdrop-filter: var(--card-backdrop-filter);
+  box-shadow: var(--shadow-glass);
   overflow: hidden;
 }
 
 .kpi {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 12px var(--space-md);
+  gap: var(--space-xs);
+  padding: var(--space-sm) var(--space-md);
   min-width: 0;
 }
 
@@ -232,16 +230,16 @@
 .kpi dd {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-xs);
   margin: 0;
   min-height: 26px;
   flex-wrap: wrap;
 }
 
 .kpi-value {
-  font-family: var(--font-display);
+  font-family: var(--font-mono);
   font-size: var(--text-2xl);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
   line-height: 1;
   color: var(--text-color);
@@ -255,7 +253,7 @@
 }
 
 .kpi-unit {
-  margin-left: -4px;
+  margin-left: calc(-1 * var(--space-xs));
   font-size: var(--text-base);
   font-weight: var(--weight-semibold);
   color: var(--text-muted);
@@ -283,7 +281,7 @@
 }
 
 .form-tag {
-  padding: 2px 8px;
+  padding: 2px var(--space-sm);
   border-radius: var(--radius-pill);
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
@@ -317,10 +315,6 @@
     align-items: stretch;
   }
 
-  .name {
-    font-size: var(--text-2xl);
-  }
-
   .actions {
     width: 100%;
   }
@@ -339,7 +333,7 @@
 
   .kpi {
     grid-column: span 2;
-    padding: 10px 12px;
+    padding: var(--space-sm);
   }
 
   /* Two rows: fitness, fatigue, form / FTP, week */

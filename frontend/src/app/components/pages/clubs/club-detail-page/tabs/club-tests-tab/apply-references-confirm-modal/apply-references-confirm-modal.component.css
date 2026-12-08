@@ -15,9 +15,9 @@
 .rule-label {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-md);
   min-height: 52px;
-  padding: 10px var(--space-md);
+  padding: var(--space-sm) var(--space-md);
   cursor: pointer;
   transition: background var(--transition-fast);
 }
@@ -61,7 +61,7 @@
 .rule-value {
   display: inline-flex;
   align-items: baseline;
-  gap: 4px;
+  gap: var(--space-xs);
   flex-shrink: 0;
 }
 

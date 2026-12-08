@@ -1,6 +1,6 @@
 # Connected apps: how synchronisation works
 
-How Koval exchanges data with Strava, Garmin, Polar, Suunto, COROS, Nolio and Zwift. Each app
+How Koval exchanges data with Strava, Garmin, Polar, Suunto, COROS, Wahoo, Nolio and Zwift. Each app
 does up to two independent jobs:
 
 - **Inbound — activities**: rides/runs/swims done on a device or app become `CompletedSession`s
@@ -19,6 +19,7 @@ Nolio is the only app that also sends **planned workouts inbound** (a coach plan
 | Polar | yes | webhook + manual import | — (AccessLink cannot create workouts) | — |
 | Suunto | yes | webhook + manual import (30 days) | auto-push switch → SuuntoPlus guides | — |
 | COROS | yes | webhook + manual import (30 days) | — (push format not published) | — |
+| Wahoo | yes | `workout_summary` webhook + manual import (30 days); only workouts recorded by Wahoo devices/apps | auto-push switch → plan + scheduled workout (rides and runs; shown on ELEMNT / Wahoo app 0-6 days ahead) | — |
 | Nolio | yes | webhook `real.training.*` | auto-sync switch → Nolio calendar | webhook `planned.training.*` |
 | Zwift | — | `.zwo` file download (no public API) | manual file | — |
 
@@ -29,13 +30,13 @@ creates a duplicate.
 ### Where connections are stored
 
 Each connected app is one entry of `users.connectedAccounts` (`STRAVA`, `GARMIN`, `POLAR`,
-`SUUNTO`, `COROS`, `ZWIFT`, `NOLIO`): `externalId` (the provider's id for the athlete, which
+`SUUNTO`, `COROS`, `WAHOO`, `ZWIFT`, `NOLIO`): `externalId` (the provider's id for the athlete, which
 webhooks are matched on; unique sparse index), `accessToken` / `refreshToken` (encrypted by
 `TokenCipher` when `TOKEN_ENCRYPTION_KEY` is set), `expiresAt` (epoch s), `scopes`,
 `connectedAt`, `lastSyncAt`, `oldestImportedAt` (Strava), `autoSync` (the auto-push switch),
 `apiVersion` (Nolio) and `tokenSecret` (Garmin OAuth 1.0a leftovers). Disconnecting removes the
 entry: `DELETE /api/integration/{provider}` for every app (revoking at the provider first where
-it has an API: Garmin, COROS, Nolio). The former flat fields (`stravaId`, `garminAccessToken`…)
+it has an API: Garmin, COROS, Wahoo, Nolio). The former flat fields (`stravaId`, `garminAccessToken`…)
 are moved by the `ConnectedAccountsMigration` startup task and still read until then.
 
 ### One activity, several apps (`integration/activity/`)
@@ -57,7 +58,7 @@ history import counts merged activities as `skippedDuplicates`.
 
 ### Webhook delivery (`integration/webhook/`)
 
-All provider webhooks (Strava, Garmin, Polar, Suunto, COROS, Nolio) share one pipeline:
+All provider webhooks (Strava, Garmin, Polar, Suunto, COROS, Wahoo, Nolio) share one pipeline:
 
 1. The controller checks the signature/token and the **per-IP rate limit** (`WebhookRateLimiter`,
    429 above `integration.webhook.rate-limit-per-minute`, default 600 per provider; the client IP
@@ -109,7 +110,7 @@ The ride summary shows the outcome (sent, processing, reconnect needed, failed +
 
 ## Outbound: the calendar auto-push (`integration/sync/`)
 
-One mechanism serves Garmin, Suunto and Nolio. Each is a `WorkoutSyncProvider` bean; adding an app
+One mechanism serves Garmin, Suunto, Wahoo and Nolio. Each is a `WorkoutSyncProvider` bean; adding an app
 is one new `@Component`, nothing else changes.
 
 ### What is sent
@@ -143,10 +144,16 @@ provider's id for the copy (`externalRef`), a status and the last error.
 
 - **Create or update is decided from the record**, never from the event: if a copy exists it is
   updated, so a duplicate "created" event cannot create a second copy.
+- **Wahoo** keeps `"<workoutId>:<planId>"` as `externalRef`: the structured workout is a plan
+  (`plan.json` built by `wahoo/WahooPlanBuilder`: relative `ftp` / `threshold_speed` targets, sets
+  as nested `repeat` intervals, ramps split into steps) uploaded under the external id
+  `koval-<sourceId>` (reused if a record was lost), and a workout on the planned day at 08:00 in the
+  athlete's time zone references it. Swims and bricks are skipped (Wahoo plans only exist for biking
+  and running).
 - **One call at a time per workout** (striped locks in `WorkoutSyncExecutor`): a create and an
   update fired milliseconds apart cannot both create.
 - **Copy deleted by the athlete in the provider**: an update that gets "not found" re-creates it
-  (Garmin, Nolio). Any other error is *not* turned into a create, so a timeout cannot leave two
+  (Garmin, Nolio, Wahoo). Any other error is *not* turned into a create, so a timeout cannot leave two
   copies.
 - **Retries**: a failure keeps the provider's error message and gets a `nextRetryAt`
   (5, 10, 20, 40, 80 min). `WorkoutSyncRetryJob` (every 5 min, one instance via `ScheduledJobLock`)

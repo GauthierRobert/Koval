@@ -384,11 +384,16 @@ public class RaceService {
                 .toList();
     }
 
+    /**
+     * Upcoming races of a sport in a country, the next one first. Past and undated races are left
+     * out: the catalog list never shows them, so paging over them would hide upcoming ones.
+     */
     public Page<Race> browse(String sport, String country, Pageable pageable) {
         Pageable sorted = PageRequest.of(
                 pageable.getPageNumber(),
                 Math.min(Math.max(pageable.getPageSize(), 1), MAX_SEARCH_PAGE_SIZE),
                 Sort.by(Sort.Direction.ASC, "scheduledDate"));
-        return repository.findBySportIgnoreCaseAndCountryIgnoreCase(sport, country, sorted);
+        return repository.findBySportIgnoreCaseAndCountryIgnoreCaseAndScheduledDateGreaterThanEqual(
+                sport, country, java.time.LocalDate.now().toString(), sorted);
     }
 }

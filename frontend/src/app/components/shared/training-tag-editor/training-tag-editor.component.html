@@ -10,14 +10,14 @@
             [attr.aria-label]="'TRAINING_TAGS.REMOVE_ARIA' | translate: { tag: tag }"
             (click)="removeAt(i)"
           >
-            ×
+            <svg appIcon="close" width="10" height="10" stroke-width="2.5" aria-hidden="true"></svg>
           </button>
         }
       </span>
     }
     @if (!readonly && !editing) {
       <button type="button" class="add-chip" (click)="startEditing()">
-        <span aria-hidden="true">+</span>
+        <svg appIcon="plus" width="12" height="12" stroke-width="2.4" aria-hidden="true"></svg>
         <span>{{
           (_tags.length ? 'TRAINING_TAGS.ADD' : 'TRAINING_TAGS.ADD_FIRST') | translate
         }}</span>
@@ -43,7 +43,7 @@
           [disabled]="!draft.trim()"
           (mousedown)="confirmDraft($event)"
         >
-          <svg appIcon="check" width="14" height="14" stroke-width="3" aria-hidden="true"></svg>
+          <svg appIcon="check" width="12" height="12" stroke-width="2.6" aria-hidden="true"></svg>
         </button>
       </span>
     }
@@ -53,7 +53,9 @@
   @if (editing && suggestions?.length) {
     <div class="suggestions" role="listbox">
       @for (s of suggestions; track s) {
-        <button type="button" class="suggestion" (mousedown)="pickSuggestion(s)">#{{ s }}</button>
+        <button type="button" class="suggestion" (mousedown)="pickSuggestion(s)">
+          <span class="chip-hash">#</span>{{ s }}
+        </button>
       }
     </div>
   }

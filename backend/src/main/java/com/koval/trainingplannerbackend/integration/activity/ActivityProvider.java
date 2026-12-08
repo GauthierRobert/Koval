@@ -17,7 +17,8 @@ public enum ActivityProvider {
     NOLIO(CompletedSession::getNolioActivityId, CompletedSession::setNolioActivityId),
     POLAR(CompletedSession::getPolarActivityId, CompletedSession::setPolarActivityId),
     SUUNTO(CompletedSession::getSuuntoActivityId, CompletedSession::setSuuntoActivityId),
-    COROS(CompletedSession::getCorosActivityId, CompletedSession::setCorosActivityId);
+    COROS(CompletedSession::getCorosActivityId, CompletedSession::setCorosActivityId),
+    WAHOO(CompletedSession::getWahooActivityId, CompletedSession::setWahooActivityId);
 
     private final Function<CompletedSession, String> getter;
     private final BiConsumer<CompletedSession, String> setter;

@@ -6,7 +6,7 @@
 .form-section {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-md);
   padding: var(--space-lg) 0;
 }
 
@@ -14,13 +14,13 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 12px;
+  gap: var(--space-md);
 }
 
 .form-section__title {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-sm);
   margin: 0;
   font-size: var(--text-base);
   font-weight: var(--weight-semibold);
@@ -80,7 +80,7 @@
 }
 
 .card {
-  padding: 12px;
+  padding: var(--space-md);
   background: var(--surface-elevated);
   border: 1px solid transparent;
   border-radius: var(--radius-md);

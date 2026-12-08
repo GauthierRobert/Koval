@@ -53,7 +53,7 @@ type Participant = ClubRaceGoalResponse['participants'][number];
         font-weight: var(--weight-semibold);
       }
       .more {
-        margin-left: 6px;
+        margin-left: var(--space-sm);
         font-size: var(--text-xs);
         font-weight: var(--weight-semibold);
         color: var(--text-dim);

@@ -1,5 +1,5 @@
 @let v = view();
-<section class="facts glass" data-testid="aerobic-summary">
+<section class="facts ui-panel" data-testid="aerobic-summary">
   <dl>
     <div>
       <dt>{{ 'RUNNING.AEROBIC_EF' | translate }}</dt>
@@ -36,7 +36,7 @@
   </dl>
 </section>
 
-<section class="facts glass">
+<section class="facts ui-panel facts--counted">
   <h3>
     {{ 'RUNNING.AEROBIC_COUNTED' | translate: { counted: v.counted, total: v.total } }}
   </h3>

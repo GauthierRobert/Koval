@@ -2,10 +2,6 @@
    Border, dot and selected-card accents all derive from --panel-color. */
 .action-panel {
   --panel-color: var(--info-color);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-md);
-  padding: var(--card-padding);
 }
 
 .action-panel.race {
@@ -72,14 +68,14 @@
   width: 100%;
   text-align: left;
   color: inherit;
-  background: var(--glass-bg);
+  background: var(--overlay-5);
   border: 1px solid transparent;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   padding: var(--space-sm) var(--space-md);
   cursor: pointer;
   transition:
-    border-color 120ms ease,
-    background 120ms ease;
+    border-color var(--transition-fast),
+    background var(--transition-fast);
 }
 
 .candidate-card {
@@ -152,8 +148,8 @@
   align-items: center;
   gap: var(--space-sm);
   padding: var(--space-sm) var(--space-md);
-  border-radius: var(--radius-md);
-  background: var(--glass-bg);
+  border-radius: var(--radius-lg);
+  background: var(--overlay-5);
   border: 1px solid var(--panel-color);
 }
 
@@ -166,7 +162,7 @@
 
 .cue {
   font-size: var(--text-xs);
-  padding: 2px 6px;
+  padding: 2px var(--space-xs);
   border-radius: var(--radius-sm);
   text-transform: lowercase;
   border: 1px solid transparent;
@@ -185,7 +181,7 @@
 }
 
 .cue[data-state='none'] {
-  background: var(--glass-bg);
+  background: var(--overlay-5);
   color: var(--text-muted);
   border-color: transparent;
   opacity: 0.55;

@@ -250,6 +250,15 @@ public class AccountLinkingService {
         });
     }
 
+    public User linkWahoo(String userId, String wahooUserId, String accessToken,
+                          String refreshToken, Long expiresAt) {
+        return link(userId, IntegrationProvider.WAHOO, "Wahoo", wahooUserId, account -> {
+            account.setAccessToken(accessToken);
+            account.setRefreshToken(refreshToken);
+            account.setExpiresAt(expiresAt);
+        });
+    }
+
     public User linkPolar(String userId, String polarUserId, String accessToken,
                           String refreshToken, Long expiresAt) {
         return link(userId, IntegrationProvider.POLAR, "Polar", polarUserId, account -> {
@@ -302,6 +311,7 @@ public class AccountLinkingService {
             case POLAR -> userRepository.findByPolarUserId(externalId);
             case SUUNTO -> userRepository.findBySuuntoUserId(externalId);
             case COROS -> userRepository.findByCorosOpenId(externalId);
+            case WAHOO -> userRepository.findByWahooUserId(externalId);
             case ZWIFT -> userRepository.findByZwiftUserId(externalId);
             case NOLIO -> userRepository.findByNolioUserId(externalId);
         };
@@ -331,6 +341,10 @@ public class AccountLinkingService {
 
     public User unlinkCoros(String userId) {
         return unlink(userId, IntegrationProvider.COROS);
+    }
+
+    public User unlinkWahoo(String userId) {
+        return unlink(userId, IntegrationProvider.WAHOO);
     }
 
     public User unlinkPolar(String userId) {

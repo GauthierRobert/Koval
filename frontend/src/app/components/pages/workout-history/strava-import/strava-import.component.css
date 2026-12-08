@@ -5,14 +5,14 @@
 .strava {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 10px;
+  gap: var(--space-sm);
+  padding: var(--space-sm);
 }
 
 .strava__head {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-sm);
 }
 
 .strava__logo {
@@ -48,7 +48,7 @@
 .strava__ranges {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--space-sm);
 }
 
 .strava__range {
@@ -56,7 +56,7 @@
      does not fit moves the button to the next row instead of overflowing. */
   flex: 1 0 auto;
   min-height: 34px;
-  padding: 0 12px;
+  padding: 0 var(--space-md);
   background: var(--overlay-5);
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
@@ -87,7 +87,7 @@
 .strava__foot {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-sm);
   margin: 0;
   font-size: var(--text-xs);
   color: var(--text-dim);

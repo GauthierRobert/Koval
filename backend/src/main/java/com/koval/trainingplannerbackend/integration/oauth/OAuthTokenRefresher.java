@@ -17,7 +17,7 @@ import java.util.function.Function;
 
 /**
  * The "return a usable access token, refreshing it when it is about to expire" logic shared by
- * the connected apps' OAuth services (Polar, Suunto, Garmin, COROS, Nolio).
+ * the connected apps' OAuth services (Polar, Suunto, Garmin, COROS, Wahoo, Nolio).
  *
  * <p>Refreshes are serialized per (provider, user) and the user is re-read before refreshing:
  * most providers rotate the refresh token on every refresh, so two parallel refreshes (webhook

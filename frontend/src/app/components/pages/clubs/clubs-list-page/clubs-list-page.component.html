@@ -2,13 +2,13 @@
 @let leavingId = leavingClubId$ | async;
 @let isSaving = isSavingClub$ | async;
 
-<div class="clubs-page">
-  <header class="clubs-header">
-    <div class="clubs-header__text">
+<div class="page clubs-page">
+  <header class="page-header">
+    <div class="page-header__text">
       <h1 class="page-title header-title">{{ 'CLUBS_LIST.PAGE_TITLE' | translate }}</h1>
       <p class="page-subtitle">{{ 'CLUBS_LIST.PAGE_SUBTITLE' | translate }}</p>
     </div>
-    <div class="clubs-header__actions">
+    <div class="page-header__actions clubs-header__actions">
       <button type="button" class="btn-ghost-neutral" (click)="openCode()">
         {{ 'CLUBS_LIST.BTN_JOIN_WITH_CODE' | translate }}
       </button>

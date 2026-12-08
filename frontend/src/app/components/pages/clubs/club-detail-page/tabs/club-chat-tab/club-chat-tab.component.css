@@ -9,10 +9,13 @@
   grid-template-columns: 280px minmax(0, 1fr);
   height: var(--fit-height, calc(var(--app-content-height) - 45px - 2 * var(--space-lg)));
   min-height: 480px;
-  background: var(--surface-elevated);
-  border: 1px solid transparent;
-  border-radius: var(--radius-lg);
   overflow: hidden;
+  background: var(--card-bg);
+  border: var(--card-border);
+  border-radius: var(--card-radius);
+  backdrop-filter: var(--card-backdrop-filter);
+  -webkit-backdrop-filter: var(--card-backdrop-filter);
+  box-shadow: var(--shadow-glass);
 }
 
 /* ── Rooms ──────────────────────────────────────────────── */
@@ -48,9 +51,9 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-md);
   width: 100%;
-  padding: 10px;
+  padding: var(--space-sm);
   background: none;
   border: none;
   border-radius: var(--radius-md);
@@ -144,6 +147,9 @@
     background: none;
     border: none;
     border-radius: 0;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
     overflow: visible;
   }
 
@@ -161,7 +167,7 @@
   }
 
   .room-row {
-    padding: 12px 0;
+    padding: var(--space-md) 0;
     border-radius: 0;
   }
 

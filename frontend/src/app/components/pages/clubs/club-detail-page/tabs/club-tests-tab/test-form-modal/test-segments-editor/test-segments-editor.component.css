@@ -1,7 +1,7 @@
 .segment {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-md);
 }
 
 .segment__head {
@@ -16,7 +16,7 @@
   flex-shrink: 0;
   width: 24px;
   height: 24px;
-  margin-bottom: 8px;
+  margin-bottom: var(--space-sm);
   border-radius: 50%;
   background: var(--overlay-8);
   font-size: var(--text-xs);
@@ -31,12 +31,12 @@
 .segment__fields {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px var(--space-sm);
+  gap: var(--space-md) var(--space-sm);
 }
 
 .segment__variable {
   align-self: flex-start;
-  padding: 2px 6px;
+  padding: 2px var(--space-sm);
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   color: var(--text-muted);

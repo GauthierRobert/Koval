@@ -114,13 +114,13 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
   /** Ordered by how often members reach for them: plan, follow, talk, then club admin. */
   readonly tabs: Array<{ id: TabId; label: string }> = [
     { id: 'sessions', label: 'CLUB_DETAIL.TAB_SESSIONS' },
-    { id: 'feed', label: 'CLUB_DETAIL.TAB_FEED' },
     { id: 'chat', label: 'CLUB_DETAIL.TAB_CHAT' },
     { id: 'members', label: 'CLUB_DETAIL.TAB_MEMBERS' },
     { id: 'race-goals', label: 'CLUB_DETAIL.TAB_RACE_GOALS' },
     { id: 'tests', label: 'CLUB_DETAIL.TAB_TESTS' },
     { id: 'stats', label: 'CLUB_DETAIL.TAB_STATS' },
-    // Gazette is hidden until further notice: /clubs/:id/gazette falls back to sessions.
+    // Feed and gazette are hidden until further notice: /clubs/:id/feed and /clubs/:id/gazette
+    // fall back to sessions.
   ];
 
   ngOnInit(): void {

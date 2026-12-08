@@ -1,22 +1,31 @@
 .stats-tab {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xl);
+  gap: var(--space-lg);
 }
 
 .panel {
   margin: 0;
-  padding: var(--space-md);
-  background: var(--surface-elevated);
-  border: 1px solid transparent;
-  border-radius: var(--radius-lg);
+  padding: var(--card-padding);
+  background: var(--card-bg);
+  border: var(--card-border);
+  border-radius: var(--card-radius);
+  backdrop-filter: var(--card-backdrop-filter);
+  -webkit-backdrop-filter: var(--card-backdrop-filter);
+  box-shadow: var(--shadow-glass);
 }
 
 .panel__title {
   margin: 0;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  color: var(--text-muted);
+}
+
+/* Lists sit on the page background: same glass frame as the dashboard cards. */
+.stats-tab .ui-list {
+  background: var(--card-bg);
+  border-radius: var(--card-radius);
+  backdrop-filter: var(--card-backdrop-filter);
+  -webkit-backdrop-filter: var(--card-backdrop-filter);
+  box-shadow: var(--shadow-glass);
 }
 
 /* ── KPIs ───────────────────────────────────────────────── */
@@ -24,16 +33,19 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   margin: 0;
-  background: var(--surface-elevated);
-  border: 1px solid transparent;
-  border-radius: var(--radius-lg);
+  background: var(--card-bg);
+  border: var(--card-border);
+  border-radius: var(--card-radius);
+  backdrop-filter: var(--card-backdrop-filter);
+  -webkit-backdrop-filter: var(--card-backdrop-filter);
+  box-shadow: var(--shadow-glass);
 }
 
 .kpi {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: var(--space-md);
+  gap: var(--space-sm);
+  padding: var(--card-padding);
   min-width: 0;
 }
 
@@ -46,11 +58,11 @@
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: 4px 8px;
+  gap: var(--space-xs) var(--space-sm);
   margin: 0;
-  font-family: var(--font-display);
+  font-family: var(--font-mono);
   font-size: var(--text-2xl);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-medium);
   color: var(--text-color);
   font-variant-numeric: tabular-nums;
   line-height: var(--leading-tight);
@@ -71,7 +83,7 @@
 
 .chart-skeleton {
   height: 160px;
-  border-radius: var(--radius-lg);
+  border-radius: var(--card-radius);
 }
 
 /* ── Sport mix ──────────────────────────────────────────── */
@@ -79,7 +91,7 @@
   display: flex;
   gap: 2px;
   height: 10px;
-  margin: 12px 0;
+  margin: var(--space-md) 0;
   border-radius: 5px;
   overflow: hidden;
 }
@@ -101,7 +113,7 @@
 .mix-legend li {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-sm);
 }
 
 .mix-legend__swatch {
@@ -136,10 +148,11 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  margin-bottom: 12px;
+  margin-bottom: var(--space-md);
 }
 
 .trend__delta {
+  font-family: var(--font-mono);
   font-size: var(--text-sm);
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
@@ -152,7 +165,7 @@
 .trend__plot {
   display: flex;
   align-items: stretch;
-  gap: 6px;
+  gap: var(--space-sm);
   height: 96px;
 }
 
@@ -161,7 +174,7 @@
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  gap: 6px;
+  gap: var(--space-sm);
   min-width: 0;
   cursor: default;
 }
@@ -205,8 +218,8 @@
   display: grid;
   grid-template-columns: 20px 28px minmax(0, 1fr) 72px 96px 88px;
   align-items: center;
-  gap: 12px;
-  padding: 10px var(--space-md);
+  gap: var(--space-md);
+  padding: var(--space-sm) var(--card-padding);
 }
 
 .active__rank {
@@ -265,10 +278,6 @@
 @media (max-width: 768px) {
   .kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .kpi:nth-child(3) {
-    border-left: none;
   }
 
   .kpi dd {

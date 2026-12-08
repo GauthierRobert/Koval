@@ -58,8 +58,8 @@ import { QuadrantChartComponent } from './quadrant-chart.component';
     }
     .note {
       margin: 0;
-      padding: var(--space-lg);
-      border-radius: var(--radius-xl);
+      padding: var(--card-padding);
+      border-radius: var(--card-radius);
       font-size: var(--text-sm);
       color: var(--text-muted);
     }

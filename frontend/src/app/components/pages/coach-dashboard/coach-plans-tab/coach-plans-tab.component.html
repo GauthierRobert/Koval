@@ -1,7 +1,9 @@
 @if (plans$ | async; as plans) {
   @if (plans.length > 0) {
-    <div class="plans-tab-panel">
-      <div class="section-title">{{ 'COACH_DASHBOARD.PLANS_TITLE' | translate }}</div>
+    <section class="ui-panel plans-tab-panel">
+      <header class="ui-panel__head">
+        <h2 class="section-label">{{ 'COACH_DASHBOARD.PLANS_TITLE' | translate }}</h2>
+      </header>
       <div class="plans-list">
         @for (plan of plans; track trackByPlanId(plan)) {
           <div
@@ -26,7 +28,7 @@
             </div>
             <div class="plan-right">
               @if (adherencePercent(plan) !== null) {
-                <span class="adherence-chip"
+                <span class="ui-tag adherence-chip mono"
                   >{{ adherencePercent(plan) | number: '1.0-0' }}%
                   {{ 'COACH_DASHBOARD.PLANS_ADHERENCE' | translate }}</span
                 >
@@ -44,9 +46,9 @@
           </div>
         }
       </div>
-    </div>
+    </section>
   } @else {
-    <div class="empty-tab">{{ 'COACH_DASHBOARD.PLANS_EMPTY' | translate }}</div>
+    <div class="empty-state">{{ 'COACH_DASHBOARD.PLANS_EMPTY' | translate }}</div>
   }
 } @else {
   <div class="skeleton-stack skeleton-stack--tight" aria-busy="true" aria-hidden="true">

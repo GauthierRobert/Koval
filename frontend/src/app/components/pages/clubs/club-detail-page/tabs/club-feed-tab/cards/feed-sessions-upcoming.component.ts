@@ -53,7 +53,7 @@ interface FeedSessionsView {
 
     <section class="panel" [attr.aria-label]="weekLabel">
       <header class="panel-head">
-        <h3 class="panel-title">{{ weekLabel }}</h3>
+        <h3 class="section-label panel-title">{{ weekLabel }}</h3>
         <div class="week-nav">
           <button
             type="button"
@@ -119,10 +119,13 @@ interface FeedSessionsView {
       display: flex;
       flex-direction: column;
       gap: var(--space-xs);
-      padding: 12px 10px 10px var(--space-md);
-      background: var(--surface-elevated);
-      border: 1px solid var(--glass-border);
-      border-radius: var(--radius-lg);
+      padding: var(--card-padding);
+      background: var(--card-bg);
+      border: var(--card-border);
+      border-radius: var(--card-radius);
+      backdrop-filter: var(--card-backdrop-filter);
+      -webkit-backdrop-filter: var(--card-backdrop-filter);
+      box-shadow: var(--shadow-glass);
     }
     .panel-head {
       display: flex;
@@ -133,9 +136,6 @@ interface FeedSessionsView {
     }
     .panel-title {
       margin: 0;
-      font-size: var(--text-base);
-      font-weight: var(--weight-semibold);
-      color: var(--text-color);
     }
     .week-nav {
       display: flex;
@@ -149,7 +149,7 @@ interface FeedSessionsView {
     .see-all {
       display: none;
       align-self: flex-start;
-      padding: 4px 0;
+      padding: var(--space-xs) 0;
       font-size: var(--text-sm);
       font-weight: var(--weight-medium);
       color: var(--accent-text);

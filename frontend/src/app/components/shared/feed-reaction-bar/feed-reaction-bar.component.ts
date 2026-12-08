@@ -92,7 +92,7 @@ interface ReactionRow {
       border-color: var(--accent-border);
     }
     .reaction-chip .emoji {
-      font-size: 13px;
+      font-size: var(--text-base);
     }
     .reaction-chip .count {
       font-size: var(--text-sm);

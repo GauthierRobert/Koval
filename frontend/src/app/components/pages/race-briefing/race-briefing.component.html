@@ -1,5 +1,5 @@
 @let s = state$ | async;
-<div class="briefing">
+<div class="page briefing">
   <div class="toolbar no-print">
     <button type="button" class="btn-ghost-neutral toolbar__back" (click)="back()">
       <svg appIcon="chevron-left" width="16" height="16" stroke-width="2" aria-hidden="true"></svg>
@@ -21,13 +21,13 @@
   @if (s) {
     @if (s.briefing; as b) {
       <article class="sheet">
-        <header class="hero">
-          <div class="hero__text">
-            <p class="hero__eyebrow">
+        <header class="page-header hero">
+          <div class="page-header__text hero__text">
+            <span class="section-label hero__eyebrow">
               <app-sport-icon [sport]="sportIcon(b.race.sport)" [size]="14" />
               {{ 'RACE_BRIEFING.EYEBROW' | translate }}
-            </p>
-            <h1 class="hero__title">{{ b.race.title }}</h1>
+            </span>
+            <h1 class="page-title hero__title">{{ b.race.title }}</h1>
             <ul class="ui-meta hero__meta">
               @if (b.race.scheduledDate) {
                 <li>{{ b.race.scheduledDate | date: 'fullDate' : undefined : locale() }}</li>
@@ -42,13 +42,16 @@
                 <li>{{ b.race.distance }}</li>
               }
             </ul>
+            @if (b.race.description) {
+              <p class="page-subtitle hero__desc">{{ b.race.description }}</p>
+            }
           </div>
           @if (s.countdown !== null) {
             <div class="countdown" [class.is-today]="s.countdown === 0">
               @if (s.countdown === 0) {
                 <span class="countdown__value">{{ 'RACE_BRIEFING.RACE_DAY' | translate }}</span>
               } @else {
-                <span class="countdown__value">{{ s.countdown }}</span>
+                <span class="countdown__value mono">{{ s.countdown }}</span>
                 <span class="countdown__label">{{
                   (s.countdown === 1 ? 'RACE_BRIEFING.DAY_TO_GO' : 'RACE_BRIEFING.DAYS_TO_GO')
                     | translate
@@ -57,10 +60,6 @@
             </div>
           }
         </header>
-
-        @if (b.race.description) {
-          <p class="hero__desc">{{ b.race.description }}</p>
-        }
 
         <div class="grid">
           @if (b.courses.length) {

@@ -1,16 +1,16 @@
 @if (pmc$ | async; as pmcData) {
   @if (pmcData.length > 0) {
-    <div class="coach-pmc-panel">
-      <div class="coach-pmc-header">
-        <div class="section-title">{{ 'COACH_DASHBOARD.PMC_90_DAYS' | translate }}</div>
-        <button class="view-pmc-btn" (click)="viewFullPmc.emit()">
+    <section class="ui-panel">
+      <header class="ui-panel__head">
+        <h2 class="section-label">{{ 'COACH_DASHBOARD.PMC_90_DAYS' | translate }}</h2>
+        <button type="button" class="ui-panel__link" (click)="viewFullPmc.emit()">
           {{ 'COACH_DASHBOARD.VIEW_FULL_PMC' | translate }}
         </button>
-      </div>
+      </header>
       <app-pmc-chart [data]="pmcData" [goals]="goals$ | async" />
-    </div>
+    </section>
   } @else {
-    <div class="empty-tab">{{ 'COACH_DASHBOARD.EMPTY_PMC' | translate }}</div>
+    <div class="empty-state">{{ 'COACH_DASHBOARD.EMPTY_PMC' | translate }}</div>
   }
 } @else {
   <app-chart-panel-skeleton height="320px" />

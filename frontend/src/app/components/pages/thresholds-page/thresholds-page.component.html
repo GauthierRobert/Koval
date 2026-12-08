@@ -1,21 +1,23 @@
 <div class="page thresholds-page">
   @if (vm$ | async; as vm) {
-    <header class="thresholds-header">
-      <div>
-        <p class="page-subtitle">{{ 'THRESHOLDS.SUBTITLE' | translate }}</p>
+    <header class="page-header">
+      <div class="page-header__text">
         <h1 class="page-title">{{ 'THRESHOLDS.TITLE' | translate }}</h1>
+        <p class="page-subtitle">{{ 'THRESHOLDS.SUBTITLE' | translate }}</p>
       </div>
-      <div class="ui-seg" role="group" [attr.aria-label]="'THRESHOLDS.SPORT_LABEL' | translate">
-        @for (s of sports; track s) {
-          <button
-            type="button"
-            class="ui-seg__btn sport-btn"
-            [attr.aria-pressed]="vm.sport === s"
-            (click)="selectSport(s)"
-          >
-            {{ 'THRESHOLDS.SPORT_' + s | translate }}
-          </button>
-        }
+      <div class="page-header__actions">
+        <div class="ui-seg" role="group" [attr.aria-label]="'THRESHOLDS.SPORT_LABEL' | translate">
+          @for (s of sports; track s) {
+            <button
+              type="button"
+              class="ui-seg__btn sport-btn"
+              [attr.aria-pressed]="vm.sport === s"
+              (click)="selectSport(s)"
+            >
+              {{ 'THRESHOLDS.SPORT_' + s | translate }}
+            </button>
+          }
+        </div>
       </div>
     </header>
 
@@ -41,7 +43,10 @@
     }
 
     <div class="thresholds-grid">
-      <section class="values glass" [attr.aria-label]="'THRESHOLDS.VALUES_TITLE' | translate">
+      <section class="values ui-panel" [attr.aria-label]="'THRESHOLDS.VALUES_TITLE' | translate">
+        <header class="ui-panel__head">
+          <h2 class="section-label">{{ 'THRESHOLDS.VALUES_TITLE' | translate }}</h2>
+        </header>
         @switch (vm.sport) {
           @case ('CYCLING') {
             <div class="field-group">
@@ -163,7 +168,7 @@
 
         @if (vm.customSystems.length) {
           <div class="custom">
-            <h2 class="custom-title">{{ 'THRESHOLDS.CUSTOM_TITLE' | translate }}</h2>
+            <h3 class="section-label custom-title">{{ 'THRESHOLDS.CUSTOM_TITLE' | translate }}</h3>
             @for (sys of vm.customSystems; track sys.id) {
               <app-threshold-field
                 [fieldId]="'ref-custom-' + sys.id"

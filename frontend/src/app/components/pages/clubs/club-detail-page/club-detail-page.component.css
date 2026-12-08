@@ -3,7 +3,7 @@
   height: var(--app-content-height);
   overflow-y: auto;
   position: relative;
-  /* Shared column width so header, tabs and body align on one edge. */
+  /* Shared gutter so header, tabs and body align on one edge (same frame as `.page`). */
   --club-max: none;
   --club-gutter: var(--page-padding);
 }
@@ -19,16 +19,16 @@
   width: 100%;
   max-width: var(--club-max);
   margin: 0 auto;
-  padding: var(--space-lg) var(--club-gutter) var(--space-md);
+  padding: var(--club-gutter);
   box-sizing: border-box;
 }
 
 .crumb {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  margin: 0 0 var(--space-md) -2px;
-  padding: 2px 4px 2px 2px;
+  gap: var(--space-xs);
+  margin: 0 0 var(--space-md);
+  padding: 2px var(--space-xs) 2px 0;
   border-radius: var(--radius-sm);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
@@ -41,10 +41,17 @@
   color: var(--text-color);
 }
 
+/* Identity header: the global `.page-header` frame, with the club mark beside the name. */
 .club-header__row {
+  margin: 0;
+}
+
+.club-header__brand {
   display: flex;
-  align-items: flex-start;
+  flex: 1 1 320px;
+  align-items: flex-end;
   gap: var(--space-md);
+  min-width: 0;
 }
 
 .club-mark {
@@ -69,35 +76,24 @@
 
 .club-header__identity {
   flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
 }
 
 .club-header__title-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-sm);
   min-width: 0;
 }
 
 .club-name {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--text-3xl);
-  font-weight: var(--weight-bold);
-  letter-spacing: var(--tracking-tight);
-  line-height: var(--leading-tight);
-  color: var(--text-color);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .club-desc {
-  margin: var(--space-xs) 0 0;
-  max-width: 68ch;
+  margin: 0;
+  max-width: 64ch;
   font-size: var(--text-base);
   line-height: var(--leading-normal);
   color: var(--text-muted);
@@ -108,9 +104,6 @@
 }
 
 .club-header__actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
   flex-shrink: 0;
 }
 
@@ -119,8 +112,8 @@
 }
 
 .invite-code {
-  margin-left: 4px;
-  padding-left: 8px;
+  margin-left: var(--space-xs);
+  padding-left: var(--space-sm);
   font-family: var(--font-mono);
   font-size: var(--text-sm);
   color: var(--text-muted);
@@ -155,7 +148,7 @@
   width: 100%;
   max-width: var(--club-max);
   margin: 0 auto;
-  padding: var(--space-lg) var(--club-gutter) var(--space-2xl);
+  padding: var(--club-gutter);
   box-sizing: border-box;
 }
 
@@ -168,7 +161,7 @@
 .club-skeleton {
   max-width: var(--club-max);
   margin: 0 auto;
-  padding: var(--space-lg) var(--club-gutter);
+  padding: var(--club-gutter);
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
@@ -220,19 +213,12 @@
 
 /* ═══ Responsive ═══════════════════════════════════════════ */
 @media (max-width: 768px) {
-  .club-header {
-    padding-top: var(--space-md);
-    padding-bottom: var(--space-sm);
-  }
-
   .crumb {
     margin-bottom: var(--space-sm);
   }
 
-  .club-header__row {
-    flex-wrap: wrap;
+  .club-header__brand {
     align-items: center;
-    gap: 12px;
   }
 
   .club-mark {
@@ -242,10 +228,6 @@
   }
 
   .club-mark--initial {
-    font-size: var(--text-xl);
-  }
-
-  .club-name {
     font-size: var(--text-xl);
   }
 
@@ -266,7 +248,7 @@
   }
 
   .ui-tabs {
-    gap: 20px;
+    gap: var(--space-lg);
   }
 
   .tab-body {
@@ -300,5 +282,5 @@
 /* Shown for the instant a tab's code is loading (each tab is its own lazy chunk). */
 .tab-placeholder {
   height: 240px;
-  border-radius: var(--radius-lg);
+  border-radius: var(--card-radius);
 }

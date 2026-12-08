@@ -33,6 +33,7 @@ import java.util.function.Consumer;
         @CompoundIndex(name = "connected_polar_id", def = "{'connectedAccounts.POLAR.externalId': 1}", unique = true, sparse = true),
         @CompoundIndex(name = "connected_suunto_id", def = "{'connectedAccounts.SUUNTO.externalId': 1}", unique = true, sparse = true),
         @CompoundIndex(name = "connected_coros_id", def = "{'connectedAccounts.COROS.externalId': 1}", unique = true, sparse = true),
+        @CompoundIndex(name = "connected_wahoo_id", def = "{'connectedAccounts.WAHOO.externalId': 1}", unique = true, sparse = true),
         @CompoundIndex(name = "connected_zwift_id", def = "{'connectedAccounts.ZWIFT.externalId': 1}", unique = true, sparse = true),
         @CompoundIndex(name = "connected_nolio_id", def = "{'connectedAccounts.NOLIO.externalId': 1}", unique = true, sparse = true)
 })

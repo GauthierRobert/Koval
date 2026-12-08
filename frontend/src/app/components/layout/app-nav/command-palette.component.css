@@ -21,9 +21,7 @@
   background: var(--surface-color);
   border: var(--border-width) solid var(--border-color-strong);
   border-radius: var(--radius-xl);
-  box-shadow:
-    var(--shadow-elevated),
-    0 24px 64px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--shadow-elevated);
   overflow: hidden;
   animation: palette-in 160ms var(--ease-out-expo);
 }
@@ -32,7 +30,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-sm);
-  padding: 14px var(--space-md);
+  padding: var(--space-md);
   border-bottom: var(--border-width) solid var(--border-color);
   color: var(--text-muted);
 }
@@ -67,8 +65,8 @@
 .palette-item {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
+  gap: var(--space-sm);
+  padding: var(--space-sm);
   border-radius: var(--radius-md);
   cursor: pointer;
   color: var(--text-color);
@@ -118,7 +116,7 @@
 .palette-foot {
   display: flex;
   gap: var(--space-md);
-  padding: 10px var(--space-md);
+  padding: var(--space-sm) var(--space-md);
   border-top: var(--border-width) solid var(--border-color);
   font-size: var(--text-sm);
   color: var(--text-dim);
@@ -130,13 +128,13 @@ kbd,
   place-items: center;
   min-width: 20px;
   height: 20px;
-  padding: 0 5px;
-  margin-right: 3px;
-  border-radius: 5px;
+  padding: 0 var(--space-xs);
+  margin-right: var(--space-xs);
+  border-radius: var(--radius-sm);
   border: var(--border-width) solid var(--border-color);
   background: var(--overlay-5);
   font-family: var(--font-body);
-  font-size: 11px;
+  font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
   color: var(--text-muted);
 }

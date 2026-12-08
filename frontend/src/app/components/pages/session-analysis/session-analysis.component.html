@@ -68,7 +68,7 @@
               [id]="sectionId(section.id)"
               [attr.aria-labelledby]="sectionId(section.id) + '-title'"
             >
-              <h2 class="section-heading" [id]="sectionId(section.id) + '-title'">
+              <h2 class="ui-head__title section-heading" [id]="sectionId(section.id) + '-title'">
                 {{ section.labelKey | translate }}
                 @if (section.count) {
                   <span class="section-count">{{ section.count }}</span>

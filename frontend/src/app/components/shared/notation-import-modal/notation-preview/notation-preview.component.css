@@ -31,11 +31,11 @@
 .line-tag,
 .tag {
   flex-shrink: 0;
-  padding: 0 6px;
+  padding: 0 var(--space-xs);
   border-radius: var(--radius-sm);
   background: var(--overlay-10);
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   line-height: 1.6;
 }
 
@@ -84,7 +84,7 @@
 }
 
 .week-number {
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .day-list {
@@ -103,7 +103,7 @@
 .day {
   flex-shrink: 0;
   width: 3.5em;
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .day-workouts {

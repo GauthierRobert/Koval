@@ -179,6 +179,24 @@ class RaceFlowIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
+    @DisplayName("Browse pages over upcoming races only, the next one first")
+    void browseRaces_skipsPastRaces() throws Exception {
+        java.time.LocalDate today = java.time.LocalDate.now();
+        createRace(athleteToken, "Last Year Fondo", "CYCLING", "Belgium", today.minusYears(1));
+        createRace(athleteToken, "Autumn Fondo", "CYCLING", "Belgium", today.plusMonths(5));
+        createRace(athleteToken, "Spring Fondo", "CYCLING", "Belgium", today.plusMonths(1));
+
+        mockMvc.perform(get("/api/races/browse")
+                        .header("Authorization", bearer(athleteToken))
+                        .param("sport", "CYCLING")
+                        .param("country", "Belgium"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(2)))
+                .andExpect(jsonPath("$.content[0].title").value("Spring Fondo"))
+                .andExpect(jsonPath("$.content[1].title").value("Autumn Fondo"));
+    }
+
+    @Test
     @DisplayName("Sport and country facets aggregate created races")
     void facets_aggregateBySportAndCountry() throws Exception {
         createRace(athleteToken, "Race A", "CYCLING", "France");
@@ -203,12 +221,17 @@ class RaceFlowIntegrationTest extends BaseIntegrationTest {
     // ---------- helpers ----------
 
     private String createRace(String token, String title, String sport, String country) throws Exception {
+        return createRace(token, title, sport, country, java.time.LocalDate.now().plusMonths(2));
+    }
+
+    private String createRace(String token, String title, String sport, String country,
+                              java.time.LocalDate date) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/races")
                         .header("Authorization", bearer(token))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"title": "%s", "sport": "%s", "country": "%s"}
-                                """.formatted(title, sport, country)))
+                                {"title": "%s", "sport": "%s", "country": "%s", "scheduledDate": "%s"}
+                                """.formatted(title, sport, country, date)))
                 .andExpect(status().isCreated())
                 .andReturn();
         return objectMapper.readTree(result.getResponse().getContentAsString()).get("id").asText();

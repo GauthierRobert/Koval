@@ -1,8 +1,8 @@
 @if (state$ | async; as state) {
   @if (state.items.length || state.loading) {
-    <section class="feedback-panel glass">
-      <header class="feedback-header">
-        <span class="feedback-title">{{ 'AI_FEEDBACK.TITLE' | translate }}</span>
+    <section class="feedback-panel ui-panel">
+      <header class="feedback-header ui-panel__head">
+        <h2 class="feedback-title section-label">{{ 'AI_FEEDBACK.TITLE' | translate }}</h2>
       </header>
 
       @if (state.loading) {
@@ -16,11 +16,11 @@
               <header class="card-header">
                 <span class="card-kind">{{ 'AI_FEEDBACK.CARD_KIND' | translate }}</span>
                 @if (isMcpSourced(item)) {
-                  <span class="ai-badge" [title]="'AI_FEEDBACK.MCP_BADGE_TITLE' | translate"
+                  <span class="ai-badge ui-tag" [title]="'AI_FEEDBACK.MCP_BADGE_TITLE' | translate"
                     >AI · MCP</span
                   >
                 }
-                <time class="card-time">{{ item.createdAt | date: 'short' }}</time>
+                <time class="card-time mono">{{ item.createdAt | date: 'short' }}</time>
               </header>
               <h4 class="card-summary">{{ item.summary }}</h4>
               <p class="card-body">{{ item.body }}</p>

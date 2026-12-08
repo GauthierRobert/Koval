@@ -54,13 +54,13 @@
   </ul>
   <p>Les données Strava servent uniquement à afficher votre propre analyse d’entraînement dans le Service. Elles sont mises en cache 7 jours au maximum, puis supprimées. Nous ne partageons pas vos données Strava avec d’autres utilisateurs ni avec des tiers, et ne les utilisons pas à des fins publicitaires. Strava peut également collecter des données d’utilisation, comme décrit dans la <a href="https://www.strava.com/legal/privacy" target="_blank" rel="noopener noreferrer">politique de confidentialité de Strava</a>.</p>
 
-  <h3>2.4 Données Garmin, COROS, Polar, Suunto et Nolio</h3>
+  <h3>2.4 Données Garmin, COROS, Wahoo, Polar, Suunto et Nolio</h3>
   <p>Si vous choisissez de connecter l’un de ces services, nous accédons, avec votre consentement explicite via l’autorisation OAuth du fournisseur, à :</p>
   <ul>
     <li>Vos activités réalisées et leurs fichiers (sport, date, durée, distance, puissance, fréquence cardiaque, cadence, vitesse, trace GPS si enregistrée)</li>
     <li>L’identifiant utilisateur du fournisseur, nécessaire pour associer les notifications d’activités entrantes à votre compte</li>
   </ul>
-  <p>Lorsque le fournisseur le permet (par exemple Garmin Connect, Suunto ou Nolio), nous envoyons aussi les séances planifiées dans Koval vers votre compte chez ce fournisseur, afin qu’elles apparaissent sur votre appareil. Ces données servent uniquement à vous fournir le Service ; elles ne sont jamais vendues ni utilisées à des fins publicitaires. Vous pouvez déconnecter un fournisseur à tout moment depuis vos paramètres : nous cessons alors d’y accéder et supprimons les jetons d’accès stockés. Lorsqu’un fournisseur nous informe que vous avez révoqué l’accès, nous cessons d’accéder à vos données chez ce fournisseur. Le traitement effectué par les fournisseurs eux-mêmes est régi par leurs propres politiques de confidentialité.</p>
+  <p>Lorsque le fournisseur le permet (par exemple Garmin Connect, Suunto, Wahoo ou Nolio), nous envoyons aussi les séances planifiées dans Koval vers votre compte chez ce fournisseur, afin qu’elles apparaissent sur votre appareil. Ces données servent uniquement à vous fournir le Service ; elles ne sont jamais vendues ni utilisées à des fins publicitaires. Vous pouvez déconnecter un fournisseur à tout moment depuis vos paramètres : nous cessons alors d’y accéder et supprimons les jetons d’accès stockés. Lorsqu’un fournisseur nous informe que vous avez révoqué l’accès, nous cessons d’accéder à vos données chez ce fournisseur. Le traitement effectué par les fournisseurs eux-mêmes est régi par leurs propres politiques de confidentialité.</p>
 
   <h3>2.5 Données de club et de coach</h3>
   <p>Si vous rejoignez un club ou travaillez avec un coach, certaines données peuvent être visibles par les administrateurs du club ou par votre coach :</p>
@@ -93,7 +93,7 @@
     <li><strong>Google Cloud Platform</strong> (hébergement, authentification) — région UE (europe-west1)</li>
     <li><strong>MongoDB Atlas</strong> (base de données) — données stockées dans l’UE</li>
     <li><strong>API Strava</strong> — données d’activité consultées avec votre consentement, régies par la <a href="https://www.strava.com/legal/privacy" target="_blank" rel="noopener noreferrer">politique de confidentialité de Strava</a></li>
-    <li><strong>API Garmin Connect, COROS, Polar, Suunto et Nolio</strong> — uniquement si vous les connectez ; données d’activité consultées et séances envoyées avec votre consentement, régies par la politique de confidentialité de chaque fournisseur</li>
+    <li><strong>API Garmin Connect, COROS, Wahoo, Polar, Suunto et Nolio</strong> — uniquement si vous les connectez ; données d’activité consultées et séances envoyées avec votre consentement, régies par la politique de confidentialité de chaque fournisseur</li>
     <li><strong>Firebase Cloud Messaging</strong> — envoi des notifications push</li>
     <li><strong>Anthropic (Claude AI)</strong> — génération de séances assistée par IA. Seuls vos paramètres physiologiques et les séances planifiées dans Koval sont transmis. Les données issues de Strava ne sont jamais envoyées à l’IA.</li>
   </ul>
@@ -134,7 +134,7 @@
     <li>Toutes les données transitent en HTTPS (chiffrement TLS)</li>
     <li>Authentification par jetons JWT stockés de manière sécurisée</li>
     <li>Accès à la base de données réservé aux services authentifiés</li>
-    <li>Les jetons OAuth des services connectés (Strava, Garmin, COROS, Polar, Suunto, Nolio) sont stockés de manière sécurisée et ne sont jamais exposés au frontend</li>
+    <li>Les jetons OAuth des services connectés (Strava, Garmin, COROS, Wahoo, Polar, Suunto, Nolio) sont stockés de manière sécurisée et ne sont jamais exposés au frontend</li>
   </ul>
 
   <h2>9. Transferts internationaux</h2>

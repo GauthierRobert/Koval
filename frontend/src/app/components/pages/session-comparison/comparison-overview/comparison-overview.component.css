@@ -7,27 +7,17 @@
 .metric-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: var(--space-md);
-}
-
-.metric-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-md);
-  padding: var(--card-padding);
+  gap: var(--space-lg);
 }
 
 .metric-head {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-xs);
 }
 
 .metric-title {
   margin: 0;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-bold);
-  color: var(--text-color);
 }
 
 .metric-hint {
@@ -35,6 +25,12 @@
   font-size: var(--text-xs);
   line-height: var(--leading-normal);
   color: var(--text-dim);
+}
+
+@media (max-width: 768px) {
+  .metric-grid {
+    gap: var(--space-md);
+  }
 }
 
 @media (max-width: 480px) {

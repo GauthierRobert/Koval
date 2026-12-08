@@ -15,7 +15,7 @@ export interface ConnectedAppView {
 export type ConnectedAppsView = Record<ConnectedAppProvider, ConnectedAppView>;
 
 /** Providers linked through OAuth whose server credentials may be missing. */
-const OAUTH_PROVIDERS = ['garmin', 'polar', 'coros', 'suunto'] as const;
+const OAUTH_PROVIDERS = ['garmin', 'polar', 'coros', 'wahoo', 'suunto'] as const;
 
 /**
  * What each row of the Connected apps panel shows. `availability` null means unknown (the request
@@ -76,6 +76,7 @@ export function countConnected(user: User): number {
     linked.polar,
     linked.suunto,
     linked.coros,
+    linked.wahoo,
     linked.nolioWrite,
   ].filter(Boolean).length;
 }

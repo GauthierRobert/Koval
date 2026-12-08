@@ -1,8 +1,8 @@
 @if (view$ | async; as view) {
-  <section class="week" data-testid="compliance-overview">
-    <header class="week-head">
+  <section class="ui-panel week" data-testid="compliance-overview">
+    <header class="ui-panel__head week-head">
       <div class="week-title">
-        <h2>{{ 'COACH_COMPLIANCE.TITLE' | translate }}</h2>
+        <h2 class="section-label">{{ 'COACH_COMPLIANCE.TITLE' | translate }}</h2>
         <p>{{ 'COACH_COMPLIANCE.SUBTITLE' | translate }}</p>
       </div>
       <div class="week-controls">
@@ -81,7 +81,7 @@
     } @else {
       @for (section of view.sections; track section.key) {
         <div class="section">
-          <h3 class="section-title" [attr.data-group]="section.key">
+          <h3 class="section-label section-title" [attr.data-group]="section.key">
             {{ sectionTitleKey[section.key] | translate }}
             <span class="section-count">{{ section.rows.length }}</span>
           </h3>

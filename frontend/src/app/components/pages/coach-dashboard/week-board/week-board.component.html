@@ -1,7 +1,7 @@
-<section class="board" [attr.aria-label]="'COACH_PAGE.WEEK_PLAN' | translate">
-  <header class="board-head">
+<section class="ui-panel board" [attr.aria-label]="'COACH_PAGE.WEEK_PLAN' | translate">
+  <header class="ui-panel__head board-head">
     <div class="board-title">
-      <h2>{{ 'COACH_PAGE.WEEK_PLAN' | translate }}</h2>
+      <h2 class="section-label">{{ 'COACH_PAGE.WEEK_PLAN' | translate }}</h2>
       @if (totals().planned > 0) {
         <p class="board-sub">
           {{

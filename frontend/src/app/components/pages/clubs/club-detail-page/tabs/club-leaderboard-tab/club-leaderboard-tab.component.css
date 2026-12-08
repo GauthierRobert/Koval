@@ -1,23 +1,16 @@
-.leaderboard-tab {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-sm);
-}
+/* The tab is one `.ui-panel`; rows inside it are tinted, not glass. */
 
-.section-title {
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  opacity: 0.7;
-  margin: 0;
+/* Medal hues: no design token exists for them yet. */
+.leaderboard-tab {
+  --medal-gold: #ffd700;
+  --medal-silver: #c0c0c0;
+  --medal-bronze: #cd7f32;
 }
 
 .leaderboard-list {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-xs);
 }
 
 .leaderboard-skeleton {
@@ -27,27 +20,29 @@
 .leaderboard-row {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
+  gap: var(--space-md);
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid transparent;
   border-radius: var(--radius-md);
-  transition: all 0.25s var(--ease-spring-gentle);
+  background: var(--overlay-5);
+  transition: background var(--transition-fast);
 }
 
 .leaderboard-row:hover {
-  border-color: var(--accent-color);
-  transform: translateY(-1px);
+  background: var(--overlay-8);
 }
 
 .leaderboard-row.current-user {
-  border: 1px solid var(--accent-border, rgba(255, 157, 0, 0.3));
+  border-color: var(--accent-border);
   background: var(--accent-subtle);
 }
 
 .rank {
   width: 28px;
   text-align: center;
-  font-size: 13px;
-  font-weight: 800;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
   color: var(--text-muted);
   flex-shrink: 0;
   display: flex;
@@ -56,13 +51,13 @@
 }
 
 .rank-1 {
-  color: #ffd700;
+  color: var(--medal-gold);
 }
 .rank-2 {
-  color: #c0c0c0;
+  color: var(--medal-silver);
 }
 .rank-3 {
-  color: #cd7f32;
+  color: var(--medal-bronze);
 }
 
 .avatar {
@@ -77,12 +72,12 @@
   height: 32px;
   border-radius: 50%;
   background: var(--accent-color);
-  color: #000;
+  color: var(--on-accent-color);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 11px;
-  font-weight: 800;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
   flex-shrink: 0;
 }
 
@@ -91,12 +86,12 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-xs);
 }
 
 .entry-name {
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
   color: var(--text-color);
   white-space: nowrap;
   overflow: hidden;
@@ -111,7 +106,7 @@
 
 .tss-bar {
   height: 100%;
-  background: linear-gradient(90deg, var(--accent-color), rgba(255, 157, 0, 0.6));
+  background: var(--accent-color);
   border-radius: 2px;
   transition: width 0.5s ease;
 }
@@ -125,23 +120,22 @@
 }
 
 .tss-value {
-  font-size: 12px;
-  font-weight: 800;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
   color: var(--text-color);
 }
 
 .session-count {
-  font-size: 10px;
+  font-size: var(--text-xs);
   color: var(--text-muted);
-  font-weight: 600;
 }
 
 .empty-tab {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 48px 24px;
+  gap: var(--space-sm);
+  padding: var(--space-2xl) var(--space-lg);
   color: var(--text-muted);
 }
 
@@ -150,7 +144,6 @@
 }
 
 .empty-tab p {
-  font-size: 11px;
-  font-weight: 600;
   margin: 0;
+  font-size: var(--text-sm);
 }

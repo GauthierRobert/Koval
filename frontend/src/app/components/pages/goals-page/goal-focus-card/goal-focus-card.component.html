@@ -1,7 +1,7 @@
 @if (view(); as v) {
   <article class="focus" aria-labelledby="goal-focus-title">
     <div class="focus__main">
-      <div class="focus__eyebrow">
+      <div class="section-label focus__eyebrow">
         <svg appIcon="star" width="14" height="14" aria-hidden="true"></svg>
         {{ 'GOALS.FOCUS_LABEL' | translate }}
         <span class="ui-tag" [class.ui-tag--accent]="v.goal.priority === 'A'">
@@ -104,7 +104,7 @@
 } @else {
   <div class="focus focus--empty">
     <div class="focus__main">
-      <div class="focus__eyebrow">{{ 'GOALS.FOCUS_LABEL' | translate }}</div>
+      <div class="section-label focus__eyebrow">{{ 'GOALS.FOCUS_LABEL' | translate }}</div>
       <p class="focus__empty-text">{{ 'GOALS.FOCUS_EMPTY' | translate }}</p>
     </div>
     <button type="button" class="btn-primary" (click)="create.emit()">

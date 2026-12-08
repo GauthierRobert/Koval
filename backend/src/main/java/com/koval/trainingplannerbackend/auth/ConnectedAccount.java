@@ -6,7 +6,7 @@ import lombok.Setter;
 import java.time.LocalDateTime;
 
 /**
- * One third-party connection of a {@link User} (Strava, Garmin, Polar, Suunto, COROS, Zwift, Nolio),
+ * One third-party connection of a {@link User} (Strava, Garmin, Polar, Suunto, COROS, Wahoo, Zwift, Nolio),
  * embedded in {@code users.connectedAccounts.<PROVIDER>}.
  *
  * <p>Tokens are encrypted at rest by {@link TokenCipher}: the fields hold the stored form and the

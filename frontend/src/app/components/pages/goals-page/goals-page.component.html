@@ -1,13 +1,15 @@
-<div class="goals-page">
-  <header class="goals-header">
-    <div class="goals-header__text">
+<div class="page goals-page">
+  <header class="page-header">
+    <div class="page-header__text">
       <h1 class="page-title">{{ 'GOALS.PAGE_TITLE' | translate }}</h1>
       <p class="page-subtitle">{{ 'GOALS.PAGE_SUBTITLE' | translate }}</p>
     </div>
-    <button type="button" class="btn-primary desktop-only" (click)="openCreate()">
-      <svg appIcon="plus" width="14" height="14" stroke-width="2.5" aria-hidden="true"></svg>
-      {{ 'GOALS.BTN_NEW_GOAL' | translate }}
-    </button>
+    <div class="page-header__actions desktop-only">
+      <button type="button" class="btn-primary" (click)="openCreate()">
+        <svg appIcon="plus" width="14" height="14" stroke-width="2.5" aria-hidden="true"></svg>
+        {{ 'GOALS.BTN_NEW_GOAL' | translate }}
+      </button>
+    </div>
   </header>
 
   @if (loading$ | async) {
@@ -38,15 +40,13 @@
     } @else {
       <app-goal-focus-card [view]="vm.primary" (edit)="openEdit($event)" (create)="openCreate()" />
 
-      <section class="goals-section" aria-labelledby="goals-upcoming-title">
-        <div class="ui-head">
-          <div class="ui-head__text">
-            <h2 class="ui-head__title" id="goals-upcoming-title">
-              {{ 'GOALS.SECTION_UPCOMING' | translate }}
-              <span class="count">{{ vm.upcomingCount }}</span>
-            </h2>
-          </div>
-          <div class="ui-head__actions">
+      <section class="ui-panel goals-section" aria-labelledby="goals-upcoming-title">
+        <header class="ui-panel__head">
+          <h2 class="section-label" id="goals-upcoming-title">
+            {{ 'GOALS.SECTION_UPCOMING' | translate }}
+            <span class="count mono">{{ vm.upcomingCount }}</span>
+          </h2>
+          <div class="goals-section__actions">
             <div
               class="prio-filter"
               role="group"
@@ -90,7 +90,7 @@
               </button>
             </div>
           </div>
-        </div>
+        </header>
 
         @if (vm.view === 'season') {
           <app-goal-season [season]="vm.season" (open)="openEdit($event)" />

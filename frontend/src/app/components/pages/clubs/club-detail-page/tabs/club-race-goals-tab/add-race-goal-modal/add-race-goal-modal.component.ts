@@ -115,7 +115,7 @@ export interface AddRaceGoalForm {
         margin: 0;
       }
       .optional {
-        margin-left: 4px;
+        margin-left: var(--space-xs);
         font-weight: var(--weight-regular);
         color: var(--text-dim);
       }

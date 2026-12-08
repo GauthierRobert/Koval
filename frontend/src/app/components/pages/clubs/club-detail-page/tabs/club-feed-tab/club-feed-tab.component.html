@@ -89,7 +89,7 @@
       <!-- Pinned events -->
       @if (feed.pinned.length > 0) {
         <section class="pinned-section" [attr.aria-label]="'CLUB_FEED.PINNED' | translate">
-          <h3 class="stream-label">{{ 'CLUB_FEED.PINNED' | translate }}</h3>
+          <h3 class="section-label stream-label">{{ 'CLUB_FEED.PINNED' | translate }}</h3>
           @for (event of feed.pinned; track trackByEventId($index, event)) {
             <ng-container *ngTemplateOutlet="eventTpl; context: { $implicit: event }" />
           }
@@ -100,7 +100,7 @@
       @if (feed.items.length > 0) {
         <section class="feed-timeline" [attr.aria-label]="'CLUB_FEED.RECENT' | translate">
           @if (feed.pinned.length > 0) {
-            <h3 class="stream-label">{{ 'CLUB_FEED.RECENT' | translate }}</h3>
+            <h3 class="section-label stream-label">{{ 'CLUB_FEED.RECENT' | translate }}</h3>
           }
           @for (event of feed.items; track trackByEventId($index, event)) {
             <ng-container *ngTemplateOutlet="eventTpl; context: { $implicit: event }" />

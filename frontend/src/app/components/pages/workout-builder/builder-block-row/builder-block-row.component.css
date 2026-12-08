@@ -31,9 +31,9 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px var(--space-md);
+  gap: var(--space-xs) var(--space-md);
   min-height: 52px;
-  padding: 6px 0;
+  padding: var(--space-sm) 0;
   background: none;
   border: none;
   color: inherit;

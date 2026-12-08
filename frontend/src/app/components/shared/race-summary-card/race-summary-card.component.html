@@ -25,18 +25,18 @@
   <!-- ZONE 2: Stat chips -->
   <div class="rc-stats">
     @if (race.scheduledDate) {
-      <span class="rc-chip" [class.rc-chip--accent]="!isPast()">
+      <span class="ui-tag rc-chip mono" [class.ui-tag--accent]="!isPast()">
         {{ race.scheduledDate | date: 'mediumDate' }}
       </span>
     }
     @if (race.location) {
-      <span class="rc-chip">{{ race.location }}</span>
+      <span class="ui-tag rc-chip">{{ race.location }}</span>
     }
     @if (race.distance) {
-      <span class="rc-chip">{{ race.distance }}</span>
+      <span class="ui-tag rc-chip">{{ race.distance }}</span>
     }
     @if (race.elevationGainM) {
-      <span class="rc-chip rc-chip--elev">&#9650; {{ race.elevationGainM }}m</span>
+      <span class="ui-tag rc-chip mono">&#9650; {{ race.elevationGainM }}m</span>
     }
   </div>
 
@@ -85,7 +85,8 @@
   <!-- ZONE 4: Actions -->
   <div class="rc-actions" (click)="$event.stopPropagation()">
     <button
-      class="rc-btn rc-btn--simulate"
+      type="button"
+      class="btn-ghost-neutral small"
       [disabled]="!canSimulate"
       [title]="canSimulate ? ('RACES.BTN_SIMULATE' | translate) : simulateDisabledReason"
       (click)="simulate.emit(race)"
@@ -93,8 +94,10 @@
       &#9889; {{ 'RACES.BTN_SIMULATE' | translate }}
     </button>
     <button
-      class="rc-btn rc-btn--goal"
-      [class.rc-btn--added]="isAdded"
+      type="button"
+      class="small"
+      [class.btn-primary]="!isAdded"
+      [class.btn-ghost-neutral]="isAdded"
       [disabled]="isAdded"
       (click)="addToGoals.emit(race)"
     >
@@ -102,7 +105,8 @@
     </button>
     @if (isOwnRace && !isEditing) {
       <button
-        class="rc-btn rc-btn--edit"
+        type="button"
+        class="btn-icon btn-icon--sm"
         (click)="startEdit.emit(race)"
         [title]="'RACES.BTN_EDIT_RACE_TITLE' | translate"
       >
@@ -243,14 +247,16 @@
           </div>
           <div class="rc-edit-actions">
             <button
-              class="rc-btn rc-btn--primary"
+              type="button"
+              class="btn-primary small"
               (click)="saveEdit.emit(race)"
               [disabled]="isSavingEdit"
             >
               {{ isSavingEdit ? ('RACES.BTN_SAVING' | translate) : ('RACES.BTN_SAVE' | translate) }}
             </button>
             <button
-              class="rc-btn rc-btn--secondary"
+              type="button"
+              class="btn-ghost-neutral small"
               (click)="cancelEdit.emit()"
               [disabled]="isSavingEdit"
             >

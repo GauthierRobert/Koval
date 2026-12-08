@@ -11,7 +11,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   template: `
     <header class="ui-head panel-head">
       <div class="ui-head__text">
-        <h3 class="ui-head__title" [id]="headingId()">{{ heading() }}</h3>
+        <h3 class="section-label panel-title" [id]="headingId()">{{ heading() }}</h3>
         @if (subtitle()) {
           <p class="ui-head__sub">{{ subtitle() }}</p>
         }
@@ -24,26 +24,20 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     :host {
       display: block;
       min-width: 0;
-      padding: var(--space-lg);
-      border-radius: var(--radius-xl);
+      padding: var(--card-padding);
+      border-radius: var(--card-radius);
     }
     .panel-head {
       align-items: flex-start;
     }
-    .panel-head .ui-head__title {
-      font-size: var(--text-base);
+    .panel-title {
+      margin: 0;
     }
     .panel-head .ui-head__sub {
       max-width: 62ch;
     }
     .ui-head__actions:empty {
       display: none;
-    }
-    @media (max-width: 768px) {
-      :host {
-        padding: var(--space-md);
-        border-radius: var(--radius-lg);
-      }
     }
   `,
   host: { class: 'glass', role: 'region', '[attr.aria-labelledby]': 'headingId()' },

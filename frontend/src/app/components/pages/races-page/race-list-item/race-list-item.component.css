@@ -8,7 +8,7 @@
   align-items: center;
   gap: var(--space-md);
   width: 100%;
-  padding: 12px var(--space-md);
+  padding: var(--space-sm) var(--space-md);
   background: none;
   border: none;
   font: inherit;
@@ -27,7 +27,7 @@
 }
 
 .item.is-selected {
-  background: color-mix(in srgb, var(--accent-color) 9%, transparent);
+  background: var(--accent-subtle);
 }
 
 .item__date {
@@ -36,7 +36,7 @@
   align-items: center;
   justify-content: center;
   min-height: 48px;
-  padding: 4px 0;
+  padding: var(--space-xs) 0;
   border: 1px solid transparent;
   background: var(--overlay-5);
   border-radius: var(--radius-md);
@@ -55,8 +55,9 @@
 }
 
 .item__day {
+  font-family: var(--font-mono);
   font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-semibold);
   color: var(--text-color);
   font-variant-numeric: tabular-nums;
 }
@@ -71,7 +72,7 @@
 .item__title {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-xs);
   min-width: 0;
 }
 
@@ -103,7 +104,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 4px;
+  gap: var(--space-xs);
 }
 
 .item__when {
@@ -120,14 +121,14 @@
 
 .item__tags {
   display: flex;
-  gap: 4px;
+  gap: var(--space-xs);
 }
 
 @media (max-width: 768px) {
   .item {
     grid-template-columns: 44px minmax(0, 1fr) auto;
-    gap: 12px;
-    padding: 10px 12px;
+    gap: var(--space-sm);
+    padding: var(--space-sm);
   }
 
   .item__date {
