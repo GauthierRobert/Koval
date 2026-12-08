@@ -38,18 +38,26 @@ export const EVENT_ICONS: Record<EventKind, UiIconName> = {
   spectators: 'users',
 };
 
-const QUOTE_ROTATE_S = 7;
+/** A line stays on screen this long, then she keeps quiet for `QUOTE_GAP_S`. */
+const QUOTE_SHOW_S = 5;
+const QUOTE_GAP_S = 15;
 const TOAST_S = 4.5;
-/** Every n-th rotation she quotes (and mangles) a cult movie. */
-const MOVIE_EVERY = 3;
+/** Every n-th rotation she quotes a cult movie, a French cult comedy or another reference. */
+const CULT_EVERY = 3;
+/** Cult slots take turns, in proportion to the pool sizes. */
+const CULT_POOLS: readonly QuotePool[] = ['MOVIE', 'REFERENCE', 'MOVIE', 'COMEDY'];
 /** Quiet time between two "that cookie was yours" remarks. */
 const SNATCH_QUIET_S = 30;
 
 export class GameNarrator {
+  /** The line in the speech bubble; empty while she keeps quiet. */
   quoteKey = 'GRANDMA_GAME.QUOTE_WELCOME_1';
   toast: NarratorToast | null = null;
   private readonly bag: QuoteBag;
+  /** The bubble is cleared at this time... */
   private quoteUntil = 0;
+  /** ...and her next line comes at this one. */
+  private nextQuoteAt = 0;
   private overrideUntil = 0;
   private toastUntil = 0;
   private lastMood: GrandmaMood = 'together';
@@ -61,15 +69,20 @@ export class GameNarrator {
     this.bag = new QuoteBag(random, memory);
   }
 
-  /** Call every frame with the current ride time, grandma's mood and the road gradient. */
+  /**
+   * Call every frame with the current ride time, grandma's mood and the road gradient.
+   * She says a line for 5 s, then keeps quiet for 15 s; a mood change gets an answer at once.
+   */
   update(now: number, mood: GrandmaMood, gradient = 0): void {
     if (this.toast && now >= this.toastUntil) this.toast = null;
     if (now < this.overrideUntil) return;
+    if (this.quoteKey && now >= this.quoteUntil) this.quoteKey = '';
     const moodChanged = mood !== this.lastMood;
-    if (!moodChanged && now < this.quoteUntil) return;
+    if (!moodChanged && now < this.nextQuoteAt) return;
     this.lastMood = mood;
     this.quoteKey = this.bag.draw(moodChanged ? MOOD_POOLS[mood] : this.nextPool(mood, gradient));
-    this.quoteUntil = now + QUOTE_ROTATE_S;
+    this.quoteUntil = now + QUOTE_SHOW_S;
+    this.nextQuoteAt = this.quoteUntil + QUOTE_GAP_S;
   }
 
   eventStarted(event: ActiveEvent, now: number): void {
@@ -131,6 +144,7 @@ export class GameNarrator {
     this.quoteKey = quoteKey;
     this.overrideUntil = now + seconds;
     this.quoteUntil = now + seconds;
+    this.nextQuoteAt = this.quoteUntil + QUOTE_GAP_S;
   }
 
   /** A line from `pool`, held for `seconds` over the mood rotation. */
@@ -143,10 +157,11 @@ export class GameNarrator {
     this.toastUntil = now + TOAST_S;
   }
 
-  /** Movie line every few rotations; a roast when the rider lags; else the climb/descent, or her mood. */
+  /** Movie, comedy or other reference every few rotations; a roast when the rider lags; else the climb/descent, or her mood. */
   private nextPool(mood: GrandmaMood, gradient: number): QuotePool {
     this.rotations++;
-    if (this.rotations % MOVIE_EVERY === 0) return 'MOVIE';
+    if (this.rotations % CULT_EVERY === 0)
+      return CULT_POOLS[(this.rotations / CULT_EVERY) % CULT_POOLS.length];
     if (ROAST_MOODS.has(mood) && this.rotations % 2 === 0) return 'ROAST';
     const terrain = terrainPool(gradient);
     if (terrain && mood !== 'waiting' && this.rotations % 2 === 1) return terrain;

@@ -16,6 +16,9 @@
     <properties>
         <java.version>25</java.version>
         <spring-ai.version>2.1.0</spring-ai.version>
+        <!-- Boot 4.2.0 pins 11.0.27; 11.0.29 fixes the Nov 2026 Tomcat CVEs (HTTP upgrade leak
+             among them). Drop this override once the Boot parent ships 11.0.29 or later. -->
+        <tomcat.version>11.0.29</tomcat.version>
     </properties>
     <dependencies>
         <dependency>
@@ -315,7 +318,7 @@
                     <plugin>
                         <groupId>org.jacoco</groupId>
                         <artifactId>jacoco-maven-plugin</artifactId>
-                        <version>0.8.14</version>
+                        <version>0.8.16</version>
                         <executions>
                             <execution>
                                 <id>prepare-agent</id>

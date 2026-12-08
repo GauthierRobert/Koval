@@ -3,6 +3,7 @@ package com.koval.trainingplannerbackend;
 import com.koval.trainingplannerbackend.auth.User;
 import com.koval.trainingplannerbackend.auth.UserRepository;
 import com.koval.trainingplannerbackend.integration.suunto.SuuntoApiClient;
+import com.koval.trainingplannerbackend.integration.suunto.SuuntoWebhookSignatureVerifier;
 import com.koval.trainingplannerbackend.training.history.CompletedSession;
 import com.koval.trainingplannerbackend.training.history.CompletedSessionRepository;
 import org.awaitility.Awaitility;
@@ -10,9 +11,15 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -48,6 +55,26 @@ class SuuntoIntegrationFlowIntegrationTest extends BaseIntegrationTest {
             "startTime", 1750000000000L,
             "totalTime", 3600.0);
 
+    /** suunto.webhook-secret in application-test.yml. */
+    private static final String WEBHOOK_SECRET = "test-suunto-webhook-secret";
+
+    /** A notification signed like Suunto's: hex HMAC-SHA256 of the raw body. */
+    private static MockHttpServletRequestBuilder signedWebhook(String username, String workoutId)
+            throws Exception {
+        byte[] body = ("{\"username\":\"" + username + "\",\"workoutid\":\"" + workoutId + "\"}")
+                .getBytes(StandardCharsets.UTF_8);
+        return post("/api/integration/suunto/webhook")
+                .contentType(MediaType.APPLICATION_JSON)
+                .header(SuuntoWebhookSignatureVerifier.SIGNATURE_HEADER, hmacHex(body))
+                .content(body);
+    }
+
+    private static String hmacHex(byte[] body) throws Exception {
+        Mac mac = Mac.getInstance("HmacSHA256");
+        mac.init(new SecretKeySpec(WEBHOOK_SECRET.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+        return HexFormat.of().formatHex(mac.doFinal(body));
+    }
+
     /** Dev-logs the athlete in and stamps a valid Suunto link on the user. Returns the JWT. */
     private String connectSuunto(String userId, String suuntoUsername) throws Exception {
         String token = loginAthlete(userId);
@@ -65,10 +92,8 @@ class SuuntoIntegrationFlowIntegrationTest extends BaseIntegrationTest {
         when(suuntoApiClient.fetchWorkout(anyString(), eq("w1"))).thenReturn(WORKOUT);
         when(suuntoApiClient.exportFit(anyString(), anyString())).thenReturn(Optional.empty());
 
-        // Unauthenticated — permitted in SecurityConfig
-        mockMvc.perform(post("/api/integration/suunto/webhook")
-                        .param("username", "suunto-athlete1")
-                        .param("workoutid", "w1"))
+        // No JWT: permitted in SecurityConfig, authenticated by the signature
+        mockMvc.perform(signedWebhook("suunto-athlete1", "w1"))
                 .andExpect(status().isOk());
 
         Awaitility.await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> {
@@ -78,9 +103,7 @@ class SuuntoIntegrationFlowIntegrationTest extends BaseIntegrationTest {
         });
 
         // Re-fire the same notification — must not create a duplicate
-        mockMvc.perform(post("/api/integration/suunto/webhook")
-                        .param("username", "suunto-athlete1")
-                        .param("workoutid", "w1"))
+        mockMvc.perform(signedWebhook("suunto-athlete1", "w1"))
                 .andExpect(status().isOk());
 
         Awaitility.await().during(Duration.ofMillis(500)).atMost(Duration.ofSeconds(5))
@@ -90,9 +113,7 @@ class SuuntoIntegrationFlowIntegrationTest extends BaseIntegrationTest {
 
     @Test
     void webhook_unknownUser_acksWithoutImporting() throws Exception {
-        mockMvc.perform(post("/api/integration/suunto/webhook")
-                        .param("username", "nobody")
-                        .param("workoutid", "w1"))
+        mockMvc.perform(signedWebhook("nobody", "w1"))
                 .andExpect(status().isOk());
     }
 

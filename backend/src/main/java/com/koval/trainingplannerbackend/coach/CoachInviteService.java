@@ -10,6 +10,7 @@ import com.koval.trainingplannerbackend.club.invite.ClubInviteCodeService;
 import com.koval.trainingplannerbackend.config.exceptions.ForbiddenOperationException;
 import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
 import com.koval.trainingplannerbackend.config.exceptions.ValidationException;
+import com.koval.trainingplannerbackend.training.group.Group;
 import com.koval.trainingplannerbackend.training.group.GroupService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -89,6 +90,9 @@ public class CoachInviteService {
         if (groupIds == null || groupIds.isEmpty()) {
             throw new ValidationException("Choose at least one group for this invite code", "INVITE_GROUP_REQUIRED");
         }
+        // Redeeming adds the athlete to these groups, which makes their owner the athlete's
+        // coach: a code may only name the caller's own groups.
+        groupService.requireGroupsOwnedBy(coachId, groupIds);
 
         String code = Optional.ofNullable(customCode)
                 .filter(c -> !c.isBlank())
@@ -140,8 +144,15 @@ public class CoachInviteService {
             throw new ValidationException("Invite code is not linked to any group", "INVITE_HAS_NO_GROUP");
         }
 
-        // Add athlete to each Group referenced by the invite code
-        inviteCode.getGroupIds().forEach(groupId -> groupService.addAthleteToGroup(groupId, athleteId));
+        // Only the code owner's groups: codes created before the ownership check at generation
+        // may name another coach's group.
+        List<Group> ownGroups = groupService.getGroupsByIds(inviteCode.getGroupIds()).stream()
+                .filter(g -> inviteCode.getCoachId().equals(g.getCoachId()))
+                .toList();
+        if (ownGroups.isEmpty()) {
+            throw new ValidationException("Invite code is not linked to any group", "INVITE_HAS_NO_GROUP");
+        }
+        ownGroups.forEach(group -> groupService.addAthleteToGroup(group.getId(), athleteId));
 
         // Increment usage
         inviteCode.setCurrentUses(inviteCode.getCurrentUses() + 1);

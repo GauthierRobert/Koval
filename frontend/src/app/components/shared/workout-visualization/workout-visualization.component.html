@@ -59,14 +59,43 @@
                   }
                 </span>
               }
+              <app-training-tag-editor
+                class="hero-tags"
+                [tags]="training.tags ?? []"
+                [readonly]="!isOwner()"
+                (tagsChange)="onTagsChange($event)"
+              />
+              @if (isOwner()) {
+                <app-favorite-star
+                  class="hero-star"
+                  [active]="!!training.favorite"
+                  [label]="
+                    (training.favorite ? 'TRAINING_TAGS.STAR_REMOVE' : 'TRAINING_TAGS.STAR_ADD')
+                      | translate
+                  "
+                  (toggled)="onToggleFavorite()"
+                />
+              }
             </div>
+            <h1 class="hero-title">{{ training.title }}</h1>
+            @if (training.description) {
+              <p class="hero-subtitle">{{ training.description }}</p>
+            }
             <div class="hero-actions">
               <button class="btn-primary" (click)="openScheduleModal()" data-testid="viz-schedule">
                 {{ 'WORKOUT_VIZ.BTN_SCHEDULE' | translate }}
               </button>
               @if (training.sportType === 'CYCLING') {
-                <button class="btn-secondary" (click)="startWorkout()" data-testid="viz-ride">
-                  {{ 'WORKOUT_VIZ.BTN_RIDE_ON_TRAINER' | translate }}
+                <button
+                  class="btn-secondary"
+                  (click)="startWorkout()"
+                  [attr.aria-label]="'WORKOUT_VIZ.BTN_RIDE_ON_TRAINER' | translate"
+                  data-testid="viz-ride"
+                >
+                  <span class="label-full">{{
+                    'WORKOUT_VIZ.BTN_RIDE_ON_TRAINER' | translate
+                  }}</span>
+                  <span class="label-short">{{ 'WORKOUT_VIZ.BTN_RIDE_SHORT' | translate }}</span>
                 </button>
               }
               @if (isOwner()) {
@@ -131,33 +160,10 @@
                 }
               </div>
             </div>
-            <div class="hero-title-row">
-              <h1 class="hero-title">{{ training.title }}</h1>
-              @if (isOwner()) {
-                <app-favorite-star
-                  size="lg"
-                  [active]="!!training.favorite"
-                  [label]="
-                    (training.favorite ? 'TRAINING_TAGS.STAR_REMOVE' : 'TRAINING_TAGS.STAR_ADD')
-                      | translate
-                  "
-                  (toggled)="onToggleFavorite()"
-                />
-              }
-            </div>
-            @if (training.description) {
-              <p class="hero-subtitle">{{ training.description }}</p>
-            }
-            <div class="hero-tags-row">
-              <app-training-tag-editor
-                [tags]="training.tags ?? []"
-                [readonly]="!isOwner()"
-                (tagsChange)="onTagsChange($event)"
-              />
-            </div>
             @if (sheet) {
               <app-workout-sheet-summary
                 class="hero-summary"
+                [compact]="true"
                 [sheet]="sheet"
                 [tss]="training.estimatedTss"
                 [intensityFactor]="training.estimatedIf"
@@ -169,9 +175,9 @@
           <!-- Blocks list panel -->
           <div class="panel blocks-list-panel glass">
             <div class="panel-hd">
-              <span class="eyebrow eyebrow-orange">{{
-                'WORKOUT_VIZ.BLOCKS_STRUCTURE_HEADING' | translate
-              }}</span>
+              <h2 class="chart-title">
+                {{ 'WORKOUT_VIZ.BLOCKS_STRUCTURE_HEADING' | translate }}
+              </h2>
             </div>
             @if (sheet) {
               <app-workout-sheet-sets [sections]="sheet.sections" [sport]="sheet.sport" />

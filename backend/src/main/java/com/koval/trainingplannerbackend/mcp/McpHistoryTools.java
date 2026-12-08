@@ -105,8 +105,7 @@ public class McpHistoryTools {
             @ToolParam(description = "Completed session ID") String sessionId,
             @ToolParam(required = false, description = "Coached athlete's user ID. Omit/null for your own session.") String athleteId) {
         String userId = accessResolver.resolve(athleteId).subjectId();
-        CompletedSession s = sessionService.getSession(userId, sessionId)
-                .orElseThrow(() -> new IllegalArgumentException("Session not found: " + sessionId));
+        CompletedSession s = loadSubjectSession(userId, sessionId);
         return SessionDetail.from(s);
     }
 
@@ -159,8 +158,7 @@ public class McpHistoryTools {
             @ToolParam(description = "Completed session ID") String sessionId,
             @ToolParam(required = false, description = "Coached athlete's user ID. Omit/null for your own session.") String athleteId) {
         String userId = accessResolver.resolve(athleteId).subjectId();
-        CompletedSession s = sessionService.getSession(userId, sessionId)
-                .orElseThrow(() -> new IllegalArgumentException("Session not found: " + sessionId));
+        CompletedSession s = loadSubjectSession(userId, sessionId);
         return s.getBlockSummaries() != null ? s.getBlockSummaries() : List.of();
     }
 
@@ -251,5 +249,16 @@ public class McpHistoryTools {
 
     private static Integer effectiveAlignment(CompletedSession s) {
         return s.getAlignmentScore() != null ? s.getAlignmentScore().effectiveScore() : null;
+    }
+
+    /**
+     * The subject's own session. {@code getSession} also accepts sessions of athletes the subject
+     * coaches, which would let a coach of a coach read those through {@code athleteId}: the access
+     * resolver already vouched for the caller's right to read the subject, not the subject's athletes.
+     */
+    private CompletedSession loadSubjectSession(String subjectId, String sessionId) {
+        return sessionService.getSession(subjectId, sessionId)
+                .filter(s -> subjectId.equals(s.getUserId()))
+                .orElseThrow(() -> new IllegalArgumentException("Session not found: " + sessionId));
     }
 }

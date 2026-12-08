@@ -9,6 +9,7 @@ import com.koval.trainingplannerbackend.club.invite.ClubInviteCodeService;
 import com.koval.trainingplannerbackend.config.exceptions.ForbiddenOperationException;
 import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
 import com.koval.trainingplannerbackend.config.exceptions.ValidationException;
+import com.koval.trainingplannerbackend.training.group.Group;
 import com.koval.trainingplannerbackend.training.group.GroupService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -24,6 +25,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -132,6 +134,17 @@ class CoachInviteServiceTest {
         }
 
         @Test
+        void coach_otherCoachsGroup_throwsForbidden() {
+            when(userRepository.findById("c1")).thenReturn(Optional.of(coach("c1")));
+            doThrow(new ForbiddenOperationException("Only the group owner can perform this operation"))
+                    .when(groupService).requireGroupsOwnedBy("c1", List.of("victim-group"));
+
+            assertThrows(ForbiddenOperationException.class,
+                    () -> service.generateInviteCode("c1", List.of("victim-group"), 0, null, null));
+            verify(inviteCodeRepository, never()).save(any());
+        }
+
+        @Test
         void coach_uniqueCodeFailsTenTimes_throws() {
             when(userRepository.findById("c1")).thenReturn(Optional.of(coach("c1")));
             // Always return existing — generator should retry then bail
@@ -145,6 +158,22 @@ class CoachInviteServiceTest {
 
     @Nested
     class RedeemInviteCode {
+
+        /** By default every group belongs to coach c1; tests override for other owners. */
+        @BeforeEach
+        void ownGroups() {
+            lenient().when(groupService.getGroupsByIds(anyList())).thenAnswer(inv -> {
+                List<String> ids = inv.getArgument(0);
+                return ids.stream().map(id -> group(id, "c1")).toList();
+            });
+        }
+
+        private Group group(String id, String coachId) {
+            Group g = new Group();
+            g.setId(id);
+            g.setCoachId(coachId);
+            return g;
+        }
 
         private InviteCode validCode(String code, String coachId, List<String> groupIds) {
             InviteCode ic = new InviteCode();
@@ -241,6 +270,34 @@ class CoachInviteServiceTest {
             ArgumentCaptor<InviteCode> captor = ArgumentCaptor.forClass(InviteCode.class);
             verify(inviteCodeRepository).save(captor.capture());
             assertEquals(1, captor.getValue().getCurrentUses());
+        }
+
+        @Test
+        void groupOfAnotherCoach_isSkipped() {
+            when(userService.getUserById("a1")).thenReturn(athlete("a1"));
+            InviteCode code = validCode("ABCDEF", "c1", List.of("g1", "victim-group"));
+            when(inviteCodeRepository.findByCode("ABCDEF")).thenReturn(Optional.of(code));
+            when(groupService.getGroupsByIds(List.of("g1", "victim-group")))
+                    .thenReturn(List.of(group("g1", "c1"), group("victim-group", "c2")));
+            when(userRepository.findById("a1")).thenReturn(Optional.of(athlete("a1")));
+
+            service.redeemInviteCode("a1", "ABCDEF");
+
+            verify(groupService).addAthleteToGroup("g1", "a1");
+            verify(groupService, never()).addAthleteToGroup("victim-group", "a1");
+        }
+
+        @Test
+        void onlyOtherCoachsGroups_throwsValidationAndAddsNobody() {
+            when(userService.getUserById("a1")).thenReturn(athlete("a1"));
+            InviteCode code = validCode("ABCDEF", "c1", List.of("victim-group"));
+            when(inviteCodeRepository.findByCode("ABCDEF")).thenReturn(Optional.of(code));
+            when(groupService.getGroupsByIds(List.of("victim-group")))
+                    .thenReturn(List.of(group("victim-group", "c2")));
+
+            assertThrows(ValidationException.class, () -> service.redeemInviteCode("a1", "ABCDEF"));
+            verify(groupService, never()).addAthleteToGroup(any(), any());
+            verify(inviteCodeRepository, never()).save(any());
         }
 
         @Test

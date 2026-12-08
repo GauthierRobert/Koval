@@ -11,6 +11,34 @@
   padding: var(--page-padding);
 }
 
+/* ── Map: stays at the top while the race list scrolls (desktop) ── */
+@media (min-width: 1024px) and (min-height: 700px) {
+  .races {
+    --race-map-height: clamp(300px, 46vh, 480px);
+    /* Gap kept above and below the stuck map. */
+    --race-map-gap: var(--space-sm);
+  }
+
+  app-race-map {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    /* The band of page background hides the list scrolling under the map; the negative margin
+       keeps the resting layout unchanged. */
+    margin-block: calc(-1 * var(--race-map-gap));
+    padding-block: var(--race-map-gap);
+    background: var(--bg-color);
+  }
+
+  /* The detail panel sticks just below the map. */
+  .panel {
+    top: calc(var(--race-map-height) + 2 * var(--race-map-gap) + var(--space-sm));
+    max-height: calc(
+      var(--app-content-height) - var(--race-map-height) - 2 * var(--race-map-gap) - var(--space-md)
+    );
+  }
+}
+
 /* ── Header ── */
 .races__head {
   display: flex;

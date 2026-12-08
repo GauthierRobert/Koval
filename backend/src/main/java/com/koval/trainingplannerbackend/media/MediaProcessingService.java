@@ -20,7 +20,6 @@ import java.util.concurrent.Semaphore;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
-import javax.imageio.ImageIO;
 
 /**
  * Synchronous image-processing pipeline run during upload confirmation:
@@ -150,10 +149,10 @@ public class MediaProcessingService {
     private void decodeAndStore(Media media, Supplier<InputStream> original, BooleanSupplier originalReadFailed) {
         media.setProcessingStatus(MediaProcessingStatus.PENDING);
         try {
-            BufferedImage source;
+            BoundedImageDecoder.Decoded decoded;
             try {
                 InputStream in = original.get();
-                source = ImageIO.read(in);
+                decoded = BoundedImageDecoder.decode(in);
                 drainQuietly(in);
             } catch (IOException e) {
                 if (originalReadFailed.getAsBoolean()) {
@@ -174,13 +173,14 @@ public class MediaProcessingService {
                 markOriginalUnreadable(media);
                 return;
             }
-            if (source == null) {
+            if (decoded == null || decoded.image() == null) {
                 throw new IllegalStateException(
                         "Unsupported image format: " + media.getContentType());
             }
+            BufferedImage source = decoded.image();
 
-            media.setWidth(source.getWidth());
-            media.setHeight(source.getHeight());
+            media.setWidth(decoded.width());
+            media.setHeight(decoded.height());
 
             media.setBlurHash(computeBlurHash(source));
             media.setVariants(generateVariants(source, media.getObjectName()));

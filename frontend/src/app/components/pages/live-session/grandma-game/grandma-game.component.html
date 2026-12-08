@@ -49,8 +49,8 @@
         />
 
         @if (view.show3d) {
-          <div #bubble class="speech-bubble" aria-live="polite">
-            {{ narrator.quoteKey | translate }}
+          <div #bubble class="speech-bubble" [class.silent]="!narrator.quoteKey" aria-live="polite">
+            {{ narrator.quoteKey ? (narrator.quoteKey | translate) : '' }}
           </div>
         }
 

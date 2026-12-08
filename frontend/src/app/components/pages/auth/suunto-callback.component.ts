@@ -3,6 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SuuntoSyncService } from '../../../services/suunto-sync.service';
 import { AuthService } from '../../../services/auth.service';
+import { consumeOAuthState } from '../../../utils/oauth-state';
 
 @Component({
   selector: 'app-suunto-callback',
@@ -22,7 +23,10 @@ export class SuuntoCallbackComponent implements OnInit {
     this.route.queryParams.subscribe((params) => {
       const code = params['code'];
       const error = params['error'];
-      const isLogin = params['state'] === 'login';
+      const state: string = params['state'] ?? '';
+      // Sign-in carries a client nonce (`login.<nonce>`, utils/oauth-state); linking carries the
+      // backend-signed `<userId>.<expiry>.<sig>`, which never starts with `login.`.
+      const isLogin = state.startsWith('login.');
 
       if (error || !code) {
         if (isLogin) {
@@ -36,6 +40,14 @@ export class SuuntoCallbackComponent implements OnInit {
       }
 
       if (isLogin) {
+        // Only finish a sign-in this browser started: a code from someone else's login would
+        // sign the user in to that person's account (login CSRF).
+        if (consumeOAuthState(state) !== 'login') {
+          this.router.navigate(['/login'], {
+            queryParams: { suuntoError: 'Suunto sign-in could not be verified, please try again' },
+          });
+          return;
+        }
         this.authService.handleSuuntoCallback(code).subscribe({
           next: (res) => {
             if (res.user.needsOnboarding) {
@@ -52,7 +64,7 @@ export class SuuntoCallbackComponent implements OnInit {
         return;
       }
 
-      this.suuntoSync.completeOAuth(code, params['state'] ?? '').subscribe({
+      this.suuntoSync.completeOAuth(code, state).subscribe({
         next: () => this.notifyOpener(true),
         error: (err) => this.notifyOpener(false, err?.error?.message ?? 'Suunto linking failed'),
       });

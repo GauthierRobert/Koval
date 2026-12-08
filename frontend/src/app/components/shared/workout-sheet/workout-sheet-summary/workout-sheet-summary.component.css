@@ -83,9 +83,47 @@
   margin-left: 4px;
 }
 
+/* ── Compact: a header card ── */
+
+:host(.compact) {
+  gap: var(--space-sm);
+}
+
+:host(.compact) .value {
+  font-size: 1rem;
+}
+
+:host(.compact) .hero .value {
+  font-size: 1.35rem;
+}
+
+:host(.compact) .split-bar {
+  height: 6px;
+  border-radius: 3px;
+}
+
+:host(.compact) .legend {
+  margin-top: 6px;
+  font-size: var(--text-xs);
+}
+
 /* Four columns need ~120px each for the hero duration (e.g. 1:06:00) to stay readable. */
 @container (max-width: 480px) {
-  .stats {
+  :host(:not(.compact)) .stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Compact on a narrow card: the headline figure takes the width it needs, the others share
+   the rest; below ~340px, two columns. */
+@container (max-width: 480px) {
+  :host(.compact) .stats {
+    grid-template-columns: auto repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 340px) {
+  :host(.compact) .stats {
+    grid-template-columns: auto minmax(0, 1fr);
   }
 }

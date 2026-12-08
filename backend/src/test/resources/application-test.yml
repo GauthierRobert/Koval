@@ -58,3 +58,7 @@ logging:
   level:
     org.springframework.ai: OFF
     com.koval.trainingplannerbackend: INFO
+
+# Webhooks refuse every notification without their secret; flow tests sign theirs.
+suunto:
+  webhook-secret: test-suunto-webhook-secret

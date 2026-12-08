@@ -13,11 +13,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
 
 /**
@@ -26,10 +24,10 @@ import java.util.regex.Pattern;
  * account id we store as {@code suuntoUserId}) and {@code workoutid} for each newly synced
  * workout. Unauthenticated in SecurityConfig.
  *
- * <p>When {@code suunto.webhook-secret} is set, every notification must carry a valid
- * {@code X-HMAC-SHA256-Signature} (HMAC-SHA256 of the raw body) or it is rejected with 401.
- * Until the secret is provisioned, notifications are still processed (a warning is logged once)
- * so production imports keep working; the ids are strictly validated either way.
+ * <p>Every notification must carry a valid {@code X-HMAC-SHA256-Signature} (HMAC-SHA256 of the
+ * raw body) or it is rejected with 401; without {@code suunto.webhook-secret} all are rejected.
+ * The ids are read from the signed JSON body only: query parameters are not covered by the
+ * signature, so a captured notification could otherwise be replayed with other ids.
  */
 @RestController
 @RequestMapping("/api/integration/suunto/webhook")
@@ -42,7 +40,6 @@ public class SuuntoWebhookController {
     private final WebhookRateLimiter rateLimiter;
     private final SuuntoWebhookSignatureVerifier signatureVerifier;
     private final ObjectMapper objectMapper;
-    private final AtomicBoolean unsignedWarningLogged = new AtomicBoolean(false);
 
     public SuuntoWebhookController(InboundWebhookStore webhookStore,
                                    WebhookRateLimiter rateLimiter,
@@ -56,32 +53,28 @@ public class SuuntoWebhookController {
 
     /**
      * Stores the notification, acks, and imports asynchronously with retries
-     * ({@link SuuntoWebhookHandler}). Accepts the parameters either as query params or as a JSON
-     * body — Suunto's docs only guarantee the names, not the transport.
+     * ({@link SuuntoWebhookHandler}).
      */
     @PostMapping
     public ResponseEntity<Void> receive(
-            @RequestParam(value = "username", required = false) String usernameParam,
-            @RequestParam(value = "workoutid", required = false) String workoutIdParam,
             @RequestHeader(value = SuuntoWebhookSignatureVerifier.SIGNATURE_HEADER, required = false) String signature,
             @RequestBody(required = false) byte[] rawBody,
             HttpServletRequest request) {
 
         rateLimiter.check(SuuntoWebhookHandler.PROVIDER, request);
         byte[] body = rawBody != null ? rawBody : new byte[0];
-        if (signatureVerifier.isConfigured()) {
-            if (!signatureVerifier.isValid(body, signature)) {
-                log.warn("Suunto webhook rejected: missing or invalid signature");
-                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-            }
-        } else if (unsignedWarningLogged.compareAndSet(false, true)) {
-            log.warn("SUUNTO_WEBHOOK_SECRET is not configured — Suunto webhook notifications are "
-                    + "processed without signature verification");
+        if (!signatureVerifier.isConfigured()) {
+            log.warn("Suunto webhook received but SUUNTO_WEBHOOK_SECRET is not configured — rejecting");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        if (!signatureVerifier.isValid(body, signature)) {
+            log.warn("Suunto webhook rejected: missing or invalid signature");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
 
         JsonNode json = parse(body);
-        String username = firstNonBlank(usernameParam, json, "username");
-        String workoutId = firstNonBlank(workoutIdParam, json, "workoutid");
+        String username = text(json, "username");
+        String workoutId = text(json, "workoutid");
 
         if (username == null || workoutId == null) {
             log.warn("Suunto webhook missing username or workoutid");
@@ -110,8 +103,7 @@ public class SuuntoWebhookController {
         }
     }
 
-    private static String firstNonBlank(String param, JsonNode body, String key) {
-        if (param != null && !param.isBlank()) return param;
+    private static String text(JsonNode body, String key) {
         if (body != null && body.hasNonNull(key)) {
             String value = body.get(key).asText();
             if (!value.isBlank()) return value;

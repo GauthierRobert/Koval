@@ -28,7 +28,7 @@
 textarea {
   box-sizing: border-box;
   resize: vertical;
-  min-height: 260px;
+  min-height: min(60dvh, 600px);
   padding: 12px;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
@@ -43,7 +43,7 @@ textarea {
 
 .preview {
   min-width: 0;
-  max-height: 60vh;
+  max-height: min(66dvh, 680px);
   overflow-y: auto;
 }
 

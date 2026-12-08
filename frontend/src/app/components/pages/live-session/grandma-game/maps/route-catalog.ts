@@ -128,13 +128,21 @@ const POLDER: RouteMap = {
 };
 
 // ── Alpine: point-to-point col with hairpins, 650 m → 1310 m ──────────────────────────
+/** Valley approach: a winding road along the torrent before the first hairpin. */
+const ALPINE_APPROACH: Point2[] = [
+  [-250, -1500],
+  [-90, -1330],
+  [40, -1150],
+  [-30, -980],
+  [-160, -820],
+  [-100, -640],
+  [40, -480],
+  [-20, -300],
+  [0, -120],
+];
+
 function alpinePlan(): Point2[] {
-  const plan: Point2[] = [
-    [-250, -1500],
-    [0, -1050],
-    [-120, -550],
-    [0, -120],
-  ];
+  const plan: Point2[] = [...ALPINE_APPROACH];
   const legs = 7;
   for (let i = 0; i < legs; i++) {
     const y = i * 230;
@@ -142,19 +150,25 @@ function alpinePlan(): Point2[] {
     plan.push([east ? 80 : 620, y + 20], [east ? 650 : 50, y + 110]);
     plan.push([east ? 790 : -90, y + 170]);
   }
+  const top = legs * 230;
   plan.push(
-    [200, legs * 230 + 120],
-    [450, legs * 230 + 380],
-    [800, legs * 230 + 520],
-    [1150, legs * 230 + 560],
+    [200, top + 120],
+    [300, top + 270],
+    [480, top + 350],
+    [600, top + 480],
+    [800, top + 520],
+    [960, top + 610],
+    [1150, top + 580],
   );
   return plan;
 }
 
 const ALPINE_PLAN = alpinePlan();
-const ALPINE_CLIMB_START = polylineLength(ALPINE_PLAN.slice(0, 4));
+const ALPINE_CLIMB_START = polylineLength(ALPINE_APPROACH);
 const ALPINE_TOTAL = polylineLength(ALPINE_PLAN);
 const ALPINE_START_F = ALPINE_CLIMB_START / ALPINE_TOTAL;
+/** Route fraction at `t` (0 = foot, 1 = summit) of the climb. */
+const alpineClimb = (t: number) => ALPINE_START_F + (0.93 - ALPINE_START_F) * t;
 
 const ALPINE: RouteMap = {
   id: 'alpine',
@@ -165,9 +179,20 @@ const ALPINE: RouteMap = {
   plan: ALPINE_PLAN,
   elevation: [
     [0, 640],
+    [ALPINE_START_F * 0.25, 650],
+    [ALPINE_START_F * 0.45, 643],
+    [ALPINE_START_F * 0.7, 664],
+    [ALPINE_START_F * 0.85, 659],
     [ALPINE_START_F, 690],
-    [0.55, 990],
-    [0.7, 1110],
+    [alpineClimb(0.2), 790],
+    [alpineClimb(0.27), 806],
+    [alpineClimb(0.31), 800],
+    [alpineClimb(0.45), 930],
+    [alpineClimb(0.55), 1010],
+    [alpineClimb(0.6), 1018],
+    [alpineClimb(0.75), 1150],
+    [alpineClimb(0.82), 1212],
+    [alpineClimb(0.86), 1205],
     [0.93, 1310],
     [1, 1300],
   ],
@@ -242,23 +267,34 @@ const ALPINE: RouteMap = {
 // ── Riviera: coastal corniche and inland hills, loop ──────────────────────────────────
 export const rivieraCoastY = (x: number) => -150 + 70 * Math.sin(x / 450);
 
-const RIVIERA_PLAN: Point2[] = [
-  [0, 0],
-  [500, -20],
-  [1000, 30],
-  [1500, -40],
-  [2000, 10],
-  [2500, -20],
-  [3050, -90],
-  [3300, 200],
-  [3200, 600],
-  [2700, 800],
-  [2000, 750],
-  [1300, 850],
-  [700, 700],
-  [300, 450],
-  [-50, 250],
-];
+/** Corniche hugging the coastline, with bends around every cove. */
+function rivieraPlan(): Point2[] {
+  const plan: Point2[] = [];
+  for (let x = 0; x <= 3000; x += 100) {
+    const bends = 55 * Math.sin(x / 80) * (0.6 + 0.4 * Math.sin(x / 370));
+    plan.push([x, Math.round(rivieraCoastY(x) + 115 + bends)]);
+  }
+  plan.push([3300, 200], [3200, 600]);
+  // Inland return: serpentines through the hills, around the base line of the old road.
+  const inland: Point2[] = [
+    [2800, 800],
+    [2000, 750],
+    [1300, 850],
+    [700, 700],
+    [300, 450],
+  ];
+  for (let x = 2800; x >= 300; x -= 125) {
+    const k = inland.findIndex(([ix]) => ix <= x);
+    const [x0, y0] = inland[Math.max(0, k - 1)];
+    const [x1, y1] = inland[k];
+    const t = x0 === x1 ? 0 : (x0 - x) / (x0 - x1);
+    plan.push([x, Math.round(y0 + (y1 - y0) * t + 70 * Math.sin(x / 95 + 0.7))]);
+  }
+  plan.push([-50, 250], [-110, 120], [-90, 20]);
+  return plan;
+}
+
+const RIVIERA_PLAN = rivieraPlan();
 
 const RIVIERA: RouteMap = {
   id: 'riviera',
@@ -269,19 +305,37 @@ const RIVIERA: RouteMap = {
   plan: RIVIERA_PLAN,
   elevation: [
     [0, 20],
-    [0.06, 45],
-    [0.12, 70],
-    [0.18, 50],
-    [0.24, 75],
-    [0.3, 40],
+    [0.03, 34],
+    [0.05, 30],
+    [0.08, 55],
+    [0.1, 48],
+    [0.13, 72],
+    [0.16, 60],
+    [0.19, 66],
+    [0.22, 48],
+    [0.25, 78],
+    [0.28, 60],
+    [0.31, 42],
+    [0.33, 38],
     [0.36, 5],
+    [0.39, 18],
     [0.42, 40],
-    [0.5, 120],
-    [0.6, 185],
-    [0.66, 190],
-    [0.75, 140],
-    [0.85, 90],
-    [0.93, 45],
+    [0.46, 82],
+    [0.48, 78],
+    [0.52, 128],
+    [0.56, 150],
+    [0.58, 146],
+    [0.62, 190],
+    [0.66, 192],
+    [0.7, 165],
+    [0.72, 170],
+    [0.76, 138],
+    [0.79, 142],
+    [0.84, 98],
+    [0.87, 104],
+    [0.91, 60],
+    [0.94, 52],
+    [0.97, 38],
     [1, 20],
   ],
   theme: {
@@ -354,10 +408,16 @@ const RIVIERA: RouteMap = {
 // ── Ardennes: rolling Belgian loop with three short, steep "murs" (one cobbled) ──────
 function ardennesPlan(): Point2[] {
   const plan: Point2[] = [];
-  const n = 16;
+  const n = 64;
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2;
-    const r = 1800 + 300 * Math.sin(3 * a) + 140 * Math.cos(5 * a);
+    // Low harmonics shape the loop, high ones add the bends of a real country lane.
+    const r =
+      1800 +
+      300 * Math.sin(3 * a) +
+      140 * Math.cos(5 * a) +
+      110 * Math.sin(11 * a + 0.4) +
+      40 * Math.cos(17 * a);
     plan.push([Math.round(r * Math.cos(a)), Math.round(r * Math.sin(a) * 0.8)]);
   }
   return plan;
@@ -372,17 +432,33 @@ const ARDENNES: RouteMap = {
   plan: ardennesPlan(),
   elevation: [
     [0, 210],
+    [0.03, 222],
+    [0.06, 214],
+    [0.09, 226],
     [0.12, 215],
     [0.19, 300],
+    [0.215, 290],
+    [0.235, 296],
     [0.29, 240],
+    [0.32, 248],
+    [0.35, 225],
+    [0.375, 232],
     [0.4, 195],
     [0.44, 195],
     [0.49, 280],
+    [0.52, 270],
+    [0.545, 278],
     [0.58, 250],
+    [0.61, 256],
     [0.66, 230],
+    [0.69, 240],
     [0.72, 235],
     [0.79, 318],
+    [0.82, 305],
+    [0.845, 312],
     [0.9, 250],
+    [0.93, 258],
+    [0.96, 222],
     [1, 210],
   ],
   theme: {

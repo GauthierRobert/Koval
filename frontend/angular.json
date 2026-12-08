@@ -19,7 +19,7 @@
           "options": {
             "browser": "src/main.ts",
             "tsConfig": "tsconfig.app.json",
-            "allowedCommonJsDependencies": ["fit-file-parser", "leaflet", "maplibre-gl"],
+            "allowedCommonJsDependencies": ["fit-file-parser", "leaflet"],
             "assets": [
               {
                 "glob": "**/*",
@@ -34,6 +34,11 @@
                 "glob": "**/*",
                 "input": "node_modules/leaflet/dist/images",
                 "output": "/assets/leaflet"
+              },
+              {
+                "glob": "maplibre-gl-worker.mjs",
+                "input": "node_modules/maplibre-gl/dist",
+                "output": "/assets/maplibre"
               }
             ],
             "styles": [

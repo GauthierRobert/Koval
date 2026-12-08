@@ -97,9 +97,11 @@ function copyCommon(
   to.polygonOffsetFactor = from.polygonOffsetFactor;
   to.polygonOffsetUnits = from.polygonOffsetUnits;
   to.toneMapped = from.toneMapped;
-  // Shader patches read LITE_SHADING to drop their own expensive extras.
+  // Shader patches read LITE_SHADING to drop their own expensive extras. STANDARD/PHYSICAL
+  // stay behind: they turn on PBR chunks that read fields Lambert and Phong lack.
   type WithDefines = { defines?: Record<string, unknown> };
-  (to as WithDefines).defines = { ...((from as WithDefines).defines ?? {}), LITE_SHADING: '' };
+  const { STANDARD: _std, PHYSICAL: _phys, ...defines } = (from as WithDefines).defines ?? {};
+  (to as WithDefines).defines = { ...defines, LITE_SHADING: '' };
   // Normal and bump maps are cheap texture taps and carry most of the surface detail.
   to.normalMap = from.normalMap;
   to.normalScale.copy(from.normalScale);

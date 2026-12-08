@@ -22,16 +22,17 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Receives Garmin Connect push notifications (Activity API feeds, deregistrations, permission
  * changes). Configure the same URL for every feed in the Garmin Developer Portal endpoint
  * configuration. Unauthenticated in SecurityConfig.
  *
- * <p>Garmin does not sign notifications. When {@code garmin.webhook-token} is set, the URL must
- * carry it as {@code ?token=...} (register {@code <backend>/api/integration/garmin/webhook?token=<value>}
- * in the portal) or the notification is rejected with 401. Notifications only carry ids and
+ * <p>Garmin does not sign notifications, so the URL must carry {@code garmin.webhook-token} as
+ * {@code ?token=...} (register {@code <backend>/api/integration/garmin/webhook?token=<value>} in
+ * the portal) or the notification is rejected with 401. Without a configured token every
+ * notification is rejected: summaries are imported as pushed, so an open endpoint would let
+ * anyone who knows a Garmin user id add activities to that athlete or disconnect them. Notifications only carry ids and
  * Garmin URLs; file downloads are restricted to Garmin's host (see {@link GarminApiClient}).
  *
  * <p>Garmin expects a 200 quickly: each feed entry is stored as its own webhook event and
@@ -47,7 +48,6 @@ public class GarminWebhookController {
     private final WebhookRateLimiter rateLimiter;
     private final ObjectMapper objectMapper;
     private final byte[] token;
-    private final AtomicBoolean unauthenticatedWarningLogged = new AtomicBoolean(false);
 
     public GarminWebhookController(InboundWebhookStore webhookStore,
                                    WebhookRateLimiter rateLimiter,
@@ -64,15 +64,14 @@ public class GarminWebhookController {
                                         @RequestBody(required = false) byte[] body,
                                         HttpServletRequest request) {
         rateLimiter.check(GarminWebhookHandler.PROVIDER, request);
-        if (token != null) {
-            byte[] received = receivedToken == null ? new byte[0] : receivedToken.getBytes(StandardCharsets.UTF_8);
-            if (!MessageDigest.isEqual(token, received)) {
-                log.warn("Garmin webhook rejected: missing or invalid token");
-                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-            }
-        } else if (unauthenticatedWarningLogged.compareAndSet(false, true)) {
-            log.warn("GARMIN_WEBHOOK_TOKEN is not configured — Garmin notifications are accepted "
-                    + "without a URL token");
+        if (token == null) {
+            log.warn("Garmin webhook received but GARMIN_WEBHOOK_TOKEN is not configured — rejecting");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        byte[] received = receivedToken == null ? new byte[0] : receivedToken.getBytes(StandardCharsets.UTF_8);
+        if (!MessageDigest.isEqual(token, received)) {
+            log.warn("Garmin webhook rejected: missing or invalid token");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
 
         JsonNode payload = parse(body);

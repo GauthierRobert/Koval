@@ -258,6 +258,61 @@ describe('climbs', () => {
     expect(c.category).toBe('3'); // 4.8 km × 6 % = 28 800
   });
 
+  /** A 3.4 m/s run over a piecewise-linear profile of [km, elevation] points. */
+  function run(points: [number, number][]): FitRecord[] {
+    const total = points[points.length - 1][0] * 1000;
+    const elevAt = (m: number) => {
+      const km = m / 1000;
+      const k = points.findIndex(([d]) => d >= km);
+      if (k <= 0) return points[Math.max(0, k)][1];
+      const [d0, e0] = points[k - 1];
+      const [d1, e1] = points[k];
+      return e0 + ((km - d0) / (d1 - d0)) * (e1 - e0);
+    };
+    return Array.from({ length: Math.floor(total / 3.4) }, (_, i) => ({
+      timestamp: 1000 + i,
+      power: 0,
+      heartRate: 150,
+      cadence: 0,
+      speed: 3.4,
+      distance: i * 3.4,
+      elevation: elevAt(i * 3.4),
+    }));
+  }
+
+  it('starts a climb at the real low point after a small bump that dips below the valley', () => {
+    // Valley at 2.7 km (100 m), 6 m bump, dip to 97 m, then 30 m at 6 %.
+    const recs = run([
+      [0, 130],
+      [2.7, 100],
+      [3.3, 106],
+      [3.9, 97],
+      [4.4, 127],
+      [5.5, 90],
+    ]);
+    const climbs = findClimbs(recs, 'RUNNING')!;
+    expect(climbs.length).toBe(1);
+    expect(climbs[0].startKm).toBeGreaterThan(3.8);
+    expect(climbs[0].gainM).toBeGreaterThan(25);
+    expect(climbs[0].gradePct).toBeGreaterThan(5);
+  });
+
+  it('ends a climb where a long false flat begins instead of diluting it', () => {
+    // 34 m at 4.25 %, then 1.3 km creeping up at 1.2 %, then descent.
+    const recs = run([
+      [0, 60],
+      [0.5, 50],
+      [1.3, 84],
+      [2.6, 100],
+      [4, 60],
+    ]);
+    const climbs = findClimbs(recs, 'RUNNING')!;
+    expect(climbs.length).toBe(1);
+    expect(climbs[0].startKm).toBeGreaterThan(0.4);
+    expect(climbs[0].distanceM).toBeLessThan(1200);
+    expect(climbs[0].gradePct).toBeGreaterThan(3.5);
+  });
+
   it('ignores flat rides and swims', () => {
     expect(
       findClimbs(

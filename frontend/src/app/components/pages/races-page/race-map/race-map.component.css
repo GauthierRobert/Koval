@@ -6,7 +6,8 @@ app-race-map {
 
 .race-map {
   position: relative;
-  height: clamp(320px, 52vh, 520px);
+  /* The races page sets a smaller height when it keeps the map stuck at the top. */
+  height: var(--race-map-height, clamp(320px, 52vh, 520px));
   border: 1px solid transparent;
   border-radius: var(--radius-xl);
   overflow: hidden;
@@ -278,20 +279,23 @@ app-race-map {
   background: color-mix(in srgb, var(--pin-color) 12%, transparent);
 }
 
-.race-map .leaflet-tooltip {
+.race-map .leaflet-tooltip.race-map__tip {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  max-width: 260px;
   padding: var(--space-xs) var(--space-sm);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-sm);
-  background: var(--surface-elevated);
+  /* Opaque: the map must not show through the text. */
+  background: var(--surface-color);
   box-shadow: var(--shadow-md);
   color: var(--text-color);
+  white-space: normal;
 }
 
-.race-map .leaflet-tooltip-top::before {
-  border-top-color: var(--surface-elevated);
+.race-map .leaflet-tooltip-top.race-map__tip::before {
+  border-top-color: var(--surface-color);
 }
 
 .race-map__tip-title {

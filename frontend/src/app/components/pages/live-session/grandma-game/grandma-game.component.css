@@ -15,7 +15,8 @@
 }
 
 /* Positioned with an inline visibility each frame: hide it outright. */
-:host(.hidden) .speech-bubble {
+:host(.hidden) .speech-bubble,
+.speech-bubble.silent {
   display: none;
 }
 

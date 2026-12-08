@@ -47,14 +47,16 @@
 
 .strava__ranges {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
 
 .strava__range {
-  flex: 1 1 0;
-  min-width: 0;
+  /* Grow to share the row, but never shrink below the label: a label that
+     does not fit moves the button to the next row instead of overflowing. */
+  flex: 1 0 auto;
   min-height: 34px;
-  padding: 0 8px;
+  padding: 0 12px;
   background: var(--overlay-5);
   border: 1px solid transparent;
   border-radius: var(--radius-sm);

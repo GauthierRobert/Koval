@@ -56,7 +56,7 @@ class SuuntoWebhookControllerTest {
     void validHexSignature_importsWorkout() {
         SuuntoWebhookSignatureVerifier verifier = new SuuntoWebhookSignatureVerifier(SECRET);
 
-        ResponseEntity<Void> response = controller(SECRET).receive(null, null, verifier.sign(BODY), BODY, null);
+        ResponseEntity<Void> response = controller(SECRET).receive(verifier.sign(BODY), BODY, null);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         verify(store).accept(argThat(e -> "suunto-athlete:5f1e2d3c4b5a".equals(e.dedupeKey())));
@@ -67,14 +67,14 @@ class SuuntoWebhookControllerTest {
         SuuntoWebhookSignatureVerifier verifier = new SuuntoWebhookSignatureVerifier(SECRET);
         String base64 = Base64.getEncoder().encodeToString(HexFormat.of().parseHex(verifier.sign(BODY)));
 
-        ResponseEntity<Void> response = controller(SECRET).receive(null, null, base64, BODY, null);
+        ResponseEntity<Void> response = controller(SECRET).receive(base64, BODY, null);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
     }
 
     @Test
     void invalidSignature_isRejectedWhenSecretConfigured() {
-        ResponseEntity<Void> response = controller(SECRET).receive(null, null, "deadbeef", BODY, null);
+        ResponseEntity<Void> response = controller(SECRET).receive("deadbeef", BODY, null);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
         verify(store, never()).accept(any());
@@ -82,22 +82,27 @@ class SuuntoWebhookControllerTest {
 
     @Test
     void missingSignature_isRejectedWhenSecretConfigured() {
-        ResponseEntity<Void> response = controller(SECRET).receive("suunto-athlete", "5f1e2d3c4b5a", null, null, null);
+        ResponseEntity<Void> response = controller(SECRET).receive(null, BODY, null);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
     }
 
     @Test
-    void noSecretConfigured_stillProcessesUnsignedNotifications() {
-        ResponseEntity<Void> response = controller("").receive("suunto-athlete", "5f1e2d3c4b5a", null, null, null);
+    void noSecretConfigured_rejectsEveryNotification() {
+        ResponseEntity<Void> response = controller("").receive(null, BODY, null);
 
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        verify(store).accept(argThat(e -> "suunto-athlete:5f1e2d3c4b5a".equals(e.dedupeKey())));
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        verify(store, never()).accept(any());
     }
 
     @Test
     void pathTraversalWorkoutId_isRejected() {
-        ResponseEntity<Void> response = controller("").receive("suunto-athlete", "../../v2/user", null, null, null);
+        byte[] body = """
+                {"username":"suunto-athlete","workoutid":"../../v2/user"}
+                """.getBytes(StandardCharsets.UTF_8);
+        String signature = new SuuntoWebhookSignatureVerifier(SECRET).sign(body);
+
+        ResponseEntity<Void> response = controller(SECRET).receive(signature, body, null);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         verify(store, never()).accept(any());
