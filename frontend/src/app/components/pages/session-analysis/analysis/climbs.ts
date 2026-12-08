@@ -29,16 +29,18 @@ const SMOOTH_SEC = 15;
 const START_RISE_M = 4;
 /** Drop below the summit that closes a climb. */
 const END_DROP_M = 10;
-/** A flat stretch this long after the summit also closes it (plateaus). */
+/** A stretch this long after the summit without regaining FLAT_GRADE also closes it. */
 const PLATEAU_M = 800;
+/** Grade (%) below which rising road is a false flat, not more of the climb. */
+const FLAT_GRADE = 1.5;
 const MIN_GAIN_M = 25;
 const MIN_DISTANCE_M = 300;
 const MIN_GRADE = 3;
 
 /**
  * Finds the climbs of a session: rises of at least 25 m at 3 %+ over 300 m+, bounded by the
- * low point before and the summit (not the descent after it), so gain and grade are not
- * diluted by the run-out. Null when the session has no elevation or is a swim.
+ * low point before and the summit (not the descent or a false flat after it), so gain and
+ * grade are not diluted by the run-out. Null when the session has no elevation or is a swim.
  */
 export function findClimbs(records: FitRecord[], sport: string): Climb[] | null {
   if (sport === 'SWIMMING' || records.length < 60) return null;
@@ -49,26 +51,35 @@ export function findClimbs(records: FitRecord[], sport: string): Climb[] | null 
   const dist = records.map((r) => r.distance || 0);
   const spans: [number, number][] = [];
   let valley = 0;
+  /** Highest point so far, and the last high reached at a real climbing grade (the summit). */
   let peak = -1;
+  let top = -1;
   for (let i = 1; i < records.length; i++) {
     if (peak < 0) {
       if (elev[i] <= elev[valley]) valley = i;
-      else if (elev[i] - elev[valley] >= START_RISE_M) peak = i;
+      else if (elev[i] - elev[valley] >= START_RISE_M) peak = top = i;
+      continue;
+    }
+    // Back below the low point: the small rise is undone, the climb starts from here.
+    if (elev[i] < elev[valley]) {
+      valley = i;
+      peak = -1;
       continue;
     }
     if (elev[i] > elev[peak]) {
       peak = i;
-      continue;
+      // A false flat creeping up does not extend the climb: it must gain FLAT_GRADE since the summit.
+      if (elev[i] - elev[top] >= ((dist[i] - dist[top]) * FLAT_GRADE) / 100) top = i;
     }
     const dropped = elev[peak] - elev[i] >= END_DROP_M;
-    const plateau = dist[i] - dist[peak] >= PLATEAU_M;
+    const plateau = dist[i] - dist[top] >= PLATEAU_M;
     if (dropped || plateau) {
-      spans.push([valley, peak]);
+      spans.push([valley, top]);
       valley = i;
       peak = -1;
     }
   }
-  if (peak >= 0) spans.push([valley, peak]);
+  if (peak >= 0) spans.push([valley, top]);
 
   const t0 = records[0].timestamp;
   const d0 = dist[0];
