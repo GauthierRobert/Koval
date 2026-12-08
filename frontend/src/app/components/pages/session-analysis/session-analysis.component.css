@@ -37,6 +37,8 @@
   gap: var(--space-md);
   /* Height of the pinned timeline block: sections scrolled to stop under it. */
   --pinned-offset: 312px;
+  /* Air between the viewport top and the stuck timeline / map. */
+  --pin-gap: var(--space-md);
 }
 
 .workspace-main {
@@ -59,8 +61,8 @@
 .route-map--side {
   flex: 0 0 clamp(280px, 26%, 380px);
   position: sticky;
-  top: 0;
-  height: min(720px, calc(var(--app-content-height, 100dvh) - 2 * var(--space-md)));
+  top: var(--pin-gap);
+  height: min(720px, calc(var(--app-content-height, 100dvh) - 2 * var(--pin-gap)));
 }
 
 /* ── Deep-dive sections ────────────────────────────────
@@ -70,7 +72,7 @@
   flex-direction: column;
   gap: var(--space-md);
   margin-top: var(--space-lg);
-  scroll-margin-top: calc(var(--pinned-offset) + var(--space-md));
+  scroll-margin-top: calc(var(--pinned-offset) + var(--pin-gap) + var(--space-md));
 }
 
 .deep-section + .deep-section {

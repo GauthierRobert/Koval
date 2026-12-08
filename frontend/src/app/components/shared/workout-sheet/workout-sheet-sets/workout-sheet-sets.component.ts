@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
-import { LegSport, SheetSection, SheetSport } from '../workout-sheet.model';
+import { LegSport, SheetLine, SheetSection, SheetSport } from '../workout-sheet.model';
 
 /**
- * The workout as a coach's set sheet: one line per set, grouped by section (or by leg for a
- * brick), each target in the sport's own unit with its percentage and the repeat cycle.
+ * The workout as a timeline of steps, grouped by section (or by leg for a brick): each step
+ * shows how long, what, and its target in the sport's own unit with its percentage. Repeat
+ * sets read as a bracketed card holding their blocks.
  */
 @Component({
   selector: 'app-workout-sheet-sets',
@@ -30,5 +31,21 @@ export class WorkoutSheetSetsComponent {
 
   isHighlighted(section: SheetSection): boolean {
     return section.kind === 'MAIN';
+  }
+
+  /** A single swim block reads better with its unit ("400 m" rather than "400"). */
+  amountText(line: SheetLine, sport: LegSport): string {
+    if (!line.amount || (line.reps === 1 && sport === 'SWIMMING')) return line.total;
+    return line.amount;
+  }
+
+  /** Under the amount: the repeat total, or the secondary estimate of a single block. */
+  subText(line: SheetLine): string {
+    return line.reps > 1 ? line.total : line.totalSub;
+  }
+
+  hasChips(line: SheetLine): boolean {
+    const cycle = line.cycle.kind === 'SENDOFF' || line.cycle.kind === 'REST';
+    return cycle || line.equipment.length > 0 || !!line.cadence;
   }
 }

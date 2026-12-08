@@ -27,16 +27,19 @@
 
 .tl-pin {
   position: sticky;
-  top: 0;
+  top: var(--pin-gap, 0px);
   z-index: 5;
   padding-top: var(--space-sm);
   /* Room under the x axis, so the lane does not touch what scrolls under the block. */
   padding-bottom: var(--space-md);
-  transition: box-shadow var(--transition-fast);
+  transition:
+    box-shadow var(--transition-fast),
+    border-radius var(--transition-fast);
 }
 
-/* Stuck over the sections: a shadow separates it from what scrolls under it. */
+/* Stuck over the sections: a card of its own, a shadow separates it from what scrolls under it. */
 .tl-pin.is-floating {
+  border-radius: var(--tl-radius, var(--radius-xl));
   box-shadow: var(--shadow-md);
 }
 

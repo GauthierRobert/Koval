@@ -43,9 +43,9 @@ function contextRadius(count: number): number {
   return count <= 1 ? 3 : 4;
 }
 
-/** Europe at a glance: the catalog's home view. */
-const HOME_CENTER: L.LatLngTuple = [50.5, 9];
-const HOME_ZOOM = 4;
+/** Belgium: the view the map opens on. After that only the user moves or zooms the map. */
+const HOME_CENTER: L.LatLngTuple = [50.6, 4.6];
+const HOME_ZOOM = 7;
 const MAX_ZOOM = 16;
 /** Zoom a list of races sharing one town opens at. */
 const CLOSE_UP_ZOOM = 12;
@@ -71,8 +71,6 @@ export class RaceMapComponent implements AfterViewInit, OnDestroy {
   /** Races to show, already filtered by the page. */
   readonly pins = input.required<RaceMapPin[]>();
   readonly selectedId = input<string | null>(null);
-  /** Country the list is browsing: the map frames it when it changes. */
-  readonly country = input<string | null>(null);
   readonly pick = output<RaceMapPin>();
 
   private readonly container = viewChild.required<ElementRef<HTMLDivElement>>('map');
@@ -129,26 +127,15 @@ export class RaceMapComponent implements AfterViewInit, OnDestroy {
   private baseLayer: L.Layer | null = null;
   private readonly markers = L.layerGroup();
   private resizeObserver: ResizeObserver | null = null;
-  private framedCountry: string | null | undefined = undefined;
 
   constructor() {
-    // Redraw on new pins or selection; frame the country the list switched to.
+    // Redraw on new pins or selection. The camera (centre and zoom) is the user's: filters and
+    // selection never move or zoom it.
     effect(() => {
-      const pins = this.pins();
+      this.pins();
       this.spotlight();
-      const selected = this.selectedId();
-      const country = this.country();
-      untracked(() => {
-        if (!this.map) return;
-        // A null country is the gap while the list switches sport: keep the view until it lands.
-        const settled = country !== null || this.framedCountry === undefined;
-        if (settled && country !== this.framedCountry && pins.length > 0) {
-          this.framedCountry = country;
-          this.frame(pins, country);
-        }
-        this.render();
-        this.reveal(selected);
-      });
+      this.selectedId();
+      untracked(() => this.render());
     });
   }
 
@@ -173,11 +160,6 @@ export class RaceMapComponent implements AfterViewInit, OnDestroy {
       this.baseLayer = createBaseLayer(theme).addTo(this.map);
     });
     // Inputs may have arrived before the map existed.
-    const pins = this.pins();
-    if (pins.length > 0) {
-      this.framedCountry = this.country();
-      this.frame(pins, this.framedCountry);
-    }
     this.render();
   }
 
@@ -187,9 +169,16 @@ export class RaceMapComponent implements AfterViewInit, OnDestroy {
     this.map = null;
   }
 
-  /** Back to every race shown. */
+  /** Back to every race shown: the only reframing, and only on the user's request. */
   showAll(): void {
-    this.frame(this.highlighted(), null, true);
+    if (!this.map) return;
+    const pins = this.highlighted();
+    if (pins.length === 0) {
+      this.map.setView(HOME_CENTER, HOME_ZOOM);
+      return;
+    }
+    const bounds = L.latLngBounds(pins.map((p) => [p.latitude, p.longitude] as L.LatLngTuple));
+    this.map.fitBounds(bounds, { padding: [32, 32], maxZoom: 9 });
   }
 
   showAllSports(): void {
@@ -199,30 +188,6 @@ export class RaceMapComponent implements AfterViewInit, OnDestroy {
   highlightSport(sport: MapSport): void {
     this.allSports.set(false);
     if (sport !== this.spotlight()) this.sportChange.emit(sport);
-  }
-
-  /**
-   * Fits the map to the country's races (or every race). Data-driven framing is not animated: a
-   * second fit fired while a zoom animation runs (sport then country loading) would be dropped.
-   */
-  private frame(pins: RaceMapPin[], country: string | null, animate = false): void {
-    if (!this.map) return;
-    const inCountry = country ? pins.filter((p) => p.country === country) : [];
-    const target = inCountry.length > 0 ? inCountry : pins;
-    if (target.length === 0) {
-      this.map.setView(HOME_CENTER, HOME_ZOOM, { animate });
-      return;
-    }
-    const bounds = L.latLngBounds(target.map((p) => [p.latitude, p.longitude] as L.LatLngTuple));
-    this.map.fitBounds(bounds, { padding: [32, 32], maxZoom: 9, animate });
-  }
-
-  /** Brings the selected race into view without changing the zoom. */
-  private reveal(id: string | null): void {
-    const pin = id ? this.pins().find((p) => p.id === id) : undefined;
-    if (!this.map || !pin) return;
-    const at = L.latLng(pin.latitude, pin.longitude);
-    if (!this.map.getBounds().pad(-0.1).contains(at)) this.map.panTo(at);
   }
 
   /**
@@ -285,11 +250,17 @@ export class RaceMapComponent implements AfterViewInit, OnDestroy {
         iconAnchor: [size / 2, size / 2],
       }),
       keyboard: look !== 'context',
-      title: pin.title,
+      // No `title`: the browser's own tooltip would double the styled one.
+      alt: pin.title,
       riseOnHover: true,
       zIndexOffset: isSelected ? 1000 : look === 'context' ? -1000 : 0,
     });
-    marker.bindTooltip(this.tooltip(pin), { direction: 'top', offset: [0, -size / 2] });
+    marker.bindTooltip(this.tooltip(pin), {
+      direction: 'top',
+      offset: [0, -size / 2],
+      opacity: 1,
+      className: 'race-map__tip',
+    });
     marker.on('click', () => this.choose(pin));
     return marker;
   }
@@ -400,9 +371,7 @@ export class RaceMapComponent implements AfterViewInit, OnDestroy {
       .openOn(this.map!);
   }
 
-  /** Picking a race on the map must not reframe the map when the list follows its country. */
   private choose(pin: RaceMapPin): void {
-    if (pin.country) this.framedCountry = pin.country;
     this.zone.run(() => this.pick.emit(pin));
   }
 

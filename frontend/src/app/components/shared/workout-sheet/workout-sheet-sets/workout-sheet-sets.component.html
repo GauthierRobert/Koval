@@ -2,16 +2,15 @@
   @let legSport = lineSport(section);
   <section class="section" [class.main]="isHighlighted(section)">
     <header class="section-hd">
-      <h4>
-        <span class="dot" [style.background]="section.color"></span>
-        {{ sectionKey(section) | translate }}
-      </h4>
-      <span class="meta">{{ section.meta }}</span>
+      <span class="section-dot" [style.background]="section.color"></span>
+      <h4>{{ sectionKey(section) | translate }}</h4>
+      <span class="section-rule" aria-hidden="true"></span>
+      <span class="section-meta">{{ section.meta }}</span>
     </header>
-    <div class="rows">
+    <div class="steps">
       @for (line of section.lines; track $index) {
         <ng-container
-          [ngTemplateOutlet]="line.children.length ? groupTpl : lineTpl"
+          [ngTemplateOutlet]="line.children.length ? groupTpl : stepTpl"
           [ngTemplateOutletContext]="{
             line: line,
             sport: legSport,
@@ -23,33 +22,31 @@
   </section>
 }
 
-<!-- A multi-block set: the repeat count heads a framed group of its blocks. -->
+<!-- A multi-block set: a bracketed card, the repeat count up front, its blocks inside. -->
 <ng-template #groupTpl let-line="line" let-sport="sport">
   <div class="group">
-    <div class="line group-hd">
-      <span class="reps">
-        <span class="reps-badge accent">{{ line.reps }}×</span>
-      </span>
-      <div class="what">
-        <div class="title">
-          <span class="dot" [style.background]="line.color"></span>
-          <span class="name">{{ line.label || (line.typeKey | translate) }}</span>
-        </div>
-        @if (line.description) {
-          <div class="note" [class.italic]="line.italic">{{ line.description }}</div>
+    <div class="group-hd">
+      <span class="group-reps">{{ line.reps }}×</span>
+      <div class="group-what">
+        <span class="name">{{ line.label || (line.typeKey | translate) }}</span>
+        @if (line.cycle.kind === 'REST') {
+          <ng-container [ngTemplateOutlet]="cycleTpl" [ngTemplateOutletContext]="{ line: line }" />
         }
       </div>
-      <div class="col total">
-        <span class="main-val muted">{{ line.total }}</span>
+      <span class="group-total">
+        {{ line.total }}
         @if (line.totalSub) {
-          <span class="sub">{{ line.totalSub }}</span>
+          <small>{{ line.totalSub }}</small>
         }
-      </div>
+      </span>
     </div>
+    @if (line.description) {
+      <p class="note group-note">{{ line.description }}</p>
+    }
     <div class="group-body">
       @for (child of line.children; track $index) {
         <ng-container
-          [ngTemplateOutlet]="child.children.length ? groupTpl : lineTpl"
+          [ngTemplateOutlet]="child.children.length ? groupTpl : stepTpl"
           [ngTemplateOutletContext]="{ line: child, sport: sport, transition: false }"
         />
       }
@@ -57,36 +54,40 @@
   </div>
 </ng-template>
 
-<ng-template #lineTpl let-line="line" let-sport="sport" let-transition="transition">
-  <div class="line">
-    <span class="reps">
-      @if (!transition && line.reps > 1) {
-        <span class="reps-badge">{{ line.reps }}×</span>
+<!-- One block: intensity rail, how long, what, at which target. -->
+<ng-template #stepTpl let-line="line" let-sport="sport" let-transition="transition">
+  <div class="step" [style.--c]="line.color">
+    <div class="dur">
+      <span class="dur-main">
+        @if (!transition && line.reps > 1) {
+          <span class="dur-reps">{{ line.reps }}×</span>
+        }
+        {{ amountText(line, sport) }}
+      </span>
+      @if (subText(line); as sub) {
+        <span class="dur-sub">{{ sub }}</span>
       }
-    </span>
+    </div>
 
     <div class="what">
-      <div class="title">
-        <span class="dot" [style.background]="line.color"></span>
-        <span class="amount">{{ line.amount }}</span>
-        <span class="name">
-          @if (line.strokeKey) {
-            {{ line.strokeKey | translate }}
-          } @else if (line.label) {
-            {{ line.label }}
-          } @else {
-            {{ line.typeKey | translate }}
-          }
-        </span>
-      </div>
+      <span class="name" [class.italic]="line.italic">
+        @if (line.strokeKey) {
+          {{ line.strokeKey | translate }}
+        } @else if (line.label) {
+          {{ line.label }}
+        } @else {
+          {{ line.typeKey | translate }}
+        }
+      </span>
       @if (line.strokeKey && line.label) {
-        <div class="note">{{ line.label }}</div>
+        <span class="note">{{ line.label }}</span>
       }
       @if (line.description) {
-        <div class="note" [class.italic]="line.italic">{{ line.description }}</div>
+        <span class="note" [class.italic]="line.italic">{{ line.description }}</span>
       }
-      @if (line.equipment.length || line.cadence) {
+      @if (hasChips(line)) {
         <div class="chips">
+          <ng-container [ngTemplateOutlet]="cycleTpl" [ngTemplateOutletContext]="{ line: line }" />
           @for (item of line.equipment; track item) {
             <span class="chip">{{ 'SWIM_EQUIPMENT.' + item | translate }}</span>
           }
@@ -100,49 +101,49 @@
       }
     </div>
 
-    <div class="col target">
-      <span class="main-val">{{ line.target || line.targetPct }}</span>
-      @if (line.target && line.targetPct) {
-        <span class="sub">{{ line.targetPct }} {{ 'WORKOUT_SHEET.REF_' + sport | translate }}</span>
-      }
-    </div>
+    @if (line.target || line.targetPct) {
+      <div class="target">
+        <span class="target-pill">{{ line.target || line.targetPct }}</span>
+        @if (line.target && line.targetPct) {
+          <span class="target-sub"
+            >{{ line.targetPct }} {{ 'WORKOUT_SHEET.REF_' + sport | translate }}</span
+          >
+        }
+      </div>
+    }
+  </div>
+</ng-template>
 
-    <div class="col cycle">
-      @switch (line.cycle.kind) {
-        @case ('SENDOFF') {
-          <span class="main-val">{{
-            'WORKOUT_SHEET.CYCLE_SENDOFF' | translate: { time: line.cycle.time }
-          }}</span>
-          @if (line.cycle.restSeconds !== null) {
-            <span class="sub" [class.warn]="line.cycle.restSeconds < 0">{{
+<!-- Repeat cycle as a chip: swim send-off or rest between repeats. -->
+<ng-template #cycleTpl let-line="line">
+  @switch (line.cycle.kind) {
+    @case ('SENDOFF') {
+      <span class="chip chip-cycle">
+        {{ 'WORKOUT_SHEET.CYCLE_SENDOFF' | translate: { time: line.cycle.time } }}
+        @if (line.cycle.restSeconds !== null) {
+          <span class="chip-sub" [class.warn]="line.cycle.restSeconds < 0">
+            ·
+            {{
               line.cycle.restSeconds < 0
                 ? ('WORKOUT_SHEET.CYCLE_NO_REST' | translate)
                 : ('WORKOUT_SHEET.CYCLE_REST_LEFT' | translate: { seconds: line.cycle.restSeconds })
-            }}</span>
-          }
+            }}
+          </span>
         }
-        @case ('REST') {
-          <span class="main-val">{{
-            'WORKOUT_SHEET.CYCLE_REST' | translate: { time: line.cycle.time }
-          }}</span>
-          <span class="sub">{{
+      </span>
+    }
+    @case ('REST') {
+      <span class="chip chip-cycle">
+        ↻ {{ 'WORKOUT_SHEET.CYCLE_REST' | translate: { time: line.cycle.time } }}
+        <span class="chip-sub">
+          ·
+          {{
             line.cycle.restTarget
               ? ('WORKOUT_SHEET.CYCLE_REST_AT' | translate: { target: line.cycle.restTarget })
               : ('WORKOUT_SHEET.CYCLE_PASSIVE' | translate)
-          }}</span>
-        }
-        @case ('CONTINUOUS') {
-          <span class="main-val">{{ line.cycle.time }}</span>
-          <span class="sub">{{ 'WORKOUT_SHEET.CYCLE_CONTINUOUS' | translate }}</span>
-        }
-      }
-    </div>
-
-    <div class="col total">
-      <span class="main-val muted">{{ line.total }}</span>
-      @if (line.totalSub) {
-        <span class="sub">{{ line.totalSub }}</span>
-      }
-    </div>
-  </div>
+          }}
+        </span>
+      </span>
+    }
+  }
 </ng-template>

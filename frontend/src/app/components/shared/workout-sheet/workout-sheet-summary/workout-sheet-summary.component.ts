@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, Input, OnChanges } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostBinding, Input, OnChanges } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { formatTimeHMS } from '../../format/format.utils';
 import { WorkoutSheet } from '../workout-sheet.model';
@@ -29,6 +29,8 @@ export class WorkoutSheetSummaryComponent implements OnChanges {
   @Input() intensityFactor: number | null | undefined = null;
   /** True when durations come from distance estimates rather than the workout itself. */
   @Input() durationEstimated = false;
+  /** Denser figures and a thinner split bar, for a header card. */
+  @HostBinding('class.compact') @Input() compact = false;
 
   stats: SummaryStat[] = [];
   heroColor = '';
