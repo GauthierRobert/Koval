@@ -8,25 +8,29 @@ import type { EventKind } from './race-events';
  * rarely sounds the same twice; `QuoteBag` also remembers what was said across rides.
  */
 export const QUOTE_POOL_SIZES = {
-  TOGETHER: 120,
-  ENCOURAGING: 90,
-  WAITING: 90,
-  BOOSTING: 70,
-  CLIMB: 80,
-  DESCENT: 60,
-  MOVIE: 130,
+  TOGETHER: 200,
+  ENCOURAGING: 150,
+  WAITING: 150,
+  BOOSTING: 110,
+  CLIMB: 140,
+  DESCENT: 100,
+  MOVIE: 330,
+  /** Songs, TV, sayings, cycling lore: the other pop-culture lines. */
+  REFERENCE: 150,
+  /** French cult comedy (Kaamelott, OSS 117, Les Visiteurs...), adapted for English players. */
+  COMEDY: 150,
   /** Friendly roasts: only when the rider is below target, never while they are on it. */
-  ROAST: 100,
-  WELCOME: 12,
-  REGROUP: 12,
-  LAP: 12,
-  FINISH_LINE: 12,
-  INTERVAL: 12,
-  ATTACK: 12,
-  ATTACK_CAUGHT: 12,
-  ATTACK_ESCAPED: 12,
-  COOKIE_SNATCHED: 12,
-  OUTFIT: 12,
+  ROAST: 280,
+  WELCOME: 24,
+  REGROUP: 24,
+  LAP: 24,
+  FINISH_LINE: 24,
+  INTERVAL: 24,
+  ATTACK: 24,
+  ATTACK_CAUGHT: 24,
+  ATTACK_ESCAPED: 24,
+  COOKIE_SNATCHED: 24,
+  OUTFIT: 24,
   EVENT_COWS: 10,
   EVENT_SHEEP: 10,
   EVENT_GEESE: 10,
@@ -81,7 +85,7 @@ export interface QuoteMemory {
 /**
  * Draws quotes without repeating one before the whole pool has been said
  * (a shuffled bag per pool). With a `memory`, the bags carry over to the next ride, so
- * a rider hears all ~1,000 lines before any comes back.
+ * a rider hears all 2,150 lines before any comes back (one line every 20 s: about 12 hours).
  */
 export class QuoteBag {
   /** Line numbers (1-based) left to say, per pool; the next one is at the end. */
