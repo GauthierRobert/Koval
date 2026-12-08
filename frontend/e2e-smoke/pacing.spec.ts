@@ -80,7 +80,7 @@ test.describe('pacing plan', () => {
     await expectNoHorizontalOverflow(page);
 
     // Back to the form
-    await page.getByRole('button', { name: 'New plan' }).click();
+    await page.getByRole('button', { name: 'New pacing plan' }).click();
     await expect(page.getByRole('button', { name: 'Generate pacing plan' })).toBeVisible();
     expect(problems.errors).toEqual([]);
   });
@@ -98,7 +98,7 @@ test.describe('pacing plan', () => {
 
     const generate = page.getByRole('button', { name: 'Generate pacing plan' });
     await expect(generate).toBeDisabled();
-    await expect(page.getByText('Upload the Bike GPX + Run GPX to generate a plan')).toBeVisible();
+    await expect(page.getByText('Upload the Bike GPX + Run GPX to generate a pacing plan')).toBeVisible();
 
     // Shared from Drive / Messages: no extension, generic MIME type.
     await bikeInput.setInputFiles({
@@ -107,7 +107,7 @@ test.describe('pacing plan', () => {
       buffer: readFileSync(NICE_GPX),
     });
     await expect(bikeZone).toContainText('91.6 km · +1,442 m');
-    await expect(page.getByText('Upload the Run GPX to generate a plan')).toBeVisible();
+    await expect(page.getByText('Upload the Run GPX to generate a pacing plan')).toBeVisible();
 
     // A file that is not a GPX is refused right away, whatever its name.
     const runZone = page.getByTestId('gpx-zone-run');

@@ -125,10 +125,11 @@ test.describe('connected apps', () => {
     await expect(dialog).toBeVisible();
 
     await expect(dialog.getByRole('heading', { name: 'Watches and bike computers' })).toBeVisible();
-    // The mock API reports Garmin and COROS as not configured on the server.
+    // The mock API reports Garmin, COROS and Wahoo as not configured on the server.
     await expect(dialog.getByRole('button', { name: 'Connect Garmin' })).toHaveCount(0);
     await expect(dialog.getByRole('button', { name: 'Connect COROS' })).toHaveCount(0);
-    await expect(dialog.getByText('Unavailable')).toHaveCount(2);
+    await expect(dialog.getByRole('button', { name: 'Connect Wahoo' })).toHaveCount(0);
+    await expect(dialog.getByText('Unavailable')).toHaveCount(3);
     await expect(dialog.getByRole('button', { name: 'Connect Polar' })).toBeVisible();
     // No shared Nolio app and no personal app yet: Nolio needs setup first.
     await expect(dialog.getByRole('button', { name: 'Connect Nolio' })).toHaveCount(0);
