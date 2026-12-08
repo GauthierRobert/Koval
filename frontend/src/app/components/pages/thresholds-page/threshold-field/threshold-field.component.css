@@ -36,7 +36,7 @@
 .unit {
   position: absolute;
   top: 50%;
-  right: 12px;
+  right: var(--space-md);
   transform: translateY(-50%);
   font-size: var(--text-sm);
   color: var(--text-dim);

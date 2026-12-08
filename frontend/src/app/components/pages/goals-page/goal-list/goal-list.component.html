@@ -8,7 +8,7 @@
           : ('GOALS.DATE_TBD' | translate)
       "
     >
-      <h3 class="month__title">
+      <h3 class="section-label month__title">
         @if (group.date) {
           {{ group.date | date: 'MMMM y' : undefined : locale }}
         } @else {
@@ -67,7 +67,7 @@
               </span>
 
               <span class="row__side">
-                <span class="prio" [attr.data-priority]="v.goal.priority">
+                <span class="ui-tag prio" [attr.data-priority]="v.goal.priority">
                   {{ 'GOALS.PRIORITY_TAG' | translate: { priority: v.goal.priority } }}
                 </span>
                 <span class="row__when" [class.is-soon]="v.days !== null && v.days <= 14">

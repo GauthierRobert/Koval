@@ -130,6 +130,9 @@ public class CompletedSession {
     @Indexed(unique = true, sparse = true)
     private String corosActivityId;
 
+    @Indexed(unique = true, sparse = true)
+    private String wahooActivityId;
+
     public record BlockSummary(
             String label,
             String type,

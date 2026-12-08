@@ -157,11 +157,11 @@ strava:
 admin:
   secret: ${ADMIN_SECRET}
 
-# Garmin Connect Developer Program (OAuth 2.0 PKCE). The consumer key/secret of the Developer
-# Portal app are the OAuth 2.0 client id/secret.
+# Garmin Connect Developer Program (OAuth 2.0 PKCE): the client id/secret of the Developer
+# Portal app.
 garmin:
-  consumer-key: ${GARMIN_CONSUMER_KEY:}
-  consumer-secret: ${GARMIN_CONSUMER_SECRET:}
+  client-id: ${GARMIN_CLIENT_ID:}
+  client-secret: ${GARMIN_CLIENT_SECRET:}
   redirect-uri: ${GARMIN_REDIRECT_URI:http://localhost:4200/auth/garmin/callback}
   # Garmin does not sign push notifications. When set, the endpoint registered in the portal
   # must be <backend>/api/integration/garmin/webhook?token=<value>; other calls get 401.
@@ -176,6 +176,20 @@ coros:
   base-url: ${COROS_BASE_URL:https://open.coros.com}
   # FIT download URLs are only followed on this domain (and its subdomains).
   fit-host-suffix: ${COROS_FIT_HOST_SUFFIX:coros.com}
+
+# Wahoo Cloud API (OAuth 2.0). Register the app at https://developers.wahooligan.com (Wahoo must
+# approve it) with the scopes user_read, workouts_read, workouts_write, plans_read, plans_write
+# and offline_data. Webhook URL:
+# <backend>/api/integration/wahoo/webhook; Wahoo echoes webhook-token in each body (no signature),
+# and without it every webhook is rejected.
+wahoo:
+  client-id: ${WAHOO_CLIENT_ID:}
+  client-secret: ${WAHOO_CLIENT_SECRET:}
+  redirect-uri: ${WAHOO_REDIRECT_URI:http://localhost:4200/auth/wahoo/callback}
+  webhook-token: ${WAHOO_WEBHOOK_TOKEN:}
+  base-url: ${WAHOO_BASE_URL:https://api.wahooligan.com}
+  # FIT download URLs are only followed on these domains (comma-separated, subdomains included).
+  fit-host-suffixes: ${WAHOO_FIT_HOST_SUFFIXES:wahooligan.com}
 
 # Polar AccessLink (OAuth 2.0). Register at https://admin.polaraccesslink.com/
 polar:

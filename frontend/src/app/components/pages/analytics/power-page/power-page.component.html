@@ -1,12 +1,12 @@
 <div class="page power-page">
   @let vm = vm$ | async;
-  <header class="power-header">
-    <div>
-      <p class="page-subtitle">{{ 'POWER.SUBTITLE' | translate }}</p>
+  <header class="page-header">
+    <div class="page-header__text">
+      <span class="section-label">{{ 'POWER.SUBTITLE' | translate }}</span>
       <h1 class="page-title">{{ 'POWER.TITLE' | translate }}</h1>
     </div>
     @if (vm && !vm.loading && !vm.empty) {
-      <div class="controls">
+      <div class="page-header__actions">
         <div class="ui-seg" role="group" [attr.aria-label]="'POWER.PERIOD_LABEL' | translate">
           @for (p of periods; track p.id) {
             <button
@@ -58,7 +58,7 @@
   @if (!vm || vm.loading) {
     <app-chart-panel-skeleton height="420px" [showHeader]="false" />
   } @else if (vm.empty) {
-    <div class="empty-state glass" data-testid="power-empty">
+    <div class="empty-state ui-panel" data-testid="power-empty">
       <svg
         appIcon="bolt"
         width="32"
@@ -89,7 +89,7 @@
     }
 
     <div class="main-grid">
-      <section class="curve-card glass">
+      <section class="curve-card ui-panel">
         <app-power-curve-plot
           [allTime]="vm.all"
           [period]="vm.period"

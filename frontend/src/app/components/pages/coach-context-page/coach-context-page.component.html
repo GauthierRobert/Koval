@@ -1,13 +1,13 @@
 <div class="page">
   @if (myCoachContext$ | async; as myContext) {
-    <div class="page-header">
-      <div class="header-text">
+    <header class="page-header">
+      <div class="page-header__text">
         <h1 class="page-title">{{ 'CONTEXT_PAGE.TITLE_COACH' | translate }}</h1>
         <p class="page-subtitle">{{ 'CONTEXT_PAGE.SUBTITLE_COACH' | translate }}</p>
       </div>
-    </div>
+    </header>
 
-    <section class="glass context-card">
+    <section class="ui-panel context-card">
       <app-context-editor
         [sections]="myContext.sections"
         [sectionTitles]="coachSections"
@@ -18,9 +18,9 @@
       />
     </section>
   } @else {
-    <div class="page-header">
+    <header class="page-header">
       <div class="skeleton skeleton-block skeleton-title"></div>
-    </div>
+    </header>
     <div class="skeleton skeleton-block skeleton-card" aria-busy="true" aria-hidden="true"></div>
   }
 </div>

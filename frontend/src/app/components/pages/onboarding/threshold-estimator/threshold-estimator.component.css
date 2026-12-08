@@ -86,7 +86,7 @@
 .est-chip {
   min-height: 32px;
   padding: var(--space-xs) var(--space-md);
-  border-radius: var(--radius-pill, 999px);
+  border-radius: var(--radius-pill);
   border: 1px solid var(--glass-border);
   background: transparent;
   color: var(--text-muted);

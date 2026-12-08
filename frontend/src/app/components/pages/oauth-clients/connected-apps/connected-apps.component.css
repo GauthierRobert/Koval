@@ -2,7 +2,6 @@
   display: flex;
   align-items: center;
   gap: var(--space-sm);
-  margin-bottom: var(--space-md);
 }
 
 .section-head .section-label {
@@ -11,12 +10,12 @@
 
 .count {
   min-width: 20px;
-  padding: 0 6px;
-  border-radius: 999px;
+  padding: 0 var(--space-xs);
+  border-radius: var(--radius-pill);
   background: var(--overlay-10);
   color: var(--text-muted);
   font-size: var(--text-xs);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   line-height: 20px;
   text-align: center;
 }
@@ -51,7 +50,7 @@
   background: var(--overlay-10);
   color: var(--text-color);
   font-size: var(--text-sm);
-  font-weight: 800;
+  font-weight: var(--weight-extrabold);
 }
 
 .app-info {
@@ -64,7 +63,7 @@
 
 .app-name {
   font-size: var(--text-sm);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--text-color);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -128,7 +127,7 @@
 .empty-title {
   margin: 0;
   font-size: var(--text-sm);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--text-color);
 }
 

@@ -10,6 +10,12 @@ import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.com
 import { CloseOnEscapeDirective } from '../../../shared/close-on-escape/close-on-escape.directive';
 import { NotationImportModalComponent } from '../../../shared/notation-import-modal/notation-import-modal.component';
 import { PlanImportResponse } from '../../../../models/notation.model';
+import { PlanGenerationResponse } from '../../../../models/plan-generation.model';
+import {
+  PlanCreateChooserComponent,
+  PlanCreateMode,
+} from '../plan-create-chooser/plan-create-chooser.component';
+import { PlanAiWizardComponent } from '../plan-ai-wizard/plan-ai-wizard.component';
 
 import { IconComponent } from '../../../shared/icon/icon.component';
 
@@ -25,6 +31,8 @@ import { IconComponent } from '../../../shared/icon/icon.component';
     ModalShellComponent,
     CloseOnEscapeDirective,
     NotationImportModalComponent,
+    PlanCreateChooserComponent,
+    PlanAiWizardComponent,
   ],
   templateUrl: './plan-list-page.component.html',
   styleUrl: './plan-list-page.component.css',
@@ -52,12 +60,38 @@ export class PlanListPageComponent {
   // Delete confirmation
   planToDelete: TrainingPlan | null = null;
 
+  /** "How do you want to create your plan?" — asked before anything else. */
+  showChooser = false;
+  /** "Generate a plan with AI" questionnaire. */
+  showAiWizard = false;
   /** "Plan from text" dialog. */
   showImportModal = false;
+  /** The AI's plan, opened for review in the plan-from-text dialog. */
+  generatedPlan: PlanGenerationResponse | null = null;
+
+  onModeChosen(mode: PlanCreateMode): void {
+    this.showChooser = false;
+    this.showCreateForm = mode === 'manual';
+    this.showAiWizard = mode === 'ai';
+    this.showImportModal = mode === 'text';
+    this.generatedPlan = null;
+  }
+
+  /** The AI wrote the plan: review (and fix if needed) its text before creating it. */
+  onPlanGenerated(result: PlanGenerationResponse): void {
+    this.showAiWizard = false;
+    this.generatedPlan = result;
+    this.showImportModal = true;
+  }
+
+  closeImport(): void {
+    this.showImportModal = false;
+    this.generatedPlan = null;
+  }
 
   /** A plan created from text: refresh the list and open it. */
   onPlanImported(result: PlanImportResponse): void {
-    this.showImportModal = false;
+    this.closeImport();
     this.planService.loadPlans();
     this.router.navigate(['/plans', result.planId]);
   }
@@ -72,10 +106,6 @@ export class PlanListPageComponent {
 
   openPlan(plan: TrainingPlan): void {
     this.router.navigate(['/plans', plan.id]);
-  }
-
-  toggleCreateForm(): void {
-    this.showCreateForm = !this.showCreateForm;
   }
 
   createPlan(): void {

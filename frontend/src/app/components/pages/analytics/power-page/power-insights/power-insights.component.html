@@ -1,6 +1,8 @@
 @if (suggestion(); as s) {
   <section class="suggest" data-testid="ftp-suggestion">
-    <h2>{{ (currentFtp() ? 'POWER.FTP_LOW_TITLE' : 'POWER.FTP_MISSING_TITLE') | translate }}</h2>
+    <h2 class="suggest-title">
+      {{ (currentFtp() ? 'POWER.FTP_LOW_TITLE' : 'POWER.FTP_MISSING_TITLE') | translate }}
+    </h2>
     <p>
       {{
         'POWER.FTP_LOW_BODY'
@@ -16,8 +18,8 @@
   </section>
 }
 
-<section class="facts glass">
-  <h2>{{ 'POWER.CURVE_SAYS' | translate }}</h2>
+<section class="facts ui-panel">
+  <h2 class="section-label">{{ 'POWER.CURVE_SAYS' | translate }}</h2>
   <dl>
     <div>
       <dt>{{ 'POWER.CP' | translate }}</dt>

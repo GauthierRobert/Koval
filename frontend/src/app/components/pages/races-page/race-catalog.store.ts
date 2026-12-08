@@ -157,7 +157,12 @@ export class RaceCatalogStore {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (page) => {
-          this.page.set(page);
+          // "Load more" adds the next races under the ones already listed.
+          this.page.update((prev) =>
+            prev && page.number > 0
+              ? { ...page, content: [...prev.content, ...page.content] }
+              : page,
+          );
           this.loading.set(false);
         },
         error: () => this.loading.set(false),

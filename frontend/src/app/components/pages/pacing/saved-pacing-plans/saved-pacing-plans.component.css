@@ -1,8 +1,6 @@
-.saved {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-sm);
-  padding: var(--card-padding);
+/* Frame: .ui-panel. */
+.saved h2 {
+  margin: 0;
 }
 
 .saved-list {

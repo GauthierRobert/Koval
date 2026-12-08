@@ -39,8 +39,8 @@ import { ErrorToastService } from '../../../services/error-toast.service';
     `
       .error-toast-container {
         position: fixed;
-        bottom: 24px;
-        right: 24px;
+        bottom: var(--space-lg);
+        right: var(--space-lg);
         z-index: 10000;
         display: flex;
         flex-direction: column;
@@ -48,48 +48,59 @@ import { ErrorToastService } from '../../../services/error-toast.service';
         max-width: 420px;
       }
 
+      /* Severity is a leading dot (not a coloured edge) plus the message itself. */
       .error-toast {
-        background: var(--surface-elevated);
-        border: 1px solid var(--glass-border);
-        border-left: 4px solid var(--danger-color);
-        border-radius: var(--radius-md);
-        padding: 12px 16px;
+        --toast-color: var(--danger-color);
+        background: var(--surface-color);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-lg);
+        padding: var(--space-sm) var(--space-md);
         display: flex;
         align-items: center;
-        gap: 12px;
-        box-shadow: var(--shadow-lg);
+        gap: var(--space-sm);
+        box-shadow: var(--shadow-elevated);
         animation: slideUp 0.3s ease-out;
         min-width: 300px;
       }
 
+      .error-toast::before {
+        content: '';
+        flex: none;
+        width: 8px;
+        height: 8px;
+        border-radius: var(--radius-circle);
+        background: var(--toast-color);
+      }
+
       .error-toast.warning {
-        border-left-color: var(--dev-accent-color);
+        --toast-color: var(--dev-accent-color);
       }
 
       .error-toast.info {
-        border-left-color: var(--info-color);
+        --toast-color: var(--info-color);
       }
 
       .error-toast.success {
-        border-left-color: var(--success-color);
+        --toast-color: var(--success-color);
       }
 
       .error-toast-message {
         flex: 1;
         color: var(--text-color);
-        font-size: 13px;
-        line-height: 1.4;
+        font-size: var(--text-base);
+        line-height: var(--leading-normal);
       }
 
       .error-toast-close {
         background: none;
         border: none;
         color: var(--text-muted);
-        font-size: 18px;
+        font-size: var(--text-xl);
         cursor: pointer;
         min-width: 32px;
         min-height: 32px;
-        margin: -6px -8px -6px 0;
+        margin: calc(-1 * var(--space-xs)) calc(-1 * var(--space-sm)) calc(-1 * var(--space-xs)) 0;
+        border-radius: var(--radius-sm);
         line-height: 1;
         flex-shrink: 0;
       }
@@ -97,9 +108,11 @@ import { ErrorToastService } from '../../../services/error-toast.service';
       /* Phones: full width, above the bottom tab bar instead of on top of it. */
       @media (max-width: 768px) {
         .error-toast-container {
-          left: 12px;
-          right: 12px;
-          bottom: calc(var(--mobile-tabbar-height) + env(safe-area-inset-bottom, 0px) + 12px);
+          left: var(--space-sm);
+          right: var(--space-sm);
+          bottom: calc(
+            var(--mobile-tabbar-height) + env(safe-area-inset-bottom, 0px) + var(--space-sm)
+          );
           max-width: none;
         }
 
@@ -110,26 +123,25 @@ import { ErrorToastService } from '../../../services/error-toast.service';
 
       .error-toast-close:hover {
         color: var(--text-color);
+        background: var(--overlay-8);
       }
 
       .error-toast-action {
         background: transparent;
-        border: 1px solid var(--glass-border);
-        border-radius: var(--radius-sm);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-pill);
         color: var(--text-color);
-        font-size: 12px;
-        font-weight: 700;
+        font-size: var(--text-sm);
+        font-weight: var(--weight-semibold);
         cursor: pointer;
-        padding: 4px 10px;
+        padding: var(--space-xs) var(--space-sm);
         flex-shrink: 0;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
       }
 
       .error-toast-action:hover {
         background: var(--accent-subtle);
         color: var(--accent-text);
-        border-color: var(--accent-color);
+        border-color: var(--accent-border);
       }
 
       @keyframes slideUp {

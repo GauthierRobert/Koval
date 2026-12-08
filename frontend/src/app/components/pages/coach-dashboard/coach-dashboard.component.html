@@ -85,12 +85,12 @@
       </div>
     } @else if (athletes.length > 0 || loading) {
       <div class="home">
-        <header class="home-head">
-          <div class="home-title">
-            <p class="home-date">{{ today | date: 'EEEE d MMMM' }}</p>
-            <h1>{{ 'COACH_PAGE.HOME_TITLE' | translate }}</h1>
+        <header class="page-header home-head">
+          <div class="page-header__text">
+            <span class="section-label">{{ today | date: 'EEEE d MMMM' }}</span>
+            <h1 class="page-title">{{ 'COACH_PAGE.HOME_TITLE' | translate }}</h1>
           </div>
-          <div class="home-actions">
+          <div class="page-header__actions">
             <button
               type="button"
               class="btn-ghost-neutral"

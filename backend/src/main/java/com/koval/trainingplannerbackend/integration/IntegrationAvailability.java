@@ -16,6 +16,7 @@ public record IntegrationAvailability(
         boolean garmin,
         boolean polar,
         boolean coros,
+        boolean wahoo,
         boolean suunto,
         boolean nolioSharedApp,
         boolean zwiftAccount

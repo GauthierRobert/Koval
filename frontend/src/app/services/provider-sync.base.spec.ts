@@ -5,6 +5,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { firstValueFrom, of } from 'rxjs';
 import { AuthService } from './auth.service';
 import { CorosSyncService } from './coros-sync.service';
+import { WahooSyncService } from './wahoo-sync.service';
 import { GarminSyncService } from './garmin-sync.service';
 import { PolarSyncService } from './polar-sync.service';
 import { SuuntoSyncService } from './suunto-sync.service';
@@ -63,18 +64,19 @@ describe('ProviderSyncService subclasses', () => {
 
   it('disconnects every provider through the uniform endpoint and publishes the user', () => {
     TestBed.inject(CorosSyncService).disconnect().subscribe();
+    TestBed.inject(WahooSyncService).disconnect().subscribe();
     TestBed.inject(GarminSyncService).disconnect().subscribe();
     TestBed.inject(PolarSyncService).disconnect().subscribe();
     TestBed.inject(SuuntoSyncService).disconnect().subscribe();
     TestBed.inject(StravaSyncService).disconnect().subscribe();
     TestBed.inject(NolioSyncService).disconnectWrite().subscribe();
 
-    for (const provider of ['coros', 'garmin', 'polar', 'suunto', 'strava', 'nolio']) {
+    for (const provider of ['coros', 'wahoo', 'garmin', 'polar', 'suunto', 'strava', 'nolio']) {
       const req = http.expectOne((r) => r.url.endsWith(`/api/integration/${provider}`));
       expect(req.request.method).toBe('DELETE');
       req.flush({ id: 'u1' });
     }
-    expect(updateUser).toHaveBeenCalledTimes(6);
+    expect(updateUser).toHaveBeenCalledTimes(7);
   });
 
   it('reloads the user after a Nolio change that does not return it', () => {

@@ -1,34 +1,19 @@
 .coach-context-tab {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xl, 32px);
-  padding: var(--space-sm, 8px) 0;
-}
-
-.context-block {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-sm, 12px);
-}
-
-.context-heading {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--text-color);
+  gap: var(--space-lg);
 }
 
 .context-hint {
   margin: 0;
-  font-size: 0.8rem;
-  color: var(--text-dim, var(--text-muted));
+  font-size: var(--text-sm);
+  color: var(--text-muted);
 }
 
 .context-loading {
   display: flex;
   flex-direction: column;
   gap: var(--space-lg);
-  padding: var(--space-md) 0;
 }
 
 .context-loading__heading {
@@ -37,4 +22,8 @@
 
 .context-loading__editor {
   height: 220px;
+}
+
+.context-block > h2 {
+  margin: 0;
 }

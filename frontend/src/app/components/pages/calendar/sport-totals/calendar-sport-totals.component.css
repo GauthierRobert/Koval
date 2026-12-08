@@ -8,7 +8,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  margin: 4px 0 0;
+  margin: var(--space-xs) 0 0;
   padding: 0;
   list-style: none;
 }
@@ -48,16 +48,7 @@
   color: var(--text-dim);
 }
 
-/* ── Full: strip under the week view ──────────────────────── */
-.totals {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-sm);
-}
-
-.totals .section-label {
-  margin: 0;
-}
+/* ── Full: a .ui-panel under the week view, one tile per sport ── */
 
 .totals-grid {
   display: flex;
@@ -72,9 +63,9 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
-  padding: 10px 12px;
-  border-radius: var(--radius-md);
-  background: var(--glass-bg);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-lg);
+  background: var(--overlay-5);
 }
 
 .sport-head {
@@ -96,7 +87,7 @@
 
 .sport-name {
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .sport-metrics {
@@ -119,14 +110,15 @@
 
 .metric dd {
   margin: 0;
+  font-family: var(--font-mono);
   font-size: var(--text-sm);
-  font-weight: 700;
+  font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .metric .of {
-  font-weight: 500;
+  font-weight: var(--weight-medium);
 }
 
 @media (max-width: 768px) {

@@ -30,7 +30,7 @@ Planned vs actual: TSS <planned>→<actual> · Duration <planned>→<actual> min
 ```
 
 ## Edge cases
-- **No recent sessions, or the session the user means is missing** → offer `syncActivities(provider)` (STRAVA, GARMIN, POLAR, SUUNTO, COROS or ZWIFT — whichever app they use) to import it now, then retry. If nothing is connected: *"I don't see that session yet. Upload a FIT file or connect your app in Koval settings."*
+- **No recent sessions, or the session the user means is missing** → offer `syncActivities(provider)` (STRAVA, GARMIN, POLAR, SUUNTO, COROS, WAHOO or ZWIFT — whichever app they use) to import it now, then retry. If nothing is connected: *"I don't see that session yet. Upload a FIT file or connect your app in Koval settings."*
 - **User says how hard it felt** ("that was brutal, 9/10") → save it with `setSessionRpe(sessionId, rpe)`.
 - **User wants to keep the analysis** → `publishSessionAnalysis` attaches your summary + markdown to the session so it shows in their history; no copy/paste needed.
 - **Session has no FIT data** → `getSessionPowerCurve` returns empty; just omit the power-curve row.

@@ -32,7 +32,7 @@ export interface ZoneChip {
     `
       .zone-filter-chips {
         display: flex;
-        gap: 6px;
+        gap: var(--space-xs);
         flex-wrap: wrap;
         align-items: center;
       }
@@ -45,23 +45,23 @@ export interface ZoneChip {
         border: none;
         /* Zone color persists; opacity signals on/off so color isn't the only cue. */
         color: var(--chip-color, var(--text-muted));
-        padding: 0 10px;
-        border-radius: 6px;
-        font-size: 11px;
-        font-weight: 600;
+        padding: 0 var(--space-sm);
+        border-radius: var(--radius-sm);
+        font-size: var(--text-sm);
+        font-weight: var(--weight-semibold);
         letter-spacing: 0.05em;
         cursor: pointer;
-        transition: all 0.15s;
+        transition: all var(--transition-fast);
         opacity: 0.55;
       }
       .zone-chip--active {
-        background: var(--overlay-10, rgba(0, 0, 0, 0.1));
+        background: var(--overlay-10);
         opacity: 1;
       }
       .dense .zone-chip {
         height: 28px;
-        padding: 0 10px;
-        font-size: 10px;
+        padding: 0 var(--space-sm);
+        font-size: var(--text-xs);
       }
     `,
   ],

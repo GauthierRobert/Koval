@@ -15,7 +15,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--space-xs);
   min-height: 72px;
   padding: var(--space-sm);
   border: 1px solid transparent;
@@ -83,6 +83,6 @@
   .bike-type .ui-seg__btn {
     flex: 1;
     min-height: 36px;
-    padding-inline: 6px;
+    padding-inline: var(--space-xs);
   }
 }

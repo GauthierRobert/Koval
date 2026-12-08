@@ -74,6 +74,7 @@ public class UserResponseMapper {
         linkedAccounts.put("polar", user.getPolarUserId() != null);
         linkedAccounts.put("suunto", user.getSuuntoUserId() != null);
         linkedAccounts.put("coros", user.getCorosOpenId() != null);
+        linkedAccounts.put("wahoo", user.getWahooUserId() != null);
         linkedAccounts.put("zwift", user.getZwiftUserId() != null);
         linkedAccounts.put("nolioWrite", NolioOAuthService.isConnected(user));
         map.put("linkedAccounts", linkedAccounts);
@@ -81,6 +82,7 @@ public class UserResponseMapper {
         map.put("zwiftAutoSyncWorkouts", user.getZwiftAutoSyncWorkouts());
         map.put("suuntoAutoPushWorkouts", Boolean.TRUE.equals(user.getSuuntoAutoPushWorkouts()));
         map.put("garminAutoPushWorkouts", Boolean.TRUE.equals(user.getGarminAutoPushWorkouts()));
+        map.put("wahooAutoPushWorkouts", Boolean.TRUE.equals(user.getWahooAutoPushWorkouts()));
         map.put("nolioAutoSyncWorkouts", Boolean.TRUE.equals(user.getNolioAutoSyncWorkouts()));
 
         if (user.isCoach()) {

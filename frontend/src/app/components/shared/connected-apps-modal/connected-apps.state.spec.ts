@@ -10,6 +10,7 @@ const ALL_ON: IntegrationAvailability = {
   garmin: true,
   polar: true,
   coros: true,
+  wahoo: true,
   suunto: true,
   nolioSharedApp: true,
   zwiftAccount: false,

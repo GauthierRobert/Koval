@@ -33,7 +33,7 @@
 .pair {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-xs);
   min-width: 0;
 }
 
@@ -64,7 +64,7 @@
 }
 
 .drop {
-  margin-left: 4px;
+  margin-left: var(--space-xs);
   color: var(--danger-color);
 }
 

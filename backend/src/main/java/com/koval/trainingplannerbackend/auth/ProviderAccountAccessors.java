@@ -11,6 +11,7 @@ import static com.koval.trainingplannerbackend.auth.IntegrationProvider.NOLIO;
 import static com.koval.trainingplannerbackend.auth.IntegrationProvider.POLAR;
 import static com.koval.trainingplannerbackend.auth.IntegrationProvider.STRAVA;
 import static com.koval.trainingplannerbackend.auth.IntegrationProvider.SUUNTO;
+import static com.koval.trainingplannerbackend.auth.IntegrationProvider.WAHOO;
 import static com.koval.trainingplannerbackend.auth.IntegrationProvider.ZWIFT;
 
 /**
@@ -111,6 +112,20 @@ public interface ProviderAccountAccessors {
     default void setCorosTokenExpiresAt(Long value) { write(COROS, ConnectedAccount::setExpiresAt, value); }
     default LocalDateTime getCorosLastSyncAt() { return read(COROS, ConnectedAccount::getLastSyncAt); }
     default void setCorosLastSyncAt(LocalDateTime value) { write(COROS, ConnectedAccount::setLastSyncAt, value); }
+
+    // --- WAHOO ---
+    default String getWahooUserId() { return read(WAHOO, ConnectedAccount::getExternalId); }
+    default void setWahooUserId(String value) { write(WAHOO, ConnectedAccount::setExternalId, value); }
+    default String getWahooAccessToken() { return read(WAHOO, ConnectedAccount::getAccessToken); }
+    default void setWahooAccessToken(String value) { write(WAHOO, ConnectedAccount::setAccessToken, value); }
+    default String getWahooRefreshToken() { return read(WAHOO, ConnectedAccount::getRefreshToken); }
+    default void setWahooRefreshToken(String value) { write(WAHOO, ConnectedAccount::setRefreshToken, value); }
+    default Long getWahooTokenExpiresAt() { return read(WAHOO, ConnectedAccount::getExpiresAt); }
+    default void setWahooTokenExpiresAt(Long value) { write(WAHOO, ConnectedAccount::setExpiresAt, value); }
+    default LocalDateTime getWahooLastSyncAt() { return read(WAHOO, ConnectedAccount::getLastSyncAt); }
+    default void setWahooLastSyncAt(LocalDateTime value) { write(WAHOO, ConnectedAccount::setLastSyncAt, value); }
+    default Boolean getWahooAutoPushWorkouts() { return Boolean.TRUE.equals(read(WAHOO, ConnectedAccount::getAutoSync)); }
+    default void setWahooAutoPushWorkouts(Boolean value) { write(WAHOO, ConnectedAccount::setAutoSync, value); }
 
     // --- ZWIFT ---
     default String getZwiftUserId() { return read(ZWIFT, ConnectedAccount::getExternalId); }

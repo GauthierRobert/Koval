@@ -31,20 +31,24 @@
       @switch (step()) {
         @case ('role') {
           <div class="ob-step">
-            <p class="ob-eyebrow">{{ 'ONBOARDING.WELCOME' | translate }}</p>
-            <h1 #stepTitle class="ob-title" tabindex="-1">
-              {{ 'ONBOARDING.ROLE_STEP_TITLE' | translate }}
-            </h1>
-            <p class="ob-subtitle">{{ 'ONBOARDING.ROLE_STEP_SUBTITLE' | translate }}</p>
+            <div class="page-header__text">
+              <span class="section-label">{{ 'ONBOARDING.WELCOME' | translate }}</span>
+              <h1 #stepTitle class="page-title ob-title" tabindex="-1">
+                {{ 'ONBOARDING.ROLE_STEP_TITLE' | translate }}
+              </h1>
+              <p class="page-subtitle">{{ 'ONBOARDING.ROLE_STEP_SUBTITLE' | translate }}</p>
+            </div>
             <app-role-step [role]="role()" (roleChange)="setRole($event)" />
           </div>
         }
         @case ('finish') {
           <div class="ob-step">
-            <h1 #stepTitle class="ob-title" tabindex="-1">
-              {{ 'ONBOARDING.FINISH_TITLE' | translate }}
-            </h1>
-            <p class="ob-subtitle">{{ 'ONBOARDING.FINISH_SUBTITLE' | translate }}</p>
+            <div class="page-header__text">
+              <h1 #stepTitle class="page-title ob-title" tabindex="-1">
+                {{ 'ONBOARDING.FINISH_TITLE' | translate }}
+              </h1>
+              <p class="page-subtitle">{{ 'ONBOARDING.FINISH_SUBTITLE' | translate }}</p>
+            </div>
             <app-finish-step
               [values]="values()"
               [weightKg]="weightKg()"
@@ -59,16 +63,20 @@
         @default {
           @if (spec(); as s) {
             <div class="ob-step">
-              <p class="ob-eyebrow">
-                {{ 'ONBOARDING.THRESHOLDS_EYEBROW' | translate }}
-                @if (!isCoach()) {
-                  · <span class="ob-required">{{ 'ONBOARDING.REQUIRED' | translate }}</span>
+              <div class="page-header__text">
+                <span class="section-label">
+                  {{ 'ONBOARDING.THRESHOLDS_EYEBROW' | translate }}
+                  @if (!isCoach()) {
+                    · <span class="ob-required">{{ 'ONBOARDING.REQUIRED' | translate }}</span>
+                  }
+                </span>
+                <h1 #stepTitle class="page-title ob-title" tabindex="-1">
+                  {{ s.i18n + '.TITLE' | translate }}
+                </h1>
+                @if (isCoach()) {
+                  <p class="page-subtitle">{{ 'ONBOARDING.COACH_THRESHOLD_NOTE' | translate }}</p>
                 }
-              </p>
-              <h1 #stepTitle class="ob-title" tabindex="-1">{{ s.i18n + '.TITLE' | translate }}</h1>
-              @if (isCoach()) {
-                <p class="ob-subtitle">{{ 'ONBOARDING.COACH_THRESHOLD_NOTE' | translate }}</p>
-              }
+              </div>
               <app-threshold-step
                 [spec]="s"
                 [value]="currentValue()"

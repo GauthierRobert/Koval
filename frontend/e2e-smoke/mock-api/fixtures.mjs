@@ -309,6 +309,7 @@ export function buildFixtures({ empty = false, role = 'COACH' } = {}) {
       polar: false,
       suunto: false,
       coros: false,
+      wahoo: false,
       zwift: false,
       nolioWrite: false,
     },

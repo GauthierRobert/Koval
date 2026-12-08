@@ -21,7 +21,7 @@ test.describe('pacing plan', () => {
     }).toPass();
     await expect(page.locator('app-gpx-upload-zone')).toHaveCount(1);
     await page.locator('app-gpx-upload-zone input[type="file"]').setInputFiles(NICE_GPX);
-    await page.getByRole('button', { name: 'Generate plan' }).click();
+    await page.getByRole('button', { name: 'Generate pacing plan' }).click();
 
     // Header and inputs in words
     await expect(page.getByTestId('pacing-results-title')).toHaveText('IM 70.3 Nice Bike');
@@ -81,7 +81,7 @@ test.describe('pacing plan', () => {
 
     // Back to the form
     await page.getByRole('button', { name: 'New plan' }).click();
-    await expect(page.getByRole('button', { name: 'Generate plan' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Generate pacing plan' })).toBeVisible();
     expect(problems.errors).toEqual([]);
   });
 
@@ -96,7 +96,7 @@ test.describe('pacing plan', () => {
     // Phone pickers grey out files when `accept` names an extension they do not know.
     if (isMobile) await expect(bikeInput).not.toHaveAttribute('accept');
 
-    const generate = page.getByRole('button', { name: 'Generate plan' });
+    const generate = page.getByRole('button', { name: 'Generate pacing plan' });
     await expect(generate).toBeDisabled();
     await expect(page.getByText('Upload the Bike GPX + Run GPX to generate a plan')).toBeVisible();
 

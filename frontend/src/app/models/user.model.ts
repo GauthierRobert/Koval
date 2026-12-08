@@ -55,12 +55,14 @@ export interface User {
     polar: boolean;
     suunto: boolean;
     coros?: boolean;
+    wahoo?: boolean;
     zwift: boolean;
     nolioWrite: boolean;
   };
   authProvider?: string;
   zwiftAutoSyncWorkouts?: boolean;
   suuntoAutoPushWorkouts?: boolean;
+  wahooAutoPushWorkouts?: boolean;
   garminAutoPushWorkouts?: boolean;
   nolioAutoSyncWorkouts?: boolean;
 }

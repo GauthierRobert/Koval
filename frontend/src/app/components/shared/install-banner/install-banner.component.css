@@ -1,57 +1,34 @@
 .install-banner {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  padding: 0.75rem 1.25rem;
-  background: linear-gradient(90deg, #f97316, #fb923c);
-  color: #fff;
-  font-size: 0.9rem;
-  flex-wrap: wrap;
+  gap: var(--space-sm) var(--space-md);
+  padding: var(--space-sm) var(--space-md);
+  background: var(--accent-subtle);
+  border-bottom: 1px solid var(--accent-border);
+  color: var(--text-color);
+  font-size: var(--text-base);
 }
 
 .install-banner__content {
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
+  gap: 2px;
+  min-width: 0;
 }
 
 .install-banner__title {
-  font-size: 0.95rem;
-  font-weight: 600;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
 }
 
 .install-banner__message {
-  opacity: 0.9;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
 }
 
 .install-banner__actions {
   display: flex;
-  gap: 0.5rem;
-}
-
-.install-banner__btn {
-  padding: 0.45rem 0.9rem;
-  border: 1px solid transparent;
-  background: var(--overlay-5);
-  color: #fff;
-  border-radius: 4px;
-  font-size: 0.85rem;
-  cursor: pointer;
-}
-
-.install-banner__btn--primary {
-  background: #fff;
-  color: #ea580c;
-  border-color: #fff;
-  font-weight: 600;
-}
-
-.install-banner__btn:hover {
-  background: rgba(255, 255, 255, 0.15);
-}
-
-.install-banner__btn--primary:hover {
-  background: #fef3c7;
+  gap: var(--space-sm);
 }

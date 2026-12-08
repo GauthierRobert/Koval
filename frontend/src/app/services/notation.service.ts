@@ -40,7 +40,16 @@ export class NotationService {
     return this.http.post<PlanPreviewResponse>(`${this.plansUrl}/preview`, { text });
   }
 
-  createPlan(text: string, groupIds?: string[]): Observable<PlanImportResponse> {
-    return this.http.post<PlanImportResponse>(this.plansUrl, { text, groupIds });
+  /** `goalId` links the created plan to one of the athlete's goals. */
+  createPlan(
+    text: string,
+    groupIds?: string[],
+    goalId?: string | null,
+  ): Observable<PlanImportResponse> {
+    return this.http.post<PlanImportResponse>(this.plansUrl, {
+      text,
+      groupIds,
+      goalId: goalId ?? null,
+    });
   }
 }

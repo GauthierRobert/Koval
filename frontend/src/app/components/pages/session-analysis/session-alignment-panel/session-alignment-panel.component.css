@@ -5,6 +5,7 @@
   gap: var(--space-sm) var(--space-md);
   padding: var(--space-sm) var(--space-md);
   margin-top: var(--space-md);
+  border-radius: var(--radius-lg);
 }
 
 .align-main {

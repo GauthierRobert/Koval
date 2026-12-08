@@ -1,22 +1,24 @@
 <div class="page running-page">
   @let vm = vm$ | async;
-  <header class="running-header">
-    <div>
-      <p class="page-subtitle">{{ 'RUNNING.SUBTITLE' | translate }}</p>
+  <header class="page-header">
+    <div class="page-header__text">
+      <span class="section-label">{{ 'RUNNING.SUBTITLE' | translate }}</span>
       <h1 class="page-title">{{ 'RUNNING.TITLE' | translate }}</h1>
     </div>
     @if (vm && !vm.empty) {
-      <div class="ui-seg" role="group" [attr.aria-label]="'RUNNING.PERIOD_LABEL' | translate">
-        @for (p of periods; track p.id) {
-          <button
-            type="button"
-            class="ui-seg__btn"
-            [attr.aria-pressed]="vm.periodId === p.id"
-            (click)="selectPeriod(p.id)"
-          >
-            {{ p.key | translate }}
-          </button>
-        }
+      <div class="page-header__actions">
+        <div class="ui-seg" role="group" [attr.aria-label]="'RUNNING.PERIOD_LABEL' | translate">
+          @for (p of periods; track p.id) {
+            <button
+              type="button"
+              class="ui-seg__btn"
+              [attr.aria-pressed]="vm.periodId === p.id"
+              (click)="selectPeriod(p.id)"
+            >
+              {{ p.key | translate }}
+            </button>
+          }
+        </div>
       </div>
     }
   </header>
@@ -24,7 +26,7 @@
   @if (!vm) {
     <app-chart-panel-skeleton height="420px" [showHeader]="false" />
   } @else if (vm.empty) {
-    <div class="empty-state glass" data-testid="running-empty">
+    <div class="empty-state ui-panel" data-testid="running-empty">
       <svg
         appIcon="shoe"
         width="32"
@@ -40,7 +42,7 @@
   } @else {
     <!-- Section 1: pace curve, critical speed, race predictions -->
     <section class="run-section" aria-labelledby="running-pace-title" data-testid="running-pace">
-      <h2 id="running-pace-title" class="section-heading">
+      <h2 id="running-pace-title" class="ui-head__title">
         {{ 'RUNNING.PACE_SECTION' | translate }}
       </h2>
       @if (vm.paceLoading) {
@@ -50,7 +52,7 @@
           <p class="headline" data-testid="running-headline">{{ h.key | translate: h.params }}</p>
         }
         <div class="main-grid">
-          <div class="curve-card glass">
+          <div class="curve-card ui-panel">
             <app-pace-curve-plot
               [allTime]="pace.allTime"
               [period]="pace.period"
@@ -78,7 +80,7 @@
       aria-labelledby="running-aerobic-title"
       data-testid="running-aerobic"
     >
-      <h2 id="running-aerobic-title" class="section-heading">
+      <h2 id="running-aerobic-title" class="ui-head__title">
         {{ 'RUNNING.AEROBIC_SECTION' | translate }}
       </h2>
       @if (vm.aerobicLoading) {
@@ -88,7 +90,7 @@
           <p class="headline" data-testid="aerobic-headline">{{ h.key | translate: h.params }}</p>
         }
         <div class="main-grid">
-          <div class="curve-card glass">
+          <div class="curve-card ui-panel">
             @if (aerobic.weeks.length) {
               <app-aerobic-trend-chart [trend]="aerobic" />
             } @else {

@@ -160,6 +160,22 @@ class NotationImportIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
+    void planImport_linksTheCallersGoal_andRefusesSomeoneElsesWithoutCreatingAnything() throws Exception {
+        String goalId = postJson("/api/goals", Map.of("title", "Gent-Wevelgem", "sport", "CYCLING", "priority", "A"),
+                201).get("id").asText();
+        JsonNode created = postJson("/api/plans/notation", Map.of("text", PLAN, "goalId", goalId), 201);
+        mockMvc.perform(get("/api/plans/" + created.get("planId").asText()).header("Authorization", bearer(token)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.goalRaceId").value(goalId));
+
+        String mine = token;
+        token = loginAthlete("notation-other-athlete");
+        postJson("/api/plans/notation", Map.of("text", PLAN, "goalId", goalId), 403);
+        assertThat(workoutListTitles()).isEmpty();
+        token = mine;
+    }
+
+    @Test
     void planImport_reusesLibraryWorkouts_andFailsWithoutCreatingAnythingOnUnknownTitle() throws Exception {
         postJson("/api/trainings/notation/batch", Map.of("text", "RUN | Long run | 90min Z2"), 201);
 

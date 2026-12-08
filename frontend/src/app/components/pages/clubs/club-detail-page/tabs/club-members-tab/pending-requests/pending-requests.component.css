@@ -7,18 +7,27 @@
 }
 
 .count {
-  margin-left: 6px;
+  margin-left: var(--space-sm);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   color: var(--text-dim);
   font-variant-numeric: tabular-nums;
 }
 
+/* The list sits on the page background: same glass frame as the dashboard cards. */
+.ui-list {
+  background: var(--card-bg);
+  border-radius: var(--card-radius);
+  backdrop-filter: var(--card-backdrop-filter);
+  -webkit-backdrop-filter: var(--card-backdrop-filter);
+  box-shadow: var(--shadow-glass);
+}
+
 .row {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px var(--space-md);
+  gap: var(--space-md);
+  padding: var(--space-sm) var(--card-padding);
   min-height: 56px;
   box-sizing: border-box;
 }
@@ -76,7 +85,7 @@
 
   .row__actions {
     width: 100%;
-    padding-left: 44px;
+    padding-left: var(--space-2xl);
   }
 
   .row__actions > * {

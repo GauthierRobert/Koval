@@ -141,7 +141,7 @@ export interface NotificationPreferences {
       .notif-prefs-overlay {
         position: fixed;
         inset: 0;
-        background: rgba(0, 0, 0, 0.5);
+        background: var(--overlay-backdrop);
         z-index: 1000;
         display: flex;
         align-items: center;
@@ -153,39 +153,39 @@ export interface NotificationPreferences {
         max-height: 80vh;
         overflow-y: auto;
         border-radius: var(--radius-lg);
-        padding: 1.5rem;
+        padding: var(--card-padding);
       }
       .notif-prefs-header {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        margin-bottom: 1.5rem;
+        margin-bottom: var(--space-lg);
       }
       .notif-prefs-header h3 {
         margin: 0;
-        font-size: 1.1rem;
-        font-weight: 700;
+        font-size: var(--text-xl);
+        font-weight: var(--weight-bold);
         color: var(--text-color);
       }
       .close-btn {
         background: none;
         border: none;
         color: var(--text-muted);
-        font-size: 1.5rem;
+        font-size: var(--text-2xl);
         cursor: pointer;
-        padding: 0 4px;
+        padding: 0 var(--space-xs);
         line-height: 1;
       }
       .notif-prefs-list {
         display: flex;
         flex-direction: column;
-        gap: 0.75rem;
+        gap: var(--space-sm);
       }
       .notif-toggle {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 0.6rem 0.75rem;
+        padding: var(--space-sm) var(--space-md);
         border-radius: var(--radius-sm);
         background: var(--surface-raised);
         cursor: pointer;
@@ -195,7 +195,7 @@ export interface NotificationPreferences {
         background: var(--surface-hover);
       }
       .notif-label {
-        font-size: 0.85rem;
+        font-size: var(--text-base);
         color: var(--text-color);
         flex: 1;
       }
@@ -234,23 +234,23 @@ export interface NotificationPreferences {
       .notif-loading {
         text-align: center;
         color: var(--text-muted);
-        padding: 2rem;
-        font-size: 0.85rem;
+        padding: var(--space-xl);
+        font-size: var(--text-base);
       }
       .test-section {
-        margin-top: 1.25rem;
-        padding-top: 1rem;
+        margin-top: var(--space-lg);
+        padding-top: var(--space-md);
         border-top: 1px solid var(--glass-border);
       }
       .test-btn {
         width: 100%;
-        padding: 0.6rem;
+        padding: var(--space-sm);
         border: 1px dashed var(--accent-color);
         border-radius: var(--radius-sm);
         background: transparent;
         color: var(--accent-text);
-        font-size: 0.85rem;
-        font-weight: 600;
+        font-size: var(--text-base);
+        font-weight: var(--weight-semibold);
         cursor: pointer;
         transition:
           background 0.15s,

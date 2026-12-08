@@ -26,13 +26,6 @@
   color: var(--text-dim);
 }
 
-.volume-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-md);
-  padding: var(--space-lg);
-}
-
 .volume-controls {
   display: flex;
   align-items: center;
@@ -90,10 +83,6 @@
 }
 
 @media (max-width: 768px) {
-  .volume-card {
-    padding: var(--space-md);
-  }
-
   .volume-chart,
   .volume-chart-skeleton {
     height: 240px;

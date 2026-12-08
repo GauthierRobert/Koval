@@ -22,7 +22,7 @@
 .mini {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-xs);
   min-width: 0;
 }
 
@@ -61,7 +61,7 @@
   display: grid;
   grid-template-columns: var(--wb-label-w, 88px) minmax(0, 1fr);
   align-items: center;
-  gap: 4px var(--space-sm);
+  gap: var(--space-xs) var(--space-sm);
 }
 
 .field > :not(:first-child) {
@@ -72,7 +72,7 @@
 .field > :first-child {
   grid-row: span 3;
   align-self: start;
-  padding-top: 8px;
+  padding-top: var(--space-sm);
 }
 
 .inline-field {
@@ -85,12 +85,12 @@
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--space-xs);
 }
 
 .chip {
   min-height: 28px;
-  padding: 0 10px;
+  padding: 0 var(--space-sm);
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
   background: var(--overlay-5);
@@ -114,7 +114,7 @@
   width: 100%;
   min-width: 0;
   min-height: var(--wb-control-h, 32px);
-  padding: 0 12px;
+  padding: 0 var(--space-md);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   background: var(--overlay-5);

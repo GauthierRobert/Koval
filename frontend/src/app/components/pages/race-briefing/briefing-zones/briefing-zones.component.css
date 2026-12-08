@@ -5,6 +5,10 @@
   min-width: 0;
 }
 
+h2 {
+  margin: 0;
+}
+
 .target {
   display: flex;
   flex-direction: column;
@@ -36,7 +40,7 @@
 .zones {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-sm);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -88,7 +92,7 @@
 }
 
 @media print {
-  .ui-head__title {
+  .section-label {
     color: var(--print-ink);
   }
 

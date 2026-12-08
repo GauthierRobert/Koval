@@ -42,6 +42,9 @@ public interface UserRepository extends MongoRepository<User, String> {
     @Query("{ 'connectedAccounts.COROS.externalId': ?0 }")
     Optional<User> findByCorosOpenId(String corosOpenId);
 
+    @Query("{ 'connectedAccounts.WAHOO.externalId': ?0 }")
+    Optional<User> findByWahooUserId(String wahooUserId);
+
     @Query("{ 'connectedAccounts.ZWIFT.externalId': ?0 }")
     Optional<User> findByZwiftUserId(String zwiftUserId);
 

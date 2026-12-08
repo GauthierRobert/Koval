@@ -18,47 +18,53 @@
         {{ 'CLUB_DETAIL.BACK_TO_CLUBS' | translate }}
       </a>
 
-      <div class="club-header__row">
-        @if (club.logoUrl) {
-          <img class="club-mark" [src]="club.logoUrl" [alt]="'CLUB_DETAIL.LOGO_ALT' | translate" />
-        } @else {
-          <span class="club-mark club-mark--initial" aria-hidden="true">{{
-            club.name.trim().charAt(0).toUpperCase()
-          }}</span>
-        }
+      <div class="page-header club-header__row">
+        <div class="club-header__brand">
+          @if (club.logoUrl) {
+            <img
+              class="club-mark"
+              [src]="club.logoUrl"
+              [alt]="'CLUB_DETAIL.LOGO_ALT' | translate"
+            />
+          } @else {
+            <span class="club-mark club-mark--initial" aria-hidden="true">{{
+              club.name.trim().charAt(0).toUpperCase()
+            }}</span>
+          }
 
-        <div class="club-header__identity">
-          <div class="club-header__title-row">
-            <h1 class="club-name header-title">{{ club.name }}</h1>
-            @if (club.currentMembershipStatus) {
-              @if (isPending) {
-                <span class="ui-tag h-badge--role">{{
-                  'CLUB_DETAIL.MEMBERSHIP_PENDING' | translate
-                }}</span>
-              } @else if (club.currentMemberRole) {
-                <span
-                  class="ui-tag h-badge--role"
-                  [class.ui-tag--accent]="canManageInvites(club)"
-                  >{{ 'MEMBERSHIPS.ROLE_' + club.currentMemberRole | translate }}</span
-                >
+          <div class="page-header__text club-header__identity">
+            <div class="club-header__title-row">
+              <h1 class="page-title club-name header-title">{{ club.name }}</h1>
+              @if (club.currentMembershipStatus) {
+                @if (isPending) {
+                  <span class="ui-tag h-badge--role">{{
+                    'CLUB_DETAIL.MEMBERSHIP_PENDING' | translate
+                  }}</span>
+                } @else if (club.currentMemberRole) {
+                  <span
+                    class="ui-tag h-badge--role"
+                    [class.ui-tag--accent]="canManageInvites(club)"
+                    >{{ 'MEMBERSHIPS.ROLE_' + club.currentMemberRole | translate }}</span
+                  >
+                }
               }
+            </div>
+            <ul class="ui-meta">
+              <li>
+                {{ 'CLUB_DETAIL.HEADER_MEMBER_COUNT' | translate: { count: club.memberCount } }}
+              </li>
+              @if (club.location) {
+                <li>{{ club.location }}</li>
+              }
+              <li>{{ 'CLUBS_LIST.VIS_' + club.visibility | translate }}</li>
+            </ul>
+            @if (club.description) {
+              <p class="club-desc">{{ club.description }}</p>
             }
           </div>
-          <ul class="ui-meta">
-            <li>
-              {{ 'CLUB_DETAIL.HEADER_MEMBER_COUNT' | translate: { count: club.memberCount } }}
-            </li>
-            @if (club.location) {
-              <li>{{ club.location }}</li>
-            }
-            <li>{{ 'CLUBS_LIST.VIS_' + club.visibility | translate }}</li>
-          </ul>
-          @if (club.description) {
-            <p class="club-desc">{{ club.description }}</p>
-          }
         </div>
 
-        <div class="club-header__actions">
+        <div class="page-header__actions club-header__actions">
           @if (canManageInvites(club) && (clubInviteCode$ | async); as code) {
             <button
               type="button"

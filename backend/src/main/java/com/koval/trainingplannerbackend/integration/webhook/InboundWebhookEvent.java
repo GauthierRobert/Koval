@@ -10,7 +10,7 @@ import org.springframework.data.mongodb.core.mapping.Document;
 import java.time.Instant;
 
 /**
- * One webhook notification received from a connected app (Strava, Garmin, COROS, Polar,
+ * One webhook notification received from a connected app (Strava, Garmin, COROS, Wahoo, Polar,
  * Suunto, Nolio), stored before it is acknowledged so that a failure while processing it (provider
  * down, token being refreshed, instance stopped) is retried instead of lost.
  *

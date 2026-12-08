@@ -7,12 +7,12 @@
   }
 
   @let vm = vm$ | async;
-  <header class="form-header">
-    <div>
-      <p class="page-subtitle">{{ todayLabel }}</p>
+  <header class="page-header">
+    <div class="page-header__text">
+      <span class="section-label">{{ todayLabel }}</span>
       <h1 class="page-title">{{ 'FORM.TITLE' | translate }}</h1>
     </div>
-    <div class="form-filters">
+    <div class="page-header__actions form-filters">
       <div class="ui-seg" role="group" [attr.aria-label]="'FORM.SPORT_LABEL' | translate">
         @let sport = selectedSport$ | async;
         @for (s of sports; track s.sport) {
@@ -51,7 +51,7 @@
         <app-chart-panel-skeleton height="440px" [showHeader]="false" />
       </div>
     } @else if (vm.empty) {
-      <div class="empty-state glass">
+      <div class="empty-state ui-panel">
         <svg
           appIcon="trending-up"
           width="32"
@@ -70,7 +70,7 @@
       <div class="stack">
         <app-form-status [today]="vm.today" [weekAgo]="vm.weekAgo" />
 
-        <section class="chart-card glass" data-testid="pmc-chart">
+        <section class="chart-card ui-panel" data-testid="pmc-chart">
           <app-form-chart [points]="vm.visible" [markers]="vm.markers" />
         </section>
 

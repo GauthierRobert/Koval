@@ -1,0 +1,125 @@
+<app-modal-shell
+  #modal
+  size="lg"
+  mobile="fullscreen"
+  [title]="'PLAN_AI.TITLE' | translate"
+  [subtitle]="
+    generating()
+      ? ''
+      : ('PLAN_AI.STEP_OF' | translate: { current: stepIndex() + 1, total: steps().length })
+  "
+  [dismissible]="!generating()"
+  (closed)="closed.emit()"
+>
+  @if (generating()) {
+    <div class="ai-generating" role="status" aria-live="polite">
+      <span class="ai-generating-icon" aria-hidden="true">
+        <svg appIcon="sparkles" width="28" height="28" stroke-width="1.8"></svg>
+      </span>
+      <h3>{{ 'PLAN_AI.GENERATING_TITLE' | translate }}</h3>
+      <p>{{ 'PLAN_AI.GENERATING_HINT' | translate }}</p>
+      <div class="ai-generating-bar" aria-hidden="true"><span></span></div>
+    </div>
+  } @else {
+    <div
+      class="ai-progress"
+      role="progressbar"
+      aria-valuemin="1"
+      [attr.aria-valuenow]="stepIndex() + 1"
+      [attr.aria-valuemax]="steps().length"
+      [attr.aria-label]="'PLAN_AI.PROGRESS_ARIA' | translate"
+    >
+      @for (s of steps(); track s; let i = $index) {
+        <span
+          class="ai-seg"
+          [class.done]="i < stepIndex()"
+          [class.current]="i === stepIndex()"
+        ></span>
+      }
+    </div>
+
+    <h3 class="ai-step-title">
+      {{ 'PLAN_AI.STEP_' + step().toUpperCase() + '_TITLE' | translate }}
+    </h3>
+
+    @switch (step()) {
+      @case ('goal') {
+        <app-ai-goal-step
+          [answers]="answers()"
+          [showErrors]="attempted()"
+          (patch)="patch($event)"
+        />
+      }
+      @case ('race') {
+        <app-ai-race-step
+          [answers]="answers()"
+          [goals]="(goals$ | async) ?? []"
+          [minDate]="today"
+          [showErrors]="attempted()"
+          (patch)="patch($event)"
+        />
+      }
+      @case ('schedule') {
+        <app-ai-schedule-step
+          [answers]="answers()"
+          [showErrors]="attempted()"
+          [raceOutside]="raceOutside()"
+          (patch)="patch($event)"
+        />
+      }
+      @case ('athlete') {
+        <app-ai-athlete-step
+          [answers]="answers()"
+          [showErrors]="attempted()"
+          (patch)="patch($event)"
+        />
+      }
+      @case ('review') {
+        <app-ai-review-step [answers]="answers()" (edit)="goTo($event)" />
+      }
+    }
+  }
+
+  <div modal-footer>
+    @if (!generating()) {
+      @if (stepIndex() > 0) {
+        <button type="button" class="btn-ghost-neutral" (click)="back()">
+          <svg
+            appIcon="arrow-left"
+            width="16"
+            height="16"
+            stroke-width="2"
+            aria-hidden="true"
+          ></svg>
+          {{ 'COMMON.BACK' | translate }}
+        </button>
+      } @else {
+        <button type="button" class="btn-ghost-neutral" (click)="modal.dismiss()">
+          {{ 'COMMON.CANCEL' | translate }}
+        </button>
+      }
+      <span class="modal-footer-spacer"></span>
+      <button
+        type="button"
+        class="btn-primary"
+        data-testid="plan-ai-next"
+        [class.blocked]="errors().length > 0"
+        (click)="next()"
+      >
+        @if (step() === 'review') {
+          <svg appIcon="sparkles" width="16" height="16" stroke-width="2" aria-hidden="true"></svg>
+          {{ 'PLAN_AI.BTN_GENERATE' | translate }}
+        } @else {
+          {{ 'PLAN_AI.BTN_CONTINUE' | translate }}
+          <svg
+            appIcon="arrow-right"
+            width="16"
+            height="16"
+            stroke-width="2"
+            aria-hidden="true"
+          ></svg>
+        }
+      </button>
+    }
+  </div>
+</app-modal-shell>

@@ -3,13 +3,6 @@
   min-width: 0;
 }
 
-.chart-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-md);
-  padding: var(--card-padding);
-}
-
 .chart-head {
   display: flex;
   align-items: center;
@@ -111,7 +104,7 @@
 .chart-skeleton,
 .chart-empty {
   flex: 1;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
 }
 
 @media (max-width: 480px) {

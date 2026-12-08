@@ -55,7 +55,7 @@ for (const empty of [false, true]) {
 test.describe('club detail tabs', () => {
   test.beforeEach(() => resetMockApi());
 
-  for (const tab of ['feed', 'sessions', 'members']) {
+  for (const tab of ['sessions', 'chat', 'members']) {
     test(`renders the ${tab} tab`, async ({ page, problems }) => {
       await page.goto(`/clubs/c-1/${tab}`);
       await expect(page.getByRole('tab', { selected: true })).toBeVisible();

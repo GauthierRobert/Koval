@@ -58,7 +58,7 @@
 }
 
 .role-name {
-  font-size: var(--text-base, 0.95rem);
+  font-size: var(--text-base);
   font-weight: 700;
 }
 

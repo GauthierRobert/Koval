@@ -108,7 +108,7 @@
     right: 0;
     bottom: calc(var(--mobile-tabbar-height) + env(safe-area-inset-bottom));
     z-index: 800;
-    gap: 6px;
+    gap: var(--space-sm);
     padding: var(--space-sm);
     border-top: var(--border-width, 1px) solid var(--border-color);
     background: color-mix(in srgb, var(--surface-color) 94%, transparent);

@@ -1,13 +1,15 @@
-<div class="races">
-  <header class="races__head">
-    <div class="races__head-text">
+<div class="page races">
+  <header class="page-header">
+    <div class="page-header__text">
       <h1 class="page-title">{{ 'RACES.PAGE_TITLE' | translate }}</h1>
       <p class="page-subtitle">{{ 'RACES.PAGE_SUBTITLE' | translate }}</p>
     </div>
-    <button type="button" class="btn-primary" (click)="createPrefill.set('')">
-      <svg appIcon="plus" width="14" height="14" stroke-width="2.5" aria-hidden="true"></svg>
-      {{ 'RACES.BTN_CREATE' | translate }}
-    </button>
+    <div class="page-header__actions">
+      <button type="button" class="btn-primary" (click)="createPrefill.set('')">
+        <svg appIcon="plus" width="16" height="16" stroke-width="2.4" aria-hidden="true"></svg>
+        {{ 'RACES.BTN_CREATE' | translate }}
+      </button>
+    </div>
   </header>
 
   @if (catalog.facetsLoaded() && catalog.sportFacets().length === 0) {

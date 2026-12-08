@@ -11,6 +11,7 @@ export interface IntegrationAvailability {
   garmin: boolean;
   polar: boolean;
   coros: boolean;
+  wahoo: boolean;
   suunto: boolean;
   /** Koval's shared Nolio app. Without it, Nolio still works through the user's own API app. */
   nolioSharedApp: boolean;

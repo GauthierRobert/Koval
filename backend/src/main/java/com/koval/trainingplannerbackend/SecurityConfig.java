@@ -76,6 +76,7 @@ public class SecurityConfig {
                             .requestMatchers("/api/integration/suunto/webhook").permitAll()
                             .requestMatchers("/api/integration/garmin/webhook").permitAll()
                             .requestMatchers("/api/integration/coros/webhook").permitAll()
+                            .requestMatchers("/api/integration/wahoo/webhook").permitAll()
                             .requestMatchers("/.well-known/oauth-authorization-server",
                                     "/.well-known/oauth-protected-resource",
                                     "/.well-known/oauth-protected-resource/**",

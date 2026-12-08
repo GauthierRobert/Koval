@@ -1,16 +1,20 @@
-<div class="plan-head">
+<header class="ui-panel__head plan-head">
   <div class="plan-title">
-    <h2>{{ 'PACING.RACE_PLAN_TITLE' | translate }}</h2>
+    <h2 class="section-label">{{ 'PACING.RACE_PLAN_TITLE' | translate }}</h2>
     <span class="plan-sub">{{
       'PACING.RESULTS.SECTION_COUNT' | translate: { count: sections().length }
     }}</span>
   </div>
-  <div class="segmented" role="group" [attr.aria-label]="'PACING.RESULTS.DETAIL_LABEL' | translate">
+  <div
+    class="ui-seg segmented"
+    role="group"
+    [attr.aria-label]="'PACING.RESULTS.DETAIL_LABEL' | translate"
+  >
     @for (d of details; track d) {
       <button
         type="button"
-        class="btn-toggle"
-        [class.active]="d === detail()"
+        class="ui-seg__btn"
+        [class.is-active]="d === detail()"
         [attr.aria-pressed]="d === detail()"
         (click)="detailChange.emit(d)"
       >
@@ -18,7 +22,7 @@
       </button>
     }
   </div>
-</div>
+</header>
 
 <div class="table-scroll-wrapper">
   <table>

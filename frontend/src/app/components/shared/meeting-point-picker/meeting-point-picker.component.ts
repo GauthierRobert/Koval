@@ -57,16 +57,16 @@ export interface MeetingPoint {
       .picker-map {
         width: 100%;
         height: 300px;
-        border-radius: 8px;
+        border-radius: var(--radius-md);
         overflow: hidden;
-        background: #1a1a2e;
+        background: var(--overlay-5);
         cursor: crosshair;
       }
       .picker-info {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        font-size: 10px;
+        font-size: var(--text-xs);
         color: var(--text-muted);
         font-weight: 600;
         letter-spacing: 0.3px;
@@ -82,7 +82,7 @@ export interface MeetingPoint {
         height: 20px;
         border-radius: 4px;
         cursor: pointer;
-        font-size: 12px;
+        font-size: var(--text-sm);
         display: flex;
         align-items: center;
         justify-content: center;

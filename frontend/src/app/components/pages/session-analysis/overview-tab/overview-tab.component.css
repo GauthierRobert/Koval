@@ -8,14 +8,12 @@
 /* ── What stands out ─────────────────────────────────────── */
 
 .findings {
-  padding: var(--space-md) var(--space-lg) var(--space-sm);
-  border-radius: var(--radius-xl);
+  gap: var(--space-xs);
+  padding-bottom: var(--space-sm);
 }
 
 .findings-title {
-  margin: 0 0 var(--space-xs);
-  font-size: var(--text-base);
-  font-weight: 600;
+  margin: 0;
 }
 
 .finding-list {
@@ -140,11 +138,4 @@
 .zones {
   /* Clears the timeline block pinned at the top (--pinned-offset: session-analysis). */
   scroll-margin-top: calc(var(--pinned-offset, 48px) + var(--pin-gap, 0px) + var(--space-md));
-}
-
-@media (max-width: 768px) {
-  .findings {
-    padding: var(--space-sm) var(--space-md);
-    border-radius: var(--radius-lg);
-  }
 }

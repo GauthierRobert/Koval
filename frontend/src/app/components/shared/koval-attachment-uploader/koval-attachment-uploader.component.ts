@@ -115,19 +115,19 @@ const DEFAULT_ACCEPT =
       .kau {
         display: flex;
         flex-direction: column;
-        gap: 8px;
+        gap: var(--space-sm);
       }
       .kau-btn {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
-        background: var(--surface-elevated);
+        gap: var(--space-xs);
+        background: var(--overlay-5);
         color: var(--text-color);
         border: none;
         border-radius: var(--radius-sm);
-        padding: 6px 12px;
+        padding: var(--space-xs) var(--space-md);
         font-size: var(--text-xs);
-        font-weight: 600;
+        font-weight: var(--weight-semibold);
         cursor: pointer;
         align-self: flex-start;
       }
@@ -144,20 +144,20 @@ const DEFAULT_ACCEPT =
         margin: 0;
         display: flex;
         flex-direction: column;
-        gap: 4px;
+        gap: var(--space-xs);
       }
       .kau-chip {
         display: flex;
         align-items: center;
-        gap: 8px;
-        background: var(--surface-elevated);
-        border: 1px solid var(--glass-border);
+        gap: var(--space-sm);
+        background: var(--overlay-5);
+        border: 1px solid transparent;
         border-radius: var(--radius-sm);
-        padding: 6px 10px;
+        padding: var(--space-xs) var(--space-sm);
         font-size: var(--text-xs);
       }
       .kau-chip.failed {
-        border-color: var(--danger-color, #f55);
+        border-color: var(--danger-color);
       }
       .kau-icon {
         color: var(--text-muted);
@@ -177,23 +177,23 @@ const DEFAULT_ACCEPT =
       }
       .kau-size {
         color: var(--text-muted);
-        font-family: monospace;
-        font-size: 10px;
+        font-family: var(--font-mono);
+        font-size: var(--text-xs);
         flex-shrink: 0;
       }
       .kau-status {
-        font-family: monospace;
-        font-size: 11px;
+        font-family: var(--font-mono);
+        font-size: var(--text-sm);
         flex-shrink: 0;
       }
       .kau-status.uploading {
         color: var(--text-muted);
       }
       .kau-status.done {
-        color: var(--success-color, #6c6);
+        color: var(--success-color);
       }
       .kau-status.failed {
-        color: var(--danger-color, #f55);
+        color: var(--danger-color);
       }
       .kau-remove {
         background: none;
@@ -206,7 +206,7 @@ const DEFAULT_ACCEPT =
         flex-shrink: 0;
       }
       .kau-remove:hover {
-        color: var(--danger-color, #f55);
+        color: var(--danger-color);
       }
     `,
   ],

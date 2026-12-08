@@ -52,11 +52,14 @@ import { formatGoalDate, getDaysUntil } from '../../../../../../../utils/club-se
     .goal {
       display: flex;
       flex-direction: column;
-      gap: 4px;
-      padding: 12px var(--space-md) 14px;
-      background: var(--surface-elevated);
-      border: 1px solid var(--glass-border);
-      border-radius: var(--radius-lg);
+      gap: var(--space-xs);
+      padding: var(--card-padding);
+      background: var(--card-bg);
+      border: var(--card-border);
+      border-radius: var(--card-radius);
+      backdrop-filter: var(--card-backdrop-filter);
+      -webkit-backdrop-filter: var(--card-backdrop-filter);
+      box-shadow: var(--shadow-glass);
     }
     .goal-top {
       display: flex;
@@ -82,7 +85,7 @@ import { formatGoalDate, getDaysUntil } from '../../../../../../../utils/club-se
     .title {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: var(--space-sm);
       font-size: var(--text-base);
       font-weight: var(--weight-semibold);
       color: var(--text-color);
@@ -101,7 +104,7 @@ import { formatGoalDate, getDaysUntil } from '../../../../../../../utils/club-se
       display: flex;
       align-items: center;
       gap: var(--space-sm);
-      margin-top: 6px;
+      margin-top: var(--space-sm);
     }
     .stack {
       display: flex;

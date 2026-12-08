@@ -1,16 +1,24 @@
+/* Shared by the club invite page (/clubs/join/:code) and the generic join page (/join/:code,
+   join-page.component.ts points its styleUrl here): one centred glass card on the page frame. */
+
 :host {
   display: block;
-  height: var(--app-content-height);
-  overflow-y: auto;
 }
 
-.join {
-  display: flex;
+/* Club join uses `.page` for the frame; the generic join page has its own root class. */
+.join,
+.join-container {
   align-items: center;
   justify-content: center;
-  min-height: 100%;
-  padding: var(--space-xl) var(--page-padding);
+}
+
+.join-container {
+  display: flex;
+  flex-direction: column;
   box-sizing: border-box;
+  height: var(--app-content-height);
+  overflow-y: auto;
+  padding: var(--page-padding);
 }
 
 .join-card {
@@ -19,16 +27,22 @@
   align-items: center;
   gap: var(--space-sm);
   width: 100%;
-  max-width: 380px;
-  padding: var(--space-xl) var(--space-lg);
+  max-width: 400px;
+  margin: auto 0;
+  padding: var(--space-xl) var(--card-padding);
   box-sizing: border-box;
-  background: var(--surface-elevated);
-  border: 1px solid transparent;
-  border-radius: var(--radius-lg);
+  background: var(--card-bg);
+  border: var(--card-border);
+  border-radius: var(--card-radius);
+  backdrop-filter: var(--card-backdrop-filter);
+  -webkit-backdrop-filter: var(--card-backdrop-filter);
+  box-shadow: var(--shadow-glass);
   text-align: center;
 }
 
-.join-mark {
+/* ── Mark (club logo, initial or status icon) ── */
+.join-mark,
+.join-icon {
   display: grid;
   place-items: center;
   width: 56px;
@@ -45,21 +59,49 @@
   font-size: var(--text-2xl);
   font-weight: var(--weight-bold);
   background: var(--accent-subtle);
-  border: 1px solid transparent;
   color: var(--accent-text);
 }
 
-.join-mark--success {
+.info-icon {
+  background: var(--accent-subtle);
+  color: var(--accent-text);
+}
+
+.join-mark--success,
+.success-icon {
   background: var(--success-subtle);
   color: var(--success-color);
 }
 
-.join-mark--error {
+.join-mark--error,
+.error-icon {
   background: var(--danger-subtle);
   color: var(--danger-color);
 }
 
-.join-title {
+.join-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.spinner {
+  width: 22px;
+  height: 22px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: join-spin 0.7s linear infinite;
+}
+
+@keyframes join-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ── Text ── */
+.join-title,
+.join-card h2 {
   margin: 0;
   font-family: var(--font-display);
   font-size: var(--text-xl);
@@ -68,7 +110,8 @@
   color: var(--text-color);
 }
 
-.join-text {
+.join-text,
+.subtitle {
   margin: 0 0 var(--space-sm);
   font-size: var(--text-base);
   line-height: var(--leading-normal);
@@ -77,10 +120,23 @@
 
 .join-code {
   margin-bottom: var(--space-sm);
-  padding: 2px 8px;
+  padding: 2px var(--space-sm);
   border-radius: var(--radius-sm);
   background: var(--overlay-5);
   font-family: var(--font-mono);
   font-size: var(--text-sm);
   color: var(--text-muted);
+}
+
+/* The generic join page stacks its primary and "not now" actions. */
+.join-container .join-card > .btn-primary,
+.join-container .join-card > .btn-ghost-neutral {
+  width: 100%;
+  justify-content: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2s;
+  }
 }

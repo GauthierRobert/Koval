@@ -123,6 +123,8 @@ public interface CompletedSessionRepository extends MongoRepository<CompletedSes
 
     boolean existsByCorosActivityId(String corosActivityId);
 
+    boolean existsByWahooActivityId(String wahooActivityId);
+
     List<CompletedSession> findByUserIdOrderByCompletedAtDesc(String userId);
     Page<CompletedSession> findByUserIdOrderByCompletedAtDesc(String userId, Pageable pageable);
 

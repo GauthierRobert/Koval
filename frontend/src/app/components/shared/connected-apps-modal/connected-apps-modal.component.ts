@@ -20,6 +20,7 @@ import { PolarSyncService } from '../../../services/polar-sync.service';
 import { SuuntoSyncService } from '../../../services/suunto-sync.service';
 import { GarminSyncService } from '../../../services/garmin-sync.service';
 import { CorosSyncService } from '../../../services/coros-sync.service';
+import { WahooSyncService } from '../../../services/wahoo-sync.service';
 import { IntegrationAvailabilityService } from '../../../services/integration-availability.service';
 import { ErrorToastService } from '../../../services/error-toast.service';
 import { ConfirmDialogService } from '../confirm-dialog/confirm-dialog.service';
@@ -36,8 +37,8 @@ import { buildConnectedApps, countConnected } from './connected-apps.state';
 import { openAuthPopup } from './auth-popup';
 
 type UnlinkableProvider =
-  'strava' | 'google' | 'garmin' | 'polar' | 'suunto' | 'coros' | 'zwift' | 'nolioWrite';
-type SwitchSetting = 'garminAutoPush' | 'suuntoAutoPush' | 'nolioAutoSync';
+  'strava' | 'google' | 'garmin' | 'polar' | 'suunto' | 'coros' | 'wahoo' | 'zwift' | 'nolioWrite';
+type SwitchSetting = 'garminAutoPush' | 'suuntoAutoPush' | 'wahooAutoPush' | 'nolioAutoSync';
 
 const PROVIDER_LABELS: Record<UnlinkableProvider, string> = {
   strava: 'Strava',
@@ -46,6 +47,7 @@ const PROVIDER_LABELS: Record<UnlinkableProvider, string> = {
   polar: 'Polar',
   suunto: 'Suunto',
   coros: 'COROS',
+  wahoo: 'Wahoo',
   zwift: 'Zwift',
   nolioWrite: 'Nolio',
 };
@@ -86,6 +88,7 @@ export class ConnectedAppsModalComponent implements OnInit, OnDestroy {
   private suuntoSync = inject(SuuntoSyncService);
   private garminSync = inject(GarminSyncService);
   private corosSync = inject(CorosSyncService);
+  private wahooSync = inject(WahooSyncService);
   private availability = inject(IntegrationAvailabilityService);
   private confirmDialog = inject(ConfirmDialogService);
   private translate = inject(TranslateService);
@@ -113,6 +116,7 @@ export class ConnectedAppsModalComponent implements OnInit, OnDestroy {
   polarImporting$ = this.polarSync.importing$;
   suuntoImporting$ = this.suuntoSync.importing$;
   corosImporting$ = this.corosSync.importing$;
+  wahooImporting$ = this.wahooSync.importing$;
   readonly unlinking = signal(false);
   /** The switch whose change is being saved. */
   readonly savingSwitch = signal<SwitchSetting | null>(null);
@@ -160,6 +164,10 @@ export class ConnectedAppsModalComponent implements OnInit, OnDestroy {
 
   connectCoros(): void {
     this.connect(this.corosSync.getAuthUrl(), 'COROS');
+  }
+
+  connectWahoo(): void {
+    this.connect(this.wahooSync.getAuthUrl(), 'Wahoo');
   }
 
   connectSuunto(): void {
@@ -215,6 +223,7 @@ export class ConnectedAppsModalComponent implements OnInit, OnDestroy {
       polar: () => this.polarSync.disconnect(),
       suunto: () => this.suuntoSync.disconnect(),
       coros: () => this.corosSync.disconnect(),
+      wahoo: () => this.wahooSync.disconnect(),
       zwift: () => this.authService.unlinkZwift(),
       nolioWrite: () => this.nolioSync.disconnectWrite(),
     };
@@ -240,6 +249,10 @@ export class ConnectedAppsModalComponent implements OnInit, OnDestroy {
     this.saveSwitch('suuntoAutoPush', this.suuntoSync.setAutoPush(enabled), 'Suunto');
   }
 
+  toggleWahooAutoPush(enabled: boolean): void {
+    this.saveSwitch('wahooAutoPush', this.wahooSync.setAutoPush(enabled), 'Wahoo');
+  }
+
   toggleNolioAutoSync(enabled: boolean): void {
     this.saveSwitch('nolioAutoSync', this.nolioSync.setAutoSync(enabled), 'Nolio');
   }
@@ -261,6 +274,10 @@ export class ConnectedAppsModalComponent implements OnInit, OnDestroy {
 
   importCorosHistory(): void {
     this.importHistory(this.corosSync.importHistory(), 'COROS');
+  }
+
+  importWahooHistory(): void {
+    this.importHistory(this.wahooSync.importHistory(), 'Wahoo');
   }
 
   importPolarHistory(): void {

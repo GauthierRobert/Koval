@@ -34,7 +34,7 @@ import java.util.Map;
  * <p>The PKCE {@code code_verifier} is derived from the signed OAuth state with
  * {@link GarminPkce}, so nothing has to be stored between {@code /auth} and {@code /callback}
  * (which may hit different Cloud Run instances). Garmin's client id/secret are the
- * {@code GARMIN_CONSUMER_KEY}/{@code GARMIN_CONSUMER_SECRET} of the Developer Portal app.
+ * {@code GARMIN_CLIENT_ID}/{@code GARMIN_CLIENT_SECRET} of the Developer Portal app.
  */
 @Service
 public class GarminOAuthService {
@@ -56,8 +56,8 @@ public class GarminOAuthService {
 
     @Autowired
     public GarminOAuthService(UserRepository userRepository,
-                              @Value("${garmin.consumer-key:}") String clientId,
-                              @Value("${garmin.consumer-secret:}") String clientSecret,
+                              @Value("${garmin.client-id:}") String clientId,
+                              @Value("${garmin.client-secret:}") String clientSecret,
                               @Value("${garmin.redirect-uri:http://localhost:4200/auth/garmin/callback}") String redirectUri) {
         this(userRepository, RestTemplates.withTimeouts(), clientId, clientSecret, redirectUri);
     }
@@ -89,7 +89,7 @@ public class GarminOAuthService {
     public String getAuthorizationUrl(String state) {
         if (!isConfigured()) {
             throw new IllegalStateException(
-                    "Garmin integration is not configured. Set GARMIN_CONSUMER_KEY and GARMIN_CONSUMER_SECRET.");
+                    "Garmin integration is not configured. Set GARMIN_CLIENT_ID and GARMIN_CLIENT_SECRET.");
         }
         return UriComponentsBuilder.fromUriString(AUTHORIZE_URL)
                 .queryParam("response_type", "code")

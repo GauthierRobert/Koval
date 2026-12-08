@@ -105,6 +105,31 @@
           </app-connected-app-row>
 
           <app-connected-app-row
+            provider="wahoo"
+            descriptionKey="SETTINGS.APP_DESC_WAHOO"
+            [state]="apps.wahoo.state"
+            [unlinkDisabled]="unlinking()"
+            (connect)="connectWahoo()"
+            (unlink)="unlinkApp('wahoo')"
+          >
+            @if (apps.wahoo.state === 'connected') {
+              <app-connected-app-switch
+                labelKey="SETTINGS.WAHOO_AUTO_PUSH_WORKOUTS"
+                hintKey="SETTINGS.WAHOO_AUTO_PUSH_HINT"
+                [checked]="!!user.wahooAutoPushWorkouts"
+                [busy]="savingSwitch() === 'wahooAutoPush'"
+                (toggled)="toggleWahooAutoPush($event)"
+              />
+              <app-connected-app-import
+                buttonKey="SETTINGS.WAHOO_IMPORT_HISTORY"
+                importingKey="SETTINGS.WAHOO_IMPORTING"
+                [importing]="(wahooImporting$ | async) === true"
+                (import)="importWahooHistory()"
+              />
+            }
+          </app-connected-app-row>
+
+          <app-connected-app-row
             provider="suunto"
             descriptionKey="SETTINGS.APP_DESC_SUUNTO"
             [state]="apps.suunto.state"

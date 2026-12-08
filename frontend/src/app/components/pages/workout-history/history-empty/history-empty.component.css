@@ -50,9 +50,9 @@
 .way {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-sm);
   width: 100%;
-  padding: 12px;
+  padding: var(--space-md);
   background: var(--surface-elevated);
   border: 1px solid transparent;
   border-radius: var(--radius-md);

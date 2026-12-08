@@ -1,5 +1,5 @@
 @let list = skills();
-<section class="card" aria-labelledby="skills-title">
+<section class="ui-panel" aria-labelledby="skills-title">
   <div class="skills-head">
     <div class="skills-intro">
       <h2 id="skills-title" class="section-label">
@@ -9,7 +9,7 @@
       <p class="skills-description">{{ 'OAUTH_CLIENTS.SKILLS_DESCRIPTION' | translate }}</p>
     </div>
     @if (list && list.length > 0) {
-      <a class="btn-ghost-neutral btn-sm download-all" [href]="zipUrl()" download>
+      <a class="btn-ghost-neutral small download-all" [href]="zipUrl()" download>
         <svg appIcon="download" width="14" height="14" aria-hidden="true"></svg>
         {{ 'OAUTH_CLIENTS.BTN_DOWNLOAD_ALL' | translate }}
       </a>

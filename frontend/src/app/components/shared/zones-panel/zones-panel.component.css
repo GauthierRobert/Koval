@@ -3,25 +3,13 @@
   min-width: 0;
 }
 
+/* Bar, legend and list are spaced individually (the legend hugs the bar). */
 .zones-panel {
-  padding: var(--space-lg);
+  gap: 0;
 }
 
 .zones-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-md);
-  margin-bottom: var(--space-lg);
-}
-
-.zones-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--text-xl);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-snug);
+  margin-bottom: var(--space-md);
 }
 
 .zones-controls {
@@ -55,7 +43,7 @@
 
 .zone-bar {
   display: flex;
-  gap: 3px;
+  gap: 2px;
   height: 36px;
 }
 
@@ -95,7 +83,7 @@
   grid-template-columns: 32px minmax(0, 1fr) 84px minmax(132px, auto);
   align-items: center;
   gap: var(--space-md);
-  padding: 12px var(--space-xs);
+  padding: var(--space-sm) var(--space-xs);
 }
 
 .zone-chip {
@@ -149,10 +137,6 @@
 }
 
 @media (max-width: 768px) {
-  .zones-panel {
-    padding: var(--card-padding);
-  }
-
   .zone-row {
     grid-template-columns: 28px minmax(0, 1fr) auto;
     gap: var(--space-sm) var(--space-md);

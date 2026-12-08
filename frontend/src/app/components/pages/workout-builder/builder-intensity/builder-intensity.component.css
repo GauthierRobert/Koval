@@ -15,13 +15,13 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px var(--space-md);
+  gap: var(--space-xs) var(--space-md);
 }
 
 .target {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-xs);
 }
 
 .target-label {
@@ -84,15 +84,15 @@
 .zones {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--space-xs);
 }
 
 .zone {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-sm);
   min-height: 28px;
-  padding: 0 8px;
+  padding: 0 var(--space-sm);
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
   background: var(--overlay-5);

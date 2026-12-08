@@ -1,22 +1,21 @@
 @let clients = clients$ | async;
-<div class="page-container">
-  <header class="hero">
-    <span class="hero-icon" aria-hidden="true">
-      <svg appIcon="sparkles" width="22" height="22"></svg>
-    </span>
-    <div class="hero-text">
+<div class="page">
+  <header class="page-header">
+    <div class="page-header__text">
       <h1 class="page-title">{{ 'OAUTH_CLIENTS.TITLE' | translate }}</h1>
       <p class="page-subtitle">{{ 'OAUTH_CLIENTS.DESCRIPTION' | translate }}</p>
     </div>
     @if (clients !== null) {
-      <span class="status-pill" [class.status-pill--on]="clients.length > 0" role="status">
-        <span class="status-dot" aria-hidden="true"></span>
-        {{
-          clients.length > 0
-            ? ('OAUTH_CLIENTS.STATUS_CONNECTED' | translate: { count: clients.length })
-            : ('OAUTH_CLIENTS.STATUS_NOT_CONNECTED' | translate)
-        }}
-      </span>
+      <div class="page-header__actions">
+        <span class="status-pill" [class.status-pill--on]="clients.length > 0" role="status">
+          <span class="status-dot" aria-hidden="true"></span>
+          {{
+            clients.length > 0
+              ? ('OAUTH_CLIENTS.STATUS_CONNECTED' | translate: { count: clients.length })
+              : ('OAUTH_CLIENTS.STATUS_NOT_CONNECTED' | translate)
+          }}
+        </span>
+      </div>
     }
   </header>
 

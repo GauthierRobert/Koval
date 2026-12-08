@@ -2,47 +2,19 @@
   display: block;
 }
 
-/* ── Toolbar: the period is the title, controls on the right ─── */
+/* ── Toolbar: the global .page-header; the period is the page title ─── */
 .toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-md);
-  flex-wrap: wrap;
-}
-
-.period {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-sm);
-  min-width: 0;
+  /* Inside the component host, so the .page > .page-header reset does not reach it. */
+  margin: 0;
 }
 
 .period-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--text-2xl);
-  font-weight: 700;
-  letter-spacing: var(--tracking-tight);
-  line-height: 1.2;
   white-space: nowrap;
 }
 
 .period-year {
   color: var(--text-dim);
-  font-weight: 500;
-}
-
-.period-sub {
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-  white-space: nowrap;
-}
-
-.controls {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
+  font-weight: var(--weight-medium);
 }
 
 .stepper {
@@ -51,37 +23,15 @@
   gap: 2px;
 }
 
+/* Buttons are the global .btn-ghost-neutral / .btn-icon; only their size is set here. */
 .ctrl {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
   height: 34px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: var(--overlay-5);
-  color: var(--text-color);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    background var(--transition-fast),
-    color var(--transition-fast);
-}
-
-.ctrl:hover {
-  background: var(--overlay-10);
+  padding: 0 var(--space-md);
 }
 
 .ctrl--icon {
   width: 34px;
   padding: 0;
-  background: transparent;
-}
-
-.ctrl--icon:hover {
-  background: var(--overlay-8);
 }
 
 .ctrl svg {
@@ -100,43 +50,16 @@
 .filter-count {
   min-width: 18px;
   height: 18px;
-  padding: 0 5px;
+  padding: 0 var(--space-xs);
   border-radius: var(--radius-pill);
   background: var(--accent-color);
-  color: var(--on-accent-color, #000);
-  font-size: 11px;
+  color: var(--on-primary-color);
+  font-size: var(--text-sm);
   line-height: 18px;
   text-align: center;
 }
 
-/* Segmented control: neutral track, raised active segment. */
-.segmented {
-  display: inline-flex;
-  gap: 2px;
-  padding: 3px;
-  border-radius: var(--radius-md);
-  background: var(--overlay-5);
-}
-
-.seg {
-  height: 28px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: calc(var(--radius-md) - 3px);
-  background: transparent;
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    background var(--transition-fast),
-    color var(--transition-fast);
-}
-
-.seg:hover {
-  color: var(--text-color);
-}
-
+/* Week / month: the global .ui-seg; the active segment is marked by .active (aria-checked). */
 .seg.active {
   background: var(--surface-color);
   color: var(--text-color);
@@ -148,14 +71,6 @@
 }
 
 @media (max-width: 768px) {
-  .toolbar {
-    gap: var(--space-sm);
-  }
-
-  .period-title {
-    font-size: var(--text-xl);
-  }
-
   .controls {
     width: 100%;
   }
@@ -177,8 +92,8 @@
 
   .filter-count {
     position: absolute;
-    top: -5px;
-    right: -5px;
+    top: calc(-1 * var(--space-xs));
+    right: calc(-1 * var(--space-xs));
   }
 }
 

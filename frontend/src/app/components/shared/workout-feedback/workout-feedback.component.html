@@ -1,7 +1,7 @@
 @let current = feedback();
 @if (editable && (editing() || !current)) {
   <section class="wf" [attr.aria-label]="'WORKOUT_FEEDBACK.TITLE' | translate">
-    <div class="wf-title">{{ 'WORKOUT_FEEDBACK.TITLE' | translate }}</div>
+    <div class="wf-title section-label">{{ 'WORKOUT_FEEDBACK.TITLE' | translate }}</div>
 
     <div class="wf-field">
       <span class="wf-label" id="wf-feeling-label">{{
@@ -75,7 +75,7 @@
 } @else if (current) {
   <section class="wf wf--read" data-testid="feedback-summary">
     <div class="wf-head">
-      <div class="wf-title">{{ 'WORKOUT_FEEDBACK.TITLE_READ' | translate }}</div>
+      <div class="wf-title section-label">{{ 'WORKOUT_FEEDBACK.TITLE_READ' | translate }}</div>
       @if (editable) {
         <button type="button" class="btn-ghost-neutral small" (click)="startEditing()">
           {{ 'WORKOUT_FEEDBACK.BTN_EDIT' | translate }}

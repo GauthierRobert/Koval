@@ -28,8 +28,10 @@
     }
   </ul>
 } @else if (rows().length) {
-  <section class="totals" [attr.aria-label]="'CALENDAR.SPORT_TOTALS_LABEL' | translate">
-    <h2 class="section-label">{{ 'CALENDAR.SPORT_TOTALS_TITLE' | translate }}</h2>
+  <section class="ui-panel totals" [attr.aria-label]="'CALENDAR.SPORT_TOTALS_LABEL' | translate">
+    <header class="ui-panel__head">
+      <h2 class="section-label">{{ 'CALENDAR.SPORT_TOTALS_TITLE' | translate }}</h2>
+    </header>
     <div class="totals-grid">
       @for (r of rows(); track r.sport) {
         <article class="sport-card" [style.--sport]="r.color">

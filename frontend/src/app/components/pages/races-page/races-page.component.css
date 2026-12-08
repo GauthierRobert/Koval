@@ -2,14 +2,8 @@
   display: block;
 }
 
-.races {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-md);
-  max-width: none;
-  margin: 0 auto;
-  padding: var(--page-padding);
-}
+/* Page frame and header come from the global .page / .page-header: .page scrolls, so the map
+   and the detail panel stick inside it. */
 
 /* ── Map: stays at the top while the race list scrolls (desktop) ── */
 @media (min-width: 1024px) and (min-height: 700px) {
@@ -39,27 +33,11 @@
   }
 }
 
-/* ── Header ── */
-.races__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-md);
-}
-
-.races__head-text {
-  min-width: 0;
-}
-
-.races__head .page-subtitle {
-  margin: var(--space-xs) 0 0;
-}
-
 /* ── Layout ── */
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-  gap: var(--space-lg);
+  gap: var(--panel-gap);
   align-items: start;
 }
 
@@ -68,10 +46,13 @@
   top: var(--space-md);
   max-height: calc(var(--app-content-height) - var(--space-xl));
   overflow-y: auto;
-  padding: var(--space-lg);
-  border: 1px solid transparent;
-  border-radius: var(--radius-xl);
-  background: var(--glass-bg);
+  padding: var(--card-padding);
+  border: var(--card-border);
+  border-radius: var(--card-radius);
+  background: var(--card-bg);
+  backdrop-filter: var(--card-backdrop-filter);
+  -webkit-backdrop-filter: var(--card-backdrop-filter);
+  box-shadow: var(--shadow-glass);
 }
 
 .panel__empty {
@@ -84,11 +65,5 @@
 @media (max-width: 1023px) {
   .layout {
     grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (max-width: 768px) {
-  .races {
-    gap: var(--space-sm);
   }
 }

@@ -21,7 +21,7 @@
 
 .value {
   font-size: 1.35rem;
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--text-color);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -31,7 +31,7 @@
 
 .hero .value {
   font-size: 2rem;
-  font-weight: 800;
+  font-weight: var(--weight-extrabold);
   line-height: 1.1;
   color: var(--hero-color);
 }
@@ -49,7 +49,7 @@
   display: flex;
   gap: 2px;
   height: 10px;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   overflow: hidden;
 }
 
@@ -74,13 +74,13 @@
   width: 9px;
   height: 9px;
   border-radius: 3px;
-  margin-right: 6px;
+  margin-right: var(--space-xs);
 }
 
 .amount {
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
-  margin-left: 4px;
+  margin-left: var(--space-xs);
 }
 
 /* ── Compact: a header card ── */
@@ -103,7 +103,7 @@
 }
 
 :host(.compact) .legend {
-  margin-top: 6px;
+  margin-top: var(--space-sm);
   font-size: var(--text-xs);
 }
 

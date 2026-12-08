@@ -7,7 +7,7 @@
   <div class="identity">
     <app-coach-avatar size="lg" [name]="name" [picture]="athlete.profilePicture" />
     <div class="identity-text">
-      <h1 class="name">{{ name }}</h1>
+      <h1 class="page-title name">{{ name }}</h1>
       <div class="meta">
         @if (athlete.alias && athlete.alias !== athlete.displayName) {
           <span class="alias">&#64;{{ athlete.alias }}</span>

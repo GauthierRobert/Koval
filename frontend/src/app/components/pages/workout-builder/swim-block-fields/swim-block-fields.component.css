@@ -8,8 +8,8 @@
 
 .field-label {
   display: block;
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
   color: var(--text-dim);
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -24,7 +24,7 @@
 
 .chip {
   min-height: var(--touch-target-min, 32px);
-  padding: 0 10px;
+  padding: 0 var(--space-sm);
   border-radius: var(--radius-sm);
   border: 1px solid transparent;
   background: var(--overlay-5);
@@ -44,7 +44,7 @@
   background: var(--accent-subtle);
   border-color: var(--accent-border);
   color: var(--accent-text);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .chip:focus-visible {
@@ -60,12 +60,12 @@
 
 .sendoff-row input {
   width: 4rem;
-  padding: 6px 8px;
+  padding: var(--space-xs) var(--space-sm);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-sm);
   background: var(--overlay-5);
   color: var(--text-color);
-  font-size: 12px;
+  font-size: var(--text-base);
   text-align: center;
 }
 
@@ -75,7 +75,7 @@
 }
 
 .sendoff-sep {
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--text-muted);
 }
 

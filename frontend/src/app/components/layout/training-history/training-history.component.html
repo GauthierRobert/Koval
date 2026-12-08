@@ -7,7 +7,7 @@
 
 <div class="panel">
   <header class="panel-hd">
-    <h1 class="panel-title">
+    <h1 class="ui-head__title panel-title">
       {{ 'WORKOUT_SELECTION.PANEL_TITLE' | translate }}
       <span class="panel-count">{{ count }}{{ hasMore ? '+' : '' }}</span>
     </h1>
@@ -81,13 +81,13 @@
 
   <!-- Sport: an equal-width segmented control, always fits the panel width. -->
   <div
-    class="sport-seg"
+    class="ui-seg sport-seg"
     role="group"
     [attr.aria-label]="'WORKOUT_SELECTION.FILTER_SPORT' | translate"
   >
     <button
       type="button"
-      class="seg-btn"
+      class="ui-seg__btn seg-btn"
       [class.active]="!activeSport"
       [attr.aria-pressed]="!activeSport"
       (click)="onSportSelect(null)"
@@ -97,7 +97,7 @@
     @for (opt of sportOptions; track opt.value) {
       <button
         type="button"
-        class="seg-btn"
+        class="ui-seg__btn seg-btn"
         [class.active]="activeSport === opt.value"
         [attr.aria-pressed]="activeSport === opt.value"
         [title]="'SPORT.' + opt.value | translate"

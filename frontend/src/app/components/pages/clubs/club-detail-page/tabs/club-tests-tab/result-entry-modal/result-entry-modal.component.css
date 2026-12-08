@@ -15,7 +15,7 @@ textarea {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-md);
-  padding: 12px var(--space-md);
+  padding: var(--space-md) var(--space-md);
 }
 
 .effort__label {
@@ -45,7 +45,7 @@ textarea {
 .unit-input {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-sm);
 }
 
 .unit-input input {

@@ -64,7 +64,9 @@
       <!-- ═══ Sport mix ═══ -->
       @if (vm.sports.length > 0) {
         <section class="panel">
-          <h3 class="panel__title">{{ 'CLUB_STATS.SECTION_SPORT_DISTRIBUTION' | translate }}</h3>
+          <h3 class="section-label panel__title">
+            {{ 'CLUB_STATS.SECTION_SPORT_DISTRIBUTION' | translate }}
+          </h3>
           <div
             class="mix-bar"
             role="img"
@@ -112,7 +114,9 @@
             @for (chart of vm.trends; track chart.key) {
               <figure class="panel trend">
                 <figcaption class="trend__head">
-                  <span class="panel__title">{{ trendLabels[chart.key] | translate }}</span>
+                  <span class="section-label panel__title">{{
+                    trendLabels[chart.key] | translate
+                  }}</span>
                   @if (chart.delta !== null) {
                     <span
                       class="trend__delta"

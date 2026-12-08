@@ -294,7 +294,7 @@ paths:
   /api/races/browse:
     get:
       operationId: browseRaces
-      summary: Browse races by sport and country with pagination
+      summary: Browse upcoming races (scheduledDate today or later) by sport and country, next first, with pagination
       parameters:
         - name: sport
           in: query

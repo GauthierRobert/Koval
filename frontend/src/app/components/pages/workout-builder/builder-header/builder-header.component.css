@@ -3,7 +3,7 @@
   flex-direction: column;
   /* The global .header centres its children; this header is a left-aligned column. */
   align-items: stretch;
-  gap: var(--space-sm);
+  gap: var(--space-md);
 }
 
 .top {
@@ -23,19 +23,16 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-sm);
 }
 
+/* Typography from .page-title: the workout name is the page title. */
 .title-input {
   width: 100%;
-  padding: 2px 0 4px;
+  padding: 2px 0 var(--space-xs);
   border: none;
   border-bottom: 1px solid var(--glass-border);
   background: transparent;
-  color: var(--text-color);
-  font-family: var(--font-display);
-  font-size: var(--text-2xl);
-  font-weight: var(--weight-semibold);
 }
 
 .title-input:focus {
@@ -50,7 +47,7 @@
 .sports .ui-seg__btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-xs);
   min-height: 36px;
 }
 
@@ -69,7 +66,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-sm) var(--space-md);
-  padding-left: 50px;
+  /* Lines up with the title, after the back button (34px) and the row gap. */
+  padding-left: calc(34px + var(--space-md));
   font-size: var(--text-sm);
 }
 
@@ -82,7 +80,7 @@
 
 .type select {
   min-height: 34px;
-  padding: 0 8px;
+  padding: 0 var(--space-sm);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-sm);
   background: var(--overlay-5);
@@ -105,8 +103,8 @@
 
 .description {
   max-width: 720px;
-  margin-left: 50px;
-  padding: 10px 12px;
+  margin-left: calc(34px + var(--space-md));
+  padding: var(--space-sm) var(--space-md);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   background: var(--overlay-5);
@@ -120,10 +118,6 @@
   .description {
     padding-left: 0;
     margin-left: 0;
-  }
-
-  .title-input {
-    font-size: var(--text-xl);
   }
 
   .sports {

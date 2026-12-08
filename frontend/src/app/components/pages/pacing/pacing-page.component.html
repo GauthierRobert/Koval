@@ -10,12 +10,14 @@
 @let savedId = savedId$ | async;
 @let busyId = busyId$ | async;
 
-<div class="pacing-page" [class.results-active]="!!plan">
+<div class="page pacing-page" [class.results-active]="!!plan">
   @if (!plan) {
     <div class="pacing-form">
-      <header class="form-header">
-        <h1 class="page-title">{{ 'PACING.PAGE_TITLE' | translate }}</h1>
-        <p class="page-subtitle">{{ 'PACING.PAGE_SUBTITLE' | translate }}</p>
+      <header class="page-header">
+        <div class="page-header__text">
+          <h1 class="page-title">{{ 'PACING.PAGE_TITLE' | translate }}</h1>
+          <p class="page-subtitle">{{ 'PACING.PAGE_SUBTITLE' | translate }}</p>
+        </div>
       </header>
 
       @if (savedPlans?.length) {
@@ -28,15 +30,17 @@
       }
 
       @if (raceLoading) {
-        <div class="race-card glass" aria-busy="true">
+        <div class="race-card ui-panel" aria-busy="true">
           <div class="skeleton-stack skeleton-stack--tight race-skeleton" aria-hidden="true">
             <span class="skeleton skeleton-cell--sm race-skeleton__eyebrow"></span>
             <span class="skeleton skeleton-cell race-skeleton__title"></span>
           </div>
         </div>
       } @else if (linkedRace) {
-        <div class="race-card glass">
-          <span class="race-eyebrow">{{ 'PACING.RACE_BANNER_LABEL' | translate }}</span>
+        <div class="race-card ui-panel">
+          <span class="section-label race-eyebrow">{{
+            'PACING.RACE_BANNER_LABEL' | translate
+          }}</span>
           <strong class="race-title">{{ linkedRace.title }}</strong>
           @if (linkedRace.location) {
             <span class="race-meta">{{ linkedRace.location }}</span>
@@ -45,16 +49,16 @@
       }
 
       <!-- 1 · Race type -->
-      <section class="form-section glass" aria-labelledby="pacing-step-race">
-        <div class="section-head">
+      <section class="form-section ui-panel" aria-labelledby="pacing-step-race">
+        <header class="ui-panel__head section-head">
           <span class="step" aria-hidden="true">1</span>
           <div class="section-text">
-            <h2 class="section-title" id="pacing-step-race">
+            <h2 class="ui-head__title section-title" id="pacing-step-race">
               {{ 'PACING.STEP_RACE' | translate }}
             </h2>
-            <p class="section-sub">{{ 'PACING.STEP_RACE_SUB' | translate }}</p>
+            <p class="ui-head__sub section-sub">{{ 'PACING.STEP_RACE_SUB' | translate }}</p>
           </div>
-        </div>
+        </header>
         <app-discipline-selector
           [discipline]="discipline"
           [bikeType]="profile.bikeType || 'ROAD_AERO'"
@@ -66,21 +70,21 @@
 
       <!-- 2 · Course -->
       @if (showCourse) {
-        <section class="form-section glass" aria-labelledby="pacing-step-course">
-          <div class="section-head">
+        <section class="form-section ui-panel" aria-labelledby="pacing-step-course">
+          <header class="ui-panel__head section-head">
             <span class="step" aria-hidden="true">2</span>
             <div class="section-text">
-              <h2 class="section-title" id="pacing-step-course">
+              <h2 class="ui-head__title section-title" id="pacing-step-course">
                 {{ 'PACING.STEP_COURSE' | translate }}
               </h2>
-              <p class="section-sub">
+              <p class="ui-head__sub section-sub">
                 {{
                   (linkedRace ? 'PACING.STEP_COURSE_RACE_SUB' : 'PACING.STEP_COURSE_SUB')
                     | translate
                 }}
               </p>
             </div>
-          </div>
+          </header>
 
           @if (raceLoading) {
             <div class="skeleton skeleton-block--md course-skeleton" aria-hidden="true"></div>
@@ -89,23 +93,33 @@
               @if (needsBike(discipline)) {
                 <li [class.is-missing]="!linkedRace.hasBikeGpx">
                   <span>{{ 'PACING.GPX_INDICATOR_BIKE' | translate }}</span>
-                  <span class="ui-tag">{{
-                    (linkedRace.hasBikeGpx
-                      ? 'PACING.RACE_COURSE_AVAILABLE'
-                      : 'PACING.RACE_COURSE_MISSING'
-                    ) | translate
-                  }}</span>
+                  <span
+                    class="ui-tag"
+                    [class.ui-tag--success]="linkedRace.hasBikeGpx"
+                    [class.ui-tag--danger]="!linkedRace.hasBikeGpx"
+                    >{{
+                      (linkedRace.hasBikeGpx
+                        ? 'PACING.RACE_COURSE_AVAILABLE'
+                        : 'PACING.RACE_COURSE_MISSING'
+                      ) | translate
+                    }}</span
+                  >
                 </li>
               }
               @if (needsRun(discipline)) {
                 <li [class.is-missing]="!linkedRace.hasRunGpx">
                   <span>{{ 'PACING.GPX_INDICATOR_RUN' | translate }}</span>
-                  <span class="ui-tag">{{
-                    (linkedRace.hasRunGpx
-                      ? 'PACING.RACE_COURSE_AVAILABLE'
-                      : 'PACING.RACE_COURSE_MISSING'
-                    ) | translate
-                  }}</span>
+                  <span
+                    class="ui-tag"
+                    [class.ui-tag--success]="linkedRace.hasRunGpx"
+                    [class.ui-tag--danger]="!linkedRace.hasRunGpx"
+                    >{{
+                      (linkedRace.hasRunGpx
+                        ? 'PACING.RACE_COURSE_AVAILABLE'
+                        : 'PACING.RACE_COURSE_MISSING'
+                      ) | translate
+                    }}</span
+                  >
                 </li>
               }
             </ul>
@@ -137,16 +151,16 @@
       }
 
       <!-- 3 · Athlete -->
-      <section class="form-section glass" aria-labelledby="pacing-step-athlete">
-        <div class="section-head">
+      <section class="form-section ui-panel" aria-labelledby="pacing-step-athlete">
+        <header class="ui-panel__head section-head">
           <span class="step" aria-hidden="true">{{ showCourse ? 3 : 2 }}</span>
           <div class="section-text">
-            <h2 class="section-title" id="pacing-step-athlete">
+            <h2 class="ui-head__title section-title" id="pacing-step-athlete">
               {{ 'PACING.STEP_ATHLETE' | translate }}
             </h2>
-            <p class="section-sub">{{ 'PACING.STEP_ATHLETE_SUB' | translate }}</p>
+            <p class="ui-head__sub section-sub">{{ 'PACING.STEP_ATHLETE_SUB' | translate }}</p>
           </div>
-        </div>
+        </header>
         <app-pacing-athlete-fields
           [profile]="profile"
           [discipline]="discipline"
@@ -155,16 +169,16 @@
       </section>
 
       <!-- 4 · Strategy -->
-      <section class="form-section glass" aria-labelledby="pacing-step-strategy">
-        <div class="section-head">
+      <section class="form-section ui-panel" aria-labelledby="pacing-step-strategy">
+        <header class="ui-panel__head section-head">
           <span class="step" aria-hidden="true">{{ showCourse ? 4 : 3 }}</span>
           <div class="section-text">
-            <h2 class="section-title" id="pacing-step-strategy">
+            <h2 class="ui-head__title section-title" id="pacing-step-strategy">
               {{ 'PACING.STEP_STRATEGY' | translate }}
             </h2>
-            <p class="section-sub">{{ 'PACING.STEP_STRATEGY_SUB' | translate }}</p>
+            <p class="ui-head__sub section-sub">{{ 'PACING.STEP_STRATEGY_SUB' | translate }}</p>
           </div>
-        </div>
+        </header>
         <app-pacing-strategy-fields
           [context]="context"
           [profile]="profile"

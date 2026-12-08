@@ -80,7 +80,7 @@ import { IconComponent } from '../../../../../../shared/icon/icon.component';
     .athletes {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: var(--space-sm);
     }
     .athletes-label {
       font-size: var(--text-sm);

@@ -13,10 +13,12 @@
   max-width: 560px;
   display: flex;
   gap: var(--space-md);
-  padding: var(--space-md);
-  border-radius: var(--radius-lg);
-  background: var(--surface-elevated);
-  border: 1px solid var(--glass-border);
+  padding: var(--card-padding);
+  border-radius: var(--card-radius);
+  background: var(--card-bg);
+  backdrop-filter: var(--card-backdrop-filter);
+  -webkit-backdrop-filter: var(--card-backdrop-filter);
+  box-shadow: var(--shadow-glass);
 }
 
 .goal[data-priority='A'] {
@@ -39,16 +41,16 @@
   align-items: center;
   justify-content: center;
   gap: 2px;
-  padding: var(--space-sm) 4px;
+  padding: var(--space-sm) var(--space-xs);
   border-radius: var(--radius-md);
   background: color-mix(in oklch, var(--goal-color) 10%, transparent);
   text-align: center;
 }
 
 .countdown-value {
-  font-family: var(--font-display);
+  font-family: var(--font-mono);
   font-size: var(--text-3xl);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-medium);
   line-height: 1;
   color: var(--text-color);
   font-variant-numeric: tabular-nums;
@@ -70,7 +72,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-xs);
 }
 
 .goal-top {
@@ -122,8 +124,7 @@
   .goal {
     flex-basis: 100%;
     max-width: none;
-    padding: 12px;
-    gap: 12px;
+    gap: var(--space-sm);
   }
 
   .countdown {

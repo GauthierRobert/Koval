@@ -1,5 +1,5 @@
 @let list = rows();
-<section class="card" aria-labelledby="apps-title">
+<section class="ui-panel" aria-labelledby="apps-title">
   <div class="section-head">
     <h2 id="apps-title" class="section-label">{{ 'OAUTH_CLIENTS.SECTION_CLIENTS' | translate }}</h2>
     @if (list && list.length > 0) {
@@ -46,7 +46,7 @@
           </div>
           <button
             type="button"
-            class="btn-ghost-danger btn-sm revoke-btn"
+            class="btn-ghost-danger small revoke-btn"
             [disabled]="revokingId() === row.client.id"
             [attr.aria-label]="
               ('OAUTH_CLIENTS.BTN_REVOKE' | translate) + ' ' + row.client.clientName

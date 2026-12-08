@@ -67,7 +67,7 @@
 }
 
 .value-unit {
-  font-size: var(--text-lg, 1.125rem);
+  font-size: var(--text-lg);
   font-weight: 700;
   color: var(--text-muted);
   margin-left: var(--space-xs);

@@ -38,7 +38,7 @@
   grid-template-columns: 84px minmax(0, 1fr) minmax(150px, auto) minmax(156px, auto);
   align-items: center;
   gap: var(--space-md);
-  padding: 14px var(--space-md) 14px 20px;
+  padding: var(--space-md);
   cursor: pointer;
 }
 
@@ -73,7 +73,7 @@
 .sc-main {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-xs);
   min-width: 0;
 }
 
@@ -121,7 +121,7 @@
 
 .sc-meta > .sc-meta__clip::before {
   display: inline;
-  margin-right: 6px;
+  margin-right: var(--space-xs);
 }
 
 .sc-sport {
@@ -131,16 +131,16 @@
 .sc-linked-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--space-xs);
   margin-top: 2px;
 }
 
 .sc-linked {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-xs);
   max-width: 100%;
-  padding: 3px 10px 3px 8px;
+  padding: 2px var(--space-sm);
   background: var(--overlay-5);
   border: none;
   border-radius: var(--radius-sm);
@@ -180,13 +180,13 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 12px;
+  gap: var(--space-sm);
 }
 
 .sc-count {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-xs);
   color: var(--text-dim);
 }
 
@@ -199,10 +199,10 @@
   place-items: center;
   width: 22px;
   height: 22px;
-  border-radius: 50%;
+  border-radius: var(--radius-circle);
   background: var(--overlay-10);
   box-shadow: 0 0 0 2px var(--bg-color);
-  font-size: 10px;
+  font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
   color: var(--text-color);
 }
@@ -263,7 +263,8 @@
 
 /* ── Expanded details ────────────────────────────────── */
 .sc-details {
-  padding: var(--space-md) var(--space-md) var(--space-md) 100px;
+  /* Lines the details up with the title column (time column + row gap). */
+  padding: var(--space-md) var(--space-md) var(--space-md) calc(84px + 2 * var(--space-md));
 }
 
 /* ── Responsive ──────────────────────────────────────── */
@@ -273,9 +274,9 @@
     grid-template-areas:
       'time main'
       'time foot';
-    row-gap: 10px;
-    padding: 12px 12px 12px 16px;
-    column-gap: 12px;
+    row-gap: var(--space-sm);
+    padding: var(--space-sm) var(--space-md);
+    column-gap: var(--space-sm);
   }
 
   .sc-time {
@@ -309,6 +310,6 @@
   }
 
   .sc-details {
-    padding: var(--space-md) 12px;
+    padding: var(--space-md);
   }
 }

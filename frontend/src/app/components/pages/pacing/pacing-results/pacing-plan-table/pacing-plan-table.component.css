@@ -1,15 +1,7 @@
 :host {
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
-}
-
-.plan-head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
-  justify-content: space-between;
-  align-items: center;
+  gap: var(--space-md);
 }
 
 .plan-title {
@@ -18,10 +10,8 @@
   gap: 2px;
 }
 
-h2 {
+.plan-title h2 {
   margin: 0;
-  font-size: var(--text-base);
-  font-weight: 700;
 }
 
 .plan-sub {
@@ -41,14 +31,14 @@ th {
   padding: var(--space-sm);
   text-align: left;
   font-size: var(--text-xs);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text-dim);
 }
 
 td {
-  padding: 10px var(--space-sm);
+  padding: var(--space-sm);
   vertical-align: top;
 }
 
@@ -76,7 +66,7 @@ tbody tr.highlighted {
 .section-cell {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-sm);
 }
 
 .kind {
@@ -109,8 +99,8 @@ tbody tr.highlighted {
 .feed-line {
   display: flex;
   align-items: baseline;
-  gap: 6px;
-  margin-top: 6px;
+  gap: var(--space-xs);
+  margin-top: var(--space-xs);
   font-size: var(--text-sm);
   color: var(--text-muted);
 }
@@ -143,16 +133,8 @@ tbody tr.highlighted {
   .section-cell {
     flex-direction: column;
     align-items: flex-start;
-    gap: 4px;
+    gap: var(--space-xs);
   }
-}
-
-.segmented {
-  display: flex;
-  padding: 3px;
-  border-radius: var(--radius-md);
-  background: var(--overlay-5);
-  border: 1px solid transparent;
 }
 
 .wind-line {

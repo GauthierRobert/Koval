@@ -1,36 +1,33 @@
-<div class="plans-page">
-  <div class="page-header">
-    <div class="header-left">
-      <span class="eyebrow">{{ 'PLANS.EYEBROW' | translate }}</span>
-      <h1>{{ 'PLANS.PAGE_TITLE' | translate }}</h1>
-      <p class="subtitle">{{ 'PLANS.PAGE_SUBTITLE' | translate }}</p>
+<div class="page plans-page">
+  <header class="page-header">
+    <div class="page-header__text">
+      <span class="section-label">{{ 'PLANS.EYEBROW' | translate }}</span>
+      <h1 class="page-title">{{ 'PLANS.PAGE_TITLE' | translate }}</h1>
+      <p class="page-subtitle">{{ 'PLANS.PAGE_SUBTITLE' | translate }}</p>
     </div>
     @if (!showCreateForm) {
-      <div class="header-actions">
+      <div class="page-header__actions">
         <button
           type="button"
-          class="btn-ghost-neutral"
-          data-testid="plan-from-text-btn"
-          (click)="showImportModal = true"
+          class="btn-primary"
+          data-testid="plan-create-btn"
+          (click)="showChooser = true"
         >
-          {{ 'PLANS.BTN_FROM_TEXT' | translate }}
-        </button>
-        <button class="btn-create" (click)="toggleCreateForm()">
-          <span class="plus">+</span>
+          <svg appIcon="plus" width="16" height="16" stroke-width="2.4" aria-hidden="true"></svg>
           {{ 'PLANS.BTN_NEW_PLAN' | translate }}
         </button>
       </div>
     }
-  </div>
+  </header>
 
   @if (showCreateForm) {
     <form
-      class="create-form glass"
+      class="create-form ui-panel"
       aria-labelledby="plan-create-heading"
       (ngSubmit)="createPlan()"
       (appCloseOnEscape)="showCreateForm = false"
     >
-      <h3 id="plan-create-heading">{{ 'PLANS.CREATE_TITLE' | translate }}</h3>
+      <h2 id="plan-create-heading" class="section-label">{{ 'PLANS.CREATE_TITLE' | translate }}</h2>
       <div class="form-row">
         <label for="plan-title">{{ 'PLANS.FIELD_TITLE' | translate }}</label>
         <input
@@ -92,7 +89,7 @@
             {{ 'PLANS.CREATE_HINT_TITLE' | translate }}
           </span>
         }
-        <button type="button" class="btn-secondary" (click)="showCreateForm = false">
+        <button type="button" class="btn-ghost-neutral" (click)="showCreateForm = false">
           {{ 'COMMON.CANCEL' | translate }}
         </button>
         <button
@@ -119,7 +116,7 @@
             ></div>
           }
         } @else {
-          <div class="empty-state glass">
+          <div class="empty-state plans-empty glass">
             <div class="empty-icon">
               <svg
                 appIcon="clipboard"
@@ -131,8 +128,14 @@
             </div>
             <h3>{{ 'PLANS.EMPTY_TITLE' | translate }}</h3>
             <p>{{ 'PLANS.EMPTY_MESSAGE' | translate }}</p>
-            <button class="empty-cta" (click)="toggleCreateForm()">
-              <span class="plus">+</span>
+            <button type="button" class="btn-ghost-neutral empty-cta" (click)="showChooser = true">
+              <svg
+                appIcon="plus"
+                width="16"
+                height="16"
+                stroke-width="2.4"
+                aria-hidden="true"
+              ></svg>
               {{ 'PLANS.BTN_NEW_PLAN' | translate }}
             </button>
           </div>
@@ -156,25 +159,27 @@
               </div>
               <h3 class="plan-title">{{ plan.title }}</h3>
             </div>
-            <span class="status-badge" [class]="'status-badge ' + statusClass(plan.status)">
+            <span [class]="'ui-tag status-badge ' + statusClass(plan.status)">
               {{ 'PLANS.STATUS_' + plan.status | translate }}
             </span>
           </div>
           @if (plan.description) {
             <p class="plan-description">{{ plan.description }}</p>
           }
-          <div class="plan-meta">
-            <span class="meta-pill">
+          <ul class="ui-meta plan-meta">
+            <li class="mono">
               <svg appIcon="calendar" stroke-width="2" aria-hidden="true"></svg>
               {{ plan.durationWeeks }}w
-            </span>
-            <span class="meta-pill">
+            </li>
+            <li>
               <svg appIcon="check" stroke-width="2" aria-hidden="true"></svg>
-              {{ workoutCount(plan) }} {{ 'PLANS.ANALYTICS_WORKOUTS' | translate }}
-            </span>
-          </div>
+              <span class="mono">{{ workoutCount(plan) }}</span>
+              {{ 'PLANS.ANALYTICS_WORKOUTS' | translate }}
+            </li>
+          </ul>
           <button
-            class="btn-delete"
+            type="button"
+            class="btn-icon btn-icon--sm btn-icon--danger btn-delete"
             (click)="confirmDelete($event, plan)"
             [title]="'COMMON.DELETE' | translate"
           >
@@ -208,11 +213,24 @@
   </app-modal-shell>
 }
 
-<!-- Plan written as text -->
+<!-- First question: with AI, manually or from text -->
+@if (showChooser) {
+  <app-plan-create-chooser (chosen)="onModeChosen($event)" (closed)="showChooser = false" />
+}
+
+<!-- Questionnaire, then one AI call -->
+@if (showAiWizard) {
+  <app-plan-ai-wizard (generated)="onPlanGenerated($event)" (closed)="showAiWizard = false" />
+}
+
+<!-- Plan written as text, or generated by the AI and reviewed here -->
 @if (showImportModal) {
   <app-notation-import-modal
     mode="plan"
-    (closed)="showImportModal = false"
+    [initialText]="generatedPlan?.text ?? ''"
+    [intro]="generatedPlan?.explanation ?? ''"
+    [goalId]="generatedPlan?.goalId ?? null"
+    (closed)="closeImport()"
     (planImported)="onPlanImported($event)"
   />
 }

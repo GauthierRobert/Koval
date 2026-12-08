@@ -16,6 +16,7 @@ public enum IntegrationProvider {
     POLAR,
     SUUNTO,
     COROS,
+    WAHOO,
     ZWIFT,
     NOLIO;
 

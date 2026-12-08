@@ -223,7 +223,7 @@ paths:
       summary: Disconnect a connected app
       description: >
         Uniform disconnect for every connected app. Providers with a revocation API are told
-        first (Garmin deregistration, COROS and Nolio deauthorize; best effort), then every stored
+        first (Garmin deregistration, COROS, Wahoo and Nolio deauthorize; best effort), then every stored
         token, provider id, sync state and auto-push switch for that provider is removed.
         Strava cannot be disconnected while it is the account's only sign-in method.
       parameters:
@@ -233,7 +233,7 @@ paths:
           description: Provider id, case-insensitive.
           schema:
             type: string
-            enum: [strava, garmin, polar, suunto, coros, zwift, nolio]
+            enum: [strava, garmin, polar, suunto, coros, wahoo, zwift, nolio]
       responses:
         "200":
           description: Updated user profile

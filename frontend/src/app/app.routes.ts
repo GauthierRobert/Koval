@@ -380,7 +380,7 @@ export const routes: Routes = [
         (m) => m.NolioCallbackComponent,
       ),
   },
-  // Garmin and COROS callbacks only link an account to the signed-in user (popup from the
+  // Garmin, COROS and Wahoo callbacks only link an account to the signed-in user (popup from the
   // connected-apps modal); the backend checks the signed state.
   {
     path: 'auth/garmin/callback',
@@ -394,6 +394,13 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./components/pages/auth/coros-callback.component').then(
         (m) => m.CorosCallbackComponent,
+      ),
+  },
+  {
+    path: 'auth/wahoo/callback',
+    loadComponent: () =>
+      import('./components/pages/auth/wahoo-callback.component').then(
+        (m) => m.WahooCallbackComponent,
       ),
   },
   {

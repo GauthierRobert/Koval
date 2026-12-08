@@ -1,7 +1,7 @@
 :host {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-md);
 }
 
 .form-section__title--inner {
@@ -11,7 +11,7 @@
 .rule {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-md);
 }
 
 .rule__top {
@@ -33,8 +33,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  margin-top: 6px;
+  gap: var(--space-sm);
+  margin-top: var(--space-sm);
 }
 
 .rule__vars-label {
@@ -45,9 +45,9 @@
 .var-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-sm);
   min-height: 32px;
-  padding: 3px 8px;
+  padding: 3px var(--space-sm);
   font: inherit;
   font-size: var(--text-sm);
   color: var(--text-color);
@@ -78,7 +78,7 @@
 .auto-apply {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   align-self: flex-start;
   min-height: 44px;
   font-size: var(--text-sm);

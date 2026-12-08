@@ -1,5 +1,6 @@
 package com.koval.trainingplannerbackend.plan.notation;
 
+import com.koval.trainingplannerbackend.goal.RaceGoalService;
 import com.koval.trainingplannerbackend.plan.PlanDay;
 import com.koval.trainingplannerbackend.plan.PlanWeek;
 import com.koval.trainingplannerbackend.plan.TrainingPlan;
@@ -32,12 +33,14 @@ public class PlanNotationService {
     private final TrainingNotationService notationService;
     private final TrainingService trainingService;
     private final TrainingPlanService planService;
+    private final RaceGoalService goalService;
 
     public PlanNotationService(TrainingNotationService notationService, TrainingService trainingService,
-                               TrainingPlanService planService) {
+                               TrainingPlanService planService, RaceGoalService goalService) {
         this.notationService = notationService;
         this.trainingService = trainingService;
         this.planService = planService;
+        this.goalService = goalService;
     }
 
     public PlanPreviewResponse preview(String text, String userId) {
@@ -62,6 +65,13 @@ public class PlanNotationService {
 
     /** Creates the plan's new workouts and the DRAFT plan; nothing is kept when any step fails. */
     public PlanImportResponse create(String text, List<String> groupIds, String userId) {
+        return create(text, groupIds, null, userId);
+    }
+
+    /** Same, with the plan linked to {@code goalId} (one of the caller's goals) when it is given. */
+    public PlanImportResponse create(String text, List<String> groupIds, String goalId, String userId) {
+        // Refused (403/404) before anything is created unless the goal is the caller's own.
+        String linkedGoal = goalId == null || goalId.isBlank() ? null : goalService.getGoal(goalId, userId).id();
         ParsedPlan plan = PlanNotationParser.parse(text, notationService.thresholdsFor(userId));
         List<NotationLineError> errors = new ArrayList<>(plan.errors());
         Map<String, Training> library = resolveLibrary(plan, userId, errors);
@@ -78,7 +88,9 @@ public class PlanNotationService {
         library.forEach((key, t) -> idByKey.put(key, t.getId()));
 
         try {
-            TrainingPlan saved = planService.createPlan(toPlan(plan, idByKey), userId);
+            TrainingPlan draft = toPlan(plan, idByKey);
+            draft.setGoalRaceId(linkedGoal);
+            TrainingPlan saved = planService.createPlan(draft, userId);
             int planned = saved.getWeeks().stream().flatMap(w -> w.getDays().stream())
                     .mapToInt(d -> d.getTrainingIds().size()).sum();
             return new PlanImportResponse(saved.getId(), saved.getTitle(), saved.getSportType().name(),

@@ -13,9 +13,9 @@
 
     <div class="metric-grid">
       @for (row of rows(); track row.key) {
-        <article class="metric-card glass">
+        <article class="metric-card ui-panel">
           <header class="metric-head">
-            <h3 class="metric-title">{{ row.labelKey | translate }}</h3>
+            <h3 class="section-label metric-title">{{ row.labelKey | translate }}</h3>
             @if (row.hintKey) {
               <p class="metric-hint">{{ row.hintKey | translate }}</p>
             }

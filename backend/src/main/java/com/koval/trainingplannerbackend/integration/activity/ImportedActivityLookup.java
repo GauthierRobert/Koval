@@ -62,6 +62,7 @@ public class ImportedActivityLookup {
             case POLAR -> "polarActivityId";
             case SUUNTO -> "suuntoActivityId";
             case COROS -> "corosActivityId";
+            case WAHOO -> "wahooActivityId";
         };
     }
 

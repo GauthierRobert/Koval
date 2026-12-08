@@ -58,38 +58,76 @@ Extras after a block: cadence `@90`, swim stroke `FR BK BR FLY IM KICK PULL DRIL
 `+paddles +buoy +fins +snorkel +band +kickboard`, send-off `/1:40`, name `"Threshold"`, note `{text}`.
 Brick: `T1` / `T2` transitions between legs, e.g. `60min Z2 - 2min T2 - 20min Z3`.
 
+## Make the plan varied
+
+The same session every week, with a rep or a minute added, bores the athlete and stops working. A
+classic such as `2x20min` sweet spot or `8x4min` VO2max may appear once in the plan, not week after
+week. So:
+
+- Give every week of a build block its own key sessions. `4x8min` → `5x8min` → `6x8min` is not
+  variety: change the format, not only the count.
+- Rotate the formats that train the same system. Threshold: long intervals, over-unders, cruise
+  intervals with short rests, tempo with surges, progressive blocks, a long block broken by bursts.
+  VO2max: 30/30s or 40/20s sets, pyramids, 3–5 min intervals, hill repeats, short-short microbursts.
+  Endurance: a steady ride or run with a tempo insert, cadence drills, a fast finish, sprints or strides
+  at the end. Swimming: change set shapes (descending, broken, pull/kick/drill mixes), not only the
+  number of repeats.
+- Progress the stimulus: time at intensity, density (shorter recoveries), longer efforts, a harder
+  finish, a race-specific simulation near the end of the plan.
+- Copies and ranges (`W2-W3 = W1`) are for easy weeks and simple days, never to repeat a whole build
+  block. Use `@alias` for the sessions that genuinely recur (recovery spin, easy run, long ride) and new
+  sessions for the key days.
+- Give each session a title that tells it apart (`Over-unders 4x(2/1)`, `VO2 30/30 x3`), never
+  `Intervals 3`.
+
 ## Example
 
 ```koval-plan
 PLAN 8-week FTP build | BIKE | start 2027-01-04
-DESC Two 3-week build blocks, each followed by a recovery week
+DESC Two 3-week build blocks, each followed by a recovery week; the key sessions change every week
 
-@ss = Sweet spot 2x20 | SWEET_SPOT | 10min W - 2x(20min 90%) r5min - 10min C
-@ss3 = Sweet spot 3x15 | SWEET_SPOT | 10min W - 3x(15min 92%) r5min - 10min C
-@vo2 = VO2 5x3 | VO2MAX | 15min W - 5x(3min 115%) r3min - 10min C
 @z2 = Endurance | ENDURANCE | 2h Z2
 @rec = Recovery spin | RECOVERY | 45min Z1
 
-W1 Base 1 | tss 380
-  TUE @ss
-  THU @vo2
+W1 Build 1 | tss 380
+  TUE BIKE | Sweet spot 2x20 | SWEET_SPOT | 10min W - 2x(20min 90%) r5min - 10min C
+  THU BIKE | VO2 30/30 x3 | VO2MAX | 15min W - 3x(10x(30s 120% - 30s 50%)) r5min - 10min C
   SAT @z2 ; RUN | Brick run | 20min Z2
   SUN @rec
-W2-W3 Build = W1
+W2 Build 2 | tss 400
+  TUE BIKE | Over-unders 4x(2/1) | THRESHOLD | 15min W - 4x(3x(2min 95% - 1min 105%)) r4min - 10min C
+  THU BIKE | VO2 pyramid | VO2MAX | 15min W - 2min 115% - 2min 50% - 3min 112% - 3min 50% - 4min 110% - 3min 50% - 3min 112% - 2min 50% - 2min 115% - 10min C
+  SAT BIKE | Endurance with tempo | ENDURANCE | 45min Z2 - 2x(20min 82%) r10min 65% - 30min Z2
+  SUN @rec
+W3 Build 3 | tss 420
+  TUE BIKE | Tempo with surges | MIXED | 15min W - 3x(12min 85% - 3x(20s 130% - 40s 85%)) r4min 55% - 10min C
+  THU BIKE | VO2 5x3 | VO2MAX | 15min W - 5x(3min 115%) r3min - 10min C
+  SAT @z2 ; note: last 20 minutes at 85%
+  SUN @rec
 W4 Recovery | tss 220
   TUE @rec
   SAT 90min Z2
-W5 Build 2 | tss 420
-  TUE @ss3
-  THU @vo2
+W5 Build 4 | tss 430
+  TUE BIKE | Threshold 3x12 | THRESHOLD | 15min W - 3x(12min 100%) r4min - 10min C
+  THU BIKE | VO2 40/20 x3 | VO2MAX | 15min W - 3x(8x(40s 120% - 20s 50%)) r5min - 10min C
   SAT @z2
-  SUN @rec ; note: optional
-W6-W7 = W5
+  SUN @rec
+W6 Build 5 | tss 440
+  TUE BIKE | Long sweet spot 60 | SWEET_SPOT | 15min W - 60min 88% - 10min C
+  THU BIKE | Hill repeats 6x4 | VO2MAX | 15min W - 6x(4min 112% @70) r4min - 10min C
+  SAT BIKE | Long ride fast finish | ENDURANCE | 150min Z2 - 20min 88%
+  SUN @rec
+W7 Build 6 | tss 450
+  TUE BIKE | Over-unders 3x(4/2) | THRESHOLD | 15min W - 3x(2x(4min 97% - 2min 108%)) r5min - 10min C
+  THU BIKE | Sprints and threshold | MIXED | 15min W - 6x(15s 200%) r3min - 2x(15min 100%) r5min - 10min C
+  SAT @z2
+  SUN @rec
 W8 Test week
   TUE @rec
   SAT BIKE | FTP test | TEST | 20min W - 5min 110% - 10min Z1 - 20min 100% "All out" - 10min C
 ```
 
 Rules: the header comes first; define each `@alias` before the weeks; never put `|` inside a title;
-write TYPE in capitals; check every repeat's parentheses are closed; a copy `= W<n>` must point to a
+write TYPE in capitals; check every repeat's parentheses are closed; the rest after a repeat
+takes a % or `P`, never a zone (`r10min 65%`, not `r10min Z2`); a copy `= W<n>` must point to a
 week written above it.

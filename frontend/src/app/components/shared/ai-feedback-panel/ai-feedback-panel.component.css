@@ -1,30 +1,15 @@
 .feedback-panel {
-  padding: 18px 20px;
-  margin-top: 16px;
-}
-
-.feedback-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 12px;
-}
-
-.feedback-title {
-  font-size: 0.95rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  opacity: 0.9;
+  margin-top: var(--space-md);
 }
 
 .feedback-empty {
-  padding: 8px 0;
-  opacity: 0.6;
-  font-size: 0.85rem;
+  padding: var(--space-sm) 0;
+  color: var(--text-muted);
+  font-size: var(--text-base);
 }
 
 .feedback-empty.error {
-  color: var(--danger-color, #ff7575);
+  color: var(--danger-color);
 }
 
 .feedback-list {
@@ -33,68 +18,62 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-sm);
 }
 
 .feedback-card {
-  background: rgba(255, 255, 255, 0.04);
-  border-radius: 10px;
-  padding: 14px 16px;
-  border: 1px solid transparent;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  background: var(--overlay-5);
+  border-radius: var(--radius-md);
+  padding: var(--space-md);
 }
 
 .card-header {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 8px;
-  font-size: 0.78rem;
+  gap: var(--space-sm);
+  font-size: var(--text-sm);
 }
 
 .card-kind {
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  font-weight: 600;
-  opacity: 0.7;
+  letter-spacing: var(--tracking-wider);
+  font-weight: var(--weight-semibold);
+  color: var(--text-muted);
 }
 
 .card-time {
   margin-left: auto;
-  opacity: 0.5;
+  color: var(--text-dim);
 }
 
 .ai-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 0.7rem;
-  font-weight: 600;
-  background: rgba(105, 145, 255, 0.16);
-  color: #9fb8ff;
-  border: 1px solid rgba(105, 145, 255, 0.32);
+  background: var(--ai-subtle-strong);
+  color: var(--ai-color-strong);
 }
 
 .card-summary {
-  margin: 0 0 6px 0;
-  font-size: 0.95rem;
-  font-weight: 600;
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  color: var(--text-color);
 }
 
 .card-body {
   margin: 0;
   white-space: pre-wrap;
-  font-size: 0.88rem;
-  line-height: 1.5;
-  opacity: 0.92;
+  font-size: var(--text-base);
+  line-height: var(--leading-relaxed);
+  color: var(--text-color);
 }
 
 .card-highlights {
-  margin: 8px 0 0 0;
-  padding-left: 18px;
-  font-size: 0.85rem;
-  opacity: 0.88;
+  margin: 0;
+  padding-left: var(--space-md);
+  font-size: var(--text-base);
+  color: var(--text-muted);
 }
 
 .card-highlights li {

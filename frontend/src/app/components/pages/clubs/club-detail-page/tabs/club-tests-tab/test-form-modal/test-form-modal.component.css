@@ -11,7 +11,7 @@
 .ranking-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--space-md);
 }
 
 textarea {
@@ -22,7 +22,7 @@ textarea {
 .toggle-row {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: var(--space-sm);
   min-height: 44px;
   cursor: pointer;
   font-size: var(--text-base);
@@ -115,7 +115,7 @@ textarea {
 
 .count {
   min-width: 18px;
-  padding: 0 6px;
+  padding: 0 var(--space-sm);
   border-radius: var(--radius-sm);
   background: var(--overlay-8);
   color: var(--text-muted);

@@ -3,9 +3,9 @@
 }
 
 .add-btn {
-  gap: 6px;
+  gap: var(--space-xs);
   min-height: 34px;
-  padding: 0 14px 0 10px;
+  padding: 0 var(--space-md) 0 var(--space-sm);
 }
 
 .add-btn.is-compact {
@@ -36,7 +36,7 @@
 
 .add-item {
   align-items: flex-start;
-  padding: 8px 10px;
+  padding: var(--space-sm);
 }
 
 .add-item > svg {

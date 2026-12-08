@@ -1,39 +1,19 @@
-.compare-page {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-lg);
-}
-
 .compare-page > * {
   flex-shrink: 0;
 }
 
-.compare-header {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-xs);
-}
-
-.compare-header .page-title {
-  margin: 0;
-}
-
-.compare-header .page-subtitle {
-  margin: 0;
-}
-
 .back-link {
   display: inline-flex;
+  align-self: flex-start;
   align-items: center;
   gap: var(--space-xs);
   min-height: 32px;
-  margin-left: -4px;
+  margin-left: calc(-1 * var(--space-xs));
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   color: var(--text-muted);
   text-decoration: none;
-  transition: color 150ms ease;
+  transition: color var(--transition-fast);
 }
 
 .back-link:hover {
@@ -49,13 +29,12 @@
 }
 
 .state-card {
-  display: flex;
-  flex-direction: column;
   align-items: center;
   gap: var(--space-sm);
+  width: 100%;
   max-width: 520px;
   margin: var(--space-xl) auto 0;
-  padding: var(--space-xl) var(--space-lg);
+  padding: var(--space-xl) var(--card-padding);
   text-align: center;
 }
 
@@ -92,13 +71,13 @@
 .skeleton-row {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-sm);
+  gap: var(--space-md);
 }
 
 .skeleton-card {
   flex: 1 1 200px;
   height: 112px;
-  border-radius: var(--radius-lg);
+  border-radius: var(--card-radius);
 }
 
 .skeleton-tabs {
@@ -109,5 +88,5 @@
 .skeleton-metric {
   flex: 1 1 280px;
   height: 150px;
-  border-radius: var(--radius-lg);
+  border-radius: var(--card-radius);
 }

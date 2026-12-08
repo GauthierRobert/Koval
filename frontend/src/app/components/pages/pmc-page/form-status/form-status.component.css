@@ -96,7 +96,7 @@
   margin-left: -1px;
   border-radius: 2px;
   background: var(--text-color);
-  box-shadow: 0 0 0 3px var(--bg-color);
+  box-shadow: 0 0 0 3px var(--card-bg);
 }
 
 .gauge-labels {

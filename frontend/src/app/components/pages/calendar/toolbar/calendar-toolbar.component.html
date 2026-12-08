@@ -1,6 +1,6 @@
-<header class="toolbar">
-  <div class="period">
-    <h1 class="period-title" aria-live="polite">
+<header class="page-header toolbar">
+  <div class="page-header__text period">
+    <h1 class="page-title period-title" aria-live="polite">
       <span class="sr-only">{{ 'CALENDAR.HEADING' | translate }}: </span>
       @if (range().mode === 'week') {
         {{ range().periodStart | date: 'MMM d' }} –
@@ -15,15 +15,17 @@
       <span class="period-year">{{ range().periodEnd | date: 'y' }}</span>
     </h1>
     @if (range().mode === 'week') {
-      <span class="period-sub">{{ 'CALENDAR.WEEK_SHORT' | translate: { n: isoWeek() } }}</span>
+      <p class="page-subtitle period-sub">
+        {{ 'CALENDAR.WEEK_SHORT' | translate: { n: isoWeek() } }}
+      </p>
     }
   </div>
 
-  <div class="controls">
+  <div class="page-header__actions controls">
     <div class="stepper">
       <button
         type="button"
-        class="ctrl ctrl--icon"
+        class="btn-icon ctrl ctrl--icon"
         (click)="step.emit(-1)"
         data-testid="nav-btn-prev"
         [title]="
@@ -39,7 +41,7 @@
       </button>
       <button
         type="button"
-        class="ctrl"
+        class="btn-ghost-neutral ctrl"
         (click)="today.emit()"
         data-testid="nav-btn-today"
         [title]="('CALENDAR.NAV_TODAY' | translate) + ' (T)'"
@@ -48,7 +50,7 @@
       </button>
       <button
         type="button"
-        class="ctrl ctrl--icon"
+        class="btn-icon ctrl ctrl--icon"
         (click)="step.emit(1)"
         data-testid="nav-btn-next"
         [title]="
@@ -64,11 +66,15 @@
       </button>
     </div>
 
-    <div class="segmented" role="radiogroup" [attr.aria-label]="'CALENDAR.VIEW_LABEL' | translate">
+    <div
+      class="ui-seg segmented"
+      role="radiogroup"
+      [attr.aria-label]="'CALENDAR.VIEW_LABEL' | translate"
+    >
       <button
         type="button"
         role="radio"
-        class="seg"
+        class="ui-seg__btn seg"
         [class.active]="range().mode === 'week'"
         [attr.aria-checked]="range().mode === 'week'"
         (click)="mode.emit('week')"
@@ -80,7 +86,7 @@
       <button
         type="button"
         role="radio"
-        class="seg"
+        class="ui-seg__btn seg"
         [class.active]="range().mode === 'month'"
         [attr.aria-checked]="range().mode === 'month'"
         (click)="mode.emit('month')"
@@ -93,7 +99,7 @@
 
     <button
       type="button"
-      class="ctrl ctrl--export"
+      class="btn-ghost-neutral ctrl ctrl--export"
       (click)="exportIcs.emit()"
       [title]="'CALENDAR.EXPORT_ICS_TITLE' | translate"
       [attr.aria-label]="'CALENDAR.EXPORT_ICS_TITLE' | translate"
@@ -106,7 +112,7 @@
     <div class="filter-wrap">
       <button
         type="button"
-        class="ctrl"
+        class="btn-ghost-neutral ctrl"
         [class.is-filtered]="hiddenFilters() > 0"
         (click)="filterOpen.set(!filterOpen())"
         [attr.aria-expanded]="filterOpen()"

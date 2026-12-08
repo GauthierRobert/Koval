@@ -161,7 +161,7 @@ export function measureElement(el: WorkoutBlock, sport: LegSport, ctx: SheetCont
     amount: '',
     label: ownLabel(el),
     strokeKey: null,
-    typeKey: `BLOCK_TYPE.${el.type}`,
+    typeKey: `BLOCK_TYPE.${el.type ?? 'SET'}`,
     description: el.description ?? '',
     italic: false,
     color: kids[0]?.line.color ?? NEUTRAL,

@@ -5,11 +5,15 @@
       <span class="install-banner__message">{{ 'INSTALL_BANNER.MESSAGE' | translate }}</span>
     </div>
     <div class="install-banner__actions">
-      <button type="button" class="install-banner__btn install-banner__btn--primary" (click)="install()">
-        {{ 'INSTALL_BANNER.INSTALL' | translate }}
-      </button>
-      <button type="button" class="install-banner__btn" (click)="dismiss()">
+      <button type="button" class="install-banner__btn btn-ghost-neutral small" (click)="dismiss()">
         {{ 'INSTALL_BANNER.DISMISS' | translate }}
+      </button>
+      <button
+        type="button"
+        class="install-banner__btn install-banner__btn--primary btn-primary small"
+        (click)="install()"
+      >
+        {{ 'INSTALL_BANNER.INSTALL' | translate }}
       </button>
     </div>
   </div>

@@ -1,8 +1,8 @@
 <div class="power">
-  <section class="curve-card glass" aria-labelledby="cmp-curve-title">
+  <section class="curve-card ui-panel" aria-labelledby="cmp-curve-title">
     <header class="ui-head">
       <div class="ui-head__text">
-        <h2 id="cmp-curve-title" class="ui-head__title">
+        <h2 id="cmp-curve-title" class="section-label">
           {{ 'SESSION_COMPARE.POWER_CURVE_TITLE' | translate }}
         </h2>
         <p class="ui-head__sub">{{ 'SESSION_COMPARE.POWER_CURVE_SUB' | translate }}</p>
@@ -20,10 +20,10 @@
   </section>
 
   @if (rows().length) {
-    <section class="efforts glass" aria-labelledby="cmp-efforts-title">
+    <section class="efforts ui-panel" aria-labelledby="cmp-efforts-title">
       <header class="ui-head">
         <div class="ui-head__text">
-          <h2 id="cmp-efforts-title" class="ui-head__title">
+          <h2 id="cmp-efforts-title" class="section-label">
             {{ 'SESSION_COMPARE.BEST_EFFORTS_TITLE' | translate }}
           </h2>
           <p class="ui-head__sub">{{ 'SESSION_COMPARE.BEST_EFFORTS_SUB' | translate }}</p>

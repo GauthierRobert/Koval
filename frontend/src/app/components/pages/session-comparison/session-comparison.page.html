@@ -1,34 +1,36 @@
 <div class="page compare-page">
   @if (vm$ | async; as vm) {
-    <header class="compare-header">
-      <a routerLink="/history" class="back-link">
-        <svg
-          appIcon="chevron-left"
-          width="16"
-          height="16"
-          stroke-width="2"
-          aria-hidden="true"
-        ></svg>
-        {{ 'SESSION_COMPARE.BACK_TO_HISTORY' | translate }}
-      </a>
-      <h1 class="page-title">{{ 'SESSION_COMPARE.PAGE_TITLE' | translate }}</h1>
-      @if (vm.state.status === 'ready') {
-        <ul class="ui-meta">
-          <li>
-            <app-sport-icon [sport]="$any(vm.state.report.sportType)" [size]="14" />
-            {{ 'SPORT.' + vm.state.report.sportType | translate }}
-          </li>
-          <li>
-            {{
-              'SESSION_COMPARE.SESSION_COUNT'
-                | translate: { count: vm.state.report.sessions.length }
-            }}
-          </li>
-          <li>{{ vm.state.dateRange }}</li>
-        </ul>
-      } @else {
-        <p class="page-subtitle">{{ 'SESSION_COMPARE.PAGE_SUBTITLE' | translate }}</p>
-      }
+    <header class="page-header">
+      <div class="page-header__text">
+        <a routerLink="/history" class="back-link">
+          <svg
+            appIcon="chevron-left"
+            width="16"
+            height="16"
+            stroke-width="2"
+            aria-hidden="true"
+          ></svg>
+          {{ 'SESSION_COMPARE.BACK_TO_HISTORY' | translate }}
+        </a>
+        <h1 class="page-title">{{ 'SESSION_COMPARE.PAGE_TITLE' | translate }}</h1>
+        @if (vm.state.status === 'ready') {
+          <ul class="ui-meta">
+            <li>
+              <app-sport-icon [sport]="$any(vm.state.report.sportType)" [size]="14" />
+              {{ 'SPORT.' + vm.state.report.sportType | translate }}
+            </li>
+            <li>
+              {{
+                'SESSION_COMPARE.SESSION_COUNT'
+                  | translate: { count: vm.state.report.sessions.length }
+              }}
+            </li>
+            <li>{{ vm.state.dateRange }}</li>
+          </ul>
+        } @else {
+          <p class="page-subtitle">{{ 'SESSION_COMPARE.PAGE_SUBTITLE' | translate }}</p>
+        }
+      </div>
     </header>
 
     @switch (vm.state.status) {
@@ -52,7 +54,7 @@
         </div>
       }
       @case ('invalid') {
-        <div class="empty-state glass state-card">
+        <div class="empty-state ui-panel state-card">
           <span class="state-icon" aria-hidden="true">⚖️</span>
           <h2 class="state-title">{{ 'SESSION_COMPARE.INVALID_TITLE' | translate }}</h2>
           <p class="state-text">{{ 'SESSION_COMPARE.INVALID_DESC' | translate }}</p>
@@ -62,7 +64,7 @@
         </div>
       }
       @case ('error') {
-        <div class="empty-state glass state-card" role="alert">
+        <div class="empty-state ui-panel state-card" role="alert">
           <span class="state-icon" aria-hidden="true">⚠️</span>
           <h2 class="state-title">{{ 'SESSION_COMPARE.ERROR_TITLE' | translate }}</h2>
           <p class="state-text">{{ 'SESSION_COMPARE.ERROR_DESC' | translate }}</p>

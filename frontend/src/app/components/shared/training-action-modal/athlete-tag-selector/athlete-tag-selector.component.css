@@ -8,20 +8,22 @@
   gap: var(--space-sm);
 }
 
+/* Same shape as the global `.ui-tag--accent`. */
 .athlete-chip {
-  padding: 4px 12px;
-  border-radius: 999px;
+  padding: 2px var(--space-sm);
+  border-radius: var(--radius-sm);
   background: var(--accent-subtle);
-  color: var(--accent-text, var(--accent-color));
+  color: var(--accent-text);
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
+  line-height: 1.6;
 }
 
 .modal-tag-chip {
   min-height: 36px;
-  padding: 0 14px;
+  padding: 0 var(--space-md);
   border: 1px solid transparent;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--overlay-3);
   color: var(--text-muted);
   font: inherit;
@@ -42,7 +44,7 @@
 .modal-tag-chip[aria-pressed='true'] {
   border-color: var(--accent-border);
   background: var(--accent-subtle);
-  color: var(--accent-text, var(--accent-color));
+  color: var(--accent-text);
 }
 
 .athlete-checkboxes {
@@ -51,7 +53,7 @@
   max-height: 240px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 4px 12px;
+  padding: var(--space-xs) var(--space-md);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-md);
   background: var(--overlay-3);
@@ -62,7 +64,7 @@
 .checkbox-label {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-sm);
   min-height: var(--touch-target-min);
   font-size: var(--text-sm);
   color: var(--text-color);

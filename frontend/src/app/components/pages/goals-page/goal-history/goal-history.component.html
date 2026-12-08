@@ -1,12 +1,10 @@
-<section aria-labelledby="goals-history-title">
-  <div class="ui-head">
-    <div class="ui-head__text">
-      <h2 class="ui-head__title" id="goals-history-title">
-        {{ 'GOALS.SECTION_HISTORY' | translate }}
-        <span class="count">{{ views().length }}</span>
-      </h2>
-    </div>
-  </div>
+<section class="ui-panel" aria-labelledby="goals-history-title">
+  <header class="ui-panel__head">
+    <h2 class="section-label" id="goals-history-title">
+      {{ 'GOALS.SECTION_HISTORY' | translate }}
+      <span class="count mono">{{ views().length }}</span>
+    </h2>
+  </header>
 
   <ul class="ui-list" role="list">
     @for (v of shown(); track v.goal.id) {
@@ -44,7 +42,7 @@
   </ul>
 
   @if (views().length > collapsedCount) {
-    <button type="button" class="more" (click)="expanded.set(!expanded())">
+    <button type="button" class="btn-ghost-neutral small more" (click)="expanded.set(!expanded())">
       {{
         expanded()
           ? ('GOALS.SHOW_LESS' | translate)

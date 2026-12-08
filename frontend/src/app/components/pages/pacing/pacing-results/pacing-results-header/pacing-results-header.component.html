@@ -1,20 +1,20 @@
-<header class="head">
-  <div class="identity">
+<header class="page-header head">
+  <div class="page-header__text identity">
     <span class="section-label">{{ eyebrowKey() | translate }}</span>
-    <h1 class="title" data-testid="pacing-results-title">{{ title() }}</h1>
-    <span class="meta">
+    <h1 class="page-title title" data-testid="pacing-results-title">{{ title() }}</h1>
+    <p class="page-subtitle meta">
       @for (m of meta(); track m.key; let last = $last) {
         {{ m.key | translate: m.params }}
         @if (!last) {
           <span aria-hidden="true"> · </span>
         }
       }
-    </span>
+    </p>
   </div>
-  <div class="actions">
+  <div class="page-header__actions actions">
     @if (tabs().length > 1) {
       <div
-        class="segmented"
+        class="ui-seg segmented"
         role="tablist"
         [attr.aria-label]="'PACING.FIELD_DISCIPLINE_LABEL' | translate"
       >
@@ -22,8 +22,8 @@
           <button
             type="button"
             role="tab"
-            class="btn-toggle"
-            [class.active]="tab === activeTab()"
+            class="ui-seg__btn"
+            [class.is-active]="tab === activeTab()"
             [attr.aria-selected]="tab === activeTab()"
             (click)="tabChange.emit(tab)"
           >
@@ -43,7 +43,9 @@
 
 <div class="tools" role="group" [attr.aria-label]="'PACING.RESULTS.TOOLS_LABEL' | translate">
   @if (saved()) {
-    <span class="saved-tag ui-tag" role="status">{{ 'PACING.RESULTS.SAVED' | translate }}</span>
+    <span class="saved-tag ui-tag ui-tag--success" role="status">{{
+      'PACING.RESULTS.SAVED' | translate
+    }}</span>
   } @else {
     <button type="button" class="btn-ghost-neutral" [disabled]="busy()" (click)="savePlan.emit()">
       @if (busy()) {
@@ -65,7 +67,7 @@
     @for (f of facts(); track f.key) {
       <span>{{ f.key | translate: f.params }}</span>
     }
-    <button type="button" class="change-link" (click)="editInputs.emit()">
+    <button type="button" class="ui-panel__link change-link" (click)="editInputs.emit()">
       {{ 'PACING.RESULTS.CHANGE' | translate }}
     </button>
   </div>

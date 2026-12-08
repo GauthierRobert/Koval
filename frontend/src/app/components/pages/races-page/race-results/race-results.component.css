@@ -10,22 +10,11 @@
   min-width: 0;
 }
 
-.list__count {
-  margin: 0;
-  font-size: var(--text-sm);
-  color: var(--text-dim);
-}
-
-.list__count-skeleton {
-  display: block;
-  width: 96px;
-}
-
 .list__skeleton-item {
   display: flex;
   align-items: center;
   gap: var(--space-md);
-  padding: 12px var(--space-md);
+  padding: var(--space-sm) var(--space-md);
 }
 
 .list__skeleton-date {
@@ -43,6 +32,16 @@
   width: 60%;
 }
 
+/* The list and its empty state sit on the page background: same glass card as the dashboard. */
+.list .ui-list,
+.list__empty {
+  background: var(--card-bg);
+  border-radius: var(--card-radius);
+  backdrop-filter: var(--card-backdrop-filter);
+  -webkit-backdrop-filter: var(--card-backdrop-filter);
+  box-shadow: var(--shadow-glass);
+}
+
 .list .ui-list {
   margin: 0;
   padding: 0;
@@ -54,26 +53,13 @@
   flex-direction: column;
   align-items: center;
   gap: var(--space-sm);
-  padding: var(--space-xl) var(--space-md);
-  border: 1px solid transparent;
-  background: var(--overlay-5);
-  border-radius: var(--radius-lg);
+  padding: var(--space-xl) var(--card-padding);
   color: var(--text-muted);
   text-align: center;
 }
 
 .list__empty p {
   margin: 0;
-}
-
-.skeleton-row {
-  padding: var(--space-md);
-}
-
-.skeleton-row .skeleton {
-  display: block;
-  height: 40px;
-  border-radius: var(--radius-sm);
 }
 
 .load-more {

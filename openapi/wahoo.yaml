@@ -1,0 +1,206 @@
+openapi: 3.1.0
+info:
+  title: Training Planner - Wahoo Integration API
+  version: 1.0.0
+  description: >
+    Wahoo Cloud API integration: OAuth 2.0 account linking (scopes user_read, workouts_read,
+    workouts_write, plans_read, plans_write, offline_data) and workout import (30-day history backfill + `workout_summary` webhook, FIT
+    file per workout). Wahoo only shares workouts recorded by Wahoo devices and apps (ELEMNT,
+    KICKR, Wahoo app). With the auto-push switch on, planned rides and runs are sent as a Wahoo
+    plan (plan.json) and a workout scheduled on their day.
+
+servers:
+  - url: http://localhost:8080
+
+security:
+  - bearerAuth: []
+
+paths:
+  /api/integration/wahoo:
+    delete:
+      operationId: disconnectWahoo
+      summary: Disconnect Wahoo
+      description: >
+        Revokes Koval's access at Wahoo (`DELETE /v1/permissions`, best effort) and clears the
+        stored tokens. Served by the uniform `DELETE /api/integration/{provider}` (see auth.yaml);
+        returns the updated user profile.
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                type: object
+
+  /api/integration/wahoo/auth:
+    get:
+      operationId: getWahooAuthUrl
+      summary: Get the Wahoo OAuth authorization URL for account linking
+      responses:
+        "200":
+          description: Authorization URL
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  authUrl:
+                    type: string
+        "400":
+          description: Wahoo integration is not configured
+
+  /api/integration/wahoo/callback:
+    post:
+      operationId: completeWahooOAuth
+      summary: Complete the OAuth flow and link Wahoo to the authenticated account
+      parameters:
+        - name: code
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: state
+          in: query
+          required: true
+          description: >
+            The signed `state` Wahoo echoed back, as issued by GET /api/integration/wahoo/auth
+            to the same user (valid 30 minutes).
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                type: object
+        "400":
+          description: INVALID_OAUTH_STATE (state missing, tampered, expired or issued to another user)
+
+  /api/integration/wahoo/import-history:
+    post:
+      operationId: importWahooHistory
+      summary: Import the last 30 days of Wahoo workouts as completed sessions
+      description: >
+        Idempotent — workouts already imported (deduped on the Wahoo workout id) are skipped,
+        as are planned workouts not done yet (no summary). The FIT file of each workout is
+        stored and drives the detailed metrics.
+      responses:
+        "200":
+          description: Sync result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncResult"
+
+  /api/integration/wahoo/auto-push:
+    put:
+      operationId: setWahooAutoPush
+      summary: Switch the auto-push of planned workouts to Wahoo
+      description: >
+        When on, every planned cycling and running workout on the athlete's calendar is sent to
+        Wahoo as a plan plus a workout on its day, and kept in step when it is moved, edited or
+        deleted. Switching it on sends the next 28 days at once. Swims and bricks are not sent.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled]
+              properties:
+                enabled:
+                  type: boolean
+      responses:
+        "200":
+          description: Updated user (wahooAutoPushWorkouts reflects the switch)
+          content:
+            application/json:
+              schema:
+                type: object
+        "400":
+          description: WAHOO_NOT_CONNECTED (switching on without a Wahoo connection)
+
+  /api/integration/wahoo/webhook:
+    post:
+      operationId: receiveWahooWebhook
+      summary: Receive a Wahoo webhook (unauthenticated, called by Wahoo)
+      description: >
+        Wahoo does not sign webhooks: the body must carry the `webhook_token` set on the app in
+        the Wahoo developer portal (`WAHOO_WEBHOOK_TOKEN`), otherwise 401. `workout_summary`
+        events are stored durably (without the token) before the 200 and imported
+        asynchronously, with retries and back-off on failure; other event types are acknowledged
+        and ignored. Events for unknown Wahoo users are ignored. A workout already imported from
+        another app (same start ±2 min, sport and similar duration) is merged into the existing
+        session. FIT URLs are only followed over HTTPS on Wahoo's hosts.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                event_type:
+                  type: string
+                  example: workout_summary
+                webhook_token:
+                  type: string
+                user:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                workout_summary:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                    distance_accum:
+                      type: string
+                    duration_total_accum:
+                      type: string
+                    file:
+                      type: object
+                      properties:
+                        url:
+                          type: string
+                    workout:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        starts:
+                          type: string
+                          format: date-time
+                        workout_type_id:
+                          type: integer
+                        name:
+                          type: string
+      responses:
+        "200":
+          description: Acknowledged
+        "401":
+          description: Missing or wrong webhook_token
+        "429":
+          description: Too many webhook calls from this IP (per-provider limit, default 600/min)
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    SyncResult:
+      type: object
+      properties:
+        totalFetched:
+          type: integer
+        newlyImported:
+          type: integer
+        skippedDuplicates:
+          type: integer
+        skippedErrors:
+          type: integer

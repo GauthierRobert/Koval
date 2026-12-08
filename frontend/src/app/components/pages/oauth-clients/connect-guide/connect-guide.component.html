@@ -1,11 +1,13 @@
-<section class="card connect" aria-labelledby="connect-title">
+<section class="ui-panel connect" aria-labelledby="connect-title">
   <div class="connect-head">
     <div>
-      <h2 id="connect-title" class="card-title">{{ 'OAUTH_CLIENTS.CONNECT_TITLE' | translate }}</h2>
+      <h2 id="connect-title" class="section-label">
+        {{ 'OAUTH_CLIENTS.CONNECT_TITLE' | translate }}
+      </h2>
       <p class="card-lead">{{ 'OAUTH_CLIENTS.CONNECT_LEAD' | translate }}</p>
     </div>
     <div
-      class="segmented"
+      class="ui-seg segmented"
       role="tablist"
       [attr.aria-label]="'OAUTH_CLIENTS.CLIENT_PICKER' | translate"
     >
@@ -13,8 +15,8 @@
         <button
           type="button"
           role="tab"
-          class="segment"
-          [class.segment--active]="g.id === selectedId()"
+          class="ui-seg__btn segment"
+          [class.is-active]="g.id === selectedId()"
           [attr.aria-selected]="g.id === selectedId()"
           (click)="select(g.id)"
         >
@@ -34,7 +36,7 @@
           <pre><code>{{ snippet() }}</code></pre>
           <button
             type="button"
-            class="copy-btn"
+            class="btn-primary small copy-btn"
             [class.copy-btn--done]="copiedKey() === 'snippet'"
             (click)="copySnippet()"
           >

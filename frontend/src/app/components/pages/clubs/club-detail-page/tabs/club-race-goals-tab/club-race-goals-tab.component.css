@@ -36,12 +36,21 @@
   width: 30%;
 }
 
+/* The list sits on the page background: same glass frame as the dashboard cards. */
+.races {
+  background: var(--card-bg);
+  border-radius: var(--card-radius);
+  backdrop-filter: var(--card-backdrop-filter);
+  -webkit-backdrop-filter: var(--card-backdrop-filter);
+  box-shadow: var(--shadow-glass);
+}
+
 .race-row {
   display: grid;
   grid-template-columns: 48px minmax(0, 1fr) auto auto;
   align-items: center;
   gap: var(--space-md);
-  padding: 12px var(--space-md);
+  padding: var(--space-md) var(--card-padding);
 }
 
 .race-row.is-past {
@@ -52,7 +61,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 4px 0;
+  padding: var(--space-xs) 0;
   border: 1px solid transparent;
   background: var(--overlay-5);
   border-radius: var(--radius-md);
@@ -106,7 +115,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-sm);
-  padding: 4px 8px;
+  padding: var(--space-xs) var(--space-sm);
   min-height: 32px;
   font: inherit;
   background: none;
@@ -143,9 +152,9 @@
 .sheet-row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-md);
   min-height: 48px;
-  padding: 8px 12px;
+  padding: var(--space-sm) var(--space-md);
 }
 
 .sheet-av {

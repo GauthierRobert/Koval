@@ -12,54 +12,19 @@
   flex-wrap: wrap;
 }
 
-.card-title {
+.connect-head .section-label {
   margin: 0;
-  font-size: var(--text-base, 0.9375rem);
-  font-weight: 700;
-  color: var(--text-color);
 }
 
 .card-lead {
-  margin: var(--space-xs) 0 0;
+  margin: var(--space-sm) 0 0;
   font-size: var(--text-sm);
   color: var(--text-muted);
   line-height: 1.5;
 }
 
-/* Segmented control: neutral track, raised active segment. */
 .segmented {
-  display: inline-flex;
-  padding: 3px;
-  gap: 2px;
-  border-radius: var(--radius-md);
-  background: var(--overlay-5);
   max-width: 100%;
-}
-
-.segment {
-  min-height: var(--touch-target-min, 32px);
-  padding: 0 var(--space-sm);
-  border: none;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background 150ms ease,
-    color 150ms ease;
-}
-
-.segment:hover {
-  color: var(--text-color);
-}
-
-.segment--active {
-  background: var(--surface-color);
-  color: var(--text-color);
-  box-shadow: var(--shadow-sm);
 }
 
 /* Steps with a connecting rail between the numbers. */
@@ -104,7 +69,7 @@
   background: var(--accent-subtle);
   color: var(--accent-color);
   font-size: var(--text-xs);
-  font-weight: 800;
+  font-weight: var(--weight-extrabold);
 }
 
 .step-body {
@@ -113,13 +78,13 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
-  padding-top: 4px;
+  padding-top: var(--space-xs);
 }
 
 .step-title {
   margin: 0;
   font-size: var(--text-sm);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--text-color);
 }
 
@@ -138,7 +103,6 @@
   padding: var(--space-xs) var(--space-xs) var(--space-xs) var(--space-md);
   border-radius: var(--radius-md);
   background: var(--overlay-5);
-  border: 1px solid var(--glass-border);
 }
 
 .snippet--multiline {
@@ -160,27 +124,7 @@
 
 .copy-btn {
   flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-xs);
-  min-height: var(--touch-target-min, 32px);
-  padding: 0 var(--space-md);
-  border: none;
-  border-radius: var(--radius-sm);
-  background: var(--primary-color);
-  color: var(--on-primary-color);
-  font-size: var(--text-xs);
-  font-weight: 700;
-  cursor: pointer;
-  transition: opacity 150ms ease;
-}
-
-.copy-btn:hover {
-  opacity: 0.85;
-}
-
-.copy-btn--done {
-  background: var(--success-color);
+  min-height: var(--touch-target-min);
 }
 
 .prompts {
@@ -197,16 +141,16 @@
   max-width: 100%;
   min-height: var(--touch-target-min, 32px);
   padding: var(--space-xs) var(--space-md);
-  border: 1px solid var(--glass-border);
-  border-radius: 999px;
-  background: var(--glass-bg);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: var(--overlay-5);
   color: var(--text-color);
   font-size: var(--text-xs);
   text-align: left;
   cursor: pointer;
   transition:
-    border-color 150ms ease,
-    transform 150ms ease;
+    border-color var(--transition-fast),
+    transform var(--transition-fast);
 }
 
 .prompt-chip:hover {
@@ -239,7 +183,7 @@
     width: 100%;
   }
 
-  .segment {
+  .segmented .ui-seg__btn {
     flex: 1;
   }
 

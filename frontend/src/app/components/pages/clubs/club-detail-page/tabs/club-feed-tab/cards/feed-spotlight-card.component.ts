@@ -137,7 +137,7 @@ const BADGE_GLYPH: Record<SpotlightBadge, string> = {
     .images {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 6px;
+      gap: var(--space-sm);
     }
     .images--single {
       grid-template-columns: 1fr;

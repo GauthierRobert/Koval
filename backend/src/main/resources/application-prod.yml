@@ -30,8 +30,8 @@ admin:
   secret: ${ADMIN_SECRET:}
 
 garmin:
-  consumer-key: ${GARMIN_CONSUMER_KEY:}
-  consumer-secret: ${GARMIN_CONSUMER_SECRET:}
+  client-id: ${GARMIN_CLIENT_ID:}
+  client-secret: ${GARMIN_CLIENT_SECRET:}
   redirect-uri: ${GARMIN_REDIRECT_URI:}
   webhook-token: ${GARMIN_WEBHOOK_TOKEN:}
 
@@ -41,6 +41,14 @@ coros:
   redirect-uri: ${COROS_REDIRECT_URI:}
   base-url: ${COROS_BASE_URL:https://open.coros.com}
   fit-host-suffix: ${COROS_FIT_HOST_SUFFIX:coros.com}
+
+wahoo:
+  client-id: ${WAHOO_CLIENT_ID:}
+  client-secret: ${WAHOO_CLIENT_SECRET:}
+  redirect-uri: ${WAHOO_REDIRECT_URI:}
+  webhook-token: ${WAHOO_WEBHOOK_TOKEN:}
+  base-url: ${WAHOO_BASE_URL:https://api.wahooligan.com}
+  fit-host-suffixes: ${WAHOO_FIT_HOST_SUFFIXES:wahooligan.com}
 
 polar:
   client-id: ${POLAR_CLIENT_ID:}

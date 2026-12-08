@@ -1,6 +1,6 @@
 /* A rendered <legend> sits outside the fieldset's flex box, so `gap` does not space it. */
 fieldset.modal-field > legend {
-  margin-bottom: 6px;
+  margin-bottom: var(--space-xs);
 }
 
 /* Focus lands here after picking a race; no ring on a container. */
@@ -11,8 +11,8 @@ fieldset.modal-field > legend {
 .race-card {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
   border: 1px solid transparent;
   border-radius: var(--radius-lg);
   background: var(--overlay-3);
@@ -33,7 +33,7 @@ fieldset.modal-field > legend {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-xs);
   min-width: 0;
 }
 
@@ -63,9 +63,9 @@ fieldset.modal-field > legend {
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-xs);
   min-width: 0;
-  padding: 10px 12px;
+  padding: var(--space-sm) var(--space-md);
   border: 1px solid transparent;
   background: var(--overlay-5);
   border-radius: var(--radius-lg);
@@ -124,7 +124,7 @@ fieldset.modal-field > legend {
 .prio-option__text {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-xs);
 }
 
 .prio-option__title {
@@ -150,9 +150,9 @@ fieldset.modal-field > legend {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-xs);
   min-height: var(--touch-target-min);
-  padding: 4px 14px;
+  padding: var(--space-xs) var(--space-md);
   border: 1px solid transparent;
   background: var(--overlay-5);
   border-radius: var(--radius-pill);
@@ -186,6 +186,6 @@ fieldset.modal-field > legend {
   .prio-option {
     flex-direction: row;
     align-items: center;
-    gap: 12px;
+    gap: var(--space-sm);
   }
 }

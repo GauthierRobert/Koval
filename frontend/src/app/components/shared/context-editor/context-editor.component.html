@@ -34,7 +34,12 @@
           {{ 'CONTEXT.NEVER_SAVED' | translate }}
         }
       </span>
-      <button type="button" class="context-save-btn" [disabled]="saving" (click)="onSave()">
+      <button
+        type="button"
+        class="context-save-btn btn-primary"
+        [disabled]="saving"
+        (click)="onSave()"
+      >
         {{ (saving ? 'CONTEXT.SAVING' : 'CONTEXT.SAVE') | translate }}
       </button>
     </div>
