@@ -1,6 +1,13 @@
 import * as L from 'leaflet';
 import { MaplibreGL } from '@maplibre/maplibre-gl-leaflet';
+import { getVersion, setWorkerUrl } from 'maplibre-gl';
 import { Theme } from '../../../services/theme.service';
+
+// MapLibre 6 looks for its worker next to its own module, which the bundler does not copy:
+// angular.json ships it under assets/maplibre (versioned query so upgrades bust caches).
+setWorkerUrl(
+  new URL(`assets/maplibre/maplibre-gl-worker.mjs?v=${getVersion()}`, document.baseURI).href,
+);
 
 /**
  * OpenFreeMap vector base map (open source, free, no API key, no usage limits), drawn by
