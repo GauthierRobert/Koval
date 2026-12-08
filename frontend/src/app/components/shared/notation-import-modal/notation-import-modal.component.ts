@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  input,
+  OnInit,
+  output,
+  signal,
+} from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -6,6 +14,7 @@ import { BehaviorSubject, Observable, of } from 'rxjs';
 import { catchError, debounceTime, map, shareReplay, startWith, switchMap } from 'rxjs/operators';
 import { ModalShellComponent } from '../modal-shell/modal-shell.component';
 import { NotationPreviewComponent } from './notation-preview/notation-preview.component';
+import { IconComponent } from '../icon/icon.component';
 import { NotationService } from '../../../services/notation.service';
 import { ErrorToastService } from '../../../services/error-toast.service';
 import {
@@ -29,23 +38,30 @@ const EMPTY: PreviewState = { pending: false, batch: null, plan: null, valid: fa
 
 /**
  * Import workouts written as text: a batch (one workout per line) or a whole multi-week plan.
- * The text is previewed as you type (nothing is created) and imported all-or-nothing.
+ * The text is previewed as you type (nothing is created) and imported all-or-nothing. It can open
+ * on a text written elsewhere (an AI-generated plan) with a note shown above the editor.
  */
 @Component({
   selector: 'app-notation-import-modal',
   standalone: true,
-  imports: [AsyncPipe, TranslatePipe, ModalShellComponent, NotationPreviewComponent],
+  imports: [AsyncPipe, TranslatePipe, ModalShellComponent, NotationPreviewComponent, IconComponent],
   templateUrl: './notation-import-modal.component.html',
   styleUrl: './notation-import-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class NotationImportModalComponent {
+export class NotationImportModalComponent implements OnInit {
   private notation = inject(NotationService);
   private http = inject(HttpClient);
   private toast = inject(ErrorToastService);
   private translate = inject(TranslateService);
 
   readonly mode = input.required<NotationImportMode>();
+  /** Text the editor opens with. */
+  readonly initialText = input('');
+  /** Shown above the editor, e.g. the AI's explanation of a generated plan. */
+  readonly intro = input('');
+  /** Plan mode: the goal the created plan is linked to. */
+  readonly goalId = input<string | null>(null);
   readonly closed = output<void>();
   readonly batchImported = output<BatchImportResponse>();
   readonly planImported = output<PlanImportResponse>();
@@ -68,6 +84,10 @@ export class NotationImportModalComponent {
     ),
     shareReplay({ bufferSize: 1, refCount: true }),
   );
+
+  ngOnInit(): void {
+    if (this.initialText()) this.text$.next(this.initialText());
+  }
 
   private requestPreview(text: string): Observable<PreviewState> {
     const request$: Observable<PreviewState> =
@@ -109,7 +129,7 @@ export class NotationImportModalComponent {
     this.importing.set(true);
     const done = () => this.importing.set(false);
     if (this.mode() === 'plan') {
-      this.notation.createPlan(text).subscribe({
+      this.notation.createPlan(text, undefined, this.goalId()).subscribe({
         next: (res) => {
           done();
           this.toast.show(

@@ -1286,6 +1286,24 @@ route('POST', '/api/trainings/notation/batch', (req) => {
   return p.valid ? { trainings: createNotationTrainings(p.workouts) } : invalidNotation(p.errors);
 });
 route('POST', '/api/plans/notation/preview', (req) => notationPlan(req.body?.text ?? ''));
+// "Generate a plan with AI": a fixed plan built from the answers (no model in the mock).
+route('POST', '/api/plans/ai/generate', (req) => {
+  const a = req.body ?? {};
+  const sport = { CYCLING: 'BIKE', RUNNING: 'RUN', SWIMMING: 'SWIM', TRIATHLON: 'BRICK' }[a.sport];
+  const day = (a.trainingDays ?? ['TUE'])[0];
+  const text = [
+    `PLAN AI ${a.goalType ?? 'GENERAL'} plan | ${sport ?? 'BIKE'} | start ${a.startDate}`,
+    `@ou = ${sport === 'BRICK' ? 'BIKE | ' : ''}AI over-unders | THRESHOLD | 15min W - 3x(3x(2min 95% - 1min 105%)) r4min - 10min C`,
+    'W1 Build',
+    `  ${day} @ou`,
+  ].join('\n');
+  return {
+    text,
+    explanation: 'Mock plan: one varied key session.',
+    preview: notationPlan(text),
+    goalId: a.goalId ?? null,
+  };
+});
 route('POST', '/api/plans/notation', (req) => {
   const p = notationPlan(req.body?.text ?? '');
   if (!p.valid) return invalidNotation(p.errors);
@@ -1298,6 +1316,7 @@ route('POST', '/api/plans/notation', (req) => {
     startDate: null,
     athleteIds: [],
     durationWeeks: p.durationWeeks,
+    goalRaceId: req.body?.goalId ?? undefined,
     weeks: p.weeks.map((w) => ({ weekNumber: w.weekNumber, days: [] })),
   };
   state.plans.push(plan);

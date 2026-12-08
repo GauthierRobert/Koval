@@ -12,6 +12,12 @@
   [dismissible]="!importing()"
   (closed)="closed.emit()"
 >
+  @if (intro()) {
+    <div class="modal-notice modal-notice--accent import-intro" data-testid="notation-intro">
+      <svg appIcon="sparkles" width="16" height="16" stroke-width="2" aria-hidden="true"></svg>
+      <p>{{ intro() }}</p>
+    </div>
+  }
   <div class="import-layout">
     <div class="modal-field editor">
       <div class="editor-head">

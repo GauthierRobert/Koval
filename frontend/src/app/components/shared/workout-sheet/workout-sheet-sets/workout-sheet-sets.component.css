@@ -61,7 +61,8 @@ h4 {
   gap: var(--space-sm);
 }
 
-/* ── Step: intensity rail · duration · what · target ── */
+/* ── Step: duration · what · target ──
+   The zone colour tints the whole row lightly and fills the target pill: no side rail. */
 
 .step {
   --c: var(--text-muted);
@@ -72,13 +73,12 @@ h4 {
   gap: var(--space-xs) var(--space-md);
   padding: var(--space-sm) var(--space-md);
   border-radius: var(--radius-md);
-  background: var(--overlay-3);
-  box-shadow: inset 4px 0 0 var(--c);
-  transition: background 0.15s ease;
+  background: color-mix(in srgb, var(--c) 6%, var(--overlay-3));
+  transition: background var(--transition-fast);
 }
 
 .step:hover {
-  background: var(--overlay-5);
+  background: color-mix(in srgb, var(--c) 10%, var(--overlay-5));
 }
 
 .dur {
@@ -252,22 +252,11 @@ h4 {
   margin: 0;
 }
 
-/* The bracket: a rail tying the repeated blocks together. */
+/* The repeated blocks: the group box already ties them together. */
 .group-body {
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
-  margin-left: calc(1.125rem - 1px);
-  padding-left: var(--space-md);
-  border-left: 2px solid var(--accent-border);
-}
-
-.group-body .step {
-  background: var(--overlay-5);
-}
-
-.group-body .step:hover {
-  background: var(--overlay-8);
 }
 
 /* Narrow: the target drops under the name. */
@@ -289,9 +278,5 @@ h4 {
 
   .group {
     padding: var(--space-sm);
-  }
-
-  .group-body {
-    padding-left: var(--space-sm);
   }
 }

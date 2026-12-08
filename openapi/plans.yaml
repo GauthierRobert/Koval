@@ -3,8 +3,8 @@ info:
   title: Training Planner - Plans API (text import)
   version: 1.0.0
   description: >
-    Multi-week training plans written as text (Koval plan notation). Only the notation endpoints are
-    documented here; shared schemas (WorkoutPreview, NotationLineError, ImportedTraining,
+    Multi-week training plans written as text (Koval plan notation), and their generation by AI from
+    a questionnaire. Only these endpoints are documented here; shared schemas (WorkoutPreview, NotationLineError, ImportedTraining,
     NotationImportRequest) mirror trainings.yaml.
 
 servers:
@@ -46,7 +46,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/NotationImportRequest"
+              $ref: "#/components/schemas/PlanNotationImportRequest"
       responses:
         "201":
           description: Created plan
@@ -56,6 +56,39 @@ paths:
                 $ref: "#/components/schemas/PlanImportResponse"
         "400":
           description: The text has errors (code NOTATION_INVALID); nothing was created
+        "403":
+          description: goalId is not one of the caller's goals; nothing was created
+        "404":
+          description: goalId does not exist; nothing was created
+
+  /api/plans/ai/generate:
+    post:
+      operationId: generatePlanWithAi
+      summary: Generate a plan's notation with AI (Claude Opus 5.5) from questionnaire answers
+      description: >
+        One model call. The system prompt is the plan-from-text prompt (frontend/public/prompts/
+        koval-plan-prompt.md) plus the generation rules (prompts/plan-generation.md). Creates nothing:
+        the returned text is reviewed and created with POST /api/plans/notation. Limited to 10 calls
+        per user per day.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlanGenerationRequest"
+      responses:
+        "200":
+          description: Generated plan text, explanation and preview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlanGenerationResponse"
+        "400":
+          description: Invalid answers (e.g. race date outside the plan)
+        "429":
+          description: Daily generation limit reached (Retry-After set)
+        "502":
+          description: The AI service failed, declined or returned no plan
 
 components:
   securitySchemes:
@@ -68,6 +101,23 @@ components:
     SportType:
       type: string
       enum: [CYCLING, RUNNING, SWIMMING, BRICK]
+
+    PlanNotationImportRequest:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
+          maxLength: 100000
+        groupIds:
+          type: array
+          description: Coach group ids to tag the created workouts with (optional)
+          items:
+            type: string
+        goalId:
+          type: string
+          maxLength: 64
+          description: One of the caller's goals to link the plan to (optional)
 
     NotationImportRequest:
       type: object
@@ -210,3 +260,114 @@ components:
           description: Workouts created in the caller's library (library references are not listed)
           items:
             $ref: "#/components/schemas/ImportedTraining"
+
+    PlanGenerationRequest:
+      type: object
+      required: [sport, goalType, startDate, durationWeeks, level, trainingDays, sessionsPerWeek]
+      properties:
+        sport:
+          type: string
+          enum: [CYCLING, RUNNING, SWIMMING, TRIATHLON]
+        goalType:
+          type: string
+          enum: [RACE, FITNESS, BASE, COMEBACK, GENERAL]
+        goalId:
+          type: string
+          maxLength: 64
+          description: >-
+            One of the caller's goals the plan prepares (optional): its details go to the model and the
+            response returns it, to link the plan when it is created. 403/404 when it is not the caller's.
+        goal:
+          type: string
+          maxLength: 300
+        raceName:
+          type: string
+          maxLength: 120
+        raceDate:
+          type: string
+          format: date
+          description: Must fall inside the plan
+        raceDistance:
+          type: string
+          maxLength: 120
+        targetTime:
+          type: string
+          maxLength: 60
+        startDate:
+          type: string
+          format: date
+          description: Moved back to its Monday
+        durationWeeks:
+          type: integer
+          minimum: 1
+          maximum: 52
+        level:
+          type: string
+          enum: [BEGINNER, INTERMEDIATE, ADVANCED, ELITE]
+        yearsTraining:
+          type: integer
+          minimum: 0
+          maximum: 60
+        currentWeeklyHours:
+          type: number
+          minimum: 0
+          maximum: 40
+        availableWeeklyHours:
+          type: number
+          minimum: 1
+          maximum: 40
+        trainingDays:
+          type: array
+          minItems: 1
+          maxItems: 7
+          items:
+            $ref: "#/components/schemas/DayCode"
+        sessionsPerWeek:
+          type: integer
+          minimum: 1
+          maximum: 14
+        longSessionDay:
+          $ref: "#/components/schemas/DayCode"
+        maxWeekdayMinutes:
+          type: integer
+          minimum: 20
+          maximum: 600
+        indoorTrainer:
+          type: boolean
+        focusAreas:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            maxLength: 40
+        constraints:
+          type: string
+          maxLength: 600
+        preferences:
+          type: string
+          maxLength: 600
+        language:
+          type: string
+          description: Language of the plan texts, e.g. en or fr
+          pattern: "^[a-z]{2}$"
+
+    DayCode:
+      type: string
+      enum: [MON, TUE, WED, THU, FRI, SAT, SUN]
+
+    PlanGenerationResponse:
+      type: object
+      required: [text, explanation, preview]
+      properties:
+        text:
+          type: string
+          description: The plan in Koval plan notation
+        explanation:
+          type: string
+          description: The coach's short explanation of the periodisation
+        preview:
+          $ref: "#/components/schemas/PlanPreviewResponse"
+        goalId:
+          type: string
+          nullable: true
+          description: The goal to pass as goalId when creating the plan (null when none was chosen)

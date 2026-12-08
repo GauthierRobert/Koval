@@ -37,6 +37,13 @@ class NotationDocsTest {
                 REPO.resolve("skills/koval-plan-text/resources/koval-plan-prompt.md"));
     }
 
+    /** "Generate a plan with AI" sends the same plan prompt as its system prompt. */
+    @Test
+    void planGenerationUsesTheSamePlanPrompt() throws IOException {
+        assertSameText(PROMPTS.resolve("koval-plan-prompt.md"),
+                Path.of("src/main/resources/prompts/koval-plan-prompt.md"));
+    }
+
     @Test
     void everyDocumentedExampleParses() throws IOException {
         List<Path> docs = new ArrayList<>();

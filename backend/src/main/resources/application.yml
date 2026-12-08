@@ -157,11 +157,11 @@ strava:
 admin:
   secret: ${ADMIN_SECRET}
 
-# Garmin Connect Developer Program (OAuth 2.0 PKCE). The consumer key/secret of the Developer
-# Portal app are the OAuth 2.0 client id/secret.
+# Garmin Connect Developer Program (OAuth 2.0 PKCE): the client id/secret of the Developer
+# Portal app.
 garmin:
-  consumer-key: ${GARMIN_CONSUMER_KEY:}
-  consumer-secret: ${GARMIN_CONSUMER_SECRET:}
+  client-id: ${GARMIN_CLIENT_ID:}
+  client-secret: ${GARMIN_CLIENT_SECRET:}
   redirect-uri: ${GARMIN_REDIRECT_URI:http://localhost:4200/auth/garmin/callback}
   # Garmin does not sign push notifications. When set, the endpoint registered in the portal
   # must be <backend>/api/integration/garmin/webhook?token=<value>; other calls get 401.

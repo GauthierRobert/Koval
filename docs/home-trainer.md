@@ -78,7 +78,7 @@ paired to the trainer before pairing it in Koval.
   `GarminWorkoutMapper`, auto-push via `GarminWorkoutSyncProvider`). The Edge then drives the trainer
   itself (ANT+ FE-C / BLE). This needs the **Garmin Connect Developer Program** approval with the
   **Training API** enabled on the app (business application, free, approval-gated), plus the
-  existing `GARMIN_CONSUMER_KEY` / `GARMIN_CONSUMER_SECRET` / `GARMIN_REDIRECT_URI` secrets.
+  existing `GARMIN_CLIENT_ID` / `GARMIN_CLIENT_SECRET` / `GARMIN_REDIRECT_URI` secrets.
 - **Rides recorded on an Edge/watch coming back to Koval:** the Activity API push webhook, already
   implemented (`GarminWebhookController`, `GARMIN_WEBHOOK_TOKEN`).
 - Rides recorded in the browser are saved by Koval directly; pushing them to Garmin Connect is not

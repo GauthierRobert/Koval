@@ -30,8 +30,8 @@ admin:
   secret: ${ADMIN_SECRET:}
 
 garmin:
-  consumer-key: ${GARMIN_CONSUMER_KEY:}
-  consumer-secret: ${GARMIN_CONSUMER_SECRET:}
+  client-id: ${GARMIN_CLIENT_ID:}
+  client-secret: ${GARMIN_CLIENT_SECRET:}
   redirect-uri: ${GARMIN_REDIRECT_URI:}
   webhook-token: ${GARMIN_WEBHOOK_TOKEN:}
 

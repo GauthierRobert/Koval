@@ -28,11 +28,14 @@ public class PlanNotationController {
         return ResponseEntity.ok(planNotationService.preview(request.text(), userId));
     }
 
-    /** Creates the plan's new workouts and a DRAFT plan; 400 with the line errors when the text is invalid. */
+    /**
+     * Creates the plan's new workouts and a DRAFT plan, linked to {@code goalId} when given; 400 with the
+     * line errors when the text is invalid, 403/404 when the goal is not the caller's.
+     */
     @PostMapping
-    public ResponseEntity<PlanImportResponse> create(@Valid @RequestBody NotationImportRequest request) {
+    public ResponseEntity<PlanImportResponse> create(@Valid @RequestBody PlanNotationImportRequest request) {
         String userId = SecurityUtils.getCurrentUserId();
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(planNotationService.create(request.text(), request.groupIds(), userId));
+                .body(planNotationService.create(request.text(), request.groupIds(), request.goalId(), userId));
     }
 }

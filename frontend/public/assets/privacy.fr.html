@@ -84,6 +84,7 @@
     <tr><td>Envoyer des notifications push (rappels de séance, messages du coach)</td><td>Consentement (art. 6(1)(a))</td></tr>
     <tr><td>Connecter votre compte Strava et importer vos activités</td><td>Consentement (art. 6(1)(a))</td></tr>
     <tr><td>Permettre la collaboration entre coach et athlète</td><td>Consentement (art. 6(1)(a))</td></tr>
+    <tr><td>Donner accès à votre compte à un assistant IA que vous connectez</td><td>Consentement (art. 6(1)(a))</td></tr>
     <tr><td>Améliorer le Service et corriger les bugs</td><td>Intérêt légitime (art. 6(1)(f))</td></tr>
   </table>
 
@@ -95,18 +96,29 @@
     <li><strong>API Strava</strong> — données d’activité consultées avec votre consentement, régies par la <a href="https://www.strava.com/legal/privacy" target="_blank" rel="noopener noreferrer">politique de confidentialité de Strava</a></li>
     <li><strong>API Garmin Connect, COROS, Wahoo, Polar, Suunto et Nolio</strong> — uniquement si vous les connectez ; données d’activité consultées et séances envoyées avec votre consentement, régies par la politique de confidentialité de chaque fournisseur</li>
     <li><strong>Firebase Cloud Messaging</strong> — envoi des notifications push</li>
-    <li><strong>Anthropic (Claude AI)</strong> — génération de séances assistée par IA. Seuls vos paramètres physiologiques et les séances planifiées dans Koval sont transmis. Les données issues de Strava ne sont jamais envoyées à l’IA.</li>
+    <li><strong>Assistants IA que vous connectez (par exemple Claude, d’Anthropic)</strong> — uniquement si vous en connectez un vous-même ; voir la section 5</li>
   </ul>
 
-  <h2>5. Durée de conservation</h2>
+  <h2>5. Assistants IA — déclaration de transparence sur l’IA</h2>
+  <p>Koval n’applique aucune IA à vos données de sa propre initiative. Vous pouvez choisir de connecter votre propre assistant IA (par exemple Claude, d’Anthropic) à votre compte Koval via le connecteur Koval (Model Context Protocol). C’est entièrement facultatif et désactivé par défaut.</p>
+  <ul>
+    <li><strong>Consentement explicite :</strong> l’assistant n’obtient l’accès qu’après que vous vous êtes connecté à Koval et l’avez approuvé sur un écran de consentement qui le nomme.</li>
+    <li><strong>Données accessibles :</strong> les données de votre compte Koval, telles que vous les voyez dans l’application : votre profil et vos seuils (FTP, allures, fréquence cardiaque), vos séances, plans d’entraînement, calendrier, objectifs et courses, ainsi que vos séances réalisées et leurs indicateurs. Cela inclut les activités importées depuis des services connectés comme Garmin Connect. Si vous êtes coach, il peut aussi voir les athlètes qui vous ont partagé leurs données.</li>
+    <li><strong>Actions possibles :</strong> répondre à vos questions sur votre entraînement et, à votre demande, créer ou planifier des séances et des plans dans votre compte.</li>
+    <li><strong>Qui traite les données :</strong> le fournisseur d’IA que vous avez choisi traite ce que l’assistant lit, selon ses propres conditions, sa politique de confidentialité et les réglages de votre compte chez ce fournisseur (pour Claude, voir la <a href="https://www.anthropic.com/legal/privacy" target="_blank" rel="noopener noreferrer">politique de confidentialité d’Anthropic</a>).</li>
+    <li><strong>Aucun entraînement d’IA par Koval :</strong> Koval n’utilise jamais vos données, ni celles de Garmin ou d’autres services connectés, pour entraîner, évaluer ou améliorer des modèles d’IA, et ne les vend jamais.</li>
+    <li><strong>Retrait du consentement :</strong> vous pouvez révoquer l’accès d’un assistant à tout moment depuis <em>Assistants IA</em> dans Koval. Ses jetons d’accès cessent immédiatement de fonctionner.</li>
+  </ul>
+
+  <h2>6. Durée de conservation</h2>
   <ul>
     <li><strong>Données de compte et d’entraînement :</strong> conservées tant que votre compte est actif ; supprimées sur demande de suppression du compte.</li>
-    <li><strong>Historique des échanges avec l’IA :</strong> conservé jusqu’à ce que vous le supprimiez ou supprimiez votre compte.</li>
+    <li><strong>Accès d’un assistant IA :</strong> l’autorisation et ses jetons sont supprimés lorsque vous révoquez l’assistant ou supprimez votre compte. Koval ne conserve pas vos conversations avec un assistant que vous connectez.</li>
     <li><strong>Jetons d’accès des services connectés :</strong> supprimés lorsque vous déconnectez le service ou supprimez votre compte.</li>
     <li><strong>Jetons FCM :</strong> supprimés lorsque vous désactivez les notifications ou supprimez votre compte.</li>
   </ul>
 
-  <h2>6. Vos droits (RGPD)</h2>
+  <h2>7. Vos droits (RGPD)</h2>
   <p>En vertu du Règlement général sur la protection des données, vous avez le droit de :</p>
   <ul>
     <li><strong>Accéder</strong> à vos données personnelles</li>
@@ -115,11 +127,11 @@
     <li><strong>Limiter</strong> le traitement de vos données</li>
     <li><strong>Portabilité</strong> — recevoir vos données dans un format structuré</li>
     <li><strong>Vous opposer</strong> à un traitement fondé sur l’intérêt légitime</li>
-    <li><strong>Retirer votre consentement</strong> à tout moment (par exemple, déconnecter Strava ou désactiver les notifications)</li>
+    <li><strong>Retirer votre consentement</strong> à tout moment (par exemple, déconnecter Strava, révoquer un assistant IA ou désactiver les notifications)</li>
   </ul>
   <p>Pour exercer l’un de ces droits, contactez-nous à l’adresse gauthier.robert2&#64;gmail.com. Nous vous répondrons dans un délai de 30 jours.</p>
 
-  <h2>7. Données Strava — dispositions spécifiques</h2>
+  <h2>8. Données Strava — dispositions spécifiques</h2>
   <ul>
     <li>Vos données Strava ne sont affichées qu’à vous dans le Service, sauf si vous faites partie d’un club classé comme « Community Application » au sens du contrat d’API Strava.</li>
     <li>Vous pouvez déconnecter votre compte Strava à tout moment depuis les paramètres de votre profil. Lors de la déconnexion, toutes les données propres à Strava sont supprimées de nos systèmes.</li>
@@ -128,7 +140,7 @@
     <li>Les données Strava ne sont jamais utilisées pour entraîner des modèles d’IA ni à aucune fin d’apprentissage automatique.</li>
   </ul>
 
-  <h2>8. Sécurité des données</h2>
+  <h2>9. Sécurité des données</h2>
   <p>Nous mettons en œuvre des mesures techniques et organisationnelles appropriées pour protéger vos données :</p>
   <ul>
     <li>Toutes les données transitent en HTTPS (chiffrement TLS)</li>
@@ -137,16 +149,16 @@
     <li>Les jetons OAuth des services connectés (Strava, Garmin, COROS, Wahoo, Polar, Suunto, Nolio) sont stockés de manière sécurisée et ne sont jamais exposés au frontend</li>
   </ul>
 
-  <h2>9. Transferts internationaux</h2>
-  <p>Vos données sont principalement stockées et traitées dans l’Union européenne (Google Cloud europe-west1). Certains services tiers (Anthropic, Firebase) peuvent traiter des données aux États-Unis, dans le cadre de clauses contractuelles types ou de garanties équivalentes.</p>
+  <h2>10. Transferts internationaux</h2>
+  <p>Vos données sont principalement stockées et traitées dans l’Union européenne (Google Cloud europe-west1). Certains services tiers (Firebase, ainsi qu’un assistant IA que vous choisissez de connecter, comme Claude d’Anthropic) peuvent traiter des données aux États-Unis, dans le cadre de clauses contractuelles types ou de garanties équivalentes.</p>
 
-  <h2>10. Mineurs</h2>
+  <h2>11. Mineurs</h2>
   <p>Le Service n’est pas destiné aux personnes de moins de 16 ans. Nous ne collectons pas sciemment de données concernant des enfants.</p>
 
-  <h2>11. Modifications de cette politique</h2>
+  <h2>12. Modifications de cette politique</h2>
   <p>Nous pouvons mettre à jour cette politique de confidentialité. Nous vous informerons des changements importants via le Service. La poursuite de l’utilisation après ces changements vaut acceptation.</p>
 
-  <h2>12. Contact</h2>
+  <h2>13. Contact</h2>
   <p>Pour toute question concernant cette politique ou pour exercer vos droits, contactez-nous à l’adresse gauthier.robert2&#64;gmail.com</p>
 </body>
 </html>

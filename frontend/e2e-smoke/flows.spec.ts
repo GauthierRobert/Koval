@@ -343,6 +343,7 @@ test.describe('training plans', () => {
       .getByRole('button', { name: /New plan/ })
       .first()
       .click();
+    await page.getByTestId('plan-create-manual').click();
     const form = page.getByRole('form', { name: 'Create training plan' });
     await expect(page.getByLabel('Title')).toBeFocused();
     await expect(page.getByRole('button', { name: /New plan/ })).toHaveCount(0);
@@ -820,7 +821,8 @@ test.describe('import from text', () => {
 
   test('creates a plan from text and opens it', async ({ page, problems }) => {
     await page.goto('/plans');
-    await page.getByTestId('plan-from-text-btn').click();
+    await page.getByTestId('plan-create-btn').click();
+    await page.getByTestId('plan-create-text').click();
     await page
       .getByTestId('notation-text')
       .fill(
@@ -838,6 +840,74 @@ test.describe('import from text', () => {
     await expect(page).toHaveURL(/\/plans\/plans-/);
     await page.goto('/trainings');
     await expect(page.locator('.history-item', { hasText: 'Smoke sweet spot' })).toBeVisible();
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('generates a plan with AI from the questionnaire, then reviews and creates it', async ({
+    page,
+    problems,
+  }) => {
+    await page.goto('/plans');
+    await page.getByTestId('plan-create-btn').click();
+    await page.getByTestId('plan-create-ai').click();
+
+    const next = page.getByTestId('plan-ai-next');
+    // Nothing is preselected: Continue shows what is missing.
+    await next.click();
+    await expect(page.getByText('Choose a sport.')).toBeVisible();
+
+    await page.getByRole('radio', { name: 'Cycling' }).click();
+    await page.getByRole('radio', { name: /Build an aerobic base/ }).click();
+    await next.click();
+    await next.click(); // schedule defaults are valid
+    await page.getByRole('radio', { name: /Intermediate/ }).click();
+    await next.click();
+    await expectNoHorizontalOverflow(page);
+    await next.click(); // review → generate
+
+    await expect(page.getByTestId('notation-intro')).toContainText('Mock plan');
+    await expect(page.getByTestId('notation-text')).toHaveValue(/PLAN AI BASE plan/);
+    await expect(page.getByTestId('notation-workouts').locator('li')).toHaveCount(1);
+    await page.getByTestId('notation-submit').click();
+    await expect(page).toHaveURL(/\/plans\/plans-/);
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('a plan generated for one of my goals is linked to it', async ({ page, problems }) => {
+    await page.goto('/plans');
+    await page.getByTestId('plan-create-btn').click();
+    await page.getByTestId('plan-create-ai').click();
+    const next = page.getByTestId('plan-ai-next');
+
+    await page.getByRole('radio', { name: 'Cycling' }).click();
+    await page.getByRole('radio', { name: /Prepare a race/ }).click();
+    await next.click();
+    const goal = page.getByRole('button', { name: /Liège–Bastogne–Liège Challenge/ });
+    await goal.click();
+    await expect(goal).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#ai-race-name')).toHaveValue('Liège–Bastogne–Liège Challenge');
+    await expect(page.getByTestId('plan-ai-goal-hint')).toContainText('linked to this goal');
+    await next.click();
+    await next.click();
+    await page.getByRole('radio', { name: /Intermediate/ }).click();
+    await next.click();
+    await expect(page.getByText('Linked to your goal')).toBeVisible();
+
+    const generated = page.waitForRequest('**/api/plans/ai/generate');
+    await next.click();
+    expect((await generated).postDataJSON().goalId).toBe('g-2');
+    const created = page.waitForRequest((r) => r.url().endsWith('/api/plans/notation') && r.method() === 'POST');
+    await page.getByTestId('notation-submit').click();
+    expect((await created).postDataJSON().goalId).toBe('g-2');
+    await expect(page).toHaveURL(/\/plans\/plans-/);
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('manual creation is one of the three choices', async ({ page, problems }) => {
+    await page.goto('/plans');
+    await page.getByTestId('plan-create-btn').click();
+    await page.getByTestId('plan-create-manual').click();
+    await expect(page.locator('#plan-title')).toBeVisible();
     expect(problems.errors).toEqual([]);
   });
 });

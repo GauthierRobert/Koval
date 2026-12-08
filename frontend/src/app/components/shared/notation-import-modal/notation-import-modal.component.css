@@ -5,6 +5,20 @@
   align-items: start;
 }
 
+.import-intro {
+  margin-bottom: var(--space-md);
+}
+
+.import-intro svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.import-intro p {
+  margin: 0;
+  white-space: pre-line;
+}
+
 .editor-head {
   display: flex;
   flex-wrap: wrap;

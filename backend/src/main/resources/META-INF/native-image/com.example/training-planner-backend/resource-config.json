@@ -8,6 +8,8 @@
       {"pattern": "\\Qprompts/coach-management.md\\E"},
       {"pattern": "\\Qprompts/common-rules.md\\E"},
       {"pattern": "\\Qprompts/general.md\\E"},
+      {"pattern": "\\Qprompts/koval-plan-prompt.md\\E"},
+      {"pattern": "\\Qprompts/plan-generation.md\\E"},
       {"pattern": "\\Qprompts/planner.md\\E"},
       {"pattern": "\\Qprompts/race-completion.md\\E"},
       {"pattern": "\\Qprompts/scheduling.md\\E"},
