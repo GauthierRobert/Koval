@@ -190,6 +190,15 @@ public class GroupService {
     }
 
     /**
+     * Fails unless every id names an existing group owned by {@code coachId}.
+     */
+    public void requireGroupsOwnedBy(String coachId, List<String> groupIds) {
+        for (String groupId : groupIds) {
+            getGroupOwnedBy(groupId, coachId);
+        }
+    }
+
+    /**
      * Get groups by a list of IDs.
      */
     public List<Group> getGroupsByIds(List<String> groupIds) {

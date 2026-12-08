@@ -55,16 +55,17 @@ class GarminWebhookControllerTest {
     }
 
     @Test
-    void noTokenConfigured_acceptsNotifications() {
-        assertThat(controller("").receive(null, BODY, request).getStatusCode()).isEqualTo(HttpStatus.OK);
-        verify(store).acceptAll(argThat(list -> list.size() == 2));
+    void noTokenConfigured_rejectsEveryNotification() {
+        assertThat(controller("").receive(null, BODY, request).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(controller("").receive("", BODY, request).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        verify(store, never()).acceptAll(any());
     }
 
     @Test
     void malformedBody_isBadRequest() {
         byte[] notJson = "not json".getBytes(StandardCharsets.UTF_8);
-        assertThat(controller("").receive(null, notJson, request).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(controller("").receive(null, null, request).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(controller("tok").receive("tok", notJson, request).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(controller("tok").receive("tok", null, request).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
     @Test

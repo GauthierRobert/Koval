@@ -60,14 +60,16 @@ public class NolioIntegrationController {
     /**
      * Completes the OAuth flow; called by the frontend page at {@code NOLIO_REDIRECT_URI}
      * ({@code /auth/nolio/callback}). {@code state} carries our HMAC-signed userId (set in
-     * /authorize). Unauthenticated in SecurityConfig: the state signature proves which user
-     * started the flow.
+     * /authorize) and must name the signed-in caller: a state alone would let someone send their
+     * own authorize link to a victim and get the victim's Nolio account linked to theirs.
      */
     @GetMapping("/callback")
     public ResponseEntity<Map<String, Object>> callback(@RequestParam String code,
                                                         @RequestParam String state) {
-        String userId = stateSigner.verify(state)
-                .orElseThrow(() -> new ValidationException("Invalid or expired OAuth state", "INVALID_OAUTH_STATE"));
+        String userId = SecurityUtils.getCurrentUserId();
+        if (!stateSigner.verify(state).map(userId::equals).orElse(false)) {
+            throw new ValidationException("Invalid or expired OAuth state", "INVALID_OAUTH_STATE");
+        }
         NolioConnectionService.Connection connection = connectionService.connect(userId, code);
         return ResponseEntity.ok(Map.of(
                 "connected", true,
