@@ -1,4 +1,4 @@
-FROM ghcr.io/graalvm/native-image-community:25 AS builder
+FROM ghcr.io/graalvm/native-image-community:25i6-25.0.5.1-ol10 AS builder
 RUN microdnf install -y maven findutils
 WORKDIR /build/backend
 COPY backend/pom.xml .
