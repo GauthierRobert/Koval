@@ -63,7 +63,7 @@
     "firebase": "^13.4.0",
     "fit-file-parser": "^6.2.10",
     "leaflet": "^1.9.4",
-    "maplibre-gl": "^6.20.0",
+    "maplibre-gl": "^6.21.0",
     "rxjs": "~7.8.0",
     "three": "^0.187.0",
     "tslib": "^2.9.1"
