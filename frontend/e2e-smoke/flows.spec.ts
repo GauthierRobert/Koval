@@ -462,7 +462,7 @@ test.describe('race catalog', () => {
     await page.locator('.race-map__sport', { hasText: 'Triathlon' }).click();
     await expect(page.locator('.race-map__pin--sport')).toHaveCount(2);
 
-    await page.locator('.race-map__pin[title="Triathlon de Namur"]').click();
+    await page.locator('.race-map__pin[aria-label="Triathlon de Namur"]').click();
     await expect(page.getByRole('heading', { name: 'Triathlon de Namur' })).toBeVisible();
     await expect(
       page.locator('app-race-list-item').getByText('Triathlon de Namur').first(),
@@ -471,7 +471,7 @@ test.describe('race catalog', () => {
     // A race of another sport switches the list to that sport.
     await page.keyboard.press('Escape');
     // The phone's sticky sport bar can cover the pin: dispatch the click on the marker itself.
-    await page.locator('.race-map__pin[title="20 km de Bruxelles"]').dispatchEvent('click');
+    await page.locator('.race-map__pin[aria-label="20 km de Bruxelles"]').dispatchEvent('click');
     await expect(page.getByRole('heading', { name: '20 km de Bruxelles' })).toBeVisible();
     await expect(
       page.locator('app-race-list-item').getByText('20 km de Bruxelles').first(),

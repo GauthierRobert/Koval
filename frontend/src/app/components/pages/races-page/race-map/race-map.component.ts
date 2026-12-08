@@ -250,11 +250,12 @@ export class RaceMapComponent implements AfterViewInit, OnDestroy {
         iconAnchor: [size / 2, size / 2],
       }),
       keyboard: look !== 'context',
-      // No `title`: the browser's own tooltip would double the styled one.
-      alt: pin.title,
       riseOnHover: true,
       zIndexOffset: isSelected ? 1000 : look === 'context' ? -1000 : 0,
     });
+    // Named by aria-label, not `title` (the browser's tooltip would double the styled one) nor
+    // `alt` (Leaflet only sets it on <img> icons, these are divs).
+    marker.on('add', () => marker.getElement()?.setAttribute('aria-label', pin.title));
     marker.bindTooltip(this.tooltip(pin), {
       direction: 'top',
       offset: [0, -size / 2],
