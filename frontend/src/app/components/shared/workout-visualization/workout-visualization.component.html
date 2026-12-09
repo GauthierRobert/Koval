@@ -8,8 +8,8 @@
         [isOpen]="isScheduleModalOpen"
         mode="self-schedule"
         [preselectedTrainingId]="training!.id"
-        (closed)="isScheduleModalOpen = false"
-        (completed)="isScheduleModalOpen = false"
+        (closed)="closeScheduleModal()"
+        (completed)="onScheduleCompleted($event)"
       />
     }
 
@@ -119,7 +119,7 @@
               <div class="export-dropdown">
                 <button
                   class="btn-ghost-neutral more-btn"
-                  (click)="toggleExportDropdown($event)"
+                  (click)="toggleMoreMenu()"
                   [attr.aria-expanded]="isExportDropdownOpen"
                   aria-haspopup="menu"
                   [attr.aria-label]="'WORKOUT_VIZ.MORE_ACTIONS' | translate"
@@ -135,13 +135,28 @@
                   [cdkConnectedOverlayOrigin]="moreOrigin"
                   [cdkConnectedOverlayOpen]="isExportDropdownOpen"
                   [cdkConnectedOverlayPositions]="morePositions"
-                  (overlayKeydown)="$event.key === 'Escape' && closeDropdownListener()"
-                  (detach)="closeDropdownListener()"
+                  (overlayOutsideClick)="
+                    onMoreOutsideClick($event, moreOrigin.elementRef.nativeElement)
+                  "
+                  (overlayKeydown)="$event.key === 'Escape' && closeMoreMenu()"
+                  (detach)="closeMoreMenu()"
                 >
                   <div class="ui-menu" role="menu">
                     @if (training.sportType === 'CYCLING') {
                       <button class="ui-menu__item" role="menuitem" (click)="exportToZwift()">
                         {{ 'WORKOUT_VIZ.EXPORT_ZWIFT' | translate }}
+                      </button>
+                    }
+                    @for (provider of sendProviders$ | async; track provider) {
+                      <button
+                        class="ui-menu__item"
+                        role="menuitem"
+                        (click)="planAndSend(provider)"
+                        [attr.data-testid]="'viz-send-' + provider"
+                      >
+                        {{
+                          'WORKOUT_VIZ.SEND_TO_APP' | translate: { app: providerNames[provider] }
+                        }}
                       </button>
                     }
                     @if (canPushToNolio()) {

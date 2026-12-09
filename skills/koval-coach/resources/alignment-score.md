@@ -18,7 +18,7 @@ Also invoked naturally from `weekly-review.md` / `athlete-deepdive.md` when a co
 ## Step 1 — Gather planned vs actual (session must be linked)
 A session can only be scored against a plan when it is **linked to a scheduled workout**. Confirm the link, then pull both sides:
 
-- `getSessions(athleteId, mode='recent')` → find the session, note its `id` and that it has a `scheduledWorkoutId`. (`alignmentScore` on the summary is the current effective rating, if any.)
+- `getSessions(athleteId, mode='recent')` → find the session, note its `id` and that it has a `scheduledWorkoutId`. (`alignmentScore` on the summary is the current effective score: the app computes one automatically for every linked session, and your rating replaces it.)
 - `getSessionDetail(sessionId, athleteId)` → actual TSS, IF, duration, avg/normalized power.
 - `getSessionBlocks(sessionId, athleteId)` → per-block **target vs actual power** — the backbone of interval execution quality.
 - `getScheduledWorkoutDetail(scheduledWorkoutId)` → the prescription (planned blocks, target intensities, estimated TSS/IF/duration).
@@ -55,7 +55,7 @@ appendCoachNote(
 )
 ```
 
-- `alignmentScore` requires `sessionId`. It sets the **coach/AI** rating (badge source = AI), which takes precedence over the athlete's self-rating on the badge and chart.
+- `alignmentScore` requires `sessionId`. It sets the **coach/AI** rating (badge source = AI), which takes precedence over the athlete's self-rating and the automatic score on the badge and chart.
 - Omit `alignmentScore` for a plain note. Omit `sessionId` for a general (non-session) note.
 - One `appendCoachNote` per session; for several sessions write them all in this response (`✓ [n/total] Tue 14 — 104%`).
 

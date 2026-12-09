@@ -53,6 +53,10 @@ public final class RateLimitRules {
                         "/api/trainings/notation/parse", "/api/trainings/notation/batch/preview",
                         "/api/plans/notation/preview"),
                 RateLimitRule.of("notation-import", "POST", 60, ONE_HOUR, Key.USER,
-                        "/api/trainings/notation/batch", "/api/plans/notation"));
+                        "/api/trainings/notation/batch", "/api/plans/notation"),
+
+                // Manual send of a scheduled workout: each call hits the provider's API.
+                RateLimitRule.of("workout-sync-send", "POST", 60, ONE_HOUR, Key.USER,
+                        "/api/schedule/*/sync/*"));
     }
 }

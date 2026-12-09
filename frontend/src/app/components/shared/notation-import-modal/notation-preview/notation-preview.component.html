@@ -9,8 +9,21 @@
     <ul class="error-list">
       @for (e of errors; track $index) {
         <li>
-          <span class="line-tag">{{ errorLabel(e) }}</span>
-          <span>{{ e.message }}</span>
+          @if (e.line > 0) {
+            <button
+              type="button"
+              class="error-link"
+              data-testid="notation-error-line"
+              [attr.aria-label]="'NOTATION_IMPORT.SHOW_LINE' | translate: { line: e.line }"
+              (click)="lineSelected.emit(e.line)"
+            >
+              <span class="line-tag">{{ errorLabel(e) }}</span>
+              <span>{{ e.message }}</span>
+            </button>
+          } @else {
+            <span class="line-tag">{{ errorLabel(e) }}</span>
+            <span>{{ e.message }}</span>
+          }
         </li>
       }
     </ul>

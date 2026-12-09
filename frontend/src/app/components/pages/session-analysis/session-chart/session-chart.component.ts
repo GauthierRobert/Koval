@@ -74,6 +74,8 @@ export class SessionChartComponent {
   readonly series = input.required<SessionSeries>();
   readonly records = input.required<FitRecord[]>();
   readonly sport = input.required<string>();
+  /** Every recorded metric with its label: one switch each in the readout. */
+  readonly metrics = input<{ key: MetricKey; label: string }[]>([]);
   readonly visible = input.required<MetricKey[]>();
   readonly smoothing = input(0);
   readonly xMode = input<'time' | 'distance'>('time');
@@ -87,6 +89,7 @@ export class SessionChartComponent {
   readonly externalHover = input<number | null>(null);
 
   readonly hoverChange = output<number | null>();
+  readonly metricToggle = output<MetricKey>();
   readonly selectionChange = output<IndexRange | null>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);

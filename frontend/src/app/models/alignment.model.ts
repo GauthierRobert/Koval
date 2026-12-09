@@ -1,9 +1,12 @@
 /**
  * How a completed session aligned with the workout that was scheduled for it, as a percentage:
- * 100 = on plan, above = exceeded the scheduled effort, below = fell short. Two independent,
- * optional ratings live side by side — the athlete's self-assessment and the coach/AI assessment.
+ * 100 = on plan, above = exceeded the scheduled effort, below = fell short. The automatic score is
+ * computed by the backend from the planned workout; the athlete's self-assessment and the coach/AI
+ * assessment are optional overrides.
  */
 export interface AlignmentScore {
+  /** Computed from the planned workout on every save; null when there is nothing to compare. */
+  autoScore?: number | null;
   athleteScore?: number | null;
   athleteNote?: string | null;
   athleteSetAt?: string | null;
@@ -34,6 +37,7 @@ export interface AlignmentHistoryPoint {
   date: string;
   title: string;
   sportType: string | null;
+  autoScore: number | null;
   athleteScore: number | null;
   coachScore: number | null;
   effectiveScore: number;
@@ -47,8 +51,8 @@ export function alignmentZone(score: number): AlignmentZone {
   return score > 110 || score < 90 ? 'red' : 'green';
 }
 
-/** Coach rating wins when present; otherwise the athlete's. Null when neither is set. */
+/** Coach rating, else the athlete's, else the automatic score. Null when none is set. */
 export function effectiveAlignmentScore(a: AlignmentScore | null | undefined): number | null {
   if (!a) return null;
-  return a.coachScore ?? a.athleteScore ?? null;
+  return a.coachScore ?? a.athleteScore ?? a.autoScore ?? null;
 }

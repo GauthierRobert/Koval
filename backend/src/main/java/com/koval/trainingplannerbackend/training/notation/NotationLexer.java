@@ -29,7 +29,7 @@ final class NotationLexer {
     }
 
     static List<NotationToken> tokenize(String input) {
-        NotationLexer lexer = new NotationLexer(input.replace("\r\n", "\n").replace('\r', '\n'));
+        NotationLexer lexer = new NotationLexer(NotationText.normalize(input));
         List<NotationToken> tokens = new ArrayList<>();
         NotationToken t;
         do {

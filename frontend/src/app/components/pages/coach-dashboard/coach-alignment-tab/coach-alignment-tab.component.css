@@ -11,7 +11,7 @@
 .align-list-head,
 .align-list-row {
   display: grid;
-  grid-template-columns: 70px minmax(0, 1fr) 56px 56px;
+  grid-template-columns: 70px minmax(0, 1fr) 56px 56px 56px;
   align-items: center;
   gap: var(--space-sm);
   padding: var(--space-sm) 0;

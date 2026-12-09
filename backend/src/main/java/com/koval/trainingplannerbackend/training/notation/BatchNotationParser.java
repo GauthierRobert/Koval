@@ -24,7 +24,7 @@ public final class BatchNotationParser {
     public static Result parse(String text, NotationThresholds thresholds) {
         List<WorkoutDraft> drafts = new ArrayList<>();
         List<NotationLineError> errors = new ArrayList<>();
-        String[] lines = text == null ? new String[0] : text.replace("\r\n", "\n").split("\n", -1);
+        String[] lines = text == null ? new String[0] : NotationText.normalize(text).split("\n", -1);
         for (int i = 0; i < lines.length; i++) {
             String line = lines[i].trim();
             if (line.isEmpty() || line.startsWith("#")) continue;

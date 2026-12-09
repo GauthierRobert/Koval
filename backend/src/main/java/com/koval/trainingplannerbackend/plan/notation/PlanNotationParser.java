@@ -2,6 +2,7 @@ package com.koval.trainingplannerbackend.plan.notation;
 
 import com.koval.trainingplannerbackend.training.model.SportType;
 import com.koval.trainingplannerbackend.training.notation.NotationLineError;
+import com.koval.trainingplannerbackend.training.notation.NotationText;
 import com.koval.trainingplannerbackend.training.notation.NotationThresholds;
 import com.koval.trainingplannerbackend.training.notation.WorkoutDraft;
 import com.koval.trainingplannerbackend.training.notation.WorkoutNotationException;
@@ -63,7 +64,7 @@ public final class PlanNotationParser {
 
     public static ParsedPlan parse(String text, NotationThresholds thresholds) {
         PlanNotationParser p = new PlanNotationParser(thresholds);
-        String[] lines = text == null ? new String[0] : text.replace("\r\n", "\n").split("\n", -1);
+        String[] lines = text == null ? new String[0] : NotationText.normalize(text).split("\n", -1);
         for (int i = 0; i < lines.length; i++) {
             String line = lines[i].trim();
             if (line.isEmpty() || line.startsWith("#") || line.startsWith("//")) continue;

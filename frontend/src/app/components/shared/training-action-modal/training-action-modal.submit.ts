@@ -29,11 +29,18 @@ export function injectSubmitDeps(): SubmitDeps {
   };
 }
 
+/** What the modal emits when it is done; self-schedule adds the new scheduled workout's id. */
+export interface TrainingActionResult {
+  success: boolean;
+  content?: string;
+  scheduledWorkoutId?: string;
+}
+
 export interface SubmitCallbacks {
   setLoading: (loading: boolean) => void;
   setError: (msg: string) => void;
   setSuccess: (msg: string) => void;
-  emitCompleted: (payload: { success: boolean; content?: string }) => void;
+  emitCompleted: (payload: TrainingActionResult) => void;
   close: () => void;
   /** Resets the prompt and switches to the select tab after AI training generation. */
   onAiCreated?: () => void;
@@ -188,7 +195,10 @@ export function submitSelect(
           input.notes || undefined,
         ),
         'TRAINING_ACTION.ERROR_FAILED_SCHEDULE',
-        completeAndClose,
+        (scheduled) => {
+          cb.emitCompleted({ success: true, scheduledWorkoutId: scheduled.id });
+          cb.close();
+        },
       );
       return;
 

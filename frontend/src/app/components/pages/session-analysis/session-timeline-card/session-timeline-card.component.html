@@ -1,108 +1,27 @@
-<!-- Card head. The chart below continues the card in its own blocks (one of them sticky). -->
+<!-- Card head. The chart below continues the card in its own blocks (one of them sticky); the
+     metric switches and their values live in the chart's pinned readout. -->
 <div class="tl-head">
   <header class="ui-head timeline-head">
     <div class="ui-head__text">
       <h2 class="ui-head__title">{{ 'ANALYSIS.CHART.TITLE' | translate }}</h2>
     </div>
     @if (hasData()) {
-      <div class="ui-head__actions controls">
-        <div class="ui-seg" role="group" [attr.aria-label]="'ANALYSIS.CHART.SMOOTHING' | translate">
-          @for (s of smoothingSteps; track s) {
-            <button
-              type="button"
-              class="ui-seg__btn"
-              [attr.aria-pressed]="smoothing() === s"
-              (click)="smoothing.set(s)"
-            >
-              {{ s === 0 ? ('ANALYSIS.CHART.RAW' | translate) : s + ' s' }}
-            </button>
-          }
-        </div>
-        @if (series()?.hasDistance) {
-          <div class="ui-seg" role="group" [attr.aria-label]="'ANALYSIS.CHART.X_AXIS' | translate">
-            <button
-              type="button"
-              class="ui-seg__btn"
-              [attr.aria-pressed]="xMode() === 'time'"
-              (click)="xMode.set('time')"
-            >
-              {{ 'ANALYSIS.CHART.X_TIME' | translate }}
-            </button>
-            <button
-              type="button"
-              class="ui-seg__btn"
-              [attr.aria-pressed]="xMode() === 'distance'"
-              (click)="xMode.set('distance')"
-            >
-              {{ 'ANALYSIS.CHART.X_DISTANCE' | translate }}
-            </button>
-          </div>
-        }
+      <div class="ui-head__actions">
+        <app-timeline-display-menu
+          [smoothingSteps]="smoothingSteps"
+          [smoothing]="smoothing()"
+          (smoothingChange)="smoothing.set($event)"
+          [xMode]="xMode()"
+          [hasDistance]="!!series()?.hasDistance"
+          (xModeChange)="xMode.set($event)"
+          [ribbon]="ribbonSource()"
+          [hasLaps]="laps().length > 0"
+          [hasAuto]="autoSegments().length > 0"
+          (ribbonChange)="setRibbon($event)"
+        />
       </div>
     }
   </header>
-
-  @if (hasData()) {
-    <div class="metric-bar">
-      <div
-        class="metric-toggles"
-        role="group"
-        [attr.aria-label]="'ANALYSIS.CHART.METRICS' | translate"
-      >
-        @for (m of available(); track m.key) {
-          <button
-            type="button"
-            class="metric-toggle"
-            [attr.data-metric]="m.key"
-            [attr.aria-pressed]="isVisible(m.key)"
-            (click)="toggleMetric(m.key)"
-          >
-            <span class="swatch" aria-hidden="true"></span>
-            {{ m.label | translate }}
-          </button>
-        }
-      </div>
-      @if (laps().length || autoSegments().length) {
-        <div class="ribbon-pick">
-          <span class="ribbon-pick-label">{{ 'ANALYSIS.CHART.SEGMENTS' | translate }}</span>
-          <div
-            class="ui-seg"
-            role="group"
-            [attr.aria-label]="'ANALYSIS.CHART.SEGMENTS' | translate"
-          >
-            @if (laps().length) {
-              <button
-                type="button"
-                class="ui-seg__btn"
-                [attr.aria-pressed]="ribbonSource() === 'laps'"
-                (click)="setRibbon('laps')"
-              >
-                {{ 'ANALYSIS.CHART.SEG_LAPS' | translate }}
-              </button>
-            }
-            @if (autoSegments().length) {
-              <button
-                type="button"
-                class="ui-seg__btn"
-                [attr.aria-pressed]="ribbonSource() === 'auto'"
-                (click)="setRibbon('auto')"
-              >
-                {{ 'ANALYSIS.CHART.SEG_AUTO' | translate }}
-              </button>
-            }
-            <button
-              type="button"
-              class="ui-seg__btn"
-              [attr.aria-pressed]="ribbonSource() === 'off'"
-              (click)="setRibbon('off')"
-            >
-              {{ 'ANALYSIS.CHART.SEG_OFF' | translate }}
-            </button>
-          </div>
-        </div>
-      }
-    </div>
-  }
 </div>
 
 @if (hasData()) {
@@ -110,7 +29,9 @@
     [series]="series()!"
     [records]="fit().records"
     [sport]="sport()"
+    [metrics]="available()"
     [visible]="visible()"
+    (metricToggle)="toggleMetric($event)"
     [smoothing]="smoothing()"
     [xMode]="xMode()"
     [ftp]="ftp()"

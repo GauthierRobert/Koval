@@ -160,4 +160,14 @@ class BatchAndPlanNotationParserTest {
         List<NotationLineError> errors = PlanNotationParser.parse("PLAN X | BIKE\nW60\n  MON 1h Z2", T).errors();
         assertThat(errors).isNotEmpty();
     }
+
+    @Test
+    void plan_readsTheNonBreakingSpacesOfFrenchTypography() {
+        String text = "PLAN Bloc\u00A0FTP | BIKE | start 2027-01-04\n"
+                + "W1\u00A0Base\n"
+                + "  MAR\u00A0V\u00E9lo | Tempo | 15min W - 2x(20min 86\u00A0%) r5min 65\u202F% - 10min C\n";
+        ParsedPlan plan = PlanNotationParser.parse(text, T);
+        assertThat(plan.errors()).isEmpty();
+        assertThat(plan.weeks().getFirst().label()).isEqualTo("Base");
+    }
 }

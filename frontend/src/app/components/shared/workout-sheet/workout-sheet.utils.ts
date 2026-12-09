@@ -52,7 +52,8 @@ function peak(block: WorkoutBlock): number {
 }
 
 function leafColor(block: WorkoutBlock, sport: LegSport): string {
-  if (sport === 'SWIMMING') return block.strokeType ? STROKE_COLORS[block.strokeType] : NEUTRAL;
+  // A swim block with a stroke shows the stroke; without one it shows its intensity, like other sports.
+  if (sport === 'SWIMMING' && block.strokeType) return STROKE_COLORS[block.strokeType];
   return blockColor(block, sport);
 }
 

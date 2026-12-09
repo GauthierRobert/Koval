@@ -15,6 +15,11 @@ import { METRIC_ORDER, MetricKey, SessionSeries } from '../analysis/series';
 import { IntervalRow } from '../analysis/intervals';
 import { IndexRange, SessionChartComponent } from '../session-chart/session-chart.component';
 import { metricLabel } from '../session-chart/chart-readout';
+import {
+  RibbonSource,
+  TimelineDisplayMenuComponent,
+  XMode,
+} from './timeline-display-menu.component';
 
 import { IconComponent } from '../../../shared/icon/icon.component';
 
@@ -24,19 +29,24 @@ export interface TimelineFit {
   records: FitRecord[];
 }
 
-type RibbonSource = 'laps' | 'auto' | 'off';
-
 const SMOOTHING_STEPS = [0, 5, 30] as const;
 
 /**
- * The timeline card: title, the metric switches and view controls, then the session chart.
+ * The timeline card: title and the display menu, then the session chart (whose pinned readout
+ * holds the metric switches).
  * Owns only view preferences (which lanes, smoothing, x axis, which segments in the ribbon);
  * all data comes from the page store.
  */
 @Component({
   selector: 'app-session-timeline-card',
   standalone: true,
-  imports: [IconComponent, TranslatePipe, SessionChartComponent, ChartPanelSkeletonComponent],
+  imports: [
+    IconComponent,
+    TranslatePipe,
+    SessionChartComponent,
+    ChartPanelSkeletonComponent,
+    TimelineDisplayMenuComponent,
+  ],
   templateUrl: './session-timeline-card.component.html',
   styleUrl: './session-timeline-card.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -59,7 +69,7 @@ export class SessionTimelineCardComponent {
 
   readonly smoothingSteps = SMOOTHING_STEPS;
   readonly smoothing = signal<number>(5);
-  readonly xMode = signal<'time' | 'distance'>('time');
+  readonly xMode = signal<XMode>('time');
   private readonly hidden = signal<Set<MetricKey>>(new Set(['cadence']));
   private readonly ribbonChoice = signal<RibbonSource | null>(null);
 
@@ -116,10 +126,6 @@ export class SessionTimelineCardComponent {
     if (next.has(key)) next.delete(key);
     else if (this.visible().length > 1) next.add(key);
     this.hidden.set(next);
-  }
-
-  isVisible(key: MetricKey): boolean {
-    return !this.hidden().has(key);
   }
 
   setRibbon(source: RibbonSource): void {

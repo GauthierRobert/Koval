@@ -34,8 +34,13 @@ public class NolioWorkoutSyncProvider implements WorkoutSyncProvider {
     }
 
     @Override
+    public boolean isConnected(User athlete) {
+        return NolioOAuthService.isConnected(athlete);
+    }
+
+    @Override
     public boolean isEnabled(User athlete) {
-        return Boolean.TRUE.equals(athlete.getNolioAutoSyncWorkouts()) && NolioOAuthService.isConnected(athlete);
+        return Boolean.TRUE.equals(athlete.getNolioAutoSyncWorkouts()) && isConnected(athlete);
     }
 
     /** A planned training imported from Nolio is already in Nolio: pushing it would duplicate it. */

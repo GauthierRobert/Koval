@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SportIconComponent } from '../../sport-icon/sport-icon.component';
 import {
@@ -33,6 +33,8 @@ export function formatAmount(
 export class NotationPreviewComponent {
   readonly batch = input<BatchPreviewResponse | null>(null);
   readonly plan = input<PlanPreviewResponse | null>(null);
+  /** An error was clicked: the 1-based line of the text to show. */
+  readonly lineSelected = output<number>();
 
   readonly amount = formatAmount;
 

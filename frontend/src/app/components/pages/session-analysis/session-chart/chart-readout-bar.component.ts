@@ -6,31 +6,42 @@ import { computeRangeStats } from '../analysis/range-stats';
 import { hoverItems, rangeItems, ReadoutItem } from './chart-readout';
 import { IndexRange } from './session-chart.component';
 
+/** One metric switch of the readout, with the value it shows when its lane is on. */
+interface ReadoutChip {
+  key: MetricKey;
+  label: string;
+  on: boolean;
+  item: ReadoutItem | null;
+  /** Secondary figure; in hover mode the session's, kept invisible so the chip keeps its width. */
+  sub: string | null;
+  ghostSub: boolean;
+}
+
 /**
- * Readout above the timeline: the selection's averages whenever a selection exists (hovering never
- * replaces them), else the values under the cursor, else the whole session's, plus the zoom and
- * selection actions.
+ * Readout above the timeline: one switch per metric, each showing its lane's value: the
+ * selection's averages whenever a selection exists (hovering never replaces them), else the
+ * value under the cursor, else the whole session's. Plus the zoom and selection actions.
  */
 @Component({
   selector: 'app-chart-readout-bar',
   standalone: true,
   imports: [TranslatePipe],
   template: `
-    <div class="readout" [attr.data-mode]="readoutMode()" aria-live="polite">
-      <div class="readout-head">
+    <div class="readout" [attr.data-mode]="readoutMode()">
+      <div class="readout-context" aria-live="polite">
         @switch (readoutMode()) {
           @case ('hover') {
             @let h = hoverLabel();
-            <span class="readout-context num">{{ h?.time }}</span>
+            <span class="ctx-title num">{{ h?.time }}</span>
             @if (h?.km) {
-              <span class="readout-meta num">{{ h?.km }} km</span>
+              <span class="ctx-meta num">{{ h?.km }} km</span>
             }
           }
           @case ('selection') {
             @let s = selectionStats()!;
-            <span class="readout-context">{{ 'ANALYSIS.CHART.SELECTION' | translate }}</span>
-            <span class="readout-meta num">
-              {{ formatElapsed(s.startSec) }} – {{ formatElapsed(s.startSec + s.durationSec) }} ·
+            <span class="ctx-title">{{ 'ANALYSIS.CHART.SELECTION' | translate }}</span>
+            <span class="ctx-meta num">
+              {{ formatElapsed(s.startSec) }}–{{ formatElapsed(s.startSec + s.durationSec) }} ·
               {{ formatElapsed(s.durationSec) }}
               @if (s.distanceM > 0) {
                 · {{ (s.distanceM / 1000).toFixed(2) }} km
@@ -38,52 +49,67 @@ import { IndexRange } from './session-chart.component';
             </span>
           }
           @default {
-            <span class="readout-context">{{ 'ANALYSIS.CHART.SESSION_AVERAGES' | translate }}</span>
+            <span class="ctx-title">{{ 'ANALYSIS.CHART.SESSION_AVERAGES' | translate }}</span>
           }
         }
-        <span class="readout-actions">
-          @if (selection()) {
-            <button type="button" class="chip-btn" (click)="zoomIn.emit()">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="11" cy="11" r="6" />
-                <path d="M20 20l-4.5-4.5M11 8v6M8 11h6" />
-              </svg>
-              {{ 'ANALYSIS.CHART.ZOOM_IN' | translate }}
-            </button>
-            <button
-              type="button"
-              class="chip-btn icon-only"
-              (click)="clear.emit()"
-              [attr.aria-label]="'ANALYSIS.CHART.CLEAR_SELECTION' | translate"
-              [title]="'ANALYSIS.CHART.CLEAR_SELECTION' | translate"
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
-            </button>
-          }
-          @if (zoomed()) {
-            <button type="button" class="chip-btn" (click)="fullSession.emit()">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
-              </svg>
-              {{ 'ANALYSIS.CHART.FULL_SESSION' | translate }}
-            </button>
-          }
-        </span>
       </div>
-      <dl class="readout-values">
-        @for (item of readout(); track item.key) {
-          <div class="readout-item" [attr.data-metric]="item.key">
-            <dt><span class="swatch" aria-hidden="true"></span>{{ item.label | translate }}</dt>
-            <dd>
-              <span class="num">{{ item.value }}</span>
-              <span class="unit">{{ item.unit }}</span>
-              @if (item.sub) {
-                <span class="sub">{{ item.sub }}</span>
-              }
-            </dd>
-          </div>
+
+      <div
+        class="readout-chips"
+        role="group"
+        [attr.aria-label]="'ANALYSIS.CHART.METRICS' | translate"
+      >
+        @for (c of chips(); track c.key) {
+          <button
+            type="button"
+            class="metric-chip"
+            [attr.data-metric]="c.key"
+            [attr.aria-pressed]="c.on"
+            (click)="metricToggle.emit(c.key)"
+          >
+            <span class="swatch" aria-hidden="true"></span>
+            <span class="chip-label">{{ c.label | translate }}</span>
+            @if (c.item; as it) {
+              <span class="chip-value num">{{ it.value }}</span>
+              <span class="unit">{{ it.unit }}</span>
+            }
+            @if (c.sub) {
+              <span class="sub num" [class.is-ghost]="c.ghostSub" [attr.aria-hidden]="c.ghostSub">{{
+                c.sub
+              }}</span>
+            }
+          </button>
         }
-      </dl>
+      </div>
+
+      <span class="readout-actions">
+        @if (selection()) {
+          <button type="button" class="chip-btn" (click)="zoomIn.emit()">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="6" />
+              <path d="M20 20l-4.5-4.5M11 8v6M8 11h6" />
+            </svg>
+            {{ 'ANALYSIS.CHART.ZOOM_IN' | translate }}
+          </button>
+          <button
+            type="button"
+            class="chip-btn icon-only"
+            (click)="clear.emit()"
+            [attr.aria-label]="'ANALYSIS.CHART.CLEAR_SELECTION' | translate"
+            [title]="'ANALYSIS.CHART.CLEAR_SELECTION' | translate"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        }
+        @if (zoomed()) {
+          <button type="button" class="chip-btn" (click)="fullSession.emit()">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+            </svg>
+            {{ 'ANALYSIS.CHART.FULL_SESSION' | translate }}
+          </button>
+        }
+      </span>
     </div>
   `,
   styleUrl: './chart-readout-bar.component.css',
@@ -93,6 +119,9 @@ export class ChartReadoutBarComponent {
   readonly records = input.required<FitRecord[]>();
   readonly sport = input.required<string>();
   readonly series = input.required<SessionSeries>();
+  /** Every recorded metric, one switch each. */
+  readonly metrics = input.required<{ key: MetricKey; label: string }[]>();
+  /** The metrics whose lanes are shown. */
   readonly keys = input.required<MetricKey[]>();
   readonly smoothed = input.required<Partial<Record<MetricKey, Float32Array>>>();
   readonly hoverIdx = input<number | null>(null);
@@ -102,12 +131,17 @@ export class ChartReadoutBarComponent {
   readonly zoomIn = output<void>();
   readonly clear = output<void>();
   readonly fullSession = output<void>();
+  readonly metricToggle = output<MetricKey>();
 
   readonly formatElapsed = formatElapsed;
 
   private readonly sessionStats = computed(() =>
     computeRangeStats(this.records(), 0, this.records().length - 1, this.sport()),
   );
+  private readonly sessionItems = computed(() => {
+    const stats = this.sessionStats();
+    return stats ? rangeItems(this.keys(), stats, this.series(), this.sport()) : [];
+  });
   readonly selectionStats = computed(() => {
     const s = this.selection();
     return s ? computeRangeStats(this.records(), s.startIdx, s.endIdx, this.sport()) : null;
@@ -128,8 +162,19 @@ export class ChartReadoutBarComponent {
       for (const k of keys) values[k] = sm[k]?.[idx] ?? NaN;
       return hoverItems(keys, values, this.series(), this.sport());
     }
-    const stats = this.sessionStats();
-    return stats ? rangeItems(keys, stats, this.series(), this.sport()) : [];
+    return this.sessionItems();
+  });
+
+  readonly chips = computed<ReadoutChip[]>(() => {
+    const on = new Set(this.keys());
+    const items = new Map(this.readout().map((i) => [i.key, i]));
+    const hover = this.readoutMode() === 'hover';
+    const sessionSubs = new Map(this.sessionItems().map((i) => [i.key, i.sub]));
+    return this.metrics().map(({ key, label }) => {
+      const item = on.has(key) ? (items.get(key) ?? null) : null;
+      const sub = (hover ? sessionSubs.get(key) : item?.sub) ?? null;
+      return { key, label, on: on.has(key), item, sub: item ? sub : null, ghostSub: hover };
+    });
   });
 
   readonly hoverLabel = computed(() => {

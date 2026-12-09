@@ -183,6 +183,64 @@ paths:
         "404":
           description: Unknown scheduled workout
 
+  /api/schedule/{id}/sync:
+    get:
+      operationId: getScheduledWorkoutSyncTargets
+      summary: List the athlete's connected apps and this workout's sync status on each
+      description: Only the athlete the workout belongs to may call it.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: One entry per connected app that accepts planned workouts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WorkoutSyncTarget"
+        "403":
+          description: The caller is not the workout's athlete
+
+  /api/schedule/{id}/sync/{providerId}:
+    post:
+      operationId: sendScheduledWorkoutToProvider
+      summary: Send (or refresh) an upcoming scheduled workout on one connected app now
+      description: >
+        Works whether or not the app's auto-push is on. The copy then follows edits,
+        reschedules and deletion of the workout. Rate-limited (workout-sync-send, 60 per hour).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: providerId
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [garmin, wahoo, suunto, nolio]
+      responses:
+        "200":
+          description: Outcome of the push (status SYNCED, or FAILED with an error and a retry planned)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkoutSyncTarget"
+        "400":
+          description: Workout not upcoming, app not connected, or workout not accepted by the app
+        "403":
+          description: The caller is not the workout's athlete
+        "404":
+          description: Unknown workout or provider
+        "429":
+          description: Too many sends
+
   /api/schedule/club-sessions:
     get:
       operationId: getClubSessionsForCalendar
@@ -327,6 +385,28 @@ components:
           type: string
           format: date-time
 
+    WorkoutSyncTarget:
+      type: object
+      properties:
+        providerId:
+          type: string
+          enum: [garmin, wahoo, suunto, nolio]
+        autoPush:
+          type: boolean
+        supported:
+          type: boolean
+          description: False when the app cannot take this workout (e.g. a swim on Wahoo)
+        status:
+          type: string
+          nullable: true
+          enum: [PENDING, SYNCED, FAILED, DELETED, DELETE_FAILED]
+        error:
+          type: string
+          nullable: true
+        lastSyncedAt:
+          type: string
+          format: date-time
+          nullable: true
     FeedbackRequest:
       type: object
       description: At least one of comment, feeling or rpe is required.

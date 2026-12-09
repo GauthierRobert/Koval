@@ -11,6 +11,8 @@ import java.util.Optional;
  * <p>Implementations are auto-discovered as Spring beans by {@link WorkoutSyncDispatcher}, and run
  * off the request thread through {@link WorkoutSyncExecutor}. A provider is consulted only when
  * {@link #isEnabled(User)} returns {@code true}: the athlete connected it AND switched its auto-push on.
+ * A connected provider with auto-push off only gets the workouts the athlete sends by hand
+ * ({@link ManualWorkoutSyncService}); those copies are then kept up to date like the others.
  *
  * <p><b>Errors:</b> throw on failure, with a message the athlete could act on. The executor catches
  * it, stores the message on the {@link WorkoutSyncRecord} and schedules a retry. Do not swallow
@@ -20,6 +22,9 @@ public interface WorkoutSyncProvider {
 
     /** Stable, lowercase id (e.g. {@code "garmin"}, {@code "nolio"}). Used as the record key. */
     String providerId();
+
+    /** True when the athlete has connected the provider (whatever the auto-push switch says). */
+    boolean isConnected(User athlete);
 
     /** True when the athlete has both connected the provider and opted in to auto-push. */
     boolean isEnabled(User athlete);

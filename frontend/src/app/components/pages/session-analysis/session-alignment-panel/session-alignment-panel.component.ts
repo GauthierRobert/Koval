@@ -11,8 +11,9 @@ import {
 
 /**
  * Plan-alignment strip shown below the session's main metrics when it is linked to a scheduled
- * workout. Surfaces the athlete and coach/AI ratings and opens the rating modal — in athlete mode
- * for the session owner, in coach mode when a coach is viewing a managed athlete's session.
+ * workout. The score is computed automatically from the plan; the athlete and coach/AI ratings, when
+ * set, override it. The adjust button opens the rating modal — in athlete mode for the session owner,
+ * in coach mode when a coach is viewing a managed athlete's session.
  */
 @Component({
   selector: 'app-session-alignment-panel',
@@ -52,6 +53,10 @@ export class SessionAlignmentPanelComponent {
 
   get effectiveScore(): number | null {
     return effectiveAlignmentScore(this.alignment);
+  }
+
+  get autoScore(): number | null {
+    return this.alignment?.autoScore ?? null;
   }
 
   get athleteScore(): number | null {

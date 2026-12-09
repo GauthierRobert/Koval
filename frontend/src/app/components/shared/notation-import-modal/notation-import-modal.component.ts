@@ -1,11 +1,13 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   inject,
   input,
   OnInit,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
@@ -66,6 +68,8 @@ export class NotationImportModalComponent implements OnInit {
   readonly batchImported = output<BatchImportResponse>();
   readonly planImported = output<PlanImportResponse>();
 
+  private readonly editor = viewChild.required<ElementRef<HTMLTextAreaElement>>('editor');
+
   readonly importing = signal(false);
   readonly copied = signal(false);
   private text$ = new BehaviorSubject('');
@@ -103,6 +107,21 @@ export class NotationImportModalComponent implements OnInit {
 
   onInput(text: string): void {
     this.text$.next(text);
+  }
+
+  /** Selects line `line` (1-based) of the editor and scrolls it into view, a third from the top. */
+  showLine(line: number): void {
+    const textarea = this.editor().nativeElement;
+    const lines = textarea.value.split('\n');
+    if (line < 1 || line > lines.length) return;
+    const start = lines.slice(0, line - 1).reduce((sum, l) => sum + l.length + 1, 0);
+    const end = start + lines[line - 1].length;
+    const style = getComputedStyle(textarea);
+    const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.5;
+    textarea.focus({ preventScroll: true });
+    textarea.setSelectionRange(start, end);
+    textarea.scrollTop = Math.max(0, (line - 1) * lineHeight - textarea.clientHeight / 3);
+    textarea.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
 
   insertExample(): void {

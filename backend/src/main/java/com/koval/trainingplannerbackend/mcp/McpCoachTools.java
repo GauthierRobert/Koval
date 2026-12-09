@@ -130,8 +130,8 @@ public class McpCoachTools {
             @ToolParam(description = "Note body in markdown (max 10000 chars)") String body,
             @ToolParam(required = false, description = "Optional completed session ID this note refers to") String sessionId,
             @ToolParam(required = false, description = "Optional alignment score as a percentage (0-300, "
-                    + "100 = on plan). Requires sessionId. Sets the coach/AI rating shown on the session badge "
-                    + "and the alignment evolution chart.") Integer alignmentScore) {
+                    + "100 = on plan). Requires sessionId. Sets the coach/AI rating, which replaces the automatic "
+                    + "alignment on the session badge and the alignment evolution chart.") Integer alignmentScore) {
         SecurityUtils.requireCoach();
         String coachId = SecurityUtils.getCurrentUserId();
         CoachNote saved = coachNoteService.append(coachId, athleteId, sessionId, body, Provenance.mcp());

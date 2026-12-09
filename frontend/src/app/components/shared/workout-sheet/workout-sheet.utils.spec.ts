@@ -76,6 +76,16 @@ describe('buildWorkoutSheet — swim', () => {
     expect(sheet.chart[1].weight).toBe(1000);
     expect(sheet.chart[1].label).toBe('10×100');
   });
+
+  it('colours a block without a stroke by its intensity, not grey', () => {
+    const plain = buildWorkoutSheet(
+      training('SWIMMING', [
+        { type: 'INTERVAL', distanceMeters: 200, intensityTarget: 100, label: '' },
+      ]),
+      ctx,
+    );
+    expect(plain.sections[0].lines[0].color).not.toBe('#636e72');
+  });
 });
 
 describe('buildWorkoutSheet — bike', () => {

@@ -427,6 +427,28 @@ route('PUT', '/api/schedule/:id/feedback', (req) => {
   sw.feedback = { comment, feeling, rpe, updatedAt: new Date().toISOString() };
   return sw;
 });
+// Manual send of a scheduled workout to the connected apps that take planned workouts.
+const syncTarget = (sw, providerId) => ({
+  providerId,
+  autoPush: !!state.user[AUTO_SYNC_KEY[providerId]],
+  supported: true,
+  status: sw.syncStatus?.[providerId] ?? null,
+  error: null,
+  lastSyncedAt: null,
+});
+route('GET', '/api/schedule/:id/sync', (req) => {
+  const sw = state.schedule.find((s) => s.id === req.params.id);
+  if (!sw) notFound();
+  return ['garmin', 'wahoo', 'suunto', 'nolio']
+    .filter((p) => state.user.linkedAccounts?.[LINKED_ACCOUNT_KEY[p] ?? p])
+    .map((p) => syncTarget(sw, p));
+});
+route('POST', '/api/schedule/:id/sync/:provider', (req) => {
+  const sw = state.schedule.find((s) => s.id === req.params.id);
+  if (!sw) notFound();
+  sw.syncStatus = { ...sw.syncStatus, [req.params.provider]: 'SYNCED' };
+  return syncTarget(sw, req.params.provider);
+});
 route('DELETE', '/api/schedule/:id', (req) => {
   state.schedule = state.schedule.filter((s) => s.id !== req.params.id);
   return null;

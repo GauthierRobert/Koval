@@ -14,6 +14,7 @@
         <div class="align-list-head">
           <span>{{ 'COACH_DASHBOARD.HISTORY_COL_DATE' | translate }}</span>
           <span>{{ 'COACH_DASHBOARD.HISTORY_COL_TITLE' | translate }}</span>
+          <span>{{ 'ALIGNMENT.AUTO_SHORT' | translate }}</span>
           <span>{{ 'ALIGNMENT.ATHLETE_SHORT' | translate }}</span>
           <span>{{ 'ALIGNMENT.COACH_SHORT' | translate }}</span>
         </div>
@@ -21,6 +22,7 @@
           <div class="align-list-row">
             <span class="mono">{{ p.date | date: 'MMM d' }}</span>
             <span class="row-title">{{ p.title }}</span>
+            <span><app-alignment-badge [score]="p.autoScore" /></span>
             <span><app-alignment-badge [score]="p.athleteScore" /></span>
             <span><app-alignment-badge [score]="p.coachScore" /></span>
           </div>

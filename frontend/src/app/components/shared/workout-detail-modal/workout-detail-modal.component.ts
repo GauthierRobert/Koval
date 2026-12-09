@@ -32,6 +32,7 @@ import { WorkoutSheetChartComponent } from '../workout-sheet/workout-sheet-chart
 import { WorkoutSheetSetsComponent } from '../workout-sheet/workout-sheet-sets/workout-sheet-sets.component';
 
 import { IconComponent } from '../icon/icon.component';
+import { WorkoutSyncActionsComponent } from './workout-sync-actions/workout-sync-actions.component';
 
 interface TrainingState {
   training: Training | null;
@@ -57,6 +58,7 @@ const LOADING_STATE: TrainingState = { training: null, sheet: null, loading: tru
     WorkoutSheetChartComponent,
     WorkoutSheetSetsComponent,
     WorkoutFeedbackComponent,
+    WorkoutSyncActionsComponent,
   ],
   templateUrl: './workout-detail-modal.component.html',
   styleUrl: './workout-detail-modal.component.css',

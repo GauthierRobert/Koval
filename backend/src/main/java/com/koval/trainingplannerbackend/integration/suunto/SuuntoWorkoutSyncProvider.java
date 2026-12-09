@@ -28,10 +28,13 @@ public class SuuntoWorkoutSyncProvider implements WorkoutSyncProvider {
     }
 
     @Override
+    public boolean isConnected(User athlete) {
+        return athlete.getSuuntoAccessToken() != null && athlete.getSuuntoUserId() != null;
+    }
+
+    @Override
     public boolean isEnabled(User athlete) {
-        return Boolean.TRUE.equals(athlete.getSuuntoAutoPushWorkouts())
-                && athlete.getSuuntoAccessToken() != null
-                && athlete.getSuuntoUserId() != null;
+        return Boolean.TRUE.equals(athlete.getSuuntoAutoPushWorkouts()) && isConnected(athlete);
     }
 
     @Override

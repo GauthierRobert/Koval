@@ -114,6 +114,20 @@ describe('NotationImportModalComponent', () => {
     expect(preview.plan?.errors[0].line).toBe(3);
   });
 
+  it('selects the line of a clicked error in the editor', () => {
+    const fixture = TestBed.createComponent(NotationImportModalComponent);
+    fixture.componentRef.setInput('mode', 'plan');
+    fixture.componentRef.setInput('initialText', 'PLAN Block | BIKE\nW1\n  MON @x');
+    fixture.detectChanges();
+    const textarea = document.querySelector<HTMLTextAreaElement>('#notation-text')!;
+    textarea.scrollIntoView = vi.fn();
+
+    fixture.componentInstance.showLine(3);
+
+    expect(textarea.value.slice(textarea.selectionStart, textarea.selectionEnd)).toBe('  MON @x');
+    expect(document.activeElement).toBe(textarea);
+  });
+
   it('does not submit an empty text', () => {
     const modal = create('batch');
     modal.submit();

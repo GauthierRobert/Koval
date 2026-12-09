@@ -37,6 +37,7 @@ import {
   injectSubmitDeps,
   submitAi as submitAiFlow,
   submitSelect as submitSelectFlow,
+  TrainingActionResult,
 } from './training-action-modal.submit';
 import {
   createTrainingActionVm,
@@ -79,7 +80,7 @@ export class TrainingActionModalComponent implements OnChanges {
   @Input() sessionGroupId?: string;
 
   @Output() closed = new EventEmitter<void>();
-  @Output() completed = new EventEmitter<{ success: boolean; content?: string }>();
+  @Output() completed = new EventEmitter<TrainingActionResult>();
 
   private clubService = inject(ClubService);
   private trainingService = inject(TrainingService);
@@ -328,7 +329,7 @@ export class TrainingActionModalComponent implements OnChanges {
         this.successMessage = msg;
         this.cdr.markForCheck();
       },
-      emitCompleted: (p: { success: boolean; content?: string }) => this.completed.emit(p),
+      emitCompleted: (p: TrainingActionResult) => this.completed.emit(p),
       close: () => this.closed.emit(),
     };
   }

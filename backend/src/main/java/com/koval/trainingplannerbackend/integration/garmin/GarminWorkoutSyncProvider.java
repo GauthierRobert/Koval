@@ -28,9 +28,13 @@ public class GarminWorkoutSyncProvider implements WorkoutSyncProvider {
     }
 
     @Override
+    public boolean isConnected(User athlete) {
+        return GarminOAuthService.isConnected(athlete);
+    }
+
+    @Override
     public boolean isEnabled(User athlete) {
-        return Boolean.TRUE.equals(athlete.getGarminAutoPushWorkouts())
-                && GarminOAuthService.isConnected(athlete);
+        return Boolean.TRUE.equals(athlete.getGarminAutoPushWorkouts()) && isConnected(athlete);
     }
 
     @Override

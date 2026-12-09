@@ -28,6 +28,32 @@
   overflow-wrap: anywhere;
 }
 
+.error-link {
+  display: flex;
+  gap: var(--space-sm);
+  width: 100%;
+  min-height: var(--touch-target-min);
+  margin: 0;
+  padding: var(--space-xs);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.error-link:hover,
+.error-link:focus-visible {
+  background: var(--overlay-10);
+}
+
+.error-link:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 1px;
+}
+
 .line-tag,
 .tag {
   flex-shrink: 0;

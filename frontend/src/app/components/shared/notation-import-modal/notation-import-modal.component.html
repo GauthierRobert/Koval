@@ -40,6 +40,7 @@
         </div>
       </div>
       <textarea
+        #editor
         id="notation-text"
         rows="14"
         spellcheck="false"
@@ -66,7 +67,11 @@
           [attr.aria-label]="'COMMON.LOADING' | translate"
         ></div>
       } @else if (preview?.batch || preview?.plan) {
-        <app-notation-preview [batch]="preview!.batch" [plan]="preview!.plan" />
+        <app-notation-preview
+          [batch]="preview!.batch"
+          [plan]="preview!.plan"
+          (lineSelected)="showLine($event)"
+        />
       } @else {
         <div class="empty-state">
           <span aria-hidden="true">✎</span>

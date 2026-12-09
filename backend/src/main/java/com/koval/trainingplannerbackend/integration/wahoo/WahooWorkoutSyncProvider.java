@@ -29,10 +29,13 @@ public class WahooWorkoutSyncProvider implements WorkoutSyncProvider {
     }
 
     @Override
+    public boolean isConnected(User athlete) {
+        return athlete.getWahooAccessToken() != null && athlete.getWahooUserId() != null;
+    }
+
+    @Override
     public boolean isEnabled(User athlete) {
-        return Boolean.TRUE.equals(athlete.getWahooAutoPushWorkouts())
-                && athlete.getWahooAccessToken() != null
-                && athlete.getWahooUserId() != null;
+        return Boolean.TRUE.equals(athlete.getWahooAutoPushWorkouts()) && isConnected(athlete);
     }
 
     @Override

@@ -31,6 +31,7 @@ import {
 } from '../../../models/training.model';
 import {
   formatBlockDuration,
+  manualSendProviders,
   formatTotalSeconds,
   sportColorFor,
   sportUnitFor,
@@ -53,6 +54,12 @@ import { ZoneSystem } from '../../../services/zone';
 import { normalizeSport } from '../block-helpers/block-helpers';
 import { ZoneClassificationService } from '../../../services/zone-classification.service';
 import { ConfirmDialogService } from '../confirm-dialog/confirm-dialog.service';
+import {
+  SYNC_PROVIDER_NAMES,
+  SyncProviderId,
+  WorkoutSyncService,
+} from '../../../services/workout-sync.service';
+import { TrainingActionResult } from '../training-action-modal/training-action-modal.submit';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 export interface ZoneRepartitionEntry {
@@ -99,6 +106,7 @@ export class WorkoutVisualizationComponent implements OnChanges {
   private zoneCls = inject(ZoneClassificationService);
   private sheetService = inject(WorkoutSheetService);
   private confirmDialog = inject(ConfirmDialogService);
+  private workoutSync = inject(WorkoutSyncService);
 
   private router = inject(Router);
   private translate = inject(TranslateService);
@@ -141,6 +149,12 @@ export class WorkoutVisualizationComponent implements OnChanges {
   user$ = this.authService.user$;
   isExportDropdownOpen = false;
   isScheduleModalOpen = false;
+  /** App to send the workout to once the Plan modal has scheduled it ("Send to …" menu items). */
+  private sendAfterSchedule: SyncProviderId | null = null;
+  readonly sendProviders$ = combineLatest([this.user$, this.training$]).pipe(
+    map(([user, training]) => manualSendProviders(user, training)),
+  );
+  readonly providerNames = SYNC_PROVIDER_NAMES;
   displayUnit: 'PERCENT' | 'ABSOLUTE' = 'PERCENT'; // Default to %
 
   get displayBlocks(): WorkoutBlock[] {
@@ -181,7 +195,7 @@ export class WorkoutVisualizationComponent implements OnChanges {
   async deleteTraining(): Promise<void> {
     const id = this.training?.id;
     if (!id) return;
-    this.closeDropdownListener();
+    this.closeMoreMenu();
     const message = this.translate.instant('WORKOUT_VIZ.CONFIRM_DELETE', {
       title: this.training?.title,
     });
@@ -244,6 +258,28 @@ export class WorkoutVisualizationComponent implements OnChanges {
     this.isScheduleModalOpen = true;
   }
 
+  /** Planned workouts reach an app on a date: plan it first, then push the new scheduled workout. */
+  planAndSend(provider: SyncProviderId): void {
+    this.closeMoreMenu();
+    this.sendAfterSchedule = provider;
+    this.isScheduleModalOpen = true;
+  }
+
+  onScheduleCompleted(result: TrainingActionResult): void {
+    const provider = this.sendAfterSchedule;
+    this.closeScheduleModal();
+    if (!provider || !result.scheduledWorkoutId) return;
+    this.workoutSync
+      .sendAndNotify(result.scheduledWorkoutId, provider)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ error: () => undefined }); // surfaced by the error interceptor
+  }
+
+  closeScheduleModal(): void {
+    this.isScheduleModalOpen = false;
+    this.sendAfterSchedule = null;
+  }
+
   startWorkout() {
     if (this.training) {
       this.executionService.startWorkout(this.training);
@@ -273,37 +309,38 @@ export class WorkoutVisualizationComponent implements OnChanges {
     { originX: 'end', originY: 'top', overlayX: 'end', overlayY: 'bottom', offsetY: -6 },
   ];
 
-  closeDropdownListener = () => {
+  closeMoreMenu(): void {
     this.isExportDropdownOpen = false;
-    document.removeEventListener('click', this.closeDropdownListener);
-  };
+  }
 
-  toggleExportDropdown(event: Event) {
-    event.stopPropagation();
+  toggleMoreMenu(): void {
+    this.isExportDropdownOpen = !this.isExportDropdownOpen;
+  }
 
-    if (this.isExportDropdownOpen) {
-      this.closeDropdownListener(); // Close if open
-    } else {
-      this.isExportDropdownOpen = true;
-      setTimeout(() => document.addEventListener('click', this.closeDropdownListener), 0);
-    }
+  /**
+   * Closes the menu on a click outside it. A click on the ⋯ button itself is left to
+   * toggleMoreMenu, otherwise it would close here and reopen there.
+   */
+  onMoreOutsideClick(event: MouseEvent, origin: HTMLElement): void {
+    if (event.target instanceof Node && origin.contains(event.target)) return;
+    this.closeMoreMenu();
   }
 
   exportToZwift(): void {
     if (!this.training) return;
-    this.closeDropdownListener();
+    this.closeMoreMenu();
     this.exportService.exportToZwift(this.training);
   }
 
   exportToJSON(): void {
     if (!this.training) return;
-    this.closeDropdownListener(); // Close menu
+    this.closeMoreMenu();
     this.exportService.exportToJSON(this.training);
   }
 
   pushToNolio(): void {
     if (!this.training) return;
-    this.closeDropdownListener();
+    this.closeMoreMenu();
     this.nolioSync
       .pushTraining(this.training.id)
       .pipe(takeUntilDestroyed(this.destroyRef))

@@ -19,6 +19,8 @@ import org.springframework.stereotype.Component;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Pushes the athlete's calendar to every connected provider (Garmin, Suunto, Nolio...).
@@ -144,19 +146,34 @@ public class WorkoutSyncDispatcher {
     private void handleUpsert(WorkoutSyncEvent event) {
         User athlete = userRepository.findById(event.athleteId()).orElse(null);
         if (athlete == null) return;
+        List<WorkoutSyncProvider> targets = targetsFor(athlete, event);
         // Resolving reads the workout and its training: skip it when nothing would be pushed.
-        if (providers.stream().noneMatch(provider -> provider.isEnabled(athlete))) return;
+        if (targets.isEmpty()) return;
 
         Optional<WorkoutSyncPayload> payload = resolver.resolve(event.athleteId(), event.sourceType(), event.sourceId());
         if (payload.isEmpty()) {
             log.debug("No payload resolved for {}/{}: skipping push", event.sourceType(), event.sourceId());
             return;
         }
-        for (WorkoutSyncProvider provider : providers) {
-            if (provider.isEnabled(athlete)) {
-                executor.upsert(provider, athlete, payload.get());
-            }
+        for (WorkoutSyncProvider provider : targets) {
+            executor.upsert(provider, athlete, payload.get());
         }
+    }
+
+    /**
+     * Providers with auto-push on, plus connected providers that already hold a copy of this
+     * workout (sent by hand with auto-push off): that copy follows edits and reschedules too.
+     */
+    private List<WorkoutSyncProvider> targetsFor(User athlete, WorkoutSyncEvent event) {
+        Set<String> holdingCopy = recordRepository
+                .findByAthleteIdAndSourceTypeAndSourceId(event.athleteId(), event.sourceType(), event.sourceId())
+                .stream()
+                .filter(r -> r.getStatus() != WorkoutSyncStatus.DELETED)
+                .map(WorkoutSyncRecord::getProviderId)
+                .collect(Collectors.toSet());
+        return providers.stream()
+                .filter(p -> p.isEnabled(athlete) || (holdingCopy.contains(p.providerId()) && p.isConnected(athlete)))
+                .toList();
     }
 
     private boolean alreadySynced(String athleteId, String sourceId, String providerId) {
@@ -170,6 +187,10 @@ public class WorkoutSyncDispatcher {
         return workout.getScheduledDate() != null
                 && !workout.getScheduledDate().isBefore(today)
                 && (workout.getStatus() == null || workout.getStatus() == ScheduleStatus.PENDING);
+    }
+
+    List<WorkoutSyncProvider> providers() {
+        return providers;
     }
 
     Optional<WorkoutSyncProvider> providerById(String id) {

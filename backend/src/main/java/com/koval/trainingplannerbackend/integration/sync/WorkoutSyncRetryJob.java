@@ -21,7 +21,7 @@ import java.util.Optional;
  * DELETE_FAILED records whose {@code nextRetryAt} is due and runs them again through
  * {@link WorkoutSyncExecutor}, which schedules the next attempt or gives up.
  *
- * <p>A record stops being retried when the athlete turned the provider off, when its workout
+ * <p>A record stops being retried when the athlete disconnected the provider, when its workout
  * date has passed, or when the workout no longer exists (its remote copy is then removed).
  */
 @Component
@@ -86,8 +86,9 @@ public class WorkoutSyncRetryJob {
             executor.delete(provider, athlete, record);
             return;
         }
-        if (!provider.isEnabled(athlete)) {
-            executor.giveUp(record, "Auto-push is off or the account is disconnected");
+        // Connected is enough: the record exists, so the workout was pushed (automatically or by hand).
+        if (!provider.isConnected(athlete)) {
+            executor.giveUp(record, "The account is disconnected");
             return;
         }
         Optional<WorkoutSyncPayload> payload = resolver.resolve(record.getAthleteId(),

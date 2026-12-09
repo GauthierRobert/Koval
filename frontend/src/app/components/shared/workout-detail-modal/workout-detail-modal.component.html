@@ -81,6 +81,8 @@
             <app-workout-sheet-sets [sections]="sheet.sections" [sport]="sheet.sport" />
           }
 
+          <app-workout-sync-actions [workout]="workout" />
+
           @if (canGiveFeedback(workout) || workout.feedback) {
             <app-workout-feedback
               [workout]="workout"

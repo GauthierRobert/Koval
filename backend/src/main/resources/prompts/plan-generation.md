@@ -42,3 +42,7 @@ instruction above to ask questions first:
 - The rest after a repeat is `r<duration>`, `r<duration> <N>%` or `r<duration> P`: never a zone.
   Write `2x(20min 85%) r10min 65%`, not `r10min Z2`.
 - The key sessions of consecutive build weeks are different workouts, not copies with one more rep.
+- Inside the code block, write targets glued to their number with no space at all: `86%`, `60>90%`,
+  `250W`, `4:30/km`, even in French. Never put a space (normal or non-breaking) before `%`, `:` or
+  `W`, never use the `‰`, `–` or `—` characters in the notation (the block separator is a plain ` - `),
+  and keep French typography for the explanation and the notes only.

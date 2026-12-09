@@ -19,7 +19,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
-  padding-bottom: var(--space-sm);
+  padding-bottom: 0;
   border-radius: var(--tl-radius) var(--tl-radius) 0 0;
 }
 
@@ -30,100 +30,7 @@
 
 .timeline-head {
   align-items: center;
-}
-
-.controls {
-  gap: var(--space-sm);
-}
-
-/* ── Metric switches ─────────────────────────────────────── */
-
-.metric-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-sm) var(--space-md);
-  flex-wrap: wrap;
-}
-
-.metric-toggles {
-  display: flex;
-  gap: var(--space-xs);
-  flex-wrap: wrap;
-}
-
-.metric-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 32px;
-  padding: 0 12px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-pill);
-  background: transparent;
-  color: var(--text-dim);
-  font: inherit;
-  font-size: var(--text-sm);
-  font-weight: 500;
-  cursor: pointer;
-  transition:
-    color var(--transition-fast),
-    background var(--transition-fast),
-    border-color var(--transition-fast);
-}
-
-.metric-toggle:hover {
-  color: var(--text-color);
-}
-
-.metric-toggle[aria-pressed='true'] {
-  color: var(--text-color);
-  background: var(--overlay-10);
-}
-
-.metric-toggle .swatch {
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px var(--swatch);
-  transition: background var(--transition-fast);
-}
-
-.metric-toggle[aria-pressed='true'] .swatch {
-  background: var(--swatch);
-}
-
-/* Series colours: page-level --an-* tokens (session-analysis.component.css). */
-.metric-toggle[data-metric='power'] {
-  --swatch: var(--an-power);
-}
-
-.metric-toggle[data-metric='hr'] {
-  --swatch: var(--an-hr);
-}
-
-.metric-toggle[data-metric='speed'] {
-  --swatch: var(--an-speed);
-}
-
-.metric-toggle[data-metric='cadence'] {
-  --swatch: var(--an-cadence);
-}
-
-.metric-toggle[data-metric='elevation'] {
-  --swatch: var(--an-elevation);
-}
-
-.ribbon-pick {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-}
-
-.ribbon-pick-label {
-  font-size: var(--text-xs);
-  color: var(--text-muted);
+  margin-bottom: 0;
 }
 
 /* ── Empty / error ───────────────────────────────────────── */
@@ -168,26 +75,5 @@
   :host {
     --tl-pad: var(--space-md);
     --tl-radius: var(--radius-lg);
-  }
-
-  .metric-toggles {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    margin: 0 calc(-1 * var(--space-md));
-    padding: 0 var(--space-md);
-    width: calc(100% + 2 * var(--space-md));
-  }
-
-  .metric-toggles::-webkit-scrollbar {
-    display: none;
-  }
-
-  .metric-toggle {
-    flex-shrink: 0;
-  }
-
-  .controls {
-    width: 100%;
   }
 }

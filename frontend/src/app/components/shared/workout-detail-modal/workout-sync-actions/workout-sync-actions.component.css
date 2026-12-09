@@ -1,0 +1,26 @@
+.ws {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.ws-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  min-height: var(--touch-target-min);
+}
+
+.ws-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: var(--weight-semibold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ws-send {
+  flex-shrink: 0;
+}

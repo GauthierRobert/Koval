@@ -50,8 +50,8 @@ public class SessionAlignmentService {
     }
 
     /**
-     * Deterministic suggestion for how the session matched its scheduled workout, for pre-filling
-     * the rating modal. Readable by the session owner or their coach.
+     * Breakdown of the automatic alignment (the same estimate as {@link AlignmentScore#getAutoScore()}),
+     * shown when the score is adjusted. Readable by the session owner or their coach.
      */
     public AlignmentEstimator.AlignmentEstimate estimate(String sessionId, String callerId) {
         CompletedSession session = findForRead(sessionId, callerId);
@@ -74,7 +74,7 @@ public class SessionAlignmentService {
     }
 
     /**
-     * Set the coach rating (validating, overriding, or replacing the athlete's). Only a verified coach
+     * Set the coach rating (overriding the automatic score and the athlete's). Only a verified coach
      * of the session owner may call this.
      *
      * @param source {@link AlignmentScore#SOURCE_COACH} for a human coach, {@link AlignmentScore#SOURCE_AI}
@@ -167,14 +167,15 @@ public class SessionAlignmentService {
 
     /** One point on the alignment evolution chart. */
     public record AlignmentHistoryPoint(String sessionId, String date, String title, String sportType,
-                                        Integer athleteScore, Integer coachScore, Integer effectiveScore) {
+                                        Integer autoScore, Integer athleteScore, Integer coachScore,
+                                        Integer effectiveScore) {
         static AlignmentHistoryPoint from(CompletedSession s) {
             AlignmentScore a = s.getAlignmentScore();
             return new AlignmentHistoryPoint(
                     s.getId(),
                     s.getCompletedAt() != null ? s.getCompletedAt().toLocalDate().toString() : null,
                     s.getTitle(), s.getSportType(),
-                    a.getAthleteScore(), a.getCoachScore(), a.effectiveScore());
+                    a.getAutoScore(), a.getAthleteScore(), a.getCoachScore(), a.effectiveScore());
         }
     }
 }

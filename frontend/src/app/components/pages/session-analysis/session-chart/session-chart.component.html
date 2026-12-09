@@ -4,6 +4,7 @@
     [records]="records()"
     [sport]="sport()"
     [series]="series()"
+    [metrics]="metrics()"
     [keys]="keys()"
     [smoothed]="smoothed()"
     [hoverIdx]="hoverIdx()"
@@ -12,6 +13,7 @@
     (zoomIn)="zoomToSelection()"
     (clear)="clearSelection()"
     (fullSession)="resetZoom()"
+    (metricToggle)="metricToggle.emit($event)"
   />
 
   <app-chart-ribbon

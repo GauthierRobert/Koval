@@ -1,0 +1,38 @@
+@if (targets$ | async; as targets) {
+  @if (targets.length) {
+    <section class="ws" data-testid="workout-sync-actions">
+      <h3 class="section-label">{{ 'WORKOUT_SYNC.HEADING' | translate }}</h3>
+      <ul class="ui-list">
+        @for (target of targets; track target.providerId) {
+          <li class="ws-row">
+            <span class="ws-name">{{ providerName(target.providerId) }}</span>
+            <span
+              class="ui-tag"
+              [class.ui-tag--success]="isSent(target)"
+              [class.ui-tag--danger]="target.status === 'FAILED'"
+              [attr.title]="target.error"
+            >
+              {{ statusKey(target) | translate }}
+            </span>
+            @if (canSend(target)) {
+              <button
+                type="button"
+                class="btn-ghost-neutral ws-send"
+                [disabled]="!!sending()"
+                (click)="send(target)"
+                [attr.data-testid]="'workout-sync-send-' + target.providerId"
+              >
+                @if (sending() === target.providerId) {
+                  <span class="btn-spinner" aria-hidden="true"></span>
+                }
+                {{
+                  (isSent(target) ? 'WORKOUT_SYNC.BTN_RESEND' : 'WORKOUT_SYNC.BTN_SEND') | translate
+                }}
+              </button>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  }
+}
