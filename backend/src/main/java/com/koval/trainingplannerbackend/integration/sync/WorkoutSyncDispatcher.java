@@ -129,6 +129,7 @@ public class WorkoutSyncDispatcher {
         if (athlete == null || provider == null || !provider.isEnabled(athlete)) return 0;
 
         LocalDate today = LocalDate.now();
+        int attempted = 0;
         int pushed = 0;
         for (ScheduledWorkout workout : scheduledWorkoutRepository
                 .findByAthleteIdAndScheduledDateBetween(athleteId, today, today.plusDays(UPCOMING_DAYS))) {
@@ -136,10 +137,12 @@ public class WorkoutSyncDispatcher {
             Optional<WorkoutSyncPayload> payload = resolver.resolve(athleteId,
                     WorkoutSyncSourceType.SCHEDULED_WORKOUT, workout.getId());
             if (payload.isEmpty()) continue;
-            executor.upsert(provider, athlete, payload.get());
-            pushed++;
+            WorkoutSyncRecord record = executor.upsert(provider, athlete, payload.get());
+            if (record == null) continue;
+            attempted++;
+            if (record.getStatus() == WorkoutSyncStatus.SYNCED) pushed++;
         }
-        log.info("Backfilled {} upcoming workouts to {} for athlete {}", pushed, providerId, athleteId);
+        log.info("Backfilled {}/{} upcoming workouts to {} for athlete {}", pushed, attempted, providerId, athleteId);
         return pushed;
     }
 
