@@ -113,6 +113,7 @@
 }
 
 .metric-chip > * {
+  flex: none;
   align-self: center;
 }
 
@@ -205,27 +206,47 @@
   stroke-linejoin: round;
 }
 
-/* Phones: the switches stay on one row that scrolls sideways (the readout sits in the pinned
-   block, keep it short). */
+/* Phones: every switch on one row that fits the card (no sideways scroll): compact padding, the
+   secondary figure hidden, the switches sharing the width. */
 @media (max-width: 600px) {
   .readout-chips {
     flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    margin-inline: calc(-1 * var(--tl-pad, var(--space-md)));
-    padding-inline: var(--tl-pad, var(--space-md));
-  }
-
-  .readout-chips::-webkit-scrollbar {
-    display: none;
+    gap: 4px;
   }
 
   .metric-chip {
-    flex: none;
-    padding: 0 10px;
+    flex: 1 1 auto;
+    justify-content: center;
+    gap: 3px;
+    min-width: 0;
+    min-height: 32px;
+    padding: 0 6px;
+  }
+
+  .metric-icon {
+    width: 14px;
+    height: 14px;
   }
 
   .chip-value {
-    font-size: var(--text-base);
+    min-width: 0;
+    margin-left: 0;
+    font-size: var(--text-sm);
+  }
+
+  .unit {
+    font-size: 10px;
+  }
+
+  .sub {
+    display: none;
+  }
+}
+
+/* Narrow phones (five switches on a ride): the icon names the metric, so a switch showing a value
+   drops its unit; a switch that is off keeps it, as its only text. */
+@media (max-width: 400px) {
+  .chip-value + .unit {
+    display: none;
   }
 }

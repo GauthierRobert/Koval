@@ -13,6 +13,8 @@ interface ReadoutChip {
   key: MetricKey;
   label: string;
   icon: UiIconName;
+  /** Icon drawn solid: the lane is on and the glyph still reads once filled. */
+  filled: boolean;
   /** Unit shown next to the icon, also when the lane is off (the value is then hidden). */
   unit: string;
   on: boolean;
@@ -77,7 +79,7 @@ interface ReadoutChip {
             <svg
               class="metric-icon"
               [appIcon]="c.icon"
-              [filled]="c.on"
+              [filled]="c.filled"
               width="16"
               height="16"
               aria-hidden="true"
@@ -184,12 +186,14 @@ export class ChartReadoutBarComponent {
     const hover = this.readoutMode() === 'hover';
     const sessionSubs = new Map(this.sessionItems().map((i) => [i.key, i.sub]));
     return this.metrics().map(({ key, label }) => {
+      const icon = metricIcon(key, label);
       const item = on.has(key) ? (items.get(key) ?? null) : null;
       const sub = (hover ? sessionSubs.get(key) : item?.sub) ?? null;
       return {
         key,
         label,
-        icon: metricIcon(key, label),
+        icon,
+        filled: on.has(key) && icon !== 'gauge',
         unit: item?.unit ?? metricUnit(key, this.series(), this.sport()),
         on: on.has(key),
         item,
