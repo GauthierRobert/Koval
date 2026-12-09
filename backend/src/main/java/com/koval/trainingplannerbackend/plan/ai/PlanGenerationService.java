@@ -30,6 +30,9 @@ public class PlanGenerationService {
     static final int MAX_PER_DAY = 10;
 
     private static final Pattern CODE_BLOCK = Pattern.compile("```[\\w-]*[ \\t]*\\R(.*?)```", Pattern.DOTALL);
+    /** A {@code | tss N} field on a week line ({@code W3 Build | tss 420}, {@code W2-W4 = W1 | tss 400}). */
+    private static final Pattern WEEK_TSS = Pattern.compile(
+            "(?im)^(\\s*(?:W|WEEK|S|SEM|SEMAINE)\\s*\\d+(?![\\d\\p{L}])[^\\n|]*?)\\s*\\|\\s*tss\\s*:?\\s*\\d+[ \\t]*(?=\\r?$)");
 
     private final PlanTextGenerator generator;
     private final PlanNotationService planNotationService;
@@ -67,8 +70,9 @@ public class PlanGenerationService {
         String answer = generator.generate(PlanGenerationPrompts.system(), PlanGenerationPrompts.user(
                 request, goal, start, notationService.thresholdsFor(userId), LocalDate.now(clock)));
         Split split = split(answer);
-        return new PlanGenerationResponse(split.text(), split.explanation(),
-                planNotationService.preview(split.text(), userId), goal == null ? null : goal.id());
+        String text = withoutWeekTargets(split.text());
+        return new PlanGenerationResponse(text, split.explanation(),
+                planNotationService.preview(text, userId), goal == null ? null : goal.id());
     }
 
     private static void validate(PlanGenerationRequest r, LocalDate start) {
@@ -92,6 +96,15 @@ public class PlanGenerationService {
             return new Split(text, "");
         }
         throw new ExternalServiceException("Plan generation", "the answer contained no plan");
+    }
+
+    /**
+     * Drops the weekly TSS targets the model wrote. It cannot add up Koval's per-workout estimates, so
+     * its targets drift from the load of the sessions it planned (and the week bar shows a gap that
+     * isn't there). The athlete sets targets afterwards if they want some.
+     */
+    static String withoutWeekTargets(String text) {
+        return WEEK_TSS.matcher(text).replaceAll("$1");
     }
 
     record Split(String text, String explanation) {

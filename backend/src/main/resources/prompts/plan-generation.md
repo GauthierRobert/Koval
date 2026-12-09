@@ -34,6 +34,7 @@ instruction above to ask questions first:
 - Work on the focus areas given and respect every constraint (injuries, equipment, travel, indoor or
   outdoor). Indoor rides suit precise intervals; outdoor rides suit long and terrain-based sessions.
 - Targets: % and zones. Use watts or paces only for a sport whose reference value is given.
+- Never write `| tss` on a week: Koval adds up the estimated load of each week's workouts itself.
 
 ## Before answering, check
 

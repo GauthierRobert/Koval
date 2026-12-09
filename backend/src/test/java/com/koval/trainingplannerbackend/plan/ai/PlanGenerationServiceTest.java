@@ -132,6 +132,40 @@ class PlanGenerationServiceTest {
     }
 
     @Test
+    void generate_dropsTheWeekTargetsTheModelWrote() {
+        when(generator.generate(anyString(), anyString())).thenReturn("""
+                ```koval-plan
+                PLAN Road to Gent | BIKE | start 2027-01-04
+                W1 Base 1 | tss 420
+                  TUE 1h Z2
+                W2-W3 Build | TSS: 450
+                  TUE 1h Z2
+                W4 = W1 | tss 300
+                ```
+                Three build weeks.""");
+
+        PlanGenerationResponse res = service.generate(request(LocalDate.of(2027, 1, 4), null), "u1");
+
+        String expected = """
+                PLAN Road to Gent | BIKE | start 2027-01-04
+                W1 Base 1
+                  TUE 1h Z2
+                W2-W3 Build
+                  TUE 1h Z2
+                W4 = W1""";
+        assertThat(res.text()).isEqualTo(expected);
+        verify(planNotation).preview(expected, "u1");
+    }
+
+    @Test
+    void withoutWeekTargets_keepsWorkoutLinesAndLineEndings() {
+        String text = "W1 | tss 300\r\n  SAT BIKE | Long | ENDURANCE | 3h Z2\r\nSEM 2 Repos | tss 120";
+
+        assertThat(PlanGenerationService.withoutWeekTargets(text))
+                .isEqualTo("W1\r\n  SAT BIKE | Long | ENDURANCE | 3h Z2\r\nSEM 2 Repos");
+    }
+
+    @Test
     void split_bareNotation_isTheWholeAnswer() {
         assertThat(PlanGenerationService.split(PLAN)).isEqualTo(new PlanGenerationService.Split(PLAN, ""));
     }

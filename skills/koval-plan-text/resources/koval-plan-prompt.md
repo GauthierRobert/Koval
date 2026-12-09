@@ -33,7 +33,9 @@ W4 <label>
    `TEST`.
 3. **Weeks** — `W1 Base 1` starts week 1 with an optional label. `W2-W4 Build` is a range: the day
    lines that follow apply to every week of the range. `W5 = W1` or `W6-W7 Peak = W1` copies an earlier
-   week (more day lines may follow and add to the copy). `| tss 450` sets a target weekly load. The plan
+   week (more day lines may follow and add to the copy). `| tss 450` sets a target weekly load:
+   the sum of the TSS Koval estimates for the week's workouts, about 50 to 70 per hour of riding or
+   running (lower for easy endurance, higher with intervals). Leave it out when unsure. The plan
    length is the highest week number (max 52); a week that is never written stays empty.
 4. **Days** — under a week, one line per day: `MON TUE WED THU FRI SAT SUN` (or `LUN MAR MER JEU VEN
    SAM DIM`), then entries separated by `;`:
@@ -89,35 +91,35 @@ DESC Two 3-week build blocks, each followed by a recovery week; the key sessions
 @z2 = Endurance | ENDURANCE | 2h Z2
 @rec = Recovery spin | RECOVERY | 45min Z1
 
-W1 Build 1 | tss 380
+W1 Build 1 | tss 240
   TUE BIKE | Sweet spot 2x20 | SWEET_SPOT | 10min W - 2x(20min 90%) r5min - 10min C
   THU BIKE | VO2 30/30 x3 | VO2MAX | 15min W - 3x(10x(30s 120% - 30s 50%)) r5min - 10min C
   SAT @z2 ; RUN | Brick run | 20min Z2
   SUN @rec
-W2 Build 2 | tss 400
+W2 Build 2 | tss 240
   TUE BIKE | Over-unders 4x(2/1) | THRESHOLD | 15min W - 4x(3x(2min 95% - 1min 105%)) r4min - 10min C
   THU BIKE | VO2 pyramid | VO2MAX | 15min W - 2min 115% - 2min 50% - 3min 112% - 3min 50% - 4min 110% - 3min 50% - 3min 112% - 2min 50% - 2min 115% - 10min C
   SAT BIKE | Endurance with tempo | ENDURANCE | 45min Z2 - 2x(20min 82%) r10min 65% - 30min Z2
   SUN @rec
-W3 Build 3 | tss 420
+W3 Build 3 | tss 230
   TUE BIKE | Tempo with surges | MIXED | 15min W - 3x(12min 85% - 3x(20s 130% - 40s 85%)) r4min 55% - 10min C
   THU BIKE | VO2 5x3 | VO2MAX | 15min W - 5x(3min 115%) r3min - 10min C
   SAT @z2 ; note: last 20 minutes at 85%
   SUN @rec
-W4 Recovery | tss 220
+W4 Recovery | tss 90
   TUE @rec
   SAT 90min Z2
-W5 Build 4 | tss 430
+W5 Build 4 | tss 230
   TUE BIKE | Threshold 3x12 | THRESHOLD | 15min W - 3x(12min 100%) r4min - 10min C
   THU BIKE | VO2 40/20 x3 | VO2MAX | 15min W - 3x(8x(40s 120% - 20s 50%)) r5min - 10min C
   SAT @z2
   SUN @rec
-W6 Build 5 | tss 440
+W6 Build 5 | tss 300
   TUE BIKE | Long sweet spot 60 | SWEET_SPOT | 15min W - 60min 88% - 10min C
   THU BIKE | Hill repeats 6x4 | VO2MAX | 15min W - 6x(4min 112% @70) r4min - 10min C
   SAT BIKE | Long ride fast finish | ENDURANCE | 150min Z2 - 20min 88%
   SUN @rec
-W7 Build 6 | tss 450
+W7 Build 6 | tss 250
   TUE BIKE | Over-unders 3x(4/2) | THRESHOLD | 15min W - 3x(2x(4min 97% - 2min 108%)) r5min - 10min C
   THU BIKE | Sprints and threshold | MIXED | 15min W - 6x(15s 200%) r3min - 2x(15min 100%) r5min - 10min C
   SAT @z2
