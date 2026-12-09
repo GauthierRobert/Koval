@@ -12,7 +12,20 @@
         }
       </div>
 
-      <div class="week-load" [title]="'PLANS.WEEK_LOAD_HINT' | translate">
+      <div
+        class="week-load"
+        [title]="
+          (week.targetTss ? 'PLANS.WEEK_LOAD_HINT_TARGET' : 'PLANS.WEEK_LOAD_HINT')
+            | translate
+              : {
+                  workouts: totals.workouts,
+                  duration: formatDuration(totals.durationSeconds),
+                  tss: totals.tss,
+                  target: week.targetTss,
+                  percent: targetPercent(totals.tss),
+                }
+        "
+      >
         <span class="load-text">
           {{ totals.workouts }} {{ 'PLANS.ANALYTICS_WORKOUTS' | translate }}
           @if (totals.durationSeconds) {

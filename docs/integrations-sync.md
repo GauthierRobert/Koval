@@ -122,8 +122,24 @@ Every **upcoming workout on the athlete's calendar**, whatever its origin:
 - a club session the athlete joined that has a linked training (`SessionParticipationService`,
   `SessionTrainingLinkService`; the training matching the athlete's club group is used).
 
-Library workouts that are not scheduled are **not** sent. (The "Push to Nolio" button on a
-workout still sends one library workout by hand, dated on its creation day.)
+Library workouts that are not scheduled are **not** sent automatically; they can be sent by hand
+(see below).
+
+### By hand
+
+- **A planned workout** (calendar card menu "Send to …", or the workout detail modal):
+  `POST /api/schedule/{id}/sync/{provider}` (`ManualWorkoutSyncService`) pushes an upcoming
+  pending workout of the caller's own calendar through the same executor, whatever the auto-push
+  switch says. The copy then follows edits, reschedules and deletion like an automatic one.
+- **A workout without planning it** (workout page "Send to …"): `POST /api/trainings/{id}/send/{provider}`
+  (`integration/library/WorkoutLibraryService`) puts any training the caller can read in the app's
+  own library: a Garmin Connect workout with no schedule, a Wahoo plan with no workout on a day
+  (external id `koval-lib-<trainingId>`, rides and runs only), an undated SuuntoPlus guide
+  (`koval-lib-<trainingId>`). Each app is a `WorkoutLibraryProvider` bean. The app's id is kept in
+  `workout_library_exports` (athlete, training, provider), so sending again updates that copy
+  (re-created when the athlete deleted it in the app). It is a one-shot copy: later edits of the
+  training are not pushed, and nothing is retried. Nolio has no library: its "Push to Nolio" button
+  sends the training dated on its creation day (`NolioPushService.push`, owner only).
 
 ### When
 

@@ -270,6 +270,71 @@ paths:
         "400":
           description: The text has errors (code NOTATION_INVALID); nothing was created
 
+  /api/trainings/{id}/send:
+    get:
+      operationId: getTrainingSendTargets
+      summary: List the caller's connected apps that take a workout without planning it
+      description: >
+        Garmin (workout library), Wahoo (plan library, rides and runs only) and Suunto (undated
+        SuuntoPlus guide). Only connected apps are listed. Nolio has its own push
+        (`POST /api/integration/nolio/workouts/{trainingId}/push`).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: One entry per connected app
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WorkoutLibraryTarget"
+        "403":
+          description: The caller cannot read this training
+        "404":
+          description: Unknown training
+
+  /api/trainings/{id}/send/{providerId}:
+    post:
+      operationId: sendTrainingToProviderLibrary
+      summary: Send (or refresh) a workout in a connected app's library, without planning it
+      description: >
+        Any training the caller can read may be sent. Sending it again updates the copy sent
+        before. Rate-limited (workout-sync-send, 60 per hour).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: providerId
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [garmin, wahoo, suunto]
+      responses:
+        "200":
+          description: The workout was accepted by the app
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkoutLibraryTarget"
+        "400":
+          description: App not connected (PROVIDER_NOT_CONNECTED) or workout not accepted (PROVIDER_UNSUPPORTED)
+        "403":
+          description: The caller cannot read this training
+        "404":
+          description: Unknown training or provider
+        "429":
+          description: Too many sends
+        "502":
+          description: The app refused the workout
+
 components:
   securitySchemes:
     bearerAuth:
@@ -614,3 +679,17 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ImportedTraining"
+    WorkoutLibraryTarget:
+      type: object
+      properties:
+        providerId:
+          type: string
+          enum: [garmin, wahoo, suunto]
+        supported:
+          type: boolean
+          description: False when the app cannot take this workout (e.g. a swim on Wahoo)
+        sentAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: When it was last sent to that app, null when never

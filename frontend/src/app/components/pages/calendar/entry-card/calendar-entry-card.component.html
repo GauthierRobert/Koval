@@ -174,7 +174,7 @@
             (click)="runMenuItem(item, $event)"
             [attr.data-testid]="item.testId"
           >
-            {{ item.labelKey | translate }}
+            {{ item.labelKey | translate: item.labelParams }}
           </button>
         }
       </div>

@@ -2,6 +2,7 @@ import { Injectable, signal } from '@angular/core';
 import { CalendarClubSession } from '../../../services/calendar.service';
 import { ScheduledWorkout } from '../../../services/coach.service';
 import { SavedSession } from '../../../services/history.service';
+import { SyncProviderId } from '../../../services/workout-sync.service';
 import { CalendarEntry } from './calendar.utils';
 
 /** Everything a card or a day can ask the calendar page to do. */
@@ -10,6 +11,7 @@ export type CalendarAction =
   | { type: 'add'; dateKey: string }
   | { type: 'complete' | 'skip' | 'delete' | 'reschedule' | 'copy'; workout: ScheduledWorkout }
   | { type: 'move' | 'duplicate'; workout: ScheduledWorkout; dateKey: string }
+  | { type: 'send'; workout: ScheduledWorkout; providerId: SyncProviderId }
   | { type: 'link-plan' | 'link-club'; session: SavedSession }
   | { type: 'join' | 'leave'; clubSession: CalendarClubSession }
   | { type: 'focus-day'; dateKey: string };

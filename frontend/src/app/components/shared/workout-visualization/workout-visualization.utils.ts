@@ -7,7 +7,6 @@ import {
 } from '../../../models/training.model';
 import { User } from '../../../services/auth.service';
 import { formatPace as sharedFormatPace } from '../format/format.utils';
-import { SyncProviderId } from '../../../services/workout-sync.service';
 
 /**
  * Intensity percent in the sport's own unit: watts from FTP, pace per km from threshold pace,
@@ -237,29 +236,4 @@ export function blockEstimateDisplay(
   }
 
   return { duration, durationEstimated, distance, distanceEstimated };
-}
-
-/**
- * Connected apps the athlete sends planned workouts to by hand (auto-push off) and that take this
- * sport. Wahoo only takes rides and runs; the backend re-checks everything.
- */
-export function manualSendProviders(
-  user: User | null,
-  training: Training | null,
-): SyncProviderId[] {
-  if (!user || !training) return [];
-  const linked = user.linkedAccounts;
-  const sport = training.sportType;
-  const candidates: [SyncProviderId, boolean][] = [
-    ['garmin', !!linked?.garmin && !user.garminAutoPushWorkouts],
-    [
-      'wahoo',
-      !!linked?.wahoo &&
-        !user.wahooAutoPushWorkouts &&
-        (sport === 'CYCLING' || sport === 'RUNNING'),
-    ],
-    ['suunto', !!linked?.suunto && !user.suuntoAutoPushWorkouts],
-    ['nolio', !!linked?.nolioWrite && !user.nolioAutoSyncWorkouts],
-  ];
-  return candidates.filter(([, ok]) => ok).map(([id]) => id);
 }

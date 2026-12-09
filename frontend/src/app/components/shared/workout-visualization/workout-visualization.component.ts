@@ -7,6 +7,7 @@ import {
   inject,
   Input,
   OnChanges,
+  signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
@@ -16,6 +17,7 @@ import {
   catchError,
   combineLatest,
   distinctUntilChanged,
+  finalize,
   map,
   Observable,
   of,
@@ -31,7 +33,6 @@ import {
 } from '../../../models/training.model';
 import {
   formatBlockDuration,
-  manualSendProviders,
   formatTotalSeconds,
   sportColorFor,
   sportUnitFor,
@@ -55,11 +56,11 @@ import { normalizeSport } from '../block-helpers/block-helpers';
 import { ZoneClassificationService } from '../../../services/zone-classification.service';
 import { ConfirmDialogService } from '../confirm-dialog/confirm-dialog.service';
 import {
+  LibraryProviderId,
+  libraryProviders,
   SYNC_PROVIDER_NAMES,
-  SyncProviderId,
   WorkoutSyncService,
 } from '../../../services/workout-sync.service';
-import { TrainingActionResult } from '../training-action-modal/training-action-modal.submit';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 export interface ZoneRepartitionEntry {
@@ -149,11 +150,12 @@ export class WorkoutVisualizationComponent implements OnChanges {
   user$ = this.authService.user$;
   isExportDropdownOpen = false;
   isScheduleModalOpen = false;
-  /** App to send the workout to once the Plan modal has scheduled it ("Send to …" menu items). */
-  private sendAfterSchedule: SyncProviderId | null = null;
+  /** Apps the workout can be sent to as is, without planning it ("Send to …" menu items). */
   readonly sendProviders$ = combineLatest([this.user$, this.training$]).pipe(
-    map(([user, training]) => manualSendProviders(user, training)),
+    map(([user, training]) => libraryProviders(user, training?.sportType)),
   );
+  /** App the workout is being sent to. */
+  readonly sendingTo = signal<LibraryProviderId | null>(null);
   readonly providerNames = SYNC_PROVIDER_NAMES;
   displayUnit: 'PERCENT' | 'ABSOLUTE' = 'PERCENT'; // Default to %
 
@@ -258,26 +260,22 @@ export class WorkoutVisualizationComponent implements OnChanges {
     this.isScheduleModalOpen = true;
   }
 
-  /** Planned workouts reach an app on a date: plan it first, then push the new scheduled workout. */
-  planAndSend(provider: SyncProviderId): void {
+  /** Puts the workout in the app's own library, without planning it. */
+  sendToApp(provider: LibraryProviderId): void {
     this.closeMoreMenu();
-    this.sendAfterSchedule = provider;
-    this.isScheduleModalOpen = true;
-  }
-
-  onScheduleCompleted(result: TrainingActionResult): void {
-    const provider = this.sendAfterSchedule;
-    this.closeScheduleModal();
-    if (!provider || !result.scheduledWorkoutId) return;
+    if (!this.training?.id || this.sendingTo()) return;
+    this.sendingTo.set(provider);
     this.workoutSync
-      .sendAndNotify(result.scheduledWorkoutId, provider)
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .sendToLibrary(this.training.id, provider)
+      .pipe(
+        finalize(() => this.sendingTo.set(null)),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({ error: () => undefined }); // surfaced by the error interceptor
   }
 
   closeScheduleModal(): void {
     this.isScheduleModalOpen = false;
-    this.sendAfterSchedule = null;
   }
 
   startWorkout() {

@@ -109,6 +109,11 @@ export class PlanWeekRowComponent {
     return this.maxTss > 0 ? Math.min(100, (tss / this.maxTss) * 100) : 0;
   }
 
+  /** Share of the week's target TSS covered by its planned workouts. */
+  targetPercent(tss: number): number {
+    return this.week.targetTss ? Math.round((tss / this.week.targetTss) * 100) : 0;
+  }
+
   onDrop(event: CdkDragDrop<{ weekNumber: number; day: DayOfWeek }, unknown, WorkoutSlot>): void {
     const target = event.container.data;
     const from = event.item.data;

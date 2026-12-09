@@ -1,12 +1,14 @@
 package com.koval.trainingplannerbackend.integration.garmin;
 
 import com.koval.trainingplannerbackend.auth.User;
+import com.koval.trainingplannerbackend.config.exceptions.ExternalServiceException;
 import com.koval.trainingplannerbackend.training.model.Training;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -62,6 +64,21 @@ public class GarminTrainingTargetService {
         }
         Optional<String> scheduleId = apiClient.scheduleWorkout(token, ref.workoutId(), scheduledDate);
         return Optional.of(ref.workoutId() + REF_SEPARATOR + scheduleId.orElse(""));
+    }
+
+    /**
+     * Puts the workout in the athlete's Garmin Connect workout library, without scheduling it.
+     * Updates {@code existingWorkoutId} when Garmin still has it, otherwise creates a new one.
+     * Returns the Garmin workout id; throws when Garmin refuses it.
+     */
+    public String saveToLibrary(User athlete, Training training, String existingWorkoutId) {
+        String token = requireToken(athlete);
+        Map<String, Object> payload = mapper.map(training);
+        if (existingWorkoutId != null && apiClient.updateWorkout(token, existingWorkoutId, payload)) {
+            return existingWorkoutId;
+        }
+        return apiClient.createWorkout(token, payload)
+                .orElseThrow(() -> new ExternalServiceException("Garmin", "createWorkout returned no workout id"));
     }
 
     /** Delete the schedule entry and the workout. */

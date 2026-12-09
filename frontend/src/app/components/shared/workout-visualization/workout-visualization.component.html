@@ -9,7 +9,7 @@
         mode="self-schedule"
         [preselectedTrainingId]="training!.id"
         (closed)="closeScheduleModal()"
-        (completed)="onScheduleCompleted($event)"
+        (completed)="closeScheduleModal()"
       />
     }
 
@@ -151,7 +151,8 @@
                       <button
                         class="ui-menu__item"
                         role="menuitem"
-                        (click)="planAndSend(provider)"
+                        (click)="sendToApp(provider)"
+                        [disabled]="sendingTo() !== null"
                         [attr.data-testid]="'viz-send-' + provider"
                       >
                         {{

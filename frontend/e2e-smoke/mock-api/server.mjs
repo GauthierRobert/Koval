@@ -449,6 +449,17 @@ route('POST', '/api/schedule/:id/sync/:provider', (req) => {
   sw.syncStatus = { ...sw.syncStatus, [req.params.provider]: 'SYNCED' };
   return syncTarget(sw, req.params.provider);
 });
+// Send a library workout to a connected app without planning it (Garmin, Wahoo, Suunto).
+route('GET', '/api/trainings/:id/send', () =>
+  ['garmin', 'wahoo', 'suunto']
+    .filter((p) => state.user.linkedAccounts?.[p])
+    .map((providerId) => ({ providerId, supported: true, sentAt: null })),
+);
+route('POST', '/api/trainings/:id/send/:provider', (req) => ({
+  providerId: req.params.provider,
+  supported: true,
+  sentAt: new Date().toISOString(),
+}));
 route('DELETE', '/api/schedule/:id', (req) => {
   state.schedule = state.schedule.filter((s) => s.id !== req.params.id);
   return null;

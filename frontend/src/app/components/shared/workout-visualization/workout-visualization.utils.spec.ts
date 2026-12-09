@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { Training, WorkoutBlock, flattenElements } from '../../../models/training.model';
-import { User } from '../../../services/auth.service';
-import { manualSendProviders, pauseBarIntensities } from './workout-visualization.utils';
+import { WorkoutBlock, flattenElements } from '../../../models/training.model';
+import { pauseBarIntensities } from './workout-visualization.utils';
 
 describe('pauseBarIntensities', () => {
   it('draws rest inside a set at the mean work intensity of that set', () => {
@@ -54,28 +53,5 @@ describe('pauseBarIntensities', () => {
     expect(pauseBarIntensities([{ type: 'PAUSE', label: '', durationSeconds: 60 }])).toEqual([
       null,
     ]);
-  });
-});
-
-describe('manualSendProviders', () => {
-  const ride = { sportType: 'CYCLING' } as Training;
-  const swim = { sportType: 'SWIMMING' } as Training;
-  const user = {
-    linkedAccounts: { garmin: true, wahoo: true, suunto: false, nolioWrite: true },
-    garminAutoPushWorkouts: false,
-    wahooAutoPushWorkouts: false,
-    nolioAutoSyncWorkouts: true,
-  } as User;
-
-  it('lists linked apps whose auto-push is off', () => {
-    expect(manualSendProviders(user, ride)).toEqual(['garmin', 'wahoo']);
-  });
-
-  it('leaves Wahoo out for a swim', () => {
-    expect(manualSendProviders(user, swim)).toEqual(['garmin']);
-  });
-
-  it('is empty without a user', () => {
-    expect(manualSendProviders(null, ride)).toEqual([]);
   });
 });

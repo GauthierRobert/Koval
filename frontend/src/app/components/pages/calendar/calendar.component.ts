@@ -23,6 +23,7 @@ import {
 import { TranslateService } from '@ngx-translate/core';
 import { CalendarService } from '../../../services/calendar.service';
 import { ErrorToastService } from '../../../services/error-toast.service';
+import { WorkoutSyncService } from '../../../services/workout-sync.service';
 import { AuthService } from '../../../services/auth.service';
 import { ScheduledWorkout } from '../../../services/coach.service';
 import { SavedSession } from '../../../services/history.service';
@@ -104,6 +105,7 @@ export class CalendarComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly translate = inject(TranslateService);
   private readonly toast = inject(ErrorToastService);
+  private readonly workoutSync = inject(WorkoutSyncService);
 
   private readonly view$ = new BehaviorSubject<ViewState>({
     mode: readStorage<{ mode: CalendarMode }>(MODE_KEY, { mode: 'week' }).mode,
@@ -251,6 +253,12 @@ export class CalendarComponent {
         return this.moveWorkout(action.workout, action.dateKey);
       case 'copy':
         return this.copyTarget.set(action.workout);
+      case 'send':
+        // Outcome toasted by the service; HTTP errors by the error interceptor.
+        return void this.workoutSync
+          .sendAndNotify(action.workout.id, action.providerId)
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({ error: () => undefined });
       case 'duplicate':
         return this.copyWorkout(action.workout, action.dateKey);
       case 'link-plan':

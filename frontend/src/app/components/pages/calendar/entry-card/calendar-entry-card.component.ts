@@ -9,6 +9,7 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import { TRAINING_TYPE_COLORS, TrainingType } from '../../../../models/training.model';
@@ -17,6 +18,8 @@ import { CalendarEntry, formatDurationShort, toDateKey } from '../calendar.utils
 import { buildCardView, CardMenuItem } from './calendar-entry-card.view';
 
 import { IconComponent } from '../../../shared/icon/icon.component';
+import { AuthService } from '../../../../services/auth.service';
+import { connectedSyncProviders } from '../../../../services/workout-sync.service';
 
 const SPORT_VARS: Record<string, string> = {
   CYCLING: 'var(--sport-cycling)',
@@ -46,9 +49,17 @@ export class CalendarEntryCardComponent {
 
   private readonly drag = inject(CalendarDragState, { optional: true });
   private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly user = toSignal(inject(AuthService).user$, { initialValue: null });
 
   readonly menuOpen = signal(false);
-  readonly view = computed(() => buildCardView(this.entry(), this.past()));
+  /** Apps the athlete can send their own planned workout to from the menu. */
+  private readonly sendTo = computed(() => {
+    const entry = this.entry();
+    const user = this.user();
+    if (entry.kind !== 'scheduled' || !user || entry.scheduled.athleteId !== user.id) return [];
+    return connectedSyncProviders(user, entry.scheduled.sportType);
+  });
+  readonly view = computed(() => buildCardView(this.entry(), this.past(), this.sendTo()));
   readonly sportColor = computed(() => SPORT_VARS[this.view().sport] ?? 'var(--text-muted)');
   readonly typeColor = computed(() => {
     const type = this.view().trainingType;
@@ -89,6 +100,11 @@ export class CalendarEntryCardComponent {
       case 'skip':
       case 'reschedule':
         if (workout) this.action.emit({ type: item.id, workout });
+        break;
+      case 'send':
+        if (workout && item.providerId) {
+          this.action.emit({ type: 'send', workout, providerId: item.providerId });
+        }
         break;
       case 'delete':
       case 'copy':

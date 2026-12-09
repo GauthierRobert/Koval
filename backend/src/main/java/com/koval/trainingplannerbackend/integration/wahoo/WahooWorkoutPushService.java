@@ -39,6 +39,8 @@ public class WahooWorkoutPushService {
 
     private static final Logger log = LoggerFactory.getLogger(WahooWorkoutPushService.class);
     static final String EXTERNAL_ID_PREFIX = "koval-";
+    /** External id prefix of plans sent to the library (no date), keyed by training id. */
+    static final String LIBRARY_PREFIX = "koval-lib-";
     static final String REF_SEPARATOR = ":";
     /** Planned workouts carry a date only: they are placed at this local time. */
     static final LocalTime PLANNED_TIME = LocalTime.of(8, 0);
@@ -94,6 +96,33 @@ public class WahooWorkoutPushService {
         apiClient.deletePlan(token, ref.planId());
     }
 
+    /**
+     * Puts the workout in the athlete's Wahoo plan library, with no workout on a day: it shows in
+     * the plans of the ELEMNT and Wahoo app. {@code existingPlanId} is updated when Wahoo still has
+     * it; otherwise the plan uploaded under {@code koval-lib-<trainingId>} is reused or created.
+     * Returns the plan id.
+     */
+    public String saveToLibrary(User athlete, Training training, String existingPlanId) {
+        String token = oauthService.ensureValidToken(athlete);
+        String planJson = planJson(athlete, training, training.getTitle());
+        if (existingPlanId != null) {
+            try {
+                apiClient.updatePlan(token, existingPlanId, planJson);
+                return existingPlanId;
+            } catch (ExternalServiceException e) {
+                if (!isNotFound(e)) throw e;
+                log.info("Wahoo plan {} is gone, sending it again", existingPlanId);
+            }
+        }
+        String externalId = LIBRARY_PREFIX + training.getId();
+        return apiClient.findPlanId(token, externalId)
+                .map(id -> {
+                    apiClient.updatePlan(token, id, planJson);
+                    return id;
+                })
+                .orElseGet(() -> apiClient.createPlan(token, externalId, planJson));
+    }
+
     private String create(User athlete, WorkoutSyncPayload payload, String token) {
         String externalId = EXTERNAL_ID_PREFIX + payload.sourceId();
         String planJson = planJson(athlete, payload);
@@ -108,8 +137,12 @@ public class WahooWorkoutPushService {
     }
 
     private String planJson(User athlete, WorkoutSyncPayload payload) {
+        return planJson(athlete, payload.training(), payload.title());
+    }
+
+    private String planJson(User athlete, Training training, String title) {
         try {
-            return objectMapper.writeValueAsString(builder.build(payload.training(), payload.title(),
+            return objectMapper.writeValueAsString(builder.build(training, title,
                     athlete.getFtp(), athlete.getFunctionalThresholdPace()));
         } catch (JsonProcessingException e) {
             throw new IllegalStateException("Could not write the Wahoo plan file", e);

@@ -21,6 +21,7 @@ public class SuuntoGuideService {
 
     private static final Logger log = LoggerFactory.getLogger(SuuntoGuideService.class);
     private static final String EXTERNAL_ID_PREFIX = "koval-";
+    private static final String LIBRARY_PREFIX = "koval-lib-";
 
     private final SuuntoApiClient apiClient;
     private final SuuntoOAuthService oauthService;
@@ -63,6 +64,27 @@ public class SuuntoGuideService {
             log.warn("Suunto guide update failed for {}, re-pushing: {}", externalRef, e.getMessage());
             return pushTraining(athlete, training, scheduledDate, sourceId);
         }
+    }
+
+    /**
+     * Puts the workout on the athlete's watch as an undated guide (no {@code localDate}), under the
+     * external id {@code koval-lib-<trainingId>}. Returns that external id.
+     */
+    public String saveToLibrary(User athlete, Training training, String existingRef) {
+        requireSuuntoConnected(athlete);
+        String accessToken = oauthService.ensureValidToken(athlete);
+        String externalId = existingRef != null && !existingRef.isBlank()
+                ? existingRef : LIBRARY_PREFIX + training.getId();
+        Map<String, Object> guide = builder.build(training, athlete.getFtp(), guidesOwner, externalId, null);
+        if (existingRef != null && !existingRef.isBlank()) {
+            try {
+                apiClient.updateGuide(accessToken, externalId, guide);
+                return externalId;
+            } catch (RuntimeException e) {
+                log.warn("Suunto guide update failed for {}, re-pushing: {}", externalId, e.getMessage());
+            }
+        }
+        return apiClient.pushGuide(accessToken, guide).orElse(externalId);
     }
 
     /** Best-effort delete of the guide. */

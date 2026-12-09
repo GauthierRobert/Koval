@@ -1,5 +1,6 @@
 import { CalendarClubSession } from '../../../../services/calendar.service';
 import { ScheduledWorkout } from '../../../../services/coach.service';
+import { SYNC_PROVIDER_NAMES, SyncProviderId } from '../../../../services/workout-sync.service';
 import { SavedSession } from '../../../../services/history.service';
 import { CalendarEntry, formatDurationShort } from '../calendar.utils';
 
@@ -15,13 +16,18 @@ export type CardState =
   | 'waitlist'
   | 'cancelled';
 
-export type CardMenuId = 'skip' | 'reschedule' | 'copy' | 'delete' | 'link-plan' | 'link-club';
+export type CardMenuId =
+  'skip' | 'reschedule' | 'send' | 'copy' | 'delete' | 'link-plan' | 'link-club';
 
 export interface CardMenuItem {
   id: CardMenuId;
   labelKey: string;
   testId: string;
   danger?: boolean;
+  /** Translation parameters of the label. */
+  labelParams?: Record<string, string>;
+  /** The app a 'send' item sends the workout to. */
+  providerId?: SyncProviderId;
 }
 
 export interface CardView {
@@ -98,7 +104,18 @@ function base(state: CardState): Omit<CardView, 'sport' | 'title' | 'duration' |
   };
 }
 
-function scheduledView(sw: ScheduledWorkout, past: boolean): CardView {
+/** "Send to Garmin / Wahoo / …": sends the planned workout to the app on its date, right now. */
+function sendItems(providers: SyncProviderId[]): CardMenuItem[] {
+  return providers.map((providerId) => ({
+    id: 'send',
+    labelKey: 'CALENDAR.ACTION_SEND_TO_APP',
+    labelParams: { app: SYNC_PROVIDER_NAMES[providerId] },
+    testId: `btn-send-${providerId}`,
+    providerId,
+  }));
+}
+
+function scheduledView(sw: ScheduledWorkout, past: boolean, sendTo: SyncProviderId[]): CardView {
   // MISSED (set nightly) stays actionable like a past PENDING workout: complete, skip or move.
   const pending = sw.status === 'PENDING' || sw.status === 'MISSED';
   const state: CardState = pending
@@ -124,6 +141,8 @@ function scheduledView(sw: ScheduledWorkout, past: boolean): CardView {
       ? [
           { id: 'skip', labelKey: 'CALENDAR.ACTION_SKIP', testId: 'btn-skip' },
           { id: 'reschedule', labelKey: 'CALENDAR.ACTION_MOVE', testId: 'btn-reschedule' },
+          // Apps only take upcoming workouts: not a missed one.
+          ...(state === 'planned' ? sendItems(sendTo) : []),
           MENU_COPY,
           MENU_DELETE,
         ]
@@ -170,12 +189,20 @@ function compliance(entry: Extract<CalendarEntry, { kind: 'fused' }>): number | 
   );
 }
 
-export function buildCardView(entry: CalendarEntry, past: boolean): CardView {
+/**
+ * @param sendTo the athlete's connected apps this workout can be sent to (empty when the card is
+ *   not the viewer's own workout)
+ */
+export function buildCardView(
+  entry: CalendarEntry,
+  past: boolean,
+  sendTo: SyncProviderId[] = [],
+): CardView {
   switch (entry.kind) {
     case 'scheduled':
-      return scheduledView(entry.scheduled, past);
+      return scheduledView(entry.scheduled, past, sendTo);
     case 'fused': {
-      const planned = scheduledView(entry.scheduled, past);
+      const planned = scheduledView(entry.scheduled, past, []);
       return {
         ...planned,
         duration: formatDurationShort(entry.session.totalDuration),

@@ -50,4 +50,19 @@ describe('buildCardView', () => {
     expect(view.state).toBe('recorded');
     expect(view.compliance).toBeNull();
   });
+
+  it('offers "Send to …" for each given app on an upcoming planned workout', () => {
+    const entry: CalendarEntry = { kind: 'scheduled', scheduled: scheduled({ status: 'PENDING' }) };
+    const sends = buildCardView(entry, false, ['garmin', 'wahoo']).menu.filter(
+      (item) => item.id === 'send',
+    );
+    expect(sends.map((item) => item.providerId)).toEqual(['garmin', 'wahoo']);
+    expect(sends[0].labelParams).toEqual({ app: 'Garmin Connect' });
+  });
+
+  it('offers no send on a missed workout', () => {
+    const entry: CalendarEntry = { kind: 'scheduled', scheduled: scheduled({ status: 'PENDING' }) };
+    const menu = buildCardView(entry, true, ['garmin']).menu;
+    expect(menu.some((item) => item.id === 'send')).toBe(false);
+  });
 });
