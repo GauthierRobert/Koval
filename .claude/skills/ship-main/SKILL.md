@@ -68,8 +68,10 @@ For each failure:
 
 ## 5. Bring dev back in line
 
-When the Release workflow pushed `chore(release):` commits, fast-forward dev:
-`git fetch origin && git switch dev && git merge --ff-only origin/main && git push origin dev`.
+The Release workflow pushes `chore(release):` commits to main and then merges them into dev itself
+(`chore(release): sync backend vX into dev`, by github-actions[bot]). Wait for it to finish, then
+`git fetch origin && git switch dev && git merge origin/dev` (merge `origin/main` too if main still has
+commits dev lacks) and push dev if that created a commit.
 
 ## Report
 
