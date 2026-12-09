@@ -75,7 +75,8 @@ export function intervalsFromZoneBlocks(blocks: ZoneBlock[], t: Float64Array): I
     targetPower: null,
     hr: b.avgHR > 0 ? Math.round(b.avgHR) : null,
     cadence: b.avgCadence > 0 ? Math.round(b.avgCadence) : null,
-    speed: b.avgSpeed > 0 ? b.avgSpeed : null,
+    // ZoneBlock.avgSpeed is km/h; rows carry m/s.
+    speed: b.avgSpeed > 0 ? b.avgSpeed / 3.6 : null,
     zoneLabel: b.zoneLabel,
     zoneColor: b.color,
   }));

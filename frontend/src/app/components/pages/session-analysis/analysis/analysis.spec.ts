@@ -26,7 +26,7 @@ import {
   computeQuadrants,
   computeWPrimeBalance,
 } from './power';
-import { indexRange, intervalsFromBlocks } from './intervals';
+import { indexRange, intervalsFromBlocks, intervalsFromZoneBlocks } from './intervals';
 
 function ride(seconds: number, f: (i: number) => Partial<FitRecord>): FitRecord[] {
   return Array.from({ length: seconds }, (_, i) => ({
@@ -399,5 +399,32 @@ describe('intervals', () => {
     expect([rows[1].startIdx, rows[1].endIdx]).toEqual([30, 69]);
     expect(rows[1].targetPower).toBe(300);
     expect(indexRange(t, 90, 200)).toEqual([90, 99]);
+  });
+
+  it('converts auto-segment speed from km/h to m/s', () => {
+    const t = Float64Array.from({ length: 10 }, (_, i) => i);
+    const [row] = intervalsFromZoneBlocks(
+      [
+        {
+          zoneIndex: 1,
+          zoneLabel: 'Z2',
+          zoneDescription: 'Endurance',
+          color: '#000',
+          startIndex: 0,
+          endIndex: 9,
+          durationSeconds: 9,
+          distanceMeters: 0,
+          avgPower: 0,
+          maxPower: 0,
+          avgSpeed: 12,
+          maxSpeed: 14,
+          avgHR: 150,
+          avgCadence: 90,
+          avgPercent: 80,
+        },
+      ],
+      t,
+    );
+    expect(row.speed).toBeCloseTo(12 / 3.6);
   });
 });

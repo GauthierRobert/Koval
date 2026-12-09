@@ -25,6 +25,8 @@ interface IntervalView {
   target: string | null;
   /** Actual vs target, in % (power only). */
   deltaPct: number | null;
+  /** rpm, or spm for running (FIT stores one leg's cadence). */
+  cadence: number | null;
 }
 
 /**
@@ -70,6 +72,7 @@ export class IntervalsPanelComponent {
     const max = Math.max(1, ...values);
     const total = rows.reduce((a, r) => a + r.durationSec, 0) || 1;
     const { format, unit } = this.outputFormat(power);
+    const cadenceFactor = this.sport() === 'RUNNING' ? 2 : 1;
     return rows.map((row, i) => {
       const v = values[i];
       const target = power && row.targetPower ? row.targetPower : null;
@@ -81,6 +84,7 @@ export class IntervalsPanelComponent {
         outputUnit: unit,
         target: target ? String(target) : null,
         deltaPct: target && row.power ? Math.round(((row.power - target) / target) * 100) : null,
+        cadence: row.cadence != null ? row.cadence * cadenceFactor : null,
       };
     });
   });

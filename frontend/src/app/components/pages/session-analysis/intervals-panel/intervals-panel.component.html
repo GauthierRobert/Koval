@@ -101,13 +101,13 @@
           }
         </span>
         <span class="r num hide-sm">{{ v.row.hr ?? '—' }}</span>
-        <span class="r num hide-sm">{{ v.row.cadence ?? '—' }}</span>
+        <span class="r num hide-sm">{{ v.cadence ?? '—' }}</span>
         <span class="sm-extra num" aria-hidden="true">
           @if (v.row.hr) {
             {{ v.row.hr }} bpm
           }
-          @if (v.row.cadence) {
-            · {{ v.row.cadence }} {{ cadenceUnit() }}
+          @if (v.cadence) {
+            · {{ v.cadence }} {{ cadenceUnit() }}
           }
         </span>
       </button>
