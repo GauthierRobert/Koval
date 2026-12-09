@@ -3,13 +3,18 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { FitRecord } from '../../../../services/metrics.service';
 import { formatElapsed, MetricKey, SessionSeries } from '../analysis/series';
 import { computeRangeStats } from '../analysis/range-stats';
-import { hoverItems, rangeItems, ReadoutItem } from './chart-readout';
+import { hoverItems, metricUnit, rangeItems, ReadoutItem } from './chart-readout';
+import { IconComponent } from '../../../shared/icon/icon.component';
+import { UiIconName } from '../../../shared/icon/ui-icon.shapes';
 import { IndexRange } from './session-chart.component';
 
 /** One metric switch of the readout, with the value it shows when its lane is on. */
 interface ReadoutChip {
   key: MetricKey;
   label: string;
+  icon: UiIconName;
+  /** Unit shown next to the icon, also when the lane is off (the value is then hidden). */
+  unit: string;
   on: boolean;
   item: ReadoutItem | null;
   /** Secondary figure; in hover mode the session's, kept invisible so the chip keeps its width. */
@@ -25,7 +30,7 @@ interface ReadoutChip {
 @Component({
   selector: 'app-chart-readout-bar',
   standalone: true,
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, IconComponent],
   template: `
     <div class="readout" [attr.data-mode]="readoutMode()">
       <div class="readout-context" aria-live="polite">
@@ -65,14 +70,22 @@ interface ReadoutChip {
             class="metric-chip"
             [attr.data-metric]="c.key"
             [attr.aria-pressed]="c.on"
+            [attr.aria-label]="c.label | translate"
+            [title]="c.label | translate"
             (click)="metricToggle.emit(c.key)"
           >
-            <span class="swatch" aria-hidden="true"></span>
-            <span class="chip-label">{{ c.label | translate }}</span>
+            <svg
+              class="metric-icon"
+              [appIcon]="c.icon"
+              [filled]="c.on"
+              width="16"
+              height="16"
+              aria-hidden="true"
+            ></svg>
             @if (c.item; as it) {
               <span class="chip-value num">{{ it.value }}</span>
-              <span class="unit">{{ it.unit }}</span>
             }
+            <span class="unit">{{ c.unit }}</span>
             @if (c.sub) {
               <span class="sub num" [class.is-ghost]="c.ghostSub" [attr.aria-hidden]="c.ghostSub">{{
                 c.sub
@@ -173,7 +186,16 @@ export class ChartReadoutBarComponent {
     return this.metrics().map(({ key, label }) => {
       const item = on.has(key) ? (items.get(key) ?? null) : null;
       const sub = (hover ? sessionSubs.get(key) : item?.sub) ?? null;
-      return { key, label, on: on.has(key), item, sub: item ? sub : null, ghostSub: hover };
+      return {
+        key,
+        label,
+        icon: metricIcon(key, label),
+        unit: item?.unit ?? metricUnit(key, this.series(), this.sport()),
+        on: on.has(key),
+        item,
+        sub: item ? sub : null,
+        ghostSub: hover,
+      };
     });
   });
 
@@ -183,4 +205,17 @@ export class ChartReadoutBarComponent {
     const s = this.series();
     return { time: formatElapsed(s.t[idx]), km: s.hasDistance ? s.d[idx].toFixed(2) : null };
   });
+}
+
+const ICONS: Record<MetricKey, UiIconName> = {
+  power: 'bolt',
+  hr: 'heart',
+  speed: 'gauge',
+  cadence: 'metronome',
+  elevation: 'mountain',
+};
+
+/** The switch's glyph; pace (a speed lane shown as /km or /100m) gets the stopwatch. */
+function metricIcon(key: MetricKey, label: string): UiIconName {
+  return label === 'ANALYSIS.METRIC_PACE' ? 'timer' : ICONS[key];
 }
