@@ -26,8 +26,9 @@
 }
 
 // Leaflet 1.9.4 sets mix-blend-mode: plus-lighter on tiles to mask subpixel
-// seams. The blend washes dark themes out — revert to normal.
-.leaflet-container img.leaflet-tile {
+// seams. The blend washes dark themes out — revert to normal. One more class than Leaflet's rule:
+// leaflet.css is loaded after this file, only when a map opens.
+.leaflet-container .leaflet-pane img.leaflet-tile {
   mix-blend-mode: normal;
 }
 

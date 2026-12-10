@@ -1,5 +1,9 @@
 import * as L from 'leaflet';
 import { Theme } from '../../../services/theme.service';
+import { ensureLeafletStyles } from './leaflet-styles';
+
+// Every map component imports this module: start loading Leaflet's CSS with the map chunk.
+ensureLeafletStyles();
 
 /**
  * Free base maps, no API key anywhere:
