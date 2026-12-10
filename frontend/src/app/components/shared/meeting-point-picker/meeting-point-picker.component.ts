@@ -10,6 +10,7 @@ import {
   OnChanges,
   OnDestroy,
   Output,
+  signal,
   SimpleChanges,
   ViewChild,
 } from '@angular/core';
@@ -97,8 +98,24 @@ export interface MeetingPoint {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MeetingPointPickerComponent implements AfterViewInit, OnChanges, OnDestroy {
-  @Input() lat: number | null = null;
-  @Input() lon: number | null = null;
+  // Backed by signals: a click on the map (Leaflet callback) sets them, and the template must
+  // follow without waiting for the parent to re-render.
+  private readonly latValue = signal<number | null>(null);
+  private readonly lonValue = signal<number | null>(null);
+
+  @Input() set lat(value: number | null) {
+    this.latValue.set(value);
+  }
+  get lat(): number | null {
+    return this.latValue();
+  }
+
+  @Input() set lon(value: number | null) {
+    this.lonValue.set(value);
+  }
+  get lon(): number | null {
+    return this.lonValue();
+  }
   @Output() pointChanged = new EventEmitter<MeetingPoint | null>();
 
   @ViewChild('mapContainer', { static: true }) mapContainer!: ElementRef<HTMLDivElement>;

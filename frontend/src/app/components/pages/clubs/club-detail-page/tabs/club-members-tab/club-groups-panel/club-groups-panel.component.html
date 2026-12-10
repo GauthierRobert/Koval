@@ -57,7 +57,8 @@
             id="new-group-name"
             name="newGroupName"
             data-testid="group-create-input"
-            [(ngModel)]="newGroupName"
+            [ngModel]="newGroupName()"
+            (ngModelChange)="newGroupName.set($event)"
             [placeholder]="'CLUB_MEMBERS.PLACEHOLDER_GROUP_NAME' | translate"
             maxlength="40"
             autocomplete="off"
@@ -66,7 +67,7 @@
             type="submit"
             class="btn-secondary group-create__btn"
             data-testid="btn-add-group"
-            [disabled]="!newGroupName.trim()"
+            [disabled]="!newGroupName().trim()"
           >
             {{ 'CLUB_MEMBERS.BTN_ADD_GROUP' | translate }}
           </button>

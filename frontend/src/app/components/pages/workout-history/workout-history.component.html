@@ -16,7 +16,7 @@
       [importing]="importing"
       (openFilters)="filtersOpen = true"
       (uploadFit)="triggerUpload()"
-      (addManual)="manualModalOpen = true"
+      (addManual)="manualModalOpen.set(true)"
     />
     <input
       #fitInput
@@ -50,7 +50,7 @@
         (loadOlder)="loadOlder()"
         (exportCsv)="exportCsv()"
         (uploadFit)="triggerUpload()"
-        (addManual)="manualModalOpen = true"
+        (addManual)="manualModalOpen.set(true)"
       />
     }
   </aside>
@@ -111,7 +111,7 @@
           <app-history-empty
             [importing]="importing"
             (uploadFit)="triggerUpload()"
-            (addManual)="manualModalOpen = true"
+            (addManual)="manualModalOpen.set(true)"
           />
         }
       </div>
@@ -131,15 +131,15 @@
 }
 
 <app-manual-session-modal
-  [open]="manualModalOpen"
-  (closed)="manualModalOpen = false"
+  [open]="manualModalOpen()"
+  (closed)="manualModalOpen.set(false)"
   (create)="onManualCreate($event)"
 />
 
 <app-link-sessions-modal
-  [open]="linkModalOpen"
-  [anchor]="linkAnchor"
-  [candidates]="linkCandidates"
+  [open]="linkModalOpen()"
+  [anchor]="linkAnchor()"
+  [candidates]="linkCandidates()"
   (closed)="closeLinkModal()"
   (apply)="onLinkApply($event)"
 />

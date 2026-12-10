@@ -7,8 +7,8 @@
       <div
         data-testid="feed-composer"
         class="composer"
-        [class.composer--open]="composerExpanded"
-        (focusin)="composerExpanded = true"
+        [class.composer--open]="composerExpanded()"
+        (focusin)="composerExpanded.set(true)"
       >
         <span class="composer-avatar" aria-hidden="true">
           @if (me?.profilePicture) {
@@ -22,19 +22,16 @@
             variant="bare"
             [clubId]="club.id"
             [multiline]="true"
-            [rows]="composerExpanded ? 3 : 1"
+            [rows]="composerExpanded() ? 3 : 1"
             [placeholder]="'CLUB_FEED.COMPOSER_PLACEHOLDER' | translate"
-            [value]="announcementText"
-            [resetSignal]="announcementResetTick"
+            [value]="announcementText()"
+            [resetSignal]="announcementResetTick()"
             testId="feed-composer-input"
-            (textChange)="
-              announcementText = $event;
-              composerExpanded = composerExpanded || announcementText.length > 0
-            "
+            (textChange)="onAnnouncementTextChange($event)"
             (mentionsChange)="announcementMentionIds = $event"
           />
 
-          @if (composerExpanded) {
+          @if (composerExpanded()) {
             <koval-attachment-uploader
               [purpose]="'ANNOUNCEMENT_ATTACHMENT'"
               [clubId]="club.id"
@@ -66,7 +63,7 @@
                 type="button"
                 data-testid="feed-post-btn"
                 class="btn-primary small"
-                [disabled]="!announcementText.trim()"
+                [disabled]="!announcementText().trim()"
                 (click)="submitAnnouncement()"
               >
                 {{ 'CLUB_FEED.POST' | translate }}
@@ -76,7 +73,7 @@
         </div>
       </div>
 
-      @if (spotlightOpen) {
+      @if (spotlightOpen()) {
         <app-spotlight-composer
           [clubId]="club.id"
           (submitted)="submitSpotlight($event)"
@@ -145,7 +142,7 @@
       <app-feed-sessions-upcoming
         [sessions]="sessions"
         [club]="club"
-        [currentUserId]="currentUserId"
+        [currentUserId]="currentUserId()"
         [weekLabel]="weekLabel"
         [raceGoals]="(raceGoals$ | async) ?? []"
         (joinClicked)="onJoinSession($event)"
@@ -162,7 +159,7 @@
       <app-feed-announcement-card
         [clubId]="club.id"
         [event]="event"
-        [currentUserId]="currentUserId"
+        [currentUserId]="currentUserId()"
         (commentSubmitted)="onCommentSubmitted($event)"
         (replySubmitted)="onReplySubmitted($event)"
         (commentEdited)="onCommentEdited($event)"
@@ -177,7 +174,7 @@
       <app-feed-session-completion-card
         [clubId]="club.id"
         [event]="event"
-        [currentUserId]="currentUserId"
+        [currentUserId]="currentUserId()"
         (kudosRequested)="onGiveKudos($event)"
         (commentSubmitted)="onCommentSubmitted($event)"
         (replySubmitted)="onReplySubmitted($event)"
@@ -191,7 +188,7 @@
       <app-feed-race-completion-card
         [clubId]="club.id"
         [event]="event"
-        [currentUserId]="currentUserId"
+        [currentUserId]="currentUserId()"
         (kudosRequested)="onGiveKudos($event)"
         (commentSubmitted)="onCommentSubmitted($event)"
         (replySubmitted)="onReplySubmitted($event)"
@@ -204,7 +201,7 @@
     @case ('NEXT_GOAL') {
       <app-feed-next-goal-card
         [event]="event"
-        [currentUserId]="currentUserId"
+        [currentUserId]="currentUserId()"
         (reacted)="onEventReacted($event)"
       />
     }
@@ -212,7 +209,7 @@
       <app-feed-spotlight-card
         [clubId]="club.id"
         [event]="event"
-        [currentUserId]="currentUserId"
+        [currentUserId]="currentUserId()"
         [canManage]="isCoachOrAdmin"
         (commentSubmitted)="onCommentSubmitted($event)"
         (replySubmitted)="onReplySubmitted($event)"

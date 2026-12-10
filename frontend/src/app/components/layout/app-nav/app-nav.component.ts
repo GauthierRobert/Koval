@@ -1,10 +1,10 @@
 import {
   ChangeDetectionStrategy,
-  ChangeDetectorRef,
   Component,
   DestroyRef,
   HostListener,
   inject,
+  signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AsyncPipe, NgTemplateOutlet } from '@angular/common';
@@ -70,7 +70,6 @@ export class AppNavComponent {
   private readonly authService = inject(AuthService);
   private readonly translate = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly cdr = inject(ChangeDetectorRef);
   private readonly clubService = inject(ClubService);
   private readonly notificationCenter = inject(NotificationCenterService);
   readonly shell = inject(ShellUiService);
@@ -116,11 +115,11 @@ export class AppNavComponent {
     drawerOpen: this.drawerOpen$,
   });
 
-  userMenuOpen = false;
+  readonly userMenuOpen = signal(false);
   showMemberships = false;
   showNotifPrefs = false;
   showNotifCenter = false;
-  showConnectedApps = false;
+  readonly showConnectedApps = signal(false);
 
   constructor() {
     this.authService.user$
@@ -144,13 +143,12 @@ export class AppNavComponent {
       )
       .subscribe(() => {
         this.shell.closeDrawer();
-        this.userMenuOpen = false;
+        this.userMenuOpen.set(false);
       });
 
-    this.shell.connectedAppsRequests$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      this.openConnectedApps();
-      this.cdr.markForCheck();
-    });
+    this.shell.connectedAppsRequests$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.openConnectedApps());
 
     // Leaving the mobile breakpoint must never leave the drawer open.
     inject(ResponsiveService)
@@ -175,11 +173,11 @@ export class AppNavComponent {
 
   toggleUserMenu(event: Event): void {
     event.stopPropagation();
-    this.userMenuOpen = !this.userMenuOpen;
+    this.userMenuOpen.update((open) => !open);
   }
 
   closeUserMenu(): void {
-    this.userMenuOpen = false;
+    this.userMenuOpen.set(false);
   }
 
   openNotifications(): void {
@@ -200,7 +198,7 @@ export class AppNavComponent {
 
   openConnectedApps(): void {
     this.closeMenus();
-    this.showConnectedApps = true;
+    this.showConnectedApps.set(true);
   }
 
   goTo(route: string): void {
@@ -234,7 +232,7 @@ export class AppNavComponent {
   }
 
   private closeMenus(): void {
-    this.userMenuOpen = false;
+    this.userMenuOpen.set(false);
     this.shell.closeDrawer();
   }
 
@@ -246,7 +244,7 @@ export class AppNavComponent {
       return;
     }
     if (event.key === 'Escape') {
-      this.userMenuOpen = false;
+      this.userMenuOpen.set(false);
       this.shell.closeDrawer();
     }
   }

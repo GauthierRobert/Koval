@@ -19,9 +19,10 @@
         aria-labelledby="memberships-join-title"
         cdkFocusInitial
         [placeholder]="'MEMBERSHIPS.PLACEHOLDER_INVITE_CODE' | translate"
-        [(ngModel)]="inviteCode"
+        [ngModel]="inviteCode()"
+        (ngModelChange)="inviteCode.set($event)"
       />
-      <button type="submit" class="btn-primary" [disabled]="!inviteCode.trim()">
+      <button type="submit" class="btn-primary" [disabled]="!inviteCode().trim()">
         {{ 'MEMBERSHIPS.BTN_JOIN' | translate }}
       </button>
     </form>

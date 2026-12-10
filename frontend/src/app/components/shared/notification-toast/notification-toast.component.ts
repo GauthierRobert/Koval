@@ -4,14 +4,13 @@ import {
   Component,
   DestroyRef,
   inject,
-  NgZone,
   OnDestroy,
   OnInit,
+  signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
-import { BehaviorSubject } from 'rxjs';
 import { filter } from 'rxjs/operators';
 import { NotificationService } from '../../../services/notification.service';
 import { ClubSessionService } from '../../../services/club-session.service';
@@ -23,7 +22,7 @@ import type { MessagePayload } from 'firebase/messaging';
   imports: [TranslatePipe, CommonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (visible$ | async) {
+    @if (visible()) {
       <div
         class="toast-container"
         (click)="onToastClick()"
@@ -32,11 +31,11 @@ import type { MessagePayload } from 'firebase/messaging';
         role="status"
         aria-live="polite"
       >
-        <div class="toast" [class.toast-cancelled]="data['type'] === 'SESSION_CANCELLED'">
+        <div class="toast" [class.toast-cancelled]="data()['type'] === 'SESSION_CANCELLED'">
           <div class="toast-content">
-            <strong>{{ title }}</strong>
-            <span>{{ body }}</span>
-            @if (data['type'] === 'WAITING_LIST_PROMOTED') {
+            <strong>{{ title() }}</strong>
+            <span>{{ body() }}</span>
+            @if (data()['type'] === 'WAITING_LIST_PROMOTED') {
               <div class="toast-actions">
                 <button class="toast-refuse-btn" (click)="onRefuse($event)">
                   {{ 'NOTIFICATIONS.BTN_REFUSE_SPOT' | translate }}
@@ -155,14 +154,13 @@ export class NotificationToastComponent implements OnInit, OnDestroy {
   private readonly notificationService = inject(NotificationService);
   private readonly clubSessionService = inject(ClubSessionService);
   private readonly router = inject(Router);
-  private readonly ngZone = inject(NgZone);
   private readonly destroyRef = inject(DestroyRef);
   private dismissTimer: ReturnType<typeof setTimeout> | null = null;
 
-  visible$ = new BehaviorSubject<boolean>(false);
-  title = '';
-  body = '';
-  data: Record<string, string> = {};
+  readonly visible = signal(false);
+  readonly title = signal('');
+  readonly body = signal('');
+  readonly data = signal<Record<string, string>>({});
 
   ngOnInit(): void {
     this.notificationService.foregroundNotification$
@@ -173,29 +171,27 @@ export class NotificationToastComponent implements OnInit, OnDestroy {
       .subscribe((payload) => {
         // Backend sends data-only FCM messages — title/body live in payload.data.
         const data = (payload.data as Record<string, string>) || {};
-        this.title = data['title'] || payload.notification?.title || 'Notification';
-        this.body = data['body'] || payload.notification?.body || '';
-        this.data = data;
-        this.ngZone.run(() => this.visible$.next(true));
+        this.title.set(data['title'] || payload.notification?.title || 'Notification');
+        this.body.set(data['body'] || payload.notification?.body || '');
+        this.data.set(data);
+        this.visible.set(true);
 
         if (this.dismissTimer) clearTimeout(this.dismissTimer);
-        const timeout = this.data['type'] === 'WAITING_LIST_PROMOTED' ? 15000 : 5000;
-        this.dismissTimer = setTimeout(
-          () => this.ngZone.run(() => this.visible$.next(false)),
-          timeout,
-        );
+        const timeout = data['type'] === 'WAITING_LIST_PROMOTED' ? 15000 : 5000;
+        this.dismissTimer = setTimeout(() => this.visible.set(false), timeout);
       });
   }
 
   onToastClick(): void {
-    this.visible$.next(false);
-    const type = this.data['type'];
-    if (type === 'SESSION_IMPORTED' && this.data['sessionId']) {
-      this.router.navigate(['/history', this.data['sessionId']]);
+    this.visible.set(false);
+    const data = this.data();
+    const type = data['type'];
+    if (type === 'SESSION_IMPORTED' && data['sessionId']) {
+      this.router.navigate(['/history', data['sessionId']]);
     } else if (type === 'TRAINING_ASSIGNED') {
       this.router.navigate(['/calendar']);
     } else if (type === 'WORKOUT_FEEDBACK') {
-      const athleteId = this.data['athleteId'];
+      const athleteId = data['athleteId'];
       this.router.navigate(['/coach'], athleteId ? { queryParams: { athleteId } } : {});
     } else if (
       type === 'SESSION_CREATED' ||
@@ -203,7 +199,7 @@ export class NotificationToastComponent implements OnInit, OnDestroy {
       type === 'SESSION_CANCELLED' ||
       type === 'CHAT_MESSAGE'
     ) {
-      const clubId = this.data['clubId'];
+      const clubId = data['clubId'];
       if (clubId) {
         this.router.navigate(['/clubs', clubId]);
       }
@@ -217,17 +213,17 @@ export class NotificationToastComponent implements OnInit, OnDestroy {
 
   onRefuse(event: Event): void {
     event.stopPropagation();
-    const clubId = this.data['clubId'];
-    const sessionId = this.data['sessionId'];
+    const clubId = this.data()['clubId'];
+    const sessionId = this.data()['sessionId'];
     if (clubId && sessionId) {
       this.clubSessionService.cancelSession(clubId, sessionId).subscribe({ error: () => {} });
     }
-    this.visible$.next(false);
+    this.visible.set(false);
   }
 
   dismiss(event: Event): void {
     event.stopPropagation();
-    this.visible$.next(false);
+    this.visible.set(false);
   }
 
   ngOnDestroy(): void {

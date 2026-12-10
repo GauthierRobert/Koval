@@ -1,13 +1,14 @@
 import {
   ChangeDetectionStrategy,
-  ChangeDetectorRef,
   Component,
+  computed,
   DestroyRef,
   EventEmitter,
   inject,
   Input,
   OnInit,
   Output,
+  signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -51,31 +52,31 @@ export class AlignmentScoreModalComponent implements OnInit {
   @Output() saved = new EventEmitter<AlignmentScore>();
 
   private alignmentService = inject(AlignmentService);
-  private cdr = inject(ChangeDetectorRef);
   private destroyRef = inject(DestroyRef);
 
   readonly minScore = 0;
   readonly maxScore = 200;
 
-  score = 100;
+  readonly score = signal(100);
   note = '';
   estimateState$: Observable<EstimateState> = of(ESTIMATE_LOADING);
-  saving = false;
-  error = false;
+  readonly saving = signal(false);
+  readonly error = signal(false);
+  readonly zoneClass = computed(() => `zone-${alignmentZone(this.score())}`);
 
   ngOnInit(): void {
     const existing =
       this.mode === 'coach' ? this.alignment?.coachScore : this.alignment?.athleteScore;
     const existingNote =
       this.mode === 'coach' ? this.alignment?.coachNote : this.alignment?.athleteNote;
-    if (existing != null) this.score = existing;
+    if (existing != null) this.score.set(existing);
     if (existingNote) this.note = existingNote;
 
     this.estimateState$ = this.alignmentService.getEstimate(this.sessionId).pipe(
       catchError(() => of(null)),
       // Pre-fill from the estimate only when no rating exists yet for this role.
       tap((est) => {
-        if (existing == null && est) this.score = est.score;
+        if (existing == null && est) this.score.set(est.score);
       }),
       map((estimate): EstimateState => ({ loading: false, estimate })),
       startWith(ESTIMATE_LOADING),
@@ -86,25 +87,23 @@ export class AlignmentScoreModalComponent implements OnInit {
     return this.alignment?.athleteScore ?? null;
   }
 
-  get zoneClass(): string {
-    return `zone-${alignmentZone(this.score)}`;
-  }
-
   get title(): string {
     return this.mode === 'coach' ? 'ALIGNMENT.RATE_TITLE_COACH' : 'ALIGNMENT.RATE_TITLE_ATHLETE';
   }
 
   useEstimate(estimate: AlignmentEstimate): void {
-    this.score = estimate.score;
+    this.score.set(estimate.score);
   }
 
   useAthleteScore(): void {
-    if (this.athleteScore != null) this.score = this.athleteScore;
+    const athleteScore = this.athleteScore;
+    if (athleteScore != null) this.score.set(athleteScore);
   }
 
   clampScore(): void {
-    if (this.score == null || isNaN(this.score)) this.score = this.minScore;
-    this.score = Math.max(this.minScore, Math.min(this.maxScore, Math.round(this.score)));
+    const score = this.score();
+    const value = score == null || isNaN(score) ? this.minScore : score;
+    this.score.set(Math.max(this.minScore, Math.min(this.maxScore, Math.round(value))));
   }
 
   factorLabel(name: string): string {
@@ -124,24 +123,22 @@ export class AlignmentScoreModalComponent implements OnInit {
 
   save(): void {
     this.clampScore();
-    this.saving = true;
-    this.error = false;
+    this.saving.set(true);
+    this.error.set(false);
     const note = this.note.trim() || null;
     const call$ =
       this.mode === 'coach'
-        ? this.alignmentService.setCoachScore(this.sessionId, this.score, note)
-        : this.alignmentService.setAthleteScore(this.sessionId, this.score, note);
+        ? this.alignmentService.setCoachScore(this.sessionId, this.score(), note)
+        : this.alignmentService.setAthleteScore(this.sessionId, this.score(), note);
 
     call$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (result) => {
-        this.saving = false;
-        this.cdr.markForCheck();
+        this.saving.set(false);
         this.saved.emit(result.alignmentScore ?? {});
       },
       error: () => {
-        this.saving = false;
-        this.error = true;
-        this.cdr.markForCheck();
+        this.saving.set(false);
+        this.error.set(true);
       },
     });
   }

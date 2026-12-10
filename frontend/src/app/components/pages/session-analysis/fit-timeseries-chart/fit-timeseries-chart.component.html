@@ -1,6 +1,6 @@
 <div class="chart-wrap" [class.compact]="compact">
   <div class="charts-stack" #stack (mouseleave)="onMouseLeave()">
-    @if (view.isZoomed) {
+    @if (view.isZoomed()) {
       <button
         type="button"
         class="zoom-reset"
@@ -76,23 +76,27 @@
         (touchcancel)="touch.onTouchEnd($event)"
       ></canvas>
     }
-    @if (enableBrush && brush.startIdx !== null && brush.widthPx > 0) {
-      <div class="brush-rect" [style.left.px]="brush.leftPx" [style.width.px]="brush.widthPx"></div>
+    @if (enableBrush && brush.startIdx() !== null && brush.widthPx() > 0) {
+      <div
+        class="brush-rect"
+        [style.left.px]="brush.leftPx()"
+        [style.width.px]="brush.widthPx()"
+      ></div>
     }
     @if (showXAxis) {
       <canvas #xCanvas class="mc xaxis-h"></canvas>
     }
-    @if (hover.idx !== null && showTooltip) {
+    @if (hover.idx() !== null && showTooltip) {
       <div
         #ttEl
         class="tt"
-        [style.left.px]="hover.x"
-        [style.top.px]="hover.y"
-        [style.transform]="'translate(calc(-50% + ' + hover.shift + 'px), -100%)'"
+        [style.left.px]="hover.x()"
+        [style.top.px]="hover.y()"
+        [style.transform]="'translate(calc(-50% + ' + hover.shift() + 'px), -100%)'"
       >
-        <div class="tt-hdr">{{ hover.header }}</div>
+        <div class="tt-hdr">{{ hover.header() }}</div>
         <div class="tt-sep"></div>
-        @for (r of hover.rows; track r.label) {
+        @for (r of hover.rows(); track r.label) {
           <div class="tt-row">
             <span class="tt-lbl">{{ r.label }}</span>
             <span class="tt-val" [style.color]="r.color">{{ r.value }}</span>

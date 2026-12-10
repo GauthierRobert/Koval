@@ -1,11 +1,11 @@
 import {
   ChangeDetectionStrategy,
-  ChangeDetectorRef,
   Component,
   DestroyRef,
   inject,
   OnDestroy,
   OnInit,
+  signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
@@ -75,7 +75,6 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
   private clubSessionService = inject(ClubSessionService);
   private clubFeedService = inject(ClubFeedService);
   private clubTestService = inject(ClubTestService);
-  private cdr = inject(ChangeDetectorRef);
 
   selectedClub$ = this.clubService.selectedClub$;
 
@@ -92,19 +91,23 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
     map((state) => state.tab),
     distinctUntilChanged(),
   );
-  chatView: 'list' | 'chat' = 'list';
+  readonly chatView = signal<'list' | 'chat'>('list');
   loadedTabs = new Set<TabId>();
 
-  clubId = '';
-  showAiModal = false;
-  aiContext: ActionContext = {};
-  aiSessionInfo: { scheduledAt?: string; sport?: string; clubGroupName?: string } | null = null;
+  readonly clubId = signal('');
+  readonly showAiModal = signal(false);
+  readonly aiContext = signal<ActionContext>({});
+  readonly aiSessionInfo = signal<{
+    scheduledAt?: string;
+    sport?: string;
+    clubGroupName?: string;
+  } | null>(null);
   private aiSessionDate: string | undefined;
-  aiExistingLinkedTrainings: GroupLinkedTraining[] = [];
-  aiSessionGroupId?: string;
+  readonly aiExistingLinkedTrainings = signal<GroupLinkedTraining[]>([]);
+  readonly aiSessionGroupId = signal<string | undefined>(undefined);
   private destroyRef = inject(DestroyRef);
 
-  copiedClubCodeId: string | null = null;
+  readonly copiedClubCodeId = signal<string | null>(null);
   readonly isJoiningClub$ = new BehaviorSubject(false);
   readonly isLeavingClub$ = new BehaviorSubject(false);
   clubInviteCode$: Observable<ClubInviteCode | null> = this.clubService.inviteCodes$.pipe(
@@ -133,13 +136,13 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
       }
       if (id !== prevId) {
         prevId = id;
-        this.clubId = id;
+        this.clubId.set(id);
         this.loadedTabs.clear();
-        this.chatView = 'list';
+        this.chatView.set('list');
         this.clubService.resetDetail();
         this.clubSessionService.resetDetail();
         this.clubFeedService.resetDetail();
-        this.clubService.loadClubDetail(this.clubId);
+        this.clubService.loadClubDetail(id);
       }
       this.applyTab(tab);
     });
@@ -161,7 +164,7 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
 
   selectTab(tab: TabId, activeTab: TabId | null): void {
     if (tab === activeTab) return;
-    this.router.navigate(['/clubs', this.clubId, tab]);
+    this.router.navigate(['/clubs', this.clubId(), tab]);
   }
 
   private parseTab(raw: string | undefined): TabId {
@@ -170,29 +173,27 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
   }
 
   private applyTab(tab: TabId): void {
-    if (tab !== 'chat') this.chatView = 'list';
-    if (this.loadedTabs.has(tab)) {
-      this.cdr.markForCheck();
-      return;
-    }
+    if (tab !== 'chat') this.chatView.set('list');
+    if (this.loadedTabs.has(tab)) return;
     this.loadedTabs.add(tab);
+    const clubId = this.clubId();
 
     switch (tab) {
       case 'feed':
         break;
       case 'sessions':
         // The sessions tab loads its recurring templates and groups itself.
-        this.clubService.loadAllMembers(this.clubId);
+        this.clubService.loadAllMembers(clubId);
         break;
       case 'members':
-        this.clubService.loadMembers(this.clubId);
-        this.clubService.loadGroups(this.clubId);
+        this.clubService.loadMembers(clubId);
+        this.clubService.loadGroups(clubId);
         break;
       case 'stats':
-        this.clubFeedService.loadExtendedStats(this.clubId);
+        this.clubFeedService.loadExtendedStats(clubId);
         break;
       case 'leaderboard':
-        this.clubFeedService.loadLeaderboard(this.clubId);
+        this.clubFeedService.loadLeaderboard(clubId);
         break;
       case 'race-goals':
         // The race-goals tab owns its own season-scoped load (see its ngOnInit).
@@ -200,11 +201,10 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
       case 'chat':
         break;
       case 'tests':
-        this.clubTestService.loadTests(this.clubId);
-        this.clubTestService.loadPresets(this.clubId);
+        this.clubTestService.loadTests(clubId);
+        this.clubTestService.loadPresets(clubId);
         break;
     }
-    this.cdr.markForCheck();
   }
 
   join(club: ClubDetail): void {
@@ -246,8 +246,7 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
   }
 
   onChatViewChange(view: 'list' | 'chat'): void {
-    this.chatView = view;
-    this.cdr.markForCheck();
+    this.chatView.set(view);
   }
 
   openAiModalForSession(session: ClubTrainingSession): void {
@@ -258,11 +257,11 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
   }
 
   private showAiModalForSession(session: ClubTrainingSession, groups: ClubGroup[]): void {
-    this.aiContext = { clubId: this.clubId, sessionId: session.id };
+    this.aiContext.set({ clubId: this.clubId(), sessionId: session.id });
     const groupName = session.clubGroupId
       ? groups.find((g) => g.id === session.clubGroupId)?.name
       : undefined;
-    this.aiSessionInfo = {
+    this.aiSessionInfo.set({
       scheduledAt: session.scheduledAt
         ? new Date(session.scheduledAt).toLocaleString(uiLocale(), {
             weekday: 'short',
@@ -274,25 +273,27 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
         : undefined,
       sport: session.sport,
       clubGroupName: groupName,
-    };
+    });
     this.aiSessionDate = session.scheduledAt;
-    this.aiExistingLinkedTrainings = getEffectiveLinkedTrainings(session);
-    this.aiSessionGroupId = session.clubGroupId || undefined;
-    this.showAiModal = true;
-    this.cdr.markForCheck();
+    this.aiExistingLinkedTrainings.set(getEffectiveLinkedTrainings(session));
+    this.aiSessionGroupId.set(session.clubGroupId || undefined);
+    this.showAiModal.set(true);
   }
 
   onAiCreated(_result: { success: boolean; content?: string }): void {
-    this.showAiModal = false;
-    this.aiSessionInfo = null;
+    this.closeAiModal();
     // Reload sessions for the week containing the session so the card reflects the new training
     const refDate = this.aiSessionDate ? new Date(this.aiSessionDate) : new Date();
     const monday = this.getMonday(refDate);
     const from = monday.toISOString();
     const to = new Date(monday.getTime() + 7 * 86400000).toISOString();
-    this.clubSessionService.loadSessionsForRange(this.clubId, from, to);
+    this.clubSessionService.loadSessionsForRange(this.clubId(), from, to);
     this.aiSessionDate = undefined;
-    this.cdr.markForCheck();
+  }
+
+  closeAiModal(): void {
+    this.showAiModal.set(false);
+    this.aiSessionInfo.set(null);
   }
 
   private getMonday(d: Date): Date {
@@ -311,12 +312,8 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
   copyClubInviteLink(code: string, codeId: string): void {
     const link = `${window.location.origin}/clubs/join/${code}`;
     navigator.clipboard.writeText(link).then(() => {
-      this.copiedClubCodeId = codeId;
-      this.cdr.markForCheck();
-      setTimeout(() => {
-        this.copiedClubCodeId = null;
-        this.cdr.markForCheck();
-      }, 2000);
+      this.copiedClubCodeId.set(codeId);
+      setTimeout(() => this.copiedClubCodeId.set(null), 2000);
     });
   }
 }

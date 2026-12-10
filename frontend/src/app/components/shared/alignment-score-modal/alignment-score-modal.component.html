@@ -2,7 +2,7 @@
   #modal
   [title]="title | translate"
   size="md"
-  [dismissible]="!saving"
+  [dismissible]="!saving()"
   (closed)="closed.emit()"
 >
   <div class="modal-stack">
@@ -54,7 +54,7 @@
     <label class="modal-field">
       <span class="modal-label field-label">
         {{ 'ALIGNMENT.SCORE_LABEL' | translate }}
-        <app-alignment-badge [score]="score" />
+        <app-alignment-badge [score]="score()" />
       </span>
       <div class="score-row">
         <input
@@ -62,8 +62,9 @@
           [min]="minScore"
           [max]="maxScore"
           step="1"
-          [(ngModel)]="score"
-          [class]="zoneClass"
+          [ngModel]="score()"
+          (ngModelChange)="score.set($event)"
+          [class]="zoneClass()"
           (input)="clampScore()"
           [attr.aria-label]="'ALIGNMENT.SCORE_LABEL' | translate"
         />
@@ -73,7 +74,8 @@
           class="score-number"
           [min]="minScore"
           [max]="maxScore"
-          [(ngModel)]="score"
+          [ngModel]="score()"
+          (ngModelChange)="score.set($event)"
           (change)="clampScore()"
         />
       </div>
@@ -89,7 +91,7 @@
       ></textarea>
     </label>
 
-    @if (error) {
+    @if (error()) {
       <p class="modal-notice modal-notice--danger" role="alert">
         {{ 'ALIGNMENT.SAVE_ERROR' | translate }}
       </p>
@@ -100,8 +102,8 @@
     <button type="button" class="btn-ghost-neutral" (click)="modal.dismiss()">
       {{ 'COMMON.CANCEL' | translate }}
     </button>
-    <button type="button" class="btn-primary" [disabled]="saving" (click)="save()">
-      @if (saving) {
+    <button type="button" class="btn-primary" [disabled]="saving()" (click)="save()">
+      @if (saving()) {
         <span class="btn-spinner" aria-hidden="true"></span>
       }
       {{ 'COMMON.SAVE' | translate }}

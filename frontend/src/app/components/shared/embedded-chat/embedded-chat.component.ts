@@ -1,7 +1,6 @@
 import { TranslatePipe } from '@ngx-translate/core';
 import {
   ChangeDetectionStrategy,
-  ChangeDetectorRef,
   Component,
   DestroyRef,
   EventEmitter,
@@ -10,6 +9,7 @@ import {
   OnChanges,
   OnInit,
   Output,
+  signal,
   SimpleChanges,
   ViewChild,
 } from '@angular/core';
@@ -34,18 +34,19 @@ import { ChatMessageEdit } from '../chat-message-list/chat-composer/chat-compose
   standalone: true,
   imports: [TranslatePipe, CommonModule, ChatMessageListComponent],
   template: `
-    @if (loading) {
+    @let room = roomDetail();
+    @if (loading()) {
       <div class="embedded-loading">{{ 'CHAT.LOADING' | translate }}</div>
-    } @else if (!roomDetail) {
+    } @else if (!room) {
       <div class="embedded-loading">{{ 'CHAT.UNAVAILABLE' | translate }}</div>
     } @else {
       <app-chat-message-list
         #messageList
-        [messages]="messages"
-        [roomDetail]="roomDetail"
+        [messages]="messages()"
+        [roomDetail]="room"
         [showHeader]="showHeader"
-        [loadingOlder]="loadingOlder"
-        [sending]="sending"
+        [loadingOlder]="loadingOlder()"
+        [sending]="sending()"
         [currentUserId]="authService.currentUser?.id ?? null"
         [clubName]="clubName"
         [clubLogoUrl]="clubLogoUrl"
@@ -55,9 +56,9 @@ import { ChatMessageEdit } from '../chat-message-list/chat-composer/chat-compose
         (deleteMsg)="onDelete($event)"
         (editMsg)="onEdit($event)"
         (scrolledNearTop)="onLoadOlder()"
-        (joinRoom)="api.joinRoom(roomDetail!.id).subscribe()"
-        (leaveRoom)="api.leaveRoom(roomDetail!.id).subscribe()"
-        (toggleMute)="api.setMuted(roomDetail!.id, !roomDetail!.currentUserMuted).subscribe()"
+        (joinRoom)="api.joinRoom(room!.id).subscribe()"
+        (leaveRoom)="api.leaveRoom(room!.id).subscribe()"
+        (toggleMute)="api.setMuted(room!.id, !room!.currentUserMuted).subscribe()"
         (backClick)="backClick.emit()"
       />
     }
@@ -99,14 +100,13 @@ export class EmbeddedChatComponent implements OnInit, OnChanges {
   readonly api = inject(ChatApiService);
   readonly authService = inject(AuthService);
   private readonly sse = inject(ChatSseService);
-  private readonly cdr = inject(ChangeDetectorRef);
   private readonly cache = inject(ChatRoomCacheService);
 
-  roomDetail: ChatRoomDetail | null = null;
-  messages: ChatMessage[] = [];
-  loading = true;
-  sending = false;
-  loadingOlder = false;
+  readonly roomDetail = signal<ChatRoomDetail | null>(null);
+  readonly messages = signal<ChatMessage[]>([]);
+  readonly loading = signal(true);
+  readonly sending = signal(false);
+  readonly loadingOlder = signal(false);
   private hasMoreOlder = true;
   private roomId: string | null = null;
   private cacheKey: string | null = null;
@@ -140,22 +140,18 @@ export class EmbeddedChatComponent implements OnInit, OnChanges {
 
   onSend(text: string): void {
     if (!this.roomId) return;
-    this.sending = true;
+    this.sending.set(true);
     const key = this.cacheKey;
     this.api.postMessage(this.roomId, text).subscribe({
       next: (msg) => {
-        if (!this.messages.some((m) => m.id === msg.id)) {
-          this.messages = [...this.messages, msg];
+        if (!this.messages().some((m) => m.id === msg.id)) {
+          this.messages.update((messages) => [...messages, msg]);
           if (key) this.cache.appendMessage(key, msg);
           this.messageList?.scrollToBottomIfNeeded();
         }
-        this.sending = false;
-        this.cdr.markForCheck();
+        this.sending.set(false);
       },
-      error: () => {
-        this.sending = false;
-        this.cdr.markForCheck();
-      },
+      error: () => this.sending.set(false),
     });
   }
 
@@ -163,60 +159,50 @@ export class EmbeddedChatComponent implements OnInit, OnChanges {
     const key = this.cacheKey;
     this.api.deleteMessage(messageId).subscribe({
       next: () => {
-        this.messages = this.messages.map((m) =>
-          m.id === messageId ? { ...m, deleted: true, content: '' } : m,
+        this.messages.update((messages) =>
+          messages.map((m) => (m.id === messageId ? { ...m, deleted: true, content: '' } : m)),
         );
         if (key) this.cache.updateMessage(key, messageId, { deleted: true, content: '' });
-        this.cdr.markForCheck();
       },
     });
   }
 
   onLoadOlder(): void {
-    if (this.loadingOlder || !this.hasMoreOlder || !this.roomId || this.messages.length === 0)
-      return;
-    this.loadingOlder = true;
-    this.cdr.markForCheck();
+    const messages = this.messages();
+    if (this.loadingOlder() || !this.hasMoreOlder || !this.roomId || messages.length === 0) return;
+    this.loadingOlder.set(true);
     const prevDistFromBottom = this.messageList?.distanceFromBottom ?? 0;
     const key = this.cacheKey;
-    this.api.getMessages(this.roomId, this.messages[0].createdAt).subscribe({
+    this.api.getMessages(this.roomId, messages[0].createdAt).subscribe({
       next: (older) => {
         if (older.length === 0) {
           this.hasMoreOlder = false;
-          this.loadingOlder = false;
-          this.cdr.markForCheck();
+          this.loadingOlder.set(false);
           return;
         }
-        this.messages = [...older, ...this.messages];
+        this.messages.update((current) => [...older, ...current]);
         if (key) this.cache.prependMessages(key, older);
-        this.cdr.markForCheck();
-        this.messageList?.preserveScrollAfterPrepend(prevDistFromBottom, () => {
-          this.loadingOlder = false;
-          this.cdr.markForCheck();
-        });
+        this.messageList?.preserveScrollAfterPrepend(prevDistFromBottom, () =>
+          this.loadingOlder.set(false),
+        );
       },
-      error: () => {
-        this.loadingOlder = false;
-        this.cdr.markForCheck();
-      },
+      error: () => this.loadingOlder.set(false),
     });
   }
 
   private handleIncomingMessage(msg: ChatMessage): void {
     if (msg.roomId !== this.roomId) return;
-    if (this.messages.some((m) => m.id === msg.id)) return;
-    this.messages = [...this.messages, msg];
+    if (this.messages().some((m) => m.id === msg.id)) return;
+    this.messages.update((messages) => [...messages, msg]);
     if (this.cacheKey) this.cache.appendMessage(this.cacheKey, msg);
     this.messageList?.scrollToBottomIfNeeded();
-    this.cdr.markForCheck();
   }
 
   /** Replace a known message with its edited/deleted state (own action or SSE). */
   private applyUpdate(msg: ChatMessage): void {
-    if (msg.roomId !== this.roomId || !this.messages.some((m) => m.id === msg.id)) return;
-    this.messages = this.messages.map((m) => (m.id === msg.id ? msg : m));
+    if (msg.roomId !== this.roomId || !this.messages().some((m) => m.id === msg.id)) return;
+    this.messages.update((messages) => messages.map((m) => (m.id === msg.id ? msg : m)));
     if (this.cacheKey) this.cache.updateMessage(this.cacheKey, msg.id, msg);
-    this.cdr.markForCheck();
   }
 
   private resolveRoom(): void {
@@ -227,18 +213,17 @@ export class EmbeddedChatComponent implements OnInit, OnChanges {
     const cached = this.cache.get(key);
     if (cached) {
       this.roomId = cached.detail.id;
-      this.roomDetail = cached.detail;
-      this.messages = cached.messages;
-      this.loading = false;
-      this.cdr.markForCheck();
+      this.roomDetail.set(cached.detail);
+      this.messages.set(cached.messages);
+      this.loading.set(false);
       requestAnimationFrame(() => this.messageList?.scrollToBottomIfNeeded());
       return;
     }
 
-    this.loading = true;
+    this.loading.set(true);
     this.roomId = null;
-    this.messages = [];
-    this.roomDetail = null;
+    this.messages.set([]);
+    this.roomDetail.set(null);
 
     // Fast path: if we previously resolved this scope to a roomId, skip the expensive
     // by-parent endpoint and fetch detail + messages in parallel. Falls back to
@@ -252,11 +237,10 @@ export class EmbeddedChatComponent implements OnInit, OnChanges {
         next: ({ detail, messages }) => {
           if (this.cacheKey !== key) return;
           this.roomId = detail.id;
-          this.roomDetail = detail;
-          this.messages = messages;
-          this.loading = false;
+          this.roomDetail.set(detail);
+          this.messages.set(messages);
+          this.loading.set(false);
           this.cache.set(key, { detail, messages });
-          this.cdr.markForCheck();
           requestAnimationFrame(() => this.messageList?.scrollToBottomIfNeeded());
         },
         error: () => {
@@ -280,24 +264,21 @@ export class EmbeddedChatComponent implements OnInit, OnChanges {
       next: (detail) => {
         if (this.cacheKey !== key) return;
         this.roomId = detail.id;
-        this.roomDetail = detail;
-        this.loading = false;
+        this.roomDetail.set(detail);
+        this.loading.set(false);
         this.cache.setDetail(key, detail);
-        this.cdr.markForCheck();
         this.api.getMessages(detail.id).subscribe({
           next: (msgs) => {
             if (this.cacheKey !== key) return;
-            this.messages = msgs;
+            this.messages.set(msgs);
             this.cache.set(key, { detail, messages: msgs });
-            this.cdr.markForCheck();
             requestAnimationFrame(() => this.messageList?.scrollToBottomIfNeeded());
           },
         });
       },
       error: () => {
         if (this.cacheKey !== key) return;
-        this.loading = false;
-        this.cdr.markForCheck();
+        this.loading.set(false);
       },
     });
   }

@@ -1,6 +1,6 @@
 @if (targets$ | async; as targets) {
   @let club = club$ | async;
-  <div class="chat" appFitRemainingHeight [class.is-chat-view]="view === 'chat'">
+  <div class="chat" appFitRemainingHeight [class.is-chat-view]="view() === 'chat'">
     <nav class="rooms" [attr.aria-label]="'CLUB_DETAIL.CHAT_ROOMS' | translate">
       <h3 class="rooms__title">{{ 'CLUB_DETAIL.CHAT_ROOMS' | translate }}</h3>
       <ul class="rooms__list" role="list">
@@ -9,8 +9,8 @@
             <button
               type="button"
               class="room-row"
-              [class.is-active]="selected?.key === target.key"
-              [attr.aria-current]="selected?.key === target.key ? 'true' : null"
+              [class.is-active]="selected()?.key === target.key"
+              [attr.aria-current]="selected()?.key === target.key ? 'true' : null"
               (click)="selectTarget(target)"
             >
               <span class="room-row__mark" [attr.data-scope]="target.badge" aria-hidden="true">
@@ -69,7 +69,7 @@
       }
     </nav>
 
-    @if (selected) {
+    @if (selected(); as selected) {
       <section class="conversation">
         <app-embedded-chat
           [scope]="selected.scope"

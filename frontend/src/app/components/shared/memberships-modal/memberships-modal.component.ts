@@ -6,6 +6,7 @@ import {
   inject,
   OnInit,
   Output,
+  signal,
 } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -47,7 +48,7 @@ export class MembershipsModalComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private translate = inject(TranslateService);
 
-  inviteCode = '';
+  readonly inviteCode = signal('');
   private messageSubject = new BehaviorSubject<string>('');
   message$ = this.messageSubject.asObservable();
   private messageTypeSubject = new BehaviorSubject<'success' | 'error'>('success');
@@ -112,7 +113,7 @@ export class MembershipsModalComponent implements OnInit {
   }
 
   redeemCode(): void {
-    const code = this.inviteCode.trim();
+    const code = this.inviteCode().trim();
     if (!code) return;
     this.coachService
       .redeemInviteCode(code)
@@ -121,7 +122,7 @@ export class MembershipsModalComponent implements OnInit {
         next: () => {
           this.messageSubject.next(this.translate.instant('MEMBERSHIPS.MSG_JOINED_SUCCESSFULLY'));
           this.messageTypeSubject.next('success');
-          this.inviteCode = '';
+          this.inviteCode.set('');
           this.authService.refreshUser();
           this.loadAll();
         },

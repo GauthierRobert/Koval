@@ -1,7 +1,6 @@
 import { CdkConnectedOverlay, CdkOverlayOrigin, ConnectedPosition } from '@angular/cdk/overlay';
 import {
   ChangeDetectionStrategy,
-  ChangeDetectorRef,
   Component,
   DestroyRef,
   inject,
@@ -111,7 +110,6 @@ export class WorkoutVisualizationComponent implements OnChanges {
 
   private router = inject(Router);
   private translate = inject(TranslateService);
-  private cdr = inject(ChangeDetectorRef);
   private destroyRef = inject(DestroyRef);
 
   private readonly training$ = new BehaviorSubject<Training | null>(null);
@@ -146,6 +144,7 @@ export class WorkoutVisualizationComponent implements OnChanges {
 
   ngOnChanges() {
     this.training$.next(this.training);
+    this.nolioStatus.set(null);
   }
   user$ = this.authService.user$;
   isExportDropdownOpen = false;
@@ -157,6 +156,8 @@ export class WorkoutVisualizationComponent implements OnChanges {
   /** App the workout is being sent to. */
   readonly sendingTo = signal<LibraryProviderId | null>(null);
   readonly providerNames = SYNC_PROVIDER_NAMES;
+  /** Nolio sync status returned by the last push (null: read it from the training input). */
+  readonly nolioStatus = signal<Pick<Training, 'nolioSyncStatus' | 'nolioSyncError'> | null>(null);
   displayUnit: 'PERCENT' | 'ABSOLUTE' = 'PERCENT'; // Default to %
 
   get displayBlocks(): WorkoutBlock[] {
@@ -173,24 +174,21 @@ export class WorkoutVisualizationComponent implements OnChanges {
     return !!user && !!this.training && this.training.createdBy === user.id;
   }
 
-  duplicating = false;
+  readonly duplicating = signal(false);
 
   /** Copy the workout into the user's library and open the copy in the builder. */
   duplicateAndEdit(): void {
-    if (!this.training?.id || this.duplicating) return;
-    this.duplicating = true;
+    if (!this.training?.id || this.duplicating()) return;
+    this.duplicating.set(true);
     this.trainingService
       .duplicateTraining(this.training.id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (copy) => {
-          this.duplicating = false;
+          this.duplicating.set(false);
           this.router.navigate(['/trainings', copy.id, 'edit']);
         },
-        error: () => {
-          this.duplicating = false; // surfaced by the error interceptor
-          this.cdr.markForCheck();
-        },
+        error: () => this.duplicating.set(false), // surfaced by the error interceptor
       });
   }
 
@@ -349,7 +347,10 @@ export class WorkoutVisualizationComponent implements OnChanges {
             this.training.nolioSyncStatus = updated.nolioSyncStatus;
             this.training.nolioLastSyncedAt = updated.nolioLastSyncedAt;
             this.training.nolioSyncError = updated.nolioSyncError;
-            this.cdr.markForCheck();
+            this.nolioStatus.set({
+              nolioSyncStatus: updated.nolioSyncStatus,
+              nolioSyncError: updated.nolioSyncError,
+            });
           }
         },
         error: () => undefined, // errors surfaced by the error interceptor

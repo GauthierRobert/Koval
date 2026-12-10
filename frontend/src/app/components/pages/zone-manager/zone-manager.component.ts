@@ -6,6 +6,7 @@ import {
   Input,
   OnInit,
   Output,
+  signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -65,12 +66,16 @@ export class ZoneManagerComponent implements OnInit {
     return this.sportFilterSubject.value;
   }
 
-  selectedSystem: ZoneSystem | null = null;
+  readonly selectedSystem = signal<ZoneSystem | null>(null);
+  /**
+   * Edited field by field through ngModel, so it stays a plain object. Every async write to it
+   * also sets one of the signals below, which refreshes the view.
+   */
   editingSystem: ZoneSystem | null = null;
-  saving = false;
-  saved = false;
-  deleting = false;
-  showCreateMenu = false;
+  readonly saving = signal(false);
+  readonly saved = signal(false);
+  readonly deleting = signal(false);
+  readonly showCreateMenu = signal(false);
   showAiModal = false;
 
   sportTypes: SportType[] = ['CYCLING', 'RUNNING', 'SWIMMING'];
@@ -193,30 +198,30 @@ export class ZoneManagerComponent implements OnInit {
       next: (saved) => {
         this.zoneSystemsSubject.next([...(this.zoneSystemsSubject.value ?? []), saved]);
         this.selectSystem(saved);
-        this.showCreateMenu = false;
+        this.showCreateMenu.set(false);
       },
       error: (err) => console.error('Failed to create zone system', err),
     });
   }
 
   selectSystem(system: ZoneSystem) {
-    this.selectedSystem = system;
+    this.selectedSystem.set(system);
     this.editingSystem = { ...system, zones: system.zones.map((z) => ({ ...z })) };
-    this.saved = false;
+    this.saved.set(false);
   }
 
   deselectSystem() {
-    this.selectedSystem = null;
+    this.selectedSystem.set(null);
     this.editingSystem = null;
   }
 
   saveSystem() {
     if (!this.editingSystem?.id) return;
-    this.saving = true;
-    this.saved = false;
+    this.saving.set(true);
+    this.saved.set(false);
 
     const defaultChanged =
-      this.editingSystem.defaultForSport !== this.selectedSystem?.defaultForSport;
+      this.editingSystem.defaultForSport !== this.selectedSystem()?.defaultForSport;
 
     this.zoneService.updateZoneSystem(this.editingSystem.id, this.editingSystem).subscribe({
       next: (updated) => {
@@ -228,12 +233,12 @@ export class ZoneManagerComponent implements OnInit {
             next[index] = final;
             this.zoneSystemsSubject.next(next);
           }
-          this.selectedSystem = final;
+          this.selectedSystem.set(final);
           this.editingSystem = { ...final, zones: final.zones.map((z) => ({ ...z })) };
-          this.saving = false;
-          this.saved = true;
+          this.saving.set(false);
+          this.saved.set(true);
           this.loadZoneSystems();
-          setTimeout(() => (this.saved = false), 2500);
+          setTimeout(() => this.saved.set(false), 2500);
         };
 
         if (defaultChanged && updated.id) {
@@ -247,27 +252,28 @@ export class ZoneManagerComponent implements OnInit {
       },
       error: (err) => {
         console.error('Failed to save zone system', err);
-        this.saving = false;
+        this.saving.set(false);
       },
     });
   }
 
   deleteSystem() {
-    if (!this.selectedSystem?.id) return;
-    this.deleting = true;
+    const id = this.selectedSystem()?.id;
+    if (!id) return;
+    this.deleting.set(true);
 
-    this.zoneService.deleteZoneSystem(this.selectedSystem.id).subscribe({
+    this.zoneService.deleteZoneSystem(id).subscribe({
       next: () => {
         this.zoneSystemsSubject.next(
-          (this.zoneSystemsSubject.value ?? []).filter((s) => s.id !== this.selectedSystem!.id),
+          (this.zoneSystemsSubject.value ?? []).filter((s) => s.id !== id),
         );
-        this.selectedSystem = null;
+        this.selectedSystem.set(null);
         this.editingSystem = null;
-        this.deleting = false;
+        this.deleting.set(false);
       },
       error: (err) => {
         console.error('Failed to delete zone system', err);
-        this.deleting = false;
+        this.deleting.set(false);
       },
     });
   }

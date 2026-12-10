@@ -1,6 +1,5 @@
 import {
   ChangeDetectionStrategy,
-  ChangeDetectorRef,
   Component,
   DestroyRef,
   EventEmitter,
@@ -8,11 +7,12 @@ import {
   Input,
   OnInit,
   Output,
+  signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { BehaviorSubject, map, Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
 import { Router } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import {
@@ -61,7 +61,6 @@ export class ClubOpenSessionsTabComponent implements OnInit {
   private authService = inject(AuthService);
   private trainingService = inject(TrainingService);
   private router = inject(Router);
-  private cdr = inject(ChangeDetectorRef);
   private translate = inject(TranslateService);
   private destroyRef = inject(DestroyRef);
 
@@ -77,17 +76,17 @@ export class ClubOpenSessionsTabComponent implements OnInit {
   calendarDays: Date[] = [];
   selectedDay: Date = new Date();
 
-  readonly isSavingSession$ = new BehaviorSubject(false);
+  readonly isSavingSession = signal(false);
 
-  isFormOpen = false;
-  editingSession: ClubTrainingSession | null = null;
+  readonly isFormOpen = signal(false);
+  readonly editingSession = signal<ClubTrainingSession | null>(null);
 
   expandedSessionId: string | null = null;
 
   // Cancel session state
-  showCancelConfirm = false;
-  cancelTargetSession: ClubTrainingSession | null = null;
-  cancelReason = '';
+  readonly showCancelConfirm = signal(false);
+  readonly cancelTargetSession = signal<ClubTrainingSession | null>(null);
+  readonly cancelReason = signal('');
 
   get canCreate(): boolean {
     return this.club?.currentMembershipStatus === 'ACTIVE';
@@ -168,7 +167,6 @@ export class ClubOpenSessionsTabComponent implements OnInit {
 
   selectDay(day: Date): void {
     this.selectedDay = day;
-    this.cdr.markForCheck();
   }
 
   isSelectedDay(day: Date): boolean {
@@ -195,23 +193,22 @@ export class ClubOpenSessionsTabComponent implements OnInit {
   // --- Form ---
 
   openForm(session?: ClubTrainingSession): void {
-    this.editingSession = session ?? null;
-    this.isFormOpen = true;
-    this.cdr.markForCheck();
+    this.editingSession.set(session ?? null);
+    this.isFormOpen.set(true);
   }
 
   closeForm(): void {
-    this.isFormOpen = false;
-    this.editingSession = null;
-    this.cdr.markForCheck();
+    this.isFormOpen.set(false);
+    this.editingSession.set(null);
   }
 
   save({ data, gpxFile }: OpenSessionSaveEvent): void {
-    const save$ = this.editingSession
-      ? this.clubSessionService.updateSession(this.club.id, this.editingSession.id, data)
+    const editing = this.editingSession();
+    const save$ = editing
+      ? this.clubSessionService.updateSession(this.club.id, editing.id, data)
       : this.clubSessionService.createSession(this.club.id, data);
 
-    this.isSavingSession$.next(true);
+    this.isSavingSession.set(true);
     save$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (session) => {
         if (gpxFile) {
@@ -226,12 +223,12 @@ export class ClubOpenSessionsTabComponent implements OnInit {
           this.afterSave();
         }
       },
-      error: () => this.isSavingSession$.next(false),
+      error: () => this.isSavingSession.set(false),
     });
   }
 
   private afterSave(): void {
-    this.isSavingSession$.next(false);
+    this.isSavingSession.set(false);
     this.closeForm();
     this.loadActivities();
   }
@@ -265,10 +262,7 @@ export class ClubOpenSessionsTabComponent implements OnInit {
       .unlinkTrainingFromSession(this.club.id, event.session.id, event.glt.clubGroupId || undefined)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => {
-          this.loadActivities();
-          this.cdr.markForCheck();
-        },
+        next: () => this.loadActivities(),
         error: () => {},
       });
   }
@@ -282,41 +276,37 @@ export class ClubOpenSessionsTabComponent implements OnInit {
   }
 
   openCancelSessionModal(session: ClubTrainingSession): void {
-    this.cancelTargetSession = session;
-    this.cancelReason = '';
-    this.showCancelConfirm = true;
-    this.cdr.markForCheck();
+    this.cancelTargetSession.set(session);
+    this.cancelReason.set('');
+    this.showCancelConfirm.set(true);
   }
 
   closeCancelSessionModal(): void {
-    this.showCancelConfirm = false;
-    this.cancelTargetSession = null;
-    this.cancelReason = '';
+    this.showCancelConfirm.set(false);
+    this.cancelTargetSession.set(null);
+    this.cancelReason.set('');
   }
 
   confirmCancelSession(): void {
-    if (!this.cancelTargetSession) return;
+    const target = this.cancelTargetSession();
+    if (!target) return;
     this.clubSessionService
-      .cancelEntireSession(
-        this.club.id,
-        this.cancelTargetSession.id,
-        this.cancelReason || undefined,
-      )
+      .cancelEntireSession(this.club.id, target.id, this.cancelReason() || undefined)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
           this.closeCancelSessionModal();
           this.loadActivities();
-          this.cdr.markForCheck();
         },
         error: () => {},
       });
   }
 
   removeGpx(): void {
-    if (this.editingSession) {
+    const editing = this.editingSession();
+    if (editing) {
       this.clubSessionService
-        .deleteSessionGpx(this.club.id, this.editingSession.id)
+        .deleteSessionGpx(this.club.id, editing.id)
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({ next: () => this.loadActivities(), error: () => undefined });
     }

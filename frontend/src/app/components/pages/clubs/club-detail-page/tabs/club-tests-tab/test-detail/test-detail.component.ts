@@ -1,6 +1,5 @@
 import {
   ChangeDetectionStrategy,
-  ChangeDetectorRef,
   Component,
   EventEmitter,
   Input,
@@ -9,6 +8,7 @@ import {
   SimpleChanges,
   DestroyRef,
   inject,
+  signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -70,7 +70,6 @@ export class TestDetailComponent implements OnChanges {
   private readonly translate = inject(TranslateService);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly cdr = inject(ChangeDetectorRef);
 
   readonly test$ = this.testService.selectedTest$;
   readonly iterations$ = this.testService.iterations$;
@@ -83,13 +82,13 @@ export class TestDetailComponent implements OnChanges {
   );
 
   readonly locale = uiLocale();
-  showEditModal = false;
-  showResultModal = false;
-  showApplyModal = false;
-  resultModalResult: ClubTestResult | null = null;
-  resultModalRecordingFor: string | null = null;
-  applyModalResult: ClubTestResult | null = null;
-  newIterationLabel = '';
+  readonly showEditModal = signal(false);
+  readonly showResultModal = signal(false);
+  readonly showApplyModal = signal(false);
+  readonly resultModalResult = signal<ClubTestResult | null>(null);
+  readonly resultModalRecordingFor = signal<string | null>(null);
+  readonly applyModalResult = signal<ClubTestResult | null>(null);
+  readonly newIterationLabel = signal('');
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['testId']) {
@@ -104,9 +103,10 @@ export class TestDetailComponent implements OnChanges {
   }
 
   startNewIteration(): void {
-    if (!this.newIterationLabel.trim()) return;
+    const label = this.newIterationLabel().trim();
+    if (!label) return;
     const req: CreateIterationRequest = {
-      label: this.newIterationLabel.trim(),
+      label,
       startDate: toDateKey(new Date()),
       endDate: null,
       closeCurrent: true,
@@ -115,7 +115,7 @@ export class TestDetailComponent implements OnChanges {
       .startIteration(this.club.id, this.testId, req)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => this.afterAction(() => (this.newIterationLabel = '')),
+        next: () => this.newIterationLabel.set(''),
         error: () => undefined,
       });
   }
@@ -136,21 +136,21 @@ export class TestDetailComponent implements OnChanges {
   }
 
   openRecordOwn(): void {
-    this.resultModalResult = null;
-    this.resultModalRecordingFor = null;
-    this.showResultModal = true;
+    this.resultModalResult.set(null);
+    this.resultModalRecordingFor.set(null);
+    this.showResultModal.set(true);
   }
 
   openRecordFor(athleteId: string): void {
-    this.resultModalResult = null;
-    this.resultModalRecordingFor = athleteId;
-    this.showResultModal = true;
+    this.resultModalResult.set(null);
+    this.resultModalRecordingFor.set(athleteId);
+    this.showResultModal.set(true);
   }
 
   openEditExisting(result: ClubTestResult): void {
-    this.resultModalResult = result;
-    this.resultModalRecordingFor = result.athleteId;
-    this.showResultModal = true;
+    this.resultModalResult.set(result);
+    this.resultModalRecordingFor.set(result.athleteId);
+    this.showResultModal.set(true);
   }
 
   saveResult(req: RecordResultRequest, iterationId: string): void {
@@ -158,27 +158,27 @@ export class TestDetailComponent implements OnChanges {
       .recordResult(this.club.id, this.testId, iterationId, req)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => this.afterAction(() => (this.showResultModal = false)),
+        next: () => this.showResultModal.set(false),
         error: () => undefined,
       });
   }
 
   openApply(result: ClubTestResult): void {
-    this.applyModalResult = result;
-    this.showApplyModal = true;
+    this.applyModalResult.set(result);
+    this.showApplyModal.set(true);
   }
 
   applyReferences(ruleIds: string[], iterationId: string): void {
-    if (!this.applyModalResult) return;
+    const result = this.applyModalResult();
+    if (!result) return;
     this.testService
-      .applyReferences(this.club.id, this.testId, iterationId, this.applyModalResult.id, ruleIds)
+      .applyReferences(this.club.id, this.testId, iterationId, result.id, ruleIds)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () =>
-          this.afterAction(() => {
-            this.showApplyModal = false;
-            this.applyModalResult = null;
-          }),
+        next: () => {
+          this.showApplyModal.set(false);
+          this.applyModalResult.set(null);
+        },
         error: () => undefined,
       });
   }
@@ -188,7 +188,7 @@ export class TestDetailComponent implements OnChanges {
       .updateTest(this.club.id, this.testId, req)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => this.afterAction(() => (this.showEditModal = false)),
+        next: () => this.showEditModal.set(false),
         error: () => undefined,
       });
   }
@@ -207,12 +207,6 @@ export class TestDetailComponent implements OnChanges {
   }
 
   // HTTP errors in the handlers above are surfaced by the error interceptor.
-
-  /** Apply local UI state after an async save and re-render (OnPush). */
-  private afterAction(update: () => void): void {
-    update();
-    this.cdr.markForCheck();
-  }
 
   sportLabelKey(s: string): string {
     return sportLabelKey(s);

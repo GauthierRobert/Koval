@@ -20,7 +20,8 @@
         <input
           id="new-group-name"
           class="create-input"
-          [(ngModel)]="newGroupName"
+          [ngModel]="newGroupName()"
+          (ngModelChange)="newGroupName.set($event)"
           [placeholder]="'GROUP_MANAGEMENT.FIELD_GROUP_NAME_PLACEHOLDER' | translate"
           (keydown.enter)="createGroup()"
           [title]="'GROUP_MANAGEMENT.FIELD_GROUP_NAME_TITLE' | translate"
@@ -34,7 +35,8 @@
           id="new-group-max"
           class="create-input create-input--num"
           type="number"
-          [(ngModel)]="newGroupMaxAthletes"
+          [ngModel]="newGroupMaxAthletes()"
+          (ngModelChange)="newGroupMaxAthletes.set($event)"
           min="0"
           [placeholder]="'GROUP_MANAGEMENT.FIELD_MAX_ATHLETES_PLACEHOLDER' | translate"
           [title]="'GROUP_MANAGEMENT.FIELD_MAX_ATHLETES_TITLE' | translate"
@@ -44,7 +46,7 @@
         type="button"
         class="btn-primary create-btn"
         (click)="createGroup()"
-        [disabled]="!newGroupName.trim()"
+        [disabled]="!newGroupName().trim()"
       >
         {{ 'GROUP_MANAGEMENT.CREATE_GROUP_BTN' | translate }}
       </button>
@@ -72,7 +74,7 @@
             <div class="ui-panel tag-card">
               <div class="tag-card-header">
                 <div class="tag-name-row">
-                  @if (editingGrouId !== tag.id) {
+                  @if (editingGrouId() !== tag.id) {
                     <span
                       class="tag-name"
                       role="button"
@@ -91,7 +93,7 @@
                       ✎
                     </button>
                   }
-                  @if (editingGrouId === tag.id) {
+                  @if (editingGrouId() === tag.id) {
                     <input
                       class="rename-input"
                       [(ngModel)]="editingName"
@@ -109,12 +111,12 @@
                   <button
                     type="button"
                     class="invite-code"
-                    [class.copied]="copiedCodeId === tag.id"
+                    [class.copied]="copiedCodeId() === tag.id"
                     (click)="copyCode(tag); $event.stopPropagation()"
                     [title]="'GROUP_MANAGEMENT.COPY_CODE_TITLE' | translate"
                   >
                     {{
-                      copiedCodeId === tag.id
+                      copiedCodeId() === tag.id
                         ? ('GROUP_MANAGEMENT.COPIED_LABEL' | translate)
                         : tag.inviteCode
                     }}

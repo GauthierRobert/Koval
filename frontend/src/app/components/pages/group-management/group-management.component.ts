@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  inject,
+  OnInit,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -44,13 +51,13 @@ export class GroupManagementComponent implements OnInit {
     ),
   );
 
-  editingGrouId: string | null = null;
+  readonly editingGrouId = signal<string | null>(null);
   editingName = '';
-  newGroupName = '';
+  readonly newGroupName = signal('');
   /** Empty means unlimited (sent as 0); the placeholder explains it. */
-  newGroupMaxAthletes: number | null = null;
+  readonly newGroupMaxAthletes = signal<number | null>(null);
 
-  copiedCodeId: string | null = null;
+  readonly copiedCodeId = signal<string | null>(null);
 
   isScheduleModalOpen = false;
   assigningGroupId: string | null = null;
@@ -94,28 +101,28 @@ export class GroupManagementComponent implements OnInit {
   }
 
   startEdit(group: Group): void {
-    this.editingGrouId = group.id;
+    this.editingGrouId.set(group.id);
     this.editingName = group.name;
   }
 
   saveEdit(group: Group): void {
     if (!this.editingName.trim() || this.editingName.trim() === group.name) {
-      this.editingGrouId = null;
+      this.editingGrouId.set(null);
       return;
     }
     this.groupService.renameGroup(group.id, this.editingName.trim()).subscribe({
       next: () => {
-        this.editingGrouId = null;
+        this.editingGrouId.set(null);
         this.loadGroups();
       },
       error: () => {
-        this.editingGrouId = null;
+        this.editingGrouId.set(null);
       },
     });
   }
 
   cancelEdit(): void {
-    this.editingGrouId = null;
+    this.editingGrouId.set(null);
   }
 
   removeAthleteFromTag(athlete: User, group: Group): void {
@@ -126,13 +133,13 @@ export class GroupManagementComponent implements OnInit {
   }
 
   createGroup(): void {
-    if (!this.newGroupName.trim()) return;
-    const name = this.newGroupName.trim();
-    const maxAthletes = this.newGroupMaxAthletes ?? 0;
+    const name = this.newGroupName().trim();
+    if (!name) return;
+    const maxAthletes = this.newGroupMaxAthletes() ?? 0;
     this.groupService.createGroup(name, maxAthletes).subscribe({
       next: (created) => {
-        this.newGroupName = '';
-        this.newGroupMaxAthletes = null;
+        this.newGroupName.set('');
+        this.newGroupMaxAthletes.set(null);
         // Auto-generate random invite code for the new group
         this.coachService.generateInviteCode([created.id], maxAthletes || 0).subscribe({
           next: () => this.loadGroups(),
@@ -161,8 +168,8 @@ export class GroupManagementComponent implements OnInit {
   copyCode(tag: { id: string; inviteCode?: string }): void {
     if (tag.inviteCode) {
       navigator.clipboard.writeText(tag.inviteCode);
-      this.copiedCodeId = tag.id;
-      setTimeout(() => (this.copiedCodeId = null), 2000);
+      this.copiedCodeId.set(tag.id);
+      setTimeout(() => this.copiedCodeId.set(null), 2000);
     }
   }
 

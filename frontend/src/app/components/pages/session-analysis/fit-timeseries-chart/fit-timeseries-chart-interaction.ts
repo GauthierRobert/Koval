@@ -27,8 +27,6 @@ export interface ChartInteractionHost {
   hoverAt(canvas: HTMLCanvasElement, clientX: number, clientY: number, silent?: boolean): void;
   /** Hides the crosshair/tooltip (pointer left the chart). */
   clearHover(): void;
-  detectChanges(): void;
-  runInZone(fn: () => void): void;
   selectionChanged(range: IndexRange | null): void;
   selectionStatsChanged(stats: SelectionStats | null): void;
 }
@@ -59,11 +57,10 @@ export class ChartInteractionController {
   }
 
   resetZoom(): void {
-    if (!this.view.isZoomed) return;
+    if (!this.view.isZoomed()) return;
     this.view.reset();
     this.host.redraw();
     this.updateBrushRect();
-    this.host.detectChanges();
   }
 
   /** New session: show it in full and drop the previous selection. */
@@ -84,7 +81,6 @@ export class ChartInteractionController {
     this.applyView(startSec - pad, endSec + pad);
     this.updateSelectionStats();
     this.updateBrushRect();
-    this.host.detectChanges();
   }
 
   clearSelection(): void {
@@ -103,18 +99,16 @@ export class ChartInteractionController {
     const canvas = event.target as HTMLCanvasElement;
     if (this.view.panning) {
       const next = this.view.panWindow(event.clientX, this.plotGeometry());
-      if (next) {
-        this.applyView(next[0], next[1]);
-        this.host.runInZone(() => this.host.detectChanges());
-      }
+      if (next) this.applyView(next[0], next[1]);
       this.hover.hide();
       return;
     }
     if (this.brush.dragging) {
       // Drag-to-select: extend the range; suppress tooltip while drag is active.
       this.host.hoverAt(canvas, event.clientX, event.clientY, /*silent*/ true);
-      if (this.hover.idx !== null) {
-        this.brush.extend(this.hover.idx);
+      const idx = this.hover.idx();
+      if (idx !== null) {
+        this.brush.extend(idx);
         this.updateSelectionStats();
         this.updateBrushRect();
       }
@@ -140,8 +134,9 @@ export class ChartInteractionController {
     if (!this.host.enableBrush) return;
     const canvas = event.currentTarget as HTMLCanvasElement;
     this.host.hoverAt(canvas, event.clientX, event.clientY, /*silent*/ true);
-    if (this.hover.idx === null) return;
-    this.brush.beginDrag(this.hover.idx);
+    const idx = this.hover.idx();
+    if (idx === null) return;
+    this.brush.beginDrag(idx);
     this.hover.hide();
     this.updateSelectionStats();
     this.updateBrushRect();
@@ -155,20 +150,15 @@ export class ChartInteractionController {
       // Click without drag — clear any pinned selection.
       this.clearSelection();
       this.host.redraw();
-      this.host.detectChanges();
       return;
     }
     this.updateSelectionStats();
     this.updateBrushRect();
     this.host.selectionChanged(this.brush.range);
-    this.host.detectChanges();
   }
 
   onKeyDown(e: KeyboardEvent): void {
-    if (e.key === 'Escape' && this.brush.active) {
-      this.clearSelection();
-      this.host.detectChanges();
-    }
+    if (e.key === 'Escape' && this.brush.active) this.clearSelection();
   }
 
   /** Ctrl/⌘ + wheel zooms around the cursor, Shift/horizontal wheel pans. */
@@ -185,7 +175,6 @@ export class ChartInteractionController {
     const [vStart, vEnd] = this.view.bounds(full);
     const [start, end] = wheelWindow(e, action, full, vStart, vEnd, geom);
     this.applyView(start, end);
-    this.host.runInZone(() => this.host.detectChanges());
   }
 
   /** The bridge the touch controller (long-press · pan · pinch) drives. */
@@ -196,16 +185,16 @@ export class ChartInteractionController {
         return host.showTooltip;
       },
       get isZoomed() {
-        return view.isZoomed;
+        return view.isZoomed();
       },
       get recordCount() {
         return host.records.length;
       },
       get viewStartSec() {
-        return view.startSec;
+        return view.startSec();
       },
       get viewEndSec() {
-        return view.endSec;
+        return view.endSec();
       },
       fullDurationSec: () => fullDurationSec(host.records),
       plotGeometry: () => this.plotGeometry(),
@@ -213,8 +202,6 @@ export class ChartInteractionController {
       applyView: (start, end) => this.applyView(start, end),
       clearHover: () => host.clearHover(),
       hoverAt: (canvas, x, y) => host.hoverAt(canvas, x, y),
-      detectChanges: () => host.detectChanges(),
-      runInZone: (fn) => host.runInZone(fn),
     };
   }
 

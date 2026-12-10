@@ -23,7 +23,7 @@
       </div>
     </div>
   } @else {
-    <app-builder-header [isEditing]="isEditing" [saving]="saving" (save)="save()" />
+    <app-builder-header [isEditing]="isEditing" [saving]="saving()" (save)="save()" />
     @if (vm$ | async; as vm) {
       <div class="workspace">
         <aside class="deck-panel">

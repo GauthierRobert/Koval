@@ -1,5 +1,5 @@
 @let activeTab = activeTab$ | async;
-<div class="club-page" [class.is-chat-fullscreen]="activeTab === 'chat' && chatView === 'chat'">
+<div class="club-page" [class.is-chat-fullscreen]="activeTab === 'chat' && chatView() === 'chat'">
   @if (selectedClub$ | async; as club) {
     @let isJoining = isJoiningClub$ | async;
     @let isLeaving = isLeavingClub$ | async;
@@ -73,7 +73,7 @@
               (click)="copyClubInviteLink(code.code, code.id)"
               [attr.aria-label]="'CLUB_DETAIL.INVITE_ARIA' | translate: { code: code.code }"
             >
-              @if (copiedClubCodeId === code.id) {
+              @if (copiedClubCodeId() === code.id) {
                 <svg
                   appIcon="check"
                   width="15"
@@ -241,7 +241,7 @@
         @if (activeTab === 'chat') {
           <div role="tabpanel" id="tabpanel-chat" aria-labelledby="tab-btn-chat">
             @defer (on immediate) {
-              <app-club-chat-tab [clubId]="clubId" (viewChange)="onChatViewChange($event)" />
+              <app-club-chat-tab [clubId]="clubId()" (viewChange)="onChatViewChange($event)" />
             } @placeholder {
               <div class="skeleton skeleton-block tab-placeholder" aria-hidden="true"></div>
             }
@@ -260,14 +260,14 @@
     }
 
     <app-training-action-modal
-      [isOpen]="showAiModal"
+      [isOpen]="showAiModal()"
       mode="session"
-      [clubId]="aiContext.clubId"
-      [sessionId]="aiContext.sessionId"
-      [sessionInfo]="aiSessionInfo"
-      [existingLinkedTrainings]="aiExistingLinkedTrainings"
-      [sessionGroupId]="aiSessionGroupId"
-      (closed)="showAiModal = false; aiSessionInfo = null"
+      [clubId]="aiContext().clubId"
+      [sessionId]="aiContext().sessionId"
+      [sessionInfo]="aiSessionInfo()"
+      [existingLinkedTrainings]="aiExistingLinkedTrainings()"
+      [sessionGroupId]="aiSessionGroupId()"
+      (closed)="closeAiModal()"
       (completed)="onAiCreated($event)"
     />
   } @else {

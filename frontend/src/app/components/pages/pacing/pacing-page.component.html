@@ -4,7 +4,7 @@
 @let loading = !!(loading$ | async);
 @let error = localError$ | async;
 @let blocked = blockedReason(linkedRace);
-@let showCourse = needsBike(discipline) || needsRun(discipline);
+@let showCourse = needsBike(discipline()) || needsRun(discipline());
 @let context = context$ | async;
 @let savedPlans = savedPlans$ | async;
 @let savedId = savedId$ | async;
@@ -60,10 +60,10 @@
           </div>
         </header>
         <app-discipline-selector
-          [discipline]="discipline"
-          [bikeType]="profile.bikeType || 'ROAD_AERO'"
-          [showBikeType]="needsBike(discipline)"
-          (disciplineChange)="discipline = $event"
+          [discipline]="discipline()"
+          [bikeType]="profile().bikeType || 'ROAD_AERO'"
+          [showBikeType]="needsBike(discipline())"
+          (disciplineChange)="discipline.set($event)"
           (bikeTypeChange)="onBikeTypeChange($event)"
         />
       </section>
@@ -90,7 +90,7 @@
             <div class="skeleton skeleton-block--md course-skeleton" aria-hidden="true"></div>
           } @else if (linkedRace) {
             <ul class="race-courses">
-              @if (needsBike(discipline)) {
+              @if (needsBike(discipline())) {
                 <li [class.is-missing]="!linkedRace.hasBikeGpx">
                   <span>{{ 'PACING.GPX_INDICATOR_BIKE' | translate }}</span>
                   <span
@@ -106,7 +106,7 @@
                   >
                 </li>
               }
-              @if (needsRun(discipline)) {
+              @if (needsRun(discipline())) {
                 <li [class.is-missing]="!linkedRace.hasRunGpx">
                   <span>{{ 'PACING.GPX_INDICATOR_RUN' | translate }}</span>
                   <span
@@ -125,24 +125,24 @@
             </ul>
           } @else {
             <div class="course-grid">
-              @if (needsBike(discipline)) {
+              @if (needsBike(discipline())) {
                 <app-gpx-upload-zone
                   kind="bike"
                   [label]="'PACING.DROPZONE_LABEL_BIKE' | translate"
                   [course]="bikeCourse"
-                  [loops]="bikeLoops"
+                  [loops]="bikeLoops()"
                   (courseSelected)="onCourseSelected('bike', $event)"
-                  (loopsChange)="bikeLoops = $event"
+                  (loopsChange)="bikeLoops.set($event)"
                 />
               }
-              @if (needsRun(discipline)) {
+              @if (needsRun(discipline())) {
                 <app-gpx-upload-zone
                   kind="run"
                   [label]="'PACING.DROPZONE_LABEL_RUN' | translate"
                   [course]="runCourse"
-                  [loops]="runLoops"
+                  [loops]="runLoops()"
                   (courseSelected)="onCourseSelected('run', $event)"
-                  (loopsChange)="runLoops = $event"
+                  (loopsChange)="runLoops.set($event)"
                 />
               }
             </div>
@@ -162,9 +162,9 @@
           </div>
         </header>
         <app-pacing-athlete-fields
-          [profile]="profile"
-          [discipline]="discipline"
-          (profileChange)="profile = $event"
+          [profile]="profile()"
+          [discipline]="discipline()"
+          (profileChange)="profile.set($event)"
         />
       </section>
 
@@ -181,11 +181,11 @@
         </header>
         <app-pacing-strategy-fields
           [context]="context"
-          [profile]="profile"
-          [discipline]="discipline"
+          [profile]="profile()"
+          [discipline]="discipline()"
           [targetPowerPct]="targetPowerPct"
           [targetPacePct]="targetPacePct"
-          (profileChange)="profile = $event"
+          (profileChange)="profile.set($event)"
           (targetPowerPctChange)="targetPowerPct = $event"
           (targetPacePctChange)="targetPacePct = $event"
         />
@@ -219,14 +219,14 @@
     <app-pacing-results
       class="results-view"
       [plan]="plan"
-      [discipline]="discipline"
-      [profile]="profile"
+      [discipline]="discipline()"
+      [profile]="profile()"
       [targetPowerPct]="targetPowerPct"
       [targetPacePct]="targetPacePct"
       [fileNames]="courseNames()"
-      [bikeLoops]="bikeLoops"
-      [runLoops]="runLoops"
-      [raceTitle]="linkedRace?.title ?? openedLabel"
+      [bikeLoops]="bikeLoops()"
+      [runLoops]="runLoops()"
+      [raceTitle]="linkedRace?.title ?? openedLabel()"
       [saved]="!!savedId"
       [busy]="busyId === 'current'"
       (editInputs)="showSettingsModal = true"
@@ -238,13 +238,13 @@
 
   @if (showSettingsModal) {
     <app-pacing-settings-modal
-      [profile]="profile"
-      [discipline]="discipline"
+      [profile]="profile()"
+      [discipline]="discipline()"
       [linkedRace]="linkedRace"
       [bikeCourse]="bikeCourse"
       [runCourse]="runCourse"
-      [bikeLoops]="bikeLoops"
-      [runLoops]="runLoops"
+      [bikeLoops]="bikeLoops()"
+      [runLoops]="runLoops()"
       [targetPowerPct]="targetPowerPct"
       [targetPacePct]="targetPacePct"
       [loading]="loading"
@@ -253,14 +253,14 @@
       [context]="context"
       (closed)="showSettingsModal = false"
       (regenerate)="regenerate(linkedRace)"
-      (disciplineChange)="discipline = $event"
+      (disciplineChange)="discipline.set($event)"
       (bikeTypeChange)="onBikeTypeChange($event)"
-      (profileChange)="profile = $event"
+      (profileChange)="profile.set($event)"
       (targetPowerPctChange)="targetPowerPct = $event"
       (targetPacePctChange)="targetPacePct = $event"
       (courseSelected)="onCourseSelected($event.leg, $event.course)"
-      (bikeLoopsChange)="bikeLoops = $event"
-      (runLoopsChange)="runLoops = $event"
+      (bikeLoopsChange)="bikeLoops.set($event)"
+      (runLoopsChange)="runLoops.set($event)"
     />
   }
 </div>

@@ -1,11 +1,11 @@
 import {
   ChangeDetectionStrategy,
-  ChangeDetectorRef,
   Component,
   DestroyRef,
   inject,
   OnDestroy,
   OnInit,
+  signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AsyncPipe, NgTemplateOutlet } from '@angular/common';
@@ -69,7 +69,6 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
   private readonly auth = inject(AuthService);
   private readonly pip = inject(PipService);
   private readonly route = inject(ActivatedRoute);
-  private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
 
   /** Once shown, the game stays mounted for the rest of the ride (see class comment). */
@@ -91,10 +90,10 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
 
   view: RideView = localStorage.getItem(VIEW_KEY) === 'data' ? 'data' : 'game';
   mapId: MapId = loadPreferences().mapId;
-  showExitConfirm = false;
-  isPipActive = false;
+  readonly showExitConfirm = signal(false);
+  readonly isPipActive = signal(false);
   /** The grandma world is built: until then Start stays locked behind its loading screen. */
-  gameReady = false;
+  readonly gameReady = signal(false);
   /** The ride whose Start was pressed (its clock shows 0:00 for up to a second). */
   private startedTraining: unknown = null;
   private resumeOnCancel = false;
@@ -113,14 +112,14 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
     this.pip.onStop.pipe(keep).subscribe(() => this.endRide());
     interval(1000)
       .pipe(
-        filter(() => this.isPipActive),
+        filter(() => this.isPipActive()),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe(() => this.pip.updateCanvas(this.pipData(this.execution.currentState)));
   }
 
   ngOnDestroy(): void {
-    if (this.isPipActive) void this.pip.exitPip();
+    if (this.isPipActive()) void this.pip.exitPip();
     this.exitFullscreen();
   }
 
@@ -155,14 +154,13 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
   }
 
   onGameReady(ready: boolean): void {
-    this.gameReady = ready;
-    this.cdr.markForCheck();
+    this.gameReady.set(ready);
   }
 
   /** The one Start button: full screen for the game, slope mode for a free ride, go. */
   start(state: ActiveSessionState): void {
     // The button is locked meanwhile; this also covers a keyboard or stale click.
-    if (this.canPlay(state) && this.view === 'game' && !this.gameReady) return;
+    if (this.canPlay(state) && this.view === 'game' && !this.gameReady()) return;
     this.startedTraining = state.training;
     if (this.canPlay(state) && this.view === 'game')
       void document.documentElement.requestFullscreen?.().catch(() => undefined);
@@ -188,32 +186,30 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
 
   async togglePip(): Promise<void> {
     await this.pip.togglePip(this.pipData(this.execution.currentState));
-    this.isPipActive = this.pip.isPipActive;
-    this.cdr.markForCheck();
+    this.isPipActive.set(this.pip.isPipActive);
   }
 
   endRide(): void {
     this.resumeOnCancel = !this.execution.currentState.isPaused;
     this.execution.pauseWorkout();
-    this.showExitConfirm = true;
-    this.cdr.markForCheck();
+    this.showExitConfirm.set(true);
   }
 
   keepRiding(): void {
-    this.showExitConfirm = false;
+    this.showExitConfirm.set(false);
     // Only resume a ride that was running when End was pressed.
     if (this.resumeOnCancel) this.execution.resumeWorkout();
   }
 
   /** Ends the ride; the execution service saves it (with retry on failure). */
   saveRide(): void {
-    this.showExitConfirm = false;
+    this.showExitConfirm.set(false);
     this.execution.stopWorkout();
     this.leaveRide();
   }
 
   discardRide(): void {
-    this.showExitConfirm = false;
+    this.showExitConfirm.set(false);
     this.execution.discardWorkout();
     this.leaveRide();
   }
@@ -228,9 +224,9 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
 
   private leaveRide(): void {
     this.exitFullscreen();
-    if (this.isPipActive) {
+    if (this.isPipActive()) {
       void this.pip.exitPip();
-      this.isPipActive = false;
+      this.isPipActive.set(false);
     }
   }
 

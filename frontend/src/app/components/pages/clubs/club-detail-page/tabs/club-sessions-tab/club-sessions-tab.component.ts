@@ -1,18 +1,18 @@
 import {
   ChangeDetectionStrategy,
-  ChangeDetectorRef,
   Component,
-  DestroyRef,
+  computed,
   EventEmitter,
   HostListener,
   inject,
   Input,
   OnInit,
   Output,
+  signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { BehaviorSubject } from 'rxjs';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { map } from 'rxjs';
 
 import { Router, RouterModule } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -96,49 +96,53 @@ export class ClubSessionsTabComponent implements OnInit {
   private clubSessionService = inject(ClubSessionService);
   private authService = inject(AuthService);
   private router = inject(Router);
-  private cdr = inject(ChangeDetectorRef);
-  private destroyRef = inject(DestroyRef);
 
   sessions$ = this.clubSessionService.sessions$;
   sessionsLoading$ = this.clubSessionService.sessionsLoading$;
-  currentUserId: string | null = null;
+  readonly currentUserId = toSignal(this.authService.user$.pipe(map((u) => u?.id ?? null)), {
+    initialValue: null,
+  });
 
-  calendarWeekStart: Date = getMonday(new Date());
-  calendarDays: Date[] = [];
+  readonly calendarWeekStart = signal<Date>(getMonday(new Date()));
+  readonly calendarDays = signal<Date[]>([]);
   /** Day picked in the strip to narrow the agenda; null shows the whole week. */
-  selectedDay: Date | null = null;
+  readonly selectedDay = signal<Date | null>(null);
 
   // Modal state — three independent modals
-  isEditModalOpen = false;
-  isCreateSingleModalOpen = false;
-  isCreateRecurringModalOpen = false;
+  readonly isEditModalOpen = signal(false);
+  readonly isCreateSingleModalOpen = signal(false);
+  readonly isCreateRecurringModalOpen = signal(false);
   isCreateMenuOpen = false;
-  clubGroups: ClubGroup[] = [];
+  readonly clubGroups = toSignal(this.clubService.groups$, { initialValue: [] as ClubGroup[] });
 
   // Edit state
-  editingSession: ClubTrainingSession | null = null;
-  editAllFutureMode = false;
+  readonly editingSession = signal<ClubTrainingSession | null>(null);
+  readonly editAllFutureMode = signal(false);
 
   // Edit recurring choice (this session only vs entire template)
   showEditRecurringChoice = false;
   pendingEditSession: ClubTrainingSession | null = null;
 
-  readonly isSavingSession$ = new BehaviorSubject(false);
+  readonly isSavingSession = signal(false);
 
   // Cancel session state
-  showCancelConfirm = false;
-  cancelTargetSession: ClubTrainingSession | null = null;
-  showCancelRecurringChoice = false;
-  pendingCancelSession: ClubTrainingSession | null = null;
-  cancelMode: 'single' | 'all' = 'single';
+  readonly showCancelConfirm = signal(false);
+  readonly cancelTargetSession = signal<ClubTrainingSession | null>(null);
+  readonly showCancelRecurringChoice = signal(false);
+  readonly pendingCancelSession = signal<ClubTrainingSession | null>(null);
+  readonly cancelMode = signal<'single' | 'all'>('single');
 
   // Delete session state
-  showDeleteConfirm = false;
-  deleteTargetSession: ClubTrainingSession | null = null;
-  deleteMode: 'single' | 'series' = 'single';
+  readonly showDeleteConfirm = signal(false);
+  readonly deleteTargetSession = signal<ClubTrainingSession | null>(null);
+  readonly deleteMode = signal<'single' | 'series'>('single');
 
-  coachMembers: ClubMember[] = [];
-  allMembers: ClubMember[] = [];
+  readonly allMembers = toSignal(this.clubService.allMembers$, {
+    initialValue: [] as ClubMember[],
+  });
+  readonly coachMembers = computed(() =>
+    this.allMembers().filter((m) => m.role === 'COACH' || m.role === 'ADMIN' || m.role === 'OWNER'),
+  );
   expandedSessionId: string | null = null;
 
   readonly sports = ['CYCLING', 'RUNNING', 'SWIMMING', 'TRIATHLON', 'OTHER'];
@@ -149,28 +153,11 @@ export class ClubSessionsTabComponent implements OnInit {
     localStorage.getItem(ClubSessionsTabComponent.SHOW_OTHER_GROUPS_KEY) !== 'false';
 
   ngOnInit(): void {
-    this.authService.user$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((u) => {
-      this.currentUserId = u?.id ?? null;
-      this.cdr.markForCheck();
-    });
     this.buildCalendarDays();
     if (this.club) {
       this.clubSessionService.loadRecurringTemplates(this.club.id);
       this.loadCalendarSessions();
       this.clubService.loadGroups(this.club.id);
-      this.clubService.groups$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((groups) => {
-        this.clubGroups = groups;
-        this.cdr.markForCheck();
-      });
-      this.clubService.allMembers$
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe((members) => {
-          this.coachMembers = members.filter(
-            (m) => m.role === 'COACH' || m.role === 'ADMIN' || m.role === 'OWNER',
-          );
-          this.allMembers = members;
-          this.cdr.markForCheck();
-        });
     }
   }
 
@@ -194,9 +181,8 @@ export class ClubSessionsTabComponent implements OnInit {
   }
 
   canEditSession(session: ClubTrainingSession): boolean {
-    return (
-      (!!this.currentUserId && session.createdBy === this.currentUserId) || this.canCreateRecurring
-    );
+    const currentUserId = this.currentUserId();
+    return (!!currentUserId && session.createdBy === currentUserId) || this.canCreateRecurring;
   }
 
   // --- Filters ---
@@ -207,7 +193,6 @@ export class ClubSessionsTabComponent implements OnInit {
       ClubSessionsTabComponent.SHOW_OTHER_GROUPS_KEY,
       String(this.showOtherGroupSessions),
     );
-    this.cdr.markForCheck();
   }
 
   applyFilters(sessions: ClubTrainingSession[]): ClubTrainingSession[] {
@@ -228,24 +213,25 @@ export class ClubSessionsTabComponent implements OnInit {
 
   /** Clicking a day narrows the agenda to it; clicking it again shows the whole week. */
   selectDay(day: Date): void {
-    this.selectedDay = this.isSelectedDay(day) ? null : day;
-    this.cdr.markForCheck();
+    this.selectedDay.set(this.isSelectedDay(day) ? null : day);
   }
 
   isSelectedDay(day: Date): boolean {
-    return !!this.selectedDay && isSameDay(this.selectedDay, day);
+    const selected = this.selectedDay();
+    return !!selected && isSameDay(selected, day);
   }
 
   /** Agenda groups: the selected day (even if empty), otherwise every day that has sessions. */
   visibleDays(sessions: ClubTrainingSession[]): { day: Date; sessions: ClubTrainingSession[] }[] {
-    const days = this.selectedDay ? [this.selectedDay] : this.calendarDays;
+    const selected = this.selectedDay();
+    const days = selected ? [selected] : this.calendarDays();
     return days
       .map((day) => ({ day, sessions: getSessionsForDay(sessions, day) }))
-      .filter((g) => !!this.selectedDay || g.sessions.length > 0);
+      .filter((g) => !!selected || g.sessions.length > 0);
   }
 
   countWeekSessions(sessions: ClubTrainingSession[]): number {
-    return this.calendarDays.reduce((n, day) => n + getSessionsForDay(sessions, day).length, 0);
+    return this.calendarDays().reduce((n, day) => n + getSessionsForDay(sessions, day).length, 0);
   }
 
   isPastDay(day: Date): boolean {
@@ -255,7 +241,7 @@ export class ClubSessionsTabComponent implements OnInit {
   }
 
   isCurrentWeek(): boolean {
-    return this.calendarDays.some(isToday);
+    return this.calendarDays().some(isToday);
   }
 
   dotColor(session: ClubTrainingSession): string {
@@ -265,29 +251,30 @@ export class ClubSessionsTabComponent implements OnInit {
   // --- Calendar navigation ---
 
   prevWeek(): void {
-    this.setCalendarWeek(shiftWeek(this.calendarWeekStart, -1));
+    this.setCalendarWeek(shiftWeek(this.calendarWeekStart(), -1));
   }
   nextWeek(): void {
-    this.setCalendarWeek(shiftWeek(this.calendarWeekStart, 1));
+    this.setCalendarWeek(shiftWeek(this.calendarWeekStart(), 1));
   }
   goToday(): void {
     this.setCalendarWeek(getMonday(new Date()));
   }
 
   private setCalendarWeek(weekStart: Date): void {
-    this.calendarWeekStart = weekStart;
+    this.calendarWeekStart.set(weekStart);
     this.buildCalendarDays();
     this.loadCalendarSessions();
   }
 
   private buildCalendarDays(): void {
-    this.calendarDays = buildWeekDays(this.calendarWeekStart);
-    this.selectedDay = null;
+    this.calendarDays.set(buildWeekDays(this.calendarWeekStart()));
+    this.selectedDay.set(null);
   }
 
   private loadCalendarSessions(): void {
-    const from = this.calendarWeekStart.toISOString();
-    const to = shiftWeek(this.calendarWeekStart, 1).toISOString();
+    const weekStart = this.calendarWeekStart();
+    const from = weekStart.toISOString();
+    const to = shiftWeek(weekStart, 1).toISOString();
     this.clubSessionService.loadSessionsForRange(this.club.id, from, to);
   }
 
@@ -295,10 +282,8 @@ export class ClubSessionsTabComponent implements OnInit {
   isToday = isToday;
 
   formatWeekRange(): string {
-    return formatWeekRangeDash(
-      this.calendarWeekStart,
-      this.calendarDays[6] ?? this.calendarWeekStart,
-    );
+    const weekStart = this.calendarWeekStart();
+    return formatWeekRangeDash(weekStart, this.calendarDays()[6] ?? weekStart);
   }
 
   // --- Create dropdown ---
@@ -315,7 +300,6 @@ export class ClubSessionsTabComponent implements OnInit {
   onDocumentClick(): void {
     if (this.isCreateMenuOpen) {
       this.isCreateMenuOpen = false;
-      this.cdr.markForCheck();
     }
   }
 
@@ -323,7 +307,6 @@ export class ClubSessionsTabComponent implements OnInit {
   onEscape(): void {
     if (this.isCreateMenuOpen) {
       this.isCreateMenuOpen = false;
-      this.cdr.markForCheck();
     }
   }
 
@@ -331,34 +314,33 @@ export class ClubSessionsTabComponent implements OnInit {
     if (mode === 'recurring' && !this.canCreateRecurring) return;
     if (mode === 'single' && !this.canCreateSingle) return;
     this.isCreateMenuOpen = false;
-    this.editingSession = null;
-    this.editAllFutureMode = false;
+    this.editingSession.set(null);
+    this.editAllFutureMode.set(false);
     if (mode === 'single') {
-      this.isCreateSingleModalOpen = true;
+      this.isCreateSingleModalOpen.set(true);
     } else {
-      this.isCreateRecurringModalOpen = true;
+      this.isCreateRecurringModalOpen.set(true);
     }
   }
 
   closeCreateSingle(): void {
-    this.isCreateSingleModalOpen = false;
+    this.isCreateSingleModalOpen.set(false);
   }
 
   closeCreateRecurring(): void {
-    this.isCreateRecurringModalOpen = false;
+    this.isCreateRecurringModalOpen.set(false);
   }
 
   closeEditForm(): void {
-    this.isEditModalOpen = false;
-    this.editingSession = null;
-    this.editAllFutureMode = false;
+    this.isEditModalOpen.set(false);
+    this.editingSession.set(null);
+    this.editAllFutureMode.set(false);
   }
 
   openEditForm(session: ClubTrainingSession): void {
     if (session.recurringTemplateId) {
       this.pendingEditSession = session;
       this.showEditRecurringChoice = true;
-      this.cdr.markForCheck();
       return;
     }
     this.startEditing(session, false);
@@ -382,15 +364,13 @@ export class ClubSessionsTabComponent implements OnInit {
   closeEditRecurringChoice(): void {
     this.showEditRecurringChoice = false;
     this.pendingEditSession = null;
-    this.cdr.markForCheck();
   }
 
   private startEditing(session: ClubTrainingSession, allFuture: boolean): void {
     this.expandedSessionId = null;
-    this.editingSession = session;
-    this.editAllFutureMode = allFuture;
-    this.isEditModalOpen = true;
-    this.cdr.markForCheck();
+    this.editingSession.set(session);
+    this.editAllFutureMode.set(allFuture);
+    this.isEditModalOpen.set(true);
   }
 
   onEditFormSaved(event: SessionFormSaveEvent): void {
@@ -423,16 +403,16 @@ export class ClubSessionsTabComponent implements OnInit {
 
   private saveCallbacks(onDone: () => void) {
     return {
-      setSaving: (saving: boolean) => this.isSavingSession$.next(saving),
+      setSaving: (saving: boolean) => this.isSavingSession.set(saving),
       onDone,
       reload: () => this.loadCalendarSessions(),
     };
   }
 
   private finishEdit(): void {
-    this.editingSession = null;
-    this.editAllFutureMode = false;
-    this.afterModalSave(() => (this.isEditModalOpen = false));
+    this.editingSession.set(null);
+    this.editAllFutureMode.set(false);
+    this.afterModalSave(() => this.isEditModalOpen.set(false));
   }
 
   /** Close the form and show the day the new session was scheduled on, so it is visible. */
@@ -440,21 +420,20 @@ export class ClubSessionsTabComponent implements OnInit {
     const day = typeof scheduledAt === 'string' && scheduledAt ? new Date(scheduledAt) : null;
     if (day && !isNaN(day.getTime())) {
       const monday = getMonday(day);
-      if (monday.getTime() !== this.calendarWeekStart.getTime()) this.setCalendarWeek(monday);
-      this.selectedDay = day;
+      if (monday.getTime() !== this.calendarWeekStart().getTime()) this.setCalendarWeek(monday);
+      this.selectedDay.set(day);
     }
-    this.afterModalSave(() => (this.isCreateSingleModalOpen = false));
+    this.afterModalSave(() => this.isCreateSingleModalOpen.set(false));
   }
 
   private finishCreateRecurring(): void {
-    this.afterModalSave(() => (this.isCreateRecurringModalOpen = false));
+    this.afterModalSave(() => this.isCreateRecurringModalOpen.set(false));
   }
 
   private afterModalSave(closeModal: () => void): void {
-    this.isSavingSession$.next(false);
+    this.isSavingSession.set(false);
     closeModal();
     this.loadCalendarSessions();
-    this.cdr.markForCheck();
   }
 
   // --- GPX actions ---
@@ -510,10 +489,7 @@ export class ClubSessionsTabComponent implements OnInit {
   }
 
   private get actionCallbacks(): SessionActionCallbacks {
-    return {
-      reload: () => this.loadCalendarSessions(),
-      afterChange: () => this.cdr.markForCheck(),
-    };
+    return { reload: () => this.loadCalendarSessions() };
   }
 
   toggleSessionDetail(session: ClubTrainingSession): void {
@@ -524,14 +500,12 @@ export class ClubSessionsTabComponent implements OnInit {
 
   openCancelSessionModal(session: ClubTrainingSession): void {
     if (session.recurringTemplateId) {
-      this.pendingCancelSession = session;
-      this.showCancelRecurringChoice = true;
-      this.cdr.markForCheck();
+      this.pendingCancelSession.set(session);
+      this.showCancelRecurringChoice.set(true);
     } else {
-      this.cancelTargetSession = session;
-      this.cancelMode = 'single';
-      this.showCancelConfirm = true;
-      this.cdr.markForCheck();
+      this.cancelTargetSession.set(session);
+      this.cancelMode.set('single');
+      this.showCancelConfirm.set(true);
     }
   }
 
@@ -543,37 +517,37 @@ export class ClubSessionsTabComponent implements OnInit {
   }
 
   private resolvePendingCancel(mode: 'single' | 'all'): void {
-    if (!this.pendingCancelSession) return;
-    this.showCancelRecurringChoice = false;
-    this.cancelTargetSession = this.pendingCancelSession;
-    this.pendingCancelSession = null;
-    this.cancelMode = mode;
-    this.showCancelConfirm = true;
-    this.cdr.markForCheck();
+    const pending = this.pendingCancelSession();
+    if (!pending) return;
+    this.showCancelRecurringChoice.set(false);
+    this.cancelTargetSession.set(pending);
+    this.pendingCancelSession.set(null);
+    this.cancelMode.set(mode);
+    this.showCancelConfirm.set(true);
   }
 
   closeCancelRecurringChoice(): void {
-    this.showCancelRecurringChoice = false;
-    this.pendingCancelSession = null;
+    this.showCancelRecurringChoice.set(false);
+    this.pendingCancelSession.set(null);
   }
 
   closeCancelSessionModal(): void {
-    this.showCancelConfirm = false;
-    this.cancelTargetSession = null;
-    this.cancelMode = 'single';
+    this.showCancelConfirm.set(false);
+    this.cancelTargetSession.set(null);
+    this.cancelMode.set('single');
   }
 
   confirmCancelSession(cancelReason: string): void {
-    if (!this.cancelTargetSession) return;
+    const target = this.cancelTargetSession();
+    if (!target) return;
     confirmSessionCancellation(
       this.clubSessionService,
       this.club.id,
-      this.cancelTargetSession,
-      this.cancelMode,
+      target,
+      this.cancelMode(),
       cancelReason,
       {
         reload: () => this.loadCalendarSessions(),
-        afterChange: () => this.cdr.markForCheck(),
         onClose: () => this.closeCancelSessionModal(),
       },
     );
@@ -583,53 +557,49 @@ export class ClubSessionsTabComponent implements OnInit {
 
   /** From the single cancel dialog: delete just this session. */
   requestDeleteSingle(): void {
-    if (!this.cancelTargetSession) return;
-    this.deleteTargetSession = this.cancelTargetSession;
-    this.deleteMode = 'single';
-    this.showCancelConfirm = false;
-    this.showDeleteConfirm = true;
-    this.cdr.markForCheck();
+    const target = this.cancelTargetSession();
+    if (!target) return;
+    this.deleteTargetSession.set(target);
+    this.deleteMode.set('single');
+    this.showCancelConfirm.set(false);
+    this.showDeleteConfirm.set(true);
   }
 
   /** From the recurring choice dialog: delete the template and all future sessions. */
   requestDeleteSeries(): void {
-    if (!this.pendingCancelSession) return;
-    this.deleteTargetSession = this.pendingCancelSession;
-    this.deleteMode = 'series';
-    this.showCancelRecurringChoice = false;
-    this.pendingCancelSession = null;
-    this.showDeleteConfirm = true;
-    this.cdr.markForCheck();
+    const pending = this.pendingCancelSession();
+    if (!pending) return;
+    this.deleteTargetSession.set(pending);
+    this.deleteMode.set('series');
+    this.showCancelRecurringChoice.set(false);
+    this.pendingCancelSession.set(null);
+    this.showDeleteConfirm.set(true);
   }
 
   closeDeleteConfirm(): void {
-    this.showDeleteConfirm = false;
-    this.deleteTargetSession = null;
-    this.deleteMode = 'single';
-    this.cdr.markForCheck();
+    this.showDeleteConfirm.set(false);
+    this.deleteTargetSession.set(null);
+    this.deleteMode.set('single');
   }
 
   confirmDeleteSession(): void {
-    if (!this.deleteTargetSession) return;
-    confirmSessionDeletion(
-      this.clubSessionService,
-      this.club.id,
-      this.deleteTargetSession,
-      this.deleteMode,
-      {
-        reload: () => this.loadCalendarSessions(),
-        afterChange: () => this.cdr.markForCheck(),
-        onClose: () => this.closeDeleteConfirm(),
-      },
-    );
+    const target = this.deleteTargetSession();
+    if (!target) return;
+    confirmSessionDeletion(this.clubSessionService, this.club.id, target, this.deleteMode(), {
+      reload: () => this.loadCalendarSessions(),
+      onClose: () => this.closeDeleteConfirm(),
+    });
   }
 
   // --- Helpers ---
 
   private getUserGroupIds(): Set<string> {
-    if (!this.currentUserId) return new Set();
+    const currentUserId = this.currentUserId();
+    if (!currentUserId) return new Set();
     return new Set(
-      this.clubGroups.filter((g) => g.memberIds.includes(this.currentUserId!)).map((g) => g.id),
+      this.clubGroups()
+        .filter((g) => g.memberIds.includes(currentUserId))
+        .map((g) => g.id),
     );
   }
 }

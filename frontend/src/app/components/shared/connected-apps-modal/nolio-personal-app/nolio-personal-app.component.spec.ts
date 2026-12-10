@@ -69,21 +69,21 @@ describe('NolioPersonalAppComponent', () => {
   it('requires a client secret the first time only', () => {
     const fresh = makeApp();
     const component = create(fresh);
-    component.clientId = 'cid';
+    component.clientId.set('cid');
     expect(component.canSave(fresh)).toBe(false);
-    component.clientSecret = 'secret';
+    component.clientSecret.set('secret');
     expect(component.canSave(fresh)).toBe(true);
 
     const stored = makeApp({ configured: true, clientId: 'cid' });
-    component.clientSecret = '';
+    component.clientSecret.set('');
     expect(component.canSave(stored)).toBe(true);
   });
 
   it('sends trimmed values and leaves blank secrets out', () => {
     const stored = makeApp({ configured: true, clientId: 'cid' });
     const component = create(stored);
-    component.clientId = '  cid2 ';
-    component.webhookSecret = ' whsec_1 ';
+    component.clientId.set('  cid2 ');
+    component.webhookSecret.set(' whsec_1 ');
 
     component.save(stored);
 
@@ -92,7 +92,7 @@ describe('NolioPersonalAppComponent', () => {
       clientSecret: undefined,
       webhookSecret: 'whsec_1',
     });
-    expect(component.webhookSecret).toBe('');
+    expect(component.webhookSecret()).toBe('');
   });
 
   it('removes the app only after the user confirms', async () => {
@@ -103,7 +103,7 @@ describe('NolioPersonalAppComponent', () => {
 
     expect(ask).toHaveBeenCalledWith(expect.objectContaining({ danger: true }));
     expect(remove).toHaveBeenCalledTimes(1);
-    expect(component.clientId).toBe('');
+    expect(component.clientId()).toBe('');
   });
 
   it('keeps the app when the user cancels the removal', async () => {
@@ -113,6 +113,6 @@ describe('NolioPersonalAppComponent', () => {
     await component.remove();
 
     expect(remove).not.toHaveBeenCalled();
-    expect(component.clientId).toBe('cid');
+    expect(component.clientId()).toBe('cid');
   });
 });

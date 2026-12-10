@@ -1,5 +1,5 @@
 <div class="game-viewport" [class.lite-ui]="view.activeQuality === 'low'">
-  @switch (phase) {
+  @switch (phase()) {
     @case ('loading') {
       <div class="loading" role="status">
         <svg class="loading-mark" appIcon="bike" width="40" height="40" aria-hidden="true"></svg>
@@ -7,6 +7,9 @@
       </div>
     }
     @case ('racing') {
+      @let snapshot = hud();
+      @let mini = miniMap();
+      @let elevation = profile();
       <div #stage class="stage" [class.hidden]="!view.show3d"></div>
 
       @if (view.loading !== null) {
@@ -25,27 +28,27 @@
         </div>
       }
 
-      @if (!view.show3d && miniMap && hud) {
+      @if (!view.show3d && mini && snapshot) {
         <app-map-mode
-          [geometry]="miniMap"
-          [rider]="riderPoint"
-          [grandma]="grandmaPoint"
-          [heading]="heading"
-          [gap]="-hud.lead"
+          [geometry]="mini"
+          [rider]="riderPoint()"
+          [grandma]="grandmaPoint()"
+          [heading]="heading()"
+          [gap]="-snapshot.lead"
           [quoteKey]="narrator.quoteKey"
           (retry3d)="retry3d()"
         />
       }
 
-      @if (hud) {
+      @if (snapshot) {
         <app-game-hud
-          [hud]="hud"
+          [hud]="snapshot"
           [currentPower]="currentPower"
           [targetPower]="targetPower"
           [cadence]="cadence"
           [heartRate]="heartRate"
           [toast]="narrator.toast"
-          [cookiesToNext]="cookiesToNextOutfit"
+          [cookiesToNext]="cookiesToNextOutfit()"
         />
 
         @if (view.show3d) {
@@ -55,26 +58,26 @@
         }
 
         <div class="side-stack">
-          @if (view.show3d && miniMap) {
+          @if (view.show3d && mini) {
             <div class="hud-card minimap-card">
               <app-mini-map
-                [geometry]="miniMap"
-                [rider]="riderPoint"
-                [grandma]="grandmaPoint"
-                [heading]="heading"
+                [geometry]="mini"
+                [rider]="riderPoint()"
+                [grandma]="grandmaPoint()"
+                [heading]="heading()"
               />
             </div>
           }
-          @if (profile) {
+          @if (elevation) {
             <app-elevation-profile
               class="hud-card profile-card"
-              [geometry]="profile"
-              [riderDist]="hud.riderDist"
-              [grandmaDist]="hud.grandmaDist"
-              [gradientPct]="hud.gradientPct"
-              [altitude]="hud.altitude"
-              [grandmaAltitude]="hud.grandmaAltitude"
-              [toSummit]="hud.toSummit"
+              [geometry]="elevation"
+              [riderDist]="snapshot.riderDist"
+              [grandmaDist]="snapshot.grandmaDist"
+              [gradientPct]="snapshot.gradientPct"
+              [altitude]="snapshot.altitude"
+              [grandmaAltitude]="snapshot.grandmaAltitude"
+              [toSummit]="snapshot.toSummit"
             />
           }
         </div>
@@ -97,7 +100,7 @@
           [muted]="prefs.muted"
           [quality]="prefs.quality"
           [activeQuality]="view.activeQuality"
-          [fullscreen]="browserFullscreen"
+          [fullscreen]="browserFullscreen()"
           [show3d]="view.show3d"
           (cycleCamera)="cycleCamera()"
           (toggleSound)="toggleSound()"

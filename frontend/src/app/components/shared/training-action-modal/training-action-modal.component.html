@@ -6,7 +6,7 @@
       [subtitle]="modalSubtitle"
       size="md"
       mobile="fullscreen"
-      [dismissible]="!loading"
+      [dismissible]="!loading()"
       (closed)="close()"
     >
       @if (showTabs) {
@@ -17,9 +17,9 @@
               class="ui-seg__btn"
               role="tab"
               [attr.data-testid]="'tab-' + t.id"
-              [attr.aria-selected]="tab === t.id"
-              [class.active]="tab === t.id"
-              [disabled]="loading"
+              [attr.aria-selected]="tab() === t.id"
+              [class.active]="tab() === t.id"
+              [disabled]="loading()"
               (click)="setTab(t.id)"
             >
               {{ t.label | translate }}
@@ -33,9 +33,9 @@
           <p class="modal-notice modal-notice--info" role="status">
             {{ 'TRAINING_ACTION.MSG_ALL_GROUPS_LINKED' | translate }}
           </p>
-        } @else if (tab === 'ai') {
+        } @else if (tab() === 'ai') {
           <app-ai-prompt-form
-            [prompt]="prompt"
+            [prompt]="prompt()"
             [selectedSport]="selectedSport"
             [sportOptions]="sportOptions"
             [selectedZoneSystemId]="vm.selectedZoneSystemId"
@@ -46,8 +46,8 @@
             [clubId]="clubId"
             [sessionAvailableGroups]="sessionAvailableGroups(vm)"
             [sessionShowNoGroupOption]="sessionShowNoGroupOption"
-            [loading]="loading"
-            (promptChange)="prompt = $event"
+            [loading]="loading()"
+            (promptChange)="prompt.set($event)"
             (sportChange)="onSportChange($event)"
             (zoneSystemChange)="onZoneSystemChange($event)"
             (groupChange)="selectedGroupId = $event"
@@ -61,7 +61,7 @@
             [selectedGroupId]="selectedGroupId"
             [sessionAvailableGroups]="sessionAvailableGroups(vm)"
             [sessionShowNoGroupOption]="sessionShowNoGroupOption"
-            [loading]="loading"
+            [loading]="loading()"
             (searchChange)="searchQuery = $event"
             (selectTraining)="selectTraining($event)"
             (chooseTraining)="canSubmit(vm) && submit(vm)"
@@ -71,7 +71,7 @@
           @if (showDatePicker) {
             <app-schedule-date-field
               [date]="selectedDate"
-              [disabled]="loading"
+              [disabled]="loading()"
               (dateChange)="selectedDate = $event"
             />
           }
@@ -85,7 +85,7 @@
             [showAthleteChip]="showAthleteChip"
             [showTagFilter]="showTagFilter(vm)"
             [showAthleteSelect]="showAthleteSelect"
-            [loading]="loading"
+            [loading]="loading()"
             (toggleAthlete)="toggleAthlete($event)"
             (toggleTag)="toggleTag($event, vm.athletes)"
           />
@@ -102,20 +102,20 @@
                 autocomplete="off"
                 [(ngModel)]="notes"
                 [placeholder]="'TRAINING_ACTION.PLACEHOLDER_NOTES' | translate"
-                [disabled]="loading"
+                [disabled]="loading()"
               ></textarea>
             </div>
           }
         }
 
-        @if (errorMessage) {
+        @if (errorMessage()) {
           <p class="modal-notice modal-notice--danger" role="alert">
-            {{ errorMessage }}
+            {{ errorMessage() }}
           </p>
         }
-        @if (successMessage) {
+        @if (successMessage()) {
           <p class="modal-notice modal-notice--success" role="status">
-            {{ successMessage }}
+            {{ successMessage() }}
           </p>
         }
       </div>
@@ -124,13 +124,13 @@
         <button
           type="button"
           class="btn-ghost-neutral"
-          [disabled]="loading"
+          [disabled]="loading()"
           (click)="modal.dismiss()"
         >
           {{ 'TRAINING_ACTION.BTN_CANCEL' | translate }}
         </button>
         <button type="button" class="btn-primary" [disabled]="!canSubmit(vm)" (click)="submit(vm)">
-          @if (loading) {
+          @if (loading()) {
             <span class="btn-spinner" aria-hidden="true"></span>
             {{ loadingLabel }}
           } @else {

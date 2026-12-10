@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  computed,
   ElementRef,
   EventEmitter,
   HostListener,
@@ -13,6 +14,7 @@ import {
   OnDestroy,
   OnInit,
   Output,
+  signal,
   SimpleChanges,
   ViewChild,
 } from '@angular/core';
@@ -112,22 +114,32 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
   private readonly auth = inject(AuthService);
 
   readonly prefs = loadPreferences();
-  phase: Phase = 'loading';
+  readonly phase = signal<Phase>('loading');
   map: RouteMap = findMap(this.prefs.mapId);
-  hud: HudSnapshot | null = null;
-  miniMap: geo.MiniMapGeometry | null = null;
-  profile: geo.ProfileGeometry | null = null;
-  riderPoint: geo.Point | null = null;
-  grandmaPoint: geo.Point | null = null;
-  heading = 0;
+  readonly hud = signal<HudSnapshot | null>(null);
+  readonly miniMap = signal<geo.MiniMapGeometry | null>(null);
+  readonly profile = signal<geo.ProfileGeometry | null>(null);
+  readonly riderPoint = signal<geo.Point | null>(null);
+  readonly grandmaPoint = signal<geo.Point | null>(null);
+  readonly heading = signal(0);
+  /** Read by the template; its quote/toast refresh with the HUD (every HUD_INTERVAL_S). */
   readonly narrator = new GameNarrator(Math.random, localQuoteMemory());
+  // The template reads the scene host's own fields (loading, show3d, quality): it reports
+  // their changes through this callback, so the view is marked by hand.
   readonly view = new SceneHost(() => {
     this.cdr.markForCheck();
     this.emitReady();
   });
   /** Lifetime cookies (all rides), and the outfits they unlocked for grandma. */
-  jarTotal = loadCookieTotal();
-  outfits: OutfitId[] = unlockedOutfits(this.jarTotal);
+  readonly jarTotal = signal(loadCookieTotal());
+  outfits: OutfitId[] = unlockedOutfits(this.jarTotal());
+  /** Cookies still needed for grandma's next outfit (null when she has them all). */
+  readonly cookiesToNextOutfit = computed(() => {
+    const total = this.jarTotal();
+    const next = nextOutfit(total);
+    return next ? next.cookies - total : null;
+  });
+  readonly browserFullscreen = signal(!!document.fullscreenElement);
 
   private session?: GameSession;
   private readonly audio = new GameAudio();
@@ -167,7 +179,7 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
 
   /** Emitted on change only; `phase` and `view.loading` together say the ride is ready. */
   private emitReady(): void {
-    const ready = !this.destroyed && this.phase === 'racing' && this.view.loading === null;
+    const ready = !this.destroyed && this.phase() === 'racing' && this.view.loading === null;
     if (ready === this.ready) return;
     this.ready = ready;
     this.readyChange.emit(ready);
@@ -179,18 +191,18 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
     savePreferences(this.prefs);
     this.stopRide();
     this.map = findMap(id);
-    this.phase = 'loading';
+    this.phase.set('loading');
     this.emitReady();
-    this.cdr.markForCheck();
     // Let the loading screen paint before the (synchronous) world build.
     await new Promise((resolve) => setTimeout(resolve, 30));
     if (this.destroyed) return;
     const session = new GameSession(this.map, this.auth.currentUser?.weightKg);
     this.session = session;
-    this.miniMap = geo.miniMapGeometry(this.map, this.session.track);
-    this.profile = geo.profileGeometry(this.map, this.session.track);
+    this.miniMap.set(geo.miniMapGeometry(this.map, this.session.track));
+    this.profile.set(geo.profileGeometry(this.map, this.session.track));
     this.narrator.welcome(0);
-    this.phase = 'racing';
+    this.phase.set('racing');
+    // Synchronous render: buildScene needs the #stage element of the racing view.
     this.cdr.detectChanges();
     await this.buildScene();
     this.refreshHud();
@@ -223,7 +235,7 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
     delete this.prefs.autoLevel;
     delete this.prefs.autoLevelAt;
     savePreferences(this.prefs);
-    if (this.phase === 'racing') await this.buildScene();
+    if (this.phase() === 'racing') await this.buildScene();
   }
 
   /** Browser full screen on top of the in-page one (hides the browser chrome too). */
@@ -232,13 +244,9 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
     else void document.documentElement.requestFullscreen?.().catch(() => undefined);
   }
 
-  get browserFullscreen(): boolean {
-    return !!document.fullscreenElement;
-  }
-
   @HostListener('document:fullscreenchange')
   onFullscreenChange(): void {
-    this.cdr.markForCheck();
+    this.browserFullscreen.set(!!document.fullscreenElement);
   }
 
   retry3d(): void {
@@ -369,12 +377,13 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
     if (play.cookiesSnatched > 0) this.narrator.cookieSnatched(t);
     if (play.cookiesCollected > 0) {
       if (!play.attackCaught) this.audio.cookie();
-      const before = this.jarTotal;
-      this.jarTotal += play.cookiesCollected;
-      saveCookieTotal(this.jarTotal);
-      const unlocked = newlyUnlocked(before, this.jarTotal);
+      const before = this.jarTotal();
+      const total = before + play.cookiesCollected;
+      this.jarTotal.set(total);
+      saveCookieTotal(total);
+      const unlocked = newlyUnlocked(before, total);
       if (unlocked.length) {
-        this.outfits = unlockedOutfits(this.jarTotal);
+        this.outfits = unlockedOutfits(total);
         this.view.setOutfits(this.outfits);
         const last = unlocked[unlocked.length - 1];
         this.audio.fanfare();
@@ -383,22 +392,16 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
     }
   }
 
-  /** Cookies still needed for grandma's next outfit (null when she has them all). */
-  get cookiesToNextOutfit(): number | null {
-    const next = nextOutfit(this.jarTotal);
-    return next ? next.cookies - this.jarTotal : null;
-  }
-
   private refreshHud(): void {
     const session = this.session;
     if (!session || this.destroyed) return;
-    this.hud = session.snapshot();
+    this.hud.set(session.snapshot());
     const r = session.track.sample(session.race.riderDist);
     const g = session.track.sample(session.race.grandmaDist);
-    this.riderPoint = this.miniMap?.project(r.x, r.y) ?? null;
-    this.grandmaPoint = this.miniMap?.project(g.x, g.y) ?? null;
-    this.heading = r.heading;
-    this.cdr.detectChanges();
+    const miniMap = this.miniMap();
+    this.riderPoint.set(miniMap?.project(r.x, r.y) ?? null);
+    this.grandmaPoint.set(miniMap?.project(g.x, g.y) ?? null);
+    this.heading.set(r.heading);
   }
 
   /** Moved by direct style writes every frame: no change detection needed. */

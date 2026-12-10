@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, Input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, Input, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -23,13 +23,13 @@ export class ClubGroupsPanelComponent {
   private clubService = inject(ClubService);
   readonly groups$ = this.clubService.groups$;
 
-  newGroupName = '';
+  readonly newGroupName = signal('');
 
   createGroup(): void {
-    const name = this.newGroupName.trim();
+    const name = this.newGroupName().trim();
     if (!name) return;
     this.clubService.createGroup(this.clubId, name).subscribe({
-      next: () => (this.newGroupName = ''),
+      next: () => this.newGroupName.set(''),
       error: () => undefined,
     });
   }

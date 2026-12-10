@@ -104,7 +104,7 @@
             class="user-btn"
             (click)="toggleUserMenu($event)"
             aria-haspopup="menu"
-            [attr.aria-expanded]="userMenuOpen"
+            [attr.aria-expanded]="userMenuOpen()"
           >
             <ng-container *ngTemplateOutlet="avatar; context: { $implicit: u }" />
             <span class="user-meta">
@@ -116,7 +116,7 @@
             <app-nav-icon class="user-chevron" name="chevron-down" [size]="14" />
           </button>
 
-          @if (userMenuOpen) {
+          @if (userMenuOpen()) {
             <div class="menu-overlay" (click)="closeUserMenu()"></div>
             <div class="user-menu" role="menu" (click)="$event.stopPropagation()">
               <button type="button" role="menuitem" class="menu-item" (click)="openSettings()">
@@ -247,8 +247,8 @@
     />
   }
 }
-@if (showConnectedApps) {
+@if (showConnectedApps()) {
   @defer {
-    <app-connected-apps-modal (closed)="showConnectedApps = false" />
+    <app-connected-apps-modal (closed)="showConnectedApps.set(false)" />
   }
 }

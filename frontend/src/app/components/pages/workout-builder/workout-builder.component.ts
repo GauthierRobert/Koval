@@ -1,11 +1,11 @@
 import {
   ChangeDetectionStrategy,
-  ChangeDetectorRef,
   Component,
   DestroyRef,
   HostListener,
   inject,
   OnInit,
+  signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AsyncPipe } from '@angular/common';
@@ -67,14 +67,13 @@ export class WorkoutBuilderComponent implements OnInit {
   private toast = inject(ErrorToastService);
   private confirmDialog = inject(ConfirmDialogService);
   private translate = inject(TranslateService);
-  private cdr = inject(ChangeDetectorRef);
   private state = inject(BuilderStateService);
   private units = inject(BuilderUnitsService);
   private deck = inject(BuilderDeckService);
 
   mode: Mode = 'BLOCKS';
   isEditing = false;
-  saving = false;
+  readonly saving = signal(false);
   private trainingId: string | null = null;
   private savedSnapshot = this.snapshot();
 
@@ -152,24 +151,23 @@ export class WorkoutBuilderComponent implements OnInit {
 
   save(): void {
     const meta = this.state.meta;
-    if (this.saving || !meta.title.trim() || !this.state.blocks.length) return;
+    if (this.saving() || !meta.title.trim() || !this.state.blocks.length) return;
     let secondsOf: SecondsOf = storedSeconds;
     this.units.units$.pipe(take(1)).subscribe((u) => (secondsOf = u.secondsOf));
     const payload = buildTrainingSavePayload({ ...meta, blocks: this.state.blocks }, secondsOf);
-    this.saving = true;
+    this.saving.set(true);
     const op$ =
       this.isEditing && this.trainingId
         ? this.trainingService.updateTraining(this.trainingId, payload)
         : this.trainingService.createTraining(payload);
     op$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (result) => {
-        this.saving = false;
+        this.saving.set(false);
         this.savedSnapshot = this.snapshot();
         this.router.navigate(['/trainings', result.id]);
       },
       error: (err) => {
-        this.saving = false;
-        this.cdr.markForCheck();
+        this.saving.set(false);
         this.toast.show(
           err?.error?.message || err?.message || this.translate.instant('BUILDER.SAVE_FAILED'),
           'error',

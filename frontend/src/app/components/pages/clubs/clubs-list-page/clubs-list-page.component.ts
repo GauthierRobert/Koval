@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
@@ -63,7 +63,7 @@ export class ClubsListPageComponent implements OnInit {
     }),
   );
 
-  isFormOpen = false;
+  readonly isFormOpen = signal(false);
   form: Partial<CreateClubData> = this.emptyForm();
   isCodeOpen = false;
   inviteInput = '';
@@ -96,11 +96,11 @@ export class ClubsListPageComponent implements OnInit {
 
   openCreate(): void {
     this.form = this.emptyForm();
-    this.isFormOpen = true;
+    this.isFormOpen.set(true);
   }
 
   closeForm(): void {
-    this.isFormOpen = false;
+    this.isFormOpen.set(false);
   }
 
   save(): void {
@@ -109,7 +109,7 @@ export class ClubsListPageComponent implements OnInit {
     this.clubService.createClub(this.form as CreateClubData).subscribe({
       next: (club) => {
         this.isSavingClub$.next(false);
-        this.isFormOpen = false;
+        this.isFormOpen.set(false);
         this.router.navigate(['/clubs', club.id]);
       },
       error: () => this.isSavingClub$.next(false),

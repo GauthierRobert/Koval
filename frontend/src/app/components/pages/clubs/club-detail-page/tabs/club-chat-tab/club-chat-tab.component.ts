@@ -1,6 +1,5 @@
 import {
   ChangeDetectionStrategy,
-  ChangeDetectorRef,
   Component,
   DestroyRef,
   EventEmitter,
@@ -11,6 +10,7 @@ import {
   OnInit,
   Output,
   SimpleChanges,
+  signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
@@ -68,7 +68,6 @@ export class ClubChatTabComponent implements OnInit, OnChanges, OnDestroy {
   private readonly clubFeedService = inject(ClubFeedService);
   private readonly chatApi = inject(ChatApiService);
   private readonly chatSse = inject(ChatSseService);
-  private readonly cdr = inject(ChangeDetectorRef);
 
   readonly currentUserId$ = this.authService.user$.pipe(map((u) => u?.id ?? null));
 
@@ -90,14 +89,14 @@ export class ClubChatTabComponent implements OnInit, OnChanges, OnDestroy {
     ),
   );
 
-  selected: ChatTarget | null = null;
-  view: 'list' | 'chat' = 'list';
+  readonly selected = signal<ChatTarget | null>(null);
+  readonly view = signal<'list' | 'chat'>('list');
   private destroyRef = inject(DestroyRef);
 
   ngOnInit(): void {
     this.clubService.loadGroups(this.clubId);
     this.clubFeedService.loadRaceGoals(this.clubId);
-    this.selected = this.defaultTarget();
+    this.selected.set(this.defaultTarget());
 
     // Open the SSE stream for this chat-tab visit and fetch the rooms list
     // once. The stream is shut down in ngOnDestroy when the user leaves the tab.
@@ -107,10 +106,7 @@ export class ClubChatTabComponent implements OnInit, OnChanges, OnDestroy {
       .getRooms()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (rooms) => {
-          this.roomsSubject.next(rooms);
-          this.cdr.markForCheck();
-        },
+        next: (rooms) => this.roomsSubject.next(rooms),
         error: () => this.roomsSubject.next([]),
       });
 
@@ -119,9 +115,9 @@ export class ClubChatTabComponent implements OnInit, OnChanges, OnDestroy {
       .subscribe((msg) => this.handleIncomingMessage(msg));
 
     this.targets$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((targets) => {
-      const stillExists = this.selected && targets.some((t) => t.key === this.selected!.key);
-      if (!stillExists) this.selected = targets[0] ?? this.defaultTarget();
-      this.cdr.markForCheck();
+      const selected = this.selected();
+      const stillExists = selected && targets.some((t) => t.key === selected.key);
+      if (!stillExists) this.selected.set(targets[0] ?? this.defaultTarget());
     });
   }
 
@@ -129,7 +125,7 @@ export class ClubChatTabComponent implements OnInit, OnChanges, OnDestroy {
     if (changes['clubId'] && !changes['clubId'].firstChange) {
       this.clubService.loadGroups(this.clubId);
       this.clubFeedService.loadRaceGoals(this.clubId);
-      this.selected = this.defaultTarget();
+      this.selected.set(this.defaultTarget());
       this.setView('list');
     }
   }
@@ -141,7 +137,7 @@ export class ClubChatTabComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   selectTarget(target: ChatTarget): void {
-    this.selected = target;
+    this.selected.set(target);
     this.setView('chat');
   }
 
@@ -150,8 +146,8 @@ export class ClubChatTabComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   private setView(view: 'list' | 'chat'): void {
-    if (this.view === view) return;
-    this.view = view;
+    if (this.view() === view) return;
+    this.view.set(view);
     this.viewChange.emit(view);
   }
 
@@ -176,7 +172,6 @@ export class ClubChatTabComponent implements OnInit, OnChanges, OnDestroy {
       lastMessageSenderId: msg.senderId,
     };
     this.roomsSubject.next(next);
-    this.cdr.markForCheck();
   }
 
   private buildTargets(

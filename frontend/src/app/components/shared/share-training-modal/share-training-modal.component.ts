@@ -1,6 +1,5 @@
 import {
   ChangeDetectionStrategy,
-  ChangeDetectorRef,
   Component,
   DestroyRef,
   EventEmitter,
@@ -9,6 +8,7 @@ import {
   Output,
   SimpleChanges,
   inject,
+  signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AsyncPipe } from '@angular/common';
@@ -38,61 +38,57 @@ export class ShareTrainingModalComponent implements OnChanges {
 
   private trainingService = inject(TrainingService);
   private destroyRef = inject(DestroyRef);
-  private cdr = inject(ChangeDetectorRef);
 
   trainings$: Observable<Training[]> = this.trainingService.trainings$;
   selectedTrainingId = '';
-  activeTraining: Training | null = null;
-  selectedTagIds: string[] = [];
-  saving = false;
+  readonly activeTraining = signal<Training | null>(null);
+  readonly selectedTagIds = signal<string[]>([]);
+  readonly saving = signal(false);
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['isOpen'] && this.isOpen) {
       this.trainingService.loadAllTrainings({ refresh: true });
       if (this.training) {
-        this.activeTraining = this.training;
+        this.activeTraining.set(this.training);
         this.selectedTrainingId = this.training.id;
-        this.selectedTagIds = [...(this.training.groupIds || [])];
+        this.selectedTagIds.set([...(this.training.groupIds || [])]);
       } else {
-        this.activeTraining = null;
+        this.activeTraining.set(null);
         this.selectedTrainingId = '';
-        this.selectedTagIds = [];
+        this.selectedTagIds.set([]);
       }
     }
   }
 
   onTrainingSelected(): void {
     this.trainings$.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe((trainings) => {
-      this.activeTraining = trainings.find((t) => t.id === this.selectedTrainingId) || null;
-      this.selectedTagIds = [...(this.activeTraining?.groupIds || [])];
-      this.cdr.markForCheck();
+      const active = trainings.find((t) => t.id === this.selectedTrainingId) || null;
+      this.activeTraining.set(active);
+      this.selectedTagIds.set([...(active?.groupIds || [])]);
     });
   }
 
   toggleTag(group: Group): void {
-    const idx = this.selectedTagIds.indexOf(group.id);
-    if (idx >= 0) {
-      this.selectedTagIds.splice(idx, 1);
-    } else {
-      this.selectedTagIds.push(group.id);
-    }
+    this.selectedTagIds.update((ids) =>
+      ids.includes(group.id) ? ids.filter((id) => id !== group.id) : [...ids, group.id],
+    );
   }
 
   save(): void {
-    if (!this.activeTraining) return;
-    this.saving = true;
+    const active = this.activeTraining();
+    if (!active) return;
+    this.saving.set(true);
     this.trainingService
-      .updateTrainingGroups(this.activeTraining.id, this.selectedTagIds)
+      .updateTrainingGroups(active.id, this.selectedTagIds())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (updated) => {
-          this.saving = false;
+          this.saving.set(false);
           this.shared.emit(updated);
           this.close();
         },
         error: () => {
-          this.saving = false;
-          this.cdr.markForCheck();
+          this.saving.set(false);
         },
       });
   }

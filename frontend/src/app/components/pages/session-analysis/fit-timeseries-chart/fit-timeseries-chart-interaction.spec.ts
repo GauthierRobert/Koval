@@ -28,10 +28,10 @@ describe('ChartViewWindow', () => {
     const view = new ChartViewWindow();
     expect(view.apply(0, 0, 10)).toBe(false);
     expect(view.apply(600, 100, 200)).toBe(true);
-    expect(view.isZoomed).toBe(true);
+    expect(view.isZoomed()).toBe(true);
     expect(view.bounds(600)).toEqual([100, 200]);
     view.apply(600, -50, 900);
-    expect(view.isZoomed).toBe(false);
+    expect(view.isZoomed()).toBe(false);
     expect(view.bounds(600)).toEqual([0, 600]);
   });
 
@@ -75,9 +75,9 @@ describe('ChartBrush', () => {
     brush.select(10, 20, records.length);
     expect(brush.updateStats(records)).not.toBeNull();
     brush.updateRect(records, null, { start: null, end: null });
-    expect(brush.widthPx).toBe(0);
+    expect(brush.widthPx()).toBe(0);
     brush.updateRect(records, 800, { start: null, end: null });
-    expect(brush.widthPx).toBeGreaterThan(0);
+    expect(brush.widthPx()).toBeGreaterThan(0);
   });
 });
 
@@ -109,14 +109,14 @@ describe('tooltip hover', () => {
     expect(hover.claimEmit(null)).toBe(false);
     expect(hover.claimEmit(3)).toBe(true);
     expect(hover.claimEmit(3)).toBe(false);
-    hover.idx = 3;
-    hover.rows = [{ label: 'a', value: '1', color: '' }];
-    hover.shift = 12;
+    hover.idx.set(3);
+    hover.rows.set([{ label: 'a', value: '1', color: '' }]);
+    hover.shift.set(12);
     hover.hide();
-    expect(hover.rows).toEqual([]);
-    expect(hover.shift).toBe(12);
+    expect(hover.rows()).toEqual([]);
+    expect(hover.shift()).toBe(12);
     hover.reset();
-    expect(hover.shift).toBe(0);
+    expect(hover.shift()).toBe(0);
   });
 });
 
@@ -149,8 +149,6 @@ describe('ChartInteractionController', () => {
       redraw: vi.fn(),
       hoverAt: vi.fn(),
       clearHover: vi.fn(),
-      detectChanges: vi.fn(),
-      runInZone: (fn: () => void) => fn(),
       selectionChanged: vi.fn(),
       selectionStatsChanged: vi.fn(),
     };
@@ -164,7 +162,7 @@ describe('ChartInteractionController', () => {
     expect(ctrl.brush.range).toEqual({ startIdx: 200, endIdx: 300 });
     expect(ctrl.view.bounds(600)).toEqual([150, 350]);
     expect(host.selectionStatsChanged).toHaveBeenCalledWith(expect.anything());
-    expect(ctrl.brush.widthPx).toBeGreaterThan(0);
+    expect(ctrl.brush.widthPx()).toBeGreaterThan(0);
     expect(host.redraw).toHaveBeenCalled();
   });
 
@@ -198,11 +196,12 @@ describe('ChartInteractionController', () => {
 
   it('resetZoom is a no-op at full range and restores it when zoomed', () => {
     ctrl.resetZoom();
-    expect(host.detectChanges).not.toHaveBeenCalled();
+    expect(host.redraw).not.toHaveBeenCalled();
     ctrl.applyView(100, 200);
+    vi.mocked(host.redraw).mockClear();
     ctrl.resetZoom();
-    expect(ctrl.view.isZoomed).toBe(false);
-    expect(host.detectChanges).toHaveBeenCalledOnce();
+    expect(ctrl.view.isZoomed()).toBe(false);
+    expect(host.redraw).toHaveBeenCalledOnce();
   });
 
   it('exposes the zoom window to the touch controller', () => {

@@ -3,7 +3,7 @@
     [title]="'INVITE_CODE.TITLE' | translate"
     [subtitle]="'INVITE_CODE.SHARE_CODE_LABEL' | translate"
     size="md"
-    [dismissible]="!generating"
+    [dismissible]="!generating()"
     (closed)="close()"
   >
     <div class="modal-stack">
@@ -16,11 +16,11 @@
             {{ 'INVITE_CODE.LABEL_TAGS' | translate }}
           </span>
           <div class="chip-list" role="group" aria-labelledby="invite-group-label">
-            @for (tag of unassignedTags; track tag.id) {
+            @for (tag of unassignedTags(); track tag.id) {
               <button
                 type="button"
                 class="chip"
-                [attr.aria-pressed]="selectedTagId === tag.id"
+                [attr.aria-pressed]="selectedTagId() === tag.id"
                 (click)="selectTag(tag)"
               >
                 {{ tag.name }}
@@ -37,15 +37,16 @@
               cdkFocusInitial
               [attr.aria-label]="'INVITE_CODE.PLACEHOLDER_TAG_NAME' | translate"
               [placeholder]="'INVITE_CODE.PLACEHOLDER_TAG_NAME' | translate"
-              [(ngModel)]="newTagInput"
+              [ngModel]="newTagInput()"
+              (ngModelChange)="newTagInput.set($event)"
             />
-            @if (newTagInput.trim()) {
-              <button type="submit" class="btn-accent-subtle" [disabled]="generating">
+            @if (newTagInput().trim()) {
+              <button type="submit" class="btn-accent-subtle" [disabled]="generating()">
                 {{ 'COMMON.CREATE' | translate }}
               </button>
             }
           </form>
-          @if (!selectedTagId) {
+          @if (!selectedTagId()) {
             <p id="invite-group-hint" class="modal-hint">
               {{ 'INVITE_CODE.HINT_PICK_GROUP' | translate }}
             </p>
@@ -66,19 +67,20 @@
       </section>
 
       <!-- Just generated: the code to share -->
-      @if (generatedCode) {
+      @if (generatedCode(); as newCode) {
         <div class="code-display" role="status">
-          <span class="code-value">{{ generatedCode }}</span>
+          <span class="code-value">{{ newCode }}</span>
           <div class="copy-actions">
             <button type="button" class="btn-primary" (click)="copyLink()">
               {{
-                (copied === 'link' ? 'INVITE_CODE.BTN_COPIED' : 'INVITE_CODE.BTN_COPY_LINK')
+                (copied() === 'link' ? 'INVITE_CODE.BTN_COPIED' : 'INVITE_CODE.BTN_COPY_LINK')
                   | translate
               }}
             </button>
             <button type="button" class="btn-ghost-neutral" (click)="copyCode()">
               {{
-                (copied === 'code' ? 'INVITE_CODE.BTN_COPIED' : 'INVITE_CODE.BTN_COPY') | translate
+                (copied() === 'code' ? 'INVITE_CODE.BTN_COPIED' : 'INVITE_CODE.BTN_COPY')
+                  | translate
               }}
             </button>
           </div>
@@ -144,14 +146,14 @@
       <button
         type="button"
         class="btn-primary"
-        [disabled]="generating || !selectedTagId"
-        [attr.aria-describedby]="selectedTagId ? null : 'invite-group-hint'"
+        [disabled]="generating() || !selectedTagId()"
+        [attr.aria-describedby]="selectedTagId() ? null : 'invite-group-hint'"
         (click)="generate()"
       >
-        @if (generating) {
+        @if (generating()) {
           <span class="btn-spinner" aria-hidden="true"></span>
         }
-        {{ (generating ? 'INVITE_CODE.BTN_GENERATING' : 'INVITE_CODE.BTN_GENERATE') | translate }}
+        {{ (generating() ? 'INVITE_CODE.BTN_GENERATING' : 'INVITE_CODE.BTN_GENERATE') | translate }}
       </button>
     </div>
   </app-modal-shell>

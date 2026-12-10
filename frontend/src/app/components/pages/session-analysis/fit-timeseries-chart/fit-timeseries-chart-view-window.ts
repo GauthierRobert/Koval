@@ -1,3 +1,4 @@
+import { computed, signal } from '@angular/core';
 import { clampViewWindow, PlotGeometry, ViewWindow } from './fit-timeseries-chart-viewport';
 
 /**
@@ -6,16 +7,13 @@ import { clampViewWindow, PlotGeometry, ViewWindow } from './fit-timeseries-char
  * null/null means the full ride is shown.
  */
 export class ChartViewWindow {
-  startSec: number | null = null;
-  endSec: number | null = null;
+  readonly startSec = signal<number | null>(null);
+  readonly endSec = signal<number | null>(null);
+  readonly isZoomed = computed(() => this.startSec() !== null || this.endSec() !== null);
   private pan: { clientX: number; start: number; end: number } | null = null;
 
-  get isZoomed(): boolean {
-    return this.startSec !== null || this.endSec !== null;
-  }
-
   get current(): ViewWindow {
-    return { start: this.startSec, end: this.endSec };
+    return { start: this.startSec(), end: this.endSec() };
   }
 
   get panning(): boolean {
@@ -24,12 +22,12 @@ export class ChartViewWindow {
 
   /** Visible [start, end] with the full-range defaults filled in. */
   bounds(fullSec: number): [number, number] {
-    return [this.startSec ?? 0, this.endSec ?? fullSec];
+    return [this.startSec() ?? 0, this.endSec() ?? fullSec];
   }
 
   reset(): void {
-    this.startSec = null;
-    this.endSec = null;
+    this.startSec.set(null);
+    this.endSec.set(null);
   }
 
   /**
@@ -39,8 +37,8 @@ export class ChartViewWindow {
   apply(fullSec: number, startSec: number, endSec: number): boolean {
     if (fullSec <= 0) return false;
     const view = clampViewWindow(fullSec, startSec, endSec);
-    this.startSec = view.start;
-    this.endSec = view.end;
+    this.startSec.set(view.start);
+    this.endSec.set(view.end);
     return true;
   }
 

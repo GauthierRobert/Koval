@@ -2,9 +2,9 @@
   <app-modal-shell
     #modal
     [title]="'SHARE_TRAINING.TITLE' | translate"
-    [subtitle]="activeTraining?.title ?? ''"
+    [subtitle]="activeTraining()?.title ?? ''"
     size="md"
-    [dismissible]="!saving"
+    [dismissible]="!saving()"
     (closed)="close()"
   >
     <div class="modal-stack">
@@ -26,7 +26,7 @@
         </select>
       </div>
 
-      @if (activeTraining) {
+      @if (activeTraining()) {
         <div class="modal-field">
           <span class="modal-label" id="share-groups-label">
             {{ 'SHARE_TRAINING.LABEL_SHARE_WITH_TAGS' | translate }}
@@ -37,7 +37,7 @@
                 <button
                   type="button"
                   class="chip"
-                  [attr.aria-pressed]="selectedTagIds.includes(tag.id)"
+                  [attr.aria-pressed]="selectedTagIds().includes(tag.id)"
                   (click)="toggleTag(tag)"
                 >
                   {{ tag.name }}
@@ -58,13 +58,13 @@
       <button
         type="button"
         class="btn-primary"
-        [disabled]="saving || !activeTraining"
+        [disabled]="saving() || !activeTraining()"
         (click)="save()"
       >
-        @if (saving) {
+        @if (saving()) {
           <span class="btn-spinner" aria-hidden="true"></span>
         }
-        {{ (saving ? 'SHARE_TRAINING.BTN_SAVING' : 'SHARE_TRAINING.BTN_SAVE') | translate }}
+        {{ (saving() ? 'SHARE_TRAINING.BTN_SAVING' : 'SHARE_TRAINING.BTN_SAVE') | translate }}
       </button>
     </div>
   </app-modal-shell>

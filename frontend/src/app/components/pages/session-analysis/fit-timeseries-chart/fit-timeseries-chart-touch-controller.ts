@@ -16,8 +16,6 @@ export interface ChartTouchHost {
   clearHover(): void;
   /** Moves the crosshair/tooltip to the given point of a canvas. */
   hoverAt(canvas: HTMLCanvasElement, clientX: number, clientY: number): void;
-  detectChanges(): void;
-  runInZone(fn: () => void): void;
 }
 
 /** Long-press (400ms hold) arms the tooltip on touch; a plain horizontal drag pans when zoomed. */
@@ -91,13 +89,11 @@ export class ChartTouchController {
     }
     if (resolved === 'scroll') {
       this.host.clearHover();
-      this.host.detectChanges();
       return;
     }
 
     // Scrub (long-press armed): the finger drives the tooltip crosshair.
     this.host.hoverAt(canvas, touch.clientX, touch.clientY);
-    this.host.detectChanges();
     if (event.cancelable) event.preventDefault();
   }
 
@@ -147,10 +143,7 @@ export class ChartTouchController {
     );
     const fx = Math.max(0, Math.min(1, (midX - geom.mL) / geom.cW));
     const newStart = this.pinch.anchorSec - fx * newSpan;
-    this.host.runInZone(() => {
-      this.host.applyView(newStart, newStart + newSpan);
-      this.host.detectChanges();
-    });
+    this.host.applyView(newStart, newStart + newSpan);
   }
 
   private scheduleLongPress(canvas: HTMLCanvasElement): void {
@@ -160,10 +153,7 @@ export class ChartTouchController {
       // Only arm the tooltip if the finger hasn't committed to a pan/scroll.
       if (!this.gesture.forceScrub()) return;
       navigator.vibrate?.(15);
-      this.host.runInZone(() => {
-        this.host.hoverAt(canvas, this.lastTouchX, this.lastTouchY);
-        this.host.detectChanges();
-      });
+      this.host.hoverAt(canvas, this.lastTouchX, this.lastTouchY);
     }, LONG_PRESS_MS);
   }
 
@@ -190,10 +180,6 @@ export class ChartTouchController {
     const span = this.touchPan.startViewEnd - this.touchPan.startViewStart;
     if (span <= 0) return;
     const shift = -((clientX - this.touchPan.startClientX) / geom.cW) * span;
-    const pan = this.touchPan;
-    this.host.runInZone(() => {
-      this.host.applyView(pan.startViewStart + shift, pan.startViewEnd + shift);
-      this.host.detectChanges();
-    });
+    this.host.applyView(this.touchPan.startViewStart + shift, this.touchPan.startViewEnd + shift);
   }
 }

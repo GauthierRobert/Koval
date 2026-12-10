@@ -7,6 +7,7 @@ import {
   inject,
   Input,
   Output,
+  signal,
   ViewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -52,13 +53,13 @@ import { MentionSuggestion } from '../../../models/club.model';
         />
       }
 
-      @if (suggestionsOpen && suggestions.length > 0) {
+      @if (suggestionsOpen() && suggestions().length > 0) {
         <div class="mention-dropdown">
-          @for (s of suggestions; track s.userId; let i = $index) {
+          @for (s of suggestions(); track s.userId; let i = $index) {
             <button
               type="button"
               class="mention-suggestion"
-              [class.active]="i === activeIndex"
+              [class.active]="i === activeIndex()"
               (click)="pickSuggestion(s)"
             >
               <span class="avatar">
@@ -198,7 +199,7 @@ export class KovalMentionInputComponent {
   @Input() set resetSignal(_: number) {
     this.text = '';
     this.confirmedMentions.clear();
-    this.suggestionsOpen = false;
+    this.suggestionsOpen.set(false);
     this.emitMentions();
   }
 
@@ -212,9 +213,9 @@ export class KovalMentionInputComponent {
   private destroyRef = inject(DestroyRef);
 
   text = '';
-  suggestions: MentionSuggestion[] = [];
-  suggestionsOpen = false;
-  activeIndex = 0;
+  readonly suggestions = signal<MentionSuggestion[]>([]);
+  readonly suggestionsOpen = signal(false);
+  readonly activeIndex = signal(0);
 
   private confirmedMentions = new Map<string, string>(); // userId -> displayName
   private query$ = new Subject<string>();
@@ -228,9 +229,9 @@ export class KovalMentionInputComponent {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((list) => {
-        this.suggestions = list;
-        this.activeIndex = 0;
-        this.suggestionsOpen = list.length > 0 && this.mentionStart >= 0;
+        this.suggestions.set(list);
+        this.activeIndex.set(0);
+        this.suggestionsOpen.set(list.length > 0 && this.mentionStart >= 0);
       });
   }
 
@@ -241,25 +242,25 @@ export class KovalMentionInputComponent {
   }
 
   onKeyDown(ev: KeyboardEvent): void {
-    if (this.suggestionsOpen && this.suggestions.length > 0) {
+    const suggestions = this.suggestions();
+    if (this.suggestionsOpen() && suggestions.length > 0) {
       if (ev.key === 'ArrowDown') {
         ev.preventDefault();
-        this.activeIndex = (this.activeIndex + 1) % this.suggestions.length;
+        this.activeIndex.update((i) => (i + 1) % suggestions.length);
         return;
       }
       if (ev.key === 'ArrowUp') {
         ev.preventDefault();
-        this.activeIndex =
-          (this.activeIndex - 1 + this.suggestions.length) % this.suggestions.length;
+        this.activeIndex.update((i) => (i - 1 + suggestions.length) % suggestions.length);
         return;
       }
       if (ev.key === 'Enter' || ev.key === 'Tab') {
         ev.preventDefault();
-        this.pickSuggestion(this.suggestions[this.activeIndex]);
+        this.pickSuggestion(suggestions[this.activeIndex()]);
         return;
       }
       if (ev.key === 'Escape') {
-        this.suggestionsOpen = false;
+        this.suggestionsOpen.set(false);
         return;
       }
     }
@@ -279,7 +280,7 @@ export class KovalMentionInputComponent {
     const after = this.text.slice(this.cursorPos());
     this.text = `${before}@${s.displayName} ${after}`;
     this.confirmedMentions.set(s.userId, s.displayName);
-    this.suggestionsOpen = false;
+    this.suggestionsOpen.set(false);
     this.mentionStart = -1;
     this.textChange.emit(this.text);
     this.emitMentions();
@@ -313,7 +314,7 @@ export class KovalMentionInputComponent {
       this.query$.next(m[1]);
     } else {
       this.mentionStart = -1;
-      this.suggestionsOpen = false;
+      this.suggestionsOpen.set(false);
     }
   }
 

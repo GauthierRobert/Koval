@@ -87,7 +87,7 @@
         [mapId]="mapId"
         [ftp]="ftp"
         [connectedSensors]="(connectedSensors$ | async) ?? 0"
-        [loading]="gameShown && !gameReady"
+        [loading]="gameShown && !gameReady()"
         (viewChange)="setView($event)"
         (mapIdChange)="setMap($event)"
         (freeRide)="startFreeRide()"
@@ -107,7 +107,7 @@
           criticalSwimSpeed: user?.criticalSwimSpeed,
         }"
         [canPlay]="canPlay(state)"
-        [pipActive]="isPipActive"
+        [pipActive]="isPipActive()"
         (showGame)="setView('game')"
         (openDevices)="openDevices()"
         (togglePip)="togglePip()"
@@ -118,7 +118,7 @@
     </div>
   }
 
-  @if (showExitConfirm) {
+  @if (showExitConfirm()) {
     <app-end-ride-dialog
       [elapsedSeconds]="state.elapsedTotalSeconds"
       (save)="saveRide()"

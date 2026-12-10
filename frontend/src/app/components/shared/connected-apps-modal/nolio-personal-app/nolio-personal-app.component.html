@@ -42,13 +42,15 @@
               <button
                 type="button"
                 class="btn-copy"
-                [class.copied]="copied === 'redirect'"
+                [class.copied]="copied() === 'redirect'"
                 [attr.aria-label]="'SETTINGS.NOLIO_BYO_COPY_REDIRECT' | translate"
                 (click)="copy('redirect', app.redirectUri)"
               >
                 {{
-                  (copied === 'redirect' ? 'SETTINGS.NOLIO_BYO_COPIED' : 'SETTINGS.NOLIO_BYO_COPY')
-                    | translate
+                  (copied() === 'redirect'
+                    ? 'SETTINGS.NOLIO_BYO_COPIED'
+                    : 'SETTINGS.NOLIO_BYO_COPY'
+                  ) | translate
                 }}
               </button>
             </span>
@@ -68,13 +70,15 @@
                 <button
                   type="button"
                   class="btn-copy"
-                  [class.copied]="copied === 'webhook'"
+                  [class.copied]="copied() === 'webhook'"
                   [attr.aria-label]="'SETTINGS.NOLIO_BYO_COPY_WEBHOOK' | translate"
                   (click)="copy('webhook', app.webhookUrl)"
                 >
                   {{
-                    (copied === 'webhook' ? 'SETTINGS.NOLIO_BYO_COPIED' : 'SETTINGS.NOLIO_BYO_COPY')
-                      | translate
+                    (copied() === 'webhook'
+                      ? 'SETTINGS.NOLIO_BYO_COPIED'
+                      : 'SETTINGS.NOLIO_BYO_COPY'
+                    ) | translate
                   }}
                 </button>
               </span>
@@ -95,7 +99,8 @@
               autocapitalize="off"
               spellcheck="false"
               maxlength="200"
-              [(ngModel)]="clientId"
+              [ngModel]="clientId()"
+              (ngModelChange)="clientId.set($event)"
             />
           </label>
           <label class="modal-field">
@@ -106,7 +111,8 @@
               autocomplete="new-password"
               maxlength="500"
               [placeholder]="app.configured ? ('SETTINGS.NOLIO_BYO_KEEP_SECRET' | translate) : ''"
-              [(ngModel)]="clientSecret"
+              [ngModel]="clientSecret()"
+              (ngModelChange)="clientSecret.set($event)"
             />
           </label>
           <label class="modal-field">
@@ -119,7 +125,8 @@
               [placeholder]="
                 app.hasWebhookSecret ? ('SETTINGS.NOLIO_BYO_KEEP_SECRET' | translate) : 'whsec_…'
               "
-              [(ngModel)]="webhookSecret"
+              [ngModel]="webhookSecret()"
+              (ngModelChange)="webhookSecret.set($event)"
             />
           </label>
 
@@ -129,15 +136,20 @@
 
           <div class="byo-actions">
             @if (app.configured) {
-              <button type="button" class="btn-ghost-danger" [disabled]="saving" (click)="remove()">
+              <button
+                type="button"
+                class="btn-ghost-danger"
+                [disabled]="saving()"
+                (click)="remove()"
+              >
                 {{ 'COMMON.REMOVE' | translate }}
               </button>
             }
             <button type="submit" class="btn-primary" [disabled]="!canSave(app)">
-              @if (saving) {
+              @if (saving()) {
                 <span class="btn-spinner" aria-hidden="true"></span>
               }
-              {{ (saving ? 'COMMON.SAVING' : 'COMMON.SAVE') | translate }}
+              {{ (saving() ? 'COMMON.SAVING' : 'COMMON.SAVE') | translate }}
             </button>
           </div>
         </form>

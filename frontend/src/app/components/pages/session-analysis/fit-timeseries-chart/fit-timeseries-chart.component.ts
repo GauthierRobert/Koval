@@ -3,7 +3,6 @@ import {
   AfterViewChecked,
   AfterViewInit,
   ChangeDetectionStrategy,
-  ChangeDetectorRef,
   Component,
   ElementRef,
   EventEmitter,
@@ -89,7 +88,7 @@ export class FitTimeseriesChartComponent
     if (n === this._externalHoverIdx) return;
     this._externalHoverIdx = n;
     // Only redraw for externally-driven hovers; internal hover redraws on its own.
-    if (this.ready && this.hover.idx === null) this.drawAll();
+    if (this.ready && this.hover.idx() === null) this.drawAll();
   }
 
   /**
@@ -119,7 +118,6 @@ export class FitTimeseriesChartComponent
   private ready = false;
   private isDesktop = false;
   private readonly zone = inject(NgZone);
-  private readonly cdr = inject(ChangeDetectorRef);
   private readonly translate = inject(TranslateService);
   private theme: ThemeColors = resolveThemeColors();
 
@@ -230,8 +228,6 @@ export class FitTimeseriesChartComponent
       redraw: () => this.drawAll(),
       hoverAt: (canvas, x, y, silent) => this.computeHoverAt(canvas, x, y, silent),
       clearHover: () => this.onMouseLeave(),
-      detectChanges: () => this.cdr.detectChanges(),
-      runInZone: (fn) => this.zone.run(fn),
       selectionChanged: (range) => this.selectionChange.emit(range),
       selectionStatsChanged: (stats) => this.selectionStatsChange.emit(stats),
     });
@@ -255,7 +251,7 @@ export class FitTimeseriesChartComponent
       this.records,
       t0 + vStart + ((clientX - rect.left - mL) / cW) * span,
     );
-    this.hover.idx = idx;
+    this.hover.idx.set(idx);
 
     const primaryEl = this.showPrimary ? this.pRef?.nativeElement : undefined;
     const { primaryMin, primaryMax } = this.series;
@@ -275,23 +271,20 @@ export class FitTimeseriesChartComponent
             }
           : null,
     });
-    this.hover.x = anchor.x;
-    this.hover.y = anchor.y;
+    this.hover.x.set(anchor.x);
+    this.hover.y.set(anchor.y);
 
     if (silent) return;
     const ctx = this.hoverContext();
     this.hover.setContent(ctx ? buildTooltipContent(ctx) : null);
     this.drawAll();
-    this.hover.scheduleShiftUpdate(
-      () => {
-        const tt = this.ttElRef?.nativeElement;
-        if (!tt) return null;
-        const stackWidth = this.stackRef.nativeElement.getBoundingClientRect().width;
-        return { ttWidth: tt.offsetWidth, stackWidth };
-      },
-      () => this.cdr.detectChanges(),
-    );
-    this.emitHoverIdx(this.hover.idx);
+    this.hover.scheduleShiftUpdate(() => {
+      const tt = this.ttElRef?.nativeElement;
+      if (!tt) return null;
+      const stackWidth = this.stackRef.nativeElement.getBoundingClientRect().width;
+      return { ttWidth: tt.offsetWidth, stackWidth };
+    });
+    this.emitHoverIdx(idx);
   }
 
   private emitHoverIdx(idx: number | null): void {
@@ -299,7 +292,8 @@ export class FitTimeseriesChartComponent
   }
 
   private hoverContext(): TooltipContext | null {
-    if (this.hover.idx === null) return null;
+    const hoverIdx = this.hover.idx();
+    if (hoverIdx === null) return null;
     const s = this.series;
     return {
       records: this.records,
@@ -316,7 +310,7 @@ export class FitTimeseriesChartComponent
       showDrift: s.hasDrift && this.showDrift,
       driftCurves: s.driftCurves,
       accentHex: this.theme.accentHex,
-      hoverIdx: this.hover.idx,
+      hoverIdx,
       translate: (key) => this.translate.instant(key),
     };
   }
@@ -361,11 +355,11 @@ export class FitTimeseriesChartComponent
       showDrift: s.hasDrift && this.showDrift,
       hasElevation: s.hasElevation && this.showElevation,
       driftCurves: s.driftCurves,
-      hoverIdx: this.hover.idx ?? this._externalHoverIdx,
+      hoverIdx: this.hover.idx() ?? this._externalHoverIdx,
       theme: this.theme,
       labels: buildChartLabels((key) => this.translate.instant(key)),
-      viewStartSec: this.view.startSec,
-      viewEndSec: this.view.endSec,
+      viewStartSec: this.view.startSec(),
+      viewEndSec: this.view.endSec(),
     });
     s.primaryMin = result.primaryMin;
     s.primaryMax = result.primaryMax;

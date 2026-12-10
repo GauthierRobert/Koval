@@ -5,6 +5,7 @@ import {
   Input,
   Output,
   inject,
+  signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -42,19 +43,19 @@ export class TestListComponent {
 
   private readonly testService = inject(ClubTestService);
 
-  showCreateModal = false;
+  readonly showCreateModal = signal(false);
 
   startCreate(): void {
-    this.showCreateModal = true;
+    this.showCreateModal.set(true);
   }
 
   cancelCreate(): void {
-    this.showCreateModal = false;
+    this.showCreateModal.set(false);
   }
 
   saveCreated(req: CreateClubTestRequest): void {
     this.testService.createTest(this.club.id, req).subscribe({
-      next: () => (this.showCreateModal = false),
+      next: () => this.showCreateModal.set(false),
     });
   }
 

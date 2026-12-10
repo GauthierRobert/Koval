@@ -125,7 +125,7 @@
         role="group"
         [attr.aria-label]="'CLUB_SESSIONS.DAY_FILTER_ARIA' | translate"
       >
-        @for (day of calendarDays; track day.toISOString()) {
+        @for (day of calendarDays(); track day.toISOString()) {
           @let count = getSessionsForDay(filtered, day).length;
           <button
             type="button"
@@ -154,7 +154,7 @@
           </button>
         }
       </div>
-      @if (clubGroups.length > 0) {
+      @if (clubGroups().length > 0) {
         <label class="other-groups">
           <input
             type="checkbox"
@@ -194,9 +194,9 @@
                 @for (session of group.sessions; track session.id) {
                   <app-session-card
                     [session]="session"
-                    [members]="allMembers"
-                    [currentUserId]="currentUserId"
-                    [clubGroups]="clubGroups"
+                    [members]="allMembers()"
+                    [currentUserId]="currentUserId()"
+                    [clubGroups]="clubGroups()"
                     [clubId]="club.id"
                     [isCoach]="isCoach"
                     [canCreate]="canEditSession(session)"
@@ -250,20 +250,20 @@
 </div>
 
 <app-create-single-session-modal
-  [isOpen]="isCreateSingleModalOpen"
-  [isSaving]="(isSavingSession$ | async) ?? false"
-  [clubGroups]="clubGroups"
-  [coachMembers]="coachMembers"
+  [isOpen]="isCreateSingleModalOpen()"
+  [isSaving]="isSavingSession()"
+  [clubGroups]="clubGroups()"
+  [coachMembers]="coachMembers()"
   [sports]="sports"
   (closed)="closeCreateSingle()"
   (saved)="onCreateSingleSaved($event)"
 />
 
 <app-create-recurring-template-modal
-  [isOpen]="isCreateRecurringModalOpen"
-  [isSaving]="(isSavingSession$ | async) ?? false"
-  [clubGroups]="clubGroups"
-  [coachMembers]="coachMembers"
+  [isOpen]="isCreateRecurringModalOpen()"
+  [isSaving]="isSavingSession()"
+  [clubGroups]="clubGroups()"
+  [coachMembers]="coachMembers()"
   [sports]="sports"
   [daysOfWeek]="daysOfWeek"
   (closed)="closeCreateRecurring()"
@@ -318,25 +318,25 @@
 }
 
 <app-session-form-modal
-  [isOpen]="isEditModalOpen"
-  [isSaving]="(isSavingSession$ | async) ?? false"
-  [editingSession]="editingSession"
-  [editAllFutureMode]="editAllFutureMode"
-  [clubGroups]="clubGroups"
-  [coachMembers]="coachMembers"
+  [isOpen]="isEditModalOpen()"
+  [isSaving]="isSavingSession()"
+  [editingSession]="editingSession()"
+  [editAllFutureMode]="editAllFutureMode()"
+  [clubGroups]="clubGroups()"
+  [coachMembers]="coachMembers()"
   [sports]="sports"
   (closed)="closeEditForm()"
   (saved)="onEditFormSaved($event)"
 />
 
 <app-cancel-session-dialogs
-  [showCancelRecurringChoice]="showCancelRecurringChoice"
-  [showCancelConfirm]="showCancelConfirm"
-  [cancelMode]="cancelMode"
-  [cancelTargetSession]="cancelTargetSession"
-  [showDeleteConfirm]="showDeleteConfirm"
-  [deleteMode]="deleteMode"
-  [deleteTargetSession]="deleteTargetSession"
+  [showCancelRecurringChoice]="showCancelRecurringChoice()"
+  [showCancelConfirm]="showCancelConfirm()"
+  [cancelMode]="cancelMode()"
+  [cancelTargetSession]="cancelTargetSession()"
+  [showDeleteConfirm]="showDeleteConfirm()"
+  [deleteMode]="deleteMode()"
+  [deleteTargetSession]="deleteTargetSession()"
   (cancelThisOnly)="cancelThisOnly()"
   (cancelAllFuture)="cancelAllFuture()"
   (closeCancelRecurringChoice)="closeCancelRecurringChoice()"

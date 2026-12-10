@@ -1,6 +1,5 @@
 import {
   ChangeDetectionStrategy,
-  ChangeDetectorRef,
   Component,
   DestroyRef,
   EventEmitter,
@@ -9,6 +8,7 @@ import {
   Output,
   SimpleChanges,
   inject,
+  signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AsyncPipe } from '@angular/common';
@@ -37,18 +37,17 @@ export class InviteCodeModalComponent implements OnChanges {
   private coachService = inject(CoachService);
   private groupService = inject(GroupService);
   private destroyRef = inject(DestroyRef);
-  private cdr = inject(ChangeDetectorRef);
   private confirmDialog = inject(ConfirmDialogService);
   private translate = inject(TranslateService);
 
-  selectedTagId: string | null = null;
+  readonly selectedTagId = signal<string | null>(null);
   maxUses = 0;
-  generating = false;
-  generatedCode: string | null = null;
-  copied: 'code' | 'link' | null = null;
-  newTagInput = '';
+  readonly generating = signal(false);
+  readonly generatedCode = signal<string | null>(null);
+  readonly copied = signal<'code' | 'link' | null>(null);
+  readonly newTagInput = signal('');
   showInactive = false;
-  unassignedTags: Group[] = [];
+  readonly unassignedTags = signal<Group[]>([]);
 
   private inviteCodesSubject = new BehaviorSubject<InviteCode[]>([]);
   inviteCodes$ = this.inviteCodesSubject.asObservable();
@@ -66,11 +65,11 @@ export class InviteCodeModalComponent implements OnChanges {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['isOpen'] && this.isOpen) {
-      this.generatedCode = null;
-      this.copied = null;
-      this.selectedTagId = null;
+      this.generatedCode.set(null);
+      this.copied.set(null);
+      this.selectedTagId.set(null);
       this.maxUses = 0;
-      this.newTagInput = '';
+      this.newTagInput.set('');
       this.loadCodes();
     }
   }
@@ -94,7 +93,7 @@ export class InviteCodeModalComponent implements OnChanges {
         code.groupIds.forEach((g) => usedGroupIds.add(g));
       }
     }
-    this.unassignedTags = this.availableTags.filter((t) => !usedGroupIds.has(t.id));
+    this.unassignedTags.set(this.availableTags.filter((t) => !usedGroupIds.has(t.id)));
   }
 
   toggleShowInactive(): void {
@@ -103,11 +102,11 @@ export class InviteCodeModalComponent implements OnChanges {
   }
 
   selectTag(group: Group): void {
-    this.selectedTagId = this.selectedTagId === group.id ? null : group.id;
+    this.selectedTagId.update((id) => (id === group.id ? null : group.id));
   }
 
   addNewTag(): void {
-    const name = this.newTagInput.trim();
+    const name = this.newTagInput().trim();
     if (!name) return;
     this.groupService
       .createGroup(name)
@@ -117,26 +116,22 @@ export class InviteCodeModalComponent implements OnChanges {
           if (!this.availableTags.find((t) => t.id === tag.id)) {
             this.availableTags = [...this.availableTags, tag];
           }
-          this.newTagInput = '';
+          this.newTagInput.set('');
           // Auto-generate an invite code for the new group. The server picks a unique code: a
           // code derived from the group name could collide with another coach's group.
-          this.selectedTagId = tag.id;
-          this.generating = true;
+          this.selectedTagId.set(tag.id);
+          this.generating.set(true);
           this.coachService
             .generateInviteCode([tag.id], this.maxUses)
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe({
               next: (inviteCode) => {
-                this.generatedCode = inviteCode.code;
-                this.generating = false;
-                this.cdr.markForCheck();
+                this.generatedCode.set(inviteCode.code);
+                this.generating.set(false);
                 this.codeGenerated.emit(inviteCode);
                 this.loadCodes();
               },
-              error: () => {
-                this.generating = false;
-                this.cdr.markForCheck();
-              },
+              error: () => this.generating.set(false),
             });
         },
       });
@@ -148,48 +143,40 @@ export class InviteCodeModalComponent implements OnChanges {
   }
 
   generate(): void {
-    if (!this.selectedTagId) return;
-    this.generating = true;
+    const tagId = this.selectedTagId();
+    if (!tagId) return;
+    this.generating.set(true);
     this.coachService
-      .generateInviteCode([this.selectedTagId], this.maxUses)
+      .generateInviteCode([tagId], this.maxUses)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (code) => {
-          this.generatedCode = code.code;
-          this.generating = false;
-          this.cdr.markForCheck();
+          this.generatedCode.set(code.code);
+          this.generating.set(false);
           this.codeGenerated.emit(code);
           this.loadCodes();
         },
-        error: () => {
-          this.generating = false;
-          this.cdr.markForCheck();
-        },
+        error: () => this.generating.set(false),
       });
   }
 
   copyCode(): void {
-    if (this.generatedCode) this.copyToClipboard(this.generatedCode, 'code');
+    const code = this.generatedCode();
+    if (code) this.copyToClipboard(code, 'code');
   }
 
   /** A link the athlete can open directly: it signs them in if needed, then asks to join. */
   copyLink(): void {
-    if (this.generatedCode) {
-      this.copyToClipboard(
-        `${window.location.origin}/join/${encodeURIComponent(this.generatedCode)}`,
-        'link',
-      );
+    const code = this.generatedCode();
+    if (code) {
+      this.copyToClipboard(`${window.location.origin}/join/${encodeURIComponent(code)}`, 'link');
     }
   }
 
   private copyToClipboard(text: string, what: 'code' | 'link'): void {
     navigator.clipboard?.writeText(text);
-    this.copied = what;
-    this.cdr.markForCheck();
-    setTimeout(() => {
-      this.copied = null;
-      this.cdr.markForCheck();
-    }, 2000);
+    this.copied.set(what);
+    setTimeout(() => this.copied.set(null), 2000);
   }
 
   async deactivate(code: InviteCode): Promise<void> {

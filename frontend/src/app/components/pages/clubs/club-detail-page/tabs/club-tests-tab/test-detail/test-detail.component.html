@@ -36,7 +36,7 @@
           <button
             type="button"
             class="btn-secondary"
-            (click)="showEditModal = true"
+            (click)="showEditModal.set(true)"
             data-testid="btn-edit-test"
           >
             {{ 'CLUB_TESTS.EDIT' | translate }}
@@ -97,7 +97,8 @@
           <input
             name="iterationLabel"
             type="text"
-            [(ngModel)]="newIterationLabel"
+            [ngModel]="newIterationLabel()"
+            (ngModelChange)="newIterationLabel.set($event)"
             [placeholder]="'CLUB_TESTS.NEW_ITERATION_PLACEHOLDER' | translate"
             [attr.aria-label]="'CLUB_TESTS.NEW_ITERATION_NAME' | translate"
             [title]="'CLUB_TESTS.START_ITERATION_HINT' | translate"
@@ -106,7 +107,7 @@
           <button
             type="submit"
             class="btn-secondary"
-            [disabled]="!newIterationLabel.trim()"
+            [disabled]="!newIterationLabel().trim()"
             data-testid="btn-start-iteration"
           >
             {{ 'CLUB_TESTS.START_ITERATION' | translate }}
@@ -222,32 +223,32 @@
       </app-empty-state>
     }
 
-    @if (showEditModal) {
+    @if (showEditModal()) {
       <app-test-form-modal
         [club]="club"
         [test]="test"
-        (cancelled)="showEditModal = false"
+        (cancelled)="showEditModal.set(false)"
         (save)="saveEdited($event)"
       />
     }
 
-    @if (showResultModal && activeIter) {
+    @if (showResultModal() && activeIter) {
       <app-result-entry-modal
         [iteration]="activeIter"
-        [existing]="resultModalResult"
-        [recordingForAthleteId]="resultModalRecordingFor"
+        [existing]="resultModalResult()"
+        [recordingForAthleteId]="resultModalRecordingFor()"
         [coachMode]="isCoach"
         [members]="(members$ | async) ?? []"
-        (cancelled)="showResultModal = false"
+        (cancelled)="showResultModal.set(false)"
         (save)="saveResult($event, activeIter.id)"
       />
     }
 
-    @if (showApplyModal && applyModalResult && activeIter) {
+    @if (showApplyModal() && activeIter && applyModalResult(); as applyResult) {
       <app-apply-references-confirm-modal
         [iteration]="activeIter"
-        [result]="applyModalResult"
-        (cancelled)="showApplyModal = false; applyModalResult = null"
+        [result]="applyResult"
+        (cancelled)="showApplyModal.set(false); applyModalResult.set(null)"
         (confirm)="applyReferences($event, activeIter.id)"
       />
     }

@@ -1,11 +1,11 @@
 import {
   ChangeDetectionStrategy,
-  ChangeDetectorRef,
   Component,
   DestroyRef,
   ElementRef,
   inject,
   OnInit,
+  signal,
   ViewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -104,7 +104,6 @@ export class WorkoutHistoryComponent implements OnInit {
   private readonly raceGoalService = inject(RaceGoalService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
   private readonly responsive = inject(ResponsiveService);
   private readonly confirmDialog = inject(ConfirmDialogService);
@@ -142,10 +141,10 @@ export class WorkoutHistoryComponent implements OnInit {
 
   // ── Dialog state ───────────────────────────────────────────────
   filtersOpen = false;
-  manualModalOpen = false;
-  linkModalOpen = false;
-  linkAnchor: SavedSession | null = null;
-  linkCandidates: SavedSession[] = [];
+  readonly manualModalOpen = signal(false);
+  readonly linkModalOpen = signal(false);
+  readonly linkAnchor = signal<SavedSession | null>(null);
+  readonly linkCandidates = signal<SavedSession[]>([]);
   linkScheduleSession: SavedSession | null = null;
   /** Anchor session for the comparison picker. null = picker closed. */
   compareAnchor: SavedSession | null = null;
@@ -275,22 +274,22 @@ export class WorkoutHistoryComponent implements OnInit {
 
   openLinkModal(session: SavedSession): void {
     this.sessions$.pipe(take(1)).subscribe((all) => {
-      this.linkAnchor = session;
-      this.linkCandidates = sameDayCandidates(session, all);
-      this.linkModalOpen = true;
-      this.cdr.markForCheck();
+      this.linkAnchor.set(session);
+      this.linkCandidates.set(sameDayCandidates(session, all));
+      this.linkModalOpen.set(true);
     });
   }
 
   closeLinkModal(): void {
-    this.linkModalOpen = false;
-    this.linkAnchor = null;
-    this.linkCandidates = [];
+    this.linkModalOpen.set(false);
+    this.linkAnchor.set(null);
+    this.linkCandidates.set([]);
   }
 
   onLinkApply(change: LinkChange): void {
-    if (!this.linkAnchor) return;
-    const patches = linkPatches(this.linkAnchor.id, change);
+    const anchor = this.linkAnchor();
+    if (!anchor) return;
+    const patches = linkPatches(anchor.id, change);
     if (patches.length === 0) {
       this.linkModal?.finish();
       this.closeLinkModal();
@@ -301,7 +300,6 @@ export class WorkoutHistoryComponent implements OnInit {
       next: () => {
         this.linkModal?.finish();
         this.closeLinkModal();
-        this.cdr.markForCheck();
       },
       error: () => this.linkModal?.finish(),
     });
@@ -323,8 +321,7 @@ export class WorkoutHistoryComponent implements OnInit {
     this.historyService.createManualSession(payload).subscribe({
       next: () => {
         this.manualModal?.clearAndClose();
-        this.manualModalOpen = false;
-        this.cdr.markForCheck();
+        this.manualModalOpen.set(false);
       },
       error: () =>
         this.manualModal?.setError(this.translate.instant('WORKOUT_HISTORY.MANUAL_SAVE_ERROR')),

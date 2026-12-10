@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { tooltipEdgeShift } from './fit-timeseries-chart-viewport';
 
 export interface TooltipRow {
@@ -48,35 +49,35 @@ export function tooltipAnchor(p: TooltipAnchorInput): { x: number; y: number } {
  * shift that keeps the tooltip body inside the stack.
  */
 export class ChartHoverState {
-  idx: number | null = null;
-  x = 0;
-  y = 0;
-  shift = 0;
-  header = '';
-  rows: TooltipRow[] = [];
+  readonly idx = signal<number | null>(null);
+  readonly x = signal(0);
+  readonly y = signal(0);
+  readonly shift = signal(0);
+  readonly header = signal('');
+  readonly rows = signal<TooltipRow[]>([]);
   private shiftRaf: number | null = null;
   private lastEmitted: number | null = null;
 
   /** Hides the tooltip (keeps the shift, as during a pan or a brush drag). */
   hide(): void {
-    this.idx = null;
-    this.rows = [];
+    this.idx.set(null);
+    this.rows.set([]);
   }
 
   /** Hides the tooltip and forgets its shift (pointer left the chart). */
   reset(): void {
     this.hide();
-    this.shift = 0;
+    this.shift.set(0);
     this.cancelShiftUpdate();
   }
 
   setContent(content: { header: string; rows: TooltipRow[] } | null): void {
     if (!content) {
-      this.rows = [];
+      this.rows.set([]);
       return;
     }
-    this.header = content.header;
-    this.rows = content.rows;
+    this.header.set(content.header);
+    this.rows.set(content.rows);
   }
 
   /** Returns true when `idx` differs from the last index reported to listeners. */
@@ -88,23 +89,16 @@ export class ChartHoverState {
 
   /**
    * On the next frame, measures the rendered tooltip and shifts it so both edges stay
-   * inside the stack; `onChange` runs only when the shift changed.
+   * inside the stack.
    */
-  scheduleShiftUpdate(
-    measure: () => { ttWidth: number; stackWidth: number } | null,
-    onChange: () => void,
-  ): void {
+  scheduleShiftUpdate(measure: () => { ttWidth: number; stackWidth: number } | null): void {
     this.cancelShiftUpdate();
     this.shiftRaf = requestAnimationFrame(() => {
       this.shiftRaf = null;
-      if (this.idx === null) return;
+      if (this.idx() === null) return;
       const m = measure();
       if (!m) return;
-      const shift = tooltipEdgeShift(this.x, m.ttWidth, m.stackWidth);
-      if (this.shift !== shift) {
-        this.shift = shift;
-        onChange();
-      }
+      this.shift.set(tooltipEdgeShift(this.x(), m.ttWidth, m.stackWidth));
     });
   }
 

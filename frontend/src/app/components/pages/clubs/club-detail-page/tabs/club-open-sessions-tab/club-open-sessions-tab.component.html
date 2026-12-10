@@ -29,10 +29,10 @@
     </div>
   </header>
 
-  @if (isFormOpen) {
+  @if (isFormOpen()) {
     <app-open-session-form-modal
-      [editingSession]="editingSession"
-      [isSaving]="(isSavingSession$ | async) ?? false"
+      [editingSession]="editingSession()"
+      [isSaving]="isSavingSession()"
       (saved)="save($event)"
       (removeGpx)="removeGpx()"
       (closed)="closeForm()"
@@ -107,7 +107,7 @@
 </div>
 
 <!-- Cancel session confirmation -->
-@if (showCancelConfirm && cancelTargetSession) {
+@if (showCancelConfirm() && cancelTargetSession(); as cancelTarget) {
   <app-modal-shell
     #cancelModal
     size="sm"
@@ -117,7 +117,7 @@
   >
     <div class="modal-stack">
       <p class="cancel-text">
-        {{ 'CLUB_SESSIONS.CANCEL_SINGLE_BODY' | translate: { title: cancelTargetSession.title } }}
+        {{ 'CLUB_SESSIONS.CANCEL_SINGLE_BODY' | translate: { title: cancelTarget.title } }}
       </p>
       <p class="modal-notice modal-notice--info">
         {{ 'CLUB_SESSIONS.CANCEL_WARNING' | translate }}
@@ -128,7 +128,8 @@
         }}</label>
         <textarea
           id="open-session-cancel-reason"
-          [(ngModel)]="cancelReason"
+          [ngModel]="cancelReason()"
+          (ngModelChange)="cancelReason.set($event)"
           [placeholder]="'CLUB_SESSIONS.FORM_PLACEHOLDER_CANCEL_REASON' | translate"
           rows="2"
         ></textarea>

@@ -1,12 +1,12 @@
 import {
   ChangeDetectionStrategy,
-  ChangeDetectorRef,
   Component,
   EventEmitter,
   inject,
   Input,
   OnChanges,
   Output,
+  signal,
   SimpleChanges,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -85,18 +85,17 @@ export class TrainingActionModalComponent implements OnChanges {
   private clubService = inject(ClubService);
   private trainingService = inject(TrainingService);
   private translate = inject(TranslateService);
-  private cdr = inject(ChangeDetectorRef);
   private readonly submitDeps = injectSubmitDeps();
 
   // Tab state; the strip lists "Select existing" first (the common case)
-  tab: 'ai' | 'select' = 'ai';
+  readonly tab = signal<'ai' | 'select'>('ai');
   readonly tabs = [
     { id: 'select', label: 'TRAINING_ACTION.TAB_SELECT_EXISTING' },
     { id: 'ai', label: 'TRAINING_ACTION.TAB_CREATE_WITH_AI' },
   ] as const;
 
   // AI generation fields
-  prompt = '';
+  readonly prompt = signal('');
   selectedSport: SportFilter = 'CYCLING';
   selectedGroupId = '';
   readonly sportOptions = SPORT_OPTIONS;
@@ -112,9 +111,9 @@ export class TrainingActionModalComponent implements OnChanges {
   activeTags: Set<string> = new Set();
 
   // State
-  loading = false;
-  errorMessage = '';
-  successMessage = '';
+  readonly loading = signal(false);
+  readonly errorMessage = signal('');
+  readonly successMessage = signal('');
 
   /** Emits the club context each time the modal opens; null while closed. */
   private readonly openContext$ = new BehaviorSubject<OpenContext | null>(null);
@@ -135,10 +134,10 @@ export class TrainingActionModalComponent implements OnChanges {
     return this.mode === 'session' ? getSessionSubtitle(this.sessionInfo, this.translate) : '';
   }
   get submitLabel(): string {
-    return getSubmitLabel(this.mode, this.tab, this.selectedAthleteIds.length, this.translate);
+    return getSubmitLabel(this.mode, this.tab(), this.selectedAthleteIds.length, this.translate);
   }
   get loadingLabel(): string {
-    return getLoadingLabel(this.mode, this.tab, this.translate);
+    return getLoadingLabel(this.mode, this.tab(), this.translate);
   }
 
   get showDatePicker(): boolean {
@@ -183,11 +182,11 @@ export class TrainingActionModalComponent implements OnChanges {
   }
 
   canSubmit(vm: TrainingActionVm): boolean {
-    if (this.loading) return false;
+    if (this.loading()) return false;
     if (this.mode === 'session' && !this.canLinkTraining(vm)) return false;
 
-    if (this.tab === 'ai') {
-      return !!this.prompt.trim() && !!this.selectedSport;
+    if (this.tab() === 'ai') {
+      return !!this.prompt().trim() && !!this.selectedSport;
     }
 
     // Select tab
@@ -217,9 +216,8 @@ export class TrainingActionModalComponent implements OnChanges {
         .pipe(take(1))
         .subscribe({
           next: (list) => {
-            if (list.length > 0 && this.tab === 'ai' && !this.prompt) {
-              this.tab = 'select';
-              this.cdr.markForCheck();
+            if (list.length > 0 && this.tab() === 'ai' && !this.prompt()) {
+              this.tab.set('select');
             }
           },
           error: () => undefined,
@@ -233,7 +231,7 @@ export class TrainingActionModalComponent implements OnChanges {
       }
       if (this.preselectedTrainingId) {
         this.selectedTrainingId = this.preselectedTrainingId;
-        this.tab = 'select';
+        this.tab.set('select');
       }
       if (this.preselectedAthletes?.length) {
         this.selectedAthleteIds = this.preselectedAthletes.map((a) => a.id);
@@ -256,9 +254,9 @@ export class TrainingActionModalComponent implements OnChanges {
   }
 
   setTab(tab: 'ai' | 'select'): void {
-    this.tab = tab;
-    this.errorMessage = '';
-    this.successMessage = '';
+    this.tab.set(tab);
+    this.errorMessage.set('');
+    this.successMessage.set('');
   }
 
   selectTraining(t: Training): void {
@@ -300,7 +298,7 @@ export class TrainingActionModalComponent implements OnChanges {
   submit(vm: TrainingActionVm): void {
     if (!this.canSubmit(vm)) return;
 
-    if (this.tab === 'ai') {
+    if (this.tab() === 'ai') {
       this.submitAi(vm.selectedZoneSystemId);
     } else {
       this.submitSelect();
@@ -309,7 +307,7 @@ export class TrainingActionModalComponent implements OnChanges {
 
   /** Called by the shell once the user dismissed it (X, Escape, backdrop, swipe, back). */
   close(): void {
-    if (this.loading) return;
+    if (this.loading()) return;
     this.closed.emit();
   }
 
@@ -317,18 +315,9 @@ export class TrainingActionModalComponent implements OnChanges {
 
   private get submitCallbacks() {
     return {
-      setLoading: (v: boolean) => {
-        this.loading = v;
-        this.cdr.markForCheck();
-      },
-      setError: (msg: string) => {
-        this.errorMessage = msg;
-        this.cdr.markForCheck();
-      },
-      setSuccess: (msg: string) => {
-        this.successMessage = msg;
-        this.cdr.markForCheck();
-      },
+      setLoading: (v: boolean) => this.loading.set(v),
+      setError: (msg: string) => this.errorMessage.set(msg),
+      setSuccess: (msg: string) => this.successMessage.set(msg),
       emitCompleted: (p: TrainingActionResult) => this.completed.emit(p),
       close: () => this.closed.emit(),
     };
@@ -340,14 +329,13 @@ export class TrainingActionModalComponent implements OnChanges {
       {
         ...this.submitCallbacks,
         onAiCreated: () => {
-          this.prompt = '';
+          this.prompt.set('');
           this.trainingService.loadAllTrainings({ refresh: true });
-          this.tab = 'select';
-          this.cdr.markForCheck();
+          this.tab.set('select');
         },
       },
       {
-        prompt: this.prompt,
+        prompt: this.prompt(),
         mode: this.mode,
         clubId: this.clubId,
         sessionId: this.sessionId,
@@ -376,8 +364,8 @@ export class TrainingActionModalComponent implements OnChanges {
   }
 
   private resetState(): void {
-    this.tab = 'ai';
-    this.prompt = '';
+    this.tab.set('ai');
+    this.prompt.set('');
     this.selectedSport = 'CYCLING';
     this.sport$.next('CYCLING');
     this.zoneOverride$.next(null);
@@ -388,8 +376,8 @@ export class TrainingActionModalComponent implements OnChanges {
     this.notes = '';
     this.selectedAthleteIds = [];
     this.activeTags = new Set();
-    this.loading = false;
-    this.errorMessage = '';
-    this.successMessage = '';
+    this.loading.set(false);
+    this.errorMessage.set('');
+    this.successMessage.set('');
   }
 }

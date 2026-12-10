@@ -38,15 +38,16 @@
                 <span class="sport-pill-bullet">&#9670;</span>
                 {{ 'SPORT.' + training.sportType | translate }}
               </span>
-              @if (training.nolioSyncStatus && training.nolioSyncStatus !== 'NONE') {
+              @let nolio = nolioStatus() ?? training;
+              @if (nolio.nolioSyncStatus && nolio.nolioSyncStatus !== 'NONE') {
                 <span
                   class="nolio-sync-pill"
-                  [class.synced]="training.nolioSyncStatus === 'SYNCED'"
-                  [class.pending]="training.nolioSyncStatus === 'PENDING'"
-                  [class.failed]="training.nolioSyncStatus === 'FAILED'"
-                  [title]="training.nolioSyncError || ''"
+                  [class.synced]="nolio.nolioSyncStatus === 'SYNCED'"
+                  [class.pending]="nolio.nolioSyncStatus === 'PENDING'"
+                  [class.failed]="nolio.nolioSyncStatus === 'FAILED'"
+                  [title]="nolio.nolioSyncError || ''"
                 >
-                  @switch (training.nolioSyncStatus) {
+                  @switch (nolio.nolioSyncStatus) {
                     @case ('SYNCED') {
                       Nolio &#x2713;
                     }
@@ -110,7 +111,7 @@
               <button
                 class="btn-ghost-neutral"
                 (click)="duplicateAndEdit()"
-                [disabled]="duplicating"
+                [disabled]="duplicating()"
                 [title]="'WORKOUT_VIZ.DUPLICATE_HINT' | translate"
                 data-testid="viz-duplicate"
               >

@@ -1,6 +1,5 @@
 import {
   ChangeDetectionStrategy,
-  ChangeDetectorRef,
   Component,
   DestroyRef,
   inject,
@@ -8,13 +7,14 @@ import {
   OnChanges,
   OnDestroy,
   OnInit,
+  signal,
   SimpleChanges,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
 import {
   canManageClub,
   ClubDetail,
@@ -69,7 +69,6 @@ export class ClubFeedTabComponent implements OnInit, OnDestroy, OnChanges {
   private clubSessionService = inject(ClubSessionService);
   private authService = inject(AuthService);
   private sseService = inject(ClubFeedSseService);
-  private cdr = inject(ChangeDetectorRef);
   private destroyRef = inject(DestroyRef);
 
   feedEvents$ = this.clubFeedService.feedEvents$;
@@ -77,27 +76,24 @@ export class ClubFeedTabComponent implements OnInit, OnDestroy, OnChanges {
   raceGoals$ = this.clubFeedService.raceGoals$;
   user$ = this.authService.user$;
 
-  currentUserId: string | null = null;
+  readonly currentUserId = toSignal(this.user$.pipe(map((u) => u?.id ?? null)), {
+    initialValue: null,
+  });
   currentPage = 0;
   weekOffset = 0;
 
   // Announcement composer
-  announcementText = '';
-  composerExpanded = false;
+  readonly announcementText = signal('');
+  readonly composerExpanded = signal(false);
   announcementMediaIds: string[] = [];
   announcementMentionIds: string[] = [];
-  announcementResetTick = 0;
+  readonly announcementResetTick = signal(0);
   isCoachOrAdmin = false;
 
   // Spotlight composer
-  spotlightOpen = false;
+  readonly spotlightOpen = signal(false);
 
   ngOnInit(): void {
-    this.authService.user$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((u) => {
-      this.currentUserId = u?.id ?? null;
-      this.cdr.markForCheck();
-    });
-
     this.wireSseSubscriptions();
   }
 
@@ -152,31 +148,35 @@ export class ClubFeedTabComponent implements OnInit, OnDestroy, OnChanges {
   onGiveKudos(eventId: string): void {
     this.clubFeedService.giveKudos(this.club.id, eventId).subscribe({
       next: () => {
-        if (this.currentUserId) {
-          this.clubFeedService.markKudosGiven(eventId, this.currentUserId);
-        }
-        this.cdr.markForCheck();
+        const userId = this.currentUserId();
+        if (userId) this.clubFeedService.markKudosGiven(eventId, userId);
       },
-      error: () => this.cdr.markForCheck(),
+      // Failures are surfaced by the error interceptor.
+      error: () => undefined,
     });
   }
 
   submitAnnouncement(): void {
-    if (!this.announcementText.trim()) return;
+    const text = this.announcementText().trim();
+    if (!text) return;
     this.clubFeedService
       .createAnnouncement(
         this.club.id,
-        this.announcementText.trim(),
+        text,
         this.announcementMediaIds,
         this.announcementMentionIds,
       )
       .subscribe({
         next: () => {
           this.resetAnnouncementComposer();
-          this.composerExpanded = false;
-          this.cdr.markForCheck();
+          this.composerExpanded.set(false);
         },
       });
+  }
+
+  onAnnouncementTextChange(text: string): void {
+    this.announcementText.set(text);
+    if (text.length > 0) this.composerExpanded.set(true);
   }
 
   onAnnouncementAttached(mediaIds: string[]): void {
@@ -184,7 +184,7 @@ export class ClubFeedTabComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   cancelAnnouncement(): void {
-    this.composerExpanded = false;
+    this.composerExpanded.set(false);
     this.resetAnnouncementComposer();
   }
 
@@ -194,7 +194,6 @@ export class ClubFeedTabComponent implements OnInit, OnDestroy, OnChanges {
       .subscribe({
         next: (comment) => {
           this.clubFeedService.updateFeedEventComment(ev.eventId, comment);
-          this.cdr.markForCheck();
         },
       });
   }
@@ -210,22 +209,22 @@ export class ClubFeedTabComponent implements OnInit, OnDestroy, OnChanges {
       .subscribe({
         next: (reply) => {
           this.clubFeedService.updateFeedEventComment(ev.eventId, reply);
-          this.cdr.markForCheck();
         },
       });
   }
 
   onEventReacted(ev: { eventId: string; emoji: ReactionEmoji }): void {
-    if (!this.currentUserId) return;
-    this.clubFeedService.optimisticToggleEventReaction(ev.eventId, ev.emoji, this.currentUserId);
+    const userId = this.currentUserId();
+    if (!userId) return;
+    this.clubFeedService.optimisticToggleEventReaction(ev.eventId, ev.emoji, userId);
     this.clubFeedService
       .toggleEventReaction(this.club.id, ev.eventId, ev.emoji)
-      .subscribe({ error: () => this.cdr.markForCheck() });
+      .subscribe({ error: () => undefined });
   }
 
   onCommentReacted(ev: { eventId: string; commentId: string; emoji: ReactionEmoji }): void {
-    if (!this.currentUserId) return;
-    const userId = this.currentUserId;
+    const userId = this.currentUserId();
+    if (!userId) return;
     this.clubFeedService
       .toggleCommentReaction(this.club.id, ev.eventId, ev.commentId, ev.emoji)
       .subscribe({
@@ -238,7 +237,6 @@ export class ClubFeedTabComponent implements OnInit, OnDestroy, OnChanges {
             actorUserId: userId,
             added: state.userReacted,
           });
-          this.cdr.markForCheck();
         },
       });
   }
@@ -246,19 +244,16 @@ export class ClubFeedTabComponent implements OnInit, OnDestroy, OnChanges {
   // --- Spotlights ---
 
   openSpotlightComposer(): void {
-    this.spotlightOpen = true;
+    this.spotlightOpen.set(true);
   }
 
   cancelSpotlightComposer(): void {
-    this.spotlightOpen = false;
+    this.spotlightOpen.set(false);
   }
 
   submitSpotlight(data: CreateSpotlightData): void {
     this.clubFeedService.createSpotlight(this.club.id, data).subscribe({
-      next: () => {
-        this.spotlightOpen = false;
-        this.cdr.markForCheck();
-      },
+      next: () => this.spotlightOpen.set(false),
     });
   }
 
@@ -266,7 +261,6 @@ export class ClubFeedTabComponent implements OnInit, OnDestroy, OnChanges {
     this.clubFeedService.deleteSpotlight(this.club.id, eventId).subscribe({
       next: () => {
         this.clubFeedService.removeFeedEvent(eventId);
-        this.cdr.markForCheck();
       },
     });
   }
@@ -277,7 +271,6 @@ export class ClubFeedTabComponent implements OnInit, OnDestroy, OnChanges {
       .subscribe({
         next: (comment) => {
           this.clubFeedService.replaceFeedEventComment(ev.eventId, comment);
-          this.cdr.markForCheck();
         },
       });
   }
@@ -286,7 +279,6 @@ export class ClubFeedTabComponent implements OnInit, OnDestroy, OnChanges {
     this.clubFeedService.deleteComment(this.club.id, ev.eventId, ev.commentId).subscribe({
       next: () => {
         this.clubFeedService.removeFeedEventComment(ev.eventId, ev.commentId);
-        this.cdr.markForCheck();
       },
     });
   }
@@ -297,7 +289,6 @@ export class ClubFeedTabComponent implements OnInit, OnDestroy, OnChanges {
       .subscribe({
         next: (event) => {
           this.clubFeedService.replaceFeedEvent(event);
-          this.cdr.markForCheck();
         },
       });
   }
@@ -306,7 +297,6 @@ export class ClubFeedTabComponent implements OnInit, OnDestroy, OnChanges {
     this.clubFeedService.deleteAnnouncement(this.club.id, eventId).subscribe({
       next: () => {
         this.clubFeedService.removeFeedEvent(eventId);
-        this.cdr.markForCheck();
       },
     });
   }
@@ -316,10 +306,10 @@ export class ClubFeedTabComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   private resetAnnouncementComposer(): void {
-    this.announcementText = '';
+    this.announcementText.set('');
     this.announcementMediaIds = [];
     this.announcementMentionIds = [];
-    this.announcementResetTick++;
+    this.announcementResetTick.update((tick) => tick + 1);
   }
 
   private wireSseSubscriptions(): void {
@@ -360,10 +350,7 @@ export class ClubFeedTabComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   private bindSse<T>(stream$: Observable<T>, handle: (payload: T) => void): void {
-    stream$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((payload) => {
-      handle(payload);
-      this.cdr.markForCheck();
-    });
+    stream$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(handle);
   }
 
   private loadSessionsForWeek(): void {

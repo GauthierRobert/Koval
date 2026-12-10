@@ -30,13 +30,13 @@
         <button
           type="button"
           class="btn-primary create-btn"
-          [attr.aria-expanded]="showCreateMenu"
+          [attr.aria-expanded]="showCreateMenu()"
           aria-haspopup="menu"
-          (click)="showCreateMenu = !showCreateMenu"
+          (click)="showCreateMenu.set(!showCreateMenu())"
         >
           {{ 'ZONE_MANAGER.BTN_NEW' | translate }}
         </button>
-        @if (showCreateMenu) {
+        @if (showCreateMenu()) {
           <div class="ui-menu create-menu" role="menu">
             @for (sport of sportTypes; track sport) {
               <button
@@ -67,10 +67,10 @@
         @for (system of systems; track system.id) {
           <div
             class="system-card"
-            [class.selected]="selectedSystem?.id === system.id"
+            [class.selected]="selectedSystem()?.id === system.id"
             role="button"
             tabindex="0"
-            [attr.aria-pressed]="selectedSystem?.id === system.id"
+            [attr.aria-pressed]="selectedSystem()?.id === system.id"
             (click)="selectSystem(system)"
             (keydown.enter)="selectSystem(system)"
             (keydown.space)="$event.preventDefault(); selectSystem(system)"
@@ -190,17 +190,17 @@
             <button
               type="button"
               class="btn-primary save-btn"
-              [class.saved]="saved"
+              [class.saved]="saved()"
               (click)="saveSystem()"
-              [disabled]="saving || saved"
+              [disabled]="saving() || saved()"
             >
-              @if (!saving && !saved) {
+              @if (!saving() && !saved()) {
                 <span>{{ 'ZONE_MANAGER.BTN_SAVE' | translate }}</span>
               }
-              @if (saving) {
+              @if (saving()) {
                 <span>{{ 'ZONE_MANAGER.BTN_SAVING' | translate }}</span>
               }
-              @if (saved) {
+              @if (saved()) {
                 <span>✓ {{ 'ZONE_MANAGER.BTN_SAVED' | translate }}</span>
               }
             </button>
@@ -208,7 +208,7 @@
               type="button"
               class="btn-ghost-danger delete-btn"
               (click)="deleteSystem()"
-              [disabled]="deleting"
+              [disabled]="deleting()"
             >
               {{ 'ZONE_MANAGER.BTN_DELETE' | translate }}
             </button>
