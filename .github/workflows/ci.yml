@@ -115,6 +115,10 @@ jobs:
         working-directory: frontend
         run: npx ng build --configuration production
 
+      - name: index.html allowed by the enforced CSP
+        working-directory: frontend
+        run: node scripts/check-csp.mjs
+
   lint:
     name: Lint (ESLint, Stylelint, skills, OpenAPI)
     runs-on: ubuntu-latest

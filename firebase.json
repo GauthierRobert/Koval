@@ -16,7 +16,7 @@
             "value": "bluetooth=(self), screen-wake-lock=(self), picture-in-picture=(self), clipboard-write=(self), fullscreen=(self), camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), browsing-topics=()"
           },
           {
-            "key": "Content-Security-Policy-Report-Only",
+            "key": "Content-Security-Policy",
             "value": "default-src 'self'; script-src 'self' https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://api.koval-sky.com https://*.run.app https://*.googleapis.com https://www.gstatic.com https://tiles.openfreemap.org; worker-src 'self' blob:; frame-src 'self'; frame-ancestors 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
           }
         ]
