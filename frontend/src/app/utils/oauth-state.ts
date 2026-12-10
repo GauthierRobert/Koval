@@ -25,9 +25,23 @@ export function issueOAuthState(flow: OAuthFlow): string {
   crypto.getRandomValues(bytes);
   const nonce = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
   const value = `${flow}.${nonce}`;
+  rememberState(value);
+  return value;
+}
+
+/**
+ * Remember the `state` the backend already put in `authUrl` (Garmin: its PKCE verifier is derived
+ * from the state, so the URL cannot be given a client state). Same single-use check on return.
+ */
+export function rememberOAuthState(authUrl: string): string {
+  const state = new URL(authUrl).searchParams.get('state');
+  if (state) rememberState(state);
+  return authUrl;
+}
+
+function rememberState(value: string): void {
   const pending: PendingState = { value, createdAt: Date.now() };
   localStorage.setItem(STORAGE_KEY, JSON.stringify(pending));
-  return value;
 }
 
 /** Return `authUrl` with a fresh `state` for `flow`. */

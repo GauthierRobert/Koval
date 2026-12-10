@@ -42,6 +42,20 @@ public class GarminConnectionService {
                 tokens.accessToken(), tokens.refreshToken(), tokens.expiresAt());
     }
 
+    /**
+     * Sign-in with Garmin: exchanges the code of a login state (see
+     * {@link GarminOAuthService#newLoginState()}) and finds or creates the Koval account.
+     */
+    public User signIn(String code, String state) {
+        if (!GarminOAuthService.isLoginState(state)) {
+            throw new ValidationException("Invalid OAuth state", "INVALID_OAUTH_STATE");
+        }
+        GarminOAuthService.GarminTokenResponse tokens = oauthService.exchangeCodeForToken(code, state);
+        String garminUserId = oauthService.fetchGarminUserId(tokens.accessToken());
+        return accountLinkingService.findOrCreateFromGarmin(garminUserId,
+                tokens.accessToken(), tokens.refreshToken(), tokens.expiresAt());
+    }
+
     public User disconnect(String userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));

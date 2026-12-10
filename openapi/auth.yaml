@@ -160,6 +160,59 @@ paths:
         "401":
           description: Authentication failed (details are logged, not returned)
 
+  /api/auth/garmin:
+    get:
+      operationId: getGarminOAuthUrl
+      summary: Get the Garmin sign-in OAuth URL
+      description: >-
+        Garmin OAuth 2.0 PKCE authorization URL carrying a fresh login.<32 hex> state. The PKCE
+        verifier is derived from that state, so the web app stores it as is (it cannot replace it)
+        and checks Garmin sends it back. The redirect URI (GARMIN_REDIRECT_URI) is shared with
+        account linking.
+      security: []
+      responses:
+        "200":
+          description: OAuth URL
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  authUrl:
+                    type: string
+        "503":
+          description: Garmin is not configured on this server (GARMIN_CLIENT_ID / GARMIN_CLIENT_SECRET)
+
+  /api/auth/garmin/callback:
+    get:
+      operationId: garminCallback
+      summary: Sign in with Garmin
+      description: >-
+        Exchanges the authorization code (state must be a login.<nonce> state from
+        GET /api/auth/garmin), finds the account bound to the Garmin user id (or creates an
+        athlete account needing onboarding) and stores the Garmin tokens on it.
+      security: []
+      parameters:
+        - name: code
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: state
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: JWT token and user info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Authentication failed (details are logged, not returned)
+
   /api/auth/mobile/exchange:
     post:
       operationId: exchangeMobileLoginCode

@@ -59,6 +59,18 @@ class GarminOAuthServiceTest {
     }
 
     @Test
+    void loginState_isFreshAndRecognised() {
+        String state = service.newLoginState();
+
+        assertThat(state).matches("login\\.[0-9a-f]{32}").isNotEqualTo(service.newLoginState());
+        assertThat(GarminOAuthService.isLoginState(state)).isTrue();
+        // A link state (signed userId) or anything else is not a sign-in state.
+        assertThat(GarminOAuthService.isLoginState(STATE)).isFalse();
+        assertThat(GarminOAuthService.isLoginState("login.")).isFalse();
+        assertThat(GarminOAuthService.isLoginState(null)).isFalse();
+    }
+
+    @Test
     void verifier_isUniquePerState() {
         GarminPkce pkce = new GarminPkce("client-secret");
         assertThat(pkce.verifierFor("a")).isNotEqualTo(pkce.verifierFor("b"));

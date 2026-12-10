@@ -112,6 +112,22 @@
             <span class="spinner" aria-hidden="true"></span>
           }
         </button>
+
+        <button
+          type="button"
+          class="provider"
+          [class.is-pending]="state.pending === 'garmin'"
+          [disabled]="state.pending !== null"
+          (click)="signIn('garmin')"
+        >
+          <svg class="provider-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#007cc3" d="M12 3 22 20H2z" />
+          </svg>
+          <span class="provider-label">{{ 'LOGIN.BTN_CONTINUE_GARMIN' | translate }}</span>
+          @if (state.pending === 'garmin') {
+            <span class="spinner" aria-hidden="true"></span>
+          }
+        </button>
       </div>
 
       @if (state.failed) {
@@ -120,7 +136,7 @@
 
       <p class="soon">
         <span class="soon-badge">{{ 'LOGIN.COMING_SOON' | translate }}</span>
-        <span>Garmin · Suunto</span>
+        <span>Suunto · COROS</span>
       </p>
 
       <p class="hint">{{ 'LOGIN.NEW_ACCOUNT_HINT' | translate }}</p>

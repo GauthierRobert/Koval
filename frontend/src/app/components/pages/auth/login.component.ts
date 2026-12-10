@@ -11,7 +11,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AsyncPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { BehaviorSubject, EMPTY, Observable, catchError, shareReplay, take, timeout } from 'rxjs';
-import { withOAuthState } from '../../../utils/oauth-state';
+import { rememberOAuthState, withOAuthState } from '../../../utils/oauth-state';
 import { cguUrl, privacyUrl } from '../../../utils/locale.util';
 import { AuthService, LoginProvider } from '../../../services/auth.service';
 
@@ -22,7 +22,10 @@ interface LoginState {
   failed: boolean;
 }
 
-/** Providers whose callback checks a client-issued `state` (see utils/oauth-state). */
+/**
+ * Providers whose callback checks a client-issued `state` (see utils/oauth-state). The others
+ * (Garmin) get their `state` from the backend, which the page stores instead.
+ */
 const CLIENT_STATE_PROVIDERS: ReadonlySet<LoginProvider> = new Set([
   'strava',
   'google',
@@ -31,7 +34,7 @@ const CLIENT_STATE_PROVIDERS: ReadonlySet<LoginProvider> = new Set([
 ]);
 // Sign-in with Nolio is hidden: there is no shared Nolio app. Users connect Nolio from
 // Connected apps with their own API app instead.
-const PROVIDERS: readonly LoginProvider[] = ['strava', 'google', 'polar'];
+const PROVIDERS: readonly LoginProvider[] = ['strava', 'google', 'polar', 'garmin'];
 const URL_TIMEOUT_MS = 20_000;
 
 @Component({
@@ -93,7 +96,9 @@ export class LoginComponent implements OnInit {
       next: (url) => {
         // Keep the spinner on while the browser leaves the page.
         window.location.assign(
-          CLIENT_STATE_PROVIDERS.has(provider) ? withOAuthState(url, 'login') : url,
+          CLIENT_STATE_PROVIDERS.has(provider)
+            ? withOAuthState(url, 'login')
+            : rememberOAuthState(url),
         );
       },
       error: () => this.stateSubject.next({ pending: null, failed: true }),

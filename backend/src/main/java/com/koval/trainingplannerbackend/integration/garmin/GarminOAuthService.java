@@ -22,10 +22,13 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * OAuth 2.0 (Authorization Code + PKCE) client for the Garmin Connect Developer Program, which
@@ -46,6 +49,9 @@ public class GarminOAuthService {
     static final String USER_ID_URL = "https://apis.garmin.com/wellness-api/rest/user/id";
     static final String REGISTRATION_URL = "https://apis.garmin.com/wellness-api/rest/user/registration";
     private static final Duration TOKEN_EXPIRY_BUFFER = Duration.ofSeconds(300);
+    private static final String LOGIN_STATE_PREFIX = "login.";
+    private static final Pattern LOGIN_STATE = Pattern.compile("login\\.[0-9a-f]{32}");
+    private static final SecureRandom RANDOM = new SecureRandom();
 
     private final OAuthTokenRefresher tokenRefresher;
     private final RestTemplate restTemplate;
@@ -101,6 +107,21 @@ public class GarminOAuthService {
                 .encode()
                 .build()
                 .toUriString();
+    }
+
+    /**
+     * A fresh sign-in state, {@code login.<32 hex>}. The login page stores it and the callback page
+     * checks Garmin sends it back (login CSRF); its PKCE verifier is derived like any other state.
+     */
+    public String newLoginState() {
+        byte[] bytes = new byte[16];
+        RANDOM.nextBytes(bytes);
+        return LOGIN_STATE_PREFIX + HexFormat.of().formatHex(bytes);
+    }
+
+    /** Whether {@code state} has the shape issued by {@link #newLoginState()}. */
+    public static boolean isLoginState(String state) {
+        return state != null && LOGIN_STATE.matcher(state).matches();
     }
 
     /** Exchanges the authorization code; {@code state} re-derives the PKCE verifier. */

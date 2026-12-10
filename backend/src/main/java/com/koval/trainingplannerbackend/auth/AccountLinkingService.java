@@ -173,6 +173,31 @@ public class AccountLinkingService {
         return userRepository.save(newUser);
     }
 
+    /**
+     * Sign-in with Garmin (OAuth 2.0): finds the account linked to {@code garminUserId} or creates
+     * one. Garmin shares no profile or email, so it never reconciles with another account.
+     */
+    public User findOrCreateFromGarmin(String garminUserId, String accessToken,
+                                       String refreshToken, Long expiresAt) {
+        Optional<User> existing = userRepository.findByGarminUserId(garminUserId);
+        User user = existing.orElseGet(() -> {
+            User newUser = new User();
+            newUser.setGarminUserId(garminUserId);
+            newUser.setAuthProvider(AuthProvider.GARMIN);
+            newUser.setDisplayName("Garmin athlete");
+            newUser.setRole(UserRole.ATHLETE);
+            newUser.setNeedsOnboarding(true);
+            return newUser;
+        });
+        user.setGarminAccessToken(accessToken);
+        user.setGarminAccessTokenSecret(null);
+        if (refreshToken != null) user.setGarminRefreshToken(refreshToken);
+        if (expiresAt != null) user.setGarminTokenExpiresAt(expiresAt);
+        user.setLastLogin(LocalDateTime.now());
+        assignAliasIfMissing(user);
+        return userRepository.save(user);
+    }
+
     public User findOrCreateFromSuunto(String suuntoUserId, String displayName,
                                        String accessToken, String refreshToken, Long expiresAt) {
         Optional<User> existing = userRepository.findBySuuntoUserId(suuntoUserId);

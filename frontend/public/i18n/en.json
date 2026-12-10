@@ -336,6 +336,7 @@
     "BTN_CONNECT_STRAVA": "Connect with Strava",
     "BTN_CONTINUE_GOOGLE": "Continue with Google",
     "BTN_CONTINUE_POLAR": "Continue with Polar",
+    "BTN_CONTINUE_GARMIN": "Continue with Garmin",
     "COMING_SOON": "Coming soon",
     "NEW_ACCOUNT_HINT": "New to Koval? Your account is created the first time you sign in.",
     "ERROR_UNREACHABLE": "We couldn't reach the server. Please try again in a moment.",

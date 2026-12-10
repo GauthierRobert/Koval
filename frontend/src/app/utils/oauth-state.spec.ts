@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { consumeOAuthState, issueOAuthState, withOAuthState } from './oauth-state';
+import {
+  consumeOAuthState,
+  issueOAuthState,
+  rememberOAuthState,
+  withOAuthState,
+} from './oauth-state';
 
 describe('oauth-state', () => {
   beforeEach(() => localStorage.clear());
@@ -25,5 +30,11 @@ describe('oauth-state', () => {
     const url = new URL(withOAuthState('https://accounts.example/auth?client_id=x', 'link'));
     expect(url.searchParams.get('client_id')).toBe('x');
     expect(consumeOAuthState(url.searchParams.get('state'))).toBe('link');
+  });
+
+  it('remembers a state the backend put on the URL, unchanged', () => {
+    const authUrl = 'https://connect.example/oauth?state=login.abc123&code_challenge=c';
+    expect(rememberOAuthState(authUrl)).toBe(authUrl);
+    expect(consumeOAuthState('login.abc123')).toBe('login');
   });
 });

@@ -1,5 +1,5 @@
 import { inject, Injectable } from '@angular/core';
-import { HttpClient, HttpContext } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { SILENT_ERRORS } from '../interceptors/error.interceptor';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { map, tap } from 'rxjs/operators';
@@ -11,7 +11,7 @@ import { User } from '../models/user.model';
 // Re-export User for backwards compatibility
 export type { User } from '../models/user.model';
 
-export type LoginProvider = 'strava' | 'google' | 'polar' | 'nolio';
+export type LoginProvider = 'strava' | 'google' | 'polar' | 'garmin' | 'nolio';
 
 @Injectable({
   providedIn: 'root',
@@ -152,6 +152,22 @@ export class AuthService {
         token: string;
         user: User;
       }>(`${this.apiUrl}/polar/callback?code=${encodeURIComponent(code)}`)
+      .pipe(
+        tap((response) => {
+          localStorage.setItem('token', response.token);
+          this.userSubject.next(response.user);
+          this.setUiMode(response.user.role === 'COACH' ? 'coach' : 'athlete');
+        }),
+      );
+  }
+
+  // --- Garmin OAuth (sign-in; linking lives in GarminSyncService) ---
+
+  /** `state` is required: Garmin's PKCE verifier is derived from it on the backend. */
+  handleGarminCallback(code: string, state: string): Observable<{ token: string; user: User }> {
+    const params = new HttpParams().set('code', code).set('state', state);
+    return this.http
+      .get<{ token: string; user: User }>(`${this.apiUrl}/garmin/callback`, { params })
       .pipe(
         tap((response) => {
           localStorage.setItem('token', response.token);
