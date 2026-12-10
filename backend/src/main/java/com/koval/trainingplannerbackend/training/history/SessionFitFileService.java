@@ -13,6 +13,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.Optional;
 import java.util.OptionalDouble;
+import java.util.concurrent.Semaphore;
 
 /**
  * Owns the lifecycle of FIT files attached to completed sessions: storage
@@ -23,6 +24,14 @@ import java.util.OptionalDouble;
 public class SessionFitFileService {
 
     private static final Logger log = LoggerFactory.getLogger(SessionFitFileService.class);
+
+    /**
+     * Uploads processed at once in this instance: each holds the whole file (up to the 25 MB
+     * multipart limit) and its parsed records on a 256 MB heap. Others wait their turn (virtual
+     * threads, so waiting is cheap); per-user upload limits live in RateLimitRules.
+     */
+    static final int MAX_CONCURRENT_UPLOADS = 3;
+    private final Semaphore uploadPermits = new Semaphore(MAX_CONCURRENT_UPLOADS);
 
     private final CompletedSessionRepository repository;
     private final FitFileStore fitFileStore;
@@ -58,9 +67,19 @@ public class SessionFitFileService {
                 .orElse(null);
         if (session == null) return null;
 
-        byte[] bytes = data.readAllBytes();
-        fitFileStore.store(session, bytes);
-        return recomputeMetricsAfterFitChange(session, bytes);
+        try {
+            uploadPermits.acquire();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IOException("Interrupted while waiting to process the FIT upload", e);
+        }
+        try {
+            byte[] bytes = data.readAllBytes();
+            fitFileStore.store(session, bytes);
+            return recomputeMetricsAfterFitChange(session, bytes);
+        } finally {
+            uploadPermits.release();
+        }
     }
 
     /**

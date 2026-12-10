@@ -235,6 +235,9 @@ paths:
     get:
       operationId: getAthleteSchedule
       summary: Get scheduled workouts for an athlete
+      description: >-
+        With `start` and `end`, the workouts in that range plus the athlete's club sessions. Without
+        them, only scheduled workouts from 4 weeks ago to 8 weeks ahead.
       parameters:
         - name: athleteId
           in: path

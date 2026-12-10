@@ -80,24 +80,28 @@ export class DashboardGettingStartedComponent {
     switchMap(() => this.raceGoalService.goals$),
   );
 
-  /** Null until every source answered, so the card never flashes for complete accounts. */
-  readonly steps$ = combineLatest([
-    this.user$,
-    this.workoutCount$,
-    this.scheduledCount$,
-    this.goals$,
-    this.dismissedSubject,
-  ]).pipe(
-    map(([user, workoutCount, scheduledCount, goals, dismissed]) => {
-      if (dismissed) return null;
-      const steps = buildGettingStartedSteps({
-        user,
-        workoutCount,
-        scheduledCount,
-        goalCount: goals.length,
-      });
-      return shouldShowGettingStarted(steps) ? steps : null;
-    }),
+  /**
+   * Null until every source answered, so the card never flashes for complete accounts. Nothing
+   * is fetched once the card was dismissed or completed: both are remembered in localStorage.
+   */
+  readonly steps$ = this.dismissedSubject.pipe(
+    switchMap((dismissed) =>
+      dismissed
+        ? of(null)
+        : combineLatest([this.user$, this.workoutCount$, this.scheduledCount$, this.goals$]).pipe(
+            map(([user, workoutCount, scheduledCount, goals]) => {
+              const steps = buildGettingStartedSteps({
+                user,
+                workoutCount,
+                scheduledCount,
+                goalCount: goals.length,
+              });
+              if (shouldShowGettingStarted(steps)) return steps;
+              this.remember();
+              return null;
+            }),
+          ),
+    ),
     startWith(null),
   );
 
@@ -111,6 +115,10 @@ export class DashboardGettingStartedComponent {
 
   dismiss(): void {
     this.dismissedSubject.next(true);
+    this.remember();
+  }
+
+  private remember(): void {
     try {
       localStorage.setItem(DISMISSED_KEY, '1');
     } catch {

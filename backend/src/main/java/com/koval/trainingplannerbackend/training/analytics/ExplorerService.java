@@ -7,6 +7,7 @@ import com.koval.trainingplannerbackend.training.cycling.RideProfileService.Anal
 import com.koval.trainingplannerbackend.training.history.CompletedSession;
 import com.koval.trainingplannerbackend.training.history.RaceRole;
 import com.koval.trainingplannerbackend.training.running.RunProfile;
+import com.koval.trainingplannerbackend.training.running.RunProfileBackfill;
 import com.koval.trainingplannerbackend.training.running.RunProfileService;
 import org.springframework.stereotype.Service;
 
@@ -25,22 +26,28 @@ public class ExplorerService {
 
     private final RideProfileService rideProfileService;
     private final RunProfileService runProfileService;
+    private final RunProfileBackfill runProfileBackfill;
 
-    public ExplorerService(RideProfileService rideProfileService, RunProfileService runProfileService) {
+    public ExplorerService(RideProfileService rideProfileService, RunProfileService runProfileService,
+                           RunProfileBackfill runProfileBackfill) {
         this.rideProfileService = rideProfileService;
         this.runProfileService = runProfileService;
+        this.runProfileBackfill = runProfileBackfill;
     }
 
     public ExplorerResponse sessions(String userId, LocalDate from, LocalDate to) {
         AnalyticsRange.validate(from, to);
         AnalyticsInputs inputs = rideProfileService.load(userId, from, to);
-        // Missing run profiles are computed in parallel up front rather than one by one per row.
-        Map<CompletedSession, RunProfile> runProfiles = runProfileService.profilesOf(inputs.sessions());
+        // Stored run profiles only: missing ones are computed in the background and reported as
+        // pending with the rides, so the page polls until they appear (no FIT parsing in the request).
+        Map<CompletedSession, RunProfile> runProfiles = runProfileService.storedProfilesOf(inputs.sessions());
+        List<String> pendingRuns = RunProfileBackfill.missing(inputs.sessions());
+        if (!pendingRuns.isEmpty()) runProfileBackfill.computeMissing(pendingRuns);
         List<ExplorerSession> rows = inputs.sessions().stream()
                 .map(s -> toRow(s, runProfiles.get(s)))
                 .toList();
         List<String> keys = Arrays.stream(ExplorerMetric.values()).map(ExplorerMetric::key).toList();
-        return new ExplorerResponse(from, to, keys, rows, inputs.pendingRides());
+        return new ExplorerResponse(from, to, keys, rows, inputs.pendingRides() + pendingRuns.size());
     }
 
     private ExplorerSession toRow(CompletedSession s, RunProfile run) {

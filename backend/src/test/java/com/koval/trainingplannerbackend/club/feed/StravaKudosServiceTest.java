@@ -25,7 +25,7 @@ class StravaKudosServiceTest {
     private final StravaApiClient strava = mock(StravaApiClient.class);
     private final ClubAuthorizationService auth = mock(ClubAuthorizationService.class);
     private final StravaKudosService service = new StravaKudosService(eventRepository, userService, strava,
-            mock(ClubFeedSseBroadcaster.class), auth);
+            mock(ClubFeedSseBroadcaster.class), auth, mock(ClubFeedEventStore.class));
 
     @Test
     void nonMember_isForbidden() {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import en from '../../../../../../../public/i18n/en.json';
-import fr from '../../../../../../../public/i18n/fr.json';
+import en from '../../../../../../../public/i18n/game/en.json';
+import fr from '../../../../../../../public/i18n/game/fr.json';
 import { QUOTE_POOL_SIZES, QuoteBag, QuoteMemory, QuotePool, quoteKeys } from './grandma-quotes';
 
 const locale = (lang: string): Record<string, string> =>

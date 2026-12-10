@@ -120,13 +120,20 @@
         <p class="d-place">{{ session.location }}</p>
       }
       @if (hasRoute) {
-        <div class="d-map">
-          <app-route-map [routeCoordinates]="routeCoordinates" />
-        </div>
+        @let route = route$ | async;
+        @if (route) {
+          <div class="d-map">
+            <app-route-map [routeCoordinates]="route.coordinates" />
+          </div>
+        }
         <div class="d-route-meta">
           <ul class="ui-meta">
-            <li>{{ distanceKm }} km</li>
-            <li>{{ 'CLUB_SESSIONS.ELEVATION_GAIN' | translate: { value: elevationGain } }}</li>
+            @if (route) {
+              <li>{{ route.distanceKm }} km</li>
+              <li>
+                {{ 'CLUB_SESSIONS.ELEVATION_GAIN' | translate: { value: route.elevationGain } }}
+              </li>
+            }
             @if (session.gpxFileName) {
               <li class="d-file">{{ session.gpxFileName }}</li>
             }

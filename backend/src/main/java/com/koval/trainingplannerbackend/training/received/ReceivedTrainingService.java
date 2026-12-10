@@ -216,15 +216,12 @@ public class ReceivedTrainingService {
 
     private void appendVirtualSessionEntries(Map<String, ReceivedTrainingResponse> byTrainingId,
                                              String athleteId) {
-        List<ClubTrainingSession> linked = sessionRepository.findLinkedSessionsForParticipant(athleteId);
-        if (linked.isEmpty()) return;
-
         // Only sessions of clubs the athlete still belongs to: a former member stays listed as a
         // participant of upcoming sessions but must not keep receiving their workouts.
         Set<String> activeClubIds = activeClubIds(athleteId);
-        List<ClubTrainingSession> sessions = linked.stream()
-                .filter(s -> activeClubIds.contains(s.getClubId()))
-                .toList();
+        if (activeClubIds.isEmpty()) return;
+        List<ClubTrainingSession> sessions =
+                sessionRepository.findLinkedSessionsForParticipant(athleteId, activeClubIds);
         if (sessions.isEmpty()) return;
 
         Set<String> userGroupIds = clubGroupRepository

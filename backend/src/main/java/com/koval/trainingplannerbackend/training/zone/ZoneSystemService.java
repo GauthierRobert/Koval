@@ -1,5 +1,7 @@
 package com.koval.trainingplannerbackend.training.zone;
 
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import com.koval.trainingplannerbackend.club.membership.ClubMemberRole;
 import com.koval.trainingplannerbackend.club.membership.ClubMemberStatus;
 import com.koval.trainingplannerbackend.club.membership.ClubMembership;
@@ -19,13 +21,13 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Manages training zone systems: CRUD, default selection, and access control across coach, athlete, and club relationships.
@@ -33,20 +35,16 @@ import java.util.concurrent.ConcurrentHashMap;
 @Service
 public class ZoneSystemService {
 
-    private static final long CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
-
     private final ZoneSystemRepository zoneSystemRepository;
     private final GroupService groupService;
     private final ClubMembershipRepository clubMembershipRepository;
     private final MongoTemplate mongoTemplate;
 
-    private record CacheEntry(List<ZoneSystem> value, long timestamp) {
-        boolean isExpired() {
-            return System.currentTimeMillis() - timestamp > CACHE_TTL_MS;
-        }
-    }
-
-    private final Map<String, CacheEntry> defaultZoneCache = new ConcurrentHashMap<>();
+    /** Default zone systems per coach; bounded so it cannot grow with every user ever seen. */
+    private final Cache<String, List<ZoneSystem>> defaultZoneCache = Caffeine.newBuilder()
+            .maximumSize(10_000)
+            .expireAfterWrite(Duration.ofMinutes(5))
+            .build();
 
     public ZoneSystemService(ZoneSystemRepository zoneSystemRepository, GroupService groupService,
                              ClubMembershipRepository clubMembershipRepository, MongoTemplate mongoTemplate) {
@@ -75,7 +73,7 @@ public class ZoneSystemService {
         if (isDefault) {
             unsetPreviousDefault(saved.getCoachId(), saved, saved.getId());
         }
-        defaultZoneCache.remove(zoneSystem.getCoachId());
+        defaultZoneCache.invalidate(zoneSystem.getCoachId());
         return saved;
     }
 
@@ -99,7 +97,7 @@ public class ZoneSystemService {
         if (Boolean.TRUE.equals(saved.getDefaultForSport())) {
             unsetPreviousDefault(saved.getCoachId(), saved, saved.getId());
         }
-        defaultZoneCache.remove(existing.getCoachId());
+        defaultZoneCache.invalidate(existing.getCoachId());
         return saved;
     }
 
@@ -114,7 +112,7 @@ public class ZoneSystemService {
     public void deleteZoneSystem(String id, String coachId) {
         getOwnedZoneSystem(id, coachId);
         zoneSystemRepository.deleteById(id);
-        defaultZoneCache.remove(coachId);
+        defaultZoneCache.invalidate(coachId);
         // Athletes' custom reference values are keyed by zone system id: drop the orphans.
         String field = "customZoneReferenceValues." + id;
         mongoTemplate.updateMulti(Query.query(Criteria.where(field).exists(true)),
@@ -272,7 +270,7 @@ public class ZoneSystemService {
         target.setDefaultForSport(isDefault);
         target.setUpdatedAt(LocalDateTime.now());
         ZoneSystem saved = zoneSystemRepository.save(target);
-        defaultZoneCache.remove(coachId);
+        defaultZoneCache.invalidate(coachId);
         return saved;
     }
 
@@ -305,13 +303,7 @@ public class ZoneSystemService {
      * @return the list of default zone systems across all sport types
      */
     public List<ZoneSystem> getDefaultZoneSystems(String coachId) {
-        CacheEntry entry = defaultZoneCache.get(coachId);
-        if (entry != null && !entry.isExpired()) {
-            return entry.value();
-        }
-        List<ZoneSystem> result = zoneSystemRepository.findByCoachIdAndDefaultForSportTrue(coachId);
-        defaultZoneCache.put(coachId, new CacheEntry(result, System.currentTimeMillis()));
-        return result;
+        return defaultZoneCache.get(coachId, zoneSystemRepository::findByCoachIdAndDefaultForSportTrue);
     }
 
     /**

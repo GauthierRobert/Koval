@@ -40,19 +40,19 @@ export class ClaudeSectionComponent {
 
   readonly shots = [
     {
-      src: 'assets/showcase/claude.ia.1.png',
+      src: 'assets/showcase/claude.ia.1.webp',
       title: 'SHOWCASE.SHOT_HISTORY_TITLE',
       copy: 'SHOWCASE.SHOT_HISTORY_COPY',
       tools: 'searchRecentSessions · loadPlaybook',
     },
     {
-      src: 'assets/showcase/claude.ia.2.png',
+      src: 'assets/showcase/claude.ia.2.webp',
       title: 'SHOWCASE.SHOT_ADAPT_TITLE',
       copy: 'SHOWCASE.SHOT_ADAPT_COPY',
       tools: 'getAthleteSchedule · rescheduleWorkout',
     },
     {
-      src: 'assets/showcase/claude.ia.3.png',
+      src: 'assets/showcase/claude.ia.3.webp',
       title: 'SHOWCASE.SHOT_CREATE_TITLE',
       copy: 'SHOWCASE.SHOT_CREATE_COPY',
       tools: 'createTraining',

@@ -5,9 +5,9 @@ info:
   description: >-
     Cross-session analytics for the caller: the metric explorer (every session with every metric)
     and the charts the athlete keeps from it, the weekly training intensity distribution, and how
-    power changes over time (critical power history, durability). Ride metrics come from a profile
-    computed in the background from each ride's FIT file; `pendingRides` says how many are still
-    being computed (poll again to get them).
+    power changes over time (critical power history, durability). Ride and run metrics come from a
+    profile computed in the background from each session's FIT file; `pendingRides` says how many
+    are still being computed (poll again to get them).
 
 servers:
   - url: http://localhost:8080
@@ -202,7 +202,9 @@ components:
         pendingRides:
           type: integer
           minimum: 0
-          description: Rides whose profile is still being computed; their ride metrics will follow
+          description: >-
+            Rides and runs whose profile is still being computed; their ride / run metrics will
+            follow (the name predates runs)
 
     ExplorerSession:
       type: object
@@ -397,6 +399,8 @@ components:
           description: Sessions skipped because no FTP / LTHR was set on their date
         pendingRides:
           type: integer
+          description: >-
+            Rides (and, for the heart-rate basis, runs) whose profile is still being computed
 
     CriticalPowerPoint:
       type: object

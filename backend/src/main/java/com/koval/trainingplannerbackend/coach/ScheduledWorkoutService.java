@@ -25,13 +25,6 @@ public class ScheduledWorkoutService {
     }
 
     /**
-     * Get all scheduled workouts for an athlete.
-     */
-    public List<ScheduledWorkout> getAthleteSchedule(String athleteId) {
-        return scheduledWorkoutRepository.findByAthleteId(athleteId);
-    }
-
-    /**
      * Low-level status write used when a recorded session is linked (works from PENDING or
      * MISSED). User-facing "mark completed" goes through {@link ScheduleService#markCompleted},
      * which also creates the synthetic session when none is linked.

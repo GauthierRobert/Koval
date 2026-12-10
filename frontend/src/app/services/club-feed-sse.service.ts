@@ -1,6 +1,7 @@
 import { inject, Injectable, NgZone } from '@angular/core';
 import { Subject } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { sseRetryDelay } from '../utils/sse-reconnect.util';
 import {
   ClubFeedEventResponse,
   CommentDeletedPayload,
@@ -22,6 +23,7 @@ export class ClubFeedSseService {
   private abortController: AbortController | null = null;
   private reconnectTimeout: ReturnType<typeof setTimeout> | null = null;
   private currentClubId: string | null = null;
+  private failedAttempts = 0;
 
   private completionUpdateSubject = new Subject<CompletionUpdatePayload>();
   onCompletionUpdate$ = this.completionUpdateSubject.asObservable();
@@ -57,13 +59,13 @@ export class ClubFeedSseService {
     this.disconnect();
     this.currentClubId = clubId;
 
-    const token = localStorage.getItem('token');
-    if (!token) return;
+    if (!localStorage.getItem('token')) return;
 
+    this.failedAttempts = 0;
     this.abortController = new AbortController();
 
     this.ngZone.runOutsideAngular(() => {
-      this.startStream(clubId, token);
+      this.startStream(clubId);
     });
   }
 
@@ -77,7 +79,10 @@ export class ClubFeedSseService {
     }
   }
 
-  private async startStream(clubId: string, token: string): Promise<void> {
+  private async startStream(clubId: string): Promise<void> {
+    // Read on every attempt: the token may have been renewed since the stream first opened.
+    const token = localStorage.getItem('token');
+    if (!token) return;
     try {
       const response = await fetch(`${environment.apiUrl}/api/clubs/${clubId}/feed/stream`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -85,6 +90,7 @@ export class ClubFeedSseService {
       });
 
       if (!response.ok || !response.body) return;
+      this.failedAttempts = 0;
 
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
@@ -109,7 +115,8 @@ export class ClubFeedSseService {
 
     // Auto-reconnect if still connected to this club
     if (this.currentClubId === clubId) {
-      this.reconnectTimeout = setTimeout(() => this.startStream(clubId, token), 3000);
+      const delay = sseRetryDelay(this.failedAttempts++);
+      this.reconnectTimeout = setTimeout(() => this.startStream(clubId), delay);
     }
   }
 

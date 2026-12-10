@@ -9,6 +9,7 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -30,13 +31,16 @@ public class ClubAutoKudosService {
     private final ClubFeedEventRepository feedEventRepository;
     private final UserService userService;
     private final StravaApiClient stravaApiClient;
+    private final ClubFeedEventStore eventStore;
 
     public ClubAutoKudosService(ClubFeedEventRepository feedEventRepository,
                                 UserService userService,
-                                StravaApiClient stravaApiClient) {
+                                StravaApiClient stravaApiClient,
+                                ClubFeedEventStore eventStore) {
         this.feedEventRepository = feedEventRepository;
         this.userService = userService;
         this.stravaApiClient = stravaApiClient;
+        this.eventStore = eventStore;
     }
 
     /**
@@ -56,6 +60,7 @@ public class ClubAutoKudosService {
         }
 
         Map<String, User> giversById = loadGivers(event, newCompletion);
+        List<ClubFeedEvent.KudosResult> recorded = new ArrayList<>();
         for (String kudosGiverId : event.getKudosGivenBy()) {
             if (kudosGiverId.equals(newCompletion.userId())) continue;
             try {
@@ -64,18 +69,18 @@ public class ClubAutoKudosService {
                         : userService.findById(kudosGiverId).orElse(null);
                 if (giver == null || giver.getStravaRefreshToken() == null) continue;
                 stravaApiClient.giveKudos(giver, newCompletion.stravaActivityId());
-                event.getKudosResults().add(new ClubFeedEvent.KudosResult(
+                recorded.add(new ClubFeedEvent.KudosResult(
                         newCompletion.userId(), newCompletion.stravaActivityId(),
                         kudosGiverId, true, null, LocalDateTime.now()));
             } catch (Exception e) {
                 log.warn("Auto-kudos failed from {} to activity {}: {}",
                         kudosGiverId, newCompletion.stravaActivityId(), e.getMessage());
-                event.getKudosResults().add(new ClubFeedEvent.KudosResult(
+                recorded.add(new ClubFeedEvent.KudosResult(
                         newCompletion.userId(), newCompletion.stravaActivityId(),
                         kudosGiverId, false, e.getMessage(), LocalDateTime.now()));
             }
         }
-        feedEventRepository.save(event);
+        eventStore.recordKudos(event.getId(), recorded, null);
     }
 
     /**

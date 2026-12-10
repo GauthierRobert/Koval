@@ -718,6 +718,8 @@ const clubSessionsFor = (clubId) => [
     scheduledAt: dayOffset(-3),
     participantIds: [state.user.id],
     createdAt: dayOffset(-10),
+    // Lists carry no route points: the card fetches them from /route.
+    gpxFileName: 'saturday-loop.gpx',
   },
   {
     id: 'cs-2',
@@ -796,6 +798,17 @@ const clubSessionsFor = (clubId) => [
     createdAt: dayOffset(-2),
   },
 ];
+/** A short loop south of Brussels for the session that has a GPX; none for the others. */
+const sessionRoute = (sessionId) =>
+  sessionId !== 'cs-1'
+    ? []
+    : Array.from({ length: 40 }, (_, i) => ({
+        lat: 50.8 + 0.02 * Math.sin((i / 39) * 2 * Math.PI),
+        lon: 4.38 + 0.03 * (1 - Math.cos((i / 39) * 2 * Math.PI)),
+        elevation: 80 + 25 * Math.sin((i / 39) * 4 * Math.PI),
+        distance: i * 650,
+      }));
+route('GET', '/api/clubs/:id/sessions/:sessionId/route', (req) => sessionRoute(req.params.sessionId));
 route('GET', '/api/clubs/:id/sessions', (req) =>
   state.clubs.some((c) => c.id === req.params.id) ? clubSessionsFor(req.params.id) : [],
 );

@@ -73,6 +73,8 @@ export class NotificationService {
   }
 
   async requestPermissionAndRegisterToken(): Promise<void> {
+    // Don't download Firebase for a browser that can't or won't show notifications.
+    if (typeof Notification === 'undefined' || Notification.permission === 'denied') return;
     const messaging = await this.init();
     if (!messaging) return;
 

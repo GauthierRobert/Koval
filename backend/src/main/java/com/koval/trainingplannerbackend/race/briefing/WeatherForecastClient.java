@@ -1,6 +1,8 @@
 package com.koval.trainingplannerbackend.race.briefing;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import com.koval.trainingplannerbackend.race.briefing.RaceBriefingResponse.HourlyForecast;
 import com.koval.trainingplannerbackend.race.briefing.RaceBriefingResponse.WeatherForecast;
 import org.slf4j.Logger;
@@ -32,6 +34,15 @@ public class WeatherForecastClient {
     private static final String ENDPOINT = "https://api.open-meteo.com/v1/forecast";
     private static final String SOURCE = "open-meteo.com";
     private static final int FORECAST_HORIZON_DAYS = 16;
+
+    /**
+     * Forecasts by (rounded position, race day). Briefings and pacing defaults ask for the same race
+     * again and again; Open-Meteo updates its models hourly. Failures are not cached.
+     */
+    private final Cache<String, WeatherForecast> forecasts = Caffeine.newBuilder()
+            .maximumSize(1_000)
+            .expireAfterWrite(Duration.ofMinutes(30))
+            .build();
 
     private final RestTemplate restTemplate;
 
@@ -69,6 +80,11 @@ public class WeatherForecastClient {
             return Optional.empty();
         }
 
+        // ~1 km: the model grid is coarser, so nearby starts share one forecast.
+        String key = Math.round(lat * 100) + "," + Math.round(lon * 100) + "," + raceDay;
+        WeatherForecast cached = forecasts.getIfPresent(key);
+        if (cached != null) return Optional.of(cached);
+
         String url = UriComponentsBuilder.fromUriString(ENDPOINT)
                 .queryParam("latitude", lat)
                 .queryParam("longitude", lon)
@@ -81,9 +97,11 @@ public class WeatherForecastClient {
         try {
             OpenMeteoResponse response = restTemplate.getForObject(url, OpenMeteoResponse.class);
             if (response == null || response.hourly == null) return Optional.empty();
-            return Optional.of(new WeatherForecast(
+            WeatherForecast forecast = new WeatherForecast(
                     lat, lon, response.timezone, SOURCE,
-                    toHourly(response.hourly), null));
+                    toHourly(response.hourly), null);
+            forecasts.put(key, forecast);
+            return Optional.of(forecast);
         } catch (RestClientException e) {
             log.warn("Open-Meteo request failed for ({}, {}) on {}: {}",
                     lat, lon, raceDay, e.getMessage());

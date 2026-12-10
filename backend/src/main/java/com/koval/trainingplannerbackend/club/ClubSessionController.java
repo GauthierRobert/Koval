@@ -11,6 +11,7 @@ import com.koval.trainingplannerbackend.club.session.SessionCategory;
 import com.koval.trainingplannerbackend.club.session.SessionGpxService;
 import com.koval.trainingplannerbackend.club.session.SessionParticipationService;
 import com.koval.trainingplannerbackend.club.session.SessionTrainingLinkService;
+import com.koval.trainingplannerbackend.pacing.dto.RouteCoordinate;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -147,6 +148,14 @@ public class ClubSessionController {
             @PathVariable String id, @PathVariable String sessionId) {
         String userId = SecurityUtils.getCurrentUserId();
         return ResponseEntity.ok(sessionGpxService.deleteGpx(userId, id, sessionId));
+    }
+
+    /** The session's route points; session lists leave them out. */
+    @GetMapping("/{id}/sessions/{sessionId}/route")
+    public ResponseEntity<List<RouteCoordinate>> getSessionRoute(
+            @PathVariable String id, @PathVariable String sessionId) {
+        String userId = SecurityUtils.getCurrentUserId();
+        return ResponseEntity.ok(sessionGpxService.getRoute(userId, id, sessionId));
     }
 
     @GetMapping("/{id}/sessions/{sessionId}/gpx")

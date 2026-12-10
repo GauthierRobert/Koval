@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable, of } from 'rxjs';
 import { catchError, tap } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
+import { RouteCoordinate } from './pacing.service';
 import {
   ClubTrainingSession,
   CreateRecurringSessionData,
@@ -180,6 +181,11 @@ export class ClubSessionService {
     return this.http.delete<ClubTrainingSession>(
       `${this.apiUrl}/${clubId}/sessions/${sessionId}/gpx`,
     );
+  }
+
+  /** Route points of the session's GPX (lists leave them out); empty without a GPX. */
+  getSessionRoute(clubId: string, sessionId: string): Observable<RouteCoordinate[]> {
+    return this.http.get<RouteCoordinate[]>(`${this.apiUrl}/${clubId}/sessions/${sessionId}/route`);
   }
 
   downloadSessionGpx(clubId: string, sessionId: string): Observable<Blob> {

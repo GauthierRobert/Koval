@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
+import java.time.Period;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -45,6 +46,10 @@ public class CoachScheduleController {
         this.accessService = accessService;
     }
 
+    /** Window served when a schedule request carries no {@code start}/{@code end}. */
+    private static final Period DEFAULT_PAST = Period.ofWeeks(4);
+    private static final Period DEFAULT_AHEAD = Period.ofWeeks(8);
+
     public record CompletionRequest(Integer tss, Double intensityFactor) {}
 
     @GetMapping("/schedule/{athleteId}")
@@ -53,14 +58,16 @@ public class CoachScheduleController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate start,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate end) {
         accessService.requireAthleteAccess(SecurityUtils.getCurrentUserId(), athleteId);
-        List<ScheduledWorkout> workouts = (start != null && end != null)
-                ? scheduledWorkoutService.getAthleteSchedule(athleteId, start, end)
-                : scheduledWorkoutService.getAthleteSchedule(athleteId);
         if (start != null && end != null) {
+            List<ScheduledWorkout> workouts = scheduledWorkoutService.getAthleteSchedule(athleteId, start, end);
             return ResponseEntity.ok(enrichmentService.getUnifiedSchedule(workouts, athleteId, start, end));
-        } else {
-            return ResponseEntity.ok(enrichmentService.enrichList(workouts));
         }
+        // No range: a bounded window around today, not the athlete's whole history (which also
+        // loaded every referenced plan to enrich it).
+        LocalDate today = LocalDate.now();
+        List<ScheduledWorkout> workouts = scheduledWorkoutService.getAthleteSchedule(
+                athleteId, today.minus(DEFAULT_PAST), today.plus(DEFAULT_AHEAD));
+        return ResponseEntity.ok(enrichmentService.enrichList(workouts));
     }
 
     @PostMapping("/schedule/{id}/complete")

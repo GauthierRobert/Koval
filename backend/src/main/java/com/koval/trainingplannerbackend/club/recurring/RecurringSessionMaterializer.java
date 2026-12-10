@@ -33,7 +33,7 @@ public class RecurringSessionMaterializer {
     }
 
     public ClubTrainingSession resolveOrMaterialize(String sessionId) {
-        return resolve(sessionId, null);
+        return resolve(sessionId, null, true);
     }
 
     /**
@@ -47,10 +47,21 @@ public class RecurringSessionMaterializer {
         if (clubId == null) {
             throw new ResourceNotFoundException("Session", sessionId);
         }
-        return resolve(sessionId, clubId);
+        return resolve(sessionId, clubId, true);
     }
 
-    private ClubTrainingSession resolve(String sessionId, String expectedClubId) {
+    /**
+     * Read-only {@link #resolveOrMaterializeInClub}: a virtual occurrence that was never materialized
+     * is built from its template (virtual id kept) but not saved. The result must not be saved.
+     */
+    public ClubTrainingSession resolveInClub(String sessionId, String clubId) {
+        if (clubId == null) {
+            throw new ResourceNotFoundException("Session", sessionId);
+        }
+        return resolve(sessionId, clubId, false);
+    }
+
+    private ClubTrainingSession resolve(String sessionId, String expectedClubId, boolean materialize) {
         if (!isVirtualId(sessionId)) {
             return sessionRepository.findById(sessionId)
                     .filter(s -> expectedClubId == null || expectedClubId.equals(s.getClubId()))
@@ -83,7 +94,9 @@ public class RecurringSessionMaterializer {
                 .filter(t -> expectedClubId == null || expectedClubId.equals(t.getClubId()))
                 .orElseThrow(() -> new ResourceNotFoundException("RecurringSessionTemplate", templateId));
         validateOccurrence(template, date);
-        return sessionRepository.save(buildSession(template, date, false));
+        return materialize
+                ? sessionRepository.save(buildSession(template, date, false))
+                : buildSession(template, date, true);
     }
 
     public List<ClubTrainingSession> synthesizeVirtuals(List<RecurringSessionTemplate> activeTemplates,

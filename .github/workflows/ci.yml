@@ -102,10 +102,10 @@ jobs:
         working-directory: frontend
         run: |
           node -e "
-          const en = require('./public/i18n/en.json');
-          const fr = require('./public/i18n/fr.json');
           const flat = (o, p='') => Object.entries(o).flatMap(([k,v]) => typeof v === 'object' ? flat(v, p+k+'.') : [p+k]);
-          const e = new Set(flat(en)), f = new Set(flat(fr));
+          // i18n/game/ holds the ride game's strings, loaded on demand (GameI18nService).
+          const keys = (lang) => new Set(['', 'game/'].flatMap(d => flat(require('./public/i18n/' + d + lang + '.json'))));
+          const e = keys('en'), f = keys('fr');
           const diff = [...[...e].filter(k => !f.has(k)), ...[...f].filter(k => !e.has(k))];
           if (diff.length) { console.error('i18n keys out of sync:', diff); process.exit(1); }
           console.log('i18n in sync: ' + e.size + ' keys');

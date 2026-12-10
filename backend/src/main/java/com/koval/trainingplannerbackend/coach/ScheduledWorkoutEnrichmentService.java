@@ -137,8 +137,9 @@ public class ScheduledWorkoutEnrichmentService {
         Map<String, Club> clubMap = clubRepository.findAllById(clubIds).stream()
                 .collect(Collectors.toMap(Club::getId, Function.identity()));
 
-        List<ClubTrainingSession> sessions = clubTrainingSessionRepository
-                .findByClubIdInAndScheduledAtBetween(clubIds, start.atStartOfDay(), end.plusDays(1).atStartOfDay());
+        // Only the sessions the athlete joined, filtered and projected by Mongo (routes stay there).
+        List<ClubTrainingSession> sessions = clubTrainingSessionRepository.findCalendarEntriesForParticipant(
+                clubIds, athleteId, start.atStartOfDay(), end.plusDays(1).atStartOfDay());
 
         Set<String> athleteGroupIds = clubGroupRepository
                 .findByClubIdInAndMemberIdsContaining(clubIds, athleteId).stream()
@@ -146,7 +147,6 @@ public class ScheduledWorkoutEnrichmentService {
                 .collect(Collectors.toSet());
 
         List<ClubTrainingSession> relevantSessions = sessions.stream()
-                .filter(s -> s.getParticipantIds().contains(athleteId))
                 .filter(s -> {
                     if (s.getClubGroupId() != null && !s.getClubGroupId().isBlank()) {
                         return athleteGroupIds.contains(s.getClubGroupId());

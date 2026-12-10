@@ -99,6 +99,9 @@ export interface FitParseResult {
   totalElapsedTime: number;
 }
 
+/** Parsed rides kept in memory: a long ride is ~10k records, so keep only the last few viewed. */
+const FIT_RECORDS_CACHE_SIZE = 5;
+
 @Injectable({ providedIn: 'root' })
 export class MetricsService {
   private readonly apiUrl = `${environment.apiUrl}/api`;
@@ -177,7 +180,11 @@ export class MetricsService {
 
   getCachedFitRecords(sessionId: string): Observable<FitRecord[]> {
     let entry = this.fitRecordsCache.get(sessionId);
-    if (!entry) {
+    if (entry) {
+      // Re-insert so the Map's insertion order tracks recency (least recently used first).
+      this.fitRecordsCache.delete(sessionId);
+      this.fitRecordsCache.set(sessionId, entry);
+    } else {
       entry = this.downloadStoredFit(sessionId).pipe(
         switchMap((buffer) => from(this.parseFitFile(buffer))),
         map((result) => result.records),
@@ -189,6 +196,9 @@ export class MetricsService {
         shareReplay({ bufferSize: 1, refCount: false }),
       );
       this.fitRecordsCache.set(sessionId, entry);
+      if (this.fitRecordsCache.size > FIT_RECORDS_CACHE_SIZE) {
+        this.fitRecordsCache.delete(this.fitRecordsCache.keys().next().value!);
+      }
     }
     return entry;
   }

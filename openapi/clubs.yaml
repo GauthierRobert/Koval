@@ -772,6 +772,44 @@ paths:
               schema:
                 $ref: "#/components/schemas/ClubTrainingSession"
 
+  /api/clubs/{id}/sessions/{sessionId}/route:
+    get:
+      operationId: getSessionRoute
+      summary: Get the route points of a club session's GPX
+      description: >-
+        Session lists leave the route out (`gpxFileName` tells one exists); fetch it when showing the
+        map. Empty when the session has no GPX. Works for recurring occurrences without creating them.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Route points in course order
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    lat:
+                      type: number
+                    lon:
+                      type: number
+                    elevation:
+                      type: number
+                    distance:
+                      type: number
+                      description: Metres from the start
+
   # ── Recurring Sessions ─────────────────────────────────────────────────
 
   /api/clubs/{id}/recurring-sessions:

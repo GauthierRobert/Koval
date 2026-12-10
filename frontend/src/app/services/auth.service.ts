@@ -49,7 +49,6 @@ export class AuthService {
         .subscribe({
           next: (user) => {
             this.userSubject.next(user);
-            this.notificationService.requestPermissionAndRegisterToken();
           },
           error: (err) => {
             // Only clear the session for genuine auth failures.

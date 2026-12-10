@@ -55,7 +55,7 @@ describe('AuthService', () => {
       expect(service.isAuthenticated()).toBe(false);
     });
 
-    it('loads /me with the token, publishes the user and registers push', async () => {
+    it('loads /me with the token and publishes the user', async () => {
       localStorage.setItem('token', 'jwt1');
       create();
 
@@ -66,7 +66,6 @@ describe('AuthService', () => {
       expect(await firstValueFrom(service.user$)).toEqual(COACH);
       expect(await firstValueFrom(service.isCoach$)).toBe(true);
       expect(service.isCoach()).toBe(true);
-      expect(notifications.requestPermissionAndRegisterToken).toHaveBeenCalledTimes(1);
     });
 
     it.each([401, 403])('logs out on %i', (status) => {

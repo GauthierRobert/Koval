@@ -1,4 +1,15 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  EventEmitter,
+  inject,
+  Input,
+  OnChanges,
+  Output,
+  SimpleChanges,
+} from '@angular/core';
+import { Observable, of } from 'rxjs';
+import { catchError, map, shareReplay } from 'rxjs/operators';
 import { CommonModule } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import {
@@ -9,7 +20,8 @@ import {
   getEffectiveLinkedTrainings,
 } from '../../../../services/club.service';
 import { RouteMapComponent } from '../../../pages/pacing/route-map/route-map.component';
-import { RouteCoordinate } from '../../../../services/pacing.service';
+import { ClubSessionService } from '../../../../services/club-session.service';
+import { SessionRouteView, sessionRouteView } from './session-route.util';
 
 import { IconComponent } from '../../icon/icon.component';
 
@@ -22,7 +34,9 @@ import { IconComponent } from '../../icon/icon.component';
   styleUrl: './session-card-details.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class SessionCardDetailsComponent {
+export class SessionCardDetailsComponent implements OnChanges {
+  private readonly sessionService = inject(ClubSessionService);
+
   @Input({ required: true }) session!: ClubTrainingSession;
   @Input() members: ClubMember[] = [];
   @Input() clubGroups: ClubGroup[] = [];
@@ -42,8 +56,37 @@ export class SessionCardDetailsComponent {
     return getEffectiveLinkedTrainings(this.session);
   }
 
+  /** Session lists leave route points out: they are fetched when the card opens. */
+  route$: Observable<SessionRouteView | null> = of(null);
+
   get hasRoute(): boolean {
-    return !!this.session.routeCoordinates?.length;
+    return !!this.session.gpxFileName || !!this.session.routeCoordinates?.length;
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    const previous = changes['session']?.previousValue as ClubTrainingSession | undefined;
+    if (!changes['session'] || this.sameRoute(previous)) return;
+    const inline = this.session.routeCoordinates;
+    this.route$ = inline?.length
+      ? of(sessionRouteView(inline))
+      : this.session.gpxFileName
+        ? this.sessionService.getSessionRoute(this.session.clubId, this.session.id).pipe(
+            map(sessionRouteView),
+            // The error interceptor already reports the failure; the card just shows no map.
+            catchError(() => of(null)),
+            shareReplay({ bufferSize: 1, refCount: true }),
+          )
+        : of(null);
+  }
+
+  /** A refreshed session object for the same route keeps the route already loaded. */
+  private sameRoute(previous: ClubTrainingSession | undefined): boolean {
+    return (
+      !!previous &&
+      previous.id === this.session.id &&
+      previous.gpxFileName === this.session.gpxFileName &&
+      previous.routeCoordinates === this.session.routeCoordinates
+    );
   }
 
   get hasMeetingPoint(): boolean {
@@ -78,27 +121,6 @@ export class SessionCardDetailsComponent {
 
   get waiting(): string[] {
     return (this.session.waitingList ?? []).map((e) => this.nameOf(e.userId));
-  }
-
-  get routeCoordinates(): RouteCoordinate[] {
-    return (this.session.routeCoordinates ?? []) as RouteCoordinate[];
-  }
-
-  get distanceKm(): string {
-    const coords = this.session.routeCoordinates;
-    if (!coords?.length) return '0';
-    return (coords[coords.length - 1].distance / 1000).toFixed(1);
-  }
-
-  get elevationGain(): number {
-    const coords = this.session.routeCoordinates;
-    if (!coords || coords.length < 2) return 0;
-    let gain = 0;
-    for (let i = 1; i < coords.length; i++) {
-      const diff = coords[i].elevation - coords[i - 1].elevation;
-      if (diff > 0) gain += diff;
-    }
-    return Math.round(gain);
   }
 
   private nameOf(userId: string): string {

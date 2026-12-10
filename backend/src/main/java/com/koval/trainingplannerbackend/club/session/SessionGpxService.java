@@ -2,6 +2,7 @@ package com.koval.trainingplannerbackend.club.session;
 
 import com.koval.trainingplannerbackend.club.membership.ClubAuthorizationService;
 import com.koval.trainingplannerbackend.club.recurring.RecurringSessionMaterializer;
+import com.koval.trainingplannerbackend.pacing.dto.RouteCoordinate;
 import com.koval.trainingplannerbackend.pacing.gpx.GpxParseResult;
 import com.koval.trainingplannerbackend.pacing.gpx.GpxParser;
 import org.springframework.http.HttpHeaders;
@@ -10,6 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -65,6 +67,17 @@ public class SessionGpxService {
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
                 .contentType(MediaType.APPLICATION_XML)
                 .body(session.getGpxData());
+    }
+
+    /**
+     * The session's route (empty without a GPX). Session lists leave routes out (up to a few thousand
+     * points each), so clients fetch one when they show its map. Never materializes a recurring
+     * occurrence.
+     */
+    public List<RouteCoordinate> getRoute(String userId, String clubId, String sessionId) {
+        authorizationService.requireActiveMember(userId, clubId);
+        ClubTrainingSession session = materializer.resolveInClub(sessionId, clubId);
+        return Optional.ofNullable(session.getRouteCoordinates()).orElse(List.of());
     }
 
     private void authorizeSessionModification(String userId, String clubId, ClubTrainingSession session) {

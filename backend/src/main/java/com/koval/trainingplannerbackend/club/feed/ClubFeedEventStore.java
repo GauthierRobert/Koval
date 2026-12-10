@@ -184,6 +184,38 @@ public class ClubFeedEventStore {
                 .filterArray(where("m._id").is(commentId).and("m.mentions").is(null));
     }
 
+    // --- Session completions and kudos ---
+
+    /**
+     * Appends the completion unless the user already has one. Returns the event with only
+     * {@code completions}, {@code kudosGivenBy} and {@code pinned} loaded; empty when the user was
+     * already listed (or the event is gone).
+     */
+    public Optional<ClubFeedEvent> pushCompletion(String feedEventId, ClubFeedEvent.CompletionEntry entry,
+                                                  LocalDateTime now) {
+        Query query = new Query(where("_id").is(feedEventId).and("completions.userId").ne(entry.userId()));
+        query.fields().include("clubId", "completions", "kudosGivenBy", "pinned");
+        Update update = new Update().push("completions", entry).set("updatedAt", now);
+        return Optional.ofNullable(mongoTemplate.findAndModify(query, update, RETURN_NEW, ClubFeedEvent.class));
+    }
+
+    public void setPinned(String feedEventId, boolean pinned) {
+        mongoTemplate.updateFirst(new Query(where("_id").is(feedEventId)),
+                new Update().set("pinned", pinned), ClubFeedEvent.class);
+    }
+
+    /**
+     * Appends kudos results and, when {@code giverId} is set, adds it to {@code kudosGivenBy}, without
+     * rewriting the completions, comments and reactions other requests may be changing.
+     */
+    public void recordKudos(String feedEventId, List<ClubFeedEvent.KudosResult> results, String giverId) {
+        if (results.isEmpty() && giverId == null) return;
+        Update update = new Update();
+        if (!results.isEmpty()) update.push("kudosResults").each(results.toArray());
+        if (giverId != null) update.addToSet("kudosGivenBy", giverId);
+        mongoTemplate.updateFirst(new Query(where("_id").is(feedEventId)), update, ClubFeedEvent.class);
+    }
+
     // --- Photo enrichments ---
 
     /** Appends the enrichments; false when the event no longer exists in this club. */

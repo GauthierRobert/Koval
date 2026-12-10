@@ -116,15 +116,17 @@ export class AppComponent {
     translate.use(lang);
     document.documentElement.lang = lang;
 
-    // Auto-register for push notifications when user logs in
+    // Register for push once per signed-in user (profile edits re-emit user$ with the same id).
     this.authService.user$
       .pipe(
         filter((u) => u !== null),
+        map((u) => u.id),
+        distinctUntilChanged(),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe((user) => {
+      .subscribe((userId) => {
         this.notificationService.requestPermissionAndRegisterToken();
-        this.notificationService.syncTimeZone(user.id);
+        this.notificationService.syncTimeZone(userId);
       });
   }
 }

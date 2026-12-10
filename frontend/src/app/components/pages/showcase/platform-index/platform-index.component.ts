@@ -11,13 +11,13 @@ interface PlatformModule {
 }
 
 const MODULE_IDS: { id: string; key: string; shot: string }[] = [
-  { id: 'calendar', key: 'CALENDAR', shot: 'calendar.png' },
-  { id: 'pmc', key: 'PMC', shot: 'pmc.png' },
-  { id: 'sessions', key: 'SESSIONS', shot: 'sessions.png' },
-  { id: 'library', key: 'LIBRARY', shot: 'trainings.png' },
-  { id: 'builder', key: 'BUILDER', shot: 'builder.png' },
-  { id: 'objectives', key: 'OBJECTIVES', shot: 'objectives.png' },
-  { id: 'clubs', key: 'CLUBS', shot: 'clubs.png' },
+  { id: 'calendar', key: 'CALENDAR', shot: 'calendar.webp' },
+  { id: 'pmc', key: 'PMC', shot: 'pmc.webp' },
+  { id: 'sessions', key: 'SESSIONS', shot: 'sessions.webp' },
+  { id: 'library', key: 'LIBRARY', shot: 'trainings.webp' },
+  { id: 'builder', key: 'BUILDER', shot: 'builder.webp' },
+  { id: 'objectives', key: 'OBJECTIVES', shot: 'objectives.webp' },
+  { id: 'clubs', key: 'CLUBS', shot: 'clubs.webp' },
 ];
 
 /** Landing-page product tour: an index of modules on the left, the selected screen on the right. */

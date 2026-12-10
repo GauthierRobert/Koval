@@ -23,6 +23,4 @@ public interface ClubFeedEventRepository extends MongoRepository<ClubFeedEvent, 
 
     List<ClubFeedEvent> findByTypeAndPinnedTrueAndSpotlightExpiresAtBefore(
             ClubFeedEventType type, LocalDateTime cutoff);
-
-    List<ClubFeedEvent> findByClubIdAndCreatedAtAfter(String clubId, LocalDateTime cutoff);
 }

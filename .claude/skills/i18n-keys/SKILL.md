@@ -12,6 +12,8 @@ User-facing text in the frontend goes through `@ngx-translate`. Two locale files
 - `frontend/public/i18n/en.json`
 - `frontend/public/i18n/fr.json`
 
+The ride game's strings (`GRANDMA_GAME.*`) are the exception: they live in `frontend/public/i18n/game/{en,fr}.json`, kept out of the startup files and loaded on demand by `GameI18nService`. Add game keys there, never to the main files. The same parity rule applies, and CI checks both pairs together.
+
 Hardcoded English strings in templates are a bug — they bypass French users entirely.
 
 ## Adding a string
@@ -43,11 +45,11 @@ After any change to either file, **both files must have the exact same set of ke
 
 ```bash
 node -e "
-const en = require('./frontend/public/i18n/en.json');
-const fr = require('./frontend/public/i18n/fr.json');
 const flat = (o, p='') => Object.entries(o).flatMap(([k,v]) =>
   typeof v === 'object' ? flat(v, p+k+'.') : [p+k]);
-const e = new Set(flat(en)), f = new Set(flat(fr));
+const keys = (lang) => new Set(['', 'game/'].flatMap(d =>
+  flat(require('./frontend/public/i18n/' + d + lang + '.json'))));
+const e = keys('en'), f = keys('fr');
 const onlyEn = [...e].filter(k => !f.has(k));
 const onlyFr = [...f].filter(k => !e.has(k));
 if (onlyEn.length) console.log('Only in en:', onlyEn);

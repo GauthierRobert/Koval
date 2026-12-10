@@ -36,18 +36,15 @@ public class ClubEngagementInsightsService {
 
     private final ClubAuthorizationService authorizationService;
     private final ClubMembershipRepository membershipRepository;
-    private final ClubFeedEventRepository feedEventRepository;
     private final MongoTemplate mongoTemplate;
     private final UserRepository userRepository;
 
     public ClubEngagementInsightsService(ClubAuthorizationService authorizationService,
                                          ClubMembershipRepository membershipRepository,
-                                         ClubFeedEventRepository feedEventRepository,
                                          MongoTemplate mongoTemplate,
                                          UserRepository userRepository) {
         this.authorizationService = authorizationService;
         this.membershipRepository = membershipRepository;
-        this.feedEventRepository = feedEventRepository;
         this.mongoTemplate = mongoTemplate;
         this.userRepository = userRepository;
     }
@@ -73,7 +70,11 @@ public class ClubEngagementInsightsService {
         Map<String, Integer> reactionsByUser = new HashMap<>();
         Map<String, LocalDateTime> lastActiveByUser = new HashMap<>();
 
-        List<ClubFeedEvent> recentEvents = feedEventRepository.findByClubIdAndCreatedAtAfter(clubId, cutoff);
+        // Only comments and reactions are read: a feed event also carries completions, kudos,
+        // photos and mentions, and the window spans up to 180 days of them.
+        Query eventQuery = Query.query(Criteria.where("clubId").is(clubId).and("createdAt").gt(cutoff));
+        eventQuery.fields().include("comments", "reactions");
+        List<ClubFeedEvent> recentEvents = mongoTemplate.find(eventQuery, ClubFeedEvent.class);
         for (ClubFeedEvent event : recentEvents) {
             // Comments / replies posted in window.
             if (event.getComments() != null) {

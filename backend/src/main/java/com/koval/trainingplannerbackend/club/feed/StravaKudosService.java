@@ -27,17 +27,20 @@ public class StravaKudosService {
     private final StravaApiClient stravaApiClient;
     private final ClubFeedSseBroadcaster broadcaster;
     private final ClubAuthorizationService authorizationService;
+    private final ClubFeedEventStore eventStore;
 
     public StravaKudosService(ClubFeedEventRepository feedEventRepository,
                               UserService userService,
                               StravaApiClient stravaApiClient,
                               ClubFeedSseBroadcaster broadcaster,
-                              ClubAuthorizationService authorizationService) {
+                              ClubAuthorizationService authorizationService,
+                              ClubFeedEventStore eventStore) {
         this.feedEventRepository = feedEventRepository;
         this.userService = userService;
         this.stravaApiClient = stravaApiClient;
         this.broadcaster = broadcaster;
         this.authorizationService = authorizationService;
+        this.eventStore = eventStore;
     }
 
     /**
@@ -68,6 +71,7 @@ public class StravaKudosService {
                 .toList();
 
         List<KudosResponse.KudosResultDto> results = new ArrayList<>();
+        List<ClubFeedEvent.KudosResult> recorded = new ArrayList<>();
         int successCount = 0;
         int failCount = 0;
 
@@ -86,15 +90,14 @@ public class StravaKudosService {
                 KudosCallOutcome o = f.join();
                 results.add(new KudosResponse.KudosResultDto(
                         o.completion.displayName(), o.completion.stravaActivityId(), o.success, o.errorMessage));
-                event.getKudosResults().add(new ClubFeedEvent.KudosResult(
+                recorded.add(new ClubFeedEvent.KudosResult(
                         o.completion.userId(), o.completion.stravaActivityId(),
                         requestingUserId, o.success, o.errorMessage, now));
                 if (o.success) successCount++; else failCount++;
             }
         }
 
-        event.getKudosGivenBy().add(requestingUserId);
-        feedEventRepository.save(event);
+        eventStore.recordKudos(event.getId(), recorded, requestingUserId);
 
         // Broadcast kudos update
         broadcaster.broadcast(event.getClubId(), "kudos_update",

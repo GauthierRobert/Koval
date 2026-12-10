@@ -216,6 +216,9 @@ public class ClubSessionService {
                 ? sessionRepository.findByClubIdAndCategoryAndScheduledAtBetween(clubId, category, from, to)
                 : sessionRepository.findByClubIdAndScheduledAtBetween(clubId, from, to);
         List<ClubTrainingSession> merged = mergeWithVirtuals(clubId, from, to, materialized, category);
+        // Like the stored sessions (WITHOUT_GPX), recurring occurrences leave their template's route
+        // to the route endpoint: a list must not carry thousands of points per session.
+        merged.forEach(s -> s.setRouteCoordinates(null));
         return filterByGroupVisibility(userId, clubId, membership, merged);
     }
 

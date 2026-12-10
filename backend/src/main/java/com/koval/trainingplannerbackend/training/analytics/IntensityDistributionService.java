@@ -13,6 +13,7 @@ import com.koval.trainingplannerbackend.training.cycling.RideProfileService;
 import com.koval.trainingplannerbackend.training.cycling.RideProfileService.AnalyticsInputs;
 import com.koval.trainingplannerbackend.training.history.CompletedSession;
 import com.koval.trainingplannerbackend.training.running.RunProfile;
+import com.koval.trainingplannerbackend.training.running.RunProfileBackfill;
 import com.koval.trainingplannerbackend.training.running.RunProfileService;
 import org.springframework.stereotype.Service;
 
@@ -34,13 +35,16 @@ public class IntensityDistributionService {
 
     private final RideProfileService rideProfileService;
     private final RunProfileService runProfileService;
+    private final RunProfileBackfill runProfileBackfill;
     private final UserService userService;
     private final ThresholdHistoryService thresholdHistoryService;
 
     public IntensityDistributionService(RideProfileService rideProfileService, RunProfileService runProfileService,
-                                        UserService userService, ThresholdHistoryService thresholdHistoryService) {
+                                        RunProfileBackfill runProfileBackfill, UserService userService,
+                                        ThresholdHistoryService thresholdHistoryService) {
         this.rideProfileService = rideProfileService;
         this.runProfileService = runProfileService;
+        this.runProfileBackfill = runProfileBackfill;
         this.userService = userService;
         this.thresholdHistoryService = thresholdHistoryService;
     }
@@ -57,12 +61,14 @@ public class IntensityDistributionService {
         Map<LocalDate, Integer> counts = new TreeMap<>();
         int withoutData = 0;
         int withoutThreshold = 0;
-        // The run profiles histogram() reads (heart rate only, non-cycling sessions), computed in
-        // parallel up front rather than one by one in the loop.
-        Map<CompletedSession, RunProfile> runProfiles = b == IntensityBasis.HEART_RATE
-                ? runProfileService.profilesOf(inputs.sessions().stream()
-                        .filter(s -> !RideProfileService.isCycling(s)).toList())
-                : Map.of();
+        // The run profiles histogram() reads (heart rate only): stored ones only. Missing ones are
+        // computed in the background and reported as pending, like rides.
+        List<CompletedSession> nonCycling = b == IntensityBasis.HEART_RATE
+                ? inputs.sessions().stream().filter(s -> !RideProfileService.isCycling(s)).toList()
+                : List.of();
+        Map<CompletedSession, RunProfile> runProfiles = runProfileService.storedProfilesOf(nonCycling);
+        List<String> pendingRuns = RunProfileBackfill.missing(nonCycling);
+        if (!pendingRuns.isEmpty()) runProfileBackfill.computeMissing(pendingRuns);
         for (CompletedSession s : inputs.sessions()) {
             Map<Integer, Integer> histogram = histogram(s, b, runProfiles);
             if (histogram == null || histogram.isEmpty()) {
@@ -99,7 +105,7 @@ public class IntensityDistributionService {
         return new IntensityDistributionResponse(from, to, b, (int) Math.round(lower * 100),
                 (int) Math.round(IntensityDistributionCalculator.UPPER * 100),
                 IntensityDistributionCalculator.zones(null, total, sessions), weeks, withoutData,
-                withoutThreshold, inputs.pendingRides());
+                withoutThreshold, inputs.pendingRides() + pendingRuns.size());
     }
 
     private Map<Integer, Integer> histogram(CompletedSession s, IntensityBasis basis,

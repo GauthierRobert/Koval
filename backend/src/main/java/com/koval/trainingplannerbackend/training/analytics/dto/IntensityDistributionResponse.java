@@ -14,7 +14,7 @@ import java.util.List;
  * @param weeks                     one entry per week with data, oldest first
  * @param sessionsWithoutData       sessions in the range with no usable stream for this basis
  * @param sessionsWithoutThreshold  sessions skipped because the athlete had no FTP / LTHR then
- * @param pendingRides              rides whose profile is still being computed
+ * @param pendingRides              rides (and runs, heart-rate basis) whose profile is still being computed
  */
 public record IntensityDistributionResponse(LocalDate from, LocalDate to, IntensityBasis basis,
                                             int lowerBoundPct, int upperBoundPct, IntensityZones total,

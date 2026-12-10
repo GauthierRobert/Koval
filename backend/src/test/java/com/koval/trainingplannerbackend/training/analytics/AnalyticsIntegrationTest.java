@@ -104,6 +104,58 @@ class AnalyticsIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
+    void explorer_profilesRunsInTheBackgroundInsteadOfDuringTheRequest() throws Exception {
+        storeRun("run-1", TODAY.minusDays(1), 2400, 3.2, 150);
+
+        JsonNode first = explorer();
+        assertEquals(1, first.get("pendingRides").asInt());
+        assertEquals(null, first.get("sessions").get(0).get("metrics").get("runEfficiency"));
+
+        for (int i = 0; i < 50 && sessionRepository.findById("run-1").orElseThrow().getRunProfile() == null; i++) {
+            Thread.sleep(100);
+        }
+        assertNotNull(sessionRepository.findById("run-1").orElseThrow().getRunProfile(), "run profile stored");
+        JsonNode second = explorer();
+        assertEquals(0, second.get("pendingRides").asInt());
+        assertNotNull(second.get("sessions").get(0).get("metrics").get("runEfficiency"));
+    }
+
+    /** A steady run at {@code speed} m/s and {@code bpm}, recorded once per second. */
+    private void storeRun(String id, LocalDate day, int seconds, double speed, int bpm) {
+        List<Integer> time = new ArrayList<>();
+        List<Double> distance = new ArrayList<>();
+        List<Double> velocity = new ArrayList<>();
+        List<Integer> hr = new ArrayList<>();
+        List<Double> altitude = new ArrayList<>();
+        for (int i = 0; i < seconds; i++) {
+            time.add(i);
+            distance.add(speed * (i + 1));
+            velocity.add(speed);
+            hr.add(bpm);
+            altitude.add(50.0);
+        }
+        Map<String, List<? extends Number>> streams = new HashMap<>();
+        streams.put("time", time);
+        streams.put("distance", distance);
+        streams.put("velocity_smooth", velocity);
+        streams.put("heartrate", hr);
+        streams.put("altitude", altitude);
+
+        CompletedSession s = new CompletedSession();
+        s.setId(id);
+        s.setUserId(ATHLETE);
+        s.setTitle(id);
+        s.setSportType("RUNNING");
+        s.setCompletedAt(day.atTime(7, 0));
+        s.setTotalDurationSeconds(seconds);
+        s.setTotalDistance(speed * seconds);
+        sessionRepository.save(s);
+        fitFileStore.store(s, new FitFileBuilder().buildFromStreams(streams, "RUNNING", day.atTime(7, 0),
+                seconds, seconds, 0, bpm, 170, speed));
+        sessionRepository.save(s);
+    }
+
+    @Test
     void explorer_profilesRidesInTheBackgroundThenServesTheirMetrics() throws Exception {
         storeRide("ride-1", TODAY.minusDays(2), 2400, 200, 140);
 

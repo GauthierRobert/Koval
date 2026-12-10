@@ -100,6 +100,9 @@ export class ClubFeedTabComponent implements OnInit, OnDestroy, OnChanges {
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['club'] && this.club) {
       this.isCoachOrAdmin = canManageClub(this.club.currentMemberRole);
+      // A refreshed club object for the same club keeps the stream and the loaded feed.
+      const previous = changes['club'].previousValue as { id?: string } | undefined;
+      if (previous?.id === this.club.id) return;
 
       this.clubFeedService.loadFeedEvents(this.club.id);
       this.clubFeedService.loadRaceGoals(this.club.id);

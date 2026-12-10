@@ -25,6 +25,7 @@ import { freeRideTraining, isFreeRide } from '../../../services/free-ride';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { EndRideDialogComponent } from './end-ride-dialog/end-ride-dialog.component';
 import { GrandmaGameComponent } from './grandma-game/grandma-game.component';
+import { GameI18nService } from './grandma-game/game-i18n.service';
 import { loadPreferences, savePreferences } from './grandma-game/game-preferences';
 import { MapId } from './grandma-game/maps/map-types';
 import { prefetchGrandmaScene } from './grandma-game/scene/scene-prefetch';
@@ -70,15 +71,17 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
   private readonly pip = inject(PipService);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly gameI18n = inject(GameI18nService);
 
   /** Once shown, the game stays mounted for the rest of the ride (see class comment). */
   gameMounted = false;
   readonly state$ = this.execution.state$.pipe(
-    tap(
-      (s) =>
-        (this.gameMounted =
-          s.isActive && this.canPlay(s) && (this.gameMounted || this.view === 'game')),
-    ),
+    tap((s) => {
+      const playable = s.isActive && this.canPlay(s);
+      // Fetch the game's strings as soon as a ride could show it, before the view switches.
+      if (playable) this.gameI18n.load();
+      this.gameMounted = playable && (this.gameMounted || this.view === 'game');
+    }),
   );
   readonly metrics$ = this.bluetooth.metrics$;
   readonly ergState$ = this.bluetooth.ergState$;

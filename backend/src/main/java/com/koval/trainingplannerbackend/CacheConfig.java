@@ -2,6 +2,7 @@ package com.koval.trainingplannerbackend;
 
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.github.benmanes.caffeine.cache.Weigher;
+import com.koval.trainingplannerbackend.pacing.gpx.GpxParseResult;
 import com.koval.trainingplannerbackend.race.Race;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.cache.CacheManager;
@@ -77,11 +78,9 @@ public class CacheConfig {
                 // approximate bytes (one RouteCoordinate ≈ 56 bytes).
                 buildWeighed("raceRoutes", 16L * 1024 * 1024, CacheConfig::routeWeight, Duration.ofHours(2)),
                 // Parsed GPX course (segments + route) per (raceId, discipline), for pacing and the
-                // race briefing. Few entries: a long course is several MB of segments.
-                new CaffeineCache("raceGpxParsed", Caffeine.newBuilder()
-                        .maximumSize(20)
-                        .expireAfterWrite(Duration.ofHours(2))
-                        .build()),
+                // race briefing. A long course is several MB of segments: bounded by approximate bytes
+                // so a few ultra courses cannot fill the heap.
+                buildWeighed("raceGpxParsed", 16L * 1024 * 1024, CacheConfig::parsedGpxWeight, Duration.ofHours(2)),
                 // Power curves derived from FIT samples — heavy compute, per-session immutable post-ingest.
                 build("sessionPowerCurves", 10_000, Duration.ofHours(6)),
                 // User → club list. Cheap to recompute on miss; short TTL avoids stale roles.
@@ -137,6 +136,22 @@ public class CacheConfig {
     static int routeWeight(Object key, Object value) {
         long weight = value instanceof List<?> list ? 56L * list.size() : 56L;
         return (int) Math.min(Integer.MAX_VALUE, Math.max(1, weight));
+    }
+
+    /**
+     * About 150 bytes per course segment (record with seven doubles and two GeoPoints) plus
+     * {@link #routeWeight} per route coordinate.
+     */
+    static int parsedGpxWeight(Object key, Object value) {
+        long weight = 1024;
+        if (value instanceof GpxParseResult parsed) {
+            weight += 150L * size(parsed.segments()) + 56L * size(parsed.routeCoordinates());
+        }
+        return (int) Math.min(Integer.MAX_VALUE, weight);
+    }
+
+    private static int size(List<?> list) {
+        return list == null ? 0 : list.size();
     }
 
     private static int length(byte[] bytes) {

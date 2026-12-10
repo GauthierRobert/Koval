@@ -35,8 +35,12 @@ public class RunProfileService {
 
     private static final Logger log = LoggerFactory.getLogger(RunProfileService.class);
     static final String RUNNING = "RUNNING";
-    /** Profiles computed at once per call: each one downloads and parses a FIT file. */
+    /**
+     * Profiles computed at once across the whole instance: each one holds a downloaded FIT file and
+     * its parsed records in memory, so concurrent requests share these permits.
+     */
     static final int MAX_PARALLEL_COMPUTATIONS = 4;
+    private final Semaphore fitPermits = new Semaphore(MAX_PARALLEL_COMPUTATIONS);
 
     private final CompletedSessionRepository sessionRepository;
     private final FitFileStore fitFileStore;
@@ -84,6 +88,19 @@ public class RunProfileService {
     }
 
     /**
+     * Like {@link #profilesOf} but never reads a FIT file: a run gets its stored profile when it is
+     * current, null otherwise (see {@link RunProfileBackfill} to compute the missing ones).
+     */
+    public Map<CompletedSession, RunProfile> storedProfilesOf(Collection<CompletedSession> sessions) {
+        Map<CompletedSession, RunProfile> bySession = new IdentityHashMap<>();
+        for (CompletedSession s : sessions) {
+            RunProfile stored = s == null || !RUNNING.equalsIgnoreCase(s.getSportType()) ? null : s.getRunProfile();
+            bySession.put(s, stored != null && stored.isCurrent() ? stored : null);
+        }
+        return bySession;
+    }
+
+    /**
      * The run's profile, computed from its FIT file and stored when missing or outdated; null when
      * the session is not a run or has no readable FIT file.
      */
@@ -94,8 +111,8 @@ public class RunProfileService {
 
     /**
      * {@link #ensureProfile} for each session, in the same order. Profiles that must be computed
-     * from a FIT file are computed in parallel (at most {@link #MAX_PARALLEL_COMPUTATIONS} at
-     * once); a failure is rethrown for the first failing session in list order.
+     * from a FIT file are computed in parallel (at most {@link #MAX_PARALLEL_COMPUTATIONS} at once
+     * in the instance); a failure is rethrown for the first failing session in list order.
      */
     private List<RunProfile> ensureProfiles(List<CompletedSession> sessions) {
         List<Integer> toCompute = new ArrayList<>();
@@ -107,18 +124,10 @@ public class RunProfileService {
         }
         List<RunProfile> profiles = new ArrayList<>(sessions.size());
         Map<Integer, Future<RunProfile>> futures = new HashMap<>();
-        Semaphore permits = new Semaphore(MAX_PARALLEL_COMPUTATIONS);
         try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
             for (int i : toCompute) {
                 CompletedSession session = sessions.get(i);
-                futures.put(i, executor.submit(() -> {
-                    permits.acquire();
-                    try {
-                        return ensureProfile(session);
-                    } finally {
-                        permits.release();
-                    }
-                }));
+                futures.put(i, executor.submit(() -> ensureProfile(session)));
             }
             for (int i = 0; i < sessions.size(); i++) {
                 Future<RunProfile> future = futures.get(i);
@@ -142,7 +151,7 @@ public class RunProfileService {
     }
 
     /** Whether {@link #ensureProfile} would read the FIT file. */
-    private static boolean needsComputation(CompletedSession session) {
+    static boolean needsComputation(CompletedSession session) {
         RunProfile existing = session.getRunProfile();
         if (existing != null && existing.isCurrent()) return false;
         return hasFit(session);
@@ -167,11 +176,19 @@ public class RunProfileService {
 
     private RunProfile computeFromFit(CompletedSession session) {
         try {
+            fitPermits.acquire();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return null;
+        }
+        try {
             Optional<byte[]> bytes = fitFileStore.read(session);
             return bytes.map(b -> RunProfileCalculator.compute(FitRunExtractor.extract(b))).orElse(null);
         } catch (Exception e) {
             log.warn("Failed to compute run profile for session {}: {}", session.getId(), e.getMessage());
             return null;
+        } finally {
+            fitPermits.release();
         }
     }
 }

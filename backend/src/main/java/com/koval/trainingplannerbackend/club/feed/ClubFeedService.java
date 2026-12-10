@@ -38,19 +38,22 @@ public class ClubFeedService {
     private final ClubFeedSseBroadcaster broadcaster;
     private final ClubAutoKudosService autoKudosService;
     private final ClubFeedMediaResolver mediaResolver;
+    private final ClubFeedEventStore eventStore;
 
     public ClubFeedService(ClubFeedEventRepository feedEventRepository,
                            ClubTrainingSessionRepository clubSessionRepository,
                            ClubAuthorizationService authorizationService,
                            ClubFeedSseBroadcaster broadcaster,
                            ClubAutoKudosService autoKudosService,
-                           ClubFeedMediaResolver mediaResolver) {
+                           ClubFeedMediaResolver mediaResolver,
+                           ClubFeedEventStore eventStore) {
         this.feedEventRepository = feedEventRepository;
         this.clubSessionRepository = clubSessionRepository;
         this.authorizationService = authorizationService;
         this.broadcaster = broadcaster;
         this.autoKudosService = autoKudosService;
         this.mediaResolver = mediaResolver;
+        this.eventStore = eventStore;
     }
 
     /**
@@ -92,31 +95,27 @@ public class ClubFeedService {
      * auto-kudos on Strava (off-thread) for users who previously gave kudos on the event.
      */
     public void addCompletionToEvent(String clubSessionId, ClubFeedEvent.CompletionEntry entry) {
-        ClubTrainingSession clubSession = clubSessionRepository.findById(clubSessionId).orElse(null);
+        ClubTrainingSession clubSession = clubSessionRepository.findHeaderById(clubSessionId).orElse(null);
         if (clubSession == null) {
             log.warn("Club session {} not found for completion event", clubSessionId);
             return;
         }
 
-        ClubFeedEvent event = feedEventRepository
+        String eventId = feedEventRepository
                 .findByClubSessionIdAndType(clubSessionId, ClubFeedEventType.SESSION_COMPLETION)
-                .orElseGet(() -> createSessionCompletionEvent(clubSession));
+                .map(ClubFeedEvent::getId)
+                .orElseGet(() -> feedEventRepository.save(createSessionCompletionEvent(clubSession)).getId());
 
-        // Deduplicate by userId
-        boolean alreadyPresent = event.getCompletions().stream()
-                .anyMatch(c -> c.userId().equals(entry.userId()));
-        if (alreadyPresent) return;
-
-        event.getCompletions().add(entry);
-        event.setUpdatedAt(LocalDateTime.now());
+        // Atomic append (deduplicated by userId): reactions, comments and kudos written meanwhile by
+        // other requests are kept, unlike a read-modify-save of the whole event.
+        ClubFeedEvent event = eventStore.pushCompletion(eventId, entry, LocalDateTime.now()).orElse(null);
+        if (event == null) return;
 
         // Pin this event and unpin previous
         if (!Boolean.TRUE.equals(event.getPinned())) {
             unpinPrevious(clubSession.getClubId(), ClubFeedEventType.SESSION_COMPLETION);
-            event.setPinned(true);
+            eventStore.setPinned(eventId, true);
         }
-
-        feedEventRepository.save(event);
 
         if (entry.stravaActivityId() != null && !event.getKudosGivenBy().isEmpty()) {
             // Fire-and-forget: per-user Strava POSTs run on the bounded async pool so
@@ -149,9 +148,6 @@ public class ClubFeedService {
 
     private void unpinPrevious(String clubId, ClubFeedEventType type) {
         feedEventRepository.findFirstByClubIdAndTypeAndPinnedTrueOrderByCreatedAtDesc(clubId, type)
-                .ifPresent(prev -> {
-                    prev.setPinned(false);
-                    feedEventRepository.save(prev);
-                });
+                .ifPresent(prev -> eventStore.setPinned(prev.getId(), false));
     }
 }
