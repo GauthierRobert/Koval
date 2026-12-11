@@ -29,7 +29,7 @@
       "installMode": "lazy",
       "updateMode": "prefetch",
       "resources": {
-        "files": ["/assets/**", "/i18n/**/*.json"]
+        "files": ["/assets/**", "/media/**", "/i18n/**/*.json"]
       }
     }
   ],
