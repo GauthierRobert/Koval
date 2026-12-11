@@ -4087,6 +4087,7 @@
       "SUBTITLE_AUTO": "Détectés à partir des changements d'intensité. Sélectionnez-en un pour le voir sur la chronologie.",
       "COL_INTERVAL": "Intervalle",
       "COL_DURATION": "Durée",
+      "COL_DISTANCE": "Distance",
       "COL_OUTPUT": "Production",
       "TARGET": "Cible {{ target }}",
       "TYPE_WARMUP": "Échauffement",

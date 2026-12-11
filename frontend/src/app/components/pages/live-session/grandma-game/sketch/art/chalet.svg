@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-70 -90 140 100" data-height-m="6.5" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <ellipse data-role="shadow" cx="30" cy="1" rx="56" ry="9" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <!-- A wooden chalet under a wide roof, stone base. -->
+  <polygon points="-48,0 -48,-12 48,-12 48,0" fill="#b9b4a8" data-wash="true"/>
+  <polygon points="-48,-12 -48,-42 48,-42 48,-12" fill="#9a6b43" data-wash="true" data-hatch-gap="5" data-hatch-angle="0" data-hatch-weight="0.4"/>
+  <polygon points="-64,-38 0,-84 64,-38 56,-34 0,-74 -56,-34" fill="#6f5a48" data-wash="true"/>
+  <polygon points="-48,-42 0,-76 48,-42" fill="#9a6b43" data-wash="true" data-hatch-gap="5" data-hatch-angle="0" data-hatch-weight="0.4"/>
+  <polygon points="-40,-22 40,-22 40,-18 -40,-18" fill="#f6ecd6" data-wash="true" stroke-width="1.2" data-double="false"/>
+  <polygon points="-6,-12 -6,-34 6,-34 6,-12" fill="#8a5a3c" data-wash="true" stroke-width="1.4"/>
+  <polygon points="-34,-26 -34,-38 -22,-38 -22,-26" fill="#bcd6e2" data-wash="true" stroke-width="1.2"/>
+  <polygon points="-38,-25 -38,-39 -35,-39 -35,-25" fill="#d8452f" data-wash="true" stroke-width="1" data-double="false"/>
+  <polygon points="-21,-25 -21,-39 -18,-39 -18,-25" fill="#d8452f" data-wash="true" stroke-width="1" data-double="false"/>
+  <polygon points="22,-26 22,-38 34,-38 34,-26" fill="#bcd6e2" data-wash="true" stroke-width="1.2"/>
+  <polygon points="18,-25 18,-39 21,-39 21,-25" fill="#d8452f" data-wash="true" stroke-width="1" data-double="false"/>
+  <polygon points="35,-25 35,-39 38,-39 38,-25" fill="#d8452f" data-wash="true" stroke-width="1" data-double="false"/>
+  <polygon points="-5,-52 -5,-62 5,-62 5,-52" fill="#bcd6e2" data-wash="true" stroke-width="1.2" data-double="false"/>
+  <ellipse cx="-30" cy="-24" rx="2.2" ry="2" fill="#d8452f" stroke="none"/>
+  <ellipse cx="-22" cy="-24" rx="2.2" ry="2" fill="#d8452f" stroke="none"/>
+  <ellipse cx="-14" cy="-24" rx="2.2" ry="2" fill="#d8452f" stroke="none"/>
+  <ellipse cx="14" cy="-24" rx="2.2" ry="2" fill="#d8452f" stroke="none"/>
+  <ellipse cx="22" cy="-24" rx="2.2" ry="2" fill="#d8452f" stroke="none"/>
+  <ellipse cx="30" cy="-24" rx="2.2" ry="2" fill="#d8452f" stroke="none"/>
+</svg>

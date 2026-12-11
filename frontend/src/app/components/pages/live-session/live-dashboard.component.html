@@ -3,7 +3,8 @@
   @let user = user$ | async;
   @let ftp = user?.ftp || (ftp$ | async);
   @let started = hasStarted(state);
-  @let gameShown = canPlay(state) && view === 'game';
+  @let shown = shownView(state);
+  @let gameShown = shown === 'game';
   @let setup = !state.finalSummary && (!state.training || !started);
 
   <ng-template #notices>
@@ -30,6 +31,7 @@
       [heartRate]="metrics.heartRate ?? 0"
       [paused]="state.isPaused"
       [blockIndex]="state.currentBlockIndex"
+      [workoutStage]="stage(state)"
       (gradeChange)="onGrade($event)"
       (readyChange)="onGameReady($event)"
       (recapChange)="gameRecap.set($event)"
@@ -108,10 +110,10 @@
           criticalSwimSpeed: user?.criticalSwimSpeed,
         }"
         [canPlay]="canPlay(state)"
-        [pipActive]="isPipActive()"
+        [pipActive]="ridePip.active()"
         (showGame)="setView('game')"
         (openDevices)="openDevices()"
-        (togglePip)="togglePip()"
+        (togglePip)="ridePip.toggle()"
         (end)="endRide()"
       >
         <ng-container [ngTemplateOutlet]="notices" />

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-72 -112 144 118" data-height-m="0.8" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- A patch of tulips in rows. -->
+  <polyline points="-64,0 -63,-35 -64,-70" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <polygon points="-70,-68 -70,-82 -66,-77 -64,-84 -62,-77 -58,-82 -58,-68 -64,-64" fill="#d8452f" data-wash="true" stroke-width="1.2" data-double="false"/>
+  <polyline points="-64,-21 -56,-35 -55,-49" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <polyline points="-55,0 -54,-46 -55,-92" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <polygon points="-61,-90 -61,-104 -57,-99 -55,-106 -53,-99 -49,-104 -49,-90 -55,-86" fill="#f2c230" data-wash="true" stroke-width="1.2" data-double="false"/>
+  <polyline points="-55,-27.6 -47,-46 -46,-64.4" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <polyline points="-44,0 -43,-35 -44,-70" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <polygon points="-50,-68 -50,-82 -46,-77 -44,-84 -42,-77 -38,-82 -38,-68 -44,-64" fill="#f2c230" data-wash="true" stroke-width="1.2" data-double="false"/>
+  <polyline points="-44,-21 -36,-35 -35,-49" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <polyline points="-35,0 -34,-46 -35,-92" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <polygon points="-41,-90 -41,-104 -37,-99 -35,-106 -33,-99 -29,-104 -29,-90 -35,-86" fill="#e9a3ad" data-wash="true" stroke-width="1.2" data-double="false"/>
+  <polyline points="-35,-27.6 -27,-46 -26,-64.4" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <polyline points="-24,0 -23,-35 -24,-70" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <polygon points="-30,-68 -30,-82 -26,-77 -24,-84 -22,-77 -18,-82 -18,-68 -24,-64" fill="#e9a3ad" data-wash="true" stroke-width="1.2" data-double="false"/>
+  <polyline points="-24,-21 -16,-35 -15,-49" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <polyline points="-15,0 -14,-46 -15,-92" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <polygon points="-21,-90 -21,-104 -17,-99 -15,-106 -13,-99 -9,-104 -9,-90 -15,-86" fill="#d8452f" data-wash="true" stroke-width="1.2" data-double="false"/>
+  <polyline points="-15,-27.6 -7,-46 -6,-64.4" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <polyline points="-4,0 -3,-35 -4,-70" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <polygon points="-10,-68 -10,-82 -6,-77 -4,-84 -2,-77 2,-82 2,-68 -4,-64" fill="#d8452f" data-wash="true" stroke-width="1.2" data-double="false"/>
+  <polyline points="-4,-21 4,-35 5,-49" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <polyline points="5,0 6,-46 5,-92" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <polygon points="-1,-90 -1,-104 3,-99 5,-106 7,-99 11,-104 11,-90 5,-86" fill="#e8792f" data-wash="true" stroke-width="1.2" data-double="false"/>
+  <polyline points="5,-27.6 13,-46 14,-64.4" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <polyline points="16,0 17,-35 16,-70" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <polygon points="10,-68 10,-82 14,-77 16,-84 18,-77 22,-82 22,-68 16,-64" fill="#e8792f" data-wash="true" stroke-width="1.2" data-double="false"/>
+  <polyline points="16,-21 24,-35 25,-49" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <polyline points="25,0 26,-46 25,-92" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <polygon points="19,-90 19,-104 23,-99 25,-106 27,-99 31,-104 31,-90 25,-86" fill="#f2c230" data-wash="true" stroke-width="1.2" data-double="false"/>
+  <polyline points="25,-27.6 33,-46 34,-64.4" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <polyline points="36,0 37,-35 36,-70" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <polygon points="30,-68 30,-82 34,-77 36,-84 38,-77 42,-82 42,-68 36,-64" fill="#f2c230" data-wash="true" stroke-width="1.2" data-double="false"/>
+  <polyline points="36,-21 44,-35 45,-49" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <polyline points="45,0 46,-46 45,-92" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <polygon points="39,-90 39,-104 43,-99 45,-106 47,-99 51,-104 51,-90 45,-86" fill="#e9a3ad" data-wash="true" stroke-width="1.2" data-double="false"/>
+  <polyline points="45,-27.6 53,-46 54,-64.4" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <polyline points="56,0 57,-35 56,-70" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <polygon points="50,-68 50,-82 54,-77 56,-84 58,-77 62,-82 62,-68 56,-64" fill="#e9a3ad" data-wash="true" stroke-width="1.2" data-double="false"/>
+  <polyline points="56,-21 64,-35 65,-49" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <polyline points="65,0 66,-46 65,-92" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <polygon points="59,-90 59,-104 63,-99 65,-106 67,-99 71,-104 71,-90 65,-86" fill="#d8452f" data-wash="true" stroke-width="1.2" data-double="false"/>
+  <polyline points="65,-27.6 73,-46 74,-64.4" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+</svg>

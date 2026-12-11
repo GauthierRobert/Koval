@@ -4,6 +4,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { IconComponent } from '../../../../../shared/icon/icon.component';
 import { UiIconName } from '../../../../../shared/icon/ui-icon.shapes';
 import { HudSnapshot } from '../../engine/game-session';
+import type { RideStage } from '../../engine/workout-stage';
 import { ATTACK_GAP_M, CAUGHT_GAP_M } from '../../engine/grandma-attack';
 import { MAX_LEAD } from '../../engine/grandma-race';
 import { formatTimeMS } from '../../../../../shared/format/format.utils';
@@ -43,6 +44,10 @@ export class GameHudComponent {
   /** Cookies still needed for grandma's next outfit (null: she has them all). */
   @Input() cookiesToNext: number | null = null;
   @Input() ghostShown = true;
+  /** The workout block being ridden, as a stretch of road; null on a free ride. */
+  @Input() stage: RideStage | null = null;
+  /** The workout is paused (and has started): a veil says so. */
+  @Input() paused = false;
   /** Only the power panel, the attack and the toasts: the road to yourself. */
   @HostBinding('class.minimal') @Input() minimal = false;
 

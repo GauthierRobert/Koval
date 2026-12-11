@@ -1,5 +1,5 @@
 <div class="menu" role="toolbar" [attr.aria-label]="'GRANDMA_GAME.MENU_LABEL' | translate">
-  @if (show3d) {
+  @if (showScene) {
     <button
       type="button"
       class="tool"
@@ -25,7 +25,7 @@
       <svg appIcon="sliders" width="16" height="16" aria-hidden="true"></svg>
     </button>
   }
-  @if (show3d) {
+  @if (showScene) {
     <button
       type="button"
       class="tool icon-only"
@@ -56,14 +56,14 @@
   <button
     type="button"
     class="tool icon-only"
-    (click)="toggleFullscreen.emit()"
-    [attr.aria-pressed]="fullscreen"
+    (click)="toggleFullscreen()"
+    [attr.aria-pressed]="fullscreen()"
     [title]="('GRANDMA_GAME.BTN_FULLSCREEN' | translate) + ' (F)'"
     [attr.aria-label]="'GRANDMA_GAME.BTN_FULLSCREEN' | translate"
     aria-keyshortcuts="F"
   >
     <svg
-      [appIcon]="fullscreen ? 'minimize' : 'maximize'"
+      [appIcon]="fullscreen() ? 'minimize' : 'maximize'"
       width="16"
       height="16"
       aria-hidden="true"
@@ -73,7 +73,7 @@
   <ng-content />
 </div>
 
-@if (settingsOpen() && show3d) {
+@if (settingsOpen() && showScene) {
   <div
     id="grandma-game-settings"
     class="settings"

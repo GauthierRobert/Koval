@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-80 -104 176 114" data-height-m="5.2" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <ellipse data-role="shadow" cx="30" cy="1" rx="70" ry="11.2" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <!-- A long low farmhouse under a slate roof. -->
+  <polygon points="56,0 56,-40 72,-46 72,-6" fill="#ecd09a" data-wash="true" data-hatch-gap="3" data-hatch-from="56"/>
+  <polygon points="-60,0 -60,-40 56,-40 56,0" fill="#ecd09a" data-wash="true"/>
+  <polygon points="-66,-38 -52,-72 50,-72 62,-38" fill="#7d8aa0" data-wash="true" data-hatch-gap="5" data-hatch-angle="0" data-hatch-weight="0.45"/>
+  <polygon points="50,-72 62,-78 78,-44 62,-38" fill="#7d8aa0" data-wash="true" data-hatch-gap="3.4" data-hatch-from="58"/>
+  <polygon points="-30,-70 -30,-88 -20,-88 -20,-70" fill="#ecd09a" data-wash="true" stroke-width="1.6"/>
+  <!-- Barn door and a row of small windows. -->
+  <polygon points="-52,0 -52,-30 -28,-30 -28,0" fill="#8a5a3c" data-wash="true" stroke-width="1.6"/>
+  <line x1="-40" y1="-30" x2="-40" y2="0" stroke-width="1" data-double="false"/>
+  <polygon points="24,0 24,-24 36,-24 36,0" fill="#8a5a3c" data-wash="true" stroke-width="1.6"/>
+  <polygon points="-18,-18 -18,-30 -9,-30 -9,-18" fill="#bcd6e2" data-wash="true" stroke-width="1.4"/>
+  <line x1="-13.5" y1="-30" x2="-13.5" y2="-18" stroke-width="1" data-double="false"/>
+  <polygon points="2,-18 2,-30 11,-30 11,-18" fill="#bcd6e2" data-wash="true" stroke-width="1.4"/>
+  <line x1="6.5" y1="-30" x2="6.5" y2="-18" stroke-width="1" data-double="false"/>
+  <polygon points="42,-18 42,-30 51,-30 51,-18" fill="#bcd6e2" data-wash="true" stroke-width="1.4"/>
+  <line x1="46.5" y1="-30" x2="46.5" y2="-18" stroke-width="1" data-double="false"/>
+  <polygon points="-8,-60 -8,-70 2,-70 2,-60" fill="#bcd6e2" data-wash="true" stroke-width="1.2" data-double="false"/>
+</svg>

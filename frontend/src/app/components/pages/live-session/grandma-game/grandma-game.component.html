@@ -5,10 +5,17 @@
     }
     @case ('racing') {
       @let snapshot = hud();
-      @let mini = miniMap();
-      @let elevation = profile();
-      <div #stage class="stage" [class.hidden]="!view.show3d"></div>
-
+      @let mini = markers.miniMap();
+      @let prefs = settings.prefs;
+      <div
+        #stage
+        class="stage"
+        [class.hidden]="!view.shown"
+        [attr.data-ambiance]="settings.ambiance"
+      ></div>
+      @if (view.shown) {
+        <div class="grain" aria-hidden="true"></div>
+      }
       @if (view.loading !== null) {
         <app-loading-screen
           class="loading-over"
@@ -21,15 +28,13 @@
         <div class="photo-flash" aria-hidden="true"></div>
       }
 
-      @if (!view.show3d && mini && snapshot) {
+      @if (!view.shown && mini && snapshot) {
         <app-map-mode
           [geometry]="mini"
-          [rider]="riderPoint()"
-          [grandma]="grandmaPoint()"
-          [heading]="heading()"
+          [markers]="markers"
           [gap]="-snapshot.lead"
           [quoteKey]="narrator.quoteKey"
-          (retry3d)="retry3d()"
+          (retryScene)="retryScene()"
         />
       }
 
@@ -41,58 +46,24 @@
           [cadence]="cadence"
           [heartRate]="heartRate"
           [toast]="narrator.toast"
-          [ghostShown]="view.show3d"
+          [ghostShown]="view.shown"
+          [paused]="paused && started"
+          [stage]="workoutStage"
           [minimal]="prefs.hud === 'minimal'"
           [cookiesToNext]="cookiesToNextOutfit()"
         />
-
-        @if (view.show3d) {
-          <div #bubble class="speech-bubble" [class.silent]="!narrator.quoteKey" aria-live="polite">
-            {{ narrator.quoteKey ? (narrator.quoteKey | translate) : '' }}
-          </div>
-        }
-
-        <div
+        <!-- Her words are drawn in the picture; this says them to screen readers. -->
+        <p class="spoken" aria-live="polite">
+          {{ narrator.quoteKey ? (narrator.quoteKey | translate) : '' }}
+        </p>
+        <app-ride-side-stack
           class="side-stack"
           [class.hidden]="prefs.hud === 'minimal'"
-          [class.below-ghost]="snapshot.ghost && view.show3d"
-        >
-          @if (view.show3d && mini) {
-            <div class="hud-card minimap-card">
-              <app-mini-map
-                [geometry]="mini"
-                [rider]="riderPoint()"
-                [grandma]="grandmaPoint()"
-                [ghost]="ghostPoint()"
-                [heading]="heading()"
-              />
-            </div>
-          }
-          @if (elevation) {
-            <app-elevation-profile
-              class="hud-card profile-card"
-              [geometry]="elevation"
-              [riderDist]="snapshot.riderDist"
-              [grandmaDist]="snapshot.grandmaDist"
-              [gradientPct]="snapshot.gradientPct"
-              [altitude]="snapshot.altitude"
-              [grandmaAltitude]="snapshot.grandmaAltitude"
-              [toSummit]="snapshot.toSummit"
-              [climb]="snapshot.climb"
-              [ghostDist]="snapshot.ghost?.lapDistance ?? null"
-              [ghostAltitude]="snapshot.ghost?.altitude ?? 0"
-            />
-          }
-        </div>
-
-        @if (paused && started) {
-          <div class="paused-veil">
-            <span class="paused-pill">
-              <svg appIcon="pause" width="20" height="20" aria-hidden="true"></svg>
-              {{ 'GRANDMA_GAME.PAUSED' | translate }}
-            </span>
-          </div>
-        }
+          [class.below-ghost]="snapshot.ghost && view.shown"
+          [hud]="snapshot"
+          [markers]="markers"
+          [showMap]="view.shown"
+        />
       }
 
       <div class="bottom-dock">
@@ -107,15 +78,13 @@
           [ambiance]="prefs.ambiance"
           [hud]="prefs.hud"
           [shortcuts]="active && started"
-          [fullscreen]="browserFullscreen()"
-          [show3d]="view.show3d"
-          (cycleCamera)="cycleCamera()"
-          (toggleSound)="toggleSound()"
-          (qualityChange)="setQuality($event)"
-          (frameRateChange)="setFrameRate($event)"
-          (ambianceChange)="setAmbiance($event)"
-          (toggleFullscreen)="toggleFullscreen()"
-          (hudChange)="setHud($event)"
+          [showScene]="view.shown"
+          (cycleCamera)="settings.cycleCamera()"
+          (toggleSound)="settings.toggleSound()"
+          (qualityChange)="settings.setQuality($event)"
+          (frameRateChange)="settings.setFrameRate($event)"
+          (ambianceChange)="settings.setAmbiance($event)"
+          (hudChange)="settings.setHud($event)"
           (photo)="takePhoto()"
         >
           <ng-content select="[gameActions]" />

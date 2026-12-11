@@ -45,6 +45,16 @@
 
 /* ── Ride actions projected into the game toolbar ────────────────────────── */
 
+/* On the sketch's paper the actions are inked buttons (its host defines the two colours). */
+app-sketch-ride .game-action {
+  min-height: 36px;
+  border-radius: var(--sketch-wobble);
+  box-shadow: var(--sketch-lift);
+  border: 2px solid var(--sketch-ink);
+  background: var(--sketch-paper);
+  color: var(--sketch-ink);
+}
+
 .game-action {
   display: inline-flex;
   align-items: center;

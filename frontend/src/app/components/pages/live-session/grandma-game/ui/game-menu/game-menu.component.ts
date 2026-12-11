@@ -13,13 +13,13 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { IconComponent } from '../../../../../shared/icon/icon.component';
 import { HUD_MODES, type HudMode } from '../../game-preferences';
 import { AMBIANCE_PREFERENCES, type AmbiancePreference } from '../../maps/ambiance';
-import type { CameraMode } from '../../scene/camera-modes';
+import type { CameraMode } from '../../sketch/sketch-world';
 import {
   FRAME_RATES,
   type FrameRatePreference,
   type QualityLevel,
   type QualityPreference,
-} from '../../scene/quality';
+} from '../../sketch/sketch-quality';
 
 /**
  * Game toolbar: camera, settings (graphics, frame rate, ambiance), sound, browser full
@@ -42,8 +42,7 @@ export class GameMenuComponent {
   @Input() frameRate: FrameRatePreference = 'auto';
   @Input() ambiance: AmbiancePreference = 'auto';
   @Input() hud: HudMode = 'full';
-  @Input() fullscreen = false;
-  @Input() show3d = true;
+  @Input() showScene = true;
   /** False while the game is hidden or not started: its keys must not act behind the scenes. */
   @Input() shortcuts = true;
   @Output() cycleCamera = new EventEmitter<void>();
@@ -51,7 +50,6 @@ export class GameMenuComponent {
   @Output() qualityChange = new EventEmitter<QualityPreference>();
   @Output() frameRateChange = new EventEmitter<FrameRatePreference>();
   @Output() ambianceChange = new EventEmitter<AmbiancePreference>();
-  @Output() toggleFullscreen = new EventEmitter<void>();
   @Output() hudChange = new EventEmitter<HudMode>();
   @Output() photo = new EventEmitter<void>();
 
@@ -62,6 +60,18 @@ export class GameMenuComponent {
   readonly ambiances = AMBIANCE_PREFERENCES;
   readonly hudModes = HUD_MODES;
   readonly settingsOpen = signal(false);
+  readonly fullscreen = signal(!!document.fullscreenElement);
+
+  /** Browser full screen on top of the in-page one (hides the browser chrome too). */
+  toggleFullscreen(): void {
+    if (document.fullscreenElement) void document.exitFullscreen?.();
+    else void document.documentElement.requestFullscreen?.().catch(() => undefined);
+  }
+
+  @HostListener('document:fullscreenchange')
+  onFullscreenChange(): void {
+    this.fullscreen.set(!!document.fullscreenElement);
+  }
 
   toggleSettings(): void {
     this.settingsOpen.update((open) => !open);
@@ -107,19 +117,19 @@ export class GameMenuComponent {
       return;
     switch (event.key.toLowerCase()) {
       case 'c':
-        if (this.show3d) this.cycleCamera.emit();
+        if (this.showScene) this.cycleCamera.emit();
         break;
       case 'm':
         this.toggleSound.emit();
         break;
       case 'f':
-        this.toggleFullscreen.emit();
+        this.toggleFullscreen();
         break;
       case 'h':
         this.hudChange.emit(this.hud === 'full' ? 'minimal' : 'full');
         break;
       case 'p':
-        if (this.show3d) this.photo.emit();
+        if (this.showScene) this.photo.emit();
         break;
     }
   }

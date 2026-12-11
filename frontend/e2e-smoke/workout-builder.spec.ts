@@ -33,11 +33,16 @@ async function dragTo(
 
 test.describe('workout builder', () => {
   test.describe.configure({ timeout: 90_000 });
+  // Playwright requires an object pattern here, even an empty one.
+  // eslint-disable-next-line no-empty-pattern
   test.beforeEach(({}, info) => {
     const phoneOnly = info.title.includes('narrow phone');
     const desktopOnly = info.title.includes('reorders blocks');
     test.skip(phoneOnly && info.project.name !== 'mobile', 'Phone dock only.');
-    test.skip(desktopOnly && info.project.name === 'mobile', 'Mouse drag runs on desktop; phones place by tap.');
+    test.skip(
+      desktopOnly && info.project.name === 'mobile',
+      'Mouse drag runs on desktop; phones place by tap.',
+    );
   });
 
   // Asks for `problems` so the mock sign-in is in place before the first navigation.
@@ -184,12 +189,15 @@ test.describe('workout builder', () => {
       await page.mouse.move(box.x + box.width * x, box.y + box.height / 2, { steps: 6 });
       const marker = (await page.getByTestId('builder-drop-marker').boundingBox())!;
       // The marker sits in a gap between two bars: never over a bar.
-      const overBar = await page.evaluate((mx) => {
-        return Array.from(document.querySelectorAll('.bar')).some((b) => {
-          const r = b.getBoundingClientRect();
-          return mx > r.left + 1 && mx < r.right - 1;
-        });
-      }, marker.x + marker.width / 2);
+      const overBar = await page.evaluate(
+        (mx) => {
+          return Array.from(document.querySelectorAll('.bar')).some((b) => {
+            const r = b.getBoundingClientRect();
+            return mx > r.left + 1 && mx < r.right - 1;
+          });
+        },
+        marker.x + marker.width / 2,
+      );
       expect(overBar, `marker over a bar at ${x}`).toBe(false);
     }
     await page.mouse.up();

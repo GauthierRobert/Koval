@@ -1,0 +1,19 @@
+.hud-card {
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-lg);
+  background: var(--hud-surface);
+  border: 1px solid var(--hud-edge);
+  backdrop-filter: var(--hud-blur);
+  box-shadow: var(--shadow-md);
+}
+
+.minimap-card {
+  padding: var(--space-xs);
+}
+
+/* Sizes follow the game viewport, not the window. */
+@container game (max-height: 620px) {
+  .minimap-card {
+    display: none;
+  }
+}

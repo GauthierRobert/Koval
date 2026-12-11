@@ -1,0 +1,28 @@
+@let mini = markers.miniMap();
+@let elevation = markers.profile();
+@if (showMap && mini) {
+  <div class="hud-card minimap-card">
+    <app-mini-map
+      [geometry]="mini"
+      [rider]="markers.rider()"
+      [grandma]="markers.grandma()"
+      [ghost]="markers.ghost()"
+      [heading]="markers.heading()"
+    />
+  </div>
+}
+@if (elevation) {
+  <app-elevation-profile
+    class="hud-card"
+    [geometry]="elevation"
+    [riderDist]="hud.riderDist"
+    [grandmaDist]="hud.grandmaDist"
+    [gradientPct]="hud.gradientPct"
+    [altitude]="hud.altitude"
+    [grandmaAltitude]="hud.grandmaAltitude"
+    [toSummit]="hud.toSummit"
+    [climb]="hud.climb"
+    [ghostDist]="hud.ghost?.lapDistance ?? null"
+    [ghostAltitude]="hud.ghost?.altitude ?? 0"
+  />
+}

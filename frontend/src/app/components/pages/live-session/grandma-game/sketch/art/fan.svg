@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-34 -116 84 126" data-height-m="1.75" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- A fan cheering by the road. currentColor is the shirt. -->
+  <ellipse data-role="shadow" cx="8" cy="1" rx="22" ry="3.5" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <line x1="-7" y1="0" x2="-5" y2="-44"/>
+  <line x1="7" y1="0" x2="5" y2="-44"/>
+  <polygon points="-11,-42 -12,-78 12,-78 11,-42" fill="currentColor"/>
+  <polygon points="-11,-42 -12,-78 12,-78 11,-42"/>
+  <!-- Arms up. -->
+  <line x1="-11" y1="-74" x2="-24" y2="-98" stroke-width="1.8"/>
+  <line x1="11" y1="-74" x2="26" y2="-96" stroke-width="1.8"/>
+  <ellipse cx="0" cy="-88" rx="8.5" ry="9.5" fill="#edc3a4" data-wash="true"/>
+  <polygon points="-9,-92 -6,-100 6,-100 9,-92" fill="#2a2622" stroke-width="1.4" data-smooth="true"/>
+  <!-- A little flag. -->
+  <line x1="26" y1="-96" x2="28" y2="-112" stroke-width="1.2" data-double="false"/>
+  <polygon points="28,-112 44,-108 28,-102" fill="currentColor" stroke-width="1.2" data-double="false"/>
+</svg>

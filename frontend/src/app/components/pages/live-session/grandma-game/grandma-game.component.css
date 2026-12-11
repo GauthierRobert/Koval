@@ -14,15 +14,10 @@
   pointer-events: none;
 }
 
-/* Positioned with an inline visibility each frame: hide it outright. */
-:host(.hidden) .speech-bubble,
-.speech-bubble.silent {
-  display: none;
-}
-
 .game-viewport {
   /* Overlay surfaces shared by the HUD, the cards and the toolbar. */
-  --hud-surface: color-mix(in srgb, var(--bg-color) 62%, transparent);
+  /* The drawing is bright paper: the cards need body to stay readable over it. */
+  --hud-surface: color-mix(in srgb, var(--bg-color) 80%, transparent);
   --hud-edge: color-mix(in srgb, var(--text-color) 12%, transparent);
   --hud-blur: blur(14px) saturate(1.4);
   position: relative;
@@ -68,45 +63,48 @@
   pointer-events: none;
 }
 
-.speech-bubble {
+/* Read out, not shown: grandma's words are drawn in the picture. */
+.spoken {
   position: absolute;
-  top: 0;
-  left: 0;
-  max-width: 260px;
-  padding: var(--space-sm) var(--space-md);
-  border-radius: var(--radius-lg);
-  background: var(--text-color);
-  color: var(--bg-color);
-  box-shadow: var(--shadow-lg);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  line-height: 1.35;
-  text-align: center;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Paper grain and a soft vignette over the drawing; the hour of the day tints the paper. */
+.grain {
+  position: absolute;
+  inset: 0;
   pointer-events: none;
-  visibility: hidden;
-  will-change: transform;
-  /* Above the HUD cards (same layer, later in the DOM): her words must stay readable. */
-  z-index: 2;
+  mix-blend-mode: multiply;
+  background:
+    radial-gradient(ellipse at 50% 45%, transparent 55%, rgb(70 52 30 / 0.2) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.38 0 0 0 0 0.28 0 0 0 0.22 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-.speech-bubble::after {
-  content: '';
-  position: absolute;
-  left: var(--tail-x, 50%);
-  bottom: -6px;
-  transform: translateX(-50%);
-  border: 6px solid transparent;
-  border-bottom: 0;
-  border-top-color: var(--text-color);
+.stage[data-ambiance='golden'] + .grain {
+  background-color: rgb(255 214 150 / 0.22);
 }
 
-.hud-card {
-  padding: var(--space-xs) var(--space-sm);
-  border-radius: var(--radius-lg);
-  background: var(--hud-surface);
-  border: 1px solid var(--hud-edge);
-  backdrop-filter: var(--hud-blur);
-  box-shadow: var(--shadow-md);
+.stage[data-ambiance='dusk'] + .grain {
+  background-color: rgb(214 150 190 / 0.3);
+}
+
+.stage[data-ambiance='morning'] + .grain {
+  background-color: rgb(255 236 214 / 0.16);
+}
+
+.stage[data-ambiance='overcast'] + .grain {
+  background-color: rgb(188 196 208 / 0.3);
+}
+
+/* Slow machines: blending a full-screen layer costs more than it gives. */
+.lite-ui .grain {
+  mix-blend-mode: normal;
+  background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgb(70 52 30 / 0.16) 100%);
 }
 
 /* Right edge, under the companion card: where am I (map) and what is coming (profile). */
@@ -119,10 +117,6 @@
   flex-direction: column;
   gap: var(--space-sm);
   z-index: 2;
-}
-
-.minimap-card {
-  padding: var(--space-xs);
 }
 
 /* Bottom of the screen: the ride (workout, power, controls) and the game toolbar. */
@@ -146,33 +140,8 @@
   flex: none;
 }
 
-.paused-veil {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  background: color-mix(in srgb, var(--bg-color) 35%, transparent);
-  backdrop-filter: grayscale(0.6);
-  pointer-events: none;
-  z-index: 2;
-}
-
-.paused-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-sm);
-  padding: var(--space-sm) var(--space-lg);
-  border-radius: var(--radius-pill, 999px);
-  background: color-mix(in srgb, var(--bg-color) 80%, transparent);
-  border: 1px solid var(--glass-border);
-  color: var(--text-color);
-  font-size: var(--text-xl);
-  font-weight: 700;
-  box-shadow: var(--shadow-lg);
-}
-
 /*
- * Low and medium tiers: a backdrop blur re-blurs the live 3D canvas behind every card on
+ * Low and medium tiers: a backdrop blur re-blurs the live canvas behind every card on
  * every frame, on GPUs that have none to spare. Opaque-ish cards look nearly the same and
  * cost nothing; only the high tier keeps the frosted glass.
  */
@@ -201,27 +170,10 @@
   .menu-dock {
     align-self: flex-end;
   }
-
-  .speech-bubble {
-    max-width: 170px;
-    font-size: var(--text-xs);
-  }
-}
-
-@container game (max-height: 620px) {
-  .minimap-card {
-    display: none;
-  }
 }
 
 @container game (max-height: 420px) {
   .side-stack {
     display: none;
-  }
-
-  .speech-bubble {
-    max-width: 200px;
-    padding: var(--space-xs) var(--space-sm);
-    font-size: var(--text-xs);
   }
 }

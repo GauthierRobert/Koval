@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-34 -112 92 122" data-height-m="11" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <ellipse data-role="shadow" cx="14" cy="1" rx="24" ry="3.8" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <polygon points="-3,0 -2.5,-16 2.5,-16 3,0" fill="#a07f5e" data-wash="true"/>
+  <polygon points="-10.5,-75 -4.7,-89 -7.3,-90 1,-111 7.3,-90 4.7,-89 10.5,-75 3.1,-80 0,-76 -3.1,-80" fill="#4f8463" data-wash="true" data-hatch-gap="3.2" data-hatch-from="1"/>
+  <polygon points="-16,-54 -7.2,-68 -11.2,-69 -1,-90 11.2,-69 7.2,-68 16,-54 4.8,-59 0,-55 -4.8,-59" fill="#4f8463" data-wash="true" data-hatch-gap="3.2" data-hatch-from="1"/>
+  <polygon points="-21.5,-33 -9.7,-47 -15,-48 1,-69 15,-48 9.7,-47 21.5,-33 6.5,-38 0,-34 -6.5,-38" fill="#4f8463" data-wash="true" data-hatch-gap="3.2" data-hatch-from="1"/>
+  <polygon points="-27,-12 -12.2,-26 -18.9,-27 -1,-48 18.9,-27 12.2,-26 27,-12 8.1,-17 0,-13 -8.1,-17" fill="#4f8463" data-wash="true" data-hatch-gap="3.2" data-hatch-from="1"/>
+</svg>

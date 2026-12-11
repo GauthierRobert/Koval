@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -104 110 114" data-height-m="14" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- A ski-lift pylon; the renderer does not string its cable. -->
+  <ellipse data-role="shadow" cx="10" cy="1" rx="16" ry="2.6" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <polygon points="-4,0 -2,-92 2,-92 4,0" fill="#9aa3ad" data-wash="true" data-hatch-gap="3" data-hatch-from="0"/>
+  <polygon points="-34,-96 34,-96 34,-90 -34,-90" fill="#9aa3ad" data-wash="true"/>
+  <ellipse cx="-30" cy="-93" rx="4" ry="4" fill="#f6f1e6" stroke-width="1.2"/>
+  <ellipse cx="30" cy="-93" rx="4" ry="4" fill="#f6f1e6" stroke-width="1.2"/>
+  <line x1="-30" y1="-90" x2="-30" y2="-70" stroke-width="1.2" data-double="false"/>
+  <polygon points="-38,-70 -22,-70 -22,-56 -38,-56" fill="#d8452f" data-wash="true" stroke-width="1.4"/>
+  <line x1="-38" y1="-63" x2="-22" y2="-63" stroke-width="1" data-double="false"/>
+</svg>

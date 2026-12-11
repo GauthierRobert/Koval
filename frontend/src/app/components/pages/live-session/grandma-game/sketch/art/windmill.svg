@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-40 -104 100 114" data-height-m="14" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- The sails turn: the renderer draws them around the hub. -->
+  <ellipse data-role="shadow" cx="18" cy="1" rx="30" ry="4.8" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <polygon points="-16,0 -9,-64 9,-64 16,0" fill="#f3e2bd" data-wash="true" data-hatch-gap="3.5" data-hatch-from="3"/>
+  <polygon points="-12,-64 0,-78 12,-64" fill="#c9573f" data-wash="true"/>
+  <polygon points="-4,0 -4,-14 4,-14 4,0" fill="#8a5a3c" data-wash="true" stroke-width="1.4"/>
+  <polygon points="-3,-36 -3,-44 3,-44 3,-36" fill="#bcd6e2" data-wash="true" stroke-width="1.2" data-double="false"/>
+</svg>

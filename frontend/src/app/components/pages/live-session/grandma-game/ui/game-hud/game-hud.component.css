@@ -632,3 +632,44 @@ small {
     animation: none;
   }
 }
+
+/* The workout is paused: the picture greys out under a pill that says so. */
+.paused-veil {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--bg-color) 35%, transparent);
+  backdrop-filter: grayscale(0.6);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.paused-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-lg);
+  border-radius: var(--radius-pill, 999px);
+  background: color-mix(in srgb, var(--bg-color) 80%, transparent);
+  border: 1px solid var(--glass-border);
+  color: var(--text-color);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  box-shadow: var(--shadow-lg);
+}
+
+/* The workout block as a stretch of road: "Block 2/7 · The wall". */
+.stage-row {
+  display: flex;
+  gap: var(--space-xs);
+  align-items: baseline;
+  margin-top: var(--space-xs);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.stage-row b {
+  color: var(--text-color);
+}

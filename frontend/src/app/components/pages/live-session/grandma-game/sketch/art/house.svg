@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -130 130 140" data-height-m="7" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <ellipse data-role="shadow" cx="32" cy="1" rx="44" ry="7" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <!-- Side wall in shade, receding to the right. -->
+  <polygon points="30,0 30,-50 54,-58 54,-8" fill="#f3e2bd" data-wash="true" data-hatch-gap="3" data-hatch-from="30"/>
+  <polygon points="-32,0 -32,-50 30,-50 30,0" fill="#f3e2bd" data-wash="true"/>
+  <!-- Roof, with its tiles. -->
+  <polygon points="36,-48 -1,-90 -38,-48" fill="#c9573f" data-wash="true" data-hatch-gap="5" data-hatch-angle="0" data-hatch-weight="0.45"/>
+  <polygon points="-1,-90 23,-97 60,-56 36,-48" fill="#c9573f" data-wash="true" data-hatch-gap="3.4" data-hatch-from="10"/>
+  <polygon points="14,-78 14,-100 23,-100 23,-84" fill="#c9573f" data-wash="true" stroke-width="1.6"/>
+  <polyline points="19,-102 14,-112 22,-118 17,-128" stroke="#77716a" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <polygon points="-7,0 -7,-26 7,-26 7,0" fill="#8a5a3c" data-wash="true" stroke-width="1.6"/>
+  <ellipse cx="4" cy="-13" rx="1.2" ry="1.2" fill="#2a2622" stroke="none"/>
+  <polygon points="-25,-28 -25,-42 -14,-42 -14,-28" fill="#bcd6e2" data-wash="true" stroke-width="1.4"/>
+  <line x1="-19.5" y1="-42" x2="-19.5" y2="-28" stroke-width="1" data-double="false"/>
+  <line x1="-25" y1="-35" x2="-14" y2="-35" stroke-width="1" data-double="false"/>
+  <polygon points="-30,-27 -30,-43 -26,-43 -26,-27" fill="#5f8fb0" data-wash="true" stroke-width="1.2" data-double="false"/>
+  <polygon points="-13,-27 -13,-43 -9,-43 -9,-27" fill="#5f8fb0" data-wash="true" stroke-width="1.2" data-double="false"/>
+  <polygon points="13,-28 13,-42 24,-42 24,-28" fill="#bcd6e2" data-wash="true" stroke-width="1.4"/>
+  <line x1="18.5" y1="-42" x2="18.5" y2="-28" stroke-width="1" data-double="false"/>
+  <line x1="13" y1="-35" x2="24" y2="-35" stroke-width="1" data-double="false"/>
+  <polygon points="8,-27 8,-43 12,-43 12,-27" fill="#5f8fb0" data-wash="true" stroke-width="1.2" data-double="false"/>
+  <polygon points="25,-27 25,-43 29,-43 29,-27" fill="#5f8fb0" data-wash="true" stroke-width="1.2" data-double="false"/>
+  <!-- Geraniums under the window. -->
+  <polygon points="-26,-24 -26,-28 -13,-28 -13,-24" fill="#8a5a3c" data-wash="true" stroke-width="1" data-double="false"/>
+  <ellipse cx="-24" cy="-30" rx="2.4" ry="2.2" fill="#d8452f" stroke="none"/>
+  <ellipse cx="-20" cy="-30" rx="2.4" ry="2.2" fill="#d8452f" stroke="none"/>
+  <ellipse cx="-16" cy="-30" rx="2.4" ry="2.2" fill="#d8452f" stroke="none"/>
+</svg>

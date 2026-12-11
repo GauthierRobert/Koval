@@ -4087,6 +4087,7 @@
       "SUBTITLE_AUTO": "Detected from changes of intensity. Pick one to see it on the timeline.",
       "COL_INTERVAL": "Interval",
       "COL_DURATION": "Duration",
+      "COL_DISTANCE": "Distance",
       "COL_OUTPUT": "Output",
       "TARGET": "Target {{ target }}",
       "TYPE_WARMUP": "Warm-up",

@@ -19,7 +19,7 @@ export const CHALLENGE_REWARD = 10;
 
 export const CHALLENGES: readonly Challenge[] = [
   { key: 'DISTANCE', icon: 'route', goal: 15, value: (r) => r.distanceKm },
-  { key: 'COOKIES', icon: 'cookie', goal: 25, value: (r) => r.cookies },
+  { key: 'COOKIES', icon: 'espresso', goal: 25, value: (r) => r.cookies },
   { key: 'STREAK', icon: 'sparkles', goal: 300, value: (r) => r.bestStreak },
   {
     key: 'TOGETHER',

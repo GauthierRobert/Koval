@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-64 -144 134 154" data-height-m="3.2" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <ellipse data-role="shadow" cx="10" cy="1" rx="70" ry="11.2" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <!-- A tractor seen from behind: big rear wheels, cab, exhaust. -->
+  <ellipse cx="-40" cy="-30" rx="16" ry="30" fill="#2a2622"/>
+  <ellipse cx="40" cy="-30" rx="16" ry="30" fill="#2a2622"/>
+  <ellipse cx="-40" cy="-30" rx="7" ry="16" fill="#f2c230" data-wash="true" stroke-width="1.2" data-double="false"/>
+  <ellipse cx="40" cy="-30" rx="7" ry="16" fill="#f2c230" data-wash="true" stroke-width="1.2" data-double="false"/>
+  <polygon points="-26,-14 -26,-56 26,-56 26,-14" fill="#4f9a52" data-wash="true" data-hatch-gap="3.5" data-hatch-from="8"/>
+  <polygon points="-22,-56 -18,-96 18,-96 22,-56" fill="#4f9a52" data-wash="true"/>
+  <polygon points="-15,-62 -12,-90 12,-90 15,-62" fill="#bcd6e2" data-wash="true" stroke-width="1.4"/>
+  <polygon points="-24,-96 24,-96 22,-102 -22,-102" fill="#3f7d43" data-wash="true" stroke-width="1.4"/>
+  <line x1="30" y1="-56" x2="30" y2="-110" stroke-width="2.4"/>
+  <polyline points="30,-112 24,-122 34,-130 28,-140" stroke="#77716a" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <ellipse cx="-18" cy="-22" rx="3.5" ry="3.5" fill="#d8452f" stroke="none"/>
+  <ellipse cx="18" cy="-22" rx="3.5" ry="3.5" fill="#d8452f" stroke="none"/>
+  <polygon points="-8,-20 8,-20 8,-12 -8,-12" fill="#f6ecd6" data-wash="true" stroke-width="1" data-double="false"/>
+</svg>

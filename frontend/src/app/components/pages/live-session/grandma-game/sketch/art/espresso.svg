@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-54 -102 108 114" data-height-m="0.55" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- An espresso waiting on the road: cup, saucer and a curl of steam. -->
+  <ellipse cx="4" cy="-1" rx="46" ry="10" fill="rgba(60,50,40,0.22)" stroke="none"/>
+  <ellipse cx="0" cy="-8" rx="44" ry="9" fill="#f6f0e4" data-wash="true"/>
+  <path d="M28 -52 C52 -54 52 -24 24 -24" stroke-width="3"/>
+  <path d="M-30 -62 L30 -62 L24 -16 Q0 -6 -24 -16 Z" fill="#c8503a" data-wash="true"/>
+  <path d="M-28 -46 L28 -46" stroke="#f6f0e4" stroke-width="5" data-double="false"/>
+  <ellipse cx="0" cy="-62" rx="30" ry="7" fill="#5a3a22"/>
+  <path d="M-10 -72 C-18 -80 -2 -88 -10 -98" stroke-width="1.5" data-double="false"/>
+  <path d="M10 -72 C2 -80 18 -88 10 -98" stroke-width="1.5" data-double="false"/>
+</svg>

@@ -28,6 +28,12 @@
     </span>
     <span class="zone-chip">{{ 'GRANDMA_GAME.COACH_' + hud.zone.toUpperCase() | translate }}</span>
   </div>
+  @if (stage) {
+    <div class="stage-row">
+      <b>{{ 'GRANDMA_GAME.STAGE_BLOCK_OF' | translate: { n: stage.index, total: stage.total } }}</b>
+      {{ 'GRANDMA_GAME.STAGE_KIND_' + stage.kind.toUpperCase() | translate }}
+    </div>
+  }
 </section>
 
 <section class="panel stat-strip">
@@ -120,7 +126,7 @@
         : ('GRANDMA_GAME.COOKIES_NEXT' | translate: { left: cookiesToNext })
     "
   >
-    <svg class="cookie-icon" appIcon="cookie" width="18" height="18" aria-hidden="true"></svg>
+    <svg class="cookie-icon" appIcon="espresso" width="18" height="18" aria-hidden="true"></svg>
     <b class="cookie-count">{{ hud.cookies }}</b>
     <small>{{ 'GRANDMA_GAME.LABEL_COOKIES' | translate }}</small>
     @if (targetPower > 0) {
@@ -145,3 +151,11 @@
     </div>
   }
 </section>
+@if (paused) {
+  <div class="paused-veil">
+    <span class="paused-pill">
+      <svg appIcon="pause" width="20" height="20" aria-hidden="true"></svg>
+      {{ 'GRANDMA_GAME.PAUSED' | translate }}
+    </span>
+  </div>
+}

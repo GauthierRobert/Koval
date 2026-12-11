@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -104 106 114" data-height-m="6" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- A sailing boat on the water. -->
+  <ellipse cx="2" cy="1" rx="46" ry="5" fill="rgba(255,255,255,0.5)" stroke="none"/>
+  <polygon points="-40,-14 -30,0 30,0 44,-14" fill="#9a6b43" data-wash="true"/>
+  <line x1="0" y1="-14" x2="0" y2="-100"/>
+  <polygon points="3,-96 3,-22 38,-22" fill="#f6ecd6" data-wash="true" data-hatch-gap="4" data-hatch-from="22"/>
+  <polygon points="-3,-84 -3,-22 -30,-22" fill="#f6ecd6" data-wash="true"/>
+  <polygon points="0,-100 12,-97 0,-93" fill="#d8452f" stroke-width="1.2" data-double="false"/>
+</svg>

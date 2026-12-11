@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-80 -104 190 114" data-height-m="1.5" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <ellipse data-role="shadow" cx="30" cy="1" rx="70" ry="11.2" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <!-- Seen from three quarters: the round face on the left, the body going right. -->
+  <polygon points="-20,-100 60,-100 80,-50 60,0 -20,0" fill="#e8cf7a" data-wash="true" data-hatch-gap="3.2" data-hatch-from="30"/>
+  <ellipse cx="-20" cy="-50" rx="30" ry="50" fill="#e8cf7a" data-wash="true"/>
+  <ellipse cx="-20" cy="-50" rx="22.5" ry="37.5" stroke-width="1.2" data-double="false"/>
+  <ellipse cx="-20" cy="-50" rx="15" ry="25" stroke-width="1.2" data-double="false"/>
+  <ellipse cx="-20" cy="-50" rx="7.5" ry="12.5" stroke-width="1.2" data-double="false"/>
+  <line x1="0" y1="-96" x2="4" y2="-6" stroke="#77716a" stroke-width="0.8" data-double="false"/>
+  <line x1="9" y1="-96" x2="13" y2="-6" stroke="#77716a" stroke-width="0.8" data-double="false"/>
+  <line x1="18" y1="-96" x2="22" y2="-6" stroke="#77716a" stroke-width="0.8" data-double="false"/>
+  <line x1="27" y1="-96" x2="31" y2="-6" stroke="#77716a" stroke-width="0.8" data-double="false"/>
+  <line x1="36" y1="-96" x2="40" y2="-6" stroke="#77716a" stroke-width="0.8" data-double="false"/>
+  <line x1="45" y1="-96" x2="49" y2="-6" stroke="#77716a" stroke-width="0.8" data-double="false"/>
+  <line x1="54" y1="-96" x2="58" y2="-6" stroke="#77716a" stroke-width="0.8" data-double="false"/>
+</svg>

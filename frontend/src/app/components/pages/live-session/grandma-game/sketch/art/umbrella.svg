@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-52 -100 104 108" data-height-m="2.4" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <ellipse data-role="shadow" cx="4" cy="1" rx="40" ry="6.4" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <polygon points="-26,-6 -22,-30 22,-30 26,-6" fill="#e9d6a4" stroke-width="1.4" data-double="false"/>
+  <line x1="0" y1="-6" x2="0" y2="-84"/>
+  <polygon points="-46,-64 -42.5,-75.5 -32.5,-85.2 -17.6,-91.7 -0,-94 17.6,-91.7 32.5,-85.2 42.5,-75.5 46,-64" fill="#d8452f" data-wash="true"/>
+  <line x1="0" y1="-94" x2="-32.5" y2="-85.2" stroke-width="1" data-double="false"/>
+  <line x1="0" y1="-94" x2="-0" y2="-94" stroke-width="1" data-double="false"/>
+  <line x1="0" y1="-94" x2="32.5" y2="-85.2" stroke-width="1" data-double="false"/>
+  <polygon points="-23,-64 -11.5,-64 0,-94" fill="#f6ecd6" stroke-width="1" data-double="false"/>
+  <polygon points="11.5,-64 23,-64 0,-94" fill="#f6ecd6" stroke-width="1" data-double="false"/>
+  <polygon points="-46,-64 -42.5,-75.5 -32.5,-85.2 -17.6,-91.7 -0,-94 17.6,-91.7 32.5,-85.2 42.5,-75.5 46,-64"/>
+</svg>

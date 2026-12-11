@@ -1,8 +1,12 @@
 import { formatTimeMS } from '../../../shared/format/format.utils';
 import type { GameAudio } from './audio/game-audio';
+import type { Badge } from './engine/career';
 import type { Outfit } from './engine/cookie-jar';
+import type { Challenge } from './engine/daily-challenge';
 import type { GameNarrator } from './engine/game-narrator';
 import type { GameSession, SessionTick } from './engine/game-session';
+import { bannerAhead, RideStage } from './engine/workout-stage';
+import { badgeKey } from './ride-progress';
 
 /**
  * Turns what just happened on the ride into sounds, grandma's lines and toasts. Keeps the
@@ -10,6 +14,7 @@ import type { GameSession, SessionTick } from './engine/game-session';
  */
 export class RideNarration {
   private wasBoosting = false;
+  private speech: { key: string; text: string } | null = null;
 
   /**
    * `onCookies` banks the cookies just won and returns the outfits they unlocked, if any.
@@ -53,6 +58,56 @@ export class RideNarration {
     this.wasBoosting = boosting;
     this.narrator.cadence(t, cadence);
     this.narrator.update(t, tick.race.mood, session.track.gradientAt(tick.race.riderDist));
+  }
+
+  /** Grandma's current line in the rider's language: translated once per line, not per frame. */
+  spoken(translate: (key: string) => string): string | null {
+    const key = this.narrator.quoteKey;
+    if (!key) return (this.speech = null);
+    if (this.speech?.key !== key) this.speech = { key, text: translate(key) };
+    return this.speech.text;
+  }
+
+  /** A new workout block: grandma says what kind of road it is, or just that it starts. */
+  blockStarted(stage: RideStage | null, now: number): void {
+    if (stage) this.narrator.say(`GRANDMA_GAME.STAGE_SAY_${stage.kind.toUpperCase()}`, now, 6);
+    else this.narrator.newInterval(now);
+  }
+
+  /** The banner across the road where the workout block ends, named after what comes next. */
+  banner(
+    stage: RideStage | null,
+    speed: number,
+    translate: (key: string) => string,
+  ): { ahead: number; label: string } | null {
+    const ahead = bannerAhead(stage, speed);
+    if (ahead === null || !stage) return null;
+    const key = stage.next ? `STAGE_KIND_${stage.next.toUpperCase()}` : 'STAGE_FINISH';
+    return { ahead, label: translate(`GRANDMA_GAME.${key}`).toUpperCase() };
+  }
+
+  /** Announces what the ride so far just won: today's challenge, a new badge. */
+  announce(won: readonly Badge[], challengeWon: boolean, now: number): void {
+    if (challengeWon) {
+      this.audio.fanfare();
+      this.narrator.notice('espresso', 'GRANDMA_GAME.TOAST_CHALLENGE_DONE', now);
+    }
+    const badge = won[won.length - 1];
+    if (!badge) return;
+    this.audio.fanfare();
+    this.narrator.badgeWon(badge.icon, `GRANDMA_GAME.BADGE_${badgeKey(badge.id)}_NAME`, now);
+  }
+
+  /** The line the ride opens on, and today's challenge while it is still open. */
+  welcome(challenge: Challenge | null): void {
+    this.narrator.welcome(0);
+    if (challenge)
+      this.narrator.notice(
+        challenge.icon,
+        'GRANDMA_GAME.TOAST_CHALLENGE_TODAY',
+        0,
+        'GRANDMA_GAME.CHALLENGE_' + challenge.key,
+      );
   }
 
   /** Grandma's attacks, the cookies and the streak that multiplies them. */

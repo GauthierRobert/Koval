@@ -1,0 +1,252 @@
+/**
+ * The live markers of the sketch world, drawn every frame with the hand-drawn pen: the arch
+ * over a hard block's start, the signposts, grandma's speech bubble and the windmill's
+ * turning sails. The pen's seed changes with the boil frame, so they shimmer like the baked
+ * scenery.
+ */
+import { Ctx, INK, PAPER, Pen, hash } from './sketch-ink';
+
+/** An arch over the road at a hard block's start, the zone and duration on its banner. */
+export function drawArch(
+  ctx: Ctx,
+  x: number,
+  y: number,
+  pxPerM: number,
+  halfWidthM: number,
+  text: string,
+  color: string,
+  boil: number,
+): void {
+  const half = halfWidthM * pxPerM;
+  const top = y - 5.2 * pxPerM;
+  const band = Math.max(8, 1.1 * pxPerM);
+  const lw = Math.max(0.8, Math.min(3, pxPerM * 0.05));
+  const pen = new Pen(ctx, 991 + boil * 13);
+  pen.line(x - half, y, x - half, top - band, { width: lw });
+  pen.line(x + half, y, x + half, top - band, { width: lw });
+  // Banner in a watercolour wash: two offset passes, darker where they overlap.
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.globalAlpha = 0.75;
+  ctx.fillRect(x - half, top - band, half * 2, band);
+  ctx.globalAlpha = 0.25;
+  ctx.fillRect(x - half + band * 0.15, top - band * 0.9, half * 2 - band * 0.3, band * 0.95);
+  ctx.restore();
+  pen.poly([x - half, top - band, x + half, top - band, x + half, top, x - half, top], true, {
+    width: lw,
+  });
+  const font = Math.round(band * 0.62);
+  if (font >= 6) {
+    ctx.font = `800 ${font}px Inter, sans-serif`;
+    ctx.fillStyle = '#fff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, x, top - band / 2);
+  }
+}
+
+/** A signpost by the road at an easy block's start: a plate on a post. */
+export function drawSignpost(
+  ctx: Ctx,
+  x: number,
+  y: number,
+  pxPerM: number,
+  text: string,
+  boil: number,
+): void {
+  const pen = new Pen(ctx, 577 + boil * 13);
+  const lw = Math.max(0.7, Math.min(2.4, pxPerM * 0.04));
+  const h = 2.4 * pxPerM;
+  const plateH = 0.55 * pxPerM;
+  pen.line(x, y, x, y - h, { width: lw });
+  const font = Math.round(plateH * 0.62);
+  if (font < 5) return;
+  ctx.font = `700 ${font}px Inter, sans-serif`;
+  const w = ctx.measureText(text).width + plateH * 0.8;
+  const left = x - w * 0.1;
+  const top = y - h - plateH;
+  ctx.fillStyle = PAPER;
+  ctx.fillRect(left, top, w, plateH);
+  pen.poly([left, top, left + w, top, left + w, top + plateH, left, top + plateH], true, {
+    width: lw,
+  });
+  ctx.fillStyle = INK;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, left + plateH * 0.4, top + plateH / 2);
+}
+
+/** The windmill's sails, turning around the hub at (x, y). */
+export function drawSails(
+  ctx: Ctx,
+  x: number,
+  y: number,
+  len: number,
+  angle: number,
+  boil: number,
+): void {
+  const pen = new Pen(ctx, 313 + boil * 13);
+  const lw = Math.max(0.7, Math.min(2.2, len / 30));
+  for (let i = 0; i < 4; i++) {
+    const a = angle + (i * Math.PI) / 2;
+    const cos = Math.cos(a);
+    const sin = Math.sin(a);
+    const nx = -sin * len * 0.13;
+    const ny = cos * len * 0.13;
+    pen.line(x, y, x + cos * len, y + sin * len, { width: lw });
+    const inner = [x + cos * len * 0.3, y + sin * len * 0.3];
+    pen.poly(
+      [
+        inner[0],
+        inner[1],
+        x + cos * len,
+        y + sin * len,
+        x + cos * len + nx,
+        y + sin * len + ny,
+        inner[0] + nx,
+        inner[1] + ny,
+      ],
+      true,
+      { width: lw * 0.6, double: false },
+    );
+  }
+  pen.disc(x, y, len * 0.06, len * 0.06, { width: lw });
+}
+
+/** A speech bubble above (x, y), its tail pointing down at it. */
+export function drawBubble(
+  ctx: Ctx,
+  x: number,
+  y: number,
+  text: string,
+  maxWidth: number,
+  screenWidth: number,
+  boil: number,
+): void {
+  ctx.save();
+  // Readable from the saddle: the lettering grows with the screen.
+  const size = Math.round(Math.min(20, Math.max(14, screenWidth / 80)));
+  const lead = Math.round(size * 1.3);
+  const pad = Math.round(size * 0.9);
+  ctx.font = `600 ${size}px Inter, sans-serif`;
+  const lines: string[] = [];
+  let cur = '';
+  for (const w of text.split(' ')) {
+    const next = cur ? `${cur} ${w}` : w;
+    if (ctx.measureText(next).width > maxWidth && cur) {
+      lines.push(cur);
+      cur = w;
+    } else cur = next;
+  }
+  if (cur) lines.push(cur);
+  const width = Math.max(...lines.map((l) => ctx.measureText(l).width)) + pad * 2;
+  const height = lines.length * lead + pad * 1.2;
+  const left = Math.max(8, Math.min(screenWidth - width - 8, x - width / 2));
+  const top = Math.max(8, y - height - 18);
+  const bottom = top + height;
+  const right = left + width;
+  const tx = Math.min(Math.max(x, left + 22), right - 22);
+  const r = Math.min(12, height / 3);
+  const c = r * 0.3;
+  const pen = new Pen(ctx, 4242 + boil * 13);
+  // The balloon, its corners rounded off.
+  pen.shape(
+    [
+      left + r,
+      top,
+      right - r,
+      top,
+      right - c,
+      top + c,
+      right,
+      top + r,
+      right,
+      bottom - r,
+      right - c,
+      bottom - c,
+      right - r,
+      bottom,
+      tx + 8,
+      bottom,
+      x,
+      Math.max(bottom + 6, y - 2),
+      tx - 8,
+      bottom,
+      left + r,
+      bottom,
+      left + c,
+      bottom - c,
+      left,
+      bottom - r,
+      left,
+      top + r,
+      left + c,
+      top + c,
+    ],
+    { width: 1.9, rough: 0.6 },
+  );
+  ctx.fillStyle = INK;
+  ctx.textBaseline = 'top';
+  ctx.textAlign = 'left';
+  lines.forEach((l, i) => ctx.fillText(l, left + pad, top + pad * 0.6 + i * lead));
+  ctx.restore();
+}
+
+/**
+ * Comic speed streaks: short pencil strokes rushing out from the vanishing point toward the
+ * screen edges, stronger as `intensity` (0 to 1) grows. Only the outer ring of the screen,
+ * so the road and the riders stay clear.
+ */
+export function drawSpeedStreaks(
+  ctx: Ctx,
+  width: number,
+  height: number,
+  cx: number,
+  cy: number,
+  time: number,
+  intensity: number,
+): void {
+  if (intensity <= 0.05) return;
+  const reach = Math.hypot(width, height) * 0.5;
+  ctx.save();
+  ctx.strokeStyle = INK;
+  ctx.lineCap = 'round';
+  ctx.lineWidth = 1.4;
+  for (let i = 0; i < 26; i++) {
+    const angle = hash(i * 7 + 1) * Math.PI * 2;
+    const u = (hash(i * 7 + 2) + time * (0.9 + hash(i * 7 + 3) * 0.6)) % 1;
+    const r0 = reach * (0.35 + u * 0.5);
+    const len = reach * (0.06 + 0.08 * intensity) * (0.5 + u);
+    ctx.globalAlpha = intensity * 0.45 * Math.sin(u * Math.PI);
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(angle) * r0, cy + Math.sin(angle) * r0 * 0.8);
+    ctx.lineTo(cx + Math.cos(angle) * (r0 + len), cy + Math.sin(angle) * (r0 + len) * 0.8);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** Two small flocks drifting across the sky, wings flapping. */
+export function drawBirds(ctx: Ctx, W: number, H: number, time: number, turn: number): void {
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.3;
+  ctx.lineCap = 'round';
+  ctx.globalAlpha = 0.8;
+  ctx.beginPath();
+  for (let flock = 0; flock < 2; flock++) {
+    const span = W + 300;
+    const fx =
+      ((((flock * W * 0.55 + time * (14 + flock * 5) + turn * 0.3) % span) + span) % span) - 150;
+    const fy = H * (0.13 + flock * 0.09) + Math.sin(time * 0.4 + flock * 2) * 8;
+    for (let b = 0; b < 4 - flock; b++) {
+      const bx = fx - b * 16;
+      const by = fy + Math.abs(b - 1) * 7 + b * 2;
+      const w = 6 - flock;
+      const flap = Math.sin(time * 7 + b * 1.7 + flock) * 0.6;
+      ctx.moveTo(bx - w, by - w * flap);
+      ctx.quadraticCurveTo(bx - w * 0.4, by - w * 0.6, bx, by);
+      ctx.quadraticCurveTo(bx + w * 0.4, by - w * 0.6, bx + w, by - w * flap);
+    }
+  }
+  ctx.stroke();
+}

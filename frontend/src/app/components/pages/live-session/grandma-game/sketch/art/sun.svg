@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-60 -114 120 120" data-height-m="1" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <circle cx="0" cy="-54" r="44" fill="rgba(246, 196, 80, 0.16)" stroke="none"/>
+  <circle cx="0" cy="-54" r="31" fill="rgba(246, 196, 80, 0.3)" stroke="none"/>
+  <ellipse cx="0" cy="-54" rx="22" ry="22" fill="#f6c44f" data-wash="true"/>
+  <ellipse cx="0" cy="-54" rx="12" ry="12" stroke-width="1" data-double="false"/>
+  <line x1="30" y1="-54" x2="50" y2="-54" stroke-width="1.6"/>
+  <line x1="26" y1="-39" x2="36.4" y2="-33" stroke-width="1.6"/>
+  <line x1="15" y1="-28" x2="25" y2="-10.7" stroke-width="1.6"/>
+  <line x1="0" y1="-24" x2="0" y2="-12" stroke-width="1.6"/>
+  <line x1="-15" y1="-28" x2="-25" y2="-10.7" stroke-width="1.6"/>
+  <line x1="-26" y1="-39" x2="-36.4" y2="-33" stroke-width="1.6"/>
+  <line x1="-30" y1="-54" x2="-50" y2="-54" stroke-width="1.6"/>
+  <line x1="-26" y1="-69" x2="-36.4" y2="-75" stroke-width="1.6"/>
+  <line x1="-15" y1="-80" x2="-25" y2="-97.3" stroke-width="1.6"/>
+  <line x1="-0" y1="-84" x2="-0" y2="-96" stroke-width="1.6"/>
+  <line x1="15" y1="-80" x2="25" y2="-97.3" stroke-width="1.6"/>
+  <line x1="26" y1="-69" x2="36.4" y2="-75" stroke-width="1.6"/>
+</svg>

@@ -3,17 +3,17 @@ import {
   Component,
   DestroyRef,
   inject,
+  Injector,
   OnDestroy,
   OnInit,
   computed,
+  runInInjectionContext,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AsyncPipe, NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { interval } from 'rxjs';
-import { filter, map, switchMap, take, tap } from 'rxjs/operators';
+import { map, tap } from 'rxjs/operators';
 import {
   ActiveSessionState,
   WorkoutExecutionService,
@@ -21,17 +21,16 @@ import {
 import { BluetoothService } from '../../../services/bluetooth.service';
 import { TrainingService } from '../../../services/training.service';
 import { AuthService } from '../../../services/auth.service';
-import { PipService } from '../../../services/pip.service';
 import { freeRideTraining, isFreeRide } from '../../../services/free-ride';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { EndRideDialogComponent } from './end-ride-dialog/end-ride-dialog.component';
 import { GrandmaGameComponent } from './grandma-game/grandma-game.component';
+import { rideStage, RideStage } from './grandma-game/engine/workout-stage';
 import { GameI18nService } from './grandma-game/game-i18n.service';
 import type { RideOutcome } from './grandma-game/ride-progress';
 import { loadPreferences, savePreferences } from './grandma-game/game-preferences';
 import { MapId } from './grandma-game/maps/map-types';
-import { prefetchGrandmaScene } from './grandma-game/scene/scene-prefetch';
-import { buildPipData, PipData } from './live-pip';
+import { RidePip, startDemoRide } from './ride-pip';
 import { RideControlBarComponent } from './ride-control-bar/ride-control-bar.component';
 import { RideDataViewComponent } from './ride-data-view/ride-data-view.component';
 import { RideSetupComponent, RideView } from './ride-setup/ride-setup.component';
@@ -70,7 +69,7 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
   private readonly bluetooth = inject(BluetoothService);
   private readonly trainingService = inject(TrainingService);
   private readonly auth = inject(AuthService);
-  private readonly pip = inject(PipService);
+  private readonly injector = inject(Injector);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
   private readonly gameI18n = inject(GameI18nService);
@@ -82,7 +81,7 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
       const playable = s.isActive && this.canPlay(s);
       // Fetch the game's strings as soon as a ride could show it, before the view switches.
       if (playable) this.gameI18n.load();
-      this.gameMounted = playable && (this.gameMounted || this.view === 'game');
+      this.gameMounted = playable && (this.gameMounted || this.shownView(s) === 'game');
     }),
   );
   readonly metrics$ = this.bluetooth.metrics$;
@@ -93,10 +92,10 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
     map((devices) => Object.values(devices).filter((d) => d.status === 'connected').length),
   );
 
-  view: RideView = localStorage.getItem(VIEW_KEY) === 'data' ? 'data' : 'game';
+  view: RideView = storedView();
   mapId: MapId = loadPreferences().mapId;
   readonly showExitConfirm = signal(false);
-  readonly isPipActive = signal(false);
+  readonly ridePip = new RidePip(() => this.endRide());
   /** The grandma world is built: until then Start stays locked behind its loading screen. */
   readonly gameReady = signal(false);
   /** The ride with grandma so far (refreshed by the game), for the end summary. */
@@ -111,27 +110,17 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
   private resumeOnCancel = false;
 
   ngOnInit(): void {
-    // Download and prepare the 3D ride in idle moments, so the start screen is quick.
-    prefetchGrandmaScene(this.mapId);
     // Devices paired on an earlier visit come back without the chooser where the browser allows.
     void this.bluetooth.restoreKnownDevices();
     // ?demo=1 loads a workout with simulated sensors (promo capture, smoke tests).
-    if (this.route.snapshot.queryParamMap.get('demo') === '1') this.activateDemoMode();
-
-    const keep = takeUntilDestroyed<void>(this.destroyRef);
-    this.pip.onPlay.pipe(keep).subscribe(() => this.execution.resumeWorkout());
-    this.pip.onPause.pipe(keep).subscribe(() => this.execution.pauseWorkout());
-    this.pip.onStop.pipe(keep).subscribe(() => this.endRide());
-    interval(1000)
-      .pipe(
-        filter(() => this.isPipActive()),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe(() => this.pip.updateCanvas(this.pipData(this.execution.currentState)));
+    if (this.route.snapshot.queryParamMap.get('demo') === '1') {
+      void this.bluetooth.toggleSimulation(true);
+      runInInjectionContext(this.injector, () => startDemoRide(this.destroyRef));
+    }
   }
 
   ngOnDestroy(): void {
-    if (this.isPipActive()) void this.pip.exitPip();
+    this.ridePip.close();
     this.exitFullscreen();
   }
 
@@ -147,16 +136,27 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
     return isFreeRide(state.training);
   }
 
+  /** The workout block being ridden as a stretch of the game's road; null on a free ride. */
+  stage(state: ActiveSessionState): RideStage | null {
+    if (isFreeRide(state.training)) return null;
+    return rideStage(state.flatBlocks, state.currentBlockIndex, state.remainingBlockSeconds);
+  }
+
+  /** The view actually shown: the game needs a ride it can play. */
+  shownView(state: ActiveSessionState): RideView {
+    return this.canPlay(state) ? this.view : 'data';
+  }
+
   setView(view: RideView): void {
     this.view = view;
     localStorage.setItem(VIEW_KEY, view);
-    if (view === 'game') this.gameMounted = this.execution.currentState.isActive;
+    const state = this.execution.currentState;
+    if (this.shownView(state) === 'game') this.gameMounted = state.isActive;
   }
 
   setMap(id: MapId): void {
     this.mapId = id;
     savePreferences({ ...loadPreferences(), mapId: id });
-    prefetchGrandmaScene(id);
   }
 
   startFreeRide(): void {
@@ -172,9 +172,10 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
   /** The one Start button: full screen for the game, slope mode for a free ride, go. */
   start(state: ActiveSessionState): void {
     // The button is locked meanwhile; this also covers a keyboard or stale click.
-    if (this.canPlay(state) && this.view === 'game' && !this.gameReady()) return;
+    const shown = this.shownView(state);
+    if (shown === 'game' && !this.gameReady()) return;
     this.startedTraining = state.training;
-    if (this.canPlay(state) && this.view === 'game')
+    if (shown !== 'data')
       void document.documentElement.requestFullscreen?.().catch(() => undefined);
     if (this.isFree(state) && this.bluetooth.currentErgState.simulationSupported)
       this.bluetooth.setResistanceMode('sim');
@@ -194,11 +195,6 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
 
   openDevices(): void {
     this.bluetooth.toggleDeviceManager(true);
-  }
-
-  async togglePip(): Promise<void> {
-    await this.pip.togglePip(this.pipData(this.execution.currentState));
-    this.isPipActive.set(this.pip.isPipActive);
   }
 
   endRide(): void {
@@ -237,38 +233,15 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
 
   private leaveRide(): void {
     this.exitFullscreen();
-    if (this.isPipActive()) {
-      void this.pip.exitPip();
-      this.isPipActive.set(false);
-    }
+    this.ridePip.close();
   }
 
   private exitFullscreen(): void {
     if (document.fullscreenElement) void document.exitFullscreen?.().catch(() => undefined);
   }
+}
 
-  private pipData(state: ActiveSessionState): PipData {
-    const ftp = this.auth.currentUser?.ftp || this.trainingService.currentFtp;
-    const finish = this.translate.instant('LIVE_SESSION.PIP_FINISH');
-    return buildPipData(state, this.bluetooth.currentMetrics, ftp, finish);
-  }
-
-  private activateDemoMode(): void {
-    void this.bluetooth.toggleSimulation(true);
-    if (this.execution.currentState.training) return;
-    this.trainingService.loadTrainings();
-    this.trainingService.trainings$
-      .pipe(
-        filter((list) => list.length > 0),
-        take(1),
-        // The library holds summaries only: fetch the full workout (blocks) to ride it.
-        switchMap((list) =>
-          this.trainingService.getTrainingById(
-            (list.find((t) => t.sportType === 'CYCLING') ?? list[0]).id,
-          ),
-        ),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe((training) => this.execution.startWorkout(training));
-  }
+function storedView(): RideView {
+  const stored = localStorage.getItem(VIEW_KEY);
+  return stored === 'data' ? 'data' : 'game';
 }

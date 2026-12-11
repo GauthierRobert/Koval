@@ -2,9 +2,9 @@
   <app-mini-map
     class="map"
     [geometry]="geometry"
-    [rider]="rider"
-    [grandma]="grandma"
-    [heading]="heading"
+    [rider]="markers.rider()"
+    [grandma]="markers.grandma()"
+    [heading]="markers.heading()"
   />
   <div class="side">
     <p class="note">{{ 'GRANDMA_GAME.MAP_MODE_NOTE' | translate }}</p>
@@ -15,8 +15,8 @@
     @if (quoteKey) {
       <div class="quote">“{{ quoteKey | translate }}”</div>
     }
-    <button class="btn-ghost-neutral" (click)="retry3d.emit()">
-      {{ 'GRANDMA_GAME.BTN_RETRY_3D' | translate }}
+    <button class="btn-ghost-neutral" (click)="retryScene.emit()">
+      {{ 'GRANDMA_GAME.BTN_RETRY_SCENE' | translate }}
     </button>
   </div>
 </div>

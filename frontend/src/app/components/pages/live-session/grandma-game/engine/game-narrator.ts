@@ -157,7 +157,7 @@ export class GameNarrator {
   /** The on-target streak reached a level: cookies are now worth `multiplier`. */
   streakUp(multiplier: number, now: number): void {
     this.sayFrom('STREAK', now, 5);
-    this.show('cookie', 'GRANDMA_GAME.TOAST_STREAK', now, { multiplier });
+    this.show('espresso', 'GRANDMA_GAME.TOAST_STREAK', now, { multiplier });
   }
 
   climbStarted(now: number, best: string | null): void {

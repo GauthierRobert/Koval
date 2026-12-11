@@ -1,3 +1,5 @@
+import { formatTimeMS } from '../../../../shared/format/format.utils';
+
 /**
  * Photo mode: the frame on screen with a caption band (route, distance, time), saved as a
  * PNG by the browser. Nothing leaves the device.
@@ -47,4 +49,22 @@ export function downloadCanvas(canvas: HTMLCanvasElement, fileName: string): voi
     // The download has started by the next task; the blob can go.
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }, 'image/png');
+}
+
+/** Saves the ride's picture, captioned with the route and the ride so far. */
+export function saveRidePhoto(
+  frame: HTMLCanvasElement,
+  route: { id: string; name: string },
+  ride: { distanceKm: number; rideSeconds: number; climbed: number },
+): void {
+  composePhoto(frame, {
+    title: route.name,
+    facts: [
+      `${ride.distanceKm.toFixed(1)} km`,
+      formatTimeMS(Math.floor(ride.rideSeconds)),
+      `${Math.round(ride.climbed)} m+`,
+    ],
+    credit: 'Koval',
+  });
+  downloadCanvas(frame, `koval-${route.id}-${new Date().toISOString().slice(0, 10)}.png`);
 }

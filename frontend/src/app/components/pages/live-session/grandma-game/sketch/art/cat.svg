@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-56 -104 120 112" data-height-m="0.45" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <ellipse data-role="shadow" cx="4" cy="1" rx="40" ry="6.4" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <!-- A cat dashing across, tail up. -->
+  <polygon points="-34,-30 -30,-52 -6,-58 22,-56 36,-48 38,-30 22,-22 -20,-22" fill="#e3963f" data-wash="true" data-smooth="true"/>
+  <polygon points="30,-62 26,-80 36,-70 44,-70 54,-80 52,-60 46,-50 34,-50" fill="#e3963f" data-wash="true" data-smooth="true"/>
+  <line x1="-26" y1="-24" x2="-36" y2="0" stroke-width="1.8"/>
+  <line x1="-14" y1="-22" x2="-8" y2="0" stroke-width="1.8"/>
+  <line x1="18" y1="-22" x2="12" y2="0" stroke-width="1.8"/>
+  <line x1="30" y1="-26" x2="40" y2="0" stroke-width="1.8"/>
+  <polyline points="-32,-46 -48,-60 -44,-88 -36,-96" stroke-width="2.2" data-smooth="true"/>
+  <ellipse cx="38" cy="-64" rx="1.5" ry="1.5" fill="#2a2622" stroke="none"/>
+  <ellipse cx="47" cy="-64" rx="1.5" ry="1.5" fill="#2a2622" stroke="none"/>
+  <line x1="-16" y1="-56" x2="-19" y2="-40" stroke="#b86f25" stroke-width="1" data-double="false"/>
+  <line x1="-4" y1="-56" x2="-7" y2="-40" stroke="#b86f25" stroke-width="1" data-double="false"/>
+  <line x1="8" y1="-56" x2="5" y2="-40" stroke="#b86f25" stroke-width="1" data-double="false"/>
+  <line x1="20" y1="-56" x2="17" y2="-40" stroke="#b86f25" stroke-width="1" data-double="false"/>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -104 130 114" data-height-m="0.85" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <ellipse data-role="shadow" cx="18" cy="1" rx="42" ry="6.7" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <polygon points="-30,0 -30,-66 30,-66 30,0" fill="#f6f1e6" data-hatch-gap="3.5" data-hatch-from="16"/>
+  <!-- The cap, painted red. The renderer writes the kilometre. -->
+  <polygon points="-30,-66 -28.5,-75.9 -24.3,-84.8 -17.6,-91.9 -9.3,-96.4 -0,-98 9.3,-96.4 17.6,-91.9 24.3,-84.8 28.5,-75.9 30,-66" fill="#c9573f" data-wash="true"/>
+  <polygon points="-20,-54 20,-54 20,-22 -20,-22" fill="#f6f1e6" stroke-width="1.2" data-double="false"/>
+</svg>

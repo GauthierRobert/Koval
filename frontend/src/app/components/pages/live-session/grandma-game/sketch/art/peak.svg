@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-90 -104 180 108" data-height-m="260" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- A far summit with its snow cap. -->
+  <polygon points="-86,0 -52,-36 -30,-52 -8,-96 6,-100 24,-70 44,-46 60,-40 86,0" fill="#a9b6c6" data-wash="true" data-hatch-gap="4" data-hatch-from="10" data-hatch-weight="0.4"/>
+  <polygon points="-21,-70 -8,-96 6,-100 24,-70 14,-76 6,-66 -2,-78 -10,-64" fill="#f4f6f8" stroke-width="1.2" data-double="false"/>
+  <line x1="-8" y1="-96" x2="-2" y2="-40" stroke-width="1" data-double="false"/>
+  <line x1="6" y1="-100" x2="26" y2="-30" stroke-width="1" data-double="false"/>
+</svg>

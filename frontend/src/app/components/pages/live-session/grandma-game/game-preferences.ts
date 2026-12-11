@@ -1,8 +1,8 @@
 import { AMBIANCE_PREFERENCES, type AmbiancePreference } from './maps/ambiance';
 import { MapId } from './maps/map-types';
 import { ROUTE_MAPS } from './maps/route-catalog';
-import type { FrameRatePreference, QualityLevel, QualityPreference } from './scene/quality';
-import { CAMERA_MODES, type CameraMode } from './scene/camera-modes';
+import type { FrameRatePreference, QualityLevel, QualityPreference } from './sketch/sketch-quality';
+import { CAMERA_MODES, type CameraMode } from './sketch/sketch-world';
 
 export const HUD_MODES = ['full', 'minimal'] as const;
 export type HudMode = (typeof HUD_MODES)[number];
@@ -32,11 +32,6 @@ export interface GamePreferences {
   autoLevel?: QualityLevel;
   /** When `autoLevel` was set (epoch ms). Older preferences without it are dropped. */
   autoLevelAt?: number;
-  /**
-   * Resolution scale the automatic quality settled on, and on which tier: the next rides
-   * start there instead of stuttering down to it again. Same lifetime as `autoLevel`.
-   */
-  autoScale?: { level: QualityLevel; scale: number; at: number };
 }
 
 const AUTO_LEVEL_TTL_MS = 7 * 24 * 3600 * 1000;
@@ -71,18 +66,8 @@ export function loadPreferences(): GamePreferences {
       delete prefs.autoLevel;
       delete prefs.autoLevelAt;
     }
-    const scale = prefs.autoScale;
-    if (
-      scale &&
-      !(
-        typeof scale.scale === 'number' &&
-        scale.scale > 0 &&
-        scale.scale <= 1 &&
-        ['low', 'medium', 'high'].includes(scale.level) &&
-        Date.now() - scale.at < AUTO_LEVEL_TTL_MS
-      )
-    )
-      delete prefs.autoScale;
+    // Written by an earlier version of the game: no longer used.
+    delete (prefs as { autoScale?: unknown }).autoScale;
     return prefs;
   } catch {
     return { ...DEFAULTS };

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-70 -110 140 118" data-height-m="0.75" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Poppies and buttercups by the road. -->
+  <polyline points="-40,0 -43,-35 -52,-70" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <polyline points="-30,0 -26,-48 -28,-96" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <polyline points="-12,0 -7,-30 -8,-60" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <polyline points="0,0 6,-50 6,-100" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <polyline points="14,0 22,-37 24,-74" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <polyline points="30,0 40,-45 44,-90" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <polyline points="46,0 54,-27 56,-54" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <polyline points="-52,0 -54,-22 -62,-44" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <ellipse cx="-52" cy="-74" rx="9" ry="7.6" fill="#d8452f" data-wash="true" stroke-width="1.2" data-double="false"/>
+  <ellipse cx="-28" cy="-100" rx="8" ry="6.8" fill="#f2c230" data-wash="true" stroke-width="1.2" data-double="false"/>
+  <ellipse cx="-8" cy="-64" rx="8" ry="6.8" fill="#d8452f" data-wash="true" stroke-width="1.2" data-double="false"/>
+  <ellipse cx="6" cy="-104" rx="9" ry="7.6" fill="#d8452f" data-wash="true" stroke-width="1.2" data-double="false"/>
+  <ellipse cx="24" cy="-78" rx="7" ry="6" fill="#f2c230" data-wash="true" stroke-width="1.2" data-double="false"/>
+  <ellipse cx="44" cy="-94" rx="9" ry="7.6" fill="#d8452f" data-wash="true" stroke-width="1.2" data-double="false"/>
+  <ellipse cx="56" cy="-58" rx="7" ry="6" fill="#f2c230" data-wash="true" stroke-width="1.2" data-double="false"/>
+  <ellipse cx="-62" cy="-48" rx="7" ry="6" fill="#d8452f" data-wash="true" stroke-width="1.2" data-double="false"/>
+</svg>
