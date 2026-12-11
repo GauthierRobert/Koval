@@ -70,7 +70,7 @@ class ManualWorkoutSyncServiceTest {
     void send_withAutoPushOff_pushesThroughTheExecutor() {
         WorkoutSyncRecord synced = new WorkoutSyncRecord("a1", TYPE, "sw1", "garmin");
         synced.setStatus(WorkoutSyncStatus.SYNCED);
-        when(executor.upsert(garmin, athlete, payload)).thenReturn(synced);
+        when(executor.upsert(garmin, athlete, payload, true)).thenReturn(synced);
 
         WorkoutSyncTargetResponse response = service.send("a1", "sw1", "garmin");
 

@@ -171,4 +171,41 @@ class WorkoutSyncExecutorTest {
         assertEquals(Duration.ofMinutes(10), WorkoutSyncExecutor.retryDelay(2));
         assertEquals(Duration.ofMinutes(80), WorkoutSyncExecutor.retryDelay(5));
     }
+
+    @Test
+    void unchangedCopy_isNotSentAgain() {
+        WorkoutSyncRecord record = existing("ext-1", WorkoutSyncStatus.SYNCED);
+        record.setContentHash("h1");
+        when(provider.fingerprint(payload)).thenReturn("h1");
+
+        executor.upsert(provider, athlete, payload);
+
+        verify(provider, never()).update(any(), any(), any());
+        verify(provider, never()).push(any(), any());
+    }
+
+    @Test
+    void changedCopy_isUpdatedAndTheNewFingerprintKept() {
+        WorkoutSyncRecord record = existing("ext-1", WorkoutSyncStatus.SYNCED);
+        record.setContentHash("h1");
+        when(provider.fingerprint(payload)).thenReturn("h2");
+        when(provider.update(athlete, payload, "ext-1")).thenReturn(Optional.of("ext-1"));
+
+        executor.upsert(provider, athlete, payload);
+
+        verify(provider).update(athlete, payload, "ext-1");
+        assertEquals("h2", record.getContentHash());
+    }
+
+    @Test
+    void forcedSend_updatesEvenAnUnchangedCopy() {
+        WorkoutSyncRecord record = existing("ext-1", WorkoutSyncStatus.SYNCED);
+        record.setContentHash("h1");
+        when(provider.fingerprint(payload)).thenReturn("h1");
+        when(provider.update(athlete, payload, "ext-1")).thenReturn(Optional.of("ext-1"));
+
+        executor.upsert(provider, athlete, payload, true);
+
+        verify(provider).update(athlete, payload, "ext-1");
+    }
 }

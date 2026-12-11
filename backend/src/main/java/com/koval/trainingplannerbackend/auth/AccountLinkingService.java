@@ -3,6 +3,8 @@ package com.koval.trainingplannerbackend.auth;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 
@@ -348,10 +350,61 @@ public class AccountLinkingService {
 
     /** Forgets {@code provider}'s connection (tokens, id, sync state, switches) and saves. */
     public User unlink(String userId, IntegrationProvider provider) {
-        if (provider == IntegrationProvider.STRAVA) return unlinkStrava(userId);
         User user = userService.getUserById(userId);
+        AuthProvider signIn = signInMethod(provider);
+        if (signIn != null) requireAnotherSignInMethod(user, signIn);
         user.disconnect(provider);
+        if (signIn != null) switchAuthProviderIfRemoved(user, signIn);
         return userRepository.save(user);
+    }
+
+    /**
+     * Refuses to remove {@code provider} when it is the account's only sign-in method (Strava,
+     * Google or Garmin), which would lock the athlete out. Other providers always pass.
+     *
+     * @throws IllegalStateException when {@code provider} is the last sign-in method
+     */
+    public void requireAnotherSignInMethod(User user, IntegrationProvider provider) {
+        AuthProvider signIn = signInMethod(provider);
+        if (signIn != null) requireAnotherSignInMethod(user, signIn);
+    }
+
+    private static void requireAnotherSignInMethod(User user, AuthProvider removed) {
+        boolean another = linkedSignInMethods(user).stream().anyMatch(m -> m != removed);
+        if (!another) {
+            throw new IllegalStateException("Cannot unlink " + label(removed) + " — it's your only login method");
+        }
+    }
+
+    private static void switchAuthProviderIfRemoved(User user, AuthProvider removed) {
+        if (user.getAuthProvider() == removed) {
+            linkedSignInMethods(user).stream().findFirst().ifPresent(user::setAuthProvider);
+        }
+    }
+
+    private static List<AuthProvider> linkedSignInMethods(User user) {
+        List<AuthProvider> methods = new ArrayList<>(3);
+        if (user.getStravaId() != null) methods.add(AuthProvider.STRAVA);
+        if (user.getGoogleId() != null) methods.add(AuthProvider.GOOGLE);
+        if (user.getGarminUserId() != null) methods.add(AuthProvider.GARMIN);
+        return methods;
+    }
+
+    private static AuthProvider signInMethod(IntegrationProvider provider) {
+        return switch (provider) {
+            case STRAVA -> AuthProvider.STRAVA;
+            case GARMIN -> AuthProvider.GARMIN;
+            default -> null;
+        };
+    }
+
+    private static String label(AuthProvider method) {
+        return switch (method) {
+            case STRAVA -> "Strava";
+            case GOOGLE -> "Google";
+            case GARMIN -> "Garmin";
+            default -> method.name();
+        };
     }
 
     public User unlinkGarmin(String userId) {
@@ -385,26 +438,14 @@ public class AccountLinkingService {
     }
 
     public User unlinkStrava(String userId) {
-        User user = userService.getUserById(userId);
-        if (user.getGoogleId() == null) {
-            throw new IllegalStateException("Cannot unlink Strava — it's your only login method");
-        }
-        user.disconnect(IntegrationProvider.STRAVA);
-        if (user.getAuthProvider() == AuthProvider.STRAVA) {
-            user.setAuthProvider(AuthProvider.GOOGLE);
-        }
-        return userRepository.save(user);
+        return unlink(userId, IntegrationProvider.STRAVA);
     }
 
     public User unlinkGoogle(String userId) {
         User user = userService.getUserById(userId);
-        if (user.getStravaId() == null) {
-            throw new IllegalStateException("Cannot unlink Google — it's your only login method");
-        }
+        requireAnotherSignInMethod(user, AuthProvider.GOOGLE);
         user.setGoogleId(null);
-        if (user.getAuthProvider() == AuthProvider.GOOGLE) {
-            user.setAuthProvider(AuthProvider.STRAVA);
-        }
+        switchAuthProviderIfRemoved(user, AuthProvider.GOOGLE);
         return userRepository.save(user);
     }
 }

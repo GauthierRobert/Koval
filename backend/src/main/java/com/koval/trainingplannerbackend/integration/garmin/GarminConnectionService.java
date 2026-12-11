@@ -1,6 +1,7 @@
 package com.koval.trainingplannerbackend.integration.garmin;
 
 import com.koval.trainingplannerbackend.auth.AccountLinkingService;
+import com.koval.trainingplannerbackend.auth.IntegrationProvider;
 import com.koval.trainingplannerbackend.auth.User;
 import com.koval.trainingplannerbackend.auth.UserRepository;
 import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
@@ -59,6 +60,8 @@ public class GarminConnectionService {
     public User disconnect(String userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        // Before deregistering at Garmin: a Garmin-only account must keep its sign-in.
+        accountLinkingService.requireAnotherSignInMethod(user, IntegrationProvider.GARMIN);
         if (GarminOAuthService.isConnected(user)) {
             try {
                 oauthService.deregister(oauthService.ensureValidToken(user));

@@ -38,6 +38,12 @@ public class GarminWorkoutSyncProvider implements WorkoutSyncProvider {
     }
 
     @Override
+    public String fingerprint(WorkoutSyncPayload payload) {
+        if (payload.training() == null || payload.scheduledDate() == null) return null;
+        return trainingTargetService.fingerprint(payload.training(), payload.scheduledDate());
+    }
+
+    @Override
     public Optional<String> push(User athlete, WorkoutSyncPayload payload) {
         if (payload.training() == null || payload.scheduledDate() == null) return Optional.empty();
         return trainingTargetService.pushTraining(athlete, payload.training(), payload.scheduledDate());

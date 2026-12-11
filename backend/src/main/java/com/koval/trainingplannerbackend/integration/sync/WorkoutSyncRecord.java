@@ -42,6 +42,8 @@ public class WorkoutSyncRecord {
     private String providerId;
 
     private String externalRef;
+    /** {@link WorkoutSyncProvider#fingerprint} of the copy the provider holds; null when unknown. */
+    private String contentHash;
     private WorkoutSyncStatus status = WorkoutSyncStatus.PENDING;
     private String error;
     /** Consecutive failed attempts since the last success; reset to 0 when a sync succeeds. */

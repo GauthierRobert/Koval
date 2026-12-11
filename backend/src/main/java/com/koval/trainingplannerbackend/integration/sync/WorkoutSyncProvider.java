@@ -38,6 +38,16 @@ public interface WorkoutSyncProvider {
     }
 
     /**
+     * A stable digest of what this provider would receive for the payload (its own mapped workout
+     * and the date). When it matches the digest stored at the last successful sync, the executor
+     * skips the update: the provider already holds this exact copy. Null (the default) means
+     * "unknown", and every change event then re-sends the workout.
+     */
+    default String fingerprint(WorkoutSyncPayload payload) {
+        return null;
+    }
+
+    /**
      * Create the workout on the provider, on {@link WorkoutSyncPayload#scheduledDate()}. Returns the
      * provider-assigned id, kept to update or delete it later; empty when the provider gave none.
      */

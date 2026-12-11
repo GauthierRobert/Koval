@@ -345,9 +345,48 @@ class AccountLinkingServiceTest {
         }
 
         @Test
+        void unlinkStrava_allowedWhenGarminIsAnotherLogin() {
+            User me = existing("me");
+            me.setStravaId("s-1");
+            me.setGarminUserId("garmin-1");
+            me.setAuthProvider(AuthProvider.STRAVA);
+            when(userService.getUserById("me")).thenReturn(me);
+
+            User result = service.unlinkStrava("me");
+
+            assertNull(result.getStravaId());
+            assertEquals(AuthProvider.GARMIN, result.getAuthProvider());
+        }
+
+        @Test
+        void unlinkGarmin_failsIfGarminIsOnlyLogin() {
+            User me = existing("me");
+            me.setGarminUserId("garmin-1");
+            when(userService.getUserById("me")).thenReturn(me);
+
+            assertThrows(IllegalStateException.class, () -> service.unlinkGarmin("me"));
+            verify(userRepository, never()).save(any());
+        }
+
+        @Test
+        void unlinkGoogle_allowedWhenGarminIsAnotherLogin() {
+            User me = existing("me");
+            me.setGoogleId("g-1");
+            me.setGarminUserId("garmin-1");
+            me.setAuthProvider(AuthProvider.GOOGLE);
+            when(userService.getUserById("me")).thenReturn(me);
+
+            User result = service.unlinkGoogle("me");
+
+            assertNull(result.getGoogleId());
+            assertEquals(AuthProvider.GARMIN, result.getAuthProvider());
+        }
+
+        @Test
         void unlinkGarmin_clearsAllGarminFields() {
             User me = existing("me");
             me.setGarminUserId("garmin-1");
+            me.setStravaId("s-1");
             me.setGarminAccessToken("at");
             me.setGarminAccessTokenSecret("ats");
             me.setGarminRefreshToken("rt");

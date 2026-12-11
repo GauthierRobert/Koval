@@ -79,7 +79,7 @@ public class ManualWorkoutSyncService {
         if (!provider.handles(payload)) {
             throw new ValidationException("This app does not accept this kind of workout", "PROVIDER_UNSUPPORTED");
         }
-        WorkoutSyncRecord record = executor.upsert(provider, athlete, payload);
+        WorkoutSyncRecord record = executor.upsert(provider, athlete, payload, true);
         return WorkoutSyncTargetResponse.of(provider, provider.isEnabled(athlete), true, record);
     }
 

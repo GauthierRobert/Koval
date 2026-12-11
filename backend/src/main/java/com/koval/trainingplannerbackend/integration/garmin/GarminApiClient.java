@@ -1,6 +1,7 @@
 package com.koval.trainingplannerbackend.integration.garmin;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.koval.trainingplannerbackend.config.RestTemplates;
 import com.koval.trainingplannerbackend.config.exceptions.ExternalServiceException;
@@ -111,15 +112,12 @@ public class GarminApiClient {
     // ── Training API (write path) ───────────────────────────────────────
 
     /** Create a workout on Garmin Connect. Returns the Garmin-assigned workoutId. */
-    @SuppressWarnings("unchecked")
     public Optional<String> createWorkout(String accessToken, Map<String, Object> payload) {
         String url = TRAINING_API_BASE + "/workout";
         try {
-            ResponseEntity<Map> response = restTemplate.exchange(
-                    url, HttpMethod.POST, new HttpEntity<>(toJson(payload), jsonHeaders(accessToken)), Map.class);
-            if (response.getBody() == null) return Optional.empty();
-            Object id = response.getBody().getOrDefault("workoutId", response.getBody().get("id"));
-            return Optional.ofNullable(id).map(String::valueOf);
+            ResponseEntity<String> response = restTemplate.exchange(
+                    url, HttpMethod.POST, new HttpEntity<>(toJson(payload), jsonHeaders(accessToken)), String.class);
+            return parseId(response.getBody(), "workoutId", "id");
         } catch (HttpClientErrorException e) {
             throw new ExternalServiceException("Garmin",
                     "createWorkout failed: " + e.getStatusCode() + " " + e.getResponseBodyAsString(), e);
@@ -153,24 +151,45 @@ public class GarminApiClient {
         }
     }
 
-    /** Schedule a workout on a calendar date. Returns the Garmin-assigned schedule id. */
-    @SuppressWarnings("unchecked")
+    /**
+     * Schedule a workout on a calendar date. Returns the Garmin-assigned schedule id, which Garmin
+     * sends either as a bare number or inside an object: both are read, because losing the id means
+     * the entry can never be removed or moved, and every later reschedule would add another one.
+     */
     public Optional<String> scheduleWorkout(String accessToken, String workoutId, LocalDate date) {
         String url = TRAINING_API_BASE + "/schedule";
         Map<String, Object> payload = Map.of("workoutId", workoutId, "date", date.toString());
         try {
-            ResponseEntity<Map> response = restTemplate.exchange(
-                    url, HttpMethod.POST, new HttpEntity<>(toJson(payload), jsonHeaders(accessToken)), Map.class);
-            if (response.getBody() == null) return Optional.empty();
-            Object id = response.getBody().getOrDefault("workoutScheduleId",
-                    response.getBody().getOrDefault("scheduleId", response.getBody().get("id")));
-            return Optional.ofNullable(id).map(String::valueOf);
+            ResponseEntity<String> response = restTemplate.exchange(
+                    url, HttpMethod.POST, new HttpEntity<>(toJson(payload), jsonHeaders(accessToken)), String.class);
+            return parseId(response.getBody(), "workoutScheduleId", "scheduleId", "id");
         } catch (HttpClientErrorException e) {
             throw new ExternalServiceException("Garmin",
                     "scheduleWorkout failed: " + e.getStatusCode() + " " + e.getResponseBodyAsString(), e);
         } catch (RestClientException e) {
             throw new ExternalServiceException("Garmin", "scheduleWorkout failed: " + e.getMessage(), e);
         }
+    }
+
+    /**
+     * Reads the id Garmin returns after a create: a bare number, or the first of {@code fields}
+     * present in a JSON object.
+     */
+    Optional<String> parseId(String body, String... fields) {
+        if (body == null || body.isBlank()) return Optional.empty();
+        String trimmed = body.trim();
+        if (trimmed.chars().allMatch(Character::isDigit)) return Optional.of(trimmed);
+        try {
+            JsonNode node = objectMapper.readTree(trimmed);
+            if (node.isNumber() || node.isTextual()) return Optional.of(node.asText());
+            for (String field : fields) {
+                JsonNode id = node.get(field);
+                if (id != null && !id.isNull()) return Optional.of(id.asText());
+            }
+        } catch (JsonProcessingException e) {
+            log.warn("Unreadable Garmin create response: {}", trimmed.length() > 200 ? trimmed.substring(0, 200) : trimmed);
+        }
+        return Optional.empty();
     }
 
     public void unscheduleWorkout(String accessToken, String scheduleId) {

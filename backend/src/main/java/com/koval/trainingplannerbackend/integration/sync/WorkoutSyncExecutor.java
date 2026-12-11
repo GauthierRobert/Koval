@@ -18,6 +18,9 @@ import java.util.Optional;
  *   <li><b>Create or update</b> is decided from the record, not from the event: a record holding a
  *       provider id is updated, anything else is created. A "created" event for a workout that was
  *       already pushed therefore never makes a duplicate.</li>
+ *   <li><b>Sent only when it changed</b>: when the provider gives a
+ *       {@linkplain WorkoutSyncProvider#fingerprint fingerprint} and it matches the one stored at the
+ *       last success, the copy already on the provider is left alone (unless {@code force}).</li>
  *   <li><b>Serialised per workout</b>: calls for the same source are taken one at a time (striped
  *       locks), so a create and an update fired a few milliseconds apart cannot both create.</li>
  *   <li><b>Retried</b>: a failure is stored with its message and a {@code nextRetryAt} with
@@ -44,6 +47,16 @@ public class WorkoutSyncExecutor {
 
     /** Creates the workout on the provider, or updates the copy pushed earlier. Null when the provider skips it. */
     public WorkoutSyncRecord upsert(WorkoutSyncProvider provider, User athlete, WorkoutSyncPayload payload) {
+        return upsert(provider, athlete, payload, false);
+    }
+
+    /**
+     * Same as {@link #upsert(WorkoutSyncProvider, User, WorkoutSyncPayload)}; with {@code force} the
+     * workout is sent even when the provider already holds an identical copy (the athlete asked
+     * for it, for instance after deleting it in the provider's app).
+     */
+    public WorkoutSyncRecord upsert(WorkoutSyncProvider provider, User athlete, WorkoutSyncPayload payload,
+                                    boolean force) {
         if (!provider.handles(payload)) return null;
         synchronized (lockFor(payload.athleteId(), payload.sourceType(), payload.sourceId())) {
             WorkoutSyncRecord record = recordRepository
@@ -52,12 +65,18 @@ public class WorkoutSyncExecutor {
                     .orElseGet(() -> new WorkoutSyncRecord(payload.athleteId(), payload.sourceType(),
                             payload.sourceId(), provider.providerId()));
             boolean pushedBefore = record.getExternalRef() != null && record.getStatus() != WorkoutSyncStatus.DELETED;
+            String fingerprint = provider.fingerprint(payload);
+            if (!force && pushedBefore && record.getStatus() == WorkoutSyncStatus.SYNCED
+                    && fingerprint != null && fingerprint.equals(record.getContentHash())) {
+                return record;
+            }
             try {
                 Optional<String> externalRef = pushedBefore
                         ? provider.update(athlete, payload, record.getExternalRef())
                         : provider.push(athlete, payload);
                 if (externalRef.isPresent()) {
                     markSynced(record, externalRef.get());
+                    record.setContentHash(fingerprint);
                 } else {
                     markFailed(record, WorkoutSyncStatus.FAILED, "Provider returned no workout id", payload.scheduledDate());
                 }
@@ -84,6 +103,7 @@ public class WorkoutSyncExecutor {
                 provider.delete(athlete, stub, record.getExternalRef());
                 record.setStatus(WorkoutSyncStatus.DELETED);
                 record.setExternalRef(null);
+                record.setContentHash(null);
                 record.setError(null);
                 record.setAttempts(0);
                 record.setNextRetryAt(null);
