@@ -48,12 +48,15 @@
     }
   </div>
 
-  <div class="list">
+  <div class="list" [class.with-distance]="hasDistance()">
     <div class="row head" aria-hidden="true">
       <span>#</span>
       <span>{{ 'ANALYSIS.INTERVALS.COL_INTERVAL' | translate }}</span>
       <span class="r">{{ 'ANALYSIS.INTERVALS.COL_DURATION' | translate }}</span>
-      <span class="r">{{ 'ANALYSIS.INTERVALS.COL_OUTPUT' | translate }}</span>
+      @if (hasDistance()) {
+        <span class="r hide-sm">{{ 'ANALYSIS.INTERVALS.COL_DISTANCE' | translate }}</span>
+      }
+      <span class="r main-col">{{ 'ANALYSIS.INTERVALS.COL_OUTPUT' | translate }}</span>
       <span class="r hide-sm">{{ 'ANALYSIS.METRIC_HR' | translate }}</span>
       <span class="r hide-sm">{{ 'ANALYSIS.METRIC_CADENCE' | translate }}</span>
     </div>
@@ -83,10 +86,15 @@
           </span>
         </span>
         <span class="r num">{{ formatElapsed(v.row.durationSec) }}</span>
+        @if (hasDistance()) {
+          <span class="r num hide-sm">{{ v.distance ?? '—' }}</span>
+        }
         <span class="r output">
           @if (v.output) {
-            <span class="num strong">{{ v.output }}</span>
-            <span class="unit">{{ v.outputUnit }}</span>
+            <span class="main" [style.--zone]="v.row.zoneColor || null">
+              <span class="num strong">{{ v.output }}</span>
+              <span class="unit">{{ v.outputUnit }}</span>
+            </span>
             @if (v.target) {
               <span
                 class="target num"
@@ -103,12 +111,7 @@
         <span class="r num hide-sm">{{ v.row.hr ?? '—' }}</span>
         <span class="r num hide-sm">{{ v.cadence ?? '—' }}</span>
         <span class="sm-extra num" aria-hidden="true">
-          @if (v.row.hr) {
-            {{ v.row.hr }} bpm
-          }
-          @if (v.cadence) {
-            · {{ v.cadence }} {{ cadenceUnit() }}
-          }
+          {{ v.extra }}
         </span>
       </button>
     }

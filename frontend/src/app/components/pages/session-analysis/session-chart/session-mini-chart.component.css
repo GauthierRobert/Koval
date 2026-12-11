@@ -1,0 +1,51 @@
+:host {
+  display: block;
+  min-width: 0;
+  /* Series colours — same values as the analysis page, read by the canvas renderer. */
+  --sc-power: var(--an-power, var(--metric-power));
+  --sc-hr: var(--an-hr, var(--metric-heartrate));
+  --sc-speed: var(--an-speed, oklch(0.76 0.11 220));
+  --sc-cadence: var(--an-cadence, oklch(0.72 0.13 300));
+  --sc-elevation: var(--an-elevation, var(--text-muted));
+  --sc-grid: var(--overlay-5);
+  --sc-text: var(--text-dim);
+  --sc-cross: var(--text-muted);
+  --sc-select: color-mix(in srgb, var(--text-color) 7%, transparent);
+  --sc-veil: color-mix(in srgb, var(--surface-color) 78%, transparent);
+}
+
+:host-context([data-theme='light']) {
+  --sc-speed: var(--an-speed, oklch(0.55 0.13 230));
+  --sc-cadence: var(--an-cadence, oklch(0.52 0.16 300));
+}
+
+.mini {
+  position: relative;
+}
+
+/* Value under the cursor, on the lane label's line. */
+.readout {
+  position: absolute;
+  top: 2px;
+  right: 6px;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-xs);
+  margin: 0;
+  padding-left: var(--space-sm);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  pointer-events: none;
+  background: linear-gradient(270deg, var(--glass-bg) 70%, transparent);
+}
+
+.readout strong {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-color);
+}
+
+.readout span {
+  margin-left: var(--space-xs);
+  color: var(--text-dim);
+}

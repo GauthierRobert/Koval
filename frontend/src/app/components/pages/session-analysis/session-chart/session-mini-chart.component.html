@@ -1,0 +1,21 @@
+<div #wrap class="mini">
+  @if (key()) {
+    <app-chart-plot
+      [width]="width()"
+      [height]="height()"
+      [base]="base()"
+      [overlay]="overlay()"
+      [labels]="labels()"
+      [ariaLabel]="ariaLabel()"
+      [pointer]="pointer"
+      (keyed)="onKey($event)"
+    />
+    @if (readout(); as r) {
+      <p class="readout" aria-hidden="true">
+        <strong class="mono">{{ r.value }}</strong>
+        <small>{{ r.unit }}</small>
+        <span class="mono">{{ r.at }}</span>
+      </p>
+    }
+  }
+</div>

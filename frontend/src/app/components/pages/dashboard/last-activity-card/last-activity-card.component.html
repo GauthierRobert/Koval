@@ -15,30 +15,17 @@
     @if (chartLoading$ | async) {
       <div class="la-chart-skeleton skeleton skeleton-block" aria-hidden="true"></div>
     } @else if (chart$ | async; as chart) {
-      <div
+      <app-session-mini-chart
         class="la-chart"
-        role="img"
-        [attr.aria-label]="
-          (chart.showPrimary ? 'DASHBOARD.CHART_PRIMARY_LABEL' : 'DASHBOARD.CHART_HR_LABEL')
-            | translate
+        [series]="chart.series"
+        [sport]="chart.sportType"
+        [ftp]="chart.ftp"
+        [zoneColor]="chart.paint?.color ?? null"
+        [zoneLane]="chart.paint?.lane ?? null"
+        [ariaLabel]="
+          (chart.primary ? 'DASHBOARD.CHART_PRIMARY_LABEL' : 'DASHBOARD.CHART_HR_LABEL') | translate
         "
-      >
-        <app-fit-timeseries-chart
-          [records]="chart.records"
-          [sportType]="chart.sportType"
-          [ftp]="chart.ftp"
-          [zoneBlocks]="chart.zoneBlocks"
-          [showToggles]="false"
-          [showXAxis]="false"
-          [compact]="true"
-          [showPrimary]="chart.showPrimary"
-          [showHR]="chart.showHR"
-          [showCadence]="false"
-          [showDrift]="false"
-          [showElevation]="false"
-          [showSpeedWithPower]="false"
-        />
-      </div>
+      />
     }
 
     <dl class="la-stats">

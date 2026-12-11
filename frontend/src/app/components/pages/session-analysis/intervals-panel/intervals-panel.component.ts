@@ -27,6 +27,10 @@ interface IntervalView {
   deltaPct: number | null;
   /** rpm, or spm for running (FIT stores one leg's cadence). */
   cadence: number | null;
+  /** Formatted with its unit: metres in the pool, km otherwise. */
+  distance: string | null;
+  /** Secondary metrics on one line, for the phone layout. */
+  extra: string;
 }
 
 /**
@@ -65,6 +69,9 @@ export class IntervalsPanelComponent {
   /** Power for rides with a power meter, pace otherwise. */
   private readonly usePower = computed(() => this.rows().some((r) => r.power != null));
 
+  /** Indoor rides record no distance: the column is dropped. */
+  readonly hasDistance = computed(() => this.rows().some((r) => r.distanceM > 0));
+
   readonly views = computed<IntervalView[]>(() => {
     const rows = this.rows();
     const power = this.usePower();
@@ -73,8 +80,11 @@ export class IntervalsPanelComponent {
     const total = rows.reduce((a, r) => a + r.durationSec, 0) || 1;
     const { format, unit } = this.outputFormat(power);
     const cadenceFactor = this.sport() === 'RUNNING' ? 2 : 1;
+    const cadenceUnit = this.cadenceUnit();
     return rows.map((row, i) => {
       const v = values[i];
+      const cadence = row.cadence != null ? row.cadence * cadenceFactor : null;
+      const distance = row.distanceM > 0 ? this.formatDistance(row.distanceM) : null;
       const target = power && row.targetPower ? row.targetPower : null;
       return {
         row,
@@ -84,7 +94,15 @@ export class IntervalsPanelComponent {
         outputUnit: unit,
         target: target ? String(target) : null,
         deltaPct: target && row.power ? Math.round(((row.power - target) / target) * 100) : null,
-        cadence: row.cadence != null ? row.cadence * cadenceFactor : null,
+        cadence,
+        distance,
+        extra: [
+          distance,
+          row.hr ? `${row.hr} bpm` : null,
+          cadence ? `${cadence} ${cadenceUnit}` : null,
+        ]
+          .filter(Boolean)
+          .join(' · '),
       };
     });
   });
@@ -100,6 +118,11 @@ export class IntervalsPanelComponent {
       default:
         return { format: (ms) => formatPaceValue(1000 / ms), unit: '/km' };
     }
+  }
+
+  private formatDistance(m: number): string {
+    if (this.sport() === 'SWIMMING') return `${Math.round(m)} m`;
+    return `${(m / 1000).toFixed(2)} km`;
   }
 
   readonly cadenceUnit = computed(() => (this.sport() === 'RUNNING' ? 'spm' : 'rpm'));

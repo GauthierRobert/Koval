@@ -57,20 +57,9 @@
   color: var(--text-color);
 }
 
-.la-chart {
-  height: 96px;
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  background: var(--overlay-5);
-}
-
+/* Same height as the chart (6px top + 112px lane + 26px axis), so nothing jumps on load. */
 .la-chart-skeleton {
-  height: 96px;
-}
-
-/* The compact chart fills its parent's height: give the host one, or it collapses to 0. */
-.la-chart app-fit-timeseries-chart {
-  height: 100%;
+  height: 144px;
 }
 
 .la-stats {

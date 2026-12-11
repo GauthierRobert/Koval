@@ -8,7 +8,7 @@ import { SportType, Zone, ZoneBlock, ZoneSystem } from '../../../services/zone';
 import { ZoneClassificationService } from '../../../services/zone-classification.service';
 import { ZoneInterpolationService } from '../../../services/zone-interpolation.service';
 import { SessionAnalysisStore } from './session-analysis.store';
-import { MetricKey } from './analysis/series';
+import { zonePaint, ZonePaint } from './analysis/zone-paint';
 import {
   computeZoneAverages,
   computeZoneDistribution,
@@ -26,12 +26,6 @@ interface ZoneContext {
   referenceValue: number;
   /** True for a heart-rate zone system: samples are classified by heart rate (bpm). */
   heartRate?: boolean;
-}
-
-/** How the timeline paints its primary lane by zone. */
-export interface ZonePaint {
-  lane: MetricKey;
-  color: (v: number) => string;
 }
 
 /** Smoothing for auto-detected zone segments (zone interpolation service). */
@@ -134,23 +128,7 @@ export class SessionZonesStore {
   ]).pipe(
     map(([r, series]) => {
       if (!r || !series) return null;
-      const { sport, zones, referenceValue: ref } = r;
-      const colorOfPct = (pct: number) =>
-        this.zoneCls.getZoneColor(this.zoneCls.classifyZone(pct, zones), zones, sport);
-      if (sport === 'CYCLING' && series.metrics.power) {
-        return { lane: 'power' as const, color: (w: number) => colorOfPct((w / ref) * 100) };
-      }
-      if (sport === 'RUNNING' && series.metrics.speed) {
-        const walk = this.zoneCls.RUNNING_WALK_THRESHOLD_MS;
-        return {
-          lane: 'speed' as const,
-          color: (pace: number) => {
-            const ms = 1000 / pace;
-            return ms < walk ? this.zoneCls.WALKING_COLOR : colorOfPct((ms / ref) * 100);
-          },
-        };
-      }
-      return null;
+      return zonePaint(this.zoneCls, r.sport, r.zones, r.referenceValue, series);
     }),
     shareReplay(1),
   );
@@ -160,6 +138,20 @@ export class SessionZonesStore {
       ctx
         ? ctx.records.map((r) => this.zoneCls.getZoneLabel(this.classify(ctx, r), ctx.zones))
         : null,
+    ),
+    shareReplay(1),
+  );
+
+  /**
+   * Whether a value of the painted lane is inside the zone filter (null = no filter). The chart
+   * dims its columns with it, so a column is lit exactly when its colour is a selected zone.
+   */
+  readonly paintActive$: Observable<((v: number) => boolean) | null> = combineLatest([
+    this.paint$,
+    this.filters$,
+  ]).pipe(
+    map(([paint, filters]) =>
+      paint && filters.size > 0 ? (v: number) => filters.has(paint.label(v)) : null,
     ),
     shareReplay(1),
   );

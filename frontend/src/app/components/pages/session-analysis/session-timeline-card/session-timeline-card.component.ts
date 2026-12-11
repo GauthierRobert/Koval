@@ -61,6 +61,7 @@ export class SessionTimelineCardComponent {
   readonly zoneColor = input<((v: number) => string) | null>(null);
   readonly zoneLane = input<MetricKey | null>(null);
   readonly zoneMask = input<Float32Array | null>(null);
+  readonly zoneActive = input<((v: number) => boolean) | null>(null);
   readonly highlight = input<IndexRange | null>(null);
   readonly hoverIdx = input<number | null>(null);
 

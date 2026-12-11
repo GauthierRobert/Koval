@@ -84,6 +84,8 @@ export class SessionChartComponent {
   readonly zoneLane = input<MetricKey | null>(null);
   /** Per record: 1 inside the active zone filter, 0 outside; null = no filter. */
   readonly zoneMask = input<Float32Array | null>(null);
+  /** Whether a value of the zone lane is inside the zone filter; null = no filter. */
+  readonly zoneActive = input<((v: number) => boolean) | null>(null);
   readonly segments = input<IntervalRow[]>([]);
   readonly highlight = input<IndexRange | null>(null);
   readonly externalHover = input<number | null>(null);
@@ -166,6 +168,14 @@ export class SessionChartComponent {
   });
 
   private readonly maskColumns = computed(() => {
+    // With a zone-painted lane, a column is lit when the zone it is drawn in is selected: the
+    // per-record mask can disagree with the colour of a column's (smoothed, averaged) value.
+    const active = this.zoneActive();
+    const lane = this.zoneLane();
+    const painted = active && lane ? this.columns()[lane]?.mean : undefined;
+    if (active && painted) {
+      return Float32Array.from(painted, (v) => (!Number.isNaN(v) && active(v) ? 1 : 0));
+    }
     const m = this.zoneMask();
     if (!m) return null;
     const [x0, x1] = this.window();

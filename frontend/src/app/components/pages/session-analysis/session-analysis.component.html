@@ -46,6 +46,7 @@
             [zoneColor]="paint?.color ?? null"
             [zoneLane]="paint?.lane ?? null"
             [zoneMask]="zones.mask$ | async"
+            [zoneActive]="zones.paintActive$ | async"
             [highlight]="highlight()"
             [hoverIdx]="hoverIdx()"
             (hoverIdxChange)="hoverIdx.set($event)"
