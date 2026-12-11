@@ -11,9 +11,9 @@
  */
 import { Atlas, atlasSide } from './sketch-atlas';
 import { PANORAMA_W, bakePanorama, bakeSky } from './sketch-backdrop';
-import { POLE_EVERY_M, Placed, ROAD_HALF_M, Terrain, firstAfter } from './sketch-course';
+import { POLE_EVERY_M, Placed, ROAD_HALF_M, Terrain, firstAfter, terrainAt } from './sketch-course';
 import { Actor, drawGrandmaMarks, drawWeather, eventActors } from './sketch-events';
-import { Screen, drawGround, farGround, roadVisibility } from './sketch-fields';
+import { Screen, drawGround, farGround } from './sketch-fields';
 import {
   drawArch,
   drawBirds,
@@ -22,18 +22,25 @@ import {
   drawSignpost,
   drawSpeedStreaks,
 } from './sketch-figures';
-import { drawCobbles, drawEdges, drawFence, drawFurrows, drawGrass } from './sketch-ground';
+import {
+  FENCE_GONE_M,
+  GRASS_GONE_M,
+  RoadPoint,
+  VERGE_STEP_M,
+  clipFor,
+  drawCentreLine,
+  drawCobbles,
+  drawEdges,
+  drawFencePost,
+  drawFurrows,
+  drawGrass,
+  fadeOut,
+  fenceAt,
+  visibleRuns,
+} from './sketch-ground';
 import { Ctx, INK, Surface, context2d } from './sketch-ink';
 import { LIGHTS, Light } from './sketch-looks';
-import {
-  Camera,
-  STRIP_M,
-  Slice,
-  focalPx,
-  leanAt,
-  placeOnRoad,
-  projectRoad,
-} from './sketch-projection';
+import { Camera, Slice, focalPx, leanAt, placeOnRoad, projectRoad } from './sketch-projection';
 import { RiderStamps } from './sketch-riders';
 import { POLE_ARM, SpriteCache, spriteHeightM } from './sketch-sprites';
 import { NEAREST_BACK_M, WorldView } from './sketch-world';
@@ -57,8 +64,8 @@ const RIDER_LATERAL_M = 0.95;
 const GHOST_LATERAL_M = 1.9;
 /** Beyond this the ghost is a dot on the map, not a rider worth drawing. */
 const GHOST_SHOWN_M = 160;
-/** Doodles nearer than this are past the riders' shoulders: not drawn. */
-const NEAREST_DOODLE_M = 16;
+/** Nearer than this a drawing is right against the lens: it has left the picture. */
+const NEAREST_DOODLE_M = 1.5;
 /** Without extras, only what stands this close to the road is drawn. */
 const LITE_LATERAL_M = 22;
 /** Two wipes of a full sprite sheet closer than this: bake the near scenery coarser. */
@@ -83,6 +90,7 @@ export class SketchRenderer {
   private sprites = new SpriteCache(this.atlas, 1);
   private riders = new RiderStamps(this.atlas, 1);
   private wipes = 0;
+  private warmed = '';
   private lastWipeAt = 0;
   /** The farther pole already drawn, to string the wires to the next one. */
   private lastPole: { d: number; arms: number[] } | null = null;
@@ -136,6 +144,14 @@ export class SketchRenderer {
       this.panoramaFor = f.course.id;
     }
     this.sprites.beginFrame();
+    this.riders.beginFrame();
+    // Every pedal position ready before the first frame (and after the sheet was wiped).
+    const warmKey = () => `${f.course.id}|${this.atlas.wipes}|${f.outfits}|${this.width}`;
+    if (this.warmed !== warmKey()) {
+      this.riders.prewarm(f.outfits);
+      // Read after: a sheet too small for all of them is not wiped again on every frame.
+      this.warmed = warmKey();
+    }
     const cam = this.camera(f);
     const slices = projectRoad(cam);
     const horizon = H * f.pose.horizon;
@@ -145,7 +161,7 @@ export class SketchRenderer {
     ctx.fillRect(0, horizon - 2, W, H - horizon + 2);
     this.blitSky(this.sky, horizon);
     this.drawSky(f, horizon);
-    this.drawRoad(f, slices);
+    this.drawRoad(f, slices, cam);
     drawSpeedStreaks(ctx, W, H, W / 2, horizon, f.time, streakIntensity(f));
     this.drawActors(f, cam);
     drawWeather(ctx, f, W, H, horizon);
@@ -221,7 +237,7 @@ export class SketchRenderer {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
-  private drawRoad(f: SketchFrame, slices: Slice[]): void {
+  private drawRoad(f: SketchFrame, slices: Slice[], cam: Camera): void {
     const { ctx, detail } = this;
     const look = f.course.look;
     const screen: Screen = {
@@ -230,75 +246,131 @@ export class SketchRenderer {
       dpr: this.dpr,
       drawM: detail.drawM,
     };
-    const items = f.course.scenery;
-    this.lastPole = null;
-    // Scenery is sorted along the road: walk it from the far end as the strips come nearer.
-    let si = firstAfter(items, slices[slices.length - 1]?.d ?? 0) - 1;
+    // 1. The ground, far to near: each strip is opaque and hides what is beyond a crest.
     for (let i = slices.length - 1; i > 0; i--) {
       const far = slices[i];
-      const near = slices[i - 1];
-      for (; si >= 0 && items[si].d >= far.d; si--) this.drawItem(f, items[si], far);
-      if (far.y >= far.clip) continue;
-      const fade = Math.max(0.3, 1 - far.z / detail.drawM);
-      const open = far.terrain === Terrain.Open;
-      drawGround(ctx, far, near, screen, look);
-      if (detail.extras && open && look.furrows && far.z < 600)
-        drawFurrows(ctx, far, near, fade, look);
-      const vis = roadVisibility(far.z);
-      if (vis <= 0) continue;
-      if (far.cobbled && far.z < 140) drawCobbles(ctx, far, near);
-      drawEdges(ctx, far, near, fade * vis, f.worldBoil);
-      if (!detail.extras) continue;
-      if (open && look.fence && far.z < 400) drawFence(ctx, far, near, fade);
-      // Every other strip of the road, not of the screen: the tufts stay where they grow.
-      if (far.terrain < Terrain.Rock && far.z > 14 && far.z < 260)
-        if (Math.round(far.d / STRIP_M) % 2 === 0) drawGrass(ctx, far, near, look);
+      if (far.y < far.clip) drawGround(ctx, far, slices[i - 1], screen, look);
     }
-    for (; si >= 0 && items[si].d >= (slices[0]?.d ?? 0); si--)
-      this.drawItem(f, items[si], slices[0]);
+    // 2. The lines on it, each in one piece from the horizon down.
+    const runs = visibleRuns(slices);
+    if (detail.extras && look.furrows) drawFurrows(ctx, runs, look);
+    drawCobbles(ctx, cam, slices);
+    drawEdges(ctx, runs, f.worldBoil);
+    drawCentreLine(ctx, cam, slices, f.worldBoil);
+    // 3. What stands on the ground, far to near, each where it really is on the road.
+    const items = f.course.scenery;
+    const camD = f.riderD - f.pose.back;
+    const endD = slices[slices.length - 1]?.d ?? camD;
+    this.lastPole = null;
+    let prevPost: RoadPoint | null = null;
+    let si = firstAfter(items, endD) - 1;
+    const vergeFrom = Math.min(endD, camD + Math.max(GRASS_GONE_M, FENCE_GONE_M));
+    for (
+      let d = Math.floor(vergeFrom / VERGE_STEP_M) * VERGE_STEP_M;
+      d > camD + 1;
+      d -= VERGE_STEP_M
+    ) {
+      for (; si >= 0 && items[si].d >= d; si--) this.drawItem(f, items[si], cam, slices);
+      if (!detail.extras) continue;
+      const p = placeOnRoad(cam, d);
+      const shown = p.y < clipFor(slices, d);
+      const open = terrainAt(f.course, d) === Terrain.Open;
+      if (shown && terrainAt(f.course, d) < Terrain.Rock) drawGrass(ctx, p, d, look);
+      const post = shown && open && look.fence && fenceAt(d) ? p : null;
+      if (post) drawFencePost(ctx, post, d, prevPost);
+      prevPost = post;
+    }
+    for (; si >= 0 && items[si].d > camD + 1; si--) this.drawItem(f, items[si], cam, slices);
     ctx.globalAlpha = 1;
   }
 
-  /** A drawing standing on its slice, or the start arch, or a climb's sign. */
-  private drawItem(f: SketchFrame, p: Placed, sl: Slice): void {
-    if (sl.y >= sl.clip) return;
+  /** How much a drawing at depth `z` shows: hazier far away, fading in at the far end. */
+  private hazeAt(z: number): number {
+    const drawM = this.detail.drawM;
+    return Math.max(0.35, 1 - z / drawM) * fadeOut(z, drawM * 0.85, drawM);
+  }
+
+  /**
+   * Draws `paint` limited to what nearer ground leaves visible: a drawing behind a crest
+   * shows its top above it, instead of popping up whole once its foot comes into view.
+   */
+  private behindCrest(footY: number, clip: number, paint: () => void): void {
+    if (footY <= clip) return paint();
     const ctx = this.ctx;
-    ctx.globalAlpha = Math.max(0.35, 1 - sl.z / this.detail.drawM);
-    if (p.kind === 'pole') return this.drawPole(p, sl, f.worldBoil);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, this.width, clip);
+    ctx.clip();
+    paint();
+    ctx.restore();
+  }
+
+  /** A drawing standing by the road, or the start arch, or a climb's sign. */
+  private drawItem(f: SketchFrame, p: Placed, cam: Camera, slices: Slice[]): void {
+    const sl = placeOnRoad(cam, p.d);
+    if (sl.z < NEAREST_DOODLE_M) return;
+    const clip = clipFor(slices, p.d);
+    const ctx = this.ctx;
+    const haze = this.hazeAt(sl.z);
+    if (haze <= 0.01) return;
+    if (p.kind === 'pole') return this.drawPole(p, sl, clip, haze, f.worldBoil);
     if (p.kind === 'arch') {
+      ctx.globalAlpha = haze;
       if (sl.z > 2)
-        drawArch(ctx, sl.x, sl.y, sl.s, ROAD_HALF_M + 0.4, p.label ?? '', ARCH_COLOR, f.worldBoil);
+        this.behindCrest(sl.y, clip, () =>
+          drawArch(
+            ctx,
+            sl.x,
+            sl.y,
+            sl.s,
+            ROAD_HALF_M + 0.4,
+            p.label ?? '',
+            ARCH_COLOR,
+            f.worldBoil,
+          ),
+        );
       return;
     }
     if (p.kind === 'sign') {
-      if (sl.z > 6 && sl.z < 320)
-        drawSignpost(ctx, sl.x + p.lateral * sl.s, sl.y, sl.s, p.label ?? '', f.worldBoil);
+      ctx.globalAlpha = haze * fadeOut(sl.z, 260, 320);
+      if (sl.z > 3 && ctx.globalAlpha > 0.01)
+        this.behindCrest(sl.y, clip, () =>
+          drawSignpost(ctx, sl.x + p.lateral * sl.s, sl.y, sl.s, p.label ?? '', f.worldBoil),
+        );
       return;
     }
-    if (sl.z < NEAREST_DOODLE_M) return;
     if (!this.detail.extras && Math.abs(p.lateral) > LITE_LATERAL_M && p.kind !== 'peak') return;
     const x = sl.x + p.lateral * sl.s;
     const px = sl.s * spriteHeightM(p.kind) * p.size;
-    if (x + px < -50 || x - px > this.width + 50) return;
-    // Nearly as tall as the picture (right against a low camera): only a smear would show.
-    if (px > this.height * 0.85) return;
+    if (x + px < -50 || x - px > this.width + 50 || sl.y - px >= clip) return;
+    // Fades in as it grows out of a speck; near, it passes out of the picture whole.
+    const alpha = haze * Math.min(1, Math.max(0, (px - 4) / 8));
+    if (alpha <= 0.01) return;
     const st = this.sprites.get(p.kind, px, f.worldBoil, p.color);
     if (!st) return;
-    this.sprites.stamp(ctx, st, x, sl.y);
-    if (p.label && px > 22) {
-      ctx.font = `800 ${Math.round(px * 0.24)}px Inter, sans-serif`;
-      ctx.fillStyle = INK;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(p.label, x, sl.y - px * 0.38);
-    }
-    if (p.kind === 'windmill')
-      drawSails(ctx, x, sl.y - px * 0.7, px * 0.5, f.time * 1.1, f.worldBoil);
+    ctx.globalAlpha = alpha;
+    this.behindCrest(sl.y, clip, () => {
+      this.sprites.stamp(ctx, st, x, sl.y);
+      if (p.label && px > 22) {
+        ctx.font = `800 ${Math.round(px * 0.24)}px Inter, sans-serif`;
+        ctx.fillStyle = INK;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(p.label, x, sl.y - px * 0.38);
+      }
+      if (p.kind === 'windmill')
+        drawSails(ctx, x, sl.y - px * 0.7, px * 0.5, f.time * 1.1, f.worldBoil);
+    });
   }
 
   /** A telegraph pole, its wires sagging back to the farther pole. */
-  private drawPole(p: Placed, sl: Slice, boil: number): void {
-    if (sl.z < 8) return;
+  private drawPole(
+    p: Placed,
+    sl: { x: number; y: number; z: number; s: number },
+    clip: number,
+    haze: number,
+    boil: number,
+  ): void {
     const ctx = this.ctx;
     const x = sl.x + p.lateral * sl.s;
     const px = sl.s * spriteHeightM('pole');
@@ -310,23 +382,28 @@ export class SketchRenderer {
       sl.y + POLE_ARM.y * k,
     ];
     const prev = this.lastPole;
-    if (prev && prev.d - p.d < POLE_EVERY_M * 1.5) {
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = Math.max(0.5, Math.min(1.4, k * 0.5));
-      ctx.beginPath();
-      for (const j of [0, 2]) {
-        const [x0, y0, x1, y1] = [prev.arms[j], prev.arms[j + 1], arms[j], arms[j + 1]];
-        // A gentle sag below the straight line, in proportion to the span on screen.
-        const sag = Math.hypot(x1 - x0, y1 - y0) * 0.06 + 1;
-        ctx.moveTo(x0, y0);
-        ctx.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 + sag, x1, y1);
-      }
-      ctx.stroke();
-    }
     this.lastPole = { d: p.d, arms };
-    if (x + px < -50 || x - px > this.width + 50) return;
-    const st = this.sprites.get('pole', px, boil);
-    if (st) this.sprites.stamp(ctx, st, x, sl.y);
+    if (sl.y - px >= clip) return;
+    const alpha = haze * Math.min(1, Math.max(0, (px - 4) / 8));
+    ctx.globalAlpha = alpha;
+    this.behindCrest(sl.y, clip, () => {
+      if (prev && prev.d - p.d < POLE_EVERY_M * 1.5) {
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = Math.max(0.5, Math.min(1.4, k * 0.5));
+        ctx.beginPath();
+        for (const j of [0, 2]) {
+          const [x0, y0, x1, y1] = [prev.arms[j], prev.arms[j + 1], arms[j], arms[j + 1]];
+          // A gentle sag below the straight line, in proportion to the span on screen.
+          const sag = Math.hypot(x1 - x0, y1 - y0) * 0.06 + 1;
+          ctx.moveTo(x0, y0);
+          ctx.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 + sag, x1, y1);
+        }
+        ctx.stroke();
+      }
+      if (x + px < -50 || x - px > this.width + 50) return;
+      const st = this.sprites.get('pole', px, boil);
+      if (st) this.sprites.stamp(ctx, st, x, sl.y);
+    });
   }
 
   /** The riders and whatever shares the road with them, the farthest first. */

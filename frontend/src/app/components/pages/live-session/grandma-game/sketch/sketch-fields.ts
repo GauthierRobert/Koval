@@ -9,10 +9,11 @@ import { Ctx, hash, mix } from './sketch-ink';
 import type { Look } from './sketch-looks';
 import { Slice } from './sketch-projection';
 
+/** Field borders fall on multiples of the longest strip (24 m): they never jump as strips change. */
 const FIELD_M = 120;
 const INNER_M = 26;
 const VERGE_M = 2.4;
-const HAZE_STEPS = 12;
+const HAZE_STEPS = 32;
 /** Beyond this the fields are one tone a side: the bands would be a pixel wide. */
 const DETAIL_M = 620;
 
@@ -84,7 +85,7 @@ export function drawGround(ctx: Ctx, far: Slice, near: Slice, screen: Screen, lo
   const palette = paletteOf(look, far.terrain);
   const paint = (color: string) => tone(color, step, look.haze);
   const field = (side: number, band: number) => {
-    const index = Math.floor((far.d + side * 54 + band * 36) / FIELD_M);
+    const index = Math.floor((far.d + side * 48 + band * 24) / FIELD_M);
     return paint(palette[Math.floor(hash(index * 31 + side * 7 + band * 3) * palette.length)]);
   };
   // The sides of the strip at screen height `y`. The nearest strip ends far below the
@@ -122,6 +123,8 @@ export function drawGround(ctx: Ctx, far: Slice, near: Slice, screen: Screen, lo
   const vis = roadVisibility(far.z);
   if (vis <= 0) return;
   if (far.z < DETAIL_M) {
+    // The fields along the road fade into the one tone a side before they stop.
+    ctx.globalAlpha = Math.min(1, (DETAIL_M - far.z) / 120);
     if (sea !== -1) quad(ctx, field(-1, 0), band(-INNER_M, 0), y0, y1);
     if (sea !== 1) quad(ctx, field(1, 0), band(0, INNER_M), y0, y1);
     if (water) {

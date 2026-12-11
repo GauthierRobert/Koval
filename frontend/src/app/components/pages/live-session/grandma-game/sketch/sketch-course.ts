@@ -12,7 +12,7 @@ export const POLE_EVERY_M = 45;
 /** Metres between two samples of the road. */
 export const SAMPLE_M = 5;
 /** Metres between two terrain classes. */
-export const TERRAIN_M = 50;
+export const TERRAIN_M = 48;
 /** The road is sampled this far past the end of the lap: what the camera sees ahead. */
 export const AHEAD_M = 1700;
 

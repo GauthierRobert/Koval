@@ -107,11 +107,16 @@ const KIND_INDEX = Object.fromEntries(KINDS.map((k, i) => [k, i])) as Record<Spr
 export const BOIL_VARIANTS = 3;
 const BASE_PX = 10;
 const STEP = Math.SQRT2;
-/** Tallest level: 10 × √2^10 = 320 px. Nearer drawings are that one, enlarged. */
-const LEVELS = 11;
+/**
+ * Tallest level: 10 × √2^12 = 640 px. Nearer drawings are that one, enlarged: only a tree
+ * passing right by the camera, for an instant.
+ */
+const LEVELS = 13;
 const MIN_LEVELS = 7;
 /** Baking time allowed in one frame before stand-ins are used, ms. */
 const BAKE_BUDGET_MS = 3;
+/** Share of the way to the smaller level past which that level is laid over the drawing. */
+const BLEND_FROM = 0.55;
 /** A copy is on average this much smaller than its level: lines are baked that much bolder. */
 const MEAN_SHRINK = 1.19;
 
@@ -122,6 +127,9 @@ export interface Stamp {
   y: number;
   w: number;
   h: number;
+  /** The next smaller level, laid over at `overAlpha` near the change of level. */
+  over?: Slot;
+  overAlpha?: number;
 }
 
 export function spriteHeightM(kind: SpriteKind): number {
@@ -158,35 +166,67 @@ export class SpriteCache {
     this.levels = Math.max(MIN_LEVELS, this.levels - 1);
   }
 
-  /** The stamp for `kind` drawn `px` tall, in boil `variant`. Null when too small to see. */
+  /**
+   * The stamp for `kind` drawn `px` tall, in boil `variant`. Null when too small to see.
+   *
+   * A drawing is copied from the smallest level at least its size. Lines and shading are
+   * baked for that level, so passing from one level to the next would change the drawing at
+   * once: near the change the next level is laid over it, more and more, and the change
+   * happens where the two look the same. The level a growing drawing needs next is baked
+   * ahead of time, so it is never missing when the drawing gets there.
+   */
   get(kind: SpriteKind, px: number, variant: number, color = INK): Stamp | null {
     if (px < 4) return null;
-    const wanted = Math.min(
-      this.levels - 1,
-      Math.max(0, Math.ceil(Math.log(px / BASE_PX) / Math.log(STEP))),
-    );
+    const exact = Math.log(px / BASE_PX) / Math.log(STEP);
+    const wanted = Math.min(this.levels - 1, Math.max(0, Math.ceil(exact)));
     const key = (level: number) => `s|${kind}|${level}|${variant}|${color}`;
     let slot = this.atlas.get(key(wanted));
-    if (!slot && (!this.atlas.open || this.spentMs > BAKE_BUDGET_MS)) {
+    if (!slot && !this.canBake()) {
       // Not a baking frame, or over its allowance: the nearest size already baked stands in.
       for (let off = 1; off < LEVELS && !slot; off++)
         slot = this.atlas.get(key(wanted - off)) ?? this.atlas.get(key(wanted + off));
     }
-    slot ??= this.bake(key(wanted), kind, BASE_PX * STEP ** wanted, variant, color) ?? undefined;
+    slot ??= this.bake(key(wanted), kind, wanted, variant, color) ?? undefined;
     if (!slot) return null;
+    // Growing past half way to the next level: bake it now, while there is time.
+    const next = wanted + 1;
+    if (exact > wanted - 0.5 && next < this.levels && !this.atlas.get(key(next)) && this.canBake())
+      this.bake(key(next), kind, next, variant, color);
     const [l, t, r, b] = ART[kind].box;
     const k = px / 100;
-    return { slot, x: l * k, y: t * k, w: (r - l) * k, h: (b - t) * k };
+    const st: Stamp = { slot, x: l * k, y: t * k, w: (r - l) * k, h: (b - t) * k };
+    // Close to the smaller level: lay it over, fully at the change.
+    const toSmaller = wanted - exact;
+    if (wanted > 0 && wanted <= this.levels - 1 && toSmaller > BLEND_FROM) {
+      const under = this.atlas.get(key(wanted - 1));
+      if (under && under !== slot) {
+        st.over = under;
+        st.overAlpha = (toSmaller - BLEND_FROM) / (1 - BLEND_FROM);
+      }
+    }
+    return st;
   }
 
   /** Copies a stamp with its foot at (x, y). */
   stamp(ctx: Ctx, st: Stamp, x: number, y: number): void {
     const s = st.slot;
-    ctx.drawImage(this.atlas.canvas, s.x, s.y, s.w, s.h, x + st.x, y + st.y, st.w, st.h);
+    const sheet = this.atlas.canvas;
+    ctx.drawImage(sheet, s.x, s.y, s.w, s.h, x + st.x, y + st.y, st.w, st.h);
+    if (!st.over || !st.overAlpha) return;
+    const o = st.over;
+    const alpha = ctx.globalAlpha;
+    ctx.globalAlpha = alpha * st.overAlpha;
+    ctx.drawImage(sheet, o.x, o.y, o.w, o.h, x + st.x, y + st.y, st.w, st.h);
+    ctx.globalAlpha = alpha;
   }
 
-  private bake(key: string, kind: SpriteKind, px: number, variant: number, color: string) {
+  private canBake(): boolean {
+    return this.atlas.open && this.spentMs <= BAKE_BUDGET_MS;
+  }
+
+  private bake(key: string, kind: SpriteKind, level: number, variant: number, color: string) {
     const started = performance.now();
+    const px = BASE_PX * STEP ** level;
     const art = ART[kind];
     const [l, t, r, b] = art.box;
     const k = (px / 100) * this.dpr;

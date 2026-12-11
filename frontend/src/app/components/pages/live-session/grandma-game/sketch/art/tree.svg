@@ -10,6 +10,10 @@
     <circle cx="-27" cy="-78" r="13"/>
     <circle cx="25" cy="-80" r="12"/>
   </g>
+  <!-- Sunlit clumps, to the upper left. -->
+  <ellipse cx="-20" cy="-68" rx="7" ry="5" fill="#b3cf86" stroke="none" data-wash="true"/>
+  <ellipse cx="-8" cy="-90" rx="8" ry="5" fill="#b3cf86" stroke="none" data-wash="true"/>
+  <ellipse cx="-30" cy="-80" rx="4" ry="3" fill="#b3cf86" stroke="none" data-wash="true"/>
   <polyline points="-26,-64 -21,-69 -15,-66" stroke="#5c8f55" stroke-width="1" data-smooth="true" data-double="false"/>
   <polyline points="-8,-84 -3,-89 3,-86" stroke="#5c8f55" stroke-width="1" data-smooth="true" data-double="false"/>
   <polyline points="6,-62 11,-67 17,-64" stroke="#5c8f55" stroke-width="1" data-smooth="true" data-double="false"/>

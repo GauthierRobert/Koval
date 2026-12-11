@@ -1,9 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-24 -106 68 116" data-height-m="15" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
   <ellipse data-role="shadow" cx="11" cy="1" rx="18" ry="2.9" fill="#77716a" fill-opacity="0.25" stroke="none"/>
-  <polygon points="-2,0 -1.5,-18 1.5,-18 2,0" fill="#a07f5e" data-wash="true"/>
-  <polygon points="0,-104 10,-88 14,-62 13,-36 6,-14 -6,-14 -13,-36 -14,-62 -10,-88" fill="#5c8f55" data-wash="true" data-smooth="true" data-hatch-gap="3.2" data-hatch-from="2"/>
-  <polyline points="-8,-78 -4,-85 0,-82" stroke="#5c8f55" stroke-width="1" data-smooth="true" data-double="false"/>
-  <polyline points="-8,-62 -4,-69 0,-66" stroke="#5c8f55" stroke-width="1" data-smooth="true" data-double="false"/>
-  <polyline points="-8,-46 -4,-53 0,-50" stroke="#5c8f55" stroke-width="1" data-smooth="true" data-double="false"/>
-  <polyline points="-8,-30 -4,-37 0,-34" stroke="#5c8f55" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polygon points="-2.2,0 -1.5,-22 1.5,-22 2.2,0" fill="#a07f5e" data-wash="true" data-hatch-gap="3" data-hatch-from="0"/>
+  <line x1="0" y1="-20" x2="-4" y2="-27" stroke-width="1.2" data-double="false"/>
+  <!-- A column of foliage clumps, narrow at the top. -->
+  <g data-role="blob" data-hatch-from="3" fill="#5c8f55" data-wash="true">
+    <circle cx="0" cy="-95" r="8"/>
+    <circle cx="-2.5" cy="-84" r="10"/>
+    <circle cx="3" cy="-73" r="11.5"/>
+    <circle cx="-2.5" cy="-60" r="12.5"/>
+    <circle cx="2.5" cy="-46" r="13"/>
+    <circle cx="-1.5" cy="-32" r="11"/>
+  </g>
+  <!-- Sunlit side, to the upper left. -->
+  <ellipse cx="-5" cy="-82" rx="3.5" ry="7" fill="#8fbf74" stroke="none" data-wash="true"/>
+  <ellipse cx="-7" cy="-58" rx="4" ry="9" fill="#8fbf74" stroke="none" data-wash="true"/>
+  <ellipse cx="-5.5" cy="-36" rx="3.5" ry="6" fill="#8fbf74" stroke="none" data-wash="true"/>
+  <polyline points="-8,-76 -4,-81 0,-78" stroke="#3f6b3a" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polyline points="-9,-62 -5,-67 -1,-64" stroke="#3f6b3a" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polyline points="-2,-48 2,-53 6,-50" stroke="#3f6b3a" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polyline points="-8,-34 -4,-39 0,-36" stroke="#3f6b3a" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polyline points="-1,-90 2,-94 5,-91" stroke="#3f6b3a" stroke-width="1" data-smooth="true" data-double="false"/>
 </svg>
