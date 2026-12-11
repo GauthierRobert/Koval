@@ -56,6 +56,12 @@
   min-height: 40px;
 }
 
+.app-row__actions {
+  flex-shrink: 0;
+  display: flex;
+  gap: var(--space-sm);
+}
+
 .app-row__extras {
   display: flex;
   flex-direction: column;
@@ -81,6 +87,10 @@
   .app-row__action {
     min-width: 88px;
     min-height: 44px;
+  }
+
+  .app-row__actions {
+    flex-direction: column;
   }
 
   .app-row__extras {

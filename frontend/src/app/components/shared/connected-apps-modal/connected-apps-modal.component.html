@@ -26,6 +26,7 @@
             [state]="apps.strava.state"
             [note]="apps.strava.noteKey ? (apps.strava.noteKey | translate) : ''"
             [unlinkDisabled]="unlinking() || !!apps.strava.noteKey"
+            [reconnectable]="true"
             (connect)="connectStrava()"
             (unlink)="unlinkApp('strava')"
           />
@@ -51,7 +52,8 @@
             provider="garmin"
             descriptionKey="SETTINGS.APP_DESC_GARMIN"
             [state]="apps.garmin.state"
-            [unlinkDisabled]="unlinking()"
+            [note]="apps.garmin.noteKey ? (apps.garmin.noteKey | translate) : ''"
+            [unlinkDisabled]="unlinking() || !!apps.garmin.noteKey"
             (connect)="connectGarmin()"
             (unlink)="unlinkApp('garmin')"
           >

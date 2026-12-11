@@ -32,20 +32,23 @@ export function buildConnectedApps(
     noteKey,
   });
 
-  // Strava and Google are sign-in methods: the last one cannot be removed.
-  const signInNote = (self: boolean, other: boolean) =>
-    self && !other ? 'SETTINGS.UNLINK_DISABLED_HINT' : '';
+  // Strava, Google and Garmin are sign-in methods: the last one cannot be removed.
   const strava = !!linked?.strava;
   const google = !!linked?.google;
+  const garmin = !!linked?.garmin;
+  const signInCount = [strava, google, garmin].filter(Boolean).length;
+  const signInNote = (self: boolean) =>
+    self && signInCount === 1 ? 'SETTINGS.UNLINK_DISABLED_HINT' : '';
 
   const result = {
-    strava: view(strava, availability?.strava ?? true, signInNote(strava, google)),
-    google: view(google, availability?.google ?? true, signInNote(google, strava)),
+    strava: view(strava, availability?.strava ?? true, signInNote(strava)),
+    google: view(google, availability?.google ?? true, signInNote(google)),
   } as ConnectedAppsView;
 
   for (const provider of OAUTH_PROVIDERS) {
     result[provider] = view(!!linked?.[provider], availability?.[provider] ?? true);
   }
+  result.garmin.noteKey = signInNote(garmin);
 
   result.nolio = nolioView(!!linked?.nolioWrite, availability, nolioApp);
   result.zwift = linked?.zwift

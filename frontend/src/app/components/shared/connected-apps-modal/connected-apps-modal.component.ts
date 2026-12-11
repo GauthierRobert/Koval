@@ -142,9 +142,13 @@ export class ConnectedAppsModalComponent implements OnInit, OnDestroy {
 
   // ── Connect ────────────────────────────────────────────────────
 
+  /**
+   * Also reconnects: Strava's consent screen is forced so it asks again for every permission
+   * (e.g. uploading rides) even when the athlete already authorised Koval.
+   */
   connectStrava(): void {
     this.connect(this.authService.getStravaAuthUrl(), 'Strava', (url) =>
-      withOAuthState(url, 'link'),
+      withOAuthState(forceStravaConsent(url), 'link'),
     );
   }
 
@@ -311,4 +315,10 @@ export class ConnectedAppsModalComponent implements OnInit, OnDestroy {
       this.translate.instant('SETTINGS.CONNECT_FAILED');
     this.toast.show(`${label}: ${detail}`, 'error');
   }
+}
+
+function forceStravaConsent(authUrl: string): string {
+  const url = new URL(authUrl);
+  url.searchParams.set('approval_prompt', 'force');
+  return url.toString();
 }

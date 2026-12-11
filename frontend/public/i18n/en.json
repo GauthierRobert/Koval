@@ -190,6 +190,7 @@
     "NOLIO_AUTO_SYNC_WORKOUTS": "Automatically send planned workouts to Nolio",
     "BTN_UNLINK": "Unlink",
     "BTN_CONNECT": "Connect",
+    "BTN_RECONNECT": "Reconnect",
     "UNLINK_DISABLED_HINT": "Cannot unlink your only login method",
     "GARMIN_AUTO_PUSH_WORKOUTS": "Automatically send planned workouts to Garmin",
     "SUUNTO_AUTO_PUSH_WORKOUTS": "Automatically send planned workouts to Suunto",

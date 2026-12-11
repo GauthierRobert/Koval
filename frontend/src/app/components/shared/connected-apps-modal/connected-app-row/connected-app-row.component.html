@@ -94,15 +94,27 @@
 
   @switch (state()) {
     @case ('connected') {
-      <button
-        type="button"
-        class="btn-ghost-neutral app-row__action"
-        [disabled]="unlinkDisabled()"
-        [attr.aria-label]="('SETTINGS.BTN_UNLINK' | translate) + ' ' + name()"
-        (click)="unlink.emit()"
-      >
-        {{ 'SETTINGS.BTN_UNLINK' | translate }}
-      </button>
+      <div class="app-row__actions">
+        @if (reconnectable()) {
+          <button
+            type="button"
+            class="btn-ghost-neutral app-row__action"
+            [attr.aria-label]="('SETTINGS.BTN_RECONNECT' | translate) + ' ' + name()"
+            (click)="connect.emit()"
+          >
+            {{ 'SETTINGS.BTN_RECONNECT' | translate }}
+          </button>
+        }
+        <button
+          type="button"
+          class="btn-ghost-neutral app-row__action"
+          [disabled]="unlinkDisabled()"
+          [attr.aria-label]="('SETTINGS.BTN_UNLINK' | translate) + ' ' + name()"
+          (click)="unlink.emit()"
+        >
+          {{ 'SETTINGS.BTN_UNLINK' | translate }}
+        </button>
+      </div>
     }
     @case ('available') {
       <button

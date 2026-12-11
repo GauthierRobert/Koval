@@ -51,7 +51,10 @@ export class ConnectedAppRowComponent {
   readonly note = input('');
   /** Busy, or the provider is the only way to sign in. */
   readonly unlinkDisabled = input(false);
+  /** Offers Reconnect next to Unlink, to grant permissions the first connection did not. */
+  readonly reconnectable = input(false);
 
+  /** Connect, or reconnect an app that is already connected. */
   readonly connect = output<void>();
   readonly unlink = output<void>();
 

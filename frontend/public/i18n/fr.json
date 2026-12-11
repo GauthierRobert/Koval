@@ -190,6 +190,7 @@
     "NOLIO_AUTO_SYNC_WORKOUTS": "Envoyer automatiquement les séances planifiées vers Nolio",
     "BTN_UNLINK": "Dissocier",
     "BTN_CONNECT": "Connecter",
+    "BTN_RECONNECT": "Reconnecter",
     "UNLINK_DISABLED_HINT": "Impossible de dissocier votre seule méthode de connexion",
     "GARMIN_AUTO_PUSH_WORKOUTS": "Envoyer automatiquement les séances planifiées vers Garmin",
     "SUUNTO_AUTO_PUSH_WORKOUTS": "Envoyer automatiquement les séances planifiées vers Suunto",

@@ -74,6 +74,15 @@ describe('buildConnectedApps', () => {
     ).toBe('');
   });
 
+  it('counts Garmin as a sign-in method', () => {
+    const both = buildConnectedApps(user({ strava: true, garmin: true }), ALL_ON, null);
+    expect(both.strava.noteKey).toBe('');
+    expect(both.garmin.noteKey).toBe('');
+
+    const garminOnly = buildConnectedApps(user({ garmin: true }), ALL_ON, null);
+    expect(garminOnly.garmin.noteKey).toBe('SETTINGS.UNLINK_DISABLED_HINT');
+  });
+
   it('blocks Nolio without the shared app until a personal app is configured', () => {
     const noShared = { ...ALL_ON, nolioSharedApp: false };
 
