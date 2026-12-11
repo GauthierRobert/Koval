@@ -1,9 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-16 -106 46 116" data-height-m="12" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-16 -106 46 116" data-height-m="13" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- An Italian cypress: a dark green flame. -->
   <ellipse data-role="shadow" cx="8" cy="1" rx="12" ry="1.9" fill="#77716a" fill-opacity="0.25" stroke="none"/>
-  <polygon points="-1.5,0 -1.5,-10 1.5,-10 1.5,0" fill="#a07f5e" data-wash="true"/>
-  <polygon points="0,-104 6,-84 8,-50 6,-18 0,-8 -6,-18 -8,-50 -6,-84" fill="#4a7a55" data-wash="true" data-smooth="true" data-hatch-gap="3" data-hatch-from="1"/>
-  <polyline points="-4,-80 -1,-88 2,-83" stroke="#3c6548" stroke-width="1" data-smooth="true" data-double="false"/>
-  <polyline points="-4,-60 -1,-68 2,-63" stroke="#3c6548" stroke-width="1" data-smooth="true" data-double="false"/>
-  <polyline points="-4,-40 -1,-48 2,-43" stroke="#3c6548" stroke-width="1" data-smooth="true" data-double="false"/>
-  <polyline points="-4,-24 -1,-32 2,-27" stroke="#3c6548" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polygon points="-1.5,0 -1.5,-10 1.5,-10 1.5,0" fill="#8a6a4c" data-wash="true"/>
+  <polygon points="0,-104 4,-92 7,-74 8,-50 6.5,-24 3,-10 0,-7 -3,-10 -6.5,-24 -8,-50 -7,-74 -4,-92" fill="#3f6e4c" data-wash="true" data-smooth="true" data-hatch-gap="3" data-hatch-from="1"/>
+  <ellipse cx="-3.5" cy="-70" rx="2.2" ry="12" fill="rgba(109,154,112,0.5)" stroke="none"/>
+  <ellipse cx="-4" cy="-40" rx="2.4" ry="10" fill="rgba(109,154,112,0.5)" stroke="none"/>
+  <polyline points="-5,-86 -2,-92 1,-88" stroke="#2f5a3c" stroke-width="0.9" data-smooth="true" data-double="false"/>
+  <polyline points="-5,-62 -2,-68 1,-64" stroke="#2f5a3c" stroke-width="0.9" data-smooth="true" data-double="false"/>
+  <polyline points="-1,-48 2,-54 5,-50" stroke="#2f5a3c" stroke-width="0.9" data-smooth="true" data-double="false"/>
+  <polyline points="-5,-30 -2,-36 1,-32" stroke="#2f5a3c" stroke-width="0.9" data-smooth="true" data-double="false"/>
+  <polyline points="0,-18 3,-24 5,-20" stroke="#2f5a3c" stroke-width="0.9" data-smooth="true" data-double="false"/>
 </svg>

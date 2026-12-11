@@ -1,20 +1,15 @@
 /**
  * What is painted once per screen size and then only copied: the sky (a blue wash paling to
  * the horizon, wetter in places, warm around the sun) and the panorama on the horizon (far
- * blue mountains, nearer green hills, seamless so it can scroll as the road turns).
+ * blue mountains, nearer hills, and on the nearest ones what the country is known for, small
+ * against the sky: windmills, cypresses, a hill town, pines, buttes). The panorama is
+ * seamless, so it can scroll as the road turns, and melts into the haze at its foot.
+ *
+ * Both are baked on surfaces of whole device pixels and painted to their last row: an opaque
+ * surface starts black, and a last row covered by a fraction showed as a dark line.
  */
-import {
-  Ctx,
-  GRAPHITE,
-  PENCIL,
-  Pen,
-  Surface,
-  context2d,
-  hash,
-  makeSurface,
-  mix,
-} from './sketch-ink';
-import type { Light, Look } from './sketch-looks';
+import { Ctx, PAPER, Pen, Surface, context2d, hash, makeSurface, mix } from './sketch-ink';
+import type { Light, Look, Skyline } from './sketch-looks';
 
 function canvasOf(w: number, h: number, opaque = false): [Surface, Ctx | null] {
   const c = makeSurface(Math.ceil(w), Math.ceil(h));
@@ -25,29 +20,52 @@ function canvasOf(w: number, h: number, opaque = false): [Surface, Ctx | null] {
 export function bakeSky(width: number, height: number, dpr: number, light: Light): Surface {
   const [c, ctx] = canvasOf(width * dpr, height * dpr, true);
   if (!ctx) return c;
-  ctx.scale(dpr, dpr);
+  // Scaled so that `width` × `height` covers every pixel of the surface, the last row too.
+  ctx.scale(c.width / width, c.height / height);
   const wash = ctx.createLinearGradient(0, 0, 0, height);
   wash.addColorStop(0, light.sky[0]);
-  wash.addColorStop(0.55, light.sky[1]);
-  wash.addColorStop(1, light.sky[2]);
+  wash.addColorStop(0.5, light.sky[1]);
+  wash.addColorStop(0.86, light.sky[2]);
+  wash.addColorStop(1, mix(light.sky[2], '#ffffff', 0.25));
   ctx.fillStyle = wash;
   ctx.fillRect(0, 0, width, height);
   // Where the brush carried more water, the colour lifted: pale blooms, a few deeper pools.
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 30; i++) {
     const x = hash(i * 7 + 1) * width;
-    const y = hash(i * 7 + 2) * height * 0.85;
-    const r = (0.08 + hash(i * 7 + 3) * 0.16) * width;
-    const deep = i % 5 === 0;
+    const y = hash(i * 7 + 2) * height * 0.8;
+    const r = (0.08 + hash(i * 7 + 3) * 0.18) * width;
+    const deep = i % 4 === 0;
     const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, deep ? 'rgba(90,110,150,0.14)' : 'rgba(255,255,255,0.2)');
-    g.addColorStop(1, deep ? 'rgba(90,110,150,0)' : 'rgba(255,255,255,0)');
+    g.addColorStop(0, deep ? 'rgba(70,95,140,0.12)' : 'rgba(255,255,255,0.2)');
+    g.addColorStop(0.7, deep ? 'rgba(70,95,140,0.04)' : 'rgba(255,255,255,0.06)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = g;
     ctx.save();
     ctx.translate(x, y);
-    ctx.scale(1, 0.45);
+    ctx.scale(1, 0.4);
     ctx.translate(-x, -y);
     ctx.fillRect(x - r, y - r, r * 2, r * 2);
     ctx.restore();
+  }
+  // High thin streaks of cloud, laid wet-in-wet: soft and pale, never inked.
+  ctx.fillStyle = 'rgba(255,255,255,0.13)';
+  for (let i = 0; i < 9; i++) {
+    const y = height * (0.12 + hash(i * 5 + 40) * 0.5);
+    const x = hash(i * 5 + 41) * width;
+    const len = width * (0.12 + hash(i * 5 + 42) * 0.22);
+    for (let k = 0; k < 5; k++) {
+      ctx.beginPath();
+      ctx.ellipse(
+        x + (k - 2) * len * 0.22,
+        y + Math.sin(k * 1.7 + i) * 3,
+        len * (0.18 + hash(i * 31 + k) * 0.14),
+        2 + hash(i * 17 + k) * 3,
+        -0.03,
+        0,
+        Math.PI * 2,
+      );
+      ctx.fill();
+    }
   }
   if (light.sun) {
     // The sun warms its corner of the sky.
@@ -55,13 +73,39 @@ export function bakeSky(width: number, height: number, dpr: number, light: Light
     // The sky is baked taller than any camera shows and hangs from the horizon: the glow
     // sits where the sun is drawn on the default camera.
     const sy = height * (light.sun.y * 2 + 0.2);
-    const glow = ctx.createRadialGradient(sx, sy, 0, sx, sy, Math.min(width, height) * 0.75);
+    const glow = ctx.createRadialGradient(sx, sy, 0, sx, sy, Math.min(width, height) * 0.8);
     glow.addColorStop(0, light.glow);
+    glow.addColorStop(
+      0.35,
+      light.glow.replace(/[\d.]+\)$/, (a) => `${Number.parseFloat(a) * 0.4})`),
+    );
     glow.addColorStop(1, light.glow.replace(/[\d.]+\)$/, '0)'));
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, width, height);
   }
+  grain(ctx, width, height, 0.035);
   return c;
+}
+
+/** Paper grain: a fine speckle, lighter and darker, as the paper's tooth catches the paint. */
+function grain(ctx: Ctx, width: number, height: number, alpha: number): void {
+  const count = Math.round((width * height) / 90);
+  ctx.save();
+  for (const [color, seed] of [
+    ['#ffffff', 1],
+    ['#5a5046', 2],
+  ] as const) {
+    ctx.fillStyle = color;
+    ctx.globalAlpha = alpha * (seed === 1 ? 1.4 : 1);
+    ctx.beginPath();
+    for (let i = 0; i < count; i++) {
+      const x = hash(i * 3 + seed * 99991) * width;
+      const y = hash(i * 3 + 1 + seed * 99991) * height;
+      ctx.rect(x, y, 1, 1);
+    }
+    ctx.fill();
+  }
+  ctx.restore();
 }
 
 export const PANORAMA_W = 2400;
@@ -76,9 +120,16 @@ function ridge(x: number, seed: number, sharp: number): number {
     [7, 0.18],
     [13, 0.1],
     [29, 0.05 * sharp],
+    [53, 0.025 * sharp],
   ];
   for (const [k, a] of parts) v += a * Math.sin(k * t + seed * k * 1.3);
   return Math.min(1, Math.max(0, 0.5 + v * 0.9));
+}
+
+/** A butte's profile: flat tops, steep sides, the plain between. */
+function butte(v: number): number {
+  const t = Math.min(1, Math.max(0, (v - 0.48) / 0.08));
+  return 0.12 + t * t * (3 - 2 * t) * 0.85 + (v - 0.5) * 0.06;
 }
 
 interface Range {
@@ -89,7 +140,13 @@ interface Range {
   sharp: number;
   fill: string;
   ink: string;
+  /** The slopes away from the light, a darker wash. */
+  shade: string;
+  /** Hatched shade on the slopes away from the light: line spacing, 0 for none. */
   shadeGap: number;
+  /** Little dabs of trees over the range (woods), per 100 px. */
+  woods: number;
+  flatTops: boolean;
 }
 
 /** Far to near: the air between pales and blues what is far away. */
@@ -97,55 +154,69 @@ function rangesOf(look: Look): Range[] {
   const h = look.hills.height;
   // Flat country keeps a low line of far woods; the Alps fill the panorama.
   const tall = 0.25 + h * 0.75;
+  const flat = look.skyline === 'buttes';
+  const green = !flat && look.hills.height < 0.9;
   return [
     {
       seed: 4,
-      base: 1 - 0.92 * tall,
-      amp: 0.72 * tall,
+      base: 1 - 0.94 * tall,
+      amp: 0.74 * tall,
       sharp: 0.6 + h * 1.4,
       fill: look.hills.far,
-      ink: mix(look.hills.far, '#3c4658', 0.35),
-      shadeGap: 6,
+      ink: mix(look.hills.far, '#3c4658', 0.4),
+      shade: mix(look.hills.far, '#4a5878', 0.22),
+      shadeGap: 5,
+      woods: 0,
+      flatTops: flat,
     },
     {
       seed: 9,
-      base: 1 - 0.58 * tall,
+      base: 1 - 0.6 * tall,
       amp: 0.44 * tall,
       sharp: 0.4 + h,
       fill: look.hills.mid,
-      ink: mix(look.hills.mid, '#3c4a40', 0.35),
-      shadeGap: 4.5,
+      ink: mix(look.hills.mid, '#3c4a40', 0.4),
+      shade: mix(look.hills.mid, '#3c4a58', 0.2),
+      shadeGap: 4,
+      woods: green ? 9 : 0,
+      flatTops: flat,
     },
     {
       seed: 15,
-      base: 0.72,
-      amp: 0.24,
+      base: 0.7,
+      amp: 0.22,
       sharp: 0.4,
       fill: look.hills.near,
-      ink: PENCIL,
+      ink: mix(look.hills.near, '#3a4430', 0.45),
+      shade: mix(look.hills.near, '#4a5a3a', 0.16),
       shadeGap: 0,
+      woods: green ? 16 : 0,
+      flatTops: false,
     },
   ];
 }
 
 /**
  * The panorama: `height` px tall (its bottom sits on the horizon), PANORAMA_W wide, tiling
- * seamlessly. Each range is a flat wash with hatched shade on the slopes turned from the
- * light; the nearest hills carry a few trees and melt into the far fields.
+ * seamlessly. Each range is a wash darker on the slopes turned from the light, inked along
+ * its crest; the nearest carries the country's silhouettes and melts into the haze.
  */
 export function bakePanorama(height: number, dpr: number, look: Look): Surface {
   const [c, ctx] = canvasOf(PANORAMA_W * dpr, height * dpr);
   if (!ctx) return c;
-  ctx.scale(dpr, dpr);
+  ctx.scale(c.width / PANORAMA_W, c.height / height);
   const pen = new Pen(ctx, 77);
   const ranges = rangesOf(look);
-  for (const range of ranges) {
-    const yAt = (x: number) =>
-      (range.base + (1 - ridge(x, range.seed, range.sharp)) * range.amp) * height;
+  ranges.forEach((range, index) => {
+    const yAt = (x: number) => {
+      const v = ridge(x, range.seed, range.sharp);
+      const r = range.flatTops ? butte(v) : v;
+      return (range.base + (1 - r) * range.amp) * height;
+    };
     const line = new Path2D();
     const body = new Path2D();
     body.moveTo(0, height);
-    for (let x = 0; x <= PANORAMA_W; x += 6) {
+    for (let x = 0; x <= PANORAMA_W; x += 4) {
       const y = yAt(x);
       if (x === 0) line.moveTo(x, y);
       else line.lineTo(x, y);
@@ -155,70 +226,385 @@ export function bakePanorama(height: number, dpr: number, look: Look): Surface {
     body.closePath();
     const fade = ctx.createLinearGradient(0, range.base * height, 0, height);
     fade.addColorStop(0, range.fill);
-    fade.addColorStop(1, look.haze);
+    fade.addColorStop(1, mix(range.fill, look.haze, 0.75));
     ctx.fillStyle = fade;
     ctx.fill(body);
-    if (look.hills.snow && range === ranges[0]) snowCaps(ctx, body, yAt, height);
+    ctx.save();
+    ctx.clip(body);
+    shadeSlopes(ctx, yAt, height, range);
     if (range.shadeGap) {
-      // Shade: hatch the slopes going down to the right, a band below the crest line.
-      const shade = new Path2D();
-      const band = height * 0.2;
-      for (let x = 0; x < PANORAMA_W; x += 6) {
-        const y0 = yAt(x);
-        const y1 = yAt(x + 6);
-        if (y1 <= y0 + 0.3) continue;
-        shade.moveTo(x, y0);
-        shade.lineTo(x + 6.5, y1);
-        shade.lineTo(x + 6.5, y1 + band);
-        shade.lineTo(x, y0 + band);
-        shade.closePath();
-      }
-      ctx.save();
-      ctx.clip(body);
-      const style = { width: 0.6, color: range.ink, rough: 0.4 };
+      const shade = slopePath(yAt, height * 0.22);
+      const style = { width: 0.55, color: range.ink, rough: 0.4 };
+      ctx.globalAlpha = 0.55;
       pen.hatch(0, 0, PANORAMA_W, height, range.shadeGap, 1.15, style, shade);
-      ctx.restore();
-    } else {
-      // The nearest hills: a scatter of far trees, mere ticks of the pen.
-      ctx.strokeStyle = GRAPHITE;
-      ctx.fillStyle = '#93b387';
-      ctx.lineWidth = 0.7;
-      for (let i = 0; i < 150; i++) {
-        const x = hash(i * 3 + 5) * PANORAMA_W;
-        const y = yAt(x) + (0.05 + hash(i * 3 + 6) * 0.5) * (height - yAt(x));
-        const r = 1.2 + hash(i * 3 + 7) * 2.2;
-        ctx.beginPath();
-        ctx.arc(x, y - r, r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.globalAlpha = 0.5;
-        ctx.stroke();
-        ctx.globalAlpha = 1;
-      }
+      ctx.globalAlpha = 1;
     }
-    ctx.lineWidth = 1.2;
+    if (look.hills.snow && index === 0) snowCaps(ctx, yAt, height, range);
+    if (range.flatTops) strata(ctx, yAt, height, range);
+    if (range.woods) woods(ctx, yAt, height, range, index);
+    ctx.restore();
+    ctx.lineWidth = index === 2 ? 1.1 : 0.9;
     ctx.strokeStyle = range.ink;
     ctx.lineJoin = 'round';
+    ctx.globalAlpha = index === 0 ? 0.55 : 0.75;
     ctx.stroke(line);
-  }
+    ctx.globalAlpha = 1;
+    if (index === 2) skyline(ctx, yAt, height, look, range);
+  });
+  // The foot of the panorama melts into the haze, where the farthest fields begin.
+  const haze = ctx.createLinearGradient(0, height * 0.72, 0, height);
+  haze.addColorStop(0, hexAlpha(look.haze, 0));
+  haze.addColorStop(1, hexAlpha(look.haze, 0.85));
+  ctx.fillStyle = haze;
+  ctx.fillRect(0, height * 0.72, PANORAMA_W, height * 0.28);
   return c;
 }
 
-/** Snow on what stands above the snow line of the far range. */
-function snowCaps(ctx: Ctx, body: Path2D, yAt: (x: number) => number, height: number): void {
-  const line = height * 0.42;
-  ctx.save();
-  ctx.clip(body);
-  ctx.fillStyle = '#f4f6f8';
-  ctx.beginPath();
-  for (let x = 0; x <= PANORAMA_W; x += 6) {
-    // A ragged lower edge: snow lies deeper in the gullies.
-    const y = Math.max(yAt(x), line + Math.sin(x * 0.11) * 5 + Math.sin(x * 0.037) * 9);
-    if (x === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
+/** A band under the crest wherever the crest goes down to the right: the side in shade. */
+function slopePath(yAt: (x: number) => number, band: number): Path2D {
+  const shade = new Path2D();
+  for (let x = 0; x < PANORAMA_W; x += 4) {
+    const y0 = yAt(x);
+    const y1 = yAt(x + 4);
+    if (y1 <= y0 + 0.2) continue;
+    shade.moveTo(x, y0);
+    shade.lineTo(x + 4.5, y1);
+    shade.lineTo(x + 4.5, y1 + band);
+    shade.lineTo(x, y0 + band);
+    shade.closePath();
   }
-  ctx.lineTo(PANORAMA_W, 0);
-  ctx.lineTo(0, 0);
-  ctx.closePath();
-  ctx.fill();
+  return shade;
+}
+
+/** The shaded slopes, a soft wash that thins downhill. */
+function shadeSlopes(ctx: Ctx, yAt: (x: number) => number, height: number, range: Range): void {
+  ctx.fillStyle = range.shade;
+  ctx.globalAlpha = 0.55;
+  ctx.fill(slopePath(yAt, height * 0.12));
+  ctx.globalAlpha = 0.3;
+  ctx.fill(slopePath(yAt, height * 0.3));
+  ctx.globalAlpha = 1;
+}
+
+/** Snow on what stands above the snow line, bluish in the shade. */
+function snowCaps(ctx: Ctx, yAt: (x: number) => number, height: number, range: Range): void {
+  const line = height * (range.base + range.amp * 0.42);
+  const cap = new Path2D();
+  for (let x = 0; x <= PANORAMA_W; x += 4) {
+    // A ragged lower edge: snow lies deeper in the gullies.
+    const y = Math.max(
+      yAt(x),
+      line + Math.sin(x * 0.11) * 5 + Math.sin(x * 0.037) * 9 + Math.sin(x * 0.43) * 2.5,
+    );
+    if (x === 0) cap.moveTo(x, y);
+    else cap.lineTo(x, y);
+  }
+  cap.lineTo(PANORAMA_W, 0);
+  cap.lineTo(0, 0);
+  cap.closePath();
+  ctx.fillStyle = '#f5f7f9';
+  ctx.fill(cap);
+  ctx.save();
+  ctx.clip(cap);
+  ctx.fillStyle = '#c9d4e2';
+  ctx.globalAlpha = 0.85;
+  ctx.fill(slopePath(yAt, height * 0.35));
   ctx.restore();
+}
+
+/** Layered rock on the buttes: thin bands across their faces. */
+function strata(ctx: Ctx, yAt: (x: number) => number, height: number, range: Range): void {
+  ctx.strokeStyle = range.ink;
+  ctx.lineWidth = 0.5;
+  ctx.globalAlpha = 0.35;
+  ctx.beginPath();
+  for (let k = 1; k <= 4; k++) {
+    const y = height * (range.base + range.amp * (0.12 + k * 0.1));
+    for (let x = 0; x < PANORAMA_W; x += 4) {
+      if (yAt(x) > y - 1) continue;
+      ctx.moveTo(x, y + Math.sin(x * 0.05 + k) * 0.6);
+      ctx.lineTo(x + 4, y + Math.sin((x + 4) * 0.05 + k) * 0.6);
+    }
+  }
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+
+/** Woods: dabs of a darker green, thick on the upper slopes, in clumps. */
+function woods(
+  ctx: Ctx,
+  yAt: (x: number) => number,
+  height: number,
+  range: Range,
+  index: number,
+): void {
+  const n = Math.round((PANORAMA_W / 100) * range.woods);
+  const dark = mix(range.fill, '#2f4a32', index === 2 ? 0.32 : 0.22);
+  const lit = mix(range.fill, '#ffffff', 0.12);
+  const r0 = index === 2 ? 1.6 : 1.1;
+  for (let i = 0; i < n; i++) {
+    // Clumped: woods gather in patches along the range.
+    const patch = Math.floor(hash(i * 13 + index * 7) * 24);
+    const x = ((patch + 0.5) / 24) * PANORAMA_W + (hash(i * 3 + index) - 0.5) * 120;
+    const crest = yAt(((x % PANORAMA_W) + PANORAMA_W) % PANORAMA_W);
+    const y = crest + (0.02 + hash(i * 5 + index) ** 2 * 0.4) * (height - crest);
+    const r = r0 * (0.8 + hash(i * 7 + index) * 0.8);
+    for (const dx of [0, -PANORAMA_W, PANORAMA_W]) {
+      ctx.fillStyle = dark;
+      ctx.beginPath();
+      ctx.arc(x + dx, y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = lit;
+      ctx.beginPath();
+      ctx.arc(x + dx - r * 0.35, y - r * 0.35, r * 0.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
+/** Places along the nearest crest, the same on every bake. */
+function spots(count: number, seed: number): number[] {
+  const out: number[] = [];
+  for (let i = 0; i < count; i++)
+    out.push(((i + 0.2 + hash(i * 17 + seed) * 0.6) / count) * PANORAMA_W);
+  return out;
+}
+
+/** The country's silhouettes on the nearest crest, small and hazy against the sky. */
+function skyline(
+  ctx: Ctx,
+  yAt: (x: number) => number,
+  height: number,
+  look: Look,
+  range: Range,
+): void {
+  const ink = mix(range.fill, '#2e3426', 0.5);
+  const dark = mix(range.fill, '#2f4030', 0.38);
+  const at = (x: number) => yAt(((x % PANORAMA_W) + PANORAMA_W) % PANORAMA_W) + 1.2;
+  const kind: Skyline = look.skyline;
+  const each = (count: number, seed: number, draw: (x: number, i: number) => void) => {
+    spots(count, seed).forEach((x, i) => {
+      for (const dx of [0, -PANORAMA_W, PANORAMA_W]) draw(x + dx, i);
+    });
+  };
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  if (kind === 'windmills') {
+    each(7, 3, (x, i) => windmill(ctx, x, at(x), 11 + hash(i) * 6, ink, i));
+    each(10, 9, (x, i) => trees(ctx, x, at(x), 5, dark, 'round', hash(i + 40)));
+    each(5, 21, (x, i) => farm(ctx, x, at(x), 5 + hash(i) * 2, ink, look));
+  } else if (kind === 'cypresses') {
+    each(16, 4, (x, i) => trees(ctx, x, at(x), 4 + Math.floor(hash(i) * 4), dark, 'cypress', i));
+    each(2, 11, (x) => town(ctx, x, at(x), 1.2, ink, look));
+  } else if (kind === 'forest') {
+    forestLine(ctx, at, dark);
+    each(3, 6, (x) => steeple(ctx, x, at(x), 1, ink, look));
+  } else if (kind === 'pines') {
+    each(22, 8, (x, i) => trees(ctx, x, at(x), 3 + Math.floor(hash(i) * 6), dark, 'pine', i));
+    each(3, 13, (x) => chalet(ctx, x, at(x), ink, look));
+  } else if (kind === 'villages') {
+    each(4, 5, (x) => town(ctx, x, at(x), 0.8, ink, look));
+    each(14, 12, (x, i) => trees(ctx, x, at(x), 2 + Math.floor(hash(i) * 3), dark, 'round', i));
+  } else if (kind === 'buttes') {
+    each(26, 14, (x, i) => saguaro(ctx, x, at(x), 6 + hash(i * 3) * 6, dark, i));
+  }
+  void height;
+}
+
+/** A saguaro against the sky: a column and an arm or two raised. */
+function saguaro(ctx: Ctx, x: number, y: number, h: number, color: string, seed: number): void {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = Math.max(1, h * 0.16);
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x, y - h);
+  const arm = (side: number, at: number, up: number) => {
+    ctx.moveTo(x, y - h * at);
+    ctx.lineTo(x + side * h * 0.28, y - h * at);
+    ctx.lineTo(x + side * h * 0.28, y - h * (at + up));
+  };
+  arm(-1, 0.45, 0.3);
+  if (hash(seed * 13 + 5) > 0.35) arm(1, 0.3 + hash(seed) * 0.2, 0.28);
+  ctx.stroke();
+}
+
+function windmill(ctx: Ctx, x: number, y: number, h: number, ink: string, seed: number): void {
+  ctx.fillStyle = ink;
+  ctx.beginPath();
+  ctx.moveTo(x - h * 0.16, y);
+  ctx.lineTo(x - h * 0.08, y - h * 0.62);
+  ctx.lineTo(x, y - h * 0.72);
+  ctx.lineTo(x + h * 0.08, y - h * 0.62);
+  ctx.lineTo(x + h * 0.16, y);
+  ctx.fill();
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 0.7;
+  const a = hash(seed * 7 + 3) * Math.PI;
+  ctx.beginPath();
+  for (let k = 0; k < 4; k++) {
+    const t = a + (k * Math.PI) / 2;
+    ctx.moveTo(x, y - h * 0.64);
+    ctx.lineTo(x + Math.cos(t) * h * 0.5, y - h * 0.64 + Math.sin(t) * h * 0.5);
+  }
+  ctx.stroke();
+}
+
+function trees(
+  ctx: Ctx,
+  x: number,
+  y: number,
+  count: number,
+  color: string,
+  shape: 'round' | 'cypress' | 'pine',
+  seed: number,
+): void {
+  ctx.fillStyle = color;
+  for (let i = 0; i < count; i++) {
+    const tx = x + (i - count / 2) * (shape === 'round' ? 4.2 : 2.8) + (hash(seed * 31 + i) - 0.5);
+    const h =
+      (shape === 'cypress' ? 11 : shape === 'pine' ? 9 : 5) * (0.7 + hash(seed * 7 + i) * 0.6);
+    ctx.beginPath();
+    if (shape === 'cypress') {
+      ctx.ellipse(tx, y - h * 0.5, h * 0.13, h * 0.5, 0, 0, Math.PI * 2);
+    } else if (shape === 'pine') {
+      ctx.moveTo(tx - h * 0.28, y);
+      ctx.lineTo(tx, y - h);
+      ctx.lineTo(tx + h * 0.28, y);
+    } else {
+      ctx.arc(tx, y - h * 0.55, h * 0.5, 0, Math.PI * 2);
+    }
+    ctx.fill();
+  }
+}
+
+function forestLine(ctx: Ctx, at: (x: number) => number, color: string): void {
+  // A wood along the crest: a bumpy dark top, the bumps of tree crowns.
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  for (let x = -8; x <= PANORAMA_W + 8; x += 3) {
+    const thick = 0.5 + 0.5 * Math.sin(x * 0.004 + 1.3);
+    if (thick < 0.25) continue;
+    const r = 2 + hash(Math.floor(x)) * 2.2 * thick;
+    ctx.moveTo(x + r, at(x) - r * 0.4);
+    ctx.arc(x, at(x) - r * 0.4, r, 0, Math.PI * 2);
+  }
+  ctx.fill();
+}
+
+/** A few walls and red roofs, and a bell tower: a village on its hill. */
+function town(ctx: Ctx, x: number, y: number, scale: number, ink: string, look: Look): void {
+  const wall = mix(look.hills.near, PAPER, 0.55);
+  const roof = mix('#c9573f', look.haze, 0.35);
+  for (let i = 0; i < 7; i++) {
+    const w = (5 + hash(i * 3 + x) * 4) * scale;
+    const h = (4 + hash(i * 5 + x) * 4) * scale;
+    const hx = x + (i - 3.5) * 5.2 * scale;
+    const base = y + Math.abs(i - 3.5) * 0.8 * scale;
+    ctx.fillStyle = wall;
+    ctx.fillRect(hx - w / 2, base - h, w, h);
+    ctx.fillStyle = roof;
+    ctx.beginPath();
+    ctx.moveTo(hx - w / 2 - 0.6, base - h);
+    ctx.lineTo(hx, base - h - w * 0.32);
+    ctx.lineTo(hx + w / 2 + 0.6, base - h);
+    ctx.fill();
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 0.4;
+    ctx.strokeRect(hx - w / 2, base - h, w, h);
+  }
+  steeple(ctx, x + 2 * scale, y - 2 * scale, scale, ink, look);
+}
+
+function steeple(ctx: Ctx, x: number, y: number, scale: number, ink: string, look: Look): void {
+  const wall = mix(look.hills.near, PAPER, 0.5);
+  ctx.fillStyle = wall;
+  ctx.fillRect(x - 2 * scale, y - 13 * scale, 4 * scale, 13 * scale);
+  ctx.fillStyle = mix('#5d6a80', look.haze, 0.3);
+  ctx.beginPath();
+  ctx.moveTo(x - 2.6 * scale, y - 13 * scale);
+  ctx.lineTo(x, y - 21 * scale);
+  ctx.lineTo(x + 2.6 * scale, y - 13 * scale);
+  ctx.fill();
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 0.45;
+  ctx.strokeRect(x - 2 * scale, y - 13 * scale, 4 * scale, 13 * scale);
+}
+
+function farm(ctx: Ctx, x: number, y: number, h: number, ink: string, look: Look): void {
+  ctx.fillStyle = mix('#b8574a', look.haze, 0.35);
+  ctx.beginPath();
+  ctx.moveTo(x - h, y);
+  ctx.lineTo(x - h, y - h * 0.6);
+  ctx.lineTo(x - h * 0.2, y - h * 1.2);
+  ctx.lineTo(x + h * 0.9, y - h * 1.2);
+  ctx.lineTo(x + h * 1.4, y - h * 0.6);
+  ctx.lineTo(x + h * 1.4, y);
+  ctx.fill();
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 0.4;
+  ctx.stroke();
+}
+
+function chalet(ctx: Ctx, x: number, y: number, ink: string, look: Look): void {
+  ctx.fillStyle = mix('#8a6446', look.haze, 0.3);
+  ctx.fillRect(x - 4, y - 4, 8, 4);
+  ctx.fillStyle = mix('#5f4a3a', look.haze, 0.3);
+  ctx.beginPath();
+  ctx.moveTo(x - 5.5, y - 3.6);
+  ctx.lineTo(x, y - 7.5);
+  ctx.lineTo(x + 5.5, y - 3.6);
+  ctx.fill();
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 0.4;
+  ctx.strokeRect(x - 4, y - 4, 8, 4);
+}
+
+/** `#rrggbb` with an alpha, as a CSS colour. */
+function hexAlpha(hex: string, alpha: number): string {
+  const n = Number.parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
+}
+
+/**
+ * Laid over the whole picture on the finer tiers: the paper's grain and a soft vignette that
+ * darkens the corners like the edge of a sheet, so the picture reads as one painting.
+ * `width` × `height` CSS px, stretched over the screen.
+ */
+export function bakeOverlay(width: number, height: number): Surface {
+  const [c, ctx] = canvasOf(width, height);
+  if (!ctx) return c;
+  const r = Math.hypot(width, height) / 2;
+  const v = ctx.createRadialGradient(
+    width / 2,
+    height * 0.45,
+    r * 0.45,
+    width / 2,
+    height * 0.45,
+    r,
+  );
+  v.addColorStop(0, 'rgba(70,52,36,0)');
+  v.addColorStop(0.7, 'rgba(70,52,36,0.07)');
+  v.addColorStop(1, 'rgba(70,52,36,0.2)');
+  ctx.fillStyle = v;
+  ctx.fillRect(0, 0, width, height);
+  grain(ctx, width, height, 0.05);
+  // A few long fibres in the paper.
+  ctx.strokeStyle = 'rgba(90,74,58,0.05)';
+  ctx.lineWidth = 0.6;
+  ctx.beginPath();
+  for (let i = 0; i < Math.round((width * height) / 9000); i++) {
+    const x = hash(i * 5 + 7001) * width;
+    const y = hash(i * 5 + 7002) * height;
+    const a = hash(i * 5 + 7003) * Math.PI;
+    const len = 4 + hash(i * 5 + 7004) * 10;
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(
+      x + Math.cos(a) * len * 0.5 + 1,
+      y + Math.sin(a) * len * 0.5 - 1,
+      x + Math.cos(a) * len,
+      y + Math.sin(a) * len,
+    );
+  }
+  ctx.stroke();
+  return c;
 }

@@ -1,24 +1,42 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-76 -118 152 128" data-height-m="24" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <ellipse data-role="shadow" cx="20" cy="1" rx="70" ry="11.2" fill="#77716a" fill-opacity="0.25" stroke="none"/>
-  <!-- A castle on its rock. -->
-  <polygon points="-70,0 -60,-18 -30,-26 30,-26 60,-18 70,0" fill="#b9b4a8" data-wash="true" data-hatch-gap="3.5" data-hatch-from="20"/>
-  <polygon points="-40,-24 -40,-58 40,-58 40,-24" fill="#d8cdb6" data-wash="true" data-hatch-gap="3.5" data-hatch-from="10"/>
-  <polygon points="-40,-58 -40,-64 -35,-64 -35,-58" fill="#d8cdb6" data-wash="true" stroke-width="1.2" data-double="false"/>
-  <polygon points="-30,-58 -30,-64 -25,-64 -25,-58" fill="#d8cdb6" data-wash="true" stroke-width="1.2" data-double="false"/>
-  <polygon points="-20,-58 -20,-64 -15,-64 -15,-58" fill="#d8cdb6" data-wash="true" stroke-width="1.2" data-double="false"/>
-  <polygon points="-10,-58 -10,-64 -5,-64 -5,-58" fill="#d8cdb6" data-wash="true" stroke-width="1.2" data-double="false"/>
-  <polygon points="0,-58 0,-64 5,-64 5,-58" fill="#d8cdb6" data-wash="true" stroke-width="1.2" data-double="false"/>
-  <polygon points="10,-58 10,-64 15,-64 15,-58" fill="#d8cdb6" data-wash="true" stroke-width="1.2" data-double="false"/>
-  <polygon points="20,-58 20,-64 25,-64 25,-58" fill="#d8cdb6" data-wash="true" stroke-width="1.2" data-double="false"/>
-  <polygon points="30,-58 30,-64 35,-64 35,-58" fill="#d8cdb6" data-wash="true" stroke-width="1.2" data-double="false"/>
-  <polygon points="-52,-24 -52,-74 -34,-74 -34,-24" fill="#d8cdb6" data-wash="true" data-hatch-gap="3.5" data-hatch-from="-42"/>
-  <polygon points="-55,-74 -43,-94 -31,-74" fill="#7d8aa0" data-wash="true"/>
-  <polygon points="30,-24 30,-84 50,-84 50,-24" fill="#d8cdb6" data-wash="true" data-hatch-gap="3.5" data-hatch-from="42"/>
-  <polygon points="27,-84 40,-106 53,-84" fill="#7d8aa0" data-wash="true"/>
-  <line x1="40" y1="-106" x2="40" y2="-114" stroke-width="1.2" data-double="false"/>
-  <polygon points="40,-114 52,-111 40,-108" fill="#d8452f" stroke-width="1.2" data-double="false"/>
-  <polygon points="-7,-24 -7,-40 0,-46 7,-40 7,-24" fill="#2a2622" stroke-width="1.4"/>
-  <polygon points="-22,-42 -22,-50 -17,-50 -17,-42" fill="#2a2622" stroke-width="1" data-double="false"/>
-  <polygon points="17,-42 17,-50 22,-50 22,-42" fill="#2a2622" stroke-width="1" data-double="false"/>
-  <polygon points="37,-60 37,-70 43,-70 43,-60" fill="#2a2622" stroke-width="1" data-double="false"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-78 -122 156 132" data-height-m="26" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- A castle on its rock: curtain wall, two towers with pointed roofs, ivy and banners. -->
+  <ellipse data-role="shadow" cx="22" cy="1" rx="70" ry="11" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <polygon points="-72,0 -62,-16 -40,-26 -10,-28 30,-26 58,-18 72,0" fill="#a9a497" data-wash="true" data-hatch-gap="3.5" data-hatch-from="18"/>
+  <polyline points="-48,-20 -40,-10 -28,-14 -22,-4" stroke-width="1" data-double="false"/>
+  <polyline points="20,-22 28,-12 40,-14" stroke-width="1" data-double="false"/>
+  <g data-role="blob" fill="#6f9459" data-wash="true" stroke-width="1.2">
+    <circle cx="-58" cy="-8" r="7"/>
+    <circle cx="-50" cy="-12" r="6"/>
+  </g>
+  <!-- Curtain wall and its battlements. -->
+  <polygon points="-40,-24 -40,-58 40,-58 40,-24" fill="#d8cdb6" data-wash="true" data-hatch-gap="3.5" data-hatch-from="12"/>
+  <polygon points="-40,-58 -40,-65 -34,-65 -34,-61 -28,-61 -28,-65 -22,-65 -22,-61 -16,-61 -16,-65 -10,-65 -10,-61 -4,-61 -4,-65 2,-65 2,-61 8,-61 8,-65 14,-65 14,-61 20,-61 20,-65 26,-65 26,-61 32,-61 32,-65 40,-65 40,-58" fill="#d8cdb6" data-wash="true" stroke-width="1.4"/>
+  <line x1="-30" y1="-36" x2="-20" y2="-36" stroke-width="0.8" data-double="false"/>
+  <line x1="-26" y1="-46" x2="-14" y2="-46" stroke-width="0.8" data-double="false"/>
+  <line x1="10" y1="-32" x2="22" y2="-32" stroke-width="0.8" data-double="false"/>
+  <line x1="16" y1="-50" x2="26" y2="-50" stroke-width="0.8" data-double="false"/>
+  <!-- Gate with its portcullis. -->
+  <polygon points="-8,-24 -8,-40 -5,-45 0,-47 5,-45 8,-40 8,-24" fill="#3a3530" stroke-width="1.5"/>
+  <line x1="-4" y1="-44" x2="-4" y2="-24" stroke="#77716a" stroke-width="0.8" data-double="false"/>
+  <line x1="0" y1="-46" x2="0" y2="-24" stroke="#77716a" stroke-width="0.8" data-double="false"/>
+  <line x1="4" y1="-44" x2="4" y2="-24" stroke="#77716a" stroke-width="0.8" data-double="false"/>
+  <line x1="-7" y1="-34" x2="7" y2="-34" stroke="#77716a" stroke-width="0.8" data-double="false"/>
+  <!-- Left tower. -->
+  <polygon points="-54,-24 -54,-78 -32,-78 -32,-24" fill="#e2d7c0" data-wash="true" data-hatch-gap="3.5" data-hatch-from="-41"/>
+  <polygon points="-58,-78 -43,-100 -28,-78" fill="#6c7890" data-wash="true" data-hatch-gap="3" data-hatch-from="-43"/>
+  <polygon points="-46,-56 -46,-64 -42,-67 -40,-64 -40,-56" fill="#3a3530" stroke-width="1" data-double="false"/>
+  <line x1="-43" y1="-100" x2="-43" y2="-108" stroke-width="1.2" data-double="false"/>
+  <polygon points="-43,-108 -33,-106 -43,-103" fill="#2f7fb8" stroke-width="1" data-double="false"/>
+  <!-- Right tower, taller. -->
+  <polygon points="28,-24 28,-88 52,-88 52,-24" fill="#e2d7c0" data-wash="true" data-hatch-gap="3.5" data-hatch-from="42"/>
+  <polygon points="24,-88 40,-112 56,-88" fill="#6c7890" data-wash="true" data-hatch-gap="3" data-hatch-from="40"/>
+  <polygon points="37,-62 37,-72 40,-75 43,-72 43,-62" fill="#3a3530" stroke-width="1" data-double="false"/>
+  <polygon points="37,-40 37,-48 40,-51 43,-48 43,-40" fill="#3a3530" stroke-width="1" data-double="false"/>
+  <line x1="40" y1="-112" x2="40" y2="-120" stroke-width="1.2" data-double="false"/>
+  <polygon points="40,-120 53,-117 40,-114" fill="#d8452f" stroke-width="1.2" data-double="false"/>
+  <!-- Ivy climbing the right tower. -->
+  <polyline points="50,-24 48,-34 51,-44 48,-54" stroke="#4f7a45" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <ellipse cx="49" cy="-30" rx="2" ry="1.6" fill="#5f8f55" stroke="none"/>
+  <ellipse cx="50" cy="-40" rx="2" ry="1.6" fill="#5f8f55" stroke="none"/>
+  <ellipse cx="48.5" cy="-50" rx="2" ry="1.6" fill="#5f8f55" stroke="none"/>
 </svg>

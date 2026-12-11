@@ -1,7 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -104 130 114" data-height-m="0.85" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- A French kilometre stone: white post, red cap. The renderer writes the kilometre. -->
   <ellipse data-role="shadow" cx="18" cy="1" rx="42" ry="6.7" fill="#77716a" fill-opacity="0.25" stroke="none"/>
-  <polygon points="-30,0 -30,-66 30,-66 30,0" fill="#f6f1e6" data-hatch-gap="3.5" data-hatch-from="16"/>
-  <!-- The cap, painted red. The renderer writes the kilometre. -->
-  <polygon points="-30,-66 -28.5,-75.9 -24.3,-84.8 -17.6,-91.9 -9.3,-96.4 -0,-98 9.3,-96.4 17.6,-91.9 24.3,-84.8 28.5,-75.9 30,-66" fill="#c9573f" data-wash="true"/>
+  <polygon points="30,0 30,-66 40,-70 40,-4" fill="#d9d2c4" data-wash="true" data-hatch-gap="3" data-hatch-from="30"/>
+  <polygon points="-30,0 -30,-66 30,-66 30,0" fill="#f6f1e6" data-hatch-gap="3.5" data-hatch-from="18"/>
+  <polygon points="-30,-66 -28.5,-75.9 -24.3,-84.8 -17.6,-91.9 -9.3,-96.4 -0,-98 9.3,-96.4 17.6,-91.9 24.3,-84.8 28.5,-75.9 30,-66" fill="#c9473a" data-wash="true"/>
+  <polygon points="30,-66 28.5,-75.9 24.3,-84.8 30,-90 38,-80 40,-70" fill="#a63a2f" data-wash="true" stroke-width="1.4"/>
   <polygon points="-20,-54 20,-54 20,-22 -20,-22" fill="#f6f1e6" stroke-width="1.2" data-double="false"/>
+  <!-- Grass round its foot. -->
+  <polyline points="-34,0 -32,-10 -30,0 -27,-8 -24,0" stroke="#5c8f55" stroke-width="1.2" data-double="false"/>
+  <polyline points="24,0 27,-9 29,0 33,-7 36,0" stroke="#5c8f55" stroke-width="1.2" data-double="false"/>
 </svg>

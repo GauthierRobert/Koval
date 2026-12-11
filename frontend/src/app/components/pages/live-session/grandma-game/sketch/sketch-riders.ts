@@ -7,7 +7,9 @@
  */
 import { Atlas, Slot } from './sketch-atlas';
 import { Ctx } from './sketch-ink';
+import type { Light } from './sketch-looks';
 import { paintRider } from './sketch-rider-art';
+import { tintBaked } from './sketch-sprites';
 import { flames } from './sketch-rockets';
 
 export { OUTFIT } from './sketch-rider-art';
@@ -45,6 +47,7 @@ export class RiderStamps {
   private anchor = 100;
   private readonly shown = new Map<string, Slot>();
   private bakedThisFrame = 0;
+  private light: Light | null = null;
 
   constructor(
     private readonly atlas: Atlas,
@@ -55,6 +58,11 @@ export class RiderStamps {
   setAnchor(pxPerM: number): void {
     if (pxPerM > 0)
       this.anchor = ANCHOR_STEP ** Math.ceil(Math.log(pxPerM) / Math.log(ANCHOR_STEP));
+  }
+
+  /** The light riders are baked in (the renderer wipes the sheet when it changes). */
+  setLight(light: Light): void {
+    this.light = light;
   }
 
   /** Call once per frame. */
@@ -160,7 +168,10 @@ export class RiderStamps {
     return this.atlas.add(key, w, h, (ctx) => {
       ctx.transform(k, 0, 0, k, -BOX[0] * k, -BOX[1] * k);
       const crank = (phase / PHASES) * Math.PI * 2;
+      ctx.save();
       paintRider(ctx, pxPerM / 100, grandma, crank, variant, outfits);
+      ctx.restore();
+      tintBaked(ctx, this.light, 'rider', [BOX[0], BOX[1], BOX[2] - BOX[0], BOX[3] - BOX[1]]);
     });
   }
 }

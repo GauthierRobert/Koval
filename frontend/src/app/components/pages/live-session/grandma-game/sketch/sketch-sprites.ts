@@ -10,11 +10,14 @@
  * attribute would not do, the worker bundle does not understand it.
  */
 import bakery from './art/bakery.svg';
+import ball from './art/ball.svg';
+import bench from './art/bench.svg';
 import bale from './art/bale.svg';
 import balloon from './art/balloon.svg';
 import boat from './art/boat.svg';
 import bush from './art/bush.svg';
 import cactus from './art/cactus.svg';
+import camper from './art/camper.svg';
 import cart from './art/cart.svg';
 import castle from './art/castle.svg';
 import cat from './art/cat.svg';
@@ -25,12 +28,18 @@ import cottage from './art/cottage.svg';
 import cow from './art/cow.svg';
 import cypress from './art/cypress.svg';
 import fan from './art/fan.svg';
+import fedora from './art/fedora.svg';
+import fin from './art/fin.svg';
 import flag from './art/flag.svg';
 import flowers from './art/flowers.svg';
+import hobbithole from './art/hobbithole.svg';
 import house from './art/house.svg';
+import iceberg from './art/iceberg.svg';
 import lighthouse from './art/lighthouse.svg';
+import mailbox from './art/mailbox.svg';
 import marmot from './art/marmot.svg';
 import milestone from './art/milestone.svg';
+import monolith from './art/monolith.svg';
 import oak from './art/oak.svg';
 import palm from './art/palm.svg';
 import peak from './art/peak.svg';
@@ -39,6 +48,7 @@ import pole from './art/pole.svg';
 import poplar from './art/poplar.svg';
 import rock from './art/rock.svg';
 import sheep from './art/sheep.svg';
+import shoes from './art/shoes.svg';
 import skilift from './art/skilift.svg';
 import sun from './art/sun.svg';
 import tractor from './art/tractor.svg';
@@ -51,15 +61,19 @@ import windmill from './art/windmill.svg';
 import { Art, paintArt, parseArt } from './sketch-art';
 import { Atlas, Slot } from './sketch-atlas';
 import { Ctx, INK, Pen, Surface } from './sketch-ink';
+import type { Light } from './sketch-looks';
 
 /** Every drawing of the sketch, by name: one SVG file each (see art/README.md). */
 export const ART_FILES = {
   bakery,
   bale,
+  ball,
+  bench,
   balloon,
   boat,
   bush,
   cactus,
+  camper,
   cart,
   castle,
   cat,
@@ -70,12 +84,18 @@ export const ART_FILES = {
   cow,
   cypress,
   fan,
+  fedora,
+  fin,
   flag,
   flowers,
+  hobbithole,
   house,
+  iceberg,
   lighthouse,
+  mailbox,
   marmot,
   milestone,
+  monolith,
   oak,
   palm,
   peak,
@@ -84,6 +104,7 @@ export const ART_FILES = {
   poplar,
   rock,
   sheep,
+  shoes,
   skilift,
   sun,
   tractor,
@@ -145,6 +166,7 @@ export const POLE_ARM = {
 export class SpriteCache {
   private spentMs = 0;
   private levels = LEVELS;
+  private light: Light | null = null;
 
   constructor(
     private readonly atlas: Atlas,
@@ -153,6 +175,11 @@ export class SpriteCache {
 
   get sheet(): Surface {
     return this.atlas.canvas;
+  }
+
+  /** The light drawings are baked in (the renderer wipes the sheet when it changes). */
+  setLight(light: Light): void {
+    this.light = light;
   }
 
   /** Call once per frame: the baking allowance starts again. */
@@ -181,11 +208,7 @@ export class SpriteCache {
     const wanted = Math.min(this.levels - 1, Math.max(0, Math.ceil(exact)));
     const key = (level: number) => `s|${kind}|${level}|${variant}|${color}`;
     let slot = this.atlas.get(key(wanted));
-    if (!slot && !this.canBake()) {
-      // Not a baking frame, or over its allowance: the nearest size already baked stands in.
-      for (let off = 1; off < LEVELS && !slot; off++)
-        slot = this.atlas.get(key(wanted - off)) ?? this.atlas.get(key(wanted + off));
-    }
+    if (!slot && !this.canBake()) slot = this.standIn(kind, wanted, variant, color);
     slot ??= this.bake(key(wanted), kind, wanted, variant, color) ?? undefined;
     if (!slot) return null;
     // Growing past half way to the next level: bake it now, while there is time.
@@ -220,6 +243,26 @@ export class SpriteCache {
     ctx.globalAlpha = alpha;
   }
 
+  /**
+   * Not a baking frame, or over its allowance: something already baked stands in. Best is
+   * the same size in another boil variant (the eye cannot tell), then a larger size (shrunk,
+   * it stays sharp), then one level smaller; only then any size, rather than nothing.
+   */
+  private standIn(kind: SpriteKind, level: number, variant: number, color: string) {
+    const find = (l: number) => {
+      if (l < 0 || l >= LEVELS) return undefined;
+      for (let v = 0; v < BOIL_VARIANTS; v++) {
+        const slot = this.atlas.get(`s|${kind}|${l}|${(variant + v) % BOIL_VARIANTS}|${color}`);
+        if (slot) return slot;
+      }
+      return undefined;
+    };
+    let slot = find(level) ?? find(level + 1) ?? find(level + 2) ?? find(level - 1);
+    for (let off = 2; off < LEVELS && !slot; off++)
+      slot = find(level - off) ?? find(level + off + 1);
+    return slot;
+  }
+
   private canBake(): boolean {
     return this.atlas.open && this.spentMs <= BAKE_BUDGET_MS;
   }
@@ -237,9 +280,35 @@ export class SpriteCache {
       // Ink width in px at this size, expressed in units: near drawings get bolder lines.
       const lwPx = Math.min(3, Math.max(0.8, px / MEAN_SHRINK / 42)) * MEAN_SHRINK;
       const pen = new Pen(ctx, KIND_INDEX[kind] * 7919 + variant * 104729 + 17);
+      ctx.save();
       paintArt(pen, art, lwPx / (px / 100), color);
+      ctx.restore();
+      tintBaked(ctx, this.light, kind, [l, t, r - l, b - t]);
     });
     this.spentMs += performance.now() - started;
     return slot;
   }
+}
+
+/**
+ * Washes what was just baked in the light of the hour: golden at sunset, bluish-grey under
+ * clouds. Only the drawing's own pixels take it (source-atop). The sun is the light itself;
+ * clouds take the colour of the sky's light instead.
+ */
+export function tintBaked(
+  ctx: Ctx,
+  light: Light | null,
+  kind: SpriteKind | 'rider',
+  [x, y, w, h]: readonly number[],
+): void {
+  if (!light || kind === 'sun') return;
+  const cloud = kind === 'cloud';
+  const amount = cloud ? 0.55 : light.tintAmount * 0.75;
+  if (amount <= 0.01) return;
+  ctx.save();
+  ctx.globalCompositeOperation = 'source-atop';
+  ctx.globalAlpha = amount;
+  ctx.fillStyle = cloud ? light.cloudTint : light.tint;
+  ctx.fillRect(x, y, w, h);
+  ctx.restore();
 }

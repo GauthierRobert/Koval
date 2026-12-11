@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-52 -124 112 136" data-height-m="3.6" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- A perfectly smooth black slab standing alone in the grass, the sky sliding over its face, a thin crescent lined up just above it. A few old bones lie in the grass at its foot. Nobody knows who put it there. -->
+  <ellipse data-role="shadow" cx="14" cy="1" rx="34" ry="5" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <!-- A faint glow behind it. -->
+  <ellipse cx="4" cy="-52" rx="26" ry="52" fill="rgba(255,248,220,0.12)" stroke="none"/>
+  <!-- The crescent, aligned with the slab. -->
+  <path d="M4 -122 A 8 8 0 1 0 12 -110 A 6.5 6.5 0 1 1 4 -122 Z" fill="#f3e6b8" stroke="none"/>
+  <!-- Side face, then the front: flawless, the sky's gradient sliding down it. -->
+  <polygon points="14,0 14,-100 24,-95 24,-3" fill="#141312" stroke-width="1.5"/>
+  <polygon points="-14,0 -14,-100 14,-100 14,0" fill="#262321"/>
+  <polygon points="-14,-100 14,-100 14,-78 -14,-70" fill="rgba(180,200,230,0.12)" stroke="none"/>
+  <polygon points="-11,-96 -7,-96 -9,-6 -12,-6" fill="rgba(255,255,255,0.16)" stroke="none"/>
+  <polygon points="-14,-100 14,-100 24,-95 -4,-95" fill="#3a3633" stroke-width="1.2"/>
+  <!-- Its reflection in the dew. -->
+  <ellipse cx="0" cy="2" rx="16" ry="2" fill="rgba(30,28,26,0.35)" stroke="none"/>
+  <!-- Grass round its foot. -->
+  <polyline points="-30,0 -28,-9 -25,0 -22,-7 -19,0" stroke="#5c8f55" stroke-width="1.2" data-double="false"/>
+  <polyline points="-17,0 -16,-6 -14,0" stroke="#5c8f55" stroke-width="1.1" data-double="false"/>
+  <polyline points="24,0 26,-8 29,0 32,-6 35,0" stroke="#5c8f55" stroke-width="1.2" data-double="false"/>
+  <polyline points="40,0 42,-7 44,0" stroke="#5c8f55" stroke-width="1.1" data-double="false"/>
+  <!-- Old bones in the grass. -->
+  <line x1="-44" y1="-2" x2="-28" y2="-6" stroke="#efe6d0" stroke-width="2.4" data-double="false"/>
+  <ellipse cx="-45" cy="-3" rx="2.4" ry="1.8" fill="#efe6d0" stroke-width="0.9" data-double="false"/>
+  <ellipse cx="-27" cy="-6.5" rx="2.4" ry="1.8" fill="#efe6d0" stroke-width="0.9" data-double="false"/>
+  <line x1="32" y1="-2" x2="46" y2="2" stroke="#efe6d0" stroke-width="2" data-double="false"/>
+  <ellipse cx="31" cy="-2.4" rx="2" ry="1.5" fill="#efe6d0" stroke-width="0.8" data-double="false"/>
+  <ellipse cx="47" cy="2.4" rx="2" ry="1.5" fill="#efe6d0" stroke-width="0.8" data-double="false"/>
+</svg>

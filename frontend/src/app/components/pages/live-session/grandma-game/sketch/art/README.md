@@ -32,7 +32,7 @@ Attributes:
   given by the game (the flag takes the climb's zone colour). Default: none.
 - `data-double="false"`: one pen pass instead of two (fine details).
 - `data-rough`: `0` ruler-straight to `1` loose (default).
-- `transform="rotate(deg cx cy)"`: on a filled `ellipse` only.
+- `transform="rotate(deg cx cy)"`: on an `ellipse` only (its fill and its pen line turn).
 
 There is no inheritance: set the attributes on each element. The ones on `<svg>` are only there
 so the file looks right in a viewer.

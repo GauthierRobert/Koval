@@ -1,9 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -104 106 114" data-height-m="6" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <!-- A sailing boat on the water. -->
-  <ellipse cx="2" cy="1" rx="46" ry="5" fill="rgba(255,255,255,0.5)" stroke="none"/>
-  <polygon points="-40,-14 -30,0 30,0 44,-14" fill="#9a6b43" data-wash="true"/>
-  <line x1="0" y1="-14" x2="0" y2="-100"/>
-  <polygon points="3,-96 3,-22 38,-22" fill="#f6ecd6" data-wash="true" data-hatch-gap="4" data-hatch-from="22"/>
-  <polygon points="-3,-84 -3,-22 -30,-22" fill="#f6ecd6" data-wash="true"/>
-  <polygon points="0,-100 12,-97 0,-93" fill="#d8452f" stroke-width="1.2" data-double="false"/>
+  <!-- A small sailing boat heeling a little, its wake on the water. -->
+  <ellipse cx="2" cy="1" rx="46" ry="5" fill="rgba(255,255,255,0.45)" stroke="none"/>
+  <polyline points="-46,2 -36,0 -26,3" stroke="#f6f9fb" stroke-width="1.4" data-smooth="true" data-double="false"/>
+  <polyline points="30,3 40,1 50,3" stroke="#f6f9fb" stroke-width="1.4" data-smooth="true" data-double="false"/>
+  <polygon points="-40,-14 -30,0 30,0 44,-14" fill="#f6f1e6" data-wash="true" data-hatch-gap="3" data-hatch-from="10"/>
+  <polygon points="-38,-11 42,-11 40,-8 -36,-8" fill="#2f6fa8" stroke="none"/>
+  <polygon points="-40,-14 44,-14 43,-17 -39,-17" fill="#9a6b43" data-wash="true" stroke-width="1.2" data-double="false"/>
+  <line x1="2" y1="-17" x2="0" y2="-100" stroke-width="2.2"/>
+  <polygon points="3,-96 3,-22 38,-22" fill="#fbf8f0" data-wash="true" data-hatch-gap="3.5" data-hatch-from="40"/>
+  <polygon points="-1,-90 -1,-22 -32,-22" fill="#f2e7cd" data-wash="true"/>
+  <line x1="3" y1="-60" x2="21" y2="-41" stroke="#c9bfa8" stroke-width="0.9" data-double="false"/>
+  <polygon points="0,-100 12,-97 0,-94" fill="#d8452f" stroke-width="1" data-double="false"/>
+  <ellipse cx="-14" cy="-21" rx="2.6" ry="2.8" fill="#edc3a4" stroke-width="1" data-double="false"/>
+  <polygon points="-17,-18 -11,-18 -12,-15 -16,-15" fill="#f2c230" stroke-width="0.8" data-double="false"/>
 </svg>

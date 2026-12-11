@@ -1,19 +1,57 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-70 -110 140 118" data-height-m="0.75" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <!-- Poppies and buttercups by the road. -->
-  <polyline points="-40,0 -43,-35 -52,-70" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
-  <polyline points="-30,0 -26,-48 -28,-96" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
-  <polyline points="-12,0 -7,-30 -8,-60" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
-  <polyline points="0,0 6,-50 6,-100" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
-  <polyline points="14,0 22,-37 24,-74" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
-  <polyline points="30,0 40,-45 44,-90" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
-  <polyline points="46,0 54,-27 56,-54" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
-  <polyline points="-52,0 -54,-22 -62,-44" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
-  <ellipse cx="-52" cy="-74" rx="9" ry="7.6" fill="#d8452f" data-wash="true" stroke-width="1.2" data-double="false"/>
-  <ellipse cx="-28" cy="-100" rx="8" ry="6.8" fill="#f2c230" data-wash="true" stroke-width="1.2" data-double="false"/>
-  <ellipse cx="-8" cy="-64" rx="8" ry="6.8" fill="#d8452f" data-wash="true" stroke-width="1.2" data-double="false"/>
-  <ellipse cx="6" cy="-104" rx="9" ry="7.6" fill="#d8452f" data-wash="true" stroke-width="1.2" data-double="false"/>
-  <ellipse cx="24" cy="-78" rx="7" ry="6" fill="#f2c230" data-wash="true" stroke-width="1.2" data-double="false"/>
-  <ellipse cx="44" cy="-94" rx="9" ry="7.6" fill="#d8452f" data-wash="true" stroke-width="1.2" data-double="false"/>
-  <ellipse cx="56" cy="-58" rx="7" ry="6" fill="#f2c230" data-wash="true" stroke-width="1.2" data-double="false"/>
-  <ellipse cx="-62" cy="-48" rx="7" ry="6" fill="#d8452f" data-wash="true" stroke-width="1.2" data-double="false"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-72 -112 144 120" data-height-m="0.75" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Wild flowers by the road: poppies, daisies and cornflowers in a tuft of grass. -->
+  <polyline points="-65.5,0 -67.2,-70.5" stroke="#7aa35a" stroke-width="1" data-double="false"/>
+  <polyline points="-55.4,0 -55.1,-62.1" stroke="#5c8f55" stroke-width="1" data-double="false"/>
+  <polyline points="-45.5,0 -43.5,-63.1" stroke="#7aa35a" stroke-width="1" data-double="false"/>
+  <polyline points="-35.4,0 -34.3,-60.1" stroke="#5c8f55" stroke-width="1" data-double="false"/>
+  <polyline points="-25.0,0 -26.1,-40.6" stroke="#7aa35a" stroke-width="1" data-double="false"/>
+  <polyline points="-15.9,0 -19.4,-60.7" stroke="#5c8f55" stroke-width="1" data-double="false"/>
+  <polyline points="-6.4,0 -3.1,-50.6" stroke="#7aa35a" stroke-width="1" data-double="false"/>
+  <polyline points="3.4,0 3.5,-35.4" stroke="#5c8f55" stroke-width="1" data-double="false"/>
+  <polyline points="13.3,0 14.4,-60.3" stroke="#7aa35a" stroke-width="1" data-double="false"/>
+  <polyline points="21.7,0 25.0,-70.1" stroke="#5c8f55" stroke-width="1" data-double="false"/>
+  <polyline points="30.6,0 33.3,-44.8" stroke="#7aa35a" stroke-width="1" data-double="false"/>
+  <polyline points="40.0,0 38.4,-36.7" stroke="#5c8f55" stroke-width="1" data-double="false"/>
+  <polyline points="49.8,0 53.3,-43.0" stroke="#7aa35a" stroke-width="1" data-double="false"/>
+  <polyline points="59.7,0 62.7,-62.1" stroke="#5c8f55" stroke-width="1" data-double="false"/>
+  <polyline points="-58.6,0 -58.3,-31.1 -58.6,-57.4" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <ellipse cx="-58.6" cy="-62.2" rx="8" ry="6.8" fill="#d8452f" data-wash="true" stroke-width="1.1" data-double="false"/>
+  <ellipse cx="-58.6" cy="-62.2" rx="2.4" ry="2.4" fill="#2a2622" stroke="none"/>
+  <polyline points="-43.4,0 -45.3,-35.0 -43.4,-66.3" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <ellipse cx="-39.8" cy="-69.9" rx="2.7" ry="1.8" fill="#fbf8f0" stroke="none" transform="rotate(0 -39.8 -69.9)"/>
+  <ellipse cx="-41.6" cy="-66.8" rx="2.7" ry="1.8" fill="#fbf8f0" stroke="none" transform="rotate(60 -41.6 -66.8)"/>
+  <ellipse cx="-45.2" cy="-66.8" rx="2.7" ry="1.8" fill="#fbf8f0" stroke="none" transform="rotate(120 -45.2 -66.8)"/>
+  <ellipse cx="-47.0" cy="-69.9" rx="2.7" ry="1.8" fill="#fbf8f0" stroke="none" transform="rotate(180 -47.0 -69.9)"/>
+  <ellipse cx="-45.2" cy="-73.0" rx="2.7" ry="1.8" fill="#fbf8f0" stroke="none" transform="rotate(240 -45.2 -73.0)"/>
+  <ellipse cx="-41.6" cy="-73.0" rx="2.7" ry="1.8" fill="#fbf8f0" stroke="none" transform="rotate(300 -41.6 -73.0)"/>
+  <ellipse cx="-43.4" cy="-69.9" rx="1.8" ry="1.8" fill="#f2c230" stroke="none"/>
+  <polyline points="-28.5,0 -29.4,-25.4 -28.5,-47.3" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <ellipse cx="-28.5" cy="-50.9" rx="6" ry="5.1" fill="#5b7fc9" data-wash="true" stroke-width="1.1" data-double="false"/>
+  <ellipse cx="-28.5" cy="-50.9" rx="1.8" ry="1.8" fill="#2f4f8a" stroke="none"/>
+  <polyline points="-19.4,0 -16.9,-41.3 -19.4,-77.1" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <ellipse cx="-19.4" cy="-82.5" rx="9" ry="7.6" fill="#d8452f" data-wash="true" stroke-width="1.1" data-double="false"/>
+  <ellipse cx="-19.4" cy="-82.5" rx="2.7" ry="2.7" fill="#2a2622" stroke="none"/>
+  <polyline points="-5.9,0 -6.5,-28.3 -5.9,-53.6" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <ellipse cx="-5.9" cy="-56.6" rx="5" ry="4.3" fill="#f2c230" data-wash="true" stroke-width="1.1" data-double="false"/>
+  <ellipse cx="-5.9" cy="-56.6" rx="1.5" ry="1.5" fill="#c98f3c" stroke="none"/>
+  <polyline points="5.2,0 4.7,-33.5 5.2,-62.2" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <ellipse cx="5.2" cy="-67.0" rx="8" ry="6.8" fill="#d8452f" data-wash="true" stroke-width="1.1" data-double="false"/>
+  <ellipse cx="5.2" cy="-67.0" rx="2.4" ry="2.4" fill="#2a2622" stroke="none"/>
+  <polyline points="18.0,0 18.7,-37.8 18.0,-72.0" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <ellipse cx="21.6" cy="-75.6" rx="2.7" ry="1.8" fill="#fbf8f0" stroke="none" transform="rotate(0 21.6 -75.6)"/>
+  <ellipse cx="19.8" cy="-72.5" rx="2.7" ry="1.8" fill="#fbf8f0" stroke="none" transform="rotate(60 19.8 -72.5)"/>
+  <ellipse cx="16.2" cy="-72.5" rx="2.7" ry="1.8" fill="#fbf8f0" stroke="none" transform="rotate(120 16.2 -72.5)"/>
+  <ellipse cx="14.4" cy="-75.6" rx="2.7" ry="1.8" fill="#fbf8f0" stroke="none" transform="rotate(180 14.4 -75.6)"/>
+  <ellipse cx="16.2" cy="-78.8" rx="2.7" ry="1.8" fill="#fbf8f0" stroke="none" transform="rotate(240 16.2 -78.8)"/>
+  <ellipse cx="19.8" cy="-78.8" rx="2.7" ry="1.8" fill="#fbf8f0" stroke="none" transform="rotate(300 19.8 -78.8)"/>
+  <ellipse cx="18.0" cy="-75.6" rx="1.8" ry="1.8" fill="#f2c230" stroke="none"/>
+  <polyline points="29.9,0 29.6,-47.6 29.9,-91.5" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <ellipse cx="29.9" cy="-95.1" rx="6" ry="5.1" fill="#5b7fc9" data-wash="true" stroke-width="1.1" data-double="false"/>
+  <ellipse cx="29.9" cy="-95.1" rx="1.8" ry="1.8" fill="#2f4f8a" stroke="none"/>
+  <polyline points="46.2,0 47.0,-40.5 46.2,-75.6" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <ellipse cx="46.2" cy="-81.0" rx="9" ry="7.6" fill="#d8452f" data-wash="true" stroke-width="1.1" data-double="false"/>
+  <ellipse cx="46.2" cy="-81.0" rx="2.7" ry="2.7" fill="#2a2622" stroke="none"/>
+  <polyline points="56.6,0 57.7,-37.1 56.6,-71.3" stroke="#5c8f55" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <ellipse cx="56.6" cy="-74.3" rx="5" ry="4.3" fill="#f2c230" data-wash="true" stroke-width="1.1" data-double="false"/>
+  <ellipse cx="56.6" cy="-74.3" rx="1.5" ry="1.5" fill="#c98f3c" stroke="none"/>
 </svg>

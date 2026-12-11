@@ -91,7 +91,7 @@ function paintNode(pen: Pen, node: ArtNode, lw: number, color: string, part: { n
   };
 
   if (node.tag === 'g') {
-    if (a['data-role'] === 'blob') blob(pen, node, weight, lw, fill ?? PAPER, washed);
+    if (a['data-role'] === 'blob') blob(pen, node, weight, lw, fill ?? PAPER, washed, style.color);
     else for (const child of node.children) paintNode(pen, child, lw, color, part);
     return;
   }
@@ -119,7 +119,14 @@ function paintNode(pen: Pen, node: ArtNode, lw: number, color: string, part: { n
     path.ellipse(cx, cy, rx, ry, turn, 0, Math.PI * 2);
     const box = [cx - rx, cy - ry, cx + rx, cy + ry];
     colour(path, box);
-    if (inked) pen.ellipse(cx, cy, rx, ry, style);
+    if (inked && turn) {
+      // The pen follows the turned ellipse.
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(turn);
+      pen.ellipse(0, 0, rx, ry, style);
+      ctx.restore();
+    } else if (inked) pen.ellipse(cx, cy, rx, ry, style);
     hatchInside(pen, a, lw, path, box);
   } else if (node.tag === 'path') {
     // Curves are filled as they are; the ink line goes on a polyline or polygon beside them.
@@ -185,6 +192,7 @@ function blob(
   lw: number,
   fill: string,
   washed: boolean,
+  ink = INK,
 ): void {
   const discs = group.children
     .filter((n) => n.tag === 'circle')
@@ -201,7 +209,7 @@ function blob(
   const whole = circles(1);
   const base = washed ? PAPER : fill;
   fillPath(pen, whole, base);
-  for (const [x, y, r] of discs) pen.ellipse(x, y, r, r * 0.95, { width: weight });
+  for (const [x, y, r] of discs) pen.ellipse(x, y, r, r * 0.95, { width: weight, color: ink });
   // Paper over the inner outlines so the crown reads as one mass.
   fillPath(pen, circles(0.8), base);
   const top = Math.min(...discs.map(([, y, r]) => y - r));
@@ -211,8 +219,22 @@ function blob(
   if (washed) pen.wash(whole, fill, [left, top, right, bottom]);
   const from = num(group.attrs['data-hatch-from'], right);
   if (from >= right) return;
+  // Each clump is shaded on its lower right only: a crescent, the disc less the same disc
+  // moved toward the light. Clumps toward the shaded side (`data-hatch-from`) get it.
   const style = { width: weight * 0.32, color: GRAPHITE };
-  pen.hatch(from, top, right - from, bottom - top, 4 * lw, 1.05, style, whole, 4 * HATCH_GRID);
+  const ctx = pen.ctx;
+  for (const [x, y, r] of discs) {
+    if (x + r * 0.5 < from) continue;
+    const crescent = new Path2D();
+    crescent.arc(x, y, r, 0, Math.PI * 2);
+    crescent.moveTo(x - r * 0.3 + r * 0.92, y - r * 0.32);
+    crescent.arc(x - r * 0.3, y - r * 0.32, r * 0.92, 0, Math.PI * 2);
+    ctx.save();
+    ctx.clip(whole);
+    ctx.clip(crescent, 'evenodd');
+    pen.hatch(x - r, y - r, r * 2, r * 2, 3.4 * lw, 1.05, style, undefined, 3.4 * HATCH_GRID);
+    ctx.restore();
+  }
 }
 
 function polyPath(pts: readonly number[], closed: boolean): Path2D {

@@ -8,7 +8,7 @@
 import { Climb } from '../engine/climb-segments';
 import { RouteTrack, emptySample } from '../engine/route-track';
 import { SeededRandom, seedFrom } from '../engine/seeded-random';
-import { LandmarkKind, RouteMap, SceneryKind } from '../maps/map-types';
+import { LandmarkKind, MapId, RouteMap, SceneryKind } from '../maps/map-types';
 import {
   AHEAD_M,
   Course,
@@ -55,6 +55,40 @@ const LANDMARKS: Record<LandmarkKind, SpriteKind> = {
   peak: 'peak',
   boat: 'boat',
   bakery: 'bakery',
+};
+
+/**
+ * A few nods to films for the attentive rider, one or two per route: a round green door
+ * in a hillock, a fin in the bay, a volleyball with a handprint left on the beach, an old
+ * motorhome in the desert, a black slab in the grass, red shoes on the verge, a bench with a
+ * box of chocolates, a letterbox spilling letters, an iceberg, a hat and whip on a rock. `at` is a share of the route.
+ */
+const EASTER_EGGS: Partial<
+  Record<MapId, { kind: SpriteKind; at: number; lateral: number; where?: 'sea' | 'beach' }[]>
+> = {
+  polder: [
+    { kind: 'hobbithole', at: 0.37, lateral: 16 },
+    { kind: 'shoes', at: 0.68, lateral: 4.6 },
+  ],
+  ardennes: [
+    { kind: 'mailbox', at: 0.3, lateral: 5.5 },
+    { kind: 'hobbithole', at: 0.62, lateral: 14 },
+  ],
+  riviera: [
+    { kind: 'fin', at: 0.31, lateral: 0, where: 'sea' },
+    { kind: 'ball', at: 0.56, lateral: 0, where: 'beach' },
+  ],
+  fjord: [
+    { kind: 'iceberg', at: 0.4, lateral: 0, where: 'sea' },
+    { kind: 'fin', at: 0.71, lateral: 0, where: 'sea' },
+  ],
+  toscana: [{ kind: 'bench', at: 0.5, lateral: -6 }],
+  mesa: [
+    { kind: 'camper', at: 0.44, lateral: -17 },
+    { kind: 'fedora', at: 0.65, lateral: 7 },
+    { kind: 'monolith', at: 0.83, lateral: 22 },
+  ],
+  alpine: [{ kind: 'monolith', at: 0.52, lateral: 13 }],
 };
 
 /** Drawings that stand right by the road whatever the route says. */
@@ -160,7 +194,13 @@ function place(
   const rng = new SeededRandom(seedFrom(map.id));
   const out: Placed[] = [];
   const add = (item: Placed) => {
-    if (item.kind !== 'boat' && inWater(look, item.lateral)) return;
+    if (
+      item.kind !== 'boat' &&
+      item.kind !== 'fin' &&
+      item.kind !== 'iceberg' &&
+      inWater(look, item.lateral)
+    )
+      return;
     out.push(item);
   };
   for (const rule of map.scenery) {
@@ -191,6 +231,15 @@ function place(
         (look.water.to === null ? look.water.from + 16 : (look.water.from + look.water.to) / 2);
     }
     add({ d: mark.at * length, kind, size: mark.scale ?? 1, lateral });
+  }
+  for (const egg of EASTER_EGGS[map.id] ?? []) {
+    const w = look.water;
+    let lateral = egg.lateral;
+    if (egg.where === 'sea' || egg.where === 'beach') {
+      if (!w) continue;
+      lateral = w.side * (egg.where === 'sea' ? w.from + 14 : w.from - 3);
+    }
+    add({ d: egg.at * length, kind: egg.kind, size: 1, lateral });
   }
   for (const climb of climbs) {
     const km = ((climb.end - climb.start) / 1000).toFixed(1);

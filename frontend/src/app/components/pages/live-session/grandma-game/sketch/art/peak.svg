@@ -1,7 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-90 -104 180 108" data-height-m="260" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <!-- A far summit with its snow cap. -->
-  <polygon points="-86,0 -52,-36 -30,-52 -8,-96 6,-100 24,-70 44,-46 60,-40 86,0" fill="#a9b6c6" data-wash="true" data-hatch-gap="4" data-hatch-from="10" data-hatch-weight="0.4"/>
-  <polygon points="-21,-70 -8,-96 6,-100 24,-70 14,-76 6,-66 -2,-78 -10,-64" fill="#f4f6f8" stroke-width="1.2" data-double="false"/>
-  <line x1="-8" y1="-96" x2="-2" y2="-40" stroke-width="1" data-double="false"/>
-  <line x1="6" y1="-100" x2="26" y2="-30" stroke-width="1" data-double="false"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-92 -106 184 110" data-height-m="260" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- A far summit with its glacier: the north face in blue shade, ridges in light. -->
+  <polygon points="-88,0 -60,-30 -44,-40 -28,-58 -8,-96 6,-100 22,-74 36,-60 50,-50 66,-38 88,0" fill="#a9b6c6" data-wash="true" data-hatch-gap="4" data-hatch-from="12" data-hatch-weight="0.35"/>
+  <polygon points="6,-100 22,-74 36,-60 50,-50 66,-38 88,0 26,0 14,-40" fill="#8f9fb4" stroke="none" data-wash="true"/>
+  <polygon points="-24,-64 -8,-96 6,-100 22,-74 16,-72 10,-62 4,-72 -2,-60 -10,-70 -16,-58" fill="#f6f8fa" stroke-width="1.2" data-double="false"/>
+  <polygon points="6,-100 22,-74 16,-72 10,-62 8,-80" fill="#d3dceb" stroke="none"/>
+  <polygon points="-56,-32 -44,-40 -36,-50 -30,-40 -40,-36 -48,-28" fill="#f6f8fa" stroke-width="1" data-double="false"/>
+  <line x1="-8" y1="-96" x2="-2" y2="-40" stroke-width="0.9" data-double="false"/>
+  <line x1="6" y1="-100" x2="26" y2="-30" stroke-width="0.9" data-double="false"/>
+  <line x1="36" y1="-60" x2="40" y2="-24" stroke-width="0.8" data-double="false"/>
 </svg>

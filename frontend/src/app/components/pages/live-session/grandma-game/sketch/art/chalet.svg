@@ -1,23 +1,50 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-70 -90 140 100" data-height-m="6.5" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <ellipse data-role="shadow" cx="30" cy="1" rx="56" ry="9" fill="#77716a" fill-opacity="0.25" stroke="none"/>
-  <!-- A wooden chalet under a wide roof, stone base. -->
-  <polygon points="-48,0 -48,-12 48,-12 48,0" fill="#b9b4a8" data-wash="true"/>
-  <polygon points="-48,-12 -48,-42 48,-42 48,-12" fill="#9a6b43" data-wash="true" data-hatch-gap="5" data-hatch-angle="0" data-hatch-weight="0.4"/>
-  <polygon points="-64,-38 0,-84 64,-38 56,-34 0,-74 -56,-34" fill="#6f5a48" data-wash="true"/>
-  <polygon points="-48,-42 0,-76 48,-42" fill="#9a6b43" data-wash="true" data-hatch-gap="5" data-hatch-angle="0" data-hatch-weight="0.4"/>
-  <polygon points="-40,-22 40,-22 40,-18 -40,-18" fill="#f6ecd6" data-wash="true" stroke-width="1.2" data-double="false"/>
-  <polygon points="-6,-12 -6,-34 6,-34 6,-12" fill="#8a5a3c" data-wash="true" stroke-width="1.4"/>
-  <polygon points="-34,-26 -34,-38 -22,-38 -22,-26" fill="#bcd6e2" data-wash="true" stroke-width="1.2"/>
-  <polygon points="-38,-25 -38,-39 -35,-39 -35,-25" fill="#d8452f" data-wash="true" stroke-width="1" data-double="false"/>
-  <polygon points="-21,-25 -21,-39 -18,-39 -18,-25" fill="#d8452f" data-wash="true" stroke-width="1" data-double="false"/>
-  <polygon points="22,-26 22,-38 34,-38 34,-26" fill="#bcd6e2" data-wash="true" stroke-width="1.2"/>
-  <polygon points="18,-25 18,-39 21,-39 21,-25" fill="#d8452f" data-wash="true" stroke-width="1" data-double="false"/>
-  <polygon points="35,-25 35,-39 38,-39 38,-25" fill="#d8452f" data-wash="true" stroke-width="1" data-double="false"/>
-  <polygon points="-5,-52 -5,-62 5,-62 5,-52" fill="#bcd6e2" data-wash="true" stroke-width="1.2" data-double="false"/>
-  <ellipse cx="-30" cy="-24" rx="2.2" ry="2" fill="#d8452f" stroke="none"/>
-  <ellipse cx="-22" cy="-24" rx="2.2" ry="2" fill="#d8452f" stroke="none"/>
-  <ellipse cx="-14" cy="-24" rx="2.2" ry="2" fill="#d8452f" stroke="none"/>
-  <ellipse cx="14" cy="-24" rx="2.2" ry="2" fill="#d8452f" stroke="none"/>
-  <ellipse cx="22" cy="-24" rx="2.2" ry="2" fill="#d8452f" stroke="none"/>
-  <ellipse cx="30" cy="-24" rx="2.2" ry="2" fill="#d8452f" stroke="none"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-72 -98 150 108" data-height-m="7" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- A wooden chalet on a stone base, a wide roof with stones on it, a flowered balcony. -->
+  <ellipse data-role="shadow" cx="28" cy="1" rx="58" ry="9" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <polygon points="-48,0 -48,-14 48,-14 48,0" fill="#c4bba8" data-wash="true" data-hatch-gap="4" data-hatch-from="24"/>
+  <polyline points="-40,-14 -36,-8 -26,-10 -20,-2" stroke-width="0.9" data-double="false"/>
+  <polyline points="14,-14 18,-6 30,-8" stroke-width="0.9" data-double="false"/>
+  <polygon points="-48,-14 -48,-46 48,-46 48,-14" fill="#a8744a" data-wash="true" data-hatch-gap="4.5" data-hatch-angle="0" data-hatch-weight="0.4"/>
+  <polygon points="-48,-46 0,-80 48,-46" fill="#b9845a" data-wash="true" data-hatch-gap="4.5" data-hatch-angle="0" data-hatch-weight="0.4"/>
+  <!-- Roof: wide, low, its far edge in shade. -->
+  <polygon points="-68,-40 0,-90 68,-40 60,-35 0,-80 -60,-35" fill="#6a5545" data-wash="true"/>
+  <polygon points="0,-90 68,-40 60,-35 0,-80" fill="#4f3f34" stroke="none" data-wash="true"/>
+  <polyline points="-68,-40 0,-90 68,-40"/>
+  <ellipse cx="-30" cy="-64" rx="3" ry="2" fill="#a7a094" stroke-width="1" data-double="false"/>
+  <ellipse cx="22" cy="-69" rx="3" ry="2" fill="#a7a094" stroke-width="1" data-double="false"/>
+  <ellipse cx="-12" cy="-80" rx="2.6" ry="1.8" fill="#a7a094" stroke-width="1" data-double="false"/>
+  <!-- Snow on the ridge. -->
+  <polygon points="-14,-80 0,-90 14,-80 8,-81 0,-86 -8,-81" fill="#f5f7f9" stroke-width="1" data-double="false"/>
+  <!-- Balcony with its carved boards and geraniums. -->
+  <polygon points="-44,-26 44,-26 44,-20 -44,-20" fill="#e0c79a" data-wash="true" stroke-width="1.2"/>
+  <line x1="-36" y1="-26" x2="-36" y2="-20" stroke-width="0.8" data-double="false"/>
+  <line x1="-24" y1="-26" x2="-24" y2="-20" stroke-width="0.8" data-double="false"/>
+  <line x1="-12" y1="-26" x2="-12" y2="-20" stroke-width="0.8" data-double="false"/>
+  <line x1="12" y1="-26" x2="12" y2="-20" stroke-width="0.8" data-double="false"/>
+  <line x1="24" y1="-26" x2="24" y2="-20" stroke-width="0.8" data-double="false"/>
+  <line x1="36" y1="-26" x2="36" y2="-20" stroke-width="0.8" data-double="false"/>
+  <ellipse cx="-38" cy="-28" rx="2.4" ry="2" fill="#d8452f" stroke="none"/>
+  <ellipse cx="-31" cy="-28.5" rx="2.4" ry="2" fill="#e8613e" stroke="none"/>
+  <ellipse cx="-24" cy="-28" rx="2.4" ry="2" fill="#d8452f" stroke="none"/>
+  <ellipse cx="-17" cy="-28.5" rx="2.4" ry="2" fill="#e8613e" stroke="none"/>
+  <ellipse cx="17" cy="-28.5" rx="2.4" ry="2" fill="#e8613e" stroke="none"/>
+  <ellipse cx="24" cy="-28" rx="2.4" ry="2" fill="#d8452f" stroke="none"/>
+  <ellipse cx="31" cy="-28.5" rx="2.4" ry="2" fill="#e8613e" stroke="none"/>
+  <ellipse cx="38" cy="-28" rx="2.4" ry="2" fill="#d8452f" stroke="none"/>
+  <polygon points="-6,-14 -6,-36 6,-36 6,-14" fill="#6f4e37" data-wash="true" stroke-width="1.5"/>
+  <polygon points="-34,-30 -34,-42 -22,-42 -22,-30" fill="#bcd6e2" data-wash="true" stroke-width="1.2"/>
+  <line x1="-28" y1="-42" x2="-28" y2="-30" stroke-width="0.8" data-double="false"/>
+  <polygon points="-38,-29 -38,-43 -35,-43 -35,-29" fill="#3f6f4a" data-wash="true" stroke-width="1" data-double="false"/>
+  <polygon points="-21,-29 -21,-43 -18,-43 -18,-29" fill="#3f6f4a" data-wash="true" stroke-width="1" data-double="false"/>
+  <polygon points="22,-30 22,-42 34,-42 34,-30" fill="#bcd6e2" data-wash="true" stroke-width="1.2"/>
+  <line x1="28" y1="-42" x2="28" y2="-30" stroke-width="0.8" data-double="false"/>
+  <polygon points="18,-29 18,-43 21,-43 21,-29" fill="#3f6f4a" data-wash="true" stroke-width="1" data-double="false"/>
+  <polygon points="35,-29 35,-43 38,-43 38,-29" fill="#3f6f4a" data-wash="true" stroke-width="1" data-double="false"/>
+  <!-- A heart cut in the gable, and the attic window. -->
+  <polygon points="-5,-56 -5,-66 5,-66 5,-56" fill="#bcd6e2" data-wash="true" stroke-width="1.2" data-double="false"/>
+  <path d="M0 -70 C -3 -74 -6 -71 0 -67 C 6 -71 3 -74 0 -70 Z" fill="#6f4e37" stroke="none"/>
+  <!-- Logs stacked against the wall. -->
+  <ellipse cx="54" cy="-4" rx="3" ry="3" fill="#d9b380" stroke-width="1" data-double="false"/>
+  <ellipse cx="60" cy="-4" rx="3" ry="3" fill="#d9b380" stroke-width="1" data-double="false"/>
+  <ellipse cx="57" cy="-9.5" rx="3" ry="3" fill="#d9b380" stroke-width="1" data-double="false"/>
 </svg>

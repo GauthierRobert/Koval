@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-74 -108 150 120" data-height-m="1" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- A park bench with cast-iron ends, an open box of chocolates on the seat, a small worn suitcase at its foot and a white feather drifting down. -->
+  <ellipse data-role="shadow" cx="12" cy="1" rx="64" ry="9" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <!-- Back legs and the far iron end. -->
+  <polyline points="40,-44 46,-6 44,0" stroke="#3a3530" stroke-width="2.6" data-double="false"/>
+  <!-- Seat slats, seen a little from above. -->
+  <polygon points="-60,-44 52,-44 58,-50 -54,-50" fill="#b9845a" data-wash="true" stroke-width="1.4"/>
+  <polygon points="-58,-51 58,-51 62,-56 -52,-56" fill="#c4935f" data-wash="true" stroke-width="1.3"/>
+  <polygon points="-56,-40 52,-40 52,-44 -60,-44" fill="#8f6440" stroke-width="1.2" data-double="false"/>
+  <!-- Back slats. -->
+  <polygon points="-50,-62 62,-62 64,-68 -48,-68" fill="#c4935f" data-wash="true" stroke-width="1.3"/>
+  <polygon points="-48,-74 64,-74 66,-80 -46,-80" fill="#c4935f" data-wash="true" stroke-width="1.3"/>
+  <polygon points="-46,-86 66,-86 68,-92 -44,-92" fill="#c4935f" data-wash="true" stroke-width="1.3" data-hatch-gap="4" data-hatch-from="40"/>
+  <line x1="-30" y1="-80" x2="-30" y2="-74" stroke="#8f6440" stroke-width="0.7" data-double="false"/>
+  <line x1="20" y1="-68" x2="20" y2="-62" stroke="#8f6440" stroke-width="0.7" data-double="false"/>
+  <!-- Near iron end with its scroll. -->
+  <polyline points="-56,0 -52,-20 -54,-40 -48,-58 -46,-94" stroke="#3a3530" stroke-width="2.8" data-smooth="true" data-double="false"/>
+  <polyline points="-62,-44 -56,-36 -60,-30 -64,-34" stroke="#3a3530" stroke-width="2" data-smooth="true" data-double="false"/>
+  <polyline points="-60,0 -50,0" stroke="#3a3530" stroke-width="2.4" data-double="false"/>
+  <polyline points="48,0 58,0" stroke="#3a3530" stroke-width="2.4" data-double="false"/>
+  <polyline points="56,-56 58,-30 54,0" stroke="#3a3530" stroke-width="2.6" data-smooth="true" data-double="false"/>
+  <!-- The box of chocolates: lid against the back, paper cups and chocolates. -->
+  <polygon points="-18,-50 20,-50 24,-56 -14,-56" fill="#f2e6cf" stroke-width="1.3"/>
+  <polygon points="-18,-50 20,-50 20,-47 -18,-47" fill="#d9a3ae" stroke-width="1" data-double="false"/>
+  <ellipse cx="-10" cy="-53" rx="3.4" ry="1.8" fill="#5a3422" stroke-width="0.6" data-double="false"/>
+  <ellipse cx="-1" cy="-53" rx="3.4" ry="1.8" fill="#7a4a30" stroke-width="0.6" data-double="false"/>
+  <ellipse cx="8" cy="-53" rx="3.4" ry="1.8" fill="#f2e2c4" stroke-width="0.6" data-double="false"/>
+  <ellipse cx="16" cy="-53" rx="3" ry="1.6" fill="#5a3422" stroke-width="0.6" data-double="false"/>
+  <ellipse cx="-6" cy="-55" rx="3" ry="1.4" fill="#3a2218" stroke-width="0.6" data-double="false"/>
+  <ellipse cx="4" cy="-55" rx="3" ry="1.4" fill="#8a5a3c" stroke-width="0.6" data-double="false"/>
+  <polygon points="-14,-56 24,-56 26,-76 -10,-78" fill="#e5a9b6" data-wash="true" stroke-width="1.3"/>
+  <path d="M7 -70 C 5 -74 0 -72 2 -68 C 3 -66 6 -64 7 -63 C 8 -64 11 -66 12 -68 C 14 -72 9 -74 7 -70 Z" fill="#c9322a" stroke="none"/>
+  <polyline points="-8,-60 22,-60" stroke="#f6e6a0" stroke-width="1.2" data-double="false"/>
+  <!-- One chocolate already gone: its empty cup on the seat. -->
+  <ellipse cx="-30" cy="-48" rx="3" ry="1.4" fill="#f6efe0" stroke-width="0.8" data-double="false"/>
+  <!-- A small worn suitcase, its straps and stickers. -->
+  <polygon points="16,0 16,-24 44,-24 44,0" fill="#efe6d2" data-wash="true" data-hatch-gap="3.4" data-hatch-from="34"/>
+  <polyline points="25,-24 25,-29 35,-29 35,-24" stroke-width="1.4" data-double="false"/>
+  <line x1="22" y1="-24" x2="22" y2="0" stroke="#8a5a3c" stroke-width="1.6" data-double="false"/>
+  <line x1="38" y1="-24" x2="38" y2="0" stroke="#8a5a3c" stroke-width="1.6" data-double="false"/>
+  <ellipse cx="30" cy="-12" rx="4" ry="3" fill="#7fb0d0" stroke-width="0.8" data-double="false"/>
+  <polygon points="40,-20 43,-20 43,-16 40,-16" fill="#d8452f" stroke="none"/>
+  <!-- The feather drifting down. -->
+  <path d="M-40 -100 C -30 -106 -16 -104 -10 -96 C -20 -95 -32 -95 -40 -100 Z" fill="#fbf8f0" stroke="none"/>
+  <polyline points="-44,-101 -30,-99 -10,-96" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polyline points="-36,-103 -32,-99" stroke="#c4bfb3" stroke-width="0.6" data-double="false"/>
+  <polyline points="-28,-104 -24,-99" stroke="#c4bfb3" stroke-width="0.6" data-double="false"/>
+  <polyline points="-20,-102 -17,-98" stroke="#c4bfb3" stroke-width="0.6" data-double="false"/>
+  <polyline points="-6,-92 -2,-88 -6,-84" stroke="#c4bfb3" stroke-width="0.8" data-smooth="true" data-double="false"/>
+</svg>

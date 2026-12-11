@@ -1,16 +1,31 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-70 -104 158 116" data-height-m="1.1" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-72 -108 164 120" data-height-m="1.1" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- A woolly sheep, black face and legs, curly fleece. -->
   <ellipse data-role="shadow" cx="10" cy="1" rx="60" ry="9.6" fill="#77716a" fill-opacity="0.25" stroke="none"/>
-  <line x1="-30" y1="0" x2="-30" y2="-30" stroke-width="1.6"/>
-  <line x1="-18" y1="0" x2="-18" y2="-30" stroke-width="1.6"/>
-  <line x1="18" y1="0" x2="18" y2="-30" stroke-width="1.6"/>
-  <line x1="30" y1="0" x2="30" y2="-30" stroke-width="1.6"/>
-  <g data-role="blob" data-hatch-from="20" fill="#f6f1e6">
-    <circle cx="-28" cy="-52" r="26"/>
-    <circle cx="4" cy="-62" r="30"/>
-    <circle cx="32" cy="-50" r="24"/>
-    <circle cx="-4" cy="-40" r="24"/>
+  <polygon points="-28,-32 -30,0 -24,0 -22,-32" fill="#2a2622" stroke-width="1.2"/>
+  <polygon points="20,-32 18,0 24,0 26,-32" fill="#2a2622" stroke-width="1.2"/>
+  <g data-role="blob" data-hatch-from="36" fill="#f4efe2">
+    <circle cx="-34" cy="-50" r="22"/>
+    <circle cx="-8" cy="-64" r="26"/>
+    <circle cx="22" cy="-60" r="26"/>
+    <circle cx="40" cy="-44" r="18"/>
+    <circle cx="-4" cy="-38" r="22"/>
+    <circle cx="24" cy="-34" r="18"/>
   </g>
-  <ellipse cx="58" cy="-64" rx="13" ry="15" transform="rotate(20 58 -64)" fill="#2a2622"/>
-  <line x1="50" y1="-76" x2="44" y2="-82" stroke-width="1.4"/>
-  <line x1="64" y1="-78" x2="70" y2="-82" stroke-width="1.4"/>
+  <!-- Curls in the fleece. -->
+  <polyline points="-30,-60 -26,-64 -22,-60 -26,-56" stroke="#a7a094" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polyline points="-6,-72 -2,-76 2,-72 -2,-68" stroke="#a7a094" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polyline points="14,-54 18,-58 22,-54 18,-50" stroke="#a7a094" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polyline points="-14,-44 -10,-48 -6,-44 -10,-40" stroke="#a7a094" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polygon points="-12,-30 -14,0 -8,0 -6,-30" fill="#2a2622" stroke-width="1.2"/>
+  <polygon points="32,-30 30,0 36,0 38,-30" fill="#2a2622" stroke-width="1.2"/>
+  <!-- Head and ears. -->
+  <ellipse cx="62" cy="-64" rx="12" ry="15" transform="rotate(24 62 -64)" fill="#2a2622"/>
+  <ellipse cx="51" cy="-76" rx="7" ry="3" transform="rotate(-30 51 -76)" fill="#2a2622"/>
+  <ellipse cx="72" cy="-76" rx="7" ry="3" transform="rotate(30 72 -76)" fill="#2a2622"/>
+  <g data-role="blob" fill="#f4efe2" stroke-width="1.4">
+    <circle cx="56" cy="-78" r="7"/>
+    <circle cx="64" cy="-80" r="6"/>
+  </g>
+  <ellipse cx="60" cy="-66" rx="1.8" ry="1.8" fill="#f6f1e6" stroke="none"/>
+  <ellipse cx="68" cy="-64" rx="1.8" ry="1.8" fill="#f6f1e6" stroke="none"/>
 </svg>

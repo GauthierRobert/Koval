@@ -10,7 +10,7 @@
  * only when the ride is stopped. A scrolling line that also re-traces itself reads as jerky.
  */
 import { Atlas, atlasSide } from './sketch-atlas';
-import { PANORAMA_W, bakePanorama, bakeSky } from './sketch-backdrop';
+import { PANORAMA_W, bakeOverlay, bakePanorama, bakeSky } from './sketch-backdrop';
 import { POLE_EVERY_M, Placed, ROAD_HALF_M, Terrain, firstAfter, terrainAt } from './sketch-course';
 import { Actor, drawGrandmaMarks, drawWeather, eventActors } from './sketch-events';
 import { Screen, drawGround, farGround } from './sketch-fields';
@@ -39,7 +39,7 @@ import {
   visibleRuns,
 } from './sketch-ground';
 import { Ctx, INK, Surface, context2d } from './sketch-ink';
-import { LIGHTS, Light } from './sketch-looks';
+import { LIGHTS, Light, Look, lit } from './sketch-looks';
 import { Camera, Slice, focalPx, leanAt, placeOnRoad, projectRoad } from './sketch-projection';
 import { RiderStamps } from './sketch-riders';
 import { POLE_ARM, SpriteCache, spriteHeightM } from './sketch-sprites';
@@ -84,6 +84,13 @@ export class SketchRenderer {
   private sky?: Surface;
   private panorama?: Surface;
   private panoramaFor: string | null = null;
+  /** Grain and vignette over the whole picture (only with extras). */
+  private overlay?: Surface;
+  /** The course's colours in the current light, and what they were made for. */
+  private look: Look | null = null;
+  private lookFor = '';
+  /** The haze laid along the horizon, for one horizon height. */
+  private hazeBand: { y: number; fill: CanvasGradient } | null = null;
   private light: Light = LIGHTS.day;
   private detail: Detail = { drawM: 1500, extras: true };
   private atlas = new Atlas(1024);
@@ -116,13 +123,22 @@ export class SketchRenderer {
     this.canvas.width = Math.round(width * dpr);
     this.canvas.height = Math.round(height * dpr);
     this.sky = undefined;
+    this.overlay = undefined;
+    this.hazeBand = null;
     this.panoramaFor = null;
     this.riders.setAnchor(focalPx(width, height) / NEAREST_BACK_M);
   }
 
   setLight(light: Light): void {
+    if (light === this.light) return;
     this.light = light;
     this.sky = undefined;
+    this.panoramaFor = null;
+    this.hazeBand = null;
+    this.lookFor = '';
+    // Every drawing is baked in the light: bake them again in the new one.
+    this.atlas.wipe();
+    this.wipes = this.atlas.wipes;
   }
 
   setDetail(detail: Detail): void {
@@ -139,10 +155,14 @@ export class SketchRenderer {
     const { ctx, width: W, height: H, dpr } = this;
     if (!W || !H || !f.course.length) return;
     this.sky ??= bakeSky(W, H * SKY_H, dpr, this.light);
+    const look = this.litLook(f);
     if (this.panoramaFor !== f.course.id) {
-      this.panorama = bakePanorama(H * PANORAMA_H, dpr, f.course.look);
+      this.panorama = bakePanorama(H * PANORAMA_H, dpr, look);
       this.panoramaFor = f.course.id;
     }
+    if (this.detail.extras) this.overlay ??= bakeOverlay(W, H);
+    this.sprites.setLight(this.light);
+    this.riders.setLight(this.light);
     this.sprites.beginFrame();
     this.riders.beginFrame();
     // Every pedal position ready before the first frame (and after the sheet was wiped).
@@ -157,15 +177,71 @@ export class SketchRenderer {
     const horizon = H * f.pose.horizon;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.globalAlpha = 1;
-    ctx.fillStyle = farGround(f.course.look);
+    ctx.fillStyle = farGround(look);
     ctx.fillRect(0, horizon - 2, W, H - horizon + 2);
     this.blitSky(this.sky, horizon);
     this.drawSky(f, horizon);
-    this.drawRoad(f, slices, cam);
+    this.drawRoad(f, slices, cam, look);
     drawSpeedStreaks(ctx, W, H, W / 2, horizon, f.time, streakIntensity(f));
     this.drawActors(f, cam);
     drawWeather(ctx, f, W, H, horizon);
+    if (this.overlay && this.detail.extras) {
+      ctx.globalAlpha = 1;
+      ctx.drawImage(this.overlay, 0, 0, W, H);
+    }
     this.watchSheet();
+  }
+
+  /** The course's colours as the current light shows them. */
+  private litLook(f: SketchFrame): Look {
+    const key = `${f.course.id}|${this.light.tint}|${this.light.tintAmount}`;
+    if (this.look && this.lookFor === key) return this.look;
+    const base = f.course.look;
+    const l = (c: string) => lit(c, this.light);
+    this.look = {
+      ...base,
+      open: base.open.map(l),
+      slopes: base.slopes.map(l),
+      rock: base.rock.map(l),
+      snow: base.snow.map(l),
+      verge: l(base.verge),
+      road: l(base.road),
+      cobble: l(base.cobble),
+      haze: l(base.haze),
+      hedge: base.hedge && l(base.hedge),
+      hills: {
+        ...base.hills,
+        far: l(base.hills.far),
+        mid: l(base.hills.mid),
+        near: l(base.hills.near),
+      },
+      water: base.water && {
+        ...base.water,
+        color: l(base.water.color),
+        shore: l(base.water.shore),
+      },
+      rows: base.rows && { ...base.rows, colors: base.rows.colors.map(l) },
+    };
+    this.lookFor = key;
+    return this.look;
+  }
+
+  /** The haze over the farthest fields: the land melts into the air where it meets the sky. */
+  private drawHaze(horizon: number, look: Look): void {
+    const { ctx, width: W, height: H } = this;
+    const depth = H * 0.05;
+    if (!this.hazeBand || this.hazeBand.y !== horizon) {
+      const g = ctx.createLinearGradient(0, horizon - 2, 0, horizon + depth);
+      const n = Number.parseInt(look.haze.slice(1), 16);
+      const rgb = `${(n >> 16) & 255},${(n >> 8) & 255},${n & 255}`;
+      g.addColorStop(0, `rgba(${rgb},0.8)`);
+      g.addColorStop(0.3, `rgba(${rgb},0.35)`);
+      g.addColorStop(1, `rgba(${rgb},0)`);
+      this.hazeBand = { y: horizon, fill: g };
+    }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = this.hazeBand.fill;
+    ctx.fillRect(0, horizon - 2, W, depth + 2);
   }
 
   /** A sheet that fills up again right after a wipe is too small for this much detail. */
@@ -191,8 +267,18 @@ export class SketchRenderer {
     const drift = ((turn % PANORAMA_W) + PANORAMA_W) % PANORAMA_W;
     const lift = horizon - H * 0.4;
     if (light.sun) {
-      const sun = this.sprites.get('sun', Math.min(W, H) * 0.17, boil);
-      if (sun) this.sprites.stamp(ctx, sun, W * light.sun.x, H * light.sun.y + lift);
+      const size = Math.min(W, H) * 0.17;
+      const x = W * light.sun.x;
+      const y = H * light.sun.y + lift;
+      const low = light.sun.y >= 0.3;
+      // Over the desert, when the sun is low, it has a twin.
+      if (low && f.course.look.skyline === 'buttes') {
+        const twin = this.sprites.get('sun', size * 0.62, boil, TWIN_SUN);
+        if (twin) this.sprites.stamp(ctx, twin, x - size * 0.95, y - size * 0.22);
+      }
+      const sun = this.sprites.get('sun', size, boil, light.sunColor);
+      if (sun) this.sprites.stamp(ctx, sun, x, y);
+      if (low) drawFlyingBike(ctx, W, H * 0.13 + lift * 0.3, Math.min(W, H) * 0.05, time);
     }
     ctx.globalAlpha = 0.85;
     for (let i = 0; i < light.clouds; i++) {
@@ -237,23 +323,24 @@ export class SketchRenderer {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
-  private drawRoad(f: SketchFrame, slices: Slice[], cam: Camera): void {
+  private drawRoad(f: SketchFrame, slices: Slice[], cam: Camera, look: Look): void {
     const { ctx, detail } = this;
-    const look = f.course.look;
     const screen: Screen = {
       width: this.width,
       height: this.height,
       dpr: this.dpr,
       drawM: detail.drawM,
+      time: f.time,
     };
     // 1. The ground, far to near: each strip is opaque and hides what is beyond a crest.
     for (let i = slices.length - 1; i > 0; i--) {
       const far = slices[i];
       if (far.y < far.clip) drawGround(ctx, far, slices[i - 1], screen, look);
     }
+    this.drawHaze(this.height * f.pose.horizon, look);
     // 2. The lines on it, each in one piece from the horizon down.
     const runs = visibleRuns(slices);
-    if (detail.extras && look.furrows) drawFurrows(ctx, runs, look);
+    if (detail.extras && look.furrows && !look.rows) drawFurrows(ctx, runs, look);
     drawCobbles(ctx, cam, slices);
     drawEdges(ctx, runs, f.worldBoil);
     drawCentreLine(ctx, cam, slices, f.worldBoil);
@@ -467,4 +554,128 @@ function streakIntensity(f: SketchFrame): number {
   const push = Math.min(1, Math.max(0, (f.effort - 1.05) * 6));
   const fast = Math.min(0.7, Math.max(0, (f.speed - 12.5) / 6));
   return Math.max(push, fast);
+}
+
+/** The second sun of the desert, smaller and redder. */
+const TWIN_SUN = '#f08a4b';
+/** Every this many seconds of a ride, a bike crosses the sky while the sun is low. */
+const BIKE_EVERY_S = 210;
+const BIKE_CROSSING_S = 9;
+
+/**
+ * Now and then, when the sun is low, a boy on a bike with a basket on the handlebars sails
+ * across the top of the sky, well above the sun: a silhouette in ink, pedalling, a blanket
+ * fluttering from the basket, gone in a few seconds. `y` is its height, `r` its size.
+ */
+function drawFlyingBike(ctx: Ctx, W: number, y: number, r: number, time: number): void {
+  const t = (time + 60) % BIKE_EVERY_S;
+  const p = t / BIKE_CROSSING_S;
+  if (p >= 1) return;
+  const x = -r * 3 + p * (W + r * 6);
+  const k = r / 10;
+  const crank = t * 7;
+  ctx.save();
+  ctx.translate(x, y - Math.sin(p * Math.PI) * r + Math.sin(t * 2.2) * k * 0.6);
+  ctx.rotate(-0.1 + Math.sin(t * 1.3) * 0.03);
+  ctx.globalAlpha = Math.min(1, Math.sin(p * Math.PI) * 4) * 0.92;
+  ctx.strokeStyle = ctx.fillStyle = '#2a2622';
+  ctx.lineCap = ctx.lineJoin = 'round';
+  // Speed lines behind.
+  ctx.lineWidth = Math.max(0.6, k * 0.35);
+  ctx.beginPath();
+  for (const [dy, len] of [
+    [-6, 6],
+    [-2, 9],
+    [2, 7],
+    [5.5, 5],
+  ]) {
+    ctx.moveTo(-10 * k, dy * k);
+    ctx.lineTo((-10 - len) * k, dy * k);
+  }
+  ctx.stroke();
+  // Wheels with their spokes.
+  ctx.lineWidth = Math.max(1, k * 0.7);
+  ctx.beginPath();
+  for (const cx of [-6.5, 6.5]) {
+    ctx.moveTo((cx + 3.6) * k, 4 * k);
+    ctx.arc(cx * k, 4 * k, 3.6 * k, 0, Math.PI * 2);
+  }
+  ctx.stroke();
+  ctx.lineWidth = Math.max(0.5, k * 0.25);
+  ctx.beginPath();
+  for (const cx of [-6.5, 6.5])
+    for (let i = 0; i < 4; i++) {
+      const a = crank * 0.5 + (i * Math.PI) / 4;
+      ctx.moveTo((cx + Math.cos(a) * 3.4) * k, (4 + Math.sin(a) * 3.4) * k);
+      ctx.lineTo((cx - Math.cos(a) * 3.4) * k, (4 - Math.sin(a) * 3.4) * k);
+    }
+  ctx.stroke();
+  // Frame, saddle, bars, the basket.
+  ctx.lineWidth = Math.max(1, k * 0.8);
+  ctx.beginPath();
+  ctx.moveTo(-6.5 * k, 4 * k);
+  ctx.lineTo(-1.5 * k, 3.6 * k);
+  ctx.lineTo(4.6 * k, -1.2 * k);
+  ctx.lineTo(6.5 * k, 4 * k);
+  ctx.moveTo(-1.5 * k, 3.6 * k);
+  ctx.lineTo(-3 * k, -1.6 * k);
+  ctx.lineTo(4.6 * k, -1.2 * k);
+  ctx.moveTo(-6.5 * k, 4 * k);
+  ctx.lineTo(-3 * k, -1.6 * k);
+  ctx.moveTo(-4.4 * k, -2 * k);
+  ctx.lineTo(-1.8 * k, -2 * k);
+  ctx.moveTo(4.6 * k, -1.2 * k);
+  ctx.lineTo(4.2 * k, -3.8 * k);
+  ctx.lineTo(3 * k, -4.2 * k);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(5 * k, -3.6 * k);
+  ctx.lineTo(9.4 * k, -3.6 * k);
+  ctx.lineTo(8.8 * k, -0.6 * k);
+  ctx.lineTo(5.4 * k, -0.6 * k);
+  ctx.closePath();
+  ctx.fill();
+  // The blanket in the basket, fluttering back over the bars, a small round head peeking.
+  const flap = Math.sin(t * 9) * 0.8;
+  ctx.beginPath();
+  ctx.moveTo(6 * k, -3.4 * k);
+  ctx.quadraticCurveTo(7.2 * k, -7.4 * k, 8.6 * k, -5 * k);
+  ctx.quadraticCurveTo(6 * k, (-5.6 + flap) * k, 2.6 * k, (-5.2 + flap) * k);
+  ctx.quadraticCurveTo(4.4 * k, -4.4 * k, 6 * k, -3.4 * k);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(7.6 * k, -6.4 * k, 1.3 * k, 0, Math.PI * 2);
+  ctx.fill();
+  // The rider: legs on the turning pedals, back bent, hood up, hands on the bars.
+  const pedal = (a: number) => [-1.5 + Math.cos(a) * 1.6, 3.6 + Math.sin(a) * 1.6];
+  const [ax, ay] = pedal(crank);
+  const [bx, by] = pedal(crank + Math.PI);
+  ctx.lineWidth = Math.max(1, k * 1.1);
+  ctx.beginPath();
+  ctx.moveTo(-3 * k, -2.6 * k);
+  ctx.lineTo(((-3 + ax) / 2 + 1) * k, ((-2.6 + ay) / 2 - 0.4) * k);
+  ctx.lineTo(ax * k, ay * k);
+  ctx.moveTo(-3 * k, -2.6 * k);
+  ctx.lineTo(((-3 + bx) / 2 + 1) * k, ((-2.6 + by) / 2 - 0.4) * k);
+  ctx.lineTo(bx * k, by * k);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-3.6 * k, -2.6 * k);
+  ctx.quadraticCurveTo(-2.6 * k, -8.4 * k, 0.6 * k, -8 * k);
+  ctx.lineTo(1.6 * k, -6.6 * k);
+  ctx.quadraticCurveTo(-0.6 * k, -4.4 * k, -2 * k, -2.2 * k);
+  ctx.closePath();
+  ctx.fill();
+  ctx.lineWidth = Math.max(1, k * 0.8);
+  ctx.beginPath();
+  ctx.moveTo(0.4 * k, -7 * k);
+  ctx.lineTo(3.4 * k, -4.4 * k);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(1.2 * k, -9.4 * k, 1.8 * k, 0, Math.PI * 2);
+  ctx.moveTo(-0.4 * k, -10 * k);
+  ctx.quadraticCurveTo(-1.6 * k, -9 * k, -1.2 * k, -7.4 * k);
+  ctx.lineTo(0.6 * k, -8 * k);
+  ctx.fill();
+  ctx.restore();
 }

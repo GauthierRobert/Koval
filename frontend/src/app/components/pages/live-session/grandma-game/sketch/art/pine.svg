@@ -1,8 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-34 -112 92 122" data-height-m="11" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <ellipse data-role="shadow" cx="14" cy="1" rx="24" ry="3.8" fill="#77716a" fill-opacity="0.25" stroke="none"/>
-  <polygon points="-3,0 -2.5,-16 2.5,-16 3,0" fill="#a07f5e" data-wash="true"/>
-  <polygon points="-10.5,-75 -4.7,-89 -7.3,-90 1,-111 7.3,-90 4.7,-89 10.5,-75 3.1,-80 0,-76 -3.1,-80" fill="#4f8463" data-wash="true" data-hatch-gap="3.2" data-hatch-from="1"/>
-  <polygon points="-16,-54 -7.2,-68 -11.2,-69 -1,-90 11.2,-69 7.2,-68 16,-54 4.8,-59 0,-55 -4.8,-59" fill="#4f8463" data-wash="true" data-hatch-gap="3.2" data-hatch-from="1"/>
-  <polygon points="-21.5,-33 -9.7,-47 -15,-48 1,-69 15,-48 9.7,-47 21.5,-33 6.5,-38 0,-34 -6.5,-38" fill="#4f8463" data-wash="true" data-hatch-gap="3.2" data-hatch-from="1"/>
-  <polygon points="-27,-12 -12.2,-26 -18.9,-27 -1,-48 18.9,-27 12.2,-26 27,-12 8.1,-17 0,-13 -8.1,-17" fill="#4f8463" data-wash="true" data-hatch-gap="3.2" data-hatch-from="1"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-36 -112 96 122" data-height-m="12" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- A spruce: drooping tiers of branches, darker underneath, snow-free. -->
+  <ellipse data-role="shadow" cx="14" cy="1" rx="26" ry="4" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <polygon points="-3,0 -2.4,-16 2.4,-16 3,0" fill="#8a6a4c" data-wash="true"/>
+  <polygon points="-29,-10 -22,-18 -26,-20 -13,-30 -16,-32 -2,-50 0,-50 16,-32 13,-30 26,-20 22,-18 29,-10 14,-15 7,-11 0,-14 -7,-11 -14,-15" fill="#4a7d5c" data-wash="true" data-smooth="true" data-hatch-gap="3.2" data-hatch-from="2"/>
+  <polygon points="-23,-34 -17,-41 -20,-43 -10,-52 -12,-54 -1,-70 1,-70 12,-54 10,-52 20,-43 17,-41 23,-34 11,-38 5,-35 0,-37 -5,-35 -11,-38" fill="#4f8462" data-wash="true" data-smooth="true" data-hatch-gap="3.2" data-hatch-from="2"/>
+  <polygon points="-17,-56 -12,-62 -14,-64 -7,-72 -9,-74 -1,-88 1,-88 9,-74 7,-72 14,-64 12,-62 17,-56 8,-59 3,-57 0,-58 -3,-57 -8,-59" fill="#558a68" data-wash="true" data-smooth="true" data-hatch-gap="3.2" data-hatch-from="2"/>
+  <polygon points="-10,-76 -6,-82 -8,-84 -1,-100 0,-111 1,-100 8,-84 6,-82 10,-76 4,-79 0,-77 -4,-79" fill="#5c916e" data-wash="true" data-smooth="true" data-hatch-gap="3.2" data-hatch-from="1"/>
+  <!-- Light catching the upper left of each tier. -->
+  <polyline points="-20,-20 -12,-28 -4,-44" stroke="#9cc79f" stroke-width="1.6" data-smooth="true" data-double="false"/>
+  <polyline points="-15,-42 -8,-50 -2,-64" stroke="#9cc79f" stroke-width="1.6" data-smooth="true" data-double="false"/>
+  <polyline points="-10,-62 -5,-70 -1,-82" stroke="#9cc79f" stroke-width="1.4" data-smooth="true" data-double="false"/>
+  <ellipse cx="6" cy="-24" rx="1.2" ry="1.8" fill="#8a5a3c" stroke="none"/>
+  <ellipse cx="-8" cy="-46" rx="1.1" ry="1.6" fill="#8a5a3c" stroke="none"/>
 </svg>

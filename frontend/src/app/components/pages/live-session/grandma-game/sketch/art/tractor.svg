@@ -1,17 +1,34 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-64 -144 134 154" data-height-m="3.2" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <ellipse data-role="shadow" cx="10" cy="1" rx="70" ry="11.2" fill="#77716a" fill-opacity="0.25" stroke="none"/>
-  <!-- A tractor seen from behind: big rear wheels, cab, exhaust. -->
-  <ellipse cx="-40" cy="-30" rx="16" ry="30" fill="#2a2622"/>
-  <ellipse cx="40" cy="-30" rx="16" ry="30" fill="#2a2622"/>
-  <ellipse cx="-40" cy="-30" rx="7" ry="16" fill="#f2c230" data-wash="true" stroke-width="1.2" data-double="false"/>
-  <ellipse cx="40" cy="-30" rx="7" ry="16" fill="#f2c230" data-wash="true" stroke-width="1.2" data-double="false"/>
-  <polygon points="-26,-14 -26,-56 26,-56 26,-14" fill="#4f9a52" data-wash="true" data-hatch-gap="3.5" data-hatch-from="8"/>
-  <polygon points="-22,-56 -18,-96 18,-96 22,-56" fill="#4f9a52" data-wash="true"/>
-  <polygon points="-15,-62 -12,-90 12,-90 15,-62" fill="#bcd6e2" data-wash="true" stroke-width="1.4"/>
-  <polygon points="-24,-96 24,-96 22,-102 -22,-102" fill="#3f7d43" data-wash="true" stroke-width="1.4"/>
-  <line x1="30" y1="-56" x2="30" y2="-110" stroke-width="2.4"/>
-  <polyline points="30,-112 24,-122 34,-130 28,-140" stroke="#77716a" stroke-width="1.2" data-smooth="true" data-double="false"/>
-  <ellipse cx="-18" cy="-22" rx="3.5" ry="3.5" fill="#d8452f" stroke="none"/>
-  <ellipse cx="18" cy="-22" rx="3.5" ry="3.5" fill="#d8452f" stroke="none"/>
-  <polygon points="-8,-20 8,-20 8,-12 -8,-12" fill="#f6ecd6" data-wash="true" stroke-width="1" data-double="false"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-66 -146 136 156" data-height-m="3.2" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- An old green tractor seen from behind: big treaded wheels, the cab, a smoking exhaust, a farmer in a cap. -->
+  <ellipse data-role="shadow" cx="10" cy="1" rx="70" ry="11" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <ellipse cx="-42" cy="-30" rx="17" ry="30" fill="#2f2b27"/>
+  <ellipse cx="42" cy="-30" rx="17" ry="30" fill="#2f2b27"/>
+  <line x1="-56" y1="-50" x2="-50" y2="-44" stroke="#77716a" stroke-width="1.4" data-double="false"/>
+  <line x1="-58" y1="-30" x2="-52" y2="-26" stroke="#77716a" stroke-width="1.4" data-double="false"/>
+  <line x1="-56" y1="-10" x2="-50" y2="-8" stroke="#77716a" stroke-width="1.4" data-double="false"/>
+  <line x1="56" y1="-50" x2="50" y2="-44" stroke="#77716a" stroke-width="1.4" data-double="false"/>
+  <line x1="58" y1="-30" x2="52" y2="-26" stroke="#77716a" stroke-width="1.4" data-double="false"/>
+  <line x1="56" y1="-10" x2="50" y2="-8" stroke="#77716a" stroke-width="1.4" data-double="false"/>
+  <ellipse cx="-42" cy="-30" rx="7" ry="15" fill="#e8b93a" data-wash="true" stroke-width="1.2" data-double="false"/>
+  <ellipse cx="42" cy="-30" rx="7" ry="15" fill="#e8b93a" data-wash="true" stroke-width="1.2" data-double="false"/>
+  <!-- Mudguards. -->
+  <polygon points="-60,-56 -54,-64 -30,-64 -24,-56" fill="#4f9a52" data-wash="true" stroke-width="1.4"/>
+  <polygon points="24,-56 30,-64 54,-64 60,-56" fill="#3f8443" data-wash="true" stroke-width="1.4"/>
+  <polygon points="-26,-14 -26,-58 26,-58 26,-14" fill="#4f9a52" data-wash="true" data-hatch-gap="3.5" data-hatch-from="8"/>
+  <!-- Cab with the farmer's back in the window. -->
+  <polygon points="-22,-58 -18,-100 18,-100 22,-58" fill="#4f9a52" data-wash="true" data-hatch-gap="3.5" data-hatch-from="12"/>
+  <polygon points="-15,-64 -12,-94 12,-94 15,-64" fill="#cfe2ea" data-wash="true" stroke-width="1.4"/>
+  <ellipse cx="0" cy="-78" rx="7" ry="8" fill="#5f7f9a" data-wash="true" stroke-width="1.2" data-double="false"/>
+  <ellipse cx="0" cy="-88" rx="4.5" ry="4.5" fill="#edc3a4" stroke-width="1" data-double="false"/>
+  <polygon points="-5,-89 -4,-94 4,-94 5,-89" fill="#3f5f8a" stroke-width="1" data-double="false"/>
+  <polygon points="-24,-100 24,-100 22,-106 -22,-106" fill="#3f7d43" data-wash="true" stroke-width="1.4"/>
+  <ellipse cx="0" cy="-108" rx="3" ry="2" fill="#e8913a" stroke-width="1" data-double="false"/>
+  <line x1="30" y1="-58" x2="30" y2="-114" stroke-width="2.6"/>
+  <polyline points="30,-116 24,-124 34,-132 28,-142" stroke="#a7a094" stroke-width="1.4" data-smooth="true" data-double="false"/>
+  <ellipse cx="34" cy="-136" rx="5" ry="4" fill="rgba(180,175,165,0.35)" stroke="none"/>
+  <!-- Lights, number plate, the hitch. -->
+  <ellipse cx="-18" cy="-22" rx="3.5" ry="3.5" fill="#d8452f" stroke-width="1" data-double="false"/>
+  <ellipse cx="18" cy="-22" rx="3.5" ry="3.5" fill="#d8452f" stroke-width="1" data-double="false"/>
+  <polygon points="-9,-22 9,-22 9,-13 -9,-13" fill="#f6ecd6" data-wash="true" stroke-width="1" data-double="false"/>
+  <polygon points="-4,-14 4,-14 3,-6 -3,-6" fill="#77716a" stroke-width="1" data-double="false"/>
 </svg>

@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-98 -112 200 124" data-height-m="2.8" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- A home dug into a grassy hillock: a round green door with its brass knob in the very middle, a round window above a flower box, a lantern on its post, a chimney poking through the turf, a stone path. -->
+  <ellipse data-role="shadow" cx="12" cy="1" rx="84" ry="10" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <!-- The hillock: lit on the left, in shade on the right. -->
+  <path d="M-90 0 C -88 -46 -56 -88 -4 -92 C 46 -90 84 -54 92 0 Z" fill="#86b85a" stroke="none"/>
+  <path d="M-4 -92 C 46 -90 84 -54 92 0 L 50 0 C 54 -40 34 -78 -4 -92 Z" fill="rgba(52,92,40,0.28)" stroke="none"/>
+  <path d="M-70 -50 C -60 -74 -36 -86 -12 -88 C -34 -80 -52 -66 -60 -46 Z" fill="rgba(226,244,170,0.55)" stroke="none"/>
+  <polyline points="-90,0 -86,-28 -74,-54 -54,-76 -28,-89 -4,-92 22,-90 48,-80 70,-60 84,-34 92,0" data-smooth="true"/>
+  <!-- Grass tufts along the crest. -->
+  <polyline points="-78,-46 -76,-52 -73,-46 -70,-53 -67,-47" stroke="#5f9445" stroke-width="1" data-double="false"/>
+  <polyline points="-46,-80 -44,-86 -41,-80 -38,-87 -35,-81" stroke="#5f9445" stroke-width="1" data-double="false"/>
+  <polyline points="6,-91 8,-97 11,-91 14,-98 17,-91" stroke="#5f9445" stroke-width="1" data-double="false"/>
+  <polyline points="58,-72 60,-78 63,-71 66,-77 68,-69" stroke="#5f9445" stroke-width="1" data-double="false"/>
+  <polyline points="80,-42 82,-48 85,-40" stroke="#5f9445" stroke-width="1" data-double="false"/>
+  <polyline points="-30,-60 -28,-64 -26,-60" stroke="#5f8f45" stroke-width="0.9" data-double="false"/>
+  <polyline points="30,-70 32,-74 34,-70" stroke="#4a7a38" stroke-width="0.9" data-double="false"/>
+  <polyline points="62,-30 64,-34 66,-30" stroke="#4a7a38" stroke-width="0.9" data-double="false"/>
+  <!-- A little bush on the turf. -->
+  <g data-role="blob" fill="#6f9f4c" data-hatch-from="40" stroke-width="1.3">
+    <circle cx="34" cy="-86" r="7"/>
+    <circle cx="42" cy="-84" r="6"/>
+  </g>
+  <!-- Chimney with its cap and smoke. -->
+  <polygon points="-40,-80 -40,-98 -30,-98 -30,-84" fill="#cfc4ae" data-wash="true" stroke-width="1.5" data-hatch-gap="3" data-hatch-from="-34"/>
+  <polygon points="-42,-98 -28,-98 -28,-102 -42,-102" fill="#8a7a66" stroke-width="1.2" data-double="false"/>
+  <polyline points="-35,-104 -39,-108 -33,-111" stroke="#b5ada0" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <!-- Stone arch round the door. -->
+  <ellipse cx="-6" cy="-28" rx="31" ry="31" fill="#d4c8ae" data-wash="true" stroke-width="1.7"/>
+  <polygon points="-37,0 25,0 25,-28 -37,-28" fill="#d4c8ae" stroke="none"/>
+  <line x1="-37" y1="0" x2="-37" y2="-28" stroke-width="1.7"/>
+  <line x1="25" y1="0" x2="25" y2="-28" stroke-width="1.7"/>
+  <line x1="-34" y1="-44" x2="-28" y2="-40" stroke-width="0.9" data-double="false"/>
+  <line x1="-22" y1="-55" x2="-18" y2="-50" stroke-width="0.9" data-double="false"/>
+  <line x1="-6" y1="-59" x2="-6" y2="-53" stroke-width="0.9" data-double="false"/>
+  <line x1="10" y1="-55" x2="6" y2="-50" stroke-width="0.9" data-double="false"/>
+  <line x1="22" y1="-44" x2="16" y2="-40" stroke-width="0.9" data-double="false"/>
+  <line x1="-37" y1="-14" x2="-31" y2="-14" stroke-width="0.9" data-double="false"/>
+  <line x1="25" y1="-14" x2="19" y2="-14" stroke-width="0.9" data-double="false"/>
+  <!-- The round green door, its planks, iron hinges and the knob in the middle. -->
+  <ellipse cx="-6" cy="-28" rx="24" ry="24" fill="#3f8a4c" data-wash="true"/>
+  <polygon points="-30,0 18,0 18,-28 -30,-28" fill="#3f8a4c" stroke="none"/>
+  <line x1="-30" y1="0" x2="-30" y2="-28" stroke-width="1.6"/>
+  <line x1="18" y1="0" x2="18" y2="-28" stroke-width="1.6"/>
+  <path d="M8 -50 C 16 -44 18 -36 18 -28 L 18 0 L 8 0 Z" fill="rgba(20,60,30,0.3)" stroke="none"/>
+  <line x1="-18" y1="-48" x2="-18" y2="0" stroke="#2c6a38" stroke-width="0.9" data-double="false"/>
+  <line x1="-6" y1="-52" x2="-6" y2="0" stroke="#2c6a38" stroke-width="0.9" data-double="false"/>
+  <line x1="6" y1="-48" x2="6" y2="0" stroke="#2c6a38" stroke-width="0.9" data-double="false"/>
+  <polyline points="-28,-38 -14,-38 -12,-36" stroke="#3a3530" stroke-width="1.8" data-double="false"/>
+  <polyline points="-30,-12 -14,-12 -12,-10" stroke="#3a3530" stroke-width="1.8" data-double="false"/>
+  <ellipse cx="-6" cy="-27" rx="3.6" ry="3.6" fill="#e0b23a" stroke-width="1.3"/>
+  <ellipse cx="-7.2" cy="-28.2" rx="1.2" ry="1.2" fill="#fff2b8" stroke="none"/>
+  <!-- Round window, four panes, a flower box under it. -->
+  <ellipse cx="48" cy="-34" rx="12" ry="12" fill="#cfc4ae" stroke-width="1.5"/>
+  <ellipse cx="48" cy="-34" rx="9" ry="9" fill="#f6dc8a" data-wash="true" stroke-width="1.2"/>
+  <line x1="39" y1="-34" x2="57" y2="-34" stroke-width="1.1" data-double="false"/>
+  <line x1="48" y1="-43" x2="48" y2="-25" stroke-width="1.1" data-double="false"/>
+  <ellipse cx="45" cy="-37" rx="2.4" ry="1.6" fill="rgba(255,255,255,0.7)" stroke="none"/>
+  <polygon points="36,-20 60,-20 58,-14 38,-14" fill="#9a6b43" data-wash="true" stroke-width="1.2"/>
+  <ellipse cx="40" cy="-22" rx="2.6" ry="2.2" fill="#d8452f" stroke="none"/>
+  <ellipse cx="45" cy="-23" rx="2.6" ry="2.2" fill="#f2c230" stroke="none"/>
+  <ellipse cx="50" cy="-22" rx="2.6" ry="2.2" fill="#e9a3ad" stroke="none"/>
+  <ellipse cx="55" cy="-23" rx="2.6" ry="2.2" fill="#d8452f" stroke="none"/>
+  <!-- Lantern on its post. -->
+  <line x1="-56" y1="0" x2="-56" y2="-34" stroke="#5a4636" stroke-width="2.2"/>
+  <line x1="-56" y1="-34" x2="-48" y2="-34" stroke="#5a4636" stroke-width="1.6" data-double="false"/>
+  <polygon points="-51,-33 -45,-33 -44,-24 -52,-24" fill="#f9d36a" data-wash="true" stroke-width="1.2" data-double="false"/>
+  <ellipse cx="-48" cy="-28" rx="6" ry="6" fill="rgba(255,226,120,0.25)" stroke="none"/>
+  <!-- Flower clumps and the stone path. -->
+  <ellipse cx="-74" cy="-10" rx="3" ry="2.6" fill="#d8452f" stroke="none"/>
+  <ellipse cx="-68" cy="-6" rx="3" ry="2.6" fill="#f2c230" stroke="none"/>
+  <ellipse cx="-80" cy="-5" rx="3" ry="2.6" fill="#e9a3ad" stroke="none"/>
+  <ellipse cx="-62" cy="-12" rx="2.6" ry="2.2" fill="#f6f1e6" stroke="none"/>
+  <ellipse cx="66" cy="-8" rx="3" ry="2.6" fill="#f6f1e6" stroke="none"/>
+  <ellipse cx="72" cy="-12" rx="3" ry="2.6" fill="#e9a3ad" stroke="none"/>
+  <ellipse cx="78" cy="-6" rx="3" ry="2.6" fill="#f2c230" stroke="none"/>
+  <polyline points="-78,0 -76,-8 -73,0" stroke="#4f7d3a" stroke-width="1" data-double="false"/>
+  <polyline points="70,0 72,-7 75,0" stroke="#4f7d3a" stroke-width="1" data-double="false"/>
+  <ellipse cx="-8" cy="4" rx="10" ry="2.4" fill="#d8cdb6" stroke-width="1.1" data-double="false"/>
+  <ellipse cx="8" cy="8" rx="9" ry="2.2" fill="#d8cdb6" stroke-width="1.1" data-double="false"/>
+  <ellipse cx="-10" cy="10" rx="8" ry="2" fill="#d8cdb6" stroke-width="1.1" data-double="false"/>
+</svg>

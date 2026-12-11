@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-84 -110 168 154" data-height-m="9" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- A lonely iceberg drifting in the fjord, faceted and blue in its shadows, a gull on its peak. Under the water, the far bigger part of it shows as a pale ghost: only the tip is above. -->
+  <!-- The hidden part, under the water. -->
+  <path d="M-80 2 C -84 14 -70 32 -40 40 C -10 44 30 42 58 32 C 80 22 84 10 78 2 Z" fill="rgba(160,205,225,0.35)" stroke="none"/>
+  <path d="M10 2 C 30 10 50 24 58 32 C 80 22 84 10 78 2 Z" fill="rgba(90,150,185,0.22)" stroke="none"/>
+  <polyline points="-60,16 -40,26 -14,30" stroke="rgba(255,255,255,0.5)" stroke-width="1" data-smooth="true" data-double="false"/>
+  <!-- Above water: lit facets, then the shaded ones. -->
+  <polygon points="-74,0 -62,-22 -46,-34 -38,-60 -24,-74 -12,-102 0,-90 8,-70 24,-60 34,-46 52,-34 66,-18 76,0" fill="#f2f8fb" data-wash="true"/>
+  <polygon points="-12,-102 0,-90 8,-70 24,-60 34,-46 52,-34 66,-18 76,0 26,0 10,-26 -2,-58" fill="#b4d4e6" stroke="none" data-wash="true"/>
+  <polygon points="-46,-34 -38,-60 -30,-44 -26,-20 -36,0 -60,0" fill="#dcecf4" stroke="none"/>
+  <polygon points="24,-60 34,-46 30,-28 16,-30" fill="#9cc4da" stroke="none"/>
+  <polyline points="-12,-102 -2,-58 10,-26 26,0" stroke-width="1.1" data-double="false"/>
+  <polyline points="-38,-60 -30,-44 -26,-20 -36,0" stroke-width="0.9" data-double="false"/>
+  <polyline points="24,-60 30,-28 16,-30" stroke-width="0.8" data-double="false"/>
+  <polyline points="50,-32 46,-10" stroke-width="0.8" data-double="false"/>
+  <!-- Snow on the top, icicles of light. -->
+  <polygon points="-24,-74 -12,-102 0,-90 -4,-84 -10,-90 -16,-78" fill="#ffffff" stroke-width="1" data-double="false"/>
+  <line x1="-50" y1="-28" x2="-44" y2="-12" stroke="rgba(255,255,255,0.9)" stroke-width="1.6" data-double="false"/>
+  <!-- The waterline: foam, reflections. -->
+  <polyline points="-78,0 -70,-2 -60,1 -50,-2 -40,1 -30,-2 -20,1 -10,-2 0,1 10,-2 20,1 30,-2 40,1 50,-2 60,1 70,-2 80,0" stroke="#f6f9fb" stroke-width="2" data-smooth="true" data-double="false"/>
+  <polyline points="-66,6 -54,5 -42,7" stroke="#f6f9fb" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <polyline points="40,6 56,5 70,7" stroke="#f6f9fb" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <!-- A gull on the peak. -->
+  <ellipse cx="-11" cy="-105" rx="3.6" ry="2.2" fill="#f6f9fb" stroke-width="1" data-double="false"/>
+  <ellipse cx="-8" cy="-107" rx="1.8" ry="1.6" fill="#f6f9fb" stroke-width="0.9" data-double="false"/>
+  <polygon points="-6.6,-107 -4.6,-106.6 -6.6,-106" fill="#e0a23a" stroke="none"/>
+  <polyline points="-15,-105 -13,-104" stroke-width="1" data-double="false"/>
+  <!-- Another gull in the air. -->
+  <polyline points="40,-92 44,-96 48,-92 52,-96 56,-92" stroke-width="1.1" data-smooth="true" data-double="false"/>
+</svg>

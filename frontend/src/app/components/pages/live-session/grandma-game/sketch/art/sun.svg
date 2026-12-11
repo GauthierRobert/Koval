@@ -1,18 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-60 -114 120 120" data-height-m="1" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <circle cx="0" cy="-54" r="44" fill="rgba(246, 196, 80, 0.16)" stroke="none"/>
-  <circle cx="0" cy="-54" r="31" fill="rgba(246, 196, 80, 0.3)" stroke="none"/>
-  <ellipse cx="0" cy="-54" rx="22" ry="22" fill="#f6c44f" data-wash="true"/>
-  <ellipse cx="0" cy="-54" rx="12" ry="12" stroke-width="1" data-double="false"/>
-  <line x1="30" y1="-54" x2="50" y2="-54" stroke-width="1.6"/>
-  <line x1="26" y1="-39" x2="36.4" y2="-33" stroke-width="1.6"/>
-  <line x1="15" y1="-28" x2="25" y2="-10.7" stroke-width="1.6"/>
-  <line x1="0" y1="-24" x2="0" y2="-12" stroke-width="1.6"/>
-  <line x1="-15" y1="-28" x2="-25" y2="-10.7" stroke-width="1.6"/>
-  <line x1="-26" y1="-39" x2="-36.4" y2="-33" stroke-width="1.6"/>
-  <line x1="-30" y1="-54" x2="-50" y2="-54" stroke-width="1.6"/>
-  <line x1="-26" y1="-69" x2="-36.4" y2="-75" stroke-width="1.6"/>
-  <line x1="-15" y1="-80" x2="-25" y2="-97.3" stroke-width="1.6"/>
-  <line x1="-0" y1="-84" x2="-0" y2="-96" stroke-width="1.6"/>
-  <line x1="15" y1="-80" x2="25" y2="-97.3" stroke-width="1.6"/>
-  <line x1="26" y1="-69" x2="36.4" y2="-75" stroke-width="1.6"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-62 -116 124 124" data-height-m="1" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- The sun: a glowing watercolour disc, short tapered rays. currentColor is its colour, set by the time of day. -->
+  <circle cx="0" cy="-54" r="52" fill="rgba(255,226,150,0.12)" stroke="none"/>
+  <circle cx="0" cy="-54" r="38" fill="rgba(255,214,120,0.22)" stroke="none"/>
+  <ellipse cx="0" cy="-54" rx="23" ry="23" fill="currentColor" data-wash="true" stroke-width="1.6"/>
+  <ellipse cx="-6" cy="-60" rx="9" ry="8" fill="rgba(255,250,225,0.55)" stroke="none"/>
+  <polygon points="30,-56 46,-54 30,-52" fill="currentColor" stroke-width="1" data-double="false"/>
+  <polygon points="-30,-56 -46,-54 -30,-52" fill="currentColor" stroke-width="1" data-double="false"/>
+  <polygon points="-2,-84 0,-100 2,-84" fill="currentColor" stroke-width="1" data-double="false"/>
+  <polygon points="-2,-24 0,-8 2,-24" fill="currentColor" stroke-width="1" data-double="false"/>
+  <polygon points="20,-76 33,-87 23,-73" fill="currentColor" stroke-width="1" data-double="false"/>
+  <polygon points="-20,-76 -33,-87 -23,-73" fill="currentColor" stroke-width="1" data-double="false"/>
+  <polygon points="20,-32 33,-21 23,-35" fill="currentColor" stroke-width="1" data-double="false"/>
+  <polygon points="-20,-32 -33,-21 -23,-35" fill="currentColor" stroke-width="1" data-double="false"/>
+  <line x1="27" y1="-67" x2="35" y2="-71" stroke-width="1.1" data-double="false"/>
+  <line x1="-27" y1="-67" x2="-35" y2="-71" stroke-width="1.1" data-double="false"/>
+  <line x1="27" y1="-41" x2="35" y2="-37" stroke-width="1.1" data-double="false"/>
+  <line x1="-27" y1="-41" x2="-35" y2="-37" stroke-width="1.1" data-double="false"/>
+  <line x1="11" y1="-81" x2="14" y2="-89" stroke-width="1.1" data-double="false"/>
+  <line x1="-11" y1="-81" x2="-14" y2="-89" stroke-width="1.1" data-double="false"/>
+  <line x1="11" y1="-27" x2="14" y2="-19" stroke-width="1.1" data-double="false"/>
+  <line x1="-11" y1="-27" x2="-14" y2="-19" stroke-width="1.1" data-double="false"/>
 </svg>

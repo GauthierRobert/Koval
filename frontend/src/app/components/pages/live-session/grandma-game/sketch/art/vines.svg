@@ -1,25 +1,29 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-70 -90 140 96" data-height-m="1.6" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <!-- Rows of vines on their stakes. -->
-  <line x1="-60" y1="0" x2="-60" y2="-80" stroke-width="1.6"/>
-  <line x1="-20" y1="0" x2="-20" y2="-80" stroke-width="1.6"/>
-  <line x1="20" y1="0" x2="20" y2="-80" stroke-width="1.6"/>
-  <line x1="60" y1="0" x2="60" y2="-80" stroke-width="1.6"/>
-  <line x1="-60" y1="-70" x2="60" y2="-70" stroke-width="1" data-double="false"/>
-  <line x1="-60" y1="-44" x2="60" y2="-44" stroke-width="1" data-double="false"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-72 -92 146 100" data-height-m="1.6" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- A row of vines along its wires, bunches of black grapes hanging. -->
+  <ellipse data-role="shadow" cx="8" cy="1" rx="64" ry="6" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <line x1="-62" y1="0" x2="-62" y2="-80" stroke="#8a6a4c" stroke-width="1.8"/>
+  <line x1="62" y1="0" x2="62" y2="-80" stroke="#8a6a4c" stroke-width="1.8"/>
+  <line x1="-62" y1="-72" x2="62" y2="-72" stroke-width="0.8" data-double="false"/>
+  <line x1="-62" y1="-46" x2="62" y2="-46" stroke-width="0.8" data-double="false"/>
+  <polyline points="-30,0 -32,-20 -28,-40" stroke="#6f5038" stroke-width="2" data-smooth="true"/>
+  <polyline points="0,0 2,-20 -2,-40" stroke="#6f5038" stroke-width="2" data-smooth="true"/>
+  <polyline points="30,0 28,-20 32,-40" stroke="#6f5038" stroke-width="2" data-smooth="true"/>
   <g data-role="blob" data-hatch-from="40" fill="#7fa055" data-wash="true" stroke-width="1.4">
-    <circle cx="-48" cy="-62" r="14"/>
-    <circle cx="-24" cy="-66" r="15"/>
-    <circle cx="0" cy="-60" r="15"/>
-    <circle cx="24" cy="-66" r="15"/>
-    <circle cx="48" cy="-62" r="14"/>
+    <circle cx="-50" cy="-62" r="13"/>
+    <circle cx="-26" cy="-68" r="15"/>
+    <circle cx="0" cy="-62" r="15"/>
+    <circle cx="26" cy="-68" r="15"/>
+    <circle cx="50" cy="-62" r="13"/>
+    <circle cx="-38" cy="-46" r="12"/>
+    <circle cx="-10" cy="-44" r="13"/>
+    <circle cx="18" cy="-46" r="12"/>
+    <circle cx="44" cy="-44" r="11"/>
   </g>
-  <g data-role="blob" data-hatch-from="30" fill="#7fa055" data-wash="true" stroke-width="1.4">
-    <circle cx="-40" cy="-36" r="12"/>
-    <circle cx="-10" cy="-34" r="13"/>
-    <circle cx="20" cy="-36" r="12"/>
-    <circle cx="46" cy="-34" r="11"/>
-  </g>
-  <ellipse cx="-30" cy="-46" rx="4" ry="5" fill="#6b4a8a" stroke="none"/>
-  <ellipse cx="6" cy="-44" rx="4" ry="5" fill="#6b4a8a" stroke="none"/>
-  <ellipse cx="36" cy="-48" rx="4" ry="5" fill="#6b4a8a" stroke="none"/>
+  <ellipse cx="-30" cy="-76" rx="7" ry="4" fill="rgba(169,201,122,0.6)" stroke="none"/>
+  <ellipse cx="-2" cy="-72" rx="7" ry="4" fill="rgba(169,201,122,0.6)" stroke="none"/>
+  <ellipse cx="24" cy="-76" rx="7" ry="4" fill="rgba(169,201,122,0.6)" stroke="none"/>
+  <polygon points="-34,-40 -26,-40 -30,-30" fill="#4f3a6a" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polygon points="2,-38 10,-38 6,-28" fill="#5a3f78" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polygon points="32,-40 40,-40 36,-30" fill="#4f3a6a" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polygon points="-56,-42 -48,-42 -52,-33" fill="#5a3f78" stroke-width="1" data-smooth="true" data-double="false"/>
 </svg>

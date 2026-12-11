@@ -21,13 +21,14 @@ function rgbOf(hex: string): [number, number, number] {
   return rgb;
 }
 
-/** Two `#rrggbb` colours mixed: `t` = 0 gives `a`, 1 gives `b`. */
+/** Two `#rrggbb` colours mixed: `t` = 0 gives `a`, 1 gives `b`. A `#rrggbb` colour. */
 export function mix(a: string, b: string, t: number): string {
   const [ar, ag, ab] = rgbOf(a);
   const [br, bg, bb] = rgbOf(b);
   const k = Math.min(1, Math.max(0, t));
   const c = (x: number, y: number) => Math.round(x + (y - x) * k);
-  return `rgb(${c(ar, br)},${c(ag, bg)},${c(ab, bb)})`;
+  // Hex, so that a mixed colour can be mixed again.
+  return `#${((c(ar, br) << 16) | (c(ag, bg) << 8) | c(ab, bb)).toString(16).padStart(6, '0')}`;
 }
 
 /**

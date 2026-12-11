@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-78 -108 158 120" data-height-m="0.9" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- A battered brown felt hat left on a desert rock, a coiled leather whip beside it, an old map rolled up and tied, a canteen on its strap. Its owner must have left in a hurry, with something large rolling after him. -->
+  <ellipse data-role="shadow" cx="12" cy="1" rx="68" ry="10" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <!-- The rock, cracked, lichen on its lit side. -->
+  <polygon points="-64,0 -58,-26 -40,-44 -12,-50 20,-48 46,-38 60,-20 66,0" fill="#cfa982" data-wash="true" data-smooth="true" data-hatch-gap="3.4" data-hatch-from="26"/>
+  <path d="M20 -48 C 40 -42 58 -28 66 0 L 34 0 C 36 -18 32 -34 20 -48 Z" fill="rgba(110,70,40,0.25)" stroke="none"/>
+  <polyline points="-40,-30 -30,-34 -22,-28 -14,-30" stroke-width="0.9" data-double="false"/>
+  <polyline points="10,-20 18,-12 16,0" stroke-width="0.9" data-double="false"/>
+  <ellipse cx="-48" cy="-22" rx="5" ry="2.6" fill="rgba(190,180,90,0.55)" stroke="none"/>
+  <ellipse cx="-30" cy="-42" rx="3.6" ry="2" fill="rgba(190,180,90,0.55)" stroke="none"/>
+  <!-- The hat: the brim curled up at the sides, a pinched crown, a dark band. -->
+  <path d="M-36 -54 C -30 -60 -16 -60 -4 -60 C 10 -60 24 -60 30 -54 C 26 -50 14 -48 -4 -48 C -22 -48 -32 -50 -36 -54 Z" fill="#7a5638" stroke="none"/>
+  <polyline points="-38,-58 -34,-54 -22,-50 -4,-48 14,-50 26,-54 32,-58" data-smooth="true"/>
+  <polyline points="-38,-58 -30,-60 -16,-61" stroke-width="1.4" data-smooth="true" data-double="false"/>
+  <polyline points="8,-61 22,-60 32,-58" stroke-width="1.4" data-smooth="true" data-double="false"/>
+  <polygon points="-18,-60 -17,-76 -12,-84 -6,-80 -2,-86 4,-84 8,-76 10,-60" fill="#8a6342" data-wash="true" data-smooth="true" data-hatch-gap="3" data-hatch-from="0"/>
+  <polyline points="-12,-84 -8,-76 -2,-86" stroke-width="1.1" data-smooth="true" data-double="false"/>
+  <polygon points="-18,-60 10,-60 10,-66 -18,-66" fill="#3a2a20" stroke="none"/>
+  <ellipse cx="-12" cy="-74" rx="3" ry="5" fill="rgba(255,230,200,0.3)" stroke="none"/>
+  <!-- A dent and dust on the brim. -->
+  <polyline points="-26,-55 -20,-53" stroke="#5a3e28" stroke-width="0.8" data-double="false"/>
+  <!-- The whip, coiled, with its braided handle and the lash hanging down the rock. -->
+  <ellipse cx="38" cy="-50" rx="17" ry="5.4" stroke="#5a3a24" stroke-width="2.6" data-double="false"/>
+  <ellipse cx="37" cy="-52" rx="13" ry="4.2" stroke="#6f4a2e" stroke-width="2.4" data-double="false"/>
+  <ellipse cx="36" cy="-53.6" rx="9" ry="3" stroke="#5a3a24" stroke-width="2.2" data-double="false"/>
+  <polygon points="48,-56 64,-68 67,-64 51,-52" fill="#6f4a2e" stroke-width="1.2" data-double="false"/>
+  <line x1="54" y1="-60" x2="56" y2="-57" stroke="#3a2a20" stroke-width="0.7" data-double="false"/>
+  <line x1="58" y1="-63" x2="60" y2="-60" stroke="#3a2a20" stroke-width="0.7" data-double="false"/>
+  <ellipse cx="66" cy="-67" rx="2" ry="2" fill="#8a6342" stroke-width="0.9" data-double="false"/>
+  <polyline points="22,-50 30,-36 42,-24 48,-8 46,0" stroke="#5a3a24" stroke-width="1.6" data-smooth="true" data-double="false"/>
+  <!-- The rolled map, tied with string, a red mark showing at its end. -->
+  <polygon points="-58,-4 -26,-10 -24,-2 -56,4" fill="#efe0bc" data-wash="true" stroke-width="1.3"/>
+  <ellipse cx="-57" cy="0" rx="2.4" ry="4" fill="#e2cfa4" stroke-width="1" data-double="false"/>
+  <line x1="-42" y1="-7" x2="-40" y2="1" stroke="#8a5a3c" stroke-width="1.1" data-double="false"/>
+  <polyline points="-30,-8 -28,-4" stroke="#c9322a" stroke-width="1" data-double="false"/>
+  <polyline points="-28,-8 -30,-4" stroke="#c9322a" stroke-width="1" data-double="false"/>
+  <!-- The canteen on its strap. -->
+  <ellipse cx="70" cy="-8" rx="8" ry="8" fill="#7d8a6a" data-wash="true" stroke-width="1.4"/>
+  <polygon points="68,-17 72,-17 72,-20 68,-20" fill="#a7a094" stroke-width="0.9" data-double="false"/>
+  <polyline points="62,-10 56,-20 60,-30" stroke="#5a3a24" stroke-width="1.2" data-smooth="true" data-double="false"/>
+</svg>
