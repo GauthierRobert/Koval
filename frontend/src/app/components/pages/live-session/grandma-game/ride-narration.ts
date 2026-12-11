@@ -1,7 +1,7 @@
 import { formatTimeMS } from '../../../shared/format/format.utils';
 import type { GameAudio } from './audio/game-audio';
 import type { Badge } from './engine/career';
-import type { Outfit } from './engine/cookie-jar';
+import type { Outfit } from './engine/outfits';
 import type { Challenge } from './engine/daily-challenge';
 import type { GameNarrator } from './engine/game-narrator';
 import type { GameSession, SessionTick } from './engine/game-session';
@@ -16,13 +16,9 @@ export class RideNarration {
   private wasBoosting = false;
   private speech: { key: string; text: string } | null = null;
 
-  /**
-   * `onCookies` banks the cookies just won and returns the outfits they unlocked, if any.
-   */
   constructor(
     private readonly narrator: GameNarrator,
     private readonly audio: GameAudio,
-    private readonly onCookies: (count: number) => Outfit[],
   ) {}
 
   react(tick: SessionTick, session: GameSession, cadence: number): void {
@@ -86,11 +82,21 @@ export class RideNarration {
     return { ahead, label: translate(`GRANDMA_GAME.${key}`).toUpperCase() };
   }
 
-  /** Announces what the ride so far just won: today's challenge, a new badge. */
-  announce(won: readonly Badge[], challengeWon: boolean, now: number): void {
+  /** Announces what the ride so far just won: an outfit, today's challenge, a new badge. */
+  announce(
+    won: readonly Badge[],
+    challengeWon: boolean,
+    unlocked: readonly Outfit[],
+    now: number,
+  ): void {
+    const outfit = unlocked[unlocked.length - 1];
+    if (outfit) {
+      this.audio.fanfare();
+      this.narrator.outfitUnlocked(outfit.icon, outfitToastKey(outfit.id), now);
+    }
     if (challengeWon) {
       this.audio.fanfare();
-      this.narrator.notice('espresso', 'GRANDMA_GAME.TOAST_CHALLENGE_DONE', now);
+      this.narrator.notice('trophy', 'GRANDMA_GAME.TOAST_CHALLENGE_DONE', now);
     }
     const badge = won[won.length - 1];
     if (!badge) return;
@@ -110,7 +116,7 @@ export class RideNarration {
       );
   }
 
-  /** Grandma's attacks, the cookies and the streak that multiplies them. */
+  /** Grandma's attacks. */
   private playGames(tick: SessionTick, t: number): void {
     const play = tick.play;
     if (play.attackStarted) {
@@ -122,18 +128,6 @@ export class RideNarration {
       this.narrator.attackCaught(t);
     }
     if (play.attackEscaped) this.narrator.attackEscaped(t);
-    if (play.cookiesSnatched > 0) this.narrator.cookieSnatched(t);
-    if (play.streakLevel > 0) {
-      this.audio.bell();
-      this.narrator.streakUp(play.streakLevel, t);
-    }
-    if (play.cookiesCollected <= 0) return;
-    if (!play.attackCaught) this.audio.cookie();
-    const unlocked = this.onCookies(play.cookiesCollected);
-    if (!unlocked.length) return;
-    const last = unlocked[unlocked.length - 1];
-    this.audio.fanfare();
-    this.narrator.outfitUnlocked(last.icon, outfitToastKey(last.id), t);
   }
 
   private timeClimbs(tick: SessionTick, session: GameSession, t: number): void {

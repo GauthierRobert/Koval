@@ -23,7 +23,6 @@ describe('rideReport', () => {
     expect(report.riderD).toBe(lap);
     expect(report.speed).toBeGreaterThan(3);
     expect(report.grandmaLead).toBeCloseTo(tick.race.grandmaDist - tick.race.riderDist, 6);
-    for (const c of report.cookies) expect(c.ahead).toBeGreaterThan(-12);
     for (const e of report.events) {
       expect(e.progress).toBeGreaterThanOrEqual(0);
       expect(e.progress).toBeLessThanOrEqual(1);

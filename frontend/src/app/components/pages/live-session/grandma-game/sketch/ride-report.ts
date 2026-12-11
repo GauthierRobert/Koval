@@ -3,9 +3,6 @@ import type { SessionTick } from '../engine/game-session';
 import { leadOf } from '../engine/grandma-race';
 import type { RideState } from './sketch-world';
 
-/** Cookies farther back than this are behind the camera. */
-const COOKIE_BEHIND_M = 12;
-
 export interface RideExtras {
   /** Rider's place on the lap, metres. */
   lapDistance: number;
@@ -40,14 +37,5 @@ export function rideReport(tick: SessionTick, extras: RideExtras): Omit<RideStat
       kind: e.kind,
       progress: Math.min(1, Math.max(0, (t - e.startedAt) / Math.max(1, e.endsAt - e.startedAt))),
     })),
-    cookies: tick.cookies
-      .filter((c) => c.at - race.totalDistance > -COOKIE_BEHIND_M)
-      .map((c) => ({
-        id: c.id,
-        ahead: c.at - race.totalDistance,
-        lateral: c.lateral,
-        state: c.state,
-        age: c.state === 'ahead' ? 0 : t - c.resolvedAt,
-      })),
   };
 }

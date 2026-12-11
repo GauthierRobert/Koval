@@ -53,14 +53,9 @@
       </span>
     }
   </span>
-  <span class="challenge-reward">
-    @if (challenge.done) {
-      {{ 'GRANDMA_GAME.CHALLENGE_DONE' | translate }}
-    } @else {
-      <svg appIcon="espresso" width="12" height="12" aria-hidden="true"></svg>
-      +{{ reward }}
-    }
-  </span>
+  @if (challenge.done) {
+    <span class="challenge-reward">{{ 'GRANDMA_GAME.CHALLENGE_DONE' | translate }}</span>
+  }
 </div>
 
 <dl class="totals">
@@ -79,10 +74,6 @@
   <div>
     <dd>{{ hours | number: '1.0-1' }}</dd>
     <dt>{{ 'GRANDMA_GAME.CAREER_HOURS' | translate }}</dt>
-  </div>
-  <div>
-    <dd>{{ stats.cookies | number: '1.0-0' }}</dd>
-    <dt>{{ 'GRANDMA_GAME.CAREER_COOKIES' | translate }}</dt>
   </div>
   @if (weeks > 1) {
     <div class="weeks">

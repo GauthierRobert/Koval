@@ -14,7 +14,6 @@ export const CURSOR_LEAD_S = 30;
 export const FREE_WINDOW_MAX_S = 20 * 60;
 export const FREE_WINDOW_MIN_S = 10 * 60;
 export const MAX_POWER_POINTS = 600;
-export const SMOOTHING_S = 3;
 /** Height of the neutral band drawn for blocks without a target, as a share of the chart. */
 const NO_TARGET_BAND = 0.08;
 const HEADROOM = 1.12;
@@ -49,7 +48,7 @@ export interface RideChartGeometry {
   unit: 'W' | '%';
   blocks: BlockShape[];
   powerLine: string;
-  /** Area under the power line (free ride only). */
+  /** Area under the power line. */
   powerArea: string;
   grid: GridLine[];
   /** Cursor position in viewBox units and in % of the width. */
@@ -113,18 +112,6 @@ export function freeRideWindow(elapsed: number): { start: number; end: number } 
     start: Math.max(0, elapsed - FREE_WINDOW_MAX_S),
     end: Math.max(FREE_WINDOW_MIN_S, elapsed),
   };
-}
-
-/** Trailing moving average (each value averages itself and the `window - 1` previous ones). */
-export function smoothPower(power: number[], window = SMOOTHING_S): number[] {
-  const out = new Array<number>(power.length);
-  let sum = 0;
-  for (let i = 0; i < power.length; i++) {
-    sum += power[i];
-    if (i >= window) sum -= power[i - window];
-    out[i] = sum / Math.min(i + 1, window);
-  }
-  return out;
 }
 
 export interface PowerPoint {
@@ -241,12 +228,11 @@ export function buildRideChart(input: RideChartInput): RideChartGeometry {
   const x = (s: number) => ((s - range.start) / span) * VIEW_W;
 
   const drawPower = free || !!ftp;
-  const firstSample = Math.max(0, Math.floor(range.start) - (SMOOTHING_S - 1));
-  const raw = drawPower ? history.slice(firstSample).map((m) => m.power || 0) : [];
-  const skip = Math.floor(range.start) - firstSample;
-  const smoothed = smoothPower(raw).slice(Math.max(0, skip));
-  const power = downsample(smoothed, MAX_POWER_POINTS, firstSample + Math.max(0, skip));
-  const currentPower = smoothed.length ? Math.round(smoothed[smoothed.length - 1]) : null;
+  // Instant power, one sample a second as the recorder stores it.
+  const firstSample = Math.floor(range.start);
+  const watts = drawPower ? history.slice(firstSample).map((m) => m.power || 0) : [];
+  const power = downsample(watts, MAX_POWER_POINTS, firstSample);
+  const currentPower = watts.length ? Math.round(watts[watts.length - 1]) : null;
 
   // y depends on the block tops, which need y: measure first with a unit scale.
   const shapesAt = (yMax: number) =>
@@ -260,7 +246,7 @@ export function buildRideChart(input: RideChartInput): RideChartGeometry {
   const line = power.map((p): [number, number] => [x(p.t), y(p.value)]);
   const powerLine = line.length > 1 ? linePath(line) : '';
   const powerArea =
-    free && line.length > 1
+    line.length > 1
       ? `${powerLine}L${round(line[line.length - 1][0])} ${VIEW_H}L${round(line[0][0])} ${VIEW_H}Z`
       : '';
 

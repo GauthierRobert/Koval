@@ -3,7 +3,7 @@ import type { RideRecap } from './game-session';
 
 /**
  * Grandma's challenge of the day: one small goal to reach within a single ride, the same
- * for everyone on a given date, worth a few cookies once.
+ * for everyone on a given date.
  */
 export interface Challenge {
   /** Translation key suffix: `GRANDMA_GAME.CHALLENGE_<KEY>` (the goal is written in it). */
@@ -14,12 +14,8 @@ export interface Challenge {
   value: (recap: RideRecap) => number;
 }
 
-/** Cookies won for the challenge of the day. */
-export const CHALLENGE_REWARD = 10;
-
 export const CHALLENGES: readonly Challenge[] = [
   { key: 'DISTANCE', icon: 'route', goal: 15, value: (r) => r.distanceKm },
-  { key: 'COOKIES', icon: 'espresso', goal: 25, value: (r) => r.cookies },
   { key: 'STREAK', icon: 'sparkles', goal: 300, value: (r) => r.bestStreak },
   {
     key: 'TOGETHER',

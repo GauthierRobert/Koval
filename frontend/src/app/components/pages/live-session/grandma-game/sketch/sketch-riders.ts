@@ -10,7 +10,7 @@
  */
 import { Atlas, Slot } from './sketch-atlas';
 import { Ctx, GRAPHITE, INK, PAPER, Pen, StrokeStyle } from './sketch-ink';
-import { face, flames } from './sketch-rockets';
+import { flames } from './sketch-rockets';
 import { BOIL_VARIANTS } from './sketch-sprites';
 
 const SCARF = '#c2412d';
@@ -49,12 +49,10 @@ export interface RiderLook {
   lean?: number;
   /** Boil frame while the ride is stopped; null when riding (the pedalling boils the line). */
   boil: number | null;
-  /** Grandma's outfits unlocked with cookies: a sum of `OUTFIT` bits. */
+  /** Grandma's outfits unlocked over the kilometres: a sum of `OUTFIT` bits. */
   outfits?: number;
   /** A see-through rider: your ghost. */
   ghost?: boolean;
-  /** Seen from the front: the face shows. */
-  front?: boolean;
 }
 
 export class RiderStamps {
@@ -81,13 +79,13 @@ export class RiderStamps {
     const phase = (((Math.floor(turn * PHASES) % PHASES) + PHASES) % PHASES) | 0;
     const variant = look.boil ?? (phase >> 2) % BOIL_VARIANTS;
     const outfits = look.grandma ? (look.outfits ?? 0) : 0;
-    const who = (look.grandma ? `g${outfits}` : 'r') + (look.front ? 'f' : '');
+    const who = look.grandma ? `g${outfits}` : 'r';
     const key = `r|${who}|${Math.round(baked * 10)}|${phase}|${variant}`;
     // Between baking frames a pedal position not drawn yet borrows the last one shown.
     const slot =
       this.atlas.get(key) ??
       (this.atlas.open ? undefined : this.shown.get(who)) ??
-      this.bake(key, look.grandma, baked, phase, variant, outfits, !!look.front);
+      this.bake(key, look.grandma, baked, phase, variant, outfits);
     if (slot) this.shown.set(who, slot);
     const k = pxPerM / 100;
     ctx.save();
@@ -119,7 +117,6 @@ export class RiderStamps {
     phase: number,
     variant: number,
     outfits: number,
-    front: boolean,
   ) {
     const k = (pxPerM / 100) * this.dpr;
     const w = Math.max(1, Math.ceil((BOX[2] - BOX[0]) * k));
@@ -128,7 +125,6 @@ export class RiderStamps {
       ctx.transform(k, 0, 0, k, -BOX[0] * k, -BOX[1] * k);
       const crank = (phase / PHASES) * Math.PI * 2;
       paintRider(ctx, pxPerM / 100, grandma, crank, variant, outfits);
-      if (front) face(ctx, Math.sin(crank) * 1.6, grandma);
     });
   }
 }

@@ -1,5 +1,3 @@
-import { CATCH_BONUS } from './cookie-jar';
-import { Cookie, CookieTrail } from './cookie-trail';
 import { RiderBody } from './cycling-physics';
 import { AttackDirector, AttackStatus } from './grandma-attack';
 import {
@@ -17,7 +15,7 @@ import { RouteMap } from '../maps/map-types';
 import { Climb, ClimbResult, ClimbStatus, ClimbTimer, findClimbs } from './climb-segments';
 import { beatsGhost, GhostCurve, ghostDistanceAt, GhostDuel, GhostRecorder } from './ghost-ride';
 import { RecordStore, RouteRecords } from './ride-records';
-import { StreakStatus, ZoneStreak } from './zone-streak';
+import { ZoneStreak } from './zone-streak';
 
 /**
  * One ride on one map: owns the track, the race state and the event director.
@@ -30,15 +28,11 @@ export interface SessionInput {
   paused: boolean;
 }
 
-/** What happened in the attack and with the cookies during a tick. */
+/** What happened in the attack, on the climbs and with the ghost during a tick. */
 export interface PlayEvents {
   attackStarted: boolean;
   attackCaught: boolean;
   attackEscaped: boolean;
-  cookiesCollected: number;
-  cookiesSnatched: number;
-  /** New cookie multiplier when the on-target streak just reached a level, else 0. */
-  streakLevel: number;
   climbStarted: boolean;
   /** A timed climb was just topped. */
   climbFinished: ClimbResult | null;
@@ -56,9 +50,6 @@ export interface LapResult {
   record: boolean;
 }
 
-/** Cookies won for a new best time up a climb. */
-export const CLIMB_RECORD_BONUS = 3;
-
 /** Where your ghost is (null when there is none, or its ride was over by now). */
 export interface GhostStatus {
   /** Metres it is ahead of you (negative: behind). */
@@ -74,7 +65,6 @@ export interface RideRecap {
   rideSeconds: number;
   distanceKm: number;
   climbed: number;
-  cookies: number;
   /** Share of the ride spent beside grandma, percent. */
   togetherPct: number;
   attacksCaught: number;
@@ -97,8 +87,6 @@ export interface SessionTick {
   surface: number;
   play: PlayEvents;
   attack: AttackStatus;
-  /** Cookies on the road ahead (and those being picked up). */
-  cookies: readonly Cookie[];
   /** Metres your ghost is ahead of you (negative: behind); null when there is none. */
   ghostGap: number | null;
 }
@@ -124,10 +112,7 @@ export interface HudSnapshot {
   grandmaDist: number;
   /** Metres to the next summit (top of the current climb), or null if not climbing. */
   toSummit: number | null;
-  /** Cookies won on this ride (bonuses included). */
-  cookies: number;
   attack: AttackStatus;
-  streak: StreakStatus;
   /** The timed climb you are on, if any. */
   climb: ClimbStatus | null;
   ghost: GhostStatus | null;
@@ -144,7 +129,6 @@ export class GameSession {
   private readonly rider: RiderBody;
   private readonly cobbles: [number, number][];
   private readonly attack: AttackDirector;
-  private readonly cookieTrail: CookieTrail;
   private state: RaceState = initialRaceState();
   /** The route's climbs, timed against your best. */
   readonly climbs: readonly Climb[];
@@ -177,7 +161,6 @@ export class GameSession {
     const seed = seedFrom(map.id) ^ Date.now();
     this.director = new EventDirector(map.events, seed);
     this.attack = new AttackDirector(seed ^ 0x5bd1e995);
-    this.cookieTrail = new CookieTrail(seed ^ 0x27d4eb2f);
     const mass =
       (riderMassKg && riderMassKg > 35 && riderMassKg < 200 ? riderMassKg : DEFAULT_MASS) +
       BIKE_MASS;
@@ -218,9 +201,6 @@ export class GameSession {
           attackStarted: tick.play.attackStarted || next.play.attackStarted,
           attackCaught: tick.play.attackCaught || next.play.attackCaught,
           attackEscaped: tick.play.attackEscaped || next.play.attackEscaped,
-          cookiesCollected: tick.play.cookiesCollected + next.play.cookiesCollected,
-          cookiesSnatched: tick.play.cookiesSnatched + next.play.cookiesSnatched,
-          streakLevel: Math.max(tick.play.streakLevel, next.play.streakLevel),
           climbStarted: tick.play.climbStarted || next.play.climbStarted,
           climbFinished: next.play.climbFinished ?? tick.play.climbFinished,
           ghostPassed: tick.play.ghostPassed || next.play.ghostPassed,
@@ -259,18 +239,9 @@ export class GameSession {
         attackRockets: attack.rockets,
       },
     );
-    const cookies = input.paused
-      ? { collected: 0, snatched: 0 }
-      : this.cookieTrail.update(this.state.rideSeconds, this.state.totalDistance, zone, hasTarget);
-    const streakLevel = input.paused ? 0 : this.streak.update(dt, zone, hasTarget);
-    // A streak on target makes every cookie picked up worth two, then three.
-    const streakBonus = cookies.collected * (this.streak.multiplier - 1);
+    if (!input.paused) this.streak.update(dt, zone, hasTarget);
     const climb = input.paused ? null : this.timeClimbs();
     const climbFinished = climb && climb !== 'started' ? climb : null;
-    const climbBonus =
-      climbFinished?.record && climbFinished.previousBest !== null ? CLIMB_RECORD_BONUS : 0;
-    const bonus = streakBonus + climbBonus + (attack.caught ? CATCH_BONUS : 0);
-    if (bonus > 0) this.cookieTrail.award(bonus);
     if (attack.started) this.attacks++;
     if (attack.caught) this.attacksCaught++;
     const duel = input.paused ? null : this.followGhost();
@@ -289,9 +260,6 @@ export class GameSession {
         attackStarted: attack.started,
         attackCaught: attack.caught,
         attackEscaped: attack.escaped,
-        cookiesCollected: cookies.collected + bonus,
-        cookiesSnatched: cookies.snatched,
-        streakLevel,
         climbStarted: climb === 'started',
         climbFinished,
         ghostPassed: duel === 'passed',
@@ -299,7 +267,6 @@ export class GameSession {
         lapFinished: this.state.justFinishedLap ? this.timeLap() : null,
       },
       attack: this.attack.status,
-      cookies: this.cookieTrail.cookies,
       ghostGap: this.ghostGap(),
     };
   }
@@ -367,7 +334,6 @@ export class GameSession {
       rideSeconds: s.rideSeconds,
       distanceKm: s.totalDistance / 1000,
       climbed: s.climbed,
-      cookies: this.cookieTrail.collected,
       togetherPct: s.rideSeconds > 0 ? Math.round((s.togetherSeconds / s.rideSeconds) * 100) : 0,
       attacksCaught: this.attacksCaught,
       attacks: this.attacks,
@@ -409,9 +375,7 @@ export class GameSession {
       riderDist: this.track.wrap(s.riderDist),
       grandmaDist: this.track.wrap(s.grandmaDist),
       toSummit: this.distanceToSummit(s.riderDist),
-      cookies: this.cookieTrail.collected,
       attack: this.attack.status,
-      streak: this.streak.status,
       climb: this.climbTimer.status(s.rideSeconds, this.track.wrap(s.riderDist)),
       ghost: this.ghostStatus(),
     };

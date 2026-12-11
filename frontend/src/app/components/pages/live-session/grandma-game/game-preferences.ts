@@ -2,7 +2,6 @@ import { AMBIANCE_PREFERENCES, type AmbiancePreference } from './maps/ambiance';
 import { MapId } from './maps/map-types';
 import { ROUTE_MAPS } from './maps/route-catalog';
 import type { FrameRatePreference, QualityLevel, QualityPreference } from './sketch/sketch-quality';
-import { CAMERA_MODES, type CameraMode } from './sketch/sketch-world';
 
 export const HUD_MODES = ['full', 'minimal'] as const;
 export type HudMode = (typeof HUD_MODES)[number];
@@ -11,7 +10,6 @@ export type HudMode = (typeof HUD_MODES)[number];
 export interface GamePreferences {
   mapId: MapId;
   quality: QualityPreference;
-  camera: CameraMode;
   muted: boolean;
   /** Frame-rate cap (auto: 60, or 30 on battery). */
   frameRate: FrameRatePreference;
@@ -40,7 +38,6 @@ const KEY = 'koval.grandmaGame.prefs';
 const DEFAULTS: GamePreferences = {
   mapId: 'polder',
   quality: 'auto',
-  camera: 'chase',
   muted: false,
   frameRate: 'auto',
   ambiance: 'auto',
@@ -55,7 +52,6 @@ export function loadPreferences(): GamePreferences {
     const prefs = { ...DEFAULTS, ...raw };
     if (!ROUTE_MAPS.some((m) => m.id === prefs.mapId)) prefs.mapId = DEFAULTS.mapId;
     if (!['auto', 'low', 'medium', 'high'].includes(prefs.quality)) prefs.quality = 'auto';
-    if (!CAMERA_MODES.includes(prefs.camera)) prefs.camera = DEFAULTS.camera;
     if (!['auto', 30, 60].includes(prefs.frameRate)) prefs.frameRate = DEFAULTS.frameRate;
     if (!AMBIANCE_PREFERENCES.includes(prefs.ambiance)) prefs.ambiance = DEFAULTS.ambiance;
     if (!HUD_MODES.includes(prefs.hud)) prefs.hud = DEFAULTS.hud;

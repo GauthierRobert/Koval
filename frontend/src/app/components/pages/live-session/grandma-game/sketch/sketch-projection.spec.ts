@@ -8,7 +8,7 @@ import { buildCourse } from './sketch-route';
 const map = findMap('alpine');
 const session = new GameSession(map, 75);
 const course = buildCourse(map, session.track, session.climbs, { start: '' });
-const pose = { back: 6.5, height: 2.3, horizon: 0.4, side: 0 };
+const pose = { back: 6.5, height: 2.3, horizon: 0.4 };
 
 function camera(riderD: number): Camera {
   return { course, riderD, camY: 0, pose, width: 1280, height: 720, drawM: 1500 };

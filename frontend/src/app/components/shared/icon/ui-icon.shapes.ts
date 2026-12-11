@@ -75,7 +75,6 @@ const CAMERA =
 const CANOPY = 'M3 12a9 9 0 0 1 18 0Z';
 const ENVELOPE = 'M12 14.5C9 12.5 5.5 11 5.5 8.5a6.5 6.5 0 0 1 13 0c0 2.5-3.5 4-6.5 6Z';
 const BASKET = rect(10, 18, 4, 3, 0.8);
-const CUP = 'M5 9h11v4.5A4.5 4.5 0 0 1 11.5 18h-2A4.5 4.5 0 0 1 5 13.5z';
 const SCOOP = 'M6.5 11a5.5 5.5 0 0 1 11 0Z';
 const WRENCH =
   'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94Z';
@@ -401,16 +400,6 @@ export const UI_ICON_SHAPES = {
   bluetooth: plain('m7 7 10 10-5 5V2l5 5L7 17'),
   timer: NAV_ICON_SHAPES.stopwatch,
   plug: NAV_ICON_SHAPES.link,
-  espresso: {
-    tint: [CUP],
-    stroke: [
-      CUP,
-      'M16 10.5h1.2a2.4 2.4 0 0 1 0 4.8H15.6',
-      'M4 21h13',
-      'M8.5 3c-.9 1 .9 2 0 3.2',
-      'M12 3c-.9 1 .9 2 0 3.2',
-    ],
-  },
   'ice-cream': {
     tint: [SCOOP],
     stroke: [SCOOP, 'M7.5 11 12 21.5 16.5 11', 'M9 14.5h6', 'M10.3 18h3.4'],

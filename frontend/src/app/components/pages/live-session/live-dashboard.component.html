@@ -38,12 +38,7 @@
     >
       <ng-container gameDock>
         @if (gameShown && started) {
-          <app-ride-control-bar
-            appearance="game"
-            [state]="state"
-            [ftp]="ftp"
-            [showChart]="!isFree(state)"
-          />
+          <app-ride-control-bar appearance="game" [state]="state" [ftp]="ftp" [showChart]="true" />
         }
       </ng-container>
       <ng-container gameActions>

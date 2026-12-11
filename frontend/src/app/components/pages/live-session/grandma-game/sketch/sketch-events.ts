@@ -8,7 +8,7 @@ import type { EventKind } from '../engine/race-events';
 import { ROAD_HALF_M } from './sketch-course';
 import { Ctx, GRAPHITE, INK, hash } from './sketch-ink';
 import type { SpriteKind } from './sketch-sprites';
-import type { CookieReport, EventReport, WorldView } from './sketch-world';
+import type { EventReport, WorldView } from './sketch-world';
 
 /** Something standing or moving on the road, to draw with the riders, far ones first. */
 export interface Actor {
@@ -119,30 +119,6 @@ export function eventActors(view: WorldView): Actor[] {
       default:
         break;
     }
-  }
-  return out;
-}
-
-/** Grandma's biscuits on the road, and the ones just picked up rising out of sight. */
-export function cookieActors(view: WorldView): Actor[] {
-  const out: Actor[] = [];
-  for (const c of view.cookies as readonly CookieReport[]) {
-    const ahead = c.ahead - view.cookieShift;
-    if (c.state === 'ahead') {
-      if (ahead > -2) out.push({ kind: 'espresso', ahead, lateral: c.lateral, size: 1, alpha: 1 });
-      continue;
-    }
-    const t = Math.min(1, c.age / 0.9);
-    // Yours pops up above you; one grandma snatched flies to her basket.
-    const toGrandma = c.state === 'snatched';
-    out.push({
-      kind: 'espresso',
-      ahead: toGrandma ? ahead + (view.grandmaGap - ahead) * t : Math.max(0.5, ahead),
-      lateral: toGrandma ? c.lateral + (-0.95 - c.lateral) * t : c.lateral,
-      size: 1 + t * 0.6,
-      alpha: 1 - t,
-      lift: t * (toGrandma ? 0.9 : 2.2),
-    });
   }
   return out;
 }

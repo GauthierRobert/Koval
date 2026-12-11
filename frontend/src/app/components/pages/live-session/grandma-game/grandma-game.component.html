@@ -50,7 +50,6 @@
           [paused]="paused && started"
           [stage]="workoutStage"
           [minimal]="prefs.hud === 'minimal'"
-          [cookiesToNext]="cookiesToNextOutfit()"
         />
         <!-- Her words are drawn in the picture; this says them to screen readers. -->
         <p class="spoken" aria-live="polite">
@@ -70,7 +69,6 @@
         <div class="dock-main"><ng-content select="[gameDock]" /></div>
         <app-game-menu
           class="menu-dock"
-          [camera]="prefs.camera"
           [muted]="prefs.muted"
           [quality]="prefs.quality"
           [activeQuality]="view.activeQuality"
@@ -79,7 +77,6 @@
           [hud]="prefs.hud"
           [shortcuts]="active && started"
           [showScene]="view.shown"
-          (cycleCamera)="settings.cycleCamera()"
           (toggleSound)="settings.toggleSound()"
           (qualityChange)="settings.setQuality($event)"
           (frameRateChange)="settings.setFrameRate($event)"

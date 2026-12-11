@@ -1,76 +1,63 @@
 <div class="menu" role="toolbar" [attr.aria-label]="'GRANDMA_GAME.MENU_LABEL' | translate">
-  @if (showScene) {
+  <div class="row">
+    @if (showScene) {
+      <button
+        type="button"
+        class="tool"
+        [class.active]="settingsOpen()"
+        (click)="toggleSettings()"
+        [attr.aria-expanded]="settingsOpen()"
+        aria-controls="grandma-game-settings"
+        [title]="'GRANDMA_GAME.BTN_SETTINGS' | translate"
+        [attr.aria-label]="'GRANDMA_GAME.BTN_SETTINGS' | translate"
+      >
+        <svg appIcon="sliders" width="16" height="16" aria-hidden="true"></svg>
+      </button>
+      <button
+        type="button"
+        class="tool"
+        (click)="photo.emit()"
+        [title]="('GRANDMA_GAME.BTN_PHOTO' | translate) + ' (P)'"
+        [attr.aria-label]="'GRANDMA_GAME.BTN_PHOTO' | translate"
+        aria-keyshortcuts="P"
+      >
+        <svg appIcon="camera" width="16" height="16" aria-hidden="true"></svg>
+      </button>
+    }
     <button
       type="button"
       class="tool"
-      (click)="cycleCamera.emit()"
-      [title]="('GRANDMA_GAME.BTN_CAMERA' | translate) + ' (C)'"
-      aria-keyshortcuts="C"
+      (click)="toggleSound.emit()"
+      [attr.aria-pressed]="!muted"
+      [title]="('GRANDMA_GAME.BTN_SOUND' | translate) + ' (M)'"
+      [attr.aria-label]="'GRANDMA_GAME.BTN_SOUND' | translate"
+      aria-keyshortcuts="M"
     >
-      <svg appIcon="video" width="16" height="16" aria-hidden="true"></svg>
-      <span class="tool-label">{{
-        'GRANDMA_GAME.CAMERA_' + camera.toUpperCase() | translate
-      }}</span>
+      <svg
+        [appIcon]="muted ? 'volume-off' : 'volume'"
+        width="16"
+        height="16"
+        aria-hidden="true"
+      ></svg>
     </button>
     <button
       type="button"
-      class="tool icon-only"
-      [class.active]="settingsOpen()"
-      (click)="toggleSettings()"
-      [attr.aria-expanded]="settingsOpen()"
-      aria-controls="grandma-game-settings"
-      [title]="'GRANDMA_GAME.BTN_SETTINGS' | translate"
-      [attr.aria-label]="'GRANDMA_GAME.BTN_SETTINGS' | translate"
+      class="tool"
+      (click)="toggleFullscreen()"
+      [attr.aria-pressed]="fullscreen()"
+      [title]="('GRANDMA_GAME.BTN_FULLSCREEN' | translate) + ' (F)'"
+      [attr.aria-label]="'GRANDMA_GAME.BTN_FULLSCREEN' | translate"
+      aria-keyshortcuts="F"
     >
-      <svg appIcon="sliders" width="16" height="16" aria-hidden="true"></svg>
+      <svg
+        [appIcon]="fullscreen() ? 'minimize' : 'maximize'"
+        width="16"
+        height="16"
+        aria-hidden="true"
+      ></svg>
     </button>
-  }
-  @if (showScene) {
-    <button
-      type="button"
-      class="tool icon-only"
-      (click)="photo.emit()"
-      [title]="('GRANDMA_GAME.BTN_PHOTO' | translate) + ' (P)'"
-      [attr.aria-label]="'GRANDMA_GAME.BTN_PHOTO' | translate"
-      aria-keyshortcuts="P"
-    >
-      <svg appIcon="camera" width="16" height="16" aria-hidden="true"></svg>
-    </button>
-  }
-  <button
-    type="button"
-    class="tool icon-only"
-    (click)="toggleSound.emit()"
-    [attr.aria-pressed]="!muted"
-    [title]="('GRANDMA_GAME.BTN_SOUND' | translate) + ' (M)'"
-    [attr.aria-label]="'GRANDMA_GAME.BTN_SOUND' | translate"
-    aria-keyshortcuts="M"
-  >
-    <svg
-      [appIcon]="muted ? 'volume-off' : 'volume'"
-      width="16"
-      height="16"
-      aria-hidden="true"
-    ></svg>
-  </button>
-  <button
-    type="button"
-    class="tool icon-only"
-    (click)="toggleFullscreen()"
-    [attr.aria-pressed]="fullscreen()"
-    [title]="('GRANDMA_GAME.BTN_FULLSCREEN' | translate) + ' (F)'"
-    [attr.aria-label]="'GRANDMA_GAME.BTN_FULLSCREEN' | translate"
-    aria-keyshortcuts="F"
-  >
-    <svg
-      [appIcon]="fullscreen() ? 'minimize' : 'maximize'"
-      width="16"
-      height="16"
-      aria-hidden="true"
-    ></svg>
-  </button>
-  <span class="divider" aria-hidden="true"></span>
-  <ng-content />
+  </div>
+  <div class="row ride"><ng-content /></div>
 </div>
 
 @if (settingsOpen() && showScene) {

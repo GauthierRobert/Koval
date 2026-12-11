@@ -43,13 +43,13 @@ svg {
 .power {
   fill: none;
   stroke: var(--text-color);
-  stroke-width: 1.75;
+  stroke-width: 2;
   stroke-linejoin: round;
   stroke-linecap: round;
 }
 
 .power-area {
-  fill: color-mix(in srgb, var(--text-color) 10%, transparent);
+  fill: color-mix(in srgb, var(--text-color) 14%, transparent);
 }
 
 .cursor {
@@ -85,8 +85,13 @@ svg {
 }
 
 :host(.compact) .dot {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
+}
+
+:host(.compact) .now {
+  top: 0;
+  padding: 0 var(--space-xs);
 }
 
 .now {

@@ -118,28 +118,6 @@
     <b>{{ togetherTime }}</b>
     <span class="together-share">{{ togetherShare }} %</span>
   </div>
-  <div
-    class="cookies"
-    [title]="
-      cookiesToNext === null
-        ? ('GRANDMA_GAME.COOKIES_ALL' | translate)
-        : ('GRANDMA_GAME.COOKIES_NEXT' | translate: { left: cookiesToNext })
-    "
-  >
-    <svg class="cookie-icon" appIcon="espresso" width="18" height="18" aria-hidden="true"></svg>
-    <b class="cookie-count">{{ hud.cookies }}</b>
-    <small>{{ 'GRANDMA_GAME.LABEL_COOKIES' | translate }}</small>
-    @if (targetPower > 0) {
-      <span
-        class="streak"
-        [class.hot]="hud.streak.multiplier > 1"
-        [title]="'GRANDMA_GAME.STREAK_HINT' | translate"
-      >
-        <span class="streak-ring" [style.--streak]="streakPct + '%'" aria-hidden="true"></span>
-        ×{{ hud.streak.multiplier }}
-      </span>
-    }
-  </div>
   @if (hud.ghost && ghostShown) {
     <div class="ghost" [class.ahead]="hud.ghost.gap < 0">
       <svg appIcon="ghost" width="16" height="16" aria-hidden="true"></svg>

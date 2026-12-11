@@ -41,8 +41,6 @@ export class GameHudComponent {
   @Input() cadence = 0;
   @Input() heartRate = 0;
   @Input() toast: GameToast | null = null;
-  /** Cookies still needed for grandma's next outfit (null: she has them all). */
-  @Input() cookiesToNext: number | null = null;
   @Input() ghostShown = true;
   /** The workout block being ridden, as a stretch of road; null on a free ride. */
   @Input() stage: RideStage | null = null;
@@ -50,11 +48,6 @@ export class GameHudComponent {
   @Input() paused = false;
   /** Only the power panel, the attack and the toasts: the road to yourself. */
   @HostBinding('class.minimal') @Input() minimal = false;
-
-  /** Progress of the on-target streak towards the next cookie multiplier, in percent. */
-  get streakPct(): number {
-    return Math.round(this.hud.streak.progress * 100);
-  }
 
   /** Metres between you and your ghost, whichever is ahead. */
   get ghostGap(): number {

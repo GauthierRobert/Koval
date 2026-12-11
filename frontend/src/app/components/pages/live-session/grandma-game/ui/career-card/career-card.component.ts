@@ -4,12 +4,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import type { UiIconName } from '../../../../../shared/icon/ui-icon.shapes';
 import { IconComponent } from '../../../../../shared/icon/icon.component';
 import { BADGES, Career, experience, Level, levelOf } from '../../engine/career';
-import {
-  CHALLENGE_REWARD,
-  challengeOf,
-  dayKey,
-  liveWeekStreak,
-} from '../../engine/daily-challenge';
+import { challengeOf, dayKey, liveWeekStreak } from '../../engine/daily-challenge';
 import { ROUTE_MAPS } from '../../maps/route-catalog';
 import { badgeKey } from '../../ride-progress';
 
@@ -39,7 +34,6 @@ export class CareerCardComponent {
   level: Level = levelOf(0);
   badges: BadgeView[] = [];
   wonCount = 0;
-  readonly reward = CHALLENGE_REWARD;
   /** Today's challenge: its text key, icon and how far the best ride of the day got. */
   challenge = { key: '', icon: 'flag' as UiIconName, pct: 0, done: false };
   weeks = 0;

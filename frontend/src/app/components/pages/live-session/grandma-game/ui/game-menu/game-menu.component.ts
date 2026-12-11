@@ -13,7 +13,6 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { IconComponent } from '../../../../../shared/icon/icon.component';
 import { HUD_MODES, type HudMode } from '../../game-preferences';
 import { AMBIANCE_PREFERENCES, type AmbiancePreference } from '../../maps/ambiance';
-import type { CameraMode } from '../../sketch/sketch-world';
 import {
   FRAME_RATES,
   type FrameRatePreference,
@@ -22,9 +21,9 @@ import {
 } from '../../sketch/sketch-quality';
 
 /**
- * Game toolbar: camera, settings (graphics, frame rate, ambiance), sound, browser full
+ * Game toolbar: settings (graphics, frame rate, ambiance), sound, browser full
  * screen, then whatever the host projects (the ride actions: data view, end ride).
- * Shortcuts: C camera, M sound, F full screen, H overlay, P photo.
+ * Shortcuts: M sound, F full screen, H overlay, P photo.
  */
 @Component({
   selector: 'app-game-menu',
@@ -35,7 +34,6 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GameMenuComponent {
-  @Input() camera: CameraMode = 'chase';
   @Input() muted = false;
   @Input() quality: QualityPreference = 'auto';
   @Input() activeQuality: QualityLevel | null = null;
@@ -45,7 +43,6 @@ export class GameMenuComponent {
   @Input() showScene = true;
   /** False while the game is hidden or not started: its keys must not act behind the scenes. */
   @Input() shortcuts = true;
-  @Output() cycleCamera = new EventEmitter<void>();
   @Output() toggleSound = new EventEmitter<void>();
   @Output() qualityChange = new EventEmitter<QualityPreference>();
   @Output() frameRateChange = new EventEmitter<FrameRatePreference>();
@@ -116,9 +113,6 @@ export class GameMenuComponent {
     )
       return;
     switch (event.key.toLowerCase()) {
-      case 'c':
-        if (this.showScene) this.cycleCamera.emit();
-        break;
       case 'm':
         this.toggleSound.emit();
         break;

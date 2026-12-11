@@ -50,8 +50,6 @@ const TOAST_S = 4.5;
 const CULT_EVERY = 3;
 /** Cult slots take turns, in proportion to the pool sizes. */
 const CULT_POOLS: readonly QuotePool[] = ['MOVIE', 'REFERENCE', 'MOVIE', 'COMEDY'];
-/** Quiet time between two "that cookie was yours" remarks. */
-const SNATCH_QUIET_S = 30;
 /** Below this cadence (while pedalling) for `LOW_CADENCE_AFTER_S`, she asks for leg speed. */
 const LOW_CADENCE_RPM = 60;
 const LOW_CADENCE_AFTER_S = 25;
@@ -71,7 +69,6 @@ export class GameNarrator {
   private lastMood: GrandmaMood = 'together';
   private rotations = 0;
   private nextToastId = 1;
-  private snatchQuietUntil = 0;
   private lowCadenceSince: number | null = null;
   private cadenceQuietUntil = 0;
 
@@ -142,22 +139,9 @@ export class GameNarrator {
     this.show('wind', 'GRANDMA_GAME.TOAST_ATTACK_ESCAPED', now);
   }
 
-  /** She eats one of your cookies: said at most every half minute, never over a toast. */
-  cookieSnatched(now: number): void {
-    if (now < this.snatchQuietUntil || now < this.overrideUntil) return;
-    this.snatchQuietUntil = now + SNATCH_QUIET_S;
-    this.sayFrom('COOKIE_SNATCHED', now, 5);
-  }
-
   outfitUnlocked(icon: UiIconName, titleKey: string, now: number): void {
     this.sayFrom('OUTFIT', now, 6);
     this.show(icon, titleKey, now);
-  }
-
-  /** The on-target streak reached a level: cookies are now worth `multiplier`. */
-  streakUp(multiplier: number, now: number): void {
-    this.sayFrom('STREAK', now, 5);
-    this.show('espresso', 'GRANDMA_GAME.TOAST_STREAK', now, { multiplier });
   }
 
   climbStarted(now: number, best: string | null): void {

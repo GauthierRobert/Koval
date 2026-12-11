@@ -24,7 +24,6 @@ function state(over: Partial<RideState>): RideState {
     speech: null,
     banner: null,
     events: [],
-    cookies: [],
     surface: 1,
     ...over,
   };
@@ -74,17 +73,10 @@ describe('SketchWorld', () => {
     expect(v.speed).toBe(0);
   });
 
-  it('keeps the gap to grandma moving too, and shifts the cookies with the rider', () => {
-    const w = world(
-      state({
-        at: 0,
-        leadRate: -2,
-        cookies: [{ id: 1, ahead: 30, lateral: 0, state: 'ahead', age: 0 }],
-      }),
-    );
+  it('keeps the gap to grandma moving too', () => {
+    const w = world(state({ at: 0, leadRate: -2 }));
     const v = w.view(200)!;
     expect(v.grandmaGap).toBeCloseTo(1.6, 6);
-    expect(v.cookieShift).toBeCloseTo(2, 6);
   });
 
   it('cuts to a new place instead of gliding there', () => {
@@ -98,41 +90,15 @@ describe('SketchWorld', () => {
     expect(Math.abs(b.camY - a.camY)).toBeLessThan(0.5);
   });
 
-  it('moves the camera to another pose smoothly', () => {
+  it('backs the camera off when grandma drops behind', () => {
     const w = world(state({ at: 0 }));
     const before = w.view(0)!.pose.back;
-    w.setCamera('drone');
-    const soon = w.view(16)!.pose.back;
-    expect(soon).toBeGreaterThan(before);
-    expect(soon).toBeLessThan(before + 1);
-    let pose = soon;
-    for (let t = 32; t < 9000; t += 16) {
-      w.setState(state({ at: t }));
+    let pose = before;
+    for (let t = 16; t < 9000; t += 16) {
+      w.setState(state({ at: t, grandmaLead: -6 }));
       pose = w.view(t)!.pose.back;
     }
-    expect(pose).toBeCloseTo(13, 1);
-  });
-
-  it('shows the riders from the front on the road ridden the other way', () => {
-    const w = world(state({ at: 1000, grandmaLead: 3, ghostGap: -5 }));
-    w.setCamera('front');
-    const v = w.view(1000)!;
-    expect(v.front).toBe(true);
-    expect(v.riderD).toBeCloseTo(course.length - 500, 6);
-    // Who is ahead is nearer the camera, and the road bends the other way.
-    expect(v.grandmaGap).toBeCloseTo(-3, 6);
-    expect(v.ghostGap).toBeCloseTo(5, 6);
-    expect(elevationAt(v.course, v.riderD)).toBeCloseTo(elevationAt(course, 500), 3);
-    expect(curvatureAt(v.course, v.riderD)).toBeCloseTo(-curvatureAt(course, 500), 4);
-    const mirrored = v.course.scenery.find((item) => item.kind === 'arch')!;
-    expect(mirrored.d).toBeCloseTo(course.length - 32, 6);
-  });
-
-  it('stands to the side of the riders on the side camera', () => {
-    const w = world(state({ at: 0 }));
-    w.setCamera('side');
-    expect(w.view(0)!.pose.side).toBeGreaterThan(3);
-    expect(w.view(0)!.front).toBe(false);
+    expect(pose).toBeCloseTo(before + 4, 1);
   });
 
   it('keeps the block banner standing on the road as the riders reach it', () => {

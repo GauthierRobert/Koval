@@ -29,10 +29,7 @@ export const QUOTE_POOL_SIZES = {
   ATTACK: 24,
   ATTACK_CAUGHT: 24,
   ATTACK_ESCAPED: 24,
-  COOKIE_SNATCHED: 24,
   OUTFIT: 24,
-  /** The on-target streak just made cookies worth more. */
-  STREAK: 12,
   /** A new best time up a climb. */
   CLIMB_RECORD: 12,
   /** You just passed the ghost of your best ride. */

@@ -5,7 +5,6 @@ import { ActiveSessionState } from '../../../../services/workout-execution.servi
 import { isFreeRide } from '../../../../services/free-ride';
 import { IconComponent } from '../../../shared/icon/icon.component';
 import { localCareerStore } from '../grandma-game/engine/career';
-import { loadCookieTotal } from '../grandma-game/engine/cookie-jar';
 import { MapId } from '../grandma-game/maps/map-types';
 import { ROUTE_MAPS } from '../grandma-game/maps/route-catalog';
 import { CareerCardComponent } from '../grandma-game/ui/career-card/career-card.component';
@@ -53,7 +52,7 @@ export class RideSetupComponent {
 
   readonly routes: RouteSummary[] = ROUTE_MAPS.map(summarize);
   /** The rider's career with grandma, as it stands when the start screen opens. */
-  readonly career = localCareerStore(loadCookieTotal()).load();
+  readonly career = localCareerStore().load();
 
   get free(): boolean {
     return isFreeRide(this.state.training);

@@ -63,11 +63,8 @@ export function placeOnRoad(
   // Sideways, relative to the road under the player, looking along the road at the camera.
   const side =
     lateralAt(course, d) - lateralAt(course, riderD) - headingAt(course, camD) * (d - riderD);
-  // A camera standing to the side is turned toward the riders: they stay in the middle and
-  // the road runs across the picture. Less so on a tall screen, where it would run off it.
-  const aside = cam.pose.side * Math.min(1, W / H) * (1 - z / cam.pose.back);
   const y = H * cam.pose.horizon + (cam.camY - elevationAt(course, d) * RELIEF) * s;
-  return { x: W / 2 + (side - aside) * s, y, z, s };
+  return { x: W / 2 + side * s, y, z, s };
 }
 
 /** Road slices from the camera to the horizon, with the hidden-by-a-crest bound. */

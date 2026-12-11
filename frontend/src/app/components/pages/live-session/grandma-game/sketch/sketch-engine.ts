@@ -21,7 +21,7 @@ import {
 } from './sketch-quality';
 import { SketchRenderer } from './sketch-renderer';
 import { BOIL_VARIANTS } from './sketch-sprites';
-import { CameraMode, RideState, SketchWorld } from './sketch-world';
+import { RideState, SketchWorld } from './sketch-world';
 
 /** A font file to load where the page's fonts do not reach (a worker). */
 export interface FontSource {
@@ -32,7 +32,6 @@ export interface FontSource {
 }
 
 export interface SketchSettings {
-  camera: CameraMode;
   ambiance: Ambiance;
   /** Frames per second at most. */
   maxFps: number;
@@ -165,7 +164,6 @@ export class SketchEngine {
   private apply(settings: SketchSettings): void {
     const before = this.settings;
     this.settings = settings;
-    this.world.setCamera(settings.camera);
     if (settings.ambiance !== before?.ambiance) this.renderer?.setLight(LIGHTS[settings.ambiance]);
     if (settings.quality !== before?.quality) {
       // A tier picked by hand starts at its full size again.

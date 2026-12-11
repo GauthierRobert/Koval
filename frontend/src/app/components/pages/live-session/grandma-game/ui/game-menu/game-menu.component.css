@@ -1,68 +1,67 @@
-/* One glass pill: camera, quality, sound, full screen | ride actions projected by the host. */
-.menu {
+/*
+ * The ride's toolbar, a card like the control bar beside it: the game's own tools on top
+ * (settings, photo, sound, full screen), the ride actions projected by the host below.
+ */
+:host {
+  position: relative;
   display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px;
-  border-radius: var(--radius-pill, 999px);
+}
+
+.menu {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-xl);
   border: 1px solid var(--hud-edge, var(--glass-border));
-  background: var(--hud-surface, var(--overlay-backdrop));
-  backdrop-filter: var(--hud-blur, blur(12px));
+  background: var(--hud-surface, var(--glass-bg));
+  backdrop-filter: var(--hud-blur, blur(14px));
   box-shadow: var(--shadow-md);
   pointer-events: auto;
 }
 
-.tool {
-  display: inline-flex;
+.row {
+  display: flex;
   align-items: center;
-  gap: 6px;
-  min-height: 32px;
-  min-width: 32px;
-  padding: 0 var(--space-sm);
-  border: none;
-  border-radius: var(--radius-pill, 999px);
-  background: transparent;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.tool {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid var(--hud-edge, var(--glass-border));
+  border-radius: var(--radius-circle);
+  background: var(--overlay-5);
   color: var(--text-color);
-  font: inherit;
-  font-size: var(--text-xs);
-  font-weight: 700;
-  white-space: nowrap;
   cursor: pointer;
   transition:
     background 0.15s,
-    color 0.15s;
-}
-
-.tool.icon-only {
-  justify-content: center;
-  padding: 0;
+    color 0.15s,
+    transform 0.15s;
 }
 
 .tool:hover {
-  background: var(--overlay-10, var(--surface-hover));
+  background: var(--overlay-10);
+}
+
+.tool:active {
+  transform: scale(0.96);
 }
 
 .tool.active {
-  background: var(--overlay-10, var(--surface-hover));
   color: var(--accent-color);
 }
 
 .tool:focus-visible,
 .setting select:focus-visible {
   outline: 2px solid var(--accent-color);
-  outline-offset: 1px;
-}
-
-.divider {
-  width: 1px;
-  height: 18px;
-  margin: 0 2px;
-  background: var(--hud-edge, var(--glass-border));
-}
-
-:host {
-  position: relative;
-  display: block;
+  outline-offset: 2px;
 }
 
 /* Settings: a small card that opens above the toolbar. */
@@ -142,14 +141,13 @@
   }
 }
 
-@container game (max-width: 820px) {
-  .tool-label {
-    display: none;
-  }
-
-  .tool {
-    padding: 0;
-    justify-content: center;
+/* Stacked under the control bar: one line. */
+@container game (max-width: 640px) {
+  .menu {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-xs) var(--space-sm);
   }
 }
 

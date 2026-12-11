@@ -1,4 +1,3 @@
-import { signal } from '@angular/core';
 import {
   Badge,
   BadgeId,
@@ -11,16 +10,8 @@ import {
   levelOf,
   localCareerStore,
 } from './engine/career';
-import { Challenge, CHALLENGE_REWARD, challengeOf, dayKey } from './engine/daily-challenge';
-import {
-  loadCookieTotal,
-  newlyUnlocked,
-  nextOutfit,
-  Outfit,
-  OutfitId,
-  saveCookieTotal,
-  unlockedOutfits,
-} from './engine/cookie-jar';
+import { Challenge, challengeOf, dayKey } from './engine/daily-challenge';
+import { newlyUnlocked, Outfit, OutfitId, unlockedOutfits } from './engine/outfits';
 import type { RideRecap } from './engine/game-session';
 import { ROUTE_MAPS } from './maps/route-catalog';
 
@@ -34,27 +25,19 @@ export interface RideOutcome extends RideRecap {
 }
 
 /**
- * What outlives a ride: the cookie jar (and grandma's outfits it pays for) and the career
- * (totals, level, badges). Keeps the game component free of the bookkeeping.
+ * What outlives a ride: the career (totals, level, badges) and the outfits its kilometres
+ * earn grandma. Keeps the game component free of the bookkeeping.
  */
 export class RideProgress {
-  /** Lifetime cookies (all rides). */
-  readonly jarTotal = signal(loadCookieTotal());
-  outfits: OutfitId[] = unlockedOutfits(this.jarTotal());
+  outfits: OutfitId[];
   private readonly career: Career;
   private tracker?: CareerTracker;
   private badges: BadgeId[] = [];
   private startLevel = 1;
 
-  constructor(private readonly store: CareerStore = localCareerStore(loadCookieTotal())) {
+  constructor(private readonly store: CareerStore = localCareerStore()) {
     this.career = store.load();
-  }
-
-  /** Cookies still needed for grandma's next outfit (null when she has them all). */
-  get cookiesToNextOutfit(): number | null {
-    const total = this.jarTotal();
-    const next = nextOutfit(total);
-    return next ? next.cookies - total : null;
+    this.outfits = unlockedOutfits(this.career.km);
   }
 
   /** `ambiance`: the light this ride is ridden under. */
@@ -75,29 +58,23 @@ export class RideProgress {
     return state?.day === day && state.done ? null : challengeOf(day);
   }
 
-  /** Adds cookies to the jar; returns the outfits they unlocked for grandma. */
-  bank(count: number): Outfit[] {
-    const before = this.jarTotal();
-    const total = before + count;
-    this.jarTotal.set(total);
-    saveCookieTotal(total);
-    const unlocked = newlyUnlocked(before, total);
-    if (unlocked.length) this.outfits = unlockedOutfits(total);
-    return unlocked;
-  }
-
   /**
-   * Feeds the career with the ride so far; `won` lists the badges it just earned, and
-   * `challengeWon` is true when it just reached the challenge of the day (cookies banked).
+   * Feeds the career with the ride so far; `won` lists the badges it just earned,
+   * `challengeWon` is true when it just reached the challenge of the day and `unlocked`
+   * lists the outfits its kilometres just earned grandma.
    */
-  record(recap: RideRecap): { outcome: RideOutcome; won: Badge[]; challengeWon: boolean } {
+  record(recap: RideRecap): {
+    outcome: RideOutcome;
+    won: Badge[];
+    challengeWon: boolean;
+    unlocked: Outfit[];
+  } {
+    const kmBefore = this.career.km;
     const ids = this.tracker?.update(recap) ?? [];
     this.badges.push(...ids);
     const challengeWon = this.tracker?.takeChallengeWin() ?? false;
-    if (challengeWon) {
-      this.career.cookies += CHALLENGE_REWARD;
-      this.bank(CHALLENGE_REWARD);
-    }
+    const unlocked = newlyUnlocked(kmBefore, this.career.km);
+    if (unlocked.length) this.outfits = unlockedOutfits(this.career.km);
     this.store.save(this.career);
     const level = levelOf(experience(this.career));
     return {
@@ -109,6 +86,7 @@ export class RideProgress {
       },
       won: BADGES.filter((b) => ids.includes(b.id)),
       challengeWon,
+      unlocked,
     };
   }
 }

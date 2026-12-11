@@ -21,7 +21,6 @@ import cat from './art/cat.svg';
 import chalet from './art/chalet.svg';
 import church from './art/church.svg';
 import cloud from './art/cloud.svg';
-import espresso from './art/espresso.svg';
 import cottage from './art/cottage.svg';
 import cow from './art/cow.svg';
 import cypress from './art/cypress.svg';
@@ -67,7 +66,6 @@ export const ART_FILES = {
   chalet,
   church,
   cloud,
-  espresso,
   cottage,
   cow,
   cypress,

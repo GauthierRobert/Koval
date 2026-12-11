@@ -12,7 +12,7 @@
 import { Atlas, atlasSide } from './sketch-atlas';
 import { PANORAMA_W, bakePanorama, bakeSky } from './sketch-backdrop';
 import { POLE_EVERY_M, Placed, ROAD_HALF_M, Terrain, firstAfter } from './sketch-course';
-import { Actor, cookieActors, drawGrandmaMarks, drawWeather, eventActors } from './sketch-events';
+import { Actor, drawGrandmaMarks, drawWeather, eventActors } from './sketch-events';
 import { Screen, drawGround, farGround, roadVisibility } from './sketch-fields';
 import {
   drawArch,
@@ -171,8 +171,7 @@ export class SketchRenderer {
     const { ctx, width: W, height: H, light } = this;
     const { time, boil } = f;
     // A full turn of the road scrolls the whole panorama once: a loop closes on itself.
-    // Looking back, the other half of the horizon.
-    const turn = -(f.heading / (Math.PI * 2) + (f.front ? 0.5 : 0)) * PANORAMA_W;
+    const turn = -(f.heading / (Math.PI * 2)) * PANORAMA_W;
     const drift = ((turn % PANORAMA_W) + PANORAMA_W) % PANORAMA_W;
     const lift = horizon - H * 0.4;
     if (light.sun) {
@@ -337,10 +336,7 @@ export class SketchRenderer {
     // Stopped, the riders boil with the rest of the picture; riding, their pedalling does it.
     const boil = f.paused ? f.boil : null;
     const place = (ahead: number) => placeOnRoad(cam, f.riderD + ahead);
-    // Facing the camera, the riders swap sides of the picture.
-    const mirror = f.front ? -1 : 1;
-    const rider = (ahead: number, side: number, look: 'me' | 'grandma' | 'ghost') => () => {
-      const lateral = side * mirror;
+    const rider = (ahead: number, lateral: number, look: 'me' | 'grandma' | 'ghost') => () => {
       const p = place(ahead);
       const grandma = look === 'grandma';
       this.riders.draw(ctx, p.x + lateral * p.s, p.y, p.s, {
@@ -352,7 +348,6 @@ export class SketchRenderer {
         boil,
         outfits: f.outfits,
         ghost: look === 'ghost',
-        front: f.front,
       });
       if (grandma) drawGrandmaMarks(ctx, f, p.x + lateral * p.s, p.y, p.s);
     };
@@ -372,8 +367,7 @@ export class SketchRenderer {
     const ghost = f.ghostGap;
     if (ghost !== null && Math.abs(ghost) < GHOST_SHOWN_M)
       queue.push({ ahead: ghost, draw: rider(ghost, GHOST_LATERAL_M, 'ghost') });
-    // What shares the road is ahead of the riders: behind the camera in the front view.
-    for (const a of f.front ? [] : [...eventActors(f), ...cookieActors(f)])
+    for (const a of eventActors(f))
       if (a.alpha > 0.02) queue.push({ ahead: a.ahead, draw: sprite(a) });
     const banner = f.banner;
     const arch = (p: { x: number; y: number; s: number }, label: string) =>
@@ -385,7 +379,7 @@ export class SketchRenderer {
     for (const item of queue) if (item.ahead > nearest) item.draw();
     if (f.speech && f.grandmaGap > nearest) {
       const gm = place(f.grandmaGap);
-      const hx = gm.x - RIDER_LATERAL_M * mirror * gm.s;
+      const hx = gm.x - RIDER_LATERAL_M * gm.s;
       drawBubble(ctx, hx, gm.y - 1.85 * gm.s, f.speech, Math.min(380, W * 0.7), W, f.boil);
     }
   }

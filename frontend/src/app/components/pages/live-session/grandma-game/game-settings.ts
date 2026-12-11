@@ -9,7 +9,6 @@ import {
   QualityPreference,
 } from './sketch/sketch-quality';
 import type { SketchScene } from './sketch/sketch-scene';
-import { CAMERA_MODES } from './sketch/sketch-world';
 
 /** Frames a second while the workout is paused: the world stands still, spare the battery. */
 const PAUSED_FPS = 10;
@@ -46,13 +45,6 @@ export class GameSettings {
     this.prefs.mapId = id;
     this.prefs.rodeBefore = true;
     this.prefs.rides++;
-    this.save();
-  }
-
-  cycleCamera(): void {
-    const at = CAMERA_MODES.indexOf(this.prefs.camera);
-    this.prefs.camera = CAMERA_MODES[(at + 1) % CAMERA_MODES.length];
-    this.view.update({ camera: this.prefs.camera });
     this.save();
   }
 

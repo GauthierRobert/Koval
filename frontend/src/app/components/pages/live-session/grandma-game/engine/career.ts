@@ -16,8 +16,6 @@ export type BadgeId =
   | 'grandTour'
   | 'climber'
   | 'everest'
-  | 'sweetTooth'
-  | 'cookieFactory'
   | 'catcher'
   | 'onARoll'
   | 'metronome'
@@ -39,7 +37,6 @@ export interface Career {
   seconds: number;
   km: number;
   climbed: number;
-  cookies: number;
   attacksCaught: number;
   climbRecords: number;
   ghostsBeaten: number;
@@ -83,8 +80,6 @@ export const BADGES: readonly Badge[] = [
   { id: 'grandTour', icon: 'trophy', progress: (c) => towards(c.km, 1000) },
   { id: 'climber', icon: 'mountain', progress: (c) => towards(c.climbed, 2000) },
   { id: 'everest', icon: 'mountain', progress: (c) => towards(c.climbed, 8848) },
-  { id: 'sweetTooth', icon: 'espresso', progress: (c) => towards(c.cookies, 100) },
-  { id: 'cookieFactory', icon: 'espresso', progress: (c) => towards(c.cookies, 1000) },
   { id: 'catcher', icon: 'rocket', progress: (c) => towards(c.attacksCaught, 10) },
   { id: 'onARoll', icon: 'sparkles', progress: (c) => towards(c.bestStreak, 150) },
   { id: 'metronome', icon: 'metronome', progress: (c) => towards(c.bestStreak, 600) },
@@ -105,13 +100,12 @@ export const BADGES: readonly Badge[] = [
   { id: 'longHaul', icon: 'timer', progress: (c) => towards(c.longestRide, 3600) },
 ];
 
-export function emptyCareer(cookies = 0): Career {
+export function emptyCareer(): Career {
   return {
     rides: 0,
     seconds: 0,
     km: 0,
     climbed: 0,
-    cookies,
     attacksCaught: 0,
     climbRecords: 0,
     ghostsBeaten: 0,
@@ -126,13 +120,12 @@ export function emptyCareer(cookies = 0): Career {
   };
 }
 
-/** Experience: every kilometre, metre climbed, minute and cookie counts, badges most. */
+/** Experience: every kilometre, metre climbed and minute counts, badges most. */
 export function experience(career: Career): number {
   return Math.floor(
     career.km * 10 +
       career.climbed * 0.1 +
       career.seconds / 60 +
-      career.cookies +
       Object.keys(career.badges).length * 50,
   );
 }
@@ -187,7 +180,6 @@ export class CareerTracker {
     route.km += km;
     route.laps += delta((r) => r.laps);
     c.climbed += delta((r) => r.climbed);
-    c.cookies += delta((r) => r.cookies);
     c.attacksCaught += delta((r) => r.attacksCaught);
     c.climbRecords += delta((r) => r.climbRecords);
     if (recap.ghostBeaten && !last?.ghostBeaten) c.ghostsBeaten++;
@@ -256,7 +248,6 @@ const COUNTERS = [
   'seconds',
   'km',
   'climbed',
-  'cookies',
   'attacksCaught',
   'climbRecords',
   'ghostsBeaten',
@@ -268,14 +259,12 @@ const COUNTERS = [
 ] as const;
 
 /** Reads a stored career, dropping anything malformed. */
-export function sanitizeCareer(raw: unknown, cookies = 0): Career {
-  const career = emptyCareer(cookies);
+export function sanitizeCareer(raw: unknown): Career {
+  const career = emptyCareer();
   if (!raw || typeof raw !== 'object') return career;
   const saved = raw as Partial<Career>;
   const count = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0);
   for (const key of COUNTERS) career[key] = count(saved[key]);
-  // The jar may hold cookies from before careers existed.
-  career.cookies = Math.max(career.cookies, cookies);
   if (saved.routes && typeof saved.routes === 'object')
     for (const [id, r] of Object.entries(saved.routes))
       if (r && typeof r === 'object')
@@ -293,14 +282,13 @@ export function sanitizeCareer(raw: unknown, cookies = 0): Career {
   return career;
 }
 
-/** `cookies`: the jar's lifetime total, for careers started before they were recorded. */
-export function localCareerStore(cookies = 0): CareerStore {
+export function localCareerStore(): CareerStore {
   return {
     load: () => {
       try {
-        return sanitizeCareer(JSON.parse(localStorage.getItem(KEY) ?? 'null'), cookies);
+        return sanitizeCareer(JSON.parse(localStorage.getItem(KEY) ?? 'null'));
       } catch {
-        return emptyCareer(cookies);
+        return emptyCareer();
       }
     },
     save: (career) => {

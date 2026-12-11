@@ -12,7 +12,6 @@ import {
   niceMax,
   OPEN_BLOCK_PREVIEW_S,
   RideChartInput,
-  smoothPower,
   VIEW_H,
   VIEW_W,
   workoutSpan,
@@ -110,11 +109,7 @@ describe('blockPolygon', () => {
   });
 });
 
-describe('power smoothing and downsampling', () => {
-  it('averages over the last 3 seconds', () => {
-    expect(smoothPower([300, 0, 0, 90])).toEqual([300, 150, 100, 30]);
-  });
-
+describe('power downsampling', () => {
   it('caps a 3-hour ride at 600 points and keeps the mean', () => {
     const values = Array.from({ length: 3 * 3600 }, (_, i) => (i % 2 ? 100 : 300));
     const points = downsample(values);

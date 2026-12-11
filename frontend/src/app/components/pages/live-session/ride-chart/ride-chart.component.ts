@@ -6,9 +6,9 @@ import { buildRideChart, VIEW_H, VIEW_W } from './ride-chart.geometry';
 let nextId = 0;
 
 /**
- * Live ride chart: the workout profile (zone-coloured blocks, ramps sloped) with the 3 s power
- * line drawn over the ridden part and a cursor at the current second. Without targets it shows a
- * rolling 20 min power window. The SVG stretches to its host; labels are HTML so text stays crisp.
+ * Live ride chart: the instant power ridden so far, drawn over the workout profile when there is
+ * one (zone-coloured blocks, ramps sloped), with a cursor at the current second and the watts of
+ * the moment. Without targets it shows a rolling 20 min power window. The SVG stretches to its host; labels are HTML so text stays crisp.
  *
  * `history` is mutated in place by the recorder: the chart recomputes when `elapsed` changes.
  */

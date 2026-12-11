@@ -2,7 +2,6 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
-  computed,
   ElementRef,
   EventEmitter,
   HostBinding,
@@ -124,17 +123,12 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
   readonly markers = new RideMarkers();
   readonly narrator = new GameNarrator(Math.random, localQuoteMemory());
   readonly progress = new RideProgress();
-  readonly cookiesToNextOutfit = computed(() => this.progress.cookiesToNextOutfit);
   readonly tip = signal(1);
   readonly flash = signal(false);
 
   private session?: GameSession;
   private readonly records = localRecordStore();
-  private readonly narration = new RideNarration(this.narrator, this.audio, (count) => {
-    const unlocked = this.progress.bank(count);
-    if (unlocked.length) this.view.setOutfits(this.progress.outfits);
-    return unlocked;
-  });
+  private readonly narration = new RideNarration(this.narrator, this.audio);
   private recaps = 0;
   private readonly recapDue = every(RECAP_INTERVAL_S);
   private readonly hudDue = every(HUD_INTERVAL_S);
@@ -232,7 +226,6 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
       this.view.start(stage, course, {
         quality: prefs.quality,
         autoCeiling: prefs.autoLevel,
-        camera: prefs.camera,
         ambiance: this.settings.ambiance,
         maxFps: this.settings.maxFps(false),
         outfits: this.progress.outfits,
@@ -289,8 +282,9 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
 
   /** Adds the ride so far to the career, announces new badges and tells the host. */
   private record(session: GameSession): void {
-    const { outcome, won, challengeWon } = this.progress.record(session.recap());
-    this.narration.announce(won, challengeWon, session.race.rideSeconds);
+    const { outcome, won, challengeWon, unlocked } = this.progress.record(session.recap());
+    if (unlocked.length) this.view.setOutfits(this.progress.outfits);
+    this.narration.announce(won, challengeWon, unlocked, session.race.rideSeconds);
     this.recapChange.emit(outcome);
   }
 

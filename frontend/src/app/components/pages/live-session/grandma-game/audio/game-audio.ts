@@ -16,12 +16,6 @@ export class GameAudio {
     [523, 659, 784, 1047].forEach((f, i) => this.tone(f, i * 0.12, 0.25, 'square', 0.08));
   }
 
-  /** Crunchy little pling for a cookie. */
-  cookie(): void {
-    this.tone(1318, 0, 0.08, 'sine', 0.09);
-    this.tone(1976, 0.06, 0.12, 'sine', 0.07);
-  }
-
   /** Attack: rising whoosh and a cheeky horn. */
   attack(): void {
     this.slide(300, 900, 0, 0.5, 'sawtooth', 0.06);

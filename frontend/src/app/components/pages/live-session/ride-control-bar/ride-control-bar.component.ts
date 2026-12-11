@@ -41,7 +41,7 @@ export class RideControlBarComponent {
   @Input() ftp: number | null = null;
   /** 'game': translucent HUD over the 3D world; 'page': glass card on the data page. */
   @Input() appearance: 'game' | 'page' = 'page';
-  /** Workout profile + power chart inside the bar (the data page has its own, larger). */
+  /** Power chart inside the bar, over the workout when there is one (the data page has its own). */
   @Input() showChart = false;
 
   readonly minIntensity = MIN_INTENSITY;

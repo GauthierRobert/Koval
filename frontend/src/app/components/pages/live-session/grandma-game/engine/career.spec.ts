@@ -19,7 +19,6 @@ function recap(over: Partial<RideRecap> = {}): RideRecap {
     rideSeconds: 0,
     distanceKm: 0,
     climbed: 0,
-    cookies: 0,
     togetherPct: 0,
     attacksCaught: 0,
     attacks: 0,
@@ -35,11 +34,10 @@ function recap(over: Partial<RideRecap> = {}): RideRecap {
 describe('career', () => {
   it('adds only what changed since the last recap of the ride', () => {
     const tracker = new CareerTracker(emptyCareer(), 'day', ROUTES);
-    tracker.update(recap({ rideSeconds: 60, distanceKm: 0.5, cookies: 2 }));
-    tracker.update(recap({ rideSeconds: 120, distanceKm: 1.1, cookies: 5 }));
+    tracker.update(recap({ rideSeconds: 60, distanceKm: 0.5 }));
+    tracker.update(recap({ rideSeconds: 120, distanceKm: 1.1 }));
     expect(tracker.career.seconds).toBe(120);
     expect(tracker.career.km).toBeCloseTo(1.1);
-    expect(tracker.career.cookies).toBe(5);
     expect(tracker.career.routes['polder'].km).toBeCloseTo(1.1);
   });
 
@@ -101,22 +99,18 @@ describe('career', () => {
     expect(experience(career)).toBe(150);
   });
 
-  it('drops malformed stored careers and keeps the cookie jar', () => {
-    expect(sanitizeCareer('nope', 30).cookies).toBe(30);
-    const career = sanitizeCareer(
-      {
-        rides: 3,
-        km: 'far',
-        cookies: 10,
-        routes: { polder: { rides: 2, laps: -1, km: 12 }, bad: null },
-        ambiances: ['day', 'day', 4],
-        badges: { firstRide: 99, unknown: 1 },
-      },
-      30,
-    );
+  it('drops malformed stored careers', () => {
+    expect(sanitizeCareer('nope').rides).toBe(0);
+    const career = sanitizeCareer({
+      rides: 3,
+      km: 'far',
+      cookies: 10,
+      routes: { polder: { rides: 2, laps: -1, km: 12 }, bad: null },
+      ambiances: ['day', 'day', 4],
+      badges: { firstRide: 99, unknown: 1, sweetTooth: 5 },
+    });
     expect(career.rides).toBe(3);
     expect(career.km).toBe(0);
-    expect(career.cookies).toBe(30);
     expect(career.routes).toEqual({ polder: { rides: 2, laps: 0, km: 12 } });
     expect(career.ambiances).toEqual(['day']);
     expect(career.badges).toEqual({ firstRide: 99 });
@@ -139,7 +133,6 @@ describe('daily challenge and weekly streak', () => {
     const reached: RideRecap = {
       ...base,
       distanceKm: 40,
-      cookies: 60,
       bestStreak: 900,
       climbed: 900,
       attacksCaught: 5,

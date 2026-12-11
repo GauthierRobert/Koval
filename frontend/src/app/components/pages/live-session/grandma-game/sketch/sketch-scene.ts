@@ -4,14 +4,14 @@
  * own thread when the browser allows. It also keeps the bookkeeping the component should
  * not carry: the loading state until the first frame, the quality tier in use, resizing.
  */
-import type { OutfitId } from '../engine/cookie-jar';
+import type { OutfitId } from '../engine/outfits';
 import type { Ambiance } from '../maps/ambiance';
 import { Course } from './sketch-course';
 import { FrameClock, SketchReply, SketchSettings } from './sketch-engine';
 import { SketchHost, startSketch } from './sketch-host';
 import { QualityLevel, QualityPreference, detectQuality, lowestOf } from './sketch-quality';
 import { OUTFIT } from './sketch-riders';
-import { CameraMode, RideState } from './sketch-world';
+import { RideState } from './sketch-world';
 
 /** The first frame should be there long before this: after it the ride starts anyway. */
 const FIRST_FRAME_MS = 4000;
@@ -22,7 +22,6 @@ export interface SceneOptions {
   quality: QualityPreference;
   /** Tier the automatic quality settled on in an earlier ride. */
   autoCeiling?: QualityLevel;
-  camera: CameraMode;
   ambiance: Ambiance;
   maxFps: number;
   outfits: readonly OutfitId[];
@@ -59,7 +58,6 @@ export class SketchScene {
     const quality =
       options.quality === 'auto' ? lowestOf(detectQuality(), options.autoCeiling) : options.quality;
     this.settings = {
-      camera: options.camera,
       ambiance: options.ambiance,
       maxFps: options.maxFps,
       quality,
