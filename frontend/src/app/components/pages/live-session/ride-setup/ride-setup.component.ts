@@ -4,8 +4,11 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { ActiveSessionState } from '../../../../services/workout-execution.service';
 import { isFreeRide } from '../../../../services/free-ride';
 import { IconComponent } from '../../../shared/icon/icon.component';
+import { localCareerStore } from '../grandma-game/engine/career';
+import { loadCookieTotal } from '../grandma-game/engine/cookie-jar';
 import { MapId } from '../grandma-game/maps/map-types';
 import { ROUTE_MAPS } from '../grandma-game/maps/route-catalog';
+import { CareerCardComponent } from '../grandma-game/ui/career-card/career-card.component';
 import { RouteSummary, summarize } from '../grandma-game/ui/map-geometry';
 import { RoutePickerComponent } from '../grandma-game/ui/route-picker/route-picker.component';
 import { RideChartComponent } from '../ride-chart/ride-chart.component';
@@ -20,7 +23,14 @@ export type RideView = 'game' | 'data';
 @Component({
   selector: 'app-ride-setup',
   standalone: true,
-  imports: [RouterLink, TranslatePipe, IconComponent, RideChartComponent, RoutePickerComponent],
+  imports: [
+    RouterLink,
+    TranslatePipe,
+    IconComponent,
+    RideChartComponent,
+    RoutePickerComponent,
+    CareerCardComponent,
+  ],
   templateUrl: './ride-setup.component.html',
   styleUrl: './ride-setup.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -42,6 +52,8 @@ export class RideSetupComponent {
   @Output() openDevices = new EventEmitter<void>();
 
   readonly routes: RouteSummary[] = ROUTE_MAPS.map(summarize);
+  /** The rider's career with grandma, as it stands when the start screen opens. */
+  readonly career = localCareerStore(loadCookieTotal()).load();
 
   get free(): boolean {
     return isFreeRide(this.state.training);

@@ -1,10 +1,7 @@
-<div class="game-viewport" [class.lite-ui]="view.activeQuality === 'low'">
+<div class="game-viewport" [class.lite-ui]="view.activeQuality !== 'high'">
   @switch (phase()) {
     @case ('loading') {
-      <div class="loading" role="status">
-        <svg class="loading-mark" appIcon="bike" width="40" height="40" aria-hidden="true"></svg>
-        <p>{{ 'GRANDMA_GAME.LOADING' | translate: { route: (map.nameKey | translate) } }}</p>
-      </div>
+      <app-loading-screen [map]="map" [tip]="tip()" />
     }
     @case ('racing') {
       @let snapshot = hud();
@@ -13,19 +10,15 @@
       <div #stage class="stage" [class.hidden]="!view.show3d"></div>
 
       @if (view.loading !== null) {
-        <div class="loading loading-over" role="status">
-          <svg class="loading-mark" appIcon="bike" width="40" height="40" aria-hidden="true"></svg>
-          <p>{{ 'GRANDMA_GAME.LOADING' | translate: { route: (map.nameKey | translate) } }}</p>
-          <div
-            class="loading-bar"
-            role="progressbar"
-            aria-valuemin="0"
-            aria-valuemax="100"
-            [attr.aria-valuenow]="view.loading * 100 | number: '1.0-0'"
-          >
-            <span [style.transform]="'scaleX(' + view.loading + ')'"></span>
-          </div>
-        </div>
+        <app-loading-screen
+          class="loading-over"
+          [map]="map"
+          [tip]="tip()"
+          [progress]="view.loading"
+        />
+      }
+      @if (flash()) {
+        <div class="photo-flash" aria-hidden="true"></div>
       }
 
       @if (!view.show3d && mini && snapshot) {
@@ -48,6 +41,8 @@
           [cadence]="cadence"
           [heartRate]="heartRate"
           [toast]="narrator.toast"
+          [ghostShown]="view.show3d"
+          [minimal]="prefs.hud === 'minimal'"
           [cookiesToNext]="cookiesToNextOutfit()"
         />
 
@@ -57,13 +52,18 @@
           </div>
         }
 
-        <div class="side-stack">
+        <div
+          class="side-stack"
+          [class.hidden]="prefs.hud === 'minimal'"
+          [class.below-ghost]="snapshot.ghost && view.show3d"
+        >
           @if (view.show3d && mini) {
             <div class="hud-card minimap-card">
               <app-mini-map
                 [geometry]="mini"
                 [rider]="riderPoint()"
                 [grandma]="grandmaPoint()"
+                [ghost]="ghostPoint()"
                 [heading]="heading()"
               />
             </div>
@@ -78,6 +78,9 @@
               [altitude]="snapshot.altitude"
               [grandmaAltitude]="snapshot.grandmaAltitude"
               [toSummit]="snapshot.toSummit"
+              [climb]="snapshot.climb"
+              [ghostDist]="snapshot.ghost?.lapDistance ?? null"
+              [ghostAltitude]="snapshot.ghost?.altitude ?? 0"
             />
           }
         </div>
@@ -100,12 +103,20 @@
           [muted]="prefs.muted"
           [quality]="prefs.quality"
           [activeQuality]="view.activeQuality"
+          [frameRate]="prefs.frameRate"
+          [ambiance]="prefs.ambiance"
+          [hud]="prefs.hud"
+          [shortcuts]="active && started"
           [fullscreen]="browserFullscreen()"
           [show3d]="view.show3d"
           (cycleCamera)="cycleCamera()"
           (toggleSound)="toggleSound()"
           (qualityChange)="setQuality($event)"
+          (frameRateChange)="setFrameRate($event)"
+          (ambianceChange)="setAmbiance($event)"
           (toggleFullscreen)="toggleFullscreen()"
+          (hudChange)="setHud($event)"
+          (photo)="takePhoto()"
         >
           <ng-content select="[gameActions]" />
         </app-game-menu>

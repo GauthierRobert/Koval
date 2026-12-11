@@ -1,12 +1,30 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  EventEmitter,
+  HostListener,
+  inject,
+  Input,
+  Output,
+  signal,
+} from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { IconComponent } from '../../../../../shared/icon/icon.component';
+import { HUD_MODES, type HudMode } from '../../game-preferences';
+import { AMBIANCE_PREFERENCES, type AmbiancePreference } from '../../maps/ambiance';
 import type { CameraMode } from '../../scene/camera-modes';
-import type { QualityLevel, QualityPreference } from '../../scene/quality';
+import {
+  FRAME_RATES,
+  type FrameRatePreference,
+  type QualityLevel,
+  type QualityPreference,
+} from '../../scene/quality';
 
 /**
- * Game toolbar: camera, graphics quality, sound, browser full screen, then whatever the
- * host projects (the ride actions: data view, end ride).
+ * Game toolbar: camera, settings (graphics, frame rate, ambiance), sound, browser full
+ * screen, then whatever the host projects (the ride actions: data view, end ride).
+ * Shortcuts: C camera, M sound, F full screen, H overlay, P photo.
  */
 @Component({
   selector: 'app-game-menu',
@@ -21,16 +39,94 @@ export class GameMenuComponent {
   @Input() muted = false;
   @Input() quality: QualityPreference = 'auto';
   @Input() activeQuality: QualityLevel | null = null;
+  @Input() frameRate: FrameRatePreference = 'auto';
+  @Input() ambiance: AmbiancePreference = 'auto';
+  @Input() hud: HudMode = 'full';
   @Input() fullscreen = false;
   @Input() show3d = true;
+  /** False while the game is hidden or not started: its keys must not act behind the scenes. */
+  @Input() shortcuts = true;
   @Output() cycleCamera = new EventEmitter<void>();
   @Output() toggleSound = new EventEmitter<void>();
   @Output() qualityChange = new EventEmitter<QualityPreference>();
+  @Output() frameRateChange = new EventEmitter<FrameRatePreference>();
+  @Output() ambianceChange = new EventEmitter<AmbiancePreference>();
   @Output() toggleFullscreen = new EventEmitter<void>();
+  @Output() hudChange = new EventEmitter<HudMode>();
+  @Output() photo = new EventEmitter<void>();
+
+  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
 
   readonly qualities: QualityPreference[] = ['auto', 'low', 'medium', 'high'];
+  readonly frameRates = FRAME_RATES;
+  readonly ambiances = AMBIANCE_PREFERENCES;
+  readonly hudModes = HUD_MODES;
+  readonly settingsOpen = signal(false);
+
+  toggleSettings(): void {
+    this.settingsOpen.update((open) => !open);
+  }
 
   onQuality(event: Event): void {
     this.qualityChange.emit((event.target as HTMLSelectElement).value as QualityPreference);
   }
+
+  onFrameRate(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    this.frameRateChange.emit(value === 'auto' ? 'auto' : (Number(value) as 30 | 60));
+  }
+
+  onAmbiance(event: Event): void {
+    this.ambianceChange.emit((event.target as HTMLSelectElement).value as AmbiancePreference);
+  }
+
+  onHud(event: Event): void {
+    this.hudChange.emit((event.target as HTMLSelectElement).value as HudMode);
+  }
+
+  @HostListener('document:pointerdown', ['$event'])
+  onOutsidePointer(event: Event): void {
+    if (this.settingsOpen() && !this.host.nativeElement.contains(event.target as Node))
+      this.settingsOpen.set(false);
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  onKey(event: KeyboardEvent): void {
+    if (event.key === 'Escape' && this.settingsOpen()) {
+      this.settingsOpen.set(false);
+      return;
+    }
+    if (
+      !this.shortcuts ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey ||
+      event.repeat ||
+      isTyping(event)
+    )
+      return;
+    switch (event.key.toLowerCase()) {
+      case 'c':
+        if (this.show3d) this.cycleCamera.emit();
+        break;
+      case 'm':
+        this.toggleSound.emit();
+        break;
+      case 'f':
+        this.toggleFullscreen.emit();
+        break;
+      case 'h':
+        this.hudChange.emit(this.hud === 'full' ? 'minimal' : 'full');
+        break;
+      case 'p':
+        if (this.show3d) this.photo.emit();
+        break;
+    }
+  }
+}
+
+/** Keys typed in a field (or a select being browsed) are not shortcuts. */
+function isTyping(event: KeyboardEvent): boolean {
+  const target = event.target as HTMLElement | null;
+  return !!target?.closest?.('input, textarea, select, [contenteditable="true"]');
 }

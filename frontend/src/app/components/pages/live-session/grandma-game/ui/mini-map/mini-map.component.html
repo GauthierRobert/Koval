@@ -1,5 +1,6 @@
 <svg
   class="mini-map"
+  [style.aspect-ratio]="geometry.aspect"
   [attr.viewBox]="geometry.viewBox"
   role="img"
   [attr.aria-label]="'GRANDMA_GAME.MINIMAP_LABEL' | translate"
@@ -17,6 +18,9 @@
     />
   }
   <circle class="start" [attr.cx]="geometry.start.x" [attr.cy]="geometry.start.y" r="4.5" />
+  @if (ghost) {
+    <circle class="ghost" [attr.cx]="ghost.x" [attr.cy]="ghost.y" r="4.5" />
+  }
   @if (grandma) {
     <circle class="grandma" [attr.cx]="grandma.x" [attr.cy]="grandma.y" r="5" />
   }
@@ -32,4 +36,7 @@
 <div class="legend">
   <span><i class="key rider-key"></i>{{ 'GRANDMA_GAME.LEGEND_YOU' | translate }}</span>
   <span><i class="key grandma-key"></i>{{ 'GRANDMA_GAME.LEGEND_GRANDMA' | translate }}</span>
+  @if (ghost) {
+    <span><i class="key ghost-key"></i>{{ 'GRANDMA_GAME.LEGEND_GHOST' | translate }}</span>
+  }
 </div>

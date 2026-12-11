@@ -6,7 +6,6 @@
 
 .mini-map {
   width: 100%;
-  aspect-ratio: 1;
   display: block;
 }
 
@@ -77,6 +76,19 @@
 
 .grandma-key {
   background: var(--grandma-color);
+}
+
+/* Your ghost: a hollow ring, so it never reads as a third rider. */
+.ghost {
+  fill: var(--bg-color);
+  stroke: var(--info-color);
+  stroke-width: 2;
+  stroke-dasharray: 2.5 2;
+}
+
+.ghost-key {
+  box-sizing: border-box;
+  border: 2px dashed var(--info-color);
 }
 
 @keyframes halo {

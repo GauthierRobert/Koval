@@ -5,6 +5,7 @@ import {
   inject,
   OnDestroy,
   OnInit,
+  computed,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -26,6 +27,7 @@ import { IconComponent } from '../../shared/icon/icon.component';
 import { EndRideDialogComponent } from './end-ride-dialog/end-ride-dialog.component';
 import { GrandmaGameComponent } from './grandma-game/grandma-game.component';
 import { GameI18nService } from './grandma-game/game-i18n.service';
+import type { RideOutcome } from './grandma-game/ride-progress';
 import { loadPreferences, savePreferences } from './grandma-game/game-preferences';
 import { MapId } from './grandma-game/maps/map-types';
 import { prefetchGrandmaScene } from './grandma-game/scene/scene-prefetch';
@@ -97,6 +99,13 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
   readonly isPipActive = signal(false);
   /** The grandma world is built: until then Start stays locked behind its loading screen. */
   readonly gameReady = signal(false);
+  /** The ride with grandma so far (refreshed by the game), for the end summary. */
+  readonly gameRecap = signal<RideOutcome | null>(null);
+  /** Shown once there is something to tell: half a minute of riding at least. */
+  readonly shownRecap = computed(() => {
+    const recap = this.gameRecap();
+    return recap && recap.rideSeconds >= 30 ? recap : null;
+  });
   /** The ride whose Start was pressed (its clock shows 0:00 for up to a second). */
   private startedTraining: unknown = null;
   private resumeOnCancel = false;
@@ -222,6 +231,7 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
   }
 
   closeSummary(): void {
+    this.gameRecap.set(null);
     this.execution.closeSummary();
   }
 

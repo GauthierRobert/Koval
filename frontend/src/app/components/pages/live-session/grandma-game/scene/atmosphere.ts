@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { MapTheme } from '../maps/map-types';
+import { CLOUD_PERIOD, cloudNoise } from './cloud-noise';
 import { QualitySettings } from './quality';
 
 /**
  * Sky, sun and fog as one system: a procedural sky dome (gradient, sun disc and glow,
- * horizon haze, animated fbm clouds) whose horizon colour is exactly the fog colour, so
+ * horizon haze, drifting clouds read from a baked noise texture) whose horizon colour is exactly the fog colour, so
  * distant terrain melts into the sky. The same dome is baked into a PMREM environment map
  * that lights every PBR material (image-based lighting).
  */
@@ -26,26 +27,8 @@ const SKY_FRAGMENT = /* glsl */ `
   uniform float cover;
   uniform float time;
   uniform float wetness;
+  uniform sampler2D cloudMap;
   varying vec3 vDir;
-
-  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-  float noise(vec2 p) {
-    vec2 i = floor(p);
-    vec2 f = fract(p);
-    vec2 u = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
-               mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
-  }
-  float fbm(vec2 p) {
-    float v = 0.0;
-    float a = 0.5;
-    for (int i = 0; i < SKY_OCTAVES; i++) {
-      v += a * noise(p);
-      p = p * 2.03 + vec2(17.1, 9.2);
-      a *= 0.5;
-    }
-    return v;
-  }
 
   void main() {
     vec3 dir = normalize(vDir);
@@ -57,12 +40,14 @@ const SKY_FRAGMENT = /* glsl */ `
     // Mie-ish glow around the sun, warmer near the horizon.
     col += sunColor * (pow(sd, 6.0) * 0.18 + pow(sd, 48.0) * 0.35) * (1.0 - wetness * 0.8);
 
-    // Cloud layer: project the view ray onto a flat plane high above.
+    // Cloud layer: project the view ray onto a flat plane high above. Sampled outside the
+    // branch (texture derivatives are undefined inside non-uniform control flow).
+    vec2 p = dir.xz / (max(h, 0.0) + 0.12) * 1.6 + vec2(time * 0.006, time * 0.002);
+    vec2 cloudUv = p / CLOUD_PERIOD;
+    float n = texture2D(cloudMap, cloudUv).r;
+    float lit = texture2D(cloudMap, cloudUv + sunDir.xz * (0.12 / CLOUD_PERIOD)).r;
     if (h > 0.0) {
-      vec2 p = dir.xz / (h + 0.12) * 1.6 + vec2(time * 0.006, time * 0.002);
-      float n = fbm(p);
       float c = smoothstep(1.0 - cover - 0.05, 1.0 - cover + 0.35, n);
-      float lit = fbm(p + sunDir.xz * 0.12);
       float shade = clamp(0.75 + (n - lit) * 2.2, 0.45, 1.15);
       vec3 cloudLight = mix(vec3(1.0), sunColor, 0.25) * 1.05;
       vec3 cloudShadow = mix(horizon, vec3(0.55, 0.6, 0.68), 0.6);
@@ -103,6 +88,7 @@ export class Atmosphere {
   /** Sky fill light; raised when materials do not read the environment map (lite shading). */
   hemiIntensity = 1.25;
   private wetness = 0;
+  private readonly clouds: THREE.DataTexture;
 
   constructor(
     private readonly theme: MapTheme,
@@ -128,6 +114,14 @@ export class Atmosphere {
     this.fogFar = theme.fogFar * quality.viewDistance;
     this.fog = new THREE.Fog(this.base.fog.clone(), theme.fogNear, this.fogFar);
 
+    const size = quality.skyDetail;
+    this.clouds = new THREE.DataTexture(cloudNoise(size), size, size, THREE.RedFormat);
+    this.clouds.wrapS = this.clouds.wrapT = THREE.RepeatWrapping;
+    this.clouds.magFilter = THREE.LinearFilter;
+    this.clouds.minFilter = THREE.LinearMipmapLinearFilter;
+    this.clouds.generateMipmaps = true;
+    this.clouds.needsUpdate = true;
+
     const sunColor = new THREE.Color(theme.sun);
     this.uniforms = {
       zenith: { value: this.base.zenith.clone() },
@@ -138,12 +132,13 @@ export class Atmosphere {
       cover: { value: this.baseCover },
       time: { value: 0 },
       wetness: { value: 0 },
+      cloudMap: { value: this.clouds },
     };
     const material = new THREE.ShaderMaterial({
       uniforms: this.uniforms,
       vertexShader: SKY_VERTEX,
       fragmentShader: SKY_FRAGMENT,
-      defines: { SKY_OCTAVES: quality.skyDetail },
+      defines: { CLOUD_PERIOD: CLOUD_PERIOD.toFixed(1) },
       side: THREE.BackSide,
       depthWrite: false,
       fog: false,
@@ -243,5 +238,6 @@ export class Atmosphere {
     this.sky.geometry.dispose();
     (this.sky.material as THREE.Material).dispose();
     this.environment?.dispose();
+    this.clouds.dispose();
   }
 }

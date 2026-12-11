@@ -1,0 +1,198 @@
+import { describe, expect, it } from 'vitest';
+import {
+  BADGES,
+  CareerTracker,
+  emptyCareer,
+  experience,
+  experienceFor,
+  levelOf,
+  sanitizeCareer,
+} from './career';
+import { challengeOf, CHALLENGES, dayKey, liveWeekStreak, weekIndex } from './daily-challenge';
+import type { RideRecap } from './game-session';
+
+const ROUTES = ['polder', 'alpine'];
+
+function recap(over: Partial<RideRecap> = {}): RideRecap {
+  return {
+    mapId: 'polder',
+    rideSeconds: 0,
+    distanceKm: 0,
+    climbed: 0,
+    cookies: 0,
+    togetherPct: 0,
+    attacksCaught: 0,
+    attacks: 0,
+    bestStreak: 0,
+    climbRecords: 0,
+    ghostLead: null,
+    laps: 0,
+    ghostBeaten: false,
+    ...over,
+  };
+}
+
+describe('career', () => {
+  it('adds only what changed since the last recap of the ride', () => {
+    const tracker = new CareerTracker(emptyCareer(), 'day', ROUTES);
+    tracker.update(recap({ rideSeconds: 60, distanceKm: 0.5, cookies: 2 }));
+    tracker.update(recap({ rideSeconds: 120, distanceKm: 1.1, cookies: 5 }));
+    expect(tracker.career.seconds).toBe(120);
+    expect(tracker.career.km).toBeCloseTo(1.1);
+    expect(tracker.career.cookies).toBe(5);
+    expect(tracker.career.routes['polder'].km).toBeCloseTo(1.1);
+  });
+
+  it('counts a ride once, after five minutes', () => {
+    const tracker = new CareerTracker(emptyCareer(), 'dusk', ROUTES, () => 42);
+    expect(tracker.update(recap({ rideSeconds: 200 }))).toEqual([]);
+    expect(tracker.career.rides).toBe(0);
+    expect(tracker.update(recap({ rideSeconds: 301 }))).toEqual(['firstRide']);
+    tracker.update(recap({ rideSeconds: 900 }));
+    expect(tracker.career.rides).toBe(1);
+    expect(tracker.career.routes['polder'].rides).toBe(1);
+    expect(tracker.career.ambiances).toEqual(['dusk']);
+    expect(tracker.career.badges.firstRide).toBe(42);
+  });
+
+  it('awards a badge once', () => {
+    const career = emptyCareer();
+    const first = new CareerTracker(career, 'day', ROUTES);
+    expect(first.update(recap({ rideSeconds: 400, bestStreak: 160 }))).toContain('onARoll');
+    const second = new CareerTracker(career, 'day', ROUTES);
+    expect(second.update(recap({ rideSeconds: 400, bestStreak: 200 }))).not.toContain('onARoll');
+  });
+
+  it('wants every route finished for the globetrotter badge', () => {
+    const career = emptyCareer();
+    new CareerTracker(career, 'day', ROUTES).update(recap({ laps: 1 }));
+    expect(career.badges.globetrotter).toBeUndefined();
+    new CareerTracker(career, 'day', ROUTES).update(recap({ mapId: 'alpine', laps: 1 }));
+    expect(career.badges.globetrotter).toBeDefined();
+  });
+
+  it('counts a beaten ghost once per ride', () => {
+    const tracker = new CareerTracker(emptyCareer(), 'day', ROUTES);
+    tracker.update(recap({ ghostBeaten: true }));
+    tracker.update(recap({ ghostBeaten: true }));
+    expect(tracker.career.ghostsBeaten).toBe(1);
+    expect(tracker.career.badges.ghostBuster).toBeDefined();
+  });
+
+  it('only judges time beside grandma on a real ride', () => {
+    const tracker = new CareerTracker(emptyCareer(), 'day', ROUTES);
+    tracker.update(recap({ rideSeconds: 600, togetherPct: 100 }));
+    expect(tracker.career.bestTogether).toBe(0);
+    tracker.update(recap({ rideSeconds: 1300, togetherPct: 93 }));
+    expect(tracker.career.badges.inseparable).toBeDefined();
+  });
+
+  it('levels up with experience, each level asking more', () => {
+    expect(levelOf(0)).toEqual({ level: 1, progress: 0, toNext: 100 });
+    expect(levelOf(100).level).toBe(2);
+    expect(levelOf(249).level).toBe(2);
+    expect(levelOf(250).level).toBe(3);
+    expect(experienceFor(5) - experienceFor(4)).toBeGreaterThan(
+      experienceFor(4) - experienceFor(3),
+    );
+    const career = emptyCareer();
+    career.km = 10;
+    career.badges.firstRide = 1;
+    expect(experience(career)).toBe(150);
+  });
+
+  it('drops malformed stored careers and keeps the cookie jar', () => {
+    expect(sanitizeCareer('nope', 30).cookies).toBe(30);
+    const career = sanitizeCareer(
+      {
+        rides: 3,
+        km: 'far',
+        cookies: 10,
+        routes: { polder: { rides: 2, laps: -1, km: 12 }, bad: null },
+        ambiances: ['day', 'day', 4],
+        badges: { firstRide: 99, unknown: 1 },
+      },
+      30,
+    );
+    expect(career.rides).toBe(3);
+    expect(career.km).toBe(0);
+    expect(career.cookies).toBe(30);
+    expect(career.routes).toEqual({ polder: { rides: 2, laps: 0, km: 12 } });
+    expect(career.ambiances).toEqual(['day']);
+    expect(career.badges).toEqual({ firstRide: 99 });
+  });
+
+  it('gives every badge a progress between 0 and 1', () => {
+    const career = emptyCareer();
+    for (const badge of BADGES) expect(badge.progress(career, ROUTES)).toBe(0);
+  });
+});
+
+describe('daily challenge and weekly streak', () => {
+  // 2026-12-10 is a Thursday.
+  const at = (iso: string) => () => new Date(iso).getTime();
+
+  it('wins the challenge of the day once, within one ride', () => {
+    const day = dayKey(new Date('2026-12-10T10:00:00'));
+    const challenge = challengeOf(day);
+    const base = recap({ rideSeconds: 3600, togetherPct: 100 });
+    const reached: RideRecap = {
+      ...base,
+      distanceKm: 40,
+      cookies: 60,
+      bestStreak: 900,
+      climbed: 900,
+      attacksCaught: 5,
+    };
+    expect(challenge.value(reached)).toBeGreaterThanOrEqual(challenge.goal);
+    const career = emptyCareer();
+    const tracker = new CareerTracker(career, 'day', ROUTES, at('2026-12-10T10:00:00'));
+    tracker.update(recap());
+    expect(tracker.takeChallengeWin()).toBe(false);
+    tracker.update(reached);
+    expect(tracker.takeChallengeWin()).toBe(true);
+    expect(tracker.takeChallengeWin()).toBe(false);
+    const again = new CareerTracker(career, 'day', ROUTES, at('2026-12-10T18:00:00'));
+    again.update(reached);
+    expect(again.takeChallengeWin()).toBe(false);
+    const nextDay = new CareerTracker(career, 'day', ROUTES, at('2026-12-11T10:00:00'));
+    nextDay.update(recap());
+    expect(career.challenge).toEqual({ day: '2026-12-11', best: 0, done: false });
+  });
+
+  it('gives every day a challenge and changes it over a week', () => {
+    const keys = new Set<string>();
+    for (let d = 1; d <= 28; d++)
+      keys.add(challengeOf(`2026-11-${String(d).padStart(2, '0')}`).key);
+    expect(keys.size).toBeGreaterThan(3);
+    expect(CHALLENGES.every((c) => c.goal > 0)).toBe(true);
+  });
+
+  it('counts weeks in a row with a ride', () => {
+    const career = emptyCareer();
+    const ride = (iso: string) =>
+      new CareerTracker(career, 'day', ROUTES, at(iso)).update(recap({ rideSeconds: 400 }));
+    ride('2026-11-30T10:00:00');
+    ride('2026-12-02T10:00:00');
+    expect(career.weekStreak).toBe(1);
+    ride('2026-12-10T10:00:00');
+    expect(career.weekStreak).toBe(2);
+    expect(
+      liveWeekStreak(career.weekStreak, career.lastWeek, new Date('2026-12-19T10:00:00')),
+    ).toBe(2);
+    expect(
+      liveWeekStreak(career.weekStreak, career.lastWeek, new Date('2026-12-22T10:00:00')),
+    ).toBe(0);
+    ride('2026-12-28T10:00:00');
+    expect(career.weekStreak).toBe(1);
+  });
+
+  it('starts weeks on Monday', () => {
+    expect(weekIndex(new Date('2026-12-13T23:00:00'))).toBe(
+      weekIndex(new Date('2026-12-07T01:00:00')),
+    );
+    expect(weekIndex(new Date('2026-12-14T01:00:00'))).toBe(
+      weekIndex(new Date('2026-12-07T01:00:00')) + 1,
+    );
+  });
+});

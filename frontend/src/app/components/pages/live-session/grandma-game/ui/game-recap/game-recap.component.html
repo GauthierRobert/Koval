@@ -1,0 +1,71 @@
+<section class="recap" [attr.aria-label]="'GRANDMA_GAME.RECAP_TITLE' | translate">
+  <h2 class="recap-title">
+    <svg appIcon="grandma" width="18" height="18" aria-hidden="true"></svg>
+    {{ 'GRANDMA_GAME.RECAP_TITLE' | translate }}
+  </h2>
+  <dl class="recap-stats">
+    <div class="recap-stat highlight">
+      <dt>{{ 'GRANDMA_GAME.RECAP_COOKIES' | translate }}</dt>
+      <dd>
+        <svg appIcon="cookie" width="16" height="16" aria-hidden="true"></svg>{{ recap.cookies }}
+      </dd>
+    </div>
+    <div class="recap-stat">
+      <dt>{{ 'GRANDMA_GAME.RECAP_TOGETHER' | translate }}</dt>
+      <dd>{{ recap.togetherPct }} %</dd>
+    </div>
+    @if (recap.attacks > 0) {
+      <div class="recap-stat">
+        <dt>{{ 'GRANDMA_GAME.RECAP_ATTACKS' | translate }}</dt>
+        <dd>{{ recap.attacksCaught }}/{{ recap.attacks }}</dd>
+      </div>
+    }
+    @if (recap.bestStreak >= 1) {
+      <div class="recap-stat">
+        <dt>{{ 'GRANDMA_GAME.RECAP_STREAK' | translate }}</dt>
+        <dd>{{ bestStreak }}</dd>
+      </div>
+    }
+    @if (recap.climbRecords > 0) {
+      <div class="recap-stat">
+        <dt>{{ 'GRANDMA_GAME.RECAP_RECORDS' | translate }}</dt>
+        <dd>
+          <svg appIcon="trophy" width="16" height="16" aria-hidden="true"></svg
+          >{{ recap.climbRecords }}
+        </dd>
+      </div>
+    }
+    @if (recap.ghostLead !== null) {
+      <div class="recap-stat wide">
+        <dt>{{ 'GRANDMA_GAME.RECAP_GHOST' | translate }}</dt>
+        <dd class="text">
+          {{
+            (recap.ghostLead >= 0
+              ? 'GRANDMA_GAME.RECAP_GHOST_AHEAD'
+              : 'GRANDMA_GAME.RECAP_GHOST_BEHIND'
+            ) | translate: { gap: ghostGap }
+          }}
+        </dd>
+      </div>
+    }
+  </dl>
+  <div class="recap-career">
+    <span class="recap-level">{{
+      (recap.levelsGained > 0 ? 'GRANDMA_GAME.RECAP_LEVEL_UP' : 'GRANDMA_GAME.CAREER_LEVEL')
+        | translate: { level: recap.level.level }
+    }}</span>
+    <span class="recap-level-bar" aria-hidden="true">
+      <span [style.transform]="'scaleX(' + recap.level.progress + ')'"></span>
+    </span>
+  </div>
+  @if (badges.length) {
+    <ul class="recap-badges" [attr.aria-label]="'GRANDMA_GAME.RECAP_BADGES' | translate">
+      @for (badge of badges; track badge.key) {
+        <li class="recap-badge">
+          <svg [appIcon]="badge.icon" width="14" height="14" aria-hidden="true"></svg>
+          {{ 'GRANDMA_GAME.BADGE_' + badge.key + '_NAME' | translate }}
+        </li>
+      }
+    </ul>
+  }
+</section>

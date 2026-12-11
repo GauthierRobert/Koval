@@ -459,6 +459,40 @@ function umbrella(): THREE.BufferGeometry {
   ]);
 }
 
+/** Saguaro: a ribbed trunk and two raised arms. */
+function cactus(seed: number): THREE.BufferGeometry {
+  const green = 0x4f7f3c;
+  const limb = (h: number, r: number, p: Placement, s: number) =>
+    organic(new THREE.CapsuleGeometry(r, h, 3, 8), green, p, { jitter: 0.06, ao: 0.35, seed: s });
+  const tall = 3.2 + (seed % 3) * 0.5;
+  return merge([
+    limb(tall, 0.32, { y: tall / 2 + 0.3 }, seed),
+    limb(0.7, 0.2, { x: 0.55, y: tall * 0.5, rz: Math.PI / 2 }, seed + 1),
+    limb(1.1, 0.2, { x: 0.95, y: tall * 0.5 + 0.7 }, seed + 2),
+    limb(0.6, 0.18, { x: -0.5, y: tall * 0.66, rz: Math.PI / 2 }, seed + 3),
+    limb(0.8, 0.18, { x: -0.85, y: tall * 0.66 + 0.55 }, seed + 4),
+  ]);
+}
+
+/** A vineyard plot: rows of vines on posts, drawn along the road. */
+function vines(leaf: number): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [part(box(14, 0.1, 9), 0x8a6b45, { y: 0.05 })];
+  for (let row = 0; row < 6; row++) {
+    const z = -3.75 + row * 1.5;
+    parts.push(
+      organic(
+        new THREE.BoxGeometry(13.6, 0.9, 0.5, 20, 2, 1),
+        leaf,
+        { y: 0.95, z },
+        { jitter: 0.3, ao: 0.5, seed: row * 3 },
+      ),
+    );
+    for (const x of [-6.6, 0, 6.6])
+      parts.push(part(box(0.08, 1.5, 0.08), PALETTE.wood, { x, y: 0.75, z }));
+  }
+  return merge(parts);
+}
+
 function fence(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
   for (let i = 0; i < 5; i++)
@@ -495,6 +529,12 @@ function solidVariants(kind: SceneryKind): THREE.BufferGeometry[] {
       return [0xe53935, 0xfdd835, 0xec407a, 0xffffff, 0xff7043].map(tulips);
     case 'house':
       return [0xfff3d6, 0xf9d9a8, 0xd8ecf6, 0xf6d6de].map(house);
+    case 'cabin':
+      return [0xa5352b, 0xc0522f, 0xd9a93a, 0x3f5f7a].map(house);
+    case 'cactus':
+      return [cactus(0), cactus(4), cactus(8)];
+    case 'vines':
+      return [0x5f8a34, 0x6f9a3c, 0x86943a].map(vines);
     case 'chalet':
       return [chalet()];
     case 'villa':
@@ -525,6 +565,7 @@ export const FOLIAGE: ReadonlySet<SceneryKind> = new Set([
   'cypress',
   'bush',
   'tulips',
+  'vines',
 ]);
 
 /** Rough footprint radius, used to keep props off the road. */
@@ -538,6 +579,9 @@ export const FOOTPRINT: Record<SceneryKind, number> = {
   rock: 1.5,
   tulips: 8,
   house: 4,
+  cabin: 4,
+  cactus: 1,
+  vines: 9,
   chalet: 4,
   villa: 5,
   farm: 9,

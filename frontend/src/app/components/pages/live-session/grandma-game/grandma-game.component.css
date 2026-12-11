@@ -50,42 +50,22 @@
   height: 100% !important;
 }
 
-.loading {
+.side-stack.hidden {
+  display: none;
+}
+
+/* The companion card above grows by one row when a ghost is raced. */
+.side-stack.below-ghost {
+  top: 180px;
+}
+
+.photo-flash {
   position: absolute;
   inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-sm);
-  color: var(--text-muted);
-}
-
-.loading-mark {
-  color: var(--accent-color);
-  animation: ride 1.2s ease-in-out infinite alternate;
-}
-
-/* Over the stage while the world builds: the canvas behind stays hidden until ready. */
-.loading-over {
-  z-index: 2;
-  background: var(--bg-color);
-}
-
-.loading-bar {
-  width: min(240px, 60%);
-  height: 6px;
-  border-radius: var(--radius-sm);
-  background: var(--overlay-10);
-  overflow: hidden;
-}
-
-.loading-bar span {
-  display: block;
-  height: 100%;
-  background: var(--grandma-color);
-  transform-origin: left;
-  transition: transform 0.25s ease-out;
+  z-index: 5;
+  background: var(--text-color);
+  opacity: 0.5;
+  pointer-events: none;
 }
 
 .speech-bubble {
@@ -192,18 +172,13 @@
 }
 
 /*
- * Weak GPUs (low tier): a backdrop blur re-blurs the live 3D canvas behind every card on
- * every frame. Opaque-ish cards look nearly the same and cost nothing.
+ * Low and medium tiers: a backdrop blur re-blurs the live 3D canvas behind every card on
+ * every frame, on GPUs that have none to spare. Opaque-ish cards look nearly the same and
+ * cost nothing; only the high tier keeps the frosted glass.
  */
 .game-viewport.lite-ui {
   --hud-surface: color-mix(in srgb, var(--bg-color) 84%, transparent);
   --hud-blur: none;
-}
-
-@keyframes ride {
-  to {
-    transform: translateX(12px);
-  }
 }
 
 /* Sizes follow the game viewport, not the window. */
@@ -248,11 +223,5 @@
     max-width: 200px;
     padding: var(--space-xs) var(--space-sm);
     font-size: var(--text-xs);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .loading-mark {
-    animation: none;
   }
 }

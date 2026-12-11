@@ -18,6 +18,10 @@ export interface NarratorToast {
   id: number;
   icon: UiIconName;
   titleKey: string;
+  /** Values for the placeholders of the title, if it has any. */
+  params?: Record<string, string | number>;
+  /** A key translated first and given to the title as its `name` placeholder. */
+  nameKey?: string;
 }
 
 export const EVENT_ICONS: Record<EventKind, UiIconName> = {
@@ -48,6 +52,10 @@ const CULT_EVERY = 3;
 const CULT_POOLS: readonly QuotePool[] = ['MOVIE', 'REFERENCE', 'MOVIE', 'COMEDY'];
 /** Quiet time between two "that cookie was yours" remarks. */
 const SNATCH_QUIET_S = 30;
+/** Below this cadence (while pedalling) for `LOW_CADENCE_AFTER_S`, she asks for leg speed. */
+const LOW_CADENCE_RPM = 60;
+const LOW_CADENCE_AFTER_S = 25;
+const LOW_CADENCE_QUIET_S = 360;
 
 export class GameNarrator {
   /** The line in the speech bubble; empty while she keeps quiet. */
@@ -64,6 +72,8 @@ export class GameNarrator {
   private rotations = 0;
   private nextToastId = 1;
   private snatchQuietUntil = 0;
+  private lowCadenceSince: number | null = null;
+  private cadenceQuietUntil = 0;
 
   constructor(random: () => number = Math.random, memory?: QuoteMemory) {
     this.bag = new QuoteBag(random, memory);
@@ -95,13 +105,21 @@ export class GameNarrator {
     this.show('users', 'GRANDMA_GAME.TOAST_REGROUPED', now);
   }
 
-  lapDone(now: number, finishedPointToPoint: boolean): void {
+  /**
+   * `time` is the lap just ridden and `delta` what it took off the best lap, both
+   * formatted (m:ss); null when unknown, or when no record fell.
+   */
+  lapDone(
+    now: number,
+    finishedPointToPoint: boolean,
+    time: string | null = null,
+    delta: string | null = null,
+  ): void {
     this.sayFrom(finishedPointToPoint ? 'FINISH_LINE' : 'LAP', now, 5);
-    this.show(
-      'flag',
-      finishedPointToPoint ? 'GRANDMA_GAME.TOAST_FINISH_LINE' : 'GRANDMA_GAME.TOAST_LAP',
-      now,
-    );
+    if (time && delta) this.show('trophy', 'GRANDMA_GAME.TOAST_LAP_RECORD', now, { time, delta });
+    else if (finishedPointToPoint) this.show('flag', 'GRANDMA_GAME.TOAST_FINISH_LINE', now);
+    else if (time) this.show('flag', 'GRANDMA_GAME.TOAST_LAP_TIME', now, { time });
+    else this.show('flag', 'GRANDMA_GAME.TOAST_LAP', now);
   }
 
   newInterval(now: number): void {
@@ -136,6 +154,72 @@ export class GameNarrator {
     this.show(icon, titleKey, now);
   }
 
+  /** The on-target streak reached a level: cookies are now worth `multiplier`. */
+  streakUp(multiplier: number, now: number): void {
+    this.sayFrom('STREAK', now, 5);
+    this.show('cookie', 'GRANDMA_GAME.TOAST_STREAK', now, { multiplier });
+  }
+
+  climbStarted(now: number, best: string | null): void {
+    if (best) this.show('mountain', 'GRANDMA_GAME.TOAST_CLIMB_START_BEST', now, { best });
+    else this.show('mountain', 'GRANDMA_GAME.TOAST_CLIMB_START', now);
+  }
+
+  /** `time` and `delta` come formatted (m:ss); `delta` is null the first time up. */
+  climbFinished(now: number, record: boolean, time: string, delta: string | null): void {
+    if (record && delta) {
+      this.sayFrom('CLIMB_RECORD', now, 6);
+      this.show('trophy', 'GRANDMA_GAME.TOAST_CLIMB_RECORD', now, { time, delta });
+    } else if (delta) {
+      this.show('timer', 'GRANDMA_GAME.TOAST_CLIMB_SLOWER', now, { time, delta });
+    } else {
+      this.show('flag', 'GRANDMA_GAME.TOAST_CLIMB_FIRST', now, { time });
+    }
+  }
+
+  ghostPassed(now: number): void {
+    this.sayFrom('GHOST', now, 6);
+    this.show('bolt', 'GRANDMA_GAME.TOAST_GHOST_PASSED', now);
+  }
+
+  /** A career badge was just won: `nameKey` is the badge's name. */
+  badgeWon(icon: UiIconName, nameKey: string, now: number): void {
+    this.show(icon, 'GRANDMA_GAME.TOAST_BADGE', now, undefined, nameKey);
+  }
+
+  /**
+   * Something to tell the rider (photo saved, challenge of the day…): a toast, grandma
+   * stays as she is. `nameKey` fills the title's `name` placeholder once translated.
+   */
+  notice(icon: UiIconName, titleKey: string, now: number, nameKey?: string): void {
+    this.show(icon, titleKey, now, undefined, nameKey);
+  }
+
+  ghostLost(now: number): void {
+    this.show('ghost', 'GRANDMA_GAME.TOAST_GHOST_LOST', now);
+  }
+
+  /**
+   * Call with the rider's cadence (rpm, 0 = not pedalling or unknown): after a while spent
+   * grinding she says so, at most every few minutes and never over another line.
+   */
+  cadence(now: number, rpm: number): void {
+    if (rpm <= 0 || rpm >= LOW_CADENCE_RPM) {
+      this.lowCadenceSince = null;
+      return;
+    }
+    this.lowCadenceSince ??= now;
+    if (
+      now - this.lowCadenceSince < LOW_CADENCE_AFTER_S ||
+      now < this.cadenceQuietUntil ||
+      now < this.overrideUntil
+    )
+      return;
+    this.cadenceQuietUntil = now + LOW_CADENCE_QUIET_S;
+    this.lowCadenceSince = null;
+    this.sayFrom('LOW_CADENCE', now, 5);
+  }
+
   welcome(now: number): void {
     this.sayFrom('WELCOME', now, 6);
   }
@@ -152,8 +236,14 @@ export class GameNarrator {
     this.say(this.bag.draw(pool), now, seconds);
   }
 
-  show(icon: UiIconName, titleKey: string, now: number): void {
-    this.toast = { id: this.nextToastId++, icon, titleKey };
+  show(
+    icon: UiIconName,
+    titleKey: string,
+    now: number,
+    params?: Record<string, string | number>,
+    nameKey?: string,
+  ): void {
+    this.toast = { id: this.nextToastId++, icon, titleKey, params, nameKey };
     this.toastUntil = now + TOAST_S;
   }
 

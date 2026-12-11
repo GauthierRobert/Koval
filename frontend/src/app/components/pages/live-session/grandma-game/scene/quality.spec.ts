@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { classifyDevice, FpsGovernor, lowerQuality, QUALITY } from './quality';
+import {
+  classifyDevice,
+  FpsGovernor,
+  frameRateFor,
+  lowerQuality,
+  pixelRatioFor,
+  QUALITY,
+} from './quality';
 
 /** Feeds the governor `seconds` of frames at a steady frame rate; returns its last advice. */
 function run(governor: FpsGovernor, fps: number, seconds: number): ('scale' | 'tier' | null)[] {
@@ -54,6 +61,32 @@ describe('quality tiers', () => {
   });
 });
 
+describe('pixelRatioFor', () => {
+  it('keeps a 1080p screen at its own resolution', () => {
+    expect(pixelRatioFor(QUALITY.high, 1920, 1080, 1)).toBe(1);
+    expect(pixelRatioFor(QUALITY.low, 1920, 1080, 1)).toBe(1);
+  });
+
+  it('holds a 4K HiDPI screen to the tier pixel budget', () => {
+    const ratio = pixelRatioFor(QUALITY.high, 1920, 1080, 2);
+    expect(ratio).toBeLessThan(2);
+    expect(1920 * 1080 * ratio * ratio).toBeCloseTo(QUALITY.high.maxPixels, -2);
+  });
+
+  it('never exceeds the tier ratio on a small stage', () => {
+    expect(pixelRatioFor(QUALITY.medium, 800, 450, 3)).toBe(1.5);
+  });
+});
+
+describe('frameRateFor', () => {
+  it('saves the battery on auto only', () => {
+    expect(frameRateFor('auto', false)).toBe(60);
+    expect(frameRateFor('auto', true)).toBe(30);
+    expect(frameRateFor(60, true)).toBe(60);
+    expect(frameRateFor(30, false)).toBe(30);
+  });
+});
+
 describe('classifyDevice', () => {
   const laptop = { cores: 12, memoryGb: 8, mobile: false };
 
@@ -81,5 +114,17 @@ describe('classifyDevice', () => {
 
   it('does not judge a browser capped at 30 FPS (battery saver) as too slow', () => {
     expect(run(new FpsGovernor(), 30, 30)).toEqual([]);
+  });
+});
+
+describe('FpsGovernor remembered scale', () => {
+  it('starts from the resolution the device settled on, within the tier floor', () => {
+    const governor = new FpsGovernor();
+    governor.reset(0.5, 0.75);
+    expect(governor.renderScale).toBe(0.75);
+    governor.reset(0.7, 0.4);
+    expect(governor.renderScale).toBe(0.7);
+    governor.reset(0.7);
+    expect(governor.renderScale).toBe(1);
   });
 });

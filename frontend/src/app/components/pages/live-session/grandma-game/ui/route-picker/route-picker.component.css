@@ -19,6 +19,8 @@
   color: var(--text-color);
   text-align: left;
   cursor: pointer;
+  /* The poster's badges are layered inside the card, never over what scrolls past it. */
+  isolation: isolate;
   box-shadow: var(--shadow-sm);
   transition:
     border-color 0.2s,
@@ -115,6 +117,47 @@
   z-index: 1;
 }
 
+.done,
+.new {
+  position: absolute;
+  left: var(--space-sm);
+  top: var(--space-sm);
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  border-radius: var(--radius-pill, 999px);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.done {
+  background: var(--success-color);
+  color: var(--bg-color);
+}
+
+.new {
+  padding: 0 var(--space-sm);
+  background: var(--overlay-backdrop);
+  color: var(--text-color);
+}
+
+.chip.mine b,
+.chip.mine {
+  color: var(--accent-color);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .dot {
   width: 7px;
   height: 7px;
@@ -161,7 +204,18 @@
   color: var(--text-color);
 }
 
+/* Seven routes: two per row on phones, or the list is a long scroll. */
 @media (max-width: 480px) {
+  .route-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .poster {
+    height: 60px;
+  }
+}
+
+@media (max-width: 340px) {
   .route-grid {
     grid-template-columns: 1fr;
   }

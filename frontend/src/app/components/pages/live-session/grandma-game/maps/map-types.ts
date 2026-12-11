@@ -1,7 +1,7 @@
 import { ElevationKey, PlanPoint } from '../engine/route-track';
 import { EventKind } from '../engine/race-events';
 
-export type MapId = 'polder' | 'alpine' | 'riviera' | 'ardennes';
+export type MapId = 'polder' | 'alpine' | 'riviera' | 'ardennes' | 'fjord' | 'toscana' | 'mesa';
 
 export type SceneryKind =
   | 'pine'
@@ -13,6 +13,9 @@ export type SceneryKind =
   | 'rock'
   | 'tulips'
   | 'house'
+  | 'cabin'
+  | 'cactus'
+  | 'vines'
   | 'chalet'
   | 'villa'
   | 'farm'

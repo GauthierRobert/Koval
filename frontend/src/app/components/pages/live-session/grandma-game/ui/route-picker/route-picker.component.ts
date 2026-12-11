@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from 
 import { DecimalPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { IconComponent } from '../../../../../shared/icon/icon.component';
+import type { RouteCareer } from '../../engine/career';
 import { MapId } from '../../maps/map-types';
 import { RouteSummary } from '../map-geometry';
 
@@ -28,6 +29,8 @@ const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
 export class RoutePickerComponent {
   @Input() selectedId: MapId = 'polder';
   @Output() selectedIdChange = new EventEmitter<MapId>();
+  /** What the rider has done on each route (none: nothing is marked). */
+  @Input() ridden: Record<string, RouteCareer> = {};
 
   readonly difficultyDots = [1, 2, 3];
   cards: RouteCard[] = [];
@@ -43,6 +46,11 @@ export class RoutePickerComponent {
         water: t.water ? hex(t.water.color) : null,
       };
     });
+  }
+
+  /** "New" only means something once the rider knows another route. */
+  get anyRidden(): boolean {
+    return Object.keys(this.ridden).length > 0;
   }
 
   select(id: MapId): void {

@@ -32,6 +32,7 @@
       [blockIndex]="state.currentBlockIndex"
       (gradeChange)="onGrade($event)"
       (readyChange)="onGameReady($event)"
+      (recapChange)="gameRecap.set($event)"
     >
       <ng-container gameDock>
         @if (gameShown && started) {
@@ -131,6 +132,7 @@
     <app-session-summary
       [summary]="state.finalSummary"
       [saveStatus]="state.saveStatus"
+      [gameRecap]="shownRecap()"
       (retrySave)="retrySave()"
       (closed)="closeSummary()"
     />

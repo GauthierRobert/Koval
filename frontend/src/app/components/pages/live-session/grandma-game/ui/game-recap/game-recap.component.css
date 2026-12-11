@@ -1,0 +1,118 @@
+.recap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.recap-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--text-color);
+}
+
+.recap-title svg {
+  color: var(--accent-color);
+}
+
+.recap-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin: 0;
+}
+
+.recap-stat {
+  flex: 1 1 110px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-md);
+  background: var(--overlay-5);
+}
+
+.recap-stat.wide {
+  flex-basis: 220px;
+}
+
+.recap-stat dt {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.recap-stat dd {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--text-color);
+  font-variant-numeric: tabular-nums;
+}
+
+.recap-stat dd.text {
+  font-family: inherit;
+  font-size: var(--text-sm);
+}
+
+.recap-stat.highlight dd {
+  color: var(--accent-color);
+}
+
+.recap-career {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.recap-level {
+  flex: none;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--text-color);
+}
+
+.recap-level-bar {
+  flex: 1;
+  height: 4px;
+  border-radius: var(--radius-sm);
+  background: var(--overlay-10);
+  overflow: hidden;
+}
+
+.recap-level-bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent-color);
+  transform-origin: left;
+}
+
+.recap-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recap-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: 2px var(--space-sm);
+  border-radius: var(--radius-pill, 999px);
+  background: var(--accent-subtle);
+  color: var(--accent-color);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}

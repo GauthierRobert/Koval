@@ -1,0 +1,157 @@
+:host {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  padding: var(--space-md);
+  background: var(--bg-color);
+  overflow: hidden;
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+}
+
+.backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--bg-color) 45%, transparent);
+}
+
+.sun {
+  position: absolute;
+  top: 16%;
+  right: 22%;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fffbe8 30%, transparent 70%);
+}
+
+.ground {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  bottom: -14%;
+  height: 42%;
+  border-radius: 50% 50% 0 0 / 34% 34% 0 0;
+  filter: brightness(0.85);
+}
+
+.road {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 34%;
+  height: 28%;
+  transform: translateX(-50%);
+  background: color-mix(in srgb, var(--bg-color) 70%, transparent);
+  clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%);
+}
+
+.card {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-sm);
+  width: min(440px, 100%);
+  padding: var(--space-lg);
+  border-radius: var(--radius-xl);
+  border: 1px solid color-mix(in srgb, var(--text-color) 12%, transparent);
+  background: color-mix(in srgb, var(--bg-color) 82%, transparent);
+  box-shadow: var(--shadow-lg);
+  text-align: center;
+  color: var(--text-color);
+}
+
+.mark {
+  color: var(--accent-color);
+  animation: ride 1.2s ease-in-out infinite alternate;
+}
+
+.route {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  letter-spacing: var(--tracking-tight, -0.01em);
+}
+
+.description {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.bar {
+  width: 100%;
+  height: 6px;
+  margin-top: var(--space-xs);
+  border-radius: var(--radius-sm);
+  background: var(--overlay-10);
+  overflow: hidden;
+}
+
+.bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent-color);
+  transform-origin: left;
+  transition: transform 0.2s ease-out;
+}
+
+.bar.waiting span {
+  animation: wait 1.1s ease-in-out infinite alternate;
+}
+
+.tip {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-xs);
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  text-align: left;
+  color: var(--text-color);
+}
+
+.tip svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--accent-color);
+}
+
+@keyframes ride {
+  from {
+    transform: translateX(-8px) rotate(-4deg);
+  }
+  to {
+    transform: translateX(8px) rotate(4deg);
+  }
+}
+
+@keyframes wait {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mark,
+  .bar.waiting span {
+    animation: none;
+  }
+
+  .bar span {
+    transition: none;
+  }
+}

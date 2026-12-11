@@ -24,6 +24,10 @@
       </div>
     </div>
 
+    @if (gameRecap) {
+      <app-game-recap [recap]="gameRecap" />
+    }
+
     <div class="table-container">
       <table class="summary-table">
         <thead>

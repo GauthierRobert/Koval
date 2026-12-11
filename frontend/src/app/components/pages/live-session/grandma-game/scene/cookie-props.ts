@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Cookie } from '../engine/cookie-trail';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { RaceState } from '../engine/grandma-race';
 
 /**
@@ -29,15 +30,8 @@ export class CookieProps {
   private readonly from = new THREE.Vector3();
 
   constructor(glowTexture: THREE.Texture) {
-    const dough = new THREE.MeshStandardMaterial({ color: 0xc5843a, roughness: 0.75 });
-    const edge = new THREE.MeshStandardMaterial({ color: 0xa86a2c, roughness: 0.8 });
-    const chip = new THREE.MeshStandardMaterial({ color: 0x3b2013, roughness: 0.45 });
-    // A slightly domed disc with a darker baked rim.
-    const top = new THREE.SphereGeometry(0.17, 24, 8, 0, Math.PI * 2, 0, Math.PI * 0.5);
-    top.scale(1, 0.22, 1);
-    const bottom = top.clone().rotateX(Math.PI);
-    const rim = new THREE.TorusGeometry(0.165, 0.022, 8, 28).rotateX(Math.PI / 2);
-    const chipGeo = new THREE.DodecahedronGeometry(0.024, 0);
+    const biscuitGeo = biscuitGeometry();
+    const biscuitMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 });
     const glowMat = new THREE.MeshBasicMaterial({
       color: 0xffc35a,
       alphaMap: glowTexture,
@@ -48,18 +42,7 @@ export class CookieProps {
     });
     const glowGeo = new THREE.PlaneGeometry(1.7, 1.7).rotateX(-Math.PI / 2);
     for (let i = 0; i < POOL; i++) {
-      const biscuit = new THREE.Group();
-      biscuit.add(new THREE.Mesh(top, dough), new THREE.Mesh(bottom, dough));
-      biscuit.add(new THREE.Mesh(rim, edge));
-      for (let k = 0; k < 9; k++) {
-        const a = k * 2.4 + i;
-        const r = 0.03 + (k / 9) * 0.11;
-        const c = new THREE.Mesh(chipGeo, chip);
-        const side = k % 2 ? 1 : -1;
-        c.position.set(Math.cos(a) * r, side * (0.036 - r * 0.08), Math.sin(a) * r);
-        c.rotation.set(a, a * 0.7, 0);
-        biscuit.add(c);
-      }
+      const biscuit = new THREE.Mesh(biscuitGeo, biscuitMat);
       // Stands up like a coin, facing the riders as it spins.
       biscuit.rotation.x = Math.PI / 2;
       const spinner = new THREE.Group();
@@ -119,4 +102,50 @@ export class CookieProps {
     }
     for (let i = used; i < POOL; i++) this.slots[i].root.visible = false;
   }
+}
+
+/**
+ * The whole biscuit as one mesh with baked colours (dough, darker baked rim, chocolate
+ * chips): one draw call per cookie instead of twelve.
+ */
+function biscuitGeometry(): THREE.BufferGeometry {
+  const tinted = (geo: THREE.BufferGeometry, hex: number): THREE.BufferGeometry => {
+    const g = geo.index ? geo.toNonIndexed() : geo;
+    if (g !== geo) geo.dispose();
+    g.deleteAttribute('uv');
+    const color = new THREE.Color(hex);
+    const count = g.getAttribute('position').count;
+    const colors = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) color.toArray(colors, i * 3);
+    g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    return g;
+  };
+  // A slightly domed disc with a darker baked rim.
+  const dome = () => {
+    const g = new THREE.SphereGeometry(0.17, 24, 8, 0, Math.PI * 2, 0, Math.PI * 0.5);
+    g.scale(1, 0.22, 1);
+    return g;
+  };
+  const parts = [
+    tinted(dome(), 0xc5843a),
+    tinted(dome().rotateX(Math.PI), 0xc5843a),
+    tinted(new THREE.TorusGeometry(0.165, 0.022, 8, 28).rotateX(Math.PI / 2), 0xa86a2c),
+  ];
+  for (let k = 0; k < 9; k++) {
+    const a = k * 2.4;
+    const r = 0.03 + (k / 9) * 0.11;
+    const side = k % 2 ? 1 : -1;
+    const chip = new THREE.DodecahedronGeometry(0.024, 0);
+    chip.applyMatrix4(
+      new THREE.Matrix4().compose(
+        new THREE.Vector3(Math.cos(a) * r, side * (0.036 - r * 0.08), Math.sin(a) * r),
+        new THREE.Quaternion().setFromEuler(new THREE.Euler(a, a * 0.7, 0)),
+        new THREE.Vector3(1, 1, 1),
+      ),
+    );
+    parts.push(tinted(chip, 0x3b2013));
+  }
+  const merged = mergeGeometries(parts, false);
+  parts.forEach((p) => p.dispose());
+  return merged;
 }

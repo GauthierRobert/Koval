@@ -18,48 +18,57 @@ import {
   SimpleChanges,
   ViewChild,
 } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { formatTimeMS } from '../../../shared/format/format.utils';
 import { IconComponent } from '../../../shared/icon/icon.component';
 import { AuthService } from '../../../../services/auth.service';
 import { GameAudio } from './audio/game-audio';
-import {
-  loadCookieTotal,
-  newlyUnlocked,
-  nextOutfit,
-  OutfitId,
-  saveCookieTotal,
-  unlockedOutfits,
-} from './engine/cookie-jar';
 import { GameNarrator } from './engine/game-narrator';
 import { localQuoteMemory } from './engine/grandma-quotes';
-import { GameSession, HudSnapshot, SessionTick } from './engine/game-session';
-import { loadPreferences, savePreferences } from './game-preferences';
+import { GameSession, HudSnapshot } from './engine/game-session';
+import { localRecordStore } from './engine/ride-records';
+import { HudMode, loadPreferences, savePreferences } from './game-preferences';
+import { AmbiancePreference, resolveAmbiance, withAmbiance } from './maps/ambiance';
 import { MapId, RouteMap } from './maps/map-types';
+import { RideNarration } from './ride-narration';
+import { badgeKey, RideOutcome, RideProgress } from './ride-progress';
 import { findMap } from './maps/route-catalog';
 import { CAMERA_MODES } from './scene/camera-modes';
-import { QualityLevel, QualityPreference } from './scene/quality';
+import { FramePacer } from './scene/frame-pacer';
+import { watchBattery } from './scene/power-source';
+import type { SceneFrame } from './scene/grandma-scene';
+import {
+  frameRateFor,
+  FrameRatePreference,
+  QualityLevel,
+  QualityPreference,
+} from './scene/quality';
 import { SceneHost } from './scene/scene-host';
 import { ElevationProfileComponent } from './ui/elevation-profile/elevation-profile.component';
 import { GameHudComponent } from './ui/game-hud/game-hud.component';
 import { GameMenuComponent } from './ui/game-menu/game-menu.component';
+import { LoadingScreenComponent, TIP_COUNT } from './ui/loading-screen/loading-screen.component';
 import * as geo from './ui/map-geometry';
 import { MapModeComponent } from './ui/map-mode/map-mode.component';
 import { MiniMapComponent } from './ui/mini-map/mini-map.component';
+import { composePhoto, downloadCanvas } from './ui/photo';
+import { SpeechBubblePlacer } from './ui/speech-bubble';
 
 type Phase = 'loading' | 'racing';
-const HUD_INTERVAL_S = 0.1;
+/** The overlay is refreshed five times a second: numbers do not read any faster. */
+const HUD_INTERVAL_S = 0.2;
+/** Frame rate while the game is hidden behind the data view: only the ride advances. */
+const HIDDEN_FPS = 10;
+/** The ride's recap is handed to the host this often (and shown when the ride ends). */
+const RECAP_INTERVAL_S = 5;
+/** The ghost is saved every n-th recap (once a minute): a closed tab never says goodbye. */
+const GHOST_SAVE_EVERY = 12;
 /** Longest gap between two frames that still counts as riding time. */
 const MAX_FRAME_GAP_S = 1;
 /** Longest animation step per frame (camera smoothing stays stable). */
 const MAX_RENDER_STEP_S = 0.5;
 /** Frame interval while the workout is paused. */
 const PAUSED_FRAME_S = 0.2;
-/** Speech bubble: distance to the viewport edges, gap above the head, tail kept off the corners. */
-const BUBBLE_MARGIN_PX = 8;
-const BUBBLE_GAP_PX = 8;
-const BUBBLE_TAIL_INSET_PX = 14;
-
 /**
  * "Ride with grandma": a 3D ride on hardcoded routes, driven by the home-trainer's live power.
  * Grandma is a riding companion: she stays beside you while you hold the workout target,
@@ -69,7 +78,6 @@ const BUBBLE_TAIL_INSET_PX = 14;
   selector: 'app-grandma-game',
   standalone: true,
   imports: [
-    DecimalPipe,
     IconComponent,
     TranslatePipe,
     GameHudComponent,
@@ -77,6 +85,7 @@ const BUBBLE_TAIL_INSET_PX = 14;
     MiniMapComponent,
     MapModeComponent,
     ElevationProfileComponent,
+    LoadingScreenComponent,
   ],
   templateUrl: './grandma-game.component.html',
   styleUrl: './grandma-game.component.css',
@@ -102,6 +111,8 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
   @Output() gradeChange = new EventEmitter<number>();
   /** True once the world is built (3D, or the 2D map when 3D is impossible): rideable. */
   @Output() readyChange = new EventEmitter<boolean>();
+  /** The ride so far in a few numbers, refreshed every few seconds, for the end summary. */
+  @Output() recapChange = new EventEmitter<RideOutcome>();
 
   @ViewChild('stage') private stageRef?: ElementRef<HTMLDivElement>;
   @ViewChild('bubble') private bubbleRef?: ElementRef<HTMLDivElement>;
@@ -112,6 +123,7 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
   private readonly ngZone = inject(NgZone);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly auth = inject(AuthService);
+  private readonly translate = inject(TranslateService);
 
   readonly prefs = loadPreferences();
   readonly phase = signal<Phase>('loading');
@@ -121,36 +133,54 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
   readonly profile = signal<geo.ProfileGeometry | null>(null);
   readonly riderPoint = signal<geo.Point | null>(null);
   readonly grandmaPoint = signal<geo.Point | null>(null);
+  readonly ghostPoint = signal<geo.Point | null>(null);
   readonly heading = signal(0);
   /** Read by the template; its quote/toast refresh with the HUD (every HUD_INTERVAL_S). */
   readonly narrator = new GameNarrator(Math.random, localQuoteMemory());
   // The template reads the scene host's own fields (loading, show3d, quality): it reports
   // their changes through this callback, so the view is marked by hand.
-  readonly view = new SceneHost(() => {
-    this.cdr.markForCheck();
-    this.emitReady();
-  });
-  /** Lifetime cookies (all rides), and the outfits they unlocked for grandma. */
-  readonly jarTotal = signal(loadCookieTotal());
-  outfits: OutfitId[] = unlockedOutfits(this.jarTotal());
-  /** Cookies still needed for grandma's next outfit (null when she has them all). */
-  readonly cookiesToNextOutfit = computed(() => {
-    const total = this.jarTotal();
-    const next = nextOutfit(total);
-    return next ? next.cookies - total : null;
-  });
+  readonly view = new SceneHost(
+    () => {
+      this.cdr.markForCheck();
+      this.emitReady();
+    },
+    (level, scale) => {
+      this.prefs.autoScale = { level, scale, at: Date.now() };
+      savePreferences(this.prefs);
+    },
+  );
+  /** The cookie jar, grandma's outfits and the career: what outlives the ride. */
+  readonly progress = new RideProgress();
+  readonly cookiesToNextOutfit = computed(() => this.progress.cookiesToNextOutfit);
+  /** The tip on the loading screen: another one each ride. */
+  readonly tip = signal(1);
+  /** Set for a blink when a photo is taken. */
+  readonly flash = signal(false);
   readonly browserFullscreen = signal(!!document.fullscreenElement);
 
   private session?: GameSession;
   private readonly audio = new GameAudio();
+  private readonly records = localRecordStore();
+  private readonly narration = new RideNarration(this.narrator, this.audio, (count) => {
+    const unlocked = this.progress.bank(count);
+    if (unlocked.length) this.view.setOutfits(this.progress.outfits);
+    return unlocked;
+  });
+  private recapTimer = 0;
+  private recaps = 0;
   private animationId?: number;
   private lastFrame = 0;
   private hudTimer = 0;
   private destroyed = false;
-  private wasBoosting = false;
   private sinceRender = 0;
   private lastGrade = Number.NaN;
   private ready = false;
+  private readonly pacer = new FramePacer();
+  private onBattery = false;
+  private readonly stopBatteryWatch = watchBattery((onBattery) => (this.onBattery = onBattery));
+  /** Reused every frame: nothing is allocated for the renderer while riding. */
+  private readonly frame = {} as SceneFrame;
+  private readonly bubble = new SpeechBubblePlacer();
 
   constructor() {
     this.audio.muted = this.prefs.muted;
@@ -174,6 +204,8 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
     this.stopRide();
     this.view.dispose();
     this.audio.dispose();
+    this.stopBatteryWatch();
+    this.bubble.dispose();
     if (this.ready) this.readyChange.emit(false);
   }
 
@@ -190,17 +222,30 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
     this.prefs.rodeBefore = true;
     savePreferences(this.prefs);
     this.stopRide();
-    this.map = findMap(id);
+    this.prefs.rides++;
+    savePreferences(this.prefs);
+    this.map = this.litMap(id);
+    this.progress.startRide(resolveAmbiance(this.prefs.ambiance, this.prefs.rides));
+    this.tip.set(1 + (this.prefs.rides % TIP_COUNT));
     this.phase.set('loading');
     this.emitReady();
     // Let the loading screen paint before the (synchronous) world build.
     await new Promise((resolve) => setTimeout(resolve, 30));
     if (this.destroyed) return;
-    const session = new GameSession(this.map, this.auth.currentUser?.weightKg);
+    const session = new GameSession(this.map, this.auth.currentUser?.weightKg, this.records);
     this.session = session;
+    this.view.ghost = session.hasGhost;
     this.miniMap.set(geo.miniMapGeometry(this.map, this.session.track));
-    this.profile.set(geo.profileGeometry(this.map, this.session.track));
+    this.profile.set(geo.profileGeometry(this.map, this.session.track, session.climbs));
     this.narrator.welcome(0);
+    const challenge = this.progress.openChallenge;
+    if (challenge)
+      this.narrator.notice(
+        challenge.icon,
+        'GRANDMA_GAME.TOAST_CHALLENGE_TODAY',
+        0,
+        'GRANDMA_GAME.CHALLENGE_' + challenge.key,
+      );
     this.phase.set('racing');
     // Synchronous render: buildScene needs the #stage element of the racing view.
     this.cdr.detectChanges();
@@ -234,8 +279,55 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
     // Choosing Auto again gives the device a fresh chance at its detected tier.
     delete this.prefs.autoLevel;
     delete this.prefs.autoLevelAt;
+    delete this.prefs.autoScale;
     savePreferences(this.prefs);
     if (this.phase() === 'racing') await this.buildScene();
+  }
+
+  setHud(mode: HudMode): void {
+    this.prefs.hud = mode;
+    savePreferences(this.prefs);
+  }
+
+  /** Saves the view on screen as a picture, captioned with the route and the ride so far. */
+  takePhoto(): void {
+    const session = this.session;
+    const frame = session && this.view.capture();
+    if (!session || !frame) return;
+    const hud = session.snapshot();
+    const route = this.translate.instant(this.map.nameKey) as string;
+    composePhoto(frame, {
+      title: route,
+      facts: [
+        `${hud.distanceKm.toFixed(1)} km`,
+        formatTimeMS(Math.floor(hud.rideSeconds)),
+        `${Math.round(hud.climbed)} m+`,
+      ],
+      credit: 'Koval',
+    });
+    downloadCanvas(frame, `koval-${this.map.id}-${new Date().toISOString().slice(0, 10)}.png`);
+    this.audio.bell();
+    this.narrator.notice('camera', 'GRANDMA_GAME.TOAST_PHOTO', session.race.rideSeconds);
+    this.flash.set(true);
+    setTimeout(() => this.flash.set(false), 250);
+  }
+
+  setFrameRate(rate: FrameRatePreference): void {
+    this.prefs.frameRate = rate;
+    savePreferences(this.prefs);
+  }
+
+  /** Relights the world in place: the ride goes on, only the scene is rebuilt. */
+  async setAmbiance(ambiance: AmbiancePreference): Promise<void> {
+    this.prefs.ambiance = ambiance;
+    savePreferences(this.prefs);
+    this.map = this.litMap(this.map.id);
+    if (this.phase() === 'racing') await this.buildScene();
+  }
+
+  /** The route under this ride's light (time of day, weather). */
+  private litMap(id: MapId): RouteMap {
+    return withAmbiance(findMap(id), resolveAmbiance(this.prefs.ambiance, this.prefs.rides));
   }
 
   /** Browser full screen on top of the in-page one (hides the browser chrome too). */
@@ -276,7 +368,8 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
       this.prefs.camera,
       level,
       this.prefs.autoLevel,
-      this.outfits,
+      this.progress.outfits,
+      this.prefs.quality === 'auto' ? this.prefs.autoScale : undefined,
     );
   }
 
@@ -284,10 +377,19 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
     if (this.animationId) cancelAnimationFrame(this.animationId);
     this.animationId = undefined;
     this.view.teardown();
+    // The ride becomes the ghost of the next ones when it beats the current ghost.
+    this.session?.finish();
+    if (this.session) this.record(this.session);
     this.session = undefined;
   }
 
   private loop = (now: number): void => {
+    // A 144 Hz screen calls back 144 times a second: skip the refreshes over the frame cap.
+    const maxFps = this.active ? frameRateFor(this.prefs.frameRate, this.onBattery) : HIDDEN_FPS;
+    if (!this.pacer.due(now, maxFps)) {
+      this.animationId = requestAnimationFrame(this.loop);
+      return;
+    }
     // Real elapsed time drives the ride (a slow machine must not ride slower); a long gap
     // (tab in the background, debugger) is capped so nobody teleports down the road.
     const elapsed = Math.min(MAX_FRAME_GAP_S, Math.max(0, (now - this.lastFrame) / 1000));
@@ -300,7 +402,13 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
       targetW: this.targetPower,
       paused: this.paused,
     });
-    this.react(tick, session);
+    this.narration.react(tick, session, this.cadence);
+    this.recapTimer += elapsed;
+    if (this.recapTimer >= RECAP_INTERVAL_S) {
+      this.recapTimer = 0;
+      if (++this.recaps % GHOST_SAVE_EVERY === 0) session.finish();
+      this.ngZone.run(() => this.record(session));
+    }
     this.emitGrade(tick.race.riderDist, session);
     // Paused: the world stands still, so a few frames a second spare the laptop's battery.
     // Hidden behind the data view: the ride goes on, nothing is drawn.
@@ -310,20 +418,25 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
     } else if (!this.paused || this.sinceRender >= PAUSED_FRAME_S) {
       // Animation and camera follow the same real time as the ride, or the camera would
       // fall behind the riders on a machine drawing only a few frames a second.
+      const frame = this.frame;
+      frame.race = tick.race;
+      frame.events = tick.events;
+      frame.surface = tick.surface;
+      frame.cookies = tick.cookies;
+      frame.ghostGap = tick.ghostGap;
+      frame.cadence = this.cadence;
+      frame.effort = this.targetPower > 0 ? this.currentPower / this.targetPower : 1;
       const lower = this.view.render(
         Math.min(MAX_RENDER_STEP_S, this.sinceRender),
-        {
-          ...tick,
-          cadence: this.cadence,
-          effort: this.targetPower > 0 ? this.currentPower / this.targetPower : 1,
-        },
+        frame,
         this.prefs.quality,
         !this.paused,
       );
       this.sinceRender = 0;
       if (lower) this.ngZone.run(() => this.lowerQuality(lower));
     }
-    if (this.active) this.positionBubble();
+    if (this.active)
+      this.bubble.place(this.bubbleRef?.nativeElement, this.view.grandmaHeadOnScreen());
     this.hudTimer += elapsed;
     if (this.hudTimer >= HUD_INTERVAL_S) {
       this.hudTimer = 0;
@@ -340,98 +453,34 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
     this.ngZone.run(() => this.gradeChange.emit(grade));
   }
 
-  /** Sounds, quotes and toasts for what just happened in the race. */
-  private react(tick: SessionTick, session: GameSession): void {
-    const t = tick.race.rideSeconds;
-    this.playGames(tick, t);
-    if (tick.race.justRegrouped) {
-      this.audio.bell();
-      this.narrator.regrouped(t);
-    }
-    if (tick.race.justFinishedLap) {
-      this.audio.lap();
-      this.narrator.lapDone(t, !this.map.loop);
-    }
-    tick.startedEvents.forEach((e) => {
-      this.audio.event(e.kind);
-      this.narrator.eventStarted(e, t);
-    });
-    const boosting = tick.race.rocket > 0;
-    if (boosting && !this.wasBoosting) this.audio.rocket();
-    this.wasBoosting = boosting;
-    this.narrator.update(t, tick.race.mood, session.track.gradientAt(tick.race.riderDist));
-  }
-
-  /** Grandma's attacks and the cookies: sounds, quotes, the jar and unlocked outfits. */
-  private playGames(tick: SessionTick, t: number): void {
-    const play = tick.play;
-    if (play.attackStarted) {
-      this.audio.attack();
-      this.narrator.attackStarted(t);
-    }
-    if (play.attackCaught) {
+  /** Adds the ride so far to the career, announces new badges and tells the host. */
+  private record(session: GameSession): void {
+    const { outcome, won, challengeWon } = this.progress.record(session.recap());
+    const now = session.race.rideSeconds;
+    if (challengeWon) {
       this.audio.fanfare();
-      this.narrator.attackCaught(t);
+      this.narrator.notice('cookie', 'GRANDMA_GAME.TOAST_CHALLENGE_DONE', now);
     }
-    if (play.attackEscaped) this.narrator.attackEscaped(t);
-    if (play.cookiesSnatched > 0) this.narrator.cookieSnatched(t);
-    if (play.cookiesCollected > 0) {
-      if (!play.attackCaught) this.audio.cookie();
-      const before = this.jarTotal();
-      const total = before + play.cookiesCollected;
-      this.jarTotal.set(total);
-      saveCookieTotal(total);
-      const unlocked = newlyUnlocked(before, total);
-      if (unlocked.length) {
-        this.outfits = unlockedOutfits(total);
-        this.view.setOutfits(this.outfits);
-        const last = unlocked[unlocked.length - 1];
-        this.audio.fanfare();
-        this.narrator.outfitUnlocked(last.icon, outfitToastKey(last.id), t);
-      }
+    if (won.length) {
+      const badge = won[won.length - 1];
+      this.audio.fanfare();
+      this.narrator.badgeWon(badge.icon, `GRANDMA_GAME.BADGE_${badgeKey(badge.id)}_NAME`, now);
     }
+    this.recapChange.emit(outcome);
   }
 
   private refreshHud(): void {
     const session = this.session;
     if (!session || this.destroyed) return;
-    this.hud.set(session.snapshot());
+    const hud = session.snapshot();
+    this.hud.set(hud);
     const r = session.track.sample(session.race.riderDist);
     const g = session.track.sample(session.race.grandmaDist);
     const miniMap = this.miniMap();
     this.riderPoint.set(miniMap?.project(r.x, r.y) ?? null);
     this.grandmaPoint.set(miniMap?.project(g.x, g.y) ?? null);
+    const ghost = hud.ghost && miniMap ? session.track.sample(hud.ghost.lapDistance) : null;
+    this.ghostPoint.set(ghost && miniMap ? miniMap.project(ghost.x, ghost.y) : null);
     this.heading.set(r.heading);
   }
-
-  /** Moved by direct style writes every frame: no change detection needed. */
-  private positionBubble(): void {
-    const el = this.bubbleRef?.nativeElement;
-    if (!el) return;
-    const p = this.view.grandmaHeadOnScreen();
-    if (!p) {
-      el.style.visibility = 'hidden';
-      return;
-    }
-    // Kept inside the viewport (on a phone grandma is often near an edge); the tail still points
-    // at her head. Sizes only change with the text, so these reads rarely force a layout.
-    const width = el.offsetWidth;
-    const height = el.offsetHeight;
-    const viewport = el.parentElement;
-    const maxX = (viewport?.clientWidth ?? width) - BUBBLE_MARGIN_PX - width;
-    const left = clamp(p.x - width / 2, BUBBLE_MARGIN_PX, Math.max(BUBBLE_MARGIN_PX, maxX));
-    const top = Math.max(BUBBLE_MARGIN_PX, p.y - height - BUBBLE_GAP_PX);
-    const tail = clamp(p.x - left, BUBBLE_TAIL_INSET_PX, width - BUBBLE_TAIL_INSET_PX);
-    el.style.visibility = 'visible';
-    el.style.transform = `translate(${left}px, ${top}px)`;
-    el.style.setProperty('--tail-x', `${tail}px`);
-  }
-}
-
-function outfitToastKey(id: OutfitId): string {
-  return 'GRANDMA_GAME.TOAST_OUTFIT_' + id.replace(/[A-Z]/g, (c) => '_' + c).toUpperCase();
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max);
 }

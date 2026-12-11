@@ -15,6 +15,8 @@ export class MiniMapComponent {
   @Input({ required: true }) geometry!: MiniMapGeometry;
   @Input() rider: Point | null = null;
   @Input() grandma: Point | null = null;
+  /** The ghost of your best ride on this route, when there is one. */
+  @Input() ghost: Point | null = null;
   /** Heading of the rider, radians (0 = east), drawn as a small arrow. */
   @Input() heading = 0;
 

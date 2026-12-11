@@ -1,3 +1,4 @@
+import type { Climb } from '../engine/climb-segments';
 import { RouteTrack } from '../engine/route-track';
 import { LandmarkKind, RouteMap } from '../maps/map-types';
 
@@ -5,6 +6,8 @@ import { LandmarkKind, RouteMap } from '../maps/map-types';
 
 export interface MiniMapGeometry {
   viewBox: string;
+  /** Width over height of the view box: the map is cropped to the route, not a square. */
+  aspect: number;
   path: string;
   start: Point;
   landmarks: { kind: LandmarkKind; at: Point }[];
@@ -20,6 +23,8 @@ export interface ProfileGeometry {
   maxZ: number;
   length: number;
   cobbles: { x: number; width: number }[];
+  /** The timed climbs, as stretches of the chart. */
+  climbs: { x: number; width: number }[];
   xAt(distance: number): number;
   yAt(z: number): number;
 }
@@ -39,6 +44,8 @@ export interface RouteSummary {
 
 const MAP_SIZE = 200;
 const MAP_PAD = 12;
+/** Shortest side of the cropped map, as a share of the longest. */
+const MIN_SIDE = 0.5;
 
 /** Landmarks worth a marker on the mini-map (named in its tooltip). */
 export const MAPPED_LANDMARKS: ReadonlySet<LandmarkKind> = new Set([
@@ -54,11 +61,14 @@ export function miniMapGeometry(map: RouteMap, track: RouteTrack): MiniMapGeomet
   const b = track.bounds;
   const span = Math.max(b.maxX - b.minX, b.maxY - b.minY);
   const scale = (MAP_SIZE - MAP_PAD * 2) / span;
-  const offX = MAP_PAD + (MAP_SIZE - MAP_PAD * 2 - (b.maxX - b.minX) * scale) / 2;
-  const offY = MAP_PAD + (MAP_SIZE - MAP_PAD * 2 - (b.maxY - b.minY) * scale) / 2;
+  // Cropped to the route (a wide loop does not need a square of screen), within reason.
+  const width = Math.max(MAP_SIZE * MIN_SIDE, (b.maxX - b.minX) * scale + MAP_PAD * 2);
+  const height = Math.max(MAP_SIZE * MIN_SIDE, (b.maxY - b.minY) * scale + MAP_PAD * 2);
+  const offX = (width - (b.maxX - b.minX) * scale) / 2;
+  const offY = (height - (b.maxY - b.minY) * scale) / 2;
   const project = (x: number, y: number): Point => ({
     x: round(offX + (x - b.minX) * scale),
-    y: round(MAP_SIZE - (offY + (y - b.minY) * scale)),
+    y: round(height - (offY + (y - b.minY) * scale)),
   });
   const stride = Math.max(1, Math.floor(track.count / 300));
   const parts: string[] = [];
@@ -78,7 +88,8 @@ export function miniMapGeometry(map: RouteMap, track: RouteTrack): MiniMapGeomet
       };
     });
   return {
-    viewBox: `0 0 ${MAP_SIZE} ${MAP_SIZE}`,
+    viewBox: `0 0 ${round(width)} ${round(height)}`,
+    aspect: width / height,
     path: parts.join(''),
     start: project(track.xs[0], track.ys[0]),
     landmarks,
@@ -89,6 +100,7 @@ export function miniMapGeometry(map: RouteMap, track: RouteTrack): MiniMapGeomet
 export function profileGeometry(
   map: RouteMap,
   track: RouteTrack,
+  climbs: readonly Climb[] = [],
   width = 300,
   height = 64,
   points = 150,
@@ -116,6 +128,7 @@ export function profileGeometry(
       x: round(s.from * width),
       width: round((s.to - s.from) * width),
     })),
+    climbs: climbs.map((c) => ({ x: xAt(c.start), width: round(xAt(c.end) - xAt(c.start)) })),
     xAt,
     yAt,
   };
@@ -130,7 +143,7 @@ export function summarize(map: RouteMap): RouteSummary {
     lengthKm: track.length / 1000,
     ascent: track.totalAscent,
     maxGradientPct: max * 100,
-    sparkline: profileGeometry(map, track, 120, 32, 60).area,
+    sparkline: profileGeometry(map, track, [], 120, 32, 60).area,
   };
 }
 

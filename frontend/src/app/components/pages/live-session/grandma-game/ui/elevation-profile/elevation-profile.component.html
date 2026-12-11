@@ -6,7 +6,15 @@
     ><svg appIcon="mountain" width="12" height="12" aria-hidden="true"></svg>
     {{ altitude | number: '1.0-0' }} m</span
   >
-  @if (toSummit !== null) {
+  @if (climb) {
+    <span class="climb-timer" [class.behind]="climbBest && !climbAhead" role="timer">
+      <svg appIcon="timer" width="12" height="12" aria-hidden="true"></svg>
+      <b>{{ climbTime }}</b>
+      @if (climbBest) {
+        <small>{{ 'GRANDMA_GAME.CLIMB_BEST' | translate: { best: climbBest } }}</small>
+      }
+    </span>
+  } @else if (toSummit !== null) {
     <span class="summit">{{
       'GRANDMA_GAME.TO_SUMMIT' | translate: { km: (toSummit / 1000 | number: '1.1-1') }
     }}</span>
@@ -30,6 +38,16 @@
         [attr.height]="geometry.height"
       />
     }
+    @for (c of geometry.climbs; track c.x) {
+      <rect
+        class="climb"
+        [class.current]="climb && $index === climb.index"
+        [attr.x]="c.x"
+        [attr.y]="geometry.height - 3"
+        [attr.width]="c.width"
+        height="3"
+      />
+    }
     <clipPath id="grandma-game-profile-done">
       <rect x="0" y="0" [attr.width]="geometry.xAt(riderDist)" [attr.height]="geometry.height" />
     </clipPath>
@@ -37,6 +55,14 @@
     <path class="line" [attr.d]="geometry.line" />
   </svg>
   <span class="cursor" [style.left.%]="left(riderDist)" aria-hidden="true"></span>
+  @if (ghostDist !== null) {
+    <span
+      class="dot ghost"
+      [style.left.%]="left(ghostDist)"
+      [style.top.%]="top(ghostAltitude)"
+      aria-hidden="true"
+    ></span>
+  }
   <span
     class="dot grandma"
     [style.left.%]="left(grandmaDist)"

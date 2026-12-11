@@ -4,39 +4,47 @@
       type="button"
       class="tool"
       (click)="cycleCamera.emit()"
-      [title]="'GRANDMA_GAME.BTN_CAMERA' | translate"
+      [title]="('GRANDMA_GAME.BTN_CAMERA' | translate) + ' (C)'"
+      aria-keyshortcuts="C"
     >
       <svg appIcon="video" width="16" height="16" aria-hidden="true"></svg>
       <span class="tool-label">{{
         'GRANDMA_GAME.CAMERA_' + camera.toUpperCase() | translate
       }}</span>
     </button>
-    <label class="tool quality" [title]="'GRANDMA_GAME.QUALITY_LABEL' | translate">
-      <svg appIcon="sparkles" width="16" height="16" aria-hidden="true"></svg>
-      <select
-        (change)="onQuality($event)"
-        [attr.aria-label]="'GRANDMA_GAME.QUALITY_LABEL' | translate"
-      >
-        @for (q of qualities; track q) {
-          <option [value]="q" [selected]="q === quality">
-            {{ 'GRANDMA_GAME.QUALITY_' + q.toUpperCase() | translate
-            }}{{
-              q === 'auto' && activeQuality
-                ? ' · ' + ('GRANDMA_GAME.QUALITY_' + activeQuality.toUpperCase() | translate)
-                : ''
-            }}
-          </option>
-        }
-      </select>
-    </label>
+    <button
+      type="button"
+      class="tool icon-only"
+      [class.active]="settingsOpen()"
+      (click)="toggleSettings()"
+      [attr.aria-expanded]="settingsOpen()"
+      aria-controls="grandma-game-settings"
+      [title]="'GRANDMA_GAME.BTN_SETTINGS' | translate"
+      [attr.aria-label]="'GRANDMA_GAME.BTN_SETTINGS' | translate"
+    >
+      <svg appIcon="sliders" width="16" height="16" aria-hidden="true"></svg>
+    </button>
+  }
+  @if (show3d) {
+    <button
+      type="button"
+      class="tool icon-only"
+      (click)="photo.emit()"
+      [title]="('GRANDMA_GAME.BTN_PHOTO' | translate) + ' (P)'"
+      [attr.aria-label]="'GRANDMA_GAME.BTN_PHOTO' | translate"
+      aria-keyshortcuts="P"
+    >
+      <svg appIcon="camera" width="16" height="16" aria-hidden="true"></svg>
+    </button>
   }
   <button
     type="button"
     class="tool icon-only"
     (click)="toggleSound.emit()"
     [attr.aria-pressed]="!muted"
-    [title]="'GRANDMA_GAME.BTN_SOUND' | translate"
+    [title]="('GRANDMA_GAME.BTN_SOUND' | translate) + ' (M)'"
     [attr.aria-label]="'GRANDMA_GAME.BTN_SOUND' | translate"
+    aria-keyshortcuts="M"
   >
     <svg
       [appIcon]="muted ? 'volume-off' : 'volume'"
@@ -50,8 +58,9 @@
     class="tool icon-only"
     (click)="toggleFullscreen.emit()"
     [attr.aria-pressed]="fullscreen"
-    [title]="'GRANDMA_GAME.BTN_FULLSCREEN' | translate"
+    [title]="('GRANDMA_GAME.BTN_FULLSCREEN' | translate) + ' (F)'"
     [attr.aria-label]="'GRANDMA_GAME.BTN_FULLSCREEN' | translate"
+    aria-keyshortcuts="F"
   >
     <svg
       [appIcon]="fullscreen ? 'minimize' : 'maximize'"
@@ -63,3 +72,75 @@
   <span class="divider" aria-hidden="true"></span>
   <ng-content />
 </div>
+
+@if (settingsOpen() && show3d) {
+  <div
+    id="grandma-game-settings"
+    class="settings"
+    role="group"
+    [attr.aria-label]="'GRANDMA_GAME.BTN_SETTINGS' | translate"
+  >
+    <label class="setting">
+      <span class="setting-label">
+        <svg appIcon="sparkles" width="14" height="14" aria-hidden="true"></svg>
+        {{ 'GRANDMA_GAME.QUALITY_LABEL' | translate }}
+      </span>
+      <select (change)="onQuality($event)">
+        @for (q of qualities; track q) {
+          <option [value]="q" [selected]="q === quality">
+            {{ 'GRANDMA_GAME.QUALITY_' + q.toUpperCase() | translate
+            }}{{
+              q === 'auto' && activeQuality
+                ? ' · ' + ('GRANDMA_GAME.QUALITY_' + activeQuality.toUpperCase() | translate)
+                : ''
+            }}
+          </option>
+        }
+      </select>
+    </label>
+    <label class="setting">
+      <span class="setting-label">
+        <svg appIcon="gauge" width="14" height="14" aria-hidden="true"></svg>
+        {{ 'GRANDMA_GAME.FRAME_RATE_LABEL' | translate }}
+      </span>
+      <select (change)="onFrameRate($event)">
+        @for (rate of frameRates; track rate) {
+          <option [value]="rate" [selected]="rate === frameRate">
+            {{
+              rate === 'auto'
+                ? ('GRANDMA_GAME.FRAME_RATE_AUTO' | translate)
+                : ('GRANDMA_GAME.FRAME_RATE_FPS' | translate: { fps: rate })
+            }}
+          </option>
+        }
+      </select>
+    </label>
+    <label class="setting">
+      <span class="setting-label">
+        <svg appIcon="cloud-sun" width="14" height="14" aria-hidden="true"></svg>
+        {{ 'GRANDMA_GAME.AMBIANCE_LABEL' | translate }}
+      </span>
+      <select (change)="onAmbiance($event)">
+        @for (a of ambiances; track a) {
+          <option [value]="a" [selected]="a === ambiance">
+            {{ 'GRANDMA_GAME.AMBIANCE_' + a.toUpperCase() | translate }}
+          </option>
+        }
+      </select>
+    </label>
+    <label class="setting">
+      <span class="setting-label">
+        <svg appIcon="columns" width="14" height="14" aria-hidden="true"></svg>
+        {{ 'GRANDMA_GAME.HUD_LABEL' | translate }}
+      </span>
+      <select (change)="onHud($event)">
+        @for (mode of hudModes; track mode) {
+          <option [value]="mode" [selected]="mode === hud">
+            {{ 'GRANDMA_GAME.HUD_' + mode.toUpperCase() | translate }}
+          </option>
+        }
+      </select>
+    </label>
+    <p class="setting-hint">{{ 'GRANDMA_GAME.SETTINGS_HINT' | translate }}</p>
+  </div>
+}

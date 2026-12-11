@@ -16,11 +16,13 @@ import {
 import { FitExportService } from '../../../../services/fit-export.service';
 import { StravaUploadService } from '../../../../services/strava-upload.service';
 import { formatTimeMS } from '../../../shared/format/format.utils';
+import type { RideOutcome } from '../grandma-game/ride-progress';
+import { GameRecapComponent } from '../grandma-game/ui/game-recap/game-recap.component';
 
 @Component({
   selector: 'app-session-summary',
   standalone: true,
-  imports: [CommonModule, TranslatePipe],
+  imports: [CommonModule, TranslatePipe, GameRecapComponent],
   templateUrl: './session-summary.component.html',
   styleUrl: './session-summary.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,6 +30,8 @@ import { formatTimeMS } from '../../../shared/format/format.utils';
 export class SessionSummaryComponent {
   @Input() summary!: SessionSummary;
   @Input() saveStatus: SaveStatus = 'idle';
+  /** The ride with grandma, when the workout was ridden in the game. */
+  @Input() gameRecap: RideOutcome | null = null;
   @Output() closed = new EventEmitter<void>();
   @Output() retrySave = new EventEmitter<void>();
   private fitExport = inject(FitExportService);

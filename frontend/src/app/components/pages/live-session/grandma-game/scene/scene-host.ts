@@ -53,11 +53,19 @@ export class SceneHost {
   private readonly governor = new FpsGovernor();
   private contextLosses = 0;
   private outfits: readonly OutfitId[] = [];
+  /** Set before `start`: the ride races a ghost, drawn as a see-through rider. */
+  ghost = false;
   private disposed = false;
   private build = 0;
 
-  /** `onChange` is called whenever show3d / activeQuality change (refresh the view). */
-  constructor(private readonly onChange: () => void) {}
+  /**
+   * `onChange` is called whenever show3d / activeQuality change (refresh the view);
+   * `onScale` when slow frames made the governor lower the resolution on a tier.
+   */
+  constructor(
+    private readonly onChange: () => void,
+    private readonly onScale: (level: QualityLevel, scale: number) => void = () => undefined,
+  ) {}
 
   async start(
     stage: HTMLElement,
@@ -68,6 +76,8 @@ export class SceneHost {
     level?: QualityLevel,
     autoCeiling?: QualityLevel,
     outfits: readonly OutfitId[] = this.outfits,
+    /** Resolution this device settled on for a tier on an earlier ride. */
+    knownScale?: { level: QualityLevel; scale: number },
   ): Promise<void> {
     this.outfits = outfits;
     this.teardown();
@@ -89,6 +99,7 @@ export class SceneHost {
       this.scene = scene;
       scene.setCameraMode(camera);
       scene.setOutfits(this.outfits);
+      if (this.ghost) scene.enableGhost();
       scene.resize(stage.clientWidth, stage.clientHeight);
       const built = await scene.build((done) => {
         this.loading = done;
@@ -96,7 +107,11 @@ export class SceneHost {
       });
       if (!built || this.disposed || build !== this.build) return;
       this.activeQuality = quality;
-      this.governor.reset(QUALITY[quality].minRenderScale);
+      this.governor.reset(
+        QUALITY[quality].minRenderScale,
+        knownScale?.level === quality ? knownScale.scale : 1,
+      );
+      scene.setRenderScale(this.governor.renderScale);
       this.resizeObserver = new ResizeObserver(() =>
         scene.resize(stage.clientWidth, stage.clientHeight),
       );
@@ -124,10 +139,19 @@ export class SceneHost {
     this.scene.render(dt, frame);
     if (!measured) return null;
     const advice = this.governor.sample(dt);
-    if (advice === 'scale') this.scene.setRenderScale(this.governor.renderScale);
+    if (advice === 'scale') {
+      this.scene.setRenderScale(this.governor.renderScale);
+      if (preference === 'auto' && this.activeQuality)
+        this.onScale(this.activeQuality, this.governor.renderScale);
+    }
     if (advice === 'tier' && preference === 'auto' && this.activeQuality)
       return lowerQuality(this.activeQuality);
     return null;
+  }
+
+  /** The frame on screen as a 2D canvas, for the photo mode (null without a 3D scene). */
+  capture(): HTMLCanvasElement | null {
+    return this.loading === null && !this.compiling ? (this.scene?.capture() ?? null) : null;
   }
 
   grandmaHeadOnScreen(): { x: number; y: number } | null {

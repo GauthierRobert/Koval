@@ -1,5 +1,6 @@
 import { PlanPoint } from '../engine/route-track';
 import { MapId, RouteMap } from './map-types';
+import { FJORD, MESA, TOSCANA } from './more-routes';
 
 /**
  * Hardcoded routes. Each is a horizontal plan (x east, y north, metres) plus elevation
@@ -524,7 +525,16 @@ const ARDENNES: RouteMap = {
   ],
 };
 
-export const ROUTE_MAPS: readonly RouteMap[] = [POLDER, ARDENNES, RIVIERA, ALPINE];
+/** Easiest first. */
+export const ROUTE_MAPS: readonly RouteMap[] = [
+  POLDER,
+  FJORD,
+  TOSCANA,
+  ARDENNES,
+  RIVIERA,
+  MESA,
+  ALPINE,
+];
 
 export function findMap(id: string | null | undefined): RouteMap {
   return ROUTE_MAPS.find((m) => m.id === id) ?? ROUTE_MAPS[0];

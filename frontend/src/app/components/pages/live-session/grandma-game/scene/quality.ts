@@ -9,6 +9,11 @@ export type QualityLevel = 'low' | 'medium' | 'high';
 export interface QualitySettings {
   level: QualityLevel;
   maxPixelRatio: number;
+  /**
+   * Most pixels drawn per frame, whatever the screen: a 4K or HiDPI laptop panel would
+   * otherwise render four times a 1080p one for a picture that looks the same from the saddle.
+   */
+  maxPixels: number;
   antialias: boolean;
   shadows: boolean;
   /** Vertices per side of the background terrain grid. */
@@ -27,9 +32,11 @@ export interface QualitySettings {
   postFx: 'none' | 'grade' | 'full';
   /** Wind-blown grass tufts around the rider (0 = off). */
   grass: number;
+  /** Blades per tuft: most of the triangles on screen are grass. */
+  grassBlades: number;
   /** Lowest render scale the FPS governor may fall to on this tier. */
   minRenderScale: number;
-  /** Octaves of noise in the procedural sky clouds. */
+  /** Side of the baked cloud noise texture, in pixels (a power of two). */
   skyDetail: number;
   /** Matte/glossy (Lambert/Phong) shading instead of PBR: far cheaper per pixel. */
   liteShading: boolean;
@@ -39,6 +46,7 @@ export const QUALITY: Record<QualityLevel, QualitySettings> = {
   low: {
     level: 'low',
     maxPixelRatio: 1,
+    maxPixels: 2_100_000,
     antialias: false,
     shadows: false,
     terrainGrid: 96,
@@ -50,13 +58,15 @@ export const QUALITY: Record<QualityLevel, QualitySettings> = {
     sceneryShadows: false,
     postFx: 'none',
     grass: 1200,
-    skyDetail: 3,
+    grassBlades: 6,
+    skyDetail: 512,
     minRenderScale: 0.5,
     liteShading: true,
   },
   medium: {
     level: 'medium',
     maxPixelRatio: 1.5,
+    maxPixels: 2_800_000,
     antialias: true,
     shadows: true,
     terrainGrid: 170,
@@ -68,13 +78,15 @@ export const QUALITY: Record<QualityLevel, QualitySettings> = {
     sceneryShadows: false,
     postFx: 'grade',
     grass: 10000,
-    skyDetail: 4,
+    grassBlades: 8,
+    skyDetail: 1024,
     minRenderScale: 0.7,
     liteShading: false,
   },
   high: {
     level: 'high',
     maxPixelRatio: 2,
+    maxPixels: 3_700_000,
     antialias: true,
     shadows: true,
     terrainGrid: 240,
@@ -85,14 +97,38 @@ export const QUALITY: Record<QualityLevel, QualitySettings> = {
     shadowMapSize: 2048,
     sceneryShadows: true,
     postFx: 'full',
-    grass: 24000,
-    skyDetail: 5,
+    grass: 20000,
+    grassBlades: 10,
+    skyDetail: 1024,
     minRenderScale: 0.7,
     liteShading: false,
   },
 };
 
 export type QualityPreference = QualityLevel | 'auto';
+
+/**
+ * Device pixels per CSS pixel to render with: the screen's own ratio, capped by the tier
+ * and by its pixel budget for a stage of `width` x `height` CSS pixels.
+ */
+export function pixelRatioFor(
+  quality: Pick<QualitySettings, 'maxPixelRatio' | 'maxPixels'>,
+  width: number,
+  height: number,
+  devicePixelRatio: number,
+): number {
+  const budget = Math.sqrt(quality.maxPixels / Math.max(1, width * height));
+  return Math.min(devicePixelRatio, quality.maxPixelRatio, budget);
+}
+
+/** Frame-rate cap: `auto` draws 60 frames a second, 30 while the laptop runs on battery. */
+export type FrameRatePreference = 'auto' | 30 | 60;
+export const FRAME_RATES: readonly FrameRatePreference[] = ['auto', 60, 30];
+
+export function frameRateFor(preference: FrameRatePreference, onBattery: boolean): number {
+  if (preference === 'auto') return onBattery ? 30 : 60;
+  return preference;
+}
 
 /** True when the browser can create a WebGL2 context (required by Three.js). */
 export function supportsWebGL2(): boolean {
@@ -224,11 +260,15 @@ export class FpsGovernor {
     return 'tier';
   }
 
-  reset(minScale = this.minScale): void {
+  /**
+   * `scale`: resolution to start from, e.g. the one this device settled on last ride, so a
+   * weak machine does not spend the first seconds of every ride finding it again.
+   */
+  reset(minScale = this.minScale, scale = 1): void {
     this.minScale = minScale;
     this.elapsed = 0;
     this.frames = 0;
     this.settle = SETTLE_S;
-    this.renderScale = 1;
+    this.renderScale = Math.min(1, Math.max(minScale, scale));
   }
 }

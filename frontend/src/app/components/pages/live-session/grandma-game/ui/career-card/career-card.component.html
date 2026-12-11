@@ -1,0 +1,128 @@
+<div class="summary">
+  <span
+    class="level"
+    [attr.aria-label]="'GRANDMA_GAME.CAREER_LEVEL' | translate: { level: level.level }"
+  >
+    {{ level.level }}
+  </span>
+  <div class="level-body">
+    <span class="level-title">{{
+      'GRANDMA_GAME.CAREER_LEVEL' | translate: { level: level.level }
+    }}</span>
+    <span class="level-bar" aria-hidden="true">
+      <span [style.transform]="'scaleX(' + level.progress + ')'"></span>
+    </span>
+    <span class="level-next">{{
+      'GRANDMA_GAME.CAREER_TO_NEXT' | translate: { xp: (level.toNext | number: '1.0-0') }
+    }}</span>
+  </div>
+  <button
+    type="button"
+    class="badges-toggle"
+    [attr.aria-expanded]="open()"
+    aria-controls="grandma-career-badges"
+    (click)="open.set(!open())"
+  >
+    <svg appIcon="medal" width="14" height="14" aria-hidden="true"></svg>
+    {{ 'GRANDMA_GAME.CAREER_BADGES' | translate: { won: wonCount, total: badges.length } }}
+    <svg
+      [appIcon]="open() ? 'chevron-up' : 'chevron-down'"
+      width="12"
+      height="12"
+      aria-hidden="true"
+    ></svg>
+  </button>
+</div>
+
+<div class="challenge" [class.done]="challenge.done">
+  <span class="challenge-icon" aria-hidden="true">
+    <svg [appIcon]="challenge.done ? 'check' : challenge.icon" width="14" height="14"></svg>
+  </span>
+  <span class="challenge-body">
+    <span class="challenge-label">{{ 'GRANDMA_GAME.CHALLENGE_LABEL' | translate }}</span>
+    <span class="challenge-text">{{ 'GRANDMA_GAME.CHALLENGE_' + challenge.key | translate }}</span>
+    @if (!challenge.done) {
+      <span
+        class="badge-bar"
+        role="progressbar"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        [attr.aria-valuenow]="challenge.pct"
+      >
+        <span [style.transform]="'scaleX(' + challenge.pct / 100 + ')'"></span>
+      </span>
+    }
+  </span>
+  <span class="challenge-reward">
+    @if (challenge.done) {
+      {{ 'GRANDMA_GAME.CHALLENGE_DONE' | translate }}
+    } @else {
+      <svg appIcon="cookie" width="12" height="12" aria-hidden="true"></svg>
+      +{{ reward }}
+    }
+  </span>
+</div>
+
+<dl class="totals">
+  <div>
+    <dd>{{ stats.rides }}</dd>
+    <dt>{{ 'GRANDMA_GAME.CAREER_RIDES' | translate }}</dt>
+  </div>
+  <div>
+    <dd>{{ stats.km | number: '1.0-0' }}</dd>
+    <dt>km</dt>
+  </div>
+  <div>
+    <dd>{{ stats.climbed | number: '1.0-0' }}</dd>
+    <dt>{{ 'GRANDMA_GAME.CAREER_CLIMBED' | translate }}</dt>
+  </div>
+  <div>
+    <dd>{{ hours | number: '1.0-1' }}</dd>
+    <dt>{{ 'GRANDMA_GAME.CAREER_HOURS' | translate }}</dt>
+  </div>
+  <div>
+    <dd>{{ stats.cookies | number: '1.0-0' }}</dd>
+    <dt>{{ 'GRANDMA_GAME.CAREER_COOKIES' | translate }}</dt>
+  </div>
+  @if (weeks > 1) {
+    <div class="weeks">
+      <dd>{{ weeks }}</dd>
+      <dt>{{ 'GRANDMA_GAME.CAREER_WEEKS' | translate }}</dt>
+    </div>
+  }
+</dl>
+
+@if (open()) {
+  <ul id="grandma-career-badges" class="badges">
+    @for (badge of badges; track badge.key) {
+      <li class="badge" [class.won]="badge.won">
+        <span class="badge-icon" aria-hidden="true">
+          <svg [appIcon]="badge.icon" width="16" height="16"></svg>
+        </span>
+        <span class="badge-body">
+          <span class="badge-name">{{
+            'GRANDMA_GAME.BADGE_' + badge.key + '_NAME' | translate
+          }}</span>
+          <span class="badge-desc">{{
+            'GRANDMA_GAME.BADGE_' + badge.key + '_DESC' | translate
+          }}</span>
+          @if (!badge.won) {
+            <span
+              class="badge-bar"
+              role="progressbar"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              [attr.aria-valuenow]="badge.pct"
+            >
+              <span [style.transform]="'scaleX(' + badge.pct / 100 + ')'"></span>
+            </span>
+          }
+        </span>
+        @if (badge.won) {
+          <svg class="badge-check" appIcon="check" width="14" height="14" aria-hidden="true"></svg>
+          <span class="visually-hidden">{{ 'GRANDMA_GAME.BADGE_WON' | translate }}</span>
+        }
+      </li>
+    }
+  </ul>
+}

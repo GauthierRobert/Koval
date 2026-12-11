@@ -88,9 +88,11 @@
           <app-route-picker
             [routes]="routes"
             [selectedId]="mapId"
+            [ridden]="career.routes"
             (selectedIdChange)="mapIdChange.emit($event)"
           />
         </div>
+        <app-career-card [career]="career" />
       }
     }
 

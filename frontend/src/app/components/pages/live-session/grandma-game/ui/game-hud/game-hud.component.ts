@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostBinding, Input } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { IconComponent } from '../../../../../shared/icon/icon.component';
@@ -12,6 +12,9 @@ export interface GameToast {
   id: number;
   icon: UiIconName;
   titleKey: string;
+  params?: Record<string, string | number>;
+  /** A key translated first and given to the title as its `name` placeholder. */
+  nameKey?: string;
 }
 
 /** Gauge spans 0 to 150 % of the target; the target band sits between 95 and 115 %. */
@@ -39,6 +42,19 @@ export class GameHudComponent {
   @Input() toast: GameToast | null = null;
   /** Cookies still needed for grandma's next outfit (null: she has them all). */
   @Input() cookiesToNext: number | null = null;
+  @Input() ghostShown = true;
+  /** Only the power panel, the attack and the toasts: the road to yourself. */
+  @HostBinding('class.minimal') @Input() minimal = false;
+
+  /** Progress of the on-target streak towards the next cookie multiplier, in percent. */
+  get streakPct(): number {
+    return Math.round(this.hud.streak.progress * 100);
+  }
+
+  /** Metres between you and your ghost, whichever is ahead. */
+  get ghostGap(): number {
+    return Math.round(Math.abs(this.hud.ghost?.gap ?? 0));
+  }
 
   readonly bandStart = (0.95 / GAUGE_SPAN) * 100;
   readonly bandWidth = ((1.15 - 0.95) / GAUGE_SPAN) * 100;

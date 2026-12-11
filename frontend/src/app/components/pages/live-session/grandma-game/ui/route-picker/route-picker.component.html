@@ -23,6 +23,17 @@
         <svg class="ridge" viewBox="0 0 120 32" preserveAspectRatio="none">
           <path [attr.d]="card.route.sparkline" [attr.fill]="card.ridge" />
         </svg>
+        @let done = ridden[card.route.map.id];
+        @if (done && done.laps > 0) {
+          <span class="done" [title]="'GRANDMA_GAME.ROUTE_DONE' | translate: { laps: done.laps }">
+            <svg appIcon="check" width="12" height="12" aria-hidden="true"></svg>
+            <span class="visually-hidden">{{
+              'GRANDMA_GAME.ROUTE_DONE' | translate: { laps: done.laps }
+            }}</span>
+          </span>
+        } @else if (!done && anyRidden) {
+          <span class="new">{{ 'GRANDMA_GAME.ROUTE_NEW' | translate }}</span>
+        }
         <span class="difficulty">
           @for (dot of difficultyDots; track dot) {
             <span class="dot" [class.on]="dot <= card.route.map.difficulty"></span>
@@ -43,6 +54,12 @@
             (card.route.map.loop ? 'GRANDMA_GAME.ROUTE_LOOP' : 'GRANDMA_GAME.ROUTE_POINT')
               | translate
           }}</span>
+          @if (done && done.km >= 1) {
+            <span class="chip mine">
+              <svg appIcon="bike" width="12" height="12" aria-hidden="true"></svg>
+              <b>{{ done.km | number: '1.0-0' }}</b> km
+            </span>
+          }
         </div>
       </div>
     </button>

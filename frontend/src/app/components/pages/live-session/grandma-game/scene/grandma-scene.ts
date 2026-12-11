@@ -13,7 +13,7 @@ import { GrassField } from './grass-field';
 import { LandmarkObject } from './landmarks';
 import { LiteShading } from './lite-shading';
 import { PostFx } from './post-fx';
-import { QualitySettings } from './quality';
+import { pixelRatioFor, QualitySettings } from './quality';
 import { GrandmaRig, RiderRig } from './rider-models';
 import { buildScenery, Scenery } from './scenery-builder';
 import { softShadow } from './surface-textures';
@@ -35,11 +35,19 @@ export interface SceneFrame {
   effort?: number;
   /** Grandma's cookies on the road ahead. */
   cookies?: readonly Cookie[];
+  /** Metres your ghost rides ahead of you (negative: behind); null when there is none. */
+  ghostGap?: number | null;
 }
 
 /** Side by side, chatting distance: you on the right, grandma on the left. */
 const RIDER_LANE = 0.8;
 const GRANDMA_LANE = -0.8;
+/** Your ghost keeps to the right edge, clear of both of you. */
+const GHOST_LANE = 2.4;
+/** Photos are taken at the screen's resolution, up to this pixel ratio. */
+const PHOTO_MAX_RATIO = 2;
+/** Beyond this the ghost is a dot on the map, not a rider worth drawing. */
+const GHOST_VIEW_M = 350;
 /** Lateral point the cameras frame: between the two riders, a touch towards you. */
 const PAIR_FOCUS = 0.25;
 const CINEMATIC_SHOT_S = 14;
@@ -57,6 +65,8 @@ const TEXTURE_KEYS = [
   'roughnessMap',
 ] as const;
 
+/** The build steps, in order, as named in the performance timeline. */
+const BUILD_STEPS = ['environment', 'terrain', 'world', 'scenery', 'grass', 'actors'] as const;
 /** Longest wait for parallel shader compilation before rendering anyway. */
 const COMPILE_TIMEOUT_MS = 8000;
 
@@ -80,6 +90,10 @@ export class GrandmaScene {
   private readonly riderHolder = new THREE.Group();
   private readonly grandmaHolder = new THREE.Group();
   private readonly cookies = new CookieProps(softShadow());
+  /** Your best ride as a see-through rider (only when there is one, never on the low tier). */
+  private ghost?: { rig: RiderRig; holder: THREE.Group; lean: number; gap: number | null };
+  private readonly ghostSample: TrackSample = emptySample();
+  private withGhost = false;
   private animated: LandmarkObject[] = [];
   private readonly actors = new Map<number, { actor: EventActor; event: ActiveEvent }>();
   private readonly riderSample: TrackSample = emptySample();
@@ -102,6 +116,8 @@ export class GrandmaScene {
   private width = 1;
   private height = 1;
   private pixelRatio = 1;
+  /** Resolution factor asked by the FPS governor, on top of the tier's pixel budget. */
+  private renderScale = 1;
   private disposed = false;
   /** Shader compilation in flight: GPU resources must outlive it (see `dispose`). */
   private compiling: Promise<unknown> = Promise.resolve();
@@ -115,10 +131,10 @@ export class GrandmaScene {
   ) {
     this.renderer = new THREE.WebGLRenderer({
       antialias: quality.antialias && quality.postFx === 'none',
-      powerPreference: 'high-performance',
+      // Only the high tier asks a dual-GPU laptop for its dedicated card: the lower tiers
+      // run fine on the integrated one, which is cooler, quieter and easier on the battery.
+      powerPreference: quality.level === 'high' ? 'high-performance' : 'default',
     });
-    this.pixelRatio = Math.min(window.devicePixelRatio, quality.maxPixelRatio);
-    this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = map.theme.exposure ?? 1;
@@ -183,11 +199,13 @@ export class GrandmaScene {
           new TerrainColorer(map.theme, this.field),
           quality.grass,
           quality.shadowMapSize > 0,
+          quality.grassBlades,
         );
         this.scene.add(this.grass.mesh);
       },
       () => {
         [this.rider.root, this.grandma.root].forEach((r) => this.castShadows(r));
+        if (this.withGhost && !quality.liteShading) this.buildGhost();
         if (quality.liteShading) this.useLiteShading();
         if (quality.postFx !== 'none') this.createPostFx();
         // Added after the lite conversion: real event props keep their own materials too.
@@ -198,12 +216,17 @@ export class GrandmaScene {
     // The last share of the bar is the shader compilation.
     const total = steps.length + 1;
     for (let i = 0; i < steps.length; i++) {
+      const from = performance.now();
       steps[i]();
+      // Readable in the browser's performance panel: which part of the world is slow to build.
+      performance.measure(`grandma:build-${BUILD_STEPS[i]}`, { start: from });
       onProgress((i + 1) / total);
       await yieldToBrowser();
       if (this.disposed) return false;
     }
+    const from = performance.now();
     await this.compileShaders();
+    performance.measure('grandma:build-shaders', { start: from });
     if (this.disposed) return false;
     onProgress(1);
     return true;
@@ -257,7 +280,7 @@ export class GrandmaScene {
 
   private createPostFx(): void {
     this.post = new PostFx(this.renderer, this.scene, this.camera, this.quality);
-    this.post.setSize(this.width, this.height, this.pixelRatio);
+    this.applySize();
   }
 
   /**
@@ -276,6 +299,76 @@ export class GrandmaScene {
     if (this.disposed) return;
     if (this.post) this.post.render(0, 0, 0);
     else this.renderer.render(this.scene, this.camera);
+  }
+
+  /** Call before `build`: this ride races a ghost, so its rider is built. */
+  enableGhost(): void {
+    this.withGhost = true;
+  }
+
+  /** One flat, see-through material for the whole rider: cheap, and unmistakably a ghost. */
+  private buildGhost(): void {
+    const rig = new RiderRig();
+    const material = new THREE.MeshBasicMaterial({
+      color: 0xbfe6ff,
+      transparent: true,
+      opacity: 0.32,
+      depthWrite: false,
+    });
+    rig.root.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      mesh.material = material;
+      mesh.castShadow = false;
+      mesh.receiveShadow = false;
+    });
+    const holder = new THREE.Group();
+    holder.rotation.order = 'YXZ';
+    holder.add(rig.root);
+    holder.visible = false;
+    this.scene.add(holder);
+    this.ghost = { rig, holder, lean: 0, gap: null };
+  }
+
+  private updateGhost(dt: number, frame: SceneFrame): void {
+    const ghost = this.ghost;
+    if (!ghost) return;
+    const gap = frame.ghostGap ?? null;
+    const last = ghost.gap;
+    ghost.gap = gap;
+    ghost.holder.visible = gap !== null && Math.abs(gap) < GHOST_VIEW_M;
+    if (gap === null || !ghost.holder.visible) return;
+    const distance = frame.race.riderDist + gap;
+    // Its speed is yours plus how fast the gap opens.
+    const speed = Math.max(
+      0,
+      frame.race.riderSpeed + (last !== null && dt > 0 ? (gap - last) / dt : 0),
+    );
+    this.track.sample(distance, this.ghostSample);
+    ghost.lean = this.leanInto(ghost.lean, distance, speed, dt);
+    this.placeRider(ghost.holder, this.ghostSample, GHOST_LANE, ghost.lean);
+    ghost.rig.pose({ dt, time: this.time, speed, gradient: this.ghostSample.gradient });
+  }
+
+  /**
+   * The picture on screen right now, copied to a 2D canvas (the WebGL buffer is cleared
+   * after each frame, so it is drawn again first). Null when the scene is gone.
+   */
+  capture(): HTMLCanvasElement | null {
+    if (this.disposed || !this.world) return null;
+    // One frame at the screen's own resolution, whatever the tier is drawing at.
+    const riding = this.pixelRatio;
+    this.setPixelRatio(Math.max(riding, Math.min(window.devicePixelRatio || 1, PHOTO_MAX_RATIO)));
+    if (this.post) this.post.render(0, this.atmosphere.wet, 0);
+    else this.renderer.render(this.scene, this.camera);
+    const source = this.renderer.domElement;
+    const copy = document.createElement('canvas');
+    copy.width = source.width;
+    copy.height = source.height;
+    const context = copy.getContext('2d');
+    context?.drawImage(source, 0, 0);
+    this.setPixelRatio(riding);
+    return context ? copy : null;
   }
 
   /** Dresses grandma in the outfits unlocked with cookies. */
@@ -297,18 +390,29 @@ export class GrandmaScene {
   }
 
   setRenderScale(scale: number): void {
-    const ratio = Math.min(window.devicePixelRatio, this.quality.maxPixelRatio) * scale;
+    this.renderScale = scale;
+    this.applySize();
+  }
+
+  /** Sizes the drawing buffers for the stage, within the tier's pixel budget. */
+  private applySize(): void {
+    this.setPixelRatio(
+      pixelRatioFor(this.quality, this.width, this.height, window.devicePixelRatio) *
+        this.renderScale,
+    );
+  }
+
+  private setPixelRatio(ratio: number): void {
     this.pixelRatio = ratio;
-    this.renderer.setPixelRatio(ratio);
+    this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.setSize(this.width, this.height, false);
-    this.post?.setSize(this.width, this.height, ratio);
+    this.post?.setSize(this.width, this.height, this.pixelRatio);
   }
 
   resize(width: number, height: number): void {
     this.width = Math.max(1, width);
     this.height = Math.max(1, height);
-    this.renderer.setSize(this.width, this.height, false);
-    this.post?.setSize(this.width, this.height, this.pixelRatio);
+    this.applySize();
     this.camera.aspect = this.width / this.height;
     this.camera.updateProjectionMatrix();
   }
@@ -357,16 +461,18 @@ export class GrandmaScene {
       this.grandmaHolder.position,
     );
     this.updateActors(dt, frame);
+    this.updateGhost(dt, frame);
     this.animated.forEach((a) => a.animate?.(dt, this.time));
     const raining = active('rain');
     const wind = 1 + (raining ? 0.8 : 0) + (active('headwind') || active('tailwind') ? 1.2 : 0);
     this.world.update(dt, this.time, this.atmosphere.wet);
-    this.scenery.update(this.time, wind);
     this.grass?.update(this.time, race.riderDist, wind);
 
     this.lite?.sync();
     this.updateCamera(dt, frame);
     this.atmosphere.update(dt, this.time, this.camera, this.riderHolder.position, raining);
+    // After the camera and the fog (rain pulls it in): what lies beyond is not drawn.
+    this.scenery.update(this.time, wind, this.camera.position, this.atmosphere.fog.far);
     if (this.post) this.post.render(dt, this.atmosphere.wet, Math.min(1, race.rocket));
     else this.renderer.render(this.scene, this.camera);
   }
@@ -468,9 +574,8 @@ export class GrandmaScene {
   private readonly scratchSample: TrackSample = emptySample();
 
   private updateActors(dt: number, frame: SceneFrame): void {
-    const ids = new Set(frame.events.map((e) => e.id));
     for (const [id, entry] of this.actors) {
-      if (!ids.has(id)) {
+      if (!frame.events.some((e) => e.id === id)) {
         disposeActor(entry.actor);
         this.actors.delete(id);
       }

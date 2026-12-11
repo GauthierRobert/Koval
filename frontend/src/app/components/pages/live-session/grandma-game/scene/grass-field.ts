@@ -17,7 +17,8 @@ const AHEAD_M = 155;
 const SLICES = Math.ceil((BEHIND_M + AHEAD_M) / SLICE_M);
 const BAND_M = 22;
 
-function tuftGeometry(): THREE.BufferGeometry {
+/** `blades` per tuft, each of `segs` quads: the lower tiers draw far fewer triangles. */
+function tuftGeometry(blades: number, segs: number): THREE.BufferGeometry {
   const rng = new SeededRandom(77);
   const pos: number[] = [];
   const col: number[] = [];
@@ -26,7 +27,6 @@ function tuftGeometry(): THREE.BufferGeometry {
   const root = new THREE.Color(0x55574a);
   const tip = new THREE.Color(0xf2f0dc);
   const c = new THREE.Color();
-  const blades = 11;
   for (let b = 0; b < blades; b++) {
     const yaw = rng.range(0, Math.PI * 2);
     const lean = rng.range(0.15, 0.6);
@@ -36,7 +36,6 @@ function tuftGeometry(): THREE.BufferGeometry {
     const oz = rng.range(-0.2, 0.2);
     const dx = Math.cos(yaw);
     const dz = Math.sin(yaw);
-    const segs = 3;
     const start = pos.length / 3;
     for (let s = 0; s <= segs; s++) {
       const t = s / segs;
@@ -87,6 +86,7 @@ export class GrassField {
     private readonly colorer: TerrainColorer,
     count: number,
     shadows: boolean,
+    blades = 11,
   ) {
     this.perSlice = Math.max(1, Math.floor(count / SLICES));
     const material = new THREE.MeshStandardMaterial({
@@ -118,7 +118,11 @@ export class GrassField {
         );
     };
     material.customProgramCacheKey = () => 'koval-grass-v1';
-    this.mesh = new THREE.InstancedMesh(tuftGeometry(), material, this.perSlice * SLICES);
+    this.mesh = new THREE.InstancedMesh(
+      tuftGeometry(blades, blades >= 10 ? 3 : 2),
+      material,
+      this.perSlice * SLICES,
+    );
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.mesh.frustumCulled = false;
     this.mesh.receiveShadow = shadows;
