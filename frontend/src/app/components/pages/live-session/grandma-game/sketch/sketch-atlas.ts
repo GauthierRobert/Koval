@@ -2,7 +2,11 @@
  * The sprite sheet: every baked drawing of the sketch world (scenery, riders) sits on one
  * large canvas and is copied from there. One image for the graphics card instead of hundreds,
  * and a memory cost fixed by the sheet's size. Drawings are packed as they are first needed;
- * a full sheet is wiped and refilled with what is on screen.
+ * a full sheet is wiped when the next frame begins and refilled with what is on screen.
+ *
+ * Never wiped in the middle of a frame: a slot handed out earlier in that frame (the drawing
+ * about to be stamped, the rider pose kept between baking frames) would then point at cleared
+ * pixels, or at whatever was packed there since, and a scrap of another drawing would show.
  */
 import { Ctx, Surface, context2d, makeSurface } from './sketch-ink';
 
@@ -72,10 +76,15 @@ export class Atlas {
   private readonly packer: SheetPacker;
   private readonly slots = new Map<string, Slot>();
   private frame = 0;
+  /** A drawing did not fit: the sheet is wiped when the next frame begins. */
+  private full = false;
+  /** The frame the sheet was last wiped on. */
+  private wipedOn = -1;
 
-  /** Call once per frame. */
+  /** Call once per frame, before anything is drawn: a sheet found full is wiped now. */
   beginFrame(): void {
     this.frame++;
+    if (this.full) this.wipe();
   }
 
   /**
@@ -100,16 +109,17 @@ export class Atlas {
 
   /**
    * Draws a new `w` × `h` px drawing on the sheet. `paint` gets a context whose origin is
-   * the drawing's top-left corner, clipped to its box. Null when it cannot fit at all.
+   * the drawing's top-left corner, clipped to its box. Null when the sheet is full: it is wiped
+   * when the next frame begins, unless it was already wiped on this one (a fresh sheet that
+   * cannot take it would only be wiped again on every frame).
    */
   add(key: string, w: number, h: number, paint: (ctx: Ctx) => void): Slot | null {
     const ctx = this.ctx;
     if (!ctx) return null;
-    let at = this.packer.place(w, h);
+    const at = this.packer.place(w, h);
     if (!at) {
-      this.wipe();
-      at = this.packer.place(w, h);
-      if (!at) return null;
+      if (this.wipedOn !== this.frame) this.full = true;
+      return null;
     }
     const slot: Slot = { x: at.x, y: at.y, w, h };
     ctx.save();
@@ -125,6 +135,8 @@ export class Atlas {
 
   wipe(): void {
     this.wipes++;
+    this.full = false;
+    this.wipedOn = this.frame;
     this.packer.reset();
     this.slots.clear();
     if (!this.ctx) return;

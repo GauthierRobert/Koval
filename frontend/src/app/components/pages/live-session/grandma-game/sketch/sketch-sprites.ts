@@ -210,6 +210,8 @@ export class SpriteCache {
     let slot = this.atlas.get(key(wanted));
     if (!slot && !this.canBake()) slot = this.standIn(kind, wanted, variant, color);
     slot ??= this.bake(key(wanted), kind, wanted, variant, color) ?? undefined;
+    // The sheet is full until the next frame: whatever is already on it stands in.
+    slot ??= this.standIn(kind, wanted, variant, color);
     if (!slot) return null;
     // Growing past half way to the next level: bake it now, while there is time.
     const next = wanted + 1;

@@ -48,6 +48,8 @@ export class RiderStamps {
   private readonly shown = new Map<string, Slot>();
   private bakedThisFrame = 0;
   private light: Light | null = null;
+  /** The sheet's wipe count when `shown` was filled: a wipe takes those poses away. */
+  private shownWipes = 0;
 
   constructor(
     private readonly atlas: Atlas,
@@ -68,6 +70,11 @@ export class RiderStamps {
   /** Call once per frame. */
   beginFrame(): void {
     this.bakedThisFrame = 0;
+    // After a wipe the poses last shown are gone from the sheet: never borrow them again.
+    if (this.shownWipes !== this.atlas.wipes) {
+      this.shown.clear();
+      this.shownWipes = this.atlas.wipes;
+    }
   }
 
   /** Bakes every pedal position of both riders at the player's size (while loading). */
