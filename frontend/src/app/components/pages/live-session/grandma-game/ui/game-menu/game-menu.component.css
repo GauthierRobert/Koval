@@ -141,13 +141,121 @@
   }
 }
 
-/* Stacked under the control bar: one line. */
+/* Photo and full screen move here on phones (see the container queries below). */
+.setting-tools {
+  display: none;
+  gap: var(--space-sm);
+  padding-bottom: var(--space-sm);
+  border-bottom: 1px solid var(--hud-edge, var(--glass-border));
+}
+
+.setting-tool {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  min-height: 40px;
+  padding: 0 var(--space-sm);
+  border: 1px solid var(--hud-edge, var(--glass-border));
+  border-radius: var(--radius-pill);
+  background: var(--overlay-5);
+  color: var(--text-color);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.setting-tool:hover {
+  background: var(--overlay-10);
+}
+
+.setting-tool:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+/* Stacked under the control bar: one line, only the tools a thumb needs mid-ride. */
 @container game (max-width: 640px) {
   .menu {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
     padding: var(--space-xs) var(--space-sm);
+    border-radius: var(--radius-lg);
+  }
+
+  .row {
+    gap: var(--space-xs);
+  }
+
+  .tool {
+    width: 40px;
+    height: 40px;
+  }
+
+  .wide-only {
+    display: none;
+  }
+
+  .setting-tools {
+    display: flex;
+  }
+
+  /* Full width above the toolbar, scrolls if the phone is short. */
+  .settings {
+    left: 0;
+    width: auto;
+    max-width: none;
+    max-height: calc(100cqh - var(--dock-h, 200px) - 140px);
+    overflow-y: auto;
+  }
+
+  .setting {
+    min-height: 40px;
+  }
+
+  .setting select {
+    min-height: 36px;
+    max-width: 11rem;
+  }
+}
+
+/* Phone on its side: the two rows become one, beside the control bar. */
+@container game (max-height: 420px) {
+  .menu {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-xs);
+    padding: var(--space-xs) var(--space-sm);
+    border-radius: var(--radius-lg);
+  }
+
+  .row {
+    gap: var(--space-xs);
+  }
+
+  .wide-only {
+    display: none;
+  }
+
+  .setting-tools {
+    display: flex;
+  }
+
+  .settings {
+    width: 290px;
+    max-height: calc(100cqh - var(--dock-h, 72px) - var(--space-lg));
+    overflow-y: auto;
+  }
+}
+
+/* Touch screens have no keyboard to take shortcuts from. */
+@media (hover: none) and (pointer: coarse) {
+  .setting-hint {
+    display: none;
   }
 }
 

@@ -123,13 +123,82 @@ kbd {
   padding: 0 5px;
 }
 
+/* Phones: full width just above the dock (placed by the game), the roads side by side. */
 @container game (max-width: 640px) {
   :host {
-    top: 150px;
-    width: 200px;
+    left: calc(var(--space-xs) + var(--safe-l, 0px));
+    right: calc(var(--space-xs) + var(--safe-r, 0px));
+    width: auto;
+  }
+
+  .options {
+    flex-direction: row;
+  }
+
+  .option {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .name,
+  .region {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   kbd {
     display: none;
+  }
+}
+
+/* Phone on its side: compact, left, above the dock. */
+@container game (max-height: 420px) {
+  :host {
+    width: min(320px, 45%);
+  }
+
+  .junction {
+    padding: var(--space-xs) var(--space-sm);
+  }
+
+  .options {
+    flex-direction: row;
+  }
+
+  .option {
+    flex: 1;
+    min-width: 0;
+    min-height: 40px;
+    padding: 4px var(--space-xs);
+  }
+
+  .name,
+  .region {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .hint {
+    display: none;
+  }
+
+  kbd {
+    display: none;
+  }
+}
+
+@container game (max-width: 640px) and (max-height: 700px) {
+  .junction {
+    padding: var(--space-xs) var(--space-sm);
+  }
+
+  .hint {
+    display: none;
+  }
+
+  .option {
+    min-height: 40px;
   }
 }
