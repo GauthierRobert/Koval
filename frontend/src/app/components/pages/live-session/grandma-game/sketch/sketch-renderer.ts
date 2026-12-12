@@ -10,7 +10,7 @@
  * only when the ride is stopped. A scrolling line that also re-traces itself reads as jerky.
  */
 import { Atlas, atlasSide } from './sketch-atlas';
-import { PANORAMA_W, bakeOverlay, bakePanorama, bakeSky } from './sketch-backdrop';
+import { PANORAMA_W, bakePanorama, bakePaper, bakeSky } from './sketch-backdrop';
 import {
   POLE_EVERY_M,
   Placed,
@@ -21,7 +21,8 @@ import {
   terrainAt,
 } from './sketch-course';
 import { Actor, drawGrandmaMarks, drawWeather, eventActors } from './sketch-events';
-import { Screen, drawGround, farGround } from './sketch-fields';
+import { FillBatch } from './sketch-batch';
+import { GROUND_LAYERS, Screen, drawGround, farGround } from './sketch-fields';
 import {
   drawArch,
   drawBirds,
@@ -60,6 +61,8 @@ export interface SketchFrame extends WorldView {
   worldBoil: number;
   /** Grandma's outfits (see `OUTFIT`). */
   outfits: number;
+  /** The rider asked for less motion: no speed streaks rushing at the edges. */
+  calm: boolean;
 }
 
 /** How much is drawn: a slow machine draws a shorter road with fewer trimmings. */
@@ -103,8 +106,8 @@ export class SketchRenderer {
   /** The previous region's hills, fading out, and when the fade began. */
   private oldPanorama?: Surface;
   private fadeSince = 0;
-  /** Grain and vignette over the whole picture (only with extras). */
-  private overlay?: Surface;
+  /** Tint, vignette and grain multiplied over the whole picture (only with extras). */
+  private paper?: Surface;
   /** The looks met so far, in the current light, by key. */
   private readonly lits = new Map<string, Look>();
   /** The haze laid along the horizon, for one horizon height and one look. */
@@ -119,6 +122,8 @@ export class SketchRenderer {
   private lastWipeAt = 0;
   /** The farther pole already drawn, to string the wires to the next one. */
   private lastPole: { d: number; arms: number[] } | null = null;
+  /** The ground's fills, collected strip by strip and painted together. */
+  private readonly ground = new FillBatch(GROUND_LAYERS);
 
   constructor(readonly canvas: Surface) {
     const ctx = context2d(canvas, true);
@@ -141,7 +146,7 @@ export class SketchRenderer {
     this.canvas.width = Math.round(width * dpr);
     this.canvas.height = Math.round(height * dpr);
     this.sky = undefined;
-    this.overlay = undefined;
+    this.paper = undefined;
     this.hazeBand = null;
     this.panoramaFor = null;
     this.panorama = this.oldPanorama = undefined;
@@ -152,6 +157,7 @@ export class SketchRenderer {
     if (light === this.light) return;
     this.light = light;
     this.sky = undefined;
+    this.paper = undefined;
     this.panoramaFor = null;
     this.panorama = this.oldPanorama = undefined;
     this.hazeBand = null;
@@ -185,7 +191,7 @@ export class SketchRenderer {
       this.panorama = bakePanorama(H * PANORAMA_H, dpr, look);
       this.panoramaFor = look.key;
     }
-    if (this.detail.extras) this.overlay ??= bakeOverlay(W, H);
+    if (this.detail.extras) this.paper ??= bakePaper(W, H, this.light.paper);
     this.sprites.setLight(this.light);
     this.riders.setLight(this.light);
     this.sprites.beginFrame();
@@ -202,18 +208,22 @@ export class SketchRenderer {
     const horizon = H * f.pose.horizon;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.globalAlpha = 1;
+    // The land between the horizon and the farthest strip; the strips cover all below it.
+    const farthest = slices.reduce((top, sl) => Math.min(top, sl.y), H);
     ctx.fillStyle = farGround(look);
-    ctx.fillRect(0, horizon - 2, W, H - horizon + 2);
+    ctx.fillRect(0, horizon - 2, W, Math.max(0, Math.min(H, farthest + 2) - horizon + 2));
     this.blitSky(this.sky!, horizon);
     this.drawSky(f, horizon, here);
     this.drawRoad(f, slices, cam, look);
-    drawSpeedStreaks(ctx, W, H, W / 2, horizon, f.time, streakIntensity(f));
+    if (!f.calm) drawSpeedStreaks(ctx, W, H, W / 2, horizon, f.time, streakIntensity(f));
     this.drawActors(f, cam);
     drawAmbient(ctx, W, H, horizon, f.time, here, this.detail.extras);
     drawWeather(ctx, f, W, H, horizon);
-    if (this.overlay && this.detail.extras) {
+    if (this.paper && this.detail.extras) {
       ctx.globalAlpha = 1;
-      ctx.drawImage(this.overlay, 0, 0, W, H);
+      ctx.globalCompositeOperation = 'multiply';
+      ctx.drawImage(this.paper, 0, 0, W, H);
+      ctx.globalCompositeOperation = 'source-over';
     }
     this.watchSheet();
   }
@@ -388,11 +398,17 @@ export class SketchRenderer {
       time: f.time,
     };
     // 1. The ground, far to near: each strip is opaque and hides what is beyond a crest.
+    // Strips side by side on screen are painted together, a fill per colour; a strip partly
+    // behind nearer ground is painted before those that cover it.
+    const ground = this.ground;
     for (let i = slices.length - 1; i > 0; i--) {
       const far = slices[i];
-      if (far.y < far.clip)
-        drawGround(ctx, far, slices[i - 1], screen, this.lit(lookAt(f.course, far.d)));
+      const near = slices[i - 1];
+      if (far.y >= far.clip) continue;
+      drawGround(ground, far, near, screen, this.lit(lookAt(f.course, far.d)));
+      if (near.y > far.clip + 1) ground.flush(ctx);
     }
+    ground.flush(ctx);
     this.drawHaze(this.height * f.pose.horizon, look);
     // 2. The lines on it, each in one piece from the horizon down.
     const runs = visibleRuns(slices);

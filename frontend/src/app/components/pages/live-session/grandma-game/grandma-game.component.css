@@ -23,10 +23,15 @@
 
 .game-viewport {
   /* Overlay surfaces shared by the HUD, the cards and the toolbar. */
-  /* The drawing is bright paper: the cards need body to stay readable over it. */
-  --hud-surface: color-mix(in srgb, var(--bg-color) 80%, transparent);
+  /*
+   * The drawing is bright paper: the cards need body to stay readable over it, whatever
+   * passes behind them. No backdrop blur: it would re-blur the live picture behind every
+   * card on every frame, and a near-opaque card reads as well (better: its contrast no
+   * longer depends on the scenery).
+   */
+  --hud-surface: color-mix(in srgb, var(--bg-color) 90%, transparent);
   --hud-edge: color-mix(in srgb, var(--text-color) 12%, transparent);
-  --hud-blur: blur(14px) saturate(1.4);
+  --hud-blur: none;
   position: relative;
   width: 100%;
   height: 100%;
@@ -81,39 +86,6 @@
   white-space: nowrap;
 }
 
-/* Paper grain and a soft vignette over the drawing; the hour of the day tints the paper. */
-.grain {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  mix-blend-mode: multiply;
-  background:
-    radial-gradient(ellipse at 50% 45%, transparent 55%, rgb(70 52 30 / 0.2) 100%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.38 0 0 0 0 0.28 0 0 0 0.22 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-
-.stage[data-ambiance='golden'] + .grain {
-  background-color: rgb(255 214 150 / 0.22);
-}
-
-.stage[data-ambiance='dusk'] + .grain {
-  background-color: rgb(214 150 190 / 0.3);
-}
-
-.stage[data-ambiance='morning'] + .grain {
-  background-color: rgb(255 236 214 / 0.16);
-}
-
-.stage[data-ambiance='overcast'] + .grain {
-  background-color: rgb(188 196 208 / 0.3);
-}
-
-/* Slow machines: blending a full-screen layer costs more than it gives. */
-.lite-ui .grain {
-  mix-blend-mode: normal;
-  background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgb(70 52 30 / 0.16) 100%);
-}
-
 /* Right edge, under the companion card: where am I (map) and what is coming (profile). */
 .side-stack {
   position: absolute;
@@ -147,14 +119,13 @@
   flex: none;
 }
 
-/*
- * Low and medium tiers: a backdrop blur re-blurs the live canvas behind every card on
- * every frame, on GPUs that have none to spare. Opaque-ish cards look nearly the same and
- * cost nothing; only the high tier keeps the frosted glass.
- */
-.game-viewport.lite-ui {
-  --hud-surface: color-mix(in srgb, var(--bg-color) 84%, transparent);
-  --hud-blur: none;
+/* Asked for less see-through, or more contrast: solid cards with a clear edge. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .game-viewport,
+  .game-viewport .bottom-dock {
+    --hud-surface: var(--bg-color);
+    --hud-edge: color-mix(in srgb, var(--text-color) 45%, transparent);
+  }
 }
 
 /* Sizes follow the game viewport, not the window. */

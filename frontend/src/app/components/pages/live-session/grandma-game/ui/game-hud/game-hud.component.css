@@ -107,20 +107,33 @@ small {
 
 .gauge-fill {
   left: 0;
+  width: 100%;
+  transform-origin: left;
   background: linear-gradient(90deg, transparent, var(--zone-color));
   opacity: 0.8;
-  transition: width 0.2s ease-out;
+  transition: transform 0.2s ease-out;
 }
 
+/* As wide as the gauge, so translating it by n % moves the needle n % along. */
 .gauge-needle {
   position: absolute;
   top: -2px;
   bottom: -2px;
+  left: 0;
+  width: 100%;
+  pointer-events: none;
+  transition: transform 0.2s ease-out;
+}
+
+.gauge-needle::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -1.5px;
   width: 3px;
-  margin-left: -1.5px;
   border-radius: 2px;
   background: var(--text-color);
-  transition: left 0.2s ease-out;
 }
 
 .power-sub {
@@ -280,8 +293,16 @@ small {
   left: 12%;
 }
 
+/* The bar's width: translating it by n % carries grandma n % along the bar. */
+.proximity-track {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: transform 0.4s ease-out;
+}
+
 .proximity-grandma {
-  transition: left 0.4s ease-out;
+  left: 0;
 }
 
 .together {
@@ -383,9 +404,9 @@ small {
 .attack-fill {
   display: block;
   height: 100%;
-  border-radius: 3px;
+  transform-origin: left;
   background: linear-gradient(90deg, var(--grandma-color), var(--success-color));
-  transition: width 0.2s linear;
+  transition: transform 0.2s linear;
 }
 
 .attack-gap {

@@ -15,8 +15,9 @@
       <span class="gauge-close" [style.left.%]="closeStart" [style.width.%]="closeWidth"></span>
       <span class="gauge-band" [style.left.%]="bandStart" [style.width.%]="bandWidth"></span>
     }
-    <span class="gauge-fill" [style.width.%]="gaugePct"></span>
-    <span class="gauge-needle" [style.left.%]="gaugePct"></span>
+    <!-- Moved by transform, not width/left: the browser animates them without a layout. -->
+    <span class="gauge-fill" [style.transform]="'scaleX(' + gaugePct / 100 + ')'"></span>
+    <span class="gauge-needle" [style.transform]="'translateX(' + gaugePct + '%)'"></span>
   </div>
   <div class="power-sub">
     <span [title]="'GRANDMA_GAME.LABEL_CADENCE' | translate">
@@ -56,7 +57,7 @@
 </section>
 
 @if (hud.attack.phase !== 'idle') {
-  <div class="attack" role="status" [attr.data-phase]="hud.attack.phase">
+  <div class="attack" [attr.data-phase]="hud.attack.phase">
     <svg class="attack-icon" appIcon="rocket" width="22" height="22" aria-hidden="true"></svg>
     <div class="attack-body">
       <span class="attack-title">
@@ -68,7 +69,10 @@
         }}
       </span>
       <span class="attack-track" aria-hidden="true">
-        <span class="attack-fill" [style.width.%]="attackClosedPct"></span>
+        <span
+          class="attack-fill"
+          [style.transform]="'scaleX(' + attackClosedPct / 100 + ')'"
+        ></span>
       </span>
     </div>
     <span class="attack-gap">
@@ -80,8 +84,30 @@
   </div>
 }
 
+<!--
+  Always in the page, so screen readers hear what appears in them; the banners below change
+  their numbers several times a second and are not live regions themselves.
+-->
+<p class="sr-only" role="status">
+  @if (hud.attack.phase !== 'idle') {
+    {{
+      (hud.attack.phase === 'sprint' ? 'GRANDMA_GAME.ATTACK_SPRINT' : 'GRANDMA_GAME.ATTACK_CHASE')
+        | translate
+    }}
+  }
+</p>
+<p class="sr-only" role="status">
+  @if (toast) {
+    {{
+      toast.nameKey
+        ? (toast.titleKey | translate: { name: (toast.nameKey | translate) })
+        : (toast.titleKey | translate: toast.params)
+    }}
+  }
+</p>
+
 @if (toast) {
-  <div class="toast" role="status" aria-live="polite">
+  <div class="toast" aria-hidden="true">
     <svg class="toast-icon" [appIcon]="toast.icon" width="18" height="18" aria-hidden="true"></svg>
     <span>{{
       toast.nameKey
@@ -109,8 +135,8 @@
   </div>
   <div class="proximity" aria-hidden="true">
     <span class="proximity-me"><svg appIcon="bike" width="14" height="14"></svg></span>
-    <span class="proximity-grandma" [style.left.%]="grandmaPct">
-      <svg appIcon="grandma" width="14" height="14"></svg>
+    <span class="proximity-track" [style.transform]="'translateX(' + grandmaPct + '%)'">
+      <span class="proximity-grandma"><svg appIcon="grandma" width="14" height="14"></svg></span>
     </span>
   </div>
   <div class="together">

@@ -99,6 +99,8 @@ const BANNER_GONE_M = 30;
 const MAX_FRAME_S = 0.1;
 
 export class SketchWorld {
+  /** The rider asked for less motion: the cobbles do not shake the camera. */
+  calm = false;
   private course: Course = EMPTY_COURSE;
   private banner: Banner = null;
   private bannerSeenAt = 0;
@@ -147,7 +149,7 @@ export class SketchWorld {
       this.grandmaCrank += ((state.speed > 1 ? 88 : 0) / 60) * Math.PI * 2 * dt;
       this.effort += (state.effort - this.effort) * Math.min(1, dt / 2);
       // Cobbles rattle the picture.
-      if (state.surface > 1 && cobbledAt(course, riderD))
+      if (!this.calm && state.surface > 1 && cobbledAt(course, riderD))
         roadY += Math.sin(this.time * 61) * 0.012 * Math.min(1, state.speed / 4);
     }
     this.camY = jumped

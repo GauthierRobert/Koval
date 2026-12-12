@@ -58,26 +58,18 @@
     <path class="line" [attr.d]="geometry.line" />
   </svg>
   <span class="cursor" [style.left.%]="left(riderDist)" aria-hidden="true"></span>
+  <!-- Each dot rides a track the chart's size, moved by transform: no layout as it moves. -->
   @if (ghostDist !== null) {
-    <span
-      class="dot ghost"
-      [style.left.%]="left(ghostDist)"
-      [style.top.%]="top(ghostAltitude)"
-      aria-hidden="true"
-    ></span>
+    <span class="dot-track" [style.transform]="at(ghostDist, ghostAltitude)" aria-hidden="true">
+      <span class="dot ghost"></span>
+    </span>
   }
-  <span
-    class="dot grandma"
-    [style.left.%]="left(grandmaDist)"
-    [style.top.%]="top(grandmaAltitude)"
-    aria-hidden="true"
-  ></span>
-  <span
-    class="dot rider"
-    [style.left.%]="left(riderDist)"
-    [style.top.%]="top(altitude)"
-    aria-hidden="true"
-  ></span>
+  <span class="dot-track" [style.transform]="at(grandmaDist, grandmaAltitude)" aria-hidden="true">
+    <span class="dot grandma"></span>
+  </span>
+  <span class="dot-track rider" [style.transform]="at(riderDist, altitude)" aria-hidden="true">
+    <span class="dot rider"></span>
+  </span>
 </div>
 <div class="profile-scale">
   <span>{{ geometry.from / 1000 | number: '1.1-1' }} km</span>

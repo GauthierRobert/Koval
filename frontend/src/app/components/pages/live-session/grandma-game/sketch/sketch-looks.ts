@@ -314,6 +314,8 @@ export interface Light {
   tintAmount: number;
   /** Clouds lit from below at dawn and dusk, from above by day. */
   cloudTint: string;
+  /** The hour's colour laid over the whole picture like tinted paper (multiplied); none by day. */
+  paper?: string;
 }
 
 export const LIGHTS: Record<Ambiance, Light> = {
@@ -336,6 +338,7 @@ export const LIGHTS: Record<Ambiance, Light> = {
     tint: '#ffd8b4',
     tintAmount: 0.12,
     cloudTint: '#fbe9dc',
+    paper: 'rgba(255,236,214,0.16)',
   },
   golden: {
     sky: ['#7fa3d0', '#eecfa3', '#fbc386'],
@@ -346,6 +349,7 @@ export const LIGHTS: Record<Ambiance, Light> = {
     tint: '#ffad5c',
     tintAmount: 0.2,
     cloudTint: '#fcdcb6',
+    paper: 'rgba(255,214,150,0.22)',
   },
   overcast: {
     sky: ['#aab4bd', '#c6cdd2', '#dfe2de'],
@@ -356,6 +360,7 @@ export const LIGHTS: Record<Ambiance, Light> = {
     tint: '#a9b3b8',
     tintAmount: 0.2,
     cloudTint: '#e6e8e6',
+    paper: 'rgba(188,196,208,0.3)',
   },
   dusk: {
     sky: ['#56608f', '#c493ad', '#f6b48a'],
@@ -366,6 +371,7 @@ export const LIGHTS: Record<Ambiance, Light> = {
     tint: '#8c6b9c',
     tintAmount: 0.26,
     cloudTint: '#f2c1b4',
+    paper: 'rgba(214,150,190,0.3)',
   },
 };
 

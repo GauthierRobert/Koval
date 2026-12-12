@@ -52,6 +52,11 @@ export class ElevationProfileComponent {
     return (this.geometry.yAt(altitude) / this.geometry.height) * 100;
   }
 
+  /** A dot's place on the chart, as a translation of a track the chart's size. */
+  at(distance: number, altitude: number): string {
+    return `translate(${this.left(distance)}%, ${this.top(altitude)}%)`;
+  }
+
   get gradientClass(): string {
     const g = this.gradientPct;
     if (g >= 8) return 'steep';
