@@ -193,37 +193,9 @@ function drawZoneArea(
     ctx.globalAlpha = 0.42 * alpha;
     ctx.fillStyle = color;
     ctx.fillRect(c, y, 1.02, base - y);
-  }
-
-  // Outline: one continuous 1px line that takes the zone colour of the column it leaves
-  // (a cap per column reads as pixel noise). A new stroke starts when the colour, the dimming
-  // or the data (gap) changes.
-  ctx.lineWidth = 1;
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-  const dimmed = (c: number) => !!mask && mask[c] < 0.5;
-  let c = 0;
-  while (c < n - 1) {
-    if (Number.isNaN(cols.mean[c]) || Number.isNaN(cols.mean[c + 1])) {
-      c++;
-      continue;
-    }
-    const color = zoneColor(cols.mean[c]);
-    const dim = dimmed(c);
-    ctx.strokeStyle = color;
-    ctx.globalAlpha = dim ? DIMMED : 1;
-    ctx.beginPath();
-    ctx.moveTo(c + 0.5, laneY(lane, cols.mean[c]));
-    do {
-      c++;
-      ctx.lineTo(c + 0.5, laneY(lane, cols.mean[c]));
-    } while (
-      c < n - 1 &&
-      !Number.isNaN(cols.mean[c + 1]) &&
-      zoneColor(cols.mean[c]) === color &&
-      dimmed(c) === dim
-    );
-    ctx.stroke();
+    // 1px cap in the full zone colour on top of each column.
+    ctx.globalAlpha = alpha;
+    ctx.fillRect(c, y - 0.5, 1.02, 1);
   }
   ctx.globalAlpha = 1;
 }
