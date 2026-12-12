@@ -26,18 +26,23 @@ import { localRecordStore } from './engine/ride-records';
 import type { RideStage } from './engine/workout-stage';
 import { loadPreferences } from './game-preferences';
 import { GameSettings } from './game-settings';
-import { MapId, RouteMap } from './maps/map-types';
-import { findMap } from './maps/route-catalog';
+import { LOCK_M } from './engine/world-route';
+import { REGIONS } from './maps/world/world-regions';
+import type { Region } from './maps/world/world-types';
+import { RouteStart, sameStart } from './maps/world/world-starts';
+import { WORLD_INDEX } from './maps/world/world-map';
 import { every, RideLoop } from './ride-loop';
 import { RideMarkers } from './ride-markers';
 import { RideNarration } from './ride-narration';
 import { RideOutcome, RideProgress } from './ride-progress';
 import { watchBattery } from './sketch/power-source';
 import { rideReport } from './sketch/ride-report';
+import type { Course } from './sketch/sketch-course';
 import { buildCourse } from './sketch/sketch-route';
 import { SketchScene } from './sketch/sketch-scene';
 import { GameHudComponent } from './ui/game-hud/game-hud.component';
 import { GameMenuComponent } from './ui/game-menu/game-menu.component';
+import { JunctionCardComponent, JunctionView } from './ui/junction-card/junction-card.component';
 import { LoadingScreenComponent, TIP_COUNT } from './ui/loading-screen/loading-screen.component';
 import { MapModeComponent } from './ui/map-mode/map-mode.component';
 import { saveRidePhoto } from './ui/photo';
@@ -52,6 +57,10 @@ const HIDDEN_FPS = 10;
 const RECAP_INTERVAL_S = 5;
 /** The ghost is saved every n-th recap (once a minute): a closed tab never says goodbye. */
 const GHOST_SAVE_EVERY = 12;
+/** The drawn stretch of road is moved on once the rider is this far into it, metres. */
+const COURSE_SLIDE_M = 2500;
+/** The junction card shows once the choice is this close to being made for the rider. */
+const JUNCTION_SHOWN_M = 4000;
 
 /**
  * "Ride with grandma": a ride drawn in pen and watercolour, driven by the home-trainer's
@@ -68,6 +77,7 @@ const GHOST_SAVE_EVERY = 12;
     MapModeComponent,
     RideSideStackComponent,
     LoadingScreenComponent,
+    JunctionCardComponent,
   ],
   templateUrl: './grandma-game.component.html',
   styleUrl: './grandma-game.component.css',
@@ -81,8 +91,8 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
   @Input() paused = false;
   @Input() blockIndex = 0;
   @Input() workoutStage: RideStage | null = null;
-  /** Route to ride; changing it rebuilds the world from the start line. */
-  @Input() mapId: MapId = loadPreferences().mapId;
+  /** Where in the world the ride starts; changing it starts again from there. */
+  @Input() start: RouteStart = loadPreferences().start;
   /** False while another view is shown: the ride goes on but nothing is drawn. */
   @Input() active = true;
   /** False before the workout has started: the world waits behind the start menu. */
@@ -118,7 +128,9 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
     this.buildScene(),
   );
   readonly phase = signal<Phase>('loading');
-  map: RouteMap = findMap(this.settings.prefs.mapId);
+  /** The region the ride starts in. */
+  region: Region = regionOf(this.settings.prefs.start);
+  readonly junction = signal<JunctionView | null>(null);
   readonly hud = signal<HudSnapshot | null>(null);
   readonly markers = new RideMarkers();
   readonly narrator = new GameNarrator(Math.random, localQuoteMemory());
@@ -134,6 +146,10 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
   private readonly hudDue = every(HUD_INTERVAL_S);
   private destroyed = false;
   private lastGrade = Number.NaN;
+  /** The stretch of road being drawn, and the road's version it was built from. */
+  private course: Course | null = null;
+  private courseVersion = -1;
+  private rideId = '';
   private ready = false;
   private readonly loop = new RideLoop(
     () => (this.active ? this.settings.maxFps(false) : HIDDEN_FPS),
@@ -143,16 +159,16 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
   private readonly say = (key: string) => this.translate.instant(key) as string;
 
   ngOnInit(): void {
-    void this.startRide(this.mapId);
+    void this.startRide(this.start);
   }
 
   ngOnChanges(changes: SimpleChanges): void {
     const block = changes['blockIndex'];
     if (block && !block.firstChange && this.session)
       this.narration.blockStarted(this.workoutStage, this.session.race.rideSeconds);
-    const map = changes['mapId'];
-    if (map && !map.firstChange && map.currentValue !== this.map.id)
-      void this.startRide(map.currentValue);
+    const start = changes['start'];
+    if (start && !start.firstChange && !sameStart(start.currentValue, start.previousValue))
+      void this.startRide(start.currentValue);
   }
 
   ngOnDestroy(): void {
@@ -172,10 +188,11 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
     this.readyChange.emit(ready);
   }
 
-  async startRide(id: MapId): Promise<void> {
+  async startRide(start: RouteStart): Promise<void> {
     this.stopRide();
-    this.settings.startRide(id);
-    this.map = findMap(id);
+    this.settings.startRide(start);
+    this.region = regionOf(start);
+    this.rideId = `ride-${Date.now()}`;
     this.progress.startRide(this.settings.ambiance);
     this.tip.set(1 + (this.settings.prefs.rides % TIP_COUNT));
     this.phase.set('loading');
@@ -183,9 +200,9 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
     // Let the loading screen paint before the (synchronous) world build.
     await new Promise((resolve) => setTimeout(resolve, 30));
     if (this.destroyed) return;
-    const session = new GameSession(this.map, this.auth.currentUser?.weightKg, this.records);
+    const session = new GameSession(start, this.auth.currentUser?.weightKg, this.records);
     this.session = session;
-    this.markers.start(this.map, session);
+    this.markers.start(session);
     this.narration.welcome(this.progress.openChallenge);
     this.phase.set('racing');
     // Synchronous render: buildScene needs the #stage element of the racing view.
@@ -202,7 +219,8 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
     const session = this.session;
     const frame = session && (await this.view.capture());
     if (!session || !frame || this.destroyed) return;
-    saveRidePhoto(frame, { id: this.map.id, name: this.say(this.map.nameKey) }, session.snapshot());
+    const region = REGIONS[session.region];
+    saveRidePhoto(frame, { id: region.id, name: this.say(region.nameKey) }, session.snapshot());
     this.audio.bell();
     this.narrator.notice('camera', 'GRANDMA_GAME.TOAST_PHOTO', session.race.rideSeconds);
     this.flash.set(true);
@@ -219,9 +237,7 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
     const session = this.session;
     if (!stage || !session || this.phase() !== 'racing') return;
     const prefs = this.settings.prefs;
-    const course = buildCourse(this.map, session.track, session.climbs, {
-      start: this.say('GRANDMA_GAME.ARCH_START'),
-    });
+    const course = this.buildCourse(session, null);
     this.ngZone.runOutsideAngular(() =>
       this.view.start(stage, course, {
         quality: prefs.quality,
@@ -231,6 +247,43 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
         outfits: this.progress.outfits,
       }),
     );
+  }
+
+  /** Picks the road at the junction ahead (index among its roads, left to right). */
+  chooseRoad(index: number): void {
+    const session = this.session;
+    if (!session) return;
+    session.choose(index);
+    this.extendCourse(session);
+    this.refreshHud();
+  }
+
+  private buildCourse(session: GameSession, prev: Course | null): Course {
+    const course = buildCourse(
+      this.rideId,
+      session.track,
+      session.race.riderDist,
+      {
+        start: this.say('GRANDMA_GAME.ARCH_START'),
+      },
+      prev,
+    );
+    this.course = course;
+    this.courseVersion = session.track.version;
+    return course;
+  }
+
+  /**
+   * Hands the picture a new stretch of road when the road ahead changed (a junction was
+   * decided or the rider picked another road) or the rider is well into the stretch drawn:
+   * only the road around the rider is ever held by the picture.
+   */
+  private extendCourse(session: GameSession): void {
+    const course = this.course;
+    if (!course) return;
+    const moved = session.race.riderDist - course.origin > COURSE_SLIDE_M;
+    if (session.track.version === this.courseVersion && !moved) return;
+    this.view.setCourse(this.buildCourse(session, course));
   }
 
   private stopRide(): void {
@@ -256,12 +309,13 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
       this.ngZone.run(() => this.record(session));
     }
     this.emitGrade(tick.race.riderDist, session);
+    if (this.active) this.extendCourse(session);
     // Drawn on every screen refresh from this report; nothing is drawn while hidden.
     this.view.update({ visible: this.active, maxFps: this.settings.maxFps(this.paused) });
     if (this.active)
       this.view.report(
         rideReport(tick, {
-          lapDistance: session.track.wrap(tick.race.riderDist),
+          lapDistance: tick.race.riderDist,
           cadence: this.cadence,
           effort: this.targetPower > 0 ? this.currentPower / this.targetPower : 0,
           paused: this.paused || !this.started,
@@ -294,5 +348,38 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
     const hud = session.snapshot();
     this.hud.set(hud);
     this.markers.refresh(session, hud);
+    this.junction.set(junctionView(session));
   }
+}
+
+function regionOf(start: RouteStart): Region {
+  return REGIONS[WORLD_INDEX.node(start.node)?.region ?? 'polder'];
+}
+
+/** The junction ahead for its card; null while it is still far. */
+function junctionView(session: GameSession): JunctionView | null {
+  const route = session.track;
+  const d = session.race.riderDist;
+  const j = route.junction;
+  const toDecide = j.at - LOCK_M - d;
+  if (toDecide > JUNCTION_SHOWN_M) return null;
+  const here = j.node.region;
+  const turn = route.nextTurn(d);
+  return {
+    place: j.node.name,
+    distance: Math.max(0, j.at - d),
+    toDecide: Math.max(0, toDecide),
+    options: j.options.map((o) => ({
+      name: o.to.name,
+      regionKey: REGIONS[o.to.region].nameKey,
+      turn: o.turn,
+      newRegion: o.to.region !== here,
+    })),
+    chosen: j.chosen,
+    byUser: j.byUser,
+    next:
+      turn && turn.at < j.at && turn.turn !== 'straight'
+        ? { turn: turn.turn, name: turn.to.name, distance: turn.at - d }
+        : null,
+  };
 }

@@ -1,13 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { GameSession } from '../engine/game-session';
-import { findMap } from '../maps/route-catalog';
-import { curvatureAt, elevationAt } from './sketch-course';
 import { buildCourse } from './sketch-route';
 import { RideState, SketchWorld } from './sketch-world';
 
-const map = findMap('ardennes');
-const session = new GameSession(map, 75);
-const course = buildCourse(map, session.track, session.climbs, { start: '' });
+const session = new GameSession({ node: 'A1' }, 75, undefined, 1);
+const course = buildCourse('ride', session.track, 0, { start: '' });
 
 function state(over: Partial<RideState>): RideState {
   return {

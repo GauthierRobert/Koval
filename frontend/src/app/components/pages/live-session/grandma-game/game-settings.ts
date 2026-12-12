@@ -1,7 +1,7 @@
 import type { GameAudio } from './audio/game-audio';
 import { HudMode, loadPreferences, savePreferences } from './game-preferences';
 import { Ambiance, AmbiancePreference, resolveAmbiance } from './maps/ambiance';
-import type { MapId } from './maps/map-types';
+import type { RouteStart } from './maps/world/world-starts';
 import {
   frameRateFor,
   FrameRatePreference,
@@ -40,9 +40,9 @@ export class GameSettings {
     return paused ? PAUSED_FPS : frameRateFor(this.prefs.frameRate, this.onBattery);
   }
 
-  /** A ride starts on `id`: it becomes the route the game opens on. */
-  startRide(id: MapId): void {
-    this.prefs.mapId = id;
+  /** A ride starts at `start`: it becomes where the game opens. */
+  startRide(start: RouteStart): void {
+    this.prefs.start = { ...start };
     this.prefs.rodeBefore = true;
     this.prefs.rides++;
     this.save();

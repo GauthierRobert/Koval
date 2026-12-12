@@ -1,7 +1,7 @@
 <div class="game-viewport" [class.lite-ui]="view.activeQuality !== 'high'">
   @switch (phase()) {
     @case ('loading') {
-      <app-loading-screen [map]="map" [tip]="tip()" />
+      <app-loading-screen [region]="region" [tip]="tip()" />
     }
     @case ('racing') {
       @let snapshot = hud();
@@ -19,7 +19,7 @@
       @if (view.loading !== null) {
         <app-loading-screen
           class="loading-over"
-          [map]="map"
+          [region]="region"
           [tip]="tip()"
           [progress]="view.loading"
         />
@@ -51,6 +51,14 @@
           [stage]="workoutStage"
           [minimal]="prefs.hud === 'minimal'"
         />
+        @if (junction(); as j) {
+          <app-junction-card
+            [class.hidden]="prefs.hud === 'minimal' && j.byUser"
+            [view]="j"
+            [shortcuts]="active && started"
+            (choose)="chooseRoad($event)"
+          />
+        }
         <!-- Her words are drawn in the picture; this says them to screen readers. -->
         <p class="spoken" aria-live="polite">
           {{ narrator.quoteKey ? (narrator.quoteKey | translate) : '' }}

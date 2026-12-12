@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-40 -106 82 112" data-height-m="2.4" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- A jellyfish drifting: a see-through bell lit on its upper left, frilled arms and long trailing tentacles. It floats: the foot is at the tentacle tips. -->
+  <!-- Long thin tentacles, trailing down to the origin. -->
+  <polyline points="-14,-64 -18,-46 -12,-30 -16,-14 -10,0" stroke="#c87aa6" stroke-width="0.9" data-smooth="true" data-double="false"/>
+  <polyline points="-6,-62 -2,-44 -8,-28 -2,-12 -4,2" stroke="#c87aa6" stroke-width="0.9" data-smooth="true" data-double="false"/>
+  <polyline points="6,-62 10,-46 4,-30 10,-16 6,0" stroke="#c87aa6" stroke-width="0.9" data-smooth="true" data-double="false"/>
+  <polyline points="16,-64 20,-48 14,-34 20,-20 16,-6" stroke="#c87aa6" stroke-width="0.9" data-smooth="true" data-double="false"/>
+  <!-- Frilled oral arms. -->
+  <polygon points="-6,-66 -10,-50 -4,-38 -8,-24 -2,-26 0,-40 -2,-52 0,-66" fill="rgba(226,140,186,0.55)" stroke="#b05a8a" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polygon points="2,-66 6,-52 2,-40 8,-28 12,-32 8,-44 10,-56 8,-66" fill="rgba(226,140,186,0.5)" stroke="#b05a8a" stroke-width="1" data-smooth="true" data-double="false"/>
+  <!-- The bell. -->
+  <path d="M-28 -66 C -30 -86 -16 -100 0 -100 C 16 -100 30 -86 28 -66 C 20 -62 10 -66 0 -63 C -10 -66 -20 -62 -28 -66 Z" fill="rgba(236,170,206,0.55)" stroke="none"/>
+  <path d="M8 -99 C 22 -94 30 -82 28 -66 C 22 -63 16 -65 12 -64 C 16 -76 14 -90 8 -99 Z" fill="rgba(160,90,150,0.3)" stroke="none"/>
+  <polyline points="-28,-66 -28,-80 -20,-94 -8,-100 0,-100 8,-100 20,-94 28,-80 28,-66" stroke="#8a4a72" stroke-width="1.4" data-smooth="true"/>
+  <polyline points="-28,-66 -20,-62 -10,-66 0,-63 10,-66 20,-62 28,-66" stroke="#8a4a72" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <!-- Its inner pattern and the light on it. -->
+  <ellipse cx="-6" cy="-76" rx="5" ry="3.4" stroke="#b05a8a" stroke-width="0.8" data-double="false"/>
+  <ellipse cx="6" cy="-76" rx="5" ry="3.4" stroke="#b05a8a" stroke-width="0.8" data-double="false"/>
+  <polyline points="-22,-78 -16,-90 -6,-96" stroke="rgba(255,255,255,0.9)" stroke-width="2" data-smooth="true" data-double="false"/>
+  <!-- Bubbles. -->
+  <ellipse cx="30" cy="-100" rx="1.4" ry="1.4" stroke="#8ab8d0" stroke-width="0.8" data-double="false"/>
+  <ellipse cx="34" cy="-92" rx="1" ry="1" stroke="#8ab8d0" stroke-width="0.8" data-double="false"/>
+</svg>

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-44 -106 100 116" data-height-m="1.1" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- An emperor penguin standing upright, a fluffy grey chick at its feet. -->
+  <ellipse data-role="shadow" cx="10" cy="1" rx="34" ry="5" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <!-- The adult: black back, white front, gold patch at the neck. -->
+  <polygon points="-8,0 -20,-12 -24,-40 -18,-70 -12,-88 -4,-98 6,-98 14,-88 18,-70 22,-40 18,-12 10,0" fill="#2f343a" data-wash="true" data-smooth="true"/>
+  <polygon points="-4,-4 -14,-14 -16,-40 -12,-64 -4,-76 6,-74 12,-62 14,-40 12,-14 4,-4" fill="#f6f4ee" data-smooth="true" stroke-width="1.2" data-hatch-gap="2.6" data-hatch-from="6"/>
+  <polygon points="-4,-76 -8,-84 -4,-88 4,-84 6,-74" fill="#e8b64a" data-wash="true" stroke="none"/>
+  <!-- Flipper. -->
+  <polygon points="16,-64 26,-44 28,-26 22,-30 18,-46" fill="#2a2e33" data-wash="true" stroke-width="1.4" data-smooth="true"/>
+  <!-- Head: eye, beak. -->
+  <ellipse cx="2" cy="-91" rx="1.4" ry="1.4" fill="#f6f4ee" stroke="none"/>
+  <polygon points="4,-90 16,-86 4,-86" fill="#3a3530" stroke-width="1" data-double="false"/>
+  <line x1="6" y1="-87" x2="14" y2="-86" stroke="#d8823a" stroke-width="1.2" data-double="false"/>
+  <!-- Feet. -->
+  <polygon points="-10,0 -16,1 -14,3 -4,2" fill="#3a3530" stroke-width="1" data-double="false"/>
+  <polygon points="6,0 16,1 14,3 4,2" fill="#3a3530" stroke-width="1" data-double="false"/>
+  <!-- The chick, a grey puff with a black and white head. -->
+  <g data-role="blob" data-hatch-from="40" fill="#a7abb0" data-wash="true" stroke-width="1.3">
+    <circle cx="34" cy="-10" r="10"/>
+    <circle cx="34" cy="-20" r="8"/>
+  </g>
+  <ellipse cx="34" cy="-30" rx="6.5" ry="6" fill="#2f343a" stroke-width="1.2" data-double="false"/>
+  <ellipse cx="36" cy="-29" rx="3.6" ry="3" fill="#f6f4ee" stroke="none"/>
+  <ellipse cx="36.5" cy="-30" rx="0.9" ry="0.9" fill="#2a2622" stroke="none"/>
+  <polygon points="39,-29 44,-28 39,-27" fill="#3a3530" stroke-width="0.8" data-double="false"/>
+  <polyline points="28,-16 30,-12 28,-8" stroke="#77716a" stroke-width="0.8" data-double="false"/>
+  <polyline points="30,0 28,1" stroke-width="1" data-double="false"/>
+  <polyline points="38,0 40,1" stroke-width="1" data-double="false"/>
+</svg>

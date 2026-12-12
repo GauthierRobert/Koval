@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { GameSession } from '../engine/game-session';
-import { findMap } from '../maps/route-catalog';
+import { WORLD_INDEX } from '../maps/world/world-map';
 import { curvatureAt } from './sketch-course';
 import { Camera, leanAt, placeOnRoad, projectRoad } from './sketch-projection';
 import { buildCourse } from './sketch-route';
 
-const map = findMap('alpine');
-const session = new GameSession(map, 75);
-const course = buildCourse(map, session.track, session.climbs, { start: '' });
+const L1 = WORLD_INDEX.node('L1')!;
+const climbing = [...WORLD_INDEX.roadsAt('L1')].sort(
+  (a, b) => WORLD_INDEX.otherEnd(b, L1.id).z - WORLD_INDEX.otherEnd(a, L1.id).z,
+)[0];
+const session = new GameSession({ node: 'L1', road: climbing.id }, 75, undefined, 1);
+const course = buildCourse('ride', session.track, 0, { start: '' });
 const pose = { back: 6.5, height: 2.3, horizon: 0.4 };
 
 function camera(riderD: number): Camera {

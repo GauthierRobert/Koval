@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { GameSession } from '../engine/game-session';
-import { findMap } from '../maps/route-catalog';
 import { rideReport } from './ride-report';
 
 const extras = {
@@ -14,11 +13,11 @@ const extras = {
 
 describe('rideReport', () => {
   it('tells the picture where the riders are and how fast they go', () => {
-    const session = new GameSession(findMap('polder'), 75);
+    const session = new GameSession({ node: 'P1' }, 75);
     let tick = session.advance(0.05, { powerW: 200, targetW: 200, paused: false });
     for (let i = 0; i < 400; i++)
       tick = session.advance(0.05, { powerW: 200, targetW: 200, paused: false });
-    const lap = session.track.wrap(tick.race.riderDist);
+    const lap = tick.race.riderDist;
     const report = rideReport(tick, { ...extras, lapDistance: lap });
     expect(report.riderD).toBe(lap);
     expect(report.speed).toBeGreaterThan(3);
@@ -30,7 +29,7 @@ describe('rideReport', () => {
   });
 
   it('stands still while paused', () => {
-    const session = new GameSession(findMap('polder'), 75);
+    const session = new GameSession({ node: 'P1' }, 75);
     const tick = session.advance(0.05, { powerW: 200, targetW: 200, paused: false });
     const report = rideReport(tick, { ...extras, paused: true });
     expect(report.speed).toBe(0);

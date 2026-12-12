@@ -5,7 +5,7 @@ import type { UiIconName } from '../../../../../shared/icon/ui-icon.shapes';
 import { IconComponent } from '../../../../../shared/icon/icon.component';
 import { BADGES, Career, experience, Level, levelOf } from '../../engine/career';
 import { challengeOf, dayKey, liveWeekStreak } from '../../engine/daily-challenge';
-import { ROUTE_MAPS } from '../../maps/route-catalog';
+import { REGION_IDS } from '../../maps/world/world-regions';
 import { badgeKey } from '../../ride-progress';
 
 interface BadgeView {
@@ -41,7 +41,7 @@ export class CareerCardComponent {
   @Input({ required: true }) set career(career: Career) {
     this.stats = career;
     this.level = levelOf(experience(career));
-    const routes = ROUTE_MAPS.map((m) => m.id);
+    const routes = REGION_IDS;
     this.badges = BADGES.map((badge) => {
       const won = !!career.badges[badge.id];
       return {

@@ -13,7 +13,7 @@ import {
 import { Challenge, challengeOf, dayKey } from './engine/daily-challenge';
 import { newlyUnlocked, Outfit, OutfitId, unlockedOutfits } from './engine/outfits';
 import type { RideRecap } from './engine/game-session';
-import { ROUTE_MAPS } from './maps/route-catalog';
+import { REGION_IDS } from './maps/world/world-regions';
 
 /** The ride's recap plus what it earned for the career, for the end-of-ride summary. */
 export interface RideOutcome extends RideRecap {
@@ -42,11 +42,7 @@ export class RideProgress {
 
   /** `ambiance`: the light this ride is ridden under. */
   startRide(ambiance: string): void {
-    this.tracker = new CareerTracker(
-      this.career,
-      ambiance,
-      ROUTE_MAPS.map((m) => m.id),
-    );
+    this.tracker = new CareerTracker(this.career, ambiance, REGION_IDS);
     this.badges = [];
     this.startLevel = levelOf(experience(this.career)).level;
   }

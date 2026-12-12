@@ -1,0 +1,141 @@
+<svg
+  class="world"
+  [attr.viewBox]="world.viewBox"
+  [style.aspect-ratio]="world.aspect"
+  role="group"
+  [attr.aria-label]="'GRANDMA_GAME.WORLD_MAP_LABEL' | translate"
+>
+  @for (road of world.roads; track road.id) {
+    <path
+      class="road"
+      [class.leaving]="leaving.has(road.id)"
+      [class.first]="road.id === selected.road"
+      [attr.d]="road.d"
+    />
+  }
+  @for (r of world.regions; track r.id) {
+    <text class="region-name" [attr.x]="r.at.x" [attr.y]="r.at.y">{{ r.nameKey | translate }}</text>
+  }
+  @for (place of world.places; track place.id) {
+    <g
+      class="place"
+      [class.selected]="place.id === selected.node"
+      role="button"
+      tabindex="0"
+      [attr.aria-label]="place.name"
+      [attr.aria-pressed]="place.id === selected.node"
+      (click)="pickPlace(place.id)"
+      (keydown.enter)="pickPlace(place.id)"
+      (keydown.space)="$event.preventDefault(); pickPlace(place.id)"
+    >
+      <circle class="hit" [attr.cx]="place.at.x" [attr.cy]="place.at.y" r="9" />
+      <circle
+        class="dot"
+        [attr.cx]="place.at.x"
+        [attr.cy]="place.at.y"
+        r="4"
+        [attr.fill]="place.color"
+      />
+      <title>{{ place.name }}</title>
+    </g>
+  }
+</svg>
+
+<div class="first-road">
+  <span class="label">
+    <svg appIcon="flag" width="14" height="14" aria-hidden="true"></svg>
+    {{ 'GRANDMA_GAME.START_FROM' | translate: { place: placeName } }}
+  </span>
+  <div class="chips" role="radiogroup" [attr.aria-label]="'GRANDMA_GAME.FIRST_ROAD' | translate">
+    <button
+      type="button"
+      role="radio"
+      class="road-chip"
+      [class.on]="!selected.road"
+      [attr.aria-checked]="!selected.road"
+      (click)="pickRoad(null)"
+    >
+      {{ 'GRANDMA_GAME.FIRST_ROAD_RANDOM' | translate }}
+    </button>
+    @for (road of roads; track road.id) {
+      <button
+        type="button"
+        role="radio"
+        class="road-chip"
+        [class.on]="selected.road === road.id"
+        [attr.aria-checked]="selected.road === road.id"
+        (click)="pickRoad(road.id)"
+      >
+        → <b>{{ road.to }}</b> · {{ road.km | number: '1.1-1' }} km
+        @if (road.regionKey) {
+          <span class="other">{{ road.regionKey | translate }}</span>
+        }
+      </button>
+    }
+  </div>
+</div>
+
+<div
+  class="route-grid"
+  role="radiogroup"
+  [attr.aria-label]="'GRANDMA_GAME.PICKER_TITLE' | translate"
+>
+  @for (card of cards; track card.region.id) {
+    <button
+      type="button"
+      role="radio"
+      class="route-card"
+      [class.selected]="card.region.id === regionId"
+      [attr.aria-checked]="card.region.id === regionId"
+      (click)="pickRegion(card.region.id)"
+    >
+      <div class="poster" [style.background]="card.sky" aria-hidden="true">
+        <span class="sun"></span>
+        <svg class="far" viewBox="0 0 120 32" preserveAspectRatio="none">
+          <path
+            d="M0 32 L0 18 Q15 6 30 15 T60 12 T90 16 T120 10 L120 32 Z"
+            [attr.fill]="card.region.poster.hills"
+          />
+        </svg>
+        @if (card.region.poster.water) {
+          <span class="water" [style.background]="card.region.poster.water"></span>
+        }
+        <svg class="ridge" viewBox="0 0 120 32" preserveAspectRatio="none">
+          <path
+            d="M0 32 L0 24 Q20 18 40 23 T80 21 T120 24 L120 32 Z"
+            [attr.fill]="card.region.poster.ground"
+          />
+        </svg>
+        @if (isVisited(card.region.id)) {
+          <span class="done" [title]="'GRANDMA_GAME.REGION_VISITED' | translate">
+            <svg appIcon="check" width="12" height="12" aria-hidden="true"></svg>
+            <span class="visually-hidden">{{ 'GRANDMA_GAME.REGION_VISITED' | translate }}</span>
+          </span>
+        } @else if (anyRidden) {
+          <span class="new">{{ 'GRANDMA_GAME.ROUTE_NEW' | translate }}</span>
+        }
+        <span class="difficulty">
+          @for (dot of difficultyDots; track dot) {
+            <span class="dot" [class.on]="dot <= card.region.difficulty"></span>
+          }
+        </span>
+      </div>
+      <div class="card-body">
+        <span class="route-name">{{ card.region.nameKey | translate }}</span>
+        <span class="route-description">{{ card.region.descriptionKey | translate }}</span>
+        <div class="route-stats">
+          @if (card.region.fantastic) {
+            <span class="chip magic">{{ 'GRANDMA_GAME.REGION_FANTASTIC' | translate }}</span>
+          }
+          @let done = ridden[card.region.id];
+          @if (done && done.km >= 1) {
+            <span class="chip mine">
+              <svg appIcon="bike" width="12" height="12" aria-hidden="true"></svg>
+              <b>{{ done.km | number: '1.0-0' }}</b> km
+            </span>
+          }
+        </div>
+      </div>
+    </button>
+  }
+</div>

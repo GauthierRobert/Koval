@@ -1442,7 +1442,7 @@
     "SETUP_FREE_TITLE": "Ride freely",
     "SETUP_META": "{{minutes}} min · {{blocks}} blocks",
     "SETUP_HOW": "How to ride",
-    "SETUP_ROUTE": "Route",
+    "SETUP_ROUTE": "Where to start",
     "SENSORS_CONNECTED": "{{count}} sensor(s) connected",
     "SENSORS_NONE": "No sensor connected: pair your trainer or try the simulator",
     "BTN_START_RIDE": "Start ride",

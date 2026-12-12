@@ -27,6 +27,7 @@ function recap(over: Partial<RideRecap> = {}): RideRecap {
     ghostLead: null,
     laps: 0,
     ghostBeaten: false,
+    regions: {},
     ...over,
   };
 }
@@ -66,6 +67,16 @@ describe('career', () => {
     new CareerTracker(career, 'day', ROUTES).update(recap({ laps: 1 }));
     expect(career.badges.globetrotter).toBeUndefined();
     new CareerTracker(career, 'day', ROUTES).update(recap({ mapId: 'alpine', laps: 1 }));
+    expect(career.badges.globetrotter).toBeDefined();
+  });
+
+  it('counts the km of each region crossed, and visits a region from 1 km', () => {
+    const career = emptyCareer();
+    const tracker = new CareerTracker(career, 'day', ROUTES);
+    tracker.update(recap({ distanceKm: 1.5, regions: { polder: 1.2, alpine: 0.3 } }));
+    tracker.update(recap({ distanceKm: 3, regions: { polder: 1.5, alpine: 1.5 } }));
+    expect(career.routes['polder'].km).toBeCloseTo(1.5);
+    expect(career.routes['alpine'].km).toBeCloseTo(1.5);
     expect(career.badges.globetrotter).toBeDefined();
   });
 

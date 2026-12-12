@@ -1,53 +1,47 @@
 import { describe, expect, it } from 'vitest';
 import { GameSession } from '../engine/game-session';
-import { ROUTE_MAPS } from '../maps/route-catalog';
-import { AHEAD_M, curvatureAt, elevationAt, headingAt, lateralAt } from './sketch-course';
+import { REGIONS } from '../maps/world/world-regions';
+import { RegionId } from '../maps/world/world-types';
+import { REGION_STARTS } from '../maps/world/world-starts';
+import { WORLD_INDEX } from '../maps/world/world-map';
+import { curvatureAt, elevationAt, headingAt, lateralAt, lookAt } from './sketch-course';
 import { LOOKS } from './sketch-looks';
 import { buildCourse } from './sketch-route';
 import { ART_FILES } from './sketch-sprites';
 
-function courseOf(id: string) {
-  const map = ROUTE_MAPS.find((m) => m.id === id)!;
-  const session = new GameSession(map, 75);
-  return { map, session, course: buildCourse(map, session.track, session.climbs, { start: 'GO' }) };
+function courseOf(region: RegionId, seed = 1) {
+  const session = new GameSession({ node: REGION_STARTS[region] }, 75, undefined, seed);
+  return { session, course: buildCourse('ride', session.track, 0, { start: 'GO' }) };
 }
 
+const regions = Object.keys(REGIONS) as RegionId[];
+
 describe('buildCourse', () => {
-  it.each(ROUTE_MAPS.map((m) => m.id))('draws %s from its track', (id) => {
+  it.each(regions)('draws the road out of %s from its track', (id) => {
     const { session, course } = courseOf(id);
     const track = session.track;
-    expect(course.length).toBeCloseTo(track.length, 5);
-    expect(course.look).toBe(LOOKS[id]);
+    expect(course.length).toBeCloseTo(track.end, 5);
+    expect(lookAt(course, 0)).toBe(LOOKS[id]);
     // The road climbs where the route climbs.
-    for (const d of [0, track.length * 0.3, track.length * 0.7])
+    for (const d of [0, track.end * 0.3, track.end * 0.7])
       expect(elevationAt(course, d)).toBeCloseTo(track.elevationAt(d), 0);
     // Scenery is sorted along the road and every drawing exists.
     const ds = course.scenery.map((p) => p.d);
     expect([...ds].sort((a, b) => a - b)).toEqual(ds);
-    expect(course.scenery.length).toBeGreaterThan(50);
+    expect(course.scenery.length).toBeGreaterThan(30);
     for (const p of course.scenery)
       if (p.kind !== 'arch' && p.kind !== 'sign') expect(ART_FILES).toHaveProperty(p.kind);
     expect(course.scenery.some((p) => p.kind === 'arch' && p.label === 'GO')).toBe(true);
   });
 
-  it('never puts scenery on the road', () => {
-    for (const map of ROUTE_MAPS) {
-      const { course } = courseOf(map.id);
+  it('never puts scenery on the road, except what the road rides through', () => {
+    const through = new Set(['arch', 'icearch', 'coralarch', 'rainbow']);
+    for (const id of regions) {
+      const { course } = courseOf(id);
       for (const p of course.scenery)
-        if (p.kind !== 'arch')
-          expect(Math.abs(p.lateral), `${map.id} ${p.kind}`).toBeGreaterThan(2.6);
+        if (!through.has(p.kind))
+          expect(Math.abs(p.lateral), `${id} ${p.kind}`).toBeGreaterThan(2.6);
     }
-  });
-
-  it('closes a loop: the road ahead of the line is the start of the lap again', () => {
-    const { course } = courseOf('polder');
-    expect(course.loop).toBe(true);
-    const turn = headingAt(course, course.length + 200) - headingAt(course, 200);
-    // One lap later the road points the same way, a whole number of turns on.
-    expect(Math.abs(turn / (Math.PI * 2))).toBeCloseTo(1, 1);
-    expect(course.scenery.some((p) => p.d > course.length && p.d < course.length + AHEAD_M)).toBe(
-      true,
-    );
   });
 
   it('has a continuous road: no kink in position or direction between samples', () => {
@@ -58,10 +52,32 @@ describe('buildCourse', () => {
     }
   });
 
+  it('moves on along the ride without turning the road under the rider', () => {
+    const { session, course } = courseOf('polder', 3);
+    const input = { powerW: 260, targetW: 260, paused: false };
+    for (let t = 0; t < 600; t += 0.5) session.step(0.5, input);
+    const d = session.race.riderDist;
+    const next = buildCourse('ride', session.track, d, { start: 'GO' }, course);
+    expect(next.origin).toBeGreaterThan(course.origin);
+    expect(next.origin).toBeLessThanOrEqual(d);
+    if (d < course.length) expect(headingAt(next, d)).toBeCloseTo(headingAt(course, d), 1);
+    expect(next.length).toBeCloseTo(session.track.end, 5);
+  });
+
+  it('shows the roads not taken at a junction', () => {
+    // A first road that ends where at least three roads meet.
+    const road = WORLD_INDEX.roadsAt('P1').find(
+      (r) => WORLD_INDEX.roadsAt(WORLD_INDEX.otherEnd(r, 'P1').id).length >= 3,
+    )!;
+    const session = new GameSession({ node: 'P1', road: road.id }, 75, undefined, 2);
+    const course = buildCourse('ride', session.track, 0, { start: '' });
+    expect(course.branches.length).toBeGreaterThan(0);
+    expect(course.scenery.some((p) => p.kind === 'sign')).toBe(true);
+  });
+
   it('marks every climb with a sign at its foot and a flag at its top', () => {
     const { session, course } = courseOf('alpine');
-    expect(session.climbs.length).toBeGreaterThan(0);
-    for (const climb of session.climbs) {
+    for (const climb of session.climbs.filter((c) => c.end < course.length)) {
       expect(
         course.scenery.some((p) => p.kind === 'sign' && Math.abs(p.d - climb.start) < 30),
       ).toBe(true);

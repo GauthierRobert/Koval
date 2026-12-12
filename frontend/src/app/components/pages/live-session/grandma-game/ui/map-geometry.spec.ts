@@ -1,33 +1,41 @@
 import { describe, expect, it } from 'vitest';
-import { RouteTrack } from '../engine/route-track';
-import { findMap, ROUTE_MAPS } from '../maps/route-catalog';
-import { miniMapGeometry, profileGeometry, summarize } from './map-geometry';
+import { GameSession } from '../engine/game-session';
+import { WORLD } from '../maps/world/world-map';
+import { miniMapGeometry, profileGeometry, worldGeometry } from './map-geometry';
 
 describe('map geometry', () => {
-  const map = findMap('alpine');
-  const track = RouteTrack.fromPlan(map.plan, map.elevation, map.loop);
+  const session = new GameSession({ node: 'L1' }, 75, undefined, 1);
+  const track = session.track;
 
-  it('fits the route inside the mini-map', () => {
-    const geo = miniMapGeometry(map, track);
-    expect(geo.path.startsWith('M')).toBe(true);
-    const nums = geo.path.match(/[\d.]+/g)!.map(Number);
-    nums.forEach((n) => {
-      expect(n).toBeGreaterThanOrEqual(0);
-      expect(n).toBeLessThanOrEqual(200);
-    });
+  it('draws the ride and the roads around the rider on the mini-map', () => {
+    const here = track.sample(0);
+    const geo = miniMapGeometry(track, { x: here.x, y: here.y });
+    expect(geo.next.startsWith('M')).toBe(true);
+    expect(geo.roads.length).toBeGreaterThan(0);
+    expect(geo.places.length).toBeGreaterThan(0);
+    const start = geo.start!;
+    expect(start.x).toBeCloseTo(100, 0);
+    expect(start.y).toBeCloseTo(100, 0);
   });
 
-  it('puts higher points higher on the profile', () => {
-    const geo = profileGeometry(map, track);
+  it('puts higher points higher on the profile and marks the junction ahead', () => {
+    const geo = profileGeometry(track, session.climbs, 0, track.end);
     expect(geo.yAt(geo.maxZ)).toBeLessThan(geo.yAt(geo.minZ));
-    expect(geo.xAt(track.length)).toBe(geo.width);
+    expect(geo.xAt(track.end)).toBe(geo.width);
+    expect(geo.junctions.length).toBe(track.heldLegs.length - 1);
   });
 
-  it('summarises every map', () => {
-    ROUTE_MAPS.forEach((m) => {
-      const s = summarize(m);
-      expect(s.lengthKm).toBeGreaterThan(5);
-      expect(s.sparkline).toContain('Z');
-    });
+  it('draws the whole world once, every place and road on it', () => {
+    const geo = worldGeometry();
+    expect(geo.places).toHaveLength(WORLD.nodes.length);
+    expect(geo.roads).toHaveLength(WORLD.roads.length);
+    const [, , w, h] = geo.viewBox.split(' ').map(Number);
+    for (const p of geo.places) {
+      expect(p.at.x).toBeGreaterThanOrEqual(0);
+      expect(p.at.x).toBeLessThanOrEqual(w);
+      expect(p.at.y).toBeGreaterThanOrEqual(0);
+      expect(p.at.y).toBeLessThanOrEqual(h);
+    }
+    expect(worldGeometry()).toBe(geo);
   });
 });

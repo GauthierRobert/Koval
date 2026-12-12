@@ -173,3 +173,14 @@
     display: none;
   }
 }
+
+app-junction-card.hidden {
+  display: none;
+}
+
+@container game (max-height: 420px) {
+  app-junction-card {
+    top: auto;
+    bottom: 96px;
+  }
+}

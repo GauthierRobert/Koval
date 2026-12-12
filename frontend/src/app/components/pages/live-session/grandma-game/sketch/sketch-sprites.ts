@@ -11,6 +11,7 @@
  */
 import bakery from './art/bakery.svg';
 import ball from './art/ball.svg';
+import banana from './art/banana.svg';
 import bench from './art/bench.svg';
 import bale from './art/bale.svg';
 import balloon from './art/balloon.svg';
@@ -24,17 +25,27 @@ import cat from './art/cat.svg';
 import chalet from './art/chalet.svg';
 import church from './art/church.svg';
 import cloud from './art/cloud.svg';
+import coral from './art/coral.svg';
+import coralarch from './art/coralarch.svg';
 import cottage from './art/cottage.svg';
 import cow from './art/cow.svg';
+import cumulus from './art/cumulus.svg';
 import cypress from './art/cypress.svg';
 import fan from './art/fan.svg';
 import fedora from './art/fedora.svg';
+import fern from './art/fern.svg';
 import fin from './art/fin.svg';
 import flag from './art/flag.svg';
+import floatisle from './art/floatisle.svg';
 import flowers from './art/flowers.svg';
 import hobbithole from './art/hobbithole.svg';
 import house from './art/house.svg';
+import icearch from './art/icearch.svg';
 import iceberg from './art/iceberg.svg';
+import igloo from './art/igloo.svg';
+import jellyfish from './art/jellyfish.svg';
+import kapok from './art/kapok.svg';
+import kelp from './art/kelp.svg';
 import lighthouse from './art/lighthouse.svg';
 import mailbox from './art/mailbox.svg';
 import marmot from './art/marmot.svg';
@@ -43,13 +54,20 @@ import monolith from './art/monolith.svg';
 import oak from './art/oak.svg';
 import palm from './art/palm.svg';
 import peak from './art/peak.svg';
+import penguin from './art/penguin.svg';
 import pine from './art/pine.svg';
 import pole from './art/pole.svg';
 import poplar from './art/poplar.svg';
+import rainbow from './art/rainbow.svg';
 import rock from './art/rock.svg';
+import ruin from './art/ruin.svg';
+import serac from './art/serac.svg';
 import sheep from './art/sheep.svg';
+import shipwreck from './art/shipwreck.svg';
 import shoes from './art/shoes.svg';
 import skilift from './art/skilift.svg';
+import skycastle from './art/skycastle.svg';
+import snowman from './art/snowman.svg';
 import sun from './art/sun.svg';
 import tractor from './art/tractor.svg';
 import tree from './art/tree.svg';
@@ -68,6 +86,7 @@ export const ART_FILES = {
   bakery,
   bale,
   ball,
+  banana,
   bench,
   balloon,
   boat,
@@ -80,17 +99,27 @@ export const ART_FILES = {
   chalet,
   church,
   cloud,
+  coral,
+  coralarch,
   cottage,
   cow,
+  cumulus,
   cypress,
   fan,
   fedora,
+  fern,
   fin,
   flag,
+  floatisle,
   flowers,
   hobbithole,
   house,
+  icearch,
   iceberg,
+  igloo,
+  jellyfish,
+  kapok,
+  kelp,
   lighthouse,
   mailbox,
   marmot,
@@ -99,13 +128,20 @@ export const ART_FILES = {
   oak,
   palm,
   peak,
+  penguin,
   pine,
   pole,
   poplar,
+  rainbow,
   rock,
+  ruin,
+  serac,
   sheep,
+  shipwreck,
   shoes,
   skilift,
+  skycastle,
+  snowman,
   sun,
   tractor,
   tree,

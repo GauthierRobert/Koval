@@ -142,9 +142,9 @@ export class SketchEngine {
         this.fit();
         break;
       case 'course':
+        if (msg.course.id !== this.course.id) this.watch.reset();
         this.course = msg.course;
         this.world.setCourse(msg.course);
-        this.watch.reset();
         break;
       case 'state':
         this.world.setState(msg.state);

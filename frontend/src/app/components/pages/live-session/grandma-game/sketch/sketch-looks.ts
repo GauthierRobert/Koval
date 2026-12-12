@@ -3,15 +3,30 @@
  * and a few switches (is there water, do fields have furrows): the renderer paints them.
  */
 import type { Ambiance } from '../maps/ambiance';
-import type { MapId } from '../maps/map-types';
+import type { RegionId } from '../maps/world/world-types';
 
 /**
  * Silhouettes on the nearest panorama hills: windmills over the polder, cypress lines and a
- * hill town in Tuscany, dark forests in the mountains, flat-topped buttes in the desert.
+ * hill town in Tuscany, dark forests in the mountains, flat-topped buttes in the desert,
+ * giant trees over the jungle, ice spires over the glacier.
  */
-export type Skyline = 'windmills' | 'cypresses' | 'forest' | 'pines' | 'villages' | 'buttes';
+export type Skyline =
+  | 'windmills'
+  | 'cypresses'
+  | 'forest'
+  | 'pines'
+  | 'villages'
+  | 'buttes'
+  | 'jungle'
+  | 'seracs'
+  | 'none';
+
+/** What floats in the air (or the water) of a region, drawn over the whole picture. */
+export type Particle = 'bubbles' | 'snow' | 'sparkles' | 'leaves';
 
 export interface Look {
+  /** Names the look for the caches: equal keys, equal colours. */
+  key: string;
   /** Field colours on open ground, on hillsides, on bare rock and on snow. */
   open: string[];
   slopes: string[];
@@ -42,6 +57,14 @@ export interface Look {
   furrows: boolean;
   fence: boolean;
   poles: boolean;
+  /** A sky of the region's own (under the sea, above the clouds), laid over the hour's by `amount`. */
+  sky?: { colors: [string, string, string]; amount: number };
+  /** How much the sun is hidden (0: not at all, 1: gone). */
+  sunVeil?: number;
+  /** Shafts of light from above (under the sea), 0 to 1. */
+  rays?: number;
+  /** What drifts in the air (or the water), and how thick, 0 to 1. */
+  particles?: Partial<Record<Particle, number>>;
 }
 
 const MEADOW = ['#a9cf8f', '#9cc487', '#b7d6a0', '#bcc9a6'];
@@ -50,6 +73,7 @@ const SNOW = ['#f1f4f6', '#e4eaee', '#f7f8f8'];
 const ROAD = '#ece2cd';
 
 const BASE: Look = {
+  key: 'base',
   open: ['#b9d18a', '#e6d591', '#a8c98a', '#dccb9c', '#c6dc9a'],
   slopes: MEADOW,
   rock: ROCK,
@@ -66,9 +90,10 @@ const BASE: Look = {
   poles: true,
 };
 
-export const LOOKS: Record<MapId, Look> = {
+export const LOOKS: Record<RegionId, Look> = {
   polder: {
     ...BASE,
+    key: 'polder',
     open: ['#a9d27f', '#b7dc8c', '#9fcf86', '#c6e09a', '#e2d58e'],
     hills: { far: '#c9dbe6', mid: '#b9d3bd', near: '#bcd9a0', height: 0.12, snow: false },
     skyline: 'windmills',
@@ -82,6 +107,7 @@ export const LOOKS: Record<MapId, Look> = {
   },
   alpine: {
     ...BASE,
+    key: 'alpine',
     open: ['#a9d48c', '#b9dc98', '#9ccb85', '#c9e0a6'],
     slopes: ['#9fcb88', '#8fbf7c', '#b0d49a', '#a7b9a0'],
     haze: '#dfe8ea',
@@ -93,6 +119,7 @@ export const LOOKS: Record<MapId, Look> = {
   },
   riviera: {
     ...BASE,
+    key: 'riviera',
     open: ['#cfd38a', '#e3cf8f', '#b9c97f', '#d8c7a0'],
     slopes: ['#b9c183', '#c9c48f', '#a8b877', '#d2c6a2'],
     verge: '#c3c37f',
@@ -109,6 +136,7 @@ export const LOOKS: Record<MapId, Look> = {
   },
   ardennes: {
     ...BASE,
+    key: 'ardennes',
     open: ['#9fc47d', '#b3cf86', '#8fb873', '#c9cf8f', '#a8c98a'],
     slopes: ['#86b06f', '#7aa568', '#94ba7a', '#a3b98a'],
     verge: '#93b871',
@@ -119,6 +147,7 @@ export const LOOKS: Record<MapId, Look> = {
   },
   fjord: {
     ...BASE,
+    key: 'fjord',
     open: ['#9fca8f', '#b0d39a', '#8fbf86', '#bdd6a8'],
     slopes: ['#8fbb85', '#9fc692', '#7fae7a', '#a9b9a6'],
     rock: ['#a9aeb0', '#9aa2a6', '#b7bab8'],
@@ -132,6 +161,7 @@ export const LOOKS: Record<MapId, Look> = {
   },
   toscana: {
     ...BASE,
+    key: 'toscana',
     open: ['#e6cf7f', '#d8c36f', '#c3c77a', '#ecd99a', '#b9bf73', '#dcb77a'],
     slopes: ['#cfc57c', '#bfc072', '#dccb8a', '#a9b56c'],
     verge: '#bcbf74',
@@ -146,6 +176,7 @@ export const LOOKS: Record<MapId, Look> = {
   },
   mesa: {
     ...BASE,
+    key: 'mesa',
     open: ['#e3b98a', '#dca97a', '#e9c69a', '#d39a6c'],
     slopes: ['#d9a57a', '#cf966a', '#e0b48a', '#c98a62'],
     rock: ['#c98a62', '#bd7c56', '#d49a70'],
@@ -158,6 +189,112 @@ export const LOOKS: Record<MapId, Look> = {
     furrows: false,
     fence: false,
     poles: false,
+  },
+  jungle: {
+    ...BASE,
+    key: 'jungle',
+    open: ['#8fc074', '#7cb466', '#9ccb7c', '#6fa65d', '#a7c96f'],
+    slopes: ['#74ab62', '#689f58', '#86b96c', '#5f9555'],
+    rock: ['#8f9a7f', '#7f8d72', '#a2a88c'],
+    verge: '#7fb262',
+    road: '#e3c39a',
+    cobble: '#c9b08f',
+    haze: '#d3e6d0',
+    hills: { far: '#a3c3b0', mid: '#79a97f', near: '#689f62', height: 0.62, snow: false },
+    skyline: 'jungle',
+    // A slow brown river along the road.
+    water: { side: 1, from: 16, to: 46, color: '#9cb89a', shore: '#b9b27a' },
+    hedge: null,
+    furrows: false,
+    fence: false,
+    poles: false,
+    particles: { leaves: 0.45 },
+  },
+  glacier: {
+    ...BASE,
+    key: 'glacier',
+    open: ['#eef5f8', '#dcebf2', '#e6f1f6', '#cfe3ee'],
+    slopes: ['#d6e8f1', '#c4dcea', '#e2eef4', '#bcd6e6'],
+    rock: ['#a9b9c4', '#97a9b6', '#b9c6cf'],
+    verge: '#e4eef3',
+    road: '#dde9ef',
+    cobble: '#c8d8e2',
+    haze: '#d9e9f2',
+    hills: { far: '#c9dbea', mid: '#a7c4da', near: '#d3e5f0', height: 1, snow: true },
+    skyline: 'seracs',
+    hedge: null,
+    furrows: false,
+    fence: false,
+    poles: false,
+    sky: { colors: ['#7fb3d9', '#bcd9ea', '#eaf4f8'], amount: 0.35 },
+    particles: { snow: 0.3 },
+  },
+  icefield: {
+    ...BASE,
+    key: 'icefield',
+    open: ['#f4f8fa', '#e4eef3', '#eaf2f6', '#d8e7ef'],
+    slopes: ['#e6eff4', '#d6e5ee', '#eef4f7'],
+    rock: ['#b7c6d0', '#a9bac6', '#c7d3db'],
+    verge: '#e9f1f4',
+    road: '#cfe0ea',
+    cobble: '#bfd2de',
+    haze: '#e1edf3',
+    hills: { far: '#d3e1ec', mid: '#c0d4e3', near: '#e6eff5', height: 0.22, snow: true },
+    skyline: 'none',
+    // The edge of the ice, and the open sea beyond it.
+    water: { side: -1, from: 34, to: null, color: '#4f8fb3', shore: '#f1f6f8' },
+    hedge: null,
+    furrows: false,
+    fence: false,
+    poles: false,
+    sky: { colors: ['#86b4dc', '#cfe2ef', '#f3f6f6'], amount: 0.3 },
+    particles: { snow: 0.55 },
+  },
+  clouds: {
+    ...BASE,
+    key: 'clouds',
+    open: ['#fbf7fb', '#f3eef8', '#fdf3ec', '#eef2fb', '#f8f0f4'],
+    slopes: ['#f6eef6', '#ebe6f4', '#fbefe6', '#f1ecf8'],
+    rock: ['#e1dcef', '#d6d3ea', '#ebe4f2'],
+    snow: ['#ffffff', '#f6f4fb', '#fbf8ff'],
+    verge: '#f2eef8',
+    road: '#f6d98a',
+    cobble: '#f0dca0',
+    haze: '#ebe7f6',
+    hills: { far: '#e2dff2', mid: '#f1ebf6', near: '#ffffff', height: 0.55, snow: false },
+    skyline: 'none',
+    // Rainbow stripes on the cloud fields.
+    rows: { share: 0.22, colors: ['#f4a5a5', '#f6d38a', '#a8dca0', '#9fc8f0', '#c7a8e6'] },
+    hedge: null,
+    furrows: false,
+    fence: false,
+    poles: false,
+    sky: { colors: ['#4f7fd0', '#9fc2ee', '#fbe6f0'], amount: 0.55 },
+    particles: { sparkles: 0.6 },
+  },
+  reef: {
+    ...BASE,
+    key: 'reef',
+    open: ['#e6d7a8', '#dccb98', '#eadfb6', '#d2c290'],
+    slopes: ['#c9b98f', '#b9ad8c', '#d8c9a0', '#c2b487'],
+    rock: ['#8fa3a6', '#7d9598', '#9db0ae'],
+    verge: '#cdbf8f',
+    road: '#efe4c4',
+    cobble: '#dcd0b0',
+    // Everything far melts into blue-green water.
+    haze: '#6fb0bf',
+    hills: { far: '#5f9bb0', mid: '#4f8b9e', near: '#6fa3a0', height: 0.6, snow: false },
+    skyline: 'none',
+    // Sea grass in rows on the sand.
+    rows: { share: 0.2, colors: ['#7fa86a', '#93b475'] },
+    hedge: null,
+    furrows: false,
+    fence: false,
+    poles: false,
+    sky: { colors: ['#3f8fb5', '#5fb0c8', '#8fd0d6'], amount: 0.88 },
+    sunVeil: 0.85,
+    rays: 0.7,
+    particles: { bubbles: 0.7 },
   },
 };
 
@@ -246,4 +383,95 @@ export function lit(color: string, light: Light): string {
     return Math.max(0, Math.min(255, Math.round(v)));
   };
   return `#${((c(16) << 16) | (c(8) << 8) | c(0)).toString(16).padStart(6, '0')}`;
+}
+
+/** A `#rrggbb` colour `t` of the way from `a` to `b`. */
+export function mixColor(a: string, b: string, t: number): string {
+  if (t <= 0) return a;
+  if (t >= 1) return b;
+  const x = Number.parseInt(a.slice(1), 16);
+  const y = Number.parseInt(b.slice(1), 16);
+  const c = (shift: number) => {
+    const from = (x >> shift) & 255;
+    return Math.round(from + (((y >> shift) & 255) - from) * t);
+  };
+  return `#${((c(16) << 16) | (c(8) << 8) | c(0)).toString(16).padStart(6, '0')}`;
+}
+
+/**
+ * The country between two looks, `t` of the way from `a` to `b`: every colour blends, and
+ * what cannot blend (is there water, which skyline) is the one of the nearer country. The
+ * road from one region to the next is coloured with a few of these, so a country never
+ * starts at a line.
+ */
+export function blendLook(a: Look, b: Look, t: number): Look {
+  if (t <= 0) return a;
+  if (t >= 1) return b;
+  const near = t < 0.5 ? a : b;
+  const m = (x: string, y: string) => mixColor(x, y, t);
+  const list = (x: string[], y: string[]) =>
+    Array.from({ length: Math.max(x.length, y.length) }, (_, i) =>
+      m(x[i % x.length], y[i % y.length]),
+    );
+  const water =
+    a.water && b.water && a.water.side === b.water.side
+      ? {
+          side: a.water.side,
+          from: a.water.from + (b.water.from - a.water.from) * t,
+          to:
+            a.water.to === null || b.water.to === null
+              ? near.water!.to
+              : a.water.to + (b.water.to - a.water.to) * t,
+          color: m(a.water.color, b.water.color),
+          shore: m(a.water.shore, b.water.shore),
+        }
+      : near.water;
+  const skyOf = (l: Look) => l.sky ?? { colors: b.sky?.colors ?? a.sky!.colors, amount: 0 };
+  const sky =
+    a.sky || b.sky
+      ? {
+          colors: [0, 1, 2].map((i) => m(skyOf(a).colors[i], skyOf(b).colors[i])) as [
+            string,
+            string,
+            string,
+          ],
+          amount: skyOf(a).amount + (skyOf(b).amount - skyOf(a).amount) * t,
+        }
+      : undefined;
+  const particles: Look['particles'] = {};
+  for (const kind of new Set([
+    ...Object.keys(a.particles ?? {}),
+    ...Object.keys(b.particles ?? {}),
+  ]) as Set<Particle>)
+    particles[kind] = (a.particles?.[kind] ?? 0) * (1 - t) + (b.particles?.[kind] ?? 0) * t;
+  const num = (x = 0, y = 0) => x + (y - x) * t;
+  return {
+    ...near,
+    key: `${a.key}>${b.key}@${Math.round(t * 100)}`,
+    open: list(a.open, b.open),
+    slopes: list(a.slopes, b.slopes),
+    rock: list(a.rock, b.rock),
+    snow: list(a.snow, b.snow),
+    verge: m(a.verge, b.verge),
+    road: m(a.road, b.road),
+    cobble: m(a.cobble, b.cobble),
+    haze: m(a.haze, b.haze),
+    hills: {
+      far: m(a.hills.far, b.hills.far),
+      mid: m(a.hills.mid, b.hills.mid),
+      near: m(a.hills.near, b.hills.near),
+      height: num(a.hills.height, b.hills.height),
+      snow: near.hills.snow,
+    },
+    water,
+    rows:
+      a.rows && b.rows
+        ? { share: num(a.rows.share, b.rows.share), colors: near.rows!.colors }
+        : near.rows,
+    hedge: a.hedge && b.hedge ? m(a.hedge, b.hedge) : near.hedge,
+    sky,
+    sunVeil: num(a.sunVeil, b.sunVeil),
+    rays: num(a.rays, b.rays),
+    particles,
+  };
 }

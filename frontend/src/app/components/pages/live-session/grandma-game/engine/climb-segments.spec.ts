@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ClimbTimer, findClimbs } from './climb-segments';
-import { RouteTrack } from './route-track';
-import { ROUTE_MAPS } from '../maps/route-catalog';
+import { roadTrack } from '../maps/world/road-design';
+import { WORLD } from '../maps/world/world-map';
 
 /** Flat for 1 km, 60 m up over the next kilometre, flat again. */
 const hill = {
@@ -25,11 +25,12 @@ describe('findClimbs', () => {
     expect(findClimbs({ length: 5000, elevationAt: (d) => Math.sin(d / 40) * 3 })).toEqual([]);
   });
 
-  it('times the hilly routes and leaves climbs inside the lap, in order', () => {
-    for (const map of ROUTE_MAPS) {
-      const track = RouteTrack.fromPlan(map.plan, map.elevation, map.loop);
+  it('times the hilly roads of the world and leaves climbs inside the road, in order', () => {
+    for (const road of WORLD.roads) {
+      const track = roadTrack(road);
       const climbs = findClimbs(track);
-      if (track.totalAscent > 150) expect(climbs.length, map.id).toBeGreaterThan(0);
+      if (track.zs[track.zs.length - 1] - track.zs[0] > 150)
+        expect(climbs.length, road.id).toBeGreaterThan(0);
       let last = 0;
       for (const c of climbs) {
         expect(c.start).toBeGreaterThanOrEqual(last);

@@ -9,6 +9,8 @@ export interface RouteRecords {
   ghost?: GhostCurve;
   /** Fastest lap (or run of a point-to-point route), seconds. */
   bestLap?: number;
+  /** Best time per climb, seconds, by climb key (rides through the world). */
+  byKey?: Record<string, number>;
 }
 
 export interface RecordStore {
@@ -27,6 +29,10 @@ export function sanitizeRecords(raw: unknown, length: number): RouteRecords {
     fresh.climbs = saved.climbs.map((s) => (typeof s === 'number' && s > 0 ? s : null));
   if (isGhostCurve(saved.ghost)) fresh.ghost = saved.ghost;
   if (typeof saved.bestLap === 'number' && saved.bestLap > 0) fresh.bestLap = saved.bestLap;
+  if (saved.byKey && typeof saved.byKey === 'object')
+    fresh.byKey = Object.fromEntries(
+      Object.entries(saved.byKey).filter(([, v]) => typeof v === 'number' && v > 0),
+    );
   return fresh;
 }
 

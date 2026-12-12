@@ -5,8 +5,16 @@
   role="img"
   [attr.aria-label]="'GRANDMA_GAME.MINIMAP_LABEL' | translate"
 >
+  <path class="world-roads" [attr.d]="geometry.roads" />
+  @for (place of geometry.places; track place.name) {
+    <circle class="place" [attr.cx]="place.at.x" [attr.cy]="place.at.y" r="3" />
+    <text class="place-name" [attr.x]="place.at.x + 5" [attr.y]="place.at.y - 4">
+      {{ place.name }}
+    </text>
+  }
   <path class="route-shadow" [attr.d]="geometry.path" />
   <path class="route" [attr.d]="geometry.path" />
+  <path class="route-next" [attr.d]="geometry.next" />
   @for (mark of geometry.landmarks; track $index) {
     <rect
       class="landmark"
@@ -17,7 +25,9 @@
       [attr.transform]="'rotate(45 ' + mark.at.x + ' ' + mark.at.y + ')'"
     />
   }
-  <circle class="start" [attr.cx]="geometry.start.x" [attr.cy]="geometry.start.y" r="4.5" />
+  @if (geometry.start) {
+    <circle class="start" [attr.cx]="geometry.start.x" [attr.cy]="geometry.start.y" r="4.5" />
+  }
   @if (ghost) {
     <circle class="ghost" [attr.cx]="ghost.x" [attr.cy]="ghost.y" r="4.5" />
   }

@@ -155,7 +155,9 @@ function rangesOf(look: Look): Range[] {
   // Flat country keeps a low line of far woods; the Alps fill the panorama.
   const tall = 0.25 + h * 0.75;
   const flat = look.skyline === 'buttes';
-  const green = !flat && look.hills.height < 0.9;
+  // Woods on the hills only where trees grow (not on ice, clouds or the sea floor).
+  const bare = flat || look.skyline === 'none' || look.skyline === 'seracs';
+  const green = !bare && look.hills.height < 0.9;
   return [
     {
       seed: 4,
@@ -407,8 +409,28 @@ function skyline(
     each(14, 12, (x, i) => trees(ctx, x, at(x), 2 + Math.floor(hash(i) * 3), dark, 'round', i));
   } else if (kind === 'buttes') {
     each(26, 14, (x, i) => saguaro(ctx, x, at(x), 6 + hash(i * 3) * 6, dark, i));
+  } else if (kind === 'jungle') {
+    forestLine(ctx, at, dark);
+    each(18, 17, (x, i) => trees(ctx, x, at(x), 2 + Math.floor(hash(i) * 3), dark, 'round', i + 7));
+  } else if (kind === 'seracs') {
+    each(30, 19, (x, i) => spire(ctx, x, at(x), 5 + hash(i * 5) * 9, ink, range.fill));
   }
   void height;
+}
+
+/** An ice spire on the glacier's edge: a pale blade, inked. */
+function spire(ctx: Ctx, x: number, y: number, h: number, ink: string, fill: string): void {
+  ctx.fillStyle = mix(fill, '#ffffff', 0.5);
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 0.7;
+  ctx.beginPath();
+  ctx.moveTo(x - h * 0.22, y);
+  ctx.lineTo(x - h * 0.05, y - h);
+  ctx.lineTo(x + h * 0.1, y - h * 0.62);
+  ctx.lineTo(x + h * 0.24, y);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
 }
 
 /** A saguaro against the sky: a column and an arm or two raised. */

@@ -85,11 +85,10 @@
       @if (view === 'game') {
         <div class="field">
           <span class="field-label">{{ 'LIVE_SESSION.SETUP_ROUTE' | translate }}</span>
-          <app-route-picker
-            [routes]="routes"
-            [selectedId]="mapId"
+          <app-start-picker
+            [start]="startPlace"
             [ridden]="career.routes"
-            (selectedIdChange)="mapIdChange.emit($event)"
+            (startChange)="startPlaceChange.emit($event)"
           />
         </div>
         <app-career-card [career]="career" />

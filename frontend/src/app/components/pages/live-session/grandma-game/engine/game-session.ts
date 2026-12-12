@@ -9,17 +9,21 @@ import {
   stepRace,
 } from './grandma-race';
 import { ActiveEvent, EventDirector, EventKind } from './race-events';
-import { RouteTrack } from './route-track';
-import { seedFrom } from './seeded-random';
-import { RouteMap } from '../maps/map-types';
-import { Climb, ClimbResult, ClimbStatus, ClimbTimer, findClimbs } from './climb-segments';
+import { REGIONS } from '../maps/world/world-regions';
+import type { RegionId } from '../maps/world/world-types';
+import { Climb, ClimbResult, ClimbStatus, ClimbTimer } from './climb-segments';
 import { beatsGhost, GhostCurve, ghostDistanceAt, GhostDuel, GhostRecorder } from './ghost-ride';
 import { RecordStore, RouteRecords } from './ride-records';
+import { Leg, RouteStart, WorldRoute } from './world-route';
 import { ZoneStreak } from './zone-streak';
 
+/** Records of rides through the world are kept under this name. */
+export const WORLD_RECORDS = 'world';
+
 /**
- * One ride on one map: owns the track, the race state and the event director.
- * Framework-free so the Angular component stays a thin shell (and this stays testable).
+ * One ride through the world: owns the road (built as it is ridden), the race state and the
+ * event director. Framework-free so the Angular component stays a thin shell (and this
+ * stays testable).
  */
 
 export interface SessionInput {
@@ -39,7 +43,7 @@ export interface PlayEvents {
   /** You just passed your ghost / it just passed you. */
   ghostPassed: boolean;
   ghostLost: boolean;
-  /** A lap (or the run of a point-to-point route) was just finished. */
+  /** A lap was just finished (never on a ride through the world, kept for the narration). */
   lapFinished: LapResult | null;
 }
 
@@ -54,14 +58,17 @@ export interface LapResult {
 export interface GhostStatus {
   /** Metres it is ahead of you (negative: behind). */
   gap: number;
-  /** Its distance on the lap, to place it on the map and the profile. */
+  /** Its distance on your road, to place it on the map and the profile. */
   lapDistance: number;
   altitude: number;
 }
 
 /** The ride in a few numbers, for the summary shown when it ends. */
 export interface RideRecap {
+  /** The region the ride started in. */
   mapId: string;
+  /** Kilometres ridden in each region. */
+  regions: Partial<Record<RegionId, number>>;
   rideSeconds: number;
   distanceKm: number;
   climbed: number;
@@ -74,7 +81,7 @@ export interface RideRecap {
   climbRecords: number;
   /** Metres ahead of your ghost at the end (null: no ghost). */
   ghostLead: number | null;
-  /** Laps finished (a point-to-point route counts one per arrival). */
+  /** Laps finished (a ride through the world has none). */
   laps: number;
   /** This ride beat the ghost it started against and took its place. */
   ghostBeaten: boolean;
@@ -116,6 +123,8 @@ export interface HudSnapshot {
   /** The timed climb you are on, if any. */
   climb: ClimbStatus | null;
   ghost: GhostStatus | null;
+  /** The region under the wheels. */
+  region: RegionId;
 }
 
 const DEFAULT_MASS = 75;
@@ -124,15 +133,16 @@ export const PHYSICS_STEP_S = 0.05;
 const BIKE_MASS = 8;
 
 export class GameSession {
-  readonly track: RouteTrack;
+  readonly track: WorldRoute;
   private readonly director: EventDirector;
   private readonly rider: RiderBody;
-  private readonly cobbles: [number, number][];
   private readonly attack: AttackDirector;
   private state: RaceState = initialRaceState();
-  /** The route's climbs, timed against your best. */
-  readonly climbs: readonly Climb[];
-  private readonly climbTimer: ClimbTimer;
+  /** The climbs of the roads taken so far (ride distances), timed against your best. */
+  readonly climbs: Climb[] = [];
+  /** The record key of each climb, same order. */
+  private readonly climbKeys: string[] = [];
+  private readonly climbTimer = new ClimbTimer();
   private readonly streak = new ZoneStreak();
   private readonly records?: RouteRecords;
   private readonly recorder = new GhostRecorder();
@@ -141,33 +151,32 @@ export class GameSession {
   private readonly ghost?: GhostCurve;
   private ghostLead: number | null = null;
   private ghostBeaten = false;
-  private lapStart = 0;
   private attacks = 0;
   private attacksCaught = 0;
   private climbRecords = 0;
   private readonly summit: { from: number; top: number | null } = { from: -Infinity, top: null };
+  /** Kilometres per region, the region under the wheels, and the distance counted so far. */
+  private readonly regionKm: Partial<Record<RegionId, number>> = {};
+  private regionNow: RegionId;
+  private countedTo = 0;
 
   constructor(
-    readonly map: RouteMap,
+    readonly start: RouteStart,
     riderMassKg: number | undefined,
     /** Best climb times and the ghost, kept between rides (none: nothing is remembered). */
     private readonly store?: RecordStore,
+    seed: number = Date.now() & 0x7fffffff,
   ) {
-    this.track = RouteTrack.fromPlan(map.plan, map.elevation, map.loop);
-    this.climbs = findClimbs(this.track);
-    this.records = store?.load(map.id, this.track.length);
+    this.records = store?.load(WORLD_RECORDS, 0);
     this.ghost = this.records?.ghost;
-    this.climbTimer = new ClimbTimer(this.climbs, this.records?.climbs);
-    const seed = seedFrom(map.id) ^ Date.now();
-    this.director = new EventDirector(map.events, seed);
+    this.track = new WorldRoute(start, seed, (leg) => this.addClimbs(leg));
+    this.regionNow = this.track.start.region;
+    this.director = new EventDirector(REGIONS[this.regionNow].events, seed);
     this.attack = new AttackDirector(seed ^ 0x5bd1e995);
     const mass =
       (riderMassKg && riderMassKg > 35 && riderMassKg < 200 ? riderMassKg : DEFAULT_MASS) +
       BIKE_MASS;
     this.rider = { massKg: mass, cda: 0.32, crr: 0.004 };
-    this.cobbles = map.sections
-      .filter((s) => s.kind === 'cobbles')
-      .map((s) => [s.from * this.track.length, s.to * this.track.length]);
   }
 
   /** True when this ride races a ghost: the scene then builds its rider. */
@@ -179,6 +188,11 @@ export class GameSession {
     return this.state;
   }
 
+  /** The region under the wheels. */
+  get region(): RegionId {
+    return this.regionNow;
+  }
+
   get activeEvents(): readonly ActiveEvent[] {
     return this.director.activeEvents;
   }
@@ -186,7 +200,7 @@ export class GameSession {
   /**
    * Advances the ride by `elapsed` seconds of real time in small physics steps, so a
    * computer drawing 5 frames a second rides exactly as far as one drawing 60. Events
-   * started and lap/regroup flags raised in any of the steps are all reported.
+   * started and regroup flags raised in any of the steps are all reported.
    */
   advance(elapsed: number, input: SessionInput): SessionTick {
     const steps = Math.max(1, Math.ceil(elapsed / PHYSICS_STEP_S - 1e-9));
@@ -218,6 +232,8 @@ export class GameSession {
   }
 
   step(dt: number, input: SessionInput): SessionTick {
+    this.track.update(this.state.riderDist);
+    this.followRegion();
     const effects = this.director.effects(this.state.rideSeconds);
     // Without a target (free ride) grandma treats your own power as the target.
     const targetW = input.targetW > 0 ? input.targetW : input.powerW;
@@ -264,33 +280,50 @@ export class GameSession {
         climbFinished,
         ghostPassed: duel === 'passed',
         ghostLost: duel === 'lost',
-        lapFinished: this.state.justFinishedLap ? this.timeLap() : null,
+        lapFinished: null,
       },
       attack: this.attack.status,
       ghostGap: this.ghostGap(),
     };
   }
 
-  private timeLap(): LapResult {
-    const seconds = this.state.rideSeconds - this.lapStart;
-    this.lapStart = this.state.rideSeconds;
-    const previousBest = this.records?.bestLap ?? null;
-    const record = previousBest === null || seconds < previousBest;
-    if (record && this.records) {
-      this.records.bestLap = seconds;
-      this.saveRecords();
-    }
-    return { seconds, previousBest, record };
+  /** Picks the road at the junction ahead (index in its options, left to right). */
+  choose(index: number): void {
+    this.track.choose(index);
+  }
+
+  /** A road just became part of the ride: its climbs are timed too. */
+  private addClimbs(leg: Leg): void {
+    leg.climbs.forEach((c, i) => {
+      const key = `${leg.road.id}${leg.reverse ? '<' : '>'}${i}`;
+      const climb = { ...c, start: c.start + leg.start, end: c.end + leg.start };
+      this.climbs.push(climb);
+      this.climbKeys.push(key);
+      this.climbTimer.add(climb, this.records?.byKey?.[key] ?? null);
+    });
+  }
+
+  /** Counts the kilometres of each region, and lets the region's own events happen. */
+  private followRegion(): void {
+    const region = this.track.regionAt(this.state.riderDist);
+    const moved = this.state.totalDistance - this.countedTo;
+    this.countedTo = this.state.totalDistance;
+    if (moved > 0) this.regionKm[region] = (this.regionKm[region] ?? 0) + moved / 1000;
+    if (region === this.regionNow) return;
+    this.regionNow = region;
+    this.director.setPool(REGIONS[region].events);
   }
 
   private timeClimbs(): ClimbResult | 'started' | null {
-    const result = this.climbTimer.update(
-      this.state.rideSeconds,
-      this.track.wrap(this.state.riderDist),
-    );
+    const result = this.climbTimer.update(this.state.rideSeconds, this.state.riderDist);
     if (result && result !== 'started' && result.record) {
       // The first time up only sets the reference: a record needs a time to beat.
       if (result.previousBest !== null) this.climbRecords++;
+      if (this.records)
+        this.records.byKey = {
+          ...this.records.byKey,
+          [this.climbKeys[result.index]]: Math.round(result.seconds * 10) / 10,
+        };
       this.saveRecords();
     }
     return result;
@@ -324,13 +357,14 @@ export class GameSession {
   }
 
   private saveRecords(): void {
-    if (this.records) this.store?.save(this.map.id, this.records);
+    if (this.records) this.store?.save(WORLD_RECORDS, this.records);
   }
 
   recap(): RideRecap {
     const s = this.state;
     return {
-      mapId: this.map.id,
+      mapId: this.track.start.region,
+      regions: { ...this.regionKm },
       rideSeconds: s.rideSeconds,
       distanceKm: s.totalDistance / 1000,
       climbed: s.climbed,
@@ -340,7 +374,7 @@ export class GameSession {
       bestStreak: this.streak.best,
       climbRecords: this.climbRecords,
       ghostLead: this.ghostLead,
-      laps: s.lap - 1,
+      laps: 0,
       ghostBeaten: this.ghostBeaten,
     };
   }
@@ -351,8 +385,9 @@ export class GameSession {
   }
 
   surfaceAt(distance: number): number {
-    const d = this.track.wrap(distance);
-    return this.cobbles.some(([a, b]) => d >= a && d <= b) ? 2.2 : 1;
+    const leg = this.track.legAt(distance);
+    const d = distance - leg.start;
+    return leg.cobbles.some(([a, b]) => d >= a && d <= b) ? 2.2 : 1;
   }
 
   snapshot(): HudSnapshot {
@@ -364,7 +399,7 @@ export class GameSession {
       speedKmh: s.riderSpeed * 3.6,
       distanceKm: s.totalDistance / 1000,
       lap: s.lap,
-      lapFraction: this.track.wrap(s.riderDist) / this.track.length,
+      lapFraction: 0,
       gradientPct: this.track.gradientAt(s.riderDist) * 100,
       altitude: this.track.elevationAt(s.riderDist),
       grandmaAltitude: this.track.elevationAt(s.grandmaDist),
@@ -372,21 +407,20 @@ export class GameSession {
       inZoneSeconds: s.inZoneSeconds,
       togetherSeconds: s.togetherSeconds,
       rideSeconds: s.rideSeconds,
-      riderDist: this.track.wrap(s.riderDist),
-      grandmaDist: this.track.wrap(s.grandmaDist),
+      riderDist: s.riderDist,
+      grandmaDist: s.grandmaDist,
       toSummit: this.distanceToSummit(s.riderDist),
       attack: this.attack.status,
-      climb: this.climbTimer.status(s.rideSeconds, this.track.wrap(s.riderDist)),
+      climb: this.climbTimer.status(s.rideSeconds, s.riderDist),
       ghost: this.ghostStatus(),
+      region: this.regionNow,
     };
   }
 
   private ghostStatus(): GhostStatus | null {
     const gap = this.ghostGap();
     if (gap === null) return null;
-    // Modulo, not `wrap`: on a point-to-point route the ghost may already be on its next run.
-    const length = this.track.length;
-    const lapDistance = (((this.state.riderDist + gap) % length) + length) % length;
+    const lapDistance = Math.max(0, this.state.riderDist + gap);
     return { gap, lapDistance, altitude: this.track.elevationAt(lapDistance) };
   }
 
@@ -400,14 +434,14 @@ export class GameSession {
     return cache.top !== null && cache.top - distance > 0 ? cache.top - distance : null;
   }
 
-  /** Lap distance of the top of the climb under the rider, or null when not climbing. */
+  /** Distance of the top of the climb under the rider, or null when not climbing. */
   private scanSummit(distance: number): number | null {
     if (this.track.gradientAt(distance) < 0.02) return null;
     const step = 25;
     let best = distance;
     let bestZ = this.track.elevationAt(distance);
     for (let d = distance + step; d < distance + 4000; d += step) {
-      if (!this.track.loop && d > this.track.length) break;
+      if (d > this.track.end) break;
       const z = this.track.elevationAt(d);
       if (z > bestZ + 0.5) {
         best = d;

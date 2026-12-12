@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-78 -104 156 114" data-height-m="12" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- A rainbow over the road: six watercolour bands from red outside to violet inside, each foot in a small cloud. Under the arch it is empty: the riders show through. -->
+  <polygon points="-66,0 -63.8,-24.3 -57.2,-47 -46.7,-66.5 -33,-81.4 -17.1,-90.8 0,-94 17.1,-90.8 33,-81.4 46.7,-66.5 57.2,-47 63.8,-24.3 66,0 62,0 59.9,-23.3 53.7,-45 43.8,-63.6 31,-77.9 16,-86.9 0,-90 -16,-86.9 -31,-77.9 -43.8,-63.6 -53.7,-45 -59.9,-23.3 -62,0" fill="#e0533e" data-wash="true" stroke="none"/>
+  <polygon points="-62,0 -59.9,-23.3 -53.7,-45 -43.8,-63.6 -31,-77.9 -16,-86.9 0,-90 16,-86.9 31,-77.9 43.8,-63.6 53.7,-45 59.9,-23.3 62,0 58,0 56,-22.3 50.2,-43 41,-60.8 29,-74.5 15,-83.1 0,-86 -15,-83.1 -29,-74.5 -41,-60.8 -50.2,-43 -56,-22.3 -58,0" fill="#ee9a3a" data-wash="true" stroke="none"/>
+  <polygon points="-58,0 -56,-22.3 -50.2,-43 -41,-60.8 -29,-74.5 -15,-83.1 0,-86 15,-83.1 29,-74.5 41,-60.8 50.2,-43 56,-22.3 58,0 54,0 52.2,-21.2 46.8,-41 38.2,-58 27,-71 14,-79.2 0,-82 -14,-79.2 -27,-71 -38.2,-58 -46.8,-41 -52.2,-21.2 -54,0" fill="#f2d04a" data-wash="true" stroke="none"/>
+  <polygon points="-54,0 -52.2,-21.2 -46.8,-41 -38.2,-58 -27,-71 -14,-79.2 0,-82 14,-79.2 27,-71 38.2,-58 46.8,-41 52.2,-21.2 54,0 50,0 48.3,-20.2 43.3,-39 35.4,-55.2 25,-67.5 12.9,-75.3 0,-78 -12.9,-75.3 -25,-67.5 -35.4,-55.2 -43.3,-39 -48.3,-20.2 -50,0" fill="#7dbb5a" data-wash="true" stroke="none"/>
+  <polygon points="-50,0 -48.3,-20.2 -43.3,-39 -35.4,-55.2 -25,-67.5 -12.9,-75.3 0,-78 12.9,-75.3 25,-67.5 35.4,-55.2 43.3,-39 48.3,-20.2 50,0 46,0 44.4,-19.2 39.8,-37 32.5,-52.3 23,-64.1 11.9,-71.5 0,-74 -11.9,-71.5 -23,-64.1 -32.5,-52.3 -39.8,-37 -44.4,-19.2 -46,0" fill="#4f8fc8" data-wash="true" stroke="none"/>
+  <polygon points="-46,0 -44.4,-19.2 -39.8,-37 -32.5,-52.3 -23,-64.1 -11.9,-71.5 0,-74 11.9,-71.5 23,-64.1 32.5,-52.3 39.8,-37 44.4,-19.2 46,0 42,0 40.6,-18.1 36.4,-35 29.7,-49.5 21,-60.6 10.9,-67.6 0,-70 -10.9,-67.6 -21,-60.6 -29.7,-49.5 -36.4,-35 -40.6,-18.1 -42,0" fill="#8a64b4" data-wash="true" stroke="none"/>
+  <polyline points="-66,0 -63.8,-24.3 -57.2,-47 -46.7,-66.5 -33,-81.4 -17.1,-90.8 0,-94 17.1,-90.8 33,-81.4 46.7,-66.5 57.2,-47 63.8,-24.3 66,0" stroke-width="1.2" data-smooth="true"/>
+  <polyline points="-42,0 -40.6,-18.1 -36.4,-35 -29.7,-49.5 -21,-60.6 -10.9,-67.6 0,-70 10.9,-67.6 21,-60.6 29.7,-49.5 36.4,-35 40.6,-18.1 42,0" stroke-width="1.2" data-smooth="true"/>
+  <!-- A soft light along the top of the red band. -->
+  <polyline points="-50,-60 -36,-76 -18,-86" stroke="rgba(255,255,255,0.7)" stroke-width="1.4" data-smooth="true" data-double="false"/>
+  <!-- A cloud puff at each foot. -->
+  <g data-role="blob" data-hatch-from="200" fill="#fbf8f0" stroke="#8a93a0" stroke-width="1.1">
+    <circle cx="-66" cy="-6" r="8"/>
+    <circle cx="-56" cy="-10" r="10"/>
+    <circle cx="-46" cy="-6" r="8"/>
+    <circle cx="-56" cy="-3" r="7"/>
+  </g>
+  <ellipse cx="-54" cy="-3" rx="14" ry="3" fill="rgba(150,140,190,0.3)" stroke="none"/>
+  <g data-role="blob" data-hatch-from="200" fill="#fbf8f0" stroke="#8a93a0" stroke-width="1.1">
+    <circle cx="46" cy="-6" r="8"/>
+    <circle cx="56" cy="-10" r="10"/>
+    <circle cx="66" cy="-6" r="8"/>
+    <circle cx="56" cy="-3" r="7"/>
+  </g>
+  <ellipse cx="58" cy="-3" rx="14" ry="3" fill="rgba(150,140,190,0.3)" stroke="none"/>
+</svg>

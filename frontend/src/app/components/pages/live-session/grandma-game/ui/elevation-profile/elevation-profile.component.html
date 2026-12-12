@@ -38,10 +38,13 @@
         [attr.height]="geometry.height"
       />
     }
-    @for (c of geometry.climbs; track c.x) {
+    @for (j of geometry.junctions; track j) {
+      <line class="junction" [attr.x1]="j" [attr.x2]="j" y1="0" [attr.y2]="geometry.height" />
+    }
+    @for (c of geometry.climbs; track c.index) {
       <rect
         class="climb"
-        [class.current]="climb && $index === climb.index"
+        [class.current]="climb && c.index === climb.index"
         [attr.x]="c.x"
         [attr.y]="geometry.height - 3"
         [attr.width]="c.width"
@@ -77,7 +80,7 @@
   ></span>
 </div>
 <div class="profile-scale">
-  <span>0</span>
+  <span>{{ geometry.from / 1000 | number: '1.1-1' }} km</span>
   <span>{{ geometry.minZ | number: '1.0-0' }}–{{ geometry.maxZ | number: '1.0-0' }} m</span>
-  <span>{{ geometry.length / 1000 | number: '1.1-1' }} km</span>
+  <span>{{ (geometry.from + geometry.length) / 1000 | number: '1.1-1' }} km</span>
 </div>

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-80 -122 162 130" data-height-m="30" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- A fairy castle on a cloud: pale walls, slim towers with pointed blue roofs and pennants, golden windows, the whole standing on a billowing cloud base. -->
+  <!-- Back tower, tallest. -->
+  <polygon points="-6,-40 -6,-92 8,-92 8,-40" fill="#efe6f2" data-wash="true" data-hatch-gap="3" data-hatch-from="2"/>
+  <polygon points="-10,-92 1,-112 12,-92" fill="#6a8fd0" data-wash="true" data-hatch-gap="3" data-hatch-from="2"/>
+  <line x1="1" y1="-112" x2="1" y2="-118" stroke-width="1" data-double="false"/>
+  <polygon points="1,-118 10,-116 1,-114" fill="#e0533e" stroke-width="0.9" data-double="false"/>
+  <polygon points="-1,-74 -1,-80 1,-82 3,-80 3,-74" fill="#f2c230" stroke-width="0.9" data-double="false"/>
+  <!-- Main hall with a gate. -->
+  <polygon points="-36,-22 -36,-58 36,-58 36,-22" fill="#f4eef6" data-wash="true" data-hatch-gap="3.5" data-hatch-from="14"/>
+  <polygon points="-38,-58 0,-74 38,-58" fill="#7a9cd8" data-wash="true" data-hatch-gap="3" data-hatch-from="0"/>
+  <polygon points="-7,-22 -7,-36 0,-42 7,-36 7,-22" fill="#c69a4a" data-wash="true" stroke-width="1.4"/>
+  <polygon points="-22,-40 -22,-48 -19,-51 -16,-48 -16,-40" fill="#f2c230" stroke-width="1" data-double="false"/>
+  <polygon points="16,-40 16,-48 19,-51 22,-48 22,-40" fill="#f2c230" stroke-width="1" data-double="false"/>
+  <!-- Left slim tower. -->
+  <polygon points="-48,-22 -48,-80 -36,-80 -36,-22" fill="#f4eef6" data-wash="true" data-hatch-gap="3" data-hatch-from="-42"/>
+  <polygon points="-52,-80 -42,-104 -32,-80" fill="#6a8fd0" data-wash="true" data-hatch-gap="3" data-hatch-from="-42"/>
+  <line x1="-42" y1="-104" x2="-42" y2="-110" stroke-width="1" data-double="false"/>
+  <polygon points="-42,-110 -33,-108 -42,-106" fill="#f2c230" stroke-width="0.9" data-double="false"/>
+  <polygon points="-44,-60 -44,-66 -42,-68 -40,-66 -40,-60" fill="#f2c230" stroke-width="0.9" data-double="false"/>
+  <!-- Right slim tower. -->
+  <polygon points="36,-22 36,-74 48,-74 48,-22" fill="#e8dfee" data-wash="true" data-hatch-gap="3" data-hatch-from="42"/>
+  <polygon points="32,-74 42,-98 52,-74" fill="#5a7fc0" data-wash="true" data-hatch-gap="3" data-hatch-from="42"/>
+  <line x1="42" y1="-98" x2="42" y2="-104" stroke-width="1" data-double="false"/>
+  <polygon points="42,-104 51,-102 42,-100" fill="#e0533e" stroke-width="0.9" data-double="false"/>
+  <polygon points="40,-54 40,-60 42,-62 44,-60 44,-54" fill="#f2c230" stroke-width="0.9" data-double="false"/>
+  <!-- Little turret on the far right. -->
+  <polygon points="52,-22 52,-50 60,-50 60,-22" fill="#e8dfee" data-wash="true" data-hatch-gap="3" data-hatch-from="56"/>
+  <polygon points="50,-50 56,-64 62,-50" fill="#5a7fc0" data-wash="true" stroke-width="1.4"/>
+  <!-- The cloud base the castle stands on. -->
+  <g data-role="blob" data-hatch-from="200" fill="#fbf8f0" stroke-width="1.2" stroke="#8a87a8">
+    <circle cx="-62" cy="-10" r="12"/>
+    <circle cx="-40" cy="-16" r="14"/>
+    <circle cx="-14" cy="-18" r="16"/>
+    <circle cx="14" cy="-18" r="16"/>
+    <circle cx="40" cy="-16" r="14"/>
+    <circle cx="64" cy="-10" r="12"/>
+    <circle cx="0" cy="-8" r="14"/>
+    <circle cx="-28" cy="-6" r="10"/>
+    <circle cx="28" cy="-6" r="10"/>
+  </g>
+  <ellipse cx="4" cy="-4" rx="70" ry="6" fill="rgba(160,150,205,0.32)" stroke="none"/>
+  <ellipse cx="40" cy="-12" rx="22" ry="6" fill="rgba(170,160,210,0.22)" stroke="none"/>
+  <ellipse cx="-30" cy="-26" rx="12" ry="4" fill="rgba(255,255,255,0.85)" stroke="none"/>
+  <ellipse cx="-10" cy="-30" rx="10" ry="4" fill="rgba(255,255,255,0.85)" stroke="none"/>
+</svg>

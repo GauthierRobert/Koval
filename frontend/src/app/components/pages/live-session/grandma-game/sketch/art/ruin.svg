@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-84 -108 180 118" data-height-m="18" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- An overgrown stepped temple: four worn stone terraces, a stair up the front, a shrine on top, vines and trees taking it back. -->
+  <ellipse data-role="shadow" cx="24" cy="1" rx="76" ry="10" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <polygon points="-74,0 -72,-22 72,-22 74,0" fill="#a9a48f" data-wash="true" data-hatch-gap="3.5" data-hatch-from="12"/>
+  <polygon points="-58,-22 -56,-42 56,-42 58,-22" fill="#b3ad97" data-wash="true" data-hatch-gap="3.5" data-hatch-from="12"/>
+  <polygon points="-42,-42 -40,-60 40,-60 42,-42" fill="#bcb6a0" data-wash="true" data-hatch-gap="3.5" data-hatch-from="12"/>
+  <polygon points="-28,-60 -26,-76 26,-76 28,-60" fill="#c4bea8" data-wash="true" data-hatch-gap="3.5" data-hatch-from="12"/>
+  <!-- The front stair. -->
+  <polygon points="-10,0 -8,-76 8,-76 10,0" fill="#d2ccb6" data-wash="true" stroke-width="1.4"/>
+  <line x1="-10" y1="-10" x2="10" y2="-10" stroke-width="0.8" data-double="false"/>
+  <line x1="-9" y1="-22" x2="9" y2="-22" stroke-width="0.8" data-double="false"/>
+  <line x1="-9" y1="-32" x2="9" y2="-32" stroke-width="0.8" data-double="false"/>
+  <line x1="-9" y1="-42" x2="9" y2="-42" stroke-width="0.8" data-double="false"/>
+  <line x1="-8" y1="-52" x2="8" y2="-52" stroke-width="0.8" data-double="false"/>
+  <line x1="-8" y1="-60" x2="8" y2="-60" stroke-width="0.8" data-double="false"/>
+  <line x1="-8" y1="-68" x2="8" y2="-68" stroke-width="0.8" data-double="false"/>
+  <!-- Block joints and cracks. -->
+  <polyline points="-60,-12 -40,-12 -40,-22" stroke-width="0.8" data-double="false"/>
+  <polyline points="30,-10 50,-10 50,-22" stroke-width="0.8" data-double="false"/>
+  <polyline points="-36,-32 -20,-32" stroke-width="0.8" data-double="false"/>
+  <polyline points="24,-50 34,-46 32,-42" stroke-width="0.9" data-double="false"/>
+  <!-- The shrine on top, its dark doorway, its broken roof comb. -->
+  <polygon points="-16,-76 -16,-94 16,-94 16,-76" fill="#b3ad97" data-wash="true" data-hatch-gap="3" data-hatch-from="4"/>
+  <polygon points="-5,-76 -5,-86 0,-90 5,-86 5,-76" fill="#3a3530" stroke-width="1.2"/>
+  <polygon points="-18,-94 -18,-98 -6,-98 -4,-104 4,-102 6,-98 18,-98 18,-94" fill="#a9a48f" data-wash="true" stroke-width="1.4"/>
+  <!-- Vines over the stones. -->
+  <polyline points="-60,-24 -62,-12 -58,-4" stroke="#4a7a3a" stroke-width="1.4" data-smooth="true" data-double="false"/>
+  <polyline points="-38,-44 -40,-34 -36,-26" stroke="#4a7a3a" stroke-width="1.4" data-smooth="true" data-double="false"/>
+  <polyline points="36,-62 38,-52 34,-44 37,-36" stroke="#4a7a3a" stroke-width="1.4" data-smooth="true" data-double="false"/>
+  <polyline points="14,-94 18,-86 15,-80" stroke="#4a7a3a" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <g data-role="blob" data-hatch-from="60" fill="#5f9452" data-wash="true" stroke-width="1.2">
+    <circle cx="-62" cy="-26" r="7"/>
+    <circle cx="-54" cy="-26" r="5"/>
+    <circle cx="-34" cy="-46" r="6"/>
+    <circle cx="44" cy="-44" r="6"/>
+    <circle cx="52" cy="-46" r="5"/>
+    <circle cx="66" cy="-26" r="8"/>
+  </g>
+  <!-- A young tree rooted on the top terrace. -->
+  <polyline points="22,-76 24,-88" stroke-width="1.6"/>
+  <g data-role="blob" data-hatch-from="28" fill="#6aa05a" data-wash="true" stroke-width="1.2">
+    <circle cx="22" cy="-92" r="6"/>
+    <circle cx="28" cy="-90" r="5"/>
+  </g>
+</svg>

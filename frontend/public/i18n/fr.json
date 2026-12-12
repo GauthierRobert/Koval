@@ -1442,7 +1442,7 @@
     "SETUP_FREE_TITLE": "Roule librement",
     "SETUP_META": "{{minutes}} min · {{blocks}} blocs",
     "SETUP_HOW": "Comment rouler",
-    "SETUP_ROUTE": "Parcours",
+    "SETUP_ROUTE": "Point de départ",
     "SENSORS_CONNECTED": "{{count}} capteur(s) connecté(s)",
     "SENSORS_NONE": "Aucun capteur connecté : associe ton home trainer ou essaie le simulateur",
     "BTN_START_RIDE": "Démarrer la sortie",

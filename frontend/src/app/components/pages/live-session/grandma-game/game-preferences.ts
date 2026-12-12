@@ -1,6 +1,10 @@
 import { AMBIANCE_PREFERENCES, type AmbiancePreference } from './maps/ambiance';
-import { MapId } from './maps/map-types';
-import { ROUTE_MAPS } from './maps/route-catalog';
+import {
+  DEFAULT_START,
+  RouteStart,
+  sanitizeStart,
+  startOfOldRoute,
+} from './maps/world/world-starts';
 import type { FrameRatePreference, QualityLevel, QualityPreference } from './sketch/sketch-quality';
 
 export const HUD_MODES = ['full', 'minimal'] as const;
@@ -8,7 +12,8 @@ export type HudMode = (typeof HUD_MODES)[number];
 
 /** Game settings remembered between sessions (localStorage, failures ignored). */
 export interface GamePreferences {
-  mapId: MapId;
+  /** Where the ride starts in the world (the place, and the road to leave it by). */
+  start: RouteStart;
   quality: QualityPreference;
   muted: boolean;
   /** Frame-rate cap (auto: 60, or 30 on battery). */
@@ -19,7 +24,7 @@ export interface GamePreferences {
   hud: HudMode;
   /** Rides started on this device: `auto` ambiance takes its turn from it. */
   rides: number;
-  /** Set once a route has been ridden: the game then starts on it without the picker. */
+  /** Set once a ride has been ridden: the game then starts without the picker. */
   rodeBefore: boolean;
   /**
    * Tier the automatic quality settled on for this device after slow frames. The next
@@ -36,7 +41,7 @@ const AUTO_LEVEL_TTL_MS = 7 * 24 * 3600 * 1000;
 
 const KEY = 'koval.grandmaGame.prefs';
 const DEFAULTS: GamePreferences = {
-  mapId: 'polder',
+  start: DEFAULT_START,
   quality: 'auto',
   muted: false,
   frameRate: 'auto',
@@ -50,7 +55,12 @@ export function loadPreferences(): GamePreferences {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<GamePreferences>;
     const prefs = { ...DEFAULTS, ...raw };
-    if (!ROUTE_MAPS.some((m) => m.id === prefs.mapId)) prefs.mapId = DEFAULTS.mapId;
+    // Earlier versions remembered one of seven routes: start in its region.
+    const old = (raw as { mapId?: unknown }).mapId;
+    prefs.start = raw.start
+      ? sanitizeStart(raw.start)
+      : (startOfOldRoute(old) ?? { ...DEFAULT_START });
+    delete (prefs as { mapId?: unknown }).mapId;
     if (!['auto', 'low', 'medium', 'high'].includes(prefs.quality)) prefs.quality = 'auto';
     if (!['auto', 30, 60].includes(prefs.frameRate)) prefs.frameRate = DEFAULTS.frameRate;
     if (!AMBIANCE_PREFERENCES.includes(prefs.ambiance)) prefs.ambiance = DEFAULTS.ambiance;

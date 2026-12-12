@@ -1,8 +1,11 @@
 /**
- * The road as the sketch draws it: a route of the game sampled every few metres (elevation,
- * heading, sideways drift), with what stands along it and the colours of its country.
- * sketch-route builds it on the page from the route; it is plain data, so it travels to the
- * drawing worker as it is. This file holds the lookups asked of it on every frame.
+ * The road as the sketch draws it: a stretch of the ride sampled every few metres (elevation,
+ * heading, sideways drift), with what stands along it and the colours of the countries it
+ * crosses. sketch-route builds it on the page from the ride's road; it is plain data, so it
+ * travels to the drawing worker as it is. A ride through the world sends a new stretch now
+ * and then (the road ahead was chosen, the one behind is let go): it covers the same
+ * distances with the same values, so the picture goes on without a jump. This file holds
+ * the lookups asked of it on every frame. Distances are metres ridden since the start.
  */
 import type { Look } from './sketch-looks';
 import type { SpriteKind } from './sketch-sprites';
@@ -13,7 +16,7 @@ export const POLE_EVERY_M = 45;
 export const SAMPLE_M = 5;
 /** Metres between two terrain classes. */
 export const TERRAIN_M = 48;
-/** The road is sampled this far past the end of the lap: what the camera sees ahead. */
+/** The road must be known this far ahead of the rider: what the camera sees. */
 export const AHEAD_M = 1700;
 
 /** Open fields, hillsides, bare rock, snow. */
@@ -34,39 +37,69 @@ export interface Placed {
   color?: string;
   /** Text written on it (kilometre stones, the arch, climb signs). */
   label?: string;
+  /** Floating above the ground, metres (jellyfish, balloons, islands in the sky). */
+  lift?: number;
+}
+
+/** A road leaving a junction, drawn as the start of it on the ground. */
+export interface Branch {
+  /** Ride distance of the junction. */
+  d: number;
+  /** Direction relative to the road there, radians (positive: to the right of the screen). */
+  angle: number;
+}
+
+/** From `from` on (ride distance), the ground has the colours of `looks[look]`. */
+export interface LookZone {
+  from: number;
+  look: number;
 }
 
 export interface Course {
-  /** The route it draws: a new id means a new landscape. */
+  /** The ride it draws: a new id means a new landscape, the same id a further stretch. */
   id: string;
-  /** Length of a lap, metres. */
+  /** Ride distance of the first sample, a multiple of SAMPLE_M. */
+  origin: number;
+  /** Ride distance where the known road ends. */
   length: number;
   loop: boolean;
-  /** Sampled every SAMPLE_M from 0 to length + AHEAD_M. */
+  /** Sampled every SAMPLE_M from `origin`. */
   z: Float32Array;
   /** Direction of the road, radians, summed along it (never wrapped). */
   heading: Float64Array;
   /** Sideways drift: the sum of the headings, metres. */
   lateral: Float64Array;
-  /** One `Terrain` per TERRAIN_M. */
+  /** One `Terrain` per TERRAIN_M of ride distance, the first for `terrainFrom` × TERRAIN_M. */
   terrain: Uint8Array;
+  terrainFrom: number;
   /** Cobbled stretches: [from, to], metres. */
   cobbles: [number, number][];
   /** Sorted along the road. */
   scenery: Placed[];
+  /** Side roads at the junctions. */
+  branches: Branch[];
+  /** The colours along the road: `zones` sorted, each naming one of `looks`. */
+  looks: Look[];
+  zones: LookZone[];
+  /** The first look (the start screen's). */
   look: Look;
 }
 
 export const EMPTY_COURSE: Course = {
   id: '',
+  origin: 0,
   length: 0,
   loop: false,
   z: new Float32Array(2),
   heading: new Float64Array(2),
   lateral: new Float64Array(2),
   terrain: new Uint8Array(1),
+  terrainFrom: 0,
   cobbles: [],
   scenery: [],
+  branches: [],
+  looks: [],
+  zones: [],
   look: null as unknown as Look,
 };
 
@@ -109,12 +142,12 @@ function sample(
 
 /** Road elevation at `distance`, metres. */
 export function elevationAt(course: Course, distance: number): number {
-  return sample(course.z, distance, 0, 0);
+  return sample(course.z, distance - course.origin, 0, 0);
 }
 
 /** Direction of the road at `distance`, radians (the sum of its bends so far). */
 export function headingAt(course: Course, distance: number): number {
-  return sample(course.heading, distance, 0, 0);
+  return sample(course.heading, distance - course.origin, 0, 0);
 }
 
 /**
@@ -127,9 +160,10 @@ export function lateralAt(course: Course, distance: number): number {
   const h = course.heading;
   const table = course.lateral;
   const last = table.length - 1;
-  const at = distance / SAMPLE_M;
-  if (at <= 0) return table[0] + distance * h[0];
-  if (at >= last) return table[last] + (distance - last * SAMPLE_M) * h[last];
+  const local = distance - course.origin;
+  const at = local / SAMPLE_M;
+  if (at <= 0) return table[0] + local * h[0];
+  if (at >= last) return table[last] + (local - last * SAMPLE_M) * h[last];
   const i = Math.floor(at);
   return hermite(table[i], table[i + 1], h[i] * SAMPLE_M, h[i + 1] * SAMPLE_M, at - i);
 }
@@ -144,13 +178,29 @@ export function curvatureAt(course: Course, distance: number): number {
 
 export function terrainAt(course: Course, distance: number): Terrain {
   const t = course.terrain;
-  const i = Math.min(t.length - 1, Math.max(0, Math.floor(distance / TERRAIN_M)));
+  const i = Math.min(
+    t.length - 1,
+    Math.max(0, Math.floor(distance / TERRAIN_M) - course.terrainFrom),
+  );
   return t[i] as Terrain;
 }
 
 export function cobbledAt(course: Course, distance: number): boolean {
-  const d = course.loop && course.length > 0 ? distance % course.length : distance;
-  return course.cobbles.some(([a, b]) => d >= a && d <= b);
+  return course.cobbles.some(([a, b]) => distance >= a && distance <= b);
+}
+
+/** The colours of the land at `distance`. */
+export function lookAt(course: Course, distance: number): Look {
+  const zones = course.zones;
+  if (!zones.length) return course.look;
+  let lo = 0;
+  let hi = zones.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (zones[mid].from <= distance) lo = mid;
+    else hi = mid - 1;
+  }
+  return course.looks[zones[lo].look];
 }
 
 /** Index of the first item farther than `d` (items sorted by distance). */

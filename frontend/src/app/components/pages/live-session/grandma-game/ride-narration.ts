@@ -40,7 +40,7 @@ export class RideNarration {
       const beaten = lap?.record && lap.previousBest !== null;
       this.narrator.lapDone(
         t,
-        !session.map.loop,
+        true,
         lap ? formatTimeMS(Math.round(lap.seconds)) : null,
         lap && beaten ? formatTimeMS(Math.round(lap.previousBest! - lap.seconds)) : null,
       );

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-72 -108 146 118" data-height-m="7" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- An arch of blue glacier ice over the road: two thick legs, a heavy icy span, icicles hanging. Under the arch it is empty: the riders show through. -->
+  <ellipse data-role="shadow" cx="-48" cy="1" rx="16" ry="3" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <ellipse data-role="shadow" cx="60" cy="1" rx="16" ry="3" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <!-- One mass: outer outline, inner opening left out. -->
+  <polygon points="-62,0 -66,-40 -62,-72 -48,-94 -24,-104 0,-106 24,-104 48,-94 62,-72 66,-40 62,0 44,0 44,-36 40,-56 28,-70 12,-76 0,-77 -12,-76 -28,-70 -40,-56 -44,-36 -44,0" fill="#e2f0f7" data-wash="true"/>
+  <!-- Shade: inner side of the left leg, the right leg, the span's underside. -->
+  <polygon points="-44,0 -44,-36 -40,-56 -32,-66 -38,-40 -40,0" fill="#a7cbe0" stroke="none"/>
+  <polygon points="48,-94 62,-72 66,-40 62,0 44,0 44,-36 40,-56 28,-70 34,-78" fill="#9cc6de" stroke="none" data-wash="true" data-hatch-gap="3" data-hatch-from="44"/>
+  <polygon points="-28,-70 -12,-76 0,-77 12,-76 28,-70 22,-80 0,-84 -22,-80" fill="#b4d4e6" stroke="none"/>
+  <!-- Facet edges and cracks. -->
+  <polyline points="-52,-90 -54,-60 -50,-30 -54,0" stroke-width="0.9" data-double="false"/>
+  <polyline points="20,-104 26,-90 22,-80" stroke-width="0.9" data-double="false"/>
+  <polyline points="54,-86 52,-60 56,-30 52,0" stroke-width="0.9" data-double="false"/>
+  <polyline points="-60,-20 -50,-22 -46,-18" stroke="#3f6f96" stroke-width="1.3" data-double="false"/>
+  <polyline points="50,-48 58,-46 62,-50" stroke="#2f5a7e" stroke-width="1.3" data-double="false"/>
+  <polyline points="-10,-94 0,-96 8,-92" stroke="#3f6f96" stroke-width="1.2" data-double="false"/>
+  <!-- Snow on the top. -->
+  <polygon points="-48,-94 -24,-104 0,-106 24,-104 48,-94 40,-94 24,-98 0,-100 -24,-98 -40,-92" fill="#ffffff" stroke-width="1" data-double="false"/>
+  <!-- Icicles under the span. -->
+  <polygon points="-22,-73 -19,-62 -16,-74" fill="#cfe5f0" stroke-width="1" data-double="false"/>
+  <polygon points="-10,-76 -8,-64 -5,-77" fill="#cfe5f0" stroke-width="1" data-double="false"/>
+  <polygon points="-2,-77 0,-60 3,-77" fill="#cfe5f0" stroke-width="1" data-double="false"/>
+  <polygon points="8,-76 10,-66 12,-76" fill="#cfe5f0" stroke-width="1" data-double="false"/>
+  <polygon points="18,-74 21,-62 24,-72" fill="#cfe5f0" stroke-width="1" data-double="false"/>
+  <polygon points="32,-66 34,-56 37,-62" fill="#a7cbe0" stroke-width="1" data-double="false"/>
+  <polygon points="-36,-62 -34,-54 -32,-66" fill="#cfe5f0" stroke-width="1" data-double="false"/>
+  <!-- Light glints on the lit leg. -->
+  <line x1="-60" y1="-60" x2="-58" y2="-40" stroke="rgba(255,255,255,0.9)" stroke-width="1.8" data-double="false"/>
+  <polyline points="-44,-88 -30,-96 -16,-100" stroke="rgba(255,255,255,0.9)" stroke-width="1.6" data-smooth="true" data-double="false"/>
+</svg>

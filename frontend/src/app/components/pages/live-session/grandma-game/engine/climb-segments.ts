@@ -83,11 +83,17 @@ export class ClimbTimer {
 
   /** `best`: best time per climb (seconds), same order as `climbs`; updated in place. */
   constructor(
-    private readonly climbs: readonly Climb[],
+    private readonly climbs: Climb[] = [],
     readonly best: (number | null)[] = [],
   ) {
     for (let i = 0; i < climbs.length; i++) this.best[i] ??= null;
     this.best.length = climbs.length;
+  }
+
+  /** A climb further down the road (a ride through the world finds them as it goes). */
+  add(climb: Climb, best: number | null): void {
+    this.climbs.push(climb);
+    this.best.push(best);
   }
 
   /**

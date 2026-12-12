@@ -24,7 +24,7 @@
     <app-grandma-game
       [active]="gameShown"
       [started]="started"
-      [mapId]="mapId"
+      [start]="startPlace"
       [targetPower]="state.targetWatts ?? 0"
       [currentPower]="metrics.power"
       [cadence]="metrics.cadence"
@@ -82,12 +82,12 @@
       <app-ride-setup
         [state]="state"
         [view]="view"
-        [mapId]="mapId"
+        [startPlace]="startPlace"
         [ftp]="ftp"
         [connectedSensors]="(connectedSensors$ | async) ?? 0"
         [loading]="gameShown && !gameReady()"
         (viewChange)="setView($event)"
-        (mapIdChange)="setMap($event)"
+        (startPlaceChange)="setStart($event)"
         (freeRide)="startFreeRide()"
         (start)="start(state)"
         (cancelled)="cancelSetup()"

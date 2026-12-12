@@ -1,0 +1,43 @@
+@if (view.next; as next) {
+  <div class="next-turn" role="status">
+    <span class="arrow" aria-hidden="true">{{ arrows[next.turn] }}</span>
+    <span>{{
+      'GRANDMA_GAME.JUNCTION_TURN_' + next.turn.toUpperCase()
+        | translate: { place: next.name, km: (next.distance / 1000 | number: '1.1-1') }
+    }}</span>
+  </div>
+}
+<section class="junction" [attr.aria-label]="'GRANDMA_GAME.JUNCTION_LABEL' | translate">
+  <header>
+    <b>{{ 'GRANDMA_GAME.JUNCTION_AT' | translate: { place: view.place } }}</b>
+    <small>{{ view.distance / 1000 | number: '1.1-1' }} km</small>
+  </header>
+  <div class="options" role="radiogroup">
+    @for (option of view.options; track $index) {
+      <button
+        type="button"
+        role="radio"
+        class="option"
+        [class.chosen]="$index === view.chosen"
+        [attr.aria-checked]="$index === view.chosen"
+        (click)="pick($index)"
+      >
+        <span class="arrow" aria-hidden="true">{{ arrows[option.turn] }}</span>
+        <span class="name">{{ option.name }}</span>
+        @if (option.newRegion) {
+          <span class="region">{{ option.regionKey | translate }}</span>
+        }
+        <kbd aria-hidden="true">{{ $index + 1 }}</kbd>
+      </button>
+    }
+  </div>
+  <p class="hint">
+    @if (view.byUser) {
+      {{ 'GRANDMA_GAME.JUNCTION_CHOSEN' | translate }}
+    } @else {
+      {{
+        'GRANDMA_GAME.JUNCTION_RANDOM' | translate: { km: (view.toDecide / 1000 | number: '1.1-1') }
+      }}
+    }
+  </p>
+</section>

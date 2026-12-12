@@ -113,8 +113,11 @@ export class SketchWorld {
   private effort = 0;
   private time = 0;
 
+  /** A new ride starts afresh; a further stretch of the same ride goes on without a cut. */
   setCourse(course: Course): void {
+    const same = course.id === this.course.id;
     this.course = course;
+    if (same) return;
     this.banner = null;
     this.lastD = Number.NaN;
   }

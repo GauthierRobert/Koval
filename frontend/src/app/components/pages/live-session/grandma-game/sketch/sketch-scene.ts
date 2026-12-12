@@ -104,6 +104,11 @@ export class SketchScene {
     this.onChange();
   }
 
+  /** A further stretch of the same ride's road (the road ahead was chosen, or moved on). */
+  setCourse(course: Course): void {
+    this.host?.send({ type: 'course', course });
+  }
+
   /** The ride as it is now. Stamped here: the engine carries the riders on from this instant. */
   report(state: Omit<RideState, 'at'>): void {
     this.host?.send({ type: 'state', state: { ...state, at: FrameClock.now() } });

@@ -204,7 +204,7 @@
   color: var(--text-color);
 }
 
-/* Seven routes: two per row on phones, or the list is a long scroll. */
+/* Twelve regions: two per row on phones, or the list is a long scroll. */
 @media (max-width: 480px) {
   .route-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -226,4 +226,145 @@
   .ridge {
     transition: none;
   }
+}
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+/* ---- The world map ------------------------------------------------------ */
+
+.world {
+  width: 100%;
+  max-height: 340px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--glass-border);
+  background:
+    radial-gradient(ellipse at 50% 40%, rgb(255 255 255 / 0.06), transparent 70%), var(--glass-bg);
+}
+
+.road {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.22);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.road.leaving {
+  stroke: color-mix(in srgb, var(--accent-color) 60%, transparent);
+  stroke-width: 2.4;
+}
+
+.road.first {
+  stroke: var(--accent-color);
+  stroke-width: 3.2;
+}
+
+.region-name {
+  fill: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-anchor: middle;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+.place {
+  cursor: pointer;
+  outline: none;
+}
+
+.place .hit {
+  fill: transparent;
+}
+
+.place .dot {
+  stroke: rgb(0 0 0 / 0.55);
+  stroke-width: 1;
+  transition: r 0.15s;
+}
+
+.place:hover .dot,
+.place:focus-visible .dot {
+  r: 6;
+  stroke: var(--text-color);
+}
+
+.place.selected .dot {
+  r: 7;
+  stroke: var(--accent-color);
+  stroke-width: 2.5;
+}
+
+/* ---- The first road ----------------------------------------------------- */
+
+.first-road {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.first-road .label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.road-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 4px var(--space-sm);
+  border-radius: var(--radius-pill, 999px);
+  border: 1px solid var(--glass-border);
+  background: var(--overlay-10);
+  color: var(--text-color);
+  font-size: var(--text-xs);
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+
+.road-chip:hover {
+  background: var(--overlay-20);
+}
+
+.road-chip:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.road-chip.on {
+  border-color: var(--accent-color);
+  background: color-mix(in srgb, var(--accent-color) 18%, transparent);
+}
+
+.road-chip .other {
+  color: var(--accent-color);
+  font-weight: 700;
+}
+
+.route-description {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.chip.magic {
+  color: #d9b8ff;
+  background: rgb(190 140 255 / 0.16);
 }

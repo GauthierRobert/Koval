@@ -29,7 +29,7 @@ import { rideStage, RideStage } from './grandma-game/engine/workout-stage';
 import { GameI18nService } from './grandma-game/game-i18n.service';
 import type { RideOutcome } from './grandma-game/ride-progress';
 import { loadPreferences, savePreferences } from './grandma-game/game-preferences';
-import { MapId } from './grandma-game/maps/map-types';
+import type { RouteStart } from './grandma-game/maps/world/world-starts';
 import { RidePip, startDemoRide } from './ride-pip';
 import { RideControlBarComponent } from './ride-control-bar/ride-control-bar.component';
 import { RideDataViewComponent } from './ride-data-view/ride-data-view.component';
@@ -93,7 +93,7 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
   );
 
   view: RideView = storedView();
-  mapId: MapId = loadPreferences().mapId;
+  startPlace: RouteStart = loadPreferences().start;
   readonly showExitConfirm = signal(false);
   readonly ridePip = new RidePip(() => this.endRide());
   /** The grandma world is built: until then Start stays locked behind its loading screen. */
@@ -154,9 +154,9 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
     if (this.shownView(state) === 'game') this.gameMounted = state.isActive;
   }
 
-  setMap(id: MapId): void {
-    this.mapId = id;
-    savePreferences({ ...loadPreferences(), mapId: id });
+  setStart(start: RouteStart): void {
+    this.startPlace = start;
+    savePreferences({ ...loadPreferences(), start });
   }
 
   startFreeRide(): void {

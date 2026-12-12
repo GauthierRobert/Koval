@@ -119,7 +119,7 @@ export class EventDirector {
   private nextId = 1;
 
   constructor(
-    private readonly pool: readonly EventKind[],
+    private pool: readonly EventKind[],
     seed: number,
   ) {
     this.rng = new SeededRandom(seed);
@@ -174,6 +174,11 @@ export class EventDirector {
       if (def.rollingFactor) fx.rollingFactor *= def.rollingFactor;
     }
     return fx;
+  }
+
+  /** Another set of events from now on (the ride entered another region). */
+  setPool(pool: readonly EventKind[]): void {
+    this.pool = pool;
   }
 
   reset(now: number): void {

@@ -26,6 +26,13 @@ export type BadgeId =
   | 'inseparable'
   | 'longHaul';
 
+/** A region counts as visited once a km has been ridden in it (or, before the world, a lap). */
+export function visited(routes: Career['routes'], id: string): boolean {
+  const r = routes[id];
+  return !!r && (r.km >= VISITED_KM || r.laps > 0);
+}
+const VISITED_KM = 1;
+
 export interface RouteCareer {
   rides: number;
   laps: number;
@@ -88,8 +95,8 @@ export const BADGES: readonly Badge[] = [
   {
     id: 'globetrotter',
     icon: 'flag',
-    progress: (c, routes) =>
-      towards(routes.filter((id) => (c.routes[id]?.laps ?? 0) > 0).length, routes.length),
+    progress: (c, regions) =>
+      towards(regions.filter((id) => visited(c.routes, id)).length, regions.length),
   },
   {
     id: 'allWeather',
@@ -173,11 +180,19 @@ export class CareerTracker {
     const last = this.last;
     const delta = (pick: (r: RideRecap) => number) =>
       Math.max(0, pick(recap) - (last ? pick(last) : 0));
-    const route = (c.routes[recap.mapId] ??= { rides: 0, laps: 0, km: 0 });
+    // The world is one map: the km are counted in each region they were ridden in.
+    const regionOf = (id: string) => (c.routes[id] ??= { rides: 0, laps: 0, km: 0 });
+    const route = regionOf(recap.mapId);
     const km = delta((r) => r.distanceKm);
     c.seconds += delta((r) => r.rideSeconds);
     c.km += km;
-    route.km += km;
+    const regions = Object.entries(recap.regions ?? {});
+    if (!regions.length) route.km += km;
+    for (const [id, regionKm] of regions)
+      regionOf(id).km += Math.max(
+        0,
+        (regionKm ?? 0) - (last?.regions?.[id as keyof typeof recap.regions] ?? 0),
+      );
     route.laps += delta((r) => r.laps);
     c.climbed += delta((r) => r.climbed);
     c.attacksCaught += delta((r) => r.attacksCaught);

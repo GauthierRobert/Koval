@@ -1,247 +1,369 @@
 /**
- * Turns a route of the game into the road the sketch draws: the track sampled every few
- * metres, the terrain classed (open, hillside, rock, snow), and the route's own scenery and
- * landmarks placed along it, with the fans, flags and signs of its climbs. Runs on the page
- * (it reads the route catalogue); the result is plain data for the drawing engine.
- * Deterministic: a route always gets the same landscape.
+ * Turns the ride's road into the stretch the sketch draws: the road around the rider sampled
+ * every few metres, the terrain classed (open, hillside, rock, snow), the colours of the
+ * regions it crosses (blended over the middle of a road joining two of them, so a country
+ * never starts at a line), and what stands along it: the regions' scenery and landmarks,
+ * the fans, flags and signs of the climbs, signposts and side roads at the junctions.
+ *
+ * Each road's own decor is made once per direction and remembered (a handful of roads at a
+ * time): rebuilding the stretch as the ride goes on costs little. Deterministic: a road
+ * always gets the same landscape. Runs on the page; the result is plain data.
  */
-import { Climb } from '../engine/climb-segments';
-import { RouteTrack, emptySample } from '../engine/route-track';
+import { Leg, Turn, WorldRoute } from '../engine/world-route';
 import { SeededRandom, seedFrom } from '../engine/seeded-random';
-import { LandmarkKind, MapId, RouteMap, SceneryKind } from '../maps/map-types';
+import { departureHeading } from '../maps/world/road-design';
+import { WORLD_INDEX } from '../maps/world/world-map';
+import { REGIONS } from '../maps/world/world-regions';
+import { Region, RegionId } from '../maps/world/world-types';
 import {
-  AHEAD_M,
+  Branch,
   Course,
+  LookZone,
   POLE_EVERY_M,
   Placed,
   ROAD_HALF_M,
   SAMPLE_M,
   TERRAIN_M,
   Terrain,
+  headingAt,
 } from './sketch-course';
-import { LOOKS, Look } from './sketch-looks';
+import { Look, blendLook } from './sketch-looks';
 import type { SpriteKind } from './sketch-sprites';
 
-/** The route's scenery in the sketch's own drawings (a fence is drawn with the road). */
-const SCENERY: Record<SceneryKind, SpriteKind | null> = {
-  pine: 'pine',
-  oak: 'oak',
-  poplar: 'poplar',
-  palm: 'palm',
-  cypress: 'cypress',
-  bush: 'bush',
-  rock: 'rock',
-  tulips: 'tulips',
-  house: 'house',
-  cabin: 'chalet',
-  cactus: 'cactus',
-  vines: 'vines',
-  chalet: 'chalet',
-  villa: 'villa',
-  farm: 'cottage',
-  cow: 'cow',
-  sheep: 'sheep',
-  haybale: 'bale',
-  umbrella: 'umbrella',
-  fence: null,
-};
-
-const LANDMARKS: Record<LandmarkKind, SpriteKind> = {
-  windmill: 'windmill',
-  lighthouse: 'lighthouse',
-  church: 'church',
-  skiLift: 'skilift',
-  castle: 'castle',
-  peak: 'peak',
-  boat: 'boat',
-  bakery: 'bakery',
-};
-
-/**
- * A few nods to films for the attentive rider, one or two per route: a round green door
- * in a hillock, a fin in the bay, a volleyball with a handprint left on the beach, an old
- * motorhome in the desert, a black slab in the grass, red shoes on the verge, a bench with a
- * box of chocolates, a letterbox spilling letters, an iceberg, a hat and whip on a rock. `at` is a share of the route.
- */
-const EASTER_EGGS: Partial<
-  Record<MapId, { kind: SpriteKind; at: number; lateral: number; where?: 'sea' | 'beach' }[]>
-> = {
-  polder: [
-    { kind: 'hobbithole', at: 0.37, lateral: 16 },
-    { kind: 'shoes', at: 0.68, lateral: 4.6 },
-  ],
-  ardennes: [
-    { kind: 'mailbox', at: 0.3, lateral: 5.5 },
-    { kind: 'hobbithole', at: 0.62, lateral: 14 },
-  ],
-  riviera: [
-    { kind: 'fin', at: 0.31, lateral: 0, where: 'sea' },
-    { kind: 'ball', at: 0.56, lateral: 0, where: 'beach' },
-  ],
-  fjord: [
-    { kind: 'iceberg', at: 0.4, lateral: 0, where: 'sea' },
-    { kind: 'fin', at: 0.71, lateral: 0, where: 'sea' },
-  ],
-  toscana: [{ kind: 'bench', at: 0.5, lateral: -6 }],
-  mesa: [
-    { kind: 'camper', at: 0.44, lateral: -17 },
-    { kind: 'fedora', at: 0.65, lateral: 7 },
-    { kind: 'monolith', at: 0.83, lateral: 22 },
-  ],
-  alpine: [{ kind: 'monolith', at: 0.52, lateral: 13 }],
-};
-
-/** Drawings that stand right by the road whatever the route says. */
 const SHIRTS = ['#d8452f', '#f2c230', '#3f7fbf', '#5c8f55', '#e9a3ad', '#f6f1e6'];
-/** Routes spread their scenery over hundreds of metres: the drawing keeps it closer. */
+/** Regions spread their scenery over hundreds of metres: the drawing keeps it closer. */
 const SPREAD = 0.32;
 const FARTHEST_M = 60;
-/** Share of the route's scenery density kept: a drawing reads from far, a few are enough. */
+/** Share of the scenery density kept: a drawing reads from far, a few are enough. */
 const DENSITY = 0.55;
 const FANS_OVER_M = 260;
 /** The start arch stands a little way down the road: the riders set off toward it. */
 const ARCH_AT_M = 32;
+/** The stretch starts this far behind the rider (the camera, grandma behind, a passed banner). */
+const BEHIND_M = 400;
+/** A road between two regions changes colour between these shares of its length... */
+const BLEND_FROM = 0.3;
+const BLEND_TO = 0.7;
+/** ...in this many steps. */
+const BLEND_STEPS = 7;
+/** Things that only stand in water, and arches that span the road. */
+const IN_WATER: ReadonlySet<SpriteKind> = new Set(['boat', 'fin', 'iceberg']);
+const ARCHES: ReadonlySet<SpriteKind> = new Set(['icearch', 'coralarch', 'rainbow']);
+/** Wild flowers by the road, where flowers grow. */
+const FLOWERY: ReadonlySet<RegionId> = new Set([
+  'polder',
+  'ardennes',
+  'toscana',
+  'riviera',
+  'alpine',
+  'fjord',
+  'jungle',
+]);
+const ARROWS: Record<Turn, string> = { left: '↰', straight: '↑', right: '↱', back: '↶' };
 
 export interface RouteLabels {
   /** Written on the arch over the start line. */
   start: string;
 }
 
+/**
+ * The stretch of `route` to draw around `riderD`. `prev`, the stretch drawn so far, keeps the
+ * road's heading continuous (the panorama turns with it).
+ */
 export function buildCourse(
-  map: RouteMap,
-  track: RouteTrack,
-  climbs: readonly Climb[],
+  id: string,
+  route: WorldRoute,
+  riderD: number,
   labels: RouteLabels,
+  prev: Course | null = null,
 ): Course {
-  const length = track.length;
-  const n = Math.ceil((length + AHEAD_M) / SAMPLE_M) + 1;
+  const origin = Math.max(0, Math.floor((riderD - BEHIND_M) / SAMPLE_M) * SAMPLE_M);
+  const end = route.end;
+  const n = Math.max(2, Math.ceil((end - origin) / SAMPLE_M) + 1);
   const z = new Float32Array(n);
-  const heading = new Float64Array(n);
-  const lateral = new Float64Array(n);
-  const s = emptySample();
+  const raw = new Float64Array(n);
   let last = 0;
   for (let i = 0; i < n; i++) {
-    const d = i * SAMPLE_M;
-    const past = !track.loop && d > length;
-    track.sample(past ? length : d, s);
+    const s = route.sample(origin + i * SAMPLE_M);
     z[i] = s.z;
     // The track's heading turns left when it grows; the screen's grows to the right.
-    const h = -s.heading;
-    if (i === 0) heading[0] = h;
-    else {
-      // Summed, never wrapped: a loop comes back a full turn later, not to where it began.
-      let turn = past ? 0 : h - last;
-      turn -= Math.round(turn / (Math.PI * 2)) * Math.PI * 2;
-      heading[i] = heading[i - 1] + turn;
-      lateral[i] = lateral[i - 1] + ((heading[i - 1] + heading[i]) / 2) * SAMPLE_M;
-    }
-    last = h;
+    let h = -s.heading;
+    if (i > 0) h = last + (h - last - Math.round((h - last) / (Math.PI * 2)) * Math.PI * 2);
+    raw[i] = last = h;
   }
-  const look = LOOKS[map.id];
-  const course: Course = {
-    id: map.id,
-    length,
-    loop: track.loop,
+  // A junction turns the road in a few metres: eased over a few tens, like a real corner.
+  const heading = smooth(raw, 6);
+  if (prev?.id === id && origin >= prev.origin) {
+    const before = headingAt(prev, origin);
+    const turns = Math.round((before - heading[0]) / (Math.PI * 2)) * Math.PI * 2;
+    for (let i = 0; i < n; i++) heading[i] += turns;
+  }
+  const lateral = new Float64Array(n);
+  for (let i = 1; i < n; i++)
+    lateral[i] = lateral[i - 1] + ((heading[i - 1] + heading[i]) / 2) * SAMPLE_M;
+
+  const legs = route.heldLegs.filter((l) => l.start + l.length >= origin);
+  const { looks, zones } = colours(legs);
+  const terrainFrom = Math.floor(origin / TERRAIN_M);
+  const terrain = new Uint8Array(Math.ceil(end / TERRAIN_M) - terrainFrom + 2);
+  for (let i = 0; i < terrain.length; i++) {
+    const d = (terrainFrom + i) * TERRAIN_M;
+    terrain[i] = classify(REGIONS[route.regionAt(d)], route.elevationAt(d), (k) =>
+      route.gradientAt(d + k * TERRAIN_M),
+    );
+  }
+  const scenery: Placed[] = [];
+  const branches: Branch[] = [];
+  const inside = (d: number) => d >= origin && d <= end;
+  route.heldLegs.forEach((leg, k) => {
+    if (leg.start + leg.length < origin) return;
+    for (const item of decorOf(leg)) {
+      const d = item.d + leg.start;
+      if (inside(d)) scenery.push({ ...item, d });
+    }
+    const before = route.heldLegs[k - 1];
+    if (before && inside(leg.start)) junction(before, leg, scenery, branches);
+  });
+  for (let km = Math.ceil(origin / 1000); km * 1000 < end; km++)
+    if (km > 0)
+      scenery.push({
+        d: km * 1000,
+        kind: 'milestone',
+        size: 1,
+        lateral: ROAD_HALF_M + 1.4,
+        label: String(km),
+      });
+  if (inside(ARCH_AT_M))
+    scenery.push({ d: ARCH_AT_M, kind: 'arch', size: 1, lateral: 0, label: labels.start });
+  scenery.sort((a, b) => a.d - b.d);
+  return {
+    id,
+    origin,
+    length: end,
+    loop: false,
     z,
     heading,
     lateral,
-    terrain: classify(map, track),
-    cobbles: map.sections
-      .filter((section) => section.kind === 'cobbles')
-      .map((section) => [section.from * length, section.to * length]),
-    scenery: [],
-    look,
+    terrain,
+    terrainFrom,
+    cobbles: legs.flatMap((l) =>
+      l.cobbles.map(([a, b]): [number, number] => [a + l.start, b + l.start]),
+    ),
+    scenery,
+    branches,
+    looks,
+    zones,
+    look: looks[0],
   };
-  course.scenery = place(map, course, climbs, labels);
-  return course;
 }
 
-function classify(map: RouteMap, track: RouteTrack): Uint8Array {
-  const n = Math.ceil((track.length + AHEAD_M) / TERRAIN_M) + 1;
-  const out = new Uint8Array(n);
+/** Moving average over `radius` samples each side (the ends use what there is). */
+function smooth(values: Float64Array, radius: number): Float64Array {
+  const n = values.length;
+  const out = new Float64Array(n);
   for (let i = 0; i < n; i++) {
-    const d = i * TERRAIN_M;
-    const altitude = track.elevationAt(d);
-    let steep = 0;
-    for (let k = -2; k <= 2; k++) steep += Math.abs(track.gradientAt(d + k * TERRAIN_M)) / 5;
-    out[i] =
-      altitude >= map.theme.snowLine
-        ? Terrain.Snow
-        : altitude >= map.theme.rockLine
-          ? Terrain.Rock
-          : steep > 0.03
-            ? Terrain.Slopes
-            : Terrain.Open;
+    let sum = 0;
+    let count = 0;
+    for (let k = Math.max(0, i - radius); k <= Math.min(n - 1, i + radius); k++) {
+      sum += values[k];
+      count++;
+    }
+    out[i] = sum / count;
   }
   return out;
 }
 
-/** True when a drawing at `lateral` would stand in the route's water. */
-function inWater(look: Look, lateral: number): boolean {
-  const w = look.water;
-  if (!w || Math.sign(lateral) !== w.side) return false;
-  const out = Math.abs(lateral);
-  return out > w.from - 1.5 && (w.to === null || out < w.to + 1.5);
+const blended = new Map<string, Look>();
+
+/** The look `t` of the way from region `a` to `b`, remembered. */
+function lookBetween(a: RegionId, b: RegionId, t: number): Look {
+  if (a === b || t <= 0) return REGIONS[a].look;
+  if (t >= 1) return REGIONS[b].look;
+  const key = `${a}>${b}@${t.toFixed(3)}`;
+  let look = blended.get(key);
+  if (!look) blended.set(key, (look = blendLook(REGIONS[a].look, REGIONS[b].look, t)));
+  return look;
 }
 
-function place(
-  map: RouteMap,
-  course: Course,
-  climbs: readonly Climb[],
-  labels: RouteLabels,
-): Placed[] {
-  const { length, look } = course;
-  const rng = new SeededRandom(seedFrom(map.id));
+/** The colour zones of a leg, in metres from its start. */
+function legZones(leg: Leg): { from: number; look: Look }[] {
+  const a = leg.from.region;
+  const b = leg.to.region;
+  if (a === b) return [{ from: 0, look: REGIONS[a].look }];
+  const zones = [{ from: 0, look: REGIONS[a].look }];
+  for (let k = 1; k <= BLEND_STEPS; k++)
+    zones.push({
+      from: leg.length * (BLEND_FROM + ((BLEND_TO - BLEND_FROM) * (k - 0.5)) / BLEND_STEPS),
+      look: lookBetween(a, b, k / (BLEND_STEPS + 1)),
+    });
+  zones.push({ from: leg.length * BLEND_TO, look: REGIONS[b].look });
+  return zones;
+}
+
+function colours(legs: readonly Leg[]): { looks: Look[]; zones: LookZone[] } {
+  const looks: Look[] = [];
+  const zones: LookZone[] = [];
+  for (const leg of legs)
+    for (const zone of legZones(leg)) {
+      let index = looks.indexOf(zone.look);
+      if (index < 0) index = looks.push(zone.look) - 1;
+      if (zones[zones.length - 1]?.look !== index)
+        zones.push({ from: zone.from + leg.start, look: index });
+    }
+  if (!looks.length) looks.push(REGIONS.polder.look);
+  return { looks, zones };
+}
+
+function classify(region: Region, altitude: number, gradient: (k: number) => number): Terrain {
+  let steep = 0;
+  for (let k = -2; k <= 2; k++) steep += Math.abs(gradient(k)) / 5;
+  return altitude >= region.snowLine
+    ? Terrain.Snow
+    : altitude >= region.rockLine
+      ? Terrain.Rock
+      : steep > 0.03
+        ? Terrain.Slopes
+        : Terrain.Open;
+}
+
+/** The signpost before a junction and the roads leaving it that the ride does not take. */
+function junction(before: Leg, leg: Leg, scenery: Placed[], branches: Branch[]): void {
+  const node = leg.from;
+  const n = before.xs.length - 1;
+  const arrival = Math.atan2(before.ys[n] - before.ys[n - 2], before.xs[n] - before.xs[n - 2]);
+  for (const road of WORLD_INDEX.roadsAt(node.id)) {
+    if (road.id === before.road.id || road.id === leg.road.id) continue;
+    let angle = departureHeading(road, node.id) - arrival;
+    angle -= Math.round(angle / (Math.PI * 2)) * Math.PI * 2;
+    // Screen angles grow to the right.
+    branches.push({ d: leg.start, angle: -angle });
+  }
+  scenery.push({
+    d: leg.start - 45,
+    kind: 'sign',
+    size: 1,
+    lateral: ROAD_HALF_M + 0.8,
+    label: `${node.name}  ${ARROWS[leg.turn]} ${leg.to.name}`,
+  });
+}
+
+const decors = new Map<string, Placed[]>();
+const DECORS_KEPT = 16;
+
+/** What stands along a leg, metres from its start; made once per road and direction. */
+function decorOf(leg: Leg): Placed[] {
+  const key = `${leg.road.id}${leg.reverse ? '<' : '>'}`;
+  let decor = decors.get(key);
+  if (!decor) {
+    decor = decorate(leg);
+    decors.set(key, decor);
+    if (decors.size > DECORS_KEPT) decors.delete(decors.keys().next().value!);
+  }
+  return decor;
+}
+
+function decorate(leg: Leg): Placed[] {
+  const { length } = leg;
+  const rng = new SeededRandom(seedFrom(leg.road.id + (leg.reverse ? '<' : '>')));
+  const zones = legZones(leg);
+  const lookAt = (d: number) => {
+    let look = zones[0].look;
+    for (const z of zones) if (z.from <= d) look = z.look;
+    return look;
+  };
+  const a = REGIONS[leg.from.region];
+  const b = REGIONS[leg.to.region];
+  /** How much of region `b` there is at `d` (0 all `a`, 1 all `b`). */
+  const share = (d: number) => {
+    if (a === b) return 0;
+    const t = Math.min(1, Math.max(0, (d / length - BLEND_FROM) / (BLEND_TO - BLEND_FROM)));
+    return t * t * (3 - 2 * t);
+  };
+  const regionAt = (d: number) => (share(d) < 0.5 ? a : b);
+  const zAt = (d: number) =>
+    leg.zs[Math.min(leg.zs.length - 1, Math.max(0, Math.round(d / SAMPLE_M)))];
+  const terrainAt = (d: number) =>
+    classify(
+      regionAt(d),
+      zAt(d),
+      (k) => (zAt(d + k * TERRAIN_M + 15) - zAt(d + k * TERRAIN_M - 15)) / 30,
+    );
   const out: Placed[] = [];
   const add = (item: Placed) => {
-    if (
-      item.kind !== 'boat' &&
-      item.kind !== 'fin' &&
-      item.kind !== 'iceberg' &&
-      inWater(look, item.lateral)
-    )
-      return;
+    const w = lookAt(item.d).water;
+    const wet =
+      w &&
+      Math.sign(item.lateral) === w.side &&
+      Math.abs(item.lateral) > w.from - 1.5 &&
+      (w.to === null || Math.abs(item.lateral) < w.to + 1.5);
+    if (wet && !IN_WATER.has(item.kind as SpriteKind)) return;
     out.push(item);
   };
-  for (const rule of map.scenery) {
-    const kind = SCENERY[rule.kind];
-    if (!kind) continue;
-    const [lo, hi] = rule.lateral;
-    const near = Math.max(ROAD_HALF_M + 1.6, lo * 0.5);
-    const span = Math.max(2, (hi - lo) * SPREAD);
-    const [s0, s1] = rule.scale ?? [0.8, 1.2];
-    for (const side of rule.side ? [rule.side] : [-1, 1]) {
-      const gap = 1000 / (rule.perKm * DENSITY);
-      for (let d = rng.next() * gap; d < length; d += gap * (0.5 + rng.next())) {
-        // Most stand near the road, a few far out.
-        const lateral = side * Math.min(FARTHEST_M, near + rng.next() * rng.next() * span);
-        add({ d, kind, size: s0 + rng.next() * (s1 - s0), lateral });
+  /** Keeps a thing of region `r` at `d` as often as the region is there. */
+  const belongs = (r: Region, d: number) => {
+    if (a === b) return true;
+    const s = share(d);
+    return rng.next() < (r === b ? s : 1 - s);
+  };
+  for (const region of a === b ? [a] : [a, b]) {
+    for (const rule of region.scenery) {
+      const [lo, hi] = rule.lateral;
+      const near = Math.max(ROAD_HALF_M + 1.6, lo * 0.5);
+      const span = Math.max(2, (hi - lo) * SPREAD);
+      const [s0, s1] = rule.scale ?? [0.8, 1.2];
+      for (const side of rule.side ? [rule.side] : [-1, 1]) {
+        const gap = 1000 / (rule.perKm * DENSITY);
+        for (let d = rng.next() * gap; d < length; d += gap * (0.5 + rng.next())) {
+          if (!belongs(region, d)) continue;
+          // Most stand near the road, a few far out.
+          const lateral = side * Math.min(FARTHEST_M, near + rng.next() * rng.next() * span);
+          const lift = rule.lift ? rule.lift[0] + rng.next() * (rule.lift[1] - rule.lift[0]) : 0;
+          add({ d, kind: rule.kind, size: s0 + rng.next() * (s1 - s0), lateral, lift });
+        }
+      }
+    }
+    for (const mark of region.landmarks) {
+      const every = mark.everyKm * 1000;
+      for (
+        let d = every * (0.2 + rng.next() * 0.8);
+        d < length - 80;
+        d += every * (0.6 + rng.next() * 0.8)
+      ) {
+        if (d < 80 || !belongs(region, d)) continue;
+        const kind = mark.kind;
+        let lateral: number;
+        if (IN_WATER.has(kind)) {
+          const w = lookAt(d).water;
+          if (!w) continue;
+          lateral = w.side * (w.to === null ? w.from + 16 + rng.next() * 30 : (w.from + w.to) / 2);
+        } else if (ARCHES.has(kind)) {
+          lateral = 0;
+        } else {
+          const [lo, hi] = mark.lateral;
+          const side = lo < 0 ? -1 : rng.next() < 0.5 ? -1 : 1;
+          lateral = side * (Math.abs(lo) + rng.next() * (Math.abs(hi) - Math.abs(lo)));
+        }
+        add({ d, kind, size: mark.scale ?? 1, lateral, lift: mark.lift });
       }
     }
   }
-  for (const mark of map.landmarks) {
-    const kind = LANDMARKS[mark.kind];
-    const side = Math.sign(mark.lateral) || 1;
-    let lateral = side * Math.max(9, Math.abs(mark.lateral) * 0.55);
-    if (kind === 'peak') lateral = side * 330;
-    if (kind === 'boat') {
-      if (!look.water) continue;
-      lateral =
-        look.water.side *
-        (look.water.to === null ? look.water.from + 16 : (look.water.from + look.water.to) / 2);
+  // Now and then, a nod to a film.
+  if (rng.next() < 0.45) {
+    const d = length * (0.2 + rng.next() * 0.6);
+    const region = regionAt(d);
+    const egg = region.eggs.length ? region.eggs[rng.int(0, region.eggs.length - 1)] : null;
+    const w = lookAt(d).water;
+    if (egg && (!egg.where || w)) {
+      const lateral =
+        egg.where === 'sea'
+          ? w!.side * (w!.from + 14)
+          : egg.where === 'beach'
+            ? w!.side * (w!.from - 3)
+            : egg.lateral;
+      add({ d, kind: egg.kind, size: 1, lateral });
     }
-    add({ d: mark.at * length, kind, size: mark.scale ?? 1, lateral });
   }
-  for (const egg of EASTER_EGGS[map.id] ?? []) {
-    const w = look.water;
-    let lateral = egg.lateral;
-    if (egg.where === 'sea' || egg.where === 'beach') {
-      if (!w) continue;
-      lateral = w.side * (egg.where === 'sea' ? w.from + 14 : w.from - 3);
-    }
-    add({ d: egg.at * length, kind: egg.kind, size: 1, lateral });
-  }
-  for (const climb of climbs) {
+  for (const climb of leg.climbs) {
     const km = ((climb.end - climb.start) / 1000).toFixed(1);
     const label = `↗ ${km} km · ${Math.round(climb.gradient * 100)}%`;
     add({ d: climb.start, kind: 'sign', size: 1, lateral: ROAD_HALF_M + 0.8, label });
@@ -254,9 +376,9 @@ function place(
       d += 4 + rng.next() * 18 * ((climb.end - d) / FANS_OVER_M);
     }
   }
-  // Wild flowers by the road wherever it is not rock or snow.
+  // Wild flowers by the road wherever they grow.
   for (let d = 40 + rng.next() * 60; d < length; d += 50 + rng.next() * 110) {
-    if (course.terrain[Math.floor(d / TERRAIN_M)] > Terrain.Slopes) continue;
+    if (!FLOWERY.has(regionAt(d).id) || terrainAt(d) > Terrain.Slopes) continue;
     const side = rng.next() < 0.5 ? -1 : 1;
     add({
       d,
@@ -265,24 +387,8 @@ function place(
       lateral: side * (ROAD_HALF_M + 1 + rng.next() * 1.5),
     });
   }
-  if (look.poles)
-    for (let d = 20; d < length; d += POLE_EVERY_M)
-      if (course.terrain[Math.floor(d / TERRAIN_M)] === Terrain.Open)
-        add({ d, kind: 'pole', size: 1, lateral: -(ROAD_HALF_M + 4.5) });
-  // A red-capped stone at every kilometre, on the right.
-  for (let km = 1; km * 1000 < length; km++)
-    add({
-      d: km * 1000,
-      kind: 'milestone',
-      size: 1,
-      lateral: ROAD_HALF_M + 1.4,
-      label: String(km),
-    });
-  add({ d: ARCH_AT_M, kind: 'arch', size: 1, lateral: 0, label: labels.start });
-  out.sort((a, b) => a.d - b.d);
-  // What the camera sees past the line of a loop is the start of the next lap.
-  const ahead = course.loop
-    ? out.filter((item) => item.d < AHEAD_M).map((item) => ({ ...item, d: item.d + length }))
-    : [];
-  return [...out, ...ahead];
+  for (let d = 20; d < length; d += POLE_EVERY_M)
+    if (lookAt(d).poles && terrainAt(d) === Terrain.Open)
+      add({ d, kind: 'pole', size: 1, lateral: -(ROAD_HALF_M + 4.5) });
+  return out.sort((x, y) => x.d - y.d);
 }
