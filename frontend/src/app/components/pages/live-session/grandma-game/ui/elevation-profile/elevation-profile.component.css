@@ -117,22 +117,31 @@
   opacity: 0.6;
 }
 
+.dot-track {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: transform 0.2s linear;
+}
+
+.dot-track.rider {
+  z-index: 1;
+}
+
 .dot {
   position: absolute;
+  top: 0;
+  left: 0;
   width: 10px;
   height: 10px;
   margin: -5px 0 0 -5px;
   border-radius: 50%;
   border: 2px solid var(--bg-color);
-  transition:
-    left 0.2s linear,
-    top 0.2s linear;
 }
 
 .dot.rider {
   background: var(--accent-color);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-color) 35%, transparent);
-  z-index: 1;
 }
 
 .dot.grandma {

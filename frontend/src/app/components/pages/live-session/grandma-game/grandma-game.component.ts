@@ -51,8 +51,13 @@ import { RideSideStackComponent } from './ui/side-stack/side-stack.component';
 type Phase = 'loading' | 'racing';
 /** The overlay is refreshed five times a second: numbers do not read any faster. */
 const HUD_INTERVAL_S = 0.2;
-/** Frame rate while the game is hidden behind the data view: only the ride advances. */
-const HIDDEN_FPS = 10;
+/**
+ * Ride steps per second. The picture carries the riders on between two reports at their
+ * speed, so this only sets how soon a change of power shows (50 ms), not how smooth it is.
+ */
+const RIDE_HZ = 20;
+/** Steps per second while the game is hidden behind the data view: only the ride advances. */
+const HIDDEN_HZ = 10;
 /** The ride's recap is handed to the host this often (and shown when the ride ends). */
 const RECAP_INTERVAL_S = 5;
 /** The ghost is saved every n-th recap (once a minute): a closed tab never says goodbye. */
@@ -170,7 +175,7 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
   private rideId = '';
   private ready = false;
   private readonly loop = new RideLoop(
-    () => (this.active ? this.settings.maxFps(false) : HIDDEN_FPS),
+    () => (this.active ? RIDE_HZ : HIDDEN_HZ),
     (elapsed) => this.advance(elapsed),
   );
   private readonly stopBatteryWatch = watchBattery((on) => (this.settings.onBattery = on));

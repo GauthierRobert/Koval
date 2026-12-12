@@ -9,7 +9,8 @@
  * distance and are cut at new places as the camera moves, and nothing may jump when they do.
  */
 import { ROAD_HALF_M, Terrain } from './sketch-course';
-import { Ctx, hash, mix } from './sketch-ink';
+import type { FillBatch } from './sketch-batch';
+import { hash, mix } from './sketch-ink';
 import type { Look } from './sketch-looks';
 import { Slice } from './sketch-projection';
 
@@ -59,30 +60,27 @@ export function farGround(look: Look): string {
   return tone(look.open[0], HAZE_STEPS, look.haze);
 }
 
-function quad(
-  ctx: Ctx,
-  color: string,
-  [fl, fr, nl, nr]: number[],
-  top: number,
-  bottom: number,
-): void {
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.moveTo(fl, top);
-  ctx.lineTo(fr, top);
-  ctx.lineTo(nr, bottom);
-  ctx.lineTo(nl, bottom);
-  ctx.fill();
+/** Painting order of the ground's parts, bottom first (see `FillBatch`). */
+enum GroundLayer {
+  Base,
+  FarRight,
+  Fields,
+  RowSoil,
+  RowFlowers,
+  Water,
+  Shore,
+  BankShadow,
+  Glints,
+  Hedge,
+  Bushes,
+  HedgeLight,
+  Strokes,
+  Verge,
+  Road,
+  Lanes,
+  Shoulders,
 }
-
-/** Adds a quad to the current path. */
-function addQuad(ctx: Ctx, [fl, fr, nl, nr]: number[], top: number, bottom: number): void {
-  ctx.moveTo(fl, top);
-  ctx.lineTo(fr, top);
-  ctx.lineTo(nr, bottom);
-  ctx.lineTo(nl, bottom);
-  ctx.closePath();
-}
+export const GROUND_LAYERS = GroundLayer.Shoulders + 1;
 
 function paletteOf(look: Look, terrain: Terrain): string[] {
   if (terrain === Terrain.Snow) return look.snow;
@@ -114,7 +112,13 @@ function rowsOf(look: Look, index: number, side: number): string | null {
 }
 
 /** Paints the strip between `far` and `near`. */
-export function drawGround(ctx: Ctx, far: Slice, near: Slice, screen: Screen, look: Look): void {
+export function drawGround(
+  out: FillBatch,
+  far: Slice,
+  near: Slice,
+  screen: Screen,
+  look: Look,
+): void {
   const { width: W, height: H, dpr } = screen;
   // Whole device pixels: neighbouring strips then meet without a seam.
   const snap = (y: number) => Math.round(y * dpr) / dpr;
@@ -149,12 +153,21 @@ export function drawGround(ctx: Ctx, far: Slice, near: Slice, screen: Screen, lo
   ];
   const water = look.water;
   const sea = water && water.to === null ? water.side : 0;
-  ctx.globalAlpha = 1;
-  ctx.fillStyle = sea === -1 ? paint(water!.color) : field(-1, 1);
-  ctx.fillRect(0, top, W, bottom - top);
-  quad(
-    ctx,
+  // The far field on the left reaches just past the middle of the road, under the right one:
+  // no pixel is painted twice where a full-width band would be.
+  out.quad(
+    GroundLayer.Base,
+    sea === -1 ? paint(water!.color) : field(-1, 1),
+    1,
+    [-1, up.x + 2, -1, down.x + 2],
+    top,
+    bottom,
+  );
+  // The far field on the right is laid over the left one: one layer up.
+  out.quad(
+    GroundLayer.FarRight,
     sea === 1 ? paint(water!.color) : field(1, 1),
+    1,
     [up.x, W + 1, down.x, W + 1],
     top,
     bottom,
@@ -164,57 +177,63 @@ export function drawGround(ctx: Ctx, far: Slice, near: Slice, screen: Screen, lo
   const open = far.terrain === Terrain.Open;
   if (far.z < DETAIL_M) {
     // The fields along the road fade into the one tone a side before they stop.
-    ctx.globalAlpha = Math.min(1, (DETAIL_M - far.z) / 120);
+    const fade = Math.min(1, (DETAIL_M - far.z) / 120);
     for (const side of [-1, 1]) {
       if (sea === side) continue;
       const inner = side < 0 ? band(-INNER_M, 0) : band(0, INNER_M);
-      quad(ctx, field(side, 0), inner, y0, y1);
+      out.quad(GroundLayer.Fields, field(side, 0), fade, inner, y0, y1);
       const crop = open ? rowsOf(look, fieldIndex(far.d, side, 0), side) : null;
-      if (crop)
-        drawRows(ctx, side, crop, baseOf(side, 0), paint, band, (up.s + down.s) / 2, y0, y1, look);
+      if (crop) {
+        const s = (up.s + down.s) / 2;
+        drawRows(out, fade, side, crop, baseOf(side, 0), paint, band, s, y0, y1, look);
+      }
     }
     if (water) {
       // The shore between the road and the water, then a canal's far bank.
       const s = water.side;
       const edge = (a: number, b: number) => (s < 0 ? band(-b, -a) : band(a, b));
-      if (water.to !== null) quad(ctx, paint(water.color), edge(water.from, water.to), y0, y1);
-      quad(ctx, paint(water.shore), edge(0, water.from), y0, y1);
+      if (water.to !== null)
+        out.quad(GroundLayer.Water, paint(water.color), fade, edge(water.from, water.to), y0, y1);
+      out.quad(GroundLayer.Shore, paint(water.shore), fade, edge(0, water.from), y0, y1);
       // The bank's shadow on the water, a darker line along its edge.
-      quad(
-        ctx,
+      out.quad(
+        GroundLayer.BankShadow,
         paint(mix(water.color, '#2f5a78', 0.28)),
+        fade,
         edge(water.from, water.from + 0.6),
         y0,
         y1,
       );
-      if (far.z < GLINT_GONE_M) drawGlints(ctx, far, near, screen, look, (up.s + down.s) / 2);
+      if (far.z < GLINT_GONE_M) drawGlints(out, far, near, screen, look, (up.s + down.s) / 2);
     }
-    if (look.hedge && open && far.z < HEDGE_GONE_M) drawHedges(ctx, far, near, look, paint);
+    if (look.hedge && open && far.z < HEDGE_GONE_M) drawHedges(out, far, near, look, paint);
     if (far.z < STROKES_GONE_M && far.terrain < Terrain.Rock)
-      drawStrokes(ctx, far, near, look, paint, palette, sea);
+      drawStrokes(out, far, near, look, paint, palette, sea);
   }
   // Far away the road thins to a thread and melts into the fields.
-  ctx.globalAlpha = vis;
   const verge = ROAD_HALF_M + VERGE_M;
-  if (far.terrain < Terrain.Rock) quad(ctx, paint(look.verge), band(-verge, verge), y0, y1);
+  if (far.terrain < Terrain.Rock)
+    out.quad(GroundLayer.Verge, paint(look.verge), vis, band(-verge, verge), y0, y1);
   const road = far.cobbled ? look.cobble : look.road;
-  quad(ctx, paint(road), band(-ROAD_HALF_M, ROAD_HALF_M), y0, y1);
+  out.quad(GroundLayer.Road, paint(road), vis, band(-ROAD_HALF_M, ROAD_HALF_M), y0, y1);
   if (!far.cobbled && far.z < ROAD_CLEAR_M) {
     // Where the wheels run, the road is worn a shade darker: one soft lane each way.
-    ctx.globalAlpha = vis * 0.35;
-    ctx.fillStyle = paint(mix(road, '#a89a82', 0.22));
-    ctx.beginPath();
-    for (const lane of [-1.3, 1.3]) addQuad(ctx, band(lane - 0.55, lane + 0.55), y0, y1);
-    ctx.fill();
+    const worn = paint(mix(road, '#a89a82', 0.22));
+    for (const lane of [-1.3, 1.3])
+      out.quad(GroundLayer.Lanes, worn, vis * 0.35, band(lane - 0.55, lane + 0.55), y0, y1);
     // And the sandy shoulder along each edge.
-    ctx.globalAlpha = vis * 0.7;
-    ctx.fillStyle = paint(mix(road, look.verge, 0.35));
-    ctx.beginPath();
-    addQuad(ctx, band(-ROAD_HALF_M - 0.35, -ROAD_HALF_M + 0.12), y0, y1);
-    addQuad(ctx, band(ROAD_HALF_M - 0.12, ROAD_HALF_M + 0.35), y0, y1);
-    ctx.fill();
+    const sand = paint(mix(road, look.verge, 0.35));
+    const a = vis * 0.7;
+    out.quad(
+      GroundLayer.Shoulders,
+      sand,
+      a,
+      band(-ROAD_HALF_M - 0.35, -ROAD_HALF_M + 0.12),
+      y0,
+      y1,
+    );
+    out.quad(GroundLayer.Shoulders, sand, a, band(ROAD_HALF_M - 0.12, ROAD_HALF_M + 0.35), y0, y1);
   }
-  ctx.globalAlpha = 1;
 }
 
 /**
@@ -222,7 +241,8 @@ export function drawGround(ctx: Ctx, far: Slice, near: Slice, screen: Screen, lo
  * horizon, the strongest picture of the bulb fields. Too thin to draw, they blend.
  */
 function drawRows(
-  ctx: Ctx,
+  out: FillBatch,
+  alpha: number,
   side: number,
   crop: string,
   base: string,
@@ -244,18 +264,17 @@ function drawRows(
   const soil = mix(base, '#4f6b3a', 0.22);
   const flower = mix(crop, base, 0.16);
   const blend = mix(flower, soil, ROW_GAP_M / period);
+  const whole = side < 0 ? band(-to, -from) : band(from, to);
   if (px < ROW_MIN_PX) {
-    quad(ctx, paint(blend), side < 0 ? band(-to, -from) : band(from, to), y0, y1);
+    out.quad(GroundLayer.RowSoil, paint(blend), alpha, whole, y0, y1);
     return;
   }
-  quad(ctx, paint(soil), side < 0 ? band(-to, -from) : band(from, to), y0, y1);
-  ctx.fillStyle = paint(flower);
-  ctx.beginPath();
+  out.quad(GroundLayer.RowSoil, paint(soil), alpha, whole, y0, y1);
+  const color = paint(flower);
   for (let a = from; a < to; a += period) {
     const b = Math.min(to, a + ROW_M);
-    addQuad(ctx, side < 0 ? band(-b, -a) : band(a, b), y0, y1);
+    out.quad(GroundLayer.RowFlowers, color, alpha, side < 0 ? band(-b, -a) : band(a, b), y0, y1);
   }
-  ctx.fill();
 }
 
 /** Where a road distance `d` inside the strip lands on screen. */
@@ -274,7 +293,7 @@ function inStrip(far: Slice, near: Slice, d: number): { x: number; y: number; s:
 
 /** Hedges between the fields: a dark band of bushes across each border inside the strip. */
 function drawHedges(
-  ctx: Ctx,
+  out: FillBatch,
   far: Slice,
   near: Slice,
   look: Look,
@@ -282,7 +301,8 @@ function drawHedges(
 ): void {
   const hedge = look.hedge!;
   const alpha = Math.min(1, (HEDGE_GONE_M - far.z) / 100);
-  ctx.globalAlpha = alpha;
+  const dark = paint(hedge);
+  const light = paint(mix(hedge, look.ditches ? '#ffffff' : '#e8f0c0', look.ditches ? 0.45 : 0.25));
   for (const side of [-1, 1]) {
     if (look.water && look.water.side === side && look.water.to === null) continue;
     for (const bandIndex of [0, 1]) {
@@ -296,38 +316,42 @@ function drawHedges(
         const thick = Math.max(1, 0.9 * p.s);
         const xa = p.x + side * from * p.s;
         const xb = p.x + side * to * p.s;
-        ctx.fillStyle = paint(hedge);
+        const left = Math.min(xa, xb);
+        const wide = Math.abs(xb - xa);
         if (look.ditches) {
           // A ditch: a thread of water with a bright edge where it catches the sky.
           const t = Math.max(0.7, 0.32 * p.s);
-          ctx.fillRect(Math.min(xa, xb), p.y - t, Math.abs(xb - xa), t);
-          ctx.fillStyle = paint(mix(hedge, '#ffffff', 0.45));
-          ctx.fillRect(Math.min(xa, xb), p.y - t, Math.abs(xb - xa), Math.max(0.5, t * 0.3));
+          out.rect(GroundLayer.Hedge, dark, alpha, left, p.y - t, wide, t);
+          out.rect(
+            GroundLayer.HedgeLight,
+            light,
+            alpha,
+            left,
+            p.y - t,
+            wide,
+            Math.max(0.5, t * 0.3),
+          );
           continue;
         }
-        ctx.fillRect(Math.min(xa, xb), p.y - thick, Math.abs(xb - xa), thick);
+        out.rect(GroundLayer.Hedge, dark, alpha, left, p.y - thick, wide, thick);
         if (p.s < 4) continue;
         // Near: the bushes' round tops, and the light on them.
         const r = 0.55 * p.s;
-        ctx.beginPath();
         for (let k = from + 0.6; k < Math.min(to, 60); k += 1.1) {
           const bx = p.x + side * k * p.s;
           const by = p.y - thick - r * (0.2 + hash(Math.round(d) * 7 + k * 13) * 0.5);
-          ctx.moveTo(bx + r, by);
-          ctx.arc(bx, by, r, 0, Math.PI * 2);
+          out.disc(GroundLayer.Bushes, dark, alpha, bx, by, r);
         }
-        ctx.fill();
-        ctx.fillStyle = paint(mix(hedge, '#e8f0c0', 0.25));
-        ctx.fillRect(Math.min(xa, xb), p.y - thick, Math.abs(xb - xa), Math.max(0.6, thick * 0.25));
+        const lit = Math.max(0.6, thick * 0.25);
+        out.rect(GroundLayer.HedgeLight, light, alpha, left, p.y - thick, wide, lit);
       }
     }
   }
-  ctx.globalAlpha = 1;
 }
 
 /** Light on the water: short bright strokes that come and go, fixed on the water. */
 function drawGlints(
-  ctx: Ctx,
+  out: FillBatch,
   far: Slice,
   near: Slice,
   screen: Screen,
@@ -335,29 +359,24 @@ function drawGlints(
   s: number,
 ): void {
   const water = look.water!;
-  const out = water.to ?? water.from + 120;
+  const reach = water.to ?? water.from + 120;
   const fade = Math.min(1, (GLINT_GONE_M - far.z) / 120);
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineCap = 'round';
-  ctx.lineWidth = Math.max(0.6, Math.min(2.2, s * 0.06));
+  // Thin bright dashes: rectangles, a fill each batch, rather than one stroke per glint.
+  const thick = Math.max(0.6, Math.min(2.2, s * 0.06));
   const first = Math.ceil(near.d / GLINT_EVERY_M) * GLINT_EVERY_M;
   for (let d = first; d < far.d; d += GLINT_EVERY_M) {
     const p = inStrip(far, near, d);
     const k = Math.round(d / GLINT_EVERY_M);
     for (let j = 0; j < 3; j++) {
       const h = hash(k * 7 + j * 101);
-      const lat = water.from + 1 + h * (Math.min(out, water.from + 40) - water.from - 2);
+      const lat = water.from + 1 + h * (Math.min(reach, water.from + 40) - water.from - 2);
       const len = (0.8 + hash(k * 3 + j) * 2.2) * p.s;
       const twinkle = 0.5 + 0.5 * Math.sin(screen.time * (1.4 + h) + h * 40);
-      ctx.globalAlpha = fade * twinkle * 0.55;
       const x = p.x + water.side * lat * p.s;
-      ctx.beginPath();
-      ctx.moveTo(x - len / 2, p.y);
-      ctx.lineTo(x + len / 2, p.y);
-      ctx.stroke();
+      const a = fade * twinkle * 0.55;
+      out.rect(GroundLayer.Glints, '#ffffff', a, x - len / 2, p.y - thick / 2, len, thick);
     }
   }
-  ctx.globalAlpha = 1;
 }
 
 /**
@@ -365,7 +384,7 @@ function drawGlints(
  * ground. They give the plain fields a texture and, rushing past, the feeling of speed.
  */
 function drawStrokes(
-  ctx: Ctx,
+  out: FillBatch,
   far: Slice,
   near: Slice,
   look: Look,
@@ -374,9 +393,8 @@ function drawStrokes(
   sea: number,
 ): void {
   const fade = Math.min(1, (STROKES_GONE_M - far.z) / 60);
-  ctx.globalAlpha = fade * 0.3;
-  ctx.fillStyle = paint(mix(palette[0], '#3d5a2c', 0.35));
-  ctx.beginPath();
+  const a = fade * 0.3;
+  const color = paint(mix(palette[0], '#3d5a2c', 0.35));
   const first = Math.ceil(near.d / STROKE_EVERY_M) * STROKE_EVERY_M;
   for (let d = first; d < far.d; d += STROKE_EVERY_M) {
     const p = inStrip(far, near, d);
@@ -388,9 +406,7 @@ function drawStrokes(
       if (look.water && look.water.side === side && lat > look.water.from - 1) continue;
       const w = (0.5 + hash(k * 5 + j) * 0.9) * p.s;
       const h = Math.max(0.6, 0.06 * p.s);
-      ctx.rect(p.x + side * lat * p.s - w / 2, p.y - h, w, h);
+      out.rect(GroundLayer.Strokes, color, a, p.x + side * lat * p.s - w / 2, p.y - h, w, h);
     }
   }
-  ctx.fill();
-  ctx.globalAlpha = 1;
 }

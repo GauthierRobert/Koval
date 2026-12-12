@@ -1,4 +1,4 @@
-<div class="game-viewport" [class.lite-ui]="view.activeQuality !== 'high'">
+<div class="game-viewport">
   @switch (phase()) {
     @case ('loading') {
       <app-loading-screen [region]="region" [tip]="tip()" />
@@ -13,9 +13,6 @@
         [class.hidden]="!view.shown"
         [attr.data-ambiance]="settings.ambiance"
       ></div>
-      @if (view.shown) {
-        <div class="grain" aria-hidden="true"></div>
-      }
       @if (view.loading !== null) {
         <app-loading-screen
           class="loading-over"

@@ -47,6 +47,7 @@
             type="button"
             class="game-action"
             [title]="'LIVE_SESSION.VIEW_DATA' | translate"
+            [attr.aria-label]="'LIVE_SESSION.VIEW_DATA' | translate"
             (click)="setView('data')"
           >
             <svg appIcon="bar-chart" width="16" height="16" aria-hidden="true"></svg>
@@ -61,7 +62,13 @@
           >
             <svg appIcon="bluetooth" width="16" height="16" aria-hidden="true"></svg>
           </button>
-          <button type="button" class="game-action end" (click)="endRide()">
+          <button
+            type="button"
+            class="game-action end"
+            [title]="'LIVE_SESSION.STOP_WORKOUT_BTN' | translate"
+            [attr.aria-label]="'LIVE_SESSION.STOP_WORKOUT_BTN' | translate"
+            (click)="endRide()"
+          >
             <svg appIcon="stop" width="16" height="16" aria-hidden="true"></svg>
             <span class="game-action-label">{{ 'LIVE_SESSION.STOP_WORKOUT_BTN' | translate }}</span>
           </button>

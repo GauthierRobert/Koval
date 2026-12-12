@@ -131,6 +131,7 @@ export class SketchEngine {
     switch (msg.type) {
       case 'init':
         this.reducedMotion = msg.reducedMotion;
+        this.world.calm = msg.reducedMotion;
         this.renderer = new SketchRenderer(msg.canvas);
         this.size = { width: msg.width, height: msg.height, dpr: msg.dpr };
         this.apply(msg.settings);
@@ -219,6 +220,7 @@ export class SketchEngine {
       boil,
       worldBoil: view.paused ? boil : 0,
       outfits: settings.outfits,
+      calm: this.reducedMotion,
     });
     if (this.drawnCourse !== this.course.id) {
       this.drawnCourse = this.course.id;

@@ -1,18 +1,27 @@
 @if (view.next; as next) {
-  <div class="next-turn" role="status">
+  <div class="next-turn">
     <span class="arrow" aria-hidden="true">{{ arrows[next.turn] }}</span>
-    <span>{{
+    <span aria-hidden="true">{{
       'GRANDMA_GAME.JUNCTION_TURN_' + next.turn.toUpperCase()
         | translate: { place: next.name, km: (next.distance / 1000 | number: '1.1-1') }
     }}</span>
   </div>
 }
+<!-- Read out once per kilometre, not on every refresh of the distance shown above. -->
+<p class="sr-only" role="status">
+  @if (view.next; as next) {
+    {{
+      'GRANDMA_GAME.JUNCTION_TURN_' + next.turn.toUpperCase()
+        | translate: { place: next.name, km: wholeKm(next.distance) }
+    }}
+  }
+</p>
 <section class="junction" [attr.aria-label]="'GRANDMA_GAME.JUNCTION_LABEL' | translate">
   <header>
-    <b>{{ 'GRANDMA_GAME.JUNCTION_AT' | translate: { place: view.place } }}</b>
+    <b [id]="titleId">{{ 'GRANDMA_GAME.JUNCTION_AT' | translate: { place: view.place } }}</b>
     <small>{{ view.distance / 1000 | number: '1.1-1' }} km</small>
   </header>
-  <div class="options" role="radiogroup">
+  <div class="options" role="radiogroup" [attr.aria-labelledby]="titleId">
     @for (option of view.options; track $index) {
       <button
         type="button"

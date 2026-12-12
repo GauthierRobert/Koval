@@ -26,6 +26,8 @@ export interface JunctionView {
   next: { turn: Turn; name: string; distance: number } | null;
 }
 
+let junctionCards = 0;
+
 export const TURN_ARROWS: Record<Turn, string> = {
   left: '↰',
   straight: '↑',
@@ -53,6 +55,12 @@ export class JunctionCardComponent {
   @Output() choose = new EventEmitter<number>();
 
   readonly arrows = TURN_ARROWS;
+  readonly titleId = `junction-title-${++junctionCards}`;
+
+  /** Kilometres left, rounded up: what a screen reader says, once per kilometre. */
+  wholeKm(metres: number): number {
+    return Math.max(1, Math.ceil(metres / 1000));
+  }
 
   @HostListener('document:keydown', ['$event'])
   onKey(event: KeyboardEvent): void {

@@ -49,9 +49,13 @@
   stroke-width: 1.5;
 }
 
+/*
+ * A still halo: a pulsing one, inside an SVG, cannot be handed to the compositor and made the
+ * page repaint the map on every frame for the whole ride.
+ */
 .rider-halo {
   fill: var(--accent-subtle);
-  animation: halo 1.6s ease-in-out infinite;
+  opacity: 0.7;
 }
 
 .legend {
@@ -89,18 +93,6 @@
 .ghost-key {
   box-sizing: border-box;
   border: 2px dashed var(--info-color);
-}
-
-@keyframes halo {
-  50% {
-    opacity: 0.3;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .rider-halo {
-    animation: none;
-  }
 }
 
 .world-roads {

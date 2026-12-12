@@ -1,40 +1,48 @@
-import { FramePacer } from './sketch/frame-pacer';
-
-/** Longest gap between two frames that still counts as riding time. */
+/** Longest gap between two steps that still counts as riding time. */
 const MAX_FRAME_GAP_S = 1;
 
 /**
- * Calls the ride back on screen refreshes, no more often than `maxFps()`, with the real time
- * since the last call: a slow machine must not ride slower. A long gap (tab in the
- * background, debugger) is capped so nobody teleports down the road.
+ * Steps the ride `rate()` times a second with the real time since the last step: a slow
+ * machine must not ride slower. A long gap (debugger, a throttled background tab) is capped
+ * so nobody teleports down the road.
+ *
+ * It runs on a timer, not on screen refreshes: the picture is drawn on its own thread and
+ * carries the riders on between two reports (see `SketchWorld`), so the page only has to
+ * work out the ride a few times a second. Asking for an animation frame on every refresh
+ * would wake the page's rendering 60 to 144 times a second for nothing. A timer also keeps
+ * the ride (and grandma) going, more slowly, while the tab is in the background.
  */
 export class RideLoop {
-  private id?: number;
+  private timer?: ReturnType<typeof setTimeout>;
   private last = 0;
-  private readonly pacer = new FramePacer();
 
   constructor(
-    private readonly maxFps: () => number,
-    private readonly onFrame: (elapsedS: number) => void,
+    private readonly rate: () => number,
+    private readonly onStep: (elapsedS: number) => void,
   ) {}
 
   start(): void {
     this.stop();
     this.last = performance.now();
-    this.id = requestAnimationFrame(this.step);
+    this.schedule();
   }
 
   stop(): void {
-    if (this.id !== undefined) cancelAnimationFrame(this.id);
-    this.id = undefined;
+    clearTimeout(this.timer);
+    this.timer = undefined;
   }
 
-  private step = (now: number): void => {
-    this.id = requestAnimationFrame(this.step);
-    if (!this.pacer.due(now, this.maxFps())) return;
+  private schedule(): void {
+    this.timer = setTimeout(this.step, 1000 / Math.max(1, this.rate()));
+  }
+
+  private step = (): void => {
+    const now = performance.now();
     const elapsed = Math.min(MAX_FRAME_GAP_S, Math.max(0, (now - this.last) / 1000));
     this.last = now;
-    this.onFrame(elapsed);
+    // Scheduled first: a step that throws must not stop the ride.
+    this.schedule();
+    this.onStep(elapsed);
   };
 }
 

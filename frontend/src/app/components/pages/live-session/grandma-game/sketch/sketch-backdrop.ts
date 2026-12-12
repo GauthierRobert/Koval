@@ -588,13 +588,20 @@ function hexAlpha(hex: string, alpha: number): string {
 }
 
 /**
- * Laid over the whole picture on the finer tiers: the paper's grain and a soft vignette that
- * darkens the corners like the edge of a sheet, so the picture reads as one painting.
- * `width` × `height` CSS px, stretched over the screen.
+ * The paper over the whole picture: the hour's tint, a soft vignette, grain and a few fibres,
+ * on white. It is multiplied onto the frame (white leaves a pixel as it is), in the frame's
+ * own drawing: a page layer blended over the canvas would cost the browser a blend of the
+ * whole screen into a layer of its own on every frame.
  */
-export function bakeOverlay(width: number, height: number): Surface {
+export function bakePaper(width: number, height: number, tint?: string): Surface {
   const [c, ctx] = canvasOf(width, height);
   if (!ctx) return c;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, width, height);
+  if (tint) {
+    ctx.fillStyle = tint;
+    ctx.fillRect(0, 0, width, height);
+  }
   const r = Math.hypot(width, height) / 2;
   const v = ctx.createRadialGradient(
     width / 2,
@@ -605,13 +612,13 @@ export function bakeOverlay(width: number, height: number): Surface {
     r,
   );
   v.addColorStop(0, 'rgba(70,52,36,0)');
-  v.addColorStop(0.7, 'rgba(70,52,36,0.07)');
-  v.addColorStop(1, 'rgba(70,52,36,0.2)');
+  v.addColorStop(0.7, 'rgba(70,52,36,0.08)');
+  v.addColorStop(1, 'rgba(70,52,36,0.24)');
   ctx.fillStyle = v;
   ctx.fillRect(0, 0, width, height);
-  grain(ctx, width, height, 0.05);
+  grain(ctx, width, height, 0.07);
   // A few long fibres in the paper.
-  ctx.strokeStyle = 'rgba(90,74,58,0.05)';
+  ctx.strokeStyle = 'rgba(90,74,58,0.06)';
   ctx.lineWidth = 0.6;
   ctx.beginPath();
   for (let i = 0; i < Math.round((width * height) / 9000); i++) {
