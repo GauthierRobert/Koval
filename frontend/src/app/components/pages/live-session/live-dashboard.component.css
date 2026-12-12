@@ -133,3 +133,28 @@
     padding: 0;
   }
 }
+
+/* Over the game on a phone (upright or on its side): icon buttons, thumb-sized. */
+@container game (max-width: 640px) {
+  .game-action-label {
+    display: none;
+  }
+
+  .game-action {
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0;
+    border-radius: var(--radius-circle);
+  }
+}
+
+@container game (max-height: 420px) {
+  .game-action-label {
+    display: none;
+  }
+
+  .game-action {
+    padding: 0;
+    border-radius: var(--radius-circle);
+  }
+}

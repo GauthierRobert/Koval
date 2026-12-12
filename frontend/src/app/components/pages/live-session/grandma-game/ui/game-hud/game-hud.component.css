@@ -1,4 +1,6 @@
 :host {
+  /* Height of the top cards on phones: the banners go just below them. */
+  --hud-top-h: 124px;
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -9,7 +11,7 @@
 
 .panel {
   position: absolute;
-  top: var(--space-sm);
+  top: calc(var(--space-sm) + var(--safe-t, 0px));
   color: var(--text-color);
   background: var(--hud-surface);
   border: 1px solid var(--hud-edge);
@@ -42,7 +44,7 @@ small {
 /* ---- Power panel -------------------------------------------------------- */
 
 .power-panel {
-  left: var(--space-sm);
+  left: calc(var(--space-sm) + var(--safe-l, 0px));
   width: 240px;
   padding: var(--space-sm);
 }
@@ -183,7 +185,7 @@ small {
 /* ---- Companion card ----------------------------------------------------- */
 
 .companion {
-  right: var(--space-sm);
+  right: calc(var(--space-sm) + var(--safe-r, 0px));
   width: 230px;
   padding: var(--space-sm);
   --mood-color: var(--success-color);
@@ -446,9 +448,9 @@ small {
 @container game (max-width: 860px) {
   .stat-strip {
     top: auto;
-    bottom: 52px;
+    bottom: calc(var(--dock-h, 52px) + var(--space-sm) + var(--safe-b, 0px));
     left: auto;
-    right: var(--space-sm);
+    right: calc(var(--space-sm) + var(--safe-r, 0px));
     transform: none;
   }
 
@@ -481,7 +483,7 @@ small {
 
   .attack {
     top: auto;
-    bottom: 104px;
+    bottom: calc(var(--dock-h, 96px) + var(--space-sm) + var(--safe-b, 0px));
     width: min(340px, 70%);
   }
 }
@@ -520,22 +522,58 @@ small {
     display: none;
   }
 
+  /* Phone upright: the banners drop just under the top cards; the junction card owns the
+     space above the dock. */
   .attack {
-    bottom: 150px;
+    top: calc(var(--hud-top-h) + var(--safe-t, 0px));
+    bottom: auto;
     width: calc(100% - 2 * var(--space-sm));
   }
 
   .toast {
-    top: auto;
-    bottom: 160px;
-    max-width: 90%;
+    top: calc(var(--hud-top-h) + var(--safe-t, 0px));
+    max-width: calc(100% - 2 * var(--space-sm));
+  }
+
+  .attack ~ .toast {
+    top: calc(var(--hud-top-h) + 60px + var(--safe-t, 0px));
+  }
+
+  .toast span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 
-/* Short viewports (small laptops, embedded): compact cards keep the road in sight. */
+/* Short viewports (phones on their side, small laptops): compact cards keep the road in sight. */
 @container game (max-height: 420px) {
   .panel {
-    top: var(--space-xs);
+    top: calc(var(--space-xs) + var(--safe-t, 0px));
+  }
+
+  /* The dock is one low row: the speed strip goes back to the top, between the cards. */
+  .stat-strip {
+    top: calc(var(--space-xs) + var(--safe-t, 0px));
+    bottom: auto;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+  }
+
+  .stage-row {
+    display: none;
+  }
+
+  .toast,
+  .attack {
+    top: auto;
+    bottom: calc(var(--dock-h, 72px) + var(--space-sm) + var(--safe-b, 0px));
+    max-width: min(420px, 50%);
+  }
+
+  .attack ~ .toast {
+    bottom: calc(var(--dock-h, 72px) + 64px + var(--safe-b, 0px));
   }
 
   .power-panel,

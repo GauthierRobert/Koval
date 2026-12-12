@@ -58,6 +58,16 @@ export class GameMenuComponent {
   readonly hudModes = HUD_MODES;
   readonly settingsOpen = signal(false);
   readonly fullscreen = signal(!!document.fullscreenElement);
+  /** iPhone Safari has no Fullscreen API for pages: no button that does nothing. */
+  readonly canFullscreen =
+    !!document.fullscreenEnabled &&
+    typeof document.documentElement.requestFullscreen === 'function';
+
+  /** From the settings card (phones): close it first so the photo shows the road. */
+  takePhoto(): void {
+    this.settingsOpen.set(false);
+    this.photo.emit();
+  }
 
   /** Browser full screen on top of the in-page one (hides the browser chrome too). */
   toggleFullscreen(): void {

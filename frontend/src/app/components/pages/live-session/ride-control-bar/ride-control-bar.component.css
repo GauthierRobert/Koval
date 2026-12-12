@@ -188,3 +188,120 @@
     justify-content: center;
   }
 }
+
+/*
+ * Over the game on a phone the bar shares the screen with the road: smaller buttons, a
+ * thinner chart. Sizes follow the game viewport (`game` container), not the window.
+ */
+@container game (max-width: 640px) {
+  :host(.game) .bar {
+    gap: var(--space-xs);
+    padding: var(--space-xs) var(--space-sm) var(--space-sm);
+    border-radius: var(--radius-lg);
+  }
+
+  :host(.game) .chart {
+    height: 44px;
+  }
+
+  :host(.game) .clock {
+    font-size: var(--text-lg);
+  }
+
+  :host(.game) .actions {
+    justify-content: space-between;
+    gap: var(--space-xs);
+  }
+
+  :host(.game) .round {
+    width: 40px;
+    height: 40px;
+  }
+
+  :host(.game) .round.small {
+    width: 32px;
+    height: 32px;
+  }
+
+  :host(.game) .round.primary {
+    width: 52px;
+    height: 52px;
+  }
+
+  /* The panel opens above the bar and spans it instead of hanging off the right edge. */
+  :host(.game) .more {
+    position: static;
+  }
+
+  :host(.game) .bar {
+    position: relative;
+  }
+
+  :host(.game) .more-panel {
+    left: 0;
+    right: 0;
+    width: auto;
+    max-width: none;
+    max-height: calc(100cqh - var(--dock-h, 200px) - 140px);
+    overflow-y: auto;
+  }
+}
+
+/* Short phones upright (iPhone SE…): the road needs every pixel. */
+@container game (max-width: 640px) and (max-height: 700px) {
+  :host(.game) .next {
+    display: none;
+  }
+
+  :host(.game) .chart {
+    height: 32px;
+  }
+}
+
+/* Phone on its side: one low row (where + chart beside the buttons). */
+@container game (max-height: 420px) {
+  :host(.game) .bar {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-sm);
+    padding: var(--space-xs) var(--space-sm);
+    border-radius: var(--radius-lg);
+  }
+
+  :host(.game) .next {
+    display: none;
+  }
+
+  :host(.game) .chart {
+    height: 34px;
+    margin-top: 2px;
+  }
+
+  :host(.game) .clock {
+    font-size: var(--text-lg);
+  }
+
+  :host(.game) .actions {
+    gap: var(--space-xs);
+  }
+
+  :host(.game) .round {
+    width: 38px;
+    height: 38px;
+  }
+
+  :host(.game) .round.small {
+    width: 30px;
+    height: 30px;
+  }
+
+  :host(.game) .round.primary {
+    width: 48px;
+    height: 48px;
+  }
+
+  :host(.game) .more-panel {
+    max-height: calc(100cqh - var(--dock-h, 72px) - var(--space-lg));
+    overflow-y: auto;
+  }
+}

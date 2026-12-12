@@ -1,5 +1,12 @@
 :host {
   --grandma-color: var(--accent-color);
+  /* Phones: keep the cards clear of the notch, the rounded corners and the home bar. */
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  /* Measured by the component; banners sit just above the dock. */
+  --dock-h: 120px;
   /* A game, not a panel: always the whole screen, above the app shell. */
   position: fixed;
   inset: 0;
@@ -51,7 +58,7 @@
 
 /* The companion card above grows by one row when a ghost is raced. */
 .side-stack.below-ghost {
-  top: 180px;
+  top: calc(180px + var(--safe-t));
 }
 
 .photo-flash {
@@ -110,8 +117,8 @@
 /* Right edge, under the companion card: where am I (map) and what is coming (profile). */
 .side-stack {
   position: absolute;
-  right: var(--space-sm);
-  top: 148px;
+  right: calc(var(--space-sm) + var(--safe-r));
+  top: calc(148px + var(--safe-t));
   width: 240px;
   display: flex;
   flex-direction: column;
@@ -122,9 +129,9 @@
 /* Bottom of the screen: the ride (workout, power, controls) and the game toolbar. */
 .bottom-dock {
   position: absolute;
-  left: var(--space-sm);
-  right: var(--space-sm);
-  bottom: var(--space-sm);
+  left: calc(var(--space-sm) + var(--safe-l));
+  right: calc(var(--space-sm) + var(--safe-r));
+  bottom: calc(var(--space-sm) + var(--safe-b));
   display: flex;
   align-items: stretch;
   gap: var(--space-sm);
@@ -165,6 +172,12 @@
   .bottom-dock {
     flex-direction: column;
     align-items: stretch;
+    gap: var(--space-xs);
+    left: calc(var(--space-xs) + var(--safe-l));
+    right: calc(var(--space-xs) + var(--safe-r));
+    bottom: calc(var(--space-xs) + var(--safe-b));
+    /* Small cards over a busy drawing: more body so the lines behind do not show through. */
+    --hud-surface: color-mix(in srgb, var(--bg-color) 92%, transparent);
   }
 }
 
@@ -178,9 +191,25 @@ app-junction-card.hidden {
   display: none;
 }
 
-@container game (max-height: 420px) {
+/* Phones: the junction card sits just above the dock, where the thumb already is. */
+@container game (max-width: 640px) {
   app-junction-card {
     top: auto;
-    bottom: 96px;
+    bottom: calc(var(--dock-h) + var(--space-sm) + var(--safe-b));
+  }
+}
+
+/* Phone on its side: one compact row at the bottom keeps the road in sight. */
+@container game (max-height: 420px) {
+  .bottom-dock {
+    left: calc(var(--space-xs) + var(--safe-l));
+    right: calc(var(--space-xs) + var(--safe-r));
+    bottom: calc(var(--space-xs) + var(--safe-b));
+    gap: var(--space-xs);
+  }
+
+  app-junction-card {
+    top: auto;
+    bottom: calc(var(--dock-h) + var(--space-sm) + var(--safe-b));
   }
 }

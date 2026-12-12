@@ -105,6 +105,24 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
   @Output() recapChange = new EventEmitter<RideOutcome>();
 
   @ViewChild('stage') private stageRef?: ElementRef<HTMLDivElement>;
+
+  /**
+   * The bottom dock's height as `--dock-h` on the host: on phones the dock takes a large,
+   * changing share of the screen, and the banners (toast, attack, junction) sit just above it.
+   */
+  @ViewChild('dock') private set dockRef(ref: ElementRef<HTMLElement> | undefined) {
+    this.dockObserver?.disconnect();
+    this.dockObserver = undefined;
+    if (!ref || typeof ResizeObserver === 'undefined') return;
+    const host = this.host.nativeElement;
+    this.dockObserver = new ResizeObserver(([entry]) => {
+      const height = Math.round(entry.target.getBoundingClientRect().height);
+      host.style.setProperty('--dock-h', `${height}px`);
+    });
+    this.dockObserver.observe(ref.nativeElement);
+  }
+  private dockObserver?: ResizeObserver;
+  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
   @HostBinding('class.hidden') get hidden(): boolean {
     return !this.active;
   }
@@ -173,6 +191,7 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
 
   ngOnDestroy(): void {
     this.destroyed = true;
+    this.dockObserver?.disconnect();
     this.stopRide();
     this.view.dispose();
     this.audio.dispose();
