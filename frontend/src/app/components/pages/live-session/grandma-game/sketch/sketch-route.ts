@@ -34,6 +34,23 @@ const SHIRTS = ['#d8452f', '#f2c230', '#3f7fbf', '#5c8f55', '#e9a3ad', '#f6f1e6'
 /** Regions spread their scenery over hundreds of metres: the drawing keeps it closer. */
 const SPREAD = 0.32;
 const FARTHEST_M = 60;
+/**
+ * Half the width of what some drawings set on the ground, metres at size 1: the roots of a
+ * kapok, a block of ice, the skirt of a fir. They stand at least that far from the road's
+ * edge, or they would sit on the road itself. A tree on a trunk needs none: its crown may
+ * well hang over the road.
+ */
+export const FOOT_M: Partial<Record<SpriteKind, number>> = {
+  kapok: 8.4,
+  cumulus: 4.8,
+  serac: 4.1,
+  pine: 3.5,
+  igloo: 2.1,
+  bush: 1.4,
+  rock: 0.9,
+};
+/** Clear ground between the road's edge and the foot of what stands by it, metres. */
+const FOOT_CLEAR_M = 0.9;
 /** Share of the scenery density kept: a drawing reads from far, a few are enough. */
 const DENSITY = 0.55;
 const FANS_OVER_M = 260;
@@ -315,10 +332,13 @@ function decorate(leg: Leg): Placed[] {
         const gap = 1000 / (rule.perKm * DENSITY);
         for (let d = rng.next() * gap; d < length; d += gap * (0.5 + rng.next())) {
           if (!belongs(region, d)) continue;
-          // Most stand near the road, a few far out.
-          const lateral = side * Math.min(FARTHEST_M, near + rng.next() * rng.next() * span);
+          // Most stand near the road, a few far out; none with its foot on the road.
+          const out = near + rng.next() * rng.next() * span;
           const lift = rule.lift ? rule.lift[0] + rng.next() * (rule.lift[1] - rule.lift[0]) : 0;
-          add({ d, kind: rule.kind, size: s0 + rng.next() * (s1 - s0), lateral, lift });
+          const size = s0 + rng.next() * (s1 - s0);
+          const clear = ROAD_HALF_M + FOOT_CLEAR_M + (FOOT_M[rule.kind] ?? 0) * size;
+          const lateral = side * Math.min(FARTHEST_M, Math.max(out, clear));
+          add({ d, kind: rule.kind, size, lateral, lift });
         }
       }
     }

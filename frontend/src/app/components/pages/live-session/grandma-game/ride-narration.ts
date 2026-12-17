@@ -53,7 +53,12 @@ export class RideNarration {
     if (boosting && !this.wasBoosting) this.audio.rocket();
     this.wasBoosting = boosting;
     this.narrator.cadence(t, cadence);
-    this.narrator.update(t, tick.race.mood, session.track.gradientAt(tick.race.riderDist));
+    this.narrator.update(
+      t,
+      tick.race.mood,
+      session.track.gradientAt(tick.race.riderDist),
+      tick.attack.phase !== 'idle',
+    );
   }
 
   /** Grandma's current line in the rider's language: translated once per line, not per frame. */

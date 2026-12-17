@@ -27,6 +27,8 @@ const ROW_GAP_M = 0.9;
 /** Rows closer than this many px across are painted as their blended colour instead. */
 const ROW_MIN_PX = 1.6;
 const HEDGE_GONE_M = 520;
+/** Width of a polder ditch, metres. */
+const DITCH_M = 1.1;
 const GLINT_EVERY_M = 5;
 const STROKE_EVERY_M = 3;
 const STROKES_GONE_M = 180;
@@ -278,16 +280,23 @@ function drawRows(
 }
 
 /** Where a road distance `d` inside the strip lands on screen. */
-function inStrip(far: Slice, near: Slice, d: number): { x: number; y: number; s: number } {
+function inStrip(
+  far: Slice,
+  near: Slice,
+  d: number,
+): { x: number; y: number; s: number; flat: number } {
   // Screen position is linear in 1 / z between the strip's ends.
   const zf = far.z;
   const zn = Math.max(0.5, near.z);
   const z = Math.max(0.5, far.z - (far.d - d));
-  const t = (1 / z - 1 / zf) / (1 / zn - 1 / zf || 1);
+  const span = 1 / zn - 1 / zf || 1;
+  const t = (1 / z - 1 / zf) / span;
   return {
     x: far.x + (near.x - far.x) * t,
     y: far.y + (near.y - far.y) * t,
     s: far.s + (near.s - far.s) * t,
+    // Screen px a metre of ground along the road takes here: what lies flat is this thin.
+    flat: Math.max(0, near.y - far.y) / span / (z * z),
   };
 }
 
@@ -311,16 +320,23 @@ function drawHedges(
       const first = Math.ceil((near.d + off) / FIELD_M) * FIELD_M - off;
       for (let d = first; d < far.d; d += FIELD_M) {
         const p = inStrip(far, near, d);
-        const from = bandIndex === 0 ? ROAD_HALF_M + VERGE_M + 0.6 : INNER_M;
-        const to = bandIndex === 0 ? INNER_M : 120;
+        let from = bandIndex === 0 ? ROAD_HALF_M + VERGE_M + 0.6 : INNER_M;
+        let to = bandIndex === 0 ? INNER_M : 120;
+        // A border stops at the canal's bank and starts again on the other one.
+        if (look.water?.side === side && look.water.to !== null) {
+          if (bandIndex === 0) to = Math.min(to, look.water.from - 0.4);
+          else from = Math.max(from, look.water.to + 0.4);
+          if (to <= from) continue;
+        }
         const thick = Math.max(1, 0.9 * p.s);
         const xa = p.x + side * from * p.s;
         const xb = p.x + side * to * p.s;
         const left = Math.min(xa, xb);
         const wide = Math.abs(xb - xa);
         if (look.ditches) {
-          // A ditch: a thread of water with a bright edge where it catches the sky.
-          const t = Math.max(0.7, 0.32 * p.s);
+          // A ditch: a thread of water with a bright edge where it catches the sky. It lies
+          // flat in the field: as thin as the ground makes it, not a wall of water.
+          const t = Math.max(0.7, Math.min(0.32 * p.s, DITCH_M * p.flat));
           out.rect(GroundLayer.Hedge, dark, alpha, left, p.y - t, wide, t);
           out.rect(
             GroundLayer.HedgeLight,

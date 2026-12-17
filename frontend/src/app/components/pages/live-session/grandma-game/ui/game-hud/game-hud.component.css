@@ -447,6 +447,11 @@ small {
   animation: drop-in 0.2s ease-out;
 }
 
+/* Her attack banner is up: the toast waits under it, not across it. */
+.attack ~ .toast {
+  top: 124px;
+}
+
 .toast-icon {
   flex: none;
   color: var(--accent-color);
@@ -479,7 +484,8 @@ small {
     min-width: 58px;
   }
 
-  .toast {
+  .toast,
+  .attack ~ .toast {
     top: var(--space-sm);
     max-width: 40%;
   }

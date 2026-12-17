@@ -38,7 +38,7 @@
         [attr.height]="geometry.height"
       />
     }
-    @for (j of geometry.junctions; track j) {
+    @for (j of geometry.junctions; track $index) {
       <line class="junction" [attr.x1]="j" [attr.x2]="j" y1="0" [attr.y2]="geometry.height" />
     }
     @for (c of geometry.climbs; track c.index) {

@@ -110,12 +110,24 @@ export const NO_EFFECTS: EventEffects = {
 const FIRST_EVENT_S = 20;
 const GAP_MIN_S = 30;
 const GAP_MAX_S = 65;
+/**
+ * The same event does not come back before this long, times 3 / its weight: four minutes
+ * for the cows, twelve for a puncture. A country with few events of its own is then a
+ * quieter road, where it used to be the same two mishaps taking turns every minute.
+ */
+const REPEAT_AFTER_S = 240;
+
+/** Seconds before `kind` may happen again. */
+export function repeatAfter(kind: EventKind): number {
+  return (REPEAT_AFTER_S * 3) / EVENT_DEFS[kind].weight;
+}
 
 export class EventDirector {
   private readonly rng: SeededRandom;
   private active: ActiveEvent[] = [];
   private nextAt: Record<Channel, number>;
-  private recent: EventKind[] = [];
+  /** When each kind last started. */
+  private readonly lastAt = new Map<EventKind, number>();
   private nextId = 1;
 
   constructor(
@@ -136,7 +148,7 @@ export class EventDirector {
     const started: ActiveEvent[] = [];
     for (const channel of ['main', 'weather'] as Channel[]) {
       if (now < this.nextAt[channel] || this.busy(channel)) continue;
-      const kind = this.pick(channel, ctx);
+      const kind = this.pick(channel, ctx, now);
       if (!kind) {
         // Nothing fits the road right now (e.g. no climb for spectators): retry shortly.
         this.nextAt[channel] = now + 5;
@@ -159,7 +171,7 @@ export class EventDirector {
       endsAt: now + EVENT_DEFS[kind].durationS,
     };
     this.active.push(event);
-    this.recent = [kind, ...this.recent].slice(0, 3);
+    this.lastAt.set(kind, now);
     return event;
   }
 
@@ -190,12 +202,12 @@ export class EventDirector {
     return this.active.some((e) => EVENT_DEFS[e.kind].channel === channel);
   }
 
-  private pick(channel: Channel, ctx: EventContext): EventKind | null {
+  private pick(channel: Channel, ctx: EventContext, now: number): EventKind | null {
     const candidates = this.pool.filter((kind) => {
       const def = EVENT_DEFS[kind];
-      return (
-        def.channel === channel && !this.recent.includes(kind) && (def.requires?.(ctx) ?? true)
-      );
+      const last = this.lastAt.get(kind);
+      const rested = last === undefined || now - last >= repeatAfter(kind);
+      return def.channel === channel && rested && (def.requires?.(ctx) ?? true);
     });
     if (candidates.length === 0) return null;
     const total = candidates.reduce((sum, k) => sum + EVENT_DEFS[k].weight, 0);

@@ -48,8 +48,10 @@ export class RiderStamps {
   private readonly shown = new Map<string, Slot>();
   private bakedThisFrame = 0;
   private light: Light | null = null;
-  /** The sheet's wipe count when `shown` was filled: a wipe takes those poses away. */
-  private shownWipes = 0;
+  /** The sheet's generation when `shown` was filled: a tidy-up or a wipe may take a pose away. */
+  private shownGeneration = 0;
+  /** Every pedal position at the player's size: asked for on each frame, so a tidy-up keeps them. */
+  private kept: string[] = [];
 
   constructor(
     private readonly atlas: Atlas,
@@ -70,18 +72,25 @@ export class RiderStamps {
   /** Call once per frame. */
   beginFrame(): void {
     this.bakedThisFrame = 0;
-    // After a wipe the poses last shown are gone from the sheet: never borrow them again.
-    if (this.shownWipes !== this.atlas.wipes) {
+    // The poses last shown may be gone from the sheet: never borrow them again.
+    if (this.shownGeneration !== this.atlas.generation) {
       this.shown.clear();
-      this.shownWipes = this.atlas.wipes;
+      this.shownGeneration = this.atlas.generation;
     }
+    // Coasting or stopped, the riders hold one pose for a long time: the others must not be
+    // let go meanwhile, or the legs would stutter when the pedals turn again.
+    for (const key of this.kept) this.atlas.get(key);
   }
 
   /** Bakes every pedal position of both riders at the player's size (while loading). */
   prewarm(outfits: number): void {
+    this.kept = [];
     for (const grandma of [false, true])
-      for (let phase = 0; phase < PHASES; phase++)
-        this.slot(grandma, 0, phase, 0, grandma ? outfits : 0, true);
+      for (let phase = 0; phase < PHASES; phase++) {
+        const worn = grandma ? outfits : 0;
+        this.slot(grandma, 0, phase, 0, worn, true);
+        this.kept.push(this.key(grandma, 0, phase, 0, worn));
+      }
   }
 
   /** A rider seen from behind, rear wheel on the ground at (x, y), `pxPerM` px per metre. */
@@ -95,11 +104,12 @@ export class RiderStamps {
     const variant = look.boil ?? 0;
     const outfits = look.grandma ? (look.outfits ?? 0) : 0;
     const who = look.grandma ? `g${outfits}` : 'r';
-    // Between baking frames a pedal position not drawn yet borrows the last one shown.
+    // A pedal position not on the sheet yet is asked for (it is there from the next frame)
+    // and borrows the last one shown meanwhile.
     const slot =
-      this.slot(look.grandma, level, phase, variant, outfits, false) ??
-      (this.atlas.open ? undefined : this.shown.get(who)) ??
-      this.slot(look.grandma, level, phase, variant, outfits, true);
+      this.slot(look.grandma, level, phase, variant, outfits, this.atlas.open) ??
+      this.shown.get(who) ??
+      null;
     if (slot) this.shown.set(who, slot);
     // The next pedal positions, and the smaller size when the rider is shrinking toward it.
     for (let i = 1; i <= AHEAD; i++)
@@ -116,7 +126,7 @@ export class RiderStamps {
     if (look.ghost) ctx.globalAlpha *= 0.38;
     const copy = (from: Slot) =>
       ctx.drawImage(
-        this.atlas.canvas,
+        from.sheet,
         from.x,
         from.y,
         from.w,
@@ -140,10 +150,19 @@ export class RiderStamps {
   }
 
   private mayBake(): boolean {
-    return this.atlas.open && this.bakedThisFrame < BAKES_PER_FRAME;
+    return this.atlas.eager || (this.atlas.open && this.bakedThisFrame < BAKES_PER_FRAME);
   }
 
-  /** The baked image for one pose and size; baked now when `bake` and missing. */
+  private key(grandma: boolean, level: number, phase: number, variant: number, outfits: number) {
+    const baked = this.anchor / Math.SQRT2 ** level;
+    const who = grandma ? `g${outfits}` : 'r';
+    return `r|${who}|${Math.round(baked * 10)}|${phase}|${variant}`;
+  }
+
+  /**
+   * The baked image for one pose and size. Missing, it is asked for when `bake`: on the
+   * sheet from the next frame (null until then), or at once while the sheet is `eager`.
+   */
   private slot(
     grandma: boolean,
     level: number,
@@ -152,12 +171,11 @@ export class RiderStamps {
     outfits: number,
     bake: boolean,
   ): Slot | null {
-    const baked = this.anchor / Math.SQRT2 ** level;
-    const who = grandma ? `g${outfits}` : 'r';
-    const key = `r|${who}|${Math.round(baked * 10)}|${phase}|${variant}`;
+    const key = this.key(grandma, level, phase, variant, outfits);
     const found = this.atlas.get(key);
-    if (found || !bake) return found ?? null;
+    if (found || !bake || this.atlas.awaits(key)) return found ?? null;
     this.bakedThisFrame++;
+    const baked = this.anchor / Math.SQRT2 ** level;
     return this.bake(key, grandma, baked, phase, variant, outfits);
   }
 

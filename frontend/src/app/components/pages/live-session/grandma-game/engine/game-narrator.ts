@@ -79,15 +79,17 @@ export class GameNarrator {
   /**
    * Call every frame with the current ride time, grandma's mood and the road gradient.
    * She says a line for 5 s, then keeps quiet for 15 s; a mood change gets an answer at once.
+   * While she is up the road after an attack (`chasing`), she taunts the rider instead of
+   * chatting as if they rode side by side.
    */
-  update(now: number, mood: GrandmaMood, gradient = 0): void {
+  update(now: number, mood: GrandmaMood, gradient = 0, chasing = false): void {
     if (this.toast && now >= this.toastUntil) this.toast = null;
     if (now < this.overrideUntil) return;
     if (this.quoteKey && now >= this.quoteUntil) this.quoteKey = '';
     const moodChanged = mood !== this.lastMood;
     if (!moodChanged && now < this.nextQuoteAt) return;
     this.lastMood = mood;
-    this.quoteKey = this.bag.draw(moodChanged ? MOOD_POOLS[mood] : this.nextPool(mood, gradient));
+    this.quoteKey = this.bag.draw(this.poolFor(mood, gradient, moodChanged, chasing));
     this.quoteUntil = now + QUOTE_SHOW_S;
     this.nextQuoteAt = this.quoteUntil + QUOTE_GAP_S;
   }
@@ -229,6 +231,17 @@ export class GameNarrator {
   ): void {
     this.toast = { id: this.nextToastId++, icon, titleKey, params, nameKey };
     this.toastUntil = now + TOAST_S;
+  }
+
+  private poolFor(
+    mood: GrandmaMood,
+    gradient: number,
+    moodChanged: boolean,
+    chasing: boolean,
+  ): QuotePool {
+    // Falling off the pace during a chase still gets her usual answer; holding it gets a taunt.
+    if (chasing && (!moodChanged || mood === 'together')) return 'ATTACK';
+    return moodChanged ? MOOD_POOLS[mood] : this.nextPool(mood, gradient);
   }
 
   /** Movie, comedy or other reference every few rotations; a roast when the rider lags; else the climb/descent, or her mood. */

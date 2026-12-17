@@ -78,7 +78,7 @@ import vines from './art/vines.svg';
 import windmill from './art/windmill.svg';
 import { Art, paintArt, parseArt } from './sketch-art';
 import { Atlas, Slot } from './sketch-atlas';
-import { Ctx, INK, Pen, Surface } from './sketch-ink';
+import { Ctx, INK, Pen } from './sketch-ink';
 import type { Light } from './sketch-looks';
 
 /** Every drawing of the sketch, by name: one SVG file each (see art/README.md). */
@@ -170,8 +170,25 @@ const STEP = Math.SQRT2;
  */
 const LEVELS = 13;
 const MIN_LEVELS = 7;
-/** Baking time allowed in one frame before stand-ins are used, ms. */
-const BAKE_BUDGET_MS = 3;
+/**
+ * The most of the sheet one drawing may take. A level's size is a height; a wide drawing (a
+ * summit, a tree with a broad crown) at the tallest level would take a sixth of the sheet on
+ * its own, and the level below it half as much again: such drawings stop a level or two
+ * earlier and are enlarged from there.
+ */
+const MAX_SHEET_SHARE = 0.06;
+/**
+ * The tallest level worth baking, as a share of the screen's height: a drawing taller than
+ * the screen is leaving the picture (the renderer fades it), and a sheet sized for a small
+ * screen has no room for drawings made for a large one.
+ */
+const TALLEST_OF_SCREEN = 0.75;
+/**
+ * Drawings asked for in one frame, as a share of the sheet's area, past which no more are
+ * taken: they are all inked when the next frame begins, and that frame must not be late. A
+ * large one always gets in (it is the first past the mark); small ones come by the dozen.
+ */
+const BAKE_BUDGET_SHARE = 0.012;
 /** Share of the way to the smaller level past which that level is laid over the drawing. */
 const BLEND_FROM = 0.55;
 /** A copy is on average this much smaller than its level: lines are baked that much bolder. */
@@ -200,33 +217,37 @@ export const POLE_ARM = {
 };
 
 export class SpriteCache {
-  private spentMs = 0;
   private levels = LEVELS;
+  /** The tallest level this screen needs (see `TALLEST_OF_SCREEN`). */
+  private ceiling = LEVELS - 1;
   private light: Light | null = null;
+  /** The tallest level each kind is baked at (see `MAX_SHEET_SHARE`). */
+  private readonly tops = new Map<SpriteKind, number>();
 
   constructor(
     private readonly atlas: Atlas,
     private readonly dpr: number,
   ) {}
 
-  get sheet(): Surface {
-    return this.atlas.canvas;
-  }
-
   /** The light drawings are baked in (the renderer wipes the sheet when it changes). */
   setLight(light: Light): void {
     this.light = light;
   }
 
-  /** Call once per frame: the baking allowance starts again. */
+  /** Call once per frame: the drawings asked for during the last one are inked. */
   beginFrame(): void {
     this.atlas.beginFrame();
-    this.spentMs = 0;
+  }
+
+  /** The height drawings are made for, CSS px. */
+  setScreen(height: number): void {
+    const level = Math.ceil(Math.log((height * TALLEST_OF_SCREEN) / BASE_PX) / Math.log(STEP));
+    this.ceiling = Math.min(LEVELS - 1, Math.max(MIN_LEVELS - 1, level));
   }
 
   /** Drop the tallest size level: near drawings are enlarged from the one below. */
   coarser(): void {
-    this.levels = Math.max(MIN_LEVELS, this.levels - 1);
+    this.levels = Math.max(MIN_LEVELS, Math.min(this.levels, this.ceiling + 1) - 1);
   }
 
   /**
@@ -236,29 +257,30 @@ export class SpriteCache {
    * baked for that level, so passing from one level to the next would change the drawing at
    * once: near the change the next level is laid over it, more and more, and the change
    * happens where the two look the same. The level a growing drawing needs next is baked
-   * ahead of time, so it is never missing when the drawing gets there.
+   * ahead of time, so it is never missing when the drawing gets there: a drawing asked for
+   * now is on the sheet from the next frame, and something already baked stands in for it.
    */
   get(kind: SpriteKind, px: number, variant: number, color = INK): Stamp | null {
     if (px < 4) return null;
     const exact = Math.log(px / BASE_PX) / Math.log(STEP);
-    const wanted = Math.min(this.levels - 1, Math.max(0, Math.ceil(exact)));
+    const top = Math.min(this.levels - 1, this.ceiling, this.topLevel(kind));
+    const wanted = Math.min(top, Math.max(0, Math.ceil(exact)));
     const key = (level: number) => `s|${kind}|${level}|${variant}|${color}`;
     let slot = this.atlas.get(key(wanted));
-    if (!slot && !this.canBake()) slot = this.standIn(kind, wanted, variant, color);
-    slot ??= this.bake(key(wanted), kind, wanted, variant, color) ?? undefined;
-    // The sheet is full until the next frame: whatever is already on it stands in.
+    if (!slot && this.canBake())
+      slot = this.bake(key(wanted), kind, wanted, variant, color) ?? undefined;
     slot ??= this.standIn(kind, wanted, variant, color);
     if (!slot) return null;
     // Growing past half way to the next level: bake it now, while there is time.
     const next = wanted + 1;
-    if (exact > wanted - 0.5 && next < this.levels && !this.atlas.get(key(next)) && this.canBake())
+    if (exact > wanted - 0.5 && next <= top && !this.atlas.get(key(next)) && this.canBake())
       this.bake(key(next), kind, next, variant, color);
     const [l, t, r, b] = ART[kind].box;
     const k = px / 100;
     const st: Stamp = { slot, x: l * k, y: t * k, w: (r - l) * k, h: (b - t) * k };
     // Close to the smaller level: lay it over, fully at the change.
     const toSmaller = wanted - exact;
-    if (wanted > 0 && wanted <= this.levels - 1 && toSmaller > BLEND_FROM) {
+    if (wanted > 0 && toSmaller > BLEND_FROM) {
       const under = this.atlas.get(key(wanted - 1));
       if (under && under !== slot) {
         st.over = under;
@@ -271,14 +293,28 @@ export class SpriteCache {
   /** Copies a stamp with its foot at (x, y). */
   stamp(ctx: Ctx, st: Stamp, x: number, y: number): void {
     const s = st.slot;
-    const sheet = this.atlas.canvas;
-    ctx.drawImage(sheet, s.x, s.y, s.w, s.h, x + st.x, y + st.y, st.w, st.h);
+    ctx.drawImage(s.sheet, s.x, s.y, s.w, s.h, x + st.x, y + st.y, st.w, st.h);
     if (!st.over || !st.overAlpha) return;
     const o = st.over;
     const alpha = ctx.globalAlpha;
     ctx.globalAlpha = alpha * st.overAlpha;
-    ctx.drawImage(sheet, o.x, o.y, o.w, o.h, x + st.x, y + st.y, st.w, st.h);
+    ctx.drawImage(o.sheet, o.x, o.y, o.w, o.h, x + st.x, y + st.y, st.w, st.h);
     ctx.globalAlpha = alpha;
+  }
+
+  /** The tallest level `kind` is baked at: the last one that leaves the sheet to the others. */
+  private topLevel(kind: SpriteKind): number {
+    let top = this.tops.get(kind);
+    if (top === undefined) {
+      const [l, t, r, b] = ART[kind].box;
+      const room = this.atlas.side * this.atlas.side * MAX_SHEET_SHARE;
+      const fits = this.atlas.largest / Math.max(r - l, b - t);
+      const px = (100 / this.dpr) * Math.min(fits, Math.sqrt(room / ((r - l) * (b - t))));
+      top = Math.floor(Math.log(px / BASE_PX) / Math.log(STEP));
+      top = Math.min(LEVELS - 1, Math.max(MIN_LEVELS - 1, top));
+      this.tops.set(kind, top);
+    }
+    return top;
   }
 
   /**
@@ -302,18 +338,19 @@ export class SpriteCache {
   }
 
   private canBake(): boolean {
-    return this.atlas.open && this.spentMs <= BAKE_BUDGET_MS;
+    const budget = this.atlas.side * this.atlas.side * BAKE_BUDGET_SHARE;
+    return this.atlas.eager || (this.atlas.open && this.atlas.waitingArea <= budget);
   }
 
+  /** Asks the sheet for a drawing: there from the next frame (at once while warming up). */
   private bake(key: string, kind: SpriteKind, level: number, variant: number, color: string) {
-    const started = performance.now();
     const px = BASE_PX * STEP ** level;
     const art = ART[kind];
     const [l, t, r, b] = art.box;
     const k = (px / 100) * this.dpr;
     const w = Math.max(1, Math.ceil((r - l) * k));
     const h = Math.max(1, Math.ceil((b - t) * k));
-    const slot = this.atlas.add(key, w, h, (ctx) => {
+    return this.atlas.add(key, w, h, (ctx) => {
       ctx.transform(k, 0, 0, k, -l * k, -t * k);
       // Ink width in px at this size, expressed in units: near drawings get bolder lines.
       const lwPx = Math.min(3, Math.max(0.8, px / MEAN_SHRINK / 42)) * MEAN_SHRINK;
@@ -323,8 +360,6 @@ export class SpriteCache {
       ctx.restore();
       tintBaked(ctx, this.light, kind, [l, t, r - l, b - t]);
     });
-    this.spentMs += performance.now() - started;
-    return slot;
   }
 }
 

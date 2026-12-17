@@ -28,6 +28,21 @@ describe('GameNarrator', () => {
     expect(quoteKeys('BOOSTING')).toContain(n.quoteKey);
   });
 
+  it('taunts the rider while she is up the road after an attack', () => {
+    const n = new GameNarrator();
+    n.update(0, 'together');
+    n.attackStarted(30);
+    expect(quoteKeys('ATTACK')).toContain(n.quoteKey);
+    for (let t = 37; t < 100; t += 0.5) {
+      n.update(t, 'together', 0, true);
+      if (n.quoteKey) expect(quoteKeys('ATTACK')).toContain(n.quoteKey);
+    }
+    n.update(100, 'encouraging', 0, true);
+    expect(quoteKeys('ENCOURAGING')).toContain(n.quoteKey);
+    n.update(101, 'together', 0, true);
+    expect(quoteKeys('ATTACK')).toContain(n.quoteKey);
+  });
+
   it('keeps quiet for 15 s after an event line', () => {
     const n = new GameNarrator();
     n.update(0, 'together');

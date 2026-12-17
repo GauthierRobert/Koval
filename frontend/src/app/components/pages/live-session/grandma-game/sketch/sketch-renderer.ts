@@ -32,6 +32,7 @@ import {
   drawSpeedStreaks,
 } from './sketch-figures';
 import {
+  DASH_PAINT,
   FENCE_GONE_M,
   GRASS_GONE_M,
   RoadPoint,
@@ -78,10 +79,16 @@ const GHOST_LATERAL_M = 1.9;
 const GHOST_SHOWN_M = 160;
 /** Nearer than this a drawing is right against the lens: it has left the picture. */
 const NEAREST_DOODLE_M = 1.5;
+/**
+ * A drawing dissolves as it comes up to the lens, over these metres, and as it grows past
+ * the screen's height (from `TOO_TALL` screens tall, gone at `FAR_TOO_TALL`). Without it a
+ * tree by the road ends as a soft smear, many times its baked size, swept across the riders.
+ */
+const LENS_FADE_M = [2.5, 9] as const;
+const TOO_TALL = 1.5;
+const FAR_TOO_TALL = 2.6;
 /** Without extras, only what stands this close to the road is drawn. */
 const LITE_LATERAL_M = 22;
-/** Two wipes of a full sprite sheet closer than this: bake the near scenery coarser. */
-const WIPE_TOO_SOON_MS = 5000;
 const PANORAMA_H = 0.2;
 /** The sky is baked for the lowest horizon any camera has. */
 const SKY_H = 0.5;
@@ -117,9 +124,11 @@ export class SketchRenderer {
   private atlas = new Atlas(1024);
   private sprites = new SpriteCache(this.atlas, 1);
   private riders = new RiderStamps(this.atlas, 1);
-  private wipes = 0;
+  /** The sheet's tidy-ups seen so far (see `watchSheet`). */
+  private tidies = 0;
   private warmed = '';
-  private lastWipeAt = 0;
+  /** The road paint in the current light. */
+  private dashPaint?: string;
   /** The farther pole already drawn, to string the wires to the next one. */
   private lastPole: { d: number; arms: number[] } | null = null;
   /** The ground's fills, collected strip by strip and painted together. */
@@ -138,8 +147,9 @@ export class SketchRenderer {
       this.atlas = new Atlas(side);
       this.sprites = new SpriteCache(this.atlas, dpr);
       this.riders = new RiderStamps(this.atlas, dpr);
-      this.wipes = 0;
+      this.tidies = 0;
     }
+    this.sprites.setScreen(height);
     this.width = width;
     this.height = height;
     this.dpr = dpr;
@@ -161,10 +171,10 @@ export class SketchRenderer {
     this.panoramaFor = null;
     this.panorama = this.oldPanorama = undefined;
     this.hazeBand = null;
+    this.dashPaint = undefined;
     this.lits.clear();
     // Every drawing is baked in the light: bake them again in the new one.
     this.atlas.wipe();
-    this.wipes = this.atlas.wipes;
   }
 
   setDetail(detail: Detail): void {
@@ -174,12 +184,35 @@ export class SketchRenderer {
   /** Bake every drawing again (the lettering font has just arrived). */
   rebake(): void {
     this.atlas.wipe();
-    this.wipes = this.atlas.wipes;
   }
 
+  /**
+   * Draws a frame. On a sheet that holds nothing for this picture yet (a new road, another
+   * light or size, the lettering font just arrived) the frame is drawn again until every
+   * drawing it needs is inked at its own size: the ride opens on a finished picture (behind
+   * the loading screen for the first one), where it used to show a second or two of soft
+   * stand-ins and slow frames while the drawings came a few at a time.
+   */
   draw(f: SketchFrame): void {
+    if (!this.width || !this.height || !f.course.length) return;
+    const key = `${f.course.id}|${this.atlas.wipes}|${f.outfits}|${this.width}`;
+    if (this.warmed === key) return this.paint(f, false);
+    this.warmed = key;
+    this.atlas.eager = true;
+    try {
+      for (let pass = 0; pass < 3; pass++) {
+        const before = this.atlas.size;
+        this.paint(f, pass === 0);
+        if (this.atlas.size === before) break;
+      }
+    } finally {
+      this.atlas.eager = false;
+    }
+  }
+
+  /** `cold`: the sheet is being filled for this picture (see `draw`). */
+  private paint(f: SketchFrame, cold: boolean): void {
     const { ctx, width: W, height: H, dpr } = this;
-    if (!W || !H || !f.course.length) return;
     // The country under the wheels sets the sky, the hills and the air.
     const here = lookAt(f.course, f.riderD);
     const look = this.lit(here);
@@ -197,12 +230,7 @@ export class SketchRenderer {
     this.sprites.beginFrame();
     this.riders.beginFrame();
     // Every pedal position ready before the first frame (and after the sheet was wiped).
-    const warmKey = () => `${f.course.id}|${this.atlas.wipes}|${f.outfits}|${this.width}`;
-    if (this.warmed !== warmKey()) {
-      this.riders.prewarm(f.outfits);
-      // Read after: a sheet too small for all of them is not wiped again on every frame.
-      this.warmed = warmKey();
-    }
+    if (cold) this.riders.prewarm(f.outfits);
     const cam = this.camera(f);
     const slices = projectRoad(cam);
     const horizon = H * f.pose.horizon;
@@ -297,13 +325,11 @@ export class SketchRenderer {
     ctx.fillRect(0, horizon - 2, W, depth + 2);
   }
 
-  /** A sheet that fills up again right after a wipe is too small for this much detail. */
+  /** A sheet still mostly in use once tidied is too small for this much detail. */
   private watchSheet(): void {
-    if (this.atlas.wipes === this.wipes) return;
-    this.wipes = this.atlas.wipes;
-    const now = performance.now();
-    if (now - this.lastWipeAt < WIPE_TOO_SOON_MS) this.sprites.coarser();
-    this.lastWipeAt = now;
+    if (this.atlas.tidies === this.tidies) return;
+    this.tidies = this.atlas.tidies;
+    if (this.atlas.crowded) this.sprites.coarser();
   }
 
   private camera(f: SketchFrame): Camera {
@@ -415,7 +441,8 @@ export class SketchRenderer {
     if (detail.extras && look.furrows && !look.rows) drawFurrows(ctx, runs, look);
     drawCobbles(ctx, cam, slices);
     drawEdges(ctx, runs, f.worldBoil);
-    drawCentreLine(ctx, cam, slices, f.worldBoil);
+    this.dashPaint ??= lit(DASH_PAINT, this.light);
+    drawCentreLine(ctx, cam, slices, f.worldBoil, this.dashPaint);
     this.drawBranches(f, cam, slices);
     // 3. What stands on the ground, far to near, each where it really is on the road.
     const items = f.course.scenery;
@@ -449,6 +476,13 @@ export class SketchRenderer {
   private hazeAt(z: number): number {
     const drawM = this.detail.drawM;
     return Math.max(0.35, 1 - z / drawM) * fadeOut(z, drawM * 0.85, drawM);
+  }
+
+  /** How much is left of a drawing `z` metres from the lens and `px` tall (see `LENS_FADE_M`). */
+  private lensFade(z: number, px: number): number {
+    const near = 1 - fadeOut(z, LENS_FADE_M[0], LENS_FADE_M[1]);
+    const tall = fadeOut(px / this.height, TOO_TALL, FAR_TOO_TALL);
+    return Math.min(near, tall);
   }
 
   /**
@@ -505,8 +539,8 @@ export class SketchRenderer {
     const x = sl.x + p.lateral * sl.s;
     const px = sl.s * spriteHeightM(p.kind) * p.size;
     if (x + px < -50 || x - px > this.width + 50 || foot.y - px >= clip) return;
-    // Fades in as it grows out of a speck; near, it passes out of the picture whole.
-    const alpha = haze * Math.min(1, Math.max(0, (px - 4) / 8));
+    // Fades in as it grows out of a speck, and out as it passes the lens.
+    const alpha = haze * Math.min(1, Math.max(0, (px - 4) / 8)) * this.lensFade(sl.z, px);
     if (alpha <= 0.01) return;
     const st = this.sprites.get(p.kind, px, f.worldBoil, p.color);
     if (!st) return;
@@ -589,7 +623,10 @@ export class SketchRenderer {
     const prev = this.lastPole;
     this.lastPole = { d: p.d, arms };
     if (sl.y - px >= clip) return;
-    const alpha = haze * Math.min(1, Math.max(0, (px - 4) / 8));
+    // The pole and the wires strung to it dissolve together as it reaches the lens: wires
+    // cut off the moment their pole left the picture blinked across half the sky.
+    const alpha = haze * Math.min(1, Math.max(0, (px - 4) / 8)) * this.lensFade(sl.z, px);
+    if (alpha <= 0) return;
     ctx.globalAlpha = alpha;
     this.behindCrest(sl.y, clip, () => {
       if (prev && prev.d - p.d < POLE_EVERY_M * 1.5) {

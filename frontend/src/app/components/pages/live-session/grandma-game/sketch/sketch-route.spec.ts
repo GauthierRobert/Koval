@@ -4,9 +4,16 @@ import { REGIONS } from '../maps/world/world-regions';
 import { RegionId } from '../maps/world/world-types';
 import { REGION_STARTS } from '../maps/world/world-starts';
 import { WORLD_INDEX } from '../maps/world/world-map';
-import { curvatureAt, elevationAt, headingAt, lateralAt, lookAt } from './sketch-course';
+import {
+  ROAD_HALF_M,
+  curvatureAt,
+  elevationAt,
+  headingAt,
+  lateralAt,
+  lookAt,
+} from './sketch-course';
 import { LOOKS } from './sketch-looks';
-import { buildCourse } from './sketch-route';
+import { FOOT_M, buildCourse } from './sketch-route';
 import { ART_FILES } from './sketch-sprites';
 
 function courseOf(region: RegionId, seed = 1) {
@@ -42,6 +49,22 @@ describe('buildCourse', () => {
         if (!through.has(p.kind))
           expect(Math.abs(p.lateral), `${id} ${p.kind}`).toBeGreaterThan(2.6);
     }
+  });
+
+  it('keeps the foot of wide drawings (kapok roots, ice blocks, firs) off the road', () => {
+    let wide = 0;
+    for (const id of ['jungle', 'glacier', 'alpine', 'clouds'] as RegionId[]) {
+      const { course } = courseOf(id);
+      for (const p of course.scenery) {
+        const foot = FOOT_M[p.kind as keyof typeof FOOT_M];
+        // Only what the regions scatter: landmarks and events are placed by hand.
+        if (!foot || Math.abs(p.lateral) > 59) continue;
+        wide++;
+        const edge = Math.abs(p.lateral) - foot * p.size;
+        expect(edge, `${id} ${p.kind}`).toBeGreaterThanOrEqual(ROAD_HALF_M + 0.85);
+      }
+    }
+    expect(wide).toBeGreaterThan(20);
   });
 
   it('has a continuous road: no kink in position or direction between samples', () => {

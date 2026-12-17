@@ -17,7 +17,12 @@ function region(r: Omit<Region, 'nameKey' | 'descriptionKey' | 'look'>): Region 
   };
 }
 
-const PEAKS = { kind: 'peak', everyKm: 2.4, lateral: [300, 360], scale: 1.8 } as const;
+/**
+ * A summit off to one side, far enough to slide out of the picture while it is still a
+ * mountain in the distance: nearer, or taller, it would grow over the road and the sky as
+ * the riders pass it (its foot is 1.7 times as wide as it is tall).
+ */
+const PEAKS = { kind: 'peak', everyKm: 2.4, lateral: [560, 720], scale: 0.9 } as const;
 
 export const REGIONS: Record<RegionId, Region> = {
   polder: region({
@@ -80,7 +85,7 @@ export const REGIONS: Record<RegionId, Region> = {
       { kind: 'boat', everyKm: 2, lateral: [0, 0] },
       { kind: 'church', everyKm: 6, lateral: [16, 18] },
       { kind: 'bakery', everyKm: 9, lateral: [12, 13] },
-      { kind: 'peak', everyKm: 3, lateral: [300, 360], scale: 1.8 },
+      { ...PEAKS, everyKm: 3 },
     ],
     eggs: [
       { kind: 'iceberg', lateral: 0, where: 'sea' },
@@ -299,7 +304,7 @@ export const REGIONS: Record<RegionId, Region> = {
     snowLine: Infinity,
     road: { bends: 120, wavelength: 320, relief: 14, reliefWavelength: 650, maxGrade: 0.1 },
     scenery: [
-      { kind: 'kapok', perKm: 10, lateral: [14, 70], scale: [0.8, 1.3] },
+      { kind: 'kapok', perKm: 8, lateral: [24, 90], scale: [0.8, 1.3] },
       { kind: 'palm', perKm: 8, lateral: [8, 40], scale: [0.9, 1.4] },
       { kind: 'fern', perKm: 28, lateral: [4.5, 30], scale: [0.8, 1.6] },
       { kind: 'banana', perKm: 12, lateral: [6, 35], scale: [0.8, 1.3] },
@@ -331,7 +336,7 @@ export const REGIONS: Record<RegionId, Region> = {
     ],
     landmarks: [
       { kind: 'icearch', everyKm: 1.6, lateral: [0, 0] },
-      { kind: 'peak', everyKm: 2.5, lateral: [300, 360], scale: 2 },
+      { ...PEAKS, everyKm: 2.5, scale: 1 },
     ],
     eggs: [
       { kind: 'monolith', lateral: 12 },
