@@ -7,6 +7,9 @@
     {{ altitude | number: '1.0-0' }} m</span
   >
   @if (climb) {
+    @if (climb.name) {
+      <span class="climb-name">{{ climb.name }}</span>
+    }
     <span class="climb-timer" [class.behind]="climbBest && !climbAhead" role="timer">
       <svg appIcon="timer" width="12" height="12" aria-hidden="true"></svg>
       <b>{{ climbTime }}</b>

@@ -2,6 +2,7 @@
  * The climbs of a route, found from its elevation, and the stopwatch that times you up each
  * of them against your best. Pure logic: no rendering, no storage.
  */
+import type { MonumentClimbId } from '../maps/world/monument-climbs';
 
 export interface ClimbTrack {
   readonly length: number;
@@ -16,6 +17,10 @@ export interface Climb {
   gain: number;
   /** Average gradient, as a fraction. */
   gradient: number;
+  /** A famous climb: its name, what its best time is kept under, its steepest gradient. */
+  name?: string;
+  id?: MonumentClimbId;
+  steepest?: number;
 }
 
 const STEP_M = 25;
@@ -72,6 +77,8 @@ export interface ClimbStatus {
   /** Metres to the top. */
   toTop: number;
   gain: number;
+  /** The climb's name, if it is a famous one. */
+  name?: string;
 }
 
 /** The timer starts when the foot of a climb is crossed within this distance. */
@@ -135,6 +142,7 @@ export class ClimbTimer {
       best: this.best[this.current],
       toTop: Math.max(0, climb.end - lapDistance),
       gain: climb.gain,
+      name: climb.name,
     };
   }
 }

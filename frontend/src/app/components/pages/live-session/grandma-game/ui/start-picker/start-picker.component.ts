@@ -4,10 +4,12 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { IconComponent } from '../../../../../shared/icon/icon.component';
 import { RouteCareer, visited } from '../../engine/career';
 import { designOf } from '../../maps/world/road-design';
-import { WORLD_INDEX } from '../../maps/world/world-map';
+import { monumentClimb, MonumentClimbId } from '../../maps/world/monument-climbs';
+import { WORLD, WORLD_INDEX } from '../../maps/world/world-map';
 import { REGIONS, REGION_IDS } from '../../maps/world/world-regions';
 import { REGION_STARTS, RouteStart } from '../../maps/world/world-starts';
 import { Region, RegionId } from '../../maps/world/world-types';
+import { ClimbFiguresComponent } from '../climb-figures/climb-figures.component';
 import { WorldGeometry, worldGeometry } from '../map-geometry';
 
 export interface RegionCard {
@@ -20,7 +22,32 @@ export interface FirstRoad {
   to: string;
   regionKey: string | null;
   km: number;
+  /** The famous climb the road ends with, ridden from here. */
+  climb?: MonumentClimbId;
 }
+
+/** A climb of the Monuments and the start that leads to its foot. */
+export interface FamousClimb {
+  id: MonumentClimbId;
+  name: string;
+  race: string;
+  start: RouteStart;
+}
+
+let pickers = 0;
+
+const FAMOUS_CLIMBS: FamousClimb[] = WORLD.roads.flatMap((road) => {
+  if (!road.climb) return [];
+  const climb = monumentClimb(road.climb);
+  return [
+    {
+      id: road.climb,
+      name: climb.name,
+      race: climb.race,
+      start: { node: road.from, road: road.id },
+    },
+  ];
+});
 
 /**
  * Where the ride starts in the world: a region (its painted card), or any place on the map,
@@ -30,7 +57,7 @@ export interface FirstRoad {
 @Component({
   selector: 'app-start-picker',
   standalone: true,
-  imports: [DecimalPipe, TranslatePipe, IconComponent],
+  imports: [DecimalPipe, TranslatePipe, IconComponent, ClimbFiguresComponent],
   templateUrl: './start-picker.component.html',
   styleUrl: './start-picker.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -38,9 +65,13 @@ export interface FirstRoad {
 export class StartPickerComponent {
   /** What the rider has done in each region (none: nothing is marked). */
   @Input() ridden: Record<string, RouteCareer> = {};
+  /** The famous climbs already ridden to the top. */
+  @Input() summits: readonly string[] = [];
   @Output() startChange = new EventEmitter<RouteStart>();
 
   readonly difficultyDots = [1, 2, 3];
+  readonly famous = FAMOUS_CLIMBS;
+  readonly famousId = `famous-climbs-${++pickers}`;
   readonly world: WorldGeometry = worldGeometry();
   readonly cards: RegionCard[] = REGION_IDS.map((id) => {
     const region = REGIONS[id];
@@ -70,6 +101,7 @@ export class StartPickerComponent {
         to: to.name,
         regionKey: to.region === node.region ? null : REGIONS[to.region].nameKey,
         km: designOf(road).length / 1000,
+        climb: road.from === node.id ? road.climb : undefined,
       };
     });
     this.leaving = new Set(this.roads.map((r) => r.id));
@@ -93,6 +125,11 @@ export class StartPickerComponent {
 
   pickRoad(road: string | null): void {
     this.emit({ node: this.selected.node, road });
+  }
+
+  /** Starts where the road to a famous climb leaves, on that road. */
+  pickClimb(climb: FamousClimb): void {
+    this.emit({ ...climb.start });
   }
 
   private emit(start: RouteStart): void {

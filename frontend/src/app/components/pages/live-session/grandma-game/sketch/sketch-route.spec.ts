@@ -109,4 +109,22 @@ describe('buildCourse', () => {
       );
     }
   });
+
+  it('dresses a famous climb for race day: its name at the foot and over the top', () => {
+    const session = new GameSession({ node: 'A8', road: 'A8-A9' }, 75, undefined, 1);
+    const course = buildCourse('ride', session.track, 0, { start: '' });
+    const muur = session.climbs.find((c) => c.id === 'kapelmuur')!;
+    const near = (d: number, within: number) => (p: { d: number }) => Math.abs(p.d - d) < within;
+    const sign = course.scenery.find((p) => p.kind === 'sign' && near(muur.start, 5)(p));
+    expect(sign?.label).toBe('Muur van Geraardsbergen  ↗ 1.1 km · 8.6% · max 20%');
+    const banner = course.scenery.find((p) => p.kind === 'arch' && near(muur.end, 60)(p));
+    expect(banner?.label).toBe('Muur van Geraardsbergen');
+    // The chapel stands at the top, and the crowd lines the last 600 m.
+    expect(course.scenery.some((p) => p.kind === 'church' && near(muur.end, 20)(p))).toBe(true);
+    const fans = course.scenery.filter((p) => p.kind === 'fan' && p.d > muur.start);
+    expect(fans.length).toBeGreaterThan(30);
+    expect(Math.min(...fans.map((p) => p.d))).toBeLessThan(muur.end - 450);
+    // A famous climb has its banner, not the flag of an ordinary one.
+    expect(course.scenery.some((p) => p.kind === 'flag' && near(muur.end, 30)(p))).toBe(false);
+  });
 });

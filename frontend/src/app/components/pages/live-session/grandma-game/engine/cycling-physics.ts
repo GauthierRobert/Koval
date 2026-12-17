@@ -38,7 +38,13 @@ const DRIVETRAIN_EFFICIENCY = 0.97;
 const ROTATIONAL_MASS = 1.2;
 export const MAX_SPEED_MS = 25;
 /** Power below this (very slow speeds) is applied as if v were this, avoiding P/v → ∞. */
-const MIN_EFFECTIVE_SPEED = 1.5;
+const MIN_EFFECTIVE_SPEED = 0.5;
+/**
+ * Whoever keeps pushing on the pedals keeps moving: on a wall too steep for their legs they
+ * go up at a walk, as riders do on the Koppenberg, rather than stall on the slope.
+ */
+export const WALKING_SPEED_MS = 1;
+const PUSHING_W = 25;
 
 export function resistiveForce(speedMs: number, body: RiderBody, road: RoadConditions): number {
   const theta = Math.atan(road.gradient);
@@ -62,7 +68,8 @@ export function stepSpeed(
     (Math.max(0, powerW) * DRIVETRAIN_EFFICIENCY) / Math.max(speedMs, MIN_EFFECTIVE_SPEED);
   const accel =
     (propulsive - resistiveForce(speedMs, body, road)) / (body.massKg + ROTATIONAL_MASS);
-  return Math.min(MAX_SPEED_MS, Math.max(0, speedMs + accel * dt));
+  const floor = powerW >= PUSHING_W ? WALKING_SPEED_MS : 0;
+  return Math.min(MAX_SPEED_MS, Math.max(floor, speedMs + accel * dt));
 }
 
 /** Steady-state speed for a constant power (bisection on the power balance). */
@@ -76,5 +83,5 @@ export function steadySpeed(powerW: number, body: RiderBody, road: RoadCondition
     if (net(mid) > 0) lo = mid;
     else hi = mid;
   }
-  return (lo + hi) / 2;
+  return Math.max(powerW >= PUSHING_W ? WALKING_SPEED_MS : 0, (lo + hi) / 2);
 }

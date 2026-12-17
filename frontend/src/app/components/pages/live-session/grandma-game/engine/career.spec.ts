@@ -9,6 +9,7 @@ import {
   sanitizeCareer,
 } from './career';
 import { challengeOf, CHALLENGES, dayKey, liveWeekStreak, weekIndex } from './daily-challenge';
+import { MONUMENT_CLIMB_IDS } from '../maps/world/monument-climbs';
 import type { RideRecap } from './game-session';
 
 const ROUTES = ['polder', 'alpine'];
@@ -24,6 +25,7 @@ function recap(over: Partial<RideRecap> = {}): RideRecap {
     attacks: 0,
     bestStreak: 0,
     climbRecords: 0,
+    summits: [],
     ghostLead: null,
     laps: 0,
     ghostBeaten: false,
@@ -118,13 +120,27 @@ describe('career', () => {
       cookies: 10,
       routes: { polder: { rides: 2, laps: -1, km: 12 }, bad: null },
       ambiances: ['day', 'day', 4],
+      summits: ['paterberg', 'paterberg', 'everest', 7],
       badges: { firstRide: 99, unknown: 1, sweetTooth: 5 },
     });
     expect(career.rides).toBe(3);
     expect(career.km).toBe(0);
     expect(career.routes).toEqual({ polder: { rides: 2, laps: 0, km: 12 } });
     expect(career.ambiances).toEqual(['day']);
+    expect(career.summits).toEqual(['paterberg']);
     expect(career.badges).toEqual({ firstRide: 99 });
+  });
+
+  it('collects the famous climbs ridden to the top, over the rides', () => {
+    const career = emptyCareer();
+    const first = new CareerTracker(career, 'day', ROUTES);
+    expect(first.update(recap({ summits: ['paterberg'] }))).toEqual(['firstSummit']);
+    expect(first.update(recap({ summits: ['paterberg', 'koppenberg'] }))).toEqual([]);
+    const second = new CareerTracker(career, 'day', ROUTES);
+    const rest = MONUMENT_CLIMB_IDS.filter((id) => id !== 'paterberg');
+    expect(second.update(recap({ summits: rest.slice(0, -1) }))).toEqual([]);
+    expect(second.update(recap({ summits: rest }))).toEqual(['monuments']);
+    expect(career.summits).toHaveLength(MONUMENT_CLIMB_IDS.length);
   });
 
   it('gives every badge a progress between 0 and 1', () => {

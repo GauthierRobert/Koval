@@ -358,6 +358,95 @@
   font-weight: 700;
 }
 
+/* The climbs of the Monuments: a tap starts the ride on the road to the foot of one. */
+.famous {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.famous .label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.famous-hint {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.famous-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.famous-chip {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  flex: 1 1 190px;
+  column-gap: var(--space-sm);
+  row-gap: 2px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px var(--space-sm);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--glass-border);
+  background: var(--overlay-10);
+  color: var(--text-color);
+  font-size: var(--text-xs);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.famous-chip:hover {
+  background: var(--overlay-20);
+}
+
+.famous-chip:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.famous-chip.on {
+  border-color: var(--accent-color);
+  background: color-mix(in srgb, var(--accent-color) 18%, transparent);
+}
+
+.famous-chip b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.famous-chip .topped {
+  margin-right: 2px;
+  color: var(--success-color);
+  vertical-align: -1px;
+}
+
+.famous-chip .figures {
+  color: var(--accent-color);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.famous-chip small {
+  grid-column: 1 / -1;
+  color: var(--text-muted);
+}
+
 .route-description {
   font-size: var(--text-xs);
   color: var(--text-muted);

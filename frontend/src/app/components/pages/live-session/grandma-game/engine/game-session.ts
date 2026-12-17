@@ -3,6 +3,7 @@ import { AttackDirector } from './grandma-attack';
 import { initialRaceState, leadOf, powerZone, RaceState, stepRace } from './grandma-race';
 import { ActiveEvent, EventDirector, EventKind } from './race-events';
 import { REGIONS } from '../maps/world/world-regions';
+import type { MonumentClimbId } from '../maps/world/monument-climbs';
 import type { RegionId } from '../maps/world/world-types';
 import { Climb, ClimbResult, ClimbTimer } from './climb-segments';
 import { beatsGhost, GhostCurve, ghostDistanceAt, GhostDuel, GhostRecorder } from './ghost-ride';
@@ -65,6 +66,7 @@ export class GameSession {
   private attacks = 0;
   private attacksCaught = 0;
   private climbRecords = 0;
+  private readonly summits: MonumentClimbId[] = [];
   private readonly summit: SummitFinder;
   /** Kilometres per region, the region under the wheels, and the distance counted so far. */
   private readonly regionKm: Partial<Record<RegionId, number>> = {};
@@ -186,7 +188,8 @@ export class GameSession {
   /** A road just became part of the ride: its climbs are timed too. */
   private addClimbs(leg: Leg): void {
     leg.climbs.forEach((c, i) => {
-      const key = `${leg.road.id}${leg.reverse ? '<' : '>'}${i}`;
+      // A famous climb keeps its best time under its own name, whatever road leads to it.
+      const key = c.id ? `climb:${c.id}` : `${leg.road.id}${leg.reverse ? '<' : '>'}${i}`;
       const climb = { ...c, start: c.start + leg.start, end: c.end + leg.start };
       this.climbs.push(climb);
       this.climbKeys.push(key);
@@ -207,6 +210,7 @@ export class GameSession {
 
   private timeClimbs(): ClimbResult | 'started' | null {
     const result = this.climbTimer.update(this.state.rideSeconds, this.state.riderDist);
+    if (result && result !== 'started') this.reachSummit(this.climbs[result.index].id);
     if (result && result !== 'started' && result.record) {
       // The first time up only sets the reference: a record needs a time to beat.
       if (result.previousBest !== null) this.climbRecords++;
@@ -218,6 +222,10 @@ export class GameSession {
       this.saveRecords();
     }
     return result;
+  }
+
+  private reachSummit(id: MonumentClimbId | undefined): void {
+    if (id && !this.summits.includes(id)) this.summits.push(id);
   }
 
   private followGhost(): 'passed' | 'lost' | null {
@@ -264,6 +272,7 @@ export class GameSession {
       attacks: this.attacks,
       bestStreak: this.streak.best,
       climbRecords: this.climbRecords,
+      summits: [...this.summits],
       ghostLead: this.ghostLead,
       laps: 0,
       ghostBeaten: this.ghostBeaten,

@@ -12,6 +12,7 @@
 import { REGIONS } from '../maps/world/world-regions';
 import { RegionId, WorldNode, WorldRoad } from '../maps/world/world-types';
 import { WORLD_INDEX, WorldIndex } from '../maps/world/world-map';
+import { climbFigures, monumentClimb } from '../maps/world/monument-climbs';
 import { departureHeading, designOf, roadTrack } from '../maps/world/road-design';
 import { Climb, findClimbs } from './climb-segments';
 import { emptySample, TrackSample } from './route-track';
@@ -296,9 +297,38 @@ export class WorldRoute {
       ys,
       zs,
       cobbles,
-      climbs: findClimbs({ length, elevationAt }),
+      climbs: climbsOf(road, reverse, length, elevationAt),
     };
   }
+}
+
+/**
+ * The climbs of a road ridden one way: the ones its elevation shows and, up the road that
+ * ends with one, the famous climb itself, from its foot to the place at the top.
+ */
+function climbsOf(
+  road: WorldRoad,
+  reverse: boolean,
+  length: number,
+  elevationAt: (d: number) => number,
+): Climb[] {
+  const famous = designOf(road).climb;
+  if (!famous || reverse) return findClimbs({ length, elevationAt });
+  const climb = monumentClimb(famous.id);
+  const start = Math.round((famous.from * length) / STEP) * STEP;
+  const gain = elevationAt(length) - elevationAt(start);
+  return [
+    ...findClimbs({ length: start, elevationAt }),
+    {
+      start,
+      end: length,
+      gain,
+      gradient: gain / (length - start),
+      name: climb.name,
+      id: famous.id,
+      steepest: climbFigures(climb).steepest,
+    },
+  ];
 }
 
 function turnOf(angle: number): Turn {

@@ -11,6 +11,7 @@
  */
 import { Leg, Turn, WorldRoute } from '../engine/world-route';
 import { SeededRandom, seedFrom } from '../engine/seeded-random';
+import { climbText, MonumentClimb, monumentClimb } from '../maps/world/monument-climbs';
 import { departureHeading } from '../maps/world/road-design';
 import { WORLD_INDEX } from '../maps/world/world-map';
 import { REGIONS } from '../maps/world/world-regions';
@@ -54,6 +55,10 @@ const FOOT_CLEAR_M = 0.9;
 /** Share of the scenery density kept: a drawing reads from far, a few are enough. */
 const DENSITY = 0.55;
 const FANS_OVER_M = 260;
+const FAMOUS_FANS_OVER_M = 600;
+/** The banner of a famous climb stands this far before the place at its top. */
+const SUMMIT_ARCH_M = 30;
+const FLAG_RED = '#d8452f';
 /** The start arch stands a little way down the road: the riders set off toward it. */
 const ARCH_AT_M = 32;
 /** The stretch starts this far behind the rider (the camera, grandma behind, a passed banner). */
@@ -264,6 +269,21 @@ function junction(before: Leg, leg: Leg, scenery: Placed[], branches: Branch[]):
   });
 }
 
+/** What the sign at the foot of a climb says: how long and how steep. */
+function climbSign(metres: number, gradient: number): string {
+  return `↗ ${roadLength(metres)} · ${Math.round(gradient * 100)}%`;
+}
+
+/** The sign of a famous climb: its name and its figures as the race gives them. */
+function famousSign(climb: MonumentClimb): string {
+  const t = climbText(climb);
+  return `${climb.name}  ↗ ${t.length} · ${t.gradient}% · max ${t.steepest}%`;
+}
+
+function roadLength(metres: number): string {
+  return metres < 1000 ? `${Math.round(metres / 10) * 10} m` : `${(metres / 1000).toFixed(1)} km`;
+}
+
 const decors = new Map<string, Placed[]>();
 const DECORS_KEPT = 16;
 
@@ -384,16 +404,29 @@ function decorate(leg: Leg): Placed[] {
     }
   }
   for (const climb of leg.climbs) {
-    const km = ((climb.end - climb.start) / 1000).toFixed(1);
-    const label = `↗ ${km} km · ${Math.round(climb.gradient * 100)}%`;
-    add({ d: climb.start, kind: 'sign', size: 1, lateral: ROAD_HALF_M + 0.8, label });
-    add({ d: climb.end - 3, kind: 'flag', size: 1, lateral: ROAD_HALF_M + 1.2, color: '#d8452f' });
-    // The crowd thickens toward the top.
-    for (let d = Math.max(climb.start, climb.end - FANS_OVER_M); d < climb.end - 6;) {
+    const famous = climb.id ? monumentClimb(climb.id) : null;
+    add({
+      d: climb.start,
+      kind: 'sign',
+      size: 1,
+      lateral: ROAD_HALF_M + 0.8,
+      label: famous ? famousSign(famous) : climbSign(climb.end - climb.start, climb.gradient),
+    });
+    if (famous) {
+      // Race day at the top: the banner with the climb's name, and what stands there.
+      add({ d: climb.end - SUMMIT_ARCH_M, kind: 'arch', size: 1, lateral: 0, label: famous.name });
+      if (famous.summit)
+        add({ d: climb.end - 8, kind: famous.summit, size: 1.15, lateral: -(ROAD_HALF_M + 13) });
+    } else {
+      add({ d: climb.end - 3, kind: 'flag', size: 1, lateral: ROAD_HALF_M + 1.2, color: FLAG_RED });
+    }
+    // The crowd thickens toward the top, and lines a famous climb from further down.
+    const over = famous ? Math.min(climb.end - climb.start, FAMOUS_FANS_OVER_M) : FANS_OVER_M;
+    for (let d = Math.max(climb.start, climb.end - over); d < climb.end - 6;) {
       const side = rng.next() < 0.5 ? -1 : 1;
       const lateral = side * (ROAD_HALF_M + 0.9 + rng.next() * 1.4);
       add({ d, kind: 'fan', size: 0.9 + rng.next() * 0.2, lateral, color: rng.pick(SHIRTS) });
-      d += 4 + rng.next() * 18 * ((climb.end - d) / FANS_OVER_M);
+      d += 4 + rng.next() * 18 * ((climb.end - d) / over);
     }
   }
   // Wild flowers by the road wherever they grow.

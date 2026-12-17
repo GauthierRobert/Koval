@@ -24,6 +24,7 @@ export function junctionView(session: GameSession): JunctionView | null {
       regionKey: REGIONS[o.to.region].nameKey,
       turn: o.turn,
       newRegion: o.to.region !== here,
+      climb: o.reverse ? undefined : o.road.climb,
     })),
     chosen: j.chosen,
     byUser: j.byUser,

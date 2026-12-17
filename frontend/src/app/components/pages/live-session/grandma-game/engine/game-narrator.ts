@@ -14,6 +14,14 @@ import { ActiveEvent, EventKind } from './race-events';
 
 /** Decides what grandma says and which toast is shown, from what happens on the ride. */
 
+/** What the toast at the foot of a famous climb says. */
+export interface FamousClimbToast {
+  name: string;
+  length: string;
+  gradient: string;
+  steepest: string;
+}
+
 export interface NarratorToast {
   id: number;
   icon: UiIconName;
@@ -146,8 +154,13 @@ export class GameNarrator {
     this.show(icon, titleKey, now);
   }
 
-  climbStarted(now: number, best: string | null): void {
-    if (best) this.show('mountain', 'GRANDMA_GAME.TOAST_CLIMB_START_BEST', now, { best });
+  /** `famous`: the name and figures of a climb of the Monuments, at its foot. */
+  climbStarted(now: number, best: string | null, famous?: FamousClimbToast): void {
+    if (famous) {
+      this.sayFrom('FAMOUS_CLIMB', now, 7);
+      const key = best ? 'TOAST_FAMOUS_CLIMB_BEST' : 'TOAST_FAMOUS_CLIMB';
+      this.show('mountain', 'GRANDMA_GAME.' + key, now, best ? { ...famous, best } : { ...famous });
+    } else if (best) this.show('mountain', 'GRANDMA_GAME.TOAST_CLIMB_START_BEST', now, { best });
     else this.show('mountain', 'GRANDMA_GAME.TOAST_CLIMB_START', now);
   }
 

@@ -14,14 +14,16 @@
   <path class="route-next" [attr.d]="geometry.next" />
   <!-- Names last, beside their dot where no road leaves it: the route never crosses them. -->
   @for (place of geometry.places; track place.name) {
-    <text
-      class="place-name"
-      [attr.x]="place.label.x"
-      [attr.y]="place.label.y"
-      [attr.text-anchor]="place.label.anchor"
-    >
-      {{ place.name }}
-    </text>
+    @if (place.label; as label) {
+      <text
+        class="place-name"
+        [attr.x]="label.x"
+        [attr.y]="label.y"
+        [attr.text-anchor]="label.anchor"
+      >
+        {{ place.name }}
+      </text>
+    }
   }
   @for (mark of geometry.landmarks; track $index) {
     <rect

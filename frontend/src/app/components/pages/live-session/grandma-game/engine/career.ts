@@ -1,5 +1,6 @@
 import type { UiIconName } from '../../../../shared/icon/ui-icon.shapes';
 import { challengeOf, ChallengeState, dayKey, weekIndex } from './daily-challenge';
+import { MONUMENT_CLIMB_IDS } from '../maps/world/monument-climbs';
 import type { RideRecap } from './game-session';
 
 /**
@@ -22,6 +23,8 @@ export type BadgeId =
   | 'summitQueen'
   | 'ghostBuster'
   | 'globetrotter'
+  | 'firstSummit'
+  | 'monuments'
   | 'allWeather'
   | 'inseparable'
   | 'longHaul';
@@ -56,6 +59,8 @@ export interface Career {
   routes: Record<string, RouteCareer>;
   /** Lights ridden under (day, dusk…). */
   ambiances: string[];
+  /** Famous climbs ridden to the top. */
+  summits: string[];
   /** Badge → when it was won (epoch ms). */
   badges: Partial<Record<BadgeId, number>>;
   /** Weeks in a row with a ride, up to `lastWeek` (see `liveWeekStreak`). */
@@ -98,6 +103,12 @@ export const BADGES: readonly Badge[] = [
     progress: (c, regions) =>
       towards(regions.filter((id) => visited(c.routes, id)).length, regions.length),
   },
+  { id: 'firstSummit', icon: 'mountain', progress: (c) => towards(c.summits.length, 1) },
+  {
+    id: 'monuments',
+    icon: 'trophy',
+    progress: (c) => towards(c.summits.length, MONUMENT_CLIMB_IDS.length),
+  },
   {
     id: 'allWeather',
     icon: 'cloud-sun',
@@ -121,6 +132,7 @@ export function emptyCareer(): Career {
     bestTogether: 0,
     routes: {},
     ambiances: [],
+    summits: [],
     badges: {},
     weekStreak: 0,
     lastWeek: 0,
@@ -198,6 +210,7 @@ export class CareerTracker {
     c.attacksCaught += delta((r) => r.attacksCaught);
     c.climbRecords += delta((r) => r.climbRecords);
     if (recap.ghostBeaten && !last?.ghostBeaten) c.ghostsBeaten++;
+    for (const id of recap.summits) if (!c.summits.includes(id)) c.summits.push(id);
     c.bestStreak = Math.max(c.bestStreak, recap.bestStreak);
     c.longestRide = Math.max(c.longestRide, recap.rideSeconds);
     if (recap.rideSeconds >= TOGETHER_MIN_S)
@@ -286,6 +299,8 @@ export function sanitizeCareer(raw: unknown): Career {
         career.routes[id] = { rides: count(r.rides), laps: count(r.laps), km: count(r.km) };
   if (Array.isArray(saved.ambiances))
     career.ambiances = [...new Set(saved.ambiances.filter((a) => typeof a === 'string'))];
+  if (Array.isArray(saved.summits))
+    career.summits = MONUMENT_CLIMB_IDS.filter((id) => saved.summits!.includes(id));
   if (saved.badges && typeof saved.badges === 'object')
     for (const badge of BADGES) {
       const at = count(saved.badges[badge.id]);

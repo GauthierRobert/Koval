@@ -33,7 +33,9 @@
       >
         <span class="arrow" aria-hidden="true">{{ arrows[option.turn] }}</span>
         <span class="name">{{ option.name }}</span>
-        @if (option.newRegion) {
+        @if (option.climb) {
+          <app-climb-figures class="region" [climb]="option.climb" />
+        } @else if (option.newRegion) {
           <span class="region">{{ option.regionKey | translate }}</span>
         }
         <kbd aria-hidden="true">{{ $index + 1 }}</kbd>

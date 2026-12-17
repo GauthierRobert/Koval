@@ -24,6 +24,27 @@ const CHASE: CameraPose = { back: 6.5, height: 2.3, horizon: 0.4 };
 /** The nearest the camera comes: riders are baked for that size. */
 export const NEAREST_BACK_M = CHASE.back;
 const POSE_SETTLE_S = 1.2;
+/**
+ * On a wall or down one, the camera keeps the riders in the picture: never less than this
+ * above the road under them (or they climb into the sky), never more (or they sink under
+ * the screen), and always clear of the ground it stands on.
+ */
+const MIN_OVER_RIDERS_M = 1.25;
+const MAX_OVER_RIDERS_M = 2.6;
+const MIN_OVER_GROUND_M = 0.6;
+
+/**
+ * The camera's height over the datum: `height` above the road where it stands, brought
+ * back toward the riders' road when the slope between the two would lose them.
+ * `groundY` and `ridersY` are drawn heights (relief included) under the camera and the riders.
+ */
+export function cameraHeight(groundY: number, ridersY: number, height: number): number {
+  const framed = Math.min(
+    Math.max(groundY + height, ridersY + MIN_OVER_RIDERS_M),
+    ridersY + MAX_OVER_RIDERS_M,
+  );
+  return Math.max(framed, groundY + MIN_OVER_GROUND_M);
+}
 /** The camera backs off for grandma up to this far behind the rider, metres. */
 const MAX_BEHIND_M = 9;
 
@@ -140,7 +161,11 @@ export class SketchWorld {
     const jumped = !(Math.abs(riderD - this.lastD) <= JUMP_M);
     this.lastD = riderD;
     this.settlePose(dt, jumped);
-    let roadY = elevationAt(course, riderD - this.pose.back) * RELIEF + this.pose.height;
+    let roadY = cameraHeight(
+      elevationAt(course, riderD - this.pose.back) * RELIEF,
+      elevationAt(course, riderD) * RELIEF,
+      this.pose.height,
+    );
     if (!state.paused) {
       this.time += dt;
       const rpm = state.cadence > 0 ? state.cadence : state.speed > 1 ? 85 : 0;

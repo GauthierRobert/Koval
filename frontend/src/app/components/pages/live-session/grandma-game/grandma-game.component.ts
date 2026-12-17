@@ -138,7 +138,9 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
 
   private session?: GameSession;
   private readonly records = localRecordStore();
-  private readonly narration = new RideNarration(this.narrator, this.audio);
+  private readonly narration = new RideNarration(this.narrator, this.audio, () =>
+    this.translate.getCurrentLang(),
+  );
   private readonly journal = new RideJournal(this.narration, (outcome, outfits) =>
     this.ngZone.run(() => {
       if (outfits) this.view.setOutfits(outfits);

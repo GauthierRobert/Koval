@@ -6,6 +6,7 @@ import type { Challenge } from './engine/daily-challenge';
 import type { GameNarrator } from './engine/game-narrator';
 import type { GameSession, SessionTick } from './engine/game-session';
 import { bannerAhead, RideStage } from './engine/workout-stage';
+import { climbText, monumentClimb } from './maps/world/monument-climbs';
 import { badgeKey } from './ride-progress';
 
 /**
@@ -16,9 +17,11 @@ export class RideNarration {
   private wasBoosting = false;
   private speech: { key: string; text: string } | null = null;
 
+  /** `lang`: the language the ride is shown in, for the numbers written in toasts. */
   constructor(
     private readonly narrator: GameNarrator,
     private readonly audio: GameAudio,
+    private readonly lang: () => string | null = () => null,
   ) {}
 
   react(tick: SessionTick, session: GameSession, cadence: number): void {
@@ -135,10 +138,21 @@ export class RideNarration {
     if (play.attackEscaped) this.narrator.attackEscaped(t);
   }
 
+  private get decimal(): (n: number) => string {
+    return decimalIn(this.lang() ?? 'en');
+  }
+
   private timeClimbs(tick: SessionTick, session: GameSession, t: number): void {
     if (tick.play.climbStarted) {
-      const best = session.snapshot().climb?.best ?? null;
-      this.narrator.climbStarted(t, best === null ? null : formatTimeMS(Math.round(best)));
+      const status = session.snapshot().climb;
+      const best = status?.best ?? null;
+      const id = status ? session.climbs[status.index]?.id : undefined;
+      const famous = id ? monumentClimb(id) : null;
+      this.narrator.climbStarted(
+        t,
+        best === null ? null : formatTimeMS(Math.round(best)),
+        famous ? { name: famous.name, ...climbText(famous, this.decimal) } : undefined,
+      );
     }
     const done = tick.play.climbFinished;
     if (!done) return;
@@ -149,6 +163,15 @@ export class RideNarration {
         : formatTimeMS(Math.round(Math.abs(done.seconds - done.previousBest)));
     if (done.record && delta) this.audio.fanfare();
     this.narrator.climbFinished(t, done.record, time, delta);
+  }
+}
+
+function decimalIn(lang: string): (n: number) => string {
+  try {
+    const format = new Intl.NumberFormat(lang, { maximumFractionDigits: 1 });
+    return (n) => format.format(n);
+  } catch {
+    return String;
   }
 }
 

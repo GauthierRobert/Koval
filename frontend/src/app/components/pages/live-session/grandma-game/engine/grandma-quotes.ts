@@ -32,6 +32,8 @@ export const QUOTE_POOL_SIZES = {
   OUTFIT: 24,
   /** A new best time up a climb. */
   CLIMB_RECORD: 12,
+  /** The foot of a famous climb of the Monuments. */
+  FAMOUS_CLIMB: 12,
   /** You just passed the ghost of your best ride. */
   GHOST: 12,
   /** Grinding a big gear: she asks for more leg speed. */

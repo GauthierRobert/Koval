@@ -9,6 +9,8 @@ import {
 } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import type { Turn } from '../../engine/world-route';
+import type { MonumentClimbId } from '../../maps/world/monument-climbs';
+import { ClimbFiguresComponent } from '../climb-figures/climb-figures.component';
 
 /** The junction ahead as the card shows it. */
 export interface JunctionView {
@@ -18,12 +20,21 @@ export interface JunctionView {
   distance: number;
   toDecide: number;
   /** Left to right. */
-  options: { name: string; regionKey: string; turn: Turn; newRegion: boolean }[];
+  options: JunctionOption[];
   chosen: number;
   /** The rider chose; else the game picked at random. */
   byUser: boolean;
   /** The turn already decided before it, when it comes first. */
   next: { turn: Turn; name: string; distance: number } | null;
+}
+
+export interface JunctionOption {
+  name: string;
+  regionKey: string;
+  turn: Turn;
+  newRegion: boolean;
+  /** The famous climb this road ends with, ridden this way. */
+  climb?: MonumentClimbId;
 }
 
 let junctionCards = 0;
@@ -43,7 +54,7 @@ export const TURN_ARROWS: Record<Turn, string> = {
 @Component({
   selector: 'app-junction-card',
   standalone: true,
-  imports: [DecimalPipe, TranslatePipe],
+  imports: [DecimalPipe, TranslatePipe, ClimbFiguresComponent],
   templateUrl: './junction-card.component.html',
   styleUrl: './junction-card.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

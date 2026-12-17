@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GameSession } from '../engine/game-session';
 import { buildCourse } from './sketch-route';
-import { RideState, SketchWorld } from './sketch-world';
+import { RELIEF, RideState, SketchWorld, cameraHeight } from './sketch-world';
 
 const session = new GameSession({ node: 'A1' }, 75, undefined, 1);
 const course = buildCourse('ride', session.track, 0, { start: '' });
@@ -114,5 +114,26 @@ describe('SketchWorld', () => {
       w.setState(state({ at: t, riderD: 510 + ((t - 1000) / 1000) * 10 }));
     }
     expect(w.view(t)!.banner).toBeNull();
+  });
+
+  it('keeps the riders in the picture on a wall and down one', () => {
+    const RIDERS = 6.5;
+    const drop = (gradient: number) => {
+      // Drawn heights: the camera stands `RIDERS` metres down the road from the riders.
+      const ridersY = 100;
+      const groundY = ridersY - RIDERS * gradient * RELIEF;
+      return cameraHeight(groundY, ridersY, 2.3) - ridersY;
+    };
+    // On the flat and on ordinary slopes, the camera is simply above its own road.
+    expect(drop(0)).toBeCloseTo(2.3, 5);
+    expect(drop(0.05)).toBeCloseTo(2.3 - RIDERS * 0.05 * RELIEF, 5);
+    // The Paterberg, the Muro di Sormano: the riders stay well under the horizon.
+    expect(drop(0.2)).toBeCloseTo(1.25, 5);
+    expect(drop(0.25)).toBeCloseTo(1.25, 5);
+    // Down the same walls they stay above the bottom of the screen...
+    expect(drop(-0.12)).toBeCloseTo(2.6, 5);
+    // ...and the camera never goes under the road it stands on.
+    const steep = -0.3;
+    expect(drop(steep)).toBeCloseTo(RIDERS * 0.3 * RELIEF + 0.6, 5);
   });
 });

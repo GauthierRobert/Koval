@@ -39,10 +39,15 @@ const NODES: NodeRow[] = [
   ['I4', -3, 55, 3, 'icefield', 'Kvitvik'],
   // Ardennes: steep little walls and cobbles.
   ['A1', 15, 25, 250, 'ardennes', 'Malmedet'],
-  ['A2', 17, 31, 380, 'ardennes', 'Roche-aux-Faucons'],
-  ['A3', 24, 24, 300, 'ardennes', 'Stockeu'],
-  ['A4', 19, 20, 220, 'ardennes', 'La Redoute'],
+  ['A2', 17, 31, 235, 'ardennes', 'Roche-aux-Faucons'],
+  ['A3', 24, 24, 420, 'ardennes', 'Stockeu'],
+  ['A4', 19, 20, 292, 'ardennes', 'La Redoute'],
   ['A5', 26, 33, 420, 'ardennes', 'Wanne'],
+  // The bergs of Flanders, each at its real height: the place is the top of the climb.
+  ['A6', 12, 28.4, 111, 'ardennes', 'Oude Kwaremont'],
+  ['A7', 13.2, 25.4, 80, 'ardennes', 'Paterberg'],
+  ['A8', 10.3, 23.4, 78, 'ardennes', 'Koppenberg'],
+  ['A9', 13.4, 21.2, 110, 'ardennes', 'Kapelmuur'],
   // Alps: valleys, cols and a road to the sky.
   ['L1', 31, 30, 700, 'alpine', 'Valbelle'],
   ['L2', 34, 36, 1150, 'alpine', 'Les Mélèzes'],
@@ -51,6 +56,7 @@ const NODES: NodeRow[] = [
   ['L5', 40, 42, 2050, 'alpine', 'Col du Ciel'],
   ['L6', 40, 27, 1100, 'alpine', 'Pierrefeu'],
   ['L7', 27, 47, 1500, 'alpine', 'Combe Froide'],
+  ['L8', 32.2, 24.2, 1124, 'alpine', 'Muro di Sormano'],
   // Kingdom of the clouds: golden roads over the cloud sea.
   ['C1', 43, 46, 2400, 'clouds', 'Porte des Nuées'],
   ['C2', 48, 49, 2650, 'clouds', 'Arc-en-Ciel'],
@@ -62,12 +68,16 @@ const NODES: NodeRow[] = [
   ['T2', 20, 11, 450, 'toscana', 'Montevino'],
   ['T3', 25, 15, 280, 'toscana', "Poggio d'Oro"],
   ['T4', 17, 7, 180, 'toscana', 'Val di Grano'],
+  ['T5', 29, 21.2, 754, 'toscana', 'Madonna del Ghisallo'],
   // Riviera: the corniche above the sea.
   ['R1', 2, 6, 5, 'riviera', 'Port-Azur'],
   ['R2', 7, 4, 60, 'riviera', 'Cap Soleil'],
   ['R3', 9, 9, 220, 'riviera', 'Les Lavandes'],
   ['R4', -2, 9, 30, 'riviera', 'Calanque'],
   ['R5', 1, 15, 10, 'riviera', 'Plage-Dorée'],
+  // The finale of Milano-Sanremo: the Cipressa, then the Poggio and its descent to the sea.
+  ['R6', 4.2, 13.2, 239, 'riviera', 'Cipressa'],
+  ['R7', 5.6, 7.5, 160, 'riviera', 'Poggio di Sanremo'],
   // The reef: a glass tunnel leads under the sea.
   ['U1', 0, 1, -12, 'reef', 'Tunnel de Verre'],
   ['U2', -5, -3, -35, 'reef', 'Jardin de Corail'],
@@ -101,8 +111,7 @@ const ROADS: RoadRow[] = [
   ['P1', 'P5'],
   // Polder ↔ fjords, Ardennes, Riviera
   ['P3', 'F1'],
-  ['P2', 'A1'],
-  ['P4', 'A2'],
+  ['P2', 'A8'],
   ['P5', 'R5'],
   // Fjords
   ['F1', 'F2'],
@@ -125,11 +134,18 @@ const ROADS: RoadRow[] = [
   ['I1', 'I2'],
   ['I2', 'I3'],
   ['I1', 'I4'],
-  // Ardennes
+  // The finale of the Ronde: Oude Kwaremont, Paterberg, Koppenberg, then the Muur.
+  ['P4', 'A6', { climb: 'kwaremont' }],
+  ['A6', 'A7', { climb: 'paterberg' }],
+  ['A7', 'A8', { climb: 'koppenberg' }],
+  ['A8', 'A9', { climb: 'kapelmuur' }],
+  ['A9', 'A1'],
+  // Ardennes, with the côtes of Liège-Bastogne-Liège
+  ['A6', 'A2', { climb: 'roche' }],
   ['A1', 'A2'],
   ['A2', 'A5'],
-  ['A1', 'A4'],
-  ['A4', 'A3'],
+  ['A1', 'A4', { climb: 'redoute' }],
+  ['A4', 'A3', { climb: 'stockeu' }],
   ['A3', 'A5'],
   ['A1', 'A3'],
   ['A5', 'L1'],
@@ -163,10 +179,18 @@ const ROADS: RoadRow[] = [
   ['T4', 'R3'],
   ['T1', 'R3'],
   ['T3', 'M0'],
+  // Il Lombardia: the Ghisallo and its chapel, then the wall of Sormano.
+  ['T3', 'T5', { climb: 'ghisallo' }],
+  ['T5', 'L8', { climb: 'sormano' }],
+  ['L8', 'L1', { hairpins: true }],
+  ['L8', 'L6'],
   // Riviera
   ['R1', 'R2'],
   ['R2', 'R3'],
-  ['R3', 'R1'],
+  ['R3', 'R7'],
+  ['R5', 'R6', { climb: 'cipressa' }],
+  ['R6', 'R7', { climb: 'poggio' }],
+  ['R7', 'R1', { hairpins: true }],
   ['R1', 'R4'],
   ['R4', 'R5'],
   ['R1', 'U1'],

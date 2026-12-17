@@ -1,6 +1,7 @@
 import type { AttackStatus } from './grandma-attack';
 import type { GrandmaMood, RaceState } from './grandma-race';
 import type { ActiveEvent } from './race-events';
+import type { MonumentClimbId } from '../maps/world/monument-climbs';
 import type { RegionId } from '../maps/world/world-types';
 import type { ClimbResult, ClimbStatus } from './climb-segments';
 
@@ -59,6 +60,8 @@ export interface RideRecap {
   /** Longest on-target streak, seconds. */
   bestStreak: number;
   climbRecords: number;
+  /** Famous climbs ridden to the top on this ride. */
+  summits: MonumentClimbId[];
   /** Metres ahead of your ghost at the end (null: no ghost). */
   ghostLead: number | null;
   /** Laps finished (a ride through the world has none). */

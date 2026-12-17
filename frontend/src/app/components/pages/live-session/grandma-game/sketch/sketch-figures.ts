@@ -41,7 +41,8 @@ export function drawArch(
     ctx.fillStyle = '#fff';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(text, x, top - band / 2);
+    // A long name is squeezed to the banner rather than left to run past its poles.
+    ctx.fillText(text, x, top - band / 2, half * 2 - band * 0.5);
   }
 }
 

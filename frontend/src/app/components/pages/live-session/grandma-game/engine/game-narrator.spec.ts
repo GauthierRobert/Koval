@@ -99,4 +99,19 @@ describe('GameNarrator', () => {
     expect(quoteKeys('REGROUP')).toContain(n.quoteKey);
     expect(n.toast?.titleKey).toBe('GRANDMA_GAME.TOAST_REGROUPED');
   });
+
+  it('names a famous climb at its foot, with its figures or the time to beat', () => {
+    const famous = { name: 'Paterberg', length: '360 m', gradient: '12.6', steepest: '20' };
+    const n = new GameNarrator();
+    n.climbStarted(10, null, famous);
+    expect(n.toast?.titleKey).toBe('GRANDMA_GAME.TOAST_FAMOUS_CLIMB');
+    expect(n.toast?.params).toEqual(famous);
+    expect(quoteKeys('FAMOUS_CLIMB')).toContain(n.quoteKey);
+    n.climbStarted(400, '2:31', famous);
+    expect(n.toast?.titleKey).toBe('GRANDMA_GAME.TOAST_FAMOUS_CLIMB_BEST');
+    expect(n.toast?.params).toMatchObject({ name: 'Paterberg', best: '2:31' });
+    // Any other climb keeps its plain toast.
+    n.climbStarted(800, null);
+    expect(n.toast?.titleKey).toBe('GRANDMA_GAME.TOAST_CLIMB_START');
+  });
 });

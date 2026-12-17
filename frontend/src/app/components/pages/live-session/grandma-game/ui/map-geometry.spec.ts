@@ -5,6 +5,7 @@ import { WORLD, WORLD_INDEX } from '../maps/world/world-map';
 import {
   labelStart,
   miniMapGeometry,
+  labelBox,
   placeLabel,
   profileGeometry,
   worldGeometry,
@@ -51,6 +52,29 @@ describe('map geometry', () => {
     const start = geo.start!;
     expect(start.x).toBeCloseTo(100, 0);
     expect(start.y).toBeCloseTo(100, 0);
+  });
+
+  it('never writes the name of a place over the name of its neighbour', () => {
+    // The Paterberg and Malmedet are close enough for their names to meet.
+    const close = new GameSession({ node: 'A6', road: 'A6-A7' }, 75, undefined, 1).track;
+    const top = WORLD.nodes.find((n) => n.id === 'A7')!;
+    const geo = miniMapGeometry(close, { x: top.x, y: top.y }, 4500);
+    const boxes = geo.places.flatMap((p) => (p.label ? [labelBox(p.label, p.name)] : []));
+    expect(boxes.length).toBeGreaterThan(2);
+    for (let i = 0; i < boxes.length; i++)
+      for (let j = i + 1; j < boxes.length; j++) {
+        const [a, b] = [boxes[i], boxes[j]];
+        const apart =
+          a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
+        expect(apart, `${i} and ${j}`).toBe(true);
+      }
+    // The place the map is centred on keeps its name.
+    expect(geo.places.find((p) => p.name === 'Paterberg')?.label).not.toBeNull();
+    // No name touches the edge of the map, where its tall letters would be cut.
+    for (const box of boxes) {
+      expect(Math.min(box.left, box.top)).toBeGreaterThanOrEqual(3);
+      expect(Math.max(box.right, box.bottom)).toBeLessThanOrEqual(197);
+    }
   });
 
   it('puts higher points higher on the profile and marks the junction ahead', () => {

@@ -42,6 +42,16 @@
   color: var(--text-muted);
 }
 
+/* A famous climb is named while it is ridden. */
+.climb-name {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--accent-color);
+}
+
 /* Stopwatch up the timed climb: green while ahead of your best, muted once behind it. */
 .climb-timer {
   display: inline-flex;

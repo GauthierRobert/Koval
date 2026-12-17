@@ -67,13 +67,44 @@
         (click)="pickRoad(road.id)"
       >
         → <b>{{ road.to }}</b> · {{ road.km | number: '1.1-1' }} km
-        @if (road.regionKey) {
+        @if (road.climb) {
+          <app-climb-figures class="other" [climb]="road.climb" />
+        } @else if (road.regionKey) {
           <span class="other">{{ road.regionKey | translate }}</span>
         }
       </button>
     }
   </div>
 </div>
+
+<section class="famous" [attr.aria-labelledby]="famousId">
+  <h3 class="label" [id]="famousId">
+    <svg appIcon="mountain" width="14" height="14" aria-hidden="true"></svg>
+    {{ 'GRANDMA_GAME.FAMOUS_CLIMBS' | translate }}
+  </h3>
+  <p class="famous-hint">{{ 'GRANDMA_GAME.FAMOUS_CLIMBS_HINT' | translate }}</p>
+  <div class="famous-list">
+    @for (climb of famous; track climb.start.road) {
+      <button
+        type="button"
+        class="famous-chip"
+        [class.on]="selected.road === climb.start.road"
+        [attr.aria-pressed]="selected.road === climb.start.road"
+        (click)="pickClimb(climb)"
+      >
+        <b>
+          @if (summits.includes(climb.id)) {
+            <svg class="topped" appIcon="check" width="12" height="12" aria-hidden="true"></svg>
+            <span class="visually-hidden">{{ 'GRANDMA_GAME.CLIMB_TOPPED' | translate }}</span>
+          }
+          {{ climb.name }}
+        </b>
+        <app-climb-figures class="figures" [climb]="climb.id" />
+        <small>{{ climb.race }}</small>
+      </button>
+    }
+  </div>
+</section>
 
 <div
   class="route-grid"

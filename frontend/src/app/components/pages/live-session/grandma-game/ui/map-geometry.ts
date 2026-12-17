@@ -22,7 +22,8 @@ export interface MiniMapGeometry {
   next: string;
   /** The other roads of the world around. */
   roads: string;
-  places: { at: Point; name: string; label: PlaceLabel }[];
+  /** `label`: where the name is written (null: no room for it among its neighbours'). */
+  places: { at: Point; name: string; label: PlaceLabel | null }[];
   start: Point | null;
   landmarks: { kind: string; at: Point }[];
   project(x: number, y: number): Point;
@@ -63,12 +64,18 @@ const LABEL_CLEAR_M = 350;
 /** A letter of a place's name is about this wide, and the name this high, in map units. */
 const LETTER_W = 5;
 const LABEL_H = 7;
+/** Room kept between a name and the edge of the map: its outline and tall letters need it. */
+const LABEL_EDGE = 3;
 
 /**
  * Where to write a place's name: in the corner around its dot that the roads leaving it
  * keep clear of, so that the route never runs through the letters, and inside the map.
  */
-export function placeLabel(node: WorldNode, project: (x: number, y: number) => Point): PlaceLabel {
+export function placeLabel(
+  node: WorldNode,
+  project: (x: number, y: number) => Point,
+  taken: readonly LabelBox[] = [],
+): PlaceLabel {
   const at = project(node.x, node.y);
   const roads = WORLD_INDEX.roadsAt(node.id).map((road) => {
     const plan = designOf(road).plan;
@@ -95,9 +102,60 @@ export function placeLabel(node: WorldNode, project: (x: number, y: number) => P
     let score = roads.reduce((least, road) => Math.min(least, turnBetween(angle, road)), Math.PI);
     if (from < 0 || from + width > MAP_SIZE || label.y < LABEL_H || label.y > MAP_SIZE)
       score -= Math.PI;
+    // Never over a name already written, if another corner is free.
+    const box = labelBox(label, node.name);
+    if (taken.some((other) => overlap(box, other))) score -= Math.PI * 2;
     if (score > bestScore + 1e-6) [best, bestScore] = [label, score];
   }
   return best;
+}
+
+/** The room a name takes on the map. */
+export interface LabelBox {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+export function labelBox(label: PlaceLabel, name: string): LabelBox {
+  const width = name.length * LETTER_W;
+  const left = labelStart(label, width);
+  return { left, right: left + width, top: label.y - LABEL_H, bottom: label.y + 1 };
+}
+
+function overlap(a: LabelBox, b: LabelBox): boolean {
+  return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+}
+
+/**
+ * Names for the places in view, the nearest to `centre` first: a name that would be written
+ * over one already there moves to another corner of its dot, or is left out.
+ */
+function nameplaces(
+  nodes: readonly WorldNode[],
+  centre: Point,
+  project: (x: number, y: number) => Point,
+): MiniMapGeometry['places'] {
+  const taken: LabelBox[] = [];
+  return [...nodes]
+    .sort(
+      (a, b) =>
+        Math.hypot(a.x - centre.x, a.y - centre.y) - Math.hypot(b.x - centre.x, b.y - centre.y),
+    )
+    .map((n) => {
+      const label = placeLabel(n, project, taken);
+      const box = labelBox(label, n.name);
+      // A name cut by the edge of the map says nothing: it waits for its place to come in.
+      const whole =
+        box.left >= LABEL_EDGE &&
+        box.right <= MAP_SIZE - LABEL_EDGE &&
+        box.top >= LABEL_EDGE &&
+        box.bottom <= MAP_SIZE - LABEL_EDGE;
+      const free = whole && !taken.some((other) => overlap(box, other));
+      if (free) taken.push(box);
+      return { at: project(n.x, n.y), name: n.name, label: free ? label : null };
+    });
 }
 
 /** Where a name `width` wide starts, from its anchor. */
@@ -147,9 +205,11 @@ export function miniMapGeometry(
       ),
     )
     .join('');
-  const places = WORLD.nodes
-    .filter((n) => near(n.x, n.y))
-    .map((n) => ({ at: project(n.x, n.y), name: n.name, label: placeLabel(n, project) }));
+  const places = nameplaces(
+    WORLD.nodes.filter((n) => near(n.x, n.y)),
+    centre,
+    project,
+  );
   const s = route.start;
   return {
     viewBox: `0 0 ${MAP_SIZE} ${MAP_SIZE}`,

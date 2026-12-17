@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EVENT_DEFS } from '../../engine/race-events';
 import { ART_FILES } from '../../sketch/sketch-sprites';
+import { climbFigures, monumentClimb } from './monument-climbs';
 import { roadTrack } from './road-design';
 import { WORLD, WORLD_INDEX } from './world-map';
 import { REGIONS, REGION_IDS } from './world-regions';
@@ -57,7 +58,9 @@ describe('the world', () => {
       expect(track.length).toBeLessThan(16000);
       let max = 0;
       for (let d = 0; d < track.length; d += 25) max = Math.max(max, Math.abs(track.gradientAt(d)));
-      expect(max).toBeLessThan(0.15);
+      // Only a famous climb may be steeper: it is as steep as it really is.
+      const steepest = road.climb ? climbFigures(monumentClimb(road.climb)).steepest + 0.005 : 0.15;
+      expect(max).toBeLessThan(Math.max(0.15, steepest));
       const a = WORLD_INDEX.node(road.from)!;
       const b = WORLD_INDEX.node(road.to)!;
       expect(Math.hypot(track.xs[0] - a.x, track.ys[0] - a.y)).toBeLessThan(1);

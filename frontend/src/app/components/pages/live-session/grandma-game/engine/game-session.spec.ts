@@ -143,4 +143,30 @@ describe('GameSession', () => {
     expect(second.session.recap().ghostBeaten).toBe(true);
     expect(first.session.recap().ghostBeaten).toBe(false);
   });
+
+  it('keeps the best time up a famous climb under its own name', () => {
+    const saved = new Map<string, RouteRecords>();
+    const store: RecordStore = {
+      load: (id, length) => saved.get(id) ?? { length: Math.round(length), climbs: [] },
+      save: (id, records) => saved.set(id, structuredClone(records)),
+    };
+    const session = new GameSession({ node: 'A6', road: 'A6-A7' }, 70, store, 3);
+    const paterberg = session.climbs.find((c) => c.id === 'paterberg')!;
+    expect(paterberg.name).toBe('Paterberg');
+    let named = '';
+    let finished = false;
+    for (let t = 0; t < 1500 && !finished; t += 0.25) {
+      const tick = session.step(0.25, { powerW: 260, targetW: 260, paused: false });
+      named ||= session.snapshot().climb?.name ?? '';
+      finished = !!tick.play.climbFinished && session.race.riderDist >= paterberg.end;
+    }
+    expect(named).toBe('Paterberg');
+    expect(finished).toBe(true);
+    expect(session.recap().summits).toEqual(['paterberg']);
+    session.finish();
+    const best = saved.get(WORLD_RECORDS)?.byKey?.['climb:paterberg'];
+    // 360 m at 12.6 % on cobbles with 260 W: between one and four minutes.
+    expect(best).toBeGreaterThan(60);
+    expect(best).toBeLessThan(240);
+  });
 });
