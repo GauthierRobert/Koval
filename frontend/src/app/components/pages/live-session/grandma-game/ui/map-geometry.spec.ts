@@ -1,7 +1,42 @@
 import { describe, expect, it } from 'vitest';
 import { GameSession } from '../engine/game-session';
-import { WORLD } from '../maps/world/world-map';
-import { miniMapGeometry, profileGeometry, worldGeometry } from './map-geometry';
+import { designOf } from '../maps/world/road-design';
+import { WORLD, WORLD_INDEX } from '../maps/world/world-map';
+import {
+  labelStart,
+  miniMapGeometry,
+  placeLabel,
+  profileGeometry,
+  worldGeometry,
+} from './map-geometry';
+
+describe('placeLabel', () => {
+  const project = (x: number, y: number) => ({ x: 100 + x / 26, y: 100 - y / 26 });
+
+  it('writes a name where no road leaves its place, inside the map', () => {
+    for (const node of WORLD.nodes) {
+      const at = { x: 100, y: 100 };
+      const here = (x: number, y: number) => project(x - node.x, y - node.y);
+      const label = placeLabel(node, here);
+      const width = node.name.length * 5;
+      const from = labelStart(label, width);
+      expect(from).toBeGreaterThanOrEqual(0);
+      expect(from + width).toBeLessThanOrEqual(200);
+      // No road sets off through the middle of the name.
+      const mid = Math.atan2(label.y - 3.5 - at.y, from + width / 2 - at.x);
+      for (const road of WORLD_INDEX.roadsAt(node.id)) {
+        const plan = designOf(road).plan;
+        const out = road.from === node.id ? plan : [...plan].reverse();
+        const far =
+          out.find((p) => Math.hypot(p[0] - node.x, p[1] - node.y) > 350) ?? out[out.length - 1];
+        const p = here(far[0], far[1]);
+        const heading = Math.atan2(p.y - at.y, p.x - at.x);
+        const turn = Math.abs(Math.atan2(Math.sin(mid - heading), Math.cos(mid - heading)));
+        if (WORLD_INDEX.roadsAt(node.id).length <= 3) expect(turn).toBeGreaterThan(0.3);
+      }
+    }
+  });
+});
 
 describe('map geometry', () => {
   const session = new GameSession({ node: 'L1' }, 75, undefined, 1);

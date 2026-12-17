@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { formatTimeMS } from '../../../../shared/format/format.utils';
 
 /**
@@ -67,4 +68,30 @@ export function saveRidePhoto(
     credit: 'Koval',
   });
   downloadCanvas(frame, `koval-${route.id}-${new Date().toISOString().slice(0, 10)}.png`);
+}
+
+/** How long the screen flashes white when a picture is taken, ms. */
+const FLASH_MS = 250;
+
+/**
+ * Photo mode on a ride: saves the view on screen, captioned with the route and the ride so
+ * far, and flashes the screen. `frame` gives the picture (null when there is none to take).
+ */
+export class RideCamera {
+  readonly flash = signal(false);
+
+  constructor(private readonly frame: () => Promise<HTMLCanvasElement | null>) {}
+
+  /** True when a picture was saved. */
+  async snap(
+    route: { id: string; name: string },
+    ride: { distanceKm: number; rideSeconds: number; climbed: number },
+  ): Promise<boolean> {
+    const frame = await this.frame();
+    if (!frame) return false;
+    saveRidePhoto(frame, route, ride);
+    this.flash.set(true);
+    setTimeout(() => this.flash.set(false), FLASH_MS);
+    return true;
+  }
 }

@@ -4,7 +4,8 @@
  */
 import type { RouteStart } from '../../engine/world-route';
 import { WORLD_INDEX } from './world-map';
-import { RegionId } from './world-types';
+import { REGIONS } from './world-regions';
+import { Region, RegionId } from './world-types';
 
 export type { RouteStart };
 
@@ -46,4 +47,9 @@ export function startOfOldRoute(mapId: unknown): RouteStart | null {
 
 export function sameStart(a: RouteStart, b: RouteStart): boolean {
   return a.node === b.node && (a.road ?? null) === (b.road ?? null);
+}
+
+/** The region a start lies in. */
+export function regionOf(start: RouteStart): Region {
+  return REGIONS[WORLD_INDEX.node(start.node)?.region ?? 'polder'];
 }

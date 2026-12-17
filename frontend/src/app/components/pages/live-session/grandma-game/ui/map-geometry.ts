@@ -1,9 +1,9 @@
 import type { Climb } from '../engine/climb-segments';
 import type { WorldRoute } from '../engine/world-route';
 import { designOf } from '../maps/world/road-design';
-import { WORLD } from '../maps/world/world-map';
+import { WORLD, WORLD_INDEX } from '../maps/world/world-map';
 import { REGIONS } from '../maps/world/world-regions';
-import { RegionId } from '../maps/world/world-types';
+import { RegionId, WorldNode } from '../maps/world/world-types';
 
 /** SVG-ready geometry for the mini-map, the elevation profile and the world map. */
 
@@ -22,10 +22,17 @@ export interface MiniMapGeometry {
   next: string;
   /** The other roads of the world around. */
   roads: string;
-  places: { at: Point; name: string }[];
+  places: { at: Point; name: string; label: PlaceLabel }[];
   start: Point | null;
   landmarks: { kind: string; at: Point }[];
   project(x: number, y: number): Point;
+}
+
+/** Where a place's name is written: its start, middle or end (`anchor`) and its baseline. */
+export interface PlaceLabel {
+  x: number;
+  y: number;
+  anchor: 'start' | 'middle' | 'end';
 }
 
 export interface ProfileGeometry {
@@ -50,6 +57,60 @@ export interface ProfileGeometry {
 const MAP_SIZE = 200;
 /** The mini-map shows this far around the rider, metres. */
 export const MINI_RADIUS_M = 2600;
+
+/** The roads leaving a place are looked at this far out to tell which way they go, metres. */
+const LABEL_CLEAR_M = 350;
+/** A letter of a place's name is about this wide, and the name this high, in map units. */
+const LETTER_W = 5;
+const LABEL_H = 7;
+
+/**
+ * Where to write a place's name: in the corner around its dot that the roads leaving it
+ * keep clear of, so that the route never runs through the letters, and inside the map.
+ */
+export function placeLabel(node: WorldNode, project: (x: number, y: number) => Point): PlaceLabel {
+  const at = project(node.x, node.y);
+  const roads = WORLD_INDEX.roadsAt(node.id).map((road) => {
+    const plan = designOf(road).plan;
+    const out = road.from === node.id ? plan : [...plan].reverse();
+    const away = (p: readonly [number, number]) => Math.hypot(p[0] - node.x, p[1] - node.y);
+    const far = out.find((p) => away(p) > LABEL_CLEAR_M) ?? out[out.length - 1];
+    const p = project(far[0], far[1]);
+    return Math.atan2(p.y - at.y, p.x - at.x);
+  });
+  const width = node.name.length * LETTER_W;
+  // Beside the dot on either side, above or below its line; or centred over or under it.
+  const spots: PlaceLabel[] = [];
+  for (const up of [-1, 1]) {
+    const y = up < 0 ? at.y - 4 : at.y + 4 + LABEL_H;
+    spots.push({ x: at.x + 5, y, anchor: 'start' }, { x: at.x - 5, y, anchor: 'end' });
+    spots.push({ x: at.x, y: y + up * 3, anchor: 'middle' });
+  }
+  let best = spots[0];
+  let bestScore = -Infinity;
+  for (const label of spots) {
+    const from = labelStart(label, width);
+    // The middle of the name, seen from the dot: the roads should point elsewhere.
+    const angle = Math.atan2(label.y - LABEL_H / 2 - at.y, from + width / 2 - at.x);
+    let score = roads.reduce((least, road) => Math.min(least, turnBetween(angle, road)), Math.PI);
+    if (from < 0 || from + width > MAP_SIZE || label.y < LABEL_H || label.y > MAP_SIZE)
+      score -= Math.PI;
+    if (score > bestScore + 1e-6) [best, bestScore] = [label, score];
+  }
+  return best;
+}
+
+/** Where a name `width` wide starts, from its anchor. */
+export function labelStart(label: PlaceLabel, width: number): number {
+  if (label.anchor === 'start') return label.x;
+  return label.anchor === 'end' ? label.x - width : label.x - width / 2;
+}
+
+/** The angle between two directions, 0 to π. */
+function turnBetween(a: number, b: number): number {
+  const d = Math.abs(a - b) % (2 * Math.PI);
+  return d > Math.PI ? 2 * Math.PI - d : d;
+}
 
 export function miniMapGeometry(
   route: WorldRoute,
@@ -88,7 +149,7 @@ export function miniMapGeometry(
     .join('');
   const places = WORLD.nodes
     .filter((n) => near(n.x, n.y))
-    .map((n) => ({ at: project(n.x, n.y), name: n.name }));
+    .map((n) => ({ at: project(n.x, n.y), name: n.name, label: placeLabel(n, project) }));
   const s = route.start;
   return {
     viewBox: `0 0 ${MAP_SIZE} ${MAP_SIZE}`,

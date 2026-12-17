@@ -8,7 +8,8 @@ import {
   QualityLevel,
   QualityPreference,
 } from './sketch/sketch-quality';
-import type { SketchScene } from './sketch/sketch-scene';
+import type { OutfitId } from './engine/outfits';
+import type { SceneOptions, SketchScene } from './sketch/sketch-scene';
 
 /** Frames a second while the workout is paused: the world stands still, spare the battery. */
 const PAUSED_FPS = 10;
@@ -38,6 +39,17 @@ export class GameSettings {
 
   maxFps(paused: boolean): number {
     return paused ? PAUSED_FPS : frameRateFor(this.prefs.frameRate, this.onBattery);
+  }
+
+  /** What the picture is started with: the rider's settings, and what grandma wears. */
+  sceneOptions(outfits: readonly OutfitId[]): SceneOptions {
+    return {
+      quality: this.prefs.quality,
+      autoCeiling: this.prefs.autoLevel,
+      ambiance: this.ambiance,
+      maxFps: this.maxFps(false),
+      outfits,
+    };
   }
 
   /** A ride starts at `start`: it becomes where the game opens. */
