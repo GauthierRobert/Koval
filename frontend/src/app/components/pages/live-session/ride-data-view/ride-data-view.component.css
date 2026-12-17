@@ -34,19 +34,22 @@
   height: 10px;
   border-radius: var(--radius-circle);
   background: var(--danger-color);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--danger-color) 22%, transparent);
+  --halo: 0 0 0 4px color-mix(in srgb, var(--danger-color) 22%, transparent);
+  --halo-wide: 0 0 0 7px color-mix(in srgb, var(--danger-color) 8%, transparent);
+  box-shadow: var(--halo);
   animation: live-pulse 1.6s ease-in-out infinite;
 }
 
 .live-dot.paused {
   background: var(--text-muted);
-  box-shadow: 0 0 0 4px var(--overlay-10);
+  --halo: 0 0 0 4px var(--overlay-10);
+  box-shadow: var(--halo);
   animation: none;
 }
 
 @keyframes live-pulse {
   50% {
-    box-shadow: 0 0 0 7px color-mix(in srgb, var(--danger-color) 8%, transparent);
+    box-shadow: var(--halo-wide);
   }
 }
 

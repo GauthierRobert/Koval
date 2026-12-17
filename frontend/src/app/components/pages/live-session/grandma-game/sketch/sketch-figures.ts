@@ -25,28 +25,43 @@ export function drawArch(
   pen.line(x - half, y, x - half, top - band, { width: lw });
   pen.line(x + half, y, x + half, top - band, { width: lw });
   // Banner in a watercolour wash: two offset passes, darker where they overlap.
+  // Within the alpha it is drawn at: far off it comes out of the haze with its poles.
+  const alpha = ctx.globalAlpha;
   ctx.save();
   ctx.fillStyle = color;
-  ctx.globalAlpha = 0.75;
+  ctx.globalAlpha = alpha * 0.75;
   ctx.fillRect(x - half, top - band, half * 2, band);
-  ctx.globalAlpha = 0.25;
+  ctx.globalAlpha = alpha * 0.25;
   ctx.fillRect(x - half + band * 0.15, top - band * 0.9, half * 2 - band * 0.3, band * 0.95);
   ctx.restore();
   pen.poly([x - half, top - band, x + half, top - band, x + half, top, x - half, top], true, {
     width: lw,
   });
-  const font = Math.round(band * 0.62);
+  let font = Math.round(band * 0.62);
   if (font >= 6) {
+    const room = half * 2 - band * 0.5;
     ctx.font = `800 ${font}px Inter, sans-serif`;
+    // A long name is written smaller, and only squeezed once small letters do not fit either.
+    const wide = ctx.measureText(text).width;
+    if (wide > room) {
+      font = Math.max(6, Math.round(font * Math.max(0.6, room / wide)));
+      ctx.font = `800 ${font}px Inter, sans-serif`;
+    }
     ctx.fillStyle = '#fff';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    // A long name is squeezed to the banner rather than left to run past its poles.
-    ctx.fillText(text, x, top - band / 2, half * 2 - band * 0.5);
+    ctx.fillText(text, x, top - band / 2, room);
   }
 }
 
-/** A signpost by the road at an easy block's start: a plate on a post. */
+/** A plate keeps this far from the screen's edges, px. */
+const PLATE_MARGIN = 6;
+
+/**
+ * A signpost by the road at an easy block's start or a climb's foot: a plate on a post. The
+ * plate stays on the screen `screenW` px wide while its post does: on a narrow phone a
+ * climb's name and figures used to run off the right edge.
+ */
 export function drawSignpost(
   ctx: Ctx,
   x: number,
@@ -54,6 +69,7 @@ export function drawSignpost(
   pxPerM: number,
   text: string,
   boil: number,
+  screenW = Infinity,
 ): void {
   const pen = new Pen(ctx, 577 + boil * 13);
   const lw = Math.max(0.7, Math.min(2.4, pxPerM * 0.04));
@@ -63,8 +79,12 @@ export function drawSignpost(
   const font = Math.round(plateH * 0.62);
   if (font < 5) return;
   ctx.font = `700 ${font}px Inter, sans-serif`;
-  const w = ctx.measureText(text).width + plateH * 0.8;
-  const left = x - w * 0.1;
+  const room = screenW - PLATE_MARGIN * 2;
+  const w = Math.min(room, ctx.measureText(text).width + plateH * 0.8);
+  let left = x - w * 0.1;
+  // Slid along its post, never off it.
+  if (x > PLATE_MARGIN && x < screenW - PLATE_MARGIN)
+    left = Math.max(x - w, PLATE_MARGIN, Math.min(left, screenW - PLATE_MARGIN - w));
   const top = y - h - plateH;
   ctx.fillStyle = PAPER;
   ctx.fillRect(left, top, w, plateH);
@@ -74,7 +94,7 @@ export function drawSignpost(
   ctx.fillStyle = INK;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText(text, left + plateH * 0.4, top + plateH / 2);
+  ctx.fillText(text, left + plateH * 0.4, top + plateH / 2, w - plateH * 0.8);
 }
 
 /** The windmill's sails, turning around the hub at (x, y). */

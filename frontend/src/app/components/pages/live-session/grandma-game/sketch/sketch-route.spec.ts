@@ -11,6 +11,7 @@ import {
   headingAt,
   lateralAt,
   lookAt,
+  onSideRoad,
 } from './sketch-course';
 import { LOOKS } from './sketch-looks';
 import { FOOT_M, buildCourse } from './sketch-route';
@@ -116,7 +117,7 @@ describe('buildCourse', () => {
     const muur = session.climbs.find((c) => c.id === 'kapelmuur')!;
     const near = (d: number, within: number) => (p: { d: number }) => Math.abs(p.d - d) < within;
     const sign = course.scenery.find((p) => p.kind === 'sign' && near(muur.start, 5)(p));
-    expect(sign?.label).toBe('Muur van Geraardsbergen  ↗ 1.1 km · 8.6% · max 20%');
+    expect(sign?.label).toBe('Muur van Geraardsbergen  ↗ 1.1 km · 9.3% · max 20%');
     const banner = course.scenery.find((p) => p.kind === 'arch' && near(muur.end, 60)(p));
     expect(banner?.label).toBe('Muur van Geraardsbergen');
     // The chapel stands at the top, and the crowd lines the last 600 m.
@@ -126,5 +127,50 @@ describe('buildCourse', () => {
     expect(Math.min(...fans.map((p) => p.d))).toBeLessThan(muur.end - 450);
     // A famous climb has its banner, not the flag of an ordinary one.
     expect(course.scenery.some((p) => p.kind === 'flag' && near(muur.end, 30)(p))).toBe(false);
+  });
+
+  it('writes the figures on the signs the way the rider reads them', () => {
+    const session = new GameSession({ node: 'A8', road: 'A8-A9' }, 75, undefined, 1);
+    const muur = session.climbs.find((c) => c.id === 'kapelmuur')!;
+    const signIn = (lang: string) =>
+      buildCourse('ride', session.track, 0, { start: '', lang }).scenery.find(
+        (p) => p.kind === 'sign' && Math.abs(p.d - muur.start) < 5,
+      )?.label;
+    // French: decimal comma, a (non-breaking) space before the percent sign.
+    expect(signIn('fr')).toBe('Muur van Geraardsbergen  ↗ 1,1 km · 9,3\u00a0% · max 20\u00a0%');
+    // Asked again in English, the same road is not served from the French signs.
+    expect(signIn('en')).toBe('Muur van Geraardsbergen  ↗ 1.1 km · 9.3% · max 20%');
+  });
+
+  it('plants nothing in the mouth of a side road', () => {
+    let junctions = 0;
+    for (const region of Object.keys(REGION_STARTS) as RegionId[]) {
+      const { course } = courseOf(region);
+      junctions += course.branches.length;
+      for (const p of course.scenery)
+        if (p.kind !== 'sign' && p.kind !== 'arch')
+          expect(onSideRoad(course, p.d, p.lateral)).toBe(false);
+    }
+    expect(junctions).toBeGreaterThan(0);
+  });
+});
+
+describe('onSideRoad', () => {
+  const junction = { branches: [{ d: 1000, angle: Math.PI / 2 }] };
+
+  it('is true along a road leaving to the right, and nowhere else', () => {
+    expect(onSideRoad(junction, 1000, 20)).toBe(true);
+    expect(onSideRoad(junction, 1000, 69)).toBe(true);
+    expect(onSideRoad(junction, 1000, 80)).toBe(false);
+    expect(onSideRoad(junction, 1000, -20)).toBe(false);
+    expect(onSideRoad(junction, 1012, 20)).toBe(false);
+    expect(onSideRoad(junction, 1012, 20, 10)).toBe(true);
+  });
+
+  it('follows a road leaving at an angle', () => {
+    const fork = { branches: [{ d: 500, angle: -Math.PI / 4 }] };
+    expect(onSideRoad(fork, 520, -20)).toBe(true);
+    expect(onSideRoad(fork, 520, 20)).toBe(false);
+    expect(onSideRoad(fork, 480, -20)).toBe(false);
   });
 });

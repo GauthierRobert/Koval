@@ -9,6 +9,7 @@ import {
 } from '../../../../services/workout-execution.service';
 import { MAX_GRADE, MIN_GRADE } from '../../../../services/erg-driver';
 import { MAX_INTENSITY, MIN_INTENSITY } from '../../../../services/workout-recording';
+import { ModalStackService } from '../../../shared/modal-shell/modal-stack.service';
 import { rideShortcutFor } from './ride-shortcuts';
 
 /** Slope step of the SIM buttons and shortcuts, in %. */
@@ -30,6 +31,7 @@ const GRADE_STEP = 0.5;
 export class RideControlsComponent {
   private readonly execution = inject(WorkoutExecutionService);
   private readonly bluetooth = inject(BluetoothService);
+  private readonly modals = inject(ModalStackService);
 
   @Input({ required: true }) state!: ActiveSessionState;
 
@@ -71,7 +73,8 @@ export class RideControlsComponent {
 
   @HostListener('document:keydown', ['$event'])
   onKeydown(event: KeyboardEvent): void {
-    if (!this.state?.isActive) return;
+    // Under a dialog (end ride, sensors) the keys belong to the dialog.
+    if (!this.state?.isActive || this.modals.openCount > 0) return;
     const shortcut = rideShortcutFor(event);
     if (!shortcut) return;
     event.preventDefault();

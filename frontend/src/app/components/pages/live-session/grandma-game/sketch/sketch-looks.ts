@@ -27,6 +27,8 @@ export type Particle = 'bubbles' | 'snow' | 'sparkles' | 'leaves';
 export interface Look {
   /** Names the look for the caches: equal keys, equal colours. */
   key: string;
+  /** For the country between two regions: the nearer one, whose sky and hills it keeps. */
+  land?: Look;
   /** Field colours on open ground, on hillsides, on bare rock and on snow. */
   open: string[];
   slopes: string[];
@@ -454,6 +456,7 @@ export function blendLook(a: Look, b: Look, t: number): Look {
   return {
     ...near,
     key: `${a.key}>${b.key}@${Math.round(t * 100)}`,
+    land: near.land ?? near,
     open: list(a.open, b.open),
     slopes: list(a.slopes, b.slopes),
     rock: list(a.rock, b.rock),

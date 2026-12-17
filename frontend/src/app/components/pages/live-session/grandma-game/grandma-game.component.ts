@@ -25,7 +25,6 @@ import { localRecordStore } from './engine/ride-records';
 import type { RideStage } from './engine/workout-stage';
 import { loadPreferences } from './game-preferences';
 import { GameSettings } from './game-settings';
-import { REGIONS } from './maps/world/world-regions';
 import type { Region } from './maps/world/world-types';
 import { regionOf, RouteStart, sameStart } from './maps/world/world-starts';
 import { RideJournal } from './ride-journal';
@@ -122,7 +121,7 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
         this.cdr.markForCheck();
         this.emitReady();
       }),
-    (level) => this.settings.rememberTier(level),
+    (level, pace) => this.settings.rememberTier(level, pace),
   );
   readonly settings: GameSettings = new GameSettings(this.view, this.audio, () =>
     this.buildScene(),
@@ -138,9 +137,8 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
 
   private session?: GameSession;
   private readonly records = localRecordStore();
-  private readonly narration = new RideNarration(this.narrator, this.audio, () =>
-    this.translate.getCurrentLang(),
-  );
+  private readonly lang = () => this.translate.getCurrentLang() || 'en';
+  private readonly narration = new RideNarration(this.narrator, this.audio, this.lang);
   private readonly journal = new RideJournal(this.narration, (outcome, outfits) =>
     this.ngZone.run(() => {
       if (outfits) this.view.setOutfits(outfits);
@@ -150,7 +148,10 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
   private readonly hudDue = every(HUD_INTERVAL_S);
   private destroyed = false;
   /** The stretch of road being drawn. */
-  private readonly course = new RideCourse(() => this.say('GRANDMA_GAME.ARCH_START'));
+  private readonly course = new RideCourse(() => ({
+    start: this.say('GRANDMA_GAME.ARCH_START').toLocaleUpperCase(this.lang()),
+    lang: this.lang(),
+  }));
   private ready = false;
   private readonly loop = new RideLoop(
     () => (this.active ? RIDE_HZ : HIDDEN_HZ),
@@ -219,9 +220,7 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
   async takePhoto(): Promise<void> {
     const session = this.session;
     if (!session) return;
-    const region = REGIONS[session.region];
-    const route = { id: region.id, name: this.say(region.nameKey) };
-    if (!(await this.camera.snap(route, session.snapshot())) || this.destroyed) return;
+    if (!(await this.camera.snap(session, this.say, this.lang())) || this.destroyed) return;
     this.audio.bell();
     this.narrator.notice('camera', 'GRANDMA_GAME.TOAST_PHOTO', session.race.rideSeconds);
   }
@@ -272,7 +271,7 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
       targetW: this.targetPower,
       paused: this.paused,
     });
-    this.narration.react(tick, session, this.cadence);
+    this.narration.react(tick, session, this.cadence, this.paused ? elapsed : 0);
     this.journal.tick(elapsed, session);
     // Sent on change only (see `RideCourse.gradeChange`).
     const grade = this.course.gradeChange(session);

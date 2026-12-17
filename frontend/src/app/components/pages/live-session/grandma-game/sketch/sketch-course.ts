@@ -85,6 +85,32 @@ export interface Course {
   look: Look;
 }
 
+/** How far a side road is drawn from its junction, metres. */
+export const BRANCH_M = 70;
+
+/**
+ * True when a point `lateral` metres to the right of the road at distance `d` is on a side
+ * road, or within `margin` metres of one: nothing is planted or fenced across its mouth.
+ */
+export function onSideRoad(
+  course: Pick<Course, 'branches'>,
+  d: number,
+  lateral: number,
+  margin = 0,
+): boolean {
+  for (const b of course.branches) {
+    const forward = d - b.d;
+    if (Math.abs(forward) > BRANCH_M + margin) continue;
+    const cos = Math.cos(b.angle);
+    const sin = Math.sin(b.angle);
+    // Along the side road from the junction, and sideways from its middle.
+    const along = forward * cos + lateral * sin;
+    const off = lateral * cos - forward * sin;
+    if (along >= 0 && along <= BRANCH_M && Math.abs(off) <= ROAD_HALF_M + margin) return true;
+  }
+  return false;
+}
+
 export const EMPTY_COURSE: Course = {
   id: '',
   origin: 0,

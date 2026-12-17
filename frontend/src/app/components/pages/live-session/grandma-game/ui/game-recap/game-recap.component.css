@@ -15,7 +15,7 @@
 }
 
 .recap-title svg {
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .recap-stats {
@@ -65,7 +65,7 @@
 }
 
 .recap-stat.highlight dd {
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .recap-career {
@@ -112,7 +112,7 @@
   padding: 2px var(--space-sm);
   border-radius: var(--radius-pill, 999px);
   background: var(--accent-subtle);
-  color: var(--accent-color);
+  color: var(--accent-text);
   font-size: var(--text-xs);
   font-weight: 700;
 }

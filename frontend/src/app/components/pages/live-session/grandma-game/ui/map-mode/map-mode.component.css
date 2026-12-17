@@ -5,7 +5,10 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
   gap: var(--space-lg);
-  padding: 96px var(--space-lg) 130px;
+  /* Between the top cards and the dock, whatever their height; scrolls on a low screen. */
+  padding: calc(96px + var(--safe-t, 0px)) var(--space-lg)
+    calc(var(--dock-h, 122px) + var(--space-lg) + var(--safe-b, 0px));
+  overflow-y: auto;
   background: radial-gradient(circle at 30% 40%, var(--accent-subtle), transparent 65%);
 }
 
@@ -51,7 +54,8 @@
 @media (max-width: 768px) {
   .map-mode {
     grid-template-columns: 1fr;
-    padding-top: 120px;
+    align-content: start;
+    padding-top: calc(132px + var(--safe-t, 0px));
   }
 
   .map {

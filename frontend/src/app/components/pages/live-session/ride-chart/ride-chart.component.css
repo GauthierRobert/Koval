@@ -79,7 +79,8 @@ svg {
   height: 8px;
   border-radius: var(--radius-circle);
   background: var(--text-color);
-  box-shadow: 0 0 0 2px var(--bg-color);
+  --ring: 0 0 0 2px var(--bg-color);
+  box-shadow: var(--ring);
   transform: translate(-50%, -50%);
   pointer-events: none;
 }

@@ -36,7 +36,7 @@ describe('grandma quotes', () => {
   });
 
   it('forgets saved lines that no longer exist', () => {
-    const memory: QuoteMemory = { load: () => ({ WELCOME: [999, 2] }), save: () => {} };
+    const memory: QuoteMemory = { load: () => ({ WELCOME: [999, 2] }), save: () => undefined };
     expect(new QuoteBag(Math.random, memory).draw('WELCOME')).toBe('GRANDMA_GAME.QUOTE_WELCOME_2');
   });
 

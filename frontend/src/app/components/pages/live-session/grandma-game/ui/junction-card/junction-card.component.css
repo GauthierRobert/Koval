@@ -1,6 +1,6 @@
 :host {
   position: absolute;
-  left: var(--space-sm);
+  left: calc(var(--space-sm) + var(--safe-l, 0px));
   top: 176px;
   width: 240px;
   display: flex;
@@ -70,7 +70,7 @@ header small,
   min-height: 44px;
   border-radius: var(--radius-md);
   border: 1px solid transparent;
-  background: rgb(255 255 255 / 0.05);
+  background: var(--overlay-5);
   color: inherit;
   text-align: left;
   cursor: pointer;
@@ -81,7 +81,19 @@ header small,
 }
 
 .option:hover {
-  background: rgb(255 255 255 / 0.1);
+  background: var(--overlay-10);
+}
+
+/* A single road: said, not offered. */
+.option.only {
+  margin: 0;
+  grid-template-columns: 1.4rem 1fr;
+  cursor: default;
+  pointer-events: none;
+}
+
+.option.only:hover {
+  background: var(--overlay-5);
 }
 
 .option:focus-visible {
@@ -110,7 +122,7 @@ header small,
 .region {
   grid-area: region;
   font-size: var(--text-xs);
-  color: var(--accent-color);
+  color: var(--accent-text);
   font-weight: 700;
 }
 
@@ -152,10 +164,10 @@ kbd {
   }
 }
 
-/* Phone on its side: compact, left, above the dock. */
-@container game (max-height: 420px) {
+/* Low screens (a phone on its side, a short window): compact, left, above the dock. */
+@container game (max-height: 540px) {
   :host {
-    width: min(320px, 45%);
+    width: min(360px, 45%);
   }
 
   .junction {
@@ -186,6 +198,13 @@ kbd {
 
   kbd {
     display: none;
+  }
+}
+
+/* Phone on its side: narrower still, clear of the riders in the middle of the road. */
+@container game (max-height: 420px) {
+  :host {
+    width: min(320px, 40%);
   }
 }
 

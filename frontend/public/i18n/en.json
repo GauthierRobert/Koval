@@ -1441,6 +1441,7 @@
     "SETUP_WORKOUT_KICKER": "Ready to ride",
     "SETUP_FREE_TITLE": "Ride freely",
     "SETUP_META": "{{minutes}} min · {{blocks}} blocks",
+    "SETUP_META_ONE": "{{minutes}} min · {{blocks}} block",
     "SETUP_HOW": "How to ride",
     "SETUP_ROUTE": "Where to start",
     "SENSORS_CONNECTED": "{{count}} sensor(s) connected",

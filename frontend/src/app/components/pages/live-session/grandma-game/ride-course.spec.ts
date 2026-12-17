@@ -10,7 +10,7 @@ function ride(session: GameSession, seconds: number): void {
 describe('RideCourse', () => {
   it('hands on a new stretch only once the rider is well into the one drawn', () => {
     const session = new GameSession({ node: 'P1', road: null }, 70, undefined, 5);
-    const course = new RideCourse(() => 'START');
+    const course = new RideCourse(() => ({ start: 'START' }));
     const first = course.start(session);
     expect(first.length).toBeGreaterThan(0);
     ride(session, 30);
@@ -25,7 +25,7 @@ describe('RideCourse', () => {
 
   it('hands on a new stretch when the rider picks another road', () => {
     const session = new GameSession({ node: 'P1', road: null }, 70, undefined, 5);
-    const course = new RideCourse(() => 'START');
+    const course = new RideCourse(() => ({ start: 'START' }));
     course.start(session);
     const junction = session.track.junction;
     const other = junction.options.findIndex((_, i) => i !== junction.chosen);
@@ -36,7 +36,7 @@ describe('RideCourse', () => {
 
   it('reports the gradient in half percents, on change only', () => {
     const session = new GameSession({ node: 'L1', road: null }, 70, undefined, 5);
-    const course = new RideCourse(() => 'START');
+    const course = new RideCourse(() => ({ start: 'START' }));
     const first = course.gradeChange(session);
     expect(first).not.toBeNull();
     expect((first! * 2) % 1).toBe(0);

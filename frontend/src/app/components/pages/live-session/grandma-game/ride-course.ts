@@ -1,6 +1,6 @@
 import type { GameSession } from './engine/game-session';
 import type { Course } from './sketch/sketch-course';
-import { buildCourse } from './sketch/sketch-route';
+import { buildCourse, RouteLabels } from './sketch/sketch-route';
 
 /** The drawn stretch of road is moved on once the rider is this far into it, metres. */
 const COURSE_SLIDE_M = 2500;
@@ -16,8 +16,8 @@ export class RideCourse {
   private rideId = '';
   private lastGrade = Number.NaN;
 
-  /** `startLabel`: the lettering on the start arch, in the rider's language. */
-  constructor(private readonly startLabel: () => string) {}
+  /** `labels`: the lettering on the start arch and the rider's language. */
+  constructor(private readonly labels: () => RouteLabels) {}
 
   /** The first stretch of a ride (also when its picture is built again). */
   start(session: GameSession): Course {
@@ -54,7 +54,7 @@ export class RideCourse {
       this.rideId,
       session.track,
       session.race.riderDist,
-      { start: this.startLabel() },
+      this.labels(),
       prev,
     );
     this.course = course;

@@ -55,7 +55,7 @@
 }
 
 .tool.active {
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .tool:focus-visible,
@@ -105,7 +105,7 @@
   appearance: none;
   field-sizing: content;
   max-width: 9rem;
-  min-height: 28px;
+  min-height: 32px;
   padding: 0 22px 0 var(--space-sm);
   border: 1px solid var(--hud-edge, var(--glass-border));
   border-radius: var(--radius-sm);
@@ -246,7 +246,9 @@
   }
 
   .settings {
+    left: auto;
     width: 290px;
+    max-width: calc(100cqw - var(--space-md));
     max-height: calc(100cqh - var(--dock-h, 72px) - var(--space-lg));
     overflow-y: auto;
   }

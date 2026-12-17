@@ -22,6 +22,8 @@ export interface SceneOptions {
   quality: QualityPreference;
   /** Tier the automatic quality settled on in an earlier ride. */
   autoCeiling?: QualityLevel;
+  /** Pace the screen handed frames out at then, ms, when that was what held them back. */
+  autoPace?: number;
   ambiance: Ambiance;
   maxFps: number;
   outfits: readonly OutfitId[];
@@ -37,6 +39,7 @@ export class SketchScene {
   private canvas?: HTMLCanvasElement;
   private settings?: SketchSettings;
   private resizeObserver?: ResizeObserver;
+  private unwatchMotion?: () => void;
   private firstFrame?: ReturnType<typeof setTimeout>;
   private captures = new Map<number, (bitmap: ImageBitmap | null) => void>();
   private nextCapture = 1;
@@ -48,7 +51,7 @@ export class SketchScene {
    */
   constructor(
     private readonly onChange: () => void,
-    private readonly onLower: (level: QualityLevel) => void = () => undefined,
+    private readonly onLower: (level: QualityLevel, paceMs?: number) => void = () => undefined,
   ) {}
 
   /** Starts drawing `course` on `stage`. Whatever was drawn before is dropped. */
@@ -64,7 +67,9 @@ export class SketchScene {
       autoQuality: options.quality === 'auto',
       outfits: outfitBits(options.outfits),
       visible: true,
+      paceMs: options.quality === 'auto' ? options.autoPace : undefined,
     };
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const canvas = document.createElement('canvas');
     canvas.className = 'sketch-canvas';
     canvas.setAttribute('aria-hidden', 'true');
@@ -78,7 +83,7 @@ export class SketchScene {
           width: stage.clientWidth,
           height: stage.clientHeight,
           dpr: window.devicePixelRatio || 1,
-          reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+          reducedMotion: motion.matches,
           settings: this.settings,
         },
         (reply) => this.onReply(reply),
@@ -100,6 +105,10 @@ export class SketchScene {
       }),
     );
     this.resizeObserver.observe(stage);
+    // The setting can change during a ride (a system shortcut, a phone saving its battery).
+    const onMotion = () => this.host?.send({ type: 'motion', reduced: motion.matches });
+    motion.addEventListener?.('change', onMotion);
+    this.unwatchMotion = () => motion.removeEventListener?.('change', onMotion);
     this.firstFrame = setTimeout(() => this.loaded(), FIRST_FRAME_MS);
     this.onChange();
   }
@@ -161,6 +170,8 @@ export class SketchScene {
     clearTimeout(this.firstFrame);
     this.resizeObserver?.disconnect();
     this.resizeObserver = undefined;
+    this.unwatchMotion?.();
+    this.unwatchMotion = undefined;
     this.host?.dispose();
     this.host = undefined;
     this.canvas?.remove();
@@ -181,7 +192,7 @@ export class SketchScene {
     else {
       this.activeQuality = reply.level;
       if (this.settings) this.settings = { ...this.settings, quality: reply.level };
-      this.onLower(reply.level);
+      this.onLower(reply.level, reply.paceMs);
       this.onChange();
     }
   }

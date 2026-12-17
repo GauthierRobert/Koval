@@ -24,15 +24,6 @@ export interface PlayEvents {
   /** You just passed your ghost / it just passed you. */
   ghostPassed: boolean;
   ghostLost: boolean;
-  /** A lap was just finished (never on a ride through the world, kept for the narration). */
-  lapFinished: LapResult | null;
-}
-
-export interface LapResult {
-  seconds: number;
-  /** Best lap before this one (null: the first). */
-  previousBest: number | null;
-  record: boolean;
 }
 
 /** Where your ghost is (null when there is none, or its ride was over by now). */
@@ -53,7 +44,7 @@ export interface RideRecap {
   rideSeconds: number;
   distanceKm: number;
   climbed: number;
-  /** Share of the ride spent beside grandma, percent. */
+  /** Share of the ride spent beside grandma, percent (her attacks left out). */
   togetherPct: number;
   attacksCaught: number;
   attacks: number;
@@ -88,8 +79,6 @@ export interface HudSnapshot {
   lead: number;
   speedKmh: number;
   distanceKm: number;
-  lap: number;
-  lapFraction: number;
   gradientPct: number;
   altitude: number;
   /** Grandma's altitude, to place her on the elevation profile. */
@@ -97,6 +86,8 @@ export interface HudSnapshot {
   climbed: number;
   inZoneSeconds: number;
   togetherSeconds: number;
+  /** Share of the ride spent beside grandma, percent (her attacks left out). */
+  togetherPct: number;
   rideSeconds: number;
   riderDist: number;
   grandmaDist: number;
@@ -123,11 +114,9 @@ export function mergeTicks(tick: SessionTick, next: SessionTick): SessionTick {
       climbFinished: next.play.climbFinished ?? tick.play.climbFinished,
       ghostPassed: tick.play.ghostPassed || next.play.ghostPassed,
       ghostLost: tick.play.ghostLost || next.play.ghostLost,
-      lapFinished: next.play.lapFinished ?? tick.play.lapFinished,
     },
     race: {
       ...next.race,
-      justFinishedLap: next.race.justFinishedLap || tick.race.justFinishedLap,
       justRegrouped: next.race.justRegrouped || tick.race.justRegrouped,
     },
   };

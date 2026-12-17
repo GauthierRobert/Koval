@@ -12,9 +12,7 @@ import {
 } from './grandma-race';
 import { EventEffects, NO_EFFECTS } from './race-events';
 
-const flat = (length = 10_000, gradient = 0): RaceTrack => ({
-  length,
-  loop: true,
+const flat = (gradient = 0): RaceTrack => ({
   gradientAt: () => gradient,
   elevationAt: (d) => d * gradient,
 });
@@ -58,7 +56,7 @@ describe('stepRace', () => {
   });
 
   it('is much slower on an 8% climb', () => {
-    const s = ride(initialRaceState(), 60, 200, world(flat(10_000, 0.08)));
+    const s = ride(initialRaceState(), 60, 200, world(flat(0.08)));
     expect(s.riderSpeed * 3.6).toBeLessThan(12);
     expect(s.climbed).toBeGreaterThan(10);
   });
@@ -110,11 +108,33 @@ describe('stepRace', () => {
     expect(paused.riderSpeed).toBe(0);
   });
 
-  it('counts laps and keeps grandma beside the rider across the line', () => {
-    const w = world(flat(500));
-    const s = ride(initialRaceState(), 90, 250, w, 250);
-    expect(s.lap).toBeGreaterThan(1);
-    expect(s.riderDist).toBeLessThan(500);
-    expect(Math.abs(leadOf(s))).toBeLessThanOrEqual(SIDE_BY_SIDE);
+  it('does not stop anyone on a step of no time at all', () => {
+    const moving = ride(initialRaceState(), 30, 200, world(), 200);
+    const same = stepRace(moving, 0, { powerW: 200, targetW: 200, paused: false }, world());
+    expect(same.riderSpeed).toBe(moving.riderSpeed);
+    expect(same.riderDist).toBe(moving.riderDist);
+  });
+
+  it('does not count sitting still as riding with grandma, target or not', () => {
+    // A free ride left at 0 W: she is beside you, and nobody is riding.
+    const idle = ride(initialRaceState(), 120, 0, world(), 0);
+    expect(idle.togetherSeconds).toBe(0);
+    expect(idle.inZoneSeconds).toBe(0);
+    const riding = ride(initialRaceState(), 120, 150, world(), 0);
+    expect(riding.togetherSeconds).toBeGreaterThan(100);
+  });
+
+  it('keeps the time she attacks out of the time side by side', () => {
+    const w = { ...world(), leadOverride: 25, attackRockets: false };
+    const chased = ride(initialRaceState(), 30, 200, w, 200);
+    expect(chased.chaseSeconds).toBeCloseTo(30, 1);
+    expect(chased.togetherSeconds).toBe(0);
+  });
+
+  it('rides by the zone it is given, when one is', () => {
+    const w = { ...world(), zone: 'low' as const };
+    const s = ride(initialRaceState(), 60, 200, w, 200);
+    expect(s.zone).toBe('low');
+    expect(leadOf(s)).toBeGreaterThan(SIDE_BY_SIDE);
   });
 });

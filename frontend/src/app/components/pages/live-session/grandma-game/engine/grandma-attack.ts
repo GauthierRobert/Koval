@@ -26,6 +26,8 @@ export interface AttackUpdate {
   started: boolean;
   caught: boolean;
   escaped: boolean;
+  /** The attack was dropped: the workout has no target to chase her with any more. */
+  calledOff: boolean;
 }
 
 /** Seconds of steady riding on target before she may attack. */
@@ -82,7 +84,15 @@ export class AttackDirector {
       started: false,
       caught: false,
       escaped: false,
+      calledOff: false,
     };
+    // A block without a target started mid-attack: holding "the target" would catch her
+    // for nothing, so she just comes back.
+    if (this.phase !== 'idle' && !hasTarget) {
+      out.calledOff = true;
+      this.finish(rideSeconds);
+      return out;
+    }
     const onTarget = zone === 'zone' || zone === 'over';
     switch (this.phase) {
       case 'idle':

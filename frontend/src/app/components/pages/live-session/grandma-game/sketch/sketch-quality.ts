@@ -96,6 +96,8 @@ export class FrameWatch {
   private settle = SETTLE_MS;
   /** The last step down was asked by a machine far behind: one step will not be enough. */
   farBehind = false;
+  /** Mean frame time of the last window judged, ms. */
+  mean = 0;
 
   reset(): void {
     this.frames = 0;
@@ -106,9 +108,10 @@ export class FrameWatch {
 
   /**
    * Call once per drawn frame with the time since the previous one (ms) and the rate asked
-   * for. True when the device cannot keep up: lower the quality.
+   * for. True when the device cannot keep up: lower the quality. `paceMs`: frames cannot come
+   * sooner than this, whatever is drawn (a 30 Hz screen, a phone saving its battery).
    */
-  sample(frameMs: number, targetFps: number): boolean {
+  sample(frameMs: number, targetFps: number, paceMs = 0): boolean {
     // A gap (tab in the background, a pause) says nothing about the machine.
     if (!(frameMs > 0 && frameMs < 1000)) return false;
     if (this.settle > 0) {
@@ -118,15 +121,55 @@ export class FrameWatch {
     this.total += frameMs;
     this.frames++;
     if (this.total < WINDOW_MS) return false;
-    const mean = this.total / this.frames;
+    const mean = (this.mean = this.total / this.frames);
     this.frames = 0;
     this.total = 0;
-    const late = mean / (1000 / targetFps);
+    const late = mean / Math.max(1000 / targetFps, paceMs);
     this.farBehind = late > FAR_BEHIND;
     this.strikes = late > SLOW ? this.strikes + (this.farBehind ? 2 : 1) : 0;
     if (this.strikes < STRIKES) return false;
     this.reset();
     return true;
+  }
+}
+
+/** A coarser picture must bring frames this much sooner, or it was not the picture. */
+const GAIN = 0.9;
+/** This many steps down without that gain: the screen sets the pace, not the machine. */
+const PROBES = 2;
+
+export interface PictureSize {
+  quality: QualityLevel;
+  /** Share of the tier's pixels drawn, a side. */
+  shrink: number;
+}
+
+/**
+ * Tells a slow machine from a slow screen. Frames that come late usually mean the machine
+ * cannot keep up, and a coarser picture helps. But a 30 Hz screen, or a phone saving its
+ * battery, hands frames out at its own pace whatever is drawn: when steps down bring them
+ * no sooner, the picture should go back to what it was.
+ */
+export class PaceProbe {
+  private from: (PictureSize & { mean: number; misses: number }) | null = null;
+
+  /**
+   * Call when frames were judged slow, with their mean time (ms) and the picture drawn.
+   * Null: make it coarser. Otherwise the picture to go back to: coarser ones were no faster.
+   */
+  judge(mean: number, now: PictureSize): PictureSize | null {
+    const from = this.from;
+    if (!from || mean < from.mean * GAIN) {
+      this.from = { ...now, mean, misses: 0 };
+      return null;
+    }
+    if (++from.misses < PROBES) return null;
+    this.from = null;
+    return { quality: from.quality, shrink: from.shrink };
+  }
+
+  reset(): void {
+    this.from = null;
   }
 }
 

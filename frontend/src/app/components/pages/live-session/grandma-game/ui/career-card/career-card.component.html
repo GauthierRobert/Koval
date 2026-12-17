@@ -1,10 +1,6 @@
 <div class="summary">
-  <span
-    class="level"
-    [attr.aria-label]="'GRANDMA_GAME.CAREER_LEVEL' | translate: { level: level.level }"
-  >
-    {{ level.level }}
-  </span>
+  <!-- The title beside it says "Level N": the medallion is its picture. -->
+  <span class="level" aria-hidden="true">{{ level.level }}</span>
   <div class="level-body">
     <span class="level-title">{{
       'GRANDMA_GAME.CAREER_LEVEL' | translate: { level: level.level }
@@ -48,6 +44,7 @@
         aria-valuemin="0"
         aria-valuemax="100"
         [attr.aria-valuenow]="challenge.pct"
+        [attr.aria-label]="'GRANDMA_GAME.CHALLENGE_' + challenge.key | translate"
       >
         <span [style.transform]="'scaleX(' + challenge.pct / 100 + ')'"></span>
       </span>
@@ -60,31 +57,46 @@
 
 <dl class="totals">
   <div>
+    <dt>
+      {{
+        (stats.rides === 1 ? 'GRANDMA_GAME.CAREER_RIDES_ONE' : 'GRANDMA_GAME.CAREER_RIDES')
+          | translate
+      }}
+    </dt>
     <dd>{{ stats.rides }}</dd>
-    <dt>{{ 'GRANDMA_GAME.CAREER_RIDES' | translate }}</dt>
   </div>
   <div>
-    <dd>{{ stats.km | number: '1.0-0' }}</dd>
     <dt>km</dt>
+    <dd>{{ stats.km | number: '1.0-0' }}</dd>
   </div>
   <div>
-    <dd>{{ stats.climbed | number: '1.0-0' }}</dd>
     <dt>{{ 'GRANDMA_GAME.CAREER_CLIMBED' | translate }}</dt>
+    <dd>{{ stats.climbed | number: '1.0-0' }}</dd>
   </div>
   <div>
+    <dt>
+      {{ (oneHour ? 'GRANDMA_GAME.CAREER_HOURS_ONE' : 'GRANDMA_GAME.CAREER_HOURS') | translate }}
+    </dt>
     <dd>{{ hours | number: '1.0-1' }}</dd>
-    <dt>{{ 'GRANDMA_GAME.CAREER_HOURS' | translate }}</dt>
   </div>
   @if (weeks > 1) {
     <div class="weeks">
-      <dd>{{ weeks }}</dd>
       <dt>{{ 'GRANDMA_GAME.CAREER_WEEKS' | translate }}</dt>
+      <dd>{{ weeks }}</dd>
     </div>
   }
 </dl>
 
 @if (open()) {
-  <ul id="grandma-career-badges" class="badges">
+  <!-- Longer than its box: focusable, so the keyboard can scroll it. -->
+  <ul
+    id="grandma-career-badges"
+    class="badges"
+    tabindex="0"
+    [attr.aria-label]="
+      'GRANDMA_GAME.CAREER_BADGES' | translate: { won: wonCount, total: badges.length }
+    "
+  >
     @for (badge of badges; track badge.key) {
       <li class="badge" [class.won]="badge.won">
         <span class="badge-icon" aria-hidden="true">
@@ -104,6 +116,7 @@
               aria-valuemin="0"
               aria-valuemax="100"
               [attr.aria-valuenow]="badge.pct"
+              [attr.aria-label]="'GRANDMA_GAME.BADGE_' + badge.key + '_NAME' | translate"
             >
               <span [style.transform]="'scaleX(' + badge.pct / 100 + ')'"></span>
             </span>

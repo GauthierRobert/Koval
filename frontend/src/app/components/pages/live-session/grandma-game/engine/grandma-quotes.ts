@@ -1,5 +1,6 @@
 import { GrandmaMood } from './grandma-race';
 import type { EventKind } from './race-events';
+import { readGameItem, writeGameItem } from '../game-storage';
 
 /**
  * Grandma's lines, as i18n keys `GRANDMA_GAME.QUOTE_<POOL>_<n>` (1-based).
@@ -23,9 +24,6 @@ export const QUOTE_POOL_SIZES = {
   ROAST: 280,
   WELCOME: 24,
   REGROUP: 24,
-  LAP: 24,
-  FINISH_LINE: 24,
-  INTERVAL: 24,
   ATTACK: 24,
   ATTACK_CAUGHT: 24,
   ATTACK_ESCAPED: 24,
@@ -148,18 +146,12 @@ export function localQuoteMemory(): QuoteMemory {
   return {
     load: () => {
       try {
-        const raw = JSON.parse(localStorage.getItem(MEMORY_KEY) ?? '{}');
+        const raw = JSON.parse(readGameItem(MEMORY_KEY) ?? '{}');
         return raw && typeof raw === 'object' ? raw : {};
       } catch {
         return {};
       }
     },
-    save: (bags) => {
-      try {
-        localStorage.setItem(MEMORY_KEY, JSON.stringify(bags));
-      } catch {
-        // Private mode or storage full.
-      }
-    },
+    save: (bags) => writeGameItem(MEMORY_KEY, JSON.stringify(bags)),
   };
 }

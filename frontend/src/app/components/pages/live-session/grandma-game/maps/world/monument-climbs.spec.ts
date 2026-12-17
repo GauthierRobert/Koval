@@ -13,9 +13,9 @@ import { WORLD, WORLD_INDEX } from './world-map';
 /** What the races publish: length (m), average and steepest gradient (%). */
 const PUBLISHED: Record<string, [length: number, average: number, steepest: number]> = {
   kwaremont: [2200, 4.2, 11.6],
-  paterberg: [360, 12.6, 20.3],
+  paterberg: [360, 12.9, 20.3],
   koppenberg: [600, 11.6, 22],
-  kapelmuur: [1075, 8.6, 19.8],
+  kapelmuur: [1075, 9.3, 19.8],
   redoute: [2000, 8.9, 20],
   roche: [1300, 11, 16],
   stockeu: [1000, 12.5, 21],
@@ -121,7 +121,7 @@ describe('the climbs of the Monuments', () => {
   it('writes its figures as the signs do', () => {
     expect(climbText(MONUMENT_CLIMBS.paterberg)).toEqual({
       length: '360 m',
-      gradient: '12.6',
+      gradient: '12.9',
       steepest: '20',
     });
     expect(climbText(MONUMENT_CLIMBS.ghisallo).length).toBe('8.6 km');

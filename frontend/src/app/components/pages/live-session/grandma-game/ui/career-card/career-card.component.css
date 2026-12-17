@@ -109,12 +109,12 @@
   height: 28px;
   border-radius: 50%;
   background: var(--accent-subtle);
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .challenge.done .challenge-icon {
   background: var(--success-subtle);
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .challenge-body {
@@ -146,15 +146,15 @@
   gap: 3px;
   font-size: var(--text-xs);
   font-weight: 700;
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .challenge.done .challenge-reward {
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .weeks dd {
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .totals {
@@ -164,8 +164,11 @@
   margin: 0;
 }
 
+/* Read "rides: 12" (term, then value); shown "12 rides". */
 .totals div {
   display: flex;
+  flex-direction: row-reverse;
+  justify-content: flex-end;
   align-items: baseline;
   gap: var(--space-xs);
 }
@@ -194,6 +197,11 @@
   overflow-y: auto;
 }
 
+.badges:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
 .badge {
   display: flex;
   align-items: center;
@@ -216,7 +224,7 @@
 
 .badge.won .badge-icon {
   background: var(--accent-subtle);
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .badge-body {
@@ -245,7 +253,7 @@
 
 .badge-check {
   flex: none;
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .visually-hidden {

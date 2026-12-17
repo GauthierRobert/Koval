@@ -1,5 +1,6 @@
 import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import {
   ClimbFigures,
   climbFigures,
@@ -11,7 +12,7 @@ import {
 @Component({
   selector: 'app-climb-figures',
   standalone: true,
-  imports: [DecimalPipe],
+  imports: [DecimalPipe, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<span aria-hidden="true">↗ </span>
     @if (figures.length < 1000) {
@@ -19,7 +20,8 @@ import {
     } @else {
       {{ figures.length / 1000 | number: '1.1-1' }} km
     }
-    · {{ figures.gradient * 100 | number: '1.0-1' }}%`,
+    ·
+    {{ 'GRANDMA_GAME.PERCENT' | translate: { value: figures.gradient * 100 | number: '1.0-1' } }}`,
   styles: `
     :host {
       font-variant-numeric: tabular-nums;

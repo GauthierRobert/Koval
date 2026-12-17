@@ -40,9 +40,8 @@
 
 .route-card.selected {
   border-color: var(--accent-color);
-  box-shadow:
-    0 0 0 1px var(--accent-color),
-    var(--shadow-lg);
+  --ring: 0 0 0 1px var(--accent-color);
+  box-shadow: var(--ring), var(--shadow-lg);
 }
 
 .poster {
@@ -146,7 +145,7 @@
 
 .chip.mine b,
 .chip.mine {
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .visually-hidden {
@@ -238,16 +237,16 @@
 
 .world {
   width: 100%;
-  max-height: 340px;
+  max-height: 440px;
   border-radius: var(--radius-lg);
   border: 1px solid var(--glass-border);
   background:
-    radial-gradient(ellipse at 50% 40%, rgb(255 255 255 / 0.06), transparent 70%), var(--glass-bg);
+    radial-gradient(ellipse at 50% 40%, var(--overlay-5), transparent 70%), var(--glass-bg);
 }
 
 .road {
   fill: none;
-  stroke: rgb(255 255 255 / 0.22);
+  stroke: color-mix(in srgb, var(--text-color) 24%, transparent);
   stroke-width: 1.6;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -265,7 +264,7 @@
 
 .region-name {
   fill: var(--text-muted);
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-anchor: middle;
@@ -278,24 +277,31 @@
   outline: none;
 }
 
+/* The ring of the focused place (the dot alone is too small to show where the keys are). */
 .place .hit {
   fill: transparent;
+  stroke: transparent;
+  stroke-width: 2;
+}
+
+.place:focus-visible .hit {
+  stroke: var(--text-color);
 }
 
 .place .dot {
-  stroke: rgb(0 0 0 / 0.55);
+  stroke: color-mix(in srgb, var(--text-color) 45%, var(--bg-color));
   stroke-width: 1;
   transition: r 0.15s;
 }
 
 .place:hover .dot,
 .place:focus-visible .dot {
-  r: 6;
+  r: 7;
   stroke: var(--text-color);
 }
 
 .place.selected .dot {
-  r: 7;
+  r: 8;
   stroke: var(--accent-color);
   stroke-width: 2.5;
 }
@@ -354,7 +360,7 @@
 }
 
 .road-chip .other {
-  color: var(--accent-color);
+  color: var(--accent-text);
   font-weight: 700;
 }
 
@@ -431,12 +437,12 @@
 
 .famous-chip .topped {
   margin-right: 2px;
-  color: var(--success-color);
+  color: var(--success-text);
   vertical-align: -1px;
 }
 
 .famous-chip .figures {
-  color: var(--accent-color);
+  color: var(--accent-text);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -454,6 +460,6 @@
 }
 
 .chip.magic {
-  color: #d9b8ff;
-  background: rgb(190 140 255 / 0.16);
+  color: var(--info-text);
+  background: color-mix(in srgb, var(--info-color) 16%, transparent);
 }

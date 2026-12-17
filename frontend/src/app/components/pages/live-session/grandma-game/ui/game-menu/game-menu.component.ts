@@ -1,16 +1,21 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   ElementRef,
   EventEmitter,
   HostListener,
   inject,
+  Injector,
   Input,
   Output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
+import { CloseOnEscapeDirective } from '../../../../../shared/close-on-escape/close-on-escape.directive';
 import { IconComponent } from '../../../../../shared/icon/icon.component';
+import { ModalStackService } from '../../../../../shared/modal-shell/modal-stack.service';
 import { HUD_MODES, type HudMode } from '../../game-preferences';
 import { AMBIANCE_PREFERENCES, type AmbiancePreference } from '../../maps/ambiance';
 import {
@@ -23,12 +28,12 @@ import {
 /**
  * Game toolbar: settings (graphics, frame rate, ambiance), sound, browser full
  * screen, then whatever the host projects (the ride actions: data view, end ride).
- * Shortcuts: M sound, F full screen, H overlay, P photo.
+ * Shortcuts: M sound, F full screen, H overlay, P photo; none of them under a dialog.
  */
 @Component({
   selector: 'app-game-menu',
   standalone: true,
-  imports: [TranslatePipe, IconComponent],
+  imports: [TranslatePipe, IconComponent, CloseOnEscapeDirective],
   templateUrl: './game-menu.component.html',
   styleUrl: './game-menu.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -51,6 +56,10 @@ export class GameMenuComponent {
   @Output() photo = new EventEmitter<void>();
 
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
+  private readonly injector = inject(Injector);
+  private readonly modals = inject(ModalStackService);
+  private readonly settingsButton = viewChild<ElementRef<HTMLElement>>('settingsButton');
+  private readonly settingsCard = viewChild<ElementRef<HTMLElement>>('settingsCard');
 
   readonly qualities: QualityPreference[] = ['auto', 'low', 'medium', 'high'];
   readonly frameRates = FRAME_RATES;
@@ -65,7 +74,7 @@ export class GameMenuComponent {
 
   /** From the settings card (phones): close it first so the photo shows the road. */
   takePhoto(): void {
-    this.settingsOpen.set(false);
+    this.closeSettings();
     this.photo.emit();
   }
 
@@ -81,7 +90,25 @@ export class GameMenuComponent {
   }
 
   toggleSettings(): void {
-    this.settingsOpen.update((open) => !open);
+    if (this.settingsOpen()) this.closeSettings();
+    else this.openSettings();
+  }
+
+  /** The card sits after the whole toolbar: the focus goes to its first setting. */
+  private openSettings(): void {
+    this.settingsOpen.set(true);
+    afterNextRender(
+      () => this.settingsCard()?.nativeElement.querySelector<HTMLElement>('select')?.focus(),
+      { injector: this.injector },
+    );
+  }
+
+  /** Closes the card; the focus it held goes back to the button that opened it. */
+  closeSettings(): void {
+    if (!this.settingsOpen()) return;
+    const held = this.settingsCard()?.nativeElement.contains(document.activeElement);
+    this.settingsOpen.set(false);
+    if (held) this.settingsButton()?.nativeElement.focus();
   }
 
   onQuality(event: Event): void {
@@ -104,17 +131,14 @@ export class GameMenuComponent {
   @HostListener('document:pointerdown', ['$event'])
   onOutsidePointer(event: Event): void {
     if (this.settingsOpen() && !this.host.nativeElement.contains(event.target as Node))
-      this.settingsOpen.set(false);
+      this.closeSettings();
   }
 
   @HostListener('document:keydown', ['$event'])
   onKey(event: KeyboardEvent): void {
-    if (event.key === 'Escape' && this.settingsOpen()) {
-      this.settingsOpen.set(false);
-      return;
-    }
     if (
       !this.shortcuts ||
+      this.modals.openCount > 0 ||
       event.ctrlKey ||
       event.metaKey ||
       event.altKey ||

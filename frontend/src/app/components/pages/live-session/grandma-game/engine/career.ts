@@ -1,5 +1,6 @@
 import type { UiIconName } from '../../../../shared/icon/ui-icon.shapes';
 import { challengeOf, ChallengeState, dayKey, weekIndex } from './daily-challenge';
+import { readGameItem, writeGameItem } from '../game-storage';
 import { MONUMENT_CLIMB_IDS } from '../maps/world/monument-climbs';
 import type { RideRecap } from './game-session';
 
@@ -209,7 +210,9 @@ export class CareerTracker {
     c.climbed += delta((r) => r.climbed);
     c.attacksCaught += delta((r) => r.attacksCaught);
     c.climbRecords += delta((r) => r.climbRecords);
-    if (recap.ghostBeaten && !last?.ghostBeaten) c.ghostsBeaten++;
+    // A ride ahead of its ghost early on can lose it again before the end.
+    if (recap.ghostBeaten !== !!last?.ghostBeaten)
+      c.ghostsBeaten = Math.max(0, c.ghostsBeaten + (recap.ghostBeaten ? 1 : -1));
     for (const id of recap.summits) if (!c.summits.includes(id)) c.summits.push(id);
     c.bestStreak = Math.max(c.bestStreak, recap.bestStreak);
     c.longestRide = Math.max(c.longestRide, recap.rideSeconds);
@@ -316,17 +319,11 @@ export function localCareerStore(): CareerStore {
   return {
     load: () => {
       try {
-        return sanitizeCareer(JSON.parse(localStorage.getItem(KEY) ?? 'null'));
+        return sanitizeCareer(JSON.parse(readGameItem(KEY) ?? 'null'));
       } catch {
         return emptyCareer();
       }
     },
-    save: (career) => {
-      try {
-        localStorage.setItem(KEY, JSON.stringify(career));
-      } catch {
-        // Private mode or storage full: the career just does not grow.
-      }
-    },
+    save: (career) => writeGameItem(KEY, JSON.stringify(career)),
   };
 }

@@ -46,16 +46,16 @@ export const MONUMENT_CLIMBS = {
     ],
     cobbles: [700, 2200],
   },
-  // 360 m at 12.6 %, steepest 20.3 %, top at 80 m: cobbled from the first metre.
+  // 360 m at 12.9 %, steepest 20.3 %, top at 80 m: cobbled from the first metre.
   paterberg: {
     name: 'Paterberg',
     race: FLANDERS,
     profile: [
-      [80, 8],
+      [80, 9],
       [100, 12],
       [60, 20.3],
       [60, 15],
-      [60, 9.5],
+      [60, 10],
     ],
     cobbles: [0, 360],
   },
@@ -73,15 +73,15 @@ export const MONUMENT_CLIMBS = {
     ],
     cobbles: [0, 600],
   },
-  // 1075 m, 92 m up, steepest 19.8 % under the chapel at 110 m.
+  // 1075 m at 9.3 %, steepest 19.8 % under the chapel at 110 m.
   kapelmuur: {
     name: 'Muur van Geraardsbergen',
     race: FLANDERS,
     profile: [
-      [300, 5],
-      [275, 7.5],
-      [200, 9.5],
-      [150, 12],
+      [300, 6],
+      [275, 8.5],
+      [200, 10],
+      [150, 12.5],
       [50, 15],
       [50, 19.8],
       [50, 5],

@@ -29,8 +29,10 @@
       @if (!free) {
         <p class="setup-meta">
           {{
-            'LIVE_SESSION.SETUP_META'
-              | translate: { minutes: totalMinutes, blocks: state.flatBlocks.length }
+            (state.flatBlocks.length === 1
+              ? 'LIVE_SESSION.SETUP_META_ONE'
+              : 'LIVE_SESSION.SETUP_META'
+            ) | translate: { minutes: totalMinutes, blocks: state.flatBlocks.length }
           }}
         </p>
       }
@@ -53,6 +55,7 @@
         <div
           class="segmented ui-seg"
           role="radiogroup"
+          appRovingRadios
           [attr.aria-label]="'LIVE_SESSION.VIEW_LABEL' | translate"
         >
           <button
@@ -82,7 +85,7 @@
         </div>
       </div>
 
-      @if (view === 'game') {
+      @if (view === 'game' && gameStrings) {
         <div class="field">
           <span class="field-label">{{ 'LIVE_SESSION.SETUP_ROUTE' | translate }}</span>
           <app-start-picker

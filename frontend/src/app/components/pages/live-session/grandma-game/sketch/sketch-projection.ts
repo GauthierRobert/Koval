@@ -47,8 +47,16 @@ export interface Camera {
   drawM: number;
 }
 
+/**
+ * On a screen wider than this (width over height) the picture stops growing with the width
+ * and shows more country on the sides instead. Sized by the width alone, the riders of a
+ * phone held sideways or of a 21:9 monitor were so large that their wheels sat at the very
+ * bottom of the screen, behind the dials.
+ */
+const WIDEST_ZOOM = 16 / 9;
+
 export function focalPx(width: number, height: number): number {
-  return (Math.max(width, height) / 2) * FOCAL;
+  return (Math.min(Math.max(width, height), height * WIDEST_ZOOM) / 2) * FOCAL;
 }
 
 /** Where the middle of the road at distance `d` is on screen, and its scale there. */

@@ -16,8 +16,6 @@ export type PowerZone = 'low' | 'close' | 'zone' | 'over';
 
 /** What the race needs to know about the route. Implemented by RouteTrack. */
 export interface RaceTrack {
-  readonly length: number;
-  readonly loop: boolean;
   gradientAt(distance: number): number;
   elevationAt(distance: number): number;
 }
@@ -32,6 +30,8 @@ export interface RaceWorld {
   leadOverride?: number | null;
   /** Her rockets are lit by an attack, whatever your power. */
   attackRockets?: boolean;
+  /** The zone to ride by, when it is read from more than this step's power (`SteadyZone`). */
+  zone?: PowerZone;
 }
 
 export interface RaceInputs {
@@ -41,24 +41,24 @@ export interface RaceInputs {
 }
 
 export interface RaceState {
-  /** Distance ridden in the current lap, metres. */
+  /** Distance ridden on the route, metres. */
   riderDist: number;
-  /** Grandma's distance on the same lap reference (may exceed the lap). */
+  /** Grandma's distance on the same route. */
   grandmaDist: number;
   riderSpeed: number;
   grandmaSpeed: number;
   inZoneSeconds: number;
   /** Time spent riding side by side with grandma. */
   togetherSeconds: number;
+  /** Time spent chasing her after an attack: she is away on purpose then. */
+  chaseSeconds: number;
   rideSeconds: number;
   totalDistance: number;
   climbed: number;
-  lap: number;
   zone: PowerZone;
   mood: GrandmaMood;
   /** 0..1, how hard grandma's rockets are firing. */
   rocket: number;
-  justFinishedLap: boolean;
   /** Grandma went well ahead to wait for you and has not been beside you since. */
   apart: boolean;
   /** Grandma was waiting ahead and you are side by side again. */
@@ -77,6 +77,8 @@ const LEAD_BY_ZONE: Record<PowerZone, number> = { zone: 0, over: 0, close: 6, lo
 const REGROUP_FROM = 8;
 /** 1/s: how quickly she drifts towards her wanted lead. */
 const LEAD_RATE = 0.35;
+/** Below this power nobody is pedalling: that time is not counted as riding with her. */
+const PEDALLING_W = 20;
 /** 1/s: how closely she follows the gap of an attack. */
 const ATTACK_LEAD_RATE = 2.5;
 
@@ -101,14 +103,13 @@ export function initialRaceState(): RaceState {
     grandmaSpeed: 0,
     inZoneSeconds: 0,
     togetherSeconds: 0,
+    chaseSeconds: 0,
     rideSeconds: 0,
     totalDistance: 0,
     climbed: 0,
-    lap: 1,
     zone: 'zone',
     mood: 'together',
     rocket: 0,
-    justFinishedLap: false,
     apart: false,
     justRegrouped: false,
   };
@@ -127,13 +128,13 @@ export function stepRace(
   input: RaceInputs,
   world: RaceWorld,
 ): RaceState {
-  const flags = { justFinishedLap: false, justRegrouped: false };
-  if (input.paused || dt <= 0) {
-    return { ...state, ...flags, riderSpeed: 0, grandmaSpeed: 0, rocket: 0 };
-  }
+  const flags = { justRegrouped: false };
+  if (input.paused) return { ...state, ...flags, riderSpeed: 0, grandmaSpeed: 0, rocket: 0 };
+  // Two steps on the same clock tick: nothing moved, and nobody stopped either.
+  if (dt <= 0) return { ...state, ...flags };
 
   const fx = world.effects ?? NO_EFFECTS;
-  const zone = powerZone(input.powerW, input.targetW);
+  const zone = world.zone ?? powerZone(input.powerW, input.targetW);
   const road: RoadConditions = {
     gradient: world.track.gradientAt(state.riderDist),
     windMs: fx.windMs,
@@ -157,6 +158,8 @@ export function stepRace(
 
   const together = Math.abs(nextLead) <= SIDE_BY_SIDE;
   flags.justRegrouped = together && state.apart;
+  // Sitting on the saddle without pedalling is not riding with her, target or not.
+  const pedalling = input.powerW >= PEDALLING_W;
 
   const rise = world.track.elevationAt(riderDist) - world.track.elevationAt(state.riderDist);
   const next: RaceState = {
@@ -166,8 +169,9 @@ export function stepRace(
     grandmaDist,
     riderSpeed,
     grandmaSpeed,
-    inZoneSeconds: state.inZoneSeconds + (zone === 'zone' ? dt : 0),
-    togetherSeconds: state.togetherSeconds + (together ? dt : 0),
+    inZoneSeconds: state.inZoneSeconds + (zone === 'zone' && pedalling ? dt : 0),
+    togetherSeconds: state.togetherSeconds + (together && pedalling && !attacking ? dt : 0),
+    chaseSeconds: state.chaseSeconds + (attacking ? dt : 0),
     rideSeconds: state.rideSeconds + dt,
     totalDistance: state.totalDistance + riderStep,
     climbed: state.climbed + (rise > 0 && rise < 5 ? rise : 0),
@@ -176,19 +180,7 @@ export function stepRace(
     mood: world.attackRockets ? 'boosting' : moodFor(zone),
     rocket: zone === 'over' || world.attackRockets ? 1 : 0,
   };
-  return wrapLap(next, world.track);
-}
-
-/** Crossing the line starts a new lap; both riders shift back so the lead is preserved. */
-function wrapLap(state: RaceState, track: RaceTrack): RaceState {
-  if (state.riderDist < track.length) return state;
-  return {
-    ...state,
-    riderDist: state.riderDist - track.length,
-    grandmaDist: state.grandmaDist - track.length,
-    lap: state.lap + 1,
-    justFinishedLap: true,
-  };
+  return next;
 }
 
 function moodFor(zone: PowerZone): GrandmaMood {

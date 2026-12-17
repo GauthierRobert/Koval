@@ -70,7 +70,7 @@
 }
 
 .mark {
-  color: var(--accent-color);
+  color: var(--accent-text);
   animation: ride 1.2s ease-in-out infinite alternate;
 }
 
@@ -124,7 +124,7 @@
 .tip svg {
   flex: none;
   margin-top: 2px;
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 @keyframes ride {

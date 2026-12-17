@@ -54,6 +54,8 @@ export const EVENT_ICONS: Record<EventKind, UiIconName> = {
 const QUOTE_SHOW_S = 5;
 const QUOTE_GAP_S = 15;
 const TOAST_S = 4.5;
+/** A line a toast interrupted comes back for at least this long. */
+const QUOTE_BACK_S = 3;
 /** Every n-th rotation she quotes a cult movie, a French cult comedy or another reference. */
 const CULT_EVERY = 3;
 /** Cult slots take turns, in proportion to the pool sizes. */
@@ -67,6 +69,13 @@ export class GameNarrator {
   /** The line in the speech bubble; empty while she keeps quiet. */
   quoteKey = 'GRANDMA_GAME.QUOTE_WELCOME_1';
   toast: NarratorToast | null = null;
+  /**
+   * On a small screen her bubble and the toasts share one strip of sky: when this answers
+   * true, her line waits for the toast to go instead of being read through it.
+   */
+  oneAtATime: () => boolean = () => false;
+  /** Her line waiting behind a toast (see `oneAtATime`). */
+  private held = '';
   private readonly bag: QuoteBag;
   /** The bubble is cleared at this time... */
   private quoteUntil = 0;
@@ -91,15 +100,37 @@ export class GameNarrator {
    * chatting as if they rode side by side.
    */
   update(now: number, mood: GrandmaMood, gradient = 0, chasing = false): void {
-    if (this.toast && now >= this.toastUntil) this.toast = null;
+    if (this.toast && now >= this.toastUntil) {
+      this.toast = null;
+      if (this.held) this.quoteKey = this.held;
+      this.held = '';
+    }
     if (now < this.overrideUntil) return;
     if (this.quoteKey && now >= this.quoteUntil) this.quoteKey = '';
     const moodChanged = mood !== this.lastMood;
     if (!moodChanged && now < this.nextQuoteAt) return;
     this.lastMood = mood;
-    this.quoteKey = this.bag.draw(this.poolFor(mood, gradient, moodChanged, chasing));
-    this.quoteUntil = now + QUOTE_SHOW_S;
+    const wait = this.speak(this.bag.draw(this.poolFor(mood, gradient, moodChanged, chasing)), now);
+    this.quoteUntil = now + wait + QUOTE_SHOW_S;
     this.nextQuoteAt = this.quoteUntil + QUOTE_GAP_S;
+  }
+
+  /** Her new line: said now, or once the toast is gone; returns how long it waits. */
+  private speak(key: string, now: number): number {
+    const wait = this.toast && this.oneAtATime() ? Math.max(0, this.toastUntil - now) : 0;
+    this.held = wait > 0 ? key : '';
+    this.quoteKey = wait > 0 ? '' : key;
+    return wait;
+  }
+
+  /**
+   * Time passing while the ride is paused, when ride time stands still: what is on screen
+   * goes away as it would have, and she says nothing new.
+   */
+  wait(elapsed: number): void {
+    this.toastUntil -= elapsed;
+    this.quoteUntil -= elapsed;
+    this.overrideUntil -= elapsed;
   }
 
   eventStarted(event: ActiveEvent, now: number): void {
@@ -112,31 +143,9 @@ export class GameNarrator {
     this.show('users', 'GRANDMA_GAME.TOAST_REGROUPED', now);
   }
 
-  /**
-   * `time` is the lap just ridden and `delta` what it took off the best lap, both
-   * formatted (m:ss); null when unknown, or when no record fell.
-   */
-  lapDone(
-    now: number,
-    finishedPointToPoint: boolean,
-    time: string | null = null,
-    delta: string | null = null,
-  ): void {
-    this.sayFrom(finishedPointToPoint ? 'FINISH_LINE' : 'LAP', now, 5);
-    if (time && delta) this.show('trophy', 'GRANDMA_GAME.TOAST_LAP_RECORD', now, { time, delta });
-    else if (finishedPointToPoint) this.show('flag', 'GRANDMA_GAME.TOAST_FINISH_LINE', now);
-    else if (time) this.show('flag', 'GRANDMA_GAME.TOAST_LAP_TIME', now, { time });
-    else this.show('flag', 'GRANDMA_GAME.TOAST_LAP', now);
-  }
-
-  newInterval(now: number): void {
-    this.sayFrom('INTERVAL', now, 4);
-    this.show('timer', 'GRANDMA_GAME.TOAST_NEW_INTERVAL', now);
-  }
-
   attackStarted(now: number): void {
+    // No toast: the attack has its own banner, with the gap and the time left.
     this.sayFrom('ATTACK', now, 7);
-    this.show('rocket', 'GRANDMA_GAME.TOAST_ATTACK', now);
   }
 
   attackCaught(now: number): void {
@@ -224,9 +233,9 @@ export class GameNarrator {
   }
 
   say(quoteKey: string, now: number, seconds: number): void {
-    this.quoteKey = quoteKey;
-    this.overrideUntil = now + seconds;
-    this.quoteUntil = now + seconds;
+    const wait = this.speak(quoteKey, now);
+    this.overrideUntil = now + wait + seconds;
+    this.quoteUntil = this.overrideUntil;
     this.nextQuoteAt = this.quoteUntil + QUOTE_GAP_S;
   }
 
@@ -242,8 +251,23 @@ export class GameNarrator {
     params?: Record<string, string | number>,
     nameKey?: string,
   ): void {
+    // Her line could have come at `free`: with this toast it comes that much later.
+    let free = this.toast ? Math.max(now, this.toastUntil) : now;
     this.toast = { id: this.nextToastId++, icon, titleKey, params, nameKey };
     this.toastUntil = now + TOAST_S;
+    if (!this.oneAtATime()) return;
+    if (this.quoteKey && now < this.quoteUntil) {
+      // She was speaking: the line steps aside and comes back, long enough to be read.
+      this.held = this.quoteKey;
+      this.quoteKey = '';
+      this.quoteUntil = Math.max(this.quoteUntil, now + QUOTE_BACK_S);
+      free = now;
+    }
+    if (!this.held) return;
+    const later = this.toastUntil - free;
+    this.quoteUntil += later;
+    this.nextQuoteAt = Math.max(this.nextQuoteAt, this.quoteUntil + QUOTE_GAP_S);
+    if (this.overrideUntil > now) this.overrideUntil = this.quoteUntil;
   }
 
   private poolFor(

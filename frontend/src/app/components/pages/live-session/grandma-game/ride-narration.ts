@@ -7,7 +7,15 @@ import type { GameNarrator } from './engine/game-narrator';
 import type { GameSession, SessionTick } from './engine/game-session';
 import { bannerAhead, RideStage } from './engine/workout-stage';
 import { climbText, monumentClimb } from './maps/world/monument-climbs';
+import { decimalIn } from './game-typography';
 import { badgeKey } from './ride-progress';
+
+/** The screens where the toasts sit in the sky her bubble uses (see the HUD's styles). */
+const SMALL_SCREEN = '(max-width: 560px), (max-height: 540px)';
+
+function skyIsShared(): boolean {
+  return typeof matchMedia === 'function' && matchMedia(SMALL_SCREEN).matches;
+}
 
 /**
  * Turns what just happened on the ride into sounds, grandma's lines and toasts. Keeps the
@@ -22,10 +30,14 @@ export class RideNarration {
     private readonly narrator: GameNarrator,
     private readonly audio: GameAudio,
     private readonly lang: () => string | null = () => null,
-  ) {}
+  ) {
+    narrator.oneAtATime = skyIsShared;
+  }
 
-  react(tick: SessionTick, session: GameSession, cadence: number): void {
+  /** `pausedFor`: seconds this step stood still for (0 while riding). */
+  react(tick: SessionTick, session: GameSession, cadence: number, pausedFor = 0): void {
     const t = tick.race.rideSeconds;
+    if (pausedFor > 0) this.narrator.wait(pausedFor);
     this.playGames(tick, t);
     this.timeClimbs(tick, session, t);
     if (tick.play.ghostPassed) {
@@ -36,17 +48,6 @@ export class RideNarration {
     if (tick.race.justRegrouped) {
       this.audio.bell();
       this.narrator.regrouped(t);
-    }
-    if (tick.race.justFinishedLap) {
-      this.audio.lap();
-      const lap = tick.play.lapFinished;
-      const beaten = lap?.record && lap.previousBest !== null;
-      this.narrator.lapDone(
-        t,
-        true,
-        lap ? formatTimeMS(Math.round(lap.seconds)) : null,
-        lap && beaten ? formatTimeMS(Math.round(lap.previousBest! - lap.seconds)) : null,
-      );
     }
     tick.startedEvents.forEach((e) => {
       this.audio.event(e.kind);
@@ -72,10 +73,9 @@ export class RideNarration {
     return this.speech.text;
   }
 
-  /** A new workout block: grandma says what kind of road it is, or just that it starts. */
+  /** A new workout block: grandma says what kind of road it is. */
   blockStarted(stage: RideStage | null, now: number): void {
     if (stage) this.narrator.say(`GRANDMA_GAME.STAGE_SAY_${stage.kind.toUpperCase()}`, now, 6);
-    else this.narrator.newInterval(now);
   }
 
   /** The banner across the road where the workout block ends, named after what comes next. */
@@ -87,7 +87,8 @@ export class RideNarration {
     const ahead = bannerAhead(stage, speed);
     if (ahead === null || !stage) return null;
     const key = stage.next ? `STAGE_KIND_${stage.next.toUpperCase()}` : 'STAGE_FINISH';
-    return { ahead, label: translate(`GRANDMA_GAME.${key}`).toUpperCase() };
+    const label = translate(`GRANDMA_GAME.${key}`);
+    return { ahead, label: label.toLocaleUpperCase(this.lang() ?? undefined) };
   }
 
   /** Announces what the ride so far just won: an outfit, today's challenge, a new badge. */
@@ -139,7 +140,8 @@ export class RideNarration {
   }
 
   private get decimal(): (n: number) => string {
-    return decimalIn(this.lang() ?? 'en');
+    const lang = this.lang() ?? 'en';
+    return (n) => decimalIn(lang, n);
   }
 
   private timeClimbs(tick: SessionTick, session: GameSession, t: number): void {
@@ -163,15 +165,6 @@ export class RideNarration {
         : formatTimeMS(Math.round(Math.abs(done.seconds - done.previousBest)));
     if (done.record && delta) this.audio.fanfare();
     this.narrator.climbFinished(t, done.record, time, delta);
-  }
-}
-
-function decimalIn(lang: string): (n: number) => string {
-  try {
-    const format = new Intl.NumberFormat(lang, { maximumFractionDigits: 1 });
-    return (n) => format.format(n);
-  } catch {
-    return String;
   }
 }
 

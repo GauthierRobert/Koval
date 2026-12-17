@@ -29,7 +29,7 @@ const ROAD_GONE_M = 620;
 export const VERGE_STEP_M = 6;
 export const GRASS_GONE_M = 260;
 export const FENCE_GONE_M = 400;
-const FENCE_LATERAL_M = ROAD_HALF_M + 2.2;
+export const FENCE_LATERAL_M = ROAD_HALF_M + 2.2;
 
 /** 1 up to `full` metres away, 0 from `gone` on, smooth in between. */
 export function fadeOut(z: number, full: number, gone: number): number {

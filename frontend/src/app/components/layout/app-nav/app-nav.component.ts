@@ -239,6 +239,8 @@ export class AppNavComponent {
   @HostListener('document:keydown', ['$event'])
   onKeydown(event: KeyboardEvent): void {
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      // Hidden behind a full-screen ride: the palette would open where nobody sees it.
+      if (this.shell.covered()) return;
       event.preventDefault();
       this.shell.togglePalette();
       return;

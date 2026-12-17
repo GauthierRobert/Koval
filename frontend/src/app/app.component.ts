@@ -23,6 +23,7 @@ import { ConfirmDialogHostComponent } from './components/shared/confirm-dialog/c
 import { ConfirmDialogService } from './components/shared/confirm-dialog/confirm-dialog.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { initialLang } from './utils/locale.util';
+import { ShellUiService } from './services/shell-ui.service';
 
 /** Routes rendered without the app shell (sidebar / tab bar). */
 const BARE_PATHS = ['', '/', '/login', '/oauth/authorize', '/privacy', '/onboarding'];
@@ -67,6 +68,7 @@ export class AppComponent {
   showLiveOverlay$: Observable<boolean>;
   needsCgu$: Observable<boolean>;
   readonly confirmPending$ = inject(ConfirmDialogService).current$.pipe(map(Boolean));
+  readonly shellCovered = inject(ShellUiService).covered;
 
   private destroyRef = inject(DestroyRef);
 

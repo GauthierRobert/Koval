@@ -13,9 +13,11 @@
       <span [style.left.%]="50"><svg appIcon="grandma" width="16" height="16"></svg></span>
     </div>
     @if (quoteKey) {
-      <div class="quote">“{{ quoteKey | translate }}”</div>
+      <div class="quote">
+        {{ 'GRANDMA_GAME.QUOTED' | translate: { text: quoteKey | translate } }}
+      </div>
     }
-    <button class="btn-ghost-neutral" (click)="retryScene.emit()">
+    <button type="button" class="btn-ghost-neutral" (click)="retryScene.emit()">
       {{ 'GRANDMA_GAME.BTN_RETRY_SCENE' | translate }}
     </button>
   </div>

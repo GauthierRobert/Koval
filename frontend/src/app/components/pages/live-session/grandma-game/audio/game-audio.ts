@@ -1,19 +1,30 @@
 import { EventKind } from '../engine/race-events';
 
+/** A sound that could not start within this long is dropped, not played late, ms. */
+const LATE_MS = 250;
+
 /**
  * Tiny synthesised sound effects (Web Audio, no asset files). Every call is best-effort:
  * browsers without audio, or that block it before a user gesture, simply stay silent.
  */
 export class GameAudio {
   private ctx?: AudioContext;
-  muted = false;
+  /** Every sound goes through it: muting silences what is already playing too. */
+  private master?: GainNode;
+  private silent = false;
+
+  get muted(): boolean {
+    return this.silent;
+  }
+
+  set muted(muted: boolean) {
+    this.silent = muted;
+    const { ctx, master } = this;
+    if (ctx && master) master.gain.setTargetAtTime(muted ? 0 : 1, ctx.currentTime, 0.01);
+  }
 
   bell(): void {
     [0, 0.18].forEach((t) => this.tone(1760, t, 0.35, 'triangle', 0.22));
-  }
-
-  lap(): void {
-    [523, 659, 784, 1047].forEach((f, i) => this.tone(f, i * 0.12, 0.25, 'square', 0.08));
   }
 
   /** Attack: rising whoosh and a cheeky horn. */
@@ -72,17 +83,34 @@ export class GameAudio {
 
   dispose(): void {
     void this.ctx?.close();
-    this.ctx = undefined;
+    this.ctx = this.master = undefined;
   }
 
-  private context(): AudioContext | null {
-    if (this.muted) return null;
+  /**
+   * Plays a sound made by `make`, which connects its nodes to `out`. A context that sleeps
+   * (no click yet, the page in the background) keeps what is scheduled on it and would
+   * play it all at once on waking: the sound only plays if the context wakes at once.
+   */
+  private play(make: (ctx: AudioContext, out: AudioNode) => void): void {
+    if (this.silent) return;
     try {
-      this.ctx ??= new AudioContext();
-      if (this.ctx.state === 'suspended') void this.ctx.resume();
-      return this.ctx;
+      const ctx = (this.ctx ??= new AudioContext());
+      if (!this.master) {
+        this.master = ctx.createGain();
+        this.master.connect(ctx.destination);
+      }
+      const out = this.master;
+      if (ctx.state === 'running') return make(ctx, out);
+      const asked = performance.now();
+      void ctx.resume().then(
+        () => {
+          if (!this.silent && this.ctx === ctx && performance.now() - asked < LATE_MS)
+            make(ctx, out);
+        },
+        () => undefined,
+      );
     } catch {
-      return null;
+      // No audio in this browser: the ride stays silent.
     }
   }
 
@@ -104,37 +132,37 @@ export class GameAudio {
     type: OscillatorType,
     volume: number,
   ): void {
-    const ctx = this.context();
-    if (!ctx) return;
-    const t = ctx.currentTime + offset;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(from, t);
-    osc.frequency.linearRampToValueAtTime(to, t + length);
-    gain.gain.setValueAtTime(volume, t);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + length);
-    osc.connect(gain).connect(ctx.destination);
-    osc.start(t);
-    osc.stop(t + length + 0.02);
+    this.play((ctx, out) => {
+      const t = ctx.currentTime + offset;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(from, t);
+      osc.frequency.linearRampToValueAtTime(to, t + length);
+      gain.gain.setValueAtTime(volume, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + length);
+      osc.connect(gain).connect(out);
+      osc.start(t);
+      osc.stop(t + length + 0.02);
+    });
   }
 
   private noise(length: number, volume: number, cutoff: number): void {
-    const ctx = this.context();
-    if (!ctx) return;
-    const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * length), ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-    const src = ctx.createBufferSource();
-    src.buffer = buffer;
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.value = cutoff;
-    const gain = ctx.createGain();
-    const t = ctx.currentTime;
-    gain.gain.setValueAtTime(volume, t);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + length);
-    src.connect(filter).connect(gain).connect(ctx.destination);
-    src.start(t);
+    this.play((ctx, out) => {
+      const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * length), ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = cutoff;
+      const gain = ctx.createGain();
+      const t = ctx.currentTime;
+      gain.gain.setValueAtTime(volume, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + length);
+      src.connect(filter).connect(gain).connect(out);
+      src.start(t);
+    });
   }
 }

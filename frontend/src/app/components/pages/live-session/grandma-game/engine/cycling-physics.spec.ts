@@ -5,6 +5,7 @@ import {
   steadySpeed,
   stepSpeed,
   WALKING_SPEED_MS,
+  walkingSpeed,
 } from './cycling-physics';
 
 const rider: RiderBody = { massKg: 83, cda: 0.32, crr: 0.004 };
@@ -68,11 +69,25 @@ describe('cycling physics', () => {
     const wall = { ...DEFAULT_CONDITIONS, gradient: 0.25 };
     let v = 3;
     for (let t = 0; t < 60; t += 0.05) v = stepSpeed(v, 80, 0.05, rider, wall);
-    expect(v).toBe(WALKING_SPEED_MS);
-    expect(steadySpeed(80, rider, wall)).toBe(WALKING_SPEED_MS);
+    expect(v).toBe(walkingSpeed(80));
+    expect(steadySpeed(80, rider, wall)).toBe(walkingSpeed(80));
     // Stop pedalling and the bike stops.
     for (let t = 0; t < 10; t += 0.05) v = stepSpeed(v, 0, 0.05, rider, wall);
     expect(v).toBe(0);
+  });
+
+  it('walks faster the harder the rider pushes, with no step at any power', () => {
+    expect(walkingSpeed(0)).toBe(0);
+    expect(walkingSpeed(10)).toBe(0);
+    expect(walkingSpeed(200)).toBe(WALKING_SPEED_MS);
+    expect(walkingSpeed(900)).toBe(WALKING_SPEED_MS);
+    for (let w = 0; w < 300; w++) {
+      const step = walkingSpeed(w + 1) - walkingSpeed(w);
+      expect(step).toBeGreaterThanOrEqual(0);
+      expect(step).toBeLessThan(0.03);
+    }
+    // Effort counts on a wall: 150 W walks up quicker than 60 W.
+    expect(walkingSpeed(150)).toBeGreaterThan(walkingSpeed(60) + 0.2);
   });
 
   it('stays stable with the long steps of a tab catching up', () => {

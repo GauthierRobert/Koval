@@ -69,8 +69,14 @@ export class GameHudComponent {
 
   /** Share of the ride spent side by side, in percent. */
   get togetherShare(): number {
-    if (this.hud.rideSeconds < 1) return 100;
-    return Math.round((this.hud.togetherSeconds / this.hud.rideSeconds) * 100);
+    return this.hud.rideSeconds < 1 ? 100 : this.hud.togetherPct;
+  }
+
+  /** What her attack asks of the rider, as a key; null while she is not attacking. */
+  get attackTitleKey(): string | null {
+    const phase = this.hud.attack.phase;
+    if (phase === 'idle') return null;
+    return phase === 'sprint' ? 'GRANDMA_GAME.ATTACK_SPRINT' : 'GRANDMA_GAME.ATTACK_CHASE';
   }
 
   get attackTimeLeft(): string {

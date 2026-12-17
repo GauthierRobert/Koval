@@ -1,7 +1,10 @@
 <div class="app-container" [class.app-container--bare]="(showChrome$ | async) === false">
   @if (showChrome$ | async) {
-    <a class="skip-link" href="#main-content">{{ 'NAV.SKIP_TO_CONTENT' | translate }}</a>
-    <app-nav />
+    <!-- Out of reach (focus, screen readers) while a full-screen ride covers the shell. -->
+    <a class="skip-link" href="#main-content" [attr.inert]="shellCovered() ? '' : null">{{
+      'NAV.SKIP_TO_CONTENT' | translate
+    }}</a>
+    <app-nav [attr.inert]="shellCovered() ? '' : null" />
   }
   <main class="main-content" id="main-content" tabindex="-1">
     @if (showChrome$ | async) {

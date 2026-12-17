@@ -22,6 +22,11 @@ export class FramePacer {
   private previousMin = Infinity;
   private seen = 0;
 
+  /** The shortest time between two screen refreshes seen lately, ms (Infinity: not known yet). */
+  get refresh(): number {
+    return Math.min(this.windowMin, this.previousMin);
+  }
+
   /**
    * Call once per `requestAnimationFrame` callback with its timestamp (ms). True when a
    * frame should be simulated and drawn now, false to skip this screen refresh.
@@ -32,7 +37,7 @@ export class FramePacer {
       this.lastFrame = now;
       return true;
     }
-    const refresh = Math.min(this.windowMin, this.previousMin);
+    const refresh = this.refresh;
     const slack = Number.isFinite(refresh) ? refresh * EARLY : 0;
     if (now - this.lastFrame < 1000 / maxFps - slack) return false;
     this.lastFrame = now;

@@ -11,7 +11,8 @@
  */
 import { Leg, Turn, WorldRoute } from '../engine/world-route';
 import { SeededRandom, seedFrom } from '../engine/seeded-random';
-import { climbText, MonumentClimb, monumentClimb } from '../maps/world/monument-climbs';
+import { decimalIn, percentIn } from '../game-typography';
+import { climbFigures, MonumentClimb, monumentClimb } from '../maps/world/monument-climbs';
 import { departureHeading } from '../maps/world/road-design';
 import { WORLD_INDEX } from '../maps/world/world-map';
 import { REGIONS } from '../maps/world/world-regions';
@@ -27,6 +28,7 @@ import {
   TERRAIN_M,
   Terrain,
   headingAt,
+  onSideRoad,
 } from './sketch-course';
 import { Look, blendLook } from './sketch-looks';
 import type { SpriteKind } from './sketch-sprites';
@@ -86,6 +88,8 @@ const ARROWS: Record<Turn, string> = { left: '↰', straight: '↑', right: '↱
 export interface RouteLabels {
   /** Written on the arch over the start line. */
   start: string;
+  /** The rider's language, for the figures on the climbs' signs (default: English). */
+  lang?: string;
 }
 
 /**
@@ -139,7 +143,7 @@ export function buildCourse(
   const inside = (d: number) => d >= origin && d <= end;
   route.heldLegs.forEach((leg, k) => {
     if (leg.start + leg.length < origin) return;
-    for (const item of decorOf(leg)) {
+    for (const item of decorOf(leg, labels.lang ?? 'en')) {
       const d = item.d + leg.start;
       if (inside(d)) scenery.push({ ...item, d });
     }
@@ -158,6 +162,10 @@ export function buildCourse(
   if (inside(ARCH_AT_M))
     scenery.push({ d: ARCH_AT_M, kind: 'arch', size: 1, lateral: 0, label: labels.start });
   scenery.sort((a, b) => a.d - b.d);
+  // Nothing grows in the mouth of a side road; the signs stay, they are what announces it.
+  const clear = scenery.filter(
+    (p) => p.kind === 'sign' || p.kind === 'arch' || !onSideRoad({ branches }, p.d, p.lateral, 2),
+  );
   return {
     id,
     origin,
@@ -171,7 +179,7 @@ export function buildCourse(
     cobbles: legs.flatMap((l) =>
       l.cobbles.map(([a, b]): [number, number] => [a + l.start, b + l.start]),
     ),
-    scenery,
+    scenery: clear,
     branches,
     looks,
     zones,
@@ -270,36 +278,41 @@ function junction(before: Leg, leg: Leg, scenery: Placed[], branches: Branch[]):
 }
 
 /** What the sign at the foot of a climb says: how long and how steep. */
-function climbSign(metres: number, gradient: number): string {
-  return `↗ ${roadLength(metres)} · ${Math.round(gradient * 100)}%`;
+function climbSign(metres: number, gradient: number, lang: string): string {
+  return `↗ ${roadLength(metres, lang)} · ${percentIn(lang, gradient * 100)}`;
 }
 
 /** The sign of a famous climb: its name and its figures as the race gives them. */
-function famousSign(climb: MonumentClimb): string {
-  const t = climbText(climb);
-  return `${climb.name}  ↗ ${t.length} · ${t.gradient}% · max ${t.steepest}%`;
+function famousSign(climb: MonumentClimb, lang: string): string {
+  const f = climbFigures(climb);
+  const length = roadLength(f.length, lang, 1);
+  const gradient = percentIn(lang, f.gradient * 100, 1);
+  return `${climb.name}  ↗ ${length} · ${gradient} · max ${percentIn(lang, f.steepest * 100)}`;
 }
 
-function roadLength(metres: number): string {
-  return metres < 1000 ? `${Math.round(metres / 10) * 10} m` : `${(metres / 1000).toFixed(1)} km`;
+/** `round`: metres are rounded to this many (a sign by the road says 350 m, not 347 m). */
+function roadLength(metres: number, lang: string, round = 10): string {
+  return metres < 1000
+    ? `${Math.round(metres / round) * round} m`
+    : `${decimalIn(lang, metres / 1000)} km`;
 }
 
 const decors = new Map<string, Placed[]>();
 const DECORS_KEPT = 16;
 
-/** What stands along a leg, metres from its start; made once per road and direction. */
-function decorOf(leg: Leg): Placed[] {
-  const key = `${leg.road.id}${leg.reverse ? '<' : '>'}`;
+/** What stands along a leg, metres from its start; made once per road, direction and language. */
+function decorOf(leg: Leg, lang: string): Placed[] {
+  const key = `${leg.road.id}${leg.reverse ? '<' : '>'}${lang}`;
   let decor = decors.get(key);
   if (!decor) {
-    decor = decorate(leg);
+    decor = decorate(leg, lang);
     decors.set(key, decor);
     if (decors.size > DECORS_KEPT) decors.delete(decors.keys().next().value!);
   }
   return decor;
 }
 
-function decorate(leg: Leg): Placed[] {
+function decorate(leg: Leg, lang: string): Placed[] {
   const { length } = leg;
   const rng = new SeededRandom(seedFrom(leg.road.id + (leg.reverse ? '<' : '>')));
   const zones = legZones(leg);
@@ -410,7 +423,9 @@ function decorate(leg: Leg): Placed[] {
       kind: 'sign',
       size: 1,
       lateral: ROAD_HALF_M + 0.8,
-      label: famous ? famousSign(famous) : climbSign(climb.end - climb.start, climb.gradient),
+      label: famous
+        ? famousSign(famous, lang)
+        : climbSign(climb.end - climb.start, climb.gradient, lang),
     });
     if (famous) {
       // Race day at the top: the banner with the climb's name, and what stands there.

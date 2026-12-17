@@ -1441,6 +1441,7 @@
     "SETUP_WORKOUT_KICKER": "Prêt à rouler",
     "SETUP_FREE_TITLE": "Roule librement",
     "SETUP_META": "{{minutes}} min · {{blocks}} blocs",
+    "SETUP_META_ONE": "{{minutes}} min · {{blocks}} bloc",
     "SETUP_HOW": "Comment rouler",
     "SETUP_ROUTE": "Point de départ",
     "SENSORS_CONNECTED": "{{count}} capteur(s) connecté(s)",

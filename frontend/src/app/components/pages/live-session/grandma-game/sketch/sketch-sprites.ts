@@ -245,6 +245,15 @@ export class SpriteCache {
     this.ceiling = Math.min(LEVELS - 1, Math.max(MIN_LEVELS - 1, level));
   }
 
+  /** How many size levels drawings are baked at. */
+  get detail(): number {
+    return this.levels;
+  }
+
+  set detail(levels: number) {
+    this.levels = Math.max(MIN_LEVELS, Math.min(LEVELS, levels));
+  }
+
   /** Drop the tallest size level: near drawings are enlarged from the one below. */
   coarser(): void {
     this.levels = Math.max(MIN_LEVELS, Math.min(this.levels, this.ceiling + 1) - 1);

@@ -1,13 +1,13 @@
 import { RiderBody } from './cycling-physics';
-import { AttackDirector } from './grandma-attack';
-import { initialRaceState, leadOf, powerZone, RaceState, stepRace } from './grandma-race';
+import { AttackDirector, AttackUpdate } from './grandma-attack';
+import { initialRaceState, leadOf, RaceState, stepRace } from './grandma-race';
 import { ActiveEvent, EventDirector, EventKind } from './race-events';
 import { REGIONS } from '../maps/world/world-regions';
 import type { MonumentClimbId } from '../maps/world/monument-climbs';
 import type { RegionId } from '../maps/world/world-types';
 import { Climb, ClimbResult, ClimbTimer } from './climb-segments';
 import { beatsGhost, GhostCurve, ghostDistanceAt, GhostDuel, GhostRecorder } from './ghost-ride';
-import { RecordStore, RouteRecords } from './ride-records';
+import { keepGhost, RecordStore, RouteRecords } from './ride-records';
 import {
   GhostStatus,
   HudSnapshot,
@@ -16,6 +16,7 @@ import {
   SessionInput,
   SessionTick,
 } from './session-types';
+import { SteadyZone } from './steady-zone';
 import { SummitFinder } from './summit-finder';
 import { Leg, RouteStart, WorldRoute } from './world-route';
 import { ZoneStreak } from './zone-streak';
@@ -32,12 +33,26 @@ export const WORLD_RECORDS = 'world';
 export type {
   GhostStatus,
   HudSnapshot,
-  LapResult,
   PlayEvents,
   RideRecap,
   SessionInput,
   SessionTick,
 } from './session-types';
+
+const NO_ATTACK: AttackUpdate = {
+  lead: null,
+  rockets: false,
+  started: false,
+  caught: false,
+  escaped: false,
+  calledOff: false,
+};
+
+/** Share of the ride spent beside her, percent: the time she attacks is hers, not counted. */
+function togetherPct(s: RaceState): number {
+  const riding = s.rideSeconds - s.chaseSeconds;
+  return riding > 0 ? Math.min(100, Math.round((s.togetherSeconds / riding) * 100)) : 0;
+}
 
 const DEFAULT_MASS = 75;
 /** Longest physics step: keeps the ride accurate when frames are slow. */
@@ -56,13 +71,18 @@ export class GameSession {
   private readonly climbKeys: string[] = [];
   private readonly climbTimer = new ClimbTimer();
   private readonly streak = new ZoneStreak();
+  private readonly zone = new SteadyZone();
   private readonly records?: RouteRecords;
   private readonly recorder = new GhostRecorder();
   private readonly duel = new GhostDuel();
+  /** The start the ghost belongs to: the place and the first road taken from it. */
+  private readonly ghostKey: string;
   /** The ghost raced on this ride: the one stored when it started, whatever is saved since. */
   private readonly ghost?: GhostCurve;
   private ghostLead: number | null = null;
   private ghostBeaten = false;
+  /** This ride has been saved as the ghost (it may lose the place again before it ends). */
+  private ghostSaved = false;
   private attacks = 0;
   private attacksCaught = 0;
   private climbRecords = 0;
@@ -81,11 +101,13 @@ export class GameSession {
     seed: number = Date.now() & 0x7fffffff,
   ) {
     this.records = store?.load(WORLD_RECORDS, 0);
-    this.ghost = this.records?.ghost;
     this.track = new WorldRoute(start, seed, (leg) => this.addClimbs(leg));
+    this.ghostKey = `${this.track.start.id}>${this.track.legAt(0).road.id}`;
+    this.ghost = this.records?.ghosts?.[this.ghostKey];
     this.summit = new SummitFinder(this.track);
     this.regionNow = this.track.start.region;
-    this.director = new EventDirector(REGIONS[this.regionNow].events, seed);
+    // Its own numbers: the road picked at a junction must not foretell the next event.
+    this.director = new EventDirector(REGIONS[this.regionNow].events, seed ^ 0x2545f491);
     this.attack = new AttackDirector(seed ^ 0x5bd1e995);
     const mass =
       (riderMassKg && riderMassKg > 35 && riderMassKg < 200 ? riderMassKg : DEFAULT_MASS) +
@@ -131,9 +153,9 @@ export class GameSession {
     // Without a target (free ride) grandma treats your own power as the target.
     const targetW = input.targetW > 0 ? input.targetW : input.powerW;
     const hasTarget = input.targetW > 0;
-    const zone = powerZone(input.powerW, targetW);
+    const zone = input.paused ? this.state.zone : this.zone.update(dt, input.powerW, input.targetW);
     const attack = input.paused
-      ? { lead: null, rockets: false, started: false, caught: false, escaped: false }
+      ? NO_ATTACK
       : this.attack.update(dt, this.state.rideSeconds, zone, hasTarget, leadOf(this.state));
     this.state = stepRace(
       this.state,
@@ -146,12 +168,16 @@ export class GameSession {
         surfaceAt: (d) => this.surfaceAt(d),
         leadOverride: attack.lead,
         attackRockets: attack.rockets,
+        zone,
       },
     );
+    // Caught: she is beside you again, and "back together" must not talk over the medal.
+    if (attack.caught) this.state = { ...this.state, apart: false, justRegrouped: false };
     if (!input.paused) this.streak.update(dt, zone, hasTarget);
     const climb = input.paused ? null : this.timeClimbs();
     const climbFinished = climb && climb !== 'started' ? climb : null;
     if (attack.started) this.attacks++;
+    if (attack.calledOff) this.attacks--;
     if (attack.caught) this.attacksCaught++;
     const duel = input.paused ? null : this.followGhost();
     const startedEvents = input.paused
@@ -173,7 +199,6 @@ export class GameSession {
         climbFinished,
         ghostPassed: duel === 'passed',
         ghostLost: duel === 'lost',
-        lapFinished: null,
       },
       attack: this.attack.status,
       ghostGap: this.ghostGap(),
@@ -246,12 +271,21 @@ export class GameSession {
 
   /**
    * Call when the ride ends, and now and then during it (a closed tab never says goodbye):
-   * the ride becomes the ghost of the next ones if it beats the ghost it started against.
+   * the ride becomes the ghost of the next ones from this start while it beats the ghost it
+   * started against. A ride saved early that falls behind later gives the place back.
    */
   finish(): void {
-    if (!this.records || !beatsGhost(this.recorder.curve, this.ghost)) return;
-    this.records.ghost = { step: this.recorder.curve.step, dist: [...this.recorder.curve.dist] };
-    this.ghostBeaten = !!this.ghost;
+    if (!this.records) return;
+    const curve = this.recorder.curve;
+    const beats = beatsGhost(curve, this.ghost);
+    if (!beats && !this.ghostSaved) return;
+    keepGhost(
+      this.records,
+      this.ghostKey,
+      beats ? { step: curve.step, dist: [...curve.dist] } : this.ghost,
+    );
+    this.ghostSaved = beats;
+    this.ghostBeaten = beats && !!this.ghost;
     this.saveRecords();
   }
 
@@ -267,7 +301,7 @@ export class GameSession {
       rideSeconds: s.rideSeconds,
       distanceKm: s.totalDistance / 1000,
       climbed: s.climbed,
-      togetherPct: s.rideSeconds > 0 ? Math.round((s.togetherSeconds / s.rideSeconds) * 100) : 0,
+      togetherPct: togetherPct(s),
       attacksCaught: this.attacksCaught,
       attacks: this.attacks,
       bestStreak: this.streak.best,
@@ -298,14 +332,13 @@ export class GameSession {
       lead: leadOf(s),
       speedKmh: s.riderSpeed * 3.6,
       distanceKm: s.totalDistance / 1000,
-      lap: s.lap,
-      lapFraction: 0,
       gradientPct: this.track.gradientAt(s.riderDist) * 100,
       altitude: this.track.elevationAt(s.riderDist),
       grandmaAltitude: this.track.elevationAt(s.grandmaDist),
       climbed: s.climbed,
       inZoneSeconds: s.inZoneSeconds,
       togetherSeconds: s.togetherSeconds,
+      togetherPct: togetherPct(s),
       rideSeconds: s.rideSeconds,
       riderDist: s.riderDist,
       grandmaDist: s.grandmaDist,

@@ -12,12 +12,14 @@
 import { Atlas, atlasSide } from './sketch-atlas';
 import { PANORAMA_W, bakePanorama, bakePaper, bakeSky } from './sketch-backdrop';
 import {
+  BRANCH_M,
   POLE_EVERY_M,
   Placed,
   ROAD_HALF_M,
   Terrain,
   firstAfter,
   lookAt,
+  onSideRoad,
   terrainAt,
 } from './sketch-course';
 import { Actor, drawGrandmaMarks, drawWeather, eventActors } from './sketch-events';
@@ -34,6 +36,7 @@ import {
 import {
   DASH_PAINT,
   FENCE_GONE_M,
+  FENCE_LATERAL_M,
   GRASS_GONE_M,
   RoadPoint,
   VERGE_STEP_M,
@@ -74,6 +77,10 @@ export interface Detail {
 }
 
 const RIDER_LATERAL_M = 0.95;
+/** An animal or a fan fades over its last metres before the camera. */
+const ACTOR_FADE_M = 2.5;
+/** Nearer than this ahead nothing on the road can be behind a crest: no clipping to pay for. */
+const CREST_FREE_M = 12;
 const GHOST_LATERAL_M = 1.9;
 /** Beyond this the ghost is a dot on the map, not a rider worth drawing. */
 const GHOST_SHOWN_M = 160;
@@ -93,9 +100,8 @@ const PANORAMA_H = 0.2;
 /** The sky is baked for the lowest horizon any camera has. */
 const SKY_H = 0.5;
 /** The hills of one region fade into the next one's over this long, ms. */
-const PANORAMA_FADE_MS = 1800;
+const PANORAMA_FADE_MS = 3000;
 /** Side roads at a junction are drawn this far from it, metres, and seen from this near. */
-const BRANCH_M = 70;
 const BRANCH_SEEN_M = 650;
 const ARCH_COLOR = '#d8452f';
 const BANNER_COLOR = '#2f7fb8';
@@ -108,6 +114,8 @@ export class SketchRenderer {
   private sky?: Surface;
   /** The sky's colours it was baked with. */
   private skyFor = '';
+  /** The previous region's sky, under the new one while it fades in. */
+  private oldSky?: Surface;
   private panorama?: Surface;
   private panoramaFor: string | null = null;
   /** The previous region's hills, fading out, and when the fade began. */
@@ -127,6 +135,10 @@ export class SketchRenderer {
   /** The sheet's tidy-ups seen so far (see `watchSheet`). */
   private tidies = 0;
   private warmed = '';
+  /** The sheet's detail when the ride stopped (see `watchSheet`); null while it moves. */
+  private detailBeforePause: number | null = null;
+  /** Sheets made so far: a new one holds nothing, whatever the old one's count of wipes. */
+  private sheets = 0;
   /** The road paint in the current light. */
   private dashPaint?: string;
   /** The farther pole already drawn, to string the wires to the next one. */
@@ -140,41 +152,65 @@ export class SketchRenderer {
     this.ctx = ctx;
   }
 
+  /**
+   * Sizes the canvas. Setting a canvas's size clears it: call this right before `draw`, in
+   * the same frame, or the stage shows a blank one.
+   */
   resize(width: number, height: number, dpr: number): void {
     if (!width || !height) return;
+    if (width === this.width && height === this.height && dpr === this.dpr) return;
     const side = atlasSide(width, height, dpr);
-    if (dpr !== this.dpr || side > this.atlas.side) {
-      this.atlas = new Atlas(side);
-      this.sprites = new SpriteCache(this.atlas, dpr);
-      this.riders = new RiderStamps(this.atlas, dpr);
-      this.tidies = 0;
-    }
+    if (dpr !== this.dpr || side > this.atlas.side) this.newSheet(side, dpr);
     this.sprites.setScreen(height);
     this.width = width;
     this.height = height;
     this.dpr = dpr;
     this.canvas.width = Math.round(width * dpr);
     this.canvas.height = Math.round(height * dpr);
-    this.sky = undefined;
-    this.paper = undefined;
-    this.hazeBand = null;
-    this.panoramaFor = null;
-    this.panorama = this.oldPanorama = undefined;
+    this.dropBackdrop();
     this.riders.setAnchor(focalPx(width, height) / NEAREST_BACK_M);
   }
 
   setLight(light: Light): void {
     if (light === this.light) return;
     this.light = light;
-    this.sky = undefined;
-    this.paper = undefined;
-    this.panoramaFor = null;
-    this.panorama = this.oldPanorama = undefined;
-    this.hazeBand = null;
+    this.dropBackdrop();
     this.dashPaint = undefined;
     this.lits.clear();
     // Every drawing is baked in the light: bake them again in the new one.
     this.atlas.wipe();
+  }
+
+  /**
+   * The browser lost the graphics memory and gave it back (a driver reset, a phone that
+   * took it for another app): the canvas is blank and so is everything that was baked.
+   */
+  restore(): void {
+    if (!this.width) return;
+    this.newSheet(this.atlas.side, this.dpr);
+    this.dropBackdrop();
+    this.riders.setAnchor(focalPx(this.width, this.height) / NEAREST_BACK_M);
+  }
+
+  /** A sheet of another size, or a blank one: the old one's memory goes back at once. */
+  private newSheet(side: number, dpr: number): void {
+    this.atlas.release();
+    this.atlas = new Atlas(side);
+    this.sprites = new SpriteCache(this.atlas, dpr);
+    this.riders = new RiderStamps(this.atlas, dpr);
+    this.sprites.setScreen(this.height);
+    this.tidies = 0;
+    this.detailBeforePause = null;
+    this.sheets++;
+  }
+
+  /** The sky, the hills and the paper are painted again when next needed. */
+  private dropBackdrop(): void {
+    this.sky = this.oldSky = undefined;
+    this.paper = undefined;
+    this.hazeBand = null;
+    this.panoramaFor = null;
+    this.panorama = this.oldPanorama = undefined;
   }
 
   setDetail(detail: Detail): void {
@@ -195,7 +231,8 @@ export class SketchRenderer {
    */
   draw(f: SketchFrame): void {
     if (!this.width || !this.height || !f.course.length) return;
-    const key = `${f.course.id}|${this.atlas.wipes}|${f.outfits}|${this.width}`;
+    const sheet = `${this.sheets}.${this.atlas.wipes}`;
+    const key = `${f.course.id}|${sheet}|${f.outfits}|${this.width}x${this.height}`;
     if (this.warmed === key) return this.paint(f, false);
     this.warmed = key;
     this.atlas.eager = true;
@@ -216,14 +253,19 @@ export class SketchRenderer {
     // The country under the wheels sets the sky, the hills and the air.
     const here = lookAt(f.course, f.riderD);
     const look = this.lit(here);
-    this.bakeSkyFor(here);
-    if (this.panoramaFor !== look.key) {
-      // A new region: its hills rise while the last ones fade.
+    // Between two regions the ground changes colour every few hundred metres, but the sky
+    // and the hills are those of the nearer one: painting them again at every shade stalled
+    // the ride eight times a crossing. They change once, halfway, one fading into the other.
+    const land = here.land ?? here;
+    if (this.panoramaFor !== land.key) {
       this.oldPanorama = this.panorama;
+      this.oldSky = this.sky;
       this.fadeSince = performance.now();
-      this.panorama = bakePanorama(H * PANORAMA_H, dpr, look);
-      this.panoramaFor = look.key;
+      this.panorama = bakePanorama(H * PANORAMA_H, dpr, this.lit(land));
+      this.panoramaFor = land.key;
     }
+    this.bakeSkyFor(land);
+    if (this.oldSky === this.sky) this.oldSky = undefined;
     if (this.detail.extras) this.paper ??= bakePaper(W, H, this.light.paper);
     this.sprites.setLight(this.light);
     this.riders.setLight(this.light);
@@ -240,20 +282,25 @@ export class SketchRenderer {
     const farthest = slices.reduce((top, sl) => Math.min(top, sl.y), H);
     ctx.fillStyle = farGround(look);
     ctx.fillRect(0, horizon - 2, W, Math.max(0, Math.min(H, farthest + 2) - horizon + 2));
+    const fade = Math.min(1, (performance.now() - this.fadeSince) / PANORAMA_FADE_MS);
+    if (fade >= 1) this.oldPanorama = this.oldSky = undefined;
+    if (this.oldSky) this.blitSky(this.oldSky, horizon);
+    ctx.globalAlpha = this.oldSky ? fade : 1;
     this.blitSky(this.sky!, horizon);
+    ctx.globalAlpha = 1;
     this.drawSky(f, horizon, here);
     this.drawRoad(f, slices, cam, look);
     if (!f.calm) drawSpeedStreaks(ctx, W, H, W / 2, horizon, f.time, streakIntensity(f));
-    this.drawActors(f, cam);
+    this.drawActors(f, cam, slices);
     drawAmbient(ctx, W, H, horizon, f.time, here, this.detail.extras);
-    drawWeather(ctx, f, W, H, horizon);
+    drawWeather(ctx, f, W, H, horizon, f.calm);
     if (this.paper && this.detail.extras) {
       ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = 'multiply';
       ctx.drawImage(this.paper, 0, 0, W, H);
       ctx.globalCompositeOperation = 'source-over';
     }
-    this.watchSheet();
+    this.watchSheet(f.paused);
   }
 
   /** The sky of the hour, washed toward the region's own sky where it has one. */
@@ -325,8 +372,17 @@ export class SketchRenderer {
     ctx.fillRect(0, horizon - 2, W, depth + 2);
   }
 
-  /** A sheet still mostly in use once tidied is too small for this much detail. */
-  private watchSheet(): void {
+  /**
+   * A sheet still mostly in use once tidied is too small for this much detail. A stopped
+   * ride is traced again and again, three drawings where a moving one needs one: what that
+   * costs in detail is given back when the ride moves on.
+   */
+  private watchSheet(paused: boolean): void {
+    if (paused) this.detailBeforePause ??= this.sprites.detail;
+    else if (this.detailBeforePause !== null) {
+      this.sprites.detail = this.detailBeforePause;
+      this.detailBeforePause = null;
+    }
     if (this.atlas.tidies === this.tidies) return;
     this.tidies = this.atlas.tidies;
     if (this.atlas.crowded) this.sprites.coarser();
@@ -376,11 +432,10 @@ export class SketchRenderer {
     // No birds under the sea.
     if (!here.particles?.bubbles) drawBirds(ctx, W, H, time, drift);
     ctx.globalAlpha = 1;
-    const fade = Math.min(1, (performance.now() - this.fadeSince) / PANORAMA_FADE_MS);
-    if (this.oldPanorama && fade < 1) this.blitPanorama(this.oldPanorama, drift, horizon);
-    else this.oldPanorama = undefined;
+    if (this.oldPanorama) this.blitPanorama(this.oldPanorama, drift, horizon);
     if (this.panorama) {
-      ctx.globalAlpha = this.oldPanorama ? fade : 1;
+      const since = performance.now() - this.fadeSince;
+      ctx.globalAlpha = this.oldPanorama ? Math.min(1, since / PANORAMA_FADE_MS) : 1;
       this.blitPanorama(this.panorama, drift, horizon);
       ctx.globalAlpha = 1;
     }
@@ -463,8 +518,12 @@ export class SketchRenderer {
       const shown = p.y < clipFor(slices, d);
       const open = terrainAt(f.course, d) === Terrain.Open;
       const there = this.lit(lookAt(f.course, d));
-      if (shown && terrainAt(f.course, d) < Terrain.Rock) drawGrass(ctx, p, d, there);
-      const post = shown && open && there.fence && fenceAt(d) ? p : null;
+      const mouth = (lateral: number) => onSideRoad(f.course, d, lateral, 1);
+      const verge = ROAD_HALF_M + 1;
+      if (shown && terrainAt(f.course, d) < Terrain.Rock && !mouth(verge) && !mouth(-verge))
+        drawGrass(ctx, p, d, there);
+      const fenced = shown && open && there.fence && fenceAt(d) && !mouth(FENCE_LATERAL_M);
+      const post = fenced ? p : null;
       if (post) drawFencePost(ctx, post, d, prevPost);
       prevPost = post;
     }
@@ -491,6 +550,8 @@ export class SketchRenderer {
    */
   private behindCrest(footY: number, clip: number, paint: () => void): void {
     if (footY <= clip) return paint();
+    // Beyond the road that is drawn, or under ground that fills the screen: nothing shows.
+    if (!(clip > 0)) return;
     const ctx = this.ctx;
     ctx.save();
     ctx.beginPath();
@@ -531,14 +592,23 @@ export class SketchRenderer {
       ctx.globalAlpha = haze * fadeOut(sl.z, 260, 320);
       if (sl.z > 3 && ctx.globalAlpha > 0.01)
         this.behindCrest(sl.y, clip, () =>
-          drawSignpost(ctx, sl.x + p.lateral * sl.s, sl.y, sl.s, p.label ?? '', f.worldBoil),
+          drawSignpost(
+            ctx,
+            sl.x + p.lateral * sl.s,
+            sl.y,
+            sl.s,
+            p.label ?? '',
+            f.worldBoil,
+            this.width,
+          ),
         );
       return;
     }
     if (!this.detail.extras && Math.abs(p.lateral) > LITE_LATERAL_M && p.kind !== 'peak') return;
     const x = sl.x + p.lateral * sl.s;
     const px = sl.s * spriteHeightM(p.kind) * p.size;
-    if (x + px < -50 || x - px > this.width + 50 || foot.y - px >= clip) return;
+    // By its own top, not its foot's: a balloon floats over the crest that hides the ground.
+    if (x + px < -50 || x - px > this.width + 50 || sl.y - px >= clip) return;
     // Fades in as it grows out of a speck, and out as it passes the lens.
     const alpha = haze * Math.min(1, Math.max(0, (px - 4) / 8)) * this.lensFade(sl.z, px);
     if (alpha <= 0.01) return;
@@ -649,7 +719,7 @@ export class SketchRenderer {
   }
 
   /** The riders and whatever shares the road with them, the farthest first. */
-  private drawActors(f: SketchFrame, cam: Camera): void {
+  private drawActors(f: SketchFrame, cam: Camera, slices: Slice[]): void {
     const { ctx, width: W } = this;
     const nearest = 1.5 - f.pose.back;
     // Stopped, the riders boil with the rest of the picture; riding, their pedalling does it.
@@ -675,7 +745,8 @@ export class SketchRenderer {
       const px = p.s * spriteHeightM(a.kind) * a.size;
       const st = this.sprites.get(a.kind, px, 0, a.color);
       if (!st) return;
-      ctx.globalAlpha = a.alpha;
+      // Gone by the time the camera reaches it, not cut off in front of the lens.
+      ctx.globalAlpha = a.alpha * Math.min(1, Math.max(0, (a.ahead - nearest) / ACTOR_FADE_M));
       this.sprites.stamp(ctx, st, p.x + a.lateral * p.s, p.y - (a.lift ?? 0) * p.s);
       ctx.globalAlpha = 1;
     };
@@ -695,7 +766,13 @@ export class SketchRenderer {
       queue.push({ ahead: banner.ahead, draw: () => arch(place(banner.ahead), banner.label) });
     queue.sort((a, b) => b.ahead - a.ahead);
     ctx.globalAlpha = 1;
-    for (const item of queue) if (item.ahead > nearest) item.draw();
+    for (const item of queue) {
+      if (item.ahead <= nearest) continue;
+      // Whoever is ahead, over a crest, shows what the crest leaves of them.
+      const d = f.riderD + item.ahead;
+      if (item.ahead < CREST_FREE_M) item.draw();
+      else this.behindCrest(placeOnRoad(cam, d).y, clipFor(slices, d), item.draw);
+    }
     if (f.speech && f.grandmaGap > nearest) {
       const gm = place(f.grandmaGap);
       const hx = gm.x - RIDER_LATERAL_M * gm.s;

@@ -66,6 +66,11 @@ export class CareerCardComponent {
     this.weeks = liveWeekStreak(career.weekStreak, career.lastWeek, today);
   }
 
+  /** The hours read "1": the unit is singular. */
+  get oneHour(): boolean {
+    return Math.round(this.hours * 10) === 10;
+  }
+
   get hours(): number {
     return this.stats.seconds / 3600;
   }

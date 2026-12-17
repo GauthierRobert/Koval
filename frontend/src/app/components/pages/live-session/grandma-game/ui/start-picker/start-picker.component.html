@@ -1,9 +1,13 @@
+<!-- One Tab stop: the arrow keys go from place to place, Enter starts there. -->
 <svg
+  #map
   class="world"
   [attr.viewBox]="world.viewBox"
   [style.aspect-ratio]="world.aspect"
   role="group"
   [attr.aria-label]="'GRANDMA_GAME.WORLD_MAP_LABEL' | translate"
+  (click)="pickNear($event)"
+  (keydown)="onMapKey($event)"
 >
   @for (road of world.roads; track road.id) {
     <path
@@ -21,19 +25,17 @@
       class="place"
       [class.selected]="place.id === selected.node"
       role="button"
-      tabindex="0"
+      [attr.tabindex]="place.id === selected.node ? 0 : -1"
+      [attr.data-place]="place.id"
       [attr.aria-label]="place.name"
       [attr.aria-pressed]="place.id === selected.node"
-      (click)="pickPlace(place.id)"
-      (keydown.enter)="pickPlace(place.id)"
-      (keydown.space)="$event.preventDefault(); pickPlace(place.id)"
     >
-      <circle class="hit" [attr.cx]="place.at.x" [attr.cy]="place.at.y" r="9" />
+      <circle class="hit" [attr.cx]="place.at.x" [attr.cy]="place.at.y" r="13" />
       <circle
         class="dot"
         [attr.cx]="place.at.x"
         [attr.cy]="place.at.y"
-        r="4"
+        r="5"
         [attr.fill]="place.color"
       />
       <title>{{ place.name }}</title>
@@ -46,7 +48,12 @@
     <svg appIcon="flag" width="14" height="14" aria-hidden="true"></svg>
     {{ 'GRANDMA_GAME.START_FROM' | translate: { place: placeName } }}
   </span>
-  <div class="chips" role="radiogroup" [attr.aria-label]="'GRANDMA_GAME.FIRST_ROAD' | translate">
+  <div
+    class="chips"
+    role="radiogroup"
+    appRovingRadios
+    [attr.aria-label]="'GRANDMA_GAME.FIRST_ROAD' | translate"
+  >
     <button
       type="button"
       role="radio"
@@ -66,7 +73,7 @@
         [attr.aria-checked]="selected.road === road.id"
         (click)="pickRoad(road.id)"
       >
-        → <b>{{ road.to }}</b> · {{ road.km | number: '1.1-1' }} km
+        <span aria-hidden="true">→</span> <b>{{ road.to }}</b> · {{ road.km | number: '1.1-1' }} km
         @if (road.climb) {
           <app-climb-figures class="other" [climb]="road.climb" />
         } @else if (road.regionKey) {
@@ -78,10 +85,10 @@
 </div>
 
 <section class="famous" [attr.aria-labelledby]="famousId">
-  <h3 class="label" [id]="famousId">
+  <h2 class="label" [id]="famousId">
     <svg appIcon="mountain" width="14" height="14" aria-hidden="true"></svg>
     {{ 'GRANDMA_GAME.FAMOUS_CLIMBS' | translate }}
-  </h3>
+  </h2>
   <p class="famous-hint">{{ 'GRANDMA_GAME.FAMOUS_CLIMBS_HINT' | translate }}</p>
   <div class="famous-list">
     @for (climb of famous; track climb.start.road) {
@@ -109,6 +116,7 @@
 <div
   class="route-grid"
   role="radiogroup"
+  appRovingRadios
   [attr.aria-label]="'GRANDMA_GAME.PICKER_TITLE' | translate"
 >
   @for (card of cards; track card.region.id) {

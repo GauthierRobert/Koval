@@ -90,6 +90,15 @@ describe('career', () => {
     expect(tracker.career.badges.ghostBuster).toBeDefined();
   });
 
+  it('takes a beaten ghost back when the ride falls behind it again', () => {
+    const tracker = new CareerTracker(emptyCareer(), 'day', ROUTES);
+    tracker.update(recap({ ghostBeaten: true }));
+    tracker.update(recap({ ghostBeaten: false }));
+    expect(tracker.career.ghostsBeaten).toBe(0);
+    tracker.update(recap({ ghostBeaten: true }));
+    expect(tracker.career.ghostsBeaten).toBe(1);
+  });
+
   it('only judges time beside grandma on a real ride', () => {
     const tracker = new CareerTracker(emptyCareer(), 'day', ROUTES);
     tracker.update(recap({ rideSeconds: 600, togetherPct: 100 }));

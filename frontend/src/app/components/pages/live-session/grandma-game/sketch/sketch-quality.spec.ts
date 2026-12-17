@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   classifyDevice,
   FrameWatch,
+  PaceProbe,
   frameRateFor,
   lowerQuality,
   lowestOf,
@@ -48,6 +49,61 @@ describe('FrameWatch on a machine far behind', () => {
     const mild = new FrameWatch();
     expect(run(mild, 40, 12)).toBe(true);
     expect(mild.farBehind).toBe(false);
+  });
+});
+
+describe('FrameWatch on a screen with a pace of its own', () => {
+  it('accepts the pace of a 30 Hz screen once it is known', () => {
+    expect(run(new FrameWatch(), 30, 30)).toBe(true);
+    const watch = new FrameWatch();
+    for (let t = 0; t < 30; t += 1 / 30) expect(watch.sample(1000 / 30, 60, 33.3)).toBe(false);
+  });
+
+  it('still finds a machine slower than that pace', () => {
+    const watch = new FrameWatch();
+    let asked = false;
+    for (let t = 0; t < 12; t += 1 / 12) asked ||= watch.sample(1000 / 12, 60, 33.3);
+    expect(asked).toBe(true);
+    expect(watch.mean).toBeCloseTo(1000 / 12, 0);
+  });
+});
+
+describe('PaceProbe', () => {
+  const high = { quality: 'high', shrink: 1 } as const;
+  const medium = { quality: 'medium', shrink: 1 } as const;
+  const low = { quality: 'low', shrink: 1 } as const;
+
+  it('keeps stepping down while coarser pictures come sooner', () => {
+    const probe = new PaceProbe();
+    expect(probe.judge(40, high)).toBeNull();
+    expect(probe.judge(30, medium)).toBeNull();
+    expect(probe.judge(24, low)).toBeNull();
+    expect(probe.judge(21, { quality: 'low', shrink: 0.85 })).toBeNull();
+  });
+
+  it('goes back to the first picture when two coarser ones were no faster', () => {
+    const probe = new PaceProbe();
+    expect(probe.judge(33.3, high)).toBeNull();
+    expect(probe.judge(33.4, medium)).toBeNull();
+    expect(probe.judge(33.2, low)).toEqual(high);
+    // Learnt: the next slow spell starts a new count.
+    expect(probe.judge(50, high)).toBeNull();
+  });
+
+  it('counts from the last step that helped', () => {
+    const probe = new PaceProbe();
+    expect(probe.judge(60, high)).toBeNull();
+    expect(probe.judge(34, medium)).toBeNull();
+    expect(probe.judge(33.5, low)).toBeNull();
+    expect(probe.judge(33.4, { quality: 'low', shrink: 0.85 })).toEqual(medium);
+  });
+
+  it('forgets what it saw when the tier is picked by hand', () => {
+    const probe = new PaceProbe();
+    probe.judge(33, high);
+    probe.judge(33, medium);
+    probe.reset();
+    expect(probe.judge(33, low)).toBeNull();
   });
 });
 

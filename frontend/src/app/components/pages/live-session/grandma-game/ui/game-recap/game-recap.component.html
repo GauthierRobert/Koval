@@ -6,7 +6,7 @@
   <dl class="recap-stats">
     <div class="recap-stat">
       <dt>{{ 'GRANDMA_GAME.RECAP_TOGETHER' | translate }}</dt>
-      <dd>{{ recap.togetherPct }} %</dd>
+      <dd>{{ 'GRANDMA_GAME.PERCENT' | translate: { value: recap.togetherPct } }}</dd>
     </div>
     @if (recap.attacks > 0) {
       <div class="recap-stat">

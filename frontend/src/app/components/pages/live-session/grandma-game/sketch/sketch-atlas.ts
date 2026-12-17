@@ -226,6 +226,14 @@ export class Atlas {
     }
   }
 
+  /** The sheet is replaced by another: its pages' memory goes back now. */
+  release(): void {
+    this.slots.clear();
+    this.waiting.clear();
+    for (const page of this.pages) page.canvas.width = page.canvas.height = 0;
+    this.pages = [];
+  }
+
   /** Inks a drawing on a page. Null when no page has room: the sheet is full. */
   private ink(key: string, w: number, h: number, paint: (ctx: Ctx) => void): Slot | null {
     const at = this.place(w, h);

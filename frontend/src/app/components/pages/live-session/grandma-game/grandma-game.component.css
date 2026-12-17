@@ -1,5 +1,7 @@
 :host {
   --grandma-color: var(--accent-color);
+  /* Her dot on the map and the profile: never the colour of yours. */
+  --grandma-mark: var(--secondary-color);
   /* Phones: keep the cards clear of the notch, the rounded corners and the home bar. */
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-r: env(safe-area-inset-right, 0px);
@@ -67,11 +69,12 @@
   top: calc(180px + var(--safe-t));
 }
 
+/* A camera flash is white in every theme (the text colour is dark on a light one). */
 .photo-flash {
   position: absolute;
   inset: 0;
   z-index: 5;
-  background: var(--text-color);
+  background: var(--flash-color, white);
   opacity: 0.5;
   pointer-events: none;
 }
@@ -169,17 +172,22 @@ app-junction-card.hidden {
   }
 }
 
+/* Low screens: the card's column of roads would run under the dock; it sits above it. */
+@container game (max-height: 540px) {
+  app-junction-card {
+    top: auto;
+    bottom: calc(var(--dock-h) + var(--space-sm) + var(--safe-b));
+  }
+}
+
 /* Phone on its side: one compact row at the bottom keeps the road in sight. */
 @container game (max-height: 420px) {
   .bottom-dock {
+    flex-direction: row;
+    align-items: stretch;
     left: calc(var(--space-xs) + var(--safe-l));
     right: calc(var(--space-xs) + var(--safe-r));
     bottom: calc(var(--space-xs) + var(--safe-b));
     gap: var(--space-xs);
-  }
-
-  app-junction-card {
-    top: auto;
-    bottom: calc(var(--dock-h) + var(--space-sm) + var(--safe-b));
   }
 }

@@ -1,7 +1,8 @@
-<div class="menu" role="toolbar" [attr.aria-label]="'GRANDMA_GAME.MENU_LABEL' | translate">
+<div class="menu" role="group" [attr.aria-label]="'GRANDMA_GAME.MENU_LABEL' | translate">
   <div class="row">
     @if (showScene) {
       <button
+        #settingsButton
         type="button"
         class="tool"
         [class.active]="settingsOpen()"
@@ -64,10 +65,12 @@
 
 @if (settingsOpen() && showScene) {
   <div
+    #settingsCard
     id="grandma-game-settings"
     class="settings"
     role="group"
     [attr.aria-label]="'GRANDMA_GAME.BTN_SETTINGS' | translate"
+    (appCloseOnEscape)="closeSettings()"
   >
     <!-- Phones: the toolbar keeps room for the ride actions; these two move in here. -->
     <div class="setting-tools">

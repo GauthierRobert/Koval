@@ -305,3 +305,17 @@
     overflow-y: auto;
   }
 }
+
+/* A small phone on its side: the row keeps the block, the clock and the three buttons; the
+   chart and the intensity steps (still in the "more" panel) make room for the road. */
+@container game (max-width: 640px) and (max-height: 420px) {
+  :host(.game) .chart,
+  :host(.game) .intensity {
+    display: none;
+  }
+
+  :host(.game) .bar {
+    box-sizing: border-box;
+    height: 100%;
+  }
+}
