@@ -1,41 +1,118 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-82 -108 174 118" data-height-m="4" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <!-- A ring of standing stones on a moor: tall rough grey stones, one leaning, a lintel across two of them, lichen on their faces. -->
+  <!-- A ring of standing stones on a moor: tall rough stones, one leaning, a lintel across two of them, lichen, a raven. -->
   <ellipse data-role="shadow" cx="-40" cy="1" rx="20" ry="3.2" fill="#77716a" fill-opacity="0.25" stroke="none"/>
   <ellipse data-role="shadow" cx="12" cy="1" rx="34" ry="5.4" fill="#77716a" fill-opacity="0.25" stroke="none"/>
   <ellipse data-role="shadow" cx="68" cy="1" rx="18" ry="2.9" fill="#77716a" fill-opacity="0.25" stroke="none"/>
-  <!-- The far side of the ring: two stones further away. -->
-  <polygon points="-36,-8 -37,-34 -34,-52 -28,-56 -24,-50 -23,-30 -24,-8" fill="#bdb8ac" data-wash="true" stroke-width="1.4" data-hatch-gap="3" data-hatch-from="-28"/>
-  <polygon points="30,-8 29,-30 31,-46 36,-51 41,-46 42,-28 41,-8" fill="#bdb8ac" data-wash="true" stroke-width="1.4" data-hatch-gap="3" data-hatch-from="37"/>
+  <!-- The far side of the ring: two stones further away, paler. -->
+  <polygon points="-36,-8 -37,-34 -34,-52 -28,-56 -24,-50 -23,-30 -24,-8" fill="#cfccc6" stroke-width="1.4"/>
+  <path d="M-28.6 -55 L-24.6 -50 L-23.6 -30 L-24.6 -8.6 L-28 -8.6 L-27.4 -32 Z" fill="#aeabb0" stroke="none"/>
+  <polygon points="30,-8 29,-30 31,-46 36,-51 41,-46 42,-28 41,-8" fill="#cfccc6" stroke-width="1.4"/>
+  <path d="M36.4 -50 L40.4 -46 L41.4 -28 L40.4 -8.6 L37 -8.6 L37.6 -30 Z" fill="#aeabb0" stroke="none"/>
   <!-- The tall stone on the left. -->
-  <polygon points="-64,0 -66,-28 -63,-56 -58,-70 -51,-73 -46,-64 -44,-34 -45,0" fill="#b3aea2" data-wash="true" data-hatch-gap="3.2" data-hatch-from="-51"/>
-  <polygon points="-51,-73 -46,-64 -44,-34 -45,0 -50,0 -49,-36 -51,-60" fill="rgba(90,86,80,0.35)" stroke="none"/>
-  <!-- Two uprights and their lintel. -->
-  <polygon points="-22,0 -23,-40 -21,-82 -9,-83 -7,-40 -8,0" fill="#b3aea2" data-wash="true" data-hatch-gap="3.2" data-hatch-from="-13"/>
-  <polygon points="-12,0 -12,-40 -13,-82 -9,-83 -7,-40 -8,0" fill="rgba(90,86,80,0.35)" stroke="none"/>
-  <polygon points="8,0 7,-42 9,-83 21,-82 23,-40 22,0" fill="#aaa598" data-wash="true" data-hatch-gap="3.2" data-hatch-from="17"/>
-  <polygon points="18,0 18,-42 17,-82 21,-82 23,-40 22,0" fill="rgba(90,86,80,0.35)" stroke="none"/>
-  <polygon points="-28,-84 -27,-96 -10,-100 14,-99 27,-95 28,-83 12,-81 -12,-82" fill="#bdb8ac" data-wash="true" data-hatch-gap="3.2" data-hatch-from="16"/>
-  <polygon points="-28,-84 -12,-82 12,-81 28,-83 27,-86 12,-84.5 -12,-85.5 -28,-87" fill="rgba(90,86,80,0.4)" stroke="none"/>
+  <polygon points="-64,0 -66,-28 -63,-56 -58,-70 -51,-73 -46,-64 -44,-34 -45,0" fill="#aeaa9f" data-wash="true" stroke-width="2.2"/>
+  <path d="M-51 -72 L-46.6 -64 L-44.6 -34 L-45.6 -0.6 L-51 -0.6 L-50 -36 L-52 -60 Z" fill="#8f8b93" stroke="none"/>
+  <line x1="-50.5" y1="-69.1" x2="-46.6" y2="-61.5" stroke="#5c5764" stroke-width="0.8" data-double="false"/>
+  <line x1="-51" y1="-62.6" x2="-46" y2="-52.8" stroke="#5c5764" stroke-width="0.8" data-double="false"/>
+  <line x1="-51.2" y1="-55.5" x2="-45.4" y2="-44.2" stroke="#5c5764" stroke-width="0.8" data-double="false"/>
+  <line x1="-50.7" y1="-47" x2="-44.9" y2="-35.6" stroke="#5c5764" stroke-width="0.8" data-double="false"/>
+  <line x1="-50" y1="-38.3" x2="-45.1" y2="-28.6" stroke="#5c5764" stroke-width="0.8" data-double="false"/>
+  <line x1="-50" y1="-30.6" x2="-45.5" y2="-21.9" stroke="#5c5764" stroke-width="0.8" data-double="false"/>
+  <line x1="-50.2" y1="-23.5" x2="-45.8" y2="-15.1" stroke="#5c5764" stroke-width="0.8" data-double="false"/>
+  <line x1="-50.4" y1="-16.4" x2="-46.1" y2="-8.1" stroke="#5c5764" stroke-width="0.8" data-double="false"/>
+  <line x1="-50.6" y1="-9.3" x2="-46.7" y2="-1.8" stroke="#5c5764" stroke-width="0.8" data-double="false"/>
+  <path d="M-63.2 -2 L-65 -28 L-62.2 -55 L-58 -68.6 L-55.6 -68 L-59.4 -54 L-61.4 -28 L-60 -2 Z" fill="#e4e0d1" stroke="none"/>
+  <!-- Two uprights and their lintel, its shadow across their heads. -->
+  <polygon points="-22,0 -23,-40 -21,-82 -9,-83 -7,-40 -8,0" fill="#aeaa9f" data-wash="true" stroke-width="2.2"/>
+  <path d="M-12.4 -0.6 L-12.4 -40 L-13.4 -82 L-9.4 -82.4 L-7.6 -40 L-8.6 -0.6 Z" fill="#8f8b93" stroke="none"/>
+  <line x1="-11.1" y1="-81.7" x2="-9.4" y2="-78.3" stroke="#5c5764" stroke-width="0.8" data-double="false"/>
+  <line x1="-13.1" y1="-78.2" x2="-9.1" y2="-70.3" stroke="#5c5764" stroke-width="0.8" data-double="false"/>
+  <line x1="-12.9" y1="-70.3" x2="-9" y2="-62.5" stroke="#5c5764" stroke-width="0.8" data-double="false"/>
+  <line x1="-12.8" y1="-62.5" x2="-8.8" y2="-54.6" stroke="#5c5764" stroke-width="0.8" data-double="false"/>
+  <line x1="-12.6" y1="-54.6" x2="-8.5" y2="-46.6" stroke="#5c5764" stroke-width="0.8" data-double="false"/>
+  <line x1="-12.4" y1="-46.8" x2="-8.3" y2="-38.8" stroke="#5c5764" stroke-width="0.8" data-double="false"/>
+  <line x1="-12.2" y1="-38.9" x2="-8.4" y2="-31.4" stroke="#5c5764" stroke-width="0.8" data-double="false"/>
+  <line x1="-12.2" y1="-31.4" x2="-8.4" y2="-23.9" stroke="#5c5764" stroke-width="0.8" data-double="false"/>
+  <line x1="-12.2" y1="-24" x2="-8.4" y2="-16.4" stroke="#5c5764" stroke-width="0.8" data-double="false"/>
+  <line x1="-12.1" y1="-16.1" x2="-8.6" y2="-9.3" stroke="#5c5764" stroke-width="0.8" data-double="false"/>
+  <line x1="-11.9" y1="-8.4" x2="-8.8" y2="-2.2" stroke="#5c5764" stroke-width="0.8" data-double="false"/>
+  <path d="M-21.2 -2 L-22.2 -40 L-20.4 -74 L-18 -74 L-19.6 -40 L-18.6 -2 Z" fill="#e4e0d1" stroke="none"/>
+  <polygon points="8,0 7,-42 9,-83 21,-82 23,-40 22,0" fill="#a8a498" data-wash="true" stroke-width="2.2"/>
+  <path d="M17.6 -0.6 L17.6 -42 L16.6 -82 L20.6 -81.6 L22.4 -40 L21.4 -0.6 Z" fill="#8f8b93" stroke="none"/>
+  <line x1="19.6" y1="-81.4" x2="20.5" y2="-79.6" stroke="#5c5764" stroke-width="0.8" data-double="false"/>
+  <line x1="16.8" y1="-79.3" x2="20.8" y2="-71.4" stroke="#5c5764" stroke-width="0.8" data-double="false"/>
+  <line x1="17.2" y1="-71.1" x2="21.2" y2="-63.2" stroke="#5c5764" stroke-width="0.8" data-double="false"/>
+  <line x1="17.6" y1="-62.9" x2="21.6" y2="-55" stroke="#5c5764" stroke-width="0.8" data-double="false"/>
+  <line x1="17.9" y1="-54.7" x2="21.9" y2="-46.8" stroke="#5c5764" stroke-width="0.8" data-double="false"/>
+  <line x1="18.1" y1="-46.8" x2="22.2" y2="-38.8" stroke="#5c5764" stroke-width="0.8" data-double="false"/>
+  <line x1="18.2" y1="-39.2" x2="22" y2="-31.7" stroke="#5c5764" stroke-width="0.8" data-double="false"/>
+  <line x1="18.1" y1="-31.9" x2="21.8" y2="-24.6" stroke="#5c5764" stroke-width="0.8" data-double="false"/>
+  <line x1="17.9" y1="-24.8" x2="21.6" y2="-17.4" stroke="#5c5764" stroke-width="0.8" data-double="false"/>
+  <line x1="17.8" y1="-17.5" x2="21.4" y2="-10.4" stroke="#5c5764" stroke-width="0.8" data-double="false"/>
+  <line x1="17.8" y1="-10" x2="21.1" y2="-3.6" stroke="#5c5764" stroke-width="0.8" data-double="false"/>
+  <path d="M8.8 -2 L7.8 -42 L9.6 -74 L12 -74 L10.4 -42 L11.4 -2 Z" fill="#e4e0d1" stroke="none"/>
+  <path d="M-21 -82 L-9 -83 L-8.4 -73.6 L-21.4 -76.4 Z M9 -83 L21 -82 L21.6 -72.6 L8.6 -75.4 Z" fill="#77727c" stroke="none"/>
+  <polygon points="-28,-84 -27,-96 -10,-100 14,-99 27,-95 28,-83 12,-81 -12,-82" fill="#b6b2a6" data-wash="true" stroke-width="2.2"/>
+  <path d="M19 -97.6 L26.4 -94.6 L27.4 -83.6 L18 -82.2 Z" fill="#8f8b93" stroke="none"/>
+  <line x1="23.9" y1="-95.3" x2="26.4" y2="-90.5" stroke="#5c5764" stroke-width="0.8" data-double="false"/>
+  <line x1="19.2" y1="-97.1" x2="25.3" y2="-85.1" stroke="#5c5764" stroke-width="0.8" data-double="false"/>
+  <line x1="18.7" y1="-90.5" x2="22.1" y2="-83.9" stroke="#5c5764" stroke-width="0.8" data-double="false"/>
+  <path d="M-26.4 -95.4 L-10 -99.2 L14 -98.2 L25 -94.8 L13 -95.4 L-10 -96 L-24.6 -92.6 Z" fill="#e4e0d1" stroke="none"/>
+  <path d="M-27.6 -84.4 L-12 -82.6 L12 -81.6 L27.4 -83.6 L27 -87 L12 -85.4 L-12 -86.4 L-27.8 -88 Z" fill="#77727c" stroke="none"/>
   <!-- The leaning stone and a fallen one. -->
-  <polygon points="42,0 46,-30 54,-58 62,-64 68,-58 64,-28 58,0" fill="#b3aea2" data-wash="true" data-hatch-gap="3.2" data-hatch-from="57"/>
-  <polygon points="62,-64 68,-58 64,-28 58,0 53,0 59,-30 63,-52" fill="rgba(90,86,80,0.35)" stroke="none"/>
-  <polygon points="62,0 64,-7 72,-11 82,-9 86,-3 85,0" fill="#aaa598" data-wash="true" stroke-width="1.5" data-hatch-gap="3" data-hatch-from="76"/>
-  <!-- Cracks. -->
-  <polyline points="-60,-50 -56,-42 -58,-30" stroke-width="0.9" data-double="false"/>
-  <polyline points="-18,-64 -15,-54 -17,-46" stroke-width="0.9" data-double="false"/>
-  <polyline points="12,-30 15,-22 13,-12" stroke-width="0.9" data-double="false"/>
-  <polyline points="-4,-99 -2,-92 4,-90" stroke-width="0.9" data-double="false"/>
+  <polygon points="42,0 46,-30 54,-58 62,-64 68,-58 64,-28 58,0" fill="#aeaa9f" data-wash="true" stroke-width="2.2"/>
+  <path d="M62.4 -63 L67.4 -58 L63.4 -28 L57.6 -0.6 L52 -0.6 L58.6 -30 L62.6 -52 Z" fill="#8f8b93" stroke="none"/>
+  <line x1="64.7" y1="-60.3" x2="66.9" y2="-55.9" stroke="#5c5764" stroke-width="0.8" data-double="false"/>
+  <line x1="62.9" y1="-56.2" x2="66.1" y2="-50" stroke="#5c5764" stroke-width="0.8" data-double="false"/>
+  <line x1="62.5" y1="-49.5" x2="65.3" y2="-44" stroke="#5c5764" stroke-width="0.8" data-double="false"/>
+  <line x1="61.4" y1="-44.2" x2="64.5" y2="-38.2" stroke="#5c5764" stroke-width="0.8" data-double="false"/>
+  <line x1="60.4" y1="-38.7" x2="63.5" y2="-32.5" stroke="#5c5764" stroke-width="0.8" data-double="false"/>
+  <line x1="59.4" y1="-33.1" x2="62.5" y2="-27.1" stroke="#5c5764" stroke-width="0.8" data-double="false"/>
+  <line x1="58.4" y1="-27.7" x2="61.3" y2="-21.9" stroke="#5c5764" stroke-width="0.8" data-double="false"/>
+  <line x1="57.2" y1="-22.5" x2="60.2" y2="-16.6" stroke="#5c5764" stroke-width="0.8" data-double="false"/>
+  <line x1="56" y1="-17.3" x2="59.2" y2="-11.2" stroke="#5c5764" stroke-width="0.8" data-double="false"/>
+  <line x1="54.9" y1="-12.1" x2="58.2" y2="-5.7" stroke="#5c5764" stroke-width="0.8" data-double="false"/>
+  <line x1="53.7" y1="-6.9" x2="56.7" y2="-1" stroke="#5c5764" stroke-width="0.8" data-double="false"/>
+  <path d="M43 -2 L46.8 -30 L54.6 -57 L58 -60 L50.4 -30 L46.6 -2 Z" fill="#e4e0d1" stroke="none"/>
+  <polygon points="62,0 64,-7 72,-11 82,-9 86,-3 85,0" fill="#b9b5aa" stroke-width="1.5"/>
+  <path d="M64.6 -7 L72 -10.4 L81.6 -8.4 L76 -6.6 L69 -6 Z" fill="#e4e0d1" stroke="none"/>
+  <path d="M77 -8.6 L82 -8.6 L85.4 -3 L84.6 -0.6 L76 -0.6 Z" fill="#8f8b93" stroke="none"/>
+  <!-- Cracks and chipped edges. -->
+  <polyline points="-60,-50 -56,-42 -58,-30" stroke="#55505a" stroke-width="0.9" data-double="false"/>
+  <polyline points="-18,-64 -15,-54 -17,-46" stroke="#55505a" stroke-width="0.9" data-double="false"/>
+  <polyline points="12,-30 15,-22 13,-12" stroke="#55505a" stroke-width="0.9" data-double="false"/>
+  <polyline points="-4,-99 -2,-92 4,-90" stroke="#55505a" stroke-width="0.9" data-double="false"/>
+  <polyline points="52,-40 56,-32 54,-22" stroke="#55505a" stroke-width="0.9" data-double="false"/>
+  <polyline points="-56,-14 -52,-10" stroke="#55505a" stroke-width="0.9" data-double="false"/>
+  <polyline points="13,-66 16,-60" stroke="#55505a" stroke-width="0.9" data-double="false"/>
   <!-- Lichen: mustard and pale patches. -->
-  <ellipse cx="-58" cy="-40" rx="4" ry="2.6" fill="rgba(198,184,92,0.75)" stroke="none"/>
-  <ellipse cx="-56" cy="-16" rx="3" ry="2" fill="rgba(226,222,204,0.85)" stroke="none"/>
-  <ellipse cx="-17" cy="-28" rx="3.4" ry="2.4" fill="rgba(198,184,92,0.75)" stroke="none"/>
-  <ellipse cx="12" cy="-60" rx="3" ry="2.2" fill="rgba(226,222,204,0.85)" stroke="none"/>
-  <ellipse cx="-14" cy="-93" rx="5" ry="2.2" fill="rgba(198,184,92,0.75)" stroke="none"/>
-  <ellipse cx="52" cy="-34" rx="3.4" ry="2.4" fill="rgba(198,184,92,0.75)" stroke="none"/>
-  <ellipse cx="70" cy="-8" rx="3" ry="1.4" fill="rgba(226,222,204,0.85)" stroke="none"/>
-  <!-- Moor grass at their feet. -->
+  <path d="M-61 -40 C-60 -44 -55 -44 -54 -41 C-53 -38 -57 -36 -60 -37.4 C-61.4 -38 -61.6 -39 -61 -40 Z" fill="#cdbb5a" stroke="none"/>
+  <path d="M-58 -17 C-57 -19 -54 -19 -53.4 -17 C-53 -15 -56 -14 -58 -15 Z" fill="#eae6d2" stroke="none"/>
+  <path d="M-20 -28 C-19 -31.6 -14.6 -31 -14 -28 C-13.6 -25.4 -18 -24.6 -20 -26.4 Z" fill="#cdbb5a" stroke="none"/>
+  <path d="M9.6 -60 C10 -63 14 -63 14.6 -60.4 C15 -58 11 -57 9.6 -58.6 Z" fill="#eae6d2" stroke="none"/>
+  <path d="M-19 -93 C-17 -96 -10 -96 -9 -93.4 C-9 -91 -16 -90.4 -19 -92 Z" fill="#cdbb5a" stroke="none"/>
+  <path d="M49 -34 C50 -37.4 54.6 -37 55 -34 C55.4 -31.4 51 -30.6 49 -32.4 Z" fill="#cdbb5a" stroke="none"/>
+  <path d="M2 -97.4 C4 -98.6 8 -98.4 9 -97 C7 -96 4 -96 2 -97.4 Z" fill="#a9b56a" stroke="none"/>
+  <!-- A raven on the lintel. -->
+  <path d="M-3 -100.2 C-3 -105 3 -107 6 -103.6 L10 -103.8 L6.8 -102 C7 -100.4 5.4 -99.4 3.6 -99.6 L-8 -96.6 L-5 -99.6 Z" fill="#2a2622" stroke="none"/>
+  <ellipse cx="5" cy="-103.6" rx="0.5" ry="0.5" fill="#f6f1e6" stroke="none"/>
+  <!-- Moor grass and heather at their feet. -->
   <polyline points="-74,0 -72,-7 -70,0 -68,-5 -66,0" stroke="#7c8f55" stroke-width="1.1" data-double="false"/>
   <polyline points="-4,0 -2,-8 0,0 2,-6 4,0" stroke="#7c8f55" stroke-width="1.1" data-double="false"/>
   <polyline points="-38,-8 -36,-13 -34,-8" stroke="#7c8f55" stroke-width="1" data-double="false"/>
   <polyline points="28,-8 30,-13 32,-8 43,-8 45,-12" stroke="#7c8f55" stroke-width="1" data-double="false"/>
+  <line x1="-30" y1="0" x2="-29.4" y2="-9" stroke="#6a8050" stroke-width="0.9" data-double="false"/>
+  <ellipse cx="-29.4" cy="-9" rx="1.3" ry="1.7" fill="#a678b4" stroke="none"/>
+  <ellipse cx="-29.8" cy="-6.4" rx="1.1" ry="1.3" fill="#b98ac6" stroke="none"/>
+  <line x1="-27" y1="0" x2="-26.4" y2="-7" stroke="#6a8050" stroke-width="0.9" data-double="false"/>
+  <ellipse cx="-26.4" cy="-7" rx="1.3" ry="1.7" fill="#a678b4" stroke="none"/>
+  <ellipse cx="-26.8" cy="-4.4" rx="1.1" ry="1.3" fill="#b98ac6" stroke="none"/>
+  <line x1="32" y1="0" x2="32.6" y2="-8" stroke="#6a8050" stroke-width="0.9" data-double="false"/>
+  <ellipse cx="32.6" cy="-8" rx="1.3" ry="1.7" fill="#a678b4" stroke="none"/>
+  <ellipse cx="32.2" cy="-5.4" rx="1.1" ry="1.3" fill="#b98ac6" stroke="none"/>
+  <line x1="36" y1="0" x2="36.6" y2="-10" stroke="#6a8050" stroke-width="0.9" data-double="false"/>
+  <ellipse cx="36.6" cy="-10" rx="1.3" ry="1.7" fill="#a678b4" stroke="none"/>
+  <ellipse cx="36.2" cy="-7.4" rx="1.1" ry="1.3" fill="#b98ac6" stroke="none"/>
+  <line x1="-78" y1="0" x2="-77.4" y2="-6" stroke="#6a8050" stroke-width="0.9" data-double="false"/>
+  <ellipse cx="-77.4" cy="-6" rx="1.3" ry="1.7" fill="#a678b4" stroke="none"/>
+  <ellipse cx="-77.8" cy="-3.4" rx="1.1" ry="1.3" fill="#b98ac6" stroke="none"/>
 </svg>

@@ -1,43 +1,113 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-68 -96 148 106" data-height-m="8" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
   <!-- A villa by the sea: ochre walls, a low tiled roof, arcades, green shutters, bougainvillea. -->
   <ellipse data-role="shadow" cx="30" cy="1" rx="60" ry="9.6" fill="#77716a" fill-opacity="0.25" stroke="none"/>
-  <polygon points="52,0 52,-56 66,-62 66,-6" fill="#d9a65c" data-wash="true" data-hatch-gap="3" data-hatch-from="52"/>
+  <polygon points="52,0 52,-56 66,-62 66,-6" fill="#cf9a52" data-wash="true" data-hatch-gap="3.2" data-hatch-from="52" data-hatch-color="#8f6534" data-hatch-weight="0.5"/>
+  <path d="M52 -56 L66 -62 L66 -54 L52 -47 Z" fill="#b98a4c" stroke="none"/>
   <polygon points="-56,0 -56,-56 52,-56 52,0" fill="#e8bd73" data-wash="true"/>
-  <!-- A little tower on the left. -->
-  <polygon points="-56,-56 -56,-80 -30,-80 -30,-56" fill="#e8bd73" data-wash="true" data-hatch-gap="3" data-hatch-from="-38"/>
-  <polygon points="-60,-80 -43,-92 -26,-80" fill="#cf7b52" data-wash="true" data-hatch-gap="4" data-hatch-angle="0" data-hatch-weight="0.45"/>
-  <polygon points="-48,-64 -48,-74 -38,-74 -38,-64" fill="#8fb9c9" data-wash="true" stroke-width="1.2"/>
-  <line x1="-43" y1="-74" x2="-43" y2="-64" stroke-width="0.8" data-double="false"/>
-  <polygon points="-60,-56 -52,-66 50,-66 56,-56" fill="#cf7b52" data-wash="true" data-hatch-gap="4.5" data-hatch-angle="0" data-hatch-weight="0.45"/>
-  <polygon points="50,-66 62,-72 70,-62 56,-56" fill="#b8673f" data-wash="true" data-hatch-gap="3.2" data-hatch-from="52"/>
-  <!-- The arcade, deep in shade. -->
-  <polygon points="-44,0 -44,-20 -41,-27 -36,-30 -31,-27 -28,-20 -28,0" fill="#5f8a99" data-wash="true" stroke-width="1.4"/>
-  <polygon points="-20,0 -20,-20 -17,-27 -12,-30 -7,-27 -4,-20 -4,0" fill="#5f8a99" data-wash="true" stroke-width="1.4"/>
-  <polygon points="4,0 4,-20 7,-27 12,-30 17,-27 20,-20 20,0" fill="#5f8a99" data-wash="true" stroke-width="1.4"/>
-  <polygon points="28,0 28,-20 31,-27 36,-30 41,-27 44,-20 44,0" fill="#5f8a99" data-wash="true" stroke-width="1.4"/>
-  <!-- Windows with green shutters. -->
-  <polygon points="-18,-38 -18,-50 -6,-50 -6,-38" fill="#bcd6e2" data-wash="true" stroke-width="1.2"/>
-  <polygon points="-21,-37 -21,-51 -18,-51 -18,-37" fill="#4f8a5c" data-wash="true" stroke-width="1" data-double="false"/>
-  <polygon points="-6,-37 -6,-51 -3,-51 -3,-37" fill="#4f8a5c" data-wash="true" stroke-width="1" data-double="false"/>
-  <polygon points="6,-38 6,-50 18,-50 18,-38" fill="#bcd6e2" data-wash="true" stroke-width="1.2"/>
-  <polygon points="3,-37 3,-51 6,-51 6,-37" fill="#4f8a5c" data-wash="true" stroke-width="1" data-double="false"/>
-  <polygon points="18,-37 18,-51 21,-51 21,-37" fill="#4f8a5c" data-wash="true" stroke-width="1" data-double="false"/>
-  <polygon points="30,-38 30,-50 42,-50 42,-38" fill="#bcd6e2" data-wash="true" stroke-width="1.2"/>
-  <polygon points="27,-37 27,-51 30,-51 30,-37" fill="#4f8a5c" data-wash="true" stroke-width="1" data-double="false"/>
-  <polygon points="42,-37 42,-51 45,-51 45,-37" fill="#4f8a5c" data-wash="true" stroke-width="1" data-double="false"/>
+  <!-- A little tower on the left: lit front, shaded flank, a pyramid of tiles. -->
+  <polygon points="-30,-56 -30,-80 -23,-83 -23,-59" fill="#c08f4e" stroke-width="1.4"/>
+  <polygon points="-56,-56 -56,-80 -30,-80 -30,-56" fill="#e8bd73" data-wash="true"/>
+  <polygon points="-26,-80 -19,-83 -41,-93" fill="#a8563a" stroke-width="1.4"/>
+  <polygon points="-60,-80 -41,-93 -26,-80" fill="#d07a50" data-wash="true" data-hatch-gap="4" data-hatch-angle="0" data-hatch-weight="0.45" data-hatch-color="#8f4527"/>
+  <path d="M-58.4 -80.6 L-41 -92.4 L-39.4 -90.6 L-52 -80.6 Z" fill="#f0aa84" stroke="none"/>
+  <path d="M-56 -80 L-30 -80 L-30 -75 L-56 -77 Z" fill="#d9b77c" stroke="none"/>
+  <polygon points="-48,-63 -48,-74 -38,-74 -38,-63" fill="#8fbdd0" stroke-width="1.2"/>
+  <path d="M-47.4 -73.4 L-42 -73.4 L-47.4 -66 Z" fill="#d6e9f0" stroke="none"/>
+  <line x1="-43" y1="-74" x2="-43" y2="-63" stroke-width="0.8" data-double="false"/>
+  <polyline points="-49.6,-62.4 -36.4,-62.4" stroke-width="1.2" data-double="false"/>
+  <!-- The low tiled roof, lit along its ridge; the hip in shade. -->
+  <polygon points="-60,-56 -52,-66 50,-66 56,-56" fill="#d07a50" data-wash="true" data-hatch-gap="4.5" data-hatch-angle="0" data-hatch-weight="0.45" data-hatch-color="#8f4527"/>
+  <path d="M-51.6 -65.4 L50 -65.4 L51.2 -63 L-53.4 -63 Z" fill="#f0aa84" stroke="none"/>
+  <polygon points="50,-66 62,-72 70,-62 56,-56" fill="#b0603c" data-wash="true" data-hatch-gap="3.2" data-hatch-from="52" data-hatch-color="#6f3520"/>
+  <polyline points="-52,-66 50,-66 56,-56" stroke-width="2.2"/>
+  <path d="M-56 -56 L52 -56 L52 -48.6 L-56 -51.6 Z" fill="#d9b77c" stroke="none"/>
+  <!-- The arcade, deep in shade, the sun reaching its floor. -->
+  <path d="M-45.4 0 L-45.4 -20.4 L-42 -27.6 L-36 -31 L-30 -27.6 L-26.6 -20.4 L-26.6 0 Z" fill="#f3d596" stroke="none"/>
+  <polygon points="-44,0 -44,-20 -41,-27 -36,-30 -31,-27 -28,-20 -28,0" fill="#5b8290" stroke-width="1.4"/>
+  <path d="M-43.4 -0.6 L-43.4 -20 L-40.6 -26.4 L-36 -29.4 L-33 -27.6 C-38.6 -24 -39.6 -14 -39.6 -0.6 Z" fill="#44687a" stroke="none"/>
+  <path d="M-39 -0.6 L-28.6 -0.6 L-28.6 -4.6 L-35 -2.4 Z" fill="#9dbcc0" stroke="none"/>
+  <path d="M-21.4 0 L-21.4 -20.4 L-18 -27.6 L-12 -31 L-6 -27.6 L-2.6 -20.4 L-2.6 0 Z" fill="#f3d596" stroke="none"/>
+  <polygon points="-20,0 -20,-20 -17,-27 -12,-30 -7,-27 -4,-20 -4,0" fill="#5b8290" stroke-width="1.4"/>
+  <path d="M-19.4 -0.6 L-19.4 -20 L-16.6 -26.4 L-12 -29.4 L-9 -27.6 C-14.6 -24 -15.6 -14 -15.6 -0.6 Z" fill="#44687a" stroke="none"/>
+  <path d="M-15 -0.6 L-4.6 -0.6 L-4.6 -4.6 L-11 -2.4 Z" fill="#9dbcc0" stroke="none"/>
+  <path d="M2.6 0 L2.6 -20.4 L6 -27.6 L12 -31 L18 -27.6 L21.4 -20.4 L21.4 0 Z" fill="#f3d596" stroke="none"/>
+  <polygon points="4,0 4,-20 7,-27 12,-30 17,-27 20,-20 20,0" fill="#5b8290" stroke-width="1.4"/>
+  <path d="M4.6 -0.6 L4.6 -20 L7.4 -26.4 L12 -29.4 L15 -27.6 C9.4 -24 8.4 -14 8.4 -0.6 Z" fill="#44687a" stroke="none"/>
+  <path d="M9 -0.6 L19.4 -0.6 L19.4 -4.6 L13 -2.4 Z" fill="#9dbcc0" stroke="none"/>
+  <path d="M26.6 0 L26.6 -20.4 L30 -27.6 L36 -31 L42 -27.6 L45.4 -20.4 L45.4 0 Z" fill="#f3d596" stroke="none"/>
+  <polygon points="28,0 28,-20 31,-27 36,-30 41,-27 44,-20 44,0" fill="#5b8290" stroke-width="1.4"/>
+  <path d="M28.6 -0.6 L28.6 -20 L31.4 -26.4 L36 -29.4 L39 -27.6 C33.4 -24 32.4 -14 32.4 -0.6 Z" fill="#44687a" stroke="none"/>
+  <path d="M33 -0.6 L43.4 -0.6 L43.4 -4.6 L37 -2.4 Z" fill="#9dbcc0" stroke="none"/>
+  <!-- Windows with green shutters, the sky in the panes. -->
+  <path d="M-3 -51 L-0.4 -50 L-0.4 -36 L-18 -35 L-18 -37 L-3 -37 Z" fill="#d9b77c" stroke="none"/>
+  <polygon points="-18,-38 -18,-50 -6,-50 -6,-38" fill="#8fbdd0" stroke-width="1.2"/>
+  <path d="M-17.4 -49.4 L-11 -49.4 L-17.4 -41 Z" fill="#d6e9f0" stroke="none"/>
+  <line x1="-12" y1="-50" x2="-12" y2="-38" stroke-width="0.8" data-double="false"/>
+  <polygon points="-21.4,-37 -21.4,-51 -18,-51 -18,-37" fill="#4f8f62" stroke-width="1" data-double="false"/>
+  <polygon points="-6,-37 -6,-51 -2.6,-51 -2.6,-37" fill="#3f7a52" stroke-width="1" data-double="false"/>
+  <line x1="-21.4" y1="-47" x2="-18" y2="-47" stroke="#2c5c3c" stroke-width="0.6" data-double="false"/>
+  <line x1="-21.4" y1="-44" x2="-18" y2="-44" stroke="#2c5c3c" stroke-width="0.6" data-double="false"/>
+  <line x1="-21.4" y1="-41" x2="-18" y2="-41" stroke="#2c5c3c" stroke-width="0.6" data-double="false"/>
+  <line x1="-6" y1="-47" x2="-2.6" y2="-47" stroke="#2c5c3c" stroke-width="0.6" data-double="false"/>
+  <line x1="-6" y1="-44" x2="-2.6" y2="-44" stroke="#2c5c3c" stroke-width="0.6" data-double="false"/>
+  <line x1="-6" y1="-41" x2="-2.6" y2="-41" stroke="#2c5c3c" stroke-width="0.6" data-double="false"/>
+  <path d="M21 -51 L23.6 -50 L23.6 -36 L6 -35 L6 -37 L21 -37 Z" fill="#d9b77c" stroke="none"/>
+  <polygon points="6,-38 6,-50 18,-50 18,-38" fill="#8fbdd0" stroke-width="1.2"/>
+  <path d="M6.6 -49.4 L13 -49.4 L6.6 -41 Z" fill="#d6e9f0" stroke="none"/>
+  <line x1="12" y1="-50" x2="12" y2="-38" stroke-width="0.8" data-double="false"/>
+  <polygon points="2.6,-37 2.6,-51 6,-51 6,-37" fill="#4f8f62" stroke-width="1" data-double="false"/>
+  <polygon points="18,-37 18,-51 21.4,-51 21.4,-37" fill="#3f7a52" stroke-width="1" data-double="false"/>
+  <line x1="2.6" y1="-47" x2="6" y2="-47" stroke="#2c5c3c" stroke-width="0.6" data-double="false"/>
+  <line x1="2.6" y1="-44" x2="6" y2="-44" stroke="#2c5c3c" stroke-width="0.6" data-double="false"/>
+  <line x1="2.6" y1="-41" x2="6" y2="-41" stroke="#2c5c3c" stroke-width="0.6" data-double="false"/>
+  <line x1="18" y1="-47" x2="21.4" y2="-47" stroke="#2c5c3c" stroke-width="0.6" data-double="false"/>
+  <line x1="18" y1="-44" x2="21.4" y2="-44" stroke="#2c5c3c" stroke-width="0.6" data-double="false"/>
+  <line x1="18" y1="-41" x2="21.4" y2="-41" stroke="#2c5c3c" stroke-width="0.6" data-double="false"/>
+  <path d="M45 -51 L47.6 -50 L47.6 -36 L30 -35 L30 -37 L45 -37 Z" fill="#d9b77c" stroke="none"/>
+  <polygon points="30,-38 30,-50 42,-50 42,-38" fill="#8fbdd0" stroke-width="1.2"/>
+  <path d="M30.6 -49.4 L37 -49.4 L30.6 -41 Z" fill="#d6e9f0" stroke="none"/>
+  <line x1="36" y1="-50" x2="36" y2="-38" stroke-width="0.8" data-double="false"/>
+  <polygon points="26.6,-37 26.6,-51 30,-51 30,-37" fill="#4f8f62" stroke-width="1" data-double="false"/>
+  <polygon points="42,-37 42,-51 45.4,-51 45.4,-37" fill="#3f7a52" stroke-width="1" data-double="false"/>
+  <line x1="26.6" y1="-47" x2="30" y2="-47" stroke="#2c5c3c" stroke-width="0.6" data-double="false"/>
+  <line x1="26.6" y1="-44" x2="30" y2="-44" stroke="#2c5c3c" stroke-width="0.6" data-double="false"/>
+  <line x1="26.6" y1="-41" x2="30" y2="-41" stroke="#2c5c3c" stroke-width="0.6" data-double="false"/>
+  <line x1="42" y1="-47" x2="45.4" y2="-47" stroke="#2c5c3c" stroke-width="0.6" data-double="false"/>
+  <line x1="42" y1="-44" x2="45.4" y2="-44" stroke="#2c5c3c" stroke-width="0.6" data-double="false"/>
+  <line x1="42" y1="-41" x2="45.4" y2="-41" stroke="#2c5c3c" stroke-width="0.6" data-double="false"/>
   <!-- Bougainvillea spilling over the corner. -->
   <g data-role="blob" fill="#c9478f" data-wash="true" stroke-width="1.2">
-    <circle cx="-50" cy="-48" r="7"/>
-    <circle cx="-44" cy="-40" r="6"/>
-    <circle cx="-52" cy="-34" r="5"/>
+    <circle cx="-50" cy="-49" r="7.4"/>
+    <circle cx="-43.6" cy="-41" r="6.4"/>
+    <circle cx="-51.6" cy="-35" r="5.4"/>
+    <circle cx="-45" cy="-30" r="4.4"/>
+    <circle cx="-52" cy="-26" r="3.4"/>
   </g>
-  <ellipse cx="-49" cy="-46" rx="1.6" ry="1.4" fill="#f2a3cf" stroke="none"/>
-  <ellipse cx="-45" cy="-41" rx="1.6" ry="1.4" fill="#f2a3cf" stroke="none"/>
-  <!-- Terracotta pots. -->
-  <polygon points="-54,0 -53,-6 -47,-6 -48,0" fill="#c06a3f" stroke-width="1" data-double="false"/>
-  <g data-role="blob" fill="#6f9f5a" stroke-width="1">
-    <circle cx="-50.5" cy="-10" r="4"/>
+  <path d="M-38 -42.5 A5.8 5.8 0 0 1 -47.7 -36.9 A7.2 7.2 0 0 0 -38 -42.5 Z M-43.4 -47.2 A6.8 6.8 0 0 1 -53.9 -43.4 A8.8 8.8 0 0 0 -43.4 -47.2 Z M-41.1 -31 A4 4 0 0 1 -47.8 -27.2 A5 5 0 0 0 -41.1 -31 Z" fill="#b0407e" stroke="none"/>
+  <path d="M-56.4 -47.3 A6.6 6.6 0 0 1 -48.3 -55.4 A15.8 15.8 0 0 0 -56.4 -47.3 Z M-56 -33 A4.8 4.8 0 0 1 -51.2 -39.8 A11.5 11.5 0 0 0 -56 -33 Z" fill="#f0a6cf" stroke="none"/>
+  <ellipse cx="-47" cy="-51" rx="1.4" ry="1.3" fill="#f7c3e0" stroke="none"/>
+  <ellipse cx="-45" cy="-43" rx="1.4" ry="1.3" fill="#f7c3e0" stroke="none"/>
+  <ellipse cx="-50" cy="-37" rx="1.4" ry="1.3" fill="#f7c3e0" stroke="none"/>
+  <ellipse cx="-41" cy="-38" rx="1.4" ry="1.3" fill="#f7c3e0" stroke="none"/>
+  <ellipse cx="-46" cy="-31" rx="1.4" ry="1.3" fill="#f7c3e0" stroke="none"/>
+  <ellipse cx="-52" cy="-27" rx="1.4" ry="1.3" fill="#f7c3e0" stroke="none"/>
+  <ellipse cx="-53" cy="-46" rx="1.4" ry="1.3" fill="#f7c3e0" stroke="none"/>
+  <path d="M-40 -46 L-36.4 -47.6 L-38 -44 Z M-55 -41 L-58 -42.6 L-55.6 -44.6 Z M-41 -33 L-38 -33.6 L-39.6 -30.6 Z" fill="#5c8f55" stroke="none"/>
+  <polyline points="-54,0 -55,-12 -52.6,-24" stroke="#6f553d" stroke-width="1.1" data-smooth="true" data-double="false"/>
+  <!-- Terracotta pots: a lemon tree, a spiky agave. -->
+  <polygon points="-27,0 -26,-6 -21,-6 -22,0" fill="#c06a3f" stroke-width="1" data-double="false"/>
+  <path d="M-23.6 -5.4 L-21.6 -5.4 L-22.6 -0.6 L-23.8 -0.6 Z" fill="#9a5030" stroke="none"/>
+  <line x1="-23.6" y1="-6" x2="-23.6" y2="-11" stroke="#6f553d" stroke-width="1" data-double="false"/>
+  <g data-role="blob" fill="#5f9a52" stroke-width="1">
+    <circle cx="-23.6" cy="-13.6" r="4.2"/>
   </g>
-  <polygon points="47,0 48,-6 54,-6 53,0" fill="#c06a3f" stroke-width="1" data-double="false"/>
-  <polyline points="50.5,-6 49,-14 50.5,-20 52,-14 50.5,-6" stroke="#5c8f55" stroke-width="1" data-smooth="true" data-double="false"/>
+  <path d="M-20.1 -14.9 A3.7 3.7 0 0 1 -26 -10.8 A4.8 4.8 0 0 0 -20.1 -14.9 Z" fill="#457c44" stroke="none"/>
+  <ellipse cx="-25" cy="-13" rx="1" ry="1.2" fill="#f2d23a" stroke="none"/>
+  <ellipse cx="-22" cy="-15.6" rx="1" ry="1.2" fill="#f2d23a" stroke="none"/>
+  <polygon points="45,0 46,-6 51,-6 50,0" fill="#c06a3f" stroke-width="1" data-double="false"/>
+  <path d="M48.4 -5.4 L50.4 -5.4 L49.4 -0.6 L48.2 -0.6 Z" fill="#9a5030" stroke="none"/>
+  <path d="M48.4 -6 L44 -13 L47.4 -9 L46.6 -17 L48.6 -9.6 L50.6 -18 L50 -9 L53.4 -13.6 L50 -6 Z" fill="#6fa58a" stroke="none"/>
+  <polyline points="48.4,-6 46.6,-17" stroke="#3f7560" stroke-width="0.7" data-double="false"/>
+  <polyline points="49,-6 50.6,-18" stroke="#3f7560" stroke-width="0.7" data-double="false"/>
+  <polyline points="-66,0 -64.6,-5 -63,-1 -61.4,-4" stroke="#8fa05a" stroke-width="1" data-double="false"/>
 </svg>

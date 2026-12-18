@@ -1,16 +1,55 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -104 106 114" data-height-m="6" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <!-- A small sailing boat heeling a little, its wake on the water. -->
-  <ellipse cx="2" cy="1" rx="46" ry="5" fill="rgba(255,255,255,0.45)" stroke="none"/>
-  <polyline points="-46,2 -36,0 -26,3" stroke="#f6f9fb" stroke-width="1.4" data-smooth="true" data-double="false"/>
-  <polyline points="30,3 40,1 50,3" stroke="#f6f9fb" stroke-width="1.4" data-smooth="true" data-double="false"/>
-  <polygon points="-40,-14 -30,0 30,0 44,-14" fill="#f6f1e6" data-wash="true" data-hatch-gap="3" data-hatch-from="10"/>
-  <polygon points="-38,-11 42,-11 40,-8 -36,-8" fill="#2f6fa8" stroke="none"/>
-  <polygon points="-40,-14 44,-14 43,-17 -39,-17" fill="#9a6b43" data-wash="true" stroke-width="1.2" data-double="false"/>
-  <line x1="2" y1="-17" x2="0" y2="-100" stroke-width="2.2"/>
-  <polygon points="3,-96 3,-22 38,-22" fill="#fbf8f0" data-wash="true" data-hatch-gap="3.5" data-hatch-from="40"/>
-  <polygon points="-1,-90 -1,-22 -32,-22" fill="#f2e7cd" data-wash="true"/>
-  <line x1="3" y1="-60" x2="21" y2="-41" stroke="#c9bfa8" stroke-width="0.9" data-double="false"/>
-  <polygon points="0,-100 12,-97 0,-94" fill="#d8452f" stroke-width="1" data-double="false"/>
-  <ellipse cx="-14" cy="-21" rx="2.6" ry="2.8" fill="#edc3a4" stroke-width="1" data-double="false"/>
-  <polygon points="-17,-18 -11,-18 -12,-15 -16,-15" fill="#f2c230" stroke-width="0.8" data-double="false"/>
+  <!-- A small sailing boat heeling a little: sails full, a sailor in yellow at the tiller, its bow wave and wake on the water. -->
+  <!-- Water round the hull, the bow wave and the wake. -->
+  <path d="M-50 4 C-40 -3 -20 -4 0 -2 C22 -5 42 -3 56 4 Z" fill="#cfe6ef" stroke="none"/>
+  <path d="M-6 4 C10 -1 36 -2 56 4 Z" fill="#a9cfe0" stroke="none"/>
+  <polyline points="-48,3 -40,0 -33,2.6 -27,-1" stroke="#f8fcfd" stroke-width="1.6" data-smooth="true" data-double="false"/>
+  <polyline points="30,2 38,-0.6 45,2 52,0.6" stroke="#f8fcfd" stroke-width="1.4" data-smooth="true" data-double="false"/>
+  <polyline points="-20,5 -8,3.6 6,5.4 20,4" stroke="#7fb1c9" stroke-width="0.9" data-smooth="true" data-double="false"/>
+  <!-- The hull: white with a blue stripe, sheer rising to the bow, the stern quarter in shade. -->
+  <polygon points="-42,-16 -36,-6 -28,0 26,0 36,-5 46,-17 20,-14 -18,-14" fill="#f4f1e8" data-wash="true" data-smooth="false" stroke-width="2.2"/>
+  <path d="M4 -13.4 L45 -16.4 L36 -5.4 L26 -0.6 L8 -0.6 C9 -5 8 -9 4 -13.4 Z" fill="#d3d8d6" stroke="none"/>
+  <path d="M-39.6 -12 L43.4 -13.4 L41 -10.4 L-38 -9 Z" fill="#2f6fa8" stroke="none"/>
+  <path d="M6 -12.8 L43.4 -13.4 L41 -10.4 L7.4 -9.8 Z" fill="#245888" stroke="none"/>
+  <path d="M-33 -3 L31 -3.6 L26 -0.6 L-28 -0.6 Z" fill="#c4543c" stroke="none"/>
+  <line x1="35.1" y1="-8.4" x2="36.6" y2="-5.5" stroke="#6f8590" stroke-width="0.8" data-double="false"/>
+  <line x1="31.4" y1="-9.1" x2="33.7" y2="-4.6" stroke="#6f8590" stroke-width="0.8" data-double="false"/>
+  <line x1="27.9" y1="-9.4" x2="30.6" y2="-3.9" stroke="#6f8590" stroke-width="0.8" data-double="false"/>
+  <line x1="24.5" y1="-9.4" x2="27.5" y2="-3.4" stroke="#6f8590" stroke-width="0.8" data-double="false"/>
+  <line x1="21.4" y1="-8.9" x2="24.1" y2="-3.4" stroke="#6f8590" stroke-width="0.8" data-double="false"/>
+  <line x1="18.3" y1="-8.2" x2="20.6" y2="-3.7" stroke="#6f8590" stroke-width="0.8" data-double="false"/>
+  <line x1="15.4" y1="-7.3" x2="16.9" y2="-4.4" stroke="#6f8590" stroke-width="0.8" data-double="false"/>
+  <!-- Deck edge and the little cabin. -->
+  <polygon points="-42,-16 46,-17 44.6,-19.4 -40.6,-18.4" fill="#b98554" stroke-width="1.2" data-double="false"/>
+  <polygon points="5,-18.8 6.4,-24.6 19,-24.6 20.4,-18.8" fill="#f8f5ec" stroke-width="1.2" data-double="false"/>
+  <path d="M7.6 -23.4 L11.6 -23.4 L11.6 -20.4 L7 -20.4 Z M14 -23.4 L18 -23.4 L18.8 -20.4 L14 -20.4 Z" fill="#6fa6c4" stroke="none"/>
+  <!-- Mast, boom and stays. -->
+  <line x1="2" y1="-18" x2="0" y2="-100" stroke-width="2.2"/>
+  <line x1="3" y1="-23" x2="40" y2="-21" stroke-width="1.6" data-double="false"/>
+  <line x1="0" y1="-99" x2="-40" y2="-18" stroke="#8d857a" stroke-width="0.6" data-double="false"/>
+  <line x1="0" y1="-99" x2="45" y2="-18" stroke="#8d857a" stroke-width="0.6" data-double="false"/>
+  <!-- Mainsail, full of wind: lit along the luff, shaded toward the leech; the jib beyond. -->
+  <polygon points="3,-96 3,-24 39,-22 30,-44 18,-70" fill="#f6efdc" data-wash="true" data-smooth="false" stroke-width="1.8"/>
+  <path d="M16 -73 C24 -58 32 -42 38.4 -22.6 L24 -23.4 C26 -40 22 -58 16 -73 Z" fill="#ddd3ba" stroke="none"/>
+  <path d="M3.6 -94 C8 -80 9 -50 7 -24.4 L3.6 -24.4 Z" fill="#fffdf5" stroke="none"/>
+  <line x1="3" y1="-76" x2="11.5" y2="-74" stroke="#b9ad94" stroke-width="0.8" data-double="false"/>
+  <line x1="3" y1="-58" x2="20.5" y2="-55" stroke="#b9ad94" stroke-width="0.8" data-double="false"/>
+  <line x1="3" y1="-40" x2="29.5" y2="-37" stroke="#b9ad94" stroke-width="0.8" data-double="false"/>
+  <polyline points="22,-40 27,-43 27,-37 22,-40" stroke="#c4543c" stroke-width="1" data-double="false"/>
+  <line x1="30.1" y1="-41" x2="34.9" y2="-28" stroke="#a89c84" stroke-width="0.7" data-double="false"/>
+  <line x1="27.1" y1="-39.9" x2="32.9" y2="-24.1" stroke="#a89c84" stroke-width="0.7" data-double="false"/>
+  <line x1="25.1" y1="-36" x2="29.9" y2="-23" stroke="#a89c84" stroke-width="0.7" data-double="false"/>
+  <polygon points="-1,-92 -1,-22 -34,-20 -22,-46 -10,-72" fill="#ecdcb8" data-wash="true" stroke-width="1.6"/>
+  <path d="M-1.6 -88 C-4.6 -70 -5.6 -44 -4.6 -21.8 L-1.6 -22 Z" fill="#dccfa8" stroke="none"/>
+  <path d="M-33 -20.4 C-28 -30 -24 -38 -20 -46 C-22 -36 -22 -28 -24 -20.8 Z" fill="#f8efd6" stroke="none"/>
+  <!-- Pennant, and the sailor in a yellow oilskin at the tiller. -->
+  <polygon points="0,-101 13,-98 0,-94.6" fill="#d8452f" stroke-width="1" data-double="false"/>
+  <path d="M0.4 -100.4 L8 -98.6 L0.4 -97.4 Z" fill="#f0705a" stroke="none"/>
+  <polygon points="22,-18.6 23,-26 30,-26 31,-18.6" fill="#f2c230" stroke-width="1" data-double="false"/>
+  <path d="M27 -25.4 L29.6 -25.4 L30.4 -19 L27.4 -19 Z" fill="#d49f1c" stroke="none"/>
+  <ellipse cx="26.4" cy="-29" rx="3" ry="3.1" fill="#edc3a4" stroke-width="1" data-double="false"/>
+  <path d="M23.2 -29.6 A3.3 3.4 0 0 1 29.6 -29.8 L29 -31.6 L24 -31.6 Z" fill="#f2c230" stroke="none"/>
+  <line x1="31" y1="-22" x2="38" y2="-19.6" stroke-width="1.2" data-double="false"/>
+  <!-- A gull overhead. -->
+  <polyline points="-40,-84 -36,-88 -33,-85 -30,-88.6 -26,-85" stroke-width="1" data-smooth="true" data-double="false"/>
 </svg>

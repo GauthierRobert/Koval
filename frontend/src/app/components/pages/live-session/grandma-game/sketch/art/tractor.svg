@@ -1,34 +1,99 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-66 -146 136 156" data-height-m="3.2" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <!-- An old green tractor seen from behind: big treaded wheels, the cab, a smoking exhaust, a farmer in a cap. -->
-  <ellipse data-role="shadow" cx="10" cy="1" rx="70" ry="11" fill="#77716a" fill-opacity="0.25" stroke="none"/>
-  <ellipse cx="-42" cy="-30" rx="17" ry="30" fill="#2f2b27"/>
-  <ellipse cx="42" cy="-30" rx="17" ry="30" fill="#2f2b27"/>
-  <line x1="-56" y1="-50" x2="-50" y2="-44" stroke="#77716a" stroke-width="1.4" data-double="false"/>
-  <line x1="-58" y1="-30" x2="-52" y2="-26" stroke="#77716a" stroke-width="1.4" data-double="false"/>
-  <line x1="-56" y1="-10" x2="-50" y2="-8" stroke="#77716a" stroke-width="1.4" data-double="false"/>
-  <line x1="56" y1="-50" x2="50" y2="-44" stroke="#77716a" stroke-width="1.4" data-double="false"/>
-  <line x1="58" y1="-30" x2="52" y2="-26" stroke="#77716a" stroke-width="1.4" data-double="false"/>
-  <line x1="56" y1="-10" x2="50" y2="-8" stroke="#77716a" stroke-width="1.4" data-double="false"/>
-  <ellipse cx="-42" cy="-30" rx="7" ry="15" fill="#e8b93a" data-wash="true" stroke-width="1.2" data-double="false"/>
-  <ellipse cx="42" cy="-30" rx="7" ry="15" fill="#e8b93a" data-wash="true" stroke-width="1.2" data-double="false"/>
-  <!-- Mudguards. -->
-  <polygon points="-60,-56 -54,-64 -30,-64 -24,-56" fill="#4f9a52" data-wash="true" stroke-width="1.4"/>
-  <polygon points="24,-56 30,-64 54,-64 60,-56" fill="#3f8443" data-wash="true" stroke-width="1.4"/>
-  <polygon points="-26,-14 -26,-58 26,-58 26,-14" fill="#4f9a52" data-wash="true" data-hatch-gap="3.5" data-hatch-from="8"/>
-  <!-- Cab with the farmer's back in the window. -->
-  <polygon points="-22,-58 -18,-100 18,-100 22,-58" fill="#4f9a52" data-wash="true" data-hatch-gap="3.5" data-hatch-from="12"/>
-  <polygon points="-15,-64 -12,-94 12,-94 15,-64" fill="#cfe2ea" data-wash="true" stroke-width="1.4"/>
-  <ellipse cx="0" cy="-78" rx="7" ry="8" fill="#5f7f9a" data-wash="true" stroke-width="1.2" data-double="false"/>
-  <ellipse cx="0" cy="-88" rx="4.5" ry="4.5" fill="#edc3a4" stroke-width="1" data-double="false"/>
-  <polygon points="-5,-89 -4,-94 4,-94 5,-89" fill="#3f5f8a" stroke-width="1" data-double="false"/>
-  <polygon points="-24,-100 24,-100 22,-106 -22,-106" fill="#3f7d43" data-wash="true" stroke-width="1.4"/>
-  <ellipse cx="0" cy="-108" rx="3" ry="2" fill="#e8913a" stroke-width="1" data-double="false"/>
-  <line x1="30" y1="-58" x2="30" y2="-114" stroke-width="2.6"/>
-  <polyline points="30,-116 24,-124 34,-132 28,-142" stroke="#a7a094" stroke-width="1.4" data-smooth="true" data-double="false"/>
-  <ellipse cx="34" cy="-136" rx="5" ry="4" fill="rgba(180,175,165,0.35)" stroke="none"/>
-  <!-- Lights, number plate, the hitch. -->
-  <ellipse cx="-18" cy="-22" rx="3.5" ry="3.5" fill="#d8452f" stroke-width="1" data-double="false"/>
-  <ellipse cx="18" cy="-22" rx="3.5" ry="3.5" fill="#d8452f" stroke-width="1" data-double="false"/>
-  <polygon points="-9,-22 9,-22 9,-13 -9,-13" fill="#f6ecd6" data-wash="true" stroke-width="1" data-double="false"/>
-  <polygon points="-4,-14 4,-14 3,-6 -3,-6" fill="#77716a" stroke-width="1" data-double="false"/>
+  <!-- An old green tractor seen from behind: big treaded tyres, the cab with the farmer's back in the window, a smoking exhaust. -->
+  <ellipse data-role="shadow" cx="10" cy="1" rx="70" ry="11.2" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <!-- The big rear tyres: chevron treads, light on their left shoulder. -->
+  <polygon points="-60,-58 -55,-61 -31,-61 -26,-58 -26,-4 -30,0 -56,0 -60,-4" fill="#33302c" stroke-width="2.2"/>
+  <path d="M-59.2 -57 L-54.6 -60.2 L-51 -60.2 L-52 -3 L-55.6 -1 L-59.2 -4.6 Z" fill="#57514a" stroke="none"/>
+  <polyline points="-58.4,-57 -43,-59.3 -27.6,-57" stroke="#8d867b" stroke-width="1.5" data-double="false"/>
+  <polyline points="-58.4,-52.2 -43,-56.5 -27.6,-52.2" stroke="#8d867b" stroke-width="1.5" data-double="false"/>
+  <polyline points="-58.4,-44.9 -43,-50.8 -27.6,-44.9" stroke="#8d867b" stroke-width="1.5" data-double="false"/>
+  <polyline points="-58.4,-36 -43,-42.9 -27.6,-36" stroke="#8d867b" stroke-width="1.5" data-double="false"/>
+  <polyline points="-58.4,-26.4 -43,-33.6 -27.6,-26.4" stroke="#8d867b" stroke-width="1.5" data-double="false"/>
+  <polyline points="-58.4,-17.1 -43,-24 -27.6,-17.1" stroke="#8d867b" stroke-width="1.5" data-double="false"/>
+  <polyline points="-58.4,-9.2 -43,-15.1 -27.6,-9.2" stroke="#8d867b" stroke-width="1.5" data-double="false"/>
+  <polyline points="-58.4,-3.5 -43,-7.8 -27.6,-3.5" stroke="#8d867b" stroke-width="1.5" data-double="false"/>
+  <polyline points="-58.4,-0.7 -43,-3 -27.6,-0.7" stroke="#8d867b" stroke-width="1.5" data-double="false"/>
+  <polygon points="26,-58 31,-61 55,-61 60,-58 60,-4 56,0 30,0 26,-4" fill="#33302c" stroke-width="2.2"/>
+  <path d="M26.8 -57 L31.4 -60.2 L35 -60.2 L34 -3 L30.4 -1 L26.8 -4.6 Z" fill="#57514a" stroke="none"/>
+  <path d="M51 -60.2 L59.2 -57.6 L59.2 -4.4 L55.6 -0.8 L50 -0.8 Z" fill="#221f1c" stroke="none"/>
+  <polyline points="27.6,-57 43,-59.3 58.4,-57" stroke="#8d867b" stroke-width="1.5" data-double="false"/>
+  <polyline points="27.6,-52.2 43,-56.5 58.4,-52.2" stroke="#8d867b" stroke-width="1.5" data-double="false"/>
+  <polyline points="27.6,-44.9 43,-50.8 58.4,-44.9" stroke="#8d867b" stroke-width="1.5" data-double="false"/>
+  <polyline points="27.6,-36 43,-42.9 58.4,-36" stroke="#8d867b" stroke-width="1.5" data-double="false"/>
+  <polyline points="27.6,-26.4 43,-33.6 58.4,-26.4" stroke="#8d867b" stroke-width="1.5" data-double="false"/>
+  <polyline points="27.6,-17.1 43,-24 58.4,-17.1" stroke="#8d867b" stroke-width="1.5" data-double="false"/>
+  <polyline points="27.6,-9.2 43,-15.1 58.4,-9.2" stroke="#8d867b" stroke-width="1.5" data-double="false"/>
+  <polyline points="27.6,-3.5 43,-7.8 58.4,-3.5" stroke="#8d867b" stroke-width="1.5" data-double="false"/>
+  <polyline points="27.6,-0.7 43,-3 58.4,-0.7" stroke="#8d867b" stroke-width="1.5" data-double="false"/>
+  <!-- Axle housing, lift arms and drawbar between the wheels. -->
+  <polygon points="-26,-10 -26,-30 26,-30 26,-10" fill="#4a4741" stroke-width="1.6"/>
+  <path d="M-25.4 -29.4 L25.4 -29.4 L25.4 -26 L-25.4 -26 Z" fill="#6f6a62" stroke="none"/>
+  <polyline points="-16,-26 -20,-8 -14,-3" stroke-width="1.6" data-double="false"/>
+  <polyline points="16,-26 20,-8 14,-3" stroke-width="1.6" data-double="false"/>
+  <polygon points="-4,-12 4,-12 3,-3 -3,-3" fill="#77716a" stroke-width="1.1" data-double="false"/>
+  <ellipse cx="0" cy="-5.6" rx="1.3" ry="1.3" fill="#2a2622" stroke="none"/>
+  <ellipse cx="0" cy="-19" rx="3.4" ry="3.4" fill="#8d867b" stroke-width="1" data-double="false"/>
+  <ellipse cx="0" cy="-19" rx="1.2" ry="1.2" fill="#2a2622" stroke="none"/>
+  <!-- Body and mudguards: green enamel, lit on top and to the left, the right in shade. -->
+  <polygon points="-27,-28 -27,-60 27,-60 27,-28" fill="#2f8a3a" data-wash="true" stroke-width="2"/>
+  <path d="M8 -59.4 L26.4 -59.4 L26.4 -28.6 L12 -28.6 Z" fill="#4f9460" stroke="none"/>
+  <path d="M-26.4 -59.4 L-22.6 -59.4 L-22.6 -28.6 L-26.4 -28.6 Z" fill="#a4d79c" stroke="none"/>
+  <line x1="19" y1="-57" x2="25" y2="-45.3" stroke="#2c5c38" stroke-width="0.8" data-double="false"/>
+  <line x1="16.2" y1="-55.6" x2="24.7" y2="-38.8" stroke="#2c5c38" stroke-width="0.8" data-double="false"/>
+  <line x1="14.2" y1="-52.5" x2="23.8" y2="-33.5" stroke="#2c5c38" stroke-width="0.8" data-double="false"/>
+  <line x1="13.3" y1="-47.2" x2="21.8" y2="-30.4" stroke="#2c5c38" stroke-width="0.8" data-double="false"/>
+  <line x1="13" y1="-40.7" x2="19" y2="-29" stroke="#2c5c38" stroke-width="0.8" data-double="false"/>
+  <path d="M-26.4 -38 L26.4 -38 L26.4 -34 L-26.4 -34 Z" fill="#f0c62f" stroke="none"/>
+  <path d="M8 -38 L26.4 -38 L26.4 -34 L8 -34 Z" fill="#cf9f1c" stroke="none"/>
+  <polygon points="-62,-56 -57,-66 -31,-68 -25,-58 -25,-54 -62,-52" fill="#3f9a4a" stroke-width="1.6"/>
+  <path d="M-60.4 -57 L-56.4 -65.2 L-32 -67.2 L-30 -64 L-55 -62 Z" fill="#a4d79c" stroke="none"/>
+  <path d="M-61.4 -55.6 L-25.6 -57.4 L-25.6 -54.6 L-61.4 -52.6 Z" fill="#2f7a3c" stroke="none"/>
+  <polygon points="25,-58 31,-68 57,-66 62,-56 62,-52 25,-54" fill="#34873f" stroke-width="1.6"/>
+  <path d="M31.6 -67.2 L44 -66.4 L42 -62 L29 -63 Z" fill="#7fc07c" stroke="none"/>
+  <path d="M25.6 -57.4 L61.4 -55.6 L61.4 -52.6 L25.6 -54.6 Z" fill="#23602e" stroke="none"/>
+  <!-- Lights and number plate. -->
+  <ellipse cx="-19" cy="-47" rx="3.6" ry="3.6" fill="#d8452f" stroke-width="1" data-double="false"/>
+  <path d="M-21.8 -46.5 A2.8 2.8 0 0 1 -18.5 -49.8 A5.6 5.6 0 0 0 -21.8 -46.5 Z" fill="#f58a70" stroke="none"/>
+  <ellipse cx="19" cy="-47" rx="3.6" ry="3.6" fill="#d8452f" stroke-width="1" data-double="false"/>
+  <path d="M16.2 -46.5 A2.8 2.8 0 0 1 19.5 -49.8 A5.6 5.6 0 0 0 16.2 -46.5 Z" fill="#f58a70" stroke="none"/>
+  <polygon points="-9,-54 9,-54 9,-45 -9,-45" fill="#f8f1dc" stroke-width="1" data-double="false"/>
+  <text x="0" y="-47.6" font-size="5" text-anchor="middle" fill="#2a2622">KV 42</text>
+  <!-- The cab: the farmer's back in the rear window, mirrors, a beacon on the roof. -->
+  <polygon points="-23,-60 -19,-102 19,-102 23,-60" fill="#2f8a3a" data-wash="true" stroke-width="2"/>
+  <path d="M13.4 -101.4 L18.4 -101.4 L22.2 -60.6 L16.4 -60.6 Z" fill="#4f9460" stroke="none"/>
+  <path d="M-18.4 -101.4 L-15.6 -101.4 L-19 -60.6 L-22.2 -60.6 Z" fill="#a4d79c" stroke="none"/>
+  <polygon points="-15,-65 -12.4,-96 12.4,-96 15,-65" fill="#a9d0e0" stroke-width="1.4"/>
+  <path d="M-11.6 -95.2 L-2 -95.2 L-13 -72 Z" fill="#dceef4" stroke="none"/>
+  <path d="M6 -95.2 L11.8 -95.2 L14.2 -65.8 L3 -65.8 Z" fill="#8fbdd0" stroke="none"/>
+  <path d="M-9 -65.6 C-9 -76 -6 -80 0 -80 C6 -80 9 -76 9 -65.6 Z" fill="#4a6f96" stroke="none"/>
+  <path d="M2 -79.6 C6.6 -79 8.6 -75 8.6 -65.6 L4 -65.6 Z" fill="#3a5a7e" stroke="none"/>
+  <polyline points="-9,-66 -9,-75 -5,-79.6 0,-80 5,-79.6 9,-75 9,-66" stroke-width="1.1" data-smooth="true" data-double="false"/>
+  <line x1="-4" y1="-79" x2="-5" y2="-66" stroke="#2a2622" stroke-width="0.8" data-double="false"/>
+  <line x1="4" y1="-79" x2="5" y2="-66" stroke="#2a2622" stroke-width="0.8" data-double="false"/>
+  <ellipse cx="0" cy="-85" rx="4.4" ry="4.6" fill="#e9bd9c" stroke-width="1" data-double="false"/>
+  <path d="M-5.2 -86 C-5 -91.6 5 -91.6 5.2 -86 C2 -87.4 -2 -87.4 -5.2 -86 Z" fill="#c9432f" stroke="none"/>
+  <polyline points="-5.2,-86 -4.6,-90 0,-91.4 4.6,-90 5.2,-86" stroke-width="0.9" data-smooth="true" data-double="false"/>
+  <path d="M-19.4 -66 L19.4 -66 L19.8 -62 L-19.8 -62 Z" fill="#2f7a3c" stroke="none"/>
+  <polygon points="-26,-102 26,-102 23,-109 -23,-109" fill="#2f7a3c" stroke-width="1.6"/>
+  <path d="M-22.4 -108.4 L22.4 -108.4 L23 -106.6 L-23 -106.6 Z" fill="#7fc07c" stroke="none"/>
+  <path d="M-18.6 -101.4 L18.6 -101.4 L18.4 -99 L-18.4 -99 Z" fill="#256b33" stroke="none"/>
+  <ellipse cx="0" cy="-111.4" rx="3.2" ry="2.6" fill="#f08a2e" stroke-width="1" data-double="false"/>
+  <path d="M-2.4 -112 A2.4 1.8 0 0 1 0.4 -113.4 L-1 -111 Z" fill="#fbd08a" stroke="none"/>
+  <line x1="-20" y1="-92" x2="-27" y2="-94" stroke-width="1.1" data-double="false"/>
+  <polygon points="-26,-98 -30,-98 -30,-89 -26,-89" fill="#cfd8dc" stroke-width="1" data-double="false"/>
+  <line x1="20" y1="-92" x2="27" y2="-94" stroke-width="1.1" data-double="false"/>
+  <polygon points="26,-98 30,-98 30,-89 26,-89" fill="#cfd8dc" stroke-width="1" data-double="false"/>
+  <!-- The exhaust, with its rain flap and a puff of smoke. -->
+  <line x1="31" y1="-68" x2="31" y2="-118" stroke-width="2.8"/>
+  <line x1="30.4" y1="-70" x2="30.4" y2="-116" stroke="#8d867b" stroke-width="0.9" data-double="false"/>
+  <line x1="28" y1="-119" x2="35" y2="-122" stroke-width="1.3" data-double="false"/>
+  <path d="M27 -124 C23 -127 25 -133 30 -132 C30 -137 37 -139 40 -134 C45 -135 46 -128 42 -126 C40 -122 31 -121 27 -124 Z" fill="#e4e1da" stroke="none"/>
+  <path d="M33 -124 C38 -123.6 42 -125 44 -129 C44 -126 42 -123 38 -122.4 C36 -122 34 -122.6 33 -124 Z" fill="#c4c0b6" stroke="none"/>
+  <polyline points="27,-124 24.6,-128.6 27,-132 30,-132 31,-136 36,-137.6 40,-134 44.6,-132 44.6,-127.6 42,-125.6" stroke="#8d867b" stroke-width="0.9" data-smooth="true" data-double="false"/>
+  <ellipse cx="38" cy="-142" rx="3" ry="2.2" fill="#eceae4" stroke="#8d867b" stroke-width="0.8" data-double="false"/>
+  <!-- Mud on the mudguard, straw caught on the hitch. -->
+  <path d="M-58 -54 C-56 -56 -53 -55.6 -52 -53.6 C-54 -52.6 -56.6 -52.6 -58 -54 Z M48 -55 C50 -56.6 53 -56 54 -54 C52 -53 49.6 -53.4 48 -55 Z" fill="#8a6a4c" stroke="none"/>
+  <line x1="-3" y1="-4" x2="-9" y2="1" stroke="#c9a84a" stroke-width="1" data-double="false"/>
+  <line x1="2" y1="-4" x2="7" y2="2" stroke="#c9a84a" stroke-width="1" data-double="false"/>
+  <line x1="0" y1="-3" x2="-2" y2="3" stroke="#c9a84a" stroke-width="1" data-double="false"/>
 </svg>

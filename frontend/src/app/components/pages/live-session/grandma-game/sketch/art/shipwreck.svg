@@ -1,37 +1,88 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-88 -108 184 118" data-height-m="14" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <!-- A sunken sailing ship lying tilted in the sand: a broken hull with gaping planks, the mainmast snapped, the foremast leaning, seaweed growing on it. -->
+  <!-- A sunken sailing ship lying tilted in the sand: a broken hull with gaping planks, the mainmast snapped, the foremast leaning, seaweed growing on it, a chest of coins spilled beside it. -->
   <ellipse data-role="shadow" cx="20" cy="1" rx="78" ry="9" fill="#77716a" fill-opacity="0.25" stroke="none"/>
-  <!-- The hull, bow up on the left, half buried. -->
-  <polygon points="-80,-44 -70,-46 -46,-34 20,-24 62,-20 74,-34 80,-30 76,-10 66,0 -40,0 -66,-18" fill="#8a6a4c" data-wash="true" data-hatch-gap="3" data-hatch-from="20"/>
-  <polygon points="-80,-44 -70,-46 -46,-34 20,-24 62,-20 74,-34 80,-30 74,-28 62,-14 20,-18 -46,-28 -70,-40" fill="#a8825c" data-wash="true" stroke-width="1.4"/>
-  <!-- Planks. -->
-  <polyline points="-68,-30 -44,-20 20,-12 66,-8" stroke="#5a4232" stroke-width="0.9" data-smooth="true" data-double="false"/>
-  <polyline points="-56,-14 -30,-8 20,-4 60,-2" stroke="#5a4232" stroke-width="0.9" data-smooth="true" data-double="false"/>
-  <!-- The broken hole in its side, ribs showing. -->
-  <polygon points="-10,-18 -4,-24 10,-22 16,-12 8,-4 -6,-6" fill="#2f2a26" stroke-width="1.4"/>
-  <line x1="-2" y1="-22" x2="-2" y2="-6" stroke="#8a6a4c" stroke-width="1.2" data-double="false"/>
-  <line x1="6" y1="-22" x2="6" y2="-5" stroke="#8a6a4c" stroke-width="1.2" data-double="false"/>
-  <!-- Portholes. -->
-  <ellipse cx="-40" cy="-22" rx="2.6" ry="2.4" fill="#2f2a26" stroke-width="1" data-double="false"/>
-  <ellipse cx="34" cy="-12" rx="2.6" ry="2.4" fill="#2f2a26" stroke-width="1" data-double="false"/>
-  <ellipse cx="48" cy="-10" rx="2.6" ry="2.4" fill="#2f2a26" stroke-width="1" data-double="false"/>
-  <!-- Foremast, leaning, with a torn sail; mainmast snapped short. -->
-  <polyline points="-30,-30 -46,-98" stroke-width="2.4"/>
-  <polyline points="-56,-80 -30,-86" stroke-width="1.6"/>
-  <polygon points="-52,-79 -34,-84 -28,-58 -36,-64 -42,-54 -46,-64" fill="#d9cfb4" data-wash="true" stroke-width="1.2" data-hatch-gap="3" data-hatch-from="-36"/>
-  <polyline points="20,-22 22,-54 18,-50 24,-60" stroke-width="2.4"/>
-  <polyline points="24,-60 26,-56 22,-52" stroke-width="1.2" data-double="false"/>
+  <!-- Bowsprit. -->
+  <polyline points="-62,-40 -86,-60" stroke-width="2.2"/>
+  <polyline points="-86,-60 -68,-34" stroke="#6b5a4a" stroke-width="0.7" data-double="false"/>
+  <!-- The hull, bow up on the left, the sterncastle on the right, half buried. -->
+  <polygon points="-70,-45 -46,-33 10,-24 42,-25 44,-40 72,-46 79,-44 77,-18 66,0 -40,0 -62,-16" fill="#7a573a" data-wash="true" stroke-width="2.4"/>
+  <path d="M-58 -14 C-30 -8 20 -6 60 -8 C68 -10 74 -14 77.4 -20 L76.4 -17.6 L65.6 -0.8 L-39.6 -0.8 Z" fill="#84695a" stroke="none"/>
+  <path d="M-46 -4 C-10 -1 30 -1 62 -4 L65.6 -0.8 L-39.6 -0.8 Z" fill="#665043" stroke="none"/>
+  <path d="M56 -43 L72 -45.4 L78.2 -43.6 L76.4 -18 L65.6 -0.8 L52 -0.8 C60 -12 62 -28 56 -43 Z" fill="#84695a" stroke="none"/>
+  <!-- The bulwark, paler and sunlit from above; the wale under it. -->
+  <path d="M-69 -44.4 L-46 -32.6 L10 -23.6 L41.4 -24.6 L43.4 -39.6 L72 -45.4 L78.2 -43.6 L77.8 -38 L72 -39.6 L48 -34.6 L46 -19 L10 -17.6 L-47 -26.6 L-66 -37 Z" fill="#c4a078" stroke="none"/>
+  <path d="M48 -34.6 L72 -39.6 L77.8 -38 L77.4 -34 L72 -35.6 L48.6 -30.6 Z M-47 -26.6 L10 -17.6 L46 -19 L45.6 -15.6 L10 -14 L-48 -23 L-64 -32 L-66 -37 Z" fill="#59402c" stroke="none"/>
+  <polyline points="-66,-37 -47,-26.6 10,-17.6 46,-19 48,-34.6 72,-39.6 77.8,-38" stroke-width="1" data-double="false"/>
+  <!-- Planks, and nail heads. -->
+  <polyline points="-60,-20 -40,-13 10,-8 62,-9 74,-14" stroke="#4f3a2a" stroke-width="0.9" data-smooth="true" data-double="false"/>
+  <polyline points="-52,-9 -30,-5 20,-3 60,-3.6" stroke="#4f3a2a" stroke-width="0.9" data-smooth="true" data-double="false"/>
+  <line x1="-30" y1="-17" x2="-31" y2="-5.6" stroke="#4f3a2a" stroke-width="0.7" data-double="false"/>
+  <line x1="28" y1="-13" x2="28" y2="-3" stroke="#4f3a2a" stroke-width="0.7" data-double="false"/>
+  <line x1="56" y1="-14" x2="57" y2="-4" stroke="#4f3a2a" stroke-width="0.7" data-double="false"/>
+  <line x1="60" y1="-30" x2="66" y2="-20" stroke="#4f3a2a" stroke-width="0.8" data-double="false"/>
+  <line x1="64" y1="-32" x2="71" y2="-20" stroke="#4f3a2a" stroke-width="0.8" data-double="false"/>
+  <line x1="68" y1="-33" x2="75" y2="-21" stroke="#4f3a2a" stroke-width="0.8" data-double="false"/>
+  <line x1="62" y1="-18" x2="68" y2="-8" stroke="#4f3a2a" stroke-width="0.8" data-double="false"/>
+  <line x1="67" y1="-18" x2="72" y2="-10" stroke="#4f3a2a" stroke-width="0.8" data-double="false"/>
+  <!-- Stern windows, a porthole forward. -->
+  <polygon points="52,-30 58,-31 58,-24 52,-23.4" fill="#2f2a26" stroke-width="1" data-double="false"/>
+  <polygon points="62,-32 68,-33 68,-26 62,-25.4" fill="#2f2a26" stroke-width="1" data-double="false"/>
+  <path d="M52.6 -29.4 L55 -29.8 L52.6 -26.6 Z M62.6 -31.4 L65 -31.8 L62.6 -28.6 Z" fill="#6f8f98" stroke="none"/>
+  <ellipse cx="-44" cy="-21" rx="2.8" ry="2.6" fill="#2f2a26" stroke-width="1" data-double="false"/>
+  <ellipse cx="-44.8" cy="-21.8" rx="0.8" ry="0.7" fill="#6f8f98" stroke="none"/>
+  <!-- The broken hole in its side, ribs showing, a fish going through. -->
+  <polygon points="-12,-15 -6,-19 2,-17 10,-18.6 17,-11 12,-5 4,-6 -4,-3.6 -10,-8" fill="#231f1c" stroke-width="1.5"/>
+  <line x1="-3" y1="-17.6" x2="-3" y2="-4.6" stroke="#9a7a58" stroke-width="1.4" data-double="false"/>
+  <line x1="5" y1="-17" x2="5" y2="-6" stroke="#9a7a58" stroke-width="1.4" data-double="false"/>
+  <line x1="12" y1="-16" x2="12" y2="-6" stroke="#84695a" stroke-width="1.2" data-double="false"/>
+  <path d="M-10 -12 C-7 -14 -3 -13 -1 -11.4 L1.6 -13 L1.4 -9.6 L-1 -11 C-3 -9.6 -7 -9.6 -10 -12 Z" fill="#f0a23e" stroke="none"/>
+  <!-- Foremast, leaning, with its yard, a torn sail and the ratlines; mainmast snapped short. -->
+  <polyline points="-32,-30 -46,-98" stroke-width="2.6"/>
+  <polyline points="-60,-78 -30,-86" stroke-width="1.8"/>
+  <polygon points="-56,-78 -33,-84 -27,-56 -34,-63 -39,-52 -45,-62 -50,-56" fill="#e2d8bc" stroke-width="1.3"/>
+  <path d="M-38 -82 L-33.4 -83.4 L-27.8 -57.6 L-34 -63.6 L-37 -57 C-36 -66 -36.6 -74 -38 -82 Z" fill="#c2b698" stroke="none"/>
+  <path d="M-54.6 -77.4 L-50 -78.6 L-47 -62 L-50 -58 Z" fill="#f4eedb" stroke="none"/>
+  <ellipse cx="-43" cy="-70" rx="2" ry="3" fill="#f6f1e6" stroke-width="0.8" data-double="false"/>
+  <path d="M-48 -74 C-46 -76 -43 -75.6 -42 -73.6 C-44 -72.6 -46.6 -72.6 -48 -74 Z M-37 -66 C-35.6 -68 -33 -67.6 -32.4 -65.6 C-34 -64.6 -36 -64.6 -37 -66 Z" fill="#8fa87a" stroke="none"/>
+  <polyline points="-45,-94 -60,-34" stroke="#6b5a4a" stroke-width="0.8" data-double="false"/>
+  <polyline points="-45,-94 -52,-31" stroke="#6b5a4a" stroke-width="0.8" data-double="false"/>
+  <line x1="-57.6" y1="-44" x2="-51" y2="-42" stroke="#6b5a4a" stroke-width="0.7" data-double="false"/>
+  <line x1="-55.4" y1="-53" x2="-50" y2="-51.4" stroke="#6b5a4a" stroke-width="0.7" data-double="false"/>
+  <line x1="-53.2" y1="-62" x2="-49" y2="-60.6" stroke="#6b5a4a" stroke-width="0.7" data-double="false"/>
+  <line x1="-51" y1="-71" x2="-48" y2="-70" stroke="#6b5a4a" stroke-width="0.7" data-double="false"/>
+  <polyline points="20,-22 22,-54 18,-50 24,-61 26,-55 22,-52" stroke-width="2.6"/>
+  <polyline points="-44,-96 22,-54" stroke="#6b5a4a" stroke-width="0.7" data-double="false"/>
+  <polyline points="22,-52 60,-40" stroke="#6b5a4a" stroke-width="0.7" data-double="false"/>
+  <ellipse cx="-46" cy="-99" rx="2" ry="1.4" fill="#59402c" stroke-width="0.9" data-double="false"/>
   <!-- The fallen top of the mainmast in the sand. -->
-  <polyline points="40,-2 82,-8" stroke-width="2"/>
-  <polyline points="-46,-98 -30,-30 66,-20" stroke="#6b5a4a" stroke-width="0.7" data-double="false"/>
-  <!-- Seaweed and a little flag of algae on the masts. -->
-  <polyline points="-66,-2 -68,-14 -64,-24 -66,-32" stroke="#5f8a3a" stroke-width="1.6" data-smooth="true" data-double="false"/>
-  <polyline points="-60,0 -58,-12 -62,-20" stroke="#6f9a44" stroke-width="1.4" data-smooth="true" data-double="false"/>
-  <polyline points="70,0 72,-12 68,-22 71,-30" stroke="#5f8a3a" stroke-width="1.6" data-smooth="true" data-double="false"/>
-  <polyline points="22,-40 26,-34 22,-28" stroke="#6f9a44" stroke-width="1.2" data-smooth="true" data-double="false"/>
-  <polyline points="-40,-74 -36,-68 -40,-62" stroke="#6f9a44" stroke-width="1.1" data-smooth="true" data-double="false"/>
-  <!-- Sand drifted against the hull, and bubbles. -->
-  <polygon points="-50,0 -40,-6 -20,-4 0,-6 20,-4 40,-6 60,-3 72,0" fill="#e6d4a8" data-wash="true" stroke-width="1.2" data-smooth="true"/>
-  <ellipse cx="-52" cy="-102" rx="1.6" ry="1.6" stroke="#8ab8d0" stroke-width="0.8" data-double="false"/>
-  <ellipse cx="-48" cy="-106" rx="1" ry="1" stroke="#8ab8d0" stroke-width="0.8" data-double="false"/>
+  <polyline points="42,-2 90,-9" stroke-width="2.2"/>
+  <polyline points="70,-12 76,-1" stroke-width="1.4" data-double="false"/>
+  <!-- Seaweed: fronds at bow and stern, a streamer on the yard and the stump. -->
+  <path d="M-70 0 C-74 -10 -66 -18 -70 -28 C-68 -34 -66 -36 -65 -38 C-66 -30 -62 -22 -65 -12 C-66 -8 -66 -4 -65 0 Z" fill="#5f8f4a" stroke="none"/>
+  <path d="M-62 0 C-58 -8 -64 -14 -61 -24 C-58 -16 -56 -10 -58 0 Z" fill="#7fae5a" stroke="none"/>
+  <path d="M-78 0 C-80 -6 -76 -12 -78 -18 C-74 -12 -73 -6 -74 0 Z" fill="#7fae5a" stroke="none"/>
+  <polyline points="-67,-2 -70,-14 -66,-26 -66,-36" stroke="#3f6a34" stroke-width="0.9" data-smooth="true" data-double="false"/>
+  <path d="M82 0 C86 -10 78 -18 83 -30 C85 -22 88 -14 86 0 Z" fill="#5f8f4a" stroke="none"/>
+  <path d="M90 0 C92 -6 88 -12 91 -20 C93 -12 95 -6 93.6 0 Z" fill="#7fae5a" stroke="none"/>
+  <polyline points="84,-2 83,-14 84,-28" stroke="#3f6a34" stroke-width="0.9" data-smooth="true" data-double="false"/>
+  <polyline points="22,-42 27,-36 22,-30 25,-25" stroke="#6f9a44" stroke-width="1.5" data-smooth="true" data-double="false"/>
+  <polyline points="-56,-79 -60,-72 -56,-66 -59,-60" stroke="#6f9a44" stroke-width="1.3" data-smooth="true" data-double="false"/>
+  <path d="M-20 -27.6 C-14 -29 -8 -27.6 -4 -25 C-10 -25 -16 -26 -20 -27.6 Z M24 -22.4 C29 -24 34 -23.6 38 -22 C33 -21.4 28 -21.4 24 -22.4 Z M-58 -30 C-54 -32 -50 -30 -48 -27 C-52 -27.6 -56 -28.6 -58 -30 Z" fill="#8fa87a" stroke="none"/>
+  <!-- Sand drifted against the hull; a chest of coins half buried in it. -->
+  <polygon points="-52,0 -40,-6 -20,-4 0,-6 20,-4 40,-6 60,-3 74,0" fill="#e2cc98" data-wash="true" stroke-width="1.2" data-smooth="true"/>
+  <path d="M-8 -1 C10 -4.6 40 -5 72 -0.6 Z" fill="#cdb682" stroke="none"/>
+  <polygon points="26,-1 26,-10 40,-11 40,-2" fill="#8a5a34" stroke-width="1.3"/>
+  <path d="M34 -10.4 L39.4 -10.8 L39.4 -2.6 L34 -2 Z" fill="#6a4426" stroke="none"/>
+  <polygon points="26,-10 24,-17 37,-19 40,-11" fill="#a9703f" stroke-width="1.2" data-double="false"/>
+  <line x1="30.6" y1="-17.8" x2="32.6" y2="-10.6" stroke="#d9b23a" stroke-width="1" data-double="false"/>
+  <path d="M27 -10 C30 -12.6 36 -13 39 -10.6 Z" fill="#f2cf4a" stroke="none"/>
+  <ellipse cx="22" cy="-1.4" rx="2.2" ry="1.1" fill="#f2cf4a" stroke-width="0.7" data-double="false"/>
+  <ellipse cx="44" cy="-1" rx="2.2" ry="1.1" fill="#f2cf4a" stroke-width="0.7" data-double="false"/>
+  <ellipse cx="47.6" cy="-2.6" rx="2" ry="1" fill="#e0b23a" stroke-width="0.7" data-double="false"/>
+  <ellipse cx="18" cy="1.6" rx="1.8" ry="0.9" fill="#f2cf4a" stroke="none"/>
+  <!-- Bubbles. -->
+  <ellipse cx="-52" cy="-102" rx="1.8" ry="1.8" stroke="#8ab8d0" stroke-width="0.8" data-double="false"/>
+  <ellipse cx="-49" cy="-106" rx="1" ry="1" stroke="#8ab8d0" stroke-width="0.8" data-double="false"/>
+  <ellipse cx="30" cy="-66" rx="1.4" ry="1.4" stroke="#8ab8d0" stroke-width="0.8" data-double="false"/>
+  <ellipse cx="33" cy="-72" rx="0.9" ry="0.9" stroke="#8ab8d0" stroke-width="0.8" data-double="false"/>
 </svg>

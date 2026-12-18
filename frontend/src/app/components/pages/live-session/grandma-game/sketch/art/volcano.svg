@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-94 -150 208 154" data-height-m="320" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <!-- A far volcano on the horizon: a broad basalt cone with a truncated crater, lava glowing at the rim and running down the left flank, grey smoke drifting to the right. -->
-  <!-- The smoke plume, rising out of the crater. -->
-  <g data-role="blob" data-hatch-from="40" fill="#b9b5ae" data-wash="true" stroke="#7f7972" stroke-width="1.2">
+  <!-- A far volcano on the horizon: a broad basalt cone with a truncated crater, lava glowing at the rim and running down its flanks, an ash plume drifting to the right. -->
+  <!-- The ash plume rising out of the crater and drifting to the right: lit from above, glowing underneath. -->
+  <g data-role="blob" fill="#8f8881" data-wash="true" stroke="#7f7972" stroke-width="1.2">
     <circle cx="2" cy="-104" r="8"/>
     <circle cx="8" cy="-115" r="10"/>
     <circle cx="22" cy="-123" r="12"/>
@@ -10,24 +10,71 @@
     <circle cx="76" cy="-136" r="10"/>
     <circle cx="92" cy="-138" r="7"/>
   </g>
-  <ellipse cx="30" cy="-132" rx="18" ry="5" fill="rgba(255,255,255,0.4)" stroke="none"/>
-  <!-- The glow of the crater on the smoke above it. -->
-  <ellipse cx="2" cy="-104" rx="14" ry="7" fill="rgba(242,160,60,0.45)" stroke="none"/>
-  <!-- The cone, its right flank in shade. -->
-  <polygon points="-88,0 -68,-20 -50,-42 -34,-66 -22,-86 -15,-100 -7,-97 1,-99 9,-96 16,-100 24,-86 36,-64 52,-42 70,-20 88,0" fill="#4d4744" data-wash="true" data-hatch-gap="4" data-hatch-from="14" data-hatch-weight="0.35"/>
-  <polygon points="-88,0 -68,-20 -50,-42 -34,-66 -22,-86 -15,-100 -7,-97 1,-99 9,-96 16,-100 24,-86 36,-64 52,-42 70,-20 88,0" fill="rgba(24,19,17,0.22)" stroke="none"/>
-  <polygon points="9,-96 16,-100 24,-86 36,-64 52,-42 70,-20 88,0 30,0 18,-44" fill="rgba(24,19,17,0.4)" stroke="none"/>
-  <!-- Lava at the rim. -->
-  <polygon points="-15,-100 -7,-97 1,-99 9,-96 16,-100 12,-92 4,-90 -5,-91 -11,-93" fill="#e8703a" stroke-width="1.1" data-double="false"/>
-  <polygon points="-10,-97 -6,-95 1,-97 8,-94 6,-92 -4,-93" fill="#f2a03c" stroke="none"/>
-  <!-- Two lava streams down the left flank. -->
-  <polyline points="-10,-94 -17,-80 -22,-66 -26,-50 -36,-36 -40,-22" stroke="#e8703a" stroke-width="3.6" data-smooth="true" data-double="false"/>
-  <polyline points="-10,-94 -17,-80 -22,-66 -26,-50 -36,-36" stroke="#f6c65a" stroke-width="1.3" data-smooth="true" data-double="false"/>
-  <polyline points="-3,-91 -6,-76 -2,-62 -8,-48 -6,-34" stroke="#e8703a" stroke-width="3.2" data-smooth="true" data-double="false"/>
-  <polyline points="-3,-91 -6,-76 -2,-62 -8,-48" stroke="#f6c65a" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <path d="M8.7 -100.9 A7.4 7.4 0 0 1 -5.4 -103.4 A11.9 11.9 0 0 0 8.7 -100.9 Z" fill="#8d8792" stroke="none"/>
+  <path d="M17.3 -114.2 A9.3 9.3 0 0 1 -0.4 -111.1 A14.9 14.9 0 0 0 17.3 -114.2 Z" fill="#8d8792" stroke="none"/>
+  <path d="M33.2 -123 A11.2 11.2 0 0 1 12.3 -117.4 A19 19 0 0 0 33.2 -123 Z" fill="#8d8792" stroke="none"/>
+  <path d="M52 -127.9 A12.1 12.1 0 0 1 29 -123.9 A20.6 20.6 0 0 0 52 -127.9 Z" fill="#8d8792" stroke="none"/>
+  <path d="M69.1 -132 A11.2 11.2 0 0 1 47.9 -128.3 A19 19 0 0 0 69.1 -132 Z" fill="#8d8792" stroke="none"/>
+  <path d="M85.3 -136 A9.3 9.3 0 0 1 67.9 -131.3 A15.8 15.8 0 0 0 85.3 -136 Z" fill="#8d8792" stroke="none"/>
+  <path d="M98.1 -140.2 A6.5 6.5 0 0 1 87 -133.8 A11.1 11.1 0 0 0 98.1 -140.2 Z" fill="#8d8792" stroke="none"/>
+  <path d="M-1 -114.2 A9 9 0 0 1 11.8 -123.2 A21.6 21.6 0 0 0 -1 -114.2 Z" fill="#ece6da" stroke="none"/>
+  <path d="M11.2 -123 A10.8 10.8 0 0 1 28.9 -131.3 A28.1 28.1 0 0 0 11.2 -123 Z" fill="#ece6da" stroke="none"/>
+  <path d="M28.5 -131 A11.7 11.7 0 0 1 49 -136.5 A32.8 32.8 0 0 0 28.5 -131 Z" fill="#ece6da" stroke="none"/>
+  <path d="M47.6 -135.8 A10.8 10.8 0 0 1 66.8 -139.2 A30.2 30.2 0 0 0 47.6 -135.8 Z" fill="#ece6da" stroke="none"/>
+  <path d="M67.4 -138.6 A9 9 0 0 1 83.5 -140.9 A25.2 25.2 0 0 0 67.4 -138.6 Z" fill="#ece6da" stroke="none"/>
+  <path d="M86.1 -140.2 A6.3 6.3 0 0 1 97.5 -141.2 A16.4 16.4 0 0 0 86.1 -140.2 Z" fill="#ece6da" stroke="none"/>
+  <path d="M9.1 -102.1 A7.4 7.4 0 0 1 -4.7 -107.1 A16.3 16.3 0 0 0 9.1 -102.1 Z" fill="#e39a52" stroke="none"/>
+  <path d="M11.9 -106.7 A9.2 9.2 0 0 1 -1.2 -114.2 A13.8 13.8 0 0 0 11.9 -106.7 Z" fill="#c9946a" stroke="none"/>
+  <polyline points="16,-118 22,-114 30,-117" stroke="#6f6972" stroke-width="0.9" data-smooth="true" data-double="false"/>
+  <polyline points="34,-124 42,-120 50,-124" stroke="#6f6972" stroke-width="0.9" data-smooth="true" data-double="false"/>
+  <polyline points="54,-128 62,-125 70,-129" stroke="#6f6972" stroke-width="0.9" data-smooth="true" data-double="false"/>
+  <!-- Lava bombs thrown out of the crater. -->
+  <ellipse cx="-20" cy="-112" rx="1.4" ry="1.2" fill="#f2a03c" stroke="none"/>
+  <ellipse cx="-12" cy="-120" rx="1.1" ry="1" fill="#f6c65a" stroke="none"/>
+  <ellipse cx="22" cy="-108" rx="1.2" ry="1" fill="#f2a03c" stroke="none"/>
+  <polyline points="-14,-103 -18,-108 -20,-112" stroke="#c9532a" stroke-width="0.8" data-smooth="true" data-double="false"/>
+  <polyline points="-9,-108 -11,-115 -12,-120" stroke="#c9532a" stroke-width="0.8" data-smooth="true" data-double="false"/>
+  <!-- The cone: a warm grey flank in the light, the right flank in violet shade. -->
+  <polygon points="-88,0 -72,-12 -58,-26 -46,-42 -36,-58 -28,-74 -21,-88 -15,-100 -8,-97 0,-99 8,-96 16,-100 22,-88 30,-72 40,-56 52,-40 66,-24 78,-10 88,0" fill="#3d322c" data-wash="true" stroke-width="2.2"/>
+  <path d="M8 -95.4 L15.6 -99 L21.4 -87.6 L29.4 -71.6 L39.4 -55.6 L51.4 -39.6 L65.4 -23.6 L77.4 -9.6 L86.6 -1 L30 -1 L22 -36 L14 -66 Z" fill="#4b444d" stroke="none"/>
+  <path d="M29.4 -71.6 L39.4 -55.6 L51.4 -39.6 L65.4 -23.6 L77.4 -9.6 L86.6 -1 L56 -1 L46 -30 Z" fill="#3a343d" stroke="none"/>
+  <path d="M8 -95.4 L14 -66 L22 -36 L30 -1 L16 -1 L10 -36 L4 -66 Z" fill="#655b56" stroke="none"/>
+  <path d="M-80 -5 C-66 -18 -52 -34 -40 -52 C-34 -62 -28 -76 -22 -88 C-30 -66 -40 -46 -54 -26 C-62 -16 -70 -9 -80 -5 Z" fill="#b5aba0" stroke="none"/>
+  <path d="M-30 -58 C-36 -44 -44 -30 -54 -16 C-46 -22 -38 -34 -32 -46 Z M-14 -70 C-16 -56 -20 -42 -26 -28 C-20 -36 -15 -48 -12 -60 Z" fill="#6f655f" stroke="none"/>
+  <!-- Scrub that survived at its foot. -->
+  <path d="M-88 0 L-78 -8 C-72 -5 -66 -9 -60 -6 C-54 -9 -48 -5 -42 -7 C-36 -4 -30 -6 -26 -3 L-22 0 Z" fill="#8d9c6c" stroke="none"/>
+  <path d="M-78 -8 C-74 -6.6 -70 -8 -66 -8.4 C-70 -5 -76 -3 -84 -2 Z" fill="#b3c088" stroke="none"/>
+  <path d="M46 0 L52 -5 C58 -3 64 -6 70 -4 C76 -6 80 -4 84 -3 L88 0 Z" fill="#566552" stroke="none"/>
+  <!-- Lava: glowing rock, then the molten stream, then its white-hot core. -->
+  <polygon points="-15,-100 -8,-97 0,-99 8,-96 16,-100 12,-92 4,-89 -5,-90 -11,-92" fill="#e8642e" stroke-width="1.1" data-double="false"/>
+  <path d="M-10 -97 L-6 -95 L1 -97 L8 -94 L6 -92 L-4 -92.4 Z" fill="#f9cf5c" stroke="none"/>
+  <polyline points="-10,-94 -17,-80 -22,-66 -26,-50 -36,-36 -40,-22 -50,-10" stroke="#7d2a1c" stroke-width="7" data-smooth="true" data-double="false"/>
+  <polyline points="-3,-91 -6,-76 -2,-62 -8,-48 -6,-34 -12,-22" stroke="#7d2a1c" stroke-width="6.4" data-smooth="true" data-double="false"/>
+  <polyline points="11,-93 18,-80 22,-66 30,-52 32,-40" stroke="#7d2a1c" stroke-width="6" data-smooth="true" data-double="false"/>
+  <polyline points="-10,-94 -17,-80 -22,-66 -26,-50 -36,-36 -40,-22 -50,-10" stroke="#ea6a2c" stroke-width="3.6" data-smooth="true" data-double="false"/>
+  <polyline points="-3,-91 -6,-76 -2,-62 -8,-48 -6,-34 -12,-22" stroke="#ea6a2c" stroke-width="3.2" data-smooth="true" data-double="false"/>
+  <polyline points="11,-93 18,-80 22,-66 30,-52 32,-40" stroke="#ea6a2c" stroke-width="2.8" data-smooth="true" data-double="false"/>
+  <polyline points="-10,-94 -17,-80 -22,-66 -26,-50 -36,-36 -40,-22" stroke="#f9d260" stroke-width="1.3" data-smooth="true" data-double="false"/>
+  <polyline points="-3,-91 -6,-76 -2,-62 -8,-48 -6,-34" stroke="#f9d260" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <polyline points="11,-93 18,-80 22,-66 30,-52" stroke="#f9d260" stroke-width="1" data-smooth="true" data-double="false"/>
+  <path d="M-58 -6 C-54 -12 -46 -12 -42 -7 C-44 -3 -54 -2 -58 -6 Z" fill="#ea6a2c" stroke="none"/>
+  <path d="M-54 -7 C-51 -10 -47 -9.6 -45 -7.4 C-48 -5.6 -52 -5.6 -54 -7 Z" fill="#f9d260" stroke="none"/>
   <!-- Ridges and gullies. -->
-  <line x1="16" y1="-100" x2="30" y2="-30" stroke-width="0.9" data-double="false"/>
-  <line x1="36" y1="-64" x2="44" y2="-22" stroke-width="0.8" data-double="false"/>
-  <line x1="-34" y1="-66" x2="-48" y2="-20" stroke-width="0.8" data-double="false"/>
-  <polyline points="-66,-22 -58,-18 -52,-8" stroke-width="0.8" data-double="false"/>
+  <polyline points="16,-100 22,-66 30,-30" stroke-width="0.9" data-double="false"/>
+  <polyline points="40,-56 46,-30 50,-12" stroke="#1f1b20" stroke-width="0.9" data-double="false"/>
+  <polyline points="-36,-58 -46,-30 -52,-18" stroke="#3f3733" stroke-width="0.8" data-double="false"/>
+  <polyline points="-66,-20 -60,-14 -56,-4" stroke="#3f3733" stroke-width="0.8" data-double="false"/>
+  <polyline points="-21,-88 -24,-72" stroke="#3f3733" stroke-width="0.8" data-double="false"/>
+  <polyline points="60,-30 64,-14" stroke="#1f1b20" stroke-width="0.8" data-double="false"/>
+  <line x1="73" y1="-15.4" x2="74.3" y2="-12.8" stroke="#1c181d" stroke-width="0.8" data-double="false"/>
+  <line x1="61.8" y1="-28.5" x2="69.5" y2="-13.4" stroke="#1c181d" stroke-width="0.8" data-double="false"/>
+  <line x1="51" y1="-40.9" x2="65.2" y2="-13" stroke="#1c181d" stroke-width="0.8" data-double="false"/>
+  <line x1="40.6" y1="-52.4" x2="61.5" y2="-11.4" stroke="#1c181d" stroke-width="0.8" data-double="false"/>
+  <line x1="46.9" y1="-31.3" x2="54.2" y2="-17" stroke="#1c181d" stroke-width="0.8" data-double="false"/>
+  <line x1="33.3" y1="-60.6" x2="35.9" y2="-55.6" stroke="#1c181d" stroke-width="0.7" data-double="false"/>
+  <line x1="30" y1="-57.4" x2="43.6" y2="-30.6" stroke="#1c181d" stroke-width="0.7" data-double="false"/>
+  <line x1="26.5" y1="-54.6" x2="44.9" y2="-18.6" stroke="#1c181d" stroke-width="0.7" data-double="false"/>
+  <line x1="27.6" y1="-42.7" x2="43.9" y2="-10.7" stroke="#1c181d" stroke-width="0.7" data-double="false"/>
+  <line x1="28.6" y1="-31.1" x2="39" y2="-10.7" stroke="#1c181d" stroke-width="0.7" data-double="false"/>
+  <line x1="31" y1="-16.7" x2="34" y2="-10.7" stroke="#1c181d" stroke-width="0.7" data-double="false"/>
 </svg>

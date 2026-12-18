@@ -3,27 +3,64 @@
   <!-- The halo. -->
   <circle cx="0" cy="-50" r="55" fill="rgba(190,220,245,0.22)" stroke="none"/>
   <circle cx="0" cy="-50" r="52.5" fill="rgba(200,228,248,0.4)" stroke="none"/>
-  <!-- The oceans, lighter where the sun strikes. -->
-  <circle cx="0" cy="-50" r="50" fill="#6a9fc9" stroke="none"/>
-  <ellipse cx="-16" cy="-66" rx="26" ry="20" fill="rgba(160,205,235,0.45)" stroke="none" transform="rotate(-40 -16 -66)"/>
-  <!-- Land: green, with ochre deserts. -->
-  <path d="M-8 -70 C 2 -75 14 -72 18 -64 C 25 -60 23 -52 16 -48 C 15 -38 10 -28 4 -24 C -2 -26 -4 -36 -4 -44 C -12 -46 -19 -54 -17 -62 C -15 -66 -12 -68 -8 -70 Z" fill="#8fae6a" stroke="none"/>
-  <path d="M-10 -66 C -2 -71 10 -69 15 -63 C 12 -58 2 -58 -6 -59 C -11 -60 -13 -63 -10 -66 Z" fill="#cdb877" stroke="none"/>
-  <path d="M-10 -84 C 0 -92 20 -92 30 -84 C 36 -78 34 -72 26 -74 C 16 -79 6 -76 -4 -78 C -10 -78 -12 -82 -10 -84 Z" fill="#8fae6a" stroke="none"/>
-  <path d="M-40 -58 C -34 -62 -27 -56 -28 -48 C -28 -40 -32 -30 -36 -28 C -40 -34 -45 -46 -40 -58 Z" fill="#8fae6a" stroke="none"/>
-  <path d="M26 -46 C 32 -50 40 -46 40 -40 C 38 -34 30 -34 26 -38 C 24 -41 24 -44 26 -46 Z" fill="#b9b06e" stroke="none"/>
+  <!-- The oceans: deep blue, lighter where the sun strikes, a pale limb of air. -->
+  <circle cx="0" cy="-50" r="50" fill="#4f8dc6" stroke="none"/>
+  <path d="M-36.3 -16.2 A49.6 49.6 0 0 1 33.8 -86.3 A114.1 114.1 0 0 0 -36.3 -16.2 Z" fill="#6fa8d8" stroke="none"/>
+  <path d="M-46.6 -33 A49.6 49.6 0 0 1 17 -96.6 A86.8 86.8 0 0 0 -46.6 -33 Z" fill="#8fc0e6" stroke="none"/>
+  <path d="M-49 -41.4 A49.8 49.8 0 0 1 8.6 -99 A53.3 53.3 0 0 0 -49 -41.4 Z" fill="#d2e9f6" stroke="none"/>
+  <!-- Land: Africa in the middle, Europe above, Arabia, a sliver of Brazil. Green, with ochre deserts. -->
+  <path d="M-16 -67 C-8 -72 2 -71 9 -69 C14 -66 20 -67 23 -65 C26 -58 30 -53 36 -50 C34 -44 28 -40 26 -34 C26 -28 24 -22 20 -18 C18 -12 14 -8 11 -9 C8 -14 6 -20 5 -27 C4 -34 3 -39 -1 -42 C-8 -41 -16 -42 -20 -47 C-24 -53 -22 -62 -16 -67 Z" fill="#86b064" stroke="none"/>
+  <path d="M-17 -66 C-8 -71 2 -70 9 -68 C14 -65 20 -66 23 -64 C24 -60 26 -57 28 -55 C18 -52 4 -53 -8 -53 C-14 -53 -19 -55 -21 -58 C-20 -62 -19 -64 -17 -66 Z" fill="#dcc681" stroke="none"/>
+  <path d="M-12 -62 C-4 -66 8 -64 16 -60 C8 -60 -2 -59 -12 -62 Z" fill="#c9ad66" stroke="none"/>
+  <path d="M1 -45 C8 -47 15 -44 17 -38 C15 -31 9 -29 5 -31 C4 -36 3 -41 1 -45 Z" fill="#5c9455" stroke="none"/>
+  <path d="M29 -29 C32 -28 32 -21 29 -18 C27 -21 27 -26 29 -29 Z" fill="#86b064" stroke="none"/>
+  <path d="M-12 -78 C-6 -84 4 -86 12 -84 C18 -87 26 -85 30 -79 C26 -74 18 -76 12 -73 C6 -75 0 -73 -6 -74 C-10 -74 -13 -76 -12 -78 Z" fill="#86b064" stroke="none"/>
+  <path d="M-23 -74 C-19 -78 -13 -77 -13 -73 C-15 -70 -20 -70 -23 -74 Z" fill="#dcc681" stroke="none"/>
+  <path d="M14 -91 C22 -94 32 -88 38 -80 C40 -75 36 -73 32 -77 C26 -83 20 -87 14 -91 Z" fill="#86b064" stroke="none"/>
+  <path d="M28 -64 C34 -66 40 -60 42 -54 C40 -50 36 -50 34 -54 C32 -58 29 -60 28 -64 Z" fill="#dcc681" stroke="none"/>
+  <path d="M-44 -44 C-40 -46 -36 -40 -37 -32 C-38 -27 -39 -24 -40.4 -24 C-45 -30 -47 -38 -44 -44 Z" fill="#86b064" stroke="none"/>
+  <path d="M-42 -42 C-39 -42 -38 -38 -39 -34 C-42 -35 -43 -39 -42 -42 Z" fill="#5c9455" stroke="none"/>
   <!-- Polar ice. -->
-  <path d="M-16 -97.4 A 50 50 0 0 1 16 -97.4 C 8 -93 -8 -93 -16 -97.4 Z" fill="#f4f7f8" stroke="none"/>
-  <!-- Cloud swirls. -->
-  <polyline points="-36,-74 -24,-80 -10,-77 2,-82 14,-80" stroke="#ffffff" stroke-width="3.4" data-smooth="true" data-double="false"/>
-  <polyline points="-40,-44 -28,-38 -14,-42 -2,-36 8,-38" stroke="#ffffff" stroke-width="3.4" data-smooth="true" data-double="false"/>
-  <polyline points="-22,-18 -8,-14 6,-18 18,-12" stroke="#ffffff" stroke-width="3" data-smooth="true" data-double="false"/>
-  <polyline points="20,-62 30,-58 40,-62" stroke="#ffffff" stroke-width="2.8" data-smooth="true" data-double="false"/>
-  <ellipse cx="-24" cy="-56" rx="11" ry="3" fill="rgba(255,255,255,0.85)" stroke="none" transform="rotate(-18 -24 -56)"/>
-  <ellipse cx="8" cy="-30" rx="9" ry="2.6" fill="rgba(255,255,255,0.8)" stroke="none" transform="rotate(20 8 -30)"/>
-  <!-- The night side: a crescent of shade on the lower right. -->
+  <path d="M-16 -97.4 A50 50 0 0 1 16 -97.4 C8 -93 -8 -93 -16 -97.4 Z" fill="#f6f9fa" stroke="none"/>
+  <path d="M-15 -2.3 A50 50 0 0 0 15 -2.3 C7 -6 -7 -6 -15 -2.3 Z" fill="#f6f9fa" stroke="none"/>
+  <!-- Weather: a cyclone over the Atlantic, bands of cloud. -->
+  <path d="M-34 -62 C-28 -70 -16 -68 -16 -60 C-16 -55 -22 -53 -25 -57 C-24 -60 -21 -61 -20 -59 C-21 -64 -28 -64 -31 -58 C-34 -52 -28 -46 -20 -48 C-28 -43 -38 -48 -37 -57 C-36.6 -59 -35.6 -60.6 -34 -62 Z" fill="#ffffff" stroke="none"/>
+  <polyline points="-30,-82 -18,-87 -4,-84 8,-89 20,-87" stroke="#ffffff" stroke-width="3.2" data-smooth="true" data-double="false"/>
+  <polyline points="-40,-36 -28,-31 -14,-35 -4,-30" stroke="#ffffff" stroke-width="3.2" data-smooth="true" data-double="false"/>
+  <polyline points="-24,-18 -10,-13 4,-17 16,-12" stroke="#ffffff" stroke-width="3" data-smooth="true" data-double="false"/>
+  <polyline points="22,-72 32,-68 42,-71" stroke="#ffffff" stroke-width="2.6" data-smooth="true" data-double="false"/>
+  <polyline points="6,-40 16,-36 26,-40" stroke="#ffffff" stroke-width="2.4" data-smooth="true" data-double="false"/>
+  <!-- The night side: a crescent of shade on the lower right, deeper at the limb, lit towns in it. -->
   <path d="M35.4 -85.4 A 50 50 0 0 1 -35.4 -14.6 A 50 15 -45 0 0 35.4 -85.4 Z" fill="rgba(22,28,52,0.62)" stroke="none"/>
-  <polygon points="35,-85 46,-69 49.6,-50 46,-31 35,-15 19,-4.2 0,-0.4 -19,-4.2 -35,-15 -17.5,-17.5 10.6,-39.4 32.5,-67.5" stroke="none" data-hatch-gap="3.4" data-hatch-weight="0.35"/>
+  <path d="M43.3 -75 A50 50 0 0 1 -25 -6.7 A61 61 0 0 0 43.3 -75 Z" fill="rgba(12,16,40,0.45)" stroke="none"/>
+  <line x1="40.5" y1="-72.2" x2="46.2" y2="-61.1" stroke="#101a3c" stroke-width="0.7" data-double="false"/>
+  <line x1="38.5" y1="-66.5" x2="47.5" y2="-48.8" stroke="#101a3c" stroke-width="0.7" data-double="false"/>
+  <line x1="35.2" y1="-63.2" x2="46.5" y2="-41.1" stroke="#101a3c" stroke-width="0.7" data-double="false"/>
+  <line x1="32.5" y1="-58.9" x2="44.9" y2="-34.6" stroke="#101a3c" stroke-width="0.7" data-double="false"/>
+  <line x1="30.8" y1="-52.4" x2="42.5" y2="-29.5" stroke="#101a3c" stroke-width="0.7" data-double="false"/>
+  <line x1="29.1" y1="-46.2" x2="40" y2="-24.8" stroke="#101a3c" stroke-width="0.7" data-double="false"/>
+  <line x1="26.6" y1="-41.4" x2="37.2" y2="-20.6" stroke="#101a3c" stroke-width="0.7" data-double="false"/>
+  <line x1="23.2" y1="-38.3" x2="33.9" y2="-17.3" stroke="#101a3c" stroke-width="0.7" data-double="false"/>
+  <line x1="19.5" y1="-36" x2="30.7" y2="-13.9" stroke="#101a3c" stroke-width="0.7" data-double="false"/>
+  <line x1="15" y1="-35.1" x2="27" y2="-11.5" stroke="#101a3c" stroke-width="0.7" data-double="false"/>
+  <line x1="10.4" y1="-34.4" x2="23.3" y2="-9" stroke="#101a3c" stroke-width="0.7" data-double="false"/>
+  <line x1="8.2" y1="-29" x2="19.4" y2="-7" stroke="#101a3c" stroke-width="0.7" data-double="false"/>
+  <line x1="5.7" y1="-24.3" x2="15.3" y2="-5.5" stroke="#101a3c" stroke-width="0.7" data-double="false"/>
+  <line x1="2.6" y1="-20.6" x2="11.1" y2="-3.9" stroke="#101a3c" stroke-width="0.7" data-double="false"/>
+  <line x1="-1" y1="-18" x2="6.5" y2="-3.3" stroke="#101a3c" stroke-width="0.7" data-double="false"/>
+  <line x1="-5.2" y1="-16.6" x2="1.9" y2="-2.6" stroke="#101a3c" stroke-width="0.7" data-double="false"/>
+  <line x1="-9.8" y1="-15.9" x2="-3.2" y2="-2.8" stroke="#101a3c" stroke-width="0.7" data-double="false"/>
+  <line x1="-14.3" y1="-15" x2="-8.4" y2="-3.5" stroke="#101a3c" stroke-width="0.7" data-double="false"/>
+  <line x1="-18.2" y1="-13" x2="-13.9" y2="-4.6" stroke="#101a3c" stroke-width="0.7" data-double="false"/>
+  <line x1="-22.2" y1="-11.2" x2="-20.1" y2="-7.1" stroke="#101a3c" stroke-width="0.7" data-double="false"/>
+  <circle cx="21" cy="-24" r="0.9" fill="#ffdf85" stroke="none"/>
+  <circle cx="17" cy="-15" r="0.8" fill="#ffdf85" stroke="none"/>
+  <circle cx="24" cy="-33" r="0.7" fill="#ffdf85" stroke="none"/>
+  <circle cx="13" cy="-11.6" r="0.6" fill="#ffdf85" stroke="none"/>
+  <circle cx="30" cy="-23" r="0.6" fill="#ffdf85" stroke="none"/>
+  <circle cx="37" cy="-56" r="0.8" fill="#ffdf85" stroke="none"/>
+  <circle cx="33" cy="-47" r="0.7" fill="#ffdf85" stroke="none"/>
+  <circle cx="26" cy="-41" r="0.6" fill="#ffdf85" stroke="none"/>
   <!-- Its outline. -->
   <polygon points="51,-50 47.1,-30.5 36.1,-13.9 19.5,-2.9 0,1 -19.5,-2.9 -36.1,-13.9 -47.1,-30.5 -51,-50 -47.1,-69.5 -36.1,-86.1 -19.5,-97.1 0,-101 19.5,-97.1 36.1,-86.1 47.1,-69.5" data-smooth="true" data-rough="0.5" stroke-width="1.6"/>
 </svg>

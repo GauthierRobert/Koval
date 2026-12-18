@@ -1,30 +1,61 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-84 -108 188 120" data-height-m="1.4" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
   <!-- A faceted boulder with a smaller stone beside it: a lit top, a shaded right face, moss and lichen. -->
   <ellipse data-role="shadow" cx="20" cy="1" rx="72" ry="11.5" fill="#77716a" fill-opacity="0.25" stroke="none"/>
-  <polygon points="-62,0 -58,-30 -46,-58 -24,-88 -4,-98 22,-86 44,-58 56,-28 60,0" fill="#bcb6a8" data-wash="true"/>
-  <!-- The top catches the light; the right face is in shade. -->
-  <path d="M-46 -58 L-24 -88 L-4 -98 L8 -70 L-18 -54 Z" fill="#dcd6c6" stroke="none"/>
-  <polygon points="-4,-98 22,-86 44,-58 56,-28 60,0 18,0 14,-32 8,-70" fill="#9d9a94" stroke="none" data-wash="true" data-hatch-gap="4" data-hatch-from="10" data-hatch-weight="0.45"/>
-  <path d="M-61 0 L-60 -6 Q-30 -3 18 -4 L18 0 Z" fill="#a8a294" stroke="none"/>
-  <polyline points="-4,-98 8,-70 14,-32 18,0" stroke-width="1.3" data-double="false"/>
-  <polyline points="-46,-58 -18,-54 8,-70" stroke-width="1.1" data-double="false"/>
-  <!-- Cracks. -->
-  <polyline points="-18,-54 -22,-38 -14,-26 -18,-10" stroke-width="0.9" data-double="false"/>
-  <polyline points="-14,-26 -2,-22" stroke-width="0.8" data-double="false"/>
-  <polyline points="-50,-30 -40,-34 -34,-28" stroke-width="0.8" data-double="false"/>
-  <polyline points="28,-62 34,-46 30,-34" stroke-width="0.8" data-double="false"/>
+  <polygon points="-62,0 -60,-22 -52,-44 -44,-60 -30,-80 -14,-94 2,-99 20,-92 34,-76 46,-56 54,-34 58,-14 60,0" fill="#b1a999" data-wash="true" stroke-width="2.2"/>
+  <!-- Facets: the top and the left face catch the light, the right face turns away into cool shade. -->
+  <path d="M-44 -60 L-30 -80 L-14 -94 L2 -99 L10 -74 L-14 -58 Z" fill="#efe9d8" stroke="none"/>
+  <path d="M-61 -1 L-59 -22 L-51 -44 L-44 -59 L-14 -58 L-20 -36 L-14 -18 L-18 -1 Z" fill="#dcd5c4" stroke="none"/>
+  <polygon points="2,-99 20,-92 34,-76 46,-56 54,-34 58,-14 60,0 20,0 16,-34 10,-74" fill="#716d78" data-wash="true" stroke="none"/>
+  <path d="M34 -76 L46 -56 L54 -34 L58 -14 L59.4 -1 L44 -1 L40 -22 L30 -46 Z" fill="#817d87" stroke="none"/>
+  <path d="M-61 -1 L-60.4 -6 C-40 -4 -20 -4.6 -18 -5 L20 -5 L20 -1 Z" fill="#a39b8b" stroke="none"/>
+  <path d="M20 -1 L20 -5 C34 -4 48 -4.6 59 -6 L59.4 -1 Z" fill="#6f6a78" stroke="none"/>
+  <path d="M-40 -62 C-32 -74 -22 -86 -12 -92 C-18 -84 -26 -74 -32 -62 Z" fill="#fbf7ea" stroke="none"/>
+  <!-- Edges and cracks. -->
+  <polyline points="2,-99 10,-74 16,-34 20,0" stroke-width="1.3" data-double="false"/>
+  <polyline points="-44,-60 -14,-58 10,-74" stroke-width="1.1" data-double="false"/>
+  <polyline points="-14,-58 -20,-36 -14,-18 -18,0" stroke="#5d564e" stroke-width="1" data-double="false"/>
+  <polyline points="34,-76 30,-46 40,-22 44,0" stroke="#4a4654" stroke-width="1" data-double="false"/>
+  <polyline points="-14,-18 -2,-24 4,-16" stroke="#5d564e" stroke-width="0.8" data-double="false"/>
+  <polyline points="-50,-30 -40,-34 -34,-28" stroke="#5d564e" stroke-width="0.8" data-double="false"/>
+  <polyline points="-20,-36 -30,-40" stroke="#5d564e" stroke-width="0.8" data-double="false"/>
+  <polyline points="-4,-52 2,-42 -2,-34" stroke="#5d564e" stroke-width="0.8" data-double="false"/>
+  <polyline points="-22,-78 -14,-74 -8,-80" stroke="#5d564e" stroke-width="0.8" data-double="false"/>
+  <polyline points="22,-70 24,-58" stroke="#4a4654" stroke-width="0.8" data-double="false"/>
+  <line x1="38.7" y1="-66.9" x2="49" y2="-46.5" stroke="#55505f" stroke-width="0.8" data-double="false"/>
+  <line x1="33.8" y1="-68.4" x2="53.1" y2="-30.6" stroke="#55505f" stroke-width="0.8" data-double="false"/>
+  <line x1="33.1" y1="-61.8" x2="55.3" y2="-18.3" stroke="#55505f" stroke-width="0.8" data-double="false"/>
+  <line x1="32.4" y1="-55.3" x2="53.5" y2="-14" stroke="#55505f" stroke-width="0.8" data-double="false"/>
+  <line x1="32.4" y1="-47.5" x2="50.2" y2="-12.6" stroke="#55505f" stroke-width="0.8" data-double="false"/>
+  <line x1="40.5" y1="-23.6" x2="46.7" y2="-11.4" stroke="#55505f" stroke-width="0.8" data-double="false"/>
+  <line x1="13.3" y1="-69" x2="20.8" y2="-54.4" stroke="#55505f" stroke-width="0.8" data-double="false"/>
+  <line x1="13.7" y1="-60.3" x2="21.6" y2="-44.7" stroke="#55505f" stroke-width="0.8" data-double="false"/>
+  <line x1="15.1" y1="-49.7" x2="19.6" y2="-40.7" stroke="#55505f" stroke-width="0.8" data-double="false"/>
   <!-- Moss on the north shoulder, lichen in the sun. -->
-  <path d="M-52 -44 Q-46 -62 -34 -74 Q-30 -64 -38 -52 Q-44 -42 -52 -44 Z" fill="#8fae6a" stroke="none"/>
-  <path d="M-46 -50 Q-42 -60 -36 -68 Q-36 -60 -40 -54 Z" fill="#b3cb86" stroke="none"/>
-  <ellipse cx="-14" cy="-82" rx="3.4" ry="2.4" fill="#e0c96e" stroke="none"/>
-  <ellipse cx="-6" cy="-76" rx="1.8" ry="1.4" fill="#e0c96e" stroke="none"/>
-  <ellipse cx="-44" cy="-20" rx="3.6" ry="2.6" fill="#d9c57a" stroke="none"/>
+  <path d="M-55 -38 C-56 -44 -52 -48 -50 -52 C-50 -58 -45 -60 -43 -65 C-41 -70 -36 -72 -33 -77 C-28 -76 -27 -70 -30 -66 C-27 -62 -31 -57 -35 -55 C-34 -50 -39 -47 -42 -45 C-43 -40 -49 -35 -55 -38 Z" fill="#86a862" stroke="none"/>
+  <path d="M-51 -47 C-50 -53 -46 -56 -43 -60 C-41 -65 -37 -68 -34 -72 C-33 -67 -36 -63 -39 -60 C-41 -55 -45 -51 -51 -47 Z" fill="#b0ca84" stroke="none"/>
+  <path d="M-54 -39 C-49 -40 -44 -43 -41 -47 C-41 -42 -47 -35 -54 -39 Z M-36 -55 C-33 -58 -31 -61 -31 -65 C-28 -62 -31 -57 -36 -55 Z" fill="#6c8c52" stroke="none"/>
+  <ellipse cx="-15" cy="-84" rx="3.6" ry="2.4" fill="#e2c968" stroke="none"/>
+  <ellipse cx="-7" cy="-78" rx="1.9" ry="1.4" fill="#e2c968" stroke="none"/>
+  <ellipse cx="-11" cy="-80" rx="1" ry="0.8" fill="#d98f3c" stroke="none"/>
+  <ellipse cx="-42" cy="-18" rx="3.8" ry="2.6" fill="#dcc87e" stroke="none"/>
+  <ellipse cx="-37" cy="-14" rx="1.2" ry="0.9" fill="#d98f3c" stroke="none"/>
+  <ellipse cx="26" cy="-30" rx="3" ry="2.2" fill="#aaa99f" stroke="none"/>
+  <ellipse cx="4" cy="-62" rx="2.4" ry="1.6" fill="#cfd3bd" stroke="none"/>
   <!-- The small stone. -->
-  <polygon points="58,0 63,-18 78,-26 94,-13 92,0" fill="#c8c2b4" data-hatch-gap="3.2" data-hatch-from="80"/>
-  <path d="M63 -18 L78 -26 L80 -14 L66 -10 Z" fill="#e0dacb" stroke="none"/>
+  <polygon points="58,0 63,-18 78,-26 94,-13 92,0" fill="#c3bcad" stroke-width="1.8"/>
+  <path d="M63.6 -17.6 L78 -25.4 L80 -14 L66 -10 Z" fill="#ece6d6" stroke="none"/>
+  <path d="M78 -25.4 L93.2 -13 L91.4 -0.8 L84 -0.8 L80 -14 Z" fill="#948f9a" stroke="none"/>
   <polyline points="78,-26 80,-14 84,0" stroke-width="0.9" data-double="false"/>
-  <!-- Grass at its foot. -->
-  <polyline points="-72,0 -68,-9 -65,-1 -62,-7" stroke="#5c8f55" stroke-width="1" data-double="false"/>
-  <polyline points="96,0 98,-8 101,0" stroke="#5c8f55" stroke-width="1" data-double="false"/>
-  <polyline points="44,0 47,-7 50,0" stroke="#5c8f55" stroke-width="1" data-double="false"/>
+  <polyline points="66,-10 80,-14" stroke="#5d564e" stroke-width="0.8" data-double="false"/>
+  <!-- Grass and daisies at its foot. -->
+  <polyline points="-74,0 -72.5,-9 -71,-1 -69,-6.3" stroke="#5c8f55" stroke-width="1" data-double="false"/>
+  <polyline points="44,0 45.5,-6 47,-1 49,-4.2" stroke="#5c8f55" stroke-width="1" data-double="false"/>
+  <polyline points="96,0 97.5,-7 99,-1 101,-4.9" stroke="#5c8f55" stroke-width="1" data-double="false"/>
+  <polyline points="-80,0 -79,-7" stroke="#5c8f55" stroke-width="0.9" data-double="false"/>
+  <polyline points="-83.4,0 -83,-4.6" stroke="#5c8f55" stroke-width="0.9" data-double="false"/>
+  <ellipse cx="-79" cy="-8" rx="1.8" ry="1.6" fill="#fbf9f2" stroke="#8d8778" stroke-width="0.7" data-double="false"/>
+  <ellipse cx="-79" cy="-8" rx="0.7" ry="0.6" fill="#e8b23a" stroke="none"/>
+  <ellipse cx="-83" cy="-5.4" rx="1.5" ry="1.3" fill="#fbf9f2" stroke="#8d8778" stroke-width="0.7" data-double="false"/>
+  <ellipse cx="-83" cy="-5.4" rx="0.6" ry="0.5" fill="#e8b23a" stroke="none"/>
+  <ellipse cx="100" cy="2.4" rx="2.2" ry="1.2" fill="#b9b2a4" stroke-width="0.8" data-double="false"/>
 </svg>

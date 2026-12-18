@@ -1,37 +1,62 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-98 -106 172 118" data-height-m="0.5" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <!-- A plump tropical reef fish swimming to the right: orange, two white bands edged in dark, a round eye. It floats: the foot is under its belly. -->
-  <!-- Tail and fins, behind the body. -->
-  <polygon points="-48,-38 -70,-62 -88,-64 -82,-39 -88,-13 -70,-15" fill="#dc7a2e" data-wash="true" data-smooth="true" stroke-width="1.8"/>
-  <polygon points="-32,-64 -20,-90 2,-97 24,-89 34,-64" fill="#dc7a2e" data-wash="true" data-smooth="true" stroke-width="1.8"/>
-  <polygon points="-6,-8 -14,7 4,6 14,-6" fill="#dc7a2e" data-wash="true" data-smooth="true" stroke-width="1.6"/>
-  <polygon points="-38,-16 -48,0 -30,-1 -22,-10" fill="#dc7a2e" data-wash="true" data-smooth="true" stroke-width="1.6"/>
-  <!-- The body, lighter on its back. -->
-  <ellipse cx="0" cy="-38" rx="56" ry="38" fill="#ee9440" stroke="none"/>
-  <ellipse cx="-6" cy="-54" rx="40" ry="16" fill="rgba(250,190,120,0.5)" stroke="none"/>
-  <!-- Two white bands. -->
-  <path d="M16 -74.4 L30 -70.1 C 36 -50 36 -26 30 -5.9 L16 -1.6 C 22 -26 22 -50 16 -74.4 Z" fill="#fbf8f0" stroke="none"/>
-  <path d="M-34 -68.2 L-22 -72.9 C -17 -50 -17 -26 -22 -3.1 L-34 -7.8 C -29 -26 -29 -50 -34 -68.2 Z" fill="#fbf8f0" stroke="none"/>
-  <!-- Shade under the belly. -->
-  <path d="M-56 -38 A 56 38 0 0 0 56 -38 A 56 24 0 0 1 -56 -38 Z" fill="rgba(150,70,30,0.3)" stroke="none"/>
+  <!-- A plump clownfish swimming to the right: orange, white bands edged in dark, black-rimmed fins, lit on its back. It floats: the foot is under its belly. -->
+  <!-- Tail and fins, behind the body: orange, rimmed with black. -->
+  <polygon points="-48,-38 -70,-63 -89,-65 -83,-39 -89,-12 -70,-14" fill="#2f2622" data-smooth="true" stroke-width="1.8"/>
+  <path d="M-57.6 -27.9 L-54.6 -32 L-53.1 -36.1 L-53.1 -40.2 L-54.6 -44.3 L-57.6 -48.5 L-61.2 -52.3 L-64.8 -55.4 L-68.2 -57.6 L-71.5 -59.1 L-74.8 -59.8 L-77.6 -59.7 L-79.5 -58.6 L-80.6 -56.6 L-80.8 -53.7 L-80.2 -49.8 L-79.4 -45.4 L-79 -41 L-79 -36.5 L-79.4 -32 L-80.2 -27.5 L-80.8 -23.5 L-80.6 -20.4 L-79.5 -18.3 L-77.6 -17.2 L-74.8 -17 L-71.5 -17.7 L-68.2 -19.2 L-64.8 -21.3 L-61.2 -24.3 Z" fill="#e57c28" stroke="none"/>
+  <polygon points="-34,-64 -22,-90 0,-98 24,-90 36,-64" fill="#2f2622" data-smooth="true" stroke-width="1.8"/>
+  <path d="M0.9 -63.7 L-9.8 -64.2 L-17.6 -65.5 L-22.6 -67.7 L-24.7 -70.9 L-24.1 -74.9 L-21.8 -79.1 L-19.3 -82.6 L-16.3 -85.5 L-13.1 -87.8 L-9.5 -89.5 L-5.6 -90.6 L-1.8 -91.2 L2.2 -91.2 L6.2 -90.6 L10.3 -89.5 L14.2 -87.8 L17.8 -85.5 L20.8 -82.6 L23.5 -79.1 L25.8 -74.9 L26.5 -70.9 L24.3 -67.7 L19.3 -65.5 L11.5 -64.2 Z" fill="#e57c28" stroke="none"/>
+  <polygon points="-6,-8 -15,8 4,7 15,-6" fill="#2f2622" data-smooth="true" stroke-width="1.6"/>
+  <path d="M4 -7.6 L0.8 -7.6 L-2 -7.1 L-4.4 -6 L-6.4 -4.3 L-8 -2 L-9 0.3 L-9.1 2 L-8.3 3.2 L-6.6 3.9 L-4 4 L-1.1 3.6 L1.6 2.9 L4 1.8 L6.1 0.3 L8 -1.6 L9.2 -3.5 L9.5 -5.1 L8.7 -6.3 L6.8 -7.1 Z" fill="#e57c28" stroke="none"/>
+  <polygon points="-38,-16 -49,1 -30,0 -21,-10" fill="#2f2622" data-smooth="true" stroke-width="1.6"/>
+  <path d="M-29.6 -13.6 L-32.2 -14.2 L-34.7 -14 L-36.9 -13.2 L-38.9 -11.6 L-40.8 -9.2 L-42.1 -6.8 L-42.4 -4.9 L-41.8 -3.6 L-40.2 -2.9 L-37.6 -2.8 L-34.7 -3.1 L-32.2 -3.7 L-29.9 -4.6 L-28 -5.7 L-26.4 -7.2 L-25.4 -8.7 L-25.2 -10.1 L-25.8 -11.4 L-27.3 -12.6 Z" fill="#e57c28" stroke="none"/>
+  <line x1="-60" y1="-48" x2="-78" y2="-56" stroke="#a8541c" stroke-width="0.9" data-double="false"/>
+  <line x1="-62" y1="-38" x2="-80" y2="-39" stroke="#a8541c" stroke-width="0.9" data-double="false"/>
+  <line x1="-60" y1="-28" x2="-78" y2="-21" stroke="#a8541c" stroke-width="0.9" data-double="false"/>
+  <line x1="-10" y1="-76" x2="-8" y2="-88" stroke="#a8541c" stroke-width="0.9" data-double="false"/>
+  <line x1="2" y1="-78" x2="2" y2="-91" stroke="#a8541c" stroke-width="0.9" data-double="false"/>
+  <line x1="14" y1="-76" x2="16" y2="-87" stroke="#a8541c" stroke-width="0.9" data-double="false"/>
+  <line x1="-2" y1="0" x2="-6" y2="4" stroke="#a8541c" stroke-width="0.9" data-double="false"/>
+  <line x1="6" y1="-2" x2="6" y2="3" stroke="#a8541c" stroke-width="0.9" data-double="false"/>
+  <line x1="-36" y1="-8" x2="-41" y2="-3" stroke="#a8541c" stroke-width="0.9" data-double="false"/>
+  <path d="M-56 -52 C-64 -58 -74 -60 -82 -61 C-76 -56 -68 -52 -58 -46 Z M-24 -70 C-18 -82 -8 -90 0 -92 C-8 -86 -14 -78 -18 -68 Z" fill="#fbbd6c" stroke="none"/>
+  <!-- The body: light on its back, shade under the belly. -->
+  <ellipse cx="0" cy="-38" rx="56" ry="38" fill="#f08a30" stroke="none"/>
+  <path d="M-50 -52 C-36 -72 -12 -76 8 -75 C28 -74 44 -64 52 -50 C40 -58 24 -62 4 -62 C-18 -62 -36 -58 -50 -52 Z" fill="#fbbd6c" stroke="none"/>
+  <path d="M-56 -38 A56 38 0 0 0 56 -38 A56 23 0 0 1 -56 -38 Z" fill="#c9621c" stroke="none"/>
+  <path d="M-40 -18 A52 30 0 0 0 44 -16 A50 22 0 0 1 -40 -18 Z" fill="#a94f18" stroke="none"/>
+  <!-- Two white bands, greyer underneath. -->
+  <path d="M16 -74.4 L30 -70.1 C36 -50 36 -26 30 -5.9 L16 -1.6 C22 -26 22 -50 16 -74.4 Z" fill="#fbf8f0" stroke="none"/>
+  <path d="M-34 -68.2 L-22 -72.9 C-17 -50 -17 -26 -22 -3.1 L-34 -7.8 C-29 -26 -29 -50 -34 -68.2 Z" fill="#fbf8f0" stroke="none"/>
+  <path d="M20.4 -22 C25 -20 30 -21 34.2 -24 L30 -5.9 L16 -1.6 Z M-30.2 -24 C-26 -21 -22 -20 -18.2 -22 L-22 -3.1 L-34 -7.8 Z" fill="#cfd6dc" stroke="none"/>
   <!-- The dark edges of the bands. -->
   <polyline points="16,-74.4 20,-56 20.5,-38 20,-20 16,-1.6" stroke-width="2.2" data-smooth="true" data-double="false"/>
   <polyline points="30,-70.1 34,-54 34.5,-38 34,-22 30,-5.9" stroke-width="2.2" data-smooth="true" data-double="false"/>
   <polyline points="-34,-68.2 -30.6,-54 -30.2,-38 -30.6,-22 -34,-7.8" stroke-width="2.2" data-smooth="true" data-double="false"/>
   <polyline points="-22,-72.9 -18.6,-56 -18.2,-38 -18.6,-20 -22,-3.1" stroke-width="2.2" data-smooth="true" data-double="false"/>
+  <!-- Scales, the light dancing on its back. -->
+  <polyline points="-11,-54.4 -8,-52 -11,-49.6" stroke="#c9621c" stroke-width="0.8" data-smooth="true" data-double="false"/>
+  <polyline points="-1,-48.4 2,-46 -1,-43.6" stroke="#c9621c" stroke-width="0.8" data-smooth="true" data-double="false"/>
+  <polyline points="-13,-40.4 -10,-38 -13,-35.6" stroke="#c9621c" stroke-width="0.8" data-smooth="true" data-double="false"/>
+  <polyline points="-3,-32.4 0,-30 -3,-27.6" stroke="#c9621c" stroke-width="0.8" data-smooth="true" data-double="false"/>
+  <polyline points="5,-58.4 8,-56 5,-53.6" stroke="#c9621c" stroke-width="0.8" data-smooth="true" data-double="false"/>
+  <polyline points="-49,-44.4 -46,-42 -49,-39.6" stroke="#c9621c" stroke-width="0.8" data-smooth="true" data-double="false"/>
+  <polyline points="-45,-32.4 -42,-30 -45,-27.6" stroke="#c9621c" stroke-width="0.8" data-smooth="true" data-double="false"/>
+  <path d="M-14 -70 C-8 -73 0 -73 8 -71 C2 -70 -6 -69 -12 -67 Z M-48 -56 C-44 -60 -40 -62 -37 -63 C-40 -60 -43 -57 -46 -53 Z" fill="#fef0cf" stroke="none"/>
   <!-- The body's outline. -->
-  <polygon points="57.1,-38 52.75,-23.2 40.4,-10.6 21.85,-2.2 0,0.7 -21.85,-2.2 -40.4,-10.6 -52.75,-23.2 -57.1,-38 -52.75,-52.8 -40.4,-65.4 -21.85,-73.8 0,-76.7 21.85,-73.8 40.4,-65.4 52.75,-52.8" data-smooth="true" data-rough="0.6"/>
-  <!-- Side fin, eye, mouth. -->
-  <polygon points="4,-36 -10,-26 -6,-16 8,-24" fill="#f6b468" data-smooth="true" stroke-width="1.4" data-double="false"/>
-  <circle cx="42" cy="-46" r="6.5" fill="#fbf8f0" stroke-width="1.4"/>
-  <circle cx="43" cy="-46" r="3.2" fill="#2a2622" stroke="none"/>
-  <polyline points="55,-32 49,-30" stroke-width="1.4" data-double="false"/>
-  <!-- Fin rays and the light on its back. -->
-  <polyline points="-62,-50 -78,-56" stroke="#a8541c" stroke-width="0.9" data-double="false"/>
-  <polyline points="-62,-28 -78,-22" stroke="#a8541c" stroke-width="0.9" data-double="false"/>
-  <polyline points="-8,-78 -4,-90" stroke="#a8541c" stroke-width="0.9" data-double="false"/>
-  <polyline points="10,-78 12,-90" stroke="#a8541c" stroke-width="0.9" data-double="false"/>
-  <polyline points="-12,-68 0,-71 10,-69" stroke="rgba(255,255,255,0.75)" stroke-width="2" data-smooth="true" data-double="false"/>
+  <polygon points="57.1,-38 52.75,-23.2 40.4,-10.6 21.85,-2.2 0,0.7 -21.85,-2.2 -40.4,-10.6 -52.75,-23.2 -57.1,-38 -52.75,-52.8 -40.4,-65.4 -21.85,-73.8 0,-76.7 21.85,-73.8 40.4,-65.4 52.75,-52.8" stroke-width="2.2" data-smooth="true" data-rough="0.6"/>
+  <!-- Side fin, gill, eye, mouth. -->
+  <polygon points="4,-36 -11,-25 -7,-14 9,-24" fill="#f7b468" data-smooth="true" stroke-width="1.4" data-double="false"/>
+  <path d="M2 -34 L-8 -25 L-6 -21 L4 -30 Z" fill="#fde0b0" stroke="none"/>
+  <line x1="-5" y1="-24" x2="3" y2="-30" stroke="#c9621c" stroke-width="0.8" data-double="false"/>
+  <line x1="-4" y1="-19" x2="5" y2="-26" stroke="#c9621c" stroke-width="0.8" data-double="false"/>
+  <polyline points="38,-62 36,-50 38,-36" stroke="#c9621c" stroke-width="1" data-smooth="true" data-double="false"/>
+  <circle cx="43" cy="-47" r="7" fill="#fbf8f0" stroke-width="1.4"/>
+  <circle cx="44" cy="-47" r="3.6" fill="#2a2622" stroke="none"/>
+  <circle cx="42.6" cy="-48.6" r="1.2" fill="#fbf8f0" stroke="none"/>
+  <polyline points="56,-32 51,-29 47,-31" stroke-width="1.4" data-smooth="true" data-double="false"/>
+  <path d="M44 -34 C47 -32 50 -32 52 -34 C50 -30 46 -30 44 -34 Z" fill="#f6a58c" stroke="none"/>
   <!-- Bubbles. -->
   <circle cx="63" cy="-56" r="2.4" stroke="#8ab8d0" stroke-width="0.9" data-double="false"/>
   <circle cx="67" cy="-70" r="1.6" stroke="#8ab8d0" stroke-width="0.8" data-double="false"/>
+  <circle cx="61" cy="-84" r="1.1" stroke="#8ab8d0" stroke-width="0.8" data-double="false"/>
 </svg>

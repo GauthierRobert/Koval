@@ -1,45 +1,88 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-72 -114 150 126" data-height-m="6" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <!-- A cherry tree in full blossom: a dark slender forking trunk, a broad cloud of pink, petals falling. -->
+  <!-- A cherry tree in full blossom: a dark slender forking trunk, a broad cloud of pink lit from the upper left, petals falling onto a pink carpet. -->
   <ellipse data-role="shadow" cx="22" cy="1" rx="50" ry="8" fill="#77716a" fill-opacity="0.25" stroke="none"/>
-  <!-- Trunk, forking low, and the boughs going into the blossom. -->
-  <polygon points="-7,0 -4,-14 -5,-26 -15,-44 -10,-47 -1,-33 8,-49 13,-46 5,-27 4,-13 8,0" fill="#644a3e" data-hatch-gap="3" data-hatch-from="0"/>
-  <polyline points="-7,0 -12,2" stroke-width="1.6" data-double="false"/>
-  <polyline points="8,0 14,2" stroke-width="1.6" data-double="false"/>
-  <polyline points="-12,-45 -24,-56 -38,-58" stroke="#3f2e27" stroke-width="2.4" data-smooth="true"/>
-  <polyline points="10,-47 22,-58 38,-60" stroke="#3f2e27" stroke-width="2.4" data-smooth="true"/>
-  <polyline points="-1,-33 0,-46 -4,-58" stroke="#3f2e27" stroke-width="1.8" data-smooth="true"/>
-  <!-- The blossom. -->
-  <g data-role="blob" data-hatch-from="26" fill="#f4c6d6" data-wash="true">
+  <!-- Fallen petals: a pale pink carpet on the grass. -->
+  <path d="M-52 1.5 C-40 -2.5 -22 -3 -8 -1 C-18 1.6 -36 3.4 -52 1.5 Z M10 1 C22 -2.4 40 -2.6 54 0.6 C40 3.6 22 3.6 10 1 Z" fill="#f6d3de" stroke="none"/>
+  <!-- Trunk: dark, slender, forking low; boughs going into the blossom. -->
+  <polyline points="-12,-45 -24,-56 -40,-58" stroke="#3a2a26" stroke-width="2.4" data-smooth="true"/>
+  <polyline points="10,-47 22,-58 40,-60" stroke="#3a2a26" stroke-width="2.4" data-smooth="true"/>
+  <polyline points="-1,-33 0,-46 -4,-58" stroke="#3a2a26" stroke-width="1.8" data-smooth="true"/>
+  <polygon points="-8,0 -4.4,-13 -5,-26 -15,-44 -10,-47 -1,-33 8,-49 13,-46 5,-27 4.4,-13 9,0" fill="#5a4038" stroke-width="2.2"/>
+  <path d="M-6.6 -1 L-3.4 -13 L-4 -26 L-13.4 -43 L-11.6 -44.4 L-1.6 -29 L-1.6 -13 L-3.4 -1 Z" fill="#8d6a5c" stroke="none"/>
+  <path d="M8.4 -47.6 L11.8 -45.6 L4.2 -27 L3.6 -13 L7.6 -1 L1.6 -1 L1.4 -14 L2 -30 Z" fill="#3d2b28" stroke="none"/>
+  <line x1="-3.8" y1="-7" x2="-0.6" y2="-6.6" stroke="#b99384" stroke-width="0.8" data-double="false"/>
+  <line x1="-3.8" y1="-12.5" x2="-0.6" y2="-12.1" stroke="#b99384" stroke-width="0.8" data-double="false"/>
+  <line x1="-3.8" y1="-18" x2="-0.6" y2="-17.6" stroke="#b99384" stroke-width="0.8" data-double="false"/>
+  <line x1="-3.8" y1="-23.5" x2="-0.6" y2="-23.1" stroke="#b99384" stroke-width="0.8" data-double="false"/>
+  <line x1="-9.6" y1="-38" x2="-7.2" y2="-36.4" stroke="#b99384" stroke-width="0.8" data-double="false"/>
+  <line x1="-7.2" y1="-33" x2="-4.8" y2="-31.4" stroke="#b99384" stroke-width="0.8" data-double="false"/>
+  <polyline points="-8,0 -13,2" stroke-width="1.6" data-double="false"/>
+  <polyline points="9,0 15,2.2" stroke-width="1.6" data-double="false"/>
+  <!-- The blossom: a broad cloud of pink. -->
+  <g data-role="blob" fill="#ee9dbd" data-wash="true" stroke="#7a4a5c">
     <circle cx="-40" cy="-64" r="16"/>
-    <circle cx="-15" cy="-62" r="16"/>
-    <circle cx="12" cy="-62" r="17"/>
+    <circle cx="-15" cy="-62" r="15"/>
+    <circle cx="12" cy="-62" r="16"/>
     <circle cx="38" cy="-66" r="15"/>
     <circle cx="-27" cy="-82" r="17"/>
     <circle cx="1" cy="-88" r="18"/>
     <circle cx="27" cy="-84" r="16"/>
-    <circle cx="-54" cy="-72" r="10"/>
-    <circle cx="53" cy="-74" r="10"/>
+    <circle cx="-54" cy="-73" r="10"/>
+    <circle cx="53" cy="-75" r="10"/>
+    <circle cx="-12" cy="-101" r="8"/>
+    <circle cx="15" cy="-100" r="8"/>
+    <circle cx="-44" cy="-88" r="7"/>
+    <circle cx="44" cy="-90" r="7"/>
+    <circle cx="-58" cy="-60" r="6"/>
+    <circle cx="56" cy="-61" r="6"/>
   </g>
-  <!-- Deeper pink in the hollows, pale where the light falls. -->
-  <ellipse cx="-16" cy="-54" rx="14" ry="5" fill="rgba(234,166,192,0.6)" stroke="none"/>
-  <ellipse cx="22" cy="-56" rx="15" ry="5" fill="rgba(234,166,192,0.6)" stroke="none"/>
-  <ellipse cx="34" cy="-76" rx="10" ry="6" fill="rgba(234,166,192,0.5)" stroke="none"/>
-  <ellipse cx="-2" cy="-74" rx="9" ry="5" fill="rgba(234,166,192,0.45)" stroke="none"/>
-  <ellipse cx="-42" cy="-70" rx="8" ry="5" fill="rgba(255,240,245,0.7)" stroke="none"/>
-  <ellipse cx="-28" cy="-90" rx="9" ry="5" fill="rgba(255,240,245,0.7)" stroke="none"/>
-  <ellipse cx="-3" cy="-98" rx="10" ry="5" fill="rgba(255,240,245,0.7)" stroke="none"/>
-  <polyline points="-46,-60 -41,-65 -35,-62" stroke="#c97f9d" stroke-width="1" data-smooth="true" data-double="false"/>
-  <polyline points="-20,-80 -15,-85 -9,-82" stroke="#c97f9d" stroke-width="1" data-smooth="true" data-double="false"/>
-  <polyline points="0,-64 5,-69 11,-66" stroke="#c97f9d" stroke-width="1" data-smooth="true" data-double="false"/>
-  <polyline points="22,-88 27,-93 33,-90" stroke="#c97f9d" stroke-width="1" data-smooth="true" data-double="false"/>
-  <polyline points="36,-66 41,-71 47,-68" stroke="#c97f9d" stroke-width="1" data-smooth="true" data-double="false"/>
-  <!-- Petals falling, a few already on the grass. -->
-  <ellipse cx="-34" cy="-36" rx="1.8" ry="1" transform="rotate(-30 -34 -36)" fill="#eaa6c0" stroke="none"/>
-  <ellipse cx="-22" cy="-20" rx="1.8" ry="1" transform="rotate(25 -22 -20)" fill="#eaa6c0" stroke="none"/>
-  <ellipse cx="24" cy="-34" rx="1.8" ry="1" transform="rotate(40 24 -34)" fill="#eaa6c0" stroke="none"/>
-  <ellipse cx="36" cy="-16" rx="1.8" ry="1" transform="rotate(-20 36 -16)" fill="#eaa6c0" stroke="none"/>
-  <ellipse cx="48" cy="-40" rx="1.8" ry="1" transform="rotate(15 48 -40)" fill="#eaa6c0" stroke="none"/>
-  <ellipse cx="-46" cy="-10" rx="1.8" ry="1" transform="rotate(50 -46 -10)" fill="#eaa6c0" stroke="none"/>
-  <ellipse cx="-26" cy="1" rx="2" ry="0.9" fill="#eaa6c0" stroke="none"/>
-  <ellipse cx="30" cy="2" rx="2" ry="0.9" fill="#eaa6c0" stroke="none"/>
+  <path d="M51.6 -69.6 A14.1 14.1 0 0 1 25.2 -60 A17.6 17.6 0 0 0 51.6 -69.6 Z M25 -54.5 A15 15 0 0 1 -2.1 -56.9 A19.6 19.6 0 0 0 25 -54.5 Z M-3.4 -53.9 A14.1 14.1 0 0 1 -28.6 -58.4 A18.3 18.3 0 0 0 -3.4 -53.9 Z M-31.4 -51.7 A15 15 0 0 1 -54.5 -60.1 A20.3 20.3 0 0 0 -31.4 -51.7 Z M59 -82.2 A9.4 9.4 0 0 1 47 -67.8 A11.7 11.7 0 0 0 59 -82.2 Z M60.9 -63.8 A5.6 5.6 0 0 1 51.1 -58.2 A7 7 0 0 0 60.9 -63.8 Z M37.6 -94.6 A15 15 0 0 1 33.4 -70.4 A19.6 19.6 0 0 0 37.6 -94.6 Z M45.7 -96.4 A6.6 6.6 0 0 1 45.7 -83.6 A8.2 8.2 0 0 0 45.7 -96.4 Z M19.3 -106.2 A7.5 7.5 0 0 1 21.2 -95.7 A9.8 9.8 0 0 0 19.3 -106.2 Z" fill="#e8a9c2" stroke="none"/>
+  <path d="M-48 -70 C-40 -63 -30 -65 -22 -70 C-14 -65 -4 -65 4 -70 C12 -65 22 -65 30 -70 C36 -66 42 -68 47 -73 C43 -61 33 -58 24 -62 C16 -56 4 -56 -4 -62 C-12 -56 -24 -57 -31 -62 C-39 -60 -45 -64 -48 -70 Z" fill="#e8a9c2" stroke="none"/>
+  <path d="M52.4 -64.7 A14.5 14.5 0 0 1 29.7 -54.1 A16.2 16.2 0 0 0 52.4 -64.7 Z M21.9 -50.2 A15.4 15.4 0 0 1 1.3 -50.9 A17.6 17.6 0 0 0 21.9 -50.2 Z M-6.9 -50 A14.5 14.5 0 0 1 -26.1 -52.7 A16.5 16.5 0 0 0 -6.9 -50 Z M62.4 -77.5 A9.8 9.8 0 0 1 50.5 -65.6 A10.9 10.9 0 0 0 62.4 -77.5 Z" fill="#d588a8" stroke="none"/>
+  <path d="M-38 -68 C-30 -63 -22 -66 -16 -70 C-8 -65 0 -66 6 -70 C14 -65 22 -66 28 -70 C22 -61 12 -61 6 -65 C-2 -60 -10 -61 -16 -65 C-24 -60 -32 -61 -38 -68 Z" fill="#d588a8" stroke="none"/>
+  <path d="M-42.3 -77.3 A16 16 0 0 1 -20.8 -96.7 A51.1 51.1 0 0 0 -42.3 -77.3 Z M-15.9 -89.5 A16.9 16.9 0 0 1 8.2 -103.3 A54.1 54.1 0 0 0 -15.9 -89.5 Z M-61.2 -67 A9.4 9.4 0 0 1 -50.8 -81.8 A28.2 28.2 0 0 0 -61.2 -67 Z M-49.7 -84.7 A6.6 6.6 0 0 1 -40.7 -93.7 A19.7 19.7 0 0 0 -49.7 -84.7 Z M-19.5 -100.3 A7.5 7.5 0 0 1 -6.7 -106.3 A22.6 22.6 0 0 0 -19.5 -100.3 Z M-54.1 -58.9 A15 15 0 0 1 -45.1 -78.1 A39.1 39.1 0 0 0 -54.1 -58.9 Z M16.7 -95 A15 15 0 0 1 33.8 -97.4 A39.1 39.1 0 0 0 16.7 -95 Z M9.2 -104.8 A7.5 7.5 0 0 1 19.8 -105.8 A21.1 21.1 0 0 0 9.2 -104.8 Z M-62.3 -56.4 A5.6 5.6 0 0 1 -57 -65.6 A16.9 16.9 0 0 0 -62.3 -56.4 Z" fill="#fbe3eb" stroke="none"/>
+  <path d="M-40 -92 C-33 -98 -24 -98 -18 -94 C-26 -95 -33 -92 -38 -86 Z M-15 -105 C-10 -108.6 -3 -107 3 -105 C-5 -105 -10 -103 -14 -99.6 Z M-61 -77 C-58 -82.6 -53 -83.6 -49 -82.6 C-54 -80.6 -57 -77 -59 -71.6 Z" fill="#fff6f8" stroke="none"/>
+  <!-- Dark twigs showing through, blossom clusters, shade strokes. -->
+  <polyline points="-30,-60 -22,-66 -18,-74" stroke="#4a3530" stroke-width="1.1" data-smooth="true" data-double="false"/>
+  <polyline points="18,-62 24,-70 22,-78" stroke="#4a3530" stroke-width="1.1" data-smooth="true" data-double="false"/>
+  <polyline points="-4,-58 -2,-68 -8,-76" stroke="#4a3530" stroke-width="1.1" data-smooth="true" data-double="false"/>
+  <polyline points="34,-62 42,-68" stroke="#4a3530" stroke-width="1.1" data-smooth="true" data-double="false"/>
+  <polyline points="-44,-72 -36,-67 -27,-69" stroke="#b0607f" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polyline points="-14,-78 -5,-73 4,-76" stroke="#b0607f" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polyline points="8,-70 15,-65 24,-68" stroke="#b0607f" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polyline points="-24,-93 -18,-96.6 -12,-94" stroke="#b0607f" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polyline points="4,-98 9,-101.6 15,-99" stroke="#b0607f" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polyline points="26,-76 33,-72 40,-76" stroke="#b0607f" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polyline points="-54,-67 -50,-71 -45,-69" stroke="#b0607f" stroke-width="1" data-smooth="true" data-double="false"/>
+  <path d="M-35.5 -79.7 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0 M-33.9 -78.5 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0 M-34.5 -76.6 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0 M-36.5 -76.6 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0 M-37.1 -78.5 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0  M-9.5 -91.7 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0 M-7.9 -90.5 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0 M-8.5 -88.6 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0 M-10.5 -88.6 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0 M-11.1 -90.5 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0  M18.5 -91.7 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0 M20.1 -90.5 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0 M19.5 -88.6 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0 M17.5 -88.6 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0 M16.9 -90.5 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0  M-47.5 -63.7 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0 M-45.9 -62.5 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0 M-46.5 -60.6 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0 M-48.5 -60.6 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0 M-49.1 -62.5 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0  M-1.5 -71.7 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0 M0.1 -70.5 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0 M-0.5 -68.6 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0 M-2.5 -68.6 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0 M-3.1 -70.5 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0  M28.5 -61.7 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0 M30.1 -60.5 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0 M29.5 -58.6 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0 M27.5 -58.6 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0 M26.9 -60.5 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0  M44.5 -73.7 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0 M46.1 -72.5 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0 M45.5 -70.6 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0 M43.5 -70.6 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0 M42.9 -72.5 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0  M-21.5 -57.7 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0 M-19.9 -56.5 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0 M-20.5 -54.6 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0 M-22.5 -54.6 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0 M-23.1 -56.5 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0 " fill="#fff4f7" stroke="none"/>
+  <path d="M-34.9 -78 a0.9 0.9 0 1 0 1.8 0 a0.9 0.9 0 1 0 -1.8 0 M-8.9 -90 a0.9 0.9 0 1 0 1.8 0 a0.9 0.9 0 1 0 -1.8 0 M19.1 -90 a0.9 0.9 0 1 0 1.8 0 a0.9 0.9 0 1 0 -1.8 0 M-46.9 -62 a0.9 0.9 0 1 0 1.8 0 a0.9 0.9 0 1 0 -1.8 0 M-0.9 -70 a0.9 0.9 0 1 0 1.8 0 a0.9 0.9 0 1 0 -1.8 0 M29.1 -60 a0.9 0.9 0 1 0 1.8 0 a0.9 0.9 0 1 0 -1.8 0 M45.1 -72 a0.9 0.9 0 1 0 1.8 0 a0.9 0.9 0 1 0 -1.8 0 M-20.9 -56 a0.9 0.9 0 1 0 1.8 0 a0.9 0.9 0 1 0 -1.8 0" fill="#d9668f" stroke="none"/>
+  <line x1="53.4" y1="-73.6" x2="55.7" y2="-69.2" stroke="#b0607f" stroke-width="0.8" data-double="false"/>
+  <line x1="47.9" y1="-76.9" x2="53.8" y2="-65.3" stroke="#b0607f" stroke-width="0.8" data-double="false"/>
+  <line x1="43.6" y1="-77.8" x2="51.3" y2="-62.7" stroke="#b0607f" stroke-width="0.8" data-double="false"/>
+  <line x1="39.7" y1="-78" x2="48.6" y2="-60.5" stroke="#b0607f" stroke-width="0.8" data-double="false"/>
+  <line x1="36.2" y1="-77.5" x2="45.8" y2="-58.5" stroke="#b0607f" stroke-width="0.8" data-double="false"/>
+  <line x1="33.4" y1="-75.5" x2="42.3" y2="-58" stroke="#b0607f" stroke-width="0.8" data-double="false"/>
+  <line x1="30.7" y1="-73.3" x2="38.4" y2="-58.2" stroke="#b0607f" stroke-width="0.8" data-double="false"/>
+  <line x1="28.2" y1="-70.7" x2="34.1" y2="-59.1" stroke="#b0607f" stroke-width="0.8" data-double="false"/>
+  <line x1="26.3" y1="-66.8" x2="28.6" y2="-62.4" stroke="#b0607f" stroke-width="0.8" data-double="false"/>
+  <line x1="17.8" y1="-61.5" x2="20" y2="-57.2" stroke="#b0607f" stroke-width="0.8" data-double="false"/>
+  <line x1="13.5" y1="-62.4" x2="16.6" y2="-56.3" stroke="#b0607f" stroke-width="0.8" data-double="false"/>
+  <line x1="9.4" y1="-62.9" x2="13.2" y2="-55.5" stroke="#b0607f" stroke-width="0.8" data-double="false"/>
+  <line x1="5.5" y1="-63.1" x2="9.8" y2="-54.8" stroke="#b0607f" stroke-width="0.8" data-double="false"/>
+  <line x1="1.7" y1="-63.1" x2="6.3" y2="-54.1" stroke="#b0607f" stroke-width="0.8" data-double="false"/>
+  <line x1="-1.8" y1="-62.4" x2="2.5" y2="-54.1" stroke="#b0607f" stroke-width="0.8" data-double="false"/>
+  <line x1="-5.2" y1="-61.7" x2="-1.4" y2="-54.3" stroke="#b0607f" stroke-width="0.8" data-double="false"/>
+  <line x1="-8.6" y1="-60.9" x2="-5.5" y2="-54.8" stroke="#b0607f" stroke-width="0.8" data-double="false"/>
+  <line x1="-12" y1="-60" x2="-9.8" y2="-55.7" stroke="#b0607f" stroke-width="0.8" data-double="false"/>
+  <!-- Petals falling. -->
+  <ellipse cx="-34" cy="-36" rx="1.9" ry="1.1" transform="rotate(-30 -34 -36)" fill="#ee9dbd" stroke="none"/>
+  <ellipse cx="-22" cy="-20" rx="1.9" ry="1.1" transform="rotate(25 -22 -20)" fill="#ee9dbd" stroke="none"/>
+  <ellipse cx="24" cy="-34" rx="1.9" ry="1.1" transform="rotate(40 24 -34)" fill="#ee9dbd" stroke="none"/>
+  <ellipse cx="36" cy="-16" rx="1.9" ry="1.1" transform="rotate(-20 36 -16)" fill="#ee9dbd" stroke="none"/>
+  <ellipse cx="48" cy="-40" rx="1.9" ry="1.1" transform="rotate(15 48 -40)" fill="#ee9dbd" stroke="none"/>
+  <ellipse cx="-46" cy="-10" rx="1.9" ry="1.1" transform="rotate(50 -46 -10)" fill="#ee9dbd" stroke="none"/>
+  <ellipse cx="-52" cy="-30" rx="1.9" ry="1.1" transform="rotate(-40 -52 -30)" fill="#ee9dbd" stroke="none"/>
+  <ellipse cx="16" cy="-12" rx="1.9" ry="1.1" transform="rotate(30 16 -12)" fill="#ee9dbd" stroke="none"/>
+  <polyline points="-24,0 -22.5,-5 -21,-1 -19,-3.5" stroke="#5c8f55" stroke-width="1" data-double="false"/>
+  <polyline points="26,0 27.5,-5 29,-1 31,-3.5" stroke="#5c8f55" stroke-width="1" data-double="false"/>
 </svg>

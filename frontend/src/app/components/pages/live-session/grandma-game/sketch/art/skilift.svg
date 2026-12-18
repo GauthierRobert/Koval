@@ -1,47 +1,78 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-52 -106 112 116" data-height-m="14" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <!-- A chairlift pylon: sheave trains at each end of the crossarm, a red chair going up, one coming down. The renderer does not string the cable. -->
-  <ellipse data-role="shadow" cx="10" cy="1" rx="18" ry="2.8" fill="#77716a" fill-opacity="0.25" stroke="none"/>
-  <polygon points="-9,0 -9,-5 9,-5 9,0" fill="#c9c4b8" stroke-width="1.2" data-double="false"/>
-  <path d="M3 -5 L9 -5 L9 0 L3 0 Z" fill="#a39e92" stroke="none"/>
-  <!-- The pylon. -->
-  <polygon points="-4.5,-5 -2.2,-89 2.2,-89 4.5,-5" fill="#9aa3ad" data-wash="true" data-hatch-gap="3" data-hatch-from="0.6"/>
-  <path d="M-3.6 -8 L-1.6 -87 L-0.6 -87 L-2 -8 Z" fill="#cdd4db" stroke="none"/>
-  <line x1="-3.6" y1="-30" x2="3.6" y2="-30" stroke-width="0.8" data-double="false"/>
-  <line x1="-2.9" y1="-60" x2="2.9" y2="-60" stroke-width="0.8" data-double="false"/>
+  <!-- A chairlift pylon: sheave trains at each end of the crossarm, a red chair going up with a skier, one coming down. The renderer does not string the cable. -->
+  <ellipse data-role="shadow" cx="10" cy="1" rx="18" ry="2.9" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <polygon points="-9,0 -9,-5 9,-5 9,0" fill="#cfcabd" stroke-width="1.2" data-double="false"/>
+  <path d="M3 -4.6 L8.6 -4.6 L8.6 -0.4 L3 -0.4 Z" fill="#a39e92" stroke="none"/>
+  <path d="M-8.6 -4.6 L-3 -4.6 L-3 -3.6 L-8.6 -3.6 Z" fill="#ebe6d8" stroke="none"/>
+  <!-- The pylon: a steel tube, lit on the left, its service ladder. -->
+  <polygon points="-4.5,-5 -2.2,-89 2.2,-89 4.5,-5" fill="#b3bbc4" stroke-width="2.2"/>
+  <path d="M0.8 -88.4 L1.9 -88.4 L4 -5.6 L1.6 -5.6 Z" fill="#727c88" stroke="none"/>
+  <path d="M-3.6 -8 L-1.6 -87 L-0.6 -87 L-2 -8 Z" fill="#d3dae1" stroke="none"/>
+  <line x1="-3.6" y1="-30" x2="3.6" y2="-30" stroke="#4d5661" stroke-width="0.8" data-double="false"/>
+  <line x1="-2.9" y1="-60" x2="2.9" y2="-60" stroke="#4d5661" stroke-width="0.8" data-double="false"/>
+  <line x1="5.4" y1="-8" x2="3.6" y2="-74" stroke="#4d5661" stroke-width="0.7" data-double="false"/>
+  <line x1="3.7" y1="-22" x2="4.8" y2="-22" stroke="#4d5661" stroke-width="0.7" data-double="false"/>
+  <line x1="2.9" y1="-52" x2="4" y2="-52" stroke="#4d5661" stroke-width="0.7" data-double="false"/>
+  <path d="M-4.3 -12 L4.3 -12 L4.1 -17 L-4.1 -17 Z" fill="#e9e4d6" stroke="none"/>
+  <path d="M-4.2 -13.6 L4.2 -13.6 L4.15 -15.4 L-4.15 -15.4 Z" fill="#d8452f" stroke="none"/>
   <polygon points="-3.2,-40 3.2,-40 3.2,-47 -3.2,-47" fill="#f2c230" stroke-width="0.9" data-double="false"/>
   <text x="0" y="-41.3" font-size="5.5" font-weight="800" text-anchor="middle" fill="#2a2622" stroke="none">7</text>
   <!-- Crossarm, braces, and the sheaves the cable runs over. -->
-  <line x1="-2" y1="-76" x2="-22" y2="-90" stroke-width="1" data-double="false"/>
-  <line x1="2" y1="-76" x2="22" y2="-90" stroke-width="1" data-double="false"/>
+  <line x1="-2" y1="-76" x2="-22" y2="-90" stroke="#4d5661" stroke-width="1" data-double="false"/>
+  <line x1="2" y1="-76" x2="22" y2="-90" stroke="#4d5661" stroke-width="1" data-double="false"/>
   <polygon points="-38,-92 -30,-96 30,-96 38,-92 38,-90 -38,-90" fill="#a3acb6"/>
-  <path d="M-38 -92 L38 -92 L38 -90 L-38 -90 Z" fill="#78828d" stroke="none"/>
+  <path d="M-37.4 -91.8 L37.4 -91.8 L37.4 -90.4 L-37.4 -90.4 Z" fill="#727c88" stroke="none"/>
+  <path d="M-36 -92.6 L-30 -95.4 L10 -95.4 L10 -94.4 L-29.6 -94.4 L-34 -92.6 Z" fill="#d3dae1" stroke="none"/>
   <polygon points="-2.2,-100 2.2,-100 2.2,-96 -2.2,-96" fill="#d8452f" stroke-width="1" data-double="false"/>
   <line x1="-47" y1="-97.6" x2="-19" y2="-97.6" stroke-width="0.9" data-double="false" data-rough="0.3"/>
   <line x1="19" y1="-97.6" x2="47" y2="-97.6" stroke-width="0.9" data-double="false" data-rough="0.3"/>
-  <ellipse cx="-36" cy="-94" rx="3.2" ry="3.2" fill="#f6f1e6" stroke-width="1.1" data-double="false"/>
-  <ellipse cx="-28" cy="-94" rx="3.2" ry="3.2" fill="#f6f1e6" stroke-width="1.1" data-double="false"/>
-  <ellipse cx="28" cy="-94" rx="3.2" ry="3.2" fill="#f6f1e6" stroke-width="1.1" data-double="false"/>
-  <ellipse cx="36" cy="-94" rx="3.2" ry="3.2" fill="#f6f1e6" stroke-width="1.1" data-double="false"/>
-  <ellipse cx="-36" cy="-94" rx="0.9" ry="0.9" fill="#2a2622" stroke="none"/>
-  <ellipse cx="-28" cy="-94" rx="0.9" ry="0.9" fill="#2a2622" stroke="none"/>
-  <ellipse cx="28" cy="-94" rx="0.9" ry="0.9" fill="#2a2622" stroke="none"/>
-  <ellipse cx="36" cy="-94" rx="0.9" ry="0.9" fill="#2a2622" stroke="none"/>
-  <!-- The chair going up: hanger, yoke, backrest, seat, footrest. -->
+  <ellipse cx="-36" cy="-94" rx="3.2" ry="3.2" fill="#3f454d" stroke-width="1.1" data-double="false"/>
+  <ellipse cx="-36" cy="-94" rx="1.8" ry="1.8" fill="#e8c23a" stroke="none"/>
+  <ellipse cx="-28" cy="-94" rx="3.2" ry="3.2" fill="#3f454d" stroke-width="1.1" data-double="false"/>
+  <ellipse cx="-28" cy="-94" rx="1.8" ry="1.8" fill="#e8c23a" stroke="none"/>
+  <ellipse cx="28" cy="-94" rx="3.2" ry="3.2" fill="#3f454d" stroke-width="1.1" data-double="false"/>
+  <ellipse cx="28" cy="-94" rx="1.8" ry="1.8" fill="#e8c23a" stroke="none"/>
+  <ellipse cx="36" cy="-94" rx="3.2" ry="3.2" fill="#3f454d" stroke-width="1.1" data-double="false"/>
+  <ellipse cx="36" cy="-94" rx="1.8" ry="1.8" fill="#e8c23a" stroke="none"/>
+  <!-- The chair going up: hanger, yoke, backrest, seat, footrest, and a skier. -->
   <line x1="-32" y1="-97.6" x2="-32" y2="-80" stroke-width="1.2" data-double="false"/>
   <polyline points="-42,-74 -42,-80 -22,-80 -22,-74" stroke-width="1.1" data-double="false"/>
   <polygon points="-43,-76 -21,-76 -21,-68 -43,-68" fill="#d8452f" stroke-width="1.3"/>
-  <path d="M-30 -76 L-21 -76 L-21 -68 L-30 -68 Z" fill="#b23524" stroke="none"/>
+  <path d="M-30 -75.6 L-21.4 -75.6 L-21.4 -68.4 L-30 -68.4 Z" fill="#a83222" stroke="none"/>
+  <path d="M-42.6 -75.6 L-36 -75.6 L-36 -74.4 L-42.6 -74.4 Z" fill="#f07a5c" stroke="none"/>
   <polygon points="-44,-66 -20,-66 -22,-61 -42,-61" fill="#e8613e" stroke-width="1.3"/>
+  <path d="M-43 -65.6 L-21 -65.6 L-21.4 -64.4 L-42.6 -64.4 Z" fill="#f6a184" stroke="none"/>
   <line x1="-42" y1="-61" x2="-42" y2="-53" stroke-width="1" data-double="false"/>
   <line x1="-22" y1="-61" x2="-22" y2="-53" stroke-width="1" data-double="false"/>
   <line x1="-45" y1="-53" x2="-19" y2="-53" stroke-width="1.1" data-double="false"/>
+  <polygon points="-40,-66 -40,-76 -34,-76 -34,-66" fill="#2f8fa8" stroke-width="1" data-double="false"/>
+  <path d="M-36.6 -75.6 L-34.4 -75.6 L-34.4 -66.4 L-36.6 -66.4 Z" fill="#226e84" stroke="none"/>
+  <polygon points="-40,-66 -34,-66 -34.4,-55 -36.4,-55 -37,-62 -37.6,-55 -39.6,-55" fill="#3a3f4a" stroke-width="1" data-double="false"/>
+  <ellipse cx="-37" cy="-79" rx="2.8" ry="2.8" fill="#f0c9a6" stroke-width="1" data-double="false"/>
+  <path d="M-39.8 -79.4 C-39.6 -82.6 -34.4 -82.6 -34.2 -79.4 Z" fill="#e8bc3f" stroke="none"/>
+  <path d="M-39.4 -79.4 L-34.6 -79.4 L-34.6 -78 L-39.4 -78 Z" fill="#2a2622" stroke="none"/>
+  <polygon points="-41.6,-55 -38.6,-55.6 -39.4,-44 -41,-43.4" fill="#f4c63a" stroke-width="0.8" data-double="false"/>
+  <polygon points="-36.4,-55.6 -33.4,-55 -32,-43.4 -33.6,-44" fill="#f4c63a" stroke-width="0.8" data-double="false"/>
+  <path d="M-41 -43.4 L-39.4 -44 L-39.8 -42 Z M-33.6 -44 L-32 -43.4 L-33 -42 Z" fill="#d8452f" stroke="none"/>
   <!-- The chair coming down, seen from behind. -->
   <line x1="32" y1="-97.6" x2="32" y2="-82" stroke-width="1.1" data-double="false"/>
   <polyline points="24,-77 24,-82 40,-82 40,-77" stroke-width="1" data-double="false"/>
-  <polygon points="23,-78 41,-78 41,-66 23,-66" fill="#b23524" stroke-width="1.2"/>
+  <polygon points="23,-78 41,-78 41,-66 23,-66" fill="#b83a28" stroke-width="1.2"/>
+  <path d="M34 -77.6 L40.6 -77.6 L40.6 -66.4 L34 -66.4 Z" fill="#8f2a1c" stroke="none"/>
+  <path d="M23.4 -77.6 L28 -77.6 L28 -76.4 L23.4 -76.4 Z" fill="#f07a5c" stroke="none"/>
+  <line x1="27" y1="-76" x2="27" y2="-67" stroke="#7c2416" stroke-width="0.7" data-double="false"/>
+  <line x1="32" y1="-76" x2="32" y2="-67" stroke="#7c2416" stroke-width="0.7" data-double="false"/>
+  <line x1="37" y1="-76" x2="37" y2="-67" stroke="#5e1a10" stroke-width="0.7" data-double="false"/>
   <line x1="25" y1="-66" x2="25" y2="-60" stroke-width="0.9" data-double="false"/>
   <line x1="39" y1="-66" x2="39" y2="-60" stroke-width="0.9" data-double="false"/>
-  <!-- Alpine grass round the footing. -->
+  <line x1="23" y1="-60" x2="41" y2="-60" stroke-width="0.9" data-double="false"/>
+  <!-- Alpine grass and gentians round the footing, a patch of old snow. -->
+  <path d="M-26 0.6 C-24 -2.6 -17 -3 -13 -0.6 C-12 0 -12 0.6 -13 0.8 Z" fill="#f8fafb" stroke="none"/>
+  <polyline points="-26,0.6 -22,-2.2 -16,-2.4 -12.6,-0.4" stroke="#9fb6c6" stroke-width="0.8" data-smooth="true" data-double="false"/>
   <polyline points="-15,0 -13,-7 -11,-1 -9,-5" stroke="#5c8f55" stroke-width="1" data-double="false"/>
   <polyline points="11,0 13,-6 15,0" stroke="#5c8f55" stroke-width="1" data-double="false"/>
+  <line x1="17" y1="0" x2="17.4" y2="-4" stroke="#5c8f55" stroke-width="0.8" data-double="false"/>
+  <ellipse cx="17.4" cy="-4.6" rx="1.3" ry="1.2" fill="#3f5fc0" stroke="none"/>
+  <line x1="19.6" y1="0" x2="19.4" y2="-2.6" stroke="#5c8f55" stroke-width="0.8" data-double="false"/>
+  <ellipse cx="19.4" cy="-3.2" rx="1.1" ry="1" fill="#4a6fd0" stroke="none"/>
 </svg>

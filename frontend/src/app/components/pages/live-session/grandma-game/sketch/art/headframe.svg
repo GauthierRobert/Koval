@@ -1,42 +1,102 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-52 -110 136 122" data-height-m="28" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
   <!-- A colliery headframe: a steel lattice tower with its two big sheave wheels under a small canopy, the slanted back stays, and the brick winding house at its foot. -->
-  <ellipse data-role="shadow" cx="26" cy="1" rx="52" ry="8" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <ellipse data-role="shadow" cx="26" cy="1" rx="52" ry="8.3" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <!-- The winding house chimney, behind. -->
+  <polygon points="71,-18 72,-52 77,-52 78,-18" fill="#bb6648" stroke-width="1.4"/>
+  <path d="M75 -51.4 L76.6 -51.4 L77.4 -18.6 L75.4 -18.6 Z" fill="#8f4a36" stroke="none"/>
+  <path d="M72.4 -51.4 L73.4 -51.4 L72.6 -18.6 L71.6 -18.6 Z" fill="#dc8f6c" stroke="none"/>
+  <polygon points="71.4,-52 71.4,-54.6 77.6,-54.6 77.6,-52" fill="#8f4a36" stroke-width="1" data-double="false"/>
+  <polyline points="74.4,-56 71,-62 76,-67 72,-73 77,-79" stroke="#a7a094" stroke-width="1.3" data-smooth="true" data-double="false"/>
   <!-- The back stays, leaning toward the winding house, and their bracing. -->
   <line x1="-12" y1="-74" x2="30" y2="0" stroke="#46525e" stroke-width="2.6" data-rough="0.4"/>
+  <line x1="-12.7" y1="-74" x2="29.3" y2="0" stroke="#8e9caa" stroke-width="0.7" data-double="false" data-rough="0.3"/>
   <line x1="-22" y1="-74" x2="16" y2="0" stroke="#46525e" stroke-width="2.2" data-rough="0.4"/>
+  <line x1="-22.7" y1="-74" x2="15.3" y2="0" stroke="#8e9caa" stroke-width="0.7" data-double="false" data-rough="0.3"/>
   <polyline points="16,0 19.8,-18 5.7,-20 9.6,-36 -4.6,-40 -0.6,-54 -14.8,-60" stroke="#46525e" stroke-width="1" data-double="false" data-rough="0.4"/>
-  <!-- The tower: two legs, girts, cross bracing. -->
+  <!-- The tower: two legs, girts, cross bracing, rust on the joints. -->
   <line x1="-36" y1="0" x2="-33" y2="-74" stroke="#46525e" stroke-width="2.8" data-rough="0.4"/>
+  <line x1="-36.7" y1="0" x2="-33.7" y2="-74" stroke="#8e9caa" stroke-width="0.7" data-double="false" data-rough="0.3"/>
   <line x1="-10" y1="0" x2="-13" y2="-74" stroke="#46525e" stroke-width="2.8" data-rough="0.4"/>
+  <line x1="-10.7" y1="0" x2="-13.7" y2="-74" stroke="#8e9caa" stroke-width="0.7" data-double="false" data-rough="0.3"/>
   <polyline points="-36,0 -10.8,-18 -34.6,-37 -12.3,-56 -33,-74" stroke="#46525e" stroke-width="1.1" data-double="false" data-rough="0.4"/>
   <polyline points="-10,0 -35.2,-18 -11.5,-37 -33.7,-56 -13,-74" stroke="#46525e" stroke-width="1.1" data-double="false" data-rough="0.4"/>
   <line x1="-35.2" y1="-18" x2="-10.8" y2="-18" stroke="#46525e" stroke-width="1.4" data-double="false" data-rough="0.4"/>
+  <ellipse cx="-35.2" cy="-18" rx="1.5" ry="1.5" fill="#b8683c" stroke="none"/>
+  <ellipse cx="-10.8" cy="-18" rx="1.5" ry="1.5" fill="#b8683c" stroke="none"/>
   <line x1="-34.6" y1="-37" x2="-11.5" y2="-37" stroke="#46525e" stroke-width="1.4" data-double="false" data-rough="0.4"/>
+  <ellipse cx="-34.6" cy="-37" rx="1.5" ry="1.5" fill="#b8683c" stroke="none"/>
+  <ellipse cx="-11.5" cy="-37" rx="1.5" ry="1.5" fill="#b8683c" stroke="none"/>
   <line x1="-33.7" y1="-56" x2="-12.3" y2="-56" stroke="#46525e" stroke-width="1.4" data-double="false" data-rough="0.4"/>
+  <ellipse cx="-33.7" cy="-56" rx="1.5" ry="1.5" fill="#b8683c" stroke="none"/>
+  <ellipse cx="-12.3" cy="-56" rx="1.5" ry="1.5" fill="#b8683c" stroke="none"/>
+  <polygon points="-39,0 -39,-3 -33,-3 -33,0" fill="#bdb7a8" stroke-width="1" data-double="false"/>
+  <polygon points="-13,0 -13,-3 -7,-3 -7,0" fill="#bdb7a8" stroke-width="1" data-double="false"/>
+  <!-- The cage in the shaft, halfway up. -->
+  <polygon points="-28,-22 -28,-34 -18,-34 -18,-22" fill="#e0a53a" stroke-width="1.1" data-double="false"/>
+  <path d="M-22 -33.6 L-18.4 -33.6 L-18.4 -22.4 L-22 -22.4 Z" fill="#b9802a" stroke="none"/>
+  <line x1="-23" y1="-34" x2="-23" y2="-56" stroke-width="0.7" data-double="false"/>
+  <line x1="-28" y1="-28" x2="-18" y2="-28" stroke-width="0.7" data-double="false"/>
   <!-- The hoisting ropes, from the wheels down to the winding house. -->
   <line x1="-10" y1="-92" x2="44" y2="-25" stroke-width="0.8" data-double="false" data-rough="0.3"/>
   <line x1="-28" y1="-94" x2="40" y2="-25" stroke-width="0.8" data-double="false" data-rough="0.3"/>
   <!-- The wheel platform with its railing. -->
   <polygon points="-40,-74 -40,-77 -6,-77 -6,-74" fill="#5d6873" stroke-width="1.4"/>
-  <!-- The two sheave wheels, their spokes and hubs. -->
-  <ellipse cx="-32" cy="-86" rx="9" ry="9" stroke-width="2.2"/>
-  <polyline points="-41,-86 -23,-86 -32,-86 -32,-95 -32,-77" stroke-width="0.9" data-double="false" data-rough="0.3"/>
-  <polyline points="-38.4,-92.4 -25.6,-79.6 -32,-86 -25.6,-92.4 -38.4,-79.6" stroke-width="0.9" data-double="false" data-rough="0.3"/>
-  <ellipse cx="-32" cy="-86" rx="1.8" ry="1.8" fill="#2a2622" stroke="none"/>
-  <ellipse cx="-14" cy="-86" rx="9" ry="9" stroke-width="2.2"/>
-  <polyline points="-23,-86 -5,-86 -14,-86 -14,-95 -14,-77" stroke-width="0.9" data-double="false" data-rough="0.3"/>
-  <polyline points="-20.4,-92.4 -7.6,-79.6 -14,-86 -7.6,-92.4 -20.4,-79.6" stroke-width="0.9" data-double="false" data-rough="0.3"/>
-  <ellipse cx="-14" cy="-86" rx="1.8" ry="1.8" fill="#2a2622" stroke="none"/>
+  <path d="M-39.6 -76.6 L-6.4 -76.6 L-6.4 -75.8 L-39.6 -75.8 Z" fill="#8e9caa" stroke="none"/>
+  <!-- The two sheave wheels, their red rims, spokes and hubs. -->
+  <ellipse cx="-32" cy="-86" rx="9" ry="9" stroke="#a83a28" stroke-width="2.6"/>
+  <ellipse cx="-32" cy="-86" rx="9.6" ry="9.6" stroke-width="0.9" data-double="false"/>
+  <path d="M-40.9 -87.6 A9 9 0 0 1 -33.6 -94.9 A11.2 11.2 0 0 0 -40.9 -87.6 Z" fill="#e88a70" stroke="none"/>
+  <polyline points="-40,-86 -24,-86 -32,-86 -32,-94 -32,-78" stroke="#2a2622" stroke-width="0.9" data-double="false" data-rough="0.4"/>
+  <polyline points="-37.8,-91.8 -26.2,-80.2 -32,-86 -26.2,-91.8 -37.8,-80.2" stroke="#2a2622" stroke-width="0.9" data-double="false" data-rough="0.4"/>
+  <ellipse cx="-32" cy="-86" rx="2" ry="2" fill="#2a2622" stroke="none"/>
+  <ellipse cx="-32.5" cy="-86.5" rx="0.6" ry="0.6" fill="#8e9caa" stroke="none"/>
+  <ellipse cx="-14" cy="-86" rx="9" ry="9" stroke="#a83a28" stroke-width="2.6"/>
+  <ellipse cx="-14" cy="-86" rx="9.6" ry="9.6" stroke-width="0.9" data-double="false"/>
+  <path d="M-22.9 -87.6 A9 9 0 0 1 -15.6 -94.9 A11.2 11.2 0 0 0 -22.9 -87.6 Z" fill="#e88a70" stroke="none"/>
+  <polyline points="-22,-86 -6,-86 -14,-86 -14,-94 -14,-78" stroke="#2a2622" stroke-width="0.9" data-double="false" data-rough="0.4"/>
+  <polyline points="-19.8,-91.8 -8.2,-80.2 -14,-86 -8.2,-91.8 -19.8,-80.2" stroke="#2a2622" stroke-width="0.9" data-double="false" data-rough="0.4"/>
+  <ellipse cx="-14" cy="-86" rx="2" ry="2" fill="#2a2622" stroke="none"/>
+  <ellipse cx="-14.5" cy="-86.5" rx="0.6" ry="0.6" fill="#8e9caa" stroke="none"/>
   <!-- The little canopy over the wheels. -->
   <line x1="-42" y1="-77" x2="-42" y2="-98" stroke="#46525e" stroke-width="1.4" data-double="false" data-rough="0.4"/>
   <line x1="-4" y1="-77" x2="-4" y2="-98" stroke="#46525e" stroke-width="1.4" data-double="false" data-rough="0.4"/>
-  <polygon points="-46,-98 -23,-105 0,-98" fill="#5d6873" data-wash="true" stroke-width="1.6" data-hatch-gap="3" data-hatch-from="-23"/>
+  <polygon points="-46,-98 -23,-105 0,-98" fill="#66727e" stroke-width="1.6"/>
+  <path d="M-44 -98.4 L-23 -104.4 L-25 -98.4 Z" fill="#a3b0bc" stroke="none"/>
+  <path d="M-23 -104.4 L-2 -98.4 L-14 -98.4 Z" fill="#444e58" stroke="none"/>
+  <line x1="-23" y1="-105" x2="-23" y2="-109" stroke-width="0.9" data-double="false"/>
+  <polygon points="-23,-109 -17,-108 -23,-106.6" fill="#d8452f" stroke-width="0.8" data-double="false"/>
   <!-- The winding house: brick walls, arched windows, a pitched tile roof. -->
-  <polygon points="36,0 36,-18 70,-18 70,0" fill="#b8684c" data-wash="true" data-hatch-gap="3.5" data-hatch-from="56"/>
-  <polygon points="32,-18 40,-29 66,-29 74,-18" fill="#8a4f3e" data-wash="true" data-hatch-gap="4" data-hatch-angle="0" data-hatch-weight="0.45"/>
-  <polygon points="41,-5 41,-11 43.5,-14 46,-11 46,-5" fill="#9fc0d6" data-wash="true" stroke-width="1.1" data-double="false"/>
-  <polygon points="60,-5 60,-11 62.5,-14 65,-11 65,-5" fill="#9fc0d6" data-wash="true" stroke-width="1.1" data-double="false"/>
-  <polygon points="50,0 50,-10 53,-13 56,-10 56,0" fill="#3a3530" stroke-width="1.1" data-double="false"/>
-  <line x1="38" y1="-15" x2="46" y2="-15" stroke-width="0.8" data-double="false"/>
-  <line x1="58" y1="-2.5" x2="68" y2="-2.5" stroke-width="0.8" data-double="false"/>
+  <polygon points="36,0 36,-18 70,-18 70,0" fill="#bb6648" data-wash="true"/>
+  <path d="M57 -17.4 L69.4 -17.4 L69.4 -0.6 L57 -0.6 Z" fill="#8f4a36" stroke="none"/>
+  <line x1="65.4" y1="-12.6" x2="68.5" y2="-6.5" stroke="#6a3324" stroke-width="0.7" data-double="false"/>
+  <line x1="61.8" y1="-12.6" x2="66.9" y2="-2.5" stroke="#6a3324" stroke-width="0.7" data-double="false"/>
+  <line x1="58.2" y1="-12.6" x2="63.3" y2="-2.5" stroke="#6a3324" stroke-width="0.7" data-double="false"/>
+  <line x1="57.8" y1="-6.4" x2="60.1" y2="-1.8" stroke="#6a3324" stroke-width="0.7" data-double="false"/>
+  <path d="M36.6 -17.4 L69.4 -17.4 L69.4 -14 L36.6 -15.4 Z" fill="#6a3324" stroke="none"/>
+  <line x1="38" y1="-12" x2="47" y2="-12" stroke="#6a3324" stroke-width="0.7" data-double="false"/>
+  <line x1="44" y1="-8" x2="49" y2="-8" stroke="#6a3324" stroke-width="0.7" data-double="false"/>
+  <line x1="37" y1="-3" x2="44" y2="-3" stroke="#6a3324" stroke-width="0.7" data-double="false"/>
+  <polygon points="32,-18 40,-29 66,-29 74,-18" fill="#7f4a3c" data-wash="true" stroke-width="1.8"/>
+  <path d="M33.6 -18.6 L40.4 -28.2 L50 -28.2 L44 -18.6 Z" fill="#b07a66" stroke="none"/>
+  <path d="M60 -28.2 L65.6 -28.2 L72.4 -18.6 L62 -18.6 Z" fill="#5e3328" stroke="none"/>
+  <line x1="36.7" y1="-21.6" x2="69.3" y2="-21.6" stroke="#4f2a20" stroke-width="0.7" data-double="false"/>
+  <line x1="39.2" y1="-25" x2="66.8" y2="-25" stroke="#4f2a20" stroke-width="0.7" data-double="false"/>
+  <polygon points="41,-5 41,-11 43.5,-14 46,-11 46,-5" fill="#8fc0dc" stroke-width="1.1" data-double="false"/>
+  <path d="M41.5 -5.6 L41.5 -10.8 L43.3 -13 L43.3 -5.6 Z" fill="#dcecf4" stroke="none"/>
+  <path d="M40.4 -5 L46.6 -5 L46.6 -3.8 L40.4 -3.8 Z" fill="#e6d8c0" stroke="none"/>
+  <polygon points="60,-5 60,-11 62.5,-14 65,-11 65,-5" fill="#8fc0dc" stroke-width="1.1" data-double="false"/>
+  <path d="M60.5 -5.6 L60.5 -10.8 L62.3 -13 L62.3 -5.6 Z" fill="#dcecf4" stroke="none"/>
+  <path d="M59.4 -5 L65.6 -5 L65.6 -3.8 L59.4 -3.8 Z" fill="#e6d8c0" stroke="none"/>
+  <polygon points="50,0 50,-10 53,-13 56,-10 56,0" fill="#3f5f4a" stroke-width="1.1" data-double="false"/>
+  <path d="M53.2 -12 L55.6 -9.8 L55.6 -0.4 L53.2 -0.4 Z" fill="#2f4a39" stroke="none"/>
+  <ellipse cx="51.6" cy="-5" rx="0.6" ry="0.6" fill="#e8bc3f" stroke="none"/>
+  <!-- A coal tub on its rails and a heap of coal. -->
+  <line x1="-46" y1="0.4" x2="34" y2="0.4" stroke="#5d6873" stroke-width="0.8" data-double="false"/>
+  <polygon points="-4,-1.6 -5.4,-8 5.4,-8 4,-1.6" fill="#5d6873" stroke-width="1.1" data-double="false"/>
+  <path d="M1 -7.6 L5 -7.6 L3.8 -2 L1.4 -2 Z" fill="#444e58" stroke="none"/>
+  <path d="M-5 -8 C-3 -10.6 3 -10.6 5 -8 Z" fill="#2a2622" stroke="none"/>
+  <ellipse cx="-2.4" cy="-1" rx="1.2" ry="1.2" fill="#2a2622" stroke="none"/>
+  <ellipse cx="2.4" cy="-1" rx="1.2" ry="1.2" fill="#2a2622" stroke="none"/>
+  <path d="M72 0 L75 -5 L78 -3.6 L80 -6 L84 0 Z" fill="#2f2c2a" stroke="none"/>
+  <path d="M75 -4.4 L77.6 -3 L76 -1 Z M80 -5.2 L82 -2 L80.4 -1.4 Z" fill="#5d5a56" stroke="none"/>
 </svg>

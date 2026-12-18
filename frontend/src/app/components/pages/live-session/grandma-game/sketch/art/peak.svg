@@ -1,26 +1,62 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-92 -106 184 110" data-height-m="260" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <!-- A far summit: a horn with its glacier, a shoulder to the left, the east faces in blue shade. -->
-  <polygon points="-88,0 -70,-22 -58,-30 -48,-44 -38,-50 -30,-46 -22,-62 -12,-84 -4,-99 2,-101 8,-92 16,-78 24,-70 30,-74 38,-62 50,-52 58,-42 70,-30 80,-14 88,0" fill="#aab7c6" data-wash="true"/>
-  <!-- Faces turned away from the sun. -->
-  <polygon points="2,-101 8,-92 16,-78 24,-70 30,-74 38,-62 50,-52 58,-42 70,-30 80,-14 88,0 12,0 6,-20 10,-40 2,-60 6,-80" fill="#8797af" stroke="none" data-wash="true" data-hatch-gap="4" data-hatch-from="12" data-hatch-weight="0.35"/>
-  <path d="M-38 -50 L-30 -46 L-24 -56 L-20 -36 L-26 -18 L-20 0 L-34 0 L-40 -20 L-34 -36 Z" fill="#96a5b9" stroke="none"/>
-  <path d="M30 -74 L38 -62 L50 -52 L46 -30 L52 0 L34 0 L36 -30 L30 -52 Z" fill="#7889a3" stroke="none"/>
-  <!-- Warm light on the west slopes. -->
-  <path d="M-70 -22 L-58 -30 L-48 -44 L-44 -30 L-52 -14 L-64 -8 Z" fill="#c3ccd6" stroke="none"/>
-  <path d="M-22 -58 L-12 -50 L-8 -30 L-16 -12 L-22 -30 L-18 -44 Z" fill="#bcc6d2" stroke="none"/>
-  <!-- Forest at its foot. -->
-  <path d="M-88 0 L-76 -12 Q-68 -6 -60 -11 Q-52 -5 -44 -10 Q-36 -4 -26 -9 Q-16 -4 -6 -8 Q4 -3 14 -7 Q26 -3 38 -8 Q50 -4 62 -9 Q72 -5 80 -11 L88 0 Z" fill="#7f9a86" stroke="none"/>
-  <path d="M12 0 L14 -7 Q26 -3 38 -8 Q50 -4 62 -9 Q72 -5 80 -11 L88 0 Z" fill="#647f74" stroke="none"/>
-  <!-- Snow: the cap, the shoulder, a couloir. -->
-  <polygon points="-22,-62 -12,-84 -4,-99 2,-101 8,-92 16,-78 12,-73 8,-63 3,-72 -1,-57 -7,-68 -12,-53 -17,-62" fill="#f8f9fb" stroke-width="1.2" data-double="false"/>
-  <path d="M2 -101 L8 -92 L16 -78 L12 -73 L8 -63 L5 -80 Z" fill="#cdd8e8" stroke="none"/>
-  <polygon points="-48,-44 -38,-50 -30,-46 -33,-40 -38,-43 -42,-36" fill="#f8f9fb" stroke-width="1" data-double="false"/>
-  <path d="M-3 -52 Q-6 -40 -12 -30 Q-10 -24 -6 -30 Q-1 -40 0 -50 Z" fill="#f1f4f8" stroke="none"/>
-  <path d="M22 -66 L28 -70 L33 -58 L30 -50 L26 -58 Z" fill="#cdd8e8" stroke="none"/>
-  <!-- Ridges. -->
-  <polyline points="2,-101 6,-80 2,-60 10,-40 6,-20 12,0" stroke-width="1" data-double="false"/>
-  <polyline points="-38,-50 -34,-36 -40,-20 -34,0" stroke-width="0.9" data-double="false"/>
-  <polyline points="30,-74 30,-52 36,-30 34,-12" stroke-width="0.8" data-double="false"/>
-  <polyline points="-16,-40 -20,-26" stroke-width="0.8" data-double="false"/>
-  <polyline points="56,-36 60,-20" stroke-width="0.8" data-double="false"/>
+  <!-- A far summit: a horn with its snow cap and a banner cloud, a shoulder to the left, the east faces in blue shade, forest at its foot. -->
+  <!-- A banner cloud streaming off the summit. -->
+  <path d="M2 -100 C10 -104.6 24 -105 36 -102 C42 -100.6 46 -100 52 -100.4 C44 -98 38 -97.6 31 -96.4 C22 -95 10 -95 2 -100 Z" fill="#f3f5f8" stroke="none"/>
+  <polyline points="10,-96.4 20,-95 31,-96 42,-98.4" stroke="#b9c4d6" stroke-width="0.9" data-smooth="true" data-double="false"/>
+  <polygon points="-88,0 -76,-14 -66,-22 -58,-34 -50,-46 -44,-53 -38,-49 -31,-55 -25,-68 -19,-80 -13,-91 -7,-100 -1,-103 3,-98 8,-88 12,-82 17,-76 22,-73 27,-79 31,-74 37,-62 45,-55 52,-47 60,-38 69,-27 79,-13 88,0" fill="#a4a9b8" data-wash="true"/>
+  <!-- The east faces, turned away from the sun: blue, deeper in the gullies. -->
+  <polygon points="-1,-103 3,-98 8,-88 12,-82 17,-76 22,-73 27,-79 31,-74 37,-62 45,-55 52,-47 60,-38 69,-27 79,-13 88,0 9,0 10,-12 3,-30 7,-50 0,-68 3,-86" fill="#5c6c9c" data-wash="true" stroke="none"/>
+  <path d="M27 -79 L31 -74 L37 -62 L45 -55 L48 -34 L52 0 L36 0 L33 -16 L35 -38 L29 -58 Z" fill="#7684ab" stroke="none"/>
+  <path d="M12 -82 L17 -76 L22 -73 L21 -58 L14 -62 L9 -74 Z" fill="#7684ab" stroke="none"/>
+  <path d="M60 -38 L69 -27 L79 -13 L88 0 L64 0 L58 -20 Z" fill="#9ca8c3" stroke="none"/>
+  <path d="M-44 -53 L-38 -49 L-31 -55 L-26 -40 L-32 -22 L-27 -8 L-40 -8 L-46 -24 L-41 -38 Z" fill="#a9b1c4" stroke="none"/>
+  <!-- The west faces in warm light. -->
+  <path d="M-25 -68 L-13 -91 L-1 -103 L3 -86 L0 -68 L-6 -54 L-14 -60 L-20 -50 Z" fill="#ece4d6" stroke="none"/>
+  <path d="M-66 -22 L-58 -34 L-50 -46 L-44 -53 L-41 -38 L-50 -22 L-60 -12 Z" fill="#ece4d6" stroke="none"/>
+  <path d="M-20 -50 L-14 -60 L-6 -54 L-9 -36 L-17 -20 L-24 -34 Z" fill="#ddd6cb" stroke="none"/>
+  <path d="M0 -68 L7 -50 L3 -30 L-3 -40 L-6 -54 Z" fill="#ddd6cb" stroke="none"/>
+  <!-- Alpine meadows above the forest, then the forest itself, darker in the shade. -->
+  <path d="M-80 -9 L-72 -15 C-64 -21 -56 -22 -48 -18 C-40 -15 -32 -19 -24 -17 C-16 -15 -8 -17 0 -14 L6 -11 L6 -6 L-80 -6 Z" fill="#b9c79a" stroke="none"/>
+  <path d="M-58 -20.6 C-52 -24 -46 -22 -42 -19 C-47 -19.6 -52 -19 -58 -20.6 Z M-26 -17.6 C-21 -20.4 -15 -19.6 -11 -17 C-16 -17 -21 -16.6 -26 -17.6 Z" fill="#cdd8ae" stroke="none"/>
+  <path d="M-88 0 L-88 0 L-85.5 -3.6 L-83 -5.6 L-80.5 -10.9 L-78 -9.7 L-75.5 -13.1 L-73 -11.3 L-70.5 -14.8 L-68 -13 L-65.5 -15 L-63 -11.8 L-60.5 -13.7 L-58 -10.5 L-55.5 -12.8 L-53 -11 L-50.5 -14.4 L-48 -12.7 L-45.5 -16.1 L-43 -13.8 L-40.5 -15.8 L-38 -12.7 L-35.5 -14.8 L-33 -11.6 L-30.5 -13.7 L-28 -11.6 L-25.5 -14.9 L-23 -13 L-20.5 -16.3 L-18 -14.4 L-15.5 -17.4 L-13 -14 L-10.5 -15.8 L-8 -12.3 L-5.5 -14.1 L-3 -11.2 L-0.5 -14.3 L2 -12.3 L4.5 -15.4 L7 -13.4 L9.5 -16.5 L12 -13.4 L14.5 -15.3 L17 -12 L19.5 -13.9 L22 -10.6 L24.5 -12.7 L27 -10.6 L29.5 -13.8 L32 -11.7 L34.5 -14.8 L37 -12.8 L39.5 -15.2 L42 -11.9 L44.5 -13.7 L47 -10.4 L49.5 -12.3 L52 -9 L54.5 -12 L57 -9.7 L59.5 -12.7 L62 -10.4 L64.5 -13.4 L67 -10.8 L69.5 -13 L72 -10 L74.5 -12.2 L77 -9.2 L79.5 -10.6 L82 -6.3 L84.5 -5.5 L87 -1.2 L88 0 Z" fill="#7a987e" stroke="none"/>
+  <path d="M5 0 L8 -6 L11 -13.7 L13.5 -15.6 L16 -12.3 L18.5 -14.2 L21 -10.9 L23.5 -12.7 L26 -10.4 L28.5 -13.6 L31 -11.5 L33.5 -14.6 L36 -12.6 L38.5 -15.5 L41 -12.1 L43.5 -14 L46 -10.7 L48.5 -12.6 L51 -9.3 L53.5 -11.8 L56 -9.6 L58.5 -12.5 L61 -10.3 L63.5 -13.2 L66 -11 L68.5 -13.2 L71 -10.2 L73.5 -12.3 L76 -9.3 L78.5 -11.3 L81 -7 L83.5 -6.8 L86 -2.5 L88 0 Z" fill="#5c7a74" stroke="none"/>
+  <path d="M-88 0 L-84 -3 C-60 -5 -30 -4 9 -5 L9 0 Z" fill="#6b8a74" stroke="none"/>
+  <!-- Snow: the cap, the shoulder, the far summit, a couloir, a small glacier in the shade. -->
+  <polygon points="-25,-68 -19,-80 -13,-91 -7,-100 -1,-103 3,-98 8,-88 12,-82 9,-76 5,-66 2,-77 -2,-62 -7,-72 -12,-57 -17,-68 -21,-60" fill="#fcfdfe" stroke-width="1.1" data-double="false"/>
+  <path d="M-1 -103 L3 -98 L8 -88 L12 -82 L9 -76 L5 -66 L2 -77 L3 -86 Z" fill="#cbd7ec" stroke="none"/>
+  <path d="M-12 -86 C-9 -92 -5 -98 -2 -100 C-4 -94 -6 -88 -7 -80 C-9 -82 -11 -84 -12 -86 Z" fill="#fff6e8" stroke="none"/>
+  <polygon points="-50,-46 -44,-53 -38,-49 -31,-55 -33,-47 -38,-43 -42,-46 -46,-39" fill="#fcfdfe" stroke-width="1" data-double="false"/>
+  <path d="M-38 -49 L-31 -55 L-33 -47 L-38 -43 Z" fill="#cbd7ec" stroke="none"/>
+  <polygon points="22,-73 27,-79 31,-74 34,-66 30,-69 27,-62 24,-68" fill="#cbd7ec" stroke-width="1" data-double="false"/>
+  <path d="M-3 -56 C-5 -46 -9 -38 -14 -28 C-12 -24 -9 -27 -7 -32 C-3 -40 -1 -48 0 -55 Z" fill="#f6f8fb" stroke="none"/>
+  <path d="M8 -48 C13 -52 20 -52 26 -44 C28 -38 26 -30 20 -26 C16 -30 12 -30 9 -34 C10 -39 9 -44 8 -48 Z" fill="#b4c3e0" stroke="none"/>
+  <path d="M9 -47 C13 -50 18 -50 23 -45 C18 -46 13 -45 10 -42 Z" fill="#dbe4f3" stroke="none"/>
+  <polyline points="12,-41 17,-40 22,-42" stroke="#6f7ca4" stroke-width="0.8" data-double="false"/>
+  <polyline points="13,-35 18,-33.6 23,-35" stroke="#6f7ca4" stroke-width="0.8" data-double="false"/>
+  <path d="M-61 -25 C-58 -30 -55 -33 -52 -34 C-52 -30 -55 -27 -57 -23 Z M-30 -33 C-29 -38 -27 -41 -24 -42 C-23 -38 -25 -34 -28 -30 Z" fill="#f2f4f8" stroke="none"/>
+  <path d="M40 -49 C43 -52 47 -51 49 -46 C46 -46 43 -45 41 -43 Z" fill="#b4c3e0" stroke="none"/>
+  <!-- Ridges and spurs, a few strokes of shade. -->
+  <polyline points="-1,-103 3,-86 0,-68 7,-50 3,-30 10,-12" stroke-width="1.1" data-double="false"/>
+  <polyline points="-44,-53 -41,-38 -46,-24 -42,-12" stroke="#54566a" stroke-width="0.9" data-double="false"/>
+  <polyline points="27,-79 29,-58 35,-38 33,-16" stroke="#3f4a70" stroke-width="0.9" data-double="false"/>
+  <polyline points="-14,-60 -20,-50 -24,-34 -18,-20" stroke="#6a6470" stroke-width="0.8" data-double="false"/>
+  <polyline points="-6,-54 -9,-36 -4,-24" stroke="#6a6470" stroke-width="0.8" data-double="false"/>
+  <polyline points="60,-38 58,-20 62,-10" stroke="#3f4a70" stroke-width="0.8" data-double="false"/>
+  <polyline points="-58,-34 -52,-24 -56,-14" stroke="#6a6470" stroke-width="0.8" data-double="false"/>
+  <line x1="37.5" y1="-61.2" x2="45.6" y2="-45.2" stroke="#46527e" stroke-width="0.8" data-double="false"/>
+  <line x1="34.2" y1="-59.7" x2="47.2" y2="-34.3" stroke="#46527e" stroke-width="0.8" data-double="false"/>
+  <line x1="31" y1="-58.1" x2="48.7" y2="-23.4" stroke="#46527e" stroke-width="0.8" data-double="false"/>
+  <line x1="32.8" y1="-46.6" x2="49.1" y2="-14.7" stroke="#46527e" stroke-width="0.8" data-double="false"/>
+  <line x1="36" y1="-32.3" x2="45" y2="-14.7" stroke="#46527e" stroke-width="0.8" data-double="false"/>
+  <line x1="35.9" y1="-24.7" x2="41" y2="-14.7" stroke="#46527e" stroke-width="0.8" data-double="false"/>
+  <line x1="35.5" y1="-17.5" x2="36.9" y2="-14.7" stroke="#46527e" stroke-width="0.8" data-double="false"/>
+  <line x1="26.6" y1="-19.2" x2="29.9" y2="-12.7" stroke="#46527e" stroke-width="0.8" data-double="false"/>
+  <line x1="20.5" y1="-23.2" x2="25.3" y2="-13.7" stroke="#46527e" stroke-width="0.8" data-double="false"/>
+  <line x1="16" y1="-24" x2="21.3" y2="-13.6" stroke="#46527e" stroke-width="0.8" data-double="false"/>
+  <line x1="5" y1="-37.7" x2="7.2" y2="-33.3" stroke="#46527e" stroke-width="0.8" data-double="false"/>
+  <line x1="11.6" y1="-24.7" x2="17.4" y2="-13.3" stroke="#46527e" stroke-width="0.8" data-double="false"/>
+  <line x1="3.9" y1="-32" x2="12.9" y2="-14.4" stroke="#46527e" stroke-width="0.8" data-double="false"/>
+  <line x1="4.9" y1="-77.6" x2="15.6" y2="-56.6" stroke="#46527e" stroke-width="0.8" data-double="false"/>
+  <line x1="3.5" y1="-72.4" x2="12.3" y2="-55.1" stroke="#46527e" stroke-width="0.8" data-double="false"/>
+  <line x1="2" y1="-67.4" x2="9" y2="-53.7" stroke="#46527e" stroke-width="0.8" data-double="false"/>
 </svg>

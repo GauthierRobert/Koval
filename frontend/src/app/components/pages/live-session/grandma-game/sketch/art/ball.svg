@@ -1,38 +1,64 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-74 -104 160 118" data-height-m="0.24" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <!-- A worn volleyball half sunk in the sand, a red handprint smeared on it like a face. A shell, footprints. A loyal friend. -->
+  <!-- A worn volleyball half sunk in the sand, a red handprint smeared on it. A shell, a crab, footprints. -->
   <!-- Sand heaped round its foot. -->
-  <path d="M-66 2 C -50 -10 -30 -8 0 -6 C 30 -8 52 -12 70 2 Z" fill="#ecd9a8" stroke="none"/>
-  <ellipse data-role="shadow" cx="18" cy="1" rx="54" ry="8" fill="#77716a" fill-opacity="0.25" stroke="none"/>
-  <!-- The ball, shaded on its lower right. -->
-  <ellipse cx="0" cy="-50" rx="48" ry="48" fill="#f4ecd8"/>
-  <path d="M30 -87.4 A 48 48 0 0 1 -30 -12.6 A 52 52 0 0 0 30 -87.4 Z" fill="rgba(120,100,70,0.24)" stroke="none"/>
+  <path d="M-70 3 C-52 -9 -30 -8 0 -6 C30 -8 54 -11 76 3 Z" fill="#eedcae" stroke="none"/>
+  <path d="M10 -6 C34 -8 56 -9 76 3 L20 3 C22 0 18 -3 10 -6 Z" fill="#dcc792" stroke="none"/>
+  <ellipse data-role="shadow" cx="18" cy="1" rx="54" ry="8.6" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <!-- The ball: worn leather, round in the light. -->
+  <ellipse cx="0" cy="-50" rx="48" ry="48" fill="#ece1c6" stroke-width="2.2"/>
+  <path d="M37.2 -78 A46.6 46.6 0 0 1 -31.8 -15.9 A66.2 66.2 0 0 0 37.2 -78 Z" fill="#d2c39e" stroke="none"/>
+  <path d="M46.1 -58.1 A46.8 46.8 0 0 1 -16 -6 A54.3 54.3 0 0 0 46.1 -58.1 Z" fill="#b9a882" stroke="none"/>
+  <path d="M-42 -32.2 A45.6 45.6 0 0 1 13.3 -93.6 A55.6 55.6 0 0 0 -42 -32.2 Z" fill="#f8f1dc" stroke="none"/>
+  <ellipse cx="-24" cy="-78" rx="11" ry="5.6" fill="#fffcf2" stroke="none" transform="rotate(-32 -24 -78)"/>
   <!-- Panels: three bands of curved seams. -->
-  <polyline points="-44,-70 -20,-64 4,-70 26,-86" stroke-width="1.3" data-smooth="true" data-double="false"/>
-  <polyline points="-47,-58 -20,-52 8,-58 34,-78" stroke-width="1.3" data-smooth="true" data-double="false"/>
-  <polyline points="8,-58 14,-36 28,-22 36,-20" stroke-width="1.3" data-smooth="true" data-double="false"/>
-  <polyline points="-4,-54 2,-30 14,-12 18,-6" stroke-width="1.3" data-smooth="true" data-double="false"/>
-  <polyline points="-20,-52 -26,-30 -36,-22" stroke-width="1.3" data-smooth="true" data-double="false"/>
-  <polyline points="-20,-64 -24,-84 -14,-94" stroke-width="1.3" data-smooth="true" data-double="false"/>
-  <polyline points="4,-70 -1,-90 5,-96" stroke-width="1.3" data-smooth="true" data-double="false"/>
-  <!-- Scuffs. -->
-  <line x1="24" y1="-60" x2="30" y2="-58" stroke="#a89a80" stroke-width="0.8" data-double="false"/>
-  <line x1="-30" y1="-14" x2="-24" y2="-12" stroke="#a89a80" stroke-width="0.8" data-double="false"/>
-  <!-- The handprint: palm, four fingers and a thumb, the paint thinner at its edges. -->
-  <ellipse cx="-2" cy="-40" rx="15" ry="13" fill="rgba(201,50,42,0.45)" stroke="none"/>
-  <ellipse cx="-2" cy="-40" rx="12.5" ry="11" fill="#c9322a" stroke="none"/>
+  <polyline points="-44,-70 -20,-64 4,-70 26,-86" stroke="#4a4038" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <polyline points="-47,-58 -20,-52 8,-58 34,-78" stroke="#4a4038" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <polyline points="8,-58 14,-36 28,-22 36,-20" stroke="#4a4038" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <polyline points="-4,-54 2,-30 14,-12 18,-6" stroke="#4a4038" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <polyline points="-20,-52 -26,-30 -36,-22" stroke="#4a4038" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <polyline points="-20,-64 -24,-84 -14,-94" stroke="#4a4038" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <polyline points="4,-70 -1,-90 5,-96" stroke="#4a4038" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <polyline points="20,-54 36,-46 46,-44" stroke="#4a4038" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <line x1="24" y1="-62" x2="30" y2="-60" stroke="#9a8a6c" stroke-width="0.8" data-double="false"/>
+  <line x1="-32" y1="-18" x2="-25" y2="-15" stroke="#9a8a6c" stroke-width="0.8" data-double="false"/>
+  <line x1="30" y1="-34" x2="35" y2="-30" stroke="#9a8a6c" stroke-width="0.8" data-double="false"/>
+  <line x1="30.8" y1="-30" x2="37.5" y2="-20.6" stroke="#8a7a5c" stroke-width="0.8" data-double="false"/>
+  <line x1="26.1" y1="-30.9" x2="35.2" y2="-17.9" stroke="#8a7a5c" stroke-width="0.8" data-double="false"/>
+  <line x1="21.9" y1="-30.9" x2="32.6" y2="-15.7" stroke="#8a7a5c" stroke-width="0.8" data-double="false"/>
+  <line x1="18.2" y1="-30.3" x2="29.8" y2="-13.7" stroke="#8a7a5c" stroke-width="0.8" data-double="false"/>
+  <line x1="15.4" y1="-28.3" x2="26.1" y2="-13.1" stroke="#8a7a5c" stroke-width="0.8" data-double="false"/>
+  <line x1="12.8" y1="-26.1" x2="21.9" y2="-13.1" stroke="#8a7a5c" stroke-width="0.8" data-double="false"/>
+  <line x1="10.5" y1="-23.4" x2="17.2" y2="-14" stroke="#8a7a5c" stroke-width="0.8" data-double="false"/>
+  <!-- The handprint: paint thick in the middle, thin and dry at the edges. -->
+  <ellipse cx="-2" cy="-40" rx="15" ry="13" fill="#e0685c" stroke="none"/>
+  <ellipse cx="-2" cy="-40" rx="12.8" ry="11.2" fill="#c9322a" stroke="none"/>
   <ellipse cx="-14" cy="-62" rx="3.6" ry="10" fill="#c9322a" stroke="none" transform="rotate(-16 -14 -62)"/>
   <ellipse cx="-4" cy="-66" rx="3.7" ry="11" fill="#c9322a" stroke="none" transform="rotate(-4 -4 -66)"/>
   <ellipse cx="7" cy="-65" rx="3.6" ry="10.5" fill="#c9322a" stroke="none" transform="rotate(8 7 -65)"/>
   <ellipse cx="16" cy="-58" rx="3.2" ry="8.5" fill="#c9322a" stroke="none" transform="rotate(22 16 -58)"/>
   <ellipse cx="-20" cy="-40" rx="3.4" ry="9" fill="#c9322a" stroke="none" transform="rotate(-62 -20 -40)"/>
-  <ellipse cx="6" cy="-28" rx="4" ry="2" fill="rgba(201,50,42,0.5)" stroke="none"/>
-  <ellipse cx="-8" cy="-26" rx="3" ry="1.6" fill="rgba(201,50,42,0.5)" stroke="none"/>
-  <!-- Light on the upper left. -->
-  <ellipse cx="-24" cy="-78" rx="12" ry="7" fill="rgba(255,255,255,0.6)" stroke="none" transform="rotate(-30 -24 -78)"/>
-  <!-- A shell and footprints in the sand. -->
-  <polygon points="52,0 56,-8 62,-8 66,0" fill="#f2c4b0" stroke-width="1" data-smooth="true" data-double="false"/>
-  <line x1="59" y1="-7" x2="59" y2="0" stroke-width="0.6" data-double="false"/>
-  <ellipse cx="-60" cy="8" rx="4" ry="1.6" fill="#d9c28c" stroke="none"/>
-  <ellipse cx="-48" cy="11" rx="4" ry="1.6" fill="#d9c28c" stroke="none"/>
-  <ellipse cx="74" cy="9" rx="4" ry="1.6" fill="#d9c28c" stroke="none"/>
+  <path d="M9.5 -43.5 A12 12 0 0 1 -6.7 -29 A13.4 13.4 0 0 0 9.5 -43.5 Z" fill="#a3231d" stroke="none"/>
+  <path d="M-17 -68 C-16 -72 -13 -71 -13 -67 Z M-6 -73 C-5 -76.6 -2 -76 -2.6 -72 Z M6 -72 C7.6 -75.4 10.4 -74.4 9.4 -70.6 Z" fill="#e0685c" stroke="none"/>
+  <path d="M5 -29 C6.4 -26 6 -22 5 -19 C4 -22 3.8 -26 5 -29 Z M-9 -27.6 C-8 -25 -8.4 -22 -9.2 -20 C-10 -22 -10 -25 -9 -27.6 Z" fill="#c9322a" stroke="none"/>
+  <!-- Sand drifted against it. -->
+  <path d="M-44 3 C-36 -7 -22 -3 -8 -6 C6 -3 22 -8 40 -4 C46 -2 50 0 52 3 Z" fill="#eedcae" stroke="none"/>
+  <polyline points="-44,2 -34,-5 -22,-3.4 -8,-6 6,-3.6 22,-7.4 40,-4 52,2" stroke="#b89f68" stroke-width="0.9" data-smooth="true" data-double="false"/>
+  <!-- A shell, a small crab, footprints. -->
+  <polygon points="52,0 55,-8 60,-10 65,-8 68,0" fill="#f6c9b4" stroke-width="1.1" data-smooth="true" data-double="false"/>
+  <path d="M60 -9 L65 -7.6 L67.4 -0.6 L61 -0.6 Z" fill="#e3a48c" stroke="none"/>
+  <line x1="60" y1="-1" x2="56" y2="-8" stroke="#b9785f" stroke-width="0.6" data-double="false"/>
+  <line x1="60" y1="-1" x2="60" y2="-8" stroke="#b9785f" stroke-width="0.6" data-double="false"/>
+  <line x1="60" y1="-1" x2="64" y2="-8" stroke="#b9785f" stroke-width="0.6" data-double="false"/>
+  <ellipse cx="-56" cy="-3" rx="4.6" ry="3" fill="#e8743e" stroke-width="1" data-double="false"/>
+  <path d="M-59.6 -3.6 A3.8 2.4 0 0 1 -54 -5.6 L-56 -3 Z" fill="#f6a070" stroke="none"/>
+  <polyline points="-60,-4 -64,-7 -62,-10" stroke="#b9512a" stroke-width="1.2" data-double="false"/>
+  <polyline points="-52,-4 -48,-7 -50,-10" stroke="#b9512a" stroke-width="1.2" data-double="false"/>
+  <line x1="-58" y1="-5.6" x2="-58.6" y2="-8" stroke-width="0.7" data-double="false"/>
+  <line x1="-54.6" y1="-5.6" x2="-54" y2="-8" stroke-width="0.7" data-double="false"/>
+  <line x1="-59" y1="-1" x2="-62" y2="1" stroke="#b9512a" stroke-width="0.8" data-double="false"/>
+  <line x1="-53" y1="-1" x2="-50" y2="1" stroke="#b9512a" stroke-width="0.8" data-double="false"/>
+  <ellipse cx="-62" cy="8" rx="4" ry="1.6" fill="#d6bf88" stroke="none"/>
+  <ellipse cx="-48" cy="11" rx="4" ry="1.6" fill="#d6bf88" stroke="none"/>
+  <ellipse cx="74" cy="9" rx="4" ry="1.6" fill="#d6bf88" stroke="none"/>
+  <ellipse cx="62" cy="11" rx="4" ry="1.6" fill="#d6bf88" stroke="none"/>
 </svg>

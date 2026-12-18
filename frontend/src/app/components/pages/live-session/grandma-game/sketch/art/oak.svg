@@ -1,42 +1,97 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-70 -114 164 124" data-height-m="10" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <!-- An old oak: a thick gnarled trunk with a hollow, wide boughs, a broad crown of clumps. -->
+  <!-- An old oak: a short gnarled trunk with a hollow (and its owl), heavy boughs, a broad lobed crown lit from the upper left, a swing. -->
   <ellipse data-role="shadow" cx="26" cy="1" rx="54" ry="8.6" fill="#77716a" fill-opacity="0.25" stroke="none"/>
-  <polyline points="-5,-42 -18,-52 -32,-54" stroke-width="2.2" data-smooth="true"/>
-  <polyline points="4,-42 18,-54 34,-56" stroke-width="2.2" data-smooth="true"/>
-  <polygon points="-12,0 -8,-10 -7,-22 -9,-38 -5,-48 6,-48 9,-38 7,-22 9,-10 13,0" fill="#8f6e4f" data-wash="true" data-hatch-gap="3" data-hatch-from="2"/>
-  <path d="M-10 -2 L-6.5 -11 L-5.5 -22 L-7.5 -38 L-5 -38 L-3 -22 L-4 -11 L-7 -2 Z" fill="#b08a66" stroke="none"/>
-  <polyline points="-12,0 -18,3" stroke-width="1.6" data-double="false"/>
-  <polyline points="13,0 20,3" stroke-width="1.6" data-double="false"/>
-  <polyline points="-1,-6 0,-18 -2,-34" stroke="#6f5038" stroke-width="0.9" data-smooth="true" data-double="false"/>
-  <ellipse cx="3" cy="-26" rx="2" ry="3" fill="#4f3a2a" stroke-width="0.9" data-double="false"/>
-  <g data-role="blob" data-hatch-from="30" fill="#5f9152" data-wash="true">
-    <circle cx="-40" cy="-58" r="18"/>
-    <circle cx="-14" cy="-56" r="18"/>
-    <circle cx="14" cy="-56" r="19"/>
-    <circle cx="42" cy="-62" r="17"/>
-    <circle cx="-28" cy="-80" r="20"/>
-    <circle cx="2" cy="-88" r="22"/>
+  <!-- A swing hanging from the right bough. -->
+  <line x1="31" y1="-50" x2="30" y2="-17" stroke="#8a6a4c" stroke-width="0.9" data-double="false"/>
+  <line x1="41" y1="-50" x2="40" y2="-17" stroke="#8a6a4c" stroke-width="0.9" data-double="false"/>
+  <polygon points="27.6,-17 42.4,-17 42,-14.6 28,-14.6" fill="#c79a62" stroke-width="1.1" data-double="false"/>
+  <!-- Heavy boughs going into the crown. -->
+  <polyline points="-20,-47 -34,-55 -48,-56" stroke-width="2.6" data-smooth="true"/>
+  <polyline points="22,-49 36,-57 52,-58" stroke-width="2.6" data-smooth="true"/>
+  <!-- Trunk: short, thick, gnarled, with a hollow. -->
+  <polygon points="-16,0 -10,-8 -8,-22 -11,-34 -24,-45 -19,-51 -6,-42 -2,-52 5,-52 7,-42 20,-52 25,-47 11,-34 9,-22 11,-8 17,0" fill="#80603f" data-wash="true" stroke-width="2.2"/>
+  <path d="M-14 -1 L-8.6 -8 L-6.8 -22 L-9.6 -34 L-21.6 -45 L-19.6 -47.6 L-5.6 -38 L-3.6 -22 L-5 -8 L-9 -1 Z" fill="#c4a07a" stroke="none"/>
+  <path d="M4.6 -51 L6.4 -42 L19.6 -50.6 L23.4 -47 L10 -34 L8 -22 L10 -8 L15 -1 L5 -1 L3.6 -10 L4.6 -24 L2.6 -38 Z" fill="#674c41" stroke="none"/>
+  <path d="M-23 -45 L-19 -50 L-6 -42 L-2 -51 L5 -51 L7 -42 L20 -51 L23.6 -47 L19 -43 C12 -46 6 -43 2 -38 C-4 -43 -12 -45 -20 -42 Z" fill="#54403a" stroke="none"/>
+  <polyline points="-1,-5 0.4,-17 -1.6,-31" stroke="#4a3628" stroke-width="0.9" data-smooth="true" data-double="false"/>
+  <polyline points="-5.6,-4 -4.6,-13" stroke="#4a3628" stroke-width="0.8" data-double="false"/>
+  <polyline points="6.4,-6 5.6,-16 7,-26" stroke="#3b2b24" stroke-width="0.8" data-smooth="true" data-double="false"/>
+  <polyline points="-16,0 -23,2.6" stroke-width="1.6" data-double="false"/>
+  <polyline points="17,0 24,2.8" stroke-width="1.6" data-double="false"/>
+  <polyline points="-4,0 -6,3" stroke-width="1.2" data-double="false"/>
+  <ellipse cx="2" cy="-25" rx="2.6" ry="3.8" fill="#2f231d" stroke-width="1" data-double="false"/>
+  <path d="M0.8 -26 a0.7 0.7 0 1 0 1.4 0 a0.7 0.7 0 1 0 -1.4 0 M2.6 -26 a0.7 0.7 0 1 0 1.4 0 a0.7 0.7 0 1 0 -1.4 0" fill="#f2c230" stroke="none"/>
+  <!-- Crown: broad and lobed, wider than it is tall. -->
+  <g data-role="blob" fill="#4f8a45" data-wash="true">
+    <circle cx="-42" cy="-60" r="17"/>
+    <circle cx="-16" cy="-58" r="16"/>
+    <circle cx="12" cy="-58" r="17"/>
+    <circle cx="40" cy="-62" r="17"/>
+    <circle cx="-30" cy="-80" r="19"/>
+    <circle cx="0" cy="-88" r="21"/>
     <circle cx="30" cy="-82" r="18"/>
-    <circle cx="-52" cy="-70" r="11"/>
-    <circle cx="56" cy="-74" r="10"/>
-    <circle cx="-12" cy="-102" r="9"/>
-    <circle cx="18" cy="-100" r="10"/>
+    <circle cx="-55" cy="-72" r="11"/>
+    <circle cx="58" cy="-72" r="10"/>
+    <circle cx="-13" cy="-101" r="9"/>
+    <circle cx="16" cy="-100" r="10"/>
+    <circle cx="-47" cy="-88" r="8"/>
+    <circle cx="48" cy="-90" r="8"/>
+    <circle cx="-60" cy="-57" r="7"/>
+    <circle cx="60" cy="-58" r="7"/>
   </g>
-  <!-- Deep shade under the boughs and down the right of the crown. -->
-  <ellipse cx="-14" cy="-46" rx="16" ry="5" fill="rgba(70,115,63,0.5)" stroke="none"/>
-  <ellipse cx="24" cy="-48" rx="16" ry="5" fill="rgba(70,115,63,0.5)" stroke="none"/>
-  <path d="M46 -78 Q56 -80 62 -72 Q60 -64 52 -58 Q56 -68 46 -78 Z" fill="#7a9e72" stroke="none"/>
-  <!-- Sunlit clumps. -->
-  <ellipse cx="-42" cy="-64" rx="8" ry="5" fill="rgba(156,199,122,0.6)" stroke="none"/>
-  <ellipse cx="-30" cy="-88" rx="9" ry="5" fill="rgba(156,199,122,0.6)" stroke="none"/>
-  <ellipse cx="-4" cy="-98" rx="10" ry="5" fill="rgba(156,199,122,0.6)" stroke="none"/>
-  <path d="M-56 -74 Q-52 -79 -47 -76 Q-52 -74 -56 -74 Z" fill="#9cc77a" stroke="none"/>
-  <path d="M12 -104 Q18 -108 24 -104 Q18 -103 12 -104 Z" fill="#9cc77a" stroke="none"/>
-  <polyline points="-46,-58 -41,-63 -35,-60" stroke="#3f6b38" stroke-width="1" data-smooth="true" data-double="false"/>
-  <polyline points="-20,-80 -15,-85 -9,-82" stroke="#3f6b38" stroke-width="1" data-smooth="true" data-double="false"/>
-  <polyline points="0,-60 5,-65 11,-62" stroke="#3f6b38" stroke-width="1" data-smooth="true" data-double="false"/>
-  <polyline points="24,-86 29,-91 35,-88" stroke="#3f6b38" stroke-width="1" data-smooth="true" data-double="false"/>
-  <polyline points="36,-62 41,-67 47,-64" stroke="#3f6b38" stroke-width="1" data-smooth="true" data-double="false"/>
-  <polyline points="-32,-72 -27,-77 -21,-74" stroke="#3f6b38" stroke-width="1" data-smooth="true" data-double="false"/>
-  <polyline points="2,-92 7,-97 13,-94" stroke="#3f6b38" stroke-width="1" data-smooth="true" data-double="false"/>
+  <path d="M55.4 -66.1 A16 16 0 0 1 25.5 -55.2 A20 20 0 0 0 55.4 -66.1 Z M25.8 -50 A16 16 0 0 1 -3 -52.5 A20.8 20.8 0 0 0 25.8 -50 Z M-3.7 -49.4 A15 15 0 0 1 -30.5 -54.1 A19.6 19.6 0 0 0 -3.7 -49.4 Z M-32.8 -46.9 A16 16 0 0 1 -57.4 -55.9 A21.6 21.6 0 0 0 -32.8 -46.9 Z M64 -79.2 A9.4 9.4 0 0 1 52 -64.8 A11.7 11.7 0 0 0 64 -79.2 Z M65.7 -61.3 A6.6 6.6 0 0 1 54.3 -54.7 A8.2 8.2 0 0 0 65.7 -61.3 Z M42 -94 A16.9 16.9 0 0 1 37.2 -66.7 A22 22 0 0 0 42 -94 Z M49.9 -97.3 A7.5 7.5 0 0 1 49.9 -82.7 A9.4 9.4 0 0 0 49.9 -97.3 Z M-54.3 -53.7 A6.6 6.6 0 0 1 -66.5 -55.9 A8.6 8.6 0 0 0 -54.3 -53.7 Z M21.4 -107.7 A9.4 9.4 0 0 1 23.7 -94.6 A12.2 12.2 0 0 0 21.4 -107.7 Z" fill="#6f9c68" stroke="none"/>
+  <path d="M-50 -68 C-42 -60 -30 -62 -22 -68 C-14 -62 -4 -62 4 -68 C12 -62 22 -62 30 -68 C36 -64 44 -66 50 -72 C46 -58 34 -54 24 -58 C16 -52 4 -52 -4 -58 C-12 -52 -24 -52 -32 -58 C-40 -56 -47 -61 -50 -68 Z" fill="#6f9c68" stroke="none"/>
+  <path d="M56.3 -60.6 A16.4 16.4 0 0 1 30.6 -48.6 A18.3 18.3 0 0 0 56.3 -60.6 Z M22.5 -45.5 A16.4 16.4 0 0 1 0.6 -46.2 A18.6 18.6 0 0 0 22.5 -45.5 Z M-7.4 -45.2 A15.4 15.4 0 0 1 -27.8 -48.1 A17.6 17.6 0 0 0 -7.4 -45.2 Z M67.4 -74.5 A9.8 9.8 0 0 1 55.5 -62.6 A10.9 10.9 0 0 0 67.4 -74.5 Z M-36.4 -44.6 A16.4 16.4 0 0 1 -54.5 -49.5 A18.6 18.6 0 0 0 -36.4 -44.6 Z" fill="#527f57" stroke="none"/>
+  <path d="M-40 -66 C-32 -60 -22 -63 -16 -68 C-8 -62 0 -63 6 -68 C14 -62 24 -63 30 -68 C24 -58 12 -58 6 -62 C-2 -57 -10 -58 -16 -62 C-24 -57 -34 -58 -40 -66 Z" fill="#527f57" stroke="none"/>
+  <!-- Light: the upper left of each clump. -->
+  <path d="M-47.1 -74.8 A17.9 17.9 0 0 1 -23 -96.4 A57.2 57.2 0 0 0 -47.1 -74.8 Z M-19.7 -89.7 A19.7 19.7 0 0 1 8.3 -105.9 A63.2 63.2 0 0 0 -19.7 -89.7 Z M-62.9 -65.4 A10.3 10.3 0 0 1 -51.5 -81.7 A31 31 0 0 0 -62.9 -65.4 Z M-53.5 -84.2 A7.5 7.5 0 0 1 -43.2 -94.5 A22.6 22.6 0 0 0 -53.5 -84.2 Z M-21.4 -100.3 A8.5 8.5 0 0 1 -7 -107 A25.4 25.4 0 0 0 -21.4 -100.3 Z M-57 -54.5 A16 16 0 0 1 -47.5 -75 A41.5 41.5 0 0 0 -57 -54.5 Z M18.5 -94.4 A16.9 16.9 0 0 1 37.7 -97.1 A44 44 0 0 0 18.5 -94.4 Z M8.8 -106 A9.4 9.4 0 0 1 22 -107.2 A26.3 26.3 0 0 0 8.8 -106 Z M-65 -52.8 A6.6 6.6 0 0 1 -58.9 -63.5 A19.7 19.7 0 0 0 -65 -52.8 Z" fill="#a9cc84" stroke="none"/>
+  <path d="M-44 -92 C-36 -99 -26 -99 -20 -95 C-28 -96 -36 -93 -42 -86 Z M-17 -106 C-12 -110 -4 -108 2 -106 C-6 -106 -12 -104 -16 -100 Z M-63 -76 C-60 -82 -54 -83 -50 -82 C-55 -80 -59 -76 -61 -70 Z" fill="#cbe09c" stroke="none"/>
+  <!-- Leaf masses, in the pen; shade strokes down the right. -->
+  <polyline points="-46,-70 -38,-64 -28,-66 -22,-61" stroke="#335f3a" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polyline points="-14,-76 -5,-70 5,-74" stroke="#335f3a" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polyline points="8,-68 16,-62 26,-66" stroke="#335f3a" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polyline points="-26,-92 -20,-96 -13,-93" stroke="#335f3a" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polyline points="4,-98 10,-102 17,-99" stroke="#335f3a" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polyline points="28,-74 36,-70 44,-74" stroke="#335f3a" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polyline points="-56,-66 -52,-70 -46,-68" stroke="#335f3a" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polyline points="40,-86 45,-89 50,-86" stroke="#335f3a" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polyline points="-8,-60 -2,-64 4,-61" stroke="#335f3a" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polyline points="-34,-58 -29,-62 -23,-60" stroke="#335f3a" stroke-width="1" data-smooth="true" data-double="false"/>
+  <line x1="55" y1="-72.4" x2="59.9" y2="-62.8" stroke="#335f3a" stroke-width="0.8" data-double="false"/>
+  <line x1="50.2" y1="-74.2" x2="57.5" y2="-60" stroke="#335f3a" stroke-width="0.8" data-double="false"/>
+  <line x1="46.1" y1="-74.9" x2="54.8" y2="-57.7" stroke="#335f3a" stroke-width="0.8" data-double="false"/>
+  <line x1="42.2" y1="-74.9" x2="52.1" y2="-55.5" stroke="#335f3a" stroke-width="0.8" data-double="false"/>
+  <line x1="38.7" y1="-74.4" x2="49.3" y2="-53.6" stroke="#335f3a" stroke-width="0.8" data-double="false"/>
+  <line x1="35.9" y1="-72.5" x2="45.8" y2="-53.1" stroke="#335f3a" stroke-width="0.8" data-double="false"/>
+  <line x1="33.2" y1="-70.3" x2="41.9" y2="-53.1" stroke="#335f3a" stroke-width="0.8" data-double="false"/>
+  <line x1="30.5" y1="-68" x2="37.8" y2="-53.8" stroke="#335f3a" stroke-width="0.8" data-double="false"/>
+  <line x1="28.1" y1="-65.2" x2="33" y2="-55.6" stroke="#335f3a" stroke-width="0.8" data-double="false"/>
+  <line x1="61.1" y1="-82.8" x2="64.6" y2="-76" stroke="#335f3a" stroke-width="0.8" data-double="false"/>
+  <line x1="56.7" y1="-84" x2="63" y2="-71.7" stroke="#335f3a" stroke-width="0.8" data-double="false"/>
+  <line x1="53.4" y1="-83.1" x2="60.6" y2="-68.9" stroke="#335f3a" stroke-width="0.8" data-double="false"/>
+  <line x1="51" y1="-80.3" x2="57.3" y2="-68" stroke="#335f3a" stroke-width="0.8" data-double="false"/>
+  <line x1="49.4" y1="-76" x2="52.9" y2="-69.2" stroke="#335f3a" stroke-width="0.8" data-double="false"/>
+  <line x1="22" y1="-57.2" x2="23.4" y2="-54.3" stroke="#335f3a" stroke-width="0.8" data-double="false"/>
+  <line x1="17.4" y1="-58.7" x2="20.3" y2="-53" stroke="#335f3a" stroke-width="0.8" data-double="false"/>
+  <line x1="13.2" y1="-59.4" x2="16.9" y2="-52.2" stroke="#335f3a" stroke-width="0.8" data-double="false"/>
+  <line x1="9.2" y1="-59.8" x2="13.4" y2="-51.5" stroke="#335f3a" stroke-width="0.8" data-double="false"/>
+  <line x1="5.3" y1="-60" x2="10" y2="-50.7" stroke="#335f3a" stroke-width="0.8" data-double="false"/>
+  <line x1="1.5" y1="-60" x2="6.5" y2="-50" stroke="#335f3a" stroke-width="0.8" data-double="false"/>
+  <line x1="-2" y1="-59.3" x2="2.7" y2="-50" stroke="#335f3a" stroke-width="0.8" data-double="false"/>
+  <line x1="-5.4" y1="-58.5" x2="-1.2" y2="-50.2" stroke="#335f3a" stroke-width="0.8" data-double="false"/>
+  <line x1="-8.9" y1="-57.8" x2="-5.2" y2="-50.6" stroke="#335f3a" stroke-width="0.8" data-double="false"/>
+  <line x1="-12.3" y1="-57" x2="-9.4" y2="-51.3" stroke="#335f3a" stroke-width="0.8" data-double="false"/>
+  <line x1="-15.4" y1="-55.7" x2="-14" y2="-52.8" stroke="#335f3a" stroke-width="0.8" data-double="false"/>
+  <line x1="-18.2" y1="-58.2" x2="-15.8" y2="-53.6" stroke="#335f3a" stroke-width="0.8" data-double="false"/>
+  <line x1="-22.5" y1="-59.1" x2="-19" y2="-52.3" stroke="#335f3a" stroke-width="0.8" data-double="false"/>
+  <line x1="-26.5" y1="-59.5" x2="-22.3" y2="-51.3" stroke="#335f3a" stroke-width="0.8" data-double="false"/>
+  <line x1="-30.3" y1="-59.4" x2="-25.7" y2="-50.6" stroke="#335f3a" stroke-width="0.8" data-double="false"/>
+  <line x1="-33.7" y1="-58.7" x2="-29.5" y2="-50.5" stroke="#335f3a" stroke-width="0.8" data-double="false"/>
+  <line x1="-37" y1="-57.7" x2="-33.5" y2="-50.9" stroke="#335f3a" stroke-width="0.8" data-double="false"/>
+  <line x1="-40.2" y1="-56.4" x2="-37.8" y2="-51.8" stroke="#335f3a" stroke-width="0.8" data-double="false"/>
+  <!-- Grass, acorns in it. -->
+  <polyline points="-30,0 -28.5,-7 -27,-1 -25,-4.9" stroke="#5c8f55" stroke-width="1" data-double="false"/>
+  <polyline points="-38,0 -36.5,-5 -35,-1 -33,-3.5" stroke="#5c8f55" stroke-width="1" data-double="false"/>
+  <polyline points="46,0 47.5,-5 49,-1 51,-3.5" stroke="#5c8f55" stroke-width="1" data-double="false"/>
+  <path d="M-25 0 a1.2 1.5 0 1 0 2.4 0 a1.2 1.5 0 1 0 -2.4 0 M-46 1 a1.2 1.5 0 1 0 2.4 0 a1.2 1.5 0 1 0 -2.4 0" fill="#b98a4e" stroke="none"/>
 </svg>

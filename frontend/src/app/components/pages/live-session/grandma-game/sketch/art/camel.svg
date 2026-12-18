@@ -1,45 +1,106 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-64 -110 142 122" data-height-m="2.4" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <!-- A dromedary walking to the right in a caravan: one hump under a striped saddle blanket, a small load roped on top. -->
-  <ellipse data-role="shadow" cx="4" cy="1" rx="52" ry="8" fill="#77716a" fill-opacity="0.25" stroke="none"/>
-  <!-- Far legs, darker. -->
-  <polygon points="-28,-52 -20,-30 -19,-4 -14,-4 -14,-30 -14,-50" fill="#bf9f6c" data-wash="true" stroke-width="1.5"/>
-  <polygon points="12,-50 8,-28 4,-4 9,-4 14,-28 20,-50" fill="#bf9f6c" data-wash="true" stroke-width="1.5"/>
-  <polygon points="-21,-4 -11,-4 -10,0 -22,0" fill="#a88a5c" stroke-width="1"/>
-  <polygon points="2,-4 12,-4 13,0 1,0" fill="#a88a5c" stroke-width="1"/>
+  <!-- A dromedary walking to the right in a caravan: one hump under a striped saddle blanket, a rolled rug, a waterskin and a copper pot for the road. -->
+  <ellipse data-role="shadow" cx="4" cy="1" rx="52" ry="8.3" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <!-- Far legs in the shade of the body: the hind one under the belly, the front one lifted mid-stride. -->
+  <polygon points="-30,-50 -25,-30 -23,-6 -17,-6 -17.6,-30 -15,-48" fill="#b79569" stroke-width="1.5"/>
+  <polygon points="8,-48 6,-30 0,-13 4.6,-10 12,-28 18,-48" fill="#b79569" stroke-width="1.5"/>
+  <path d="M-21.4 -47 L-18.4 -30 L-18 -7 L-20.4 -7 L-21.4 -30 L-25 -47 Z M13 -46 L9.4 -29 L3.6 -11.6 L6 -24 L10 -38 Z" fill="#9c8068" stroke="none"/>
+  <polygon points="-26,-5 -15,-5 -13,0 -27,0" fill="#8c7350" stroke-width="1"/>
+  <polygon points="-3.4,-13.6 5.6,-9.4 4,-4.6 -5.6,-8.6" fill="#8c7350" stroke-width="1"/>
   <!-- Tail. -->
-  <polyline points="-43,-64 -49,-54 -48,-44" stroke-width="1.6" data-smooth="true"/>
-  <ellipse cx="-48" cy="-41" rx="1.6" ry="3.5" fill="#6f563a" stroke="none"/>
-  <!-- Body, hump and neck in one sweep. -->
-  <polygon points="-44,-54 -42,-68 -28,-74 -14,-90 4,-90 14,-74 26,-71 38,-78 42,-95 50,-95 49.5,-82 46,-66 36,-54 28,-46 4,-42 -24,-44 -40,-46" fill="#d9b883" data-wash="true" data-smooth="true"/>
-  <!-- Near legs. -->
-  <polygon points="-42,-50 -40,-30 -47,-4 -41,-4 -33,-28 -26,-46" fill="#d9b883" data-wash="true" stroke="none"/>
-  <polyline points="-42,-48 -40,-30 -47,-4 -41,-4 -33,-28 -28,-44" stroke-width="1.6"/>
-  <polygon points="18,-46 25,-28 30,-4 36,-4 32,-28 29,-48" fill="#d9b883" data-wash="true" stroke="none"/>
-  <polyline points="19,-44 25,-28 30,-4 36,-4 32,-28 29,-47" stroke-width="1.6"/>
-  <polygon points="-49,-4 -39,-4 -38,0 -50,0" fill="#a88a5c" stroke-width="1"/>
-  <polygon points="28,-4 38,-4 40,0 27,0" fill="#a88a5c" stroke-width="1"/>
-  <!-- Belly in shade. -->
-  <polygon points="-40,-49 -20,-51 6,-49 28,-53 28,-46 4,-42 -24,-44 -40,-46" stroke="none" data-smooth="true" data-hatch-gap="2.6"/>
-  <!-- The striped blanket with its fringe, then the load: a rolled rug roped on top, a sack at the side. -->
-  <polygon points="-25,-60 -24,-74 -15,-87 -5,-91 5,-87 14,-74 16,-60" fill="#b5533c" data-wash="true" stroke-width="1.6"/>
-  <polyline points="-20,-79 -5,-77 10,-79" stroke="#ecdcae" stroke-width="1.6" data-smooth="true" data-double="false"/>
-  <polyline points="-24,-69 -5,-67 14.5,-69" stroke="#ecdcae" stroke-width="2.6" data-smooth="true" data-double="false"/>
-  <polyline points="-24.5,-64 -5,-62.5 15.5,-64" stroke="#45617f" stroke-width="1.8" data-smooth="true" data-double="false"/>
-  <polyline points="-25,-60 -22,-56 -19,-60 -16,-56 -13,-60 -10,-56 -7,-60 -4,-56 -1,-60 2,-56 5,-60 8,-56 11,-60 14,-56 16,-60" stroke="#8a3f2e" stroke-width="0.9" data-double="false"/>
-  <polygon points="-18,-88 -18,-98 7,-98 7,-88" fill="#5f7d96" data-wash="true" stroke-width="1.5"/>
-  <ellipse cx="7" cy="-93" rx="3" ry="5" fill="#e6d6ac" stroke-width="1.2" data-double="false"/>
-  <ellipse cx="7" cy="-93" rx="1.1" ry="2" stroke-width="0.8" data-double="false"/>
-  <line x1="-12" y1="-98" x2="-12" y2="-88" stroke="#ecdcae" stroke-width="1.4" data-double="false"/>
-  <line x1="-3" y1="-98" x2="-3" y2="-88" stroke="#ecdcae" stroke-width="1.4" data-double="false"/>
-  <line x1="-19" y1="-88" x2="-17" y2="-80" stroke="#6f563a" stroke-width="1" data-double="false"/>
-  <polygon points="-24,-81 -13,-83 -9,-71 -16,-63 -26,-68" fill="#c9b182" data-wash="true" data-smooth="true" stroke-width="1.4" data-hatch-gap="2.6" data-hatch-from="-15"/>
-  <!-- Head held high, ear, halter. -->
-  <polygon points="38,-93 42,-101 51,-100 60,-95 65,-92 65,-86 58,-85 50,-86 43,-86 38,-88" fill="#d9b883" data-wash="true" data-smooth="true" stroke-width="1.8"/>
-  <polygon points="40,-97 37,-103 43,-100" fill="#bf9f6c" stroke-width="1.2" data-double="false"/>
-  <ellipse cx="50" cy="-94.5" rx="1.2" ry="1.2" fill="#2a2622" stroke="none"/>
-  <line x1="47.5" y1="-96.6" x2="52.5" y2="-96.2" stroke-width="1" data-double="false"/>
-  <ellipse cx="61.5" cy="-91" rx="0.7" ry="0.7" fill="#2a2622" stroke="none"/>
-  <polyline points="57,-87 61,-88 64,-87" stroke-width="0.9" data-double="false"/>
-  <line x1="57" y1="-86" x2="58" y2="-95" stroke="#a8553a" stroke-width="1.2" data-double="false"/>
-  <polyline points="57,-86 46,-72 24,-74 12,-80" stroke="#a8553a" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <polyline points="-43,-66 -49.6,-57 -49,-46" stroke-width="1.6" data-smooth="true"/>
+  <path d="M-50.4 -47 L-47.6 -47 L-47.4 -40 L-49 -36.6 L-50.8 -40 Z" fill="#6f563a" stroke="none"/>
+  <!-- Body, hump and the long neck in one sweep; the belly tucks up toward the hind legs. -->
+  <polygon points="-42,-50 -45,-62 -40,-73 -26,-79 -14,-91 -2,-92 10,-81 20,-75 29,-77 36,-85 39,-95 47,-97 49,-89 47,-77 43,-65 36,-54 26,-45 6,-43 -18,-47 -34,-50" fill="#d0a76e" data-wash="true" data-smooth="true" stroke="none"/>
+  <!-- Near legs: the hind one pushing off, the front one planted. -->
+  <polygon points="-43,-58 -44.6,-44 -47.6,-30 -50,-6 -44,-6 -40,-28 -33,-42 -26,-50" fill="#d0a76e" data-wash="true" stroke="none"/>
+  <polygon points="19,-48 24,-37 25.4,-27 28,-6 34,-6 32.4,-27 32.6,-38 33,-50" fill="#d0a76e" data-wash="true" stroke="none"/>
+  <!-- Shade: belly, chest and the front of the neck, the lee side of each leg. -->
+  <path d="M-36 -53.6 C-22 -56.6 -8 -55 6 -52 C16 -50 24 -51.4 30 -56.4 C36 -61.4 40.6 -70 44.6 -80 C45.8 -84 46.6 -88 47 -91 L47.6 -88.6 L46 -77 L42.2 -65.6 L35.2 -55 L25.6 -46.4 L6 -44.4 L-18 -48.4 L-33.6 -51.2 Z" fill="#c2a48a" stroke="none"/>
+  <path d="M-29.4 -50 L-35.4 -42 L-42 -28 L-45.6 -7 L-48 -7 L-44.4 -28 L-38.4 -42 L-34 -50 Z M29.4 -49 L29.8 -38 L29.8 -27 L31.4 -7 L33.4 -7 L31.6 -27 L31.8 -38 L32 -49 Z" fill="#c2a48a" stroke="none"/>
+  <path d="M-22 -58.6 L17 -58.6 L20.6 -52.4 C9 -55 -8 -56 -21 -54 Z" fill="#a98b78" stroke="none"/>
+  <path d="M26 -46.6 C29 -50 31 -51.6 33 -52 L30 -46 L28.6 -40 L25.4 -46 Z M-40 -50.6 C-37 -52 -34 -52 -31 -51 L-36 -45 Z" fill="#a98b78" stroke="none"/>
+  <!-- Light on the rump, along the back of the neck. -->
+  <path d="M-43.2 -62 C-42.8 -68 -39.6 -72 -34 -75 L-27 -77.4 L-25.6 -74.4 C-32 -72 -37.6 -68 -39.6 -60 C-40.6 -56 -40.8 -53 -40.6 -51.6 C-42.8 -54 -43.6 -58 -43.2 -62 Z" fill="#f2e2c0" stroke="none"/>
+  <path d="M21.6 -74 C27 -75.8 31 -78 34.6 -84 C36.6 -88 38 -92 39.4 -94.6 L41.6 -93.6 C40.6 -88 38.6 -82 35 -77.4 C31 -73.6 26 -71.6 21.6 -72 Z" fill="#f2e2c0" stroke="none"/>
+  <path d="M-47.4 -22 L-44.2 -30 L-42.6 -42 L-40.6 -42 L-42 -29 L-45 -8 L-48.6 -8 Z M21.6 -45 L25.6 -37 L27 -27 L29 -8 L27 -8 L25.4 -26 L23.6 -36 Z" fill="#f2e2c0" stroke="none"/>
+  <polygon points="-42,-50 -45,-62 -40,-73 -26,-79 -14,-91 -2,-92 10,-81 20,-75 29,-77 36,-85 39,-95 47,-97 49,-89 47,-77 43,-65 36,-54 26,-45 6,-43 -18,-47 -34,-50" data-smooth="true" stroke-width="2.2"/>
+  <polyline points="-43.6,-56 -44.6,-44 -47.6,-30 -50,-6 -44,-6 -40,-28 -33,-42 -28,-47" stroke-width="1.8"/>
+  <polyline points="20,-45 24,-37 25.4,-27 28,-6 34,-6 32.4,-27 32.6,-38 32.6,-48" stroke-width="1.8"/>
+  <polygon points="-52,-5 -42,-5 -40,0 -53,0" fill="#a3875c" stroke-width="1"/>
+  <polygon points="26,-5 36.6,-5 39,0 25,0" fill="#a3875c" stroke-width="1"/>
+  <line x1="-46" y1="-4.6" x2="-45.4" y2="-0.6" stroke="#8a6a4a" stroke-width="0.8" data-double="false"/>
+  <line x1="32.4" y1="-4.6" x2="33" y2="-0.6" stroke="#8a6a4a" stroke-width="0.8" data-double="false"/>
+  <!-- Knobbly knees and hocks, creases in the neck. -->
+  <polyline points="-47.4,-31 -44,-29 -40.6,-30.6" stroke="#8a6a4a" stroke-width="0.9" data-smooth="true" data-double="false"/>
+  <polyline points="25.6,-28.6 29,-26.6 32.2,-28.4" stroke="#8a6a4a" stroke-width="0.9" data-smooth="true" data-double="false"/>
+  <polyline points="-24.6,-31 -21,-29.6 -18,-30.6" stroke="#8a6a4a" stroke-width="0.8" data-smooth="true" data-double="false"/>
+  <polyline points="38,-70 41,-72 44.6,-71" stroke="#8a6a4a" stroke-width="0.8" data-smooth="true" data-double="false"/>
+  <polyline points="34,-63 37,-64.6 41,-63.6" stroke="#8a6a4a" stroke-width="0.8" data-smooth="true" data-double="false"/>
+  <polyline points="-38,-64 -35,-58 -36,-52" stroke="#8a6a4a" stroke-width="0.8" data-smooth="true" data-double="false"/>
+  <line x1="22.2" y1="-50.4" x2="23.7" y2="-47.5" stroke="#7a6058" stroke-width="0.8" data-double="false"/>
+  <line x1="18.2" y1="-51.3" x2="20.5" y2="-46.8" stroke="#7a6058" stroke-width="0.8" data-double="false"/>
+  <line x1="14.3" y1="-51.8" x2="17.1" y2="-46.4" stroke="#7a6058" stroke-width="0.8" data-double="false"/>
+  <line x1="10.6" y1="-52.1" x2="13.6" y2="-46.2" stroke="#7a6058" stroke-width="0.8" data-double="false"/>
+  <line x1="6.8" y1="-52.4" x2="10.2" y2="-45.9" stroke="#7a6058" stroke-width="0.8" data-double="false"/>
+  <line x1="3.2" y1="-52.5" x2="6.7" y2="-45.5" stroke="#7a6058" stroke-width="0.8" data-double="false"/>
+  <line x1="-0.4" y1="-52.6" x2="3.4" y2="-45.1" stroke="#7a6058" stroke-width="0.8" data-double="false"/>
+  <line x1="-4" y1="-52.6" x2="0" y2="-44.6" stroke="#7a6058" stroke-width="0.8" data-double="false"/>
+  <line x1="-7.4" y1="-52.1" x2="-3.6" y2="-44.6" stroke="#7a6058" stroke-width="0.8" data-double="false"/>
+  <line x1="-10.7" y1="-51.7" x2="-7.2" y2="-44.7" stroke="#7a6058" stroke-width="0.8" data-double="false"/>
+  <line x1="-14.2" y1="-51.3" x2="-10.8" y2="-44.8" stroke="#7a6058" stroke-width="0.8" data-double="false"/>
+  <line x1="-17.6" y1="-51" x2="-14.6" y2="-45.1" stroke="#7a6058" stroke-width="0.8" data-double="false"/>
+  <line x1="-21.1" y1="-50.8" x2="-18.3" y2="-45.4" stroke="#7a6058" stroke-width="0.8" data-double="false"/>
+  <line x1="-24.5" y1="-50.4" x2="-22.2" y2="-45.9" stroke="#7a6058" stroke-width="0.8" data-double="false"/>
+  <line x1="-27.7" y1="-49.7" x2="-26.2" y2="-46.8" stroke="#7a6058" stroke-width="0.8" data-double="false"/>
+  <line x1="42.5" y1="-84.3" x2="44.6" y2="-80.3" stroke="#7a6058" stroke-width="0.8" data-double="false"/>
+  <line x1="40.1" y1="-81.9" x2="45.3" y2="-71.8" stroke="#7a6058" stroke-width="0.8" data-double="false"/>
+  <line x1="38.9" y1="-77.4" x2="45" y2="-65.3" stroke="#7a6058" stroke-width="0.8" data-double="false"/>
+  <line x1="38.5" y1="-71" x2="43.7" y2="-60.9" stroke="#7a6058" stroke-width="0.8" data-double="false"/>
+  <line x1="38.9" y1="-63.2" x2="41" y2="-59.2" stroke="#7a6058" stroke-width="0.8" data-double="false"/>
+  <!-- The striped saddle blanket with its fringe. -->
+  <polygon points="-26,-60 -25,-73 -16,-87 -6,-92 5,-88 14,-75 17,-60" fill="#b8482f" stroke-width="1.6"/>
+  <path d="M5 -87 L13.2 -74.6 L16.2 -60.8 L7 -60.8 C8.6 -70 7.6 -79 3.6 -88 Z" fill="#93382a" stroke="none"/>
+  <path d="M-24.4 -72.6 L-15.6 -86 L-10 -89.2 C-16.6 -80 -19.4 -72 -19.6 -61 L-25.2 -61 Z" fill="#d6694c" stroke="none"/>
+  <polyline points="-20.6,-80 -5,-78 10.4,-80" stroke="#e8b84a" stroke-width="1.4" data-smooth="true" data-double="false"/>
+  <polyline points="-22,-76 -19,-73 -16,-76 -13,-73 -10,-76 -7,-73 -4,-76 -1,-73 2,-76 5,-73 8,-76 11,-73" stroke="#f0e0b4" stroke-width="0.9" data-double="false"/>
+  <polyline points="-25,-69 -5,-67 15,-69" stroke="#f0e0b4" stroke-width="2.6" data-smooth="true" data-double="false"/>
+  <polyline points="-25.4,-64.4 -5,-62.6 16,-64.4" stroke="#3f5f82" stroke-width="1.9" data-smooth="true" data-double="false"/>
+  <polyline points="-26,-60 -23,-56 -20,-60 -17,-56 -14,-60 -11,-56 -8,-60 -5,-56 -2,-60 1,-56 4,-60 7,-56 10,-60 13,-56 17,-60" stroke="#8a3f2e" stroke-width="0.9" data-double="false"/>
+  <!-- The load: a rolled rug roped on top, a waterskin at the side, a copper pot swinging behind. -->
+  <polygon points="-19,-90 -19,-99 6,-99 6,-90" fill="#4f7394" stroke-width="1.5"/>
+  <path d="M-18.4 -98.4 L5 -98.4 L5 -96.2 L-18.4 -96.2 Z" fill="#86a7c2" stroke="none"/>
+  <path d="M-18.4 -92.6 L5 -92.6 L5 -90.6 L-18.4 -90.6 Z" fill="#3a5878" stroke="none"/>
+  <ellipse cx="6" cy="-94.5" rx="3" ry="4.8" fill="#ecdcae" stroke-width="1.2" data-double="false"/>
+  <ellipse cx="6" cy="-94.5" rx="1.1" ry="2" stroke="#b8482f" stroke-width="0.8" data-double="false"/>
+  <line x1="-13" y1="-99" x2="-13" y2="-90" stroke="#f0e0b4" stroke-width="1.4" data-double="false"/>
+  <line x1="-4" y1="-99" x2="-4" y2="-90" stroke="#f0e0b4" stroke-width="1.4" data-double="false"/>
+  <line x1="-19.6" y1="-90" x2="-17.6" y2="-82" stroke="#6f563a" stroke-width="1" data-double="false"/>
+  <polygon points="-25,-82 -14,-84.6 -9.6,-72 -16.6,-63 -27,-68" fill="#d8c494" data-smooth="true" stroke-width="1.4"/>
+  <path d="M-15.6 -80 C-12.6 -76 -12.6 -70 -17 -65.6 C-20 -66 -22 -67 -23.6 -68.6 C-17.6 -69 -14.6 -74 -15.6 -80 Z" fill="#b9a37a" stroke="none"/>
+  <path d="M-23.6 -79.6 C-21 -81.6 -18.6 -82 -16.6 -81.6 C-19.6 -80 -22 -77 -23 -73 C-24 -75 -24.2 -77.6 -23.6 -79.6 Z" fill="#f0e3bc" stroke="none"/>
+  <line x1="-19.6" y1="-84.4" x2="-18.6" y2="-80.6" stroke="#6f563a" stroke-width="1.2" data-double="false"/>
+  <line x1="-27" y1="-60" x2="-30.4" y2="-55" stroke="#6f563a" stroke-width="0.9" data-double="false"/>
+  <ellipse cx="-31" cy="-52" rx="3.2" ry="3.4" fill="#c9853f" stroke-width="1.1" data-double="false"/>
+  <path d="M-33.4 -53.4 A2.6 2.6 0 0 1 -30.6 -54.8 L-32.4 -50.4 Z" fill="#ecc07a" stroke="none"/>
+  <!-- Head held high: heavy lids, a drooping lip, a tasselled halter. -->
+  <polygon points="38,-91 40,-99 46,-102.4 53,-101 59,-98 65,-94.4 66.6,-89.6 63,-86 56,-85.4 50,-86 44,-85 39,-87" fill="#d0a76e" data-wash="true" data-smooth="true" stroke="none"/>
+  <path d="M41.6 -98 C45 -101.2 50 -101 54.6 -99.4 C50 -99 46 -97.6 43 -94.6 Z" fill="#f2e2c0" stroke="none"/>
+  <path d="M43 -86.6 C50 -88.6 58 -88.6 64.6 -89.4 L62.6 -86.4 L56 -85.8 L50 -86.4 L44 -85.6 Z" fill="#c2a48a" stroke="none"/>
+  <polygon points="38,-91 40,-99 46,-102.4 53,-101 59,-98 65,-94.4 66.6,-89.6 63,-86 56,-85.4 50,-86 44,-85 39,-87" data-smooth="true" stroke-width="2"/>
+  <polygon points="41,-99 37.4,-105.4 44,-101.4" fill="#c79c68" stroke-width="1.2" data-double="false"/>
+  <ellipse cx="51" cy="-95.4" rx="1.3" ry="1.3" fill="#2a2622" stroke="none"/>
+  <line x1="47.6" y1="-97.4" x2="53.6" y2="-96.8" stroke-width="1.3" data-double="false"/>
+  <line x1="53.6" y1="-96.8" x2="55" y2="-95.6" stroke-width="0.8" data-double="false"/>
+  <line x1="52" y1="-97" x2="53.6" y2="-95" stroke-width="0.7" data-double="false"/>
+  <line x1="62.6" y1="-93" x2="64.6" y2="-92" stroke-width="0.9" data-double="false"/>
+  <polyline points="57.6,-88.2 61.4,-89.2 65.6,-88.6" stroke-width="0.9" data-smooth="true" data-double="false"/>
+  <polyline points="60,-86.2 63,-85.2 64.6,-86.8" stroke="#8a6a4a" stroke-width="0.8" data-smooth="true" data-double="false"/>
+  <line x1="58" y1="-98" x2="57.4" y2="-86" stroke="#b8482f" stroke-width="1.2" data-double="false"/>
+  <line x1="57.8" y1="-92.4" x2="43" y2="-95.4" stroke="#b8482f" stroke-width="1.1" data-double="false"/>
+  <polyline points="57.4,-86 48,-70.4 30,-70.4 15,-78" stroke="#b8482f" stroke-width="1.2" data-smooth="true" data-double="false"/>
+  <path d="M46.6 -71.6 L49.4 -71.6 L50 -65 L46 -65 Z" fill="#b8482f" stroke="none"/>
+  <path d="M46.4 -65 L49.6 -65 L49 -62.6 L47 -62.6 Z" fill="#e8b84a" stroke="none"/>
+  <polyline points="44,0 45.5,-6 47,-1 49,-4.2" stroke="#b89a4e" stroke-width="1" data-double="false"/>
+  <polyline points="-62,0 -60.5,-5 -59,-1 -57,-3.5" stroke="#b89a4e" stroke-width="1" data-double="false"/>
 </svg>

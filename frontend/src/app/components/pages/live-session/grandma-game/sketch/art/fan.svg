@@ -1,48 +1,71 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-36 -118 88 128" data-height-m="1.75" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <!-- A fan cheering by the road: cap on, arms up, a cowbell in one hand and a little flag in the other. currentColor is the shirt, the cap and the flag. -->
+  <!-- A fan cheering by the road: head thrown back in a shout, cap askew, arms up, a cowbell in one hand and a little flag in the other. currentColor is the shirt, the cap and the flag. -->
   <ellipse data-role="shadow" cx="8" cy="1" rx="22" ry="3.5" fill="#77716a" fill-opacity="0.25" stroke="none"/>
-  <!-- Jeans and trainers, feet apart. -->
-  <polygon points="-11,-44 -12,-22 -11,-4 -4,-4 -3,-22 -1,-44" fill="#3f5f8a" stroke-width="1.6"/>
-  <polygon points="1,-44 4,-22 6,-4 13,-4 11,-22 11,-44" fill="#36527a" stroke-width="1.6"/>
-  <path d="M-10 -42 L-11 -22 L-10 -6 L-8 -6 L-8.6 -22 L-7.4 -42 Z" fill="#6585b0" stroke="none"/>
-  <path d="M2.4 -42 L5 -22 L7 -6 L8.6 -6 L7 -22 L5 -42 Z" fill="#5876a0" stroke="none"/>
-  <polygon points="-12,-4 -3,-4 -2,0 -15,0" fill="#f6f1e6" stroke-width="1.2" data-double="false"/>
-  <polygon points="5,-4 14,-4 17,0 5,0" fill="#f6f1e6" stroke-width="1.2" data-double="false"/>
-  <line x1="-12" y1="-1.6" x2="-4" y2="-1.6" stroke="#d8452f" stroke-width="0.9" data-double="false"/>
-  <line x1="7" y1="-1.6" x2="15" y2="-1.6" stroke="#d8452f" stroke-width="0.9" data-double="false"/>
-  <!-- Shirt, a white band across the chest. -->
-  <polygon points="-12,-42 -13,-74 -6,-80 6,-80 13,-74 12,-42" fill="currentColor" data-smooth="true"/>
-  <path d="M-12.6 -63 L12.6 -63 L12.4 -57 L-12.4 -57 Z" fill="#f6f1e6" stroke="none"/>
-  <polygon points="2,-44 2,-78 12,-74 11,-44" fill="rgba(40,30,30,0.18)" stroke="none"/>
-  <!-- Arms up, short sleeves. -->
-  <polyline points="-11,-74 -18,-86 -24,-100" stroke="#2a2622" stroke-width="6.5" data-smooth="true" data-double="false"/>
-  <polyline points="-11,-74 -18,-86 -24,-100" stroke="#edc3a4" stroke-width="4.2" data-smooth="true" data-double="false"/>
-  <polyline points="11,-74 19,-86 26,-98" stroke="#2a2622" stroke-width="6.5" data-smooth="true" data-double="false"/>
-  <polyline points="11,-74 19,-86 26,-98" stroke="#e0b08e" stroke-width="4.2" data-smooth="true" data-double="false"/>
-  <polyline points="-10,-73 -15,-81" stroke="#2a2622" stroke-width="8" data-double="false"/>
-  <polyline points="-10,-73 -15,-81" stroke="currentColor" stroke-width="5.6" data-double="false"/>
-  <polyline points="10,-73 15.5,-81" stroke="#2a2622" stroke-width="8" data-double="false"/>
-  <polyline points="10,-73 15.5,-81" stroke="currentColor" stroke-width="5.6" data-double="false"/>
-  <!-- The cowbell, ringing. -->
-  <polygon points="-29,-112 -22,-113 -19,-103 -32,-102" fill="#e0b23a" stroke-width="1.2" data-double="false"/>
-  <path d="M-28 -111 L-25.5 -111.4 L-27 -103.4 L-30.4 -103 Z" fill="#f4d67a" stroke="none"/>
-  <ellipse cx="-25.5" cy="-101" rx="1.3" ry="1.3" fill="#3a3530" stroke="none"/>
-  <polyline points="-34,-110 -36,-106" stroke-width="0.8" data-double="false"/>
-  <polyline points="-17,-110 -15,-106" stroke-width="0.8" data-double="false"/>
-  <!-- Head: an ear, hair under the cap, a shout. -->
-  <ellipse cx="8" cy="-88" rx="1.8" ry="2.6" fill="#e0b08e" stroke-width="1" data-double="false"/>
-  <ellipse cx="0" cy="-88" rx="8" ry="9" fill="#edc3a4"/>
-  <path d="M3 -95 Q8 -92 7.5 -84 Q5 -80 1 -79.5 Q5 -84 3 -95 Z" fill="#dba888" stroke="none"/>
-  <path d="M4 -92 Q8 -93 8.5 -88 Q6.5 -90 4 -89 Z" fill="#6f4a30" stroke="none"/>
-  <polygon points="-9,-91 -7,-99 7,-99 9,-91" fill="currentColor" stroke-width="1.4" data-smooth="true"/>
-  <polygon points="-9,-91 -16,-90 -9,-89" fill="currentColor" stroke-width="1.2" data-double="false"/>
-  <polyline points="-5,-87.5 -3.4,-88.8 -1.8,-87.5" stroke-width="0.9" data-smooth="true" data-double="false"/>
-  <polyline points="1.6,-87.5 3.2,-88.8 4.8,-87.5" stroke-width="0.9" data-smooth="true" data-double="false"/>
-  <ellipse cx="0" cy="-82.4" rx="2.8" ry="2.2" fill="#8a3f2e" stroke-width="0.8" data-double="false"/>
-  <path d="M-1.8 -81.6 Q0 -80.4 1.8 -81.6 Q0 -82.4 -1.8 -81.6 Z" fill="#e58a8a" stroke="none"/>
-  <!-- The flag. -->
-  <line x1="26" y1="-98" x2="28" y2="-116" stroke-width="1.2" data-double="false"/>
-  <path d="M28 -116 Q34 -119 39 -115 Q43 -112 48 -114 L46 -105 Q41 -103 37 -106 Q33 -109 28 -106 Z" fill="currentColor" stroke="none"/>
-  <polyline points="28,-116 34,-118 39,-115 43,-113 48,-114" stroke-width="1.1" data-smooth="true" data-double="false"/>
-  <polyline points="28,-106 33,-108 37,-106 41,-104 46,-105 48,-114" stroke-width="1.1" data-smooth="true" data-double="false"/>
+  <!-- Jeans: weight on one leg, the other heel off the ground. -->
+  <polygon points="-11,-45 -12,-24 -11.4,-5 -4,-5 -3,-24 0,-45" fill="#3f5f8a" stroke-width="1.6"/>
+  <polygon points="0,-45 6,-25 9.6,-6 16.4,-8 13.6,-26 11.6,-45" fill="#3f5f8a" stroke-width="1.6"/>
+  <path d="M-10.2 -43 L-11 -24 L-10.4 -8 L-8.4 -8 L-8.8 -24 L-7.6 -43 Z M1.6 -43 L7 -25 L10 -9.6 L11.8 -10 L9.2 -25 L4.6 -43 Z" fill="#6c8cb8" stroke="none"/>
+  <path d="M-5.4 -43 L-5.6 -24 L-6 -8 L-4.6 -7 L-3.6 -24 L-0.8 -44 Z M9 -44 L11.4 -26 L14 -10.4 L15.6 -10.8 L13 -26 L11 -44 Z" fill="#2c4467" stroke="none"/>
+  <path d="M-11.6 -8.4 L-4 -8.4 L-4 -5 L-11.4 -5 Z M9 -9.6 L15.8 -11.6 L16.4 -8 L9.6 -6 Z" fill="#89a4c8" stroke="none"/>
+  <polyline points="-9,-25 -6,-24" stroke="#2c4467" stroke-width="0.8" data-double="false"/>
+  <polyline points="8.4,-26 11.6,-27" stroke="#2c4467" stroke-width="0.8" data-double="false"/>
+  <!-- Trainers. -->
+  <polygon points="-12,-5 -3.6,-5 -2.6,-1.6 -2.6,0 -16,0 -15.6,-2" fill="#fbf8f0" stroke-width="1.2"/>
+  <polygon points="9.4,-6.4 16.6,-8.4 19,-3 20,0 8,0 8.4,-2.6" fill="#fbf8f0" stroke-width="1.2"/>
+  <path d="M-15.8 -1.2 L-2.6 -1.2 L-2.6 0 L-16 0 Z M8.2 -1.2 L19.6 -1.2 L20 0 L8 0 Z" fill="#c9c2b4" stroke="none"/>
+  <path d="M-12.6 -3.6 L-6 -3.6 L-6 -2.4 L-13.6 -2.4 Z M11 -4.4 L17 -5.2 L17.6 -4 L10.6 -3.2 Z" fill="#d8452f" stroke="none"/>
+  <!-- Shirt, a white band across the chest; one shade for shirt, cap and flag. -->
+  <polygon points="-12,-43 -13.6,-74 -6,-81 7,-81 14,-74 12.6,-43" fill="currentColor" data-smooth="true" stroke-width="2"/>
+  <path d="M-13 -64 L13.4 -64 L13.2 -57.6 L-12.8 -57.6 Z" fill="#f6f1e6" stroke="none"/>
+  <polyline points="-5,-80 0.6,-76.4 6,-80" stroke="#2a2622" stroke-width="1" data-smooth="true" data-double="false"/>
+  <!-- Neck. -->
+  <path d="M-3.4 -84 L4.6 -84 L5 -79.6 L0.6 -77 L-4 -79.6 Z" fill="#d49f80" stroke="none"/>
+  <!-- Arms up, short sleeves, fists. -->
+  <polyline points="-11,-74 -19,-85 -23,-99" stroke="#2a2622" stroke-width="6.6" data-smooth="true" data-double="false"/>
+  <polyline points="-11,-74 -19,-85 -23,-99" stroke="#edc3a4" stroke-width="4.3" data-smooth="true" data-double="false"/>
+  <polyline points="11.6,-74 20,-85 25,-98" stroke="#2a2622" stroke-width="6.6" data-smooth="true" data-double="false"/>
+  <polyline points="11.6,-74 20,-85 25,-98" stroke="#e3b392" stroke-width="4.3" data-smooth="true" data-double="false"/>
+  <polyline points="-18.4,-86 -21.6,-97" stroke="#f7d9c0" stroke-width="1.1" data-smooth="true" data-double="false"/>
+  <polyline points="-10,-73.4 -15.4,-81.4" stroke="#2a2622" stroke-width="8.4" data-double="false"/>
+  <polyline points="-10,-73.4 -15.4,-81.4" stroke="currentColor" stroke-width="6" data-double="false"/>
+  <polyline points="10.6,-73.4 16.4,-81.4" stroke="#2a2622" stroke-width="8.4" data-double="false"/>
+  <polyline points="10.6,-73.4 16.4,-81.4" stroke="currentColor" stroke-width="6" data-double="false"/>
+  <polyline points="-17.6,-79.6 -13.4,-83" stroke="#f6f1e6" stroke-width="1.1" data-double="false"/>
+  <polyline points="14.4,-83 18.6,-79.6" stroke="#f6f1e6" stroke-width="1.1" data-double="false"/>
+  <!-- The cowbell, swinging. -->
+  <polyline points="-24,-104 -26.6,-106.6 -23.4,-108" stroke="#2a2622" stroke-width="1.1" data-smooth="true" data-double="false"/>
+  <polygon points="-30,-113.6 -21.6,-115 -17.6,-104 -33,-102.6" fill="#dfae34" stroke-width="1.3"/>
+  <path d="M-29 -112.4 L-26.4 -112.8 L-28 -104 L-31.4 -103.6 Z" fill="#f6dc86" stroke="none"/>
+  <path d="M-23.4 -113.6 L-22 -114 L-18.6 -104.6 L-22 -104.2 Z" fill="#b98720" stroke="none"/>
+  <polyline points="-30.6,-108.6 -20.6,-110" stroke="#a8771c" stroke-width="0.8" data-double="false"/>
+  <ellipse cx="-24" cy="-100.6" rx="1.5" ry="1.5" fill="#3a3530" stroke="none"/>
+  <polyline points="-35,-112 -35.8,-107.4" stroke="#2a2622" stroke-width="0.8" data-double="false"/>
+  <polyline points="-15.6,-114 -13.6,-110" stroke="#2a2622" stroke-width="0.8" data-double="false"/>
+  <polyline points="-13.4,-105 -11,-103" stroke="#2a2622" stroke-width="0.8" data-double="false"/>
+  <ellipse cx="-23.2" cy="-100.4" rx="3.2" ry="3" fill="#edc3a4" stroke-width="1.1" data-double="false"/>
+  <!-- The flag on its stick, snapping in the wind. -->
+  <line x1="24.6" y1="-95" x2="28" y2="-116.6" stroke="#2a2622" stroke-width="1.4" data-double="false"/>
+  <path d="M28 -116.6 Q34 -120 39.6 -116 Q44 -112.6 50 -114.6 L48.6 -103.6 Q43 -101.6 38.4 -105 Q33.6 -108.4 27 -105 Z" fill="currentColor" stroke="none"/>
+  <path d="M27.6 -113 Q34 -116.4 39.4 -112.4 Q44 -109.2 49.6 -111 L49.2 -107.4 Q43.6 -105.4 39 -108.8 Q34 -112.4 27.2 -109 Z" fill="#f6f1e6" stroke="none"/>
+  <polyline points="28,-116.6 34,-118.8 39.6,-116 44,-113.4 50,-114.6 48.6,-103.6 43,-102.4 38.4,-105 33.6,-107.4 27,-105" stroke="#2a2622" stroke-width="1.1" data-smooth="true" data-double="false"/>
+  <ellipse cx="25.2" cy="-97.6" rx="3.2" ry="3" fill="#e3b392" stroke-width="1.1" data-double="false"/>
+  <!-- Head thrown back: ear, hair, cap askew, eyes shut, a great shout. -->
+  <ellipse cx="9" cy="-88.6" rx="1.9" ry="2.7" fill="#d49f80" stroke-width="1" data-double="false"/>
+  <ellipse cx="0.6" cy="-89" rx="8.2" ry="9.2" fill="#edc3a4" stroke-width="2"/>
+  <path d="M6.4 -95.5 A8.2 9.2 0 0 1 1.3 -79.8 A12.3 13.8 0 0 0 6.4 -95.5 Z" fill="#d49f80" stroke="none"/>
+  <path d="M-6.8 -89.7 A7.4 8.4 0 0 1 -2.5 -96.6 A19.2 21.8 0 0 0 -6.8 -89.7 Z" fill="#f7d9c0" stroke="none"/>
+  <path d="M5 -93 Q9 -93.6 9.4 -88.4 Q7.4 -90.6 5 -90 Z M-7.4 -91.6 Q-6 -90 -6.6 -87.6 Q-7.6 -89 -7.4 -91.6 Z" fill="#6f4a30" stroke="none"/>
+  <polygon points="-8.4,-92 -7,-100.6 7.6,-100.4 9.6,-92.4" fill="currentColor" data-smooth="true" stroke-width="1.5"/>
+  <polygon points="-7.6,-92.6 -16.6,-93.6 -8.6,-90.4" fill="currentColor" stroke-width="1.2"/>
+  <ellipse cx="0.6" cy="-98.6" rx="1.1" ry="0.8" fill="#f6f1e6" stroke="none"/>
+  <polyline points="-5,-88.4 -3.2,-89.8 -1.4,-88.4" stroke="#2a2622" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polyline points="2,-88.4 3.8,-89.8 5.6,-88.4" stroke="#2a2622" stroke-width="1" data-smooth="true" data-double="false"/>
+  <ellipse cx="-5" cy="-85.4" rx="1.8" ry="1.2" fill="#eea293" stroke="none"/>
+  <ellipse cx="6" cy="-85.4" rx="1.6" ry="1.2" fill="#dd9383" stroke="none"/>
+  <path d="M4.6 -87.4 L7.4 -87.4 L7.2 -86.4 L4.6 -86.4 Z" fill="currentColor" stroke="none"/>
+  <ellipse cx="0.4" cy="-82.6" rx="3.3" ry="2.8" fill="#7a3327" stroke-width="0.9" data-double="false"/>
+  <path d="M-2 -84.4 Q0.4 -85.4 2.8 -84.4 L2.4 -83.4 L-1.6 -83.4 Z" fill="#fdfaf2" stroke="none"/>
+  <path d="M-1.6 -81.4 Q0.4 -80 2.4 -81.4 Q0.4 -82.6 -1.6 -81.4 Z" fill="#e58a8a" stroke="none"/>
+  <!-- The single shade, over shirt, sleeve, cap and flag. -->
+  <path d="M3 -44 L4.6 -57 L4.4 -79.6 L8 -80 L13.2 -74.6 L12.2 -44 Z M-12.4 -57.6 L4.6 -57.6 L4.6 -56 L-12.4 -55.4 Z M13 -76 L17 -82.6 L19.4 -81 L14 -72 Z M3.6 -99.6 L7 -99.4 L8.8 -93 L5 -93.4 Z M39.6 -116 Q44 -112.6 50 -114.6 L48.6 -103.6 Q43 -101.6 38.4 -105 Z" fill="rgba(40,30,30,0.2)" stroke="none"/>
 </svg>
