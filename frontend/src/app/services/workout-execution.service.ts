@@ -35,6 +35,7 @@ export type {
 const CLOCK_MS = 500;
 /** A longer gap means the machine slept: auto-pause instead of inventing samples. */
 const MAX_CATCH_UP_MS = 3 * 60_000;
+/** Between two checkpoints a crash loses at most this much; a reload loses nothing. */
 const CHECKPOINT_EVERY_SECONDS = 10;
 
 /**
@@ -73,7 +74,12 @@ export class WorkoutExecutionService {
 
   constructor() {
     this.auth.user$.pipe(filter(Boolean), take(1)).subscribe((user) => this.restore(user.id));
+    // A reload, a closed tab, a phone that puts the page away: the ride is kept to the second.
+    addEventListener('pagehide', this.keepRide);
+    document.addEventListener('visibilitychange', this.keepRide);
     inject(DestroyRef).onDestroy(() => {
+      removeEventListener('pagehide', this.keepRide);
+      document.removeEventListener('visibilitychange', this.keepRide);
       this.stopClock();
       this.metricsSub?.unsubscribe();
       this.wakeLock.dispose();
@@ -333,6 +339,13 @@ export class WorkoutExecutionService {
     this.companion.restored(undefined);
     this.stravaUpload.reset();
   }
+
+  private readonly keepRide = (event: Event): void => {
+    if (event.type === 'visibilitychange' && document.visibilityState !== 'hidden') return;
+    if (!this.active || this.paused) return; // a paused ride is already kept as it stands
+    this.pump();
+    this.checkpoint();
+  };
 
   private checkpoint(): void {
     const userId = this.auth.currentUser?.id;

@@ -201,6 +201,30 @@ describe('WorkoutExecutionService', () => {
     expect(second.currentState.finalSummary?.totalDuration).toBe(9);
   });
 
+  it('keeps the ride to the second when the page is reloaded or put away', () => {
+    const first = setup();
+    first.startWorkout(training());
+    first.resumeWorkout();
+    vi.advanceTimersByTime(4000);
+    expect(loadCheckpoint(USER.id)).toBeNull(); // between two timed checkpoints
+    window.dispatchEvent(new Event('pagehide'));
+    expect(loadCheckpoint(USER.id)?.history).toHaveLength(4);
+    TestBed.resetTestingModule();
+
+    const second = setup();
+    expect(second.currentState).toMatchObject({ isActive: true, isPaused: true, recovered: true });
+    expect(second.currentState.history).toHaveLength(4);
+    second.resumeWorkout();
+    vi.advanceTimersByTime(2000);
+    // A page that is only shown again writes nothing; one that is hidden does.
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(loadCheckpoint(USER.id)?.history).toHaveLength(4);
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(loadCheckpoint(USER.id)?.history).toHaveLength(6);
+    vi.restoreAllMocks();
+  });
+
   it('keeps what the ride screen keeps with the checkpoint and hands it back once after a reload', () => {
     const first = setup();
     first.startWorkout(training());
