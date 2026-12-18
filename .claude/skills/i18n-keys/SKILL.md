@@ -1,6 +1,9 @@
 ---
 name: i18n-keys
 description: Use when adding or modifying user-facing strings in Angular templates/components, or when editing `frontend/public/i18n/en.json` or `frontend/public/i18n/fr.json`. Enforces the `@ngx-translate` pattern, keeps `en` and `fr` keysets in sync, and prevents JSON corruption (a recurring failure mode in this repo).
+paths:
+  - "frontend/public/i18n/**"
+  - "frontend/src/app/**/*.html"
 ---
 
 # i18n Keys
@@ -16,12 +19,17 @@ The ride game's strings (`GRANDMA_GAME.*`) are the exception: they live in `fron
 
 Hardcoded English strings in templates are a bug — they bypass French users entirely.
 
+Safety nets: the project's `post-edit-checks` hook blocks an edit that leaves a locale file unparseable
+and reports keys missing on one side; CI ("i18n key parity" in `ci.yml`) fails on any mismatch. Don't
+rely on them — add both sides in the same change.
+
 ## Adding a string
 
 1. **Choose the namespace** that matches the feature: `DASHBOARD.`, `CALENDAR_WEEK.`, `SETTINGS.`, `TRAININGS.`, `COACH.`, `CLUBS.`, `PLANS.`, `RACES.`, `GOALS.`, `PMC.`, `ANALYTICS.`, `PACING.`, `ONBOARDING.`, `ERRORS.`, `COMMON.`. Reuse an existing namespace before inventing a new one.
 2. **Key style**: `SCREAMING_SNAKE_CASE`, semantic (not duplicate-text-as-key): `DASHBOARD.WEEKLY_LOAD_TITLE`, not `DASHBOARD.WEEKLY_LOAD`.
 3. **Add to `en.json` first**, then **add the same key to `fr.json`** in the same change. Never add only one side.
-4. In the template:
+4. Import the standalone `TranslatePipe` from `@ngx-translate/core` in the component's `imports`
+   (there is no `TranslateModule`), then in the template:
    ```html
    <h2>{{ 'DASHBOARD.WEEKLY_LOAD_TITLE' | translate }}</h2>
    ```
@@ -76,14 +84,17 @@ For dynamic strings (toast messages, error text from a service):
 ```typescript
 import { TranslateService } from '@ngx-translate/core';
 
-constructor(private translate: TranslateService) {}
+private readonly translate = inject(TranslateService);
 
-showError() {
+showError(): void {
   this.errorToast.show(this.translate.instant('ERRORS.SAVE_FAILED'));
 }
 ```
 
-Use `.instant(...)` only when you know translations are already loaded (after app bootstrap). Otherwise `.get(...).subscribe(...)`.
+Use `.instant(...)` only when translations are loaded (after bootstrap); otherwise `.stream(...)` /
+`.get(...)` and render with `| async`. `TranslateService.currentLang` is a **signal** in
+ngx-translate 18; call `getCurrentLang()` when you need a plain string. Changing the language reloads
+the app (date/number pipes follow `LOCALE_ID`).
 
 ## French translation guidance
 
