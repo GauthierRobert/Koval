@@ -1,0 +1,1247 @@
+/**
+ * The great landmark of each country, standing on the horizon: a windmill over the polder,
+ * a horn of rock over the Alps, a lighthouse on the Riviera, pyramids over the dunes. They
+ * are painted into the panorama when it is baked (once per country and light), behind the
+ * nearer ranges that hide their feet, and hazy like the far hills: they cost no frame
+ * anything. Each is drawn from a few filled shapes inked along their edges, the side away
+ * from the light in a darker wash, as the rest of the panorama.
+ */
+import { Ctx, hash, mix } from './sketch-ink';
+import type { Look } from './sketch-looks';
+
+export type Landmark =
+  | 'windmill'
+  | 'horn'
+  | 'icehorn'
+  | 'lighthouse'
+  | 'castle'
+  | 'waterfall'
+  | 'towers'
+  | 'arch'
+  | 'temple'
+  | 'iceberg'
+  | 'skycastle'
+  | 'wreck'
+  | 'belfry'
+  | 'headframe'
+  | 'campanile'
+  | 'ruin'
+  | 'pagoda'
+  | 'massif'
+  | 'pyramids'
+  | 'cone'
+  | 'earth';
+
+/** Landmarks that are one of a kind: no smaller second one half a turn away. */
+const UNIQUE: ReadonlySet<Landmark> = new Set(['earth', 'skycastle']);
+
+/** Where the landmark stands in the panorama, and its smaller twin, as shares of its width. */
+export const LANDMARK_AT = 0.3;
+const TWIN_AT = 0.8;
+const TWIN_SCALE = 0.58;
+/** The top of the landmark, as a share of the panorama's height from its top. */
+const TOP = 0.05;
+
+/** The colours a landmark is painted in: its own, hazed like the far hills. */
+interface Paint {
+  look: Look;
+  ink: string;
+  /** A colour as far away as the landmark stands: washed toward the haze. */
+  far(c: string): string;
+}
+
+/**
+ * Paints `look.landmark` (if any) into a panorama `width` × `height` px, its foot at
+ * `footAt(x)` (just under the crest of the range in front of it, which hides it).
+ */
+export function paintLandmarks(
+  ctx: Ctx,
+  look: Look,
+  width: number,
+  height: number,
+  footAt: (x: number) => number,
+): void {
+  const kind = look.landmark;
+  if (!kind) return;
+  const haze = look.haze;
+  const paint: Paint = {
+    look,
+    ink: mix(look.hills.far, '#2c3242', 0.55),
+    far: (c) => mix(c, haze, 0.3),
+  };
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  const one = (share: number, scale: number) => {
+    const x = width * share;
+    const foot = footAt(x);
+    const u = Math.max(8, (foot - height * TOP) * scale);
+    DRAW[kind](ctx, x, foot - u * (LIFT[kind] ?? 0), u * (SIZE[kind] ?? 1), paint);
+  };
+  one(LANDMARK_AT, 1);
+  if (!UNIQUE.has(kind)) one(TWIN_AT, TWIN_SCALE);
+  ctx.restore();
+}
+
+/**
+ * How tall a landmark is drawn against the room it has (what reaches higher than its body,
+ * sails or smoke, must stay inside the panorama), and how far it is lifted out of the range
+ * in front of it (a wreck that would otherwise sink out of sight), as shares of that room.
+ */
+const SIZE: Partial<Record<Landmark, number>> = {
+  windmill: 0.8,
+  skycastle: 0.82,
+  cone: 0.8,
+  wreck: 0.8,
+  castle: 0.85,
+  belfry: 0.95,
+};
+const LIFT: Partial<Record<Landmark, number>> = { wreck: 0.06 };
+
+type Draw = (ctx: Ctx, x: number, y: number, u: number, p: Paint) => void;
+
+/** A closed shape through `pts` (x, y pairs), filled with `fill` and inked when `ink`. */
+function shape(ctx: Ctx, pts: number[], fill: string | null, ink: string | null, w = 0.8): void {
+  ctx.beginPath();
+  ctx.moveTo(pts[0], pts[1]);
+  for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]);
+  ctx.closePath();
+  if (fill) {
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+  if (ink) {
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = w;
+    ctx.stroke();
+  }
+}
+
+function lines(ctx: Ctx, segs: number[], ink: string, w = 0.6, alpha = 1): void {
+  ctx.beginPath();
+  for (let i = 0; i < segs.length; i += 4) {
+    ctx.moveTo(segs[i], segs[i + 1]);
+    ctx.lineTo(segs[i + 2], segs[i + 3]);
+  }
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = w;
+  ctx.globalAlpha = alpha;
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+
+function disc(ctx: Ctx, x: number, y: number, r: number, fill: string, ink?: string): void {
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  if (ink) {
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 0.6;
+    ctx.stroke();
+  }
+}
+
+/** A mound of land under a building: a hill or a headland. */
+function mound(ctx: Ctx, x: number, y: number, w: number, h: number, p: Paint, c?: string): void {
+  const fill = p.far(c ?? p.look.hills.mid);
+  ctx.beginPath();
+  ctx.moveTo(x - w, y);
+  ctx.bezierCurveTo(x - w * 0.6, y - h * 0.2, x - w * 0.45, y - h, x, y - h);
+  ctx.bezierCurveTo(x + w * 0.45, y - h, x + w * 0.6, y - h * 0.2, x + w, y);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.strokeStyle = p.ink;
+  ctx.lineWidth = 0.7;
+  ctx.stroke();
+}
+
+/** A peak: a lit face and a face in shade, snow above `snow` (share of its height). */
+function peak(
+  ctx: Ctx,
+  x: number,
+  y: number,
+  u: number,
+  p: Paint,
+  rock: string,
+  snow: number,
+  sharp = 1,
+): void {
+  const top = [x - u * 0.08, y - u];
+  const left = [x - u * 0.85 * sharp, y];
+  const right = [x + u * 0.8 * sharp, y];
+  const ridge = [x + u * 0.12, y - u * 0.55];
+  shape(ctx, [...left, ...top, ...ridge, x + u * 0.1, y], p.far(rock), null);
+  shape(ctx, [...top, ...right, x + u * 0.1, y, ...ridge], p.far(mix(rock, '#3a4560', 0.3)), null);
+  if (snow < 1) {
+    // The snow: down from the summit to a ragged line, bluish on the shaded face.
+    const sy = y - u * snow;
+    const lx = top[0] + (left[0] - top[0]) * (1 - snow) * 1.05;
+    const rx = top[0] + (right[0] - top[0]) * (1 - snow) * 0.95;
+    const pts = [lx, sy];
+    for (let k = 1; k < 6; k++) {
+      const t = k / 6;
+      pts.push(lx + (rx - lx) * t, sy + (k % 2 ? u * 0.07 : -u * 0.02) * (0.6 + hash(k) * 0.8));
+    }
+    pts.push(rx, sy, ...top);
+    shape(ctx, pts, '#f6f8fa', null);
+    shape(ctx, [...top, rx, sy, top[0] + u * 0.06, sy + u * 0.05], '#cfd9e6', null);
+  }
+  shape(ctx, [...left, ...top, ...right], null, p.ink, 0.9);
+  lines(ctx, [...top, ...ridge, ...ridge, x + u * 0.1, y], p.ink, 0.6, 0.6);
+}
+
+const DRAW: Record<Landmark, Draw> = {
+  windmill(ctx, x, y, u, p) {
+    const body = p.far('#8a6a52');
+    const sh = p.far('#6b5242');
+    shape(
+      ctx,
+      [x - u * 0.15, y, x - u * 0.08, y - u * 0.62, x + u * 0.08, y - u * 0.62, x + u * 0.15, y],
+      body,
+      p.ink,
+    );
+    shape(
+      ctx,
+      [x + u * 0.02, y, x + u * 0.06, y - u * 0.62, x + u * 0.08, y - u * 0.62, x + u * 0.15, y],
+      sh,
+      null,
+    );
+    shape(
+      ctx,
+      [x - u * 0.11, y - u * 0.62, x, y - u * 0.74, x + u * 0.11, y - u * 0.62],
+      p.far('#4f5a4a'),
+      p.ink,
+    );
+    lines(ctx, [x - u * 0.2, y - u * 0.3, x + u * 0.2, y - u * 0.3], p.ink, 0.9);
+    // Four lattice sails, turned a little.
+    const hx = x;
+    const hy = y - u * 0.66;
+    for (let k = 0; k < 4; k++) {
+      const a = 0.45 + (k * Math.PI) / 2;
+      const c = Math.cos(a);
+      const s = Math.sin(a);
+      const L = u * 0.55;
+      const w = u * 0.07;
+      const pts = [
+        hx + c * u * 0.06 - s * 0,
+        hy + s * u * 0.06,
+        hx + c * L,
+        hy + s * L,
+        hx + c * L - s * w,
+        hy + s * L + c * w,
+        hx + c * u * 0.06 - s * w,
+        hy + s * u * 0.06 + c * w,
+      ];
+      shape(ctx, pts, p.far('#efe6d6'), p.ink, 0.6);
+      const cross: number[] = [];
+      for (let t = 0.25; t < 1; t += 0.18)
+        cross.push(hx + c * L * t, hy + s * L * t, hx + c * L * t - s * w, hy + s * L * t + c * w);
+      lines(ctx, cross, p.ink, 0.4, 0.7);
+    }
+    disc(ctx, hx, hy, u * 0.025, p.ink);
+  },
+  horn(ctx, x, y, u, p) {
+    peak(ctx, x, y, u, p, '#6f6864', 0.72, 0.9);
+  },
+  icehorn(ctx, x, y, u, p) {
+    peak(ctx, x, y, u, p, '#7f9bb4', 0.75, 0.9);
+  },
+  lighthouse(ctx, x, y, u, p) {
+    mound(ctx, x, y, u * 0.55, u * 0.28, p, '#b7b08f');
+    const base = y - u * 0.24;
+    const top = y - u * 0.86;
+    const bw = u * 0.075;
+    const tw = u * 0.05;
+    const at = (t: number) => [bw + (tw - bw) * t, base + (top - base) * t] as const;
+    shape(ctx, [x - bw, base, x - tw, top, x + tw, top, x + bw, base], p.far('#f4efe6'), null);
+    for (const [a, b] of [
+      [0.15, 0.32],
+      [0.5, 0.67],
+    ]) {
+      const [wa, ya] = at(a);
+      const [wb, yb] = at(b);
+      shape(ctx, [x - wa, ya, x - wb, yb, x + wb, yb, x + wa, ya], p.far('#d0503f'), null);
+    }
+    shape(
+      ctx,
+      [x + bw * 0.2, base, x + tw * 0.2, top, x + tw, top, x + bw, base],
+      'rgba(60,70,90,0.18)',
+      null,
+    );
+    shape(ctx, [x - bw, base, x - tw, top, x + tw, top, x + bw, base], null, p.ink);
+    shape(
+      ctx,
+      [
+        x - tw * 0.9,
+        top,
+        x - tw * 0.9,
+        top - u * 0.07,
+        x + tw * 0.9,
+        top - u * 0.07,
+        x + tw * 0.9,
+        top,
+      ],
+      p.far('#fff2b0'),
+      p.ink,
+      0.6,
+    );
+    shape(
+      ctx,
+      [x - tw * 1.2, top - u * 0.07, x, top - u * 0.13, x + tw * 1.2, top - u * 0.07],
+      p.far('#3f4a5a'),
+      p.ink,
+      0.6,
+    );
+    lines(ctx, [x - tw * 1.4, top, x + tw * 1.4, top], p.ink, 0.8);
+    // Its beam, faint, out to sea.
+    shape(
+      ctx,
+      [x, top - u * 0.035, x + u * 0.9, top - u * 0.12, x + u * 0.9, top + u * 0.05],
+      'rgba(255,244,190,0.28)',
+      null,
+    );
+  },
+  castle(ctx, x, y, u, p) {
+    mound(ctx, x, y, u * 0.75, u * 0.3, p, '#8f9a80');
+    const wall = p.far('#b9b2a2');
+    const shade = p.far('#948d80');
+    const roof = p.far('#4f5d78');
+    const b = y - u * 0.27;
+    shape(
+      ctx,
+      [x - u * 0.42, b, x - u * 0.42, b - u * 0.22, x + u * 0.42, b - u * 0.22, x + u * 0.42, b],
+      wall,
+      p.ink,
+    );
+    // Crenellations.
+    const cren: number[] = [];
+    for (let cx = x - u * 0.4; cx < x + u * 0.4; cx += u * 0.08)
+      cren.push(cx, b - u * 0.22, cx, b - u * 0.25);
+    lines(ctx, cren, p.ink, u * 0.03);
+    shape(
+      ctx,
+      [
+        x - u * 0.14,
+        b - u * 0.22,
+        x - u * 0.14,
+        b - u * 0.62,
+        x + u * 0.14,
+        b - u * 0.62,
+        x + u * 0.14,
+        b - u * 0.22,
+      ],
+      wall,
+      p.ink,
+    );
+    shape(
+      ctx,
+      [
+        x + u * 0.04,
+        b - u * 0.22,
+        x + u * 0.04,
+        b - u * 0.62,
+        x + u * 0.14,
+        b - u * 0.62,
+        x + u * 0.14,
+        b - u * 0.22,
+      ],
+      shade,
+      null,
+    );
+    shape(
+      ctx,
+      [x - u * 0.17, b - u * 0.62, x, b - u * 0.78, x + u * 0.17, b - u * 0.62],
+      roof,
+      p.ink,
+    );
+    for (const [tx, th] of [
+      [-0.42, 0.42],
+      [0.42, 0.38],
+      [-0.26, 0.32],
+    ] as const) {
+      const cx = x + u * tx;
+      const top = b - u * th;
+      shape(
+        ctx,
+        [cx - u * 0.07, b, cx - u * 0.07, top, cx + u * 0.07, top, cx + u * 0.07, b],
+        wall,
+        p.ink,
+      );
+      shape(ctx, [cx - u * 0.09, top, cx, top - u * 0.16, cx + u * 0.09, top], roof, p.ink);
+    }
+    lines(ctx, [x, b - u * 0.78, x, b - u * 0.9], p.ink, 0.6);
+    shape(
+      ctx,
+      [x, b - u * 0.9, x + u * 0.08, b - u * 0.87, x, b - u * 0.84],
+      p.far('#d0503f'),
+      null,
+    );
+    const win: number[] = [];
+    for (const wy of [0.36, 0.5])
+      win.push(x - u * 0.05, b - u * wy, x - u * 0.05, b - u * (wy + 0.05));
+    lines(ctx, win, p.ink, 1);
+  },
+  waterfall(ctx, x, y, u, p) {
+    const rock = p.far('#7d8486');
+    shape(
+      ctx,
+      [
+        x - u * 0.7,
+        y,
+        x - u * 0.55,
+        y - u * 0.9,
+        x - u * 0.1,
+        y - u,
+        x + u * 0.35,
+        y - u * 0.95,
+        x + u * 0.6,
+        y - u * 0.7,
+        x + u * 0.75,
+        y,
+      ],
+      rock,
+      p.ink,
+    );
+    shape(
+      ctx,
+      [
+        x + u * 0.1,
+        y - u * 0.97,
+        x + u * 0.35,
+        y - u * 0.95,
+        x + u * 0.6,
+        y - u * 0.7,
+        x + u * 0.75,
+        y,
+        x + u * 0.25,
+        y,
+      ],
+      p.far('#61696d'),
+      null,
+    );
+    // The fall: a white ribbon, wider as it drops, a cloud of spray at its foot.
+    shape(
+      ctx,
+      [
+        x - u * 0.06,
+        y - u * 0.98,
+        x + u * 0.04,
+        y - u * 0.98,
+        x + u * 0.12,
+        y - u * 0.1,
+        x - u * 0.14,
+        y - u * 0.1,
+      ],
+      '#f4f8fb',
+      null,
+    );
+    lines(
+      ctx,
+      [
+        x - u * 0.02,
+        y - u * 0.9,
+        x - u * 0.06,
+        y - u * 0.2,
+        x + u * 0.03,
+        y - u * 0.85,
+        x + u * 0.05,
+        y - u * 0.25,
+      ],
+      '#9fb9cc',
+      0.6,
+      0.8,
+    );
+    for (let k = 0; k < 5; k++)
+      disc(
+        ctx,
+        x - u * 0.2 + k * u * 0.1,
+        y - u * 0.1 - hash(k + 3) * u * 0.06,
+        u * 0.07,
+        'rgba(248,251,253,0.85)',
+      );
+    shape(
+      ctx,
+      [
+        x - u * 0.7,
+        y,
+        x - u * 0.55,
+        y - u * 0.9,
+        x - u * 0.1,
+        y - u,
+        x + u * 0.35,
+        y - u * 0.95,
+        x + u * 0.6,
+        y - u * 0.7,
+        x + u * 0.75,
+        y,
+      ],
+      null,
+      p.ink,
+    );
+    // A cap of snow along the top.
+    shape(
+      ctx,
+      [
+        x - u * 0.55,
+        y - u * 0.9,
+        x - u * 0.1,
+        y - u,
+        x + u * 0.35,
+        y - u * 0.95,
+        x + u * 0.3,
+        y - u * 0.9,
+        x - u * 0.1,
+        y - u * 0.94,
+        x - u * 0.5,
+        y - u * 0.86,
+      ],
+      '#f6f8fa',
+      null,
+    );
+  },
+  towers(ctx, x, y, u, p) {
+    mound(ctx, x, y, u * 0.8, u * 0.3, p, '#b9b47a');
+    const wall = p.far('#d8c7a0');
+    const shade = p.far('#b8a682');
+    const b = y - u * 0.26;
+    const tall = [0.5, 0.74, 0.62, 0.42, 0.68, 0.55];
+    tall.forEach((h, i) => {
+      const tx = x + (i - 2.5) * u * 0.12 + (hash(i * 7) - 0.5) * u * 0.04;
+      const w = u * 0.045;
+      shape(ctx, [tx - w, b, tx - w, b - u * h, tx + w, b - u * h, tx + w, b], wall, null);
+      shape(
+        ctx,
+        [tx + w * 0.2, b, tx + w * 0.2, b - u * h, tx + w, b - u * h, tx + w, b],
+        shade,
+        null,
+      );
+      shape(ctx, [tx - w, b, tx - w, b - u * h, tx + w, b - u * h, tx + w, b], null, p.ink, 0.6);
+      lines(
+        ctx,
+        [tx - w * 0.3, b - u * h + u * 0.05, tx - w * 0.3, b - u * h + u * 0.08],
+        p.ink,
+        0.8,
+      );
+    });
+    // The houses at their feet, red roofs.
+    for (let i = 0; i < 7; i++) {
+      const hx = x + (i - 3) * u * 0.11;
+      const hh = u * (0.07 + hash(i) * 0.05);
+      shape(
+        ctx,
+        [
+          hx - u * 0.05,
+          b + u * 0.02,
+          hx - u * 0.05,
+          b - hh,
+          hx + u * 0.05,
+          b - hh,
+          hx + u * 0.05,
+          b + u * 0.02,
+        ],
+        wall,
+        p.ink,
+        0.5,
+      );
+      shape(
+        ctx,
+        [hx - u * 0.06, b - hh, hx, b - hh - u * 0.03, hx + u * 0.06, b - hh],
+        p.far('#c4614a'),
+        null,
+      );
+    }
+  },
+  arch(ctx, x, y, u, p) {
+    // A fin of red rock with a window through it: the far hills show through the opening.
+    const rock = p.far('#c7805a');
+    const outer = [
+      x - u * 0.75,
+      y,
+      x - u * 0.68,
+      y - u * 0.8,
+      x - u * 0.4,
+      y - u * 0.98,
+      x + u * 0.35,
+      y - u * 0.95,
+      x + u * 0.65,
+      y - u * 0.78,
+      x + u * 0.72,
+      y,
+    ];
+    const fin = new Path2D();
+    fin.moveTo(outer[0], outer[1]);
+    for (let i = 2; i < outer.length; i += 2) fin.lineTo(outer[i], outer[i + 1]);
+    fin.closePath();
+    const hole = new Path2D();
+    hole.moveTo(x - u * 0.42, y);
+    hole.lineTo(x - u * 0.42, y - u * 0.45);
+    hole.bezierCurveTo(
+      x - u * 0.38,
+      y - u * 0.78,
+      x + u * 0.36,
+      y - u * 0.78,
+      x + u * 0.4,
+      y - u * 0.45,
+    );
+    hole.lineTo(x + u * 0.4, y);
+    hole.closePath();
+    const body = new Path2D();
+    body.addPath(fin);
+    body.addPath(hole);
+    ctx.fillStyle = rock;
+    ctx.fill(body, 'evenodd');
+    shape(
+      ctx,
+      [x + u * 0.4, y, x + u * 0.4, y - u * 0.45, x + u * 0.65, y - u * 0.78, x + u * 0.72, y],
+      p.far('#a3613f'),
+      null,
+    );
+    ctx.strokeStyle = p.ink;
+    ctx.lineWidth = 0.9;
+    ctx.stroke(fin);
+    ctx.stroke(hole);
+    const strata: number[] = [];
+    for (let k = 1; k < 4; k++)
+      strata.push(x - u * 0.7, y - u * (0.2 + k * 0.2), x - u * 0.45, y - u * (0.2 + k * 0.2));
+    lines(ctx, strata, p.ink, 0.5, 0.5);
+  },
+  temple(ctx, x, y, u, p) {
+    const stone = p.far('#a8a58a');
+    const shade = p.far('#86846e');
+    const tiers = 5;
+    for (let k = 0; k < tiers; k++) {
+      const w = u * (0.62 - k * 0.1);
+      const b = y - u * k * 0.15;
+      const t = b - u * 0.15;
+      shape(ctx, [x - w, b, x - w * 0.95, t, x + w * 0.95, t, x + w, b], stone, null);
+      shape(ctx, [x + w * 0.1, b, x + w * 0.1, t, x + w * 0.95, t, x + w, b], shade, null);
+      shape(ctx, [x - w, b, x - w * 0.95, t, x + w * 0.95, t, x + w, b], null, p.ink, 0.6);
+    }
+    // The stair up its face and the shrine on top.
+    shape(
+      ctx,
+      [x - u * 0.06, y, x - u * 0.04, y - u * 0.75, x + u * 0.04, y - u * 0.75, x + u * 0.06, y],
+      p.far('#c2bfa2'),
+      p.ink,
+      0.5,
+    );
+    const top = y - u * 0.75;
+    shape(
+      ctx,
+      [
+        x - u * 0.1,
+        top,
+        x - u * 0.1,
+        top - u * 0.15,
+        x + u * 0.1,
+        top - u * 0.15,
+        x + u * 0.1,
+        top,
+      ],
+      stone,
+      p.ink,
+    );
+    shape(
+      ctx,
+      [x - u * 0.12, top - u * 0.15, x, top - u * 0.25, x + u * 0.12, top - u * 0.15],
+      shade,
+      p.ink,
+    );
+    // The canopy around its foot.
+    for (let k = 0; k < 9; k++)
+      disc(
+        ctx,
+        x + (k - 4) * u * 0.17,
+        y - u * 0.05 - hash(k * 3) * u * 0.06,
+        u * (0.09 + hash(k) * 0.04),
+        p.far(mix(p.look.hills.mid, '#2f4a32', 0.3)),
+      );
+  },
+  iceberg(ctx, x, y, u, p) {
+    const ice = '#f2f7fa';
+    const blue = p.far('#a9c8dc');
+    const pts = [
+      x - u * 0.9,
+      y,
+      x - u * 0.78,
+      y - u * 0.62,
+      x - u * 0.3,
+      y - u * 0.7,
+      x + u * 0.1,
+      y - u * 0.66,
+      x + u * 0.55,
+      y - u * 0.74,
+      x + u * 0.85,
+      y - u * 0.5,
+      x + u * 0.92,
+      y,
+    ];
+    shape(ctx, pts, ice, null);
+    shape(
+      ctx,
+      [x + u * 0.25, y, x + u * 0.55, y - u * 0.74, x + u * 0.85, y - u * 0.5, x + u * 0.92, y],
+      blue,
+      null,
+    );
+    lines(
+      ctx,
+      [
+        x - u * 0.5,
+        y - u * 0.5,
+        x - u * 0.45,
+        y - u * 0.1,
+        x - u * 0.1,
+        y - u * 0.55,
+        x - u * 0.05,
+        y - u * 0.2,
+      ],
+      '#b9d1e1',
+      0.6,
+      0.8,
+    );
+    shape(ctx, pts, null, p.ink, 0.9);
+    lines(ctx, [x - u, y + 0.5, x + u, y + 0.5], '#6f9fc0', 1);
+  },
+  skycastle(ctx, x, y, u, p) {
+    const cloudBase = y - u * 0.35;
+    for (let k = 0; k < 7; k++)
+      disc(
+        ctx,
+        x + (k - 3) * u * 0.17,
+        cloudBase + Math.abs(k - 3) * u * 0.03,
+        u * (0.16 - Math.abs(k - 3) * 0.015),
+        '#ffffff',
+        mix('#c8c2e0', '#ffffff', 0.2),
+      );
+    for (let k = 0; k < 6; k++)
+      disc(ctx, x + (k - 2.5) * u * 0.17, cloudBase + u * 0.02, u * 0.13, '#ffffff');
+    const wall = '#f6eef8';
+    const roof = '#e9a3c0';
+    const b = cloudBase - u * 0.08;
+    shape(
+      ctx,
+      [x - u * 0.3, b, x - u * 0.3, b - u * 0.2, x + u * 0.3, b - u * 0.2, x + u * 0.3, b],
+      wall,
+      p.ink,
+      0.6,
+    );
+    for (const [tx, th, tw] of [
+      [-0.3, 0.38, 0.06],
+      [0.3, 0.34, 0.06],
+      [0, 0.55, 0.09],
+      [-0.13, 0.42, 0.05],
+      [0.14, 0.4, 0.05],
+    ] as const) {
+      const cx = x + u * tx;
+      const top = b - u * th;
+      shape(
+        ctx,
+        [cx - u * tw, b, cx - u * tw, top, cx + u * tw, top, cx + u * tw, b],
+        wall,
+        p.ink,
+        0.6,
+      );
+      shape(
+        ctx,
+        [cx - u * tw * 1.3, top, cx, top - u * 0.2, cx + u * tw * 1.3, top],
+        roof,
+        p.ink,
+        0.6,
+      );
+    }
+  },
+  wreck(ctx, x, y, u, p) {
+    const hull = p.far('#6b5a4a');
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(-0.12);
+    shape(
+      ctx,
+      [
+        -u * 0.8,
+        -u * 0.05,
+        -u * 0.7,
+        -u * 0.32,
+        u * 0.65,
+        -u * 0.32,
+        u * 0.85,
+        -u * 0.12,
+        u * 0.6,
+        0,
+        -u * 0.6,
+        0,
+      ],
+      hull,
+      p.ink,
+    );
+    const planks: number[] = [];
+    for (let k = 1; k < 3; k++) planks.push(-u * 0.68, -u * 0.1 * k, u * 0.7, -u * 0.1 * k);
+    lines(ctx, planks, p.ink, 0.5, 0.6);
+    lines(
+      ctx,
+      [
+        -u * 0.1,
+        -u * 0.32,
+        u * 0.05,
+        -u * 1.0,
+        u * 0.45,
+        -u * 0.32,
+        u * 0.55,
+        -u * 0.7,
+        -u * 0.05,
+        -u * 0.8,
+        u * 0.2,
+        -u * 0.78,
+      ],
+      p.ink,
+      1.2,
+    );
+    shape(
+      ctx,
+      [u * 0.03, -u * 0.92, u * 0.35, -u * 0.6, u * 0.02, -u * 0.55],
+      'rgba(220,214,196,0.55)',
+      p.ink,
+      0.4,
+    );
+    ctx.restore();
+  },
+  belfry(ctx, x, y, u, p) {
+    const brick = p.far('#b98a6a');
+    const shade = p.far('#9a6f55');
+    const roofs = p.far('#8a5040');
+    for (let i = 0; i < 8; i++) {
+      const hx = x + (i - 3.5) * u * 0.11;
+      const hh = u * (0.1 + hash(i * 3) * 0.06);
+      shape(
+        ctx,
+        [hx - u * 0.05, y, hx - u * 0.05, y - hh, hx + u * 0.05, y - hh, hx + u * 0.05, y],
+        brick,
+        p.ink,
+        0.5,
+      );
+      shape(
+        ctx,
+        [hx - u * 0.055, y - hh, hx, y - hh - u * 0.06, hx + u * 0.055, y - hh],
+        roofs,
+        null,
+      );
+    }
+    const w = u * 0.1;
+    const b = y - u * 0.08;
+    const top = y - u * 0.7;
+    shape(ctx, [x - w, b, x - w, top, x + w, top, x + w, b], brick, null);
+    shape(ctx, [x + w * 0.2, b, x + w * 0.2, top, x + w, top, x + w, b], shade, null);
+    shape(ctx, [x - w, b, x - w, top, x + w, top, x + w, b], null, p.ink);
+    disc(ctx, x - w * 0.4, top + u * 0.12, u * 0.04, p.far('#f2ead8'), p.ink);
+    lines(
+      ctx,
+      [
+        x - w * 0.6,
+        top + u * 0.3,
+        x - w * 0.6,
+        top + u * 0.4,
+        x - w * 0.1,
+        top + u * 0.3,
+        x - w * 0.1,
+        top + u * 0.4,
+      ],
+      p.ink,
+      1,
+    );
+    // Corner pinnacles and the spire.
+    for (const s of [-1, 1])
+      shape(
+        ctx,
+        [x + s * w - u * 0.02, top, x + s * w, top - u * 0.08, x + s * w + u * 0.02, top],
+        roofs,
+        p.ink,
+        0.5,
+      );
+    shape(ctx, [x - w * 0.8, top, x, top - u * 0.3, x + w * 0.8, top], p.far('#4f5d78'), p.ink);
+    lines(ctx, [x, top - u * 0.3, x, top - u * 0.36], p.ink, 0.6);
+  },
+  headframe(ctx, x, y, u, p) {
+    // The slag heap: a dark cone, grass starting up its flank, and the pit's headframe.
+    const heap = p.far('#4f4a48');
+    shape(
+      ctx,
+      [x - u * 0.95, y, x - u * 0.35, y - u * 0.62, x - u * 0.2, y - u * 0.62, x + u * 0.25, y],
+      heap,
+      p.ink,
+    );
+    shape(
+      ctx,
+      [x - u * 0.28, y - u * 0.62, x - u * 0.2, y - u * 0.62, x + u * 0.25, y, x - u * 0.1, y],
+      p.far('#3c3836'),
+      null,
+    );
+    const fx = x + u * 0.5;
+    const top = y - u * 0.8;
+    const steel = p.far('#5a5f66');
+    lines(
+      ctx,
+      [
+        fx - u * 0.12,
+        y,
+        fx - u * 0.04,
+        top,
+        fx + u * 0.12,
+        y,
+        fx + u * 0.04,
+        top,
+        fx - u * 0.04,
+        top,
+        fx + u * 0.04,
+        top,
+        fx + u * 0.3,
+        y,
+        fx + u * 0.04,
+        top + u * 0.1,
+      ],
+      steel,
+      1.2,
+    );
+    const brace: number[] = [];
+    for (let k = 1; k < 5; k++) {
+      const t = k / 5;
+      const yy = y + (top - y) * t;
+      const wl = u * (0.12 - 0.08 * t);
+      brace.push(fx - wl, yy, fx + wl, yy - u * 0.08);
+    }
+    lines(ctx, brace, steel, 0.7);
+    for (const s of [-1, 1]) {
+      ctx.beginPath();
+      ctx.arc(fx + s * u * 0.05, top - u * 0.03, u * 0.06, 0, Math.PI * 2);
+      ctx.strokeStyle = p.ink;
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+    }
+    shape(
+      ctx,
+      [fx + u * 0.1, y, fx + u * 0.1, y - u * 0.15, fx + u * 0.4, y - u * 0.15, fx + u * 0.4, y],
+      p.far('#a8735a'),
+      p.ink,
+      0.6,
+    );
+  },
+  campanile(ctx, x, y, u, p) {
+    mound(ctx, x, y, u * 0.6, u * 0.2, p);
+    const wall = p.far('#e3d5bd');
+    const shade = p.far('#c4b59c');
+    const b = y - u * 0.18;
+    const w = u * 0.07;
+    const top = y - u * 0.82;
+    shape(ctx, [x - w, b, x - w, top, x + w, top, x + w, b], wall, null);
+    shape(ctx, [x + w * 0.25, b, x + w * 0.25, top, x + w, top, x + w, b], shade, null);
+    shape(ctx, [x - w, b, x - w, top, x + w, top, x + w, b], null, p.ink);
+    // The belfry: two arches, a cornice, a pointed roof.
+    const arch: number[] = [];
+    for (const ax of [-0.45, 0.35])
+      arch.push(x + w * ax, top + u * 0.05, x + w * ax, top + u * 0.13);
+    lines(ctx, arch, p.ink, 1.4);
+    lines(
+      ctx,
+      [
+        x - w * 1.2,
+        top,
+        x + w * 1.2,
+        top,
+        x - w * 1.1,
+        top + u * 0.17,
+        x + w * 1.1,
+        top + u * 0.17,
+      ],
+      p.ink,
+      0.7,
+    );
+    shape(ctx, [x - w * 1.15, top, x, top - u * 0.16, x + w * 1.15, top], p.far('#b9634c'), p.ink);
+    shape(
+      ctx,
+      [x + u * 0.12, b, x + u * 0.12, b - u * 0.16, x + u * 0.42, b - u * 0.16, x + u * 0.42, b],
+      wall,
+      p.ink,
+      0.6,
+    );
+    shape(
+      ctx,
+      [x + u * 0.1, b - u * 0.16, x + u * 0.27, b - u * 0.22, x + u * 0.44, b - u * 0.16],
+      p.far('#b9634c'),
+      null,
+    );
+    for (const cx of [-0.22, -0.3]) {
+      const c = x + u * cx;
+      ctx.beginPath();
+      ctx.ellipse(c, b - u * 0.2, u * 0.035, u * 0.2, 0, 0, Math.PI * 2);
+      ctx.fillStyle = p.far('#3f5e3a');
+      ctx.fill();
+    }
+  },
+  ruin(ctx, x, y, u, p) {
+    mound(ctx, x, y, u * 0.8, u * 0.32, p, '#8f9a78');
+    const stone = p.far('#9d9a8e');
+    const shade = p.far('#7e7b72');
+    const b = y - u * 0.28;
+    const w = u * 0.18;
+    // A keep with its top broken off, jagged against the sky.
+    const keep = [
+      x - w,
+      b,
+      x - w,
+      b - u * 0.62,
+      x - w * 0.5,
+      b - u * 0.68,
+      x - w * 0.2,
+      b - u * 0.55,
+      x + w * 0.3,
+      b - u * 0.6,
+      x + w * 0.5,
+      b - u * 0.45,
+      x + w,
+      b - u * 0.5,
+      x + w,
+      b,
+    ];
+    shape(ctx, keep, stone, null);
+    shape(
+      ctx,
+      [
+        x + w * 0.3,
+        b,
+        x + w * 0.3,
+        b - u * 0.6,
+        x + w * 0.5,
+        b - u * 0.45,
+        x + w,
+        b - u * 0.5,
+        x + w,
+        b,
+      ],
+      shade,
+      null,
+    );
+    shape(ctx, keep, null, p.ink, 0.9);
+    const win: number[] = [];
+    for (const [wx, wy] of [
+      [-0.4, 0.3],
+      [0.1, 0.42],
+      [-0.5, 0.5],
+    ])
+      win.push(x + w * wx, b - u * wy, x + w * wx, b - u * (wy + 0.07));
+    lines(ctx, win, p.ink, 1.3);
+    shape(
+      ctx,
+      [x + w, b, x + w, b - u * 0.16, x + u * 0.5, b - u * 0.08, x + u * 0.55, b],
+      stone,
+      p.ink,
+      0.6,
+    );
+  },
+  pagoda(ctx, x, y, u, p) {
+    const wall = p.far('#d65a4a');
+    const roof = p.far('#4a4f5c');
+    const tiers = 5;
+    for (let k = 0; k < tiers; k++) {
+      const w = u * (0.16 - k * 0.02);
+      const b = y - u * k * 0.15;
+      const t = b - u * 0.09;
+      shape(ctx, [x - w, b, x - w, t, x + w, t, x + w, b], wall, p.ink, 0.5);
+      // The roof sweeps out and curls up at its ends.
+      const rw = w * 2.1;
+      ctx.beginPath();
+      ctx.moveTo(x - rw, t - u * 0.015);
+      ctx.quadraticCurveTo(x - rw * 0.5, t + u * 0.005, x - w * 0.6, t - u * 0.06);
+      ctx.lineTo(x + w * 0.6, t - u * 0.06);
+      ctx.quadraticCurveTo(x + rw * 0.5, t + u * 0.005, x + rw, t - u * 0.015);
+      ctx.lineTo(x + rw * 0.9, t + u * 0.005);
+      ctx.lineTo(x - rw * 0.9, t + u * 0.005);
+      ctx.closePath();
+      ctx.fillStyle = roof;
+      ctx.fill();
+      ctx.strokeStyle = p.ink;
+      ctx.lineWidth = 0.6;
+      ctx.stroke();
+    }
+    const top = y - u * tiers * 0.15 + u * 0.06;
+    lines(ctx, [x, top, x, top - u * 0.2], p.ink, 1);
+    const rings: number[] = [];
+    for (let k = 1; k < 5; k++)
+      rings.push(x - u * 0.02, top - u * 0.04 * k, x + u * 0.02, top - u * 0.04 * k);
+    lines(ctx, rings, p.ink, 0.6);
+  },
+  massif(ctx, x, y, u, p) {
+    // A broad mountain alone on the plain, its flat top white with snow.
+    const rock = p.far('#8f8a90');
+    const pts = [
+      x - u * 1.4,
+      y,
+      x - u * 0.5,
+      y - u * 0.8,
+      x - u * 0.25,
+      y - u * 0.92,
+      x + u * 0.3,
+      y - u * 0.9,
+      x + u * 0.55,
+      y - u * 0.75,
+      x + u * 1.3,
+      y,
+    ];
+    shape(ctx, pts, rock, null);
+    shape(
+      ctx,
+      [x + u * 0.1, y, x + u * 0.3, y - u * 0.9, x + u * 0.55, y - u * 0.75, x + u * 1.3, y],
+      p.far('#74707a'),
+      null,
+    );
+    shape(
+      ctx,
+      [
+        x - u * 0.5,
+        y - u * 0.8,
+        x - u * 0.25,
+        y - u * 0.92,
+        x + u * 0.3,
+        y - u * 0.9,
+        x + u * 0.55,
+        y - u * 0.75,
+        x + u * 0.42,
+        y - u * 0.7,
+        x + u * 0.2,
+        y - u * 0.78,
+        x - u * 0.05,
+        y - u * 0.72,
+        x - u * 0.3,
+        y - u * 0.76,
+      ],
+      '#f4f6f8',
+      null,
+    );
+    shape(ctx, pts, null, p.ink, 0.9);
+    // Flat-topped trees at its foot.
+    for (let k = 0; k < 4; k++) {
+      const tx = x + (k - 1.5) * u * 0.55 + hash(k) * u * 0.1;
+      const ty = y - u * 0.02;
+      lines(ctx, [tx, ty, tx, ty - u * 0.12], p.ink, 0.8);
+      ctx.beginPath();
+      ctx.ellipse(tx, ty - u * 0.14, u * 0.12, u * 0.03, 0, 0, Math.PI * 2);
+      ctx.fillStyle = p.far('#5a6a3a');
+      ctx.fill();
+    }
+  },
+  pyramids(ctx, x, y, u, p) {
+    for (const [dx, s] of [
+      [0.55, 0.6],
+      [-0.15, 1],
+    ] as const) {
+      const cx = x + u * dx;
+      const h = u * s;
+      shape(
+        ctx,
+        [cx - h * 0.85, y, cx - h * 0.05, y - h, cx + h * 0.15, y],
+        p.far('#e3c48a'),
+        null,
+      );
+      shape(ctx, [cx - h * 0.05, y - h, cx + h * 0.8, y, cx + h * 0.15, y], p.far('#c49a62'), null);
+      shape(ctx, [cx - h * 0.85, y, cx - h * 0.05, y - h, cx + h * 0.8, y], null, p.ink, 0.9);
+      lines(ctx, [cx - h * 0.05, y - h, cx + h * 0.15, y], p.ink, 0.6, 0.6);
+      const courses: number[] = [];
+      for (let k = 1; k < 6; k++) {
+        const t = k / 6;
+        courses.push(
+          cx - h * 0.85 + h * 0.8 * t,
+          y - h * t,
+          cx - h * 0.05 + h * 0.2 * (1 - t),
+          y - h * t,
+        );
+      }
+      lines(ctx, courses, p.ink, 0.4, 0.35);
+    }
+  },
+  cone(ctx, x, y, u, p) {
+    const rock = p.far('#5a4f4d');
+    const shade = p.far('#463c3b');
+    const pts = [
+      x - u * 1.1,
+      y,
+      x - u * 0.22,
+      y - u * 0.82,
+      x + u * 0.22,
+      y - u * 0.82,
+      x + u * 1.05,
+      y,
+    ];
+    shape(ctx, pts, rock, null);
+    shape(
+      ctx,
+      [x + u * 0.05, y - u * 0.82, x + u * 0.22, y - u * 0.82, x + u * 1.05, y, x + u * 0.3, y],
+      shade,
+      null,
+    );
+    // A tongue of lava down its flank, glowing.
+    shape(
+      ctx,
+      [
+        x - u * 0.12,
+        y - u * 0.8,
+        x - u * 0.02,
+        y - u * 0.8,
+        x - u * 0.12,
+        y - u * 0.45,
+        x - u * 0.32,
+        y - u * 0.1,
+        x - u * 0.42,
+        y - u * 0.1,
+        x - u * 0.2,
+        y - u * 0.45,
+      ],
+      '#f07a32',
+      null,
+    );
+    shape(ctx, pts, null, p.ink, 0.9);
+    // The plume, leaning with the wind.
+    for (let k = 0; k < 6; k++)
+      disc(
+        ctx,
+        x + k * u * 0.12,
+        y - u * (0.92 + k * 0.035),
+        u * (0.07 + k * 0.02),
+        `rgba(90,80,82,${0.55 - k * 0.07})`,
+      );
+  },
+  earth(ctx, x, y, u, p) {
+    // The Earth hanging over the lunar hills: a blue disc, clouds and land, night on one side.
+    const r = u * 0.27;
+    const cy = y - u * 0.7;
+    disc(ctx, x, cy, r * 1.25, 'rgba(120,170,255,0.15)');
+    disc(ctx, x, cy, r, '#3f7fc8');
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, cy, r, 0, Math.PI * 2);
+    ctx.clip();
+    for (const [dx, dy, rr] of [
+      [-0.35, -0.2, 0.35],
+      [0.2, 0.3, 0.3],
+      [0.4, -0.35, 0.2],
+    ])
+      disc(ctx, x + r * dx, cy + r * dy, r * rr, '#6fa65a');
+    for (const [dx, dy] of [
+      [-0.1, -0.5],
+      [0.3, 0.05],
+      [-0.45, 0.35],
+    ]) {
+      ctx.beginPath();
+      ctx.ellipse(x + r * dx, cy + r * dy, r * 0.4, r * 0.08, -0.3, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.fill();
+    }
+    disc(ctx, x + r * 0.55, cy + r * 0.1, r * 1.05, 'rgba(6,8,26,0.72)');
+    ctx.restore();
+    ctx.beginPath();
+    ctx.arc(x, cy, r, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(200,220,255,0.6)';
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+    void p;
+  },
+};

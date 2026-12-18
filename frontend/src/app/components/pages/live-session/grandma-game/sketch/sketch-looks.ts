@@ -4,6 +4,7 @@
  */
 import type { Ambiance } from '../maps/ambiance';
 import type { RegionId } from '../maps/world/world-types';
+import type { Landmark } from './sketch-landmarks';
 
 /**
  * Silhouettes on the nearest panorama hills: windmills over the polder, cypress lines and a
@@ -23,6 +24,35 @@ export type Skyline =
 
 /** What floats in the air (or the water) of a region, drawn over the whole picture. */
 export type Particle = 'bubbles' | 'snow' | 'sparkles' | 'leaves' | 'petals' | 'embers';
+
+/**
+ * What the road is made of: tarmac (worn lanes, sandy shoulders, inked edges), a track of
+ * earth or gravel (two ruts, a crown of grass, soft edges), packed snow (two blue ruts, soft
+ * edges) or concrete slabs (a joint across the road every few metres).
+ */
+export type Surface = 'paved' | 'track' | 'snow' | 'slabs';
+
+/**
+ * The paint on the road: the centre line (dashes, a double solid line, or none: a lane too
+ * narrow for one) and its colour; `edges`, a solid line of that colour along both edges.
+ */
+export interface Markings {
+  centre: 'dashes' | 'double' | 'none';
+  paint: string;
+  edges?: boolean;
+}
+
+/**
+ * What lines the right verge: a wooden fence on the open stretches, a low wall of dry
+ * stones, snow poles on both sides (a red tip on each), a steel crash barrier.
+ */
+export type Roadside = 'fence' | 'wall' | 'snowpoles' | 'barrier';
+
+/** What the verges sprout: grass ticks, tall grass, pebbles, or nothing. */
+export type Tufts = 'grass' | 'tall' | 'stones' | 'none';
+
+/** The birds of a region: a flock flapping by, or big birds wheeling high on still wings. */
+export type Birds = 'flock' | 'soaring' | 'none';
 
 export interface Look {
   /** Names the look for the caches: equal keys, equal colours. */
@@ -76,7 +106,26 @@ export interface Look {
    * as flat as the polder. Hillsides and bare rock stand taller, in proportion.
    */
   rolling?: number;
+  /**
+   * The road's own character, so two countries differ by more than their colours (see
+   * `Surface`, `Markings`, `Roadside`, `Tufts`). Unset: tarmac, white dashes, a wooden fence
+   * where `fence` is on, grass ticks.
+   */
+  surface?: Surface;
+  markings?: Markings;
+  roadside?: Roadside;
+  tufts?: Tufts;
+  /** How cloudy the region is against the hour's clouds: 0 a bare sky, 2 twice as many. */
+  cloudiness?: number;
+  birds?: Birds;
+  /** The country's great landmark on the horizon (see `sketch-landmarks`). */
+  landmark?: Landmark;
 }
+
+/** White dashes on the middle of the road: the default paint. */
+export const WHITE_DASHES: Markings = { centre: 'dashes', paint: '#fffdf6' };
+const NO_LINES: Markings = { centre: 'none', paint: '#fffdf6' };
+const WHITE_EDGES: Markings = { centre: 'none', paint: '#fffdf6', edges: true };
 
 /** Daisies, buttercups and poppies. */
 const BLOOMS = ['#fffaf0', '#f6d860', '#fffaf0', '#e8695e'];
@@ -109,6 +158,10 @@ export const LOOKS: Record<RegionId, Look> = {
   polder: {
     ...BASE,
     key: 'polder',
+    landmark: 'windmill',
+    // A red-asphalt cycle path between the bulb fields, geese going over.
+    road: '#d9a593',
+    birds: 'flock',
     rolling: 0,
     blooms: BLOOMS,
     open: ['#a9d27f', '#b7dc8c', '#9fcf86', '#c6e09a', '#e2d58e'],
@@ -125,6 +178,11 @@ export const LOOKS: Record<RegionId, Look> = {
   alpine: {
     ...BASE,
     key: 'alpine',
+    landmark: 'horn',
+    // Snow poles with red tips along the pass, an eagle wheeling, few clouds.
+    roadside: 'snowpoles',
+    birds: 'soaring',
+    cloudiness: 0.7,
     rolling: 10,
     blooms: BLOOMS,
     open: ['#a9d48c', '#b9dc98', '#9ccb85', '#c9e0a6'],
@@ -139,6 +197,11 @@ export const LOOKS: Record<RegionId, Look> = {
   riviera: {
     ...BASE,
     key: 'riviera',
+    landmark: 'lighthouse',
+    // White edge lines and a crash barrier above the sea, a clear Mediterranean sky.
+    markings: { ...WHITE_DASHES, edges: true },
+    roadside: 'barrier',
+    cloudiness: 0.4,
     rolling: 8,
     blooms: BLOOMS,
     open: ['#cfd38a', '#e3cf8f', '#b9c97f', '#d8c7a0'],
@@ -158,6 +221,8 @@ export const LOOKS: Record<RegionId, Look> = {
   ardennes: {
     ...BASE,
     key: 'ardennes',
+    landmark: 'castle',
+    cloudiness: 1.3,
     rolling: 12,
     blooms: BLOOMS,
     open: ['#9fc47d', '#b3cf86', '#8fb873', '#c9cf8f', '#a8c98a'],
@@ -171,6 +236,12 @@ export const LOOKS: Record<RegionId, Look> = {
   fjord: {
     ...BASE,
     key: 'fjord',
+    landmark: 'waterfall',
+    // Norway: a yellow centre line, white edges, snow poles.
+    markings: { centre: 'dashes', paint: '#f2c94c', edges: true },
+    roadside: 'snowpoles',
+    birds: 'soaring',
+    cloudiness: 1.3,
     rolling: 10,
     blooms: BLOOMS,
     open: ['#9fca8f', '#b0d39a', '#8fbf86', '#bdd6a8'],
@@ -187,12 +258,18 @@ export const LOOKS: Record<RegionId, Look> = {
   toscana: {
     ...BASE,
     key: 'toscana',
+    landmark: 'towers',
+    // The strade bianche: white gravel between the vines and cypresses.
+    road: '#f6f1e6',
+    surface: 'track',
+    markings: NO_LINES,
+    cloudiness: 0.5,
+    birds: 'soaring',
     rolling: 10,
     blooms: BLOOMS,
     open: ['#e6cf7f', '#d8c36f', '#c3c77a', '#ecd99a', '#b9bf73', '#dcb77a'],
     slopes: ['#cfc57c', '#bfc072', '#dccb8a', '#a9b56c'],
     verge: '#bcbf74',
-    road: '#f1e3c6',
     haze: '#e8e4d0',
     hills: { far: '#c3cbd6', mid: '#b3b99a', near: '#cfc98c', height: 0.35, snow: false },
     skyline: 'cypresses',
@@ -204,12 +281,19 @@ export const LOOKS: Record<RegionId, Look> = {
   mesa: {
     ...BASE,
     key: 'mesa',
+    landmark: 'arch',
+    // A desert highway: grey tarmac, a double yellow line, white edges; vultures circling.
+    road: '#aaa29b',
+    cobble: '#a39a92',
+    markings: { centre: 'double', paint: '#f0c64a', edges: true },
+    tufts: 'stones',
+    birds: 'soaring',
+    cloudiness: 0.3,
     rolling: 6,
     open: ['#e3b98a', '#dca97a', '#e9c69a', '#d39a6c'],
     slopes: ['#d9a57a', '#cf966a', '#e0b48a', '#c98a62'],
     rock: ['#c98a62', '#bd7c56', '#d49a70'],
     verge: '#d8b384',
-    road: '#eed8bb',
     haze: '#ecdccc',
     hills: { far: '#d9b9a6', mid: '#cf9a7c', near: '#d9a67c', height: 0.55, snow: false },
     skyline: 'buttes',
@@ -221,13 +305,19 @@ export const LOOKS: Record<RegionId, Look> = {
   jungle: {
     ...BASE,
     key: 'jungle',
+    landmark: 'temple',
+    // A red laterite track, tall grass, a heavy sky.
+    road: '#dca27a',
+    surface: 'track',
+    markings: NO_LINES,
+    tufts: 'tall',
+    cloudiness: 1.6,
     rolling: 5,
     blooms: BLOOMS,
     open: ['#8fc074', '#7cb466', '#9ccb7c', '#6fa65d', '#a7c96f'],
     slopes: ['#74ab62', '#689f58', '#86b96c', '#5f9555'],
     rock: ['#8f9a7f', '#7f8d72', '#a2a88c'],
     verge: '#7fb262',
-    road: '#e3c39a',
     cobble: '#c9b08f',
     haze: '#d3e6d0',
     hills: { far: '#a3c3b0', mid: '#79a97f', near: '#689f62', height: 0.62, snow: false },
@@ -243,6 +333,14 @@ export const LOOKS: Record<RegionId, Look> = {
   glacier: {
     ...BASE,
     key: 'glacier',
+    landmark: 'icehorn',
+    // Packed snow and snow poles.
+    surface: 'snow',
+    markings: NO_LINES,
+    roadside: 'snowpoles',
+    tufts: 'none',
+    birds: 'none',
+    cloudiness: 0.6,
     rolling: 8,
     open: ['#eef5f8', '#dcebf2', '#e6f1f6', '#cfe3ee'],
     slopes: ['#d6e8f1', '#c4dcea', '#e2eef4', '#bcd6e6'],
@@ -263,6 +361,12 @@ export const LOOKS: Record<RegionId, Look> = {
   icefield: {
     ...BASE,
     key: 'icefield',
+    landmark: 'iceberg',
+    surface: 'snow',
+    markings: NO_LINES,
+    roadside: 'snowpoles',
+    tufts: 'none',
+    cloudiness: 1.4,
     rolling: 5,
     open: ['#f4f8fa', '#e4eef3', '#eaf2f6', '#d8e7ef'],
     slopes: ['#e6eff4', '#d6e5ee', '#eef4f7'],
@@ -285,6 +389,10 @@ export const LOOKS: Record<RegionId, Look> = {
   clouds: {
     ...BASE,
     key: 'clouds',
+    landmark: 'skycastle',
+    markings: NO_LINES,
+    tufts: 'none',
+    cloudiness: 1.6,
     rolling: 5,
     open: ['#fbf7fb', '#f3eef8', '#fdf3ec', '#eef2fb', '#f8f0f4'],
     slopes: ['#f6eef6', '#ebe6f4', '#fbefe6', '#f1ecf8'],
@@ -308,6 +416,10 @@ export const LOOKS: Record<RegionId, Look> = {
   reef: {
     ...BASE,
     key: 'reef',
+    landmark: 'wreck',
+    surface: 'track',
+    markings: NO_LINES,
+    tufts: 'none',
     rolling: 7,
     open: ['#e6d7a8', '#dccb98', '#eadfb6', '#d2c290'],
     slopes: ['#c9b98f', '#b9ad8c', '#d8c9a0', '#c2b487'],
@@ -334,6 +446,12 @@ export const LOOKS: Record<RegionId, Look> = {
   flanders: {
     ...BASE,
     key: 'flanders',
+    landmark: 'belfry',
+    // The concrete roads of the Flemish hills: slabs, no paint, a grey wide sky.
+    road: '#e3e1da',
+    surface: 'slabs',
+    markings: NO_LINES,
+    cloudiness: 1.6,
     rolling: 7,
     blooms: BLOOMS,
     open: ['#a6cb80', '#bcd58a', '#96bf78', '#d6d28e', '#b0cf8c', '#c9b98a'],
@@ -349,6 +467,11 @@ export const LOOKS: Record<RegionId, Look> = {
   nord: {
     ...BASE,
     key: 'nord',
+    landmark: 'headframe',
+    // A farm track between the cobbled sectors, grass down its middle.
+    surface: 'track',
+    markings: NO_LINES,
+    cloudiness: 1.7,
     rolling: 3.5,
     open: ['#b9c78a', '#cdbf86', '#a9bd82', '#b59f78', '#d8cc98', '#9fb47c'],
     slopes: ['#a3b67f', '#b3ad7e', '#98ab78'],
@@ -365,6 +488,11 @@ export const LOOKS: Record<RegionId, Look> = {
   lario: {
     ...BASE,
     key: 'lario',
+    landmark: 'campanile',
+    // Lakeside road under a stone parapet, white edges.
+    markings: { ...WHITE_DASHES, edges: true },
+    roadside: 'wall',
+    cloudiness: 0.8,
     rolling: 10,
     blooms: BLOOMS,
     open: ['#b3cf86', '#c6d38c', '#a3c47c', '#d6cf96'],
@@ -386,6 +514,12 @@ export const LOOKS: Record<RegionId, Look> = {
   highlands: {
     ...BASE,
     key: 'highlands',
+    landmark: 'ruin',
+    // A single-track road, no paint, a dry-stone wall, low clouds, a buzzard.
+    markings: NO_LINES,
+    roadside: 'wall',
+    birds: 'soaring',
+    cloudiness: 2,
     rolling: 10,
     blooms: BLOOMS,
     open: ['#9db57a', '#b29bb8', '#a9b06f', '#8fae78', '#c0a2bd', '#b9a86a'],
@@ -406,6 +540,10 @@ export const LOOKS: Record<RegionId, Look> = {
   sakura: {
     ...BASE,
     key: 'sakura',
+    landmark: 'pagoda',
+    // A narrow Japanese road: white edge lines, no centre line.
+    markings: WHITE_EDGES,
+    cloudiness: 0.8,
     rolling: 7,
     blooms: ['#fffaf0', '#f7c6d4', '#f29bb5'],
     open: ['#a9d08c', '#bcd996', '#9cc884', '#f0d3dc', '#c9dfa3'],
@@ -427,13 +565,20 @@ export const LOOKS: Record<RegionId, Look> = {
   savanna: {
     ...BASE,
     key: 'savanna',
+    landmark: 'massif',
+    // A red earth track with grass down its middle, tall grass, vultures, a huge clear sky.
+    road: '#e0ac7c',
+    cobble: '#d3a27a',
+    surface: 'track',
+    markings: NO_LINES,
+    tufts: 'tall',
+    birds: 'soaring',
+    cloudiness: 0.5,
     rolling: 3.5,
     open: ['#e0c878', '#d4b866', '#c9c070', '#e6d48a', '#d9bd6f'],
     slopes: ['#d1b869', '#c4ab5e', '#bdb46a', '#d8c47c'],
     rock: ['#b79a78', '#a98b6b', '#c4a886'],
     verge: '#cdbb6e',
-    road: '#e9cfa3',
-    cobble: '#d3bb93',
     haze: '#ece0c4',
     hills: { far: '#cbc6c8', mid: '#c4b796', near: '#d3c07c', height: 0.3, snow: false },
     skyline: 'none',
@@ -446,6 +591,13 @@ export const LOOKS: Record<RegionId, Look> = {
   dunes: {
     ...BASE,
     key: 'dunes',
+    landmark: 'pyramids',
+    // A sand track, no clouds, no birds.
+    surface: 'track',
+    markings: NO_LINES,
+    tufts: 'stones',
+    birds: 'none',
+    cloudiness: 0,
     rolling: 9,
     open: ['#ecd09a', '#e6c488', '#f0d8a8', '#dfba7c'],
     slopes: ['#e3c088', '#d9b47a', '#ebcc9a', '#d3aa70'],
@@ -465,13 +617,18 @@ export const LOOKS: Record<RegionId, Look> = {
   volcano: {
     ...BASE,
     key: 'volcano',
+    landmark: 'cone',
+    // Black tarmac over the lava fields, white dashes.
+    road: '#6c6461',
+    cobble: '#5f5856',
+    tufts: 'stones',
+    birds: 'none',
+    cloudiness: 0.6,
     rolling: 9,
     open: ['#7d7672', '#8a807a', '#6f6866', '#948579'],
     slopes: ['#6f6764', '#7a706b', '#625c5b', '#84766c'],
     rock: ['#5a5454', '#4f4a4b', '#665e5c'],
     verge: '#8a807a',
-    road: '#ddd5cb',
-    cobble: '#bdb3a9',
     haze: '#cfae9c',
     hills: { far: '#b08a86', mid: '#8f6660', near: '#6f5552', height: 0.9, snow: false },
     skyline: 'none',
@@ -489,6 +646,12 @@ export const LOOKS: Record<RegionId, Look> = {
   moon: {
     ...BASE,
     key: 'moon',
+    landmark: 'earth',
+    // The tracks of a rover in the dust.
+    surface: 'track',
+    markings: NO_LINES,
+    tufts: 'stones',
+    birds: 'none',
     rolling: 7,
     open: ['#c9c9cf', '#bcbcc4', '#d4d4d8', '#b3b3bd'],
     slopes: ['#b9b9c2', '#adadb8', '#c4c4cb', '#a5a5b0'],
@@ -693,6 +856,7 @@ export function blendLook(a: Look, b: Look, t: number): Look {
     sky,
     sunVeil: num(a.sunVeil, b.sunVeil),
     rays: num(a.rays, b.rays),
+    cloudiness: num(a.cloudiness ?? 1, b.cloudiness ?? 1),
     particles,
   };
 }

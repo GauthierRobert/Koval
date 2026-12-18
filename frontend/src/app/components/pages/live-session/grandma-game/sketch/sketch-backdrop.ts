@@ -9,6 +9,7 @@
  * surface starts black, and a last row covered by a fraction showed as a dark line.
  */
 import { Ctx, PAPER, Pen, Surface, context2d, hash, makeSurface, mix } from './sketch-ink';
+import { paintLandmarks } from './sketch-landmarks';
 import type { Light, Look, Skyline } from './sketch-looks';
 
 function canvasOf(w: number, h: number, opaque = false): [Surface, Ctx | null] {
@@ -281,12 +282,14 @@ export function panoramaSteps(height: number, dpr: number, look: Look): StagedBa
   ctx.scale(c.width / PANORAMA_W, c.height / height);
   const pen = new Pen(ctx, 77);
   const steps: (() => void)[] = [];
-  rangesOf(look).forEach((range, index) => {
-    const yAt = (x: number) => {
-      const v = ridge(x, range.seed, range.sharp);
-      const r = range.flatTops ? butte(v) : v;
-      return (range.base + (1 - r) * range.amp) * height;
-    };
+  const ranges = rangesOf(look);
+  const crests = ranges.map((range) => (x: number) => {
+    const v = ridge(x, range.seed, range.sharp);
+    const r = range.flatTops ? butte(v) : v;
+    return (range.base + (1 - r) * range.amp) * height;
+  });
+  ranges.forEach((range, index) => {
+    const yAt = crests[index];
     const line = new Path2D();
     const body = new Path2D();
     const outline = () => {
@@ -340,6 +343,18 @@ export function panoramaSteps(height: number, dpr: number, look: Look): StagedBa
       ctx.globalAlpha = 1;
       if (index === 2) skyline(ctx, yAt, height, look, range);
     });
+    // The country's landmark stands behind the middle range, which hides its foot.
+    if (index === 0 && look.landmark)
+      steps.push(() => {
+        // Just under the lowest dip of the middle range across the landmark's width:
+        // high enough to show it whole, low enough that no gap shows its foot.
+        const footAt = (x: number) => {
+          let low = 0;
+          for (let dx = -60; dx <= 60; dx += 6) low = Math.max(low, crests[1](x + dx));
+          return Math.min(height * 0.97, low + height * 0.02);
+        };
+        paintLandmarks(ctx, look, PANORAMA_W, height, footAt);
+      });
   });
   steps.push(() => {
     // The foot of the panorama melts into the haze, where the farthest fields begin.

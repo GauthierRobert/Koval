@@ -273,10 +273,23 @@ export function drawGround(
   const road = far.cobbled ? look.cobble : look.road;
   out.quad(GroundLayer.Road, paint(road), vis, band(-ROAD_HALF_M, ROAD_HALF_M), y0, y1);
   if (!far.cobbled && far.z < ROAD_CLEAR_M) {
-    // Where the wheels run, the road is worn a shade darker: one soft lane each way.
-    const worn = paint(mix(road, '#a89a82', 0.22));
-    for (const lane of [-1.3, 1.3])
-      out.quad(GroundLayer.Lanes, worn, vis * 0.35, band(lane - 0.55, lane + 0.55), y0, y1);
+    const surface = look.surface ?? 'paved';
+    if (surface === 'track' || surface === 'snow') {
+      // A track: two ruts where the wheels run, and between them a crown of grass.
+      const rut = paint(mix(road, surface === 'snow' ? '#7f9fb8' : '#7d6650', 0.3));
+      for (const lane of [-1.15, 1.15])
+        out.quad(GroundLayer.Lanes, rut, vis * 0.3, band(lane - 0.24, lane + 0.24), y0, y1);
+      const tufts = look.tufts ?? 'grass';
+      if (surface === 'track' && (tufts === 'grass' || tufts === 'tall')) {
+        const crown = paint(mix(look.verge, road, 0.3));
+        out.quad(GroundLayer.Shoulders, crown, vis * 0.45, band(-0.3, 0.3), y0, y1);
+      }
+    } else {
+      // Where the wheels run, the road is worn a shade darker: one soft lane each way.
+      const worn = paint(mix(road, '#a89a82', 0.22));
+      for (const lane of [-1.3, 1.3])
+        out.quad(GroundLayer.Lanes, worn, vis * 0.35, band(lane - 0.55, lane + 0.55), y0, y1);
+    }
     // And the sandy shoulder along each edge.
     const sand = paint(mix(road, look.verge, 0.35));
     const a = vis * 0.7;

@@ -5,6 +5,7 @@
  * scenery.
  */
 import { Ctx, INK, PAPER, Pen, hash } from './sketch-ink';
+import type { Birds } from './sketch-looks';
 
 /** Lettering smaller than this on a banner cannot be read from the saddle, px. */
 const BANNER_READS_PX = 11;
@@ -346,12 +347,37 @@ export function drawSpeedStreaks(
 }
 
 /** Two small flocks drifting across the sky, wings flapping. */
-export function drawBirds(ctx: Ctx, W: number, H: number, time: number, turn: number): void {
+export function drawBirds(
+  ctx: Ctx,
+  W: number,
+  H: number,
+  time: number,
+  turn: number,
+  kind: Birds = 'flock',
+): void {
+  if (kind === 'none') return;
   ctx.strokeStyle = INK;
   ctx.lineWidth = 1.3;
   ctx.lineCap = 'round';
   ctx.globalAlpha = 0.8;
   ctx.beginPath();
+  if (kind === 'soaring') {
+    // Two big birds wheeling on still wings, each on its own slow circle, tilting as they turn.
+    for (let b = 0; b < 2; b++) {
+      const a = time * (0.22 + b * 0.07) + b * 2.4;
+      const cx = W * (0.28 + b * 0.36) + turn * 0.3 * (b ? 1 : -1);
+      const span = W + 200;
+      const x = ((((cx + Math.cos(a) * W * 0.07) % span) + span) % span) - 100;
+      const y = H * (0.12 + b * 0.05) + Math.sin(a) * H * 0.03;
+      const w = 9 - b * 2;
+      const tilt = Math.cos(a) * 0.35;
+      ctx.moveTo(x - w, y - w * (0.15 + tilt));
+      ctx.quadraticCurveTo(x - w * 0.5, y - w * 0.45, x, y);
+      ctx.quadraticCurveTo(x + w * 0.5, y - w * 0.45, x + w, y - w * (0.15 - tilt));
+    }
+    ctx.stroke();
+    return;
+  }
   for (let flock = 0; flock < 2; flock++) {
     const span = W + 300;
     const fx =

@@ -11,7 +11,7 @@
  */
 import { Course, ROAD_HALF_M, Terrain, cobbledAt } from './sketch-course';
 import { Ctx, GRAPHITE, INK, hash, noise1 } from './sketch-ink';
-import type { Look } from './sketch-looks';
+import type { Look, Markings, Roadside } from './sketch-looks';
 import { Camera, Slice, placeOnRoad } from './sketch-projection';
 
 const FURROWS_M = [7, 11.5, 17, 25];
@@ -165,8 +165,16 @@ export function drawFurrows(ctx: Ctx, runs: readonly Slice[][], look: Look): voi
   ctx.globalAlpha = 1;
 }
 
-/** Road edges in ink, a second lighter pass of the pen beside them near the riders. */
-export function drawEdges(ctx: Ctx, runs: readonly Slice[][], boilFrame: number): void {
+/**
+ * Road edges in ink, a second lighter pass of the pen beside them near the riders. Where
+ * `soft(d)` holds (a track of earth or snow) the edge is a faint broken line: no kerb there.
+ */
+export function drawEdges(
+  ctx: Ctx,
+  runs: readonly Slice[][],
+  boilFrame: number,
+  soft: (d: number) => boolean = () => false,
+): void {
   const boil = boilFrame * 11;
   const keep = (sl: Slice) => sl.z < ROAD_GONE_M + 40;
   const wobble = (side: number, extra: number) => (d: number) =>
@@ -174,16 +182,113 @@ export function drawEdges(ctx: Ctx, runs: readonly Slice[][], boilFrame: number)
   // Thin far away, down to a thread where the road melts into the fields.
   const width = (sl: Slice) =>
     Math.min(3.4, Math.max(sl.s * 0.055, 0.6 * fadeOut(sl.z, ROAD_GONE_M * 0.5, ROAD_GONE_M)));
+  const hard = (sl: Slice) => keep(sl) && !soft(sl.d);
   ctx.fillStyle = INK;
   ctx.globalAlpha = 1;
   ctx.beginPath();
-  for (const run of runs) for (const side of [-1, 1]) rail(ctx, run, wobble(side, 0), width, keep);
+  for (const run of runs) for (const side of [-1, 1]) rail(ctx, run, wobble(side, 0), width, hard);
   ctx.fill();
   const second = (sl: Slice) => width(sl) * 0.55 * fadeOut(sl.z, 60, 100);
   ctx.globalAlpha = 0.5;
   ctx.beginPath();
   for (const run of runs)
-    for (const side of [-1, 1]) rail(ctx, run, wobble(side, 0.07), second, (sl) => sl.z < 110);
+    for (const side of [-1, 1])
+      rail(ctx, run, wobble(side, 0.07), second, (sl) => sl.z < 110 && !soft(sl.d));
+  ctx.fill();
+  // A track's edge: the grass or the sand frays into it, a thin line that comes and goes.
+  const frayed = (sl: Slice) => keep(sl) && soft(sl.d) && noise1(sl.d * 0.11, 5) > -0.15;
+  ctx.globalAlpha = 0.4;
+  ctx.beginPath();
+  for (const run of runs)
+    for (const side of [-1, 1]) rail(ctx, run, wobble(side, 0.05), (sl) => width(sl) * 0.6, frayed);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+}
+
+/** The paint of the road at a distance: the region's markings in the light of the hour. */
+export type PaintAt = (d: number) => { centre: Markings['centre']; paint: string; edges: boolean };
+
+const LINE_GONE_M = 200;
+/** A solid line's half width and where it runs, metres from the middle. */
+const LINE_HALF_M = 0.06;
+const DOUBLE_AT_M = 0.13;
+const EDGE_LINE_AT_M = ROAD_HALF_M - 0.32;
+
+/**
+ * Solid lines painted along the road: a double centre line and lines along both edges, each
+ * a ribbon in one piece from the horizon down (one fill per colour of paint on screen).
+ */
+export function drawSolidLines(ctx: Ctx, runs: readonly Slice[][], paintAt: PaintAt): void {
+  const colours = new Set<string>();
+  for (const run of runs)
+    for (const sl of run) {
+      const p = paintAt(sl.d);
+      if (p.centre === 'double' || p.edges) colours.add(p.paint);
+    }
+  if (!colours.size) return;
+  const width = (sl: Slice) =>
+    Math.max(sl.s * LINE_HALF_M * 2, 0.7 * fadeOut(sl.z, LINE_GONE_M * 0.6, LINE_GONE_M));
+  const near = (sl: Slice) => sl.z < LINE_GONE_M && !sl.cobbled;
+  for (const colour of colours) {
+    const double = (sl: Slice) => {
+      const p = paintAt(sl.d);
+      return near(sl) && p.centre === 'double' && p.paint === colour;
+    };
+    const edges = (sl: Slice) => {
+      const p = paintAt(sl.d);
+      return near(sl) && p.edges && p.paint === colour;
+    };
+    ctx.fillStyle = colour;
+    ctx.globalAlpha = 0.92;
+    ctx.beginPath();
+    for (const run of runs) {
+      for (const side of [-1, 1]) {
+        rail(ctx, run, () => side * DOUBLE_AT_M, width, double);
+        rail(ctx, run, () => side * EDGE_LINE_AT_M, width, edges);
+      }
+    }
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** Concrete slabs: a joint across the road every this many metres, and one down its middle. */
+const SLAB_M = 5;
+const SLAB_GONE_M = 130;
+
+/**
+ * The joints of a concrete road where `slabs(d)` holds: thin pencil lines across it at fixed
+ * places on the road, fading with distance, and the long joint down the middle.
+ */
+export function drawSlabs(
+  ctx: Ctx,
+  cam: Camera,
+  slices: readonly Slice[],
+  runs: readonly Slice[][],
+  slabs: (d: number) => boolean,
+): void {
+  const camD = cam.riderD - cam.pose.back;
+  // All the joints in one stroke: a hair line far away, a pencil line near the riders.
+  ctx.strokeStyle = GRAPHITE;
+  ctx.lineCap = 'round';
+  ctx.globalAlpha = 0.45;
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  for (let d = Math.floor((camD + SLAB_GONE_M) / SLAB_M) * SLAB_M; d > camD + 1; d -= SLAB_M) {
+    if (!slabs(d) || cobbledAt(cam.course, d)) continue;
+    const p = placeOnRoad(cam, d);
+    if (p.y >= clipFor(slices, d)) continue;
+    const half = (ROAD_HALF_M - 0.05) * p.s;
+    ctx.moveTo(p.x - half, p.y);
+    ctx.lineTo(p.x + half, p.y);
+  }
+  ctx.stroke();
+  ctx.globalAlpha = 0.35;
+  ctx.fillStyle = GRAPHITE;
+  ctx.beginPath();
+  const width = (sl: Slice) => Math.max(0.5, sl.s * 0.02);
+  const keep = (sl: Slice) => sl.z < SLAB_GONE_M && !sl.cobbled && slabs(sl.d);
+  for (const run of runs) rail(ctx, run, () => 0, width, keep);
   ctx.fill();
   ctx.globalAlpha = 1;
 }
@@ -193,25 +298,28 @@ export function drawEdges(ctx: Ctx, runs: readonly Slice[][], boilFrame: number)
  * pale paint as wide as a real one, outlined with the pencil: far away the two outlines
  * merge into the pen stroke of a dashed line, near the riders it stays a road marking (one
  * bold stroke of ink there read as a crack running under the wheels). `paint`: the paint's
- * colour in the light of the hour.
+ * colour in the light of the hour, by distance (a region without dashes has none).
  */
 export function drawCentreLine(
   ctx: Ctx,
   cam: Camera,
   slices: readonly Slice[],
   boilFrame: number,
-  paint: string = DASH_PAINT,
+  paintAt?: PaintAt,
 ): void {
   const camD = cam.riderD - cam.pose.back;
   const boil = boilFrame * 11 + 3;
   ctx.strokeStyle = INK;
-  ctx.fillStyle = paint;
+  ctx.fillStyle = DASH_PAINT;
   ctx.lineJoin = 'round';
   const first = Math.floor((camD + DASH_GONE_M) / DASH_EVERY_M) * DASH_EVERY_M;
   for (let d0 = first; d0 + DASH_M > camD + 1; d0 -= DASH_EVERY_M) {
     const d1 = Math.max(d0, camD + 1);
     const d2 = d0 + DASH_M;
     if (cobbledAt(cam.course, d1) || cobbledAt(cam.course, d2)) continue;
+    const marks = paintAt?.(d0);
+    if (marks && marks.centre !== 'dashes') continue;
+    if (marks) ctx.fillStyle = marks.paint;
     const a = placeOnRoad(cam, d2);
     const b = placeOnRoad(cam, d1);
     const clip = clipFor(slices, d2);
@@ -287,6 +395,8 @@ export interface RoadPoint {
  * `other`: the tuft of the opposite verge there (the full landscape has both).
  */
 export function drawGrass(ctx: Ctx, p: RoadPoint, d: number, look: Look, other = false): void {
+  const tufts = look.tufts ?? 'grass';
+  if (tufts === 'none') return;
   const alpha = 0.7 * fadeOut(p.z, GRASS_GONE_M - 70, GRASS_GONE_M);
   if (alpha <= 0.01) return;
   const k = Math.round(d / VERGE_STEP_M);
@@ -300,13 +410,35 @@ export function drawGrass(ctx: Ctx, p: RoadPoint, d: number, look: Look, other =
   ctx.lineWidth = Math.max(0.5, p.s * 0.025);
   const gx = p.x + side * lat * p.s;
   ctx.beginPath();
+  if (tufts === 'stones') {
+    // Two pebbles, a big one and a small one beside it.
+    const w = (0.14 + r * 0.12) * p.s;
+    ctx.moveTo(gx - w, p.y);
+    ctx.quadraticCurveTo(gx - w * 0.2, p.y - w * 1.3, gx + w, p.y);
+    const x2 = gx + side * w * 1.7;
+    ctx.moveTo(x2 - w * 0.45, p.y);
+    ctx.quadraticCurveTo(x2, p.y - w * 0.7, x2 + w * 0.45, p.y);
+    ctx.stroke();
+    return;
+  }
+  // Tall grass stands twice as high and leans more.
+  const h = tufts === 'tall' ? 2.2 : 1;
   ctx.moveTo(gx, p.y);
-  ctx.lineTo(gx + side * (0.03 + r * 0.08) * p.s, p.y - (0.2 + r * 0.15) * p.s);
+  ctx.lineTo(gx + side * (0.03 + r * 0.08) * h * p.s, p.y - (0.2 + r * 0.15) * h * p.s);
   ctx.moveTo(gx + 0.12 * p.s, p.y);
-  ctx.lineTo(gx + 0.16 * p.s, p.y - 0.18 * p.s);
+  ctx.lineTo(gx + 0.16 * h * p.s, p.y - 0.18 * h * p.s);
   ctx.moveTo(gx - 0.1 * p.s, p.y);
-  ctx.lineTo(gx - 0.16 * p.s, p.y - (0.12 + r * 0.1) * p.s);
+  ctx.lineTo(gx - 0.16 * h * p.s, p.y - (0.12 + r * 0.1) * h * p.s);
+  if (h > 1) {
+    ctx.moveTo(gx + 0.02 * p.s, p.y);
+    ctx.quadraticCurveTo(gx - 0.05 * p.s, p.y - 0.4 * p.s, gx - 0.2 * p.s, p.y - 0.62 * p.s);
+  }
   ctx.stroke();
+}
+
+/** True where a wall runs: most of the way, with a gap now and then. */
+export function wallAt(d: number): boolean {
+  return noise1(d * 0.004, 23) >= -0.45;
 }
 
 /** True where the fence runs: on and off along the open roads. */
@@ -334,6 +466,130 @@ export function drawFencePost(ctx: Ctx, p: RoadPoint, d: number, prev: RoadPoint
     for (const h of [0.55, 0.95]) {
       ctx.moveTo(px, prev.y - h * prev.s);
       ctx.lineTo(x, p.y - h * p.s + noise1(d * 0.5 + h, 6) * 0.04 * p.s);
+    }
+  }
+  ctx.stroke();
+}
+
+/** How far right of the middle of the road each kind of roadside stands, metres. */
+export const ROADSIDE_LATERAL_M: Record<Roadside, number> = {
+  fence: FENCE_LATERAL_M,
+  wall: ROAD_HALF_M + 1.4,
+  barrier: ROAD_HALF_M + 0.9,
+  snowpoles: ROAD_HALF_M + 0.8,
+};
+/** Walls, barriers and snow poles are drawn this far, metres: farther they are a few pixels. */
+export const ROADSIDE_GONE_M = 260;
+/** Past this far, a wall or a barrier is drawn from every other post, metres. */
+export const ROADSIDE_COARSE_M = 120;
+/** A pair of snow poles stands every this many verge steps. */
+export const SNOWPOLE_STEPS = 4;
+/** The colours of what lines the road, in the light of the hour. */
+export interface RoadsideColours {
+  stone: string;
+  steel: string;
+  tip: string;
+}
+/** Their colours by day. */
+export const ROADSIDE_COLOURS: RoadsideColours = {
+  stone: '#ada38f',
+  steel: '#d4d8db',
+  tip: '#d9574a',
+};
+
+/**
+ * A stretch of what lines the road (see `Roadside`) at road distance `d`, joined back to the
+ * previous (farther) one when there is one. The fence has its own `drawFencePost`.
+ */
+export function drawRoadside(
+  ctx: Ctx,
+  kind: Exclude<Roadside, 'fence'>,
+  p: RoadPoint,
+  d: number,
+  prev: RoadPoint | null,
+  look: Look,
+  colours: RoadsideColours,
+): void {
+  const alpha = 0.9 * fadeOut(p.z, ROADSIDE_GONE_M - 70, ROADSIDE_GONE_M);
+  if (alpha <= 0.01) return;
+  const lat = ROADSIDE_LATERAL_M[kind];
+  ctx.globalAlpha = alpha;
+  ctx.strokeStyle = INK;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  if (kind === 'snowpoles') {
+    // A pole each side, a red tip on each: they say where the road is under the snow.
+    ctx.lineWidth = Math.max(0.5, p.s * 0.045);
+    ctx.beginPath();
+    const tips: number[] = [];
+    for (const side of [-1, 1]) {
+      if (wet(look, side * lat)) continue;
+      const x = p.x + side * lat * p.s;
+      ctx.moveTo(x, p.y);
+      ctx.lineTo(x, p.y - 1.8 * p.s);
+      tips.push(x);
+    }
+    ctx.stroke();
+    ctx.strokeStyle = colours.tip;
+    ctx.lineWidth = Math.max(0.8, p.s * 0.07);
+    ctx.beginPath();
+    for (const x of tips) {
+      ctx.moveTo(x, p.y - 1.25 * p.s);
+      ctx.lineTo(x, p.y - 1.75 * p.s);
+    }
+    ctx.stroke();
+    return;
+  }
+  const x = p.x + lat * p.s;
+  const px = prev && prev.x + lat * prev.s;
+  const [low, high] = kind === 'wall' ? [0, 0.62] : [0.42, 0.68];
+  if (prev && px !== null) {
+    // The face: the wall's stones, or the barrier's steel band.
+    ctx.fillStyle = kind === 'wall' ? colours.stone : colours.steel;
+    ctx.beginPath();
+    ctx.moveTo(px, prev.y - low * prev.s);
+    ctx.lineTo(px, prev.y - high * prev.s);
+    ctx.lineTo(x, p.y - high * p.s);
+    ctx.lineTo(x, p.y - low * p.s);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.lineWidth = Math.max(0.5, p.s * 0.035);
+  ctx.beginPath();
+  if (kind === 'barrier') {
+    // A short post under the band, and the band's two edges.
+    ctx.moveTo(x, p.y);
+    ctx.lineTo(x, p.y - high * p.s);
+  }
+  if (prev && px !== null) {
+    const at = (t: number, h: number) => {
+      const s_ = prev.s + (p.s - prev.s) * t;
+      return [px + (x - px) * t, prev.y + (p.y - prev.y) * t - h * s_, s_] as const;
+    };
+    if (kind === 'barrier') {
+      ctx.moveTo(px, prev.y - high * prev.s);
+      ctx.lineTo(x, p.y - high * p.s);
+      ctx.moveTo(px, prev.y - low * prev.s);
+      ctx.lineTo(x, p.y - low * p.s);
+    } else {
+      // The capping stones: a lumpy top line, three humps to a stretch.
+      const r = hash(Math.round(d) * 3 + 1);
+      ctx.moveTo(px, prev.y - high * prev.s);
+      for (let k = 1; k <= 3; k++) {
+        const [cx, cy] = at(k / 3 - 1 / 6, high + 0.07 + hash(Math.round(d) + k) * 0.05);
+        const [ex, ey] = at(k / 3, high);
+        ctx.quadraticCurveTo(cx, cy, ex, ey);
+      }
+      // Two courses of stones in the face, laid staggered, never twice the same.
+      for (const [course, from] of [
+        [0.2, 0.08 + r * 0.1],
+        [0.42, 0.22 + r * 0.1],
+      ] as const)
+        for (let t = from; t < 0.95; t += 0.32) {
+          const [sx, sy, ss] = at(t, course);
+          ctx.moveTo(sx - 0.22 * ss, sy);
+          ctx.quadraticCurveTo(sx, sy - 0.12 * ss, sx + 0.24 * ss, sy + 0.01 * ss);
+        }
     }
   }
   ctx.stroke();
