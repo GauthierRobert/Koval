@@ -36,6 +36,11 @@ const DITCH_BANK = '#3f5a4a';
 const GLINT_EVERY_M = 5;
 const STROKE_EVERY_M = 3;
 const STROKES_GONE_M = 180;
+/** The full landscape: brush marks farther off and farther out, and flowers in the meadows. */
+const RICH_STROKES_GONE_M = 330;
+const BLOOM_EVERY_M = 2;
+const BLOOMS_GONE_M = 150;
+const BLOOM_MOST_PX = 2.6;
 const GLINT_GONE_M = 420;
 
 /** The road is drawn in full up to the first distance, and not at all past the second. */
@@ -81,6 +86,7 @@ enum GroundLayer {
   Bushes,
   HedgeLight,
   Strokes,
+  Blooms,
   Verge,
   Road,
   Lanes,
@@ -101,6 +107,8 @@ export interface Screen {
   drawM: number;
   /** Seconds of riding: the water glints. */
   time: number;
+  /** The full landscape (the renderer's `Detail.rich`). */
+  rich?: boolean;
 }
 
 /** Which field a point belongs to, along the road: `band` 0 by the road, 1 beyond. */
@@ -213,8 +221,11 @@ export function drawGround(
       if (far.z < GLINT_GONE_M) drawGlints(out, far, near, screen, look, (up.s + down.s) / 2);
     }
     if (look.hedge && open && far.z < HEDGE_GONE_M) drawHedges(out, far, near, look, paint);
-    if (far.z < STROKES_GONE_M && far.terrain < Terrain.Snow)
-      drawStrokes(out, far, near, look, paint, palette, sea, far.terrain === Terrain.Rock);
+    const rich = !!screen.rich;
+    if (far.z < (rich ? RICH_STROKES_GONE_M : STROKES_GONE_M) && far.terrain < Terrain.Snow)
+      drawStrokes(out, far, near, look, paint, palette, sea, far.terrain === Terrain.Rock, rich);
+    if (rich && look.blooms && far.z < BLOOMS_GONE_M && far.terrain <= Terrain.Slopes)
+      drawBlooms(out, far, near, look, look.blooms, paint, sea);
   }
   // Far away the road thins to a thread and melts into the fields.
   const verge = ROAD_HALF_M + VERGE_M;
@@ -459,23 +470,62 @@ function drawStrokes(
   palette: readonly string[],
   sea: number,
   rock: boolean,
+  rich: boolean,
 ): void {
-  const fade = Math.min(1, (STROKES_GONE_M - far.z) / 60);
+  const gone = rich ? RICH_STROKES_GONE_M : STROKES_GONE_M;
+  const fade = Math.min(1, (gone - far.z) / 60);
   const a = fade * (rock ? 0.36 : 0.3);
   // On bare rock the same marks are cracks and ledges, in the stone's own shade.
   const color = paint(mix(palette[0], rock ? ROCK_MARK : '#3d5a2c', rock ? 0.42 : 0.35));
   const first = Math.ceil(near.d / STROKE_EVERY_M) * STROKE_EVERY_M;
+  // The first six are the same marks whatever the picture; the full landscape adds more,
+  // out to the far fields.
+  const marks = rich ? 14 : 6;
   for (let d = first; d < far.d; d += STROKE_EVERY_M) {
     const p = inStrip(far, near, d);
     const k = Math.round(d / STROKE_EVERY_M);
-    for (let j = 0; j < 6; j++) {
+    for (let j = 0; j < marks; j++) {
       const side = j % 2 ? 1 : -1;
       if (side === sea) continue;
-      const lat = ROAD_HALF_M + VERGE_M + 1 + hash(k * 13 + j * 7) * 34;
+      const reach = j < 6 ? 34 : 95;
+      const lat = ROAD_HALF_M + VERGE_M + 1 + hash(k * 13 + j * 7) * reach;
       if (look.water && look.water.side === side && lat > look.water.from - 1) continue;
-      const w = (0.5 + hash(k * 5 + j) * 0.9) * p.s;
+      const w = (0.5 + hash(k * 5 + j) * (j < 6 ? 0.9 : 2.2)) * p.s;
       const h = Math.max(0.6, 0.06 * p.s);
       out.rect(GroundLayer.Strokes, color, a, p.x + side * lat * p.s - w / 2, p.y - h, w, h);
+    }
+  }
+}
+
+/**
+ * Wild flowers in the meadows of the full landscape: dots of colour fixed on the ground,
+ * thick by the road and thinning out into the fields, a fill per colour for all of them.
+ */
+function drawBlooms(
+  out: FillBatch,
+  far: Slice,
+  near: Slice,
+  look: Look,
+  blooms: readonly string[],
+  paint: (c: string) => string,
+  sea: number,
+): void {
+  const fade = Math.min(1, (BLOOMS_GONE_M - far.z) / 50);
+  const first = Math.ceil(near.d / BLOOM_EVERY_M) * BLOOM_EVERY_M;
+  for (let d = first; d < far.d; d += BLOOM_EVERY_M) {
+    const p = inStrip(far, near, d);
+    // Dots, never discs: by the wheels a flower is still a touch of the brush.
+    const r = Math.min(BLOOM_MOST_PX, Math.max(0.7, 0.085 * p.s));
+    const k = Math.round(d / BLOOM_EVERY_M);
+    for (let j = 0; j < 6; j++) {
+      const side = (k + j) % 2 ? 1 : -1;
+      if (side === sea) continue;
+      const h = hash(k * 17 + j * 29);
+      // Squared: most of them within a few metres of the verge.
+      const lat = ROAD_HALF_M + VERGE_M + 0.8 + h * h * 46;
+      if (look.water && look.water.side === side && lat > look.water.from - 1) continue;
+      const color = paint(blooms[Math.floor(hash(k * 3 + j * 11) * blooms.length)]);
+      out.disc(GroundLayer.Blooms, color, fade * 0.9, p.x + side * lat * p.s, p.y - r, r);
     }
   }
 }

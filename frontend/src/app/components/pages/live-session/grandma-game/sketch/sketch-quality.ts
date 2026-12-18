@@ -1,22 +1,37 @@
 /**
  * How finely the sketch is drawn, and the watchdog that makes it coarser when frames come
- * too slowly. Three tiers, as in the menu: on `auto` the game starts from what the machine
+ * too slowly. Four tiers, as in the menu (the finest, `ultra`, draws no more pixels than
+ * `high`: it fills the landscape, see `Detail.rich`): on `auto` the game starts from what the machine
  * looks like and steps down by itself. Once frames have come on time for a while it tries
  * the finer picture again (`ClimbBack`): a machine that was busy for a moment (another tab,
  * a download) used to stay blurred for the rest of the ride. A try that fails makes the next
  * one wait twice as long: a picture that keeps changing sharpness is worse than a soft one.
  */
-export type QualityLevel = 'low' | 'medium' | 'high';
+export type QualityLevel = 'low' | 'medium' | 'high' | 'ultra';
 export type QualityPreference = QualityLevel | 'auto';
 
-/** Frame-rate cap: `auto` draws 60 frames a second, 30 while the laptop runs on battery. */
+/**
+ * Frame-rate cap: `auto` draws 60 frames a second, 30 on a phone or while the laptop runs on
+ * battery. A phone's picture is fine at 30, and at 60 most phones had to give up detail (or
+ * heat up) to keep the pace.
+ */
 export type FrameRatePreference = 'auto' | 30 | 60;
 export const FRAME_RATES: readonly FrameRatePreference[] = ['auto', 60, 30];
 
-export function frameRateFor(preference: FrameRatePreference, onBattery: boolean): number {
-  if (preference === 'auto') return onBattery ? 30 : 60;
+export function frameRateFor(
+  preference: FrameRatePreference,
+  onBattery: boolean,
+  mobile = false,
+): number {
+  if (preference === 'auto') return onBattery || mobile ? 30 : 60;
   return preference;
 }
+
+/**
+ * On a phone the picture is only made coarser when frames fall toward this many a second:
+ * between its 30 and this, a full picture a little slow beats a coarse one on time.
+ */
+export const PHONE_FLOOR_FPS = 15;
 
 export interface QualitySettings {
   /** Most device pixels per CSS pixel, and most pixels drawn in all. */
@@ -26,12 +41,15 @@ export interface QualitySettings {
   drawM: number;
   /** Furrows, grass, fences and far scenery. */
   extras: boolean;
+  /** The full landscape: copses far out in the fields, flowers in the meadows (`Detail.rich`). */
+  rich: boolean;
 }
 
 export const QUALITY: Record<QualityLevel, QualitySettings> = {
-  high: { maxPixelRatio: 2, maxPixels: 3_700_000, drawM: 1500, extras: true },
-  medium: { maxPixelRatio: 1.25, maxPixels: 2_100_000, drawM: 1200, extras: true },
-  low: { maxPixelRatio: 1, maxPixels: 1_000_000, drawM: 800, extras: false },
+  ultra: { maxPixelRatio: 2, maxPixels: 3_700_000, drawM: 1500, extras: true, rich: true },
+  high: { maxPixelRatio: 2, maxPixels: 3_700_000, drawM: 1500, extras: true, rich: false },
+  medium: { maxPixelRatio: 1.25, maxPixels: 2_100_000, drawM: 1200, extras: true, rich: false },
+  low: { maxPixelRatio: 1, maxPixels: 1_000_000, drawM: 800, extras: false, rich: false },
 };
 
 /** Device pixels per CSS pixel to draw with on a `width` × `height` stage. */
@@ -52,11 +70,22 @@ export interface DeviceInfo {
   mobile: boolean;
 }
 
-/** The tier a machine starts on: old or small ones start lower. */
+/**
+ * The tier a machine starts on: old or small ones start lower, and the best ones (eight
+ * cores and, where the browser tells, 8 GB: a recent computer, a flagship phone) get the
+ * full landscape. A phone that does not tell its memory stays on the middle tier.
+ */
 export function classifyDevice({ cores, memoryGb, mobile }: DeviceInfo): QualityLevel {
   if (cores <= 2 || (memoryGb !== undefined && memoryGb <= 2)) return 'low';
+  const plenty = memoryGb === undefined ? !mobile : memoryGb >= 8;
+  if (cores >= 8 && plenty) return 'ultra';
   if (mobile || cores <= 4 || (memoryGb !== undefined && memoryGb <= 4)) return 'medium';
   return 'high';
+}
+
+/** True on a phone or a tablet, as far as the browser says. */
+export function isMobile(): boolean {
+  return /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 }
 
 export function detectQuality(): QualityLevel {
@@ -64,12 +93,12 @@ export function detectQuality(): QualityLevel {
   return classifyDevice({
     cores: nav.hardwareConcurrency || 4,
     memoryGb: nav.deviceMemory,
-    mobile: /Android|iPhone|iPad|Mobile/i.test(nav.userAgent),
+    mobile: isMobile(),
   });
 }
 
 export function lowerQuality(level: QualityLevel): QualityLevel | null {
-  return level === 'high' ? 'medium' : level === 'medium' ? 'low' : null;
+  return TIERS[TIERS.indexOf(level) - 1] ?? null;
 }
 
 /** The tier above `level`, no higher than `ceiling`; null when there is none. */
@@ -78,7 +107,7 @@ export function higherQuality(level: QualityLevel, ceiling: QualityLevel): Quali
   return next && TIERS.indexOf(next) <= TIERS.indexOf(ceiling) ? next : null;
 }
 
-const TIERS: readonly QualityLevel[] = ['low', 'medium', 'high'];
+const TIERS: readonly QualityLevel[] = ['low', 'medium', 'high', 'ultra'];
 
 /** The lower of two tiers (`b` may be missing). */
 export function lowestOf(a: QualityLevel, b?: QualityLevel): QualityLevel {
@@ -95,6 +124,8 @@ const STRIKES = 3;
 const FAR_BEHIND = 2.2;
 /** After a change, frames are not judged for a while: baking the drawings again is slow. */
 const SETTLE_MS = 2500;
+/** Frames are judged slow this much above a floor (see `FrameWatch.sample`): 18 a second for 15. */
+const FLOOR_SPARE = 1.2;
 /** A window whose frames took no more than this much longer than asked came on time. */
 const ON_TIME = 1.12;
 
@@ -123,8 +154,11 @@ export class FrameWatch {
    * Call once per drawn frame with the time since the previous one (ms) and the rate asked
    * for. True when the device cannot keep up: lower the quality. `paceMs`: frames cannot come
    * sooner than this, whatever is drawn (a 30 Hz screen, a phone saving its battery).
+   * `floorFps`: frames are only judged slow as they fall toward this many a second (a phone,
+   * see `PHONE_FLOOR_FPS`), with a fifth to spare; they still have to come at the rate asked
+   * for before a finer picture is tried.
    */
-  sample(frameMs: number, targetFps: number, paceMs = 0): boolean {
+  sample(frameMs: number, targetFps: number, paceMs = 0, floorFps = 0): boolean {
     // A gap (tab in the background, a pause) says nothing about the machine.
     if (!(frameMs > 0 && frameMs < 1000)) return false;
     if (this.settle > 0) {
@@ -138,10 +172,12 @@ export class FrameWatch {
     const span = this.total;
     this.frames = 0;
     this.total = 0;
-    const late = mean / Math.max(1000 / targetFps, paceMs);
+    const asked = Math.max(1000 / targetFps, paceMs);
+    const late = mean / asked;
+    const slow = floorFps > 0 ? Math.max(SLOW, 1000 / (floorFps * FLOOR_SPARE) / asked) : SLOW;
     this.onTimeMs = late <= ON_TIME ? this.onTimeMs + span : 0;
-    this.farBehind = late > FAR_BEHIND;
-    this.strikes = late > SLOW ? this.strikes + (this.farBehind ? 2 : 1) : 0;
+    this.farBehind = late > (FAR_BEHIND * slow) / SLOW;
+    this.strikes = late > slow ? this.strikes + (this.farBehind ? 2 : 1) : 0;
     if (this.strikes < STRIKES) return false;
     this.reset();
     return true;

@@ -391,6 +391,7 @@
     "QUALITY_LOW": "Basse",
     "QUALITY_MEDIUM": "Moyenne",
     "QUALITY_HIGH": "Haute",
+    "QUALITY_ULTRA": "Ultra (paysage complet)",
     "BTN_SOUND": "Son",
     "BTN_RETRY_SCENE": "Réessayer le dessin",
     "PAUSED": "En pause",

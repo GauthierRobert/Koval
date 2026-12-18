@@ -39,6 +39,8 @@ export interface Placed {
   label?: string;
   /** Floating above the ground, metres (jellyfish, balloons, islands in the sky). */
   lift?: number;
+  /** Only drawn in the full landscape (the renderer's `Detail.rich`): copses far in the fields. */
+  rich?: boolean;
 }
 
 /** A road leaving a junction, drawn as the start of it on the ground. */

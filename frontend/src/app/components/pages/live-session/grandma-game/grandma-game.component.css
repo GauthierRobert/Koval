@@ -76,6 +76,25 @@
   pointer-events: none;
 }
 
+/* The frame-time readout (?perf=1): out of the cards' way, in the middle of the picture's top. */
+.perf-readout {
+  position: absolute;
+  top: calc(var(--hud-top-h) + var(--safe-t) + var(--space-sm));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-sm);
+  background: var(--overlay-backdrop);
+  color: var(--text-color);
+  font:
+    600 var(--text-xs) / 1.4 ui-monospace,
+    monospace;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 .side-stack.hidden {
   display: none;
 }

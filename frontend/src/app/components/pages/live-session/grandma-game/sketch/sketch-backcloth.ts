@@ -125,7 +125,7 @@ export class Backcloth {
     if (!skyOk && !newSky) wanted.push(['sky', spec.land]);
     if (!panOk && !newPan) wanted.push(['panorama', spec.land]);
     if (!wanted.length && (newSky || newPan)) this.swap(newSky, newPan, now);
-    const paperFit = `${W}x${H}`;
+    const paperFit = fit;
     if (spec.paper && this.paper?.fit !== paperFit) {
       const made = this.ready.get(`paper||${paperFit}`);
       if (made) {
@@ -169,13 +169,24 @@ export class Backcloth {
     ctx.globalAlpha = 1;
   }
 
-  /** The paper, multiplied over the picture `width` × `height` CSS px. */
+  /**
+   * The paper, multiplied over the picture `width` × `height` CSS px. It is kept at the
+   * picture's own pixels and copied one for one: stretched from CSS pixels on every frame,
+   * the blend of the whole picture through a filter was half of a frame's painting where no
+   * graphics card helps. Only one made for another sharpness is stretched, for the few frames
+   * until its replacement is painted.
+   */
   drawPaper(width: number, height: number): void {
-    const { ctx } = this;
-    if (!this.paper) return;
+    const { ctx, dpr } = this;
+    const paper = this.paper;
+    if (!paper) return;
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'multiply';
-    ctx.drawImage(this.paper.surface, 0, 0, width, height);
+    if (paper.surface.width === this.canvas.width && paper.surface.height === this.canvas.height) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(paper.surface, 0, 0);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    } else ctx.drawImage(paper.surface, 0, 0, width, height);
     ctx.globalCompositeOperation = 'source-over';
   }
 
@@ -254,7 +265,7 @@ export class Backcloth {
       steps: bake.steps,
       next: 0,
     });
-    if (kind === 'paper') return made(paperSteps(W, H, light.paper), '', W, H, `${W}x${H}`);
+    if (kind === 'paper') return this.paperJob(made(paperSteps(W, H, light.paper), '', W, H));
     if (kind === 'panorama')
       return made(panoramaSteps(H * PANORAMA_H, dpr, look), look.key, PANORAMA_W, H * PANORAMA_H);
     // The sky of the hour, washed toward the region's own sky where it has one.
@@ -270,6 +281,23 @@ export class Backcloth {
     const above = H * SKY_ABOVE;
     const bake = skySteps(W, H * SKY_H, dpr, { ...light, sky, sun }, !!look.airless, above);
     return made(bake, skyKeyOf(look), W, H * SKY_H + above);
+  }
+
+  /**
+   * The paper is painted in CSS pixels (its grain is that size) and, as a last step, copied
+   * to a surface of the picture's own pixels, which is the one kept (see `drawPaper`).
+   */
+  private paperJob(job: Job): Job {
+    const wide = this.canvas.width;
+    const tall = this.canvas.height;
+    job.steps.push(() => {
+      const small = job.surface;
+      const full = makeSurface(wide, tall);
+      context2d(full, true)?.drawImage(small, 0, 0, wide, tall);
+      job.surface = full;
+      release({ surface: small });
+    });
+    return job;
   }
 
   /**

@@ -79,6 +79,12 @@ export interface Detail {
   drawM: number;
   /** Furrows, grass, fences, and the scenery far out in the fields. */
   extras: boolean;
+  /**
+   * The full landscape, for a machine with time to spare: copses and tree lines far out in
+   * the fields, flowers and brushwork in the meadows, both verges in grass, more clouds. All
+   * of it small drawings already on the sheet and flat fills: it adds copies, not pixels.
+   */
+  rich: boolean;
 }
 
 const RIDER_LATERAL_M = 0.95;
@@ -142,6 +148,8 @@ const RIDER_FADE_M = [NEAREST_BACK_M - BEHIND_FADE_M, NEAREST_BACK_M - 0.3] as c
 const LITE_LATERAL_M = 22;
 /** Side roads at a junction are drawn this far from it, metres, and seen from this near. */
 const BRANCH_SEEN_M = 650;
+/** The second band of clouds of the full landscape (`Detail.rich`). */
+const FAR_CLOUDS = 9;
 const ARCH_COLOR = '#d8452f';
 const BANNER_COLOR = '#2f7fb8';
 
@@ -169,7 +177,7 @@ export class SketchRenderer {
   /** The haze laid along the horizon, for one horizon height and one look. */
   private hazeBand: { y: number; key: string; fill: CanvasGradient } | null = null;
   private light: Light = LIGHTS.day;
-  private detail: Detail = { drawM: 1500, extras: true };
+  private detail: Detail = { drawM: 1500, extras: true, rich: false };
   private atlas = new Atlas(1024);
   private sprites = new SpriteCache(this.atlas, 1);
   private riders = new RiderStamps(this.atlas, 1);
@@ -502,6 +510,19 @@ export class SketchRenderer {
       if (st)
         this.sprites.stamp(ctx, st, x - 130, H * (0.08 + ((i * 5) % 3) * 0.06) + px * 0.6 + lift);
     }
+    // The full landscape: a second band of clouds, small and slow, low over the far hills.
+    for (let i = 0; i < (this.detail.rich && !here.airless && light.clouds ? FAR_CLOUDS : 0); i++) {
+      const span = W + 160;
+      const px = 15 + ((i * 29) % 13);
+      const x =
+        ((((0.07 + i * 0.213) * W + time * (1 + (i % 3) * 0.5) + drift * 0.6) % span) + span) %
+        span;
+      const st = this.sprites.get('cloud', px, boil);
+      if (!st) continue;
+      ctx.globalAlpha = 0.6 * (1 - veil);
+      this.sprites.stamp(ctx, st, x - 80, horizon - H * (0.105 + ((i * 7) % 5) * 0.022));
+    }
+    ctx.globalAlpha = 0.85 * (1 - veil);
     // No birds under the sea, nor where there is no air.
     if (!here.particles?.bubbles && !here.airless) drawBirds(ctx, W, H, time, drift);
     ctx.globalAlpha = 1;
@@ -516,6 +537,7 @@ export class SketchRenderer {
       dpr: this.dpr,
       drawM: detail.drawM,
       time: f.time,
+      rich: detail.rich,
     };
     // 1. The ground, far to near: each strip is opaque and hides what is beyond a crest.
     // Strips side by side on screen are painted together, a fill per colour; a strip partly
@@ -560,7 +582,10 @@ export class SketchRenderer {
       const mouth = (lateral: number) => onSideRoad(f.course, d, lateral, 1);
       const verge = ROAD_HALF_M + 1;
       const grassy = terrainAt(f.course, d) < Terrain.Rock && !there.airless;
-      if (shown && grassy && !mouth(verge) && !mouth(-verge)) drawGrass(ctx, p, d, there);
+      if (shown && grassy && !mouth(verge) && !mouth(-verge)) {
+        drawGrass(ctx, p, d, there);
+        if (detail.rich) drawGrass(ctx, p, d, there, true);
+      }
       const fenced = shown && open && there.fence && fenceAt(d) && !mouth(FENCE_LATERAL_M);
       const post = fenced ? p : null;
       if (post) drawFencePost(ctx, post, d, prevPost);
@@ -606,6 +631,7 @@ export class SketchRenderer {
 
   /** A drawing standing by the road, or the start arch, or a climb's sign. */
   private drawItem(f: SketchFrame, p: Placed, cam: Camera, slices: Slice[]): void {
+    if (p.rich && !this.detail.rich) return;
     const foot = placeOnRoad(cam, p.d);
     const sl = p.lift ? { ...foot, y: foot.y - p.lift * foot.s } : foot;
     if (sl.z < NEAREST_DOODLE_M) return;
@@ -657,17 +683,24 @@ export class SketchRenderer {
     const fade = this.lensFade(sl.z, px, this.sprites.sharpest(p.kind));
     const alpha = haze * Math.min(1, Math.max(0, (px - 4) / 8)) * fade;
     if (alpha <= 0.01) return;
-    const st = this.sprites.get(p.kind, px, f.worldBoil, p.color);
+    const st = this.sprites.get(p.kind, px, f.worldBoil, p.color, p.rich);
     if (!st) return;
     ctx.globalAlpha = alpha;
+    const lettered = !!p.label && px > 22;
+    // A drawing alone is cut at the crest as it is copied (see `SpriteCache.stamp`).
+    if (!lettered && p.kind !== 'windmill') {
+      if (foot.y <= clip) this.sprites.stamp(ctx, st, x, sl.y);
+      else if (clip > 0) this.sprites.stamp(ctx, st, x, sl.y, clip);
+      return;
+    }
     this.behindCrest(foot.y, clip, () => {
       this.sprites.stamp(ctx, st, x, sl.y);
-      if (p.label && px > 22) {
+      if (lettered) {
         ctx.font = `800 ${Math.round(px * 0.24)}px Inter, sans-serif`;
         ctx.fillStyle = INK;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(p.label, x, sl.y - px * 0.38);
+        ctx.fillText(p.label ?? '', x, sl.y - px * 0.38);
       }
       if (p.kind === 'windmill')
         drawSails(ctx, x, sl.y - px * 0.7, px * 0.5, f.time * 1.1, f.worldBoil);

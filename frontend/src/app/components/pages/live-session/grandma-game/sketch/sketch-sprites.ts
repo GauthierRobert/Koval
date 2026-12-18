@@ -243,6 +243,17 @@ const TALLEST_OF_SCREEN = 0.75;
  * large one always gets in (it is the first past the mark); small ones come by the dozen.
  */
 const BAKE_BUDGET_SHARE = 0.012;
+/**
+ * Share of that budget the far scenery of the full landscape may use. It is drawn first, by
+ * the hundred: left the whole budget, it kept the drawings by the road waiting.
+ */
+const FAR_BAKE_SHARE = 0.35;
+/**
+ * Tallest level of that far scenery: 10 × √2^7 = 113 px, enlarged past that. With a single
+ * variant (it does not boil), hundreds of far drawings then take little of the sheet:
+ * given every level and variant, they crowded it until the drawings by the road went coarse.
+ */
+const FAR_TOP_LEVEL = 7;
 /** Share of the way to the smaller level past which that level is laid over the drawing. */
 const BLEND_FROM = 0.55;
 /** A copy is on average this much smaller than its level: lines are baked that much bolder. */
@@ -352,14 +363,20 @@ export class SpriteCache {
    * ahead of time, so it is never missing when the drawing gets there: a drawing asked for
    * now is on the sheet from the next frame, and something already baked stands in for it.
    */
-  get(kind: SpriteKind, px: number, variant: number, color = INK): Stamp | null {
+  get(kind: SpriteKind, px: number, variant: number, color = INK, far = false): Stamp | null {
     if (px < 4) return null;
     const exact = Math.log(px / BASE_PX) / Math.log(STEP);
-    const top = Math.min(this.levels - 1, this.ceiling, this.topLevel(kind));
+    if (far) variant = 0;
+    const top = Math.min(
+      this.levels - 1,
+      this.ceiling,
+      this.topLevel(kind),
+      far ? FAR_TOP_LEVEL : LEVELS,
+    );
     const wanted = Math.min(top, Math.max(0, Math.ceil(exact)));
     const key = (level: number) => `s${this.res}|${kind}|${level}|${variant}|${color}`;
     let slot = this.atlas.get(key(wanted));
-    if (!slot && this.canBake())
+    if (!slot && this.canBake(far))
       slot = this.bake(key(wanted), kind, wanted, variant, color) ?? undefined;
     slot ??= this.standIn(this.res, kind, wanted, variant, color);
     const before = this.before;
@@ -368,7 +385,7 @@ export class SpriteCache {
     if (!slot) return null;
     // Growing past half way to the next level: bake it now, while there is time.
     const next = wanted + 1;
-    if (exact > wanted - 0.5 && next <= top && !this.atlas.get(key(next)) && this.canBake())
+    if (exact > wanted - 0.5 && next <= top && !this.atlas.get(key(next)) && this.canBake(far))
       this.bake(key(next), kind, next, variant, color);
     const [l, t, r, b] = ART[kind].box;
     const k = px / 100;
@@ -385,15 +402,24 @@ export class SpriteCache {
     return st;
   }
 
-  /** Copies a stamp with its foot at (x, y). */
-  stamp(ctx: Ctx, st: Stamp, x: number, y: number): void {
+  /**
+   * Copies a stamp with its foot at (x, y); with `above`, only what of it is higher on screen
+   * than that line (a drawing half behind a crest). Cut from the sheet, not clipped: a clip
+   * is a state change of its own, and between two copies it keeps the browser from sending
+   * them to the graphics card together.
+   */
+  stamp(ctx: Ctx, st: Stamp, x: number, y: number, above = Infinity): void {
     const s = st.slot;
-    ctx.drawImage(s.sheet, s.x, s.y, s.w, s.h, x + st.x, y + st.y, st.w, st.h);
+    const top = y + st.y;
+    const share = above >= top + st.h ? 1 : (above - top) / st.h;
+    if (share <= 0) return;
+    const h = st.h * share;
+    ctx.drawImage(s.sheet, s.x, s.y, s.w, s.h * share, x + st.x, top, st.w, h);
     if (!st.over || !st.overAlpha) return;
     const o = st.over;
     const alpha = ctx.globalAlpha;
     ctx.globalAlpha = alpha * st.overAlpha;
-    ctx.drawImage(o.sheet, o.x, o.y, o.w, o.h, x + st.x, y + st.y, st.w, st.h);
+    ctx.drawImage(o.sheet, o.x, o.y, o.w, o.h * share, x + st.x, top, st.w, h);
     ctx.globalAlpha = alpha;
   }
 
@@ -442,8 +468,9 @@ export class SpriteCache {
     return slot;
   }
 
-  private canBake(): boolean {
-    const budget = this.atlas.side * this.atlas.side * BAKE_BUDGET_SHARE;
+  private canBake(far: boolean): boolean {
+    const whole = this.atlas.side * this.atlas.side * BAKE_BUDGET_SHARE;
+    const budget = far ? whole * FAR_BAKE_SHARE : whole;
     return this.atlas.eager || (this.atlas.open && this.atlas.waitingArea <= budget);
   }
 

@@ -5,6 +5,7 @@ import type { RouteStart } from './maps/world/world-starts';
 import {
   frameRateFor,
   FrameRatePreference,
+  isMobile,
   QualityLevel,
   QualityPreference,
 } from './sketch/sketch-quality';
@@ -22,6 +23,10 @@ export class GameSettings {
   readonly prefs = loadPreferences();
   /** Set by the battery watcher: `auto` frame rate halves on battery. */
   onBattery = false;
+  /** `auto` frame rate is 30 on a phone. */
+  private readonly mobile = isMobile();
+  /** `?perf=1` in the address shows how the picture is drawn (see `PerfReport`). */
+  private readonly perf = new URLSearchParams(location.search).get('perf') === '1';
 
   /** `rebuild` redraws the scene from scratch (another quality tier needs it). */
   constructor(
@@ -38,7 +43,7 @@ export class GameSettings {
   }
 
   maxFps(paused: boolean): number {
-    return paused ? PAUSED_FPS : frameRateFor(this.prefs.frameRate, this.onBattery);
+    return paused ? PAUSED_FPS : frameRateFor(this.prefs.frameRate, this.onBattery, this.mobile);
   }
 
   /** What the picture is started with: the rider's settings, and what grandma wears. */
@@ -50,6 +55,7 @@ export class GameSettings {
       ambiance: this.ambiance,
       maxFps: this.maxFps(false),
       outfits,
+      perf: this.perf,
     };
   }
 
