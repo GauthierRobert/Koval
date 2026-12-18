@@ -58,9 +58,11 @@ import {
 } from './sketch-ground';
 import { FAR_FROM_M, FAR_TO_M } from './sketch-far-scenery';
 import { Ctx, INK, Surface, context2d, hash, mix } from './sketch-ink';
+import { landAt } from './sketch-land';
 import { LIGHTS, Light, Look, lit } from './sketch-looks';
 import { drawAmbient } from './sketch-particles';
 import { Camera, Slice, focalPx, leanAt, placeOnRoad, projectRoad } from './sketch-projection';
+import { RaisedLand, landGrown } from './sketch-raised';
 import { RiderStamps } from './sketch-riders';
 import { SheetWatch } from './sketch-quality';
 import { POLE_ARM, SpriteCache, spriteHeightM } from './sketch-sprites';
@@ -115,8 +117,8 @@ const NEAREST_DOODLE_M = 1.5;
  * nothing.
  */
 const LENS_FADE_M = [2.5, 9] as const;
-const TOO_TALL = 0.75;
-const FAR_TOO_TALL = 1.25;
+const TOO_TALL = 0.6;
+const FAR_TOO_TALL = 0.95;
 const TOO_SOFT = 2;
 const FAR_TOO_SOFT = 3.2;
 /**
@@ -150,6 +152,9 @@ const RIDER_FADE_M = [NEAREST_BACK_M - BEHIND_FADE_M, NEAREST_BACK_M - 0.3] as c
 const LITE_LATERAL_M = 22;
 /** Side roads at a junction are drawn this far from it, metres, and seen from this near. */
 const BRANCH_SEEN_M = 650;
+/** What darkens the side of a hill away from the light, and what warms the side that faces it. */
+const LAND_SHADE = '#3c4a5c';
+const LAND_GLOW = '#fff3c8';
 /** The second band of clouds of the full landscape (`Detail.rich`). */
 const FAR_CLOUDS = 6;
 /** The far fields of the full landscape are drawn in full to the first distance, gone by the second, metres. */
@@ -199,10 +204,15 @@ export class SketchRenderer {
   private sheets = 0;
   /** The road paint in the current light. */
   private dashPaint?: string;
+  private landShade?: string;
+  private landGlow?: string;
   /** The farther pole already drawn, to string the wires to the next one. */
   private lastPole: { d: number; arms: number[] } | null = null;
   /** The ground's fills, collected strip by strip and painted together. */
   private readonly ground = new FillBatch(GROUND_LAYERS);
+  /** The land that stands higher than the road; null in the plainest picture, which is flat. */
+  private land: RaisedLand | null = null;
+  private readonly raisedLand = new RaisedLand();
 
   constructor(readonly canvas: Surface) {
     const ctx = context2d(canvas, true);
@@ -245,6 +255,7 @@ export class SketchRenderer {
     this.backcloth.drop();
     this.hazeBand = null;
     this.dashPaint = undefined;
+    this.landShade = this.landGlow = undefined;
     this.lits.clear();
     // Every drawing is baked in the light: bake them again in the new one.
     this.atlas.wipe();
@@ -555,11 +566,17 @@ export class SketchRenderer {
     // Strips side by side on screen are painted together, a fill per colour; a strip partly
     // behind nearer ground is painted before those that cover it.
     const ground = this.ground;
+    const land = (this.land = detail.extras ? this.raisedLand : null);
+    land?.prepare(f.course, slices, screen, {
+      lookAt: (d) => this.lit(lookAt(f.course, d)),
+      shade: (this.landShade ??= lit(LAND_SHADE, this.light)),
+      glow: (this.landGlow ??= lit(LAND_GLOW, this.light)),
+    });
     for (let i = slices.length - 1; i > 0; i--) {
       const far = slices[i];
       const near = slices[i - 1];
       if (far.y >= far.clip) continue;
-      drawGround(ground, far, near, screen, this.lit(lookAt(f.course, far.d)));
+      drawGround(ground, far, near, screen, this.lit(lookAt(f.course, far.d)), land?.raised(i));
       if (near.y > far.clip + 1) ground.flush(ctx);
     }
     ground.flush(ctx);
@@ -572,7 +589,9 @@ export class SketchRenderer {
     this.dashPaint ??= lit(DASH_PAINT, this.light);
     drawCentreLine(ctx, cam, slices, f.worldBoil, this.dashPaint);
     this.drawBranches(f, cam, slices);
-    // 3. What stands on the ground, far to near, each where it really is on the road.
+    // 3. The land that stands higher than the road, over all of that.
+    land?.paintAll(ctx);
+    // 4. What stands on the ground, far to near, each where it really is on the road.
     const items = f.course.scenery;
     const camD = f.riderD - f.pose.back;
     const endD = slices[slices.length - 1]?.d ?? camD;
@@ -645,9 +664,15 @@ export class SketchRenderer {
   private drawItem(f: SketchFrame, p: Placed, cam: Camera, slices: Slice[]): void {
     if (p.rich && !this.detail.rich) return;
     const foot = placeOnRoad(cam, p.d);
-    const sl = p.lift ? { ...foot, y: foot.y - p.lift * foot.s } : foot;
+    const ground = this.land
+      ? landAt(f.course, p.d, p.lateral) * landGrown(foot.z, this.detail.drawM)
+      : 0;
+    const up = (p.lift ?? 0) + ground;
+    const sl = up ? { ...foot, y: foot.y - up * foot.s } : foot;
     if (sl.z < NEAREST_DOODLE_M) return;
-    const clip = clipFor(slices, p.d);
+    // Behind a crest of the road or a hill beside it, only what stands above them shows.
+    const hill = this.land?.topAt(sl.x + p.lateral * sl.s, p.d) ?? Infinity;
+    const clip = Math.min(clipFor(slices, p.d), hill);
     const ctx = this.ctx;
     const haze = this.hazeAt(sl.z);
     if (haze <= 0.01) return;
@@ -919,7 +944,12 @@ export class SketchRenderer {
       // Whoever is ahead, over a crest, shows what the crest leaves of them.
       const d = f.riderD + item.ahead;
       if (item.ahead < CREST_FREE_M) item.draw();
-      else this.behindCrest(placeOnRoad(cam, d).y, clipFor(slices, d), item.draw);
+      else {
+        // Nor through the hillside a bend takes them behind.
+        const p = placeOnRoad(cam, d);
+        const land = this.land?.topAt(p.x, d) ?? Infinity;
+        this.behindCrest(p.y, Math.min(clipFor(slices, d), land), item.draw);
+      }
     }
     if (f.speech && f.grandmaGap > nearest) {
       const gm = place(f.grandmaGap);

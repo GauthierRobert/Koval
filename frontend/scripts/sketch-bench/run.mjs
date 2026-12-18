@@ -8,6 +8,7 @@
  *   node scripts/sketch-bench/run.mjs --layers        # what each layer of the picture costs
  *   node scripts/sketch-bench/run.mjs --shots=out     # a PNG per region, to compare by eye
  *   node scripts/sketch-bench/run.mjs --regions=polder,alpine --throttle=4 --frames=900
+ *   node scripts/sketch-bench/run.mjs --shots=out --speed=40      # farther along the road
  *
  * It bundles bench-entry.ts with esbuild, opens it in headless Chromium and rides real roads
  * of the world. Headless Chromium paints canvases on the CPU: "paint" times are a pessimistic
@@ -87,7 +88,14 @@ await page.addScriptTag({ content: script });
 const cdp = await page.context().newCDPSession(page);
 if (THROTTLE > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: THROTTLE });
 
-const base = { ambiance: 'day', frames: FRAMES, warmup: 120, speed: 9, fps: 60, count: false };
+const base = {
+  ambiance: 'day',
+  frames: FRAMES,
+  warmup: 120,
+  speed: Number(args.speed ?? 9),
+  fps: 60,
+  count: false,
+};
 const run = (spec) => page.evaluate((s) => globalThis.sketchBench(s), { ...base, ...spec });
 const pct = (sorted, p) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))];
 const stats = (ms) => {

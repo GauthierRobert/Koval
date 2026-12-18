@@ -11,22 +11,22 @@
 import { ROAD_HALF_M, Terrain } from './sketch-course';
 import type { FillBatch } from './sketch-batch';
 import { hash, mix } from './sketch-ink';
+import { LAND_FROM_M, VERGE_M } from './sketch-land';
 import type { Look } from './sketch-looks';
 import { Slice } from './sketch-projection';
 
 /** Field borders fall on multiples of the longest strip (24 m): they never jump as strips change. */
-const FIELD_M = 120;
-const INNER_M = 26;
-const VERGE_M = 2.4;
+export const FIELD_M = 120;
+export const INNER_M = 26;
 const HAZE_STEPS = 32;
 /** Beyond this the fields are one tone a side: the bands would be a pixel wide. */
-const DETAIL_M = 620;
+export const DETAIL_M = 620;
 /** Rows: a planted row and the bare strip beside it, metres. */
-const ROW_M = 1.5;
-const ROW_GAP_M = 0.9;
+export const ROW_M = 1.5;
+export const ROW_GAP_M = 0.9;
 /** Rows closer than this many px across are painted as their blended colour instead. */
-const ROW_MIN_PX = 1.6;
-const HEDGE_GONE_M = 520;
+export const ROW_MIN_PX = 1.6;
+export const HEDGE_GONE_M = 520;
 /** Width of a polder ditch, metres. */
 const DITCH_M = 0.9;
 /** A ditch shorter than this (between the road and a canal close by) is not dug. */
@@ -75,7 +75,7 @@ export function farGround(look: Look): string {
 }
 
 /** Painting order of the ground's parts, bottom first (see `FillBatch`). */
-enum GroundLayer {
+export enum GroundLayer {
   Base,
   FarRight,
   Fields,
@@ -115,12 +115,12 @@ export interface Screen {
 }
 
 /** Which field a point belongs to, along the road: `band` 0 by the road, 1 beyond. */
-function fieldIndex(d: number, side: number, band: number): number {
+export function fieldIndex(d: number, side: number, band: number): number {
   return Math.floor((d + side * 48 + band * 24) / FIELD_M);
 }
 
 /** The row colour of a field, or null for a plain one. */
-function rowsOf(look: Look, index: number, side: number): string | null {
+export function rowsOf(look: Look, index: number, side: number): string | null {
   const rows = look.rows;
   if (!rows) return null;
   const h = hash(Math.floor(hash(index * 7919 + side * 31) * 2147483647));
@@ -128,13 +128,49 @@ function rowsOf(look: Look, index: number, side: number): string | null {
   return rows.colors[Math.floor((h / rows.share) * rows.colors.length) % rows.colors.length];
 }
 
-/** Paints the strip between `far` and `near`. */
+/** Both sides of the road, as the bits of a mask: the left one, the right one. */
+export const LEFT = 1;
+export const RIGHT = 2;
+export const BOTH = LEFT | RIGHT;
+
+export function sideBit(side: number): number {
+  return side < 0 ? LEFT : RIGHT;
+}
+
+/** The colours of a strip's fields, as far away as it is. */
+export interface StripTones {
+  palette: string[];
+  /** `color` in the haze of the strip's distance. */
+  paint(color: string): string;
+  /** A field's own colour: `band` 0 by the road, 1 beyond. */
+  baseOf(side: number, band: number): string;
+}
+
+export function stripTones(far: Slice, screen: Screen, look: Look): StripTones {
+  const step = Math.min(HAZE_STEPS, Math.floor((far.z / screen.drawM) * 1.25 * HAZE_STEPS));
+  const palette = paletteOf(look, far.terrain);
+  return {
+    palette,
+    paint: (color) => tone(color, step, look.haze),
+    baseOf: (side, band) =>
+      palette[
+        Math.floor(hash(fieldIndex(far.d, side, band) * 31 + side * 7 + band * 3) * palette.length)
+      ],
+  };
+}
+
+/**
+ * Paints the strip between `far` and `near`. `raised`: the sides where the land stands
+ * higher than the road (see `sketch-land`): there the strip stops just past the verge, and
+ * the raised land is painted over it afterwards (`RaisedLand`).
+ */
 export function drawGround(
   out: FillBatch,
   far: Slice,
   near: Slice,
   screen: Screen,
   look: Look,
+  raised = 0,
 ): void {
   const { width: W, height: H, dpr } = screen;
   // Whole device pixels: neighbouring strips then meet without a seam.
@@ -142,12 +178,11 @@ export function drawGround(
   const top = Math.max(0, snap(far.y));
   const bottom = Math.min(H, snap(near.y));
   if (bottom <= top) return;
-  const step = Math.min(HAZE_STEPS, Math.floor((far.z / screen.drawM) * 1.25 * HAZE_STEPS));
-  const palette = paletteOf(look, far.terrain);
-  const paint = (color: string) => tone(color, step, look.haze);
-  const baseOf = (side: number, band: number, index = fieldIndex(far.d, side, band)) =>
-    palette[Math.floor(hash(index * 31 + side * 7 + band * 3) * palette.length)];
+  const { paint, baseOf } = stripTones(far, screen, look);
   const field = (side: number, band: number) => paint(baseOf(side, band));
+  const flat = BOTH & ~raised;
+  /** How far the flat ground goes on a raised side: a little under the land that covers it. */
+  const edge = LAND_FROM_M + 1;
   // The sides of the strip at screen height `y`. The nearest strip ends far below the
   // screen and is cut at its edge: its sides are taken there, not at its off-screen end.
   const span = near.y - far.y;
@@ -170,13 +205,16 @@ export function drawGround(
   ];
   const water = look.water;
   const sea = water && water.to === null ? water.side : 0;
+  const vis = roadVisibility(far.z);
   // The far field on the left reaches just past the middle of the road, under the right one:
   // no pixel is painted twice where a full-width band would be.
   out.quad(
     GroundLayer.Base,
     sea === -1 ? paint(water!.color) : field(-1, 1),
     1,
-    [-1, up.x + 2, -1, down.x + 2],
+    raised & LEFT
+      ? [up.x - edge * up.s, up.x + 2, down.x - edge * down.s, down.x + 2]
+      : [-1, up.x + 2, -1, down.x + 2],
     top,
     bottom,
   );
@@ -185,11 +223,12 @@ export function drawGround(
     GroundLayer.FarRight,
     sea === 1 ? paint(water!.color) : field(1, 1),
     1,
-    [up.x, W + 1, down.x, W + 1],
+    raised & RIGHT
+      ? [up.x, up.x + edge * up.s, down.x, down.x + edge * down.s]
+      : [up.x, W + 1, down.x, W + 1],
     top,
     bottom,
   );
-  const vis = roadVisibility(far.z);
   if (vis <= 0) return;
   const open = far.terrain === Terrain.Open;
   if (far.z < DETAIL_M) {
@@ -197,6 +236,7 @@ export function drawGround(
     const fade = Math.min(1, (DETAIL_M - far.z) / 120);
     for (const side of [-1, 1]) {
       if (sea === side) continue;
+      if (raised & sideBit(side)) continue;
       const inner = side < 0 ? band(-INNER_M, 0) : band(0, INNER_M);
       out.quad(GroundLayer.Fields, field(side, 0), fade, inner, y0, y1);
       const crop = open ? rowsOf(look, fieldIndex(far.d, side, 0), side) : null;
@@ -223,12 +263,8 @@ export function drawGround(
       );
       if (far.z < GLINT_GONE_M) drawGlints(out, far, near, screen, look, (up.s + down.s) / 2);
     }
-    if (look.hedge && open && far.z < HEDGE_GONE_M) drawHedges(out, far, near, look, paint);
-    const rich = !!screen.rich;
-    if (far.z < (rich ? RICH_STROKES_GONE_M : STROKES_GONE_M) && far.terrain < Terrain.Snow)
-      drawStrokes(out, far, near, look, paint, palette, sea, far.terrain === Terrain.Rock, rich);
-    if (rich && look.blooms && far.z < BLOOMS_GONE_M && far.terrain <= Terrain.Slopes)
-      drawBlooms(out, far, near, look, look.blooms, paint, sea);
+    if (look.hedge && open && far.z < HEDGE_GONE_M) drawHedges(out, far, near, look, paint, flat);
+    drawMarks(out, far, near, screen, look, flat);
   }
   // Far away the road thins to a thread and melts into the fields.
   const verge = ROAD_HALF_M + VERGE_M;
@@ -255,6 +291,35 @@ export function drawGround(
     out.quad(GroundLayer.Shoulders, sand, a, band(ROAD_HALF_M - 0.12, ROAD_HALF_M + 0.35), y0, y1);
   }
 }
+
+/** No lift: the marks of flat ground. */
+const LEVEL = () => 0;
+
+/**
+ * The brush marks and the wild flowers of a strip's meadows, on the `sides` asked.
+ * `lift(d, side, out)`: how high the land stands there, metres (raised land, see `sketch-land`).
+ */
+export function drawMarks(
+  out: FillBatch,
+  far: Slice,
+  near: Slice,
+  screen: Screen,
+  look: Look,
+  sides: number,
+  lift: Lift = LEVEL,
+): void {
+  if (!sides || far.z >= DETAIL_M) return;
+  const { palette, paint } = stripTones(far, screen, look);
+  const sea = look.water && look.water.to === null ? look.water.side : 0;
+  const rich = !!screen.rich;
+  const rock = far.terrain === Terrain.Rock;
+  if (far.z < (rich ? RICH_STROKES_GONE_M : STROKES_GONE_M) && far.terrain < Terrain.Snow)
+    drawStrokes(out, far, near, look, paint, palette, sea, rock, rich, sides, lift);
+  if (rich && look.blooms && far.z < BLOOMS_GONE_M && far.terrain <= Terrain.Slopes)
+    drawBlooms(out, far, near, look, look.blooms, paint, sea, sides, lift);
+}
+
+export type Lift = (d: number, side: number, out: number) => number;
 
 /**
  * Rows planted along the road in the field by it: long stripes of colour that run off to the
@@ -298,7 +363,7 @@ function drawRows(
 }
 
 /** Where a road distance `d` inside the strip lands on screen. */
-function inStrip(
+export function inStrip(
   far: Slice,
   near: Slice,
   d: number,
@@ -377,6 +442,7 @@ function drawHedges(
   near: Slice,
   look: Look,
   paint: (c: string) => string,
+  sides: number,
 ): void {
   const hedge = look.hedge!;
   const alpha = Math.min(1, (HEDGE_GONE_M - far.z) / 100);
@@ -385,6 +451,7 @@ function drawHedges(
   const bank = look.ditches ? paint(mix(hedge, DITCH_BANK, 0.6)) : dark;
   for (const side of [-1, 1]) {
     if (look.water && look.water.side === side && look.water.to === null) continue;
+    if (!(sides & sideBit(side))) continue;
     for (const bandIndex of [0, 1]) {
       // Borders of this band's fields inside [near.d, far.d).
       const off = side * 48 + bandIndex * 24;
@@ -474,6 +541,8 @@ function drawStrokes(
   sea: number,
   rock: boolean,
   rich: boolean,
+  sides: number,
+  lift: Lift,
 ): void {
   const gone = rich ? RICH_STROKES_GONE_M : STROKES_GONE_M;
   const fade = Math.min(1, (gone - far.z) / 60);
@@ -489,13 +558,14 @@ function drawStrokes(
     const k = Math.round(d / STROKE_EVERY_M);
     for (let j = 0; j < marks; j++) {
       const side = j % 2 ? 1 : -1;
-      if (side === sea) continue;
+      if (side === sea || !(sides & sideBit(side))) continue;
       const reach = j < 6 ? 34 : 70;
       const lat = ROAD_HALF_M + VERGE_M + 1 + hash(k * 13 + j * 7) * reach;
       if (look.water && look.water.side === side && lat > look.water.from - 1) continue;
       const w = (0.5 + hash(k * 5 + j) * 0.9) * p.s;
       const h = Math.max(0.6, 0.06 * p.s);
-      out.rect(GroundLayer.Strokes, color, a, p.x + side * lat * p.s - w / 2, p.y - h, w, h);
+      const y = p.y - lift(d, side, lat) * p.s;
+      out.rect(GroundLayer.Strokes, color, a, p.x + side * lat * p.s - w / 2, y - h, w, h);
     }
   }
 }
@@ -513,6 +583,8 @@ function drawBlooms(
   blooms: readonly string[],
   paint: (c: string) => string,
   sea: number,
+  sides: number,
+  lift: Lift,
 ): void {
   const fade = Math.min(1, (BLOOMS_GONE_M - far.z) / 50);
   const first = Math.ceil(near.d / BLOOM_EVERY_M) * BLOOM_EVERY_M;
@@ -526,7 +598,7 @@ function drawBlooms(
     const inPatch = (d / BLOOM_PATCH_M - patch) * 2 - 1;
     const thick = 1 - inPatch * inPatch;
     for (const side of [-1, 1]) {
-      if (side === sea) continue;
+      if (side === sea || !(sides & sideBit(side))) continue;
       const id = patch * 2 + (side + 1) / 2;
       if (hash(id * 41 + 9) > BLOOM_PATCHES) continue;
       const centre = ROAD_HALF_M + VERGE_M + 2 + hash(id * 23 + 4) ** 2 * 44;
@@ -539,7 +611,8 @@ function drawBlooms(
         if (look.water && look.water.side === side && lat > look.water.from - 1) continue;
         const stray = hash(k * 3 + j * 11 + side);
         const color = blooms[stray < 0.78 ? main : Math.floor(stray * 97) % blooms.length];
-        out.disc(GroundLayer.Blooms, paint(color), fade * 0.85, p.x + side * lat * p.s, p.y - r, r);
+        const y = p.y - lift(d, side, lat) * p.s;
+        out.disc(GroundLayer.Blooms, paint(color), fade * 0.85, p.x + side * lat * p.s, y - r, r);
       }
     }
   }
