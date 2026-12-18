@@ -64,8 +64,13 @@ header small,
   line-height: 1.3;
 }
 
-/* A place can have six roads: the list scrolls where the screen is too low for them all. */
+/*
+ * A place can have six roads: the list scrolls where the screen is too low for them all. A
+ * shade then lies along the edge the others are behind, and goes when the list is scrolled
+ * to that end (the two covers move with the roads).
+ */
 .options {
+  --shade: color-mix(in srgb, var(--text-color) 34%, transparent);
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -73,6 +78,19 @@ header small,
   overflow-y: auto;
   scrollbar-width: thin;
   pointer-events: auto;
+  background-image:
+    linear-gradient(var(--bg-color) 40%, transparent),
+    linear-gradient(transparent, var(--bg-color) 60%),
+    radial-gradient(farthest-side at 50% 0, var(--shade), transparent),
+    radial-gradient(farthest-side at 50% 100%, var(--shade), transparent);
+  background-position: top, bottom, top, bottom;
+  background-size:
+    100% 28px,
+    100% 28px,
+    100% 12px,
+    100% 12px;
+  background-repeat: no-repeat;
+  background-attachment: local, local, scroll, scroll;
 }
 
 .option {
@@ -240,12 +258,16 @@ kbd {
   }
 }
 
-/* Phones upright: as wide as the screen. */
+/* Phones upright: as wide as the screen; five roads fit between the toast and the dock. */
 @container game (max-width: 640px) {
   :host {
     left: calc(var(--space-xs) + var(--safe-l, 0px));
     right: calc(var(--space-xs) + var(--safe-r, 0px));
     width: auto;
+  }
+
+  .chooser .option {
+    min-height: 36px;
   }
 }
 

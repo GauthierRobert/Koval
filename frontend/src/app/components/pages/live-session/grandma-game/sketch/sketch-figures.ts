@@ -86,6 +86,14 @@ const PLATE_MARGIN = 6;
 /** What a plate says before and after this is written on two lines. */
 const PLATE_BREAK = '  ';
 
+/** A rectangle on screen, px. */
+export interface Box {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
 /** The largest lettering of a signpost on a screen `screenW` px wide, px. */
 export function signFontCap(screenW: number): number {
   return Math.round(Math.min(22, Math.max(15, screenW / 68)));
@@ -98,6 +106,7 @@ export function signFontCap(screenW: number): number {
  * does, slid along the post: on a narrow phone a climb's name and figures used to run off
  * the right edge, and on a desktop the second half sat under the map. Its lettering stops
  * growing at a size that reads well: nearer, a sign used to shout over the whole roadside.
+ * Returns where the plate is, or null when the sign is too far to have one.
  */
 export function drawSignpost(
   ctx: Ctx,
@@ -108,7 +117,7 @@ export function drawSignpost(
   boil: number,
   screenW = Infinity,
   rightMost = screenW,
-): void {
+): Box | null {
   const pen = new Pen(ctx, 577 + boil * 13);
   const lw = Math.max(0.7, Math.min(2.4, pxPerM * 0.04));
   const font = Math.min(signFontCap(screenW), Math.round(0.55 * pxPerM * 0.62));
@@ -117,7 +126,7 @@ export function drawSignpost(
   const plateH = lineH * (1 + (Math.min(2, lines.length) - 1) * 0.86);
   const h = 2.4 * pxPerM;
   pen.line(x, y, x, y - h, { width: lw });
-  if (font < 5 || !lines.length) return;
+  if (font < 5 || !lines.length) return null;
   if (lines.length > 2) lines.splice(1, lines.length - 1, lines.slice(1).join(' '));
   ctx.font = `700 ${font}px Inter, sans-serif`;
   const edge = Math.min(screenW, rightMost) - PLATE_MARGIN;
@@ -139,6 +148,7 @@ export function drawSignpost(
   const lead = lineH * 0.86;
   const first = top + plateH / 2 - ((lines.length - 1) * lead) / 2;
   lines.forEach((l, i) => ctx.fillText(l, left + lineH * 0.4, first + i * lead, w - lineH * 0.8));
+  return { left, top, right: left + w, bottom: top + plateH };
 }
 
 /** The windmill's sails, turning around the hub at (x, y). */
@@ -187,7 +197,38 @@ export function bubbleTop(y: number, height: number, minTop: number): number {
   return Math.max(8, minTop + 6, y - height - 18);
 }
 
-/** A speech bubble above (x, y), its tail pointing down at it (see `bubbleTop`). */
+/** The gap kept between a bubble and what it steps aside for, and the screen's edge, px. */
+const BUBBLE_GAP = 8;
+
+/**
+ * How far sideways a bubble steps so that it does not cover a signpost's plate, px: the
+ * shorter way that keeps it whole on a screen `screenW` px wide (the way it already leans,
+ * `leaning`, when both do), and 0 when nothing is covered or neither way fits: her words
+ * come first, and what the sign says is on the junction card too. Pure.
+ */
+export function bubbleDodge(
+  bubble: Box,
+  plates: readonly Box[],
+  screenW: number,
+  leaning = 0,
+): number {
+  const fits = (dx: number) =>
+    bubble.left + dx >= BUBBLE_GAP && bubble.right + dx <= screenW - BUBBLE_GAP;
+  for (const plate of plates) {
+    if (plate.bottom <= bubble.top || plate.top >= bubble.bottom) continue;
+    if (plate.right <= bubble.left || plate.left >= bubble.right) continue;
+    const ways = [plate.left - BUBBLE_GAP - bubble.right, plate.right + BUBBLE_GAP - bubble.left]
+      .filter(fits)
+      .sort((a, b) => Math.abs(a) - Math.abs(b));
+    return ways.find((dx) => dx * leaning > 0) ?? ways[0] ?? 0;
+  }
+  return 0;
+}
+
+/**
+ * A speech bubble above (x, y), its tail pointing down at it (see `bubbleTop`), drawn
+ * `shift` px aside. Returns where it stands without that step (see `bubbleDodge`).
+ */
 export function drawBubble(
   ctx: Ctx,
   x: number,
@@ -197,7 +238,8 @@ export function drawBubble(
   screenWidth: number,
   boil: number,
   minTop = 0,
-): void {
+  shift = 0,
+): Box {
   ctx.save();
   // Readable from the saddle: the lettering grows with the screen.
   const size = Math.round(Math.min(20, Math.max(14, screenWidth / 80)));
@@ -216,7 +258,8 @@ export function drawBubble(
   if (cur) lines.push(cur);
   const width = Math.max(...lines.map((l) => ctx.measureText(l).width)) + pad * 2;
   const height = lines.length * lead + pad * 1.2;
-  const left = Math.max(8, Math.min(screenWidth - width - 8, x - width / 2));
+  const home = Math.max(BUBBLE_GAP, Math.min(screenWidth - width - BUBBLE_GAP, x - width / 2));
+  const left = home + shift;
   const top = bubbleTop(y, height, minTop);
   const bottom = top + height;
   const right = left + width;
@@ -265,6 +308,7 @@ export function drawBubble(
   ctx.textAlign = 'left';
   lines.forEach((l, i) => ctx.fillText(l, left + pad, top + pad * 0.6 + i * lead));
   ctx.restore();
+  return { left: home, top, right: home + width, bottom };
 }
 
 /**

@@ -67,6 +67,15 @@ export interface PhotoWords {
   climbed: string;
 }
 
+/** The ride so far as the caption writes it: distance, time (hours past the first), climb. */
+export function photoFacts(ride: RideFacts, words: PhotoWords): string[] {
+  return [
+    `${decimalIn(words.lang, ride.distanceKm)} km`,
+    formatTimeHMS(Math.floor(ride.rideSeconds)),
+    `${Math.round(ride.climbed)} ${words.climbed}`,
+  ];
+}
+
 /** Saves the ride's picture, captioned with the route and the ride so far. */
 export function saveRidePhoto(
   frame: HTMLCanvasElement,
@@ -74,15 +83,7 @@ export function saveRidePhoto(
   ride: RideFacts,
   words: PhotoWords,
 ): void {
-  composePhoto(frame, {
-    title: route.name,
-    facts: [
-      `${decimalIn(words.lang, ride.distanceKm)} km`,
-      formatTimeHMS(Math.floor(ride.rideSeconds)),
-      `${Math.round(ride.climbed)} ${words.climbed}`,
-    ],
-    credit: 'Koval',
-  });
+  composePhoto(frame, { title: route.name, facts: photoFacts(ride, words), credit: 'Koval' });
   downloadCanvas(frame, `koval-${route.id}-${new Date().toISOString().slice(0, 10)}.png`);
 }
 

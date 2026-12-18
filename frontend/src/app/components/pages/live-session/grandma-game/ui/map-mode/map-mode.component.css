@@ -215,7 +215,8 @@
     z-index: 2;
     min-height: 36px;
     background: linear-gradient(var(--overlay-5), var(--overlay-5)), var(--bg-color);
-    box-shadow: 0 0 0 var(--space-xs) var(--bg-color);
+    --cover-ring: 0 0 0 var(--space-xs) var(--bg-color);
+    box-shadow: var(--cover-ring);
   }
 
   .retry:hover:not(:disabled) {

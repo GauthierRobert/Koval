@@ -31,6 +31,8 @@ import { GROUND_LAYERS, Screen, drawGround, farGround } from './sketch-fields';
 import {
   drawArch,
   drawBirds,
+  Box,
+  bubbleDodge,
   drawBubble,
   drawSails,
   drawSignpost,
@@ -154,6 +156,10 @@ export class SketchRenderer {
   private unsettled = false;
   /** What the cards cover at the top of the picture, CSS px (see `setCover`). */
   private coverTop = 0;
+  /** The signposts' plates drawn in this frame, and how far her words stand aside for them. */
+  private plates: Box[] = [];
+  private bubbleShift = 0;
+  private bubbleAt = 0;
   private fittedAt = 0;
   /** When the sheet last began to hold drawings of two sharpnesses, ms. */
   private mixedSince = Number.NEGATIVE_INFINITY;
@@ -320,6 +326,7 @@ export class SketchRenderer {
     this.sprites.setLight(this.light);
     this.riders.setLight(this.light);
     this.sprites.beginFrame();
+    this.plates.length = 0;
     this.riders.beginFrame();
     // Every pedal position ready before the first frame (and after the sheet was wiped).
     if (cold) this.riders.prewarm(f.outfits);
@@ -623,10 +630,13 @@ export class SketchRenderer {
       const room = Math.min(1, Math.max(0, (edge - x) / (W * SIGN_EDGE_FADE)));
       const near = 1 - fadeOut(sl.z, SIGN_FADE_M[0], SIGN_FADE_M[1]);
       ctx.globalAlpha = haze * fadeOut(sl.z, 260, 320) * Math.min(near, room);
-      if (ctx.globalAlpha > 0.01)
-        this.behindCrest(sl.y, clip, () =>
-          drawSignpost(ctx, x, sl.y, sl.s, p.label ?? '', f.worldBoil, W, edge),
-        );
+      const shown = ctx.globalAlpha;
+      if (shown > 0.01)
+        this.behindCrest(sl.y, clip, () => {
+          const plate = drawSignpost(ctx, x, sl.y, sl.s, p.label ?? '', f.worldBoil, W, edge);
+          // A plate that can be read: grandma's words step aside for it (see `bubbleDodge`).
+          if (plate && shown > 0.3) this.plates.push(plate);
+        });
       return;
     }
     if (!this.detail.extras && Math.abs(p.lateral) > LITE_LATERAL_M && p.kind !== 'peak') return;
@@ -848,8 +858,24 @@ export class SketchRenderer {
       const gm = place(f.grandmaGap);
       const hx = gm.x - RIDER_LATERAL_M * gm.s;
       const width = Math.min(380, W * 0.7);
-      drawBubble(ctx, hx, gm.y - 1.85 * gm.s, f.speech, width, W, f.boil, this.coverTop);
-    }
+      const { coverTop, bubbleShift: shift } = this;
+      const box = drawBubble(
+        ctx,
+        hx,
+        gm.y - 1.85 * gm.s,
+        f.speech,
+        width,
+        W,
+        f.boil,
+        coverTop,
+        shift,
+      );
+      // Her words slide aside for a signpost's plate, and back, in a fraction of a second.
+      const wanted = bubbleDodge(box, this.plates, W, shift);
+      const dt = Math.min(0.1, Math.max(0, f.time - this.bubbleAt));
+      this.bubbleShift += (wanted - shift) * Math.min(1, dt * 8);
+    } else this.bubbleShift = 0;
+    this.bubbleAt = f.time;
   }
 }
 

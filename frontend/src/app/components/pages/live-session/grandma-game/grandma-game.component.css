@@ -265,7 +265,7 @@ app-junction-card {
   app-junction-card {
     top: auto;
     bottom: calc(var(--dock-h) + var(--space-sm) + var(--safe-b));
-    --junction-list-max: calc(100cqh - var(--dock-h) - var(--hud-top-h) - 110px);
+    --junction-list-max: calc(100cqh - var(--dock-h) - var(--hud-top-h) - 66px);
   }
 }
 
