@@ -1,11 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-15 -106 95 116" data-height-m="3.2" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
   <!-- The flag at a climb's top. currentColor is the zone colour of the climb. -->
   <ellipse data-role="shadow" cx="6" cy="1" rx="10" ry="1.6" fill="#77716a" fill-opacity="0.25" stroke="none"/>
-  <polygon points="-1.2,0 -1.2,-100 1.2,-100 1.2,0" fill="#d8cdb6" stroke-width="1.4"/>
+  <!-- The pole, wedged in a little cairn. -->
+  <polygon points="-1.2,0 -1.2,-100 1.2,-100 1.2,0" fill="#ddd2ba" stroke-width="1.4"/>
+  <path d="M0.2 -99.4 L0.8 -99.4 L0.8 -0.6 L0.2 -0.6 Z" fill="#a99e88" stroke="none"/>
+  <polygon points="-9,0 -7,-5 -1,-6.4 2,0" fill="#d2ccbe" stroke-width="1" data-double="false"/>
+  <polygon points="2,0 2.6,-4.6 8,-5.4 11,0" fill="#aaa497" stroke-width="1" data-double="false"/>
+  <polygon points="-4,-5.6 -2.4,-9.4 3.6,-9.6 6,-5.2" fill="#c3bdae" stroke-width="1" data-double="false"/>
   <ellipse cx="0" cy="-101" rx="2.4" ry="2.4" fill="#e0b23a" stroke-width="1" data-double="false"/>
-  <path d="M1 -98 Q18 -104 34 -96 Q48 -90 64 -94 Q52 -84 62 -72 Q46 -70 32 -76 Q16 -82 1 -74 Z" fill="currentColor" stroke="none"/>
-  <path d="M34 -96 Q48 -90 64 -94 Q52 -84 62 -72 Q46 -70 32 -76 Z" fill="rgba(40,30,30,0.16)" stroke="none"/>
-  <polyline points="1,-98 18,-102 34,-96 48,-91 64,-94 54,-84 62,-72 46,-71 32,-76 16,-81 1,-74" data-smooth="true"/>
-  <ellipse cx="22" cy="-87" rx="5" ry="5" fill="#f6f1e6" stroke-width="1" data-double="false"/>
-  <ellipse cx="22" cy="-87" rx="2.2" ry="2.2" fill="currentColor" stroke="none"/>
+  <path d="M-1.4 -101.6 A1.5 1.5 0 0 1 0.2 -102.8 L-0.6 -100.8 Z" fill="#f8e6a0" stroke="none"/>
+  <!-- The cloth, swallow-tailed, flying in a wave. currentColor is the zone colour of the climb. -->
+  <path d="M1 -98 Q10 -103.6 16 -102.6 Q22 -101.6 27.5 -98.6 Q33 -95.6 38.5 -93.9 Q44 -92.2 49 -93.1 Q54 -94 58.5 -96 L63 -98 L54.6 -84.6 L64 -73 L64 -73 Q54 -69.6 49 -68.9 Q44 -68.2 38.5 -69.9 Q33 -71.6 27.5 -74.6 Q22 -77.6 16 -78.6 Q10 -79.6 5.5 -76.8 L1 -74 Z" fill="currentColor" stroke="none"/>
+  <path d="M27.5 -98.8 C32 -96 37 -93.6 43 -92.6 C41 -85 41 -76.6 43.4 -68.6 C38 -69.4 33 -71.6 28 -74.4 C26 -82 26 -91 27.5 -98.8 Z M56.6 -87.8 L63 -98 L54.6 -84.6 L64 -73 C60 -71.2 57 -70.2 54 -69.8 C52.6 -76 53.4 -82 56.6 -87.8 Z" fill="rgba(40,30,30,0.16)" stroke="none"/>
+  <polyline points="1,-98 10,-103.6 22,-101.6 33,-95.6 44,-92.2 54,-94 63,-98" stroke-width="2" data-smooth="true"/>
+  <polyline points="1,-74 10,-79.6 22,-77.6 33,-71.6 44,-68.2 54,-69.6 64,-73" stroke-width="2" data-smooth="true"/>
+  <polyline points="63,-98 54.6,-84.6 64,-73" stroke-width="2"/>
+  <ellipse cx="15" cy="-89.6" rx="5" ry="5" fill="#f6f1e6" stroke-width="1" data-double="false"/>
+  <ellipse cx="15" cy="-89.6" rx="2.2" ry="2.2" fill="currentColor" stroke="none"/>
 </svg>

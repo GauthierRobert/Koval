@@ -1,30 +1,65 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-84 -110 168 120" data-height-m="7" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
   <!-- A vermilion torii gate over the road: two leaning round pillars on dark bases, the curved top lintel with its dark cap, the straight tie beam, a plaque in the middle. Under the gate it is empty: the riders show through. -->
-  <ellipse data-role="shadow" cx="-46" cy="1" rx="13" ry="2.4" fill="#77716a" fill-opacity="0.25" stroke="none"/>
-  <ellipse data-role="shadow" cx="62" cy="1" rx="13" ry="2.4" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <ellipse data-role="shadow" cx="-46" cy="1" rx="13" ry="2.1" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <ellipse data-role="shadow" cx="62" cy="1" rx="13" ry="2.1" fill="#77716a" fill-opacity="0.25" stroke="none"/>
   <!-- The tie beam (nuki) goes through the pillars and sticks out on both sides. -->
-  <polygon points="-66,-83 66,-83 66,-76 -66,-76" fill="#d2492f" data-wash="true" data-rough="0.5"/>
-  <polygon points="-66,-78 66,-78 66,-76 -66,-76" fill="#a93a28" stroke="none"/>
-  <!-- Pillars, leaning in a little, shaded on their right. -->
-  <polygon points="-59,0 -54,-91 -45,-91 -49,0" fill="#d2492f" data-wash="true" data-hatch-gap="2.6" data-hatch-from="-51"/>
-  <polygon points="49,0 45,-91 54,-91 59,0" fill="#c8432c" data-wash="true" data-hatch-gap="2.6" data-hatch-from="51"/>
-  <line x1="-56.5" y1="-12" x2="-52.5" y2="-72" stroke="rgba(255,226,206,0.75)" stroke-width="1.6" data-double="false"/>
-  <line x1="48.5" y1="-72" x2="51.5" y2="-12" stroke="rgba(255,226,206,0.75)" stroke-width="1.6" data-double="false"/>
+  <polygon points="-66,-83 66,-83 66,-76 -66,-76" fill="#d9482c" data-wash="true" data-rough="0.5"/>
+  <path d="M-65.4 -82.4 L65.4 -82.4 L65.4 -80.8 L-65.4 -80.8 Z" fill="#f39a78" stroke="none"/>
+  <path d="M-65.4 -78.2 L65.4 -78.2 L65.4 -76.6 L-65.4 -76.6 Z" fill="#a83420" stroke="none"/>
+  <path d="M61 -82.4 L65.4 -82.4 L65.4 -76.6 L61 -76.6 Z M-65.4 -82.4 L-63.4 -82.4 L-63.4 -76.6 L-65.4 -76.6 Z" fill="#e0b84a" stroke="none"/>
+  <!-- Pillars, leaning in a little: light down the left, shade down the right, the beams casting their shadows. -->
+  <polygon points="-59,0 -54,-91 -45,-91 -49,0" fill="#d9482c" data-wash="true" stroke-width="2.2"/>
+  <polygon points="49,0 45,-91 54,-91 59,0" fill="#d04328" data-wash="true" stroke-width="2.2"/>
+  <path d="M-48.6 -90.4 L-45.6 -90.4 L-49.5 -0.6 L-53 -0.6 Z" fill="#a83420" stroke="none"/>
+  <path d="M50.6 -90.4 L53.4 -90.4 L58.4 -0.6 L55 -0.6 Z" fill="#a83420" stroke="none"/>
+  <line x1="-48.4" y1="-68.5" x2="-46.9" y2="-65.6" stroke="#5e1a10" stroke-width="0.7" data-double="false"/>
+  <line x1="-48.8" y1="-62.7" x2="-47.2" y2="-59.6" stroke="#5e1a10" stroke-width="0.7" data-double="false"/>
+  <line x1="-49.3" y1="-57" x2="-47.5" y2="-53.6" stroke="#5e1a10" stroke-width="0.7" data-double="false"/>
+  <line x1="-49.7" y1="-51.3" x2="-47.8" y2="-47.6" stroke="#5e1a10" stroke-width="0.7" data-double="false"/>
+  <line x1="-50.2" y1="-45.6" x2="-48.2" y2="-41.7" stroke="#5e1a10" stroke-width="0.7" data-double="false"/>
+  <line x1="-50.5" y1="-39.7" x2="-48.6" y2="-35.8" stroke="#5e1a10" stroke-width="0.7" data-double="false"/>
+  <line x1="-50.9" y1="-33.9" x2="-49" y2="-30" stroke="#5e1a10" stroke-width="0.7" data-double="false"/>
+  <line x1="-51.3" y1="-28" x2="-49.3" y2="-24" stroke="#5e1a10" stroke-width="0.7" data-double="false"/>
+  <line x1="-51.7" y1="-22.2" x2="-49.6" y2="-18" stroke="#5e1a10" stroke-width="0.7" data-double="false"/>
+  <line x1="-52.1" y1="-16.3" x2="-50.2" y2="-12.7" stroke="#5e1a10" stroke-width="0.7" data-double="false"/>
+  <line x1="52.2" y1="-69.4" x2="54.5" y2="-64.9" stroke="#5e1a10" stroke-width="0.7" data-double="false"/>
+  <line x1="52.6" y1="-61.9" x2="54.9" y2="-57.4" stroke="#5e1a10" stroke-width="0.7" data-double="false"/>
+  <line x1="53" y1="-54.5" x2="55.4" y2="-49.9" stroke="#5e1a10" stroke-width="0.7" data-double="false"/>
+  <line x1="53.4" y1="-47.1" x2="55.8" y2="-42.4" stroke="#5e1a10" stroke-width="0.7" data-double="false"/>
+  <line x1="53.8" y1="-39.8" x2="56.2" y2="-35" stroke="#5e1a10" stroke-width="0.7" data-double="false"/>
+  <line x1="54.3" y1="-32.2" x2="56.6" y2="-27.7" stroke="#5e1a10" stroke-width="0.7" data-double="false"/>
+  <line x1="54.8" y1="-24.7" x2="56.9" y2="-20.4" stroke="#5e1a10" stroke-width="0.7" data-double="false"/>
+  <line x1="55.2" y1="-17.1" x2="57.3" y2="-13" stroke="#5e1a10" stroke-width="0.7" data-double="false"/>
+  <path d="M-57.6 -11 L-55.6 -11 L-51.6 -74 L-53.4 -74 Z" fill="#f39a78" stroke="none"/>
+  <path d="M47.4 -74 L49.2 -74 L52.4 -11 L50.4 -11 Z" fill="#f39a78" stroke="none"/>
+  <path d="M-53.6 -76 L-45.8 -76 L-46.2 -70 L-53.2 -72.4 Z M45.6 -76 L53.8 -76 L54.2 -70 L45.8 -72.4 Z" fill="#7c2416" stroke="none"/>
+  <path d="M-54 -87 L-45.4 -87 L-45.6 -83.6 L-54 -83.6 Z M45.4 -87 L54 -87 L54 -83.6 L45.6 -83.6 Z" fill="#7c2416" stroke="none"/>
   <!-- Wedges holding the tie beam. -->
-  <polygon points="-58,-83 -55,-86 -52,-83" fill="#3a3530" stroke-width="1" data-double="false"/>
-  <polygon points="48,-83 51,-86 54,-83" fill="#3a3530" stroke-width="1" data-double="false"/>
-  <!-- Dark bases. -->
-  <polygon points="-61,0 -60,-10 -47.5,-10 -47,0" fill="#3a3530" stroke-width="1.5"/>
-  <polygon points="47,0 47.5,-10 60,-10 61,0" fill="#3a3530" stroke-width="1.5"/>
+  <polygon points="-58,-83 -55,-86 -52,-83" fill="#33302d" stroke-width="1" data-double="false"/>
+  <polygon points="48,-83 51,-86 54,-83" fill="#33302d" stroke-width="1" data-double="false"/>
+  <!-- Dark bases, a gold band, moss at the foot. -->
+  <polygon points="-61,0 -60,-10 -47.5,-10 -47,0" fill="#33302d" stroke-width="1.5"/>
+  <polygon points="47,0 47.5,-10 60,-10 61,0" fill="#33302d" stroke-width="1.5"/>
+  <path d="M-59.4 -9.4 L-57 -9.4 L-57.8 -0.6 L-60.2 -0.6 Z M48 -9.4 L50.4 -9.4 L50 -0.6 L47.6 -0.6 Z" fill="#5d5a56" stroke="none"/>
+  <path d="M-60 -10 L-47.5 -10 L-47.4 -11.6 L-59.8 -11.6 Z M47.5 -10 L60 -10 L59.8 -11.6 L47.4 -11.6 Z" fill="#e0b84a" stroke="none"/>
+  <path d="M-62 0 C-60 -2.6 -56 -2.6 -54 -0.4 Z M56 0 C58 -2.4 61 -2.6 63 0 Z" fill="#7fa05e" stroke="none"/>
   <!-- The top lintel: a vermilion beam (shimaki) under a dark cap (kasagi), both curving up at the ends. -->
-  <polygon points="-68,-98.2 -48,-95.5 -24,-93.6 0,-93 24,-93.6 48,-95.5 68,-98.2 66,-91.6 48,-89.3 24,-87.5 0,-87 -24,-87.5 -48,-89.3 -66,-91.6" fill="#d2492f" data-wash="true" data-rough="0.5"/>
-  <polygon points="-66,-93.6 -48,-91.3 -24,-89.5 0,-89 24,-89.5 48,-91.3 66,-93.6 66,-91.6 48,-89.3 24,-87.5 0,-87 -24,-87.5 -48,-89.3 -66,-91.6" fill="#a93a28" stroke="none"/>
-  <polygon points="-77,-104 -50,-100 -25,-97.8 0,-97 25,-97.8 50,-100 77,-104 72,-98.6 48,-95.5 24,-93.6 0,-93 -24,-93.6 -48,-95.5 -72,-98.6" fill="#3a3530" data-rough="0.5"/>
-  <polyline points="-74,-103 -50,-99.2 -25,-97 0,-96.2 25,-97" stroke="rgba(255,255,255,0.35)" stroke-width="1" data-double="false"/>
+  <polygon points="-68,-98.2 -48,-95.5 -24,-93.6 0,-93 24,-93.6 48,-95.5 68,-98.2 66,-91.6 48,-89.3 24,-87.5 0,-87 -24,-87.5 -48,-89.3 -66,-91.6" fill="#d9482c" data-wash="true" data-rough="0.5"/>
+  <polygon points="-66,-93.6 -48,-91.3 -24,-89.5 0,-89 24,-89.5 48,-91.3 66,-93.6 66,-91.6 48,-89.3 24,-87.5 0,-87 -24,-87.5 -48,-89.3 -66,-91.6" fill="#a83420" stroke="none"/>
+  <polygon points="-77,-104 -50,-100 -25,-97.8 0,-97 25,-97.8 50,-100 77,-104 72,-98.6 48,-95.5 24,-93.6 0,-93 -24,-93.6 -48,-95.5 -72,-98.6" fill="#33302d" stroke-width="2.2" data-rough="0.5"/>
+  <path d="M-75 -103.2 L-50 -99.4 L-25 -97.2 L0 -96.4 L25 -97.2 L40 -98.4 L40 -97.4 L25 -96.2 L0 -95.4 L-25 -96.2 L-50 -98.4 L-73.6 -101.8 Z" fill="#6c7a78" stroke="none"/>
+  <path d="M50 -99.4 L75 -103.2 L71.4 -99.2 L48 -96.2 Z" fill="#1f1d1b" stroke="none"/>
   <!-- The plaque. -->
-  <polygon points="-6.5,-92 6.5,-92 6.5,-78 -6.5,-78" fill="#3a3530" stroke-width="1.4"/>
-  <polygon points="-4.2,-89.8 4.2,-89.8 4.2,-80.2 -4.2,-80.2" fill="#e0b23a" data-wash="true" stroke-width="0.8" data-double="false"/>
+  <polygon points="-6.5,-92 6.5,-92 6.5,-78 -6.5,-78" fill="#33302d" stroke-width="1.4"/>
+  <polygon points="-4.2,-89.8 4.2,-89.8 4.2,-80.2 -4.2,-80.2" fill="#e3bb48" stroke-width="0.8" data-double="false"/>
+  <path d="M-3.8 -89.4 L0 -89.4 L-3.8 -84 Z" fill="#f6dd8a" stroke="none"/>
   <line x1="-2" y1="-87.6" x2="2" y2="-87.6" stroke-width="1" data-double="false"/>
   <line x1="-1.4" y1="-85" x2="1.4" y2="-85" stroke-width="1" data-double="false"/>
   <line x1="-2.4" y1="-82.4" x2="2.4" y2="-82.4" stroke-width="1" data-double="false"/>
+  <line x1="0" y1="-88.4" x2="0" y2="-81.6" stroke-width="0.8" data-double="false"/>
+  <!-- Maple leaves blown against the bases. -->
+  <ellipse cx="-44" cy="-0.6" rx="1.4" ry="0.8" fill="#d9482c" stroke="none"/>
+  <ellipse cx="-64" cy="0.6" rx="1.2" ry="0.7" fill="#e88a3a" stroke="none"/>
+  <ellipse cx="44" cy="0.2" rx="1.3" ry="0.7" fill="#e88a3a" stroke="none"/>
+  <ellipse cx="64.6" cy="-0.4" rx="1.2" ry="0.7" fill="#d9482c" stroke="none"/>
 </svg>

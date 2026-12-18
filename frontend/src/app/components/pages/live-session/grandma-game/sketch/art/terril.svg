@@ -1,28 +1,65 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-96 -106 192 110" data-height-m="90" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <!-- Far slag heaps of the coalfield: two dark regular cones, one behind the other, grass creeping up their lower slopes, the right side in shade. -->
-  <!-- The cone behind. -->
-  <polygon points="-92,0 -52,-62 -47,-65 -42,-62 -2,0" fill="#5b5753" data-wash="true" stroke-width="1.6" data-rough="0.35" data-hatch-gap="4" data-hatch-from="-46" data-hatch-weight="0.4"/>
-  <polygon points="-47,-65 -42,-62 -2,0 -36,0 -43,-36" fill="rgba(54,51,49,0.6)" stroke="none"/>
-  <polygon points="-92,0 -81,-17 -70,-13 -60,-16 -48,-11 -36,-13 -24,-9 -12,-12 -9,-11 -2,0" fill="#a3b08c" stroke-width="1" data-double="false"/>
+  <!-- Far slag heaps of the coalfield: two dark cones, one behind the other, grass and golden birches creeping up their lower slopes, the right side in shade. -->
+  <!-- The cone behind, paler with the distance. -->
+  <polygon points="-92,0 -52,-62 -47,-65 -42,-62 -2,0" fill="#3f3c44" data-wash="true" stroke-width="1.6" data-rough="0.35"/>
+  <path d="M-47 -64.4 L-42 -61.6 L-3 -1 L-36 -1 L-43 -36 Z" fill="#6e6b76" stroke="none"/>
+  <path d="M-47 -64.4 L-43 -36 L-36 -1 L-44 -1 L-49 -36 Z" fill="#807d84" stroke="none"/>
+  <polyline points="-56,-50 -64,-30" stroke="#b3afa9" stroke-width="0.8" data-double="false"/>
+  <polyline points="-50,-48 -53,-28" stroke="#5a5760" stroke-width="0.8" data-double="false"/>
+  <polyline points="-36,-44 -28,-24" stroke="#4a4750" stroke-width="0.8" data-double="false"/>
+  <line x1="-26.9" y1="-36.1" x2="-16" y2="-14.7" stroke="#4a4750" stroke-width="0.7" data-double="false"/>
+  <line x1="-38.8" y1="-51" x2="-20.3" y2="-14.7" stroke="#4a4750" stroke-width="0.7" data-double="false"/>
+  <line x1="-39.5" y1="-43.9" x2="-24.6" y2="-14.7" stroke="#4a4750" stroke-width="0.7" data-double="false"/>
+  <line x1="-40.4" y1="-37.4" x2="-28.8" y2="-14.7" stroke="#4a4750" stroke-width="0.7" data-double="false"/>
+  <line x1="-39" y1="-26.4" x2="-33.1" y2="-14.7" stroke="#4a4750" stroke-width="0.7" data-double="false"/>
+  <polygon points="-92,0 -81,-17 -70,-13 -60,-16 -48,-11 -36,-13 -24,-9 -12,-12 -9,-11 -2,0" fill="#b4c095" stroke-width="1" data-double="false"/>
+  <path d="M-40 -12 L-36 -12.4 L-24 -8.6 L-12 -11.4 L-9.2 -10.4 L-3 -0.6 L-37 -0.6 Z" fill="#8f9d80" stroke="none"/>
+  <path d="M-88 -3 C-84 -9 -80 -13 -78 -15 C-72 -13 -66 -13 -62 -14 C-70 -9 -78 -6 -88 -3 Z" fill="#cbd5a8" stroke="none"/>
   <!-- The cone in front, taller: bare black slag, a flat tip where the tubs were emptied. -->
-  <polygon points="-66,0 8,-97 14,-100 20,-97 92,0" fill="#4c4946" data-rough="0.35" data-hatch-gap="4" data-hatch-from="16" data-hatch-weight="0.4"/>
-  <polygon points="14,-100 20,-97 92,0 34,0 22,-50" fill="#363331" stroke="none"/>
+  <polygon points="-66,0 8,-97 14,-100 20,-97 92,0" fill="#544f4b" stroke-width="2.2" data-rough="0.35"/>
+  <path d="M14 -99.4 L22 -50 L34 -1 L18 -1 L11 -50 Z" fill="#47423f" stroke="none"/>
+  <path d="M14 -99.4 L20 -96.4 L91 -1 L34 -1 L22 -50 Z" fill="#363237" stroke="none"/>
+  <path d="M40 -70 L91 -1 L60 -1 L50 -36 Z" fill="#2b272c" stroke="none"/>
+  <path d="M-58 -8 C-36 -38 -14 -66 8 -95 C-6 -70 -22 -44 -40 -16 Z" fill="#6f6963" stroke="none"/>
+  <!-- Burnt red shale near the tip, still smouldering. -->
+  <path d="M4 -88 C8 -92 12 -92 13 -88 C12 -80 8 -74 3 -64 C1 -70 -1 -76 -4 -78 C-1 -82 2 -85 4 -88 Z" fill="#86503f" stroke="none"/>
+  <path d="M13 -88 C17 -90 21 -86 24 -80 C22 -76 24 -70 27 -62 C22 -66 18 -72 14 -74 C15 -79 14 -84 13 -88 Z" fill="#5a3832" stroke="none"/>
+  <path d="M5 -87 C8 -90 10 -90 11.4 -88 C9 -86 7 -82 5 -78 C4 -81 4 -84 5 -87 Z" fill="#ad6c56" stroke="none"/>
+  <path d="M-10 -66 C-8 -62 -9 -56 -12 -50 C-13 -56 -13 -62 -10 -66 Z" fill="#7a4a3c" stroke="none"/>
+  <polyline points="10,-88 7,-95 11,-101 8,-105" stroke="#aaa49c" stroke-width="1" data-smooth="true" data-double="false"/>
   <!-- The old haul track winding up, and gullies washed into the slag. -->
-  <polyline points="-44,-28 -18,-40 6,-56 16,-70" stroke="rgba(176,170,160,0.7)" stroke-width="1.1" data-smooth="true" data-double="false"/>
-  <polyline points="22,-62 40,-46 62,-38" stroke="rgba(120,115,108,0.7)" stroke-width="1" data-smooth="true" data-double="false"/>
-  <line x1="-6" y1="-50" x2="-12" y2="-28" stroke="#2a2622" stroke-width="0.8" data-double="false"/>
-  <line x1="40" y1="-48" x2="48" y2="-26" stroke="#24211f" stroke-width="0.8" data-double="false"/>
-  <!-- Grass and birch scrub on the lower slopes. -->
-  <polygon points="-66,0 -49,-22 -38,-17 -26,-21 -12,-15 0,-18 12,-12 24,-15 36,-10 48,-13 60,-9 72,-12 83,-12 92,0" fill="#8fa377" stroke-width="1.2" data-double="false"/>
-  <polygon points="30,0 26,-14.5 36,-10 48,-13 60,-9 72,-12 83,-12 92,0" fill="rgba(70,90,60,0.45)" stroke="none"/>
-  <g data-role="blob" fill="#6f8c58" data-wash="true" stroke-width="1" data-hatch-from="-24">
-    <circle cx="-34" cy="-5" r="5"/>
-    <circle cx="-27" cy="-7" r="5.5"/>
-    <circle cx="-19" cy="-5" r="4.5"/>
-  </g>
-  <g data-role="blob" fill="#6f8c58" data-wash="true" stroke-width="1" data-hatch-from="54">
-    <circle cx="48" cy="-4" r="4.5"/>
-    <circle cx="55" cy="-6" r="5"/>
-    <circle cx="62" cy="-4" r="4"/>
-  </g>
+  <polyline points="-44,-28 -18,-40 6,-56 16,-70" stroke="#b0aaa0" stroke-width="1.1" data-smooth="true" data-double="false"/>
+  <polyline points="22,-62 40,-46 62,-38" stroke="#6f6a68" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polyline points="-6,-50 -12,-28" stroke="#2a2622" stroke-width="0.8" data-double="false"/>
+  <polyline points="-22,-46 -32,-24" stroke="#3a3532" stroke-width="0.8" data-double="false"/>
+  <polyline points="-34,-30 -42,-18" stroke="#9a938a" stroke-width="0.8" data-double="false"/>
+  <polyline points="4,-40 2,-22" stroke="#3a3532" stroke-width="0.8" data-double="false"/>
+  <polyline points="40,-48 48,-26" stroke="#1f1c1e" stroke-width="0.8" data-double="false"/>
+  <polyline points="58,-36 64,-18" stroke="#1f1c1e" stroke-width="0.8" data-double="false"/>
+  <line x1="60.3" y1="-38.9" x2="69.8" y2="-20.3" stroke="#1f1c1e" stroke-width="0.7" data-double="false"/>
+  <line x1="45.3" y1="-59.1" x2="64.9" y2="-20.6" stroke="#1f1c1e" stroke-width="0.7" data-double="false"/>
+  <line x1="30.3" y1="-79.3" x2="61" y2="-19.1" stroke="#1f1c1e" stroke-width="0.7" data-double="false"/>
+  <line x1="25.8" y1="-78.9" x2="56.4" y2="-18.7" stroke="#1f1c1e" stroke-width="0.7" data-double="false"/>
+  <line x1="27.1" y1="-67.1" x2="51.7" y2="-18.7" stroke="#1f1c1e" stroke-width="0.7" data-double="false"/>
+  <line x1="27.8" y1="-56.5" x2="47" y2="-18.7" stroke="#1f1c1e" stroke-width="0.7" data-double="false"/>
+  <line x1="27.9" y1="-47" x2="42.3" y2="-18.7" stroke="#1f1c1e" stroke-width="0.7" data-double="false"/>
+  <line x1="33.6" y1="-26.5" x2="37.6" y2="-18.7" stroke="#1f1c1e" stroke-width="0.7" data-double="false"/>
+  <!-- Grass and birch scrub creeping up the lower slopes. -->
+  <polygon points="-66,0 -49,-22 -38,-17 -26,-21 -12,-15 0,-18 12,-12 24,-15 36,-10 48,-13 60,-9 72,-12 83,-12 92,0" fill="#a3b77f" stroke-width="1.2" data-double="false"/>
+  <path d="M30 -0.6 L25 -14.2 L36 -9.6 L48 -12.4 L60 -8.6 L72 -11.4 L82.6 -11.4 L91 -0.6 Z" fill="#74896a" stroke="none"/>
+  <path d="M-62 -3 C-56 -12 -52 -17 -49 -20 C-44 -17 -38 -16 -34 -17.6 C-44 -12 -52 -8 -62 -3 Z M-22 -17 C-18 -18 -14 -15.6 -10 -14.6 C-14 -13 -19 -13.6 -22 -17 Z" fill="#c3d29a" stroke="none"/>
+  <polyline points="-30,0 -29.6,-7" stroke="#f3f0e6" stroke-width="1.1" data-double="false"/>
+  <ellipse cx="-30" cy="-7" rx="4.2" ry="3.6" fill="#d2bd55" stroke="#6f6a3a" stroke-width="0.8" data-double="false"/>
+  <polyline points="-23,0 -22.6,-9" stroke="#f3f0e6" stroke-width="1.1" data-double="false"/>
+  <ellipse cx="-23" cy="-9" rx="4.8" ry="4.1" fill="#dcc866" stroke="#6f6a3a" stroke-width="0.8" data-double="false"/>
+  <polyline points="-16,0 -15.6,-6.4" stroke="#f3f0e6" stroke-width="1.1" data-double="false"/>
+  <ellipse cx="-16" cy="-6.4" rx="3.8" ry="3.3" fill="#c9b24e" stroke="#6f6a3a" stroke-width="0.8" data-double="false"/>
+  <polyline points="46,0 46.4,-5.4" stroke="#f3f0e6" stroke-width="1.1" data-double="false"/>
+  <ellipse cx="46" cy="-5.4" rx="3.8" ry="3.3" fill="#a9a04a" stroke="#6f6a3a" stroke-width="0.8" data-double="false"/>
+  <polyline points="53,0 53.4,-7.6" stroke="#f3f0e6" stroke-width="1.1" data-double="false"/>
+  <ellipse cx="53" cy="-7.6" rx="4.4" ry="3.8" fill="#b5aa52" stroke="#6f6a3a" stroke-width="0.8" data-double="false"/>
+  <polyline points="60,0 60.4,-5" stroke="#f3f0e6" stroke-width="1.1" data-double="false"/>
+  <ellipse cx="60" cy="-5" rx="3.4" ry="2.9" fill="#a39a48" stroke="#6f6a3a" stroke-width="0.8" data-double="false"/>
+  <path d="M-27.1 -7.9 A4.2 4.2 0 0 1 -21.9 -13.1 A10.9 10.9 0 0 0 -27.1 -7.9 Z" fill="#efe08a" stroke="none"/>
+  <path d="M-33.5 -6.1 A3.6 3.6 0 0 1 -29.1 -10.5 A9.4 9.4 0 0 0 -33.5 -6.1 Z" fill="#e6d472" stroke="none"/>
 </svg>

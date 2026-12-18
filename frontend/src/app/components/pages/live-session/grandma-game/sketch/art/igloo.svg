@@ -1,33 +1,75 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-86 -108 180 118" data-height-m="2.6" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
   <!-- An igloo of snow blocks, its entrance tunnel facing us, blue shade on the right. -->
   <ellipse data-role="shadow" cx="20" cy="1" rx="78" ry="9" fill="#77716a" fill-opacity="0.25" stroke="none"/>
-  <!-- The dome. -->
-  <path d="M-78 0 C -78 -60 -42 -100 0 -100 C 42 -100 78 -60 78 0 Z" fill="#f4f8fb" stroke="none"/>
-  <path d="M20 -98 C 54 -90 78 -56 78 0 L 36 0 C 40 -40 34 -76 20 -98 Z" fill="rgba(140,180,210,0.45)" stroke="none"/>
-  <polyline points="-78,0 -76,-30 -66,-58 -48,-82 -24,-96 0,-100 24,-96 48,-82 66,-58 76,-30 78,0" data-smooth="true"/>
+  <!-- The dome: warm white in the sun, blue shade turning round to the right. -->
+  <path d="M-78 0 C -78 -60 -42 -100 0 -100 C 42 -100 78 -60 78 0 Z" fill="#f1f6fa" stroke="none"/>
+  <path d="M6 -100 C 46 -96 78 -58 78 0 L 22 0 C 28 -40 22 -78 6 -100 Z" fill="#dce8f1" stroke="none"/>
+  <path d="M20 -98 C 54 -90 78 -56 78 0 L 40 0 C 44 -40 36 -76 20 -98 Z" fill="#c3d7e8" stroke="none"/>
+  <path d="M44 -86 C 66 -70 78 -40 78 0 L 60 0 C 62 -34 56 -62 44 -86 Z" fill="#a8c3da" stroke="none"/>
+  <path d="M-64 -44 C -56 -70 -36 -88 -12 -95 C -30 -84 -44 -66 -52 -42 C -56 -36 -62 -38 -64 -44 Z" fill="#fffdf6" stroke="none"/>
+  <path d="M-52 -24 L-12 -25 L-12 -49.6 L-50 -47 Z" fill="#f8fbfd" stroke="none"/>
+  <path d="M-30 -74 L-12 -76 L-10 -93 L-24 -91 C-27 -86 -29 -80 -30 -74 Z" fill="#f8fbfd" stroke="none"/>
+  <path d="M10 -50 L30 -49.4 L30 -24.4 L10 -25 Z" fill="#d2e1ee" stroke="none"/>
+  <path d="M44 -48 L58 -47 L60 -25 L44 -24 Z" fill="#b4cce0" stroke="none"/>
+  <path d="M16 -75 L40 -73 L44 -48 L10 -50 Z" fill="#cddded" stroke="none"/>
+  <polyline points="-78,0 -76,-30 -66,-58 -48,-82 -24,-96 0,-100 24,-96 48,-82 66,-58 76,-30 78,0" data-smooth="true" stroke-width="2.2"/>
   <!-- Block courses. -->
-  <polyline points="-77,-22 -40,-24 0,-25 40,-24 77,-22" stroke="#8fb2c8" stroke-width="1" data-smooth="true" data-double="false"/>
-  <polyline points="-70,-46 -36,-49 0,-50 36,-49 70,-46" stroke="#8fb2c8" stroke-width="1" data-smooth="true" data-double="false"/>
-  <polyline points="-54,-72 -26,-75 0,-76 26,-75 54,-72" stroke="#8fb2c8" stroke-width="1" data-smooth="true" data-double="false"/>
-  <polyline points="-24,-92 0,-94 24,-92" stroke="#8fb2c8" stroke-width="1" data-smooth="true" data-double="false"/>
-  <line x1="-58" y1="0" x2="-58" y2="-23" stroke="#8fb2c8" stroke-width="1" data-double="false"/>
-  <line x1="56" y1="0" x2="56" y2="-23" stroke="#8fb2c8" stroke-width="1" data-double="false"/>
-  <line x1="-52" y1="-24" x2="-50" y2="-47" stroke="#8fb2c8" stroke-width="1" data-double="false"/>
-  <line x1="-12" y1="-25" x2="-12" y2="-50" stroke="#8fb2c8" stroke-width="1" data-double="false"/>
-  <line x1="30" y1="-24" x2="30" y2="-49" stroke="#8fb2c8" stroke-width="1" data-double="false"/>
-  <line x1="60" y1="-25" x2="58" y2="-47" stroke="#8fb2c8" stroke-width="1" data-double="false"/>
-  <line x1="-34" y1="-49" x2="-30" y2="-74" stroke="#8fb2c8" stroke-width="1" data-double="false"/>
-  <line x1="10" y1="-50" x2="10" y2="-76" stroke="#8fb2c8" stroke-width="1" data-double="false"/>
-  <line x1="44" y1="-48" x2="40" y2="-73" stroke="#8fb2c8" stroke-width="1" data-double="false"/>
-  <line x1="-12" y1="-76" x2="-10" y2="-93" stroke="#8fb2c8" stroke-width="1" data-double="false"/>
-  <line x1="16" y1="-75" x2="14" y2="-93" stroke="#8fb2c8" stroke-width="1" data-double="false"/>
-  <!-- The entrance tunnel. -->
+  <polyline points="-77,-22 -40,-24 0,-25 40,-24 77,-22" stroke="#9dbdd2" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polyline points="-70,-46 -36,-49 0,-50 36,-49 70,-46" stroke="#9dbdd2" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polyline points="-54,-72 -26,-75 0,-76 26,-75 54,-72" stroke="#9dbdd2" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polyline points="-24,-92 0,-94 24,-92" stroke="#9dbdd2" stroke-width="1" data-smooth="true" data-double="false"/>
+  <line x1="-58" y1="0" x2="-58" y2="-23" stroke="#9dbdd2" stroke-width="1" data-double="false"/>
+  <line x1="-52" y1="-24" x2="-50" y2="-47" stroke="#9dbdd2" stroke-width="1" data-double="false"/>
+  <line x1="-12" y1="-25" x2="-12" y2="-50" stroke="#9dbdd2" stroke-width="1" data-double="false"/>
+  <line x1="-34" y1="-49" x2="-30" y2="-74" stroke="#9dbdd2" stroke-width="1" data-double="false"/>
+  <line x1="-12" y1="-76" x2="-10" y2="-93" stroke="#9dbdd2" stroke-width="1" data-double="false"/>
+  <line x1="-66" y1="-23" x2="-64" y2="-46" stroke="#9dbdd2" stroke-width="1" data-double="false"/>
+  <line x1="56" y1="0" x2="56" y2="-23" stroke="#6f95b2" stroke-width="1" data-double="false"/>
+  <line x1="30" y1="-24" x2="30" y2="-49" stroke="#6f95b2" stroke-width="1" data-double="false"/>
+  <line x1="60" y1="-25" x2="58" y2="-47" stroke="#6f95b2" stroke-width="1" data-double="false"/>
+  <line x1="10" y1="-50" x2="10" y2="-76" stroke="#6f95b2" stroke-width="1" data-double="false"/>
+  <line x1="44" y1="-48" x2="40" y2="-73" stroke="#6f95b2" stroke-width="1" data-double="false"/>
+  <line x1="16" y1="-75" x2="14" y2="-93" stroke="#6f95b2" stroke-width="1" data-double="false"/>
+  <line x1="40" y1="0" x2="40" y2="-24" stroke="#6f95b2" stroke-width="1" data-double="false"/>
+  <line x1="63.9" y1="-52" x2="71.6" y2="-36.8" stroke="#7fa3bd" stroke-width="0.8" data-double="false"/>
+  <line x1="60.7" y1="-50.3" x2="71.9" y2="-28.4" stroke="#7fa3bd" stroke-width="0.8" data-double="false"/>
+  <line x1="58.4" y1="-46.9" x2="71.7" y2="-20.8" stroke="#7fa3bd" stroke-width="0.8" data-double="false"/>
+  <line x1="56.8" y1="-42.2" x2="71.2" y2="-13.8" stroke="#7fa3bd" stroke-width="0.8" data-double="false"/>
+  <line x1="56.3" y1="-35.2" x2="69.6" y2="-9.1" stroke="#7fa3bd" stroke-width="0.8" data-double="false"/>
+  <line x1="56.1" y1="-27.6" x2="67.3" y2="-5.7" stroke="#7fa3bd" stroke-width="0.8" data-double="false"/>
+  <line x1="56.4" y1="-19.2" x2="64.1" y2="-4" stroke="#7fa3bd" stroke-width="0.8" data-double="false"/>
+  <!-- A wisp of warm air from the vent. -->
+  <ellipse cx="2" cy="-99" rx="2.6" ry="1" fill="#4a5c6a" stroke="none"/>
+  <polyline points="2,-100 -1,-103.4 3,-105.4 1,-107.4" stroke="#b5c2cc" stroke-width="1.1" data-smooth="true" data-double="false"/>
+  <!-- The entrance tunnel, a lamp glowing inside. -->
   <path d="M-30 2 C -30 -30 -18 -44 0 -44 C 18 -44 30 -30 30 2 Z" fill="#f8fbfd" stroke="none"/>
-  <path d="M10 -43 C 22 -40 30 -26 30 2 L 18 2 C 20 -18 18 -32 10 -43 Z" fill="rgba(140,180,210,0.45)" stroke="none"/>
+  <path d="M4 -44 C 20 -42 30 -28 30 2 L 14 2 C 18 -18 14 -34 4 -44 Z" fill="#dce8f1" stroke="none"/>
+  <path d="M12 -42 C 24 -38 30 -24 30 2 L 21 2 C 23 -16 20 -32 12 -42 Z" fill="#bdd3e5" stroke="none"/>
+  <path d="M30 2 L46 2 C44 -6 40 -12 34 -15 C32 -9 30 -4 30 2 Z" fill="#b4cce0" stroke="none"/>
   <polyline points="-30,2 -28,-20 -20,-36 -8,-43 0,-44 8,-43 20,-36 28,-20 30,2" data-smooth="true"/>
-  <path d="M-16 2 C -16 -18 -10 -28 0 -28 C 10 -28 16 -18 16 2 Z" fill="#33424e" stroke="none"/>
+  <path d="M-16 2 C -16 -18 -10 -28 0 -28 C 10 -28 16 -18 16 2 Z" fill="#2f3e4a" stroke="none"/>
+  <path d="M-11 2 C -11 -8 -6 -14 0 -14 C 6 -14 11 -8 11 2 Z" fill="#8a5a34" stroke="none"/>
+  <path d="M-7 2 C -7 -5 -4 -9 0 -9 C 4 -9 7 -5 7 2 Z" fill="#f0b356" stroke="none"/>
+  <path d="M-3 2 C -3 -2 -2 -4.6 0 -4.6 C 2 -4.6 3 -2 3 2 Z" fill="#fde9a6" stroke="none"/>
   <polyline points="-16,2 -14,-16 -8,-26 0,-28 8,-26 14,-16 16,2" stroke-width="1.4" data-smooth="true"/>
-  <polyline points="-29,-14 -16,-14" stroke="#8fb2c8" stroke-width="1" data-double="false"/>
-  <polyline points="16,-14 29,-14" stroke="#8fb2c8" stroke-width="1" data-double="false"/>
-  <polyline points="-56,-64 -40,-84 -20,-94" stroke="#ffffff" stroke-width="2" data-smooth="true" data-double="false"/>
+  <line x1="-16" y1="-8.6" x2="-26.9" y2="-13.3" stroke="#9dbdd2" stroke-width="1" data-double="false"/>
+  <line x1="-10.5" y1="-22.4" x2="-17.6" y2="-33.1" stroke="#9dbdd2" stroke-width="1" data-double="false"/>
+  <line x1="0" y1="-29" x2="0" y2="-42.6" stroke="#9dbdd2" stroke-width="1" data-double="false"/>
+  <line x1="10.5" y1="-22.4" x2="17.6" y2="-33.1" stroke="#6f95b2" stroke-width="1" data-double="false"/>
+  <line x1="16" y1="-8.6" x2="26.9" y2="-13.3" stroke="#6f95b2" stroke-width="1" data-double="false"/>
+  <!-- Drifted snow at the foot, a fish drying on a spear, footprints. -->
+  <path d="M-82 2 C-78 -6 -68 -8 -60 -3 C-54 -7 -46 -6 -42 2 Z" fill="#fbfdfe" stroke="none"/>
+  <path d="M-60 -3 C-54 -7 -46 -6 -42 2 L-52 2 C-53 0 -56 -2 -60 -3 Z" fill="#d2e1ee" stroke="none"/>
+  <polyline points="-82,2 -77,-5.4 -68,-7 -60,-3 -52,-6 -45,-3 -42,2" stroke="#8fb2c8" stroke-width="1" data-smooth="true" data-double="false"/>
+  <line x1="-70" y1="0" x2="-66" y2="-40" stroke="#6f553d" stroke-width="1.4"/>
+  <path d="M-66 -40 L-67.4 -45 L-64.6 -44.4 Z" fill="#8a8f94" stroke="none"/>
+  <line x1="-66.6" y1="-38" x2="-60" y2="-33" stroke="#6f553d" stroke-width="0.8" data-double="false"/>
+  <ellipse cx="-60" cy="-25" rx="3.4" ry="8" fill="#9db4c4" stroke-width="1" data-double="false"/>
+  <path d="M-60 -17.4 L-63.8 -11.6 L-56.2 -11.6 Z" fill="#7f9aad" stroke="none"/>
+  <path d="M-61.6 -31 C-62.6 -27 -62.6 -22 -61.6 -18.6 C-60.6 -22 -60.6 -27 -61.6 -31 Z" fill="#e3edf2" stroke="none"/>
+  <ellipse cx="-59.4" cy="-30" rx="0.6" ry="0.6" fill="#2a2622" stroke="none"/>
+  <ellipse cx="-6" cy="3" rx="2.6" ry="1" fill="#c3d7e8" stroke="none"/>
+  <ellipse cx="2" cy="5" rx="2.6" ry="1" fill="#c3d7e8" stroke="none"/>
+  <ellipse cx="-10" cy="7" rx="2.6" ry="1" fill="#c3d7e8" stroke="none"/>
+  <ellipse cx="-1" cy="9.4" rx="2.6" ry="1" fill="#c3d7e8" stroke="none"/>
 </svg>

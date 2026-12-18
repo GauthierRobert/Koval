@@ -1,45 +1,89 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-48 -110 108 120" data-height-m="5" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <!-- A giraffe standing in side view, long neck, brown patches, calmly looking at the road. -->
+  <!-- A giraffe in side view: stilts for legs, a sloping back, a long neck, its blue tongue reaching for an acacia sprig. -->
   <ellipse data-role="shadow" cx="6" cy="1" rx="34" ry="5.4" fill="#77716a" fill-opacity="0.25" stroke="none"/>
-  <!-- Far legs, darker. -->
-  <polygon points="-18,-44 -15,-24 -16,-3 -12,-3 -10,-24 -9,-42" fill="#d4b77e" data-wash="true" stroke-width="1.5"/>
-  <polygon points="17,-46 19,-24 18,-3 22,-3 23,-24 24,-46" fill="#d4b77e" data-wash="true" stroke-width="1.5"/>
-  <polygon points="-17,-3 -11,-3 -11,0 -17,0" fill="#4a3d33" stroke-width="1"/>
-  <polygon points="17,-3 23,-3 23,0 17,0" fill="#4a3d33" stroke-width="1"/>
+  <!-- Far legs, in shade. -->
+  <polygon points="-15,-44 -8,-44 -9.5,-25 -9,-21 -10.5,-3 -14,-3 -13.5,-21 -14.5,-25" fill="#c9ad80" stroke-width="1.4"/>
+  <polygon points="13,-46 20,-46 18.5,-25 19,-21 17.5,-3 14,-3 14.5,-21 13.5,-25" fill="#c9ad80" stroke-width="1.4"/>
+  <path d="M-11.4 -43 L-8.8 -43 L-10.2 -25 L-9.8 -21 L-11.2 -4 L-12.6 -4 L-11.6 -21 L-12.2 -25 Z M16.6 -45 L19.2 -45 L17.8 -25 L18.2 -21 L16.8 -4 L15.4 -4 L16.4 -21 L15.8 -25 Z" fill="#a98f72" stroke="none"/>
+  <path d="M-14 -38 L-10 -38 L-10.4 -32 L-13.6 -32 Z M14.4 -38 L18.4 -38 L18 -31 L14.8 -31 Z" fill="#96623c" stroke="none"/>
+  <polygon points="-14.5,-3 -10,-3 -9.5,0 -15,0" fill="#4a3d33" stroke-width="1"/>
+  <polygon points="13.5,-3 18,-3 18.5,0 13,0" fill="#4a3d33" stroke-width="1"/>
   <!-- Tail with its tuft. -->
-  <polyline points="-29,-52 -34,-40 -33,-26" stroke-width="1.6" data-smooth="true"/>
-  <ellipse cx="-33" cy="-22" rx="2" ry="4.5" fill="#4a3d33" stroke="none"/>
-  <!-- Body and neck in one sweep. -->
-  <polygon points="-30,-46 -28,-57 -8,-60 3,-67 12,-79 21,-94 30,-93 27,-78 23,-64 22,-50 14,-40 -4,-38 -24,-39" fill="#ecd49c" data-wash="true" data-smooth="true"/>
-  <!-- Near legs. -->
-  <polygon points="-27,-42 -22,-24 -24,-3 -19,-3 -17,-24 -15,-41" fill="#ecd49c" data-wash="true" stroke-width="1.6"/>
-  <polygon points="9,-42 12,-24 11,-3 16,-3 17,-24 20,-42" fill="#ecd49c" data-wash="true" stroke-width="1.6"/>
-  <polygon points="-25,-3 -18,-3 -18,0 -25,0" fill="#4a3d33" stroke-width="1"/>
-  <polygon points="10,-3 17,-3 17,0 10,0" fill="#4a3d33" stroke-width="1"/>
-  <!-- Patches. -->
-  <polygon points="-25,-54 -16,-57 -12,-50 -18,-45 -25,-48" fill="#b3773f" stroke="none" data-smooth="true"/>
-  <polygon points="-8,-57 2,-62 6,-55 -1,-49 -8,-51" fill="#b3773f" stroke="none" data-smooth="true"/>
-  <polygon points="-12,-47 -3,-46 -4,-41 -13,-41" fill="#b3773f" stroke="none" data-smooth="true"/>
-  <polygon points="8,-52 16,-55 19,-47 12,-43 6,-46" fill="#b3773f" stroke="none" data-smooth="true"/>
-  <polygon points="8,-66 15,-70 19,-62 13,-57 8,-60" fill="#b3773f" stroke="none" data-smooth="true"/>
-  <polygon points="14,-78 20,-80 23,-72 18,-68 13,-72" fill="#b3773f" stroke="none" data-smooth="true"/>
-  <polygon points="20,-89 25,-90 26,-83 22,-81 19,-84" fill="#b3773f" stroke="none" data-smooth="true"/>
-  <polygon points="1,-47 7,-48 8,-42 2,-41" fill="#b3773f" stroke="none" data-smooth="true"/>
-  <polygon points="-24,-38 -19,-38 -19,-30 -23,-30" fill="#b3773f" stroke="none" data-smooth="true"/>
-  <polygon points="12,-38 17,-38 16,-30 12,-30" fill="#b3773f" stroke="none" data-smooth="true"/>
-  <!-- Shade under the belly and down the throat. -->
-  <polygon points="-24,-40 14,-41 21,-50 14,-46 -6,-43 -24,-44" stroke="none" data-hatch-gap="2.6"/>
-  <polygon points="29,-90 27,-78 23,-64 22,-52 19,-54 21,-66 25,-80" stroke="none" data-hatch-gap="2.6"/>
+  <polyline points="-22,-54 -28,-44 -28,-30" stroke-width="1.5" data-smooth="true"/>
+  <polygon points="-29.6,-31 -26.4,-31 -26,-25 -28,-20.6 -30,-25" fill="#4a3d33" data-smooth="true" stroke-width="1" data-double="false"/>
+  <!-- Body and neck in one sweep: lit along the mane, shaded down the throat and under the belly. -->
+  <polygon points="-23,-45 -22,-57 -12,-62 -1,-66 6,-76 12,-88 17,-98 24,-95 23,-86 19,-74 15,-62 14,-50 8,-42 -6,-40 -18,-41" fill="#e6c47c" data-wash="true" data-smooth="true" stroke="none"/>
+  <path d="M23.3 -90.2 L23 -88.3 L22.6 -86.4 L22.1 -84.3 L21.4 -82.1 L20.7 -79.7 L19.9 -77.4 L19.1 -75 L18.2 -72.6 L17.4 -70.3 L16.6 -67.9 L15.9 -65.6 L15.2 -63.3 L14.8 -61 L14.4 -58.6 L14.2 -56.3 L13.9 -54 L13.5 -51.8 L12.8 -49.9 L11.9 -48 L10.9 -46.4 L9.5 -44.9 L7.9 -43.7 L5.9 -42.7 L3.6 -41.9 L1 -41.4 L-1.7 -41.1 L-4.3 -40.8 L-6.9 -40.7 L-9.4 -40.7 L-11.8 -40.8 L-14 -41.1 L-16 -41.4 L-17.7 -41.9 L-19.1 -42.5 L-20.2 -43.3 L-21 -46.6 Q-8 -45 -2 -45.7 Q4 -46.4 6.8 -49.2 Q9.6 -52 10.3 -57 Q11 -62 12.8 -68 Q14.6 -74 16.5 -80 Q18.4 -86 19.5 -89 L20.6 -92 Z" fill="#d3b796" stroke="none"/>
+  <path d="M14.2 -56.3 L13.9 -54 L13.5 -51.8 L12.8 -49.9 L11.9 -48 L10.9 -46.4 L9.5 -44.9 L7.9 -43.7 L5.9 -42.7 L3.6 -41.9 L1 -41.4 L-1.7 -41.1 L-4.3 -40.8 L-6.9 -40.7 L-9.4 -40.7 L-11.8 -40.8 L-12 -42.4 Q-2 -42.4 2 -43 Q6 -43.6 8.5 -45.8 Q11 -48 11.8 -51 L12.6 -54 Z" fill="#b99a80" stroke="none"/>
+  <path d="M-22.1 -51.2 L-21.7 -53.5 L-20.9 -55.4 L-19.8 -57.1 L-18.3 -58.5 L-16.5 -59.6 L-14.5 -60.6 L-12.4 -61.5 L-10.3 -62.4 L-8.2 -63.3 L-6 -64.1 L-3.9 -65 L-1.9 -66 L-0.2 -67.3 L1.3 -68.7 L2.6 -70.5 L3.9 -72.5 L5.1 -74.7 L6.4 -76.9 L7.6 -79.2 L8.8 -81.5 L10 -83.9 L11.2 -86.2 L12.2 -88.4 L13.3 -90.5 L14.3 -92.5 L13.6 -88 Q8.4 -76 5.2 -71 Q2 -66 -3 -63.3 Q-8 -60.6 -12.5 -58.8 Q-17 -57 -18.8 -54.5 L-20.6 -52 Z" fill="#fbf1d6" stroke="none"/>
+  <!-- Patches: redder in the sun, browner in the shade. -->
+  <polygon points="-19,-55 -12,-59 -8,-53 -13,-48 -19,-50" fill="#c2803f" data-smooth="true" stroke="none"/>
+  <polygon points="-6,-60 1,-63 5,-57 0,-52 -6,-54" fill="#c2803f" data-smooth="true" stroke="none"/>
+  <polygon points="-11,-47 -3,-48 -2,-43 -10,-42" fill="#a4653a" data-smooth="true" stroke="none"/>
+  <polygon points="2,-50 9,-53 12,-47 7,-43 2,-45" fill="#8a5334" data-smooth="true" stroke="none"/>
+  <polygon points="6,-64 12,-68 15,-61 11,-56 6,-59" fill="#a4653a" data-smooth="true" stroke="none"/>
+  <polygon points="8,-75 13,-78 17,-71 13,-67 8,-70" fill="#a4653a" data-smooth="true" stroke="none"/>
+  <polygon points="12,-86 16,-88 20,-81 16,-78 12,-81" fill="#a4653a" data-smooth="true" stroke="none"/>
+  <polygon points="16,-95 20,-96 22,-90 18,-88 15,-91" fill="#a4653a" data-smooth="true" stroke="none"/>
+  <polygon points="2,-70 6,-73 7,-67 3,-65" fill="#c2803f" data-smooth="true" stroke="none"/>
+  <polygon points="-21,-47 -16,-47 -16,-43 -20,-43" fill="#c2803f" data-smooth="true" stroke="none"/>
+  <line x1="5.1" y1="-44.6" x2="6.7" y2="-41.4" stroke="#86675a" stroke-width="0.8" data-double="false"/>
+  <line x1="1.5" y1="-45" x2="3.6" y2="-40.9" stroke="#86675a" stroke-width="0.8" data-double="false"/>
+  <line x1="-1.9" y1="-45.2" x2="0.5" y2="-40.4" stroke="#86675a" stroke-width="0.8" data-double="false"/>
+  <line x1="-5.3" y1="-45.2" x2="-2.7" y2="-40" stroke="#86675a" stroke-width="0.8" data-double="false"/>
+  <line x1="-8.5" y1="-44.8" x2="-6.1" y2="-40" stroke="#86675a" stroke-width="0.8" data-double="false"/>
+  <line x1="-11.6" y1="-44.3" x2="-9.5" y2="-40.2" stroke="#86675a" stroke-width="0.8" data-double="false"/>
+  <line x1="-14.7" y1="-43.8" x2="-13.1" y2="-40.6" stroke="#86675a" stroke-width="0.8" data-double="false"/>
+  <line x1="16.7" y1="-90.5" x2="19.2" y2="-85.7" stroke="#86675a" stroke-width="0.8" data-double="false"/>
+  <line x1="15.5" y1="-86.3" x2="19.8" y2="-78" stroke="#86675a" stroke-width="0.8" data-double="false"/>
+  <line x1="14.9" y1="-80.8" x2="19.9" y2="-71.2" stroke="#86675a" stroke-width="0.8" data-double="false"/>
+  <line x1="15" y1="-74" x2="19.3" y2="-65.7" stroke="#86675a" stroke-width="0.8" data-double="false"/>
+  <line x1="15.6" y1="-66.3" x2="18.1" y2="-61.5" stroke="#86675a" stroke-width="0.8" data-double="false"/>
+  <polygon points="-23,-45 -22,-57 -12,-62 -1,-66 6,-76 12,-88 17,-98 24,-95 23,-86 19,-74 15,-62 14,-50 8,-42 -6,-40 -18,-41" data-smooth="true" stroke-width="2.1"/>
   <!-- Mane. -->
-  <polyline points="19,-92 10,-79 2,-67" stroke="#9a6238" stroke-width="2.2" data-smooth="true" data-double="false"/>
-  <!-- Horns, head, ear. -->
-  <line x1="24.5" y1="-95" x2="23.5" y2="-100" stroke-width="1.6"/>
-  <line x1="28" y1="-95" x2="28" y2="-100" stroke-width="1.6"/>
-  <ellipse cx="23.5" cy="-100.5" rx="1.3" ry="1.2" fill="#4a3d33" stroke="none"/>
-  <ellipse cx="28" cy="-100.5" rx="1.3" ry="1.2" fill="#4a3d33" stroke="none"/>
-  <polygon points="19,-91 23,-98 31,-97 40,-90 46,-86 45,-81 37,-80 29,-82 23,-84" fill="#ecd49c" data-wash="true" data-smooth="true" stroke-width="1.8"/>
-  <polygon points="21.5,-93 14.5,-95.5 20,-90" fill="#e0c084" stroke-width="1.2" data-double="false"/>
-  <ellipse cx="32" cy="-91" rx="1.3" ry="1.3" fill="#2a2622" stroke="none"/>
-  <ellipse cx="42.5" cy="-86" rx="0.7" ry="0.7" fill="#2a2622" stroke="none"/>
-  <polyline points="39,-82 43,-82.5" stroke-width="0.9" data-double="false"/>
+  <polyline points="16,-97 11,-87 5,-76 -1,-67" stroke="#8f5a32" stroke-width="2.4" data-smooth="true" data-double="false"/>
+  <line x1="14" y1="-93" x2="11.8" y2="-94.4" stroke="#8f5a32" stroke-width="0.9" data-double="false"/>
+  <line x1="11.4" y1="-87.6" x2="9.2" y2="-89" stroke="#8f5a32" stroke-width="0.9" data-double="false"/>
+  <line x1="8.6" y1="-82" x2="6.4" y2="-83.4" stroke="#8f5a32" stroke-width="0.9" data-double="false"/>
+  <line x1="5.6" y1="-76.6" x2="3.4" y2="-78" stroke="#8f5a32" stroke-width="0.9" data-double="false"/>
+  <line x1="2.6" y1="-71.6" x2="0.4" y2="-73" stroke="#8f5a32" stroke-width="0.9" data-double="false"/>
+  <!-- Near legs: stilts with knobbly knees. -->
+  <polygon points="-22,-43 -14,-42 -16,-25 -15,-21 -16.5,-3 -20.5,-3 -20,-21 -21.5,-25" fill="#ecd5a4" stroke-width="1.6"/>
+  <polygon points="6,-43 14,-44 12.5,-25 13.5,-21 12,-3 8,-3 8.5,-21 7.5,-25" fill="#ecd5a4" stroke-width="1.6"/>
+  <path d="M-17.4 -41.6 L-14.8 -41.4 L-16.8 -25 L-15.8 -21 L-17.2 -4 L-18.8 -4 L-17.8 -21 L-18.6 -25 Z M10.8 -42.6 L13.2 -43 L11.8 -25 L12.8 -21 L11.4 -4 L9.8 -4 L10.8 -21 L10.2 -25 Z" fill="#d3b796" stroke="none"/>
+  <path d="M-21.4 -42 L-14.6 -41.2 L-15 -36 L-21 -37.6 Z M6.6 -42 L13.4 -43 L13 -37.6 L7 -38.6 Z" fill="#b99a80" stroke="none"/>
+  <polygon points="-20,-36 -16,-36 -17,-29 -20,-29" fill="#c2803f" data-smooth="true" stroke="none"/>
+  <polygon points="8,-37 12.5,-37 12,-30 8.5,-30" fill="#c2803f" data-smooth="true" stroke="none"/>
+  <polygon points="-19.4,-18 -16.6,-18 -17,-12 -19.6,-12" fill="#d09658" data-smooth="true" stroke="none"/>
+  <polygon points="9,-18 12,-18 11.5,-12 9,-12" fill="#d09658" data-smooth="true" stroke="none"/>
+  <polyline points="-21.4,-24.6 -18.6,-22.8 -15.6,-24.4" stroke="#86675a" stroke-width="0.8" data-smooth="true" data-double="false"/>
+  <polyline points="7.6,-24.6 10.4,-22.8 13.2,-24.4" stroke="#86675a" stroke-width="0.8" data-smooth="true" data-double="false"/>
+  <polygon points="-21,-3 -16,-3 -15.5,0 -21.5,0" fill="#4a3d33" stroke-width="1"/>
+  <polygon points="7.5,-3 12.5,-3 13,0 7,0" fill="#4a3d33" stroke-width="1"/>
+  <!-- Horns, ears, head: long lashes, a blue tongue reaching for a sprig. -->
+  <polygon points="19.6,-100 18.8,-106 21.2,-106 22,-100" fill="#d9bd82" stroke-width="1.2" data-double="false"/>
+  <polygon points="23.6,-100 23.6,-106 26,-106 26,-100" fill="#d9bd82" stroke-width="1.2" data-double="false"/>
+  <ellipse cx="20" cy="-106.4" rx="1.5" ry="1.3" fill="#4a3d33" stroke="none"/>
+  <ellipse cx="24.8" cy="-106.4" rx="1.5" ry="1.3" fill="#4a3d33" stroke="none"/>
+  <polygon points="18,-97 9.6,-101.6 16,-94" fill="#e0c084" stroke-width="1.2" data-double="false"/>
+  <path d="M16.6 -96.6 L11.6 -99.6 L15.6 -95 Z" fill="#c98a70" stroke="none"/>
+  <polygon points="15.5,-95 19,-101.5 27,-101 35,-95.5 42,-91.5 41.5,-86.5 34,-85 26,-86.5 19,-89" fill="#e6c47c" data-wash="true" data-smooth="true" stroke="none"/>
+  <path d="M17.7 -98 L18.5 -99.1 L19.4 -100 L20.5 -100.5 L21.8 -100.8 L23.3 -100.8 L24.8 -100.6 L26.3 -100.2 L27.9 -99.6 L29.4 -98.8 L30.8 -97.8 L32.3 -96.8 L33.7 -95.9 L35.2 -95 L36.6 -94.2 L38 -93.4 L33 -93.6 Q27 -97.6 24 -97.8 Q21 -98 19.8 -96.3 L18.6 -94.6 Z" fill="#fbf1d6" stroke="none"/>
+  <path d="M41.4 -89.1 L41.1 -88.2 L40.6 -87.4 L39.8 -86.8 L38.8 -86.3 L37.4 -86 L35.9 -85.8 L34.5 -85.7 L32.9 -85.7 L31.4 -85.9 L29.9 -86.1 L28.4 -86.5 L27 -86.8 L25.6 -87.2 L24.2 -87.6 L22.8 -88 L21.5 -88.5 L20.4 -89.2 L19.3 -90 L18.4 -90.9 L17.6 -92 L18.6 -91 Q26 -88.6 30 -88.1 Q34 -87.6 37.3 -88.3 L40.6 -89 Z" fill="#d3b796" stroke="none"/>
+  <path d="M33 -93.4 C38 -92.6 41 -91 41.4 -89 C39 -89.6 36 -90.4 33 -90.6 Z" fill="#f6ebcd" stroke="none"/>
+  <path d="M21 -99.4 C25 -100 28.6 -98 29.6 -96.4 C26 -96.6 23 -97.4 21 -99.4 Z" fill="#c2803f" stroke="none"/>
+  <polygon points="15.5,-95 19,-101.5 27,-101 35,-95.5 42,-91.5 41.5,-86.5 34,-85 26,-86.5 19,-89" data-smooth="true" stroke-width="1.9"/>
+  <ellipse cx="28.5" cy="-94.4" rx="1.5" ry="1.6" fill="#2a2622" stroke="none"/>
+  <ellipse cx="28" cy="-95" rx="0.5" ry="0.5" fill="#ffffff" stroke="none"/>
+  <polyline points="26,-96.6 28.5,-97.6 31,-96.4" stroke-width="1" data-smooth="true" data-double="false"/>
+  <line x1="26.4" y1="-96.8" x2="25.4" y2="-98" stroke-width="0.6" data-double="false"/>
+  <line x1="28.4" y1="-97.6" x2="28.2" y2="-99" stroke-width="0.6" data-double="false"/>
+  <line x1="30.4" y1="-97" x2="31.2" y2="-98.2" stroke-width="0.6" data-double="false"/>
+  <ellipse cx="39.6" cy="-90.6" rx="0.7" ry="0.7" fill="#2a2622" stroke="none"/>
+  <polyline points="35.6,-87 40.6,-87.6" stroke-width="0.9" data-double="false"/>
+  <polyline points="40.4,-87.4 44,-85.4 46.6,-87" stroke="#5f5478" stroke-width="1.8" data-smooth="true" data-double="false"/>
+  <polyline points="45,-90 50,-85 56,-83" stroke="#6f5038" stroke-width="1" data-smooth="true" data-double="false"/>
+  <path d="M47 -88 C47 -92 50 -93.6 52.6 -92.6 C52 -89.6 50 -88 47 -88 Z M50.6 -84.6 C52 -81.4 55 -80.4 57.4 -81.6 C56.4 -84.4 53.6 -85.6 50.6 -84.6 Z M53 -84 C54 -87.6 57 -88.6 59.4 -87.4 C58.6 -84.6 56 -83.4 53 -84 Z" fill="#6f9f4f" stroke="none"/>
+  <polyline points="22,0 23.5,-5 25,-1 27,-3.5" stroke="#b89a4e" stroke-width="1" data-double="false"/>
+  <polyline points="-40,0 -38.5,-6 -37,-1 -35,-4.2" stroke="#b89a4e" stroke-width="1" data-double="false"/>
 </svg>

@@ -1,18 +1,30 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-86 -114 204 129" data-height-m="1.4" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <!-- A Highland cow in three-quarter view: shaggy ginger coat, a long fringe over the eyes, wide curved horns. -->
-  <ellipse data-role="shadow" cx="12" cy="1" rx="72" ry="11" fill="#77716a" fill-opacity="0.25" stroke="none"/>
-  <!-- Legs: the far ones darker, all four short under the coat. -->
-  <polygon points="-33,-36 -31,-4 -23,-4 -22,-36" fill="#9c5c2e" data-wash="true" stroke-width="1.5"/>
-  <polygon points="28,-36 30,-4 38,-4 38,-36" fill="#9c5c2e" data-wash="true" stroke-width="1.5"/>
+  <!-- A Highland cow in three-quarter view: shaggy ginger coat lit along the back, a long fringe over the eyes, wide curved horns, a buttercup in its mouth. -->
+  <ellipse data-role="shadow" cx="12" cy="1" rx="72" ry="11.5" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <!-- Legs: the far ones in shade, all four short under the coat. -->
+  <polygon points="-33,-36 -31,-4 -23,-4 -22,-36" fill="#8f5a36" stroke-width="1.5"/>
+  <polygon points="28,-36 30,-4 38,-4 38,-36" fill="#8f5a36" stroke-width="1.5"/>
   <polygon points="-32,-4 -22,-4 -22,0 -32,0" fill="#2a2622" stroke-width="1"/>
   <polygon points="29,-4 39,-4 39,0 29,0" fill="#2a2622" stroke-width="1"/>
-  <polygon points="-47,-38 -45,-4 -35,-4 -34,-38" fill="#c47a3c" data-wash="true" stroke-width="1.6"/>
-  <polygon points="14,-38 16,-4 26,-4 26,-38" fill="#c47a3c" data-wash="true" stroke-width="1.6"/>
+  <polygon points="-47,-38 -45,-4 -35,-4 -34,-38" fill="#cf9560" stroke-width="1.6"/>
+  <polygon points="14,-38 16,-4 26,-4 26,-38" fill="#cf9560" stroke-width="1.6"/>
+  <path d="M-39.4 -36 L-35 -36 L-35.8 -5 L-38.6 -5 Z M21.4 -36 L25.4 -36 L25.4 -5 L22.4 -5 Z" fill="#a8744e" stroke="none"/>
+  <path d="M-46 -34 L-43.6 -34 L-42.8 -5 L-44.4 -5 Z M15 -34 L17.4 -34 L18.2 -5 L16.6 -5 Z" fill="#ecc08f" stroke="none"/>
+  <path d="M-46.4 -30 L-34.4 -30 L-34 -22 L-46 -20 Z M14.4 -30 L26 -30 L26 -22 L14.6 -20 Z" fill="#9c6c52" stroke="none"/>
   <polygon points="-46,-4 -34,-4 -34,0 -46,0" fill="#2a2622" stroke-width="1"/>
   <polygon points="15,-4 27,-4 27,0 15,0" fill="#2a2622" stroke-width="1"/>
+  <path d="M-45.4 -3.4 L-40.6 -3.4 L-40.6 -2 L-45.4 -2 Z M15.6 -3.4 L20.4 -3.4 L20.4 -2 L15.6 -2 Z" fill="#6a6258" stroke="none"/>
+  <!-- Tail with its tuft. -->
+  <polyline points="-58,-70 -66,-60 -65,-38" stroke-width="1.6" data-smooth="true"/>
+  <polygon points="-67.6,-38 -62.6,-38 -61.6,-30 -64,-24 -66,-27 -68.6,-30" fill="#9c5c2e" data-smooth="true" stroke-width="1.2" data-double="false"/>
+  <path d="M-67 -36 L-65 -36 L-66 -28 L-67.6 -30 Z" fill="#d49a62" stroke="none"/>
   <!-- Body: the long coat hangs in locks under the belly. -->
-  <polygon points="-60,-56 -56,-80 -24,-90 22,-90 50,-82 58,-60 52,-34 44,-18 37,-36 29,-16 21,-34 12,-14 4,-32 -5,-14 -13,-32 -22,-14 -30,-33 -39,-16 -46,-34 -55,-22" fill="#c47a3c" data-wash="true" data-smooth="true" data-hatch-gap="3.5" data-hatch-from="30"/>
-  <!-- Locks of hair. -->
+  <polygon points="-60,-56 -56,-80 -24,-90 22,-90 50,-82 58,-60 52,-34 44,-18 37,-36 29,-16 21,-34 12,-14 4,-32 -5,-14 -13,-32 -22,-14 -30,-33 -39,-16 -46,-34 -55,-22" fill="#c47a3c" data-wash="true" data-smooth="true" stroke="none"/>
+  <path d="M54.5 -46.9 L53.3 -42 L51.9 -37.4 L50.5 -33.3 L49.1 -29.5 L47.5 -26.1 L45.9 -23.6 L44.4 -22.5 L42.9 -22.7 L41.5 -24.3 L40 -27.2 L38.6 -30 L37.1 -31.3 L35.6 -31.1 L34.1 -29.4 L32.5 -26.2 L31 -23 L29.4 -21.3 L27.8 -21.1 L26.2 -22.4 L24.6 -25.3 L22.9 -28.1 L21.3 -29.4 L19.6 -29.2 L17.9 -27.5 L16.1 -24.3 L14.4 -21.1 L12.7 -19.5 L11 -19.3 L9.4 -20.6 L7.8 -23.4 L6.2 -26.3 L4.5 -27.8 L2.9 -27.8 L1.2 -26.4 L-0.5 -23.5 L-2.2 -20.6 L-4 -19.2 L-5.6 -19.2 L-7.2 -20.6 L-8.8 -23.5 L-10.3 -26.3 L-12 -27.7 L-13.6 -27.7 L-15.4 -26.2 L-17.2 -23.4 L-18.9 -20.5 L-20.7 -19.1 L-22.4 -19.2 L-24 -20.8 L-25.6 -23.8 L-27.2 -26.8 L-28.8 -28.4 L-30.5 -28.6 L-32.3 -27.4 L-34 -24.7 L-35.8 -22 L-37.5 -20.7 L-39.1 -20.8 L-40.6 -22.3 L-42 -25.2 L-43.5 -28.1 L-45 -29.9 L-46.6 -30.5 L-48.3 -29.9 L-50 -28.1 L-51.7 -26.7 L-53.3 -27 L-54.7 -29.2 L-55.9 -33.2 L-57 -39 L-58.6 -50 Q-50 -47 -47 -49 Q-44 -51 -40.5 -48.5 Q-37 -46 -33.5 -48 Q-30 -50 -26 -47.5 Q-22 -45 -18.5 -47 Q-15 -49 -11 -46.5 Q-7 -44 -3.5 -46 Q0 -48 4 -45.5 Q8 -43 11.5 -45 Q15 -47 19 -45 Q23 -43 26.5 -45.5 Q30 -48 34 -46.5 Q38 -45 42 -48.5 Q46 -52 50.5 -56 L55 -60 Z" fill="#b98660" stroke="none"/>
+  <path d="M54.5 -46.9 L53.3 -42 L51.9 -37.4 L50.5 -33.3 L49.1 -29.5 L47.5 -26.1 L45.9 -23.6 L44.4 -22.5 L42.9 -22.7 L41.5 -24.3 L40 -27.2 L38.6 -30 L37.1 -31.3 L35.6 -31.1 L34.1 -29.4 L32.5 -26.2 L31 -23 L29.4 -21.3 L27.8 -21.1 L26.2 -22.4 L24.6 -25.3 L22.9 -28.1 L21.3 -29.4 L19.6 -29.2 L17.9 -27.5 L16.1 -24.3 L14.4 -21.1 L12.7 -19.5 L11 -19.3 L9.4 -20.6 L7.8 -23.4 L6.2 -26.3 L4.5 -27.8 L2.9 -27.8 L1.2 -26.4 L-0.5 -23.5 L6 -30 Q12 -26 14.5 -29 Q17 -32 20.5 -29.5 Q24 -27 27 -30.5 Q30 -34 34 -32.5 Q38 -31 42 -34.5 Q46 -38 50 -41 L54 -44 Z" fill="#9c6c52" stroke="none"/>
+  <path d="M-57.3 -67.7 L-56.2 -71.4 L-54.4 -74.8 L-51.9 -77.8 L-48.5 -80.4 L-44.4 -82.6 L-39.5 -84.4 L-34 -85.9 L-28.2 -87.1 L-21.9 -88 L-15.3 -88.7 L-8.4 -89.1 L-1 -89.2 L6.3 -89.1 L13.1 -88.8 L19.4 -88.3 L25.3 -87.5 L30.6 -86.6 L35.5 -85.4 L34 -84 Q18 -83 9 -82.8 Q0 -82.6 -9 -82.3 Q-18 -82 -26 -80.5 Q-34 -79 -40 -76 Q-46 -73 -49.5 -67.5 L-53 -62 Z" fill="#eebf8c" stroke="none"/>
+  <path d="M-48 -80 C-38 -86 -22 -88 -6 -87.6 C-20 -86 -34 -83.6 -44 -77 Z" fill="#f7dab0" stroke="none"/>
+  <!-- Locks of hair: dark between them, a few bright strands. -->
   <polyline points="-44,-80 -47,-64 -43,-50" stroke="#8a4a22" stroke-width="1" data-smooth="true" data-double="false"/>
   <polyline points="-30,-84 -32,-68 -27,-52" stroke="#8a4a22" stroke-width="1" data-smooth="true" data-double="false"/>
   <polyline points="-12,-86 -13,-70 -8,-54" stroke="#8a4a22" stroke-width="1" data-smooth="true" data-double="false"/>
@@ -20,25 +32,79 @@
   <polyline points="24,-84 26,-68 31,-54" stroke="#8a4a22" stroke-width="1" data-smooth="true" data-double="false"/>
   <polyline points="-22,-58 -23,-46 -19,-36" stroke="#8a4a22" stroke-width="1" data-smooth="true" data-double="false"/>
   <polyline points="-2,-56 -2,-44 2,-36" stroke="#8a4a22" stroke-width="1" data-smooth="true" data-double="false"/>
-  <ellipse cx="-22" cy="-78" rx="20" ry="5" fill="rgba(226,160,96,0.55)" stroke="none"/>
-  <!-- Tail with its tuft. -->
-  <polyline points="-58,-70 -66,-60 -65,-38" stroke-width="1.6" data-smooth="true"/>
-  <ellipse cx="-65" cy="-32" rx="3.4" ry="7" fill="#9c5c2e" data-wash="true" stroke-width="1.2" data-double="false"/>
+  <polyline points="18,-54 19,-44 23,-36" stroke="#8a4a22" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polyline points="-38,-56 -40,-44 -37,-34" stroke="#8a4a22" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polyline points="40,-78 42,-64 46,-52" stroke="#8a4a22" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polyline points="-37,-82 -39,-70 -36,-60" stroke="#f3cf9f" stroke-width="1.1" data-smooth="true" data-double="false"/>
+  <polyline points="-21,-85 -22,-74 -19,-64" stroke="#f3cf9f" stroke-width="1.1" data-smooth="true" data-double="false"/>
+  <polyline points="-3,-86 -3.6,-76 -1,-66" stroke="#f3cf9f" stroke-width="1.1" data-smooth="true" data-double="false"/>
+  <polyline points="15,-85 15.6,-74 18,-64" stroke="#f3cf9f" stroke-width="1.1" data-smooth="true" data-double="false"/>
+  <line x1="43.9" y1="-45.4" x2="48.2" y2="-37.2" stroke="#7a4530" stroke-width="0.8" data-double="false"/>
+  <line x1="39.4" y1="-46.9" x2="44.9" y2="-36" stroke="#7a4530" stroke-width="0.8" data-double="false"/>
+  <line x1="35.1" y1="-47.8" x2="41.4" y2="-35.4" stroke="#7a4530" stroke-width="0.8" data-double="false"/>
+  <line x1="31" y1="-48.4" x2="37.9" y2="-34.8" stroke="#7a4530" stroke-width="0.8" data-double="false"/>
+  <line x1="27" y1="-48.8" x2="34.4" y2="-34.2" stroke="#7a4530" stroke-width="0.8" data-double="false"/>
+  <line x1="23.1" y1="-49" x2="31.1" y2="-33.3" stroke="#7a4530" stroke-width="0.8" data-double="false"/>
+  <line x1="19.2" y1="-49" x2="27.8" y2="-32.2" stroke="#7a4530" stroke-width="0.8" data-double="false"/>
+  <line x1="15.5" y1="-48.9" x2="24.5" y2="-31.1" stroke="#7a4530" stroke-width="0.8" data-double="false"/>
+  <line x1="12.2" y1="-47.8" x2="20.8" y2="-31" stroke="#7a4530" stroke-width="0.8" data-double="false"/>
+  <line x1="8.9" y1="-46.7" x2="16.9" y2="-31" stroke="#7a4530" stroke-width="0.8" data-double="false"/>
+  <line x1="5.6" y1="-45.8" x2="13" y2="-31.2" stroke="#7a4530" stroke-width="0.8" data-double="false"/>
+  <line x1="2.1" y1="-45.2" x2="9" y2="-31.6" stroke="#7a4530" stroke-width="0.8" data-double="false"/>
+  <line x1="-1.4" y1="-44.6" x2="4.9" y2="-32.2" stroke="#7a4530" stroke-width="0.8" data-double="false"/>
+  <line x1="-4.9" y1="-44" x2="0.6" y2="-33.1" stroke="#7a4530" stroke-width="0.8" data-double="false"/>
+  <line x1="-8.2" y1="-42.8" x2="-3.9" y2="-34.6" stroke="#7a4530" stroke-width="0.8" data-double="false"/>
+  <line x1="-10.8" y1="-43.8" x2="-8" y2="-38.3" stroke="#7a4530" stroke-width="0.8" data-double="false"/>
+  <line x1="-15.2" y1="-44.9" x2="-11.3" y2="-37.3" stroke="#7a4530" stroke-width="0.8" data-double="false"/>
+  <line x1="-19.4" y1="-45.5" x2="-14.8" y2="-36.5" stroke="#7a4530" stroke-width="0.8" data-double="false"/>
+  <line x1="-23.4" y1="-45.9" x2="-18.2" y2="-35.7" stroke="#7a4530" stroke-width="0.8" data-double="false"/>
+  <line x1="-27.2" y1="-46" x2="-21.6" y2="-34.9" stroke="#7a4530" stroke-width="0.8" data-double="false"/>
+  <line x1="-31" y1="-45.9" x2="-25" y2="-34.1" stroke="#7a4530" stroke-width="0.8" data-double="false"/>
+  <line x1="-34.4" y1="-45.1" x2="-28.8" y2="-34" stroke="#7a4530" stroke-width="0.8" data-double="false"/>
+  <line x1="-37.8" y1="-44.3" x2="-32.6" y2="-34.1" stroke="#7a4530" stroke-width="0.8" data-double="false"/>
+  <line x1="-41.2" y1="-43.5" x2="-36.6" y2="-34.5" stroke="#7a4530" stroke-width="0.8" data-double="false"/>
+  <line x1="-44.7" y1="-42.7" x2="-40.8" y2="-35.1" stroke="#7a4530" stroke-width="0.8" data-double="false"/>
+  <line x1="-48" y1="-41.7" x2="-45.2" y2="-36.2" stroke="#7a4530" stroke-width="0.8" data-double="false"/>
+  <polygon points="-60,-56 -56,-80 -24,-90 22,-90 50,-82 58,-60 52,-34 44,-18 37,-36 29,-16 21,-34 12,-14 4,-32 -5,-14 -13,-32 -22,-14 -30,-33 -39,-16 -46,-34 -55,-22" data-smooth="true" stroke-width="2.2"/>
   <!-- Horns, wide and curved up, pale with dark tips. -->
-  <polygon points="58,-86 46,-87 36,-93 31,-104 30,-111 36,-103 42,-96 50,-93 59,-92" fill="#efe3c6" stroke-width="1.5"/>
-  <polygon points="84,-86 96,-87 106,-93 111,-104 112,-111 106,-103 100,-96 92,-93 83,-92" fill="#efe3c6" stroke-width="1.5"/>
+  <polygon points="58,-86 46,-87 36,-93 31,-104 30,-111 36,-103 42,-96 50,-93 59,-92" fill="#f3e8cd" stroke-width="1.5"/>
+  <polygon points="84,-86 96,-87 106,-93 111,-104 112,-111 106,-103 100,-96 92,-93 83,-92" fill="#f3e8cd" stroke-width="1.5"/>
+  <path d="M58 -86.6 L46 -87.6 L36.6 -93.4 L32 -103 L34.6 -98 L39 -92 L46.6 -89.6 L58 -88.6 Z M84 -86.6 L96 -87.6 L105.4 -93.4 L110 -103 L107.4 -96 L101 -90.6 L94 -88.8 L84 -88.6 Z" fill="#cdbd9a" stroke="none"/>
   <polygon points="31,-104 30,-111 36,-103" fill="#3a3530" stroke-width="1" data-double="false"/>
   <polygon points="111,-104 112,-111 106,-103" fill="#3a3530" stroke-width="1" data-double="false"/>
-  <!-- Head, the muzzle toward us. -->
-  <polygon points="52,-84 62,-94 80,-94 90,-84 90,-66 84,-50 78,-42 64,-42 58,-50 52,-66" fill="#c47a3c" data-wash="true" data-smooth="true"/>
-  <ellipse cx="50" cy="-76" rx="7" ry="3.2" transform="rotate(-20 50 -76)" fill="#b56c34" data-wash="true" stroke-width="1.2" data-double="false"/>
-  <ellipse cx="92" cy="-76" rx="7" ry="3.2" transform="rotate(20 92 -76)" fill="#b56c34" data-wash="true" stroke-width="1.2" data-double="false"/>
-  <ellipse cx="71" cy="-48" rx="10" ry="7" fill="#e9c7ae" data-wash="true" stroke-width="1.4"/>
+  <!-- Head, the muzzle toward us; its shadow on the shoulder. -->
+  <polygon points="52,-84 62,-94 80,-94 90,-84 90,-66 84,-50 78,-42 64,-42 58,-50 52,-66" fill="#c47a3c" data-wash="true" data-smooth="true" stroke-width="2"/>
+  <path d="M80 -62 C86 -64 88.6 -70 89 -76 L89.4 -66 L83.6 -50.6 L78 -43 L72 -42.6 C77 -46 80 -54 80 -62 Z" fill="#b98660" stroke="none"/>
+  <ellipse cx="50" cy="-76" rx="7" ry="3.2" transform="rotate(-20 50 -76)" fill="#b56c34" stroke-width="1.2" data-double="false"/>
+  <ellipse cx="92" cy="-76" rx="7" ry="3.2" transform="rotate(20 92 -76)" fill="#9c5a2c" stroke-width="1.2" data-double="false"/>
+  <path d="M45 -77.4 C47 -79.6 51 -80.6 54.6 -80 C51 -78.6 48 -77 46 -74.6 Z" fill="#e0a26a" stroke="none"/>
+  <path d="M57 -64 L85.6 -64 L85 -57 C79 -60 63 -60 57.6 -57 Z" fill="#a8704a" stroke="none"/>
+  <ellipse cx="71" cy="-48" rx="10" ry="7" fill="#efcdb8" stroke-width="1.4"/>
+  <path d="M72 -41.6 C77 -42 80.4 -45 80.6 -49 C80.6 -51 80 -53 79 -54 C79 -48 76 -44 72 -41.6 Z" fill="#d4a996" stroke="none"/>
+  <path d="M63 -51.6 C65 -54 69 -54.6 72 -54 C69 -53 66 -51.6 64.4 -49 Z" fill="#fae6d8" stroke="none"/>
   <ellipse cx="67" cy="-49" rx="1.3" ry="1.6" fill="#2a2622" stroke="none"/>
   <ellipse cx="75" cy="-49" rx="1.3" ry="1.6" fill="#2a2622" stroke="none"/>
   <polyline points="66,-44 71,-43 76,-44" stroke-width="1" data-smooth="true" data-double="false"/>
+  <!-- A buttercup hanging from the corner of the mouth. -->
+  <polyline points="76,-44 81,-40 84,-33" stroke="#5c8f55" stroke-width="1" data-smooth="true" data-double="false"/>
+  <ellipse cx="84.6" cy="-31.6" rx="2.4" ry="2.2" fill="#f2c53d" stroke="none"/>
+  <ellipse cx="84.6" cy="-31.6" rx="0.8" ry="0.8" fill="#c98a1e" stroke="none"/>
   <!-- The fringe, hanging over the eyes. -->
-  <polygon points="52,-86 62,-99 80,-99 90,-86 92,-72 87,-56 82,-74 77,-54 72,-72 67,-54 62,-74 56,-56 50,-72" fill="#d9924e" data-wash="true" data-smooth="true"/>
+  <polygon points="52,-86 62,-99 80,-99 90,-86 92,-72 87,-56 82,-74 77,-54 72,-72 67,-54 62,-74 56,-56 50,-72" fill="#d68f4a" data-wash="true" data-smooth="true" stroke="none"/>
+  <path d="M51.8 -78.8 L52.2 -81 L52.8 -83.2 L53.7 -85.4 L54.7 -87.6 L56 -89.7 L57.5 -91.9 L59.2 -93.8 L61.1 -95.4 L63.3 -96.6 L65.6 -97.5 L68.2 -98 L71 -98.2 L73.8 -98 L76.4 -97.5 L78.8 -96.6 L80.9 -95.4 L82.8 -93.8 L84.5 -91.8 L74 -93.6 L64 -93 L57 -85 L54 -76 Z" fill="#eebf8c" stroke="none"/>
+  <path d="M82 -92 C87 -86 89.6 -78 89 -70 L87.4 -62 C86.6 -72 85 -82 80 -90 Z" fill="#b98660" stroke="none"/>
   <polyline points="66,-92 65,-80 67,-68" stroke="#8a4a22" stroke-width="1" data-smooth="true" data-double="false"/>
   <polyline points="76,-92 77,-80 75,-68" stroke="#8a4a22" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polyline points="58,-86 57,-76 57.6,-66" stroke="#8a4a22" stroke-width="0.9" data-smooth="true" data-double="false"/>
+  <polyline points="85,-86 86,-76 86,-66" stroke="#8a4a22" stroke-width="0.9" data-smooth="true" data-double="false"/>
+  <polyline points="61,-93 60,-83 61,-73" stroke="#f7dab0" stroke-width="1.1" data-smooth="true" data-double="false"/>
+  <polyline points="71,-95 71,-85 71.6,-75" stroke="#f7dab0" stroke-width="1.1" data-smooth="true" data-double="false"/>
+  <polygon points="52,-86 62,-99 80,-99 90,-86 92,-72 87,-56 82,-74 77,-54 72,-72 67,-54 62,-74 56,-56 50,-72" data-smooth="true" stroke-width="2"/>
+  <!-- A thistle, grass. -->
+  <polyline points="-76,0 -75.4,-10 -76,-19" stroke="#5c8f55" stroke-width="1.1" data-double="false"/>
+  <path d="M-76 -10 L-80.6 -13.4 L-76.6 -13 Z M-75.6 -6 L-71 -9 L-75 -9 Z" fill="#5c8f55" stroke="none"/>
+  <ellipse cx="-76" cy="-20.4" rx="2.2" ry="2.4" fill="#7fa36a" stroke-width="0.9" data-double="false"/>
+  <path d="M-78.6 -21.6 L-79.6 -26 L-77.4 -23.6 L-76 -27 L-74.6 -23.6 L-72.4 -26 L-73.4 -21.6 Z" fill="#a05ab8" stroke="none"/>
+  <polyline points="96,0 97.5,-6 99,-1 101,-4.2" stroke="#5c8f55" stroke-width="1" data-double="false"/>
+  <polyline points="-8,0 -6.5,-5 -5,-1 -3,-3.5" stroke="#5c8f55" stroke-width="1" data-double="false"/>
 </svg>

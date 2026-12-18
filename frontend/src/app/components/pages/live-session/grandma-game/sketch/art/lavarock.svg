@@ -1,30 +1,61 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-78 -108 172 124" data-height-m="1.6" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
   <!-- A block of black lava rock, cracked, the cracks still glowing orange-red; a smaller chunk beside it. -->
-  <ellipse data-role="shadow" cx="18" cy="1" rx="68" ry="11" fill="#77716a" fill-opacity="0.25" stroke="none"/>
-  <polygon points="-58,0 -54,-42 -34,-80 -6,-100 26,-86 50,-50 58,0" fill="#2f2a28" data-wash="true" data-hatch-gap="3" data-hatch-from="12"/>
-  <polygon points="-58,0 -54,-42 -34,-80 -6,-100 26,-86 50,-50 58,0" fill="rgba(20,16,14,0.45)" stroke="none"/>
-  <polygon points="-6,-100 26,-86 50,-50 58,0 16,0 8,-48" fill="rgba(12,9,8,0.42)" stroke="none"/>
-  <line x1="-6" y1="-100" x2="8" y2="-48" stroke-width="1.2" data-double="false"/>
-  <line x1="8" y1="-48" x2="16" y2="0" stroke-width="1.2" data-double="false"/>
-  <polyline points="-26,-84 -30,-66 -20,-52 -28,-34 -22,-16 -28,0" stroke="rgba(232,112,58,0.3)" stroke-width="7" data-double="false"/>
-  <polyline points="26,-82 32,-60 24,-42 36,-24 32,-4" stroke="rgba(232,112,58,0.3)" stroke-width="6" data-double="false"/>
-  <!-- Glowing cracks: a halo, red-orange lava, a hotter core. -->
-  <polyline points="-26,-84 -30,-66 -20,-52 -28,-34 -22,-16 -28,0" stroke="#e8703a" stroke-width="2.4" data-double="false"/>
-  <polyline points="-26,-84 -30,-66 -20,-52 -28,-34 -22,-16 -28,0" stroke="#f2a03c" stroke-width="0.9" data-double="false"/>
-  <polyline points="-20,-52 -4,-58 4,-70" stroke="#e8703a" stroke-width="2" data-double="false"/>
-  <polyline points="-20,-52 -4,-58 4,-70" stroke="#f2a03c" stroke-width="0.8" data-double="false"/>
-  <polyline points="-28,-34 -42,-30 -50,-16" stroke="#e8703a" stroke-width="2" data-double="false"/>
-  <polyline points="-28,-34 -42,-30 -50,-16" stroke="#f2a03c" stroke-width="0.8" data-double="false"/>
-  <polyline points="-22,-16 -6,-22 2,-10" stroke="#e8703a" stroke-width="1.8" data-double="false"/>
-  <polyline points="26,-82 32,-60 24,-42 36,-24 32,-4" stroke="#e8703a" stroke-width="2" data-double="false"/>
-  <polyline points="26,-82 32,-60 24,-42 36,-24 32,-4" stroke="#f2a03c" stroke-width="0.8" data-double="false"/>
-  <polyline points="32,-60 44,-52" stroke="#e8703a" stroke-width="1.6" data-double="false"/>
-  <!-- Light on the upper left edge. -->
-  <polyline points="-48,-44 -34,-74 -12,-92" stroke="#8a8380" stroke-width="1" data-double="false"/>
+  <ellipse data-role="shadow" cx="18" cy="1" rx="68" ry="10.9" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <!-- The glow of the lava on the ground. -->
+  <path d="M-46 2 C-40 -3 -18 -3 -12 2 C-18 6.4 -40 6.4 -46 2 Z" fill="#f0c49a" stroke="none"/>
+  <polygon points="-58,0 -54,-42 -34,-80 -6,-100 26,-86 50,-50 58,0" fill="#4d4542" stroke-width="2.2"/>
+  <!-- Facets: the upper face catches the sky, the right face is in deep shade. -->
+  <path d="M-53 -42 L-33.6 -79 L-6 -99 L8 -48 L-24 -50 Z" fill="#6d635e" stroke="none"/>
+  <path d="M-6 -99.2 L25.4 -85.4 L49.4 -50 L57.2 -1 L16 -1 L8 -48 Z" fill="#2c2729" stroke="none"/>
+  <path d="M49.4 -50 L57.2 -1 L36 -1 L33 -30 Z" fill="#211d20" stroke="none"/>
+  <path d="M-57 -1 L-56.6 -6 C-36 -4 -10 -4.6 16 -5 L16 -1 Z" fill="#3a3331" stroke="none"/>
+  <path d="M-50 -45 L-33 -77 L-10 -94 C-18 -84 -26 -72 -32 -60 C-38 -54 -44 -48 -50 -45 Z" fill="#8d837d" stroke="none"/>
+  <path d="M-47 -47 L-33 -74 L-20 -84 C-26 -74 -32 -64 -38 -54 Z" fill="#a69c95" stroke="none"/>
+  <polyline points="-6,-100 8,-48 16,0" stroke-width="1.2" data-double="false"/>
+  <polyline points="-54,-42 -24,-50 8,-48" stroke="#1f1b1a" stroke-width="1" data-double="false"/>
+  <polyline points="50,-50 33,-30 36,0" stroke="#0f0d0e" stroke-width="0.9" data-double="false"/>
+  <!-- Bubbles left by the gas. -->
+  <ellipse cx="-36" cy="-62" rx="1.8" ry="1.2" fill="#3a3331" stroke="none"/>
+  <ellipse cx="-14" cy="-74" rx="1.4" ry="1" fill="#3a3331" stroke="none"/>
+  <ellipse cx="-44" cy="-20" rx="1.6" ry="1.1" fill="#2c2729" stroke="none"/>
+  <ellipse cx="-6" cy="-36" rx="1.4" ry="1" fill="#2c2729" stroke="none"/>
+  <ellipse cx="40" cy="-30" rx="1.4" ry="1" fill="#141112" stroke="none"/>
+  <ellipse cx="22" cy="-70" rx="1.2" ry="0.9" fill="#141112" stroke="none"/>
+  <ellipse cx="-12" cy="-88" rx="1.1" ry="0.8" fill="#3a3331" stroke="none"/>
+  <!-- Glowing cracks: hot rock round them, red-orange lava, a white-hot core. -->
+  <polyline points="-26,-84 -30,-66 -20,-52 -28,-34 -22,-16 -28,0" stroke="#7a281b" stroke-width="7.5" data-double="false"/>
+  <polyline points="-20,-52 -4,-58 4,-70" stroke="#7a281b" stroke-width="5.5" data-double="false"/>
+  <polyline points="-28,-34 -42,-30 -50,-16" stroke="#7a281b" stroke-width="5.5" data-double="false"/>
+  <polyline points="-22,-16 -6,-22 2,-10" stroke="#7a281b" stroke-width="5" data-double="false"/>
+  <polyline points="26,-82 32,-60 24,-42 36,-24 32,-4" stroke="#5c1d16" stroke-width="7" data-double="false"/>
+  <polyline points="32,-60 44,-52" stroke="#5c1d16" stroke-width="5" data-double="false"/>
+  <polyline points="-26,-84 -30,-66 -20,-52 -28,-34 -22,-16 -28,0" stroke="#ea6529" stroke-width="2.8" data-double="false"/>
+  <polyline points="-20,-52 -4,-58 4,-70" stroke="#ea6529" stroke-width="2.2" data-double="false"/>
+  <polyline points="-28,-34 -42,-30 -50,-16" stroke="#ea6529" stroke-width="2.2" data-double="false"/>
+  <polyline points="-22,-16 -6,-22 2,-10" stroke="#ea6529" stroke-width="2" data-double="false"/>
+  <polyline points="26,-82 32,-60 24,-42 36,-24 32,-4" stroke="#ea6529" stroke-width="2.4" data-double="false"/>
+  <polyline points="32,-60 44,-52" stroke="#ea6529" stroke-width="1.8" data-double="false"/>
+  <polyline points="-26,-84 -30,-66 -20,-52 -28,-34 -22,-16 -28,0" stroke="#fbd563" stroke-width="1" data-double="false"/>
+  <polyline points="-20,-52 -4,-58" stroke="#fbd563" stroke-width="0.8" data-double="false"/>
+  <polyline points="-28,-34 -42,-30" stroke="#fbd563" stroke-width="0.8" data-double="false"/>
+  <polyline points="26,-82 32,-60 24,-42 36,-24 32,-4" stroke="#fbd563" stroke-width="0.9" data-double="false"/>
+  <!-- A puddle where it runs out, sparks, a wisp of smoke. -->
+  <path d="M-40 1.6 C-36 -2 -22 -2 -18 1.6 C-22 5 -36 5 -40 1.6 Z" fill="#ea6529" stroke="none"/>
+  <path d="M-35 1.4 C-32 -0.6 -26 -0.6 -23 1.4 C-26 3 -32 3 -35 1.4 Z" fill="#fbd563" stroke="none"/>
+  <ellipse cx="-36" cy="-92" rx="0.9" ry="0.9" fill="#fbd563" stroke="none"/>
+  <ellipse cx="-18" cy="-98" rx="0.8" ry="0.8" fill="#f2a03c" stroke="none"/>
+  <ellipse cx="34" cy="-90" rx="0.9" ry="0.9" fill="#f2a03c" stroke="none"/>
+  <polyline points="-4,-101 -8,-104 -4,-107" stroke="#8d8782" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polyline points="14,-94 18,-99 15,-104" stroke="#a7a09a" stroke-width="0.9" data-smooth="true" data-double="false"/>
   <!-- A smaller chunk. -->
-  <polygon points="56,0 62,-18 76,-24 88,-12 86,0" fill="#2f2a28" data-wash="true" data-hatch-gap="3" data-hatch-from="74"/>
-  <polyline points="66,-18 72,-10 70,0" stroke="#e8703a" stroke-width="1.6" data-double="false"/>
+  <polygon points="56,0 62,-18 76,-24 88,-12 86,0" fill="#4d4542" stroke-width="1.8"/>
+  <path d="M62.6 -17.6 L76 -23.4 L78 -13 L66 -9 Z" fill="#6d635e" stroke="none"/>
+  <path d="M76 -23.4 L87.2 -12 L85.4 -0.8 L80 -0.8 L78 -13 Z" fill="#2c2729" stroke="none"/>
+  <polyline points="66,-9 71,-6 70,0" stroke="#7a281b" stroke-width="4.5" data-double="false"/>
+  <polyline points="66,-9 71,-6 70,0" stroke="#ea6529" stroke-width="1.8" data-double="false"/>
+  <polyline points="76,-24 78,-13 80,0" stroke-width="0.9" data-double="false"/>
   <!-- Cinders. -->
   <ellipse cx="-68" cy="-1" rx="4" ry="2" fill="#3a3532" stroke-width="0.9" data-double="false"/>
-  <ellipse cx="-34" cy="4" rx="3" ry="1.4" fill="#f2a03c" stroke="#e8703a" stroke-width="0.8" data-double="false"/>
+  <path d="M-71 -1.6 C-70 -3 -67 -3.2 -65 -2 C-67 -1.8 -69 -1.4 -71 -1.6 Z" fill="#6d635e" stroke="none"/>
+  <ellipse cx="46" cy="5" rx="2.4" ry="1.2" fill="#3a3532" stroke-width="0.8" data-double="false"/>
 </svg>

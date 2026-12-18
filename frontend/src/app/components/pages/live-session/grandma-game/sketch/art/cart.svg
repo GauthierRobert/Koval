@@ -1,27 +1,96 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-52 -114 116 124" data-height-m="2.3" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <!-- An ice-cream cart under its striped parasol, a cone on the counter. -->
+  <!-- An ice-cream pushcart under its scalloped parasol: spoked wheels, the menu on its side, two cones on the counter. -->
   <ellipse data-role="shadow" cx="10" cy="1" rx="56" ry="9" fill="#77716a" fill-opacity="0.25" stroke="none"/>
-  <polygon points="26,-16 26,-54 36,-58 36,-20" fill="#cfe2ea" data-wash="true" data-hatch-gap="3" data-hatch-from="26"/>
-  <polygon points="-36,-16 -36,-54 26,-54 26,-16" fill="#eaf4f6" data-wash="true"/>
-  <polygon points="-36,-30 26,-30 26,-24 -36,-24" fill="#e9a3ad" stroke="none"/>
-  <polygon points="-38,-54 28,-54 38,-58 -28,-58" fill="#f6f1e6" stroke-width="1.4"/>
-  <polygon points="-22,-48 -22,-36 12,-36 12,-48" fill="#f6f1e6" stroke-width="1.1" data-double="false"/>
-  <ellipse cx="-14" cy="-42" rx="3" ry="3" fill="#f2c4cf" stroke="none"/>
-  <ellipse cx="-5" cy="-42" rx="3" ry="3" fill="#a8d8b0" stroke="none"/>
-  <ellipse cx="4" cy="-42" rx="3" ry="3" fill="#8a5a3c" stroke="none"/>
-  <!-- The cone on top. -->
-  <polygon points="14,-58 18,-58 16,-66" fill="#d9a35c" stroke-width="0.9" data-double="false"/>
-  <ellipse cx="16" cy="-68" rx="3.2" ry="3" fill="#f2c4cf" stroke-width="0.9" data-double="false"/>
-  <ellipse cx="-30" cy="-14" rx="4" ry="14" fill="#2a2622"/>
-  <ellipse cx="-30" cy="-14" rx="1.4" ry="5" fill="#a7a094" stroke="none"/>
-  <ellipse cx="20" cy="-14" rx="4" ry="14" fill="#2a2622"/>
-  <ellipse cx="20" cy="-14" rx="1.4" ry="5" fill="#a7a094" stroke="none"/>
-  <polyline points="26,-40 44,-36 46,-30" stroke-width="1.6" data-double="false"/>
-  <line x1="-6" y1="-58" x2="-4" y2="-96"/>
-  <polygon points="-40,-90 -36,-100 -22,-108 -4,-112 14,-108 28,-100 32,-90" fill="#f6f1e6" data-wash="true"/>
-  <polygon points="-36,-100 -22,-108 -16,-90 -28,-90" fill="#d8452f" stroke="none"/>
-  <polygon points="-4,-112 14,-108 8,-90 -4,-90" fill="#d8452f" stroke="none"/>
-  <polygon points="28,-100 32,-90 22,-90" fill="#d8452f" stroke="none"/>
-  <polygon points="-40,-90 -36,-100 -22,-108 -4,-112 14,-108 28,-100 32,-90"/>
-  <polyline points="-40,-90 -34,-86 -28,-90 -22,-86 -16,-90 -10,-86 -4,-90 2,-86 8,-90 14,-86 22,-90 27,-86 32,-90" stroke-width="1.2" data-double="false"/>
+  <!-- The far wheel and the stand. -->
+  <ellipse cx="4" cy="-16" rx="13" ry="13" stroke="#4a4540" stroke-width="2" data-double="false"/>
+  <line x1="-30" y1="-22" x2="-33" y2="0" stroke-width="2"/>
+  <line x1="-36" y1="0" x2="-29" y2="0" stroke-width="1.6" data-double="false"/>
+  <!-- The box: cream enamel, a pink band, the end in shade. -->
+  <polygon points="26,-22 26,-56 33,-61 33,-27" fill="#bcccd2" data-wash="true" data-hatch-gap="3.2" data-hatch-from="26" data-hatch-color="#6f8590" data-hatch-weight="0.5"/>
+  <polygon points="-36,-22 -36,-56 26,-56 26,-22" fill="#f1f3ea" data-wash="true"/>
+  <path d="M-35.4 -55.4 L25.4 -55.4 L25.4 -51.6 L-35.4 -52.6 Z" fill="#d5dbd2" stroke="none"/>
+  <path d="M-35.4 -34 L25.4 -34 L25.4 -27 L-35.4 -27 Z" fill="#f09db0" stroke="none"/>
+  <path d="M-35.4 -27 L25.4 -27 L25.4 -22.6 L-35.4 -22.6 Z" fill="#8fd0bd" stroke="none"/>
+  <path d="M26.6 -34.4 L32.4 -39 L32.4 -32 L26.6 -27.4 Z" fill="#c97c90" stroke="none"/>
+  <path d="M-35.4 -50 L-32.6 -50 L-32.6 -35 L-35.4 -35 Z" fill="#fbfcf6" stroke="none"/>
+  <line x1="-36" y1="-34" x2="26" y2="-34" stroke="#b56a7c" stroke-width="0.8" data-double="false"/>
+  <line x1="-36" y1="-27" x2="26" y2="-27" stroke="#5f9f8d" stroke-width="0.8" data-double="false"/>
+  <polygon points="-38,-56 28,-56 36,-62 -29,-62" fill="#f8f6ee" stroke-width="1.5"/>
+  <path d="M4 -56.6 L27.6 -56.6 L34.4 -61.4 L10 -61.4 Z" fill="#dfe2da" stroke="none"/>
+  <!-- The menu: three cones. -->
+  <polygon points="-26,-49 -26,-37 2,-37 2,-49" fill="#fbf7ea" stroke-width="1.1" data-double="false"/>
+  <path d="M-22 -43 L-20 -38 L-18 -43 Z" fill="#d9a35c" stroke="none"/>
+  <ellipse cx="-20" cy="-44.6" rx="2.6" ry="2.4" fill="#f5b3c4" stroke="none"/>
+  <ellipse cx="-20.8" cy="-45.4" rx="1" ry="0.8" fill="#fbd3dd" stroke="none"/>
+  <path d="M-14 -43 L-12 -38 L-10 -43 Z" fill="#d9a35c" stroke="none"/>
+  <ellipse cx="-12" cy="-44.6" rx="2.6" ry="2.4" fill="#9fd9b4" stroke="none"/>
+  <ellipse cx="-12.8" cy="-45.4" rx="1" ry="0.8" fill="#c9ecd4" stroke="none"/>
+  <path d="M-6 -43 L-4 -38 L-2 -43 Z" fill="#d9a35c" stroke="none"/>
+  <ellipse cx="-4" cy="-44.6" rx="2.6" ry="2.4" fill="#8a5a3c" stroke="none"/>
+  <ellipse cx="-4.8" cy="-45.4" rx="1" ry="0.8" fill="#a97a5a" stroke="none"/>
+  <polyline points="8,-47 11,-44 8,-41" stroke="#c97c90" stroke-width="1.2" data-double="false"/>
+  <polyline points="14,-47 17,-44 14,-41" stroke="#c97c90" stroke-width="1.2" data-double="false"/>
+  <!-- The near wheel: tyre, rim, spokes. -->
+  <ellipse cx="-6" cy="-14" rx="14" ry="14" fill="#f6f1e6" stroke-width="3"/>
+  <ellipse cx="-6" cy="-14" rx="11" ry="11" stroke="#8d8a84" stroke-width="1" data-double="false"/>
+  <line x1="5" y1="-14" x2="-17" y2="-14" stroke="#8d8a84" stroke-width="0.7" data-double="false"/>
+  <line x1="3.5" y1="-8.5" x2="-15.5" y2="-19.5" stroke="#8d8a84" stroke-width="0.7" data-double="false"/>
+  <line x1="-0.5" y1="-4.5" x2="-11.5" y2="-23.5" stroke="#8d8a84" stroke-width="0.7" data-double="false"/>
+  <line x1="-6" y1="-3" x2="-6" y2="-25" stroke="#8d8a84" stroke-width="0.7" data-double="false"/>
+  <line x1="-11.5" y1="-4.5" x2="-0.5" y2="-23.5" stroke="#8d8a84" stroke-width="0.7" data-double="false"/>
+  <line x1="-15.5" y1="-8.5" x2="3.5" y2="-19.5" stroke="#8d8a84" stroke-width="0.7" data-double="false"/>
+  <ellipse cx="-6" cy="-14" rx="2.6" ry="2.6" fill="#d8452f" stroke-width="1" data-double="false"/>
+  <path d="M4.4 -14 A10.4 10.4 0 0 1 -11.2 -5 A13 13 0 0 0 4.4 -14 Z" fill="#dcd6c8" stroke="none"/>
+  <!-- The push bar and its bell. -->
+  <polyline points="33,-46 45,-49 48,-43" stroke-width="1.8"/>
+  <polyline points="33,-32 44,-40 45,-49" stroke-width="1.4" data-double="false"/>
+  <ellipse cx="47" cy="-51.6" rx="3" ry="2.6" fill="#e8b93a" stroke-width="1" data-double="false"/>
+  <path d="M45.2 -53 A2.4 2 0 0 1 47.4 -53.8 L46 -51.6 Z" fill="#fbe28a" stroke="none"/>
+  <!-- Two cones waiting on the counter. -->
+  <polygon points="9.4,-66 14.6,-66 12,-57" fill="#dba85e" stroke-width="0.9" data-double="false"/>
+  <ellipse cx="12" cy="-68.4" rx="3.6" ry="3.4" fill="#f5a3b8" stroke-width="0.9" data-double="false"/>
+  <path d="M9 -67.9 A3 3 0 0 1 12.5 -71.4 A6.6 6.6 0 0 0 9 -67.9 Z" fill="#fbd0da" stroke="none"/>
+  <path d="M15.1 -68.9 A3.1 3.1 0 0 1 10.9 -65.5 A4.7 4.7 0 0 0 15.1 -68.9 Z" fill="#d9809a" stroke="none"/>
+  <polygon points="18.4,-66 23.6,-66 21,-57" fill="#dba85e" stroke-width="0.9" data-double="false"/>
+  <ellipse cx="21" cy="-68.4" rx="3.6" ry="3.4" fill="#a8dcbc" stroke-width="0.9" data-double="false"/>
+  <path d="M18 -67.9 A3 3 0 0 1 21.5 -71.4 A6.6 6.6 0 0 0 18 -67.9 Z" fill="#d2efdc" stroke="none"/>
+  <path d="M24.1 -68.9 A3.1 3.1 0 0 1 19.9 -65.5 A4.7 4.7 0 0 0 24.1 -68.9 Z" fill="#7fbf9c" stroke="none"/>
+  <line x1="10.6" y1="-63.6" x2="12.6" y2="-60.4" stroke="#a87a3a" stroke-width="0.6" data-double="false"/>
+  <line x1="19.6" y1="-63.6" x2="21.6" y2="-60.4" stroke="#a87a3a" stroke-width="0.6" data-double="false"/>
+  <!-- The parasol: raspberry and cream, scalloped. -->
+  <line x1="-3.1" y1="-61.1" x2="-8" y2="-112.9" stroke-width="2"/>
+  <polygon points="-46.8,-86.4 -46,-87.3 -43.6,-89.9 -39.6,-93.7 -34.3,-98.2 -27.7,-102.8 -20.2,-106.7 -12,-109.3 -3.4,-110 5.1,-108.9 13.1,-106.4 20.4,-103 26.5,-99.5 31,-96.4 33.9,-94.3 34.8,-93.6" fill="#f3e4c4" stroke-width="2" data-wash="true"/>
+  <path d="M-7.7 -109.9 L-13.5 -108.9 L-19.3 -107.1 L-24.9 -104.4 L-30.5 -101 L-36 -96.9 L-41.5 -92 L-46.8 -86.4 L-42.7 -86.8 L-37.9 -92.3 L-33 -97.1 L-28.1 -101.2 L-23.1 -104.6 L-18.1 -107.2 L-12.9 -109 L-7.7 -109.9 Z" fill="#e4577a" stroke="none"/>
+  <path d="M-7.7 -109.9 L-11.5 -109.1 L-15.1 -107.4 L-18.6 -105 L-22.1 -101.7 L-25.6 -97.8 L-28.9 -93.1 L-32.3 -87.7 L-18.6 -88.9 L-17.3 -94.1 L-15.8 -98.6 L-14.4 -102.4 L-12.8 -105.5 L-11.2 -107.8 L-9.5 -109.3 L-7.7 -109.9 Z" fill="#e4577a" stroke="none"/>
+  <path d="M-7.7 -109.9 L-9.5 -109.3 L-11.2 -107.8 L-12.8 -105.5 L-14.4 -102.4 L-15.8 -98.6 L-17.3 -94.1 L-18.6 -88.9 L-3.2 -90.2 L-4 -95.3 L-4.8 -99.6 L-5.5 -103.2 L-6.2 -106 L-6.8 -108.2 L-7.3 -109.5 L-7.7 -109.9 Z" fill="#f4e8cb" stroke="none"/>
+  <path d="M-7.7 -109.9 L-7.3 -109.5 L-6.8 -108.2 L-6.2 -106 L-5.5 -103.2 L-4.8 -99.6 L-4 -95.3 L-3.2 -90.2 L11.9 -91.6 L8.9 -96.4 L6 -100.5 L3.1 -103.9 L0.3 -106.6 L-2.5 -108.5 L-5.1 -109.7 L-7.7 -109.9 Z" fill="#dc4c70" stroke="none"/>
+  <path d="M-7.7 -109.9 L-5.1 -109.7 L-2.5 -108.5 L0.3 -106.6 L3.1 -103.9 L6 -100.5 L8.9 -96.4 L11.9 -91.6 L24.4 -92.7 L19.6 -97.3 L14.9 -101.3 L10.2 -104.6 L5.6 -107.1 L1.1 -108.8 L-3.4 -109.8 L-7.7 -109.9 Z" fill="#e6d6b4" stroke="none"/>
+  <path d="M-7.7 -109.9 L-3.4 -109.8 L1.1 -108.8 L5.6 -107.1 L10.2 -104.6 L14.9 -101.3 L19.6 -97.3 L24.4 -92.7 L32.4 -93.4 L26.5 -97.9 L20.6 -101.8 L14.8 -105 L9.1 -107.4 L3.4 -109 L-2.2 -109.9 L-7.7 -109.9 Z" fill="#cf4166" stroke="none"/>
+  <path d="M-7.7 -109.9 L-2.2 -109.9 L3.4 -109 L9.1 -107.4 L14.8 -105 L20.6 -101.8 L26.5 -97.9 L32.4 -93.4 L34.8 -93.6 L28.6 -98.1 L22.4 -102 L16.2 -105.1 L10.1 -107.5 L4.1 -109.1 L-1.9 -109.9 L-7.7 -109.9 Z" fill="#d6c4a0" stroke="none"/>
+  <path d="M-19.1 -105.4 L-24.8 -102.1 L-30.3 -97.7 L-35.7 -92.3 L-30.8 -91.5 L-26.3 -96.8 L-21.8 -101.1 L-17.1 -104.4 Z" fill="#f284a0" stroke="none"/>
+  <path d="M-46.8 -86.4 Q-44.4 -79.2 -42.7 -86.8 Z" fill="#b3305a" stroke="none"/>
+  <path d="M-42.7 -86.8 Q-37.1 -79.8 -32.3 -87.7 Z" fill="#e2d3b2" stroke="none"/>
+  <path d="M-32.3 -87.7 Q-25 -80.9 -18.6 -88.9 Z" fill="#b3305a" stroke="none"/>
+  <path d="M-18.6 -88.9 Q-10.5 -82.2 -3.2 -90.2 Z" fill="#e2d3b2" stroke="none"/>
+  <path d="M-3.2 -90.2 Q4.8 -83.5 11.9 -91.6 Z" fill="#b3305a" stroke="none"/>
+  <path d="M11.9 -91.6 Q18.5 -84.7 24.4 -92.7 Z" fill="#c9b892" stroke="none"/>
+  <path d="M24.4 -92.7 Q28.8 -85.6 32.4 -93.4 Z" fill="#962648" stroke="none"/>
+  <path d="M32.4 -93.4 Q34 -86.1 34.8 -93.6 Z" fill="#c9b892" stroke="none"/>
+  <polyline points="-46.8,-86.4 -45.8,-83.7 -43.7,-83.9 -42.7,-86.8 -40.1,-84.2 -34.9,-84.7 -32.3,-87.7 -28.8,-85.2 -22,-85.8 -18.6,-88.9 -14.8,-86.4 -7,-87.1 -3.2,-90.2 0.6,-87.8 8.1,-88.4 11.9,-91.6 15,-89 21.2,-89.6 24.4,-92.7 26.4,-90 30.4,-90.4 32.4,-93.4 33,-90.6 34.2,-90.7 34.8,-93.6" stroke-width="1.3" data-double="false"/>
+  <polyline points="-12.9,-109 -18.1,-107.2 -23.1,-104.6 -28.1,-101.2 -33,-97.1 -37.9,-92.3 -42.7,-86.8" stroke="#7a2340" stroke-width="0.9" data-double="false"/>
+  <polyline points="-11.5,-109.1 -15.1,-107.4 -18.6,-105 -22.1,-101.7 -25.6,-97.8 -28.9,-93.1 -32.3,-87.7" stroke="#7a2340" stroke-width="0.9" data-double="false"/>
+  <polyline points="-9.5,-109.3 -11.2,-107.8 -12.8,-105.5 -14.4,-102.4 -15.8,-98.6 -17.3,-94.1 -18.6,-88.9" stroke="#7a2340" stroke-width="0.9" data-double="false"/>
+  <polyline points="-7.3,-109.5 -6.8,-108.2 -6.2,-106 -5.5,-103.2 -4.8,-99.6 -4,-95.3 -3.2,-90.2" stroke-width="0.9" data-double="false"/>
+  <polyline points="-5.1,-109.7 -2.5,-108.5 0.3,-106.6 3.1,-103.9 6,-100.5 8.9,-96.4 11.9,-91.6" stroke="#7a2340" stroke-width="0.9" data-double="false"/>
+  <polyline points="-3.4,-109.8 1.1,-108.8 5.6,-107.1 10.2,-104.6 14.9,-101.3 19.6,-97.3 24.4,-92.7" stroke="#7a2340" stroke-width="0.9" data-double="false"/>
+  <polyline points="-2.2,-109.9 3.4,-109 9.1,-107.4 14.8,-105 20.6,-101.8 26.5,-97.9 32.4,-93.4" stroke="#7a2340" stroke-width="0.9" data-double="false"/>
+  <polyline points="-46.8,-86.4 34.8,-93.6" stroke-width="1.4" data-double="false"/>
+  <path d="M-9.1 -109.5 l2.8 0.3 l-0.9 -4.6 l-1.4 0 Z" fill="#2a2622" stroke="none"/>
+  <line x1="23.9" y1="-102.3" x2="25.8" y2="-98.4" stroke="#7a2340" stroke-width="0.8" data-double="false"/>
+  <line x1="19.8" y1="-103.3" x2="23.4" y2="-96.1" stroke="#7a2340" stroke-width="0.8" data-double="false"/>
+  <line x1="16.3" y1="-103.1" x2="20.5" y2="-94.7" stroke="#7a2340" stroke-width="0.8" data-double="false"/>
+  <line x1="13.4" y1="-101.8" x2="17" y2="-94.6" stroke="#7a2340" stroke-width="0.8" data-double="false"/>
+  <line x1="10.9" y1="-99.7" x2="12.8" y2="-95.8" stroke="#7a2340" stroke-width="0.8" data-double="false"/>
+  <polyline points="-48,0 -46.5,-6 -45,-1 -43,-4.2" stroke="#5c8f55" stroke-width="1" data-double="false"/>
+  <polyline points="40,0 41.5,-5 43,-1 45,-3.5" stroke="#5c8f55" stroke-width="1" data-double="false"/>
 </svg>

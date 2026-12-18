@@ -1,28 +1,61 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-46 -116 100 128" data-height-m="14" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
   <!-- A retro Moon rocket standing on its three fins: a plump cream hull with a blue nose and fins and a yellow band, a brass porthole, a hatch and its ladder, an aerial on the nose. -->
   <ellipse data-role="shadow" cx="8" cy="1" rx="40" ry="6.4" fill="#77716a" fill-opacity="0.25" stroke="none"/>
-  <!-- Side fins with their foot pads. -->
-  <polygon points="-13,-42 -20,-35 -27,-21 -31,-7 -32,0 -26,0 -24,-9 -18,-19 -10,-24" fill="#3f78b0"/>
-  <polygon points="13,-42 20,-35 27,-21 31,-7 32,0 26,0 24,-9 18,-19 10,-24" fill="#35669a" data-hatch-gap="3" data-hatch-from="16"/>
-  <ellipse cx="-29" cy="0" rx="5" ry="1.8" fill="#77716a" stroke-width="1" data-double="false"/>
-  <ellipse cx="29" cy="0" rx="5" ry="1.8" fill="#77716a" stroke-width="1" data-double="false"/>
+  <!-- Scorched ground under the engine. -->
+  <path d="M-16 1 C-10 -2.4 10 -2.4 17 1 C10 3 -9 3 -16 1 Z" fill="#8d8780" stroke="none"/>
+  <!-- Side fins with their foot pads: the left one in the light, the right one in shade. -->
+  <polygon points="-13,-42 -20,-35 -27,-21 -31,-7 -32,0 -26,0 -24,-9 -18,-19 -10,-24" fill="#4a88c4"/>
+  <path d="M-14 -39.6 L-20.4 -33 L-27.4 -19 L-30.6 -6 L-28.6 -6 L-25 -18 L-18.6 -30 Z" fill="#8dbbe4" stroke="none"/>
+  <polygon points="13,-42 20,-35 27,-21 31,-7 32,0 26,0 24,-9 18,-19 10,-24" fill="#2f5f96"/>
+  <path d="M19 -32 L26 -20 L30 -7 L30.8 -1 L27 -1 L25 -10 L19 -20 L13 -25 Z" fill="#234a78" stroke="none"/>
+  <line x1="15" y1="-31" x2="12.6" y2="-26" stroke="#152f52" stroke-width="0.8" data-double="false"/>
+  <line x1="18.2" y1="-25.4" x2="15.8" y2="-20.4" stroke="#152f52" stroke-width="0.8" data-double="false"/>
+  <line x1="21.4" y1="-19.8" x2="19" y2="-14.8" stroke="#152f52" stroke-width="0.8" data-double="false"/>
+  <line x1="24.6" y1="-14.2" x2="22.2" y2="-9.2" stroke="#152f52" stroke-width="0.8" data-double="false"/>
+  <line x1="27.8" y1="-8.6" x2="25.4" y2="-3.6" stroke="#152f52" stroke-width="0.8" data-double="false"/>
+  <ellipse cx="-29" cy="0" rx="5" ry="1.8" fill="#8f8a82" stroke-width="1" data-double="false"/>
+  <ellipse cx="29" cy="0" rx="5" ry="1.8" fill="#6f6a64" stroke-width="1" data-double="false"/>
   <!-- The engine bell. -->
-  <polygon points="-6,-14 6,-14 9,-7 -9,-7" fill="#4d4744" stroke-width="1.4"/>
-  <!-- The hull. -->
-  <polygon points="0,-100 -2.6,-96 -5.5,-90 -8,-84 -11,-75 -13,-66 -14.5,-56 -15,-46 -14,-36 -11.5,-26 -8.5,-18 -7,-14 7,-14 8.5,-18 11.5,-26 14,-36 15,-46 14.5,-56 13,-66 11,-75 8,-84 5.5,-90 2.6,-96" fill="#f3ead6" data-wash="true"/>
-  <polygon points="0,-100 -2.6,-96 -5.5,-90 -8,-84 8,-84 5.5,-90 2.6,-96" fill="#3f78b0" stroke-width="1.4"/>
-  <!-- A yellow band round the middle. -->
-  <polygon points="-13.9,-60 13.9,-60 14.7,-52 -14.7,-52" fill="#e8b84a" stroke-width="1.2" data-double="false"/>
-  <!-- Shade down the right of the hull. -->
-  <polygon points="5,-92 8,-84 11,-75 13,-66 14.5,-56 15,-46 14,-36 11.5,-26 8.5,-18 7,-14 5,-14 7,-30 8,-50 7,-70" fill="rgba(60,48,56,0.2)" stroke="none" data-hatch-gap="3"/>
+  <polygon points="-6,-14 6,-14 9,-7 -9,-7" fill="#5a5350" stroke-width="1.4"/>
+  <path d="M-5.4 -13.4 L-3 -13.4 L-5 -7.6 L-8 -7.6 Z" fill="#8c837d" stroke="none"/>
+  <path d="M2 -13.4 L5.6 -13.4 L8.2 -7.6 L3 -7.6 Z" fill="#3b3533" stroke="none"/>
+  <!-- The hull: cream, a cool shade down the right, a streak of light on the left. -->
+  <polygon points="0,-100 -2.6,-96 -5.5,-90 -8,-84 -11,-75 -13,-66 -14.5,-56 -15,-46 -14,-36 -11.5,-26 -8.5,-18 -7,-14 7,-14 8.5,-18 11.5,-26 14,-36 15,-46 14.5,-56 13,-66 11,-75 8,-84 5.5,-90 2.6,-96" fill="#f3e8cf" data-wash="true" stroke-width="2.2"/>
+  <path d="M3.4 -84 L3.9 -80 L4.5 -76 L4.9 -72 L5.3 -68 L5.6 -64 L5.8 -60 L6.1 -56 L6.2 -52 L6.3 -48 L6.2 -44 L6 -40 L5.9 -36 L5.5 -32 L5 -28 L4.5 -24 L3.9 -20 L3.3 -16 L3 -14.6 L6.9 -14.6 L7.4 -16 L8.8 -20 L10.2 -24 L11.4 -28 L12.3 -32 L13.3 -36 L13.7 -40 L14.1 -44 L14.2 -48 L14 -52 L13.8 -56 L13.2 -60 L12.6 -64 L11.9 -68 L11.1 -72 L10.1 -76 L8.9 -80 L7.6 -84 Z" fill="#d6ccc9" stroke="none"/>
+  <path d="M5.9 -84 L6.9 -80 L7.9 -76 L8.6 -72 L9.3 -68 L9.8 -64 L10.3 -60 L10.7 -56 L10.9 -52 L11 -48 L11 -44 L10.7 -40 L10.4 -36 L9.6 -32 L8.9 -28 L8 -24 L6.8 -20 L5.7 -16 L5.3 -14.6 L6.9 -14.6 L7.4 -16 L8.8 -20 L10.2 -24 L11.4 -28 L12.3 -32 L13.3 -36 L13.7 -40 L14.1 -44 L14.2 -48 L14 -52 L13.8 -56 L13.2 -60 L12.6 -64 L11.9 -68 L11.1 -72 L10.1 -76 L8.9 -80 L7.6 -84 Z" fill="#b9aeb4" stroke="none"/>
+  <path d="M-6.9 -82 L-8 -78 L-9 -74 L-9.7 -70 L-10.4 -66 L-10.9 -62 L-11.4 -58 L-11.7 -54 L-11.8 -50 L-12 -46 L-11.7 -42 L-11.4 -38 L-10.8 -34 L-10 -30 L-9.2 -26 L-8 -22 L-6.8 -18 L-4.8 -18 L-5.6 -22 L-6.4 -26 L-7 -30 L-7.6 -34 L-8 -38 L-8.2 -42 L-8.4 -46 L-8.3 -50 L-8.2 -54 L-8 -58 L-7.6 -62 L-7.3 -66 L-6.8 -70 L-6.3 -74 L-5.6 -78 L-4.9 -82 Z" fill="#fffaee" stroke="none"/>
+  <!-- The nose cone. -->
+  <polygon points="0,-100 -2.6,-96 -5.5,-90 -8,-84 8,-84 5.5,-90 2.6,-96" fill="#4a88c4" stroke-width="1.4"/>
+  <path d="M0.5 -98 L1.1 -95 L1.6 -92 L2.1 -89 L2.5 -86 L2.7 -84.6 L7.1 -84.6 L6.6 -86 L5.4 -89 L4.2 -92 L2.8 -95 L1.2 -98 Z" fill="#2f5f96" stroke="none"/>
+  <path d="M-2 -96 L-3.2 -93 L-4.3 -90 L-5.3 -87 L-6 -84.6 L-3.3 -84.6 L-2.8 -87 L-2.3 -90 L-1.7 -93 L-1.1 -96 Z" fill="#8dbbe4" stroke="none"/>
+  <!-- A yellow band round the middle, the hull number under it. -->
+  <polygon points="-13.9,-60 13.9,-60 14.7,-52 -14.7,-52" fill="#ecbb48" stroke-width="1.2" data-double="false"/>
+  <path d="M6 -59.4 L13.5 -59.4 L14.2 -52.6 L6.2 -52.6 Z" fill="#c5912c" stroke="none"/>
+  <path d="M-11.4 -59.4 L-8 -59.4 L-8.4 -52.6 L-12 -52.6 Z" fill="#f8de8e" stroke="none"/>
+  <text x="0" y="-41" font-size="7" font-weight="800" text-anchor="middle" fill="#3f78b0">K1</text>
+  <!-- Seams and rivets. -->
+  <polyline points="-13.6,-64 0,-62.8 13.6,-64" stroke="#9c9284" stroke-width="0.8" data-smooth="true" data-double="false"/>
+  <polyline points="-13.6,-36 0,-34.6 13.6,-36" stroke="#9c9284" stroke-width="0.8" data-smooth="true" data-double="false"/>
+  <circle cx="-9" cy="-66.4" r="0.6" fill="#8d8375" stroke="none"/>
+  <circle cx="-4.5" cy="-66.4" r="0.6" fill="#8d8375" stroke="none"/>
+  <circle cx="0" cy="-66.4" r="0.6" fill="#8d8375" stroke="none"/>
+  <circle cx="4.5" cy="-66.4" r="0.6" fill="#8d8375" stroke="none"/>
+  <circle cx="9" cy="-66.4" r="0.6" fill="#8d8375" stroke="none"/>
   <!-- The porthole in its brass ring. -->
   <circle cx="0" cy="-75" r="6" fill="#d9b25a" stroke-width="1.2"/>
-  <circle cx="0" cy="-75" r="3.8" fill="#a9c8d6" stroke-width="1" data-double="false"/>
-  <ellipse cx="-1.2" cy="-76.4" rx="1.4" ry="1" fill="rgba(255,255,255,0.85)" stroke="none"/>
+  <path d="M4.3 -78.6 A5.6 5.6 0 0 1 -3.6 -70.7 A7 7 0 0 0 4.3 -78.6 Z" fill="#a8822f" stroke="none"/>
+  <path d="M-5.4 -73.6 A5.6 5.6 0 0 1 1.4 -80.4 A7 7 0 0 0 -5.4 -73.6 Z" fill="#f3d98c" stroke="none"/>
+  <circle cx="0" cy="-75" r="3.8" fill="#8fbdd2" stroke-width="1" data-double="false"/>
+  <path d="M-3 -75.6 A3.2 3.2 0 0 1 0.6 -78 L-2.2 -73 Z" fill="#e3f1f6" stroke="none"/>
+  <path d="M3.1 -76.1 A3.3 3.3 0 0 1 -1.6 -72.1 A4.6 4.6 0 0 0 3.1 -76.1 Z" fill="#5f93ad" stroke="none"/>
   <!-- The front fin, edge on. -->
-  <polygon points="-2.4,-34 2.4,-34 3.4,-12 4.6,0 -4.6,0 -3.4,-12" fill="#3a70a8" stroke-width="1.4"/>
+  <polygon points="-2.4,-34 2.4,-34 3.4,-12 4.6,0 -4.6,0 -3.4,-12" fill="#3f78b0" stroke-width="1.4"/>
+  <path d="M-1.8 -33.4 L-0.4 -33.4 L-1 -12 L-2 -0.8 L-3.8 -0.8 L-2.8 -12 Z" fill="#8dbbe4" stroke="none"/>
+  <path d="M1 -33.4 L1.9 -33.4 L2.8 -12 L3.9 -0.8 L1.6 -0.8 Z" fill="#2a568a" stroke="none"/>
   <!-- The hatch and its ladder. -->
-  <polygon points="-11,-33 -5,-33 -5,-23 -10,-23" fill="#e2d6bc" stroke-width="1" data-double="false"/>
+  <polygon points="-11,-33 -5,-33 -5,-23 -10,-23" fill="#e6dbc0" stroke-width="1" data-double="false"/>
+  <path d="M-6.4 -32.4 L-5.4 -32.4 L-5.4 -23.6 L-6.4 -23.6 Z" fill="#b9ae98" stroke="none"/>
+  <circle cx="-9" cy="-28" r="0.7" fill="#2a2622" stroke="none"/>
   <line x1="-10" y1="-23" x2="-19" y2="0" stroke-width="1.2" data-double="false"/>
   <line x1="-5" y1="-23" x2="-14" y2="0" stroke-width="1.2" data-double="false"/>
   <line x1="-11.6" y1="-19" x2="-6.6" y2="-19" stroke-width="0.9" data-double="false"/>
@@ -31,5 +64,8 @@
   <line x1="-17.4" y1="-4" x2="-12.4" y2="-4" stroke-width="0.9" data-double="false"/>
   <!-- The aerial. -->
   <line x1="0" y1="-100" x2="0" y2="-109" stroke-width="1.1" data-double="false"/>
-  <circle cx="0" cy="-110.5" r="1.6" fill="#d9b25a" stroke-width="0.9" data-double="false"/>
+  <circle cx="0" cy="-110.5" r="1.6" fill="#e0453a" stroke-width="0.9" data-double="false"/>
+  <!-- Moon pebbles. -->
+  <ellipse cx="-40" cy="1" rx="2.2" ry="1" fill="#b9b4aa" stroke-width="0.8" data-double="false"/>
+  <ellipse cx="41" cy="3" rx="1.6" ry="0.8" fill="#b9b4aa" stroke-width="0.8" data-double="false"/>
 </svg>
