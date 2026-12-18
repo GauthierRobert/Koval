@@ -287,8 +287,13 @@ kbd {
   }
 }
 
-@container game (max-width: 640px) and (max-height: 420px) {
+@container game (max-height: 400px) {
   .option {
     min-height: 36px;
+  }
+
+  /* The roads need the room more than the reminder does. */
+  .hint {
+    display: none;
   }
 }

@@ -768,10 +768,14 @@ small {
     display: none;
   }
 
-  /* No room between the cards: the toasts go under them. */
+  /*
+   * No room between the cards: the toasts go under them, and to the right half while the
+   * junction card is unfolded on the left (`--toast-from`, set by the game).
+   */
   .toast {
-    top: calc(var(--hud-top-h) + var(--safe-t, 0px));
-    max-width: 60%;
+    top: calc(var(--hud-top-h) + var(--space-xs) + var(--safe-t, 0px));
+    left: var(--toast-from, 0);
+    max-width: min(60%, calc(100% - var(--toast-from, 0px) - 2 * var(--space-sm)));
   }
 }
 

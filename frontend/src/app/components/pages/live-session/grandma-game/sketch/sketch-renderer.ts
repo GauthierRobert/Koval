@@ -156,6 +156,7 @@ export class SketchRenderer {
   private unsettled = false;
   /** What the cards cover at the top of the picture, CSS px (see `setCover`). */
   private coverTop = 0;
+  private coverSky = 0;
   /** The signposts' plates drawn in this frame, and how far her words stand aside for them. */
   private plates: Box[] = [];
   private bubbleShift = 0;
@@ -212,9 +213,13 @@ export class SketchRenderer {
     this.fittedAt = performance.now();
   }
 
-  /** The cards over the picture reach `top` px down: grandma's words stay under them. */
-  setCover(top: number): void {
+  /**
+   * The cards over the picture reach `top` px down: grandma's words stay under them. Where
+   * they span the whole sky down to `sky` px, the sun comes down from under them too.
+   */
+  setCover(top: number, sky = 0): void {
     this.coverTop = Math.max(0, top);
+    this.coverSky = Math.max(0, sky);
   }
 
   setLight(light: Light): void {
@@ -343,7 +348,7 @@ export class SketchRenderer {
     this.drawSky(f, horizon, here);
     this.drawRoad(f, slices, cam, look);
     if (!f.calm) drawSpeedStreaks(ctx, W, H, W / 2, horizon, f.time, streakIntensity(f));
-    this.drawActors(f, cam, slices);
+    this.drawActors(f, cam, slices, now);
     drawAmbient(ctx, W, H, horizon, f.time, here, this.detail.extras);
     drawWeather(ctx, f, W, H, horizon, f.calm);
     if (this.detail.extras) this.backcloth.drawPaper(W, H);
@@ -466,9 +471,13 @@ export class SketchRenderer {
     const hidden = Math.max(veil, shower * 0.85);
     if (light.sun && hidden < 0.95) {
       ctx.globalAlpha = 1 - hidden;
-      const size = Math.min(W, H) * SUN_SIZE;
       const x = this.sunX();
-      const y = H * light.sun.y + lift;
+      const { y, size } = sunPlace(
+        H * light.sun.y + lift,
+        Math.min(W, H) * SUN_SIZE,
+        this.coverSky,
+        horizon,
+      );
       const low = light.sun.y >= 0.3;
       // Over the desert, when the sun is low, it has a twin.
       if (low && here.skyline === 'buttes') {
@@ -797,7 +806,7 @@ export class SketchRenderer {
   }
 
   /** The riders and whatever shares the road with them, the farthest first. */
-  private drawActors(f: SketchFrame, cam: Camera, slices: Slice[]): void {
+  private drawActors(f: SketchFrame, cam: Camera, slices: Slice[], now: number): void {
     const { ctx, width: W } = this;
     const nearest = 1.5 - f.pose.back;
     // Stopped, the riders boil with the rest of the picture; riding, their pedalling does it.
@@ -870,12 +879,13 @@ export class SketchRenderer {
         coverTop,
         shift,
       );
-      // Her words slide aside for a signpost's plate, and back, in a fraction of a second.
+      // Her words slide aside for a signpost's plate, and back, in a fraction of a second
+      // (on the wall clock: the ride's own time stands still while it is paused).
       const wanted = bubbleDodge(box, this.plates, W, shift);
-      const dt = Math.min(0.1, Math.max(0, f.time - this.bubbleAt));
+      const dt = Math.min(0.1, Math.max(0, (now - this.bubbleAt) / 1000));
       this.bubbleShift += (wanted - shift) * Math.min(1, dt * 8);
     } else this.bubbleShift = 0;
-    this.bubbleAt = f.time;
+    this.bubbleAt = now;
   }
 }
 
@@ -917,6 +927,22 @@ export function branchReach(branch: Branch, z: number): number {
 
 /** The sun's height on screen, as a share of the screen's smaller side. */
 const SUN_SIZE = 0.17;
+
+/**
+ * Where the sun stands (its foot at `y`) and how tall it is, px. Where cards span the sky
+ * down to `sky` px (a phone), it comes down from under them: whole when there is room above
+ * the `horizon`, else smaller (to 60 %) and a quarter of it behind the skyline. Pure.
+ */
+export function sunPlace(
+  y: number,
+  size: number,
+  sky: number,
+  horizon: number,
+): { y: number; size: number } {
+  if (sky <= 0 || y - size >= sky) return { y, size };
+  const fit = Math.min(size, Math.max(size * 0.6, (horizon - sky) / 0.75));
+  return { y: Math.max(y, Math.min(sky + fit, horizon + fit * 0.25)), size: fit };
+}
 
 /** How much of the right (and left) of a screen `width` CSS px wide the dials cover, px. */
 function hudSide(width: number): number {

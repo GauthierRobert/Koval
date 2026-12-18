@@ -78,6 +78,8 @@ export const TURN_ARROWS: Record<Turn, string> = {
   templateUrl: './junction-card.component.html',
   styleUrl: './junction-card.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // Known to the game's styles: a toast keeps clear of the unfolded list on a low screen.
+  host: { '[class.is-open]': 'open()' },
 })
 export class JunctionCardComponent {
   /** The junction ahead; another one (or none) folds the list of roads again. */

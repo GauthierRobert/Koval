@@ -76,7 +76,8 @@ export class SketchScene {
     const canvas = document.createElement('canvas');
     canvas.className = 'sketch-canvas';
     canvas.setAttribute('aria-hidden', 'true');
-    // As tall as what the cards cover at the top of the picture (the page's styles size it).
+    // As tall as what the cards cover at the top of the picture, and as wide as what they
+    // cover of the whole sky (the page's styles size it).
     const cover = document.createElement('i');
     cover.className = 'sketch-cover';
     stage.replaceChildren(canvas, cover);
@@ -104,7 +105,8 @@ export class SketchScene {
     this.activeQuality = quality;
     this.resizeObserver = new ResizeObserver((entries) => {
       for (const { target } of entries)
-        if (target === cover) this.host?.send({ type: 'cover', top: cover.offsetHeight });
+        if (target === cover)
+          this.host?.send({ type: 'cover', top: cover.offsetHeight, sky: cover.offsetWidth });
         else
           this.host?.send({
             type: 'resize',

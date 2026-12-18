@@ -68,8 +68,11 @@ export type SketchMessage =
       settings: SketchSettings;
     }
   | { type: 'resize'; width: number; height: number; dpr: number }
-  /** How far down the cards over the picture reach at its top, CSS px. */
-  | { type: 'cover'; top: number }
+  /**
+   * How far down the cards over the picture reach at its top, CSS px: `top` where grandma
+   * speaks, `sky` where they span the whole width (a phone), 0 where the sky is open.
+   */
+  | { type: 'cover'; top: number; sky: number }
   | { type: 'course'; course: Course }
   /** `state.at` is on the page's frame clock (see `FrameClock`); the engine puts it on its own. */
   | { type: 'state'; state: RideState }
@@ -193,7 +196,7 @@ export class SketchEngine {
         this.unfitted = true;
         break;
       case 'cover':
-        this.renderer?.setCover(msg.top);
+        this.renderer?.setCover(msg.top, msg.sky);
         break;
       case 'course':
         if (msg.course.id !== this.course.id) this.watch.reset();

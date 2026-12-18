@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BRANCH_M, Course, ROAD_HALF_M } from './sketch-course';
 import { LOOKS } from './sketch-looks';
-import { branchReach, branchStart, nextLand } from './sketch-renderer';
+import { branchReach, branchStart, nextLand, sunPlace } from './sketch-renderer';
 
 describe('side roads', () => {
   it('start where their edge crosses the edge of the road they leave', () => {
@@ -48,5 +48,26 @@ describe('nextLand', () => {
       { from: 300, look: 0 },
     ]);
     expect(nextLand(c, 0, LOOKS.toscana)).toBeNull();
+  });
+});
+
+describe('sunPlace', () => {
+  it('leaves the sun where the light puts it under an open sky', () => {
+    expect(sunPlace(154, 130, 0, 307)).toEqual({ y: 154, size: 130 });
+    // Already clear of the cards.
+    expect(sunPlace(260, 54, 138, 300)).toEqual({ y: 260, size: 54 });
+  });
+
+  it('brings it down from under the cards of an upright phone, whole', () => {
+    expect(sunPlace(114, 54, 138, 227)).toEqual({ y: 192, size: 54 });
+  });
+
+  it('makes it smaller, a quarter behind the skyline, where the sky is a thin band', () => {
+    const { y, size } = sunPlace(64, 54, 96, 128);
+    expect(size).toBeCloseTo(42.67, 1);
+    expect(y - size).toBeCloseTo(96, 5);
+    expect(y).toBeCloseTo(128 + size / 4, 5);
+    // Never less than 60 % of itself, even with no band at all.
+    expect(sunPlace(64, 54, 120, 124).size).toBeCloseTo(32.4, 5);
   });
 });
