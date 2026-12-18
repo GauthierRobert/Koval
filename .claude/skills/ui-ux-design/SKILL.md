@@ -1,13 +1,49 @@
 ---
 name: ui-ux-design
-description: Use when creating or modifying HTML templates and CSS styles for Angular components. Enforces visual hierarchy, spacing rhythm, responsive design, accessibility, interaction patterns, and the project's dark-first glassmorphism design language.
+description: Use when creating or modifying HTML templates and SCSS/CSS for Angular components, global styles, design tokens or theme packs. Enforces the token-driven dark-first glassmorphism design language, visual hierarchy, spacing rhythm, responsive layout down to 320px, accessibility and interaction patterns.
+paths:
+  - "frontend/src/**/*.html"
+  - "frontend/src/**/*.scss"
+  - "frontend/src/**/*.css"
 ---
 
 # UI/UX Design Standards
 
 ## Overview
 
-This project uses a dark-first glassmorphism design language with an orange accent. Every UI element must feel intentional, consistent, and accessible. Design for the smallest screen first in your head, then implement desktop-first with `max-width` breakpoints.
+This project uses a dark-first glassmorphism design language. Every UI element must feel intentional, consistent, and accessible. Design for the smallest screen first in your head, then implement desktop-first with `max-width` breakpoints.
+
+The look is driven **entirely by CSS custom properties**: the canonical token surface is
+`frontend/src/styles/_tokens.scss`, theme packs in `styles/themes/` only override tokens (read
+`styles/THEMING.md` before touching them), and `styles.scss` layers the global utility classes.
+Component CSS consumes tokens and never re-declares colours: Stylelint
+(`stylelint-declaration-strict-value`) rejects raw colour values in colour, background, border,
+fill, stroke and shadow properties — `npm run lint:styles` must stay clean. The accent colour is
+whatever the active theme says (`--accent-color`), so never assume "orange".
+
+## Reuse the global classes
+
+Never redefine these in component CSS; component styles hold layout (grid, flex, position) and
+component-unique elements only.
+
+| Class | Purpose |
+|---|---|
+| `.glass`, `.card` | Glass card / standard card (bg + border + radius [+ padding]) |
+| `.page`, `.page-header`, `.page-title`, `.page-subtitle` | Page container and header typography |
+| `.section-label` | Small uppercase group label |
+| `.empty-state`, `.skeleton` | Empty content, shimmer placeholder |
+| `.stat-value` / `.stat-label` | Big number + small label |
+| `.btn-primary`, `.btn-ghost`, `.btn-ghost-neutral`, `.btn-danger`, `.btn-info`, `.btn-success`, `.premium-button` | Button variants (`styles/_buttons.scss`, mixin `btn-colors($prefix)`, `%btn-base`) |
+| `.btn-spinner` | Spinner inside a busy button |
+| `.desktop-only` / `.mobile-only`, `.icon-inline`, `.table-scroll-wrapper` | Responsive helpers |
+| `.modal-*` (`styles/_modal.scss`) | Dialog content helpers |
+
+Token families: colours and tints (`--accent-*`, `--success-*`, `--danger-*`, `--info-*`, `--text-color`,
+`--text-muted`, `--text-dim`), surfaces (`--bg-color`, `--surface-*`, `--glass-*`), overlays
+(`--overlay-3` … `--overlay-30`), spacing (`--space-xs` … `--space-3xl`), type (`--text-xs` … `--text-2xl`,
+`--leading-*`), radius (`--radius-sm` … `--radius-xl`, `--radius-pill`), shadows (`--shadow-*`), layout
+(`--page-padding`, `--sidebar-width`, `--app-content-height`, `--card-padding`), workout blocks
+(`--block-*`) and metrics (`--metric-*`, `--chart-*`).
 
 ## App Shell & Navigation
 
@@ -101,7 +137,7 @@ Cards are the primary content container. Follow the glassmorphism system.
 
 | Color | Meaning | Use for |
 |-------|---------|---------|
-| `--accent-color` (orange) | Primary / brand / scheduled | Planned workouts, primary CTAs, club identity |
+| `--accent-color` (theme accent) | Primary / brand / scheduled | Planned workouts, primary CTAs, club identity |
 | `--success-color` (green) | Positive / done / active | Completed workouts, attending status, confirmations |
 | `--danger-color` (red) | Negative / destructive / warning | Errors, cancellations, delete actions, full capacity |
 | `--info-color` (blue) | Informational / neutral | Standalone sessions, info badges, links |
@@ -119,7 +155,7 @@ Cards are the primary content container. Follow the glassmorphism system.
 
 ### Rules
 
-- **Font: Inter** — the only typeface. Never add other fonts.
+- **Fonts come from tokens only**: `--font-body` (Inter) for text, `--font-display` (Space Grotesk) for page titles and big metrics, `--font-mono` for numbers that must align. Never write a `font-family` literal or load another font.
 - **Weight scale:** 400 (body), 500 (emphasis), 600 (subheadings), 700 (headings), 800 (display/metrics)
 - **Uppercase is for:** section labels, badges, pill tags, status indicators — **never for body text or titles longer than 3 words**
 - **Letter-spacing:** 0.5-1px only on uppercase text. Never on regular text.
@@ -142,10 +178,11 @@ Cards are the primary content container. Follow the glassmorphism system.
 
 - **Flex-wrap for card grids** — use `display: flex; flex-wrap: wrap; gap` with `min-width` on items, not CSS Grid with fixed columns
 - **Stack on mobile** — multi-column layouts become single column at 768px
-- **Touch targets: min 32px** — all buttons and interactive elements (`--touch-target-min`)
+- **Touch targets: `--touch-target-min` (44px)** — every button and interactive element on touch layouts
 - **No horizontal scroll** — ever. If content overflows, truncate or wrap.
 - **Hide non-essential actions on mobile** — use `.desktop-only` class. Show only the primary action.
-- **Test at 320px width** — this is the minimum viable viewport
+- **Test at 320px width** — this is the minimum viable viewport. `npm run e2e:smoke` checks every page at desktop and mobile widths for horizontal overflow
+- **Game HUD** (`grandma-game/ui/`) uses container queries on the `game` container and must fit 320×568 and 568×320
 
 ### Common Patterns
 
@@ -175,7 +212,7 @@ Cards are the primary content container. Follow the glassmorphism system.
 
 ### Buttons
 
-- **Primary action:** `.btn-primary` (filled orange) — one per section/card
+- **Primary action:** `.btn-primary` (filled accent) — one per section/card
 - **View switchers** (week/month, time/TSS/distance): segmented control — neutral track (`--overlay-5`), active segment `--surface-color` + `--shadow-sm`; not an accent-filled pill
 - **Secondary action:** `.btn-ghost-neutral` (transparent, neutral hover)
 - **Destructive action:** `.btn-ghost` (transparent, red hover) or `.btn-danger`
@@ -262,7 +299,7 @@ Every list or data section must handle the empty case.
 - **All images:** `alt` attribute (empty `alt=""` for decorative)
 - **All buttons:** text content or `aria-label`
 - **All inputs:** associated `<label>` or `aria-label`
-- **All modals:** `role="dialog"`, `aria-modal="true"`, `aria-labelledby`
+- **All modals:** rendered through `<app-modal-shell>`, which provides `role="dialog"`, `aria-modal` and the label from `[title]` — don't hand-roll them
 - **Status messages:** `role="alert"` for errors, `role="status"` for confirmations
 - **Color is not the only indicator** — always pair color with text, icon, or shape
 - **Focus visible:** never remove `:focus-visible` outlines without replacing them
@@ -278,7 +315,7 @@ Every list or data section must handle the empty case.
 
 | Don't | Do Instead |
 |-------|-----------|
-| Hardcode colors (`#ff9d00`) | Use CSS variables (`var(--accent-color)`) |
+| Hardcode colors (`#ff9d00`) | Use CSS variables (`var(--accent-color)`); add a token in `_tokens.scss` if none fits |
 | Custom button styles per component | Use `.btn-primary`, `.btn-ghost`, etc. |
 | Fixed pixel widths on containers | Use `flex`, `max-width`, percentage |
 | `overflow: hidden` on cards with dropdowns | Use `overflow: visible` when cards contain menus |
