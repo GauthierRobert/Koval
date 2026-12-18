@@ -146,7 +146,7 @@ if (args.profile) {
   for (const name of SCREEN_NAMES) {
     console.log(`\n${name}, CPU /${THROTTLE}: frame time as the scenery is multiplied, ms`);
     console.log('load   js p50    p95 | +paint p50    p95    p99 | stamps  sheet: tidies  levels');
-    for (const load of [1, 2, 4, 8, 16]) {
+    for (const load of args.loads ? String(args.loads).split(',').map(Number) : [1, 2, 4, 8, 16]) {
       const js = [];
       const paint = [];
       let images = 0;
