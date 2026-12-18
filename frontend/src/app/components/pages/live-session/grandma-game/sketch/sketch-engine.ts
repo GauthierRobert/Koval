@@ -53,6 +53,33 @@ export interface SketchSettings {
   visible: boolean;
   /** Pace this screen handed frames out at on an earlier ride, ms (see `SketchEngine.paced`). */
   paceMs?: number;
+  /** Frames are only judged slow as they fall toward this many a second (a phone); 0: at once. */
+  floorFps?: number;
+  /** True: the engine reports its frame times once a second (see `PerfReport`). */
+  perf?: boolean;
+}
+
+/**
+ * How the picture has been drawn over the last second, for the readout (`?perf=1`). Frames
+ * are counted as the screen got them; `drawMs` is only the time this thread spent on one:
+ * what the graphics card then takes shows in the frames' times, not here.
+ */
+export interface PerfReport {
+  /** Frames drawn in the second. */
+  fps: number;
+  /** Time from one frame to the next, ms: the mean and the longest. */
+  frameMs: number;
+  worstMs: number;
+  /** Time spent drawing a frame on the engine's thread, ms: the mean and the longest. */
+  drawMs: number;
+  worstDrawMs: number;
+  quality: QualityLevel;
+  /** The canvas, device px, and the share of the tier's pixels drawn a side. */
+  width: number;
+  height: number;
+  shrink: number;
+  /** True when the picture is drawn on its own thread. */
+  worker: boolean;
 }
 
 export type SketchMessage =
@@ -92,6 +119,7 @@ export type SketchReply =
    * the screen hands frames out at that pace and the picture is judged against it.
    */
   | { type: 'quality'; level: QualityLevel; paceMs?: number }
+  | { type: 'perf'; report: PerfReport }
   | { type: 'capture'; id: number; bitmap: ImageBitmap | null };
 
 /** How far the road is drawn once the picture had to shrink, metres. */
@@ -100,6 +128,8 @@ const STRUGGLING_DRAW_M = 500;
 const FONT_WAIT_MS = 1200;
 /** Back on screen, the first frame waits this long at most for the ride's report, ms. */
 const OWED_WAIT_MS = 250;
+/** The readout is sent this often, ms. */
+const PERF_EVERY_MS = 1000;
 /** Re-tracings per second of what stays put on screen. */
 const BOIL_FPS = 5;
 /** A remembered pace holds while the screen's refreshes are no shorter than this share of it. */
@@ -165,6 +195,8 @@ export class SketchEngine {
   private fontsBy = 0;
   /** Frames cannot come sooner than this on this screen, ms (0: not known to be capped). */
   private paceMs = 0;
+  /** The readout's current second (see `measure`). */
+  private perf = { since: 0, frames: 0, worst: 0, draws: 0, draw: 0, worstDraw: 0 };
   private readonly scope = globalThis as unknown as FrameScope;
 
   constructor(private readonly reply: (msg: SketchReply, transfer?: Transferable[]) => void) {}
@@ -264,7 +296,8 @@ export class SketchEngine {
     renderer.resize(size.width, size.height, ratio);
     // A machine that had to shrink the picture also gets a shorter road: half the strips.
     const drawM = this.shrink < 1 ? Math.min(tier.drawM, STRUGGLING_DRAW_M) : tier.drawM;
-    renderer.setDetail({ drawM, extras: tier.extras });
+    // Nor the full landscape: it is the first thing a struggling machine gives up.
+    renderer.setDetail({ drawM, extras: tier.extras, rich: tier.rich && this.shrink >= 1 });
     this.unfitted = false;
     this.watch.reset();
   }
@@ -303,6 +336,7 @@ export class SketchEngine {
     if (!view) return;
     if (this.unfitted) this.fit();
     const boil = this.reducedMotion ? 0 : Math.floor((now / 1000) * BOIL_FPS) % BOIL_VARIANTS;
+    const began = performance.now();
     renderer.draw({
       ...view,
       boil,
@@ -310,6 +344,7 @@ export class SketchEngine {
       outfits: settings.outfits,
       calm: this.reducedMotion,
     });
+    if (settings.perf) this.measure(now, performance.now() - began);
     if (this.drawnCourse !== this.course.id) {
       this.drawnCourse = this.course.id;
       this.reply({ type: 'drawn', courseId: this.course.id });
@@ -319,11 +354,44 @@ export class SketchEngine {
     // slowly: a phone no longer saving its battery is judged at full speed again.
     const pace = this.pacer.refresh >= this.paceMs * PACE_HOLDS ? this.paceMs : 0;
     if (settings.autoQuality && !view.paused) {
-      if (this.watch.sample(now - this.lastDrawn, settings.maxFps, pace))
+      if (this.watch.sample(now - this.lastDrawn, settings.maxFps, pace, settings.floorFps))
         this.slow(this.watch.mean);
       else this.fast(now);
     }
     this.lastDrawn = now;
+  }
+
+  /** Adds a frame to the readout's second, and reports when the second is over. */
+  private measure(now: number, drawMs: number): void {
+    const p = this.perf;
+    const gap = now - this.lastDrawn;
+    if (gap > 0 && gap < 1000) {
+      p.frames++;
+      p.worst = Math.max(p.worst, gap);
+    }
+    p.draws++;
+    p.draw += drawMs;
+    p.worstDraw = Math.max(p.worstDraw, drawMs);
+    const span = now - p.since;
+    if (span < PERF_EVERY_MS) return;
+    const canvas = this.renderer?.canvas;
+    if (p.frames && canvas && this.settings)
+      this.reply({
+        type: 'perf',
+        report: {
+          fps: (p.frames * 1000) / span,
+          frameMs: span / p.frames,
+          worstMs: p.worst,
+          drawMs: p.draw / p.draws,
+          worstDrawMs: p.worstDraw,
+          quality: this.settings.quality,
+          width: canvas.width,
+          height: canvas.height,
+          shrink: this.shrink,
+          worker: typeof document === 'undefined',
+        },
+      });
+    this.perf = { since: now, frames: 0, worst: 0, draws: 0, draw: 0, worstDraw: 0 };
   }
 
   /** Frames have come on time for a while: the finer picture again, a step at a time. */

@@ -166,7 +166,7 @@ export function run(spec: BenchSpec): BenchResult {
   const ratio = pixelRatioFor(tier, spec.width, spec.height, spec.dpr);
   renderer.setLight(LIGHTS[spec.ambiance]);
   renderer.resize(spec.width, spec.height, ratio);
-  renderer.setDetail({ drawM: tier.drawM, extras: tier.extras });
+  renderer.setDetail({ drawM: tier.drawM, extras: tier.extras, rich: tier.rich });
 
   const skip = new Set(spec.skip ?? []);
   const inner = renderer as unknown as Record<string, unknown>;

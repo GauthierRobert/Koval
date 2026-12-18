@@ -69,7 +69,12 @@ export interface Look {
   rays?: number;
   /** What drifts in the air (or the water), and how thick, 0 to 1. */
   particles?: Partial<Record<Particle, number>>;
+  /** Wild flowers dotted over the meadows of the full landscape (`Detail.rich`): their colours. */
+  blooms?: string[];
 }
+
+/** Daisies, buttercups and poppies. */
+const BLOOMS = ['#fffaf0', '#f6d860', '#fffaf0', '#e8695e'];
 
 const MEADOW = ['#a9cf8f', '#9cc487', '#b7d6a0', '#bcc9a6'];
 const ROCK = ['#bdb9ae', '#aeb0a8', '#c7c2b4'];
@@ -98,6 +103,7 @@ export const LOOKS: Record<RegionId, Look> = {
   polder: {
     ...BASE,
     key: 'polder',
+    blooms: BLOOMS,
     open: ['#a9d27f', '#b7dc8c', '#9fcf86', '#c6e09a', '#e2d58e'],
     hills: { far: '#c9dbe6', mid: '#b9d3bd', near: '#bcd9a0', height: 0.12, snow: false },
     skyline: 'windmills',
@@ -112,6 +118,7 @@ export const LOOKS: Record<RegionId, Look> = {
   alpine: {
     ...BASE,
     key: 'alpine',
+    blooms: BLOOMS,
     open: ['#a9d48c', '#b9dc98', '#9ccb85', '#c9e0a6'],
     slopes: ['#9fcb88', '#8fbf7c', '#b0d49a', '#a7b9a0'],
     haze: '#dfe8ea',
@@ -124,6 +131,7 @@ export const LOOKS: Record<RegionId, Look> = {
   riviera: {
     ...BASE,
     key: 'riviera',
+    blooms: BLOOMS,
     open: ['#cfd38a', '#e3cf8f', '#b9c97f', '#d8c7a0'],
     slopes: ['#b9c183', '#c9c48f', '#a8b877', '#d2c6a2'],
     verge: '#c3c37f',
@@ -141,6 +149,7 @@ export const LOOKS: Record<RegionId, Look> = {
   ardennes: {
     ...BASE,
     key: 'ardennes',
+    blooms: BLOOMS,
     open: ['#9fc47d', '#b3cf86', '#8fb873', '#c9cf8f', '#a8c98a'],
     slopes: ['#86b06f', '#7aa568', '#94ba7a', '#a3b98a'],
     verge: '#93b871',
@@ -152,6 +161,7 @@ export const LOOKS: Record<RegionId, Look> = {
   fjord: {
     ...BASE,
     key: 'fjord',
+    blooms: BLOOMS,
     open: ['#9fca8f', '#b0d39a', '#8fbf86', '#bdd6a8'],
     slopes: ['#8fbb85', '#9fc692', '#7fae7a', '#a9b9a6'],
     rock: ['#a9aeb0', '#9aa2a6', '#b7bab8'],
@@ -166,6 +176,7 @@ export const LOOKS: Record<RegionId, Look> = {
   toscana: {
     ...BASE,
     key: 'toscana',
+    blooms: BLOOMS,
     open: ['#e6cf7f', '#d8c36f', '#c3c77a', '#ecd99a', '#b9bf73', '#dcb77a'],
     slopes: ['#cfc57c', '#bfc072', '#dccb8a', '#a9b56c'],
     verge: '#bcbf74',
@@ -197,6 +208,7 @@ export const LOOKS: Record<RegionId, Look> = {
   jungle: {
     ...BASE,
     key: 'jungle',
+    blooms: BLOOMS,
     open: ['#8fc074', '#7cb466', '#9ccb7c', '#6fa65d', '#a7c96f'],
     slopes: ['#74ab62', '#689f58', '#86b96c', '#5f9555'],
     rock: ['#8f9a7f', '#7f8d72', '#a2a88c'],
@@ -304,6 +316,7 @@ export const LOOKS: Record<RegionId, Look> = {
   flanders: {
     ...BASE,
     key: 'flanders',
+    blooms: BLOOMS,
     open: ['#a6cb80', '#bcd58a', '#96bf78', '#d6d28e', '#b0cf8c', '#c9b98a'],
     slopes: ['#8fb873', '#84ad6b', '#9cc07e', '#a9bd8c'],
     verge: '#9abe75',
@@ -332,6 +345,7 @@ export const LOOKS: Record<RegionId, Look> = {
   lario: {
     ...BASE,
     key: 'lario',
+    blooms: BLOOMS,
     open: ['#b3cf86', '#c6d38c', '#a3c47c', '#d6cf96'],
     slopes: ['#9cc081', '#8fb476', '#aacb90', '#b3bb96'],
     rock: ['#b9b6ac', '#a9aaa4', '#c5c0b3'],
@@ -351,6 +365,7 @@ export const LOOKS: Record<RegionId, Look> = {
   highlands: {
     ...BASE,
     key: 'highlands',
+    blooms: BLOOMS,
     open: ['#9db57a', '#b29bb8', '#a9b06f', '#8fae78', '#c0a2bd', '#b9a86a'],
     slopes: ['#8fa772', '#a58fae', '#9a9e68', '#7f9c70'],
     rock: ['#a3a5a3', '#93979a', '#b3b3ae'],
@@ -369,6 +384,7 @@ export const LOOKS: Record<RegionId, Look> = {
   sakura: {
     ...BASE,
     key: 'sakura',
+    blooms: ['#fffaf0', '#f7c6d4', '#f29bb5'],
     open: ['#a9d08c', '#bcd996', '#9cc884', '#f0d3dc', '#c9dfa3'],
     slopes: ['#94c082', '#86b578', '#a3ca90', '#e6c3cf'],
     verge: '#a3c882',

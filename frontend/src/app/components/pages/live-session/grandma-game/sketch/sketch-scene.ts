@@ -7,9 +7,16 @@
 import type { OutfitId } from '../engine/outfits';
 import type { Ambiance } from '../maps/ambiance';
 import { Course } from './sketch-course';
-import { FrameClock, SketchReply, SketchSettings } from './sketch-engine';
+import { FrameClock, PerfReport, SketchReply, SketchSettings } from './sketch-engine';
 import { SketchHost, startSketch } from './sketch-host';
-import { QualityLevel, QualityPreference, detectQuality, lowestOf } from './sketch-quality';
+import {
+  PHONE_FLOOR_FPS,
+  QualityLevel,
+  QualityPreference,
+  detectQuality,
+  isMobile,
+  lowestOf,
+} from './sketch-quality';
 import { OUTFIT } from './sketch-riders';
 import { RideState } from './sketch-world';
 
@@ -27,6 +34,8 @@ export interface SceneOptions {
   ambiance: Ambiance;
   maxFps: number;
   outfits: readonly OutfitId[];
+  /** Show how the picture is drawn (frames a second, time per frame): see `SketchScene.perf`. */
+  perf?: boolean;
 }
 
 export class SketchScene {
@@ -35,6 +44,8 @@ export class SketchScene {
   activeQuality: QualityLevel | null = null;
   /** 0 while the first frame is being prepared, null once it is on screen. */
   loading: number | null = null;
+  /** How the picture was drawn over the last second, when the readout was asked for. */
+  perf: PerfReport | null = null;
   private host?: SketchHost;
   private canvas?: HTMLCanvasElement;
   private settings?: SketchSettings;
@@ -71,6 +82,8 @@ export class SketchScene {
       outfits: outfitBits(options.outfits),
       visible: true,
       paceMs: options.quality === 'auto' ? options.autoPace : undefined,
+      floorFps: isMobile() ? PHONE_FLOOR_FPS : 0,
+      perf: options.perf,
     };
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const canvas = document.createElement('canvas');
@@ -191,6 +204,7 @@ export class SketchScene {
     this.captures.forEach((resolve) => resolve(null));
     this.captures.clear();
     this.loading = null;
+    this.perf = null;
   }
 
   dispose(): void {
@@ -201,7 +215,10 @@ export class SketchScene {
   private onReply(reply: SketchReply): void {
     if (reply.type === 'drawn') this.loaded();
     else if (reply.type === 'capture') this.captures.get(reply.id)?.(reply.bitmap);
-    else {
+    else if (reply.type === 'perf') {
+      this.perf = reply.report;
+      this.onChange();
+    } else {
       this.activeQuality = reply.level;
       if (this.settings) this.settings = { ...this.settings, quality: reply.level };
       this.onLower(reply.level, reply.paceMs);

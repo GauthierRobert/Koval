@@ -67,14 +67,17 @@ export function loadPreferences(): GamePreferences {
       ? sanitizeStart(raw.start)
       : (startOfOldRoute(old) ?? { ...DEFAULT_START });
     delete (prefs as { mapId?: unknown }).mapId;
-    if (!['auto', 'low', 'medium', 'high'].includes(prefs.quality)) prefs.quality = 'auto';
+    if (!['auto', 'low', 'medium', 'high', 'ultra'].includes(prefs.quality)) prefs.quality = 'auto';
     if (!['auto', 30, 60].includes(prefs.frameRate)) prefs.frameRate = DEFAULTS.frameRate;
     if (!AMBIANCE_PREFERENCES.includes(prefs.ambiance)) prefs.ambiance = DEFAULTS.ambiance;
     if (!HUD_MODES.includes(prefs.hud)) prefs.hud = DEFAULTS.hud;
     if (!Number.isInteger(prefs.rides) || prefs.rides < 0) prefs.rides = 0;
     const fresh =
       typeof prefs.autoLevelAt === 'number' && Date.now() - prefs.autoLevelAt < AUTO_LEVEL_TTL_MS;
-    if (prefs.autoLevel && (!fresh || !['low', 'medium', 'high'].includes(prefs.autoLevel))) {
+    if (
+      prefs.autoLevel &&
+      (!fresh || !['low', 'medium', 'high', 'ultra'].includes(prefs.autoLevel))
+    ) {
       delete prefs.autoLevel;
       delete prefs.autoLevelAt;
     }

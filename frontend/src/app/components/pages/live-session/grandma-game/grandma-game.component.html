@@ -19,6 +19,16 @@
         [progress]="view.loading"
       />
     }
+    @if (view.perf; as perf) {
+      <!-- Frame times of the picture, for whoever asked with ?perf=1: figures, no words. -->
+      <output class="perf-readout" aria-hidden="true">
+        {{ perf.fps.toFixed(0) }} fps · {{ perf.frameMs.toFixed(1) }} ms (max
+        {{ perf.worstMs.toFixed(0) }}) · draw {{ perf.drawMs.toFixed(1) }} ms (max
+        {{ perf.worstDrawMs.toFixed(0) }})<br />
+        {{ perf.quality }}{{ perf.shrink < 1 ? ' ×' + perf.shrink.toFixed(2) : '' }} ·
+        {{ perf.width }}×{{ perf.height }} · {{ perf.worker ? 'worker' : 'page' }}
+      </output>
+    }
     @if (camera.flash()) {
       <div class="photo-flash" aria-hidden="true"></div>
     }

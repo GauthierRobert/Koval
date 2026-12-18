@@ -282,13 +282,16 @@ export interface RoadPoint {
   s: number;
 }
 
-/** Grass ticks on one verge at road distance `d`. */
-export function drawGrass(ctx: Ctx, p: RoadPoint, d: number, look: Look): void {
+/**
+ * Grass ticks on one verge at road distance `d`: one side then the other along the road.
+ * `other`: the tuft of the opposite verge there (the full landscape has both).
+ */
+export function drawGrass(ctx: Ctx, p: RoadPoint, d: number, look: Look, other = false): void {
   const alpha = 0.7 * fadeOut(p.z, GRASS_GONE_M - 70, GRASS_GONE_M);
   if (alpha <= 0.01) return;
   const k = Math.round(d / VERGE_STEP_M);
-  const side = k % 2 === 0 ? -1 : 1;
-  const r = hash(k * 2 + side);
+  const side = (k % 2 === 0 ? -1 : 1) * (other ? -1 : 1);
+  const r = hash(k * 2 + side + (other ? 977 : 0));
   const lat = ROAD_HALF_M + 0.6 + r * 1.8;
   if (wet(look, side * lat)) return;
   ctx.globalAlpha = alpha;

@@ -119,11 +119,22 @@ describe('quality tiers', () => {
   it('starts old and small machines lower', () => {
     expect(classifyDevice({ cores: 2, mobile: false })).toBe('low');
     expect(classifyDevice({ cores: 8, memoryGb: 2, mobile: false })).toBe('low');
-    expect(classifyDevice({ cores: 8, memoryGb: 8, mobile: true })).toBe('medium');
-    expect(classifyDevice({ cores: 8, memoryGb: 8, mobile: false })).toBe('high');
+    expect(classifyDevice({ cores: 8, memoryGb: 4, mobile: true })).toBe('medium');
+    expect(classifyDevice({ cores: 6, memoryGb: 8, mobile: false })).toBe('high');
+  });
+
+  it('gives the best machines the full landscape', () => {
+    expect(classifyDevice({ cores: 8, memoryGb: 8, mobile: false })).toBe('ultra');
+    expect(classifyDevice({ cores: 8, memoryGb: 8, mobile: true })).toBe('ultra');
+    // A computer that does not tell its memory is taken at its cores; a phone is not.
+    expect(classifyDevice({ cores: 10, mobile: false })).toBe('ultra');
+    expect(classifyDevice({ cores: 8, mobile: true })).toBe('medium');
+    expect(QUALITY.ultra.maxPixels).toBe(QUALITY.high.maxPixels);
+    expect(QUALITY.ultra.rich && !QUALITY.high.rich).toBe(true);
   });
 
   it('steps down one tier at a time and never above a remembered ceiling', () => {
+    expect(lowerQuality('ultra')).toBe('high');
     expect(lowerQuality('high')).toBe('medium');
     expect(lowerQuality('low')).toBeNull();
     expect(lowestOf('high', 'low')).toBe('low');
@@ -135,6 +146,23 @@ describe('quality tiers', () => {
     expect(frameRateFor('auto', true)).toBe(30);
     expect(frameRateFor('auto', false)).toBe(60);
     expect(frameRateFor(60, true)).toBe(60);
+  });
+
+  it('draws 30 frames a second on a phone left on auto', () => {
+    expect(frameRateFor('auto', false, true)).toBe(30);
+    expect(frameRateFor(60, false, true)).toBe(60);
+  });
+
+  it('on a phone, only steps down as frames fall toward the floor', () => {
+    const floor = (fps: number) => {
+      const watch = new FrameWatch();
+      for (let t = 0; t < 30; t += 1 / fps) if (watch.sample(1000 / fps, 30, 0, 15)) return true;
+      return false;
+    };
+    // 22 frames a second for 30 asked: slow without a floor, good enough with one.
+    expect(run(new FrameWatch(), 22, 30, 30)).toBe(true);
+    expect(floor(22)).toBe(false);
+    expect(floor(16)).toBe(true);
   });
 });
 

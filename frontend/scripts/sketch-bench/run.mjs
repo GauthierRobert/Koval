@@ -56,6 +56,8 @@ const REGIONS = args.regions ? String(args.regions).split(',') : ALL_REGIONS;
 /** A laptop on the finest tier, a phone lying down and one upright on the middle tier. */
 const SCREENS = {
   desktop: { width: 1440, height: 800, dpr: 2, quality: 'high' },
+  ultra: { width: 1440, height: 800, dpr: 2, quality: 'ultra' },
+  flagship: { width: 844, height: 390, dpr: 3, quality: 'ultra' },
   landscape: { width: 844, height: 390, dpr: 3, quality: 'medium' },
   portrait: { width: 390, height: 760, dpr: 3, quality: 'medium' },
   low: { width: 1280, height: 720, dpr: 1, quality: 'low' },

@@ -68,7 +68,7 @@ export class GameMenuComponent {
   private readonly settingsButton = viewChild<ElementRef<HTMLElement>>('settingsButton');
   private readonly settingsCard = viewChild<ElementRef<HTMLElement>>('settingsCard');
 
-  readonly qualities: QualityPreference[] = ['auto', 'low', 'medium', 'high'];
+  readonly qualities: QualityPreference[] = ['auto', 'low', 'medium', 'high', 'ultra'];
   readonly frameRates = FRAME_RATES;
   readonly ambiances = AMBIANCE_PREFERENCES;
   readonly hudModes = HUD_MODES;
