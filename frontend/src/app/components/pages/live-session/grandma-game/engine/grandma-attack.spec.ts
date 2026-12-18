@@ -44,7 +44,10 @@ describe('AttackDirector', () => {
     ride(director, t, 4.5, 'zone');
     expect(director.status.phase).toBe('chase');
     expect(director.status.gap).toBeGreaterThan(ATTACK_GAP_M - 6);
-    expect(ride(director, t + 5, 40, 'zone').caught).toBe(true);
+    // A chase the rider sees: half a minute in she is still up the road, closer.
+    expect(ride(director, t + 5, 30, 'zone').caught).toBe(false);
+    expect(director.status.gap).toBeLessThan(ATTACK_GAP_M / 2);
+    expect(ride(director, t + 35, 25, 'zone').caught).toBe(true);
     expect(director.status.phase).toBe('idle');
   });
 

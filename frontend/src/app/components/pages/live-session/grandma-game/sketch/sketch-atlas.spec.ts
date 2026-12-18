@@ -186,6 +186,36 @@ describe('Atlas', () => {
     expect(atlas.get('b')).toBeDefined();
   });
 
+  it('grows at the next frame and keeps its drawings', () => {
+    const atlas = new Atlas(1024);
+    const clock = { now: 0 };
+    frames(atlas, 1, clock);
+    atlas.add('a', 100, 80, nothing);
+    frames(atlas, 1, clock);
+    atlas.resize(2048, clock.now);
+    expect(atlas.side).toBe(1024);
+    atlas.get('a');
+    frames(atlas, 1, clock);
+    expect(atlas.side).toBe(2048);
+    expect(atlas.get('a')).toMatchObject({ w: 100, h: 80 });
+    expect(atlas.crowded).toBe(false);
+  });
+
+  it('shrinks only seconds later, and not at all when the size comes back', () => {
+    const atlas = new Atlas(2048);
+    const clock = { now: 0 };
+    frames(atlas, 1, clock);
+    atlas.resize(1024, clock.now);
+    frames(atlas, 10, clock);
+    expect(atlas.side).toBe(2048);
+    frames(atlas, 12, clock);
+    expect(atlas.side).toBe(1024);
+    atlas.resize(512, clock.now);
+    atlas.resize(1024, clock.now);
+    frames(atlas, 30, clock);
+    expect(atlas.side).toBe(1024);
+  });
+
   it('wipes everything, waiting drawings included', () => {
     const atlas = new Atlas(1024);
     const clock = { now: 0 };

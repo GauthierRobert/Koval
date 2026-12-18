@@ -29,7 +29,8 @@ export function readGameItem(key: string): string | null {
   if (shared === null) return null;
   writeGameItem(key, shared);
   try {
-    localStorage.removeItem(key);
+    // Only once the copy is safely there: a full storage must not cost the rider a career.
+    if (stored(`${key}:${owner}`) === shared) localStorage.removeItem(key);
   } catch {
     // It stays where it was.
   }

@@ -26,7 +26,7 @@ export interface Actor {
 const SHIRTS = ['#d8452f', '#f2c230', '#3f7fbf', '#5c8f55', '#e9a3ad'];
 const ease = (t: number) => t * t * (3 - 2 * t);
 /** In and out over the first and last tenth of an event. */
-const presence = (t: number) => Math.min(1, t * 10, (1 - t) * 10);
+export const presence = (t: number) => Math.min(1, t * 10, (1 - t) * 10);
 /** The crowd lines the road this far ahead, metres, thinning out over the last stretch. */
 const CROWD_M = 64;
 const CROWD_THINS_M = 14;
@@ -60,6 +60,27 @@ export function eventActors(view: WorldView): Actor[] {
         break;
       case 'sheep':
         out.push(...herd('sheep', e, 5, 1));
+        break;
+      case 'highlandCows':
+        out.push(...herd('highlandcow', e, 3, 1));
+        break;
+      case 'penguins':
+        out.push(...herd('penguin', e, 6, 1));
+        break;
+      case 'elephants':
+        out.push(...herd('elephant', e, 3, 1));
+        break;
+      case 'camels':
+        out.push(...herd('camel', e, 4, 1));
+        break;
+      case 'fish':
+        // A shoal swimming across at handlebar height, each fish bobbing on its own.
+        out.push(
+          ...herd('fish', e, 7, 1.5).map((fish, i) => ({
+            ...fish,
+            lift: 0.9 + hash(e.id * 11 + i) * 1.4 + Math.sin(view.time * 2 + i) * 0.15,
+          })),
+        );
         break;
       case 'cat':
         out.push({

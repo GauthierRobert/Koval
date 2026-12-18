@@ -7,8 +7,25 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
-  height: 100%;
+  /* At least the screen (the chart takes what is left); more on a small one, which scrolls. */
+  min-height: 100%;
   box-sizing: border-box;
+}
+
+/*
+ * Pause, skip and the block clock stay at the bottom of the screen while the rest scrolls
+ * under them: on a phone the page is taller than the screen. `--page-pad` is the padding of
+ * the page around the view, which the bar's backing covers.
+ */
+.control-bar {
+  --page-pad: var(--space-lg);
+  position: sticky;
+  /* Down to the edge of the screen: the page's padding is inside the bar's backing. */
+  bottom: calc(-1 * var(--page-pad));
+  z-index: 2;
+  margin: 0 calc(-1 * var(--page-pad)) calc(-1 * var(--page-pad));
+  padding: var(--space-sm) var(--page-pad) calc(var(--page-pad) + env(safe-area-inset-bottom, 0px));
+  background: var(--bg-color);
 }
 
 /* ── Top bar ─────────────────────────────────────────────────────────────── */
@@ -161,17 +178,23 @@
 
 /* ── Metrics ─────────────────────────────────────────────────────────────── */
 
+/*
+ * Three rows shared by the tiles of a line (label, value, average): a label that takes two
+ * lines in one tile ("Fréquence cardiaque") moves the values of all of them together.
+ */
 .metrics {
   display: grid;
   grid-template-columns: 2fr repeat(3, 1fr);
-  gap: var(--space-md);
+  grid-auto-rows: auto 1fr auto;
+  column-gap: var(--space-md);
+  row-gap: 0;
 }
 
 .tile {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: var(--space-sm);
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 3;
+  row-gap: var(--space-sm);
   min-width: 0;
   padding: var(--card-padding, var(--space-md));
   border-radius: var(--radius-lg);
@@ -212,6 +235,7 @@
 .hero {
   display: flex;
   align-items: baseline;
+  align-self: end;
   gap: var(--space-xs);
 }
 
@@ -244,6 +268,7 @@
 }
 
 .value {
+  align-self: end;
   font-family: var(--font-display);
   font-size: clamp(1.75rem, 3.5vw, 2.75rem);
   font-weight: var(--weight-extrabold);
@@ -254,6 +279,7 @@
 
 .value small {
   margin-left: var(--space-xs);
+  white-space: nowrap;
   font-family: inherit;
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
@@ -314,8 +340,10 @@
     grid-template-columns: repeat(3, 1fr);
   }
 
+  /* Its own line, above the three others. */
   .power {
     grid-column: 1 / -1;
+    margin-bottom: var(--space-md);
   }
 
   .seg-label {
@@ -323,9 +351,15 @@
   }
 }
 
+@media (max-width: 640px) {
+  .control-bar {
+    --page-pad: var(--space-sm);
+  }
+}
+
 @media (max-width: 600px) {
   .data-view {
-    height: auto;
+    gap: var(--space-sm);
   }
 
   .top-bar {
@@ -338,15 +372,92 @@
   }
 
   .metrics {
-    gap: var(--space-sm);
+    column-gap: var(--space-sm);
+  }
+
+  .power {
+    margin-bottom: var(--space-sm);
   }
 
   .tile {
     padding: var(--space-sm);
   }
 
+  .tile-label {
+    letter-spacing: 0.06em;
+  }
+
   .chart {
     min-height: 160px;
+  }
+}
+
+/* Narrow phones: the unit goes under its figure ("32.4" and "km/h" do not fit side by side). */
+@media (max-width: 420px) {
+  .value small {
+    display: block;
+    margin: 2px 0 0;
+  }
+}
+
+/*
+ * A phone on its side: one line of tiles, a low chart, and the whole view fits the screen
+ * above the controls.
+ */
+@media (min-width: 480px) and (max-height: 480px) {
+  .data-view {
+    gap: var(--space-sm);
+  }
+
+  .top-bar {
+    flex-wrap: nowrap;
+  }
+
+  .top-actions {
+    width: auto;
+  }
+
+  .control-bar {
+    --page-pad: var(--space-sm);
+  }
+
+  .metrics {
+    grid-template-columns: 1.6fr repeat(3, 1fr);
+    column-gap: var(--space-sm);
+  }
+
+  .power {
+    grid-column: auto;
+    margin-bottom: 0;
+  }
+
+  .tile,
+  .chart-card {
+    padding: var(--space-sm);
+  }
+
+  .tile {
+    row-gap: var(--space-xs);
+  }
+
+  .live-value {
+    font-size: 2.5rem;
+  }
+
+  .value {
+    font-size: 1.5rem;
+  }
+
+  .chart-card {
+    flex-basis: 96px;
+  }
+
+  .chart {
+    min-height: 56px;
+  }
+
+  .workout-title {
+    font-size: var(--text-lg);
   }
 }
 

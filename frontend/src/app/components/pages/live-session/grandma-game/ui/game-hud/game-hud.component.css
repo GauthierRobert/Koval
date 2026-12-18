@@ -1,6 +1,6 @@
 :host {
-  /* Height of the top cards on phones: the banners go just below them. */
-  --hud-top-h: 124px;
+  /* `--hud-top-h` (height of the top cards) and `--hud-scale` come from the game's styles. */
+  --s: var(--hud-scale, 1);
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -49,7 +49,7 @@ small {
 
 .power-panel {
   left: calc(var(--space-sm) + var(--safe-l, 0px));
-  width: 240px;
+  width: calc(240px * var(--s));
   padding: var(--space-sm);
 }
 
@@ -61,7 +61,7 @@ small {
 
 .power-value {
   font-family: var(--font-display);
-  font-size: 2.6rem;
+  font-size: calc(2.6rem * var(--s));
   font-weight: 800;
   line-height: 1;
   color: var(--zone-text);
@@ -86,7 +86,7 @@ small {
 
 .gauge {
   position: relative;
-  height: 6px;
+  height: calc(6px * var(--s));
   margin: var(--space-sm) 0;
   border-radius: 3px;
   background: var(--overlay-10);
@@ -179,7 +179,7 @@ small {
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-width: 72px;
+  min-width: calc(72px * var(--s));
   padding: 0 var(--space-sm);
 }
 
@@ -196,14 +196,14 @@ small {
 
 .stat small {
   text-transform: uppercase;
-  font-size: 0.6rem;
+  font-size: calc(0.6rem * var(--s));
 }
 
 /* ---- Companion card ----------------------------------------------------- */
 
 .companion {
   right: calc(var(--space-sm) + var(--safe-r, 0px));
-  width: 230px;
+  width: calc(230px * var(--s));
   padding: var(--space-sm);
   --mood-color: var(--success-color);
   --mood-text: var(--success-text);
@@ -230,8 +230,8 @@ small {
   display: grid;
   place-items: center;
   flex: none;
-  width: 36px;
-  height: 36px;
+  width: calc(36px * var(--s));
+  height: calc(36px * var(--s));
   border-radius: 50%;
   color: var(--text-color);
   background: color-mix(in srgb, var(--grandma-color, var(--accent-color)) 22%, transparent);
@@ -252,9 +252,8 @@ small {
 }
 
 .companion-status {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* Two short lines rather than a line cut short ("Just ahead (10 m), push on!"). */
+  line-height: 1.25;
   font-size: var(--text-xs);
   font-weight: 600;
   color: var(--mood-text);
@@ -357,15 +356,19 @@ small {
 
 /* ---- Attack banner ------------------------------------------------------ */
 
+/*
+ * Wide screens: across the road just above the dock, under the riders' wheels. The sky
+ * stays free for grandma's words (they are drawn above her head) and for the toasts.
+ */
 .attack {
   position: absolute;
-  top: 64px;
+  bottom: calc(var(--dock-h, 120px) + var(--space-sm) + var(--safe-b, 0px));
   left: 50%;
   transform: translateX(-50%);
   display: flex;
   align-items: center;
   gap: var(--space-sm);
-  width: min(380px, 46%);
+  width: min(calc(380px * var(--s)), 46%);
   padding: var(--space-xs) var(--space-md);
   border-radius: var(--radius-pill, 999px);
   background: color-mix(in srgb, var(--grandma-color) 26%, var(--bg-color) 74%);
@@ -373,7 +376,7 @@ small {
   --glow: 0 0 24px color-mix(in srgb, var(--grandma-color) 35%, transparent);
   box-shadow: var(--shadow-lg), var(--glow);
   color: var(--text-color);
-  animation: drop-in 0.25s ease-out;
+  animation: rise-in 0.25s ease-out;
 }
 
 .attack[data-phase='sprint'] .attack-icon {
@@ -394,11 +397,9 @@ small {
 }
 
 .attack-title {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   font-size: var(--text-sm);
   font-weight: 800;
+  line-height: 1.25;
 }
 
 .attack-track {
@@ -435,9 +436,10 @@ small {
 
 /* ---- Toast -------------------------------------------------------------- */
 
+/* Wide screens: under the speed strip, whether grandma attacks or not. */
 .toast {
   position: absolute;
-  top: 72px;
+  top: calc(64px * var(--s) + var(--safe-t, 0px));
   /* Centred by its margins: `left: 50%` would cap a wrapping pill at half the width. */
   left: 0;
   right: 0;
@@ -446,20 +448,16 @@ small {
   display: flex;
   align-items: center;
   gap: var(--space-sm);
-  max-width: 60%;
+  max-width: min(60%, calc(100% - 2 * (248px * var(--s) + var(--space-md))));
   padding: var(--space-xs) var(--space-md);
   border-radius: var(--radius-pill, 999px);
   background: color-mix(in srgb, var(--bg-color) 86%, transparent);
   border: 1px solid var(--accent-border, var(--hud-edge));
   color: var(--text-color);
+  font-size: var(--text-lg);
   font-weight: 700;
   box-shadow: var(--shadow-lg);
   animation: toast-in 0.2s ease-out;
-}
-
-/* Her attack banner is up: the toast waits under it, not across it. */
-.attack ~ .toast {
-  top: 124px;
 }
 
 .toast-icon {
@@ -467,20 +465,21 @@ small {
   color: var(--accent-text);
 }
 
-/* A long line wraps once; the pill never grows into a paragraph. */
+/* A long line wraps; the pill never grows into a paragraph. */
 .toast span {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
   overflow: hidden;
   line-height: 1.25;
+  text-wrap: balance;
 }
 
-@keyframes drop-in {
+@keyframes rise-in {
   from {
     opacity: 0;
-    transform: translate(-50%, -12px);
+    transform: translate(-50%, 12px);
   }
 }
 
@@ -491,7 +490,7 @@ small {
   }
 }
 
-/* Her attack inside her card: shown on small screens instead of the banner (see below). */
+/* Her attack inside her card: shown on smaller screens instead of the banner (see below). */
 .attack-row {
   display: none;
   align-items: center;
@@ -514,7 +513,6 @@ small {
 
 .companion .status-attack {
   display: none;
-  white-space: normal;
   color: var(--accent-text, var(--accent-color));
 }
 
@@ -539,13 +537,58 @@ small {
   color: var(--text-color);
 }
 
-/* Sizes follow the game viewport (embedded panel or full screen), not the window. */
+/* ---- Paused ------------------------------------------------------------- */
+
+/*
+ * The workout is paused: the picture greys out under a pill that says so. The pill sits on
+ * the road just above the dock, clear of the riders and of grandma's words.
+ */
+.paused-veil {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  padding-bottom: calc(
+    var(--dock-h, 120px) + var(--space-md) + var(--safe-b, 0px) + var(--pill-lift, 0px)
+  );
+  background: color-mix(in srgb, var(--bg-color) 35%, transparent);
+  backdrop-filter: grayscale(0.6);
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Her attack banner holds that spot: the pill goes just above it. */
+.attack ~ .paused-veil {
+  --pill-lift: calc(48px * var(--s));
+}
+
+.paused-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-lg);
+  border-radius: var(--radius-pill, 999px);
+  background: color-mix(in srgb, var(--bg-color) 80%, transparent);
+  border: 1px solid var(--glass-border);
+  color: var(--text-color);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  box-shadow: var(--shadow-lg);
+}
+
+/* ---- Sizes: they follow the game viewport (`game` container), not the window ---------- */
+
 @container game (max-width: 1040px) {
   .stat.optional {
     display: none;
   }
 }
 
+/*
+ * Narrower than a laptop (a tablet upright): the speed strip goes above the dock on the
+ * right, and the toasts take the top row, between the two cards.
+ */
 @container game (max-width: 860px) {
   .stat-strip {
     top: auto;
@@ -559,10 +602,9 @@ small {
     min-width: 58px;
   }
 
-  .toast,
-  .attack ~ .toast {
-    top: var(--space-sm);
-    max-width: 40%;
+  .toast {
+    top: calc(var(--space-sm) + var(--safe-t, 0px));
+    max-width: calc(100% - 240px - 230px - 4 * var(--space-sm));
   }
 }
 
@@ -583,18 +625,25 @@ small {
     display: none;
   }
 
-  .attack {
-    top: auto;
-    bottom: calc(var(--dock-h, 96px) + var(--space-sm) + var(--safe-b, 0px));
-    width: min(340px, 70%);
+  .toast {
+    max-width: calc(100% - 190px - 172px - 4 * var(--space-sm));
+  }
+}
+
+/* Phones upright: the junction card takes the row above the dock. */
+@container game (max-width: 640px) {
+  .stat-strip {
+    display: none;
+  }
+
+  /* The pill goes up, under the top cards: the riders stay in sight above the dock. */
+  .paused-veil {
+    align-items: start;
+    padding: calc(var(--hud-top-h) + var(--space-sm) + var(--safe-t, 0px)) 0 0;
   }
 }
 
 @container game (max-width: 560px) {
-  :host {
-    --hud-top-h: 138px;
-  }
-
   .power-panel {
     width: 150px;
   }
@@ -608,56 +657,25 @@ small {
     width: min(176px, calc(100% - 150px - 3 * var(--space-sm)));
   }
 
-  /* Narrow card: her status wraps over two lines instead of ending in an ellipsis. */
-  .companion-status {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    white-space: normal;
-    line-height: 1.25;
-  }
-
   .avatar {
     width: 28px;
     height: 28px;
   }
 
-  .proximity,
-  .stat-strip {
+  .proximity {
     display: none;
   }
 
-  /* Phone upright: the banners drop just under the top cards; the junction card owns the
-     space above the dock. */
-  .attack {
-    top: calc(var(--hud-top-h) + var(--safe-t, 0px));
-    bottom: auto;
-    width: calc(100% - 2 * var(--space-sm));
-  }
-
+  /* The toasts drop just under the top cards, as wide as the screen allows. */
   .toast {
     top: calc(var(--hud-top-h) + var(--safe-t, 0px));
     max-width: calc(100% - 2 * var(--space-sm));
-  }
-
-  .attack ~ .toast {
-    top: calc(var(--hud-top-h) + 76px + var(--safe-t, 0px));
-  }
-
-  /* Narrow: two lines say it all, where one line lost its end. */
-  .toast,
-  .attack {
     border-radius: var(--radius-lg);
   }
 
-  .attack-title {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    white-space: normal;
-    line-height: 1.25;
+  /* Paused: the pill holds that spot, a toast goes under it. */
+  :host(.is-paused) .toast {
+    top: calc(var(--hud-top-h) + 56px + var(--safe-t, 0px));
   }
 
   /* The block's name goes under its number when the card is too narrow for both. */
@@ -666,32 +684,15 @@ small {
   }
 }
 
-/* Low screens: the junction card owns the space above the dock; the banners go under the
-   top cards, in the sky. */
-@container game (max-height: 540px) {
-  .toast,
-  .attack {
-    top: calc(var(--hud-top-h) + var(--safe-t, 0px));
-    bottom: auto;
-  }
-
-  .attack ~ .toast {
-    top: calc(var(--hud-top-h) + 64px + var(--safe-t, 0px));
-  }
-}
-
 /* Short viewports (phones on their side, small laptops): compact cards keep the road in sight. */
 @container game (max-height: 420px) {
-  :host {
-    --hud-top-h: 96px;
-  }
-
   .panel {
     top: calc(var(--space-xs) + var(--safe-t, 0px));
   }
 
   /* The dock is one low row: the speed strip goes back to the top, between the cards. */
   .stat-strip {
+    display: flex;
     top: calc(var(--space-xs) + var(--safe-t, 0px));
     bottom: auto;
     left: 50%;
@@ -703,19 +704,11 @@ small {
     display: none;
   }
 
-  /* Between the two top cards' columns, under the speed strip. */
-  .toast,
-  .attack {
-    max-width: min(360px, 44%);
-  }
-
-  .attack-title {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    white-space: normal;
-    line-height: 1.25;
+  /* Under the speed strip, between the two cards: above grandma when she rides ahead. */
+  .toast {
+    top: calc(48px + var(--safe-t, 0px));
+    max-width: calc(100% - 2 * (240px + 3 * var(--space-sm)));
+    border-radius: var(--radius-lg);
   }
 
   .power-panel,
@@ -750,8 +743,22 @@ small {
   }
 }
 
+/* Low screens: the pill sits right of the middle, beside the junction card on the left. */
+@container game (max-height: 540px) {
+  .paused-veil {
+    align-items: end;
+    justify-items: end;
+    padding: 0 calc(27.5% - 70px) calc(var(--dock-h, 64px) + var(--space-sm) + var(--safe-b, 0px)) 0;
+  }
+
+  .paused-pill {
+    padding: var(--space-xs) var(--space-md);
+    font-size: var(--text-lg);
+  }
+}
+
 /* A small phone on its side: the power card gives the speed strip its room. */
-@container game (max-width: 640px) and (max-height: 420px) {
+@container game (max-width: 700px) and (max-height: 420px) {
   .power-panel {
     width: 170px;
   }
@@ -760,19 +767,19 @@ small {
   .zone-chip {
     display: none;
   }
+
+  /* No room between the cards: the toasts go under them. */
+  .toast {
+    top: calc(var(--hud-top-h) + var(--safe-t, 0px));
+    max-width: 60%;
+  }
 }
 
-/* Small screens: the banner would cover her words in the sky; her attack is told in her
-   card instead. The pared-down display has no card and keeps the banner. */
-@container game ((max-width: 560px) or (max-height: 540px)) {
-  :host(:not(.minimal)) .attack {
-    display: none;
-  }
-
-  :host(:not(.minimal)) .attack ~ .toast {
-    top: calc(var(--hud-top-h) + var(--safe-t, 0px));
-  }
-
+/*
+ * Smaller screens: no room on the road for the attack banner, and in the sky it would
+ * cover her words. Her attack is told in her card instead.
+ */
+@container game ((max-width: 860px) or (max-height: 540px)) {
   .attack-row {
     display: flex;
   }
@@ -784,6 +791,62 @@ small {
   .companion.attacking .status-attack {
     display: block;
   }
+
+  :host(:not(.minimal)) .attack {
+    display: none;
+  }
+
+  :host(:not(.minimal)) .attack ~ .paused-veil {
+    --pill-lift: 0px;
+  }
+
+  /* The pared-down display has no such card: the banner takes its place, top right. */
+  :host(.minimal) .attack {
+    top: calc(var(--space-sm) + var(--safe-t, 0px));
+    bottom: auto;
+    left: auto;
+    right: calc(var(--space-sm) + var(--safe-r, 0px));
+    transform: none;
+    flex-wrap: wrap;
+    width: 230px;
+    padding: var(--space-sm);
+    border-radius: var(--radius-lg);
+    animation-name: toast-in;
+  }
+
+  :host(.minimal) .attack-body {
+    flex: 1 1 60%;
+  }
+
+  :host(.minimal) .attack-gap {
+    flex: 1 1 100%;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+
+  :host(.minimal) .attack ~ .paused-veil {
+    --pill-lift: 0px;
+  }
+}
+
+@container game (max-width: 820px) {
+  :host(.minimal) .attack {
+    width: 172px;
+  }
+}
+
+@container game (max-width: 560px) {
+  :host(.minimal) .attack {
+    width: min(176px, calc(100% - 150px - 3 * var(--space-sm)));
+  }
+}
+
+@container game (max-height: 420px) {
+  :host(.minimal) .attack {
+    top: calc(var(--space-xs) + var(--safe-t, 0px));
+    padding: var(--space-xs) var(--space-sm);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -792,30 +855,4 @@ small {
   .attack[data-phase='sprint'] .attack-icon {
     animation: none;
   }
-}
-
-/* The workout is paused: the picture greys out under a pill that says so. */
-.paused-veil {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  background: color-mix(in srgb, var(--bg-color) 35%, transparent);
-  backdrop-filter: grayscale(0.6);
-  pointer-events: none;
-  z-index: 2;
-}
-
-.paused-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-sm);
-  padding: var(--space-sm) var(--space-lg);
-  border-radius: var(--radius-pill, 999px);
-  background: color-mix(in srgb, var(--bg-color) 80%, transparent);
-  border: 1px solid var(--glass-border);
-  color: var(--text-color);
-  font-size: var(--text-xl);
-  font-weight: 700;
-  box-shadow: var(--shadow-lg);
 }

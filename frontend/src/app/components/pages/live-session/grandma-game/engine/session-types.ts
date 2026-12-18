@@ -24,9 +24,11 @@ export interface PlayEvents {
   /** You just passed your ghost / it just passed you. */
   ghostPassed: boolean;
   ghostLost: boolean;
+  /** You and your ghost took different roads: the duel is over for this ride. */
+  ghostParted: boolean;
 }
 
-/** Where your ghost is (null when there is none, or its ride was over by now). */
+/** Where your ghost is (null when there is none, its ride was over by now, or your roads parted). */
 export interface GhostStatus {
   /** Metres it is ahead of you (negative: behind). */
   gap: number;
@@ -114,6 +116,7 @@ export function mergeTicks(tick: SessionTick, next: SessionTick): SessionTick {
       climbFinished: next.play.climbFinished ?? tick.play.climbFinished,
       ghostPassed: tick.play.ghostPassed || next.play.ghostPassed,
       ghostLost: tick.play.ghostLost || next.play.ghostLost,
+      ghostParted: tick.play.ghostParted || next.play.ghostParted,
     },
     race: {
       ...next.race,

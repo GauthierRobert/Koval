@@ -64,8 +64,13 @@
 }
 
 .chart {
-  height: 72px;
+  height: calc(72px * var(--hud-scale, 1));
   margin-top: var(--space-xs);
+}
+
+/* Over the game, a short phone hides the chart while a junction is announced (`--dock-chart`). */
+:host(.game) .chart {
+  display: var(--dock-chart, block);
 }
 
 .actions {
@@ -186,6 +191,26 @@
 
   .actions {
     justify-content: center;
+  }
+}
+
+/* A small phone on its side, on the data page: one row, as on a wide screen. */
+@media (min-width: 480px) and (max-width: 640px) and (max-height: 480px) {
+  :host(:not(.game)) .bar {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
+/* On the data page of a small screen the bar stays at the bottom of the screen: kept low. */
+@media (max-width: 640px), (max-height: 480px) {
+  :host(:not(.game)) .bar {
+    padding: var(--space-xs) var(--space-md);
+  }
+
+  :host(:not(.game)) .round.primary {
+    width: 52px;
+    height: 52px;
   }
 }
 

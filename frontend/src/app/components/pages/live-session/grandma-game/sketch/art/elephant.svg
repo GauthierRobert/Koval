@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-74 -110 156 124" data-height-m="3.2" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- An African elephant walking to the right: big ear, hanging trunk, small tusks, the belly in shade. -->
+  <ellipse data-role="shadow" cx="6" cy="1" rx="66" ry="10" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <!-- Far legs, darker. -->
+  <polygon points="-36,-42 -30,-20 -30,-2 -17,-2 -18,-22 -16,-42" fill="#8e8a82" data-wash="true" stroke-width="1.6"/>
+  <polygon points="6,-42 2,-22 -2,-2 11,-2 14,-22 20,-42" fill="#8e8a82" data-wash="true" stroke-width="1.6"/>
+  <!-- Lower jaw. -->
+  <polygon points="36,-64 46,-60 50,-52 44,-50 37,-56" fill="#928d85" data-wash="true" stroke-width="1.4"/>
+  <!-- Body, with the dip of the back. -->
+  <polygon points="-56,-44 -56,-74 -44,-94 -20,-96 -2,-90 14,-96 34,-94 36,-66 32,-40 8,-34 -22,-34 -46,-36" fill="#a7a29a" data-wash="true" data-smooth="true"/>
+  <!-- Tail. -->
+  <polyline points="-55,-70 -61,-56 -60,-40" stroke-width="1.6" data-smooth="true"/>
+  <ellipse cx="-60" cy="-36" rx="1.8" ry="4" fill="#4a4540" stroke="none"/>
+  <!-- Near legs: the hind one pushing off, the front one stepping out. -->
+  <polygon points="-52,-42 -56,-22 -58,-2 -44,-2 -42,-22 -36,-38" fill="#a7a29a" data-wash="true" stroke="none"/>
+  <polyline points="-53,-40 -56,-22 -58,-2 -44,-2 -42,-22 -37,-36" stroke-width="1.8"/>
+  <polygon points="13,-40 18,-22 20,-2 34,-2 32,-22 31,-42" fill="#a7a29a" data-wash="true" stroke="none"/>
+  <polyline points="13,-37 18,-22 20,-2 34,-2 32,-22 31,-40" stroke-width="1.8"/>
+  <ellipse cx="-47" cy="-2.6" rx="2" ry="1.8" fill="#e6dfcf" stroke-width="0.8" data-double="false"/>
+  <ellipse cx="-52" cy="-2.4" rx="1.8" ry="1.6" fill="#e6dfcf" stroke-width="0.8" data-double="false"/>
+  <ellipse cx="31" cy="-2.6" rx="2" ry="1.8" fill="#e6dfcf" stroke-width="0.8" data-double="false"/>
+  <ellipse cx="26" cy="-2.4" rx="1.8" ry="1.6" fill="#e6dfcf" stroke-width="0.8" data-double="false"/>
+  <!-- Belly in shade. -->
+  <polygon points="-50,-42 -30,-47 -6,-48 16,-47 33,-52 30,-40 8,-34 -22,-34 -46,-36" stroke="none" data-smooth="true" data-hatch-gap="3"/>
+  <polyline points="6,-46 3,-58 7,-70" stroke="#7d7870" stroke-width="0.9" data-smooth="true" data-double="false"/>
+  <polyline points="-38,-44 -34,-58 -38,-70" stroke="#7d7870" stroke-width="0.9" data-smooth="true" data-double="false"/>
+  <ellipse cx="-30" cy="-87" rx="13" ry="3.4" fill="rgba(226,222,212,0.55)" stroke="none"/>
+  <!-- Head and trunk. -->
+  <polygon points="22,-84 28,-100 44,-103 55,-92 60,-76 59.5,-56 59,-36 59.5,-23 62,-16 66,-15.5 69,-21 73,-19 69,-10 57,-9 52,-20 51,-36 50,-54 44,-62 34,-62 26,-66" fill="#a7a29a" data-wash="true" data-smooth="true"/>
+  <line x1="52" y1="-46" x2="58.5" y2="-46" stroke="#6f6a63" stroke-width="0.8" data-double="false"/>
+  <line x1="52" y1="-37" x2="58" y2="-37" stroke="#6f6a63" stroke-width="0.8" data-double="false"/>
+  <line x1="52.5" y1="-28" x2="58" y2="-28" stroke="#6f6a63" stroke-width="0.8" data-double="false"/>
+  <line x1="55" y1="-17" x2="59.5" y2="-20" stroke="#6f6a63" stroke-width="0.8" data-double="false"/>
+  <!-- Near tusk. -->
+  <polygon points="45,-63 51,-57.5 59,-55 66,-58 60,-51.5 50,-52.5 44,-58" fill="#f3ecd8" stroke-width="1.2" data-double="false"/>
+  <!-- The big ear. -->
+  <polygon points="20,-96 36,-98 40,-80 38,-60 28,-48 16,-56 12,-74 14,-90" fill="#9a948b" data-wash="true" data-smooth="true" data-hatch-gap="3" data-hatch-from="29"/>
+  <polyline points="24,-90 20,-76 24,-60" stroke="#7d7870" stroke-width="1" data-smooth="true" data-double="false"/>
+  <ellipse cx="47" cy="-84" rx="1.5" ry="1.4" fill="#2a2622" stroke="none"/>
+  <polyline points="44,-80 48,-79 51,-81" stroke="#6f6a63" stroke-width="0.8" data-double="false"/>
+</svg>

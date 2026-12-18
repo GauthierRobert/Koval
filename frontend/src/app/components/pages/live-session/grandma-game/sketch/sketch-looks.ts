@@ -22,7 +22,7 @@ export type Skyline =
   | 'none';
 
 /** What floats in the air (or the water) of a region, drawn over the whole picture. */
-export type Particle = 'bubbles' | 'snow' | 'sparkles' | 'leaves';
+export type Particle = 'bubbles' | 'snow' | 'sparkles' | 'leaves' | 'petals' | 'embers';
 
 export interface Look {
   /** Names the look for the caches: equal keys, equal colours. */
@@ -61,6 +61,8 @@ export interface Look {
   poles: boolean;
   /** A sky of the region's own (under the sea, above the clouds), laid over the hour's by `amount`. */
   sky?: { colors: [string, string, string]; amount: number };
+  /** No air: neither clouds nor birds, and a sky with no wash of cloud in it (the Moon). */
+  airless?: boolean;
   /** How much the sun is hidden (0: not at all, 1: gone). */
   sunVeil?: number;
   /** Shafts of light from above (under the sea), 0 to 1. */
@@ -297,6 +299,172 @@ export const LOOKS: Record<RegionId, Look> = {
     sunVeil: 0.85,
     rays: 0.7,
     particles: { bubbles: 0.7 },
+  },
+  // The Flemish Ardennes: small fields, hedges and brick villages under a wide sky.
+  flanders: {
+    ...BASE,
+    key: 'flanders',
+    open: ['#a6cb80', '#bcd58a', '#96bf78', '#d6d28e', '#b0cf8c', '#c9b98a'],
+    slopes: ['#8fb873', '#84ad6b', '#9cc07e', '#a9bd8c'],
+    verge: '#9abe75',
+    cobble: '#c2bcae',
+    haze: '#d8e3da',
+    hills: { far: '#bccbd6', mid: '#a3bda3', near: '#b0cc92', height: 0.26, snow: false },
+    skyline: 'villages',
+    hedge: '#6f9e5a',
+  },
+  // The Hell of the North: beet and wheat to the horizon, slag heaps far away, a grey light.
+  nord: {
+    ...BASE,
+    key: 'nord',
+    open: ['#b9c78a', '#cdbf86', '#a9bd82', '#b59f78', '#d8cc98', '#9fb47c'],
+    slopes: ['#a3b67f', '#b3ad7e', '#98ab78'],
+    verge: '#a9b780',
+    road: '#e6dcc8',
+    cobble: '#b9b2a4',
+    haze: '#d9dfdc',
+    hills: { far: '#c6d0d8', mid: '#b3c2bb', near: '#b9c79f', height: 0.1, snow: false },
+    skyline: 'none',
+    hedge: null,
+    fence: false,
+  },
+  // Lake Como: terraces of olive and cypress above deep blue water, mountains behind.
+  lario: {
+    ...BASE,
+    key: 'lario',
+    open: ['#b3cf86', '#c6d38c', '#a3c47c', '#d6cf96'],
+    slopes: ['#9cc081', '#8fb476', '#aacb90', '#b3bb96'],
+    rock: ['#b9b6ac', '#a9aaa4', '#c5c0b3'],
+    verge: '#a9c47c',
+    road: '#efe4cd',
+    haze: '#dbe6ea',
+    hills: { far: '#aebfd6', mid: '#93aabf', near: '#a3c29c', height: 0.85, snow: true },
+    skyline: 'villages',
+    water: { side: 1, from: 14, to: 420, color: '#4f8fc0', shore: '#c9cdb0' },
+    rows: { share: 0.2, colors: ['#8a9a5b', '#9cab68'] },
+    hedge: null,
+    furrows: false,
+    fence: false,
+    poles: false,
+  },
+  // The Highlands: heather and bracken on bare hills, a loch below the road.
+  highlands: {
+    ...BASE,
+    key: 'highlands',
+    open: ['#9db57a', '#b29bb8', '#a9b06f', '#8fae78', '#c0a2bd', '#b9a86a'],
+    slopes: ['#8fa772', '#a58fae', '#9a9e68', '#7f9c70'],
+    rock: ['#a3a5a3', '#93979a', '#b3b3ae'],
+    verge: '#96ad72',
+    road: '#e3dccb',
+    haze: '#d3dde0',
+    hills: { far: '#a9b5c6', mid: '#93a3a6', near: '#9cae88', height: 0.72, snow: false },
+    skyline: 'none',
+    water: { side: 1, from: 18, to: 170, color: '#5f87a8', shore: '#a9ad92' },
+    hedge: null,
+    furrows: false,
+    fence: true,
+    poles: false,
+  },
+  // Japan in spring: tea terraces and rice fields, blossom drifting across the road.
+  sakura: {
+    ...BASE,
+    key: 'sakura',
+    open: ['#a9d08c', '#bcd996', '#9cc884', '#f0d3dc', '#c9dfa3'],
+    slopes: ['#94c082', '#86b578', '#a3ca90', '#e6c3cf'],
+    verge: '#a3c882',
+    road: '#eee4d2',
+    haze: '#e3e8e6',
+    hills: { far: '#b9c6de', mid: '#a3bcc0', near: '#a9cba0', height: 0.8, snow: true },
+    skyline: 'pines',
+    // Tea bushes in tight green rows.
+    rows: { share: 0.4, colors: ['#6f9f5a', '#84b06a'] },
+    hedge: null,
+    furrows: false,
+    fence: false,
+    poles: false,
+    particles: { petals: 0.6 },
+  },
+  // The savanna: tall golden grass under a huge sky.
+  savanna: {
+    ...BASE,
+    key: 'savanna',
+    open: ['#e0c878', '#d4b866', '#c9c070', '#e6d48a', '#d9bd6f'],
+    slopes: ['#d1b869', '#c4ab5e', '#bdb46a', '#d8c47c'],
+    rock: ['#b79a78', '#a98b6b', '#c4a886'],
+    verge: '#cdbb6e',
+    road: '#e9cfa3',
+    cobble: '#d3bb93',
+    haze: '#ece0c4',
+    hills: { far: '#cbc6c8', mid: '#c4b796', near: '#d3c07c', height: 0.3, snow: false },
+    skyline: 'none',
+    hedge: null,
+    furrows: false,
+    fence: false,
+    poles: false,
+  },
+  // The Sahara: dunes of pale sand, and the horizon are more dunes.
+  dunes: {
+    ...BASE,
+    key: 'dunes',
+    open: ['#ecd09a', '#e6c488', '#f0d8a8', '#dfba7c'],
+    slopes: ['#e3c088', '#d9b47a', '#ebcc9a', '#d3aa70'],
+    rock: ['#cfa678', '#c39a6c', '#d9b488'],
+    verge: '#e6c890',
+    road: '#f3e6cc',
+    cobble: '#dcc8a3',
+    haze: '#f1e3c9',
+    hills: { far: '#e6d3b6', mid: '#e0c08e', near: '#e9c98f', height: 0.42, snow: false },
+    skyline: 'none',
+    hedge: null,
+    furrows: false,
+    fence: false,
+    poles: false,
+  },
+  // The volcano: black ground, a pale road of ash, a river of lava and a red sky.
+  volcano: {
+    ...BASE,
+    key: 'volcano',
+    open: ['#7d7672', '#8a807a', '#6f6866', '#948579'],
+    slopes: ['#6f6764', '#7a706b', '#625c5b', '#84766c'],
+    rock: ['#5a5454', '#4f4a4b', '#665e5c'],
+    verge: '#8a807a',
+    road: '#ddd5cb',
+    cobble: '#bdb3a9',
+    haze: '#cfae9c',
+    hills: { far: '#b08a86', mid: '#8f6660', near: '#6f5552', height: 0.9, snow: false },
+    skyline: 'none',
+    // Lava flowing along the road, a few metres below it.
+    water: { side: -1, from: 15, to: 44, color: '#f08a3c', shore: '#4f4747' },
+    hedge: null,
+    furrows: false,
+    fence: false,
+    poles: false,
+    sky: { colors: ['#7a5266', '#d38f72', '#f6c690'], amount: 0.55 },
+    sunVeil: 0.5,
+    particles: { embers: 0.6 },
+  },
+  // The Moon: grey dust, a black sky full of stars.
+  moon: {
+    ...BASE,
+    key: 'moon',
+    open: ['#c9c9cf', '#bcbcc4', '#d4d4d8', '#b3b3bd'],
+    slopes: ['#b9b9c2', '#adadb8', '#c4c4cb', '#a5a5b0'],
+    rock: ['#9a9aa6', '#8e8e9b', '#a9a9b3'],
+    snow: ['#e3e3e8', '#d8d8de', '#ececf0'],
+    verge: '#c1c1c9',
+    road: '#ecebe4',
+    cobble: '#d0d0d4',
+    haze: '#8f90a6',
+    hills: { far: '#777a94', mid: '#9092a6', near: '#b3b4c0', height: 0.5, snow: false },
+    skyline: 'none',
+    hedge: null,
+    furrows: false,
+    fence: false,
+    poles: false,
+    // The black of space down to the horizon, the sun bare in it.
+    sky: { colors: ['#06071a', '#0d1030', '#1f2552'], amount: 0.96 },
+    airless: true,
+    particles: { sparkles: 0.9 },
   },
 };
 

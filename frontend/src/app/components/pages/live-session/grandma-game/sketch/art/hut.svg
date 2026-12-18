@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-70 -110 158 124" data-height-m="3.5" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- A round mud hut under a conical thatched roof, a dark doorway, a clay pot beside it and a mortar with its pestle. -->
+  <ellipse data-role="shadow" cx="18" cy="1" rx="64" ry="10" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <!-- The mud wall, its right side in shade. -->
+  <polygon points="-40,-2 -24,1 0,2 24,1 40,-2 40,-44 -40,-44" fill="#cfa77a" data-wash="true" stroke="none"/>
+  <polygon points="14,1.6 24,1 40,-2 40,-44 18,-44" fill="#b58b62" data-wash="true" stroke="none" data-hatch-gap="3"/>
+  <polyline points="-40,-40 -40,-2 -24,1 0,2 24,1 40,-2 40,-40"/>
+  <!-- Painted bands. -->
+  <polyline points="-40,-23 -13,-22" stroke="#8f4a2e" stroke-width="1.1" data-double="false"/>
+  <polyline points="13,-22 40,-23" stroke="#8f4a2e" stroke-width="1.1" data-double="false"/>
+  <polyline points="-38,-13 -33,-18 -28,-13 -23,-18 -18,-13 -14,-17" stroke="#8f4a2e" stroke-width="1.1" data-double="false"/>
+  <polyline points="14,-17 18,-13 23,-18 28,-13 33,-18 38,-13" stroke="#8f4a2e" stroke-width="1.1" data-double="false"/>
+  <!-- The doorway. -->
+  <polygon points="-13,2 -13,-28 -8,-35 0,-37 8,-35 13,-28 13,2" fill="#dcbb90" data-wash="true" stroke-width="1.4"/>
+  <polygon points="-9,2 -9,-26 -5,-31 0,-32.5 5,-31 9,-26 9,2" fill="#3a302a" stroke-width="1.4"/>
+  <!-- The thatched cone. -->
+  <polygon points="0,-97 -58,-38 -40,-33 -20,-30.5 0,-30 20,-30.5 40,-33 58,-38" fill="#d6b56c" data-wash="true" stroke="none"/>
+  <polygon points="0,-97 58,-38 40,-33 20,-30.5 10,-30.2" fill="#b9954f" data-wash="true" stroke="none" data-hatch-gap="3"/>
+  <polygon points="0,-97 -58,-38 -40,-33 -20,-30.5 0,-30 20,-30.5 40,-33 58,-38"/>
+  <line x1="-6" y1="-84" x2="-46" y2="-39" stroke="#a07f42" stroke-width="0.9" data-double="false"/>
+  <line x1="-3" y1="-78" x2="-26" y2="-34" stroke="#a07f42" stroke-width="0.9" data-double="false"/>
+  <line x1="0" y1="-74" x2="-6" y2="-32" stroke="#a07f42" stroke-width="0.9" data-double="false"/>
+  <line x1="3" y1="-80" x2="16" y2="-33" stroke="#8a6c36" stroke-width="0.9" data-double="false"/>
+  <line x1="6" y1="-82" x2="38" y2="-36" stroke="#8a6c36" stroke-width="0.9" data-double="false"/>
+  <polyline points="-33,-63 -16,-59 0,-58 16,-59 33,-63" stroke="#a07f42" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polygon points="-3,-94 -4,-101 0,-98 3,-102 3,-94" fill="#b9954f" stroke-width="1.2" data-double="false"/>
+  <!-- A clay pot. -->
+  <ellipse cx="66" cy="-9" rx="9" ry="9.5" fill="#b9714a" data-wash="true" stroke-width="1.6" data-hatch-gap="2.6" data-hatch-from="68"/>
+  <polygon points="61.5,-17 61,-22 71,-22 70.5,-17" fill="#b9714a" data-wash="true" stroke-width="1.4"/>
+  <ellipse cx="66" cy="-22.5" rx="5.6" ry="1.6" fill="#4a3a30" stroke-width="1.1" data-double="false"/>
+  <polyline points="58,-10 62,-12.5 66,-10 70,-12.5 74,-10" stroke="#f0e2c0" stroke-width="0.9" data-double="false"/>
+  <!-- A mortar and its pestle. -->
+  <polygon points="-58,0 -61,-15 -49,-15 -52,0" fill="#9a7450" data-wash="true" stroke-width="1.4"/>
+  <line x1="-54" y1="-12" x2="-48" y2="-34" stroke="#7a5a3c" stroke-width="2.2"/>
+  <polyline points="44,0 46,-7 48,0 50,-5 52,0" stroke="#b39a52" stroke-width="1.1" data-double="false"/>
+</svg>

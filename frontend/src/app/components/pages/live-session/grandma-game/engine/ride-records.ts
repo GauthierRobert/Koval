@@ -13,6 +13,8 @@ export interface RouteRecords {
   bestLap?: number;
   /** Best time per climb, seconds, by climb key (rides through the world). */
   byKey?: Record<string, number>;
+  /** The design of the world's roads these times were set on (see `ROADS_VERSION`). */
+  roads?: number;
 }
 
 export interface RecordStore {
@@ -21,6 +23,25 @@ export interface RecordStore {
 }
 
 const KEY = 'koval.grandmaGame.records';
+/**
+ * Bumped when roads of the world are redrawn: the climbs found on them are no longer the
+ * climbs the stored times were set on. Records of an older design lose those times, once.
+ */
+export const ROADS_VERSION = 1;
+/** The roads redrawn for each version, by id. Famous climbs (`climb:<id>`) keep their times. */
+const REDRAWN_ROADS: Record<number, readonly string[]> = {
+  1: ['A2-A5', 'A3-A5', 'A5-L1', 'T3-T5', 'T5-L8', 'L8-L1', 'L8-L6'],
+};
+
+/** `byKey` without the climbs of the roads redrawn since version `known` (`road>0`, `road<1`…). */
+function onCurrentRoads(byKey: Record<string, number>, known: number): Record<string, number> {
+  const redrawn = Object.entries(REDRAWN_ROADS)
+    .filter(([version]) => Number(version) > known)
+    .flatMap(([, roads]) => roads);
+  const gone = (key: string) =>
+    redrawn.some((r) => key.startsWith(`${r}>`) || key.startsWith(`${r}<`));
+  return Object.fromEntries(Object.entries(byKey).filter(([key]) => !gone(key)));
+}
 /** Ghosts kept, the starts ridden last: each is a few kilobytes. */
 export const MAX_GHOSTS = 12;
 
@@ -38,7 +59,7 @@ export function keepGhost(
 
 /** Reads what a store holds, dropping anything malformed or set on another route shape. */
 export function sanitizeRecords(raw: unknown, length: number): RouteRecords {
-  const fresh: RouteRecords = { length: Math.round(length), climbs: [] };
+  const fresh: RouteRecords = { length: Math.round(length), climbs: [], roads: ROADS_VERSION };
   const saved = raw as Partial<RouteRecords> | undefined;
   if (!saved || saved.length !== fresh.length) return fresh;
   if (Array.isArray(saved.climbs))
@@ -52,8 +73,11 @@ export function sanitizeRecords(raw: unknown, length: number): RouteRecords {
     );
   if (typeof saved.bestLap === 'number' && saved.bestLap > 0) fresh.bestLap = saved.bestLap;
   if (saved.byKey && typeof saved.byKey === 'object')
-    fresh.byKey = Object.fromEntries(
-      Object.entries(saved.byKey).filter(([, v]) => typeof v === 'number' && v > 0),
+    fresh.byKey = onCurrentRoads(
+      Object.fromEntries(
+        Object.entries(saved.byKey).filter(([, v]) => typeof v === 'number' && v > 0),
+      ),
+      typeof saved.roads === 'number' ? saved.roads : 0,
     );
   return fresh;
 }
@@ -68,9 +92,16 @@ export function localRecordStore(): RecordStore {
       return {};
     }
   };
+  const save = (mapId: string, records: RouteRecords) =>
+    writeGameItem(KEY, JSON.stringify({ ...readAll(), [mapId]: records }));
   return {
-    load: (mapId, length) => sanitizeRecords(readAll()[mapId], length),
-    save: (mapId, records) =>
-      writeGameItem(KEY, JSON.stringify({ ...readAll(), [mapId]: records })),
+    load: (mapId, length) => {
+      const stored = readAll()[mapId] as Partial<RouteRecords> | undefined;
+      const records = sanitizeRecords(stored, length);
+      // Times of an older world were just let go: written back, so it is done once for all.
+      if (stored?.byKey && stored.roads !== records.roads) save(mapId, records);
+      return records;
+    },
+    save,
   };
 }

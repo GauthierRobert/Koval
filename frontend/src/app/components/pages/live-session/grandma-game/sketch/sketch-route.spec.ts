@@ -14,7 +14,7 @@ import {
   onSideRoad,
 } from './sketch-course';
 import { LOOKS } from './sketch-looks';
-import { FOOT_M, buildCourse } from './sketch-route';
+import { FOOT_M, blendLine, buildCourse } from './sketch-route';
 import { ART_FILES } from './sketch-sprites';
 
 function courseOf(region: RegionId, seed = 1) {
@@ -43,7 +43,7 @@ describe('buildCourse', () => {
   });
 
   it('never puts scenery on the road, except what the road rides through', () => {
-    const through = new Set(['arch', 'icearch', 'coralarch', 'rainbow']);
+    const through = new Set(['arch', 'icearch', 'coralarch', 'rainbow', 'torii']);
     for (const id of regions) {
       const { course } = courseOf(id);
       for (const p of course.scenery)
@@ -52,9 +52,9 @@ describe('buildCourse', () => {
     }
   });
 
-  it('keeps the foot of wide drawings (kapok roots, ice blocks, firs) off the road', () => {
+  it('keeps the foot of wide drawings (kapok roots, ice blocks, firs, craters) off the road', () => {
     let wide = 0;
-    for (const id of ['jungle', 'glacier', 'alpine', 'clouds'] as RegionId[]) {
+    for (const id of ['jungle', 'glacier', 'alpine', 'clouds', 'moon'] as RegionId[]) {
       const { course } = courseOf(id);
       for (const p of course.scenery) {
         const foot = FOOT_M[p.kind as keyof typeof FOOT_M];
@@ -172,5 +172,27 @@ describe('onSideRoad', () => {
     expect(onSideRoad(fork, 520, -20)).toBe(true);
     expect(onSideRoad(fork, 520, 20)).toBe(false);
     expect(onSideRoad(fork, 480, -20)).toBe(false);
+  });
+});
+
+describe('blendLine', () => {
+  it("goes from one country's line to the next", () => {
+    expect(blendLine(400, 400, 0.3)).toBe(400);
+    expect(blendLine(400, 800, 0)).toBe(400);
+    expect(blendLine(400, 800, 0.5)).toBe(600);
+    expect(blendLine(400, 800, 1)).toBe(800);
+  });
+
+  it('brings a line down from the sky toward a country that has one', () => {
+    expect(blendLine(Infinity, 300, 0)).toBe(Infinity);
+    expect(blendLine(Infinity, 300, 0.25)).toBe(1200);
+    expect(blendLine(Infinity, 300, 1)).toBe(300);
+    expect(blendLine(Infinity, Infinity, 0.5)).toBe(Infinity);
+  });
+
+  it('lifts a line away when leaving the only country that has one', () => {
+    expect(blendLine(300, Infinity, 0)).toBe(300);
+    expect(blendLine(300, Infinity, 0.5)).toBe(600);
+    expect(blendLine(300, Infinity, 1)).toBe(Infinity);
   });
 });

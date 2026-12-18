@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-128 -44 258 62" data-height-m="1.2" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- A small Moon crater seen from the road: a low raised rim of grey regolith, its inside in shade on the left and sunlit on the right, pebbles and two tiny craters around it. -->
+  <ellipse data-role="shadow" cx="78" cy="1" rx="48" ry="7.7" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <!-- The outer slope of the raised rim. -->
+  <polygon points="-116,0 -104,-5 -94,-12 -85,-20 85,-20 94,-12 104,-5 116,0 64,4 0,5.5 -64,4" fill="#c9c9c6" data-wash="true" data-hatch-gap="3.4" data-hatch-from="52" data-hatch-weight="0.4"/>
+  <!-- The crest of the rim, then the bowl. -->
+  <polygon points="85.6,-20 79.1,-15.3 60.5,-11.35 32.8,-8.7 0,-7.8 -32.8,-8.7 -60.5,-11.35 -79.1,-15.3 -85.6,-20 -79.1,-24.7 -60.5,-28.65 -32.8,-31.3 0,-32.2 32.8,-31.3 60.5,-28.65 79.1,-24.7" fill="#dededa" data-smooth="true" data-rough="0.5" stroke-width="1.6"/>
+  <ellipse cx="0" cy="-19.5" rx="73" ry="9.5" fill="#a9aaa8" stroke="none"/>
+  <path d="M-73 -19.5 A 73 9.5 0 0 1 0 -29 C -26 -25 -34 -17 -18 -10.3 A 73 9.5 0 0 1 -73 -19.5 Z" fill="#6f7273" stroke="none"/>
+  <path d="M73 -19.5 A 73 9.5 0 0 0 30 -28.16 C 52 -25 58 -17 40 -11.55 A 73 9.5 0 0 0 73 -19.5 Z" fill="#ecece8" stroke="none"/>
+  <polygon points="74.4,-19.5 68.7,-15.8 52.6,-12.65 28.5,-10.55 0,-9.8 -28.5,-10.55 -52.6,-12.65 -68.7,-15.8 -74.4,-19.5 -68.7,-23.2 -52.6,-26.35 -28.5,-28.45 0,-29.2 28.5,-28.45 52.6,-26.35 68.7,-23.2" data-smooth="true" data-rough="0.5" stroke-width="1" data-double="false"/>
+  <!-- A few stones on the floor of the bowl. -->
+  <ellipse cx="8" cy="-17" rx="2.6" ry="1.2" fill="#8a8c8c" stroke="none"/>
+  <ellipse cx="22" cy="-21" rx="1.8" ry="0.9" fill="#8a8c8c" stroke="none"/>
+  <!-- Furrows down the outer slope. -->
+  <line x1="-70" y1="-11" x2="-80" y2="-2" stroke="#8a8c8c" stroke-width="0.9" data-double="false"/>
+  <line x1="-36" y1="-6" x2="-40" y2="2" stroke="#8a8c8c" stroke-width="0.9" data-double="false"/>
+  <line x1="4" y1="-5" x2="5" y2="3" stroke="#8a8c8c" stroke-width="0.9" data-double="false"/>
+  <line x1="42" y1="-6" x2="47" y2="2" stroke="#8a8c8c" stroke-width="0.9" data-double="false"/>
+  <line x1="76" y1="-12" x2="88" y2="-3" stroke="#8a8c8c" stroke-width="0.9" data-double="false"/>
+  <!-- Two tiny secondary craters. -->
+  <ellipse cx="-98" cy="9" rx="10" ry="2.8" fill="#c9c9c6" stroke-width="1" data-double="false"/>
+  <path d="M-108 9 A 10 2.8 0 0 1 -98 6.2 C -102 7.6 -102 10 -98 11.8 A 10 2.8 0 0 1 -108 9 Z" fill="#8a8c8c" stroke="none"/>
+  <ellipse cx="36" cy="11" rx="7" ry="2" fill="#c9c9c6" stroke-width="1" data-double="false"/>
+  <path d="M29 11 A 7 2 0 0 1 36 9 C 33 10 33 12 36 13 A 7 2 0 0 1 29 11 Z" fill="#8a8c8c" stroke="none"/>
+  <!-- Pebbles thrown out around it. -->
+  <polygon points="-124,1 -122,-5 -116,-5 -113,1" fill="#a9aaa8" stroke-width="1" data-double="false"/>
+  <ellipse cx="-64" cy="10" rx="3.4" ry="2" fill="#a9aaa8" stroke-width="0.9" data-double="false"/>
+  <ellipse cx="-18" cy="11" rx="2.4" ry="1.5" fill="#8a8c8c" stroke-width="0.8" data-double="false"/>
+  <polygon points="113,2 115,-4 122,-4 125,2" fill="#a9aaa8" stroke-width="1" data-double="false"/>
+  <ellipse cx="72" cy="10" rx="3" ry="1.8" fill="#c9c9c6" stroke-width="0.9" data-double="false"/>
+  <ellipse cx="98" cy="9" rx="2" ry="1.3" fill="#8a8c8c" stroke-width="0.8" data-double="false"/>
+</svg>

@@ -1,5 +1,5 @@
 import { signal } from '@angular/core';
-import { formatTimeMS } from '../../../../shared/format/format.utils';
+import { formatTimeHMS } from '../../../../shared/format/format.utils';
 import type { GameSession } from '../engine/game-session';
 import { decimalIn } from '../game-typography';
 import { REGIONS } from '../maps/world/world-regions';
@@ -78,7 +78,7 @@ export function saveRidePhoto(
     title: route.name,
     facts: [
       `${decimalIn(words.lang, ride.distanceKm)} km`,
-      formatTimeMS(Math.floor(ride.rideSeconds)),
+      formatTimeHMS(Math.floor(ride.rideSeconds)),
       `${Math.round(ride.climbed)} ${words.climbed}`,
     ],
     credit: 'Koval',

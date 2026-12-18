@@ -23,6 +23,15 @@ export const REGION_STARTS: Record<RegionId, string> = {
   reef: 'U1',
   mesa: 'M1',
   jungle: 'J1',
+  flanders: 'V1',
+  nord: 'N0',
+  lario: 'O2',
+  highlands: 'H1',
+  sakura: 'K1',
+  savanna: 'S1',
+  dunes: 'D1',
+  volcano: 'Y1',
+  moon: 'X1',
 };
 
 export const DEFAULT_START: RouteStart = { node: 'P1', road: null };

@@ -41,16 +41,32 @@ export const MAX_SPEED_MS = 25;
 const MIN_EFFECTIVE_SPEED = 0.5;
 /**
  * Whoever keeps pushing on the pedals keeps moving: on a wall too steep for their legs they
- * go up at a walk, as riders do on the Koppenberg, rather than stall on the slope. The walk
- * is brisker the harder they push, so effort still counts where the legs cannot ride.
+ * go up at a brisk walk, as riders do on the Koppenberg, rather than stall on the slope. The
+ * walk is brisker the harder they push, so effort still counts where the legs cannot ride.
+ * It is kinder than the physics on purpose: a light or new rider must not spend half the
+ * ride at 2 km/h, watching a wall that never ends.
  */
-export const WALKING_SPEED_MS = 1;
+export const WALKING_SPEED_MS = 1.8;
 /** Soft-pedalling: the bike stands still below `STILL_W`, and is pushed slowly at `STROLL_W`. */
 const STILL_W = 10;
-const STROLL_W = 40;
-const STROLL_SPEED_MS = 0.6;
+const STROLL_W = 60;
+const STROLL_SPEED_MS = 1.2;
 /** From this power the walk is at its briskest. */
 const BRISK_W = 200;
+/**
+ * Riders brake down a steep hill: from `BRAKE_FROM` (as a gradient) the top speed comes down
+ * with the slope, to `BRAKED_SPEED_MS` on the steepest. Nobody drops down the cobbles of the
+ * Koppenberg at 90 km/h.
+ */
+const BRAKE_FROM = -0.04;
+const BRAKE_PER_GRADE = 117;
+const BRAKED_SPEED_MS = 13;
+
+/** The fastest a rider lets the bike go on a road of this gradient (m/s). */
+export function topSpeed(gradient: number): number {
+  if (gradient >= BRAKE_FROM) return MAX_SPEED_MS;
+  return Math.max(BRAKED_SPEED_MS, MAX_SPEED_MS + (gradient - BRAKE_FROM) * BRAKE_PER_GRADE);
+}
 
 /** The slowest a rider pushing `powerW` goes, whatever the slope (m/s). */
 export function walkingSpeed(powerW: number): number {
@@ -82,7 +98,7 @@ export function stepSpeed(
     (Math.max(0, powerW) * DRIVETRAIN_EFFICIENCY) / Math.max(speedMs, MIN_EFFECTIVE_SPEED);
   const accel =
     (propulsive - resistiveForce(speedMs, body, road)) / (body.massKg + ROTATIONAL_MASS);
-  return Math.min(MAX_SPEED_MS, Math.max(walkingSpeed(powerW), speedMs + accel * dt));
+  return Math.min(topSpeed(road.gradient), Math.max(walkingSpeed(powerW), speedMs + accel * dt));
 }
 
 /** Steady-state speed for a constant power (bisection on the power balance). */

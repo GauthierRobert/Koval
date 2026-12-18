@@ -64,15 +64,21 @@
   outline-offset: 2px;
 }
 
-/* Settings: a small card that opens above the toolbar. */
+/*
+ * Settings: a small card that opens above the toolbar. The game makes room for it there (the
+ * map steps aside while it is open) and may lift it over what sits on the dock
+ * (`--settings-lift`).
+ */
 .settings {
   position: absolute;
   right: 0;
-  bottom: calc(100% + var(--space-sm));
+  bottom: calc(100% + var(--space-sm) + var(--settings-lift, 0px));
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
-  width: 250px;
+  /* As wide as its longest line: a label and its value never wrap. */
+  width: max-content;
+  min-width: 250px;
   max-width: calc(100cqw - var(--space-md));
   padding: var(--space-sm) var(--space-md);
   border-radius: var(--radius-lg);
@@ -99,6 +105,11 @@
   gap: var(--space-xs);
   color: var(--text-muted);
   font-weight: 600;
+  white-space: nowrap;
+}
+
+.setting-label svg {
+  flex: none;
 }
 
 .setting select {
@@ -208,6 +219,7 @@
   .settings {
     left: 0;
     width: auto;
+    min-width: 0;
     max-width: none;
     max-height: calc(100cqh - var(--dock-h, 200px) - 140px);
     overflow-y: auto;
@@ -247,7 +259,8 @@
 
   .settings {
     left: auto;
-    width: 290px;
+    width: max-content;
+    min-width: 290px;
     max-width: calc(100cqw - var(--space-md));
     max-height: calc(100cqh - var(--dock-h, 72px) - var(--space-lg));
     overflow-y: auto;

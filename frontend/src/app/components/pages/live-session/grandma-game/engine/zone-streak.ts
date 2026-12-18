@@ -1,11 +1,11 @@
 import type { PowerZone } from './grandma-race';
 
 /**
- * How long the rider has stayed on target without a break. Free rides (no target) have no
- * streak.
+ * How long the rider has stayed on target without a break. On a free ride the target is the
+ * rider's own pace: the streak lasts while they keep riding, and hold on when she attacks.
  */
 
-/** A dip under the target this short does not break the streak (a gear change, a sip). */
+/** A dip under the target (or a surge over it) this short does not break the streak. */
 const GRACE_S = 4;
 
 export class ZoneStreak {
@@ -15,12 +15,9 @@ export class ZoneStreak {
   best = 0;
   private outFor = 0;
 
-  update(dt: number, zone: PowerZone, hasTarget: boolean): void {
-    if (!hasTarget) {
-      this.seconds = 0;
-      return;
-    }
-    if (zone === 'zone' || zone === 'over') {
+  update(dt: number, zone: PowerZone): void {
+    // Well over the target is not holding it: a surge is forgiven like a dip, no more.
+    if (zone === 'zone') {
       this.outFor = 0;
       this.seconds += dt;
       this.best = Math.max(this.best, this.seconds);

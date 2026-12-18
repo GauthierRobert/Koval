@@ -1,0 +1,102 @@
+<div class="frame" [style.--aspect]="world.aspect">
+  <div
+    #scroller
+    class="scroller"
+    [class.pannable]="level() > 0"
+    (pointerdown)="onPointerDown($event)"
+    (pointermove)="onPointerMove($event)"
+    (pointerup)="onPointerUp()"
+    (pointercancel)="onPointerUp()"
+  >
+    <!-- One Tab stop: the arrow keys go from place to place, Enter starts there. -->
+    <svg
+      #map
+      class="world"
+      [attr.viewBox]="world.viewBox"
+      [style.width.%]="zoom() * 100"
+      [style.--u]="unit()"
+      role="group"
+      [attr.aria-label]="'GRANDMA_GAME.WORLD_MAP_LABEL' | translate"
+      (click)="pickNear($event)"
+      (keydown)="onMapKey($event)"
+    >
+      @for (area of areas; track area.id) {
+        <g class="area" [attr.fill]="area.color">
+          @for (dot of area.dots; track $index) {
+            <circle [attr.cx]="dot.x" [attr.cy]="dot.y" [attr.r]="areaRadius" />
+          }
+        </g>
+      }
+      @for (road of world.roads; track road.id) {
+        <path
+          class="road"
+          [class.leaving]="leaving().has(road.id)"
+          [class.first]="road.id === selected().road"
+          [attr.d]="road.d"
+        />
+      }
+      @for (place of world.places; track place.id) {
+        <g
+          class="place"
+          [class.selected]="place.id === selected().node"
+          role="button"
+          [attr.tabindex]="place.id === selected().node ? 0 : -1"
+          [attr.data-place]="place.id"
+          [attr.aria-label]="place.name"
+          [attr.aria-pressed]="place.id === selected().node"
+        >
+          <circle class="hit" [attr.cx]="place.at.x" [attr.cy]="place.at.y" />
+          <circle
+            class="dot"
+            [attr.cx]="place.at.x"
+            [attr.cy]="place.at.y"
+            [attr.fill]="place.color"
+          />
+          <title>{{ place.name }}</title>
+        </g>
+      }
+      <g aria-hidden="true">
+        @for (label of labels().regions; track label.id) {
+          <text class="region-name" [attr.x]="label.x" [attr.y]="label.y">
+            @for (line of label.lines; track $index) {
+              <tspan [attr.x]="label.x" [attr.dy]="$index ? '1.12em' : 0">{{ line }}</tspan>
+            }
+          </text>
+        }
+        @for (label of labels().places; track label.id) {
+          <text
+            class="place-name"
+            [class.selected]="label.id === selected().node"
+            [attr.x]="label.x"
+            [attr.y]="label.y"
+            [attr.text-anchor]="label.anchor"
+          >
+            {{ label.lines[0] }}
+          </text>
+        }
+      </g>
+    </svg>
+  </div>
+  <div class="zoom">
+    <button
+      type="button"
+      class="zoom-btn"
+      [disabled]="level() === lastLevel"
+      [attr.aria-label]="'GRANDMA_GAME.MAP_ZOOM_IN' | translate"
+      [title]="'GRANDMA_GAME.MAP_ZOOM_IN' | translate"
+      (click)="zoomBy(1)"
+    >
+      <svg appIcon="zoom-in" width="18" height="18" aria-hidden="true"></svg>
+    </button>
+    <button
+      type="button"
+      class="zoom-btn"
+      [disabled]="level() === 0"
+      [attr.aria-label]="'GRANDMA_GAME.MAP_ZOOM_OUT' | translate"
+      [title]="'GRANDMA_GAME.MAP_ZOOM_OUT' | translate"
+      (click)="zoomBy(-1)"
+    >
+      <svg appIcon="zoom-out" width="18" height="18" aria-hidden="true"></svg>
+    </button>
+  </div>
+</div>

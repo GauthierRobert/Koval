@@ -56,7 +56,8 @@
   pointer-events: none;
 }
 
-@media (max-width: 640px) {
+/* A phone, upright or on its side: the screen is small, the page's margin too. */
+@media (max-width: 640px), (max-height: 480px) {
   .live-page.fixed {
     padding: var(--space-sm);
   }

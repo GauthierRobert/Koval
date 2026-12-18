@@ -47,3 +47,28 @@ export function decimalIn(lang: string, value: number, digits = 1): string {
 export function percentIn(lang: string, value: number, digits = 0): string {
   return decimalIn(lang, value, digits) + (lang.startsWith('fr') ? `${NBSP}%` : '%');
 }
+
+/**
+ * A distance along the road, as a rider reads it: `1.2 km` from a kilometre up, metres
+ * below (`300 m`, by fifties; `40 m`, by tens, when it is close). Never `0`: what is ahead
+ * is at least ten metres away. The unit stays with its number (no line break between them).
+ */
+export function distanceIn(lang: string, metres: number): string {
+  if (metres >= 950) return `${decimalIn(lang, Math.round(metres / 100) / 10)}${NBSP}km`;
+  const step = metres > 200 ? 50 : 10;
+  return `${Math.max(10, Math.round(metres / step) * step)}${NBSP}m`;
+}
+
+/** A whole number with a real minus sign (`−30`, not `-30`): an altitude, a gap. */
+export function signedIn(value: number): string {
+  const rounded = Math.round(value);
+  return rounded < 0 ? `\u2212${-rounded}` : String(rounded);
+}
+
+/**
+ * `text` with every number kept on the line of the word that follows it (`2.1 km`,
+ * `5 stars`): a toast never ends a line on a figure whose unit starts the next one.
+ */
+export function numbersWithUnits(text: string): string {
+  return text.replace(/(\d) (?=\S)/g, `$1${NBSP}`);
+}

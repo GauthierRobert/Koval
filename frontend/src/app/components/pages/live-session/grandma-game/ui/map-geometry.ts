@@ -197,13 +197,7 @@ export function miniMapGeometry(
   const roads = WORLD.roads
     .map((road) => designOf(road).plan)
     .filter((plan) => plan.some(([x, y]) => near(x, y)))
-    .map((plan) =>
-      line(
-        plan.map((p) => p[0]),
-        plan.map((p) => p[1]),
-        1,
-      ),
-    )
+    .map((plan) => smoothPath(plan.map(([x, y]) => project(x, y))))
     .join('');
   const places = nameplaces(
     WORLD.nodes.filter((n) => near(n.x, n.y)),
@@ -284,8 +278,13 @@ export function profileGeometry(
 export interface WorldGeometry {
   viewBox: string;
   aspect: number;
+  /** The size of the view box, and how many of its units a kilometre takes. */
+  width: number;
+  height: number;
+  unitsPerKm: number;
   roads: { id: string; d: string }[];
   places: { id: string; name: string; region: RegionId; at: Point; color: string }[];
+  /** `at`: the middle of the region's places. */
   regions: { id: RegionId; nameKey: string; at: Point; color: string }[];
   project(x: number, y: number): Point;
 }
@@ -311,12 +310,7 @@ export function worldGeometry(): WorldGeometry {
   });
   const roads = WORLD.roads.map((road) => ({
     id: road.id,
-    d: designOf(road)
-      .plan.map(([x, y], i) => {
-        const p = project(x, y);
-        return `${i ? 'L' : 'M'}${p.x} ${p.y}`;
-      })
-      .join(''),
+    d: smoothPath(designOf(road).plan.map(([x, y]) => project(x, y))),
   }));
   const places = WORLD.nodes.map((n) => ({
     id: n.id,
@@ -328,7 +322,7 @@ export function worldGeometry(): WorldGeometry {
   const regions = (Object.keys(REGIONS) as RegionId[]).map((id) => {
     const mine = WORLD.nodes.filter((n) => n.region === id);
     const x = mine.reduce((s, n) => s + n.x, 0) / mine.length;
-    const y = Math.max(...mine.map((n) => n.y)) + 1800;
+    const y = mine.reduce((s, n) => s + n.y, 0) / mine.length;
     return {
       id,
       nameKey: REGIONS[id].nameKey,
@@ -336,8 +330,57 @@ export function worldGeometry(): WorldGeometry {
       color: REGIONS[id].poster.ground,
     };
   });
-  world = { viewBox: `0 0 ${W} ${H}`, aspect: W / H, roads, places, regions, project };
+  world = {
+    viewBox: `0 0 ${W} ${H}`,
+    aspect: W / H,
+    width: W,
+    height: H,
+    unitsPerKm: scale * 1000,
+    roads,
+    places,
+    regions,
+    project,
+  };
   return world;
+}
+
+/**
+ * A curve through every point, as the road itself bends between the points of its plan
+ * (the same centripetal Catmull-Rom spline, written as SVG cubic curves).
+ */
+export function smoothPath(points: readonly Point[]): string {
+  if (points.length < 2) return '';
+  const at = (i: number): Point => {
+    if (i < 0) return mirror(points[0], points[1]);
+    if (i >= points.length) return mirror(points[points.length - 1], points[points.length - 2]);
+    return points[i];
+  };
+  const parts = [`M${round(points[0].x)} ${round(points[0].y)}`];
+  for (let i = 0; i < points.length - 1; i++) {
+    const [p0, p1, p2, p3] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
+    const d1 = Math.sqrt(Math.hypot(p1.x - p0.x, p1.y - p0.y)) || 1e-3;
+    const d2 = Math.sqrt(Math.hypot(p2.x - p1.x, p2.y - p1.y)) || 1e-3;
+    const d3 = Math.sqrt(Math.hypot(p3.x - p2.x, p3.y - p2.y)) || 1e-3;
+    const handle = (a: Point, b: Point, c: Point, da: number, db: number): Point => {
+      // The control point beside `b`, on the way to `c`, with `a` on its other side.
+      const k = 3 * da * (da + db);
+      const w = 2 * da * da + 3 * da * db + db * db;
+      return {
+        x: (da * da * c.x - db * db * a.x + w * b.x) / k,
+        y: (da * da * c.y - db * db * a.y + w * b.y) / k,
+      };
+    };
+    const c1 = handle(p0, p1, p2, d1, d2);
+    const c2 = handle(p3, p2, p1, d3, d2);
+    parts.push(
+      `C${round(c1.x)} ${round(c1.y)} ${round(c2.x)} ${round(c2.y)} ${round(p2.x)} ${round(p2.y)}`,
+    );
+  }
+  return parts.join('');
+}
+
+function mirror(edge: Point, inner: Point): Point {
+  return { x: 2 * edge.x - inner.x, y: 2 * edge.y - inner.y };
 }
 
 function round(v: number): number {

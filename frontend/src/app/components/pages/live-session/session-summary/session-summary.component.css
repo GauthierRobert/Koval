@@ -284,16 +284,17 @@
     text-align: right;
   }
 
-  /* The block's name gives way first: the numbers are what the table is for. */
+  /* The block's name gives way first, onto a second line: the numbers keep theirs. */
   .summary-table td:first-child {
     max-width: 0;
     width: 34%;
+    white-space: normal;
   }
 
   .block-type {
     max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
     vertical-align: middle;
   }
 }

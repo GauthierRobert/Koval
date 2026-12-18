@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-96 -106 192 110" data-height-m="90" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Far slag heaps of the coalfield: two dark regular cones, one behind the other, grass creeping up their lower slopes, the right side in shade. -->
+  <!-- The cone behind. -->
+  <polygon points="-92,0 -52,-62 -47,-65 -42,-62 -2,0" fill="#5b5753" data-wash="true" stroke-width="1.6" data-rough="0.35" data-hatch-gap="4" data-hatch-from="-46" data-hatch-weight="0.4"/>
+  <polygon points="-47,-65 -42,-62 -2,0 -36,0 -43,-36" fill="rgba(54,51,49,0.6)" stroke="none"/>
+  <polygon points="-92,0 -81,-17 -70,-13 -60,-16 -48,-11 -36,-13 -24,-9 -12,-12 -9,-11 -2,0" fill="#a3b08c" stroke-width="1" data-double="false"/>
+  <!-- The cone in front, taller: bare black slag, a flat tip where the tubs were emptied. -->
+  <polygon points="-66,0 8,-97 14,-100 20,-97 92,0" fill="#4c4946" data-rough="0.35" data-hatch-gap="4" data-hatch-from="16" data-hatch-weight="0.4"/>
+  <polygon points="14,-100 20,-97 92,0 34,0 22,-50" fill="#363331" stroke="none"/>
+  <!-- The old haul track winding up, and gullies washed into the slag. -->
+  <polyline points="-44,-28 -18,-40 6,-56 16,-70" stroke="rgba(176,170,160,0.7)" stroke-width="1.1" data-smooth="true" data-double="false"/>
+  <polyline points="22,-62 40,-46 62,-38" stroke="rgba(120,115,108,0.7)" stroke-width="1" data-smooth="true" data-double="false"/>
+  <line x1="-6" y1="-50" x2="-12" y2="-28" stroke="#2a2622" stroke-width="0.8" data-double="false"/>
+  <line x1="40" y1="-48" x2="48" y2="-26" stroke="#24211f" stroke-width="0.8" data-double="false"/>
+  <!-- Grass and birch scrub on the lower slopes. -->
+  <polygon points="-66,0 -49,-22 -38,-17 -26,-21 -12,-15 0,-18 12,-12 24,-15 36,-10 48,-13 60,-9 72,-12 83,-12 92,0" fill="#8fa377" stroke-width="1.2" data-double="false"/>
+  <polygon points="30,0 26,-14.5 36,-10 48,-13 60,-9 72,-12 83,-12 92,0" fill="rgba(70,90,60,0.45)" stroke="none"/>
+  <g data-role="blob" fill="#6f8c58" data-wash="true" stroke-width="1" data-hatch-from="-24">
+    <circle cx="-34" cy="-5" r="5"/>
+    <circle cx="-27" cy="-7" r="5.5"/>
+    <circle cx="-19" cy="-5" r="4.5"/>
+  </g>
+  <g data-role="blob" fill="#6f8c58" data-wash="true" stroke-width="1" data-hatch-from="54">
+    <circle cx="48" cy="-4" r="4.5"/>
+    <circle cx="55" cy="-6" r="5"/>
+    <circle cx="62" cy="-4" r="4"/>
+  </g>
+</svg>

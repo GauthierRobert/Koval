@@ -42,8 +42,44 @@ describe('RideLoop', () => {
     );
     loop.start();
     after(8 * 3600_000);
+    after(50);
+    loop.stop();
+    // Like the recorder, which records nothing of it and pauses the ride.
+    expect(steps).toEqual([0, 0.05]);
+  });
+
+  it('catches up a gap the recorder catches up too', () => {
+    const steps: number[] = [];
+    const loop = new RideLoop(
+      () => 20,
+      (elapsed) => steps.push(elapsed),
+    );
+    loop.start();
+    after(MAX_FRAME_GAP_S * 1000);
     loop.stop();
     expect(steps).toEqual([MAX_FRAME_GAP_S]);
+  });
+
+  it('steps at once when asked, outside the zone, and keeps its beat from there', () => {
+    const steps: number[] = [];
+    const loop = new RideLoop(
+      () => 10,
+      (elapsed) => steps.push(elapsed),
+    );
+    const zone = { runOutsideAngular: vi.fn((fn: () => void) => fn()) };
+    // Not started: nothing to step.
+    loop.now(zone);
+    expect(steps).toEqual([]);
+    loop.start();
+    now += 30;
+    loop.now(zone);
+    expect(zone.runOutsideAngular).toHaveBeenCalledTimes(1);
+    expect(steps).toEqual([0.03]);
+    // The beat it was waiting for is gone: the next one comes a full interval later.
+    after(100);
+    expect(steps).toHaveLength(2);
+    expect(steps[1]).toBeCloseTo(0.1);
+    loop.stop();
   });
 
   it('keeps going after a step that throws, and stops when told', () => {

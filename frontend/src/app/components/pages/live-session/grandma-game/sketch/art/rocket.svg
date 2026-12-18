@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-46 -116 100 128" data-height-m="14" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- A retro Moon rocket standing on its three fins: a plump cream hull with a blue nose and fins and a yellow band, a brass porthole, a hatch and its ladder, an aerial on the nose. -->
+  <ellipse data-role="shadow" cx="8" cy="1" rx="40" ry="6.4" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <!-- Side fins with their foot pads. -->
+  <polygon points="-13,-42 -20,-35 -27,-21 -31,-7 -32,0 -26,0 -24,-9 -18,-19 -10,-24" fill="#3f78b0"/>
+  <polygon points="13,-42 20,-35 27,-21 31,-7 32,0 26,0 24,-9 18,-19 10,-24" fill="#35669a" data-hatch-gap="3" data-hatch-from="16"/>
+  <ellipse cx="-29" cy="0" rx="5" ry="1.8" fill="#77716a" stroke-width="1" data-double="false"/>
+  <ellipse cx="29" cy="0" rx="5" ry="1.8" fill="#77716a" stroke-width="1" data-double="false"/>
+  <!-- The engine bell. -->
+  <polygon points="-6,-14 6,-14 9,-7 -9,-7" fill="#4d4744" stroke-width="1.4"/>
+  <!-- The hull. -->
+  <polygon points="0,-100 -2.6,-96 -5.5,-90 -8,-84 -11,-75 -13,-66 -14.5,-56 -15,-46 -14,-36 -11.5,-26 -8.5,-18 -7,-14 7,-14 8.5,-18 11.5,-26 14,-36 15,-46 14.5,-56 13,-66 11,-75 8,-84 5.5,-90 2.6,-96" fill="#f3ead6" data-wash="true"/>
+  <polygon points="0,-100 -2.6,-96 -5.5,-90 -8,-84 8,-84 5.5,-90 2.6,-96" fill="#3f78b0" stroke-width="1.4"/>
+  <!-- A yellow band round the middle. -->
+  <polygon points="-13.9,-60 13.9,-60 14.7,-52 -14.7,-52" fill="#e8b84a" stroke-width="1.2" data-double="false"/>
+  <!-- Shade down the right of the hull. -->
+  <polygon points="5,-92 8,-84 11,-75 13,-66 14.5,-56 15,-46 14,-36 11.5,-26 8.5,-18 7,-14 5,-14 7,-30 8,-50 7,-70" fill="rgba(60,48,56,0.2)" stroke="none" data-hatch-gap="3"/>
+  <!-- The porthole in its brass ring. -->
+  <circle cx="0" cy="-75" r="6" fill="#d9b25a" stroke-width="1.2"/>
+  <circle cx="0" cy="-75" r="3.8" fill="#a9c8d6" stroke-width="1" data-double="false"/>
+  <ellipse cx="-1.2" cy="-76.4" rx="1.4" ry="1" fill="rgba(255,255,255,0.85)" stroke="none"/>
+  <!-- The front fin, edge on. -->
+  <polygon points="-2.4,-34 2.4,-34 3.4,-12 4.6,0 -4.6,0 -3.4,-12" fill="#3a70a8" stroke-width="1.4"/>
+  <!-- The hatch and its ladder. -->
+  <polygon points="-11,-33 -5,-33 -5,-23 -10,-23" fill="#e2d6bc" stroke-width="1" data-double="false"/>
+  <line x1="-10" y1="-23" x2="-19" y2="0" stroke-width="1.2" data-double="false"/>
+  <line x1="-5" y1="-23" x2="-14" y2="0" stroke-width="1.2" data-double="false"/>
+  <line x1="-11.6" y1="-19" x2="-6.6" y2="-19" stroke-width="0.9" data-double="false"/>
+  <line x1="-13.5" y1="-14" x2="-8.5" y2="-14" stroke-width="0.9" data-double="false"/>
+  <line x1="-15.5" y1="-9" x2="-10.5" y2="-9" stroke-width="0.9" data-double="false"/>
+  <line x1="-17.4" y1="-4" x2="-12.4" y2="-4" stroke-width="0.9" data-double="false"/>
+  <!-- The aerial. -->
+  <line x1="0" y1="-100" x2="0" y2="-109" stroke-width="1.1" data-double="false"/>
+  <circle cx="0" cy="-110.5" r="1.6" fill="#d9b25a" stroke-width="0.9" data-double="false"/>
+</svg>

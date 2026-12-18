@@ -48,6 +48,7 @@ export const FOOT_M: Partial<Record<SpriteKind, number>> = {
   cumulus: 4.8,
   serac: 4.1,
   pine: 3.5,
+  crater: 2.4,
   igloo: 2.1,
   bush: 1.4,
   rock: 0.9,
@@ -72,7 +73,7 @@ const BLEND_TO = 0.7;
 const BLEND_STEPS = 7;
 /** Things that only stand in water, and arches that span the road. */
 const IN_WATER: ReadonlySet<SpriteKind> = new Set(['boat', 'fin', 'iceberg']);
-const ARCHES: ReadonlySet<SpriteKind> = new Set(['icearch', 'coralarch', 'rainbow']);
+const ARCHES: ReadonlySet<SpriteKind> = new Set(['icearch', 'coralarch', 'rainbow', 'torii']);
 /** Wild flowers by the road, where flowers grow. */
 const FLOWERY: ReadonlySet<RegionId> = new Set([
   'polder',
@@ -82,6 +83,10 @@ const FLOWERY: ReadonlySet<RegionId> = new Set([
   'alpine',
   'fjord',
   'jungle',
+  'flanders',
+  'lario',
+  'highlands',
+  'sakura',
 ]);
 const ARROWS: Record<Turn, string> = { left: '↰', straight: '↑', right: '↱', back: '↶' };
 
@@ -132,11 +137,13 @@ export function buildCourse(
   const { looks, zones } = colours(legs);
   const terrainFrom = Math.floor(origin / TERRAIN_M);
   const terrain = new Uint8Array(Math.ceil(end / TERRAIN_M) - terrainFrom + 2);
+  let li = 0;
   for (let i = 0; i < terrain.length; i++) {
     const d = (terrainFrom + i) * TERRAIN_M;
-    terrain[i] = classify(REGIONS[route.regionAt(d)], route.elevationAt(d), (k) =>
-      route.gradientAt(d + k * TERRAIN_M),
-    );
+    while (li < legs.length - 1 && d >= legs[li].start + legs[li].length) li++;
+    const leg = legs[li];
+    const lines = leg && d >= leg.start ? linesAt(leg, d - leg.start) : REGIONS[route.regionAt(d)];
+    terrain[i] = classify(lines, route.elevationAt(d), (k) => route.gradientAt(d + k * TERRAIN_M));
   }
   const scenery: Placed[] = [];
   const branches: Branch[] = [];
@@ -244,12 +251,44 @@ function colours(legs: readonly Leg[]): { looks: Look[]; zones: LookZone[] } {
   return { looks, zones };
 }
 
-function classify(region: Region, altitude: number, gradient: (k: number) => number): Terrain {
+/** The altitudes above which a country's ground is bare rock, then snow. */
+type GroundLines = Pick<Region, 'rockLine' | 'snowLine'>;
+
+/** How much of the region a leg ends in there is `d` metres along it (0: none, 1: all). */
+function regionShare(leg: Leg, d: number): number {
+  if (leg.from.region === leg.to.region) return 0;
+  const t = Math.min(1, Math.max(0, (d / leg.length - BLEND_FROM) / (BLEND_TO - BLEND_FROM)));
+  return t * t * (3 - 2 * t);
+}
+
+/**
+ * A rock or snow line between two countries, `share` of the way into the second. Where only
+ * one has such a line it comes down from the sky as that country nears: taken whole from the
+ * middle of the road, the hills of Tuscany turned to the Riviera's bare rock in one step.
+ */
+export function blendLine(a: number, b: number, share: number): number {
+  if (a === b) return a;
+  if (Number.isFinite(a) && Number.isFinite(b)) return a + (b - a) * share;
+  if (Number.isFinite(b)) return share > 0 ? b / share : Infinity;
+  return share < 1 ? a / (1 - share) : Infinity;
+}
+
+function linesAt(leg: Leg, d: number): GroundLines {
+  const a = REGIONS[leg.from.region];
+  const b = REGIONS[leg.to.region];
+  const share = regionShare(leg, d);
+  return {
+    rockLine: blendLine(a.rockLine, b.rockLine, share),
+    snowLine: blendLine(a.snowLine, b.snowLine, share),
+  };
+}
+
+function classify(lines: GroundLines, altitude: number, gradient: (k: number) => number): Terrain {
   let steep = 0;
   for (let k = -2; k <= 2; k++) steep += Math.abs(gradient(k)) / 5;
-  return altitude >= region.snowLine
+  return altitude >= lines.snowLine
     ? Terrain.Snow
-    : altitude >= region.rockLine
+    : altitude >= lines.rockLine
       ? Terrain.Rock
       : steep > 0.03
         ? Terrain.Slopes
@@ -286,6 +325,8 @@ function climbSign(metres: number, gradient: number, lang: string): string {
 function famousSign(climb: MonumentClimb, lang: string): string {
   const f = climbFigures(climb);
   const length = roadLength(f.length, lang, 1);
+  // A cobbled sector is all but flat: its sign gives its length and its stars.
+  if (climb.pave) return `${climb.name}  ${length} · ${'★'.repeat(climb.pave)}`;
   const gradient = percentIn(lang, f.gradient * 100, 1);
   return `${climb.name}  ↗ ${length} · ${gradient} · max ${percentIn(lang, f.steepest * 100)}`;
 }
@@ -323,18 +364,12 @@ function decorate(leg: Leg, lang: string): Placed[] {
   };
   const a = REGIONS[leg.from.region];
   const b = REGIONS[leg.to.region];
-  /** How much of region `b` there is at `d` (0 all `a`, 1 all `b`). */
-  const share = (d: number) => {
-    if (a === b) return 0;
-    const t = Math.min(1, Math.max(0, (d / length - BLEND_FROM) / (BLEND_TO - BLEND_FROM)));
-    return t * t * (3 - 2 * t);
-  };
-  const regionAt = (d: number) => (share(d) < 0.5 ? a : b);
+  const regionAt = (d: number) => (regionShare(leg, d) < 0.5 ? a : b);
   const zAt = (d: number) =>
     leg.zs[Math.min(leg.zs.length - 1, Math.max(0, Math.round(d / SAMPLE_M)))];
   const terrainAt = (d: number) =>
     classify(
-      regionAt(d),
+      linesAt(leg, d),
       zAt(d),
       (k) => (zAt(d + k * TERRAIN_M + 15) - zAt(d + k * TERRAIN_M - 15)) / 30,
     );
@@ -352,7 +387,7 @@ function decorate(leg: Leg, lang: string): Placed[] {
   /** Keeps a thing of region `r` at `d` as often as the region is there. */
   const belongs = (r: Region, d: number) => {
     if (a === b) return true;
-    const s = share(d);
+    const s = regionShare(leg, d);
     return rng.next() < (r === b ? s : 1 - s);
   };
   for (const region of a === b ? [a] : [a, b]) {
@@ -388,7 +423,9 @@ function decorate(leg: Leg, lang: string): Placed[] {
         if (IN_WATER.has(kind)) {
           const w = lookAt(d).water;
           if (!w) continue;
-          lateral = w.side * (w.to === null ? w.from + 16 + rng.next() * 30 : (w.from + w.to) / 2);
+          // On the sea or a wide lake, not far from the shore; on a canal, in the middle.
+          const middle = w.to !== null && w.to - w.from <= 90 ? (w.from + w.to) / 2 : null;
+          lateral = w.side * (middle ?? w.from + 16 + rng.next() * 30);
         } else if (ARCHES.has(kind)) {
           lateral = 0;
         } else {

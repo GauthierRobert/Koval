@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-98 -106 172 118" data-height-m="0.5" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- A plump tropical reef fish swimming to the right: orange, two white bands edged in dark, a round eye. It floats: the foot is under its belly. -->
+  <!-- Tail and fins, behind the body. -->
+  <polygon points="-48,-38 -70,-62 -88,-64 -82,-39 -88,-13 -70,-15" fill="#dc7a2e" data-wash="true" data-smooth="true" stroke-width="1.8"/>
+  <polygon points="-32,-64 -20,-90 2,-97 24,-89 34,-64" fill="#dc7a2e" data-wash="true" data-smooth="true" stroke-width="1.8"/>
+  <polygon points="-6,-8 -14,7 4,6 14,-6" fill="#dc7a2e" data-wash="true" data-smooth="true" stroke-width="1.6"/>
+  <polygon points="-38,-16 -48,0 -30,-1 -22,-10" fill="#dc7a2e" data-wash="true" data-smooth="true" stroke-width="1.6"/>
+  <!-- The body, lighter on its back. -->
+  <ellipse cx="0" cy="-38" rx="56" ry="38" fill="#ee9440" stroke="none"/>
+  <ellipse cx="-6" cy="-54" rx="40" ry="16" fill="rgba(250,190,120,0.5)" stroke="none"/>
+  <!-- Two white bands. -->
+  <path d="M16 -74.4 L30 -70.1 C 36 -50 36 -26 30 -5.9 L16 -1.6 C 22 -26 22 -50 16 -74.4 Z" fill="#fbf8f0" stroke="none"/>
+  <path d="M-34 -68.2 L-22 -72.9 C -17 -50 -17 -26 -22 -3.1 L-34 -7.8 C -29 -26 -29 -50 -34 -68.2 Z" fill="#fbf8f0" stroke="none"/>
+  <!-- Shade under the belly. -->
+  <path d="M-56 -38 A 56 38 0 0 0 56 -38 A 56 24 0 0 1 -56 -38 Z" fill="rgba(150,70,30,0.3)" stroke="none"/>
+  <!-- The dark edges of the bands. -->
+  <polyline points="16,-74.4 20,-56 20.5,-38 20,-20 16,-1.6" stroke-width="2.2" data-smooth="true" data-double="false"/>
+  <polyline points="30,-70.1 34,-54 34.5,-38 34,-22 30,-5.9" stroke-width="2.2" data-smooth="true" data-double="false"/>
+  <polyline points="-34,-68.2 -30.6,-54 -30.2,-38 -30.6,-22 -34,-7.8" stroke-width="2.2" data-smooth="true" data-double="false"/>
+  <polyline points="-22,-72.9 -18.6,-56 -18.2,-38 -18.6,-20 -22,-3.1" stroke-width="2.2" data-smooth="true" data-double="false"/>
+  <!-- The body's outline. -->
+  <polygon points="57.1,-38 52.75,-23.2 40.4,-10.6 21.85,-2.2 0,0.7 -21.85,-2.2 -40.4,-10.6 -52.75,-23.2 -57.1,-38 -52.75,-52.8 -40.4,-65.4 -21.85,-73.8 0,-76.7 21.85,-73.8 40.4,-65.4 52.75,-52.8" data-smooth="true" data-rough="0.6"/>
+  <!-- Side fin, eye, mouth. -->
+  <polygon points="4,-36 -10,-26 -6,-16 8,-24" fill="#f6b468" data-smooth="true" stroke-width="1.4" data-double="false"/>
+  <circle cx="42" cy="-46" r="6.5" fill="#fbf8f0" stroke-width="1.4"/>
+  <circle cx="43" cy="-46" r="3.2" fill="#2a2622" stroke="none"/>
+  <polyline points="55,-32 49,-30" stroke-width="1.4" data-double="false"/>
+  <!-- Fin rays and the light on its back. -->
+  <polyline points="-62,-50 -78,-56" stroke="#a8541c" stroke-width="0.9" data-double="false"/>
+  <polyline points="-62,-28 -78,-22" stroke="#a8541c" stroke-width="0.9" data-double="false"/>
+  <polyline points="-8,-78 -4,-90" stroke="#a8541c" stroke-width="0.9" data-double="false"/>
+  <polyline points="10,-78 12,-90" stroke="#a8541c" stroke-width="0.9" data-double="false"/>
+  <polyline points="-12,-68 0,-71 10,-69" stroke="rgba(255,255,255,0.75)" stroke-width="2" data-smooth="true" data-double="false"/>
+  <!-- Bubbles. -->
+  <circle cx="63" cy="-56" r="2.4" stroke="#8ab8d0" stroke-width="0.9" data-double="false"/>
+  <circle cx="67" cy="-70" r="1.6" stroke="#8ab8d0" stroke-width="0.8" data-double="false"/>
+</svg>

@@ -11,14 +11,14 @@ import { formatTimeMS } from '../../../shared/format/format.utils';
   template: `
     <app-modal-shell
       #modal
-      size="sm"
+      size="md"
       [title]="'LIVE_SESSION.STOP_CONFIRM_TITLE' | translate"
       (closed)="keepRiding.emit()"
     >
-      <p class="modal-hint">
+      <p class="modal-hint end-hint">
         {{ 'LIVE_SESSION.STOP_CONFIRM_DESC' | translate: { time: time } }}
       </p>
-      <div modal-footer>
+      <div modal-footer class="end-actions">
         <button type="button" class="btn-ghost" (click)="discard.emit()">
           {{ 'LIVE_SESSION.BTN_DISCARD' | translate }}
         </button>
@@ -31,6 +31,28 @@ import { formatTimeMS } from '../../../shared/format/format.utils';
         </button>
       </div>
     </app-modal-shell>
+  `,
+  styles: `
+    /* No last word alone on its line ("… ou supprimez-la."). */
+    .end-hint {
+      text-wrap: pretty;
+    }
+
+    /*
+     * Three actions with long labels (French): a phone's row cannot hold them. The two ways
+     * out share the first row, each as wide as its label needs; saving takes the second.
+     */
+    @media (max-width: 600px) {
+      .end-actions > .btn-ghost,
+      .end-actions > .btn-ghost-neutral {
+        flex: 1 1 auto;
+        padding-inline: var(--space-sm);
+      }
+
+      .end-actions > .btn-primary {
+        flex: 1 1 100%;
+      }
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

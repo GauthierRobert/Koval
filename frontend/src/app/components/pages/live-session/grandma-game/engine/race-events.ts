@@ -21,7 +21,12 @@ export type EventKind =
   | 'rain'
   | 'balloon'
   | 'marmots'
-  | 'spectators';
+  | 'spectators'
+  | 'penguins'
+  | 'fish'
+  | 'elephants'
+  | 'camels'
+  | 'highlandCows';
 
 type Channel = 'main' | 'weather';
 
@@ -30,6 +35,8 @@ export interface EventContext {
   gradient: number;
   /** Metres the rider leads grandma by. */
   gap: number;
+  /** The rider's speed, m/s (unknown: taken as moving). */
+  speed?: number;
 }
 
 interface EventDef {
@@ -81,6 +88,12 @@ export const EVENT_DEFS: Record<EventKind, EventDef> = {
     grandmaPower: () => 1.05,
     requires: (ctx) => ctx.gradient > 0.035,
   },
+  // The far countries' own traffic: everybody waits for the elephants.
+  penguins: { channel: 'main', durationS: 10, weight: 3, grandmaPower: () => 0.5 },
+  fish: { channel: 'main', durationS: 10, weight: 3 },
+  elephants: { channel: 'main', durationS: 12, weight: 3, grandmaPower: () => 0.3 },
+  camels: { channel: 'main', durationS: 10, weight: 3, grandmaPower: () => 0.4 },
+  highlandCows: { channel: 'main', durationS: 10, weight: 3, grandmaPower: () => 0.35 },
   tailwind: { channel: 'weather', durationS: 22, weight: 2, windMs: 4 },
   headwind: { channel: 'weather', durationS: 22, weight: 2, windMs: -4.5 },
   rain: { channel: 'weather', durationS: 30, weight: 1, rollingFactor: 1.3 },
@@ -107,15 +120,21 @@ export const NO_EFFECTS: EventEffects = {
   rollingFactor: 1,
 };
 
-const FIRST_EVENT_S = 20;
-const GAP_MIN_S = 30;
-const GAP_MAX_S = 65;
 /**
- * The same event does not come back before this long, times 3 / its weight: four minutes
- * for the cows, twelve for a puncture. A country with few events of its own is then a
- * quieter road, where it used to be the same two mishaps taking turns every minute.
+ * About thirty-five events an hour: something to look at every couple of minutes, without
+ * the ride turning into a string of mishaps that drowns what the rider is doing.
  */
-const REPEAT_AFTER_S = 240;
+const FIRST_EVENT_S = 45;
+const GAP_MIN_S = 75;
+const GAP_MAX_S = 150;
+/**
+ * The same event does not come back before this long, times 3 / its weight: ten minutes
+ * for the cows, half an hour for a puncture. A country with few events of its own is then
+ * a quieter road, not the same two mishaps taking turns.
+ */
+const REPEAT_AFTER_S = 600;
+/** Nothing happens to a rider standing still (m/s): a tractor to draft needs a moving bike. */
+const MOVING_MS = 2;
 
 /** Seconds before `kind` may happen again. */
 export function repeatAfter(kind: EventKind): number {
@@ -148,6 +167,7 @@ export class EventDirector {
     const started: ActiveEvent[] = [];
     for (const channel of ['main', 'weather'] as Channel[]) {
       if (now < this.nextAt[channel] || this.busy(channel)) continue;
+      if (ctx.speed !== undefined && ctx.speed < MOVING_MS) continue;
       const kind = this.pick(channel, ctx, now);
       if (!kind) {
         // Nothing fits the road right now (e.g. no climb for spectators): retry shortly.

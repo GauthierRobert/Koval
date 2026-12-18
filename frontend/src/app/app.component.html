@@ -1,3 +1,4 @@
+@let liveOverlay = showLiveOverlay$ | async;
 <div class="app-container" [class.app-container--bare]="(showChrome$ | async) === false">
   @if (showChrome$ | async) {
     <!-- Out of reach (focus, screen readers) while a full-screen ride covers the shell. -->
@@ -6,7 +7,13 @@
     }}</a>
     <app-nav [attr.inert]="shellCovered() ? '' : null" />
   }
-  <main class="main-content" id="main-content" tabindex="-1">
+  <!-- A ride shown as an overlay (not on its own route) covers the page too. -->
+  <main
+    class="main-content"
+    id="main-content"
+    tabindex="-1"
+    [attr.inert]="shellCovered() && liveOverlay ? '' : null"
+  >
     @if (showChrome$ | async) {
       <app-install-banner />
     }
@@ -28,7 +35,7 @@
   }
 
   <!-- Live Workout Overlay -->
-  @if (showLiveOverlay$ | async) {
+  @if (liveOverlay) {
     @defer {
       <app-live-dashboard />
     }

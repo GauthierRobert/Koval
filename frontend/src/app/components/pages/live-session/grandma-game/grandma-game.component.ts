@@ -17,18 +17,20 @@ import {
 } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../../../services/auth.service';
+import { WorkoutExecutionService } from '../../../../services/workout-execution.service';
 import { GameAudio } from './audio/game-audio';
 import { GameNarrator } from './engine/game-narrator';
 import { GameSession, HudSnapshot } from './engine/game-session';
 import { localQuoteMemory } from './engine/grandma-quotes';
 import { localRecordStore } from './engine/ride-records';
+import { openRide, readRideCheckpoint, rideCheckpoint } from './engine/ride-resume';
 import type { RideStage } from './engine/workout-stage';
 import { loadPreferences } from './game-preferences';
 import { GameSettings } from './game-settings';
 import type { Region } from './maps/world/world-types';
 import { regionOf, RouteStart, sameStart } from './maps/world/world-starts';
 import { RideJournal } from './ride-journal';
-import { every, RideLoop } from './ride-loop';
+import { every, HIDDEN_HZ, HUD_INTERVAL_S, RIDE_HZ, RideLoop } from './ride-loop';
 import { RideCourse } from './ride-course';
 import { RideMarkers } from './ride-markers';
 import { RideNarration } from './ride-narration';
@@ -44,16 +46,6 @@ import { MapModeComponent } from './ui/map-mode/map-mode.component';
 import { RideCamera } from './ui/photo';
 import { RideSideStackComponent } from './ui/side-stack/side-stack.component';
 import { trackHeight } from './ui/track-height';
-
-/** The overlay is refreshed five times a second: numbers do not read any faster. */
-const HUD_INTERVAL_S = 0.2;
-/**
- * Ride steps per second. The picture carries the riders on between two reports at their
- * speed, so this only sets how soon a change of power shows (50 ms), not how smooth it is.
- */
-const RIDE_HZ = 20;
-/** Steps per second while the game is hidden behind the data view: only the ride advances. */
-const HIDDEN_HZ = 10;
 
 /**
  * "Ride with grandma": a ride drawn in pen and watercolour, driven by the home-trainer's
@@ -112,6 +104,7 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly auth = inject(AuthService);
   private readonly translate = inject(TranslateService);
+  private readonly keeper = inject(WorkoutExecutionService).companion;
 
   private readonly audio = new GameAudio();
   // The scene reports changes of its own fields (loading, shown, quality) through this.
@@ -138,7 +131,9 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
   private session?: GameSession;
   private readonly records = localRecordStore();
   private readonly lang = () => this.translate.getCurrentLang() || 'en';
-  private readonly narration = new RideNarration(this.narrator, this.audio, this.lang);
+  private readonly narration = new RideNarration(this.narrator, this.audio, this.lang, (key) =>
+    this.say(key),
+  );
   private readonly journal = new RideJournal(this.narration, (outcome, outfits) =>
     this.ngZone.run(() => {
       if (outfits) this.view.setOutfits(outfits);
@@ -161,13 +156,14 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
   private readonly say = (key: string) => this.translate.instant(key) as string;
 
   ngOnInit(): void {
-    void this.startRide(this.start);
+    void this.startRide(this.start, this.keeper.take());
   }
 
   ngOnChanges(changes: SimpleChanges): void {
     const block = changes['blockIndex'];
     if (block && !block.firstChange && this.session)
       this.narration.blockStarted(this.workoutStage, this.session.race.rideSeconds);
+    if (changes['active']?.previousValue === false) this.loop.now(this.ngZone);
     const start = changes['start'];
     if (start && !start.firstChange && !sameStart(start.currentValue, start.previousValue))
       void this.startRide(start.currentValue);
@@ -191,21 +187,27 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
     this.readyChange.emit(ready);
   }
 
-  async startRide(start: RouteStart): Promise<void> {
+  /** `kept`: what the workout's checkpoint kept of the ride to come back to after a reload. */
+  async startRide(start: RouteStart, kept?: unknown): Promise<void> {
     this.stopRide();
-    this.settings.startRide(start);
+    const saved = readRideCheckpoint(kept);
+    if (!saved) this.settings.startRide(start);
     this.region = regionOf(start);
-    this.journal.progress.startRide(this.settings.ambiance);
     this.tip.set(1 + (this.settings.prefs.rides % TIP_COUNT));
     this.phase.set('loading');
     this.emitReady();
     // Let the loading screen paint before the (synchronous) world build.
     await new Promise((resolve) => setTimeout(resolve, 30));
     if (this.destroyed) return;
-    const session = new GameSession(start, this.auth.currentUser?.weightKg, this.records);
+    const mass = this.auth.currentUser?.weightKg;
+    const { session, career } = openRide(saved, start, mass, this.records);
+    // The checkpoint was of no use after all: this is a new ride like any other.
+    if (saved && !career) this.settings.startRide(start);
     this.session = session;
+    this.journal.progress.startRide(this.settings.ambiance, career);
+    this.keeper.keep(() => rideCheckpoint(session, this.journal.progress));
     this.markers.start(session);
-    this.narration.welcome(this.journal.progress.openChallenge);
+    this.narration.welcome(this.journal.progress.openChallenge, this.settings.ambiance, session);
     this.phase.set('racing');
     // Synchronous render: buildScene needs the #stage element of the racing view.
     this.cdr.detectChanges();
@@ -260,6 +262,7 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
     // The ride becomes the ghost of the next ones when it beats the current ghost.
     this.session?.finish();
     if (this.session) this.journal.record(this.session);
+    this.keeper.keep(null);
     this.session = undefined;
   }
 
@@ -271,9 +274,10 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
       targetW: this.targetPower,
       paused: this.paused,
     });
-    this.narration.react(tick, session, this.cadence, this.paused ? elapsed : 0);
+    // Before the start nothing is on screen yet: her welcome waits for the rider.
+    const pausedS = this.paused && this.started ? elapsed : 0;
+    this.narration.react(tick, session, this.cadence, pausedS, this.workoutStage);
     this.journal.tick(elapsed, session);
-    // Sent on change only (see `RideCourse.gradeChange`).
     const grade = this.course.gradeChange(session);
     if (grade !== null) this.ngZone.run(() => this.gradeChange.emit(grade));
     if (this.active) this.slideCourse(session);
@@ -287,7 +291,7 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
           effort: this.targetPower > 0 ? this.currentPower / this.targetPower : 0,
           paused: this.paused || !this.started,
           speech: this.narration.spoken(this.say),
-          banner: this.narration.banner(this.workoutStage, tick.race.riderSpeed, this.say),
+          banner: this.narration.banner(this.workoutStage, tick.race, this.say),
         }),
       );
     if (this.hudDue(elapsed)) this.refreshHud();

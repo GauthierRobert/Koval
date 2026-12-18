@@ -3,9 +3,10 @@ import { SeededRandom } from './seeded-random';
 
 /**
  * Grandma's attacks: now and then, while you ride on target, she shouts "catch me!", lights
- * her rockets and opens a gap. Holding the target closes it; fading lets her slip away.
- * Going over the target does not close it any faster: the game rewards the workout, not
- * a sprint. Pure and deterministic for a seed.
+ * her rockets and opens a gap. Holding the target closes it, in most of the time she gives:
+ * a chase the rider sees and wins by not letting go. Fading lets her slip away. Going over
+ * the target does not close it any faster: the game rewards the workout, not a sprint.
+ * Pure and deterministic for a seed.
  */
 
 export type AttackPhase = 'idle' | 'sprint' | 'chase';
@@ -30,6 +31,16 @@ export interface AttackUpdate {
   calledOff: boolean;
 }
 
+/** A step without an attack (the ride is paused). */
+export const NO_ATTACK: AttackUpdate = {
+  lead: null,
+  rockets: false,
+  started: false,
+  caught: false,
+  escaped: false,
+  calledOff: false,
+};
+
 /** Seconds of steady riding on target before she may attack. */
 export const ATTACK_WARMUP_S = 20;
 /** Gap she opens in the sprint. */
@@ -41,9 +52,10 @@ export const CHASE_S = 75;
 const SPRINT_S = 4;
 const MAX_GAP_M = 45;
 /** m/s of gap closed (negative) or opened per power zone during the chase. */
-const GAP_RATE: Record<PowerZone, number> = { zone: -1.2, over: -1.2, close: -0.4, low: 0.6 };
+const GAP_RATE: Record<PowerZone, number> = { zone: -0.6, over: -0.6, close: -0.2, low: 0.6 };
 const FIRST_ATTACK_S: [number, number] = [150, 300];
-const NEXT_ATTACK_S: [number, number] = [240, 420];
+/** Five or six an hour: often enough to wait for, seldom enough to stay an event. */
+const NEXT_ATTACK_S: [number, number] = [420, 780];
 
 export class AttackDirector {
   private readonly rng: SeededRandom;
@@ -68,8 +80,9 @@ export class AttackDirector {
   }
 
   /**
-   * One step of ride time. `hasTarget` is false in free ride (no attacks then: there is no
-   * target to hold). `lead` is where grandma rides now.
+   * One step of ride time. `hasTarget` is false when there is nothing to hold (a rider
+   * without a workout who is hardly pedalling): no attacks then. `lead` is where grandma
+   * rides now.
    */
   update(
     dt: number,
@@ -86,8 +99,8 @@ export class AttackDirector {
       escaped: false,
       calledOff: false,
     };
-    // A block without a target started mid-attack: holding "the target" would catch her
-    // for nothing, so she just comes back.
+    // Nothing to hold any more mid-attack (a block without a target started, with no pace
+    // of the rider's own yet): "holding" would catch her for nothing, so she just comes back.
     if (this.phase !== 'idle' && !hasTarget) {
       out.calledOff = true;
       this.finish(rideSeconds);
@@ -135,6 +148,11 @@ export class AttackDirector {
         out.lead = this.gap;
         return out;
     }
+  }
+
+  /** A ride picked up at `rideSeconds` (after a reload): she lets the rider settle first. */
+  resume(rideSeconds: number): void {
+    this.nextAt = rideSeconds + this.rng.range(...FIRST_ATTACK_S);
   }
 
   private finish(rideSeconds: number): void {

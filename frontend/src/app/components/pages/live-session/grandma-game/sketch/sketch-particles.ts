@@ -1,8 +1,9 @@
 /**
  * What drifts in a region's air, or water, over the whole picture: bubbles rising and
  * shafts of light under the sea, snow over the ice, sparkles above the clouds, leaves
- * falling in the jungle. Each is a handful of cheap shapes placed from a hash of its index
- * and the time: no state, so it never stutters when frames are slow.
+ * falling in the jungle, cherry petals in Japan, sparks over the lava. Each is a handful of
+ * cheap shapes placed from a hash of its index and the time: no state, so it never stutters
+ * when frames are slow.
  */
 import { Ctx, hash } from './sketch-ink';
 import type { Look } from './sketch-looks';
@@ -24,7 +25,9 @@ export function drawAmbient(
   if (p.bubbles) bubbles(ctx, W, H, time, p.bubbles * k);
   if (p.snow) snow(ctx, W, H, time, p.snow * k);
   if (p.sparkles) sparkles(ctx, W, horizon, time, p.sparkles * k);
-  if (p.leaves) leaves(ctx, W, H, time, p.leaves * k);
+  if (p.leaves) leaves(ctx, W, H, time, p.leaves * k, LEAVES, 5);
+  if (p.petals) leaves(ctx, W, H, time, p.petals * k * 1.6, PETALS, 3.4);
+  if (p.embers) embers(ctx, W, H, time, p.embers * k);
   ctx.restore();
 }
 
@@ -107,9 +110,20 @@ function sparkles(ctx: Ctx, W: number, horizon: number, time: number, amount: nu
   }
 }
 
-function leaves(ctx: Ctx, W: number, H: number, time: number, amount: number): void {
+const LEAVES = ['#6f9f4a', '#9fb34f', '#c8a43c', '#5f8f3f'];
+const PETALS = ['#f6c3d3', '#fbdbe4', '#f0a9c0', '#ffffff'];
+
+/** Leaves falling in the jungle; cherry petals, smaller and paler, in the spring. */
+function leaves(
+  ctx: Ctx,
+  W: number,
+  H: number,
+  time: number,
+  amount: number,
+  colors: readonly string[],
+  size: number,
+): void {
   const count = Math.round(22 * amount);
-  const colors = ['#6f9f4a', '#9fb34f', '#c8a43c', '#5f8f3f'];
   for (let i = 0; i < count; i++) {
     const fall = (time * (0.04 + hash(i * 3) * 0.05) + hash(i * 3 + 1)) % 1;
     const x = (hash(i * 7) * W + Math.sin(time * 1.3 + i) * 30) % W;
@@ -117,7 +131,22 @@ function leaves(ctx: Ctx, W: number, H: number, time: number, amount: number): v
     ctx.globalAlpha = 0.9 * Math.min(1, fall * 8, (1 - fall) * 8);
     ctx.fillStyle = colors[i % colors.length];
     ctx.beginPath();
-    ctx.ellipse(x, y, 5, 2.2, time * 2 + i, 0, Math.PI * 2);
+    ctx.ellipse(x, y, size, size * 0.44, time * 2 + i, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+/** Sparks rising from the lava, glowing and dying on the way up. */
+function embers(ctx: Ctx, W: number, H: number, time: number, amount: number): void {
+  const count = Math.round(40 * amount);
+  for (let i = 0; i < count; i++) {
+    const rise = (time * (0.05 + hash(i * 5) * 0.09) + hash(i * 5 + 1)) % 1;
+    const x = (hash(i * 5 + 3) * W + Math.sin(time * 1.4 + i) * 18 + rise * 30) % W;
+    const y = H * (1.02 - rise * 0.95);
+    ctx.globalAlpha = 0.85 * Math.min(1, rise * 6, (1 - rise) * 2.5);
+    ctx.fillStyle = i % 3 ? '#f6a13c' : '#f6d27a';
+    ctx.beginPath();
+    ctx.arc(x, y, 1 + hash(i * 5 + 2) * 1.8, 0, Math.PI * 2);
     ctx.fill();
   }
 }

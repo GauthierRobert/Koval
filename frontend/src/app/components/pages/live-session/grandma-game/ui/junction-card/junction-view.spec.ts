@@ -13,7 +13,12 @@ describe('junctionView', () => {
     expect(view.place).toBe('Koppenberg');
     expect(view.distance).toBeCloseTo(short.track.junction.at, 0);
     expect(view.toDecide).toBeCloseTo(short.track.junction.at - LOCK_M, 0);
-    expect(view.options.map((o) => o.name).sort()).toEqual(['Kapelmuur', 'Tulpenhoek']);
+    expect(view.options.map((o) => o.name).sort()).toEqual([
+      'Kapelmuur',
+      'Oudenaarde',
+      'Taaienberg',
+      'Tulpenhoek',
+    ]);
   });
 
   it('tells which road ends with a famous climb, only the way it is climbed', () => {
@@ -23,6 +28,9 @@ describe('junctionView', () => {
     // Coming the other way, the Koppenberg and the Paterberg are descents.
     const down = junctionView(new GameSession({ node: 'A9', road: 'A8-A9' }, 75, undefined, 1))!;
     expect(down.place).toBe('Koppenberg');
-    expect(down.options.every((o) => o.climb === undefined)).toBe(true);
+    expect(down.options.find((o) => o.name === 'Paterberg')?.climb).toBeUndefined();
+    expect(down.options.find((o) => o.name === 'Tulpenhoek')?.climb).toBeUndefined();
+    // The Taaienberg starts here: that one is a climb from this side.
+    expect(down.options.find((o) => o.name === 'Taaienberg')?.climb).toBe('taaienberg');
   });
 });

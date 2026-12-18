@@ -21,7 +21,16 @@ export type RegionId =
   | 'glacier'
   | 'icefield'
   | 'clouds'
-  | 'reef';
+  | 'reef'
+  | 'flanders'
+  | 'nord'
+  | 'lario'
+  | 'highlands'
+  | 'sakura'
+  | 'savanna'
+  | 'dunes'
+  | 'volcano'
+  | 'moon';
 
 /** Things standing along the road, in a region's own drawings. */
 export interface RegionScenery {

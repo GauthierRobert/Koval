@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-78 -108 172 124" data-height-m="1.6" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- A block of black lava rock, cracked, the cracks still glowing orange-red; a smaller chunk beside it. -->
+  <ellipse data-role="shadow" cx="18" cy="1" rx="68" ry="11" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <polygon points="-58,0 -54,-42 -34,-80 -6,-100 26,-86 50,-50 58,0" fill="#2f2a28" data-wash="true" data-hatch-gap="3" data-hatch-from="12"/>
+  <polygon points="-58,0 -54,-42 -34,-80 -6,-100 26,-86 50,-50 58,0" fill="rgba(20,16,14,0.45)" stroke="none"/>
+  <polygon points="-6,-100 26,-86 50,-50 58,0 16,0 8,-48" fill="rgba(12,9,8,0.42)" stroke="none"/>
+  <line x1="-6" y1="-100" x2="8" y2="-48" stroke-width="1.2" data-double="false"/>
+  <line x1="8" y1="-48" x2="16" y2="0" stroke-width="1.2" data-double="false"/>
+  <polyline points="-26,-84 -30,-66 -20,-52 -28,-34 -22,-16 -28,0" stroke="rgba(232,112,58,0.3)" stroke-width="7" data-double="false"/>
+  <polyline points="26,-82 32,-60 24,-42 36,-24 32,-4" stroke="rgba(232,112,58,0.3)" stroke-width="6" data-double="false"/>
+  <!-- Glowing cracks: a halo, red-orange lava, a hotter core. -->
+  <polyline points="-26,-84 -30,-66 -20,-52 -28,-34 -22,-16 -28,0" stroke="#e8703a" stroke-width="2.4" data-double="false"/>
+  <polyline points="-26,-84 -30,-66 -20,-52 -28,-34 -22,-16 -28,0" stroke="#f2a03c" stroke-width="0.9" data-double="false"/>
+  <polyline points="-20,-52 -4,-58 4,-70" stroke="#e8703a" stroke-width="2" data-double="false"/>
+  <polyline points="-20,-52 -4,-58 4,-70" stroke="#f2a03c" stroke-width="0.8" data-double="false"/>
+  <polyline points="-28,-34 -42,-30 -50,-16" stroke="#e8703a" stroke-width="2" data-double="false"/>
+  <polyline points="-28,-34 -42,-30 -50,-16" stroke="#f2a03c" stroke-width="0.8" data-double="false"/>
+  <polyline points="-22,-16 -6,-22 2,-10" stroke="#e8703a" stroke-width="1.8" data-double="false"/>
+  <polyline points="26,-82 32,-60 24,-42 36,-24 32,-4" stroke="#e8703a" stroke-width="2" data-double="false"/>
+  <polyline points="26,-82 32,-60 24,-42 36,-24 32,-4" stroke="#f2a03c" stroke-width="0.8" data-double="false"/>
+  <polyline points="32,-60 44,-52" stroke="#e8703a" stroke-width="1.6" data-double="false"/>
+  <!-- Light on the upper left edge. -->
+  <polyline points="-48,-44 -34,-74 -12,-92" stroke="#8a8380" stroke-width="1" data-double="false"/>
+  <!-- A smaller chunk. -->
+  <polygon points="56,0 62,-18 76,-24 88,-12 86,0" fill="#2f2a28" data-wash="true" data-hatch-gap="3" data-hatch-from="74"/>
+  <polyline points="66,-18 72,-10 70,0" stroke="#e8703a" stroke-width="1.6" data-double="false"/>
+  <!-- Cinders. -->
+  <ellipse cx="-68" cy="-1" rx="4" ry="2" fill="#3a3532" stroke-width="0.9" data-double="false"/>
+  <ellipse cx="-34" cy="4" rx="3" ry="1.4" fill="#f2a03c" stroke="#e8703a" stroke-width="0.8" data-double="false"/>
+</svg>

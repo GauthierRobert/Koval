@@ -32,7 +32,7 @@ export interface RideStage {
   kind: StageKind;
   /** The road after this one; null: this is the last. */
   next: StageKind | null;
-  /** Seconds left in this block. */
+  /** Seconds left in this block (Infinity: it has no set length and lasts until skipped). */
   remainingS: number;
 }
 
@@ -68,15 +68,50 @@ export function rideStage(
     total: blocks.length,
     kind: stageKind(block),
     next: next ? stageKind(next) : null,
-    remainingS: Math.max(0, remainingS),
+    remainingS: (block.durationSeconds ?? 0) > 0 ? Math.max(0, remainingS) : Infinity,
   };
 }
 
 /** The banner at the end of a stretch shows once it is this near, seconds. */
 export const BANNER_WITHIN_S = 40;
+/**
+ * The banner of the last stretch is the finish line. It stands this many seconds before the
+ * end of the workout: the rider crosses it and rolls on, with the time to be told so, before
+ * the ride's summary takes the screen.
+ */
+export const FINISH_BEAT_S = 6;
 
-/** Metres to the banner that closes the stretch; null while it is still far. */
-export function bannerAhead(stage: RideStage | null, speed: number): number | null {
-  if (!stage || stage.remainingS > BANNER_WITHIN_S || speed < 1) return null;
-  return stage.remainingS * speed;
+/**
+ * Seconds left in the stretch to a fraction. The workout counts whole seconds: read as they
+ * come, a banner would stand still for a second then jump, and still be metres away when
+ * the block ends.
+ */
+export class StageClock {
+  private seen = '';
+  private since = 0;
+
+  /** `now`: ride time, seconds (it stands still while the ride is paused, like the workout). */
+  left(stage: RideStage, now: number): number {
+    const key = `${stage.index}:${stage.remainingS}`;
+    if (key !== this.seen) {
+      this.seen = key;
+      this.since = now;
+    }
+    return Math.max(0, stage.remainingS - Math.min(1, Math.max(0, now - this.since)));
+  }
+}
+
+/** Seconds to the banner that closes the stretch (negative: the finish line is passed). */
+export function toBanner(stage: RideStage, left = stage.remainingS): number {
+  return stage.next ? left : left - FINISH_BEAT_S;
+}
+
+/**
+ * Metres to the banner that closes the stretch; null while it is still far, and once the
+ * finish line is behind. `left`: the seconds left when known to a fraction (`StageClock`).
+ */
+export function bannerAhead(stage: RideStage | null, speed: number, left?: number): number | null {
+  if (!stage || speed < 1) return null;
+  const seconds = toBanner(stage, left);
+  return seconds > BANNER_WITHIN_S || seconds < 0 ? null : seconds * speed;
 }

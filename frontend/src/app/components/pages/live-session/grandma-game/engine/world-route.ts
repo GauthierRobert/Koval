@@ -91,6 +91,10 @@ export class WorldRoute {
   private open!: Junction;
   private readonly rng: SeededRandom;
   private readonly onCommit: (leg: Leg) => void;
+  /** Roads made final on this ride so far (the legs far behind are let go, not this count). */
+  private taken: string[] = [];
+  /** The roads of an earlier ride from this start (see `follow`). */
+  private favoured?: readonly string[];
 
   constructor(
     start: RouteStart,
@@ -127,11 +131,25 @@ export class WorldRoute {
     return last.start + last.length;
   }
 
-  /** Picks the road the rider will take at the open junction. */
-  choose(index: number): void {
+  /**
+   * The roads an earlier ride took from this start (`legKey`s in order): left to itself at a
+   * junction, this ride takes the same one for as long as it has followed them.
+   */
+  follow(roads: readonly string[] | undefined): void {
+    this.favoured = roads;
+    this.prefer();
+  }
+
+  /** Every road made final on this ride so far, in order (`legKey`s). */
+  get roads(): readonly string[] {
+    return this.taken;
+  }
+
+  /** Picks the road the rider will take at the open junction (`byUser` false: the game's pick). */
+  choose(index: number, byUser = true): void {
     const j = this.open;
     if (index < 0 || index >= j.options.length) return;
-    j.byUser = true;
+    j.byUser = byUser;
     if (index === j.chosen) return;
     j.chosen = index;
     this.legs[this.legs.length - 1] = this.legFor(j.options[index], j.at);
@@ -226,7 +244,20 @@ export class WorldRoute {
 
   private commit(leg: Leg): void {
     this.ridden.add(leg.road.id);
+    this.taken.push(legKey(leg));
     this.onCommit(leg);
+  }
+
+  /** Turns the open junction towards the road being followed, unless the rider chose. */
+  private prefer(): void {
+    const j = this.open;
+    const roads = this.favoured;
+    if (!roads || j.byUser || this.taken.some((key, i) => key !== roads[i])) return;
+    const wanted = j.options.findIndex((o) => legKey(o) === roads[this.taken.length]);
+    if (wanted < 0 || wanted === j.chosen) return;
+    j.chosen = wanted;
+    this.legs[this.legs.length - 1] = this.legFor(j.options[wanted], j.at);
+    this.version++;
   }
 
   /** Opens the junction at the end of the last committed leg, with a road picked at random. */
@@ -246,20 +277,23 @@ export class WorldRoute {
       .map((road): RoadOption => {
         let angle = departureHeading(road, node.id) - arrival;
         angle -= Math.round(angle / (Math.PI * 2)) * Math.PI * 2;
-        if (road === arriving.road) angle = Math.PI;
+        const back = road === arriving.road;
+        if (back) angle = Math.PI;
         return {
           road,
           reverse: road.to === node.id,
           to: this.index.otherEnd(road, node.id),
-          turn: turnOf(angle),
+          turn: back ? 'back' : turnOf(angle),
           angle,
         };
       })
       .sort((a, b) => b.angle - a.angle);
+    oneStraight(options);
     const chosen = this.rng.int(0, options.length - 1);
     this.open = { node, at, options, chosen, byUser: false };
     this.legs.length = this.committed;
     this.legs.push(this.legFor(options[chosen], at));
+    this.prefer();
   }
 
   private legFor(option: RoadOption, start: number): Leg {
@@ -331,11 +365,27 @@ function climbsOf(
   ];
 }
 
+/** A road and the way it is ridden, as ghosts remember it. */
+export const legKey = (leg: { road: WorldRoad; reverse: boolean }): string =>
+  `${leg.road.id}${leg.reverse ? '<' : '>'}`;
+
+/** How another road leaves the junction: a U-turn is only ever the road one came by. */
 function turnOf(angle: number): Turn {
   const deg = (angle * 180) / Math.PI;
-  if (Math.abs(deg) > 150) return 'back';
   if (Math.abs(deg) < 28) return 'straight';
   return deg > 0 ? 'left' : 'right';
+}
+
+/**
+ * Where five or six roads meet, two can leave nearly dead ahead: only the nearer one is
+ * "straight on", the other bears left or right of it, so the card never shows the same
+ * arrow for both.
+ */
+function oneStraight(options: RoadOption[]): void {
+  const ahead = options.filter((o) => o.turn === 'straight');
+  if (ahead.length < 2) return;
+  const straight = ahead.reduce((a, b) => (Math.abs(b.angle) < Math.abs(a.angle) ? b : a));
+  for (const o of ahead) if (o !== straight) o.turn = o.angle > straight.angle ? 'left' : 'right';
 }
 
 /** The events that can happen at `d`: the region's own. */

@@ -103,7 +103,10 @@
       <svg appIcon="bluetooth" width="18" height="18" aria-hidden="true"></svg>
       <span class="sensors-text">{{
         connectedSensors > 0
-          ? ('LIVE_SESSION.SENSORS_CONNECTED' | translate: { count: connectedSensors })
+          ? ((connectedSensors === 1
+              ? 'LIVE_SESSION.SENSORS_CONNECTED_ONE'
+              : 'LIVE_SESSION.SENSORS_CONNECTED'
+            ) | translate: { count: connectedSensors })
           : ('LIVE_SESSION.SENSORS_NONE' | translate)
       }}</span>
       <button type="button" class="btn-ghost-neutral sensors-btn" (click)="openDevices.emit()">

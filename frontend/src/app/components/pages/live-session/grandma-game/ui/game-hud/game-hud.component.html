@@ -85,24 +85,12 @@
   their numbers several times a second and are not live regions themselves.
 -->
 <p class="sr-only" role="status">{{ attackKey ? (attackKey | translate) : '' }}</p>
-<p class="sr-only" role="status">
-  @if (toast) {
-    {{
-      toast.nameKey
-        ? (toast.titleKey | translate: { name: (toast.nameKey | translate) })
-        : (toast.titleKey | translate: toast.params)
-    }}
-  }
-</p>
+<p class="sr-only" role="status">{{ toastText }}</p>
 
 @if (toast) {
-  <div class="toast" aria-hidden="true">
+  <div #toastEl class="toast" aria-hidden="true">
     <svg class="toast-icon" [appIcon]="toast.icon" width="18" height="18" aria-hidden="true"></svg>
-    <span>{{
-      toast.nameKey
-        ? (toast.titleKey | translate: { name: (toast.nameKey | translate) })
-        : (toast.titleKey | translate: toast.params)
-    }}</span>
+    <span>{{ toastText }}</span>
   </div>
 }
 

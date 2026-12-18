@@ -8,6 +8,7 @@ import {
   labelBox,
   placeLabel,
   profileGeometry,
+  smoothPath,
   worldGeometry,
 } from './map-geometry';
 
@@ -96,5 +97,29 @@ describe('map geometry', () => {
       expect(p.at.y).toBeLessThanOrEqual(h);
     }
     expect(worldGeometry()).toBe(geo);
+  });
+
+  it('draws a road as a curve through every point of its plan', () => {
+    const straight = smoothPath([
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+      { x: 20, y: 0 },
+    ]);
+    // Three points in a line: every control point lies on it, and the curve ends at each.
+    expect(straight.startsWith('M0 0C')).toBe(true);
+    const numbers = straight.replace(/[MC]/g, ' ').trim().split(/\s+/).map(Number);
+    expect(numbers.filter((_, i) => i % 2 === 1).every((y) => y === 0)).toBe(true);
+    expect(straight).toContain(' 10 0C');
+    expect(straight.endsWith(' 20 0')).toBe(true);
+    // A bend never swings far outside the corner it rounds.
+    const bend = smoothPath([
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+      { x: 10, y: 10 },
+    ]);
+    const all = bend.replace(/[MC]/g, ' ').trim().split(/\s+/).map(Number);
+    expect(Math.max(...all)).toBeLessThan(13);
+    expect(Math.min(...all)).toBeGreaterThan(-3);
+    expect(smoothPath([{ x: 1, y: 1 }])).toBe('');
   });
 });

@@ -1,64 +1,224 @@
-.map-mode {
+/*
+ * The room the overlay leaves free: under the top cards, above the dock, beside the junction
+ * card and the profile (`--map-*` come from the game, which knows where those sit). The board
+ * is centred in it and scrolls inside it when the room is small: nothing of it ever lies
+ * under another card.
+ */
+:host {
   position: absolute;
-  inset: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: center;
-  gap: var(--space-lg);
-  /* Between the top cards and the dock, whatever their height; scrolls on a low screen. */
-  padding: calc(96px + var(--safe-t, 0px)) var(--space-lg)
-    calc(var(--dock-h, 122px) + var(--space-lg) + var(--safe-b, 0px));
+  top: calc(var(--hud-top-h, 124px) + var(--map-gap, var(--space-sm)) + var(--safe-t, 0px));
+  bottom: var(--map-bottom, calc(var(--dock-h, 122px) + var(--space-md) + var(--safe-b, 0px)));
+  left: calc(var(--map-left, var(--space-sm)) + var(--safe-l, 0px));
+  right: calc(var(--map-right, var(--space-sm)) + var(--safe-r, 0px));
+  z-index: 1;
+  display: flex;
   overflow-y: auto;
-  background: radial-gradient(circle at 30% 40%, var(--accent-subtle), transparent 65%);
+  overscroll-behavior: contain;
+  container: map-mode / inline-size;
+}
+
+.board {
+  --s: var(--hud-scale, 1);
+  margin: auto;
+  width: min(100%, calc(660px * var(--s)));
+  display: grid;
+  grid-template-columns: minmax(0, calc(260px * var(--s))) minmax(0, 1fr);
+  grid-template-areas:
+    'map race'
+    'map about';
+  grid-template-rows: 1fr auto;
+  gap: var(--space-md) var(--space-lg);
+  padding: var(--space-md);
+  border-radius: var(--radius-lg);
+  background: var(--hud-surface);
+  border: 1px solid var(--hud-edge);
+  box-shadow: var(--shadow-md);
 }
 
 .map {
-  justify-self: center;
-  width: min(100%, 320px);
+  grid-area: map;
+  align-self: center;
 }
 
-.side {
+.race {
+  grid-area: race;
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.race-gap {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 700;
+  color: var(--text-color);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Two lanes: grandma in the middle of hers, you ahead of her (right) or behind (left). */
+.race-bar {
+  position: relative;
+  height: calc(60px * var(--s));
+  margin-inline: calc(14px * var(--s));
+}
+
+.race-bar::before,
+.race-bar::after {
+  content: '';
+  position: absolute;
+  left: calc(-14px * var(--s));
+  right: calc(-14px * var(--s));
+  top: 25%;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: var(--radius-pill, 999px);
+  background: color-mix(in srgb, var(--text-color) 16%, transparent);
+}
+
+.race-bar::after {
+  top: 75%;
+}
+
+.rider-track {
+  position: absolute;
+  inset: 0;
+  transition: transform 0.3s linear;
+}
+
+.chip {
+  position: absolute;
+  top: 25%;
+  left: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: calc(28px * var(--s));
+  height: calc(28px * var(--s));
+  margin: calc(-14px * var(--s)) 0 0 calc(-14px * var(--s));
+  border-radius: 50%;
+  border: 2px solid var(--bg-color);
+  color: var(--bg-color);
+}
+
+.chip.grandma {
+  left: 50%;
+  background: var(--grandma-mark, var(--grandma-color));
+}
+
+.chip.rider {
+  top: 75%;
+  background: var(--accent-color);
+}
+
+.quote {
+  margin: 0;
+  font-size: var(--text-base);
+  font-style: italic;
+  line-height: 1.4;
+  color: var(--text-color);
+  text-wrap: pretty;
+}
+
+.about {
+  grid-area: about;
+  display: flex;
+  flex-direction: column;
   align-items: flex-start;
+  gap: var(--space-sm);
+  min-width: 0;
 }
 
 .note {
   margin: 0;
   color: var(--text-muted);
   font-size: var(--text-sm);
+  line-height: 1.4;
+  text-wrap: pretty;
 }
 
-.race-bar {
-  position: relative;
-  width: 100%;
-  height: 36px;
-  border-radius: var(--radius-pill, 999px);
-  background: var(--overlay-10);
+.retry {
+  flex: none;
 }
 
-.race-bar span {
-  position: absolute;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  font-size: var(--text-xl);
-  transition: left 0.3s linear;
-}
-
-.quote {
-  font-style: italic;
-  color: var(--text-color);
-}
-
-@media (max-width: 768px) {
-  .map-mode {
-    grid-template-columns: 1fr;
-    align-content: start;
-    padding-top: calc(132px + var(--safe-t, 0px));
+/*
+ * A narrow room: a small map beside the race, the note under them. The retry button keeps to
+ * the bottom of the room while the board scrolls under it, so it can always be reached.
+ */
+@container map-mode (max-width: 520px) {
+  .board {
+    grid-template-columns: minmax(0, 104px) minmax(0, 1fr);
+    grid-template-areas:
+      'map race'
+      'note note'
+      '. .';
+    grid-template-rows: auto auto 36px;
+    gap: var(--space-sm);
+    padding: var(--space-sm);
   }
 
   .map {
-    width: min(100%, 200px);
+    align-self: start;
+  }
+
+  .race-gap {
+    font-size: var(--text-base);
+  }
+
+  .quote {
+    font-size: var(--text-sm);
+  }
+
+  .race-bar {
+    height: 40px;
+  }
+
+  .race-bar::before,
+  .chip {
+    top: 30%;
+  }
+
+  .race-bar::after,
+  .chip.rider {
+    top: 70%;
+  }
+
+  .chip {
+    width: 24px;
+    height: 24px;
+    margin: -12px 0 0 -12px;
+  }
+
+  .about {
+    display: contents;
+  }
+
+  .note {
+    grid-area: note;
+  }
+
+  /* While grandma speaks, her words have the room; the note comes back when she is quiet. */
+  .board:has(.quote) .note {
+    display: none;
+  }
+
+  /*
+   * Spans the board so that it can stick anywhere along it. Opaque and as wide as the board:
+   * when the room is short, the note scrolls under it whole, never cut beside it.
+   */
+  .retry {
+    grid-area: 1 / 1 / -1 / -1;
+    align-self: end;
+    justify-self: stretch;
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    min-height: 36px;
+    background: linear-gradient(var(--overlay-5), var(--overlay-5)), var(--bg-color);
+    box-shadow: 0 0 0 var(--space-xs) var(--bg-color);
+  }
+
+  .retry:hover:not(:disabled) {
+    background: linear-gradient(var(--surface-hover), var(--surface-hover)), var(--bg-color);
   }
 }

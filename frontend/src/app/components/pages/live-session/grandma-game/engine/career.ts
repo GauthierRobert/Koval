@@ -3,6 +3,7 @@ import { challengeOf, ChallengeState, dayKey, weekIndex } from './daily-challeng
 import { readGameItem, writeGameItem } from '../game-storage';
 import { MONUMENT_CLIMB_IDS } from '../maps/world/monument-climbs';
 import type { RideRecap } from './game-session';
+import { isRecap } from './ride-checkpoint';
 
 /**
  * What a rider has done with grandma over all rides: totals, a level and badges. Fed with
@@ -69,6 +70,8 @@ export interface Career {
   lastWeek: number;
   /** The challenge of the last day ridden. */
   challenge?: ChallengeState;
+  /** The ride being ridden, as last counted: one that comes back after a reload goes on from it. */
+  riding?: RideRecap;
 }
 
 export interface Badge {
@@ -81,6 +84,8 @@ export interface Badge {
 /** A ride counts once it lasted this long: opening the game by mistake is not a ride. */
 export const RIDE_MIN_S = 300;
 const TOGETHER_MIN_S = 1200;
+/** The stored career is at most this far ahead of the checkpoint of the same ride, seconds. */
+const RESUME_WITHIN_S = 60;
 const AMBIANCE_COUNT = 5;
 
 const towards = (value: number, goal: number) => Math.min(1, Math.max(0, value / goal));
@@ -140,12 +145,16 @@ export function emptyCareer(): Career {
   };
 }
 
-/** Experience: every kilometre, metre climbed and minute counts, badges most. */
+/**
+ * Experience: every minute, kilometre and metre climbed counts, badges most. Time weighs as
+ * much as distance (an hour at 30 km/h earns 240 + 120): the same workout must not pay a
+ * strong rider half as much again as a beginner.
+ */
 export function experience(career: Career): number {
   return Math.floor(
-    career.km * 10 +
+    career.km * 4 +
       career.climbed * 0.1 +
-      career.seconds / 60 +
+      (career.seconds / 60) * 4 +
       Object.keys(career.badges).length * 50,
   );
 }
@@ -172,6 +181,9 @@ export function levelOf(xp: number): Level {
   return { level, progress: (xp - from) / (to - from), toNext: to - xp };
 }
 
+/** `n` when it is a gain, else 0 (less than nothing, or not a number at all). */
+const more = (n: number): number => (Number.isFinite(n) && n > 0 ? n : 0);
+
 /**
  * Adds one ride to a career as it goes: call `update` with each recap of the ride; it
  * returns the badges that recap just won.
@@ -191,8 +203,11 @@ export class CareerTracker {
   update(recap: RideRecap): BadgeId[] {
     const c = this.career;
     const last = this.last;
-    const delta = (pick: (r: RideRecap) => number) =>
-      Math.max(0, pick(recap) - (last ? pick(last) : 0));
+    // Back from a reload, the road counted after the checkpoint is ridden again: nothing new.
+    if (last && recap.rideSeconds < last.rideSeconds) return [];
+    // A figure that is not a number (a sensor gone mad) adds nothing: it must never reach
+    // the totals, which a NaN would wipe when they are next read.
+    const delta = (pick: (r: RideRecap) => number) => more(pick(recap) - (last ? pick(last) : 0));
     // The world is one map: the km are counted in each region they were ridden in.
     const regionOf = (id: string) => (c.routes[id] ??= { rides: 0, laps: 0, km: 0 });
     const route = regionOf(recap.mapId);
@@ -202,8 +217,7 @@ export class CareerTracker {
     const regions = Object.entries(recap.regions ?? {});
     if (!regions.length) route.km += km;
     for (const [id, regionKm] of regions)
-      regionOf(id).km += Math.max(
-        0,
+      regionOf(id).km += more(
         (regionKm ?? 0) - (last?.regions?.[id as keyof typeof recap.regions] ?? 0),
       );
     route.laps += delta((r) => r.laps);
@@ -214,10 +228,10 @@ export class CareerTracker {
     if (recap.ghostBeaten !== !!last?.ghostBeaten)
       c.ghostsBeaten = Math.max(0, c.ghostsBeaten + (recap.ghostBeaten ? 1 : -1));
     for (const id of recap.summits) if (!c.summits.includes(id)) c.summits.push(id);
-    c.bestStreak = Math.max(c.bestStreak, recap.bestStreak);
-    c.longestRide = Math.max(c.longestRide, recap.rideSeconds);
+    c.bestStreak = Math.max(c.bestStreak, more(recap.bestStreak));
+    c.longestRide = Math.max(c.longestRide, more(recap.rideSeconds));
     if (recap.rideSeconds >= TOGETHER_MIN_S)
-      c.bestTogether = Math.max(c.bestTogether, recap.togetherPct);
+      c.bestTogether = Math.max(c.bestTogether, more(recap.togetherPct));
     if (!this.counted && recap.rideSeconds >= RIDE_MIN_S) {
       this.counted = true;
       c.rides++;
@@ -226,8 +240,24 @@ export class CareerTracker {
       this.countWeek();
     }
     this.followChallenge(recap);
-    this.last = recap;
+    this.last = c.riding = recap;
     return this.award();
+  }
+
+  /** What of the ride is counted so far: a ride that comes back after a reload goes on from it. */
+  get counting(): { last: RideRecap | null; counted: boolean } {
+    return { last: this.last, counted: this.counted };
+  }
+
+  /**
+   * `from`: what was counted when the ride's checkpoint was written. The career is stored
+   * more often than the checkpoint: what it counted of the ride after it is not counted again.
+   */
+  resume(from: { last: RideRecap | null; counted: boolean }): void {
+    const stored = this.career.riding;
+    const since = stored ? stored.rideSeconds - (from.last?.rideSeconds ?? 0) : -1;
+    this.last = stored && since >= 0 && since < RESUME_WITHIN_S ? stored : from.last;
+    this.counted = from.counted || (this.last === stored && stored!.rideSeconds >= RIDE_MIN_S);
   }
 
   /** True once, right after this ride reached the challenge of the day. */
@@ -300,6 +330,7 @@ export function sanitizeCareer(raw: unknown): Career {
     for (const [id, r] of Object.entries(saved.routes))
       if (r && typeof r === 'object')
         career.routes[id] = { rides: count(r.rides), laps: count(r.laps), km: count(r.km) };
+  if (isRecap(saved.riding)) career.riding = saved.riding;
   if (Array.isArray(saved.ambiances))
     career.ambiances = [...new Set(saved.ambiances.filter((a) => typeof a === 'string'))];
   if (Array.isArray(saved.summits))

@@ -92,6 +92,11 @@ const TIDY_MIN_MS = 500;
 const CROWDED = 0.62;
 /** Pages across and down. */
 const PAGES_ACROSS = 2;
+/**
+ * A sheet asked to shrink does so this much later, ms: by then the drawings of the size
+ * before, which stand in while those of the new size are inked, are no longer needed.
+ */
+const SHRINK_AFTER_MS = 4000;
 
 /** A slot and when it was last asked for (the frame's time, ms). */
 interface Held extends Slot {
@@ -123,7 +128,12 @@ export class Atlas {
   /** True while a picture is prepared out of sight: ink what it needs at once. */
   eager = false;
   /** Side of one page, px. */
-  readonly pageSide: number;
+  private pageSide: number;
+  /** Side of a square with the area of all the pages, px. */
+  private wide: number;
+  /** The side asked for (see `resize`) and when it applies, ms; 0: none. */
+  private resizeTo = 0;
+  private resizeAt = 0;
   /** Pages are made as they are needed: a bare landscape never fills the four. */
   private pages: Page[] = [];
   /** The page new drawings go to first. */
@@ -140,8 +150,24 @@ export class Atlas {
   private openNow = true;
 
   /** `side`: the side of a square with the area of all the pages. */
-  constructor(readonly side: number) {
+  constructor(side: number) {
+    this.wide = side;
     this.pageSide = Math.ceil(side / PAGES_ACROSS);
+  }
+
+  get side(): number {
+    return this.wide;
+  }
+
+  /**
+   * Another size of sheet, for a picture that changed size or sharpness. The drawings stay:
+   * when the next frame begins those in use are moved onto pages of the new size (a larger
+   * sheet at once, a smaller one a few seconds later, see `SHRINK_AFTER_MS`), so nothing has
+   * to be inked again just because the sheet changed.
+   */
+  resize(side: number, now = performance.now()): void {
+    this.resizeTo = side === this.wide ? 0 : side;
+    this.resizeAt = side > this.wide ? now : now + SHRINK_AFTER_MS;
   }
 
   /**
@@ -154,8 +180,16 @@ export class Atlas {
     // would otherwise wait eight of them, most of a second, for each batch of drawings.
     this.openNow = now - this.opened >= BAKE_INTERVAL_MS - 4;
     if (this.openNow) this.opened = now;
-    if (this.full && now - this.tidiedOn >= TIDY_MIN_MS) this.tidy();
-    for (const [key, d] of this.waiting) this.ink(key, d.w, d.h, d.paint);
+    if (this.resizeTo && now >= this.resizeAt) {
+      this.wide = this.resizeTo;
+      this.pageSide = Math.ceil(this.wide / PAGES_ACROSS);
+      this.resizeTo = 0;
+      this.tidy();
+      // Two sizes of every drawing share the sheet for a moment: that says nothing of its room.
+      this.crowded = false;
+    } else if (this.full && now - this.tidiedOn >= TIDY_MIN_MS) this.tidy();
+    for (const [key, d] of this.waiting)
+      if (d.w <= this.largest && d.h <= this.largest) this.ink(key, d.w, d.h, d.paint);
     this.waiting.clear();
     this.waitingPx = 0;
   }

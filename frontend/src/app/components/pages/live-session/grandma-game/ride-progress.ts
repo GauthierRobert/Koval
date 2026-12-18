@@ -13,6 +13,7 @@ import {
 import { Challenge, challengeOf, dayKey } from './engine/daily-challenge';
 import { newlyUnlocked, Outfit, OutfitId, unlockedOutfits } from './engine/outfits';
 import type { RideRecap } from './engine/game-session';
+import type { CareerCheckpoint } from './engine/ride-checkpoint';
 import { REGION_IDS } from './maps/world/world-regions';
 
 /** The ride's recap plus what it earned for the career, for the end-of-ride summary. */
@@ -40,11 +41,27 @@ export class RideProgress {
     this.outfits = unlockedOutfits(this.career.km);
   }
 
-  /** `ambiance`: the light this ride is ridden under. */
-  startRide(ambiance: string): void {
+  /**
+   * `ambiance`: the light this ride is ridden under. `resume`: the ride comes back after a
+   * reload, with what the career has counted of it already.
+   */
+  startRide(ambiance: string, resume?: CareerCheckpoint): void {
     this.tracker = new CareerTracker(this.career, ambiance, REGION_IDS);
     this.badges = [];
     this.startLevel = levelOf(experience(this.career)).level;
+    if (!resume) {
+      delete this.career.riding;
+      return;
+    }
+    this.tracker.resume(resume);
+    this.badges = BADGES.map((b) => b.id).filter((id) => resume.badges.includes(id));
+    this.startLevel = Math.max(1, Math.min(this.startLevel, Math.floor(resume.startLevel)));
+  }
+
+  /** What the career has counted of the ride so far, kept with the ride's checkpoint. */
+  checkpoint(): CareerCheckpoint {
+    const counting = this.tracker?.counting ?? { last: null, counted: false };
+    return { ...counting, badges: [...this.badges], startLevel: this.startLevel };
   }
 
   /** Today's challenge, to announce when the ride starts (null once it is done). */

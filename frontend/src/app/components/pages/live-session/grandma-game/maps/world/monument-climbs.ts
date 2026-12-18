@@ -2,10 +2,12 @@
  * The famous climbs of cycling's Monuments, as they are on the road: their length, their
  * gradient stretch by stretch, their cobbles, their hairpins and what stands at the top.
  * A road of the world that names one (`WorldRoad.climb`) ends with it, metre for metre, and
- * the place at its end is the summit.
+ * the place at its end is the summit. The five-star cobbled sectors of Paris-Roubaix are
+ * here too (`pave`): no hill, but a stretch as famous as any climb, and timed like one.
  *
  * Figures are the ones the races publish (length, average and steepest gradient, altitude
- * of the top); the stretches in between follow the published profiles.
+ * of the top); the stretches in between follow the published profiles. Where a race gives
+ * no steepest gradient, the comment says so: it is then the profile's own.
  */
 import type { SpriteKind } from '../../sketch/sketch-sprites';
 
@@ -25,12 +27,18 @@ export interface MonumentClimb {
   hairpins?: number;
   /** What stands at the top. */
   summit?: SpriteKind;
+  /**
+   * A cobbled sector of Paris-Roubaix and the stars the race gives it (five: the hardest).
+   * It is all but flat: what is written on its sign is its length and its stars.
+   */
+  pave?: 1 | 2 | 3 | 4 | 5;
 }
 
 const FLANDERS = 'Ronde van Vlaanderen';
 const LIEGE = 'Liège-Bastogne-Liège';
 const SANREMO = 'Milano-Sanremo';
 const LOMBARDIA = 'Il Lombardia';
+const ROUBAIX = 'Paris-Roubaix';
 
 export const MONUMENT_CLIMBS = {
   // 2.2 km at 4.2 %, steepest 11.6 %, top at 111 m: tarmac, then 1.5 km of cobbles.
@@ -192,6 +200,158 @@ export const MONUMENT_CLIMBS = {
     ],
     hairpins: 4,
   },
+  // 530 m at 6.6 %, steepest 15.8 %, top at 90 m: cobbles, and a gutter the bold ride in.
+  taaienberg: {
+    name: 'Taaienberg',
+    race: FLANDERS,
+    profile: [
+      [130, 2.5],
+      [100, 6],
+      [80, 15.8],
+      [100, 9],
+      [120, 3.4],
+    ],
+    cobbles: [0, 530],
+  },
+  // 980 m at 5.8 %, steepest 11 %, top at 105 m: the last 400 m are cobbled.
+  bosberg: {
+    name: 'Bosberg',
+    race: FLANDERS,
+    profile: [
+      [300, 3.5],
+      [280, 5.5],
+      [200, 8],
+      [100, 11],
+      [100, 4],
+    ],
+    cobbles: [580, 980],
+  },
+  // 1 km at 11.2 % through Houffalize (the race gives no steepest gradient).
+  saintroch: {
+    name: 'Côte de Saint-Roch',
+    race: LIEGE,
+    profile: [
+      [200, 8],
+      [200, 11],
+      [200, 14],
+      [100, 17],
+      [150, 10.5],
+      [150, 8.8],
+    ],
+  },
+  // 3.6 km at 5.1 %, top at 494 m (the race gives no steepest gradient).
+  wanne: {
+    name: 'Côte de Wanne',
+    race: LIEGE,
+    profile: [
+      [600, 4],
+      [800, 6.5],
+      [400, 9],
+      [600, 5.5],
+      [700, 3.5],
+      [500, 2.8],
+    ],
+  },
+  // 4.4 km at 5.9 %, top at 556 m: the longest climb of the race (no steepest gradient given).
+  rosier: {
+    name: 'Col du Rosier',
+    race: LIEGE,
+    profile: [
+      [800, 5],
+      [900, 6.8],
+      [600, 8.5],
+      [900, 6],
+      [700, 5],
+      [500, 3.7],
+    ],
+  },
+  // 1.2 km at 8.6 %, steepest 13 %: the last côte before Liège.
+  saintnicolas: {
+    name: 'Côte de Saint-Nicolas',
+    race: LIEGE,
+    profile: [
+      [300, 6.5],
+      [300, 9],
+      [200, 13],
+      [200, 9.5],
+      [200, 5.9],
+    ],
+  },
+  // 1.8 km at 6.7 %, top at 130 m: the last of the three capi (no steepest gradient given).
+  capoberta: {
+    name: 'Capo Berta',
+    race: SANREMO,
+    profile: [
+      [400, 5.5],
+      [500, 7.5],
+      [300, 9],
+      [400, 6.5],
+      [200, 4.1],
+    ],
+  },
+  // 4.2 km at 9.7 %, steepest 14 %, top at 613 m above Como.
+  civiglio: {
+    name: 'Civiglio',
+    race: LOMBARDIA,
+    profile: [
+      [600, 8.5],
+      [800, 10],
+      [500, 14],
+      [900, 10.5],
+      [800, 9],
+      [600, 6.7],
+    ],
+    hairpins: 6,
+  },
+  // 2.7 km at 7.2 %, steepest 10 %, top at 397 m: the last climb before the finish in Como.
+  sanfermo: {
+    name: 'San Fermo della Battaglia',
+    race: LOMBARDIA,
+    profile: [
+      [500, 6],
+      [600, 8],
+      [500, 10],
+      [600, 7],
+      [500, 4.9],
+    ],
+    hairpins: 3,
+  },
+  // The five-star sectors of Paris-Roubaix. Their lengths and stars are the race's; they are
+  // all but flat, and the gentle slopes written here only follow the lie of the land.
+  // 2300 m dead straight through the forest: down at first, then a false flat up.
+  arenberg: {
+    name: "Trouée d'Arenberg",
+    race: ROUBAIX,
+    profile: [
+      [900, -0.4],
+      [1400, 0.5],
+    ],
+    cobbles: [0, 2300],
+    pave: 5,
+  },
+  // 3000 m with two right-angle bends, over the only rise of the day.
+  pevele: {
+    name: 'Mons-en-Pévèle',
+    race: ROUBAIX,
+    profile: [
+      [1000, 1],
+      [1100, -0.6],
+      [900, 0.8],
+    ],
+    cobbles: [0, 3000],
+    pave: 5,
+  },
+  // 2100 m to the crossroads and its café: the last place to win the race.
+  arbre: {
+    name: "Carrefour de l'Arbre",
+    race: ROUBAIX,
+    profile: [
+      [700, 0.8],
+      [1400, 0.2],
+    ],
+    cobbles: [0, 2100],
+    pave: 5,
+  },
 } as const satisfies Record<string, MonumentClimb>;
 
 export type MonumentClimbId = keyof typeof MONUMENT_CLIMBS;
@@ -224,7 +384,8 @@ export function climbFigures(climb: MonumentClimb): ClimbFigures {
 }
 
 /**
- * A climb's figures as they are written on signs and in toasts: `360 m`, `12.6`, `20`.
+ * A climb's figures as they are written on signs and in toasts: `360 m`, `12.6`, `20` (a
+ * no-break space before the unit: a line never ends on the figure).
  * `decimal` writes a number the reader's way (a comma in French).
  */
 export function climbText(
@@ -234,7 +395,7 @@ export function climbText(
   const f = climbFigures(climb);
   const tenths = (n: number) => decimal(Math.round(n * 10) / 10);
   return {
-    length: f.length < 1000 ? `${f.length} m` : `${tenths(f.length / 1000)} km`,
+    length: f.length < 1000 ? `${f.length}\u00a0m` : `${tenths(f.length / 1000)}\u00a0km`,
     gradient: tenths(f.gradient * 100),
     steepest: Math.round(f.steepest * 100).toString(),
   };

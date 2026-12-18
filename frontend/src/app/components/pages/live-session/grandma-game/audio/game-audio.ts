@@ -47,7 +47,24 @@ export class GameAudio {
   event(kind: EventKind): void {
     switch (kind) {
       case 'cows':
+      case 'highlandCows':
         this.slide(180, 120, 0, 0.9, 'sawtooth', 0.12);
+        break;
+      case 'elephants':
+        // A trumpet: up, a wobble, and away.
+        this.slide(260, 520, 0, 0.35, 'sawtooth', 0.1);
+        this.slide(520, 420, 0.35, 0.5, 'sawtooth', 0.09);
+        break;
+      case 'camels':
+        this.slide(140, 95, 0, 0.7, 'sawtooth', 0.1);
+        break;
+      case 'penguins':
+        [0, 0.14, 0.28, 0.42].forEach((t) => this.slide(520, 640, t, 0.09, 'square', 0.05));
+        break;
+      case 'fish':
+        [0, 0.12, 0.26].forEach((t, i) =>
+          this.slide(500 + i * 180, 900 + i * 180, t, 0.1, 'sine', 0.07),
+        );
         break;
       case 'sheep':
         [0, 0.12, 0.24].forEach((t) => this.slide(420, 380, t, 0.1, 'sawtooth', 0.08));

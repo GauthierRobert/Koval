@@ -123,6 +123,7 @@
   font-size: 9px;
   font-weight: 700;
   paint-order: stroke;
-  stroke: color-mix(in srgb, var(--bg-color) 80%, transparent);
-  stroke-width: 2px;
+  stroke: color-mix(in srgb, var(--bg-color) 92%, transparent);
+  stroke-width: 3px;
+  stroke-linejoin: round;
 }

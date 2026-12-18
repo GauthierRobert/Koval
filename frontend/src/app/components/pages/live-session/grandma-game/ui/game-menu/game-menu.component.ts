@@ -46,8 +46,15 @@ export class GameMenuComponent {
   @Input() ambiance: AmbiancePreference = 'auto';
   @Input() hud: HudMode = 'full';
   @Input() showScene = true;
-  /** False while the game is hidden or not started: its keys must not act behind the scenes. */
-  @Input() shortcuts = true;
+  /**
+   * False while the game is hidden or not started: its keys must not act behind the scenes,
+   * and its settings card must not stay open there (an open card mutes the ride's shortcuts).
+   */
+  @Input() set shortcuts(on: boolean) {
+    this.keys = on;
+    if (!on) this.settingsOpen.set(false);
+  }
+  private keys = true;
   @Output() toggleSound = new EventEmitter<void>();
   @Output() qualityChange = new EventEmitter<QualityPreference>();
   @Output() frameRateChange = new EventEmitter<FrameRatePreference>();
@@ -137,8 +144,9 @@ export class GameMenuComponent {
   @HostListener('document:keydown', ['$event'])
   onKey(event: KeyboardEvent): void {
     if (
-      !this.shortcuts ||
-      this.modals.openCount > 0 ||
+      !this.keys ||
+      // The settings card is a layer of its own, and it lists these shortcuts: they work in it.
+      this.modals.openCount > (this.settingsOpen() ? 1 : 0) ||
       event.ctrlKey ||
       event.metaKey ||
       event.altKey ||
@@ -157,14 +165,22 @@ export class GameMenuComponent {
         this.hudChange.emit(this.hud === 'full' ? 'minimal' : 'full');
         break;
       case 'p':
-        if (this.showScene) this.photo.emit();
+        if (this.showScene) this.takePhoto();
         break;
     }
   }
 }
 
-/** Keys typed in a field (or a select being browsed) are not shortcuts. */
+/**
+ * Keys typed in a field are not shortcuts. A select only takes a letter that starts one of
+ * its choices (it jumps to it): any other letter stays a shortcut, so that H still changes
+ * the display right after the display was picked from its list.
+ */
 function isTyping(event: KeyboardEvent): boolean {
   const target = event.target as HTMLElement | null;
-  return !!target?.closest?.('input, textarea, select, [contenteditable="true"]');
+  const field = target?.closest?.('input, textarea, select, [contenteditable="true"]');
+  if (!field) return false;
+  if (!(field instanceof HTMLSelectElement)) return true;
+  const key = event.key.toLowerCase();
+  return Array.from(field.options).some((o) => o.text.trim().toLowerCase().startsWith(key));
 }

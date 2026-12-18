@@ -1,15 +1,8 @@
 import { DecimalPipe } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  ElementRef,
-  EventEmitter,
-  Input,
-  Output,
-  viewChild,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { IconComponent } from '../../../../../shared/icon/icon.component';
+import { UiIconName } from '../../../../../shared/icon/ui-icon.shapes';
 import { RouteCareer, visited } from '../../engine/career';
 import { designOf } from '../../maps/world/road-design';
 import { monumentClimb, MonumentClimbId } from '../../maps/world/monument-climbs';
@@ -18,12 +11,8 @@ import { REGIONS, REGION_IDS } from '../../maps/world/world-regions';
 import { REGION_STARTS, RouteStart } from '../../maps/world/world-starts';
 import { Region, RegionId } from '../../maps/world/world-types';
 import { ClimbFiguresComponent } from '../climb-figures/climb-figures.component';
-import { WorldGeometry, worldGeometry } from '../map-geometry';
 import { RovingRadiosDirective } from '../../../roving-radios.directive';
-import { nearestPlace, neighbourPlace } from './map-keys';
-
-/** A tap this close to a place (CSS px) chooses it: the dots are small, fingers are not. */
-const TAP_REACH_PX = 28;
+import { WorldMapComponent } from './world-map/world-map.component';
 
 export interface RegionCard {
   region: Region;
@@ -47,7 +36,8 @@ export interface FamousClimb {
   start: RouteStart;
 }
 
-let pickers = 0;
+/** The three ways to choose where to start. */
+type PickerView = 'map' | 'regions' | 'climbs';
 
 const FAMOUS_CLIMBS: FamousClimb[] = WORLD.roads.flatMap((road) => {
   if (!road.climb) return [];
@@ -76,6 +66,7 @@ const FAMOUS_CLIMBS: FamousClimb[] = WORLD.roads.flatMap((road) => {
     IconComponent,
     ClimbFiguresComponent,
     RovingRadiosDirective,
+    WorldMapComponent,
   ],
   templateUrl: './start-picker.component.html',
   styleUrl: './start-picker.component.css',
@@ -88,11 +79,14 @@ export class StartPickerComponent {
   @Input() summits: readonly string[] = [];
   @Output() startChange = new EventEmitter<RouteStart>();
 
-  private readonly map = viewChild<ElementRef<SVGSVGElement>>('map');
   readonly difficultyDots = [1, 2, 3];
   readonly famous = FAMOUS_CLIMBS;
-  readonly famousId = `famous-climbs-${++pickers}`;
-  readonly world: WorldGeometry = worldGeometry();
+  readonly views: { id: PickerView; icon: UiIconName; labelKey: string }[] = [
+    { id: 'map', icon: 'route', labelKey: 'GRANDMA_GAME.PICK_BY_MAP' },
+    { id: 'regions', icon: 'image', labelKey: 'GRANDMA_GAME.PICK_BY_REGION' },
+    { id: 'climbs', icon: 'mountain', labelKey: 'GRANDMA_GAME.PICK_BY_CLIMB' },
+  ];
+  view: PickerView = 'map';
   readonly cards: RegionCard[] = REGION_IDS.map((id) => {
     const region = REGIONS[id];
     const [top, horizon] = region.poster.sky;
@@ -141,33 +135,6 @@ export class StartPickerComponent {
 
   pickPlace(node: string): void {
     this.emit({ node, road: null });
-  }
-
-  /** A click or tap on the map: the place nearest to it, when one is near enough. */
-  pickNear(event: MouseEvent): void {
-    const svg = this.map()?.nativeElement;
-    const matrix = svg?.getScreenCTM();
-    if (!svg || !matrix) return;
-    const at = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
-    // `matrix.a`: CSS px per map unit.
-    const place = nearestPlace(this.world.places, at, TAP_REACH_PX / (matrix.a || 1));
-    if (place && place !== this.selected.node) this.pickPlace(place);
-  }
-
-  /** Arrow keys walk the map from the focused place; Enter or Space starts there. */
-  onMapKey(event: KeyboardEvent): void {
-    const from = (event.target as Element).getAttribute?.('data-place');
-    if (!from || event.ctrlKey || event.metaKey || event.altKey) return;
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      this.pickPlace(from);
-      return;
-    }
-    const to = neighbourPlace(this.world.places, from, event.key);
-    if (!event.key.startsWith('Arrow')) return;
-    event.preventDefault();
-    event.stopPropagation();
-    if (to) this.map()?.nativeElement.querySelector<SVGElement>(`[data-place="${to}"]`)?.focus();
   }
 
   pickRoad(road: string | null): void {

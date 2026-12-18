@@ -16,58 +16,102 @@ function canvasOf(w: number, h: number, opaque = false): [Surface, Ctx | null] {
   return [c, context2d(c, opaque)];
 }
 
-/** The sky from the top of the screen down to the horizon, `width` × `height` px. */
-export function bakeSky(width: number, height: number, dpr: number, light: Light): Surface {
-  const [c, ctx] = canvasOf(width * dpr, height * dpr, true);
-  if (!ctx) return c;
-  // Scaled so that `width` × `height` covers every pixel of the surface, the last row too.
-  ctx.scale(c.width / width, c.height / height);
-  const wash = ctx.createLinearGradient(0, 0, 0, height);
-  wash.addColorStop(0, light.sky[0]);
-  wash.addColorStop(0.5, light.sky[1]);
-  wash.addColorStop(0.86, light.sky[2]);
-  wash.addColorStop(1, mix(light.sky[2], '#ffffff', 0.25));
-  ctx.fillStyle = wash;
-  ctx.fillRect(0, 0, width, height);
-  // Where the brush carried more water, the colour lifted: pale blooms, a few deeper pools.
-  for (let i = 0; i < 30; i++) {
-    const x = hash(i * 7 + 1) * width;
-    const y = hash(i * 7 + 2) * height * 0.8;
-    const r = (0.08 + hash(i * 7 + 3) * 0.18) * width;
-    const deep = i % 4 === 0;
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, deep ? 'rgba(70,95,140,0.12)' : 'rgba(255,255,255,0.2)');
-    g.addColorStop(0.7, deep ? 'rgba(70,95,140,0.04)' : 'rgba(255,255,255,0.06)');
-    g.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = g;
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(1, 0.4);
-    ctx.translate(-x, -y);
-    ctx.fillRect(x - r, y - r, r * 2, r * 2);
-    ctx.restore();
-  }
-  // High thin streaks of cloud, laid wet-in-wet: soft and pale, never inked.
-  ctx.fillStyle = 'rgba(255,255,255,0.13)';
-  for (let i = 0; i < 9; i++) {
-    const y = height * (0.12 + hash(i * 5 + 40) * 0.5);
-    const x = hash(i * 5 + 41) * width;
-    const len = width * (0.12 + hash(i * 5 + 42) * 0.22);
-    for (let k = 0; k < 5; k++) {
-      ctx.beginPath();
-      ctx.ellipse(
-        x + (k - 2) * len * 0.22,
-        y + Math.sin(k * 1.7 + i) * 3,
-        len * (0.18 + hash(i * 31 + k) * 0.14),
-        2 + hash(i * 17 + k) * 3,
-        -0.03,
-        0,
-        Math.PI * 2,
-      );
-      ctx.fill();
+/**
+ * A surface painted in several steps. Painting a sky or a range of hills takes tens of
+ * milliseconds; done in one frame, the ride stops for that long. The steps are run one at a
+ * time, frames apart (see sketch-backcloth), or all at once behind the loading screen.
+ */
+export interface StagedBake {
+  surface: Surface;
+  steps: (() => void)[];
+}
+
+function all(bake: StagedBake): Surface {
+  for (const step of bake.steps) step();
+  return bake.surface;
+}
+
+/**
+ * The sky from the top of the screen down to the horizon, `width` × `height` px, and `above`
+ * px more of its top colour over it for a camera that looks up a wall.
+ */
+export function bakeSky(
+  width: number,
+  height: number,
+  dpr: number,
+  light: Light,
+  clear = false,
+  above = 0,
+): Surface {
+  return all(skySteps(width, height, dpr, light, clear, above));
+}
+
+export function skySteps(
+  width: number,
+  height: number,
+  dpr: number,
+  light: Light,
+  /** No air: the colour alone, with none of the blooms and streaks of cloud. */
+  clear = false,
+  above = 0,
+): StagedBake {
+  const [c, ctx] = canvasOf(width * dpr, (height + above) * dpr, true);
+  if (!ctx) return { surface: c, steps: [] };
+  // Scaled so that the sky covers every pixel of the surface, the last row too.
+  ctx.scale(c.width / width, c.height / (height + above));
+  ctx.translate(0, above);
+  const blooms = (from: number, to: number) => {
+    // Where the brush carried more water, the colour lifted: pale blooms, a few deeper pools.
+    for (let i = from; i < to; i++) {
+      const x = hash(i * 7 + 1) * width;
+      const y = hash(i * 7 + 2) * height * 0.8;
+      const r = (0.08 + hash(i * 7 + 3) * 0.18) * width;
+      const deep = i % 4 === 0;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, deep ? 'rgba(70,95,140,0.12)' : 'rgba(255,255,255,0.2)');
+      g.addColorStop(0.7, deep ? 'rgba(70,95,140,0.04)' : 'rgba(255,255,255,0.06)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(1, 0.4);
+      ctx.translate(-x, -y);
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
+      ctx.restore();
     }
-  }
-  if (light.sun) {
+  };
+  const wash = () => {
+    const g = ctx.createLinearGradient(0, 0, 0, height);
+    g.addColorStop(0, light.sky[0]);
+    g.addColorStop(0.5, light.sky[1]);
+    g.addColorStop(0.86, light.sky[2]);
+    g.addColorStop(1, mix(light.sky[2], '#ffffff', clear ? 0.08 : 0.25));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, -above, width, height + above);
+  };
+  if (clear) return { surface: c, steps: [wash] };
+  const streaks = () => {
+    // High thin streaks of cloud, laid wet-in-wet: soft and pale, never inked.
+    ctx.fillStyle = 'rgba(255,255,255,0.13)';
+    for (let i = 0; i < 9; i++) {
+      const y = height * (0.12 + hash(i * 5 + 40) * 0.5);
+      const x = hash(i * 5 + 41) * width;
+      const len = width * (0.12 + hash(i * 5 + 42) * 0.22);
+      for (let k = 0; k < 5; k++) {
+        ctx.beginPath();
+        ctx.ellipse(
+          x + (k - 2) * len * 0.22,
+          y + Math.sin(k * 1.7 + i) * 3,
+          len * (0.18 + hash(i * 31 + k) * 0.14),
+          2 + hash(i * 17 + k) * 3,
+          -0.03,
+          0,
+          Math.PI * 2,
+        );
+        ctx.fill();
+      }
+    }
+    if (!light.sun) return;
     // The sun warms its corner of the sky.
     const sx = width * light.sun.x;
     // The sky is baked taller than any camera shows and hangs from the horizon: the glow
@@ -81,15 +125,38 @@ export function bakeSky(width: number, height: number, dpr: number, light: Light
     );
     glow.addColorStop(1, light.glow.replace(/[\d.]+\)$/, '0)'));
     ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, width, height);
-  }
-  grain(ctx, width, height, 0.035);
-  return c;
+    ctx.fillRect(0, -above, width, height + above);
+  };
+  const speckle = (part: number) => () => {
+    ctx.translate(0, -above);
+    grain(ctx, width, height + above, 0.035, part, SKY_GRAIN_PARTS);
+    ctx.translate(0, above);
+  };
+  return {
+    surface: c,
+    steps: [
+      () => {
+        wash();
+        blooms(0, 15);
+      },
+      () => blooms(15, 30),
+      streaks,
+      ...Array.from({ length: SKY_GRAIN_PARTS }, (_, part) => speckle(part)),
+    ],
+  };
 }
 
-/** Paper grain: a fine speckle, lighter and darker, as the paper's tooth catches the paint. */
-function grain(ctx: Ctx, width: number, height: number, alpha: number): void {
+const SKY_GRAIN_PARTS = 4;
+
+/**
+ * Paper grain: a fine speckle, lighter and darker, as the paper's tooth catches the paint.
+ * `part` of `parts`: the speckle of a whole sky is the slowest thing to paint in it, so a
+ * sky painted ahead lays it in several goes.
+ */
+function grain(ctx: Ctx, width: number, height: number, alpha: number, part = 0, parts = 1): void {
   const count = Math.round((width * height) / 90);
+  const from = Math.round((count * part) / parts);
+  const to = Math.round((count * (part + 1)) / parts);
   ctx.save();
   for (const [color, seed] of [
     ['#ffffff', 1],
@@ -98,7 +165,7 @@ function grain(ctx: Ctx, width: number, height: number, alpha: number): void {
     ctx.fillStyle = color;
     ctx.globalAlpha = alpha * (seed === 1 ? 1.4 : 1);
     ctx.beginPath();
-    for (let i = 0; i < count; i++) {
+    for (let i = from; i < to; i++) {
       const x = hash(i * 3 + seed * 99991) * width;
       const y = hash(i * 3 + 1 + seed * 99991) * height;
       ctx.rect(x, y, 1, 1);
@@ -204,12 +271,17 @@ function rangesOf(look: Look): Range[] {
  * its crest; the nearest carries the country's silhouettes and melts into the haze.
  */
 export function bakePanorama(height: number, dpr: number, look: Look): Surface {
+  return all(panoramaSteps(height, dpr, look));
+}
+
+/** The panorama in steps: each range's wash, its shade, its hatching, then what stands on it. */
+export function panoramaSteps(height: number, dpr: number, look: Look): StagedBake {
   const [c, ctx] = canvasOf(PANORAMA_W * dpr, height * dpr);
-  if (!ctx) return c;
+  if (!ctx) return { surface: c, steps: [] };
   ctx.scale(c.width / PANORAMA_W, c.height / height);
   const pen = new Pen(ctx, 77);
-  const ranges = rangesOf(look);
-  ranges.forEach((range, index) => {
+  const steps: (() => void)[] = [];
+  rangesOf(look).forEach((range, index) => {
     const yAt = (x: number) => {
       const v = ridge(x, range.seed, range.sharp);
       const r = range.flatTops ? butte(v) : v;
@@ -217,63 +289,95 @@ export function bakePanorama(height: number, dpr: number, look: Look): Surface {
     };
     const line = new Path2D();
     const body = new Path2D();
-    body.moveTo(0, height);
-    for (let x = 0; x <= PANORAMA_W; x += 4) {
-      const y = yAt(x);
-      if (x === 0) line.moveTo(x, y);
-      else line.lineTo(x, y);
-      body.lineTo(x, y);
-    }
-    body.lineTo(PANORAMA_W, height);
-    body.closePath();
-    const fade = ctx.createLinearGradient(0, range.base * height, 0, height);
-    fade.addColorStop(0, range.fill);
-    fade.addColorStop(1, mix(range.fill, look.haze, 0.75));
-    ctx.fillStyle = fade;
-    ctx.fill(body);
-    ctx.save();
-    ctx.clip(body);
-    shadeSlopes(ctx, yAt, height, range);
-    if (range.shadeGap) {
-      const shade = slopePath(yAt, height * 0.22);
-      const style = { width: 0.55, color: range.ink, rough: 0.4 };
-      ctx.globalAlpha = 0.55;
-      pen.hatch(0, 0, PANORAMA_W, height, range.shadeGap, 1.15, style, shade);
+    const outline = () => {
+      body.moveTo(0, height);
+      for (let x = 0; x <= PANORAMA_W; x += 4) {
+        const y = yAt(x);
+        if (x === 0) line.moveTo(x, y);
+        else line.lineTo(x, y);
+        body.lineTo(x, y);
+      }
+      body.lineTo(PANORAMA_W, height);
+      body.closePath();
+    };
+    steps.push(() => {
+      outline();
+      const fade = ctx.createLinearGradient(0, range.base * height, 0, height);
+      fade.addColorStop(0, range.fill);
+      fade.addColorStop(1, mix(range.fill, look.haze, 0.75));
+      ctx.fillStyle = fade;
+      ctx.fill(body);
+    });
+    steps.push(() => {
+      ctx.save();
+      ctx.clip(body);
+      shadeSlopes(ctx, yAt, height, range);
+      ctx.restore();
+    });
+    if (range.shadeGap)
+      steps.push(() => {
+        const shade = slopePath(yAt, height * 0.22);
+        const style = { width: 0.55, color: range.ink, rough: 0.4 };
+        ctx.save();
+        ctx.clip(body);
+        ctx.globalAlpha = 0.55;
+        pen.hatch(0, 0, PANORAMA_W, height, range.shadeGap, 1.15, style, shade);
+        ctx.globalAlpha = 1;
+        ctx.restore();
+      });
+    steps.push(() => {
+      ctx.save();
+      ctx.clip(body);
+      if (look.hills.snow && index === 0) snowCaps(ctx, yAt, height, range);
+      if (range.flatTops) strata(ctx, yAt, height, range);
+      if (range.woods) woods(ctx, yAt, height, range, index);
+      ctx.restore();
+      ctx.lineWidth = index === 2 ? 1.1 : 0.9;
+      ctx.strokeStyle = range.ink;
+      ctx.lineJoin = 'round';
+      ctx.globalAlpha = index === 0 ? 0.55 : 0.75;
+      ctx.stroke(line);
       ctx.globalAlpha = 1;
-    }
-    if (look.hills.snow && index === 0) snowCaps(ctx, yAt, height, range);
-    if (range.flatTops) strata(ctx, yAt, height, range);
-    if (range.woods) woods(ctx, yAt, height, range, index);
-    ctx.restore();
-    ctx.lineWidth = index === 2 ? 1.1 : 0.9;
-    ctx.strokeStyle = range.ink;
-    ctx.lineJoin = 'round';
-    ctx.globalAlpha = index === 0 ? 0.55 : 0.75;
-    ctx.stroke(line);
-    ctx.globalAlpha = 1;
-    if (index === 2) skyline(ctx, yAt, height, look, range);
+      if (index === 2) skyline(ctx, yAt, height, look, range);
+    });
   });
-  // The foot of the panorama melts into the haze, where the farthest fields begin.
-  const haze = ctx.createLinearGradient(0, height * 0.72, 0, height);
-  haze.addColorStop(0, hexAlpha(look.haze, 0));
-  haze.addColorStop(1, hexAlpha(look.haze, 0.85));
-  ctx.fillStyle = haze;
-  ctx.fillRect(0, height * 0.72, PANORAMA_W, height * 0.28);
-  return c;
+  steps.push(() => {
+    // The foot of the panorama melts into the haze, where the farthest fields begin.
+    const haze = ctx.createLinearGradient(0, height * 0.72, 0, height);
+    haze.addColorStop(0, hexAlpha(look.haze, 0));
+    haze.addColorStop(1, hexAlpha(look.haze, 0.85));
+    ctx.fillStyle = haze;
+    ctx.fillRect(0, height * 0.72, PANORAMA_W, height * 0.28);
+  });
+  return { surface: c, steps };
 }
 
-/** A band under the crest wherever the crest goes down to the right: the side in shade. */
+/** The crest falls this many px per px where the side in shade is at its deepest. */
+const SHADE_FULL = 0.45;
+
+/**
+ * A band under the crest wherever the crest goes down to the right: the side in shade, as
+ * deep as the crest falls steeply. Of one depth wherever the crest fell at all, the band
+ * ended on a vertical edge at every summit and every valley and the ranges looked built of
+ * pale and dark boxes (on the Moon's grey hills there was little else to see).
+ */
 function slopePath(yAt: (x: number) => number, band: number): Path2D {
   const shade = new Path2D();
+  const deep = (x: number) =>
+    band * Math.min(1, Math.max(0, (yAt(x + 4) - yAt(x - 4)) / 8 / SHADE_FULL));
+  let d0 = deep(0);
   for (let x = 0; x < PANORAMA_W; x += 4) {
-    const y0 = yAt(x);
-    const y1 = yAt(x + 4);
-    if (y1 <= y0 + 0.2) continue;
-    shade.moveTo(x, y0);
-    shade.lineTo(x + 4.5, y1);
-    shade.lineTo(x + 4.5, y1 + band);
-    shade.lineTo(x, y0 + band);
-    shade.closePath();
+    const d1 = deep(x + 4);
+    if (d0 > 0.3 || d1 > 0.3) {
+      const y0 = yAt(x);
+      const y1 = yAt(x + 4);
+      shade.moveTo(x, y0);
+      shade.lineTo(x + 4.5, y1);
+      shade.lineTo(x + 4.5, y1 + d1);
+      shade.lineTo(x, y0 + d0);
+      shade.closePath();
+    }
+    d0 = d1;
   }
   return shade;
 }
@@ -594,46 +698,53 @@ function hexAlpha(hex: string, alpha: number): string {
  * whole screen into a layer of its own on every frame.
  */
 export function bakePaper(width: number, height: number, tint?: string): Surface {
+  return all(paperSteps(width, height, tint));
+}
+
+export function paperSteps(width: number, height: number, tint?: string): StagedBake {
   const [c, ctx] = canvasOf(width, height);
-  if (!ctx) return c;
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, width, height);
-  if (tint) {
-    ctx.fillStyle = tint;
+  if (!ctx) return { surface: c, steps: [] };
+  const ground = () => {
+    ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, width, height);
-  }
-  const r = Math.hypot(width, height) / 2;
-  const v = ctx.createRadialGradient(
-    width / 2,
-    height * 0.45,
-    r * 0.45,
-    width / 2,
-    height * 0.45,
-    r,
-  );
-  v.addColorStop(0, 'rgba(70,52,36,0)');
-  v.addColorStop(0.7, 'rgba(70,52,36,0.08)');
-  v.addColorStop(1, 'rgba(70,52,36,0.24)');
-  ctx.fillStyle = v;
-  ctx.fillRect(0, 0, width, height);
-  grain(ctx, width, height, 0.07);
-  // A few long fibres in the paper.
-  ctx.strokeStyle = 'rgba(90,74,58,0.06)';
-  ctx.lineWidth = 0.6;
-  ctx.beginPath();
-  for (let i = 0; i < Math.round((width * height) / 9000); i++) {
-    const x = hash(i * 5 + 7001) * width;
-    const y = hash(i * 5 + 7002) * height;
-    const a = hash(i * 5 + 7003) * Math.PI;
-    const len = 4 + hash(i * 5 + 7004) * 10;
-    ctx.moveTo(x, y);
-    ctx.quadraticCurveTo(
-      x + Math.cos(a) * len * 0.5 + 1,
-      y + Math.sin(a) * len * 0.5 - 1,
-      x + Math.cos(a) * len,
-      y + Math.sin(a) * len,
+    if (tint) {
+      ctx.fillStyle = tint;
+      ctx.fillRect(0, 0, width, height);
+    }
+    const r = Math.hypot(width, height) / 2;
+    const v = ctx.createRadialGradient(
+      width / 2,
+      height * 0.45,
+      r * 0.45,
+      width / 2,
+      height * 0.45,
+      r,
     );
-  }
-  ctx.stroke();
-  return c;
+    v.addColorStop(0, 'rgba(70,52,36,0)');
+    v.addColorStop(0.7, 'rgba(70,52,36,0.08)');
+    v.addColorStop(1, 'rgba(70,52,36,0.24)');
+    ctx.fillStyle = v;
+    ctx.fillRect(0, 0, width, height);
+  };
+  const fibres = () => {
+    // A few long fibres in the paper.
+    ctx.strokeStyle = 'rgba(90,74,58,0.06)';
+    ctx.lineWidth = 0.6;
+    ctx.beginPath();
+    for (let i = 0; i < Math.round((width * height) / 9000); i++) {
+      const x = hash(i * 5 + 7001) * width;
+      const y = hash(i * 5 + 7002) * height;
+      const a = hash(i * 5 + 7003) * Math.PI;
+      const len = 4 + hash(i * 5 + 7004) * 10;
+      ctx.moveTo(x, y);
+      ctx.quadraticCurveTo(
+        x + Math.cos(a) * len * 0.5 + 1,
+        y + Math.sin(a) * len * 0.5 - 1,
+        x + Math.cos(a) * len,
+        y + Math.sin(a) * len,
+      );
+    }
+    ctx.stroke();
+  };
+  return { surface: c, steps: [ground, () => grain(ctx, width, height, 0.07), fibres] };
 }

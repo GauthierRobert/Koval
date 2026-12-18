@@ -6,7 +6,23 @@
  */
 import { Ctx, INK, PAPER, Pen, hash } from './sketch-ink';
 
-/** An arch over the road at a hard block's start, the zone and duration on its banner. */
+/** Lettering smaller than this on a banner cannot be read from the saddle, px. */
+const BANNER_READS_PX = 11;
+
+/** `text` cut in two at the space nearest its middle (as it is when it has none). */
+export function twoLines(text: string): string[] {
+  const mid = text.length / 2;
+  let at = -1;
+  for (let i = text.indexOf(' '); i >= 0; i = text.indexOf(' ', i + 1))
+    if (at < 0 || Math.abs(i - mid) < Math.abs(at - mid)) at = i;
+  return at < 0 ? [text] : [text.slice(0, at), text.slice(at + 1)];
+}
+
+/**
+ * An arch over the road at a hard block's start or a summit, its words on the banner. A name
+ * too long for one line at a readable size ("Côte de la Roche-aux-Faucons") is written on two
+ * and the banner is as much taller: it used to be squeezed to seven pixels.
+ */
 export function drawArch(
   ctx: Ctx,
   x: number,
@@ -19,7 +35,25 @@ export function drawArch(
 ): void {
   const half = halfWidthM * pxPerM;
   const top = y - 5.2 * pxPerM;
-  const band = Math.max(8, 1.1 * pxPerM);
+  const line = Math.max(8, 1.1 * pxPerM);
+  const room = half * 2 - line * 0.5;
+  let font = Math.round(line * 0.62);
+  let lines = [text];
+  if (font >= 6) {
+    ctx.font = `800 ${font}px Inter, sans-serif`;
+    const wide = ctx.measureText(text).width;
+    const two = twoLines(text);
+    if (
+      wide > room &&
+      two.length > 1 &&
+      font * (room / wide) < Math.max(BANNER_READS_PX, font * 0.8)
+    )
+      lines = two;
+    // Written smaller when it still does not fit, and only squeezed once small letters do not.
+    const widest = Math.max(...lines.map((l) => ctx.measureText(l).width));
+    if (widest > room) font = Math.max(6, Math.round(font * Math.max(0.6, room / widest)));
+  }
+  const band = lines.length > 1 ? line * 0.5 + font * 2.25 : line;
   const lw = Math.max(0.8, Math.min(3, pxPerM * 0.05));
   const pen = new Pen(ctx, 991 + boil * 13);
   pen.line(x - half, y, x - half, top - band, { width: lw });
@@ -32,35 +66,38 @@ export function drawArch(
   ctx.globalAlpha = alpha * 0.75;
   ctx.fillRect(x - half, top - band, half * 2, band);
   ctx.globalAlpha = alpha * 0.25;
-  ctx.fillRect(x - half + band * 0.15, top - band * 0.9, half * 2 - band * 0.3, band * 0.95);
+  ctx.fillRect(x - half + line * 0.15, top - band + line * 0.1, half * 2 - line * 0.3, band * 0.95);
   ctx.restore();
   pen.poly([x - half, top - band, x + half, top - band, x + half, top, x - half, top], true, {
     width: lw,
   });
-  let font = Math.round(band * 0.62);
-  if (font >= 6) {
-    const room = half * 2 - band * 0.5;
-    ctx.font = `800 ${font}px Inter, sans-serif`;
-    // A long name is written smaller, and only squeezed once small letters do not fit either.
-    const wide = ctx.measureText(text).width;
-    if (wide > room) {
-      font = Math.max(6, Math.round(font * Math.max(0.6, room / wide)));
-      ctx.font = `800 ${font}px Inter, sans-serif`;
-    }
-    ctx.fillStyle = '#fff';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(text, x, top - band / 2, room);
-  }
+  if (font < 6) return;
+  ctx.font = `800 ${font}px Inter, sans-serif`;
+  ctx.fillStyle = '#fff';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const lead = font * 1.12;
+  const first = top - band / 2 - ((lines.length - 1) * lead) / 2;
+  lines.forEach((l, i) => ctx.fillText(l, x, first + i * lead, room));
 }
 
 /** A plate keeps this far from the screen's edges, px. */
 const PLATE_MARGIN = 6;
+/** What a plate says before and after this is written on two lines. */
+const PLATE_BREAK = '  ';
+
+/** The largest lettering of a signpost on a screen `screenW` px wide, px. */
+export function signFontCap(screenW: number): number {
+  return Math.round(Math.min(22, Math.max(15, screenW / 68)));
+}
 
 /**
- * A signpost by the road at an easy block's start or a climb's foot: a plate on a post. The
- * plate stays on the screen `screenW` px wide while its post does: on a narrow phone a
- * climb's name and figures used to run off the right edge.
+ * A signpost by the road at an easy block's start, a climb's foot or before a junction: a
+ * plate on a post, on two lines when it says two things (the place, then where the road
+ * goes). The plate stays between the screen's left edge and `rightMost` px while its post
+ * does, slid along the post: on a narrow phone a climb's name and figures used to run off
+ * the right edge, and on a desktop the second half sat under the map. Its lettering stops
+ * growing at a size that reads well: nearer, a sign used to shout over the whole roadside.
  */
 export function drawSignpost(
   ctx: Ctx,
@@ -70,21 +107,26 @@ export function drawSignpost(
   text: string,
   boil: number,
   screenW = Infinity,
+  rightMost = screenW,
 ): void {
   const pen = new Pen(ctx, 577 + boil * 13);
   const lw = Math.max(0.7, Math.min(2.4, pxPerM * 0.04));
+  const font = Math.min(signFontCap(screenW), Math.round(0.55 * pxPerM * 0.62));
+  const lineH = font / 0.62;
+  const lines = text.split(PLATE_BREAK).filter((l) => l.trim());
+  const plateH = lineH * (1 + (Math.min(2, lines.length) - 1) * 0.86);
   const h = 2.4 * pxPerM;
-  const plateH = 0.55 * pxPerM;
   pen.line(x, y, x, y - h, { width: lw });
-  const font = Math.round(plateH * 0.62);
-  if (font < 5) return;
+  if (font < 5 || !lines.length) return;
+  if (lines.length > 2) lines.splice(1, lines.length - 1, lines.slice(1).join(' '));
   ctx.font = `700 ${font}px Inter, sans-serif`;
-  const room = screenW - PLATE_MARGIN * 2;
-  const w = Math.min(room, ctx.measureText(text).width + plateH * 0.8);
+  const edge = Math.min(screenW, rightMost) - PLATE_MARGIN;
+  const room = edge - PLATE_MARGIN;
+  const widest = Math.max(...lines.map((l) => ctx.measureText(l).width));
+  const w = Math.min(room, widest + lineH * 0.8);
   let left = x - w * 0.1;
   // Slid along its post, never off it.
-  if (x > PLATE_MARGIN && x < screenW - PLATE_MARGIN)
-    left = Math.max(x - w, PLATE_MARGIN, Math.min(left, screenW - PLATE_MARGIN - w));
+  if (x > PLATE_MARGIN && x < edge) left = Math.max(x - w, PLATE_MARGIN, Math.min(left, edge - w));
   const top = y - h - plateH;
   ctx.fillStyle = PAPER;
   ctx.fillRect(left, top, w, plateH);
@@ -94,7 +136,9 @@ export function drawSignpost(
   ctx.fillStyle = INK;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText(text, left + plateH * 0.4, top + plateH / 2, w - plateH * 0.8);
+  const lead = lineH * 0.86;
+  const first = top + plateH / 2 - ((lines.length - 1) * lead) / 2;
+  lines.forEach((l, i) => ctx.fillText(l, left + lineH * 0.4, first + i * lead, w - lineH * 0.8));
 }
 
 /** The windmill's sails, turning around the hub at (x, y). */
@@ -134,7 +178,16 @@ export function drawSails(
   pen.disc(x, y, len * 0.06, len * 0.06, { width: lw });
 }
 
-/** A speech bubble above (x, y), its tail pointing down at it. */
+/**
+ * Where a speech bubble this tall starts, px: above its speaker at `y`, and never over
+ * `minTop` (what the cards cover at the top of the screen), where it comes down over the
+ * speaker instead. Pure.
+ */
+export function bubbleTop(y: number, height: number, minTop: number): number {
+  return Math.max(8, minTop + 6, y - height - 18);
+}
+
+/** A speech bubble above (x, y), its tail pointing down at it (see `bubbleTop`). */
 export function drawBubble(
   ctx: Ctx,
   x: number,
@@ -143,6 +196,7 @@ export function drawBubble(
   maxWidth: number,
   screenWidth: number,
   boil: number,
+  minTop = 0,
 ): void {
   ctx.save();
   // Readable from the saddle: the lettering grows with the screen.
@@ -163,7 +217,7 @@ export function drawBubble(
   const width = Math.max(...lines.map((l) => ctx.measureText(l).width)) + pad * 2;
   const height = lines.length * lead + pad * 1.2;
   const left = Math.max(8, Math.min(screenWidth - width - 8, x - width / 2));
-  const top = Math.max(8, y - height - 18);
+  const top = bubbleTop(y, height, minTop);
   const bottom = top + height;
   const right = left + width;
   const tx = Math.min(Math.max(x, left + 22), right - 22);

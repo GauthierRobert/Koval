@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_CONDITIONS,
+  MAX_SPEED_MS,
   RiderBody,
   steadySpeed,
   stepSpeed,
+  topSpeed,
   WALKING_SPEED_MS,
   walkingSpeed,
 } from './cycling-physics';
@@ -57,12 +59,32 @@ describe('cycling physics', () => {
 
   it('gets a modest rider up a 20 % cobbled wall, slowly but without stalling', () => {
     const wall = { ...DEFAULT_CONDITIONS, gradient: 0.203, rollingFactor: 2.2 };
-    let v = 6;
-    for (let t = 0; t < 60; t += 0.05) v = stepSpeed(v, 180, 0.05, rider, wall);
-    // 180 W on 20 %: what the power pays for, about 3.5 km/h.
-    expect(kmh(v)).toBeGreaterThan(3.4);
-    expect(kmh(v)).toBeLessThan(4.2);
-    expect(v).toBeCloseTo(steadySpeed(180, rider, wall), 1);
+    const settle = (watts: number) => {
+      let v = 6;
+      for (let t = 0; t < 60; t += 0.05) v = stepSpeed(v, watts, 0.05, rider, wall);
+      return v;
+    };
+    // 180 W on 20 % pays for 3.5 km/h: the brisk walk carries them a little faster.
+    expect(kmh(settle(180))).toBeGreaterThan(5.5);
+    expect(kmh(settle(180))).toBeLessThan(6.5);
+    expect(settle(180)).toBe(walkingSpeed(180));
+    expect(settle(180)).toBeCloseTo(steadySpeed(180, rider, wall), 1);
+    // A strong rider rides it: there the power decides, not the walk.
+    expect(settle(450)).toBeGreaterThan(walkingSpeed(450) + 0.5);
+    expect(settle(450)).toBeCloseTo(steadySpeed(450, rider, wall), 1);
+  });
+
+  it('brakes down the steep descents', () => {
+    expect(topSpeed(0)).toBe(MAX_SPEED_MS);
+    expect(topSpeed(-0.04)).toBe(MAX_SPEED_MS);
+    expect(kmh(topSpeed(-0.1))).toBeCloseTo(64.7, 0);
+    expect(kmh(topSpeed(-0.25))).toBeCloseTo(46.8, 0);
+    for (let g = 0; g > -0.3; g -= 0.005)
+      expect(topSpeed(g - 0.005)).toBeLessThanOrEqual(topSpeed(g));
+    const drop = { ...DEFAULT_CONDITIONS, gradient: -0.2 };
+    let v = 5;
+    for (let t = 0; t < 120; t += 0.05) v = stepSpeed(v, 0, 0.05, rider, drop);
+    expect(v).toBe(topSpeed(-0.2));
   });
 
   it('lets whoever keeps pedalling walk up what they cannot ride', () => {
@@ -88,6 +110,8 @@ describe('cycling physics', () => {
     }
     // Effort counts on a wall: 150 W walks up quicker than 60 W.
     expect(walkingSpeed(150)).toBeGreaterThan(walkingSpeed(60) + 0.2);
+    // Whoever pushes at all walks at a stroll, 4 km/h and more: never stuck at a crawl.
+    expect(kmh(walkingSpeed(60))).toBeGreaterThan(4);
   });
 
   it('stays stable with the long steps of a tab catching up', () => {

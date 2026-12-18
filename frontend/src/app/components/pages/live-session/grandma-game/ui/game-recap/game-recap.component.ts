@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { IconComponent } from '../../../../../shared/icon/icon.component';
-import { formatTimeMS } from '../../../../../shared/format/format.utils';
+import { formatTimeHMS } from '../../../../../shared/format/format.utils';
 import { BADGES } from '../../engine/career';
 import { badgeKey, type RideOutcome } from '../../ride-progress';
 
@@ -26,7 +26,7 @@ export class GameRecapComponent {
   }
 
   get bestStreak(): string {
-    return formatTimeMS(Math.floor(this.recap.bestStreak));
+    return formatTimeHMS(Math.floor(this.recap.bestStreak));
   }
 
   get ghostGap(): number {

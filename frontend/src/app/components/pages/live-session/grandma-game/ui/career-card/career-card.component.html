@@ -36,7 +36,9 @@
   </span>
   <span class="challenge-body">
     <span class="challenge-label">{{ 'GRANDMA_GAME.CHALLENGE_LABEL' | translate }}</span>
-    <span class="challenge-text">{{ 'GRANDMA_GAME.CHALLENGE_' + challenge.key | translate }}</span>
+    <span class="challenge-text">{{
+      'GRANDMA_GAME.CHALLENGE_' + challenge.key | translate: { goal: challenge.goal }
+    }}</span>
     @if (!challenge.done) {
       <span
         class="badge-bar"
@@ -44,7 +46,9 @@
         aria-valuemin="0"
         aria-valuemax="100"
         [attr.aria-valuenow]="challenge.pct"
-        [attr.aria-label]="'GRANDMA_GAME.CHALLENGE_' + challenge.key | translate"
+        [attr.aria-label]="
+          'GRANDMA_GAME.CHALLENGE_' + challenge.key | translate: { goal: challenge.goal }
+        "
       >
         <span [style.transform]="'scaleX(' + challenge.pct / 100 + ')'"></span>
       </span>

@@ -233,77 +233,22 @@
   gap: var(--space-md);
 }
 
-/* ---- The world map ------------------------------------------------------ */
+/* ---- The three ways to pick ---------------------------------------------- */
 
-.world {
-  width: 100%;
-  max-height: 440px;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--glass-border);
-  background:
-    radial-gradient(ellipse at 50% 40%, var(--overlay-5), transparent 70%), var(--glass-bg);
+.views {
+  align-self: flex-start;
+  max-width: 100%;
 }
 
-.road {
-  fill: none;
-  stroke: color-mix(in srgb, var(--text-color) 24%, transparent);
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.views .ui-seg__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-width: 0;
 }
 
-.road.leaving {
-  stroke: color-mix(in srgb, var(--accent-color) 60%, transparent);
-  stroke-width: 2.4;
-}
-
-.road.first {
-  stroke: var(--accent-color);
-  stroke-width: 3.2;
-}
-
-.region-name {
-  fill: var(--text-muted);
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-anchor: middle;
-  text-transform: uppercase;
-  pointer-events: none;
-}
-
-.place {
-  cursor: pointer;
-  outline: none;
-}
-
-/* The ring of the focused place (the dot alone is too small to show where the keys are). */
-.place .hit {
-  fill: transparent;
-  stroke: transparent;
-  stroke-width: 2;
-}
-
-.place:focus-visible .hit {
-  stroke: var(--text-color);
-}
-
-.place .dot {
-  stroke: color-mix(in srgb, var(--text-color) 45%, var(--bg-color));
-  stroke-width: 1;
-  transition: r 0.15s;
-}
-
-.place:hover .dot,
-.place:focus-visible .dot {
-  r: 7;
-  stroke: var(--text-color);
-}
-
-.place.selected .dot {
-  r: 8;
-  stroke: var(--accent-color);
-  stroke-width: 2.5;
+.views .ui-seg__btn svg {
+  flex-shrink: 0;
 }
 
 /* ---- The first road ----------------------------------------------------- */
@@ -371,15 +316,6 @@
   gap: var(--space-xs);
 }
 
-.famous .label {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-xs);
-  margin: 0;
-  font-size: var(--text-sm);
-  font-weight: 700;
-}
-
 .famous-hint {
   margin: 0;
   font-size: var(--text-xs);
@@ -428,11 +364,11 @@
   background: color-mix(in srgb, var(--accent-color) 18%, transparent);
 }
 
+/* A name is never cut ("Côte de la Roche-aux-Faucons"): it takes a second line. */
 .famous-chip b {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.2;
+  overflow-wrap: break-word;
 }
 
 .famous-chip .topped {

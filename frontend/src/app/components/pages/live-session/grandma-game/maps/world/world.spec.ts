@@ -7,9 +7,9 @@ import { WORLD, WORLD_INDEX } from './world-map';
 import { REGIONS, REGION_IDS } from './world-regions';
 
 describe('the world', () => {
-  it('is much bigger than a route: hundreds of kilometres of road', () => {
+  it('is much bigger than a route: close to two thousand kilometres of road', () => {
     const km = WORLD.roads.reduce((sum, r) => sum + roadTrack(r).length, 0) / 1000;
-    expect(km).toBeGreaterThan(400);
+    expect(km).toBeGreaterThan(1800);
   });
 
   it('has unique places and roads between known places', () => {
@@ -40,6 +40,12 @@ describe('the world', () => {
   it('offers a choice at most places', () => {
     const forks = WORLD.nodes.filter((n) => WORLD_INDEX.roadsAt(n.id).length >= 3).length;
     expect(forks).toBeGreaterThan(WORLD.nodes.length * 0.5);
+  });
+
+  it('offers every region once, the fantastic ones last', () => {
+    expect([...REGION_IDS].sort()).toEqual(Object.keys(REGIONS).sort());
+    const firstFantastic = REGION_IDS.findIndex((id) => REGIONS[id].fantastic);
+    expect(REGION_IDS.slice(firstFantastic).every((id) => REGIONS[id].fantastic)).toBe(true);
   });
 
   it('has every region on the map', () => {

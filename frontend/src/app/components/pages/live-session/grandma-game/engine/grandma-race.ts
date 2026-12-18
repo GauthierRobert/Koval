@@ -70,7 +70,7 @@ export const SIDE_BY_SIDE = 3;
 /** The furthest she rolls ahead while waiting for you. */
 export const MAX_LEAD = 18;
 /** A mishap (cows, puncture) can leave her just behind your wheel, never further. */
-const MAX_LAG = 3;
+export const MAX_LAG = 3;
 /** Lead she settles at, per power zone: never behind you. */
 const LEAD_BY_ZONE: Record<PowerZone, number> = { zone: 0, over: 0, close: 6, low: 15 };
 /** Above this lead she counts as "gone ahead": coming back beside you is a regroup. */
@@ -82,17 +82,32 @@ const PEDALLING_W = 20;
 /** 1/s: how closely she follows the gap of an attack. */
 const ATTACK_LEAD_RATE = 2.5;
 
+/**
+ * Shares of the target where the zones start. "On target" is 90 to 115 %: two power meters
+ * seldom agree to better than 5 %, and a rider a hair under the target for an hour is doing
+ * the workout, not being left behind.
+ */
+export const CLOSE_FROM = 0.8;
+export const ZONE_FROM = 0.9;
+export const ZONE_TO = 1.15;
+
 export function powerZone(currentPower: number, targetPower: number): PowerZone {
   const ratio = targetPower > 0 ? currentPower / targetPower : 1;
-  if (ratio < 0.85) return 'low';
-  if (ratio < 0.95) return 'close';
-  if (ratio <= 1.15) return 'zone';
+  if (ratio < CLOSE_FROM) return 'low';
+  if (ratio < ZONE_FROM) return 'close';
+  if (ratio <= ZONE_TO) return 'zone';
   return 'over';
 }
 
 /** Metres grandma rides ahead of you (negative: she is behind after a mishap). */
 export function leadOf(state: RaceState): number {
   return state.grandmaDist - state.riderDist;
+}
+
+/** Share of the ride spent beside her, percent: the time she attacks is hers, not counted. */
+export function togetherPct(s: RaceState): number {
+  const riding = s.rideSeconds - s.chaseSeconds;
+  return riding > 0 ? Math.min(100, Math.round((s.togetherSeconds / riding) * 100)) : 0;
 }
 
 export function initialRaceState(): RaceState {

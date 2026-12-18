@@ -15,7 +15,7 @@ import {
 } from '../../../../services/workout-execution.service';
 import { FitExportService } from '../../../../services/fit-export.service';
 import { StravaUploadService } from '../../../../services/strava-upload.service';
-import { formatTimeMS } from '../../../shared/format/format.utils';
+import { formatTimeHMS } from '../../../shared/format/format.utils';
 import type { RideOutcome } from '../grandma-game/ride-progress';
 import { GameRecapComponent } from '../grandma-game/ui/game-recap/game-recap.component';
 
@@ -44,8 +44,9 @@ export class SessionSummaryComponent {
     this.stravaUpload.retry();
   }
 
+  /** `45:10`, and `1:50:15` past the hour (never `110:15`). */
   formatTime(seconds: number): string {
-    return formatTimeMS(seconds);
+    return formatTimeHMS(seconds);
   }
 
   getDelta(block: BlockSummary): number {

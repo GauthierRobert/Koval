@@ -4,8 +4,9 @@
   @let ftp = user?.ftp || (ftp$ | async);
   @let started = hasStarted(state);
   @let shown = shownView(state);
-  @let gameShown = shown === 'game';
   @let setup = !state.finalSummary && (!state.training || !started);
+  <!-- A ride under way whose game cannot be shown yet (its strings are missing) shows its data. -->
+  @let gameShown = shown === 'game' && (setup || gameMounted);
 
   @let riding = started && state.isActive;
   @let ergStatus = (ergState$ | async)?.status;

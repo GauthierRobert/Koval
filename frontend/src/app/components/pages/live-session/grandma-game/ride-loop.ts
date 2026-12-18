@@ -1,7 +1,17 @@
+/** The overlay is refreshed five times a second: numbers do not read any faster. */
+export const HUD_INTERVAL_S = 0.2;
+/**
+ * Ride steps per second. The picture carries the riders on between two reports at their
+ * speed, so this only sets how soon a change of power shows (50 ms), not how smooth it is.
+ */
+export const RIDE_HZ = 20;
+/** Steps per second while the game is hidden behind the data view: only the ride advances. */
+export const HIDDEN_HZ = 10;
+
 /**
  * Longest gap between two steps that still counts as riding time: the workout recorder
- * catches up the same three minutes, and pauses the ride after a longer one (the computer
- * slept).
+ * catches up the same three minutes. After a longer one (the computer slept) it records
+ * nothing and pauses the ride, so the game rides nothing either.
  */
 export const MAX_FRAME_GAP_S = 180;
 
@@ -37,13 +47,24 @@ export class RideLoop {
     this.timer = undefined;
   }
 
+  /**
+   * Steps now instead of at the next beat: the game is back on screen and must not show its
+   * old picture until then. `zone` keeps the timer out of Angular's change detection.
+   */
+  now(zone: { runOutsideAngular(fn: () => void): void }): void {
+    if (this.timer === undefined) return;
+    clearTimeout(this.timer);
+    zone.runOutsideAngular(this.step);
+  }
+
   private schedule(): void {
     this.timer = setTimeout(this.step, 1000 / Math.max(1, this.rate()));
   }
 
   private step = (): void => {
     const now = performance.now();
-    const elapsed = Math.min(MAX_FRAME_GAP_S, Math.max(0, (now - this.last) / 1000));
+    const gap = Math.max(0, (now - this.last) / 1000);
+    const elapsed = gap > MAX_FRAME_GAP_S ? 0 : gap;
     this.last = now;
     // Scheduled first: a step that throws must not stop the ride.
     this.schedule();

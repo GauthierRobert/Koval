@@ -207,3 +207,36 @@
 .device-data.is-silent .device-data__dot {
   background: var(--accent-color);
 }
+
+/*
+ * Stays at the bottom edge of the dialog's scrolling body while there is more below; its own
+ * place is in the body's bottom padding, where it shows nothing.
+ */
+.device-more {
+  position: sticky;
+  bottom: calc(-1 * var(--space-lg));
+  height: 32px;
+  margin: -8px 0 calc(-1 * var(--space-lg));
+  background: linear-gradient(transparent, var(--surface-color));
+  pointer-events: none;
+}
+
+/* A laptop screen: four sensors, the switches and the help fit without scrolling. */
+@media (max-height: 820px) {
+  .device-notice {
+    margin-bottom: var(--space-sm);
+  }
+
+  .device-item {
+    padding-block: var(--space-xs);
+  }
+
+  .device-row {
+    min-height: 44px;
+  }
+
+  .device-option--card,
+  .device-hint {
+    margin-top: var(--space-sm);
+  }
+}

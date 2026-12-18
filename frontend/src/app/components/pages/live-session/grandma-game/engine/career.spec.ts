@@ -118,7 +118,10 @@ describe('career', () => {
     const career = emptyCareer();
     career.km = 10;
     career.badges.firstRide = 1;
-    expect(experience(career)).toBe(150);
+    expect(experience(career)).toBe(90);
+    // An hour is worth as much whoever rides it: 240 for the time, the distance on top.
+    career.seconds = 3600;
+    expect(experience(career)).toBe(330);
   });
 
   it('drops malformed stored careers', () => {
@@ -155,6 +158,30 @@ describe('career', () => {
   it('gives every badge a progress between 0 and 1', () => {
     const career = emptyCareer();
     for (const badge of BADGES) expect(badge.progress(career, ROUTES)).toBe(0);
+  });
+});
+
+describe('a ride whose figures are not numbers', () => {
+  it('adds nothing to the career, and takes nothing from it', () => {
+    const career = emptyCareer();
+    const tracker = new CareerTracker(career, 'day', ROUTES);
+    tracker.update(recap({ rideSeconds: 600, distanceKm: 5, climbed: 40, regions: { polder: 5 } }));
+    tracker.update(
+      recap({
+        rideSeconds: 660,
+        distanceKm: NaN,
+        climbed: NaN,
+        bestStreak: NaN,
+        togetherPct: NaN,
+        regions: { polder: NaN },
+      }),
+    );
+    expect(career.km).toBe(5);
+    expect(career.climbed).toBe(40);
+    expect(career.routes['polder'].km).toBe(5);
+    expect(career.bestStreak).toBe(0);
+    expect(career.seconds).toBe(660);
+    expect(JSON.parse(JSON.stringify(career)).km).toBe(5);
   });
 });
 
@@ -195,6 +222,10 @@ describe('daily challenge and weekly streak', () => {
       keys.add(challengeOf(`2026-11-${String(d).padStart(2, '0')}`).key);
     expect(keys.size).toBeGreaterThan(3);
     expect(CHALLENGES.every((c) => c.goal > 0)).toBe(true);
+    // A short, slow ride (twenty minutes, 8 km, 100 m climbed) can win the day's challenge.
+    const short = recap({ rideSeconds: 1200, distanceKm: 8, climbed: 100, togetherPct: 80 });
+    const short2 = { ...short, bestStreak: 320, attacksCaught: 2 };
+    for (const c of CHALLENGES) expect(c.value(short2), c.key).toBeGreaterThanOrEqual(c.goal);
   });
 
   it('counts weeks in a row with a ride', () => {

@@ -9,6 +9,7 @@ import {
   ROAST_MOODS,
   terrainPool,
 } from './grandma-quotes';
+import { Moment, NOWHERE, Situation, situationsOf, suits } from './quote-situations';
 import type { UiIconName } from '../../../../shared/icon/ui-icon.shapes';
 import { ActiveEvent, EventKind } from './race-events';
 
@@ -20,6 +21,8 @@ export interface FamousClimbToast {
   length: string;
   gradient: string;
   steepest: string;
+  /** A cobbled sector: the stars the race gives it. Its sign says those, not gradients. */
+  stars?: number;
 }
 
 export interface NarratorToast {
@@ -48,18 +51,34 @@ export const EVENT_ICONS: Record<EventKind, UiIconName> = {
   balloon: 'balloon',
   marmots: 'paw',
   spectators: 'users',
+  penguins: 'paw',
+  fish: 'paw',
+  elephants: 'paw',
+  camels: 'paw',
+  highlandCows: 'paw',
 };
 
-/** A line stays on screen this long, then she keeps quiet for `QUOTE_GAP_S`. */
+/** A line stays on screen this long at least, then she keeps quiet for `QUOTE_GAP_S`. */
 const QUOTE_SHOW_S = 5;
 const QUOTE_GAP_S = 15;
+/** Reading time: two seconds to notice the bubble, then fifteen characters a second. */
+const READ_LEAD_S = 2;
+const READ_CHARS_PER_S = 15;
+/** She answers a change of mood at most this often: a rider yo-yoing is not told so each time. */
+const MOOD_GAP_S = 12;
 const TOAST_S = 4.5;
+/** A toast is not replaced before it has been up this long: the next one waits its turn. */
+const TOAST_MIN_S = 2.5;
+const TOAST_QUEUE = 3;
 /** A line a toast interrupted comes back for at least this long. */
 const QUOTE_BACK_S = 3;
 /** Every n-th rotation she quotes a cult movie, a French cult comedy or another reference. */
 const CULT_EVERY = 3;
 /** Cult slots take turns, in proportion to the pool sizes. */
 const CULT_POOLS: readonly QuotePool[] = ['MOVIE', 'REFERENCE', 'MOVIE', 'COMEDY'];
+/** A line about the climb (or the descent) wants this much slope; one about the flat, less than `FLAT_UNDER`. */
+const CLIMB_FROM = 0.03;
+const FLAT_UNDER = 0.015;
 /** Below this cadence (while pedalling) for `LOW_CADENCE_AFTER_S`, she asks for leg speed. */
 const LOW_CADENCE_RPM = 60;
 const LOW_CADENCE_AFTER_S = 25;
@@ -74,6 +93,8 @@ export class GameNarrator {
    * true, her line waits for the toast to go instead of being read through it.
    */
   oneAtATime: () => boolean = () => false;
+  /** The words of a line in the rider's language, to give long ones the time to be read. */
+  textOf: (key: string) => string = () => '';
   /** Her line waiting behind a toast (see `oneAtATime`). */
   private held = '';
   private readonly bag: QuoteBag;
@@ -83,10 +104,18 @@ export class GameNarrator {
   private nextQuoteAt = 0;
   private overrideUntil = 0;
   private toastUntil = 0;
+  private toastSince = 0;
+  /** Toasts waiting for the one on screen to have had its time. */
+  private readonly waiting: ((now: number) => void)[] = [];
+  /** Until then a change of mood gets no answer (see `MOOD_GAP_S`). */
+  private moodQuietUntil = 0;
   private lastMood: GrandmaMood = 'together';
   private rotations = 0;
+  private taunts = 0;
   private nextToastId = 1;
   private lowCadenceSince: number | null = null;
+  /** What is around her (see `update`); set it before the welcome, which comes first. */
+  around: Partial<Moment> = {};
   private cadenceQuietUntil = 0;
 
   constructor(random: () => number = Math.random, memory?: QuoteMemory) {
@@ -95,24 +124,65 @@ export class GameNarrator {
 
   /**
    * Call every frame with the current ride time, grandma's mood and the road gradient.
-   * She says a line for 5 s, then keeps quiet for 15 s; a mood change gets an answer at once.
-   * While she is up the road after an attack (`chasing`), she taunts the rider instead of
-   * chatting as if they rode side by side.
+   * She says a line for 5 s or more, then keeps quiet for 15 s. A change of mood gets an
+   * answer sooner: once the line on screen has been read, and not again within a few seconds
+   * (a mood that has come back by then gets none). While she is up the road after an attack
+   * (`chasing`), she taunts the rider instead of chatting as if they rode side by side.
+   * `around`: what the country, the light and the weather are like, for the lines that speak
+   * of them; it holds for what she says at any other moment too (an event, the welcome).
    */
-  update(now: number, mood: GrandmaMood, gradient = 0, chasing = false): void {
+  update(
+    now: number,
+    mood: GrandmaMood,
+    gradient = 0,
+    chasing = false,
+    around: Partial<Moment> = this.around,
+  ): void {
+    this.around = around;
     if (this.toast && now >= this.toastUntil) {
       this.toast = null;
       if (this.held) this.quoteKey = this.held;
       this.held = '';
     }
+    if (this.waiting.length && now >= this.toastSince + TOAST_MIN_S) this.waiting.shift()!(now);
     if (now < this.overrideUntil) return;
     if (this.quoteKey && now >= this.quoteUntil) this.quoteKey = '';
     const moodChanged = mood !== this.lastMood;
-    if (!moodChanged && now < this.nextQuoteAt) return;
+    if (moodChanged ? now < Math.max(this.quoteUntil, this.moodQuietUntil) : now < this.nextQuoteAt)
+      return;
     this.lastMood = mood;
-    const wait = this.speak(this.bag.draw(this.poolFor(mood, gradient, moodChanged, chasing)), now);
-    this.quoteUntil = now + wait + QUOTE_SHOW_S;
+    if (moodChanged) this.moodQuietUntil = now + MOOD_GAP_S;
+    const key = this.line(this.poolFor(mood, gradient, moodChanged, chasing), {
+      ...NOWHERE,
+      ...around,
+      climb: gradient > CLIMB_FROM,
+      descent: gradient < -CLIMB_FROM,
+      flat: Math.abs(gradient) < FLAT_UNDER,
+      attack: chasing,
+      ahead: chasing || mood === 'waiting' || mood === 'encouraging',
+      beside: !chasing && mood === 'together',
+    });
+    const wait = this.speak(key, now);
+    this.quoteUntil = now + wait + this.readingTime(key, QUOTE_SHOW_S);
     this.nextQuoteAt = this.quoteUntil + QUOTE_GAP_S;
+  }
+
+  /**
+   * Her next line from `pool`, one that suits the moment. Up the road after an attack, every
+   * other taunt is a film or comedy line about attacking, while there are some left to say.
+   */
+  private line(pool: QuotePool, moment: Moment): string {
+    if (pool === 'ATTACK' && this.taunts++ % 2 === 1) {
+      const cult = CULT_POOLS[(this.taunts >> 1) % CULT_POOLS.length];
+      const key = this.bag.drawOnly(cult, (k) => situationsOf(k).includes('attack'));
+      if (key) return key;
+    }
+    return this.bag.draw(pool, (k) => suits(k, moment));
+  }
+
+  /** Seconds a line needs on screen: `atLeast`, more for a long one. */
+  private readingTime(key: string, atLeast: number): number {
+    return Math.max(atLeast, READ_LEAD_S + this.textOf(key).length / READ_CHARS_PER_S);
   }
 
   /** Her new line: said now, or once the toast is gone; returns how long it waits. */
@@ -129,6 +199,7 @@ export class GameNarrator {
    */
   wait(elapsed: number): void {
     this.toastUntil -= elapsed;
+    this.toastSince -= elapsed;
     this.quoteUntil -= elapsed;
     this.overrideUntil -= elapsed;
   }
@@ -163,25 +234,37 @@ export class GameNarrator {
     this.show(icon, titleKey, now);
   }
 
-  /** `famous`: the name and figures of a climb of the Monuments, at its foot. */
+  /** `famous`: the name and figures of a climb (or a pavé sector) of the Monuments, at its foot. */
   climbStarted(now: number, best: string | null, famous?: FamousClimbToast): void {
     if (famous) {
-      this.sayFrom('FAMOUS_CLIMB', now, 7);
-      const key = best ? 'TOAST_FAMOUS_CLIMB_BEST' : 'TOAST_FAMOUS_CLIMB';
+      this.sayFrom(famous.stars ? 'FAMOUS_PAVE' : 'FAMOUS_CLIMB', now, 7);
+      const key = best
+        ? 'TOAST_FAMOUS_CLIMB_BEST'
+        : `TOAST_FAMOUS_${famous.stars ? 'SECTOR' : 'CLIMB'}`;
       this.show('mountain', 'GRANDMA_GAME.' + key, now, best ? { ...famous, best } : { ...famous });
     } else if (best) this.show('mountain', 'GRANDMA_GAME.TOAST_CLIMB_START_BEST', now, { best });
     else this.show('mountain', 'GRANDMA_GAME.TOAST_CLIMB_START', now);
   }
 
-  /** `time` and `delta` come formatted (m:ss); `delta` is null the first time up. */
-  climbFinished(now: number, record: boolean, time: string, delta: string | null): void {
+  /**
+   * `time` and `delta` come formatted (m:ss); `delta` is null the first time up. `what`: a
+   * climb, or a cobbled sector, which has no top to speak of.
+   */
+  climbFinished(
+    now: number,
+    record: boolean,
+    time: string,
+    delta: string | null,
+    what: 'CLIMB' | 'SECTOR' = 'CLIMB',
+  ): void {
+    const key = (outcome: string) => `GRANDMA_GAME.TOAST_${what}_${outcome}`;
     if (record && delta) {
-      this.sayFrom('CLIMB_RECORD', now, 6);
-      this.show('trophy', 'GRANDMA_GAME.TOAST_CLIMB_RECORD', now, { time, delta });
+      this.sayFrom(`${what}_RECORD`, now, 6);
+      this.show('trophy', key('RECORD'), now, { time, delta });
     } else if (delta) {
-      this.show('timer', 'GRANDMA_GAME.TOAST_CLIMB_SLOWER', now, { time, delta });
+      this.show('timer', key('SLOWER'), now, { time, delta });
     } else {
-      this.show('flag', 'GRANDMA_GAME.TOAST_CLIMB_FIRST', now, { time });
+      this.show('flag', key('FIRST'), now, { time });
     }
   }
 
@@ -199,8 +282,14 @@ export class GameNarrator {
    * Something to tell the rider (photo saved, challenge of the day…): a toast, grandma
    * stays as she is. `nameKey` fills the title's `name` placeholder once translated.
    */
-  notice(icon: UiIconName, titleKey: string, now: number, nameKey?: string): void {
-    this.show(icon, titleKey, now, undefined, nameKey);
+  notice(
+    icon: UiIconName,
+    titleKey: string,
+    now: number,
+    nameKey?: string,
+    params?: Record<string, string | number>,
+  ): void {
+    this.show(icon, titleKey, now, params, nameKey);
   }
 
   ghostLost(now: number): void {
@@ -234,14 +323,22 @@ export class GameNarrator {
 
   say(quoteKey: string, now: number, seconds: number): void {
     const wait = this.speak(quoteKey, now);
-    this.overrideUntil = now + wait + seconds;
+    this.overrideUntil = now + wait + this.readingTime(quoteKey, seconds);
     this.quoteUntil = this.overrideUntil;
     this.nextQuoteAt = this.quoteUntil + QUOTE_GAP_S;
   }
 
   /** A line from `pool`, held for `seconds` over the mood rotation. */
   sayFrom(pool: QuotePool, now: number, seconds: number): void {
-    this.say(this.bag.draw(pool), now, seconds);
+    const here = { ...NOWHERE, ...this.around };
+    const key = this.bag.draw(pool, (k) => suits(k, here));
+    this.say(key, now, seconds);
+  }
+
+  /** A line of `pool` kept for `situation`, if one is still to be said (else nothing). */
+  sayOf(situation: Situation, pool: QuotePool, now: number, seconds: number): void {
+    const key = this.bag.drawOnly(pool, (k) => situationsOf(k).includes(situation));
+    if (key) this.say(key, now, seconds);
   }
 
   show(
@@ -251,6 +348,13 @@ export class GameNarrator {
     params?: Record<string, string | number>,
     nameKey?: string,
   ): void {
+    // The toast on screen has barely been seen: this one waits (the oldest give way).
+    if (this.toast && now < this.toastSince + TOAST_MIN_S) {
+      if (this.waiting.length >= TOAST_QUEUE) this.waiting.shift();
+      this.waiting.push((later) => this.show(icon, titleKey, later, params, nameKey));
+      return;
+    }
+    this.toastSince = now;
     // Her line could have come at `free`: with this toast it comes that much later.
     let free = this.toast ? Math.max(now, this.toastUntil) : now;
     this.toast = { id: this.nextToastId++, icon, titleKey, params, nameKey };

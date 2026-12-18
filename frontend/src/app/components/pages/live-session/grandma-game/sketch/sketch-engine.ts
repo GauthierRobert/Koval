@@ -12,6 +12,7 @@ import { Course, EMPTY_COURSE } from './sketch-course';
 import { Surface } from './sketch-ink';
 import { LIGHTS } from './sketch-looks';
 import {
+  ClimbBack,
   FrameWatch,
   MIN_SHRINK,
   PaceProbe,
@@ -39,8 +40,13 @@ export interface SketchSettings {
   /** Frames per second at most. */
   maxFps: number;
   quality: QualityLevel;
-  /** True: the engine may lower `quality` by itself when frames are slow. */
+  /**
+   * True: the engine may lower `quality` by itself when frames are slow, and raise it again,
+   * up to `maxQuality`, once they have come on time for a while.
+   */
   autoQuality: boolean;
+  /** The finest tier this machine is given on `auto` (default: the one it starts on). */
+  maxQuality?: QualityLevel;
   /** Grandma's outfits (see `OUTFIT`). */
   outfits: number;
   /** False while another view covers the game: nothing is drawn. */
@@ -62,6 +68,8 @@ export type SketchMessage =
       settings: SketchSettings;
     }
   | { type: 'resize'; width: number; height: number; dpr: number }
+  /** How far down the cards over the picture reach at its top, CSS px. */
+  | { type: 'cover'; top: number }
   | { type: 'course'; course: Course }
   /** `state.at` is on the page's frame clock (see `FrameClock`); the engine puts it on its own. */
   | { type: 'state'; state: RideState }
@@ -76,8 +84,9 @@ export type SketchReply =
   /** The first frame of a course is on screen. */
   | { type: 'drawn'; courseId: string }
   /**
-   * Frames were slow: the engine changed to this tier. `paceMs`: coarser pictures were no
-   * faster, the screen hands frames out at that pace and the picture is judged against it.
+   * The engine changed to this tier: a lower one because frames were slow, or a higher one
+   * again once they had come on time for a while. `paceMs`: coarser pictures were no faster,
+   * the screen hands frames out at that pace and the picture is judged against it.
    */
   | { type: 'quality'; level: QualityLevel; paceMs?: number }
   | { type: 'capture'; id: number; bitmap: ImageBitmap | null };
@@ -86,8 +95,8 @@ export type SketchReply =
 const STRUGGLING_DRAW_M = 500;
 /** The first frame waits this long at most for the lettering font, ms. */
 const FONT_WAIT_MS = 1200;
-/** The stage's size has to hold this long before the picture is fitted to it, ms. */
-const RESIZE_SETTLE_MS = 120;
+/** Back on screen, the first frame waits this long at most for the ride's report, ms. */
+const OWED_WAIT_MS = 250;
 /** Re-tracings per second of what stays put on screen. */
 const BOIL_FPS = 5;
 /** A remembered pace holds while the screen's refreshes are no shorter than this share of it. */
@@ -139,9 +148,15 @@ export class SketchEngine {
   private drawnCourse = '';
   /** Share of the tier's pixels drawn (a side): below 1 once the lowest tier was too much. */
   private shrink = 1;
-  /** When the picture stopped fitting its stage or its tier, ms (NaN: it fits). */
-  private resized = Number.NEGATIVE_INFINITY;
+  /** The picture no longer fits its stage or its tier: it is fitted with the next frame. */
+  private unfitted = true;
   private readonly probe = new PaceProbe();
+  private readonly climb = new ClimbBack();
+  /** The finest tier the automatic quality may go back up to. */
+  private ceiling: QualityLevel = 'low';
+  /** A frame is owed as soon as the ride reports: the view has just come back on screen. */
+  private owed = false;
+  private owedAt = 0;
   private readonly link = new ClockLink();
   /** Until then no frame is drawn: the lettering font is on its way (0: nothing awaited). */
   private fontsBy = 0;
@@ -163,15 +178,22 @@ export class SketchEngine {
         );
         this.size = { width: msg.width, height: msg.height, dpr: msg.dpr };
         this.paceMs = msg.settings.paceMs ?? 0;
+        this.ceiling = msg.settings.maxQuality ?? msg.settings.quality;
         this.apply(msg.settings);
         this.loadFonts(msg.fonts);
         this.start();
         break;
       case 'resize':
-        // Fitted when the next frame is drawn, once the stage has stopped changing: a window
-        // being dragged sends a size per frame, and each fit paints the backdrop again.
+        // Fitted when the next frame is drawn: a canvas left at its old size is stretched to
+        // the new stage by the page, riders squashed flat for a third of a second after a
+        // phone is turned. Only the canvas follows at once; the renderer makes its drawings
+        // again for the new size when the stage has stopped changing (a dragged window
+        // sends a size per frame).
         this.size = { width: msg.width, height: msg.height, dpr: msg.dpr };
-        this.resized = performance.now();
+        this.unfitted = true;
+        break;
+      case 'cover':
+        this.renderer?.setCover(msg.top);
         break;
       case 'course':
         if (msg.course.id !== this.course.id) this.watch.reset();
@@ -180,12 +202,24 @@ export class SketchEngine {
         break;
       case 'state':
         this.world.setState({ ...msg.state, at: this.link.local(msg.state.at, FrameClock.now()) });
+        // Back on screen: this is the first news of the ride since. Drawn now, not at the
+        // next refresh: until then the stage shows the picture it had when it was hidden.
+        if (this.owed) this.tick(performance.now(), true);
         break;
-      case 'settings':
+      case 'settings': {
         // A tier picked by hand: what was learnt on the way down no longer applies.
-        if (msg.settings.quality !== this.settings?.quality) this.probe.reset();
+        if (msg.settings.quality !== this.settings?.quality) {
+          this.probe.reset();
+          this.climb.reset();
+          this.ceiling = msg.settings.maxQuality ?? msg.settings.quality;
+        }
+        // Hidden behind another view, the ride went on: its last report is old news, and so
+        // is the picture on the canvas. The next frame waits for a fresh report.
+        this.owed = msg.settings.visible && this.settings?.visible === false;
+        this.owedAt = performance.now();
         this.apply(msg.settings);
         break;
+      }
       case 'motion':
         this.reducedMotion = this.world.calm = msg.reduced;
         break;
@@ -211,7 +245,7 @@ export class SketchEngine {
 
   /** The picture's size changes with the next frame (never between two: see `fit`). */
   private refit(): void {
-    this.resized = Number.NEGATIVE_INFINITY;
+    this.unfitted = true;
     this.watch.reset();
   }
 
@@ -228,7 +262,7 @@ export class SketchEngine {
     // A machine that had to shrink the picture also gets a shorter road: half the strips.
     const drawM = this.shrink < 1 ? Math.min(tier.drawM, STRUGGLING_DRAW_M) : tier.drawM;
     renderer.setDetail({ drawM, extras: tier.extras });
-    this.resized = Number.NaN;
+    this.unfitted = false;
     this.watch.reset();
   }
 
@@ -254,14 +288,17 @@ export class SketchEngine {
     clearTimeout(this.timer);
   }
 
-  private tick(now: number): void {
+  /** `owed`: drawn out of turn, on the ride's first report since the view came back. */
+  private tick(now: number, owed = false): void {
     const { renderer, settings } = this;
     if (!renderer || !settings || !settings.visible) return;
     if (now < this.fontsBy) return;
-    if (!this.pacer.due(now, settings.maxFps)) return;
+    if (owed ? !this.owed : this.owed && now - this.owedAt < OWED_WAIT_MS) return;
+    if (!this.owed && !this.pacer.due(now, settings.maxFps)) return;
+    this.owed = false;
     const view = this.world.view(performance.timeOrigin + now);
     if (!view) return;
-    if (now - this.resized >= RESIZE_SETTLE_MS) this.fit();
+    if (this.unfitted) this.fit();
     const boil = this.reducedMotion ? 0 : Math.floor((now / 1000) * BOIL_FPS) % BOIL_VARIANTS;
     renderer.draw({
       ...view,
@@ -278,19 +315,35 @@ export class SketchEngine {
     // A pace remembered from another day only holds while the screen still refreshes that
     // slowly: a phone no longer saving its battery is judged at full speed again.
     const pace = this.pacer.refresh >= this.paceMs * PACE_HOLDS ? this.paceMs : 0;
-    if (
-      settings.autoQuality &&
-      !view.paused &&
-      this.watch.sample(now - this.lastDrawn, settings.maxFps, pace)
-    )
-      this.slow(this.watch.mean);
+    if (settings.autoQuality && !view.paused) {
+      if (this.watch.sample(now - this.lastDrawn, settings.maxFps, pace))
+        this.slow(this.watch.mean);
+      else this.fast(now);
+    }
     this.lastDrawn = now;
+  }
+
+  /** Frames have come on time for a while: the finer picture again, a step at a time. */
+  private fast(now: number): void {
+    const settings = this.settings;
+    if (!settings) return;
+    const size = { quality: settings.quality, shrink: this.shrink };
+    const finer = this.climb.next(this.watch.onTimeMs, size, this.ceiling);
+    if (!finer) return;
+    this.climb.tried(now);
+    // What the steps down taught about the screen's pace was learnt on another picture.
+    this.probe.reset();
+    this.shrink = finer.shrink;
+    if (finer.quality === settings.quality) return this.refit();
+    this.apply({ ...settings, quality: finer.quality });
+    this.reply({ type: 'quality', level: finer.quality, paceMs: this.paceMs || undefined });
   }
 
   /** Frames come too late: a coarser picture, unless the screen is what sets their pace. */
   private slow(mean: number): void {
     const settings = this.settings;
     if (!settings) return;
+    this.climb.failed(performance.now());
     const back = this.probe.judge(mean, { quality: settings.quality, shrink: this.shrink });
     if (back) this.paced(mean, back);
     else this.stepDown(this.watch.farBehind);

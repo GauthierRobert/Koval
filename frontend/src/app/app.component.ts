@@ -9,7 +9,7 @@ import { AppNavComponent } from './components/layout/app-nav/app-nav.component';
 import { InstallBannerComponent } from './components/shared/install-banner/install-banner.component';
 import { TrainingService } from './services/training.service';
 import { Training } from './models/training.model';
-import { combineLatest, distinctUntilChanged, Observable } from 'rxjs';
+import { combineLatest, defer, distinctUntilChanged, Observable } from 'rxjs';
 import { filter } from 'rxjs/operators';
 import { DeviceManagerComponent } from './components/shared/device-manager/device-manager.component';
 import { SettingsComponent } from './components/layout/settings/settings.component';
@@ -93,10 +93,15 @@ export class AppComponent {
         return !BARE_PATHS.includes(path) && !BARE_PREFIXES.some((p) => path.startsWith(p));
       }),
     );
-    const onLiveRoute$ = this.router.events.pipe(
-      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
-      map((e) => e.urlAfterRedirects.startsWith('/active-session')),
-      startWith(this.router.url.startsWith('/active-session')),
+    // The address is read when somebody starts listening: a late listener must not be told
+    // where the app was when it started.
+    const onLiveRoute$ = defer(() =>
+      this.router.events.pipe(
+        filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+        map((e) => e.urlAfterRedirects),
+        startWith(this.router.url),
+        map((url) => url.startsWith('/active-session')),
+      ),
     );
     this.showLiveOverlay$ = combineLatest([this.executionService.state$, onLiveRoute$]).pipe(
       map(([s, onLiveRoute]) => !onLiveRoute && (s.isActive || !!s.finalSummary)),

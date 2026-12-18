@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-64 -110 142 122" data-height-m="2.4" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- A dromedary walking to the right in a caravan: one hump under a striped saddle blanket, a small load roped on top. -->
+  <ellipse data-role="shadow" cx="4" cy="1" rx="52" ry="8" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <!-- Far legs, darker. -->
+  <polygon points="-28,-52 -20,-30 -19,-4 -14,-4 -14,-30 -14,-50" fill="#bf9f6c" data-wash="true" stroke-width="1.5"/>
+  <polygon points="12,-50 8,-28 4,-4 9,-4 14,-28 20,-50" fill="#bf9f6c" data-wash="true" stroke-width="1.5"/>
+  <polygon points="-21,-4 -11,-4 -10,0 -22,0" fill="#a88a5c" stroke-width="1"/>
+  <polygon points="2,-4 12,-4 13,0 1,0" fill="#a88a5c" stroke-width="1"/>
+  <!-- Tail. -->
+  <polyline points="-43,-64 -49,-54 -48,-44" stroke-width="1.6" data-smooth="true"/>
+  <ellipse cx="-48" cy="-41" rx="1.6" ry="3.5" fill="#6f563a" stroke="none"/>
+  <!-- Body, hump and neck in one sweep. -->
+  <polygon points="-44,-54 -42,-68 -28,-74 -14,-90 4,-90 14,-74 26,-71 38,-78 42,-95 50,-95 49.5,-82 46,-66 36,-54 28,-46 4,-42 -24,-44 -40,-46" fill="#d9b883" data-wash="true" data-smooth="true"/>
+  <!-- Near legs. -->
+  <polygon points="-42,-50 -40,-30 -47,-4 -41,-4 -33,-28 -26,-46" fill="#d9b883" data-wash="true" stroke="none"/>
+  <polyline points="-42,-48 -40,-30 -47,-4 -41,-4 -33,-28 -28,-44" stroke-width="1.6"/>
+  <polygon points="18,-46 25,-28 30,-4 36,-4 32,-28 29,-48" fill="#d9b883" data-wash="true" stroke="none"/>
+  <polyline points="19,-44 25,-28 30,-4 36,-4 32,-28 29,-47" stroke-width="1.6"/>
+  <polygon points="-49,-4 -39,-4 -38,0 -50,0" fill="#a88a5c" stroke-width="1"/>
+  <polygon points="28,-4 38,-4 40,0 27,0" fill="#a88a5c" stroke-width="1"/>
+  <!-- Belly in shade. -->
+  <polygon points="-40,-49 -20,-51 6,-49 28,-53 28,-46 4,-42 -24,-44 -40,-46" stroke="none" data-smooth="true" data-hatch-gap="2.6"/>
+  <!-- The striped blanket with its fringe, then the load: a rolled rug roped on top, a sack at the side. -->
+  <polygon points="-25,-60 -24,-74 -15,-87 -5,-91 5,-87 14,-74 16,-60" fill="#b5533c" data-wash="true" stroke-width="1.6"/>
+  <polyline points="-20,-79 -5,-77 10,-79" stroke="#ecdcae" stroke-width="1.6" data-smooth="true" data-double="false"/>
+  <polyline points="-24,-69 -5,-67 14.5,-69" stroke="#ecdcae" stroke-width="2.6" data-smooth="true" data-double="false"/>
+  <polyline points="-24.5,-64 -5,-62.5 15.5,-64" stroke="#45617f" stroke-width="1.8" data-smooth="true" data-double="false"/>
+  <polyline points="-25,-60 -22,-56 -19,-60 -16,-56 -13,-60 -10,-56 -7,-60 -4,-56 -1,-60 2,-56 5,-60 8,-56 11,-60 14,-56 16,-60" stroke="#8a3f2e" stroke-width="0.9" data-double="false"/>
+  <polygon points="-18,-88 -18,-98 7,-98 7,-88" fill="#5f7d96" data-wash="true" stroke-width="1.5"/>
+  <ellipse cx="7" cy="-93" rx="3" ry="5" fill="#e6d6ac" stroke-width="1.2" data-double="false"/>
+  <ellipse cx="7" cy="-93" rx="1.1" ry="2" stroke-width="0.8" data-double="false"/>
+  <line x1="-12" y1="-98" x2="-12" y2="-88" stroke="#ecdcae" stroke-width="1.4" data-double="false"/>
+  <line x1="-3" y1="-98" x2="-3" y2="-88" stroke="#ecdcae" stroke-width="1.4" data-double="false"/>
+  <line x1="-19" y1="-88" x2="-17" y2="-80" stroke="#6f563a" stroke-width="1" data-double="false"/>
+  <polygon points="-24,-81 -13,-83 -9,-71 -16,-63 -26,-68" fill="#c9b182" data-wash="true" data-smooth="true" stroke-width="1.4" data-hatch-gap="2.6" data-hatch-from="-15"/>
+  <!-- Head held high, ear, halter. -->
+  <polygon points="38,-93 42,-101 51,-100 60,-95 65,-92 65,-86 58,-85 50,-86 43,-86 38,-88" fill="#d9b883" data-wash="true" data-smooth="true" stroke-width="1.8"/>
+  <polygon points="40,-97 37,-103 43,-100" fill="#bf9f6c" stroke-width="1.2" data-double="false"/>
+  <ellipse cx="50" cy="-94.5" rx="1.2" ry="1.2" fill="#2a2622" stroke="none"/>
+  <line x1="47.5" y1="-96.6" x2="52.5" y2="-96.2" stroke-width="1" data-double="false"/>
+  <ellipse cx="61.5" cy="-91" rx="0.7" ry="0.7" fill="#2a2622" stroke="none"/>
+  <polyline points="57,-87 61,-88 64,-87" stroke-width="0.9" data-double="false"/>
+  <line x1="57" y1="-86" x2="58" y2="-95" stroke="#a8553a" stroke-width="1.2" data-double="false"/>
+  <polyline points="57,-86 46,-72 24,-74 12,-80" stroke="#a8553a" stroke-width="1.2" data-smooth="true" data-double="false"/>
+</svg>

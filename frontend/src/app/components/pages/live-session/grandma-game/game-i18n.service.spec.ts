@@ -49,21 +49,51 @@ describe('GameI18nService', () => {
     expect(service.ready()).toBe(true);
   });
 
-  it('tries again later after a failure, quietly, not on every tick of the ride', () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
+  it('tries again by itself after a failure, quietly and less and less often', () => {
+    vi.useFakeTimers();
     service.load();
     const first = http.expectOne('./i18n/game/en.json');
     expect(first.request.context.get(SILENT_ERRORS)).toBe(false);
     first.flush('gone', { status: 503, statusText: 'Unavailable' });
     expect(service.ready()).toBe(false);
+    // Asking on every tick of the ride changes nothing.
     service.load();
     service.load();
     http.expectNone('./i18n/game/en.json');
-    vi.advanceTimersByTime(9000);
-    service.load();
+
+    // A paused ride never asks again: the retry comes from the service.
+    vi.advanceTimersByTime(8000);
     const second = http.expectOne('./i18n/game/en.json');
     expect(second.request.context.get(SILENT_ERRORS)).toBe(true);
-    second.flush({ GRANDMA_GAME: {} });
+    second.flush('gone', { status: 503, statusText: 'Unavailable' });
+    vi.advanceTimersByTime(8000);
+    http.expectNone('./i18n/game/en.json');
+    vi.advanceTimersByTime(8000);
+    http.expectOne('./i18n/game/en.json').flush({ GRANDMA_GAME: {} });
     expect(service.ready()).toBe(true);
+    vi.advanceTimersByTime(120_000);
+  });
+
+  it('fetches a language that failed earlier as soon as it is picked again', () => {
+    vi.useFakeTimers();
+    service.load();
+    http.expectOne('./i18n/game/en.json').flush('gone', { status: 503, statusText: 'Down' });
+    translate.use('fr');
+    http.expectOne('./i18n/game/fr.json').flush({ GRANDMA_GAME: {} });
+    // The retry of the English file comes due while French is shown: nothing to fetch.
+    vi.advanceTimersByTime(8000);
+    http.expectNone('./i18n/game/en.json');
+    translate.use('en');
+    http.expectOne('./i18n/game/en.json').flush({ GRANDMA_GAME: {} });
+    expect(service.ready()).toBe(true);
+  });
+
+  it("keeps its strings when the app's own file of the language lands after them", () => {
+    service.load();
+    http.expectOne('./i18n/game/en.json').flush({ GRANDMA_GAME: { ARCH_START: 'Start' } });
+    // What the translation loader does when the main file arrives: the table is replaced.
+    translate.setTranslation('en', { COMMON: { CANCEL: 'Cancel' } });
+    expect(translate.instant('COMMON.CANCEL')).toBe('Cancel');
+    expect(translate.instant('GRANDMA_GAME.ARCH_START')).toBe('Start');
   });
 });

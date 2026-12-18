@@ -8,7 +8,12 @@ import { HistoryService } from './history.service';
 import { TrainingService } from './training.service';
 import { ScreenWakeLock } from './screen-wake-lock.util';
 import { StravaUploadService } from './strava-upload.service';
-import { clearCheckpoint, loadCheckpoint, saveCheckpoint } from './workout-recovery.util';
+import {
+  clearCheckpoint,
+  loadCheckpoint,
+  RideCompanion,
+  saveCheckpoint,
+} from './workout-recovery.util';
 import { WorkoutRecording } from './workout-recording';
 import {
   ActiveSessionState,
@@ -59,6 +64,9 @@ export class WorkoutExecutionService {
   private recovered = false;
   private clock: Subscription | null = null;
   private metricsSub: Subscription | null = null;
+
+  /** What the ride screen keeps with the ride's checkpoint: the game, where it was. */
+  readonly companion = new RideCompanion(() => this.active);
 
   private readonly stateSubject = new BehaviorSubject<ActiveSessionState>(this.buildState());
   readonly state$ = this.stateSubject.asObservable();
@@ -322,13 +330,14 @@ export class WorkoutExecutionService {
     this.finalSummary = null;
     this.saveStatus = 'idle';
     this.recovered = false;
+    this.companion.restored(undefined);
     this.stravaUpload.reset();
   }
 
   private checkpoint(): void {
     const userId = this.auth.currentUser?.id;
     if (userId && this.rec && this.rec.samples.length > 0) {
-      saveCheckpoint(this.rec.toCheckpoint(userId));
+      saveCheckpoint({ ...this.rec.toCheckpoint(userId), game: this.companion.read() });
     }
   }
 
@@ -343,6 +352,7 @@ export class WorkoutExecutionService {
     );
     this.active = true;
     this.recovered = true;
+    this.companion.restored(cp.game);
     this.listenToSensors();
     this.emit();
   }

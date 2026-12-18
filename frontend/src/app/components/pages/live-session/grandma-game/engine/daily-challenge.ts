@@ -6,27 +6,33 @@ import type { RideRecap } from './game-session';
  * for everyone on a given date.
  */
 export interface Challenge {
-  /** Translation key suffix: `GRANDMA_GAME.CHALLENGE_<KEY>` (the goal is written in it). */
+  /** Translation key suffix: `GRANDMA_GAME.CHALLENGE_<KEY>`, with the goal as `{{goal}}`. */
   key: string;
   icon: UiIconName;
+  /** In the unit the text names: km, minutes, metres, attacks. */
   goal: number;
   /** How far a ride has got, in the goal's unit. */
   value: (recap: RideRecap) => number;
 }
 
+/**
+ * Goals a twenty-minute workout can reach, from any start and for a rider of any strength
+ * (the slowest ride measured covers 7.6 km and climbs 100 m in that time on the hilly
+ * starts): a challenge nobody can win on a short day is not a game.
+ */
 export const CHALLENGES: readonly Challenge[] = [
-  { key: 'DISTANCE', icon: 'route', goal: 15, value: (r) => r.distanceKm },
-  { key: 'STREAK', icon: 'sparkles', goal: 300, value: (r) => r.bestStreak },
+  { key: 'DISTANCE', icon: 'route', goal: 8, value: (r) => r.distanceKm },
+  { key: 'STREAK', icon: 'sparkles', goal: 5, value: (r) => r.bestStreak / 60 },
   {
     key: 'TOGETHER',
     icon: 'users',
-    goal: 20,
+    goal: 15,
     // Minutes beside grandma.
     value: (r) => (r.rideSeconds * r.togetherPct) / 100 / 60,
   },
-  { key: 'CLIMB', icon: 'mountain', goal: 200, value: (r) => r.climbed },
+  { key: 'CLIMB', icon: 'mountain', goal: 100, value: (r) => r.climbed },
   { key: 'ATTACK', icon: 'rocket', goal: 2, value: (r) => r.attacksCaught },
-  { key: 'TIME', icon: 'timer', goal: 30, value: (r) => r.rideSeconds / 60 },
+  { key: 'TIME', icon: 'timer', goal: 20, value: (r) => r.rideSeconds / 60 },
 ];
 
 /** Where the rider stands on a day's challenge. */

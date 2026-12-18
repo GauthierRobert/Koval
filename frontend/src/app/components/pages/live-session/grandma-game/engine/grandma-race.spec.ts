@@ -40,7 +40,10 @@ function ride(
 describe('powerZone', () => {
   it('classifies power relative to the target', () => {
     expect(powerZone(100, 200)).toBe('low');
-    expect(powerZone(180, 200)).toBe('close');
+    expect(powerZone(159, 200)).toBe('low');
+    expect(powerZone(170, 200)).toBe('close');
+    // A hair under the target is on it: power meters disagree by more than that.
+    expect(powerZone(180, 200)).toBe('zone');
     expect(powerZone(200, 200)).toBe('zone');
     expect(powerZone(230, 200)).toBe('zone');
     expect(powerZone(240, 200)).toBe('over');

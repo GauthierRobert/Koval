@@ -3,6 +3,7 @@ import { WorldRoute } from '../../engine/world-route';
 import {
   climbFigures,
   climbText,
+  MonumentClimb,
   MONUMENT_CLIMB_IDS,
   MONUMENT_CLIMBS,
   monumentClimb,
@@ -10,7 +11,10 @@ import {
 import { designOf, roadTrack } from './road-design';
 import { WORLD, WORLD_INDEX } from './world-map';
 
-/** What the races publish: length (m), average and steepest gradient (%). */
+/**
+ * What the races publish: length (m), average and steepest gradient (%). Where a race gives
+ * no steepest gradient (Saint-Roch, Wanne, Rosier, Capo Berta), the figure is the profile's.
+ */
 const PUBLISHED: Record<string, [length: number, average: number, steepest: number]> = {
   kwaremont: [2200, 4.2, 11.6],
   paterberg: [360, 12.9, 20.3],
@@ -23,10 +27,42 @@ const PUBLISHED: Record<string, [length: number, average: number, steepest: numb
   poggio: [3700, 3.7, 8],
   ghisallo: [8600, 6.2, 14],
   sormano: [1900, 15.7, 25],
+  taaienberg: [530, 6.6, 15.8],
+  bosberg: [980, 5.8, 11],
+  saintroch: [1000, 11.2, 17],
+  wanne: [3600, 5.1, 9],
+  rosier: [4400, 5.9, 8.5],
+  saintnicolas: [1200, 8.6, 13],
+  capoberta: [1800, 6.7, 9],
+  civiglio: [4200, 9.7, 14],
+  sanfermo: [2700, 7.2, 10],
 };
 
+/** The five-star sectors of Paris-Roubaix: length (m) and stars. */
+const PAVE: Record<string, [length: number, stars: number]> = {
+  arenberg: [2300, 5],
+  pevele: [3000, 5],
+  arbre: [2100, 5],
+};
+const CLIMBS = MONUMENT_CLIMB_IDS.filter((id) => !monumentClimb(id).pave);
+const SECTORS = MONUMENT_CLIMB_IDS.filter((id) => monumentClimb(id).pave);
+
 describe('the climbs of the Monuments', () => {
-  it.each(MONUMENT_CLIMB_IDS)('%s has its published figures', (id) => {
+  it('are twenty climbs and three cobbled sectors', () => {
+    expect([...CLIMBS].sort()).toEqual(Object.keys(PUBLISHED).sort());
+    expect([...SECTORS].sort()).toEqual(Object.keys(PAVE).sort());
+  });
+
+  it.each(SECTORS)('%s is the sector the race rates: its length, its stars, all cobbled', (id) => {
+    const climb: MonumentClimb = monumentClimb(id);
+    const f = climbFigures(climb);
+    expect([f.length, climb.pave]).toEqual(PAVE[id]);
+    expect(climb.cobbles).toEqual([0, f.length]);
+    // No hill: a false flat at most.
+    for (const [, percent] of climb.profile) expect(Math.abs(percent)).toBeLessThanOrEqual(1);
+  });
+
+  it.each(CLIMBS)('%s has its published figures', (id) => {
     const [length, average, steepest] = PUBLISHED[id];
     const f = climbFigures(monumentClimb(id));
     expect(f.length).toBe(length);
@@ -120,10 +156,10 @@ describe('the climbs of the Monuments', () => {
 
   it('writes its figures as the signs do', () => {
     expect(climbText(MONUMENT_CLIMBS.paterberg)).toEqual({
-      length: '360 m',
+      length: '360\u00a0m',
       gradient: '12.9',
       steepest: '20',
     });
-    expect(climbText(MONUMENT_CLIMBS.ghisallo).length).toBe('8.6 km');
+    expect(climbText(MONUMENT_CLIMBS.ghisallo).length).toBe('8.6\u00a0km');
   });
 });
