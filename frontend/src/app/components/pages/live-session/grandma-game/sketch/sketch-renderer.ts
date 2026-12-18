@@ -56,11 +56,13 @@ import {
   fenceAt,
   visibleRuns,
 } from './sketch-ground';
-import { Ctx, INK, Surface, context2d, mix } from './sketch-ink';
+import { FAR_FROM_M, FAR_TO_M } from './sketch-far-scenery';
+import { Ctx, INK, Surface, context2d, hash, mix } from './sketch-ink';
 import { LIGHTS, Light, Look, lit } from './sketch-looks';
 import { drawAmbient } from './sketch-particles';
 import { Camera, Slice, focalPx, leanAt, placeOnRoad, projectRoad } from './sketch-projection';
 import { RiderStamps } from './sketch-riders';
+import { SheetWatch } from './sketch-quality';
 import { POLE_ARM, SpriteCache, spriteHeightM } from './sketch-sprites';
 import { BEHIND_FADE_M, NEAREST_BACK_M, WorldView } from './sketch-world';
 
@@ -115,8 +117,8 @@ const NEAREST_DOODLE_M = 1.5;
 const LENS_FADE_M = [2.5, 9] as const;
 const TOO_TALL = 0.75;
 const FAR_TOO_TALL = 1.25;
-const TOO_SOFT = 1.6;
-const FAR_TOO_SOFT = 2.6;
+const TOO_SOFT = 2;
+const FAR_TOO_SOFT = 3.2;
 /**
  * A signpost has said what it had to by the time it is this near, metres: it fades out
  * rather than grow across the roadside, its post right in front of the lens.
@@ -149,7 +151,13 @@ const LITE_LATERAL_M = 22;
 /** Side roads at a junction are drawn this far from it, metres, and seen from this near. */
 const BRANCH_SEEN_M = 650;
 /** The second band of clouds of the full landscape (`Detail.rich`). */
-const FAR_CLOUDS = 9;
+const FAR_CLOUDS = 6;
+/** The far fields of the full landscape are drawn in full to the first distance, gone by the second, metres. */
+const FAR_SEEN_M = [380, 620] as const;
+/** Past this far from the road a drawing is out in the fields (see `Reach`), metres. */
+const FIELD_FROM_M = 30;
+/** How much paler the farthest of them from the road are drawn. */
+const FAR_PALE = 0.3;
 const ARCH_COLOR = '#d8452f';
 const BANNER_COLOR = '#2f7fb8';
 
@@ -186,6 +194,7 @@ export class SketchRenderer {
   private warmed = '';
   /** The sheet's detail when the ride stopped (see `watchSheet`); null while it moves. */
   private detailBeforePause: number | null = null;
+  private readonly sheetWatch = new SheetWatch();
   /** Sheets made so far: a new one holds nothing, whatever the old one's count of wipes. */
   private sheets = 0;
   /** The road paint in the current light. */
@@ -438,20 +447,23 @@ export class SketchRenderer {
   }
 
   /**
-   * A sheet still mostly in use once tidied is too small for this much detail. A stopped
-   * ride is traced again and again, three drawings where a moving one needs one: what that
-   * costs in detail is given back when the ride moves on.
+   * How fine the largest drawings are inked follows the room on the sheet (see `SheetWatch`).
+   * A stopped ride is traced again and again, three drawings where a moving one needs one:
+   * what that costs in detail is given back when the ride moves on.
    */
   private watchSheet(paused: boolean): void {
+    const now = performance.now();
     if (paused) this.detailBeforePause ??= this.sprites.detail;
     else if (this.detailBeforePause !== null) {
       this.sprites.detail = this.detailBeforePause;
       this.detailBeforePause = null;
     }
-    if (this.atlas.tidies === this.tidies) return;
+    const tidied = this.atlas.tidies !== this.tidies;
     this.tidies = this.atlas.tidies;
-    const mixed = performance.now() - this.mixedSince < MIXED_SHEET_MS;
-    if (this.atlas.crowded && !mixed) this.sprites.coarser();
+    const mixed = now - this.mixedSince < MIXED_SHEET_MS;
+    const step = this.sheetWatch.step(now, tidied, this.atlas.crowded && !mixed, paused);
+    if (step === 'coarser') this.sprites.coarser();
+    else if (step === 'finer' && !this.sprites.finer()) this.sheetWatch.atFinest();
   }
 
   private camera(f: SketchFrame): Camera {
@@ -512,15 +524,15 @@ export class SketchRenderer {
     }
     // The full landscape: a second band of clouds, small and slow, low over the far hills.
     for (let i = 0; i < (this.detail.rich && !here.airless && light.clouds ? FAR_CLOUDS : 0); i++) {
-      const span = W + 160;
-      const px = 15 + ((i * 29) % 13);
-      const x =
-        ((((0.07 + i * 0.213) * W + time * (1 + (i % 3) * 0.5) + drift * 0.6) % span) + span) %
-        span;
+      // No two alike, nor in a row: each has its size, its height and its pace.
+      const span = W + 200;
+      const px = 13 + hash(i * 31 + 5) * 24;
+      const pace = 0.7 + hash(i * 17 + 3) * 1.1;
+      const x = (((hash(i * 7 + 1) * span + time * pace + drift * 0.6) % span) + span) % span;
       const st = this.sprites.get('cloud', px, boil);
       if (!st) continue;
-      ctx.globalAlpha = 0.6 * (1 - veil);
-      this.sprites.stamp(ctx, st, x - 80, horizon - H * (0.105 + ((i * 7) % 5) * 0.022));
+      ctx.globalAlpha = (0.4 + hash(i * 13) * 0.25) * (1 - veil);
+      this.sprites.stamp(ctx, st, x - 100, horizon - H * (0.07 + hash(i * 11 + 2) * 0.16));
     }
     ctx.globalAlpha = 0.85 * (1 - veil);
     // No birds under the sea, nor where there is no air.
@@ -680,10 +692,17 @@ export class SketchRenderer {
     // By its own top, not its foot's: a balloon floats over the crest that hides the ground.
     if (x + px < -50 || x - px > this.width + 50 || sl.y - px >= clip) return;
     // Fades in as it grows out of a speck, and out as it passes the lens.
-    const fade = this.lensFade(sl.z, px, this.sprites.sharpest(p.kind));
-    const alpha = haze * Math.min(1, Math.max(0, (px - 4) / 8)) * fade;
+    const reach = p.rich ? 'far' : Math.abs(p.lateral) > FIELD_FROM_M ? 'field' : 'road';
+    const fade = this.lensFade(sl.z, px, this.sprites.sharpest(p.kind, reach));
+    // The far fields thin out into the haze well before the horizon, the farthest from the
+    // road first: all drawn, they pile up along the skyline as one dark hedge.
+    const air = p.rich
+      ? fadeOut(sl.z, FAR_SEEN_M[0], FAR_SEEN_M[1]) *
+        (1 - FAR_PALE * Math.min(1, (Math.abs(p.lateral) - FAR_FROM_M) / (FAR_TO_M - FAR_FROM_M)))
+      : 1;
+    const alpha = haze * air * Math.min(1, Math.max(0, (px - 4) / 8)) * fade;
     if (alpha <= 0.01) return;
-    const st = this.sprites.get(p.kind, px, f.worldBoil, p.color, p.rich);
+    const st = this.sprites.get(p.kind, px, f.worldBoil, p.color, reach);
     if (!st) return;
     ctx.globalAlpha = alpha;
     const lettered = !!p.label && px > 22;
@@ -815,7 +834,13 @@ export class SketchRenderer {
     // The pole and the wires strung to it dissolve together as it reaches the lens: wires
     // cut off the moment their pole left the picture blinked across half the sky.
     const fade = this.lensFade(sl.z, px, this.sprites.sharpest('pole'));
-    const alpha = haze * Math.min(1, Math.max(0, (px - 4) / 8)) * fade;
+    // The far fields thin out into the haze well before the horizon, the farthest from the
+    // road first: all drawn, they pile up along the skyline as one dark hedge.
+    const air = p.rich
+      ? fadeOut(sl.z, FAR_SEEN_M[0], FAR_SEEN_M[1]) *
+        (1 - FAR_PALE * Math.min(1, (Math.abs(p.lateral) - FAR_FROM_M) / (FAR_TO_M - FAR_FROM_M)))
+      : 1;
+    const alpha = haze * air * Math.min(1, Math.max(0, (px - 4) / 8)) * fade;
     if (alpha <= 0) return;
     ctx.globalAlpha = alpha;
     this.behindCrest(sl.y, clip, () => {

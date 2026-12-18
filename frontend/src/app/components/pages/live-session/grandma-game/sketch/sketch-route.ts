@@ -30,6 +30,7 @@ import {
   headingAt,
   onSideRoad,
 } from './sketch-course';
+import { plantFarScenery } from './sketch-far-scenery';
 import { Look, blendLook } from './sketch-looks';
 import type { SpriteKind } from './sketch-sprites';
 
@@ -37,19 +38,6 @@ const SHIRTS = ['#d8452f', '#f2c230', '#3f7fbf', '#5c8f55', '#e9a3ad', '#f6f1e6'
 /** Regions spread their scenery over hundreds of metres: the drawing keeps it closer. */
 const SPREAD = 0.32;
 const FARTHEST_M = 60;
-/**
- * The full landscape (the renderer's `Detail.rich`) plants the region's scenery again far
- * out in the fields, between these distances from the road, in clumps: copses, lines of
- * trees, a herd, a hamlet. `RICH_DENSITY` clumps for each drawing by the road, each of
- * `RICH_CLUMP` drawings spread over `RICH_CLUMP_M` metres. They are small on screen (far
- * away, or passing at the edge of the picture): many copies of drawings already on the
- * sheet, which is what costs least.
- */
-const RICH_FROM_M = 64;
-const RICH_TO_M = 250;
-const RICH_DENSITY = 1.5;
-const RICH_CLUMP = [2, 6] as const;
-const RICH_CLUMP_M = 34;
 /**
  * Half the width of what some drawings set on the ground, metres at size 1: the roots of a
  * kapok, a block of ice, the skirt of a fir. They stand at least that far from the road's
@@ -450,28 +438,13 @@ function decorate(leg: Leg, lang: string): Placed[] {
       }
     }
   }
-  // The full landscape: the same scenery far out, in clumps. On dice of its own, so that
-  // what stands by the road is the same whether it is drawn or not.
-  const far = new SeededRandom(seedFrom(`${leg.road.id}${leg.reverse ? '<' : '>'}rich`));
-  for (const region of a === b ? [a] : [a, b])
-    for (const rule of region.scenery) {
-      if (rule.lift || IN_WATER.has(rule.kind)) continue;
-      const [s0, s1] = rule.scale ?? [0.8, 1.2];
-      const gap = 1000 / (rule.perKm * RICH_DENSITY);
-      for (const side of rule.side ? [rule.side] : [-1, 1])
-        for (let d = far.next() * gap; d < length; d += gap * (0.5 + far.next())) {
-          const share = a === b ? 1 : region === b ? regionShare(leg, d) : 1 - regionShare(leg, d);
-          const centre = RICH_FROM_M + far.next() * (RICH_TO_M - RICH_FROM_M);
-          const count = far.int(RICH_CLUMP[0], RICH_CLUMP[1]);
-          if (far.next() >= share) continue;
-          for (let i = 0; i < count; i++) {
-            const at = Math.min(length, Math.max(0, d + (far.next() - 0.5) * RICH_CLUMP_M));
-            const out = Math.max(RICH_FROM_M, centre + (far.next() - 0.5) * RICH_CLUMP_M);
-            const size = s0 + far.next() * (s1 - s0);
-            add({ d: at, kind: rule.kind, size, lateral: side * out, rich: true });
-          }
-        }
-    }
+  // The full landscape: the far fields. On dice of their own, so that what stands by the
+  // road is the same whether they are drawn or not.
+  plantFarScenery(
+    { length, regionAt, terrainAt },
+    new SeededRandom(seedFrom(`${leg.road.id}${leg.reverse ? '<' : '>'}far`)),
+    add,
+  );
   // Now and then, a nod to a film.
   if (rng.next() < 0.45) {
     const d = length * (0.2 + rng.next() * 0.6);

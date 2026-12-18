@@ -40,7 +40,10 @@ const STROKES_GONE_M = 180;
 const RICH_STROKES_GONE_M = 330;
 const BLOOM_EVERY_M = 2;
 const BLOOMS_GONE_M = 150;
-const BLOOM_MOST_PX = 2.6;
+const BLOOM_MOST_PX = 2.2;
+/** A drift of flowers is this long, metres, and this share of them are there. */
+const BLOOM_PATCH_M = 36;
+const BLOOM_PATCHES = 0.6;
 const GLINT_GONE_M = 420;
 
 /** The road is drawn in full up to the first distance, and not at all past the second. */
@@ -480,17 +483,17 @@ function drawStrokes(
   const first = Math.ceil(near.d / STROKE_EVERY_M) * STROKE_EVERY_M;
   // The first six are the same marks whatever the picture; the full landscape adds more,
   // out to the far fields.
-  const marks = rich ? 14 : 6;
+  const marks = rich ? 10 : 6;
   for (let d = first; d < far.d; d += STROKE_EVERY_M) {
     const p = inStrip(far, near, d);
     const k = Math.round(d / STROKE_EVERY_M);
     for (let j = 0; j < marks; j++) {
       const side = j % 2 ? 1 : -1;
       if (side === sea) continue;
-      const reach = j < 6 ? 34 : 95;
+      const reach = j < 6 ? 34 : 70;
       const lat = ROAD_HALF_M + VERGE_M + 1 + hash(k * 13 + j * 7) * reach;
       if (look.water && look.water.side === side && lat > look.water.from - 1) continue;
-      const w = (0.5 + hash(k * 5 + j) * (j < 6 ? 0.9 : 2.2)) * p.s;
+      const w = (0.5 + hash(k * 5 + j) * 0.9) * p.s;
       const h = Math.max(0.6, 0.06 * p.s);
       out.rect(GroundLayer.Strokes, color, a, p.x + side * lat * p.s - w / 2, p.y - h, w, h);
     }
@@ -498,8 +501,9 @@ function drawStrokes(
 }
 
 /**
- * Wild flowers in the meadows of the full landscape: dots of colour fixed on the ground,
- * thick by the road and thinning out into the fields, a fill per colour for all of them.
+ * Wild flowers in the meadows of the full landscape, fixed on the ground. They grow in
+ * drifts, not evenly: a patch every `BLOOM_PATCH_M` on each side, there or not, mostly of
+ * one colour, at its own distance from the road. A fill per colour for all of them.
  */
 function drawBlooms(
   out: FillBatch,
@@ -515,17 +519,28 @@ function drawBlooms(
   for (let d = first; d < far.d; d += BLOOM_EVERY_M) {
     const p = inStrip(far, near, d);
     // Dots, never discs: by the wheels a flower is still a touch of the brush.
-    const r = Math.min(BLOOM_MOST_PX, Math.max(0.7, 0.085 * p.s));
+    const r = Math.min(BLOOM_MOST_PX, Math.max(0.6, 0.07 * p.s));
     const k = Math.round(d / BLOOM_EVERY_M);
-    for (let j = 0; j < 6; j++) {
-      const side = (k + j) % 2 ? 1 : -1;
+    const patch = Math.floor(d / BLOOM_PATCH_M);
+    // Thick in the middle of the patch, thinning to nothing at its ends.
+    const inPatch = (d / BLOOM_PATCH_M - patch) * 2 - 1;
+    const thick = 1 - inPatch * inPatch;
+    for (const side of [-1, 1]) {
       if (side === sea) continue;
-      const h = hash(k * 17 + j * 29);
-      // Squared: most of them within a few metres of the verge.
-      const lat = ROAD_HALF_M + VERGE_M + 0.8 + h * h * 46;
-      if (look.water && look.water.side === side && lat > look.water.from - 1) continue;
-      const color = paint(blooms[Math.floor(hash(k * 3 + j * 11) * blooms.length)]);
-      out.disc(GroundLayer.Blooms, color, fade * 0.9, p.x + side * lat * p.s, p.y - r, r);
+      const id = patch * 2 + (side + 1) / 2;
+      if (hash(id * 41 + 9) > BLOOM_PATCHES) continue;
+      const centre = ROAD_HALF_M + VERGE_M + 2 + hash(id * 23 + 4) ** 2 * 44;
+      const wide = 3 + hash(id * 19 + 7) * 9;
+      const main = Math.floor(hash(id * 13 + 2) * blooms.length);
+      for (let j = 0; j < 5; j++) {
+        if (hash(k * 37 + j * 3 + side) > thick) continue;
+        const off = hash(k * 17 + j * 29 + side) + hash(k * 11 + j * 5 + side) - 1;
+        const lat = Math.max(ROAD_HALF_M + VERGE_M + 0.6, centre + off * wide);
+        if (look.water && look.water.side === side && lat > look.water.from - 1) continue;
+        const stray = hash(k * 3 + j * 11 + side);
+        const color = blooms[stray < 0.78 ? main : Math.floor(stray * 97) % blooms.length];
+        out.disc(GroundLayer.Blooms, paint(color), fade * 0.85, p.x + side * lat * p.s, p.y - r, r);
+      }
     }
   }
 }

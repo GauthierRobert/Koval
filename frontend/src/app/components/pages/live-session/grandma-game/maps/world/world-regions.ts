@@ -42,6 +42,9 @@ export const REGIONS: Record<RegionId, Region> = {
       { kind: 'cottage', perKm: 0.8, lateral: [60, 200] },
       { kind: 'cow', perKm: 5, lateral: [35, 140], side: -1 },
       { kind: 'sheep', perKm: 4, lateral: [30, 120] },
+      { kind: 'willow', perKm: 7, lateral: [10, 60], scale: [0.9, 1.25] },
+      { kind: 'barn', perKm: 0.8, lateral: [50, 160] },
+      { kind: 'hedge', perKm: 2, lateral: [30, 120] },
     ],
     landmarks: [
       { kind: 'windmill', everyKm: 1.3, lateral: [24, 50], scale: 1.2 },
@@ -81,6 +84,7 @@ export const REGIONS: Record<RegionId, Region> = {
       { kind: 'chalet', perKm: 3, lateral: [18, 80] },
       { kind: 'bush', perKm: 8, lateral: [8, 70] },
       { kind: 'sheep', perKm: 4, lateral: [14, 70], side: 1 },
+      { kind: 'birch', perKm: 4, lateral: [12, 110], scale: [0.7, 1.15] },
     ],
     landmarks: [
       { kind: 'lighthouse', everyKm: 8, lateral: [-10, -9], scale: 1.1 },
@@ -122,6 +126,7 @@ export const REGIONS: Record<RegionId, Region> = {
       { kind: 'villa', perKm: 2.2, lateral: [25, 130] },
       { kind: 'bale', perKm: 8, lateral: [18, 110] },
       { kind: 'sheep', perKm: 3, lateral: [20, 90] },
+      { kind: 'apple', perKm: 2, lateral: [20, 110], scale: [0.85, 1.15] },
     ],
     landmarks: [
       { kind: 'castle', everyKm: 4, lateral: [40, 80], scale: 1.2 },
@@ -164,6 +169,10 @@ export const REGIONS: Record<RegionId, Region> = {
       { kind: 'house', perKm: 2, lateral: [20, 90] },
       { kind: 'cow', perKm: 4, lateral: [25, 120] },
       { kind: 'bale', perKm: 6, lateral: [20, 110] },
+      { kind: 'birch', perKm: 6, lateral: [10, 130], scale: [0.8, 1.3] },
+      { kind: 'apple', perKm: 3, lateral: [18, 110], scale: [0.85, 1.2] },
+      { kind: 'barn', perKm: 1, lateral: [40, 150] },
+      { kind: 'hedge', perKm: 2, lateral: [25, 120] },
     ],
     landmarks: [
       { kind: 'church', everyKm: 4, lateral: [16, 18], scale: 1.2 },
@@ -240,6 +249,8 @@ export const REGIONS: Record<RegionId, Region> = {
       { kind: 'chalet', perKm: 1.2, lateral: [25, 110] },
       { kind: 'cow', perKm: 3, lateral: [20, 90] },
       { kind: 'marmot', perKm: 2, lateral: [6, 20] },
+      { kind: 'birch', perKm: 2, lateral: [14, 100], scale: [0.7, 1.1] },
+      { kind: 'barn', perKm: 0.6, lateral: [40, 140] },
     ],
     landmarks: [
       PEAKS,
@@ -441,6 +452,11 @@ export const REGIONS: Record<RegionId, Region> = {
       { kind: 'cow', perKm: 5, lateral: [25, 120] },
       { kind: 'bale', perKm: 5, lateral: [20, 110] },
       { kind: 'bush', perKm: 8, lateral: [8, 80] },
+      { kind: 'willow', perKm: 5, lateral: [10, 70], scale: [0.9, 1.25] },
+      { kind: 'birch', perKm: 3, lateral: [14, 120], scale: [0.8, 1.2] },
+      { kind: 'apple', perKm: 4, lateral: [18, 110], scale: [0.85, 1.2] },
+      { kind: 'barn', perKm: 1, lateral: [45, 160] },
+      { kind: 'hedge', perKm: 3, lateral: [25, 120] },
     ],
     landmarks: [
       { kind: 'church', everyKm: 3, lateral: [16, 18], scale: 1.1 },
@@ -486,6 +502,10 @@ export const REGIONS: Record<RegionId, Region> = {
       { kind: 'bale', perKm: 6, lateral: [20, 120] },
       { kind: 'cow', perKm: 3, lateral: [30, 130] },
       { kind: 'bush', perKm: 6, lateral: [8, 70] },
+      { kind: 'birch', perKm: 4, lateral: [12, 120], scale: [0.8, 1.2] },
+      { kind: 'willow', perKm: 3, lateral: [12, 80], scale: [0.9, 1.2] },
+      { kind: 'barn', perKm: 0.8, lateral: [45, 160] },
+      { kind: 'hedge', perKm: 2, lateral: [25, 120] },
     ],
     landmarks: [
       { kind: 'terril', everyKm: 2.6, lateral: [300, 420] },
@@ -525,6 +545,7 @@ export const REGIONS: Record<RegionId, Region> = {
       { kind: 'bush', perKm: 12, lateral: [8, 90] },
       { kind: 'villa', perKm: 3, lateral: [20, 120] },
       { kind: 'rock', perKm: 4, lateral: [8, 70] },
+      { kind: 'apple', perKm: 2, lateral: [20, 110], scale: [0.85, 1.15] },
     ],
     landmarks: [
       { kind: 'church', everyKm: 4, lateral: [-18, -16] },
@@ -564,6 +585,7 @@ export const REGIONS: Record<RegionId, Region> = {
       { kind: 'bush', perKm: 14, lateral: [8, 90], scale: [0.6, 1.1] },
       { kind: 'pine', perKm: 8, lateral: [16, 150], scale: [0.8, 1.4] },
       { kind: 'cottage', perKm: 1, lateral: [30, 140] },
+      { kind: 'birch', perKm: 3, lateral: [14, 120], scale: [0.7, 1.1] },
     ],
     landmarks: [
       { kind: 'castle', everyKm: 4.5, lateral: [-90, -50], scale: 1.2 },

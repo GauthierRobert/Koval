@@ -5,6 +5,9 @@ wobble, the doubled pen lines and the hatching are added when a drawing is baked
 (`../sketch-art.ts`). Edit a file, reload, and the game shows the new drawing. A new kind of
 drawing also needs a line in `../sketch-sprites.ts` and a place on the road: `../sketch-route.ts` for scenery and landmarks, `../sketch-events.ts` for what an event brings.
 
+To look at drawings on their own, without riding to where they stand:
+`npm run bench:sketch -- --art=oak,birch --px=300 --out=art.png`.
+
 ## Frame
 
 - `viewBox`: the drawing's box. The origin (0, 0) is its foot on the ground, y goes up
