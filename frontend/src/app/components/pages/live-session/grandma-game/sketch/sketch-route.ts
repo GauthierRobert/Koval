@@ -70,8 +70,18 @@ const BEHIND_M = 400;
 /** A road between two regions changes colour between these shares of its length... */
 const BLEND_FROM = 0.3;
 const BLEND_TO = 0.7;
-/** ...in this many steps. */
-const BLEND_STEPS = 7;
+/**
+ * ...in steps of at most this much of a colour channel (0-255): below that the eye cannot tell
+ * one step from the next. Seven steps made a band across the ground every 400 m, as far as
+ * a sixth of the way from the Highlands' heather to the ice field's white.
+ */
+const STEP_RGB = 3;
+/**
+ * ...and at least this many steps, so each share of `HANDOVER` (a tenth apart) falls on a
+ * step of its own; at most this many, as each step is a look of its own in the caches.
+ */
+const MIN_STEPS = 11;
+const MAX_STEPS = 31;
 /** Things that only stand in water, and arches that span the road. */
 const IN_WATER: ReadonlySet<SpriteKind> = new Set(['boat', 'fin', 'iceberg']);
 const ARCHES: ReadonlySet<SpriteKind> = new Set(['icearch', 'coralarch', 'rainbow', 'torii']);
@@ -228,14 +238,40 @@ function legZones(leg: Leg): { from: number; look: Look }[] {
   const a = leg.from.region;
   const b = leg.to.region;
   if (a === b) return [{ from: 0, look: REGIONS[a].look }];
+  const steps = blendSteps(REGIONS[a].look, REGIONS[b].look);
   const zones = [{ from: 0, look: REGIONS[a].look }];
-  for (let k = 1; k <= BLEND_STEPS; k++)
+  for (let k = 1; k <= steps; k++)
     zones.push({
-      from: leg.length * (BLEND_FROM + ((BLEND_TO - BLEND_FROM) * (k - 0.5)) / BLEND_STEPS),
-      look: lookBetween(a, b, k / (BLEND_STEPS + 1)),
+      from: leg.length * (BLEND_FROM + ((BLEND_TO - BLEND_FROM) * (k - 0.5)) / steps),
+      look: lookBetween(a, b, k / (steps + 1)),
     });
   zones.push({ from: leg.length * BLEND_TO, look: REGIONS[b].look });
   return zones;
+}
+
+/** How many looks the road from `a` to `b` passes through: enough that no step shows. */
+export function blendSteps(a: Look, b: Look): number {
+  const pairs: [string, string][] = [
+    [a.verge, b.verge],
+    [a.road, b.road],
+    [a.haze, b.haze],
+    ...a.open.map((c, i): [string, string] => [c, b.open[i % b.open.length]]),
+    ...a.slopes.map((c, i): [string, string] => [c, b.slopes[i % b.slopes.length]]),
+  ];
+  let gap = 0;
+  for (const [x, y] of pairs) gap = Math.max(gap, channelGap(x, y));
+  // A step is 1 / (steps + 1) of the gap.
+  return Math.min(MAX_STEPS, Math.max(MIN_STEPS, Math.ceil(gap / STEP_RGB) - 1));
+}
+
+/** The largest difference of one channel between two `#rrggbb` colours. */
+function channelGap(x: string, y: string): number {
+  const p = Number.parseInt(x.slice(1), 16);
+  const q = Number.parseInt(y.slice(1), 16);
+  let gap = 0;
+  for (const shift of [16, 8, 0])
+    gap = Math.max(gap, Math.abs(((p >> shift) & 255) - ((q >> shift) & 255)));
+  return gap;
 }
 
 function colours(legs: readonly Leg[]): { looks: Look[]; zones: LookZone[] } {
