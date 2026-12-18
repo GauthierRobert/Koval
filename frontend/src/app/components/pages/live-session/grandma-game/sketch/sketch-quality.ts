@@ -281,3 +281,56 @@ export class ClimbBack {
     this.triedAt = Number.NEGATIVE_INFINITY;
   }
 }
+
+/**
+ * Detail the sprite sheet gave up is tried again after this long without filling up, ms:
+ * the first wait, and the longest once tries have failed. A try has failed when the sheet
+ * is crowded again within `FINER_TOO_SOON_MS`.
+ */
+const FINER_AFTER_MS = [20_000, 320_000] as const;
+const FINER_TOO_SOON_MS = 15_000;
+
+/**
+ * Whether the largest drawings should be inked coarser or finer, from what the sprite sheet
+ * went through. Tidied and still mostly in use, it is too small for this much detail:
+ * coarser. What a crowded village cost is given back further down the road, once the sheet
+ * has gone a while without filling up; given back too soon (it is crowded again at once),
+ * the next try waits twice as long, so a road that needs the coarser drawings settles on
+ * them instead of trying again and again. Pure.
+ */
+export class SheetWatch {
+  private calmSince: number | null = null;
+  private finerAt = Number.NEGATIVE_INFINITY;
+  private wait: number = FINER_AFTER_MS[0];
+
+  /**
+   * Call once per frame. `tidied`: the sheet filled up and was tidied since the last call;
+   * `crowded`: it was still mostly in use afterwards.
+   */
+  step(
+    now: number,
+    tidied: boolean,
+    crowded: boolean,
+    paused: boolean,
+  ): 'coarser' | 'finer' | null {
+    this.calmSince ??= now;
+    if (!tidied) {
+      // A stopped ride says nothing of the road: the wait starts again when it moves on.
+      if (paused) this.calmSince = now;
+      if (now - this.calmSince < this.wait) return null;
+      this.calmSince = now;
+      this.finerAt = now;
+      return 'finer';
+    }
+    this.calmSince = now;
+    if (!crowded) return null;
+    const tooSoon = now - this.finerAt < FINER_TOO_SOON_MS;
+    this.wait = tooSoon ? Math.min(FINER_AFTER_MS[1], this.wait * 2) : FINER_AFTER_MS[0];
+    return 'coarser';
+  }
+
+  /** Nothing was left to give back: no try was made, so none can fail. */
+  atFinest(): void {
+    this.finerAt = Number.NEGATIVE_INFINITY;
+  }
+}

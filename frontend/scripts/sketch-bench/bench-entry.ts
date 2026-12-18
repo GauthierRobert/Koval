@@ -6,7 +6,16 @@
 import { WorldRoute } from '../../src/app/components/pages/live-session/grandma-game/engine/world-route';
 import type { Ambiance } from '../../src/app/components/pages/live-session/grandma-game/maps/ambiance';
 import { REGION_STARTS } from '../../src/app/components/pages/live-session/grandma-game/maps/world/world-starts';
+import {
+  paintArt,
+  parseArt,
+} from '../../src/app/components/pages/live-session/grandma-game/sketch/sketch-art';
 import type { Course } from '../../src/app/components/pages/live-session/grandma-game/sketch/sketch-course';
+import {
+  INK,
+  PAPER,
+  Pen,
+} from '../../src/app/components/pages/live-session/grandma-game/sketch/sketch-ink';
 import { LIGHTS } from '../../src/app/components/pages/live-session/grandma-game/sketch/sketch-looks';
 import {
   QUALITY,
@@ -62,7 +71,7 @@ export interface BenchResult {
   metres: number;
   /**
    * The sprite sheet at the end of the ride: its side (px), the drawings on it, how often it
-   * filled up and was tidied, and the size levels left (13: none dropped for lack of room).
+   * filled up and was tidied, and how fine the largest drawings are still inked (6: nothing given up for lack of room).
    */
   sheet: { side: number; drawings: number; tidies: number; levels: number };
   /** The last frame as a PNG data URL (when `shot`). */
@@ -192,8 +201,14 @@ export function run(spec: BenchSpec): BenchResult {
   const ctx = real.getContext('2d') as CanvasRenderingContext2D;
   const ms: number[] = [];
   const total = spec.warmup + spec.frames;
+  // The renderer's own clock (which drawings were used lately, when to tidy the sheet) is
+  // the ride's, not the bench's: frames come faster or slower here than on a real ride, and
+  // the sheet would fill up as on no real ride. Frame times are still read off the real one.
+  const clock = performance.now.bind(performance);
+  let at = 0;
+  performance.now = () => at;
   for (let i = 0; i < total; i++) {
-    const at = 1_000_000 + (i * 1000) / spec.fps;
+    at = 1_000_000 + (i * 1000) / spec.fps;
     riderD += spec.speed / spec.fps;
     route.update(riderD);
     if (!course || route.version !== version || riderD - course.origin > SLIDE_M) {
@@ -220,7 +235,7 @@ export function run(spec: BenchSpec): BenchResult {
     const view = world.view(at);
     if (!view) continue;
     if (i === spec.warmup) for (const k of Object.keys(calls)) delete calls[k];
-    const t0 = performance.now();
+    const t0 = clock();
     renderer.draw({
       ...view,
       boil: Math.floor((i / spec.fps) * 5) % 3,
@@ -229,9 +244,10 @@ export function run(spec: BenchSpec): BenchResult {
       calm: false,
     });
     if (spec.raster && !spec.hollow) ctx.getImageData(0, 0, 1, 1);
-    const t1 = performance.now();
+    const t1 = clock();
     if (i >= spec.warmup) ms.push(t1 - t0);
   }
+  performance.now = clock;
   counting = null;
   for (const k of Object.keys(calls)) calls[k] = Math.round(calls[k] / spec.frames);
   return {
@@ -246,3 +262,33 @@ export function run(spec: BenchSpec): BenchResult {
 }
 
 (globalThis as unknown as { sketchBench: typeof run }).sketchBench = run;
+
+/**
+ * Drawings on their own, side by side on paper, `px` tall: to look at a new or changed
+ * SVG file without riding to where it stands. Returns a PNG data URL.
+ */
+function art(svgs: string[], px: number): string {
+  const arts = svgs.map(parseArt);
+  const pad = 24;
+  const k = px / 100;
+  const widths = arts.map((a) => (a.box[2] - a.box[0]) * k);
+  const tall = Math.max(...arts.map((a) => (a.box[3] - a.box[1]) * k));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.ceil(widths.reduce((sum, w) => sum + w + pad, pad));
+  canvas.height = Math.ceil(tall + pad * 2);
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = PAPER;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  let x = pad;
+  arts.forEach((a, i) => {
+    const [l, , , b] = a.box;
+    ctx.save();
+    ctx.transform(k, 0, 0, k, x - l * k, pad + tall - b * k);
+    paintArt(new Pen(ctx, i * 7919 + 17), a, Math.min(3, Math.max(0.8, px / 50)) / k, INK);
+    ctx.restore();
+    x += widths[i] + pad;
+  });
+  return canvas.toDataURL('image/png');
+}
+
+(globalThis as unknown as { sketchArt: typeof art }).sketchArt = art;

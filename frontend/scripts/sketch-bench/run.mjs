@@ -8,6 +8,7 @@
  *   node scripts/sketch-bench/run.mjs --layers        # what each layer of the picture costs
  *   node scripts/sketch-bench/run.mjs --shots=out     # a PNG per region, to compare by eye
  *   node scripts/sketch-bench/run.mjs --regions=polder,alpine --throttle=4 --frames=900
+ *   node scripts/sketch-bench/run.mjs --shots=out --speed=40      # farther along the road
  *
  * It bundles bench-entry.ts with esbuild, opens it in headless Chromium and rides real roads
  * of the world. Headless Chromium paints canvases on the CPU: "paint" times are a pessimistic
@@ -58,6 +59,7 @@ const SCREENS = {
   desktop: { width: 1440, height: 800, dpr: 2, quality: 'high' },
   ultra: { width: 1440, height: 800, dpr: 2, quality: 'ultra' },
   flagship: { width: 844, height: 390, dpr: 3, quality: 'ultra' },
+  review: { width: 960, height: 540, dpr: 1, quality: 'ultra' },
   landscape: { width: 844, height: 390, dpr: 3, quality: 'medium' },
   portrait: { width: 390, height: 760, dpr: 3, quality: 'medium' },
   low: { width: 1280, height: 720, dpr: 1, quality: 'low' },
@@ -86,7 +88,14 @@ await page.addScriptTag({ content: script });
 const cdp = await page.context().newCDPSession(page);
 if (THROTTLE > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: THROTTLE });
 
-const base = { ambiance: 'day', frames: FRAMES, warmup: 120, speed: 9, fps: 60, count: false };
+const base = {
+  ambiance: 'day',
+  frames: FRAMES,
+  warmup: 120,
+  speed: Number(args.speed ?? 9),
+  fps: 60,
+  count: false,
+};
 const run = (spec) => page.evaluate((s) => globalThis.sketchBench(s), { ...base, ...spec });
 const pct = (sorted, p) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))];
 const stats = (ms) => {
@@ -95,7 +104,26 @@ const stats = (ms) => {
 };
 const f = (n) => n.toFixed(2).padStart(6);
 
-if (args.profile) {
+if (args.art) {
+  // Drawings on their own: --art=birch,willow [--px=300] [--out=art.png]
+  const { readFile, writeFile } = await import('node:fs/promises');
+  const dir = path.join(
+    here,
+    '../../src/app/components/pages/live-session/grandma-game/sketch/art',
+  );
+  const svgs = await Promise.all(
+    String(args.art)
+      .split(',')
+      .map((k) => readFile(path.join(dir, `${k}.svg`), 'utf8')),
+  );
+  const png = await page.evaluate(
+    ([s, px]) => globalThis.sketchArt(s, px),
+    [svgs, Number(args.px ?? 300)],
+  );
+  const out = path.resolve(String(args.out ?? 'art.png'));
+  await writeFile(out, Buffer.from(png.split(',')[1], 'base64'));
+  console.log(`drawings in ${out}`);
+} else if (args.profile) {
   const screen = SCREENS[SCREEN_NAMES[0]];
   await cdp.send('Profiler.enable');
   await cdp.send('Profiler.setSamplingInterval', { interval: 100 });
@@ -147,13 +175,13 @@ if (args.profile) {
   // The scenery drawn `load` times over: how much more the picture holds before frames are late.
   for (const name of SCREEN_NAMES) {
     console.log(`\n${name}, CPU /${THROTTLE}: frame time as the scenery is multiplied, ms`);
-    console.log('load   js p50    p95 | +paint p50    p95    p99 | stamps  sheet: tidies  levels');
+    console.log('load   js p50    p95 | +paint p50    p95    p99 | stamps  sheet: tidies  detail');
     for (const load of args.loads ? String(args.loads).split(',').map(Number) : [1, 2, 4, 8, 16]) {
       const js = [];
       const paint = [];
       let images = 0;
       let tidies = 0;
-      let levels = 13;
+      let levels = 6;
       for (const region of REGIONS) {
         const spec = { ...SCREENS[name], region, load };
         js.push(...(await run({ ...spec, raster: false, hollow: true })).ms);

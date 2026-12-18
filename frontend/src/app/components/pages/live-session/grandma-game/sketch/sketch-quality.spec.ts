@@ -3,6 +3,7 @@ import {
   classifyDevice,
   ClimbBack,
   FrameWatch,
+  SheetWatch,
   PaceProbe,
   frameRateFor,
   higherQuality,
@@ -233,5 +234,50 @@ describe('ClimbBack', () => {
     climb.failed(1000);
     climb.reset();
     expect(climb.next(10_000, low, 'high')).not.toBeNull();
+  });
+});
+
+describe('SheetWatch', () => {
+  /** Frames a second apart; `crowdedAt` are the seconds when the sheet was tidied, crowded. */
+  const ride = (watch: SheetWatch, from: number, to: number, crowdedAt: number[] = []) => {
+    const steps: [number, string][] = [];
+    for (let t = from; t < to; t++) {
+      const hit = crowdedAt.includes(t);
+      const step = watch.step(t * 1000, hit, hit, false);
+      if (step) steps.push([t, step]);
+    }
+    return steps;
+  };
+
+  it('goes coarser when the sheet is tidied and still crowded, not when it has room', () => {
+    const watch = new SheetWatch();
+    expect(watch.step(0, false, false, false)).toBeNull();
+    expect(watch.step(1000, true, false, false)).toBeNull();
+    expect(watch.step(2000, true, true, false)).toBe('coarser');
+  });
+
+  it('gives the detail back once the sheet has been calm for a while', () => {
+    expect(ride(new SheetWatch(), 0, 45, [3])).toEqual([
+      [3, 'coarser'],
+      [23, 'finer'],
+      [43, 'finer'],
+    ]);
+  });
+
+  it('waits twice as long after a try that crowded the sheet again', () => {
+    // Given back at 23 s, crowded again at 25 s: the next try comes 40 s later, not 20.
+    expect(ride(new SheetWatch(), 0, 70, [3, 25])).toEqual([
+      [3, 'coarser'],
+      [23, 'finer'],
+      [25, 'coarser'],
+      [65, 'finer'],
+    ]);
+  });
+
+  it('does not count a stopped ride as calm', () => {
+    const watch = new SheetWatch();
+    for (let t = 0; t < 60; t++) expect(watch.step(t * 1000, false, false, true)).toBeNull();
+    expect(watch.step(78_000, false, false, false)).toBeNull();
+    expect(watch.step(79_000, false, false, false)).toBe('finer');
   });
 });
